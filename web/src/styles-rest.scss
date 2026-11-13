@@ -22,9 +22,6 @@
 @use 'calendar-module';
 @use 'bpm-projects';
 
-// Identité applicative réservée aux parcours BPM.
-@use 'bpm-application';
-
 @use 'page-workspace';
 
 // Éclat commun des cadres du haut de page (en dernier : il habille tous les bandeaux).
@@ -37,3 +34,6 @@
 @use 'levels';
 
 @use './app/navigation/navigation';
+
+// Design system final du module BPM : surfaces, navigation et contrôles communs.
+@use 'bpm-application';
