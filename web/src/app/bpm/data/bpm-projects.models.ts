@@ -38,6 +38,8 @@ export interface BpmProjectInput {
   dueDate?: string | null;
   amount?: number | null;
   fundingSource?: FundingSource;
+  /** Taux horaire du projet (€/h) pour le budget consommé des tâches ; facultatif. */
+  hourlyRate?: number | null;
 }
 
 export interface BpmTaskInput {

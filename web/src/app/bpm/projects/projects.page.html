@@ -260,7 +260,7 @@
       <bpm-task-editor [projects]="taskProjectOptions()" [defaultProjectId]="taskProjectId()" (closed)="taskEditor.set('')" (saved)="taskSaved($event)" />
     }
     @if (projectEditor() && (projectEditor() === 'new' || editingProject())) {
-      <bpm-project-editor [project]="editingProject()" (closed)="projectEditor.set('')" (saved)="projectSaved($event)" />
+      <bpm-project-editor [project]="editingProject()" [budget]="editingBudget()" (closed)="projectEditor.set('')" (saved)="projectSaved($event)" />
     }
 
 @if (envelopeFor(); as eb) {

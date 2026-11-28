@@ -148,6 +148,11 @@ export class BpmProjectsPage implements OnInit {
   private hasRequest(projectId: string) { return !!this.data()?.life.taskRequests.some(r => r.coreProjectId === projectId) || !!this.data()?.life.pendingRequests.some(r => r.coreProjectId === projectId); }
   protected focusProjects(attention: string) { this.setParams({ attention, project: null, q: null }); }
   protected editingProject = computed(() => this.data()?.projects.find((p) => p.project.id === this.projectEditor())?.project ?? null);
+  /** Budget du projet modifié (projet de la vie financé) : son taux horaire se règle dans la même fenêtre. */
+  protected editingBudget = computed(() => {
+    const b = this.data()?.projects.find((p) => p.project.id === this.projectEditor())?.budget;
+    return b && b.kind === 'standard' ? { budgetId: b.budgetId, revision: b.revision, hourlyRateCents: b.taskCost?.hourlyRateCents ?? null } : null;
+  });
   protected projectSaved(project: { projectId: string; title: string }) {
     const created = !this.editingProject();
     this.projectEditor.set('');
