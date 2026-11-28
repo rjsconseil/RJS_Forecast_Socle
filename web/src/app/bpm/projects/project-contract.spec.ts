@@ -67,7 +67,7 @@ describe('fiche du projet · contrat de l’API', () => {
     expect(TestBed.inject(PageTabsNote).note()).toBe(`${done} terminée(s) · ${pct} %`);
   });
 
-  it('budget restant des tâches : le choix du calcul est en haut à droite de la boîte des tâches, le libellé suit le mode', async () => {
+  it('budget restant des tâches : le choix du calcul est seulement en haut à droite de la boîte des tâches, le libellé suit le mode', async () => {
     const { root, detail } = await open();
     const choice = root.querySelector('.project-tasks-heading .task-cost-choice')!;
     expect(choice.querySelector('legend')!.textContent).toContain('Choix du calcul du budget restant');
@@ -77,10 +77,9 @@ describe('fiche du projet · contrat de l’API', () => {
     const rest = root.querySelector('.money-rest')!;
     expect(rest.querySelector('dt')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Budget restant');
     expect(detail.budget!.taskCost).toEqual({ mode: 'time-left', hourlyRateCents: null });
-    // Sur chaque tâche aussi : la bascule du calcul (réglage du projet), sans champ de taux.
-    const toggle = rest.querySelector('.money-rest-toggle')!;
-    expect([...toggle.querySelectorAll('button')].map((b) => [b.textContent!.trim(), b.getAttribute('aria-pressed')])).toEqual([['restant', 'true'], ['consommé', 'false']]);
-    expect(rest.querySelector('.money-rest-rate')).toBeNull();
+    // Le calcul se règle seulement en haut de la fiche (boutons radio) : ni bascule ni champ de taux sur les tâches.
+    expect(root.querySelectorAll('.money-rest button, .money-rest input').length).toBe(0);
+    expect(root.querySelectorAll('input[type=radio][name="task-cost-mode"]').length).toBe(2);
   });
 
   it('temps consommé : aucun champ de taux horaire sur la fiche ni sur les tâches, le taux se fixe dans « Modifier le projet »', async () => {
