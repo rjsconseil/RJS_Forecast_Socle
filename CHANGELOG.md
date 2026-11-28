@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : libellé « Budget restant » ou « Budget consommé » sur chaque tâche — 28 novembre 2026
+
+Évolution en **mode socle** (fiche projet de BPM-Astra).
+- Le libellé du budget d'une tâche suit le calcul choisi : « Budget restant » (part × temps restant / temps prévu)
+  ou « Budget consommé » (taux horaire × heures passées). Il remplace « Budget restant selon le temps » et sa légende.
+
 ## Grand noyau (socle) : bascule du budget restant et taux horaire sur chaque tâche — 28 novembre 2026
 
 Évolution en **mode socle** (fiche projet de BPM-Astra).

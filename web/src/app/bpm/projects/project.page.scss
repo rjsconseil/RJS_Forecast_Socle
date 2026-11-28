@@ -707,12 +707,6 @@ bpm-project-task-panel .task-time {
   color: var(--muted);
   font-size: 12px;
 }
-.money-rest-mode {
-  display: block;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 500;
-}
 
 // Sur la fiche, les volets du budget sont sur « Budget du projet » : un bloc de détails vide ne laisse aucun écart.
 .cockpit-details:empty {

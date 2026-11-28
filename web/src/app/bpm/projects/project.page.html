@@ -844,7 +844,7 @@
     @let spent = taskCostMode() === 'time-spent';
     @let rest = spent ? (tb?.spentCostCents ?? null) : (tb?.remainingCents ?? null);
     <div class="money-rest" [class.is-danger]="!spent && (tb?.remainingCents ?? 0) < 0">
-      <dt>{{ L.shareRest }} <small class="money-rest-mode">{{ spent ? L.shareRestSpent : L.shareRestLeft }}</small></dt>
+      <dt>{{ spent ? L.shareSpent : L.shareRest }}</dt>
       <dd [bpmAmount]="rest">{{ spent ? (rest === null ? 'Taux horaire à fixer' : (rest | cents)) : tb?.shareCents == null ? 'Non attribué' : rest === null ? 'Temps à renseigner' : (rest | cents) }}</dd>
       <!-- Bascule du calcul et taux horaire, depuis la tâche même : le réglage vaut pour toutes les tâches du projet. -->
       @if (canSetTaskCost()) {

@@ -260,7 +260,7 @@ export interface TaskBudget {
   purchaseEquivalentHours?: number | null;
   timeConsumedCents: number | null;
   timeRemainingCents: number | null;
-  /** Calcul choisi par le projet pour « Budget restant selon le temps », et son montant. */
+  /** Calcul choisi par le projet : « Budget restant » (temps restant) ou « Budget consommé » (taux × heures), et son montant. */
   restMode?: TaskCostMode;
   restCents?: number | null;
   /** Taux horaire du projet × heures passées (null sans taux). */

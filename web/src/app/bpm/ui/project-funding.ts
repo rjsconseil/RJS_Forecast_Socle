@@ -16,10 +16,9 @@ export const FUNDING = {
   remaining: 'Reste à consommer',
   toPay: 'Encore à régler',
   share: 'Part accordée',
-  shareRest: 'Budget restant selon le temps',
-  /** Légende du second calcul (taux horaire du projet × heures passées), pour le distinguer du premier. */
-  shareRestSpent: 'selon le temps consommé',
-  shareRestLeft: 'selon le temps restant',
+  /** Budget d'une tâche selon le calcul choisi par le projet : restant (part × temps restant) ou consommé (taux × heures). */
+  shareRest: 'Budget restant',
+  shareSpent: 'Budget consommé',
   sharePaid: 'Dépenses nettes validées',
   noShare: 'À demander',
   /** Lecture agrégée côté projet de vie (plusieurs projets). */
