@@ -267,15 +267,7 @@
         </button>
       </bpm-modal>
     }
-    @if (notice(); as n) {
-      <p
-        class="bpm-feedback project-feedback"
-        [class.is-error]="n.error"
-        [attr.role]="n.error ? 'alert' : 'status'"
-      >
-        {{ n.text }}
-      </p>
-    }
+    <!-- Le résultat d'une action s'affiche seulement dans la note en haut à droite (toolbarResult), sans bandeau. -->
     @if (error()) {
       <p class="bpm-feedback is-error" role="alert">
         Actualisation impossible : {{ error() }}

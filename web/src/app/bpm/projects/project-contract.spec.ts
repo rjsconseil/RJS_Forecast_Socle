@@ -41,7 +41,7 @@ describe('fiche du projet · contrat de l’API', () => {
     const fixture = TestBed.createComponent(BpmProjectPage);
     await (fixture.componentInstance as unknown as { load(): Promise<void> }).load();
     for (let i = 0; i < 3; i++) { fixture.detectChanges(); await fixture.whenStable(); }
-    return { root: fixture.nativeElement as HTMLElement, detail, bpm, id };
+    return { root: fixture.nativeElement as HTMLElement, detail, bpm, id, fixture, page: fixture.componentInstance as unknown as { notice: { set(v: { text: string; error: boolean } | null): void } } };
   }
 
   it('lit la fiche par l’identifiant du projet noyau et en affiche le titre, l’enveloppe et chaque tâche', async () => {
@@ -88,5 +88,16 @@ describe('fiche du projet · contrat de l’API', () => {
     expect(root.querySelectorAll('.money-rest input').length).toBe(0);
     const fix = root.querySelector<HTMLButtonElement>('.money-rest .money-rest-fix')!;
     expect(fix.textContent!.trim()).toBe('Taux horaire à fixer');
+  });
+
+  it('le résultat d’une action s’affiche seulement dans la note en haut à droite, sans bandeau pleine largeur', async () => {
+    const { root, page, fixture } = await open();
+    page.notice.set({ text: 'Budget restant des tâches calculé selon le temps restant.', error: false });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(root.querySelector('.project-feedback')).toBeNull();
+    const shown = [...root.querySelectorAll('*')].filter((e) => e.children.length === 0 && e.textContent?.includes('Budget restant des tâches calculé'));
+    expect(shown.length).toBe(1);
+    expect(shown[0].closest('rjs-page-banner')).not.toBeNull();
   });
 });
