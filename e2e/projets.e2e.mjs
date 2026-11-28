@@ -69,7 +69,7 @@ page.on('pageerror', (e) => consoleErrors.push(`${page.url()} : ${e.message.slic
 const gestures = { ui: 0, dragged: 0, dragFallback: 0 };
 
 const http = httpDriver(API);
-const notice = async () => ((await page.locator('.bpm-feedback, .board-move-feedback').first().textContent({ timeout: 8000 }).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+const notice = async () => ((await page.locator('.page-toolbar-result, .bpm-feedback, .board-move-feedback').first().textContent({ timeout: 8000 }).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
 const open = async (path) => {
   await page.goto(BASE + path, { waitUntil: 'networkidle' });
 };
