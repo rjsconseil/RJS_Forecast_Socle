@@ -65,11 +65,25 @@ import { BpmModal } from '../ui/modal';
               </select>
             </label>
           }
+          @if (!project() || budget()) {
+            <label>Taux horaire du projet (€/h), facultatif<input
+                name="hourlyRate"
+                inputmode="decimal"
+                [(ngModel)]="hourlyRate"
+                placeholder="ex. 35"
+                aria-describedby="project-rate-help"
+            /></label>
+          }
           <label>Date de début<input name="startDate" type="date" [(ngModel)]="startDate" /></label>
           <label
             >Échéance<input name="dueDate" type="date" [(ngModel)]="dueDate" [min]="startDate"
           /></label>
         </div>
+        @if (!project() || budget()) {
+          <p class="bpm-note" id="project-rate-help">
+            Le taux horaire s’applique à toutes les tâches du projet : en mode « consommé », leur budget vaut taux × heures passées.
+          </p>
+        }
         @if (!project()) {
           <p class="bpm-note">
             Vous pourrez ajouter des moyens au fil des cycles. Les montants sont imputés au budget du quotidien ou au patrimoine lorsque les dépenses et les gains des tâches sont réglés.
@@ -110,6 +124,8 @@ export class BpmProjectEditor implements OnInit {
     this.closed.emit();
   }
   readonly project = input<CoreProject | null>(null);
+  /** Budget du projet modifié (projet de la vie financé) : son taux horaire se règle ici aussi. */
+  readonly budget = input<{ budgetId: string; revision: number; hourlyRateCents: number | null } | null>(null);
   readonly closed = output<void>();
   readonly saved = output<{ projectId: string; title: string }>();
   private bpm = inject(BpmApi);
@@ -124,6 +140,7 @@ export class BpmProjectEditor implements OnInit {
   protected dueDate = '';
   protected amount = '';
   protected fundingSource: FundingSource = 'cycle';
+  protected hourlyRate = '';
 
   ngOnInit() {
     const p = this.project();
@@ -134,10 +151,12 @@ export class BpmProjectEditor implements OnInit {
       this.startDate = p.startDate ?? '';
       this.dueDate = p.dueDate ?? '';
     }
+    const b = this.budget();
+    if (b?.hourlyRateCents != null) this.hourlyRate = (b.hourlyRateCents / 100).toFixed(2).replace('.', ',');
     this.draft = this.drafts.fields(
       `project:${p?.id ?? 'new'}:${p?.revision ?? 0}`,
       this,
-      ['title', 'description', 'priority', 'startDate', 'dueDate', 'amount', 'fundingSource', 'requestKey'],
+      ['title', 'description', 'priority', 'startDate', 'dueDate', 'amount', 'fundingSource', 'hourlyRate', 'requestKey'],
       this.destroy,
     );
   }
@@ -147,6 +166,11 @@ export class BpmProjectEditor implements OnInit {
     const amount = parseAmount(this.amount);
     if (amount === 'invalid' || (amount !== null && amount < 0)) {
       this.error.set('Indiquez un budget positif ou nul, en euros avec deux décimales au plus.');
+      return;
+    }
+    const rate = parseAmount(this.hourlyRate);
+    if (rate === 'invalid' || (rate !== null && rate <= 0)) {
+      this.error.set('Indiquez un taux horaire positif, en euros avec deux décimales au plus, ou laissez le champ vide.');
       return;
     }
     this.busy.set(true);
@@ -160,11 +184,15 @@ export class BpmProjectEditor implements OnInit {
         dueDate: this.dueDate || null,
       };
       const p = this.project();
+      const b = this.budget();
       const projectId = p
         ? (await this.api.updateProject(p.id, { ...input, expectedRevision: p.revision })).project
             .id
-        : (await this.bpm.createProject({ ...input, amount, fundingSource: this.fundingSource, requestKey: this.requestKey }))
+        : (await this.bpm.createProject({ ...input, amount, fundingSource: this.fundingSource, hourlyRate: rate, requestKey: this.requestKey }))
             .coreProjectId;
+      // Modification : le taux horaire est un réglage du budget du projet, enregistré seulement s'il a changé.
+      const rateCents = rate === null ? null : Math.round(rate * 100);
+      if (p && b && rateCents !== b.hourlyRateCents) await this.bpm.setTaskCost(b.budgetId, { expectedRevision: b.revision, hourlyRate: rate });
       this.draft?.clear();
       this.saved.emit({ projectId, title: input.title });
     } catch (err) {

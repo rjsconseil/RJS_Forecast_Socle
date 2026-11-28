@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : taux horaire du projet dans la création et la modification d'un projet — 28 novembre 2026
+
+Évolution en **mode socle** (création de projet BPM, middleware Budget, fenêtre du projet).
+- Les fenêtres « Créer un projet de la vie » et « Modifier le projet de la vie » ont un champ « Taux horaire du projet
+  (€/h), facultatif ». Ce taux sert au budget consommé des tâches (taux × heures passées).
+- API : `POST /api/bpm/projects` accepte `hourlyRate`, enregistré dans le budget du projet à sa création
+  (`buildStandardBudget`). En modification, la fenêtre l'enregistre par `setTaskCost`, seulement s'il a changé.
+
 ## Grand noyau (socle) : libellé « Budget restant » ou « Budget consommé » sur chaque tâche — 28 novembre 2026
 
 Évolution en **mode socle** (fiche projet de BPM-Astra).

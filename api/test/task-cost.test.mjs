@@ -51,3 +51,14 @@ test('réglage refusé : mode inconnu, taux négatif, rien à changer', async ()
   await assert.rejects(t.P.setTaskCost(t.ctx, t.p.budgetId, { expectedRevision: rev(), hourlyRate: -5 }), (e) => e.code === 'VALIDATION');
   await assert.rejects(t.P.setTaskCost(t.ctx, t.p.budgetId, { expectedRevision: rev() }), (e) => e.code === 'VALIDATION');
 });
+
+test('le taux horaire se définit dès la création du projet (facultatif, positif)', async () => {
+  const { socle } = await makeSocle();
+  const { ctx } = await makeUser(socle, { label: 'Création', openingStock: 5000, anchorDay: 1, cycleStartDate: '2026-11-01' });
+  const P = socle.modules.bpm.projects;
+  const p = await P.createProject(ctx, { requestKey: key(), title: 'Atelier', hourlyRate: 42.5 });
+  assert.deepEqual(P.projectDetail(ctx, p.coreProjectId).budget.taskCost, { mode: 'time-left', hourlyRateCents: 4250 });
+  const q = await P.createProject(ctx, { requestKey: key(), title: 'Sans taux' });
+  assert.equal(P.projectDetail(ctx, q.coreProjectId).budget.taskCost.hourlyRateCents, null);
+  await assert.rejects(P.createProject(ctx, { requestKey: key(), title: 'Taux nul', hourlyRate: 0 }), (e) => e.code === 'VALIDATION');
+});

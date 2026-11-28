@@ -234,13 +234,14 @@ export default {
       },
 
       /** Budget standard d'un projet de la vie : enfant du Budget « Projet de vie », racine noyau propre. */
-      buildStandardBudget(tx, { coreProjectId, parentBudgetId, name }) {
+      /** `hourlyRateCents` : taux horaire du projet pour le budget consommé des tâches (facultatif, entier positif). */
+      buildStandardBudget(tx, { coreProjectId, parentBudgetId, name, hourlyRateCents = null }) {
         const parent = om.owned(tx.draft, 'budget', parentBudgetId, tx.userId);
         if (parent.role !== 'life') fail('INCOMPATIBLE_REFERENCE', 'Le père doit être le Budget « Projet de vie ».', { parentBudgetId });
         if (om.list(tx.draft, 'budget', (b) => b.coreProjectId === coreProjectId).length) {
           fail('UNIQUENESS_VIOLATION', 'Ce projet noyau sert déjà de racine à un Budget.', { coreProjectId });
         }
-        return om.create(tx, 'budget', { role: 'standard', name: text('name', name, { required: true, max: 200 }), coreProjectId, parentBudgetId, capsCents: {} });
+        return om.create(tx, 'budget', { role: 'standard', name: text('name', name, { required: true, max: 200 }), coreProjectId, parentBudgetId, capsCents: {}, ...(Number.isInteger(hourlyRateCents) && hourlyRateCents > 0 ? { hourlyRateCents } : {}) });
       },
 
       // ---------- commandes (par sujet) ----------
