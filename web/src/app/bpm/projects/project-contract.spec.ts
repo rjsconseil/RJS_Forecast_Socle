@@ -74,7 +74,7 @@ describe('fiche du projet · contrat de l’API', () => {
     expect(radios.map((r) => [r.value, r.checked])).toEqual([['time-left', true], ['time-spent', false]]);
     expect(choice.querySelector('.task-cost-rate')).toBeNull();
     const rest = root.querySelector('.money-rest')!;
-    expect(rest.querySelector('dt')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Budget restant selon le temps selon le temps restant');
+    expect(rest.querySelector('dt')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Budget restant');
     expect(detail.budget!.taskCost).toEqual({ mode: 'time-left', hourlyRateCents: null });
     // Sur chaque tâche aussi : la bascule du calcul (réglage du projet), sans champ de taux en mode temps restant.
     const toggle = rest.querySelector('.money-rest-toggle')!;

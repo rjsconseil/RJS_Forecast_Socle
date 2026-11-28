@@ -32,7 +32,7 @@ export function taskFunding(state, fig, taskId) {
   const cost = fig.taskCost ?? { mode: 'time-left', hourlyRateCents: null };
   const spentCostCents = cost.hourlyRateCents === null ? null : Math.round(cost.hourlyRateCents * (task?.spentHours ?? 0));
   return {
-    /** Mode choisi par le projet, et le montant à montrer sous « Budget restant selon le temps ». */
+    /** Mode choisi par le projet, et le montant à montrer : « Budget restant » (temps restant) ou « Budget consommé » (taux × heures). */
     restMode: cost.mode,
     restCents: cost.mode === 'time-spent' ? spentCostCents : remainingCents,
     spentCostCents,
