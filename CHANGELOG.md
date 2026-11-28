@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : messages de la fiche seulement dans la note en haut à droite — 28 novembre 2026
+
+Évolution en **mode socle** (fiche d'un projet BPM).
+- Le résultat d'une action (succès ou erreur) ne s'affiche plus dans un bandeau pleine largeur au-dessus du contenu :
+  seulement dans la note en haut à droite de l'en-tête de la fiche.
+
 ## Grand noyau (socle) : choix du calcul dans les fenêtres du projet — 28 novembre 2026
 
 Évolution en **mode socle** (création de projet BPM, middleware Budget, fenêtre et fiche du projet).
