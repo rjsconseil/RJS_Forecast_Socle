@@ -61,4 +61,8 @@ test('le taux horaire se définit dès la création du projet (facultatif, posit
   const q = await P.createProject(ctx, { requestKey: key(), title: 'Sans taux' });
   assert.equal(P.projectDetail(ctx, q.coreProjectId).budget.taskCost.hourlyRateCents, null);
   await assert.rejects(P.createProject(ctx, { requestKey: key(), title: 'Taux nul', hourlyRate: 0 }), (e) => e.code === 'VALIDATION');
+  // Le choix du calcul se fait aussi dès la création.
+  const r = await P.createProject(ctx, { requestKey: key(), title: 'Au temps passé', hourlyRate: 30, taskCostMode: 'time-spent' });
+  assert.deepEqual(P.projectDetail(ctx, r.coreProjectId).budget.taskCost, { mode: 'time-spent', hourlyRateCents: 3000 });
+  await assert.rejects(P.createProject(ctx, { requestKey: key(), title: 'Mode inconnu', taskCostMode: 'autre' }), (e) => e.code === 'VALIDATION');
 });

@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : choix du calcul dans les fenêtres du projet — 28 novembre 2026
+
+Évolution en **mode socle** (création de projet BPM, middleware Budget, fenêtre et fiche du projet).
+- « Choix du calcul du budget restant » (selon temps restant / selon temps consommé) passe dans les fenêtres
+  « Créer un projet de la vie » et « Modifier le projet de la vie », avec le taux horaire. La fiche du projet ne
+  l'affiche plus : elle redevient plus compacte.
+- API : `POST /api/bpm/projects` accepte `taskCostMode` (`buildStandardBudget`). En modification, la fenêtre
+  enregistre le mode et le taux par `setTaskCost`, seulement s'ils ont changé.
+
 ## Grand noyau (socle) : choix du calcul seulement en haut de la fiche — 28 novembre 2026
 
 Évolution en **mode socle** (fiche d'un projet BPM).

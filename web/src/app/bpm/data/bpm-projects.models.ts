@@ -40,6 +40,7 @@ export interface BpmProjectInput {
   fundingSource?: FundingSource;
   /** Taux horaire du projet (€/h) pour le budget consommé des tâches ; facultatif. */
   hourlyRate?: number | null;
+  taskCostMode?: 'time-left' | 'time-spent';
 }
 
 export interface BpmTaskInput {

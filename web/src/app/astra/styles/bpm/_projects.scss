@@ -451,6 +451,32 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ecart-16);
 }
+// Choix à boutons radio dans une fenêtre (ex. calcul du budget restant des tâches d'un projet).
+.bpm-choice-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ecart-6) var(--ecart-16);
+  margin: 0;
+  padding: var(--ecart-12) var(--ecart-16);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.bpm-choice-group legend {
+  padding: 0 var(--ecart-6);
+  color: var(--muted);
+  font-size: scaled(var(--fs-sm));
+  font-weight: var(--fw-semibold);
+}
+.bpm-management-form .bpm-choice-group label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ecart-6);
+  font-weight: var(--fw-regular);
+}
+.bpm-management-form .bpm-choice-group input {
+  width: auto;
+}
 .bpm-request-list {
   display: grid;
   gap: var(--ecart-12);

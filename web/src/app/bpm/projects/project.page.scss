@@ -160,14 +160,6 @@
   min-width: 0;
   container-type: inline-size;
 }
-.project-tasks-heading {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 0 0 12px;
-}
 .project-task-board {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
@@ -673,31 +665,6 @@ bpm-project-task-panel .task-time {
   text-decoration: underline; text-decoration-color: var(--astra-keyline, currentColor); text-underline-offset: 3px;
   &:hover { text-decoration-color: currentColor; }
   &.is-missing { font-weight: 650; }
-}
-
-// Choix du calcul du budget restant des tâches, en haut à droite de la boîte des tâches.
-.task-cost-choice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  margin: 0;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  font-size: 13px;
-}
-.task-cost-choice legend {
-  float: left;
-  margin-right: 4px;
-  padding: 0;
-  color: var(--muted);
-  font-weight: 600;
-}
-.task-cost-choice label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
 // Sur la fiche, les volets du budget sont sur « Budget du projet » : un bloc de détails vide ne laisse aucun écart.
