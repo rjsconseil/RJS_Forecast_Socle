@@ -80,8 +80,13 @@ import { BpmModal } from '../ui/modal';
           /></label>
         </div>
         @if (!project() || budget()) {
+          <fieldset class="bpm-choice-group">
+            <legend>Choix du calcul du budget restant</legend>
+            <label><input type="radio" name="taskCostMode" value="time-left" [(ngModel)]="taskCostMode" /> selon temps restant</label>
+            <label><input type="radio" name="taskCostMode" value="time-spent" [(ngModel)]="taskCostMode" /> selon temps consommé</label>
+          </fieldset>
           <p class="bpm-note" id="project-rate-help">
-            Le taux horaire s’applique à toutes les tâches du projet : en mode « consommé », leur budget vaut taux × heures passées.
+            Le choix et le taux horaire valent pour toutes les tâches du projet : selon le temps consommé, leur budget vaut taux × heures passées.
           </p>
         }
         @if (!project()) {
@@ -125,7 +130,7 @@ export class BpmProjectEditor implements OnInit {
   }
   readonly project = input<CoreProject | null>(null);
   /** Budget du projet modifié (projet de la vie financé) : son taux horaire se règle ici aussi. */
-  readonly budget = input<{ budgetId: string; revision: number; hourlyRateCents: number | null } | null>(null);
+  readonly budget = input<{ budgetId: string; revision: number; hourlyRateCents: number | null; mode: TaskCostMode } | null>(null);
   readonly closed = output<void>();
   readonly saved = output<{ projectId: string; title: string }>();
   private bpm = inject(BpmApi);
@@ -141,6 +146,7 @@ export class BpmProjectEditor implements OnInit {
   protected amount = '';
   protected fundingSource: FundingSource = 'cycle';
   protected hourlyRate = '';
+  protected taskCostMode: TaskCostMode = 'time-left';
 
   ngOnInit() {
     const p = this.project();
@@ -152,11 +158,12 @@ export class BpmProjectEditor implements OnInit {
       this.dueDate = p.dueDate ?? '';
     }
     const b = this.budget();
+    if (b) this.taskCostMode = b.mode;
     if (b?.hourlyRateCents != null) this.hourlyRate = (b.hourlyRateCents / 100).toFixed(2).replace('.', ',');
     this.draft = this.drafts.fields(
       `project:${p?.id ?? 'new'}:${p?.revision ?? 0}`,
       this,
-      ['title', 'description', 'priority', 'startDate', 'dueDate', 'amount', 'fundingSource', 'hourlyRate', 'requestKey'],
+      ['title', 'description', 'priority', 'startDate', 'dueDate', 'amount', 'fundingSource', 'hourlyRate', 'taskCostMode', 'requestKey'],
       this.destroy,
     );
   }
@@ -188,11 +195,17 @@ export class BpmProjectEditor implements OnInit {
       const projectId = p
         ? (await this.api.updateProject(p.id, { ...input, expectedRevision: p.revision })).project
             .id
-        : (await this.bpm.createProject({ ...input, amount, fundingSource: this.fundingSource, hourlyRate: rate, requestKey: this.requestKey }))
+        : (await this.bpm.createProject({ ...input, amount, fundingSource: this.fundingSource, hourlyRate: rate, taskCostMode: this.taskCostMode, requestKey: this.requestKey }))
             .coreProjectId;
-      // Modification : le taux horaire est un réglage du budget du projet, enregistré seulement s'il a changé.
+      // Modification : le calcul et le taux horaire sont des réglages du budget du projet, enregistrés seulement s'ils ont changé.
       const rateCents = rate === null ? null : Math.round(rate * 100);
-      if (p && b && rateCents !== b.hourlyRateCents) await this.bpm.setTaskCost(b.budgetId, { expectedRevision: b.revision, hourlyRate: rate });
+      if (p && b && (rateCents !== b.hourlyRateCents || this.taskCostMode !== b.mode)) {
+        await this.bpm.setTaskCost(b.budgetId, {
+          expectedRevision: b.revision,
+          ...(rateCents !== b.hourlyRateCents ? { hourlyRate: rate } : {}),
+          ...(this.taskCostMode !== b.mode ? { mode: this.taskCostMode } : {}),
+        });
+      }
       this.draft?.clear();
       this.saved.emit({ projectId, title: input.title });
     } catch (err) {
@@ -202,6 +215,8 @@ export class BpmProjectEditor implements OnInit {
     }
   }
 }
+
+type TaskCostMode = 'time-left' | 'time-spent';
 
 export interface TaskProjectOption {
   projectId: string;

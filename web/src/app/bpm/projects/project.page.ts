@@ -644,12 +644,6 @@ export class BpmProjectPage {
   /** Écritures de la page : voir `ProjectWriteFlow`. */
   // ---------- calcul du budget restant des tâches (réglage du projet) ----------
   protected readonly taskCostMode = computed(() => this.data()?.budget?.taskCost?.mode ?? 'time-left');
-  protected setTaskCostMode(mode: 'time-left' | 'time-spent') {
-    const b = this.data()?.budget;
-    if (!b || mode === this.taskCostMode()) return;
-    return this.run(() => this.bpm.setTaskCost(b.budgetId, { expectedRevision: b.revision, mode }),
-      mode === 'time-spent' ? 'Budget des tâches calculé selon le temps consommé : taux horaire du projet (défini dans « Modifier le projet ») × heures passées.' : 'Budget restant des tâches calculé selon le temps restant.');
-  }
   private run<T>(action: Write<T>, success: string | ((result: T) => string), label = '') {
     return this.writes.run(action, success, label);
   }

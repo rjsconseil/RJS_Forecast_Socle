@@ -5,7 +5,8 @@
 import { projectVariables, fundingChecks } from './project-analysis.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { check } from '../../socle/object-management/inspect.mjs';
-import { integer, money, text } from '../../socle/validation.mjs';
+import { integer, money, oneOf, text } from '../../socle/validation.mjs';
+import { TASK_COST_MODES } from './funding-rules.mjs';
 import { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, isNearCap, NEAR_CAP_USED_PCT, periodSum, STD } from './lines.mjs';
 export { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, isNearCap, NEAR_CAP_USED_PCT };
 import { createFunding } from './funding-commands.mjs';
@@ -234,14 +235,18 @@ export default {
       },
 
       /** Budget standard d'un projet de la vie : enfant du Budget « Projet de vie », racine noyau propre. */
-      /** `hourlyRateCents` : taux horaire du projet pour le budget consommé des tâches (facultatif, entier positif). */
-      buildStandardBudget(tx, { coreProjectId, parentBudgetId, name, hourlyRateCents = null }) {
+      /**
+       * `hourlyRateCents` : taux horaire du projet pour le budget consommé des tâches (facultatif, entier positif).
+       * `taskCostMode` : calcul du budget des tâches (`time-left` par défaut, ou `time-spent`).
+       */
+      buildStandardBudget(tx, { coreProjectId, parentBudgetId, name, hourlyRateCents = null, taskCostMode = null }) {
+        const mode = taskCostMode === null || taskCostMode === undefined ? null : oneOf('taskCostMode', taskCostMode, TASK_COST_MODES);
         const parent = om.owned(tx.draft, 'budget', parentBudgetId, tx.userId);
         if (parent.role !== 'life') fail('INCOMPATIBLE_REFERENCE', 'Le père doit être le Budget « Projet de vie ».', { parentBudgetId });
         if (om.list(tx.draft, 'budget', (b) => b.coreProjectId === coreProjectId).length) {
           fail('UNIQUENESS_VIOLATION', 'Ce projet noyau sert déjà de racine à un Budget.', { coreProjectId });
         }
-        return om.create(tx, 'budget', { role: 'standard', name: text('name', name, { required: true, max: 200 }), coreProjectId, parentBudgetId, capsCents: {}, ...(Number.isInteger(hourlyRateCents) && hourlyRateCents > 0 ? { hourlyRateCents } : {}) });
+        return om.create(tx, 'budget', { role: 'standard', name: text('name', name, { required: true, max: 200 }), coreProjectId, parentBudgetId, capsCents: {}, ...(Number.isInteger(hourlyRateCents) && hourlyRateCents > 0 ? { hourlyRateCents } : {}), ...(mode ? { taskCostMode: mode } : {}) });
       },
 
       // ---------- commandes (par sujet) ----------

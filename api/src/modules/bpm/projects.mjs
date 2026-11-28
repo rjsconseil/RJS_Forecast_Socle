@@ -454,9 +454,9 @@ export function createProjects(socle, h) {
       const comp = compositionOf(tx.draft, tx.userId);
       if (!comp) fail('NOT_FOUND', 'Espace BPM à préparer avant de créer un projet.');
       const p = core().buildProject(tx, input);
-      // Taux horaire du projet, facultatif dès la création : il sert au budget consommé des tâches (taux × heures).
+      // Taux horaire et calcul du budget des tâches, facultatifs dès la création (budget consommé = taux × heures).
       const hourlyRateCents = money('hourlyRate', input.hourlyRate, { nullable: true, positive: input.hourlyRate !== null && input.hourlyRate !== undefined && input.hourlyRate !== '' });
-      const b = budgetModule().buildStandardBudget(tx, { coreProjectId: p.id, parentBudgetId: comp.budgetId, name: p.title, hourlyRateCents });
+      const b = budgetModule().buildStandardBudget(tx, { coreProjectId: p.id, parentBudgetId: comp.budgetId, name: p.title, hourlyRateCents, taskCostMode: input.taskCostMode ?? null });
       // Les projets historiques restent lisibles ; les nouveaux parcours financent leurs dépenses par tâche.
       funding().startTaskFunding(tx, b, money('amount', input.amount, { nullable: true }), input.fundingSource ?? 'cycle');
       return { coreProjectId: p.id, budgetId: b.id };

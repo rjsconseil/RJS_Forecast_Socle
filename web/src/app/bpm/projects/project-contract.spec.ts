@@ -67,19 +67,15 @@ describe('fiche du projet · contrat de l’API', () => {
     expect(TestBed.inject(PageTabsNote).note()).toBe(`${done} terminée(s) · ${pct} %`);
   });
 
-  it('budget restant des tâches : le choix du calcul est seulement en haut à droite de la boîte des tâches, le libellé suit le mode', async () => {
+  it('budget restant des tâches : la fiche n’a plus de choix du calcul (il est dans les fenêtres du projet), le libellé suit le mode', async () => {
     const { root, detail } = await open();
-    const choice = root.querySelector('.project-tasks-heading .task-cost-choice')!;
-    expect(choice.querySelector('legend')!.textContent).toContain('Choix du calcul du budget restant');
-    const radios = [...choice.querySelectorAll<HTMLInputElement>('input[type=radio]')];
-    expect(radios.map((r) => [r.value, r.checked])).toEqual([['time-left', true], ['time-spent', false]]);
-    expect(choice.querySelector('.task-cost-rate')).toBeNull();
+    expect(root.querySelector('.task-cost-choice, .project-tasks-heading')).toBeNull();
+    expect(root.querySelectorAll('input[type=radio]').length).toBe(0);
+    expect(root.textContent).not.toContain('Choix du calcul du budget restant');
     const rest = root.querySelector('.money-rest')!;
     expect(rest.querySelector('dt')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Budget restant');
     expect(detail.budget!.taskCost).toEqual({ mode: 'time-left', hourlyRateCents: null });
-    // Le calcul se règle seulement en haut de la fiche (boutons radio) : ni bascule ni champ de taux sur les tâches.
     expect(root.querySelectorAll('.money-rest button, .money-rest input').length).toBe(0);
-    expect(root.querySelectorAll('input[type=radio][name="task-cost-mode"]').length).toBe(2);
   });
 
   it('temps consommé : aucun champ de taux horaire sur la fiche ni sur les tâches, le taux se fixe dans « Modifier le projet »', async () => {
@@ -87,9 +83,9 @@ describe('fiche du projet · contrat de l’API', () => {
       d.budget!.taskCost = { mode: 'time-spent', hourlyRateCents: null };
       for (const t of d.tasks) if (t.budget) t.budget.spentCostCents = null;
     });
-    expect(root.querySelector('.project-tasks-heading .task-cost-choice input:checked')!.getAttribute('value')).toBe('time-spent');
+    expect(root.querySelector('.money-rest dt')!.textContent!.trim()).toBe('Budget consommé');
     expect(root.textContent).not.toContain('Taux horaire (€/h)');
-    expect(root.querySelectorAll('.money-rest input, .task-cost-choice input:not([type=radio])').length).toBe(0);
+    expect(root.querySelectorAll('.money-rest input').length).toBe(0);
     const fix = root.querySelector<HTMLButtonElement>('.money-rest .money-rest-fix')!;
     expect(fix.textContent!.trim()).toBe('Taux horaire à fixer');
   });
