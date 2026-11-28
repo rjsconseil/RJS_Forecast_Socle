@@ -847,15 +847,6 @@
           {{ spent ? (rest | cents) : tb?.shareCents == null ? 'Non attribué' : rest === null ? 'Temps à renseigner' : (rest | cents) }}
         }
       </dd>
-      <!-- Bascule du calcul et taux horaire, depuis la tâche même : le réglage vaut pour toutes les tâches du projet. -->
-      @if (canSetTaskCost()) {
-        <dd class="money-rest-switch">
-          <span class="money-rest-toggle" role="group" aria-label="Calcul du budget restant (toutes les tâches du projet)">
-            <button type="button" [attr.aria-pressed]="!spent" [disabled]="busy()" (click)="setTaskCostMode('time-left')" title="Selon le temps restant : part × temps restant / temps prévu">restant</button>
-            <button type="button" [attr.aria-pressed]="spent" [disabled]="busy()" (click)="setTaskCostMode('time-spent')" title="Selon le temps consommé : taux horaire × heures passées">consommé</button>
-          </span>
-        </dd>
-      }
     </div>
     <div>
       <dt>{{ L.engaged }}</dt>

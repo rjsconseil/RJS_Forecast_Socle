@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : choix du calcul seulement en haut de la fiche — 28 novembre 2026
+
+Évolution en **mode socle** (fiche d'un projet BPM).
+- La bascule « restant / consommé » est retirée des cadres des tâches. Le calcul du budget des tâches se règle pour
+  tout le projet, par les boutons radio en haut de la boîte des tâches.
+
 ## Grand noyau (socle) : taux horaire seulement dans les fenêtres du projet — 28 novembre 2026
 
 Évolution en **mode socle** (fiche d'un projet BPM).
