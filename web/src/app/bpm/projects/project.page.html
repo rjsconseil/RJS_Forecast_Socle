@@ -512,16 +512,11 @@
           </section>
         }
         @if (workspaceKey() !== 'project-budget') {
-        <section class="project-task-space" aria-labelledby="shares-title">
-          <header class="project-tasks-heading">
-            <div>
-              <span class="project-section-label">Le travail du projet</span>
-              <h2 id="shares-title">
-                Ses tâches <span class="count-badge">{{ d.tasks.length }}</span>
-              </h2>
-            </div>
-            <!-- Choix du calcul du budget restant des tâches, réglé pour tout le projet (projets de la vie financés). -->
-            @if (d.budget.kind === 'standard' && !d.budget.abandoned) {
+        <!-- La boîte des tâches, sans titre : elle suit la fiche avec la marge standard (ancre « shares-title » gardée). -->
+        <section class="project-task-space" id="shares-title" aria-label="Tâches du projet">
+          <!-- Choix du calcul du budget restant des tâches, réglé pour tout le projet (projets de la vie financés). -->
+          @if (d.budget.kind === 'standard' && !d.budget.abandoned) {
+            <header class="project-tasks-heading">
               <fieldset class="task-cost-choice" [disabled]="busy()">
                 <legend>Choix du calcul du budget restant</legend>
                 <label><input type="radio" name="task-cost-mode" value="time-left" [checked]="taskCostMode() === 'time-left'" (change)="setTaskCostMode('time-left')" /> selon temps restant</label>
@@ -533,8 +528,8 @@
                   <span id="task-cost-help" class="task-cost-help">appliqué à toutes les tâches : taux × heures passées</span>
                 }
               </fieldset>
-            }
-          </header>
+            </header>
+          }
           <p class="board-move-help" id="project-move-help">
             Glissez par la poignée ⠿ ou choisissez « Déplacer vers ». Échap annule le glissement.
           </p>

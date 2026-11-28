@@ -13,15 +13,6 @@
 .project-detail-banner .life-banner-copy h1 {
   overflow-wrap: anywhere;
 }
-.project-section-label {
-  display: block;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--muted);
-  margin-bottom: 10px;
-}
 .project-cockpit {
   min-width: 0;
   position: static;
@@ -174,16 +165,8 @@
   flex-wrap: wrap;
   gap: 16px;
   align-items: center;
-  justify-content: space-between;
-  padding: 6px 0 20px;
-}
-.project-tasks-heading h2 {
-  margin: 0;
-  font: 700 26px/1.2 var(--font-sans);
-  letter-spacing: -0.03em;
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  justify-content: flex-end;
+  padding: 0 0 12px;
 }
 .project-task-board {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -729,4 +712,9 @@ bpm-project-task-panel .task-time {
   color: var(--muted);
   font-size: 11px;
   font-weight: 500;
+}
+
+// Sur la fiche, les volets du budget sont sur « Budget du projet » : un bloc de détails vide ne laisse aucun écart.
+.cockpit-details:empty {
+  display: none;
 }
