@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : bascule du budget restant et taux horaire sur chaque tâche — 28 novembre 2026
+
+Évolution en **mode socle** (fiche projet de BPM-Astra).
+- Sur chaque tâche (carte du tableau et fenêtre de la tâche), sous « Budget restant selon le temps » :
+  - une bascule « restant / consommé » ;
+  - en mode consommé, le champ « Taux horaire (€/h) ».
+  Les deux règlent le projet entier (même commande `setTaskCost`) : toutes ses tâches suivent.
+- Le choix au-dessus des colonnes reste en place.
+
 ## Grand noyau (socle) : fiche projet, la boîte des tâches sans titre et remontée — 28 novembre 2026
 
 Évolution en **mode socle** (fiche projet de BPM-Astra).

@@ -644,6 +644,8 @@ export class BpmProjectPage {
   /** Écritures de la page : voir `ProjectWriteFlow`. */
   // ---------- calcul du budget restant des tâches (réglage du projet) ----------
   protected readonly taskCostMode = computed(() => this.data()?.budget?.taskCost?.mode ?? 'time-left');
+  /** Le calcul se règle sur un projet de la vie financé, non abandonné (le projet de vie garde le calcul par défaut). */
+  protected readonly canSetTaskCost = computed(() => { const b = this.data()?.budget; return !!b && b.kind === 'standard' && !b.abandoned; });
   protected readonly hourlyRateText = computed(() => {
     const c = this.data()?.budget?.taskCost?.hourlyRateCents;
     return c === null || c === undefined ? '' : (c / 100).toFixed(2).replace('.', ',');
