@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : fiche projet, la boîte des tâches sans titre et remontée — 28 novembre 2026
+
+Évolution en **mode socle** (fiche projet de BPM-Astra).
+- Le titre « Le travail du projet · Ses tâches » et son compteur sont retirés. La boîte des tâches garde son ancre
+  (`shares-title`) et le choix du calcul du budget restant, aligné à droite.
+- La boîte suit la fiche avec la marge standard (28 px) : un bloc de détails vide (`.cockpit-details:empty`) ne laisse
+  plus d'écart.
+
 ## Grand noyau (socle) : budget restant d'une tâche, deux calculs au choix du projet — 28 novembre 2026
 
 Évolution en **mode socle** (middleware Budget, lectures et route BPM, fiche projet).
