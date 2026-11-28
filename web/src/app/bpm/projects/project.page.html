@@ -521,12 +521,6 @@
                 <legend>Choix du calcul du budget restant</legend>
                 <label><input type="radio" name="task-cost-mode" value="time-left" [checked]="taskCostMode() === 'time-left'" (change)="setTaskCostMode('time-left')" /> selon temps restant</label>
                 <label><input type="radio" name="task-cost-mode" value="time-spent" [checked]="taskCostMode() === 'time-spent'" (change)="setTaskCostMode('time-spent')" /> selon temps consommé</label>
-                @if (taskCostMode() === 'time-spent') {
-                  <label class="task-cost-rate">Taux horaire (€/h)
-                    <input type="text" inputmode="decimal" [value]="hourlyRateText()" (change)="saveHourlyRate($any($event.target).value)" aria-describedby="task-cost-help" />
-                  </label>
-                  <span id="task-cost-help" class="task-cost-help">appliqué à toutes les tâches : taux × heures passées</span>
-                }
               </fieldset>
             </header>
           }
@@ -845,7 +839,14 @@
     @let rest = spent ? (tb?.spentCostCents ?? null) : (tb?.remainingCents ?? null);
     <div class="money-rest" [class.is-danger]="!spent && (tb?.remainingCents ?? 0) < 0">
       <dt>{{ spent ? L.shareSpent : L.shareRest }}</dt>
-      <dd [bpmAmount]="rest">{{ spent ? (rest === null ? 'Taux horaire à fixer' : (rest | cents)) : tb?.shareCents == null ? 'Non attribué' : rest === null ? 'Temps à renseigner' : (rest | cents) }}</dd>
+      <dd [bpmAmount]="rest">
+        @if (spent && rest === null) {
+          <!-- Le taux horaire se définit seulement dans la fenêtre du projet (création ou modification). -->
+          <button type="button" class="money-rest-fix" (click)="projectEditor.set(true)" title="Le taux horaire se définit dans « Modifier le projet »">Taux horaire à fixer</button>
+        } @else {
+          {{ spent ? (rest | cents) : tb?.shareCents == null ? 'Non attribué' : rest === null ? 'Temps à renseigner' : (rest | cents) }}
+        }
+      </dd>
       <!-- Bascule du calcul et taux horaire, depuis la tâche même : le réglage vaut pour toutes les tâches du projet. -->
       @if (canSetTaskCost()) {
         <dd class="money-rest-switch">
@@ -853,11 +854,6 @@
             <button type="button" [attr.aria-pressed]="!spent" [disabled]="busy()" (click)="setTaskCostMode('time-left')" title="Selon le temps restant : part × temps restant / temps prévu">restant</button>
             <button type="button" [attr.aria-pressed]="spent" [disabled]="busy()" (click)="setTaskCostMode('time-spent')" title="Selon le temps consommé : taux horaire × heures passées">consommé</button>
           </span>
-          @if (spent) {
-            <label class="money-rest-rate">Taux horaire (€/h)
-              <input type="text" inputmode="decimal" [value]="hourlyRateText()" [disabled]="busy()" placeholder="ex. 35" (change)="saveHourlyRate($any($event.target).value)" />
-            </label>
-          }
         </dd>
       }
     </div>

@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : taux horaire seulement dans les fenêtres du projet — 28 novembre 2026
+
+Évolution en **mode socle** (fiche d'un projet BPM).
+- Le champ « Taux horaire (€/h) » ne figure plus que dans « Créer un projet de la vie » et « Modifier le projet
+  de la vie ». Il est retiré du haut de la fiche (choix du calcul) et des cadres des tâches ; les fenêtres des tâches
+  n'en ont pas.
+- En budget consommé sans taux, la tâche affiche « Taux horaire à fixer », qui ouvre « Modifier le projet ».
+
 ## Grand noyau (socle) : taux horaire du projet dans la création et la modification d'un projet — 28 novembre 2026
 
 Évolution en **mode socle** (création de projet BPM, middleware Budget, fenêtre du projet).

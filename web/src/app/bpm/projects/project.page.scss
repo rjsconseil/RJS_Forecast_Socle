@@ -699,14 +699,6 @@ bpm-project-task-panel .task-time {
   align-items: center;
   gap: 6px;
 }
-.task-cost-rate input {
-  width: 8ch;
-  padding: 4px 6px;
-}
-.task-cost-help {
-  color: var(--muted);
-  font-size: 12px;
-}
 
 // Sur la fiche, les volets du budget sont sur « Budget du projet » : un bloc de détails vide ne laisse aucun écart.
 .cockpit-details:empty {
@@ -742,15 +734,12 @@ bpm-project-task-panel .task-time {
   background: var(--app-accent-soft, #eef0ff);
   color: var(--app-accent, #493bc4);
 }
-.money-rest-rate {
-  display: grid;
-  gap: 3px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-}
-.money-rest-rate input {
-  width: 9ch;
-  padding: 3px 6px;
-  font-size: 12px;
+.money-rest-fix {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-accent, #493bc4);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
