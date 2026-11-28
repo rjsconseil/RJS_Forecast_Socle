@@ -13,9 +13,10 @@ import { PageTabsNote } from '../../plan/plan-context';
  * une tâche « Plan de travail » et un règlement de 450 €). Complète project-cockpit.spec, qui teste les gestes.
  */
 describe('fiche du projet · contrat de l’API', () => {
-  async function open() {
+  async function open(adjust?: (d: BpmProjectDetail) => void) {
     const f = apiFixtures();
     const detail = f.projectDetail as unknown as BpmProjectDetail;
+    adjust?.(detail);
     const id = detail.project.project.id;
     const bpm = {
       projectDetail: vi.fn(async () => structuredClone(detail)),
@@ -76,9 +77,21 @@ describe('fiche du projet · contrat de l’API', () => {
     const rest = root.querySelector('.money-rest')!;
     expect(rest.querySelector('dt')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Budget restant');
     expect(detail.budget!.taskCost).toEqual({ mode: 'time-left', hourlyRateCents: null });
-    // Sur chaque tâche aussi : la bascule du calcul (réglage du projet), sans champ de taux en mode temps restant.
+    // Sur chaque tâche aussi : la bascule du calcul (réglage du projet), sans champ de taux.
     const toggle = rest.querySelector('.money-rest-toggle')!;
     expect([...toggle.querySelectorAll('button')].map((b) => [b.textContent!.trim(), b.getAttribute('aria-pressed')])).toEqual([['restant', 'true'], ['consommé', 'false']]);
     expect(rest.querySelector('.money-rest-rate')).toBeNull();
+  });
+
+  it('temps consommé : aucun champ de taux horaire sur la fiche ni sur les tâches, le taux se fixe dans « Modifier le projet »', async () => {
+    const { root } = await open((d) => {
+      d.budget!.taskCost = { mode: 'time-spent', hourlyRateCents: null };
+      for (const t of d.tasks) if (t.budget) t.budget.spentCostCents = null;
+    });
+    expect(root.querySelector('.project-tasks-heading .task-cost-choice input:checked')!.getAttribute('value')).toBe('time-spent');
+    expect(root.textContent).not.toContain('Taux horaire (€/h)');
+    expect(root.querySelectorAll('.money-rest input, .task-cost-choice input:not([type=radio])').length).toBe(0);
+    const fix = root.querySelector<HTMLButtonElement>('.money-rest .money-rest-fix')!;
+    expect(fix.textContent!.trim()).toBe('Taux horaire à fixer');
   });
 });
