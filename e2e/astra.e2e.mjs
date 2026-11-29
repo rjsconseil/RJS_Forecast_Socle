@@ -136,6 +136,11 @@ try {
     await open('cloture/reglages');
     const subs = await page.evaluate(() => [...document.querySelectorAll('.astra-nav-sub a')].map(a => a.textContent.trim() + (a.getAttribute('aria-current') === 'page' ? '*' : '')));
     check(JSON.stringify(subs) === JSON.stringify(['Ancrage du cycle*']), `Menu latéral sous « Clôture du cycle » : ${subs.join(', ')}`);
+    // Menu latéral : chaque lien de page porte son pictogramme (y compris les pages des applications inscrites).
+    const bare = await page.evaluate(() => [...document.querySelectorAll('.astra-nav a[data-navigation-level="page"]')]
+      .filter(a => { const icon = a.querySelector('[data-astra-icon]'); return !icon || ['none', 'normal', '""'].includes(getComputedStyle(icon, '::before').content); })
+      .map(a => a.textContent.trim()));
+    check(!bare.length, `Menu latéral : lien(s) sans pictogramme : ${bare.join(', ')}`);
     // Flèche « suivant » des onglets : mène à l'onglet suivant.
     await open('cloture');
     await page.locator('.astra-tabs .astra-tab-step').last().click();
