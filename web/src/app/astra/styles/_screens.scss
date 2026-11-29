@@ -44,6 +44,11 @@
     table:has(> thead) :is(th, td):last-child { padding-right: var(--a-tile-x); }
     table:has(> thead) th { white-space: normal; overflow-wrap: normal; hyphens: auto; vertical-align: bottom; line-height: 1.3; }
     table:has(> thead) td { white-space: normal; }
+    /* Budget récurrent : Entrées et Charges gardent les mêmes largeurs de colonnes (leur colgroup), quel que soit le contenu.*/
+    table.bt-table { table-layout: fixed; }
+    table.bt-table tbody th { vertical-align: middle; }
+    table.bt-table td:is(.num, :last-child) { white-space: nowrap; }
+    @container budget-type (max-width: 700px) { table.bt-table { table-layout: auto; } }
 
     :is(.metric-symbol, .mt-symbol) { font-size: 16px; }
     button > strong { font-size: 15px; }

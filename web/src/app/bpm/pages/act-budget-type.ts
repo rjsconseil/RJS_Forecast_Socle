@@ -105,6 +105,10 @@ const toCents = (raw: string) => {
                 <h3 [id]="'bt-' + dir">{{ dir === 'income' ? 'Entrées' : 'Charges' }}<span>{{ rowsOf(dir).length }} ligne{{ rowsOf(dir).length > 1 ? 's' : '' }}</span></h3>
                 @if (rowsOf(dir).length) {
                   <table class="bt-table">
+                    <!-- Mêmes largeurs de colonnes pour Entrées et Charges, quel que soit le contenu. -->
+                    <colgroup>
+                      <col class="bt-c-label" /><col class="bt-c-cadence" /><col class="bt-c-amount" /><col class="bt-c-average" /><col class="bt-c-center" /><col class="bt-c-since" />
+                    </colgroup>
                     <thead>
                       <tr><th scope="col">Libellé</th><th scope="col">Rythme</th><th scope="col" class="num">Montant</th><th scope="col" class="num">Moyenne / mois</th><th scope="col">Poste</th><th scope="col">Depuis le</th></tr>
                     </thead>
