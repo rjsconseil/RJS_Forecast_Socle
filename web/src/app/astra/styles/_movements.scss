@@ -134,8 +134,11 @@
     }
 
     // Plafond du poste dans sa colonne : la bande garde la même hauteur, avec ou sans plafond ni dépassement.
+    // Le cadre (jauge et sa légende) est centré dans la colonne du plafond.
     .expense-center-cap {
       grid-area: cap;
+      display: flex;
+      justify-content: center;
       min-width: 0;
 
       > bpm-cap-gauge { display: block; max-inline-size: 100%; }
