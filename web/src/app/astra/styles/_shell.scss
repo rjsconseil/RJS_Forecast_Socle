@@ -276,26 +276,29 @@
     font-size: 13px;
     font-variant-numeric: tabular-nums;
   }
+  // Bouton unique « Tout déplier / Tout replier » : les deux libellés sont superposés dans la même case,
+  // seul le libellé visible et la couleur changent (vert pour déplier, rouge pour replier).
   .register-disclosures {
-    display: inline-flex;
-    overflow: hidden;
+    display: inline-grid;
+    padding: 7px 12px;
+    min-height: 34px;
     border: 1px solid var(--control-line);
     border-radius: var(--sober-radius-small);
     background: var(--bpm-surface);
+    color: var(--astra-link);
+    font: 600 13px/1.4 var(--font-sans);
+    cursor: pointer;
 
-    button {
-      padding: 7px 12px;
-      min-height: 34px;
-      border: 0;
-      background: transparent;
-      color: var(--astra-link);
-      font: 600 13px/1.4 var(--font-sans);
-      cursor: pointer;
+    > span { grid-area: 1 / 1; text-align: center; }
+    > span[aria-hidden='true'] { visibility: hidden; }
+    &:hover { background: var(--astra-wash); }
+    &:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: 2px; }
+    &[data-state='open'] {
+      border-color: color-mix(in srgb, var(--status-danger) 40%, var(--control-line));
+      background: var(--status-danger-surface);
+      color: var(--status-danger);
     }
-    button + button { border-inline-start: 1px solid var(--bpm-line); }
-    button:hover:enabled { background: var(--astra-wash); }
-    button:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: -3px; }
-    button:disabled { color: var(--bpm-muted); background: var(--bpm-soft); cursor: default; }
+    &[data-state='open']:hover { background: color-mix(in srgb, var(--status-danger) 14%, var(--status-danger-surface)); }
   }
   .expense-posting {
     color: var(--status-info);

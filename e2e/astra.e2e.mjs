@@ -158,6 +158,36 @@ try {
     }
     check(aligned, 'Budget récurrent : aucun profil avec entrées et charges récurrentes pour comparer les colonnes');
     if (aligned) check(JSON.stringify(aligned[0]) === JSON.stringify(aligned[1]), `Budget récurrent : colonnes des entrées ${JSON.stringify(aligned[0])} ≠ charges ${JSON.stringify(aligned[1])}`);
+    // Mouvements : un seul bouton « Tout déplier / Tout replier », même taille et même place dans les deux états.
+    let disclosure = null;
+    for (const u of users) {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      if (process.env.BPM_SESSION_TOKEN) await ctx.addCookies([{ name: 'rjs_session', value: process.env.BPM_SESSION_TOKEN, url: base }]);
+      await ctx.addInitScript(id => localStorage.setItem('rjs.activeUserId', id), u.id);
+      const p = await ctx.newPage();
+      await p.goto(base + '/bpm-astra/mouvements', { waitUntil: 'networkidle' });
+      const button = p.locator('button.register-disclosures');
+      if (await button.count() === 1) {
+        const state = () => p.evaluate(() => {
+          const b = document.querySelector('button.register-disclosures'), r = b.getBoundingClientRect();
+          const groups = document.querySelectorAll('details.expense-group');
+          return { box: [r.left, r.top, r.width, r.height].map(Math.round), label: b.querySelector('span:not([aria-hidden="true"])')?.textContent.trim(), open: document.querySelectorAll('details.expense-group[open]').length, total: groups.length };
+        });
+        const before = await state();
+        await button.click();
+        await p.waitForFunction(() => document.querySelector('button.register-disclosures')?.dataset.state === 'open');
+        disclosure = [before, await state()];
+      }
+      await ctx.close();
+      if (disclosure) break;
+    }
+    check(disclosure, 'Mouvements : aucun profil avec le bouton « Tout déplier »');
+    if (disclosure) {
+      const [closed, opened] = disclosure;
+      check(closed.label === 'Tout déplier' && closed.open === 0, `Mouvements : à l'arrivée ${JSON.stringify(closed)}`);
+      check(opened.label === 'Tout replier' && opened.open === opened.total, `Mouvements : après clic ${JSON.stringify(opened)}`);
+      check(JSON.stringify(closed.box) === JSON.stringify(opened.box), `Mouvements : le bouton bouge ${JSON.stringify(closed.box)} → ${JSON.stringify(opened.box)}`);
+    }
     // Flèche « suivant » des onglets : mène à l'onglet suivant.
     await open('cloture');
     await page.locator('.astra-tabs .astra-tab-step').last().click();
