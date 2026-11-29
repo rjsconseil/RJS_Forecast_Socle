@@ -98,7 +98,8 @@
 .caps-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--cp-level); transition: width .35s cubic-bezier(.22, 1, .36, 1), background-color .2s ease; }
 .caps-meter-text { color: var(--cp-muted); font-size: 12.5px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .caps-meter-text strong { color: var(--ink, #1f2230); font-weight: 650; }
-.caps-meter-text em { margin-inline-start: 6px; font-style: normal; }
+// « XX % du plafond » : toujours entier, sur sa propre ligne sous « X € consommés sur Y € ».
+.caps-meter-text em { display: block; font-style: normal; white-space: nowrap; }
 .caps-row:is([data-level='high'], [data-level='near'], [data-level='over']) .caps-meter-text em { color: var(--cp-level-ink); font-weight: 650; }
 
 .caps-cap-link {
