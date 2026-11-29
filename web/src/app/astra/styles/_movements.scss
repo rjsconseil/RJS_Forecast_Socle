@@ -136,14 +136,18 @@
     }
 
     // Plafond du poste dans sa colonne : la bande garde la même hauteur, avec ou sans plafond ni dépassement.
-    // Le cadre (jauge et sa légende) est centré dans la colonne du plafond.
+    // Les cadres (jauge et sa légende) partent tous du même bord gauche, avancé vers la gauche d'environ
+    // la largeur d'une jauge (250 px au plus) dans l'espace libre à droite des montants. Le décalage suit la
+    // largeur de la bande (30cqi − 424 px = marge laissée à droite des montants moins 16 px) et tombe à 0
+    // quand cet espace manque : le cadre ne chevauche jamais les montants.
     .expense-center-cap {
       grid-area: cap;
-      display: flex;
-      justify-content: center;
       min-width: 0;
+      --cap-shift: clamp(0px, 30cqi - 424px, 250px);
+      margin-inline-start: calc(-1 * var(--cap-shift));
 
-      > bpm-cap-gauge { display: block; max-inline-size: 100%; }
+      // La jauge garde la largeur de la colonne : seul son point de départ avance.
+      > bpm-cap-gauge { display: block; inline-size: calc(100% - var(--cap-shift)); max-inline-size: 100%; }
 
       // Jauge compacte dans la colonne : la barre, puis le texte ; jamais plus haute que les montants. Le libellé
       // « Plafond du poste » reste dans l'infobulle de la jauge.
