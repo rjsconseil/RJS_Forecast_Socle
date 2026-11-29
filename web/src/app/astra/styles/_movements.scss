@@ -42,11 +42,19 @@
       margin-block: 12px;
       gap: 8px;
 
+      // Libellés et montants centrés dans chaque cadre ; les trois cadres ont la même structure
+      // (libellé, montant, ligne « à recevoir / à payer ») pour que les montants soient à la même hauteur.
       > article {
         min-width: 0;
         padding: 8px 10px;
         overflow-wrap: anywhere;
+        align-items: center;
+        text-align: center;
       }
+      > article > p { align-self: stretch; }
+      // Le cadre du solde n'a pas le liseré coloré de 4 px (1 px de bord) : 3 px de plus en haut
+      // pour que son libellé et son montant soient à la même hauteur que ceux des deux autres.
+      > article.vision-net { padding-top: 11px; }
 
       > article > :first-child { font-size: 13px; }
       > article > p {
@@ -71,13 +79,7 @@
     > .vision-panel .vision-metrics {
       grid-template-columns: repeat(2, minmax(0, 1fr));
 
-      > .vision-net {
-        grid-column: 1 / -1;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        gap: 4px 12px;
-      }
+      > .vision-net { grid-column: 1 / -1; }
     }
   }
 
