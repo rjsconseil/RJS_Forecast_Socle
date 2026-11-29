@@ -292,10 +292,13 @@
             @if (reg.data(); as r) {
               <span class="register-match-count" role="status">{{ r.totals.lineCount }} {{ r.totals.lineCount > 1 ? 'mouvements' : 'mouvement' }} · {{ dateBasis() === 'realized' ? 'Total réglé' : 'Total prévu' }} <strong>{{ (dateBasis() === 'realized' ? r.totals.paidCents : r.totals.plannedCents) | cents }}</strong></span>
               @if (r.groups.length > 1) {
-                <div class="register-disclosures" role="group" aria-label="Affichage des groupes">
-                  <button type="button" [disabled]="openGroupCount() === r.groups.length" (click)="expandAllGroups(true)">Tout déplier</button>
-                  <button type="button" [disabled]="openGroupCount() === 0" (click)="expandAllGroups(false)">Tout replier</button>
-                </div>
+                @let allOpen = openGroupCount() === r.groups.length;
+                <!-- Un seul bouton : « Tout déplier » (vert) tant qu'un groupe est replié, « Tout replier » (rouge) quand tous sont dépliés.
+                     Les deux libellés occupent la même case : le bouton garde sa taille et sa place. -->
+                <button type="button" class="register-disclosures" [attr.data-state]="allOpen ? 'open' : 'closed'" (click)="expandAllGroups(!allOpen)">
+                  <span [attr.aria-hidden]="allOpen">Tout déplier</span>
+                  <span [attr.aria-hidden]="!allOpen">Tout replier</span>
+                </button>
               }
             }
           } @else {
