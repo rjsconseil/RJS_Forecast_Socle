@@ -163,7 +163,9 @@
                 @if (dateBasis() === 'planned') {<p><span [bpmAmount]="r.totals.byDirection?.[side.key]?.openCents" [bpmFlow]="side.key">{{r.totals.byDirection?.[side.key]?.openCents ?? 0 | cents}}</span> {{side.key === 'income' ? 'à recevoir' : 'à payer'}}</p>}
                 </article>
               }
-              <article class="vision-net"><span>{{ showsLifeProjects ? 'Solde des flux réglés' : 'Différence des flux réglés' }}</span><strong [bpmAmount]="r.totals.netSettledCents">{{r.totals.netSettledCents ?? 0 | signedCents}}</strong>@if (!showsLifeProjects) { <small>Entrées − sorties · ce n’est pas le solde bancaire</small> }</article>
+              <article class="vision-net"><span>{{ showsLifeProjects ? 'Solde des flux réglés' : 'Différence des flux réglés' }}</span><strong [bpmAmount]="r.totals.netSettledCents">{{r.totals.netSettledCents ?? 0 | signedCents}}</strong>@if (!showsLifeProjects) { <small>Entrées − sorties · ce n’est pas le solde bancaire</small> }
+                @if (dateBasis() === 'planned') { @let openNet = openNetCents(r.totals); @let openNetAbs = openNet < 0 ? -openNet : openNet; <p class="vision-net-open"><span [bpmAmount]="openNetAbs" [bpmFlow]="openNet < 0 ? 'charge' : 'income'">{{openNetAbs | cents}}</span> {{openNet < 0 ? 'à payer' : 'à recevoir'}}</p>}
+              </article>
             </div>
             @if (dateBasis() === 'planned' && r.totals.unrealizedCents) {<p><strong [bpmAmount]="r.totals.unrealizedCents" bpmTone="info">{{r.totals.unrealizedCents | cents}}</strong> d’échéances non réalisées à la clôture (montants sans signe). Filtrez l’état « Non réalisé » pour les examiner.</p>}
             <div class="vision-actions" aria-label="Lectures rapides du registre">

@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Api } from '../../core/api.service';
 import { BpmApi } from '../data/bpm-api.service';
-import { CHARGE_NATURE_LABEL, ChargeNature, Direction, EntryInput, LineStatus, RegisterLine, RegisterQuery, RegisterScope } from '../data/bpm-models';
+import { BpmRegister, CHARGE_NATURE_LABEL, ChargeNature, Direction, EntryInput, LineStatus, RegisterLine, RegisterQuery, RegisterScope } from '../data/bpm-models';
 import { SignedCentsPipe, cents, CentsPipe, ShortDatePipe, shortDate, tone } from '../../core/format';
 import { BpmCapGauge, BpmLineDetail, bpmLoader, BpmEntryFlow, BpmPageContext, BpmPageFrame, BpmPageFocus, nextOpenLine, BpmState, overCapsOf, BpmQuickSettle } from '../ui';
 import { settlementOutsideWindow } from './period-presentation';
@@ -50,6 +50,10 @@ export class BpmExpensesPage {
   private bpm = inject(BpmApi);
   private api = inject(Api);
   protected ctx = inject(BpmPageContext);
+  /** Reste à régler net (à recevoir − à payer) : la ligne du bas du cadre « Solde des flux réglés ». */
+  protected openNetCents(totals: BpmRegister['totals']): number {
+    return (totals.byDirection?.income?.openCents ?? 0) - (totals.byDirection?.charge?.openCents ?? 0);
+  }
   protected readonly showsLifeProjects = inject(ActivatedRoute).snapshot?.data?.['registerScope'] === 'life-with-projects';
   protected readonly scope = computed<RegisterScope>(() => {
     const scope = this.ctx.q('scope')();
