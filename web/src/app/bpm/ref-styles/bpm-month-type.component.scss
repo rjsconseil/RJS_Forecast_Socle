@@ -427,13 +427,22 @@ rjs-metric-tiles { display: block; min-width: 0; }
   color: var(--ink); font-size: 12.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
 }
 .bt-group h3 span { color: var(--bt-muted); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
-.bt-table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.bt-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+// Largeurs figées, communes aux tableaux Entrées et Charges : les colonnes tombent l'une sous l'autre.
+.bt-table .bt-c-label { width: 28%; }
+.bt-table .bt-c-cadence { width: 12%; }
+.bt-table .bt-c-amount { width: 13%; }
+.bt-table .bt-c-average { width: 17%; }
+.bt-table .bt-c-center { width: 16%; }
+.bt-table .bt-c-since { width: 14%; }
+.bt-table tbody th { overflow-wrap: anywhere; }
 .bt-table :is(th, td) { padding: 9px 10px; border-bottom: 1px solid var(--bt-line); text-align: start; vertical-align: middle; }
 .bt-table thead th { padding-block: 4px 8px; color: var(--bt-muted); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .bt-table tbody th { color: var(--ink); font-weight: 600; }
 .bt-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
 .bt-table tbody tr:hover :is(th, td) { background: color-mix(in srgb, var(--bt-soft) 70%, transparent); }
 .bt-table .num { text-align: end; white-space: nowrap; font-family: inherit; }
+.bt-table td:last-child { white-space: nowrap; }
 .bt-table td { color: var(--ink); }
 .bt-table tr.is-leaving :is(th, td) { color: var(--bt-muted); }
 .bt-table .chip { margin-inline-start: 8px; font-size: 11px; font-weight: 600; }
@@ -444,6 +453,8 @@ rjs-metric-tiles { display: block; min-width: 0; }
 
 @container budget-type (max-width: 700px) {
   // Lecture étroite : chaque ligne devient un bloc (libellé, puis rythme · montant · moyenne).
+  .bt-table { table-layout: auto; }
+  .bt-table colgroup { display: none; }
   .bt-table thead { display: none; }
   .bt-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--bt-line); }
   .bt-table tbody tr:last-child { border-bottom: 0; }

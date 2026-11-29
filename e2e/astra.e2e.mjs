@@ -141,6 +141,23 @@ try {
       .filter(a => { const icon = a.querySelector('[data-astra-icon]'); return !icon || ['none', 'normal', '""'].includes(getComputedStyle(icon, '::before').content); })
       .map(a => a.textContent.trim()));
     check(!bare.length, `Menu latéral : lien(s) sans pictogramme : ${bare.join(', ')}`);
+    // Budget récurrent : les colonnes du tableau des entrées tombent pile sous celles des charges
+    // (sur le premier profil qui a des entrées ET des charges récurrentes, dans un onglet à part).
+    let aligned = null;
+    for (const u of users) {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      if (process.env.BPM_SESSION_TOKEN) await ctx.addCookies([{ name: 'rjs_session', value: process.env.BPM_SESSION_TOKEN, url: base }]);
+      await ctx.addInitScript(id => localStorage.setItem('rjs.activeUserId', id), u.id);
+      const p = await ctx.newPage();
+      await p.goto(base + '/bpm-astra/budget', { waitUntil: 'networkidle' });
+      await p.locator('.bt-read').waitFor().catch(() => {});
+      const cols = await p.evaluate(() => [...document.querySelectorAll('.bt-group .bt-table thead tr')]
+        .map(tr => [...tr.children].map(th => { const r = th.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; })));
+      await ctx.close();
+      if (cols.length === 2) { aligned = cols; break; }
+    }
+    check(aligned, 'Budget récurrent : aucun profil avec entrées et charges récurrentes pour comparer les colonnes');
+    if (aligned) check(JSON.stringify(aligned[0]) === JSON.stringify(aligned[1]), `Budget récurrent : colonnes des entrées ${JSON.stringify(aligned[0])} ≠ charges ${JSON.stringify(aligned[1])}`);
     // Flèche « suivant » des onglets : mène à l'onglet suivant.
     await open('cloture');
     await page.locator('.astra-tabs .astra-tab-step').last().click();
