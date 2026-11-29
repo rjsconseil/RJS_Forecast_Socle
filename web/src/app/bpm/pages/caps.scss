@@ -60,8 +60,11 @@
 .caps-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) minmax(220px, 1.55fr) minmax(128px, auto) 150px;
-  grid-template-areas: 'name meter chip action';
+  // Jauge au tiers de son ancienne largeur (colonne 1.55fr sur 2.55fr de la place libre, plancher 220px) ;
+  // le nom garde sa largeur (1fr sur 2.55fr), la pastille suit la jauge à 18px, la place libérée va avant l'action.
+  --caps-free: calc(100cqi - 365px);
+  grid-template-columns: minmax(150px, calc(var(--caps-free) / 2.55)) auto minmax(128px, auto) minmax(0, 1fr) 150px;
+  grid-template-areas: 'name meter chip . action';
   align-items: center;
   gap: 8px 18px;
   min-width: 0;
@@ -80,6 +83,9 @@
 .caps-row[data-level='none'] { border-style: dashed; background: color-mix(in srgb, var(--cp-soft) 60%, var(--cp-surface)); }
 .caps-row:hover { border-color: color-mix(in srgb, var(--cp-accent) 40%, var(--cp-line)); box-shadow: 0 6px 18px -14px rgba(16, 24, 40, .45); }
 .caps-row > * { min-width: 0; }
+// La pastille ne se tasse jamais sur la jauge ; le texte sous la jauge passe à la ligne seulement faute de place.
+.caps-row > .caps-meter { min-width: auto; }
+.caps-row > .caps-chip { min-width: max-content; }
 
 .caps-name { grid-area: name; display: grid; gap: 2px; }
 .caps-name a { color: var(--ink, #1f2230); font-size: 14px; font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
@@ -87,7 +93,7 @@
 .caps-name small { color: var(--cp-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 .caps-meter { grid-area: meter; display: grid; gap: 6px; }
-.caps-bar { position: relative; display: block; height: 8px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--cp-level) 15%, transparent); }
+.caps-bar { position: relative; display: block; width: max(74px, calc(var(--caps-free) * 1.55 / 2.55 / 3)); height: 8px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--cp-level) 15%, transparent); }
 .caps-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--cp-level); transition: width .35s cubic-bezier(.22, 1, .36, 1), background-color .2s ease; }
 .caps-meter-text { color: var(--cp-muted); font-size: 12.5px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .caps-meter-text strong { color: var(--ink, #1f2230); font-weight: 650; }
@@ -127,6 +133,8 @@
   }
   .caps-chip { justify-self: end; }
   .caps-action { justify-content: flex-start; }
+  .caps-row > :is(.caps-meter, .caps-chip) { min-width: 0; }
+  .caps-bar { width: auto; }
 }
 @container caps-board (max-width: 420px) {
   .caps-row { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'name' 'chip' 'meter' 'action'; }
