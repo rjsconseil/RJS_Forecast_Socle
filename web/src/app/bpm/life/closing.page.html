@@ -23,10 +23,13 @@
     @if (j(); as v) {
 
       @if (v.period) {
-        <div class="closing-fold-all" role="group" aria-label="Replier ou déplier les sections">
+        <!-- Un seul bouton, comme sur Mouvements : « Tout déplier » (vert) quand tout est replié, « Tout replier » (rouge) sinon.
+             Les deux libellés occupent la même case : le bouton garde sa taille et sa place. -->
+        <div class="closing-fold-all">
           <span>{{ allFolded() ? 'Sections repliées : les chiffres clés de chacune, le détail se déplie.' : allOpen() ? 'Sections dépliées.' : 'Certaines sections sont dépliées.' }}</span>
-          <button type="button" class="text-link" [disabled]="allOpen()" (click)="foldAll(false)">Tout déplier</button>
-          <button type="button" class="text-link" [disabled]="allFolded()" (click)="foldAll(true)">Tout replier</button>
+          <button type="button" class="register-disclosures" [attr.data-state]="allFolded() ? 'closed' : 'open'" (click)="foldAll(!allFolded())">
+            @if (allFolded()) { <span>Tout déplier</span><span aria-hidden="true">Tout replier</span> } @else { <span>Tout replier</span><span aria-hidden="true">Tout déplier</span> }
+          </button>
         </div>
 
         <!-- 1. Ce qui reste à valider -->
@@ -170,18 +173,18 @@
             <span class="closing-section-n" aria-hidden="true">3</span>
             <div>
               <h2 id="closing-result-title">Résultat de {{ v.period.label }} et cycle suivant</h2>
-              <p>Synthèse {{ bilan()?.source === 'provisoire' || !bilan() ? 'provisoire, établie à ce jour et figée à la clôture' : 'figée à la clôture' }} : ce que le cycle a rapporté et dépensé, et ce qu’il laisse à {{ v.next?.label }}. Le détail est dans le bilan.</p>
+              <p>Synthèse {{ bilan()?.source === 'provisoire' || !bilan() ? 'provisoire, établie à ce jour et figée à la clôture' : 'figée à la clôture' }}. Le détail est dans le bilan.</p>
             </div>
             <a class="bpm-link" routerLink="/projet-de-vie/bilans" [queryParams]="{ period: v.period.key }">Lire le bilan détaillé →</a>
           </header>
           <bpm-state [loading]="bilanRead.loading() && !bilan()" [error]="bilanRead.error()" (retry)="bilanRead.reload()" />
           @if (verdict(); as h) {
-            <p class="closing-verdict" [attr.data-tone]="h.tone"><strong>{{ h.title }}</strong> {{ h.text }}</p>
+            <p class="closing-verdict" [attr.data-tone]="h.tone"><span class="closing-verdict-mark" aria-hidden="true"></span><span><strong>{{ h.title }}</strong> {{ h.text }}</span></p>
           }
           <div class="closing-synthesis">
             <div class="closing-synthesis-part">
               <h3 class="closing-sub">Le résultat</h3>
-              <bpm-closing-boxes [boxes]="resultBoxes()" [min]="150" />
+              <bpm-closing-boxes class="is-money" [boxes]="resultBoxes()" [min]="150" />
               @if (bilan()?.natures; as natures) {
                 @if (natures.length) {
                   <div class="closing-mix" role="img" [attr.aria-label]="natureSummary(natures)">
@@ -209,7 +212,7 @@
             @if (v.impacts; as im) {
               <div class="closing-synthesis-part">
                 <h3 class="closing-sub">Ce que {{ v.period.label }} laisse à {{ im.next.label }}</h3>
-                <bpm-closing-boxes [boxes]="nextBoxes()" [min]="150" />
+                <bpm-closing-boxes class="is-money" [boxes]="nextBoxes()" [min]="150" />
               </div>
             }
           </div>
