@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : refonte visuelle de la page Clôture du cycle — 1er décembre 2026
+
+Évolution en **mode socle** (page /bpm-astra/cloture), présentation seulement : mêmes données, mêmes sections.
+- Chiffres clés en cartes blanches, comme Mouvements et Plafonds : une pastille donne le niveau ; seul ce qui demande
+  de l'attention (jaune, orange, rouge) colore le filet du haut et la valeur. Les montants restent verts ou rouges.
+- Tableaux d'étapes et de contrôles sobres (en-têtes sur fond clair, pastille de niveau, plus de cases teintées).
+- Numéros de section en pastille pleine, comme l'onglet courant ; bouton unique « Tout déplier / Tout replier ».
+- Verdict du résultat, message de clôture et contrôles de cohérence allégés.
+- Test API : l'horloge est figée au jour de test pour les actions sans date propre (le test échouait depuis le 1er décembre).
+
 ## Grand noyau (socle) : messages de la fiche seulement dans la note en haut à droite — 28 novembre 2026
 
 Évolution en **mode socle** (fiche d'un projet BPM).

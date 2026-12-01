@@ -50,19 +50,31 @@ const TONES = `
     </ul>
   `,
   styles: TONES + `
-    .kb { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--kb-min, 180px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+    /* Cartes blanches, comme les chiffres clés de Mouvements et de Plafonds : le niveau se lit à la pastille du libellé ;
+       seul ce qui demande de l'attention (jaune, orange, rouge) colore son filet du haut et sa valeur. */
+    .kb { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--kb-min, 180px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
     .kb-box {
-      display: grid; align-content: start; gap: 2px; min-width: 0; padding: 10px 13px; border: 1px solid color-mix(in srgb, var(--tone) 28%, var(--k-line));
-      border-radius: 10px; background: color-mix(in srgb, var(--tone) 6%, var(--k-surface)); box-shadow: inset 4px 0 0 var(--tone);
+      --edge: var(--k-line);
+      display: flex; flex-direction: column; gap: 4px; min-width: 0; container-type: inline-size; padding: 13px 16px 14px; border: 1px solid var(--k-line); border-top: 3px solid var(--edge);
+      border-radius: 12px; background: var(--k-surface);
     }
-    .kb-label { color: var(--al-neutral); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-    .kb-value { color: var(--tone); font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-    .kb-box[data-tone='neutral'] .kb-value { color: var(--ink, #222237); }
-    .kb-part { font-size: 13px; color: var(--ink, #222237); }
-    .kb-part b { color: var(--tone); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .kb-bar { display: block; height: 6px; margin: 4px 0 2px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--k-line) 70%, var(--k-surface)); }
+    .kb-box:is([data-tone='n2'], [data-tone='n3'], [data-tone='n4']) { --edge: var(--tone); }
+    .kb-label { display: flex; align-items: center; gap: 7px; color: var(--al-neutral); font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+    .kb-label::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--tone); }
+    /* Un montant tient sur une ligne : la taille suit la largeur de la carte (24px au plus). */
+    .kb-value { color: var(--ink, #222237); font-size: clamp(17px, 11.5cqi, 24px); white-space: nowrap; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+    .kb-box:is([data-tone='n2'], [data-tone='n3'], [data-tone='n4']) .kb-value { color: var(--tone); }
+    /* Montants (résultat, cycle suivant) : vert quand c'est bon, comme les montants du reste du site. */
+    :host(.is-money) .kb-box[data-tone='ok'] .kb-value { color: var(--tone); }
+    .kb-part {
+      align-self: flex-start; display: inline-flex; align-items: baseline; gap: 4px; padding: 1px 9px; border-radius: 999px;
+      background: color-mix(in srgb, var(--tone) 10%, var(--k-surface)); color: var(--tone); font-size: 12px; font-weight: 600;
+    }
+    .kb-part b { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .kb-bar { display: block; height: 4px; margin: 2px 0; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--k-line) 65%, var(--k-surface)); }
     .kb-bar i { display: block; height: 100%; border-radius: inherit; background: var(--tone); min-width: 2px; }
-    small { color: var(--al-neutral); font-size: 12px; line-height: 1.4; }
+    small { color: var(--al-neutral); font-size: 12.5px; line-height: 1.45; }
+    small:first-of-type { margin-top: auto; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--k-line) 75%, transparent); }
   `,
 })
 export class BpmClosingBoxes {
@@ -92,23 +104,29 @@ export class BpmClosingBoxes {
   `,
   styles: TONES + `
     :host { container-type: inline-size; }
+    /* Un tableau sobre, comme Budget récurrent : en-têtes en petites capitales sur fond clair, valeurs sur fond blanc ;
+       une pastille donne le niveau, la couleur du texte reste réservée à ce qui demande de l'attention. */
     .kt-grid {
-      display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: 1px; margin: 0; padding: 1px;
-      border: 1px solid var(--k-line); border-radius: 10px; overflow-x: auto; overflow-y: hidden;
+      display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: 0; margin: 0; padding: 0;
+      border: 1px solid var(--k-line); border-radius: 10px; overflow-x: auto; overflow-y: hidden; background: var(--k-surface);
     }
-    .kt-col { display: grid; grid-template-rows: auto 1fr; min-width: 0; background: var(--k-surface); outline: 1px solid var(--k-line); }
+    .kt-col { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+    .kt-col + .kt-col { border-left: 1px solid var(--k-line); }
     /* Une valeur chiffrée garde toute sa largeur. */
     .kt-col.kt-figure { min-width: max-content; }
     /* Tout tient sur une ligne, toutes les colonnes visibles : un texte trop long finit par « … ».
        La place va d'abord aux valeurs ; un libellé réclame au plus 6em (sans dépasser une part égale), une précision rien. */
     .kt-head, .kt-cell b, .kt-cell small { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .kt-head, .kt-cell small { contain: inline-size; }
-    .kt-head { contain-intrinsic-inline-size: min(6em, calc(100cqi / var(--kt-n, 1) - 18px)); }
-    .kt-head { padding: 7px 8px; background: var(--k-soft); color: var(--al-neutral); font-size: 11.5px; font-weight: 650; line-height: 1.3; border-bottom: 1px solid var(--k-line); }
-    .kt-cell { display: grid; gap: 1px; min-width: 0; margin: 0; padding: 7px 8px; box-shadow: inset 0 3px 0 var(--tone); background: color-mix(in srgb, var(--tone) 6%, var(--k-surface)); }
-    .kt-cell b { color: var(--tone); font-size: 14px; font-weight: 800; line-height: 1.35; font-variant-numeric: tabular-nums; }
-    .kt-col[data-tone='neutral'] .kt-cell b { color: var(--al-neutral); font-weight: 650; }
-    .kt-cell small { color: var(--al-neutral); font-size: 11.5px; line-height: 1.35; }
+    .kt-head { contain-intrinsic-inline-size: min(6em, calc(100cqi / var(--kt-n, 1) - 24px)); }
+    .kt-head { padding: 8px 12px; background: var(--k-soft); color: var(--al-neutral); font-size: 11.5px; font-weight: 650; line-height: 1.3; border-bottom: 1px solid var(--k-line); }
+    .kt-cell { display: grid; gap: 1px; min-width: 0; margin: 0; padding: 9px 12px 10px; }
+    .kt-cell b { color: var(--ink, #222237); font-size: 14px; font-weight: 700; line-height: 1.35; font-variant-numeric: tabular-nums; }
+    .kt-cell b::before { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 7px 1px 0; border-radius: 50%; background: var(--tone); vertical-align: middle; }
+    .kt-col:is([data-tone='n2'], [data-tone='n3'], [data-tone='n4']) .kt-cell b { color: var(--tone); }
+    .kt-col[data-tone='neutral'] .kt-cell b { color: var(--al-neutral); font-weight: 600; }
+    .kt-col[data-tone='neutral'] .kt-cell b::before { background: color-mix(in srgb, var(--al-neutral) 40%, transparent); }
+    .kt-cell small { padding-left: 14px; color: var(--al-neutral); font-size: 11.5px; line-height: 1.35; }
   `,
 })
 export class BpmClosingTable {

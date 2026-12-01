@@ -1,9 +1,9 @@
 // Parcours de clôture (page « Clôture du cycle ») : suivi des points pendant le cycle (ouverts, clos à l'instant),
 // mode clôture à la fin du dernier jour (points figés, cycle suivant verrouillé), points non bloquants reportés vers
 // le cycle choisi avec leur marque, impacts sur le cycle suivant, clôture à 100 % qui lance le cycle suivant.
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { at, key, makeSocle, makeUser } from './helpers.mjs';
+import { TODAY, at, key, makeSocle, makeUser } from './helpers.mjs';
 
 const rejects = (promise, code) => assert.rejects(promise, (err) => {
   assert.equal(err.code, code, err.message);
@@ -78,7 +78,11 @@ test('cycle en cours : les points se suivent, ouverts puis clos à l’instant, 
   await rejects(t.bpm.finalizeClosing(t.ctx, { requestKey: key('fin'), periodKey: '2026-11' }), 'FORBIDDEN_BY_RULE');
 });
 
-test('actions du cycle (classées, avec leur contexte) et contrôles de cohérence', async () => {
+test('actions du cycle (classées, avec leur contexte) et contrôles de cohérence', async (tc) => {
+  // Une action sans date propre (plafonds) compte dans le cycle où elle est faite, à l'horloge réelle : on la fige au
+  // jour de test, sinon le test échoue dès que l'horloge réelle quitte novembre 2026.
+  mock.timers.enable({ apis: ['Date'], now: new Date(`${TODAY}T10:00:00`) });
+  tc.after(() => mock.timers.reset());
   const t = await setup({ closingLock: true });
   const lifeId = t.bpm.closingJourney(t.ctx).context.budgets.find((b) => b.role === 'life').id;
   await settle(t, t.salary, '2026-11-01');
