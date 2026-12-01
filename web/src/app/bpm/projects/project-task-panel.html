@@ -60,6 +60,16 @@
           [funded]="b.regime"
           (decide)="page.decideRequest($event)"
         />
+      } @else if (tb?.shareCents != null) {
+        <!-- Une tâche ne reçoit qu'un seul accord : pour en changer, on le supprime puis on en demande un nouveau. -->
+        <div class="task-funding-box task-accord" data-accord>
+          <p>Accord de <strong>{{ tb!.shareCents! | cents }}</strong>. Une tâche ne reçoit qu’un seul accord : pour en
+            changer le montant, supprime cet accord puis fais une nouvelle demande.</p>
+          <div class="bpm-actions">
+            <button type="button" class="btn btn-secondary" [disabled]="page.busy()"
+              (click)="page.saveShare(b.budgetId, t, '', b.revision)">Supprimer l’accord</button>
+          </div>
+        </div>
       } @else if (page.taskWindow.fundingTask() === t.task.id) {
         <form
           class="task-funding-box"
@@ -75,7 +85,7 @@
               name="amount"
               inputmode="decimal"
               required
-              [value]="tb?.shareCents ? tb!.shareCents! / 100 : ''" /></label
+              value="" /></label
           ><label
             >Motif (facultatif)<input
               name="note"
@@ -83,7 +93,6 @@
               placeholder="Devis, achat…"
           /></label>
           <p>
-            Le total remplace la part actuelle.
             @if (b.regime) {
               Il reste {{ b.availableCents | cents }} à répartir entre les tâches du
               projet.

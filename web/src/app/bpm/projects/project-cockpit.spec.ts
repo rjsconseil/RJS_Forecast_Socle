@@ -560,16 +560,18 @@ describe('cockpit du projet', () => {
     const dialog = root.querySelector('dialog') as HTMLElement;
     expect(dialog.querySelectorAll('.task-charge').length).toBe(13);
     expect(dialog.textContent).toContain('Dépenses et gains de la tâche · 13');
-    // « Demander un montant » ouvre la même fenêtre, formulaire de part déjà déplié.
+    // La tâche a déjà un accord : « Voir l’accord » ouvre la même fenêtre, sur l'accord et le geste pour le supprimer
+    // (une tâche ne reçoit qu'un seul accord, pas de second formulaire de demande).
     page.taskWindow.close();
     fixture.detectChanges();
     expect(root.querySelector('dialog')).toBeNull();
     const ask = [...card.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Demander un montant'),
+      b.textContent?.includes('Voir l’accord'),
     );
     ask!.click();
     fixture.detectChanges();
-    expect(root.querySelector('dialog .task-funding-box input[name="amount"]')).toBeTruthy();
+    expect(root.querySelector('dialog [data-accord]')?.textContent).toContain('Supprimer l’accord');
+    expect(root.querySelector('dialog .task-funding-box input[name="amount"]')).toBeNull();
   });
 
   it('réinitialise les formulaires quand le projet affiché change', async () => {

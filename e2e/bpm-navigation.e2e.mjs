@@ -92,13 +92,14 @@ try {
   check('Nouvelle tâche : brouillon conservé en arrière, en avant et au rechargement');
 
   // 4. Demande de part d'une tâche : montant et motif conservés.
-  // Une tâche pas encore terminée et sans demande en cours, dans un projet doté d'une enveloppe.
+  // Une tâche pas encore terminée, sans demande en cours ni accord (une tâche ne reçoit qu'un seul accord),
+  // dans un projet doté d'une enveloppe.
   let project = null, free = null;
   for (const p of (await api('/api/bpm/projects')).projects.filter(p => p.budget?.role !== 'life' && p.budget?.regime)) {
-    free = (await api('/api/bpm/projects/' + p.project.id)).tasks.find(t => t.task.status !== 'done' && !t.budget?.request);
+    free = (await api('/api/bpm/projects/' + p.project.id)).tasks.find(t => t.task.status !== 'done' && !t.budget?.request && t.budget?.shareCents == null);
     if (free) { project = p; break; }
   }
-  assert(free, 'Une tâche sans demande en cours est nécessaire, dans un projet avec enveloppe');
+  assert(free, 'Une tâche sans demande en cours ni accord est nécessaire, dans un projet avec enveloppe');
   await open(astra(`projets/${project.project.id}/taches?task=${free.task.id}`));
   await page.locator('.task-panel').getByRole('button', { name: 'Demander un montant', exact: true }).click();
   await page.waitForURL(u => u.searchParams.has('demande'));

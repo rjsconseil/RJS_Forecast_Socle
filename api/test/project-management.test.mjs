@@ -429,3 +429,40 @@ test('règlement financé : réservation initiale groupée sans dépense supplé
   assert.equal(socle.modules.bpm.figure(ctx,'bpm.charges').value,30);
   assert.equal(Object.values(socle.state.operations).filter(o=>o.budgetId===p.budgetId).length,1);
 });
+
+test('un seul accord par tâche : un deuxième accord est refusé, on supprime l’accord puis on en refait un ; Bilans compte la part une fois', async () => {
+  const { socle } = await makeSocle();
+  const { ctx } = await camille(socle);
+  const p = await project(socle, ctx, 300);
+  const t = await task(socle, ctx, p);
+  const r1 = await request(socle, ctx, p, t, 100);
+  await decide(socle, ctx, p, r1);
+  assert.equal(socle.state.budgets[p.budgetId].taskSharesCents[t.task.id], 10000);
+  // Deuxième demande sur une tâche qui a déjà un accord : refusée avec un message clair.
+  const err = await projects(socle).requestTaskBudget(ctx, p.budgetId, t.task.id, { requestKey: key(), amount: 150 }).then(() => null, (e) => e);
+  assert.equal(err?.code, 'FORBIDDEN_BY_RULE');
+  assert.equal(err.details?.code, 'ONE_ACCORD_PER_TASK');
+  assert.match(err.message, /un seul accord/);
+  // Le bon geste : supprimer l'accord (part retirée), puis faire une nouvelle demande.
+  await projects(socle).setTaskShare(ctx, p.budgetId, t.task.id, { amount: null, expectedRevision: detail(socle, ctx, p).budget.revision });
+  assert.equal(socle.state.budgets[p.budgetId].taskSharesCents[t.task.id], undefined);
+  const r2 = await request(socle, ctx, p, t, 150);
+  await decide(socle, ctx, p, r2);
+  assert.equal(socle.state.budgets[p.budgetId].taskSharesCents[t.task.id], 15000, 'la part est celle du nouvel accord');
+  // Deux demandes approuvées dans le cycle, mais une seule part : Bilans compte 150 €, pas 250 €.
+  const d = socle.modules.bpm.bilans.detail(ctx, 'current').bilan.decisions;
+  assert.equal(d.sharesGranted, 1);
+  assert.equal(d.sharesGrantedCents, 15000);
+});
+
+test('un seul accord par tâche : une demande en attente ne peut plus être accordée si la tâche a reçu une part entre-temps', async () => {
+  const { socle } = await makeSocle();
+  const { ctx } = await camille(socle);
+  const p = await project(socle, ctx, 300);
+  const t = await task(socle, ctx, p);
+  const r = await request(socle, ctx, p, t, 100);
+  await projects(socle).setTaskShare(ctx, p.budgetId, t.task.id, { amount: 50, expectedRevision: detail(socle, ctx, p).budget.revision });
+  const fresh = Object.values(socle.state.taskBudgetRequests).find((x) => x.id === r.id);
+  await rejects(decide(socle, ctx, p, fresh), 'FORBIDDEN_BY_RULE');
+  assert.equal(socle.state.budgets[p.budgetId].taskSharesCents[t.task.id], 5000);
+});
