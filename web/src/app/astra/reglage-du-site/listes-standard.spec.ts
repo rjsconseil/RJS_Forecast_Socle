@@ -88,7 +88,7 @@ describe('onglet Listes standard', () => {
   });
 
   it('retire un poste, renomme, refuse un libellé vide', async () => {
-    const { c, api, fixture } = await setup();
+    const { c, api } = await setup();
     c.remove(1);
     expect(c.essentials()).toEqual([]);
     expect(c.removedInUse().length).toBe(1);
@@ -103,7 +103,7 @@ describe('onglet Listes standard', () => {
   });
 
   it('reprend les listes d’origine, postes d’abord', async () => {
-    const { c, api, fixture } = await setup({ origin: 'administration' });
+    const { c, api } = await setup({ origin: 'administration' });
     expect(c.adjusted()).toBe(true);
     c.reset();
     await flush();
