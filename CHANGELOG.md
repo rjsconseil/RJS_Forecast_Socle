@@ -3,6 +3,17 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Réglage du site › Calculs de base — 1er décembre 2026
+
+Évolution en **mode socle** (moteur de chiffres, administration, page Réglage du site).
+- Nouvel onglet « Calculs de base » (/bpm-astra/reglage-du-site/calculs) : chaque calcul utilisé à l'identique plus
+  d'une fois dans le site (affiché sur plusieurs pages ou repris dans d'autres calculs), avec son nom technique, son
+  nom affiché, sa valeur sur la période choisie, sa formule, ses données sources, les pages qui l'affichent et les
+  calculs qui le reprennent.
+- Le nom d'un calcul se change une fois pour tout le site (paramètre `metric-label.<clé>`, retour au nom d'origine
+  possible) ; la formule se modifie sur place avec un aperçu, puis se remet à l'origine.
+- Moteur : chaque métrique déclare ses `usages` (pages qui l'affichent) ; route GET /api/admin/calculs-de-base.
+
 ## Grand noyau (socle) : page Réglage du site, étape 1 — 1er décembre 2026
 
 Évolution en **mode socle** (cadre BPM-Astra), première étape de la page de contrôle du site.

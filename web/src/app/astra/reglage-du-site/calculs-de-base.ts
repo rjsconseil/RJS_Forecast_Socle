@@ -1,0 +1,268 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Api, toApiError } from '../../core/api.service';
+import { CalculDeBase, CalculsDeBase, FigureEvaluation, Period } from '../../core/models';
+import { FigureValuePipe } from '../../core/format';
+import { CalcTrace } from '../../shared/calc-trace';
+import { ASTRA_TAB_LABELS } from '../astra-parts';
+
+/** Nom d'une page du site à partir de son adresse (« /bpm-astra/projets/:id » → « Fiche du projet »). */
+export function pageName(page: string): string {
+  const slug = page.replace(/^\/bpm-astra\/?/, '');
+  if (slug === 'projets/:id') return 'Fiche d’un projet';
+  return ASTRA_TAB_LABELS[slug] ?? page;
+}
+
+/** Une page à adresse variable (fiche d'un projet) n'a pas de lien direct : son nom suffit. */
+export function pageLink(page: string): string | null {
+  return page.includes(':') ? null : page;
+}
+
+/**
+ * Une carte par calcul de base : son nom (renommable), son nom technique, sa valeur sur la période, sa formule
+ * avec les données sources (même affichage que l'administration des calculs), les pages qui l'affichent et
+ * les calculs qui le reprennent. La formule se modifie sur place, avec un aperçu avant d'enregistrer.
+ */
+@Component({
+  selector: 'astra-calcul-de-base',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, FigureValuePipe, CalcTrace],
+  template: `
+    @let c = calcul();
+    <article class="astra-calcul" [id]="'calcul-' + c.key" [attr.aria-labelledby]="'calcul-titre-' + c.key">
+      <header class="astra-calcul-head">
+        <div>
+          <h3 [id]="'calcul-titre-' + c.key">{{ c.label }}</h3>
+          <p class="astra-calcul-tech">Nom technique <code>{{ c.key }}</code>
+            @if (c.label !== c.defaultLabel) { · nom d’origine « {{ c.defaultLabel }} » }</p>
+        </div>
+        <p class="astra-calcul-value" [class.is-unknown]="c.evaluation.value === null">{{ c.evaluation.value | figureValue: c.unit : c.decimals }}</p>
+      </header>
+      @if (c.description) { <p class="astra-calcul-desc">{{ c.description }}</p> }
+
+      <div class="astra-calcul-uses">
+        <div>
+          <h4>Affiché sur {{ c.usages.length }} {{ c.usages.length > 1 ? 'pages' : 'page' }}</h4>
+          <ul>
+            @for (u of c.usages; track u.page + u.label) {
+              <li>
+                @if (link(u.page); as href) { <a [routerLink]="href">{{ name(u.page) }}</a> } @else { {{ name(u.page) }} }
+                <span class="muted">sous « {{ u.label }} »</span>
+              </li>
+            }
+          </ul>
+        </div>
+        @if (c.reusedBy.length) {
+          <div>
+            <h4>Repris dans {{ c.reusedBy.length }} {{ c.reusedBy.length > 1 ? 'calculs' : 'calcul' }}</h4>
+            <ul>
+              @for (r of c.reusedBy; track r.key) {
+                <li><a [href]="'#calcul-' + r.key" (click)="goTo($event, r.key)">{{ r.label }}</a> <code>{{ r.key }}</code></li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+
+      <form class="astra-calcul-rename" (submit)="rename($event)">
+        <label [for]="'calcul-nom-' + c.key">Nom du calcul</label>
+        <input [id]="'calcul-nom-' + c.key" type="text" maxlength="80" [value]="c.label" (input)="labelDraft.set($any($event.target).value)" />
+        <button type="submit" class="btn btn-secondary" [disabled]="busy() || !labelChanged()">Renommer</button>
+        @if (c.label !== c.defaultLabel) {
+          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="resetLabel()">Reprendre le nom d’origine</button>
+        }
+      </form>
+
+      <details class="astra-calcul-trace" [open]="open()">
+        <summary>Formule et données sources</summary>
+        <app-calc-trace [figure]="c.evaluation" [compact]="true" />
+      </details>
+
+      <details class="astra-calcul-edit">
+        <summary>Modifier le calcul</summary>
+        <label [for]="'calcul-formule-' + c.key">Formule</label>
+        <textarea [id]="'calcul-formule-' + c.key" rows="2" spellcheck="false" [value]="c.formula" (input)="formulaDraft.set($any($event.target).value); preview.set(null)"></textarea>
+        <p class="muted">Les noms utilisables sont ceux des entrées affichées ci-dessus et des autres calculs (par leur nom technique).
+          Le changement vaut pour toutes les pages qui affichent ce calcul.</p>
+        @if (preview(); as p) {
+          <p class="astra-calcul-preview" role="status">Aperçu : <strong>{{ p.value | figureValue: p.unit : p.decimals }}</strong>
+            au lieu de {{ c.evaluation.value | figureValue: c.unit : c.decimals }} · {{ p.explanation }}</p>
+        }
+        <div class="astra-calcul-actions">
+          <button type="button" class="btn btn-secondary" [disabled]="busy() || !formulaChanged()" (click)="runPreview()">Voir l’aperçu</button>
+          <button type="button" class="btn btn-primary" [disabled]="busy() || !formulaChanged()" (click)="saveFormula()">Enregistrer la formule</button>
+          @if (c.formula !== c.defaultFormula) {
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="resetFormula()">Reprendre le calcul d’origine</button>
+            <span class="muted">D’origine : <code>{{ c.defaultFormula }}</code></span>
+          }
+        </div>
+      </details>
+      @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
+    </article>
+  `,
+})
+export class CalculDeBaseCard {
+  private readonly api = inject(Api);
+  readonly calcul = input.required<CalculDeBase>();
+  readonly periodKey = input<string | undefined>(undefined);
+  readonly open = input(false);
+  /** Rechargé par la liste après chaque enregistrement (les autres calculs peuvent en dépendre). */
+  readonly changed = input<() => Promise<void>>(async () => undefined);
+
+  protected readonly labelDraft = signal<string | null>(null);
+  protected readonly formulaDraft = signal<string | null>(null);
+  protected readonly preview = signal<FigureEvaluation | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly labelChanged = computed(() => {
+    const d = this.labelDraft()?.trim();
+    return !!d && d !== this.calcul().label;
+  });
+  protected readonly formulaChanged = computed(() => {
+    const d = this.formulaDraft()?.trim();
+    return !!d && d !== this.calcul().formula;
+  });
+  protected readonly name = pageName;
+  protected readonly link = pageLink;
+
+  protected goTo(event: Event, key: string) {
+    const el = document.getElementById('calcul-' + key);
+    if (!el) return;
+    event.preventDefault();
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  private async act(work: () => Promise<unknown>) {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await work();
+      this.labelDraft.set(null);
+      this.formulaDraft.set(null);
+      this.preview.set(null);
+      await this.changed()();
+    } catch (e) {
+      this.error.set(toApiError(e).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected rename(event: Event) {
+    event.preventDefault();
+    const c = this.calcul();
+    const value = this.labelDraft()?.trim();
+    if (!value || value === c.label) return;
+    void this.act(() => this.api.setParameter(c.labelParameter.key, { value, expectedRevision: c.labelParameter.revision }));
+  }
+
+  protected resetLabel() {
+    const c = this.calcul();
+    void this.act(() => this.api.resetParameter(c.labelParameter.key, c.labelParameter.revision));
+  }
+
+  protected async runPreview() {
+    const c = this.calcul();
+    const formula = this.formulaDraft()?.trim();
+    if (!formula) return;
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      this.preview.set((await this.api.previewMetric(c.key, { formula, periodKey: this.periodKey() })).preview);
+    } catch (e) {
+      this.error.set(toApiError(e).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected saveFormula() {
+    const c = this.calcul();
+    const value = this.formulaDraft()?.trim();
+    if (!value) return;
+    void this.act(() => this.api.setParameter(c.parameter.key, { value, expectedRevision: c.parameter.revision }));
+  }
+
+  protected resetFormula() {
+    const c = this.calcul();
+    void this.act(() => this.api.resetParameter(c.parameter.key, c.parameter.revision));
+  }
+}
+
+/** Onglet « Calculs de base » du Réglage du site : la liste des calculs repris plus d'une fois, sur une période. */
+@Component({
+  selector: 'astra-calculs-de-base',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CalculDeBaseCard],
+  template: `
+    <section class="astra-reglage-intro" aria-labelledby="calculs-role">
+      <h2 id="calculs-role">Calculs de base</h2>
+      <p>Chaque calcul utilisé à l’identique plus d’une fois dans le site, sur une même page ou sur plusieurs. Il porte un nom
+        technique fixe, pour en parler sans ambiguïté, et un nom affiché que tu peux changer. Sa formule et les données sources
+        sont montrées sur la période choisie ; la modifier ici la change partout où le calcul apparaît.</p>
+      <div class="astra-calculs-tools">
+        <label for="calculs-periode">Période</label>
+        <select id="calculs-periode" [value]="periodKey() ?? ''" (change)="choosePeriod($any($event.target).value)">
+          @if (!periods().length) { <option value="">{{ data()?.period?.label ?? 'Période en cours' }}</option> }
+          @for (p of periods(); track p.key) { <option [value]="p.key">{{ p.label }}</option> }
+        </select>
+        @if (data(); as d) { <span class="muted">{{ d.calculs.length }} calculs de base</span> }
+      </div>
+    </section>
+
+    @if (error()) {
+      <p class="astra-calcul-error" role="alert">{{ error() }}</p>
+    } @else if (!data()) {
+      <p class="muted" role="status">Chargement des calculs…</p>
+    } @else {
+      <nav class="astra-calculs-index" aria-label="Sommaire des calculs de base">
+        @for (c of data()!.calculs; track c.key) { <a [href]="'#calcul-' + c.key" (click)="goTo($event, c.key)">{{ c.label }}</a> }
+      </nav>
+      <div class="astra-calculs-list">
+        @for (c of data()!.calculs; track c.key) {
+          <astra-calcul-de-base [calcul]="c" [periodKey]="periodKey()" [changed]="reload" />
+        }
+      </div>
+    }
+  `,
+})
+export class CalculsDeBaseList implements OnInit {
+  private readonly api = inject(Api);
+  protected readonly data = signal<CalculsDeBase | null>(null);
+  protected readonly periods = signal<Period[]>([]);
+  protected readonly periodKey = signal<string | undefined>(undefined);
+  protected readonly error = signal<string | null>(null);
+
+  protected readonly reload = async () => {
+    try {
+      const d = await this.api.calculsDeBase(this.periodKey());
+      this.data.set(d);
+      if (!this.periodKey() && d.period) this.periodKey.set(d.period.key);
+      this.error.set(null);
+    } catch (e) {
+      this.error.set(toApiError(e).message);
+    }
+  };
+
+  async ngOnInit() {
+    await this.reload();
+    try {
+      const { periods } = await this.api.metricPeriods();
+      this.periods.set(periods);
+    } catch {
+      // Sans liste des périodes, le calcul reste montré sur la période en cours.
+    }
+  }
+
+  protected choosePeriod(key: string) {
+    this.periodKey.set(key || undefined);
+    void this.reload();
+  }
+
+  protected goTo(event: Event, key: string) {
+    const el = document.getElementById('calcul-' + key);
+    if (!el) return;
+    event.preventDefault();
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}

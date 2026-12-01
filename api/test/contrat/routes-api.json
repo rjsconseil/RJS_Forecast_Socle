@@ -6,6 +6,7 @@
     "PUT /api/users/:id"
   ],
   "administration": [
+    "GET /api/admin/calculs-de-base",
     "GET /api/admin/errors",
     "GET /api/admin/journal",
     "GET /api/admin/metrics",

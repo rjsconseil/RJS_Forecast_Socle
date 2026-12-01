@@ -16,6 +16,7 @@ export interface OngletReglage {
 
 export const REGLAGE_DU_SITE_ONGLETS: OngletReglage[] = [
   { slug: '', label: 'Vue d’ensemble', role: 'Ce que réunit le réglage du site.', pret: true },
+  { slug: 'calculs', label: 'Calculs de base', role: 'Les calculs repris plus d’une fois dans le site : leur nom, leur formule, les données sources et les pages qui les affichent.', pret: true },
   { slug: 'chiffres', label: 'Chiffres clés', role: 'Chaque chiffre du site, nommé, avec sa source (champ de la base ou calcul), sa formule et les pages qui l’affichent.', pret: false },
   { slug: 'listes', label: 'Listes standard', role: 'Les catégories de postes standard et les postes personnalisés, tenus ici pour tout le site.', pret: false },
 ];

@@ -1,17 +1,18 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { CalculsDeBaseList } from './calculs-de-base';
 import { REGLAGE_DU_SITE_ONGLETS, REGLAGE_DU_SITE_URL } from '../../platform/reglage-du-site';
 
 /**
  * Réglage du site : le point de contrôle du site entier, hors contenu. Couleur grise, même barre de titre et
  * mêmes onglets que les pages de BPM-Astra (styles du cadre, `_tokens.scss` › `$frame`).
- * Étape 1 : la page, son titre, ses onglets et le plan de ce qu'elle va réunir. Les onglets à venir sont visibles
- * mais inactifs tant que leur contenu n'existe pas.
+ * Onglets : vue d'ensemble, calculs de base (route `…/calculs`), puis les onglets à venir, visibles mais inactifs
+ * tant que leur contenu n'existe pas.
  */
 @Component({
   selector: 'astra-reglage',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, CalculsDeBaseList],
   host: { 'data-part': 'reglage', 'data-titled': 'true' },
   template: `
     <header class="astra-titlebar" role="toolbar" aria-label="Outils du réglage du site">
@@ -25,7 +26,7 @@ import { REGLAGE_DU_SITE_ONGLETS, REGLAGE_DU_SITE_URL } from '../../platform/reg
       <nav class="astra-tabs" aria-label="Pages du réglage du site">
         @for (tab of onglets; track tab.slug) {
           @if (tab.pret) {
-            <a [routerLink]="url + (tab.slug ? '/' + tab.slug : '')" class="is-current" aria-current="page">{{ tab.label }}</a>
+            <a [routerLink]="url + (tab.slug ? '/' + tab.slug : '')" [class.is-current]="tab.slug === onglet" [attr.aria-current]="tab.slug === onglet ? 'page' : null">{{ tab.label }}</a>
           } @else {
             <a class="is-soon" aria-disabled="true" [attr.title]="tab.label + ' : à venir'">{{ tab.label }}<small>à venir</small></a>
           }
@@ -34,6 +35,9 @@ import { REGLAGE_DU_SITE_ONGLETS, REGLAGE_DU_SITE_URL } from '../../platform/reg
     </header>
 
     <div class="astra-body astra-reglage-body">
+      @if (onglet === 'calculs') {
+        <astra-calculs-de-base />
+      } @else {
       <section class="astra-reglage-intro" aria-labelledby="reglage-role">
         <h2 id="reglage-role">À quoi sert cette page</h2>
         <p>Le site part du budget récurrent, ajusté par les charges et revenus ponctuels du cycle, jusqu’au bilan et au montant
@@ -45,6 +49,7 @@ import { REGLAGE_DU_SITE_ONGLETS, REGLAGE_DU_SITE_URL } from '../../platform/reg
           <li class="astra-reglage-card">
             <h3>{{ tab.label }} @if (!tab.pret) { <span class="astra-reglage-soon">à venir</span> }</h3>
             <p>{{ tab.role }}</p>
+            @if (tab.pret) { <a [routerLink]="url + '/' + tab.slug">Ouvrir {{ tab.label.toLowerCase() }} →</a> }
           </li>
         }
         <li class="astra-reglage-card">
@@ -53,10 +58,13 @@ import { REGLAGE_DU_SITE_ONGLETS, REGLAGE_DU_SITE_URL } from '../../platform/reg
           <a routerLink="/navigation">Ouvrir les réglages de navigation →</a>
         </li>
       </ul>
+      }
     </div>
   `,
 })
 export class ReglageDuSitePage {
   protected readonly url = REGLAGE_DU_SITE_URL;
   protected readonly onglets = REGLAGE_DU_SITE_ONGLETS;
+  /** Onglet ouvert, donné par la route ('' : vue d'ensemble). */
+  protected readonly onglet: string = inject(ActivatedRoute).snapshot.data['onglet'] ?? '';
 }

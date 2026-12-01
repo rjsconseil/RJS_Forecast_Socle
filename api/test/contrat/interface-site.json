@@ -13,6 +13,7 @@
         "budget: (id: string) => Promise<{ budget: BudgetObject; operations: Operation[]; }>",
         "budgetCostCenters: () => Promise<CostCenter[]>",
         "budgets: () => Promise<BudgetObject[]>",
+        "calculsDeBase: (periodKey?: string) => Promise<CalculsDeBase>",
         "changeTaskStatus: (id: string, status: TaskStatus, expectedRevision: number) => Promise<TaskMutationResult>",
         "createBudgetOperation: (body: { requestKey: string; budgetId: string; direction: \"income\" | \"charge\"; label: string; amount: number; date: string; status: \"planned\" | \"realized\"; costCenterRef: string; realizedAmount?: number; realizedDate?: string; }) => Promise<{ replayed: boolean; operation: Operation; }>",
         "createProject: (body: object) => Promise<ProjectDetail>",
@@ -103,6 +104,34 @@
         "role: \"life\" | \"standard\"",
         "updatedAt: string",
         "userId: string"
+      ]
+    },
+    "CalculDeBase": {
+      "type": [
+        "decimals: number",
+        "defaultFormula: string",
+        "defaultLabel: string",
+        "description: string | null",
+        "evaluation: FigureEvaluation",
+        "formula: string",
+        "group: string | null",
+        "key: string",
+        "label: string",
+        "labelParameter: { key: string; revision: number; origin: string; updatedAt: string | null; }",
+        "module: string",
+        "parameter: { key: string; revision: number; origin: string; updatedAt: string | null; history: ParameterHistoryEntry[]; }",
+        "references: string[]",
+        "reusedBy: { key: string; label: string; }[]",
+        "unit: MetricUnit",
+        "usages: { page: string; label: string; }[]"
+      ]
+    },
+    "CalculsDeBase": {
+      "type": [
+        "calculs: CalculDeBase[]",
+        "functions: string[]",
+        "period: Period | null",
+        "references: FormulaReference[]"
       ]
     },
     "Capitalization": {

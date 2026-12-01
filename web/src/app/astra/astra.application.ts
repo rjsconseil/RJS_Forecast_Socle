@@ -223,6 +223,7 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
   routes: [
     // Réglage du site : le point de contrôle du site entier (hors contenu), ouvert depuis le bas du menu latéral.
     { path: REGLAGE_DU_SITE_URL.slice(1), pathMatch: 'full', title: REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
+    { path: REGLAGE_DU_SITE_URL.slice(1) + '/calculs', pathMatch: 'full', title: 'Calculs de base · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'calculs' }, loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
     { path: 'bpm-astra/nouveau', pathMatch: 'full', redirectTo: moved(astraUrl('projets'), { editProject: 'new' }) },
     { path: 'bpm-astra/taches/nouvelle', pathMatch: 'full', redirectTo: moved(astraUrl('taches'), { editTask: 'new' }) },
     // Rattacher se fait sur la carte de la tâche : l'ancienne page ouvre le tableau sur les tâches sans projet.

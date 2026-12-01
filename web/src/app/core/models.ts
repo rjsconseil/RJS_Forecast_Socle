@@ -451,6 +451,22 @@ export interface FormulaReference {
   description: string | null;
 }
 
+/** Calcul de base : chiffre repris plus d'une fois dans le site (Réglage du site › Calculs de base). */
+export interface CalculDeBase extends MetricDefinitionRow {
+  defaultLabel: string;
+  usages: { page: string; label: string }[];
+  reusedBy: { key: string; label: string }[];
+  labelParameter: { key: string; revision: number; origin: string; updatedAt: string | null };
+  evaluation: FigureEvaluation;
+}
+
+export interface CalculsDeBase {
+  period: Period | null;
+  calculs: CalculDeBase[];
+  functions: string[];
+  references: FormulaReference[];
+}
+
 export interface MetricCatalog {
   metrics: MetricDefinitionRow[];
   references: FormulaReference[];
