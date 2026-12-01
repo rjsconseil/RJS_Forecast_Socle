@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : onglet Listes standard du Réglage du site — 2 décembre 2026
+
+Évolution en **mode socle** (Réglage du site). Première étape pour réunir tout le paramétrage sur cette page.
+- Nouvel onglet **Réglage du site › Listes standard** : les postes standard proposés à tous les profils (libellé
+  modifiable, sens, profils concernés), l'ajout et le retrait d'un poste, et les postes dont les dépenses sont
+  **indispensables** (postes standard et postes personnalisés du profil). « Reprendre les listes d'origine » remet
+  les valeurs de départ.
+- S'appuie sur les paramètres existants `budget.centresStandards` et `bpm.chargesIndispensables`, écrits dans un
+  ordre que le grand noyau accepte (un poste retiré quitte d'abord les indispensables). Le mot montré est « Poste ».
+
 ## Grand noyau (socle) : formats des chiffres réglables pour tout le site — 2 décembre 2026
 
 Évolution en **mode socle** (paramètres du grand noyau, Réglage du site, écrans BPM et Astra). Correction n° 5 de
