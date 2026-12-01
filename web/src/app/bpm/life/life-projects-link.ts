@@ -2,7 +2,7 @@ import { BpmAmount } from '../ui/amount';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmApi } from '../data/bpm-api.service';
-import { CentsPipe, SignedCentsPipe } from '../../core/format';
+import { CentsPipe, SignedCentsPipe, PercentPipe } from '../../core/format';
 import { bpmLoader } from '../ui';
 
 /** La page de « Mon projet de vie » qui affiche le lien. */
@@ -16,7 +16,7 @@ export type LifeLinkContext = 'cycle' | 'pilotage' | 'patrimoine' | 'postes';
  */
 @Component({
   selector: 'bpm-life-projects-link',
-  imports: [BpmAmount, BpmRouterLink, CentsPipe, SignedCentsPipe],
+  imports: [BpmAmount, BpmRouterLink, CentsPipe, SignedCentsPipe, PercentPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (overview.data(); as o) {
@@ -37,7 +37,7 @@ export type LifeLinkContext = 'cycle' | 'pilotage' | 'patrimoine' | 'postes';
           <li class="lpl-here">
             @switch (context()) {
               @case ('cycle') {
-                <small>Dans le dépensé du cycle</small><strong>{{ projectsSharePct() === null ? '—' : projectsSharePct() + ' %' }}</strong>
+                <small>Dans le dépensé du cycle</small><strong>{{ projectsSharePct() | pct }}</strong>
                 <span>Sans les projets, le résultat serait {{ resultWithoutProjects() | signedCents }}</span>
               }
               @case ('pilotage') {

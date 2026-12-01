@@ -153,7 +153,7 @@
               <div><strong>{{ g.label }}</strong><small>{{ g.typeLabel }} · {{ g.date | shortDate }} · {{ g.targetTodayCents | cents:0 }} d’aujourd’hui</small></div>
               <span class="astra-coverage" [attr.data-status]="g.status">
                 <span class="astra-coverage-bar" aria-hidden="true"><i [style.width.%]="g.coveragePct ?? 0"></i></span>
-                {{ coverageLabel(g.status) }}@if (g.coveragePct !== null && g.status !== 'funded') { · {{ g.coveragePct }} % }
+                {{ coverageLabel(g.status) }}@if (g.coveragePct !== null && g.status !== 'funded') { · {{ g.coveragePct | pct }} }
               </span>
             </li>
           }
@@ -167,7 +167,7 @@
         <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="projection" aria-hidden="true"></span><h2 id="astra-proj-marks">Repères de la projection</h2></div></div>
         <dl class="astra-marks">
           <div><dt>Apport par an</dt><dd>{{ pr!.annualContributionCents ?? null | cents:0 }}</dd></div>
-          <div><dt>Rendement réel</dt><dd>{{ k.realReturnPct.toFixed(1).replace('.', ',') }} % / an</dd></div>
+          <div><dt>Rendement réel</dt><dd>{{ k.realReturnPct | pct }} / an</dd></div>
           <div><dt>Départ</dt><dd>{{ h?.startCents | cents:0 }}</dd></div>
           <div><dt>Effet de l’inflation sans rendement</dt><dd>−{{ k.erosionWithoutReturnCents | cents:0 }}</dd></div>
         </dl>

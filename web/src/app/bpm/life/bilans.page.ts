@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmApi } from '../data/bpm-api.service';
 import { Bilan, BilanSource, BilanStatus } from '../data/bpm-bilans.models';
-import { cents, CentsPipe, ShortDatePipe, SignedCentsPipe } from '../../core/format';
+import { cents, CentsPipe, ShortDatePipe, SignedCentsPipe, PercentPipe } from '../../core/format';
 import { injectPageWorkspace } from '../../plan/page-workspace';
 import { bpmLoader, BpmPageContext, BpmPageFrame, BpmState } from '../ui';
 
@@ -27,7 +27,7 @@ function allocationNote(b: Bilan) {
 }
 
 const pct = (part: number | null | undefined, whole: number | null | undefined) =>
-  part === null || part === undefined || !whole ? null : Math.round((part / whole) * 100);
+  part === null || part === undefined || !whole ? null : Math.round((part / whole) * 1000) / 10;
 
 /**
  * Bilans des cycles budgétaires (docs/LORE-BPM.md). Lecture seule, en quatre temps :
@@ -40,7 +40,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
 @Component({
   selector: 'bpm-bilans-page',
   providers: [BpmPageContext],
-  imports: [FigureLabelPipe, BpmAmount, BpmPageFrame, BpmState, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe],
+  imports: [FigureLabelPipe, BpmAmount, BpmPageFrame, BpmState, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './bilans.page.scss',
   template: `
@@ -105,20 +105,20 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
                   <div class="is-result" [attr.data-sign]="(v.result ?? 0) < 0 ? 'negative' : 'positive'">
                     <span>{{ b.status === 'closed' ? 'Résultat versé au patrimoine' : ('bpm.resultatPeriode' | chiffre) }}</span>
                     <strong [bpmAmount]="v.result">{{ v.result | signedCents }}</strong>
-                    <small>{{ b.flows.savingsRatePct ?? '—' }} % des entrées conservées</small>
+                    <small>{{ b.flows.savingsRatePct | pct }} des entrées conservées</small>
                   </div>
                 </div>
 
                 <div class="bl-gauges">
                   <div class="bl-gauge" [attr.data-tone]="v.savingsPct === null ? 'neutral' : v.savingsPct >= 100 ? 'positive' : 'warning'">
-                    <p><span>Épargne visée</span><strong>{{ v.savingsPct === null ? 'Sans objectif' : v.savingsPct + ' %' }}</strong></p>
+                    <p><span>Épargne visée</span><strong>{{ v.savingsPct === null ? 'Sans objectif' : (v.savingsPct | pct) }}</strong></p>
                     <div class="bl-bar" aria-hidden="true"><i [style.width.%]="v.savingsBar"></i></div>
                     <small>@if (b.flows.savingsTargetCents) { {{ v.result | signedCents }} pour {{ b.flows.savingsTargetCents | cents }} visés } @else { Aucune épargne visée pour ce cycle }</small>
                   </div>
                   <div class="bl-gauge" data-tone="patrimoine">
                     <p><span>Patrimoine</span><strong>{{ b.patrimoine.stockBeforeCents | cents }} → {{ b.patrimoine.stockAfterCents | cents }}</strong></p>
                     <div class="bl-bar" aria-hidden="true"><i class="is-before" [style.width.%]="v.wealthBefore"></i><i [style.width.%]="v.wealthGain"></i></div>
-                    <small>@if (b.patrimoine.objectiveCents) { {{ b.patrimoine.progressBeforePct ?? 0 }} % → {{ b.patrimoine.progressAfterPct ?? '—' }} % de l’objectif de {{ b.patrimoine.objectiveCents | cents }} } @else { Aucun objectif de patrimoine fixé }</small>
+                    <small>@if (b.patrimoine.objectiveCents) { {{ (b.patrimoine.progressBeforePct ?? 0) | pct }} → {{ b.patrimoine.progressAfterPct | pct }} de l’objectif de {{ b.patrimoine.objectiveCents | cents }} } @else { Aucun objectif de patrimoine fixé }</small>
                   </div>
                 </div>
 
@@ -142,7 +142,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
                       @for (n of b.natures; track n.key) {
                         <li [class.is-projects]="n.key === 'projet'">
                           <span>{{ n.label }}</span><strong [bpmAmount]="n.paidCents" bpmFlow="expense">{{ n.paidCents | cents }}</strong>
-                          <div class="bl-bar is-thin" aria-hidden="true"><i [style.width.%]="n.sharePct ?? 0"></i></div><small>{{ n.sharePct === null ? '—' : n.sharePct + ' %' }}</small>
+                          <div class="bl-bar is-thin" aria-hidden="true"><i [style.width.%]="n.sharePct ?? 0"></i></div><small>{{ n.sharePct | pct }}</small>
                         </li>
                       }
                     </ul>

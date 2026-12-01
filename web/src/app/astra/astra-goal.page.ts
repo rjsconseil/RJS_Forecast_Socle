@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CentsPipe, ShortDatePipe, parseAmount } from '../core/format';
+import { CentsPipe, ShortDatePipe, parseAmount, PercentPipe } from '../core/format';
 import { toApiError } from '../core/api.service';
 import { BpmApi } from '../bpm/data/bpm-api.service';
 import type { SetupProfile } from '../bpm/data/bpm-models';
@@ -38,7 +38,7 @@ const compact = (cents: number) => {
 @Component({
   selector: 'astra-goal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PageToolbar, BpmState, CentsPipe, ShortDatePipe],
+  imports: [RouterLink, PageToolbar, BpmState, CentsPipe, ShortDatePipe, PercentPipe],
   providers: [BpmPageContext],
   templateUrl: './astra-goal.page.html',
 })

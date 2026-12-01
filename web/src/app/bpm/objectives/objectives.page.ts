@@ -17,7 +17,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RecetteContext, toApiError } from '../../core/api.service';
 import { BpmApi } from '../data/bpm-api.service';
 import { Cadence, LifeGoal, Vision } from '../data/bpm-models';
-import { cents, CentsPipe, parseAmount, ShortDatePipe, SignedCentsPipe, shortDate } from '../../core/format';
+import { cents, CentsPipe, parseAmount, ShortDatePipe, SignedCentsPipe, shortDate, PercentPipe } from '../../core/format';
 import { BpmModal } from '../ui/modal';
 import { BpmActSimulation, SimulationAdoption } from '../pages/act-simulation';
 import { BpmActDirectives, BpmActSurplus } from '../pages/act-guidance';
@@ -47,6 +47,7 @@ const CADENCES = { weekly: 'semaine', monthly: 'mois', yearly: 'an' };
     BpmSeriesChart,
     BpmState,
     BpmModal,
+    PercentPipe,
   ],
   styleUrl: './objectives.page.scss',
   templateUrl: './objectives.page.html',

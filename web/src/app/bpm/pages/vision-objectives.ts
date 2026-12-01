@@ -115,7 +115,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
         <div class="objectives-wealth-route">
           @if (wealthPercent() !== null) {
             <div class="objectives-route-heading">
-              <strong>{{ wealthPercent() }} %</strong>
+              <strong>{{ wealthPercent() | pct }}</strong>
               <span>de l’objectif de stock atteint</span>
             </div>
           }

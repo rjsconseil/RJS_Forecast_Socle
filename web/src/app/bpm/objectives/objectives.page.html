@@ -82,7 +82,7 @@
               <div [class.is-gap]="(g.gapCents ?? 0) > 0"><dt>Reste à couvrir estimé</dt><dd [bpmAmount]="g.gapCents" [bpmTone]="g.gapCents == null ? 'info' : g.gapCents > 0 ? 'warning' : 'success'">{{ g.gapCents === null ? 'À calculer' : (g.gapCents | cents) }}</dd></div>
             </dl>
               <div class="objective-progress-row"><span>{{ g.meter === null ? 'Couverture inconnue' : g.meter + ' % couverts' }}</span>
-                <div class="objective-progress" role="progressbar" [attr.aria-label]="'Couverture estimée de ' + g.goal.label" [attr.aria-valuenow]="g.meter" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuetext]="g.meter === null ? 'Non calculable' : g.meter + ' %'"><span [style.width.%]="g.meter ?? 0"></span></div></div>
+                <div class="objective-progress" role="progressbar" [attr.aria-label]="'Couverture estimée de ' + g.goal.label" [attr.aria-valuenow]="g.meter" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuetext]="g.meter === null ? 'Non calculable' : (g.meter | pct)"><span [style.width.%]="g.meter ?? 0"></span></div></div>
               <p class="objective-note">{{ goalEffect(g.goal) }}</p>
               @if (g.overdue) { <p class="objective-warning">La date est passée : ajustez l’échéance ou retirez l’objectif s’il n’est plus à préparer. La projection ne prouve pas sa réalisation.</p> }
               @if (g.status === 'outOfHorizon') { <p class="objective-warning">L’année de cet objectif est en dehors de la projection. Revoyez sa date ou l’horizon du scénario.</p> }
@@ -160,7 +160,7 @@
           </div>
           <div>
             <dt>Inflation annuelle</dt>
-            <dd>{{ forecast.hypotheses.inflationPct }} %</dd>
+            <dd>{{ forecast.hypotheses.inflationPct | pct }}</dd>
             <small>{{ forecast.hypotheses.inflationSource }}</small>
           </div>
         </dl>

@@ -853,7 +853,7 @@
       aria-label="Temps consommé"
       [attr.aria-valuenow]="timeWidth(t)"
       [attr.aria-valuetext]="
-        tb?.timeConsumptionPercent === null ? 'Temps à estimer' : tb?.timeConsumptionPercent + ' %'
+        tb?.timeConsumptionPercent === null ? 'Temps à estimer' : (tb?.timeConsumptionPercent | pct)
       "
       aria-valuemin="0"
       aria-valuemax="100"

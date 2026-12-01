@@ -1,7 +1,7 @@
 import { FigureLabelPipe } from '../core/figure-labels';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CentsPipe, ShortDatePipe, SignedCentsPipe } from '../core/format';
+import { CentsPipe, ShortDatePipe, SignedCentsPipe, PercentPipe } from '../core/format';
 import { BpmApi } from '../bpm/data/bpm-api.service';
 import { BpmPageContext, BpmState, bpmLoader } from '../bpm/ui';
 import { BpmAmount } from '../bpm/ui/amount';
@@ -14,7 +14,7 @@ import { PageToolbar } from '../shared/page-toolbar.component';
 @Component({
   selector: 'astra-wealth',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FigureLabelPipe, RouterLink, PageToolbar, BpmState, BpmAmount, CentsPipe, SignedCentsPipe, ShortDatePipe],
+  imports: [FigureLabelPipe, RouterLink, PageToolbar, BpmState, BpmAmount, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
   providers: [BpmPageContext],
   templateUrl: './astra-wealth.page.html',
 })

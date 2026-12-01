@@ -5,7 +5,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Api, toApiError } from '../core/api.service';
 import { COLUMNS, PRIORITY_LABEL, ProjectSummary, TaskStatus } from '../core/models';
-import { HoursPipe, PlannedTotalPipe } from '../core/format';
+import { HoursPipe, PlannedTotalPipe, PercentPipe, percentText } from '../core/format';
 import { CalendarRange, inRange, rangeFrom } from '../calendar/calendar-dates';
 import { MiniCalendarComponent } from '../calendar/mini-calendar';
 import {
@@ -28,7 +28,7 @@ import {
  */
 @Component({
   selector: 'app-projects-board',
-  imports: [PageHeroDirective, RouterLink, HoursPipe, PlannedTotalPipe, ItemSummaryComponent, ItemBoardToolsComponent, MiniCalendarComponent],
+  imports: [PageHeroDirective, RouterLink, HoursPipe, PlannedTotalPipe, ItemSummaryComponent, ItemBoardToolsComponent, MiniCalendarComponent, PercentPipe],
   template: `
     <div class="page page-wide landing-page section-home">
       <div class="section-home-top" rjsPageHero #pageHero="pageHero" data-ui-pattern="heading">
@@ -88,7 +88,7 @@ import {
                 @for (p of planningRows(); track p.project.id) {
                   <tr><td><a [routerLink]="['/projects', p.project.id]">{{ p.project.title }}</a><br /><small>Priorité {{ priority[p.project.priority].toLowerCase() }} · {{ p.view.statusLabel }}</small></td>
                   <td>{{ p.project.startDate ? date(p.project.startDate) : 'À planifier' }}</td><td [attr.data-urgency]="urgency(p.project.dueDate, p.view.column === 'done')">{{ p.project.dueDate ? date(p.project.dueDate) : 'À définir' }}</td>
-                  <td>{{ p.view.doneCount }} / {{ p.view.time.taskCount }} tâches · {{ p.view.completionPercent }} %</td>
+                  <td>{{ p.view.doneCount }} / {{ p.view.time.taskCount }} tâches · {{ p.view.completionPercent | pct }}</td>
                   <td><a class="btn btn-secondary" [routerLink]="['/projects', p.project.id, 'edit']">Ajuster les dates</a> <a class="text-link" routerLink="/tasks/new" [queryParams]="{ projectId: p.project.id }">Préparer une tâche →</a></td></tr>
                 } @empty { <tr><td colspan="5">Aucun projet dans ce périmètre. Adaptez les dates ou la recherche dans le bandeau.</td></tr> }
               </tbody></table></div>
@@ -264,6 +264,6 @@ export class ProjectsBoard implements OnInit {
 
   /** Détail au survol du repère : avancement complet du projet. */
   protected progressTitle(p: ProjectSummary): string {
-    return `${p.view.doneCount}/${p.view.time.taskCount} tâches terminées · ${p.view.completionPercent} %`;
+    return `${p.view.doneCount}/${p.view.time.taskCount} tâches terminées · ${percentText(p.view.completionPercent)}`;
   }
 }

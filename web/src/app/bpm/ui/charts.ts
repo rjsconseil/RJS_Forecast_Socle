@@ -74,7 +74,7 @@ function niceTicks(min: number, max: number, count = 4) {
         <svg [attr.viewBox]="'0 0 ' + W + ' ' + height()" role="img" [attr.aria-label]="title() + ' — valeurs dans le tableau associé'" preserveAspectRatio="xMidYMid meet">
           @for (t of geo().ticks; track t.v) {
             <line class="grid" [attr.x1]="PAD.l" [attr.x2]="W - PAD.r" [attr.y1]="t.y" [attr.y2]="t.y" [class.zero]="t.v === 0" />
-            <text class="tick" [attr.x]="PAD.l - 6" [attr.y]="t.y + 4" text-anchor="end">{{ unit() === 'pct' ? t.v + ' %' : axis(t.v) }}</text>
+            <text class="tick" [attr.x]="PAD.l - 6" [attr.y]="t.y + 4" text-anchor="end">{{ unit() === 'pct' ? percent(t.v) : axis(t.v) }}</text>
           }
           @for (b of geo().bars; track b.id) {
             <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" [attr.fill]="b.color" [attr.opacity]="b.forecast ? 0.4 : 0.9" [attr.stroke]="b.forecast ? b.color : null" [attr.stroke-dasharray]="b.forecast ? '3 2' : null" rx="2" />
@@ -182,6 +182,7 @@ export class BpmSeriesChart {
 
   protected label = (f: string) => FORMAT_LABEL[f] ?? f;
   protected axis = axisCents;
+  protected percent = percentText;
   protected seriesColor = chartSeriesColor;
   protected hasData = computed(() => this.series().some((s) => s.values.some((v) => v !== null && v !== undefined)) && this.categories().length > 0);
   protected hasForecast = computed(() => this.series().some((s) => s.forecastFrom !== null && s.forecastFrom !== undefined));

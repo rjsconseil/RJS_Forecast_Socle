@@ -43,7 +43,7 @@ import {
   TaskBudgetRequest,
 } from '../data/bpm-projects.models';
 import { COLUMNS, TASK_STATUS_LABEL, TaskStatus } from '../../core/models';
-import { cents, CentsPipe, parseAmount, ShortDatePipe } from '../../core/format';
+import { cents, CentsPipe, parseAmount, ShortDatePipe, PercentPipe, percentText } from '../../core/format';
 import { FUNDING, FUNDING_ACTIONS, ProjectFunding } from '../ui/project-funding';
 import { BpmEntryFlow } from '../ui/entry-flow';
 import { BpmLineDetail } from '../ui/line-detail';
@@ -108,6 +108,7 @@ const RETURN_CADENCES: { id: ReturnCadence; label: string }[] = [
     BpmOverflowDirective,
     BpmModal,
     BpmProjectTaskPanel,
+    PercentPipe,
   ],
   templateUrl: './project.page.html',
   styleUrls: ['./projects.page.scss', './project.page.scss', './project-task-status.scss'],
@@ -533,7 +534,7 @@ export class BpmProjectPage {
     // L'avancement des tâches, au bout droit de la barre d'onglets du cadre (fiche et tâches du projet).
     effect(() => {
       const d = this.data();
-      this.tabsNote.note.set(d && this.workspaceKey() !== 'project-budget' ? `${this.doneCount()} terminée(s) · ${this.progress()} %` : null);
+      this.tabsNote.note.set(d && this.workspaceKey() !== 'project-budget' ? `${this.doneCount()} terminée(s) · ${percentText(this.progress())}` : null);
     });
     inject(DestroyRef).onDestroy(() => this.tabsNote.note.set(null));
     this.route.queryParamMap?.pipe(takeUntilDestroyed()).subscribe((p) => {

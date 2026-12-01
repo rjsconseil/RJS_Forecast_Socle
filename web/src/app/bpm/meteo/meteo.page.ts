@@ -8,7 +8,7 @@ import { of } from 'rxjs';
 import { RecetteContext } from '../../core/api.service';
 import { BpmApi } from '../data/bpm-api.service';
 import { ForecastItem, MeteoSection, SignalHealth } from '../data/bpm-meteo.models';
-import { CentsPipe, ShortDatePipe, SignedCentsPipe } from '../../core/format';
+import { CentsPipe, ShortDatePipe, SignedCentsPipe, PercentPipe } from '../../core/format';
 import { injectPageWorkspace } from '../../plan/page-workspace';
 import { planZone, sectionMark, zoneSections } from '../../plan/site-plan';
 import { projectLink } from '../bpm.screens';
@@ -55,7 +55,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
 @Component({
   selector: 'bpm-meteo-page',
   providers: [BpmPageContext],
-  imports: [BpmAmount, BpmFinancialOutlookPanel, BpmPageFrame, BpmState, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe],
+  imports: [BpmAmount, BpmFinancialOutlookPanel, BpmPageFrame, BpmState, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './meteo.page.scss',
   template: `
@@ -182,7 +182,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
                           <th scope="row"><a [routerLink]="link(p.projectId)">{{ p.title }}</a>@if (p.fundingSource === 'patrimoine') { <small class="mt-muted"> · patrimoine</small> }</th>
                           <td><span class="mt-weather-tag" [attr.data-weather]="p.weather.key"><span aria-hidden="true">{{ p.weather.symbol }}</span> {{ p.weather.label }}</span></td>
                           <td>{{ p.statusLabel }}</td>
-                          <td class="num">{{ p.completionPercent }} % · {{ p.taskCount }} tâche(s)</td>
+                          <td class="num">{{ p.completionPercent | pct }} · {{ p.taskCount }} tâche(s)</td>
                           <td class="num" [bpmAmount]="p.allocationCents === null ? null : p.remainingCents">{{ p.allocationCents === null ? 'À attribuer' : (p.remainingCents | cents) }}</td>
                           <td>@for (r of p.reasons; track r) { <span class="mt-reason">{{ r }}</span> } @empty { <span class="mt-muted">Rien à signaler</span> }</td>
                         </tr>

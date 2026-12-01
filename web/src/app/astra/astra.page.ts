@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { CentsPipe, ShortDatePipe, SignedCentsPipe } from '../core/format';
+import { CentsPipe, ShortDatePipe, SignedCentsPipe, PercentPipe } from '../core/format';
 import { BpmApi } from '../bpm/data/bpm-api.service';
 import { BpmPageContext, BpmQuickSettle, BpmState, bpmLoader } from '../bpm/ui';
 import { BpmAmount } from '../bpm/ui/amount';
@@ -10,7 +10,7 @@ import { PageToolbar, type PageFocus } from '../shared/page-toolbar.component';
 @Component({
   selector: 'astra-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PageToolbar, BpmState, BpmQuickSettle, BpmAmount, CentsPipe, SignedCentsPipe, ShortDatePipe],
+  imports: [RouterLink, PageToolbar, BpmState, BpmQuickSettle, BpmAmount, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
   providers: [BpmPageContext],
   templateUrl: './astra-overview.html',
 })

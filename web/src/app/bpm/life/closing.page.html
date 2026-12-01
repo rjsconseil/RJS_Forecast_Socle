@@ -192,7 +192,7 @@
                       @for (n of natures; track n.key) { <i [attr.data-nature]="n.key" [style.width.%]="n.sharePct ?? 0"></i> }
                     </span>
                     <span class="closing-mix-legend" aria-hidden="true">
-                      @for (n of natures; track n.key) { <span [attr.data-nature]="n.key">{{ n.label }} {{ pct(n.sharePct ?? 0) }} %</span> }
+                      @for (n of natures; track n.key) { <span [attr.data-nature]="n.key">{{ n.label }} {{ (n.sharePct ?? 0) | pct }}</span> }
                     </span>
                   </div>
                 }

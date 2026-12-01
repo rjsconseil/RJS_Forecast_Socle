@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : un seul format de pourcentage — 1er décembre 2026
+
+Évolution en **mode socle** (chiffres du moteur et écrans BPM, Astra, projets). Corrections n° 3 et 4 de l'inventaire.
+- Tous les pourcentages du moteur ont une décimale (Part du patrimoine visé, Charges consommées) : Patrimoine et
+  Bilans montrent la même valeur (20,5 %, et non plus 21 % d'un côté et 20.5 % de l'autre).
+- Les écrans écrivent leurs pourcentages avec le format commun (`pct` / `percentText`) : virgule, une décimale au
+  plus, espace avant %. Fini les « 58.1 % » de Bilans ou « 44.4 % » de l'accueil.
+- Reste hors de cette PR (mode section) : Pilotage de Mes projets et l'accueil de Mes cycles.
+
 ## Grand noyau (socle) : épargne visée figée à la clôture — 1er décembre 2026
 
 Évolution en **mode socle** (clôture, Résultats des cycles, Bilans, Météo). Correction n° 1 de l'inventaire.

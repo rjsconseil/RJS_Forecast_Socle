@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, toApiError } from '../core/api.service';
 import { COLUMNS, PRIORITY_LABEL, ProjectDetail, TASK_STATUS_LABEL } from '../core/models';
-import { HoursPipe, PlannedTotalPipe } from '../core/format';
+import { HoursPipe, PlannedTotalPipe, PercentPipe } from '../core/format';
 import { displayDate, displayTimestamp, dueTitle, dueUrgency } from './workspace-parts';
 
 /**
@@ -14,7 +14,7 @@ import { displayDate, displayTimestamp, dueTitle, dueUrgency } from './workspace
 import { publishObjectLabel } from '../plan/plan-context';
 @Component({
   selector: 'app-project-detail',
-  imports: [RouterLink, HoursPipe, PlannedTotalPipe],
+  imports: [RouterLink, HoursPipe, PlannedTotalPipe, PercentPipe],
   template: `
     <div class="page">
       <header class="page-head page-head-compact">
@@ -100,7 +100,7 @@ import { publishObjectLabel } from '../plan/plan-context';
           } @else {
             <div class="detail-progress">
               <div>
-                <strong>Progression · {{ d.view.completionPercent }} %</strong>
+                <strong>Progression · {{ d.view.completionPercent | pct }}</strong>
                 <span>
                   {{ d.view.doneCount }} sur {{ d.view.time.taskCount }}
                   {{ d.view.time.taskCount === 1 ? 'tâche terminée' : 'tâches terminées' }} ·
@@ -161,7 +161,7 @@ import { publishObjectLabel } from '../plan/plan-context';
                 >
                 <span><small>Consommé</small><strong>{{ d.view.time.spentHoursTotal | hours }}</strong></span>
                 @if (d.view.time.spentToPlannedPercent !== null) {
-                  <span><small>Usage du temps prévu</small><strong>{{ d.view.time.spentToPlannedPercent }} %</strong></span>
+                  <span><small>Usage du temps prévu</small><strong>{{ d.view.time.spentToPlannedPercent | pct }}</strong></span>
                 }
               </div>
               <p class="field-hint detail-panel-note">L'usage du temps prévu est une information ; il ne remplace pas la complétude.</p>

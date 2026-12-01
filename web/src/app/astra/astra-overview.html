@@ -29,7 +29,7 @@
               <div><dt>Dépensé</dt><dd [bpmAmount]="flows.paidCents" bpmFlow="expense">{{ flows.paidCents | cents:0 }}</dd></div>
               <div><dt>À payer</dt><dd>{{ flows.toPayCents | cents:0 }}</dd></div>
               <div><dt>Épargne visée</dt><dd>{{ d.results.current?.targetCents ?? null | cents:0 }}@if (d.results.current?.meetsTarget !== null && d.results.current?.meetsTarget !== undefined) { <small>{{ d.results.current!.meetsTarget ? 'tenue' : 'non tenue' }}</small> }</dd></div>
-              <div><dt>Taux d’épargne</dt><dd>{{ flows.savingsRatePct === null ? '—' : flows.savingsRatePct + ' %' }}</dd></div>
+              <div><dt>Taux d’épargne</dt><dd>{{ flows.savingsRatePct | pct }}</dd></div>
               @if (flows.nextIncome; as next) {
                 <div class="astra-cycle-next"><dt>Prochaine entrée</dt><dd>{{ next.label }} · {{ next.plannedCents | cents:0 }} le {{ next.plannedDate | shortDate }}</dd></div>
               }
