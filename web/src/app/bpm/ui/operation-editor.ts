@@ -1,3 +1,4 @@
+import { FigureLabelPipe } from '../../core/figure-labels';
 import { BpmAmount } from './amount';
 import { BpmDrafts, DraftHandle } from './drafts';
 import { BpmFormActions } from './form-actions';
@@ -29,7 +30,7 @@ type CenterOption = { ref: string; label: string; direction: Direction; standard
  */
 @Component({
   selector: 'bpm-operation-editor',
-  imports: [BpmAmount, BpmPostingImpact, BpmFormActions, FormsModule, BpmRouterLink, CentsPipe, BpmModal],
+  imports: [FigureLabelPipe, BpmAmount, BpmPostingImpact, BpmFormActions, FormsModule, BpmRouterLink, CentsPipe, BpmModal],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss', '../ref-styles/bpm-flow-editor.component.scss', './operation-editor.scss'],
   templateUrl: './operation-editor.html',
 })

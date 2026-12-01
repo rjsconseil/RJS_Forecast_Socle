@@ -196,15 +196,15 @@
             @else if (preview(); as p) {
               <div class="fe-impact-grid">
                 <article>
-                  <h4>Solde prévu à la clôture</h4>
+                  <h4>{{ 'bpm.soldeAttendu' | chiffre }}</h4>
                   <span>Avant · {{ sc(p.before.expectedCents) }}</span><strong [bpmAmount]="p.after.expectedCents">{{ sc(p.after.expectedCents) }}</strong><small>Après la saisie</small>
                 </article>
                 <article>
-                  <h4>Reste réel</h4>
+                  <h4>{{ 'bpm.resultatPeriode' | chiffre }}</h4>
                   <span>Avant · {{ sc(p.before.netCents) }}</span><strong [bpmAmount]="p.after.netCents">{{ sc(p.after.netCents) }}</strong><small>Après la saisie</small>
                 </article>
                 <article>
-                  <h4>Patrimoine disponible</h4>
+                  <h4>{{ 'bpm.patrimoineDisponible' | chiffre }}</h4>
                   <span>Avant · {{ stock(p.before.stockCents ?? null) }}</span><strong [bpmAmount]="p.after.stockCents">{{ stock(p.after.stockCents ?? null) }}</strong><small>Après validation · hors résultat du cycle ouvert</small>
                 </article>
               </div>

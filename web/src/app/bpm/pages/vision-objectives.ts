@@ -1,3 +1,4 @@
+import { FigureLabelPipe } from '../../core/figure-labels';
 import { BpmAmount } from '../ui/amount';
 import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -23,7 +24,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
  */
 @Component({
   selector: 'bpm-vision-objectives',
-  imports: [BpmAmount, FormsModule, RouterLink, BpmState, BpmProgress, CentsPipe, SignedCentsPipe, PercentPipe],
+  imports: [FigureLabelPipe, BpmAmount, FormsModule, RouterLink, BpmState, BpmProgress, CentsPipe, SignedCentsPipe, PercentPipe],
   host: { class: 'is-compact' },
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-objectives.component.scss'],
   template: `
@@ -145,7 +146,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
         </div>
         <dl class="objectives-summary">
           <div>
-            <dt>Estimation après la période</dt>
+            <dt>{{ 'bpm.patrimoineFinPeriode' | chiffre }}</dt>
             <dd [bpmAmount]="stockAfter()">{{ stockAfter() | signedCents }}</dd>
             <small>Estimation</small>
           </div>

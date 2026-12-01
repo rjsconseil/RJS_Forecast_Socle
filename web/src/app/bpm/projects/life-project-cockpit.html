@@ -54,11 +54,11 @@
                 <dd [bpmAmount]="b.sharesCents" bpmTone="info">{{ b.sharesCents | cents }}</dd>
               </div>
               <div>
-                <dt>Budget initial du cycle</dt>
+                <dt>{{ 'bpm.resultatPrevu' | chiffre }}</dt>
                 <dd [bpmAmount]="b.availableCents">{{ b.availableCents | cents }}</dd>
               </div>
               <div>
-                <dt>Solde attendu</dt>
+                <dt>{{ 'bpm.soldeAttendu' | chiffre }}</dt>
                 <dd [bpmAmount]="b.life?.expectedCents">{{ b.life?.expectedCents | cents }}</dd>
               </div>
               <div>

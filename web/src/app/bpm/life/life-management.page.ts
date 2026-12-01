@@ -1,3 +1,4 @@
+import { FigureLabelPipe } from '../../core/figure-labels';
 import { BpmAmount } from '../ui/amount';
 import { cycleReadingText } from './life-cycle-summary';
 import { BpmCompass } from '../ui/compass';
@@ -26,7 +27,7 @@ import { lifeVolet } from './life-volets';
   selector: 'app-bpm-life-management',
   providers: [BpmPageContext],
   styleUrls: ['../projects/projects.page.scss', './life-management.page.scss', './life-cockpit.scss'],
-  imports: [BpmAmount, BpmCompass, BpmLifeTopicSummary, BpmQuickSettle, BpmEntryFlow, BpmPageBanner, BpmRouterLink, NgTemplateOutlet, CentsPipe, SignedCentsPipe, ShortDatePipe, BpmOverrunRequestComponent, BpmLineDetail, BpmLifeFundingComponent, BpmActBudgetType, BpmFragmentNavigation],
+  imports: [FigureLabelPipe, BpmAmount, BpmCompass, BpmLifeTopicSummary, BpmQuickSettle, BpmEntryFlow, BpmPageBanner, BpmRouterLink, NgTemplateOutlet, CentsPipe, SignedCentsPipe, ShortDatePipe, BpmOverrunRequestComponent, BpmLineDetail, BpmLifeFundingComponent, BpmActBudgetType, BpmFragmentNavigation],
   templateUrl: './life-management.page.html',
 })
 export class BpmLifeManagementPage {

@@ -1,3 +1,4 @@
+import { FigureLabelPipe } from '../../core/figure-labels';
 import { injectPageWorkspace } from '../../plan/page-workspace';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
@@ -25,7 +26,7 @@ type GroupFlowSummary = { plannedCents: number; settledCents: number | null; ope
  */
 @Component({
   selector: 'bpm-page-expenses',
-  imports: [BpmAmount, BpmQuickSettle, FormsModule, BpmRouterLink, BpmPageFrame, BpmState, BpmLineDetail, BpmEntryFlow, BpmCapGauge, SignedCentsPipe, CentsPipe, ShortDatePipe],
+  imports: [FigureLabelPipe, BpmAmount, BpmQuickSettle, FormsModule, BpmRouterLink, BpmPageFrame, BpmState, BpmLineDetail, BpmEntryFlow, BpmCapGauge, SignedCentsPipe, CentsPipe, ShortDatePipe],
   providers: [BpmPageContext],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-money.scss', '../ref-styles/bpm-expenses.page.scss', './bpm-money-page.scss', './vision-workspace.scss'],
   templateUrl: './expenses.html',

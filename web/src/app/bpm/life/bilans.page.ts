@@ -1,3 +1,4 @@
+import { FigureLabelPipe } from '../../core/figure-labels';
 import { BpmAmount } from '../ui/amount';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
@@ -39,7 +40,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
 @Component({
   selector: 'bpm-bilans-page',
   providers: [BpmPageContext],
-  imports: [BpmAmount, BpmPageFrame, BpmState, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe],
+  imports: [FigureLabelPipe, BpmAmount, BpmPageFrame, BpmState, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './bilans.page.scss',
   template: `
@@ -97,12 +98,12 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
                 </header>
 
                 <div class="bl-equation">
-                  <div><span>Entrées reçues</span><strong [bpmAmount]="b.flows.receivedCents" bpmFlow="income">{{ b.flows.receivedCents | cents }}</strong><small>{{ b.flows.receivedCount }} entrée(s)</small></div>
+                  <div><span>{{ 'bpm.revenus' | chiffre }}</span><strong [bpmAmount]="b.flows.receivedCents" bpmFlow="income">{{ b.flows.receivedCents | cents }}</strong><small>{{ b.flows.receivedCount }} entrée(s)</small></div>
                   <b aria-hidden="true">−</b>
-                  <div><span>Dépenses réglées</span><strong [bpmAmount]="b.flows.spentCents" bpmFlow="expense">{{ b.flows.spentCents | cents }}</strong><small>{{ b.flows.paidCount }} règlement(s)</small></div>
+                  <div><span>{{ 'bpm.charges' | chiffre }}</span><strong [bpmAmount]="b.flows.spentCents" bpmFlow="expense">{{ b.flows.spentCents | cents }}</strong><small>{{ b.flows.paidCount }} règlement(s)</small></div>
                   <b aria-hidden="true">=</b>
                   <div class="is-result" [attr.data-sign]="(v.result ?? 0) < 0 ? 'negative' : 'positive'">
-                    <span>{{ b.status === 'closed' ? 'Résultat versé au patrimoine' : 'Résultat à ce jour' }}</span>
+                    <span>{{ b.status === 'closed' ? 'Résultat versé au patrimoine' : ('bpm.resultatPeriode' | chiffre) }}</span>
                     <strong [bpmAmount]="v.result">{{ v.result | signedCents }}</strong>
                     <small>{{ b.flows.savingsRatePct ?? '—' }} % des entrées conservées</small>
                   </div>
