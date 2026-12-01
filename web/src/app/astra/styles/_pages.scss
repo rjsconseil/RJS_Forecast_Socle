@@ -280,6 +280,21 @@
     label { font-weight: 600; color: var(--bpm-text); }
     input { flex: 1 1 200px; max-width: 320px; }
   }
+  .astra-param-famille { margin: 12px 0 0; font: 650 12px/1.4 var(--font-sans); color: var(--bpm-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .astra-param { max-width: 860px; }
+  .astra-calcul .astra-param-title { margin: 0; font: 650 16px/1.3 var(--font-sans); color: var(--bpm-text); text-transform: none; letter-spacing: 0; }
+  .astra-param-line { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr); gap: 6px 12px; align-items: center; font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    input, select { width: 100%; max-width: 360px; min-width: 0; }
+    @media (max-width: 640px) { grid-template-columns: minmax(0, 1fr); }
+  }
+  .astra-param-section { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--bpm-line); font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    input { width: 100%; max-width: 360px; min-width: 0; }
+  }
+  .astra-param-elements { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 13px;
+    label { display: inline-flex; align-items: center; gap: 6px; color: var(--bpm-text); }
+  }
   .astra-reglage-soon { padding: 1px 7px; border-radius: 999px; background: var(--astra-wash); color: var(--astra-link); font: 600 10px/1.5 var(--font-sans); text-transform: uppercase; letter-spacing: .04em; }
 }
 #{$app}.editorial-style #main astra-reglage {

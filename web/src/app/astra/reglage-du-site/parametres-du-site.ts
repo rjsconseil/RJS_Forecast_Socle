@@ -1,0 +1,226 @@
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Api, toApiError } from '../../core/api.service';
+import { EffectiveParameter } from '../../core/models';
+import { FigureLabelPipe } from '../../core/figure-labels';
+
+/** Réglages du grand noyau montrés dans cet onglet, dans l'ordre, par famille. */
+export const PARAMETRES_DU_SITE: { famille: string; keys: string[] }[] = [
+  { famille: 'Profils', keys: ['users.types'] },
+  { famille: 'Cycles', keys: ['bpm.verrouCycleSuivant'] },
+  { famille: 'Tableau de bord', keys: ['bpm.tableauDeBord'] },
+  { famille: 'Calendriers', keys: ['calendrier.budgetPatrimoine', 'calendrier.patrimoine', 'calendrier.noyau'] },
+];
+
+/** Description lisible d'un paramètre : sans les marques techniques ([P], `code`, références de cahier). */
+export function descriptionLisible(text: string | null | undefined): string {
+  return (text ?? '')
+    .replace(/\[P\]\s*/g, '')
+    .replace(/\s*\(C\d+\)/g, '')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/centres? de coût/gi, (m) => (m.toLowerCase().startsWith('centres') ? 'postes' : 'poste'))
+    .trim();
+}
+
+const VUES: { value: string; label: string }[] = [
+  { value: 'semaine', label: 'Semaine' },
+  { value: 'mois', label: 'Mois' },
+  { value: 'annee', label: 'Année' },
+];
+
+interface CalendarElement { id: string; libelle: string; affiche?: boolean }
+interface CalendarConfig { libelle?: string; description?: string; vue?: string; elements?: CalendarElement[] }
+interface DashboardSection { id: string; title: string; metrics: string[] }
+
+/**
+ * Onglet « Paramètres du site » du Réglage du site : les autres réglages du grand noyau, lisibles et modifiables sans
+ * passer par la page Noyau. Profils (types d'utilisateur), cycles (verrou du cycle suivant), tableau de bord (titres
+ * des sections), calendriers (vue d'ouverture, éléments affichés), et un lien vers la navigation du site.
+ */
+@Component({
+  selector: 'astra-parametres-du-site',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, FigureLabelPipe],
+  template: `
+    <section class="astra-reglage-intro" aria-labelledby="parametres-role">
+      <h2 id="parametres-role">Paramètres du site</h2>
+      <p>Les autres réglages du grand noyau, valables pour tout le site. Chaque réglage dit d’où vient sa valeur
+        (d’origine ou réglée ici) et s’enregistre seul.</p>
+    </section>
+
+    @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
+    @if (!loaded() && !error()) { <p class="muted" role="status">Chargement des paramètres…</p> }
+    @if (loaded()) {
+      @for (f of familles; track f.famille) {
+        <h3 class="astra-param-famille">{{ f.famille }}</h3>
+        @for (key of f.keys; track key) {
+          @if (params()[key]; as p) {
+            <article class="astra-calcul astra-param" [attr.aria-label]="p.label">
+              <div class="astra-calcul-head">
+                <div>
+                  <h4 class="astra-param-title">{{ titre(p) }}</h4>
+                  <p class="astra-calcul-tech">Nom technique {{ p.key }} · {{ p.origin === 'administration' ? 'réglé ici' : 'valeur d’origine' }}</p>
+                </div>
+              </div>
+              <p class="astra-calcul-desc">{{ description(p) }}</p>
+
+              @switch (key) {
+                @case ('users.types') {
+                  <ul class="astra-postes" aria-label="Types d’utilisateur">
+                    @for (t of $any(draft()[key]); track t.key; let i = $index) {
+                      <li class="astra-param-line">
+                        <label [for]="'type-' + t.key">Libellé du type {{ t.key }}</label>
+                        <input [id]="'type-' + t.key" type="text" maxlength="40" [value]="t.label" (input)="setAt(key, i, 'label', $any($event.target).value)" />
+                      </li>
+                    }
+                  </ul>
+                }
+                @case ('bpm.verrouCycleSuivant') {
+                  <div class="astra-param-line">
+                    <label for="verrou">Verrou actif</label>
+                    <select id="verrou" [value]="draft()[key] ? 'oui' : 'non'" (change)="setValue(key, $any($event.target).value === 'oui')">
+                      <option value="oui">Oui : le cycle suivant attend la clôture</option>
+                      <option value="non">Non : les saisies restent libres</option>
+                    </select>
+                  </div>
+                }
+                @case ('bpm.tableauDeBord') {
+                  <ul class="astra-postes" aria-label="Sections du tableau de bord">
+                    @for (s of sections(); track s.id; let i = $index) {
+                      <li class="astra-param-section">
+                        <label [for]="'section-' + s.id">Titre de la section {{ i + 1 }}</label>
+                        <input [id]="'section-' + s.id" type="text" maxlength="60" [value]="s.title" (input)="setAt(key, i, 'title', $any($event.target).value)" />
+                        <small class="muted">{{ s.metrics.length }} chiffres : @for (m of s.metrics; track m; let last = $last) { {{ m | chiffre }}@if (!last) {, } }</small>
+                      </li>
+                    }
+                  </ul>
+                }
+                @default {
+                  <div class="astra-param-line">
+                    <label [for]="'vue-' + key">Vue d’ouverture</label>
+                    <select [id]="'vue-' + key" [value]="calendar(key).vue ?? 'mois'" (change)="setField(key, 'vue', $any($event.target).value)">
+                      @for (v of vues; track v.value) { <option [value]="v.value">{{ v.label }}</option> }
+                    </select>
+                  </div>
+                  <ul class="astra-param-elements" aria-label="Éléments affichés">
+                    @for (e of calendar(key).elements ?? []; track e.id; let i = $index) {
+                      <li><label><input type="checkbox" [checked]="e.affiche !== false" (change)="setElement(key, i, $any($event.target).checked)" /> {{ e.libelle }}</label></li>
+                    }
+                  </ul>
+                }
+              }
+
+              <div class="astra-calcul-actions">
+                @if (changed(key)) {
+                  <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save(key)">Enregistrer</button>
+                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="cancel(key)">Annuler</button>
+                }
+                @if (p.origin === 'administration') {
+                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reset(key)">Reprendre la valeur d’origine</button>
+                }
+              </div>
+            </article>
+          }
+        }
+      }
+
+      <h3 class="astra-param-famille">Navigation</h3>
+      <article class="astra-calcul astra-param" aria-label="Navigation du site">
+        <h4 class="astra-param-title">Présentation de la navigation</h4>
+        <p class="astra-calcul-desc">Présentation du menu et libellés des pages, par site, module ou page. Elle a sa propre page de réglage.</p>
+        <a routerLink="/navigation">Ouvrir les réglages de navigation →</a>
+      </article>
+    }
+  `,
+})
+export class ParametresDuSiteSettings implements OnInit {
+  private readonly api = inject(Api);
+  protected readonly familles = PARAMETRES_DU_SITE;
+  protected readonly vues = VUES;
+  protected readonly loaded = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly params = signal<Record<string, EffectiveParameter>>({});
+  protected readonly draft = signal<Record<string, unknown>>({});
+  protected readonly sections = computed(() => (this.draft()['bpm.tableauDeBord'] as DashboardSection[] | undefined) ?? []);
+
+  ngOnInit() {
+    void this.load();
+  }
+
+  private async load() {
+    try {
+      const all = await this.api.adminParameters();
+      const keys = new Set(PARAMETRES_DU_SITE.flatMap((f) => f.keys));
+      const params = Object.fromEntries(all.filter((p) => keys.has(p.key)).map((p) => [p.key, p]));
+      this.params.set(params);
+      this.draft.set(Object.fromEntries(Object.entries(params).map(([k, p]) => [k, structuredClone(p.value)])));
+      this.loaded.set(true);
+    } catch (e) {
+      this.error.set('Les paramètres n’ont pas pu être lus : ' + toApiError(e).message);
+    }
+  }
+
+  protected titre(p: EffectiveParameter): string {
+    return p.key === 'bpm.tableauDeBord' ? 'Sections du tableau de bord' : p.label;
+  }
+
+  protected description(p: EffectiveParameter): string {
+    if (p.key.startsWith('calendrier.')) return descriptionLisible((p.value as CalendarConfig)?.description) || 'Calendrier du site.';
+    return descriptionLisible(p.description);
+  }
+
+  protected calendar(key: string): CalendarConfig {
+    return (this.draft()[key] as CalendarConfig) ?? {};
+  }
+
+  protected changed(key: string): boolean {
+    return JSON.stringify(this.draft()[key]) !== JSON.stringify(this.params()[key]?.value);
+  }
+
+  protected setValue(key: string, value: unknown) {
+    this.draft.update((d) => ({ ...d, [key]: value }));
+  }
+
+  protected setField(key: string, field: string, value: unknown) {
+    this.draft.update((d) => ({ ...d, [key]: { ...(d[key] as object), [field]: value } }));
+  }
+
+  protected setAt(key: string, index: number, field: string, value: unknown) {
+    this.draft.update((d) => ({ ...d, [key]: (d[key] as object[]).map((x, i) => (i === index ? { ...x, [field]: value } : x)) }));
+  }
+
+  protected setElement(key: string, index: number, affiche: boolean) {
+    const cfg = this.calendar(key);
+    this.setField(key, 'elements', (cfg.elements ?? []).map((e, i) => (i === index ? { ...e, affiche } : e)));
+  }
+
+  protected cancel(key: string) {
+    this.setValue(key, structuredClone(this.params()[key]?.value));
+  }
+
+  private async run(work: () => Promise<unknown>) {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await work();
+    } catch (e) {
+      this.error.set(toApiError(e).message);
+    } finally {
+      await this.load().catch(() => undefined);
+      this.busy.set(false);
+    }
+  }
+
+  protected save(key: string) {
+    const p = this.params()[key];
+    if (!p) return;
+    void this.run(() => this.api.setParameter(key, { value: this.draft()[key], expectedRevision: p.revision }));
+  }
+
+  protected reset(key: string) {
+    const p = this.params()[key];
+    if (!p) return;
+    void this.run(() => this.api.resetParameter(key, p.revision));
+  }
+}
