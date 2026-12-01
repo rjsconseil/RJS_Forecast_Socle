@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, model } from '@ang
 import { RouterLink } from '@angular/router';
 import { PageFocus, PageResult, PageToolbar } from '../shared/page-toolbar.component';
 import { COLUMNS, TaskStatus } from '../core/models';
+import { PercentPipe } from '../core/format';
 
 /**
  * Pièces de présentation des espaces Projets et Tâches, reprises de la référence
@@ -69,6 +70,7 @@ export function normalizeSearch(text: string): string {
 
 @Component({
   selector: 'rjs-item-summary',
+  imports: [PercentPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [':host { display: block; }'],
   template: `
@@ -90,7 +92,7 @@ export function normalizeSearch(text: string): string {
         }
       }
       <div class="summary-band-meter">
-        <span>Progression</span><strong>{{ progress() }} %</strong>
+        <span>Progression</span><strong>{{ progress() | pct }}</strong>
         <div
           class="progress-track"
           role="progressbar"

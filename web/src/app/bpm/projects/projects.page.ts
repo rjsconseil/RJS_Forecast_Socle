@@ -19,7 +19,7 @@ import {
   ProjectOverrun,
 } from '../data/bpm-projects.models';
 import { COLUMNS, PRIORITY_LABEL, TaskStatus } from '../../core/models';
-import { CentsPipe } from '../../core/format';
+import { CentsPipe, percentText } from '../../core/format';
 import {
   displayDate,
   dueTitle,
@@ -293,7 +293,7 @@ export class BpmProjectsPage implements OnInit {
     return `${open} ${open === 1 ? 'tâche' : 'tâches'} à suivre`;
   }
   protected progressTitle(p: BpmProjectCard): string {
-    return `${p.view.doneCount}/${p.view.time.taskCount} tâches terminées · ${p.view.completionPercent} %`;
+    return `${p.view.doneCount}/${p.view.time.taskCount} tâches terminées · ${percentText(p.view.completionPercent)}`;
   }
 
   private async run<T>(action: () => Promise<T>, success: string | ((result: T) => string)) {

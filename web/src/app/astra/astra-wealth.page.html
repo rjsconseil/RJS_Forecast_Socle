@@ -9,7 +9,7 @@
 
   @if (life.data(); as d) {
     @let p = d.patrimoine;
-    <rjs-page-toolbar label="Outils du patrimoine" [focus]="p.objectiveCents !== null ? { title: (p.progressPct ?? 0) + ' % du patrimoine visé', detail: 'Reste ' + (p.remainingCents | cents:0) + ' à constituer.', tone: 'info' } : null">
+    <rjs-page-toolbar label="Outils du patrimoine" [focus]="p.objectiveCents !== null ? { title: ((p.progressPct ?? 0) | pct) + ' du patrimoine visé', detail: 'Reste ' + (p.remainingCents | cents:0) + ' à constituer.', tone: 'info' } : null">
       <a toolbarPrimary class="btn btn-primary" routerLink="/bpm-astra/cloture" [queryParams]="ctx.carry()">Préparer la clôture du cycle</a>
       <div toolbarActions>
         <a class="btn btn-secondary" routerLink="/bpm-astra/objectif" [queryParams]="ctx.carry()">Régler mon objectif</a>
@@ -43,7 +43,7 @@
           @if (p.objectiveCents !== null) {
             <span class="astra-cap-kicker">Vers le patrimoine visé · {{ p.objectiveCents | cents }}</span>
             <span class="astra-progress" aria-hidden="true"><i [style.width.%]="p.progressPct ?? 0"></i></span>
-            <p><b>{{ p.progressPct ?? 0 }} %</b> du chemin · reste {{ p.remainingCents | cents }}</p>
+            <p><b>{{ (p.progressPct ?? 0) | pct }}</b> du chemin · reste {{ p.remainingCents | cents }}</p>
           } @else {
             <span class="astra-cap-kicker">Patrimoine visé</span>
             <p>Fixez le montant visé pour mesurer le chemin parcouru.</p>

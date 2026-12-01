@@ -1,7 +1,7 @@
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { toApiError } from '../../core/api.service';
 import { DataChanges } from '../../core/data-changes';
-import { cents, CentsPipe, ShortDatePipe, SignedCentsPipe, signedCents } from '../../core/format';
+import { cents, CentsPipe, ShortDatePipe, SignedCentsPipe, signedCents, PercentPipe, percentText } from '../../core/format';
 import { localToday } from '../../calendar/calendar-dates';
 import { BpmApi } from '../data/bpm-api.service';
 import { ClosingGroup, ClosingJourney, ClosingPoint } from '../data/bpm-closing.models';
@@ -38,7 +38,7 @@ const FRESH_MS = 120_000;
 @Component({
   selector: 'app-bpm-closing-page',
   providers: [BpmPageContext],
-  imports: [BpmPageFrame, BpmState, BpmRouterLink, BpmAmount, BpmLineDetail, BpmEntryFlow, BpmClosingBoxes, BpmClosingTable, BpmClosingResolution, BpmClosingJournal, BpmClosingDecision, BpmClosingCap, CentsPipe, SignedCentsPipe, ShortDatePipe],
+  imports: [BpmPageFrame, BpmState, BpmRouterLink, BpmAmount, BpmLineDetail, BpmEntryFlow, BpmClosingBoxes, BpmClosingTable, BpmClosingResolution, BpmClosingJournal, BpmClosingDecision, BpmClosingCap, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
   templateUrl: './closing.page.html',
   styleUrls: ['./closing.page.scss'],
 })
@@ -184,7 +184,7 @@ export class BpmClosingPage {
   /** Le fait qui résume le cycle (excédent ou déficit), en tête de la synthèse ; le détail reste dans le bilan. */
   protected readonly verdict = computed(() => this.bilan()?.highlights[0] ?? null);
   protected natureSummary(natures: Bilan['natures']): string {
-    return 'Dépenses par nature : ' + natures.map((n) => `${n.label} ${pct(n.sharePct ?? 0)} %`).join(', ');
+    return 'Dépenses par nature : ' + natures.map((n) => `${n.label} ${percentText(n.sharePct ?? 0)}`).join(', ');
   }
   protected readonly nextBoxes = computed(() => nextBoxes(this.j()));
   protected readonly checkBoxes = computed(() => checkBoxes(this.checks()));
@@ -308,7 +308,7 @@ export class BpmClosingPage {
     const j = this.j();
     if (!j?.period) return 'Régler le cycle';
     if (j.canClose) return `Clôturer ${j.period.label}`;
-    return j.phase === 'to_close' ? `Finaliser les points · ${j.percent} %` : `Suivre les points · ${j.percent} %`;
+    return j.phase === 'to_close' ? `Finaliser les points · ${percentText(j.percent)}` : `Suivre les points · ${percentText(j.percent)}`;
   });
 
   protected openLine(id: string | null) { if (id) this.lineId.set(id); }
@@ -396,7 +396,7 @@ export class BpmClosingPage {
       return { title: `${j.period.label} : ${this.plural(open, 'point', 'points')} à valider`, detail: `Dont ${this.plural(this.urgentCount(), 'urgent')}. Clore les points au plus tôt laisse moins à revoir le ${dateText(j.opensOn!)}, quand le cycle entrera en clôture.`, tone: 'info' };
     }
     if (j.canClose) return { title: `${j.period.label} est prêt à clôturer`, detail: `La clôture lance ${j.next!.label}.`, tone: 'success' };
-    return { title: `${j.period.label} en clôture : ${j.percent} %`, detail: `Reste : ${(j.remaining ?? []).join(', ')}.`, tone: 'warning' };
+    return { title: `${j.period.label} en clôture : ${percentText(j.percent)}`, detail: `Reste : ${(j.remaining ?? []).join(', ')}.`, tone: 'warning' };
   });
   protected readonly result = computed<BpmPageResult | null>(() => {
     const n = this.notice();

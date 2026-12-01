@@ -2,13 +2,13 @@ import { BpmAmount } from '../ui/amount';
 import { Component, computed, input } from '@angular/core';
 import { BpmProjectsOverview } from '../data/bpm-projects.models';
 import { COLUMNS, TaskStatus } from '../../core/models';
-import { CentsPipe } from '../../core/format';
+import { CentsPipe, PercentPipe } from '../../core/format';
 import { FUNDING } from '../ui/project-funding';
 
 /** Même synthèse pour le tableau et la gestion, sur tous les projets du périmètre. */
 @Component({
   selector: 'bpm-project-overview-summary',
-  imports: [BpmAmount, CentsPipe],
+  imports: [BpmAmount, CentsPipe, PercentPipe],
   styleUrl: './projects.page.scss',
   template: `
     <section
@@ -31,7 +31,7 @@ import { FUNDING } from '../ui/project-funding';
           }
         }
         <div class="life-progress">
-          <span>Progression globale</span><strong>{{ data() ? progress() + ' %' : '—' }}</strong>
+          <span>Progression globale</span><strong>{{ data() ? (progress() | pct) : '—' }}</strong>
           <div
             class="progress-track"
             role="progressbar"

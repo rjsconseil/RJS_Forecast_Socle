@@ -1,4 +1,4 @@
-import { cents, signedCents } from '../../core/format';
+import { cents, signedCents, percentText } from '../../core/format';
 import { Bilan } from '../data/bpm-bilans.models';
 import { ClosingChecks, ClosingGroup, ClosingJourney, ClosingPoint } from '../data/bpm-closing.models';
 import { AlertTone, KeyBox, KeyColumn, worst } from './closing-kit';
@@ -109,10 +109,10 @@ export function resultBoxes(b: Bilan | null, j: ClosingJourney | null): KeyBox[]
     : rate === null ? 'neutral' : rate >= 20 ? 'ok' : rate >= 10 ? 'n1' : rate >= 0 ? 'n2' : 'n4';
   return [
     { label: 'Reçu', value: cents(received), tone: 'ok', bar: { pct: (received * 100) / max, tone: 'ok' }, lines: [plural(f.receivedCount ?? 0, 'entrée')] },
-    { label: 'Dépensé', value: cents(spent), tone: spentTone, bar: { pct: (spent * 100) / max, tone: spentTone }, lines: keep([plural(f.paidCount ?? 0, 'paiement'), received ? `${pct(ratio * 100)} % des entrées` : null]) },
+    { label: 'Dépensé', value: cents(spent), tone: spentTone, bar: { pct: (spent * 100) / max, tone: spentTone }, lines: keep([plural(f.paidCount ?? 0, 'paiement'), received ? `${percentText(ratio * 100)} des entrées` : null]) },
     { label: 'Résultat', value: signedCents(result), tone, lines: [b.source === 'provisoire' ? 'à ce jour, figé à la clôture' : 'figé à la clôture'] },
     {
-      label: 'Épargne', value: rate === null ? '—' : `${pct(rate)} %`, tone: savingTone,
+      label: 'Épargne', value: percentText(rate), tone: savingTone,
       bar: rate === null ? null : { pct: Math.max(0, Math.min(100, rate)), tone: savingTone },
       lines: [target ? (result >= target ? `objectif ${cents(target)} atteint` : `objectif ${cents(target)} : manque ${cents(target - result)}`) : 'des entrées conservées'],
     },
@@ -179,8 +179,8 @@ export function closeBoxes(j: ClosingJourney | null, conditions: CloseCondition[
   const state: KeyBox = j.canClose
     ? { label: 'État de la clôture', value: 'Prête', tone: 'ok', bar: { pct: 100, tone: 'ok' }, lines: ['tout est traité et cohérent'] }
     : j.phase === 'to_close'
-      ? { label: 'État de la clôture', value: `${j.percent} %`, tone, bar: { pct: j.percent, tone }, lines: ['en clôture : à finaliser sur cette page'] }
-      : { label: 'État de la clôture', value: `Le ${shortDay(j.opensOn!)}`, tone: 'n1', bar: { pct: j.percent, tone: 'n1' }, lines: [`dans ${plural(j.days?.left ?? 0, 'jour')}, à la fin du dernier jour`, `cycle complété à ${j.percent} %`] };
+      ? { label: 'État de la clôture', value: percentText(j.percent), tone, bar: { pct: j.percent, tone }, lines: ['en clôture : à finaliser sur cette page'] }
+      : { label: 'État de la clôture', value: `Le ${shortDay(j.opensOn!)}`, tone: 'n1', bar: { pct: j.percent, tone: 'n1' }, lines: [`dans ${plural(j.days?.left ?? 0, 'jour')}, à la fin du dernier jour`, `cycle complété à ${percentText(j.percent)}`] };
   return [
     state,
     { label: 'Conditions restantes', value: String(conditions.length), tone: conditions.length ? worst(...conditions.map((x) => x.tone)) : 'ok', lines: conditions.length ? conditions.map((x) => x.label) : ['Toutes les conditions sont remplies'] },
