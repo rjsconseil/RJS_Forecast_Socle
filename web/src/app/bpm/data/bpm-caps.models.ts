@@ -65,6 +65,8 @@ export interface SpendingCaps {
   overCount: number;
   alerts: CapAlert[];
   levels: CapLevelThresholds;
+  /** Totaux des postes plafonnés servis par le moteur (`bpm.plafondsTotal`, `bpm.plafondsEngage`). */
+  figures?: Record<string, { value: number | null }>;
 }
 
 /**

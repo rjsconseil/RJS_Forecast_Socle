@@ -152,16 +152,16 @@ export function createReads(socle, h) {
   }
 
   // ---------- plafonds de dépenses : centres de coût et catégories ----------
-  const { capsBrief, capsRead, capsReview, spendingCaps, capAlertsFor, previewCaps } = createCapsReads(socle, h, { budget, base, contextOf, statusOf, decorate, validatedProjectLines });
+  const { capsBrief, capsRead, capsReview, spendingCaps, capAlertsFor, previewCaps, capTotals } = createCapsReads(socle, h, { budget, base, contextOf, statusOf, decorate, validatedProjectLines });
 
   const kit = { budget, base, contextOf, closedPeriodOf, statusOf, decorate, decorateProjectLine, windowOf, validatedProjectLines, patrimoineProjectLines, paymentTrace, budgetIdsOf, capsBrief, capsRead, summary };
   const { projectFlows, financialOutlook, register, lineDetail } = createRegisterReads(socle, h, kit);
   const { centers, centerDetail, incomes } = createCenterReads(socle, h, kit);
-  const { history, impact, budgetType, due, visionOf, goalsOf, events, surplusProgress, directives, projection, previewEntry } = createOutlookReads(socle, h, kit);
+  const { history, impact, budgetType, recurringAverages, due, visionOf, goalsOf, events, surplusProgress, directives, projection, previewEntry } = createOutlookReads(socle, h, kit);
 
   return {
     summary, register, projectFlows, financialOutlook, lineDetail, centers, centerDetail, spendingCaps, capsReview, capAlertsFor, previewCaps, incomes, history, impact, budgetType, due, events, directives, projection, previewEntry, visionOf, goalsOf, surplusProgress, GOAL_TYPES,
     // Outils partagés avec la gestion du projet de vie (`life.mjs`) et la clôture : même contexte, mêmes états, mêmes lignes.
-    base, contextOf, decorate, decorateProjectLine, validatedProjectLines, patrimoineProjectLines, capsRead,
+    base, contextOf, decorate, decorateProjectLine, validatedProjectLines, patrimoineProjectLines, capsRead, capTotals, recurringAverages,
   };
 }

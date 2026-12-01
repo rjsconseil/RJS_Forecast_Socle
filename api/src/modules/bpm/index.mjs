@@ -2,6 +2,7 @@
 // Patrimoine sur le noyau : création du user et de son triplet, projets de la vie, cycle et
 // clôtures, parcours métier. Chaque chiffre présenté est une métrique dont la formule est
 // administrée (`metric.<clé>`) et dont l'explication remonte jusqu'aux objets sources.
+import { BPM_VARIABLES } from './variables.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { today } from '../budget/api.mjs';
 import { createReads } from './reads.mjs';
@@ -78,6 +79,7 @@ export default {
 
 
   metrics: METRICS,
+  variables: BPM_VARIABLES,
 
   extensions: bpmExtensions,
 

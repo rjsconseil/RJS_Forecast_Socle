@@ -54,3 +54,18 @@ test('une fenêtre invalide est refusée', async () => {
   await assert.rejects(t.budget.updateRecurrence(t.ctx, t.rec.id, { expectedRevision: t.rev(), amount: 980, alsoSettled: { from: '2026-11-30', to: '2026-11-01' } }), (e) => e.code === 'VALIDATION');
   await assert.rejects(t.budget.updateRecurrence(t.ctx, t.rec.id, { expectedRevision: t.rev(), amount: 980, alsoSettled: { from: 'x' } }), (e) => e.code === 'VALIDATION');
 });
+
+test('budget récurrent : entrées, charges et solde types passent par le moteur, avec leurs opérations sources', async () => {
+  const t = await setup();
+  await t.budget.createRecurrence(t.ctx, { requestKey: key('rec2'), label: 'Loyer', direction: 'charge', amount: 1200, cadence: 'monthly', firstDate: '2026-11-05', costCenterRef: 'std:logement' });
+  const d = t.socle.modules.bpm.reads.budgetType(t.ctx);
+  assert.deepEqual([d.averageIncomeCents, d.averageChargeCents, d.averageNetCents], [350000, 120000, 230000]);
+  const solde = t.socle.modules.bpm.figure(t.ctx, 'bpm.soldeType');
+  assert.equal(solde.value, 2300);
+  assert.equal(solde.formula, 'bpm.entreesType - bpm.chargesType');
+  const income = t.socle.modules.bpm.figure(t.ctx, 'bpm.entreesType');
+  assert.deepEqual(income.inputs[0].sources.map((s) => [s.kind, s.label]), [['recurrence', 'Salaire']]);
+  // Une formule administrée change le chiffre servi à la page.
+  await t.socle.modules.administration.setParameter('metric.bpm.soldeType', { value: 'bpm.entreesType - bpm.chargesType - 100', expectedRevision: 0 });
+  assert.equal(t.socle.modules.bpm.reads.budgetType(t.ctx).averageNetCents, 220000);
+});
