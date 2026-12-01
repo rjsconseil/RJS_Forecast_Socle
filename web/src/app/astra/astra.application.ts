@@ -10,6 +10,7 @@ import { BPM_LEGACY_PATHS, BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WO
 import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../bpm/ui/bpm-page-path';
 import { ASTRA_DETAILS, ASTRA_PARTS, ASTRA_SECONDARY, astraUrl, type AstraPage } from './astra-parts';
 import { APPLICATIONS_INSCRITES } from '../sections/inscriptions';
+import { REGLAGE_DU_SITE_LABEL, REGLAGE_DU_SITE_URL } from '../platform/reglage-du-site';
 
 export const astraGroups = ASTRA_PARTS.map((part) => ({
   label: part.label,
@@ -220,6 +221,8 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
     sections,
   },
   routes: [
+    // Réglage du site : le point de contrôle du site entier (hors contenu), ouvert depuis le bas du menu latéral.
+    { path: REGLAGE_DU_SITE_URL.slice(1), pathMatch: 'full', title: REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
     { path: 'bpm-astra/nouveau', pathMatch: 'full', redirectTo: moved(astraUrl('projets'), { editProject: 'new' }) },
     { path: 'bpm-astra/taches/nouvelle', pathMatch: 'full', redirectTo: moved(astraUrl('taches'), { editTask: 'new' }) },
     // Rattacher se fait sur la carte de la tâche : l'ancienne page ouvre le tableau sur les tâches sans projet.
@@ -271,5 +274,7 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
   details: [
     { pattern: /^\/bpm-astra\/plafonds\/[^/]+$/, section: sectionOfPage('plafonds'), parent: astraUrl('plafonds'), label: 'Détail du poste' },
     { pattern: /^\/bpm-astra\/objectif\/echeances$/, section: sectionOfPage('objectif'), parent: astraUrl('objectif'), label: 'Objectifs datés' },
+    // Réglage du site : dans BPM-Astra (menu latéral d'Astra), hors des cinq parties.
+    { pattern: /^\/bpm-astra\/reglage-du-site(?:\/|$)/, label: REGLAGE_DU_SITE_LABEL },
   ],
 };

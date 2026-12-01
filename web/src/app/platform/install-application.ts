@@ -74,8 +74,10 @@ export function checkApplication(application: ApplicationDeclaration): string[] 
   for (const link of Object.keys(application.contentSections ?? {}))
     if (!destinations.has(link)) problems.push(`Des sections de contenu sont déclarées pour ${link}, qui n’est ni une page ni une sous-page de l’application.`);
   for (const detail of application.details ?? []) {
+    // Une page de la zone hors sections (Réglage du site…) : ni section ni page parente, les deux ensemble.
+    if (detail.section === undefined && detail.parent === undefined) continue;
     if (!zone.sections.some((section) => section.id === detail.section)) problems.push(`Le détail « ${detail.label} » vise la section « ${detail.section} », inconnue.`);
-    if (!pageLinks.has(detail.parent)) problems.push(`Le détail « ${detail.label} » dépend de ${detail.parent}, qui n’est pas une page de l’application.`);
+    if (!pageLinks.has(detail.parent ?? '')) problems.push(`Le détail « ${detail.label} » dépend de ${detail.parent}, qui n’est pas une page de l’application.`);
   }
   for (const object of application.objects ?? []) {
     if (!pageLinks.has(object.home)) problems.push(`La fiche « ${object.kind} » s’ouvre depuis ${object.home}, qui n’est pas une page de l’application.`);

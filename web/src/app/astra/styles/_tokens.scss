@@ -38,4 +38,9 @@ $part-keys: quotidien, projets, budget, patrimoine, cycles;
 $app: ".app-shell[data-application='bpm-astra']";
 $app-dense: ".app-shell[data-density][data-application='bpm-astra']";
 $main: "#{$app} #main";
-$frame: "#{$main} astra-part";
+// Le cadre couvre les pages des parties (astra-part) et la page Réglage du site (astra-reglage) : même barre de titre,
+// mêmes onglets, même corps. `:is()` garde la spécificité d'un seul élément.
+$frame: "#{$main} :is(astra-part, astra-reglage)";
+/// Teinte grise du Réglage du site (hors des cinq parties) : accent, lien, survol, lavis, filet, focus ; puis en sombre.
+$reglage: (#5d6574, #4a5160, #3d434f, #eff1f4, #d5d9e0, #8a93a3);
+$reglage-dark: (#7d8596, #c5cbd6, #8e96a6, #24272d, #3e434c);
