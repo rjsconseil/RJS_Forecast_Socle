@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : épargne visée figée à la clôture — 1er décembre 2026
+
+Évolution en **mode socle** (clôture, Résultats des cycles, Bilans, Météo). Correction n° 1 de l'inventaire.
+- Un cycle clos se juge partout sur l'épargne visée en vigueur à sa clôture : la clôture la garde
+  (`savingsTargetCents`), et pour une clôture plus ancienne on la relit dans son bilan enregistré
+  (`frozenSavingsTargetOf`). Changer l'épargne visée ne vaut plus que pour les cycles à venir.
+- Résultats des cycles (« Objectif d'épargne tenu / Sous l'objectif »), Bilans et la météo des cycles lisent
+  cette valeur figée. Exemple réel : novembre est jugé sur 500 €, plus sur les 300 € réglés depuis.
+
 ## Grand noyau (socle) : un seul accord par tâche — 1er décembre 2026
 
 Évolution en **mode socle** (financement des tâches, Bilans, fenêtre de la tâche). Correction n° 2 de l'inventaire.

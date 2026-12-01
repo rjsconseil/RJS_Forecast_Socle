@@ -208,6 +208,8 @@ export default {
         sourceOperationIds,
         // Plafonds des postes figés à la clôture : les dépassements du cycle ne bougent plus si un plafond change ensuite.
         capsCents: { ...(tx.draft.budgets[comp.budgetId].capsCents ?? {}) },
+        // Épargne visée figée à la clôture : le cycle se juge partout sur elle, même si elle change ensuite.
+        savingsTargetCents: socle.modules.budget.objectivesOf(tx.draft, comp.budgetId).savingsTargetCents ?? null,
         // Bilan du cycle (faits et faits marquants), figé à la clôture.
         bilan: bilan && bilan.period.key === period.key && bilan.patrimoine.capitalizedCents === resultCents ? bilan : null,
         ...extra,

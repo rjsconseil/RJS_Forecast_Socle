@@ -244,7 +244,9 @@ export function createMeteo({ life, projects, bilans, reads, calendar }) {
     const rows = list.bilans.map((b) => {
       const quiet = !b.receivedCents && !b.spentCents;
       const r = b.resultCents ?? 0;
-      const key = quiet ? null : r < 0 ? 'orage' : r === 0 ? 'nuages' : target !== null && r < target ? 'eclaircies' : 'soleil';
+      // Chaque cycle se juge sur son épargne visée (figée à la clôture pour un cycle clos).
+      const t = b.savingsTargetCents !== undefined ? b.savingsTargetCents : target;
+      const key = quiet ? null : r < 0 ? 'orage' : r === 0 ? 'nuages' : t !== null && r < t ? 'eclaircies' : 'soleil';
       return {
         period: b.period, status: b.status, source: b.source, receivedCents: b.receivedCents, spentCents: b.spentCents, resultCents: b.resultCents,
         projectsCents: b.projectsCents, withdrawnCents: b.withdrawnCents, stockAfterCents: b.stockAfterCents,
