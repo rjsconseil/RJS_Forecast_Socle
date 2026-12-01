@@ -262,6 +262,24 @@
     li { display: flex; justify-content: space-between; gap: 12px; max-width: 420px; }
     strong { font-variant-numeric: tabular-nums; }
   }
+  .astra-listes { max-width: 860px;
+    h3 { margin: 8px 0 0; font: 650 15px/1.3 var(--font-sans); color: var(--bpm-text); }
+  }
+  .astra-postes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .astra-poste { display: grid; grid-template-columns: minmax(0, 1fr) 84px 130px 130px 84px; gap: 6px 12px; align-items: center;
+    padding: 6px 0; border-bottom: 1px solid var(--bpm-line); font-size: 13px;
+    input[type='text'] { width: 100%; min-width: 0; }
+    @media (max-width: 640px) { grid-template-columns: minmax(0, 1fr) auto; }
+  }
+  .astra-poste-name { font-weight: 600; color: var(--bpm-text); }
+  .astra-poste-tag { padding: 1px 8px; border-radius: 999px; background: var(--astra-wash); color: var(--bpm-text); font-size: 12px; font-weight: 600;
+    &.is-income { color: var(--astra-link); }
+  }
+  .astra-poste-check { display: inline-flex; align-items: center; gap: 6px; color: var(--bpm-text); }
+  .astra-poste-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    input { flex: 1 1 200px; max-width: 320px; }
+  }
   .astra-reglage-soon { padding: 1px 7px; border-radius: 999px; background: var(--astra-wash); color: var(--astra-link); font: 600 10px/1.5 var(--font-sans); text-transform: uppercase; letter-spacing: .04em; }
 }
 #{$app}.editorial-style #main astra-reglage {
