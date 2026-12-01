@@ -10,6 +10,7 @@ import { linkedProjectBudgets, monthlyAverageCents } from '../budget/api.mjs';
 import { isNearCap } from '../budget/api.mjs';
 import { centerRefOf, essentialRefsOf, ESSENTIALS_PARAMETER, NATURE_LABEL, natureOf } from './natures.mjs';
 import { addDays, today } from '../budget/api.mjs';
+import { frozenSavingsTargetOf } from './composition.mjs';
 import { cents, sum } from './format.mjs';
 
 const RESULT = 'bpm.resultatPeriode';
@@ -386,9 +387,15 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     // ---------- volet 5 : résultats des cycles et objectif d'excédent ----------
     const surplus = reads.surplusProgress(b, v);
     const targetOf = (key) => (surplus && key >= surplus.startKey ? surplus.perPeriodCents : v.savingsTargetCents ?? null);
+    // Un cycle clos se juge sur l'épargne visée figée à sa clôture (hors objectif d'excédent, qui a son propre plan).
+    const closedTargetOf = (c) => {
+      if (surplus && c.periodKey >= surplus.startKey) return surplus.perPeriodCents;
+      const frozen = frozenSavingsTargetOf(c);
+      return frozen === undefined ? v.savingsTargetCents ?? null : frozen;
+    };
     const rows = closures
       .map((c) => {
-        const target = targetOf(c.periodKey);
+        const target = closedTargetOf(c);
         return { closureId: c.id, periodKey: c.periodKey, periodLabel: c.periodLabel ?? c.periodKey, periodStart: c.periodStart, periodEnd: c.periodEnd, resultCents: c.resultCents, closedAt: c.createdAt, targetCents: target, meetsTarget: target === null ? null : c.resultCents >= target };
       })
       .reverse();

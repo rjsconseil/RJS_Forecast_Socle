@@ -10,6 +10,7 @@
 import { fail } from '../../socle/errors.mjs';
 import { NATURES, NATURE_LABEL } from './natures.mjs';
 import { cents, sum } from './format.mjs';
+import { frozenSavingsTargetOf } from './composition.mjs';
 
 export const BILAN_VERSION = 1;
 const RESULT = 'bpm.resultatPeriode';
@@ -151,7 +152,9 @@ export function createBilans(socle, h, reads) {
       // Dépenses des projets hors cycle, prélevées directement sur le patrimoine pendant la période.
       withdrawnCents,
     };
-    const savingsTargetCents = socle.modules.budget.objectivesOf(state, comp.budgetId).savingsTargetCents ?? null;
+    // Cycle clos : l'épargne visée figée à sa clôture ; sinon celle en vigueur.
+    const frozenTarget = frozenSavingsTargetOf(closure);
+    const savingsTargetCents = frozenTarget !== undefined ? frozenTarget : socle.modules.budget.objectivesOf(state, comp.budgetId).savingsTargetCents ?? null;
 
     const facts = {
       version: BILAN_VERSION,
@@ -257,6 +260,7 @@ export function createBilans(socle, h, reads) {
     receivedCents: x.flows.receivedCents,
     spentCents: x.flows.spentCents,
     resultCents: x.patrimoine.capitalizedCents ?? x.flows.resultCents,
+    savingsTargetCents: x.flows.savingsTargetCents ?? null,
     projectsCents: x.patrimoine.projectsCents,
     withdrawnCents: x.patrimoine.withdrawnCents ?? 0,
     stockAfterCents: x.patrimoine.stockAfterCents,
