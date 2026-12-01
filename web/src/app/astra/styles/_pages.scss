@@ -253,6 +253,15 @@
   }
   .astra-calcul-preview { padding: 8px 10px; border-radius: 8px; background: var(--astra-wash); color: var(--bpm-text); }
   .astra-calcul-error { margin: 0; color: var(--bpm-danger); font-size: 13px; font-weight: 600; }
+  .astra-formats { max-width: 760px; }
+  .astra-format-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 200px); gap: 4px 12px; align-items: center; font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    small { grid-column: 1 / -1; }
+  }
+  .astra-formats-preview { padding: 10px 12px; border-radius: 8px; background: var(--astra-wash);
+    li { display: flex; justify-content: space-between; gap: 12px; max-width: 420px; }
+    strong { font-variant-numeric: tabular-nums; }
+  }
   .astra-reglage-soon { padding: 1px 7px; border-radius: 999px; background: var(--astra-wash); color: var(--astra-link); font: 600 10px/1.5 var(--font-sans); text-transform: uppercase; letter-spacing: .04em; }
 }
 #{$app}.editorial-style #main astra-reglage {

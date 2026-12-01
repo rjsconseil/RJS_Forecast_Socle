@@ -34,7 +34,7 @@
       <h2 id="astra-cap-title" class="astra-visually-hidden">Mon cap</h2>
       <div class="astra-cap-start">
         <span class="astra-cap-kicker">Point de départ</span>
-        <strong class="astra-cap-figure">{{ h?.startCents | cents:0 }}</strong>
+        <strong class="astra-cap-figure">{{ h?.startCents | cents:'carte' }}</strong>
         <p>Patrimoine constaté au {{ h?.startDate | shortDate }}{{ h?.startPeriodKey ? ', dernier cycle clôturé' : '' }}. Le passé s’arrête là : la projection part de ce montant.</p>
         <a class="astra-text-link" routerLink="/bpm-astra/patrimoine" [queryParams]="ctx.carry()">Ouvrir mon patrimoine <span data-astra-icon="continuer" aria-hidden="true"></span></a>
       </div>
@@ -65,11 +65,11 @@
       <div class="astra-cap-result" aria-live="polite">
         <span class="astra-cap-kicker">Dans {{ parsed().horizon }} ans</span>
         @if (pr?.status === 'estimate' && pr?.keyFigures; as k) {
-          <strong class="astra-cap-figure">{{ k.nominalAtHorizonCents | cents:0 }}</strong>
-          <p>soit <b>{{ k.realAtHorizonCents | cents:0 }}</b> en euros d’aujourd’hui</p>
+          <strong class="astra-cap-figure">{{ k.nominalAtHorizonCents | cents:'carte' }}</strong>
+          <p>soit <b>{{ k.realAtHorizonCents | cents:'carte' }}</b> en euros d’aujourd’hui</p>
           @if (pr?.difference?.length) {
             @let gain = pr!.difference!.at(-1)!.nominalCents;
-            <p class="astra-cap-delta" [attr.data-sign]="gain >= 0 ? 'up' : 'down'">{{ gain >= 0 ? '+' : '−' }}{{ (gain >= 0 ? gain : -gain) | cents:0 }} par rapport à l’objectif enregistré</p>
+            <p class="astra-cap-delta" [attr.data-sign]="gain >= 0 ? 'up' : 'down'">{{ gain >= 0 ? '+' : '−' }}{{ (gain >= 0 ? gain : -gain) | cents:'carte' }} par rapport à l’objectif enregistré</p>
           }
         } @else if (pr?.reason) {
           <p>{{ pr!.reason }}</p>
@@ -94,7 +94,7 @@
       </div>
       @if (chart(); as c) {
         <svg class="astra-projection-chart" [attr.viewBox]="'0 0 ' + W + ' ' + H" role="img"
-             [attr.aria-label]="'Projection sur ' + parsed().horizon + ' ans, de ' + (h?.startCents | cents:0) + ' à ' + (pr?.keyFigures?.nominalAtHorizonCents | cents:0)">
+             [attr.aria-label]="'Projection sur ' + parsed().horizon + ' ans, de ' + (h?.startCents | cents:'carte') + ' à ' + (pr?.keyFigures?.nominalAtHorizonCents | cents:'carte')">
           <defs><linearGradient id="astra-gold" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--astra-iris)" stop-opacity=".32" /><stop offset="1" stop-color="var(--astra-iris)" stop-opacity="0" /></linearGradient></defs>
           @for (t of c.ticks; track t.y) {
             <line class="grid" [attr.x1]="L" [attr.x2]="W - 18" [attr.y1]="t.y" [attr.y2]="t.y" />
@@ -117,12 +117,12 @@
         @if (cursor(); as row) {
           <div class="astra-projection-reader">
             <label for="astra-year">Année</label>
-            <input id="astra-year" type="range" min="0" [max]="(pr?.rows?.length ?? 1) - 1" [value]="year()" (input)="pickYear($any($event.target).value)" [attr.aria-valuetext]="row.year + ' : ' + (row.nominalCents | cents:0)" />
+            <input id="astra-year" type="range" min="0" [max]="(pr?.rows?.length ?? 1) - 1" [value]="year()" (input)="pickYear($any($event.target).value)" [attr.aria-valuetext]="row.year + ' : ' + (row.nominalCents | cents:'carte')" />
             <dl>
               <div><dt>{{ row.year }}</dt><dd>{{ row.n === 0 ? 'Départ' : 'Dans ' + row.n + (row.n === 1 ? ' an' : ' ans') }}</dd></div>
-              <div><dt>En euros courants</dt><dd>{{ row.nominalCents | cents:0 }}</dd></div>
-              <div><dt>En euros d’aujourd’hui</dt><dd>{{ row.realCents | cents:0 }}</dd></div>
-              @if (row.reservedCents) { <div><dt>Réservé aux objectifs datés</dt><dd>{{ row.reservedCents | cents:0 }}</dd></div> }
+              <div><dt>En euros courants</dt><dd>{{ row.nominalCents | cents:'carte' }}</dd></div>
+              <div><dt>En euros d’aujourd’hui</dt><dd>{{ row.realCents | cents:'carte' }}</dd></div>
+              @if (row.reservedCents) { <div><dt>Réservé aux objectifs datés</dt><dd>{{ row.reservedCents | cents:'carte' }}</dd></div> }
             </dl>
           </div>
         }
@@ -130,7 +130,7 @@
           <summary>Toutes les années en tableau</summary>
           <table>
             <thead><tr><th scope="col">Année</th><th scope="col">En euros courants</th><th scope="col">En euros d’aujourd’hui</th></tr></thead>
-            <tbody>@for (r of pr?.rows ?? []; track r.year) { <tr><th scope="row">{{ r.year }}</th><td>{{ r.nominalCents | cents:0 }}</td><td>{{ r.realCents | cents:0 }}</td></tr> }</tbody>
+            <tbody>@for (r of pr?.rows ?? []; track r.year) { <tr><th scope="row">{{ r.year }}</th><td>{{ r.nominalCents | cents:'carte' }}</td><td>{{ r.realCents | cents:'carte' }}</td></tr> }</tbody>
           </table>
         </details>
       } @else if (pr?.reason) {
@@ -150,7 +150,7 @@
         <ul class="astra-goal-list">
           @for (g of pr!.goals; track g.goalId) {
             <li>
-              <div><strong>{{ g.label }}</strong><small>{{ g.typeLabel }} · {{ g.date | shortDate }} · {{ g.targetTodayCents | cents:0 }} d’aujourd’hui</small></div>
+              <div><strong>{{ g.label }}</strong><small>{{ g.typeLabel }} · {{ g.date | shortDate }} · {{ g.targetTodayCents | cents:'carte' }} d’aujourd’hui</small></div>
               <span class="astra-coverage" [attr.data-status]="g.status">
                 <span class="astra-coverage-bar" aria-hidden="true"><i [style.width.%]="g.coveragePct ?? 0"></i></span>
                 {{ coverageLabel(g.status) }}@if (g.coveragePct !== null && g.status !== 'funded') { · {{ g.coveragePct | pct }} }
@@ -166,10 +166,10 @@
       <section class="astra-card" aria-labelledby="astra-proj-marks">
         <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="projection" aria-hidden="true"></span><h2 id="astra-proj-marks">Repères de la projection</h2></div></div>
         <dl class="astra-marks">
-          <div><dt>Apport par an</dt><dd>{{ pr!.annualContributionCents ?? null | cents:0 }}</dd></div>
+          <div><dt>Apport par an</dt><dd>{{ pr!.annualContributionCents ?? null | cents:'carte' }}</dd></div>
           <div><dt>Rendement réel</dt><dd>{{ k.realReturnPct | pct }} / an</dd></div>
-          <div><dt>Départ</dt><dd>{{ h?.startCents | cents:0 }}</dd></div>
-          <div><dt>Effet de l’inflation sans rendement</dt><dd>−{{ k.erosionWithoutReturnCents | cents:0 }}</dd></div>
+          <div><dt>Départ</dt><dd>{{ h?.startCents | cents:'carte' }}</dd></div>
+          <div><dt>Effet de l’inflation sans rendement</dt><dd>−{{ k.erosionWithoutReturnCents | cents:'carte' }}</dd></div>
         </dl>
       </section>
     }

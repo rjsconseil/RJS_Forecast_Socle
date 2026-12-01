@@ -3,6 +3,19 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : formats des chiffres réglables pour tout le site — 2 décembre 2026
+
+Évolution en **mode socle** (paramètres du grand noyau, Réglage du site, écrans BPM et Astra). Correction n° 5 de
+l'inventaire et demande de Roosevelt : tous les formats de chiffres se règlent au même endroit.
+- Nouvel onglet **Réglage du site › Formats** : décimales des montants dans les tableaux et saisies (centimes par
+  défaut), décimales des grandes cartes et projections (euro arrondi par défaut), décimales des pourcentages (1),
+  séparateur décimal, séparateur des milliers, espace avant « % ». Aperçu immédiat, puis « Enregistrer pour tout le
+  site » ; « Reprendre les formats d'origine » remet les valeurs de départ.
+- Paramètres `format.*` du grand noyau (`api/src/socle/formats.mjs`), lus par `GET /api/admin/formats` au démarrage
+  du site ; `euros`, `cents`, `signedCents` et `pct` suivent ces réglages (style « tableau » ou « carte »).
+- Correction n° 5 : les grandes cartes (accueil, Patrimoine, objectifs) passent au style « carte », les tableaux et
+  légendes gardent les centimes.
+
 ## Grand noyau (socle) : un seul format de pourcentage — 1er décembre 2026
 
 Évolution en **mode socle** (chiffres du moteur et écrans BPM, Astra, projets). Corrections n° 3 et 4 de l'inventaire.

@@ -7,6 +7,7 @@ import { BpmProjectDetail } from '../data/bpm-projects.models';
 import { apiFixtures } from '../testing/api-fixtures';
 import { BpmProjectPage } from './project.page';
 import { PageTabsNote } from '../../plan/plan-context';
+import { percentText } from '../../core/format';
 
 /**
  * Fiche d'un projet de la vie sur la réponse de la vraie API (profil de recette : « Cuisine », 1 200 € attribués,
@@ -64,7 +65,7 @@ describe('fiche du projet · contrat de l’API', () => {
     expect(root.querySelector('.task-completion')).toBeNull();
     const done = detail.tasks.filter((t) => t.task.status === 'done').length;
     const pct = detail.tasks.length ? Math.round((100 * done) / detail.tasks.length) : 0;
-    expect(TestBed.inject(PageTabsNote).note()).toBe(`${done} terminée(s) · ${pct} %`);
+    expect(TestBed.inject(PageTabsNote).note()).toBe(`${done} terminée(s) · ${percentText(pct)}`);
   });
 
   it('budget restant des tâches : la fiche n’a plus de choix du calcul (il est dans les fenêtres du projet), le libellé suit le mode', async () => {

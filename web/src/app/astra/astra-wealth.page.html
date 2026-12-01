@@ -9,7 +9,7 @@
 
   @if (life.data(); as d) {
     @let p = d.patrimoine;
-    <rjs-page-toolbar label="Outils du patrimoine" [focus]="p.objectiveCents !== null ? { title: ((p.progressPct ?? 0) | pct) + ' du patrimoine visé', detail: 'Reste ' + (p.remainingCents | cents:0) + ' à constituer.', tone: 'info' } : null">
+    <rjs-page-toolbar label="Outils du patrimoine" [focus]="p.objectiveCents !== null ? { title: ((p.progressPct ?? 0) | pct) + ' du patrimoine visé', detail: 'Reste ' + (p.remainingCents | cents:'carte') + ' à constituer.', tone: 'info' } : null">
       <a toolbarPrimary class="btn btn-primary" routerLink="/bpm-astra/cloture" [queryParams]="ctx.carry()">Préparer la clôture du cycle</a>
       <div toolbarActions>
         <a class="btn btn-secondary" routerLink="/bpm-astra/objectif" [queryParams]="ctx.carry()">Régler mon objectif</a>
@@ -19,7 +19,7 @@
     <section class="astra-wealth-hero" aria-labelledby="astra-stock-title">
       <div class="astra-wealth-now">
         <h2 id="astra-stock-title" class="astra-cap-kicker">{{ 'bpm.patrimoineConstitue' | chiffre }}</h2>
-        <strong class="astra-cap-figure" [bpmAmount]="p.stockCents">{{ p.stockCents | cents }}</strong>
+        <strong class="astra-cap-figure" [bpmAmount]="p.stockCents">{{ p.stockCents | cents:'carte' }}</strong>
         @if (p.stockReason) { <p>{{ p.stockReason }}</p> }
         @if (composition(); as c) {
           <div class="astra-composition" role="img" [attr.aria-label]="'Départ ' + (p.openingStockCents | cents) + ', versements des cycles ' + (p.capitalizedCents | signedCents)">
@@ -34,16 +34,16 @@
       <div class="astra-wealth-after-block">
         @if (d.cycle.period && d.cycle.reading !== 'closed') {
           <span class="astra-cap-kicker">{{ 'bpm.patrimoineFinPeriode' | chiffre }} de {{ d.cycle.period.label }}</span>
-          <strong class="astra-wealth-after" [bpmAmount]="p.expectedAfterCents">{{ p.expectedAfterCents | cents }}</strong>
+          <strong class="astra-wealth-after" [bpmAmount]="p.expectedAfterCents">{{ p.expectedAfterCents | cents:'carte' }}</strong>
           <p>si le cycle se termine comme prévu ({{ d.cycle.flows?.expectedCents | signedCents }}).</p>
         }
       </div>
       <div class="astra-wealth-next">
         <div class="astra-wealth-target">
           @if (p.objectiveCents !== null) {
-            <span class="astra-cap-kicker">Vers le patrimoine visé · {{ p.objectiveCents | cents }}</span>
+            <span class="astra-cap-kicker">Vers le patrimoine visé · {{ p.objectiveCents | cents:'carte' }}</span>
             <span class="astra-progress" aria-hidden="true"><i [style.width.%]="p.progressPct ?? 0"></i></span>
-            <p><b>{{ (p.progressPct ?? 0) | pct }}</b> du chemin · reste {{ p.remainingCents | cents }}</p>
+            <p><b>{{ (p.progressPct ?? 0) | pct }}</b> du chemin · reste {{ p.remainingCents | cents:'carte' }}</p>
           } @else {
             <span class="astra-cap-kicker">Patrimoine visé</span>
             <p>Fixez le montant visé pour mesurer le chemin parcouru.</p>
@@ -103,10 +103,10 @@
         <dl class="astra-marks">
           <div><dt>Cycles clôturés</dt><dd>{{ d.results.count }}</dd></div>
           <div><dt>Objectif d’épargne tenu</dt><dd>{{ d.results.metCount }} / {{ d.results.count }}</dd></div>
-          <div><dt>Résultat moyen</dt><dd [bpmAmount]="d.results.averageCents">{{ d.results.averageCents | signedCents:0 }}</dd></div>
-          <div><dt>Meilleur cycle</dt><dd>{{ d.results.best ? (d.results.best.periodLabel + ' · ' + (d.results.best.resultCents | signedCents:0)) : '—' }}</dd></div>
-          <div><dt>Cumul versé</dt><dd [bpmAmount]="d.results.totalCents">{{ d.results.totalCents | signedCents:0 }}</dd></div>
-          <div><dt>Épargne visée</dt><dd>{{ d.results.savingsTargetCents | cents:0 }} / cycle</dd></div>
+          <div><dt>Résultat moyen</dt><dd [bpmAmount]="d.results.averageCents">{{ d.results.averageCents | signedCents:'carte' }}</dd></div>
+          <div><dt>Meilleur cycle</dt><dd>{{ d.results.best ? (d.results.best.periodLabel + ' · ' + (d.results.best.resultCents | signedCents:'carte')) : '—' }}</dd></div>
+          <div><dt>Cumul versé</dt><dd [bpmAmount]="d.results.totalCents">{{ d.results.totalCents | signedCents:'carte' }}</dd></div>
+          <div><dt>Épargne visée</dt><dd>{{ d.results.savingsTargetCents | cents:'carte' }} / cycle</dd></div>
         </dl>
       </section>
       </div>
