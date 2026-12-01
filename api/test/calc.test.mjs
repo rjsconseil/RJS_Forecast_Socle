@@ -257,3 +257,41 @@ test('valeur inconnue : null avec la raison, jamais 0', async () => {
   await socle.modules.administration.setParameter('metric.bpm.patrimoineConstitue', { value: 'siInconnu(patrimoine.stockOuverture, 0) + patrimoine.resultatsCapitalises', expectedRevision: 0 });
   assert.equal(socle.modules.bpm.dashboard(ctx).figures['bpm.patrimoineConstitue'].value, 0);
 });
+
+test('calculs de base : seuls les calculs repris au moins deux fois, avec pages, reprises et données sources', async () => {
+  const { socle, ctx, ids } = await scenario();
+  const admin = socle.modules.administration;
+  const r = admin.calculsDeBase(ctx, {});
+  assert.equal(r.period.key, '2026-11');
+  assert.ok(r.calculs.length > 0);
+  for (const c of r.calculs) assert.ok(c.usages.length + c.reusedBy.length >= 2, c.key);
+  const recu = r.calculs.find((c) => c.key === 'bpm.revenus');
+  assert.ok(recu, 'bpm.revenus est repris ailleurs');
+  assert.ok(recu.usages.every((u) => u.page.startsWith('/bpm-astra') && u.label));
+  assert.ok(recu.reusedBy.some((x) => x.key === 'bpm.resultatPeriode'));
+  assert.equal(recu.evaluation.value, 3000);
+  assert.deepEqual(recu.evaluation.inputs[0].sources.map((s) => s.id), [ids.salaire]);
+  assert.equal(recu.labelParameter.key, 'metric-label.bpm.revenus');
+  // Un calcul affiché une seule fois et repris nulle part n'est pas un calcul de base.
+  const all = admin.metricCatalog(ctx).metrics.map((m) => m.key);
+  const rare = all.filter((k) => !r.calculs.some((c) => c.key === k));
+  for (const k of rare) {
+    const reusedBy = all.filter((o) => o !== k && admin.metric(ctx, o).references.includes(k)).length;
+    assert.ok(socle.metrics.usagesOf(k).length + reusedBy < 2, k);
+  }
+  // Les noms d'administration des libellés ne se mélangent pas aux paramètres.
+  assert.ok(!admin.parameters(ctx).some((p) => p.key.startsWith('metric-label.')));
+});
+
+test('calculs de base : le nom se change une fois pour tout le site, puis revient au nom d’origine', async () => {
+  const { socle, ctx } = await scenario();
+  const admin = socle.modules.administration;
+  await admin.setParameter('metric-label.bpm.revenus', { value: 'Reçu du cycle', expectedRevision: 0 });
+  assert.equal(fig(socle, ctx, 'bpm.revenus').label, 'Reçu du cycle');
+  const c = admin.calculsDeBase(ctx, {}).calculs.find((x) => x.key === 'bpm.revenus');
+  assert.equal(c.label, 'Reçu du cycle');
+  assert.equal(c.defaultLabel, 'Reçu');
+  assert.equal(c.labelParameter.revision, 1);
+  await admin.resetParameter('metric-label.bpm.revenus', { expectedRevision: 1 });
+  assert.equal(fig(socle, ctx, 'bpm.revenus').label, 'Reçu');
+});

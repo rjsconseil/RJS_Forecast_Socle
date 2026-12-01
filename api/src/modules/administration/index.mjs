@@ -2,7 +2,7 @@
 // journal des écritures et supervision des erreurs. Les invariants ne sont jamais des paramètres.
 import { fail } from '../../socle/errors.mjs';
 import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../socle/calc/formula.mjs';
-import { METRIC_PARAM_PREFIX } from '../../socle/calc/metrics.mjs';
+import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metrics.mjs';
 
 /** Une valeur jamais administrée est en révision 0 : 0 est donc une version attendue valide. */
 function parameterRevisionOf(input) {
@@ -32,7 +32,8 @@ export default {
       const p = parameters.effective(state, METRIC_PARAM_PREFIX + key);
       return {
         key,
-        label: def.label,
+        label: metrics.labelOf(state, key),
+        defaultLabel: def.label,
         unit: def.unit,
         decimals: def.decimals,
         group: def.group ?? null,
@@ -48,7 +49,8 @@ export default {
     return {
       metricContext,
       modules: () => socle.registry.describe(),
-      parameters: (ctx) => parameters.effectiveList(socle.stateOf(ctx)).filter((p) => p.type !== 'formula'),
+      // Les formules et les libellés des chiffres sont servis par le catalogue des métriques.
+      parameters: (ctx) => parameters.effectiveList(socle.stateOf(ctx)).filter((p) => p.type !== 'formula' && !p.key.startsWith(METRIC_LABEL_PREFIX)),
       parameter: (ctx, key) => parameters.effective(socle.stateOf(ctx), key),
 
       async setParameter(key, input) {
@@ -65,6 +67,29 @@ export default {
       async resetParameter(key, input) {
         parameters.definition(key);
         return om.command('resetParameter', null, input, (tx) => ({ parameter: parameters.reset(tx, key, { expectedRevision: parameterRevisionOf(input) }) }), { anonymous: true });
+      },
+
+      /**
+       * Calculs de base : les calculs utilisés plus d'une fois dans le site (affichés sur plusieurs pages, ou repris
+       * dans d'autres formules). Pour chacun : son nom technique, son libellé (renommable), sa formule (modifiable),
+       * les pages qui l'affichent, les calculs qui le reprennent, et son évaluation sur la période avec ses données sources.
+       */
+      calculsDeBase(ctx, { periodKey } = {}) {
+        const state = socle.stateOf(ctx);
+        const keys = [...metrics.metrics.keys()];
+        const rows = keys.map((key) => metricRow(state, key));
+        const reusedBy = (key) => rows.filter((r) => r.key !== key && r.references.includes(key)).map((r) => ({ key: r.key, label: r.label }));
+        const mctx = metricContext(state, om.requireUser(state, ctx), { periodKey });
+        const calculs = rows
+          .map((row) => ({ ...row, usages: metrics.usagesOf(row.key), reusedBy: reusedBy(row.key) }))
+          .filter((row) => row.usages.length + row.reusedBy.length >= 2)
+          .map((row) => {
+            const label = parameters.effective(state, METRIC_LABEL_PREFIX + row.key);
+            let evaluation = null;
+            try { evaluation = metrics.evaluate(mctx, row.key); } catch (error) { evaluation = { status: 'unavailable', unavailableReason: error.message, value: null, inputs: [] }; }
+            return { ...row, labelParameter: { key: label.key, revision: label.revision, origin: label.origin, updatedAt: label.updatedAt }, evaluation };
+          });
+        return { period: mctx.period ?? null, calculs, functions: FORMULA_FUNCTIONS, references: metrics.catalog() };
       },
 
       metricCatalog(ctx) {
@@ -110,6 +135,7 @@ export default {
       ['GET', '/api/admin/parameters/:key', ({ ctx, params }) => s.parameter(ctx, params.key)],
       ['PUT', '/api/admin/parameters/:key', ({ params, body }) => s.setParameter(params.key, body)],
       ['POST', '/api/admin/parameters/:key/reset', ({ params, body }) => s.resetParameter(params.key, body)],
+      ['GET', '/api/admin/calculs-de-base', ({ ctx, query }) => s.calculsDeBase(ctx, { periodKey: query.get('period') || undefined })],
       ['GET', '/api/admin/metrics', ({ ctx }) => s.metricCatalog(ctx)],
       ['GET', '/api/admin/metrics/:key', ({ ctx, params }) => s.metric(ctx, params.key)],
       ['POST', '/api/admin/metrics/:key/preview', ({ ctx, params, body }) => s.previewMetric(ctx, params.key, body)],

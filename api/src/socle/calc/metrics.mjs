@@ -6,6 +6,8 @@ import { fail } from '../errors.mjs';
 import { evaluate, parseFormula, referencesOf, substitute } from './formula.mjs';
 
 export const METRIC_PARAM_PREFIX = 'metric.';
+/** Nom affiché d'une métrique : paramètre administré `metric-label.<clé>` (Réglage du site › Calculs de base). */
+export const METRIC_LABEL_PREFIX = 'metric-label.';
 
 const fmtNumber = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 
@@ -36,6 +38,26 @@ export class MetricEngine {
       default: def.formula,
       validate: (value, state) => this.validateFormula(def.key, value, state),
     });
+    // Son nom affiché se renomme sans toucher au code : il suit le chiffre partout où le moteur le sert.
+    this.socle.parameters.register({
+      key: METRIC_LABEL_PREFIX + def.key,
+      module: def.module,
+      group: `Libellé · ${def.group ?? 'Chiffres'}`,
+      label: `Libellé : ${def.label}`,
+      description: `Nom affiché du chiffre ${def.key}.`,
+      type: 'text',
+      default: def.label,
+    });
+  }
+
+  /** Nom affiché d'une métrique (administré ou celui du code). */
+  labelOf(state, key) {
+    return this.socle.parameters.value(state, METRIC_LABEL_PREFIX + key);
+  }
+
+  /** Pages qui affichent le même calcul (déclarées avec la métrique). */
+  usagesOf(key) {
+    return this.metrics.get(key)?.usages ?? [];
   }
 
   /** Références connues et absence de dépendance circulaire. */
@@ -88,7 +110,7 @@ export class MetricEngine {
     const fmt = (v) => (v === null ? 'inconnu' : fmtNumber.format(v));
     const result = {
       key,
-      label: def.label,
+      label: this.labelOf(ctx.state, key),
       unit: def.unit,
       decimals: def.decimals,
       description: def.description ?? null,

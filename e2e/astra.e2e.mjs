@@ -152,6 +152,19 @@ try {
     check(await page.locator('.astra-nav').count() === 1, 'Réglage du site : le menu latéral de BPM-Astra a disparu');
     const grey = await page.evaluate(() => getComputedStyle(document.querySelector('astra-reglage')).getPropertyValue('--astra-iris').trim());
     check(grey === '#5d6574', `Réglage du site : teinte ${grey} au lieu du gris`);
+    // Calculs de base : l'onglet ouvre la liste des calculs repris plus d'une fois, chacun avec son nom technique,
+    // les pages qui l'affichent et (dépliée) sa formule avec les données sources.
+    await page.locator('astra-reglage .astra-tabs a', { hasText: 'Calculs de base' }).click();
+    await page.waitForURL('**/bpm-astra/reglage-du-site/calculs');
+    await page.locator('astra-calcul-de-base').first().waitFor();
+    const calculs = await page.locator('astra-calcul-de-base').count();
+    check(calculs >= 2, `Calculs de base : ${calculs} calcul(s) affiché(s)`);
+    check(await page.locator('astra-reglage .astra-tabs a.is-current').textContent() === 'Calculs de base', 'Calculs de base : onglet courant absent');
+    const first = page.locator('astra-calcul-de-base').first();
+    check(/Nom technique \S+/.test(await first.locator('.astra-calcul-tech').textContent()), 'Calculs de base : nom technique absent');
+    check(await first.locator('.astra-calcul-uses li').count() >= 2, 'Calculs de base : pages et reprises du calcul absentes');
+    await first.locator('details.astra-calcul-trace summary').click();
+    check(await first.locator('app-calc-trace .ct-formula').count() === 1, 'Calculs de base : formule absente');
     // Budget récurrent : les colonnes du tableau des entrées tombent pile sous celles des charges
     // (sur le premier profil qui a des entrées ET des charges récurrentes, dans un onglet à part).
     let aligned = null;
