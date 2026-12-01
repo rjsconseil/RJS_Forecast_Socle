@@ -3,6 +3,17 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : un seul accord par tâche — 1er décembre 2026
+
+Évolution en **mode socle** (financement des tâches, Bilans, fenêtre de la tâche). Correction n° 2 de l'inventaire.
+- Une tâche ne reçoit qu'un seul accord : une nouvelle demande sur une tâche qui a déjà un accord est refusée avec un
+  message clair (code `ONE_ACCORD_PER_TASK`), et une demande en attente ne peut plus être accordée si la tâche a reçu
+  une part entre-temps. Le bon geste : supprimer l'accord, puis faire une nouvelle demande.
+- La fenêtre de la tâche montre l'accord et un bouton « Supprimer l’accord » à la place du formulaire de demande ; le
+  bouton de la carte devient « Voir l’accord ». Supprimer un accord reste possible même sans enveloppe.
+- Bilans compte chaque tâche accordée une seule fois, pour la part qu'elle garde (même montant que Projets de la vie) :
+  deux accords sur une même tâche ne s'additionnent plus.
+
 ## Grand noyau (socle) : registre des chiffres clés, étape 2b (chiffres des écrans par le moteur) — 1er décembre 2026
 
 Évolution en **mode socle** (moteur de chiffres, lectures BPM, écrans Budget récurrent et Plafonds).

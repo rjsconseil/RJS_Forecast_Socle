@@ -87,13 +87,24 @@ export function createFunding(socle, { lifeBudgetOf }) {
     });
   }
 
+  /**
+   * Une tâche ne reçoit qu'un seul accord (règle de Roosevelt, 1/12/2026) : pour en changer le montant, on supprime
+   * l'accord (part retirée) puis on en fait un nouveau. Ainsi chaque tâche n'a qu'une part, comptée une seule fois.
+   */
+  function assertNoAccord(state, b, taskId) {
+    const current = sharesOf(b)[taskId];
+    if (current === undefined || current === null) return;
+    const title = state.tasks?.[taskId]?.title;
+    fail('FORBIDDEN_BY_RULE', `${title ? `« ${title} »` : 'Cette tâche'} a déjà un accord de ${fmt(current)}. Une tâche ne reçoit qu’un seul accord : supprime d’abord cet accord, puis fais une nouvelle demande.`, { taskId, shareCents: current, code: 'ONE_ACCORD_PER_TASK' });
+  }
+
   async function requestTaskBudget(ctx, budgetId, taskId, input = {}) {
     const r = await om.command('requestTaskBudget', ctx, input, (tx) => {
       const b = standardOf(tx.draft, tx.userId, budgetId);
       taskOf(tx.draft, tx.userId, b, taskId);
       if (requestsOf(tx.draft, b.id).some((x) => x.taskId === taskId && openRequest(x))) fail('UNIQUENESS_VIOLATION', 'Cette tâche a déjà une demande en attente.');
+      assertNoAccord(tx.draft, b, taskId);
       const amountCents = money('amount', input.amount, { positive: true });
-      if (amountCents <= (sharesOf(b)[taskId] ?? 0)) fail('FORBIDDEN_BY_RULE', 'Le montant total demandé doit dépasser la part déjà accordée à la tâche.', { field: 'amount' });
       const x = om.create(tx, 'taskBudgetRequest', { budgetId, taskId, amountCents, note: text('note', input.note, { max: 1000 }) || null, status: 'pending', requestedAt: today(), decidedAt: null, overrunId: null });
       return { requestId: x.id };
     }, { creation: true });
@@ -133,9 +144,9 @@ export function createFunding(socle, { lifeBudgetOf }) {
   }
 
   function grantRequest(tx, b, x) {
-    const current = sharesOf(b)[x.taskId] ?? 0;
-    // Une autre décision peut déjà avoir augmenté la part : ne jamais la réduire lors d'une approbation.
-    om.update(tx, b, { taskSharesCents: { ...sharesOf(b), [x.taskId]: Math.max(current, x.amountCents) } });
+    // Un accord donné entre la demande et sa décision (part fixée sur la tâche) n'est jamais doublé.
+    assertNoAccord(tx.draft, b, x.taskId);
+    om.update(tx, b, { taskSharesCents: { ...sharesOf(b), [x.taskId]: x.amountCents } });
     om.update(tx, x, { status: 'approved', decidedAt: today() });
   }
 
@@ -184,9 +195,10 @@ export function createFunding(socle, { lifeBudgetOf }) {
     await om.command('setTaskShare', ctx, input, (tx) => {
       const b = standardOf(tx.draft, tx.userId, budgetId);
       om.checkRevision(b, expectedRevisionOf(input));
-      if (!inRegime(b)) fail('FORBIDDEN_BY_RULE', 'Attribuez d’abord une enveloppe à ce projet : les parts des tâches s’y répartissent.', { field: 'amount' });
-      const t = taskOf(tx.draft, tx.userId, b, taskId);
       const cents = money('amount', input.amount, { nullable: true });
+      // Supprimer un accord reste toujours possible (règle « un seul accord » : on supprime puis on redemande).
+      if (!inRegime(b) && cents !== null) fail('FORBIDDEN_BY_RULE', 'Attribuez d’abord une enveloppe à ce projet : les parts des tâches s’y répartissent.', { field: 'amount' });
+      const t = taskOf(tx.draft, tx.userId, b, taskId);
       const shares = { ...sharesOf(b) };
       if (cents === null) delete shares[taskId];
       else shares[taskId] = cents;

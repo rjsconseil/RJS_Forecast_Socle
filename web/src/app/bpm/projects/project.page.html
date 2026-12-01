@@ -669,7 +669,7 @@
                               [disabled]="busy()"
                               (click)="showTask(t, 'funding')"
                             >
-                              Demander un montant
+                              {{ tb?.shareCents != null ? 'Voir l’accord' : 'Demander un montant' }}
                             </button>
                           } @else {
                             <span class="task-request-pending">Demande en cours</span>

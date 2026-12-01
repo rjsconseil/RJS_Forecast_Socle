@@ -116,9 +116,16 @@ export function createBilans(socle, h, reads) {
     const mine = new Set(standards.map((x) => x.id));
     const requests = Object.values(state.taskBudgetRequests ?? {}).filter((r) => mine.has(r.budgetId) && within(r.decidedAt, period));
     const overruns = Object.values(state.projectOverruns ?? {}).filter((o) => mine.has(o.budgetId));
+    // Une tâche n'a qu'un accord : on compte chaque tâche accordée dans la période une seule fois, pour la part qu'elle
+    // garde aujourd'hui (même montant que Projets de la vie). Un accord supprimé depuis ne compte plus.
+    const granted = new Map();
+    for (const r of requests.filter((x) => x.status === 'approved')) {
+      const share = state.budgets[r.budgetId]?.taskSharesCents?.[r.taskId];
+      if (share !== undefined && share !== null) granted.set(`${r.budgetId}:${r.taskId}`, share);
+    }
     const decisions = {
-      sharesGranted: requests.filter((r) => r.status === 'approved').length,
-      sharesGrantedCents: sum(requests.filter((r) => r.status === 'approved'), (r) => r.grantedCents ?? r.amountCents),
+      sharesGranted: granted.size,
+      sharesGrantedCents: sum([...granted.values()], (c) => c),
       sharesRefused: requests.filter((r) => r.status === 'refused').length,
       overrunsApproved: overruns.filter((o) => ['approved', 'billed'].includes(o.status) && within(o.decidedAt, period)).length,
       overrunsApprovedCents: sum(overruns.filter((o) => ['approved', 'billed'].includes(o.status) && within(o.decidedAt, period)), (o) => o.amountCents),
