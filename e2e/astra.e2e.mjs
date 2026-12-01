@@ -141,6 +141,17 @@ try {
       .filter(a => { const icon = a.querySelector('[data-astra-icon]'); return !icon || ['none', 'normal', '""'].includes(getComputedStyle(icon, '::before').content); })
       .map(a => a.textContent.trim()));
     check(!bare.length, `Menu latéral : lien(s) sans pictogramme : ${bare.join(', ')}`);
+    // Réglage du site : le lien du bas du menu (ex-« Réglages de navigation ») ouvre la page grise, avec son titre et ses onglets.
+    const reglage = page.locator('.navigation-settings-link');
+    check((await reglage.textContent()).trim() === 'Réglage du site', `Menu latéral : lien « ${(await reglage.textContent()).trim()} » au lieu de « Réglage du site »`);
+    await reglage.click();
+    await page.waitForURL('**/bpm-astra/reglage-du-site');
+    await page.locator('astra-reglage h1').waitFor();
+    check(await page.locator('astra-reglage h1').textContent() === 'Réglage du site', 'Réglage du site : titre absent');
+    check(await page.locator('astra-reglage .astra-tabs a').count() >= 1, 'Réglage du site : barre d’onglets absente');
+    check(await page.locator('.astra-nav').count() === 1, 'Réglage du site : le menu latéral de BPM-Astra a disparu');
+    const grey = await page.evaluate(() => getComputedStyle(document.querySelector('astra-reglage')).getPropertyValue('--astra-iris').trim());
+    check(grey === '#5d6574', `Réglage du site : teinte ${grey} au lieu du gris`);
     // Budget récurrent : les colonnes du tableau des entrées tombent pile sous celles des charges
     // (sur le premier profil qui a des entrées ET des charges récurrentes, dans un onglet à part).
     let aligned = null;

@@ -184,7 +184,9 @@
             </nav>
           </details>
           }
-          <a class="navigation-settings-link" data-navigation-level="detail" routerLink="/navigation"><span aria-hidden="true">⚙</span> {{ "Réglages de navigation" | navigationLabel:"/navigation" }}</a>
+          <!-- Réglage du site : le point de contrôle des données clés (chiffres, sources, listes standard), pour tout le site. -->
+          <a class="navigation-settings-link" data-navigation-level="detail" [routerLink]="reglageUrl" [attr.aria-current]="path() === reglageUrl ? 'page' : null"
+            >@if (isAstra()) { <span data-astra-icon="reglages" aria-hidden="true"></span> } @else { <span aria-hidden="true">⚙</span> } {{ reglageLabel | navigationLabel:reglageUrl }}</a>
           <div class="sidebar-tools">
             <div class="profile-switcher" aria-label="Utilisateur connecté" role="group">
               <span class="profile-switcher-mark" aria-hidden="true">{{ activeInitial() }}</span>

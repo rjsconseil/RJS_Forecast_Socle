@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : page Réglage du site, étape 1 — 1er décembre 2026
+
+Évolution en **mode socle** (cadre BPM-Astra), première étape de la page de contrôle du site.
+- Le lien du bas du menu latéral « Réglages de navigation » devient « Réglage du site » et ouvre /bpm-astra/reglage-du-site.
+- Nouvelle page grise, dans BPM-Astra mais hors des cinq parties : même barre de titre et mêmes onglets que les autres
+  pages (le cadre `$frame` couvre désormais `astra-part` et `astra-reglage`). Onglets : Vue d'ensemble, puis
+  Chiffres clés et Listes standard (visibles, marqués « à venir »). Les réglages de navigation restent ouverts depuis
+  la vue d'ensemble.
+- Adresse et onglets déclarés une seule fois (`astra/reglage-du-site/reglage-du-site.ts`) ; test d'interface ajouté.
+
 ## Grand noyau (socle) : refonte visuelle de la page Clôture du cycle — 1er décembre 2026
 
 Évolution en **mode socle** (page /bpm-astra/cloture), présentation seulement : mêmes données, mêmes sections.

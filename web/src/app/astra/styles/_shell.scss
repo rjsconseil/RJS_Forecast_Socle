@@ -115,6 +115,7 @@
     .navigation-module-switcher { padding-top: 9px; margin-top: 18px; }
     .navigation-module-switcher a { color: #e5e1f2; }
     .navigation-module-switcher a:hover, .navigation-settings-link:hover { background: #353449; color: white; }
+    .navigation-settings-link[aria-current='page'] { background: #353449; color: white; box-shadow: inset 2px 0 #aeb5c2; }
     .sidebar-tools { margin-top: auto; padding-top: 5px; }
     .sidebar-bottom { margin-top: 10px; color: #aaa7c0; }
     .sidebar-bottom strong, .appearance-picker { color: #e3dfef; }

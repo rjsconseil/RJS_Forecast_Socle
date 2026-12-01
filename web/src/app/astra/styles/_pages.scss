@@ -179,3 +179,45 @@
   .astra-closure-amount { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
 }
 
+
+// ---------- Réglage du site : page grise, hors des cinq parties ----------
+#{$main} astra-reglage {
+  --astra-iris: #{list.nth($reglage, 1)};
+  --astra-link: #{list.nth($reglage, 2)};
+  --astra-iris-hover: #{list.nth($reglage, 3)};
+  --astra-wash: #{list.nth($reglage, 4)};
+  --astra-keyline: #{list.nth($reglage, 5)};
+  --app-focus-ring: #{list.nth($reglage, 6)};
+  .astra-tools { justify-content: flex-end; }
+  .astra-reglage-mark {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 999px;
+    color: var(--astra-link); background: var(--bpm-surface); border: 1px solid var(--astra-keyline); font: 600 12px/1.3 var(--font-sans);
+  }
+  .astra-tabs a.is-soon {
+    cursor: default; opacity: .6;
+    &:hover { color: var(--bpm-muted); background: none; }
+    small { margin-left: 2px; padding: 1px 6px; border-radius: 999px; background: var(--bpm-soft); font: 600 10px/1.4 var(--font-sans); text-transform: uppercase; letter-spacing: .04em; }
+  }
+  .astra-reglage-body { grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: var(--a-gap); }
+  .astra-reglage-intro {
+    padding: var(--a-pad-y) var(--a-pad-x); background: var(--bpm-surface); border: 1px solid var(--bpm-line); border-radius: var(--a-radius);
+    h2 { margin: 0 0 6px; font: 650 var(--section-title-size)/1.3 var(--font-sans); color: var(--bpm-text); }
+    p { margin: 0; max-width: 78ch; color: var(--bpm-muted); font-size: 14px; line-height: 1.55; }
+  }
+  .astra-reglage-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--a-gap); margin: 0; padding: 0; list-style: none; }
+  .astra-reglage-card {
+    display: flex; flex-direction: column; gap: 8px; padding: var(--a-pad-y) var(--a-pad-x);
+    background: var(--bpm-surface); border: 1px solid var(--bpm-line); border-radius: var(--a-radius); box-shadow: inset 0 3px 0 var(--astra-keyline);
+    h3 { display: flex; align-items: center; gap: 8px; margin: 0; font: 650 15px/1.3 var(--font-sans); color: var(--bpm-text); }
+    p { flex: 1; margin: 0; color: var(--bpm-muted); font-size: 13px; line-height: 1.5; }
+    a { color: var(--astra-link); font-weight: 600; font-size: 13px; }
+  }
+  .astra-reglage-soon { padding: 1px 7px; border-radius: 999px; background: var(--astra-wash); color: var(--astra-link); font: 600 10px/1.5 var(--font-sans); text-transform: uppercase; letter-spacing: .04em; }
+}
+#{$app}.editorial-style #main astra-reglage {
+  --astra-iris: #{list.nth($reglage-dark, 1)};
+  --astra-link: #{list.nth($reglage-dark, 2)};
+  --astra-iris-hover: #{list.nth($reglage-dark, 3)};
+  --astra-wash: #{list.nth($reglage-dark, 4)};
+  --astra-keyline: #{list.nth($reglage-dark, 5)};
+}

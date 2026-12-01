@@ -1,0 +1,62 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { REGLAGE_DU_SITE_ONGLETS, REGLAGE_DU_SITE_URL } from '../../platform/reglage-du-site';
+
+/**
+ * Réglage du site : le point de contrôle du site entier, hors contenu. Couleur grise, même barre de titre et
+ * mêmes onglets que les pages de BPM-Astra (styles du cadre, `_tokens.scss` › `$frame`).
+ * Étape 1 : la page, son titre, ses onglets et le plan de ce qu'elle va réunir. Les onglets à venir sont visibles
+ * mais inactifs tant que leur contenu n'existe pas.
+ */
+@Component({
+  selector: 'astra-reglage',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink],
+  host: { 'data-part': 'reglage', 'data-titled': 'true' },
+  template: `
+    <header class="astra-titlebar" role="toolbar" aria-label="Outils du réglage du site">
+      <div class="astra-titlebar-head">
+        <div class="astra-titlebar-title">
+          <h1>Réglage du site</h1>
+          <p>Le point de contrôle des données clés du site : chiffres, sources et listes standard.</p>
+        </div>
+        <div class="astra-tools"><span class="astra-reglage-mark"><span data-astra-icon="reglages" aria-hidden="true"></span>Site entier</span></div>
+      </div>
+      <nav class="astra-tabs" aria-label="Pages du réglage du site">
+        @for (tab of onglets; track tab.slug) {
+          @if (tab.pret) {
+            <a [routerLink]="url + (tab.slug ? '/' + tab.slug : '')" class="is-current" aria-current="page">{{ tab.label }}</a>
+          } @else {
+            <a class="is-soon" aria-disabled="true" [attr.title]="tab.label + ' : à venir'">{{ tab.label }}<small>à venir</small></a>
+          }
+        }
+      </nav>
+    </header>
+
+    <div class="astra-body astra-reglage-body">
+      <section class="astra-reglage-intro" aria-labelledby="reglage-role">
+        <h2 id="reglage-role">À quoi sert cette page</h2>
+        <p>Le site part du budget récurrent, ajusté par les charges et revenus ponctuels du cycle, jusqu’au bilan et au montant
+          versé ou prélevé sur le patrimoine. Cette page n’ajoute pas de contenu : elle montre d’où vient chaque donnée clé,
+          comment elle est calculée, et permet d’en régler les listes communes.</p>
+      </section>
+      <ul class="astra-reglage-cards" aria-label="Ce que réunit le réglage du site">
+        @for (tab of onglets.slice(1); track tab.slug) {
+          <li class="astra-reglage-card">
+            <h3>{{ tab.label }} @if (!tab.pret) { <span class="astra-reglage-soon">à venir</span> }</h3>
+            <p>{{ tab.role }}</p>
+          </li>
+        }
+        <li class="astra-reglage-card">
+          <h3>Navigation du site</h3>
+          <p>Présentation du menu et libellés des pages, par site, module ou page.</p>
+          <a routerLink="/navigation">Ouvrir les réglages de navigation →</a>
+        </li>
+      </ul>
+    </div>
+  `,
+})
+export class ReglageDuSitePage {
+  protected readonly url = REGLAGE_DU_SITE_URL;
+  protected readonly onglets = REGLAGE_DU_SITE_ONGLETS;
+}

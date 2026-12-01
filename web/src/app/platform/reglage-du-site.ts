@@ -1,0 +1,21 @@
+// Réglage du site : le point de contrôle du site entier. Adresse et onglets déclarés une fois, pour le cadre commun
+// (lien du bas du menu latéral) et pour la page servie par BPM-Astra.
+
+export const REGLAGE_DU_SITE_URL = '/bpm-astra/reglage-du-site';
+export const REGLAGE_DU_SITE_LABEL = 'Réglage du site';
+
+export interface OngletReglage {
+  /** Adresse sous la page ('' : vue d'ensemble). */
+  slug: string;
+  label: string;
+  /** Ce que l'onglet réunit, en une phrase. */
+  role: string;
+  /** Faux tant que son contenu n'est pas construit : l'onglet est visible mais inactif. */
+  pret: boolean;
+}
+
+export const REGLAGE_DU_SITE_ONGLETS: OngletReglage[] = [
+  { slug: '', label: 'Vue d’ensemble', role: 'Ce que réunit le réglage du site.', pret: true },
+  { slug: 'chiffres', label: 'Chiffres clés', role: 'Chaque chiffre du site, nommé, avec sa source (champ de la base ou calcul), sa formule et les pages qui l’affichent.', pret: false },
+  { slug: 'listes', label: 'Listes standard', role: 'Les catégories de postes standard et les postes personnalisés, tenus ici pour tout le site.', pret: false },
+];

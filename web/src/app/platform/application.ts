@@ -19,10 +19,10 @@ export const PLAN_ROOT = 'zones';
 /** Une adresse de détail rattachée à une page du plan (fil d'Ariane et menu). */
 export interface ApplicationDetail {
   pattern: RegExp;
-  /** La section de la zone qui accueille le détail. */
-  section: string;
-  /** L'adresse de la page de menu dont dépend le détail. */
-  parent: string;
+  /** La section de la zone qui accueille le détail ; absente, le détail est une page de la zone hors sections. */
+  section?: string;
+  /** L'adresse de la page de menu dont dépend le détail (absente avec `section`). */
+  parent?: string;
   label: string;
 }
 /** Une fiche : un objet ouvert dans une page, dont les sous-pages deviennent les onglets du bandeau. */
