@@ -1,3 +1,4 @@
+import { FigureLabelPipe } from '../../core/figure-labels';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmAmount } from '../ui/amount';
@@ -21,7 +22,7 @@ export interface LifeOverrunDecision {
  */
 @Component({
   selector: 'bpm-life-project-cockpit',
-  imports: [BpmAmount, CentsPipe, ShortDatePipe, BpmRouterLink, BpmLifeFundingComponent, BpmOverrunRequestComponent],
+  imports: [FigureLabelPipe, BpmAmount, CentsPipe, ShortDatePipe, BpmRouterLink, BpmLifeFundingComponent, BpmOverrunRequestComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './life-project-cockpit.html',
   // Sans boîte propre : ses sections restent des enfants directs de la page pour la mise en page.

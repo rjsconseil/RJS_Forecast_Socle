@@ -92,6 +92,12 @@ export default {
         return { period: mctx.period ?? null, calculs, functions: FORMULA_FUNCTIONS, references: metrics.catalog() };
       },
 
+      /** Nom affiché de chaque chiffre du moteur, pour toutes les pages du site (renommable dans Réglage du site). */
+      metricLabels(ctx) {
+        const state = socle.stateOf(ctx);
+        return Object.fromEntries([...metrics.metrics.keys()].map((k) => [k, metrics.labelOf(state, k)]));
+      },
+
       metricCatalog(ctx) {
         const state = socle.stateOf(ctx);
         return {
@@ -136,6 +142,7 @@ export default {
       ['PUT', '/api/admin/parameters/:key', ({ params, body }) => s.setParameter(params.key, body)],
       ['POST', '/api/admin/parameters/:key/reset', ({ params, body }) => s.resetParameter(params.key, body)],
       ['GET', '/api/admin/calculs-de-base', ({ ctx, query }) => s.calculsDeBase(ctx, { periodKey: query.get('period') || undefined })],
+      ['GET', '/api/admin/metric-labels', ({ ctx }) => s.metricLabels(ctx)],
       ['GET', '/api/admin/metrics', ({ ctx }) => s.metricCatalog(ctx)],
       ['GET', '/api/admin/metrics/:key', ({ ctx, params }) => s.metric(ctx, params.key)],
       ['POST', '/api/admin/metrics/:key/preview', ({ ctx, params, body }) => s.previewMetric(ctx, params.key, body)],

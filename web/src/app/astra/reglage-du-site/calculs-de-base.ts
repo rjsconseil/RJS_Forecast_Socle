@@ -4,6 +4,7 @@ import { Api, toApiError } from '../../core/api.service';
 import { CalculDeBase, CalculsDeBase, FigureEvaluation, Period } from '../../core/models';
 import { FigureValuePipe } from '../../core/format';
 import { CalcTrace } from '../../shared/calc-trace';
+import { FigureLabels } from '../../core/figure-labels';
 import { ASTRA_TAB_LABELS } from '../astra-parts';
 
 /** Nom d'une page du site à partir de son adresse (« /bpm-astra/projets/:id » → « Fiche du projet »). */
@@ -103,6 +104,7 @@ export function pageLink(page: string): string | null {
 })
 export class CalculDeBaseCard {
   private readonly api = inject(Api);
+  private readonly figureLabels = inject(FigureLabels);
   readonly calcul = input.required<CalculDeBase>();
   readonly periodKey = input<string | undefined>(undefined);
   readonly open = input(false);
@@ -140,7 +142,7 @@ export class CalculDeBaseCard {
       this.labelDraft.set(null);
       this.formulaDraft.set(null);
       this.preview.set(null);
-      await this.changed()();
+      await Promise.all([this.changed()(), this.figureLabels.refresh()]);
     } catch (e) {
       this.error.set(toApiError(e).message);
     } finally {

@@ -18,7 +18,7 @@
     </rjs-page-toolbar>
     <section class="astra-wealth-hero" aria-labelledby="astra-stock-title">
       <div class="astra-wealth-now">
-        <h2 id="astra-stock-title" class="astra-cap-kicker">Patrimoine à date</h2>
+        <h2 id="astra-stock-title" class="astra-cap-kicker">{{ 'bpm.patrimoineConstitue' | chiffre }}</h2>
         <strong class="astra-cap-figure" [bpmAmount]="p.stockCents">{{ p.stockCents | cents }}</strong>
         @if (p.stockReason) { <p>{{ p.stockReason }}</p> }
         @if (composition(); as c) {
@@ -33,7 +33,7 @@
       </div>
       <div class="astra-wealth-after-block">
         @if (d.cycle.period && d.cycle.reading !== 'closed') {
-          <span class="astra-cap-kicker">Après la clôture de {{ d.cycle.period.label }}</span>
+          <span class="astra-cap-kicker">{{ 'bpm.patrimoineFinPeriode' | chiffre }} de {{ d.cycle.period.label }}</span>
           <strong class="astra-wealth-after" [bpmAmount]="p.expectedAfterCents">{{ p.expectedAfterCents | cents }}</strong>
           <p>si le cycle se termine comme prévu ({{ d.cycle.flows?.expectedCents | signedCents }}).</p>
         }

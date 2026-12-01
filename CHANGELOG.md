@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : registre des chiffres clés, étape 2a (noms uniques) — 1er décembre 2026
+
+Évolution en **mode socle** (moteur de chiffres, administration, écrans du cadre BPM-Astra).
+- Noms uniques validés par Roosevelt dans le moteur : Résultat du cycle (à ce jour), Budget initial du cycle,
+  Patrimoine à date, Patrimoine après la clôture, Part du patrimoine visé, Reste à constituer, Taux d’épargne.
+- Les pages lisent ces noms au lieu de les écrire en dur (`{{ 'bpm.revenus' | chiffre }}`, `core/figure-labels.ts`,
+  lecture ouverte GET /api/admin/metric-labels) : Mouvements, Bilans, Patrimoine, Objectifs datés, fiche du projet
+  de vie, saisie d'un mouvement. Un renommage dans Réglage du site › Calculs de base s'y voit aussitôt.
+- Test : les noms d'origine du site sont ceux du moteur.
+
 ## Grand noyau (socle) : Réglage du site › Calculs de base — 1er décembre 2026
 
 Évolution en **mode socle** (moteur de chiffres, administration, page Réglage du site).

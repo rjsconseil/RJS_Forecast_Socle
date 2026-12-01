@@ -1,3 +1,4 @@
+import { FigureLabelPipe } from '../core/figure-labels';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CentsPipe, ShortDatePipe, SignedCentsPipe } from '../core/format';
@@ -13,7 +14,7 @@ import { PageToolbar } from '../shared/page-toolbar.component';
 @Component({
   selector: 'astra-wealth',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PageToolbar, BpmState, BpmAmount, CentsPipe, SignedCentsPipe, ShortDatePipe],
+  imports: [FigureLabelPipe, RouterLink, PageToolbar, BpmState, BpmAmount, CentsPipe, SignedCentsPipe, ShortDatePipe],
   providers: [BpmPageContext],
   templateUrl: './astra-wealth.page.html',
 })

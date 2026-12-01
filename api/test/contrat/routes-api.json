@@ -9,6 +9,7 @@
     "GET /api/admin/calculs-de-base",
     "GET /api/admin/errors",
     "GET /api/admin/journal",
+    "GET /api/admin/metric-labels",
     "GET /api/admin/metrics",
     "GET /api/admin/metrics/:key",
     "GET /api/admin/modules",

@@ -83,7 +83,7 @@
                     <p class="pm-detail-eyebrow">Du budget initial au solde prévu</p>
                     <dl class="pm-finance-summary">
                       <div>
-                        <dt>Budget initial</dt>
+                        <dt>{{ 'bpm.resultatPrevu' | chiffre }}</dt>
                         <dd [bpmAmount]="f.initialBudgetCents">{{ f.initialBudgetCents | signedCents }}</dd>
                         <small>Montants prévus du cycle</small>
                       </div>

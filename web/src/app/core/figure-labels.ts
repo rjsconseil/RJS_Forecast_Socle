@@ -1,0 +1,64 @@
+import { Injectable, Pipe, PipeTransform, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+
+/**
+ * Nom affiché de chaque chiffre du moteur (registre des chiffres clés). Valeurs d'origine, identiques à celles du
+ * grand noyau (api/src/modules/bpm/metrics.mjs, vérifié par api/test/figure-labels.test.mjs) : la page s'affiche
+ * tout de suite avec elles, puis prend les noms réglés dans Réglage du site › Calculs de base.
+ */
+export const LIBELLES_CHIFFRES: Record<string, string> = {
+  'bpm.revenus': 'Reçu',
+  'bpm.charges': 'Dépensé',
+  'bpm.resultatPeriode': 'Résultat du cycle (à ce jour)',
+  'bpm.resteARecevoir': 'À recevoir',
+  'bpm.resteAPayer': 'À payer',
+  'bpm.soldeAttendu': 'Solde prévu à la clôture',
+  'bpm.tauxEpargne': 'Taux d’épargne',
+  'bpm.resultatPrevu': 'Budget initial du cycle',
+  'bpm.patrimoineConstitue': 'Patrimoine à date',
+  'bpm.patrimoineDisponible': 'Patrimoine disponible',
+  'bpm.patrimoineFinPeriode': 'Patrimoine après la clôture',
+  'bpm.progressionObjectif': 'Part du patrimoine visé',
+  'bpm.resteObjectif': 'Reste à constituer',
+};
+
+/** Noms des chiffres, chargés une fois pour tout le site (lecture ouverte, sans utilisateur). */
+@Injectable({ providedIn: 'root' })
+export class FigureLabels {
+  private readonly http = inject(HttpClient, { optional: true });
+  private readonly labels = signal<Record<string, string>>(LIBELLES_CHIFFRES);
+  private loading: Promise<void> | null = null;
+
+  /** Nom affiché du chiffre ; la clé technique si le chiffre est inconnu. */
+  of(key: string): string {
+    this.load();
+    return this.labels()[key] ?? LIBELLES_CHIFFRES[key] ?? key;
+  }
+
+  /** Relit les noms (après un renommage). */
+  refresh(): Promise<void> {
+    this.loading = null;
+    return this.load();
+  }
+
+  private load(): Promise<void> {
+    if (!this.loading) {
+      this.loading = this.http
+        ? firstValueFrom(this.http.get<Record<string, string>>('/api/admin/metric-labels'))
+            .then((l) => this.labels.set({ ...LIBELLES_CHIFFRES, ...l }))
+            .catch(() => undefined)
+        : Promise.resolve();
+    }
+    return this.loading;
+  }
+}
+
+/** `{{ 'bpm.revenus' | chiffre }}` → « Reçu » (ou le nom réglé dans Réglage du site). */
+@Pipe({ name: 'chiffre', pure: false })
+export class FigureLabelPipe implements PipeTransform {
+  private readonly labels = inject(FigureLabels);
+  transform(key: string): string {
+    return this.labels.of(key);
+  }
+}
