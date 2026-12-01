@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { at, camille, key, makeSocle, operation, TODAY } from './helpers.mjs';
+import { frozenSavingsTargetOf } from '../src/modules/bpm/composition.mjs';
 
 const P = (s) => s.modules.bpm.projects;
 const B = (s) => s.modules.budget;
@@ -57,4 +58,26 @@ test('bilans : historique du plus récent au plus ancien, provisoire pour la pé
   assert.equal(cuisine.closedCents, 45000);
   assert.equal(TODAY, '2026-11-03');
   assert.equal(s.modules.bpm.bilans.detail(ctx, 'current').bilan.period.key, '2026-11');
+});
+
+test('épargne visée figée : un cycle clos se juge partout sur l’épargne visée en vigueur à sa clôture', async () => {
+  const { s, ctx } = await fixture();
+  const bpm = s.modules.bpm;
+  const vision = (savingsTarget) => bpm.updateVision(ctx, { expectedRevision: bpm.compositionOf(s.state, ctx.userId).revision, savingsTarget });
+  await vision(500);
+  for (const periodKey of ['2026-08', '2026-09']) await bpm.closePeriod(ctx, { requestKey: key(), periodKey });
+  const sep = Object.values(s.state.closures).find((c) => c.periodKey === '2026-09');
+  assert.equal(sep.savingsTargetCents, 50000, 'la clôture garde l’épargne visée du moment');
+  // L'épargne visée baisse ensuite : septembre (1 250 €) reste jugé sur 500 €, partout.
+  await vision(300);
+  assert.equal(bpm.bilans.detail(ctx, '2026-09').bilan.flows.savingsTargetCents, 50000);
+  assert.equal(bpm.bilans.list(ctx).bilans.find((b) => b.period.key === '2026-09').savingsTargetCents, 50000);
+  const rows = bpm.life.lifeManagement(ctx).results.rows;
+  assert.equal(rows.find((r) => r.periodKey === '2026-09').targetCents, 50000);
+  assert.equal(bpm.life.lifeManagement(ctx).results.savingsTargetCents, 30000, 'le réglage actuel reste 300 € pour les cycles à venir');
+  // Une clôture ancienne sans épargne visée gardée retombe sur son bilan enregistré.
+  const { savingsTargetCents, ...old } = sep;
+  assert.equal(savingsTargetCents, 50000);
+  assert.equal(frozenSavingsTargetOf(old), 50000);
+  assert.equal(frozenSavingsTargetOf({ ...old, bilan: null }), undefined, 'sans rien de gardé : l’épargne visée actuelle');
 });
