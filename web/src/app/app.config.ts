@@ -7,6 +7,7 @@ import { routes } from './app.routes';
 import { userContextInterceptor } from './core/api.service';
 import { dataChangesInterceptor } from './core/data-changes';
 import { AuthSession, authRequiredInterceptor } from './core/auth-session';
+import { NumberFormatsService } from './core/number-formats';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -16,5 +17,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([userContextInterceptor, dataChangesInterceptor, authRequiredInterceptor])),
     // Mode de connexion du serveur : en connexion exigée, le profil actif est celui du compte connecté.
     provideAppInitializer(() => inject(AuthSession).refresh()),
+    // Formats des chiffres réglés dans Réglage du site › Formats, appliqués avant le premier affichage.
+    provideAppInitializer(() => inject(NumberFormatsService).load()),
   ],
 };

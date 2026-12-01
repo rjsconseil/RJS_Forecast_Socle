@@ -1,18 +1,19 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CalculsDeBaseList } from './calculs-de-base';
+import { FormatsSettings } from './formats';
 import { REGLAGE_DU_SITE_ONGLETS, REGLAGE_DU_SITE_URL } from '../../platform/reglage-du-site';
 
 /**
  * Réglage du site : le point de contrôle du site entier, hors contenu. Couleur grise, même barre de titre et
  * mêmes onglets que les pages de BPM-Astra (styles du cadre, `_tokens.scss` › `$frame`).
- * Onglets : vue d'ensemble, calculs de base (route `…/calculs`), puis les onglets à venir, visibles mais inactifs
+ * Onglets : vue d'ensemble, calculs de base (route `…/calculs`), formats (route `…/formats`), puis les onglets à venir, visibles mais inactifs
  * tant que leur contenu n'existe pas.
  */
 @Component({
   selector: 'astra-reglage',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, CalculsDeBaseList],
+  imports: [RouterLink, CalculsDeBaseList, FormatsSettings],
   host: { 'data-part': 'reglage', 'data-titled': 'true' },
   template: `
     <header class="astra-titlebar" role="toolbar" aria-label="Outils du réglage du site">
@@ -37,6 +38,8 @@ import { REGLAGE_DU_SITE_ONGLETS, REGLAGE_DU_SITE_URL } from '../../platform/reg
     <div class="astra-body astra-reglage-body">
       @if (onglet === 'calculs') {
         <astra-calculs-de-base />
+      } @else if (onglet === 'formats') {
+        <astra-formats />
       } @else {
       <section class="astra-reglage-intro" aria-labelledby="reglage-role">
         <h2 id="reglage-role">À quoi sert cette page</h2>

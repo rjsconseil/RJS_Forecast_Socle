@@ -1,5 +1,8 @@
 {
   "Grand noyau (platform/grand-noyau.ts)": {
+    "AmountStyle": {
+      "type": "AmountStyle"
+    },
     "Api": {
       "classe": [
         "aaCreate: <T = LigneApplication>(app: string, collection: string, body: Record<string, unknown>) => Promise<{ replayed: boolean; item: T; }>",
@@ -70,6 +73,9 @@
         "details?: (Record<string, unknown> & { current?: unknown; field?: string; }) | undefined",
         "message: string"
       ]
+    },
+    "applyFormats": {
+      "valeur": "(next: Partial<NumberFormats> | null | undefined) => void"
     },
     "BpmDashboard": {
       "type": [
@@ -152,11 +158,11 @@
       ]
     },
     "cents": {
-      "valeur": "(value: number | null | undefined, decimals?: number) => string"
+      "valeur": "(value: number | null | undefined, style?: AmountStyle) => string"
     },
     "CentsPipe": {
       "classe": [
-        "transform: (value: number | null | undefined, decimals?: number) => string"
+        "transform: (value: number | null | undefined, style?: AmountStyle) => string"
       ],
       "statique": []
     },
@@ -229,6 +235,9 @@
         "standard: boolean"
       ]
     },
+    "currentFormats": {
+      "valeur": "() => NumberFormats"
+    },
     "CycleLink": {
       "type": [
         "anchorDay: number | null",
@@ -292,11 +301,11 @@
       ]
     },
     "euros": {
-      "valeur": "(value: number | null | undefined, decimals?: number) => string"
+      "valeur": "(value: number | null | undefined, style?: AmountStyle) => string"
     },
     "EurosPipe": {
       "classe": [
-        "transform: (value: number | null | undefined, decimals?: number) => string"
+        "transform: (value: number | null | undefined, style?: AmountStyle) => string"
       ],
       "statique": []
     },
@@ -361,11 +370,11 @@
       ]
     },
     "figureValue": {
-      "valeur": "(value: number | null | undefined, unit: string, decimals?: number) => string"
+      "valeur": "(value: number | null | undefined, unit: string, style?: AmountStyle) => string"
     },
     "FigureValuePipe": {
       "classe": [
-        "transform: (value: number | null | undefined, unit: string, decimals?: number) => string"
+        "transform: (value: number | null | undefined, unit: string, style?: AmountStyle) => string"
       ],
       "statique": []
     },
@@ -374,6 +383,12 @@
     },
     "flowsInto": {
       "valeur": "(key: SectionKey) => SectionFlow[]"
+    },
+    "formatNumber": {
+      "valeur": "(value: number, max: number, min?: number) => string"
+    },
+    "FORMATS_ORIGINE": {
+      "valeur": "NumberFormats"
     },
     "FormulaReference": {
       "type": [
@@ -481,6 +496,16 @@
     },
     "newRequestKey": {
       "valeur": "() => string"
+    },
+    "NumberFormats": {
+      "type": [
+        "carteDecimales: number",
+        "espaceAvantPourcentage: boolean",
+        "pourcentageDecimales: number",
+        "separateurDecimal: \",\" | \".\"",
+        "separateurMilliers: \"espace\" | \"aucun\" | \"point\"",
+        "tableauDecimales: number"
+      ]
     },
     "Operation": {
       "type": [
@@ -691,11 +716,11 @@
       "statique": []
     },
     "signedCents": {
-      "valeur": "(value: number | null | undefined, decimals?: number) => string"
+      "valeur": "(value: number | null | undefined, style?: AmountStyle) => string"
     },
     "SignedCentsPipe": {
       "classe": [
-        "transform: (value: number | null | undefined, decimals?: number) => string"
+        "transform: (value: number | null | undefined, style?: AmountStyle) => string"
       ],
       "statique": []
     },

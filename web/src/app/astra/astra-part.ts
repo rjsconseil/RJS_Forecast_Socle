@@ -136,7 +136,7 @@ import { ASTRA_CREATE_MENU, AstraActions, astraLinkDoublesTab, type AstraCreateK
             <a class="astra-bridge" [attr.data-to]="b.to" [attr.data-state]="b.state" [routerLink]="url(b.link)" [queryParams]="ctx.carry()">
               <span class="astra-bridge-part"><span [attr.data-astra-icon]="partIcon(b.to)" aria-hidden="true"></span>{{ partLabel(b.to) }}</span>
               <span class="astra-bridge-label">{{ b.label }}</span>
-              <strong>{{ b.valueCents | cents:0 }}</strong>
+              <strong>{{ b.valueCents | cents:'carte' }}</strong>
               <small>{{ b.note }}</small>
             </a>
           }

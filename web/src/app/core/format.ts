@@ -44,18 +44,79 @@ export function parseHours(raw: string | number | null | undefined): number | nu
 
 // ---------- chiffres présentés (métriques) ----------
 
-const eur = (decimals: number) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+// ---------- formats réglables (Réglage du site › Formats) ----------
+
+/**
+ * Formats des chiffres, réglés une fois pour tout le site dans Réglage du site › Formats (paramètres `format.*` du
+ * grand noyau, lus au démarrage). Deux styles de montant : « tableau » (tableaux et saisies, centimes par défaut) et
+ * « carte » (grandes cartes et projections, euro arrondi par défaut).
+ */
+export interface NumberFormats {
+  /** Décimales des montants dans les tableaux et les saisies. */
+  tableauDecimales: number;
+  /** Décimales des montants dans les grandes cartes et les projections. */
+  carteDecimales: number;
+  /** Décimales au plus des pourcentages. */
+  pourcentageDecimales: number;
+  /** Séparateur décimal. */
+  separateurDecimal: ',' | '.';
+  /** Séparateur des milliers. */
+  separateurMilliers: 'espace' | 'aucun' | 'point';
+  /** Espace entre le nombre et « % ». */
+  espaceAvantPourcentage: boolean;
+}
+
+export const FORMATS_ORIGINE: NumberFormats = {
+  tableauDecimales: 2,
+  carteDecimales: 0,
+  pourcentageDecimales: 1,
+  separateurDecimal: ',',
+  separateurMilliers: 'espace',
+  espaceAvantPourcentage: true,
+};
+
+let formats: NumberFormats = { ...FORMATS_ORIGINE };
+
+/** Applique les formats réglés (au démarrage, puis après un réglage). */
+export function applyFormats(next: Partial<NumberFormats> | null | undefined): void {
+  formats = { ...FORMATS_ORIGINE, ...(next ?? {}) };
+}
+
+export function currentFormats(): NumberFormats {
+  return formats;
+}
+
+/** Style d'un montant : « tableau » (par défaut), « carte », ou un nombre de décimales imposé (0 = style carte). */
+export type AmountStyle = 'tableau' | 'carte' | number;
+
+function decimalsOf(style: AmountStyle | undefined): number {
+  if (style === 'carte' || style === 0) return formats.carteDecimales;
+  if (style === undefined || style === 'tableau' || style === 2) return formats.tableauDecimales;
+  return style;
+}
+
+const NBSP = '\u00a0';
+const NNBSP = '\u202f';
+
+/** Nombre selon les formats réglés (séparateurs), avec `min` à `max` décimales. */
+export function formatNumber(value: number, max: number, min = max): string {
+  const raw = new Intl.NumberFormat('en-US', { minimumFractionDigits: min, maximumFractionDigits: max, useGrouping: true }).format(value);
+  const group = formats.separateurMilliers === 'espace' ? NNBSP : formats.separateurMilliers === 'point' ? '.' : '';
+  return raw.replace(/,/g, '\u0000').replace('.', formats.separateurDecimal).replace(/\u0000/g, group).replace('-', '−');
+}
+
+const eur = (decimals: number) => ({ format: (v: number) => `${formatNumber(v, decimals)}${NBSP}€` });
 
 /** Montant en euros ; `null` est une donnée inconnue, jamais affichée comme 0. */
-export function euros(value: number | null | undefined, decimals = 2): string {
-  return value === null || value === undefined ? 'Inconnu' : eur(decimals).format(value);
+export function euros(value: number | null | undefined, style?: AmountStyle): string {
+  return value === null || value === undefined ? 'Inconnu' : eur(decimalsOf(style)).format(value);
 }
 
 /** Valeur d'un chiffre selon son unité ('EUR' ou '%'). */
-export function figureValue(value: number | null | undefined, unit: string, decimals = 2): string {
+export function figureValue(value: number | null | undefined, unit: string, style?: AmountStyle): string {
   if (value === null || value === undefined) return 'Inconnu';
-  if (unit === '%') return `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: decimals }).format(value)} %`;
-  return euros(value, decimals);
+  if (unit === '%') return percentText(value);
+  return euros(value, style);
 }
 
 /** Date AAAA-MM-JJ → « 3 nov. 2026 ». */
@@ -92,15 +153,16 @@ export class ShortDatePipe implements PipeTransform {
 // ---------- centimes (contrats BPM) ----------
 
 /** Centimes → « 1 234,56 € » ; `null` reste inconnu (jamais 0). */
-export function cents(value: number | null | undefined, decimals = 2): string {
-  return value === null || value === undefined ? 'Inconnu' : eur(decimals).format(value / 100);
+export function cents(value: number | null | undefined, style?: AmountStyle): string {
+  return value === null || value === undefined ? 'Inconnu' : eur(decimalsOf(style)).format(value / 100);
 }
 
 /** Centimes signés → « +80,00 € » / « −20,00 € » ; le signe reste lisible sans couleur. */
-export function signedCents(value: number | null | undefined, decimals = 2): string {
+export function signedCents(value: number | null | undefined, style?: AmountStyle): string {
   if (value === null || value === undefined) return 'Inconnu';
-  if (value === 0) return eur(decimals).format(0);
-  return `${value > 0 ? '+' : '−'}${eur(decimals).format(Math.abs(value) / 100)}`;
+  const d = decimalsOf(style);
+  if (value === 0) return eur(d).format(0);
+  return `${value > 0 ? '+' : '−'}${eur(d).format(Math.abs(value) / 100)}`;
 }
 
 /** Classe d'état financier d'un montant signé : excédent, déficit, neutre ou inconnu. */
@@ -108,8 +170,10 @@ export function tone(value: number | null | undefined): 'pos' | 'neg' | 'zero' |
   return value === null || value === undefined ? 'unknown' : value > 0 ? 'pos' : value < 0 ? 'neg' : 'zero';
 }
 
-export function percentText(value: number | null | undefined, decimals = 1): string {
-  return value === null || value === undefined ? '—' : `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: decimals }).format(value)} %`;
+/** Pourcentage selon les formats réglés (« 20,5 % » par défaut). */
+export function percentText(value: number | null | undefined, decimals?: number): string {
+  if (value === null || value === undefined) return '—';
+  return `${formatNumber(value, decimals ?? formats.pourcentageDecimales, 0)}${formats.espaceAvantPourcentage ? NBSP : ''}%`;
 }
 
 @Pipe({ name: 'cents' })

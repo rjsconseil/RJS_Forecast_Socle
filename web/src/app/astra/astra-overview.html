@@ -21,17 +21,17 @@
           @let closed = d.cycle.reading === 'closed';
           @let balance = closed ? d.cycle.closedResultCents : d.cycle.flows?.expectedCents;
           <h2 id="astra-cycle-title">{{ closed ? 'Résultat du cycle clôturé' : 'Solde prévu à la clôture' }}</h2>
-          <strong class="astra-balance" [bpmAmount]="balance">{{ balance | signedCents }}</strong>
+          <strong class="astra-balance" [bpmAmount]="balance">{{ balance | signedCents:'carte' }}</strong>
           @if (d.cycle.flows; as flows) {
             <dl class="astra-cycle-flows astra-cycle-grid">
-              <div><dt>Reçu</dt><dd [bpmAmount]="flows.receivedCents" bpmFlow="income">{{ flows.receivedCents | cents:0 }}</dd></div>
-              <div><dt>À recevoir</dt><dd>{{ flows.toReceiveCents | cents:0 }}</dd></div>
-              <div><dt>Dépensé</dt><dd [bpmAmount]="flows.paidCents" bpmFlow="expense">{{ flows.paidCents | cents:0 }}</dd></div>
-              <div><dt>À payer</dt><dd>{{ flows.toPayCents | cents:0 }}</dd></div>
-              <div><dt>Épargne visée</dt><dd>{{ d.results.current?.targetCents ?? null | cents:0 }}@if (d.results.current?.meetsTarget !== null && d.results.current?.meetsTarget !== undefined) { <small>{{ d.results.current!.meetsTarget ? 'tenue' : 'non tenue' }}</small> }</dd></div>
+              <div><dt>Reçu</dt><dd [bpmAmount]="flows.receivedCents" bpmFlow="income">{{ flows.receivedCents | cents:'carte' }}</dd></div>
+              <div><dt>À recevoir</dt><dd>{{ flows.toReceiveCents | cents:'carte' }}</dd></div>
+              <div><dt>Dépensé</dt><dd [bpmAmount]="flows.paidCents" bpmFlow="expense">{{ flows.paidCents | cents:'carte' }}</dd></div>
+              <div><dt>À payer</dt><dd>{{ flows.toPayCents | cents:'carte' }}</dd></div>
+              <div><dt>Épargne visée</dt><dd>{{ d.results.current?.targetCents ?? null | cents:'carte' }}@if (d.results.current?.meetsTarget !== null && d.results.current?.meetsTarget !== undefined) { <small>{{ d.results.current!.meetsTarget ? 'tenue' : 'non tenue' }}</small> }</dd></div>
               <div><dt>Taux d’épargne</dt><dd>{{ flows.savingsRatePct | pct }}</dd></div>
               @if (flows.nextIncome; as next) {
-                <div class="astra-cycle-next"><dt>Prochaine entrée</dt><dd>{{ next.label }} · {{ next.plannedCents | cents:0 }} le {{ next.plannedDate | shortDate }}</dd></div>
+                <div class="astra-cycle-next"><dt>Prochaine entrée</dt><dd>{{ next.label }} · {{ next.plannedCents | cents:'carte' }} le {{ next.plannedDate | shortDate }}</dd></div>
               }
             </dl>
           }
