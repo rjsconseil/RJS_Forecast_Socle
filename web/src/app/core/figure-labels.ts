@@ -21,6 +21,15 @@ export const LIBELLES_CHIFFRES: Record<string, string> = {
   'bpm.patrimoineFinPeriode': 'Patrimoine après la clôture',
   'bpm.progressionObjectif': 'Part du patrimoine visé',
   'bpm.resteObjectif': 'Reste à constituer',
+  'bpm.entreesType': 'Entrées types par mois',
+  'bpm.chargesType': 'Charges types par mois',
+  'bpm.soldeType': 'Solde type par mois',
+  'bpm.plafondsTotal': 'Total des plafonds',
+  'bpm.plafondsEngage': 'Consommé (payé + à payer)',
+  'bpm.enveloppes': 'Enveloppes attribuées',
+  'bpm.partsAccordees': 'Accordé aux tâches',
+  'bpm.aRepartir': 'À répartir entre les tâches',
+  'bpm.regleEnveloppes': 'Réglé sur les enveloppes',
 };
 
 /** Noms des chiffres, chargés une fois pour tout le site (lecture ouverte, sans utilisateur). */

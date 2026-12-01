@@ -129,6 +129,8 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
       alerts,
       // Seuils des niveaux de consommation (Budget, seule source) : la fenêtre du plafond colore avec eux.
       levels: CAP_LEVEL_PCT,
+      // Totaux des postes plafonnés, servis par le moteur (Réglage du site › Calculs de base).
+      figures: b.period ? h.figuresFor(b.state, b.userId, ['bpm.plafondsTotal', 'bpm.plafondsEngage'], { periodKey: b.period.key }).figures : {},
     };
   }
 
@@ -208,5 +210,21 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
   /** Flux d'une période : réalisé à sa date réelle, échéances non réglées à leur date prévue.
    * Le registre garde sa sélection par date prévue ; ces listes expliquent les chiffres des postes et revenus.
    */
-  return { capsBrief, capsRead, capsReview, spendingCaps, capAlertsFor, previewCaps };
+  /**
+   * Totaux des postes plafonnés de la période lue (source des chiffres `bpm.plafondsTotal` et `bpm.plafondsEngage`) :
+   * même lecture que la page Plafonds, sans passer par le moteur (le moteur les lit ici).
+   */
+  function capTotals(ctx, q = {}) {
+    const b = base(ctx, { periodKey: q.period });
+    if (!b.period) return null;
+    const capped = capsRead(b).centers.filter((c) => c.capCents !== null && c.capCents !== undefined);
+    return {
+      period: b.period,
+      capped: capped.map((c) => ({ ref: c.ref, label: c.label, capCents: c.capCents, engagedCents: c.engagedCents })),
+      capCents: capped.reduce((t, c) => t + c.capCents, 0),
+      engagedCents: capped.reduce((t, c) => t + c.engagedCents, 0),
+    };
+  }
+
+  return { capsBrief, capsRead, capsReview, spendingCaps, capAlertsFor, previewCaps, capTotals };
 }

@@ -76,15 +76,24 @@ export function createOutlookReads(socle, h, kit) {
       .sort((x, y) => x.occurrenceDate.localeCompare(y.occurrenceDate));
   }
 
-  function budgetType(ctx) {
+  /** Opérations récurrentes actives du budget de vie et leurs moyennes mensuelles (source des chiffres du budget récurrent). */
+  function recurringAverages(ctx) {
     const b = base(ctx);
     const now = today();
     const recs = budget()
       .recurrences(ctx, { budgetId: b.comp.budgetId })
       .filter((r) => !r.endDate || r.endDate >= now);
     const avg = (dir) => sum(recs.filter((r) => r.direction === dir), (r) => monthlyAverageCents(r.amountCents, r.cadence));
-    const income = avg('income');
-    const charge = avg('charge');
+    return { b, recs, incomeCents: avg('income'), chargeCents: avg('charge') };
+  }
+
+  function budgetType(ctx) {
+    const { b, recs, incomeCents, chargeCents } = recurringAverages(ctx);
+    // Les trois chiffres passent par le moteur (Réglage du site › Calculs de base) : même valeur, formule réglable.
+    const f = h.figuresFor(b.state, b.userId, ['bpm.entreesType', 'bpm.chargesType', 'bpm.soldeType'], {}).figures;
+    const centsOf = (k, fallback) => (f[k]?.value === null || f[k]?.value === undefined ? fallback : Math.round(f[k].value * 100));
+    const income = centsOf('bpm.entreesType', incomeCents);
+    const charge = centsOf('bpm.chargesType', chargeCents);
     return {
       context: contextOf(b),
       label: 'Moyennes mensuelles des opérations récurrentes actives (une moyenne ne remplace pas les échéances réelles)',
@@ -93,7 +102,7 @@ export function createOutlookReads(socle, h, kit) {
       lines: recs.map((r) => ({ ...r, monthlyAverageCents: monthlyAverageCents(r.amountCents, r.cadence), settledInCycle: settledInCycle(b, r) })),
       averageIncomeCents: income,
       averageChargeCents: charge,
-      averageNetCents: income - charge,
+      averageNetCents: centsOf('bpm.soldeType', income - charge),
       empty: recs.length === 0,
     };
   }
@@ -291,5 +300,5 @@ export function createOutlookReads(socle, h, kit) {
     };
   }
 
-  return { history, impact, budgetType, due, visionOf, goalsOf, events, surplusProgress, directives, projection, previewEntry };
+  return { history, impact, budgetType, recurringAverages, due, visionOf, goalsOf, events, surplusProgress, directives, projection, previewEntry };
 }

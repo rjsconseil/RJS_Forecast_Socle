@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { cents, CentsPipe, percentText } from '../../core/format';
 import { MetricTile, MetricTilesComponent } from '../../shared/metric-tiles.component';
+import { FigureLabels } from '../../core/figure-labels';
 import { BpmApi } from '../data/bpm-api.service';
 import { CenterCapRow } from '../data/bpm-caps.models';
 import { bpmLoader, BpmPageContext, BpmPageFocus, BpmPageFrame, BpmPageResult, BpmState, capLevelLegend } from '../ui';
@@ -27,6 +28,7 @@ const bySpending = (a: CenterCapRow, b: CenterCapRow) => b.engagedCents - a.enga
 })
 export class BpmCapsPage {
   private readonly bpm = inject(BpmApi);
+  private readonly labels = inject(FigureLabels);
   protected readonly ctx = inject(BpmPageContext);
 
   protected readonly read = bpmLoader(() => this.ctx.period(), (period) => this.bpm.spendingCaps(period));
@@ -49,8 +51,11 @@ export class BpmCapsPage {
     const capped = this.capped();
     const total = this.centers().length;
     const over = this.over();
-    const capCents = capped.reduce((t, c) => t + (c.capCents ?? 0), 0);
-    const engagedCents = capped.reduce((t, c) => t + c.engagedCents, 0);
+    // Totaux servis par le moteur ; à défaut (ancienne réponse), même somme sur les postes plafonnés.
+    const fig = (k: string) => this.d()?.figures?.[k]?.value;
+    const euros = (v: number | null | undefined, fallback: number) => (v === null || v === undefined ? fallback : Math.round(v * 100));
+    const capCents = euros(fig('bpm.plafondsTotal'), capped.reduce((t, c) => t + (c.capCents ?? 0), 0));
+    const engagedCents = euros(fig('bpm.plafondsEngage'), capped.reduce((t, c) => t + c.engagedCents, 0));
     return [
       { id: 'capped', label: 'Postes avec plafond', value: `${capped.length} sur ${total}`, note: total - capped.length ? `${total - capped.length} poste(s) sans plafond` : 'Tous vos postes sont plafonnés' },
       {
@@ -58,8 +63,8 @@ export class BpmCapsPage {
         note: over.length ? over.map((c) => c.label).join(', ') : capped.length ? 'Tous les postes plafonnés restent dans leur limite' : 'Aucun plafond à surveiller',
       },
       {
-        id: 'total', label: 'Total des plafonds', value: capped.length ? cents(capCents) : '—', amountCents: capped.length ? capCents : null,
-        note: capped.length ? `${cents(engagedCents)} consommés sur ces postes` : 'Fixez un premier plafond',
+        id: 'total', label: this.labels.of('bpm.plafondsTotal'), value: capped.length ? cents(capCents) : '—', amountCents: capped.length ? capCents : null,
+        note: capped.length ? `${this.labels.of('bpm.plafondsEngage')} : ${cents(engagedCents)}` : 'Fixez un premier plafond',
       },
     ];
   });

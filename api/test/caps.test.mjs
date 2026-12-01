@@ -332,3 +332,16 @@ test('aperçu : refuse de lire un budget ou une opération appartenant à un aut
   assert.throws(() => socle.modules.bpm.reads.previewCaps(ctx, { direction: 'charge', amount: 20, date: TODAY, replaceId: op.id }));
   assert.throws(() => socle.modules.bpm.reads.previewCaps(ctx, { direction: 'charge', amount: 20, date: TODAY, budgetId: op.budgetId }));
 });
+
+test('plafonds : les totaux des postes plafonnés passent par le moteur, mêmes valeurs que la page', async () => {
+  const { socle } = await makeSocle();
+  const { ctx } = await camille(socle);
+  await setCenterCaps(socle, ctx, { 'std:loisirs': 100, 'std:alimentation': 300 });
+  await operation(socle, ctx, { direction: 'charge', label: 'Cinéma', amount: 40, date: TODAY, costCenterRef: 'std:loisirs' });
+  const r = caps(socle, ctx);
+  const capped = r.centers.filter((c) => c.capCents !== null && c.capCents !== undefined);
+  assert.equal(r.figures['bpm.plafondsTotal'].value * 100, capped.reduce((t, c) => t + c.capCents, 0));
+  assert.equal(r.figures['bpm.plafondsEngage'].value * 100, capped.reduce((t, c) => t + c.engagedCents, 0));
+  assert.equal(r.figures['bpm.plafondsTotal'].value, 400);
+  assert.deepEqual(r.figures['bpm.plafondsTotal'].inputs[0].sources.map((s) => s.kind), ['poste', 'poste']);
+});

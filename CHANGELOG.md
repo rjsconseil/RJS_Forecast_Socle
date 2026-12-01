@@ -3,6 +3,17 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : registre des chiffres clés, étape 2b (chiffres des écrans par le moteur) — 1er décembre 2026
+
+Évolution en **mode socle** (moteur de chiffres, lectures BPM, écrans Budget récurrent et Plafonds).
+- Nouvelles données sources du moteur (`bpm/variables.mjs`) : entrées et charges récurrentes par mois, plafonds et
+  consommé des postes plafonnés, enveloppes, parts accordées et réglé des projets de la vie. Chacune relit la même
+  lecture que la page et montre ses objets sources (opérations récurrentes, postes, projets).
+- Nouveaux chiffres du registre : Entrées types par mois, Charges types par mois, Solde type par mois, Total des
+  plafonds, Consommé (payé + à payer), Enveloppes attribuées, Accordé aux tâches, À répartir entre les tâches,
+  Réglé sur les enveloppes. Mêmes valeurs qu'avant, formules réglables dans Réglage du site.
+- Budget récurrent et Plafonds affichent les valeurs et les noms servis par le moteur.
+
 ## Grand noyau (socle) : registre des chiffres clés, étape 2a (noms uniques) — 1er décembre 2026
 
 Évolution en **mode socle** (moteur de chiffres, administration, écrans du cadre BPM-Astra).

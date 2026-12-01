@@ -5,6 +5,7 @@ import { BpmApi } from '../data/bpm-api.service';
 import { Cadence, Direction, Recurrence, SettledInCycle } from '../data/bpm-models';
 import { cents, CentsPipe, parseAmount, ShortDatePipe, signedCents } from '../../core/format';
 import { MetricTile, MetricTilesComponent } from '../../shared/metric-tiles.component';
+import { FigureLabels } from '../../core/figure-labels';
 import { bpmLoader, BpmRefresh, BpmState, newRequestKey } from '../ui';
 import { BpmDrafts } from '../ui/drafts';
 import { localToday, shiftDate } from '../../calendar/calendar-dates';
@@ -265,6 +266,7 @@ export class BpmActBudgetType {
 
   protected bt = bpmLoader(() => 0, () => this.bpm.budgetType());
   private centersRead = bpmLoader(() => 0, () => this.bpm.costCenters());
+  private readonly labels = inject(FigureLabels);
   private life = computed(() => this.bt.data()?.context.budgets.find((b) => b.role === 'life') ?? null);
 
   /** Totaux moyens enregistrés du budget type, en tuiles de chiffres clés. */
@@ -272,9 +274,9 @@ export class BpmActBudgetType {
     const d = this.bt.data();
     if (!d) return [];
     return [
-      { id: 'income', label: 'Entrées moyennes / mois', value: cents(d.averageIncomeCents), amountCents: d.averageIncomeCents, symbol: 'income', tone: 'success' },
-      { id: 'charge', label: 'Charges moyennes / mois', value: cents(d.averageChargeCents), amountCents: d.averageChargeCents, symbol: 'expense', tone: 'danger' },
-      { id: 'net', label: 'Solde type / mois', value: signedCents(d.averageNetCents), amountCents: d.averageNetCents, symbol: 'balance', note: 'Épargne naturelle moyenne', emphasis: true, tone: d.averageNetCents < 0 ? 'danger' : d.averageNetCents > 0 ? 'success' : null },
+      { id: 'income', label: this.labels.of('bpm.entreesType'), value: cents(d.averageIncomeCents), amountCents: d.averageIncomeCents, symbol: 'income', tone: 'success' },
+      { id: 'charge', label: this.labels.of('bpm.chargesType'), value: cents(d.averageChargeCents), amountCents: d.averageChargeCents, symbol: 'expense', tone: 'danger' },
+      { id: 'net', label: this.labels.of('bpm.soldeType'), value: signedCents(d.averageNetCents), amountCents: d.averageNetCents, symbol: 'balance', note: 'Épargne naturelle moyenne', emphasis: true, tone: d.averageNetCents < 0 ? 'danger' : d.averageNetCents > 0 ? 'success' : null },
     ];
   });
 
