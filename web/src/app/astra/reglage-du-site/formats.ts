@@ -22,6 +22,19 @@ export function exemples(f: NumberFormats) {
 }
 
 type Row = FormatsResponse['parameters'][number];
+type Choice = { value: NumberFormats[keyof NumberFormats]; label: string };
+
+const DECIMALES: Choice[] = [0, 1, 2].map((n) => ({ value: n, label: String(n) }));
+
+/** Les choix proposés pour chaque format (la valeur gardée garde son type : nombre, texte ou oui/non). */
+export const CHOICES: Record<keyof NumberFormats, readonly Choice[]> = {
+  tableauDecimales: DECIMALES,
+  carteDecimales: DECIMALES,
+  pourcentageDecimales: DECIMALES,
+  separateurDecimal: [{ value: ',', label: 'Virgule (20,5)' }, { value: '.', label: 'Point (20.5)' }],
+  separateurMilliers: [{ value: 'espace', label: 'Espace (10 266)' }, { value: 'aucun', label: 'Aucun (10266)' }, { value: 'point', label: 'Point (10.266)' }],
+  espaceAvantPourcentage: [{ value: true, label: 'Oui (20,5 %)' }, { value: false, label: 'Non (20,5%)' }],
+};
 
 /**
  * Onglet « Formats » du Réglage du site : les formats des montants et des pourcentages, réglés une fois pour tout le
@@ -46,28 +59,13 @@ type Row = FormatsResponse['parameters'][number];
         @for (r of rows(); track r.key) {
           <div class="astra-format-row">
             <label [for]="'format-' + r.field">{{ r.label }}</label>
-            @switch (r.field) {
-              @case ('separateurDecimal') {
-                <select [id]="'format-' + r.field" [value]="draft()[r.field]" (change)="set(r.field, $any($event.target).value)">
-                  <option value=",">Virgule (20,5)</option><option value=".">Point (20.5)</option>
-                </select>
+            <!-- Chaque choix porte [selected] : le select affiche toujours la valeur en place (un [value] posé sur le
+                 select avant ses options montrait le premier choix, et le bouton d'enregistrement n'apparaissait pas). -->
+            <select [id]="'format-' + r.field" (change)="choose(r.field, +$any($event.target).value)">
+              @for (c of choices(r.field); track $index) {
+                <option [value]="$index" [selected]="c.value === draft()[r.field]">{{ c.label }}</option>
               }
-              @case ('separateurMilliers') {
-                <select [id]="'format-' + r.field" [value]="draft()[r.field]" (change)="set(r.field, $any($event.target).value)">
-                  <option value="espace">Espace (10 266)</option><option value="aucun">Aucun (10266)</option><option value="point">Point (10.266)</option>
-                </select>
-              }
-              @case ('espaceAvantPourcentage') {
-                <select [id]="'format-' + r.field" [value]="draft()[r.field] ? 'oui' : 'non'" (change)="set(r.field, $any($event.target).value === 'oui')">
-                  <option value="oui">Oui (20,5 %)</option><option value="non">Non (20,5%)</option>
-                </select>
-              }
-              @default {
-                <select [id]="'format-' + r.field" [value]="'' + draft()[r.field]" (change)="set(r.field, +$any($event.target).value)">
-                  <option value="0">0</option><option value="1">1</option><option value="2">2</option>
-                </select>
-              }
-            }
+            </select>
             <small class="muted">{{ r.description }}@if (r.origin === 'administration') { · réglé (d’origine : {{ origine(r) }}) }</small>
           </div>
         }
@@ -76,11 +74,8 @@ type Row = FormatsResponse['parameters'][number];
           <ul>@for (e of apercu(); track e.bloc) { <li><span class="muted">{{ e.bloc }}</span> <strong>{{ e.texte }}</strong></li> }</ul>
         </div>
         <div class="astra-calcul-actions">
-          @if (changed()) {
-            <button type="submit" class="btn btn-primary" [disabled]="busy()">Enregistrer pour tout le site</button>
-          } @else {
-            <small class="muted">Change un réglage pour l’enregistrer sur tout le site.</small>
-          }
+          <button type="submit" class="btn btn-primary" [disabled]="busy() || !changed()">Enregistrer pour tout le site</button>
+          @if (!changed()) { <small class="muted">Change un réglage pour l’enregistrer sur tout le site.</small> }
           @if (adjusted()) {
             <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reset()">Reprendre les formats d’origine</button>
           }
@@ -109,8 +104,13 @@ export class FormatsSettings implements OnInit {
     this.draft.set({ ...r.formats });
   }
 
-  protected set<K extends keyof NumberFormats>(field: K, value: NumberFormats[K]) {
-    this.draft.update((d) => ({ ...d, [field]: value }));
+  protected choices(field: keyof NumberFormats): readonly Choice[] {
+    return CHOICES[field];
+  }
+
+  protected choose(field: keyof NumberFormats, index: number) {
+    const choice = CHOICES[field][index];
+    if (choice) this.draft.update((d) => ({ ...d, [field]: choice.value }));
   }
 
   protected origine(r: Row): string {

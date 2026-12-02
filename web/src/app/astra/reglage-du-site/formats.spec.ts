@@ -31,8 +31,23 @@ describe('onglet Formats', () => {
     expect(root.querySelectorAll('select').length).toBe(2);
     expect(c.adjusted()).toBe(true);
     expect(c.changed()).toBe(false);
-    c.set('pourcentageDecimales', 0);
+    // Chaque liste montre la valeur en place (et non son premier choix), et le bouton est là, grisé, avant tout changement.
+    const [pct, sep] = Array.from(root.querySelectorAll('select'));
+    expect(pct.selectedOptions[0].textContent).toBe('1');
+    expect(sep.selectedOptions[0].textContent).toContain('Virgule');
+    const bouton = () => root.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    expect(bouton().textContent).toContain('Enregistrer');
+    expect(bouton().disabled).toBe(true);
+    pct.value = '2';
+    pct.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(c.draft().pourcentageDecimales).toBe(2);
     expect(c.changed()).toBe(true);
+    expect(bouton().disabled).toBe(false);
+    c.choose('espaceAvantPourcentage', 1);
+    expect(c.draft().espaceAvantPourcentage).toBe(false);
+    c.choose('pourcentageDecimales', 9);
+    expect(c.draft().pourcentageDecimales).toBe(2);
     expect(c.origine(rows[0])).toBe('1');
     expect(c.origine({ defaultValue: true })).toBe('oui');
   });
