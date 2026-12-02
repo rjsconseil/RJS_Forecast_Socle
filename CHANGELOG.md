@@ -3,6 +3,20 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : onglet Chiffres clés du Réglage du site — 2 décembre 2026
+
+Évolution en **mode socle** (Réglage du site). Dernier onglet de la page : tout le paramétrage y est maintenant réuni.
+- Nouvel onglet **Réglage du site › Chiffres clés** : tous les chiffres calculés par le site, rangés par famille.
+  Pour chacun : son nom (renommable pour tout le site), son nom technique, sa source (« données saisies » quand la
+  formule ne lit que des données, « autres chiffres » quand elle en reprend), sa valeur sur la période choisie, sa
+  formule avec les données sources (modifiable avec aperçu) et les pages qui l'affichent. Les calculs de base sont
+  signalés et mènent à leur onglet. Recherche (sans accents) et filtre par source.
+- API : `GET /api/admin/chiffres-cles` (réservée à l'administration). Les calculs de base sont maintenant tirés de
+  la même liste (ceux qui sont affichés ou repris au moins deux fois) ; un chiffre impossible à calculer renvoie une
+  évaluation complète (nom, formule, paramètre) au lieu d'un objet partiel.
+- Photo du contrat du grand noyau mise à jour (une route, une méthode et deux types côté site).
+- Calculs de base : la liste des périodes montre la période en cours (et non la première de la liste).
+
 ## Grand noyau (socle) : onglet Paramètres du site du Réglage du site — 2 décembre 2026
 
 Évolution en **mode socle** (Réglage du site). Deuxième étape pour réunir tout le paramétrage sur cette page.

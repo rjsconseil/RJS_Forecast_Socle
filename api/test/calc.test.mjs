@@ -295,3 +295,21 @@ test('calculs de base : le nom se change une fois pour tout le site, puis revien
   await admin.resetParameter('metric-label.bpm.revenus', { expectedRevision: 1 });
   assert.equal(fig(socle, ctx, 'bpm.revenus').label, 'Reçu');
 });
+
+test('chiffres clés : chaque chiffre du site, avec sa source, ses pages et sa valeur', async () => {
+  const { socle, ctx } = await scenario();
+  const admin = socle.modules.administration;
+  const r = admin.chiffresCles(ctx, {});
+  assert.equal(r.period.key, '2026-11');
+  assert.deepEqual(r.chiffres.map((c) => c.key).sort(), [...socle.metrics.metrics.keys()].sort());
+  for (const c of r.chiffres) {
+    assert.ok(['donnees', 'chiffres'].includes(c.source), c.key);
+    assert.equal(c.source === 'chiffres', c.references.some((x) => socle.metrics.metrics.has(x)), c.key);
+    assert.equal(c.calculDeBase, c.usages.length + c.reusedBy.length >= 2, c.key);
+    assert.ok(c.evaluation, c.key);
+  }
+  assert.equal(r.chiffres.find((c) => c.key === 'bpm.revenus').source, 'donnees');
+  assert.equal(r.chiffres.find((c) => c.key === 'bpm.resultatPeriode').source, 'chiffres');
+  // Les calculs de base sont exactement les chiffres clés repris au moins deux fois.
+  assert.deepEqual(admin.calculsDeBase(ctx, {}).calculs.map((c) => c.key), r.chiffres.filter((c) => c.calculDeBase).map((c) => c.key));
+});

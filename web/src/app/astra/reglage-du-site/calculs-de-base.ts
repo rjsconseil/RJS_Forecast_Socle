@@ -43,7 +43,12 @@ export function pageLink(page: string): string | null {
 
       <div class="astra-calcul-uses">
         <div>
-          <h4>Affiché sur {{ c.usages.length }} {{ c.usages.length > 1 ? 'pages' : 'page' }}</h4>
+          @if (c.usages.length) {
+            <h4>Affiché sur {{ c.usages.length }} {{ c.usages.length > 1 ? 'pages' : 'page' }}</h4>
+          } @else {
+            <h4>Affiché sur aucune page</h4>
+            <p class="muted">Il sert au calcul d’autres chiffres.</p>
+          }
           <ul>
             @for (u of c.usages; track u.page + u.label) {
               <li>
@@ -204,9 +209,9 @@ export class CalculDeBaseCard {
         sont montrées sur la période choisie ; la modifier ici la change partout où le calcul apparaît.</p>
       <div class="astra-calculs-tools">
         <label for="calculs-periode">Période</label>
-        <select id="calculs-periode" [value]="periodKey() ?? ''" (change)="choosePeriod($any($event.target).value)">
+        <select id="calculs-periode" (change)="choosePeriod($any($event.target).value)">
           @if (!periods().length) { <option value="">{{ data()?.period?.label ?? 'Période en cours' }}</option> }
-          @for (p of periods(); track p.key) { <option [value]="p.key">{{ p.label }}</option> }
+          @for (p of periods(); track p.key) { <option [value]="p.key" [selected]="p.key === periodKey()">{{ p.label }}</option> }
         </select>
         @if (data(); as d) { <span class="muted">{{ d.calculs.length }} calculs de base</span> }
       </div>

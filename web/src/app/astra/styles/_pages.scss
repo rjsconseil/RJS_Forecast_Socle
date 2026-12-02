@@ -294,6 +294,10 @@
     label { font-weight: 600; color: var(--bpm-text); }
     input { flex: 1 1 200px; max-width: 320px; }
   }
+  .astra-chiffre { display: grid; gap: 4px; }
+  .astra-chiffre-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0;
+    a.astra-poste-tag { text-decoration: none; }
+  }
   .astra-param-famille { margin: 12px 0 0; font: 650 12px/1.4 var(--font-sans); color: var(--bpm-muted); text-transform: uppercase; letter-spacing: .04em; }
   .astra-param { max-width: 860px; }
   .astra-calcul .astra-param-title { margin: 0; font: 650 16px/1.3 var(--font-sans); color: var(--bpm-text); text-transform: none; letter-spacing: 0; }

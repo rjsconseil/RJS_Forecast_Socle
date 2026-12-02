@@ -7,6 +7,7 @@ import {
   CostCenter,
   EffectiveParameter,
   CalculsDeBase,
+  ChiffresCles,
   FigureEvaluation,
   JournalEntry,
   MetricCatalog,
@@ -60,7 +61,7 @@ function readStored(): string | null {
  * Les lectures qui exigent un utilisateur côté serveur (refus CONTEXT_REQUIRED). Un test de l'API vérifie
  * que cette liste reste alignée sur le serveur (`api/test/anonymous-reads.test.mjs`).
  */
-export const USER_BOUND_READS = ['/api/bpm/', '/api/budget/', '/api/patrimoine', '/api/projects', '/api/tasks', '/api/admin/calculs-de-base'];
+export const USER_BOUND_READS = ['/api/bpm/', '/api/budget/', '/api/patrimoine', '/api/projects', '/api/tasks', '/api/admin/calculs-de-base', '/api/admin/chiffres-cles'];
 /** Les lectures du calendrier ouvertes à tous ; une instance de calendrier (`/api/calendar/<id>`) exige un utilisateur. */
 export const OPEN_CALENDAR_READS = ['/api/calendar', '/api/calendar/catalog'];
 export function needsUser(url: string): boolean {
@@ -290,6 +291,9 @@ export class Api {
   /** Calculs repris plus d'une fois dans le site, évalués sur la période (par défaut : la période en cours). */
   calculsDeBase(periodKey?: string) {
     return this.get<CalculsDeBase>('/api/admin/calculs-de-base' + (periodKey ? `?period=${encodeURIComponent(periodKey)}` : ''));
+  }
+  chiffresCles(periodKey?: string) {
+    return this.get<ChiffresCles>('/api/admin/chiffres-cles' + (periodKey ? `?period=${encodeURIComponent(periodKey)}` : ''));
   }
   metricCatalog() {
     return this.get<MetricCatalog>('/api/admin/metrics');

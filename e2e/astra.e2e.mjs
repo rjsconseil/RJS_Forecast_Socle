@@ -165,6 +165,15 @@ try {
     check(await first.locator('.astra-calcul-uses li').count() >= 2, 'Calculs de base : pages et reprises du calcul absentes');
     await first.locator('details.astra-calcul-trace summary').click();
     check(await first.locator('app-calc-trace .ct-formula').count() === 1, 'Calculs de base : formule absente');
+    // Chiffres clés : tous les chiffres du site, rangés par famille, chacun avec sa source ; la recherche filtre la liste.
+    await page.locator('astra-reglage .astra-tabs a', { hasText: 'Chiffres clés' }).click();
+    await page.waitForURL('**/bpm-astra/reglage-du-site/chiffres');
+    await page.locator('astra-chiffres-cles astra-calcul-de-base').first().waitFor();
+    const chiffres = await page.locator('astra-chiffres-cles astra-calcul-de-base').count();
+    check(chiffres > calculs, `Chiffres clés : ${chiffres} chiffre(s), pas plus que les ${calculs} calculs de base`);
+    check(await page.locator('astra-chiffres-cles .astra-chiffre-tags').first().textContent().then(t => /Source : /.test(t)), 'Chiffres clés : source du chiffre absente');
+    await page.locator('#chiffres-recherche').fill('zzz-introuvable');
+    check(await page.locator('astra-chiffres-cles astra-calcul-de-base').count() === 0, 'Chiffres clés : la recherche ne filtre pas');
     // Budget récurrent : les colonnes du tableau des entrées tombent pile sous celles des charges
     // (sur le premier profil qui a des entrées ET des charges récurrentes, dans un onglet à part).
     let aligned = null;

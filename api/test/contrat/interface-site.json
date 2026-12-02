@@ -18,6 +18,7 @@
         "budgets: () => Promise<BudgetObject[]>",
         "calculsDeBase: (periodKey?: string) => Promise<CalculsDeBase>",
         "changeTaskStatus: (id: string, status: TaskStatus, expectedRevision: number) => Promise<TaskMutationResult>",
+        "chiffresCles: (periodKey?: string) => Promise<ChiffresCles>",
         "createBudgetOperation: (body: { requestKey: string; budgetId: string; direction: \"income\" | \"charge\"; label: string; amount: number; date: string; status: \"planned\" | \"realized\"; costCenterRef: string; realizedAmount?: number; realizedDate?: string; }) => Promise<{ replayed: boolean; operation: Operation; }>",
         "createProject: (body: object) => Promise<ProjectDetail>",
         "createTask: (body: object) => Promise<TaskMutationResult>",
@@ -165,6 +166,36 @@
         "transform: (value: number | null | undefined, style?: AmountStyle) => string"
       ],
       "statique": []
+    },
+    "ChiffreCle": {
+      "type": [
+        "calculDeBase: boolean",
+        "decimals: number",
+        "defaultFormula: string",
+        "defaultLabel: string",
+        "description: string | null",
+        "evaluation: FigureEvaluation",
+        "formula: string",
+        "group: string | null",
+        "key: string",
+        "label: string",
+        "labelParameter: { key: string; revision: number; origin: string; updatedAt: string | null; }",
+        "module: string",
+        "parameter: { key: string; revision: number; origin: string; updatedAt: string | null; history: ParameterHistoryEntry[]; }",
+        "references: string[]",
+        "reusedBy: { key: string; label: string; }[]",
+        "source: \"donnees\" | \"chiffres\"",
+        "unit: MetricUnit",
+        "usages: { page: string; label: string; }[]"
+      ]
+    },
+    "ChiffresCles": {
+      "type": [
+        "chiffres: ChiffreCle[]",
+        "functions: string[]",
+        "period: Period | null",
+        "references: FormulaReference[]"
+      ]
     },
     "ClosingPreview": {
       "type": [

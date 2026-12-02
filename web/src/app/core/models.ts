@@ -467,6 +467,19 @@ export interface CalculsDeBase {
   references: FormulaReference[];
 }
 
+/** Un chiffre du site (Réglage du site › Chiffres clés) : sa source, et s'il est un calcul de base (repris au moins deux fois). */
+export interface ChiffreCle extends CalculDeBase {
+  source: 'donnees' | 'chiffres';
+  calculDeBase: boolean;
+}
+
+export interface ChiffresCles {
+  period: Period | null;
+  chiffres: ChiffreCle[];
+  functions: string[];
+  references: FormulaReference[];
+}
+
 export interface MetricCatalog {
   metrics: MetricDefinitionRow[];
   references: FormulaReference[];
