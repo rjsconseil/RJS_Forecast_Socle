@@ -1,0 +1,94 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Api } from '../../core/api.service';
+import { descriptionLisible, ParametresDuSiteSettings, PARAMETRES_DU_SITE } from './parametres-du-site';
+import { REGLAGE_DU_SITE_ONGLETS } from '../../platform/reglage-du-site';
+import { ASTRA_APPLICATION } from '../astra.application';
+
+const param = (key: string, value: unknown, extra: object = {}) => ({ key, label: key, description: '[P] Types proposés (C08). Le `type` conditionne les centres de coût standards.', module: 'm', group: 'g', type: 'list', scope: 'site', unit: null, value, defaultValue: value, origin: 'défaut du code', revision: 0, updatedAt: null, history: [], ...extra });
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+async function setup() {
+  const store: Record<string, any> = {
+    'users.types': param('users.types', [{ key: 'individuel', label: 'Individuel' }, { key: 'famille', label: 'Famille' }]),
+    'bpm.verrouCycleSuivant': param('bpm.verrouCycleSuivant', true, { type: 'boolean', origin: 'administration', revision: 3 }),
+    'bpm.tableauDeBord': param('bpm.tableauDeBord', [{ id: 'periode', title: 'Synthèse', metrics: ['bpm.revenus', 'bpm.charges'] }]),
+    'calendrier.patrimoine': param('calendrier.patrimoine', { description: 'Le `patrimoine` dans le temps.', vue: 'annee', elements: [{ id: 'a', libelle: 'Ouverture', affiche: true }, { id: 'b', libelle: 'Objectif' }] }),
+    'format.pourcentage.decimales': param('format.pourcentage.decimales', 1),
+  };
+  const api = {
+    adminParameters: vi.fn(async () => Object.values(store).map((p) => structuredClone(p))),
+    setParameter: vi.fn(async (key: string, body: any) => {
+      store[key] = { ...store[key], value: body.value, origin: 'administration', revision: body.expectedRevision + 1 };
+      return { written: true, parameter: store[key] };
+    }),
+    resetParameter: vi.fn(async (key: string) => {
+      store[key] = { ...store[key], value: store[key].defaultValue, origin: 'défaut du code', revision: store[key].revision + 1 };
+      return { written: true, parameter: store[key] };
+    }),
+  };
+  TestBed.configureTestingModule({ imports: [ParametresDuSiteSettings], providers: [provideRouter([]), { provide: Api, useValue: api }] });
+  const fixture = TestBed.createComponent(ParametresDuSiteSettings);
+  fixture.detectChanges();
+  await flush();
+  fixture.detectChanges();
+  return { fixture, c: fixture.componentInstance as any, api, root: fixture.nativeElement as HTMLElement };
+}
+
+describe('onglet Paramètres du site', () => {
+  it('a son onglet prêt et sa route', () => {
+    expect(REGLAGE_DU_SITE_ONGLETS.find((o) => o.slug === 'parametres')?.pret).toBe(true);
+    expect(ASTRA_APPLICATION.routes.find((r) => r.path === 'bpm-astra/reglage-du-site/parametres')?.data?.['onglet']).toBe('parametres');
+    expect(PARAMETRES_DU_SITE.flatMap((f) => f.keys)).toContain('bpm.verrouCycleSuivant');
+  });
+
+  it('rend une description lisible, avec le mot « poste »', () => {
+    expect(descriptionLisible('[P] Types proposés (C08). Le `type` conditionne les centres de coût standards.')).toBe('Types proposés. Le type conditionne les postes standards.');
+    expect(descriptionLisible(null)).toBe('');
+  });
+
+  it('montre les réglages présents, sans ceux des autres onglets', async () => {
+    const { root } = await setup();
+    const titles = [...root.querySelectorAll('h4')].map((h) => h.textContent?.trim());
+    expect(titles).toContain('Sections du tableau de bord');
+    expect(root.textContent).not.toContain('format.pourcentage');
+    expect(root.textContent).toContain('réglé ici');
+    expect(root.querySelectorAll('.astra-param-elements input[type=checkbox]').length).toBe(2);
+    expect(root.querySelector<HTMLSelectElement>('#verrou')!.selectedOptions[0].textContent).toContain('Oui');
+    expect(root.querySelector<HTMLSelectElement>('#vue-calendrier\\.patrimoine')!.selectedOptions[0].textContent).toBe('Année');
+  });
+
+  it('enregistre un type renommé et une section renommée', async () => {
+    const { c, api } = await setup();
+    c.save('users.types');
+    expect(c.info().text).toContain('Aucun changement');
+    expect(api.setParameter).not.toHaveBeenCalled();
+    c.setAt('users.types', 1, 'label', 'Foyer');
+    expect(c.changed('users.types')).toBe(true);
+    c.setAt('bpm.tableauDeBord', 0, 'title', 'Brouillon gardé');
+    c.save('users.types');
+    await flush();
+    expect(c.sections()[0].title).toBe('Brouillon gardé');
+    expect(api.setParameter.mock.calls[0][1]).toEqual({ value: [{ key: 'individuel', label: 'Individuel' }, { key: 'famille', label: 'Foyer' }], expectedRevision: 0 });
+    c.setAt('bpm.tableauDeBord', 0, 'title', 'Ce mois-ci');
+    expect(c.sections()[0].title).toBe('Ce mois-ci');
+    c.cancel('bpm.tableauDeBord');
+    expect(c.changed('bpm.tableauDeBord')).toBe(false);
+  });
+
+  it('règle un calendrier, le verrou, puis reprend la valeur d’origine', async () => {
+    const { c, api } = await setup();
+    c.setField('calendrier.patrimoine', 'vue', 'mois');
+    c.setElement('calendrier.patrimoine', 1, false);
+    expect(c.calendar('calendrier.patrimoine').elements[1].affiche).toBe(false);
+    c.save('calendrier.patrimoine');
+    await flush();
+    expect(api.setParameter.mock.calls[0][1].value.vue).toBe('mois');
+    c.setValue('bpm.verrouCycleSuivant', false);
+    expect(c.changed('bpm.verrouCycleSuivant')).toBe(true);
+    c.reset('bpm.verrouCycleSuivant');
+    await flush();
+    expect(api.resetParameter).toHaveBeenCalledWith('bpm.verrouCycleSuivant', 3);
+    expect(c.description({ key: 'calendrier.x', value: {} })).toBe('Calendrier du site.');
+  });
+});

@@ -69,7 +69,7 @@ describe('onglet Listes standard', () => {
     expect(root.querySelectorAll('ul[aria-label="Postes personnalisés"] li').length).toBe(1);
     const checked = [...root.querySelectorAll<HTMLInputElement>('input[type=checkbox]')].map((i) => i.checked);
     expect(checked).toEqual([true, false, false]);
-    expect(root.textContent).toContain('Change une liste');
+    expect(root.textContent).toContain('Enregistrer pour tout le site');
   });
 
   it('ajoute un poste indispensable et l’enregistre dans le bon ordre', async () => {
@@ -108,5 +108,16 @@ describe('onglet Listes standard', () => {
     c.reset();
     await flush();
     expect(api.resetParameter.mock.calls.map((x: any[]) => x[0])).toEqual([POSTES_PARAMETER, INDISPENSABLES_PARAMETER]);
+  });
+});
+
+describe('bouton Enregistrer des Listes standard', () => {
+  it('reste visible et dit quand il n’y a rien à enregistrer', async () => {
+    const { c, root, fixture, api } = await setup();
+    expect([...root.querySelectorAll('button')].some((b) => b.textContent?.includes('Enregistrer pour tout le site'))).toBe(true);
+    c.save(new Event('submit'));
+    fixture.detectChanges();
+    expect(api.setParameter).not.toHaveBeenCalled();
+    expect(root.textContent).toContain('Aucun changement');
   });
 });

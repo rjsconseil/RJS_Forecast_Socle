@@ -3,18 +3,19 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CalculsDeBaseList } from './calculs-de-base';
 import { FormatsSettings } from './formats';
 import { ListesStandardSettings } from './listes-standard';
+import { ParametresDuSiteSettings } from './parametres-du-site';
 import { REGLAGE_DU_SITE_ONGLETS, REGLAGE_DU_SITE_URL } from '../../platform/reglage-du-site';
 
 /**
  * Réglage du site : le point de contrôle du site entier, hors contenu. Couleur grise, même barre de titre et
  * mêmes onglets que les pages de BPM-Astra (styles du cadre, `_tokens.scss` › `$frame`).
- * Onglets : vue d'ensemble, calculs de base (route `…/calculs`), formats (route `…/formats`), listes standard (route `…/listes`), puis les onglets à venir, visibles mais inactifs
+ * Onglets : vue d'ensemble, calculs de base (route `…/calculs`), formats (route `…/formats`), listes standard (route `…/listes`), paramètres du site (route `…/parametres`), puis les onglets à venir, visibles mais inactifs
  * tant que leur contenu n'existe pas.
  */
 @Component({
   selector: 'astra-reglage',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, CalculsDeBaseList, FormatsSettings, ListesStandardSettings],
+  imports: [RouterLink, CalculsDeBaseList, FormatsSettings, ListesStandardSettings, ParametresDuSiteSettings],
   host: { 'data-part': 'reglage', 'data-titled': 'true' },
   template: `
     <header class="astra-titlebar" role="toolbar" aria-label="Outils du réglage du site">
@@ -43,6 +44,8 @@ import { REGLAGE_DU_SITE_ONGLETS, REGLAGE_DU_SITE_URL } from '../../platform/reg
         <astra-formats />
       } @else if (onglet === 'listes') {
         <astra-listes-standard />
+      } @else if (onglet === 'parametres') {
+        <astra-parametres-du-site />
       } @else {
       <section class="astra-reglage-intro" aria-labelledby="reglage-role">
         <h2 id="reglage-role">À quoi sert cette page</h2>

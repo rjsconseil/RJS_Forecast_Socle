@@ -226,6 +226,7 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
     { path: REGLAGE_DU_SITE_URL.slice(1) + '/calculs', pathMatch: 'full', title: 'Calculs de base · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'calculs' }, loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
     { path: REGLAGE_DU_SITE_URL.slice(1) + '/formats', pathMatch: 'full', title: 'Formats · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'formats' }, loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
     { path: REGLAGE_DU_SITE_URL.slice(1) + '/listes', pathMatch: 'full', title: 'Listes standard · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'listes' }, loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
+    { path: REGLAGE_DU_SITE_URL.slice(1) + '/parametres', pathMatch: 'full', title: 'Paramètres du site · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'parametres' }, loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
     { path: 'bpm-astra/nouveau', pathMatch: 'full', redirectTo: moved(astraUrl('projets'), { editProject: 'new' }) },
     { path: 'bpm-astra/taches/nouvelle', pathMatch: 'full', redirectTo: moved(astraUrl('taches'), { editTask: 'new' }) },
     // Rattacher se fait sur la carte de la tâche : l'ancienne page ouvre le tableau sur les tâches sans projet.
