@@ -80,7 +80,9 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
 
       <details class="astra-calcul-where">
         <summary>{{ occurrences(c.occurrences) }}
-          <span class="muted">· {{ c.usages.length }} {{ c.usages.length > 1 ? 'pages' : 'page' }}, repris dans {{ c.reusedBy.length }} {{ c.reusedBy.length > 1 ? 'calculs' : 'calcul' }}</span></summary>
+          @if (c.occurrences) {
+            <span class="muted">· {{ c.usages.length }} {{ c.usages.length > 1 ? 'pages' : 'page' }}, repris dans {{ c.reusedBy.length }} {{ c.reusedBy.length > 1 ? 'calculs' : 'calcul' }}</span>
+          }</summary>
         <div class="astra-calcul-uses">
           <div>
             @if (c.usages.length) {
@@ -95,7 +97,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
               </ul>
             } @else {
               <h4>Affiché sur aucune page</h4>
-              <small class="muted">Il sert au calcul d’autres chiffres.</small>
+              <small class="muted">{{ c.reusedBy.length ? 'Il sert au calcul d’autres chiffres.' : 'Aucune page ni aucun calcul ne l’utilise pour l’instant.' }}</small>
             }
           </div>
           @if (c.reusedBy.length) {
