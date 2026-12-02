@@ -54,14 +54,21 @@ describe('onglet Paramètres du site', () => {
     expect(root.textContent).not.toContain('format.pourcentage');
     expect(root.textContent).toContain('réglé ici');
     expect(root.querySelectorAll('.astra-param-elements input[type=checkbox]').length).toBe(2);
+    expect(root.querySelector<HTMLSelectElement>('#verrou')!.selectedOptions[0].textContent).toContain('Oui');
+    expect(root.querySelector<HTMLSelectElement>('#vue-calendrier\\.patrimoine')!.selectedOptions[0].textContent).toBe('Année');
   });
 
   it('enregistre un type renommé et une section renommée', async () => {
     const { c, api } = await setup();
+    c.save('users.types');
+    expect(c.info().text).toContain('Aucun changement');
+    expect(api.setParameter).not.toHaveBeenCalled();
     c.setAt('users.types', 1, 'label', 'Foyer');
     expect(c.changed('users.types')).toBe(true);
+    c.setAt('bpm.tableauDeBord', 0, 'title', 'Brouillon gardé');
     c.save('users.types');
     await flush();
+    expect(c.sections()[0].title).toBe('Brouillon gardé');
     expect(api.setParameter.mock.calls[0][1]).toEqual({ value: [{ key: 'individuel', label: 'Individuel' }, { key: 'famille', label: 'Foyer' }], expectedRevision: 0 });
     c.setAt('bpm.tableauDeBord', 0, 'title', 'Ce mois-ci');
     expect(c.sections()[0].title).toBe('Ce mois-ci');

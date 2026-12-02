@@ -78,9 +78,9 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 @case ('bpm.verrouCycleSuivant') {
                   <div class="astra-param-line">
                     <label for="verrou">Verrou actif</label>
-                    <select id="verrou" [value]="draft()[key] ? 'oui' : 'non'" (change)="setValue(key, $any($event.target).value === 'oui')">
-                      <option value="oui">Oui : le cycle suivant attend la clôture</option>
-                      <option value="non">Non : les saisies restent libres</option>
+                    <select id="verrou" (change)="setValue(key, $any($event.target).value === 'oui')">
+                      <option value="oui" [selected]="!!draft()[key]">Oui : le cycle suivant attend la clôture</option>
+                      <option value="non" [selected]="!draft()[key]">Non : les saisies restent libres</option>
                     </select>
                   </div>
                 }
@@ -98,8 +98,8 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 @default {
                   <div class="astra-param-line">
                     <label [for]="'vue-' + key">Vue d’ouverture</label>
-                    <select [id]="'vue-' + key" [value]="calendar(key).vue ?? 'mois'" (change)="setField(key, 'vue', $any($event.target).value)">
-                      @for (v of vues; track v.value) { <option [value]="v.value">{{ v.label }}</option> }
+                    <select [id]="'vue-' + key" (change)="setField(key, 'vue', $any($event.target).value)">
+                      @for (v of vues; track v.value) { <option [value]="v.value" [selected]="v.value === (calendar(key).vue ?? 'mois')">{{ v.label }}</option> }
                     </select>
                   </div>
                   <ul class="astra-param-elements" aria-label="Éléments affichés">
@@ -111,10 +111,11 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
               }
 
               <div class="astra-calcul-actions">
+                <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save(key)">Enregistrer</button>
                 @if (changed(key)) {
-                  <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save(key)">Enregistrer</button>
                   <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="cancel(key)">Annuler</button>
                 }
+                @if (info()?.key === key) { <small class="muted" role="status">{{ info()?.text }}</small> }
                 @if (p.origin === 'administration') {
                   <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reset(key)">Reprendre la valeur d’origine</button>
                 }
@@ -140,6 +141,7 @@ export class ParametresDuSiteSettings implements OnInit {
   protected readonly loaded = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly info = signal<{ key: string; text: string } | null>(null);
   protected readonly params = signal<Record<string, EffectiveParameter>>({});
   protected readonly draft = signal<Record<string, unknown>>({});
   protected readonly sections = computed(() => (this.draft()['bpm.tableauDeBord'] as DashboardSection[] | undefined) ?? []);
@@ -148,13 +150,15 @@ export class ParametresDuSiteSettings implements OnInit {
     void this.load();
   }
 
-  private async load() {
+  /** Relit les paramètres ; `keep` garde le brouillon des réglages non enregistrés (tous sauf celui qu'on vient d'écrire). */
+  private async load(keep?: string) {
     try {
       const all = await this.api.adminParameters();
       const keys = new Set(PARAMETRES_DU_SITE.flatMap((f) => f.keys));
       const params = Object.fromEntries(all.filter((p) => keys.has(p.key)).map((p) => [p.key, p]));
+      const before = this.draft();
       this.params.set(params);
-      this.draft.set(Object.fromEntries(Object.entries(params).map(([k, p]) => [k, structuredClone(p.value)])));
+      this.draft.set(Object.fromEntries(Object.entries(params).map(([k, p]) => [k, keep !== undefined && k !== keep && k in before ? before[k] : structuredClone(p.value)])));
       this.loaded.set(true);
     } catch (e) {
       this.error.set('Les paramètres n’ont pas pu être lus : ' + toApiError(e).message);
@@ -199,15 +203,16 @@ export class ParametresDuSiteSettings implements OnInit {
     this.setValue(key, structuredClone(this.params()[key]?.value));
   }
 
-  private async run(work: () => Promise<unknown>) {
+  private async run(key: string, work: () => Promise<unknown>) {
     this.busy.set(true);
     this.error.set(null);
     try {
       await work();
     } catch (e) {
+      this.info.set(null);
       this.error.set(toApiError(e).message);
     } finally {
-      await this.load().catch(() => undefined);
+      await this.load(key).catch(() => undefined);
       this.busy.set(false);
     }
   }
@@ -215,12 +220,14 @@ export class ParametresDuSiteSettings implements OnInit {
   protected save(key: string) {
     const p = this.params()[key];
     if (!p) return;
-    void this.run(() => this.api.setParameter(key, { value: this.draft()[key], expectedRevision: p.revision }));
+    if (!this.changed(key)) { this.info.set({ key, text: 'Aucun changement à enregistrer : modifie d’abord ce réglage.' }); return; }
+    this.info.set({ key, text: 'Enregistré.' });
+    void this.run(key, () => this.api.setParameter(key, { value: this.draft()[key], expectedRevision: p.revision }));
   }
 
   protected reset(key: string) {
     const p = this.params()[key];
     if (!p) return;
-    void this.run(() => this.api.resetParameter(key, p.revision));
+    void this.run(key, () => this.api.resetParameter(key, p.revision));
   }
 }

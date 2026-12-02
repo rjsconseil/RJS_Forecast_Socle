@@ -30,7 +30,20 @@ describe('onglet Formats', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelectorAll('select').length).toBe(2);
     expect(c.adjusted()).toBe(true);
+    // Chaque liste montre la valeur en place, et non son premier choix.
+    const [pct, sep] = Array.from(root.querySelectorAll('select'));
+    expect(pct.selectedOptions[0].textContent).toBe('1');
+    expect(sep.selectedOptions[0].textContent).toContain('Virgule');
+    pct.value = '2';
+    pct.dispatchEvent(new Event('change'));
+    expect(c.draft().pourcentageDecimales).toBe(2);
+    c.choose('pourcentageDecimales', 1);
+    c.choose('pourcentageDecimales', 9);
+    expect(c.draft().pourcentageDecimales).toBe(1);
     expect(c.changed()).toBe(false);
+    expect([...root.querySelectorAll('button')].some((b) => b.textContent?.includes('Enregistrer pour tout le site'))).toBe(true);
+    c.save(new Event('submit'));
+    expect(c.info()).toContain('Aucun changement');
     c.set('pourcentageDecimales', 0);
     expect(c.changed()).toBe(true);
     expect(c.origine(rows[0])).toBe('1');

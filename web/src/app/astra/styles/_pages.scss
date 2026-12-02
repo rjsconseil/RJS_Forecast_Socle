@@ -188,6 +188,20 @@
   --astra-wash: #{list.nth($reglage, 4)};
   --astra-keyline: #{list.nth($reglage, 5)};
   --app-focus-ring: #{list.nth($reglage, 6)};
+  /* Les jetons de section et des boutons pleins se résolvent ici, sur la page grise : posés plus haut (coquille), ils
+     visaient --astra-iris avant qu'il existe et restaient vides (bouton principal blanc sur fond transparent). */
+  --bpm-section-accent: var(--astra-iris);
+  --bpm-section-deep: var(--astra-link);
+  --bpm-section-soft: var(--astra-wash);
+  --bpm-section-line: var(--astra-keyline);
+  --bpm-link: var(--astra-link);
+  --app-accent: var(--astra-link);
+  --brand-solid: var(--astra-iris);
+  --space-solid: var(--astra-iris);
+  --page-marker: var(--astra-iris);
+  --btn-primary-surface: var(--astra-iris);
+  --btn-primary-hover: var(--astra-iris-hover);
+  --btn-primary-active: var(--astra-link);
   .astra-tools { justify-content: flex-end; }
   .astra-reglage-mark {
     display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 999px;

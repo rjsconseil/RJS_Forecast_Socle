@@ -88,8 +88,8 @@ const SENS: Record<PosteStandard['direction'], string> = { income: 'Entrée', ch
         <div class="astra-poste-add">
           <label for="poste-nouveau">Nouveau poste</label>
           <input id="poste-nouveau" type="text" maxlength="80" placeholder="Ex. Frais de garde" [value]="newLabel()" (input)="newLabel.set($any($event.target).value)" />
-          <select aria-label="Sens du nouveau poste" [value]="newDirection()" (change)="newDirection.set($any($event.target).value)">
-            <option value="charge">Dépense</option><option value="income">Entrée</option>
+          <select aria-label="Sens du nouveau poste" (change)="newDirection.set($any($event.target).value)">
+            <option value="charge" [selected]="newDirection() === 'charge'">Dépense</option><option value="income" [selected]="newDirection() === 'income'">Entrée</option>
           </select>
           <button type="button" class="btn btn-secondary" [disabled]="!newLabel().trim()" (click)="add()">Ajouter</button>
         </div>
@@ -117,11 +117,8 @@ const SENS: Record<PosteStandard['direction'], string> = { income: 'Entrée', ch
         }
 
         <div class="astra-calcul-actions">
-          @if (changed()) {
-            <button type="submit" class="btn btn-primary" [disabled]="busy()">Enregistrer pour tout le site</button>
-          } @else {
-            <small class="muted">Change une liste pour l’enregistrer sur tout le site.</small>
-          }
+          <button type="submit" class="btn btn-primary" [disabled]="busy()">Enregistrer pour tout le site</button>
+          @if (info()) { <small class="muted" role="status">{{ info() }}</small> }
           @if (adjusted()) {
             <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reset()">Reprendre les listes d’origine</button>
           }
@@ -136,6 +133,7 @@ export class ListesStandardSettings implements OnInit {
   protected readonly loaded = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly info = signal<string | null>(null);
   private readonly params = signal<Record<string, EffectiveParameter>>({});
   private readonly savedPostes = signal<PosteStandard[]>([]);
   private readonly savedEssentials = signal<string[]>([]);
@@ -213,6 +211,7 @@ export class ListesStandardSettings implements OnInit {
     try {
       await work();
       await this.load();
+      this.info.set('Enregistré pour tout le site.');
     } catch (e) {
       this.error.set(toApiError(e).message);
       await this.load().catch(() => undefined);
@@ -223,6 +222,8 @@ export class ListesStandardSettings implements OnInit {
 
   protected save(event: Event) {
     event.preventDefault();
+    if (!this.changed()) { this.info.set('Aucun changement à enregistrer : modifie d’abord une liste.'); return; }
+    this.info.set(null);
     if (this.postes().some((p) => !p.label.trim())) {
       this.error.set('Chaque poste a un libellé.');
       return;

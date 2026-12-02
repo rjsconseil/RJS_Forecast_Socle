@@ -3,6 +3,19 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : onglet Paramètres du site du Réglage du site — 2 décembre 2026
+
+Évolution en **mode socle** (Réglage du site). Deuxième étape pour réunir tout le paramétrage sur cette page.
+- Nouvel onglet **Réglage du site › Paramètres du site** : types de profil (libellés), verrou du cycle suivant,
+  titres des sections du tableau de bord (avec les chiffres qu'elles montrent), et pour chaque calendrier sa vue
+  d'ouverture et ses éléments affichés ; un lien mène aux réglages de la navigation. Chaque réglage dit s'il est
+  d'origine ou réglé ici, s'enregistre seul et peut reprendre sa valeur d'origine.
+- Aucun changement d'API : l'onglet écrit les paramètres existants du grand noyau.
+- Correction (signalée par Roosevelt) : le bouton « Enregistrer » était invisible sur toutes les pages du Réglage du
+  site (texte blanc sur fond transparent : les jetons de couleur des boutons se résolvaient à vide sur la page grise).
+  Ils sont maintenant posés sur la page elle-même. Le bouton reste toujours affiché et dit s'il n'y a rien à
+  enregistrer ; chaque liste déroulante montre la valeur en place (et non son premier choix).
+
 ## Grand noyau (socle) : onglet Listes standard du Réglage du site — 2 décembre 2026
 
 Évolution en **mode socle** (Réglage du site). Première étape pour réunir tout le paramétrage sur cette page.
