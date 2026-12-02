@@ -3,6 +3,20 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Calculs de base, tous les calculs du site avec leurs occurrences — 2 décembre 2026
+
+Évolution en **mode socle** (Réglage du site), à la demande de Roosevelt : la page Calculs de base est la raison
+d'être du Réglage du site, elle réunit maintenant tous les calculs.
+- **Réglage du site › Calculs de base** montre tous les calculs du site (et non plus seulement ceux repris deux
+  fois), rangés par famille. Chacun dit son **nombre d'occurrences** (pages qui l'affichent + calculs qui le
+  reprennent), avec en replié la ou les pages et les calculs où il se retrouve, et sa **source** (« données
+  saisies » quand la formule ne lit que des données, « autres calculs » quand elle en reprend). Recherche (sans
+  accents) et filtre : tous, repris au moins deux fois, par source. La liste des périodes montre la période en cours.
+- L'onglet « Chiffres clés » prévu est fondu dans Calculs de base (même contenu) : son adresse y mène.
+- API : `GET /api/admin/calculs-de-base` renvoie tous les calculs avec `source`, `occurrences` et `repris` ; un
+  calcul impossible à évaluer renvoie une évaluation complète (nom, formule, paramètre) au lieu d'un objet partiel.
+- Photo du contrat du grand noyau mise à jour (trois champs du type `CalculDeBase`).
+
 ## Grand noyau (socle) : onglet Paramètres du site du Réglage du site — 2 décembre 2026
 
 Évolution en **mode socle** (Réglage du site). Deuxième étape pour réunir tout le paramétrage sur cette page.

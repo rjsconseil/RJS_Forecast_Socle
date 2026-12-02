@@ -48,6 +48,34 @@ export default {
       };
     }
 
+    /**
+     * Les calculs du moteur avec leurs pages, leurs reprises, leur nom réglable et leur évaluation sur la période.
+     * `occurrences` compte les pages qui l'affichent et les calculs qui le reprennent ; `repris` dit s'il apparaît au
+     * moins deux fois. Sa source est « donnees » quand sa formule ne lit que des données saisies, « chiffres » quand
+     * elle reprend d'autres calculs.
+     */
+    function chiffresDuSite(ctx, { periodKey } = {}) {
+      const state = socle.stateOf(ctx);
+      const rows = [...metrics.metrics.keys()].map((key) => metricRow(state, key));
+      const reusedBy = (key) => rows.filter((r) => r.key !== key && r.references.includes(key)).map((r) => ({ key: r.key, label: r.label }));
+      const mctx = metricContext(state, om.requireUser(state, ctx), { periodKey });
+      const chiffres = rows
+        .map((row) => {
+          const usages = metrics.usagesOf(row.key);
+          const reprises = reusedBy(row.key);
+          const source = row.references.some((r) => metrics.metrics.has(r)) ? 'chiffres' : 'donnees';
+          const occurrences = usages.length + reprises.length;
+          return { ...row, usages, reusedBy: reprises, source, occurrences, repris: occurrences >= 2 };
+        })
+        .map((row) => {
+          const label = parameters.effective(state, METRIC_LABEL_PREFIX + row.key);
+          let evaluation = null;
+          try { evaluation = metrics.evaluate(mctx, row.key); } catch (error) { evaluation = { key: row.key, label: row.label, unit: row.unit, decimals: row.decimals, status: 'unavailable', unavailableReason: error.message, value: null, formula: row.formula, explanation: '', inputs: [], period: mctx.period ?? null, parameter: { ...row.parameter, isDefault: row.parameter.origin !== 'administration' } }; }
+          return { ...row, labelParameter: { key: label.key, revision: label.revision, origin: label.origin, updatedAt: label.updatedAt }, evaluation };
+        });
+      return { period: mctx.period ?? null, chiffres, references: metrics.catalog() };
+    }
+
     return {
       metricContext,
       modules: () => socle.registry.describe(),
@@ -72,26 +100,13 @@ export default {
       },
 
       /**
-       * Calculs de base : les calculs utilisés plus d'une fois dans le site (affichés sur plusieurs pages, ou repris
-       * dans d'autres formules). Pour chacun : son nom technique, son libellé (renommable), sa formule (modifiable),
-       * les pages qui l'affichent, les calculs qui le reprennent, et son évaluation sur la période avec ses données sources.
+       * Calculs de base : tous les calculs du site, rangés par famille. Pour chacun : son nom technique, son libellé
+       * (renommable), sa formule (modifiable), sa source, ses occurrences (pages qui l'affichent et calculs qui le
+       * reprennent) et son évaluation sur la période avec ses données sources.
        */
       calculsDeBase(ctx, { periodKey } = {}) {
-        const state = socle.stateOf(ctx);
-        const keys = [...metrics.metrics.keys()];
-        const rows = keys.map((key) => metricRow(state, key));
-        const reusedBy = (key) => rows.filter((r) => r.key !== key && r.references.includes(key)).map((r) => ({ key: r.key, label: r.label }));
-        const mctx = metricContext(state, om.requireUser(state, ctx), { periodKey });
-        const calculs = rows
-          .map((row) => ({ ...row, usages: metrics.usagesOf(row.key), reusedBy: reusedBy(row.key) }))
-          .filter((row) => row.usages.length + row.reusedBy.length >= 2)
-          .map((row) => {
-            const label = parameters.effective(state, METRIC_LABEL_PREFIX + row.key);
-            let evaluation = null;
-            try { evaluation = metrics.evaluate(mctx, row.key); } catch (error) { evaluation = { status: 'unavailable', unavailableReason: error.message, value: null, inputs: [] }; }
-            return { ...row, labelParameter: { key: label.key, revision: label.revision, origin: label.origin, updatedAt: label.updatedAt }, evaluation };
-          });
-        return { period: mctx.period ?? null, calculs, functions: FORMULA_FUNCTIONS, references: metrics.catalog() };
+        const { period, chiffres, references } = chiffresDuSite(ctx, { periodKey });
+        return { period, calculs: chiffres, functions: FORMULA_FUNCTIONS, references };
       },
 
       /** Formats des chiffres pour tout le site (Réglage du site › Formats). Lecture ouverte : le site les lit au démarrage. */

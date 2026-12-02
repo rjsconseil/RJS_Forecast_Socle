@@ -258,27 +258,27 @@ test('valeur inconnue : null avec la raison, jamais 0', async () => {
   assert.equal(socle.modules.bpm.dashboard(ctx).figures['bpm.patrimoineConstitue'].value, 0);
 });
 
-test('calculs de base : seuls les calculs repris au moins deux fois, avec pages, reprises et données sources', async () => {
+test('calculs de base : tous les calculs, avec occurrences, pages, reprises, source et données sources', async () => {
   const { socle, ctx, ids } = await scenario();
   const admin = socle.modules.administration;
   const r = admin.calculsDeBase(ctx, {});
   assert.equal(r.period.key, '2026-11');
-  assert.ok(r.calculs.length > 0);
-  for (const c of r.calculs) assert.ok(c.usages.length + c.reusedBy.length >= 2, c.key);
+  assert.deepEqual(r.calculs.map((c) => c.key).sort(), [...socle.metrics.metrics.keys()].sort());
+  for (const c of r.calculs) {
+    assert.equal(c.occurrences, c.usages.length + c.reusedBy.length, c.key);
+    assert.equal(c.repris, c.occurrences >= 2, c.key);
+    assert.equal(c.source === 'chiffres', c.references.some((x) => socle.metrics.metrics.has(x)), c.key);
+    assert.ok(c.evaluation?.parameter, c.key);
+  }
   const recu = r.calculs.find((c) => c.key === 'bpm.revenus');
-  assert.ok(recu, 'bpm.revenus est repris ailleurs');
+  assert.equal(recu.source, 'donnees');
+  assert.ok(recu.repris);
   assert.ok(recu.usages.every((u) => u.page.startsWith('/bpm-astra') && u.label));
   assert.ok(recu.reusedBy.some((x) => x.key === 'bpm.resultatPeriode'));
   assert.equal(recu.evaluation.value, 3000);
   assert.deepEqual(recu.evaluation.inputs[0].sources.map((s) => s.id), [ids.salaire]);
   assert.equal(recu.labelParameter.key, 'metric-label.bpm.revenus');
-  // Un calcul affiché une seule fois et repris nulle part n'est pas un calcul de base.
-  const all = admin.metricCatalog(ctx).metrics.map((m) => m.key);
-  const rare = all.filter((k) => !r.calculs.some((c) => c.key === k));
-  for (const k of rare) {
-    const reusedBy = all.filter((o) => o !== k && admin.metric(ctx, o).references.includes(k)).length;
-    assert.ok(socle.metrics.usagesOf(k).length + reusedBy < 2, k);
-  }
+  assert.equal(r.calculs.find((c) => c.key === 'bpm.resultatPeriode').source, 'chiffres');
   // Les noms d'administration des libellés ne se mélangent pas aux paramètres.
   assert.ok(!admin.parameters(ctx).some((p) => p.key.startsWith('metric-label.')));
 });
@@ -295,3 +295,4 @@ test('calculs de base : le nom se change une fois pour tout le site, puis revien
   await admin.resetParameter('metric-label.bpm.revenus', { expectedRevision: 1 });
   assert.equal(fig(socle, ctx, 'bpm.revenus').label, 'Reçu');
 });
+

@@ -46,6 +46,7 @@ import { REGLAGE_DU_SITE_ONGLETS, REGLAGE_DU_SITE_URL } from '../../platform/reg
         <astra-listes-standard />
       } @else if (onglet === 'parametres') {
         <astra-parametres-du-site />
+
       } @else {
       <section class="astra-reglage-intro" aria-labelledby="reglage-role">
         <h2 id="reglage-role">À quoi sert cette page</h2>

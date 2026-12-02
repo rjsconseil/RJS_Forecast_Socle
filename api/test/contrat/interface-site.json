@@ -125,9 +125,12 @@
         "label: string",
         "labelParameter: { key: string; revision: number; origin: string; updatedAt: string | null; }",
         "module: string",
+        "occurrences: number",
         "parameter: { key: string; revision: number; origin: string; updatedAt: string | null; history: ParameterHistoryEntry[]; }",
         "references: string[]",
+        "repris: boolean",
         "reusedBy: { key: string; label: string; }[]",
+        "source: \"donnees\" | \"chiffres\"",
         "unit: MetricUnit",
         "usages: { page: string; label: string; }[]"
       ]

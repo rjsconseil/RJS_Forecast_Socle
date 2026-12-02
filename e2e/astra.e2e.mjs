@@ -152,7 +152,7 @@ try {
     check(await page.locator('.astra-nav').count() === 1, 'Réglage du site : le menu latéral de BPM-Astra a disparu');
     const grey = await page.evaluate(() => getComputedStyle(document.querySelector('astra-reglage')).getPropertyValue('--astra-iris').trim());
     check(grey === '#5d6574', `Réglage du site : teinte ${grey} au lieu du gris`);
-    // Calculs de base : l'onglet ouvre la liste des calculs repris plus d'une fois, chacun avec son nom technique,
+    // Calculs de base : l'onglet ouvre la liste de tous les calculs, chacun avec son nom technique,
     // les pages qui l'affichent et (dépliée) sa formule avec les données sources.
     await page.locator('astra-reglage .astra-tabs a', { hasText: 'Calculs de base' }).click();
     await page.waitForURL('**/bpm-astra/reglage-du-site/calculs');
@@ -165,6 +165,13 @@ try {
     check(await first.locator('.astra-calcul-uses li').count() >= 2, 'Calculs de base : pages et reprises du calcul absentes');
     await first.locator('details.astra-calcul-trace summary').click();
     check(await first.locator('app-calc-trace .ct-formula').count() === 1, 'Calculs de base : formule absente');
+    // Tous les calculs y sont, chacun avec son nombre d'occurrences ; ses pages sont en replié, la recherche filtre la liste.
+    check(/\d+ occurrences?|Aucune occurrence/.test(await first.locator('details.astra-calcul-where summary').textContent()), 'Calculs de base : nombre d’occurrences absent');
+    check(!(await first.locator('details.astra-calcul-where').evaluate(d => d.open)), 'Calculs de base : pages des occurrences dépliées d’emblée');
+    check(await page.locator('astra-calcul-de-base').filter({ hasText: 'Aucune occurrence' }).count() + await page.locator('astra-calcul-de-base').filter({ hasText: /\b1 occurrence\b/ }).count() >= 1, 'Calculs de base : les calculs repris moins de deux fois manquent');
+    await page.locator('#calculs-recherche').fill('zzz-introuvable');
+    check(await page.locator('astra-calcul-de-base').count() === 0, 'Calculs de base : la recherche ne filtre pas');
+    await page.locator('#calculs-recherche').fill('');
     // Budget récurrent : les colonnes du tableau des entrées tombent pile sous celles des charges
     // (sur le premier profil qui a des entrées ET des charges récurrentes, dans un onglet à part).
     let aligned = null;
