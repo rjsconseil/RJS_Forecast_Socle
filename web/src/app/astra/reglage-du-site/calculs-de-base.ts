@@ -19,6 +19,39 @@ export function pageLink(page: string): string | null {
   return page.includes(':') ? null : page;
 }
 
+/** « 1 occurrence », « 3 occurrences », « Aucune occurrence ». */
+export function occurrencesText(n: number): string {
+  return n === 0 ? 'Aucune occurrence' : `${n} ${n > 1 ? 'occurrences' : 'occurrence'}`;
+}
+
+export type FiltreCalculs = 'tous' | 'repris' | 'donnees' | 'chiffres';
+
+export const FILTRES_CALCULS: { value: FiltreCalculs; label: string }[] = [
+  { value: 'tous', label: 'Tous les calculs' },
+  { value: 'repris', label: 'Repris au moins deux fois' },
+  { value: 'donnees', label: 'Calculés sur les données saisies' },
+  { value: 'chiffres', label: 'Calculés à partir d’autres calculs' },
+];
+
+/** Texte sans accents ni majuscules, pour chercher un calcul par son nom, son nom technique ou sa famille. */
+export function sansAccents(text: string): string {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+/** Les calculs retenus par la recherche et le filtre, rangés par famille (dans l'ordre du moteur). */
+export function familles(calculs: CalculDeBase[], recherche: string, filtre: FiltreCalculs): { famille: string; calculs: CalculDeBase[] }[] {
+  const q = sansAccents(recherche.trim());
+  const out = new Map<string, CalculDeBase[]>();
+  for (const c of calculs) {
+    if (filtre === 'repris' && !c.repris) continue;
+    if ((filtre === 'donnees' || filtre === 'chiffres') && c.source !== filtre) continue;
+    const famille = c.group ?? 'Autres calculs';
+    if (q && !sansAccents(`${c.label} ${c.defaultLabel} ${c.key} ${famille}`).includes(q)) continue;
+    out.set(famille, [...(out.get(famille) ?? []), c]);
+  }
+  return [...out].map(([famille, list]) => ({ famille, calculs: list }));
+}
+
 /**
  * Une carte par calcul de base : son nom (renommable), son nom technique, sa valeur sur la période, sa formule
  * avec les données sources (même affichage que l'administration des calculs), les pages qui l'affichent et
@@ -41,34 +74,42 @@ export function pageLink(page: string): string | null {
       </header>
       @if (c.description) { <p class="astra-calcul-desc">{{ c.description }}</p> }
 
-      <div class="astra-calcul-uses">
-        <div>
-          @if (c.usages.length) {
-            <h4>Affiché sur {{ c.usages.length }} {{ c.usages.length > 1 ? 'pages' : 'page' }}</h4>
-          } @else {
-            <h4>Affiché sur aucune page</h4>
-            <p class="muted">Il sert au calcul d’autres chiffres.</p>
-          }
-          <ul>
-            @for (u of c.usages; track u.page + u.label) {
-              <li>
-                @if (link(u.page); as href) { <a [routerLink]="href">{{ name(u.page) }}</a> } @else { {{ name(u.page) }} }
-                <span class="muted">sous « {{ u.label }} »</span>
-              </li>
-            }
-          </ul>
-        </div>
-        @if (c.reusedBy.length) {
+      <p class="astra-calcul-tags">
+        <span class="astra-poste-tag">{{ c.source === 'donnees' ? 'Source : données saisies' : 'Source : autres calculs' }}</span>
+      </p>
+
+      <details class="astra-calcul-where">
+        <summary>{{ occurrences(c.occurrences) }}
+          <span class="muted">· {{ c.usages.length }} {{ c.usages.length > 1 ? 'pages' : 'page' }}, repris dans {{ c.reusedBy.length }} {{ c.reusedBy.length > 1 ? 'calculs' : 'calcul' }}</span></summary>
+        <div class="astra-calcul-uses">
           <div>
-            <h4>Repris dans {{ c.reusedBy.length }} {{ c.reusedBy.length > 1 ? 'calculs' : 'calcul' }}</h4>
-            <ul>
-              @for (r of c.reusedBy; track r.key) {
-                <li><a [href]="'#calcul-' + r.key" (click)="goTo($event, r.key)">{{ r.label }}</a> <code>{{ r.key }}</code></li>
-              }
-            </ul>
+            @if (c.usages.length) {
+              <h4>Affiché sur {{ c.usages.length }} {{ c.usages.length > 1 ? 'pages' : 'page' }}</h4>
+              <ul>
+                @for (u of c.usages; track u.page + u.label) {
+                  <li>
+                    @if (link(u.page); as href) { <a [routerLink]="href">{{ name(u.page) }}</a> } @else { {{ name(u.page) }} }
+                    <span class="muted">sous « {{ u.label }} »</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <h4>Affiché sur aucune page</h4>
+              <small class="muted">Il sert au calcul d’autres chiffres.</small>
+            }
           </div>
-        }
-      </div>
+          @if (c.reusedBy.length) {
+            <div>
+              <h4>Repris dans {{ c.reusedBy.length }} {{ c.reusedBy.length > 1 ? 'calculs' : 'calcul' }}</h4>
+              <ul>
+                @for (r of c.reusedBy; track r.key) {
+                  <li><a [href]="'#calcul-' + r.key" (click)="goTo($event, r.key)">{{ r.label }}</a> <code>{{ r.key }}</code></li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      </details>
 
       <form class="astra-calcul-rename" (submit)="rename($event)">
         <label [for]="'calcul-nom-' + c.key">Nom du calcul</label>
@@ -131,6 +172,7 @@ export class CalculDeBaseCard {
   });
   protected readonly name = pageName;
   protected readonly link = pageLink;
+  protected readonly occurrences = occurrencesText;
 
   protected goTo(event: Event, key: string) {
     const el = document.getElementById('calcul-' + key);
@@ -196,7 +238,10 @@ export class CalculDeBaseCard {
   }
 }
 
-/** Onglet « Calculs de base » du Réglage du site : la liste des calculs repris plus d'une fois, sur une période. */
+/**
+ * Onglet « Calculs de base » du Réglage du site : tous les calculs du site, rangés par famille, sur une période.
+ * Chacun dit son nombre d'occurrences ; les pages et les calculs où il apparaît sont en replié.
+ */
 @Component({
   selector: 'astra-calculs-de-base',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -204,16 +249,23 @@ export class CalculDeBaseCard {
   template: `
     <section class="astra-reglage-intro" aria-labelledby="calculs-role">
       <h2 id="calculs-role">Calculs de base</h2>
-      <p>Chaque calcul utilisé à l’identique plus d’une fois dans le site, sur une même page ou sur plusieurs. Il porte un nom
-        technique fixe, pour en parler sans ambiguïté, et un nom affiché que tu peux changer. Sa formule et les données sources
-        sont montrées sur la période choisie ; la modifier ici la change partout où le calcul apparaît.</p>
+      <p>Tous les calculs du site, rangés par famille. Chacun porte un nom technique fixe, pour en parler sans ambiguïté,
+        et un nom affiché que tu peux changer. Son nombre d’occurrences compte les pages qui l’affichent et les calculs qui
+        le reprennent : déplie-le pour les voir. Sa formule et les données sources sont montrées sur la période choisie ;
+        la modifier ici la change partout où le calcul apparaît.</p>
       <div class="astra-calculs-tools">
         <label for="calculs-periode">Période</label>
         <select id="calculs-periode" (change)="choosePeriod($any($event.target).value)">
           @if (!periods().length) { <option value="">{{ data()?.period?.label ?? 'Période en cours' }}</option> }
           @for (p of periods(); track p.key) { <option [value]="p.key" [selected]="p.key === periodKey()">{{ p.label }}</option> }
         </select>
-        @if (data(); as d) { <span class="muted">{{ d.calculs.length }} calculs de base</span> }
+        <label for="calculs-filtre">Afficher</label>
+        <select id="calculs-filtre" (change)="filtre.set($any($event.target).value)">
+          @for (f of filtres; track f.value) { <option [value]="f.value" [selected]="f.value === filtre()">{{ f.label }}</option> }
+        </select>
+        <label for="calculs-recherche">Chercher</label>
+        <input id="calculs-recherche" type="search" placeholder="Nom ou famille" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        @if (data(); as d) { <span class="muted" role="status">{{ compte() }} sur {{ d.calculs.length }} calculs</span> }
       </div>
     </section>
 
@@ -221,24 +273,34 @@ export class CalculDeBaseCard {
       <p class="astra-calcul-error" role="alert">{{ error() }}</p>
     } @else if (!data()) {
       <p class="muted" role="status">Chargement des calculs…</p>
+    } @else if (!groupes().length) {
+      <p class="muted">Aucun calcul ne correspond à ta recherche.</p>
     } @else {
-      <nav class="astra-calculs-index" aria-label="Sommaire des calculs de base">
-        @for (c of data()!.calculs; track c.key) { <a [href]="'#calcul-' + c.key" (click)="goTo($event, c.key)">{{ c.label }}</a> }
+      <nav class="astra-calculs-index" aria-label="Familles de calculs">
+        @for (g of groupes(); track g.famille) { <a [href]="'#famille-' + $index" (click)="goTo($event, 'famille-' + $index)">{{ g.famille }} ({{ g.calculs.length }})</a> }
       </nav>
-      <div class="astra-calculs-list">
-        @for (c of data()!.calculs; track c.key) {
-          <astra-calcul-de-base [calcul]="c" [periodKey]="periodKey()" [changed]="reload" />
-        }
-      </div>
+      @for (g of groupes(); track g.famille) {
+        <h3 class="astra-param-famille" [id]="'famille-' + $index">{{ g.famille }}</h3>
+        <div class="astra-calculs-list">
+          @for (c of g.calculs; track c.key) {
+            <astra-calcul-de-base [calcul]="c" [periodKey]="periodKey()" [changed]="reload" />
+          }
+        </div>
+      }
     }
   `,
 })
 export class CalculsDeBaseList implements OnInit {
   private readonly api = inject(Api);
+  protected readonly filtres = FILTRES_CALCULS;
   protected readonly data = signal<CalculsDeBase | null>(null);
   protected readonly periods = signal<Period[]>([]);
   protected readonly periodKey = signal<string | undefined>(undefined);
   protected readonly error = signal<string | null>(null);
+  protected readonly recherche = signal('');
+  protected readonly filtre = signal<FiltreCalculs>('tous');
+  protected readonly groupes = computed(() => familles(this.data()?.calculs ?? [], this.recherche(), this.filtre()));
+  protected readonly compte = computed(() => this.groupes().reduce((n, g) => n + g.calculs.length, 0));
 
   protected readonly reload = async () => {
     try {
@@ -247,7 +309,7 @@ export class CalculsDeBaseList implements OnInit {
       if (!this.periodKey() && d.period) this.periodKey.set(d.period.key);
       this.error.set(null);
     } catch (e) {
-      this.error.set(toApiError(e).message);
+      this.error.set('Les calculs n’ont pas pu être lus : ' + toApiError(e).message);
     }
   };
 
@@ -257,7 +319,7 @@ export class CalculsDeBaseList implements OnInit {
       const { periods } = await this.api.metricPeriods();
       this.periods.set(periods);
     } catch {
-      // Sans liste des périodes, le calcul reste montré sur la période en cours.
+      // Sans liste des périodes, les calculs restent montrés sur la période en cours.
     }
   }
 
@@ -266,8 +328,8 @@ export class CalculsDeBaseList implements OnInit {
     void this.reload();
   }
 
-  protected goTo(event: Event, key: string) {
-    const el = document.getElementById('calcul-' + key);
+  protected goTo(event: Event, id: string) {
+    const el = document.getElementById(id);
     if (!el) return;
     event.preventDefault();
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });

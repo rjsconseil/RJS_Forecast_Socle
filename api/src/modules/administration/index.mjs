@@ -49,11 +49,12 @@ export default {
     }
 
     /**
-     * Les chiffres du moteur avec leurs pages, leurs reprises, leur nom réglable et leur évaluation sur la période.
-     * Un chiffre est un « calcul de base » quand il est affiché ou repris au moins deux fois ; sa source est
-     * « données » quand sa formule ne lit que des données saisies, « chiffres » quand elle reprend d'autres chiffres.
+     * Les calculs du moteur avec leurs pages, leurs reprises, leur nom réglable et leur évaluation sur la période.
+     * `occurrences` compte les pages qui l'affichent et les calculs qui le reprennent ; `repris` dit s'il apparaît au
+     * moins deux fois. Sa source est « donnees » quand sa formule ne lit que des données saisies, « chiffres » quand
+     * elle reprend d'autres calculs.
      */
-    function chiffresDuSite(ctx, { periodKey, onlyBase = false } = {}) {
+    function chiffresDuSite(ctx, { periodKey } = {}) {
       const state = socle.stateOf(ctx);
       const rows = [...metrics.metrics.keys()].map((key) => metricRow(state, key));
       const reusedBy = (key) => rows.filter((r) => r.key !== key && r.references.includes(key)).map((r) => ({ key: r.key, label: r.label }));
@@ -63,9 +64,9 @@ export default {
           const usages = metrics.usagesOf(row.key);
           const reprises = reusedBy(row.key);
           const source = row.references.some((r) => metrics.metrics.has(r)) ? 'chiffres' : 'donnees';
-          return { ...row, usages, reusedBy: reprises, source, calculDeBase: usages.length + reprises.length >= 2 };
+          const occurrences = usages.length + reprises.length;
+          return { ...row, usages, reusedBy: reprises, source, occurrences, repris: occurrences >= 2 };
         })
-        .filter((row) => !onlyBase || row.calculDeBase)
         .map((row) => {
           const label = parameters.effective(state, METRIC_LABEL_PREFIX + row.key);
           let evaluation = null;
@@ -99,22 +100,13 @@ export default {
       },
 
       /**
-       * Calculs de base : les calculs utilisés plus d'une fois dans le site (affichés sur plusieurs pages, ou repris
-       * dans d'autres formules). Pour chacun : son nom technique, son libellé (renommable), sa formule (modifiable),
-       * les pages qui l'affichent, les calculs qui le reprennent, et son évaluation sur la période avec ses données sources.
+       * Calculs de base : tous les calculs du site, rangés par famille. Pour chacun : son nom technique, son libellé
+       * (renommable), sa formule (modifiable), sa source, ses occurrences (pages qui l'affichent et calculs qui le
+       * reprennent) et son évaluation sur la période avec ses données sources.
        */
       calculsDeBase(ctx, { periodKey } = {}) {
-        const { period, chiffres, references } = chiffresDuSite(ctx, { periodKey, onlyBase: true });
-        return { period, calculs: chiffres, functions: FORMULA_FUNCTIONS, references };
-      },
-
-      /**
-       * Chiffres clés : chaque chiffre du site, nommé, avec sa source (données saisies ou autres chiffres), sa formule,
-       * les pages qui l'affichent, les chiffres qui le reprennent et sa valeur sur la période avec ses données sources.
-       */
-      chiffresCles(ctx, { periodKey } = {}) {
         const { period, chiffres, references } = chiffresDuSite(ctx, { periodKey });
-        return { period, chiffres, functions: FORMULA_FUNCTIONS, references };
+        return { period, calculs: chiffres, functions: FORMULA_FUNCTIONS, references };
       },
 
       /** Formats des chiffres pour tout le site (Réglage du site › Formats). Lecture ouverte : le site les lit au démarrage. */
@@ -170,7 +162,6 @@ export default {
       ['PUT', '/api/admin/parameters/:key', ({ params, body }) => s.setParameter(params.key, body)],
       ['POST', '/api/admin/parameters/:key/reset', ({ params, body }) => s.resetParameter(params.key, body)],
       ['GET', '/api/admin/calculs-de-base', ({ ctx, query }) => s.calculsDeBase(ctx, { periodKey: query.get('period') || undefined })],
-      ['GET', '/api/admin/chiffres-cles', ({ ctx, query }) => s.chiffresCles(ctx, { periodKey: query.get('period') || undefined })],
       ['GET', '/api/admin/formats', ({ ctx }) => s.formats(ctx)],
       ['GET', '/api/admin/metric-labels', ({ ctx }) => s.metricLabels(ctx)],
       ['GET', '/api/admin/metrics', ({ ctx }) => s.metricCatalog(ctx)],

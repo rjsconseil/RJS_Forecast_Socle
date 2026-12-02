@@ -16,9 +16,8 @@ export interface OngletReglage {
 
 export const REGLAGE_DU_SITE_ONGLETS: OngletReglage[] = [
   { slug: '', label: 'Vue d’ensemble', role: 'Ce que réunit le réglage du site.', pret: true },
-  { slug: 'calculs', label: 'Calculs de base', role: 'Les calculs repris plus d’une fois dans le site : leur nom, leur formule, les données sources et les pages qui les affichent.', pret: true },
+  { slug: 'calculs', label: 'Calculs de base', role: 'Tous les calculs du site, rangés par famille : leur nom, leur source, leur formule avec les données sources, et leurs occurrences (les pages qui les affichent, les calculs qui les reprennent).', pret: true },
   { slug: 'formats', label: 'Formats', role: 'Comment tout le site écrit ses montants (tableaux et saisies, grandes cartes et projections) et ses pourcentages.', pret: true },
   { slug: 'parametres', label: 'Paramètres du site', role: 'Les autres réglages du grand noyau : types de profil, verrou du cycle suivant, sections du tableau de bord et calendriers.', pret: true },
-  { slug: 'chiffres', label: 'Chiffres clés', role: 'Chaque chiffre du site, nommé, avec sa source (champ de la base ou calcul), sa formule et les pages qui l’affichent.', pret: true },
   { slug: 'listes', label: 'Listes standard', role: 'Les postes standard proposés à tous les profils et les postes dont les dépenses sont indispensables, tenus ici pour tout le site.', pret: true },
 ];

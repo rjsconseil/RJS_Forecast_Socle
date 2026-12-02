@@ -458,24 +458,17 @@ export interface CalculDeBase extends MetricDefinitionRow {
   reusedBy: { key: string; label: string }[];
   labelParameter: { key: string; revision: number; origin: string; updatedAt: string | null };
   evaluation: FigureEvaluation;
+  /** « donnees » : la formule ne lit que des données saisies ; « chiffres » : elle reprend d'autres calculs. */
+  source: 'donnees' | 'chiffres';
+  /** Pages qui l'affichent + calculs qui le reprennent. */
+  occurrences: number;
+  /** Au moins deux occurrences. */
+  repris: boolean;
 }
 
 export interface CalculsDeBase {
   period: Period | null;
   calculs: CalculDeBase[];
-  functions: string[];
-  references: FormulaReference[];
-}
-
-/** Un chiffre du site (Réglage du site › Chiffres clés) : sa source, et s'il est un calcul de base (repris au moins deux fois). */
-export interface ChiffreCle extends CalculDeBase {
-  source: 'donnees' | 'chiffres';
-  calculDeBase: boolean;
-}
-
-export interface ChiffresCles {
-  period: Period | null;
-  chiffres: ChiffreCle[];
   functions: string[];
   references: FormulaReference[];
 }

@@ -7,7 +7,6 @@
   ],
   "administration": [
     "GET /api/admin/calculs-de-base",
-    "GET /api/admin/chiffres-cles",
     "GET /api/admin/errors",
     "GET /api/admin/formats",
     "GET /api/admin/journal",
