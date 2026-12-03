@@ -10,7 +10,7 @@ test('seuils : valeurs d’origine, réglage global, garde-fous des jauges et re
   const { socle, reload } = await makeSocle();
   const admin = socle.modules.administration;
   const seuils = () => admin.seuils({}).seuils;
-  assert.deepEqual(seuils(), { jauges: { mid: 50, high: 75, near: 90 }, meteoOrage: 2, horizonPrevisions: 30, horizonObjectifs: 365, retardEcart: 25, epargneAtteinte: 100 });
+  assert.deepEqual(seuils(), { jauges: { mid: 50, high: 75, near: 90 }, meteoOrage: 2, horizonPrevisions: 30, horizonObjectifs: 365, retardEcart: 25, epargneAtteinte: 100, couleurs: { succes: '', attention: '', danger: '' } });
   const rev = (k) => admin.seuils({}).parameters.find((p) => p.key === k).revision;
 
   await rejects(admin.setParameter('seuil.jauges', { value: { mid: 80, high: 75, near: 90 }, expectedRevision: 0 }), 'VALIDATION');
@@ -48,4 +48,17 @@ test('seuils : les niveaux réglés colorent les plafonds, la météo suit le no
   assert.equal(weatherOf(sig('alert'), 1).key, 'orage');
   assert.equal(weatherRule(3)[0].when, 'Trois signaux en alerte ou plus.');
   assert.equal(weatherRule(1).some((r) => r.weather === 'nuages'), false);
+});
+
+test('couleurs des signaux : « #rrggbb » ou rien (couleur d’origine), réglées pour tout le site', async () => {
+  const { socle } = await makeSocle();
+  const admin = socle.modules.administration;
+  const p = () => admin.seuils({}).parameters.find((x) => x.key === 'couleur.signaux');
+  assert.equal(p().label, 'Couleurs des signaux');
+  assert.equal(socle.parameters.effective(socle.stateOf({}), 'couleur.signaux').group, 'Couleurs des signaux');
+  await rejects(admin.setParameter('couleur.signaux', { value: { succes: 'vert', attention: '', danger: '' }, expectedRevision: 0 }), 'VALIDATION');
+  await rejects(admin.setParameter('couleur.signaux', { value: { succes: '' }, expectedRevision: 0 }), 'VALIDATION');
+  await rejects(admin.setParameter('couleur.signaux', { value: { succes: '#12345', attention: '', danger: '' }, expectedRevision: 0 }), 'VALIDATION');
+  await admin.setParameter('couleur.signaux', { value: { succes: '#0a7f5a', attention: '', danger: '#C0392B' }, expectedRevision: 0 });
+  assert.deepEqual(admin.seuils({}).seuils.couleurs, { succes: '#0a7f5a', attention: '', danger: '#C0392B' });
 });

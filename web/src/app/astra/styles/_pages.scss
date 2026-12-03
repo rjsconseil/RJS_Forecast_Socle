@@ -376,6 +376,7 @@
     &[data-level='over'] { border-left-color: var(--cap-over, #b63248); }
     > span { font-weight: 600; color: var(--bpm-text); }
   }
+  .astra-param-couleur input[type='color'] { inline-size: 44px; block-size: 30px; padding: 2px; border: 1px solid var(--bpm-line); border-radius: 6px; background: var(--bpm-surface); cursor: pointer; }
   // Une colonne étroite : chaque poste sur deux lignes (le libellé, puis son sens, ses profils, la case et le bouton).
   @container reglages (min-width: 760px) {
     .astra-reglages-colonne .astra-poste { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 6px 10px;
