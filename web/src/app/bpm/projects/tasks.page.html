@@ -203,7 +203,7 @@
                             <span>Sans part de budget</span>
                           }
                           <span [class.is-over]="b.over"
-                            >Réglé <strong [bpmAmount]="b.paidCents" bpmFlow="expense">{{ b.paidCents | cents }}</strong></span
+                            >{{ 'champ.realizedCents' | chiffre }} <strong [bpmAmount]="b.paidCents" bpmFlow="expense">{{ b.paidCents | cents }}</strong></span
                           >
                           @if (b.engagedCents !== b.paidCents) {
                             <span>Engagé {{ b.engagedCents | cents }}</span>

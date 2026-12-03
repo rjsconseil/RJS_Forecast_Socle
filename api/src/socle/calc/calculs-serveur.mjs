@@ -117,9 +117,21 @@ function validateur(d) {
   };
 }
 
-/** Chaque calcul à formule devient un paramètre administré `calcul.<clé>`. */
+/** Nom affiché d'un calcul du serveur : paramètre administré `metric-label.<clé>`, comme une métrique du moteur. */
+export const CALCUL_LABEL_PREFIX = 'metric-label.';
+
+/** Chaque calcul à formule devient un paramètre administré `calcul.<clé>` ; chaque calcul a son nom réglable. */
 export function registerCalculsServeur(parameters) {
   for (const d of CALCULS.values()) {
+    parameters.register({
+      key: CALCUL_LABEL_PREFIX + d.key,
+      module: 'administration',
+      group: `Libellé · Calcul du serveur · ${d.famille}`,
+      label: `Libellé : ${d.label}`,
+      description: `Nom affiché du calcul ${d.key}, partout où le site le montre.`,
+      type: 'text',
+      default: d.label,
+    });
     if (d.sorte !== 'formule') continue;
     parameters.register({
       key: CALCUL_PARAM_PREFIX + d.key,

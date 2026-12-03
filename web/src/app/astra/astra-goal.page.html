@@ -33,7 +33,7 @@
     <form class="astra-cap" (submit)="$event.preventDefault(); save()" aria-labelledby="astra-cap-title">
       <h2 id="astra-cap-title" class="astra-visually-hidden">Mon cap</h2>
       <div class="astra-cap-start">
-        <span class="astra-cap-kicker">Point de départ</span>
+        <span class="astra-cap-kicker">{{ 'champ.openingStockCents' | chiffre }}</span>
         <strong class="astra-cap-figure">{{ h?.startCents | cents:'carte' }}</strong>
         <p>Patrimoine constaté au {{ h?.startDate | shortDate }}{{ h?.startPeriodKey ? ', dernier cycle clôturé' : '' }}. Le passé s’arrête là : la projection part de ce montant.</p>
         <a class="astra-text-link" routerLink="/bpm-astra/patrimoine" [queryParams]="ctx.carry()">Ouvrir mon patrimoine <span data-astra-icon="continuer" aria-hidden="true"></span></a>
@@ -167,8 +167,8 @@
         <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="projection" aria-hidden="true"></span><h2 id="astra-proj-marks">Repères de la projection</h2></div></div>
         <dl class="astra-marks">
           <div><dt>Apport par an</dt><dd>{{ pr!.annualContributionCents ?? null | cents:'carte' }}</dd></div>
-          <div><dt>Rendement réel</dt><dd>{{ k.realReturnPct | pct }} / an</dd></div>
-          <div><dt>Départ</dt><dd>{{ h?.startCents | cents:'carte' }}</dd></div>
+          <div><dt>{{ 'champ.realReturnPct' | chiffre }}</dt><dd>{{ k.realReturnPct | pct }} / an</dd></div>
+          <div><dt>{{ 'champ.startCents' | chiffre }}</dt><dd>{{ h?.startCents | cents:'carte' }}</dd></div>
           <div><dt>Effet de l’inflation sans rendement</dt><dd>−{{ k.erosionWithoutReturnCents | cents:'carte' }}</dd></div>
         </dl>
       </section>

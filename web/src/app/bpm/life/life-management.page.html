@@ -88,7 +88,7 @@
                         <small>Montants prévus du cycle</small>
                       </div>
                       <div>
-                        <dt>Écart au budget initial</dt>
+                        <dt>{{ 'champ.gapToInitialCents' | chiffre }}</dt>
                         <dd [class.is-deficit]="(f.gapToInitialCents ?? 0) < 0" [bpmAmount]="f.gapToInitialCents">{{ f.gapToInitialCents | signedCents }}</dd>
                         <small>Solde prévu − budget initial</small>
                       </div>
@@ -242,8 +242,8 @@
           <div class="life-due-filters" role="group" aria-label="Filtrer les échéances">
             <button type="button" [attr.aria-pressed]="dueFilter() === 'all'" (click)="dueFilter.set('all')"><span>Toutes</span><strong>{{ dueQueue().length }}</strong><small>Échéances ouvertes</small></button>
             <button type="button" [attr.aria-pressed]="dueFilter() === 'late'" (click)="dueFilter.set('late')" [class.has-late]="dueStats().late > 0"><span>En retard</span><strong>{{ dueStats().late }}</strong><small>À vérifier en priorité</small></button>
-            <button type="button" [attr.aria-pressed]="dueFilter() === 'income'" (click)="dueFilter.set('income')"><span>À recevoir</span><strong [bpmAmount]="dueStats().incomeCents" bpmFlow="income">{{ dueStats().incomeCents | cents }}</strong><small>{{ dueStats().incomeCount }} entrée(s) attendue(s)</small></button>
-            <button type="button" [attr.aria-pressed]="dueFilter() === 'charge'" (click)="dueFilter.set('charge')"><span>À payer</span><strong [bpmAmount]="dueStats().chargeCents" bpmFlow="expense">{{ dueStats().chargeCents | cents }}</strong><small>{{ dueStats().chargeCount }} dépense(s) prévue(s)</small></button>
+            <button type="button" [attr.aria-pressed]="dueFilter() === 'income'" (click)="dueFilter.set('income')"><span>{{ 'bpm.resteARecevoir' | chiffre }}</span><strong [bpmAmount]="dueStats().incomeCents" bpmFlow="income">{{ dueStats().incomeCents | cents }}</strong><small>{{ dueStats().incomeCount }} entrée(s) attendue(s)</small></button>
+            <button type="button" [attr.aria-pressed]="dueFilter() === 'charge'" (click)="dueFilter.set('charge')"><span>{{ 'bpm.resteAPayer' | chiffre }}</span><strong [bpmAmount]="dueStats().chargeCents" bpmFlow="expense">{{ dueStats().chargeCents | cents }}</strong><small>{{ dueStats().chargeCount }} dépense(s) prévue(s)</small></button>
           </div>
           <div class="life-due-search"><label>Retrouver une échéance<input type="search" placeholder="Libellé, projet ou poste…" [value]="dueSearch()" (input)="dueSearch.set($any($event.target).value)" /></label><p role="status">{{ filteredDue().length }} sur {{ dueQueue().length }} échéances · retards en premier</p>@if (dueFilter() !== 'all' || dueSearch()) { <button class="btn btn-secondary small" type="button" (click)="clearDueFilters()">Tout afficher</button> }</div>
           <p class="bpm-note">« Reçu » ou « Payé » utilise la date du jour et le montant prévu. Pour corriger une date, un montant ou un rattachement, cliquez sur le libellé.</p>

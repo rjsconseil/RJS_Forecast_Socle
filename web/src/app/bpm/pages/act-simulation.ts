@@ -5,6 +5,7 @@ import { BpmApi } from '../data/bpm-api.service';
 import { Cadence } from '../data/bpm-models';
 import { CentsPipe, parseAmount, percentText, SignedCentsPipe } from '../../core/format';
 import { bpmLoader, BpmPageContext, BpmSeriesChart, BpmState, ChartSeries } from '../ui';
+import { FigureLabelPipe } from '../../core/figure-labels';
 
 const CADENCE_TEXT: Record<string, string> = { weekly: 'semaine', monthly: 'mois', yearly: 'année' };
 
@@ -17,7 +18,7 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
  */
 @Component({
   selector: 'bpm-act-simulation',
-  imports: [BpmAmount, BpmRouterLink, BpmState, BpmSeriesChart, CentsPipe, SignedCentsPipe],
+  imports: [FigureLabelPipe, BpmAmount, BpmRouterLink, BpmState, BpmSeriesChart, CentsPipe, SignedCentsPipe],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss'],
   template: `
     <section class="bv-card" aria-labelledby="bp-sim-title" data-ui-pattern="panel">
@@ -88,7 +89,7 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
               <dl class="bpm-recap">
                 <div><dt>Horizon</dt><dd>{{ p.hypotheses.horizonYears }} an(s)</dd></div>
                 <div><dt>Rendement annuel</dt><dd>{{ pct(p.hypotheses.ratePct) }}</dd></div>
-                <div><dt>Inflation</dt><dd>{{ pct(p.hypotheses.inflationPct) }} ({{ p.hypotheses.inflationSource }})</dd></div>
+                <div><dt>{{ 'champ.inflationPct' | chiffre }}</dt><dd>{{ pct(p.hypotheses.inflationPct) }} ({{ p.hypotheses.inflationSource }})</dd></div>
                 <div><dt>Apport de base</dt><dd [bpmAmount]="p.hypotheses.contributionCents">{{ p.hypotheses.contributionCents | signedCents }} par {{ cadenceText() }} — {{ p.hypotheses.contributionSource }}</dd></div>
                 <div><dt>Effort simulé</dt><dd [bpmAmount]="(p.hypotheses.extraCents ?? 0)">{{ (p.hypotheses.extraCents ?? 0) | signedCents }} par {{ cadenceText() }}</dd></div>
                 <div><dt>Stock de départ</dt><dd [bpmAmount]="p.hypotheses.startCents">{{ p.hypotheses.startCents === null ? 'À renseigner' : (p.hypotheses.startCents | cents) }}</dd></div>
@@ -97,7 +98,7 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
 
             @if (!savingsProjection()) { <section class="adopt" aria-labelledby="bp-adopt-title">
               <h3 id="bp-adopt-title">Retenir ce scénario</h3>
-              <p>Apport proposé : <strong [bpmAmount]="p.hypotheses.proposedContributionCents ?? p.hypotheses.contributionCents ?? 0">{{ p.hypotheses.proposedContributionCents ?? p.hypotheses.contributionCents ?? 0 | cents }}</strong> par {{ cadenceText() }}.</p>
+              <p>{{ 'champ.proposedContributionCents' | chiffre }} : <strong [bpmAmount]="p.hypotheses.proposedContributionCents ?? p.hypotheses.contributionCents ?? 0">{{ p.hypotheses.proposedContributionCents ?? p.hypotheses.contributionCents ?? 0 | cents }}</strong> par {{ cadenceText() }}.</p>
               <p class="bpm-help">Relisez les hypothèses avant de les enregistrer. Cette action ajuste la projection ; elle ne crée ni dépense ni transfert.</p>
               <button type="button" class="btn btn-secondary" [disabled]="sim.loading() || !!sim.error()" (click)="adopt()">Reprendre cet apport dans les hypothèses</button>
             </section> }

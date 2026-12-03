@@ -33,6 +33,7 @@
     "controle:couleurs": "node scripts/controle-couleurs.mjs",
     "controle:formats": "node scripts/controle-formats.mjs",
     "controle:listes": "node scripts/controle-listes.mjs",
+    "controle:noms": "node scripts/controle-noms.mjs",
     "controle:pilotage": "node scripts/controle-pilotage.mjs",
     "vocabulaire": "node scripts/vocabulaire.mjs",
     "contrat": "node scripts/contrat-socle.mjs",

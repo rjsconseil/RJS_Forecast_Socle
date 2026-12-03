@@ -5,6 +5,7 @@ import { CalculsDeBase, ControleEcrans, Period } from '../../core/models';
 import { CalculDeBaseCard, familles, FILTRES_CALCULS, type FiltreCalculs } from '../reglage-du-site/calculs-de-base';
 import { ReglagesControleEcrans } from './controle-ecrans';
 import { confierRail } from './reglages-rail';
+import { FigureLabelPipe } from '../../core/figure-labels';
 
 /** Chiffres de la bande d'en-tête des calculs de base. */
 export function chiffresDesCalculs(d: CalculsDeBase | null) {
@@ -30,7 +31,7 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
 @Component({
   selector: 'astra-reglages-calculs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CalculDeBaseCard, ReglagesControleEcrans, PercentPipe],
+  imports: [FigureLabelPipe, CalculDeBaseCard, ReglagesControleEcrans, PercentPipe],
   template: `
     <div class="astra-page astra-reglages-page">
       @let k = chiffres();
@@ -48,7 +49,7 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
         @if (controle(); as c) {
           <div class="astra-kpi-group">
             <div class="astra-kpi" [attr.data-state]="c.totaux.calculs ? 'warning' : null"><span>Conformité des écrans</span><strong>{{ c.totaux.conformite | pct }}</strong><small>{{ c.totaux.calculs }} chiffre(s) calculé(s) à l’écran</small></div>
-            <div class="astra-kpi" [attr.data-state]="c.totaux.champsSansNom || c.totaux.champsSansSource ? 'warning' : null"><span>Sources nommées</span><strong>{{ c.totaux.couverture | pct }}</strong><small>{{ c.totaux.nommes }} chiffres sur {{ c.totaux.affichages }}, {{ c.totaux.champs }} champs au dictionnaire</small></div>
+            <div class="astra-kpi" [attr.data-state]="c.totaux.champsSansNom || c.totaux.champsSansSource ? 'warning' : null"><span>{{ 'champ.couverture' | chiffre }}</span><strong>{{ c.totaux.couverture | pct }}</strong><small>{{ c.totaux.nommes }} chiffres sur {{ c.totaux.affichages }}, {{ c.totaux.champs }} champs au dictionnaire</small></div>
           </div>
         }
       </section>

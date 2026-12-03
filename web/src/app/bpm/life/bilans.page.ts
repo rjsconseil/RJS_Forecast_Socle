@@ -113,12 +113,12 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
 
                 <div class="bl-gauges">
                   <div class="bl-gauge" [attr.data-tone]="v.savingsPct === null ? 'neutral' : v.savingsReached ? 'positive' : 'warning'">
-                    <p><span>Épargne visée</span><strong>{{ v.savingsPct === null ? 'Sans objectif' : (v.savingsPct | pct) }}</strong></p>
+                    <p><span>{{ 'champ.savingsTargetCents' | chiffre }}</span><strong>{{ v.savingsPct === null ? 'Sans objectif' : (v.savingsPct | pct) }}</strong></p>
                     <div class="bl-bar" aria-hidden="true"><i [style.width.%]="v.savingsBar"></i></div>
                     <small>@if (b.flows.savingsTargetCents) { {{ v.result | signedCents }} pour {{ b.flows.savingsTargetCents | cents }} visés } @else { Aucune épargne visée pour ce cycle }</small>
                   </div>
                   <div class="bl-gauge" data-tone="patrimoine">
-                    <p><span>Patrimoine</span><strong>{{ b.patrimoine.stockBeforeCents | cents }} → {{ b.patrimoine.stockAfterCents | cents }}</strong></p>
+                    <p><span>{{ 'champ.stockCents' | chiffre }}</span><strong>{{ b.patrimoine.stockBeforeCents | cents }} → {{ b.patrimoine.stockAfterCents | cents }}</strong></p>
                     <div class="bl-bar" aria-hidden="true"><i class="is-before" [style.width.%]="v.wealthBefore"></i><i [style.width.%]="v.wealthGain"></i></div>
                     <small>@if (b.patrimoine.objectiveCents) { {{ (b.patrimoine.progressBeforePct ?? 0) | pct }} → {{ b.patrimoine.progressAfterPct | pct }} de l’objectif de {{ b.patrimoine.objectiveCents | cents }} } @else { Aucun objectif de patrimoine fixé }</small>
                   </div>
@@ -174,8 +174,8 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
                 <dl class="bl-stats">
                   <div><dt>Payé par le cycle</dt><dd [bpmAmount]="b.patrimoine.projectsCents" bpmFlow="expense">{{ b.patrimoine.projectsCents | cents }}</dd></div>
                   <div><dt>Pris au patrimoine</dt><dd [bpmAmount]="(b.patrimoine.withdrawnCents ?? 0)" bpmFlow="expense">{{ (b.patrimoine.withdrawnCents ?? 0) | cents }}</dd></div>
-                  <div><dt>Parts accordées</dt><dd>{{ b.decisions.sharesGranted }}<small>{{ b.decisions.sharesGrantedCents | cents }}@if (b.decisions.sharesRefused) { · {{ b.decisions.sharesRefused }} refusée(s) }</small></dd></div>
-                  <div><dt>Dépassements accordés</dt><dd>{{ b.decisions.overrunsApproved }}<small>{{ b.decisions.overrunsApprovedCents | cents }}</small></dd></div>
+                  <div><dt>{{ 'champ.sharesGrantedCents' | chiffre }}</dt><dd>{{ b.decisions.sharesGranted }}<small>{{ b.decisions.sharesGrantedCents | cents }}@if (b.decisions.sharesRefused) { · {{ b.decisions.sharesRefused }} refusée(s) }</small></dd></div>
+                  <div><dt>{{ 'champ.overrunsApprovedCents' | chiffre }}</dt><dd>{{ b.decisions.overrunsApproved }}<small>{{ b.decisions.overrunsApprovedCents | cents }}</small></dd></div>
                   <div><dt>{{ b.status === 'closed' ? 'Échéances non réglées' : 'Échéances ouvertes' }}</dt><dd>{{ b.status === 'closed' ? b.deadlines.unrealizedCount : b.deadlines.openCount }}</dd></div>
                 </dl>
                 @if (v.paidProjects.length) {
@@ -217,8 +217,8 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
           </header>
           <dl class="bl-stats is-six">
             <div><dt>Cycles clos</dt><dd>{{ l.totals.closedCount }}</dd></div>
-            <div><dt>Versé au patrimoine</dt><dd [bpmAmount]="l.totals.capitalizedCents">{{ l.totals.capitalizedCents | signedCents }}</dd></div>
-            <div><dt>Moyenne par cycle</dt><dd [bpmAmount]="all().averageCents">{{ all().averageCents | signedCents }}</dd></div>
+            <div><dt>{{ 'champ.capitalizedCents' | chiffre }}</dt><dd [bpmAmount]="l.totals.capitalizedCents">{{ l.totals.capitalizedCents | signedCents }}</dd></div>
+            <div><dt>{{ 'cycle.moyenneDesResultats' | chiffre }}</dt><dd [bpmAmount]="all().averageCents">{{ all().averageCents | signedCents }}</dd></div>
             <div><dt>Épargne visée atteinte</dt><dd>{{ all().met }} / {{ all().judged }}<small>cycle(s) avec objectif</small></dd></div>
             <div><dt>Coût des projets</dt><dd [bpmAmount]="l.totals.projectsClosedCents" bpmFlow="expense">{{ l.totals.projectsClosedCents | cents }}<small>sur les cycles clos</small></dd></div>
             <div><dt>Prélevé hors cycle</dt><dd [bpmAmount]="l.totals.withdrawnCents" bpmFlow="expense">{{ l.totals.withdrawnCents | cents }}<small>sur le patrimoine</small></dd></div>

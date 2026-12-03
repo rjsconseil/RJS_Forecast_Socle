@@ -4,6 +4,7 @@ import { BpmTaskCard, FundingSource, ProjectBudget } from '../data/bpm-projects.
 import { cents, CentsPipe, parseAmount } from '../../core/format';
 import { toApiError } from '../../core/api.service';
 import { BpmModal } from '../ui/modal';
+import { FigureLabelPipe } from '../../core/figure-labels';
 
 // Fenêtres de financement ouvertes depuis le chiffre lui-même : le montant d'une enveloppe (ou « À attribuer »)
 // et la part d'une tâche (ou « À demander »). Les règles restent dans le middleware Budget ; ces fenêtres
@@ -32,7 +33,7 @@ const FORM_STYLES = `
 @Component({
   selector: 'bpm-envelope-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BpmModal, CentsPipe],
+  imports: [FigureLabelPipe, BpmModal, CentsPipe],
   styles: FORM_STYLES,
   template: `
     @let b = budget();
@@ -41,7 +42,7 @@ const FORM_STYLES = `
         @if (b.regime) {
           <dl class="fd-figures">
             <div><dt>Enveloppe actuelle</dt><dd>{{ b.allocationCents | cents }}</dd></div>
-            <div><dt>Accordé aux tâches</dt><dd>{{ b.sharesCents | cents }}</dd></div>
+            <div><dt>{{ 'bpm.partsAccordees' | chiffre }}</dt><dd>{{ b.sharesCents | cents }}</dd></div>
             <div><dt>Déjà réglé</dt><dd>{{ b.paidCents | cents }}</dd></div>
           </dl>
           <div class="fd-modes" role="radiogroup" aria-label="Façon de modifier l’enveloppe">

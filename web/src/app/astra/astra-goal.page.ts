@@ -7,6 +7,7 @@ import type { SetupProfile } from '../bpm/data/bpm-models';
 import { BpmPageContext, BpmRefresh, BpmState, bpmLoader } from '../bpm/ui';
 import { PageToolbar, type PageFocus } from '../shared/page-toolbar.component';
 import { AstraActions } from './astra-actions';
+import { FigureLabelPipe } from '../core/figure-labels';
 
 interface Draft { savings: string; wealth: string; horizon: string; rate: string; inflation: string }
 
@@ -33,7 +34,7 @@ const compact = (c: number) => eurosAbreges(c / 100);
 @Component({
   selector: 'astra-goal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PageToolbar, BpmState, CentsPipe, ShortDatePipe, PercentPipe],
+  imports: [FigureLabelPipe, RouterLink, PageToolbar, BpmState, CentsPipe, ShortDatePipe, PercentPipe],
   providers: [BpmPageContext],
   templateUrl: './astra-goal.page.html',
 })

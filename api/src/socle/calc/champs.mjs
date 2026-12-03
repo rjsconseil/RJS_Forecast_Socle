@@ -14,6 +14,9 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..',
 const API_DIRS = ['api/src/modules', 'api/src/socle'].map((d) => path.join(root, d));
 const WEB_DIR = path.join(root, 'web/src/app');
 
+/** Nom affiché d'un champ : paramètre administré `metric-label.champ.<champ>` (pipe `chiffre` : clé `champ.<champ>`). */
+export const CHAMP_LABEL_PREFIX = 'metric-label.champ.';
+
 /** Nature d'un champ : d'où vient la valeur affichée. */
 export const NATURES = {
   registre: 'Calcul de base du registre',

@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { Api, toApiError } from '../../core/api.service';
+import { FigureLabels } from '../../core/figure-labels';
 import { PercentPipe } from '../../core/format';
 import { ChampBrut, ControleEcrans, EcranControle } from '../../core/models';
 
@@ -38,7 +40,16 @@ export function controleFiltre(c: ControleEcrans | null, recherche: string) {
           <tbody>
             @for (c of f.champs; track c.champ) {
               <tr [attr.data-state]="!c.nom || c.nature === 'inconnue' ? 'warning' : null" [attr.data-champ]="c.champ">
-                <td><strong>{{ c.nom ?? 'Sans nom' }}</strong><small><code>{{ c.champ }}</code></small></td>
+                <td>
+                  @if (c.labelParameter) {
+                    <form class="astra-champ-nom" (submit)="renommer($event, c)">
+                      <input type="text" maxlength="80" [value]="nomDe(c)" [attr.aria-label]="'Nom du champ ' + c.champ" />
+                      <button type="submit" class="btn btn-secondary" [disabled]="occupe()">Renommer</button>
+                    </form>
+                  } @else { <strong>{{ c.nom ?? 'Sans nom' }}</strong> }
+                  <small><code>{{ c.champ }}</code>@if (c.nomDOrigine && nomDe(c) !== c.nomDOrigine) { · nom d’origine « {{ c.nomDOrigine }} » }</small>
+                  @if (erreur()?.champ === c.champ) { <small class="astra-calcul-error" role="alert">{{ erreur()?.texte }}</small> }
+                </td>
                 <td>
                   <span class="astra-champ-nature" [attr.data-nature]="c.nature">{{ c.natureLabel }}</span>
                   @if (c.calculs.length) { <small>Reprend {{ c.calculs.join(', ') }}</small> }
@@ -97,7 +108,35 @@ export function controleFiltre(c: ControleEcrans | null, recherche: string) {
   `,
 })
 export class ReglagesControleEcrans {
+  private readonly api = inject(Api);
+  private readonly figureLabels = inject(FigureLabels);
   readonly controle = input.required<ControleEcrans>();
+  /** Noms réglés ici depuis la lecture du rapport (champ → nom et révision). */
+  private readonly renommes = signal<Record<string, { nom: string; revision: number }>>({});
+  protected readonly occupe = signal(false);
+  protected readonly erreur = signal<{ champ: string; texte: string } | null>(null);
+  protected nomDe(c: ChampBrut): string {
+    return this.renommes()[c.champ]?.nom ?? c.nom ?? '';
+  }
+  /** Renomme un champ : son nom change partout où le site le montre (pipe `chiffre`). */
+  protected async renommer(event: Event, c: ChampBrut) {
+    event.preventDefault();
+    const p = c.labelParameter;
+    const value = ((event.target as HTMLFormElement).querySelector('input')?.value ?? '').trim();
+    if (!p || !value || value === this.nomDe(c)) return;
+    this.occupe.set(true);
+    this.erreur.set(null);
+    try {
+      const expectedRevision = this.renommes()[c.champ]?.revision ?? p.revision;
+      const r = await this.api.setParameter(p.key, { value, expectedRevision });
+      this.renommes.update((m) => ({ ...m, [c.champ]: { nom: value, revision: r.parameter?.revision ?? expectedRevision + 1 } }));
+      await this.figureLabels.refresh();
+    } catch (e) {
+      this.erreur.set({ champ: c.champ, texte: toApiError(e).message });
+    } finally {
+      this.occupe.set(false);
+    }
+  }
   readonly recherche = input('');
   protected readonly filtre = computed(() => controleFiltre(this.controle(), this.recherche()));
   private readonly noms = computed(() => new Map(this.controle().ecrans.map((e) => [e.composant, nomDeLEcran(e)])));

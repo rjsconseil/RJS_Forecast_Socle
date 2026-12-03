@@ -5,6 +5,7 @@ import { BpmApi } from '../data/bpm-api.service';
 import { CenterCapRow } from '../data/bpm-caps.models';
 import { capEuroText, capInput, CapLevel, capLevel, CapLevelThresholds } from './caps';
 import { BpmModal } from './modal';
+import { FigureLabelPipe } from '../../core/figure-labels';
 
 /** Poste proposé dans la fenêtre : son nom et ce qu'il engage sur le cycle lu. */
 export type CapDialogCenter = Pick<CenterCapRow, 'ref' | 'label' | 'paidCents' | 'toPayCents' | 'engagedCents' | 'capCents'>;
@@ -37,7 +38,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
 @Component({
   selector: 'bpm-cap-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BpmModal, CentsPipe],
+  imports: [FigureLabelPipe, BpmModal, CentsPipe],
   template: `
     <bpm-modal [open]="true" [headed]="true" [title]="title()" [busy]="busy()" (closed)="closed.emit()">
       <form class="cd-form" (submit)="$event.preventDefault(); save()" novalidate>
@@ -50,8 +51,8 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
         }
         @if (center(); as c) {
           <dl class="cd-figures" [attr.aria-label]="'Dépenses du poste · ' + periodLabel()">
-            <div><dt>Payé</dt><dd>{{ c.paidCents | cents }}</dd></div>
-            <div><dt>À payer</dt><dd>{{ c.toPayCents | cents }}</dd></div>
+            <div><dt>{{ 'champ.paidCents' | chiffre }}</dt><dd>{{ c.paidCents | cents }}</dd></div>
+            <div><dt>{{ 'champ.toPayCents' | chiffre }}</dt><dd>{{ c.toPayCents | cents }}</dd></div>
             <div><dt>Consommé · {{ periodLabel() }}</dt><dd>{{ c.engagedCents | cents }}</dd></div>
           </dl>
 
@@ -76,7 +77,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
 
         @if (delta(); as d) {
           <div class="cd-result" role="status" aria-live="polite" [attr.data-level]="level()">
-            <div><span>Plafond</span><strong>{{ capCents()! | cents }}</strong></div>
+            <div><span>{{ 'champ.capCents' | chiffre }}</span><strong>{{ capCents()! | cents }}</strong></div>
             <div class="cd-level"><span>Consommé</span><strong>{{ usedText() }}</strong></div>
             <div class="cd-level"><span>{{ d.over ? 'Dépassement' : 'Reste à dépenser' }}</span><strong>{{ d.cents | cents }}</strong></div>
           </div>

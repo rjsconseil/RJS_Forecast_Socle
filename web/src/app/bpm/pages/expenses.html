@@ -206,7 +206,7 @@
               </article>
               <article class="expense-overview-card" data-status="unrealized">
                 <div class="expense-overview-label">
-                  <h3>Non réalisé</h3>
+                  <h3>{{ 'champ.unrealizedCents' | chiffre }}</h3>
                   <span class="flow-direction is-compact" aria-hidden="true">—</span>
                 </div>
                 <strong class="expense-overview-value" [bpmAmount]="r.totals.unrealizedCents" bpmTone="info">{{ r.totals.unrealizedCents | cents }}</strong>
@@ -383,7 +383,7 @@
                     </span>
                   }
                   @if (groupUnrealized(g.lineIds); as u) {
-                    <span class="expense-unrealized-total">Non réalisé <strong [bpmAmount]="u" bpmTone="info">{{ u | cents }}</strong></span>
+                    <span class="expense-unrealized-total">{{ 'budget.nonRealise' | chiffre }} <strong [bpmAmount]="u" bpmTone="info">{{ u | cents }}</strong></span>
                   }
                 </p>
               </summary>

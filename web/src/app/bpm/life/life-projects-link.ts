@@ -4,6 +4,7 @@ import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmApi } from '../data/bpm-api.service';
 import { CentsPipe, SignedCentsPipe, PercentPipe } from '../../core/format';
 import { bpmLoader } from '../ui';
+import { FigureLabelPipe } from '../../core/figure-labels';
 
 /** La page de « Mon projet de vie » qui affiche le lien. */
 export type LifeLinkContext = 'cycle' | 'pilotage' | 'patrimoine' | 'postes';
@@ -16,7 +17,7 @@ export type LifeLinkContext = 'cycle' | 'pilotage' | 'patrimoine' | 'postes';
  */
 @Component({
   selector: 'bpm-life-projects-link',
-  imports: [BpmAmount, BpmRouterLink, CentsPipe, SignedCentsPipe, PercentPipe],
+  imports: [FigureLabelPipe, BpmAmount, BpmRouterLink, CentsPipe, SignedCentsPipe, PercentPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (overview.data(); as o) {
@@ -45,7 +46,7 @@ export type LifeLinkContext = 'cycle' | 'pilotage' | 'patrimoine' | 'postes';
                 <span>demande(s) · {{ o.life.projectCount - o.life.fundedCount }} projet(s) sans enveloppe · {{ o.life.deficitCount }} en dépassement</span>
               }
               @case ('patrimoine') {
-                <small>Retenu et prélevé sur le patrimoine</small><strong [bpmAmount]="bilans.data()?.totals?.projectsRetainedCents ?? 0" bpmFlow="expense">{{ bilans.data()?.totals?.projectsRetainedCents ?? 0 | cents }}</strong>
+                <small>{{ 'champ.projectsRetainedCents' | chiffre }}</small><strong [bpmAmount]="bilans.data()?.totals?.projectsRetainedCents ?? 0" bpmFlow="expense">{{ bilans.data()?.totals?.projectsRetainedCents ?? 0 | cents }}</strong>
                 <span>{{ (bilans.data()?.totals?.projectsClosedCents ?? 0) | cents }} retenus par les cycles clos · {{ (bilans.data()?.totals?.withdrawnCents ?? 0) | cents }} prélevés hors cycle · {{ o.life.remainingCents | cents }} encore à dépenser</span>
               }
               @case ('postes') {

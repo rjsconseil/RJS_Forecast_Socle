@@ -3,6 +3,19 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : titres des chiffres par le pipe chiffre, noms réglables pour tous les chiffres — 3 décembre 2026
+
+Évolution en **mode socle**, deuxième correction du rapport « pilotage par Réglages » v4.
+- **Noms réglables pour tous les chiffres** : en plus des métriques du moteur, chaque calcul du serveur
+  (`metric-label.<clé>`) et chaque champ du dictionnaire (`metric-label.champ.<champ>`) a son nom réglable dans
+  Réglages › Calculs de base (carte du calcul, ou colonne « Nom » du dictionnaire des champs).
+- `GET /api/reglages/noms-des-chiffres` sert tous ces noms ; le site les lit au démarrage. Pipe `chiffre` :
+  `{{ 'champ.paidCents' | chiffre }}`, `{{ 'budget.prevu' | chiffre }}`, `{{ 'bpm.revenus' | chiffre }}`. Noms d'origine
+  du site : `core/noms-des-chiffres.ts`, généré (`npm run controle:noms -- --ecrire`).
+- Hors sections, les 49 titres de chiffres écrits en dur passent par le pipe (même texte à l'écran).
+- **Garde-fou** `npm run controle:noms` (CI) : titre écrit en dur qui reprend le nom d'un chiffre juste avant un chiffre
+  affiché ; plafond 13 (les accueils des sections, PR section à suivre). 4 exceptions justifiées dans le script.
+
 ## Grand noyau (socle) : plus aucune couleur en dur — 3 décembre 2026
 
 Évolution en **mode socle**, clôture de la correction « couleurs en dur → jetons ».
