@@ -14,6 +14,7 @@ import { chiffresDesFormats } from './formats.page';
 import { chiffresDesListes } from './listes.page';
 import { chiffresDesParametres } from './parametres.page';
 import { chiffresDeLHistorique, pageDuReglage, valeurLisible } from './historique.page';
+import { controleFiltre, nomDeLEcran } from './controle-ecrans';
 
 const evaluation = (value: number | null) => ({ key: 'k', label: 'k', status: 'ok', value, unit: 'eur', decimals: 2, description: null, module: 'bpm', unavailableReason: null, explanation: '', formula: 'x', inputs: [], period: null,
   parameter: { key: 'metric.k', revision: 0, origin: 'défaut du code', updatedAt: null, isDefault: true } });
@@ -28,6 +29,16 @@ const CALCULS = [
   calcul('bpm.resultat', 'Période', { source: 'chiffres', parameter: { key: 'metric.bpm.resultat', revision: 2, origin: 'administration', updatedAt: null, history: [] } }),
   calcul('patrimoine.stock', 'Patrimoine', { label: 'Épargne', evaluation: evaluation(null) }),
 ];
+const ecran = (composant: string, titre: string | null, calculs: number, extra: object = {}) => ({
+  composant, titre, fichier: `web/src/app/${composant}.ts`, affichages: 4, registre: 1, bruts: 3 - calculs, calculs, sansFormat: 0,
+  conformite: ((4 - calculs) / 4) * 100, detailCalculs: calculs ? [{ expression: 'total()', raison: 'Calculé dans le computed total', format: 'cents' }] : [], detailSansFormat: [], ...extra,
+});
+const CONTROLE = {
+  formats: ['cents', 'pct'],
+  totaux: { ecrans: 2, ecransConformes: 1, affichages: 8, registre: 2, bruts: 5, calculs: 1, sansFormat: 1, conformite: 87.5, champs: 2 },
+  ecrans: [ecran('BpmEnvelopeDialog', 'Bloc de « Projets de la vie »', 1), ecran('BpmBilansPage', 'Bilans des cycles', 0, { sansFormat: 1, detailSansFormat: ['r.completion'] })],
+  champs: [{ champ: 'paidCents', occurrences: 3, ecrans: ['BpmBilansPage', 'BpmEnvelopeDialog'] }, { champ: 'amountCents', occurrences: 1, ecrans: ['BpmBilansPage'] }],
+};
 const param = (key: string, value: unknown, origin = 'défaut du code') => ({ key, label: key, description: null, module: 'm', group: 'g', type: 'list', scope: 'site', unit: null, value, defaultValue: value, origin, revision: 0, updatedAt: null, history: [] });
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const entree = (key: string, label: string, at: string, extra: object = {}) => ({ key, label, group: 'g', module: 'm', type: 'integer', revision: 1, at, value: 0, previous: 1, note: null, by: null, restoredFrom: null, isDefault: false, ...extra });
@@ -84,9 +95,10 @@ describe('section Réglages', () => {
   });
 });
 
-async function ouvrir(reglage: string) {
+async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
   const api = {
     calculsDeBase: vi.fn(async () => ({ period: { key: '2026-11', label: 'Novembre 2026' }, calculs: CALCULS, functions: [], references: [] })),
+    controleEcrans: vi.fn(async () => CONTROLE),
     metricPeriods: vi.fn(async () => ({ periods: [{ key: '2026-11', label: 'Novembre 2026' }] })),
     adminParameters: vi.fn(async () => [param('users.types', [{ key: 'individuel', label: 'Individuel' }]), param('bpm.verrouCycleSuivant', true, 'administration')]),
     adminParameter: vi.fn(async (key: string) => param(key, key === 'budget.centresStandards' ? [{ key: 'a', label: 'A', direction: 'charge' }] : [])),
@@ -96,6 +108,7 @@ async function ouvrir(reglage: string) {
     createSettingsSnapshot: vi.fn(async () => ({ written: true, snapshot: { id: 'rst_2' } })),
     restoreSettingsSnapshot: vi.fn(async () => ({ written: true, restored: ['format.pourcentage.decimales'], ignored: [], before: 'rst_3' })),
     deleteSettingsSnapshot: vi.fn(async () => ({ written: true, deleted: 'rst_1' })),
+    ...autres,
   };
   TestBed.configureTestingModule({
     imports: [ReglagesPage],
@@ -126,7 +139,9 @@ describe('cadre des pages Réglages', () => {
     expect(tabs[0].getAttribute('aria-current')).toBe('page');
     expect(root.querySelector('.astra-tab-step.is-off')).not.toBeNull();
     const kpis = [...root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim());
-    expect(kpis).toEqual(['3', '1', '2', '1', '2', '1']);
+    expect(kpis.slice(0, 6)).toEqual(['3', '1', '2', '1', '2', '1']);
+    expect(kpis[6]).toMatch(/^87,5\s?%$/);
+    expect(kpis[7]).toBe('2');
     expect(root.querySelectorAll('astra-calcul-de-base').length).toBe(3);
     const rail = root.querySelector('.astra-rail') as HTMLElement;
     expect(rail.querySelector('[data-mod="focus"]')?.textContent).toContain('1 calcul(s) inconnu(s)');
@@ -139,6 +154,37 @@ describe('cadre des pages Réglages', () => {
     (rail.querySelector('[data-mod="act"] button') as HTMLButtonElement).click();
     expect([...root.querySelectorAll<HTMLDetailsElement>('details.astra-calcul-where')].every((d) => d.open)).toBe(true);
     expect([...rail.querySelectorAll('[data-mod="go"] a')].map((a) => a.textContent)).toContain('Ancienne page Réglage du site');
+  });
+
+  it('Calculs de base : champs bruts et contrôle des écrans en bas de page, filtrés par la recherche', async () => {
+    const { root, fixture } = await ouvrir('calculs');
+    expect([...root.querySelectorAll('.astra-calculs-index a')].map((a) => a.textContent)).toEqual(expect.arrayContaining(['Champs bruts', 'Contrôle des écrans']));
+    expect(root.querySelector('#champs-bruts')?.textContent).toContain('(2)');
+    const rows = [...root.querySelectorAll('table[aria-label="Contrôle des écrans"] tbody tr')];
+    expect(rows.length).toBe(2);
+    expect(rows[0].getAttribute('data-state')).toBe('warning');
+    expect(rows[0].textContent).toContain('Bloc de « Projets de la vie »');
+    expect(rows[0].querySelector('details')?.textContent).toContain('total()');
+    expect(rows[1].textContent).toContain('sans format du site : r.completion');
+    expect(root.querySelector('table[aria-label="Champs bruts affichés tels quels"] tbody tr')?.textContent).toContain('2 écrans');
+    expect(root.querySelector('.astra-rail [data-mod="focus"]')?.textContent).toContain('1 chiffre(s) calculé(s) à l’écran');
+    const search = root.querySelector('#calculs-recherche') as HTMLInputElement;
+    search.value = 'bilans';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(root.querySelectorAll('table[aria-label="Contrôle des écrans"] tbody tr').length).toBe(1);
+    expect(root.querySelectorAll('table[aria-label="Champs bruts affichés tels quels"] tbody tr').length).toBe(2);
+  });
+
+  it('Calculs de base : le contrôle des écrans indisponible n’empêche pas la page', async () => {
+    const { root } = await ouvrir('calculs', { controleEcrans: vi.fn(async () => { throw new Error('absent'); }) });
+    expect(root.textContent).toContain('Le contrôle des écrans n’a pas pu être lu');
+    expect(root.querySelector('#controle-ecrans')).toBeNull();
+    expect(nomDeLEcran({ titre: null, composant: 'BpmMeteoPage' })).toBe('BpmMeteoPage');
+    expect(controleFiltre(null, 'x')).toEqual({ ecrans: [], champs: [] });
+    expect(controleFiltre(CONTROLE, 'amount').champs.map((c) => c.champ)).toEqual(['amountCents']);
+    expect(controleFiltre(CONTROLE, 'projets de la').ecrans.map((e) => e.composant)).toEqual(['BpmEnvelopeDialog']);
+    expect(root.querySelectorAll('astra-calcul-de-base').length).toBe(3);
   });
 
   it('Paramètres du site : sa bande de chiffres et sa priorité', async () => {

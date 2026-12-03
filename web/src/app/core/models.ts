@@ -504,6 +504,40 @@ export interface CalculDeBase extends MetricDefinitionRow {
   repris: boolean;
 }
 
+/** Un chiffre calculé par l'écran (hors registre), relevé dans les sources du site. */
+export interface CalculALEcran {
+  expression: string;
+  raison: string;
+  format: string | null;
+}
+/** Un écran (page ou bloc) et la provenance des chiffres qu'il affiche. */
+export interface EcranControle {
+  composant: string;
+  titre: string | null;
+  fichier: string;
+  affichages: number;
+  registre: number;
+  bruts: number;
+  calculs: number;
+  sansFormat: number;
+  conformite: number;
+  detailCalculs: CalculALEcran[];
+  detailSansFormat: string[];
+}
+/** Un champ fourni par le serveur et affiché tel quel. */
+export interface ChampBrut {
+  champ: string;
+  occurrences: number;
+  ecrans: string[];
+}
+/** Contrôle des écrans : provenance de chaque chiffre affiché par le site (GET /api/admin/controle-ecrans). */
+export interface ControleEcrans {
+  formats: string[];
+  totaux: { ecrans: number; ecransConformes: number; affichages: number; registre: number; bruts: number; calculs: number; sansFormat: number; conformite: number; champs: number };
+  ecrans: EcranControle[];
+  champs: ChampBrut[];
+}
+
 export interface CalculsDeBase {
   period: Period | null;
   calculs: CalculDeBase[];

@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { Api, toApiError } from '../../core/api.service';
-import { CalculsDeBase, Period } from '../../core/models';
+import { PercentPipe } from '../../core/format';
+import { CalculsDeBase, ControleEcrans, Period } from '../../core/models';
 import { CalculDeBaseCard, familles, FILTRES_CALCULS, type FiltreCalculs } from '../reglage-du-site/calculs-de-base';
+import { ReglagesControleEcrans } from './controle-ecrans';
 import { confierRail } from './reglages-rail';
 
 /** Chiffres de la bande d'en-tête des calculs de base. */
@@ -27,7 +29,7 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
 @Component({
   selector: 'astra-reglages-calculs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CalculDeBaseCard],
+  imports: [CalculDeBaseCard, ReglagesControleEcrans, PercentPipe],
   template: `
     <div class="astra-page astra-reglages-page">
       @let k = chiffres();
@@ -42,6 +44,12 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
           <div class="astra-kpi" [attr.data-state]="k.formules + k.noms ? 'set' : null"><span>Réglés ici</span><strong>{{ data() ? k.formules + k.noms : '—' }}</strong><small>{{ k.formules }} formule(s), {{ k.noms }} nom(s)</small></div>
           <div class="astra-kpi" [attr.data-state]="k.inconnus ? 'warning' : null"><span>Inconnus sur la période</span><strong>{{ data() ? k.inconnus : '—' }}</strong><small>{{ data()?.period?.label ?? 'Période en cours' }}</small></div>
         </div>
+        @if (controle(); as c) {
+          <div class="astra-kpi-group">
+            <div class="astra-kpi" [attr.data-state]="c.totaux.calculs ? 'warning' : null"><span>Conformité des écrans</span><strong>{{ c.totaux.conformite | pct }}</strong><small>{{ c.totaux.calculs }} chiffre(s) calculé(s) à l’écran</small></div>
+            <div class="astra-kpi"><span>Champs bruts</span><strong>{{ c.totaux.champs }}</strong><small>{{ c.totaux.bruts }} chiffres lus tels quels</small></div>
+          </div>
+        }
       </section>
 
       @if (error()) {
@@ -54,6 +62,10 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
         <div class="astra-calculs-content" #liste>
           <nav class="astra-calculs-index" aria-label="Familles de calculs">
             @for (g of groupes(); track g.famille) { <a [href]="'#famille-' + $index" (click)="goTo($event, 'famille-' + $index)">{{ g.famille }} ({{ g.calculs.length }})</a> }
+            @if (controle()) {
+              <a href="#champs-bruts" (click)="goTo($event, 'champs-bruts')">Champs bruts</a>
+              <a href="#controle-ecrans" (click)="goTo($event, 'controle-ecrans')">Contrôle des écrans</a>
+            }
           </nav>
           @for (g of groupes(); track g.famille) {
             <h3 class="astra-param-famille" [id]="'famille-' + $index">{{ g.famille }}</h3>
@@ -64,6 +76,13 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
             </div>
           }
         </div>
+      }
+      @if (controle(); as c) {
+        <div class="astra-controle">
+          <astra-controle-ecrans [controle]="c" [recherche]="recherche()" />
+        </div>
+      } @else if (controleErreur()) {
+        <p class="muted" role="status">{{ controleErreur() }}</p>
       }
     </div>
 
@@ -78,6 +97,10 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
           <p><b>{{ k.formules + k.noms }} réglage(s) faits ici.</b> Chaque carte réglée propose de reprendre son nom ou sa formule d’origine.</p>
         } @else {
           <p>Tous les calculs sont connus sur la période et gardent leur nom et leur formule d’origine.</p>
+        }
+        @if (controle()?.totaux?.calculs) {
+          <p><b>{{ controle()!.totaux.calculs }} chiffre(s) calculé(s) à l’écran</b>, hors registre : ils sont listés dans
+            « Contrôle des écrans », en bas de page, avec l’écran et le calcul repéré.</p>
         }
       </section>
       <section class="astra-mod" data-mod="act">
@@ -97,7 +120,7 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
           @for (f of filtres; track f.value) { <option [value]="f.value" [selected]="f.value === filtre()">{{ f.label }}</option> }
         </select>
         <label for="calculs-recherche">Chercher</label>
-        <input id="calculs-recherche" type="search" placeholder="Nom, nom technique ou famille" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        <input id="calculs-recherche" type="search" placeholder="Nom, famille, champ ou écran" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
         @if (data(); as d) { <p role="status">{{ compte() }} sur {{ d.calculs.length }} calculs affichés</p> }
       </section>
     </ng-template>
@@ -107,6 +130,8 @@ export class ReglagesCalculsPage implements OnInit {
   private readonly api = inject(Api);
   protected readonly filtres = FILTRES_CALCULS;
   protected readonly data = signal<CalculsDeBase | null>(null);
+  protected readonly controle = signal<ControleEcrans | null>(null);
+  protected readonly controleErreur = signal<string | null>(null);
   protected readonly periods = signal<Period[]>([]);
   protected readonly periodKey = signal<string | undefined>(undefined);
   protected readonly error = signal<string | null>(null);
@@ -135,6 +160,10 @@ export class ReglagesCalculsPage implements OnInit {
   };
 
   async ngOnInit() {
+    void this.api.controleEcrans().then(
+      (c) => this.controle.set(c),
+      (e) => this.controleErreur.set('Le contrôle des écrans n’a pas pu être lu : ' + toApiError(e).message),
+    );
     await this.reload();
     try {
       this.periods.set((await this.api.metricPeriods()).periods);

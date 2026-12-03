@@ -1,6 +1,7 @@
 // Administration (transverse) : paramètres effectifs, formules des chiffres présentés,
 // journal des écritures et supervision des erreurs. Les invariants ne sont jamais des paramètres.
 import { fail } from '../../socle/errors.mjs';
+import { scan as scanEcrans } from '../../socle/calc/controle-ecrans.mjs';
 import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../socle/calc/formula.mjs';
 import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metrics.mjs';
 import { formatsOf, registerFormats } from '../../socle/formats.mjs';
@@ -133,6 +134,16 @@ export default {
         return { period, calculs: chiffres, functions: FORMULA_FUNCTIONS, references };
       },
 
+      /**
+       * Contrôle des écrans : pour chaque écran du site, les chiffres affichés tels quels, tirés du registre ou
+       * calculés par l'écran, et les champs bruts qu'il montre. Tiré des sources du site à chaque lecture.
+       */
+      controleEcrans() {
+        const report = scanEcrans();
+        if (!report) fail('NOT_FOUND', 'Les sources du site ne sont pas sur ce serveur : le contrôle des écrans ne peut pas les lire.');
+        return report;
+      },
+
       /** Formats des chiffres pour tout le site (Réglage du site › Formats). Lecture ouverte : le site les lit au démarrage. */
       formats: (ctx) => formatsOf(parameters, socle.stateOf(ctx)),
 
@@ -191,6 +202,7 @@ export default {
       ['POST', '/api/admin/reglages/points/:id/restore', ({ ctx, params, body }) => s.restoreSettingsSnapshot(ctx, params.id, body)],
       ['POST', '/api/admin/reglages/points/:id/delete', ({ ctx, params, body }) => s.deleteSettingsSnapshot(ctx, params.id, body)],
       ['GET', '/api/admin/calculs-de-base', ({ ctx, query }) => s.calculsDeBase(ctx, { periodKey: query.get('period') || undefined })],
+      ['GET', '/api/admin/controle-ecrans', () => s.controleEcrans()],
       ['GET', '/api/admin/formats', ({ ctx }) => s.formats(ctx)],
       ['GET', '/api/admin/metric-labels', ({ ctx }) => s.metricLabels(ctx)],
       ['GET', '/api/admin/metrics', ({ ctx }) => s.metricCatalog(ctx)],

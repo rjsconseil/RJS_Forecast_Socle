@@ -67,6 +67,9 @@ jobs:
       # Photo de l'interface du grand noyau et des routes de l'API (aussi vérifiée par npm test) : message lisible.
       - name: Contrat du grand noyau
         run: npm run contrat
+      # Chiffres calculés à l'écran (hors registre) : le rapport doit être à jour et leur nombre ne peut que baisser.
+      - name: Contrôle des calculs à l'écran
+        run: npm run controle:calculs -- --verifier
       - name: Audit des styles
         run: npm run styles:audit
       - name: Feuilles tirées des hôtes à jour
