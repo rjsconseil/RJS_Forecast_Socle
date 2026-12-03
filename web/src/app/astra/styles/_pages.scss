@@ -356,6 +356,24 @@
     a:hover { text-decoration: underline; text-underline-offset: 3px; }
     small { color: var(--bpm-muted); font-size: 12px; line-height: 1.35; }
   }
+  // Historique : points de restauration et journal des réglages.
+  .astra-historique-points, .astra-historique-journal { display: grid; gap: 12px; min-width: 0; }
+  .astra-historique-new { max-width: 860px; }
+  .astra-historique-point[data-auto] { box-shadow: none; }
+  .astra-historique-info { margin: 0; padding: 10px 14px; border-radius: var(--a-radius); background: var(--astra-wash); color: var(--bpm-text); font-size: 13px; }
+  .astra-historique-changes { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: 13px; color: var(--bpm-text); }
+  .astra-historique-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .astra-historique-scroll { overflow-x: auto; border: 1px solid var(--bpm-line); border-radius: var(--a-radius); background: var(--bpm-surface); }
+  .astra-historique-table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+    th, td { padding: 8px 12px; border-bottom: 1px solid var(--bpm-line); text-align: left; vertical-align: top; }
+    th { color: var(--bpm-muted); font: 600 12px/1.3 var(--font-sans); white-space: nowrap; }
+    td:first-child { white-space: nowrap; color: var(--bpm-muted); }
+    td:nth-child(2) { min-width: 220px; }
+    td:is(:nth-child(3), :nth-child(4)) { max-width: 240px; overflow-wrap: anywhere; }
+    td small { display: block; color: var(--bpm-muted); font-size: 12px; }
+    tbody tr:last-child td { border-bottom: 0; }
+  }
   @media (max-width: 760px) {
     .astra-kpi-group:first-child { padding-right: 0; padding-bottom: 12px; border-right: 0; border-bottom: 1px solid var(--bpm-line); }
   }

@@ -8,6 +8,7 @@ import { ReglagesCalculsPage } from './calculs.page';
 import { ReglagesFormatsPage } from './formats.page';
 import { ReglagesListesPage } from './listes.page';
 import { ReglagesParametresPage } from './parametres.page';
+import { ReglagesHistoriquePage } from './historique.page';
 
 /**
  * Section technique « Réglages » : le cadre commun de ses pages, au format des pages du site (comme Projets de la vie).
@@ -20,7 +21,7 @@ import { ReglagesParametresPage } from './parametres.page';
 @Component({
   selector: 'astra-reglages',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesListesPage, ReglagesParametresPage],
+  imports: [RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesListesPage, ReglagesParametresPage, ReglagesHistoriquePage],
   providers: [ReglagesCadre],
   host: { 'data-part': 'reglages', 'data-titled': 'true' },
   template: `
@@ -69,6 +70,7 @@ import { ReglagesParametresPage } from './parametres.page';
           @case ('formats') { <astra-reglages-formats /> }
           @case ('listes') { <astra-reglages-listes /> }
           @case ('parametres') { <astra-reglages-parametres /> }
+          @case ('historique') { <astra-reglages-historique /> }
         }
       </div>
       <aside #toolsRail id="astra-workspace-tools" class="astra-rail" tabindex="-1" aria-label="Outils de la page et liens utiles">

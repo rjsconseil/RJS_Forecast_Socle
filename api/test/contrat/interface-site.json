@@ -20,8 +20,10 @@
         "changeTaskStatus: (id: string, status: TaskStatus, expectedRevision: number) => Promise<TaskMutationResult>",
         "createBudgetOperation: (body: { requestKey: string; budgetId: string; direction: \"income\" | \"charge\"; label: string; amount: number; date: string; status: \"planned\" | \"realized\"; costCenterRef: string; realizedAmount?: number; realizedDate?: string; }) => Promise<{ replayed: boolean; operation: Operation; }>",
         "createProject: (body: object) => Promise<ProjectDetail>",
+        "createSettingsSnapshot: (body: { label: string; note?: string; }) => Promise<{ written: boolean; snapshot: { id: string; }; }>",
         "createTask: (body: object) => Promise<TaskMutationResult>",
         "createUser: (body: { requestKey: string; label: string; userType: string; openingStock?: number | null; openingDate?: string | null; objective?: number | null; anchorDay?: number | null; cycleStartDate?: string | null; }) => Promise<UserBundleResult>",
+        "deleteSettingsSnapshot: (id: string) => Promise<{ written: boolean; deleted: string; }>",
         "detachTask: (id: string, expectedRevision: number) => Promise<TaskMutationResult>",
         "journal: (limit?: number) => Promise<JournalEntry[]>",
         "metric: (key: string) => Promise<MetricDefinitionRow>",
@@ -41,7 +43,10 @@
         "realizeBudgetOperation: (id: string, body: { expectedRevision: number; realizedAmount?: number; realizedDate?: string; }) => Promise<{ operation: Operation; }>",
         "recentErrors: () => Promise<RecentError[]>",
         "resetParameter: (key: string, expectedRevision: number) => Promise<{ written: boolean; parameter: EffectiveParameter; }>",
+        "restoreSettingsSnapshot: (id: string) => Promise<{ written: boolean; restored: string[]; ignored: string[]; before: string | null; }>",
         "setParameter: (key: string, body: { value: unknown; expectedRevision: number; note?: string; }) => Promise<{ written: boolean; parameter: EffectiveParameter; }>",
+        "settingsJournal: (limit?: number) => Promise<SettingsJournal>",
+        "settingsSnapshots: () => Promise<{ snapshots: SettingsSnapshot[]; }>",
         "task: (id: string) => Promise<TaskView>",
         "tasks: () => Promise<TaskView[]>",
         "updateBudgetOperation: (id: string, body: object) => Promise<{ operation: Operation; }>",
@@ -699,6 +704,61 @@
     },
     "sectionOf": {
       "valeur": "(key: SectionKey) => SiteSection"
+    },
+    "SettingsAuthor": {
+      "type": [
+        "id: string",
+        "label: string | null"
+      ]
+    },
+    "SettingsJournal": {
+      "type": [
+        "entries: SettingsJournalEntry[]",
+        "parameters: number",
+        "total: number"
+      ]
+    },
+    "SettingsJournalEntry": {
+      "type": [
+        "at: string",
+        "by: SettingsAuthor | null",
+        "group: string",
+        "isDefault: boolean",
+        "key: string",
+        "label: string",
+        "module: string",
+        "note: string | null",
+        "previous: unknown",
+        "restoredFrom: string | null",
+        "revision: number",
+        "type: \"number\" | \"boolean\" | \"object\" | \"formula\" | \"integer\" | \"text\" | \"list\"",
+        "value: unknown"
+      ]
+    },
+    "SettingsSnapshot": {
+      "type": [
+        "administered: number",
+        "at: string",
+        "automatic: boolean",
+        "by: SettingsAuthor | null",
+        "changes: SettingsSnapshotChange[]",
+        "id: string",
+        "ignored: string[]",
+        "label: string",
+        "note: string | null",
+        "parameters: number"
+      ]
+    },
+    "SettingsSnapshotChange": {
+      "type": [
+        "from: unknown",
+        "group: string",
+        "key: string",
+        "label: string",
+        "revision: number",
+        "to: unknown",
+        "toDefault: boolean"
+      ]
     },
     "shortDate": {
       "valeur": "(value: string | null | undefined) => string"

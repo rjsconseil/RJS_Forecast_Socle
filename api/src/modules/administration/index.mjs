@@ -4,6 +4,7 @@ import { fail } from '../../socle/errors.mjs';
 import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../socle/calc/formula.mjs';
 import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metrics.mjs';
 import { formatsOf, registerFormats } from '../../socle/formats.mjs';
+import { authorOf, createSnapshot, deleteSnapshot, restoreSnapshot, settingsJournal, snapshotList } from './reglages.mjs';
 
 /** Une valeur jamais administrée est en révision 0 : 0 est donc une version attendue valide. */
 function parameterRevisionOf(input) {
@@ -83,20 +84,43 @@ export default {
       parameters: (ctx) => parameters.effectiveList(socle.stateOf(ctx)).filter((p) => p.type !== 'formula' && !p.key.startsWith(METRIC_LABEL_PREFIX)),
       parameter: (ctx, key) => parameters.effective(socle.stateOf(ctx), key),
 
-      async setParameter(key, input) {
+      /** `ctx` (facultatif) : l'auteur, noté dans l'historique du paramètre (journal des réglages). */
+      async setParameter(key, input, ctx = null) {
         parameters.definition(key);
+        const by = authorOf(socle.stateOf, ctx);
         return om.command(
           'setParameter',
           null,
           input,
-          (tx) => ({ parameter: parameters.write(tx, key, input?.value, { expectedRevision: parameterRevisionOf(input), note: input?.note }) }),
+          (tx) => ({ parameter: parameters.write(tx, key, input?.value, { expectedRevision: parameterRevisionOf(input), note: input?.note, by }) }),
           { anonymous: true },
         );
       },
 
-      async resetParameter(key, input) {
+      async resetParameter(key, input, ctx = null) {
         parameters.definition(key);
-        return om.command('resetParameter', null, input, (tx) => ({ parameter: parameters.reset(tx, key, { expectedRevision: parameterRevisionOf(input) }) }), { anonymous: true });
+        const by = authorOf(socle.stateOf, ctx);
+        return om.command('resetParameter', null, input, (tx) => ({ parameter: parameters.reset(tx, key, { expectedRevision: parameterRevisionOf(input), by }) }), { anonymous: true });
+      },
+
+      /** Journal des réglages : chaque valeur prise par chaque paramètre, la plus récente d'abord. */
+      settingsJournal: (ctx, { limit } = {}) => settingsJournal(parameters, socle.stateOf(ctx), { limit }),
+
+      /** Points de restauration des réglages, du plus récent au plus ancien, avec ce que changerait chacun. */
+      settingsSnapshots: (ctx) => ({ snapshots: snapshotList(parameters, socle.stateOf(ctx)) }),
+
+      async createSettingsSnapshot(ctx, input) {
+        const by = authorOf(socle.stateOf, ctx);
+        return om.command('createSettingsSnapshot', null, input, (tx) => ({ snapshot: { id: createSnapshot(parameters, tx, input, by).id } }), { anonymous: true });
+      },
+
+      async restoreSettingsSnapshot(ctx, id, input) {
+        const by = authorOf(socle.stateOf, ctx);
+        return om.command('restoreSettingsSnapshot', null, input, (tx) => restoreSnapshot(parameters, tx, id, by), { anonymous: true });
+      },
+
+      async deleteSettingsSnapshot(ctx, id, input) {
+        return om.command('deleteSettingsSnapshot', null, input, (tx) => { deleteSnapshot(tx, id); return { deleted: id }; }, { anonymous: true });
       },
 
       /**
@@ -159,8 +183,13 @@ export default {
       ['GET', '/api/admin/modules', () => s.modules()],
       ['GET', '/api/admin/parameters', ({ ctx }) => s.parameters(ctx)],
       ['GET', '/api/admin/parameters/:key', ({ ctx, params }) => s.parameter(ctx, params.key)],
-      ['PUT', '/api/admin/parameters/:key', ({ params, body }) => s.setParameter(params.key, body)],
-      ['POST', '/api/admin/parameters/:key/reset', ({ params, body }) => s.resetParameter(params.key, body)],
+      ['PUT', '/api/admin/parameters/:key', ({ ctx, params, body }) => s.setParameter(params.key, body, ctx)],
+      ['POST', '/api/admin/parameters/:key/reset', ({ ctx, params, body }) => s.resetParameter(params.key, body, ctx)],
+      ['GET', '/api/admin/reglages/journal', ({ ctx, query }) => s.settingsJournal(ctx, { limit: Math.min(Number(query.get('limit')) || 200, 1000) })],
+      ['GET', '/api/admin/reglages/points', ({ ctx }) => s.settingsSnapshots(ctx)],
+      ['POST', '/api/admin/reglages/points', ({ ctx, body }) => s.createSettingsSnapshot(ctx, body)],
+      ['POST', '/api/admin/reglages/points/:id/restore', ({ ctx, params, body }) => s.restoreSettingsSnapshot(ctx, params.id, body)],
+      ['POST', '/api/admin/reglages/points/:id/delete', ({ ctx, params, body }) => s.deleteSettingsSnapshot(ctx, params.id, body)],
       ['GET', '/api/admin/calculs-de-base', ({ ctx, query }) => s.calculsDeBase(ctx, { periodKey: query.get('period') || undefined })],
       ['GET', '/api/admin/formats', ({ ctx }) => s.formats(ctx)],
       ['GET', '/api/admin/metric-labels', ({ ctx }) => s.metricLabels(ctx)],

@@ -3,6 +3,24 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Réglages › Historique, journal des réglages et points de restauration — 3 décembre 2026
+
+Évolution en **mode socle** (section technique Réglages).
+- Nouvelle page **Réglages › Historique** (`/bpm-astra/reglages/historique`) :
+  - le **journal des réglages** : chaque valeur prise par chaque paramètre (calculs, formats, listes, paramètres),
+    avec la date, l'avant et l'après, l'auteur et la note, filtrable par page et par recherche ;
+  - les **points de restauration** : un point garde la valeur de chaque réglage. Il montre ce qui a changé depuis.
+    « Restaurer » demande une confirmation, remet tout en une seule écriture (tout ou rien) et prend d'abord un point
+    automatique « avant restauration », pour pouvoir revenir en arrière. Un point se supprime aussi, après confirmation ;
+  - une bande de chiffres (changements, points, dernier changement) et la colonne d'outils (priorité, affiner).
+- API : `GET /api/admin/reglages/journal`, `GET|POST /api/admin/reglages/points`,
+  `POST /api/admin/reglages/points/:id/restore`, `POST /api/admin/reglages/points/:id/delete` (réservées à
+  l'administration comme toutes les routes `/api/admin`).
+- Les points sont rangés dans la table **REG_settings_snapshots** (collection `settingsSnapshots`, section Réglages).
+- L'historique d'un paramètre note maintenant son **auteur** (`by` : identifiant et nom au moment du changement) et,
+  pour une restauration, le point d'origine (`restoredFrom`). Les entrées plus anciennes n'ont pas d'auteur.
+- Photo du contrat du grand noyau mise à jour (types `Settings*`, cinq routes).
+
 ## Grand noyau (socle) : les paramètres du site passent dans la section Réglages (REG_parameters) — 3 décembre 2026
 
 Évolution en **mode socle**, décidée par Roosevelt (« Oui, avec sauvegarde avant ») : les réglages du site sont rangés
