@@ -14,7 +14,7 @@
       @if (data.error(); as err) { <p class="aa-erreur" role="alert">{{ err }}</p> }
     @if (data.data(); as d) {
       <table class="aa-table">
-        <thead><tr><th>Cycle</th><th>Reçu</th><th>Dépensé</th><th>Épargne</th><th>Taux d’épargne</th></tr></thead>
+        <thead><tr><th>Cycle</th><th>{{ 'champ.recuCents' | chiffre }}</th><th>{{ 'bpm.charges' | chiffre }}</th><th>{{ 'champ.epargneCents' | chiffre }}</th><th>{{ 'bpm.tauxEpargne' | chiffre }}</th></tr></thead>
         <tbody>
           @for (c of d.cycles; track c.cle) {
             <tr><td>{{ c.libelle }}</td><td>{{ c.recuCents | cents }}</td><td>{{ c.depenseCents | cents }}</td><td>{{ c.epargneCents | cents }}</td><td>{{ c.tauxEpargnePct === null ? '—' : c.tauxEpargnePct + ' %' }}</td></tr>

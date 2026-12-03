@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Api, CentsPipe, ShortDatePipe } from '../../../platform/grand-noyau';
+import { Api, CentsPipe, ShortDatePipe, FigureLabelPipe } from '../../../platform/grand-noyau';
 import { bpmLoader } from '../../../astra/cadre';
 import { entreePatrimoine } from '../fonctionnalites/entree';
 
@@ -10,7 +10,7 @@ import { entreePatrimoine } from '../fonctionnalites/entree';
 @Component({
   selector: 'patrimoine-accueil',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CentsPipe, ShortDatePipe],
+  imports: [FigureLabelPipe, CentsPipe, ShortDatePipe],
   templateUrl: './accueil.page.html',
   styleUrl: './accueil.page.scss',
 })

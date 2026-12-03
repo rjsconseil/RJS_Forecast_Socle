@@ -14,9 +14,9 @@
       @if (data.error(); as err) { <p class="aa-erreur" role="alert">{{ err }}</p> }
     @if (data.data(); as d) {
       <dl class="aa-chiffres">
-        <div><dt>Patrimoine constitué</dt><dd>{{ d.entree.constitueCents === null ? '—' : (d.entree.constitueCents | cents) }}</dd></div>
+        <div><dt>{{ 'champ.constitueCents' | chiffre }}</dt><dd>{{ d.entree.constitueCents === null ? '—' : (d.entree.constitueCents | cents) }}</dd></div>
         <div><dt>Engagé pour l’avenir</dt><dd>{{ d.entree.engagesCents === null ? 'à brancher' : (d.entree.engagesCents | cents) }}</dd></div>
-        <div><dt>Disponible</dt><dd>{{ d.entree.disponibleCents === null ? 'à brancher' : (d.entree.disponibleCents | cents) }}</dd></div>
+        <div><dt>{{ 'champ.disponibleCents' | chiffre }}</dt><dd>{{ d.entree.disponibleCents === null ? 'à brancher' : (d.entree.disponibleCents | cents) }}</dd></div>
       </dl>
       <p class="aa-note">Le disponible attend la lecture des engagements futurs par le grand noyau (fondation repérée).</p>
     }
