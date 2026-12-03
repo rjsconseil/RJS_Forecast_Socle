@@ -64,6 +64,10 @@ export interface NumberFormats {
   separateurMilliers: 'espace' | 'aucun' | 'point';
   /** Espace entre le nombre et « % ». */
   espaceAvantPourcentage: boolean;
+  /** Dates : « 3 nov. 2026 » (court), « 3 novembre 2026 » (long) ou « 03/11/2026 » (numérique). */
+  dateStyle: 'court' | 'long' | 'numerique';
+  /** Grands montants des axes de graphiques abrégés (« 12,3 k€ ») ou écrits en entier. */
+  abregerGrandsMontants: boolean;
 }
 
 export const FORMATS_ORIGINE: NumberFormats = {
@@ -73,6 +77,8 @@ export const FORMATS_ORIGINE: NumberFormats = {
   separateurDecimal: ',',
   separateurMilliers: 'espace',
   espaceAvantPourcentage: true,
+  dateStyle: 'court',
+  abregerGrandsMontants: true,
 };
 
 let formats: NumberFormats = { ...FORMATS_ORIGINE };
@@ -119,11 +125,39 @@ export function figureValue(value: number | null | undefined, unit: string, styl
   return euros(value, style);
 }
 
-/** Date AAAA-MM-JJ → « 3 nov. 2026 ». */
+const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+/** Date AAAA-MM-JJ selon le format réglé : « 3 nov. 2026 », « 3 novembre 2026 » ou « 03/11/2026 ». */
 export function shortDate(value: string | null | undefined): string {
   if (!value) return '—';
-  const [y, m, d] = value.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const [y, m, d] = value.slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return value;
+  if (formats.dateStyle === 'numerique') return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+  return `${d} ${(formats.dateStyle === 'long' ? MOIS_LONGS : MOIS_COURTS)[m - 1]} ${y}`;
+}
+
+/** Horodatage ISO → date au format réglé, puis l'heure : « 3 nov. 2026, 14:05 » (heure locale). */
+export function dateHeure(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return iso;
+  const ymd = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  return `${shortDate(ymd)}, ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Mois d'une date AAAA-MM-JJ : « novembre 2026 » (long) ou « nov. 26 » (court, axes et plannings). */
+export function moisAnnee(ymd: string, long = true): string {
+  const [y, m] = ymd.split('-').map(Number);
+  return long ? `${MOIS_LONGS[m - 1]} ${y}` : `${MOIS_COURTS[m - 1]} ${String(y).slice(-2)}`;
+}
+
+/** Montant d'un axe de graphique (euros) : « 12,3 k€ », « 1,2 M€ » si les grands montants sont abrégés, sinon en entier. */
+export function eurosAbreges(value: number): string {
+  const a = Math.abs(value);
+  if (formats.abregerGrandsMontants && a >= 1e6) return `${formatNumber(value / 1e6, 1, 0)} M€`;
+  if (formats.abregerGrandsMontants && a >= 1e3) return `${formatNumber(value / 1e3, 1, 0)} k€`;
+  return `${formatNumber(value, 0)} €`;
 }
 
 /** Saisie d'un montant en euros (virgule acceptée) → nombre, null si vide, 'invalid' sinon. */

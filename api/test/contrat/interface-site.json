@@ -303,6 +303,9 @@
         "title: string"
       ]
     },
+    "dateHeure": {
+      "valeur": "(iso: string | null | undefined) => string"
+    },
     "Direction": {
       "type": "Direction"
     },
@@ -359,6 +362,9 @@
     },
     "euros": {
       "valeur": "(value: number | null | undefined, style?: AmountStyle) => string"
+    },
+    "eurosAbreges": {
+      "valeur": "(value: number) => string"
     },
     "EurosPipe": {
       "classe": [
@@ -551,6 +557,9 @@
         "variables: number"
       ]
     },
+    "moisAnnee": {
+      "valeur": "(ymd: string, long?: boolean) => string"
+    },
     "MotDuSite": {
       "type": [
         "definition: string",
@@ -564,7 +573,9 @@
     },
     "NumberFormats": {
       "type": [
+        "abregerGrandsMontants: boolean",
         "carteDecimales: number",
+        "dateStyle: \"court\" | \"long\" | \"numerique\"",
         "espaceAvantPourcentage: boolean",
         "pourcentageDecimales: number",
         "separateurDecimal: \",\" | \".\"",

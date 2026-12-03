@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, model } from '@ang
 import { RouterLink } from '@angular/router';
 import { PageFocus, PageResult, PageToolbar } from '../shared/page-toolbar.component';
 import { COLUMNS, TaskStatus } from '../core/models';
-import { PercentPipe } from '../core/format';
+import { dateHeure, PercentPipe, shortDate } from '../core/format';
 
 /**
  * Pièces de présentation des espaces Projets et Tâches, reprises de la référence
@@ -26,18 +26,13 @@ export interface FilterOption {
 /** Date AAAA-MM-JJ → « 3 nov. 2026 » ; vide → « Non définie » (comme `displayDate` de la référence). */
 export function displayDate(value: string | null | undefined): string {
   if (!value) return 'Non définie';
-  const [year, month, day] = value.split('-').map(Number);
-  if (!year || !month || !day) return value;
-  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }).format(
-    new Date(year, month - 1, day, 12),
-  );
+  return shortDate(value);
 }
 
 /** Horodatage ISO → « 3 nov. 2026, 14:05 ». */
 export function displayTimestamp(value: string | null | undefined): string {
-  const timestamp = new Date(value ?? '');
-  if (!value || !Number.isFinite(timestamp.getTime())) return 'Non définie';
-  return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }).format(timestamp);
+  if (!value || !Number.isFinite(new Date(value).getTime())) return 'Non définie';
+  return dateHeure(value);
 }
 
 const DUE_SOON_DAYS = 7;

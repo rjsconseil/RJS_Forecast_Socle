@@ -1,6 +1,6 @@
 import { amountSemantics, BpmAmount, BpmAmountFlow } from './amount';
 import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
-import { cents, percentText, signedCents } from '../../core/format';
+import { cents, eurosAbreges, formatNumber, percentText, signedCents } from '../../core/format';
 
 // Graphes SVG accessibles : chaque valeur est atteignable au clic et au clavier (Tab, flèches),
 // affichée dans un lecteur sous le graphe et reprise dans un tableau associé. Une valeur inconnue
@@ -34,11 +34,7 @@ function chartSeriesColor(series: ChartSeries) {
 
 /** Montant compact pour les axes (centimes → « 1,2 k€ »). */
 export function axisCents(v: number) {
-  const e = v / 100;
-  const a = Math.abs(e);
-  if (a >= 1e6) return (e / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' M€';
-  if (a >= 1e3) return (e / 1e3).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' k€';
-  return e.toLocaleString('fr-FR', { maximumFractionDigits: 0 }) + ' €';
+  return eurosAbreges(v / 100);
 }
 
 function niceTicks(min: number, max: number, count = 4) {
@@ -403,7 +399,7 @@ export class BpmShareChart {
       .map((i) => ({ ...i, cents: i.cents!, pct: (i.cents! / this.base()) * 100 })),
   );
   protected excluded = computed(() => this.items().filter((i) => i.cents === null || i.cents < 0).map((i) => i.label));
-  protected per100 = (c: number) => ((c / this.base()) * 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  protected per100 = (c: number) => `${formatNumber((c / this.base()) * 100, 2)} €`;
   protected arcs = computed(() => {
     const total = this.parts().reduce((s, p) => s + p.cents, 0);
     const ref = Math.max(total, this.base());

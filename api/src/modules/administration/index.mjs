@@ -4,7 +4,7 @@ import { fail } from '../../socle/errors.mjs';
 import { scan as scanEcrans } from '../../socle/calc/controle-ecrans.mjs';
 import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../socle/calc/formula.mjs';
 import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metrics.mjs';
-import { formatsOf, registerFormats } from '../../socle/formats.mjs';
+import { formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
 import { registerSeuils, seuilsOf } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
@@ -25,7 +25,9 @@ export default {
 
   setup(socle) {
     const { om, parameters, metrics } = socle;
+    reinitialiserFormats();
     registerFormats(parameters);
+    socle.lecteurs.push((state) => synchroniserFormats(parameters, state));
     registerSeuils(parameters);
     registerVocabulaire(parameters);
     // Listes système : tables vivantes remises à l'origine, puis alignées sur les réglages à chaque lecture de l'état.

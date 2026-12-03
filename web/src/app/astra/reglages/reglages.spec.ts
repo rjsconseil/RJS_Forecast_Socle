@@ -85,7 +85,7 @@ describe('section Réglages', () => {
     expect(c).toMatchObject({ total: 3, familles: 2, repris: 1, donnees: 2, chiffres: 1, formules: 1, noms: 1, inconnus: 1, occurrences: 8 });
     expect(chiffresDesCalculs(null).total).toBe(0);
     const f = chiffresDesFormats({
-      formats: { tableauDecimales: 2, carteDecimales: 0, pourcentageDecimales: 1, separateurDecimal: ',', separateurMilliers: 'espace', espaceAvantPourcentage: true },
+      formats: { tableauDecimales: 2, carteDecimales: 0, pourcentageDecimales: 1, separateurDecimal: ',', separateurMilliers: 'espace', espaceAvantPourcentage: true, dateStyle: 'court', abregerGrandsMontants: true },
       parameters: [{ key: 'format.a', field: 'tableauDecimales', label: 'Décimales', description: null, value: 2, defaultValue: 2, revision: 1, origin: 'administration' }],
     });
     expect(f.regles).toBe(1);

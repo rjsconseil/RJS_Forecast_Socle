@@ -3,6 +3,7 @@ import { Api, toApiError } from '../../core/api.service';
 import { SettingsJournal, SettingsJournalEntry, SettingsSnapshot } from '../../core/models';
 import { PARAMETRES_DU_SITE } from '../reglage-du-site/parametres-du-site';
 import { confierRail } from './reglages-rail';
+import { dateHeure } from '../../core/format';
 
 /** Page de la section Réglages où se règle un paramètre, d'après sa clé. */
 export type PageDuReglage = 'calculs' | 'formats' | 'listes' | 'parametres' | 'vocabulaire' | 'autres';
@@ -37,7 +38,7 @@ export function valeurLisible(v: unknown): string {
 }
 
 export const dateLisible = (iso: string | null | undefined): string =>
-  iso ? new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+  dateHeure(iso) || '—';
 
 const sansAccents = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 

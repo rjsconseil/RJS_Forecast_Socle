@@ -72,6 +72,8 @@ jobs:
         run: npm run controle:calculs -- --verifier
       - name: Vocabulaire du site (mots refusés, verbes écartés)
         run: npm run vocabulaire -- --verifier
+      - name: Formats des chiffres (aucune écriture hors des formats réglés au-delà du plafond)
+        run: npm run controle:formats -- --verifier
       - name: Audit des styles
         run: npm run styles:audit
       - name: Feuilles tirées des hôtes à jour

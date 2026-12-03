@@ -30,6 +30,7 @@
     "styles:order": "node e2e/styles-order-check.mjs",
     "api:check": "node scripts/api-check.mjs",
     "controle:calculs": "node scripts/controle-calculs.mjs",
+    "controle:formats": "node scripts/controle-formats.mjs",
     "vocabulaire": "node scripts/vocabulaire.mjs",
     "contrat": "node scripts/contrat-socle.mjs",
     "mode": "node scripts/mode-pr.mjs",

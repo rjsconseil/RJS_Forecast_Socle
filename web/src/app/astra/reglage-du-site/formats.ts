@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Api, toApiError } from '../../core/api.service';
-import { applyFormats, cents, currentFormats, FORMATS_ORIGINE, NumberFormats, percentText, signedCents } from '../../core/format';
+import { applyFormats, cents, currentFormats, eurosAbreges, FORMATS_ORIGINE, NumberFormats, percentText, shortDate, signedCents } from '../../core/format';
 import { FormatsResponse, NumberFormatsService } from '../../core/number-formats';
 
 /** Exemples montrés dans l'aperçu, rendus avec des formats donnés (puis les formats en place sont rétablis). */
@@ -15,6 +15,8 @@ export function exemples(f: NumberFormats) {
       { bloc: 'Grande carte, montant signé', texte: signedCents(-43550, 'carte') },
       { bloc: 'Pourcentage', texte: percentText(20.53) },
       { bloc: 'Pourcentage entier', texte: percentText(44) },
+      { bloc: 'Date', texte: shortDate('2026-11-03') },
+      { bloc: 'Axe d’un graphique', texte: eurosAbreges(12300) },
     ];
   } finally {
     applyFormats(before);
@@ -34,6 +36,8 @@ export const CHOICES: Record<keyof NumberFormats, readonly Choice[]> = {
   separateurDecimal: [{ value: ',', label: 'Virgule (20,5)' }, { value: '.', label: 'Point (20.5)' }],
   separateurMilliers: [{ value: 'espace', label: 'Espace (10 266)' }, { value: 'aucun', label: 'Aucun (10266)' }, { value: 'point', label: 'Point (10.266)' }],
   espaceAvantPourcentage: [{ value: true, label: 'Oui (20,5 %)' }, { value: false, label: 'Non (20,5%)' }],
+  dateStyle: [{ value: 'court', label: 'Court (3 nov. 2026)' }, { value: 'long', label: 'Long (3 novembre 2026)' }, { value: 'numerique', label: 'Numérique (03/11/2026)' }],
+  abregerGrandsMontants: [{ value: true, label: 'Abrégés (12,3 k€)' }, { value: false, label: 'En entier (12 300 €)' }],
 };
 
 

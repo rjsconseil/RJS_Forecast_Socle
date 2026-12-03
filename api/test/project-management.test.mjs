@@ -244,7 +244,7 @@ test('enveloppe de 0 € refusée à l’attribution ; tâche terminée : part i
   await projects(socle).requestOverrun(ctx, p.budgetId, { requestKey: key(), reason: 'ventilation', amount: 10 }).then((x) =>
     projects(socle).decideOverrun(ctx, x.overrunId, { decision: 'approve', expectedRevision: x.overrun.revision }),
   );
-  await assert.rejects(projects(socle).billOverruns(ctx, { requestKey: key(), budgetId: p.budgetId }), (e) => /fin du cycle, le \d{2}\/\d{2}\/\d{4}/.test(e.message));
+  await assert.rejects(projects(socle).billOverruns(ctx, { requestKey: key(), budgetId: p.budgetId }), (e) => /fin du cycle, le \d{1,2} [a-zéû.]+ \d{4}/.test(e.message));
 });
 
 test('règlements : part obligatoire dans les nouveaux projets et refus des baisses sous le consommé', async () => {

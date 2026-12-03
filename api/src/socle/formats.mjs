@@ -3,6 +3,7 @@
 // projections). Les valeurs d'origine suivent la règle de Roosevelt du 1/12/2026 : centimes dans les tableaux et les
 // saisies, euro arrondi dans les grandes cartes et les projections, pourcentages à une décimale, virgule.
 import { fail } from './errors.mjs';
+import { appliquerFormats } from './format-chiffres.mjs';
 
 export const FORMAT_PARAMETERS = [
   { key: 'format.montant.tableau.decimales', field: 'tableauDecimales', type: 'integer', min: 0, max: 2, default: 2,
@@ -22,10 +23,31 @@ export const FORMAT_PARAMETERS = [
     } },
   { key: 'format.pourcentage.espace', field: 'espaceAvantPourcentage', type: 'boolean', default: true,
     label: 'Espace avant « % »', description: '« 20,5 % » (oui) ou « 20,5% » (non).' },
+  { key: 'format.date.style', field: 'dateStyle', type: 'text', default: 'court',
+    label: 'Dates', description: '« 3 nov. 2026 » (court), « 3 novembre 2026 » (long) ou « 03/11/2026 » (numérique).',
+    validate: (v) => { if (!['court', 'long', 'numerique'].includes(v)) fail('VALIDATION', 'Dates : court, long ou numérique.', { field: 'value' }); } },
+  { key: 'format.montant.abreger', field: 'abregerGrandsMontants', type: 'boolean', default: true,
+    label: 'Grands montants des graphiques', description: 'Abrégés sur les axes des graphiques (« 12,3 k€ », « 1,2 M€ ») ou écrits en entier (« 12 300 € »).' },
 ];
 
 export function registerFormats(parameters) {
   for (const { field, ...def } of FORMAT_PARAMETERS) parameters.register({ ...def, module: 'administration', group: 'Formats des chiffres' });
+}
+
+let signature = null;
+/** Aligne les formats du serveur sur les réglages de l'état lu (une comparaison de révisions tant que rien ne change). */
+export function synchroniserFormats(parameters, state) {
+  if (!parameters.defs.has(FORMAT_PARAMETERS[0].key)) return;
+  const s = FORMAT_PARAMETERS.map((d) => state.parameters?.[d.key]?.revision ?? 0).join('|');
+  if (s === signature) return;
+  signature = s;
+  appliquerFormats(Object.fromEntries(FORMAT_PARAMETERS.map((d) => [d.field, parameters.value(state, d.key)])));
+}
+
+/** Remet les formats d'origine côté serveur (nouveau socle, tests). */
+export function reinitialiserFormats() {
+  signature = null;
+  appliquerFormats(null);
 }
 
 /** Les formats effectifs, et les paramètres qui les portent (pour la page de réglage). */

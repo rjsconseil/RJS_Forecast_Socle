@@ -1,4 +1,5 @@
 import { CalendarDirection, CalendarElement, CalendarEvent, CalendarIndicatorKey } from './calendar.models';
+import { euros } from '../core/format';
 
 /** Couleurs paramétrables → jetons du site (les mêmes noms que la configuration). */
 export const TONE_COLORS: Record<string, string> = {
@@ -19,7 +20,8 @@ export const toneColor = (tone: string | undefined) => TONE_COLORS[tone ?? ''] ?
 export const MARKER_SYMBOL = { start: '○', due: '●', point: '◆' } as const;
 export const MARKER_LABEL = { start: 'Début ou date prévue', due: 'Échéance', point: 'Repère ponctuel' } as const;
 
-const MONEY = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+/** Montants selon les formats réglés pour tout le site. */
+const MONEY = { format: (v: number) => euros(v) };
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Montant signé selon le sens : + entrée, − sortie ; sans sens, montant simple. */

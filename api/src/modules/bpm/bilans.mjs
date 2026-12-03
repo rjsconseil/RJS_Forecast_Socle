@@ -11,6 +11,7 @@ import { fail } from '../../socle/errors.mjs';
 import { NATURES, NATURE_LABEL } from './natures.mjs';
 import { cents, sum } from './format.mjs';
 import { frozenSavingsTargetOf } from './composition.mjs';
+import { centsInsecables, nombre } from '../../socle/format-chiffres.mjs';
 
 /** Totaux des bilans, avec ce que les projets ont retenu du patrimoine (cycles clos + prélevé hors cycle). */
 const totauxDesBilans = (t) => ({ ...t, projectsRetainedCents: t.projectsClosedCents + t.withdrawnCents });
@@ -21,9 +22,9 @@ const FIGURES = ['bpm.revenus', 'bpm.charges', 'bpm.chargesProjets', RESULT, 'bp
 const MAX_PERIODS = 36;
 
 const pct = (part, whole) => (whole ? Math.round((part / whole) * 1000) / 10 : null);
-const eur = (c) => (c === null || c === undefined ? 'inconnu' : (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }));
+const eur = (c) => (c === null || c === undefined ? 'inconnu' : centsInsecables(c));
 const signed = (c) => (c > 0 ? '+' : c < 0 ? '−' : '') + eur(Math.abs(c ?? 0));
-const num = (v) => Number(v).toLocaleString('fr-FR');
+const num = (v) => nombre(Number(v), 3);
 const within = (d, p) => !!d && d >= p.start && d <= p.end;
 
 /**

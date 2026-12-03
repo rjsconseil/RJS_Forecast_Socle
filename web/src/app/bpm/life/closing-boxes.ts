@@ -1,4 +1,4 @@
-import { cents, signedCents, percentText } from '../../core/format';
+import { cents, formatNumber, signedCents, percentText } from '../../core/format';
 import { Bilan } from '../data/bpm-bilans.models';
 import { ClosingChecks, ClosingGroup, ClosingJourney, ClosingPoint } from '../data/bpm-closing.models';
 import { AlertTone, KeyBox, KeyColumn, worst } from './closing-kit';
@@ -21,7 +21,7 @@ export function shortDay(ymd: string) {
 }
 export const signed = (c: number | null | undefined) => (c === null || c === undefined ? '—' : signedCents(c));
 export const keep = <T>(xs: (T | false | null | undefined | 0 | '')[]) => xs.filter(Boolean) as T[];
-export const pct = (value: number) => value.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+export const pct = (value: number) => formatNumber(value, 1, 0);
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
 
 /** Ce qui empêche la clôture : vérification du compte, contrôle bloquant en échec. */
