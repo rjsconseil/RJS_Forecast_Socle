@@ -11,7 +11,7 @@ import { ASTRA_APPLICATION } from '../astra.application';
 import { ReglagesPage } from './reglages-cadre';
 import { chiffresDesCalculs } from './calculs.page';
 import { chiffresDesFormats } from './formats.page';
-import { chiffresDesListes } from './listes.page';
+import { chiffresDesListes } from './listes';
 import { chiffresDesParametres } from './parametres.page';
 import { chiffresDeLHistorique, pageDuReglage, valeurLisible } from './historique.page';
 import { controleFiltre, nomDeLEcran } from './controle-ecrans';
@@ -58,7 +58,7 @@ const POINTS = [
 describe('section Réglages', () => {
   it('est une section technique REG, hors des cinq sections du site', () => {
     expect(SITE_SECTIONS.map((s) => s.key)).not.toContain('reglages');
-    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Calculs de base', 'Formats', 'Listes du site', 'Paramètres du site', 'Historique']);
+    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Historique']);
     expect(reglagesUrl('formats')).toBe('/bpm-astra/reglages/formats');
   });
 
@@ -68,7 +68,8 @@ describe('section Réglages', () => {
     expect(routes.find((r) => r.path === REGLAGES_URL.slice(1))?.redirectTo).toBe(REGLAGES_URL.slice(1) + '/calculs');
     expect(routes.find((r) => r.path === 'bpm-astra/reglage-du-site/calculs')?.data?.['onglet']).toBe('calculs');
     const details = ASTRA_APPLICATION.details ?? [];
-    expect(details.find((d) => d.pattern.test('/bpm-astra/reglages/listes'))?.label).toBe('Listes du site');
+    expect(details.find((d) => d.pattern.test('/bpm-astra/reglages/formats'))?.label).toBe('Formats et listes');
+    expect(routes.find((r) => r.path === 'bpm-astra/reglages/listes')?.redirectTo).toBe('bpm-astra/reglages/formats');
   });
 
   it('compte les chiffres de chaque page', () => {
@@ -135,7 +136,7 @@ describe('cadre des pages Réglages', () => {
     expect(root.querySelector('h1')?.textContent).toBe('Calculs de base');
     expect(root.querySelector('.astra-part-band b')?.textContent).toBe('Réglages');
     const tabs = [...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')];
-    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Calculs de base', 'Formats', 'Listes du site', 'Paramètres du site', 'Historique']);
+    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Historique']);
     expect(tabs[0].getAttribute('aria-current')).toBe('page');
     expect(root.querySelector('.astra-tab-step.is-off')).not.toBeNull();
     const kpis = [...root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim());
@@ -195,13 +196,26 @@ describe('cadre des pages Réglages', () => {
     expect(root.querySelector('.astra-tab-step:not(.is-off)')).not.toBeNull();
   });
 
-  it('Listes du site et Formats : bande de chiffres', async () => {
-    const listes = await ouvrir('listes');
-    expect([...listes.root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim())).toEqual(['1', '0', '0', '0']);
-    TestBed.resetTestingModule();
-    const formats = await ouvrir('formats');
-    expect(formats.root.querySelector('h1')?.textContent).toBe('Formats');
-    expect(formats.root.querySelector('.astra-rail [data-mod="focus"]')?.textContent).toContain('formats d’origine');
+  it('Formats et listes : une page, deux colonnes, une bande de chiffres commune', async () => {
+    const { root } = await ouvrir('formats');
+    expect(root.querySelector('h1')?.textContent).toBe('Formats et listes');
+    expect([...root.querySelectorAll('.astra-reglages-colonne-titre')].map((h) => h.textContent)).toEqual(['Formats des chiffres', 'Listes du site']);
+    expect(root.querySelector('.astra-reglages-colonnes astra-formats')).not.toBeNull();
+    expect(root.querySelector('.astra-reglages-colonnes astra-listes-standard')).not.toBeNull();
+    expect([...root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim()).slice(-3)).toEqual(['1', '0', '0']);
+    expect(root.querySelector('.astra-rail [data-mod="focus"]')?.textContent).toContain('formats d’origine');
+  });
+
+  it('Paramètres du site : deux colonnes, la navigation résumée à droite', async () => {
+    const { root } = await ouvrir('parametres', {
+      adminParameters: vi.fn(async () => [param('users.types', [{ key: 'individuel', label: 'Individuel' }]), param('navigation.presentation', { version: 1, scopes: { site: { labels: { a: 'A', b: 'B' } }, 'module:bpm': {} } })]),
+    });
+    const colonnes = [...root.querySelectorAll('astra-parametres-du-site .astra-reglages-colonne')];
+    expect(colonnes.length).toBe(2);
+    expect(colonnes[0].textContent).toContain('Profils');
+    expect(colonnes[1].textContent).toContain('2 portée(s) réglée(s)');
+    expect(colonnes[1].textContent).toContain('2 libellé(s) de page renommé(s)');
+    expect(colonnes[1].querySelector('button')).toBeNull();
   });
 });
 

@@ -31,7 +31,10 @@ export const REGLAGES_URL = '/bpm-astra/reglages';
 export const REGLAGES_LABEL = 'Réglages';
 export const REGLAGES_ROLE = 'Le point de contrôle du site entier : ses calculs, leurs formats, ses listes et ses paramètres, réglés une fois pour toutes les pages.';
 
-export type PageReglagesSlug = 'calculs' | 'formats' | 'listes' | 'parametres' | 'historique';
+export type PageReglagesSlug = 'calculs' | 'formats' | 'parametres' | 'historique';
+
+/** Anciennes adresses de la section, servies en redirection vers la page qui les a reprises. */
+export const REGLAGES_REDIRECTIONS: Readonly<Record<string, PageReglagesSlug>> = { listes: 'formats' };
 
 export interface PageReglages {
   slug: PageReglagesSlug;
@@ -43,9 +46,8 @@ export interface PageReglages {
 /** Les pages de la section, dans l'ordre d'importance (menu, onglets, parcours). */
 export const REGLAGES_PAGES: readonly PageReglages[] = [
   { slug: 'calculs', label: 'Calculs de base', lead: 'Tous les calculs du site : leur nom, leur source, leur formule et partout où ils apparaissent.' },
-  { slug: 'formats', label: 'Formats', lead: 'Comment tout le site écrit ses montants et ses pourcentages.' },
-  { slug: 'listes', label: 'Listes du site', lead: 'Les listes proposées partout : postes standard, postes ajoutés par chaque profil, postes indispensables.' },
-  { slug: 'parametres', label: 'Paramètres du site', lead: 'Les autres réglages communs : types de profil, verrou du cycle suivant, tableau de bord et calendriers.' },
+  { slug: 'formats', label: 'Formats et listes', lead: 'Comment tout le site écrit ses chiffres, et les listes qu’il propose partout.' },
+  { slug: 'parametres', label: 'Paramètres du site', lead: 'Les autres réglages communs : profils, cycles, tableau de bord, calendriers et navigation.' },
   { slug: 'historique', label: 'Historique', lead: 'Qui a changé quel réglage et quand, et les points de restauration pour revenir en arrière.' },
 ];
 

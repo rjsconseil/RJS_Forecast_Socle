@@ -312,6 +312,29 @@
   .astra-param-elements { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 13px;
     label { display: inline-flex; align-items: center; gap: 6px; color: var(--bpm-text); }
   }
+  // Deux colonnes côte à côte dès que la page a la place (Formats et listes, Paramètres du site) : pas de vide à droite.
+  .astra-reglages-page { container: reglages / inline-size; }
+  .astra-reglages-colonnes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a-gap) calc(var(--a-gap) * 1.5); align-items: start; }
+  @container reglages (min-width: 760px) { .astra-reglages-colonnes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .astra-reglages-colonne { display: grid; gap: var(--a-gap); align-content: start; min-width: 0;
+    :is(.astra-formats, .astra-listes, .astra-param) { max-width: none; }
+    .astra-param-famille:first-child { margin-top: 0; }
+  }
+  .astra-reglages-colonne-titre { margin: 0; font: 650 12px/1.4 var(--font-sans); color: var(--bpm-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .astra-param-resume { margin: 0; font-size: 13px; color: var(--bpm-text); }
+  // Une colonne étroite : chaque poste sur deux lignes (le libellé, puis son sens, ses profils, la case et le bouton).
+  @container reglages (min-width: 760px) {
+    .astra-reglages-colonne .astra-poste { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 6px 10px;
+      > input[type='text'], > .astra-poste-name { grid-row: 1; grid-column: 1 / 4; }
+      > .btn { grid-row: 1; grid-column: 4; min-height: 32px; padding: 4px 12px; }
+      > .astra-poste-tag { grid-row: 2; grid-column: 1; justify-self: start; }
+      > .muted { grid-row: 2; grid-column: 2; font-size: 12px; }
+      > .astra-poste-check { grid-row: 2; grid-column: 3 / 5; justify-self: end; }
+      > span:empty { display: none; }
+    }
+    .astra-reglages-colonne .astra-param-elements { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0 12px; }
+    .astra-reglages-colonne .astra-param-line { grid-template-columns: minmax(0, 1fr); }
+  }
   .astra-reglage-soon { padding: 1px 7px; border-radius: 999px; background: var(--astra-wash); color: var(--astra-link); font: 600 10px/1.5 var(--font-sans); text-transform: uppercase; letter-spacing: .04em; }
 }
 #{$app}.editorial-style #main :is(astra-reglage, astra-reglages) {
