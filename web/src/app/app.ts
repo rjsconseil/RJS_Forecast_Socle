@@ -40,7 +40,7 @@ import {
 } from './plan/site-plan';
 import { planOrder } from './plan/plan-order';
 import { NavigationSystem } from './navigation/navigation.service';
-import { REGLAGE_DU_SITE_LABEL, REGLAGE_DU_SITE_URL } from './platform/reglage-du-site';
+import { REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_URL, reglagesUrl } from './platform/reglage-du-site';
 
 /**
  * Coquille du site de référence (`app.ts` de rjsconseil/rjs-forecast, `_shell.scss`, `_zones.scss`) :
@@ -86,8 +86,10 @@ export class App implements OnInit {
   protected location = computed(() => locate(this.url()));
   protected readonly isAstra = computed(() => this.location().zone?.id === 'bpm-astra');
   /** Réglage du site : le lien du bas du menu latéral. */
-  protected readonly reglageUrl = REGLAGE_DU_SITE_URL;
-  protected readonly reglageLabel = REGLAGE_DU_SITE_LABEL;
+  protected readonly reglagesUrl = REGLAGES_URL;
+  protected readonly reglagesLabel = REGLAGES_LABEL;
+  protected readonly reglagesPages = REGLAGES_PAGES;
+  protected readonly reglagesLink = reglagesUrl;
   /** La barre de parcours structure les zones du plan ; une application autonome garde sa propre interface, sans elle. */
   protected readonly showJourney = computed(() => !!this.location().zone && !this.isAstra() && this.location().zone?.id !== ZONE_APPLICATIONS_AUTONOMES);
   /** L'écran « choisir un profil » de l'application courante (point d'extension `profilePicker`), chargé à la demande. */

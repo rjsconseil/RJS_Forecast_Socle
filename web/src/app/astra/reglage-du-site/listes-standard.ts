@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { Api, toApiError } from '../../core/api.service';
 import { CostCenter, EffectiveParameter } from '../../core/models';
 
@@ -58,12 +58,14 @@ const SENS: Record<PosteStandard['direction'], string> = { income: 'Entrée', ch
   selector: 'astra-listes-standard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (intro()) {
     <section class="astra-reglage-intro" aria-labelledby="listes-role">
       <h2 id="listes-role">Listes standard</h2>
       <p>Les postes proposés à tous les profils pour classer les entrées et les dépenses, et les postes dont les dépenses
         sont indispensables (se loger, se nourrir, se déplacer, se soigner…). Les autres dépenses du projet de vie sont
         courantes. Un réglage vaut pour tout le site.</p>
     </section>
+    }
 
     @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
     @if (!loaded() && !error()) { <p class="muted" role="status">Chargement des listes…</p> }
@@ -128,6 +130,10 @@ const SENS: Record<PosteStandard['direction'], string> = { income: 'Entrée', ch
   `,
 })
 export class ListesStandardSettings implements OnInit {
+  /** Faux dans la section Réglages : le titre et la phrase d'entrée sont portés par la barre de titre de la page. */
+  readonly intro = input(true);
+  /** Émis après chaque enregistrement réussi (la page de la section relit sa bande de chiffres). */
+  readonly saved = output<void>();
   private readonly api = inject(Api);
   protected readonly sens = SENS;
   protected readonly loaded = signal(false);
@@ -212,6 +218,7 @@ export class ListesStandardSettings implements OnInit {
       await work();
       await this.load();
       this.info.set('Enregistré pour tout le site.');
+      this.saved.emit();
     } catch (e) {
       this.error.set(toApiError(e).message);
       await this.load().catch(() => undefined);

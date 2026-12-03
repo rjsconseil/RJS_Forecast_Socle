@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Api, toApiError } from '../../core/api.service';
 import { applyFormats, cents, currentFormats, FORMATS_ORIGINE, NumberFormats, percentText, signedCents } from '../../core/format';
 import { FormatsResponse, NumberFormatsService } from '../../core/number-formats';
@@ -46,12 +46,14 @@ export const CHOICES: Record<keyof NumberFormats, readonly Choice[]> = {
   selector: 'astra-formats',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (intro()) {
     <section class="astra-reglage-intro" aria-labelledby="formats-role">
       <h2 id="formats-role">Formats des chiffres</h2>
       <p>Comment tout le site écrit ses montants et ses pourcentages. Deux styles de montant : les tableaux et les saisies
         (centimes à l’origine), et les grandes cartes et les projections (euro arrondi à l’origine). Un réglage vaut pour
         toutes les pages.</p>
     </section>
+    }
 
     @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
     @if (!rows().length && !error()) { <p class="muted" role="status">Chargement des formats…</p> }
@@ -86,6 +88,8 @@ export const CHOICES: Record<keyof NumberFormats, readonly Choice[]> = {
   `,
 })
 export class FormatsSettings implements OnInit {
+  /** Faux dans la section Réglages : le titre et la phrase d'entrée sont portés par la barre de titre de la page. */
+  readonly intro = input(true);
   private readonly api = inject(Api);
   private readonly service = inject(NumberFormatsService);
   protected readonly rows = signal<Row[]>([]);

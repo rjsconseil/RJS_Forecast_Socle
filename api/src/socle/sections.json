@@ -33,6 +33,12 @@
       "collections": ["cycleLinks", "closures", "bpmCompositions"]
     },
     {
+      "key": "reglages", "prefix": "REG", "order": 90, "label": "Réglages", "verb": "régler", "tone": null, "technique": true,
+      "promise": "Le point de contrôle du site entier : ses calculs, leurs formats, ses listes et ses paramètres, réglés une fois pour toutes les pages.",
+      "decides": "Les calculs de base (noms et formules), les formats des chiffres, les listes du site et les paramètres communs.",
+      "collections": []
+    },
+    {
       "key": "systeme", "prefix": "SY", "order": 99, "label": "Système", "verb": null, "tone": null,
       "promise": "Le socle commun : utilisateurs, comptes, paramètres.",
       "decides": "Les utilisateurs, leurs comptes et les paramètres du site.",

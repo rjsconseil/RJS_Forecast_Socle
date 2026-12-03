@@ -141,25 +141,32 @@ try {
       .filter(a => { const icon = a.querySelector('[data-astra-icon]'); return !icon || ['none', 'normal', '""'].includes(getComputedStyle(icon, '::before').content); })
       .map(a => a.textContent.trim()));
     check(!bare.length, `Menu latéral : lien(s) sans pictogramme : ${bare.join(', ')}`);
-    // Réglage du site : le lien du bas du menu (ex-« Réglages de navigation ») ouvre la page grise, avec son titre et ses onglets.
-    const reglage = page.locator('.navigation-settings-link');
-    check((await reglage.textContent()).trim() === 'Réglage du site', `Menu latéral : lien « ${(await reglage.textContent()).trim()} » au lieu de « Réglage du site »`);
-    await reglage.click();
-    await page.waitForURL('**/bpm-astra/reglage-du-site');
+    // Section Réglages : sous « Tous les modules », un groupe du menu avec ses quatre pages ; chaque page a le cadre du site
+    // (bandeau, barre de titre, onglets, bande de chiffres, colonne d'outils), en gris.
+    const reglages = page.locator('.astra-nav-reglages a');
+    const reglagesLabels = (await reglages.allTextContents()).map(t => t.trim());
+    check(JSON.stringify(reglagesLabels) === JSON.stringify(['Calculs de base', 'Formats', 'Listes du site', 'Paramètres du site']), `Menu latéral : section Réglages « ${reglagesLabels.join(', ')} »`);
+    await reglages.first().click();
+    await page.waitForURL('**/bpm-astra/reglages/calculs');
+    await page.locator('astra-reglages h1').waitFor();
+    check(await page.locator('astra-reglages h1').textContent() === 'Calculs de base', 'Réglages : titre de la page absent');
+    check(await page.locator('astra-reglages .astra-part-band').count() === 1, 'Réglages : bandeau de section absent');
+    check(await page.locator('astra-reglages .astra-tabs a:not(.astra-tab-step)').count() === 4, 'Réglages : onglets des quatre pages absents');
+    check(await page.locator('.astra-nav').count() >= 1, 'Réglages : le menu latéral de BPM-Astra a disparu');
+    const grey = await page.evaluate(() => getComputedStyle(document.querySelector('astra-reglages')).getPropertyValue('--astra-iris').trim());
+    check(grey === '#5d6574', `Réglages : teinte ${grey} au lieu du gris`);
+    await page.locator('astra-reglages astra-calcul-de-base').first().waitFor();
+    check(await page.locator('astra-reglages .astra-kpis .astra-kpi').count() >= 4, 'Réglages : bande de chiffres absente');
+    check(await page.locator('astra-reglages .astra-rail [data-mod="refine"] #calculs-recherche').count() === 1, 'Réglages : la recherche n’est pas dans la colonne d’outils');
+    check(await page.locator('astra-reglages .astra-tabs a.is-current').textContent().then(t => t.trim()) === 'Calculs de base', 'Calculs de base : onglet courant absent');
+    // L'ancienne page reste servie en secours.
+    await page.goto(base + '/bpm-astra/reglage-du-site/calculs', { waitUntil: 'networkidle' });
     await page.locator('astra-reglage h1').waitFor();
-    check(await page.locator('astra-reglage h1').textContent() === 'Réglage du site', 'Réglage du site : titre absent');
-    check(await page.locator('astra-reglage .astra-tabs a').count() >= 1, 'Réglage du site : barre d’onglets absente');
-    check(await page.locator('.astra-nav').count() === 1, 'Réglage du site : le menu latéral de BPM-Astra a disparu');
-    const grey = await page.evaluate(() => getComputedStyle(document.querySelector('astra-reglage')).getPropertyValue('--astra-iris').trim());
-    check(grey === '#5d6574', `Réglage du site : teinte ${grey} au lieu du gris`);
-    // Calculs de base : l'onglet ouvre la liste de tous les calculs, chacun avec son nom technique,
-    // les pages qui l'affichent et (dépliée) sa formule avec les données sources.
-    await page.locator('astra-reglage .astra-tabs a', { hasText: 'Calculs de base' }).click();
-    await page.waitForURL('**/bpm-astra/reglage-du-site/calculs');
+    check(await page.locator('astra-reglage h1').textContent() === 'Réglage du site', 'Ancienne page Réglage du site : absente');
+    await page.goto(base + '/bpm-astra/reglages/calculs', { waitUntil: 'networkidle' });
     await page.locator('astra-calcul-de-base').first().waitFor();
     const calculs = await page.locator('astra-calcul-de-base').count();
     check(calculs >= 2, `Calculs de base : ${calculs} calcul(s) affiché(s)`);
-    check(await page.locator('astra-reglage .astra-tabs a.is-current').textContent() === 'Calculs de base', 'Calculs de base : onglet courant absent');
     const first = page.locator('astra-calcul-de-base').first();
     check(/Nom technique \S+/.test(await first.locator('.astra-calcul-tech').textContent()), 'Calculs de base : nom technique absent');
     check(await first.locator('.astra-calcul-uses li').count() >= 2, 'Calculs de base : pages et reprises du calcul absentes');

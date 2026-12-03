@@ -184,9 +184,22 @@
             </nav>
           </details>
           }
-          <!-- Réglage du site : le point de contrôle des données clés (chiffres, sources, listes standard), pour tout le site. -->
-          <a class="navigation-settings-link" data-navigation-level="detail" [routerLink]="reglageUrl" [attr.aria-current]="path() === reglageUrl ? 'page' : null"
-            >@if (isAstra()) { <span data-astra-icon="reglages" aria-hidden="true"></span> } @else { <span aria-hidden="true">⚙</span> } {{ reglageLabel | navigationLabel:reglageUrl }}</a>
+          <!-- Réglages : la section technique du site entier (calculs, formats, listes, paramètres), isolée sous « Tous les modules ». -->
+          @if (isAstra()) {
+            <nav class="astra-nav astra-nav-reglages" aria-label="Réglages du site">
+              <div class="astra-nav-group" data-tone="astra-reglages">
+                <span class="astra-nav-label">{{ reglagesLabel }}</span>
+                @for (page of reglagesPages; track page.slug) {
+                  @let link = reglagesLink(page.slug);
+                  <a class="navigation-settings-link" [routerLink]="link" data-navigation-level="page" [attr.aria-current]="path() === link ? 'page' : null"
+                    ><span [attr.data-astra-icon]="page.slug" aria-hidden="true"></span>{{ page.label | navigationLabel:link }}</a>
+                }
+              </div>
+            </nav>
+          } @else {
+            <a class="navigation-settings-link" data-navigation-level="detail" [routerLink]="reglagesLink('calculs')" [attr.aria-current]="path().startsWith(reglagesUrl) ? 'page' : null"
+              ><span aria-hidden="true">⚙</span> {{ reglagesLabel | navigationLabel:reglagesUrl }}</a>
+          }
           <div class="sidebar-tools">
             <div class="profile-switcher" aria-label="Utilisateur connecté" role="group">
               <span class="profile-switcher-mark" aria-hidden="true">{{ activeInitial() }}</span>

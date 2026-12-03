@@ -9,17 +9,20 @@ import { applicationSectionOf, SECTION_FLOWS, SECTION_LIST, sectionOfCollection 
 import { sectionPrefixOfTable, tableName, tableOf } from '../src/socle/data/engines/tables.mjs';
 import { at, makeSocle, makeUser } from './helpers.mjs';
 
-test('catalogue : cinq sections du site et le système, neuf flux entre sections', () => {
-  assert.deepEqual(SECTION_LIST.map((s) => s.key), ['quotidien', 'projets', 'budget', 'patrimoine', 'cycles', 'systeme']);
-  assert.deepEqual(SECTION_LIST.map((s) => s.prefix), ['MQ', 'MP', 'MB', 'PT', 'CL', 'SY']);
-  for (const s of SECTION_LIST.filter((x) => x.key !== 'systeme')) {
+test('catalogue : cinq sections du site, la section technique Réglages et le système, neuf flux entre sections', () => {
+  assert.deepEqual(SECTION_LIST.map((s) => s.key), ['quotidien', 'projets', 'budget', 'patrimoine', 'cycles', 'reglages', 'systeme']);
+  assert.deepEqual(SECTION_LIST.map((s) => s.prefix), ['MQ', 'MP', 'MB', 'PT', 'CL', 'REG', 'SY']);
+  const reglages = SECTION_LIST.find((s) => s.key === 'reglages');
+  assert.ok(reglages.technique && reglages.promise && reglages.decides, 'Réglages : section technique, avec promesse et responsabilité');
+  assert.ok(!SECTION_FLOWS.some((f) => f.from === 'reglages' || f.to === 'reglages'), 'Réglages reste hors de la boucle du projet de vie');
+  for (const s of SECTION_LIST.filter((x) => x.key !== 'systeme' && !x.technique)) {
     assert.ok(s.promise && s.decides && s.verb, `${s.key} : promesse, responsabilité et verbe`);
     assert.equal(s.tone, `astra-${s.key}`);
   }
   assert.equal(SECTION_FLOWS.length, 9);
   assert.deepEqual(SECTION_FLOWS.map((f) => f.n), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
   // Chaque section du site reçoit et donne au moins un flux : interdépendantes.
-  for (const s of SECTION_LIST.filter((x) => x.key !== 'systeme')) {
+  for (const s of SECTION_LIST.filter((x) => x.key !== 'systeme' && !x.technique)) {
     assert.ok(SECTION_FLOWS.some((f) => f.to === s.key), `${s.key} reçoit`);
     assert.ok(SECTION_FLOWS.some((f) => f.from === s.key), `${s.key} donne`);
   }
@@ -33,6 +36,11 @@ test('les tables gardent leurs noms : le préfixe vient du catalogue', () => {
   assert.equal(tableOf('cycleLinks'), 'CL_cycle_links');
   assert.equal(tableOf('credentials'), 'SY_credentials');
   assert.equal(tableOf('inconnue'), 'SY_inconnue');
+  // Un préfixe de trois lettres (Réglages) se lit jusqu'au premier « _ ».
+  assert.equal(tableName('REG', 'settingsJournal'), 'REG_settings_journal');
+  assert.equal(sectionPrefixOfTable('REG_settings_journal'), 'REG');
+  assert.equal(sectionPrefixOfTable('AA_REG_snapshots'), 'REG');
+  assert.equal(sectionPrefixOfTable('MP_task_budget_requests'), 'MP');
 });
 
 test('applications autonomes : leurs tables prennent « AA_ » devant le préfixe de la section (AA_MP_, AA_SY_)', () => {

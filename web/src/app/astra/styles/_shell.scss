@@ -113,6 +113,7 @@
     :is(.navigation-module-switcher, .sidebar-settings, .navigation-settings-link, .sidebar-tools, .sidebar-bottom) { background: transparent; }
     :is(.navigation-module-switcher summary, .navigation-settings-link, .sidebar-settings summary, .sidebar-bottom small, .pinned-link) { color: #c2bed5; }
     .navigation-module-switcher { padding-top: 9px; margin-top: 18px; }
+    .astra-nav-reglages { margin-top: 14px; }
     .navigation-module-switcher a { color: #e5e1f2; }
     .navigation-module-switcher a:hover, .navigation-settings-link:hover { background: #353449; color: white; }
     .navigation-settings-link[aria-current='page'] { background: #353449; color: white; box-shadow: inset 2px 0 #aeb5c2; }
