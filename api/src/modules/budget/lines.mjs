@@ -2,6 +2,7 @@
 // des plafonds. Fonctions pures sur l'état, sans écriture ; Budget et ses lecteurs les partagent.
 import { occurrenceDates, occurrenceKey } from './recurrence.mjs';
 import { indexBy, memo, positions } from '../../socle/indexes.mjs';
+import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
 export const STD = 'std:';
 const toEuros = (cents) => (cents === null || cents === undefined ? null : cents / 100);
@@ -127,9 +128,9 @@ export function capReport({ centers, caps = {}, categories = [], realized, plann
   const measure = (match, capCents) => {
     const paid = charges(realized).filter(match);
     const toPay = charges(planned).filter((l) => !l.settled && match(l));
-    const paidCents = paid.reduce((t, l) => t + l.realizedCents, 0);
-    const toPayCents = toPay.reduce((t, l) => t + l.plannedCents, 0);
-    const engagedCents = paidCents + toPayCents;
+    const paidCents = agregat('budget.paye', paid);
+    const toPayCents = agregat('budget.chargesDesLignes', toPay);
+    const engagedCents = calcul('budget.engage', { paye: paidCents, aPayer: toPayCents });
     const cap = capCents ?? null;
     return {
       // Composition exacte de l'engagé (sur demande) : la somme des lignes vaut `engagedCents`.
@@ -145,11 +146,11 @@ export function capReport({ centers, caps = {}, categories = [], realized, plann
       toPayCents,
       engagedCents,
       capCents: cap,
-      marginCents: cap === null ? null : cap - engagedCents,
-      usedPct: cap ? Math.round((engagedCents / cap) * 1000) / 10 : null,
+      marginCents: calcul('budget.marge', { plafond: cap, paye: paidCents, aPayer: toPayCents }),
+      usedPct: calcul('budget.consommationPlafond', { engage: engagedCents, plafond: cap }),
       over: cap !== null && engagedCents > cap,
       // Dépassement constaté : la part des charges déjà payées au-delà du plafond (fait du cycle, jamais bloquant).
-      paidOverCents: cap === null ? 0 : Math.max(0, paidCents - cap),
+      paidOverCents: calcul('budget.depassementPaye', { paye: paidCents, plafond: cap }),
       near: isNearCap(cap, engagedCents, levels),
       level: capLevelOf(cap, engagedCents, levels),
       lineCount: charges(realized).filter(match).length + charges(planned).filter((l) => !l.settled && match(l)).length,
@@ -175,8 +176,8 @@ export function capReport({ centers, caps = {}, categories = [], realized, plann
     overCount: overCenters.length + overCategories.length,
     levels,
     alerts: [
-      ...overCenters.map((r) => ({ level: 'center', ref: r.ref, id: null, label: r.label, capCents: r.capCents, engagedCents: r.engagedCents, overCents: -r.marginCents })),
-      ...overCategories.map((r) => ({ level: 'category', ref: r.costCenterRef, id: r.id, label: r.label, capCents: r.capCents, engagedCents: r.engagedCents, overCents: -r.marginCents })),
+      ...overCenters.map((r) => ({ level: 'center', ref: r.ref, id: null, label: r.label, capCents: r.capCents, engagedCents: r.engagedCents, overCents: calcul('budget.depassement', { marge: r.marginCents }) })),
+      ...overCategories.map((r) => ({ level: 'category', ref: r.costCenterRef, id: r.id, label: r.label, capCents: r.capCents, engagedCents: r.engagedCents, overCents: calcul('budget.depassement', { marge: r.marginCents }) })),
     ],
   };
 }

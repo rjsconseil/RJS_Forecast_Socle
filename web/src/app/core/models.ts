@@ -494,11 +494,18 @@ export interface FormulaReference {
 }
 
 /** Calcul de base : chiffre repris plus d'une fois dans le site (Réglage du site › Calculs de base). */
-export interface CalculDeBase extends MetricDefinitionRow {
+export interface CalculDeBase extends Omit<MetricDefinitionRow, 'parameter'> {
   defaultLabel: string;
+  /** Formule administrée (null pour un agrégat du serveur, dont la règle est en clair). */
+  parameter: MetricDefinitionRow['parameter'] | null;
+  /** Calcul du serveur : « formule » (modifiable) ou « agregat » (règle du code) ; absent pour un chiffre de la période. */
+  sorte?: 'formule' | 'agregat';
+  /** Champs servis qui portent ce calcul du serveur. */
+  champs?: string[];
   usages: { page: string; label: string }[];
   reusedBy: { key: string; label: string }[];
-  labelParameter: { key: string; revision: number; origin: string; updatedAt: string | null };
+  /** Nom renommable (chiffres de la période) ; null pour un calcul du serveur. */
+  labelParameter: { key: string; revision: number; origin: string; updatedAt: string | null } | null;
   evaluation: FigureEvaluation;
   /** « donnees » : la formule ne lit que des données saisies ; « chiffres » : elle reprend d'autres calculs. */
   source: 'donnees' | 'chiffres';

@@ -29,6 +29,7 @@ import { actionsSnapshot, cycleActions } from './cycle-actions.mjs';
 import { closingChecks } from './closing-checks.mjs';
 import { frDate, cents, sum, plural } from './format.mjs';
 import { objectsWith, positions } from '../../socle/indexes.mjs';
+import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
 export const LOCK_PARAMETER = 'bpm.verrouCycleSuivant';
 const RESULT = 'bpm.resultatPeriode';
@@ -39,8 +40,8 @@ const days = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 8640
 const dayOf = (iso) => (iso ? new Date(iso).toLocaleDateString('sv-SE') : null);
 const flows = (ls) => ({
   count: ls.length,
-  incomeCents: sum(ls.filter((l) => l.direction === 'income'), (l) => l.plannedCents),
-  chargeCents: sum(ls.filter((l) => l.direction !== 'income'), (l) => l.plannedCents),
+  incomeCents: agregat('budget.entreesDesLignes', ls),
+  chargeCents: agregat('budget.chargesDesLignes', ls),
 });
 
 /**
@@ -323,7 +324,7 @@ export function createClosing(socle, h, reads, bilans) {
       projects: flows(nextProjects),
       deferred: { ...flows(deferred), intoNext: flows(intoNext), byCycle },
       decisions: { count: decisions.length, points: decisions.map((p) => ({ id: p.id, label: p.label, project: p.project?.name ?? null, plannedCents: p.plannedCents, state: p.state })) },
-      balanceCents: sum(parts, (f) => f.incomeCents) - sum(parts, (f) => f.chargeCents),
+      balanceCents: calcul('budget.solde', { entrees: sum(parts, (f) => f.incomeCents), charges: sum(parts, (f) => f.chargeCents) }),
       opensEntries: phase === 'to_close' && s.lockEnabled,
     };
   }

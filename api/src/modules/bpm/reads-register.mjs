@@ -7,6 +7,7 @@ import { linkedProjectBudgets, isValidatedMove, projectAccountingDate, projectFu
 import { essentialRefsOf, NATURES, NATURE_LABEL, natureOf } from './natures.mjs';
 import { sum } from './format.mjs';
 import { RESULT, NATURE_ORDER, WITH_PROJECTS } from './reads-shared.mjs';
+import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
 /** `h` : outils du module BPM ; `kit` : contexte commun des lectures (reads.mjs). */
 export function createRegisterReads(socle, h, kit) {
@@ -59,10 +60,10 @@ export function createRegisterReads(socle, h, kit) {
     rows.sort((x, y) => y.accountingDate.localeCompare(x.accountingDate) || x.label.localeCompare(y.label));
     pending.sort((x, y) => x.plannedDate.localeCompare(y.plannedDate) || x.label.localeCompare(y.label));
     const totalsOf = (lines, planned = []) => {
-      const paidCents = sum(lines.filter(l => l.direction === 'charge'), l => l.realizedCents);
-      const receivedCents = sum(lines.filter(l => l.direction === 'income'), l => l.realizedCents);
-      return { paidCents, receivedCents, netCents: receivedCents - paidCents, count: lines.length,
-        pendingPaidCents: sum(planned.filter(l => l.direction === 'charge'), l => l.plannedCents), pendingReceivedCents: sum(planned.filter(l => l.direction === 'income'), l => l.plannedCents), pendingCount: planned.length };
+      const paidCents = agregat('budget.paye', lines);
+      const receivedCents = agregat('budget.recu', lines);
+      return { paidCents, receivedCents, netCents: calcul('budget.solde', { entrees: receivedCents, charges: paidCents }), count: lines.length,
+        pendingPaidCents: agregat('budget.chargesDesLignes', planned), pendingReceivedCents: agregat('budget.entreesDesLignes', planned), pendingCount: planned.length };
     };
     const ids = [...new Set([...rows, ...pending].map(l => l.budgetId))];
     return { context: contextOf(b), source, from, to: source === 'cycle' ? b.period?.end ?? to : to, pendingUntil: until,
@@ -97,19 +98,17 @@ export function createRegisterReads(socle, h, kit) {
       const planned = budget().budgetLines(b.state, [b.comp.budgetId], { from: p.start, to: p.end, by: 'planned' }).filter(l => !l.settled);
       const projects = movements.pending.filter(l => l.fundingSource === 'cycle' && l.plannedDate >= p.start && l.plannedDate <= p.end);
       const wealth = movements.pending.filter(l => l.fundingSource === 'patrimoine' && (index === 0 || l.plannedDate >= p.start) && l.plannedDate <= p.end);
-      const incoming = ls => sum(ls.filter(l => l.direction === 'income'), l => l.plannedCents);
-      const outgoing = ls => sum(ls.filter(l => l.direction === 'charge'), l => l.plannedCents);
       const actual = index === 0 ? summary(ctx).figures[RESULT].valueCents : 0;
-      const lifeIncomeCents = incoming(planned), lifeChargeCents = outgoing(planned);
-      const projectIncomeCents = incoming(projects), projectChargeCents = outgoing(projects);
-      const wealthIncomeCents = incoming(wealth), wealthChargeCents = outgoing(wealth);
+      const lifeIncomeCents = agregat('budget.entreesDesLignes', planned), lifeChargeCents = agregat('budget.chargesDesLignes', planned);
+      const projectIncomeCents = agregat('budget.entreesDesLignes', projects), projectChargeCents = agregat('budget.chargesDesLignes', projects);
+      const wealthIncomeCents = agregat('budget.entreesDesLignes', wealth), wealthChargeCents = agregat('budget.chargesDesLignes', wealth);
       const expectedCents = actual === null ? null : actual + lifeIncomeCents - lifeChargeCents + projectIncomeCents - projectChargeCents;
       const stockBeforeCents = stock;
       stock = stock === null || expectedCents === null ? null : stock + expectedCents + wealthIncomeCents - wealthChargeCents;
       return { period: p, actualCents: actual, lifeIncomeCents, lifeChargeCents, projectIncomeCents, projectChargeCents, wealthIncomeCents, wealthChargeCents, expectedCents, stockBeforeCents, stockAfterCents: stock,
         projects: movements.projects.filter(x => [...projects, ...wealth].some(l => l.budgetId === x.id)).map(x => ({ projectId: x.coreProjectId, name: x.name,
-          cycleCents: incoming(projects.filter(l => l.budgetId === x.id)) - outgoing(projects.filter(l => l.budgetId === x.id)),
-          patrimoineCents: incoming(wealth.filter(l => l.budgetId === x.id)) - outgoing(wealth.filter(l => l.budgetId === x.id)) })) };
+          cycleCents: agregat('budget.soldePrevu', projects.filter(l => l.budgetId === x.id)),
+          patrimoineCents: agregat('budget.soldePrevu', wealth.filter(l => l.budgetId === x.id)) })) };
     });
     return { context: contextOf(b), stockCents, waitingCents, waiting, cycles, pending: movements.pending, reason: null };
   }
@@ -167,7 +166,6 @@ export function createRegisterReads(socle, h, kit) {
       g.paidCents += l.settled ? l.realizedCents : 0;
       g.toPayCents += ['late', 'due', 'pending'].includes(l.status) ? l.plannedCents : 0;
     }
-    const open = (l) => ['late', 'due', 'pending'].includes(l.status);
     const counted = lines.filter((l) => !l.special);
     // Plafonds de la période : état de chaque poste. Même périmètre que les plafonds (budget de vie et charges validées
     // des projets), donc lu aussi dans la vue « avec les projets » de Mouvements (BPM-Astra).
@@ -190,20 +188,20 @@ export function createRegisterReads(socle, h, kit) {
       filters: { q: q.q ?? null, direction: q.direction ?? null, nature, status: q.status ?? null, center: q.center ?? null, taskId: q.taskId ?? null, budgetId: q.budgetId ?? null, groupBy, dateBasis },
       totals: {
         followsFilters: true,
-        paidCents: sum(counted.filter((l) => l.settled), (l) => l.realizedCents),
-        toPayCents: sum(counted.filter(open), (l) => l.plannedCents),
-        unrealizedCents: sum(counted.filter((l) => l.status === 'unrealized'), (l) => l.plannedCents),
-        plannedCents: sum(counted, (l) => l.plannedCents),
-        specialCents: sum(lines.filter((l) => l.special), (l) => l.plannedCents),
+        paidCents: agregat('budget.regle', counted),
+        toPayCents: agregat('budget.ouvert', counted),
+        unrealizedCents: agregat('budget.nonRealise', counted),
+        plannedCents: agregat('budget.prevu', counted),
+        specialCents: agregat('budget.exceptionnel', lines),
         // Vue « Tout » : entrées et charges séparées, et net signé (reçu − payé ; prévu entrées − prévu charges).
         byDirection: Object.fromEntries(
           ['income', 'charge'].map((d) => {
             const ls = counted.filter((l) => l.direction === d);
-            return [d, { settledCents: sum(ls.filter((l) => l.settled), (l) => l.realizedCents), openCents: sum(ls.filter(open), (l) => l.plannedCents), plannedCents: sum(ls, (l) => l.plannedCents), lineCount: ls.length }];
+            return [d, { settledCents: agregat('budget.regle', ls), openCents: agregat('budget.ouvert', ls), plannedCents: agregat('budget.prevu', ls), lineCount: ls.length }];
           }),
         ),
-        netSettledCents: sum(counted.filter((l) => l.settled), (l) => (l.direction === 'income' ? l.realizedCents : -l.realizedCents)),
-        netPlannedCents: sum(counted, (l) => (l.direction === 'income' ? l.plannedCents : -l.plannedCents)),
+        netSettledCents: agregat('budget.soldeRegle', counted),
+        netPlannedCents: agregat('budget.soldePrevu', counted),
         lineCount: lines.length,
         unfilteredCount: all.length,
       },

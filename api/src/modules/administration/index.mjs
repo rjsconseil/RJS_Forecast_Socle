@@ -4,6 +4,8 @@ import { fail } from '../../socle/errors.mjs';
 import { scan as scanEcrans } from '../../socle/calc/controle-ecrans.mjs';
 import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../socle/calc/formula.mjs';
 import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metrics.mjs';
+import '../../socle/calc/catalogue/index.mjs';
+import { CALCUL_PARAM_PREFIX, calculsDeclares, estCalculServeur, exempleDe, registerCalculsServeur, reinitialiserCalculs, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
 import { formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
 import { registerSeuils, seuilsOf } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
@@ -34,6 +36,11 @@ export default {
     reinitialiserListes();
     registerListesSysteme(parameters);
     socle.lecteurs.push((state) => synchroniserListes(parameters, state));
+    // Calculs du serveur (ligne à ligne) : formules administrées, relues quand le réglage change.
+    reinitialiserCalculs();
+    for (const d of calculsDeclares()) if (metrics.metrics.has(d.key) || metrics.variables.has(d.key)) throw new Error(`Calcul du serveur ${d.key} : nom déjà pris par le moteur des chiffres.`);
+    registerCalculsServeur(parameters);
+    socle.lecteurs.push((state) => synchroniserCalculs(parameters, state));
 
     /** Contexte de calcul d'un user, fourni par le niveau applicatif (période, Budget, Patrimoine). */
     function metricContext(state, userId, options = {}) {
@@ -86,7 +93,54 @@ export default {
           try { evaluation = metrics.evaluate(mctx, row.key); } catch (error) { evaluation = { key: row.key, label: row.label, unit: row.unit, decimals: row.decimals, status: 'unavailable', unavailableReason: error.message, value: null, formula: row.formula, explanation: '', inputs: [], period: mctx.period ?? null, parameter: { ...row.parameter, isDefault: row.parameter.origin !== 'administration' } }; }
           return { ...row, labelParameter: { key: label.key, revision: label.revision, origin: label.origin, updatedAt: label.updatedAt }, evaluation };
         });
-      return { period: mctx.period ?? null, chiffres, references: metrics.catalog() };
+      return { period: mctx.period ?? null, chiffres: [...chiffres, ...calculsDuServeur(state)], references: metrics.catalog() };
+    }
+
+    /** Pages de chaque champ servi, lues dans le contrôle des écrans (sources du site présentes) ; sinon aucune. */
+    function pagesDesChamps() {
+      let report = null;
+      try { report = scanEcrans(); } catch { report = null; }
+      const titres = new Map((report?.ecrans ?? []).map((e) => [e.composant, e.titre ?? e.composant]));
+      const pages = new Map();
+      for (const c of report?.champs ?? []) pages.set(c.champ, (c.ecrans ?? []).map((e) => titres.get(e) ?? e));
+      return pages;
+    }
+
+    /**
+     * Les calculs du serveur, sous la même forme que les métriques : famille « Calculs du serveur · <famille> »,
+     * formule modifiable (calculs à formule) ou règle en clair (agrégats), évaluation sur un exemple, et les écrans
+     * qui affichent les champs qu'ils servent.
+     */
+    function calculsDuServeur(state) {
+      const pages = pagesDesChamps();
+      return calculsDeclares().map((d) => {
+        const p = d.sorte === 'formule' ? parameters.effective(state, CALCUL_PARAM_PREFIX + d.key) : null;
+        const ecrans = [...new Set(d.champs.flatMap((c) => pages.get(c) ?? []))].sort();
+        const usages = ecrans.map((e) => ({ page: e, label: d.label }));
+        return {
+          key: d.key,
+          label: d.label,
+          defaultLabel: d.label,
+          unit: d.unite,
+          decimals: d.unite === 'EUR' ? 2 : d.decimales,
+          group: `Calculs du serveur · ${d.famille}`,
+          module: 'administration',
+          description: d.description,
+          sorte: d.sorte,
+          champs: d.champs,
+          formula: p ? p.value : d.regle,
+          defaultFormula: p ? p.defaultValue : d.regle,
+          references: d.sorte === 'formule' ? Object.keys(d.entrees) : [],
+          parameter: p ? { key: p.key, revision: p.revision, origin: p.origin, updatedAt: p.updatedAt, history: p.history } : null,
+          labelParameter: null,
+          usages,
+          reusedBy: [],
+          source: 'donnees',
+          occurrences: usages.length,
+          repris: usages.length >= 2,
+          evaluation: { ...exempleDe(d.key), ...(p ? { parameter: { key: p.key, revision: p.revision, origin: p.origin, updatedAt: p.updatedAt, isDefault: p.origin !== 'administration' } } : {}) },
+        };
+      });
     }
 
     return {
@@ -193,6 +247,8 @@ export default {
         const state = socle.stateOf(ctx);
         const userId = om.requireUser(state, ctx);
         const formula = input?.formula;
+        // Calcul du serveur : l'aperçu se fait sur son exemple (il est calculé ligne à ligne, sans période).
+        if (estCalculServeur(key)) return { current: exempleDe(key), preview: exempleDe(key, formula) };
         metrics.validateFormula(key, formula, state);
         const mctx = metricContext(state, userId, { periodKey: input?.periodKey });
         return {

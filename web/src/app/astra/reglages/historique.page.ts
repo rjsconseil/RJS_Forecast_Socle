@@ -25,7 +25,7 @@ const LISTES = new Set(['budget.centresStandards', 'bpm.chargesIndispensables'])
 const PARAMETRES = new Set(PARAMETRES_DU_SITE.flatMap((f) => f.keys));
 
 export function pageDuReglage(key: string): PageDuReglage {
-  if (key.startsWith('metric.') || key.startsWith('metric-label.')) return 'calculs';
+  if (key.startsWith('metric.') || key.startsWith('metric-label.') || key.startsWith('calcul.')) return 'calculs';
   if (key.startsWith('format.')) return 'formats';
   if (LISTES.has(key) || key.startsWith('liste.')) return 'listes';
   if (PARAMETRES.has(key)) return 'parametres';
