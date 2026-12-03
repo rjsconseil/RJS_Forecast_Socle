@@ -846,6 +846,7 @@
     },
     "Seuils": {
       "type": [
+        "couleurs: CouleursDesSignaux",
         "epargneAtteinte: number",
         "horizonObjectifs: number",
         "horizonPrevisions: number",

@@ -15,6 +15,16 @@ export function validateJauges(v) {
   if (!(v.mid < v.high && v.high < v.near)) fail('VALIDATION', 'Niveaux des jauges : chaque seuil doit dépasser le précédent.', { field: 'value' });
 }
 
+export const COULEURS_PARAMETER = 'couleur.signaux';
+const SIGNAUX = ['succes', 'attention', 'danger'];
+
+/** Couleurs des signaux : pour chacun, « #rrggbb » ou vide (couleur d'origine du thème, claire ou sombre). */
+export function validateCouleurs(v) {
+  const ok = v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === SIGNAUX.length
+    && SIGNAUX.every((k) => v[k] === '' || (typeof v[k] === 'string' && /^#[0-9a-f]{6}$/i.test(v[k])));
+  if (!ok) fail('VALIDATION', 'Couleurs des signaux : pour succès, attention et danger, une couleur « #rrggbb » ou rien (couleur d’origine).', { field: 'value' });
+}
+
 export const SEUIL_PARAMETERS = [
   { key: JAUGES_PARAMETER, field: 'jauges', type: 'object', default: { mid: 50, high: 75, near: 90 }, validate: validateJauges, unit: '%',
     label: 'Niveaux des jauges',
@@ -34,10 +44,13 @@ export const SEUIL_PARAMETERS = [
   { key: 'seuil.epargne.atteinte', field: 'epargneAtteinte', type: 'integer', min: 50, max: 150, default: 100, unit: '%',
     label: 'Épargne visée atteinte',
     description: 'Part de l’épargne visée à partir de laquelle un cycle est jugé réussi (jauge d’épargne des bilans).' },
+  { key: COULEURS_PARAMETER, field: 'couleurs', type: 'object', default: { succes: '', attention: '', danger: '' }, validate: validateCouleurs, group: 'Couleurs des signaux',
+    label: 'Couleurs des signaux',
+    description: 'Couleur du texte et des marques de chaque signal dans tout le site : succès (vert), attention (jaune-orangé), danger (rouge). Sans couleur choisie, chaque thème (clair ou sombre) garde la sienne.' },
 ];
 
 export function registerSeuils(parameters) {
-  for (const { field, ...def } of SEUIL_PARAMETERS) parameters.register({ ...def, module: 'administration', group: 'Seuils et règles' });
+  for (const { field, ...def } of SEUIL_PARAMETERS) parameters.register({ group: 'Seuils et règles', ...def, module: 'administration' });
 }
 
 /** Un seuil effectif, d'après son champ (`jauges`, `meteoOrage`…). Avant l'enregistrement, la valeur d'origine. */

@@ -31,6 +31,7 @@
     "api:check": "node scripts/api-check.mjs",
     "controle:calculs": "node scripts/controle-calculs.mjs",
     "controle:formats": "node scripts/controle-formats.mjs",
+    "controle:pilotage": "node scripts/controle-pilotage.mjs",
     "vocabulaire": "node scripts/vocabulaire.mjs",
     "contrat": "node scripts/contrat-socle.mjs",
     "mode": "node scripts/mode-pr.mjs",

@@ -11,6 +11,44 @@ export interface Seuils {
   horizonObjectifs: number;
   retardEcart: number;
   epargneAtteinte: number;
+  /** Couleurs des signaux réglées (« #rrggbb ») ; vide : couleur d'origine du thème. */
+  couleurs: CouleursDesSignaux;
+}
+
+export interface CouleursDesSignaux { succes: string; attention: string; danger: string }
+
+/** Couleurs d'origine du thème clair (montrées dans le réglage quand aucune couleur n'est choisie). */
+export const COULEURS_ORIGINE: CouleursDesSignaux = Object.freeze({ succes: '#087657', attention: '#945b09', danger: '#b63248' });
+
+/** Variables de style que chaque signal colore, dans tout le site. */
+const VARIABLES_DES_SIGNAUX: Record<keyof CouleursDesSignaux, string[]> = {
+  succes: ['--status-success'],
+  attention: ['--status-warning'],
+  danger: ['--status-danger'],
+};
+
+/** Feuille qui impose les couleurs réglées partout (thèmes clair et sombre compris) ; vide si aucune n'est réglée. */
+export function feuilleDesCouleurs(c: CouleursDesSignaux | null | undefined): string {
+  const decl = (Object.keys(VARIABLES_DES_SIGNAUX) as (keyof CouleursDesSignaux)[])
+    .filter((k) => /^#[0-9a-f]{6}$/i.test(c?.[k] ?? ''))
+    .flatMap((k) => VARIABLES_DES_SIGNAUX[k].map((v) => `${v}: ${c![k]} !important;`));
+  return decl.length ? `:root, :root * { ${decl.join(' ')} }` : '';
+}
+
+const FEUILLE_ID = 'couleurs-des-signaux';
+
+/** Pose (ou retire) la feuille des couleurs réglées dans la page. */
+export function appliquerCouleurs(c: CouleursDesSignaux | null | undefined, doc: Document | null = typeof document === 'undefined' ? null : document) {
+  if (!doc) return;
+  const css = feuilleDesCouleurs(c);
+  let el = doc.getElementById(FEUILLE_ID);
+  if (!css) { el?.remove(); return; }
+  if (!el) {
+    el = doc.createElement('style');
+    el.id = FEUILLE_ID;
+    doc.head.appendChild(el);
+  }
+  el.textContent = css;
 }
 
 export interface SeuilsResponse {
@@ -26,6 +64,7 @@ export const SEUILS_ORIGINE: Seuils = Object.freeze({
   horizonObjectifs: 365,
   retardEcart: 25,
   epargneAtteinte: 100,
+  couleurs: Object.freeze({ succes: '', attention: '', danger: '' }),
 }) as Seuils;
 
 let courants: Seuils = SEUILS_ORIGINE;
@@ -36,6 +75,7 @@ export const seuils = (): Seuils => courants;
 /** Remplace les seuils en vigueur (au démarrage, puis après un réglage). */
 export function applySeuils(s: Partial<Seuils> | null | undefined) {
   courants = { ...SEUILS_ORIGINE, ...(s ?? {}) };
+  appliquerCouleurs(courants.couleurs);
 }
 
 /** Une épargne est « atteinte » à partir de la part réglée de l'épargne visée (100 % d'origine). */

@@ -4,7 +4,7 @@ import { of } from 'rxjs';
 import { Api } from '../../core/api.service';
 import { FigureLabels } from '../../core/figure-labels';
 import { NumberFormatsService } from '../../core/number-formats';
-import { SeuilsService } from '../../core/seuils';
+import { appliquerCouleurs, feuilleDesCouleurs, SeuilsService } from '../../core/seuils';
 import { ListesSystemeService } from '../../core/listes';
 import { deplacer, estReglee, parFamille } from '../reglage-du-site/listes-systeme';
 import { erreurDesJauges, genreDuReglage } from '../reglage-du-site/parametres-du-site';
@@ -325,6 +325,36 @@ describe('cadre des pages Réglages', () => {
     expect(seuilsService.load).toHaveBeenCalled();
     expect(root.querySelector('#seuil-seuil\\.meteo\\.orage')?.getAttribute('max')).toBe('10');
     expect(root.textContent).toContain('De 1 à 10 signaux');
+  });
+
+  it('Couleurs des signaux : une couleur par signal ou celle d’origine, posée sur tout le site', async () => {
+    expect(genreDuReglage('couleur.signaux')).toBe('couleurs');
+    expect(feuilleDesCouleurs({ succes: '', attention: '', danger: '' })).toBe('');
+    expect(feuilleDesCouleurs({ succes: '#0a7f5a', attention: 'rouge', danger: '' })).toBe(':root, :root * { --status-success: #0a7f5a !important; }');
+    appliquerCouleurs({ succes: '', attention: '', danger: '#c0392b' });
+    expect(document.getElementById('couleurs-des-signaux')?.textContent).toContain('--status-danger: #c0392b');
+    appliquerCouleurs({ succes: '', attention: '', danger: '' });
+    expect(document.getElementById('couleurs-des-signaux')).toBeNull();
+    const setParameter = vi.fn(async () => ({}));
+    seuilsService.load.mockClear();
+    const { root, fixture } = await ouvrir('parametres', {
+      adminParameters: vi.fn(async () => [param('couleur.signaux', { succes: '', attention: '', danger: '#c0392b' })]),
+      setParameter,
+    });
+    expect(root.querySelectorAll('.astra-param-couleur').length).toBe(3);
+    expect(root.querySelector<HTMLInputElement>('#couleur-succes')!.value).toBe('#087657');
+    const succes = root.querySelector<HTMLInputElement>('#couleur-succes')!;
+    succes.value = '#112233';
+    succes.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    // Le danger réglé revient à sa couleur d'origine d'un clic.
+    const danger = root.querySelector('.astra-param-couleur[data-signal="danger"]')!;
+    (danger.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (root.querySelector('[aria-label="couleur.signaux"] .btn-primary') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(setParameter).toHaveBeenCalledWith('couleur.signaux', { value: { succes: '#112233', attention: '', danger: '' }, expectedRevision: 0 });
+    expect(seuilsService.load).toHaveBeenCalled();
   });
 });
 

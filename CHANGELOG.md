@@ -3,6 +3,17 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : couleurs des signaux réglables et contrôle du pilotage — 3 décembre 2026
+
+Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critères Couleurs et Garde-fous).
+- **Couleurs des signaux** : paramètre `couleur.signaux` (succès, attention, danger : « #rrggbb » ou couleur d'origine
+  du thème), réglé dans Réglages › Paramètres du site. Le site le lit au démarrage avec les seuils
+  (`GET /api/reglages/seuils`) et pose les couleurs choisies sur tout le site (`--status-success`, `--status-warning`,
+  `--status-danger`), thèmes clair et sombre compris.
+- **Contrôle du pilotage** : `npm run controle:pilotage -- --verifier` (étape de la CI) échoue si un paramètre du grand
+  noyau ne se règle dans aucune page de Réglages, ou n'a pas de nom ou de description. Le rangement est lu dans le
+  site lui-même (Historique et Paramètres du site). Relevé actuel : 99 paramètres, tous rangés.
+
 ## Grand noyau (socle) : journal complet des réglages, export et import — 3 décembre 2026
 
 Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critère Historique).
