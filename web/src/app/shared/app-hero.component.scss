@@ -580,7 +580,7 @@ rjs-app-hero {
     min-height: 42px;
     max-width: 100%;
     padding: 8px 10px;
-    border: 1px solid #d8e0ec;
+    border: 1px solid var(--palette-bleu-89-b);
     border-radius: 7px;
     font: inherit;
   }
@@ -589,10 +589,10 @@ rjs-app-hero {
     justify-self: end;
     min-height: 32px;
     padding: 5px 10px;
-    border: 1px solid #ffffff50;
+    border: 1px solid var(--palette-blanc-a31);
     border-radius: 6px;
     background: transparent;
-    color: #fff;
+    color: var(--white);
     font: inherit;
     font-size: 11px;
     cursor: pointer;

@@ -1,6 +1,7 @@
 // Seuils et règles (Réglages › Paramètres du site) : paramètres globaux du grand noyau, lus par le serveur et le site.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { makeSocle, rejects } from './helpers.mjs';
 import { jaugesOf } from '../src/socle/seuils.mjs';
 import { capLevelOf, capReport, isNearCap } from '../src/modules/budget/lines.mjs';
@@ -13,7 +14,7 @@ test('seuils : valeurs d’origine, réglage global, garde-fous des jauges et re
   assert.deepEqual(seuils(), { jauges: { mid: 50, high: 75, near: 90 }, meteoOrage: 2, horizonPrevisions: 30, horizonObjectifs: 365, retardEcart: 25, epargneAtteinte: 100, couleurs: { succes: '', attention: '', danger: '' },
     couleursJauges: { bas: '', moyen: '', haut: '', proche: '', depasse: '' },
     couleursSections: { quotidien: '', projets: '', budget: '', patrimoine: '', cycles: '' },
-    couleursCalendrier: { positif: '', negatif: '', neutre: '' } });
+    couleursCalendrier: { positif: '', negatif: '', neutre: '' }, couleursPalette: {} });
   const rev = (k) => admin.seuils({}).parameters.find((p) => p.key === k).revision;
 
   await rejects(admin.setParameter('seuil.jauges', { value: { mid: 80, high: 75, near: 90 }, expectedRevision: 0 }), 'VALIDATION');
@@ -82,6 +83,19 @@ test('couleurs des niveaux, des sections et du calendrier : chaque palette se r�
   assert.equal(s.couleursCalendrier.negatif, '#1A2B3C');
 });
 
+test('palette du site : chaque couleur se règle par son jeton, « #rrggbb » ou « #rrggbbaa »', async () => {
+  const { socle } = await makeSocle();
+  const admin = socle.modules.administration;
+  assert.deepEqual(admin.seuils({}).seuils.couleursPalette, {});
+  await rejects(admin.setParameter('couleur.palette', { value: { 'palette-gris-96': 'gris' }, expectedRevision: 0 }), 'VALIDATION');
+  await rejects(admin.setParameter('couleur.palette', { value: { '--palette-gris-96': '#123456' }, expectedRevision: 0 }), 'VALIDATION');
+  await rejects(admin.setParameter('couleur.palette', { value: { 'status-danger': '#123456' }, expectedRevision: 0 }), 'VALIDATION');
+  await rejects(admin.setParameter('couleur.palette', { value: [], expectedRevision: 0 }), 'VALIDATION');
+  await admin.setParameter('couleur.palette', { value: { 'palette-gris-96': '#123456', 'palette-noir-a20': '#00000033' }, expectedRevision: 0 });
+  assert.deepEqual(admin.seuils({}).seuils.couleursPalette, { 'palette-gris-96': '#123456', 'palette-noir-a20': '#00000033' });
+  assert.equal(socle.parameters.effective(socle.stateOf({}), 'couleur.palette').group, 'Couleurs');
+});
+
 test('contrôle des couleurs : aucune couleur écrite en dur hors des jetons au-delà du plafond', async () => {
   const { releveCouleurs, verifier, plafond } = await import('../../scripts/controle-couleurs.mjs');
   const releve = releveCouleurs();
@@ -90,5 +104,10 @@ test('contrôle des couleurs : aucune couleur écrite en dur hors des jetons au-
   assert.ok(!releve.some((r) => r.fichier === 'web/src/app/core/seuils.ts'), 'les palettes d’origine ne sont pas comptées');
   assert.ok(!releve.some((r) => r.fichier === 'web/src/app/bpm/life/closing-journal.ts' && /data-part/.test(r.code)), 'les teintes de section passent par leurs jetons');
   assert.ok(!releve.some((r) => /^\s*--[\w-]+\s*:/.test(r.code)), 'une définition de jeton n’est pas comptée');
+  const { lirePalette, paletteTs, PALETTE_TS } = await import('../../scripts/controle-couleurs.mjs');
+  const palette = lirePalette();
+  assert.ok(palette.length > 100 && palette.every((p) => /^#[0-9a-f]{6}$/.test(p.hex) && /^(?:[0-9a-f]{2})?$/.test(p.alpha) && p.famille));
+  assert.equal(new Set(palette.map((p) => p.nom)).size, palette.length, 'un nom par couleur');
+  assert.equal(fs.readFileSync(PALETTE_TS, 'utf8'), paletteTs(palette), 'core/palette.ts suit la palette du site');
   assert.match(verifier([...releve, ...Array.from({ length: plafond() + 1 - releve.length }, () => ({}))])[0], /plus que le plafond/);
 });

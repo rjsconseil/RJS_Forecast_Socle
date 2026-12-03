@@ -4,7 +4,7 @@
  */
 :host .calendar.is-360.is-canonical {
   // ---------- Formats : disposition des événements ----------
-  .calendar-event-meta { display: inline-flex; flex-wrap: wrap; gap: 0 4px; > :not(:first-child)::before { content: '· '; color: var(--host-muted, #5b6b7d); } &:empty { display: none; } }
+  .calendar-event-meta { display: inline-flex; flex-wrap: wrap; gap: 0 4px; > :not(:first-child)::before { content: '· '; color: var(--host-muted, var(--palette-ardoise-42-b)); } &:empty { display: none; } }
   &[data-format-layout='deux-lignes'] {
     .calendar-grid .calendar-event { flex-wrap: wrap; row-gap: 0; }
     .calendar-grid .calendar-event > .calendar-event-title { flex: 1 1 calc(100% - 1.4em); }

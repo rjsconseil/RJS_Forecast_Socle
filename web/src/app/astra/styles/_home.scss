@@ -60,7 +60,7 @@
     border-width: 1px; border-style: solid; box-shadow: var(--bpm-shadow);
   }
   .astra-cycle-body {
-    h2 { color: #eeedf5; font: 520 14px/1.5 var(--font-sans); letter-spacing: -.008em; }
+    h2 { color: var(--palette-ardoise-95); font: 520 14px/1.5 var(--font-sans); letter-spacing: -.008em; }
   }
   .astra-cycle-period {
     display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 570;
@@ -71,15 +71,15 @@
   .astra-balance { margin-top: 2px; font: 580 clamp(35px, 3.6vw, 58px)/1.1 var(--font-sans); letter-spacing: -.058em; }
   .astra-cycle-flows {
     display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 19px;
-    > div + div { border-left: 1px solid #66637a; }
-    dt { color: #cdcbdc; font-size: 11px; line-height: 1.5; }
+    > div + div { border-left: 1px solid var(--palette-gris-43); }
+    dt { color: var(--palette-ardoise-83); font-size: 11px; line-height: 1.5; }
     dd { margin-top: 2px; font-size: 16px; font-weight: 650; line-height: 1.3; }
   }
   .astra-cycle-footer {
     min-height: 49px; display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap;
     border-top-width: 1px; border-top-style: solid;
     font-size: 11px; font-weight: 520;
-    a { display: inline-flex; gap: 8px; align-items: center; color: #fcfbff; font-weight: 600; }
+    a { display: inline-flex; gap: 8px; align-items: center; color: var(--palette-violet-99); font-weight: 600; }
     a:hover { text-decoration: underline; }
   }
   .astra-cycle-time { display: flex; gap: 9px; align-items: center; }
@@ -173,9 +173,9 @@
   .astra-welcome-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); overflow: hidden; border: 1px solid var(--bpm-line); background: var(--bpm-surface); box-shadow: var(--bpm-shadow); }
   .astra-welcome-cover {
     min-height: clamp(370px, 37vw, 550px); display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 40px;
-    padding: clamp(24px, 3.5vw, 56px); color: #faf9ff; background: linear-gradient(0deg, #121326f3, #1314274a 63%, transparent), url('/astra/orbites.webp') 67% center / cover;
-    h1 { max-width: 10ch; font: 610 clamp(42px, 5vw, 72px)/1.02 var(--font-sans); text-wrap: balance; letter-spacing: -.064em; color: #fff; }
-    p { max-width: 35ch; margin-top: 14px; color: #e0dfed; font-size: 15px; line-height: 1.6; }
+    padding: clamp(24px, 3.5vw, 56px); color: var(--palette-bleu-99); background: linear-gradient(0deg, var(--palette-bleu-11-a95), var(--palette-bleu-11-a29) 63%, transparent), url('/astra/orbites.webp') 67% center / cover;
+    h1 { max-width: 10ch; font: 610 clamp(42px, 5vw, 72px)/1.02 var(--font-sans); text-wrap: balance; letter-spacing: -.064em; color: var(--white); }
+    p { max-width: 35ch; margin-top: 14px; color: var(--palette-ardoise-90); font-size: 15px; line-height: 1.6; }
   }
   .astra-welcome-sign { display: flex; align-items: center; gap: 10px; color: white; font-weight: 650; font-size: 17px; letter-spacing: -.04em; }
   .astra-profile {

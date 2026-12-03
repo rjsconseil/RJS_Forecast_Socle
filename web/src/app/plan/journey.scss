@@ -163,7 +163,7 @@
     border-radius: 14px;
     background: var(--raised-surface, white);
     color: var(--ink);
-    box-shadow: var(--frame-shadow-pop, 0 12px 32px rgb(0 0 0 / 0.18));
+    box-shadow: var(--frame-shadow-pop, 0 12px 32px var(--palette-noir-a18));
     scrollbar-width: thin;
   }
   .nav-trail-title {

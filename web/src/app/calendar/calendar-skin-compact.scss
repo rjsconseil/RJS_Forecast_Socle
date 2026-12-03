@@ -26,16 +26,16 @@
     }
   }
   .calendar-settings-period { text-align: center; font-size: 13px; font-weight: 650; line-height: 1.25; }
-  .calendar-settings-event-count { color: var(--host-muted, #5b6b7d); text-align: end; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .calendar-settings-event-count { color: var(--host-muted, var(--palette-ardoise-42-b)); text-align: end; font-size: 12px; font-variant-numeric: tabular-nums; }
   .calendar-settings-readonly {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     padding: 6px 14px;
-    border: 1px solid var(--host-line, #d5dce5);
+    border: 1px solid var(--host-line, var(--palette-ardoise-87));
     border-radius: var(--host-radius-sm, 9px);
-    background: var(--host-surface, #fff);
+    background: var(--host-surface, var(--white));
   }
   .calendar-layout { grid-row: auto; }
   .calendar-feedback { grid-row: auto; }

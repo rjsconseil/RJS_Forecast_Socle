@@ -926,6 +926,7 @@
         "couleurs: CouleursDesSignaux",
         "couleursCalendrier: CouleursDuCalendrier",
         "couleursJauges: CouleursDesJauges",
+        "couleursPalette: Record<string, string>",
         "couleursSections: CouleursDesSections",
         "epargneAtteinte: number",
         "horizonObjectifs: number",

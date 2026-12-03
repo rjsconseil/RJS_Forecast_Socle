@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Api } from '../../core/api.service';
-import { descriptionLisible, ParametresDuSiteSettings, PARAMETRES_DU_SITE } from './parametres-du-site';
+import { couleurDePalette, descriptionLisible, famillesDeLaPalette, genreDuReglage, ParametresDuSiteSettings, PARAMETRES_DU_SITE, PALETTE_PARAMETER } from './parametres-du-site';
+import { PALETTE_DU_SITE } from '../../core/palette';
+import { declarationsDeLaPalette, feuilleDuSite } from '../../core/seuils';
 import { REGLAGE_DU_SITE_ONGLETS } from '../../platform/reglage-du-site';
 import { ASTRA_APPLICATION } from '../astra.application';
 
@@ -15,6 +17,7 @@ async function setup() {
     'bpm.tableauDeBord': param('bpm.tableauDeBord', [{ id: 'periode', title: 'Synthèse', metrics: ['bpm.revenus', 'bpm.charges'] }]),
     'calendrier.patrimoine': param('calendrier.patrimoine', { description: 'Le `patrimoine` dans le temps.', vue: 'annee', elements: [{ id: 'a', libelle: 'Ouverture', affiche: true }, { id: 'b', libelle: 'Objectif' }] }),
     'format.pourcentage.decimales': param('format.pourcentage.decimales', 1),
+    'couleur.palette': param('couleur.palette', {}, { type: 'object' }),
   };
   const api = {
     adminParameters: vi.fn(async () => Object.values(store).map((p) => structuredClone(p))),
@@ -90,5 +93,35 @@ describe('onglet Paramètres du site', () => {
     await flush();
     expect(api.resetParameter).toHaveBeenCalledWith('bpm.verrouCycleSuivant', 3);
     expect(c.description({ key: 'calendrier.x', value: {} })).toBe('Calendrier du site.');
+  });
+
+  it('range la palette du site par famille et garde l’opacité d’un jeton transparent', () => {
+    expect(genreDuReglage(PALETTE_PARAMETER)).toBe('palette');
+    const familles = famillesDeLaPalette();
+    expect(familles.reduce((n, f) => n + f.couleurs.length, 0)).toBe(PALETTE_DU_SITE.length);
+    expect(familles.map((f) => f.famille)).toContain('Gris');
+    expect(couleurDePalette({ nom: 'palette-noir-a20', famille: 'Noir', hex: '#000000', alpha: '33' }, '#FF0000')).toBe('#ff000033');
+    expect(couleurDePalette({ nom: 'palette-gris-96', famille: 'Gris', hex: '#f5f5f7', alpha: '' }, '#123456')).toBe('#123456');
+  });
+
+  it('pose les couleurs réglées de la palette sur leurs jetons, et ignore le reste', () => {
+    expect(declarationsDeLaPalette({ 'palette-gris-96': '#123456', 'palette-noir-a20': '#00000033', 'status-danger': '#ff0000', 'palette-x': 'rouge' }))
+      .toEqual(['--palette-gris-96: #123456 !important;', '--palette-noir-a20: #00000033 !important;']);
+    expect(feuilleDuSite({ couleursPalette: { 'palette-gris-96': '#123456' } })).toBe(':root { --palette-gris-96: #123456 !important; }');
+  });
+
+  it('règle une couleur de la palette, puis lui rend sa couleur d’origine', async () => {
+    const { c, api, root, fixture } = await setup();
+    const premiere = PALETTE_DU_SITE.find((p) => !p.alpha)!;
+    expect(root.querySelectorAll('.astra-palette-couleur').length).toBe(PALETTE_DU_SITE.length);
+    expect(root.textContent).toContain('0 couleur(s) changée(s)');
+    c.setField(PALETTE_PARAMETER, premiere.nom, '#123456');
+    fixture.detectChanges();
+    expect(root.querySelector(`[data-jeton="${premiere.nom}"]`)!.classList).toContain('is-reglee');
+    c.save(PALETTE_PARAMETER);
+    await flush();
+    expect(api.setParameter.mock.calls[0]).toEqual([PALETTE_PARAMETER, { value: { [premiere.nom]: '#123456' }, expectedRevision: 0 }]);
+    c.sansCouleur(PALETTE_PARAMETER, premiere.nom);
+    expect(c.draft()[PALETTE_PARAMETER]).toEqual({});
   });
 });

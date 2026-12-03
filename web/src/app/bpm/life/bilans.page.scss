@@ -12,8 +12,8 @@
 .bl-history,
 .bl-block {
   padding: 18px 20px;
-  background: var(--bpm-surface, #fff);
-  border: 1px solid var(--bpm-line, #e2e7ef);
+  background: var(--bpm-surface, var(--white));
+  border: 1px solid var(--bpm-line, var(--palette-ardoise-91));
   border-radius: 6px;
 }
 .bl-history {
@@ -25,7 +25,7 @@
     display: grid;
     gap: 4px;
     padding: 10px 12px;
-    border: 1px solid var(--bpm-line, #e2e7ef);
+    border: 1px solid var(--bpm-line, var(--palette-ardoise-91));
     border-radius: 4px;
     color: inherit;
     text-decoration: none;
@@ -61,7 +61,7 @@
 .bl-equation {
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1.2fr); align-items: stretch; gap: 10px;
   > b { align-self: center; color: var(--muted); font-size: 18px; font-weight: 500; }
-  > div { display: grid; gap: 2px; align-content: start; padding: 10px 12px; border: 1px solid var(--bpm-line, #e2e7ef); border-radius: 6px; }
+  > div { display: grid; gap: 2px; align-content: start; padding: 10px 12px; border: 1px solid var(--bpm-line, var(--palette-ardoise-91)); border-radius: 6px; }
   span { color: var(--muted); font-size: 12px; font-weight: 600; }
   strong { font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   small { color: var(--muted); font-size: 12px; }
@@ -78,13 +78,13 @@
   &[data-tone='warning'] { --bl-fill: var(--status-warning); }
 }
 .bl-bar {
-  display: flex; height: 8px; overflow: hidden; border-radius: 999px; background: var(--bpm-line, #e2e7ef);
+  display: flex; height: 8px; overflow: hidden; border-radius: 999px; background: var(--bpm-line, var(--palette-ardoise-91));
   i { display: block; height: 100%; background: var(--bl-fill, var(--bpm-section-accent, var(--app-accent))); }
   i.is-before { opacity: .45; }
   &.is-thin { height: 5px; }
 }
 .bl-notes {
-  display: grid; gap: 4px; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--bpm-line, #e2e7ef); list-style: none; font-size: 13px;
+  display: grid; gap: 4px; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--bpm-line, var(--palette-ardoise-91)); list-style: none; font-size: 13px;
   li { position: relative; padding-left: 14px; color: var(--muted); strong { color: var(--bpm-text, var(--ink)); } }
   li::before { content: ''; position: absolute; left: 0; top: .5em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
   li[data-tone='positive']::before { background: var(--status-success); }
@@ -96,7 +96,7 @@
 .bl-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .bl-rows {
   margin: 0; padding: 0; list-style: none;
-  li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid var(--bpm-line, #e2e7ef); font-size: 13px; }
+  li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid var(--bpm-line, var(--palette-ardoise-91)); font-size: 13px; }
   li:last-child { border-bottom: 0; }
   strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
   small { color: var(--muted); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -111,7 +111,7 @@ p.bl-over { margin-top: 6px; }
 /* 3 et 4. Chiffres-clés en ligne, tableaux sobres.*/
 .bl-stats {
   display: grid; grid-template-columns: repeat(var(--bl-cols, 5), minmax(0, 1fr)); gap: 8px; margin: 0;
-  > div { display: grid; gap: 2px; align-content: start; min-width: 0; padding: 8px 10px; border: 1px solid var(--bpm-line, #e2e7ef); border-radius: 6px; }
+  > div { display: grid; gap: 2px; align-content: start; min-width: 0; padding: 8px 10px; border: 1px solid var(--bpm-line, var(--palette-ardoise-91)); border-radius: 6px; }
   dt { color: var(--muted); font-size: 11.5px; font-weight: 600; line-height: 1.3; }
   dd { margin: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; small { display: block; color: var(--muted); font-size: 11px; font-weight: 500; white-space: normal; } }
   &.is-six { --bl-cols: 6; }
@@ -120,7 +120,7 @@ p.bl-over { margin-top: 6px; }
 .bl-table-wrap:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 4px; }
 .bl-table {
   width: 100%; border-collapse: collapse; font-size: 13px;
-  th, td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--bpm-line, #e2e7ef); text-align: left; vertical-align: baseline; }
+  th, td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--bpm-line, var(--palette-ardoise-91)); text-align: left; vertical-align: baseline; }
   thead th { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
   tbody tr:last-child > * { border-bottom: 0; }
   tbody th { font-weight: 600; small { display: block; color: var(--muted); font-weight: 400; } }
@@ -128,7 +128,7 @@ p.bl-over { margin-top: 6px; }
   a { color: inherit; &:hover { color: var(--bpm-section-accent, var(--app-accent)); } }
 }
 .bl-cycle-tag {
-  display: inline-block; margin: 2px 6px 2px 0; padding: 1px 6px; border: 1px solid var(--bpm-line, #e2e7ef); border-radius: 4px;
+  display: inline-block; margin: 2px 6px 2px 0; padding: 1px 6px; border: 1px solid var(--bpm-line, var(--palette-ardoise-91)); border-radius: 4px;
   font-size: 12px; font-variant-numeric: tabular-nums; text-decoration: none;
   &[data-status='current'], &[data-status='ended'] { border-style: dashed; }
 }
@@ -136,7 +136,7 @@ p.bl-over { margin-top: 6px; }
   font-size: 13px;
   summary { cursor: pointer; color: var(--muted); font-weight: 600; }
   ul { margin: 8px 0 0; padding: 0; list-style: none; }
-  li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--bpm-line, #e2e7ef); strong { white-space: nowrap; } }
+  li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--bpm-line, var(--palette-ardoise-91)); strong { white-space: nowrap; } }
 }
 .bl-all { margin-top: 16px; }
 @media (max-width: 1280px) { .bl-stats.is-six { --bl-cols: 3; } }

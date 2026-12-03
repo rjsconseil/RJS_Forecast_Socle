@@ -3,6 +3,22 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : palette du site, plus de couleurs en dur hors des sections — 3 décembre 2026
+
+Évolution en **mode socle**, première correction du rapport « pilotage par Réglages » v4 (couleurs en dur → jetons).
+- **Palette du site** (`web/src/styles/fondations/_palette.scss`) : les 492 couleurs écrites en dur hors des sections
+  passent par un jeton nommé `--palette-<famille>-<clarté>[-a<opacité>]` (231 couleurs, valeurs exactes : rendu
+  identique, vérifié par l'empreinte des styles sur Astra, le calendrier et les pages du noyau). Une couleur déjà au
+  contrat (`--white`…) garde son nom de primitive.
+- **Palette réglable** : paramètre `couleur.palette` (Réglages › Paramètres du site › Palette du site), couleur par
+  couleur, rangées par famille ; une couleur transparente garde son opacité. Le site pose les couleurs réglées sur
+  leurs jetons au démarrage (`feuilleDuSite`, core/seuils.ts).
+- Couleurs par défaut de la navigation (champ couleur, préréglage « contrasté ») rangées dans
+  `navigation/navigation-couleurs.ts`.
+- **Garde-fou** `npm run controle:couleurs` : plafond 592 → 100 (restent les écrans des sections, PR section à suivre) ;
+  `-- --palette` réécrit `core/palette.ts` d'après la palette, et `-- --verifier` échoue s'ils divergent.
+- Contrôle des listes : plafond 4 → 2 (les tables de Mes projets sont passées par les listes à la PR précédente).
+
 ## Mes projets (application) : listes réglables dans Réglages — 3 décembre 2026
 
 Évolution en **mode section**, suite du chantier 5 du plan « pilotage total par Réglages ».

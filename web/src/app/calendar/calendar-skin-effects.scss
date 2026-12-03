@@ -54,12 +54,12 @@
   }
   &[data-fx-hover='lift'] :is(.calendar-event, .calendar-agenda-item):is(:hover, :focus-visible) {
     transform: translateY(-1px);
-    box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--event-tone, #4f46e5) 55%, transparent);
+    box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--event-tone, var(--indigo-600)) 55%, transparent);
   }
   &[data-fx-hover='glow'] :is(.calendar-event, .calendar-agenda-item):is(:hover, :focus-visible) {
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--event-tone, #4f46e5) 45%, transparent),
-      0 6px 20px -8px color-mix(in srgb, var(--event-tone, #4f46e5) 65%, transparent);
+      0 0 0 1px color-mix(in srgb, var(--event-tone, var(--indigo-600)) 45%, transparent),
+      0 6px 20px -8px color-mix(in srgb, var(--event-tone, var(--indigo-600)) 65%, transparent);
   }
 
   // ---------- changement de période : fondu enchaîné ----------

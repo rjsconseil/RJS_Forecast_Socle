@@ -50,14 +50,14 @@ import { AuthSession } from './auth-session';
   `,
   styles: `
     .account-page { display: grid; place-items: center; min-height: 60vh; padding: 24px; }
-    .account-card { display: grid; gap: 14px; width: 100%; max-width: 460px; box-sizing: border-box; padding: 28px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, #fff); }
+    .account-card { display: grid; gap: 14px; width: 100%; max-width: 460px; box-sizing: border-box; padding: 28px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, var(--white)); }
     h1 { margin: 0; font-size: 22px; }
     .account-lead { margin: 0; color: var(--muted); }
     form { display: grid; gap: 12px; }
     label { display: grid; gap: 4px; font-weight: 600; font-size: 13px; }
     input { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
     small { color: var(--muted); font-weight: 400; }
-    .account-ok { margin: 0; color: var(--status-success, #1f7a4d); }
+    .account-ok { margin: 0; color: var(--status-success, var(--palette-vert-30)); }
     .account-error { margin: 0; color: var(--status-danger); }
   `,
 })

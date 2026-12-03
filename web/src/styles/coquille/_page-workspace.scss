@@ -2,23 +2,23 @@
 .section-pages rjs-section-page-menu { display: grid; gap: 5px; min-width: 0; }
 .section-page-group { min-width: 0; }
 .section-page-row { align-items: stretch; gap: 3px; }
-.section-page-link { align-items: center; gap: 9px; flex: 1; min-width: 0; padding: 10px 9px; color: var(--ink, #24364b); text-decoration: none; font-size: 12px; line-height: 1.4;
+.section-page-link { align-items: center; gap: 9px; flex: 1; min-width: 0; padding: 10px 9px; color: var(--ink, var(--palette-bleu-22)); text-decoration: none; font-size: 12px; line-height: 1.4;
   &.active { font-weight: 750; }
   .nav-icon { width: 18px; text-align: center; flex-shrink: 0; }
 }
 .section-page-toggle {
-  flex: 0 0 30px; padding: 0; min-height: 40px; border: 1px solid #ccd7e5; border-radius: 7px;
-  color: #364f70; background: #f4f7fb; font-size: 20px; cursor: pointer;
-  &:hover { background: #e4edf8; }
+  flex: 0 0 30px; padding: 0; min-height: 40px; border: 1px solid var(--palette-bleu-85); border-radius: 7px;
+  color: var(--palette-bleu-33); background: var(--palette-bleu-97-e); font-size: 20px; cursor: pointer;
+  &:hover { background: var(--palette-bleu-93-b); }
 }
 .section-subpages {
   display: grid; gap: 3px; list-style: none; padding: 3px 0 5px 24px; margin: 0 0 0 16px;
   li { margin: 0; min-width: 0; }
-  a { display: block; padding: 8px 9px; color: #4b6079; border-radius: 6px; font-size: 11px; line-height: 1.45; text-decoration: none; }
-  a:hover { color: #1d416e; background: #edf2f9; }
-  a.active { background: #dce8f7; font-weight: 750; box-shadow: inset 3px 0 #466fa2; }
+  a { display: block; padding: 8px 9px; color: var(--palette-ardoise-38); border-radius: 6px; font-size: 11px; line-height: 1.45; text-decoration: none; }
+  a:hover { color: var(--palette-bleu-27); background: var(--palette-bleu-95); }
+  a.active { background: var(--palette-bleu-92); font-weight: 750; box-shadow: inset 3px 0 var(--palette-bleu-45); }
 }
-.section-page-link:focus-visible, .section-page-toggle:focus-visible, .section-subpages a:focus-visible { outline: 2px solid #416da7; outline-offset: 2px; }
+.section-page-link:focus-visible, .section-page-toggle:focus-visible, .section-subpages a:focus-visible { outline: 2px solid var(--palette-bleu-45-b); outline-offset: 2px; }
 .app-hero-parent { grid-column: 1 / -1; color: inherit; font-size: 12px; text-underline-offset: 3px; }
 @media (max-width: 820px) {
   .section-page-toggle { min-height: 44px; }
@@ -28,9 +28,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  border: 1px solid #ffffff35;
+  border: 1px solid var(--palette-blanc-a21);
   border-radius: 14px;
-  color: #fff;
+  color: var(--white);
   --bpm-section-deep: var(--heading-surface, #243e67);
   .section-home-hero {
     min-width: 0;
@@ -45,12 +45,12 @@
   }
   .section-home-banner .display {
     margin: 0;
-    color: #fff;
+    color: var(--white);
     font-size: 28px;
   }
   .section-home-banner .eyebrow,
   .page-intro {
-    color: #e0e9f6;
+    color: var(--palette-bleu-92-b);
   }
   .section-home-task-intro {
     padding: 0;
@@ -73,7 +73,7 @@
   }
   .board-tools-filters label,
   .board-tools-filters .project-select span {
-    color: #e0e9f6;
+    color: var(--palette-bleu-92-b);
   }
   .board-period-tools {
     flex-basis: 100%;
@@ -83,7 +83,7 @@
     cursor: pointer;
     min-height: 40px;
     padding: 10px;
-    border: 1px solid #ffffff40;
+    border: 1px solid var(--palette-blanc-a25);
     border-radius: 7px;
   }
   .section-home-calendar {

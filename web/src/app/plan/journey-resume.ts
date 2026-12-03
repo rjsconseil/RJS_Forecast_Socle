@@ -33,7 +33,7 @@ import { locate } from './site-plan';
     }
   `,
   styles: `
-    .journey-resume { margin: 0 0 var(--ecart-24, 24px); padding: 16px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised-surface, #fff); box-shadow: var(--app-panel-shadow); }
+    .journey-resume { margin: 0 0 var(--ecart-24, 24px); padding: 16px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised-surface, var(--white)); box-shadow: var(--app-panel-shadow); }
     header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 10px; }
     h2 { margin: 0; font-size: 1.05rem; }
     header p { margin: 0; color: var(--muted); font-size: 0.85rem; }

@@ -43,7 +43,7 @@
   > a:hover { text-decoration: underline; }
 }
 // Numéro de section : la même pastille pleine que l'onglet courant de la barre d'onglets.
-.closing-section-n { flex: none; align-self: flex-start; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; background: var(--cl-accent); font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.closing-section-n { flex: none; align-self: flex-start; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--white); background: var(--cl-accent); font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .closing-section-count {
   align-self: center; padding: 3px 11px; border-radius: 999px; background: var(--cl-soft); border: 1px solid var(--cl-line);
   color: var(--cl-muted); font-size: 12.5px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums;
@@ -71,7 +71,7 @@
 .closing-step-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 12px; }
 .closing-step-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--cl-muted); background: var(--cl-soft); border: 1px solid var(--cl-line); font-size: 13px; font-weight: 700; }
 .closing-step[data-state='todo'] .closing-step-mark { color: var(--al-n3); border-color: currentColor; }
-.closing-step[data-state='done'] .closing-step-mark { color: #fff; background: var(--al-ok); border-color: transparent; &::before { content: '✓'; font-size: 14px; } }
+.closing-step[data-state='done'] .closing-step-mark { color: var(--white); background: var(--al-ok); border-color: transparent; &::before { content: '✓'; font-size: 14px; } }
 .closing-step-title { display: grid; gap: 2px; min-width: 0; }
 .closing-step-title h3 { margin: 0; font-size: 14.5px; line-height: 1.35; }
 .closing-step-title p { margin: 0; color: var(--cl-muted); font-size: 12.5px; line-height: 1.5; }
@@ -104,7 +104,7 @@
 .closing-mark[data-mark='deferred'] { --tone: var(--al-n1); }
 .closing-mark[data-mark='inherited'] { --tone: var(--al-n2); }
 .closing-mark[data-mark='closed'] { --tone: var(--al-ok); }
-.closing-mark[data-mark='fresh'] { color: #fff; border-color: transparent; background: var(--al-ok); }
+.closing-mark[data-mark='fresh'] { color: var(--white); border-color: transparent; background: var(--al-ok); }
 .closing-where { color: var(--cl-accent); font-size: 12.5px; font-weight: 650; text-decoration: none; white-space: nowrap; }
 .closing-where:hover { text-decoration: underline; }
 /* Le formulaire du site en fenêtre, à gauche du lien vers sa page. */
@@ -130,11 +130,11 @@
 .closing-verdict {
   --tone: var(--cl-muted);
   display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 16px; border-radius: var(--cl-radius-sm);
-  background: color-mix(in srgb, var(--tone) 7%, var(--cl-surface)); color: var(--ink, #222237); font-size: 13.5px; line-height: 1.5;
+  background: color-mix(in srgb, var(--tone) 7%, var(--cl-surface)); color: var(--ink, var(--palette-ardoise-17)); font-size: 13.5px; line-height: 1.5;
   strong { margin-right: 6px; color: var(--tone); }
 }
 .closing-verdict-mark {
-  flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--tone); color: #fff; font-size: 14px; font-weight: 800;
+  flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--tone); color: var(--white); font-size: 14px; font-weight: 800;
   &::before { content: 'i'; }
 }
 .closing-verdict[data-tone='positive'] { --tone: var(--al-ok); .closing-verdict-mark::before { content: '✓'; } }

@@ -101,9 +101,9 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', {
         min-width: 100px;
         padding: 9px 10px;
         border-radius: 7px;
-        border: 1px solid #dbe4ed;
-        color: #24364b;
-        background: #fff;
+        border: 1px solid var(--palette-bleu-89);
+        color: var(--palette-bleu-22);
+        background: var(--white);
         font: inherit;
       }
       .cal-header-paging {

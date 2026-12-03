@@ -22,13 +22,13 @@ const fr = (ymd: string) => shortDate(ymd);
   styles: `
     .cy-form { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
     .cy-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
-    .cy-form input { min-height: 40px; padding: 6px 10px; border: 1px solid var(--control-line, #cbd4e0); border-radius: 8px; font: inherit; }
+    .cy-form input { min-height: 40px; padding: 6px 10px; border: 1px solid var(--control-line, var(--palette-ardoise-84)); border-radius: 8px; font: inherit; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line, #e2e7ef); text-align: left; }
-    th { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted, #627086); }
-    tr.is-current td { font-weight: 700; background: var(--app-accent-soft, #edf4fc); }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line, var(--palette-ardoise-91)); text-align: left; }
+    th { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted, var(--palette-ardoise-45-b)); }
+    tr.is-current td { font-weight: 700; background: var(--app-accent-soft, var(--palette-bleu-96-b)); }
     td.num { text-align: right; font-variant-numeric: tabular-nums; }
-    .cy-error { color: var(--status-danger, #b63248); font-weight: 600; }
+    .cy-error { color: var(--status-danger, var(--palette-rouge-45)); font-weight: 600; }
   `,
   template: `
     <div class="page page-wide management-page" data-tone="core">

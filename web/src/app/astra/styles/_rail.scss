@@ -61,7 +61,7 @@
     // Vue du calendrier hébergée dans le panneau : trois choix de même largeur, le choix actif en clair.
     .cal-view-options {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      > label { display: flex; font-size: 13px; &.is-active, &.is-active > span { color: #fff; } }
+      > label { display: flex; font-size: 13px; &.is-active, &.is-active > span { color: var(--white); } }
     }
   }
 

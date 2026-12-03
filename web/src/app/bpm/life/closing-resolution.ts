@@ -119,7 +119,7 @@ export function checkTone(c: Pick<ClosingCheck, 'level' | 'state'>): AlertTone {
       background: var(--r-surface); scroll-margin-top: 140px;
     }
     .rs-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
-    .rs-icon { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--tone); color: #fff; font-size: 13px; font-weight: 800; }
+    .rs-icon { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--tone); color: var(--white); font-size: 13px; font-weight: 800; }
     .rs-icon::before { content: '!'; }
     .rs-card[data-tone='n4'] .rs-icon::before { content: '×'; }
     .rs-card[data-tone='n1'] .rs-icon::before { content: 'i'; }
@@ -129,7 +129,7 @@ export function checkTone(c: Pick<ClosingCheck, 'level' | 'state'>): AlertTone {
     .rs-value { color: var(--tone); font-size: 14px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .rs-problem { margin: 0; font-size: 13.5px; font-weight: 650; }
     .rs-why { margin: 0; color: var(--r-muted); font-size: 12.5px; line-height: 1.5; }
-    .rs-why b { display: block; color: var(--ink, #222237); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; }
+    .rs-why b { display: block; color: var(--ink, var(--palette-ardoise-17)); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; }
     .rs-progress { display: flex; align-items: center; gap: 10px; }
     .rs-bar { flex: 1; height: 7px; overflow: hidden; border-radius: 999px; background: var(--r-soft); }
     .rs-bar i { display: block; height: 100%; border-radius: inherit; background: var(--al-ok); }
@@ -155,11 +155,11 @@ export function checkTone(c: Pick<ClosingCheck, 'level' | 'state'>): AlertTone {
     .rs-items b { font-variant-numeric: tabular-nums; white-space: nowrap; }
     .rs-more { margin: 6px 0 0; }
     .rs-all-ok { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--al-ok) 7%, var(--r-surface)); color: var(--al-ok); font-size: 13.5px; font-weight: 650; }
-    .rs-all-ok::before { content: '✓'; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--al-ok); color: #fff; font-size: 12px; font-weight: 800; }
+    .rs-all-ok::before { content: '✓'; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--al-ok); color: var(--white); font-size: 12px; font-weight: 800; }
     .rs-ok li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 7px 12px; border: 1px solid var(--r-line); border-left: 3px solid var(--al-ok); border-radius: 8px; background: var(--r-surface); font-size: 12.5px; }
     .rs-ok b { color: var(--al-ok); white-space: nowrap; }
     .rs-ok small { grid-column: 1 / -1; }
-    .rs-fixed { grid-column: 1 / -1; justify-self: start; padding: 1px 8px; border-radius: 999px; background: var(--al-ok); color: #fff; font-size: 11px; font-weight: 700; }
+    .rs-fixed { grid-column: 1 / -1; justify-self: start; padding: 1px 8px; border-radius: 999px; background: var(--al-ok); color: var(--white); font-size: 11px; font-weight: 700; }
     @container closing (max-width: 680px) { .rs-steps li { grid-template-columns: auto minmax(0, 1fr); } .rs-steps .rs-acts { grid-column: 2; justify-self: start; } .rs-items li { grid-template-columns: minmax(0, 1fr) auto; } }
   `,
 })

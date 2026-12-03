@@ -52,7 +52,7 @@ export function whenOf(at: string) {
     </div>
   `,
   styles: `
-    :host { --j-line: var(--bpm-line, #e0dfe8); --j-muted: var(--bpm-muted, #66667a); --j-soft: var(--bpm-soft, #f7f7fa); --j-surface: var(--bpm-surface, #fff); display: grid; gap: 8px; min-width: 0; }
+    :host { --j-line: var(--bpm-line, var(--palette-ardoise-89)); --j-muted: var(--bpm-muted, var(--palette-gris-44)); --j-soft: var(--bpm-soft, var(--palette-ardoise-97)); --j-surface: var(--bpm-surface, var(--white)); display: grid; gap: 8px; min-width: 0; }
     .jn-note { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--j-soft); color: var(--j-muted); font-size: 12px; line-height: 1.5; }
     .jn-categories { display: grid; gap: 8px; }
     .jn-category { --part: var(--j-muted); border: 1px solid var(--j-line); border-radius: 10px; background: var(--j-surface); box-shadow: inset 3px 0 0 var(--part); }
@@ -77,7 +77,7 @@ export function whenOf(at: string) {
     .jn-count { padding: 1px 7px; border-radius: 999px; background: var(--j-soft); border: 1px solid var(--j-line); color: var(--j-muted); font-size: 11px; font-weight: 600; }
     .jn-amount { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .jn-action[data-effect='none'] .jn-amount { text-decoration: line-through; opacity: .6; }
-    .jn-open { color: var(--astra-iris, var(--app-accent, #0d7a5f)); font-size: 12.5px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+    .jn-open { color: var(--astra-iris, var(--app-accent, var(--palette-cyan-26-b))); font-size: 12.5px; font-weight: 650; text-decoration: none; white-space: nowrap; }
     .jn-open:hover { text-decoration: underline; }
     @container closing (max-width: 680px) { .jn-action { grid-template-columns: minmax(0, 1fr) auto; } .jn-action time { grid-column: 1 / -1; } }
   `,

@@ -38,7 +38,7 @@
     a[aria-current='page'] [data-astra-icon] { color: var(--nav-part); }
   }
   @each $tone, $c in $parts {
-    &[data-section-tone='#{$tone}'] .astra-nav-group[data-tone='#{$tone}'] .astra-nav-label { color: #f1eff9; }
+    &[data-section-tone='#{$tone}'] .astra-nav-group[data-tone='#{$tone}'] .astra-nav-label { color: var(--palette-violet-96-b); }
   }
 }
 

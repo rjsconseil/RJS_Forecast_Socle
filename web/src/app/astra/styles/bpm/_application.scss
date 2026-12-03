@@ -67,8 +67,8 @@
     width: 36px;
     height: 36px;
     border-radius: 10px;
-    background: #202e46;
-    color: #fff;
+    background: var(--palette-bleu-20);
+    color: var(--white);
     font-size: 24px;
   }
   .brand-mark > span,
@@ -151,7 +151,7 @@
   }
   .section-switch-entry.active .section-mark {
     background: var(--bpm-section-accent);
-    color: #fff;
+    color: var(--white);
   }
   .section-page-link {
     min-height: 44px;
@@ -432,11 +432,11 @@
       :is(.btn-primary, .page-toolbar-primary .app-hero-action) {
         background: var(--bpm-section-accent);
         border-color: var(--bpm-section-accent);
-        color: #fff;
+        color: var(--white);
       }
       :is(.btn-primary, .page-toolbar-primary .app-hero-action):hover:not(:disabled) {
         background: var(--bpm-section-deep);
-        color: #fff;
+        color: var(--white);
       }
       .page-toolbar-toggle.page-toolbar-toggle {
         width: auto;
@@ -507,10 +507,10 @@
       border-radius: 16px;
       background: var(--bpm-surface);
       color: var(--bpm-text);
-      box-shadow: 0 24px 80px #10233c33;
+      box-shadow: 0 24px 80px var(--palette-bleu-15-a20);
     }
     .modal::backdrop {
-      background: #14233866;
+      background: var(--palette-bleu-15-a40);
       backdrop-filter: blur(3px);
     }
     .modal .modal-head {
@@ -840,11 +840,11 @@
 /*   (accent, profond, pâle, filet)*/
 /* ─────────────────────────────────────────────────────────────────────────────*/
 $bpm-section-identities: (
-  'nav-navy': (#2563a6, #153e70, #eef4fc, #c8d9ef), /* 01 Vue d’ensemble (inchangée)*/
-  'nav-teal': (#087b70, #10564f, #eaf6f2, #bcded4), /* Démarrer un projet (visiteur)*/
-  'nav-iris': (#6554b8, #443780, #f2effb, #d7d0f0), /* 02 Ma vision budgétaire*/
-  'nav-petrol': (#15748b, #10546a, #e9f5f8, #bddde6), /* 03 Mes projets de la vie*/
-  'nav-cyan': (#b04a7c, #7d2f57, #fcf0f6, #eccadb), /* 04 Calendrier*/
+  'nav-navy': (var(--palette-bleu-40), var(--palette-bleu-26), var(--palette-bleu-96), var(--palette-bleu-86)), /* 01 Vue d’ensemble (inchangée)*/
+  'nav-teal': (var(--palette-cyan-26), var(--palette-cyan-20), var(--palette-vert-94), var(--palette-vert-80)), /* Démarrer un projet (visiteur)*/
+  'nav-iris': (var(--palette-violet-53), var(--palette-violet-36), var(--palette-violet-96-c), var(--palette-violet-88)), /* 02 Ma vision budgétaire*/
+  'nav-petrol': (var(--palette-cyan-31), var(--palette-cyan-24), var(--palette-cyan-94), var(--palette-cyan-82)), /* 03 Mes projets de la vie*/
+  'nav-cyan': (var(--palette-rose-49), var(--palette-rose-34), var(--palette-rose-96), var(--palette-rose-86)), /* 04 Calendrier*/
 );
 
 .app-shell[data-density][data-application] {
@@ -887,7 +887,7 @@ $bpm-section-identities: (
       box-shadow: inset 3px 0 0 var(--bpm-section-accent);
       .section-mark {
         background: var(--bpm-section-accent);
-        color: #fff;
+        color: var(--white);
         box-shadow: none;
       }
     }
@@ -924,9 +924,9 @@ $bpm-section-identities: (
     }
     .section-page-link.active {
       background: var(--bpm-section-accent);
-      color: #fff;
+      color: var(--white);
       .nav-icon {
-        color: #fff;
+        color: var(--white);
       }
     }
     .section-page-toggle {
@@ -946,7 +946,7 @@ $bpm-section-identities: (
       }
       &.active {
         background: var(--bpm-section-accent);
-        color: #fff;
+        color: var(--white);
         font-weight: 650;
       }
     }
@@ -980,7 +980,7 @@ $bpm-section-identities: (
     }
     .section-band .band-mark {
       background: var(--bpm-section-accent);
-      color: #fff;
+      color: var(--white);
     }
     :is(.page-tab-menu, .content-section-menu) {
       border-color: var(--bpm-section-line);
@@ -992,7 +992,7 @@ $bpm-section-identities: (
     }
     .page-tab-link.is-current .section-number {
       background: var(--bpm-section-accent);
-      color: #fff;
+      color: var(--white);
     }
   }
 
@@ -1014,7 +1014,7 @@ $bpm-section-identities: (
 /* La barre elle-même (shared/page-toolbar.component.scss) ne connaît aucune application.*/
 .app-shell .main-shell main rjs-page-toolbar .page-toolbar-frame {
   .page-toolbar-search > .expense-search { grid-column: auto; grid-row: auto; }
-  .page-toolbar-search .expense-search-help { margin: 0; color: #e2ecf8; font-size: 12px; }
+  .page-toolbar-search .expense-search-help { margin: 0; color: var(--palette-bleu-93); font-size: 12px; }
   .page-toolbar-search .expense-advanced-filters,
   .page-toolbar-search .expense-advanced-filters[open] {
     grid-column: 1 / -1;
@@ -1024,12 +1024,12 @@ $bpm-section-identities: (
   }
   .expense-advanced-filters > summary {
     padding: 10px 12px;
-    border: 1px solid rgb(255 255 255 / 25%);
+    border: 1px solid var(--palette-blanc-a25-b);
     border-radius: 6px;
     font-size: 13px;
   }
   .expense-search-help { grid-column: 1 / -1; }
-  .expense-direction { display: grid; gap: 5px; color: #e2ecf8; font-size: 12px; }
-  .expense-direction .segmented { display: flex; padding: 3px; border-color: rgb(255 255 255 / 25%); background: rgb(0 0 0 / 10%); }
-  .expense-direction .segmented button { flex: 1; min-height: 36px; color: #fff; font-size: 12px; }
+  .expense-direction { display: grid; gap: 5px; color: var(--palette-bleu-93); font-size: 12px; }
+  .expense-direction .segmented { display: flex; padding: 3px; border-color: var(--palette-blanc-a25-b); background: var(--palette-noir-a10); }
+  .expense-direction .segmented button { flex: 1; min-height: 36px; color: var(--white); font-size: 12px; }
 }

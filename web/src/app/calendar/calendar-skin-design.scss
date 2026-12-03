@@ -20,8 +20,8 @@
   .calendar-day-peek,
   .calendar-360-settings,
   .calendar-360-settings-page {
-    background: var(--cal-d-surface, #fff);
-    border: 1px solid var(--cal-d-line, rgba(34, 34, 55, 0.14));
+    background: var(--cal-d-surface, var(--white));
+    border: 1px solid var(--cal-d-line, var(--palette-ardoise-17-a14));
     border-radius: var(--cal-d-radius, 20px);
     box-shadow: var(--cal-d-shadow, none);
     backdrop-filter: var(--cal-d-backdrop, none);
@@ -32,8 +32,8 @@
     position: relative;
     border-color: transparent;
     background:
-      var(--cal-d-surface, #fff) padding-box,
-      var(--cal-d-frame, var(--cal-d-line, rgba(34, 34, 55, 0.14))) border-box;
+      var(--cal-d-surface, var(--white)) padding-box,
+      var(--cal-d-frame, var(--cal-d-line, var(--palette-ardoise-17-a14))) border-box;
   }
   // Filet lumineux en haut des cartes (jeton `topline`).
   :is(.calendar-month-wrap, .calendar-agenda)::before {
@@ -47,7 +47,7 @@
     z-index: 2;
   }
   .calendar-360-settings > summary { border-radius: var(--cal-d-radius, 13px); }
-  .calendar-360-settings[open] > summary { border-bottom: 1px solid var(--cal-d-grid-line, rgba(34, 34, 55, 0.08)); }
+  .calendar-360-settings[open] > summary { border-bottom: 1px solid var(--cal-d-grid-line, var(--palette-ardoise-17-a8)); }
 
   // ---------- en-têtes ----------
   .calendar-grid-head,
@@ -58,12 +58,12 @@
   }
   .calendar-grid-head { border-radius: calc(var(--cal-d-radius, 20px) - 1px) calc(var(--cal-d-radius, 20px) - 1px) 0 0; }
   .calendar-weekdays {
-    box-shadow: 0 1px 0 var(--cal-d-grid-line, rgba(34, 34, 55, 0.08));
+    box-shadow: 0 1px 0 var(--cal-d-grid-line, var(--palette-ardoise-17-a8));
     > span { color: var(--cal-d-accent, inherit); text-transform: uppercase; letter-spacing: 0.12em; font-size: 10.5px; font-weight: 700; }
   }
   .calendar-legend-inset {
     background: transparent;
-    border-top: 1px solid var(--cal-d-grid-line, rgba(34, 34, 55, 0.08));
+    border-top: 1px solid var(--cal-d-grid-line, var(--palette-ardoise-17-a8));
     color: var(--cal-d-muted, inherit);
   }
   :is(.eyebrow, .calendar-agenda-heading p) { color: var(--cal-d-accent, inherit); letter-spacing: 0.08em; }
@@ -71,7 +71,7 @@
   // ---------- cases ----------
   .calendar-frame .calendar-grid { gap: 1px; background: var(--cal-d-grid-line, transparent); }
   .calendar-frame .calendar-grid > .calendar-day {
-    background-color: var(--cal-d-surface-alt, #f5f5f7);
+    background-color: var(--cal-d-surface-alt, var(--palette-gris-96));
     background-image: none;
     border-radius: 0;
   }
@@ -79,7 +79,7 @@
     background-image: var(--cal-d-weekend, none);
   }
   .calendar-frame .calendar-grid > .calendar-day.outside-month { opacity: var(--cal-d-outside-opacity, 0.5); }
-  .calendar-frame .calendar-grid > .calendar-day:is(:hover, :focus-within) { background-color: var(--cal-d-accent-soft, rgba(79, 70, 229, 0.08)); }
+  .calendar-frame .calendar-grid > .calendar-day:is(:hover, :focus-within) { background-color: var(--cal-d-accent-soft, var(--palette-bleu-59-a8)); }
   .calendar-frame .calendar-grid > .calendar-day.today {
     background-image: none;
     box-shadow: var(--cal-d-today-ring, inset 0 0 0 2px var(--cal-state-neutral));
@@ -99,7 +99,7 @@
     border: 1px solid color-mix(in srgb, var(--event-tone) 22%, transparent);
     border-left: 3px solid var(--event-tone);
     border-radius: var(--cal-d-event-radius, 6px);
-    background: color-mix(in srgb, var(--event-tone) var(--cal-d-event-tint, 10%), var(--cal-d-surface-alt, #fff));
+    background: color-mix(in srgb, var(--event-tone) var(--cal-d-event-tint, 10%), var(--cal-d-surface-alt, var(--white)));
     box-shadow: none;
     color: var(--cal-d-text, inherit);
   }
@@ -109,13 +109,13 @@
   // ---------- liste et aperçu ----------
   .calendar-agenda-item {
     margin-bottom: 6px;
-    border: 1px solid var(--cal-d-grid-line, rgba(34, 34, 55, 0.08));
+    border: 1px solid var(--cal-d-grid-line, var(--palette-ardoise-17-a8));
     border-left: 3px solid var(--event-tone);
     border-radius: var(--cal-d-radius-small, 10px);
-    background: var(--cal-d-surface-alt, #f7f7fa);
+    background: var(--cal-d-surface-alt, var(--palette-ardoise-97));
   }
   .calendar-agenda-item:is(.is-pinned, .is-linked) {
-    border-color: var(--cal-d-line, rgba(34, 34, 55, 0.14));
+    border-color: var(--cal-d-line, var(--palette-ardoise-17-a14));
     border-left-color: var(--event-tone);
     box-shadow: var(--cal-d-shadow-hover, none);
   }
@@ -143,18 +143,18 @@
 
   // ---------- volet « Sources et affichage » ----------
   .cal-personalization {
-    fieldset { border-color: var(--cal-d-grid-line, rgba(34, 34, 55, 0.1)); border-radius: var(--cal-d-radius-small, 10px); }
+    fieldset { border-color: var(--cal-d-grid-line, var(--palette-ardoise-17-a10)); border-radius: var(--cal-d-radius-small, 10px); }
     legend { color: var(--cal-d-accent, inherit); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
     p, small { color: var(--cal-d-muted, inherit); }
     .cal-format-row.is-active,
-    .cal-look-option.is-active { background: var(--cal-d-accent-soft, rgba(79, 70, 229, 0.08)); }
+    .cal-look-option.is-active { background: var(--cal-d-accent-soft, var(--palette-bleu-59-a8)); }
     input[type='range'] { accent-color: var(--cal-d-accent, auto); }
   }
 
   // ---------- vue année ----------
   .calendar-frame[data-view='year'] .calendar-year-month {
-    background: var(--cal-d-surface-alt, #fff);
-    border-color: var(--cal-d-grid-line, rgba(34, 34, 55, 0.1));
+    background: var(--cal-d-surface-alt, var(--white));
+    border-color: var(--cal-d-grid-line, var(--palette-ardoise-17-a10));
     border-radius: var(--cal-d-radius-small, 12px);
     box-shadow: none;
   }
