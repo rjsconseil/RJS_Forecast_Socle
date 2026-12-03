@@ -25,6 +25,8 @@
   }
   .astra-nav-group {
     @each $tone, $c in $parts { &[data-tone='#{$tone}'] { --nav-part: #{list.nth($c, 7)}; } }
+    // Section technique Réglages : le gris du réglage du site.
+    &[data-tone='astra-reglages'] { --nav-part: #{list.nth($reglage, 6)}; }
     .astra-nav-label { display: flex; align-items: center; gap: 8px; }
     .astra-nav-label::before { content: ''; width: 7px; height: 7px; border-radius: 2px; background: var(--nav-part); }
     a[aria-current='page'] { box-shadow: inset 2px 0 var(--nav-part); }
@@ -36,8 +38,8 @@
 }
 
 // Les onglets et les ponts suffisent : pas de parcours de bas de page ni de « Poursuivre ».
-#{$app} .main-shell:has(:is(astra-part, astra-reglage)) {
+#{$app} .main-shell:has(:is(astra-part, astra-reglage, astra-reglages)) {
   #main > rjs-journey, > .context-dock { display: none; }
 }
-#{$app} .main-shell #main > :is(astra-part, astra-reglage) { width: 100%; max-width: none; margin: 0; padding: 0; }
+#{$app} .main-shell #main > :is(astra-part, astra-reglage, astra-reglages) { width: 100%; max-width: none; margin: 0; padding: 0; }
 

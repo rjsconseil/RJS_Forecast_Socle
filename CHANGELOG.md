@@ -3,6 +3,23 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : section technique « Réglages » — 3 décembre 2026
+
+Évolution en **mode socle**, à la demande de Roosevelt : le Réglage du site devient une section technique du site,
+isolée sous « Tous les modules », au format des autres pages (modèle : Projets de la vie).
+- Nouvelle section technique **Réglages** au catalogue (`sections.json`, préfixe de tables `REG_`, hors des flux de
+  sections ; plus tard `REG_AA_` pour les applications autonomes). Aucune table n'y est encore déplacée : le passage
+  des paramètres vers `REG_parameters` viendra dans une PR à part, avec sauvegarde avant.
+- Menu : sous « Tous les modules », un groupe gris **Réglages** avec ses quatre pages, par ordre d'importance :
+  **Calculs de base**, **Formats**, **Listes du site** (anciennement « Listes standard »), **Paramètres du site**.
+- Chaque page (`/bpm-astra/reglages/<page>`) a le bandeau de la section, la barre de titre, les onglets avec
+  page précédente et suivante, une bande de chiffres clés (calculs, repris, formules et noms réglés, inconnus ;
+  formats et exemples ; listes ; paramètres) et la colonne d'outils à droite (priorité, autres actions, affiner,
+  aller vers).
+- L'ancienne page **Réglage du site** (`/bpm-astra/reglage-du-site`) reste en place, en secours : un lien y mène
+  depuis la colonne d'outils.
+- Icônes ajoutées à la police (calculatrice, pourcentage, liste cochée, curseurs).
+
 ## Grand noyau (socle) : Calculs de base, tous les calculs du site avec leurs occurrences — 2 décembre 2026
 
 Évolution en **mode socle** (Réglage du site), à la demande de Roosevelt : la page Calculs de base est la raison

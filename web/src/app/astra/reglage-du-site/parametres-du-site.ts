@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, toApiError } from '../../core/api.service';
 import { EffectiveParameter } from '../../core/models';
@@ -42,11 +42,13 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, FigureLabelPipe],
   template: `
+    @if (intro()) {
     <section class="astra-reglage-intro" aria-labelledby="parametres-role">
       <h2 id="parametres-role">Paramètres du site</h2>
       <p>Les autres réglages du grand noyau, valables pour tout le site. Chaque réglage dit d’où vient sa valeur
         (d’origine ou réglée ici) et s’enregistre seul.</p>
     </section>
+    }
 
     @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
     @if (!loaded() && !error()) { <p class="muted" role="status">Chargement des paramètres…</p> }
@@ -135,6 +137,10 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
   `,
 })
 export class ParametresDuSiteSettings implements OnInit {
+  /** Faux dans la section Réglages : le titre et la phrase d'entrée sont portés par la barre de titre de la page. */
+  readonly intro = input(true);
+  /** Émis après chaque enregistrement réussi (la page de la section relit sa bande de chiffres). */
+  readonly saved = output<void>();
   private readonly api = inject(Api);
   protected readonly familles = PARAMETRES_DU_SITE;
   protected readonly vues = VUES;
@@ -208,6 +214,7 @@ export class ParametresDuSiteSettings implements OnInit {
     this.error.set(null);
     try {
       await work();
+      this.saved.emit();
     } catch (e) {
       this.info.set(null);
       this.error.set(toApiError(e).message);

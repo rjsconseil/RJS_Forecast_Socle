@@ -21,3 +21,31 @@ export const REGLAGE_DU_SITE_ONGLETS: OngletReglage[] = [
   { slug: 'parametres', label: 'Paramètres du site', role: 'Les autres réglages du grand noyau : types de profil, verrou du cycle suivant, sections du tableau de bord et calendriers.', pret: true },
   { slug: 'listes', label: 'Listes standard', role: 'Les postes standard proposés à tous les profils et les postes dont les dépenses sont indispensables, tenus ici pour tout le site.', pret: true },
 ];
+
+// ---------- Section technique « Réglages » (3/12/2026) ----------
+// Le Réglage du site devient une section à part entière, bâtie comme les autres (pages, bandeau, colonne d'outils),
+// isolée sous « Tous les modules » dans le menu. Ses tables portent le préfixe REG_ (catalogue `api/src/socle/sections.json`).
+// L'ancienne page (REGLAGE_DU_SITE_URL) reste servie en secours.
+
+export const REGLAGES_URL = '/bpm-astra/reglages';
+export const REGLAGES_LABEL = 'Réglages';
+export const REGLAGES_ROLE = 'Le point de contrôle du site entier : ses calculs, leurs formats, ses listes et ses paramètres, réglés une fois pour toutes les pages.';
+
+export type PageReglagesSlug = 'calculs' | 'formats' | 'listes' | 'parametres';
+
+export interface PageReglages {
+  slug: PageReglagesSlug;
+  label: string;
+  /** Une phrase sous le titre de la page. */
+  lead: string;
+}
+
+/** Les pages de la section, dans l'ordre d'importance (menu, onglets, parcours). */
+export const REGLAGES_PAGES: readonly PageReglages[] = [
+  { slug: 'calculs', label: 'Calculs de base', lead: 'Tous les calculs du site : leur nom, leur source, leur formule et partout où ils apparaissent.' },
+  { slug: 'formats', label: 'Formats', lead: 'Comment tout le site écrit ses montants et ses pourcentages.' },
+  { slug: 'listes', label: 'Listes du site', lead: 'Les listes proposées partout : postes standard, postes ajoutés par chaque profil, postes indispensables.' },
+  { slug: 'parametres', label: 'Paramètres du site', lead: 'Les autres réglages communs : types de profil, verrou du cycle suivant, tableau de bord et calendriers.' },
+];
+
+export const reglagesUrl = (slug: PageReglagesSlug): string => `${REGLAGES_URL}/${slug}`;

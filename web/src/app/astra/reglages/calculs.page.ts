@@ -1,0 +1,161 @@
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
+import { Api, toApiError } from '../../core/api.service';
+import { CalculsDeBase, Period } from '../../core/models';
+import { CalculDeBaseCard, familles, FILTRES_CALCULS, type FiltreCalculs } from '../reglage-du-site/calculs-de-base';
+import { confierRail } from './reglages-rail';
+
+/** Chiffres de la bande d'en-tête des calculs de base. */
+export function chiffresDesCalculs(d: CalculsDeBase | null) {
+  const list = d?.calculs ?? [];
+  return {
+    total: list.length,
+    familles: new Set(list.map((c) => c.group ?? 'Autres calculs')).size,
+    repris: list.filter((c) => c.repris).length,
+    donnees: list.filter((c) => c.source === 'donnees').length,
+    chiffres: list.filter((c) => c.source === 'chiffres').length,
+    formules: list.filter((c) => c.parameter.origin === 'administration').length,
+    noms: list.filter((c) => c.label !== c.defaultLabel).length,
+    inconnus: list.filter((c) => c.evaluation?.value === null).length,
+    occurrences: list.reduce((n, c) => n + c.occurrences, 0),
+  };
+}
+
+/**
+ * Réglages › Calculs de base : la page maîtresse de la section. Tous les calculs du site, rangés par famille, avec
+ * la bande de chiffres en tête ; période, filtre et recherche dans la colonne d'outils (« Affiner »).
+ */
+@Component({
+  selector: 'astra-reglages-calculs',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CalculDeBaseCard],
+  template: `
+    <div class="astra-page astra-reglages-page">
+      @let k = chiffres();
+      <section class="astra-kpis" aria-label="Chiffres des calculs de base" [attr.aria-busy]="!data()">
+        <div class="astra-kpi-group">
+          <div class="astra-kpi astra-kpi-main"><span>Calculs du site</span><strong>{{ data() ? k.total : '—' }}</strong><small>en {{ k.familles }} familles</small></div>
+          <div class="astra-kpi"><span>Repris au moins deux fois</span><strong>{{ data() ? k.repris : '—' }}</strong><small>{{ k.occurrences }} occurrences en tout</small></div>
+        </div>
+        <div class="astra-kpi-group">
+          <div class="astra-kpi"><span>Sur les données saisies</span><strong>{{ data() ? k.donnees : '—' }}</strong><small>La formule lit les données</small></div>
+          <div class="astra-kpi"><span>À partir d’autres calculs</span><strong>{{ data() ? k.chiffres : '—' }}</strong><small>La formule reprend des calculs</small></div>
+          <div class="astra-kpi" [attr.data-state]="k.formules + k.noms ? 'set' : null"><span>Réglés ici</span><strong>{{ data() ? k.formules + k.noms : '—' }}</strong><small>{{ k.formules }} formule(s), {{ k.noms }} nom(s)</small></div>
+          <div class="astra-kpi" [attr.data-state]="k.inconnus ? 'warning' : null"><span>Inconnus sur la période</span><strong>{{ data() ? k.inconnus : '—' }}</strong><small>{{ data()?.period?.label ?? 'Période en cours' }}</small></div>
+        </div>
+      </section>
+
+      @if (error()) {
+        <p class="astra-calcul-error" role="alert">{{ error() }}</p>
+      } @else if (!data()) {
+        <p class="muted" role="status">Chargement des calculs…</p>
+      } @else if (!groupes().length) {
+        <p class="muted">Aucun calcul ne correspond à ta recherche.</p>
+      } @else {
+        <div class="astra-calculs-content" #liste>
+          <nav class="astra-calculs-index" aria-label="Familles de calculs">
+            @for (g of groupes(); track g.famille) { <a [href]="'#famille-' + $index" (click)="goTo($event, 'famille-' + $index)">{{ g.famille }} ({{ g.calculs.length }})</a> }
+          </nav>
+          @for (g of groupes(); track g.famille) {
+            <h3 class="astra-param-famille" [id]="'famille-' + $index">{{ g.famille }}</h3>
+            <div class="astra-calculs-list">
+              @for (c of g.calculs; track c.key) {
+                <astra-calcul-de-base [calcul]="c" [periodKey]="periodKey()" [changed]="reload" />
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <ng-template #rail>
+      @let k = chiffres();
+      <section class="astra-mod" data-mod="focus" [attr.data-empty]="k.inconnus || k.formules || k.noms ? null : ''">
+        <h2 class="astra-rail-title">Priorité</h2>
+        @if (k.inconnus) {
+          <p><b>{{ k.inconnus }} calcul(s) inconnu(s) sur {{ data()?.period?.label ?? 'la période' }}.</b> Une donnée source manque :
+            ouvre « Formule et données sources » sur la carte pour la voir.</p>
+        } @else if (k.formules || k.noms) {
+          <p><b>{{ k.formules + k.noms }} réglage(s) faits ici.</b> Chaque carte réglée propose de reprendre son nom ou sa formule d’origine.</p>
+        } @else {
+          <p>Tous les calculs sont connus sur la période et gardent leur nom et leur formule d’origine.</p>
+        }
+      </section>
+      <section class="astra-mod" data-mod="act">
+        <h2 class="astra-rail-title">Autres actions</h2>
+        <button type="button" class="btn btn-secondary" (click)="toutesOccurrences(true)">Déplier toutes les occurrences</button>
+        <button type="button" class="btn btn-secondary" (click)="toutesOccurrences(false)">Replier les occurrences</button>
+      </section>
+      <section class="astra-mod" data-mod="refine">
+        <h2 class="astra-rail-title">Affiner</h2>
+        <label for="calculs-periode">Période</label>
+        <select id="calculs-periode" (change)="choosePeriod($any($event.target).value)">
+          @if (!periods().length) { <option value="">{{ data()?.period?.label ?? 'Période en cours' }}</option> }
+          @for (p of periods(); track p.key) { <option [value]="p.key" [selected]="p.key === periodKey()">{{ p.label }}</option> }
+        </select>
+        <label for="calculs-filtre">Afficher</label>
+        <select id="calculs-filtre" (change)="filtre.set($any($event.target).value)">
+          @for (f of filtres; track f.value) { <option [value]="f.value" [selected]="f.value === filtre()">{{ f.label }}</option> }
+        </select>
+        <label for="calculs-recherche">Chercher</label>
+        <input id="calculs-recherche" type="search" placeholder="Nom, nom technique ou famille" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        @if (data(); as d) { <p role="status">{{ compte() }} sur {{ d.calculs.length }} calculs affichés</p> }
+      </section>
+    </ng-template>
+  `,
+})
+export class ReglagesCalculsPage implements OnInit {
+  private readonly api = inject(Api);
+  protected readonly filtres = FILTRES_CALCULS;
+  protected readonly data = signal<CalculsDeBase | null>(null);
+  protected readonly periods = signal<Period[]>([]);
+  protected readonly periodKey = signal<string | undefined>(undefined);
+  protected readonly error = signal<string | null>(null);
+  protected readonly recherche = signal('');
+  protected readonly filtre = signal<FiltreCalculs>('tous');
+  protected readonly groupes = computed(() => familles(this.data()?.calculs ?? [], this.recherche(), this.filtre()));
+  protected readonly compte = computed(() => this.groupes().reduce((n, g) => n + g.calculs.length, 0));
+  protected readonly chiffres = computed(() => chiffresDesCalculs(this.data()));
+  private readonly liste = viewChild<ElementRef<HTMLElement>>('liste');
+
+  private readonly railTpl = viewChild<TemplateRef<unknown>>('rail');
+
+  constructor() {
+    confierRail(this.railTpl);
+  }
+
+  protected readonly reload = async () => {
+    try {
+      const d = await this.api.calculsDeBase(this.periodKey());
+      this.data.set(d);
+      if (!this.periodKey() && d.period) this.periodKey.set(d.period.key);
+      this.error.set(null);
+    } catch (e) {
+      this.error.set('Les calculs n’ont pas pu être lus : ' + toApiError(e).message);
+    }
+  };
+
+  async ngOnInit() {
+    await this.reload();
+    try {
+      this.periods.set((await this.api.metricPeriods()).periods);
+    } catch {
+      // Sans liste des périodes, les calculs restent montrés sur la période en cours.
+    }
+  }
+
+  protected choosePeriod(key: string) {
+    this.periodKey.set(key || undefined);
+    void this.reload();
+  }
+
+  protected toutesOccurrences(open: boolean) {
+    this.liste()?.nativeElement.querySelectorAll<HTMLDetailsElement>('details.astra-calcul-where').forEach((d) => (d.open = open));
+  }
+
+  protected goTo(event: Event, id: string) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    event.preventDefault();
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}

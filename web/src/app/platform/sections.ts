@@ -29,9 +29,9 @@ export interface SectionFlow {
   detail: string;
 }
 
-/** Les cinq sections du site, dans l'ordre du menu (le système, socle commun, n'en fait pas partie). */
+/** Les cinq sections du site, dans l'ordre du menu (le système, socle commun, et les sections techniques n'en font pas partie). */
 export const SITE_SECTIONS: readonly SiteSection[] = catalog.sections
-  .filter((s) => s.key !== 'systeme')
+  .filter((s) => s.key !== 'systeme' && !('technique' in s && s.technique))
   .sort((a, b) => a.order - b.order) as SiteSection[];
 
 /** Les neuf flux entre sections : la boucle du projet de vie. */

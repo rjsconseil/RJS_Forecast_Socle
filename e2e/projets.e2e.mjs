@@ -192,8 +192,11 @@ const ui = {
     if (await detail.locator('input[name=accountingDate]').count()) await detail.locator('input[name=accountingDate]').fill(date);
     await detail.getByRole('button', { name: /^(Payé|Reçu|Confirmer le règlement)/ }).click();
     await settled();
-    // Dépassement : la fenêtre propose d'autoriser et de régler dans la même écriture.
+    // Dépassement : la fenêtre propose d'autoriser et de régler dans la même écriture. On attend l'une des deux
+    // issues (encart de dépassement affiché, ou ligne réglée) : un simple isVisible() n'attend pas l'encart.
     const overrun = detail.locator('.bld-overrun .btn-primary').first();
+    const isSettled = async () => (await http.call('GET', `/api/bpm/lines/${opId}`)).line.settled;
+    for (let i = 0; i < 50 && !(await overrun.isVisible().catch(() => false)) && !(await isSettled()); i += 1) await page.waitForTimeout(100);
     if (await overrun.isVisible().catch(() => false)) {
       await overrun.click();
       await settled();

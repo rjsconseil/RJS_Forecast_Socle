@@ -10,7 +10,7 @@ import { BPM_LEGACY_PATHS, BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WO
 import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../bpm/ui/bpm-page-path';
 import { ASTRA_DETAILS, ASTRA_PARTS, ASTRA_SECONDARY, astraUrl, type AstraPage } from './astra-parts';
 import { APPLICATIONS_INSCRITES } from '../sections/inscriptions';
-import { REGLAGE_DU_SITE_LABEL, REGLAGE_DU_SITE_URL } from '../platform/reglage-du-site';
+import { REGLAGE_DU_SITE_LABEL, REGLAGE_DU_SITE_URL, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_URL } from '../platform/reglage-du-site';
 
 export const astraGroups = ASTRA_PARTS.map((part) => ({
   label: part.label,
@@ -221,7 +221,13 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
     sections,
   },
   routes: [
-    // Réglage du site : le point de contrôle du site entier (hors contenu), ouvert depuis le bas du menu latéral.
+    // Section technique « Réglages » : une page par réglage, au format des pages du site, sous « Tous les modules » dans le menu.
+    { path: REGLAGES_URL.slice(1), pathMatch: 'full', redirectTo: REGLAGES_URL.slice(1) + '/calculs' },
+    ...REGLAGES_PAGES.map(page => ({
+      path: REGLAGES_URL.slice(1) + '/' + page.slug, pathMatch: 'full' as const, title: page.label + ' · ' + REGLAGES_LABEL + ' · BPM-Astra',
+      data: { reglage: page.slug }, loadComponent: () => import('./reglages/reglages-cadre').then(m => m.ReglagesPage),
+    })),
+    // Ancienne page Réglage du site, gardée en secours (retour arrière possible) : elle n'est plus dans le menu.
     { path: REGLAGE_DU_SITE_URL.slice(1), pathMatch: 'full', title: REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
     { path: REGLAGE_DU_SITE_URL.slice(1) + '/calculs', pathMatch: 'full', title: 'Calculs de base · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'calculs' }, loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
     { path: REGLAGE_DU_SITE_URL.slice(1) + '/formats', pathMatch: 'full', title: 'Formats · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'formats' }, loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
@@ -281,5 +287,7 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
     { pattern: /^\/bpm-astra\/objectif\/echeances$/, section: sectionOfPage('objectif'), parent: astraUrl('objectif'), label: 'Objectifs datés' },
     // Réglage du site : dans BPM-Astra (menu latéral d'Astra), hors des cinq parties.
     { pattern: /^\/bpm-astra\/reglage-du-site(?:\/|$)/, label: REGLAGE_DU_SITE_LABEL },
+    // Section Réglages : chaque page porte son nom dans le fil d'Ariane.
+    ...REGLAGES_PAGES.map(page => ({ pattern: new RegExp(`^${REGLAGES_URL.replace(/\//g, '\\/')}\\/${page.slug}$`), label: page.label })),
   ],
 };
