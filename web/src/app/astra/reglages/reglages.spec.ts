@@ -40,9 +40,12 @@ const ecran = (composant: string, titre: string | null, calculs: number, extra: 
 });
 const CONTROLE = {
   formats: ['cents', 'pct'],
-  totaux: { ecrans: 2, ecransConformes: 1, affichages: 8, registre: 2, bruts: 5, calculs: 1, sansFormat: 1, conformite: 87.5, champs: 2 },
+  totaux: { ecrans: 2, ecransConformes: 1, affichages: 8, registre: 2, bruts: 5, calculs: 1, sansFormat: 1, conformite: 87.5, champs: 2, nommes: 6, couverture: 75, champsSansNom: 1, champsSansSource: 0, parNature: {} },
   ecrans: [ecran('BpmEnvelopeDialog', 'Bloc de « Projets de la vie »', 1), ecran('BpmBilansPage', 'Bilans des cycles', 0, { sansFormat: 1, detailSansFormat: ['r.completion'] })],
-  champs: [{ champ: 'paidCents', occurrences: 3, ecrans: ['BpmBilansPage', 'BpmEnvelopeDialog'] }, { champ: 'amountCents', occurrences: 1, ecrans: ['BpmBilansPage'] }],
+  champs: [
+    { champ: 'paidCents', nom: 'Payé', nature: 'registre' as const, natureLabel: 'Calcul de base du registre', calculs: ['bpm.charges'], definitions: [{ fichier: 'api/src/modules/bpm/life.mjs', ligne: 154, expression: "f('bpm.charges')" }], occurrences: 3, ecrans: ['BpmBilansPage', 'BpmEnvelopeDialog'] },
+    { champ: 'amountCents', nom: null, nature: 'saisi' as const, natureLabel: 'Saisi', calculs: [], definitions: [], occurrences: 1, ecrans: ['BpmBilansPage'] },
+  ],
 };
 const param = (key: string, value: unknown, origin = 'défaut du code') => ({ key, label: key, description: null, module: 'm', group: 'g', type: 'list', scope: 'site', unit: null, value, defaultValue: value, origin, revision: 0, updatedAt: null, history: [] });
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -172,7 +175,7 @@ describe('cadre des pages Réglages', () => {
     const kpis = [...root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim());
     expect(kpis.slice(0, 6)).toEqual(['3', '1', '2', '1', '2', '1']);
     expect(kpis[6]).toMatch(/^87,5\s?%$/);
-    expect(kpis[7]).toBe('2');
+    expect(kpis[7]).toMatch(/^75\s?%$/);
     expect(root.querySelectorAll('astra-calcul-de-base').length).toBe(3);
     const rail = root.querySelector('.astra-rail') as HTMLElement;
     expect(rail.querySelector('[data-mod="focus"]')?.textContent).toContain('1 calcul(s) inconnu(s)');
@@ -189,22 +192,28 @@ describe('cadre des pages Réglages', () => {
 
   it('Calculs de base : champs bruts et contrôle des écrans en bas de page, filtrés par la recherche', async () => {
     const { root, fixture } = await ouvrir('calculs');
-    expect([...root.querySelectorAll('.astra-calculs-index a')].map((a) => a.textContent)).toEqual(expect.arrayContaining(['Champs bruts', 'Contrôle des écrans']));
-    expect(root.querySelector('#champs-bruts')?.textContent).toContain('(2)');
+    expect([...root.querySelectorAll('.astra-calculs-index a')].map((a) => a.textContent)).toEqual(expect.arrayContaining(['Dictionnaire des champs', 'Contrôle des écrans']));
+    expect(root.querySelector('#dictionnaire-des-champs')?.textContent).toContain('(2)');
+    const paye = root.querySelector('[data-champ="paidCents"]')!;
+    expect(paye.textContent).toContain('Payé');
+    expect(paye.textContent).toContain('Reprend bpm.charges');
+    expect(paye.textContent).toContain('api/src/modules/bpm/life.mjs:154');
+    expect(root.querySelector('[data-champ="amountCents"]')?.getAttribute('data-state')).toBe('warning');
+    expect(root.querySelector('[data-champ="amountCents"]')?.textContent).toContain('Sans nom');
     const rows = [...root.querySelectorAll('table[aria-label="Contrôle des écrans"] tbody tr')];
     expect(rows.length).toBe(2);
     expect(rows[0].getAttribute('data-state')).toBe('warning');
     expect(rows[0].textContent).toContain('Bloc de « Projets de la vie »');
     expect(rows[0].querySelector('details')?.textContent).toContain('total()');
     expect(rows[1].textContent).toContain('sans format du site : r.completion');
-    expect(root.querySelector('table[aria-label="Champs bruts affichés tels quels"] tbody tr')?.textContent).toContain('2 écrans');
+    expect(root.querySelector('table[aria-label="Dictionnaire des champs"] tbody tr')?.textContent).toContain('2 écrans');
     expect(root.querySelector('.astra-rail [data-mod="focus"]')?.textContent).toContain('1 chiffre(s) calculé(s) à l’écran');
     const search = root.querySelector('#calculs-recherche') as HTMLInputElement;
     search.value = 'bilans';
     search.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(root.querySelectorAll('table[aria-label="Contrôle des écrans"] tbody tr').length).toBe(1);
-    expect(root.querySelectorAll('table[aria-label="Champs bruts affichés tels quels"] tbody tr').length).toBe(2);
+    expect(root.querySelectorAll('table[aria-label="Dictionnaire des champs"] tbody tr').length).toBe(2);
   });
 
   it('Calculs de base : le contrôle des écrans indisponible n’empêche pas la page', async () => {

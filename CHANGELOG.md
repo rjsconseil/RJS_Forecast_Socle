@@ -3,6 +3,22 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Calculs de base, dictionnaire des champs — 3 décembre 2026
+
+Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critères Calculs et Noms) : chaque
+chiffre que le site affiche a désormais un nom et une source retrouvée dans le code.
+- **Dictionnaire des champs** (`api/src/socle/calc/champs.mjs`) : les 163 champs que les écrans affichent tels quels
+  portent un nom (« Payé », « Reste », « Enveloppe »…). Leur source est tirée des sources à chaque lecture : un calcul
+  de base du registre (`f('bpm.charges')`…), un calcul du serveur (fichier et ligne), une saisie, une fonctionnalité
+  du site ou une valeur de l'écran. Rien à recopier quand un calcul change.
+- **Réglages › Calculs de base** : le tableau « Champs bruts » devient « Dictionnaire des champs » (nom, source, lignes
+  de code, écrans), et la bande de chiffres montre la part des chiffres affichés à source nommée (96,7 %).
+- **Garde-fou CI** : `npm run controle:calculs -- --verifier` échoue aussi pour un champ affiché sans nom ou sans source
+  (plafond `champsSansNom` = 0).
+- Deux calculs faits à l'écran passent au serveur : « Retenu et prélevé sur le patrimoine » (`projectsRetainedCents`
+  des totaux des bilans) et « Apport proposé » (`proposedContributionCents` de la simulation). Plafond des calculs à
+  l'écran abaissé de 14 à 12.
+
 ## Grand noyau (socle) : Listes système, un seul mécanisme pour toutes les listes du code — 3 décembre 2026
 
 Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critère Listes) : les listes de

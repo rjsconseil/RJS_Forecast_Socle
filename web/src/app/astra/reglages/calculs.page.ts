@@ -47,7 +47,7 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
         @if (controle(); as c) {
           <div class="astra-kpi-group">
             <div class="astra-kpi" [attr.data-state]="c.totaux.calculs ? 'warning' : null"><span>Conformité des écrans</span><strong>{{ c.totaux.conformite | pct }}</strong><small>{{ c.totaux.calculs }} chiffre(s) calculé(s) à l’écran</small></div>
-            <div class="astra-kpi"><span>Champs bruts</span><strong>{{ c.totaux.champs }}</strong><small>{{ c.totaux.bruts }} chiffres lus tels quels</small></div>
+            <div class="astra-kpi" [attr.data-state]="c.totaux.champsSansNom || c.totaux.champsSansSource ? 'warning' : null"><span>Sources nommées</span><strong>{{ c.totaux.couverture | pct }}</strong><small>{{ c.totaux.nommes }} chiffres sur {{ c.totaux.affichages }}, {{ c.totaux.champs }} champs au dictionnaire</small></div>
           </div>
         }
       </section>
@@ -63,7 +63,7 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
           <nav class="astra-calculs-index" aria-label="Familles de calculs">
             @for (g of groupes(); track g.famille) { <a [href]="'#famille-' + $index" (click)="goTo($event, 'famille-' + $index)">{{ g.famille }} ({{ g.calculs.length }})</a> }
             @if (controle()) {
-              <a href="#champs-bruts" (click)="goTo($event, 'champs-bruts')">Champs bruts</a>
+              <a href="#dictionnaire-des-champs" (click)="goTo($event, 'dictionnaire-des-champs')">Dictionnaire des champs</a>
               <a href="#controle-ecrans" (click)="goTo($event, 'controle-ecrans')">Contrôle des écrans</a>
             }
           </nav>

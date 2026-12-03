@@ -366,6 +366,8 @@ export interface ProjectionHypotheses {
   startPeriodKey?: string | null;
   stockReason: string | null;
   extraCents?: number;
+  /** Apport proposé : l'apport retenu plus le supplément essayé (calculé par le serveur). */
+  proposedContributionCents?: number;
 }
 
 export interface BpmProjection {

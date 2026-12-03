@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dictionnaireDesChamps } from './champs.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 export const APP_DIR = path.join(root, 'web/src/app');
@@ -267,22 +268,32 @@ export function scan(appDir = APP_DIR) {
   ecrans.sort((a, b) => a.conformite - b.conformite || b.calculs - a.calculs || a.composant.localeCompare(b.composant));
   const affichages = ecrans.reduce((n, e) => n + e.affichages, 0);
   const calculs = ecrans.reduce((n, e) => n + e.calculs, 0);
+  const registre = ecrans.reduce((n, e) => n + e.registre, 0);
+  const listeChamps = [...champs.values()]
+    .map((c) => ({ champ: c.champ, occurrences: c.occurrences, ecrans: [...c.ecrans].sort() }))
+    .sort((a, b) => b.occurrences - a.occurrences || a.champ.localeCompare(b.champ));
+  const dictionnaire = dictionnaireDesChamps(listeChamps, { webDir: appDir });
+  // Chiffres dont la source est nommée : une évaluation du registre, ou un champ du dictionnaire dont la source est connue.
+  const nommes = registre + dictionnaire.champs.filter((c) => c.nom && c.nature !== 'inconnue').reduce((n, c) => n + c.occurrences, 0);
   return {
     formats: NUMBER_PIPES,
     totaux: {
       ecrans: ecrans.length,
       ecransConformes: ecrans.filter((e) => e.calculs === 0).length,
       affichages,
-      registre: ecrans.reduce((n, e) => n + e.registre, 0),
+      registre,
       bruts: ecrans.reduce((n, e) => n + e.bruts, 0),
       calculs,
       sansFormat: ecrans.reduce((n, e) => n + e.sansFormat, 0),
       conformite: affichages ? Math.round(((affichages - calculs) / affichages) * 1000) / 10 : 100,
       champs: champs.size,
+      nommes,
+      couverture: affichages ? Math.round((nommes / affichages) * 1000) / 10 : 100,
+      champsSansNom: dictionnaire.totaux.sansNom,
+      champsSansSource: dictionnaire.totaux.sansSource,
+      parNature: dictionnaire.totaux.parNature,
     },
     ecrans,
-    champs: [...champs.values()]
-      .map((c) => ({ champ: c.champ, occurrences: c.occurrences, ecrans: [...c.ecrans].sort() }))
-      .sort((a, b) => b.occurrences - a.occurrences || a.champ.localeCompare(b.champ)),
+    champs: dictionnaire.champs,
   };
 }

@@ -97,7 +97,7 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
 
             @if (!savingsProjection()) { <section class="adopt" aria-labelledby="bp-adopt-title">
               <h3 id="bp-adopt-title">Retenir ce scénario</h3>
-              <p>Apport proposé : <strong [bpmAmount]="(p.hypotheses.contributionCents ?? 0) + (p.hypotheses.extraCents ?? 0)">{{ (p.hypotheses.contributionCents ?? 0) + (p.hypotheses.extraCents ?? 0) | cents }}</strong> par {{ cadenceText() }}.</p>
+              <p>Apport proposé : <strong [bpmAmount]="p.hypotheses.proposedContributionCents ?? p.hypotheses.contributionCents ?? 0">{{ p.hypotheses.proposedContributionCents ?? p.hypotheses.contributionCents ?? 0 | cents }}</strong> par {{ cadenceText() }}.</p>
               <p class="bpm-help">Relisez les hypothèses avant de les enregistrer. Cette action ajuste la projection ; elle ne crée ni dépense ni transfert.</p>
               <button type="button" class="btn btn-secondary" [disabled]="sim.loading() || !!sim.error()" (click)="adopt()">Reprendre cet apport dans les hypothèses</button>
             </section> }

@@ -526,15 +526,27 @@ export interface EcranControle {
   detailSansFormat: string[];
 }
 /** Un champ fourni par le serveur et affiché tel quel. */
+/** Un champ du dictionnaire des champs : un chiffre affiché tel quel, son nom et sa source (api/src/socle/calc/champs.mjs). */
 export interface ChampBrut {
   champ: string;
+  nom: string | null;
+  nature: 'registre' | 'serveur' | 'site' | 'saisi' | 'ecran' | 'inconnue';
+  natureLabel: string;
+  /** Calculs de base du registre que ce champ reprend. */
+  calculs: string[];
+  /** Lignes qui donnent sa valeur au champ (trois au plus). */
+  definitions: { fichier: string; ligne: number; expression: string }[];
   occurrences: number;
   ecrans: string[];
 }
 /** Contrôle des écrans : provenance de chaque chiffre affiché par le site (GET /api/admin/controle-ecrans). */
 export interface ControleEcrans {
   formats: string[];
-  totaux: { ecrans: number; ecransConformes: number; affichages: number; registre: number; bruts: number; calculs: number; sansFormat: number; conformite: number; champs: number };
+  totaux: {
+    ecrans: number; ecransConformes: number; affichages: number; registre: number; bruts: number; calculs: number; sansFormat: number; conformite: number; champs: number;
+    /** Chiffres affichés dont la source est nommée (registre, ou champ du dictionnaire à source connue), et leur part. */
+    nommes: number; couverture: number; champsSansNom: number; champsSansSource: number; parNature: Record<string, number>;
+  };
   ecrans: EcranControle[];
   champs: ChampBrut[];
 }

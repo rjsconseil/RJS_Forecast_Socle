@@ -45,7 +45,7 @@ export type LifeLinkContext = 'cycle' | 'pilotage' | 'patrimoine' | 'postes';
                 <span>demande(s) · {{ o.life.projectCount - o.life.fundedCount }} projet(s) sans enveloppe · {{ o.life.deficitCount }} en dépassement</span>
               }
               @case ('patrimoine') {
-                <small>Retenu et prélevé sur le patrimoine</small><strong [bpmAmount]="((bilans.data()?.totals?.projectsClosedCents ?? 0) + (bilans.data()?.totals?.withdrawnCents ?? 0))" bpmFlow="expense">{{ ((bilans.data()?.totals?.projectsClosedCents ?? 0) + (bilans.data()?.totals?.withdrawnCents ?? 0)) | cents }}</strong>
+                <small>Retenu et prélevé sur le patrimoine</small><strong [bpmAmount]="bilans.data()?.totals?.projectsRetainedCents ?? 0" bpmFlow="expense">{{ bilans.data()?.totals?.projectsRetainedCents ?? 0 | cents }}</strong>
                 <span>{{ (bilans.data()?.totals?.projectsClosedCents ?? 0) | cents }} retenus par les cycles clos · {{ (bilans.data()?.totals?.withdrawnCents ?? 0) | cents }} prélevés hors cycle · {{ o.life.remainingCents | cents }} encore à dépenser</span>
               }
               @case ('postes') {

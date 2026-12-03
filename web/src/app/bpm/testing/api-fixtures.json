@@ -1503,7 +1503,8 @@
    "closedCount": 2,
    "capitalizedCents": -93000,
    "projectsClosedCents": 45000,
-   "withdrawnCents": 0
+   "withdrawnCents": 0,
+   "projectsRetainedCents": 45000
   },
   "projects": [
    {
