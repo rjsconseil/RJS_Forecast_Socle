@@ -1976,5 +1976,135 @@
         }
       ]
     }
+  },
+  "reglages": {
+    "listes": [
+      {
+        "cle": "sante",
+        "libelle": "Santé d’un projet (page Pilotage)",
+        "valeurs": [
+          {
+            "cle": "done",
+            "libelle": "Terminé"
+          },
+          {
+            "cle": "late",
+            "libelle": "En retard"
+          },
+          {
+            "cle": "watch",
+            "libelle": "À surveiller"
+          },
+          {
+            "cle": "ok",
+            "libelle": "Dans les temps"
+          },
+          {
+            "cle": "idle",
+            "libelle": "Pas commencé"
+          }
+        ]
+      },
+      {
+        "cle": "santeEn",
+        "libelle": "Project health (My Projects)",
+        "valeurs": [
+          {
+            "cle": "done",
+            "libelle": "Done"
+          },
+          {
+            "cle": "late",
+            "libelle": "Late"
+          },
+          {
+            "cle": "watch",
+            "libelle": "Watch"
+          },
+          {
+            "cle": "ok",
+            "libelle": "On track"
+          },
+          {
+            "cle": "idle",
+            "libelle": "Not started"
+          }
+        ]
+      },
+      {
+        "cle": "statutsProjetEn",
+        "libelle": "Project statuses (My Projects)",
+        "valeurs": [
+          {
+            "cle": "planned",
+            "libelle": "To do"
+          },
+          {
+            "cle": "active",
+            "libelle": "In progress"
+          },
+          {
+            "cle": "paused",
+            "libelle": "To prioritize"
+          },
+          {
+            "cle": "onHold",
+            "libelle": "On hold"
+          },
+          {
+            "cle": "toResume",
+            "libelle": "To resume"
+          },
+          {
+            "cle": "toFinish",
+            "libelle": "To finish"
+          },
+          {
+            "cle": "done",
+            "libelle": "Done"
+          }
+        ]
+      },
+      {
+        "cle": "statutsTacheEn",
+        "libelle": "Task statuses (My Projects)",
+        "valeurs": [
+          {
+            "cle": "todo",
+            "libelle": "To do"
+          },
+          {
+            "cle": "doing",
+            "libelle": "In progress"
+          },
+          {
+            "cle": "blocked",
+            "libelle": "To prioritize"
+          },
+          {
+            "cle": "done",
+            "libelle": "Done"
+          }
+        ]
+      },
+      {
+        "cle": "prioritesEn",
+        "libelle": "Priorities (My Projects)",
+        "valeurs": [
+          {
+            "cle": "high",
+            "libelle": "High"
+          },
+          {
+            "cle": "medium",
+            "libelle": "Medium"
+          },
+          {
+            "cle": "low",
+            "libelle": "Low"
+          }
+        ]
+      }
+    ]
   }
 }

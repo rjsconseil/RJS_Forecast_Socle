@@ -3,23 +3,26 @@
  * (`ProjectSummary`, `TaskView`). Aucun chiffre financier n'est recalculé ici ; un projet financé le dit seulement.
  */
 import type { Priority, ProjectSummary, TaskStatus, TaskView } from '../../../platform/grand-noyau';
-import { seuils } from '../../../platform/grand-noyau';
+import { listeDApplication, listeDuSite, seuils, type ValeurDeListe } from '../../../platform/grand-noyau';
 
 export type Health = 'done' | 'late' | 'watch' | 'ok' | 'idle';
 
-export const HEALTH_LABEL: Record<Health, string> = {
-  done: 'Terminé', late: 'En retard', watch: 'À surveiller', ok: 'Dans les temps', idle: 'Pas commencé',
-};
+/** Santé d'un projet, valeurs d'origine (liste `sante` du donnees.json de Mes projets, vérifiée par un test). */
+export const SANTE_ORIGINE: ValeurDeListe[] = [
+  { cle: 'done', libelle: 'Terminé' }, { cle: 'late', libelle: 'En retard' }, { cle: 'watch', libelle: 'À surveiller' },
+  { cle: 'ok', libelle: 'Dans les temps' }, { cle: 'idle', libelle: 'Pas commencé' },
+];
+/** Santé d'un projet, en clair : liste de l'application, réglable dans Réglages › Formats et listes. */
+export const HEALTH_LABEL = listeDApplication<Health>('projets', 'sante', SANTE_ORIGINE);
 
-export const PRIORITY_LABEL: Record<Priority, string> = { high: 'Haute', medium: 'Moyenne', low: 'Basse' };
+/** Priorités : la liste système du site (Réglages › Formats et listes), la même que partout ailleurs. */
+export const PRIORITY_LABEL = listeDuSite<Priority>('projets.priorite');
 const PRIORITY_RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
 
-export const BOARD_COLUMNS: { id: TaskStatus; label: string }[] = [
-  { id: 'todo', label: 'À faire' },
-  { id: 'doing', label: 'En cours' },
-  { id: 'blocked', label: 'À prioriser' },
-  { id: 'done', label: 'Terminée' },
-];
+/** Ordre des colonnes du tableau ; leur nom vient de la liste système des statuts des tâches, réglée pour tout le site. */
+const ORDRE_DU_TABLEAU: TaskStatus[] = ['todo', 'doing', 'blocked', 'done'];
+const STATUTS = listeDuSite<TaskStatus>('taches.statut');
+export const BOARD_COLUMNS: { id: TaskStatus; readonly label: string }[] = ORDRE_DU_TABLEAU.map((id) => ({ id, get label() { return STATUTS[id]; } }));
 
 export interface PortfolioRow {
   id: string;

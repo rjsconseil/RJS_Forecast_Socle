@@ -72,3 +72,14 @@ describe('Mes projets · registre PRINCE2 d’un thème', () => {
     expect(api.aaUpdate).toHaveBeenCalledWith('projets', 'etapes', 'l1', { statut: 'en-cours', expectedRevision: 1 });
   });
 });
+
+describe('Mes projets › listes réglables', () => {
+  it('les valeurs d’origine du code sont celles du donnees.json (reglages.listes)', async () => {
+    const { SANTE_ORIGINE } = await import('../fonctionnalites/portfolio');
+    const { ORIGINES } = await import('./libelles');
+    const listes = Object.fromEntries((donnees as unknown as { reglages: { listes: { cle: string; valeurs: unknown[] }[] } }).reglages.listes.map((l) => [l.cle, l.valeurs]));
+    expect(listes['sante']).toEqual(SANTE_ORIGINE);
+    for (const [cle, valeurs] of Object.entries(ORIGINES)) expect(listes[cle]).toEqual(valeurs);
+    expect(Object.keys(listes).sort()).toEqual(['prioritesEn', 'sante', 'santeEn', 'statutsProjetEn', 'statutsTacheEn']);
+  });
+});
