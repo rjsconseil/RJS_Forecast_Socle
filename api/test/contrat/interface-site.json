@@ -469,6 +469,12 @@
         "value: number | null"
       ]
     },
+    "FigureLabelPipe": {
+      "classe": [
+        "transform: (key: string) => string"
+      ],
+      "statique": []
+    },
     "FigureSource": {
       "type": [
         "amount: number | null",
