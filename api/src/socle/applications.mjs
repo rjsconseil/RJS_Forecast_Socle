@@ -7,8 +7,14 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { declareApplicationCollection, sectionByKey, SYSTEM_SECTION } from './sections.mjs';
 import { SYSTEM_COLLECTIONS, SYSTEM_LISTS } from './data/schemas.mjs';
+import { declarerListeDApplication } from './listes-systeme.mjs';
+import { declarerCalculDApplication } from './calc/calculs-serveur.mjs';
+import { parseFormula, referencesOf } from './calc/formula.mjs';
 
-const RESERVED = new Set([...SYSTEM_LISTS, ...SYSTEM_COLLECTIONS, 'schemaVersion']);
+const RESERVED = new Set([...SYSTEM_LISTS, ...SYSTEM_COLLECTIONS, 'schemaVersion', 'calculs', 'reglages']);
+/** Types des paramètres qu'une application déclare, et leur type de paramètre du socle. */
+export const TYPES_DE_PARAMETRE = Object.freeze({ nombre: 'number', entier: 'integer', texte: 'text', booleen: 'boolean', choix: 'text' });
+const CLE = /^[a-z][A-Za-z0-9]*$/;
 
 const ROOT = new URL('../../../web/src/app/', import.meta.url);
 export const FIELD_TYPES = Object.freeze(['texte', 'nombre', 'entier', 'date', 'booleen', 'choix', 'liste', 'json']);
@@ -69,7 +75,56 @@ export function normalizeApplication(decl) {
   const regles = decl.regles ?? null;
   if (regles && !collections[regles]?.catalogue) bad(app, `les règles d'instanciation (${regles}) doivent être une collection de catalogue.`);
   for (const name of Object.keys(collections)) declareApplicationCollection(name, sectionKey);
-  return { application: app, section: sectionKey, libelle: decl.libelle ?? app, collections, catalogue, regles };
+  const reglages = normalizeReglages(app, decl.libelle ?? app, decl.reglages);
+  return { application: app, section: sectionKey, libelle: decl.libelle ?? app, collections, catalogue, regles, reglages };
+}
+
+/**
+ * Réglages propres à une application (`reglages` de son donnees.json), pilotés par la section Réglages comme ceux du
+ * socle, sous des clés `aa.<appli>.<clé>` rangées dans REG_parameters :
+ *   - `parametres` : { cle, libelle, description, type (nombre, entier, texte, booleen, choix), defaut, min?, max?,
+ *     valeurs? (choix) } → paramètre `aa.<appli>.<clé>` (Réglages › Paramètres du site, famille de l'application) ;
+ *   - `listes` : { cle, libelle, valeurs: [{ cle, libelle }] } → liste système `aa.<appli>.<clé>` (Formats et listes) ;
+ *   - `calculs` : { cle, libelle, description, formule, entrees: { nom: { libelle, exemple } }, unite?, decimales? }
+ *     → calcul du serveur `aa.<appli>.<clé>` (Calculs de base, famille « Applications autonomes »), évalué par
+ *     POST /api/aa/<appli>/calculs.
+ */
+function normalizeReglages(app, libelle, r = {}) {
+  const famille = `Application ${libelle}`;
+  const cles = new Set();
+  const cle = (sorte, x) => {
+    if (typeof x?.cle !== 'string' || !CLE.test(x.cle)) bad(app, `${sorte} : clé invalide (${x?.cle}).`);
+    if (cles.has(x.cle)) bad(app, `${sorte} : clé ${x.cle} en double dans les réglages.`);
+    cles.add(x.cle);
+    if (typeof x.libelle !== 'string' || !x.libelle.trim()) bad(app, `${sorte} ${x.cle} : libellé attendu.`);
+    return `aa.${app}.${x.cle}`;
+  };
+  const parametres = (r.parametres ?? []).map((p) => {
+    const key = cle('paramètre', p);
+    if (!TYPES_DE_PARAMETRE[p.type]) bad(app, `paramètre ${p.cle} : type inconnu (${p.type}).`);
+    if (!p.description) bad(app, `paramètre ${p.cle} : description attendue.`);
+    if (p.type === 'choix' && !(Array.isArray(p.valeurs) && p.valeurs.includes(p.defaut))) bad(app, `paramètre ${p.cle} : un choix liste ses valeurs, dont la valeur d'origine.`);
+    if (p.defaut === undefined) bad(app, `paramètre ${p.cle} : valeur d'origine attendue.`);
+    return { key, cle: p.cle, famille, label: p.libelle, description: p.description, type: p.type, defaut: p.defaut, min: p.min, max: p.max, valeurs: p.valeurs ?? null, unite: p.unite ?? null };
+  });
+  const listes = (r.listes ?? []).map((l) => {
+    const key = cle('liste', l);
+    const valeurs = l.valeurs ?? [];
+    if (!valeurs.length || valeurs.some((x) => typeof x?.cle !== 'string' || !x.cle || typeof x.libelle !== 'string' || !x.libelle.trim())) bad(app, `liste ${l.cle} : des valeurs { cle, libelle } attendues.`);
+    if (new Set(valeurs.map((x) => x.cle)).size !== valeurs.length) bad(app, `liste ${l.cle} : clés en double.`);
+    return declarerListeDApplication({ key, famille, label: l.libelle, valeurs, application: app });
+  });
+  const calculs = (r.calculs ?? []).map((c) => {
+    if (typeof c?.cle !== 'string' || !/^[a-z][A-Za-z]*$/.test(c.cle)) bad(app, `calcul : clé invalide (${c?.cle}), lettres seulement.`);
+    const key = cle('calcul', c);
+    if (!c.description || typeof c.formule !== 'string') bad(app, `calcul ${c.cle} : description et formule attendues.`);
+    const entrees = Object.fromEntries(Object.entries(c.entrees ?? {}).map(([n, e]) => [n, { label: e?.libelle ?? n, exemple: e?.exemple ?? null }]));
+    let refs;
+    try { refs = referencesOf(parseFormula(c.formule)); } catch (e) { bad(app, `calcul ${c.cle} : formule illisible (${e.message}).`); }
+    for (const n of refs) if (!Object.hasOwn(entrees, n)) bad(app, `calcul ${c.cle} : entrée inconnue « ${n} ».`);
+    return declarerCalculDApplication({ key, label: c.libelle, description: c.description, formule: c.formule, entrees, unite: c.unite ?? 'nombre', decimales: c.decimales ?? 2 });
+  });
+  return { parametres, listes, calculs };
 }
 
 /**

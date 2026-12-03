@@ -30,6 +30,15 @@ const ESSAI = {
       ],
     },
   },
+  reglages: {
+    parametres: [
+      { cle: 'joursDAlerte', libelle: 'Jours avant l’alerte', description: 'Nombre de jours avant qu’une étape ne passe en alerte.', type: 'entier', defaut: 7, min: 1, max: 60, unite: 'j' },
+      { cle: 'methode', libelle: 'Méthode', description: 'Méthode de conduite par défaut.', type: 'choix', valeurs: ['prince2', 'agile'], defaut: 'prince2' },
+    ],
+    listes: [{ cle: 'etats', libelle: 'États d’un dossier', valeurs: [{ cle: 'ouvert', libelle: 'Ouvert' }, { cle: 'clos', libelle: 'Clos' }] }],
+    calculs: [{ cle: 'avancement', libelle: 'Avancement du dossier', description: 'Part des livrables approuvés.', formule: 'approuves / total * 100', unite: '%', decimales: 1,
+      entrees: { approuves: { libelle: 'Livrables approuvés', exemple: 3 }, total: { libelle: 'Livrables', exemple: 4 } } }],
+  },
 };
 
 async function socleEssai() {
@@ -102,4 +111,50 @@ test('applications autonomes : une déclaration invalide est refusée au démarr
   assert.throws(() => createApplicationsModule([{ application: 'x', section: 'projets', collections: { tasks: { nature: 'xTask', prefixe: 'aaxt' } } }]), /appartient déjà au socle/);
   assert.throws(() => createApplicationsModule([{ application: 'x', section: 'projets', collections: { xRows: { nature: 'xRow', prefixe: 'bad' } } }]), /préfixe/);
   assert.throws(() => createApplicationsModule([{ application: 'x', section: 'projets', collections: { journal: { nature: 'xJournal', prefixe: 'aaxj' } } }]), /réservé/);
+});
+
+test('applications autonomes : paramètres, listes et calculs déclarés, pilotés par Réglages (REG_parameters, clés aa.<appli>)', async () => {
+  const socle = await socleEssai();
+  try {
+    const admin = socle.modules.administration;
+    const aa = socle.modules.applications;
+    const { ctx } = await makeUser(socle);
+    // Paramètres : enregistrés sous aa.essai.<clé>, rangés dans la famille de l'application.
+    const p = socle.parameters.effective(socle.stateOf({}), 'aa.essai.joursDAlerte');
+    assert.equal(p.group, 'Application Application d’essai');
+    assert.equal(p.value, 7);
+    assert.deepEqual(socle.parameters.effective(socle.stateOf({}), 'aa.essai.methode').choices, ['prince2', 'agile']);
+    await assert.rejects(admin.setParameter('aa.essai.joursDAlerte', { value: 90, expectedRevision: 0 }), /maximale/);
+    await assert.rejects(admin.setParameter('aa.essai.methode', { value: 'cascade', expectedRevision: 0 }), /parmi/);
+    await admin.setParameter('aa.essai.joursDAlerte', { value: 10, expectedRevision: 0 });
+    // Liste : même mécanisme que les listes du socle (Formats et listes), réglée par son paramètre liste.aa.essai.etats.
+    const liste = admin.listesSysteme({}).listes.find((l) => l.key === 'aa.essai.etats');
+    assert.equal(liste.famille, 'Application Application d’essai');
+    await admin.setParameter('liste.aa.essai.etats', { value: [{ cle: 'clos', libelle: 'Fermé' }, { cle: 'ouvert', libelle: 'Ouvert' }], expectedRevision: 0 });
+    // Calcul : formule réglable (calcul.aa.essai.avancement), évaluée par le serveur pour l'application.
+    assert.ok(socle.parameters.defs.has('calcul.aa.essai.avancement'));
+    assert.deepEqual(aa.calculer(ctx, 'essai', { calculs: [{ cle: 'avancement', entrees: { approuves: 1, total: 4 } }] }).resultats, [{ cle: 'avancement', valeur: 25 }]);
+    await admin.setParameter('calcul.aa.essai.avancement', { value: 'approuves / total', expectedRevision: 0 });
+    assert.equal(aa.calculer(ctx, 'essai', { calculs: [{ cle: 'avancement', entrees: { approuves: 1, total: 4 } }] }).resultats[0].valeur, 0.3);
+    assert.throws(() => aa.calculer(ctx, 'essai', { calculs: [{ cle: 'inconnu', entrees: {} }] }), /Calcul inconnu/);
+    // Lecture ouverte à tout le site : les réglages en vigueur de chaque application.
+    const r = aa.reglages(ctx).applications.find((a) => a.application === 'essai');
+    assert.deepEqual(r.parametres, { joursDAlerte: 10, methode: 'prince2' });
+    assert.deepEqual(r.listes.etats, [{ cle: 'clos', libelle: 'Fermé' }, { cle: 'ouvert', libelle: 'Ouvert' }]);
+    assert.deepEqual(r.calculs.map((c) => c.cle), ['avancement']);
+    // Une seule table de réglages : la ligne est dans REG_parameters, tracée au journal des réglages.
+    assert.equal(tableOf('parameters'), 'REG_parameters');
+    assert.ok(admin.settingsJournal({}).entries.some((e) => e.key === 'aa.essai.joursDAlerte'));
+  } finally {
+    await socle.close?.();
+  }
+});
+
+test('applications autonomes : des réglages mal déclarés sont refusés au démarrage', () => {
+  const base = { application: 'y', section: 'projets', collections: {} };
+  assert.throws(() => createApplicationsModule([{ ...base, reglages: { parametres: [{ cle: 'x', libelle: 'X', description: 'd', type: 'couleur', defaut: 1 }] } }]), /type inconnu/);
+  assert.throws(() => createApplicationsModule([{ ...base, reglages: { parametres: [{ cle: 'x', libelle: 'X', description: 'd', type: 'choix', valeurs: ['a'], defaut: 'b' }] } }]), /un choix liste ses valeurs/);
+  assert.throws(() => createApplicationsModule([{ ...base, reglages: { listes: [{ cle: 'l', libelle: 'L', valeurs: [] }] } }]), /valeurs \{ cle, libelle \}/);
+  assert.throws(() => createApplicationsModule([{ ...base, reglages: { calculs: [{ cle: 'c', libelle: 'C', description: 'd', formule: 'a + b', entrees: { a: {} } }] } }]), /entrée inconnue « b »/);
+  assert.throws(() => createApplicationsModule([{ ...base, reglages: { parametres: [{ cle: 'x', libelle: 'X', description: 'd', type: 'entier', defaut: 1 }], listes: [{ cle: 'x', libelle: 'X', valeurs: [{ cle: 'a', libelle: 'A' }] }] } }]), /en double/);
 });

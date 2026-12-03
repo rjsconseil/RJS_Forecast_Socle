@@ -10,6 +10,7 @@ import { AuthSession, authRequiredInterceptor } from './core/auth-session';
 import { NumberFormatsService } from './core/number-formats';
 import { SeuilsService } from './core/seuils';
 import { ListesSystemeService } from './core/listes';
+import { ReglagesApplicationsService } from './core/reglages-applications';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -25,5 +26,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => inject(SeuilsService).load()),
     // Listes système (statuts, cadences, natures…) : libellés et ordre réglés dans Réglages › Formats et listes.
     provideAppInitializer(() => inject(ListesSystemeService).load()),
+    // Réglages des applications autonomes (paramètres aa.<appli>.<clé>), réglés dans Réglages › Paramètres du site.
+    provideAppInitializer(() => inject(ReglagesApplicationsService).charger()),
   ],
 };

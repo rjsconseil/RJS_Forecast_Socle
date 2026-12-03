@@ -19,13 +19,13 @@ import { nombre } from '../format-chiffres.mjs';
 export const CALCUL_PARAM_PREFIX = 'calcul.';
 
 /** Familles des calculs du serveur, dans l'ordre de la page. */
-export const FAMILLES_CALCULS = ['Budget', 'Patrimoine', 'Mes projets', 'Cycle'];
+export const FAMILLES_CALCULS = ['Budget', 'Patrimoine', 'Mes projets', 'Cycle', 'Applications autonomes'];
 
 const CALCULS = new Map();
 /** Formule en vigueur et son arbre, par clé (tables vivantes). */
 const EN_VIGUEUR = new Map();
 
-const KEY_RE = /^[a-z]+\.[A-Za-z]+$/;
+const KEY_RE = /^(?:[a-z]+|aa\.[a-z][a-z0-9-]*)\.[A-Za-z]+$/;
 
 function verifierCommun(def) {
   if (!KEY_RE.test(def.key ?? '')) throw new Error(`Calcul du serveur : nom technique invalide (${def.key}).`);
@@ -47,6 +47,17 @@ export function declarerCalcul(def) {
   CALCULS.set(def.key, d);
   EN_VIGUEUR.set(def.key, { formule: def.formule, ast });
   return d;
+}
+
+/**
+ * Déclare (ou redéclare) le calcul à formule d'une application autonome (`reglages.calculs` de son donnees.json) :
+ * clé `aa.<appli>.<clé>`, famille « Applications autonomes ». Même paramètre `calcul.<clé>` que les autres calculs.
+ */
+export function declarerCalculDApplication(def) {
+  if (!/^aa\./.test(def.key ?? '')) throw new Error(`Calcul d'application : la clé commence par « aa. » (${def.key}).`);
+  CALCULS.delete(def.key);
+  EN_VIGUEUR.delete(def.key);
+  return declarerCalcul({ ...def, famille: 'Applications autonomes' });
 }
 
 /**

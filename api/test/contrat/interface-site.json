@@ -360,6 +360,7 @@
     },
     "EffectiveParameter": {
       "type": [
+        "choices?: string[] | undefined",
         "defaultValue: unknown",
         "description: string | null",
         "group: string",
@@ -553,6 +554,12 @@
         "updatedAt: string",
         "userId: string | null"
       ]
+    },
+    "listeDApplication": {
+      "valeur": "<K extends string = string>(app: string, cle: string, origine: ValeurDeListe[]) => Record<K, string>"
+    },
+    "listeDuSite": {
+      "valeur": "<K extends string = string>(key: string) => Record<K, string>"
     },
     "MesDroitsReglages": {
       "type": [
@@ -782,6 +789,24 @@
         "userId: WritableSignal<string | null>"
       ],
       "statique": []
+    },
+    "ReglagesApplicationsService": {
+      "classe": [
+        "calculer: (app: string, calculs: { cle: string; entrees: Record<string, number | null>; }[]) => Promise<(number | null)[]>",
+        "charger: () => Promise<void>",
+        "parametre: <T>(app: string, cle: string, origine: T) => T",
+        "reglages: WritableSignal<Record<string, ReglagesDApplication>>"
+      ],
+      "statique": []
+    },
+    "ReglagesDApplication": {
+      "type": [
+        "application: string",
+        "calculs: { cle: string; key: string; libelle: string; entrees: string[]; }[]",
+        "libelle: string",
+        "listes: Record<string, { cle: string; libelle: string; }[]>",
+        "parametres: Record<string, unknown>"
+      ]
     },
     "SECTION_FLOWS": {
       "valeur": "readonly SectionFlow[]"
@@ -1062,6 +1087,12 @@
       "type": [
         "key: string",
         "label: string"
+      ]
+    },
+    "ValeurDeListe": {
+      "type": [
+        "cle: string",
+        "libelle: string"
       ]
     },
     "VerbeDuSite": {

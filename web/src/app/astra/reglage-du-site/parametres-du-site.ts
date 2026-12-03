@@ -21,6 +21,21 @@ export const PARAMETRES_DU_SITE: { famille: string; keys: string[]; colonne: 1 |
   { famille: 'Couleurs des sections et du calendrier', keys: ['couleur.sections', 'couleur.calendrier'], colonne: 2 },
 ];
 
+/**
+ * Familles des paramètres déclarés par les applications autonomes (clés `aa.<appli>.<clé>`), une par application
+ * (le groupe du paramètre : « Application Mes projets »), placées en alternance dans les deux colonnes.
+ */
+export function famillesDesApplications(params: { key: string; group: string }[]): { famille: string; keys: string[]; colonne: 1 | 2 }[] {
+  const out: { famille: string; keys: string[]; colonne: 1 | 2 }[] = [];
+  for (const p of params) {
+    if (!p.key.startsWith('aa.')) continue;
+    const f = out.find((x) => x.famille === p.group);
+    if (f) f.keys.push(p.key);
+    else out.push({ famille: p.group, keys: [p.key], colonne: out.length % 2 === 0 ? 1 : 2 });
+  }
+  return out;
+}
+
 /** Les trois seuils d'une jauge, avec la couleur qu'ils ouvrent. */
 export const NIVEAUX_DES_JAUGES: { champ: 'mid' | 'high' | 'near'; libelle: string; couleur: string }[] = [
   { champ: 'mid', libelle: 'Bleu à partir de', couleur: 'mid' },
@@ -30,6 +45,7 @@ export const NIVEAUX_DES_JAUGES: { champ: 'mid' | 'high' | 'near'; libelle: stri
 
 /** Genre d'éditeur d'un réglage : chaque calendrier se règle de la même façon, chaque seuil entier aussi. */
 export function genreDuReglage(key: string): string {
+  if (key.startsWith('aa.')) return 'application';
   if (key.startsWith('calendrier.')) return 'calendrier';
   if (key === 'seuil.jauges') return 'jauges';
   if (key.startsWith('couleur.')) return 'couleurs';
@@ -93,7 +109,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
       <div class="astra-reglages-colonnes">
         @for (c of colonnes; track c) {
           <div class="astra-reglages-colonne">
-            @for (f of familles; track f.famille) {
+            @for (f of familles(); track f.famille) {
               @if (f.colonne === c) {
         <h3 class="astra-param-famille">{{ f.famille }}</h3>
         @for (key of f.keys; track key) {
@@ -174,6 +190,23 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                     }
                   </ul>
                 }
+                @case ('application') {
+                  <div class="astra-param-line">
+                    <label [for]="'aa-' + key">Valeur</label>
+                    @if (p.type === 'boolean') {
+                      <input [id]="'aa-' + key" type="checkbox" [checked]="draft()[key]" (change)="setValue(key, $any($event.target).checked)" />
+                    } @else if (p.choices?.length) {
+                      <select [id]="'aa-' + key" (change)="setValue(key, $any($event.target).value)">
+                        @for (c of p.choices; track c) { <option [value]="c" [selected]="draft()[key] === c">{{ c }}</option> }
+                      </select>
+                    } @else if (p.type === 'number' || p.type === 'integer') {
+                      <span class="astra-param-nombre"><input [id]="'aa-' + key" type="number" [attr.step]="p.type === 'integer' ? 1 : 'any'" [attr.min]="p.min" [attr.max]="p.max" [value]="draft()[key]" (input)="setValue(key, +$any($event.target).value)" /> {{ p.unit }}</span>
+                    } @else {
+                      <input [id]="'aa-' + key" type="text" maxlength="200" [value]="draft()[key]" (input)="setValue(key, $any($event.target).value)" />
+                    }
+                  </div>
+                  <small class="muted">Valeur d’origine : {{ p.defaultValue }} {{ p.unit }}</small>
+                }
                 @case ('entier') {
                   <div class="astra-param-line">
                     <label [for]="'seuil-' + key">Valeur</label>
@@ -225,7 +258,8 @@ export class ParametresDuSiteSettings implements OnInit {
   /** Émis après chaque enregistrement réussi (la page de la section relit sa bande de chiffres). */
   readonly saved = output<void>();
   private readonly api = inject(Api);
-  protected readonly familles = PARAMETRES_DU_SITE;
+  /** Familles de l'onglet : celles du grand noyau, puis une par application autonome qui déclare des paramètres. */
+  protected readonly familles = computed(() => [...PARAMETRES_DU_SITE, ...famillesDesApplications(Object.values(this.params()))]);
   protected readonly colonnes = [1, 2] as const;
   protected readonly navigationKey = NAVIGATION_PARAMETER;
   protected readonly navigation = resumeNavigation;
@@ -255,7 +289,7 @@ export class ParametresDuSiteSettings implements OnInit {
     try {
       const all = await this.api.adminParameters();
       const keys = new Set(PARAMETRES_DU_SITE.flatMap((f) => f.keys));
-      const params = Object.fromEntries(all.filter((p) => keys.has(p.key)).map((p) => [p.key, p]));
+      const params = Object.fromEntries(all.filter((p) => keys.has(p.key) || p.key.startsWith('aa.')).map((p) => [p.key, p]));
       const before = this.draft();
       this.params.set(params);
       this.draft.set(Object.fromEntries(Object.entries(params).map(([k, p]) => [k, keep !== undefined && k !== keep && k in before ? before[k] : structuredClone(p.value)])));

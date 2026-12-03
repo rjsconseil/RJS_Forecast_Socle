@@ -420,6 +420,8 @@ export interface EffectiveParameter {
   /** Bornes d'un entier ou d'un nombre (null : sans borne). */
   min?: number | null;
   max?: number | null;
+  /** Valeurs admises d'un choix (paramètre d'une application autonome). */
+  choices?: string[];
   value: unknown;
   defaultValue: unknown;
   origin: 'administration' | 'défaut du code';

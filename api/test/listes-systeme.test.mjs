@@ -12,7 +12,7 @@ test('listes système : valeurs d’origine, libellés et ordre réglables, clé
   const { socle, reload } = await makeSocle();
   const admin = socle.modules.administration;
   const liste = (key) => admin.listesSysteme({}).listes.find((l) => l.key === key);
-  assert.equal(admin.listesSysteme({}).listes.length, LISTES_SYSTEME.length);
+  assert.equal(admin.listesSysteme({}).listes.filter((l) => !l.key.startsWith('aa.')).length, LISTES_SYSTEME.length, 'les listes du socle (celles des applications s’y ajoutent)');
   assert.deepEqual(liste('taches.statut').valeurs.map((x) => x.cle), ['todo', 'blocked', 'doing', 'done']);
   assert.equal(TASK_STATUS_LABEL.done, 'Terminée');
 

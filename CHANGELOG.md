@@ -3,6 +3,22 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : réglages déclarés par les applications autonomes — 3 décembre 2026
+
+Évolution en **mode socle**, chantier 5 du plan « pilotage total par Réglages ».
+- **`reglages` dans le donnees.json d'une application** (`api/src/socle/applications.mjs`), vérifiés au démarrage :
+  - `parametres` (nombre, entier, texte, booléen, choix ; bornes, unité) → paramètre `aa.<appli>.<clé>` ;
+  - `listes` (valeurs `{ cle, libelle }`) → liste système `aa.<appli>.<clé>`, même mécanisme que les listes du socle ;
+  - `calculs` (formule sur des entrées nommées, avec exemple) → calcul du serveur `aa.<appli>.<clé>`, famille
+    « Applications autonomes », formule réglable `calcul.aa.<appli>.<clé>`.
+- **Une seule table de réglages** (choix de Roosevelt) : tout va dans REG_parameters, avec historique, journal des
+  réglages, droits par famille et points de restauration, sans rien de plus à écrire.
+- **Réglages** : Paramètres du site ajoute une famille par application (« Application … ») avec un éditeur selon le
+  type ; Formats et listes montre ses listes ; Calculs de base ses calculs.
+- **Lecture par le site** : `GET /api/reglages/applications` (réglages en vigueur de chaque application, lu au
+  démarrage) et `POST /api/aa/<appli>/calculs` (évaluation des calculs de l'application par le serveur). Le contrat
+  `platform/grand-noyau.ts` exporte `listeDuSite`, `listeDApplication` et `ReglagesApplicationsService`.
+
 ## Grand noyau (socle) : listes restantes déclarées au socle, contrôle des listes — 3 décembre 2026
 
 Évolution en **mode socle**, chantier 4 du plan « pilotage total par Réglages ».

@@ -63,10 +63,29 @@ export function listeDuSite<K extends string = string>(key: string): Record<K, s
   return table as Record<K, string>;
 }
 
+/** Clé d'une liste déclarée par une application autonome (`reglages.listes` de son donnees.json). */
+export const cleDeListeDApplication = (app: string, cle: string) => `aa.${app}.${cle}`;
+
+/**
+ * La table vivante d'une liste d'application autonome : `{ clé: libellé }` dans l'ordre réglé (Réglages › Formats et
+ * listes). `origine` : les valeurs de son donnees.json, servies tant que le réglage n'est pas lu.
+ */
+export function listeDApplication<K extends string = string>(app: string, cle: string, origine: ValeurDeListe[]): Record<K, string> {
+  const key = cleDeListeDApplication(app, cle);
+  let table = TABLES.get(key);
+  if (!table) {
+    table = Object.fromEntries(origine.map((x) => [x.cle, x.libelle]));
+    TABLES.set(key, table);
+  }
+  return table as Record<K, string>;
+}
+
 /** Remplace en place les libellés et l'ordre des listes lues (les autres gardent leur valeur). */
 export function applyListes(listes: { key: string; valeurs: ValeurDeListe[] }[] | null | undefined) {
   for (const l of listes ?? []) {
-    const table = TABLES.get(l.key);
+    let table = TABLES.get(l.key);
+    // Liste d'une application autonome lue avant que l'écran ne la demande : sa table est créée ici.
+    if (!table && l.key.startsWith('aa.')) TABLES.set(l.key, (table = {}));
     if (!table) continue;
     for (const k of Object.keys(table)) delete table[k];
     for (const x of l.valeurs) table[x.cle] = x.libelle;

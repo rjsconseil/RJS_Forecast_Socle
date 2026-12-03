@@ -53,14 +53,36 @@ export const LISTES_SYSTEME = [
 
 export const LISTE_PREFIX = 'liste.';
 const parametre = (key) => LISTE_PREFIX + key;
+/**
+ * Listes déclarées par les applications autonomes (`reglages.listes` de leur donnees.json) : clé `aa.<appli>.<clé>`,
+ * même mécanisme que les listes du socle (paramètre `liste.aa.<appli>.<clé>`, table vivante, page Formats et listes).
+ */
+const DES_APPLICATIONS = new Map();
+/** Toutes les listes : celles du socle, puis celles des applications autonomes. */
+export const toutesLesListes = () => [...LISTES_SYSTEME, ...DES_APPLICATIONS.values()];
 const definition = (key) => {
-  const d = LISTES_SYSTEME.find((l) => l.key === key);
+  const d = toutesLesListes().find((l) => l.key === key);
   if (!d) throw new Error(`Liste système inconnue : ${key}`);
   return d;
 };
 
 /** Tables vivantes (clé → libellé, dans l'ordre réglé), une par liste : les modules les importent telles quelles. */
 const TABLES = new Map(LISTES_SYSTEME.map((l) => [l.key, Object.fromEntries(l.valeurs.map((x) => [x.cle, x.libelle]))]));
+
+/**
+ * Déclare (ou redéclare) la liste d'une application autonome. Sa table vivante est créée aux valeurs d'origine ; le
+ * paramètre qui la porte est enregistré par `registerListesSysteme` (ou tout de suite si `parameters` est donné).
+ */
+export function declarerListeDApplication(def, parameters = null) {
+  if (!/^aa\.[a-z][a-z0-9-]*\.[a-z][A-Za-z0-9]*$/.test(def.key ?? '')) throw new Error(`Liste d'application : clé invalide (${def.key}).`);
+  if (LISTES_SYSTEME.some((l) => l.key === def.key)) throw new Error(`Liste d'application : la clé ${def.key} est prise par le socle.`);
+  const d = { key: def.key, famille: def.famille, label: def.label, valeurs: def.valeurs.map((x) => v(x.cle, x.libelle)), application: def.application };
+  DES_APPLICATIONS.set(d.key, d);
+  if (!TABLES.has(d.key)) TABLES.set(d.key, {});
+  remplir(d.key, d.valeurs);
+  if (parameters && !parameters.defs.has(parametre(d.key))) enregistrer(parameters, d);
+  return d;
+}
 
 /** La table vivante d'une liste système : `{ clé: libellé }`, mise à jour en place quand le réglage change. */
 export function listeSysteme(key) {
@@ -85,11 +107,13 @@ function validateur(key) {
   };
 }
 
+function enregistrer(parameters, l) {
+  parameters.register({ key: parametre(l.key), type: 'list', default: l.valeurs, validate: validateur(l.key), module: l.application ? 'applications' : 'administration', group: 'Listes système',
+    label: l.label, description: `Liste système « ${l.label} » : libellés et ordre réglables, valeurs fixes (le code en dépend).` });
+}
+
 export function registerListesSysteme(parameters) {
-  for (const l of LISTES_SYSTEME) {
-    parameters.register({ key: parametre(l.key), type: 'list', default: l.valeurs, validate: validateur(l.key), module: 'administration', group: 'Listes système',
-      label: l.label, description: `Liste système « ${l.label} » : libellés et ordre réglables, valeurs fixes (le code en dépend).` });
-  }
+  for (const l of toutesLesListes()) enregistrer(parameters, l);
 }
 
 let signature = null;
@@ -99,22 +123,23 @@ let signature = null;
  */
 export function synchroniserListes(parameters, state) {
   if (!parameters.defs.has(parametre(LISTES_SYSTEME[0].key))) return;
-  const s = LISTES_SYSTEME.map((l) => `${l.key}:${state.parameters?.[parametre(l.key)]?.revision ?? 0}`).join('|');
+  const listes = toutesLesListes().filter((l) => parameters.defs.has(parametre(l.key)));
+  const s = listes.map((l) => `${l.key}:${state.parameters?.[parametre(l.key)]?.revision ?? 0}`).join('|');
   if (s === signature) return;
   signature = s;
-  for (const l of LISTES_SYSTEME) remplir(l.key, parameters.value(state, parametre(l.key)));
+  for (const l of listes) remplir(l.key, parameters.value(state, parametre(l.key)));
 }
 
 /** Remet les tables d'origine (nouveau socle, tests). */
 export function reinitialiserListes() {
   signature = null;
-  for (const l of LISTES_SYSTEME) remplir(l.key, l.valeurs);
+  for (const l of toutesLesListes()) remplir(l.key, l.valeurs);
 }
 
 /** Les listes système en vigueur, et les paramètres qui les portent (pour la page de réglage et le site). */
 export function listesSystemeOf(parameters, state) {
   return {
-    listes: LISTES_SYSTEME.map((l) => {
+    listes: toutesLesListes().filter((l) => parameters.defs.has(parametre(l.key))).map((l) => {
       const p = parameters.effective(state, parametre(l.key));
       return { key: l.key, famille: l.famille, label: l.label, valeurs: p.value, origine: l.valeurs, parameter: { key: p.key, revision: p.revision, origin: p.origin } };
     }),

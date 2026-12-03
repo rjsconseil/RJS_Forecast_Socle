@@ -5,7 +5,9 @@
 // (projet, tâche) sont contrôlés à l'écriture. Une collection de catalogue est commune à tous (partition système),
 // remplie depuis la déclaration, et se lit seulement. Les règles d'instanciation créent les lignes d'un projet.
 import { fail } from '../../socle/errors.mjs';
-import { COMMON_FIELDS, normalizeApplication, readApplicationData } from '../../socle/applications.mjs';
+import { COMMON_FIELDS, normalizeApplication, readApplicationData, TYPES_DE_PARAMETRE } from '../../socle/applications.mjs';
+import { calcul } from '../../socle/calc/calculs-serveur.mjs';
+import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { expectedRevisionOf } from '../../socle/validation.mjs';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -78,7 +80,32 @@ export function createApplicationsModule(declarations = readApplicationData()) {
     applications: [...apps.values()],
 
     setup(socle) {
-      const { om } = socle;
+      const { om, parameters } = socle;
+      // Réglages propres aux applications (REG_parameters, clés aa.<appli>.<clé>) ; listes et calculs sont enregistrés
+      // avec ceux du socle par le module Administration.
+      for (const a of apps.values()) {
+        for (const p of a.reglages.parametres) {
+          if (parameters.defs.has(p.key)) continue;
+          parameters.register({
+            key: p.key, module: 'applications', group: p.famille, label: p.label, description: p.description,
+            type: TYPES_DE_PARAMETRE[p.type], default: p.defaut, unit: p.unite ?? undefined,
+            ...(p.min !== undefined ? { min: p.min } : {}), ...(p.max !== undefined ? { max: p.max } : {}),
+            ...(p.type === 'choix' ? { choices: p.valeurs, validate: (v) => { if (!p.valeurs.includes(v)) fail('VALIDATION', `Valeur attendue parmi : ${p.valeurs.join(', ')}.`, { key: p.key }); } } : {}),
+          });
+        }
+      }
+      const appOf = (app) => {
+        const a = apps.get(app);
+        if (!a) fail('NOT_FOUND', `Application autonome inconnue : ${app}.`, { app });
+        return a;
+      };
+      /** Réglages en vigueur d'une application : valeurs des paramètres, listes (dans l'ordre réglé), calculs. */
+      const reglagesDe = (state, a) => ({
+        application: a.application, libelle: a.libelle,
+        parametres: Object.fromEntries(a.reglages.parametres.map((p) => [p.cle, parameters.defs.has(p.key) ? parameters.value(state, p.key) : p.defaut])),
+        listes: Object.fromEntries(a.reglages.listes.map((l) => [l.key.slice(`aa.${a.application}.`.length), Object.entries(listeSysteme(l.key)).map(([cle, libelle]) => ({ cle, libelle }))])),
+        calculs: a.reglages.calculs.map((c) => ({ cle: c.key.slice(`aa.${a.application}.`.length), key: c.key, libelle: c.label, entrees: Object.keys(c.entrees) })),
+      });
       const matches = (row, filters) => Object.entries(filters).every(([k, v]) => v === undefined || v === null || v === '' || row[k] === v);
       const sorted = (rows) => rows.sort((x, y) => (x.ordre ?? 0) - (y.ordre ?? 0) || String(x.code ?? x.createdAt).localeCompare(String(y.code ?? y.createdAt)));
       const rowsOf = (state, c, userId, filters = {}) =>
@@ -93,6 +120,28 @@ export function createApplicationsModule(declarations = readApplicationData()) {
       };
 
       return {
+        /** Les réglages en vigueur de chaque application (lecture ouverte à tout le site, comme les listes). */
+        reglages(ctx) {
+          const state = socle.stateOf(ctx);
+          return { applications: [...apps.values()].map((a) => reglagesDe(state, a)) };
+        },
+
+        /** Évalue des calculs d'une application : { calculs: [{ cle, entrees }] } → { resultats: [{ cle, valeur }] }. */
+        calculer(ctx, app, body) {
+          const a = appOf(app);
+          socle.stateOf(ctx);
+          const demandes = Array.isArray(body?.calculs) ? body.calculs : fail('VALIDATION', 'Des calculs { cle, entrees } sont attendus.', { field: 'calculs' });
+          if (demandes.length > 500) fail('VALIDATION', 'Au plus 500 calculs par demande.', { field: 'calculs' });
+          return {
+            resultats: demandes.map((d) => {
+              const c = a.reglages.calculs.find((x) => x.key === `aa.${app}.${d?.cle}`);
+              if (!c) fail('NOT_FOUND', `Calcul inconnu pour ${app} : ${d?.cle}.`, { cle: d?.cle });
+              const entrees = Object.fromEntries(Object.keys(c.entrees).map((n) => [n, typeof d.entrees?.[n] === 'number' ? d.entrees[n] : null]));
+              return { cle: d.cle, valeur: calcul(c.key, entrees) };
+            }),
+          };
+        },
+
         describe: () => [...apps.values()].map((a) => ({
           application: a.application, section: a.section, libelle: a.libelle, catalogue: a.catalogue.version, regles: a.regles,
           collections: Object.values(a.collections).map((c) => ({ nom: c.name, nature: c.nature, libelle: c.libelle, catalogue: c.catalogue, champs: c.champs, liens: c.liens, unique: c.unique })),
@@ -172,6 +221,8 @@ export function createApplicationsModule(declarations = readApplicationData()) {
       const filters = (query) => Object.fromEntries([...(query?.entries?.() ?? [])].filter(([k]) => k !== 'user'));
       return [
         ['GET', '/api/aa', () => ({ applications: s.describe() })],
+        ['GET', '/api/reglages/applications', ({ ctx }) => s.reglages(ctx)],
+        ['POST', '/api/aa/:app/calculs', ({ ctx, params, body }) => s.calculer(ctx, params.app, body)],
         ['POST', '/api/aa/:app/instanciation', ({ ctx, params, body }) => s.provision(ctx, params.app, body)],
         ['GET', '/api/aa/:app/:collection', ({ ctx, params, query }) => s.list(ctx, params.app, params.collection, filters(query))],
         ['POST', '/api/aa/:app/:collection', ({ ctx, params, body }) => s.create(ctx, params.app, params.collection, body)],
