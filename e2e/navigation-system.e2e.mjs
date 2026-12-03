@@ -60,7 +60,7 @@ try {
   const saved = await (await context.request.get(endpoint)).json();
   assert(JSON.stringify(saved.value).includes(LABEL), 'Le libellé n’est pas enregistré');
   await open('/bpm-astra');
-  const menu = await page.locator('.astra-nav').innerText();
+  const menu = await page.getByRole('navigation', { name: 'Navigation BPM-Astra' }).innerText();
   assert(menu.includes(LABEL), 'Le menu d’Astra ne reprend pas le libellé enregistré');
   check('Enregistrement : relu par l’API et repris par le menu d’Astra');
 
