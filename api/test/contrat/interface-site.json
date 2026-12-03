@@ -899,6 +899,9 @@
     "Seuils": {
       "type": [
         "couleurs: CouleursDesSignaux",
+        "couleursCalendrier: CouleursDuCalendrier",
+        "couleursJauges: CouleursDesJauges",
+        "couleursSections: CouleursDesSections",
         "epargneAtteinte: number",
         "horizonObjectifs: number",
         "horizonPrevisions: number",

@@ -4,7 +4,7 @@ import { of } from 'rxjs';
 import { Api } from '../../core/api.service';
 import { FigureLabels } from '../../core/figure-labels';
 import { NumberFormatsService } from '../../core/number-formats';
-import { appliquerCouleurs, feuilleDesCouleurs, SeuilsService } from '../../core/seuils';
+import { appliquerCouleurs, feuilleDesCouleurs, feuilleDUneSection, feuilleDuSite, paletteDe, SeuilsService } from '../../core/seuils';
 import { ListesSystemeService } from '../../core/listes';
 import { deplacer, estReglee, parFamille } from '../reglage-du-site/listes-systeme';
 import { erreurDesJauges, genreDuReglage } from '../reglage-du-site/parametres-du-site';
@@ -331,9 +331,9 @@ describe('cadre des pages Réglages', () => {
     expect(genreDuReglage('couleur.signaux')).toBe('couleurs');
     expect(feuilleDesCouleurs({ succes: '', attention: '', danger: '' })).toBe('');
     expect(feuilleDesCouleurs({ succes: '#0a7f5a', attention: 'rouge', danger: '' })).toBe(':root, :root * { --status-success: #0a7f5a !important; }');
-    appliquerCouleurs({ succes: '', attention: '', danger: '#c0392b' });
+    appliquerCouleurs({ couleurs: { succes: '', attention: '', danger: '#c0392b' } });
     expect(document.getElementById('couleurs-des-signaux')?.textContent).toContain('--status-danger: #c0392b');
-    appliquerCouleurs({ succes: '', attention: '', danger: '' });
+    appliquerCouleurs({ couleurs: { succes: '', attention: '', danger: '' } });
     expect(document.getElementById('couleurs-des-signaux')).toBeNull();
     const setParameter = vi.fn(async () => ({}));
     seuilsService.load.mockClear();
@@ -355,6 +355,28 @@ describe('cadre des pages Réglages', () => {
     await fixture.whenStable();
     expect(setParameter).toHaveBeenCalledWith('couleur.signaux', { value: { succes: '#112233', attention: '', danger: '' }, expectedRevision: 0 });
     expect(seuilsService.load).toHaveBeenCalled();
+  });
+
+  it('Couleurs des jauges, des sections et du calendrier : jetons de style et teintes de section déduites', async () => {
+    expect(genreDuReglage('couleur.sections')).toBe('couleurs');
+    expect(paletteDe('couleur.jauges')?.champs.map((c) => c.champ)).toEqual(['bas', 'moyen', 'haut', 'proche', 'depasse']);
+    expect(paletteDe('inconnu')).toBeNull();
+    expect(feuilleDuSite(null)).toBe('');
+    const css = feuilleDuSite({ couleursJauges: { bas: '', moyen: '#123456', haut: '', proche: '', depasse: 'rouge' }, couleursCalendrier: { positif: '#00aa00', negatif: '', neutre: '' }, couleursSections: { quotidien: '', projets: '#2244aa', budget: '', patrimoine: '', cycles: '' } });
+    expect(css).toContain('--cap-mid: #123456 !important; --cap-mid-ink: #123456 !important;');
+    expect(css).toContain('--cal-state-positive: #00aa00 !important;');
+    expect(css).not.toContain('rouge');
+    expect(css).toContain("[data-section-tone='astra-projets'] { --astra-iris: #2244aa !important; }");
+    expect(css).toContain("--astra-wash: color-mix(in srgb, #2244aa 10%, white) !important;");
+    expect(css).toContain(".astra-nav-group[data-tone='astra-projets'] { --nav-part: #2244aa !important; }");
+    expect(feuilleDUneSection('budget', '#6a46c4')).toContain(":not(.editorial-style)");
+    const { root } = await ouvrir('parametres', {
+      adminParameters: vi.fn(async () => [param('couleur.jauges', { bas: '', moyen: '', haut: '', proche: '#ff0000', depasse: '' }), param('couleur.sections', { quotidien: '', projets: '', budget: '', patrimoine: '', cycles: '' }), param('couleur.calendrier', { positif: '', negatif: '', neutre: '' })]),
+    });
+    expect(root.querySelectorAll('.astra-param-couleur').length).toBe(13);
+    expect(root.querySelector<HTMLInputElement>('#couleur-proche')!.value).toBe('#ff0000');
+    expect(root.querySelector<HTMLInputElement>('#couleur-projets')!.value).toBe('#2f5bd0');
+    expect(root.querySelector('[aria-label="Couleurs du calendrier"]')).not.toBeNull();
   });
 });
 

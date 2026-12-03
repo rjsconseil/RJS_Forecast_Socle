@@ -13,34 +13,100 @@ export interface Seuils {
   epargneAtteinte: number;
   /** Couleurs des signaux réglées (« #rrggbb ») ; vide : couleur d'origine du thème. */
   couleurs: CouleursDesSignaux;
+  /** Couleurs des niveaux des jauges, des sections et du calendrier, de la même façon. */
+  couleursJauges: CouleursDesJauges;
+  couleursSections: CouleursDesSections;
+  couleursCalendrier: CouleursDuCalendrier;
 }
 
 export interface CouleursDesSignaux { succes: string; attention: string; danger: string }
+export interface CouleursDesJauges { bas: string; moyen: string; haut: string; proche: string; depasse: string }
+export interface CouleursDesSections { quotidien: string; projets: string; budget: string; patrimoine: string; cycles: string }
+export interface CouleursDuCalendrier { positif: string; negatif: string; neutre: string }
 
 /** Couleurs d'origine du thème clair (montrées dans le réglage quand aucune couleur n'est choisie). */
 export const COULEURS_ORIGINE: CouleursDesSignaux = Object.freeze({ succes: '#087657', attention: '#945b09', danger: '#b63248' });
 
-/** Variables de style que chaque signal colore, dans tout le site. */
-const VARIABLES_DES_SIGNAUX: Record<keyof CouleursDesSignaux, string[]> = {
-  succes: ['--status-success'],
-  attention: ['--status-warning'],
-  danger: ['--status-danger'],
-};
+type ChampDePalette = { champ: string; libelle: string; origine: string; variables: string[] };
+type CleDePalette = 'couleurs' | 'couleursJauges' | 'couleursSections' | 'couleursCalendrier';
+/**
+ * Palettes réglables (Réglages › Paramètres du site › Couleurs) : pour chaque couleur, son nom, sa couleur d'origine
+ * (thème clair) et les jetons de style qu'elle colore partout. Les teintes de section se posent à part (nuances déduites).
+ */
+export const PALETTES: { key: string; field: CleDePalette; label: string; champs: ChampDePalette[] }[] = [
+  { key: 'couleur.signaux', field: 'couleurs', label: 'Couleurs des signaux', champs: [
+    { champ: 'succes', libelle: 'Succès', origine: COULEURS_ORIGINE.succes, variables: ['--status-success'] },
+    { champ: 'attention', libelle: 'Attention', origine: COULEURS_ORIGINE.attention, variables: ['--status-warning'] },
+    { champ: 'danger', libelle: 'Danger', origine: COULEURS_ORIGINE.danger, variables: ['--status-danger'] },
+  ] },
+  { key: 'couleur.jauges', field: 'couleursJauges', label: 'Couleurs des niveaux des jauges', champs: [
+    { champ: 'bas', libelle: 'Bas (vert)', origine: '#087657', variables: ['--cap-low', '--cap-low-ink'] },
+    { champ: 'moyen', libelle: 'Moyen (bleu)', origine: '#2463a4', variables: ['--cap-mid', '--cap-mid-ink'] },
+    { champ: 'haut', libelle: 'Haut (jaune)', origine: '#d9a600', variables: ['--cap-high', '--cap-high-ink'] },
+    { champ: 'proche', libelle: 'Proche du plafond (orange)', origine: '#ea6a12', variables: ['--cap-near', '--cap-near-ink'] },
+    { champ: 'depasse', libelle: 'Dépassé (rouge)', origine: '#b63248', variables: ['--cap-over', '--cap-over-ink'] },
+  ] },
+  { key: 'couleur.sections', field: 'couleursSections', label: 'Couleurs des sections', champs: [
+    { champ: 'quotidien', libelle: 'Mon quotidien', origine: '#0d7a5f', variables: [] },
+    { champ: 'projets', libelle: 'Mes projets', origine: '#2f5bd0', variables: [] },
+    { champ: 'budget', libelle: 'Mon budget', origine: '#6a46c4', variables: [] },
+    { champ: 'patrimoine', libelle: 'Patrimoine', origine: '#8f5e00', variables: [] },
+    { champ: 'cycles', libelle: 'Cycles', origine: '#a83c66', variables: [] },
+  ] },
+  { key: 'couleur.calendrier', field: 'couleursCalendrier', label: 'Couleurs du calendrier', champs: [
+    { champ: 'positif', libelle: 'Positif', origine: '#087657', variables: ['--cal-state-positive'] },
+    { champ: 'negatif', libelle: 'Négatif', origine: '#b63248', variables: ['--cal-state-negative'] },
+    { champ: 'neutre', libelle: 'Neutre', origine: '#2563eb', variables: ['--cal-state-neutral'] },
+  ] },
+];
+export const paletteDe = (key: string) => PALETTES.find((p) => p.key === key) ?? null;
 
-/** Feuille qui impose les couleurs réglées partout (thèmes clair et sombre compris) ; vide si aucune n'est réglée. */
+const estCouleur = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+
+/** Déclarations des jetons d'une palette réglée (couleurs vides ou mal écrites : rien). */
+function declarations(field: CleDePalette, valeurs: Record<string, string> | null | undefined): string[] {
+  const palette = PALETTES.find((p) => p.field === field)!;
+  return palette.champs.filter((c) => estCouleur(valeurs?.[c.champ])).flatMap((c) => c.variables.map((v) => `${v}: ${valeurs![c.champ]} !important;`));
+}
+
+/** Feuille qui impose les couleurs des signaux réglées partout (thèmes clair et sombre compris) ; vide si aucune. */
 export function feuilleDesCouleurs(c: CouleursDesSignaux | null | undefined): string {
-  const decl = (Object.keys(VARIABLES_DES_SIGNAUX) as (keyof CouleursDesSignaux)[])
-    .filter((k) => /^#[0-9a-f]{6}$/i.test(c?.[k] ?? ''))
-    .flatMap((k) => VARIABLES_DES_SIGNAUX[k].map((v) => `${v}: ${c![k]} !important;`));
+  const decl = declarations('couleurs', c as unknown as Record<string, string>);
   return decl.length ? `:root, :root * { ${decl.join(' ')} }` : '';
+}
+
+/**
+ * Teinte d'une section : couleur principale, et ses nuances déduites (lien, survol, fond léger, filet, anneau du
+ * focus en thème clair ; couleur principale seule en thème sombre).
+ */
+export function feuilleDUneSection(section: string, c: string): string {
+  const sel = `[data-section-tone='astra-${section}']`;
+  return [
+    `:root, :root * { --teinte-${section}: ${c} !important; }`,
+    `${sel} { --astra-iris: ${c} !important; }`,
+    `${sel}:not(.editorial-style) { --astra-link: color-mix(in srgb, ${c} 85%, black) !important; --astra-iris-hover: color-mix(in srgb, ${c} 75%, black) !important; `
+      + `--astra-wash: color-mix(in srgb, ${c} 10%, white) !important; --astra-keyline: color-mix(in srgb, ${c} 30%, white) !important; --app-focus-ring: color-mix(in srgb, ${c} 75%, white) !important; }`,
+    `.astra-nav-group[data-tone='astra-${section}'] { --nav-part: ${c} !important; }`,
+  ].join(' ');
+}
+
+/** Feuille de toutes les couleurs réglées du site (signaux, jauges, calendrier, sections) ; vide si aucune. */
+export function feuilleDuSite(s: Partial<Seuils> | null | undefined): string {
+  const decl = [
+    ...declarations('couleurs', s?.couleurs as unknown as Record<string, string>),
+    ...declarations('couleursJauges', s?.couleursJauges as unknown as Record<string, string>),
+    ...declarations('couleursCalendrier', s?.couleursCalendrier as unknown as Record<string, string>),
+  ];
+  const sections = Object.entries(s?.couleursSections ?? {}).filter(([, c]) => estCouleur(c)).map(([k, c]) => feuilleDUneSection(k, c));
+  return [decl.length ? `:root, :root * { ${decl.join(' ')} }` : '', ...sections].filter(Boolean).join('\n');
 }
 
 const FEUILLE_ID = 'couleurs-des-signaux';
 
 /** Pose (ou retire) la feuille des couleurs réglées dans la page. */
-export function appliquerCouleurs(c: CouleursDesSignaux | null | undefined, doc: Document | null = typeof document === 'undefined' ? null : document) {
+export function appliquerCouleurs(s: Partial<Seuils> | null | undefined, doc: Document | null = typeof document === 'undefined' ? null : document) {
   if (!doc) return;
-  const css = feuilleDesCouleurs(c);
+  const css = feuilleDuSite(s);
   let el = doc.getElementById(FEUILLE_ID);
   if (!css) { el?.remove(); return; }
   if (!el) {
@@ -65,6 +131,9 @@ export const SEUILS_ORIGINE: Seuils = Object.freeze({
   retardEcart: 25,
   epargneAtteinte: 100,
   couleurs: Object.freeze({ succes: '', attention: '', danger: '' }),
+  couleursJauges: Object.freeze({ bas: '', moyen: '', haut: '', proche: '', depasse: '' }),
+  couleursSections: Object.freeze({ quotidien: '', projets: '', budget: '', patrimoine: '', cycles: '' }),
+  couleursCalendrier: Object.freeze({ positif: '', negatif: '', neutre: '' }),
 }) as Seuils;
 
 let courants: Seuils = SEUILS_ORIGINE;
@@ -75,7 +144,7 @@ export const seuils = (): Seuils => courants;
 /** Remplace les seuils en vigueur (au démarrage, puis après un réglage). */
 export function applySeuils(s: Partial<Seuils> | null | undefined) {
   courants = { ...SEUILS_ORIGINE, ...(s ?? {}) };
-  appliquerCouleurs(courants.couleurs);
+  appliquerCouleurs(courants);
 }
 
 /** Une épargne est « atteinte » à partir de la part réglée de l'épargne visée (100 % d'origine). */

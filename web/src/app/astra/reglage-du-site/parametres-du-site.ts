@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Api, toApiError } from '../../core/api.service';
 import { EffectiveParameter } from '../../core/models';
 import { FigureLabelPipe } from '../../core/figure-labels';
-import { COULEURS_ORIGINE, CouleursDesSignaux, SeuilsService } from '../../core/seuils';
+import { paletteDe, SeuilsService } from '../../core/seuils';
 
 export const NAVIGATION_PARAMETER = 'navigation.presentation';
 
@@ -17,14 +17,8 @@ export const PARAMETRES_DU_SITE: { famille: string; keys: string[]; colonne: 1 |
   // Seuils et règles, répartis sur les deux colonnes pour les garder à hauteur égale.
   { famille: 'Seuils et règles', keys: ['seuil.jauges', 'seuil.epargne.atteinte', 'seuil.meteo.orage'], colonne: 1 },
   { famille: 'Horizons et retards', keys: ['seuil.horizon.previsions', 'seuil.horizon.objectifs', 'seuil.retard.ecart'], colonne: 2 },
-  { famille: 'Couleurs des signaux', keys: ['couleur.signaux'], colonne: 1 },
-];
-
-/** Les trois signaux colorés partout dans le site. */
-export const SIGNAUX_COLORES: { champ: keyof CouleursDesSignaux; libelle: string }[] = [
-  { champ: 'succes', libelle: 'Succès' },
-  { champ: 'attention', libelle: 'Attention' },
-  { champ: 'danger', libelle: 'Danger' },
+  { famille: 'Couleurs des signaux et des jauges', keys: ['couleur.signaux', 'couleur.jauges'], colonne: 1 },
+  { famille: 'Couleurs des sections et du calendrier', keys: ['couleur.sections', 'couleur.calendrier'], colonne: 2 },
 ];
 
 /** Les trois seuils d'une jauge, avec la couleur qu'ils ouvrent. */
@@ -38,7 +32,7 @@ export const NIVEAUX_DES_JAUGES: { champ: 'mid' | 'high' | 'near'; libelle: stri
 export function genreDuReglage(key: string): string {
   if (key.startsWith('calendrier.')) return 'calendrier';
   if (key === 'seuil.jauges') return 'jauges';
-  if (key === 'couleur.signaux') return 'couleurs';
+  if (key.startsWith('couleur.')) return 'couleurs';
   if (key.startsWith('seuil.')) return 'entier';
   return key;
 }
@@ -165,12 +159,13 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 }
                 @case ('couleurs') {
                   @let c = $any(draft()[key]);
-                  <ul class="astra-postes" aria-label="Couleurs des signaux">
-                    @for (s of signaux; track s.champ) {
-                      <li class="astra-param-line astra-param-niveau astra-param-couleur" [attr.data-signal]="s.champ" [style.border-left-color]="c[s.champ] || origine[s.champ]">
+                  @let palette = paletteDe(key);
+                  <ul class="astra-postes" [attr.aria-label]="palette?.label ?? p.label">
+                    @for (s of palette?.champs ?? []; track s.champ) {
+                      <li class="astra-param-line astra-param-niveau astra-param-couleur" [attr.data-signal]="s.champ" [style.border-left-color]="c[s.champ] || s.origine">
                         <label [for]="'couleur-' + s.champ">{{ s.libelle }}</label>
                         <span class="astra-param-nombre">
-                          <input [id]="'couleur-' + s.champ" type="color" [value]="c[s.champ] || origine[s.champ]" (input)="setField(key, s.champ, $any($event.target).value)" />
+                          <input [id]="'couleur-' + s.champ" type="color" [value]="c[s.champ] || s.origine" (input)="setField(key, s.champ, $any($event.target).value)" />
                           @if (c[s.champ]) {
                             <button type="button" class="btn btn-secondary" (click)="setField(key, s.champ, '')">Couleur d’origine</button>
                           } @else { <small class="muted">d’origine</small> }
@@ -236,8 +231,7 @@ export class ParametresDuSiteSettings implements OnInit {
   protected readonly navigation = resumeNavigation;
   protected readonly genre = genreDuReglage;
   protected readonly niveaux = NIVEAUX_DES_JAUGES;
-  protected readonly signaux = SIGNAUX_COLORES;
-  protected readonly origine = COULEURS_ORIGINE;
+  protected readonly paletteDe = paletteDe;
   private readonly seuils = inject(SeuilsService);
   protected readonly vues = VUES;
   protected readonly loaded = signal(false);

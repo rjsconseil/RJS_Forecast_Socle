@@ -1,9 +1,14 @@
 // BPM-Astra · teintes des parties appliquées au menu et à la page
 @use 'sass:list';
 @use 'sass:map';
+@use 'sass:string';
 @use 'tokens' as *;
 
 // ---------- 1. Teintes des parties et menu ----------
+// Teinte de chaque section, disponible partout (--teinte-quotidien…) : réglable dans Réglages › Paramètres du site › Couleurs.
+:root {
+  @each $tone, $c in $parts { --teinte-#{string.slice($tone, 7)}: #{list.nth($c, 1)}; }
+}
 #{$app-dense} {
   @each $tone, $c in $parts {
     &[data-section-tone='#{$tone}'] {
