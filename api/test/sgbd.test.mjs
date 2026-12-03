@@ -141,3 +141,106 @@ test('sgbd · limitation des essais de connexion commune à tous les serveurs (t
   await one.close();
   await two.close();
 });
+
+test('sgbd · une collection qui change de section change de table à l’ouverture (SY_parameters → REG_parameters), valeurs gardées', { skip }, async () => {
+  await freshBase();
+  const first = await open();
+  await first.modules.administration.setParameter('format.pourcentage.decimales', { value: 0, expectedRevision: 0, note: 'Essai' });
+  await first.close();
+  // Base d'avant : les paramètres dans le système.
+  const pg = (await import('pg')).default;
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  await client.query(`ALTER TABLE "REG_parameters" RENAME TO "SY_parameters"; ALTER INDEX "REG_parameters_user" RENAME TO "SY_parameters_user";
+    UPDATE "SY_tables" SET table_name = 'SY_parameters', section = 'SY' WHERE collection = 'parameters'`);
+  // Deux serveurs ouvrent la base en même temps : un seul déplace, l'autre ne trouve plus rien à faire.
+  const [one, two] = await Promise.all([open(), open()]);
+  try {
+    for (const s of [one, two]) {
+      assert.equal(await s.store.within('', () => s.parameters.value(s.stateOf(null), 'format.pourcentage.decimales')), 0);
+    }
+    const { rows } = await client.query(`SELECT table_name, section FROM "SY_tables" WHERE collection = 'parameters'`);
+    assert.deepEqual(rows.map((r) => ({ ...r })), [{ table_name: 'REG_parameters', section: 'REG' }]);
+    const { rows: names } = await client.query(`SELECT to_regclass('"SY_parameters"')::text AS old, to_regclass('"REG_parameters"')::text AS new, to_regclass('"REG_parameters_user"')::text AS idx`);
+    assert.deepEqual({ ...names[0] }, { old: null, new: '"REG_parameters"', idx: '"REG_parameters_user"' });
+  } finally {
+    await client.end();
+    await one.close();
+    await two.close();
+  }
+});
+
+test('sgbd · comptes : e-mail unique sur tout le site, connexion', { skip }, async () => {
+  await freshBase();
+  const socle = await open();
+  const reg = await socle.modules.users.register({ requestKey: key('i'), email: 'a@example.org', password: 'mot de passe solide', label: 'A', userType: 'individuel' });
+  assert.equal((await socle.modules.users.authenticate('A@example.org', 'mot de passe solide')).userId, reg.userId);
+  await rejects(socle.modules.users.register({ requestKey: key('i'), email: 'a@example.org', password: 'mot de passe solide', label: 'B', userType: 'individuel' }), 'UNIQUENESS_VIOLATION');
+  await socle.close();
+});
+
+test('sgbd · lecture d’une partition en un seul instantané : une écriture intercalée n’est ni vue à moitié ni écrasée', { skip }, async () => {
+  await freshBase();
+  const one = await open();
+  await one.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
+  const { ctx } = await camille(one);
+  const two = await open();
+  await op(two, ctx, { direction: 'charge', amount: 1, date: '2026-11-01' });
+  // Pendant que « one » relit la partition (révision déjà lue, objets pas encore), « two » écrit.
+  let intercalated = 0;
+  let seen = null;
+  const engine = one.store.engine;
+  const read = engine.readPartition.bind(engine);
+  engine.readPartition = async (key) => {
+    const part = await read(key);
+    if (key === ctx.userId && intercalated === 1 && !seen) seen = part;
+    return part;
+  };
+  engine.afterRevisionRead = async (key) => {
+    if (key !== ctx.userId || intercalated) return;
+    intercalated = 1;
+    await op(two, ctx, { direction: 'charge', amount: 2, date: '2026-11-01' });
+  };
+  await op(one, ctx, { direction: 'charge', amount: 3, date: '2026-11-01' });
+  engine.afterRevisionRead = null;
+  assert.equal(intercalated, 1, 'une écriture a bien été intercalée pendant la lecture');
+  assert.ok(seen, 'la lecture intercalée a été observée');
+  // L'instantané est cohérent : sa révision est celle de ses objets (l'écriture intercalée n'y est pas).
+  assert.equal(Object.keys(seen.collections.operations).length, 1);
+  const total = await two.store.within(ctx.userId, () => count(two.stateOf(ctx), 'operations'));
+  assert.equal(total, 3, 'aucune écriture n’a été écrasée');
+  await one.close();
+  await two.close();
+});
+
+test('sgbd · un service appelé hors requête entre de lui-même dans la partition de son user (scripts, mesure de charge)', { skip }, async () => {
+  await freshBase();
+  const socle = await open();
+  await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
+  const { ctx } = await camille(socle);
+  // Sans `within` : avant, PARTITION_NOT_LOADED (vue complète inexistante avec un moteur asynchrone).
+  const created = await operation(socle, ctx, { direction: 'charge', amount: 12, date: '2026-11-01' });
+  assert.ok(created);
+  // Une lecture synchrone, elle, se fait dans la partition (comme le serveur le fait pour chaque requête).
+  const register = await socle.store.within(ctx.userId, () => socle.modules.bpm.reads.register(ctx, { period: '2026-11' }));
+  assert.equal(register.lines.length, 1);
+  assert.equal((await socle.modules.users.listUsers()).length, 1);
+  await socle.close();
+});
+
+test('sgbd · limitation des essais de connexion commune à tous les serveurs (table SY_throttle)', { skip }, async () => {
+  await freshBase();
+  const { createThrottle } = await import('../src/socle/auth.mjs');
+  const one = await open();
+  const two = await open();
+  const a = createThrottle({ max: 3, windowMs: 60000, store: one.store.engine.throttleStore() });
+  const b = createThrottle({ max: 3, windowMs: 60000, store: two.store.engine.throttleStore() });
+  await a.failed(['login:x@example.org', 'ip:1']);
+  await b.failed(['login:x@example.org', 'ip:2']);
+  await a.failed(['login:x@example.org', 'ip:1']);
+  await assert.rejects(b.check(['login:x@example.org']), { code: 'AUTH_THROTTLED' });
+  await b.succeeded(['login:x@example.org']);
+  await a.check(['login:x@example.org']);
+  await one.close();
+  await two.close();
+});
