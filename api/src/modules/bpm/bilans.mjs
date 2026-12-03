@@ -12,6 +12,7 @@ import { NATURES, NATURE_LABEL } from './natures.mjs';
 import { cents, sum } from './format.mjs';
 import { frozenSavingsTargetOf } from './composition.mjs';
 import { centsInsecables, nombre } from '../../socle/format-chiffres.mjs';
+import { agregat } from '../../socle/calc/catalogue/index.mjs';
 
 /** Totaux des bilans, avec ce que les projets ont retenu du patrimoine (cycles clos + prélevé hors cycle). */
 const totauxDesBilans = (t) => ({ ...t, projectsRetainedCents: t.projectsClosedCents + t.withdrawnCents });
@@ -183,9 +184,9 @@ export function createBilans(socle, h, reads) {
       caps: { overCount: over.length, overCents: sum(over, (o) => o.overCents), over },
       deadlines: {
         unrealizedCount: unrealized.length,
-        unrealizedCents: sum(unrealized, (l) => (l.direction === 'income' ? l.plannedCents : -l.plannedCents)),
+        unrealizedCents: agregat('budget.nonRealiseSigne', unrealized),
         openCount: open.length,
-        openCents: sum(open, (l) => (l.direction === 'income' ? l.plannedCents : -l.plannedCents)),
+        openCents: agregat('budget.ouvertSigne', open),
       },
       biggest: biggest ? { label: biggest.label, cents: biggest.realizedCents, date: biggest.realizedDate, project: biggest.projectCharge ? biggest.budgetName : null } : null,
       decisions,

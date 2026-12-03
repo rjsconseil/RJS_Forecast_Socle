@@ -4,6 +4,7 @@ import { oneOf } from '../../socle/validation.mjs';
 import { jaugesOf } from '../../socle/seuils.mjs';
 import { essentialRefsOf, natureOf } from './natures.mjs';
 import { sum } from './format.mjs';
+import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
 /** `h` : outils du module BPM ; `kit` : contexte commun des lectures (reads.mjs). */
 export function createCenterReads(socle, h, kit) {
@@ -39,8 +40,8 @@ export function createCenterReads(socle, h, kit) {
         paidCents,
         remainingCents,
         capCents,
-        marginCents: capCents === null ? null : capCents - paidCents - remainingCents,
-        sharePct: baseCents > 0 ? Math.round((paidCents / baseCents) * 1000) / 10 : null,
+        marginCents: calcul('budget.marge', { plafond: capCents, paye: paidCents, aPayer: remainingCents }),
+        sharePct: calcul('budget.partDuPoste', { paye: paidCents, base: baseCents }),
       };
     });
     return { rows, receivedCents, spentCents, baseKind: direction === 'income' ? 'received' : baseKind, baseCents };
@@ -89,9 +90,9 @@ export function createCenterReads(socle, h, kit) {
       totals: {
         followsFilters: true,
         paidCents: sum(settledLines, (l) => l.realizedCents),
-        toPayCents: sum(pendingLines, (l) => l.plannedCents),
-        unrealizedCents: sum(unrealizedLines, (l) => l.plannedCents),
-        plannedCents: sum(lines, (l) => l.plannedCents),
+        toPayCents: agregat('budget.ouvert', pendingLines),
+        unrealizedCents: agregat('budget.nonRealise', unrealizedLines),
+        plannedCents: agregat('budget.prevu', lines),
         specialCents: 0,
         lineCount: lines.length,
         unfilteredCount: lines.length,

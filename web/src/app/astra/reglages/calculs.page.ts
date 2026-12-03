@@ -15,9 +15,10 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
     repris: list.filter((c) => c.repris).length,
     donnees: list.filter((c) => c.source === 'donnees').length,
     chiffres: list.filter((c) => c.source === 'chiffres').length,
-    formules: list.filter((c) => c.parameter.origin === 'administration').length,
+    formules: list.filter((c) => c.parameter?.origin === 'administration').length,
+    serveur: list.filter((c) => !!c.sorte).length,
     noms: list.filter((c) => c.label !== c.defaultLabel).length,
-    inconnus: list.filter((c) => c.evaluation?.value === null).length,
+    inconnus: list.filter((c) => c.sorte !== 'agregat' && c.evaluation?.value === null).length,
     occurrences: list.reduce((n, c) => n + c.occurrences, 0),
   };
 }
@@ -35,7 +36,7 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
       @let k = chiffres();
       <section class="astra-kpis" aria-label="Chiffres des calculs de base" [attr.aria-busy]="!data()">
         <div class="astra-kpi-group">
-          <div class="astra-kpi astra-kpi-main"><span>Calculs du site</span><strong>{{ data() ? k.total : '—' }}</strong><small>en {{ k.familles }} familles</small></div>
+          <div class="astra-kpi astra-kpi-main"><span>Calculs du site</span><strong>{{ data() ? k.total : '—' }}</strong><small>en {{ k.familles }} familles, dont {{ k.serveur }} calculés par le serveur</small></div>
           <div class="astra-kpi"><span>Repris au moins deux fois</span><strong>{{ data() ? k.repris : '—' }}</strong><small>{{ k.occurrences }} occurrences en tout</small></div>
         </div>
         <div class="astra-kpi-group">

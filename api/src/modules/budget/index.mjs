@@ -17,6 +17,7 @@ import { createBudgetGuards } from './guards.mjs';
 import { operationCommands } from './operations.mjs';
 import { recurrenceCommands } from './recurrence-commands.mjs';
 import { structureCommands } from './structure.mjs';
+import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 export { DIRECTIONS };
 const LIFE_BUDGET_NAME = 'Projet de vie';
 
@@ -208,9 +209,9 @@ export default {
       surplusProgress(closures, target) {
         if (!target) return null;
         const selected = closures.filter(c => c.periodKey >= target.startKey);
-        const cumulatedCents = selected.reduce((sum, c) => sum + c.resultCents, 0);
-        return { ...target, perPeriodCents: Math.ceil(target.targetCents / target.periods), cumulatedCents,
-          closedPeriods: selected.length, progressPct: target.targetCents > 0 ? Math.round(cumulatedCents / target.targetCents * 1000) / 10 : null };
+        const cumulatedCents = agregat('budget.cumulResultats', selected);
+        return { ...target, perPeriodCents: calcul('budget.provisionParPeriode', { objectif: target.targetCents, periodes: target.periods }), cumulatedCents,
+          closedPeriods: selected.length, progressPct: calcul('budget.progressionExcedent', { cumul: cumulatedCents, objectif: target.targetCents }) };
       },
       objectivesOf: (state, id) => ({ savingsTargetCents: null, surplus: null, ...(state.budgets[id]?.objectives ?? {}) }),
       patchObjectives(tx, id, input) {

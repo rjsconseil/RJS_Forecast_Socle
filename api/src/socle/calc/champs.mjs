@@ -34,7 +34,7 @@ export const CHAMPS = {
   realizedAmount: n('Montant réglé (en euros)', 'saisi'),
   remainingCents: n('Reste'),
   plannedCents: n('Prévu'),
-  realizedCents: n('Réglé'),
+  realizedCents: n('Réglé', 'saisi'),
   unrealizedCents: n('Non réalisé'),
   receivedCents: n('Reçu'),
   expectedCents: n('Attendu'),
@@ -202,7 +202,12 @@ export const CHAMPS = {
 };
 
 const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])) : []);
-const REGISTRE_RE = /\b(?:f|c|metric|figure)\(\s*['"]([a-z]+\.[A-Za-z]+)['"]|figures\[\s*['"]([a-z]+\.[A-Za-z]+)['"]\s*\]/g;
+// Un calcul de base cité par son nom : métrique (`f('bpm.charges')`, `figures['…']`) ou calcul du serveur
+// (`calcul('budget.marge', …)`, `agregat('budget.prevu', …)`, api/src/socle/calc/calculs-serveur.mjs).
+const REGISTRE_RE = /\b(?:f|c|metric|figure|calcul|agregat)\(\s*['"]([a-z]+\.[A-Za-z]+)['"]|figures\[\s*['"]([a-z]+\.[A-Za-z]+)['"]\s*\]/g;
+/** Constantes du code qui nomment une métrique (le résultat de la période). */
+const CONSTANTES_DU_REGISTRE = { RESULT: 'bpm.resultatPeriode', RESULT_METRIC: 'bpm.resultatPeriode' };
+const CONSTANTE_RE = /(?<![.\w$])(RESULT(?:_METRIC)?)\b/g;
 
 /** Le texte d'une valeur jusqu'à la première virgule ou au premier point-virgule hors parenthèses (140 caractères au plus). */
 export function valeurJusquALaVirgule(texte) {
@@ -241,10 +246,13 @@ export function definitionsDe(champs, dirs, ext) {
   return out;
 }
 
-/** Les calculs de base cités par une définition (`f('bpm.charges')`, `figures['bpm.progression']`…). */
+/** Les calculs de base cités par une définition (`f('bpm.charges')`, `figures['bpm.progression']`, `calcul('budget.marge', …)`…). */
 export function calculsCites(definitions) {
   const keys = new Set();
-  for (const d of definitions) for (const m of d.expression.matchAll(REGISTRE_RE)) keys.add(m[1] ?? m[2]);
+  for (const d of definitions) {
+    for (const m of d.expression.matchAll(REGISTRE_RE)) keys.add(m[1] ?? m[2]);
+    for (const m of d.expression.matchAll(CONSTANTE_RE)) keys.add(CONSTANTES_DU_REGISTRE[m[1]]);
+  }
   return [...keys].sort();
 }
 

@@ -130,6 +130,7 @@
     },
     "CalculDeBase": {
       "type": [
+        "champs?: string[] | undefined",
         "decimals: number",
         "defaultFormula: string",
         "defaultLabel: string",
@@ -139,13 +140,14 @@
         "group: string | null",
         "key: string",
         "label: string",
-        "labelParameter: { key: string; revision: number; origin: string; updatedAt: string | null; }",
+        "labelParameter: { key: string; revision: number; origin: string; updatedAt: string | null; } | null",
         "module: string",
         "occurrences: number",
-        "parameter: { key: string; revision: number; origin: string; updatedAt: string | null; history: ParameterHistoryEntry[]; }",
+        "parameter: { key: string; revision: number; origin: string; updatedAt: string | null; history: ParameterHistoryEntry[]; } | null",
         "references: string[]",
         "repris: boolean",
         "reusedBy: { key: string; label: string; }[]",
+        "sorte?: \"formule\" | \"agregat\" | undefined",
         "source: \"donnees\" | \"chiffres\"",
         "unit: MetricUnit",
         "usages: { page: string; label: string; }[]"

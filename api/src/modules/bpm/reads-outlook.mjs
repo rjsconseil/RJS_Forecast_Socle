@@ -7,7 +7,8 @@ import { addDays, today, periodContaining, periodByIndex } from '../budget/api.m
 import { percent } from '../patrimoine/api.mjs';
 import { projectFundingSource } from '../budget/api.mjs';
 import { cents, sum } from './format.mjs';
-import { RESULT, sign, queryMoney } from './reads-shared.mjs';
+import { RESULT, queryMoney } from './reads-shared.mjs';
+import { agregat } from '../../socle/calc/catalogue/index.mjs';
 
 /** `h` : outils du module BPM ; `kit` : contexte commun des lectures (reads.mjs). */
 export function createOutlookReads(socle, h, kit) {
@@ -123,9 +124,9 @@ export function createOutlookReads(socle, h, kit) {
     return {
       context: contextOf(b, 'consolidated'),
       lines,
-      totalCents: sum(pending, (l) => sign(l.direction) * l.plannedCents),
+      totalCents: agregat('budget.soldePrevu', pending),
       unrealizedCount: unrealized.length,
-      unrealizedNetCents: sum(unrealized, (l) => sign(l.direction) * l.plannedCents),
+      unrealizedNetCents: agregat('budget.nonRealiseSigne', unrealized),
     };
   }
 

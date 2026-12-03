@@ -9,6 +9,7 @@ import { addDays } from '../budget/api.mjs';
 import { plural } from './format.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { centsInsecables } from '../../socle/format-chiffres.mjs';
+import { agregat } from '../../socle/calc/catalogue/index.mjs';
 
 export const WEATHERS = {
   soleil: { key: 'soleil', label: 'Ensoleillé', symbol: '☀', rank: 0 },
@@ -231,8 +232,8 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
       const xs = items.filter((x) => x.date <= lim && x.amountCents !== null && x.kind !== 'cycle');
       return {
         days,
-        incomingCents: xs.filter((x) => x.amountCents > 0).reduce((s, x) => s + x.amountCents, 0),
-        outgoingCents: -xs.filter((x) => x.amountCents < 0).reduce((s, x) => s + x.amountCents, 0),
+        incomingCents: agregat('budget.entreesAttendues', xs),
+        outgoingCents: agregat('budget.sortiesAttendues', xs),
         tasks: items.filter((x) => x.kind === 'tache' && x.date <= lim).length,
       };
     };

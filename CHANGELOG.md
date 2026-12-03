@@ -3,6 +3,27 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : calculs du serveur dans le registre, famille Budget — 3 décembre 2026
+
+Évolution en **mode socle**, chantier 1 du plan « pilotage total par Réglages » (critères Calculs et Noms).
+- **Fondation** `api/src/socle/calc/calculs-serveur.mjs` : un chiffre que le serveur calcule ligne à ligne (une
+  ligne de budget, un poste, un plafond…) se déclare une fois, avec un nom technique, un nom, une famille et sa
+  règle, puis le code l'appelle par son nom : `calcul('budget.marge', { plafond, paye, aPayer })` (formule) ou
+  `agregat('budget.ouvert', lignes)` (somme des lignes qui respectent une règle).
+- Une **formule** est un paramètre administré `calcul.<clé>` : elle se règle dans Réglages › Calculs de base pour
+  tout le site, avec un aperçu sur un exemple ; seuls les noms de ses entrées sont admis. Un **agrégat** montre sa
+  règle en clair (elle dépend des statuts et sens du code, elle ne se modifie pas).
+- Formules : nouvelles fonctions `arrondiSup(x)` et `inconnu()`.
+- **Famille Budget** branchée (catalogue `api/src/socle/calc/catalogue/budget.mjs`, 25 calculs) : prévu, réglé,
+  ouvert, non réalisé, exceptionnel, soldes, entrées et charges des lignes, consommé, marge et dépassement des
+  plafonds, part d'un poste, provision et progression de l'objectif d'excédent. Lus par Mouvements, Postes, Plafonds,
+  Clôture, Bilans, Météo, Perspectives et le registre des flux.
+- Réglages › Calculs de base : familles « Calculs du serveur · Budget » sous les chiffres de la période, avec les
+  écrans qui affichent leurs champs.
+- **Garde-fou** : `npm run controle:calculs -- --verifier` refuse désormais d'augmenter le nombre de chiffres
+  affichés que le serveur calcule hors du registre (plafond `champsServeur`, 196 → 121). Le dictionnaire des champs
+  reconnaît aussi le résultat de la période cité par sa constante.
+
 ## Grand noyau (socle) : colonnes des tâches et cadences lues dans les listes système — 3 décembre 2026
 
 Évolution en **mode socle** (critère Listes de l'évaluation « socle piloté par Réglages ») : deux listes recopiées

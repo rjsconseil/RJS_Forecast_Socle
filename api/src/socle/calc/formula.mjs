@@ -4,8 +4,8 @@
 //
 // Syntaxe : nombres (1.5), références (budget.revenusRealises, bpm.resultatPeriode),
 // + - * / , parenthèses, comparaisons (> < >= <= == !=) et fonctions :
-//   min(a, b, …)  max(a, b, …)  abs(x)  arrondi(x, n)  si(condition, alors, sinon)
-//   siInconnu(x, valeur)  pourcentage(part, total)
+//   min(a, b, …)  max(a, b, …)  abs(x)  arrondi(x, n)  arrondiSup(x)  si(condition, alors, sinon)
+//   siInconnu(x, valeur)  pourcentage(part, total)  inconnu() (valeur inconnue, ex. dans si(…))
 import { fail } from '../errors.mjs';
 
 const FUNCTIONS = {
@@ -13,6 +13,8 @@ const FUNCTIONS = {
   max: { arity: [1, 20], fn: (...a) => Math.max(...a) },
   abs: { arity: [1, 1], fn: (x) => Math.abs(x) },
   arrondi: { arity: [1, 2], fn: (x, n = 0) => Math.round(x * 10 ** n) / 10 ** n },
+  arrondiSup: { arity: [1, 1], fn: (x) => Math.ceil(x) },
+  inconnu: { arity: [0, 0], fn: () => null },
   pourcentage: { arity: [2, 2], fn: (p, t) => (t === 0 ? null : (p / t) * 100) },
   si: { arity: [3, 3], lazy: true },
   siInconnu: { arity: [2, 2], lazy: true },

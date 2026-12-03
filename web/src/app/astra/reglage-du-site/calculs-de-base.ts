@@ -14,9 +14,9 @@ export function pageName(page: string): string {
   return ASTRA_TAB_LABELS[slug] ?? page;
 }
 
-/** Une page à adresse variable (fiche d'un projet) n'a pas de lien direct : son nom suffit. */
+/** Une page à adresse variable (fiche d'un projet) ou un écran nommé (calculs du serveur) n'a pas de lien direct : son nom suffit. */
 export function pageLink(page: string): string | null {
-  return page.includes(':') ? null : page;
+  return !page.startsWith('/') || page.includes(':') ? null : page;
 }
 
 /** « 1 occurrence », « 3 occurrences », « Aucune occurrence ». */
@@ -76,6 +76,10 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
 
       <p class="astra-calcul-tags">
         <span class="astra-poste-tag">{{ c.source === 'donnees' ? 'Source : données saisies' : 'Source : autres calculs' }}</span>
+        @if (c.sorte) {
+          <span class="astra-poste-tag">{{ c.sorte === 'agregat' ? 'Calculé ligne à ligne par le serveur · règle du code' : 'Calculé ligne à ligne par le serveur' }}</span>
+          @if (c.champs?.length) { <span class="muted">Champs servis : @for (ch of c.champs; track ch) { <code>{{ ch }}</code> }</span> }
+        }
       </p>
 
       <details class="astra-calcul-where">
@@ -113,6 +117,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
         </div>
       </details>
 
+      @if (c.labelParameter) {
       <form class="astra-calcul-rename" (submit)="rename($event)">
         <label [for]="'calcul-nom-' + c.key">Nom du calcul</label>
         <input [id]="'calcul-nom-' + c.key" type="text" maxlength="80" [value]="c.label" (input)="labelDraft.set($any($event.target).value)" />
@@ -121,12 +126,18 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
           <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="resetLabel()">Reprendre le nom d’origine</button>
         }
       </form>
+      }
 
+      @if (c.sorte === 'agregat') {
+        <p class="astra-calcul-regle"><strong>Règle :</strong> {{ c.formula }}</p>
+      } @else {
       <details class="astra-calcul-trace" [open]="open()">
-        <summary>Formule et données sources</summary>
+        <summary>{{ c.sorte ? 'Formule, sur un exemple' : 'Formule et données sources' }}</summary>
         <app-calc-trace [figure]="c.evaluation" [compact]="true" />
       </details>
+      }
 
+      @if (c.parameter) {
       <details class="astra-calcul-edit">
         <summary>Modifier le calcul</summary>
         <label [for]="'calcul-formule-' + c.key">Formule</label>
@@ -146,6 +157,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
           }
         </div>
       </details>
+      }
       @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
     </article>
   `,
@@ -203,13 +215,15 @@ export class CalculDeBaseCard {
     event.preventDefault();
     const c = this.calcul();
     const value = this.labelDraft()?.trim();
-    if (!value || value === c.label) return;
-    void this.act(() => this.api.setParameter(c.labelParameter.key, { value, expectedRevision: c.labelParameter.revision }));
+    const p = c.labelParameter;
+    if (!value || value === c.label || !p) return;
+    void this.act(() => this.api.setParameter(p.key, { value, expectedRevision: p.revision }));
   }
 
   protected resetLabel() {
-    const c = this.calcul();
-    void this.act(() => this.api.resetParameter(c.labelParameter.key, c.labelParameter.revision));
+    const p = this.calcul().labelParameter;
+    if (!p) return;
+    void this.act(() => this.api.resetParameter(p.key, p.revision));
   }
 
   protected async runPreview() {
@@ -230,13 +244,15 @@ export class CalculDeBaseCard {
   protected saveFormula() {
     const c = this.calcul();
     const value = this.formulaDraft()?.trim();
-    if (!value) return;
-    void this.act(() => this.api.setParameter(c.parameter.key, { value, expectedRevision: c.parameter.revision }));
+    const p = c.parameter;
+    if (!value || !p) return;
+    void this.act(() => this.api.setParameter(p.key, { value, expectedRevision: p.revision }));
   }
 
   protected resetFormula() {
-    const c = this.calcul();
-    void this.act(() => this.api.resetParameter(c.parameter.key, c.parameter.revision));
+    const p = this.calcul().parameter;
+    if (!p) return;
+    void this.act(() => this.api.resetParameter(p.key, p.revision));
   }
 }
 

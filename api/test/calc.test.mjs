@@ -263,8 +263,9 @@ test('calculs de base : tous les calculs, avec occurrences, pages, reprises, sou
   const admin = socle.modules.administration;
   const r = admin.calculsDeBase(ctx, {});
   assert.equal(r.period.key, '2026-11');
-  assert.deepEqual(r.calculs.map((c) => c.key).sort(), [...socle.metrics.metrics.keys()].sort());
-  for (const c of r.calculs) {
+  // Les chiffres de la période (moteur des métriques), puis les calculs du serveur (calculs-serveur.test.mjs).
+  assert.deepEqual(r.calculs.filter((c) => !c.sorte).map((c) => c.key).sort(), [...socle.metrics.metrics.keys()].sort());
+  for (const c of r.calculs.filter((x) => !x.sorte)) {
     assert.equal(c.occurrences, c.usages.length + c.reusedBy.length, c.key);
     assert.equal(c.repris, c.occurrences >= 2, c.key);
     assert.equal(c.source === 'chiffres', c.references.some((x) => socle.metrics.metrics.has(x)), c.key);
