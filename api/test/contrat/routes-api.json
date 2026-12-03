@@ -187,7 +187,9 @@
     "GET /api/aa",
     "GET /api/aa/:app/:collection",
     "GET /api/aa/:app/:collection/:id",
+    "GET /api/reglages/applications",
     "POST /api/aa/:app/:collection",
+    "POST /api/aa/:app/calculs",
     "POST /api/aa/:app/instanciation",
     "PUT /api/aa/:app/:collection/:id"
   ],
