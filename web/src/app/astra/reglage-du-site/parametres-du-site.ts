@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Api, toApiError } from '../../core/api.service';
 import { EffectiveParameter } from '../../core/models';
 import { FigureLabelPipe } from '../../core/figure-labels';
+import { SeuilsService } from '../../core/seuils';
 
 export const NAVIGATION_PARAMETER = 'navigation.presentation';
 
@@ -13,7 +14,31 @@ export const PARAMETRES_DU_SITE: { famille: string; keys: string[]; colonne: 1 |
   { famille: 'Tableau de bord', keys: ['bpm.tableauDeBord'], colonne: 1 },
   { famille: 'Calendriers', keys: ['calendrier.budgetPatrimoine', 'calendrier.patrimoine', 'calendrier.noyau'], colonne: 2 },
   { famille: 'Navigation', keys: [NAVIGATION_PARAMETER], colonne: 2 },
+  // Seuils et règles, répartis sur les deux colonnes pour les garder à hauteur égale.
+  { famille: 'Seuils et règles', keys: ['seuil.jauges', 'seuil.epargne.atteinte', 'seuil.meteo.orage'], colonne: 1 },
+  { famille: 'Horizons et retards', keys: ['seuil.horizon.previsions', 'seuil.horizon.objectifs', 'seuil.retard.ecart'], colonne: 2 },
 ];
+
+/** Les trois seuils d'une jauge, avec la couleur qu'ils ouvrent. */
+export const NIVEAUX_DES_JAUGES: { champ: 'mid' | 'high' | 'near'; libelle: string; couleur: string }[] = [
+  { champ: 'mid', libelle: 'Bleu à partir de', couleur: 'mid' },
+  { champ: 'high', libelle: 'Jaune à partir de', couleur: 'high' },
+  { champ: 'near', libelle: 'Orange à partir de', couleur: 'near' },
+];
+
+/** Genre d'éditeur d'un réglage : chaque calendrier se règle de la même façon, chaque seuil entier aussi. */
+export function genreDuReglage(key: string): string {
+  if (key.startsWith('calendrier.')) return 'calendrier';
+  if (key === 'seuil.jauges') return 'jauges';
+  if (key.startsWith('seuil.')) return 'entier';
+  return key;
+}
+
+/** Les seuils d'une jauge sont-ils valides (entiers de 1 à 100, croissants) ? Message d'erreur, sinon null. */
+export function erreurDesJauges(v: { mid: number; high: number; near: number } | null | undefined): string | null {
+  if (!v || ![v.mid, v.high, v.near].every((n) => Number.isInteger(n) && n >= 1 && n <= 100)) return 'Trois pourcentages entiers entre 1 et 100.';
+  return v.mid < v.high && v.high < v.near ? null : 'Chaque seuil doit dépasser le précédent.';
+}
 
 /** Résumé de la présentation de la navigation : portées réglées (site, modules, pages) et libellés renommés. */
 export function resumeNavigation(value: unknown): { portees: number; libelles: number } {
@@ -79,7 +104,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
               </div>
               <p class="astra-calcul-desc">{{ description(p) }}</p>
 
-              @switch (key) {
+              @switch (genre(key)) {
                 @case ('users.types') {
                   <ul class="astra-postes" aria-label="Types d’utilisateur">
                     @for (t of $any(draft()[key]); track t.key; let i = $index) {
@@ -114,6 +139,27 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                   @let n = navigation(p.value);
                   <p class="astra-param-resume">{{ n.portees }} portée(s) réglée(s) (site, modules ou pages), {{ n.libelles }} libellé(s) de page renommé(s).</p>
                   <a routerLink="/navigation">Ouvrir le réglage de la navigation →</a>
+                }
+                @case ('jauges') {
+                  @let j = $any(draft()[key]);
+                  <ul class="astra-postes" aria-label="Niveaux des jauges">
+                    <li class="astra-param-line astra-param-niveau" data-level="low"><span>Vert</span><small class="muted">en dessous de {{ j.mid }} %</small></li>
+                    @for (n of niveaux; track n.champ) {
+                      <li class="astra-param-line astra-param-niveau" [attr.data-level]="n.couleur">
+                        <label [for]="'jauge-' + n.champ">{{ n.libelle }}</label>
+                        <span class="astra-param-nombre"><input [id]="'jauge-' + n.champ" type="number" min="1" max="100" step="1" [value]="j[n.champ]" (input)="setField(key, n.champ, +$any($event.target).value)" /> %</span>
+                      </li>
+                    }
+                    <li class="astra-param-line astra-param-niveau" data-level="over"><span>Rouge</span><small class="muted">au-delà de 100 % (dépassement)</small></li>
+                  </ul>
+                  @if (jaugesInvalides(); as m) { <p class="astra-calcul-error" role="alert">{{ m }}</p> }
+                }
+                @case ('entier') {
+                  <div class="astra-param-line">
+                    <label [for]="'seuil-' + key">Valeur</label>
+                    <span class="astra-param-nombre"><input [id]="'seuil-' + key" type="number" step="1" [attr.min]="p.min" [attr.max]="p.max" [value]="draft()[key]" (input)="setValue(key, +$any($event.target).value)" /> {{ p.unit }}</span>
+                  </div>
+                  @if (p.min !== null && p.min !== undefined) { <small class="muted">De {{ p.min }} à {{ p.max }} {{ p.unit }} · valeur d’origine {{ p.defaultValue }} {{ p.unit }}</small> }
                 }
                 @default {
                   <div class="astra-param-line">
@@ -163,6 +209,9 @@ export class ParametresDuSiteSettings implements OnInit {
   protected readonly colonnes = [1, 2] as const;
   protected readonly navigationKey = NAVIGATION_PARAMETER;
   protected readonly navigation = resumeNavigation;
+  protected readonly genre = genreDuReglage;
+  protected readonly niveaux = NIVEAUX_DES_JAUGES;
+  private readonly seuils = inject(SeuilsService);
   protected readonly vues = VUES;
   protected readonly loaded = signal(false);
   protected readonly busy = signal(false);
@@ -170,6 +219,10 @@ export class ParametresDuSiteSettings implements OnInit {
   protected readonly info = signal<{ key: string; text: string } | null>(null);
   protected readonly params = signal<Record<string, EffectiveParameter>>({});
   protected readonly draft = signal<Record<string, unknown>>({});
+  protected readonly jaugesInvalides = computed(() => {
+    const v = this.draft()['seuil.jauges'] as { mid: number; high: number; near: number } | undefined;
+    return v === undefined ? null : erreurDesJauges(v);
+  });
   protected readonly sections = computed(() => (this.draft()['bpm.tableauDeBord'] as DashboardSection[] | undefined) ?? []);
 
   ngOnInit() {
@@ -234,6 +287,8 @@ export class ParametresDuSiteSettings implements OnInit {
     this.error.set(null);
     try {
       await work();
+      // Les seuils servent à tout le site : on les relit aussitôt (couleur des jauges, épargne atteinte…).
+      if (key.startsWith('seuil.')) await this.seuils.load();
       this.saved.emit();
     } catch (e) {
       this.info.set(null);

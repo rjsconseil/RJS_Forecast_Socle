@@ -322,6 +322,17 @@
   }
   .astra-reglages-colonne-titre { margin: 0; font: 650 12px/1.4 var(--font-sans); color: var(--bpm-muted); text-transform: uppercase; letter-spacing: .04em; }
   .astra-param-resume { margin: 0; font-size: 13px; color: var(--bpm-text); }
+  // Seuils et règles : un nombre court suivi de son unité ; chaque niveau de jauge porte sa couleur (jetons --cap-*).
+  .astra-param-nombre { display: inline-flex; align-items: center; gap: 6px; color: var(--bpm-muted);
+    input { width: 88px; max-width: 88px; }
+  }
+  .astra-param-niveau { padding: 4px 0 4px 10px; border-left: 4px solid var(--cap-low, #087657);
+    &[data-level='mid'] { border-left-color: var(--cap-mid, #2463a4); }
+    &[data-level='high'] { border-left-color: var(--cap-high, #d9a600); }
+    &[data-level='near'] { border-left-color: var(--cap-near, #ea6a12); }
+    &[data-level='over'] { border-left-color: var(--cap-over, #b63248); }
+    > span { font-weight: 600; color: var(--bpm-text); }
+  }
   // Une colonne étroite : chaque poste sur deux lignes (le libellé, puis son sens, ses profils, la case et le bouton).
   @container reglages (min-width: 760px) {
     .astra-reglages-colonne .astra-poste { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 6px 10px;
@@ -334,6 +345,7 @@
     }
     .astra-reglages-colonne .astra-param-elements { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0 12px; }
     .astra-reglages-colonne .astra-param-line { grid-template-columns: minmax(0, 1fr); }
+    .astra-reglages-colonne .astra-param-niveau { grid-template-columns: minmax(0, 1fr) auto; }
   }
   .astra-reglage-soon { padding: 1px 7px; border-radius: 999px; background: var(--astra-wash); color: var(--astra-link); font: 600 10px/1.5 var(--font-sans); text-transform: uppercase; letter-spacing: .04em; }
 }

@@ -420,6 +420,9 @@ export interface EffectiveParameter {
   type: 'formula' | 'number' | 'integer' | 'text' | 'list' | 'object' | 'boolean';
   scope: string;
   unit: string | null;
+  /** Bornes d'un entier ou d'un nombre (null : sans borne). */
+  min?: number | null;
+  max?: number | null;
   value: unknown;
   defaultValue: unknown;
   origin: 'administration' | 'défaut du code';

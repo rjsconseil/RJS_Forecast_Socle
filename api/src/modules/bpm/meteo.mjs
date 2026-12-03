@@ -3,7 +3,7 @@
 //   et les échéances à régler.
 // - « Gestion de projet » : enveloppes, décisions, tâches en retard ou bloquées, temps des tâches, avancement.
 // Chaque signal a un état (ok, watch, alert, unknown) ; la météo d'un ensemble de signaux suit une seule règle
-// (WEATHER_RULE). S'y ajoutent les prévisions (ce qui arrive dans les 30 prochains jours) et les tendances (la
+// (WEATHER_RULE). S'y ajoutent les prévisions (ce qui arrive dans les prochains jours, selon l'horizon réglé) et les tendances (la
 // météo de chaque cycle passé, d'après son bilan). Aucune lecture n'écrit ; aucun montant n'est recalculé.
 import { addDays } from '../budget/api.mjs';
 import { plural } from './format.mjs';
@@ -14,23 +14,29 @@ export const WEATHERS = {
   nuages: { key: 'nuages', label: 'Nuageux', symbol: '☁', rank: 2 },
   orage: { key: 'orage', label: 'Orageux', symbol: '⛈', rank: 3 },
 };
-export const WEATHER_RULE = [
-  { weather: 'orage', when: 'Deux signaux en alerte ou plus.' },
-  { weather: 'nuages', when: 'Un signal en alerte.' },
-  { weather: 'eclaircies', when: 'Aucune alerte, mais au moins un signal à surveiller ou à renseigner.' },
-  { weather: 'soleil', when: 'Tous les signaux sont en règle.' },
-];
+/** Seuils d'origine de la météo (Réglages › Paramètres du site › Seuils et règles les remplacent). */
+export const METEO_SEUILS = Object.freeze({ meteoOrage: 2, horizonPrevisions: 30, horizonObjectifs: 365, epargneAtteinte: 100 });
+const NOMBRES = ['Zéro', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix'];
+/** La règle de la météo, d'après le nombre d'alertes qui fait l'orage. */
+export function weatherRule(orage = METEO_SEUILS.meteoOrage) {
+  const nuages = orage <= 1 ? null : orage === 2 ? 'Un signal en alerte.' : orage === 3 ? 'Un ou deux signaux en alerte.' : `De un à ${NOMBRES[orage - 1]?.toLowerCase() ?? orage - 1} signaux en alerte.`;
+  return [
+    { weather: 'orage', when: orage === 1 ? 'Un signal en alerte ou plus.' : `${NOMBRES[orage] ?? orage} signaux en alerte ou plus.` },
+    ...(nuages ? [{ weather: 'nuages', when: nuages }] : []),
+    { weather: 'eclaircies', when: 'Aucune alerte, mais au moins un signal à surveiller ou à renseigner.' },
+    { weather: 'soleil', when: 'Tous les signaux sont en règle.' },
+  ];
+}
+export const WEATHER_RULE = weatherRule();
 const HEALTH_LABEL = { ok: 'En règle', watch: 'À surveiller', alert: 'En alerte', unknown: 'À renseigner' };
-const FORECAST_DAYS = 30;
-const GOALS_DAYS = 365;
 
 const eur = (c) => (c === null || c === undefined ? '—' : (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }));
 
-/** La météo d'un ensemble de signaux, d'après WEATHER_RULE. */
-export function weatherOf(signals) {
+/** La météo d'un ensemble de signaux, d'après la règle (`orage` : nombre d'alertes qui fait l'orage). */
+export function weatherOf(signals, orage = METEO_SEUILS.meteoOrage) {
   const count = (h) => signals.filter((s) => s.health === h).length;
   const counts = { ok: count('ok'), watch: count('watch'), alert: count('alert'), unknown: count('unknown') };
-  const key = counts.alert >= 2 ? 'orage' : counts.alert === 1 ? 'nuages' : counts.watch + counts.unknown > 0 ? 'eclaircies' : 'soleil';
+  const key = counts.alert >= orage ? 'orage' : counts.alert > 0 ? 'nuages' : counts.watch + counts.unknown > 0 ? 'eclaircies' : 'soleil';
   return { ...WEATHERS[key], counts };
 }
 
@@ -52,7 +58,7 @@ const splitLink = (link) => {
   return { link: path, query: search ? Object.fromEntries(new URLSearchParams(search)) : undefined };
 };
 
-export function createMeteo({ life, projects, bilans, reads, calendar }) {
+export function createMeteo({ life, projects, bilans, reads, calendar, seuils = () => METEO_SEUILS }) {
   /** Section 01 : les volets du projet de vie, dans l'ordre de leur lecture, puis les échéances. */
   function lifeSignals(l) {
     const v = Object.fromEntries(l.pilot.volets.map((x) => [x.key, x]));
@@ -99,7 +105,7 @@ export function createMeteo({ life, projects, bilans, reads, calendar }) {
   }
 
   /** La météo d'un projet de la vie : son enveloppe, ses tâches, son temps. */
-  function projectWeather(entry, tasks, now) {
+  function projectWeather(entry, tasks, now, orage) {
     const b = entry.budget ?? {};
     const mine = tasks.filter((t) => t.task.projectId === entry.project.id);
     const open = mine.filter((t) => t.task.status !== 'done');
@@ -128,13 +134,13 @@ export function createMeteo({ life, projects, bilans, reads, calendar }) {
       fundingSource: b.fundingSource ?? 'cycle',
       allocationCents: b.allocationCents ?? null,
       remainingCents: b.remainingCents ?? null,
-      weather: weatherOf(signals),
+      weather: weatherOf(signals, orage),
       reasons,
     };
   }
 
   /** Section 02 : la gestion de projet, d'après le tableau des projets et celui des tâches. */
-  function projectSignals(ov, tv, now) {
+  function projectSignals(ov, tv, now, orage) {
     const list = ov.projects.filter((x) => x.role !== 'life' && !x.budget?.abandoned);
     const tasks = tv.tasks.filter((t) => t.projectRole !== 'life');
     const open = tasks.filter((t) => t.task.status !== 'done');
@@ -176,7 +182,7 @@ export function createMeteo({ life, projects, bilans, reads, calendar }) {
         empty.length ? `${plural(empty.length, 'projet')} sans tâche : ${empty.map((x) => x.project.title).join(', ')}.` : list.length ? 'Chaque projet a au moins une tâche.' : 'Aucun projet de la vie pour l’instant.',
         '/projet-de-vie/projets', 'Ouvrir les projets de la vie'),
     ];
-    const perProject = list.map((x) => projectWeather(x, tasks, now)).sort((a, b) => b.weather.rank - a.weather.rank || a.title.localeCompare(b.title));
+    const perProject = list.map((x) => projectWeather(x, tasks, now, orage)).sort((a, b) => b.weather.rank - a.weather.rank || a.title.localeCompare(b.title));
     return { signals, projects: perProject };
   }
 
@@ -185,8 +191,8 @@ export function createMeteo({ life, projects, bilans, reads, calendar }) {
    * Budget/Patrimoine (seule source des événements datés du projet de vie) : la Météo choisit ce qu'elle en garde
    * (ce qui reste à régler ou à faire) et le présente, sans recalculer aucune date.
    */
-  function forecast(ctx, l, now) {
-    const to = addDays(now, FORECAST_DAYS);
+  function forecast(ctx, l, now, s) {
+    const to = addDays(now, s.horizonPrevisions);
     // Fenêtre la plus large que le calendrier accepte : une tâche ou un règlement de projet en retard reste
     // annoncé ; les règlements du quotidien, eux, partent de la première période ouverte.
     const events = calendar().events(ctx, 'budgetPatrimoine', { from: addDays(to, -399), to });
@@ -229,16 +235,16 @@ export function createMeteo({ life, projects, bilans, reads, calendar }) {
       };
     };
     // Objectifs datés : les dates viennent du calendrier du patrimoine, les montants des lectures BPM.
-    const goalsTo = addDays(now, GOALS_DAYS);
+    const goalsTo = addDays(now, s.horizonObjectifs);
     const dated = new Set(calendar().events(ctx, 'patrimoine', { from: addDays(goalsTo, -399), to: goalsTo })
       .filter((e) => e.element === 'objectif').map((e) => e.objectId));
     const goals = reads.events(ctx).rows.filter((g) => dated.has(g.goalId))
       .map((g) => ({ date: g.date, label: g.label, futureCostCents: g.futureCostCents, provisionPerPeriodCents: g.provisionPerPeriodCents }));
-    return { from: now, to, lateCount: items.filter((x) => x.late).length, items, horizons: [horizon(7), horizon(FORECAST_DAYS)], goals, cycleDaysLeft: l.cycle.days?.left ?? null };
+    return { from: now, to, lateCount: items.filter((x) => x.late).length, items, horizons: [horizon(7), horizon(s.horizonPrevisions)], goals, cycleDaysLeft: l.cycle.days?.left ?? null };
   }
 
   /** La météo de chaque cycle, d'après son bilan : résultat positif, nul ou négatif, et l'épargne visée. */
-  function trends(ctx, l) {
+  function trends(ctx, l, s) {
     const list = bilans.list(ctx);
     const target = l.results.savingsTargetCents ?? null;
     const rows = list.bilans.map((b) => {
@@ -246,7 +252,7 @@ export function createMeteo({ life, projects, bilans, reads, calendar }) {
       const r = b.resultCents ?? 0;
       // Chaque cycle se juge sur son épargne visée (figée à la clôture pour un cycle clos).
       const t = b.savingsTargetCents !== undefined ? b.savingsTargetCents : target;
-      const key = quiet ? null : r < 0 ? 'orage' : r === 0 ? 'nuages' : t !== null && r < t ? 'eclaircies' : 'soleil';
+      const key = quiet ? null : r < 0 ? 'orage' : r === 0 ? 'nuages' : t !== null && r * 100 < t * s.epargneAtteinte ? 'eclaircies' : 'soleil';
       return {
         period: b.period, status: b.status, source: b.source, receivedCents: b.receivedCents, spentCents: b.spentCents, resultCents: b.resultCents,
         projectsCents: b.projectsCents, withdrawnCents: b.withdrawnCents, stockAfterCents: b.stockAfterCents,
@@ -268,24 +274,25 @@ export function createMeteo({ life, projects, bilans, reads, calendar }) {
     const ov = projects.overview(ctx);
     const tv = projects.tasksOverview(ctx);
     const now = l.context.calculationDate;
+    const s = seuils(ctx);
     const one = lifeSignals(l);
-    const two = projectSignals(ov, tv, now);
+    const two = projectSignals(ov, tv, now, s.meteoOrage);
     const three = wealthSignals(ctx, l);
     const sections = [
-      { key: 'projet-de-vie', label: 'Mon projet de vie', link: '/meteo/projet-de-vie', home: '/projet-de-vie', weather: weatherOf(one), signals: one },
-      { key: 'gestion-de-projet', label: 'Gestion de projet', link: '/meteo/gestion-de-projet', home: '/projet-de-vie/projets', weather: weatherOf(two.signals), signals: two.signals, projects: two.projects },
-      { key: 'patrimoine', label: 'Patrimoine', link: '/meteo/patrimoine', home: '/vision', weather: weatherOf(three), signals: three },
+      { key: 'projet-de-vie', label: 'Mon projet de vie', link: '/meteo/projet-de-vie', home: '/projet-de-vie', weather: weatherOf(one, s.meteoOrage), signals: one },
+      { key: 'gestion-de-projet', label: 'Gestion de projet', link: '/meteo/gestion-de-projet', home: '/projet-de-vie/projets', weather: weatherOf(two.signals, s.meteoOrage), signals: two.signals, projects: two.projects },
+      { key: 'patrimoine', label: 'Patrimoine', link: '/meteo/patrimoine', home: '/vision', weather: weatherOf(three, s.meteoOrage), signals: three },
     ];
     const all = [...one, ...two.signals, ...three];
-    const overall = weatherOf(all);
+    const overall = weatherOf(all, s.meteoOrage);
     const alerts = all.filter((s) => s.health === 'alert');
     return {
       context: { ...l.context, today: now },
       overall: { ...overall, worst: worst(...all.map((s) => s.health)), headline: alerts.length ? alerts.map((s) => s.label).join(' · ') : null },
       sections,
-      forecast: forecast(ctx, l, now),
-      trends: trends(ctx, l),
-      legend: { weathers: Object.values(WEATHERS), rule: WEATHER_RULE, health: HEALTH_LABEL },
+      forecast: forecast(ctx, l, now, s),
+      trends: trends(ctx, l, s),
+      legend: { weathers: Object.values(WEATHERS), rule: weatherRule(s.meteoOrage), health: HEALTH_LABEL },
     };
   }
 

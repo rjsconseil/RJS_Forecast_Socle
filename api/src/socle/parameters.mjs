@@ -33,6 +33,8 @@ export class Parameters {
       type: def.type,
       scope: def.scope,
       unit: def.unit ?? null,
+      min: def.min ?? null,
+      max: def.max ?? null,
       value: stored && !stored.isDefault ? stored.value : def.default,
       defaultValue: def.default,
       origin: stored && !stored.isDefault ? 'administration' : 'défaut du code',

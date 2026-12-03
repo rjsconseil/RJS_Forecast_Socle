@@ -4,8 +4,9 @@
 // classification sera mûre) : leurs données restent conservées, mais aucun plafond ni aucune alerte ne les compte.
 import { fail } from '../../socle/errors.mjs';
 import { date, money, oneOf } from '../../socle/validation.mjs';
-import { CADENCES, CAP_LEVEL_PCT, PER_YEAR, monthlyAverageCents, occurrenceDates, periodContaining, projectFundingSource, today } from '../budget/api.mjs';
+import { CADENCES, PER_YEAR, monthlyAverageCents, occurrenceDates, periodContaining, projectFundingSource, today } from '../budget/api.mjs';
 import { cents } from './format.mjs';
+import { jaugesOf } from '../../socle/seuils.mjs';
 
 
 /** @param tools les lectures communes de reads.mjs dont les plafonds ont besoin. */
@@ -15,7 +16,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
   const capsBrief = (report) => ({
     centers: Object.fromEntries(report.centers.map((c) => [c.ref, capBrief(c)])),
     overCount: report.overCount,
-    levels: CAP_LEVEL_PCT,
+    levels: report.levels,
   });
 
   // Une échéance non réglée d'une période close reste dans l'historique, mais n'est
@@ -42,6 +43,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
       realized,
       planned,
       withLines,
+      levels: jaugesOf(socle, b.state),
     });
   }
 
@@ -128,7 +130,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
       overCount,
       alerts,
       // Seuils des niveaux de consommation (Budget, seule source) : la fenêtre du plafond colore avec eux.
-      levels: CAP_LEVEL_PCT,
+      levels: jaugesOf(socle, b.state),
       // Totaux des postes plafonnés, servis par le moteur (Réglage du site › Calculs de base).
       figures: b.period ? h.figuresFor(b.state, b.userId, ['bpm.plafondsTotal', 'bpm.plafondsEngage'], { periodKey: b.period.key }).figures : {},
     };
@@ -200,7 +202,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
       const keep = l => !candidate(l);
       const realized = [...budget().budgetLines(b.state, [b.comp.budgetId], { ...window, by: 'realized' }), ...validatedProjectLines(b, { ...window, by: 'realized' }).filter(keep), ...budget().budgetLines(state, [budgetId], { ...window, by: 'realized' }).filter(candidate)];
       const planned = capPlannedLines({ ...b, state }, [...budget().budgetLines(b.state, [b.comp.budgetId], { ...window, by: 'planned' }), ...budget().budgetLines(state, [budgetId], { ...window, by: 'planned' }).filter(candidate)]);
-      after = budget().capReport({ centers: budget().costCentersOf(state, b.userId), caps: state.budgets[b.comp.budgetId].capsCents ?? {}, realized, planned });
+      after = budget().capReport({ centers: budget().costCentersOf(state, b.userId), caps: state.budgets[b.comp.budgetId].capsCents ?? {}, realized, planned, levels: jaugesOf(socle, state) });
     }
     return { mutation: false, period, before: relevant(before), after: relevant(after),
       alerts: direction === 'charge' ? after.alerts.filter((a) => a.ref === ref) : [],

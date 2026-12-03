@@ -173,6 +173,7 @@ try {
     await page.locator('astra-parametres-du-site .astra-reglages-colonne').first().waitFor();
     check(await page.locator('astra-parametres-du-site .astra-reglages-colonne').count() === 2, 'Paramètres du site : deux colonnes attendues');
     check(await page.locator('astra-parametres-du-site', { hasText: 'Présentation de la navigation' }).count() === 1, 'Paramètres du site : navigation absente');
+    check(await page.locator('astra-parametres-du-site .astra-param-niveau').count() === 5, 'Paramètres du site : niveaux des jauges absents (Seuils et règles)');
     // Historique : un point de restauration se crée et apparaît dans la liste ; le journal des réglages est affiché.
     await page.goto(base + '/bpm-astra/reglages/historique', { waitUntil: 'networkidle' });
     await page.locator('astra-reglages-historique .astra-historique-journal').waitFor();

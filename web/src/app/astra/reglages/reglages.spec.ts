@@ -4,6 +4,8 @@ import { of } from 'rxjs';
 import { Api } from '../../core/api.service';
 import { FigureLabels } from '../../core/figure-labels';
 import { NumberFormatsService } from '../../core/number-formats';
+import { SeuilsService } from '../../core/seuils';
+import { erreurDesJauges, genreDuReglage } from '../reglage-du-site/parametres-du-site';
 import { CalculDeBase } from '../../core/models';
 import { REGLAGES_PAGES, REGLAGES_URL, reglagesUrl } from '../../platform/reglage-du-site';
 import { SITE_SECTIONS } from '../../platform/sections';
@@ -96,6 +98,7 @@ describe('section Réglages', () => {
   });
 });
 
+const seuilsService = { load: vi.fn(async () => null) };
 async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
   const api = {
     calculsDeBase: vi.fn(async () => ({ period: { key: '2026-11', label: 'Novembre 2026' }, calculs: CALCULS, functions: [], references: [] })),
@@ -118,6 +121,7 @@ async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
       { provide: Api, useValue: api },
       { provide: FigureLabels, useValue: { refresh: vi.fn(async () => undefined) } },
       { provide: NumberFormatsService, useValue: { load: vi.fn(async () => null) } },
+      { provide: SeuilsService, useValue: seuilsService },
       { provide: ActivatedRoute, useValue: { data: of({ reglage }), snapshot: { data: { reglage } } } },
     ],
   });
@@ -216,6 +220,40 @@ describe('cadre des pages Réglages', () => {
     expect(colonnes[1].textContent).toContain('2 portée(s) réglée(s)');
     expect(colonnes[1].textContent).toContain('2 libellé(s) de page renommé(s)');
     expect(colonnes[1].querySelector('button')).toBeNull();
+  });
+
+  it('Seuils et règles : les niveaux des jauges et les seuils entiers se règlent, puis le site les relit', async () => {
+    expect(['calendrier.noyau', 'seuil.jauges', 'seuil.meteo.orage', 'users.types'].map(genreDuReglage)).toEqual(['calendrier', 'jauges', 'entier', 'users.types']);
+    expect(erreurDesJauges({ mid: 50, high: 75, near: 90 })).toBeNull();
+    expect(erreurDesJauges({ mid: 80, high: 75, near: 90 })).toContain('dépasser');
+    expect(erreurDesJauges({ mid: 0, high: 75, near: 90 })).toContain('entre 1 et 100');
+    const setParameter = vi.fn(async () => ({}));
+    seuilsService.load.mockClear();
+    const { root, fixture } = await ouvrir('parametres', {
+      adminParameters: vi.fn(async () => [
+        param('seuil.jauges', { mid: 50, high: 75, near: 90 }),
+        { ...param('seuil.meteo.orage', 2), type: 'integer', unit: 'signaux', min: 1, max: 10 },
+      ]),
+      setParameter,
+    });
+    const colonnes = [...root.querySelectorAll('astra-parametres-du-site .astra-reglages-colonne')];
+    expect(colonnes[0].textContent).toContain('Seuils et règles');
+    expect(root.querySelectorAll('.astra-param-niveau').length).toBe(5);
+    const haut = root.querySelector<HTMLInputElement>('#jauge-mid')!;
+    haut.value = '80';
+    haut.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('dépasser');
+    haut.value = '40';
+    haut.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const article = root.querySelector('[aria-label="seuil.jauges"]')!;
+    (article.querySelector('.btn-primary') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(setParameter).toHaveBeenCalledWith('seuil.jauges', { value: { mid: 40, high: 75, near: 90 }, expectedRevision: 0 });
+    expect(seuilsService.load).toHaveBeenCalled();
+    expect(root.querySelector('#seuil-seuil\\.meteo\\.orage')?.getAttribute('max')).toBe('10');
+    expect(root.textContent).toContain('De 1 à 10 signaux');
   });
 });
 

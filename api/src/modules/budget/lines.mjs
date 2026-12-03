@@ -104,23 +104,24 @@ export function budgetLines(state, budgetIds, { from, to, by = 'planned' }) {
  * @param realized lignes `by: 'realized'` de la période ; @param planned lignes `by: 'planned'` de la période.
  */
 /**
- * Niveaux de consommation d'un plafond [P] (part du plafond engagée) : seule source des seuils, lus par les pages
- * pour colorer leurs jauges (moins de 50 % vert, 50 à 75 % bleu, 75 à 90 % jaune, 90 à 100 % orange, au-delà rouge).
+ * Niveaux de consommation d'un plafond [P] (part du plafond engagée) : valeurs d'origine du réglage `seuil.jauges`
+ * (socle/seuils.mjs), qui colore toutes les jauges du site (moins de 50 % vert, 50 à 75 % bleu, 75 à 90 % jaune, 90 à
+ * 100 % orange, au-delà rouge). Les lectures passent les niveaux réglés ; ces valeurs ne servent qu'à défaut.
  * Au-delà de 100 %, le plafond est dépassé : ce n'est pas un seuil, c'est la définition du dépassement.
  */
 export const CAP_LEVEL_PCT = Object.freeze({ mid: 50, high: 75, near: 90 });
-/** Seuil d'approche d'un plafond [P] : à partir de 90 % engagés (zone orange), le poste est « proche du plafond ». */
+/** Seuil d'approche d'un plafond [P] d'origine : à partir de 90 % engagés (zone orange), « proche du plafond ». */
 export const NEAR_CAP_USED_PCT = CAP_LEVEL_PCT.near;
-export const isNearCap = (capCents, engagedCents) => capCents !== null && capCents > 0 && engagedCents <= capCents && (engagedCents / capCents) * 100 >= NEAR_CAP_USED_PCT;
+export const isNearCap = (capCents, engagedCents, levels = CAP_LEVEL_PCT) => capCents !== null && capCents > 0 && engagedCents <= capCents && (engagedCents / capCents) * 100 >= levels.near;
 /** Niveau d'un plafond : none (sans plafond), low, mid, high, near (100 % compris) ou over (dépassé). */
-export function capLevelOf(capCents, engagedCents) {
+export function capLevelOf(capCents, engagedCents, levels = CAP_LEVEL_PCT) {
   if (capCents === null || capCents === undefined || capCents <= 0) return 'none';
   if (engagedCents > capCents) return 'over';
   const used = (engagedCents / capCents) * 100;
-  return used >= CAP_LEVEL_PCT.near ? 'near' : used >= CAP_LEVEL_PCT.high ? 'high' : used >= CAP_LEVEL_PCT.mid ? 'mid' : 'low';
+  return used >= levels.near ? 'near' : used >= levels.high ? 'high' : used >= levels.mid ? 'mid' : 'low';
 }
 
-export function capReport({ centers, caps = {}, categories = [], realized, planned, withLines = false }) {
+export function capReport({ centers, caps = {}, categories = [], realized, planned, withLines = false, levels = CAP_LEVEL_PCT }) {
   const refOf = (l) => l.costCenterId ?? STD + l.standardCostCenter;
   const charges = (ls) => ls.filter((l) => l.direction === 'charge');
   const measure = (match, capCents) => {
@@ -149,8 +150,8 @@ export function capReport({ centers, caps = {}, categories = [], realized, plann
       over: cap !== null && engagedCents > cap,
       // Dépassement constaté : la part des charges déjà payées au-delà du plafond (fait du cycle, jamais bloquant).
       paidOverCents: cap === null ? 0 : Math.max(0, paidCents - cap),
-      near: isNearCap(cap, engagedCents),
-      level: capLevelOf(cap, engagedCents),
+      near: isNearCap(cap, engagedCents, levels),
+      level: capLevelOf(cap, engagedCents, levels),
       lineCount: charges(realized).filter(match).length + charges(planned).filter((l) => !l.settled && match(l)).length,
     };
   };
@@ -172,6 +173,7 @@ export function capReport({ centers, caps = {}, categories = [], realized, plann
     centers: centerRows,
     categories: categoryRows,
     overCount: overCenters.length + overCategories.length,
+    levels,
     alerts: [
       ...overCenters.map((r) => ({ level: 'center', ref: r.ref, id: null, label: r.label, capCents: r.capCents, engagedCents: r.engagedCents, overCents: -r.marginCents })),
       ...overCategories.map((r) => ({ level: 'category', ref: r.costCenterRef, id: r.id, label: r.label, capCents: r.capCents, engagedCents: r.engagedCents, overCents: -r.marginCents })),

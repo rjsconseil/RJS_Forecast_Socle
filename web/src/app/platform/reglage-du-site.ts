@@ -18,7 +18,7 @@ export const REGLAGE_DU_SITE_ONGLETS: OngletReglage[] = [
   { slug: '', label: 'Vue d’ensemble', role: 'Ce que réunit le réglage du site.', pret: true },
   { slug: 'calculs', label: 'Calculs de base', role: 'Tous les calculs du site, rangés par famille : leur nom, leur source, leur formule avec les données sources, et leurs occurrences (les pages qui les affichent, les calculs qui les reprennent).', pret: true },
   { slug: 'formats', label: 'Formats', role: 'Comment tout le site écrit ses montants (tableaux et saisies, grandes cartes et projections) et ses pourcentages.', pret: true },
-  { slug: 'parametres', label: 'Paramètres du site', role: 'Les autres réglages du grand noyau : types de profil, verrou du cycle suivant, sections du tableau de bord et calendriers.', pret: true },
+  { slug: 'parametres', label: 'Paramètres du site', role: 'Les autres réglages du grand noyau : types de profil, verrou du cycle suivant, sections du tableau de bord, calendriers, navigation, seuils et règles de décision.', pret: true },
   { slug: 'listes', label: 'Listes standard', role: 'Les postes standard proposés à tous les profils et les postes dont les dépenses sont indispensables, tenus ici pour tout le site.', pret: true },
 ];
 
@@ -47,7 +47,7 @@ export interface PageReglages {
 export const REGLAGES_PAGES: readonly PageReglages[] = [
   { slug: 'calculs', label: 'Calculs de base', lead: 'Tous les calculs du site : leur nom, leur source, leur formule et partout où ils apparaissent.' },
   { slug: 'formats', label: 'Formats et listes', lead: 'Comment tout le site écrit ses chiffres, et les listes qu’il propose partout.' },
-  { slug: 'parametres', label: 'Paramètres du site', lead: 'Les autres réglages communs : profils, cycles, tableau de bord, calendriers et navigation.' },
+  { slug: 'parametres', label: 'Paramètres du site', lead: 'Les autres réglages communs : profils, cycles, tableau de bord, calendriers, navigation, seuils et règles.' },
   { slug: 'historique', label: 'Historique', lead: 'Qui a changé quel réglage et quand, et les points de restauration pour revenir en arrière.' },
 ];
 
