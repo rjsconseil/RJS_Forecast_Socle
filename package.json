@@ -29,6 +29,7 @@
     "styles:extract": "node scripts/styles-extract.mjs",
     "styles:order": "node e2e/styles-order-check.mjs",
     "api:check": "node scripts/api-check.mjs",
+    "controle:calculs": "node scripts/controle-calculs.mjs",
     "contrat": "node scripts/contrat-socle.mjs",
     "mode": "node scripts/mode-pr.mjs",
     "fixtures:web": "node api/scripts/web-fixtures.mjs",

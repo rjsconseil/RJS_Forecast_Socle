@@ -1,0 +1,69 @@
+// Contrôle des calculs à l'écran (scripts/controle-calculs.mjs) : chaque chiffre affiché est lu tel quel, tiré du
+// registre, ou calculé par l'écran. Le nombre de calculs à l'écran ne peut que baisser (plafond).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { classifyOperand, hasAmountArithmetic, memberDefinition, pipedOperands, scan } from '../src/socle/calc/controle-ecrans.mjs';
+import { verify } from '../../scripts/controle-calculs.mjs';
+import { makeSocle } from './helpers.mjs';
+
+test('contrôle des calculs : la valeur passée à chaque format de chiffre', () => {
+  assert.deepEqual(pipedOperands(' o.amountCents | cents '), [{ pipe: 'cents', operand: 'o.amountCents' }]);
+  assert.deepEqual(pipedOperands(" d.current?.targetCents ?? null | cents:'carte' "), [{ pipe: 'cents', operand: 'd.current?.targetCents ?? null' }]);
+  assert.deepEqual(pipedOperands(" o.x === null ? 'Non' : 'Réalisé ' + (o.realizedAmount | euros) "), [{ pipe: 'euros', operand: 'o.realizedAmount' }]);
+  assert.deepEqual(pipedOperands(" a || b | pct "), [{ pipe: 'pct', operand: 'a || b' }]);
+  assert.deepEqual(pipedOperands(" 'bpm.revenus' | chiffre "), [], 'le nom d’un chiffre n’est pas un chiffre affiché');
+});
+
+test('contrôle des calculs : lu tel quel, tiré du registre, ou calculé par l’écran', () => {
+  const code = `
+    class X {
+      protected readonly total = computed(() => this.rows().reduce((s, r) => s + r.amountCents, 0));
+      protected readonly picked = computed(() => this.data()?.selected ?? null);
+      protected readonly data = signal(null);
+      amountOf(l) { return l.realizedCents ?? l.amountCents; }
+      gapOf(l) { return l.capCents - l.engagedCents; }
+    }`;
+  const kind = (o, pipe = 'cents') => classifyOperand(o, pipe, code).kind;
+  assert.equal(kind('o.amountCents'), 'brut');
+  assert.equal(classifyOperand('f.totals.paidCents', 'cents', code).field, 'paidCents');
+  assert.equal(kind('data()?.totals?.paidCents ?? 0'), 'brut');
+  assert.equal(kind('p.rows.at(-1)?.realCents ?? null'), 'brut', 'un indice négatif n’est pas un calcul');
+  assert.equal(kind('(gain >= 0 ? gain : -gain)'), 'brut');
+  assert.equal(kind('c.evaluation.value', 'pct'), 'registre');
+  assert.equal(kind('c.value', 'figureValue'), 'registre');
+  assert.equal(kind('(a.contributionCents ?? 0) + (a.extraCents ?? 0)'), 'calcul');
+  assert.equal(kind('total()'), 'calcul');
+  assert.equal(kind('picked()'), 'brut');
+  assert.equal(kind('data()'), 'brut');
+  assert.equal(kind('amountOf(l)'), 'brut');
+  assert.equal(kind('gapOf(l)'), 'calcul');
+  assert.equal(kind('formatOf(l)'), 'brut', 'une fonction partagée du site n’est pas suivie');
+  assert.equal(memberDefinition(code, 'total').kind, 'computed');
+  assert.equal(memberDefinition(code, 'gapOf').kind, 'méthode');
+});
+
+test('contrôle des calculs : une opération sur un montant, pas sur un indice ni dans une chaîne', () => {
+  assert.equal(hasAmountArithmetic('return a.capCents - a.engagedCents;'), true);
+  assert.equal(hasAmountArithmetic('Math.round(v * 100)'), true);
+  assert.equal(hasAmountArithmetic('list.reduce((s, x) => s + x, 0)'), true);
+  assert.equal(hasAmountArithmetic('return this.items()[i + 1];'), false);
+  assert.equal(hasAmountArithmetic("return 'total - ' + name;"), false);
+  assert.equal(hasAmountArithmetic('() => this.data()?.amountCents'), false);
+});
+
+test('contrôle des calculs : le site reste sous le plafond des calculs à l’écran', () => {
+  const report = scan();
+  const { problems, ceiling, calculs } = verify(report);
+  assert.deepEqual(problems, []);
+  assert.ok(calculs <= ceiling);
+  assert.ok(report.totaux.ecrans > 20 && report.totaux.affichages > 200, 'le contrôle voit les écrans du site');
+  for (const e of report.ecrans) assert.equal(e.affichages, e.registre + e.bruts + e.calculs, e.composant);
+});
+
+test('contrôle des calculs : servi par l’API pour Réglages › Calculs de base', async () => {
+  const { socle } = await makeSocle();
+  const r = socle.modules.administration.controleEcrans();
+  assert.deepEqual(r, scan());
+  assert.equal(scan('/nulle-part'), null, 'sans les sources du site, pas de rapport');
+  assert.ok(r.champs.length > 0 && r.champs.every((c) => c.occurrences >= 1 && c.ecrans.length >= 1));
+});

@@ -3,6 +3,24 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Réglages › Calculs de base, champs bruts et contrôle des calculs à l'écran — 3 décembre 2026
+
+Évolution en **mode socle** (section technique Réglages).
+- **Contrôle des calculs à l'écran** (`api/src/socle/calc/controle-ecrans.mjs`) : il lit les sources du site et range
+  chaque chiffre affiché (passé à un format de montant, de %, d'heures, ou suivi d'un « % » / « € » écrit à la main) :
+  tiré du **registre** des calculs, **lu tel quel** (champ fourni par le serveur), ou **calculé à l'écran** (opération
+  sur un montant dans le gabarit, ou dans le computed / la fonction qui fournit la valeur). Relevé du jour :
+  56 écrans, 396 chiffres, 14 calculés à l'écran, conformité 96,5 %.
+- **Réglages › Calculs de base**, en bas de page : les **champs bruts** affichés tels quels (nombre d'affichages et
+  écrans qui les montrent) et le **contrôle des écrans** (pour chaque page ou bloc : chiffres du registre, lus tels
+  quels, calculés à l'écran avec le calcul repéré, chiffres sans format du site, conformité). Deux chiffres de plus
+  dans la bande (conformité des écrans, champs bruts) ; la recherche filtre aussi les champs et les écrans.
+- API : `GET /api/admin/controle-ecrans` (réservée à l'administration, comme toutes les routes `/api/admin`).
+- **Garde-fou** : `npm run controle:calculs -- --verifier` (dans la CI) échoue si le nombre de chiffres calculés à
+  l'écran dépasse le plafond (`scripts/controle-calculs-plafond.json`, 14 aujourd'hui) : il ne peut que baisser.
+  `npm run controle:calculs` liste les calculs repérés ; `-- --abaisser` abaisse le plafond (PR en mode socle).
+- Photo du contrat du grand noyau mise à jour (types `ControleEcrans`, `EcranControle`, `ChampBrut`, `CalculALEcran`, une route).
+
 ## Grand noyau (socle) : Réglages › Historique, journal des réglages et points de restauration — 3 décembre 2026
 
 Évolution en **mode socle** (section technique Réglages).

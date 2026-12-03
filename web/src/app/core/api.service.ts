@@ -7,6 +7,7 @@ import {
   CostCenter,
   EffectiveParameter,
   CalculsDeBase,
+  ControleEcrans,
   FigureEvaluation,
   JournalEntry,
   MetricCatalog,
@@ -310,6 +311,10 @@ export class Api {
   /** Calculs repris plus d'une fois dans le site, évalués sur la période (par défaut : la période en cours). */
   calculsDeBase(periodKey?: string) {
     return this.get<CalculsDeBase>('/api/admin/calculs-de-base' + (periodKey ? `?period=${encodeURIComponent(periodKey)}` : ''));
+  }
+  /** Provenance des chiffres de chaque écran : registre, lus tels quels, calculés à l'écran ; champs bruts affichés. */
+  controleEcrans() {
+    return this.get<ControleEcrans>('/api/admin/controle-ecrans');
   }
   metricCatalog() {
     return this.get<MetricCatalog>('/api/admin/metrics');

@@ -18,6 +18,7 @@
         "budgets: () => Promise<BudgetObject[]>",
         "calculsDeBase: (periodKey?: string) => Promise<CalculsDeBase>",
         "changeTaskStatus: (id: string, status: TaskStatus, expectedRevision: number) => Promise<TaskMutationResult>",
+        "controleEcrans: () => Promise<ControleEcrans>",
         "createBudgetOperation: (body: { requestKey: string; budgetId: string; direction: \"income\" | \"charge\"; label: string; amount: number; date: string; status: \"planned\" | \"realized\"; costCenterRef: string; realizedAmount?: number; realizedDate?: string; }) => Promise<{ replayed: boolean; operation: Operation; }>",
         "createProject: (body: object) => Promise<ProjectDetail>",
         "createSettingsSnapshot: (body: { label: string; note?: string; }) => Promise<{ written: boolean; snapshot: { id: string; }; }>",
@@ -117,6 +118,13 @@
         "userId: string"
       ]
     },
+    "CalculALEcran": {
+      "type": [
+        "expression: string",
+        "format: string | null",
+        "raison: string"
+      ]
+    },
     "CalculDeBase": {
       "type": [
         "decimals: number",
@@ -174,6 +182,13 @@
       ],
       "statique": []
     },
+    "ChampBrut": {
+      "type": [
+        "champ: string",
+        "ecrans: string[]",
+        "occurrences: number"
+      ]
+    },
     "ClosingPreview": {
       "type": [
         "capitalizationDate: string",
@@ -215,6 +230,14 @@
     },
     "COLUMNS": {
       "valeur": "{ id: TaskStatus; label: string; }[]"
+    },
+    "ControleEcrans": {
+      "type": [
+        "champs: ChampBrut[]",
+        "ecrans: EcranControle[]",
+        "formats: string[]",
+        "totaux: { ecrans: number; ecransConformes: number; affichages: number; registre: number; bruts: number; calculs: number; sansFormat: number; conformite: number; champs: number; }"
+      ]
     },
     "CoreProject": {
       "type": [
@@ -276,6 +299,21 @@
     },
     "Direction": {
       "type": "Direction"
+    },
+    "EcranControle": {
+      "type": [
+        "affichages: number",
+        "bruts: number",
+        "calculs: number",
+        "composant: string",
+        "conformite: number",
+        "detailCalculs: CalculALEcran[]",
+        "detailSansFormat: string[]",
+        "fichier: string",
+        "registre: number",
+        "sansFormat: number",
+        "titre: string | null"
+      ]
     },
     "EffectiveParameter": {
       "type": [
