@@ -348,6 +348,9 @@
         "patrimoineId?: string | null | undefined"
       ]
     },
+    "epargneAtteinte": {
+      "valeur": "(resultCents: number, targetCents: number) => boolean"
+    },
     "euros": {
       "valeur": "(value: number | null | undefined, style?: AmountStyle) => string"
     },
@@ -800,6 +803,19 @@
         "toDefault: boolean"
       ]
     },
+    "seuils": {
+      "valeur": "() => Seuils"
+    },
+    "Seuils": {
+      "type": [
+        "epargneAtteinte: number",
+        "horizonObjectifs: number",
+        "horizonPrevisions: number",
+        "jauges: { mid: number; high: number; near: number; }",
+        "meteoOrage: number",
+        "retardEcart: number"
+      ]
+    },
     "shortDate": {
       "valeur": "(value: string | null | undefined) => string"
     },
@@ -933,6 +949,9 @@
     },
     "tone": {
       "valeur": "(value: number | null | undefined) => \"pos\" | \"neg\" | \"zero\" | \"unknown\""
+    },
+    "toneDeConsommation": {
+      "valeur": "(usedPct: number) => \"n1\" | \"n2\" | \"n3\" | \"n4\""
     },
     "UserBundleResult": {
       "type": [
