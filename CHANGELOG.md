@@ -3,6 +3,23 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : couleurs des niveaux, des sections et du calendrier réglables, contrôle des couleurs — 3 décembre 2026
+
+Évolution en **mode socle**, chantier 3 du plan « pilotage total par Réglages ».
+- **Trois nouvelles palettes** à côté des couleurs des signaux (`api/src/socle/seuils.mjs`, groupe « Couleurs ») :
+  `couleur.jauges` (bas, moyen, haut, proche du plafond, dépassé → jetons `--cap-*`), `couleur.sections` (Mon
+  quotidien, Mes projets, Mon budget, Patrimoine, Cycles → teinte de section, nuances déduites par `color-mix`, menu,
+  jetons `--teinte-*`) et `couleur.calendrier` (positif, négatif, neutre → `--cal-state-*`). Chaque couleur :
+  « #rrggbb » ou vide (couleur d'origine du thème).
+- **Site** : `core/seuils.ts` décrit les palettes (`PALETTES`, couleurs d'origine, jetons colorés) et pose une seule
+  feuille pour tout le site (`feuilleDuSite`) ; Réglages › Paramètres du site montre un éditeur de couleurs par
+  palette (deux familles : signaux et jauges, sections et calendrier).
+- **Jetons de teinte** `--teinte-<section>` disponibles partout ; le journal de clôture les utilise au lieu de couleurs
+  en dur.
+- **Garde-fou** `npm run controle:couleurs -- --verifier` (CI) : les couleurs écrites en dur (#rrggbb, rgb(), hsl())
+  hors d'une définition de jeton et hors des fichiers de jetons ne peuvent que baisser (plafond 592,
+  `scripts/controle-couleurs-plafond.json`, `-- --abaisser`).
+
 ## Grand noyau (socle) : droits par famille sur les réglages, journal des réglages en table — 3 décembre 2026
 
 Évolution en **mode socle**, chantier 2 du plan « pilotage total par Réglages ».

@@ -10,7 +10,10 @@ test('seuils : valeurs d’origine, réglage global, garde-fous des jauges et re
   const { socle, reload } = await makeSocle();
   const admin = socle.modules.administration;
   const seuils = () => admin.seuils({}).seuils;
-  assert.deepEqual(seuils(), { jauges: { mid: 50, high: 75, near: 90 }, meteoOrage: 2, horizonPrevisions: 30, horizonObjectifs: 365, retardEcart: 25, epargneAtteinte: 100, couleurs: { succes: '', attention: '', danger: '' } });
+  assert.deepEqual(seuils(), { jauges: { mid: 50, high: 75, near: 90 }, meteoOrage: 2, horizonPrevisions: 30, horizonObjectifs: 365, retardEcart: 25, epargneAtteinte: 100, couleurs: { succes: '', attention: '', danger: '' },
+    couleursJauges: { bas: '', moyen: '', haut: '', proche: '', depasse: '' },
+    couleursSections: { quotidien: '', projets: '', budget: '', patrimoine: '', cycles: '' },
+    couleursCalendrier: { positif: '', negatif: '', neutre: '' } });
   const rev = (k) => admin.seuils({}).parameters.find((p) => p.key === k).revision;
 
   await rejects(admin.setParameter('seuil.jauges', { value: { mid: 80, high: 75, near: 90 }, expectedRevision: 0 }), 'VALIDATION');
@@ -61,4 +64,31 @@ test('couleurs des signaux : « #rrggbb » ou rien (couleur d’origine), régl�
   await rejects(admin.setParameter('couleur.signaux', { value: { succes: '#12345', attention: '', danger: '' }, expectedRevision: 0 }), 'VALIDATION');
   await admin.setParameter('couleur.signaux', { value: { succes: '#0a7f5a', attention: '', danger: '#C0392B' }, expectedRevision: 0 });
   assert.deepEqual(admin.seuils({}).seuils.couleurs, { succes: '#0a7f5a', attention: '', danger: '#C0392B' });
+});
+
+test('couleurs des niveaux, des sections et du calendrier : chaque palette se règle, couleur par couleur', async () => {
+  const { socle } = await makeSocle();
+  const admin = socle.modules.administration;
+  for (const [key, champs] of [['couleur.jauges', ['bas', 'moyen', 'haut', 'proche', 'depasse']], ['couleur.sections', ['quotidien', 'projets', 'budget', 'patrimoine', 'cycles']], ['couleur.calendrier', ['positif', 'negatif', 'neutre']]]) {
+    const vide = Object.fromEntries(champs.map((c) => [c, '']));
+    await rejects(admin.setParameter(key, { value: { ...vide, [champs[0]]: 'bleu' }, expectedRevision: 0 }), 'VALIDATION');
+    await rejects(admin.setParameter(key, { value: { [champs[0]]: '' }, expectedRevision: 0 }), 'VALIDATION');
+    await admin.setParameter(key, { value: { ...vide, [champs[1]]: '#1A2B3C' }, expectedRevision: 0 });
+    assert.equal(socle.parameters.effective(socle.stateOf({}), key).group, 'Couleurs');
+  }
+  const s = admin.seuils({}).seuils;
+  assert.equal(s.couleursJauges.moyen, '#1A2B3C');
+  assert.equal(s.couleursSections.projets, '#1A2B3C');
+  assert.equal(s.couleursCalendrier.negatif, '#1A2B3C');
+});
+
+test('contrôle des couleurs : aucune couleur écrite en dur hors des jetons au-delà du plafond', async () => {
+  const { releveCouleurs, verifier, plafond } = await import('../../scripts/controle-couleurs.mjs');
+  const releve = releveCouleurs();
+  assert.deepEqual(verifier(releve), []);
+  assert.ok(releve.length <= plafond());
+  assert.ok(!releve.some((r) => r.fichier === 'web/src/app/core/seuils.ts'), 'les palettes d’origine ne sont pas comptées');
+  assert.ok(!releve.some((r) => r.fichier === 'web/src/app/bpm/life/closing-journal.ts' && /data-part/.test(r.code)), 'les teintes de section passent par leurs jetons');
+  assert.ok(!releve.some((r) => /^\s*--[\w-]+\s*:/.test(r.code)), 'une définition de jeton n’est pas comptée');
+  assert.match(verifier([...releve, ...Array.from({ length: plafond() + 1 - releve.length }, () => ({}))])[0], /plus que le plafond/);
 });

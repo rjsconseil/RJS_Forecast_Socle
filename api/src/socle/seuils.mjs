@@ -16,14 +16,28 @@ export function validateJauges(v) {
 }
 
 export const COULEURS_PARAMETER = 'couleur.signaux';
-const SIGNAUX = ['succes', 'attention', 'danger'];
 
-/** Couleurs des signaux : pour chacun, « #rrggbb » ou vide (couleur d'origine du thème, claire ou sombre). */
-export function validateCouleurs(v) {
-  const ok = v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === SIGNAUX.length
-    && SIGNAUX.every((k) => v[k] === '' || (typeof v[k] === 'string' && /^#[0-9a-f]{6}$/i.test(v[k])));
-  if (!ok) fail('VALIDATION', 'Couleurs des signaux : pour succès, attention et danger, une couleur « #rrggbb » ou rien (couleur d’origine).', { field: 'value' });
-}
+/**
+ * Palettes de couleurs réglables pour tout le site : pour chaque couleur, « #rrggbb » ou vide (couleur d'origine du
+ * thème, claire ou sombre). Le site les pose sur ses jetons de style (core/seuils.ts) ; le contrôle des couleurs
+ * (`npm run controle:couleurs`) empêche les couleurs écrites en dur hors des jetons.
+ */
+export const PALETTES = {
+  signaux: { label: 'Couleurs des signaux', noms: 'succès, attention et danger', champs: ['succes', 'attention', 'danger'] },
+  jauges: { label: 'Couleurs des niveaux des jauges', noms: 'bas, moyen, haut, proche et dépassé', champs: ['bas', 'moyen', 'haut', 'proche', 'depasse'] },
+  sections: { label: 'Couleurs des sections', noms: 'Mon quotidien, Mes projets, Mon budget, Patrimoine et Cycles', champs: ['quotidien', 'projets', 'budget', 'patrimoine', 'cycles'] },
+  calendrier: { label: 'Couleurs du calendrier', noms: 'positif, négatif et neutre', champs: ['positif', 'negatif', 'neutre'] },
+};
+const vide = (palette) => Object.fromEntries(PALETTES[palette].champs.map((c) => [c, '']));
+
+/** Valide une palette : chacune de ses couleurs, « #rrggbb » ou rien. */
+export const validatePalette = (palette) => (v) => {
+  const { label, noms, champs } = PALETTES[palette];
+  const ok = v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === champs.length
+    && champs.every((k) => v[k] === '' || (typeof v[k] === 'string' && /^#[0-9a-f]{6}$/i.test(v[k])));
+  if (!ok) fail('VALIDATION', `${label} : pour ${noms}, une couleur « #rrggbb » ou rien (couleur d’origine).`, { field: 'value' });
+};
+export const validateCouleurs = validatePalette('signaux');
 
 export const SEUIL_PARAMETERS = [
   { key: JAUGES_PARAMETER, field: 'jauges', type: 'object', default: { mid: 50, high: 75, near: 90 }, validate: validateJauges, unit: '%',
@@ -47,6 +61,15 @@ export const SEUIL_PARAMETERS = [
   { key: COULEURS_PARAMETER, field: 'couleurs', type: 'object', default: { succes: '', attention: '', danger: '' }, validate: validateCouleurs, group: 'Couleurs des signaux',
     label: 'Couleurs des signaux',
     description: 'Couleur du texte et des marques de chaque signal dans tout le site : succès (vert), attention (jaune-orangé), danger (rouge). Sans couleur choisie, chaque thème (clair ou sombre) garde la sienne.' },
+  { key: 'couleur.jauges', field: 'couleursJauges', type: 'object', default: vide('jauges'), validate: validatePalette('jauges'), group: 'Couleurs',
+    label: 'Couleurs des niveaux des jauges',
+    description: 'Couleur de chaque niveau d’une jauge (plafonds, clôture, postes) : bas (vert), moyen (bleu), haut (jaune), proche du plafond (orange), dépassé (rouge). Sans couleur choisie, chaque thème garde la sienne.' },
+  { key: 'couleur.sections', field: 'couleursSections', type: 'object', default: vide('sections'), validate: validatePalette('sections'), group: 'Couleurs',
+    label: 'Couleurs des sections',
+    description: 'Teinte de chaque section du site (menu, bandeau, liens, fonds légers) : Mon quotidien, Mes projets, Mon budget, Patrimoine et Cycles. Les nuances (survol, fond, filet) se déduisent de la couleur choisie.' },
+  { key: 'couleur.calendrier', field: 'couleursCalendrier', type: 'object', default: vide('calendrier'), validate: validatePalette('calendrier'), group: 'Couleurs',
+    label: 'Couleurs du calendrier',
+    description: 'Couleurs d’état du calendrier : positif (gain, solde positif), négatif (dépassement, solde négatif) et neutre (jour courant, repères). Elles priment sur le style choisi pour le calendrier.' },
 ];
 
 export function registerSeuils(parameters) {

@@ -56,9 +56,9 @@ export function whenOf(at: string) {
     .jn-note { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--j-soft); color: var(--j-muted); font-size: 12px; line-height: 1.5; }
     .jn-categories { display: grid; gap: 8px; }
     .jn-category { --part: var(--j-muted); border: 1px solid var(--j-line); border-radius: 10px; background: var(--j-surface); box-shadow: inset 3px 0 0 var(--part); }
-    .jn-category[data-part='quotidien'] { --part: #0d7a5f; }
-    .jn-category[data-part='projets'] { --part: #2f5bd0; }
-    .jn-category[data-part='patrimoine'] { --part: #8f5e00; }
+    .jn-category[data-part='quotidien'] { --part: var(--teinte-quotidien); }
+    .jn-category[data-part='projets'] { --part: var(--teinte-projets); }
+    .jn-category[data-part='patrimoine'] { --part: var(--teinte-patrimoine); }
     .jn-category > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 10px 14px; cursor: pointer; list-style: none; }
     .jn-category > summary::-webkit-details-marker { display: none; }
     .jn-category > summary::before { content: ''; flex: none; width: 7px; height: 7px; border: solid var(--j-muted); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
