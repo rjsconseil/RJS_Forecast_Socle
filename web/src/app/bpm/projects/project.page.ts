@@ -29,6 +29,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../ui/bpm-page-path';
 import { BpmRouterLink } from '../ui/bpm-router-link';
+import { listeDuSite } from '../../core/listes';
 import { Api, newRequestKey, toApiError } from '../../core/api.service';
 import { BpmApi } from '../data/bpm-api.service';
 import { BpmBudgetRef, RegisterLine } from '../data/bpm-models';
@@ -69,12 +70,12 @@ import { ProjectTaskFunding } from './project-task-funding';
 import { ProjectFocusInput, projectNextActionLabel, projectPageFocus } from './project-focus';
 
 const today = () => new Date().toISOString().slice(0, 10);
-const RETURN_CADENCES: { id: ReturnCadence; label: string }[] = [
-  { id: 'once', label: 'Ponctuel' },
-  { id: 'weekly', label: 'Hebdomadaire' },
-  { id: 'monthly', label: 'Mensuel' },
-  { id: 'yearly', label: 'Annuel' },
-];
+/** Cadences d'un retour au budget de vie : libellés de la liste système des cadences (Réglages › Formats et listes). */
+const CADENCES = listeDuSite<ReturnCadence>('recurrences.cadence');
+const RETURN_CADENCES: { readonly id: ReturnCadence; readonly label: string }[] = (['once', 'weekly', 'monthly', 'yearly'] as const).map((id) => ({
+  id,
+  get label() { return CADENCES[id] ?? id; },
+}));
 
 
 /**

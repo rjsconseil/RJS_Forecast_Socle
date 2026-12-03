@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : colonnes des tâches et cadences lues dans les listes système — 3 décembre 2026
+
+Évolution en **mode socle** (critère Listes de l'évaluation « socle piloté par Réglages ») : deux listes recopiées
+dans le site lisent désormais la liste système réglable au lieu de garder leurs propres libellés.
+- `COLUMNS` (colonnes des tableaux de tâches) : ordre fixé par le code, libellés de `taches.statut`.
+- Cadences des retours au budget de vie (fiche projet) : libellés de `recurrences.cadence` (« Ponctuelle »,
+  « Mensuelle »… comme partout ailleurs).
+
 ## Grand noyau (socle) : couleurs des signaux réglables et contrôle du pilotage — 3 décembre 2026
 
 Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critères Couleurs et Garde-fous).

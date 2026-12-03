@@ -237,7 +237,7 @@
       ]
     },
     "COLUMNS": {
-      "valeur": "{ id: TaskStatus; label: string; }[]"
+      "valeur": "{ readonly id: TaskStatus; readonly label: string; }[]"
     },
     "ControleEcrans": {
       "type": [
