@@ -3,6 +3,7 @@
  * (`ProjectSummary`, `TaskView`). Aucun chiffre financier n'est recalculé ici ; un projet financé le dit seulement.
  */
 import type { Priority, ProjectSummary, TaskStatus, TaskView } from '../../../platform/grand-noyau';
+import { seuils } from '../../../platform/grand-noyau';
 
 export type Health = 'done' | 'late' | 'watch' | 'ok' | 'idle';
 
@@ -87,7 +88,7 @@ function healthOf(p: ProjectSummary, tasks: TaskView[], today: string): { health
   if (due && v.completionPercent < 100) {
     const total = p.project.startDate ? daysBetween(p.project.startDate, due) : null;
     const elapsed = p.project.startDate ? daysBetween(p.project.startDate, today) : null;
-    if (total && total > 0 && elapsed !== null && elapsed >= 0 && elapsed / total * 100 - v.completionPercent > 25) {
+    if (total && total > 0 && elapsed !== null && elapsed >= 0 && elapsed / total * 100 - v.completionPercent > seuils().retardEcart) {
       return { health: 'watch', reason: `${Math.round(elapsed / total * 100)} % du temps écoulé pour ${v.completionPercent} % d'avancement.` };
     }
     if (daysBetween(today, due) <= 7) return { health: 'watch', reason: `Échéance dans ${daysBetween(today, due)} j.` };
