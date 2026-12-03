@@ -31,8 +31,8 @@ export function createBudgetViews(socle) {
   /** Résout la référence de centre : standard (`std:<clé>`) ou centre personnalisé (ID). */
   function costCenterFields(state, userId, ref, direction) {
     const center = costCentersOf(state, userId).find((c) => c.ref === ref);
-    if (!center) fail('REFERENCE_NOT_FOUND', 'Centre de coût inconnu pour ce user.', { field: 'costCenterRef', ref });
-    if (center.direction !== direction) fail('INCOMPATIBLE_REFERENCE', `Ce centre de coût concerne les ${center.direction === 'income' ? 'revenus' : 'charges'}.`, { field: 'costCenterRef' });
+    if (!center) fail('REFERENCE_NOT_FOUND', 'Poste inconnu pour ce user.', { field: 'costCenterRef', ref });
+    if (center.direction !== direction) fail('INCOMPATIBLE_REFERENCE', `Ce poste concerne les ${center.direction === 'income' ? 'revenus' : 'charges'}.`, { field: 'costCenterRef' });
     return center.standard ? { standardCostCenter: center.key, costCenterId: null } : { standardCostCenter: null, costCenterId: center.id };
   }
 
@@ -70,7 +70,7 @@ export function createBudgetViews(socle) {
     const k = om.owned(state, 'chargeCategory', categoryId, userId);
     if (k.archived) fail('FORBIDDEN_BY_RULE', `La catégorie « ${k.label} » est retirée : choisissez-en une autre.`, { field: 'categoryId' });
     if (direction !== 'charge') fail('INCOMPATIBLE_REFERENCE', 'Une catégorie de dépense ne concerne que les charges.', { field: 'categoryId' });
-    if (costCenterRef && costCenterRef !== k.costCenterRef) fail('INCOMPATIBLE_REFERENCE', `La catégorie « ${k.label} » appartient à un autre centre de coût.`, { field: 'categoryId' });
+    if (costCenterRef && costCenterRef !== k.costCenterRef) fail('INCOMPATIBLE_REFERENCE', `La catégorie « ${k.label} » appartient à un autre poste.`, { field: 'categoryId' });
     return k;
   }
 

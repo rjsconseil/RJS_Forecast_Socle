@@ -30,7 +30,7 @@ interface OperationForm {
         headingId="budget-test-title"
         kicker="Budget Management · Interface de test (niveau 2)"
         [title]="workspace()?.title ?? 'Budget — middleware'"
-        [lead]="workspace()?.lead ?? 'Lecture brute des Budgets, opérations et centres de coût du user actif. Les commandes appellent directement le middleware (hors parcours applicatif BPM).'"
+        [lead]="workspace()?.lead ?? 'Lecture brute des Budgets, opérations et postes du user actif. Les commandes appellent directement le middleware (hors parcours applicatif BPM).'"
         [chips]="chips()"
         [result]="createError() || realizeError() ? { message: (createError() ?? realizeError())!.message, tone: 'danger' } : created() ? { message: 'Opération créée. Le Budget sélectionné a été relu.', tone: 'success' } : null"
         toolsLabel="Commandes du middleware"
@@ -39,7 +39,7 @@ interface OperationForm {
         <ng-container heroActions>
         @if (!workspace()) {
           <a heroActions class="app-hero-action is-secondary" routerLink="/socle/budget/operations" [queryParams]="{ budget: selectedId() }">Gérer les opérations</a>
-          <a heroActions class="app-hero-action is-secondary" routerLink="/socle/budget/centres">Centres de coût</a>
+          <a heroActions class="app-hero-action is-secondary" routerLink="/socle/budget/centres">Postes</a>
         }
         </ng-container>
         @if (workspace()?.key === 'budget-operations') {
@@ -68,8 +68,8 @@ interface OperationForm {
           <div class="bw-manager-toolbar">
             <p>Choisissez un Budget, relisez ses valeurs enregistrées, puis testez les commandes du middleware.</p>
             <div class="bw-actions">
-              <a class="btn btn-secondary" routerLink="/socle/budget/centres">Centres de coût</a>
-              <a class="btn btn-primary" routerLink="/socle/budget/operations" [queryParams]="{ budget: selectedId() }">＋ Gérer les opérations</a>
+              <a class="btn btn-secondary" routerLink="/socle/budget/centres">Postes</a>
+              <a class="btn btn-primary" routerLink="/socle/budget/operations" [queryParams]="{ budget: selectedId() }">＋ Ouvrir les opérations</a>
             </div>
           </div>
 
@@ -269,7 +269,7 @@ interface OperationForm {
                     <input type="date" [value]="form().date" (input)="patch({ date: $any($event.target).value })" />
                   </label>
                   <label class="bw-manager-config-wide">
-                    <span>Centre de coût (costCenterRef)</span>
+                    <span>Poste (costCenterRef)</span>
                     <select [value]="form().costCenterRef" (change)="patch({ costCenterRef: $any($event.target).value })">
                       <option value="">— choisir —</option>
                       @for (c of centersForDirection(); track c.ref) {
@@ -296,7 +296,7 @@ interface OperationForm {
             <section class="bw-section" #centersSection aria-labelledby="budget-test-centers-title">
               <div class="bw-section-head">
                 <div>
-                  <h2 id="budget-test-centers-title">Centres de coût</h2>
+                  <h2 id="budget-test-centers-title">Postes</h2>
                   <p>Centres standards et centres propres au user, par sens.</p>
                 </div>
                 <strong class="bw-manager-count">{{ costCenters().length }}</strong>
@@ -318,7 +318,7 @@ interface OperationForm {
                   </div>
                 </article>
               } @empty {
-                <p class="budget-empty-copy">Aucun centre de coût.</p>
+                <p class="budget-empty-copy">Aucun poste.</p>
               }
             </section>
             }
@@ -358,7 +358,7 @@ export class BudgetTest {
     const s = this.selected();
     return [
       { label: 'Budgets', value: String(this.budgets().length) },
-      { label: 'Centres de coût', value: String(this.costCenters().length) },
+      { label: 'Postes', value: String(this.costCenters().length) },
       ...(s ? [{ label: 'Budget lu', value: s.budget.name }] : []),
     ];
   });

@@ -114,7 +114,7 @@ function reglement(id, libelle, sens, couleur, { occurrence }) {
     survol: [
       { libelle: 'Montant', champ: MONTANT_LIGNE, format: 'montantSigne' },
       { libelle: 'Statut', champ: 'status', valeurs: statuts },
-      { libelle: 'Centre de coût', champ: 'costCenterLabel', vide: 'Non classé' },
+      { libelle: 'Poste', champ: 'costCenterLabel', vide: 'Non classé' },
       BUDGET,
     ],
   };

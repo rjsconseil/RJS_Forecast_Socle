@@ -145,13 +145,13 @@ try {
     // (bandeau, barre de titre, onglets, bande de chiffres, colonne d'outils), en gris.
     const reglages = page.locator('.astra-nav-reglages a');
     const reglagesLabels = (await reglages.allTextContents()).map(t => t.trim());
-    check(JSON.stringify(reglagesLabels) === JSON.stringify(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Historique']), `Menu latéral : section Réglages « ${reglagesLabels.join(', ')} »`);
+    check(JSON.stringify(reglagesLabels) === JSON.stringify(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Vocabulaire', 'Historique']), `Menu latéral : section Réglages « ${reglagesLabels.join(', ')} »`);
     await reglages.first().click();
     await page.waitForURL('**/bpm-astra/reglages/calculs');
     await page.locator('astra-reglages h1').waitFor();
     check(await page.locator('astra-reglages h1').textContent() === 'Calculs de base', 'Réglages : titre de la page absent');
     check(await page.locator('astra-reglages .astra-part-band').count() === 1, 'Réglages : bandeau de section absent');
-    check(await page.locator('astra-reglages .astra-tabs a:not(.astra-tab-step)').count() === 4, 'Réglages : onglets des quatre pages absents');
+    check(await page.locator('astra-reglages .astra-tabs a:not(.astra-tab-step)').count() === 5, 'Réglages : onglets des cinq pages absents');
     check(await page.locator('.astra-nav').count() >= 1, 'Réglages : le menu latéral de BPM-Astra a disparu');
     const grey = await page.evaluate(() => getComputedStyle(document.querySelector('astra-reglages')).getPropertyValue('--astra-iris').trim());
     check(grey === '#5d6574', `Réglages : teinte ${grey} au lieu du gris`);
@@ -174,6 +174,12 @@ try {
     check(await page.locator('astra-parametres-du-site .astra-reglages-colonne').count() === 2, 'Paramètres du site : deux colonnes attendues');
     check(await page.locator('astra-parametres-du-site', { hasText: 'Présentation de la navigation' }).count() === 1, 'Paramètres du site : navigation absente');
     check(await page.locator('astra-parametres-du-site .astra-param-niveau').count() === 5, 'Paramètres du site : niveaux des jauges absents (Seuils et règles)');
+    // Vocabulaire : les mots du site à gauche, les verbes des boutons à droite, côte à côte.
+    await page.goto(base + '/bpm-astra/reglages/vocabulaire', { waitUntil: 'networkidle' });
+    await page.locator('astra-reglages-vocabulaire [data-mot="Poste"]').waitFor();
+    const vocCols = await page.locator('astra-reglages-vocabulaire .astra-reglages-colonne').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    check(vocCols.length === 2 && vocCols[0] === vocCols[1], `Vocabulaire : deux colonnes côte à côte attendues (${vocCols.join(', ')})`);
+    check(await page.locator('astra-reglages-vocabulaire [data-verbe="Ouvrir"]').count() === 1, 'Vocabulaire : verbe « Ouvrir » absent');
     // Historique : un point de restauration se crée et apparaît dans la liste ; le journal des réglages est affiché.
     await page.goto(base + '/bpm-astra/reglages/historique', { waitUntil: 'networkidle' });
     await page.locator('astra-reglages-historique .astra-historique-journal').waitFor();

@@ -8,6 +8,7 @@ import { ReglagesCalculsPage } from './calculs.page';
 import { ReglagesFormatsPage } from './formats.page';
 import { ReglagesParametresPage } from './parametres.page';
 import { ReglagesHistoriquePage } from './historique.page';
+import { ReglagesVocabulairePage } from './vocabulaire.page';
 
 /**
  * Section technique « Réglages » : le cadre commun de ses pages, au format des pages du site (comme Projets de la vie).
@@ -20,7 +21,7 @@ import { ReglagesHistoriquePage } from './historique.page';
 @Component({
   selector: 'astra-reglages',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesHistoriquePage],
+  imports: [RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage],
   providers: [ReglagesCadre],
   host: { 'data-part': 'reglages', 'data-titled': 'true' },
   template: `
@@ -68,6 +69,7 @@ import { ReglagesHistoriquePage } from './historique.page';
           @case ('calculs') { <astra-reglages-calculs /> }
           @case ('formats') { <astra-reglages-formats /> }
           @case ('parametres') { <astra-reglages-parametres /> }
+          @case ('vocabulaire') { <astra-reglages-vocabulaire /> }
           @case ('historique') { <astra-reglages-historique /> }
         }
       </div>

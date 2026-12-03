@@ -55,7 +55,8 @@
         "updateProject: (id: string, body: object) => Promise<ProjectDetail>",
         "updateTask: (id: string, body: object) => Promise<TaskMutationResult>",
         "userTypes: () => Promise<UserType[]>",
-        "users: () => Promise<TestUser[]>"
+        "users: () => Promise<TestUser[]>",
+        "vocabulaire: () => Promise<Vocabulaire>"
       ],
       "statique": []
     },
@@ -545,6 +546,14 @@
         "variables: number"
       ]
     },
+    "MotDuSite": {
+      "type": [
+        "definition: string",
+        "famille: string",
+        "mot: string",
+        "refuses: string[]"
+      ]
+    },
     "newRequestKey": {
       "valeur": "() => string"
     },
@@ -968,6 +977,21 @@
       "type": [
         "key: string",
         "label: string"
+      ]
+    },
+    "VerbeDuSite": {
+      "type": [
+        "ecartes: string[]",
+        "sens: string",
+        "verbe: string"
+      ]
+    },
+    "Vocabulaire": {
+      "type": [
+        "familles: string[]",
+        "mots: MotDuSite[]",
+        "parameters: { key: string; label: string; description: string | null; value: unknown; defaultValue: unknown; revision: number; origin: string; }[]",
+        "verbes: VerbeDuSite[]"
       ]
     }
   },

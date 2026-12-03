@@ -24,7 +24,7 @@ export default {
       label: "Types d'utilisateur",
       group: 'Utilisateurs',
       type: 'list',
-      description: '[P] Types proposés à la création. Le type conditionne les centres de coût standards.',
+      description: '[P] Types proposés à la création. Le type conditionne les postes standards.',
       default: [
         { key: 'individuel', label: 'Individuel' },
         { key: 'famille', label: 'Famille' },

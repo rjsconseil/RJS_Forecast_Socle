@@ -76,3 +76,9 @@ restent : ils nomment un lieu, pas un geste.
 
 Le lexique est aussi dans le code : `web/src/app/bpm/ui/lexicon.ts`. Un test refuse les verbes écartés
 dans les libellés d'action de BPM.
+
+Depuis le 3 décembre 2026, ce lexique est réglable pour tout le site dans **Réglages › Vocabulaire** : les mots
+de RJS_Forecast avec leur définition et les mots refusés à leur place (par exemple « centre de coût » pour
+« Poste »), et les verbes des boutons avec les verbes écartés (paramètres `vocabulaire.mots` et
+`vocabulaire.verbes`, `api/src/socle/vocabulaire.mjs`). `npm run vocabulaire -- --verifier` les cherche dans les
+sources du site à chaque contrôle.

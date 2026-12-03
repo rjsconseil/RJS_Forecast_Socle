@@ -70,6 +70,8 @@ jobs:
       # Chiffres calculés à l'écran (hors registre) : le rapport doit être à jour et leur nombre ne peut que baisser.
       - name: Contrôle des calculs à l'écran
         run: npm run controle:calculs -- --verifier
+      - name: Vocabulaire du site (mots refusés, verbes écartés)
+        run: npm run vocabulaire -- --verifier
       - name: Audit des styles
         run: npm run styles:audit
       - name: Feuilles tirées des hôtes à jour

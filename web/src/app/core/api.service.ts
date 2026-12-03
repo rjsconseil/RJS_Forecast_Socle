@@ -8,6 +8,7 @@ import {
   EffectiveParameter,
   CalculsDeBase,
   ControleEcrans,
+  Vocabulaire,
   FigureEvaluation,
   JournalEntry,
   MetricCatalog,
@@ -313,6 +314,10 @@ export class Api {
     return this.get<CalculsDeBase>('/api/admin/calculs-de-base' + (periodKey ? `?period=${encodeURIComponent(periodKey)}` : ''));
   }
   /** Provenance des chiffres de chaque écran : registre, lus tels quels, calculés à l'écran ; champs bruts affichés. */
+  /** Vocabulaire de RJS_Forecast : mots du site et verbes des boutons (lecture ouverte à tout compte connecté). */
+  vocabulaire() {
+    return this.get<Vocabulaire>('/api/reglages/vocabulaire');
+  }
   controleEcrans() {
     return this.get<ControleEcrans>('/api/admin/controle-ecrans');
   }

@@ -326,6 +326,35 @@
   .astra-param-nombre { display: inline-flex; align-items: center; gap: 6px; color: var(--bpm-muted);
     input { width: 88px; max-width: 88px; }
   }
+  // Vocabulaire : un mot (ou un verbe) par ligne, sa définition dessous, les mots refusés en bas ; la recherche en tête.
+  .astra-vocabulaire-recherche { max-width: 560px; }
+  .astra-vocabulaire { display: grid; gap: 0; margin: 0; padding: 0; background: var(--bpm-surface, #fff); border: 1px solid var(--bpm-line); border-radius: 10px; }
+  .astra-vocabulaire-mot { position: relative; display: grid; gap: 2px; padding: 8px 12px; border-bottom: 1px solid var(--bpm-line); font-size: 13px;
+    &.is-editing { background: var(--astra-wash, #f6f7fb); gap: 6px; }
+    dd > p { margin: 0; color: var(--bpm-text); line-height: 1.45; padding-right: 64px; }
+    &:last-child { border-bottom: 0; }
+    dt { margin: 0; font: 650 14px/1.3 var(--font-sans); color: var(--bpm-text);
+      input { width: 100%; max-width: 260px; font-weight: 650; }
+    }
+    dd { display: grid; gap: 6px; margin: 0; }
+    textarea { width: 100%; min-width: 0; resize: vertical; font: inherit; }
+    .btn-sm { min-height: 28px; padding: 2px 10px; font-size: 12px; }
+  }
+  .astra-vocabulaire-modifier { position: absolute; top: 6px; right: 8px; padding: 2px 6px; border: 0; background: none; color: var(--astra-link, #4b47c9); font: 600 12px/1.4 var(--font-sans); cursor: pointer;
+    &:hover, &:focus-visible { text-decoration: underline; }
+  }
+  .astra-vocabulaire-refus { color: var(--bpm-muted); font-size: 12px;
+    s { margin-left: 6px; }
+  }
+  .astra-vocabulaire-gestes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .astra-vocabulaire-refuses { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; color: var(--bpm-muted); font-size: 12px;
+    input { width: 100%; min-width: 0; }
+  }
+  .astra-vocabulaire-ajout { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    input { flex: 1 1 160px; min-width: 0; }
+    select { flex: 1 1 200px; min-width: 0; }
+  }
   .astra-param-niveau { padding: 4px 0 4px 10px; border-left: 4px solid var(--cap-low, #087657);
     &[data-level='mid'] { border-left-color: var(--cap-mid, #2463a4); }
     &[data-level='high'] { border-left-color: var(--cap-high, #d9a600); }

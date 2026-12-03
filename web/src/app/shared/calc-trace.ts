@@ -61,7 +61,7 @@ const SOURCE_KIND: Record<string, string> = {
   capitalization: 'Capitalisation',
   closure: 'Clôture',
   budget: 'Budget',
-  costCenter: 'Centre de coût',
+  costCenter: 'Poste',
   cycleLink: 'Liaison de cycle',
   bpmComposition: 'Composition BPM',
 };

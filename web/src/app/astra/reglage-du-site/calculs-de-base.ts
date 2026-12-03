@@ -138,7 +138,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
             au lieu de {{ c.evaluation.value | figureValue: c.unit : c.decimals }} · {{ p.explanation }}</p>
         }
         <div class="astra-calcul-actions">
-          <button type="button" class="btn btn-secondary" [disabled]="busy() || !formulaChanged()" (click)="runPreview()">Voir l’aperçu</button>
+          <button type="button" class="btn btn-secondary" [disabled]="busy() || !formulaChanged()" (click)="runPreview()">Ouvrir l’aperçu</button>
           <button type="button" class="btn btn-primary" [disabled]="busy() || !formulaChanged()" (click)="saveFormula()">Enregistrer la formule</button>
           @if (c.formula !== c.defaultFormula) {
             <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="resetFormula()">Reprendre le calcul d’origine</button>

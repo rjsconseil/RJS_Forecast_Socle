@@ -147,7 +147,7 @@ test('calendrier Budget/Patrimoine : revenus réglés à leur date réelle, réc
   assert.equal(r.events.find((e) => e.title === 'Loyer' && e.element === 'depense').reschedule, null);
   assert.equal(r.events.find((e) => e.element === 'depense-recurrente').reschedule, null);
   assert.equal(r.events.find((e) => e.element === 'depense-recurrente').link, `/bpm-astra/mouvements/echeances?ligne=${encodeURIComponent(rec.id + '@2026-09-05')}`);
-  assert.deepEqual(planned.details.map((d) => d.label), ['Montant', 'Statut', 'Centre de coût', 'Budget']);
+  assert.deepEqual(planned.details.map((d) => d.label), ['Montant', 'Statut', 'Poste', 'Budget']);
   // Les montants suivent le format français (espaces insécables) : comparés après normalisation des espaces.
   assert.deepEqual(planned.details.map((d) => d.value.replace(/[\u00a0\u202f]/g, ' ')).slice(0, 3), ['−80,00 €', 'À payer', 'Divers']);
   await socle.close();
