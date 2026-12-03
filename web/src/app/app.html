@@ -185,13 +185,13 @@
           </details>
           }
           <!-- Réglages : la section technique du site entier (calculs, formats, listes, paramètres), isolée sous « Tous les modules ». -->
-          @if (!administrateur()) {
-            <!-- Compte qui n'est pas administrateur : les réglages du site ne lui sont pas proposés. -->
+          @if (!reglagesVisibles().length) {
+            <!-- Compte sans droit sur les réglages : la section ne lui est pas proposée. -->
           } @else if (isAstra()) {
             <nav class="astra-nav astra-nav-reglages" aria-label="Réglages du site">
               <div class="astra-nav-group" data-tone="astra-reglages">
                 <span class="astra-nav-label">{{ reglagesLabel }}</span>
-                @for (page of reglagesPages; track page.slug) {
+                @for (page of reglagesVisibles(); track page.slug) {
                   @let link = reglagesLink(page.slug);
                   <a class="navigation-settings-link" [routerLink]="link" data-navigation-level="page" [attr.aria-current]="path() === link ? 'page' : null"
                     ><span [attr.data-astra-icon]="page.slug" aria-hidden="true"></span>{{ page.label | navigationLabel:link }}</a>

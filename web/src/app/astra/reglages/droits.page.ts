@@ -1,0 +1,172 @@
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
+import { Api, toApiError } from '../../core/api.service';
+import { CompteEtDroits, DroitsDesComptes, DroitsReglages, FamilleReglages, NiveauReglages } from '../../core/models';
+import { DroitsReglagesService } from '../../core/droits-reglages';
+import { confierRail } from './reglages-rail';
+import { dateLisible } from './historique.page';
+
+/** Nom d'un niveau de droit, en clair. */
+export const NIVEAUX_LISIBLES: Record<NiveauReglages, string> = { aucun: 'Aucun accès', voir: 'Voir', regler: 'Régler' };
+
+/** Chiffres de la bande d'en-tête des droits. */
+export function chiffresDesDroits(d: DroitsDesComptes | null) {
+  const comptes = d?.comptes ?? [];
+  const autres = comptes.filter((c) => c.role !== 'admin');
+  const avecAcces = autres.filter((c) => Object.values(c.droits).some((n) => n !== 'aucun'));
+  return {
+    comptes: comptes.length,
+    administrateurs: comptes.length - autres.length,
+    avecAcces: avecAcces.length,
+    sansAcces: autres.length - avecAcces.length,
+  };
+}
+
+/**
+ * Réglages › Droits (administration seule) : pour chaque compte du site, ce qu'il peut faire sur chaque famille de
+ * réglages : aucun accès (la page ne lui est pas proposée), voir (lecture seule) ou régler. Un administrateur règle
+ * tout ; ses droits ne se changent pas ici.
+ */
+@Component({
+  selector: 'astra-reglages-droits',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="astra-page astra-reglages-page">
+      @let k = chiffres();
+      <section class="astra-kpis" aria-label="Droits sur les réglages" [attr.aria-busy]="!donnees()">
+        <div class="astra-kpi-group">
+          <div class="astra-kpi astra-kpi-main"><span>Comptes du site</span><strong>{{ donnees() ? k.comptes : '—' }}</strong><small>dont {{ k.administrateurs }} administrateur(s)</small></div>
+        </div>
+        <div class="astra-kpi-group">
+          <div class="astra-kpi"><span>Avec un accès</span><strong>{{ donnees() ? k.avecAcces : '—' }}</strong><small>Voient ou règlent au moins une famille</small></div>
+          <div class="astra-kpi"><span>Sans accès</span><strong>{{ donnees() ? k.sansAcces : '—' }}</strong><small>Réglages non proposés</small></div>
+          <div class="astra-kpi"><span>Familles</span><strong>{{ donnees()?.familles?.length ?? '—' }}</strong><small>Une page chacune</small></div>
+        </div>
+      </section>
+
+      @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
+      @if (!donnees() && !error()) { <p class="muted" role="status">Chargement des droits…</p> }
+
+      @if (donnees(); as d) {
+        <div class="astra-historique-scroll">
+          <table class="astra-historique-table astra-droits-table">
+            <caption class="astra-visually-hidden">Droits de chaque compte sur chaque famille de réglages</caption>
+            <thead>
+              <tr>
+                <th scope="col">Compte</th>
+                @for (f of d.familles; track f.key) { <th scope="col">{{ f.label }}</th> }
+                <th scope="col"><span class="astra-visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of d.comptes; track c.userId) {
+                <tr [attr.data-compte]="c.userId">
+                  <th scope="row">
+                    {{ c.label }}
+                    <small class="muted">@if (c.role === 'admin') { Administrateur · règle tout } @else if (c.updatedAt) { Droits du {{ date(c.updatedAt) }}@if (c.by?.label) { par {{ c.by.label }} } } @else { Aucun droit donné }</small>
+                  </th>
+                  @for (f of d.familles; track f.key) {
+                    <td>
+                      @if (c.role === 'admin') {
+                        <span class="astra-droit" data-niveau="regler">{{ lisible.regler }}</span>
+                      } @else {
+                        <select [attr.aria-label]="'Droit de ' + c.label + ' sur ' + f.label" [value]="valeur(c, f.key)" (change)="changer(c, f.key, $any($event.target).value)">
+                          @for (n of d.niveaux; track n) { <option [value]="n" [selected]="valeur(c, f.key) === n">{{ lisible[n] }}</option> }
+                        </select>
+                      }
+                    </td>
+                  }
+                  <td>
+                    @if (c.role !== 'admin' && modifie(c)) {
+                      <button type="button" class="btn btn-primary btn-sm" [disabled]="busy()" (click)="enregistrer(c)">Enregistrer</button>
+                      <button type="button" class="btn btn-secondary btn-sm" [disabled]="busy()" (click)="annuler(c)">Annuler</button>
+                    }
+                    @if (info()?.userId === c.userId) { <small class="muted" role="status">{{ info()?.text }}</small> }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td [attr.colspan]="d.familles.length + 2" class="muted">Aucun compte sur ce site : le poste de travail règle tout.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <ng-template #rail>
+      <section class="astra-mod" data-mod="focus">
+        <h2 class="astra-rail-title">Priorité</h2>
+        <p>Voir : la page s’ouvre en lecture seule. Régler : la page se modifie. Aucun accès : la page n’est pas proposée.</p>
+      </section>
+      <section class="astra-mod" data-mod="act">
+        <h2 class="astra-rail-title">Autres actions</h2>
+        <p>Le serveur applique ces droits à chaque lecture et à chaque écriture : un compte ne peut pas les contourner.</p>
+      </section>
+    </ng-template>
+  `,
+})
+export class ReglagesDroitsPage implements OnInit {
+  private readonly api = inject(Api);
+  private readonly droitsService = inject(DroitsReglagesService);
+  protected readonly lisible = NIVEAUX_LISIBLES;
+  protected readonly date = dateLisible;
+  protected readonly donnees = signal<DroitsDesComptes | null>(null);
+  /** Brouillons par compte : les droits choisis, pas encore enregistrés. */
+  protected readonly brouillons = signal<Record<string, DroitsReglages>>({});
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly info = signal<{ userId: string; text: string } | null>(null);
+  protected readonly chiffres = computed(() => chiffresDesDroits(this.donnees()));
+  private readonly railTpl = viewChild<TemplateRef<unknown>>('rail');
+
+  constructor() {
+    confierRail(this.railTpl);
+  }
+
+  ngOnInit() {
+    void this.lire();
+  }
+
+  protected async lire() {
+    try {
+      this.donnees.set(await this.api.droitsDesComptes());
+      this.brouillons.set({});
+    } catch (e) {
+      this.error.set('Les droits n’ont pas pu être lus : ' + toApiError(e).message);
+    }
+  }
+
+  protected valeur(c: CompteEtDroits, f: FamilleReglages): NiveauReglages {
+    return this.brouillons()[c.userId]?.[f] ?? c.droits[f];
+  }
+
+  protected changer(c: CompteEtDroits, f: FamilleReglages, n: NiveauReglages) {
+    this.info.set(null);
+    this.brouillons.update((b) => ({ ...b, [c.userId]: { ...(b[c.userId] ?? c.droits), [f]: n } }));
+  }
+
+  protected modifie(c: CompteEtDroits) {
+    const b = this.brouillons()[c.userId];
+    return !!b && JSON.stringify(b) !== JSON.stringify(c.droits);
+  }
+
+  protected annuler(c: CompteEtDroits) {
+    this.brouillons.update((b) => { const { [c.userId]: _, ...reste } = b; return reste; });
+  }
+
+  protected async enregistrer(c: CompteEtDroits) {
+    const b = this.brouillons()[c.userId];
+    if (!b) return;
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.api.setDroitsReglages(c.userId, b, c.revision);
+      await this.lire();
+      this.info.set({ userId: c.userId, text: 'Droits enregistrés.' });
+      void this.droitsService.charger(true);
+    } catch (e) {
+      this.error.set(toApiError(e).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

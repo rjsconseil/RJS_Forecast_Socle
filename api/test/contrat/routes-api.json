@@ -17,11 +17,13 @@
     "GET /api/admin/modules",
     "GET /api/admin/parameters",
     "GET /api/admin/parameters/:key",
+    "GET /api/admin/reglages/droits",
     "GET /api/admin/reglages/export",
     "GET /api/admin/reglages/journal",
     "GET /api/admin/reglages/points",
     "GET /api/reglages/formats",
     "GET /api/reglages/listes",
+    "GET /api/reglages/mes-droits",
     "GET /api/reglages/noms-des-chiffres",
     "GET /api/reglages/seuils",
     "GET /api/reglages/vocabulaire",
@@ -31,7 +33,8 @@
     "POST /api/admin/reglages/points",
     "POST /api/admin/reglages/points/:id/delete",
     "POST /api/admin/reglages/points/:id/restore",
-    "PUT /api/admin/parameters/:key"
+    "PUT /api/admin/parameters/:key",
+    "PUT /api/admin/reglages/droits/:userId"
   ],
   "object-management": [
     "GET /api/om/architecture",

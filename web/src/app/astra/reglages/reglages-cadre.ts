@@ -9,6 +9,8 @@ import { ReglagesFormatsPage } from './formats.page';
 import { ReglagesParametresPage } from './parametres.page';
 import { ReglagesHistoriquePage } from './historique.page';
 import { ReglagesVocabulairePage } from './vocabulaire.page';
+import { ReglagesDroitsPage } from './droits.page';
+import { DroitsReglagesService } from '../../core/droits-reglages';
 
 /**
  * Section technique « Réglages » : le cadre commun de ses pages, au format des pages du site (comme Projets de la vie).
@@ -21,18 +23,18 @@ import { ReglagesVocabulairePage } from './vocabulaire.page';
 @Component({
   selector: 'astra-reglages',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage],
+  imports: [RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage],
   providers: [ReglagesCadre],
   host: { 'data-part': 'reglages', 'data-titled': 'true' },
   template: `
     @let p = page();
     <div class="astra-part-band">
-      <a class="astra-part-id" [routerLink]="home">
+      <a class="astra-part-id" [routerLink]="home()">
         <span class="astra-part-mark" data-astra-icon="reglages" aria-hidden="true"></span>
         <span><b>{{ label }}</b><small>{{ role }}</small></span>
       </a>
       <ol class="astra-part-steps" [attr.aria-label]="'Parcours de ' + label">
-        @for (page of pages; track page.slug; let i = $index) {
+        @for (page of visibles(); track page.slug; let i = $index) {
           <li [class.is-current]="page.slug === p.slug" [class.is-before]="i < index()">
             <a [routerLink]="url(page.slug)" [attr.aria-current]="page.slug === p.slug ? 'step' : null" [attr.title]="page.label"
               ><span class="astra-step-dot" aria-hidden="true"></span><span class="astra-step-label">{{ page.label }}</span></a>
@@ -54,7 +56,7 @@ import { ReglagesVocabulairePage } from './vocabulaire.page';
       <nav class="astra-tabs" [attr.aria-label]="'Pages de ' + label">
         <a class="astra-tab-step" [class.is-off]="!prev()" [routerLink]="prev() ? url(prev()!.slug) : null"
            [attr.aria-label]="prev() ? 'Page précédente : ' + prev()!.label : null" [attr.aria-disabled]="!prev() || null" [attr.title]="prev()?.label ?? null"><span data-astra-icon="precedent" aria-hidden="true"></span></a>
-        @for (page of pages; track page.slug) {
+        @for (page of visibles(); track page.slug) {
           <a [routerLink]="url(page.slug)" [class.is-current]="page.slug === p.slug" [attr.aria-current]="page.slug === p.slug ? 'page' : null"
             ><span [attr.data-astra-icon]="page.slug" aria-hidden="true"></span>{{ page.label }}</a>
         }
@@ -65,16 +67,23 @@ import { ReglagesVocabulairePage } from './vocabulaire.page';
 
     <div class="astra-body">
       <div class="astra-screen">
-        @switch (p.slug) {
-          @case ('calculs') { <astra-reglages-calculs /> }
-          @case ('formats') { <astra-reglages-formats /> }
-          @case ('parametres') { <astra-reglages-parametres /> }
-          @case ('vocabulaire') { <astra-reglages-vocabulaire /> }
-          @case ('historique') { <astra-reglages-historique /> }
+        @if (lectureSeule()) {
+          <p class="astra-reglages-lecture-note" role="note">Lecture seule : tu peux voir ces réglages, pas les modifier. Un administrateur règle les droits dans Réglages › Droits.</p>
         }
+        <fieldset class="astra-reglages-lecture" [disabled]="lectureSeule()">
+          <legend class="astra-visually-hidden">{{ p.label }}</legend>
+          @switch (p.slug) {
+            @case ('calculs') { <astra-reglages-calculs /> }
+            @case ('formats') { <astra-reglages-formats /> }
+            @case ('parametres') { <astra-reglages-parametres /> }
+            @case ('vocabulaire') { <astra-reglages-vocabulaire /> }
+            @case ('historique') { <astra-reglages-historique /> }
+            @case ('droits') { <astra-reglages-droits /> }
+          }
+        </fieldset>
       </div>
       <aside #toolsRail id="astra-workspace-tools" class="astra-rail" tabindex="-1" aria-label="Outils de la page et liens utiles">
-        @if (cadre.rail(); as rail) { <ng-container *ngTemplateOutlet="rail" /> }
+        @if (cadre.rail(); as rail) { <fieldset class="astra-reglages-lecture" [disabled]="lectureSeule()"><legend class="astra-visually-hidden">Outils de la page</legend><ng-container *ngTemplateOutlet="rail" /></fieldset> }
         <nav class="astra-mod" data-mod="go" aria-label="Aller vers">
           <h2 class="astra-rail-title">Aller vers</h2>
           <ul class="astra-rail-links">
@@ -92,14 +101,18 @@ export class ReglagesPage {
   private readonly data = toSignal(inject(ActivatedRoute).data, { initialValue: {} as Record<string, unknown> });
   protected readonly label = REGLAGES_LABEL;
   protected readonly role = REGLAGES_ROLE;
-  protected readonly pages = REGLAGES_PAGES;
-  protected readonly home = reglagesUrl('calculs');
+  private readonly droits = inject(DroitsReglagesService);
+  /** Les pages que le compte peut voir (bandeau, onglets, précédente et suivante). */
+  protected readonly visibles = this.droits.pagesVisibles;
+  protected readonly home = computed(() => reglagesUrl(this.visibles()[0]?.slug ?? 'calculs'));
   protected readonly ancienne = REGLAGE_DU_SITE_URL;
   protected readonly url = reglagesUrl;
-  protected readonly page = computed(() => this.pages.find((p) => p.slug === (this.data()['reglage'] as PageReglagesSlug)) ?? this.pages[0]);
-  protected readonly index = computed(() => this.pages.indexOf(this.page()));
-  protected readonly prev = computed<PageReglages | null>(() => this.pages[this.index() - 1] ?? null);
-  protected readonly next = computed<PageReglages | null>(() => this.pages[this.index() + 1] ?? null);
+  protected readonly page = computed(() => REGLAGES_PAGES.find((p) => p.slug === (this.data()['reglage'] as PageReglagesSlug)) ?? REGLAGES_PAGES[0]);
+  protected readonly index = computed(() => this.visibles().indexOf(this.page()));
+  protected readonly prev = computed<PageReglages | null>(() => (this.index() > 0 ? this.visibles()[this.index() - 1] : null));
+  protected readonly next = computed<PageReglages | null>(() => (this.index() >= 0 ? this.visibles()[this.index() + 1] ?? null : null));
+  /** Droit « voir » : la page se lit, ses commandes (saisies, boutons) sont désactivées. */
+  protected readonly lectureSeule = computed(() => this.droits.niveau(this.page().slug) === 'voir');
   private readonly toolsRail = viewChild.required<ElementRef<HTMLElement>>('toolsRail');
 
   protected showTools(): void {

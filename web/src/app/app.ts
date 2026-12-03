@@ -40,7 +40,8 @@ import {
 } from './plan/site-plan';
 import { planOrder } from './plan/plan-order';
 import { NavigationSystem } from './navigation/navigation.service';
-import { REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_URL, reglagesUrl } from './platform/reglage-du-site';
+import { REGLAGES_LABEL, REGLAGES_URL, reglagesUrl } from './platform/reglage-du-site';
+import { DroitsReglagesService } from './core/droits-reglages';
 
 /**
  * Coquille du site de référence (`app.ts` de rjsconseil/rjs-forecast, `_shell.scss`, `_zones.scss`) :
@@ -63,8 +64,9 @@ export class App implements OnInit {
   protected users = this.directory.users;
   protected ready = signal(false);
   private auth = inject(AuthSession);
-  /** Les réglages du site ne sont proposés qu'à l'administration (connexion exigée). */
-  protected readonly administrateur = this.auth.administrateur;
+  /** Les pages de Réglages proposées au compte : celles qu'il a le droit de voir (un administrateur les voit toutes). */
+  private readonly droitsReglages = inject(DroitsReglagesService);
+  protected readonly reglagesVisibles = this.droitsReglages.pagesVisibles;
   /** La page de connexion s'affiche seule, sans annuaire ni choix de profil. */
   protected readonly onLoginPage = computed(() => this.url().startsWith(LOGIN_PATH));
   protected error = signal<string | null>(null);
@@ -90,7 +92,6 @@ export class App implements OnInit {
   /** Réglage du site : le lien du bas du menu latéral. */
   protected readonly reglagesUrl = REGLAGES_URL;
   protected readonly reglagesLabel = REGLAGES_LABEL;
-  protected readonly reglagesPages = REGLAGES_PAGES;
   protected readonly reglagesLink = reglagesUrl;
   /** La barre de parcours structure les zones du plan ; une application autonome garde sa propre interface, sans elle. */
   protected readonly showJourney = computed(() => !!this.location().zone && !this.isAstra() && this.location().zone?.id !== ZONE_APPLICATIONS_AUTONOMES);
@@ -169,6 +170,12 @@ export class App implements OnInit {
   protected readonly visualStyle = computed(() => this.personalStyle() ?? 'classic');
 
   constructor() {
+    // Droits sur les réglages : relus quand la session ou le profil change (mode local : le profil choisi sur le poste).
+    effect(() => {
+      this.auth.status();
+      this.ctx.userId();
+      void untracked(() => this.droitsReglages.charger(true));
+    });
     // L'ordre des liens réglé dans Navigation system vaut pour toutes les listes que le plan projette.
     const navigationSystem = inject(NavigationSystem);
     effect(() => planOrder.set(navigationSystem.configuration().order ?? {}));

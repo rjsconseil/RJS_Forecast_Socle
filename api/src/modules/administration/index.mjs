@@ -10,6 +10,7 @@ import { formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats }
 import { registerSeuils, seuilsOf } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
+import { droitsEffectifs, FAMILLES_REGLAGES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../socle/droits-reglages.mjs';
 import { authorOf, createSnapshot, deleteSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList } from './reglages.mjs';
 
 /** Une valeur jamais administrée est en révision 0 : 0 est donc une version attendue valide. */
@@ -143,11 +144,28 @@ export default {
       });
     }
 
+    /**
+     * Droits du lecteur sur chaque famille de réglages : un administrateur, ou un profil sans compte (poste de
+     * travail), règle tout ; un autre compte a les droits que l'administration lui a donnés (aucun par défaut).
+     */
+    function droitsDe(ctx) {
+      const userId = ctx?.userId ?? null;
+      const compteDe = socle.registry.extensions('compteDuUser')[0];
+      const account = userId && compteDe ? compteDe(userId, socle) : null;
+      return droitsEffectifs(socle.stateOf(ctx), { userId, role: account?.role ?? null, sansCompte: !account });
+    }
+    const famillesVisibles = (ctx) => Object.entries(droitsDe(ctx)).filter(([, n]) => n !== 'aucun').map(([f]) => f);
+
     return {
       metricContext,
+      droitsDe,
       modules: () => socle.registry.describe(),
-      // Les formules et les libellés des chiffres sont servis par le catalogue des métriques.
-      parameters: (ctx) => parameters.effectiveList(socle.stateOf(ctx)).filter((p) => p.type !== 'formula' && !p.key.startsWith(METRIC_LABEL_PREFIX)),
+      // Les formules et les libellés des chiffres sont servis par le catalogue des métriques. Seuls les paramètres
+      // des familles que le lecteur peut voir.
+      parameters: (ctx) => {
+        const visibles = famillesVisibles(ctx);
+        return parameters.effectiveList(socle.stateOf(ctx)).filter((p) => p.type !== 'formula' && !p.key.startsWith(METRIC_LABEL_PREFIX) && visibles.includes(familleDuParametre(p.key)));
+      },
       parameter: (ctx, key) => parameters.effective(socle.stateOf(ctx), key),
 
       /** `ctx` (facultatif) : l'auteur, noté dans l'historique du paramètre (journal des réglages). */
@@ -170,7 +188,48 @@ export default {
       },
 
       /** Journal des réglages : chaque valeur prise par chaque paramètre, la plus récente d'abord. */
-      settingsJournal: (ctx, { limit, offset } = {}) => settingsJournal(parameters, socle.stateOf(ctx), { limit, offset }),
+      settingsJournal: (ctx, { limit, offset } = {}) => settingsJournal(parameters, socle.stateOf(ctx), { limit, offset, familles: famillesVisibles(ctx) }),
+
+      /** Mes droits sur les réglages (le site s'en sert pour proposer les pages et passer en lecture seule). */
+      mesDroits: (ctx) => ({ familles: FAMILLES_REGLAGES, niveaux: NIVEAUX_REGLAGES, droits: droitsDe(ctx) }),
+
+      /** Les comptes du site et leurs droits sur chaque famille de réglages (administration seule). */
+      async droitsDesComptes() {
+        const compteDe = socle.registry.extensions('compteDuUser')[0];
+        const comptes = [];
+        for (const u of await socle.store.directory()) {
+          const row = await socle.store.within(u.id, () => {
+            const account = compteDe ? compteDe(u.id, socle) : null;
+            if (!account) return null;
+            const state = socle.stateOf({ userId: u.id });
+            const ligne = state.settingsRights?.[u.id] ?? null;
+            return {
+              userId: u.id, label: account.label ?? u.id, role: account.role,
+              droits: droitsEffectifs(state, { userId: u.id, role: account.role }), revision: ligne?.revision ?? 0, updatedAt: ligne?.at ?? null, by: ligne?.by ?? null,
+            };
+          });
+          if (row) comptes.push(row);
+        }
+        comptes.sort((a, b) => String(a.label).localeCompare(String(b.label), 'fr'));
+        return { familles: FAMILLES_REGLAGES, niveaux: NIVEAUX_REGLAGES, comptes };
+      },
+
+      /** Donne à un compte ses droits sur chaque famille (`familles`, `expectedRevision`). Un administrateur règle tout. */
+      async setDroits(ctx, userId, input) {
+        const known = (await socle.store.directory()).some((u) => u.id === userId);
+        if (!known) fail('NOT_FOUND', 'Utilisateur inconnu.', { userId });
+        const familles = validerDroits(input?.familles);
+        const by = authorOf(socle.stateOf, ctx);
+        return om.command('setSettingsRights', null, input, (tx) => {
+          const current = tx.draft.settingsRights[userId] ?? null;
+          const revision = current?.revision ?? 0;
+          if (input?.expectedRevision !== revision) fail('STALE_VERSION', 'Ces droits ont été modifiés entre-temps.', { userId, expectedRevision: input?.expectedRevision, currentRevision: revision });
+          // Pas de champ `userId` : la ligne reste dans la partition commune du site (REG_settings_rights).
+          tx.draft.settingsRights[userId] = { id: userId, membre: userId, familles, revision: revision + 1, at: tx.now, by };
+          tx.updated.push({ kind: 'settingsRights', id: userId });
+          return { droits: tx.draft.settingsRights[userId] };
+        }, { anonymous: true });
+      },
       exportSettings: (ctx) => exportSettings(parameters, socle.stateOf(ctx), new Date().toISOString()),
       async importSettings(ctx, input) {
         const by = authorOf(socle.stateOf, ctx);
@@ -273,6 +332,9 @@ export default {
       ['GET', '/api/admin/parameters/:key', ({ ctx, params }) => s.parameter(ctx, params.key)],
       ['PUT', '/api/admin/parameters/:key', ({ ctx, params, body }) => s.setParameter(params.key, body, ctx)],
       ['POST', '/api/admin/parameters/:key/reset', ({ ctx, params, body }) => s.resetParameter(params.key, body, ctx)],
+      ['GET', '/api/reglages/mes-droits', ({ ctx }) => s.mesDroits(ctx)],
+      ['GET', '/api/admin/reglages/droits', () => s.droitsDesComptes()],
+      ['PUT', '/api/admin/reglages/droits/:userId', ({ ctx, params, body }) => s.setDroits(ctx, params.userId, body)],
       ['GET', '/api/admin/reglages/journal', ({ ctx, query }) => s.settingsJournal(ctx, { limit: Math.min(Number(query.get('limit')) || 200, 5000), offset: Math.max(Number(query.get('offset')) || 0, 0) })],
       ['GET', '/api/admin/reglages/export', ({ ctx }) => s.exportSettings(ctx)],
       ['POST', '/api/admin/reglages/import', ({ ctx, body }) => s.importSettings(ctx, body)],

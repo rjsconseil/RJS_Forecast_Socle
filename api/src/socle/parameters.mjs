@@ -3,6 +3,7 @@
 // révision et historique. Les invariants (unicité du triplet, références) ne sont jamais des paramètres.
 import { fail } from './errors.mjs';
 import { parseFormula } from './calc/formula.mjs';
+import { familleDuParametre } from './droits-reglages.mjs';
 
 export class Parameters {
   constructor(socle) {
@@ -103,6 +104,13 @@ export class Parameters {
       history: [...current.history, entry],
     };
     tx.updated.push({ kind: 'parameter', id: key });
+    // Journal des réglages (table REG_settings_journal) : une ligne par changement, gardée même si le paramètre
+    // disparaît du code. Ses lignes n'ont pas de `userId` : elles restent dans la partition commune du site.
+    if (tx.draft.settingsJournal) {
+      const id = `${key}#${revision}`;
+      // Pas dans `tx.updated` : le journal des écritures garde le paramètre changé, pas sa ligne de journal.
+      tx.draft.settingsJournal[id] = { id, key, famille: familleDuParametre(key), ...entry, isDefault };
+    }
     return this.effective(tx.draft, key);
   }
 

@@ -8,6 +8,7 @@
 //   pris lui-même un point « avant restauration » : une restauration se défait donc comme elle s'est faite.
 import { randomUUID } from 'node:crypto';
 import { fail } from '../../socle/errors.mjs';
+import { familleDuParametre } from '../../socle/droits-reglages.mjs';
 
 export const SNAPSHOT_PREFIX = 'rst';
 const LABEL_MAX = 120;
@@ -17,20 +18,30 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** Libellé d'un user au moment où il agit (gardé dans l'entrée : un user renommé ne réécrit pas l'histoire). */
 export const authorOf = (stateOf, ctx) => (ctx?.userId ? { id: ctx.userId, label: stateOf(ctx).users?.[ctx.userId]?.label ?? null } : null);
 
-/** Journal des réglages : toutes les valeurs successives de tous les paramètres, la plus récente d'abord. */
-export function settingsJournal(parameters, state, { limit = 200, offset = 0 } = {}) {
-  const rows = [];
+/**
+ * Journal des réglages : toutes les valeurs successives de tous les paramètres, la plus récente d'abord. Il se lit
+ * dans sa table (REG_settings_journal, une ligne par changement, gardée même pour un paramètre retiré du code), puis
+ * dans l'historique des paramètres pour les changements antérieurs à la table (même clé et même révision : une fois).
+ * `familles` (facultatif) : ne garder que les paramètres de ces familles (droits du lecteur).
+ */
+export function settingsJournal(parameters, state, { limit = 200, offset = 0, familles = null } = {}) {
+  const rows = new Map();
+  const defOf = (key) => parameters.defs.get(key);
+  const row = (key, h) => {
+    const d = defOf(key);
+    return {
+      key, label: d?.label ?? key, group: d?.group ?? 'Paramètre retiré', module: d?.module ?? null, type: d?.type ?? null, famille: familleDuParametre(key),
+      revision: h.revision, at: h.at, value: h.value, previous: h.previous ?? null, note: h.note ?? null,
+      by: h.by ?? null, restoredFrom: h.restoredFrom ?? null, isDefault: h.isDefault ?? h.note === 'Retour au défaut du code',
+    };
+  };
+  for (const j of Object.values(state.settingsJournal ?? {})) rows.set(`${j.key}#${j.revision}`, row(j.key, j));
   for (const p of parameters.effectiveList(state)) {
-    for (const h of p.history) {
-      rows.push({
-        key: p.key, label: p.label, group: p.group, module: p.module, type: p.type,
-        revision: h.revision, at: h.at, value: h.value, previous: h.previous ?? null, note: h.note ?? null,
-        by: h.by ?? null, restoredFrom: h.restoredFrom ?? null, isDefault: h.note === 'Retour au défaut du code',
-      });
-    }
+    for (const h of p.history) if (!rows.has(`${p.key}#${h.revision}`)) rows.set(`${p.key}#${h.revision}`, row(p.key, h));
   }
-  rows.sort((a, b) => String(b.at).localeCompare(String(a.at)) || b.revision - a.revision || a.key.localeCompare(b.key));
-  return { entries: rows.slice(offset, offset + limit), offset, total: rows.length, parameters: new Set(rows.map((r) => r.key)).size };
+  const list = [...rows.values()].filter((r) => !familles || familles.includes(r.famille));
+  list.sort((a, b) => String(b.at).localeCompare(String(a.at)) || b.revision - a.revision || a.key.localeCompare(b.key));
+  return { entries: list.slice(offset, offset + limit), offset, total: list.length, parameters: new Set(list.map((r) => r.key)).size };
 }
 
 /** Photographie des paramètres : valeur, origine et révision de chacun. */

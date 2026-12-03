@@ -2,6 +2,7 @@
 // (authentification), la fait travailler dans la partition de son user et annonce les changements aux pages ouvertes.
 // Aucune règle métier ici : les comptes et leurs règles sont dans le module users, les outils dans socle/auth.mjs.
 import { DomainError, ERROR_HTTP, fail } from './socle/errors.mjs';
+import { familleDeLaRoute, permet } from './socle/droits-reglages.mjs';
 import { AUTH_MODES, authSecret, clientAddress, cookieOf, createSessions, createThrottle, SESSION_COOKIE } from './socle/auth.mjs';
 
 /** Adresses réservées à l'administration quand la connexion est exigée. */
@@ -106,7 +107,8 @@ export function createHttpHandler(socle, { dataFile, authMode = process.env.SOCL
   function guard(method, path, ctx) {
     if (!required || path.startsWith('/api/auth/') || PUBLIC_PATHS.has(`${method} ${path}`)) return;
     if (!ctx.userId) fail('AUTH_REQUIRED', 'Connexion requise.');
-    if (ADMIN_PATHS.test(path) && ctx.identity?.role !== 'admin') fail('FORBIDDEN', 'Réservé à l’administration.');
+    // Les routes d'une famille de réglages passent : leurs droits (voir / régler) sont vérifiés ensuite.
+    if (ADMIN_PATHS.test(path) && ctx.identity?.role !== 'admin' && !familleDeLaRoute(method, path)) fail('FORBIDDEN', 'Réservé à l’administration.');
     if (method === 'POST' && path === '/api/users') fail('FORBIDDEN', 'La création d’un profil passe par l’inscription.');
   }
 
@@ -244,10 +246,22 @@ export function createHttpHandler(socle, { dataFile, authMode = process.env.SOCL
       const match = routes.filter((r) => r.method === req.method).map((r) => ({ r, m: r.re.exec(url.pathname) })).find((x) => x.m);
       if (!match) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });
       guard(req.method, url.pathname, ctxFull);
-      // Mode local (poste de travail) : un profil qui a un compte non administrateur n'écrit pas les réglages du site.
-      if (!required && req.method !== 'GET' && ADMIN_PATHS.test(url.pathname) && ctx.userId) {
-        const account = await socle.store.within(ctx.userId, () => users.accountOf(ctx.userId));
-        if (account && account.role !== 'admin') fail('FORBIDDEN', 'Réservé à l’administration.');
+      // Compte non administrateur : une route de réglages demande son droit sur la famille (voir pour lire, régler pour
+      // écrire) ; une autre route d'administration lui est fermée (en mode local, il garde la lecture).
+      if (ADMIN_PATHS.test(url.pathname) && ctx.userId) {
+        const besoin = familleDeLaRoute(req.method, url.pathname);
+        await socle.store.within(ctx.userId, () => {
+          const account = users.accountOf(ctx.userId);
+          if (!account || account.role === 'admin') return;
+          if (!besoin) {
+            if (required || req.method !== 'GET') fail('FORBIDDEN', 'Réservé à l’administration.');
+            return;
+          }
+          const droits = socle.modules.administration.droitsDe(ctx);
+          if (!permet(droits, besoin.famille, besoin.niveau)) {
+            fail('FORBIDDEN', besoin.niveau === 'voir' ? 'Tu n’as pas accès à ces réglages.' : 'Tu peux voir ces réglages, pas les modifier.', { famille: besoin.famille, niveau: besoin.niveau });
+          }
+        });
       }
       // Connexion exigée : l'annuaire ne montre que son propre profil.
       if (required && req.method === 'GET' && url.pathname === '/api/users') {
