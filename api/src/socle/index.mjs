@@ -30,7 +30,13 @@ export async function createSocle({ dataFile, modules, faultInjection = false, d
   socle.inspector = new Inspector(socle);
   // L'état se lit avec un contexte explicite : `socle.stateOf(ctx)` (vue du user de ctx, sinon vue complète).
   // `socle.state` reste la vue complète des scripts et des tests, refusée pendant une requête.
-  socle.stateOf = (ctx) => socle.store.stateOf(ctx);
+  // Lecteurs de l'état : un module y inscrit ce qui doit suivre les réglages lus (ex. les listes système).
+  socle.lecteurs = [];
+  socle.stateOf = (ctx) => {
+    const state = socle.store.stateOf(ctx);
+    for (const lire of socle.lecteurs) lire(state);
+    return state;
+  };
   Object.defineProperty(socle, 'state', { get: () => socle.store.state });
   socle.close = () => socle.store.close();
   /** Remise à zéro de recette : primitive d'administration du socle, hors des commandes métier. */

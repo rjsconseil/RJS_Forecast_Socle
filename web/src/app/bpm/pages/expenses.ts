@@ -11,8 +11,9 @@ import { SignedCentsPipe, cents, CentsPipe, ShortDatePipe, shortDate, tone } fro
 import { BpmCapGauge, BpmLineDetail, bpmLoader, BpmEntryFlow, BpmPageContext, BpmPageFrame, BpmPageFocus, nextOpenLine, BpmState, overCapsOf, BpmQuickSettle } from '../ui';
 import { settlementOutsideWindow } from './period-presentation';
 import { BpmAmount } from '../ui/amount';
+import { listeDuSite } from '../../core/listes';
 
-const STATUS_LABEL: Record<LineStatus, string> = { late: 'En retard', due: 'Du jour', pending: 'À venir', settled: 'Réglé', unrealized: 'Non réalisé' };
+const STATUS_LABEL = listeDuSite<LineStatus>('echeances.statut');
 const GROUP_LABEL: Record<string, string> = { center: 'Par poste', nature: 'Par nature', project: 'Par projet', date: 'Par date prévue' };
 /** Filtres du panneau Affiner (la recherche et le sens restent à part). */
 const REFINE_KEYS = ['status', 'nature', 'center', 'taskId', 'budgetId', 'scope', 'from', 'to'] as const;

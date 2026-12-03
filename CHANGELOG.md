@@ -3,6 +3,22 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Listes système, un seul mécanisme pour toutes les listes du code — 3 décembre 2026
+
+Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critère Listes) : les listes de
+valeurs dont le code dépend passent toutes par un seul mécanisme du grand noyau (`api/src/socle/listes-systeme.mjs`),
+réglable dans **Réglages › Formats et listes** (colonne de gauche, sous les formats).
+- **9 listes système** (paramètres `liste.<clé>`) : statuts des tâches, priorités des projets, statuts des demandes
+  de part et de dépassement, statuts des échéances, cadences, natures des charges, sens des postes, états des cycles,
+  états des signaux. Clés fixes (on ne peut ni en ajouter ni en retirer : le code en dépend) ; libellé et ordre
+  réglables pour tout le site, retour à l'origine liste par liste.
+- **Tables vivantes** : chaque module lit `listeSysteme(clé)` (serveur) ou `listeDuSite(clé)` (site), les mêmes
+  objets partout, mis à jour en place. Le serveur les aligne à chaque lecture de l'état (`socle.lecteurs`, une
+  comparaison de révisions) ; le site les lit au démarrage (`GET /api/reglages/listes`). Une nouvelle liste de code
+  s'ajoute en une ligne dans les deux déclarations, qu'un test garde identiques.
+- Les huit tables en dur du serveur et les six du site passent par ce mécanisme. Correction au passage : l'état
+  « alerte » d'un signal s'écrit partout « En alerte » (il était « À traiter » dans le projet de vie).
+
 ## Grand noyau (socle) : Vocabulaire de RJS_Forecast dans Réglages — 3 décembre 2026
 
 Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critère Vocabulaire à 35 %) :

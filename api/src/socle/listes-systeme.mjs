@@ -1,0 +1,102 @@
+// Listes système du site (Réglages › Formats et listes › Listes système) : les listes de valeurs dont le code dépend
+// (statuts, cadences, natures…). Leurs clés sont fixes — on ne peut ni en ajouter ni en retirer —, mais leur libellé
+// et leur ordre se règlent pour tout le site. Un seul mécanisme pour toutes : chaque liste est déclarée ici une fois,
+// avec ses valeurs d'origine ; les modules lisent la table vivante `listeSysteme(clé)` (mêmes objets partout, mis à
+// jour quand le réglage change), le site lit `GET /api/reglages/listes` au démarrage.
+// Les listes que l'on peut allonger (postes standard, indispensables) restent dans Listes du site ; une nouvelle liste
+// de code s'ajoute ici, sans autre écriture.
+import { fail } from './errors.mjs';
+
+const v = (cle, libelle) => ({ cle, libelle });
+
+/** Les listes système, dans l'ordre de la page, par famille. */
+export const LISTES_SYSTEME = [
+  { key: 'taches.statut', famille: 'Projets et tâches', label: 'Statuts des tâches',
+    valeurs: [v('todo', 'À faire'), v('blocked', 'À prioriser'), v('doing', 'En cours'), v('done', 'Terminée')] },
+  { key: 'projets.priorite', famille: 'Projets et tâches', label: 'Priorités des projets',
+    valeurs: [v('low', 'Basse'), v('medium', 'Moyenne'), v('high', 'Élevée')] },
+  { key: 'demandes.statut', famille: 'Projets et tâches', label: 'Statuts des demandes de part et de dépassement',
+    valeurs: [v('pending', 'À valider par le projet'), v('awaiting-life', 'Autorisation du budget du projet de vie attendue'), v('approved', 'Montant accordé'), v('refused', 'Demande refusée'), v('cancelled', 'Demande annulée')] },
+  { key: 'echeances.statut', famille: 'Budget et cycles', label: 'Statuts des échéances',
+    valeurs: [v('settled', 'Réglé'), v('due', 'Du jour'), v('late', 'En retard'), v('pending', 'À venir'), v('unrealized', 'Non réalisé')] },
+  { key: 'recurrences.cadence', famille: 'Budget et cycles', label: 'Cadences',
+    valeurs: [v('once', 'Ponctuelle'), v('weekly', 'Hebdomadaire'), v('monthly', 'Mensuelle'), v('yearly', 'Annuelle')] },
+  { key: 'charges.nature', famille: 'Budget et cycles', label: 'Natures des charges',
+    valeurs: [v('indispensable', 'Charges indispensables'), v('courante', 'Charges courantes'), v('projet', 'Charges des projets de la vie')] },
+  { key: 'postes.sens', famille: 'Budget et cycles', label: 'Sens des postes',
+    valeurs: [v('income', 'Revenu'), v('charge', 'Charge')] },
+  { key: 'bilans.statut', famille: 'Budget et cycles', label: 'États des cycles',
+    valeurs: [v('closed', 'Clos'), v('ended', 'Terminé, à clôturer'), v('current', 'En cours')] },
+  { key: 'signaux.sante', famille: 'Météo et signaux', label: 'États des signaux',
+    valeurs: [v('ok', 'En règle'), v('watch', 'À surveiller'), v('alert', 'En alerte'), v('unknown', 'À renseigner')] },
+];
+
+export const LISTE_PREFIX = 'liste.';
+const parametre = (key) => LISTE_PREFIX + key;
+const definition = (key) => {
+  const d = LISTES_SYSTEME.find((l) => l.key === key);
+  if (!d) throw new Error(`Liste système inconnue : ${key}`);
+  return d;
+};
+
+/** Tables vivantes (clé → libellé, dans l'ordre réglé), une par liste : les modules les importent telles quelles. */
+const TABLES = new Map(LISTES_SYSTEME.map((l) => [l.key, Object.fromEntries(l.valeurs.map((x) => [x.cle, x.libelle]))]));
+
+/** La table vivante d'une liste système : `{ clé: libellé }`, mise à jour en place quand le réglage change. */
+export function listeSysteme(key) {
+  definition(key);
+  return TABLES.get(key);
+}
+
+/** Réécrit une table en place (mêmes objets pour tous les modules), dans l'ordre donné. */
+function remplir(key, valeurs) {
+  const table = TABLES.get(key);
+  for (const k of Object.keys(table)) delete table[k];
+  for (const x of valeurs) table[x.cle] = x.libelle;
+}
+
+function validateur(key) {
+  const cles = definition(key).valeurs.map((x) => x.cle);
+  return (value) => {
+    const ok = Array.isArray(value) && value.length === cles.length
+      && value.every((x) => x && typeof x === 'object' && typeof x.cle === 'string' && typeof x.libelle === 'string' && x.libelle.trim() && x.libelle.length <= 80)
+      && new Set(value.map((x) => x.cle)).size === cles.length && cles.every((c) => value.some((x) => x.cle === c));
+    if (!ok) fail('VALIDATION', 'Liste système : les mêmes valeurs qu’à l’origine (on ne peut ni en ajouter ni en retirer), chacune avec un libellé de 80 caractères au plus.', { field: 'value', cles });
+  };
+}
+
+export function registerListesSysteme(parameters) {
+  for (const l of LISTES_SYSTEME) {
+    parameters.register({ key: parametre(l.key), type: 'list', default: l.valeurs, validate: validateur(l.key), module: 'administration', group: 'Listes système',
+      label: l.label, description: `Liste système « ${l.label} » : libellés et ordre réglables, valeurs fixes (le code en dépend).` });
+  }
+}
+
+let signature = null;
+/**
+ * Aligne les tables vivantes sur les réglages de l'état lu (appelé à chaque lecture de l'état : une comparaison de
+ * révisions, sans recopie tant que rien n'a changé). Avant l'enregistrement des paramètres, les valeurs d'origine.
+ */
+export function synchroniserListes(parameters, state) {
+  if (!parameters.defs.has(parametre(LISTES_SYSTEME[0].key))) return;
+  const s = LISTES_SYSTEME.map((l) => `${l.key}:${state.parameters?.[parametre(l.key)]?.revision ?? 0}`).join('|');
+  if (s === signature) return;
+  signature = s;
+  for (const l of LISTES_SYSTEME) remplir(l.key, parameters.value(state, parametre(l.key)));
+}
+
+/** Remet les tables d'origine (nouveau socle, tests). */
+export function reinitialiserListes() {
+  signature = null;
+  for (const l of LISTES_SYSTEME) remplir(l.key, l.valeurs);
+}
+
+/** Les listes système en vigueur, et les paramètres qui les portent (pour la page de réglage et le site). */
+export function listesSystemeOf(parameters, state) {
+  return {
+    listes: LISTES_SYSTEME.map((l) => {
+      const p = parameters.effective(state, parametre(l.key));
+      return { key: l.key, famille: l.famille, label: l.label, valeurs: p.value, origine: l.valeurs, parameter: { key: p.key, revision: p.revision, origin: p.origin } };
+    }),
+  };
+}

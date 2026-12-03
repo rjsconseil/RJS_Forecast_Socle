@@ -1,0 +1,80 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+
+/**
+ * Listes système du site (Réglages › Formats et listes) : les listes de valeurs dont le code dépend (statuts,
+ * cadences, natures…). Clés fixes, libellés et ordre réglables pour tout le site. Mêmes listes et mêmes valeurs
+ * d'origine que le grand noyau (api/src/socle/listes-systeme.mjs ; un test de l'API vérifie qu'elles concordent).
+ * Chaque écran lit la table vivante `listeDuSite(clé)` ; le site la règle au démarrage (GET /api/reglages/listes).
+ */
+export interface ValeurDeListe { cle: string; libelle: string }
+export interface ListeSysteme { key: string; famille: string; label: string; valeurs: ValeurDeListe[] }
+
+const v = (cle: string, libelle: string): ValeurDeListe => ({ cle, libelle });
+
+/** Les listes système, dans l'ordre de la page, par famille. */
+export const LISTES_SYSTEME: ListeSysteme[] = [
+  { key: 'taches.statut', famille: 'Projets et tâches', label: 'Statuts des tâches',
+    valeurs: [v('todo', 'À faire'), v('blocked', 'À prioriser'), v('doing', 'En cours'), v('done', 'Terminée')] },
+  { key: 'projets.priorite', famille: 'Projets et tâches', label: 'Priorités des projets',
+    valeurs: [v('low', 'Basse'), v('medium', 'Moyenne'), v('high', 'Élevée')] },
+  { key: 'demandes.statut', famille: 'Projets et tâches', label: 'Statuts des demandes de part et de dépassement',
+    valeurs: [v('pending', 'À valider par le projet'), v('awaiting-life', 'Autorisation du budget du projet de vie attendue'), v('approved', 'Montant accordé'), v('refused', 'Demande refusée'), v('cancelled', 'Demande annulée')] },
+  { key: 'echeances.statut', famille: 'Budget et cycles', label: 'Statuts des échéances',
+    valeurs: [v('settled', 'Réglé'), v('due', 'Du jour'), v('late', 'En retard'), v('pending', 'À venir'), v('unrealized', 'Non réalisé')] },
+  { key: 'recurrences.cadence', famille: 'Budget et cycles', label: 'Cadences',
+    valeurs: [v('once', 'Ponctuelle'), v('weekly', 'Hebdomadaire'), v('monthly', 'Mensuelle'), v('yearly', 'Annuelle')] },
+  { key: 'charges.nature', famille: 'Budget et cycles', label: 'Natures des charges',
+    valeurs: [v('indispensable', 'Charges indispensables'), v('courante', 'Charges courantes'), v('projet', 'Charges des projets de la vie')] },
+  { key: 'postes.sens', famille: 'Budget et cycles', label: 'Sens des postes',
+    valeurs: [v('income', 'Revenu'), v('charge', 'Charge')] },
+  { key: 'bilans.statut', famille: 'Budget et cycles', label: 'États des cycles',
+    valeurs: [v('closed', 'Clos'), v('ended', 'Terminé, à clôturer'), v('current', 'En cours')] },
+  { key: 'signaux.sante', famille: 'Météo et signaux', label: 'États des signaux',
+    valeurs: [v('ok', 'En règle'), v('watch', 'À surveiller'), v('alert', 'En alerte'), v('unknown', 'À renseigner')] },
+];
+const TABLES = new Map<string, Record<string, string>>(LISTES_SYSTEME.map((l) => [l.key, Object.fromEntries(l.valeurs.map((x) => [x.cle, x.libelle]))]));
+
+/** La table vivante d'une liste système : `{ clé: libellé }` dans l'ordre réglé, mise à jour en place. */
+export function listeDuSite<K extends string = string>(key: string): Record<K, string> {
+  const table = TABLES.get(key);
+  if (!table) throw new Error(`Liste système inconnue : ${key}`);
+  return table as Record<K, string>;
+}
+
+/** Remplace en place les libellés et l'ordre des listes lues (les autres gardent leur valeur). */
+export function applyListes(listes: { key: string; valeurs: ValeurDeListe[] }[] | null | undefined) {
+  for (const l of listes ?? []) {
+    const table = TABLES.get(l.key);
+    if (!table) continue;
+    for (const k of Object.keys(table)) delete table[k];
+    for (const x of l.valeurs) table[x.cle] = x.libelle;
+  }
+}
+
+/** Remet les valeurs d'origine (tests). */
+export function reinitialiserListes() {
+  applyListes(LISTES_SYSTEME);
+}
+
+/** Réponse de GET /api/reglages/listes. */
+export interface ListesSystemeResponse {
+  listes: (ListeSysteme & { origine: ValeurDeListe[]; parameter: { key: string; revision: number; origin: string } })[];
+}
+
+/** Listes système lues au démarrage, avant le premier affichage ; sans réponse, les valeurs d'origine restent. */
+@Injectable({ providedIn: 'root' })
+export class ListesSystemeService {
+  private readonly http = inject(HttpClient);
+
+  async load(): Promise<ListesSystemeResponse | null> {
+    try {
+      const r = await firstValueFrom(this.http.get<ListesSystemeResponse>('/api/reglages/listes'));
+      applyListes(r.listes);
+      return r;
+    } catch {
+      return null;
+    }
+  }
+}

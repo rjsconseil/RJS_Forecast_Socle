@@ -8,8 +8,9 @@ import { cents, CentsPipe, ShortDatePipe, SignedCentsPipe, PercentPipe } from '.
 import { epargneAtteinte } from '../../core/seuils';
 import { injectPageWorkspace } from '../../plan/page-workspace';
 import { bpmLoader, BpmPageContext, BpmPageFrame, BpmState } from '../ui';
+import { listeDuSite } from '../../core/listes';
 
-const STATUS_LABEL: Record<BilanStatus, string> = { closed: 'Clos', ended: 'Terminé, à clôturer', current: 'En cours' };
+const STATUS_LABEL = listeDuSite<BilanStatus>('bilans.statut');
 const SOURCE_HINT: Record<BilanSource, string> = {
   enregistré: 'Bilan figé à la clôture.',
   recalculé: 'Clos avant les bilans : recalculé avec les données actuelles.',

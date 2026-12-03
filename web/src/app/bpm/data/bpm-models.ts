@@ -2,6 +2,7 @@ import type { CapLevelThresholds, CenterCapRow, RegisterCaps } from './bpm-caps.
 // Contrats de lecture BPM (API `/api/bpm/*`). Tous les montants `…Cents` sont des centimes entiers ;
 // `null` est une valeur inconnue, jamais zéro. Chaque lecture porte son contexte commun.
 import { Period } from '../../core/models';
+import { listeDuSite } from '../../core/listes';
 
 export type Direction = 'income' | 'charge';
 export type Cadence = 'once' | 'weekly' | 'monthly' | 'yearly';
@@ -119,11 +120,7 @@ export interface RegisterQuery {
 
 /** Nature des charges du projet de vie [P] : indispensables, courantes (vie de tous les jours), projets de la vie. */
 export type ChargeNature = 'indispensable' | 'courante' | 'projet';
-export const CHARGE_NATURE_LABEL: Record<ChargeNature, string> = {
-  indispensable: 'Charges indispensables',
-  courante: 'Charges courantes',
-  projet: 'Charges des projets de la vie',
-};
+export const CHARGE_NATURE_LABEL = listeDuSite<ChargeNature>('charges.nature');
 
 export interface BpmRegister {
   dateBasis?: 'planned' | 'realized';

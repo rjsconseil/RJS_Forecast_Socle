@@ -9,6 +9,7 @@ import { dataChangesInterceptor } from './core/data-changes';
 import { AuthSession, authRequiredInterceptor } from './core/auth-session';
 import { NumberFormatsService } from './core/number-formats';
 import { SeuilsService } from './core/seuils';
+import { ListesSystemeService } from './core/listes';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -22,5 +23,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => inject(NumberFormatsService).load()),
     // Seuils et règles (niveaux des jauges, épargne atteinte…) réglés dans Réglages › Paramètres du site.
     provideAppInitializer(() => inject(SeuilsService).load()),
+    // Listes système (statuts, cadences, natures…) : libellés et ordre réglés dans Réglages › Formats et listes.
+    provideAppInitializer(() => inject(ListesSystemeService).load()),
   ],
 };

@@ -5,9 +5,10 @@
 // La liste des centres « indispensables » est un paramètre administrable (`bpm.chargesIndispensables`) :
 // toute autre charge du budget de vie est « courante ». Une entrée n'a pas de nature.
 import { fail } from '../../socle/errors.mjs';
+import { listeSysteme } from '../../socle/listes-systeme.mjs';
 
 export const NATURES = ['indispensable', 'courante', 'projet'];
-export const NATURE_LABEL = { indispensable: 'Charges indispensables', courante: 'Charges courantes', projet: 'Charges des projets de la vie' };
+export const NATURE_LABEL = listeSysteme('charges.nature');
 export const ESSENTIALS_PARAMETER = 'bpm.chargesIndispensables';
 export const DEFAULT_ESSENTIALS = ['std:logement', 'std:alimentation', 'std:transport', 'std:sante', 'std:enfants'];
 
