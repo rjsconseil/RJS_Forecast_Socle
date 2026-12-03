@@ -3,6 +3,18 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Applications autonomes : paramètres et calculs déclarés, réglés dans Réglages — 3 décembre 2026
+
+Évolution en **mode section**, troisième correction du rapport « pilotage par Réglages » v4.
+- **Mes projets** déclare 2 paramètres (`aa.projets.echeanceProche` : 7 jours, `aa.projets.tempsDepasse` : 100 %) et
+  1 calcul (`aa.projets.ecartTempsAvancement` : `pourcentage(ecoule, duree) - avancement`). La page Pilotage les lit :
+  santé des projets, tâches « à échéance sous N jours ».
+- **Mon budget** (`aa.budget.disponible`), **Mes cycles** (`aa.cycles.tauxEpargne`) et **Patrimoine**
+  (`aa.patrimoine.resteAConstituer`) déclarent leur calcul dans un `donnees.json` ; leurs accueils le font évaluer par
+  le serveur (`POST /api/aa/<appli>/calculs`) au lieu de l'écrire dans l'écran.
+- Les paramètres se règlent dans Réglages › Paramètres du site, les formules dans Réglages › Calculs de base (famille
+  « Applications autonomes »). Sans réponse du serveur, le chiffre reste inconnu plutôt que recalculé à côté.
+
 ## Grand noyau (socle) : contrôle des noms stable avec les calculs des applications — 3 décembre 2026
 
 Évolution en **mode socle**, préalable à la déclaration des calculs par les applications autonomes.

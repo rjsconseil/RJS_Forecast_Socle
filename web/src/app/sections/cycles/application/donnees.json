@@ -1,0 +1,28 @@
+{
+  "$commentaire": "Réglages de l’application autonome Mes cycles, lus par le socle (api/src/socle/applications.mjs) : calculs rangés sous aa.cycles.<clé>, réglables dans Réglages › Calculs de base. Pas encore de table propre.",
+  "application": "cycles",
+  "section": "cycles",
+  "libelle": "Mes cycles",
+  "reglages": {
+    "calculs": [
+      {
+        "cle": "tauxEpargne",
+        "libelle": "Taux d’épargne d’un cycle (Mes cycles)",
+        "description": "Part de ce qui a été reçu pendant le cycle qui reste en épargne (reçu − dépensé), en %. Inconnu sans entrée.",
+        "formule": "pourcentage(epargne, recu)",
+        "entrees": {
+          "epargne": {
+            "libelle": "Épargne du cycle (€)",
+            "exemple": 450
+          },
+          "recu": {
+            "libelle": "Reçu pendant le cycle (€)",
+            "exemple": 3000
+          }
+        },
+        "unite": "%",
+        "decimales": 1
+      }
+    ]
+  }
+}

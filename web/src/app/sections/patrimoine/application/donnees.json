@@ -1,0 +1,28 @@
+{
+  "$commentaire": "Réglages de l’application autonome Patrimoine, lus par le socle (api/src/socle/applications.mjs) : calculs rangés sous aa.patrimoine.<clé>, réglables dans Réglages › Calculs de base. Pas encore de table propre.",
+  "application": "patrimoine",
+  "section": "patrimoine",
+  "libelle": "Patrimoine",
+  "reglages": {
+    "calculs": [
+      {
+        "cle": "resteAConstituer",
+        "libelle": "Reste à constituer (Patrimoine)",
+        "description": "Ce qu’il reste à constituer pour atteindre l’objectif de patrimoine ; 0 une fois l’objectif atteint.",
+        "formule": "max(0, objectif - constitue)",
+        "entrees": {
+          "objectif": {
+            "libelle": "Objectif de patrimoine (€)",
+            "exemple": 20000
+          },
+          "constitue": {
+            "libelle": "Patrimoine constitué (€)",
+            "exemple": 12000
+          }
+        },
+        "unite": "EUR",
+        "decimales": 2
+      }
+    ]
+  }
+}

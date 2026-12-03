@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProjectSummary, TaskStatus, TaskView } from '../../../platform/grand-noyau';
-import { board, portfolio, timeline, totals } from './portfolio';
+import { board, entreesDesEcarts, PILOTAGE_D_ORIGINE, portfolio, timeline, totals } from './portfolio';
 import { applySeuils } from '../../../core/seuils';
 
 const TODAY = '2026-11-27';
@@ -103,13 +103,35 @@ describe('Mes projets · portefeuille (propre à la section)', () => {
 describe('Mes projets · retard d’un projet (seuil réglé dans Réglages)', () => {
   // 1 tâche sur 4 faite (25 %) et 44 % du temps écoulé : 19 points d'écart.
   const salon = () => project('salon', { start: '2026-11-01', due: '2026-12-30', statuses: ['done', 'todo', 'todo', 'todo'] });
+  // L'écart vient du calcul aa.projets.ecartTempsAvancement (évalué par le serveur) : ici 19,1 points.
+  const ecarts = new Map([['salon', 19.1]]);
   it('suit l’écart réglé entre temps écoulé et avancement (25 points d’origine)', () => {
     applySeuils(null);
-    expect(portfolio([salon()], [], TODAY)[0].health).not.toBe('watch');
+    expect(portfolio([salon()], [], TODAY, { ...PILOTAGE_D_ORIGINE, ecarts })[0].health).not.toBe('watch');
     applySeuils({ retardEcart: 10 });
-    const r = portfolio([salon()], [], TODAY)[0];
+    const r = portfolio([salon()], [], TODAY, { ...PILOTAGE_D_ORIGINE, ecarts })[0];
     expect(r.health).toBe('watch');
     expect(r.reason).toBe("44 % du temps écoulé pour 25 % d'avancement.");
+    // Écart inconnu (pas de réponse du serveur) : le projet n'est pas jugé dessus.
+    expect(portfolio([salon()], [], TODAY)[0].health).not.toBe('watch');
     applySeuils(null);
+  });
+
+  it('les entrées du calcul : jours écoulés, durée prévue et avancement des projets datés en cours', () => {
+    expect(entreesDesEcarts([salon(), project('sans-date', { statuses: ['todo'] })], TODAY)).toEqual([{ id: 'salon', entrees: { ecoule: 26, duree: 59, avancement: 25 } }]);
+  });
+});
+
+describe('Mes projets · paramètres de l’application (Réglages › Paramètres du site)', () => {
+  it('échéance proche et temps passé à surveiller suivent les paramètres réglés', () => {
+    const proche = project('proche', { start: '2026-11-01', due: '2026-12-07', statuses: ['doing', 'todo'] });
+    expect(portfolio([proche], [], TODAY)[0].health).toBe('ok');
+    expect(portfolio([proche], [], TODAY, { ...PILOTAGE_D_ORIGINE, echeanceProcheJours: 10 })[0].reason).toBe('Échéance dans 10 j.');
+    const gourmand = project('gourmand', { statuses: ['doing'], planned: 4, spent: 5 });
+    expect(portfolio([gourmand], [], TODAY)[0].health).toBe('watch');
+    expect(portfolio([gourmand], [], TODAY, { ...PILOTAGE_D_ORIGINE, tempsDepassePct: 150 })[0].health).toBe('ok');
+    const t = [task('a', null, 'todo', '2026-12-05')];
+    expect(totals([], t, TODAY).dueThisWeek).toBe(0);
+    expect(totals([], t, TODAY, { ...PILOTAGE_D_ORIGINE, echeanceProcheJours: 10 }).dueThisWeek).toBe(1);
   });
 });

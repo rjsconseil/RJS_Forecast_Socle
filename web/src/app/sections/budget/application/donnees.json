@@ -1,0 +1,28 @@
+{
+  "$commentaire": "Réglages de l’application autonome Mon budget, lus par le socle (api/src/socle/applications.mjs) : calculs rangés sous aa.budget.<clé>, réglables dans Réglages › Calculs de base. Pas encore de table propre.",
+  "application": "budget",
+  "section": "budget",
+  "libelle": "Mon budget",
+  "reglages": {
+    "calculs": [
+      {
+        "cle": "disponible",
+        "libelle": "Patrimoine disponible (Mon budget)",
+        "description": "Ce qui entre dans Mon budget : le patrimoine constitué moins ce qui est engagé pour l’avenir (projets, dépenses futures), jamais négatif. Inconnu tant que les engagements ne sont pas lus.",
+        "formule": "max(0, constitue - engages)",
+        "entrees": {
+          "constitue": {
+            "libelle": "Patrimoine constitué (€)",
+            "exemple": 12000
+          },
+          "engages": {
+            "libelle": "Engagements futurs sur le patrimoine (€)",
+            "exemple": 4500
+          }
+        },
+        "unite": "EUR",
+        "decimales": 2
+      }
+    ]
+  }
+}
