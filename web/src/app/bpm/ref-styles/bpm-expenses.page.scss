@@ -175,7 +175,7 @@
   font-weight: var(--fw-regular);
 }
 /* Échéance reportée d'un cycle clôturé : elle garde sa marque et se revoit ici.*/
-.expense-carried { display: block; color: var(--status-warning, #945b09); font-size: 11px; font-weight: 600; }
+.expense-carried { display: block; color: var(--status-warning, var(--palette-orange-31)); font-size: 11px; font-weight: 600; }
 .expense-state {
   font-weight: var(--fw-semibold);
   text-align: center;

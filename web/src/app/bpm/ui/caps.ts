@@ -113,11 +113,11 @@ export function capGaugeText(m: CapBrief): string {
       font-weight: 600;
       line-height: 1.5;
     }
-    .cap-gauge[data-tone='low'] { --cg-ink: var(--cap-low-ink, #087657); --cg-surface: var(--cap-low-surface, #eaf7f1); --cg-fill: var(--cap-low, #087657); }
-    .cap-gauge[data-tone='mid'] { --cg-ink: var(--cap-mid-ink, #2463a4); --cg-surface: var(--cap-mid-surface, #edf4fc); --cg-fill: var(--cap-mid, #2463a4); }
-    .cap-gauge[data-tone='high'] { --cg-ink: var(--cap-high-ink, #846600); --cg-surface: var(--cap-high-surface, #fff8db); --cg-fill: var(--cap-high, #d9a600); }
-    .cap-gauge[data-tone='near'] { --cg-ink: var(--cap-near-ink, #b14a08); --cg-surface: var(--cap-near-surface, #fff1e6); --cg-fill: var(--cap-near, #ea6a12); }
-    .cap-gauge[data-tone='over'] { --cg-ink: var(--cap-over-ink, #b63248); --cg-surface: var(--cap-over-surface, #fff0f2); --cg-fill: var(--cap-over, #b63248); }
+    .cap-gauge[data-tone='low'] { --cg-ink: var(--cap-low-ink, var(--palette-vert-25)); --cg-surface: var(--cap-low-surface, var(--palette-vert-94-b)); --cg-fill: var(--cap-low, var(--palette-vert-25)); }
+    .cap-gauge[data-tone='mid'] { --cg-ink: var(--cap-mid-ink, var(--palette-bleu-39)); --cg-surface: var(--cap-mid-surface, var(--palette-bleu-96-b)); --cg-fill: var(--cap-mid, var(--palette-bleu-39)); }
+    .cap-gauge[data-tone='high'] { --cg-ink: var(--cap-high-ink, var(--palette-jaune-26)); --cg-surface: var(--cap-high-surface, var(--palette-jaune-93)); --cg-fill: var(--cap-high, var(--palette-jaune-43)); }
+    .cap-gauge[data-tone='near'] { --cg-ink: var(--cap-near-ink, var(--palette-orange-36)); --cg-surface: var(--cap-near-surface, var(--palette-orange-95-b)); --cg-fill: var(--cap-near, var(--palette-orange-49)); }
+    .cap-gauge[data-tone='over'] { --cg-ink: var(--cap-over-ink, var(--palette-rouge-45)); --cg-surface: var(--cap-over-surface, var(--palette-rouge-97)); --cg-fill: var(--cap-over, var(--palette-rouge-45)); }
     .cap-gauge-label { font-weight: 500; color: var(--ink); }
     .cap-gauge-bar { position: relative; width: 56px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--cg-fill) 18%, transparent); overflow: hidden; }
     .cap-gauge-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--cg-fill); }

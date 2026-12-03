@@ -62,7 +62,7 @@ const TONES = `
     .kb-label { display: flex; align-items: center; gap: 7px; color: var(--al-neutral); font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
     .kb-label::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--tone); }
     /* Un montant tient sur une ligne : la taille suit la largeur de la carte (24px au plus). */
-    .kb-value { color: var(--ink, #222237); font-size: clamp(17px, 11.5cqi, 24px); white-space: nowrap; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+    .kb-value { color: var(--ink, var(--palette-ardoise-17)); font-size: clamp(17px, 11.5cqi, 24px); white-space: nowrap; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
     .kb-box:is([data-tone='n2'], [data-tone='n3'], [data-tone='n4']) .kb-value { color: var(--tone); }
     /* Montants (résultat, cycle suivant) : vert quand c'est bon, comme les montants du reste du site. */
     :host(.is-money) .kb-box[data-tone='ok'] .kb-value { color: var(--tone); }
@@ -121,7 +121,7 @@ export class BpmClosingBoxes {
     .kt-head { contain-intrinsic-inline-size: min(6em, calc(100cqi / var(--kt-n, 1) - 24px)); }
     .kt-head { padding: 8px 12px; background: var(--k-soft); color: var(--al-neutral); font-size: 11.5px; font-weight: 650; line-height: 1.3; border-bottom: 1px solid var(--k-line); }
     .kt-cell { display: grid; gap: 1px; min-width: 0; margin: 0; padding: 9px 12px 10px; }
-    .kt-cell b { color: var(--ink, #222237); font-size: 14px; font-weight: 700; line-height: 1.35; font-variant-numeric: tabular-nums; }
+    .kt-cell b { color: var(--ink, var(--palette-ardoise-17)); font-size: 14px; font-weight: 700; line-height: 1.35; font-variant-numeric: tabular-nums; }
     .kt-cell b::before { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 7px 1px 0; border-radius: 50%; background: var(--tone); vertical-align: middle; }
     .kt-col:is([data-tone='n2'], [data-tone='n3'], [data-tone='n4']) .kt-cell b { color: var(--tone); }
     .kt-col[data-tone='neutral'] .kt-cell b { color: var(--al-neutral); font-weight: 600; }

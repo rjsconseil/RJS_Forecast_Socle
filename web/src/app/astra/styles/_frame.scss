@@ -48,8 +48,8 @@
     &:hover b { text-decoration: underline; text-underline-offset: 3px; }
   }
   .astra-part-mark {
-    width: 24px; height: 24px; border-radius: 6px; font-size: 13px; color: #fff;
-    background: var(--astra-iris); box-shadow: 0 6px 16px -8px var(--astra-iris), inset 0 1px 0 #ffffff40;
+    width: 24px; height: 24px; border-radius: 6px; font-size: 13px; color: var(--white);
+    background: var(--astra-iris); box-shadow: 0 6px 16px -8px var(--astra-iris), inset 0 1px 0 var(--palette-blanc-a25);
   }
   .astra-part-steps {
     display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none;

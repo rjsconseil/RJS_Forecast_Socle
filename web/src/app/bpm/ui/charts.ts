@@ -460,7 +460,7 @@ export interface CapRow {
     .lbl { font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .track { position: relative; display: flex; height: 12px; background: var(--c-surface-3); border-radius: 6px; overflow: visible; }
     .paid { background: var(--s-charge); border-radius: 6px 0 0 6px; }
-    .rem { background: var(--s-remaining); opacity: 0.55; background-image: repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.5) 3px 6px); }
+    .rem { background: var(--s-remaining); opacity: 0.55; background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--palette-blanc-a50) 3px 6px); }
     .cap { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--s-cap); }
     .val { font-size: 0.82rem; white-space: nowrap; }
     .margin { font-size: 0.78rem; white-space: nowrap; min-width: 120px; text-align: right; }

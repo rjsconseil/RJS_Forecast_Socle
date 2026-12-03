@@ -1,6 +1,7 @@
 // Règles de la page de réglages de la navigation, en fonctions pures (testées seules) : contrôle des valeurs saisies,
 // liste des changements à enregistrer, aperçu d'un style, nature d'un lien, préréglages et niveau d'une zone.
 import type { NavigationConfiguration, NavigationLevel, NavigationNode, NavigationStyle, NavigationSurface } from './navigation-model';
+import { NAVIGATION_COULEURS as C, NAVIGATION_COULEURS_CONTRASTE } from './navigation-couleurs';
 
 /** Réglages numériques d'un style, avec leurs bornes (les autres réglages sont des couleurs #RRGGBB). */
 export const NAVIGATION_NUMERIC_FIELDS = [
@@ -71,10 +72,10 @@ export function navigationSampleStyle(s: NavigationStyle, state: string): Record
     padding: (s.spacing ?? 10) + 'px ' + (s.horizontalPadding ?? 16) + 'px',
     'min-height': (s.minHeight ?? 44) + 'px',
     'border-radius': (s.radius ?? 10) + 'px',
-    border: (s.borderWidth ?? 1) + 'px solid ' + (s.borderColor ?? '#dbe2ec'),
+    border: (s.borderWidth ?? 1) + 'px solid ' + (s.borderColor ?? C.bordure),
     'letter-spacing': (s.letterSpacing ?? 0) + 'px',
-    color: state === 'active' ? (s.activeColor ?? '#ffffff') : state === 'hover' ? (s.hoverColor ?? s.color ?? '#24344b') : (s.color ?? '#24344b'),
-    background: state === 'active' ? (s.activeBackground ?? '#364cc5') : state === 'hover' ? (s.hoverBackground ?? '#edf0fc') : (s.background ?? '#ffffff'),
+    color: state === 'active' ? (s.activeColor ?? C.texteActif) : state === 'hover' ? (s.hoverColor ?? s.color ?? C.texte) : (s.color ?? C.texte),
+    background: state === 'active' ? (s.activeBackground ?? C.fondActif) : state === 'hover' ? (s.hoverBackground ?? C.fondSurvol) : (s.background ?? C.fond),
   };
 }
 
@@ -116,7 +117,6 @@ export const NAVIGATION_PRESETS: Record<'compact' | 'comfortable' | 'contrast', 
   compact: { size: 13, spacing: 5, horizontalPadding: 10, minHeight: 32, radius: 6 },
   comfortable: { size: 15, spacing: 10, horizontalPadding: 16, minHeight: 44, radius: 10 },
   contrast: {
-    color: '#182b45', background: '#ffffff', activeColor: '#ffffff', activeBackground: '#183b63',
-    hoverColor: '#183b63', hoverBackground: '#e6eff9', weight: 700,
+    ...NAVIGATION_COULEURS_CONTRASTE, weight: 700,
   },
 };

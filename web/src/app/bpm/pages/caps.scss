@@ -43,17 +43,17 @@
 }
 .caps-count {
   display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px;
-  background: var(--cp-soft); border: 1px solid var(--cp-line); color: var(--ink, #1f2230); font-size: 11px; letter-spacing: 0;
+  background: var(--cp-soft); border: 1px solid var(--cp-line); color: var(--ink, var(--palette-ardoise-15)); font-size: 11px; letter-spacing: 0;
 }
 .caps-empty { margin: 0; padding: 12px 14px; border: 1px dashed var(--cp-line); border-radius: var(--cp-radius); color: var(--cp-muted); font-size: 13px; }
 
 // ---------- niveaux de consommation ----------
 [data-level] { --cp-level: var(--cp-muted); --cp-level-ink: var(--cp-muted); --cp-level-soft: transparent; }
-[data-level='low'] { --cp-level: var(--cap-low, #087657); --cp-level-ink: var(--cap-low-ink, #087657); --cp-level-soft: var(--cap-low-surface, #eaf7f1); }
-[data-level='mid'] { --cp-level: var(--cap-mid, #2463a4); --cp-level-ink: var(--cap-mid-ink, #2463a4); --cp-level-soft: var(--cap-mid-surface, #edf4fc); }
-[data-level='high'] { --cp-level: var(--cap-high, #d9a600); --cp-level-ink: var(--cap-high-ink, #846600); --cp-level-soft: var(--cap-high-surface, #fff8db); }
-[data-level='near'] { --cp-level: var(--cap-near, #ea6a12); --cp-level-ink: var(--cap-near-ink, #b14a08); --cp-level-soft: var(--cap-near-surface, #fff1e6); }
-[data-level='over'] { --cp-level: var(--cap-over, #b63248); --cp-level-ink: var(--cap-over-ink, #b63248); --cp-level-soft: var(--cap-over-surface, #fff0f2); }
+[data-level='low'] { --cp-level: var(--cap-low, var(--palette-vert-25)); --cp-level-ink: var(--cap-low-ink, var(--palette-vert-25)); --cp-level-soft: var(--cap-low-surface, var(--palette-vert-94-b)); }
+[data-level='mid'] { --cp-level: var(--cap-mid, var(--palette-bleu-39)); --cp-level-ink: var(--cap-mid-ink, var(--palette-bleu-39)); --cp-level-soft: var(--cap-mid-surface, var(--palette-bleu-96-b)); }
+[data-level='high'] { --cp-level: var(--cap-high, var(--palette-jaune-43)); --cp-level-ink: var(--cap-high-ink, var(--palette-jaune-26)); --cp-level-soft: var(--cap-high-surface, var(--palette-jaune-93)); }
+[data-level='near'] { --cp-level: var(--cap-near, var(--palette-orange-49)); --cp-level-ink: var(--cap-near-ink, var(--palette-orange-36)); --cp-level-soft: var(--cap-near-surface, var(--palette-orange-95-b)); }
+[data-level='over'] { --cp-level: var(--cap-over, var(--palette-rouge-45)); --cp-level-ink: var(--cap-over-ink, var(--palette-rouge-45)); --cp-level-soft: var(--cap-over-surface, var(--palette-rouge-97)); }
 
 // ---------- un poste ----------
 .caps-rows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -83,13 +83,13 @@
 .caps-row[data-level='over'] { border-color: color-mix(in srgb, var(--cp-level) 35%, var(--cp-line)); background: color-mix(in srgb, var(--cp-level-soft) 55%, var(--cp-surface)); }
 .caps-row[data-level='none']::before { background: transparent; }
 .caps-row[data-level='none'] { border-style: dashed; background: color-mix(in srgb, var(--cp-soft) 60%, var(--cp-surface)); }
-.caps-row:hover { border-color: color-mix(in srgb, var(--cp-accent) 40%, var(--cp-line)); box-shadow: 0 6px 18px -14px rgba(16, 24, 40, .45); }
+.caps-row:hover { border-color: color-mix(in srgb, var(--cp-accent) 40%, var(--cp-line)); box-shadow: 0 6px 18px -14px var(--palette-bleu-11-a45); }
 .caps-row > * { min-width: 0; }
 // La pastille ne se tasse jamais ; le texte sous la jauge passe à la ligne dans la largeur de la jauge.
 .caps-row > .caps-chip { min-width: max-content; }
 
 .caps-name { grid-area: name; display: grid; gap: 2px; }
-.caps-name a { color: var(--ink, #1f2230); font-size: 14px; font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+.caps-name a { color: var(--ink, var(--palette-ardoise-15)); font-size: 14px; font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
 .caps-name a:hover, .caps-name a:focus-visible { color: var(--cp-accent); text-decoration: underline; text-underline-offset: 3px; }
 .caps-name small { color: var(--cp-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 
@@ -97,13 +97,13 @@
 .caps-bar { position: relative; display: block; width: 100%; height: 8px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--cp-level) 15%, transparent); }
 .caps-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--cp-level); transition: width .35s cubic-bezier(.22, 1, .36, 1), background-color .2s ease; }
 .caps-meter-text { color: var(--cp-muted); font-size: 12.5px; line-height: 1.4; font-variant-numeric: tabular-nums; }
-.caps-meter-text strong { color: var(--ink, #1f2230); font-weight: 650; }
+.caps-meter-text strong { color: var(--ink, var(--palette-ardoise-15)); font-weight: 650; }
 // « XX % du plafond » : toujours entier, sur sa propre ligne sous « X € consommés sur Y € ».
 .caps-meter-text em { display: block; font-style: normal; white-space: nowrap; }
 .caps-row:is([data-level='high'], [data-level='near'], [data-level='over']) .caps-meter-text em { color: var(--cp-level-ink); font-weight: 650; }
 
 .caps-cap-link {
-  padding: 0; border: 0; background: none; font: inherit; font-weight: 650; color: var(--ink, #1f2230); cursor: pointer;
+  padding: 0; border: 0; background: none; font: inherit; font-weight: 650; color: var(--ink, var(--palette-ardoise-15)); cursor: pointer;
   text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--cp-accent) 70%, transparent);
 }
 .caps-cap-link:hover, .caps-cap-link:focus-visible { color: var(--cp-accent); text-decoration-style: solid; }
@@ -122,8 +122,8 @@
   transition: background-color .15s ease, color .15s ease, border-color .15s ease;
 }
 .caps-set { color: var(--cp-accent); background: var(--cp-surface); border: 1px solid color-mix(in srgb, var(--cp-accent) 55%, var(--cp-line)); }
-.caps-set:hover { color: #fff; background: var(--cp-accent); border-color: var(--cp-accent); }
-.caps-edit { color: var(--ink, #1f2230); background: transparent; border: 1px solid var(--cp-line); }
+.caps-set:hover { color: var(--white); background: var(--cp-accent); border-color: var(--cp-accent); }
+.caps-edit { color: var(--ink, var(--palette-ardoise-15)); background: transparent; border: 1px solid var(--cp-line); }
 .caps-edit:hover { border-color: color-mix(in srgb, var(--cp-accent) 55%, var(--cp-line)); color: var(--cp-accent); }
 :is(.caps-set, .caps-edit, .caps-cap-link, .caps-name a):focus-visible { outline: 2px solid var(--app-focus-ring, var(--cp-accent)); outline-offset: 2px; }
 

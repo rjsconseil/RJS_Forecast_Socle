@@ -39,6 +39,17 @@ export const validatePalette = (palette) => (v) => {
 };
 export const validateCouleurs = validatePalette('signaux');
 
+/**
+ * Palette du site : les couleurs que les écrans lisent par leurs jetons `--palette-…` (web/src/styles/fondations/_palette.scss).
+ * Réglage : pour chaque jeton changé, « #rrggbb » (ou « #rrggbbaa » pour garder une opacité) ; un jeton absent garde sa
+ * couleur d'origine.
+ */
+export const validatePaletteDuSite = (v) => {
+  const ok = v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 500
+    && Object.entries(v).every(([k, c]) => /^palette-[a-z0-9-]{1,60}$/.test(k) && typeof c === 'string' && /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(c));
+  if (!ok) fail('VALIDATION', 'Palette du site : pour chaque couleur changée, son jeton (palette-…) et une couleur « #rrggbb » ou « #rrggbbaa ».', { field: 'value' });
+};
+
 export const SEUIL_PARAMETERS = [
   { key: JAUGES_PARAMETER, field: 'jauges', type: 'object', default: { mid: 50, high: 75, near: 90 }, validate: validateJauges, unit: '%',
     label: 'Niveaux des jauges',
@@ -70,6 +81,9 @@ export const SEUIL_PARAMETERS = [
   { key: 'couleur.calendrier', field: 'couleursCalendrier', type: 'object', default: vide('calendrier'), validate: validatePalette('calendrier'), group: 'Couleurs',
     label: 'Couleurs du calendrier',
     description: 'Couleurs d’état du calendrier : positif (gain, solde positif), négatif (dépassement, solde négatif) et neutre (jour courant, repères). Elles priment sur le style choisi pour le calendrier.' },
+  { key: 'couleur.palette', field: 'couleursPalette', type: 'object', default: {}, validate: validatePaletteDuSite, group: 'Couleurs',
+    label: 'Palette du site',
+    description: 'Toutes les autres couleurs des écrans (fonds, filets, textes, ombres), rangées par famille : chacune se change ici pour tout le site. Une couleur non changée garde sa valeur d’origine.' },
 ];
 
 export function registerSeuils(parameters) {

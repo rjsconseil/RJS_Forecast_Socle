@@ -17,6 +17,8 @@ export interface Seuils {
   couleursJauges: CouleursDesJauges;
   couleursSections: CouleursDesSections;
   couleursCalendrier: CouleursDuCalendrier;
+  /** Palette du site réglée : jeton (« palette-… ») → « #rrggbb » ou « #rrggbbaa » ; absent : couleur d'origine. */
+  couleursPalette: Record<string, string>;
 }
 
 export interface CouleursDesSignaux { succes: string; attention: string; danger: string }
@@ -62,6 +64,12 @@ export const PALETTES: { key: string; field: CleDePalette; label: string; champs
 export const paletteDe = (key: string) => PALETTES.find((p) => p.key === key) ?? null;
 
 const estCouleur = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+const estCouleurDePalette = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(v);
+
+/** Déclarations des couleurs réglées de la palette du site (jetons `--palette-…`). */
+export function declarationsDeLaPalette(p: Record<string, string> | null | undefined): string[] {
+  return Object.entries(p ?? {}).filter(([k, c]) => /^palette-[a-z0-9-]+$/.test(k) && estCouleurDePalette(c)).map(([k, c]) => `--${k}: ${c} !important;`);
+}
 
 /** Déclarations des jetons d'une palette réglée (couleurs vides ou mal écrites : rien). */
 function declarations(field: CleDePalette, valeurs: Record<string, string> | null | undefined): string[] {
@@ -90,7 +98,7 @@ export function feuilleDUneSection(section: string, c: string): string {
   ].join(' ');
 }
 
-/** Feuille de toutes les couleurs réglées du site (signaux, jauges, calendrier, sections) ; vide si aucune. */
+/** Feuille de toutes les couleurs réglées du site (palette, signaux, jauges, calendrier, sections) ; vide si aucune. */
 export function feuilleDuSite(s: Partial<Seuils> | null | undefined): string {
   const decl = [
     ...declarations('couleurs', s?.couleurs as unknown as Record<string, string>),
@@ -98,7 +106,8 @@ export function feuilleDuSite(s: Partial<Seuils> | null | undefined): string {
     ...declarations('couleursCalendrier', s?.couleursCalendrier as unknown as Record<string, string>),
   ];
   const sections = Object.entries(s?.couleursSections ?? {}).filter(([, c]) => estCouleur(c)).map(([k, c]) => feuilleDUneSection(k, c));
-  return [decl.length ? `:root, :root * { ${decl.join(' ')} }` : '', ...sections].filter(Boolean).join('\n');
+  const palette = declarationsDeLaPalette(s?.couleursPalette);
+  return [palette.length ? `:root { ${palette.join(' ')} }` : '', decl.length ? `:root, :root * { ${decl.join(' ')} }` : '', ...sections].filter(Boolean).join('\n');
 }
 
 const FEUILLE_ID = 'couleurs-des-signaux';
@@ -134,6 +143,7 @@ export const SEUILS_ORIGINE: Seuils = Object.freeze({
   couleursJauges: Object.freeze({ bas: '', moyen: '', haut: '', proche: '', depasse: '' }),
   couleursSections: Object.freeze({ quotidien: '', projets: '', budget: '', patrimoine: '', cycles: '' }),
   couleursCalendrier: Object.freeze({ positif: '', negatif: '', neutre: '' }),
+  couleursPalette: Object.freeze({}),
 }) as Seuils;
 
 let courants: Seuils = SEUILS_ORIGINE;

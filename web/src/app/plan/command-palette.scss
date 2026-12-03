@@ -18,7 +18,7 @@
   box-shadow: var(--frame-shadow-pop);
 }
 .quick-palette::backdrop {
-  background: rgb(15 23 42 / 0.38);
+  background: var(--palette-bleu-11-a38);
   backdrop-filter: blur(2px);
 }
 .quick-palette[open] {

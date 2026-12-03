@@ -1,16 +1,16 @@
 :host { display:block; min-width:0; }
-.vision-panel { min-width:0; overflow-wrap:anywhere; background:var(--app-surface,white); border:1px solid var(--line,#dbe3eb); border-radius:20px; padding:clamp(18px,3vw,32px); margin-bottom:20px; }
+.vision-panel { min-width:0; overflow-wrap:anywhere; background:var(--app-surface,white); border:1px solid var(--line,var(--palette-ardoise-89-b)); border-radius:20px; padding:clamp(18px,3vw,32px); margin-bottom:20px; }
 .vision-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
 h2 { font-size:clamp(22px,2.5vw,30px); line-height:1.2; margin:10px 0 18px; }
-p { line-height:1.65; color:var(--muted,#5b6779); }
+p { line-height:1.65; color:var(--muted,var(--palette-ardoise-42)); }
 .vision-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:22px 0; }
-.vision-metrics article { border:1px solid var(--line,#dbe3eb); border-radius:14px; padding:22px; display:flex; flex-direction:column; gap:12px; }
+.vision-metrics article { border:1px solid var(--line,var(--palette-ardoise-89-b)); border-radius:14px; padding:22px; display:flex; flex-direction:column; gap:12px; }
 .vision-metrics strong { font-size:clamp(23px,3vw,36px); font-variant-numeric:tabular-nums; letter-spacing:-.04em; overflow-wrap:anywhere; }
-.vision-metrics small { color:var(--muted,#5b6779); }
+.vision-metrics small { color:var(--muted,var(--palette-ardoise-42)); }
 .vision-metrics [data-flow=income] { border-top:4px solid var(--status-success); }
 .vision-metrics [data-flow=charge] { border-top:4px solid var(--status-danger); }
-.vision-net { background:var(--app-accent,#493bc4); color:white; }
+.vision-net { background:var(--app-accent,var(--palette-bleu-50)); color:white; }
 .vision-metrics .vision-net small { color:inherit; }
 .vision-actions { display:flex; flex-wrap:wrap; gap:10px; }
-.vision-actions [aria-pressed=true] { outline:2px solid var(--app-accent,#493bc4); }
+.vision-actions [aria-pressed=true] { outline:2px solid var(--app-accent,var(--palette-bleu-50)); }
 @media(max-width:760px) { .vision-metrics {grid-template-columns:minmax(0,1fr);} }

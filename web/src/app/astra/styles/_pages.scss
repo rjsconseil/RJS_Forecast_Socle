@@ -24,25 +24,25 @@
   .astra-board { flex: 1; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: var(--a-gap); align-items: stretch; }
   .astra-board > * { min-height: 0; margin: 0; }
   .astra-spending { grid-column: auto; }
-  .astra-cycle { background: #0b2a22; border-color: #12392e; border-radius: var(--a-radius); }
+  .astra-cycle { background: var(--palette-vert-10); border-color: var(--palette-vert-15); border-radius: var(--a-radius); }
   .astra-cycle-body {
     flex: 1; min-height: 0; padding: var(--a-pad-y) var(--a-pad-x);
     background:
-      radial-gradient(120% 140% at 100% 0%, #2fbf9333 0%, transparent 55%),
-      radial-gradient(90% 120% at 85% 110%, #f0c56b1f 0%, transparent 60%),
-      linear-gradient(135deg, #0b2a22, #0f3a2f);
+      radial-gradient(120% 140% at 100% 0%, var(--palette-vert-47-a20) 0%, transparent 55%),
+      radial-gradient(90% 120% at 85% 110%, var(--palette-jaune-68-a12) 0%, transparent 60%),
+      linear-gradient(135deg, var(--palette-vert-10), var(--palette-vert-14));
     h2 { margin-top: 10px; }
   }
-  .astra-cycle-period { color: #d4f3e7; [data-astra-icon] { color: #7fdcbc; } }
+  .astra-cycle-period { color: var(--palette-vert-89); [data-astra-icon] { color: var(--palette-vert-68); } }
   .astra-cycle-grid.astra-cycle-flows {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
-    > div { padding: var(--a-tile-y) var(--a-tile-x); border: 0; border-radius: 8px; background: #ffffff12; }
-    dd { font-size: 15px; small { margin-left: 6px; font-size: 11px; color: #bfe9d8; font-weight: 600; } }
+    > div { padding: var(--a-tile-y) var(--a-tile-x); border: 0; border-radius: 8px; background: var(--palette-blanc-a7); }
+    dd { font-size: 15px; small { margin-left: 6px; font-size: 11px; color: var(--palette-vert-83); font-weight: 600; } }
     .astra-cycle-next { grid-column: 1 / -1; dd { font-size: 13px; font-weight: 560; } }
   }
-  .astra-cycle-footer { padding: 10px var(--a-pad-x); background: #0f3429; border-top-color: #1d4b3d; color: #cfe9de; }
-  .astra-cycle-footer .astra-to-part { color: #f2c873; }
-  .astra-timeline { background: #2c574a; i { background: #7fdcbc; } }
+  .astra-cycle-footer { padding: 10px var(--a-pad-x); background: var(--palette-vert-13); border-top-color: var(--palette-vert-20); color: var(--palette-vert-86); }
+  .astra-cycle-footer .astra-to-part { color: var(--palette-jaune-70); }
+  .astra-timeline { background: var(--palette-vert-26); i { background: var(--palette-vert-68); } }
   .astra-due-list li { padding: 8px 0; }
   .astra-projects .astra-card-foot a:first-child { color: part(projets, 2); }
   .astra-natures { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; }
@@ -75,11 +75,11 @@
     &.small { input { width: 5ch; font-size: 15px; } > span { font-size: 13px; } }
   }
   .astra-cap-result {
-    color: #fff; background: linear-gradient(150deg, #5a3b00, #8f5e00 55%, #b98418);
+    color: var(--white); background: linear-gradient(150deg, var(--palette-orange-18), var(--palette-orange-28) 55%, var(--palette-jaune-41));
     .astra-cap-figure { white-space: nowrap; }
-    .astra-cap-kicker { color: #fbe3ad; }
-    p { color: #f7e7c4; b { color: #fff; } }
-    .astra-cap-delta { display: inline-block; margin-top: 8px; padding: 3px 8px; border-radius: 6px; background: #ffffff1f; color: #fff; font-weight: 600; }
+    .astra-cap-kicker { color: var(--palette-jaune-83); }
+    p { color: var(--palette-jaune-87); b { color: var(--white); } }
+    .astra-cap-delta { display: inline-block; margin-top: 8px; padding: 3px 8px; border-radius: 6px; background: var(--palette-blanc-a12); color: var(--white); font-weight: 600; }
   }
   .astra-cap-status { grid-column: 1 / -1; margin: 0; padding: var(--a-tile-y) var(--a-pad-x); border-top: 1px solid var(--astra-keyline); font-size: 13px; color: var(--status-success); font-weight: 600; &.is-error { color: var(--status-danger); } }
   .astra-cap-refine {
@@ -164,7 +164,7 @@
     dt .capitalized { background: var(--astra-iris); }
     dd { margin: 3px 0 0; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
   }
-  .astra-progress { display: block; height: 8px; margin-top: 10px; overflow: hidden; border-radius: 8px; background: var(--bpm-soft); i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--astra-iris), #d9a33a); } }
+  .astra-progress { display: block; height: 8px; margin-top: 10px; overflow: hidden; border-radius: 8px; background: var(--bpm-soft); i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--astra-iris), var(--palette-orange-54)); } }
   .astra-wealth-grid { flex: 1; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--a-gap); align-items: stretch; }
   .astra-wealth-grid > * { min-height: 0; }
   .astra-wealth-grid .astra-stack { display: contents; }
@@ -328,9 +328,9 @@
   }
   // Vocabulaire : un mot (ou un verbe) par ligne, sa définition dessous, les mots refusés en bas ; la recherche en tête.
   .astra-vocabulaire-recherche { max-width: 560px; }
-  .astra-vocabulaire { display: grid; gap: 0; margin: 0; padding: 0; background: var(--bpm-surface, #fff); border: 1px solid var(--bpm-line); border-radius: 10px; }
+  .astra-vocabulaire { display: grid; gap: 0; margin: 0; padding: 0; background: var(--bpm-surface, var(--white)); border: 1px solid var(--bpm-line); border-radius: 10px; }
   .astra-vocabulaire-mot { position: relative; display: grid; gap: 2px; padding: 8px 12px; border-bottom: 1px solid var(--bpm-line); font-size: 13px;
-    &.is-editing { background: var(--astra-wash, #f6f7fb); gap: 6px; }
+    &.is-editing { background: var(--astra-wash, var(--palette-bleu-97)); gap: 6px; }
     dd > p { margin: 0; color: var(--bpm-text); line-height: 1.45; padding-right: 64px; }
     &:last-child { border-bottom: 0; }
     dt { margin: 0; font: 650 14px/1.3 var(--font-sans); color: var(--bpm-text);
@@ -340,7 +340,7 @@
     textarea { width: 100%; min-width: 0; resize: vertical; font: inherit; }
     .btn-sm { min-height: 28px; padding: 2px 10px; font-size: 12px; }
   }
-  .astra-vocabulaire-modifier { position: absolute; top: 6px; right: 8px; padding: 2px 6px; border: 0; background: none; color: var(--astra-link, #4b47c9); font: 600 12px/1.4 var(--font-sans); cursor: pointer;
+  .astra-vocabulaire-modifier { position: absolute; top: 6px; right: 8px; padding: 2px 6px; border: 0; background: none; color: var(--astra-link, var(--palette-bleu-53)); font: 600 12px/1.4 var(--font-sans); cursor: pointer;
     &:hover, &:focus-visible { text-decoration: underline; }
   }
   .astra-vocabulaire-refus { color: var(--bpm-muted); font-size: 12px;
@@ -369,14 +369,21 @@
     input { flex: 1 1 160px; min-width: 0; }
     select { flex: 1 1 200px; min-width: 0; }
   }
-  .astra-param-niveau { padding: 4px 0 4px 10px; border-left: 4px solid var(--cap-low, #087657);
-    &[data-level='mid'] { border-left-color: var(--cap-mid, #2463a4); }
-    &[data-level='high'] { border-left-color: var(--cap-high, #d9a600); }
-    &[data-level='near'] { border-left-color: var(--cap-near, #ea6a12); }
-    &[data-level='over'] { border-left-color: var(--cap-over, #b63248); }
+  .astra-param-niveau { padding: 4px 0 4px 10px; border-left: 4px solid var(--cap-low, var(--palette-vert-25));
+    &[data-level='mid'] { border-left-color: var(--cap-mid, var(--palette-bleu-39)); }
+    &[data-level='high'] { border-left-color: var(--cap-high, var(--palette-jaune-43)); }
+    &[data-level='near'] { border-left-color: var(--cap-near, var(--palette-orange-49)); }
+    &[data-level='over'] { border-left-color: var(--cap-over, var(--palette-rouge-45)); }
     > span { font-weight: 600; color: var(--bpm-text); }
   }
   .astra-param-couleur input[type='color'] { inline-size: 44px; block-size: 30px; padding: 2px; border: 1px solid var(--bpm-line); border-radius: 6px; background: var(--bpm-surface); cursor: pointer; }
+  .astra-palette-famille { border-top: 1px solid var(--bpm-line); padding: 6px 0; }
+  .astra-palette-famille > summary { cursor: pointer; font-weight: 650; }
+  .astra-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; margin: 8px 0 4px; padding: 0; list-style: none; }
+  .astra-palette-couleur { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; font-size: 12.5px; }
+  .astra-palette-couleur input[type='color'] { inline-size: 32px; block-size: 24px; padding: 1px; border: 1px solid var(--bpm-line); border-radius: 5px; background: var(--bpm-surface); cursor: pointer; }
+  .astra-palette-couleur.is-reglee label { font-weight: 700; }
+  .astra-palette-couleur .btn { min-height: 0; padding: 1px 8px; font-size: 11.5px; }
   // Une colonne étroite : chaque poste sur deux lignes (le libellé, puis son sens, ses profils, la case et le bouton).
   @container reglages (min-width: 760px) {
     .astra-reglages-colonne .astra-poste { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 6px 10px;

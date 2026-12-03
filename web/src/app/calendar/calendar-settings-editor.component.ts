@@ -43,17 +43,17 @@ const BUILT_IN = [
   styles: [`
     :host { display: block; min-width: 0; }
     .settings-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(240px,100%),1fr)); gap: 1rem; }
-    fieldset { min-width: 0; margin: 0 0 1rem; padding: 1rem; border: 1px solid var(--line, #d5dce5); border-radius: 12px; }
+    fieldset { min-width: 0; margin: 0 0 1rem; padding: 1rem; border: 1px solid var(--line, var(--palette-ardoise-87)); border-radius: 12px; }
     legend { font-weight: 650; padding: 0 .4rem; }
     label { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin: .7rem 0; }
     input[type=checkbox] { width: 1rem; height: 1rem; flex: 0 0 auto; }
-    input[type=text], select { min-width: 0; flex: 1 1 180px; max-width: 100%; padding: .6rem; border: 1px solid #c5cedb; border-radius: 8px; background: var(--surface, white); color: inherit; }
-    p, small { color: var(--muted, #637084); line-height: 1.5; }
-    .source, .format { padding: .6rem 0; border-bottom: 1px solid var(--line, #e0e5ed); }
+    input[type=text], select { min-width: 0; flex: 1 1 180px; max-width: 100%; padding: .6rem; border: 1px solid var(--palette-ardoise-82); border-radius: 8px; background: var(--surface, white); color: inherit; }
+    p, small { color: var(--muted, var(--palette-ardoise-45)); line-height: 1.5; }
+    .source, .format { padding: .6rem 0; border-bottom: 1px solid var(--line, var(--palette-ardoise-90-b)); }
     .source:last-child, .format:last-of-type { border: 0; }
     .source-options, .format-fields { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
     .format-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
-    .format-head > button, .add { border: 0; background: none; color: var(--link, #1d4ed8); cursor: pointer; padding: 0; font: inherit; }
+    .format-head > button, .add { border: 0; background: none; color: var(--link, var(--palette-bleu-48)); cursor: pointer; padding: 0; font: inherit; }
   `],
   template: `
     @if (config(); as c) {

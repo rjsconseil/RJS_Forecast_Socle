@@ -28,6 +28,7 @@ import {
   navigationValidationErrors,
 } from './navigation-settings-rules';
 import { auditNavigation, navigationLoop } from './navigation-engine';
+import { NAVIGATION_COULEURS } from './navigation-couleurs';
 import {
   ContentMenuOptions,
   effectiveContentMenu,
@@ -303,6 +304,8 @@ export class NavigationSettingsPage {
     { id: 'detail', label: 'Sous-pages et actions' },
     { id: 'content', label: 'Sections de contenu' },
   ];
+  /** Couleur montrée par le champ couleur quand le niveau n'en règle pas. */
+  readonly couleurParDefaut = NAVIGATION_COULEURS.texte;
   readonly colors = [
     { key: 'color', label: 'Texte' },
     { key: 'background', label: 'Fond' },

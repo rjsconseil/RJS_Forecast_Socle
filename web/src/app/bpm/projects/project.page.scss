@@ -195,7 +195,7 @@
   overflow: hidden;
 }
 .task-card-clip.is-overflowing {
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to bottom, var(--black) calc(100% - 3rem), transparent);
 }
 .task-card-more {
   align-self: center;
@@ -645,11 +645,11 @@ bpm-project-task-panel .task-time {
   gap: 12px;
   margin-block: 16px;
   padding: 18px 20px;
-  border: 1px solid color-mix(in srgb, var(--status-danger, #b42318) 35%, var(--outline));
-  border-left: 4px solid var(--status-danger, #b42318);
+  border: 1px solid color-mix(in srgb, var(--status-danger, var(--palette-rouge-40)) 35%, var(--outline));
+  border-left: 4px solid var(--status-danger, var(--palette-rouge-40));
   border-radius: 14px;
   background: var(--raised-surface);
-  box-shadow: 0 12px 28px -18px rgb(20 32 50 / 0.45);
+  box-shadow: 0 12px 28px -18px var(--palette-bleu-14-a45);
 }
 .project-abandon h2 { margin: 0; font-size: 1.1rem; }
 .project-abandon ul { display: grid; gap: 6px; margin: 0; padding-left: 1.2em; }
@@ -674,7 +674,7 @@ bpm-project-task-panel .task-time {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--app-accent, #493bc4);
+  color: var(--app-accent, var(--palette-bleu-50));
   font: inherit;
   text-decoration: underline;
   cursor: pointer;

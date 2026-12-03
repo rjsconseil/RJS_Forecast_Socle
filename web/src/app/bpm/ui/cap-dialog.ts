@@ -126,11 +126,11 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
     .cd-pin { position: absolute; width: 2px; height: 7px; border-radius: 1px; transform: translateX(-1px); }
     /* Niveau consommé (part du plafond) : vert, bleu, jaune, orange, rouge — jetons --cap-* de styles/_bpm-semantics.scss. */
     [data-level] { --cd-level: var(--cd-muted); --cd-level-ink: var(--cd-muted); --cd-level-soft: var(--cd-soft); }
-    [data-level='low'] { --cd-level: var(--cap-low, #087657); --cd-level-ink: var(--cap-low-ink, #087657); --cd-level-soft: var(--cap-low-surface, #eaf7f1); }
-    [data-level='mid'] { --cd-level: var(--cap-mid, #2463a4); --cd-level-ink: var(--cap-mid-ink, #2463a4); --cd-level-soft: var(--cap-mid-surface, #edf4fc); }
-    [data-level='high'] { --cd-level: var(--cap-high, #d9a600); --cd-level-ink: var(--cap-high-ink, #846600); --cd-level-soft: var(--cap-high-surface, #fff8db); }
-    [data-level='near'] { --cd-level: var(--cap-near, #ea6a12); --cd-level-ink: var(--cap-near-ink, #b14a08); --cd-level-soft: var(--cap-near-surface, #fff1e6); }
-    [data-level='over'] { --cd-level: var(--cap-over, #b63248); --cd-level-ink: var(--cap-over-ink, #b63248); --cd-level-soft: var(--cap-over-surface, #fff0f2); }
+    [data-level='low'] { --cd-level: var(--cap-low, var(--palette-vert-25)); --cd-level-ink: var(--cap-low-ink, var(--palette-vert-25)); --cd-level-soft: var(--cap-low-surface, var(--palette-vert-94-b)); }
+    [data-level='mid'] { --cd-level: var(--cap-mid, var(--palette-bleu-39)); --cd-level-ink: var(--cap-mid-ink, var(--palette-bleu-39)); --cd-level-soft: var(--cap-mid-surface, var(--palette-bleu-96-b)); }
+    [data-level='high'] { --cd-level: var(--cap-high, var(--palette-jaune-43)); --cd-level-ink: var(--cap-high-ink, var(--palette-jaune-26)); --cd-level-soft: var(--cap-high-surface, var(--palette-jaune-93)); }
+    [data-level='near'] { --cd-level: var(--cap-near, var(--palette-orange-49)); --cd-level-ink: var(--cap-near-ink, var(--palette-orange-36)); --cd-level-soft: var(--cap-near-surface, var(--palette-orange-95-b)); }
+    [data-level='over'] { --cd-level: var(--cap-over, var(--palette-rouge-45)); --cd-level-ink: var(--cap-over-ink, var(--palette-rouge-45)); --cd-level-soft: var(--cap-over-surface, var(--palette-rouge-97)); }
     .cd-marks-used .cd-mark { top: 0; color: var(--cd-level-ink); }
     .cd-marks-used .cd-pin { bottom: 0; background: var(--cd-level); }
     .cd-marks-cap .cd-mark { bottom: 0; color: var(--cd-ink); }
@@ -139,11 +139,11 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
     .cd-gauge[data-state='none'] .cd-marks-cap .cd-mark { color: var(--cd-muted); font-weight: 600; }
     /* Sélecteurs renforcés : la piste du site (styles/_interactions.scss) ne doit pas recouvrir celle du plafond. */
     :host input.cd-range[type='range'] { display: block; width: 100%; height: 26px; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
-    :host input.cd-range[type='range']::-webkit-slider-runnable-track { height: 10px; border-radius: 999px; background: var(--cd-track, var(--cd-line)); box-shadow: inset 0 1px 2px rgba(16, 24, 40, .12); }
+    :host input.cd-range[type='range']::-webkit-slider-runnable-track { height: 10px; border-radius: 999px; background: var(--cd-track, var(--cd-line)); box-shadow: inset 0 1px 2px var(--palette-bleu-11-a12); }
     :host input.cd-range[type='range']::-moz-range-track { height: 10px; border-radius: 999px; background: var(--cd-track, var(--cd-line)); }
     :host input.cd-range[type='range']::-moz-range-progress { background: transparent; }
-    :host input.cd-range[type='range']::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -6px; border: 2px solid var(--cd-accent); border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(16, 24, 40, .28); }
-    :host input.cd-range[type='range']::-moz-range-thumb { width: 18px; height: 18px; border: 2px solid var(--cd-accent); border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(16, 24, 40, .28); }
+    :host input.cd-range[type='range']::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -6px; border: 2px solid var(--cd-accent); border-radius: 50%; background: var(--white); box-shadow: 0 2px 6px var(--palette-bleu-11-a28); }
+    :host input.cd-range[type='range']::-moz-range-thumb { width: 18px; height: 18px; border: 2px solid var(--cd-accent); border-radius: 50%; background: var(--white); box-shadow: 0 2px 6px var(--palette-bleu-11-a28); }
     :host input.cd-range[type='range']:focus-visible { outline: none; }
     :host input.cd-range[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--cd-accent) 30%, transparent); }
     :host input.cd-range[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--cd-accent) 30%, transparent); }
@@ -154,7 +154,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
     .cd-result strong { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .cd-result .cd-level { background: var(--cd-level-soft); }
     .cd-result .cd-level :is(span, strong) { color: var(--cd-level-ink); }
-    .cd-impact { margin: 0; padding: 10px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--status-info, #2463a4); background: var(--status-info-surface, #eff6ff); }
+    .cd-impact { margin: 0; padding: 10px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--status-info, var(--palette-bleu-39)); background: var(--status-info-surface, var(--palette-bleu-97-b)); }
     .cd-impact[data-tone='muted'] { color: var(--cd-muted); background: var(--cd-soft); }
     .cd-help { margin: 0; color: var(--cd-muted); font-size: 12.5px; line-height: 1.5; }
     .cd-error { margin: 0; color: var(--cd-red); font-size: 13px; font-weight: 600; }

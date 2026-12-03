@@ -198,7 +198,7 @@
   }
   /* Le bas de la liste s'estompe : elle se prolonge sous le bord de la carte. */
   .calendar-agenda-list {
-    mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent);
+    mask-image: linear-gradient(180deg, var(--black) calc(100% - 34px), transparent);
   }
   .calendar-agenda-item {
     transition: box-shadow 180ms ease, border-color 180ms ease;

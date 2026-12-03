@@ -132,28 +132,28 @@
 // Variante violette, alignée sur les boutons d'un bandeau sombre. La page fixe `--period-nav-accent`
 // (un bandeau sombre redéfinit `--app-accent` en blanc, il ne peut donc pas servir ici).
 .period-navigation.is-accent {
-  border-color: color-mix(in srgb, #ffffff 22%, transparent);
-  background: color-mix(in srgb, #ffffff 8%, transparent);
+  border-color: color-mix(in srgb, var(--white) 22%, transparent);
+  background: color-mix(in srgb, var(--white) 8%, transparent);
 }
 .period-navigation.is-accent > a,
 .period-navigation.is-accent > .period-nav-arrow {
-  border-color: color-mix(in srgb, var(--period-nav-accent, #4338ca) 70%, #ffffff);
-  color: #ffffff;
-  background: var(--period-nav-accent, #4338ca);
+  border-color: color-mix(in srgb, var(--period-nav-accent, var(--indigo-700)) 70%, var(--white));
+  color: var(--white);
+  background: var(--period-nav-accent, var(--indigo-700));
 }
 .period-navigation.is-accent > .period-nav-current {
-  background: color-mix(in srgb, var(--period-nav-accent, #4338ca) 82%, #000000);
+  background: color-mix(in srgb, var(--period-nav-accent, var(--indigo-700)) 82%, var(--black));
 }
 .period-navigation.is-accent > a:hover {
-  color: #ffffff;
-  border-color: color-mix(in srgb, var(--period-nav-accent, #4338ca) 55%, #ffffff);
-  background: color-mix(in srgb, var(--period-nav-accent, #4338ca) 85%, #ffffff);
+  color: var(--white);
+  border-color: color-mix(in srgb, var(--period-nav-accent, var(--indigo-700)) 55%, var(--white));
+  background: color-mix(in srgb, var(--period-nav-accent, var(--indigo-700)) 85%, var(--white));
 }
 .period-navigation.is-accent .period-nav-arrow > svg {
-  color: #ffffff;
+  color: var(--white);
 }
 .period-navigation.is-accent > a:focus-visible {
-  outline-color: #ffffff;
+  outline-color: var(--white);
 }
 
 @media (prefers-reduced-motion: reduce) {

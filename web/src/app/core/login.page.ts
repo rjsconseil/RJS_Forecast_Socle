@@ -36,7 +36,7 @@ import { AuthSession } from './auth-session';
   `,
   styles: `
     .login-page { display: grid; place-items: center; min-height: 70vh; padding: var(--ecart-24, 24px); }
-    .login-card { display: grid; gap: 14px; width: 100%; max-width: 440px; box-sizing: border-box; padding: 28px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, #fff); }
+    .login-card { display: grid; gap: 14px; width: 100%; max-width: 440px; box-sizing: border-box; padding: 28px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, var(--white)); }
     h1 { margin: 0; font-size: 22px; }
     .login-lead { margin: 0; color: var(--muted); }
     form { display: grid; gap: 12px; }

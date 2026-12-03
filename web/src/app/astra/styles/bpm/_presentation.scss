@@ -257,7 +257,7 @@
     flex-wrap: wrap;
     gap: 6px 18px;
     line-height: 1.5;
-    strong { color: #fff; font-weight: 600; }
+    strong { color: var(--white); font-weight: 600; }
   }
   :is(.bpm-banner-actions, .bpm-banner-tools, .life-banner-tools) {
     grid-column: 1 / -1;
@@ -266,7 +266,7 @@
     margin: 0;
     padding: 12px 0 0;
     border: 0;
-    border-top: 1px solid #ffffff30;
+    border-top: 1px solid var(--palette-blanc-a19);
   }
   .bpm-banner-actions { display: flex; flex-wrap: wrap; align-items: center; }
   .bpm-banner-actions > :is(div, span)[actions] { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -277,19 +277,19 @@
     justify-content: center;
     min-height: 38px;
     padding: 8px 13px;
-    border: 1px solid #ffffff60;
+    border: 1px solid var(--palette-blanc-a38);
     border-radius: 8px;
-    background: #ffffff0c;
-    color: #fff;
+    background: var(--palette-blanc-a5);
+    color: var(--white);
     font-size: 13px;
     font-weight: 600;
     text-decoration: none;
     line-height: 1.3;
     box-shadow: none;
   }
-  :is(.rjs-page-banner, .life-projects-banner) .btn-primary { background: #fff; color: var(--bpm-banner-bg); border-color: #fff; }
-  :is(.rjs-page-banner, .life-projects-banner) :is(a, button, input, select):focus-visible { outline: 3px solid #8cd3ff; outline-offset: 3px; }
-  .bpm-banner-back { margin-bottom: 10px; font-size: 13px; color: #e2ecf8; }
+  :is(.rjs-page-banner, .life-projects-banner) .btn-primary { background: var(--white); color: var(--bpm-banner-bg); border-color: var(--white); }
+  :is(.rjs-page-banner, .life-projects-banner) :is(a, button, input, select):focus-visible { outline: 3px solid var(--palette-bleu-77); outline-offset: 3px; }
+  .bpm-banner-back { margin-bottom: 10px; font-size: 13px; color: var(--palette-bleu-93); }
   &.bpm-tasks-page .life-banner-tools { grid-template-columns: minmax(180px, 1fr) minmax(240px, 2fr); }
   .life-summary { border-color: var(--line); border-radius: 14px; }
   :is(.bpm-section, [data-bpm-frame]) > header h2 { line-height: 1.3; }

@@ -11,9 +11,9 @@ export const TONE_COLORS: Record<string, string> = {
   sarcelle: 'var(--teal-600)',
   vert: 'var(--green-700)',
   ambre: 'var(--amber-600)',
-  orange: '#c2410c',
+  orange: 'var(--palette-orange-40)',
   rouge: 'var(--red-600)',
-  rose: '#be185d',
+  rose: 'var(--palette-rose-42)',
   ardoise: 'var(--slate-600)',
 };
 export const toneColor = (tone: string | undefined) => TONE_COLORS[tone ?? ''] ?? TONE_COLORS['bleu'];

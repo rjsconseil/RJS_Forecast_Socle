@@ -4,8 +4,24 @@ import { Api, toApiError } from '../../core/api.service';
 import { EffectiveParameter } from '../../core/models';
 import { FigureLabelPipe } from '../../core/figure-labels';
 import { paletteDe, SeuilsService } from '../../core/seuils';
+import { CouleurDePalette, PALETTE_DU_SITE } from '../../core/palette';
 
 export const NAVIGATION_PARAMETER = 'navigation.presentation';
+export const PALETTE_PARAMETER = 'couleur.palette';
+
+/** La palette du site rangée par famille (Blanc, Gris, Bleu…), dans l'ordre du fichier de jetons. */
+export function famillesDeLaPalette(palette: readonly CouleurDePalette[] = PALETTE_DU_SITE): { famille: string; couleurs: CouleurDePalette[] }[] {
+  const out: { famille: string; couleurs: CouleurDePalette[] }[] = [];
+  for (const c of palette) {
+    const f = out.find((x) => x.famille === c.famille);
+    if (f) f.couleurs.push(c);
+    else out.push({ famille: c.famille, couleurs: [c] });
+  }
+  return out;
+}
+
+/** Couleur réglée d'un jeton de la palette : la teinte choisie, avec l'opacité d'origine du jeton (« #rrggbb[aa] »). */
+export const couleurDePalette = (c: CouleurDePalette, choisie: string) => choisie.slice(0, 7).toLowerCase() + c.alpha;
 
 /** Réglages du grand noyau montrés dans cet onglet, dans l'ordre, par famille et par colonne (1 à gauche, 2 à droite). */
 export const PARAMETRES_DU_SITE: { famille: string; keys: string[]; colonne: 1 | 2 }[] = [
@@ -19,6 +35,7 @@ export const PARAMETRES_DU_SITE: { famille: string; keys: string[]; colonne: 1 |
   { famille: 'Horizons et retards', keys: ['seuil.horizon.previsions', 'seuil.horizon.objectifs', 'seuil.retard.ecart'], colonne: 2 },
   { famille: 'Couleurs des signaux et des jauges', keys: ['couleur.signaux', 'couleur.jauges'], colonne: 1 },
   { famille: 'Couleurs des sections et du calendrier', keys: ['couleur.sections', 'couleur.calendrier'], colonne: 2 },
+  { famille: 'Palette du site', keys: [PALETTE_PARAMETER], colonne: 1 },
 ];
 
 /**
@@ -47,6 +64,7 @@ export const NIVEAUX_DES_JAUGES: { champ: 'mid' | 'high' | 'near'; libelle: stri
 export function genreDuReglage(key: string): string {
   if (key.startsWith('aa.')) return 'application';
   if (key.startsWith('calendrier.')) return 'calendrier';
+  if (key === PALETTE_PARAMETER) return 'palette';
   if (key === 'seuil.jauges') return 'jauges';
   if (key.startsWith('couleur.')) return 'couleurs';
   if (key.startsWith('seuil.')) return 'entier';
@@ -190,6 +208,26 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                     }
                   </ul>
                 }
+                @case ('palette') {
+                  @let pal = $any(draft()[key]) ?? {};
+                  <p class="muted" role="status">{{ changees(pal) }} couleur(s) changée(s) sur {{ palette.length }}.</p>
+                  @for (f of famillesPalette; track f.famille) {
+                    <details class="astra-palette-famille">
+                      <summary>{{ f.famille }} <small class="muted">· {{ f.couleurs.length }}</small></summary>
+                      <ul class="astra-palette" [attr.aria-label]="'Palette du site : ' + f.famille">
+                        @for (c of f.couleurs; track c.nom) {
+                          <li class="astra-palette-couleur" [attr.data-jeton]="c.nom" [class.is-reglee]="!!pal[c.nom]">
+                            <input type="color" [id]="'palette-' + c.nom" [value]="(pal[c.nom] || c.hex).slice(0, 7)" (input)="setField(key, c.nom, couleur(c, $any($event.target).value))" />
+                            <label [for]="'palette-' + c.nom">{{ nomCourt(c) }}@if (c.alpha) { <small class="muted"> transparente</small> }</label>
+                            @if (pal[c.nom]) {
+                              <button type="button" class="btn btn-secondary" [attr.aria-label]="'Couleur d’origine pour ' + nomCourt(c)" (click)="sansCouleur(key, c.nom)">Origine</button>
+                            }
+                          </li>
+                        }
+                      </ul>
+                    </details>
+                  }
+                }
                 @case ('application') {
                   <div class="astra-param-line">
                     <label [for]="'aa-' + key">Valeur</label>
@@ -266,6 +304,23 @@ export class ParametresDuSiteSettings implements OnInit {
   protected readonly genre = genreDuReglage;
   protected readonly niveaux = NIVEAUX_DES_JAUGES;
   protected readonly paletteDe = paletteDe;
+  protected readonly palette = PALETTE_DU_SITE;
+  protected readonly famillesPalette = famillesDeLaPalette();
+  protected readonly couleur = couleurDePalette;
+  protected nomCourt(c: CouleurDePalette): string {
+    return c.nom.replace(/^palette-/, '');
+  }
+  protected changees(p: Record<string, string>): number {
+    return Object.keys(p ?? {}).length;
+  }
+  /** Retire la couleur réglée d'un jeton de la palette : il reprend sa couleur d'origine. */
+  protected sansCouleur(key: string, nom: string) {
+    this.draft.update((d) => {
+      const reste = { ...((d[key] as Record<string, string>) ?? {}) };
+      delete reste[nom];
+      return { ...d, [key]: reste };
+    });
+  }
   private readonly seuils = inject(SeuilsService);
   protected readonly vues = VUES;
   protected readonly loaded = signal(false);

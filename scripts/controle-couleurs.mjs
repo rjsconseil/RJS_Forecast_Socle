@@ -4,6 +4,8 @@
 //   npm run controle:couleurs                 liste les couleurs écrites en dur hors des jetons
 //   npm run controle:couleurs -- --verifier   échoue si leur nombre dépasse le plafond (il ne peut que baisser)
 //   npm run controle:couleurs -- --abaisser   abaisse le plafond au compte actuel (PR en mode socle)
+//   npm run controle:couleurs -- --palette    réécrit web/src/app/core/palette.ts d'après la palette du site
+//                                             (web/src/styles/fondations/_palette.scss) ; --verifier échoue s'ils divergent
 // Ne sont pas comptées : une ligne qui définit un jeton (`--nom: …`), les fichiers de jetons (palettes d'origine) et
 // les commentaires.
 import fs from 'node:fs';
@@ -14,7 +16,8 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PLAFOND_PATH = path.join(root, 'scripts/controle-couleurs-plafond.json');
 /** Fichiers de jetons : les palettes d'origine du site, du thème et des styles du calendrier. */
 export const FICHIERS_DE_JETONS = [
-  /\/_tokens\.scss$/, /\/_app-tokens\.scss$/, /\/_semantics\.scss$/,
+  /\/_tokens\.scss$/, /\/_app-tokens\.scss$/, /\/_semantics\.scss$/, /\/_palette\.scss$/, /\/_contrat\.scss$/,
+  /^web\/src\/app\/navigation\/navigation-couleurs\.ts$/, /^web\/src\/app\/core\/palette\.ts$/,
   /^web\/src\/app\/core\/seuils\.ts$/, /^web\/src\/app\/calendar\/presentation\/calendar-design\.ts$/,
 ];
 const MOTIF = /#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?(?:[0-9a-fA-F]{2})?\b|\b(?:rgba?|hsla?)\(/g;
@@ -46,13 +49,56 @@ export function releveCouleurs() {
   return out;
 }
 
+export const PALETTE_SCSS = path.join(root, 'web/src/styles/fondations/_palette.scss');
+export const PALETTE_TS = path.join(root, 'web/src/app/core/palette.ts');
+const h2 = (n) => Math.round(n).toString(16).padStart(2, '0');
+
+/** Les couleurs de la palette du site, dans l'ordre du fichier : nom, valeur, famille, « #rrggbb » et opacité (« aa » ou rien). */
+export function lirePalette(scss = fs.existsSync(PALETTE_SCSS) ? fs.readFileSync(PALETTE_SCSS, 'utf8') : '') {
+  const out = [];
+  let famille = '';
+  for (const line of scss.split('\n')) {
+    const f = /^\s*\/\*\s*(.+?)\s*\*\/\s*$/.exec(line);
+    if (f) { famille = f[1]; continue; }
+    const m = /^\s*--(palette-[a-z0-9-]+)\s*:\s*([^;]+);/.exec(line);
+    if (!m) continue;
+    const v = m[2].trim();
+    let hex, alpha = '';
+    if (v.startsWith('#')) { hex = v.slice(0, 7).toLowerCase(); alpha = v.length === 9 ? v.slice(7).toLowerCase() : ''; }
+    else {
+      const [r, g, b, a] = /^rgb\((.*)\)$/.exec(v)[1].split(/[\s/]+/).filter(Boolean).map(Number);
+      hex = '#' + [r, g, b].map(h2).join('');
+      alpha = a === undefined || a >= 1 ? '' : h2(a * 255);
+    }
+    out.push({ nom: m[1], valeur: v, famille, hex, alpha });
+  }
+  return out;
+}
+
+/** Le fichier web/src/app/core/palette.ts tiré de la palette du site. */
+export function paletteTs(palette = lirePalette()) {
+  return `// Généré par \`npm run controle:couleurs -- --palette\` d'après web/src/styles/fondations/_palette.scss : ne pas modifier.
+/** Une couleur de la palette du site : son jeton (sans « -- »), sa famille, « #rrggbb » et son opacité (« aa » ou rien). */
+export interface CouleurDePalette { nom: string; famille: string; hex: string; alpha: string }
+
+/** La palette du site, réglable couleur par couleur (Réglages › Paramètres du site › Palette du site). */
+export const PALETTE_DU_SITE: readonly CouleurDePalette[] = [
+${palette.map((p) => `  { nom: '${p.nom}', famille: '${p.famille}', hex: '${p.hex}', alpha: '${p.alpha}' },`).join('\n')}
+];
+`;
+}
+
 export const plafond = () => JSON.parse(fs.readFileSync(PLAFOND_PATH, 'utf8')).couleursEnDur;
 
 export function verifier(releve = releveCouleurs()) {
   const max = plafond();
-  return releve.length > max
+  const out = releve.length > max
     ? [`${releve.length} couleurs écrites en dur hors des jetons, plus que le plafond (${max}). Utilise un jeton (var(--…)) ; une couleur de sens se règle dans Réglages › Paramètres du site › Couleurs.`]
     : [];
+  if (!fs.existsSync(PALETTE_TS) || fs.readFileSync(PALETTE_TS, 'utf8') !== paletteTs()) {
+    out.push('web/src/app/core/palette.ts ne suit pas la palette du site : lance npm run controle:couleurs -- --palette.');
+  }
+  return out;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
@@ -67,6 +113,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   if (process.argv.includes('--abaisser') && releve.length < max) {
     fs.writeFileSync(PLAFOND_PATH, JSON.stringify({ couleursEnDur: releve.length }, null, 2) + '\n');
     console.log(`Plafond abaissé à ${releve.length}.`);
+  }
+  if (process.argv.includes('--palette')) {
+    fs.writeFileSync(PALETTE_TS, paletteTs());
+    console.log(`Palette du site : ${lirePalette().length} couleurs écrites dans web/src/app/core/palette.ts.`);
   }
   const problemes = verifier(releve);
   for (const p of problemes) console.error(p);

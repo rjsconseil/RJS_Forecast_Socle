@@ -285,9 +285,9 @@ rjs-metric-tiles { display: block; min-width: 0; }
 .bm-row:hover .bm-del:not(:disabled) { border-color: var(--bt-line); background: var(--bt-surface); }
 .bm-row .bm-del:hover:not(:disabled),
 .bm-row .bm-del[aria-pressed='true'] {
-  color: var(--status-danger, #b63248);
-  border-color: color-mix(in srgb, var(--status-danger, #b63248) 40%, transparent);
-  background: var(--status-danger-surface, #fff0f2);
+  color: var(--status-danger, var(--palette-rouge-45));
+  border-color: color-mix(in srgb, var(--status-danger, var(--palette-rouge-45)) 40%, transparent);
+  background: var(--status-danger-surface, var(--palette-rouge-97));
 }
 .bm-del:disabled { opacity: .45; cursor: default; }
 .bm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

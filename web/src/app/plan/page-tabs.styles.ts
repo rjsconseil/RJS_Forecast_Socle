@@ -22,9 +22,9 @@ export const PAGE_TABS_STYLES = `
       border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
       border-radius: 12px;
       /* N8 : même surface opaque que la liste des actions, lisible au-dessus du contenu qui défile. */
-      background: var(--page-tab-current-bg, #fff);
-      color: var(--page-tab-current-ink, #14213d);
-      box-shadow: 0 14px 34px rgb(20 32 50 / 0.22);
+      background: var(--page-tab-current-bg, var(--white));
+      color: var(--page-tab-current-ink, var(--palette-bleu-16));
+      box-shadow: 0 14px 34px var(--palette-bleu-14-a22);
       animation: page-tab-menu-in 140ms ease-out;
     }
     .page-tabs {
@@ -64,11 +64,11 @@ export const PAGE_TABS_STYLES = `
     /* Couleurs propres : les bandeaux sombres redéfinissent --ink en blanc, l'onglet courant doit rester lisible partout. */
     .page-tab.is-current {
       opacity: 1;
-      background: var(--page-tab-current-bg, #fff);
-      color: var(--page-tab-current-ink, #14213d);
+      background: var(--page-tab-current-bg, var(--white));
+      color: var(--page-tab-current-ink, var(--palette-bleu-16));
       box-shadow:
-        0 1px 2px rgb(0 0 0 / 0.2),
-        0 8px 18px -8px rgb(0 0 0 / 0.45);
+        0 1px 2px var(--palette-noir-a20),
+        0 8px 18px -8px var(--palette-noir-a45);
     }
     /* Le chevron prolonge son onglet ; la liste s'ouvre dessous, au premier plan : la bande ne la rogne jamais. */
     .page-tab-more {
@@ -120,9 +120,9 @@ export const PAGE_TABS_STYLES = `
       border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
       border-radius: 12px;
       /* Mêmes couleurs propres que l'onglet courant : lisible sur un bandeau clair comme sombre. */
-      background: var(--page-tab-current-bg, #fff);
-      color: var(--page-tab-current-ink, #14213d);
-      box-shadow: 0 14px 34px rgb(20 32 50 / 0.22);
+      background: var(--page-tab-current-bg, var(--white));
+      color: var(--page-tab-current-ink, var(--palette-bleu-16));
+      box-shadow: 0 14px 34px var(--palette-bleu-14-a22);
     }
     .page-tab-menu:popover-open {
       display: grid;
@@ -184,8 +184,8 @@ export const PAGE_TABS_STYLES = `
       background: color-mix(in srgb, currentColor 7%, transparent);
     }
     .page-tab-link.is-current .section-number {
-      background: var(--page-tab-current-ink, #14213d);
-      color: var(--page-tab-current-bg, #fff);
+      background: var(--page-tab-current-ink, var(--palette-bleu-16));
+      color: var(--page-tab-current-bg, var(--white));
     }
     /* N7 · le titre de la section courante, sous le cadre collant */
     .section-band {
@@ -203,10 +203,10 @@ export const PAGE_TABS_STYLES = `
       flex: none;
       padding: 3px 7px;
       border-radius: 7px;
-      background: var(--page-tab-current-bg, #fff);
-      color: var(--page-tab-current-ink, #14213d);
+      background: var(--page-tab-current-bg, var(--white));
+      color: var(--page-tab-current-ink, var(--palette-bleu-16));
       font: 700 0.72rem/1.2 ui-monospace, 'SF Mono', Menlo, monospace;
-      box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+      box-shadow: 0 1px 2px var(--palette-noir-a15);
     }
     .band-title {
       min-width: 0;

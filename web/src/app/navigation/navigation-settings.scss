@@ -5,7 +5,7 @@
 .nav-workbench {
   --studio-accent: var(--app-accent, #4741c5);
   padding: 24px 20px 40px;
-  background: var(--canvas, #f5f6fa);
+  background: var(--canvas, var(--palette-bleu-97-c));
   min-width: 0;
 }
 .studio-header {
@@ -87,7 +87,7 @@ summary:focus-visible {
 }
 button.publish {
   background: var(--studio-accent);
-  color: #fff;
+  color: var(--white);
   border-color: var(--studio-accent);
   font-weight: 650;
 }
@@ -497,7 +497,7 @@ summary {
 }
 .cdk-drag-preview {
   background: var(--raised-surface);
-  box-shadow: 0 10px 30px #14213d33;
+  box-shadow: 0 10px 30px var(--palette-bleu-16-a20);
 }
 .cdk-drag-placeholder {
   opacity: 0.3;
@@ -593,12 +593,12 @@ summary {
   align-items: baseline;
   padding: 10px 16px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--status-success, #138a5a) 10%, transparent);
+  background: color-mix(in srgb, var(--status-success, var(--palette-vert-31)) 10%, transparent);
   font-size: 12px;
   small {
     flex-basis: 100%;
   }
   &.has-findings {
-    background: color-mix(in srgb, var(--status-warning, #b7791f) 12%, transparent);
+    background: color-mix(in srgb, var(--status-warning, var(--palette-orange-42)) 12%, transparent);
   }
 }
