@@ -4,6 +4,7 @@ import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { CADENCES, occurrenceDates } from './recurrence.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
+import { listeSysteme } from '../../socle/listes-systeme.mjs';
 
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 export const fmt = (cents) => euro.format(cents / 100).replace(/[\u00a0\u202f]/g, ' ');
@@ -53,7 +54,7 @@ export const returnsOf = (b) => b.taskReturns ?? {};
 export const overrunsOf = (state, budgetId) => Object.values(state.projectOverruns ?? {}).filter((x) => x.budgetId === budgetId);
 export const requestsOf = (state, budgetId) => Object.values(state.taskBudgetRequests ?? {}).filter((x) => x.budgetId === budgetId);
 export const openRequest = (x) => ['pending', 'awaiting-life'].includes(x.status);
-export const REQUEST_STATUS = { pending: 'À valider par le projet', 'awaiting-life': 'Autorisation du budget du projet de vie attendue', approved: 'Montant accordé', refused: 'Demande refusée', cancelled: 'Demande annulée' };
+export const REQUEST_STATUS = listeSysteme('demandes.statut');
 
 /** Projet abandonné : son enveloppe est ramenée à ce qu'il a réglé, il ne reçoit plus d'écriture tant qu'il n'est pas repris. */
 export const isAbandoned = (b) => !!b?.abandonedAt;

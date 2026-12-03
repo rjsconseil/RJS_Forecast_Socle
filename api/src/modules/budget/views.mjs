@@ -5,9 +5,10 @@ import { fail } from '../../socle/errors.mjs';
 import { text } from '../../socle/validation.mjs';
 import { CADENCE_LABEL } from './recurrence.mjs';
 import { STD } from './lines.mjs';
+import { listeSysteme } from '../../socle/listes-systeme.mjs';
 
 export const DIRECTIONS = ['income', 'charge'];
-export const DIRECTION_LABEL = { income: 'Revenu', charge: 'Charge' };
+export const DIRECTION_LABEL = listeSysteme('postes.sens');
 export const toEuros = (cents) => (cents === null || cents === undefined ? null : cents / 100);
 
 export function createBudgetViews(socle) {

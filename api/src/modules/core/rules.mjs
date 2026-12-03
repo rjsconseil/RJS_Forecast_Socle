@@ -1,5 +1,6 @@
 // Noyau transverse : règles pures des tâches et des projets (états, complétude, temps).
 // Aucune donnée financière ici : ni montant, ni type de Budget.
+import { listeSysteme } from '../../socle/listes-systeme.mjs';
 
 export const TASK_STATUSES = ['todo', 'blocked', 'doing', 'done'];
 
@@ -10,7 +11,8 @@ export const COLUMNS = [
   { id: 'done', label: 'Terminée' },
 ];
 
-export const TASK_STATUS_LABEL = { todo: 'À faire', blocked: 'À prioriser', doing: 'En cours', done: 'Terminée' };
+/** Libellés des statuts de tâche : liste système réglable (Réglages › Formats et listes). */
+export const TASK_STATUS_LABEL = listeSysteme('taches.statut');
 
 export const PROJECT_STATUS = {
   planned: { label: 'À faire', column: 'todo' },

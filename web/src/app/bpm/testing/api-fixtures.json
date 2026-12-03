@@ -663,7 +663,7 @@
      "key": "indispensable",
      "label": "Charges indispensables",
      "health": "alert",
-     "healthLabel": "À traiter",
+     "healthLabel": "En alerte",
      "alert": "1 charge(s) indispensable(s) en retard de paiement."
     },
     {
@@ -684,7 +684,7 @@
      "key": "resultats",
      "label": "Résultats des cycles",
      "health": "alert",
-     "healthLabel": "À traiter",
+     "healthLabel": "En alerte",
      "alert": "1 période(s) terminée(s) à clôturer : leur résultat n’est pas encore capitalisé."
     },
     {
@@ -923,7 +923,7 @@
      }
     ],
     "health": "alert",
-    "healthLabel": "À traiter",
+    "healthLabel": "En alerte",
     "alert": "1 charge(s) indispensable(s) en retard de paiement."
    },
    "courante": {
@@ -1186,7 +1186,7 @@
    },
    "surplusUseNote": "L’usage de l’excédent capitalisé (placements, affectations) relève d’un module à venir : cette page constate ce qui s’accumule et pilote ce qui l’alimente.",
    "health": "alert",
-   "healthLabel": "À traiter",
+   "healthLabel": "En alerte",
    "alert": "1 période(s) terminée(s) à clôturer : leur résultat n’est pas encore capitalisé."
   },
   "patrimoine": {

@@ -1,0 +1,51 @@
+// Listes système (Réglages › Formats et listes) : un seul mécanisme pour toutes les listes de valeurs dont le code
+// dépend. Clés fixes, libellés et ordre réglables pour tout le site ; les modules lisent la table vivante.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { makeSocle, rejects } from './helpers.mjs';
+import { LISTES_SYSTEME, listeSysteme, reinitialiserListes } from '../src/socle/listes-systeme.mjs';
+import { TASK_STATUS_LABEL } from '../src/modules/core/rules.mjs';
+import { CADENCE_LABEL } from '../src/modules/cycle/cadences.mjs';
+
+test('listes système : valeurs d’origine, libellés et ordre réglables, clés fixes, retour à l’origine', async () => {
+  const { socle, reload } = await makeSocle();
+  const admin = socle.modules.administration;
+  const liste = (key) => admin.listesSysteme({}).listes.find((l) => l.key === key);
+  assert.equal(admin.listesSysteme({}).listes.length, LISTES_SYSTEME.length);
+  assert.deepEqual(liste('taches.statut').valeurs.map((x) => x.cle), ['todo', 'blocked', 'doing', 'done']);
+  assert.equal(TASK_STATUS_LABEL.done, 'Terminée');
+
+  const valeurs = structuredClone(liste('taches.statut').valeurs);
+  // On ne peut ni ajouter, ni retirer, ni renommer une clé, ni laisser un libellé vide.
+  await rejects(admin.setParameter('liste.taches.statut', { value: [...valeurs, { cle: 'archived', libelle: 'Archivée' }], expectedRevision: 0 }), 'VALIDATION');
+  await rejects(admin.setParameter('liste.taches.statut', { value: valeurs.slice(1), expectedRevision: 0 }), 'VALIDATION');
+  await rejects(admin.setParameter('liste.taches.statut', { value: [{ cle: 'fini', libelle: 'Fini' }, ...valeurs.slice(1)], expectedRevision: 0 }), 'VALIDATION');
+  await rejects(admin.setParameter('liste.taches.statut', { value: [{ ...valeurs[0], libelle: '  ' }, ...valeurs.slice(1)], expectedRevision: 0 }), 'VALIDATION');
+
+  // Libellé et ordre réglés : la table vivante des modules suit dès la lecture suivante de l'état.
+  const reglee = [{ cle: 'done', libelle: 'Faite' }, ...valeurs.filter((x) => x.cle !== 'done')];
+  await admin.setParameter('liste.taches.statut', { value: reglee, expectedRevision: 0 });
+  socle.stateOf({});
+  assert.equal(TASK_STATUS_LABEL.done, 'Faite');
+  assert.deepEqual(Object.keys(TASK_STATUS_LABEL), ['done', 'todo', 'blocked', 'doing']);
+  assert.equal(listeSysteme('taches.statut'), TASK_STATUS_LABEL, 'une seule table, la même pour tous les modules');
+  assert.equal(CADENCE_LABEL.monthly, 'Mensuelle', 'les autres listes ne bougent pas');
+
+  // Réglage global : il survit au rechargement ; on revient ensuite aux valeurs d'origine.
+  const after = (await reload()).modules.administration;
+  const l = after.listesSysteme({}).listes.find((x) => x.key === 'taches.statut');
+  assert.equal(l.valeurs[0].libelle, 'Faite');
+  assert.equal(TASK_STATUS_LABEL.done, 'Faite');
+  await after.resetParameter('liste.taches.statut', { expectedRevision: l.parameter.revision });
+  after.listesSysteme({});
+  assert.equal(TASK_STATUS_LABEL.done, 'Terminée');
+  reinitialiserListes();
+});
+
+test('listes système : le site déclare les mêmes listes et les mêmes valeurs d’origine que le grand noyau', async () => {
+  const source = await readFile(new URL('../../web/src/app/core/listes.ts', import.meta.url), 'utf8');
+  const site = [...source.matchAll(/\{ key: '([^']+)', famille: '([^']+)', label: '([^']+)',\s*valeurs: \[([^\]]*)\] \}/g)]
+    .map(([, key, famille, label, corps]) => ({ key, famille, label, valeurs: [...corps.matchAll(/v\('([^']+)', '([^']+)'\)/g)].map(([, cle, libelle]) => ({ cle, libelle })) }));
+  assert.deepEqual(site, LISTES_SYSTEME);
+});

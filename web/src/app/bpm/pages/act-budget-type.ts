@@ -9,9 +9,10 @@ import { FigureLabels } from '../../core/figure-labels';
 import { bpmLoader, BpmRefresh, BpmState, newRequestKey } from '../ui';
 import { BpmDrafts } from '../ui/drafts';
 import { localToday, shiftDate } from '../../calendar/calendar-dates';
+import { listeDuSite } from '../../core/listes';
 
 type RecCadence = Exclude<Cadence, 'once'>;
-const CADENCE_LABEL: Record<RecCadence, string> = { weekly: 'Hebdomadaire', monthly: 'Mensuelle', yearly: 'Annuelle' };
+const CADENCE_LABEL = listeDuSite<Cadence>('recurrences.cadence');
 
 interface RowDraft {
   id: string;

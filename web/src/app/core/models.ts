@@ -1,3 +1,4 @@
+import { listeDuSite } from './listes';
 // Contrats lus depuis l'API J1. Le site restitue ces projections ; il ne recalcule pas les règles métier.
 
 export type TaskStatus = 'todo' | 'blocked' | 'doing' | 'done';
@@ -11,14 +12,11 @@ export const COLUMNS: { id: TaskStatus; label: string }[] = [
   { id: 'done', label: 'Terminée' },
 ];
 
-export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
-  todo: 'À faire',
-  blocked: 'À prioriser',
-  doing: 'En cours',
-  done: 'Terminée',
-};
+/** Libellés des statuts de tâche : liste système réglable (Réglages › Formats et listes). */
+export const TASK_STATUS_LABEL = listeDuSite<TaskStatus>('taches.statut');
 
-export const PRIORITY_LABEL: Record<Priority, string> = { low: 'Basse', medium: 'Moyenne', high: 'Élevée' };
+/** Libellés des priorités : liste système réglable. */
+export const PRIORITY_LABEL = listeDuSite<Priority>('projets.priorite');
 
 interface ObjectMeta {
   id: string;

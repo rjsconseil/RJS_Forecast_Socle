@@ -19,6 +19,7 @@
     "GET /api/admin/parameters/:key",
     "GET /api/admin/reglages/journal",
     "GET /api/admin/reglages/points",
+    "GET /api/reglages/listes",
     "GET /api/reglages/seuils",
     "GET /api/reglages/vocabulaire",
     "POST /api/admin/metrics/:key/preview",

@@ -169,6 +169,10 @@ try {
     await page.locator('astra-reglages-formats astra-listes-standard .astra-poste').first().waitFor();
     const cols = await page.locator('astra-reglages-formats .astra-reglages-colonne').evaluateAll(els => els.map(e => e.getBoundingClientRect()));
     check(cols.length === 2 && Math.abs(cols[0].top - cols[1].top) < 2 && cols[1].left > cols[0].right, 'Formats et listes : les deux colonnes ne sont pas côte à côte');
+    // Listes système : les 9 listes du code, sous les formats, chacune avec ses libellés.
+    await page.locator('astra-listes-systeme [data-liste]').first().waitFor();
+    check(await page.locator('astra-listes-systeme [data-liste]').count() === 9, 'Formats et listes : 9 listes système attendues');
+    check(await page.locator('[data-liste="taches.statut"]', { hasText: 'À faire · À prioriser · En cours · Terminée' }).count() === 1, 'Listes système : statuts des tâches illisibles');
     await page.goto(base + '/bpm-astra/reglages/parametres', { waitUntil: 'networkidle' });
     await page.locator('astra-parametres-du-site .astra-reglages-colonne').first().waitFor();
     check(await page.locator('astra-parametres-du-site .astra-reglages-colonne').count() === 2, 'Paramètres du site : deux colonnes attendues');

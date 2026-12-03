@@ -7,6 +7,7 @@
 // météo de chaque cycle passé, d'après son bilan). Aucune lecture n'écrit ; aucun montant n'est recalculé.
 import { addDays } from '../budget/api.mjs';
 import { plural } from './format.mjs';
+import { listeSysteme } from '../../socle/listes-systeme.mjs';
 
 export const WEATHERS = {
   soleil: { key: 'soleil', label: 'Ensoleillé', symbol: '☀', rank: 0 },
@@ -28,7 +29,7 @@ export function weatherRule(orage = METEO_SEUILS.meteoOrage) {
   ];
 }
 export const WEATHER_RULE = weatherRule();
-const HEALTH_LABEL = { ok: 'En règle', watch: 'À surveiller', alert: 'En alerte', unknown: 'À renseigner' };
+const HEALTH_LABEL = listeSysteme('signaux.sante');
 
 const eur = (c) => (c === null || c === undefined ? '—' : (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }));
 

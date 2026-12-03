@@ -20,7 +20,7 @@ const PARAMETRES = new Set(PARAMETRES_DU_SITE.flatMap((f) => f.keys));
 export function pageDuReglage(key: string): PageDuReglage {
   if (key.startsWith('metric.') || key.startsWith('metric-label.')) return 'calculs';
   if (key.startsWith('format.')) return 'formats';
-  if (LISTES.has(key)) return 'listes';
+  if (LISTES.has(key) || key.startsWith('liste.')) return 'listes';
   if (PARAMETRES.has(key)) return 'parametres';
   if (key.startsWith('vocabulaire.')) return 'vocabulaire';
   return 'autres';

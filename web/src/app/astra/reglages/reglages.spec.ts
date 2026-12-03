@@ -5,6 +5,8 @@ import { Api } from '../../core/api.service';
 import { FigureLabels } from '../../core/figure-labels';
 import { NumberFormatsService } from '../../core/number-formats';
 import { SeuilsService } from '../../core/seuils';
+import { ListesSystemeService } from '../../core/listes';
+import { deplacer, estReglee, parFamille } from '../reglage-du-site/listes-systeme';
 import { erreurDesJauges, genreDuReglage } from '../reglage-du-site/parametres-du-site';
 import { CalculDeBase } from '../../core/models';
 import { REGLAGES_PAGES, REGLAGES_URL, reglagesUrl } from '../../platform/reglage-du-site';
@@ -12,7 +14,7 @@ import { SITE_SECTIONS } from '../../platform/sections';
 import { ASTRA_APPLICATION } from '../astra.application';
 import { ReglagesPage } from './reglages-cadre';
 import { chiffresDesCalculs } from './calculs.page';
-import { chiffresDesFormats } from './formats.page';
+import { chiffresDesFormats, chiffresDesListesSysteme } from './formats.page';
 import { chiffresDesListes } from './listes';
 import { chiffresDesParametres } from './parametres.page';
 import { chiffresDeLHistorique, pageDuReglage, valeurLisible } from './historique.page';
@@ -100,6 +102,15 @@ describe('section Réglages', () => {
 });
 
 const seuilsService = { load: vi.fn(async () => null) };
+const liste = (key: string, famille: string, label: string, valeurs: [string, string][], origine: [string, string][] = valeurs, revision = 0) => ({
+  key, famille, label, valeurs: valeurs.map(([cle, libelle]) => ({ cle, libelle })), origine: origine.map(([cle, libelle]) => ({ cle, libelle })),
+  parameter: { key: 'liste.' + key, revision, origin: revision ? 'administration' : 'défaut du code' },
+});
+const LISTES_SYS = { listes: [
+  liste('taches.statut', 'Projets et tâches', 'Statuts des tâches', [['done', 'Faite'], ['todo', 'À faire']], [['todo', 'À faire'], ['done', 'Terminée']], 1),
+  liste('recurrences.cadence', 'Budget et cycles', 'Cadences', [['once', 'Ponctuelle'], ['monthly', 'Mensuelle'], ['yearly', 'Annuelle']]),
+] };
+const listesService = { load: vi.fn(async () => structuredClone(LISTES_SYS)) };
 const VOC = {
   familles: ['Le projet de vie et ses cycles', 'Les dépenses et les postes'],
   mots: [
@@ -136,6 +147,7 @@ async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
       { provide: FigureLabels, useValue: { refresh: vi.fn(async () => undefined) } },
       { provide: NumberFormatsService, useValue: { load: vi.fn(async () => null) } },
       { provide: SeuilsService, useValue: seuilsService },
+      { provide: ListesSystemeService, useValue: listesService },
       { provide: ActivatedRoute, useValue: { data: of({ reglage }), snapshot: { data: { reglage } } } },
     ],
   });
@@ -220,8 +232,42 @@ describe('cadre des pages Réglages', () => {
     expect([...root.querySelectorAll('.astra-reglages-colonne-titre')].map((h) => h.textContent)).toEqual(['Formats des chiffres', 'Listes du site']);
     expect(root.querySelector('.astra-reglages-colonnes astra-formats')).not.toBeNull();
     expect(root.querySelector('.astra-reglages-colonnes astra-listes-standard')).not.toBeNull();
-    expect([...root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim()).slice(-3)).toEqual(['1', '0', '0']);
-    expect(root.querySelector('.astra-rail [data-mod="focus"]')?.textContent).toContain('formats d’origine');
+    expect([...root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim()).slice(-4)).toEqual(['1', '0', '0', '2']);
+    expect(root.querySelector('.astra-kpi-main small')?.textContent).toContain('1 liste(s)');
+    expect(root.querySelector('.astra-reglages-colonnes astra-listes-systeme')).not.toBeNull();
+    expect(root.querySelector('.astra-rail [data-mod="focus"]')?.textContent).toContain('liste(s) système réglée(s)');
+  });
+
+  it('Listes système : chaque liste se lit sur une ligne, se modifie (libellé, ordre) et se reprend à l’origine', async () => {
+    expect(deplacer([{ cle: 'a', libelle: 'A' }, { cle: 'b', libelle: 'B' }], 1, -1).map((x) => x.cle)).toEqual(['b', 'a']);
+    expect(deplacer([{ cle: 'a', libelle: 'A' }], 0, -1).map((x) => x.cle)).toEqual(['a']);
+    expect(LISTES_SYS.listes.map(estReglee)).toEqual([true, false]);
+    expect(parFamille(LISTES_SYS.listes as never).map((g) => g.famille)).toEqual(['Projets et tâches', 'Budget et cycles']);
+    expect(chiffresDesListesSysteme(LISTES_SYS as never)).toEqual({ total: 2, valeurs: 5, regles: 1, reglesLabels: ['Statuts des tâches'] });
+    const setParameter = vi.fn(async () => ({}));
+    const resetParameter = vi.fn(async () => ({}));
+    const { root, fixture } = await ouvrir('formats', { setParameter, resetParameter });
+    const cadences = root.querySelector('[data-liste="recurrences.cadence"]')!;
+    expect(cadences.textContent).toContain('Ponctuelle · Mensuelle · Annuelle');
+    expect(root.querySelector('[data-liste="taches.statut"]')?.textContent).toContain('Réglée');
+    expect(root.querySelector('.astra-rail [data-mod="focus"]')?.textContent).toContain('Statuts des tâches');
+    cadences.querySelector<HTMLButtonElement>('[aria-label="Modifier la liste Cadences"]')!.click();
+    fixture.detectChanges();
+    const input = root.querySelector<HTMLInputElement>('#liste-recurrences\\.cadence-monthly')!;
+    input.value = 'Chaque mois';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('[aria-label="Monter Chaque mois"]')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector<HTMLButtonElement>('[aria-label="Monter Chaque mois"]')!.disabled).toBe(true);
+    root.querySelector<HTMLButtonElement>('[data-liste="recurrences.cadence"] .btn-primary')!.click();
+    await fixture.whenStable();
+    expect(setParameter).toHaveBeenCalledWith('liste.recurrences.cadence', { value: [{ cle: 'monthly', libelle: 'Chaque mois' }, { cle: 'once', libelle: 'Ponctuelle' }, { cle: 'yearly', libelle: 'Annuelle' }], expectedRevision: 0 });
+    root.querySelector<HTMLButtonElement>('[aria-label="Modifier la liste Statuts des tâches"]')!.click();
+    fixture.detectChanges();
+    [...root.querySelectorAll<HTMLButtonElement>('[data-liste="taches.statut"] button')].find((b) => b.textContent?.includes('Reprendre l’origine'))!.click();
+    await fixture.whenStable();
+    expect(resetParameter).toHaveBeenCalledWith('liste.taches.statut', 1);
   });
 
   it('Paramètres du site : deux colonnes, la navigation résumée à droite', async () => {
@@ -276,6 +322,7 @@ describe('Réglages › Historique', () => {
     expect(pageDuReglage('metric.bpm.revenus')).toBe('calculs');
     expect(pageDuReglage('metric-label.bpm.revenus')).toBe('calculs');
     expect(pageDuReglage('format.pourcentage.decimales')).toBe('formats');
+    expect(pageDuReglage('liste.taches.statut')).toBe('listes');
     expect(pageDuReglage('budget.centresStandards')).toBe('listes');
     expect(pageDuReglage('calendrier.noyau')).toBe('parametres');
     expect(pageDuReglage('users.inconnu')).toBe('autres');
