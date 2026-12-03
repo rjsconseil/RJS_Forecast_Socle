@@ -8,6 +8,7 @@ import { userContextInterceptor } from './core/api.service';
 import { dataChangesInterceptor } from './core/data-changes';
 import { AuthSession, authRequiredInterceptor } from './core/auth-session';
 import { NumberFormatsService } from './core/number-formats';
+import { SeuilsService } from './core/seuils';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -19,5 +20,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => inject(AuthSession).refresh()),
     // Formats des chiffres réglés dans Réglage du site › Formats, appliqués avant le premier affichage.
     provideAppInitializer(() => inject(NumberFormatsService).load()),
+    // Seuils et règles (niveaux des jauges, épargne atteinte…) réglés dans Réglages › Paramètres du site.
+    provideAppInitializer(() => inject(SeuilsService).load()),
   ],
 };

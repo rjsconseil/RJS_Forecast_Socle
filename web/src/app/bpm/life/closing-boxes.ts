@@ -3,6 +3,7 @@ import { Bilan } from '../data/bpm-bilans.models';
 import { ClosingChecks, ClosingGroup, ClosingJourney, ClosingPoint } from '../data/bpm-closing.models';
 import { AlertTone, KeyBox, KeyColumn, worst } from './closing-kit';
 import { checkTone } from './closing-resolution';
+import { epargneAtteinte, toneDeConsommation } from '../../core/seuils';
 
 /**
  * Les chiffres clés de la clôture : encadrés et colonnes de chaque section, calculés à partir du parcours rendu par le
@@ -100,12 +101,13 @@ export function resultBoxes(b: Bilan | null, j: ClosingJourney | null): KeyBox[]
   const spent = f.spentCents ?? 0;
   const max = Math.max(1, received, spent);
   const ratio = received ? spent / received : spent ? 2 : 0;
-  const spentTone: AlertTone = ratio <= 0.6 ? 'n1' : ratio <= 0.85 ? 'n2' : ratio <= 1 ? 'n3' : 'n4';
+  // Mêmes niveaux que les jauges des plafonds (Réglages › Seuils et règles) : les dépenses rapportées aux entrées.
+  const spentTone: AlertTone = toneDeConsommation(ratio * 100);
   const result = f.resultCents ?? received - spent;
   const rate = f.savingsRatePct;
   const target = f.savingsTargetCents ?? null;
   const savingTone: AlertTone = target
-    ? result >= target ? 'ok' : result >= target / 2 ? 'n2' : result > 0 ? 'n3' : 'n4'
+    ? epargneAtteinte(result, target) ? 'ok' : result >= target / 2 ? 'n2' : result > 0 ? 'n3' : 'n4'
     : rate === null ? 'neutral' : rate >= 20 ? 'ok' : rate >= 10 ? 'n1' : rate >= 0 ? 'n2' : 'n4';
   return [
     { label: 'Reçu', value: cents(received), tone: 'ok', bar: { pct: (received * 100) / max, tone: 'ok' }, lines: [plural(f.receivedCount ?? 0, 'entrée')] },

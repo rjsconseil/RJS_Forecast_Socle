@@ -8,6 +8,7 @@
 // L'usage de l'excédent capitalisé (placements, affectations) n'est pas géré ici : il relève d'un module à venir.
 import { linkedProjectBudgets, monthlyAverageCents } from '../budget/api.mjs';
 import { isNearCap } from '../budget/api.mjs';
+import { jaugesOf, seuilOf } from '../../socle/seuils.mjs';
 import { centerRefOf, essentialRefsOf, ESSENTIALS_PARAMETER, NATURE_LABEL, natureOf } from './natures.mjs';
 import { addDays, today } from '../budget/api.mjs';
 import { frozenSavingsTargetOf } from './composition.mjs';
@@ -84,6 +85,10 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     // des périodes non closes qui la précèdent ; une autre période ne lit que ses propres dates.
     const inReading = (l) => !!period && l.plannedDate <= period.end && (isCurrent || l.plannedDate >= period.start);
     const essentials = essentialRefsOf(socle, state);
+    const jauges = jaugesOf(socle, state);
+    // Un cycle atteint son épargne visée à partir de la part réglée (Réglages › Seuils et règles, 100 % d'origine).
+    const atteinte = seuilOf(socle.parameters, state, 'epargneAtteinte');
+    const reaches = (resultCents, targetCents) => resultCents * 100 >= targetCents * atteinte;
     const { figures } = h.figuresFor(state, userId, KEYS, { periodKey: period?.key });
     const f = (k) => cents(figures[k]?.value);
     const core = state.coreProjects[comp.coreProjectId];
@@ -249,7 +254,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
             capCents,
             marginCents: capCents === null ? null : capCents - paidCents - toPayCents,
             over: capCents !== null && paidCents + toPayCents > capCents,
-            near: isNearCap(capCents, paidCents + toPayCents),
+            near: isNearCap(capCents, paidCents + toPayCents, jauges),
             lateCount: of(late).length,
             lineCount: of(plannedLines).length,
           };
@@ -396,7 +401,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     const rows = closures
       .map((c) => {
         const target = closedTargetOf(c);
-        return { closureId: c.id, periodKey: c.periodKey, periodLabel: c.periodLabel ?? c.periodKey, periodStart: c.periodStart, periodEnd: c.periodEnd, resultCents: c.resultCents, closedAt: c.createdAt, targetCents: target, meetsTarget: target === null ? null : c.resultCents >= target };
+        return { closureId: c.id, periodKey: c.periodKey, periodLabel: c.periodLabel ?? c.periodKey, periodStart: c.periodStart, periodEnd: c.periodEnd, resultCents: c.resultCents, closedAt: c.createdAt, targetCents: target, meetsTarget: target === null ? null : reaches(c.resultCents, target) };
       })
       .reverse();
     const results = rows.map((r) => r.resultCents);
@@ -439,7 +444,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       last,
       savingsTargetCents: v.savingsTargetCents,
       surplus: plan,
-      current: period ? { periodKey: period.key, expectedCents: expected, targetCents: currentTarget, meetsTarget: currentTarget === null || expected === null ? null : expected >= currentTarget } : null,
+      current: period ? { periodKey: period.key, expectedCents: expected, targetCents: currentTarget, meetsTarget: currentTarget === null || expected === null ? null : reaches(expected, currentTarget) } : null,
       toCloseCount,
       firstOpen: cs ? { key: cs.firstOpen.key, label: cs.firstOpen.label, start: cs.firstOpen.start, end: cs.firstOpen.end, status: cs.firstOpen.status } : null,
       closing,

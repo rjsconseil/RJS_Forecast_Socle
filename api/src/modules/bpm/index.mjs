@@ -9,6 +9,7 @@ import { createReads } from './reads.mjs';
 import { createLife } from './life.mjs';
 import { createBilans } from './bilans.mjs';
 import { createMeteo } from './meteo.mjs';
+import { seuilOf } from '../../socle/seuils.mjs';
 import { createCalendarSources } from './calendar-sources.mjs';
 import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
 import { DEFAULT_DASHBOARD, METRICS, RESULT_METRIC } from './metrics.mjs';
@@ -239,7 +240,8 @@ export default {
 
     // Météo BPM : l'état des deux sections, les prévisions et les tendances, lus dans les lectures ci-dessus (voir meteo.mjs).
     const calendarReads = createCalendarSources({ reads, projects });
-    const meteo = createMeteo({ life, projects, bilans, reads, calendar: () => socle.modules.calendar });
+    const meteo = createMeteo({ life, projects, bilans, reads, calendar: () => socle.modules.calendar,
+      seuils: (ctx) => { const state = socle.stateOf(ctx); return Object.fromEntries(['meteoOrage', 'horizonPrevisions', 'horizonObjectifs', 'epargneAtteinte'].map((f) => [f, seuilOf(parameters, state, f)])); } });
 
     // Une écriture atomique compose les deux middlewares ; la révision de composition
     // protège le formulaire agrégé existant, sans stocker ses règles financières dans BPM.

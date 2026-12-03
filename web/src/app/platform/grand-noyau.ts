@@ -18,6 +18,8 @@ export type { LigneApplication } from '../core/api.service';
 export type * from '../core/models';
 // Mise en forme commune (heures, dates, montants).
 export * from '../core/format';
+// Seuils et règles de décision réglés dans Réglages (niveaux des jauges, retard d'un projet, épargne atteinte…).
+export { seuils, epargneAtteinte, toneDeConsommation, type Seuils } from '../core/seuils';
 // Sections du site : catalogue, flux entre sections, ouverture d'un fait à sa source, accueil de section.
 export { SITE_SECTIONS, SECTION_FLOWS, sectionOf, flowsInto, flowsFrom, type SectionKey, type SiteSection, type SectionFlow } from './sections';
 export { sourceLink, sourceLinkOfId, kindOfId } from './source-link';

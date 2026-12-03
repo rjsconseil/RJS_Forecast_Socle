@@ -1,7 +1,7 @@
 // Lectures BPM — postes (centres de coût) et entrées, détail d'un poste.
 import { fail } from '../../socle/errors.mjs';
 import { oneOf } from '../../socle/validation.mjs';
-import { CAP_LEVEL_PCT } from '../budget/api.mjs';
+import { jaugesOf } from '../../socle/seuils.mjs';
 import { essentialRefsOf, natureOf } from './natures.mjs';
 import { sum } from './format.mjs';
 
@@ -117,7 +117,7 @@ export function createCenterReads(socle, h, kit) {
       ...flow,
       cap: report?.centers.find((x) => x.ref === c.ref) ?? null,
       // Seuils des niveaux de consommation (Budget, seule source) : jauge et fenêtre du plafond.
-      levels: CAP_LEVEL_PCT,
+      levels: jaugesOf(socle, b.state),
       lifeBudget: { budgetId: life.id, revision: life.revision },
     };
   }

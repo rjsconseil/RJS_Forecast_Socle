@@ -5,6 +5,7 @@ import { scan as scanEcrans } from '../../socle/calc/controle-ecrans.mjs';
 import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../socle/calc/formula.mjs';
 import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metrics.mjs';
 import { formatsOf, registerFormats } from '../../socle/formats.mjs';
+import { registerSeuils, seuilsOf } from '../../socle/seuils.mjs';
 import { authorOf, createSnapshot, deleteSnapshot, restoreSnapshot, settingsJournal, snapshotList } from './reglages.mjs';
 
 /** Une valeur jamais administrée est en révision 0 : 0 est donc une version attendue valide. */
@@ -23,6 +24,7 @@ export default {
   setup(socle) {
     const { om, parameters, metrics } = socle;
     registerFormats(parameters);
+    registerSeuils(parameters);
 
     /** Contexte de calcul d'un user, fourni par le niveau applicatif (période, Budget, Patrimoine). */
     function metricContext(state, userId, options = {}) {
@@ -144,6 +146,9 @@ export default {
         return report;
       },
 
+      /** Seuils et règles de décision pour tout le site (niveaux des jauges, météo, horizons). Lecture ouverte au site. */
+      seuils: (ctx) => seuilsOf(parameters, socle.stateOf(ctx)),
+
       /** Formats des chiffres pour tout le site (Réglage du site › Formats). Lecture ouverte : le site les lit au démarrage. */
       formats: (ctx) => formatsOf(parameters, socle.stateOf(ctx)),
 
@@ -204,6 +209,8 @@ export default {
       ['GET', '/api/admin/calculs-de-base', ({ ctx, query }) => s.calculsDeBase(ctx, { periodKey: query.get('period') || undefined })],
       ['GET', '/api/admin/controle-ecrans', () => s.controleEcrans()],
       ['GET', '/api/admin/formats', ({ ctx }) => s.formats(ctx)],
+      // Lecture du site (tout profil connecté) : les seuils servent à colorer les jauges de toutes les pages.
+      ['GET', '/api/reglages/seuils', ({ ctx }) => s.seuils(ctx)],
       ['GET', '/api/admin/metric-labels', ({ ctx }) => s.metricLabels(ctx)],
       ['GET', '/api/admin/metrics', ({ ctx }) => s.metricCatalog(ctx)],
       ['GET', '/api/admin/metrics/:key', ({ ctx, params }) => s.metric(ctx, params.key)],

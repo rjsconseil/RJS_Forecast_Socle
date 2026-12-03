@@ -5,6 +5,7 @@ import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmApi } from '../data/bpm-api.service';
 import { Bilan, BilanSource, BilanStatus } from '../data/bpm-bilans.models';
 import { cents, CentsPipe, ShortDatePipe, SignedCentsPipe, PercentPipe } from '../../core/format';
+import { epargneAtteinte } from '../../core/seuils';
 import { injectPageWorkspace } from '../../plan/page-workspace';
 import { bpmLoader, BpmPageContext, BpmPageFrame, BpmState } from '../ui';
 
@@ -110,7 +111,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
                 </div>
 
                 <div class="bl-gauges">
-                  <div class="bl-gauge" [attr.data-tone]="v.savingsPct === null ? 'neutral' : v.savingsPct >= 100 ? 'positive' : 'warning'">
+                  <div class="bl-gauge" [attr.data-tone]="v.savingsPct === null ? 'neutral' : v.savingsReached ? 'positive' : 'warning'">
                     <p><span>Épargne visée</span><strong>{{ v.savingsPct === null ? 'Sans objectif' : (v.savingsPct | pct) }}</strong></p>
                     <div class="bl-bar" aria-hidden="true"><i [style.width.%]="v.savingsBar"></i></div>
                     <small>@if (b.flows.savingsTargetCents) { {{ v.result | signedCents }} pour {{ b.flows.savingsTargetCents | cents }} visés } @else { Aucune épargne visée pour ce cycle }</small>
@@ -287,6 +288,7 @@ export class BpmBilansPage {
       bilan: b,
       result,
       savingsPct,
+      savingsReached: b.flows.savingsTargetCents ? epargneAtteinte(result ?? 0, b.flows.savingsTargetCents) : false,
       savingsBar: Math.max(0, Math.min(100, savingsPct ?? 0)),
       wealthBefore,
       wealthGain,

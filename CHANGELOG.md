@@ -3,6 +3,25 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Seuils et règles réglables pour tout le site — 3 décembre 2026
+
+Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critère Seuils à 15 %) :
+les seuils de décision codés en dur deviennent des paramètres globaux du grand noyau (`api/src/socle/seuils.mjs`),
+réglables dans Réglages › Paramètres du site (familles « Seuils et règles » et « Horizons et retards »).
+- **Niveaux des jauges** (`seuil.jauges`, 50 / 75 / 90 %) : un seul jeu de niveaux pour les plafonds, la fiche d'un
+  poste, les charges du projet de vie (« proche du plafond ») et la clôture. La carte « Dépensé » de la clôture
+  (anciennement 60 / 85 / 100 % en dur) suit désormais les mêmes niveaux que les plafonds.
+- **Météo** : nombre d'alertes qui fait l'orage (`seuil.meteo.orage`, 2), horizon des prévisions (30 jours) et des
+  objectifs (365 jours) ; la règle affichée dans la légende suit le réglage. Correction au passage : avec un seuil
+  d'orage au-delà de 2, toute alerte sous ce seuil donne un temps nuageux.
+- **Épargne visée atteinte** (`seuil.epargne.atteinte`, 100 %) : Résultats des cycles, Bilans, clôture et tendances
+  de la météo jugent un cycle avec la même part.
+- **Retard d'un projet** (`seuil.retard.ecart`, 25 points) : déclaré dans le socle ; Mes projets l'adopte dans une PR
+  de section à part.
+- Lecture ouverte à tout compte connecté : `GET /api/reglages/seuils` ; le site les lit au démarrage
+  (`core/seuils.ts`, `SeuilsService`) et les relit après chaque réglage. `min`/`max` des paramètres sont exposés.
+- Tests : `api/test/seuils.test.mjs`, spec Réglages, contrôle e2e des niveaux de jauge.
+
 ## Grand noyau (socle) : Réglages réorganisé, Formats et listes sur une page, pages en deux colonnes — 3 décembre 2026
 
 Évolution en **mode socle** (section technique Réglages), à la demande de Roosevelt : regrouper en deux colonnes pour
