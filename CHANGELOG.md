@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Sections (application) : couleurs des écrans par la palette du site — 3 décembre 2026
+
+Évolution en **mode section**, suite de la palette du site (PR socle précédente).
+- Les 100 couleurs écrites en dur dans les écrans des sections (Pilotage et gestion de projet de Mes projets, accueils
+  de Mon budget, Mes cycles, Patrimoine et Mon quotidien) lisent les jetons `--palette-…` : rendu identique (empreinte
+  des styles sur les cinq applications et la page Pilotage), et chaque couleur se règle dans Réglages › Paramètres du
+  site › Palette du site.
+- Le contrôle des couleurs compte 0 couleur en dur ; le plafond sera abaissé à 0 dans une PR en mode socle.
+
 ## Grand noyau (socle) : palette du site, plus de couleurs en dur hors des sections — 3 décembre 2026
 
 Évolution en **mode socle**, première correction du rapport « pilotage par Réglages » v4 (couleurs en dur → jetons).
