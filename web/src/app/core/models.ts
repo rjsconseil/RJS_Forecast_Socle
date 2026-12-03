@@ -571,3 +571,14 @@ export interface RecentError {
   code: string;
   message: string;
 }
+
+/** Un mot qui a, dans le site, le sens que RJS_Forecast lui donne (Réglages › Vocabulaire). */
+export interface MotDuSite { mot: string; famille: string; definition: string; refuses: string[] }
+/** Un verbe de bouton, son sens et les verbes qu'il remplace. */
+export interface VerbeDuSite { verbe: string; sens: string; ecartes: string[] }
+export interface Vocabulaire {
+  familles: string[];
+  mots: MotDuSite[];
+  verbes: VerbeDuSite[];
+  parameters: { key: string; label: string; description: string | null; value: unknown; defaultValue: unknown; revision: number; origin: string }[];
+}

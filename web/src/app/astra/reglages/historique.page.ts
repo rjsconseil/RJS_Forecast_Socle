@@ -5,12 +5,13 @@ import { PARAMETRES_DU_SITE } from '../reglage-du-site/parametres-du-site';
 import { confierRail } from './reglages-rail';
 
 /** Page de la section Réglages où se règle un paramètre, d'après sa clé. */
-export type PageDuReglage = 'calculs' | 'formats' | 'listes' | 'parametres' | 'autres';
+export type PageDuReglage = 'calculs' | 'formats' | 'listes' | 'parametres' | 'vocabulaire' | 'autres';
 export const PAGES_DES_REGLAGES: { key: PageDuReglage; label: string }[] = [
   { key: 'calculs', label: 'Calculs de base' },
   { key: 'formats', label: 'Formats' },
   { key: 'listes', label: 'Listes du site' },
   { key: 'parametres', label: 'Paramètres du site' },
+  { key: 'vocabulaire', label: 'Vocabulaire' },
   { key: 'autres', label: 'Autres réglages' },
 ];
 const LISTES = new Set(['budget.centresStandards', 'bpm.chargesIndispensables']);
@@ -21,6 +22,7 @@ export function pageDuReglage(key: string): PageDuReglage {
   if (key.startsWith('format.')) return 'formats';
   if (LISTES.has(key)) return 'listes';
   if (PARAMETRES.has(key)) return 'parametres';
+  if (key.startsWith('vocabulaire.')) return 'vocabulaire';
   return 'autres';
 }
 

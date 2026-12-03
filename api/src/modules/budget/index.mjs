@@ -63,7 +63,7 @@ export default {
       label: 'Budget',
       references: { coreProjectId: { kind: 'coreProject', required: true }, parentBudgetId: { kind: 'budget' } },
     },
-    costCenter: { collection: 'costCenters', prefix: 'cc', label: 'Centre de coût personnalisé' },
+    costCenter: { collection: 'costCenters', prefix: 'cc', label: 'Poste personnalisé' },
     /** Catégorie personnalisée d'un centre de charges : regroupe des dépenses précises, avec un plafond facultatif. */
     chargeCategory: { collection: 'chargeCategories', prefix: 'cat', label: 'Catégorie de dépense' },
     operation: {
@@ -109,7 +109,7 @@ export default {
   parameters: [
     {
       key: 'budget.centresStandards',
-      label: 'Centres de coût standards',
+      label: 'Postes standards',
       group: 'Budget',
       type: 'list',
       description: "[P] Centres proposés à tous les users. `userTypes` restreint un centre à certains types d'utilisateur (C08).",

@@ -3,6 +3,24 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Vocabulaire de RJS_Forecast dans Réglages — 3 décembre 2026
+
+Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critère Vocabulaire à 35 %) :
+le vocabulaire propre au site (un mot qui a, dans RJS_Forecast, le sens que le site lui donne) devient un réglage
+global du grand noyau (`api/src/socle/vocabulaire.mjs`), avec sa page **Réglages › Vocabulaire**.
+- **Mots de RJS_Forecast** (`vocabulaire.mots`) : 29 mots en 5 familles, tirés du lore (docs/LORE-BPM.md) et des
+  règles validées le 1/12 : chacun a sa définition et, au besoin, les mots refusés à sa place (« centre de coût »
+  pour « Poste »).
+- **Verbes des boutons** (`vocabulaire.verbes`) : les 16 verbes du lexique, leur sens et les verbes écartés.
+- Page à deux colonnes, chaque mot se lit puis s'ouvre pour être modifié ; recherche ; création et retrait d'un mot ;
+  retour aux valeurs d'origine. Lecture ouverte : `GET /api/reglages/vocabulaire`.
+- Contrôle en CI : `npm run vocabulaire -- --verifier` cherche les mots refusés (singulier et pluriel) dans les
+  textes du site et du serveur, et les verbes écartés au début des boutons, sur tout le site (plus seulement BPM).
+- Corrections : « Centre(s) de coût(s) » remplacé par « Poste(s) » dans tous les textes (trace de calcul, page de
+  test du middleware Budget, plan du site, messages d'erreur du Budget, survol du calendrier) ; trois boutons
+  renommés selon le lexique (« Ouvrir l'aperçu », « Ouvrir les opérations », « Modifier les dates »). La météo
+  lit encore l'ancien libellé du survol pour un calendrier réglé avant ce changement.
+
 ## Mes projets (section) : le retard d'un projet suit le seuil réglé — 3 décembre 2026
 
 Évolution en **mode section** (application Mes projets), après la fondation « Seuils et règles » du grand noyau :

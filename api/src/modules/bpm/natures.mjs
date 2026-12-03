@@ -29,7 +29,7 @@ export const essentialsParameter = {
   group: 'Application BPM',
   type: 'list',
   description:
-    '[P] Centres de coût dont les charges sont « indispensables » (vivre : se loger, se nourrir, se déplacer, se soigner…) : `std:<clé>` pour un centre standard, ou l’ID d’un centre personnalisé. Les autres charges du budget de vie sont « courantes » ; les charges des projets de la vie forment leur propre nature.',
+    '[P] Postes dont les charges sont « indispensables » (vivre : se loger, se nourrir, se déplacer, se soigner…) : `std:<clé>` pour un centre standard, ou l’ID d’un centre personnalisé. Les autres charges du budget de vie sont « courantes » ; les charges des projets de la vie forment leur propre nature.',
   default: DEFAULT_ESSENTIALS,
   validate(value, state, socle) {
     const standards = socle.parameters.value(state, 'budget.centresStandards');

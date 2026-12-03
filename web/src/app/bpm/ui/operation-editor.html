@@ -114,7 +114,7 @@
             </label>
           }
           <label
-            >Poste (centre de coûts)
+            >Poste
             <select name="center" [(ngModel)]="center" [attr.aria-invalid]="fieldErr('costCenterRef') ? 'true' : null">
               @for (c of centerOptions(); track c.ref) {
                 <option [value]="c.ref">{{ c.label }}{{ c.standard ? '' : ' (personnel)' }}</option>

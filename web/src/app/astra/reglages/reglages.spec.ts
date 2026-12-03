@@ -17,6 +17,7 @@ import { chiffresDesListes } from './listes';
 import { chiffresDesParametres } from './parametres.page';
 import { chiffresDeLHistorique, pageDuReglage, valeurLisible } from './historique.page';
 import { controleFiltre, nomDeLEcran } from './controle-ecrans';
+import { chiffresDuVocabulaire, listeSaisie, motsParFamille, verbesFiltres } from './vocabulaire.page';
 
 const evaluation = (value: number | null) => ({ key: 'k', label: 'k', status: 'ok', value, unit: 'eur', decimals: 2, description: null, module: 'bpm', unavailableReason: null, explanation: '', formula: 'x', inputs: [], period: null,
   parameter: { key: 'metric.k', revision: 0, origin: 'défaut du code', updatedAt: null, isDefault: true } });
@@ -60,7 +61,7 @@ const POINTS = [
 describe('section Réglages', () => {
   it('est une section technique REG, hors des cinq sections du site', () => {
     expect(SITE_SECTIONS.map((s) => s.key)).not.toContain('reglages');
-    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Historique']);
+    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Vocabulaire', 'Historique']);
     expect(reglagesUrl('formats')).toBe('/bpm-astra/reglages/formats');
   });
 
@@ -99,6 +100,18 @@ describe('section Réglages', () => {
 });
 
 const seuilsService = { load: vi.fn(async () => null) };
+const VOC = {
+  familles: ['Le projet de vie et ses cycles', 'Les dépenses et les postes'],
+  mots: [
+    { mot: 'Cycle', famille: 'Le projet de vie et ses cycles', definition: 'La suite des périodes.', refuses: [] },
+    { mot: 'Poste', famille: 'Les dépenses et les postes', definition: 'Le rangement d’une dépense.', refuses: ['centre de coût'] },
+  ],
+  verbes: [{ verbe: 'Ouvrir', sens: 'Afficher.', ecartes: ['Voir', 'Consulter'] }, { verbe: 'Régler', sens: 'Marquer payé.', ecartes: [] }],
+  parameters: [
+    { key: 'vocabulaire.mots', label: 'Mots de RJS_Forecast', description: null, value: [], defaultValue: [], revision: 0, origin: 'défaut du code' },
+    { key: 'vocabulaire.verbes', label: 'Verbes des boutons', description: null, value: [], defaultValue: [], revision: 2, origin: 'administration' },
+  ],
+};
 async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
   const api = {
     calculsDeBase: vi.fn(async () => ({ period: { key: '2026-11', label: 'Novembre 2026' }, calculs: CALCULS, functions: [], references: [] })),
@@ -112,6 +125,7 @@ async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
     createSettingsSnapshot: vi.fn(async () => ({ written: true, snapshot: { id: 'rst_2' } })),
     restoreSettingsSnapshot: vi.fn(async () => ({ written: true, restored: ['format.pourcentage.decimales'], ignored: [], before: 'rst_3' })),
     deleteSettingsSnapshot: vi.fn(async () => ({ written: true, deleted: 'rst_1' })),
+    vocabulaire: vi.fn(async () => structuredClone(VOC)),
     ...autres,
   };
   TestBed.configureTestingModule({
@@ -140,7 +154,7 @@ describe('cadre des pages Réglages', () => {
     expect(root.querySelector('h1')?.textContent).toBe('Calculs de base');
     expect(root.querySelector('.astra-part-band b')?.textContent).toBe('Réglages');
     const tabs = [...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')];
-    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Historique']);
+    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Vocabulaire', 'Historique']);
     expect(tabs[0].getAttribute('aria-current')).toBe('page');
     expect(root.querySelector('.astra-tab-step.is-off')).not.toBeNull();
     const kpis = [...root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim());
@@ -320,5 +334,51 @@ describe('Réglages › Historique', () => {
     [...point2.querySelectorAll('button')].find((b) => b.textContent?.includes('Confirmer la suppression'))!.click();
     await flush(); await flush();
     expect(api.deleteSettingsSnapshot).toHaveBeenCalledWith('rst_1');
+  });
+});
+
+describe('Réglages › Vocabulaire', () => {
+  it('compte, range et filtre les mots et les verbes', () => {
+    expect(chiffresDuVocabulaire(VOC as never)).toMatchObject({ mots: 2, familles: 2, refuses: 1, verbes: 2, ecartes: 2, regles: 1, reglesLabels: ['Verbes des boutons'] });
+    expect(chiffresDuVocabulaire(null)).toMatchObject({ mots: 0, regles: 0 });
+    expect(motsParFamille(VOC.familles, VOC.mots, '').map((f) => f.mots.length)).toEqual([1, 1]);
+    expect(motsParFamille(VOC.familles, VOC.mots, 'COUT').map((f) => f.famille)).toEqual(['Les dépenses et les postes']);
+    expect(verbesFiltres(VOC.verbes, 'consulter').map((x) => x.v.verbe)).toEqual(['Ouvrir']);
+    expect(listeSaisie(' a, b ,, c ')).toEqual(['a', 'b', 'c']);
+  });
+
+  it('montre les mots à gauche et les verbes à droite, enregistre une définition et un mot créé', async () => {
+    const setParameter = vi.fn(async () => ({}));
+    const { root, fixture, api } = await ouvrir('vocabulaire', { setParameter });
+    expect(root.querySelector('h1')?.textContent).toBe('Vocabulaire');
+    const colonnes = [...root.querySelectorAll('astra-reglages-vocabulaire .astra-reglages-colonne')];
+    expect(colonnes.length).toBe(2);
+    expect(colonnes[0].querySelector('[data-mot="Poste"]')).not.toBeNull();
+    expect(colonnes[1].querySelector('[data-verbe="Ouvrir"]')).not.toBeNull();
+    // Deux familles : la première à gauche, la seconde à droite au-dessus des verbes.
+    expect(colonnes[1].querySelector('[data-mot]')).toBeNull();
+    expect(root.querySelector('[aria-label="Définition de Poste"]')).toBeNull();
+    expect(colonnes[0].querySelector('[data-mot="Poste"] s')?.textContent).toBe('centre de coût');
+    root.querySelector<HTMLButtonElement>('[aria-label="Modifier Poste"]')!.click();
+    fixture.detectChanges();
+    const def = root.querySelector<HTMLTextAreaElement>('[aria-label="Définition de Poste"]')!;
+    def.value = 'Le seul mot du rangement.';
+    def.dispatchEvent(new Event('input'));
+    const nouveau = root.querySelector<HTMLInputElement>('#nouveau-mot')!;
+    nouveau.value = 'Enveloppe';
+    nouveau.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Créer le mot'))!.click();
+    fixture.detectChanges();
+    [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Enregistrer les mots'))!.click();
+    await fixture.whenStable();
+    const [key, body] = setParameter.mock.calls[0] as unknown as [string, { value: { mot: string; definition: string }[]; expectedRevision: number }];
+    expect(key).toBe('vocabulaire.mots');
+    expect(body.expectedRevision).toBe(0);
+    expect(body.value.map((m) => m.mot)).toEqual(['Cycle', 'Poste', 'Enveloppe']);
+    expect(body.value[1].definition).toBe('Le seul mot du rangement.');
+    expect((api as { vocabulaire: ReturnType<typeof vi.fn> }).vocabulaire).toHaveBeenCalledTimes(2);
+    // Les verbes réglés peuvent reprendre leur valeur d'origine.
+    expect([...root.querySelectorAll('button')].some((b) => b.textContent?.includes('Reprendre les verbes d’origine'))).toBe(true);
   });
 });

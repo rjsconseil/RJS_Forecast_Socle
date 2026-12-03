@@ -89,7 +89,7 @@ import {
                   <tr><td><a [routerLink]="['/projects', p.project.id]">{{ p.project.title }}</a><br /><small>Priorité {{ priority[p.project.priority].toLowerCase() }} · {{ p.view.statusLabel }}</small></td>
                   <td>{{ p.project.startDate ? date(p.project.startDate) : 'À planifier' }}</td><td [attr.data-urgency]="urgency(p.project.dueDate, p.view.column === 'done')">{{ p.project.dueDate ? date(p.project.dueDate) : 'À définir' }}</td>
                   <td>{{ p.view.doneCount }} / {{ p.view.time.taskCount }} tâches · {{ p.view.completionPercent | pct }}</td>
-                  <td><a class="btn btn-secondary" [routerLink]="['/projects', p.project.id, 'edit']">Ajuster les dates</a> <a class="text-link" routerLink="/tasks/new" [queryParams]="{ projectId: p.project.id }">Préparer une tâche →</a></td></tr>
+                  <td><a class="btn btn-secondary" [routerLink]="['/projects', p.project.id, 'edit']">Modifier les dates</a> <a class="text-link" routerLink="/tasks/new" [queryParams]="{ projectId: p.project.id }">Préparer une tâche →</a></td></tr>
                 } @empty { <tr><td colspan="5">Aucun projet dans ce périmètre. Adaptez les dates ou la recherche dans le bandeau.</td></tr> }
               </tbody></table></div>
             </section>

@@ -208,7 +208,7 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
         if (!project && e.date < openFrom) continue;
         const incoming = e.direction === 'entree';
         items.push({ id: e.objectId, date: e.date, kind: incoming ? 'entree' : 'depense', label: e.title,
-          detail: project ? detailOf(e, 'Projet', 'Tâche', 'Financement') : detailOf(e, 'Centre de coût'),
+          detail: project ? detailOf(e, 'Projet', 'Tâche', 'Financement') : (detailOf(e, 'Poste') ?? detailOf(e, 'Centre de coût')), // vocabulaire: ancien libellé (calendrier réglé avant le 3/12/2026)
           amountCents: e.amountCents === null ? null : incoming ? e.amountCents : -e.amountCents, late, link, query,
           fundingSource: project && detailOf(e, 'Financement') === 'Patrimoine' ? 'patrimoine' : 'cycle' });
       } else if (genre === 'tache') {
