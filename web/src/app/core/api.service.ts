@@ -18,7 +18,7 @@ import {
   PatrimoineRead,
   ProjectDetail,
   RecentError,
-  SettingsJournal,
+  SettingsExport, SettingsJournal,
   SettingsSnapshot,
   UserBundleResult,
   UserType,
@@ -305,6 +305,14 @@ export class Api {
   /** Restaure un point (tout ou rien) ; un point « avant restauration » est pris d'abord. */
   restoreSettingsSnapshot(id: string) {
     return this.post<{ written: boolean; restored: string[]; ignored: string[]; before: string | null }>(`/api/admin/reglages/points/${encodeURIComponent(id)}/restore`, {});
+  }
+  /** Les réglages du site dans un fichier (valeur de chaque paramètre). */
+  exportSettings() {
+    return this.get<SettingsExport>('/api/admin/reglages/export');
+  }
+  /** Importe un fichier de réglages comme point de restauration : rien n'est appliqué avant la restauration. */
+  importSettings(body: { fichier: unknown; label?: string }) {
+    return this.post<{ written: boolean; snapshot: { id: string }; parameters: number; ignored: string[] }>('/api/admin/reglages/import', body);
   }
   deleteSettingsSnapshot(id: string) {
     return this.post<{ written: boolean; deleted: string }>(`/api/admin/reglages/points/${encodeURIComponent(id)}/delete`, {});

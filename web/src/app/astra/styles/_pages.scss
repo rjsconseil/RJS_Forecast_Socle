@@ -441,6 +441,7 @@
   .astra-historique-info { margin: 0; padding: 10px 14px; border-radius: var(--a-radius); background: var(--astra-wash); color: var(--bpm-text); font-size: 13px; }
   .astra-historique-changes { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: 13px; color: var(--bpm-text); }
   .astra-historique-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .astra-historique-plus { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
   .astra-historique-scroll { overflow-x: auto; border: 1px solid var(--bpm-line); border-radius: var(--a-radius); background: var(--bpm-surface); }
   .astra-historique-table {
     width: 100%; border-collapse: collapse; font-size: 13px;

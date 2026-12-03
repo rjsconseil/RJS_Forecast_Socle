@@ -102,3 +102,46 @@ test('restauration tout ou rien : une valeur refusée par les règles d’aujour
   assert.equal(rev(socle, PCT), 1);
   assert.equal(admin.settingsSnapshots(ctx).snapshots.length, 1, 'pas de point « avant restauration » laissé derrière');
 });
+
+test('journal complet : plus de 50 changements d’un même réglage restent lisibles, dans un ordre stable', async () => {
+  const { socle } = await makeSocle();
+  const { ctx } = await camille(socle);
+  const admin = socle.modules.administration;
+  for (let i = 0; i < 55; i += 1) await admin.setParameter(PCT, { value: i % 2, expectedRevision: i }, ctx);
+  const j = admin.settingsJournal(ctx, { limit: 1000 });
+  const mine = j.entries.filter((e) => e.key === PCT);
+  assert.equal(mine.length, 55, 'aucun changement perdu');
+  assert.deepEqual(mine.map((e) => e.revision), Array.from({ length: 55 }, (_, i) => 55 - i), 'révision décroissante, même à la même milliseconde');
+  const page = admin.settingsJournal(ctx, { limit: 10, offset: 10 });
+  assert.equal(page.entries.length, 10);
+  assert.equal(page.offset, 10);
+  assert.deepEqual(page.entries.map((e) => e.revision), j.entries.slice(10, 20).map((e) => e.revision));
+});
+
+test('export puis import : le fichier devient un point de restauration, vérifié valeur par valeur', async () => {
+  const { socle } = await makeSocle();
+  const { ctx } = await camille(socle);
+  const admin = socle.modules.administration;
+  await admin.setParameter(TABLE, { value: 0, expectedRevision: 0 }, ctx);
+  const fichier = admin.exportSettings(ctx);
+  assert.equal(fichier.format, 'rjs-forecast-reglages');
+  assert.deepEqual(fichier.values[TABLE], { value: 0, isDefault: false });
+  assert.equal(fichier.values[PCT].isDefault, true);
+  // Le site change, puis on réimporte le fichier : rien n'est appliqué tant qu'on ne restaure pas.
+  await admin.setParameter(TABLE, { value: 2, expectedRevision: 1 }, ctx);
+  const withOld = { ...fichier, values: { ...fichier.values, 'reglage.disparu': { value: 1, isDefault: false } } };
+  const r = await admin.importSettings(ctx, { fichier: withOld, label: 'Réglages de la copie' });
+  assert.deepEqual(r.ignored, ['reglage.disparu']);
+  assert.equal(value(socle, TABLE), 2, 'importer n’applique rien');
+  const point = admin.settingsSnapshots(ctx).snapshots.find((p) => p.id === r.snapshot.id);
+  assert.equal(point.imported, true);
+  assert.deepEqual(point.changes.map((c) => [c.key, c.to]), [[TABLE, 0]]);
+  await admin.restoreSettingsSnapshot(ctx, r.snapshot.id, {});
+  assert.equal(value(socle, TABLE), 0);
+  // Fichiers refusés : pas un export, mauvaise version, valeur hors règles (rien n'est importé).
+  const before = admin.settingsSnapshots(ctx).snapshots.length;
+  await rejects(admin.importSettings(ctx, { fichier: { format: 'autre' } }), 'VALIDATION');
+  await rejects(admin.importSettings(ctx, { fichier: { ...fichier, version: 9 } }), 'VALIDATION');
+  await rejects(admin.importSettings(ctx, { fichier: { ...fichier, values: { [TABLE]: { value: 'beaucoup', isDefault: false } } } }), 'VALIDATION');
+  assert.equal(admin.settingsSnapshots(ctx).snapshots.length, before);
+});

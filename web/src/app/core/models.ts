@@ -449,7 +449,9 @@ export interface SettingsJournalEntry {
   isDefault: boolean;
 }
 
-export interface SettingsJournal { entries: SettingsJournalEntry[]; total: number; parameters: number }
+export interface SettingsJournal { entries: SettingsJournalEntry[]; total: number; parameters: number; offset?: number }
+/** Fichier d'export des réglages du site (Réglages › Historique). */
+export interface SettingsExport { format: 'rjs-forecast-reglages'; version: number; exportedAt: string; parameters: number; values: Record<string, { value: unknown; isDefault: boolean }> }
 
 /** Ce que changerait la restauration d'un point, paramètre par paramètre. */
 export interface SettingsSnapshotChange { key: string; label: string; group: string; from: unknown; to: unknown; toDefault: boolean; revision: number }
@@ -461,6 +463,8 @@ export interface SettingsSnapshot {
   at: string;
   by: SettingsAuthor | null;
   automatic: boolean;
+  /** Point venu d'un fichier importé. */
+  imported?: boolean;
   parameters: number;
   administered: number;
   changes: SettingsSnapshotChange[];

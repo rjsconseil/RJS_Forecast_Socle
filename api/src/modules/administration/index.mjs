@@ -8,7 +8,7 @@ import { formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats }
 import { registerSeuils, seuilsOf } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
-import { authorOf, createSnapshot, deleteSnapshot, restoreSnapshot, settingsJournal, snapshotList } from './reglages.mjs';
+import { authorOf, createSnapshot, deleteSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList } from './reglages.mjs';
 
 /** Une valeur jamais administrée est en révision 0 : 0 est donc une version attendue valide. */
 function parameterRevisionOf(input) {
@@ -116,7 +116,12 @@ export default {
       },
 
       /** Journal des réglages : chaque valeur prise par chaque paramètre, la plus récente d'abord. */
-      settingsJournal: (ctx, { limit } = {}) => settingsJournal(parameters, socle.stateOf(ctx), { limit }),
+      settingsJournal: (ctx, { limit, offset } = {}) => settingsJournal(parameters, socle.stateOf(ctx), { limit, offset }),
+      exportSettings: (ctx) => exportSettings(parameters, socle.stateOf(ctx), new Date().toISOString()),
+      async importSettings(ctx, input) {
+        const by = authorOf(socle.stateOf, ctx);
+        return om.command('importSettings', null, input, (tx) => importSettings(parameters, tx, input, by), { anonymous: true });
+      },
 
       /** Points de restauration des réglages, du plus récent au plus ancien, avec ce que changerait chacun. */
       settingsSnapshots: (ctx) => ({ snapshots: snapshotList(parameters, socle.stateOf(ctx)) }),
@@ -212,7 +217,9 @@ export default {
       ['GET', '/api/admin/parameters/:key', ({ ctx, params }) => s.parameter(ctx, params.key)],
       ['PUT', '/api/admin/parameters/:key', ({ ctx, params, body }) => s.setParameter(params.key, body, ctx)],
       ['POST', '/api/admin/parameters/:key/reset', ({ ctx, params, body }) => s.resetParameter(params.key, body, ctx)],
-      ['GET', '/api/admin/reglages/journal', ({ ctx, query }) => s.settingsJournal(ctx, { limit: Math.min(Number(query.get('limit')) || 200, 1000) })],
+      ['GET', '/api/admin/reglages/journal', ({ ctx, query }) => s.settingsJournal(ctx, { limit: Math.min(Number(query.get('limit')) || 200, 5000), offset: Math.max(Number(query.get('offset')) || 0, 0) })],
+      ['GET', '/api/admin/reglages/export', ({ ctx }) => s.exportSettings(ctx)],
+      ['POST', '/api/admin/reglages/import', ({ ctx, body }) => s.importSettings(ctx, body)],
       ['GET', '/api/admin/reglages/points', ({ ctx }) => s.settingsSnapshots(ctx)],
       ['POST', '/api/admin/reglages/points', ({ ctx, body }) => s.createSettingsSnapshot(ctx, body)],
       ['POST', '/api/admin/reglages/points/:id/restore', ({ ctx, params, body }) => s.restoreSettingsSnapshot(ctx, params.id, body)],

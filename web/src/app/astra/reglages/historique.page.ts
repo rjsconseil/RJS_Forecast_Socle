@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
-import { Api, toApiError } from '../../core/api.service';
+import { Api, ApiError, toApiError } from '../../core/api.service';
 import { SettingsJournal, SettingsJournalEntry, SettingsSnapshot } from '../../core/models';
+
+/** Nombre de changements lus d'abord ; « Afficher tout le journal » lit le reste. */
+export const JOURNAL_PREMIERE_LECTURE = 300;
+
+/** Nom du fichier d'export, daté du jour : « reglages-du-site-2026-12-03.json ». */
+export const nomDuFichierExport = (iso: string) => `reglages-du-site-${iso.slice(0, 10)}.json`;
 import { PARAMETRES_DU_SITE } from '../reglage-du-site/parametres-du-site';
 import { confierRail } from './reglages-rail';
 import { dateHeure } from '../../core/format';
@@ -98,7 +104,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
             <article class="astra-calcul astra-historique-point" [attr.aria-label]="p.label" [attr.data-auto]="p.automatic ? '' : null">
               <div class="astra-calcul-head">
                 <div>
-                  <h4 class="astra-param-title">{{ p.label }} @if (p.automatic) { <span class="astra-reglage-soon">automatique</span> }</h4>
+                  <h4 class="astra-param-title">{{ p.label }} @if (p.automatic) { <span class="astra-reglage-soon">automatique</span> } @if (p.imported) { <span class="astra-reglage-soon">importé</span> }</h4>
                   <p class="astra-calcul-tech">{{ date(p.at) }}@if (p.by) { · par {{ p.by.label ?? 'un utilisateur' }} } · {{ p.administered }} réglage(s) choisis ici sur {{ p.parameters }}</p>
                 </div>
               </div>
@@ -155,6 +161,14 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
                 </tbody>
               </table>
             </div>
+            @if (journal(); as j) {
+              @if (j.total > j.entries.length) {
+                <p class="astra-historique-plus">
+                  <span class="muted">{{ j.entries.length }} changements lus sur {{ j.total }}.</span>
+                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="toutLire()">Afficher tout le journal</button>
+                </p>
+              }
+            }
           }
         } @else if (!error()) {
           <p class="muted" role="status">Chargement de l’historique…</p>
@@ -175,6 +189,10 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
       <section class="astra-mod" data-mod="act">
         <h2 class="astra-rail-title">Autres actions</h2>
         <button type="button" class="btn btn-secondary" (click)="focusNom()">Créer un point maintenant</button>
+        <button type="button" class="btn btn-secondary" data-action="exporter" [disabled]="busy()" (click)="exporter()">Exporter les réglages</button>
+        <label class="btn btn-secondary astra-historique-import" for="historique-import">Importer un fichier</label>
+        <input id="historique-import" class="visually-hidden" type="file" accept="application/json,.json" (change)="importer($any($event.target))" />
+        <small class="muted">Un fichier importé devient un point de restauration : tu vois ce qu’il change avant de le restaurer.</small>
       </section>
       <section class="astra-mod" data-mod="refine">
         <h2 class="astra-rail-title">Affiner le journal</h2>
@@ -235,7 +253,7 @@ export class ReglagesHistoriquePage implements OnInit {
 
   protected async lire() {
     try {
-      const [journal, points] = await Promise.all([this.api.settingsJournal(), this.api.settingsSnapshots()]);
+      const [journal, points] = await Promise.all([this.api.settingsJournal(this.toutLeJournal ? 5000 : JOURNAL_PREMIERE_LECTURE), this.api.settingsSnapshots()]);
       this.journal.set(journal);
       this.points.set(points.snapshots);
     } catch (e) {
@@ -274,6 +292,45 @@ export class ReglagesHistoriquePage implements OnInit {
       return r.written
         ? `${r.restored.length} réglage(s) remis comme au point « ${p.label} ». Un point « avant restauration » a été pris : il permet de revenir en arrière. Recharge la page pour que tout le site les prenne.`
         : 'Rien à restaurer : les réglages sont déjà ceux de ce point.';
+    });
+  }
+
+  private toutLeJournal = false;
+
+  protected toutLire() {
+    this.toutLeJournal = true;
+    void this.lire();
+  }
+
+  /** Télécharge les réglages du site dans un fichier JSON. */
+  protected exporter() {
+    void this.agir(async () => {
+      const fichier = await this.api.exportSettings();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(fichier, null, 2)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nomDuFichierExport(fichier.exportedAt);
+      a.click();
+      URL.revokeObjectURL(url);
+      return `${fichier.parameters} réglages exportés dans « ${a.download} ».`;
+    });
+  }
+
+  /** Lit un fichier exporté et l'importe comme point de restauration. */
+  protected importer(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    void this.agir(async () => {
+      let fichier: unknown;
+      try {
+        fichier = JSON.parse(await file.text());
+      } catch {
+        throw new ApiError(0, { code: 'VALIDATION', action: null, message: 'Ce fichier n’est pas un fichier JSON lisible.' });
+      }
+      const r = await this.api.importSettings({ fichier, label: `Import de « ${file.name} »` });
+      const ignores = r.ignored.length ? ` ${r.ignored.length} réglage(s) que le site ne connaît plus ont été ignorés.` : '';
+      return `Fichier importé comme point de restauration (${r.parameters} réglages).${ignores} Restaure-le pour l’appliquer.`;
     });
   }
 
