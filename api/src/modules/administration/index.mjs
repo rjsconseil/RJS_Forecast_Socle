@@ -224,6 +224,9 @@ export default {
       ['GET', '/api/reglages/seuils', ({ ctx }) => s.seuils(ctx)],
       ['GET', '/api/reglages/vocabulaire', ({ ctx }) => s.vocabulaire(ctx)],
       ['GET', '/api/reglages/listes', ({ ctx }) => s.listesSysteme(ctx)],
+      // Formats et noms des chiffres : lus au démarrage du site par tout profil connecté (pas seulement l'administration).
+      ['GET', '/api/reglages/formats', ({ ctx }) => s.formats(ctx)],
+      ['GET', '/api/reglages/noms-des-chiffres', ({ ctx }) => s.metricLabels(ctx)],
       ['GET', '/api/admin/metric-labels', ({ ctx }) => s.metricLabels(ctx)],
       ['GET', '/api/admin/metrics', ({ ctx }) => s.metricCatalog(ctx)],
       ['GET', '/api/admin/metrics/:key', ({ ctx, params }) => s.metric(ctx, params.key)],

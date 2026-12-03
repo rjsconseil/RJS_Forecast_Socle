@@ -54,7 +54,7 @@ export class FigureLabels {
   private load(): Promise<void> {
     if (!this.loading) {
       this.loading = this.http
-        ? firstValueFrom(this.http.get<Record<string, string>>('/api/admin/metric-labels'))
+        ? firstValueFrom(this.http.get<Record<string, string>>('/api/reglages/noms-des-chiffres'))
             .then((l) => this.labels.set({ ...LIBELLES_CHIFFRES, ...l }))
             .catch(() => undefined)
         : Promise.resolve();

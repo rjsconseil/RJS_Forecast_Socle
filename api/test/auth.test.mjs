@@ -200,3 +200,43 @@ test('auth · secret des jetons : exigé avec une base partagée, assez long', (
     else process.env.SOCLE_AUTH_SECRET = saved;
   }
 });
+
+/** Donne le rôle d'administration au compte (comme api/scripts/make-admin.mjs). */
+async function makeAdmin(socle, email) {
+  const [c] = await socle.store.findBy('credentials', 'login', email, { unique: true });
+  await socle.store.mutate((draft) => { draft.credentials[c.id].role = 'admin'; draft.credentials[c.id].revision += 1; return { value: null }; });
+}
+
+test('auth · Réglages : chacun lit les formats et les noms des chiffres, seul un administrateur les change', async (t) => {
+  const app = await serve('required');
+  t.after(app.close);
+  const camille = app.browser();
+  await signup(camille, 'camille@example.org');
+  // Lectures dont tout le site a besoin pour écrire ses chiffres : ouvertes à chaque compte connecté.
+  const formats = await camille('GET', '/api/reglages/formats');
+  assert.equal(formats.status, 200);
+  assert.ok('dateStyle' in formats.body.formats && 'abregerGrandsMontants' in formats.body.formats);
+  assert.equal((await camille('GET', '/api/reglages/noms-des-chiffres')).status, 200);
+  assert.equal((await app.browser()('GET', '/api/reglages/formats')).status, 401, 'connexion exigée tout de même');
+  // Écrire un réglage : réservé.
+  const put = () => camille('PUT', '/api/admin/parameters/format.pourcentage.decimales', { value: 0, expectedRevision: 0 });
+  assert.equal((await put()).status, 403);
+  assert.equal((await camille('GET', '/api/auth/status')).body.account.role, 'member');
+  await makeAdmin(app.socle, 'camille@example.org');
+  assert.equal((await camille('GET', '/api/auth/status')).body.account.role, 'admin');
+  assert.equal((await put()).status, 200);
+});
+
+test('auth · mode local : un profil dont le compte n’est pas administrateur n’écrit pas les réglages', async (t) => {
+  const app = await serve('local');
+  t.after(app.close);
+  const anyone = app.browser();
+  await signup(anyone, 'bruno@example.org', 'Bruno');
+  const bruno = (await anyone('GET', '/api/users')).body.find((u) => u.label === 'Bruno').id;
+  const put = (who) => anyone('PUT', '/api/admin/parameters/format.pourcentage.decimales', { value: 0, expectedRevision: 0 }, { 'x-user-id': who });
+  assert.equal((await put(bruno)).status, 403, 'compte membre');
+  assert.equal((await anyone('GET', '/api/admin/parameters/format.pourcentage.decimales', null, { 'x-user-id': bruno })).status, 200, 'lecture permise');
+  // Sans compte (poste de travail, profil choisi sans connexion) : comme avant.
+  const poste = app.browser();
+  assert.equal((await poste('PUT', '/api/admin/parameters/format.pourcentage.decimales', { value: 0, expectedRevision: 0 })).status, 200);
+});

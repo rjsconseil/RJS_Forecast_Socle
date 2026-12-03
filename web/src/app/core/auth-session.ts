@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { CanActivateFn, Router } from '@angular/router';
 import { firstValueFrom, tap } from 'rxjs';
 import { RecetteContext } from './api.service';
 
@@ -41,6 +41,15 @@ export class AuthSession {
   readonly status = signal<AuthStatus | null>(null);
   readonly required = computed(() => this.status()?.mode === 'required');
   readonly signedIn = computed(() => !!this.status()?.account);
+  /**
+   * Accès aux réglages du site (section Réglages) : un compte administrateur ; sans compte, le poste de travail (mode
+   * local) seul. Même règle que le serveur, qui refuse l'écriture des réglages à tout compte non administrateur.
+   */
+  readonly administrateur = computed(() => {
+    const s = this.status();
+    if (!s) return true;
+    return s.account ? s.account.role === 'admin' : s.mode === 'local';
+  });
 
   async refresh(): Promise<AuthStatus | null> {
     try {
@@ -66,6 +75,9 @@ export class AuthSession {
     return status;
   }
 }
+
+/** Garde des pages de réglage du site : un compte qui n'est pas administrateur revient à l'accueil de BPM-Astra. */
+export const administrateurSeulement: CanActivateFn = () => inject(AuthSession).administrateur() || inject(Router).createUrlTree(['/bpm-astra']);
 
 /** Connexion exigée et session absente ou expirée : la réponse 401 mène à la page de connexion. */
 export const authRequiredInterceptor: HttpInterceptorFn = (req, next) => {

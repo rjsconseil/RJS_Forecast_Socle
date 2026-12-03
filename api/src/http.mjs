@@ -244,6 +244,11 @@ export function createHttpHandler(socle, { dataFile, authMode = process.env.SOCL
       const match = routes.filter((r) => r.method === req.method).map((r) => ({ r, m: r.re.exec(url.pathname) })).find((x) => x.m);
       if (!match) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });
       guard(req.method, url.pathname, ctxFull);
+      // Mode local (poste de travail) : un profil qui a un compte non administrateur n'écrit pas les réglages du site.
+      if (!required && req.method !== 'GET' && ADMIN_PATHS.test(url.pathname) && ctx.userId) {
+        const account = await socle.store.within(ctx.userId, () => users.accountOf(ctx.userId));
+        if (account && account.role !== 'admin') fail('FORBIDDEN', 'Réservé à l’administration.');
+      }
       // Connexion exigée : l'annuaire ne montre que son propre profil.
       if (required && req.method === 'GET' && url.pathname === '/api/users') {
         return send(200, [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId))].filter(Boolean));

@@ -63,6 +63,8 @@ export class App implements OnInit {
   protected users = this.directory.users;
   protected ready = signal(false);
   private auth = inject(AuthSession);
+  /** Les réglages du site ne sont proposés qu'à l'administration (connexion exigée). */
+  protected readonly administrateur = this.auth.administrateur;
   /** La page de connexion s'affiche seule, sans annuaire ni choix de profil. */
   protected readonly onLoginPage = computed(() => this.url().startsWith(LOGIN_PATH));
   protected error = signal<string | null>(null);

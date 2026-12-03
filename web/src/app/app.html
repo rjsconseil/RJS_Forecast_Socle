@@ -185,7 +185,9 @@
           </details>
           }
           <!-- Réglages : la section technique du site entier (calculs, formats, listes, paramètres), isolée sous « Tous les modules ». -->
-          @if (isAstra()) {
+          @if (!administrateur()) {
+            <!-- Compte qui n'est pas administrateur : les réglages du site ne lui sont pas proposés. -->
+          } @else if (isAstra()) {
             <nav class="astra-nav astra-nav-reglages" aria-label="Réglages du site">
               <div class="astra-nav-group" data-tone="astra-reglages">
                 <span class="astra-nav-label">{{ reglagesLabel }}</span>
