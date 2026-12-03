@@ -179,6 +179,7 @@ try {
     check(await page.locator('astra-parametres-du-site', { hasText: 'Présentation de la navigation' }).count() === 1, 'Paramètres du site : navigation absente');
     check(await page.locator('astra-parametres-du-site [aria-label="Niveaux des jauges"] .astra-param-niveau').count() === 5, 'Paramètres du site : niveaux des jauges absents (Seuils et règles)');
     check(await page.locator('astra-parametres-du-site .astra-param-couleur input[type="color"]').count() === 16, 'Paramètres du site : couleurs (signaux, jauges, sections, calendrier) absentes');
+    check(await page.locator('astra-parametres-du-site .astra-palette-couleur input[type="color"]').count() > 100, 'Paramètres du site : palette du site absente');
     // Vocabulaire : les mots du site à gauche, les verbes des boutons à droite, côte à côte.
     await page.goto(base + '/bpm-astra/reglages/vocabulaire', { waitUntil: 'networkidle' });
     await page.locator('astra-reglages-vocabulaire [data-mot="Poste"]').waitFor();
