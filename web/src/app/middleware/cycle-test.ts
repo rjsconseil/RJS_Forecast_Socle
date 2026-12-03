@@ -4,14 +4,15 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { AppHeroComponent } from '../shared/app-hero.component';
 import { MetricTile, MetricTilesComponent } from '../shared/metric-tiles.component';
+import { cents as centsText, shortDate } from '../core/format';
 
 interface CyclePeriod { key: string; index: number; start: string; end: string; label: string; shift: number }
 interface CycleProbe {
   today: string; anchorDay: number; date: string; current: CyclePeriod; periods: CyclePeriod[];
   cadences: { id: string; label: string; perYear: number; monthlyAverageCents: number; yearlyCents: number }[];
 }
-const euros = (cents: number) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(cents / 100);
-const fr = (ymd: string) => new Date(ymd + 'T00:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const euros = (value: number) => centsText(value);
+const fr = (ymd: string) => shortDate(ymd);
 
 /** Interface de test du middleware technique « Cycle et temps » : périodes d'un cycle et cadences, en lecture pure. */
 @Component({

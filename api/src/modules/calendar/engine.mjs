@@ -7,14 +7,16 @@ import { isCalendarDate } from '../../socle/validation.mjs';
 import { MARKERS, VIEWS, INDICATORS, asList } from './constants.mjs';
 import { dayNumber, alignToDay, repeatDates } from './dates.mjs';
 import { formatsOf } from './config-validation.mjs';
+import { date, euros, nombre } from '../../socle/format-chiffres.mjs';
 export * from './constants.mjs';
 export * from './dates.mjs';
 export * from './config-validation.mjs';
 
 
-const MONEY = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
-const NUMBER = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
-const DATE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+// Formats réglés pour tout le site (Réglages › Formats et listes).
+const MONEY = { format: (v) => euros(v) };
+const NUMBER = { format: (v) => nombre(v, 2) };
+const DATE = { format: (d) => date(d.toISOString().slice(0, 10)) };
 
 function get(obj, path) {
   let v = obj;

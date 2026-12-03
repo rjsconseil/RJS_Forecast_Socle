@@ -1,5 +1,6 @@
 import type { BpmLifeManagement } from '../bpm/data/bpm-life.models';
 import type { AstraPartKey } from './astra-parts';
+import { cents } from '../core/format';
 
 /** Un pont mène d'une partie à une autre avec le chiffre qui les relie. */
 export interface AstraBridge {
@@ -14,7 +15,7 @@ export interface AstraBridge {
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const euro = (c: number | null | undefined) => c === null || c === undefined ? '—'
-  : (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  : cents(c, 'carte');
 
 /**
  * Les deux ponts de chaque partie vers les deux autres. Ils lisent tous la même réponse

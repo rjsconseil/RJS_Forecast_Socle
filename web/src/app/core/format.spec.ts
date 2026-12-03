@@ -1,0 +1,26 @@
+import { applyFormats, cents, dateHeure, eurosAbreges, FORMATS_ORIGINE, moisAnnee, percentText, shortDate } from './format';
+
+describe('formats réglables du site', () => {
+  afterEach(() => applyFormats(FORMATS_ORIGINE));
+
+  it('écrit les dates, les mois et les axes selon les formats d’origine', () => {
+    expect(shortDate('2026-11-03')).toBe('3 nov. 2026');
+    expect(shortDate(null)).toBe('—');
+    expect(moisAnnee('2026-11-03')).toBe('novembre 2026');
+    expect(moisAnnee('2026-11-03', false)).toBe('nov. 26');
+    expect(eurosAbreges(12300)).toBe('12,3 k€');
+    expect(eurosAbreges(1_250_000)).toBe('1,3 M€');
+    expect(dateHeure('2026-11-03T14:05:00')).toBe('3 nov. 2026, 14:05');
+    expect(dateHeure('pas une date')).toBe('pas une date');
+  });
+
+  it('suit les dates et les grands montants réglés pour tout le site', () => {
+    applyFormats({ dateStyle: 'long', abregerGrandsMontants: false });
+    expect(shortDate('2026-11-03')).toBe('3 novembre 2026');
+    expect(eurosAbreges(12300)).toBe('12 300 €');
+    applyFormats({ dateStyle: 'numerique', separateurDecimal: '.', separateurMilliers: 'aucun' });
+    expect(shortDate('2026-11-03')).toBe('03/11/2026');
+    expect(cents(123450)).toBe('1234.50 €');
+    expect(percentText(20.53)).toBe('20.5 %');
+  });
+});

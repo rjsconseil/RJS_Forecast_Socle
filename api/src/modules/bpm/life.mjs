@@ -14,6 +14,7 @@ import { addDays, today } from '../budget/api.mjs';
 import { frozenSavingsTargetOf } from './composition.mjs';
 import { cents, sum } from './format.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
+import { centsInsecables } from '../../socle/format-chiffres.mjs';
 
 const RESULT = 'bpm.resultatPeriode';
 const KEYS = [
@@ -22,8 +23,7 @@ const KEYS = [
   'bpm.tauxEpargne', 'bpm.consommationCharges', 'bpm.patrimoineConstitue', 'bpm.patrimoineDisponible', 'bpm.patrimoineFinPeriode', 'bpm.progressionObjectif', 'bpm.resteObjectif',
 ];
 const OPEN = ['late', 'due', 'pending'];
-const EURO = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
-const eur = (c) => EURO.format(c / 100);
+const eur = (c) => centsInsecables(c);
 const signed = (c) => (c > 0 ? '+' : '') + eur(c);
 /** Libellés des états d'un signal : liste système réglable, la même pour le projet de vie et la météo. */
 export const HEALTH_LABEL = listeSysteme('signaux.sante');

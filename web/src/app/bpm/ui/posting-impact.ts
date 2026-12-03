@@ -1,6 +1,6 @@
 import { BpmAmount } from './amount';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { CentsPipe, ShortDatePipe } from '../../core/format';
+import { CentsPipe, moisAnnee, ShortDatePipe } from '../../core/format';
 
 /** Cycle d'une date, y compris les ancrages en fin de mois. Ne calcule aucun montant. */
 export function postingCycle(date: string, anchor: number | null | undefined): string | null {
@@ -10,7 +10,7 @@ export function postingCycle(date: string, anchor: number | null | undefined): s
   let y = day.getUTCFullYear(), m = day.getUTCMonth();
   const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
   if (day.getUTCDate() < Math.min(anchor, last)) { m--; if (m < 0) { m = 11; y--; } }
-  return new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m, 1)));
+  return moisAnnee(`${y}-${String(m + 1).padStart(2, '0')}-01`);
 }
 
 @Component({

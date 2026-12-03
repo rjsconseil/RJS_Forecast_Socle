@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CentsPipe, ShortDatePipe, parseAmount, PercentPipe } from '../core/format';
+import { cents, CentsPipe, eurosAbreges, ShortDatePipe, parseAmount, PercentPipe } from '../core/format';
 import { toApiError } from '../core/api.service';
 import { BpmApi } from '../bpm/data/bpm-api.service';
 import type { SetupProfile } from '../bpm/data/bpm-models';
@@ -23,12 +23,7 @@ function draftOf(p: SetupProfile | null): Draft {
 }
 
 const W = 720, H = 250, L = 58, R = 18, T = 14, B = 30;
-const compact = (cents: number) => {
-  const e = cents / 100, a = Math.abs(e);
-  if (a >= 1e6) return (e / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' M€';
-  if (a >= 1e3) return Math.round(e / 1e3).toLocaleString('fr-FR') + ' k€';
-  return Math.round(e).toLocaleString('fr-FR') + ' €';
-};
+const compact = (c: number) => eurosAbreges(c / 100);
 
 /**
  * Objectif et projection : on fixe l'épargne visée par cycle et le patrimoine visé, puis on lit
@@ -151,7 +146,7 @@ export class AstraGoalPage {
     if (this.dirty()) return { title: 'Essai en cours', detail: 'La projection montre vos nouveaux montants ; rien n’est encore enregistré.', tone: 'info' };
     const c = this.cycleCheck();
     if (!c || c.gap === null) return null;
-    const euro = (v: number) => (v / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+    const euro = (v: number) => cents(v, 'carte');
     return c.gap >= 0
       ? { title: c.period + ' : objectif tenu', detail: 'Solde prévu ' + euro(c.expected ?? 0) + ' pour ' + euro(c.targetCents) + ' visés.', tone: 'success' }
       : { title: c.period + ' : il manque ' + euro(-c.gap), detail: 'Le solde prévu ne couvre pas l’épargne visée.', tone: 'warning' };

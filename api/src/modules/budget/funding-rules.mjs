@@ -5,10 +5,11 @@ import { today } from '../../socle/clock.mjs';
 import { CADENCES, occurrenceDates } from './recurrence.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
+import { centsTexte, date } from '../../socle/format-chiffres.mjs';
 
-const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
-export const fmt = (cents) => euro.format(cents / 100).replace(/[\u00a0\u202f]/g, ' ');
-export const frDate = (d) => (d ? d.split('-').reverse().join('/') : '');
+/** Centimes → « 1 234,50 € » et AAAA-MM-JJ → date, selon les formats réglés pour tout le site. */
+export const fmt = (cents) => centsTexte(cents);
+export const frDate = (d) => date(d);
 export const sum = (list, f = (x) => x) => list.reduce((s, x) => s + (f(x) ?? 0), 0);
 const addDays = (ymd, n) => {
   const [y, m, d] = ymd.split('-').map(Number);

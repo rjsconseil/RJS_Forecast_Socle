@@ -2,7 +2,7 @@ import { BpmAmount } from '../ui/amount';
 import { Component, computed, input } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { ApiError } from '../../core/api.service';
-import { cents, signedCents } from '../../core/format';
+import { cents, formatNumber, signedCents } from '../../core/format';
 
 // Éléments propres au tableau de bord et à ses sous-pages (solde, entrées).
 
@@ -293,6 +293,6 @@ export class BpmDashboardWealth {
     const target = this.objective();
     if (value === null || target === null) return null;
     const percent = target > 0 ? (value / target) * 100 : value >= 0 ? 100 : 0;
-    return { gap: target - value, label: new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(percent) };
+    return { gap: target - value, label: formatNumber(percent, 1, 0) };
   });
 }

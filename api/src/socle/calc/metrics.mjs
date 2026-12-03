@@ -4,12 +4,13 @@
 // métriques) et objets sources inspectables dans Object Management.
 import { fail } from '../errors.mjs';
 import { evaluate, parseFormula, referencesOf, substitute } from './formula.mjs';
+import { nombre } from '../format-chiffres.mjs';
 
 export const METRIC_PARAM_PREFIX = 'metric.';
 /** Nom affiché d'une métrique : paramètre administré `metric-label.<clé>` (Réglage du site › Calculs de base). */
 export const METRIC_LABEL_PREFIX = 'metric-label.';
 
-const fmtNumber = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+const fmtNumber = { format: (v) => nombre(v, 2) };
 
 export class MetricEngine {
   constructor(socle) {

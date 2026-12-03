@@ -4,7 +4,7 @@ import { axisCents, BpmSeriesChart, BpmShareChart } from './charts';
 describe('graphes BPM', () => {
   it('formate les axes en euros compacts', () => {
     expect(axisCents(120000)).toBe('1,2 k€');
-    expect(axisCents(-50000)).toBe('-500 €');
+    expect(axisCents(-50000)).toBe('−500 €');
   });
 
   it('répartition : n’affiche ni secteur négatif ni inconnu, et lit sur 100 €', () => {

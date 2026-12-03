@@ -2,7 +2,7 @@ import { BpmAmount } from './amount';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { BpmRouterLink } from './bpm-router-link';
-import { CentsPipe, SignedCentsPipe, ShortDatePipe } from '../../core/format';
+import { CentsPipe, shortDate, SignedCentsPipe, ShortDatePipe } from '../../core/format';
 import { BpmApi } from '../data/bpm-api.service';
 import { RegisterLine } from '../data/bpm-models';
 import { bpmLoader } from './page-context';
@@ -67,7 +67,7 @@ export class BpmProjectFlowsPanel {
   protected readonly traces = computed(() => [...new Map([...(this.report.data()?.announcementTrace ?? []), ...(this.report.data()?.paymentTrace ?? [])].map(l => [l.id, l])).values()]);
   protected lines(id: string) { return this.report.data()?.lines.filter(l => l.budgetId === id) ?? []; }
   protected pending(id: string) { return this.report.data()?.pending.filter(l => l.budgetId === id) ?? []; }
-  protected dateText(value: string) { return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeZone: 'UTC' }).format(new Date(value)); }
+  protected dateText(value: string) { return shortDate(value); }
   protected edit(line: RegisterLine) {
     const project = this.report.data()?.projects.find(p => p.id === line.budgetId);
     if (project) { this.lineId.set(null); void this.router.navigate(['/app/gestion-projet', project.coreProjectId, 'budget'], { queryParams: { entry: line.id } }); }

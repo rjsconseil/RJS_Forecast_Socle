@@ -8,6 +8,7 @@
 import { addDays } from '../budget/api.mjs';
 import { plural } from './format.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
+import { centsInsecables } from '../../socle/format-chiffres.mjs';
 
 export const WEATHERS = {
   soleil: { key: 'soleil', label: 'Ensoleillé', symbol: '☀', rank: 0 },
@@ -31,7 +32,7 @@ export function weatherRule(orage = METEO_SEUILS.meteoOrage) {
 export const WEATHER_RULE = weatherRule();
 const HEALTH_LABEL = listeSysteme('signaux.sante');
 
-const eur = (c) => (c === null || c === undefined ? '—' : (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }));
+const eur = (c) => (c === null || c === undefined ? '—' : centsInsecables(c));
 
 /** La météo d'un ensemble de signaux, d'après la règle (`orage` : nombre d'alertes qui fait l'orage). */
 export function weatherOf(signals, orage = METEO_SEUILS.meteoOrage) {

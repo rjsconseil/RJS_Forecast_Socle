@@ -3,6 +3,23 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : un seul jeu de formats pour le site et le serveur, dates et grands montants réglables — 3 décembre 2026
+
+Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critère Formats) : les formats réglés
+dans Réglages › Formats et listes valent désormais aussi pour tout ce que le serveur écrit.
+- **Serveur** : `api/src/socle/format-chiffres.mjs` écrit montants, pourcentages, nombres et dates selon les paramètres
+  `format.*` (table vivante alignée à chaque lecture de l'état, comme les listes système). Les phrases des bilans, de la
+  météo, du projet de vie, des règles de financement, du calendrier et des explications du registre passent par lui.
+- **Deux nouveaux formats** : `format.date.style` (« 3 nov. 2026 », « 3 novembre 2026 » ou « 03/11/2026 ») et
+  `format.montant.abreger` (axes des graphiques en « 12,3 k€ » ou en entier), avec leur aperçu.
+- **Site** : `shortDate`, `dateHeure`, `moisAnnee`, `eurosAbreges` dans `core/format.ts` ; dix écritures locales
+  (montants des ponts Astra, objectif, météo, tableau de bord, calendrier, historique des réglages, flux d'un projet,
+  trace de calcul…) passent par les formats réglés.
+- **Garde-fou CI** : `npm run controle:formats -- --verifier` compte les `toLocaleString` / `Intl.*Format` hors des deux
+  formateurs (plafond 18, il ne peut que baisser : surtout des noms de mois et de jours du calendrier).
+- Les messages des règles de financement datent désormais comme le reste du site (« 3 nov. 2026 » au lieu de
+  « 03/11/2026 », sauf si le format numérique est choisi).
+
 ## Grand noyau (socle) : Calculs de base, dictionnaire des champs — 3 décembre 2026
 
 Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critères Calculs et Noms) : chaque

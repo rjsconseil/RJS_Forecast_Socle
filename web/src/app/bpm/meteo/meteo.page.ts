@@ -8,7 +8,7 @@ import { of } from 'rxjs';
 import { RecetteContext } from '../../core/api.service';
 import { BpmApi } from '../data/bpm-api.service';
 import { ForecastItem, MeteoSection, SignalHealth } from '../data/bpm-meteo.models';
-import { CentsPipe, ShortDatePipe, SignedCentsPipe, PercentPipe } from '../../core/format';
+import { cents, CentsPipe, ShortDatePipe, SignedCentsPipe, PercentPipe } from '../../core/format';
 import { injectPageWorkspace } from '../../plan/page-workspace';
 import { planZone, sectionMark, zoneSections } from '../../plan/site-plan';
 import { projectLink } from '../bpm.screens';
@@ -370,7 +370,7 @@ export class BpmMeteoPage {
     const t = this.report.data()?.trends;
     if (!t) return '';
     if (!t.direction) return t.totals.closedCount ? 'Pas encore assez de cycles clos pour dégager une tendance (il en faut quatre).' : 'Aucun cycle clos pour l’instant : la tendance apparaîtra avec vos clôtures.';
-    const avg = (c: number | null) => (c === null ? '—' : (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }));
+    const avg = (c: number | null) => (c === null ? '—' : cents(c));
     const sense = t.direction === 'hausse' ? 'Le temps s’améliore' : t.direction === 'baisse' ? 'Le temps se dégrade' : 'Le temps reste stable';
     return `${sense} : ${avg(t.recentAverageCents)} de résultat moyen sur les trois derniers cycles clos, contre ${avg(t.previousAverageCents)} sur les trois précédents.`;
   });
