@@ -32,10 +32,14 @@ export const EXCEPTIONS = [
 /** Distance (en caractères du gabarit) entre le titre et le chiffre qu'il nomme. */
 const PORTEE = 400;
 
-/** Noms d'origine des calculs du serveur et des champs du dictionnaire (les métriques sont dans figure-labels.ts). */
+/**
+ * Noms d'origine des calculs du serveur et des champs du dictionnaire (les métriques sont dans figure-labels.ts). Les
+ * calculs déclarés par une application autonome (`aa.<appli>.…`, son donnees.json) en sont exclus : ils vivent dans
+ * l'application, et la liste ne dépend pas de ce qui est chargé dans le processus.
+ */
 export function nomsDOrigine() {
   return {
-    ...Object.fromEntries(calculsDeclares().map((d) => [d.key, d.label])),
+    ...Object.fromEntries(calculsDeclares().filter((d) => !d.key.startsWith('aa.')).map((d) => [d.key, d.label])),
     ...Object.fromEntries(Object.entries(CHAMPS).map(([c, d]) => ['champ.' + c, d.nom])),
   };
 }

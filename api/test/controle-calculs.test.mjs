@@ -113,4 +113,9 @@ test('contrôle des noms : titres des chiffres par le pipe chiffre, noms d’ori
   assert.equal(cleDuTitre({ champ: null, cles: ['bpm.revenus', 'champ.receivedCents'] }), 'bpm.revenus');
   assert.equal(cleDuTitre({ champ: null, cles: ['budget.prevu', 'champ.plannedCents'] }), null);
   assert.match(verifier([...releve, ...Array.from({ length: plafond() + 1 - releve.length }, () => ({}))])[0], /plus que le plafond/);
+  // Un calcul déclaré par une application autonome (chargée dans le même processus) ne change pas les noms du site.
+  const { declarerCalculDApplication } = await import('../src/socle/calc/calculs-serveur.mjs');
+  declarerCalculDApplication({ key: 'aa.essainoms.ecart', label: 'Écart d’essai', description: 'Essai.', formule: 'a - b', entrees: { a: { label: 'A' }, b: { label: 'B' } } });
+  assert.equal(nomsDOrigine()['aa.essainoms.ecart'], undefined);
+  assert.deepEqual(verifier(releve), []);
 });

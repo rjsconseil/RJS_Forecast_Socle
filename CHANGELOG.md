@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : contrôle des noms stable avec les calculs des applications — 3 décembre 2026
+
+Évolution en **mode socle**, préalable à la déclaration des calculs par les applications autonomes.
+- `npm run controle:noms` : les noms d'origine du site (`core/noms-des-chiffres.ts`) ne reprennent que les calculs du
+  socle. Les calculs déclarés par une application (`aa.<appli>.…`) en sont exclus : le contrôle ne dépend plus de ce
+  qui est chargé dans le processus (test API ajouté).
+
 ## Grand noyau (socle) : titres des chiffres par le pipe chiffre, noms réglables pour tous les chiffres — 3 décembre 2026
 
 Évolution en **mode socle**, deuxième correction du rapport « pilotage par Réglages » v4.
