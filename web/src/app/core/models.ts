@@ -5,15 +5,14 @@ export type TaskStatus = 'todo' | 'blocked' | 'doing' | 'done';
 export type ProjectStatus = 'planned' | 'active' | 'done' | 'paused' | 'onHold' | 'toResume' | 'toFinish';
 export type Priority = 'low' | 'medium' | 'high';
 
-export const COLUMNS: { id: TaskStatus; label: string }[] = [
-  { id: 'todo', label: 'À faire' },
-  { id: 'blocked', label: 'À prioriser' },
-  { id: 'doing', label: 'En cours' },
-  { id: 'done', label: 'Terminée' },
-];
-
 /** Libellés des statuts de tâche : liste système réglable (Réglages › Formats et listes). */
 export const TASK_STATUS_LABEL = listeDuSite<TaskStatus>('taches.statut');
+
+/** Colonnes des tableaux de tâches : ordre fixé par le code, libellés lus dans la liste système des statuts. */
+export const COLUMNS: { readonly id: TaskStatus; readonly label: string }[] = (['todo', 'blocked', 'doing', 'done'] as const).map((id) => ({
+  id,
+  get label() { return TASK_STATUS_LABEL[id] ?? id; },
+}));
 
 /** Libellés des priorités : liste système réglable. */
 export const PRIORITY_LABEL = listeDuSite<Priority>('projets.priorite');
