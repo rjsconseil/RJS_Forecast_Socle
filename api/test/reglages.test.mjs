@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { tableOf } from '../src/socle/data/engines/tables.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { camille, makeSocle, rejects } from './helpers.mjs';
+import { droitsEffectifs, familleDeLaRoute, familleDuParametre, permet, validerDroits } from '../src/socle/droits-reglages.mjs';
 
 const PCT = 'format.pourcentage.decimales';
 const TABLE = 'format.montant.tableau.decimales';
@@ -144,4 +145,54 @@ test('export puis import : le fichier devient un point de restauration, vérifi�
   await rejects(admin.importSettings(ctx, { fichier: { ...fichier, version: 9 } }), 'VALIDATION');
   await rejects(admin.importSettings(ctx, { fichier: { ...fichier, values: { [TABLE]: { value: 'beaucoup', isDefault: false } } } }), 'VALIDATION');
   assert.equal(admin.settingsSnapshots(ctx).snapshots.length, before);
+});
+
+test('journal et droits des réglages ont leurs tables dans la section Réglages', () => {
+  assert.equal(tableOf('settingsJournal'), 'REG_settings_journal');
+  assert.equal(tableOf('settingsRights'), 'REG_settings_rights');
+});
+
+test('familles des réglages : chaque paramètre et chaque route d’administration ont la leur', () => {
+  assert.equal(familleDuParametre('metric.bpm.resultatPeriode'), 'calculs');
+  assert.equal(familleDuParametre('calcul.budget.marge'), 'calculs');
+  assert.equal(familleDuParametre('format.pourcentage.decimales'), 'formats');
+  assert.equal(familleDuParametre('liste.cadences'), 'formats');
+  assert.equal(familleDuParametre('budget.centresStandards'), 'formats');
+  assert.equal(familleDuParametre('vocabulaire.poste'), 'vocabulaire');
+  assert.equal(familleDuParametre('bpm.verrouCycleSuivant'), 'parametres');
+  assert.deepEqual(familleDeLaRoute('PUT', '/api/admin/parameters/calcul.budget.marge'), { famille: 'calculs', niveau: 'regler' });
+  assert.deepEqual(familleDeLaRoute('POST', '/api/admin/metrics/bpm.x/preview'), { famille: 'calculs', niveau: 'voir' }, 'un aperçu n’écrit rien');
+  assert.deepEqual(familleDeLaRoute('POST', '/api/admin/reglages/points/rst_1/restore'), { famille: 'historique', niveau: 'regler' });
+  assert.equal(familleDeLaRoute('PUT', '/api/admin/reglages/droits/usr_1'), null, 'les droits : administration seule');
+  assert.equal(familleDeLaRoute('GET', '/api/admin/modules'), null);
+  assert.equal(permet({ formats: 'regler' }, 'formats', 'voir'), true);
+  assert.equal(permet({ formats: 'voir' }, 'formats', 'regler'), false);
+  assert.equal(permet({ formats: 'aucun', calculs: 'voir' }, '*', 'voir'), true);
+  assert.deepEqual(Object.values(droitsEffectifs({}, { userId: 'u', role: 'admin' })), ['regler', 'regler', 'regler', 'regler', 'regler']);
+  assert.deepEqual(Object.values(droitsEffectifs({}, { sansCompte: true })), ['regler', 'regler', 'regler', 'regler', 'regler']);
+  assert.equal(droitsEffectifs({ settingsRights: { u: { familles: { vocabulaire: 'voir' } } } }, { userId: 'u', role: 'member' }).vocabulaire, 'voir');
+  assert.throws(() => validerDroits({ couleurs: 'voir' }), /Famille de réglages inconnue/);
+  assert.throws(() => validerDroits({ formats: 'tout' }), /Niveau inconnu/);
+});
+
+test('journal des réglages : une ligne par changement dans REG_settings_journal, gardée après rechargement, sans doublon avec l’historique', async () => {
+  const { socle: first, dataFile, reload } = await makeSocle();
+  const { ctx } = await camille(first);
+  await first.modules.administration.setParameter(PCT, { value: 0, expectedRevision: 0, note: 'Entiers' }, ctx);
+  const socle = await reload();
+  await socle.close();
+  const db = new DatabaseSync(dataFile.replace(/\.json$/, '.sqlite'));
+  const rows = db.prepare('SELECT id, data FROM REG_settings_journal').all().map((r) => ({ id: r.id, ...JSON.parse(r.data) }));
+  db.close();
+  const mine = rows.find((r) => r.id === `${PCT}#1`);
+  assert.ok(mine, 'ligne écrite');
+  assert.equal(mine.famille, 'formats');
+  assert.equal(mine.note, 'Entiers');
+  assert.equal(mine.userId, undefined, 'partition commune');
+  assert.deepEqual(mine.by, { id: ctx.userId, label: 'Camille' });
+  const again = await reload();
+  const j = again.modules.administration.settingsJournal(ctx);
+  assert.equal(j.entries.filter((e) => e.key === PCT).length, 1, 'une seule fois');
+  assert.equal(j.entries.find((e) => e.key === PCT).famille, 'formats');
+  await again.close();
 });

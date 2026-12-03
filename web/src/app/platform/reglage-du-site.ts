@@ -31,7 +31,7 @@ export const REGLAGES_URL = '/bpm-astra/reglages';
 export const REGLAGES_LABEL = 'Réglages';
 export const REGLAGES_ROLE = 'Le point de contrôle du site entier : ses calculs, leurs formats, ses listes, ses paramètres et son vocabulaire, réglés une fois pour toutes les pages.';
 
-export type PageReglagesSlug = 'calculs' | 'formats' | 'parametres' | 'vocabulaire' | 'historique';
+export type PageReglagesSlug = 'calculs' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits';
 
 /** Anciennes adresses de la section, servies en redirection vers la page qui les a reprises. */
 export const REGLAGES_REDIRECTIONS: Readonly<Record<string, PageReglagesSlug>> = { listes: 'formats' };
@@ -41,6 +41,8 @@ export interface PageReglages {
   label: string;
   /** Une phrase sous le titre de la page. */
   lead: string;
+  /** Vrai : page de l'administration seule (les droits eux-mêmes), proposée à aucun autre compte. */
+  administration?: boolean;
 }
 
 /** Les pages de la section, dans l'ordre d'importance (menu, onglets, parcours). */
@@ -50,6 +52,7 @@ export const REGLAGES_PAGES: readonly PageReglages[] = [
   { slug: 'parametres', label: 'Paramètres du site', lead: 'Les autres réglages communs : profils, cycles, tableau de bord, calendriers, navigation, seuils et règles.' },
   { slug: 'vocabulaire', label: 'Vocabulaire', lead: 'Les mots qui ont dans le site le sens que RJS_Forecast leur donne, et les verbes des boutons.' },
   { slug: 'historique', label: 'Historique', lead: 'Qui a changé quel réglage et quand, et les points de restauration pour revenir en arrière.' },
+  { slug: 'droits', label: 'Droits', lead: 'Qui peut voir ou régler chaque famille de réglages. Un administrateur règle tout.', administration: true },
 ];
 
 export const reglagesUrl = (slug: PageReglagesSlug): string => `${REGLAGES_URL}/${slug}`;

@@ -432,6 +432,23 @@ export interface EffectiveParameter {
 export interface SettingsAuthor { id: string; label: string | null }
 
 /** Une valeur prise par un paramètre (Réglages › Historique). */
+/** Familles des réglages et niveaux de droit (Réglages › Droits). */
+export type FamilleReglages = 'calculs' | 'formats' | 'parametres' | 'vocabulaire' | 'historique';
+export type NiveauReglages = 'aucun' | 'voir' | 'regler';
+export type DroitsReglages = Record<FamilleReglages, NiveauReglages>;
+export interface FamilleReglagesDef { key: FamilleReglages; label: string; page: string }
+export interface MesDroitsReglages { familles: FamilleReglagesDef[]; niveaux: NiveauReglages[]; droits: DroitsReglages }
+export interface CompteEtDroits {
+  userId: string;
+  label: string;
+  role: string;
+  droits: DroitsReglages;
+  revision: number;
+  updatedAt: string | null;
+  by: { id: string; label: string | null } | null;
+}
+export interface DroitsDesComptes { familles: FamilleReglagesDef[]; niveaux: NiveauReglages[]; comptes: CompteEtDroits[] }
+
 export interface SettingsJournalEntry {
   key: string;
   label: string;

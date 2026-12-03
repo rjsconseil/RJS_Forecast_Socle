@@ -454,6 +454,18 @@
     td small { display: block; color: var(--bpm-muted); font-size: 12px; }
     tbody tr:last-child td { border-bottom: 0; }
   }
+  // Droits : un compte par ligne, une famille par colonne ; un droit d'administrateur est fixe.
+  .astra-droits-table {
+    th[scope='row'] { white-space: normal; color: var(--bpm-text); font-size: 13px; min-width: 180px; }
+    th[scope='row'] small { display: block; font-weight: 400; }
+    td:first-child { color: var(--bpm-text); }
+    td:nth-child(2) { min-width: 0; }
+    select { min-width: 120px; }
+  }
+  .astra-droit[data-niveau='regler'] { color: var(--bpm-muted); font-size: 12px; font-weight: 600; }
+  // Lecture seule (droit « voir ») : la page se lit, ses commandes sont désactivées.
+  .astra-reglages-lecture { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .astra-reglages-lecture-note { margin: 0 0 12px; padding: 10px 14px; border-radius: var(--a-radius); background: var(--astra-wash); color: var(--bpm-text); font-size: 13px; }
   // Calculs de base, bas de page : dictionnaire des champs et contrôle des écrans.
   .astra-controle { display: grid; gap: 12px; min-width: 0; margin-top: 12px; }
   astra-controle-ecrans { display: grid; gap: 12px; min-width: 0; }

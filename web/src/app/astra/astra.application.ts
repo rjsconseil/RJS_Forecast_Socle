@@ -12,6 +12,7 @@ import { ASTRA_DETAILS, ASTRA_PARTS, ASTRA_SECONDARY, astraUrl, type AstraPage }
 import { APPLICATIONS_INSCRITES } from '../sections/inscriptions';
 import { REGLAGE_DU_SITE_LABEL, REGLAGE_DU_SITE_URL, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_REDIRECTIONS, REGLAGES_URL } from '../platform/reglage-du-site';
 import { administrateurSeulement } from '../core/auth-session';
+import { pageDeReglagesVisible } from '../core/droits-reglages';
 
 export const astraGroups = ASTRA_PARTS.map((part) => ({
   label: part.label,
@@ -223,10 +224,11 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
   },
   routes: [
     // Section technique « Réglages » : une page par réglage, au format des pages du site, sous « Tous les modules » dans le menu.
+    // Chaque page s'ouvre à qui a le droit de la voir (Réglages › Droits) ; la page des droits, à l'administration seule.
     { path: REGLAGES_URL.slice(1), pathMatch: 'full', redirectTo: REGLAGES_URL.slice(1) + '/calculs' },
     ...REGLAGES_PAGES.map(page => ({
       path: REGLAGES_URL.slice(1) + '/' + page.slug, pathMatch: 'full' as const, title: page.label + ' · ' + REGLAGES_LABEL + ' · BPM-Astra',
-      canActivate: [administrateurSeulement], data: { reglage: page.slug }, loadComponent: () => import('./reglages/reglages-cadre').then(m => m.ReglagesPage),
+      canActivate: [pageDeReglagesVisible], data: { reglage: page.slug }, loadComponent: () => import('./reglages/reglages-cadre').then(m => m.ReglagesPage),
     })),
     ...Object.entries(REGLAGES_REDIRECTIONS).map(([from, to]) => ({ path: REGLAGES_URL.slice(1) + '/' + from, pathMatch: 'full' as const, redirectTo: REGLAGES_URL.slice(1) + '/' + to })),
     // Ancienne page Réglage du site, gardée en secours (retour arrière possible) : elle n'est plus dans le menu.

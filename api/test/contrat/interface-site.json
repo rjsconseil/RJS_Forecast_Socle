@@ -26,9 +26,11 @@
         "createUser: (body: { requestKey: string; label: string; userType: string; openingStock?: number | null; openingDate?: string | null; objective?: number | null; anchorDay?: number | null; cycleStartDate?: string | null; }) => Promise<UserBundleResult>",
         "deleteSettingsSnapshot: (id: string) => Promise<{ written: boolean; deleted: string; }>",
         "detachTask: (id: string, expectedRevision: number) => Promise<TaskMutationResult>",
+        "droitsDesComptes: () => Promise<DroitsDesComptes>",
         "exportSettings: () => Promise<SettingsExport>",
         "importSettings: (body: { fichier: unknown; label?: string; }) => Promise<{ written: boolean; snapshot: { id: string; }; parameters: number; ignored: string[]; }>",
         "journal: (limit?: number) => Promise<JournalEntry[]>",
+        "mesDroitsReglages: () => Promise<MesDroitsReglages>",
         "metric: (key: string) => Promise<MetricDefinitionRow>",
         "metricCatalog: () => Promise<MetricCatalog>",
         "metricPeriods: () => Promise<{ periods: Period[]; }>",
@@ -47,6 +49,7 @@
         "recentErrors: () => Promise<RecentError[]>",
         "resetParameter: (key: string, expectedRevision: number) => Promise<{ written: boolean; parameter: EffectiveParameter; }>",
         "restoreSettingsSnapshot: (id: string) => Promise<{ written: boolean; restored: string[]; ignored: string[]; before: string | null; }>",
+        "setDroitsReglages: (userId: string, familles: DroitsReglages, expectedRevision: number) => Promise<{ written: boolean; }>",
         "setParameter: (key: string, body: { value: unknown; expectedRevision: number; note?: string; }) => Promise<{ written: boolean; parameter: EffectiveParameter; }>",
         "settingsJournal: (limit?: number) => Promise<SettingsJournal>",
         "settingsSnapshots: () => Promise<{ snapshots: SettingsSnapshot[]; }>",
@@ -241,6 +244,17 @@
     "COLUMNS": {
       "valeur": "{ readonly id: TaskStatus; readonly label: string; }[]"
     },
+    "CompteEtDroits": {
+      "type": [
+        "by: { id: string; label: string | null; } | null",
+        "droits: DroitsReglages",
+        "label: string",
+        "revision: number",
+        "role: string",
+        "updatedAt: string | null",
+        "userId: string"
+      ]
+    },
     "ControleEcrans": {
       "type": [
         "champs: ChampBrut[]",
@@ -313,6 +327,22 @@
     "Direction": {
       "type": "Direction"
     },
+    "DroitsDesComptes": {
+      "type": [
+        "comptes: CompteEtDroits[]",
+        "familles: FamilleReglagesDef[]",
+        "niveaux: NiveauReglages[]"
+      ]
+    },
+    "DroitsReglages": {
+      "type": [
+        "calculs: NiveauReglages",
+        "formats: NiveauReglages",
+        "historique: NiveauReglages",
+        "parametres: NiveauReglages",
+        "vocabulaire: NiveauReglages"
+      ]
+    },
     "EcranControle": {
       "type": [
         "affichages: number",
@@ -375,6 +405,16 @@
         "transform: (value: number | null | undefined, style?: AmountStyle) => string"
       ],
       "statique": []
+    },
+    "FamilleReglages": {
+      "type": "FamilleReglages"
+    },
+    "FamilleReglagesDef": {
+      "type": [
+        "key: FamilleReglages",
+        "label: string",
+        "page: string"
+      ]
     },
     "FigureComparison": {
       "type": [
@@ -514,6 +554,13 @@
         "userId: string | null"
       ]
     },
+    "MesDroitsReglages": {
+      "type": [
+        "droits: DroitsReglages",
+        "familles: FamilleReglagesDef[]",
+        "niveaux: NiveauReglages[]"
+      ]
+    },
     "MetricCatalog": {
       "type": [
         "functions: string[]",
@@ -575,6 +622,9 @@
     "newRequestKey": {
       "valeur": "() => string"
     },
+    "NiveauReglages": {
+      "type": "NiveauReglages"
+    },
     "NumberFormats": {
       "type": [
         "abregerGrandsMontants: boolean",
@@ -583,7 +633,7 @@
         "espaceAvantPourcentage: boolean",
         "pourcentageDecimales: number",
         "separateurDecimal: \",\" | \".\"",
-        "separateurMilliers: \"espace\" | \"aucun\" | \"point\"",
+        "separateurMilliers: \"aucun\" | \"espace\" | \"point\"",
         "tableauDecimales: number"
       ]
     },

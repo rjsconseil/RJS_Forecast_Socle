@@ -66,7 +66,7 @@ const POINTS = [
 describe('section Réglages', () => {
   it('est une section technique REG, hors des cinq sections du site', () => {
     expect(SITE_SECTIONS.map((s) => s.key)).not.toContain('reglages');
-    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Vocabulaire', 'Historique']);
+    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Vocabulaire', 'Historique', 'Droits']);
     expect(reglagesUrl('formats')).toBe('/bpm-astra/reglages/formats');
   });
 
@@ -171,7 +171,7 @@ describe('cadre des pages Réglages', () => {
     expect(root.querySelector('h1')?.textContent).toBe('Calculs de base');
     expect(root.querySelector('.astra-part-band b')?.textContent).toBe('Réglages');
     const tabs = [...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')];
-    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Vocabulaire', 'Historique']);
+    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Vocabulaire', 'Historique', 'Droits']);
     expect(tabs[0].getAttribute('aria-current')).toBe('page');
     expect(root.querySelector('.astra-tab-step.is-off')).not.toBeNull();
     const kpis = [...root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim());

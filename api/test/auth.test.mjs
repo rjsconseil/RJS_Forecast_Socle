@@ -235,8 +235,63 @@ test('auth · mode local : un profil dont le compte n’est pas administrateur n
   const bruno = (await anyone('GET', '/api/users')).body.find((u) => u.label === 'Bruno').id;
   const put = (who) => anyone('PUT', '/api/admin/parameters/format.pourcentage.decimales', { value: 0, expectedRevision: 0 }, { 'x-user-id': who });
   assert.equal((await put(bruno)).status, 403, 'compte membre');
-  assert.equal((await anyone('GET', '/api/admin/parameters/format.pourcentage.decimales', null, { 'x-user-id': bruno })).status, 200, 'lecture permise');
+  // Ses droits par famille s'appliquent aussi sur le poste : aucun par défaut, puis « voir » donné par l'administration.
+  const lire = () => anyone('GET', '/api/admin/parameters/format.pourcentage.decimales', null, { 'x-user-id': bruno });
+  assert.equal((await lire()).status, 403, 'aucun droit par défaut');
+  assert.equal((await app.browser()('PUT', `/api/admin/reglages/droits/${bruno}`, { familles: { formats: 'voir' }, expectedRevision: 0 })).status, 200, 'le poste (sans compte) règle les droits');
+  assert.equal((await lire()).status, 200, 'lecture permise');
+  assert.equal((await put(bruno)).status, 403, 'voir n’est pas régler');
   // Sans compte (poste de travail, profil choisi sans connexion) : comme avant.
   const poste = app.browser();
   assert.equal((await poste('PUT', '/api/admin/parameters/format.pourcentage.decimales', { value: 0, expectedRevision: 0 })).status, 200);
+});
+
+test('auth · Réglages : droits par famille (voir / régler) donnés par l’administration', async (t) => {
+  const app = await serve('required');
+  t.after(app.close);
+  const chef = app.browser();
+  await signup(chef, 'chef@example.org', 'Chef');
+  await makeAdmin(app.socle, 'chef@example.org');
+  const camille = app.browser();
+  await signup(camille, 'camille@example.org');
+  const camilleId = (await camille('GET', '/api/auth/status')).body.user.id;
+  const PCT = '/api/admin/parameters/format.pourcentage.decimales';
+  // Aucun droit par défaut : pas de lecture, liste vide refusée, droits visibles par soi.
+  assert.equal((await camille('GET', PCT)).status, 403);
+  assert.equal((await camille('GET', '/api/admin/parameters')).status, 403);
+  const mes = await camille('GET', '/api/reglages/mes-droits');
+  assert.equal(mes.status, 200);
+  assert.deepEqual(Object.values(mes.body.droits), ['aucun', 'aucun', 'aucun', 'aucun', 'aucun']);
+  // Seule l'administration voit et donne les droits.
+  assert.equal((await camille('GET', '/api/admin/reglages/droits')).status, 403);
+  assert.equal((await camille('PUT', `/api/admin/reglages/droits/${camilleId}`, { familles: { formats: 'regler' }, expectedRevision: 0 })).status, 403);
+  const liste = await chef('GET', '/api/admin/reglages/droits');
+  assert.equal(liste.status, 200);
+  assert.deepEqual(liste.body.comptes.map((c) => [c.label, c.role]), [['Camille', 'member'], ['Chef', 'admin']]);
+  assert.equal(liste.body.comptes[1].droits.calculs, 'regler', 'un administrateur règle tout');
+  assert.equal((await chef('PUT', `/api/admin/reglages/droits/${camilleId}`, { familles: { formats: 'tout' }, expectedRevision: 0 })).status, 400);
+  assert.equal((await chef('PUT', `/api/admin/reglages/droits/${camilleId}`, { familles: { formats: 'voir', historique: 'voir' }, expectedRevision: 0 })).status, 200);
+  assert.equal((await chef('PUT', `/api/admin/reglages/droits/${camilleId}`, { familles: {}, expectedRevision: 0 })).status, 409, 'version périmée');
+  // Voir : lecture des formats, liste filtrée sur sa famille, pas d'écriture ni d'autre famille.
+  assert.equal((await camille('GET', PCT)).status, 200);
+  const params = await camille('GET', '/api/admin/parameters');
+  assert.equal(params.status, 200);
+  assert.ok(params.body.length > 0 && params.body.every((p) => p.key.startsWith('format.') || p.key.startsWith('liste.') || ['budget.centresStandards', 'bpm.chargesIndispensables'].includes(p.key)));
+  const refus = await camille('PUT', PCT, { value: 0, expectedRevision: 0 });
+  assert.equal(refus.status, 403);
+  assert.match(refus.body.error.message, /voir ces réglages, pas les modifier/);
+  assert.equal((await camille('GET', '/api/admin/parameters/bpm.verrouCycleSuivant')).status, 403, 'autre famille');
+  assert.equal((await camille('GET', '/api/admin/calculs-de-base')).status, 403);
+  assert.equal((await camille('GET', '/api/admin/modules')).status, 403, 'hors familles : administration seule');
+  // Régler : l'écriture passe et entre au journal, que Camille lit (famille historique) filtré sur ce qu'elle voit.
+  assert.equal((await chef('PUT', `/api/admin/reglages/droits/${camilleId}`, { familles: { formats: 'regler', historique: 'voir' }, expectedRevision: 1 })).status, 200);
+  const ecrit = await camille('PUT', PCT, { value: 0, expectedRevision: 0 });
+  assert.equal(ecrit.status, 200, JSON.stringify(ecrit.body));
+  const verrou = (await chef('GET', '/api/admin/parameters/bpm.verrouCycleSuivant')).body;
+  assert.equal((await chef('PUT', '/api/admin/parameters/bpm.verrouCycleSuivant', { value: !verrou.value, expectedRevision: verrou.revision })).status, 200);
+  const journal = await camille('GET', '/api/admin/reglages/journal');
+  assert.equal(journal.status, 200);
+  assert.deepEqual(journal.body.entries.map((e) => e.key), ['format.pourcentage.decimales']);
+  assert.equal(journal.body.entries[0].by.label, 'Camille');
+  assert.equal((await camille('POST', '/api/admin/reglages/points', { label: 'Essai' })).status, 403, 'voir l’historique n’est pas le régler');
 });

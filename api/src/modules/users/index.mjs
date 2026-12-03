@@ -18,6 +18,16 @@ export default {
     // les autres modules ; rangés dans la partition de leur user.
     credential: { collection: 'credentials', prefix: 'crd', label: 'Identifiants de connexion', references: { userId: { kind: 'user', required: true } } },
   },
+  extensions: {
+    /**
+     * Le compte d'un user pour les droits sur les réglages : son rôle et son nom (jamais ses identifiants), ou `null` sans
+     * compte (profil du poste de travail). Lu par l'Administration sans dépendre de ce module.
+     */
+    compteDuUser(userId, socle) {
+      const c = socle.om.list(socle.store.viewOf(userId), 'credential', (x) => x.userId === userId)[0];
+      return c ? { role: c.role ?? 'member', label: socle.store.viewOf(userId).users?.[userId]?.label ?? null } : null;
+    },
+  },
   parameters: [
     {
       key: 'users.types',

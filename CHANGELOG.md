@@ -3,6 +3,26 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : droits par famille sur les réglages, journal des réglages en table — 3 décembre 2026
+
+Évolution en **mode socle**, chantier 2 du plan « pilotage total par Réglages ».
+- **Droits par famille** (`api/src/socle/droits-reglages.mjs`) : cinq familles (Calculs de base, Formats et listes,
+  Paramètres du site, Vocabulaire, Historique), trois niveaux (aucun accès, voir, régler). Un administrateur, ou le
+  poste de travail sans compte, règle tout ; un autre compte a les droits donnés par l'administration (aucun par
+  défaut), rangés dans la table `REG_settings_rights` (partition commune).
+- **Serveur** : chaque route de réglages demande son droit (voir pour lire, régler pour écrire ; un aperçu de formule
+  ne demande que voir) ; la liste des paramètres et le journal sont filtrés sur les familles visibles ; les autres
+  routes d'administration restent réservées. Nouvelles routes : `GET /api/reglages/mes-droits`,
+  `GET /api/admin/reglages/droits` et `PUT /api/admin/reglages/droits/:userId` (administration seule). Le rôle d'un
+  compte est lu par l'extension `compteDuUser` du module users (sens unique respecté).
+- **Journal des réglages en table** : chaque changement de paramètre écrit une ligne dans `REG_settings_journal`
+  (clé, famille, révision, valeur, valeur d'avant, note, auteur, restauration d'origine), gardée même pour un paramètre
+  retiré du code ; le journal la lit, puis l'historique des paramètres pour les changements plus anciens (sans doublon).
+- **Site** : nouvelle page Réglages › Droits (administration seule) ; le menu et les onglets ne proposent que les pages
+  visibles ; une page qu'on peut voir sans la régler s'ouvre en lecture seule (commandes désactivées, mention en tête) ;
+  la garde `pageDeReglagesVisible` remplace `administrateurSeulement` sur la section.
+- **Mode local** : un profil qui a un compte non administrateur suit aussi ses droits (lecture comprise).
+
 ## Grand noyau (socle) : calculs du serveur dans le registre, familles Patrimoine, Mes projets et Cycle — 3 décembre 2026
 
 Évolution en **mode socle**, suite du chantier 1 du plan « pilotage total par Réglages ».

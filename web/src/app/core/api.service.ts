@@ -18,7 +18,7 @@ import {
   PatrimoineRead,
   ProjectDetail,
   RecentError,
-  SettingsExport, SettingsJournal,
+  SettingsExport, SettingsJournal, MesDroitsReglages, DroitsDesComptes, DroitsReglages,
   SettingsSnapshot,
   UserBundleResult,
   UserType,
@@ -290,6 +290,17 @@ export class Api {
   }
   resetParameter(key: string, expectedRevision: number) {
     return this.post<{ written: boolean; parameter: EffectiveParameter }>(`/api/admin/parameters/${encodeURIComponent(key)}/reset`, { expectedRevision });
+  }
+  /** Mes droits sur chaque famille de réglages (aucun, voir, régler). */
+  mesDroitsReglages() {
+    return this.get<MesDroitsReglages>('/api/reglages/mes-droits');
+  }
+  /** Réglages › Droits (administration) : les comptes et leurs droits par famille. */
+  droitsDesComptes() {
+    return this.get<DroitsDesComptes>('/api/admin/reglages/droits');
+  }
+  setDroitsReglages(userId: string, familles: DroitsReglages, expectedRevision: number) {
+    return this.put<{ written: boolean }>(`/api/admin/reglages/droits/${encodeURIComponent(userId)}`, { familles, expectedRevision });
   }
   /** Réglages › Historique : chaque valeur prise par chaque paramètre, la plus récente d'abord. */
   settingsJournal(limit = 300) {
