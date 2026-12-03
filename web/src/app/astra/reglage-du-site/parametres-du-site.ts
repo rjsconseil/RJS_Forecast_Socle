@@ -4,13 +4,22 @@ import { Api, toApiError } from '../../core/api.service';
 import { EffectiveParameter } from '../../core/models';
 import { FigureLabelPipe } from '../../core/figure-labels';
 
-/** Réglages du grand noyau montrés dans cet onglet, dans l'ordre, par famille. */
-export const PARAMETRES_DU_SITE: { famille: string; keys: string[] }[] = [
-  { famille: 'Profils', keys: ['users.types'] },
-  { famille: 'Cycles', keys: ['bpm.verrouCycleSuivant'] },
-  { famille: 'Tableau de bord', keys: ['bpm.tableauDeBord'] },
-  { famille: 'Calendriers', keys: ['calendrier.budgetPatrimoine', 'calendrier.patrimoine', 'calendrier.noyau'] },
+export const NAVIGATION_PARAMETER = 'navigation.presentation';
+
+/** Réglages du grand noyau montrés dans cet onglet, dans l'ordre, par famille et par colonne (1 à gauche, 2 à droite). */
+export const PARAMETRES_DU_SITE: { famille: string; keys: string[]; colonne: 1 | 2 }[] = [
+  { famille: 'Profils', keys: ['users.types'], colonne: 1 },
+  { famille: 'Cycles', keys: ['bpm.verrouCycleSuivant'], colonne: 1 },
+  { famille: 'Tableau de bord', keys: ['bpm.tableauDeBord'], colonne: 1 },
+  { famille: 'Calendriers', keys: ['calendrier.budgetPatrimoine', 'calendrier.patrimoine', 'calendrier.noyau'], colonne: 2 },
+  { famille: 'Navigation', keys: [NAVIGATION_PARAMETER], colonne: 2 },
 ];
+
+/** Résumé de la présentation de la navigation : portées réglées (site, modules, pages) et libellés renommés. */
+export function resumeNavigation(value: unknown): { portees: number; libelles: number } {
+  const scopes = (value as { scopes?: Record<string, { labels?: Record<string, string> }> } | null)?.scopes ?? {};
+  return { portees: Object.keys(scopes).length, libelles: Object.values(scopes).reduce((n, s) => n + Object.keys(s?.labels ?? {}).length, 0) };
+}
 
 /** Description lisible d'un paramètre : sans les marques techniques ([P], `code`, références de cahier). */
 export function descriptionLisible(text: string | null | undefined): string {
@@ -53,7 +62,11 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
     @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
     @if (!loaded() && !error()) { <p class="muted" role="status">Chargement des paramètres…</p> }
     @if (loaded()) {
-      @for (f of familles; track f.famille) {
+      <div class="astra-reglages-colonnes">
+        @for (c of colonnes; track c) {
+          <div class="astra-reglages-colonne">
+            @for (f of familles; track f.famille) {
+              @if (f.colonne === c) {
         <h3 class="astra-param-famille">{{ f.famille }}</h3>
         @for (key of f.keys; track key) {
           @if (params()[key]; as p) {
@@ -97,6 +110,11 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                     }
                   </ul>
                 }
+                @case ('navigation.presentation') {
+                  @let n = navigation(p.value);
+                  <p class="astra-param-resume">{{ n.portees }} portée(s) réglée(s) (site, modules ou pages), {{ n.libelles }} libellé(s) de page renommé(s).</p>
+                  <a routerLink="/navigation">Ouvrir le réglage de la navigation →</a>
+                }
                 @default {
                   <div class="astra-param-line">
                     <label [for]="'vue-' + key">Vue d’ouverture</label>
@@ -112,6 +130,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 }
               }
 
+              @if (key !== navigationKey) {
               <div class="astra-calcul-actions">
                 <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save(key)">Enregistrer</button>
                 @if (changed(key)) {
@@ -122,17 +141,15 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                   <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reset(key)">Reprendre la valeur d’origine</button>
                 }
               </div>
+              }
             </article>
           }
         }
-      }
-
-      <h3 class="astra-param-famille">Navigation</h3>
-      <article class="astra-calcul astra-param" aria-label="Navigation du site">
-        <h4 class="astra-param-title">Présentation de la navigation</h4>
-        <p class="astra-calcul-desc">Présentation du menu et libellés des pages, par site, module ou page. Elle a sa propre page de réglage.</p>
-        <a routerLink="/navigation">Ouvrir les réglages de navigation →</a>
-      </article>
+              }
+            }
+          </div>
+        }
+      </div>
     }
   `,
 })
@@ -143,6 +160,9 @@ export class ParametresDuSiteSettings implements OnInit {
   readonly saved = output<void>();
   private readonly api = inject(Api);
   protected readonly familles = PARAMETRES_DU_SITE;
+  protected readonly colonnes = [1, 2] as const;
+  protected readonly navigationKey = NAVIGATION_PARAMETER;
+  protected readonly navigation = resumeNavigation;
   protected readonly vues = VUES;
   protected readonly loaded = signal(false);
   protected readonly busy = signal(false);

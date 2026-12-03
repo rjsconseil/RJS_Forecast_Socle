@@ -3,6 +3,19 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Réglages réorganisé, Formats et listes sur une page, pages en deux colonnes — 3 décembre 2026
+
+Évolution en **mode socle** (section technique Réglages), à la demande de Roosevelt : regrouper en deux colonnes pour
+ne pas laisser de vide à droite, en gardant la colonne vertébrale de la section.
+- **Formats et listes** (`/bpm-astra/reglages/formats`) : une seule page, les formats des chiffres à gauche, les
+  listes du site à droite, et une bande de chiffres commune. L'ancienne adresse `/bpm-astra/reglages/listes` y mène.
+- **Paramètres du site** en deux colonnes : profils, cycles et tableau de bord à gauche ; calendriers et navigation
+  à droite. La présentation de la navigation (`navigation.presentation`) y figure maintenant, résumée (portées
+  réglées, libellés renommés), avec le lien vers son propre réglage.
+- Les colonnes passent l'une sous l'autre quand la page est étroite (requête de conteneur) ; dans une colonne, un
+  poste tient sur deux lignes (libellé et bouton, puis sens, profils et case « Indispensable »).
+- La section compte désormais quatre pages : Calculs de base, Formats et listes, Paramètres du site, Historique.
+
 ## Grand noyau (socle) : Réglages › Calculs de base, champs bruts et contrôle des calculs à l'écran — 3 décembre 2026
 
 Évolution en **mode socle** (section technique Réglages).

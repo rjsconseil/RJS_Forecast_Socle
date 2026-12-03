@@ -145,13 +145,13 @@ try {
     // (bandeau, barre de titre, onglets, bande de chiffres, colonne d'outils), en gris.
     const reglages = page.locator('.astra-nav-reglages a');
     const reglagesLabels = (await reglages.allTextContents()).map(t => t.trim());
-    check(JSON.stringify(reglagesLabels) === JSON.stringify(['Calculs de base', 'Formats', 'Listes du site', 'Paramètres du site', 'Historique']), `Menu latéral : section Réglages « ${reglagesLabels.join(', ')} »`);
+    check(JSON.stringify(reglagesLabels) === JSON.stringify(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Historique']), `Menu latéral : section Réglages « ${reglagesLabels.join(', ')} »`);
     await reglages.first().click();
     await page.waitForURL('**/bpm-astra/reglages/calculs');
     await page.locator('astra-reglages h1').waitFor();
     check(await page.locator('astra-reglages h1').textContent() === 'Calculs de base', 'Réglages : titre de la page absent');
     check(await page.locator('astra-reglages .astra-part-band').count() === 1, 'Réglages : bandeau de section absent');
-    check(await page.locator('astra-reglages .astra-tabs a:not(.astra-tab-step)').count() === 5, 'Réglages : onglets des cinq pages absents');
+    check(await page.locator('astra-reglages .astra-tabs a:not(.astra-tab-step)').count() === 4, 'Réglages : onglets des quatre pages absents');
     check(await page.locator('.astra-nav').count() >= 1, 'Réglages : le menu latéral de BPM-Astra a disparu');
     const grey = await page.evaluate(() => getComputedStyle(document.querySelector('astra-reglages')).getPropertyValue('--astra-iris').trim());
     check(grey === '#5d6574', `Réglages : teinte ${grey} au lieu du gris`);
@@ -163,6 +163,16 @@ try {
     await page.goto(base + '/bpm-astra/reglage-du-site/calculs', { waitUntil: 'networkidle' });
     await page.locator('astra-reglage h1').waitFor();
     check(await page.locator('astra-reglage h1').textContent() === 'Réglage du site', 'Ancienne page Réglage du site : absente');
+    // Formats et listes : une page, deux colonnes côte à côte ; l'ancienne adresse des listes y mène.
+    await page.goto(base + '/bpm-astra/reglages/listes', { waitUntil: 'networkidle' });
+    await page.waitForURL('**/bpm-astra/reglages/formats');
+    await page.locator('astra-reglages-formats astra-listes-standard .astra-poste').first().waitFor();
+    const cols = await page.locator('astra-reglages-formats .astra-reglages-colonne').evaluateAll(els => els.map(e => e.getBoundingClientRect()));
+    check(cols.length === 2 && Math.abs(cols[0].top - cols[1].top) < 2 && cols[1].left > cols[0].right, 'Formats et listes : les deux colonnes ne sont pas côte à côte');
+    await page.goto(base + '/bpm-astra/reglages/parametres', { waitUntil: 'networkidle' });
+    await page.locator('astra-parametres-du-site .astra-reglages-colonne').first().waitFor();
+    check(await page.locator('astra-parametres-du-site .astra-reglages-colonne').count() === 2, 'Paramètres du site : deux colonnes attendues');
+    check(await page.locator('astra-parametres-du-site', { hasText: 'Présentation de la navigation' }).count() === 1, 'Paramètres du site : navigation absente');
     // Historique : un point de restauration se crée et apparaît dans la liste ; le journal des réglages est affiché.
     await page.goto(base + '/bpm-astra/reglages/historique', { waitUntil: 'networkidle' });
     await page.locator('astra-reglages-historique .astra-historique-journal').waitFor();

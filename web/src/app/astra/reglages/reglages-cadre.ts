@@ -6,7 +6,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { REGLAGE_DU_SITE_URL, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_ROLE, reglagesUrl, type PageReglages, type PageReglagesSlug } from '../../platform/reglage-du-site';
 import { ReglagesCalculsPage } from './calculs.page';
 import { ReglagesFormatsPage } from './formats.page';
-import { ReglagesListesPage } from './listes.page';
 import { ReglagesParametresPage } from './parametres.page';
 import { ReglagesHistoriquePage } from './historique.page';
 
@@ -21,7 +20,7 @@ import { ReglagesHistoriquePage } from './historique.page';
 @Component({
   selector: 'astra-reglages',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesListesPage, ReglagesParametresPage, ReglagesHistoriquePage],
+  imports: [RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesHistoriquePage],
   providers: [ReglagesCadre],
   host: { 'data-part': 'reglages', 'data-titled': 'true' },
   template: `
@@ -68,7 +67,6 @@ import { ReglagesHistoriquePage } from './historique.page';
         @switch (p.slug) {
           @case ('calculs') { <astra-reglages-calculs /> }
           @case ('formats') { <astra-reglages-formats /> }
-          @case ('listes') { <astra-reglages-listes /> }
           @case ('parametres') { <astra-reglages-parametres /> }
           @case ('historique') { <astra-reglages-historique /> }
         }
