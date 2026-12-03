@@ -3,6 +3,20 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : listes restantes déclarées au socle, contrôle des listes — 3 décembre 2026
+
+Évolution en **mode socle**, chantier 4 du plan « pilotage total par Réglages ».
+- **10 nouvelles listes système** (19 en tout), libellés et ordre réglables dans Réglages › Formats et listes :
+  états du budget des projets, regroupements des dépenses, étapes de la clôture, catégories du suivi de clôture,
+  temps de la météo, natures des prévisions, couverture des objectifs datés, repères du calendrier, dispositions des
+  événements, formes des graphiques. Même déclaration côté serveur et côté site (le test de concordance les couvre).
+- **Lecture** : les écrans (budget des projets, clôture, météo, dépenses, objectifs, calendrier, graphiques) lisent
+  `listeDuSite(…)` ; le serveur lit le nom des temps de la météo et des catégories du suivi de clôture dans la liste
+  réglée, à chaque emploi.
+- **Garde-fou** `npm run controle:listes -- --verifier` (CI) : une constante `…_LABEL(S)` qui reçoit un objet littéral
+  de libellés hors des listes système ne peut que baisser (plafond 4 : onglets d'Astra, groupes de la navigation
+  rapide, et deux tables de la section Mes projets traitées à part, en mode section).
+
 ## Grand noyau (socle) : couleurs des niveaux, des sections et du calendrier réglables, contrôle des couleurs — 3 décembre 2026
 
 Évolution en **mode socle**, chantier 3 du plan « pilotage total par Réglages ».

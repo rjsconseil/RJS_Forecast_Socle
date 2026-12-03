@@ -11,11 +11,14 @@ import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { centsInsecables } from '../../socle/format-chiffres.mjs';
 import { agregat } from '../../socle/calc/catalogue/index.mjs';
 
+/** Noms des temps : liste système « Temps de la météo » (Réglages › Formats et listes), lus à chaque emploi. */
+const TEMPS = listeSysteme('meteo.temps');
+const temps = (key, symbol, rank) => ({ key, get label() { return TEMPS[key]; }, symbol, rank });
 export const WEATHERS = {
-  soleil: { key: 'soleil', label: 'Ensoleillé', symbol: '☀', rank: 0 },
-  eclaircies: { key: 'eclaircies', label: 'Éclaircies', symbol: '⛅', rank: 1 },
-  nuages: { key: 'nuages', label: 'Nuageux', symbol: '☁', rank: 2 },
-  orage: { key: 'orage', label: 'Orageux', symbol: '⛈', rank: 3 },
+  soleil: temps('soleil', '☀', 0),
+  eclaircies: temps('eclaircies', '⛅', 1),
+  nuages: temps('nuages', '☁', 2),
+  orage: temps('orage', '⛈', 3),
 };
 /** Seuils d'origine de la météo (Réglages › Paramètres du site › Seuils et règles les remplacent). */
 export const METEO_SEUILS = Object.freeze({ meteoOrage: 2, horizonPrevisions: 30, horizonObjectifs: 365, epargneAtteinte: 100 });

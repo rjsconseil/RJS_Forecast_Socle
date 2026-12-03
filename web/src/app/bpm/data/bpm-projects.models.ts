@@ -1,5 +1,6 @@
 import { RegisterLine } from './bpm-models';
 import { ProjectSummary, TaskView } from '../../core/models';
+import { listeDuSite } from '../../core/listes';
 
 /**
  * Projets de la vie dans BPM (contrats de `api/src/modules/bpm/projects.mjs`). Les projets et les tâches sont ceux
@@ -331,9 +332,4 @@ export interface OverrunRefusal {
   ceilingCents: number;
 }
 
-export const BUDGET_STATE_LABEL: Record<ProjectBudgetState, string> = {
-  unallocated: 'Sans budget attribué',
-  ok: 'Dans son budget',
-  'at-risk': 'Engagé au-delà du budget',
-  deficit: 'En dépassement',
-};
+export const BUDGET_STATE_LABEL = listeDuSite<ProjectBudgetState>('projets.etatBudget');

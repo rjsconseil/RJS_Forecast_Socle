@@ -2,8 +2,9 @@ import { BpmAmount } from '../ui/amount';
 import { Component, input, output } from '@angular/core';
 import { CoverageStatus, GoalCoverage, GoalType, LifeGoal } from '../data/bpm-models';
 import { ShortDatePipe, cents, percentText } from '../../core/format';
+import { listeDuSite } from '../../core/listes';
 
-export const COVERAGE_LABEL: Record<CoverageStatus, string> = { funded: 'Finançable', partial: 'Partiel', unfunded: 'Non financé', outOfHorizon: 'Hors horizon', unknown: 'Non calculable' };
+export const COVERAGE_LABEL = listeDuSite<CoverageStatus>('objectifs.couverture');
 export const COVERAGE_TONE: Record<CoverageStatus, string> = { funded: 'pos', partial: 'warn', unfunded: 'neg', outOfHorizon: '', unknown: 'estimate' };
 /** Statut source (`data-status` de `.bv-goal`) correspondant au statut de couverture. */
 export const COVERAGE_STATE: Record<CoverageStatus, string> = { funded: 'finance', partial: 'partiel', unfunded: 'non-finance', outOfHorizon: 'au-dela', unknown: 'inconnu' };

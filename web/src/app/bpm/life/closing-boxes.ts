@@ -4,6 +4,7 @@ import { ClosingChecks, ClosingGroup, ClosingJourney, ClosingPoint } from '../da
 import { AlertTone, KeyBox, KeyColumn, worst } from './closing-kit';
 import { checkTone } from './closing-resolution';
 import { epargneAtteinte, toneDeConsommation } from '../../core/seuils';
+import { listeDuSite } from '../../core/listes';
 
 /**
  * Les chiffres clés de la clôture : encadrés et colonnes de chaque section, calculés à partir du parcours rendu par le
@@ -11,7 +12,7 @@ import { epargneAtteinte, toneDeConsommation } from '../../core/seuils';
  */
 
 /** Libellés courts des étapes, pour le tableau. */
-export const STEP_LABEL: Record<ClosingGroup, string> = { income: 'Entrées reçues', charges: 'Charges réglées', projects: 'Flux des projets', decisions: 'Décisions de financement' };
+export const STEP_LABEL = listeDuSite<ClosingGroup>('cloture.etapes');
 const CHECK_STATE: Record<string, string> = { ok: 'bon', warn: 'à voir', fail: 'bloque', later: 'après le cycle' };
 
 export const isUrgent = (p: ClosingPoint) => p.status === 'late' || p.status === 'due';
