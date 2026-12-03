@@ -17,24 +17,24 @@
 .mp { display: grid; gap: 16px; padding: 0 0 48px; color: var(--mp-ink); font: 400 14px/1.5 var(--font-sans); }
 
 // ---------- bandeau ----------
-.mp-hero { display: grid; gap: 16px; padding: 20px 24px 16px; border-radius: 12px; background: var(--mp-hero); color: #fff; }
+.mp-hero { display: grid; gap: 16px; padding: 20px 24px 16px; border-radius: 12px; background: var(--mp-hero); color: var(--white); }
 .mp-hero-top { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-start; justify-content: space-between; }
 .mp-hero-text { display: grid; gap: 6px; max-width: 78ch; }
-.mp-eyebrow { margin: 0; color: rgb(255 255 255 / 72%); font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.mp-eyebrow { margin: 0; color: var(--palette-blanc-a72); font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .mp-hero h1 { margin: 0; font: 700 clamp(26px, 2.4vw, 34px)/1.15 var(--font-sans); letter-spacing: -.02em; }
-.mp-intro { margin: 0; color: rgb(255 255 255 / 88%); font-size: 15px; }
-.mp-question { display: inline-block; margin-right: 6px; padding: 1px 10px; border-radius: 999px; background: rgb(255 255 255 / 16%); font-size: 13px; font-weight: 600; }
+.mp-intro { margin: 0; color: var(--palette-blanc-a88); font-size: 15px; }
+.mp-question { display: inline-block; margin-right: 6px; padding: 1px 10px; border-radius: 999px; background: var(--palette-blanc-a16); font-size: 13px; font-weight: 600; }
 .mp-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.mp-hero-btn { min-height: 34px; padding: 0 14px; border: 1px solid rgb(255 255 255 / 40%); border-radius: 8px; background: transparent; color: #fff; font: 600 13px/1 var(--font-sans); cursor: pointer; }
-.mp-hero-btn:hover, .mp-hero-btn[aria-expanded='true'] { background: rgb(255 255 255 / 14%); }
-.mp-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; border-top: 1px solid rgb(255 255 255 / 18%); }
-.mp-tabs a { display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; border: 1px solid rgb(255 255 255 / 30%); border-radius: 8px; color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.mp-hero-btn { min-height: 34px; padding: 0 14px; border: 1px solid var(--palette-blanc-a40); border-radius: 8px; background: transparent; color: var(--white); font: 600 13px/1 var(--font-sans); cursor: pointer; }
+.mp-hero-btn:hover, .mp-hero-btn[aria-expanded='true'] { background: var(--palette-blanc-a14); }
+.mp-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; border-top: 1px solid var(--palette-blanc-a18-b); }
+.mp-tabs a { display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; border: 1px solid var(--palette-blanc-a30); border-radius: 8px; color: var(--white); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .mp-tabs a b { font: 700 11px/1 var(--font-mono, monospace); opacity: .75; }
-.mp-tabs a:hover { background: rgb(255 255 255 / 10%); }
-.mp-tabs a.is-current { border-color: #fff; background: rgb(255 255 255 / 18%); box-shadow: inset 0 0 0 1px #fff; }
+.mp-tabs a:hover { background: var(--palette-blanc-a10); }
+.mp-tabs a.is-current { border-color: var(--white); background: var(--palette-blanc-a18-b); box-shadow: inset 0 0 0 1px var(--white); }
 
 // ---------- fiche ----------
-.mp-body { display: grid; gap: 28px; padding: 24px; border-radius: 12px; background: var(--mp-surface); box-shadow: 0 1px 2px rgb(15 23 42 / 6%); min-width: 0; }
+.mp-body { display: grid; gap: 28px; padding: 24px; border-radius: 12px; background: var(--mp-surface); box-shadow: 0 1px 2px var(--palette-bleu-11-a6); min-width: 0; }
 
 // ---------- saisies ----------
 .mp-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -48,7 +48,7 @@
 .mp-ribbon li { display: inline-flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 8px; background: var(--mp-wash); color: var(--mp-muted); font-size: 13px; }
 .mp-ribbon li b { padding: 2px 5px; border-radius: 5px; background: var(--mp-line); color: var(--mp-muted); font: 700 11px/1 var(--font-mono, monospace); }
 .mp-ribbon li.on { background: var(--mp-surface); color: var(--mp-ink); box-shadow: inset 0 0 0 1.5px var(--mp-accent); font-weight: 600; }
-.mp-ribbon li.on b { background: var(--mp-accent); color: #fff; }
+.mp-ribbon li.on b { background: var(--mp-accent); color: var(--white); }
 .mp-ribbon small { color: var(--mp-muted); font-weight: 400; }
 
 // ---------- liste des processus ----------
