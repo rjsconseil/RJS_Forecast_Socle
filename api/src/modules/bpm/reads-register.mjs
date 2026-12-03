@@ -5,7 +5,6 @@ import { parseOccurrenceKey } from '../budget/api.mjs';
 import { addDays, today, periodContaining, periodByIndex } from '../budget/api.mjs';
 import { linkedProjectBudgets, isValidatedMove, projectAccountingDate, projectFundingSource } from '../budget/api.mjs';
 import { essentialRefsOf, NATURES, NATURE_LABEL, natureOf } from './natures.mjs';
-import { sum } from './format.mjs';
 import { RESULT, NATURE_ORDER, WITH_PROJECTS } from './reads-shared.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
@@ -92,8 +91,8 @@ export function createRegisterReads(socle, h, kit) {
       const result = summary(ctx, { periodKey: p.key }).figures[RESULT].valueCents;
       waiting.push({ period: p, resultCents: result });
     }
-    const waitingCents = waiting.some(w => w.resultCents === null) ? null : sum(waiting, w => w.resultCents);
-    let stock = stockCents === null || waitingCents === null ? null : stockCents + waitingCents;
+    const waitingCents = waiting.some(w => w.resultCents === null) ? null : agregat('cycle.enAttenteDeCloture', waiting);
+    let stock = calcul('cycle.patrimoineDeDepart', { patrimoine: stockCents, enAttente: waitingCents });
     const cycles = periods.map((p, index) => {
       const planned = budget().budgetLines(b.state, [b.comp.budgetId], { from: p.start, to: p.end, by: 'planned' }).filter(l => !l.settled);
       const projects = movements.pending.filter(l => l.fundingSource === 'cycle' && l.plannedDate >= p.start && l.plannedDate <= p.end);
@@ -102,9 +101,9 @@ export function createRegisterReads(socle, h, kit) {
       const lifeIncomeCents = agregat('budget.entreesDesLignes', planned), lifeChargeCents = agregat('budget.chargesDesLignes', planned);
       const projectIncomeCents = agregat('budget.entreesDesLignes', projects), projectChargeCents = agregat('budget.chargesDesLignes', projects);
       const wealthIncomeCents = agregat('budget.entreesDesLignes', wealth), wealthChargeCents = agregat('budget.chargesDesLignes', wealth);
-      const expectedCents = actual === null ? null : actual + lifeIncomeCents - lifeChargeCents + projectIncomeCents - projectChargeCents;
+      const expectedCents = calcul('cycle.soldeAttenduDuCycle', { realise: actual, entreesVie: lifeIncomeCents, chargesVie: lifeChargeCents, entreesProjets: projectIncomeCents, chargesProjets: projectChargeCents });
       const stockBeforeCents = stock;
-      stock = stock === null || expectedCents === null ? null : stock + expectedCents + wealthIncomeCents - wealthChargeCents;
+      stock = calcul('cycle.patrimoineApresCycle', { avant: stock, attendu: expectedCents, entreesPatrimoine: wealthIncomeCents, chargesPatrimoine: wealthChargeCents });
       return { period: p, actualCents: actual, lifeIncomeCents, lifeChargeCents, projectIncomeCents, projectChargeCents, wealthIncomeCents, wealthChargeCents, expectedCents, stockBeforeCents, stockAfterCents: stock,
         projects: movements.projects.filter(x => [...projects, ...wealth].some(l => l.budgetId === x.id)).map(x => ({ projectId: x.coreProjectId, name: x.name,
           cycleCents: agregat('budget.soldePrevu', projects.filter(l => l.budgetId === x.id)),

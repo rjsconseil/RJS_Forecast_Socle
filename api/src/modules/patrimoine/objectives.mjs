@@ -10,6 +10,7 @@ import {
 } from '../../socle/validation.mjs';
 import { CADENCES } from '../cycle/api.mjs';
 import { GOAL_TYPES, project } from './projection.mjs';
+import { calcul } from '../../socle/calc/catalogue/index.mjs';
 export const DEFAULT_PROJECTION = {
   horizonYears: 20,
   annualReturnPct: null,
@@ -96,9 +97,7 @@ export function goalProvisions(goals, inflationPct, now) {
     .filter((g) => g.date > now)
     .map((g) => {
       const years = Number(g.date.slice(0, 4)) - Number(now.slice(0, 4));
-      const futureCents = Math.round(
-        g.targetTodayCents * (1 + inflationPct / 100) ** Math.max(0, years),
-      );
+      const futureCents = calcul('patrimoine.coutFutur', { objectif: g.targetTodayCents, inflation: inflationPct, annees: years });
       const periods = monthsUntil(now, g.date);
       return {
         goalId: g.id,
@@ -108,8 +107,7 @@ export function goalProvisions(goals, inflationPct, now) {
         targetTodayCents: g.targetTodayCents,
         futureCostCents: futureCents,
         periodsAvailable: periods,
-        provisionPerPeriodCents:
-          periods > 0 ? Math.ceil(futureCents / periods) : null,
+        provisionPerPeriodCents: calcul('patrimoine.provisionParPeriode', { cout: futureCents, periodes: periods }),
         reason: periods > 0 ? null : 'Échéance dans la période courante',
       };
     });

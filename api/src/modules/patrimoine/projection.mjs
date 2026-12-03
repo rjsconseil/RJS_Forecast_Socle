@@ -8,6 +8,7 @@
 //   capital réel[n]          = capital nominal[n] / indice des prix[n]
 //   rendement réel           = (1 + rendement / 100) / (1 + inflation / 100) − 1
 // Montants en centimes entiers ; arrondi au centime à chaque année.
+import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
 export const GOAL_TYPES = {
   etudes: { label: 'Études', consumes: true },
@@ -34,11 +35,11 @@ const statusOf = (covered, target) => (covered >= target ? 'funded' : covered > 
  * @param {Array}  p.goals             [{ id, label, type, date: 'AAAA-MM-JJ', targetTodayCents }]
  */
 export function project({ startCents, startYear, horizonYears, ratePct, inflationPct, contributionCents, perYear, goals = [], timeline = null }) {
-  const realReturnPct = ((1 + ratePct / 100) / (1 + inflationPct / 100) - 1) * 100;
+  const realReturnPct = calcul('patrimoine.rendementReel', { taux: ratePct, inflation: inflationPct });
   if (startCents === null || startCents === undefined) {
     return { status: 'unknown', reason: 'Stock initial à renseigner : aucune projection fiable sans valeur de départ.', realReturnPct, rows: [], goals: goalsOutOfReach(goals, startYear, horizonYears) };
   }
-  const annualContribution = contributionCents * perYear;
+  const annualContribution = calcul('patrimoine.apportAnnuel', { apport: contributionCents, frequence: perYear });
   const sorted = [...goals].sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
   const results = new Map();
   const reservations = []; // { goalId, cents } dans l'ordre de réservation
@@ -48,10 +49,9 @@ export function project({ startCents, startYear, horizonYears, ratePct, inflatio
 
   const applyGoals = (due) => {
     for (const g of due) {
-      const nominalTarget = Math.round(g.targetTodayCents * index);
-      const reserved = reservations.reduce((s, r) => s + r.cents, 0);
-      const available = Math.max(0, capital - reserved);
-      const covered = Math.min(available, nominalTarget);
+      const nominalTarget = calcul('patrimoine.objectifEnEurosCourants', { objectif: g.targetTodayCents, indice: index });
+      const reserved = agregat('patrimoine.reserve', reservations);
+      const covered = calcul('patrimoine.couvert', { capital, reserve: reserved, objectif: nominalTarget });
       const type = GOAL_TYPES[g.type] ?? GOAL_TYPES.autre;
       if (type.consumes) capital -= covered;
       else if (covered > 0) reservations.push({ goalId: g.id, cents: covered });
@@ -88,8 +88,8 @@ export function project({ startCents, startYear, horizonYears, ratePct, inflatio
     // Rendement et inflation sont appliqués au temps écoulé. Un apport devient disponible à la fin de son cycle.
     for (const date of dates) {
       const elapsedYears = (Date.parse(date) - Date.parse(previous)) / (365.2425 * 86_400_000);
-      index *= (1 + inflationPct / 100) ** elapsedYears;
-      capital = Math.round(capital * (1 + ratePct / 100) ** elapsedYears);
+      index = calcul('patrimoine.indicePrix', { indice: index, inflation: inflationPct, annees: elapsedYears });
+      capital = calcul('patrimoine.capitalApresRendement', { capital, taux: ratePct, annees: elapsedYears });
       if (contributions.has(date)) capital += contributionCents;
       applyGoals(due.get(date) ?? []);
       recheckReservations();
@@ -100,8 +100,8 @@ export function project({ startCents, startYear, horizonYears, ratePct, inflatio
     applyGoals(sorted.filter(g => Number(g.date.slice(0, 4)) === startYear));
     rows.push(rowOf(startYear, 0, capital, index, reservations));
     for (let n = 1; n <= horizonYears; n++) {
-      index *= 1 + inflationPct / 100;
-      capital = Math.round(capital * (1 + ratePct / 100)) + annualContribution;
+      index = calcul('patrimoine.indicePrix', { indice: index, inflation: inflationPct, annees: 1 });
+      capital = calcul('patrimoine.capitalApresRendement', { capital, taux: ratePct, annees: 1 }) + annualContribution;
       applyGoals(sorted.filter(g => Number(g.date.slice(0, 4)) === startYear + n));
       recheckReservations();
       rows.push(rowOf(startYear + n, n, capital, index, reservations));
@@ -120,17 +120,17 @@ export function project({ startCents, startYear, horizonYears, ratePct, inflatio
       realAtHorizonCents: last.realCents,
       realReturnPct,
       // Perte de pouvoir d'achat du capital de départ s'il ne rapportait rien.
-      erosionWithoutReturnCents: startCents - Math.round(startCents / last.priceIndex),
+      erosionWithoutReturnCents: calcul('patrimoine.erosion', { depart: startCents, indice: last.priceIndex }),
     },
   };
 }
 
 function rowOf(year, n, capital, index, reservations) {
-  const reserved = reservations.reduce((s, r) => s + r.cents, 0);
-  return { year, n, nominalCents: capital, realCents: Math.round(capital / index), priceIndex: Math.round(index * 1e6) / 1e6, reservedCents: reserved };
+  const reserved = agregat('patrimoine.reserve', reservations);
+  return { year, n, nominalCents: capital, realCents: calcul('patrimoine.valeurReelle', { capital, indice: index }), priceIndex: Math.round(index * 1e6) / 1e6, reservedCents: reserved };
 }
 
-const pct = (r) => (r.status === 'outOfHorizon' || !r.nominalTargetCents ? null : Math.round((r.coveredCents / r.nominalTargetCents) * 1000) / 10);
+const pct = (r) => (r.status === 'outOfHorizon' ? null : calcul('patrimoine.couverture', { couvert: r.coveredCents, objectif: r.nominalTargetCents }));
 
 const outOfHorizonResult = (g) => ({ goalId: g.id, label: g.label, type: g.type, typeLabel: (GOAL_TYPES[g.type] ?? GOAL_TYPES.autre).label, date: g.date, targetTodayCents: g.targetTodayCents, nominalTargetCents: null, coveredCents: null, status: 'outOfHorizon' });
 

@@ -21,6 +21,7 @@ import { addDays, periodByIndex, periodContaining, today } from '../budget/api.m
 export { inRegime, isValidatedCharge, isValidatedRefund, isValidatedMove, projectMoveCents, OVERRUN_REASONS, OVERRUN_STATUS, countsInCycle, drawsOnPatrimoine, fundingSourceOf } from '../budget/api.mjs';
 import { countsInCycle, drawsOnPatrimoine, projectAccountingDate, projectFundingSource } from '../budget/api.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
+import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
 const compositionOf = (state, userId) => Object.values(state.bpmCompositions ?? {}).find((c) => c.userId === userId) ?? null;
 const cycleOf = (state, compositionId) => Object.values(state.cycleLinks ?? {}).find((c) => c.bpmCompositionId === compositionId) ?? null;
@@ -73,8 +74,8 @@ export function lifeProjectBudget(state, comp, { figures, period, children, over
   const pending = overruns.find((x) => x.status === 'pending') ?? null;
   const funded = children.filter((f) => f.regime);
   const shares = Object.fromEntries(funded.map((f) => [f.budgetId, f.allocationCents]));
-  const sharesCents = sum(Object.values(shares));
-  const engaged = regime ? (plannedCharges ?? 0) + projectsPaid : 0;
+  const sharesCents = agregat('projets.parts', Object.values(shares));
+  const engaged = regime ? calcul('projets.engageDuBudgetDeVie', { chargesPrevues: plannedCharges, payeProjets: projectsPaid }) : 0;
   const billing = approved.map((x) => x.billingDate).filter(Boolean).sort();
   const pat = state.patrimoines[comp.patrimoineId];
   return {
@@ -93,8 +94,8 @@ export function lifeProjectBudget(state, comp, { figures, period, children, over
     allocationCents: regime ? planned : null,
     allocationDate: period?.start ?? null,
     initialAllocationCents: regime ? planned : null,
-    approvedOverrunCents: sum(approved, (x) => x.amountCents),
-    billedOverrunCents: sum(overruns.filter((x) => x.status === 'billed'), (x) => x.amountCents),
+    approvedOverrunCents: agregat('projets.depassementsAccordes', approved),
+    billedOverrunCents: agregat('projets.depassementsFactures', overruns),
     pendingOverrun: pending,
     ceilingCents: regime ? planned : null,
     sharesCents,
@@ -105,9 +106,9 @@ export function lifeProjectBudget(state, comp, { figures, period, children, over
     toPayCents: c('bpm.resteAPayer') ?? 0,
     uncommittedCents: regime && planned !== null ? planned - engaged : null,
     periodPaidCents: regime ? paid : null,
-    pendingRequestsCents: sum(requests, (x) => x.amountCents),
+    pendingRequestsCents: agregat('projets.demandesEnAttente', requests),
     paidBeforeAllocationCents: 0,
-    unsharedChargesCents: paid - projectsPaid,
+    unsharedChargesCents: calcul('projets.horsParts', { paye: paid, payeProjets: projectsPaid }),
     state: !regime ? 'unallocated' : expected !== null && expected < 0 ? 'deficit' : planned !== null && engaged > planned ? 'at-risk' : 'ok',
     deficit: expected !== null && expected < 0,
     nextBillingDate: billing.find((d) => d > now) ?? billing[0] ?? null,
@@ -224,7 +225,7 @@ export function lifeFunding(state, children, cs, { limit = 12 } = {}) {
     };
   });
   const byPeriod = Object.fromEntries(periods.map((p) => [p.key, sum(rows, (r) => r.byPeriod[p.key])]));
-  return { periods, rows, totals: { byPeriod, paidCents: sum(rows, (r) => r.paidCents), allocatedCents: sum(rows, (r) => r.allocationCents ?? 0) } };
+  return { periods, rows, totals: { byPeriod, paidCents: sum(rows, (r) => r.paidCents), allocatedCents: agregat('projets.sommeDesEnveloppes', rows) } };
 }
 
 /** Projets standards du budget de vie auxquels un montant est attribué (régime des charges de projet). */
@@ -297,10 +298,10 @@ export function createProjects(socle, h) {
       budgetId: comp.budgetId,
       projectCount: standards.length,
       fundedCount: figs.filter((f) => f.regime).length,
-      allocatedCents: sum(figs, (f) => f.allocationCents ?? 0),
+      allocatedCents: agregat('projets.sommeDesEnveloppes', figs),
       paidCents: sum(figs, (f) => (f.regime ? f.paidCents : 0)),
-      approvedOverrunCents: sum(figs, (f) => f.approvedOverrunCents),
-      sharesCents: sum(figs, (f) => f.sharesCents),
+      approvedOverrunCents: agregat('projets.depassementsDesProjets', figs),
+      sharesCents: agregat('projets.partsDesProjets', figs),
       availableCents: sum(figs, (f) => f.availableCents ?? 0),
       remainingCents: sum(figs, (f) => f.remainingCents ?? 0),
       periodPaidCents: periodOf(state, comp.userId, now) ? sum(figs, (f) => f.periodPaidCents ?? 0) : null,
@@ -308,7 +309,7 @@ export function createProjects(socle, h) {
       deficitCount: figs.filter((f) => f.deficit).length,
       pendingRequests: overruns.filter((x) => x.status === 'pending').map((x) => overrunView(state, x)),
       billable: billable.map((x) => overrunView(state, x)),
-      billableCents: sum(billable, (x) => x.amountCents),
+      billableCents: agregat('projets.facturable', billable),
       nextBillingDate: overruns.filter((x) => x.status === 'approved' && x.billingDate > now).map((x) => x.billingDate).sort()[0] ?? null,
     };
   }

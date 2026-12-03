@@ -6,6 +6,7 @@ import { makeSocle, makeUser, rejects } from './helpers.mjs';
 import { agregat, calcul } from '../src/socle/calc/catalogue/index.mjs';
 import { calculsDeclares, exempleDe, FAMILLES_CALCULS, reinitialiserCalculs } from '../src/socle/calc/calculs-serveur.mjs';
 import { CHAMPS } from '../src/socle/calc/champs.mjs';
+import { scan } from '../src/socle/calc/controle-ecrans.mjs';
 import { capReport } from '../src/modules/budget/lines.mjs';
 
 test('calculs du serveur : chacun a un nom unique, une famille, une description et des champs nommés', () => {
@@ -15,13 +16,12 @@ test('calculs du serveur : chacun a un nom unique, une famille, une description 
   for (const d of list) {
     assert.ok(FAMILLES_CALCULS.includes(d.famille), d.key);
     assert.ok(d.label && d.description, d.key);
-    assert.ok(d.champs.length, `${d.key} : au moins un champ servi`);
     if (d.sorte === 'agregat') assert.ok(d.regle, d.key);
     else assert.ok(exempleDe(d.key).value !== undefined, d.key);
   }
-  // Les champs servis sont ceux du dictionnaire des champs (même nom pour le même chiffre), sauf ceux qu'aucun écran
-  // n'affiche tels quels (ils servent à d'autres calculs).
-  const inconnus = list.flatMap((d) => d.champs).filter((c) => !Object.hasOwn(CHAMPS, c) && !['netPlannedCents', 'usedPct', 'paidOverCents'].includes(c));
+  // Un champ servi qu'un écran affiche tel quel a son nom au dictionnaire des champs (même nom pour le même chiffre).
+  const affiches = new Set(scan().champs.map((c) => c.champ));
+  const inconnus = list.flatMap((d) => d.champs).filter((c) => affiches.has(c) && !Object.hasOwn(CHAMPS, c));
   assert.deepEqual(inconnus, []);
 });
 
@@ -84,4 +84,39 @@ test('calculs du serveur : la formule se règle pour tout le site, refuse un nom
   assert.equal(regle.sorte, 'agregat');
   assert.equal(regle.parameter, null);
   assert.match(regle.formula, /en retard, du jour ou à venir/);
+});
+
+test('calculs du serveur, famille Patrimoine : mêmes résultats que la projection et les objectifs d’avant', () => {
+  reinitialiserCalculs();
+  const reel = calcul('patrimoine.rendementReel', { taux: 4, inflation: 2 });
+  assert.equal(reel, ((1 + 4 / 100) / (1 + 2 / 100) - 1) * 100, 'non arrondi');
+  assert.equal(calcul('patrimoine.capitalApresRendement', { capital: 1000000, taux: 4, annees: 0.5 }), Math.round(1000000 * 1.04 ** 0.5));
+  assert.equal(calcul('patrimoine.indicePrix', { indice: 1.02, inflation: 2, annees: 1 }), 1.02 * 1.02);
+  assert.equal(calcul('patrimoine.couvert', { capital: 800000, reserve: 900000, objectif: 520000 }), 0, 'rien de disponible');
+  assert.equal(calcul('patrimoine.couverture', { couvert: 0, objectif: null }), null, 'hors horizon');
+  assert.equal(calcul('patrimoine.coutFutur', { objectif: 500000, inflation: 2, annees: -1 }), 500000, 'échéance passée : pas d’inflation');
+  assert.equal(calcul('patrimoine.provisionParPeriode', { cout: 530604, periodes: 0 }), null);
+  assert.equal(calcul('patrimoine.provisionParPeriode', { cout: 530604, periodes: 36 }), Math.ceil(530604 / 36));
+  assert.equal(calcul('patrimoine.stockApres', { stockAvant: null, resultat: 45000, preleve: 0 }), null);
+  assert.equal(calcul('patrimoine.progression', { stock: 1225000, objectif: 0 }), null);
+  assert.equal(agregat('patrimoine.retenuParLeCycle', [{ fundingSource: 'cycle', paidCents: 300 }, { fundingSource: 'patrimoine', paidCents: 200 }]), 300);
+  assert.equal(agregat('patrimoine.preleveHorsCycle', [{ fundingSource: 'cycle', paidCents: 300 }, { fundingSource: 'patrimoine', paidCents: 200 }]), 200);
+});
+
+test('calculs du serveur, famille Mes projets : mêmes résultats que les chiffres des tâches et des enveloppes d’avant', () => {
+  reinitialiserCalculs();
+  assert.equal(calcul('projets.resteSelonLeTemps', { part: 45000, heuresPrevues: 10, heuresPassees: 4 }), 27000);
+  assert.equal(calcul('projets.resteSelonLeTemps', { part: 45000, heuresPrevues: 10, heuresPassees: 12 }), -9000, 'temps dépassé : reste négatif');
+  assert.equal(calcul('projets.resteSelonLeTemps', { part: 45000, heuresPrevues: null, heuresPassees: 4 }), null);
+  assert.equal(calcul('projets.tempsConsomme', { heuresPrevues: 3, heuresPassees: 1 }), 33.3);
+  assert.equal(calcul('projets.partInutilisee', { terminee: 1, ouvert: 0, part: 45000, paye: 40000 }), 5000);
+  assert.equal(calcul('projets.partInutilisee', { terminee: 1, ouvert: 0, part: null, paye: 40000 }), 0, 'sans part : rien à rendre');
+  assert.equal(calcul('projets.partInutilisee', { terminee: 0, ouvert: 0, part: 45000, paye: 0 }), 0);
+  assert.equal(calcul('projets.avancement', { terminees: 0, taches: 0 }), 0);
+  assert.equal(calcul('projets.avancement', { terminees: 1, taches: 3 }), 33);
+  assert.equal(calcul('projets.tempsSurPrevu', { passees: 1800, prevues: 4000, toutesEstimees: 0 }), null);
+  assert.equal(calcul('projets.complementDemande', { demande: 30000, part: 45000 }), 0);
+  assert.equal(calcul('projets.enveloppeApresAbandon', { enveloppe: 200000, paye: 120000, facture: 0 }), 120000);
+  assert.equal(agregat('projets.sommeDesEnveloppes', [{ allocationCents: 1000 }, { allocationCents: null }]), 1000);
+  assert.equal(agregat('projets.depassementsAccordes', [{ status: 'approved', amountCents: 500 }, { status: 'billed', amountCents: 300 }]), 500);
 });

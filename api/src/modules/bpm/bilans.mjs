@@ -12,10 +12,10 @@ import { NATURES, NATURE_LABEL } from './natures.mjs';
 import { cents, sum } from './format.mjs';
 import { frozenSavingsTargetOf } from './composition.mjs';
 import { centsInsecables, nombre } from '../../socle/format-chiffres.mjs';
-import { agregat } from '../../socle/calc/catalogue/index.mjs';
+import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
 /** Totaux des bilans, avec ce que les projets ont retenu du patrimoine (cycles clos + prélevé hors cycle). */
-const totauxDesBilans = (t) => ({ ...t, projectsRetainedCents: t.projectsClosedCents + t.withdrawnCents });
+const totauxDesBilans = (t) => ({ ...t, projectsRetainedCents: calcul('patrimoine.retenuParLesProjets', { projetsClos: t.projectsClosedCents, preleve: t.withdrawnCents }) });
 
 export const BILAN_VERSION = 1;
 const RESULT = 'bpm.resultatPeriode';
@@ -73,19 +73,19 @@ export function createBilans(socle, h, reads) {
           budgetId: pb.id,
           coreProjectId: pb.coreProjectId,
           name: core?.title ?? pb.name,
-          paidCents: sum(ls, (l) => l.direction === 'income' ? -l.realizedCents : l.realizedCents),
+          paidCents: agregat('projets.depenseNette', ls),
           paymentCount: ls.length,
           allocationCents: Number.isInteger(pb.allocationCents) ? pb.allocationCents : null,
           allocationDate: pb.allocationDate ?? null,
           allocatedInPeriod: source === (pb.fundingSource ?? 'cycle') && within(pb.allocationDate, period),
-          paidToDateCents: sum((source === 'patrimoine' ? drawnToDate : toDate).filter((l) => l.budgetId === pb.id), (l) => l.direction === 'income' ? -l.realizedCents : l.realizedCents),
+          paidToDateCents: agregat('projets.depenseNette', (source === 'patrimoine' ? drawnToDate : toDate).filter((l) => l.budgetId === pb.id)),
         };
       }))
       .filter((p) => p.paidCents !== 0 || p.allocatedInPeriod)
       .sort((x, y) => y.paidCents - x.paidCents);
     // Retenu sur le résultat du cycle (projets du cycle) ; prélevé directement sur le patrimoine (projets hors cycle).
-    const projectsCents = sum(projects.filter((p) => p.fundingSource === 'cycle'), (p) => p.paidCents);
-    const withdrawnCents = sum(projects.filter((p) => p.fundingSource === 'patrimoine'), (p) => p.paidCents);
+    const projectsCents = agregat('patrimoine.retenuParLeCycle', projects);
+    const withdrawnCents = agregat('patrimoine.preleveHorsCycle', projects);
 
     // Postes : les cinq qui ont le plus dépensé (hors projets), puis les plafonds dépassés.
     const byCenter = new Map();
@@ -131,7 +131,7 @@ export function createBilans(socle, h, reads) {
     }
     const decisions = {
       sharesGranted: granted.size,
-      sharesGrantedCents: sum([...granted.values()], (c) => c),
+      sharesGrantedCents: agregat('projets.parts', [...granted.values()]),
       sharesRefused: requests.filter((r) => r.status === 'refused').length,
       overrunsApproved: overruns.filter((o) => ['approved', 'billed'].includes(o.status) && within(o.decidedAt, period)).length,
       overrunsApprovedCents: sum(overruns.filter((o) => ['approved', 'billed'].includes(o.status) && within(o.decidedAt, period)), (o) => o.amountCents),
@@ -143,15 +143,15 @@ export function createBilans(socle, h, reads) {
     const stockBeforeCents = closure?.stockBeforeCents ?? fig('bpm.patrimoineConstitue');
     const capitalizedCents = closure ? closure.resultCents : null;
     const flowCents = closure ? closure.resultCents : resultCents;
-    const stockAfterCents = stockBeforeCents === null || flowCents === null ? null : stockBeforeCents + flowCents - withdrawnCents;
+    const stockAfterCents = calcul('patrimoine.stockApres', { stockAvant: stockBeforeCents, resultat: flowCents, preleve: withdrawnCents });
     const objectiveCents = pat?.objectiveCents ?? null;
     const patrimoine = {
       stockBeforeCents,
       capitalizedCents,
       stockAfterCents,
       objectiveCents,
-      progressBeforePct: objectiveCents ? pct(stockBeforeCents ?? 0, objectiveCents) : null,
-      progressAfterPct: objectiveCents && stockAfterCents !== null ? pct(stockAfterCents, objectiveCents) : null,
+      progressBeforePct: calcul('patrimoine.progression', { stock: stockBeforeCents ?? 0, objectif: objectiveCents }),
+      progressAfterPct: calcul('patrimoine.progression', { stock: stockAfterCents, objectif: objectiveCents }),
       // Sans les projets de la vie du cycle, le résultat versé aurait été plus élevé de ce montant.
       projectsCents,
       // Dépenses des projets hors cycle, prélevées directement sur le patrimoine pendant la période.
@@ -281,8 +281,8 @@ export function createBilans(socle, h, reads) {
       const f = build(ctx, period);
       const { cycle } = h.requireComposition(socle.stateOf(ctx), ctx);
       const p = f.patrimoine;
-      const patrimoine = { ...p, capitalizedCents: resultCents, stockAfterCents: p.stockBeforeCents === null ? null : p.stockBeforeCents + resultCents - (p.withdrawnCents ?? 0) };
-      if (p.objectiveCents && patrimoine.stockAfterCents !== null) patrimoine.progressAfterPct = pct(patrimoine.stockAfterCents, p.objectiveCents);
+      const patrimoine = { ...p, capitalizedCents: resultCents, stockAfterCents: calcul('patrimoine.stockApres', { stockAvant: p.stockBeforeCents, resultat: resultCents, preleve: p.withdrawnCents ?? 0 }) };
+      if (p.objectiveCents && patrimoine.stockAfterCents !== null) patrimoine.progressAfterPct = calcul('patrimoine.progression', { stock: patrimoine.stockAfterCents, objectif: p.objectiveCents });
       const facts = { ...f, patrimoine };
       return { ...facts, highlights: highlightsOf(facts, { closed: h.closuresOf(socle.stateOf(ctx), cycle?.id), closure: { id: null, resultCents }, status: 'closed' }) };
     },
@@ -306,11 +306,11 @@ export function createBilans(socle, h, reads) {
         bilans: bilans.map(summaryOf),
         totals: totauxDesBilans({
           closedCount: closed.length,
-          capitalizedCents: sum(closed, (x) => x.patrimoine.capitalizedCents ?? 0),
+          capitalizedCents: agregat('patrimoine.verseDesCyclesClos', closed),
           // Les dépenses des projets déjà passées par des cycles clos : ce qu'elles ont retenu du patrimoine.
-          projectsClosedCents: sum(closed, (x) => x.patrimoine.projectsCents),
+          projectsClosedCents: agregat('patrimoine.projetsDesCyclesClos', closed),
           // Les dépenses des projets hors cycle, prélevées sur le patrimoine (toutes périodes lues).
-          withdrawnCents: sum(bilans, (x) => x.patrimoine.withdrawnCents ?? 0),
+          withdrawnCents: agregat('patrimoine.preleveDesBilans', bilans),
         }),
         projects: [...ledger.values()].filter((r) => r.cycles.length || r.allocationCents !== null).sort((x, y) => y.closedCents + y.provisionalCents - (x.closedCents + x.provisionalCents)),
       };

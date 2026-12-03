@@ -2,5 +2,8 @@
 // `agregat` d'ici : toutes les familles sont alors déclarées avant leur premier appel et avant leur inscription comme
 // paramètres administrés.
 import './budget.mjs';
+import './patrimoine.mjs';
+import './projets.mjs';
+import './cycle.mjs';
 
-export { agregat, calcul } from '../calculs-serveur.mjs';
+export { agregat, calcul, calculsDeclares } from '../calculs-serveur.mjs';

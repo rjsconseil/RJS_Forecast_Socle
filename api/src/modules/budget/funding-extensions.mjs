@@ -6,6 +6,7 @@ import { objectsWith } from '../../socle/indexes.mjs';
 import { CADENCE_LABEL } from './recurrence.mjs';
 import { fmt, inRegime, standardOfProject, sharesOf, returnsOf, requestsOf, openRequest, isAbandoned, abandonedRefusal, isValidatedCharge, fundingFigures } from './funding-rules.mjs';
 import { pendingFor } from './funding.mjs';
+import { calcul } from '../../socle/calc/catalogue/index.mjs';
 
 /** Crée le revenu de retour d'une tâche dans le budget de vie (ponctuel ou récurrent), dans la transaction. */
 export function triggerReturn(tx, socle, b, task, ret) {
@@ -86,7 +87,7 @@ export const fundingExtensions = {
           share === null
             ? `« ${title} » n’a pas encore de part de l’enveloppe : accordez-lui au moins ${fmt(needed)} pour régler cette dépense.`
             : `« ${title} » : part de ${fmt(share)}, déjà ${fmt(taskPaid)} réglés ; ce règlement de ${fmt(amountCents)} la dépasserait de ${fmt(needed - share)}. Portez sa part à ${fmt(needed)} pour le régler.`,
-          { reason: 'task-share', field: 'taskId', budgetId, budgetRevision: b.revision, taskId, taskTitle: title, shareCents: share, paidCents: taskPaid, amountCents, neededCents: needed, availableCents: sfig.availableCents, grantOverrunCents: Math.max(0, needed - (share ?? 0) - sfig.availableCents), ...pendingFor(state, sfig, taskId, needed) },
+          { reason: 'task-share', field: 'taskId', budgetId, budgetRevision: b.revision, taskId, taskTitle: title, shareCents: share, paidCents: taskPaid, amountCents, neededCents: needed, availableCents: sfig.availableCents, grantOverrunCents: calcul('projets.depassementDeLAccord', { besoin: needed, part: share, disponible: sfig.availableCents }), ...pendingFor(state, sfig, taskId, needed) },
         );
       }
     }

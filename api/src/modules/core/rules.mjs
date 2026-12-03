@@ -1,6 +1,7 @@
 // Noyau transverse : règles pures des tâches et des projets (états, complétude, temps).
 // Aucune donnée financière ici : ni montant, ni type de Budget.
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
+import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
 export const TASK_STATUSES = ['todo', 'blocked', 'doing', 'done'];
 
@@ -51,7 +52,7 @@ export function deriveProjectStatus(statuses) {
 export function completionPercent(statuses) {
   if (statuses.length === 0) return 0;
   const done = statuses.filter((s) => s === 'done').length;
-  return Math.round((done / statuses.length) * 100);
+  return calcul('projets.avancement', { terminees: done, taches: statuses.length });
 }
 
 // Les heures sont manipulées en centièmes entiers pour des sommes exactes,
@@ -61,15 +62,14 @@ const fromCents = (c) => c / 100;
 
 export function timeAggregates(tasks) {
   let plannedCents = 0;
-  let spentCents = 0;
   let estimated = 0;
   for (const t of tasks) {
     if (t.plannedHours !== null && t.plannedHours !== undefined) {
       plannedCents += toCents(t.plannedHours);
       estimated += 1;
     }
-    spentCents += toCents(t.spentHours ?? 0);
   }
+  const spentCents = agregat('projets.heuresPassees', tasks);
   const total = tasks.length;
   return {
     taskCount: total,
@@ -79,8 +79,7 @@ export function timeAggregates(tasks) {
     plannedIsPartial: total - estimated > 0,
     spentHoursTotal: fromCents(spentCents),
     // Rapport d'usage du temps prévu : information, jamais source d'un état.
-    spentToPlannedPercent:
-      total > 0 && estimated === total && plannedCents > 0 ? Math.round((spentCents / plannedCents) * 100) : null,
+    spentToPlannedPercent: calcul('projets.tempsSurPrevu', { passees: spentCents, prevues: plannedCents, toutesEstimees: total > 0 && estimated === total ? 1 : 0 }),
   };
 }
 

@@ -1,4 +1,4 @@
-import { applyFormats, cents, dateHeure, eurosAbreges, FORMATS_ORIGINE, moisAnnee, percentText, shortDate } from './format';
+import { applyFormats, cents, dateHeure, eurosAbreges, figureValue, FORMATS_ORIGINE, moisAnnee, percentText, shortDate } from './format';
 
 describe('formats réglables du site', () => {
   afterEach(() => applyFormats(FORMATS_ORIGINE));
@@ -22,5 +22,14 @@ describe('formats réglables du site', () => {
     expect(shortDate('2026-11-03')).toBe('03/11/2026');
     expect(cents(123450)).toBe('1234.50 €');
     expect(percentText(20.53)).toBe('20.5 %');
+  });
+});
+
+describe('valeur d’un calcul selon son unité', () => {
+  it('écrit les euros, les pourcentages, les heures et les nombres sans unité', () => {
+    expect(figureValue(null, 'EUR')).toBe('Inconnu');
+    expect(figureValue(12.5, 'h')).toBe('12,5 h');
+    expect(figureValue(1.0404, 'nombre')).toBe('1,0404');
+    expect(figureValue(3, 'nombre')).toBe('3');
   });
 });

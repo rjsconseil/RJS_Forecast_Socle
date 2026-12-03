@@ -122,6 +122,9 @@ export function euros(value: number | null | undefined, style?: AmountStyle): st
 export function figureValue(value: number | null | undefined, unit: string, style?: AmountStyle): string {
   if (value === null || value === undefined) return 'Inconnu';
   if (unit === '%') return percentText(value);
+  // Calculs du serveur (Réglages › Calculs de base) : heures et nombres sans unité (indices, compteurs).
+  if (unit === 'h') return hours(value);
+  if (unit === 'nombre') return formatNumber(value, 4, 0);
   return euros(value, style);
 }
 
