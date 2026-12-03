@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : plus aucune couleur en dur — 3 décembre 2026
+
+Évolution en **mode socle**, clôture de la correction « couleurs en dur → jetons ».
+- Plafond du contrôle des couleurs abaissé de 100 à **0** : toute couleur d'un écran passe par un jeton (palette du
+  site, réglable dans Réglages › Paramètres du site › Palette du site). Une nouvelle couleur s'ajoute à la palette.
+
 ## Sections (application) : couleurs des écrans par la palette du site — 3 décembre 2026
 
 Évolution en **mode section**, suite de la palette du site (PR socle précédente).
