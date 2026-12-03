@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Api, CentsPipe } from '../../../platform/grand-noyau';
+import { Api, CentsPipe, FigureLabelPipe } from '../../../platform/grand-noyau';
 import { bpmLoader } from '../../../astra/cadre';
 import { entreeCycles } from '../fonctionnalites/entree';
 
@@ -10,7 +10,7 @@ import { entreeCycles } from '../fonctionnalites/entree';
 @Component({
   selector: 'cycles-accueil',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CentsPipe],
+  imports: [FigureLabelPipe, CentsPipe],
   templateUrl: './accueil.page.html',
   styleUrl: './accueil.page.scss',
 })

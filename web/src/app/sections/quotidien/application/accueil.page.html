@@ -16,10 +16,10 @@
       @if (d.entree; as e) {
         <p class="aa-intro">{{ d.cycle.label }} · {{ e.mouvements.length }} mouvement(s) du budget de vie.</p>
         <dl class="aa-chiffres">
-          <div><dt>Reçu</dt><dd>{{ e.recuCents | cents }}</dd></div>
-          <div><dt>Payé</dt><dd>{{ e.payeCents | cents }}</dd></div>
-          <div><dt>À recevoir</dt><dd>{{ e.aRecevoirCents | cents }}</dd></div>
-          <div><dt>À payer</dt><dd>{{ e.aPayerCents | cents }}</dd></div>
+          <div><dt>{{ 'champ.recuCents' | chiffre }}</dt><dd>{{ e.recuCents | cents }}</dd></div>
+          <div><dt>{{ 'champ.payeCents' | chiffre }}</dt><dd>{{ e.payeCents | cents }}</dd></div>
+          <div><dt>{{ 'champ.aRecevoirCents' | chiffre }}</dt><dd>{{ e.aRecevoirCents | cents }}</dd></div>
+          <div><dt>{{ 'champ.aPayerCents' | chiffre }}</dt><dd>{{ e.aPayerCents | cents }}</dd></div>
         </dl>
         <p class="aa-note">Emploi du temps : à brancher (lecture du calendrier par le grand noyau).</p>
       } @else {
