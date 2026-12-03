@@ -94,7 +94,7 @@ export interface BilanProjectLedger {
 export interface BpmBilans {
   context: BpmContextInfo;
   bilans: BilanSummary[];
-  totals: { closedCount: number; capitalizedCents: number; projectsClosedCents: number; withdrawnCents: number };
+  totals: { closedCount: number; capitalizedCents: number; projectsClosedCents: number; withdrawnCents: number; projectsRetainedCents: number };
   projects: BilanProjectLedger[];
 }
 

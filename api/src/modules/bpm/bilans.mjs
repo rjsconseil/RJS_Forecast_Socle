@@ -12,6 +12,9 @@ import { NATURES, NATURE_LABEL } from './natures.mjs';
 import { cents, sum } from './format.mjs';
 import { frozenSavingsTargetOf } from './composition.mjs';
 
+/** Totaux des bilans, avec ce que les projets ont retenu du patrimoine (cycles clos + prélevé hors cycle). */
+const totauxDesBilans = (t) => ({ ...t, projectsRetainedCents: t.projectsClosedCents + t.withdrawnCents });
+
 export const BILAN_VERSION = 1;
 const RESULT = 'bpm.resultatPeriode';
 const FIGURES = ['bpm.revenus', 'bpm.charges', 'bpm.chargesProjets', RESULT, 'bpm.tauxEpargne', 'bpm.resultatPrevu', 'bpm.patrimoineConstitue'];
@@ -299,14 +302,14 @@ export function createBilans(socle, h, reads) {
       return {
         context: reads.contextOf(reads.base(ctx)),
         bilans: bilans.map(summaryOf),
-        totals: {
+        totals: totauxDesBilans({
           closedCount: closed.length,
           capitalizedCents: sum(closed, (x) => x.patrimoine.capitalizedCents ?? 0),
           // Les dépenses des projets déjà passées par des cycles clos : ce qu'elles ont retenu du patrimoine.
           projectsClosedCents: sum(closed, (x) => x.patrimoine.projectsCents),
           // Les dépenses des projets hors cycle, prélevées sur le patrimoine (toutes périodes lues).
           withdrawnCents: sum(bilans, (x) => x.patrimoine.withdrawnCents ?? 0),
-        },
+        }),
         projects: [...ledger.values()].filter((r) => r.cycles.length || r.allocationCents !== null).sort((x, y) => y.closedCents + y.provisionalCents - (x.closedCents + x.provisionalCents)),
       };
     },

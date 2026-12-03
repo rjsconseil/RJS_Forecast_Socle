@@ -247,7 +247,7 @@ export function createOutlookReads(socle, h, kit) {
     const extraCents = q.extra !== undefined && q.extra !== '' ? queryMoney('extra', q.extra, { signed: true }) : 0;
     const run = (contribution) => socle.modules.patrimoine.project({ startCents: hy.startCents, startYear, horizonYears: hy.horizonYears, ratePct: hy.ratePct, inflationPct: hy.inflationPct, contributionCents: contribution, perYear: hy.perYear, goals, timeline });
     const result = run(hy.contributionCents + extraCents);
-    const out = { context: contextOf(b), hypotheses: { ...hy, extraCents }, label: 'Estimation', ...result };
+    const out = { context: contextOf(b), hypotheses: { ...hy, extraCents, proposedContributionCents: (hy.contributionCents ?? 0) + extraCents }, label: 'Estimation', ...result };
     if (extraCents) {
       const baseline = run(hy.contributionCents);
       out.baseline = { rows: baseline.rows, keyFigures: baseline.keyFigures };

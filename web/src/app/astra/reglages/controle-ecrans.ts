@@ -7,19 +7,19 @@ export const nomDeLEcran = (e: Pick<EcranControle, 'titre' | 'composant'>) => e.
 
 const plie = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-/** Écrans et champs bruts qui répondent à la recherche ; les écrans qui calculent eux-mêmes viennent d'abord. */
+/** Écrans et champs du dictionnaire qui répondent à la recherche ; les écrans qui calculent eux-mêmes viennent d'abord. */
 export function controleFiltre(c: ControleEcrans | null, recherche: string) {
   if (!c) return { ecrans: [] as EcranControle[], champs: [] as ChampBrut[] };
   const q = plie(recherche.trim());
   const noms = new Map(c.ecrans.map((e) => [e.composant, nomDeLEcran(e)]));
   const ecrans = q ? c.ecrans.filter((e) => plie(`${nomDeLEcran(e)} ${e.composant} ${e.fichier}`).includes(q)) : c.ecrans;
-  const champs = q ? c.champs.filter((f) => plie(`${f.champ} ${f.ecrans.map((n) => noms.get(n) ?? n).join(' ')}`).includes(q)) : c.champs;
+  const champs = q ? c.champs.filter((f) => plie(`${f.nom ?? ''} ${f.champ} ${f.natureLabel} ${f.calculs.join(' ')} ${f.ecrans.map((n) => noms.get(n) ?? n).join(' ')}`).includes(q)) : c.champs;
   return { ecrans, champs };
 }
 
 /**
- * Réglages › Calculs de base, bas de page : d'où vient chaque chiffre affiché par le site. Les champs bruts (fournis
- * par le serveur, affichés tels quels) et, écran par écran, la part des chiffres lus tels quels ou tirés du registre
+ * Réglages › Calculs de base, bas de page : d'où vient chaque chiffre affiché par le site. Le dictionnaire des champs
+ * (chaque chiffre affiché tel quel, son nom et sa source : calcul de base, calcul du serveur, saisie) et, écran par écran, la part des chiffres lus tels quels ou tirés du registre
  * face à ceux que l'écran calcule lui-même. Relevé automatique des sources du site.
  */
 @Component({
@@ -28,16 +28,26 @@ export function controleFiltre(c: ControleEcrans | null, recherche: string) {
   imports: [PercentPipe],
   template: `
     @let f = filtre();
-    <h3 class="astra-param-famille" id="champs-bruts">Champs bruts affichés tels quels ({{ f.champs.length }})</h3>
-    <p class="astra-controle-lead">Chaque champ fourni par le serveur qu’un écran affiche sans calcul, avec le nombre de fois où le site l’affiche et les écrans qui le montrent.</p>
+    <h3 class="astra-param-famille" id="dictionnaire-des-champs">Dictionnaire des champs ({{ f.champs.length }})</h3>
+    <p class="astra-controle-lead">Chaque chiffre que le site affiche tel quel, avec son nom et sa source, retrouvée dans le code : un calcul de base
+      du registre, un calcul du serveur (le fichier et la ligne qui le font), une saisie, ou une valeur de l’écran qui reprend un chiffre déjà nommé.</p>
     @if (f.champs.length) {
       <div class="astra-historique-scroll">
-        <table class="astra-historique-table astra-controle-table" aria-label="Champs bruts affichés tels quels">
-          <thead><tr><th scope="col">Champ</th><th scope="col">Affiché</th><th scope="col">Écrans</th></tr></thead>
+        <table class="astra-historique-table astra-controle-table" aria-label="Dictionnaire des champs">
+          <thead><tr><th scope="col">Nom</th><th scope="col">Source</th><th scope="col">Affiché</th><th scope="col">Écrans</th></tr></thead>
           <tbody>
             @for (c of f.champs; track c.champ) {
-              <tr>
-                <td><code>{{ c.champ }}</code></td>
+              <tr [attr.data-state]="!c.nom || c.nature === 'inconnue' ? 'warning' : null" [attr.data-champ]="c.champ">
+                <td><strong>{{ c.nom ?? 'Sans nom' }}</strong><small><code>{{ c.champ }}</code></small></td>
+                <td>
+                  <span class="astra-champ-nature" [attr.data-nature]="c.nature">{{ c.natureLabel }}</span>
+                  @if (c.calculs.length) { <small>Reprend {{ c.calculs.join(', ') }}</small> }
+                  @if (c.definitions.length) {
+                    <details class="astra-controle-details"><summary>{{ c.definitions.length }} ligne(s) de code</summary>
+                      <ul>@for (d of c.definitions; track $index) { <li><code>{{ d.expression }}</code><small>{{ d.fichier }}:{{ d.ligne }}</small></li> }</ul>
+                    </details>
+                  }
+                </td>
                 <td>{{ c.occurrences }} fois</td>
                 <td>
                   @if (c.ecrans.length === 1) { {{ nom(c.ecrans[0]) }} }
@@ -52,7 +62,7 @@ export function controleFiltre(c: ControleEcrans | null, recherche: string) {
           </tbody>
         </table>
       </div>
-    } @else { <p class="muted">Aucun champ brut ne correspond à ta recherche.</p> }
+    } @else { <p class="muted">Aucun champ ne correspond à ta recherche.</p> }
 
     <h3 class="astra-param-famille" id="controle-ecrans">Contrôle des écrans ({{ f.ecrans.length }})</h3>
     <p class="astra-controle-lead">Un écran est conforme quand il affiche ses chiffres tels que le serveur ou le registre les donne, sans les calculer lui-même.

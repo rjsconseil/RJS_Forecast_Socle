@@ -205,10 +205,11 @@ try {
     check(/\d+ occurrences?|Aucune occurrence/.test(await first.locator('details.astra-calcul-where summary').textContent()), 'Calculs de base : nombre d’occurrences absent');
     check(!(await first.locator('details.astra-calcul-where').evaluate(d => d.open)), 'Calculs de base : pages des occurrences dépliées d’emblée');
     check(await page.locator('astra-calcul-de-base').filter({ hasText: 'Aucune occurrence' }).count() + await page.locator('astra-calcul-de-base').filter({ hasText: /\b1 occurrence\b/ }).count() >= 1, 'Calculs de base : les calculs repris moins de deux fois manquent');
-    // Champs bruts et contrôle des écrans, relevés dans les sources du site, en bas de page.
+    // Dictionnaire des champs et contrôle des écrans, relevés dans les sources du site, en bas de page.
     await page.locator('table[aria-label="Contrôle des écrans"] tbody tr').first().waitFor();
     check(await page.locator('table[aria-label="Contrôle des écrans"] tbody tr').count() >= 20, 'Calculs de base : contrôle des écrans incomplet');
-    check(await page.locator('table[aria-label="Champs bruts affichés tels quels"] tbody tr').count() >= 20, 'Calculs de base : champs bruts absents');
+    check(await page.locator('table[aria-label="Dictionnaire des champs"] tbody tr').count() >= 100, 'Calculs de base : dictionnaire des champs absent');
+    check(await page.locator('table[aria-label="Dictionnaire des champs"] tr[data-state="warning"]').count() === 0, 'Calculs de base : un champ affiché sans nom ou sans source');
     check(/\d+(,\d)?\s?%/.test(await page.locator('.astra-kpi', { hasText: 'Conformité des écrans' }).locator('strong').textContent()), 'Calculs de base : conformité des écrans absente');
     await page.locator('#calculs-recherche').fill('zzz-introuvable');
     check(await page.locator('astra-calcul-de-base').count() === 0, 'Calculs de base : la recherche ne filtre pas');

@@ -452,7 +452,7 @@
     td small { display: block; color: var(--bpm-muted); font-size: 12px; }
     tbody tr:last-child td { border-bottom: 0; }
   }
-  // Calculs de base, bas de page : champs bruts et contrôle des écrans.
+  // Calculs de base, bas de page : dictionnaire des champs et contrôle des écrans.
   .astra-controle { display: grid; gap: 12px; min-width: 0; margin-top: 12px; }
   astra-controle-ecrans { display: grid; gap: 12px; min-width: 0; }
   .astra-controle-lead { margin: 0; max-width: 860px; color: var(--bpm-muted); font-size: 13px; line-height: 1.5; }
@@ -465,6 +465,11 @@
   }
   // Plus précis que les tableaux des écrans (en-têtes coupés) : ici les en-têtes sont courts et restent entiers.
   .astra-reglages-page .astra-controle-table:has(> thead) th { hyphens: none; white-space: nowrap; }
+  // Dictionnaire des champs : la source de chaque chiffre, en pastille (le registre en couleur de lien).
+  .astra-champ-nature { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--astra-wash); color: var(--bpm-text); font-size: 12px; font-weight: 600;
+    &[data-nature='registre'] { color: var(--astra-link); }
+    &[data-nature='inconnue'] { color: var(--status-warning); }
+  }
   .astra-controle-details {
     summary { cursor: pointer; color: var(--astra-link); font-weight: 600; white-space: nowrap; }
     ul { display: grid; gap: 6px; margin: 6px 0 0; padding-left: 16px; }

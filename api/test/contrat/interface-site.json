@@ -185,8 +185,13 @@
     },
     "ChampBrut": {
       "type": [
+        "calculs: string[]",
         "champ: string",
+        "definitions: { fichier: string; ligne: number; expression: string; }[]",
         "ecrans: string[]",
+        "nature: \"registre\" | \"serveur\" | \"site\" | \"saisi\" | \"ecran\" | \"inconnue\"",
+        "natureLabel: string",
+        "nom: string | null",
         "occurrences: number"
       ]
     },
@@ -237,7 +242,7 @@
         "champs: ChampBrut[]",
         "ecrans: EcranControle[]",
         "formats: string[]",
-        "totaux: { ecrans: number; ecransConformes: number; affichages: number; registre: number; bruts: number; calculs: number; sansFormat: number; conformite: number; champs: number; }"
+        "totaux: { ecrans: number; ecransConformes: number; affichages: number; registre: number; bruts: number; calculs: number; sansFormat: number; conformite: number; champs: number; nommes: number; couverture: number; champsSansNom: number; champsSansSource: number; parNature: Record<string, number>; }"
       ]
     },
     "CoreProject": {

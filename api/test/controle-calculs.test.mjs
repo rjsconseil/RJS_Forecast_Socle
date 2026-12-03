@@ -67,3 +67,22 @@ test('contrôle des calculs : servi par l’API pour Réglages › Calculs de ba
   assert.equal(scan('/nulle-part'), null, 'sans les sources du site, pas de rapport');
   assert.ok(r.champs.length > 0 && r.champs.every((c) => c.occurrences >= 1 && c.ecrans.length >= 1));
 });
+
+test('dictionnaire des champs : chaque chiffre affiché tel quel a un nom et une source retrouvée dans le code', () => {
+  const report = scan();
+  assert.equal(report.totaux.champsSansNom, 0);
+  assert.equal(report.totaux.champsSansSource, 0);
+  const paye = report.champs.find((c) => c.champ === 'paidCents');
+  assert.equal(paye.nom, 'Payé');
+  assert.equal(paye.nature, 'registre');
+  assert.ok(paye.calculs.includes('bpm.charges'));
+  assert.ok(paye.definitions[0].fichier.startsWith('api/src/') && paye.definitions[0].ligne > 0);
+  assert.equal(report.champs.find((c) => c.champ === 'capCents').nature, 'saisi');
+  assert.ok(report.totaux.couverture >= 95, `sources nommées : ${report.totaux.couverture} %`);
+  assert.equal(report.totaux.nommes <= report.totaux.affichages, true);
+  // Un champ nouveau sans nom, ou sans source, fait échouer la vérification.
+  const sansNom = { ...report, champs: [...report.champs, { champ: 'nouveauCents', nom: null, nature: 'serveur', occurrences: 1, ecrans: ['X'] }] };
+  assert.match(verify(sansNom).problems.join(' '), /sans nom : nouveauCents/);
+  const sansSource = { ...report, champs: [...report.champs, { champ: 'mystereCents', nom: 'Mystère', nature: 'inconnue', occurrences: 1, ecrans: ['X'] }] };
+  assert.match(verify(sansSource).problems.join(' '), /source est introuvable : mystereCents/);
+});
