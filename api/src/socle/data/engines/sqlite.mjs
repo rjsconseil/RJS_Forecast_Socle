@@ -19,7 +19,7 @@ import { basename, dirname, join } from 'node:path';
 import { DomainError } from '../../errors.mjs';
 import { acquireLock, releaseLock } from './lock.mjs';
 import { JsonFilesEngine } from './json-files.mjs';
-import { JOURNAL_WINDOW, partitionOf, q, SECTIONS, SYSTEM_PARTITION, sectionPrefixOfTable, tableOf } from './tables.mjs';
+import { JOURNAL_WINDOW, partitionOf, q, relocationsOf, SECTIONS, SYSTEM_PARTITION, sectionPrefixOfTable, tableOf } from './tables.mjs';
 
 /** La base d'un stockage : `store.json` (nom historique) ou `store.sqlite` désignent `store.sqlite`. */
 export const sqlitePathOf = (path) => (path.endsWith('.json') ? path.slice(0, -5) + '.sqlite' : path);
@@ -94,6 +94,31 @@ function upgrade(db) {
     throw err;
   }
   return { at: new Date().toISOString(), partitions: users.size + 1, fromRevision: revision };
+}
+
+/**
+ * Collections qui ont changé de section : leur table est renommée (ex. SY_parameters → REG_parameters) et SY_tables
+ * suit, dans une seule transaction. Rien n'est copié ni effacé ; une table d'arrivée déjà présente arrête tout.
+ */
+function relocate(db) {
+  const moves = relocationsOf(tablesOf(db));
+  if (!moves.length) return null;
+  const exists = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    for (const m of moves) {
+      if (exists.get(m.to)) throw new DomainError('PERSISTENCE_UNAVAILABLE', `Déplacement de « ${m.collection} » : la table ${m.to} existe déjà. Rien n'a été déplacé.`, m);
+      db.exec(`ALTER TABLE ${q(m.from)} RENAME TO ${q(m.to)};
+        DROP INDEX IF EXISTS ${q(m.from + '_user')};
+        CREATE INDEX IF NOT EXISTS ${q(m.to + '_user')} ON ${q(m.to)} (user_id);`);
+      db.prepare('UPDATE SY_tables SET table_name = ?, section = ? WHERE collection = ?').run(m.to, m.section, m.collection);
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    try { db.exec('ROLLBACK'); } catch { /* déjà close */ }
+    throw err;
+  }
+  return { at: new Date().toISOString(), tables: moves.map(({ collection, from, to }) => ({ collection, from, to })) };
 }
 
 /** Lecture d'une partition : ses objets, la fin de son journal, sa révision ; les valeurs du socle pour la partition système. */
@@ -222,6 +247,7 @@ export class SqliteEngine {
     this.db = null;
     this.imported = null;
     this.upgraded = null;
+    this.relocated = null;
   }
 
   get sync() { return true; }
@@ -231,6 +257,7 @@ export class SqliteEngine {
     if (!existsSync(this.dbPath)) this.imported = await importJson(this.dbPath);
     this.db = connect(this.dbPath);
     this.upgraded = upgrade(this.db);
+    this.relocated = relocate(this.db);
   }
 
   /** Version du schéma logique enregistrée ; `null` pour une base vide. */
@@ -310,6 +337,7 @@ export class SqliteEngine {
       files: { base: basename(this.dbPath), journal: 'SY_journal', partitions: 'SY_partitions', ...tables },
       ...(this.imported ? { importedFromJson: this.imported } : {}),
       ...(this.upgraded ? { partitionedAt: this.upgraded } : {}),
+      ...(this.relocated ? { relocated: this.relocated } : {}),
     };
   }
 }

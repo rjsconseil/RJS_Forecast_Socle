@@ -9,7 +9,7 @@
 // - une partition se lit en un seul aller-retour (UNION ALL de ses tables).
 // Connexion : `SOCLE_PG_URL` (ex. postgres://user@host:5432/base) ; pilote `pg`, chargé seulement si ce moteur est choisi.
 import { DomainError } from '../../errors.mjs';
-import { JOURNAL_WINDOW, q, SECTIONS, SYSTEM_PARTITION, sectionPrefixOfTable, tableOf } from './tables.mjs';
+import { JOURNAL_WINDOW, q, relocationsOf, SECTIONS, SYSTEM_PARTITION, sectionPrefixOfTable, tableOf } from './tables.mjs';
 
 const PARTITION_SCALARS = new Set(['revision', 'updatedAt']);
 const conflict = (message, details) => new DomainError('PERSISTENCE_CONFLICT', message, details);
@@ -35,6 +35,7 @@ export class SgbdEngine {
     this.url = url;
     this.pool = null;
     this.tables = new Map();
+    this.relocated = null;
     /** Tests seulement : appelé entre la lecture de la révision et celle des objets d'une partition. */
     this.afterRevisionRead = /** @type {null | ((key: string) => Promise<void>)} */ (null);
   }
@@ -68,7 +69,9 @@ export class SgbdEngine {
     try {
       await this.pool.query(BASE_SCHEMA);
       await this.#loadTables();
+      if (relocationsOf(this.tables).length) await this.#relocate();
     } catch (err) {
+      if (err instanceof DomainError) { await this.close(); throw err; }
       await this.close();
       throw new DomainError('DATA_ENGINE_UNAVAILABLE', `Moteur PostgreSQL injoignable : ${err.message}`, { principle: 'P5', engine: SgbdEngine.id });
     }
@@ -77,6 +80,37 @@ export class SgbdEngine {
   async #loadTables() {
     const { rows } = await this.pool.query('SELECT collection, table_name FROM "SY_tables" ORDER BY ord');
     this.tables = new Map(rows.map((r) => [r.collection, r.table_name]));
+  }
+
+  /**
+   * Collections qui ont changé de section : table renommée (ex. SY_parameters → REG_parameters) et SY_tables mis à jour,
+   * dans une transaction sous verrou (plusieurs serveurs peuvent ouvrir la base en même temps : le second ne trouve
+   * plus rien à déplacer). Rien n'est copié ni effacé ; une table d'arrivée déjà présente arrête tout.
+   */
+  async #relocate() {
+    const client = await this.pool.connect();
+    const moved = [];
+    try {
+      await client.query('BEGIN');
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('SY_tables'))");
+      const { rows } = await client.query('SELECT collection, table_name FROM "SY_tables" ORDER BY ord');
+      for (const m of relocationsOf(new Map(rows.map((r) => [r.collection, r.table_name])))) {
+        const { rows: found } = await client.query('SELECT to_regclass($1) AS t', [q(m.to)]);
+        if (found[0].t) throw new DomainError('PERSISTENCE_UNAVAILABLE', `Déplacement de « ${m.collection} » : la table ${m.to} existe déjà. Rien n'a été déplacé.`, m);
+        await client.query(`ALTER TABLE ${q(m.from)} RENAME TO ${q(m.to)}`);
+        await client.query(`ALTER INDEX IF EXISTS ${q(m.from + '_user')} RENAME TO ${q(m.to + '_user')}`);
+        await client.query('UPDATE "SY_tables" SET table_name = $1, section = $2 WHERE collection = $3', [m.to, m.section, m.collection]);
+        moved.push({ collection: m.collection, from: m.from, to: m.to });
+      }
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+    if (moved.length) this.relocated = { at: new Date().toISOString(), tables: moved };
+    await this.#loadTables();
   }
 
   /** Crée la table d'une collection (hors transaction d'écriture : sans effet si elle existe). */
@@ -264,6 +298,7 @@ export class SgbdEngine {
       url: this.url ? this.url.replace(/\/\/[^@/]*@/, '//***@') : null,
       sections: Object.fromEntries(Object.entries(SECTIONS).map(([prefix, s]) => [prefix, s.label])),
       files: Object.fromEntries(this.tables),
+      ...(this.relocated ? { relocated: this.relocated } : {}),
     };
   }
 }

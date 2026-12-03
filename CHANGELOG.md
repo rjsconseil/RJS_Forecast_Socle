@@ -3,6 +3,20 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : les paramètres du site passent dans la section Réglages (REG_parameters) — 3 décembre 2026
+
+Évolution en **mode socle**, décidée par Roosevelt (« Oui, avec sauvegarde avant ») : les réglages du site sont rangés
+dans les tables de la section technique Réglages.
+- La collection `parameters` passe de la section Système à la section Réglages (`sections.json`) : sa table devient
+  `REG_parameters`.
+- Fondation générique : à l'ouverture, les moteurs SQLite et PostgreSQL comparent SY_tables au catalogue des sections.
+  Une collection qui a changé de section voit sa table **renommée** (index compris) et SY_tables mis à jour, dans une
+  seule transaction. Rien n'est copié ni effacé. Si la table d'arrivée existe déjà, rien ne bouge et l'ouverture
+  s'arrête avec une erreur claire. Sur PostgreSQL, un verrou fait que deux serveurs ouverts en même temps ne déplacent
+  la table qu'une fois. Le déplacement est noté dans la description du moteur (`relocated`).
+- Essayé sur une copie de la base réelle : 9 paramètres, contenu identique avant et après (empreinte md5), pages
+  Réglages inchangées.
+
 ## Grand noyau (socle) : section technique « Réglages » — 3 décembre 2026
 
 Évolution en **mode socle**, à la demande de Roosevelt : le Réglage du site devient une section technique du site,
