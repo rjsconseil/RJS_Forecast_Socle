@@ -141,17 +141,17 @@ try {
       .filter(a => { const icon = a.querySelector('[data-astra-icon]'); return !icon || ['none', 'normal', '""'].includes(getComputedStyle(icon, '::before').content); })
       .map(a => a.textContent.trim()));
     check(!bare.length, `Menu latéral : lien(s) sans pictogramme : ${bare.join(', ')}`);
-    // Section Réglages : sous « Tous les modules », un groupe du menu avec ses quatre pages ; chaque page a le cadre du site
+    // Section Réglages : sous « Tous les modules », un groupe du menu avec ses cinq pages ; chaque page a le cadre du site
     // (bandeau, barre de titre, onglets, bande de chiffres, colonne d'outils), en gris.
     const reglages = page.locator('.astra-nav-reglages a');
     const reglagesLabels = (await reglages.allTextContents()).map(t => t.trim());
-    check(JSON.stringify(reglagesLabels) === JSON.stringify(['Calculs de base', 'Formats', 'Listes du site', 'Paramètres du site']), `Menu latéral : section Réglages « ${reglagesLabels.join(', ')} »`);
+    check(JSON.stringify(reglagesLabels) === JSON.stringify(['Calculs de base', 'Formats', 'Listes du site', 'Paramètres du site', 'Historique']), `Menu latéral : section Réglages « ${reglagesLabels.join(', ')} »`);
     await reglages.first().click();
     await page.waitForURL('**/bpm-astra/reglages/calculs');
     await page.locator('astra-reglages h1').waitFor();
     check(await page.locator('astra-reglages h1').textContent() === 'Calculs de base', 'Réglages : titre de la page absent');
     check(await page.locator('astra-reglages .astra-part-band').count() === 1, 'Réglages : bandeau de section absent');
-    check(await page.locator('astra-reglages .astra-tabs a:not(.astra-tab-step)').count() === 4, 'Réglages : onglets des quatre pages absents');
+    check(await page.locator('astra-reglages .astra-tabs a:not(.astra-tab-step)').count() === 5, 'Réglages : onglets des cinq pages absents');
     check(await page.locator('.astra-nav').count() >= 1, 'Réglages : le menu latéral de BPM-Astra a disparu');
     const grey = await page.evaluate(() => getComputedStyle(document.querySelector('astra-reglages')).getPropertyValue('--astra-iris').trim());
     check(grey === '#5d6574', `Réglages : teinte ${grey} au lieu du gris`);
@@ -163,6 +163,14 @@ try {
     await page.goto(base + '/bpm-astra/reglage-du-site/calculs', { waitUntil: 'networkidle' });
     await page.locator('astra-reglage h1').waitFor();
     check(await page.locator('astra-reglage h1').textContent() === 'Réglage du site', 'Ancienne page Réglage du site : absente');
+    // Historique : un point de restauration se crée et apparaît dans la liste ; le journal des réglages est affiché.
+    await page.goto(base + '/bpm-astra/reglages/historique', { waitUntil: 'networkidle' });
+    await page.locator('astra-reglages-historique .astra-historique-journal').waitFor();
+    await page.fill('#point-nom', 'Point e2e');
+    await page.getByRole('button', { name: 'Créer le point' }).click();
+    await page.locator('.astra-historique-point', { hasText: 'Point e2e' }).waitFor();
+    check(await page.locator('.astra-historique-point', { hasText: 'Point e2e' }).getByRole('button', { name: 'Restaurer ce point' }).isDisabled(), 'Historique : un point identique aux réglages actuels propose une restauration');
+    check(await page.locator('astra-reglages-historique .astra-historique-table tbody tr').count() >= 1, 'Historique : journal des réglages vide');
     await page.goto(base + '/bpm-astra/reglages/calculs', { waitUntil: 'networkidle' });
     await page.locator('astra-calcul-de-base').first().waitFor();
     const calculs = await page.locator('astra-calcul-de-base').count();

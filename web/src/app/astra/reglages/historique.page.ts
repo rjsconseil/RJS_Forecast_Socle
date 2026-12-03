@@ -1,0 +1,283 @@
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
+import { Api, toApiError } from '../../core/api.service';
+import { SettingsJournal, SettingsJournalEntry, SettingsSnapshot } from '../../core/models';
+import { PARAMETRES_DU_SITE } from '../reglage-du-site/parametres-du-site';
+import { confierRail } from './reglages-rail';
+
+/** Page de la section Réglages où se règle un paramètre, d'après sa clé. */
+export type PageDuReglage = 'calculs' | 'formats' | 'listes' | 'parametres' | 'autres';
+export const PAGES_DES_REGLAGES: { key: PageDuReglage; label: string }[] = [
+  { key: 'calculs', label: 'Calculs de base' },
+  { key: 'formats', label: 'Formats' },
+  { key: 'listes', label: 'Listes du site' },
+  { key: 'parametres', label: 'Paramètres du site' },
+  { key: 'autres', label: 'Autres réglages' },
+];
+const LISTES = new Set(['budget.centresStandards', 'bpm.chargesIndispensables']);
+const PARAMETRES = new Set(PARAMETRES_DU_SITE.flatMap((f) => f.keys));
+
+export function pageDuReglage(key: string): PageDuReglage {
+  if (key.startsWith('metric.') || key.startsWith('metric-label.')) return 'calculs';
+  if (key.startsWith('format.')) return 'formats';
+  if (LISTES.has(key)) return 'listes';
+  if (PARAMETRES.has(key)) return 'parametres';
+  return 'autres';
+}
+
+/** Une valeur de réglage en clair, en une ligne : oui/non, nombre, texte ou formule, taille d'une liste. */
+export function valeurLisible(v: unknown): string {
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'boolean') return v ? 'Oui' : 'Non';
+  if (typeof v === 'number') return String(v).replace('.', ',');
+  if (typeof v === 'string') return v.length > 80 ? v.slice(0, 79) + '…' : v;
+  if (Array.isArray(v)) return `${v.length} élément${v.length > 1 ? 's' : ''}`;
+  return 'Réglage composé';
+}
+
+export const dateLisible = (iso: string | null | undefined): string =>
+  iso ? new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+
+const sansAccents = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/** Chiffres de la bande d'en-tête de l'historique. */
+export function chiffresDeLHistorique(j: SettingsJournal | null, points: SettingsSnapshot[] | null) {
+  const last = j?.entries[0] ?? null;
+  const manuels = (points ?? []).filter((p) => !p.automatic);
+  const dernier = (points ?? [])[0] ?? null;
+  return {
+    changements: j?.total ?? 0,
+    reglages: j?.parameters ?? 0,
+    points: points?.length ?? 0,
+    manuels: manuels.length,
+    dernierChangement: last ? dateLisible(last.at) : '—',
+    dernierReglage: last?.label ?? null,
+    dernierPoint: dernier,
+  };
+}
+
+/**
+ * Réglages › Historique : qui a changé quel réglage et quand (avant → après), et les points de restauration.
+ * Restaurer prend d'abord un point « avant restauration » : une restauration se défait de la même façon.
+ */
+@Component({
+  selector: 'astra-reglages-historique',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="astra-page astra-reglages-page">
+      @let k = chiffres();
+      <section class="astra-kpis" aria-label="Chiffres de l’historique des réglages" [attr.aria-busy]="!journal()">
+        <div class="astra-kpi-group">
+          <div class="astra-kpi astra-kpi-main"><span>Changements</span><strong>{{ journal() ? k.changements : '—' }}</strong><small>sur {{ k.reglages }} réglage(s)</small></div>
+        </div>
+        <div class="astra-kpi-group">
+          <div class="astra-kpi" [attr.data-state]="k.points ? 'set' : 'warning'"><span>Points de restauration</span><strong>{{ points() ? k.points : '—' }}</strong><small>dont {{ k.manuels }} pris à la main</small></div>
+          <div class="astra-kpi"><span>Dernier changement</span><strong>{{ k.dernierChangement }}</strong><small>{{ k.dernierReglage ?? 'Aucun réglage changé' }}</small></div>
+        </div>
+      </section>
+
+      @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
+      @if (info()) { <p class="astra-historique-info" role="status">{{ info() }}</p> }
+
+      <section class="astra-historique-points" aria-labelledby="points-titre">
+        <h3 id="points-titre" class="astra-param-famille">Points de restauration</h3>
+        <form class="astra-calcul astra-historique-new" (submit)="$event.preventDefault(); creer()">
+          <div class="astra-param-line">
+            <label for="point-nom">Nom du point</label>
+            <input #nom id="point-nom" type="text" maxlength="120" placeholder="Ex. Réglages validés de décembre" [value]="nomPoint()" (input)="nomPoint.set($any($event.target).value)" />
+          </div>
+          <p class="astra-calcul-desc">Le point garde la valeur de chaque réglage du site, tel qu’il est maintenant. Tu pourras y revenir d’un clic.</p>
+          <div><button type="submit" class="btn btn-primary" [disabled]="busy() || !nomPoint().trim()">Créer le point</button></div>
+        </form>
+
+        @if (points(); as list) {
+          @if (!list.length) { <p class="muted">Aucun point de restauration pour l’instant.</p> }
+          @for (p of list; track p.id) {
+            <article class="astra-calcul astra-historique-point" [attr.aria-label]="p.label" [attr.data-auto]="p.automatic ? '' : null">
+              <div class="astra-calcul-head">
+                <div>
+                  <h4 class="astra-param-title">{{ p.label }} @if (p.automatic) { <span class="astra-reglage-soon">automatique</span> }</h4>
+                  <p class="astra-calcul-tech">{{ date(p.at) }}@if (p.by) { · par {{ p.by.label ?? 'un utilisateur' }} } · {{ p.administered }} réglage(s) choisis ici sur {{ p.parameters }}</p>
+                </div>
+              </div>
+              @if (p.note) { <p class="astra-calcul-desc">{{ p.note }}</p> }
+              @if (p.changes.length) {
+                <details class="astra-calcul-where">
+                  <summary>{{ p.changes.length }} réglage(s) ont changé depuis ce point</summary>
+                  <ul class="astra-historique-changes">
+                    @for (c of p.changes; track c.key) {
+                      <li><b>{{ c.label }}</b> : {{ valeur(c.from) }} → {{ c.toDefault ? 'valeur d’origine' : valeur(c.to) }}</li>
+                    }
+                  </ul>
+                </details>
+              } @else {
+                <p class="astra-calcul-desc">Les réglages sont exactement ceux de ce point.</p>
+              }
+              <div class="astra-historique-actions">
+                @if (confirmer() === 'restore:' + p.id) {
+                  <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="restaurer(p)">Confirmer : remettre {{ p.changes.length }} réglage(s)</button>
+                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="confirmer.set(null)">Annuler</button>
+                } @else if (confirmer() === 'delete:' + p.id) {
+                  <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="supprimer(p)">Confirmer la suppression</button>
+                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="confirmer.set(null)">Annuler</button>
+                } @else {
+                  <button type="button" class="btn btn-secondary" [disabled]="busy() || !p.changes.length" (click)="confirmer.set('restore:' + p.id)">Restaurer ce point</button>
+                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="confirmer.set('delete:' + p.id)">Supprimer</button>
+                }
+              </div>
+            </article>
+          }
+        }
+      </section>
+
+      <section class="astra-historique-journal" aria-labelledby="journal-titre">
+        <h3 id="journal-titre" class="astra-param-famille">Journal des réglages</h3>
+        @if (journal()) {
+          @if (!lignes().length) { <p class="muted">Aucun changement à montrer.</p> }
+          @else {
+            <div class="astra-historique-scroll">
+              <table class="astra-historique-table">
+                <caption class="visually-hidden">Changements des réglages, du plus récent au plus ancien</caption>
+                <thead><tr><th scope="col">Quand</th><th scope="col">Réglage</th><th scope="col">Avant</th><th scope="col">Après</th><th scope="col">Par</th><th scope="col">Note</th></tr></thead>
+                <tbody>
+                  @for (e of lignes(); track e.key + ':' + e.revision) {
+                    <tr>
+                      <td>{{ date(e.at) }}</td>
+                      <td><b>{{ e.label }}</b><small>{{ pageLabel(e.key) }}</small></td>
+                      <td>{{ valeur(e.previous) }}</td>
+                      <td>{{ e.isDefault ? 'Valeur d’origine' : valeur(e.value) }}</td>
+                      <td>{{ e.by?.label ?? '—' }}</td>
+                      <td>{{ e.note ?? '' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        } @else if (!error()) {
+          <p class="muted" role="status">Chargement de l’historique…</p>
+        }
+      </section>
+    </div>
+
+    <ng-template #rail>
+      @let k = chiffres();
+      <section class="astra-mod" data-mod="focus">
+        <h2 class="astra-rail-title">Priorité</h2>
+        @if (!k.points) {
+          <p><b>Aucun point de restauration.</b> Crée-en un avant de changer des réglages : tu pourras y revenir d’un clic.</p>
+        } @else if (k.dernierPoint; as d) {
+          <p>Dernier point : <b>{{ d.label }}</b> ({{ date(d.at) }}). {{ d.changes.length ? d.changes.length + ' réglage(s) ont changé depuis.' : 'Rien n’a changé depuis.' }}</p>
+        }
+      </section>
+      <section class="astra-mod" data-mod="act">
+        <h2 class="astra-rail-title">Autres actions</h2>
+        <button type="button" class="btn btn-secondary" (click)="focusNom()">Créer un point maintenant</button>
+      </section>
+      <section class="astra-mod" data-mod="refine">
+        <h2 class="astra-rail-title">Affiner le journal</h2>
+        <label for="historique-page">Page</label>
+        <select id="historique-page" (change)="page.set($any($event.target).value)">
+          <option value="" [selected]="page() === ''">Toutes les pages</option>
+          @for (p of pages; track p.key) { <option [value]="p.key" [selected]="page() === p.key">{{ p.label }}</option> }
+        </select>
+        <label for="historique-recherche">Chercher</label>
+        <input id="historique-recherche" type="search" placeholder="Réglage, note ou auteur" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        <small class="muted">{{ lignes().length }} sur {{ journal()?.entries?.length ?? 0 }} changements affichés</small>
+      </section>
+    </ng-template>
+  `,
+})
+export class ReglagesHistoriquePage implements OnInit {
+  private readonly api = inject(Api);
+  protected readonly journal = signal<SettingsJournal | null>(null);
+  protected readonly points = signal<SettingsSnapshot[] | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly info = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly nomPoint = signal('');
+  /** Action en attente de confirmation : 'restore:<id>' ou 'delete:<id>'. */
+  protected readonly confirmer = signal<string | null>(null);
+  protected readonly page = signal<PageDuReglage | ''>('');
+  protected readonly recherche = signal('');
+  protected readonly pages = PAGES_DES_REGLAGES;
+  protected readonly chiffres = computed(() => chiffresDeLHistorique(this.journal(), this.points()));
+  protected readonly lignes = computed<SettingsJournalEntry[]>(() => {
+    const page = this.page();
+    const q = sansAccents(this.recherche().trim());
+    return (this.journal()?.entries ?? []).filter((e) =>
+      (!page || pageDuReglage(e.key) === page)
+      && (!q || sansAccents([e.label, e.key, e.note ?? '', e.by?.label ?? ''].join(' ')).includes(q)));
+  });
+
+  private readonly railTpl = viewChild<TemplateRef<unknown>>('rail');
+  private readonly nom = viewChild<ElementRef<HTMLInputElement>>('nom');
+
+  constructor() {
+    confierRail(this.railTpl);
+  }
+
+  ngOnInit() {
+    void this.lire();
+  }
+
+  protected readonly date = dateLisible;
+  protected readonly valeur = valeurLisible;
+  protected pageLabel(key: string): string {
+    return PAGES_DES_REGLAGES.find((p) => p.key === pageDuReglage(key))?.label ?? '';
+  }
+
+  protected focusNom() {
+    this.nom()?.nativeElement.focus();
+  }
+
+  protected async lire() {
+    try {
+      const [journal, points] = await Promise.all([this.api.settingsJournal(), this.api.settingsSnapshots()]);
+      this.journal.set(journal);
+      this.points.set(points.snapshots);
+    } catch (e) {
+      this.error.set('L’historique des réglages n’a pas pu être lu : ' + toApiError(e).message);
+    }
+  }
+
+  private async agir(fn: () => Promise<string>) {
+    this.busy.set(true);
+    this.error.set(null);
+    this.info.set(null);
+    try {
+      this.info.set(await fn());
+      this.confirmer.set(null);
+      await this.lire();
+    } catch (e) {
+      this.error.set(toApiError(e).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected creer() {
+    const label = this.nomPoint().trim();
+    if (!label) return;
+    void this.agir(async () => {
+      await this.api.createSettingsSnapshot({ label });
+      this.nomPoint.set('');
+      return `Point « ${label} » créé.`;
+    });
+  }
+
+  protected restaurer(p: SettingsSnapshot) {
+    void this.agir(async () => {
+      const r = await this.api.restoreSettingsSnapshot(p.id);
+      return r.written
+        ? `${r.restored.length} réglage(s) remis comme au point « ${p.label} ». Un point « avant restauration » a été pris : il permet de revenir en arrière. Recharge la page pour que tout le site les prenne.`
+        : 'Rien à restaurer : les réglages sont déjà ceux de ce point.';
+    });
+  }
+
+  protected supprimer(p: SettingsSnapshot) {
+    void this.agir(async () => {
+      await this.api.deleteSettingsSnapshot(p.id);
+      return `Point « ${p.label} » supprimé.`;
+    });
+  }
+}

@@ -13,6 +13,7 @@ import { chiffresDesCalculs } from './calculs.page';
 import { chiffresDesFormats } from './formats.page';
 import { chiffresDesListes } from './listes.page';
 import { chiffresDesParametres } from './parametres.page';
+import { chiffresDeLHistorique, pageDuReglage, valeurLisible } from './historique.page';
 
 const evaluation = (value: number | null) => ({ key: 'k', label: 'k', status: 'ok', value, unit: 'eur', decimals: 2, description: null, module: 'bpm', unavailableReason: null, explanation: '', formula: 'x', inputs: [], period: null,
   parameter: { key: 'metric.k', revision: 0, origin: 'défaut du code', updatedAt: null, isDefault: true } });
@@ -29,11 +30,24 @@ const CALCULS = [
 ];
 const param = (key: string, value: unknown, origin = 'défaut du code') => ({ key, label: key, description: null, module: 'm', group: 'g', type: 'list', scope: 'site', unit: null, value, defaultValue: value, origin, revision: 0, updatedAt: null, history: [] });
 const flush = () => new Promise((r) => setTimeout(r, 0));
+const entree = (key: string, label: string, at: string, extra: object = {}) => ({ key, label, group: 'g', module: 'm', type: 'integer', revision: 1, at, value: 0, previous: 1, note: null, by: null, restoredFrom: null, isDefault: false, ...extra });
+const JOURNAL = {
+  entries: [
+    entree('format.pourcentage.decimales', 'Pourcentages', '2026-12-03T06:15:00Z', { by: { id: 'u1', label: 'Roosevelt' }, note: 'Essai' }),
+    entree('metric-label.bpm.revenus', 'Libellé : Reçu', '2026-12-01T19:20:00Z', { value: 'Reçu', previous: 'Reçu du cycle' }),
+    entree('bpm.verrouCycleSuivant', 'Verrou du cycle suivant', '2026-11-28T12:21:00Z', { value: true, previous: false }),
+  ],
+  total: 3, parameters: 3,
+} as never;
+const POINTS = [
+  { id: 'rst_1', label: 'Réglages de décembre', note: null, at: '2026-12-03T06:00:00Z', by: { id: 'u1', label: 'Roosevelt' }, automatic: false, parameters: 79, administered: 2,
+    changes: [{ key: 'format.pourcentage.decimales', label: 'Pourcentages', group: 'g', from: 0, to: 1, toDefault: true, revision: 2 }], ignored: [] },
+] as never[];
 
 describe('section Réglages', () => {
   it('est une section technique REG, hors des cinq sections du site', () => {
     expect(SITE_SECTIONS.map((s) => s.key)).not.toContain('reglages');
-    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Calculs de base', 'Formats', 'Listes du site', 'Paramètres du site']);
+    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Calculs de base', 'Formats', 'Listes du site', 'Paramètres du site', 'Historique']);
     expect(reglagesUrl('formats')).toBe('/bpm-astra/reglages/formats');
   });
 
@@ -77,6 +91,11 @@ async function ouvrir(reglage: string) {
     adminParameters: vi.fn(async () => [param('users.types', [{ key: 'individuel', label: 'Individuel' }]), param('bpm.verrouCycleSuivant', true, 'administration')]),
     adminParameter: vi.fn(async (key: string) => param(key, key === 'budget.centresStandards' ? [{ key: 'a', label: 'A', direction: 'charge' }] : [])),
     budgetCostCenters: vi.fn(async () => []),
+    settingsJournal: vi.fn(async () => JOURNAL),
+    settingsSnapshots: vi.fn(async () => ({ snapshots: [...POINTS] })),
+    createSettingsSnapshot: vi.fn(async () => ({ written: true, snapshot: { id: 'rst_2' } })),
+    restoreSettingsSnapshot: vi.fn(async () => ({ written: true, restored: ['format.pourcentage.decimales'], ignored: [], before: 'rst_3' })),
+    deleteSettingsSnapshot: vi.fn(async () => ({ written: true, deleted: 'rst_1' })),
   };
   TestBed.configureTestingModule({
     imports: [ReglagesPage],
@@ -103,7 +122,7 @@ describe('cadre des pages Réglages', () => {
     expect(root.querySelector('h1')?.textContent).toBe('Calculs de base');
     expect(root.querySelector('.astra-part-band b')?.textContent).toBe('Réglages');
     const tabs = [...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')];
-    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Calculs de base', 'Formats', 'Listes du site', 'Paramètres du site']);
+    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Calculs de base', 'Formats', 'Listes du site', 'Paramètres du site', 'Historique']);
     expect(tabs[0].getAttribute('aria-current')).toBe('page');
     expect(root.querySelector('.astra-tab-step.is-off')).not.toBeNull();
     const kpis = [...root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim());
@@ -137,5 +156,71 @@ describe('cadre des pages Réglages', () => {
     const formats = await ouvrir('formats');
     expect(formats.root.querySelector('h1')?.textContent).toBe('Formats');
     expect(formats.root.querySelector('.astra-rail [data-mod="focus"]')?.textContent).toContain('formats d’origine');
+  });
+});
+
+describe('Réglages › Historique', () => {
+  it('range chaque réglage dans sa page et écrit les valeurs en clair', () => {
+    expect(pageDuReglage('metric.bpm.revenus')).toBe('calculs');
+    expect(pageDuReglage('metric-label.bpm.revenus')).toBe('calculs');
+    expect(pageDuReglage('format.pourcentage.decimales')).toBe('formats');
+    expect(pageDuReglage('budget.centresStandards')).toBe('listes');
+    expect(pageDuReglage('calendrier.noyau')).toBe('parametres');
+    expect(pageDuReglage('users.inconnu')).toBe('autres');
+    expect([true, false, 1.5, null, 'abc', [1, 2], [1], { a: 1 }].map(valeurLisible)).toEqual(['Oui', 'Non', '1,5', '—', 'abc', '2 éléments', '1 élément', 'Réglage composé']);
+    expect(valeurLisible('x'.repeat(100)).length).toBe(80);
+    const k = chiffresDeLHistorique(JOURNAL, POINTS as never);
+    expect(k).toMatchObject({ changements: 3, reglages: 3, points: 1, manuels: 1, dernierReglage: 'Pourcentages' });
+    expect(chiffresDeLHistorique(null, null)).toMatchObject({ changements: 0, points: 0, dernierChangement: '—', dernierPoint: null });
+  });
+
+  it('montre le journal filtrable, crée, restaure (après confirmation) et supprime un point', async () => {
+    const { root, fixture, api } = await ouvrir('historique');
+    expect(root.querySelector('h1')?.textContent).toBe('Historique');
+    expect([...root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim())[0]).toBe('3');
+    expect(root.querySelectorAll('.astra-historique-table tbody tr').length).toBe(3);
+    const rail = root.querySelector('.astra-rail') as HTMLElement;
+    expect(rail.querySelector('[data-mod="focus"]')?.textContent).toContain('Réglages de décembre');
+    const page = rail.querySelector('#historique-page') as HTMLSelectElement;
+    page.value = 'calculs';
+    page.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.astra-historique-table tbody tr').length).toBe(1);
+    page.value = '';
+    page.dispatchEvent(new Event('change'));
+    const search = rail.querySelector('#historique-recherche') as HTMLInputElement;
+    search.value = 'roosevelt';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.astra-historique-table tbody tr').length).toBe(1);
+    expect(rail.textContent).toContain('1 sur 3 changements affichés');
+    // Créer un point.
+    const nom = root.querySelector('#point-nom') as HTMLInputElement;
+    nom.value = 'Avant essais';
+    nom.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    (root.querySelector('.astra-historique-new button[type="submit"]') as HTMLButtonElement).click();
+    await flush(); await flush();
+    fixture.detectChanges();
+    expect(api.createSettingsSnapshot).toHaveBeenCalledWith({ label: 'Avant essais' });
+    expect(root.querySelector('.astra-historique-info')?.textContent).toContain('Avant essais');
+    // Restaurer : il faut confirmer.
+    const point = root.querySelector('.astra-historique-point') as HTMLElement;
+    const bouton = (label: string) => [...point.querySelectorAll('button')].find((b) => b.textContent?.includes(label)) as HTMLButtonElement;
+    bouton('Restaurer ce point').click();
+    fixture.detectChanges();
+    expect(api.restoreSettingsSnapshot).not.toHaveBeenCalled();
+    bouton('Confirmer : remettre 1').click();
+    await flush(); await flush();
+    fixture.detectChanges();
+    expect(api.restoreSettingsSnapshot).toHaveBeenCalledWith('rst_1');
+    expect(root.querySelector('.astra-historique-info')?.textContent).toContain('avant restauration');
+    // Supprimer : confirmation aussi.
+    const point2 = root.querySelector('.astra-historique-point') as HTMLElement;
+    [...point2.querySelectorAll('button')].find((b) => b.textContent?.includes('Supprimer'))!.click();
+    fixture.detectChanges();
+    [...point2.querySelectorAll('button')].find((b) => b.textContent?.includes('Confirmer la suppression'))!.click();
+    await flush(); await flush();
+    expect(api.deleteSettingsSnapshot).toHaveBeenCalledWith('rst_1');
   });
 });

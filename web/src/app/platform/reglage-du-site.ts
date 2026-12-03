@@ -31,7 +31,7 @@ export const REGLAGES_URL = '/bpm-astra/reglages';
 export const REGLAGES_LABEL = 'Réglages';
 export const REGLAGES_ROLE = 'Le point de contrôle du site entier : ses calculs, leurs formats, ses listes et ses paramètres, réglés une fois pour toutes les pages.';
 
-export type PageReglagesSlug = 'calculs' | 'formats' | 'listes' | 'parametres';
+export type PageReglagesSlug = 'calculs' | 'formats' | 'listes' | 'parametres' | 'historique';
 
 export interface PageReglages {
   slug: PageReglagesSlug;
@@ -46,6 +46,7 @@ export const REGLAGES_PAGES: readonly PageReglages[] = [
   { slug: 'formats', label: 'Formats', lead: 'Comment tout le site écrit ses montants et ses pourcentages.' },
   { slug: 'listes', label: 'Listes du site', lead: 'Les listes proposées partout : postes standard, postes ajoutés par chaque profil, postes indispensables.' },
   { slug: 'parametres', label: 'Paramètres du site', lead: 'Les autres réglages communs : types de profil, verrou du cycle suivant, tableau de bord et calendriers.' },
+  { slug: 'historique', label: 'Historique', lead: 'Qui a changé quel réglage et quand, et les points de restauration pour revenir en arrière.' },
 ];
 
 export const reglagesUrl = (slug: PageReglagesSlug): string => `${REGLAGES_URL}/${slug}`;

@@ -16,6 +16,8 @@ import {
   PatrimoineRead,
   ProjectDetail,
   RecentError,
+  SettingsJournal,
+  SettingsSnapshot,
   UserBundleResult,
   UserType,
   ProjectSummary,
@@ -286,6 +288,24 @@ export class Api {
   }
   resetParameter(key: string, expectedRevision: number) {
     return this.post<{ written: boolean; parameter: EffectiveParameter }>(`/api/admin/parameters/${encodeURIComponent(key)}/reset`, { expectedRevision });
+  }
+  /** Réglages › Historique : chaque valeur prise par chaque paramètre, la plus récente d'abord. */
+  settingsJournal(limit = 300) {
+    return this.get<SettingsJournal>(`/api/admin/reglages/journal?limit=${limit}`);
+  }
+  /** Points de restauration des réglages, avec ce que changerait chacun. */
+  settingsSnapshots() {
+    return this.get<{ snapshots: SettingsSnapshot[] }>('/api/admin/reglages/points');
+  }
+  createSettingsSnapshot(body: { label: string; note?: string }) {
+    return this.post<{ written: boolean; snapshot: { id: string } }>('/api/admin/reglages/points', body);
+  }
+  /** Restaure un point (tout ou rien) ; un point « avant restauration » est pris d'abord. */
+  restoreSettingsSnapshot(id: string) {
+    return this.post<{ written: boolean; restored: string[]; ignored: string[]; before: string | null }>(`/api/admin/reglages/points/${encodeURIComponent(id)}/restore`, {});
+  }
+  deleteSettingsSnapshot(id: string) {
+    return this.post<{ written: boolean; deleted: string }>(`/api/admin/reglages/points/${encodeURIComponent(id)}/delete`, {});
   }
   /** Calculs repris plus d'une fois dans le site, évalués sur la période (par défaut : la période en cours). */
   calculsDeBase(periodKey?: string) {

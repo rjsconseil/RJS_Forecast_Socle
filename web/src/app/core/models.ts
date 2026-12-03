@@ -428,6 +428,44 @@ export interface EffectiveParameter {
   history: ParameterHistoryEntry[];
 }
 
+/** Auteur d'un réglage, tel qu'il s'appelait quand il a agi. */
+export interface SettingsAuthor { id: string; label: string | null }
+
+/** Une valeur prise par un paramètre (Réglages › Historique). */
+export interface SettingsJournalEntry {
+  key: string;
+  label: string;
+  group: string;
+  module: string;
+  type: EffectiveParameter['type'];
+  revision: number;
+  at: string;
+  value: unknown;
+  previous: unknown;
+  note: string | null;
+  by: SettingsAuthor | null;
+  restoredFrom: string | null;
+  isDefault: boolean;
+}
+
+export interface SettingsJournal { entries: SettingsJournalEntry[]; total: number; parameters: number }
+
+/** Ce que changerait la restauration d'un point, paramètre par paramètre. */
+export interface SettingsSnapshotChange { key: string; label: string; group: string; from: unknown; to: unknown; toDefault: boolean; revision: number }
+
+export interface SettingsSnapshot {
+  id: string;
+  label: string;
+  note: string | null;
+  at: string;
+  by: SettingsAuthor | null;
+  automatic: boolean;
+  parameters: number;
+  administered: number;
+  changes: SettingsSnapshotChange[];
+  ignored: string[];
+}
+
 export interface MetricDefinitionRow {
   key: string;
   label: string;

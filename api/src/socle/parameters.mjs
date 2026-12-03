@@ -83,14 +83,14 @@ export class Parameters {
   }
 
   /** Écrit une valeur administrée (dans une transaction Object Management). */
-  write(tx, key, value, { expectedRevision, note, isDefault = false }) {
+  write(tx, key, value, { expectedRevision, note, isDefault = false, by = null, restoredFrom = null }) {
     const current = this.effective(tx.draft, key);
     if (current.revision !== expectedRevision) {
       fail('STALE_VERSION', 'Ce paramètre a été modifié entre-temps.', { key, expectedRevision, currentRevision: current.revision, current });
     }
     this.validate(tx.draft, key, value);
     const revision = current.revision + 1;
-    const entry = { revision, value, at: tx.now, note: note ?? null, previous: current.value };
+    const entry = { revision, value, at: tx.now, note: note ?? null, previous: current.value, ...(by ? { by } : {}), ...(restoredFrom ? { restoredFrom } : {}) };
     tx.draft.parameters[key] = {
       key,
       value,
@@ -104,13 +104,13 @@ export class Parameters {
   }
 
   /** Revient au défaut du code, en conservant l'historique et une révision croissante. */
-  reset(tx, key, { expectedRevision }) {
+  reset(tx, key, { expectedRevision, by = null }) {
     const current = this.effective(tx.draft, key);
     if (current.revision !== expectedRevision) fail('STALE_VERSION', 'Ce paramètre a été modifié entre-temps.', { key, current });
     if (current.origin !== 'administration') {
       tx.unchanged = true;
       return current;
     }
-    return this.write(tx, key, current.defaultValue, { expectedRevision, note: 'Retour au défaut du code', isDefault: true });
+    return this.write(tx, key, current.defaultValue, { expectedRevision, note: 'Retour au défaut du code', isDefault: true, by });
   }
 }

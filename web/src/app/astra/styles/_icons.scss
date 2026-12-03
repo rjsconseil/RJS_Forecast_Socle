@@ -28,11 +28,12 @@
 [data-astra-icon='cloture']::before { content: '\e225'; }
 [data-astra-icon='bilans']::before { content: '\e2a2'; }
 [data-astra-icon='patrimoine']::before { content: '\e52d'; }
-// Section Réglages : calculatrice, pourcentage, liste cochée, curseurs (Lucide calculator, percent, list-checks, sliders-horizontal).
+// Section Réglages : calculatrice, pourcentage, liste cochée, curseurs, historique (Lucide calculator, percent, list-checks, sliders-horizontal, history).
 [data-astra-icon='calculs']::before { content: '\e1bc'; }
 [data-astra-icon='formats']::before { content: '\e136'; }
 [data-astra-icon='listes']::before { content: '\e1d0'; }
 [data-astra-icon='parametres']::before { content: '\e29a'; }
+[data-astra-icon='historique']::before { content: '\e1f5'; }
 [data-astra-icon='projection']::before { content: '\e190'; }
 [data-astra-icon='objectifs']::before, [data-astra-icon='objectif']::before { content: '\e183'; }
 [data-astra-icon='meteo']::before { content: '\e215'; }
