@@ -1,16 +1,14 @@
 import { CalendarData, CalendarFormat, CalendarFormatField, CalendarLayout } from './calendar.models';
+import { listeDuSite } from '../core/listes';
 
 /**
  * Formats d'affichage des événements. Le service livre les formats « Standard », « Compact » et « Détaillé »,
  * la configuration peut en ajouter, et chaque personne peut créer les siens : ils sont enregistrés sur le
  * serveur pour son profil, valent pour tous ses calendriers et s'appellent par leur id comme un format livré.
  */
-export const LAYOUT_LABELS: Record<CalendarLayout, string> = {
-  ligne: 'Une ligne',
-  'deux-lignes': 'Deux lignes',
-  pastille: 'Pastille',
-};
-export const LAYOUTS = Object.keys(LAYOUT_LABELS) as CalendarLayout[];
+export const LAYOUT_LABELS = listeDuSite<CalendarLayout>('calendrier.dispositions');
+/** Les dispositions, dans leur ordre d'origine (les clés ne changent pas ; l'ordre réglé vaut pour l'affichage). */
+export const LAYOUTS: CalendarLayout[] = ['ligne', 'deux-lignes', 'pastille'];
 export const FORMAT_FIELDS: { key: CalendarFormatField; label: string; short: string }[] = [
   { key: 'amount', label: 'Montant des événements', short: 'montant' },
   { key: 'total', label: 'Total des flux du jour', short: 'total du jour' },

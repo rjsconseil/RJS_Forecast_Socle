@@ -1,5 +1,6 @@
 import { CalendarDirection, CalendarElement, CalendarEvent, CalendarIndicatorKey } from './calendar.models';
 import { euros } from '../core/format';
+import { listeDuSite } from '../core/listes';
 
 /** Couleurs paramétrables → jetons du site (les mêmes noms que la configuration). */
 export const TONE_COLORS: Record<string, string> = {
@@ -18,7 +19,7 @@ export const TONE_COLORS: Record<string, string> = {
 export const toneColor = (tone: string | undefined) => TONE_COLORS[tone ?? ''] ?? TONE_COLORS['bleu'];
 
 export const MARKER_SYMBOL = { start: '○', due: '●', point: '◆' } as const;
-export const MARKER_LABEL = { start: 'Début ou date prévue', due: 'Échéance', point: 'Repère ponctuel' } as const;
+export const MARKER_LABEL = listeDuSite<'start' | 'due' | 'point'>('calendrier.reperes');
 
 /** Montants selon les formats réglés pour tout le site. */
 const MONEY = { format: (v: number) => euros(v) };

@@ -49,3 +49,32 @@ test('listes système : le site déclare les mêmes listes et les mêmes valeurs
     .map(([, key, famille, label, corps]) => ({ key, famille, label, valeurs: [...corps.matchAll(/v\('([^']+)', '([^']+)'\)/g)].map(([, cle, libelle]) => ({ cle, libelle })) }));
   assert.deepEqual(site, LISTES_SYSTEME);
 });
+
+test('listes système : la météo et le suivi de clôture lisent leurs noms dans les listes réglées', async () => {
+  const { socle } = await makeSocle();
+  const admin = socle.modules.administration;
+  const { WEATHERS } = await import('../src/modules/bpm/meteo.mjs');
+  const { ACTION_CATEGORIES } = await import('../src/modules/bpm/cycle-actions.mjs');
+  assert.equal(WEATHERS.orage.label, 'Orageux');
+  assert.equal(ACTION_CATEGORIES.find((c) => c.key === 'caps').label, 'Plafonds et postes');
+  const temps = admin.listesSysteme({}).listes.find((l) => l.key === 'meteo.temps').valeurs.map((x) => (x.cle === 'orage' ? { ...x, libelle: 'Tempête' } : x));
+  await admin.setParameter('liste.meteo.temps', { value: temps, expectedRevision: 0 });
+  const categories = admin.listesSysteme({}).listes.find((l) => l.key === 'cloture.categories').valeurs.map((x) => (x.cle === 'caps' ? { ...x, libelle: 'Plafonds' } : x));
+  await admin.setParameter('liste.cloture.categories', { value: categories, expectedRevision: 0 });
+  socle.stateOf({});
+  assert.equal(WEATHERS.orage.label, 'Tempête');
+  assert.equal({ ...WEATHERS.orage }.label, 'Tempête', 'une copie de l’objet garde le nom réglé');
+  assert.equal(JSON.parse(JSON.stringify(ACTION_CATEGORIES)).find((c) => c.key === 'caps').label, 'Plafonds');
+  reinitialiserListes();
+  assert.equal(WEATHERS.orage.label, 'Orageux');
+});
+
+test('contrôle des listes : aucune table de libellés écrite en dur au-delà du plafond', async () => {
+  const { releveListes, verifier, plafond } = await import('../../scripts/controle-listes.mjs');
+  const releve = releveListes();
+  assert.deepEqual(verifier(releve), []);
+  assert.ok(releve.length <= plafond());
+  assert.ok(!releve.some((r) => r.fichier.endsWith('core/listes.ts')), 'les déclarations des listes ne sont pas comptées');
+  assert.ok(!releve.some((r) => r.nom === 'KIND_LABEL' || r.nom === 'BUDGET_STATE_LABEL'), 'les tables lues dans les listes système ne sont pas comptées');
+  assert.match(verifier([...releve, ...Array.from({ length: plafond() + 1 - releve.length }, () => ({}))])[0], /plus que le plafond/);
+});

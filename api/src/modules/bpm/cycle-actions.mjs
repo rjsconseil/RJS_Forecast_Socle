@@ -19,16 +19,19 @@
 // tâches sans argent, réglages techniques) sont écartées.
 import { CADENCE_LABEL, occurrenceDates, OVERRUN_REASONS } from '../budget/api.mjs';
 import { frDate, sum, fmt } from './format.mjs';
+import { listeSysteme } from '../../socle/listes-systeme.mjs';
 
 /** Catégories, de la plus proche de l'argent du cycle à la plus lointaine. */
+/** Noms des catégories : liste système « Catégories du suivi de clôture » (Réglages › Formats et listes). */
+const CATEGORIES_LABEL = listeSysteme('cloture.categories');
 export const ACTION_CATEGORIES = [
-  { key: 'daily', label: 'Argent du quotidien', part: 'quotidien', text: 'Dépenses et entrées saisies, prévisions, règlements, échéances écartées et annulations du budget du projet de vie.' },
-  { key: 'projects', label: 'Projets de la vie', part: 'projets', text: 'Flux des projets, enveloppes attribuées, parts et retours des tâches, demandes, dépassements et décisions.' },
-  { key: 'recurring', label: 'Budget récurrent', part: 'quotidien', text: 'Échéances récurrentes définies, modifiées ou supprimées dont des occurrences tombent dans le cycle.' },
-  { key: 'caps', label: 'Plafonds et postes', part: 'quotidien', text: 'Plafonds des postes, catégories et postes personnels en vigueur pendant le cycle.' },
-  { key: 'wealth', label: 'Cap et patrimoine', part: 'patrimoine', text: 'Objectifs datés, vision et point de départ du patrimoine.' },
-  { key: 'cycle', label: 'Cycle et clôture', part: 'patrimoine', text: 'Clôture du cycle précédent, ancrage du cycle, décisions de clôture.' },
-  { key: 'other', label: 'Autres actions', part: null, text: 'Actions enregistrées que le suivi de clôture ne décrit pas encore.' },
+  { key: 'daily', get label() { return CATEGORIES_LABEL[this.key]; }, part: 'quotidien', text: 'Dépenses et entrées saisies, prévisions, règlements, échéances écartées et annulations du budget du projet de vie.' },
+  { key: 'projects', get label() { return CATEGORIES_LABEL[this.key]; }, part: 'projets', text: 'Flux des projets, enveloppes attribuées, parts et retours des tâches, demandes, dépassements et décisions.' },
+  { key: 'recurring', get label() { return CATEGORIES_LABEL[this.key]; }, part: 'quotidien', text: 'Échéances récurrentes définies, modifiées ou supprimées dont des occurrences tombent dans le cycle.' },
+  { key: 'caps', get label() { return CATEGORIES_LABEL[this.key]; }, part: 'quotidien', text: 'Plafonds des postes, catégories et postes personnels en vigueur pendant le cycle.' },
+  { key: 'wealth', get label() { return CATEGORIES_LABEL[this.key]; }, part: 'patrimoine', text: 'Objectifs datés, vision et point de départ du patrimoine.' },
+  { key: 'cycle', get label() { return CATEGORIES_LABEL[this.key]; }, part: 'patrimoine', text: 'Clôture du cycle précédent, ancrage du cycle, décisions de clôture.' },
+  { key: 'other', get label() { return CATEGORIES_LABEL[this.key]; }, part: null, text: 'Actions enregistrées que le suivi de clôture ne décrit pas encore.' },
 ];
 
 /** Commandes sans effet sur un cycle : préférences d'affichage, tâches sans argent, réglages techniques. */

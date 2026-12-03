@@ -1,6 +1,7 @@
 import { amountSemantics, BpmAmount, BpmAmountFlow } from './amount';
 import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { cents, eurosAbreges, formatNumber, percentText, signedCents } from '../../core/format';
+import { listeDuSite } from '../../core/listes';
 
 // Graphes SVG accessibles : chaque valeur est atteignable au clic et au clavier (Tab, flèches),
 // affichée dans un lecteur sous le graphe et reprise dans un tableau associé. Une valeur inconnue
@@ -19,7 +20,7 @@ export interface ChartSeries {
   dashed?: boolean;
 }
 export type SeriesFormat = 'combined' | 'lines' | 'bars' | 'area';
-export const FORMAT_LABEL: Record<string, string> = { combined: 'Combiné', lines: 'Courbes', bars: 'Barres', area: 'Aire', pie: 'Camembert', donut: 'Anneau', bar: 'Barre 100 %' };
+export const FORMAT_LABEL: Record<string, string> = listeDuSite('graphiques.forme');
 
 const W = 640;
 const PAD = { l: 64, r: 12, t: 12, b: 34 };

@@ -13,6 +13,7 @@ import { injectPageWorkspace } from '../../plan/page-workspace';
 import { planZone, sectionMark, zoneSections } from '../../plan/site-plan';
 import { projectLink } from '../bpm.screens';
 import { bpmLoader, BpmPageContext, BpmPageFrame, BpmState } from '../ui';
+import { listeDuSite } from '../../core/listes';
 
 type MeteoView = 'wealth' | 'home' | 'life' | 'projects' | 'forecast' | 'trends' | 'reading';
 
@@ -25,7 +26,7 @@ const LEAD: Record<MeteoView, string> = {
   trends: 'La météo de chaque cycle d’après son bilan, et le sens dans lequel vont vos résultats.',
   reading: 'Une seule règle fait la météo de toutes les pages : la voici, avec ce que lit chaque signal.',
 };
-const KIND_LABEL: Record<ForecastItem['kind'], string> = { entree: 'Entrée', depense: 'Dépense', tache: 'Tâche', cycle: 'Cycle', facturation: 'Décision', decision: 'Décision' };
+const KIND_LABEL = listeDuSite<ForecastItem['kind']>('previsions.nature');
 /** Ce que lit chaque signal : la page « Lire la météo » le dit en clair. */
 const SOURCES: { section: string; items: [string, string][] }[] = [
   { section: 'Patrimoine', items: [['Stock disponible', 'Stock initial, résultats capitalisés et mouvements directs déjà validés.'], ['Achats et gains annoncés', 'Flux de tâches encore à valider, séparés du stock disponible.'], ['Cap patrimonial', 'Objectif de stock, sans réservation d’argent.']] },

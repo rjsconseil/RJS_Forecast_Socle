@@ -14,7 +14,7 @@ import { BpmAmount } from '../ui/amount';
 import { listeDuSite } from '../../core/listes';
 
 const STATUS_LABEL = listeDuSite<LineStatus>('echeances.statut');
-const GROUP_LABEL: Record<string, string> = { center: 'Par poste', nature: 'Par nature', project: 'Par projet', date: 'Par date prévue' };
+const GROUP_LABEL: Record<string, string> = listeDuSite('depenses.regroupement');
 /** Filtres du panneau Affiner (la recherche et le sens restent à part). */
 const REFINE_KEYS = ['status', 'nature', 'center', 'taskId', 'budgetId', 'scope', 'from', 'to'] as const;
 const NATURES: ChargeNature[] = ['indispensable', 'courante', 'projet'];
