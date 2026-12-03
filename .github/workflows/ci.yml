@@ -78,6 +78,8 @@ jobs:
         run: npm run controle:couleurs -- --verifier
       - name: Listes (aucune table de libellés écrite en dur hors des listes système au-delà du plafond)
         run: npm run controle:listes -- --verifier
+      - name: Noms des chiffres (aucun titre de chiffre écrit en dur au-delà du plafond)
+        run: npm run controle:noms -- --verifier
       - name: Pilotage par Réglages (chaque paramètre se règle dans une page, avec nom et description)
         run: npm run controle:pilotage -- --verifier
       - name: Audit des styles

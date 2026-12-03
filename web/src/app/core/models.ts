@@ -567,6 +567,10 @@ export interface ChampBrut {
   definitions: { fichier: string; ligne: number; expression: string }[];
   occurrences: number;
   ecrans: string[];
+  /** Nom d'origine (déclaré dans le code), quand le nom a été réglé. */
+  nomDOrigine?: string | null;
+  /** Paramètre du nom (`metric-label.champ.<champ>`), réglable dans Réglages › Calculs de base. */
+  labelParameter?: { key: string; revision: number; origin: string; updatedAt: string | null };
 }
 /** Contrôle des écrans : provenance de chaque chiffre affiché par le site (GET /api/admin/controle-ecrans). */
 export interface ControleEcrans {

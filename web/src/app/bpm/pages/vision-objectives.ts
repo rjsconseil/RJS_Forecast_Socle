@@ -37,7 +37,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
       <bpm-state [loading]="directives().loading() && !directives().data()" [error]="directives().error()" (retry)="directives().reload()" />
       <dl class="objectives-summary">
         <div>
-          <dt>Épargne visée</dt>
+          <dt>{{ 'champ.savingsTargetCents' | chiffre }}</dt>
           <dd [bpmAmount]="vision()?.savingsTargetCents" bpmTone="info">{{ vision()?.savingsTargetCents === null || !vision() ? 'Non renseignée' : (vision()!.savingsTargetCents | cents) + ' / période' }}</dd>
         </div>
         <div>
@@ -63,7 +63,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
             <dd [bpmAmount]="sp.perPeriodCents" bpmTone="info">{{ sp.perPeriodCents | cents }} / période</dd>
           </div>
           <div>
-            <dt>Progression</dt>
+            <dt>{{ 'champ.progressPct' | chiffre }}</dt>
             <dd>{{ sp.progressPct | pct }}</dd>
           </div>
         </dl>

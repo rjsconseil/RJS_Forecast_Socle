@@ -27,6 +27,7 @@ import {
   ItemSummaryComponent,
   normalizeSearch,
 } from '../../projects/workspace-parts';
+import { FigureLabelPipe } from '../../core/figure-labels';
 
 /**
  * Tâches des projets de la vie : réimplémentation, dans Budget/Patrimoine, du tableau des tâches du noyau. Glisser
@@ -37,7 +38,7 @@ import {
 @Component({
   selector: 'app-bpm-tasks',
   providers: [BpmPageContext],
-  imports: [BpmAmount, BpmCompass,
+  imports: [FigureLabelPipe, BpmAmount, BpmCompass,
     BpmPageBanner,
     BpmTaskEditor,
     BpmRouterLink,

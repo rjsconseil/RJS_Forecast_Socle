@@ -5,7 +5,8 @@ import { scan as scanEcrans } from '../../socle/calc/controle-ecrans.mjs';
 import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../socle/calc/formula.mjs';
 import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metrics.mjs';
 import '../../socle/calc/catalogue/index.mjs';
-import { CALCUL_PARAM_PREFIX, calculsDeclares, estCalculServeur, exempleDe, registerCalculsServeur, reinitialiserCalculs, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
+import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../socle/calc/champs.mjs';
+import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, calculsDeclares, estCalculServeur, exempleDe, registerCalculsServeur, reinitialiserCalculs, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
 import { formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
 import { registerSeuils, seuilsOf } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
@@ -41,6 +42,12 @@ export default {
     reinitialiserCalculs();
     for (const d of calculsDeclares()) if (metrics.metrics.has(d.key) || metrics.variables.has(d.key)) throw new Error(`Calcul du serveur ${d.key} : nom déjà pris par le moteur des chiffres.`);
     registerCalculsServeur(parameters);
+    // Nom de chaque champ du dictionnaire (Réglages › Calculs de base › Dictionnaire des champs), réglable : le site
+    // l'affiche par le pipe `chiffre` (clé `champ.<champ>`).
+    for (const [champ, c] of Object.entries(CHAMPS)) {
+      parameters.register({ key: CHAMP_LABEL_PREFIX + champ, module: 'administration', group: 'Libellé · Champs', label: `Libellé : ${c.nom}`,
+        description: `Nom affiché du champ ${champ}, partout où le site le montre.`, type: 'text', default: c.nom });
+    }
     socle.lecteurs.push((state) => synchroniserCalculs(parameters, state));
 
     /** Contexte de calcul d'un user, fourni par le niveau applicatif (période, Budget, Patrimoine). */
@@ -117,10 +124,11 @@ export default {
       return calculsDeclares().map((d) => {
         const p = d.sorte === 'formule' ? parameters.effective(state, CALCUL_PARAM_PREFIX + d.key) : null;
         const ecrans = [...new Set(d.champs.flatMap((c) => pages.get(c) ?? []))].sort();
-        const usages = ecrans.map((e) => ({ page: e, label: d.label }));
+        const nom = parameters.effective(state, CALCUL_LABEL_PREFIX + d.key);
+        const usages = ecrans.map((e) => ({ page: e, label: nom.value }));
         return {
           key: d.key,
-          label: d.label,
+          label: nom.value,
           defaultLabel: d.label,
           unit: d.unite,
           decimals: d.unite === 'EUR' ? 2 : d.decimales ?? 4,
@@ -133,7 +141,7 @@ export default {
           defaultFormula: p ? p.defaultValue : d.regle,
           references: d.sorte === 'formule' ? Object.keys(d.entrees) : [],
           parameter: p ? { key: p.key, revision: p.revision, origin: p.origin, updatedAt: p.updatedAt, history: p.history } : null,
-          labelParameter: null,
+          labelParameter: { key: nom.key, revision: nom.revision, origin: nom.origin, updatedAt: nom.updatedAt },
           usages,
           reusedBy: [],
           source: 'donnees',
@@ -267,9 +275,18 @@ export default {
        * Contrôle des écrans : pour chaque écran du site, les chiffres affichés tels quels, tirés du registre ou
        * calculés par l'écran, et les champs bruts qu'il montre. Tiré des sources du site à chaque lecture.
        */
-      controleEcrans() {
+      controleEcrans(ctx) {
         const report = scanEcrans();
         if (!report) fail('NOT_FOUND', 'Les sources du site ne sont pas sur ce serveur : le contrôle des écrans ne peut pas les lire.');
+        // Le nom de chaque champ du dictionnaire est réglable : on sert le nom en vigueur et son paramètre.
+        const state = socle.stateOf(ctx);
+        for (const c of report.champs ?? []) {
+          if (!Object.hasOwn(CHAMPS, c.champ)) continue;
+          const p = parameters.effective(state, CHAMP_LABEL_PREFIX + c.champ);
+          c.nomDOrigine = c.nom;
+          c.nom = p.value;
+          c.labelParameter = { key: p.key, revision: p.revision, origin: p.origin, updatedAt: p.updatedAt };
+        }
         return report;
       },
 
@@ -281,10 +298,17 @@ export default {
       /** Formats des chiffres pour tout le site (Réglage du site › Formats). Lecture ouverte : le site les lit au démarrage. */
       formats: (ctx) => formatsOf(parameters, socle.stateOf(ctx)),
 
-      /** Nom affiché de chaque chiffre du moteur, pour toutes les pages du site (renommable dans Réglage du site). */
+      /**
+       * Nom affiché de chaque chiffre, pour toutes les pages du site (renommable dans Réglages › Calculs de base) :
+       * métriques du moteur, calculs du serveur, et champs du dictionnaire (clé `champ.<champ>`).
+       */
       metricLabels(ctx) {
         const state = socle.stateOf(ctx);
-        return Object.fromEntries([...metrics.metrics.keys()].map((k) => [k, metrics.labelOf(state, k)]));
+        return Object.fromEntries([
+          ...[...metrics.metrics.keys()].map((k) => [k, metrics.labelOf(state, k)]),
+          ...calculsDeclares().map((d) => [d.key, parameters.value(state, CALCUL_LABEL_PREFIX + d.key)]),
+          ...Object.keys(CHAMPS).map((c) => ['champ.' + c, parameters.value(state, CHAMP_LABEL_PREFIX + c)]),
+        ]);
       },
 
       metricCatalog(ctx) {
@@ -343,7 +367,7 @@ export default {
       ['POST', '/api/admin/reglages/points/:id/restore', ({ ctx, params, body }) => s.restoreSettingsSnapshot(ctx, params.id, body)],
       ['POST', '/api/admin/reglages/points/:id/delete', ({ ctx, params, body }) => s.deleteSettingsSnapshot(ctx, params.id, body)],
       ['GET', '/api/admin/calculs-de-base', ({ ctx, query }) => s.calculsDeBase(ctx, { periodKey: query.get('period') || undefined })],
-      ['GET', '/api/admin/controle-ecrans', () => s.controleEcrans()],
+      ['GET', '/api/admin/controle-ecrans', ({ ctx }) => s.controleEcrans(ctx)],
       ['GET', '/api/admin/formats', ({ ctx }) => s.formats(ctx)],
       // Lecture du site (tout profil connecté) : les seuils servent à colorer les jauges de toutes les pages.
       ['GET', '/api/reglages/seuils', ({ ctx }) => s.seuils(ctx)],

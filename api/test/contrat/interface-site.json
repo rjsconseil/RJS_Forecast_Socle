@@ -196,9 +196,11 @@
         "champ: string",
         "definitions: { fichier: string; ligne: number; expression: string; }[]",
         "ecrans: string[]",
+        "labelParameter?: { key: string; revision: number; origin: string; updatedAt: string | null; } | undefined",
         "nature: \"registre\" | \"serveur\" | \"site\" | \"saisi\" | \"ecran\" | \"inconnue\"",
         "natureLabel: string",
         "nom: string | null",
+        "nomDOrigine?: string | null | undefined",
         "occurrences: number"
       ]
     },
@@ -466,6 +468,12 @@
         "unit?: MetricUnit | undefined",
         "value: number | null"
       ]
+    },
+    "FigureLabelPipe": {
+      "classe": [
+        "transform: (key: string) => string"
+      ],
+      "statique": []
     },
     "FigureSource": {
       "type": [

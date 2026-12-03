@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { PageFocus, PageResult, PageToolbar } from '../shared/page-toolbar.component';
 import { COLUMNS, TaskStatus } from '../core/models';
 import { dateHeure, PercentPipe, shortDate } from '../core/format';
+import { FigureLabelPipe } from '../core/figure-labels';
 
 /**
  * Pièces de présentation des espaces Projets et Tâches, reprises de la référence
@@ -65,7 +66,7 @@ export function normalizeSearch(text: string): string {
 
 @Component({
   selector: 'rjs-item-summary',
-  imports: [PercentPipe],
+  imports: [FigureLabelPipe, PercentPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [':host { display: block; }'],
   template: `
@@ -87,7 +88,7 @@ export function normalizeSearch(text: string): string {
         }
       }
       <div class="summary-band-meter">
-        <span>Progression</span><strong>{{ progress() | pct }}</strong>
+        <span>{{ 'champ.progress' | chiffre }}</span><strong>{{ progress() | pct }}</strong>
         <div
           class="progress-track"
           role="progressbar"

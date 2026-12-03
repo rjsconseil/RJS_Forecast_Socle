@@ -17,6 +17,7 @@ import {
   ItemSummaryComponent,
   normalizeSearch,
 } from './workspace-parts';
+import { FigureLabelPipe } from '../core/figure-labels';
 
 /**
  * Projets du noyau, ventilés par statut sur le gabarit de la référence (`section-home.page.ts`,
@@ -28,7 +29,7 @@ import {
  */
 @Component({
   selector: 'app-projects-board',
-  imports: [PageHeroDirective, RouterLink, HoursPipe, PlannedTotalPipe, ItemSummaryComponent, ItemBoardToolsComponent, MiniCalendarComponent, PercentPipe],
+  imports: [FigureLabelPipe, PageHeroDirective, RouterLink, HoursPipe, PlannedTotalPipe, ItemSummaryComponent, ItemBoardToolsComponent, MiniCalendarComponent, PercentPipe],
   template: `
     <div class="page page-wide landing-page section-home">
       <div class="section-home-top" rjsPageHero #pageHero="pageHero" data-ui-pattern="heading">
@@ -129,7 +130,7 @@ import {
                           >
                         }
                         <p>
-                          <strong>Temps</strong> {{ p.view.time | plannedTotal }} prévu ·
+                          <strong>{{ 'champ.time' | chiffre }}</strong> {{ p.view.time | plannedTotal }} prévu ·
                           {{ p.view.time.spentHoursTotal | hours }} consommé
                         </p>
                       </div>

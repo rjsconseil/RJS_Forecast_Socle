@@ -12,9 +12,10 @@ import { displayDate, displayTimestamp, dueTitle, dueUrgency } from './workspace
  * Tous les chiffres viennent de la projection API ; la page ne recalcule pas l'état du projet.
  */
 import { publishObjectLabel } from '../plan/plan-context';
+import { FigureLabelPipe } from '../core/figure-labels';
 @Component({
   selector: 'app-project-detail',
-  imports: [RouterLink, HoursPipe, PlannedTotalPipe, PercentPipe],
+  imports: [FigureLabelPipe, RouterLink, HoursPipe, PlannedTotalPipe, PercentPipe],
   template: `
     <div class="page">
       <header class="page-head page-head-compact">
@@ -152,7 +153,7 @@ import { publishObjectLabel } from '../plan/plan-context';
               <p class="field-hint detail-panel-note">Calcul sur toutes les tâches rattachées, sans effet des filtres de lecture.</p>
             </section>
             <section class="detail-panel">
-              <p class="eyebrow">Temps</p>
+              <p class="eyebrow">{{ 'champ.time' | chiffre }}</p>
               <div class="detail-task-facts">
                 <span><small>Prévu</small><strong>{{ d.view.time | plannedTotal }}</strong></span>
                 <span

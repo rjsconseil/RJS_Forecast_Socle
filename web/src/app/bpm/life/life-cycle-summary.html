@@ -21,12 +21,12 @@
   </div>
   <dl class="life-financial-stats" [attr.aria-label]="'Budget du cycle · ' + (data()?.cycle?.period?.label ?? '—')">
     <div class="life-financial-stat life-allocated">
-      <dt>Reçu</dt>
+      <dt>{{ 'champ.receivedCents' | chiffre }}</dt>
       <dd [bpmAmount]="data()?.cycle?.flows?.receivedCents" bpmFlow="income">{{ data() ? (data()!.cycle.flows?.receivedCents | cents) : '—' }}</dd>
       <span>Entrées du cycle</span>
     </div>
     <div class="life-financial-stat life-paid">
-      <dt>Dépensé</dt>
+      <dt>{{ 'bpm.charges' | chiffre }}</dt>
       <dd [bpmAmount]="data()?.cycle?.flows?.paidCents" bpmFlow="expense">{{ data() ? (data()!.cycle.flows?.paidCents | cents) : '—' }}</dd>
       <span>Projets validés inclus</span>
     </div>

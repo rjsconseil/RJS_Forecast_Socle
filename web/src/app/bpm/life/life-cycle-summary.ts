@@ -2,6 +2,7 @@ import { BpmAmount } from '../ui/amount';
 import { Component, computed, input } from '@angular/core';
 import { CentsPipe, percentText, ShortDatePipe, SignedCentsPipe } from '../../core/format';
 import { BpmLifeManagement, LifeCycle } from '../data/bpm-life.models';
+import { FigureLabelPipe } from '../../core/figure-labels';
 
 export function cycleReadingText(reading: LifeCycle['reading']) {
   switch (reading) {
@@ -16,7 +17,7 @@ export function cycleReadingText(reading: LifeCycle['reading']) {
 
 @Component({
   selector: 'bpm-life-cycle-summary',
-  imports: [BpmAmount, CentsPipe, SignedCentsPipe, ShortDatePipe],
+  imports: [FigureLabelPipe, BpmAmount, CentsPipe, SignedCentsPipe, ShortDatePipe],
   templateUrl: './life-cycle-summary.html',
   styleUrl: './life-cycle-summary.scss',
 })

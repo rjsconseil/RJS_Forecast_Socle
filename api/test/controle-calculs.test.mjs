@@ -62,8 +62,21 @@ test('contrôle des calculs : le site reste sous le plafond des calculs à l’�
 
 test('contrôle des calculs : servi par l’API pour Réglages › Calculs de base', async () => {
   const { socle } = await makeSocle();
-  const r = socle.modules.administration.controleEcrans();
-  assert.deepEqual(r, scan());
+  const admin = socle.modules.administration;
+  const r = admin.controleEcrans({});
+  const brut = scan();
+  assert.deepEqual({ ...r, champs: r.champs.map(({ labelParameter: _p, nomDOrigine: _o, ...c }) => c) }, brut);
+  // Le nom d'un champ se règle : le rapport et les noms des chiffres le suivent.
+  const paye = r.champs.find((c) => c.champ === 'paidCents');
+  assert.equal(paye.labelParameter.key, 'metric-label.champ.paidCents');
+  await admin.setParameter('metric-label.champ.paidCents', { value: 'Déjà payé', expectedRevision: 0 });
+  assert.equal(admin.controleEcrans({}).champs.find((c) => c.champ === 'paidCents').nom, 'Déjà payé');
+  const noms = admin.metricLabels({});
+  assert.equal(noms['champ.paidCents'], 'Déjà payé');
+  assert.equal(noms['budget.prevu'], 'Prévu');
+  assert.equal(noms['bpm.revenus'], 'Reçu');
+  await admin.setParameter('metric-label.budget.prevu', { value: 'Budget prévu', expectedRevision: 0 });
+  assert.equal(admin.metricLabels({})['budget.prevu'], 'Budget prévu');
   assert.equal(scan('/nulle-part'), null, 'sans les sources du site, pas de rapport');
   assert.ok(r.champs.length > 0 && r.champs.every((c) => c.occurrences >= 1 && c.ecrans.length >= 1));
 });
@@ -85,4 +98,19 @@ test('dictionnaire des champs : chaque chiffre affiché tel quel a un nom et une
   assert.match(verify(sansNom).problems.join(' '), /sans nom : nouveauCents/);
   const sansSource = { ...report, champs: [...report.champs, { champ: 'mystereCents', nom: 'Mystère', nature: 'inconnue', occurrences: 1, ecrans: ['X'] }] };
   assert.match(verify(sansSource).problems.join(' '), /source est introuvable : mystereCents/);
+});
+
+test('contrôle des noms : titres des chiffres par le pipe chiffre, noms d’origine du site à jour', async () => {
+  const { releveTitres, verifier, plafond, cleDuTitre, nomsDOrigine, EXCEPTIONS } = await import('../../scripts/controle-noms.mjs');
+  const releve = releveTitres();
+  assert.deepEqual(verifier(releve), []);
+  assert.ok(releve.length <= plafond());
+  assert.ok(!releve.some((r) => !r.fichier.startsWith('web/src/app/sections/')), 'hors sections, chaque titre de chiffre passe par le pipe');
+  assert.ok(EXCEPTIONS.every((e) => e.raison));
+  assert.equal(nomsDOrigine()['champ.paidCents'], 'Payé');
+  assert.equal(nomsDOrigine()['budget.prevu'], 'Prévu');
+  assert.equal(cleDuTitre({ champ: 'paidCents', cles: ['champ.paidCents', 'champ.payeCents'] }), 'champ.paidCents');
+  assert.equal(cleDuTitre({ champ: null, cles: ['bpm.revenus', 'champ.receivedCents'] }), 'bpm.revenus');
+  assert.equal(cleDuTitre({ champ: null, cles: ['budget.prevu', 'champ.plannedCents'] }), null);
+  assert.match(verifier([...releve, ...Array.from({ length: plafond() + 1 - releve.length }, () => ({}))])[0], /plus que le plafond/);
 });

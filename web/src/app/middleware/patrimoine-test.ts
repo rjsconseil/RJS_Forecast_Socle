@@ -7,11 +7,12 @@ import { euros, EurosPipe, parseAmount } from '../core/format';
 import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { MetricTile, MetricTilesComponent } from '../shared/metric-tiles.component';
 import { injectPageWorkspace } from '../plan/page-workspace';
+import { FigureLabelPipe } from '../core/figure-labels';
 
 /** Interface de test du niveau 2 (Patrimoine Management) : lecture brute et mise à jour du Patrimoine. */
 @Component({
   selector: 'app-patrimoine-test',
-  imports: [JsonPipe, RouterLink, EurosPipe, AppHeroComponent, MetricTilesComponent],
+  imports: [FigureLabelPipe, JsonPipe, RouterLink, EurosPipe, AppHeroComponent, MetricTilesComponent],
   styleUrl: './patrimoine-test.scss',
   template: `
     <div class="page page-wide management-page psy" data-tone="budget">
@@ -70,7 +71,7 @@ import { injectPageWorkspace } from '../plan/page-workspace';
                   </dd>
                 </div>
                 <div>
-                  <dt>Objectif</dt>
+                  <dt>{{ 'champ.targetCents' | chiffre }}</dt>
                   <dd>
                     @if (d.patrimoine.objective === null) {
                       <span class="psy-unknown">inconnu</span> <small><code>null</code></small>

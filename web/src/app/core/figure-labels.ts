@@ -1,6 +1,7 @@
 import { Injectable, Pipe, PipeTransform, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { NOMS_D_ORIGINE } from './noms-des-chiffres';
 
 /**
  * Nom affiché de chaque chiffre du moteur (registre des chiffres clés). Valeurs d'origine, identiques à celles du
@@ -39,10 +40,13 @@ export class FigureLabels {
   private readonly labels = signal<Record<string, string>>(LIBELLES_CHIFFRES);
   private loading: Promise<void> | null = null;
 
-  /** Nom affiché du chiffre ; la clé technique si le chiffre est inconnu. */
+  /**
+   * Nom affiché du chiffre : métrique du moteur (`bpm.revenus`), calcul du serveur (`budget.prevu`) ou champ du
+   * dictionnaire (`champ.paidCents`) ; la clé technique si le chiffre est inconnu.
+   */
   of(key: string): string {
-    this.load();
-    return this.labels()[key] ?? LIBELLES_CHIFFRES[key] ?? key;
+    void this.load();
+    return this.labels()[key] ?? LIBELLES_CHIFFRES[key] ?? NOMS_D_ORIGINE[key] ?? key;
   }
 
   /** Relit les noms (après un renommage). */
@@ -51,7 +55,8 @@ export class FigureLabels {
     return this.load();
   }
 
-  private load(): Promise<void> {
+  /** Lit les noms réglés (au démarrage du site, avant le premier affichage). */
+  load(): Promise<void> {
     if (!this.loading) {
       this.loading = this.http
         ? firstValueFrom(this.http.get<Record<string, string>>('/api/reglages/noms-des-chiffres'))

@@ -3,6 +3,7 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Api } from '../../core/api.service';
 import { FigureLabels } from '../../core/figure-labels';
+import { NOMS_D_ORIGINE } from '../../core/noms-des-chiffres';
 import { NumberFormatsService } from '../../core/number-formats';
 import { appliquerCouleurs, feuilleDesCouleurs, feuilleDUneSection, feuilleDuSite, paletteDe, SeuilsService } from '../../core/seuils';
 import { ListesSystemeService } from '../../core/listes';
@@ -149,7 +150,7 @@ async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
     providers: [
       provideRouter([]),
       { provide: Api, useValue: api },
-      { provide: FigureLabels, useValue: { refresh: vi.fn(async () => undefined) } },
+      { provide: FigureLabels, useValue: { refresh: vi.fn(async () => undefined), of: (k: string) => NOMS_D_ORIGINE[k] ?? k } },
       { provide: NumberFormatsService, useValue: { load: vi.fn(async () => null) } },
       { provide: SeuilsService, useValue: seuilsService },
       { provide: ListesSystemeService, useValue: listesService },

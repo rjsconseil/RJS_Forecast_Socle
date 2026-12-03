@@ -19,7 +19,7 @@
               <dd>Projet principal unique</dd>
             </div>
             <div>
-              <dt>Patrimoine</dt>
+              <dt>{{ 'champ.stockCents' | chiffre }}</dt>
               <dd [bpmAmount]="b.life?.patrimoine?.stockCents">{{ b.life?.patrimoine?.stockCents | cents }}</dd>
             </div>
             <div>

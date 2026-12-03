@@ -1,7 +1,7 @@
 <div class="astra-page astra-wealth-page">
   <header class="astra-heading">
     <div>
-      <h1>Patrimoine</h1>
+      <h1>{{ 'champ.stockCents' | chiffre }}</h1>
       <p>Ce que vos cycles ont construit, constaté à date.</p>
     </div>
   </header>
@@ -106,7 +106,7 @@
           <div><dt>Résultat moyen</dt><dd [bpmAmount]="d.results.averageCents">{{ d.results.averageCents | signedCents:'carte' }}</dd></div>
           <div><dt>Meilleur cycle</dt><dd>{{ d.results.best ? (d.results.best.periodLabel + ' · ' + (d.results.best.resultCents | signedCents:'carte')) : '—' }}</dd></div>
           <div><dt>Cumul versé</dt><dd [bpmAmount]="d.results.totalCents">{{ d.results.totalCents | signedCents:'carte' }}</dd></div>
-          <div><dt>Épargne visée</dt><dd>{{ d.results.savingsTargetCents | cents:'carte' }} / cycle</dd></div>
+          <div><dt>{{ 'champ.savingsTargetCents' | chiffre }}</dt><dd>{{ d.results.savingsTargetCents | cents:'carte' }} / cycle</dd></div>
         </dl>
       </section>
       </div>

@@ -256,6 +256,10 @@
   }
   .astra-calcul-desc { margin: 0; max-width: 78ch; color: var(--bpm-muted); font-size: 13px; line-height: 1.5; }
   .astra-calcul-uses { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .astra-champ-nom { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 2px;
+    input { flex: 1 1 140px; min-width: 0; padding: 4px 6px; font: inherit; font-weight: 650; }
+    .btn { min-height: 0; padding: 2px 8px; font-size: 12px; }
+  }
   .astra-calcul-rename, .astra-calcul-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px;
     label { font-weight: 600; color: var(--bpm-text); }
     input { flex: 1 1 220px; max-width: 360px; }

@@ -22,6 +22,8 @@ export * from '../core/format';
 export { seuils, epargneAtteinte, toneDeConsommation, type Seuils } from '../core/seuils';
 // Listes réglées dans Réglages › Formats et listes : celles du socle, et celles qu'une application déclare.
 export { listeDuSite, listeDApplication, type ValeurDeListe } from '../core/listes';
+// Nom d'un chiffre réglé dans Réglages › Calculs de base : {{ '<clé>' | chiffre }}.
+export { FigureLabelPipe } from '../core/figure-labels';
 // Paramètres et calculs déclarés par une application autonome (donnees.json › reglages), réglés dans Réglages.
 export { ReglagesApplicationsService, type ReglagesDApplication } from '../core/reglages-applications';
 // Sections du site : catalogue, flux entre sections, ouverture d'un fait à sa source, accueil de section.

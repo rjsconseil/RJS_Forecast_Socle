@@ -4,6 +4,7 @@ import { BpmRouterLink } from '../ui/bpm-router-link';
 import { LifeFunding, LifeFundingRow } from '../data/bpm-projects.models';
 import { cents, CentsPipe } from '../../core/format';
 import { BpmBudgetStateComponent } from '../projects/project-parts';
+import { FigureLabelPipe } from '../../core/figure-labels';
 
 /** Colonnes de période affichées d'emblée : les plus récentes du cycle. */
 const RECENT = 6;
@@ -40,7 +41,7 @@ export function fundingMarks(row: LifeFundingRow, key: string): FundingMarks {
 @Component({
   selector: 'bpm-life-funding',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BpmAmount, BpmRouterLink, CentsPipe, BpmBudgetStateComponent],
+  imports: [FigureLabelPipe, BpmAmount, BpmRouterLink, CentsPipe, BpmBudgetStateComponent],
   styleUrl: './life-funding.scss',
   template: `
     @let f = funding();
@@ -49,7 +50,7 @@ export function fundingMarks(row: LifeFundingRow, key: string): FundingMarks {
     } @else {
       <dl class="life-funding-totals" aria-label="Financement des projets de la vie">
         <div>
-          <dt>Enveloppes attribuées</dt>
+          <dt>{{ 'champ.allocatedCents' | chiffre }}</dt>
           <dd [bpmAmount]="f.totals.allocatedCents" bpmTone="info">{{ f.totals.allocatedCents | cents }}</dd>
           <span>Enveloppes actuelles · {{ funded() }} projet{{ funded() > 1 ? 's' : '' }} financé{{ funded() > 1 ? 's' : '' }} sur {{ f.rows.length }}</span>
         </div>

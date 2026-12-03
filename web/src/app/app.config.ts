@@ -11,6 +11,7 @@ import { NumberFormatsService } from './core/number-formats';
 import { SeuilsService } from './core/seuils';
 import { ListesSystemeService } from './core/listes';
 import { ReglagesApplicationsService } from './core/reglages-applications';
+import { FigureLabels } from './core/figure-labels';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -28,5 +29,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => inject(ListesSystemeService).load()),
     // Réglages des applications autonomes (paramètres aa.<appli>.<clé>), réglés dans Réglages › Paramètres du site.
     provideAppInitializer(() => inject(ReglagesApplicationsService).charger()),
+    // Noms des chiffres (métriques, calculs du serveur, champs) réglés dans Réglages › Calculs de base.
+    provideAppInitializer(() => inject(FigureLabels).load()),
   ],
 };
