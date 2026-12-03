@@ -61,7 +61,9 @@ export function declarerAgregat(def) {
   return d;
 }
 
+/** `n` null : pas d'arrondi (taux, indices). */
 const arrondir = (x, n) => {
+  if (n === null) return x;
   const f = 10 ** n;
   return Math.round(x * f) / f;
 };
@@ -161,7 +163,7 @@ export function exempleDe(key, formule = null) {
   const ast = parseFormula(f);
   if (formule) validateur(d)(formule);
   // Les exemples sont écrits en euros (le code calcule en centimes : même formule, au centime près).
-  const decimales = d.unite === 'EUR' ? 2 : d.decimales;
+  const decimales = d.unite === 'EUR' ? 2 : d.decimales ?? 4;
   const valeurOf = (n) => d.entrees[n]?.exemple ?? null;
   const raw = evaluate(ast, valeurOf);
   const value = raw === null ? null : arrondir(raw, decimales);

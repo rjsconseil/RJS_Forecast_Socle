@@ -6,6 +6,7 @@ import { CADENCES, occurrenceDates } from './recurrence.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { centsTexte, date } from '../../socle/format-chiffres.mjs';
+import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
 /** Centimes → « 1 234,50 € » et AAAA-MM-JJ → date, selon les formats réglés pour tout le site. */
 export const fmt = (cents) => centsTexte(cents);
@@ -131,14 +132,14 @@ export function fundingFigures(state, b, now = today()) {
   const fundingSource = fundingSourceOf(b);
   const overruns = overrunsOf(state, b.id);
   const approved = overruns.filter((x) => x.status === 'approved');
-  const approvedCents = sum(approved, (x) => x.amountCents);
-  const billedCents = sum(overruns.filter((x) => x.status === 'billed'), (x) => x.amountCents);
+  const approvedCents = agregat('projets.depassementsAccordes', approved);
+  const billedCents = agregat('projets.depassementsFactures', overruns);
   const pending = overruns.find((x) => x.status === 'pending') ?? null;
   const shares = sharesOf(b);
-  const sharesCents = sum(Object.values(shares));
+  const sharesCents = agregat('projets.parts', Object.values(shares));
   const items = chargeItems(state, b, now);
   const allocationCents = regime ? b.allocationCents : null;
-  const ceilingCents = regime ? allocationCents + approvedCents : null;
+  const ceilingCents = regime ? calcul('projets.plafond', { enveloppe: allocationCents, accordes: approvedCents }) : null;
   const byTask = {};
   /** Réglé avant l'attribution de l'enveloppe, par tâche : hors part, gardé dans l'historique. */
   const beforeByTask = {};
@@ -183,7 +184,7 @@ export function fundingFigures(state, b, now = today()) {
     remainingCents: regime ? ceilingCents - paidCents : null,
     toPayCents: engagedCents - paidCents,
     uncommittedCents: regime ? ceilingCents - engagedCents : null,
-    pendingRequestsCents: sum(requestsOf(state, b.id).filter(openRequest), (x) => Math.max(0, x.amountCents - (shares[x.taskId] ?? 0))),
+    pendingRequestsCents: sum(requestsOf(state, b.id).filter(openRequest), (x) => calcul('projets.complementDemande', { demande: x.amountCents, part: shares[x.taskId] ?? null })),
     paidBeforeAllocationCents: sum(items.filter((i) => i.before), (i) => i.cents),
     unsharedChargesCents: sum(current.filter((i) => !i.taskId), (i) => i.cents),
     state: !regime ? 'unallocated' : deficit ? 'deficit' : engagedCents > ceilingCents ? 'at-risk' : 'ok',

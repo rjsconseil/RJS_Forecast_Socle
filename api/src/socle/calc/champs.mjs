@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { calculsDeclares } from './catalogue/index.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const API_DIRS = ['api/src/modules', 'api/src/socle'].map((d) => path.join(root, d));
@@ -67,17 +68,17 @@ export const CHAMPS = {
   ceilingCents: n('Plafond de la part'),
   // Projets de la vie, enveloppes et parts
   allocatedCents: n('Enveloppes attribuées'),
-  allocationCents: n('Enveloppe'),
+  allocationCents: n('Enveloppe', 'saisi'),
   allocationAfterCents: n('Enveloppe après'),
-  allocationBeforeCents: n('Enveloppe avant'),
+  allocationBeforeCents: n('Enveloppe avant', 'saisi'),
   initialAllocationCents: n('Enveloppe initiale', 'saisi'),
   initialBudgetCents: n('Budget initial'),
   gapToInitialCents: n('Écart au budget initial'),
   sharesCents: n('Parts des tâches'),
-  shareCents: n('Part de la tâche'),
+  shareCents: n('Part de la tâche', 'saisi'),
   sharePct: n('Part en %'),
   sharesGrantedCents: n('Parts accordées'),
-  grantedCents: n('Accordé'),
+  grantedCents: n('Accordé', 'saisi'),
   approvedOverrunCents: n('Dépassement accordé'),
   overrunsApprovedCents: n('Dépassements accordés'),
   overrunCents: n('Dépassement'),
@@ -101,7 +102,7 @@ export const CHAMPS = {
   timeConsumptionPercent: n('Temps consommé en %'),
   futureCostCents: n('Coût à venir'),
   waitingCents: n('En attente'),
-  extraCents: n('Supplément'),
+  extraCents: n('Supplément', 'saisi'),
   // Patrimoine, objectifs et projections
   stockCents: n('Patrimoine'),
   stockAfterCents: n('Patrimoine après la clôture'),
@@ -119,13 +120,13 @@ export const CHAMPS = {
   expectedAfterCents: n('Attendu après la clôture'),
   objectiveCents: n('Cap', 'saisi'),
   targetCents: n('Objectif'),
-  targetTodayCents: n('Objectif à date'),
+  targetTodayCents: n('Objectif en euros d’aujourd’hui', 'saisi'),
   nominalTargetCents: n('Objectif en euros courants'),
   savingsTargetCents: n('Épargne visée', 'saisi'),
   perPeriodCents: n('Par période'),
   provisionPerPeriodCents: n('Provision par période'),
   provisionalCents: n('Provision'),
-  contributionCents: n('Contribution'),
+  contributionCents: n('Contribution', 'saisi'),
   annualContributionCents: n('Contribution annuelle'),
   reservedCents: n('Réservé'),
   coveredCents: n('Couvert'),
@@ -204,7 +205,7 @@ export const CHAMPS = {
 const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])) : []);
 // Un calcul de base cité par son nom : métrique (`f('bpm.charges')`, `figures['…']`) ou calcul du serveur
 // (`calcul('budget.marge', …)`, `agregat('budget.prevu', …)`, api/src/socle/calc/calculs-serveur.mjs).
-const REGISTRE_RE = /\b(?:f|c|metric|figure|calcul|agregat)\(\s*['"]([a-z]+\.[A-Za-z]+)['"]|figures\[\s*['"]([a-z]+\.[A-Za-z]+)['"]\s*\]/g;
+const REGISTRE_RE = /\b(?:f|c|fig|metric|figure|calcul|agregat)\(\s*['"]([a-z]+\.[A-Za-z]+)['"]|figures\[\s*['"]([a-z]+\.[A-Za-z]+)['"]\s*\]/g;
 /** Constantes du code qui nomment une métrique (le résultat de la période). */
 const CONSTANTES_DU_REGISTRE = { RESULT: 'bpm.resultatPeriode', RESULT_METRIC: 'bpm.resultatPeriode' };
 const CONSTANTE_RE = /(?<![.\w$])(RESULT(?:_METRIC)?)\b/g;
@@ -256,6 +257,17 @@ export function calculsCites(definitions) {
   return [...keys].sort();
 }
 
+/** Champ servi → calculs du serveur qui le déclarent parmi leurs champs et que le code appelle par leur nom. */
+export function champsDesCalculsAppeles(apiDirs = API_DIRS) {
+  const sources = apiDirs.flatMap(walk).filter((f) => f.endsWith('.mjs') && !f.includes(`${path.sep}catalogue${path.sep}`)).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  const out = new Map();
+  for (const d of calculsDeclares()) {
+    if (!new RegExp(`\\b(?:calcul|agregat)\\(\\s*['"]${d.key.replace('.', '\\.')}['"]`).test(sources)) continue;
+    for (const ch of d.champs) out.set(ch, [...(out.get(ch) ?? []), d.key]);
+  }
+  return out;
+}
+
 /**
  * Le dictionnaire des champs affichés : pour chaque champ relevé par le contrôle des écrans, son nom, sa nature, les
  * calculs de base qu'il reprend et les lignes qui le calculent (trois au plus par côté).
@@ -264,11 +276,14 @@ export function dictionnaireDesChamps(champsAffiches, { apiDirs = API_DIRS, webD
   const noms = champsAffiches.map((c) => c.champ);
   const serveur = definitionsDe(noms, apiDirs, '.mjs');
   const site = definitionsDe(noms, [webDir], '.ts');
+  const declares = champsDesCalculsAppeles(apiDirs);
   const lignes = champsAffiches.map((c) => {
     const declare = Object.hasOwn(CHAMPS, c.champ) ? CHAMPS[c.champ] : null;
     const defsServeur = serveur.get(c.champ) ?? [];
     const defsSite = (site.get(c.champ) ?? []).filter((d) => !/^(input|signal|model)\b/.test(d.expression));
-    const calculs = calculsCites(defsServeur);
+    // Un champ qui recopie un calcul du serveur (ex. la dernière ligne d'une projection) porte ce calcul quand la
+    // déclaration le nomme parmi ses champs et que le code l'appelle bien.
+    const calculs = [...new Set([...calculsCites(defsServeur), ...(declares.get(c.champ) ?? [])])].sort();
     const nature = declare?.nature ?? (calculs.length ? 'registre' : defsServeur.length ? 'serveur' : defsSite.length ? 'site' : 'inconnue');
     return {
       champ: c.champ,

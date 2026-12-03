@@ -15,6 +15,7 @@ import { frozenSavingsTargetOf } from './composition.mjs';
 import { cents, sum } from './format.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { centsInsecables } from '../../socle/format-chiffres.mjs';
+import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
 const RESULT = 'bpm.resultatPeriode';
 const KEYS = [
@@ -156,7 +157,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
             netCents: f(RESULT),
             expectedCents: expected,
             initialBudgetCents: initial,
-            gapToInitialCents: expected === null || initial === null ? null : expected - initial,
+            gapToInitialCents: calcul('cycle.ecartAuBudgetInitial', { attendu: expected, initial }),
             savingsRatePct: figures['bpm.tauxEpargne']?.value ?? null,
             consumptionPct: figures['bpm.consommationCharges']?.value ?? null,
             projectsPaidCents: f('bpm.chargesProjets'),
@@ -411,18 +412,18 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     const worst = rows.length ? rows.reduce((a, r) => (r.resultCents < a.resultCents ? r : a)) : null;
     const plan = surplus
       ? (() => {
-          const targetToDate = surplus.perPeriodCents * surplus.closedPeriods;
+          const targetToDate = calcul('cycle.objectifADate', { parPeriode: surplus.perPeriodCents, periodesCloses: surplus.closedPeriods });
           const remainingPeriods = Math.max(surplus.periods - surplus.closedPeriods, 0);
-          const remainingCents = Math.max(surplus.targetCents - surplus.cumulatedCents, 0);
+          const remainingCents = calcul('cycle.resteAConstituer', { objectif: surplus.targetCents, cumul: surplus.cumulatedCents });
           return {
             ...surplus,
             endKey: addMonthsKey(surplus.startKey, surplus.periods - 1),
             targetToDateCents: targetToDate,
-            gapCents: surplus.cumulatedCents - targetToDate,
+            gapCents: calcul('cycle.ecartALObjectif', { cumul: surplus.cumulatedCents, objectifADate: targetToDate }),
             onTrack: surplus.cumulatedCents >= targetToDate,
             remainingPeriods,
             remainingCents,
-            requiredPerPeriodCents: remainingPeriods > 0 ? Math.ceil(remainingCents / remainingPeriods) : null,
+            requiredPerPeriodCents: calcul('cycle.requisParPeriode', { reste: remainingCents, periodesRestantes: remainingPeriods }),
             reached: surplus.cumulatedCents >= surplus.targetCents,
           };
         })()
@@ -439,8 +440,8 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       negativeCount: results.filter((x) => x < 0).length,
       zeroCount: results.filter((x) => x === 0).length,
       metCount: rows.filter((r) => r.meetsTarget).length,
-      totalCents: sum(results, (x) => x),
-      averageCents: rows.length ? Math.round(sum(results, (x) => x) / rows.length) : null,
+      totalCents: agregat('cycle.totalDesResultats', results),
+      averageCents: calcul('cycle.moyenneDesResultats', { total: agregat('cycle.totalDesResultats', results), cycles: rows.length }),
       best,
       worst,
       last,
@@ -480,7 +481,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       stockReason: figures['bpm.patrimoineDisponible']?.unavailableReason ?? null,
       effectCents: effect,
       afterCents: after,
-      expectedAfterCents: stock === null || expected === null ? null : stock + expected,
+      expectedAfterCents: calcul('patrimoine.attenduApresCloture', { stock, attendu: expected }),
       objectiveCents: pat.objectiveCents ?? null,
       progressPct: figures['bpm.progressionObjectif']?.value ?? null,
       remainingCents: pat.objectiveCents === null || pat.objectiveCents === undefined ? null : f('bpm.resteObjectif'),

@@ -122,7 +122,7 @@ export default {
           label: d.label,
           defaultLabel: d.label,
           unit: d.unite,
-          decimals: d.unite === 'EUR' ? 2 : d.decimales,
+          decimals: d.unite === 'EUR' ? 2 : d.decimales ?? 4,
           group: `Calculs du serveur · ${d.famille}`,
           module: 'administration',
           description: d.description,

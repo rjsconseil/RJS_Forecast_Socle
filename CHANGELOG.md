@@ -3,6 +3,27 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : calculs du serveur dans le registre, familles Patrimoine, Mes projets et Cycle — 3 décembre 2026
+
+Évolution en **mode socle**, suite du chantier 1 du plan « pilotage total par Réglages ».
+- **Patrimoine** (`catalogue/patrimoine.mjs`) : rendement réel, contribution annuelle, capital après rendement, indice
+  des prix, valeur en euros constants, érosion, objectif en euros courants, couvert, couverture et réservé de la
+  projection ; coût à venir et provision des objectifs datés ; patrimoine des bilans (avant, après, progression,
+  prélevé, retenu par les projets).
+- **Mes projets** (`catalogue/projets.mjs`) : enveloppes, parts, dépassements accordés, facturés et facturables,
+  demandes en attente, plafond d'un projet, dépassement de la ventilation ; budget restant, temps consommé et
+  restant, coût du temps passé, trésorerie restante et part inutilisée d'une tâche ; avancement et consommé sur
+  prévu d'un projet ; enveloppe après abandon et libéré.
+- **Cycle** (`catalogue/cycle.mjs`) : total et moyenne des résultats, écart au budget initial, objectif d'excédent (à
+  date, écart, reste, requis par période), perspectives (en attente de clôture, patrimoine de départ, solde attendu
+  du cycle, patrimoine après le cycle).
+- Formules : fonction `puissance(x, n)`. Un calcul peut rester non arrondi (taux, indices).
+- Dictionnaire des champs : un champ qui recopie un calcul du serveur (la dernière ligne d'une projection) porte ce
+  calcul quand la déclaration le nomme et que le code l'appelle ; `fig('…')` est reconnu comme une métrique. Les
+  valeurs saisies (enveloppe, part accordée, objectif en euros d'aujourd'hui, contribution et supplément d'une
+  simulation) sont rangées comme saisies.
+- Garde-fou : plafond `champsServeur` 121 → 11.
+
 ## Grand noyau (socle) : calculs du serveur dans le registre, famille Budget — 3 décembre 2026
 
 Évolution en **mode socle**, chantier 1 du plan « pilotage total par Réglages » (critères Calculs et Noms).

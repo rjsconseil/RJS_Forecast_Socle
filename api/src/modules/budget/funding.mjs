@@ -4,6 +4,7 @@
 import { today } from '../../socle/clock.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
 import { sum, sharesOf, overrunsOf, requestsOf, openRequest, fundingFigures } from './funding-rules.mjs';
+import { calcul } from '../../socle/calc/catalogue/index.mjs';
 export * from './funding-rules.mjs';
 
 
@@ -21,29 +22,27 @@ export function taskFunding(state, fig, taskId) {
   // est dépassé : le dépassement de temps donne le dépassement de budget de la tâche.
   const task = state.tasks[taskId];
   const planned = task?.plannedHours ?? null;
-  const workRatio = planned > 0 ? (task?.spentHours ?? 0) / planned : null;
+  const spentHours = task?.spentHours ?? 0;
   const purchaseRatio = share > 0 ? s.paidCents / share : null;
   // Seul le temps compte pour le reste [P] : les achats réglés sont une information à part (cashRemainingCents),
   // ils ne modifient ni le pourcentage de temps restant ni le budget restant de la tâche.
-  const consumedRatio = workRatio;
-  const timeLeftRatio = consumedRatio === null ? null : 1 - consumedRatio;
-  const remainingCents = timeLeftRatio === null || share === null ? null : Math.round(share * timeLeftRatio);
+  const remainingCents = calcul('projets.resteSelonLeTemps', { part: share, heuresPrevues: planned, heuresPassees: spentHours });
   // Selon le temps consommé [P] : le taux horaire du projet × les heures déjà passées sur la tâche.
   const cost = fig.taskCost ?? { mode: 'time-left', hourlyRateCents: null };
-  const spentCostCents = cost.hourlyRateCents === null ? null : Math.round(cost.hourlyRateCents * (task?.spentHours ?? 0));
+  const spentCostCents = calcul('projets.coutDuTempsPasse', { tauxHoraire: cost.hourlyRateCents, heuresPassees: spentHours });
   return {
     /** Mode choisi par le projet, et le montant à montrer : « Budget restant » (temps restant) ou « Budget consommé » (taux × heures). */
     restMode: cost.mode,
     restCents: cost.mode === 'time-spent' ? spentCostCents : remainingCents,
     spentCostCents,
-    timeRemainingPct: timeLeftRatio === null ? null : Math.round(timeLeftRatio * 1000) / 10,
+    timeRemainingPct: calcul('projets.tempsRestant', { heuresPrevues: planned, heuresPassees: spentHours }),
     timeRemainingCents: remainingCents,
-    timeConsumptionPercent: consumedRatio === null ? null : Math.round(consumedRatio * 1000) / 10,
-    timeConsumedCents: remainingCents === null ? null : share - remainingCents,
-    workConsumptionPercent: workRatio === null ? null : Math.round(workRatio * 1000) / 10,
-    purchaseConsumptionPercent: purchaseRatio === null ? null : Math.round(purchaseRatio * 1000) / 10,
+    timeConsumptionPercent: calcul('projets.tempsConsomme', { heuresPrevues: planned, heuresPassees: spentHours }),
+    timeConsumedCents: calcul('projets.valeurDuTempsConsomme', { part: share, reste: remainingCents }),
+    workConsumptionPercent: calcul('projets.tempsConsomme', { heuresPrevues: planned, heuresPassees: spentHours }),
+    purchaseConsumptionPercent: calcul('projets.consommationAchats', { paye: s.paidCents, part: share }),
     purchaseEquivalentHours: planned > 0 && purchaseRatio !== null ? planned * purchaseRatio : null,
-    cashRemainingCents: share === null ? null : share - s.paidCents,
+    cashRemainingCents: calcul('projets.tresorerieRestante', { part: share, paye: s.paidCents }),
     shareCents: share,
     engagedCents: s.engagedCents,
     paidCents: s.paidCents,
@@ -53,7 +52,7 @@ export function taskFunding(state, fig, taskId) {
     over: (remainingCents !== null && remainingCents < 0) || (share !== null && s.paidCents > share),
     unbounded: s.unbounded,
     paidBeforeCents: fig.beforeByTask?.[taskId] ?? 0,
-    unusedCents: done && share !== null && openCents <= 0 && s.paidCents < share ? share - s.paidCents : 0,
+    unusedCents: calcul('projets.partInutilisee', { terminee: done ? 1 : 0, ouvert: openCents, part: share, paye: s.paidCents }),
   };
 }
 
@@ -77,7 +76,7 @@ export function abandonPlan(state, b, now = today()) {
   const cancelledOverrunIds = [];
   let trimmed = null;
   if (fig.regime) {
-    allocationAfterCents = Math.min(b.allocationCents, Math.max(fig.paidCents, fig.billedOverrunCents));
+    allocationAfterCents = calcul('projets.enveloppeApresAbandon', { enveloppe: b.allocationCents, paye: fig.paidCents, facture: fig.billedOverrunCents });
     let need = Math.max(0, fig.paidCents - allocationAfterCents);
     for (const x of approved) {
       if (need <= 0) cancelledOverrunIds.push(x.id);
@@ -106,7 +105,7 @@ export function abandonPlan(state, b, now = today()) {
     allocationBeforeCents: fig.regime ? b.allocationCents : null,
     allocationAfterCents,
     /** Ce qui revient au budget de vie : enveloppe non consommée et dépassements autorisés devenus inutiles. */
-    releasedCents: Math.max(0, ceilingBefore - ceilingAfter),
+    releasedCents: calcul('projets.libereParAbandon', { plafondAvant: ceilingBefore, plafondApres: ceilingAfter }),
     sharesAfter,
     trimmedOverrun: trimmed,
     cancelledOverrunIds,

@@ -7,6 +7,7 @@ import { fmt, sum, RETURN_CADENCES, TASK_COST_MODES, inRegime, FUNDING_SOURCES, 
 import { taskFunding, pendingOf } from './funding.mjs';
 import { createProjectCommands } from './funding-project.mjs';
 import { triggerReturn } from './funding-extensions.mjs';
+import { calcul } from '../../socle/calc/catalogue/index.mjs';
 
 /**
  * Commandes du financement des projets. Elles écrivent par Object Management et rendent l'essentiel (identifiants,
@@ -43,7 +44,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
   }
 
   function overrunRefusal(b, fig, sharesAfter, taskId) {
-    const over = sharesAfter - fig.ceilingCents;
+    const over = calcul('projets.depassementDeLaVentilation', { partsApres: sharesAfter, plafond: fig.ceilingCents });
     fail('OVERRUN_AUTHORIZATION_REQUIRED', `Cette part porterait la ventilation du projet « ${b.name} » à ${fmt(sharesAfter)}, au-delà de son enveloppe (${fmt(fig.ceilingCents)}) : le projet de vie doit autoriser un dépassement de ${fmt(over)}.`, {
       reason: 'ventilation',
       budgetId: b.id,
