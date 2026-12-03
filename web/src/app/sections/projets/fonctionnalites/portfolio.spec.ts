@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ProjectSummary, TaskStatus, TaskView } from '../../../platform/grand-noyau';
 import { board, portfolio, timeline, totals } from './portfolio';
+import { applySeuils } from '../../../core/seuils';
 
 const TODAY = '2026-11-27';
 let n = 0;
@@ -96,5 +97,19 @@ describe('Mes projets · portefeuille (propre à la section)', () => {
     expect(p.undated.map((u) => u.id)).toEqual(['audit', 'neuf', 'fini']);
     expect(p.todayLeft).toBeGreaterThan(40);
     expect(p.todayLeft).toBeLessThan(45);
+  });
+});
+
+describe('Mes projets · retard d’un projet (seuil réglé dans Réglages)', () => {
+  // 1 tâche sur 4 faite (25 %) et 44 % du temps écoulé : 19 points d'écart.
+  const salon = () => project('salon', { start: '2026-11-01', due: '2026-12-30', statuses: ['done', 'todo', 'todo', 'todo'] });
+  it('suit l’écart réglé entre temps écoulé et avancement (25 points d’origine)', () => {
+    applySeuils(null);
+    expect(portfolio([salon()], [], TODAY)[0].health).not.toBe('watch');
+    applySeuils({ retardEcart: 10 });
+    const r = portfolio([salon()], [], TODAY)[0];
+    expect(r.health).toBe('watch');
+    expect(r.reason).toBe("44 % du temps écoulé pour 25 % d'avancement.");
+    applySeuils(null);
   });
 });

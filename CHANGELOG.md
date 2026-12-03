@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Mes projets (section) : le retard d'un projet suit le seuil réglé — 3 décembre 2026
+
+Évolution en **mode section** (application Mes projets), après la fondation « Seuils et règles » du grand noyau :
+le portefeuille dit un projet « à surveiller » quand le temps écoulé dépasse l'avancement de plus que le seuil
+`seuil.retard.ecart` (Réglages › Paramètres du site › Horizons et retards, 25 points d'origine), lu par
+`seuils()` du grand noyau au lieu d'un 25 écrit en dur.
+
 ## Grand noyau (socle) : Seuils et règles réglables pour tout le site — 3 décembre 2026
 
 Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critère Seuils à 15 %) :
