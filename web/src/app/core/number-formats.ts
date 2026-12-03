@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { applyFormats, NumberFormats } from './format';
 
-/** Formats réglés côté grand noyau (GET /api/admin/formats), avec les paramètres qui les portent. */
+/** Formats réglés côté grand noyau (GET /api/reglages/formats, lecture ouverte à tout profil connecté), avec les paramètres qui les portent. */
 export interface FormatsResponse {
   formats: NumberFormats;
   parameters: { key: string; field: keyof NumberFormats; label: string; description: string | null; value: unknown; defaultValue: unknown; revision: number; origin: string }[];
@@ -19,7 +19,7 @@ export class NumberFormatsService {
 
   async load(): Promise<FormatsResponse | null> {
     try {
-      const r = await firstValueFrom(this.http.get<FormatsResponse>('/api/admin/formats'));
+      const r = await firstValueFrom(this.http.get<FormatsResponse>('/api/reglages/formats'));
       applyFormats(r.formats);
       return r;
     } catch {

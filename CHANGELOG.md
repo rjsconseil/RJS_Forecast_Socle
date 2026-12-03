@@ -3,6 +3,19 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Réglages réservé aux administrateurs — 3 décembre 2026
+
+Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critère Droits) : régler le site
+entier est un rôle, plus un simple lien du menu.
+- **Site** : `AuthSession.administrateur` (compte au rôle `admin`, ou poste de travail sans compte) et la garde
+  `administrateurSeulement` sur toutes les pages de Réglages et l'ancienne page Réglage du site ; un autre compte
+  revient à l'accueil de BPM-Astra et ne voit plus la section Réglages dans le menu.
+- **API** : les lectures dont tout le site a besoin pour écrire ses chiffres sortent de l'administration :
+  `GET /api/reglages/formats` et `GET /api/reglages/noms-des-chiffres` (les routes `/api/admin/*` restent). En mode
+  local, un profil dont le compte n'est pas administrateur ne peut plus écrire dans l'administration (`FORBIDDEN`),
+  comme en connexion exigée.
+- **Tests** : API (lecture ouverte, écriture réservée, rôle donné par `make-admin`, mode local) et site (garde, règle).
+
 ## Grand noyau (socle) : un seul jeu de formats pour le site et le serveur, dates et grands montants réglables — 3 décembre 2026
 
 Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critère Formats) : les formats réglés

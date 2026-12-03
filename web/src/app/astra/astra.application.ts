@@ -11,6 +11,7 @@ import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../bpm/ui/bpm-page-path';
 import { ASTRA_DETAILS, ASTRA_PARTS, ASTRA_SECONDARY, astraUrl, type AstraPage } from './astra-parts';
 import { APPLICATIONS_INSCRITES } from '../sections/inscriptions';
 import { REGLAGE_DU_SITE_LABEL, REGLAGE_DU_SITE_URL, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_REDIRECTIONS, REGLAGES_URL } from '../platform/reglage-du-site';
+import { administrateurSeulement } from '../core/auth-session';
 
 export const astraGroups = ASTRA_PARTS.map((part) => ({
   label: part.label,
@@ -225,15 +226,15 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
     { path: REGLAGES_URL.slice(1), pathMatch: 'full', redirectTo: REGLAGES_URL.slice(1) + '/calculs' },
     ...REGLAGES_PAGES.map(page => ({
       path: REGLAGES_URL.slice(1) + '/' + page.slug, pathMatch: 'full' as const, title: page.label + ' · ' + REGLAGES_LABEL + ' · BPM-Astra',
-      data: { reglage: page.slug }, loadComponent: () => import('./reglages/reglages-cadre').then(m => m.ReglagesPage),
+      canActivate: [administrateurSeulement], data: { reglage: page.slug }, loadComponent: () => import('./reglages/reglages-cadre').then(m => m.ReglagesPage),
     })),
     ...Object.entries(REGLAGES_REDIRECTIONS).map(([from, to]) => ({ path: REGLAGES_URL.slice(1) + '/' + from, pathMatch: 'full' as const, redirectTo: REGLAGES_URL.slice(1) + '/' + to })),
     // Ancienne page Réglage du site, gardée en secours (retour arrière possible) : elle n'est plus dans le menu.
-    { path: REGLAGE_DU_SITE_URL.slice(1), pathMatch: 'full', title: REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
-    { path: REGLAGE_DU_SITE_URL.slice(1) + '/calculs', pathMatch: 'full', title: 'Calculs de base · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'calculs' }, loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
-    { path: REGLAGE_DU_SITE_URL.slice(1) + '/formats', pathMatch: 'full', title: 'Formats · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'formats' }, loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
-    { path: REGLAGE_DU_SITE_URL.slice(1) + '/listes', pathMatch: 'full', title: 'Listes standard · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'listes' }, loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
-    { path: REGLAGE_DU_SITE_URL.slice(1) + '/parametres', pathMatch: 'full', title: 'Paramètres du site · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'parametres' }, loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
+    { path: REGLAGE_DU_SITE_URL.slice(1), pathMatch: 'full', title: REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', canActivate: [administrateurSeulement], loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
+    { path: REGLAGE_DU_SITE_URL.slice(1) + '/calculs', pathMatch: 'full', title: 'Calculs de base · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'calculs' }, canActivate: [administrateurSeulement], loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
+    { path: REGLAGE_DU_SITE_URL.slice(1) + '/formats', pathMatch: 'full', title: 'Formats · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'formats' }, canActivate: [administrateurSeulement], loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
+    { path: REGLAGE_DU_SITE_URL.slice(1) + '/listes', pathMatch: 'full', title: 'Listes standard · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'listes' }, canActivate: [administrateurSeulement], loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
+    { path: REGLAGE_DU_SITE_URL.slice(1) + '/parametres', pathMatch: 'full', title: 'Paramètres du site · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'parametres' }, canActivate: [administrateurSeulement], loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
     { path: REGLAGE_DU_SITE_URL.slice(1) + '/chiffres', pathMatch: 'full', redirectTo: REGLAGE_DU_SITE_URL.slice(1) + '/calculs' },
     { path: 'bpm-astra/nouveau', pathMatch: 'full', redirectTo: moved(astraUrl('projets'), { editProject: 'new' }) },
     { path: 'bpm-astra/taches/nouvelle', pathMatch: 'full', redirectTo: moved(astraUrl('taches'), { editTask: 'new' }) },
