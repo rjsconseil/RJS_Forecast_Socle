@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Mes projets (application) : listes réglables dans Réglages — 3 décembre 2026
+
+Évolution en **mode section**, suite du chantier 5 du plan « pilotage total par Réglages ».
+- Le donnees.json de Mes projets déclare 5 listes (`reglages.listes`) : santé d'un projet (page Pilotage), et les
+  listes anglaises de l'application (statuts des projets et des tâches, santé, priorités). Elles se règlent dans
+  Réglages › Formats et listes, famille « Application My Projects ».
+- La page Pilotage lit les priorités et les colonnes du tableau dans les listes système du site : « Haute » devient
+  « Élevée », comme partout ailleurs.
+- Le contrôle des listes compte 2 tables de libellés en dur de moins (4 → 2).
+
 ## Grand noyau (socle) : réglages déclarés par les applications autonomes — 3 décembre 2026
 
 Évolution en **mode socle**, chantier 5 du plan « pilotage total par Réglages ».

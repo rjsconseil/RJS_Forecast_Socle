@@ -1,16 +1,23 @@
-import type { Priority, ProjectStatus, TaskStatus } from '../../../platform/grand-noyau';
+import { listeDApplication, type Priority, type ProjectStatus, type TaskStatus, type ValeurDeListe } from '../../../platform/grand-noyau';
 import type { Health } from '../fonctionnalites/portfolio';
 
 /**
  * Libellés anglais de l'application autonome Mes projets (PRINCE2 est né en anglais). Les fonctionnalités partagées avec
  * la page Pilotage de BPM-Astra gardent leurs libellés français ; l'application lit leurs codes et les nomme ici.
  */
-export const PROJECT_STATUS: Record<ProjectStatus, string> = {
-  planned: 'To do', active: 'In progress', paused: 'To prioritize', onHold: 'On hold', toResume: 'To resume', toFinish: 'To finish', done: 'Done',
+const v = (cle: string, libelle: string): ValeurDeListe => ({ cle, libelle });
+/** Valeurs d'origine des listes anglaises de l'application (listes du donnees.json, vérifiées par un test). */
+export const ORIGINES: Record<'statutsProjetEn' | 'statutsTacheEn' | 'santeEn' | 'prioritesEn', ValeurDeListe[]> = {
+  statutsProjetEn: [v('planned', 'To do'), v('active', 'In progress'), v('paused', 'To prioritize'), v('onHold', 'On hold'), v('toResume', 'To resume'), v('toFinish', 'To finish'), v('done', 'Done')],
+  statutsTacheEn: [v('todo', 'To do'), v('doing', 'In progress'), v('blocked', 'To prioritize'), v('done', 'Done')],
+  santeEn: [v('done', 'Done'), v('late', 'Late'), v('watch', 'Watch'), v('ok', 'On track'), v('idle', 'Not started')],
+  prioritesEn: [v('high', 'High'), v('medium', 'Medium'), v('low', 'Low')],
 };
-export const TASK_STATUS: Record<TaskStatus, string> = { todo: 'To do', doing: 'In progress', blocked: 'To prioritize', done: 'Done' };
-export const HEALTH: Record<Health, string> = { done: 'Done', late: 'Late', watch: 'Watch', ok: 'On track', idle: 'Not started' };
-export const PRIORITY: Record<Priority, string> = { high: 'High', medium: 'Medium', low: 'Low' };
+// Listes de l'application, réglables dans Réglages › Formats et listes (famille « Application My Projects »).
+export const PROJECT_STATUS = listeDApplication<ProjectStatus>('projets', 'statutsProjetEn', ORIGINES.statutsProjetEn);
+export const TASK_STATUS = listeDApplication<TaskStatus>('projets', 'statutsTacheEn', ORIGINES.statutsTacheEn);
+export const HEALTH = listeDApplication<Health>('projets', 'santeEn', ORIGINES.santeEn);
+export const PRIORITY = listeDApplication<Priority>('projets', 'prioritesEn', ORIGINES.prioritesEn);
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** « 27 Nov 2026 » pour une date ISO (AAAA-MM-JJ…). */
