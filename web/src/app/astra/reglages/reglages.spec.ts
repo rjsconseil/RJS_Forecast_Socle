@@ -17,7 +17,7 @@ import { chiffresDesCalculs } from './calculs.page';
 import { chiffresDesFormats, chiffresDesListesSysteme } from './formats.page';
 import { chiffresDesListes } from './listes';
 import { chiffresDesParametres } from './parametres.page';
-import { chiffresDeLHistorique, pageDuReglage, valeurLisible } from './historique.page';
+import { chiffresDeLHistorique, JOURNAL_PREMIERE_LECTURE, nomDuFichierExport, pageDuReglage, valeurLisible } from './historique.page';
 import { controleFiltre, nomDeLEcran } from './controle-ecrans';
 import { chiffresDuVocabulaire, listeSaisie, motsParFamille, verbesFiltres } from './vocabulaire.page';
 
@@ -137,6 +137,8 @@ async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
     settingsJournal: vi.fn(async () => JOURNAL),
     settingsSnapshots: vi.fn(async () => ({ snapshots: [...POINTS] })),
     createSettingsSnapshot: vi.fn(async () => ({ written: true, snapshot: { id: 'rst_2' } })),
+    exportSettings: vi.fn(async () => ({ format: 'rjs-forecast-reglages', version: 1, exportedAt: '2026-12-03T10:00:00Z', parameters: 79, values: {} })),
+    importSettings: vi.fn(async () => ({ written: true, snapshot: { id: 'rst_3' }, parameters: 78, ignored: ['reglage.disparu'] })),
     restoreSettingsSnapshot: vi.fn(async () => ({ written: true, restored: ['format.pourcentage.decimales'], ignored: [], before: 'rst_3' })),
     deleteSettingsSnapshot: vi.fn(async () => ({ written: true, deleted: 'rst_1' })),
     vocabulaire: vi.fn(async () => structuredClone(VOC)),
@@ -390,6 +392,49 @@ describe('Réglages › Historique', () => {
     [...point2.querySelectorAll('button')].find((b) => b.textContent?.includes('Confirmer la suppression'))!.click();
     await flush(); await flush();
     expect(api.deleteSettingsSnapshot).toHaveBeenCalledWith('rst_1');
+  });
+});
+
+describe('Réglages › Historique : journal complet, export et import', () => {
+  it('lit tout le journal sur demande, exporte un fichier daté et importe un fichier comme point', async () => {
+    expect(nomDuFichierExport('2026-12-03T10:00:00Z')).toBe('reglages-du-site-2026-12-03.json');
+    const long = { ...(JOURNAL as object), total: 420 };
+    const { root, fixture, api } = await ouvrir('historique', { settingsJournal: vi.fn(async () => long) });
+    expect(api.settingsJournal).toHaveBeenCalledWith(JOURNAL_PREMIERE_LECTURE);
+    const plus = [...root.querySelectorAll('.astra-historique-plus button')][0] as HTMLButtonElement;
+    expect(root.querySelector('.astra-historique-plus')?.textContent).toContain('sur 420');
+    plus.click();
+    await flush(); await flush();
+    expect(api.settingsJournal).toHaveBeenLastCalledWith(5000);
+    // Export : un lien de téléchargement est cliqué.
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    const rail = root.querySelector('.astra-rail') as HTMLElement;
+    (rail.querySelector('[data-action="exporter"]') as HTMLButtonElement).click();
+    await flush(); await flush();
+    fixture.detectChanges();
+    expect(api.exportSettings).toHaveBeenCalled();
+    expect(click).toHaveBeenCalled();
+    expect(root.querySelector('.astra-historique-info')?.textContent).toContain('reglages-du-site-2026-12-03.json');
+    // Import : le fichier lu est envoyé tel quel, avec son nom.
+    const input = rail.querySelector('#historique-import') as HTMLInputElement;
+    const fichier = { format: 'rjs-forecast-reglages', version: 1, values: {} };
+    Object.defineProperty(input, 'files', { configurable: true, value: [{ name: 'copie.json', text: async () => JSON.stringify(fichier) }] });
+    input.dispatchEvent(new Event('change'));
+    await flush(); await flush(); await flush();
+    fixture.detectChanges();
+    expect(api.importSettings).toHaveBeenCalledWith({ fichier, label: 'Import de « copie.json »' });
+    expect(root.querySelector('.astra-historique-info')?.textContent).toContain('1 réglage(s) que le site ne connaît plus');
+    // Fichier illisible : message clair, rien n'est envoyé.
+    (api.importSettings as ReturnType<typeof vi.fn>).mockClear();
+    Object.defineProperty(input, 'files', { configurable: true, value: [{ name: 'x.json', text: async () => 'pas du json' }] });
+    input.dispatchEvent(new Event('change'));
+    await flush(); await flush(); await flush();
+    fixture.detectChanges();
+    expect(api.importSettings).not.toHaveBeenCalled();
+    expect(root.querySelector('.astra-calcul-error')?.textContent).toContain('JSON lisible');
+    click.mockRestore();
   });
 });
 

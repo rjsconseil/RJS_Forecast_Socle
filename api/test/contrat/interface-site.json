@@ -26,6 +26,8 @@
         "createUser: (body: { requestKey: string; label: string; userType: string; openingStock?: number | null; openingDate?: string | null; objective?: number | null; anchorDay?: number | null; cycleStartDate?: string | null; }) => Promise<UserBundleResult>",
         "deleteSettingsSnapshot: (id: string) => Promise<{ written: boolean; deleted: string; }>",
         "detachTask: (id: string, expectedRevision: number) => Promise<TaskMutationResult>",
+        "exportSettings: () => Promise<SettingsExport>",
+        "importSettings: (body: { fichier: unknown; label?: string; }) => Promise<{ written: boolean; snapshot: { id: string; }; parameters: number; ignored: string[]; }>",
         "journal: (limit?: number) => Promise<JournalEntry[]>",
         "metric: (key: string) => Promise<MetricDefinitionRow>",
         "metricCatalog: () => Promise<MetricCatalog>",
@@ -779,9 +781,19 @@
         "label: string | null"
       ]
     },
+    "SettingsExport": {
+      "type": [
+        "exportedAt: string",
+        "format: \"rjs-forecast-reglages\"",
+        "parameters: number",
+        "values: Record<string, { value: unknown; isDefault: boolean; }>",
+        "version: number"
+      ]
+    },
     "SettingsJournal": {
       "type": [
         "entries: SettingsJournalEntry[]",
+        "offset?: number | undefined",
         "parameters: number",
         "total: number"
       ]
@@ -812,6 +824,7 @@
         "changes: SettingsSnapshotChange[]",
         "id: string",
         "ignored: string[]",
+        "imported?: boolean | undefined",
         "label: string",
         "note: string | null",
         "parameters: number"

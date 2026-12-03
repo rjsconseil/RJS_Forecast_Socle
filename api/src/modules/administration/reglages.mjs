@@ -1,6 +1,8 @@
 // Section technique Réglages : journal des réglages et points de restauration (tables REG_).
-// - Le journal se lit dans l'historique que chaque paramètre garde de ses valeurs (50 dernières par paramètre) :
-//   qui a changé quoi, quand, avant → après, avec la note.
+// - Le journal se lit dans l'historique complet que chaque paramètre garde de ses valeurs : qui a changé quoi, quand,
+//   avant → après, avec la note. Ordre stable : le plus récent d'abord, puis la révision, puis la clé.
+// - Export / import : les réglages du site dans un fichier JSON ; un fichier importé devient un point de restauration,
+//   qu'on restaure ensuite (tout ou rien) après avoir vu ce qu'il change.
 // - Un point de restauration photographie la valeur de chaque paramètre (collection `settingsSnapshots`, table
 //   REG_settings_snapshots). Restaurer remet en une seule écriture les paramètres qui ont changé depuis, après avoir
 //   pris lui-même un point « avant restauration » : une restauration se défait donc comme elle s'est faite.
@@ -16,7 +18,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const authorOf = (stateOf, ctx) => (ctx?.userId ? { id: ctx.userId, label: stateOf(ctx).users?.[ctx.userId]?.label ?? null } : null);
 
 /** Journal des réglages : toutes les valeurs successives de tous les paramètres, la plus récente d'abord. */
-export function settingsJournal(parameters, state, { limit = 200 } = {}) {
+export function settingsJournal(parameters, state, { limit = 200, offset = 0 } = {}) {
   const rows = [];
   for (const p of parameters.effectiveList(state)) {
     for (const h of p.history) {
@@ -27,8 +29,8 @@ export function settingsJournal(parameters, state, { limit = 200 } = {}) {
       });
     }
   }
-  rows.sort((a, b) => String(b.at).localeCompare(String(a.at)) || a.key.localeCompare(b.key));
-  return { entries: rows.slice(0, limit), total: rows.length, parameters: new Set(rows.map((r) => r.key)).size };
+  rows.sort((a, b) => String(b.at).localeCompare(String(a.at)) || b.revision - a.revision || a.key.localeCompare(b.key));
+  return { entries: rows.slice(offset, offset + limit), offset, total: rows.length, parameters: new Set(rows.map((r) => r.key)).size };
 }
 
 /** Photographie des paramètres : valeur, origine et révision de chacun. */
@@ -53,7 +55,7 @@ export function snapshotDiff(parameters, state, snapshot) {
 function snapshotRow(parameters, state, s) {
   const { changes, ignored } = snapshotDiff(parameters, state, s);
   return {
-    id: s.id, label: s.label, note: s.note ?? null, at: s.at, by: s.by ?? null, automatic: !!s.automatic,
+    id: s.id, label: s.label, note: s.note ?? null, at: s.at, by: s.by ?? null, automatic: !!s.automatic, imported: !!s.imported,
     parameters: Object.keys(s.values ?? {}).length, administered: Object.values(s.values ?? {}).filter((v) => !v.isDefault).length,
     changes, ignored,
   };
@@ -73,9 +75,9 @@ function labelOf(input) {
 }
 
 /** Ajoute un point dans la transaction. Les points restent jusqu'à ce qu'on les supprime (petits : une valeur par paramètre). */
-function addSnapshot(parameters, tx, { label, note = null, by = null, automatic = false }) {
+function addSnapshot(parameters, tx, { label, note = null, by = null, automatic = false, values = null, imported = false }) {
   const id = `${SNAPSHOT_PREFIX}_${randomUUID()}`;
-  const snapshot = { id, label, note, at: tx.now, by, automatic, values: valuesOf(parameters, tx.draft) };
+  const snapshot = { id, label, note, at: tx.now, by, automatic, ...(imported ? { imported: true } : {}), values: values ?? valuesOf(parameters, tx.draft) };
   tx.draft.settingsSnapshots[id] = snapshot;
   tx.updated.push({ kind: 'settingsSnapshot', id });
   return snapshot;
@@ -113,4 +115,43 @@ export function restoreSnapshot(parameters, tx, id, by) {
     parameters.write(tx, c.key, value, { expectedRevision: current.revision, note, isDefault: c.toDefault, by, restoredFrom: snapshot.id });
   }
   return { restored: changes.map((c) => c.key), ignored, before: before.id };
+}
+
+export const EXPORT_FORMAT = 'rjs-forecast-reglages';
+export const EXPORT_VERSION = 1;
+
+/** Les réglages du site dans un fichier : la valeur de chaque paramètre et s'il garde sa valeur d'origine. */
+export function exportSettings(parameters, state, at) {
+  const values = Object.fromEntries(parameters.effectiveList(state).map((p) => [p.key, { value: p.value, isDefault: p.origin !== 'administration' }]));
+  return { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: at, parameters: Object.keys(values).length, values };
+}
+
+/**
+ * Importe un fichier de réglages comme point de restauration (rien n'est appliqué tout de suite). Chaque valeur est
+ * vérifiée par les règles d'aujourd'hui de son paramètre : une seule valeur refusée et rien n'est importé. Les
+ * paramètres que le site ne connaît plus sont ignorés et listés.
+ */
+export function importSettings(parameters, tx, input, by) {
+  const file = input?.fichier;
+  if (!file || typeof file !== 'object' || file.format !== EXPORT_FORMAT) fail('VALIDATION', 'Ce fichier n’est pas un export des réglages du site.', { field: 'fichier' });
+  if (file.version !== EXPORT_VERSION) fail('VALIDATION', `Version de fichier non prise en charge (${file.version}).`, { field: 'fichier' });
+  if (!file.values || typeof file.values !== 'object' || Array.isArray(file.values)) fail('VALIDATION', 'Le fichier ne contient aucun réglage.', { field: 'fichier' });
+  const values = {};
+  const ignored = [];
+  for (const [key, saved] of Object.entries(file.values)) {
+    if (!parameters.defs.has(key)) { ignored.push(key); continue; }
+    const isDefault = saved?.isDefault === true;
+    const current = parameters.effective(tx.draft, key);
+    const value = isDefault ? current.defaultValue : saved?.value;
+    try {
+      parameters.validate(tx.draft, key, value);
+    } catch (err) {
+      fail('VALIDATION', `Valeur refusée pour « ${current.label} » : ${err.message}`, { key });
+    }
+    values[key] = { value, isDefault, revision: 0 };
+  }
+  if (!Object.keys(values).length) fail('VALIDATION', 'Aucun réglage de ce fichier n’est connu du site.', { field: 'fichier' });
+  const label = input?.label ? labelOf(input) : `Import du ${String(file.exportedAt ?? '').slice(0, 10) || 'fichier'}`;
+  const snapshot = addSnapshot(parameters, tx, { label, note: `Importé d’un fichier exporté le ${file.exportedAt ?? '?'}.`, by, values, imported: true });
+  return { snapshot: { id: snapshot.id }, parameters: Object.keys(values).length, ignored };
 }

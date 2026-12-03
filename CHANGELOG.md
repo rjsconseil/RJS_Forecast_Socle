@@ -3,6 +3,18 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : journal complet des réglages, export et import — 3 décembre 2026
+
+Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critère Historique).
+- **Journal complet** : chaque paramètre garde tout son historique (plus de coupure à 50 valeurs). Le journal est
+  trié de façon stable (date, puis révision, puis clé) et se lit par pages (`offset`). Réglages › Historique lit les
+  300 derniers changements, puis tout le journal sur demande.
+- **Export** : `GET /api/admin/reglages/export` donne les réglages du site dans un fichier JSON
+  (`rjs-forecast-reglages`, version 1), téléchargé depuis Réglages › Historique.
+- **Import** : `POST /api/admin/reglages/import` lit un fichier exporté. Il devient un point de restauration marqué
+  « importé » : rien n'est appliqué avant la restauration, qui reste tout ou rien. Chaque valeur est vérifiée par les
+  règles d'aujourd'hui de son paramètre ; les paramètres que le site ne connaît plus sont ignorés et listés.
+
 ## Grand noyau (socle) : Réglages réservé aux administrateurs — 3 décembre 2026
 
 Évolution en **mode socle**, suite de l'évaluation « socle piloté par Réglages » (critère Droits) : régler le site

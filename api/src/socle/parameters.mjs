@@ -99,7 +99,8 @@ export class Parameters {
       isDefault,
       revision,
       updatedAt: tx.now,
-      history: [...current.history, entry].slice(-50),
+      // Historique complet : le journal des réglages (section Réglages) remonte jusqu'au premier changement.
+      history: [...current.history, entry],
     };
     tx.updated.push({ kind: 'parameter', id: key });
     return this.effective(tx.draft, key);
