@@ -13,11 +13,12 @@
       @if (data.loading()) { <p class="aa-note">Lecture…</p> }
       @if (data.error(); as err) { <p class="aa-erreur" role="alert">{{ err }}</p> }
     @if (data.data(); as d) {
+      <p class="aa-note">Les {{ cyclesAnalyses() }} derniers cycles au plus ; taux d’épargne visé : {{ tauxVise() | pct }}.</p>
       <table class="aa-table">
         <thead><tr><th>Cycle</th><th>{{ 'champ.recuCents' | chiffre }}</th><th>{{ 'bpm.charges' | chiffre }}</th><th>{{ 'champ.epargneCents' | chiffre }}</th><th>{{ 'bpm.tauxEpargne' | chiffre }}</th></tr></thead>
         <tbody>
           @for (c of d.cycles; track c.cle) {
-            <tr><td>{{ c.libelle }}</td><td>{{ c.recuCents | cents }}</td><td>{{ c.depenseCents | cents }}</td><td>{{ c.epargneCents | cents }}</td><td>{{ c.tauxEpargnePct === null ? '—' : c.tauxEpargnePct + ' %' }}</td></tr>
+            <tr><td>{{ c.libelle }}</td><td>{{ c.recuCents | cents }}</td><td>{{ c.depenseCents | cents }}</td><td>{{ c.epargneCents | cents }}</td><td [class.aa-sous-vise]="c.sousLeTauxVise">{{ c.tauxEpargnePct === null ? '—' : (c.tauxEpargnePct | pct) }}@if (c.sousLeTauxVise) { <span class="aa-note"> · sous le taux visé</span> }</td></tr>
           } @empty { <tr><td colspan="5" class="aa-note">Aucun cycle pour l’instant.</td></tr> }
         </tbody>
       </table>

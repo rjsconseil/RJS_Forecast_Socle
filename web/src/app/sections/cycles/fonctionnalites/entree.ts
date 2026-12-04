@@ -12,13 +12,23 @@ export interface CycleObserve {
   fin: string;
   recuCents: number;
   depenseCents: number;
+  /** Reçu − dépensé, par la formule réglée (calcul aa.cycles.epargne, voir `avecTauxDEpargne`). */
   epargneCents: number;
   /** Épargne ÷ reçu, en %, par la formule réglée (calcul aa.cycles.tauxEpargne, voir `avecTauxDEpargne`) ; null sans entrée. */
   tauxEpargnePct: number | null;
   mouvements: number;
+  /** Taux d'épargne sous le taux visé (paramètre aa.cycles.tauxVise) ; null tant que le taux est inconnu. */
+  sousLeTauxVise: boolean | null;
 }
 
-export function entreeCycles(periodes: Period[], operations: Operation[]): CycleObserve[] {
+/** Réglages d'origine de Mes cycles (son donnees.json) ; Réglages › Paramètres du site les remplace. */
+export const CYCLES_D_ORIGINE = { cyclesAnalyses: 12, tauxVise: 20 } as const;
+
+/**
+ * Les cycles commencés (en cours compris), les `derniers` plus récents (paramètre aa.cycles.cyclesAnalyses), du plus
+ * ancien au plus récent. L'épargne y est provisoire (reçu − dépensé) jusqu'au calcul réglé (`avecTauxDEpargne`).
+ */
+export function entreeCycles(periodes: Period[], operations: Operation[], derniers: number = CYCLES_D_ORIGINE.cyclesAnalyses): CycleObserve[] {
   const regles = operations.filter((o) => o.status === 'realized' && o.realizedDate);
   return periodes
     .filter((p) => p.status !== 'future')
@@ -32,22 +42,33 @@ export function entreeCycles(periodes: Period[], operations: Operation[]): Cycle
         cle: p.key, libelle: p.label, debut: p.start, fin: p.end, recuCents, depenseCents, epargneCents,
         tauxEpargnePct: null,
         mouvements: du.length,
+        sousLeTauxVise: null,
       };
     })
-    .sort((a, b) => a.debut.localeCompare(b.debut));
+    .sort((a, b) => a.debut.localeCompare(b.debut))
+    .slice(-Math.max(1, derniers));
 }
 
 /** Évaluation par le serveur des calculs déclarés par l'application (ReglagesApplicationsService.calculer). */
 export type Calculer = (app: string, calculs: { cle: string; entrees: Record<string, number | null> }[]) => Promise<(number | null)[]>;
 
-/** Le taux d'épargne de chaque cycle, par la formule réglée dans Réglages › Calculs de base (une seule demande). */
-export async function avecTauxDEpargne(cycles: CycleObserve[], calculer: Calculer): Promise<CycleObserve[]> {
-  const avecRecu = cycles.filter((c) => c.recuCents !== 0);
-  if (!avecRecu.length) return cycles;
+/**
+ * L'épargne puis le taux d'épargne de chaque cycle, par les formules réglées dans Réglages › Calculs de base
+ * (aa.cycles.epargne, aa.cycles.tauxEpargne : une demande chacune), et chaque cycle sous le taux visé.
+ */
+export async function avecTauxDEpargne(cycles: CycleObserve[], calculer: Calculer, tauxVise: number = CYCLES_D_ORIGINE.tauxVise): Promise<CycleObserve[]> {
+  if (!cycles.length) return cycles;
   try {
+    const e = await calculer('cycles', cycles.map((c) => ({ cle: 'epargne', entrees: { recu: c.recuCents / 100, depense: c.depenseCents / 100 } })));
+    const avecEpargne = cycles.map((c, i) => ({ ...c, epargneCents: e[i] === null || e[i] === undefined ? c.epargneCents : Math.round(e[i]! * 100) }));
+    const avecRecu = avecEpargne.filter((c) => c.recuCents !== 0);
+    if (!avecRecu.length) return avecEpargne;
     const v = await calculer('cycles', avecRecu.map((c) => ({ cle: 'tauxEpargne', entrees: { epargne: c.epargneCents / 100, recu: c.recuCents / 100 } })));
     const taux = new Map(avecRecu.map((c, i) => [c.cle, v[i] ?? null]));
-    return cycles.map((c) => ({ ...c, tauxEpargnePct: taux.get(c.cle) ?? null }));
+    return avecEpargne.map((c) => {
+      const t = taux.get(c.cle) ?? null;
+      return { ...c, tauxEpargnePct: t, sousLeTauxVise: t === null ? null : t < tauxVise };
+    });
   } catch {
     return cycles;
   }
