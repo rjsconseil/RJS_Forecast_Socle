@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Mon budget et Patrimoine (section) : constantes déclarées dans les réglages des applications — 4 décembre 2026
+
+- Mon budget : la réserve de sécurité (0 € par défaut) et la part investie (100 % par défaut) se règlent dans les réglages de l'application ; l'accueil montre « À investir » = (disponible − réserve) × part investie, calculé par le calcul déclaré `aInvestir`.
+- Patrimoine : le nombre de mois pour atteindre l'objectif (60 par défaut, de 1 à 600) se règle ; l'accueil montre l'« Effort mensuel » = reste ÷ mois, calcul déclaré `effortMensuel`.
+- Valeurs par défaut identiques à l'existant : rien ne change tant qu'on ne règle rien.
+
 ## Grand noyau (socle) : phrases composées par le serveur dans les textes de l'interface — 4 décembre 2026
 
 - 36 phrases que le serveur compose avec des chiffres ou des noms (santé du projet de vie, contrôles du budget de vie, verrou de la clôture : « {nombre} charge(s) courante(s) en retard. », « Dépassement de {montant} à décider pour « {projet} ». »…) passent au catalogue `api/src/socle/textes-du-site.json`, en 3 familles « Messages : … ». Elles se règlent dans Réglages › Vocabulaire › Textes de l'interface ; un texte réglé ne peut employer que les valeurs entre accolades de son texte d'origine.

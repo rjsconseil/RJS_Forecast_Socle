@@ -17,6 +17,8 @@ export interface EntreeBudget {
   engagesCents: number | null;
   /** Ce qui entre dans l'application ; null tant que les engagements sont inconnus. */
   disponibleCents: number | null;
+  /** Ce que l'application propose d'investir (calcul aa.budget.aInvestir) ; null tant que le disponible est inconnu. */
+  aInvestirCents: number | null;
   /** Date à partir de laquelle le patrimoine est suivi. */
   depuis: string | null;
 }
@@ -35,15 +37,25 @@ const centimes = (v: number | null) => (v === null ? null : Math.round(v * 100))
 
 /** L'entrée lue ; le disponible reste à calculer (`avecDisponible`). */
 export function entreeBudget(lecture: PatrimoineRead, engagesCents: number | null = null): EntreeBudget {
-  return { constitueCents: patrimoineConstitueCents(lecture), engagesCents, disponibleCents: null, depuis: lecture.patrimoine.openingDate };
+  return { constitueCents: patrimoineConstitueCents(lecture), engagesCents, disponibleCents: null, aInvestirCents: null, depuis: lecture.patrimoine.openingDate };
 }
 
-/** Le disponible, par la formule réglée dans Réglages › Calculs de base ; inconnu si une entrée manque ou sans réponse. */
-export async function avecDisponible(e: EntreeBudget, calculer: Calculer): Promise<EntreeBudget> {
+/** Constantes de Mon budget à l'origine (réglables dans Réglages › Paramètres du site, aa.budget.*). */
+export const BUDGET_D_ORIGINE = { reserveSecurite: 0, partInvestie: 100 } as const;
+export interface ReglagesBudget { reserveSecurite: number; partInvestie: number }
+
+/**
+ * Le disponible puis ce qui est à investir, par les formules réglées dans Réglages › Calculs de base (disponible, puis
+ * aInvestir avec la réserve de sécurité et la part investie réglées) ; inconnus si une entrée manque ou sans réponse.
+ */
+export async function avecDisponible(e: EntreeBudget, calculer: Calculer, reglages: ReglagesBudget = BUDGET_D_ORIGINE): Promise<EntreeBudget> {
   if (e.constitueCents === null || e.engagesCents === null) return e;
   try {
     const [v] = await calculer('budget', [{ cle: 'disponible', entrees: { constitue: euros(e.constitueCents), engages: euros(e.engagesCents) } }]);
-    return { ...e, disponibleCents: centimes(v) };
+    const disponibleCents = centimes(v);
+    if (disponibleCents === null) return { ...e, disponibleCents };
+    const [a] = await calculer('budget', [{ cle: 'aInvestir', entrees: { disponible: euros(disponibleCents), reserve: reglages.reserveSecurite, part: reglages.partInvestie } }]);
+    return { ...e, disponibleCents, aInvestirCents: centimes(a) };
   } catch {
     return e;
   }

@@ -1,9 +1,21 @@
 {
-  "$commentaire": "Réglages de l’application autonome Patrimoine, lus par le socle (api/src/socle/applications.mjs) : calculs rangés sous aa.patrimoine.<clé>, réglables dans Réglages › Calculs de base. Pas encore de table propre.",
+  "$commentaire": "Réglages de l’application autonome Patrimoine, lus par le socle (api/src/socle/applications.mjs) : paramètres et calculs rangés sous aa.patrimoine.<clé>, réglables dans Réglages (Paramètres du site, Calculs de base). Pas encore de table propre.",
   "application": "patrimoine",
   "section": "patrimoine",
   "libelle": "Patrimoine",
   "reglages": {
+    "parametres": [
+      {
+        "cle": "moisPourObjectif",
+        "libelle": "Délai pour atteindre l’objectif (Patrimoine)",
+        "description": "Nombre de mois sur lesquels Patrimoine répartit le reste à constituer pour proposer un effort mensuel.",
+        "type": "entier",
+        "defaut": 60,
+        "min": 1,
+        "max": 600,
+        "unite": "mois"
+      }
+    ],
     "calculs": [
       {
         "cle": "resteAConstituer",
@@ -18,6 +30,24 @@
           "constitue": {
             "libelle": "Patrimoine constitué (€)",
             "exemple": 12000
+          }
+        },
+        "unite": "EUR",
+        "decimales": 2
+      },
+      {
+        "cle": "effortMensuel",
+        "libelle": "Effort mensuel (Patrimoine)",
+        "description": "Ce qu’il faudrait mettre de côté chaque mois pour atteindre l’objectif de patrimoine dans le délai réglé.",
+        "formule": "reste / mois",
+        "entrees": {
+          "reste": {
+            "libelle": "Reste à constituer (€)",
+            "exemple": 8000
+          },
+          "mois": {
+            "libelle": "Délai (mois)",
+            "exemple": 60
           }
         },
         "unite": "EUR",
