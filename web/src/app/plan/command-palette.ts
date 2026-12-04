@@ -6,7 +6,7 @@ import { Journey } from './journey';
 import { JourneyLevel, sameStep, visitLevel } from './journey-model';
 import { PageObjectLabels } from './plan-context';
 import { workspaceContextQuery } from './page-workspace';
-import { contextActions, contextLinks, QUICK_GROUP_LABELS, QuickGroup, QuickLink, searchLinks, siteDestinations, uniqueLinks } from './quick-nav';
+import { contextActions, contextLinks, QUICK_GROUP_NAMES, QuickGroup, QuickLink, searchLinks, siteDestinations, uniqueLinks } from './quick-nav';
 import { PinnedPages, ShellPreferences } from './shell-preferences';
 import { locate, planContext } from './site-plan';
 
@@ -218,7 +218,7 @@ export class CommandPalette {
       if (!links.length) continue;
       groups.push({
         id,
-        label: QUICK_GROUP_LABELS[id],
+        label: QUICK_GROUP_NAMES[id],
         items: links.map((link) => ({
           order: order++,
           link,

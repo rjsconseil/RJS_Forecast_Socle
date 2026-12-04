@@ -1,4 +1,4 @@
-import { applyFormats, cents, dateHeure, eurosAbreges, figureValue, FORMATS_ORIGINE, moisAnnee, percentText, shortDate } from './format';
+import { applyFormats, cents, dateEnClair, dateHeure, plageDeDates, eurosAbreges, figureValue, FORMATS_ORIGINE, moisAnnee, percentText, shortDate } from './format';
 
 describe('formats réglables du site', () => {
   afterEach(() => applyFormats(FORMATS_ORIGINE));
@@ -31,5 +31,26 @@ describe('valeur d’un calcul selon son unité', () => {
     expect(figureValue(12.5, 'h')).toBe('12,5 h');
     expect(figureValue(1.0404, 'nombre')).toBe('1,0404');
     expect(figureValue(3, 'nombre')).toBe('3');
+  });
+});
+
+describe('formes des dates du site', () => {
+  afterEach(() => applyFormats(FORMATS_ORIGINE));
+  it('une forme par usage, lue sans décalage de fuseau', () => {
+    expect(dateEnClair('2026-11-03', 'jourMois')).toBe('3 nov.');
+    expect(dateEnClair('2026-11-03', 'jourMoisAnnee')).toBe('3 nov. 2026');
+    expect(dateEnClair('2026-11-03', 'dateLongue')).toBe('3 novembre 2026');
+    expect(dateEnClair('2026-11-03', 'jourMoisChiffres')).toBe('03/11');
+    expect(dateEnClair('2026-11', 'mois', { majuscule: true })).toBe('Novembre');
+    expect(dateEnClair('2026-11', 'moisCourtAnnee')).toBe('nov. 2026');
+    expect(dateEnClair('2026-11', 'moisAnnee', { majuscule: true })).toBe('Novembre 2026');
+    expect(dateEnClair('2026-11-03', 'complete')).toBe('mardi 3 novembre 2026');
+    expect(plageDeDates('2026-11-02', '2026-11-08', 'jourMois')).toBe('2–8 nov.');
+  });
+  it('le style « numérique » réglé écrit les dates complètes en chiffres', () => {
+    applyFormats({ dateStyle: 'numerique' });
+    expect(dateEnClair('2026-11-03', 'dateLongue')).toBe('03/11/2026');
+    expect(dateEnClair('2026-11-03', 'jourMoisAnnee')).toBe('03/11/2026');
+    expect(dateEnClair('2026-11-03', 'jourMois')).toBe('3 nov.');
   });
 });

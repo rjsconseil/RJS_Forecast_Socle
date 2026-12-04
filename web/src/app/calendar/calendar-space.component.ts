@@ -20,13 +20,8 @@ import { CalendarData, CalendarDisplayChoice, CalendarEvent, CalendarFormat, Cal
 import { CalendarService } from './calendar.service';
 import { formatAmount } from './calendar-model';
 import { CalendarView, validDate } from './calendar-dates';
+import { dateEnClair } from '../core/format';
 
-const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
 
 /**
  * Le calendrier comme service, prêt à poser dans n'importe quelle page : il charge un calendrier nommé
@@ -248,7 +243,7 @@ export class CalendarSpaceComponent {
       const amount =
         event.amountCents === null ? '' : ` (${formatAmount(event.amountCents, event.direction)})`;
       this.feedback.set(
-        `« ${event.title} »${amount} est maintenant daté du ${DATE_FORMAT.format(new Date(date + 'T12:00:00Z'))}.`,
+        `« ${event.title} »${amount} est maintenant daté du ${dateEnClair(date, 'dateLongue')}.`,
       );
       if (this.period) await this.fetch(this.period);
       this.calendarView()?.finishPlan();

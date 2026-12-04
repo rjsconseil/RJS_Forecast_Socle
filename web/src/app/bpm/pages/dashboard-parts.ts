@@ -2,7 +2,7 @@ import { BpmAmount } from '../ui/amount';
 import { Component, computed, input } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { ApiError } from '../../core/api.service';
-import { cents, formatNumber, signedCents } from '../../core/format';
+import { cents, formatNumber, signedCents, dateEnClair } from '../../core/format';
 
 // Éléments propres au tableau de bord et à ses sous-pages (solde, entrées).
 
@@ -283,7 +283,7 @@ export class BpmDashboardWealth {
     if (this.closed()) return 'Chiffres enregistrés à la clôture';
     const end = this.endDate();
     if (!end) return 'Estimation après période';
-    const d = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(end.slice(0, 10) + 'T12:00:00Z'));
+    const d = dateEnClair(end.slice(0, 10), 'dateLongue');
     return `Estimation au ${d}`;
   });
 
