@@ -23,7 +23,7 @@ const LISTES_STANDARD = new Set(['budget.centresStandards', 'bpm.chargesIndispen
 /** Famille d'un paramètre, d'après sa clé. */
 export function familleDuParametre(key) {
   const k = String(key ?? '');
-  if (k.startsWith('metric.') || k.startsWith('metric-label.') || k.startsWith('calcul.')) return 'calculs';
+  if (k.startsWith('metric.') || k.startsWith('metric-label.') || k.startsWith('calcul.') || k.startsWith('calcul-source.')) return 'calculs';
   if (k.startsWith('format.') || k.startsWith('liste.') || LISTES_STANDARD.has(k)) return 'formats';
   if (k.startsWith('vocabulaire.')) return 'vocabulaire';
   return 'parametres';

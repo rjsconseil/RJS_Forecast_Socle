@@ -6,7 +6,7 @@ import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../socle/calc/
 import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metrics.mjs';
 import '../../socle/calc/catalogue/index.mjs';
 import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../socle/calc/champs.mjs';
-import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
+import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, sourceEnVigueur, sourcesPossibles, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
 import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
@@ -137,6 +137,17 @@ export default {
      * formule modifiable (formule par ligne pour un agrégat, avec sa règle d'origine en clair), évaluation sur un exemple, et les écrans
      * qui affichent les champs qu'ils servent.
      */
+    /** La source des lignes d'un agrégat : forme en vigueur, sources possibles et paramètre de choix (s'il y en a un). */
+    function sourceDesLignes(state, key) {
+      const f = sourceEnVigueur(key);
+      const sp = parameters.defs.has(CALCUL_SOURCE_PREFIX + key) ? parameters.effective(state, CALCUL_SOURCE_PREFIX + key) : null;
+      return {
+        ligne: { cle: f.cle, label: f.label, objet: f.objet.startsWith('agregat:') ? null : f.objet },
+        sources: sourcesPossibles(key).map((x) => ({ cle: x.cle, label: x.label, references: Object.keys(x.entrees) })),
+        sourceParameter: sp ? { key: sp.key, revision: sp.revision, origin: sp.origin, updatedAt: sp.updatedAt, value: sp.value, defaultValue: sp.defaultValue } : null,
+      };
+    }
+
     function calculsDuServeur(state) {
       const pages = pagesDesChamps();
       return calculsDeclares().map((d) => {
@@ -157,8 +168,8 @@ export default {
           champs: d.champs,
           formula: p ? p.value : d.regle,
           defaultFormula: p ? p.defaultValue : d.regle,
-          references: Object.keys(d.entrees),
-          ...(d.sorte === 'agregat' ? { regle: d.regle } : {}),
+          references: Object.keys(d.sorte === 'agregat' ? sourceEnVigueur(d.key).entrees : d.entrees),
+          ...(d.sorte === 'agregat' ? { regle: d.regle, ...sourceDesLignes(state, d.key) } : {}),
           parameter: p ? { key: p.key, revision: p.revision, origin: p.origin, updatedAt: p.updatedAt, history: p.history } : null,
           labelParameter: { key: nom.key, revision: nom.revision, origin: nom.origin, updatedAt: nom.updatedAt },
           usages,

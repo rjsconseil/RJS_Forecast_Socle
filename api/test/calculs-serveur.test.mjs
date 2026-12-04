@@ -152,3 +152,42 @@ test('calculs du serveur, famille Mes projets : mêmes résultats que les chiffr
   assert.equal(agregat('projets.sommeDesEnveloppes', [{ allocationCents: 1000 }, { allocationCents: null }]), 1000);
   assert.equal(agregat('projets.depassementsAccordes', [{ status: 'approved', amountCents: 500 }, { status: 'billed', amountCents: 300 }]), 500);
 });
+
+test('calculs du serveur : la source des lignes d’un agrégat se choisit parmi les formes qui lisent le même objet', async () => {
+  const { socle } = await makeSocle();
+  const { ctx } = await makeUser(socle);
+  const admin = socle.modules.administration;
+  reinitialiserCalculs();
+  const bilans = [
+    { patrimoine: { capitalizedCents: 1000, projectsCents: 300, withdrawnCents: 50 } },
+    { patrimoine: { capitalizedCents: 2000, projectsCents: 100, withdrawnCents: 0 } },
+  ];
+  assert.equal(agregat('patrimoine.verseDesCyclesClos', bilans), 3000);
+  // Les trois montants d'un bilan de cycle sont des sources possibles les uns des autres.
+  const c = admin.calculsDeBase(ctx, {}).calculs.find((x) => x.key === 'patrimoine.verseDesCyclesClos');
+  assert.equal(c.ligne.cle, 'bilan.verse');
+  assert.equal(c.ligne.objet, 'bilan de cycle');
+  assert.deepEqual(c.sources.map((s) => s.cle), ['bilan.verse', 'bilan.projets', 'bilan.preleve']);
+  assert.equal(c.sourceParameter.key, 'calcul-source.patrimoine.verseDesCyclesClos');
+
+  await rejects(admin.setParameter('calcul-source.patrimoine.verseDesCyclesClos', { value: 'ligneDeBudget', expectedRevision: 0 }), 'VALIDATION');
+  await admin.setParameter('calcul-source.patrimoine.verseDesCyclesClos', { value: 'bilan.projets', expectedRevision: 0 });
+  socle.stateOf({});
+  assert.equal(agregat('patrimoine.verseDesCyclesClos', bilans), 400, 'la nouvelle source vaut dès la lecture suivante');
+  assert.equal(admin.calculsDeBase(ctx, {}).calculs.find((x) => x.key === 'patrimoine.verseDesCyclesClos').ligne.cle, 'bilan.projets');
+
+  // Ligne de budget : une source qui n'a pas les valeurs employées par la formule est refusée, avec un message clair.
+  await rejects(admin.setParameter('calcul-source.budget.ouvert', { value: 'reglementDeProjet', expectedRevision: 0 }), 'FORMULA_INVALID');
+  // « Payé » n'emploie que estEntree et montantRegle : il peut lire la forme « Ligne réglée ».
+  await admin.setParameter('calcul-source.budget.paye', { value: 'reglementDeProjet', expectedRevision: 0 });
+  socle.stateOf({});
+  assert.equal(agregat('budget.paye', [{ direction: 'income', realizedCents: 900 }, { direction: 'charge', realizedCents: 100 }]), 100);
+  // Une forme sans voisine (agrégat qui lit seul son objet) n'a pas de paramètre de choix.
+  assert.equal(admin.calculsDeBase(ctx, {}).calculs.find((x) => x.key === 'projets.heuresPassees').sourceParameter, null);
+
+  await admin.resetParameter('calcul-source.patrimoine.verseDesCyclesClos', { expectedRevision: 1 });
+  await admin.resetParameter('calcul-source.budget.paye', { expectedRevision: 1 });
+  socle.stateOf({});
+  assert.equal(agregat('patrimoine.verseDesCyclesClos', bilans), 3000);
+  reinitialiserCalculs();
+});

@@ -131,6 +131,26 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
       @if (c.sorte === 'agregat' && c.regle) {
         <p class="astra-calcul-regle"><strong>Règle d’origine :</strong> {{ c.regle }}</p>
       }
+      @if (c.sorte === 'agregat' && c.ligne) {
+        @if (c.sourceParameter; as sp) {
+          <form class="astra-calcul-rename" (submit)="saveSource($event)">
+            <label [for]="'calcul-source-' + c.key">Source des lignes</label>
+            <select [id]="'calcul-source-' + c.key" (change)="sourceDraft.set($any($event.target).value)">
+              @for (s of c.sources ?? []; track s.cle) {
+                <option [value]="s.cle" [selected]="(sourceDraft() ?? sp.value) === s.cle">{{ s.label }} ({{ s.references.join(', ') }})</option>
+              }
+            </select>
+            <button type="submit" class="btn btn-secondary" [disabled]="busy() || !sourceChanged()">Changer la source</button>
+            @if (sp.value !== sp.defaultValue) {
+              <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="resetSource()">Reprendre la source d’origine</button>
+            }
+          </form>
+          <p class="muted">Les lignes lues sont des « {{ c.ligne.objet }} » ; chaque source en lit d’autres valeurs. La formule par ligne
+            ne peut employer que les valeurs de la source choisie.</p>
+        } @else {
+          <p class="astra-calcul-regle"><strong>Source des lignes :</strong> {{ c.ligne.label }} ({{ c.references.join(', ') }})</p>
+        }
+      }
       <details class="astra-calcul-trace" [open]="open()">
         <summary>{{ c.sorte === 'agregat' ? 'Formule par ligne, sur une ligne d’exemple' : c.sorte ? 'Formule, sur un exemple' : 'Formule et données sources' }}</summary>
         <app-calc-trace [figure]="c.evaluation" [compact]="true" />
@@ -185,6 +205,11 @@ export class CalculDeBaseCard {
     const d = this.labelDraft()?.trim();
     return !!d && d !== this.calcul().label;
   });
+  protected readonly sourceDraft = signal<string | null>(null);
+  protected readonly sourceChanged = computed(() => {
+    const d = this.sourceDraft();
+    return !!d && d !== this.calcul().sourceParameter?.value;
+  });
   protected readonly formulaChanged = computed(() => {
     const d = this.formulaDraft()?.trim();
     return !!d && d !== this.calcul().formula;
@@ -207,6 +232,7 @@ export class CalculDeBaseCard {
       await work();
       this.labelDraft.set(null);
       this.formulaDraft.set(null);
+      this.sourceDraft.set(null);
       this.preview.set(null);
       await Promise.all([this.changed()(), this.figureLabels.refresh()]);
     } catch (e) {
@@ -252,6 +278,20 @@ export class CalculDeBaseCard {
     const p = c.parameter;
     if (!value || !p) return;
     void this.act(() => this.api.setParameter(p.key, { value, expectedRevision: p.revision }));
+  }
+
+  protected saveSource(event: Event) {
+    event.preventDefault();
+    const p = this.calcul().sourceParameter;
+    const value = this.sourceDraft();
+    if (!p || !value || value === p.value) return;
+    void this.act(() => this.api.setParameter(p.key, { value, expectedRevision: p.revision }));
+  }
+
+  protected resetSource() {
+    const p = this.calcul().sourceParameter;
+    if (!p) return;
+    void this.act(() => this.api.resetParameter(p.key, p.revision));
   }
 
   protected resetFormula() {

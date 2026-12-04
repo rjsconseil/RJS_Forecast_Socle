@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : source des lignes des agrégats au choix — 4 décembre 2026
+
+- Les formes de ligne des agrégats du serveur ont un nom, un libellé et l'objet qu'elles lisent (ligne de budget, bilan de cycle, projet…). Quand plusieurs formes lisent le même objet, la source d'un agrégat se choisit parmi elles dans Réglages › Calculs de base (paramètre `calcul-source.<clé>`, journalisé et restaurable), sans toucher au code qui passe les lignes.
+- 20 agrégats ont ce choix : les 14 agrégats des lignes de budget (« Ligne de budget » ou « Ligne réglée »), les 3 montants d'un bilan de cycle (versé, projets, prélevé) et les 3 chiffres du financement d'un projet (enveloppe, dépassements accordés, facturés). Les autres affichent leur seule source.
+- Garde-fou : une source qui n'a pas les valeurs employées par la formule par ligne est refusée, avec la liste de ses valeurs ; une formule invalide pour sa source reprend, avec elle, la règle d'origine.
+
 ## Grand noyau (socle) : textes d'aide des écrans reliés aux textes de l'interface — 4 décembre 2026
 
 - Les 32 textes d'aide des écrans (lignes, saisie, objectifs, postes, budget type, simulation, directives, démarrage, dépenses, clôture…) rejoignent les 18 textes de la météo dans Réglages › Vocabulaire › Textes de l’interface, rangés en cinq familles « Aides : … », avec leur texte d’origine en regard.

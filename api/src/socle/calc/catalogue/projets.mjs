@@ -10,7 +10,7 @@ const e = (label, exemple, unite) => ({ label, exemple, ...(unite ? { unite } : 
 
 declarerAgregat({ key: 'projets.sommeDesEnveloppes', famille: F, label: 'Enveloppes attribuées', champs: ['allocatedCents'],
   description: 'Somme des enveloppes attribuées aux projets (un projet sans enveloppe compte pour zéro).',
-  regle: 'Somme des enveloppes des projets.', ligne: montantSeul('Enveloppe du projet', (p) => p.allocationCents ?? 0), formule: 'montant' });
+  regle: 'Somme des enveloppes des projets.', ligne: montantSeul('Enveloppe du projet', (p) => p.allocationCents ?? 0, 100, { cle: 'projet.enveloppe', objet: 'projet (financement)' }), formule: 'montant' });
 declarerAgregat({ key: 'projets.parts', famille: F, label: 'Parts des tâches', champs: ['sharesCents', 'sharesGrantedCents'],
   description: 'Somme des parts d’enveloppe accordées.',
   regle: 'Somme des parts accordées.', ligne: montantSeul('Part accordée', (cents) => cents), formule: 'montant' });
@@ -22,7 +22,7 @@ declarerAgregat({ key: 'projets.depassementsAccordes', famille: F, label: 'Dépa
   regle: 'Somme des montants des dépassements à l’état « accordé ».', ligne: DEPASSEMENT, formule: 'si(estAccorde, montant, 0)' });
 declarerAgregat({ key: 'projets.depassementsDesProjets', famille: F, label: 'Dépassements accordés (tous les projets)', champs: ['approvedOverrunCents'],
   description: 'Somme des dépassements accordés de chaque projet.',
-  regle: 'Somme des dépassements accordés de chaque projet.', ligne: montantSeul('Dépassements accordés du projet', (p) => p.approvedOverrunCents), formule: 'montant' });
+  regle: 'Somme des dépassements accordés de chaque projet.', ligne: montantSeul('Dépassements accordés du projet', (p) => p.approvedOverrunCents, 100, { cle: 'projet.depassementsAccordes', objet: 'projet (financement)' }), formule: 'montant' });
 declarerAgregat({ key: 'projets.depassementsFactures', famille: F, label: 'Dépassements facturés', champs: ['billedOverrunCents'],
   description: 'Dépassements d’enveloppe déjà facturés au budget de vie.',
   regle: 'Somme des montants des dépassements à l’état « facturé ».', ligne: DEPASSEMENT, formule: 'si(estFacture, montant, 0)' });
@@ -116,7 +116,7 @@ declarerCalcul({ key: 'projets.partDesProjetsTermines', famille: F, label: 'Prog
   entrees: { termines: e('Projets terminés', 2, 'nombre'), projets: e('Projets', 5, 'nombre') }, formule: 'si(projets > 0, termines / projets * 100, 0)' });
 declarerAgregat({ key: 'projets.depassementsFacturesDesProjets', famille: F, label: 'Dépassements facturés (tous les projets)', champs: ['billedOverrunCents'],
   description: 'Somme des dépassements déjà facturés de chaque projet financé.',
-  regle: 'Somme des dépassements facturés de chaque projet.', ligne: montantSeul('Dépassements facturés du projet', (p) => p.billedOverrunCents), formule: 'montant' });
+  regle: 'Somme des dépassements facturés de chaque projet.', ligne: montantSeul('Dépassements facturés du projet', (p) => p.billedOverrunCents, 100, { cle: 'projet.depassementsFactures', objet: 'projet (financement)' }), formule: 'montant' });
 declarerCalcul({ key: 'projets.depassementsDuFinancement', famille: F, label: 'Dépassements des projets', champs: ['overrunCents'],
   description: 'Dépassements accordés et facturés de tous les projets financés.',
   entrees: { accordes: e('Dépassements accordés', 300), factures: e('Dépassements facturés', 200) }, formule: 'accordes + factures' });

@@ -136,4 +136,42 @@ describe('onglet Calculs de base : calculs du serveur', () => {
       LISTE.splice(-2, 2);
     }
   });
+
+  it('laisse choisir la source des lignes d’un agrégat parmi les formes qui lisent le même objet', async () => {
+    const agr = {
+      ...(serveur('patrimoine.verseDesCyclesClos', 'agregat') as unknown as Record<string, unknown>),
+      ligne: { cle: 'bilan.verse', label: 'Résultat versé par le cycle clos', objet: 'bilan de cycle' },
+      sources: [
+        { cle: 'bilan.verse', label: 'Résultat versé par le cycle clos', references: ['montant'] },
+        { cle: 'bilan.projets', label: 'Dépenses des projets financés par le cycle', references: ['montant'] },
+      ],
+      sourceParameter: { key: 'calcul-source.patrimoine.verseDesCyclesClos', revision: 0, origin: 'défaut du code', updatedAt: null, value: 'bilan.verse', defaultValue: 'bilan.verse' },
+    } as unknown as CalculDeBase;
+    const seule = { ...(serveur('projets.heuresPassees', 'agregat') as unknown as Record<string, unknown>), references: ['heures'],
+      ligne: { cle: 'tempsDeTache', label: 'Temps passé sur une tâche', objet: 'tâche' }, sources: [], sourceParameter: null } as unknown as CalculDeBase;
+    LISTE.push(agr, seule);
+    try {
+      const { root, api, fixture } = await setup();
+      const setParameter = vi.fn(async () => ({}));
+      (api as unknown as Record<string, unknown>)['setParameter'] = setParameter;
+      const [carte, carteSeule] = [...root.querySelectorAll('astra-calcul-de-base')].slice(-2);
+      const select = carte.querySelector('select') as HTMLSelectElement;
+      expect([...select.options].map((o) => o.value)).toEqual(['bilan.verse', 'bilan.projets']);
+      expect(carte.textContent).toContain('« bilan de cycle »');
+      const bouton = carte.querySelector('form.astra-calcul-rename button[type=submit]') as HTMLButtonElement;
+      expect(bouton.disabled).toBe(true);
+      select.value = 'bilan.projets';
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      expect(bouton.disabled).toBe(false);
+      (carte.querySelector('form.astra-calcul-rename') as HTMLFormElement).dispatchEvent(new Event('submit'));
+      await flush();
+      expect(setParameter).toHaveBeenCalledWith('calcul-source.patrimoine.verseDesCyclesClos', { value: 'bilan.projets', expectedRevision: 0 });
+      // Une seule source possible : elle est dite, sans choix.
+      expect(carteSeule.querySelector('select')).toBeNull();
+      expect(carteSeule.textContent).toContain('Source des lignes : Temps passé sur une tâche (heures)');
+    } finally {
+      LISTE.splice(-2, 2);
+    }
+  });
 });
