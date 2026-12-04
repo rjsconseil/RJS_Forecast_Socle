@@ -40,7 +40,7 @@ import {
 } from './plan/site-plan';
 import { planOrder } from './plan/plan-order';
 import { NavigationSystem } from './navigation/navigation.service';
-import { CATEGORIES_REGLAGES, categorieDe, REGLAGES_LABEL, REGLAGES_URL, reglagesUrl } from './platform/reglage-du-site';
+import { CATEGORIES_REGLAGES, categorieDe, pagesDuHaut, REGLAGES_LABEL, REGLAGES_URL, reglagesUrl, sousPagesDe, type PageReglages, type PageReglagesSlug } from './platform/reglage-du-site';
 import { DroitsReglagesService } from './core/droits-reglages';
 import { ApparenceService, appareilEnModeSombre, styleApplique, StyleDInterface, STYLES_D_INTERFACE } from './core/apparence';
 import { dateEnClair } from './core/format';
@@ -99,8 +99,12 @@ export class App implements OnInit {
   /** Catégories des pages de Réglages : un intitulé avant la première page de chaque catégorie autre que le pilotage. */
   protected readonly categoriesReglages = CATEGORIES_REGLAGES;
   protected readonly categorieReglages = categorieDe;
+  /** Les pages de Réglages du premier niveau ; une sous-page se montre sous sa mère quand l'une ou l'autre est ouverte. */
+  protected readonly reglagesDuHaut = computed(() => pagesDuHaut(this.reglagesVisibles()));
+  protected sousPagesReglages(slug: PageReglagesSlug) { return sousPagesDe(slug, this.reglagesVisibles()); }
+  protected readonly estOuverte = (page: PageReglages) => this.path() === reglagesUrl(page.slug);
   protected nouvelleCategorieReglages(i: number): boolean {
-    const pages = this.reglagesVisibles();
+    const pages = this.reglagesDuHaut();
     return categorieDe(pages[i]) !== 'pilotage' && (i === 0 || categorieDe(pages[i - 1]) !== categorieDe(pages[i]));
   }
   /** La barre de parcours structure les zones du plan ; une application autonome garde sa propre interface, sans elle. */

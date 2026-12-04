@@ -192,11 +192,21 @@
             <nav class="astra-nav astra-nav-reglages" [attr.aria-label]="'libelle.site.app.reglages-du-site' | texte">
               <div class="astra-nav-group" data-tone="astra-reglages">
                 <span class="astra-nav-label">{{ reglagesLabel }}</span>
-                @for (page of reglagesVisibles(); track page.slug; let i = $index) {
+                @for (page of reglagesDuHaut(); track page.slug; let i = $index) {
                   @if (nouvelleCategorieReglages(i)) { <span class="astra-nav-label astra-nav-categorie">{{ categoriesReglages[categorieReglages(page)] }}</span> }
                   @let link = reglagesLink(page.slug);
-                  <a class="navigation-settings-link" [routerLink]="link" data-navigation-level="page" [attr.aria-current]="path() === link ? 'page' : null"
+                  @let subs = sousPagesReglages(page.slug);
+                  <a class="navigation-settings-link" [routerLink]="link" data-navigation-level="page" [attr.aria-current]="path() === link ? 'page' : (subs.length && path().startsWith(link) ? 'true' : null)"
                     ><span [attr.data-astra-icon]="page.slug" aria-hidden="true"></span>{{ page.label | navigationLabel:link }}</a>
+                  <!-- Les sous-pages de la page ouverte, juste sous elle (comme ailleurs dans le menu). -->
+                  @if (subs.length && (path() === link || subs.some(estOuverte))) {
+                    <ul class="astra-nav-sub" [attr.aria-label]="'Pages de ' + page.label">
+                      @for (sub of subs; track sub.slug) {
+                        @let subLink = reglagesLink(sub.slug);
+                        <li><a [routerLink]="subLink" data-navigation-level="detail" [attr.aria-current]="path() === subLink ? 'page' : null">{{ sub.label | navigationLabel:subLink }}</a></li>
+                      }
+                    </ul>
+                  }
                 }
               </div>
             </nav>

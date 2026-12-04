@@ -192,41 +192,7 @@ export function chiffresDuTexte(d: RjsfTexte | null) {
         }
       </section>
 
-      @let t = d.textesDeLInterface;
-      <section class="astra-reglages-textes" aria-labelledby="titre-textes">
-        <h2 class="astra-reglages-colonne-titre" id="titre-textes">{{ 'libelle.astra.vocabulaire.textes-de-linterface' | texte }}</h2>
-        <p class="astra-controle-lead">{{ 'libelle.astra.rjsf-texte.lead-textes' | texte }}</p>
-        <div class="astra-param-line astra-vocabulaire-recherche">
-          <label for="rjsf-recherche">{{ 'libelle.astra.rjsf-texte.chercher-un-texte' | texte }}</label>
-          <input id="rjsf-recherche" type="search" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
-        </div>
-        @for (f of textesParFamille(); track f.famille) {
-          <details class="astra-textes-famille" [open]="!!recherche() || textesOuverts().has(f.famille)" (toggle)="basculerTextes(f.famille, $any($event.target).open)">
-          <summary><h3 class="astra-param-famille">{{ f.famille }} <small class="muted">{{ f.textes.length }}</small></h3></summary>
-          @if (recherche() || textesOuverts().has(f.famille)) {
-          <dl class="astra-vocabulaire">
-            @for (x of f.textes; track x.cle) {
-              <div class="astra-vocabulaire-mot" [attr.data-texte]="x.cle">
-                <dt>{{ x.cle }}</dt>
-                <dd>
-                  <textarea rows="2" maxlength="800" [attr.aria-label]="'Texte ' + x.cle" (input)="setTexte(x.cle, $any($event.target).value)">{{ x.texte }}</textarea>
-                  @if (x.texte !== x.origine) { <small class="astra-vocabulaire-refus">{{ 'libelle.astra.vocabulaire.a-lorigine' | texte }} {{ x.origine }}</small> }
-                  @if (x.valeurs.length) { <small class="muted">{{ 'libelle.astra.vocabulaire.valeurs' | texte }} @for (n of x.valeurs; track n) { <code>{{ '{' + n + '}' }}</code> }</small> }
-                  @if (x.termes?.length) { <small class="muted">{{ 'libelle.astra.rjsf-texte.termes' | texte }} @for (n of x.termes; track n) { <code>{{ trouDuTerme(n) }}</code> }</small> }
-                </dd>
-              </div>
-            }
-          </dl>
-          }
-          </details>
-        }
-        <div class="astra-calcul-actions">
-          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="enregistrerTextes()">{{ 'libelle.astra.vocabulaire.enregistrer-les-textes' | texte }}</button>
-          @if (textesChanges()) { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="annulerTextes()">{{ 'libelle.commun.annuler' | texte }}</button> }
-          @if (t.parameter.origin === 'administration') { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reprendre(textesKey, t.parameter.revision)">{{ 'libelle.astra.vocabulaire.reprendre-les-textes-dorigine' | texte }}</button> }
-          @if (info()?.key === textesKey) { <small class="muted" role="status">{{ info()?.text }}</small> }
-        </div>
-      </section>
+      <p class="astra-rjsf-vers-contenus">{{ 'libelle.astra.rjsf-texte.vers-contenus' | texte }} <a [routerLink]="contenusUrl">{{ 'libelle.astra.rjsf-texte.ouvrir-content-management' | texte }}</a></p>
       }
     </div>
 
@@ -253,6 +219,7 @@ export class ReglagesTextesPage implements OnInit {
   private readonly textesDuSite = inject(TextesDuSiteService);
   protected readonly textesKey = TEXTES_KEY;
   protected readonly vocabulaireUrl = reglagesUrl('vocabulaire');
+  protected readonly contenusUrl = reglagesUrl('contenus');
   /** Les trois sortes de trous, écrites telles qu'on les tape dans une phrase. */
   protected readonly exemples = { valeur: '{montant}', terme: '{terme:poste|le}', accord: '{accord:nombre|plafond dépassé|plafonds dépassés}' };
   protected readonly donnees = signal<RjsfTexte | null>(null);

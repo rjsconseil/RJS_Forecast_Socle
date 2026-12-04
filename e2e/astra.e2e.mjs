@@ -145,7 +145,7 @@ try {
     // (bandeau, barre de titre, onglets, bande de chiffres, colonne d'outils), en gris.
     const reglages = page.locator('.astra-nav-reglages a');
     const reglagesLabels = (await reglages.allTextContents()).map(t => t.trim());
-    check(JSON.stringify(reglagesLabels) === JSON.stringify(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Vocabulaire', 'Historique', 'Droits', 'RJSF Texte Management']), `Menu latéral : section Réglages « ${reglagesLabels.join(', ')} »`);
+    check(JSON.stringify(reglagesLabels) === JSON.stringify(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Vocabulaire', 'Historique', 'Droits', 'RJSF TM']), `Menu latéral : section Réglages « ${reglagesLabels.join(', ')} »`);
     await reglages.first().click();
     await page.waitForURL('**/bpm-astra/reglages/calculs');
     await page.locator('astra-reglages h1').waitFor();

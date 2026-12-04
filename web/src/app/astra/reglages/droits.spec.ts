@@ -74,12 +74,12 @@ describe('Réglages › droits par famille', () => {
     const { service } = configurer({ ...AUCUN, vocabulaire: 'voir', historique: 'regler' }, false);
     await service.charger();
     // RJSF Texte Management suit les droits du Vocabulaire (famille « vocabulaire »).
-    expect(service.pagesVisibles().map((p) => p.slug)).toEqual(['vocabulaire', 'historique', 'textes']);
+    expect(service.pagesVisibles().map((p) => p.slug)).toEqual(['vocabulaire', 'historique', 'textes', 'contenus']);
     expect(service.niveau('textes')).toBe('voir');
     expect(service.niveau('vocabulaire')).toBe('voir');
     expect(service.niveau('droits')).toBe('aucun');
     const { root } = await ouvrir();
-    expect([...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')].map((a) => a.textContent?.trim())).toEqual(['Vocabulaire', 'Historique', 'RJSF Texte Management']);
+    expect([...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')].map((a) => a.textContent?.trim())).toEqual(['Vocabulaire', 'Historique', 'RJSF TM', 'Content Management']);
     expect(root.querySelector('.astra-reglages-lecture-note')?.textContent).toContain('Lecture seule');
     expect((root.querySelector('.astra-screen fieldset') as HTMLFieldSetElement).disabled).toBe(true);
   });
