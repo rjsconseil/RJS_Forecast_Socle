@@ -5960,6 +5960,41 @@
       "texte": "Toutes les phrases du site, rangées par famille. Un texte réglé garde les trous de son texte d’origine et peut employer les termes du dictionnaire."
     },
     {
+      "cle": "libelle.astra.rjsf-texte.vers-contenus",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Les contenus écrits du site se modifient dans Content Management."
+    },
+    {
+      "cle": "libelle.astra.rjsf-texte.ouvrir-content-management",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Ouvrir Content Management"
+    },
+    {
+      "cle": "libelle.astra.contenus.chiffres",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chiffres des contenus"
+    },
+    {
+      "cle": "libelle.astra.contenus.contenus",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Contenus du site"
+    },
+    {
+      "cle": "libelle.astra.contenus.blocs",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Blocs de contenu"
+    },
+    {
+      "cle": "libelle.astra.contenus.par-ecran",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Un bloc par écran, plus les aides, {terme:meteo|le} et les messages"
+    },
+    {
+      "cle": "libelle.astra.contenus.telecharger-le-fichier",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Télécharger le fichier des contenus (JSON)"
+    },
+    {
       "cle": "libelle.astra.rjsf-texte.chercher-un-texte",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Chercher un texte"

@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { ReglagesCadre } from './reglages-rail';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { CATEGORIES_REGLAGES, categorieDe, REGLAGE_DU_SITE_URL, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_ROLE, reglagesUrl, type PageReglages, type PageReglagesSlug } from '../../platform/reglage-du-site';
+import { CATEGORIES_REGLAGES, categorieDe, pagesDuHaut, sousPagesDe, REGLAGE_DU_SITE_URL, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_ROLE, reglagesUrl, type PageReglages, type PageReglagesSlug } from '../../platform/reglage-du-site';
 import { ReglagesCalculsPage } from './calculs.page';
 import { ReglagesFormatsPage } from './formats.page';
 import { ReglagesParametresPage } from './parametres.page';
@@ -11,6 +11,7 @@ import { ReglagesHistoriquePage } from './historique.page';
 import { ReglagesVocabulairePage } from './vocabulaire.page';
 import { ReglagesDroitsPage } from './droits.page';
 import { ReglagesTextesPage } from './textes.page';
+import { ReglagesContenusPage } from './contenus.page';
 import { DroitsReglagesService } from '../../core/droits-reglages';
 import { TextePipe } from '../../core/textes';
 
@@ -25,7 +26,7 @@ import { TextePipe } from '../../core/textes';
 @Component({
   selector: 'astra-reglages',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage, ReglagesTextesPage],
+  imports: [TextePipe, RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage, ReglagesTextesPage, ReglagesContenusPage],
   providers: [ReglagesCadre],
   host: { 'data-part': 'reglages', 'data-titled': 'true' },
   template: `
@@ -58,10 +59,27 @@ import { TextePipe } from '../../core/textes';
       <nav class="astra-tabs" [attr.aria-label]="'Pages de ' + label">
         <a class="astra-tab-step" [class.is-off]="!prev()" [routerLink]="prev() ? url(prev()!.slug) : null"
            [attr.aria-label]="prev() ? 'Page précédente : ' + prev()!.label : null" [attr.aria-disabled]="!prev() || null" [attr.title]="prev()?.label ?? null"><span data-astra-icon="precedent" aria-hidden="true"></span></a>
-        @for (page of visibles(); track page.slug; let i = $index) {
+        @for (page of duHaut(); track page.slug; let i = $index) {
           @if (nouvelleCategorie(i)) { <span class="astra-tabs-categorie" role="separator" [attr.aria-label]="categories[categorieDe(page)]">{{ categories[categorieDe(page)] }}</span> }
-          <a [routerLink]="url(page.slug)" [class.is-current]="page.slug === p.slug" [attr.aria-current]="page.slug === p.slug ? 'page' : null"
-            ><span [attr.data-astra-icon]="page.slug" aria-hidden="true"></span>{{ page.label }}</a>
+          @let subs = sousPages(page.slug);
+          @if (subs.length) {
+            <!-- Une page qui a des sous-pages : son onglet, et dessous la liste verticale de ses sous-pages. -->
+            <span class="astra-tab-avec-sous" (mouseenter)="ouvrirSous(page.slug, $event)" (focusin)="ouvrirSous(page.slug, $event)"
+                  (mouseleave)="fermerSous()" (focusout)="fermerSous($event)">
+              <a [routerLink]="url(page.slug)" [class.is-current]="page.slug === p.slug || p.parent === page.slug" [attr.aria-current]="page.slug === p.slug ? 'page' : null"
+                ><span [attr.data-astra-icon]="page.slug" aria-hidden="true"></span>{{ page.label }} <span class="astra-tab-chevron" aria-hidden="true">▾</span></a>
+              <!-- Position fixe sous l'onglet : la barre d'onglets défile et couperait une liste placée dedans. -->
+              <span class="astra-tab-sous" role="list" [attr.aria-label]="'Pages de ' + page.label" [class.is-open]="sousOuvert()?.slug === page.slug"
+                    [style.top.px]="sousOuvert()?.top" [style.left.px]="sousOuvert()?.left">
+                @for (sub of subs; track sub.slug) {
+                  <a role="listitem" [routerLink]="url(sub.slug)" [class.is-current]="sub.slug === p.slug" [attr.aria-current]="sub.slug === p.slug ? 'page' : null">{{ sub.label }}</a>
+                }
+              </span>
+            </span>
+          } @else {
+            <a [routerLink]="url(page.slug)" [class.is-current]="page.slug === p.slug" [attr.aria-current]="page.slug === p.slug ? 'page' : null"
+              ><span [attr.data-astra-icon]="page.slug" aria-hidden="true"></span>{{ page.label }}</a>
+          }
         }
         <a class="astra-tab-step" [class.is-off]="!next()" [routerLink]="next() ? url(next()!.slug) : null"
            [attr.aria-label]="next() ? 'Page suivante : ' + next()!.label : null" [attr.aria-disabled]="!next() || null" [attr.title]="next()?.label ?? null"><span data-astra-icon="suivant" aria-hidden="true"></span></a>
@@ -83,6 +101,7 @@ import { TextePipe } from '../../core/textes';
             @case ('historique') { <astra-reglages-historique /> }
             @case ('droits') { <astra-reglages-droits /> }
             @case ('textes') { <astra-reglages-textes /> }
+            @case ('contenus') { <astra-reglages-contenus /> }
           }
         </fieldset>
       </div>
@@ -108,6 +127,18 @@ export class ReglagesPage {
   private readonly droits = inject(DroitsReglagesService);
   /** Les pages que le compte peut voir (bandeau, onglets, précédente et suivante). */
   protected readonly visibles = this.droits.pagesVisibles;
+  protected readonly duHaut = computed(() => pagesDuHaut(this.visibles()));
+  protected sousPages(slug: PageReglagesSlug) { return sousPagesDe(slug, this.visibles()); }
+  /** La liste verticale des sous-pages, ouverte sous l'onglet survolé ou qui a le focus. */
+  protected readonly sousOuvert = signal<{ slug: PageReglagesSlug; top: number; left: number } | null>(null);
+  protected ouvrirSous(slug: PageReglagesSlug, e: Event) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    this.sousOuvert.set({ slug, top: r.bottom, left: r.left });
+  }
+  protected fermerSous(e?: FocusEvent) {
+    if (e && (e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) return;
+    this.sousOuvert.set(null);
+  }
   protected readonly home = computed(() => reglagesUrl(this.visibles()[0]?.slug ?? 'calculs'));
   protected readonly ancienne = REGLAGE_DU_SITE_URL;
   protected readonly url = reglagesUrl;
@@ -115,7 +146,7 @@ export class ReglagesPage {
   protected readonly categorieDe = categorieDe;
   /** Vrai devant la première page d'une catégorie autre que le pilotage (les fonctionnalités transverses). */
   protected nouvelleCategorie(i: number): boolean {
-    const pages = this.visibles();
+    const pages = this.duHaut();
     return categorieDe(pages[i]) !== 'pilotage' && (i === 0 || categorieDe(pages[i - 1]) !== categorieDe(pages[i]));
   }
   protected readonly page = computed(() => REGLAGES_PAGES.find((p) => p.slug === (this.data()['reglage'] as PageReglagesSlug)) ?? REGLAGES_PAGES[0]);

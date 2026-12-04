@@ -31,7 +31,7 @@ export const REGLAGES_URL = '/bpm-astra/reglages';
 export const REGLAGES_LABEL = 'Réglages';
 export const REGLAGES_ROLE = 'Le point de contrôle du site entier : ses calculs, leurs formats, ses listes, ses paramètres et son vocabulaire, réglés une fois pour toutes les pages, et les fonctionnalités transverses qui s’en servent.';
 
-export type PageReglagesSlug = 'calculs' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits' | 'textes';
+export type PageReglagesSlug = 'calculs' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus';
 
 /**
  * Deux catégories de pages dans la section :
@@ -56,6 +56,8 @@ export interface PageReglages {
   categorie?: CategorieReglages;
   /** Famille de droits de la page, quand elle n'a pas la sienne (par défaut : son slug). */
   famille?: 'calculs' | 'formats' | 'parametres' | 'vocabulaire' | 'historique';
+  /** Page mère : la page est une sous-page, montrée sous sa mère (menu latéral, liste sous l'onglet). */
+  parent?: PageReglagesSlug;
 }
 
 /** Les pages de la section, dans l'ordre d'importance (menu, onglets, parcours). */
@@ -66,9 +68,16 @@ export const REGLAGES_PAGES: readonly PageReglages[] = [
   { slug: 'vocabulaire', label: 'Vocabulaire', lead: 'Les mots qui ont dans le site le sens que RJS_Forecast leur donne, et les verbes des boutons.' },
   { slug: 'historique', label: 'Historique', lead: 'Qui a changé quel réglage et quand, et les points de restauration pour revenir en arrière.' },
   { slug: 'droits', label: 'Droits', lead: 'Qui peut voir ou régler chaque famille de réglages. Un administrateur règle tout.', administration: true },
-  { slug: 'textes', label: 'RJSF Texte Management', categorie: 'transverse', famille: 'vocabulaire',
-    lead: 'Comment le site écrit ses phrases : textes de l’interface, phrases à trous complétées par le dictionnaire du socle, accords et situations.' },
+  { slug: 'textes', label: 'RJSF TM', categorie: 'transverse', famille: 'vocabulaire',
+    lead: 'RJSF Texte Management : comment le site écrit ses phrases, phrases à trous complétées par le dictionnaire du socle, accords et situations.' },
+  { slug: 'contenus', label: 'Content Management', categorie: 'transverse', famille: 'vocabulaire', parent: 'textes',
+    lead: 'Tous les contenus écrits du site (titres, explications, libellés, messages), rangés par bloc et modifiables ici.' },
 ];
+
+/** Les pages du premier niveau (onglets, menu latéral) ; les sous-pages se montrent sous leur mère. */
+export const pagesDuHaut = (pages: readonly PageReglages[]): PageReglages[] => pages.filter((p) => !p.parent);
+/** Les sous-pages d'une page, parmi celles données. */
+export const sousPagesDe = (slug: PageReglagesSlug, pages: readonly PageReglages[]): PageReglages[] => pages.filter((p) => p.parent === slug);
 
 /** Catégorie d'une page de la section. */
 export const categorieDe = (page: PageReglages): CategorieReglages => page.categorie ?? 'pilotage';

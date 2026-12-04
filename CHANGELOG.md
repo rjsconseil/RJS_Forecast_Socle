@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+
+## Grand noyau (socle) : Content Management, sous-page de RJSF TM — 4 décembre 2026
+
+- RJSF Texte Management devient « RJSF TM » dans les menus. Nouvelle sous-page Réglages › RJSF TM › Content Management (`/bpm-astra/reglages/contenus`) : tous les contenus écrits du site, un bloc par écran (plus aides, météo, messages), modifiables, et le fichier complet téléchargeable au format de `textes-du-site.json`. L'édition des textes quitte la page RJSF TM pour cette sous-page.
+- Sous-pages de Réglages (`parent` dans `REGLAGES_PAGES`) : liste verticale sous l'onglet de la page mère, et sous-menu dans le menu latéral.
+
 ## Grand noyau (socle) : RJSF Texte Management, les mots du socle écrits partout par le dictionnaire — 4 décembre 2026
 
 - Les 900 textes du catalogue qui écrivaient un mot du dictionnaire l'écrivent désormais en trou `{terme:…}`, article

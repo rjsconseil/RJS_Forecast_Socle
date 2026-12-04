@@ -97,6 +97,16 @@
     flex: none; margin-left: 10px; padding: 0 8px 0 12px; border-left: 1px solid var(--bpm-line);
     font: 650 10px/1.2 var(--font-sans); color: var(--bpm-muted); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap;
   }
+  // Réglages : un onglet qui a des sous-pages ouvre dessous leur liste verticale (survol ou focus).
+  .astra-titlebar .astra-tabs .astra-tab-avec-sous { display: inline-flex; flex: none; }
+  .astra-titlebar .astra-tabs .astra-tab-chevron { margin-left: 2px; font-size: 10px; color: var(--bpm-muted); }
+  .astra-titlebar .astra-tabs .astra-tab-sous {
+    display: none; position: fixed; z-index: 40; flex-direction: column; gap: 2px; min-width: 200px; padding: 4px;
+    background: var(--bpm-surface); border: 1px solid var(--bpm-line); border-radius: var(--a-radius);
+    box-shadow: 0 8px 20px -12px var(--bpm-text);
+    &.is-open { display: flex; }
+    a { justify-content: flex-start; }
+  }
   .astra-titlebar:not(:has(.astra-titlebar-title)) { grid-template-areas: 'tools tools' 'tabs tabs'; }
   .astra-titlebar:not(:has(.astra-titlebar-title)) .astra-tools { justify-content: flex-end; border-left: 1px solid var(--bpm-line); border-radius: var(--a-radius) var(--a-radius) 0 0; }
 
