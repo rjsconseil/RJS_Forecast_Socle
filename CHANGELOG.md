@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : journal et retour arrière des préférences par profil — 4 décembre 2026
+
+- Chaque changement d'une préférence d'affichage entre dans le journal du profil (date, avant → après, note), rangé dans sa propre partition. Rendre une préférence au site garde sa ligne et son journal.
+- Mon compte › Mes préférences d'affichage montre « Journal de mes préférences » ; « Revenir à cet état » remet toutes les préférences comme juste après ce changement, et ce retour entre lui-même au journal.
+- API : `GET /api/reglages/preferences/journal`, `POST /api/reglages/preferences/restaurer` (`{ at }`).
+
 ## Grand noyau (socle) : tous les plafonds des garde-fous à zéro — 4 décembre 2026
 
 - Le plafond du contrôle des formats passe de 1 à 0 : plus aucune écriture de chiffre ou de date hors des formats réglés dans Réglages. Les quatre garde-fous (listes, formats, calculs à l'écran, champs du serveur) sont désormais tous à zéro et ne peuvent plus remonter.

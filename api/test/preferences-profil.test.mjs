@@ -49,3 +49,36 @@ test('préférences des profils : chacun règle les siennes, les autres gardent 
   assert.equal(apres.formatsDuProfil(ctx).formats.pourcentageDecimales, 0, 'rendue au site');
   assert.equal(apres.preferences(ctx).preferences.find((p) => p.key === PCT).propre, false);
 });
+
+test('préférences des profils : journal du profil et retour à un état passé', async () => {
+  const { socle, reload } = await makeSocle();
+  const admin = socle.modules.administration;
+  const { ctx } = await camille(socle);
+  const { ctx: autre } = await makeUser(socle, { label: 'Lou' });
+  const pct = (c = ctx) => admin.preferences(c).preferences.find((p) => p.key === PCT);
+
+  await admin.setPreference(ctx, PCT, { value: 2, expectedRevision: 0 });
+  const apresPremier = admin.journalDesPreferences(ctx).entries[0].at;
+  await admin.setPreference(ctx, DATE, { value: 'numerique', expectedRevision: 0 });
+  await admin.setPreference(ctx, PCT, { value: null, expectedRevision: 1 });
+
+  // Le journal garde tout, même après un retour à la valeur du site (la ligne reste, sa révision continue).
+  const j = admin.journalDesPreferences(ctx);
+  assert.equal(j.total, 3);
+  assert.deepEqual(j.entries.filter((e) => e.key === PCT).map((e) => [e.revision, e.previous, e.value]), [[2, 2, null], [1, null, 2]]);
+  assert.equal(j.entries.find((e) => e.key === PCT && e.revision === 2).valueLabel, 'Valeur du site');
+  assert.deepEqual({ propre: pct().propre, revision: pct().revision }, { propre: false, revision: 2 });
+  assert.equal(admin.journalDesPreferences(autre).total, 0, 'chaque profil ne voit que son journal');
+
+  // Retour à l'état juste après le premier changement : pourcentage à 2, date rendue au site.
+  const r = await admin.restaurerPreferences(ctx, { at: apresPremier });
+  assert.deepEqual([...r.restored].sort(), [DATE, PCT].sort());
+  assert.equal(admin.formatsDuProfil(ctx).formats.pourcentageDecimales, 2);
+  assert.notEqual(admin.formatsDuProfil(ctx).formats.dateStyle, 'numerique');
+  assert.ok(admin.journalDesPreferences(ctx).entries.slice(0, 2).every((e) => e.note?.startsWith('Retour à l’état du')));
+  await rejects(admin.restaurerPreferences(ctx, {}), 'VALIDATION');
+
+  // Gardé après un redémarrage.
+  const apres = (await reload()).modules.administration;
+  assert.equal(apres.journalDesPreferences(ctx).total, 5);
+});
