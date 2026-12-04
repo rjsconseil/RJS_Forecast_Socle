@@ -42,7 +42,8 @@
     "mode": "node scripts/mode-pr.mjs",
     "fixtures:web": "node api/scripts/web-fixtures.mjs",
     "seeds:check": "node scripts/seeds-check.mjs",
-    "deploy:check": "node scripts/deploy-check.mjs"
+    "deploy:check": "node scripts/deploy-check.mjs",
+    "rjsf:termes": "node scripts/rjsf-termes.mjs"
   },
   "engines": {
     "node": ">=22"

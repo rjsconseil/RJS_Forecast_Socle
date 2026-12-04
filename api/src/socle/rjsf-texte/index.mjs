@@ -7,6 +7,7 @@
 //   terme(cle, forme, valeurs)    un terme du dictionnaire du socle sous une forme (le, un, pluriel, #nombre…)
 //   accord(nombre, sing, plur)    le singulier ou le pluriel selon le nombre (règle du zéro réglable)
 //   situation(cle, contexte)      la phrase du premier cas d'une situation déclarée qui s'applique (situations.mjs)
+import { readFileSync } from 'node:fs';
 import { fail } from '../errors.mjs';
 import { MOTS_PARAMETER, MOTS_ORIGINE, declarerTermesEmployes, motsComplets } from '../vocabulaire.mjs';
 import { auSingulier, composer, ecrireTerme, nombreDe, REGLAGES_DU_MOTEUR_ORIGINE, trousDe } from './moteur.mjs';
@@ -78,6 +79,15 @@ export const accord = (nombre, singulier, pluriel) => (auSingulier(nombreDe(nomb
 /** Compose un texte libre avec le dictionnaire et les réglages en vigueur (essai de la page de réglage). */
 export const composerEnVigueur = (texte, valeurs = {}) => composer(texte, valeurs, dictionnaireEnVigueur(), reglagesEnVigueur());
 
+/**
+ * Les ambiguïtés relevées quand les mots du dictionnaire ont été écrits en trous (npm run rjsf:termes) : montrées dans
+ * Réglages › RJSF Texte Management › Débug. raison : « sens » (mot à plusieurs sens), « genre » (un mot écrit à côté
+ * du terme ne suit pas son genre), « affichage » (le texte ne s'écrit plus exactement comme avant).
+ */
+const CLES_D_ORIGINE = new Set(TEXTES_ORIGINE.map((t) => t.cle));
+export const AMBIGUITES = Object.freeze(JSON.parse(readFileSync(new URL('./ambiguites.json', import.meta.url), 'utf8')).ambiguites
+  .filter((a) => CLES_D_ORIGINE.has(a.cle)));
+
 const MOTEURS = new Map();
 
 /**
@@ -124,6 +134,7 @@ export function rjsfTexteOf(parameters, state) {
     termes: Object.entries(dict).map(([cle, t]) => ({ cle, ...t, formes: { le: ecrireTerme(t, 'le'), un: ecrireTerme(t, 'un'), pluriel: ecrireTerme(t, 'pluriel') }, emplois: emplois[cle] ?? 0 })),
     situations: situationsDeclarees((cle) => texteDuSite(cle)),
     chiffres: { textes: textes.length, aTrous, accords, termesEmployes: Object.keys(emplois).length },
+    debug: AMBIGUITES,
     reglages: [{ key: p.key, label: p.label, description: p.description, value: p.value, defaultValue: p.defaultValue, revision: p.revision, origin: p.origin, choices: p.choices, choiceLabels: p.choiceLabels }],
   };
 }

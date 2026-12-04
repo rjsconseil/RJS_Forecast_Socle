@@ -5,10 +5,12 @@
 //
 // Une phrase du catalogue (textes-du-site.json) peut porter trois sortes de trous :
 //   {montant}                       une VALEUR donnée par le code (montant déjà formaté, date, nom…)
-//   {terme:poste}                   un TERME du dictionnaire du socle (Réglages › Vocabulaire), par sa clé stable ;
+//   {terme:poste}                   un TERME du dictionnaire du socle (Réglages › Vocabulaire), par sa clé stable,
+//                                   en minuscule ; {Terme:poste} l'écrit avec une majuscule initiale ;
 //   {terme:poste|forme}             forme : singulier, pluriel, le, les, un, des, de, du, au, ou #valeur (accord au nombre)
 //   {accord:nombre|singulier|pluriel}  l'accord au nombre : « 1 plafond dépassé », « 3 plafonds dépassés »
-// Un terme s'écrit en minuscule, sauf en début de phrase (majuscule automatique). Les articles suivent le genre du terme
+// La casse se lit dans le trou : {terme:…} en minuscule (un sigle garde ses majuscules), {Terme:…} avec une majuscule
+// initiale, article compris (« L’échéance »). Les articles suivent le genre du terme
 // (« le poste », « la période », « l’échéance »). Un trou dont la valeur n'est pas donnée reste écrit tel quel : l'erreur
 // se voit ; une valeur vide (null) ne s'écrit pas ; un accord sur un nombre illisible prend le pluriel.
 
@@ -18,7 +20,7 @@ export const FORMES_DE_TERME = Object.freeze(['singulier', 'pluriel', 'le', 'les
 /** Réglages du moteur d'origine (Réglages › RJSF Texte Management). */
 export const REGLAGES_DU_MOTEUR_ORIGINE = Object.freeze({ accordZero: 'singulier' });
 
-const TROU = /\{(?:(terme):([a-z][a-z0-9-]*)(?:\|([#A-Za-z]+))?|(accord):([A-Za-z]+)\|([^|{}]*)\|([^|{}]*)|([A-Za-z]+))\}/g;
+const TROU = /\{(?:([Tt]erme):([a-z][a-z0-9-]*)(?:\|([#A-Za-z]+))?|(accord):([A-Za-z]+)\|([^|{}]*)\|([^|{}]*)|([A-Za-z]+))\}/g;
 const VOYELLE = /^[aeiouyhàâäéèêëîïôöùûüœæ]/i;
 const PREPOSITION = /^(de|du|des|d’|d'|à|au|aux|en|sur|pour)$/i;
 const APOSTROPHE = '’';
@@ -59,7 +61,7 @@ export function auSingulier(n, reglages = REGLAGES_DU_MOTEUR_ORIGINE) {
   return a < 2;
 }
 
-/** Écrit un terme du dictionnaire sous la forme demandée (sans majuscule de début de phrase). */
+/** Écrit un terme du dictionnaire sous la forme demandée, en minuscule (la majuscule se demande par {Terme:…}). */
 export function ecrireTerme(terme, forme = 'singulier', valeurs = {}, reglages = REGLAGES_DU_MOTEUR_ORIGINE) {
   const f = terme.genre === 'f';
   const sing = minuscule(terme.mot);
@@ -81,9 +83,6 @@ export function ecrireTerme(terme, forme = 'singulier', valeurs = {}, reglages =
     default: return sing;
   }
 }
-
-/** Le texte déjà écrit finit-il une phrase (ou n'a-t-il encore rien écrit) ? Le terme suivant prend alors la majuscule. */
-const debutDePhrase = (avant) => /^[\s«"(]*$/.test(avant) || /[.!?…]\s*[«"(]?\s*$/.test(avant);
 
 /**
  * Compose une phrase à trous.
@@ -110,7 +109,7 @@ export function composer(texte, valeurs = {}, termes = {}, reglages = REGLAGES_D
       const t = termes[cle];
       if (!t) { out += brut; continue; }
       const ecrit = ecrireTerme(t, forme ?? 'singulier', valeurs, reglages);
-      out += debutDePhrase(out) ? majuscule(ecrit) : ecrit;
+      out += estTerme === 'Terme' ? majuscule(ecrit) : ecrit;
     }
   }
   return out + texte.slice(dernier);

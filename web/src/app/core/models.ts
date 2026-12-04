@@ -649,10 +649,20 @@ export interface TexteDeLInterface { cle: string; famille: string; texte: string
 export interface TermeEnVigueur { cle: string; mot: string; genre: 'm' | 'f'; pluriel?: string; formes: { le: string; un: string; pluriel: string }; emplois: number }
 export interface CasDeSituation { quand: string; ton: 'alert' | 'watch' | 'unknown' | 'ok'; tonLibelle: string; cle: string | null; texte: string | null; reglable: boolean }
 export interface SituationDeclaree { cle: string; famille: string; titre: string; ou: string; source: string; cas: CasDeSituation[]; reglables: number; enDur: number }
+/** Un emploi d'un terme du dictionnaire à relire (Réglages › RJSF Texte Management › Débug). */
+export interface AmbiguiteDuTexte {
+  cle: string;
+  terme: string;
+  raison: 'sens' | 'genre' | 'affichage';
+  detail?: string;
+  avant: string;
+  apres?: string;
+}
 export interface RjsfTexte {
   termes: TermeEnVigueur[];
   situations: SituationDeclaree[];
   chiffres: { textes: number; aTrous: number; accords: number; termesEmployes: number };
+  debug: AmbiguiteDuTexte[];
   reglages: { key: string; label: string; description: string | null; value: unknown; defaultValue: unknown; revision: number; origin: string; choices?: string[]; choiceLabels?: Record<string, string> }[];
   textesDeLInterface: TextesDeLInterface;
 }
