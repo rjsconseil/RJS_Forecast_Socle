@@ -8,11 +8,12 @@ import { RegisterLine } from '../data/bpm-models';
 import { bpmLoader } from './page-context';
 import { BpmState } from './state';
 import { BpmLineDetail } from './line-detail';
+import { TextePipe } from '../../core/textes';
 
 /** Même lecture des origines sur le cycle, le patrimoine et la fiche d'un projet. */
 @Component({
   selector: 'bpm-project-flows',
-  imports: [BpmAmount, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe, BpmState, BpmLineDetail],
+  imports: [TextePipe, BpmAmount, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe, BpmState, BpmLineDetail],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './project-flows.scss',
   template: `
@@ -37,7 +38,7 @@ import { BpmLineDetail } from './line-detail';
               <ul class="flow-lines">@for (l of lines(p.id); track l.id) {
                 <li><button type="button" class="flow-open" (click)="lineId.set(l.id)"><strong>{{ l.label }}</strong><span>{{ l.taskTitle ?? 'Tâche historique non renseignée' }} · {{ l.costCenterLabel }}</span></button><span class="flow-amount" [bpmAmount]="l.realizedCents" [bpmFlow]="l.direction">{{ l.realizedCents | cents }}</span><div class="flow-dates"><span>Prévu {{ l.plannedDate | shortDate }}</span><span>{{ l.direction === 'income' ? 'Reçu' : 'Payé' }} {{ l.realizedDate | shortDate }}</span><strong>{{ l.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle' }} · imputé {{ l.accountingDate | shortDate }}</strong></div></li>
               } @empty { <li class="flow-empty">Aucun flux validé pour ce projet sur ce périmètre.</li> }</ul>
-              @if (pending(p.id).length) { <div class="flow-pending"><h3>À valider · sans effet sur le réalisé</h3><ul class="flow-lines">@for (l of pending(p.id); track l.id) { <li><button type="button" class="flow-open" (click)="lineId.set(l.id)"><strong>{{ l.label }}</strong><span>{{ l.taskTitle ?? 'Tâche à préciser' }} · {{ l.fundingSource === 'patrimoine' ? 'Patrimoine proposé' : 'Cycle proposé' }}</span></button><span><span [bpmAmount]="l.plannedCents" [bpmFlow]="l.direction">{{ l.plannedCents | cents }}</span> · {{ l.plannedDate | shortDate }}</span></li> }</ul></div> }
+              @if (pending(p.id).length) { <div class="flow-pending"><h3>{{ 'libelle.bpm.project-flows.a-valider-sans-effet-sur-le-realise' | texte }}</h3><ul class="flow-lines">@for (l of pending(p.id); track l.id) { <li><button type="button" class="flow-open" (click)="lineId.set(l.id)"><strong>{{ l.label }}</strong><span>{{ l.taskTitle ?? 'Tâche à préciser' }} · {{ l.fundingSource === 'patrimoine' ? 'Patrimoine proposé' : 'Cycle proposé' }}</span></button><span><span [bpmAmount]="l.plannedCents" [bpmFlow]="l.direction">{{ l.plannedCents | cents }}</span> · {{ l.plannedDate | shortDate }}</span></li> }</ul></div> }
             </details>
           } @empty { <p class="flow-empty">Aucun flux de projet sur ce périmètre. Attribuer une enveloppe ou une part n’ajoute aucun mouvement ici.</p> }
         </div>

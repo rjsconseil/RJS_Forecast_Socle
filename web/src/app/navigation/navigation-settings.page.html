@@ -2,14 +2,14 @@
   <header class="studio-header">
     <div>
       <span class="studio-kicker">RJS · NAVIGATION STUDIO</span>
-      <h1>Composez votre navigation.</h1>
+      <h1>{{ 'libelle.navigation.navigation-settings.composez-votre-navigation' | texte }}</h1>
       <p>BPM · Sections, pages, sous-pages et contenu, dans un même atelier.</p>
     </div>
     <div class="studio-publish">
       <span [class.pending]="dirty()">{{
         dirty() ? '● Modifications non publiées' : '● À jour'
       }}</span
-      ><button (click)="undo()" [disabled]="!history().length || busy()">↶ Annuler</button
+      ><button (click)="undo()" [disabled]="!history().length || busy()">{{ 'libelle.navigation.navigation-settings.annuler' | texte }}</button
       ><button
         class="publish"
         (click)="save()"
@@ -43,7 +43,7 @@
     <aside class="studio-explorer">
       <header>
         <span class="studio-kicker">01 · EXPLORER</span>
-        <h2>L’architecture BPM</h2>
+        <h2>{{ 'libelle.navigation.navigation-settings.larchitecture-bpm' | texte }}</h2>
       </header>
       <input
         type="search"
@@ -53,8 +53,8 @@
         (ngModelChange)="search.set($event)"
       />
       <div class="tree-tools">
-        <button (click)="expandAll(true)">Tout replier</button
-        ><button (click)="expandAll(false)">Tout déplier</button>
+        <button (click)="expandAll(true)">{{ 'libelle.navigation.navigation-settings.tout-replier' | texte }}</button
+        ><button (click)="expandAll(false)">{{ 'libelle.navigation.navigation-settings.tout-deplier' | texte }}</button>
       </div>
       @for (root of parts(); track root.key) {
         <ng-container *ngTemplateOutlet="tree; context: { $implicit: root }" />
@@ -68,12 +68,12 @@
         </div>
         <div>
           <button [attr.aria-pressed]="canvasMode() === 'map'" (click)="canvasMode.set('map')">
-            Structure</button
+            {{ 'libelle.navigation.navigation-settings.structure' | texte }}</button
           ><button
             [attr.aria-pressed]="canvasMode() === 'preview'"
             (click)="canvasMode.set('preview')"
           >
-            Aperçu
+            {{ 'libelle.commun.apercu' | texte }}
           </button>
         </div>
       </div>
@@ -180,9 +180,9 @@
           </article>
         }
         <div class="review-actions">
-          <button (click)="exportBpm()">Exporter le brouillon JSON</button
+          <button (click)="exportBpm()">{{ 'libelle.navigation.navigation-settings.exporter-le-brouillon-json' | texte }}</button
           ><button (click)="discard()" [disabled]="!dirty() || busy()">
-            Abandonner les modifications
+            {{ 'libelle.navigation.navigation-settings.abandonner-les-modifications' | texte }}
           </button>
         </div>
       </details>
@@ -190,7 +190,7 @@
     <aside class="studio-inspector">
       <header>
         <span class="studio-kicker">03 · AJUSTER</span>
-        <h2>Propriétés</h2>
+        <h2>{{ 'libelle.navigation.navigation-settings.proprietes' | texte }}</h2>
       </header>
       <nav class="inspector-tabs">
         @for (tab of propertyTabs; track tab.key) {
@@ -219,7 +219,7 @@
             ><strong>{{ selected().role }}</strong
             ><code>{{ selected().link || selected().key }}</code>
           </div>
-          <h3>Présent dans</h3>
+          <h3>{{ 'libelle.navigation.navigation-settings.present-dans' | texte }}</h3>
           <div class="surface-chips">
             @for (zone of selected().surfaces; track zone) {
               <button
@@ -229,12 +229,12 @@
               </button>
             }
           </div>
-          <h3>Héritage</h3>
+          <h3>{{ 'libelle.navigation.navigation-settings.heritage' | texte }}</h3>
           <ng-container *ngTemplateOutlet="scopeEditor" /><button
             class="text-button"
             (click)="setLabel(selected().key, '')"
           >
-            Retrouver le libellé hérité
+            {{ 'libelle.navigation.navigation-settings.retrouver-le-libelle-herite' | texte }}
           </button>
           <p class="inspector-help">
             Les rattachements et les accueils se règlent dans Relations. L’ordre des liens se règle
@@ -265,7 +265,7 @@
               </select>
             </label>
           }
-          <h3>Zones d’affichage</h3>
+          <h3>{{ 'libelle.navigation.navigation-settings.zones-daffichage' | texte }}</h3>
           @for (zone of surfaceNames; track zone.id) {
             <label class="relation-surface">
               <input
@@ -281,7 +281,7 @@
             BPM à partir du brouillon.
           </p>
           <button type="button" class="text-button" (click)="resetRelations()">
-            Rétablir les relations du catalogue BPM
+            {{ 'libelle.navigation.navigation-settings.retablir-les-relations-du-catalogue-bpm' | texte }}
           </button>
         }
         @if (propertyTab() === 'style') {
@@ -302,13 +302,13 @@
             </select></label
           ><ng-container *ngTemplateOutlet="scopeEditor" />
           <div class="preset-row">
-            <button (click)="preset('compact')">Compact</button
-            ><button (click)="preset('comfortable')">Confort</button
-            ><button (click)="preset('contrast')">Contrasté</button>
+            <button (click)="preset('compact')">{{ 'libelle.navigation.navigation-settings.compact' | texte }}</button
+            ><button (click)="preset('comfortable')">{{ 'libelle.navigation.navigation-settings.confort' | texte }}</button
+            ><button (click)="preset('contrast')">{{ 'libelle.navigation.navigation-settings.contraste' | texte }}</button>
           </div>
           <div class="style-transfer">
-            <button (click)="copyStyle()">Copier ce style</button
-            ><button (click)="pasteStyle()" [disabled]="!copiedStyle()">Coller le style</button>
+            <button (click)="copyStyle()">{{ 'libelle.navigation.navigation-settings.copier-ce-style' | texte }}</button
+            ><button (click)="pasteStyle()" [disabled]="!copiedStyle()">{{ 'libelle.navigation.navigation-settings.coller-le-style' | texte }}</button>
           </div>
           <p class="inspector-help">
             Le style concerne ce niveau dans la zone choisie. La portée permet une exception par
@@ -353,12 +353,12 @@
             }
           </details>
           <div class="style-transfer">
-            <button (click)="resetLevel()">Hériter pour ce niveau</button
-            ><button (click)="resetSurface()">Hériter pour toute la zone</button>
+            <button (click)="resetLevel()">{{ 'libelle.navigation.navigation-settings.heriter-pour-ce-niveau' | texte }}</button
+            ><button (click)="resetSurface()">{{ 'libelle.navigation.navigation-settings.heriter-pour-toute-la-zone' | texte }}</button>
           </div>
         }
         @if (propertyTab() === 'behavior') {
-          <h3>Listes verticales des onglets</h3>
+          <h3>{{ 'libelle.navigation.navigation-settings.listes-verticales-des-onglets' | texte }}</h3>
           <p class="inspector-help">
             Une seule mécanique : l’onglet d’accueil déroule ses actions, les autres onglets
             déroulent les sections de leur sous-page. Le titre de section suit la lecture sous le

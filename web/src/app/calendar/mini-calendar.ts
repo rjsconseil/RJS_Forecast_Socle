@@ -15,6 +15,7 @@ import {
 } from './calendar-dates';
 import { BoardKind, displayDate } from '../projects/workspace-parts';
 import { dateEnClair } from '../core/format';
+import { TextePipe } from '../core/textes';
 
 const SECTION: Record<BoardKind, { name: string; plural: string }> = {
   project: { name: 'Projets', plural: 'projets' },
@@ -29,7 +30,7 @@ const SECTION: Record<BoardKind, { name: string; plural: string }> = {
  */
 @Component({
   selector: 'rjs-mini-calendar',
-  imports: [FormsModule, ModalComponent],
+  imports: [TextePipe, FormsModule, ModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.is-year]': "view() === 'year'" },
   template: `
@@ -37,13 +38,13 @@ const SECTION: Record<BoardKind, { name: string; plural: string }> = {
       <div class="mini-calendar-frame">
         <div class="calendar-view-switch" role="group" aria-label="Vue du calendrier">
           <button type="button" [attr.aria-pressed]="view() === 'year'" aria-label="Vue annuelle" title="Année" (click)="view.set('year')">
-            A
+            {{ 'libelle.site.mini-calendar.a' | texte }}
           </button>
           <button type="button" [attr.aria-pressed]="view() === 'month'" aria-label="Vue mensuelle" title="Mois" (click)="view.set('month')">
-            M
+            {{ 'libelle.site.mini-calendar.m' | texte }}
           </button>
           <button type="button" [attr.aria-pressed]="view() === 'week'" aria-label="Vue hebdomadaire" title="Semaine" (click)="view.set('week')">
-            S
+            {{ 'libelle.site.mini-calendar.s' | texte }}
           </button>
         </div>
         <div class="mini-calendar-content">
@@ -106,10 +107,10 @@ const SECTION: Record<BoardKind, { name: string; plural: string }> = {
             </div>
           }
           <div class="mini-calendar-footer">
-            <button type="button" (click)="reset()">Aujourd’hui</button>
+            <button type="button" (click)="reset()">{{ 'libelle.commun.aujourdhui' | texte }}</button>
             @if (selectedRange(); as range) {
               <span class="mini-calendar-range" role="status">Créneau : {{ date(range.start) }} – {{ date(range.end) }}</span>
-              <button type="button" (click)="rangeChange.emit(null)">Effacer le créneau</button>
+              <button type="button" (click)="rangeChange.emit(null)">{{ 'libelle.site.mini-calendar.effacer-le-creneau' | texte }}</button>
             }
           </div>
         </div>
@@ -120,9 +121,9 @@ const SECTION: Record<BoardKind, { name: string; plural: string }> = {
         <div class="modal-head">
           <div>
             <p class="eyebrow">Filtrer les {{ section().plural }}</p>
-            <h2>Définir le créneau</h2>
+            <h2>{{ 'libelle.site.mini-calendar.definir-le-creneau' | texte }}</h2>
           </div>
-          <button class="modal-close" type="button" aria-label="Fermer" (click)="closeRangeEditor()">×</button>
+          <button class="modal-close" type="button" aria-label="Fermer" (click)="closeRangeEditor()">{{ 'libelle.commun.x' | texte }}</button>
         </div>
         <p>Seuls les éléments dont la date de démarrage est comprise dans ce créneau seront affichés.</p>
         <label class="field">
@@ -137,9 +138,9 @@ const SECTION: Record<BoardKind, { name: string; plural: string }> = {
           <p class="import-issues" role="alert">{{ rangeError() }}</p>
         }
         <div class="form-actions">
-          <button class="btn btn-secondary" type="button" (click)="closeRangeEditor()">Annuler</button>
+          <button class="btn btn-secondary" type="button" (click)="closeRangeEditor()">{{ 'libelle.commun.annuler' | texte }}</button>
           <button class="btn btn-primary" type="submit" [disabled]="!valid(rangeStart) || !valid(rangeEnd)">
-            Appliquer le créneau
+            {{ 'libelle.site.mini-calendar.appliquer-le-creneau' | texte }}
           </button>
         </div>
       </form>

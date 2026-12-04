@@ -8,7 +8,7 @@
         <ng-template #openPriority>
           @if (priority(); as event) {
             <button type="button" class="app-hero-action" [disabled]="tools()?.loading"
-              (click)="open(event)" [attr.aria-label]="'Ouvrir le repère · ' + event.title">Ouvrir</button>
+              (click)="open(event)" [attr.aria-label]="'Ouvrir le repère · ' + event.title">{{ 'libelle.site.calendar.ouvrir' | texte }}</button>
           }
         </ng-template>
           <rjs-page-banner
@@ -50,7 +50,7 @@
             <ng-container actions>
               @if (compactCalendar) { <ng-container [ngTemplateOutlet]="openPriority" /> }
               <button type="button" class="btn btn-secondary" (click)="space()?.goToday()">
-                Aujourd’hui
+                {{ 'libelle.commun.aujourdhui' | texte }}
               </button>
               @if (settingsAvailable()) {
               @if (presentation() === 'agenda') {
@@ -130,7 +130,7 @@
         <ng-template #periodStats>
             <section class="summary-band calendar-360-stats" [class.calendar-360-flow-stats]="compactCalendar" aria-label="Chiffres de la période">
               <h3 class="eyebrow calendar-360-stats-title">
-                Montants des sources affichées
+                {{ 'libelle.site.calendar.montants-des-sources-affichees' | texte }}
               </h3>
               @if (!compactCalendar) {
               <div class="summary-band-total">
@@ -269,7 +269,7 @@
                 </article>
               } @empty {
                 <div class="empty-state">
-                  <h3>Aucun repère sur cette période</h3>
+                  <h3>{{ 'libelle.site.calendar.aucun-repere-sur-cette-periode' | texte }}</h3>
                   <p>
                     Avancez dans le calendrier, choisissez une autre vue, ou affichez d’autres
                     éléments.

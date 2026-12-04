@@ -8,6 +8,7 @@ import { applicationOf } from '../platform/applications';
 import { PLAN_OVERVIEW_TONE, PlanCard, planZone } from '../plan/site-plan';
 import { JourneyResume } from '../plan/journey-resume';
 import { PlanCardsComponent, zoneSectionCards } from './plan-cards';
+import { TextePipe } from '../core/textes';
 
 /**
  * L'accueil d'une zone (`/zones/<zone>`, gabarit `zone-home.page` de la référence) : sa mission, ce qu'on
@@ -17,7 +18,7 @@ import { PlanCardsComponent, zoneSectionCards } from './plan-cards';
  */
 @Component({
   selector: 'rjs-zone-home',
-  imports: [RouterLink, PlanCardsComponent, NgComponentOutlet, JourneyResume],
+  imports: [TextePipe, RouterLink, PlanCardsComponent, NgComponentOutlet, JourneyResume],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (zone(); as zone) {
@@ -42,7 +43,7 @@ import { PlanCardsComponent, zoneSectionCards } from './plan-cards';
 
           @if (zone.overview; as overview) {
             <section class="plan-overview" aria-labelledby="overview-results">
-              <h2 id="overview-results">Ce que vous pouvez faire ici</h2>
+              <h2 id="overview-results">{{ 'libelle.site.zone-home.ce-que-vous-pouvez-faire-ici' | texte }}</h2>
               <div class="plan-overview-grid">
                 @for (outcome of overview.outcomes; track outcome) {
                   <div class="plan-result" data-ui-pattern="panel">
@@ -51,7 +52,7 @@ import { PlanCardsComponent, zoneSectionCards } from './plan-cards';
                 }
               </div>
               <div class="plan-overview-start" data-ui-pattern="panel">
-                <h2>Par où commencer ?</h2>
+                <h2>{{ 'libelle.site.zone-home.par-ou-commencer' | texte }}</h2>
                 <p>{{ overview.start }}</p>
                 @if (cards()[0]; as first) {
                   <a class="plan-action" [routerLink]="first.link" [queryParams]="first.query ?? null">{{ first.action }} →</a>
@@ -71,7 +72,7 @@ import { PlanCardsComponent, zoneSectionCards } from './plan-cards';
     } @else {
       <div class="page plan-page">
         <section class="plan-empty" data-ui-pattern="empty">
-          <h1>Destination introuvable</h1>
+          <h1>{{ 'libelle.site.zone-home.destination-introuvable' | texte }}</h1>
           <p>Cette zone n’existe pas dans le plan du site.</p>
           <a class="plan-action" routerLink="/modules">Retour à l’accueil →</a>
         </section>

@@ -9,6 +9,7 @@ import { epargneAtteinte } from '../../core/seuils';
 import { injectPageWorkspace } from '../../plan/page-workspace';
 import { bpmLoader, BpmPageContext, BpmPageFrame, BpmState } from '../ui';
 import { listeDuSite } from '../../core/listes';
+import { TextePipe } from '../../core/textes';
 
 const STATUS_LABEL = listeDuSite<BilanStatus>('bilans.statut');
 const SOURCE_HINT: Record<BilanSource, string> = {
@@ -42,7 +43,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
 @Component({
   selector: 'bpm-bilans-page',
   providers: [BpmPageContext],
-  imports: [FigureLabelPipe, BpmAmount, BpmPageFrame, BpmState, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
+  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmPageFrame, BpmState, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './bilans.page.scss',
   template: `
@@ -62,7 +63,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
         <div class="bl-layout">
           <!-- L'historique : choisit le cycle lu, du plus récent au plus ancien. -->
           <nav class="bl-history" aria-labelledby="bl-history-title">
-            <h2 id="bl-history-title">Historique des cycles</h2>
+            <h2 id="bl-history-title">{{ 'libelle.bpm.bilans.historique-des-cycles' | texte }}</h2>
             <p class="bl-muted">{{ l.totals.closedCount }} cycle(s) clos · {{ l.totals.capitalizedCents | signedCents }} versés</p>
             <ol>
               @for (s of l.bilans; track s.period.key) {
@@ -134,12 +135,12 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
               <!-- 2. Où l'argent est parti. -->
               <section class="bl-block" aria-labelledby="bl-spending-title">
                 <header class="bl-block-head">
-                  <h3 id="bl-spending-title">Dépenses du cycle</h3>
+                  <h3 id="bl-spending-title">{{ 'libelle.bpm.bilans.depenses-du-cycle' | texte }}</h3>
                   @if (b.biggest; as g) { <p class="bl-muted">Plus grosse : {{ g.label }} · <strong [bpmAmount]="g.cents" bpmFlow="expense">{{ g.cents | cents }}</strong></p> }
                 </header>
                 <div class="bl-duo">
                   <div>
-                    <h4>Par nature</h4>
+                    <h4>{{ 'libelle.bpm.bilans.par-nature' | texte }}</h4>
                     <ul class="bl-rows">
                       @for (n of b.natures; track n.key) {
                         <li [class.is-projects]="n.key === 'projet'">
@@ -150,7 +151,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
                     </ul>
                   </div>
                   <div>
-                    <h4>Par poste</h4>
+                    <h4>{{ 'libelle.bpm.bilans.par-poste' | texte }}</h4>
                     <ul class="bl-rows">
                       @for (c of v.centers; track c.ref) {
                         <li [class.is-over]="c.over">
@@ -168,7 +169,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
               <!-- 3. Projets de la vie et décisions. -->
               <section class="bl-block" aria-labelledby="bl-projects-title">
                 <header class="bl-block-head">
-                  <h3 id="bl-projects-title">Projets et décisions</h3>
+                  <h3 id="bl-projects-title">{{ 'libelle.bpm.bilans.projets-et-decisions' | texte }}</h3>
                   <p class="bl-muted">Une dépense de projet compte au cycle qui la valide, ou au patrimoine s’il la finance.</p>
                 </header>
                 <dl class="bl-stats">
@@ -181,7 +182,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
                 @if (v.paidProjects.length) {
                   <div class="bl-table-wrap" role="region" aria-label="Projets du cycle" tabindex="0">
                     <table class="bl-table">
-                      <thead><tr><th scope="col">Projet</th><th scope="col">Financé par</th><th scope="col" class="num">Réglé ce cycle</th><th scope="col" class="num">Enveloppe</th><th scope="col" class="num">Réglé au total</th></tr></thead>
+                      <thead><tr><th scope="col">{{ 'libelle.commun.projet' | texte }}</th><th scope="col">{{ 'libelle.bpm.bilans.finance-par' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.bilans.regle-ce-cycle' | texte }}</th><th scope="col" class="num">{{ 'libelle.commun.enveloppe' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.bilans.regle-au-total' | texte }}</th></tr></thead>
                       <tbody>
                         @for (p of v.paidProjects; track p.budgetId + ':' + p.fundingSource) {
                           <tr>
@@ -212,7 +213,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
         <!-- 4. Tous les cycles : le cumul et ce que les projets ont coûté, cycle par cycle. -->
         <section class="bl-block bl-all" aria-labelledby="bl-ledger-title">
           <header class="bl-block-head">
-            <h2 id="bl-ledger-title">Tous les cycles</h2>
+            <h2 id="bl-ledger-title">{{ 'libelle.bpm.bilans.tous-les-cycles' | texte }}</h2>
             <p class="bl-muted">Ce que les cycles ont versé au patrimoine et ce que chaque projet leur a coûté.</p>
           </header>
           <dl class="bl-stats is-six">
@@ -226,7 +227,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
           @if (all().spending.length) {
             <div class="bl-table-wrap">
               <table class="bl-table">
-                <thead><tr><th scope="col">Projet</th><th scope="col">Financé par</th><th scope="col">Cycles qui l’ont payé</th><th scope="col" class="num">Cycles clos</th><th scope="col" class="num">Cycle en cours</th></tr></thead>
+                <thead><tr><th scope="col">{{ 'libelle.commun.projet' | texte }}</th><th scope="col">{{ 'libelle.bpm.bilans.finance-par' | texte }}</th><th scope="col">{{ 'libelle.bpm.bilans.cycles-qui-lont-paye' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.bilans.cycles-clos' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.bilans.cycle-en-cours' | texte }}</th></tr></thead>
                 <tbody>
                   @for (p of all().spending; track p.budgetId + ':' + p.fundingSource) {
                     <tr>

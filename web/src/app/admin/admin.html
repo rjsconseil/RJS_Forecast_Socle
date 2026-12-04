@@ -12,7 +12,7 @@
         @if ((workspace()?.key === 'admin-parameters' || workspace()?.key === 'admin-calendars') && editingParameter(); as p) {
           <button heroPrimary type="button" class="app-hero-action" (click)="save(p)" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer le paramètre' }}</button>
         }
-        <button heroActions type="button" class="app-hero-action" (click)="load()">Relire</button>
+        <button heroActions type="button" class="app-hero-action" (click)="load()">{{ 'libelle.commun.relire' | texte }}</button>
         <a heroActions class="app-hero-action is-secondary" routerLink="/admin/calculs">Calculs des chiffres →</a>
         <a heroActions class="app-hero-action is-secondary" routerLink="/object-management">Object Management →</a>
       </rjs-app-hero>
@@ -53,12 +53,12 @@
                   <table>
                     <thead>
                       <tr>
-                        <th scope="col">Module</th>
-                        <th scope="col">Dépend de</th>
-                        <th scope="col">Natures d'objets</th>
-                        <th scope="col">Paramètres</th>
-                        <th scope="col">Variables</th>
-                        <th scope="col">Métriques</th>
+                        <th scope="col">{{ 'libelle.admin.admin.module' | texte }}</th>
+                        <th scope="col">{{ 'libelle.admin.admin.depend-de' | texte }}</th>
+                        <th scope="col">{{ 'libelle.admin.admin.natures-d-objets' | texte }}</th>
+                        <th scope="col">{{ 'libelle.admin.admin.parametres' | texte }}</th>
+                        <th scope="col">{{ 'libelle.admin.admin.variables' | texte }}</th>
+                        <th scope="col">{{ 'libelle.commun.metriques' | texte }}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -159,27 +159,27 @@
                               <strong>{{ e.body.code }}</strong> — {{ e.message }}
                               @if (e.isConflict) {
                                 <p>Le paramètre a été modifié entre-temps. Votre saisie est conservée ; relisez la version actuelle puis enregistrez de nouveau.</p>
-                                <button type="button" class="btn btn-secondary" (click)="reloadParameters()">Relire la version actuelle</button>
+                                <button type="button" class="btn btn-secondary" (click)="reloadParameters()">{{ 'libelle.commun.relire-la-version-actuelle' | texte }}</button>
                               }
                             </div>
                           }
                           <div class="cfg-actions">
                             <button class="btn btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
-                            <button class="btn btn-secondary" type="button" (click)="cancelEdit()">Annuler</button>
+                            <button class="btn btn-secondary" type="button" (click)="cancelEdit()">{{ 'libelle.commun.annuler' | texte }}</button>
                           </div>
                         </form>
                       } @else {
                         <div class="cfg-actions">
-                          <button class="btn btn-secondary" type="button" (click)="startEdit(p)">Modifier</button>
+                          <button class="btn btn-secondary" type="button" (click)="startEdit(p)">{{ 'libelle.commun.modifier' | texte }}</button>
                           @if (p.origin === 'administration') {
-                            <button class="text-link" type="button" [disabled]="saving()" (click)="reset(p)">Revenir à la valeur livrée</button>
+                            <button class="text-link" type="button" [disabled]="saving()" (click)="reset(p)">{{ 'libelle.admin.admin.revenir-a-la-valeur-livree' | texte }}</button>
                           }
                         </div>
                         @if (resetError()?.key === p.key) {
                           <div class="cfg-error" role="alert">
                             <strong>{{ resetError()!.error.body.code }}</strong> — {{ resetError()!.error.message }}
                             @if (resetError()!.error.isConflict) {
-                              <button type="button" class="btn btn-secondary" (click)="reloadParameters()">Relire la version actuelle</button>
+                              <button type="button" class="btn btn-secondary" (click)="reloadParameters()">{{ 'libelle.commun.relire-la-version-actuelle' | texte }}</button>
                             }
                           </div>
                         }
@@ -210,7 +210,7 @@
           @case ('metrics') {
             <article class="cfg-panel" data-ui-pattern="panel" aria-labelledby="adm-metrics-title">
               <span class="cfg-number">Formules administrables</span>
-              <h2 id="adm-metrics-title">Calculs des chiffres présentés</h2>
+              <h2 id="adm-metrics-title">{{ 'libelle.admin.admin.calculs-des-chiffres-presentes' | texte }}</h2>
               <p>Chaque chiffre de l'application est une métrique dont la formule est un paramètre <code>metric.&lt;clé&gt;</code>.</p>
               <p>Consulter le catalogue, les références disponibles, éditer une formule avec aperçu sur les données du user actif.</p>
               <a class="btn btn-primary" routerLink="/admin/calculs">Ouvrir les calculs</a>
@@ -220,19 +220,19 @@
           @case ('journal') {
             <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="adm-journal-title">
               <span class="cfg-number">{{ journal().length }} écriture(s)</span>
-              <h2 id="adm-journal-title">Journal des écritures</h2>
+              <h2 id="adm-journal-title">{{ 'libelle.admin.admin.journal-des-ecritures' | texte }}</h2>
               <p>200 dernières écritures, de la plus récente à la plus ancienne. Chaque objet créé ou modifié est inspectable dans Object Management.</p>
               <div class="audit-table-wrap" role="region" tabindex="0" aria-label="Journal des écritures">
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Horodatage</th>
-                      <th scope="col">Commande</th>
-                      <th scope="col">User</th>
-                      <th scope="col">Clé de demande</th>
-                      <th scope="col">Créés</th>
-                      <th scope="col">Modifiés</th>
-                      <th scope="col">Issue</th>
+                      <th scope="col">{{ 'libelle.admin.admin.horodatage' | texte }}</th>
+                      <th scope="col">{{ 'libelle.admin.admin.commande' | texte }}</th>
+                      <th scope="col">{{ 'libelle.admin.admin.user' | texte }}</th>
+                      <th scope="col">{{ 'libelle.admin.admin.cle-de-demande' | texte }}</th>
+                      <th scope="col">{{ 'libelle.admin.admin.crees' | texte }}</th>
+                      <th scope="col">{{ 'libelle.admin.admin.modifies' | texte }}</th>
+                      <th scope="col">{{ 'libelle.admin.admin.issue' | texte }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -258,17 +258,17 @@
           @case ('errors') {
             <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="adm-errors-title">
               <span class="cfg-number">{{ errors().length }} erreur(s)</span>
-              <h2 id="adm-errors-title">Erreurs récentes</h2>
+              <h2 id="adm-errors-title">{{ 'libelle.admin.admin.erreurs-recentes' | texte }}</h2>
               <p>Échecs récents des commandes (non persistés, conservés en mémoire par l'API depuis son démarrage).</p>
               <div class="audit-table-wrap" role="region" tabindex="0" aria-label="Erreurs récentes">
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Horodatage</th>
-                      <th scope="col">Commande</th>
-                      <th scope="col">User</th>
-                      <th scope="col">Code</th>
-                      <th scope="col">Message</th>
+                      <th scope="col">{{ 'libelle.admin.admin.horodatage' | texte }}</th>
+                      <th scope="col">{{ 'libelle.admin.admin.commande' | texte }}</th>
+                      <th scope="col">{{ 'libelle.admin.admin.user' | texte }}</th>
+                      <th scope="col">{{ 'libelle.admin.admin.code' | texte }}</th>
+                      <th scope="col">{{ 'libelle.admin.admin.message' | texte }}</th>
                     </tr>
                   </thead>
                   <tbody>

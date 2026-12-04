@@ -3,6 +3,7 @@ import { Component, input, output } from '@angular/core';
 import { CoverageStatus, GoalCoverage, GoalType, LifeGoal } from '../data/bpm-models';
 import { ShortDatePipe, cents, percentText } from '../../core/format';
 import { listeDuSite } from '../../core/listes';
+import { TextePipe } from '../../core/textes';
 
 export const COVERAGE_LABEL = listeDuSite<CoverageStatus>('objectifs.couverture');
 export const COVERAGE_TONE: Record<CoverageStatus, string> = { funded: 'pos', partial: 'warn', unfunded: 'neg', outOfHorizon: '', unknown: 'estimate' };
@@ -25,7 +26,7 @@ export interface GoalRow {
  */
 @Component({
   selector: 'bpm-goal-coverage',
-  imports: [BpmAmount, ShortDatePipe],
+  imports: [TextePipe, BpmAmount, ShortDatePipe],
   styleUrls: ['../ref-styles/bpm-vision.page.scss'],
   template: `
     <ul class="bv-goals" aria-label="Couverture des objectifs">
@@ -53,7 +54,7 @@ export interface GoalRow {
               @if (r.cov?.revised) { · réévalué }
             </span>
             @if (editable()) {
-              <button type="button" class="btn btn-secondary" (click)="edit.emit(r.goal)" [attr.aria-label]="'Modifier l’objectif ' + r.goal.label">Modifier</button>
+              <button type="button" class="btn btn-secondary" (click)="edit.emit(r.goal)" [attr.aria-label]="'Modifier l’objectif ' + r.goal.label">{{ 'libelle.commun.modifier' | texte }}</button>
             }
           </div>
         </li>

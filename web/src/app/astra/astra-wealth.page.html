@@ -55,7 +55,7 @@
     <div class="astra-wealth-grid">
       <section class="astra-card" aria-labelledby="astra-closures-title">
         <div class="astra-card-head">
-          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="cloture" aria-hidden="true"></span><h2 id="astra-closures-title">Versements des cycles</h2></div>
+          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="cloture" aria-hidden="true"></span><h2 id="astra-closures-title">{{ 'libelle.astra.astra-wealth.versements-des-cycles' | texte }}</h2></div>
           <a class="astra-text-link" routerLink="/bpm-astra/bilans" [queryParams]="ctx.carry()">Tous les bilans <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
         </div>
         @if (closures().length) {
@@ -80,7 +80,7 @@
       <div class="astra-stack">
       <section class="astra-card" aria-labelledby="astra-offcycle-title">
         <div class="astra-card-head">
-          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="projets" aria-hidden="true"></span><h2 id="astra-offcycle-title">Projets payés par le patrimoine</h2></div>
+          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="projets" aria-hidden="true"></span><h2 id="astra-offcycle-title">{{ 'libelle.astra.astra-wealth.projets-payes-par-le-patrimoine' | texte }}</h2></div>
         </div>
         @if (offCycle().length) {
           <ul class="astra-project-list">
@@ -99,7 +99,7 @@
         </div>
       </section>
       <section class="astra-card" aria-labelledby="astra-marks-title">
-        <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="bilans" aria-hidden="true"></span><h2 id="astra-marks-title">Repères des cycles</h2></div></div>
+        <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="bilans" aria-hidden="true"></span><h2 id="astra-marks-title">{{ 'libelle.astra.astra-wealth.reperes-des-cycles' | texte }}</h2></div></div>
         <dl class="astra-marks">
           <div><dt>Cycles clôturés</dt><dd>{{ d.results.count }}</dd></div>
           <div><dt>Objectif d’épargne tenu</dt><dd>{{ d.results.metCount }} / {{ d.results.count }}</dd></div>

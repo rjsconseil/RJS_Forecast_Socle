@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { Api, toApiError } from '../../core/api.service';
 import { applyFormats, cents, currentFormats, eurosAbreges, FORMATS_ORIGINE, heure, NumberFormats, percentText, shortDate, signedCents } from '../../core/format';
 import { FormatsResponse, NumberFormatsService } from '../../core/number-formats';
+import { TextePipe } from '../../core/textes';
 
 /** Exemples montrés dans l'aperçu, rendus avec des formats donnés (puis les formats en place sont rétablis). */
 export function exemples(f: NumberFormats) {
@@ -49,12 +50,13 @@ export const CHOICES: Record<keyof NumberFormats, readonly Choice[]> = {
  * site prenne les nouveaux formats.
  */
 @Component({
+  imports: [TextePipe],
   selector: 'astra-formats',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (intro()) {
     <section class="astra-reglage-intro" aria-labelledby="formats-role">
-      <h2 id="formats-role">Formats des chiffres</h2>
+      <h2 id="formats-role">{{ 'libelle.astra.formats.formats-des-chiffres' | texte }}</h2>
       <p>Comment tout le site écrit ses montants et ses pourcentages. Deux styles de montant : les tableaux et les saisies
         (centimes à l’origine), et les grandes cartes et les projections (euro arrondi à l’origine). Un réglage vaut pour
         toutes les pages. Chaque profil peut garder sa propre préférence dans Mon compte.</p>
@@ -79,14 +81,14 @@ export const CHOICES: Record<keyof NumberFormats, readonly Choice[]> = {
           </div>
         }
         <div class="astra-formats-preview" role="status" aria-label="Aperçu">
-          <h4>Aperçu</h4>
+          <h4>{{ 'libelle.commun.apercu' | texte }}</h4>
           <ul>@for (e of apercu(); track e.bloc) { <li><span class="muted">{{ e.bloc }}</span> <strong>{{ e.texte }}</strong></li> }</ul>
         </div>
         <div class="astra-calcul-actions">
-          <button type="submit" class="btn btn-primary" [disabled]="busy()">Enregistrer pour tout le site</button>
+          <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'libelle.commun.enregistrer-pour-tout-le-site' | texte }}</button>
           @if (info()) { <small class="muted" role="status">{{ info() }}</small> }
           @if (adjusted()) {
-            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reset()">Reprendre les formats d’origine</button>
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reset()">{{ 'libelle.astra.formats.reprendre-les-formats-dorigine' | texte }}</button>
           }
         </div>
       </form>

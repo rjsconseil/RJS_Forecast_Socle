@@ -7,6 +7,7 @@ import { CenterCapRow } from '../data/bpm-caps.models';
 import { bpmLoader, BpmPageContext, BpmPageFocus, BpmPageFrame, BpmPageResult, BpmState, capLevelLegend } from '../ui';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmCapDialog } from '../ui/cap-dialog';
+import { TextePipe } from '../../core/textes';
 
 /** Postes plafonnés : les dépassements d'abord (les plus lourds), puis les plus consommés. */
 const byPressure = (a: CenterCapRow, b: CenterCapRow) =>
@@ -22,7 +23,7 @@ const bySpending = (a: CenterCapRow, b: CenterCapRow) => b.engagedCents - a.enga
 @Component({
   selector: 'app-bpm-caps-page',
   providers: [BpmPageContext],
-  imports: [BpmPageFrame, BpmState, BpmRouterLink, MetricTilesComponent, BpmCapDialog, CentsPipe],
+  imports: [TextePipe, BpmPageFrame, BpmState, BpmRouterLink, MetricTilesComponent, BpmCapDialog, CentsPipe],
   styleUrls: ['./caps.scss'],
   templateUrl: './caps.html',
 })

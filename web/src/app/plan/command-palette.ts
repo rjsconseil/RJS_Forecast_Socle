@@ -9,6 +9,7 @@ import { workspaceContextQuery } from './page-workspace';
 import { contextActions, contextLinks, QUICK_GROUP_NAMES, QuickGroup, QuickLink, searchLinks, siteDestinations, uniqueLinks } from './quick-nav';
 import { PinnedPages, ShellPreferences } from './shell-preferences';
 import { locate, planContext } from './site-plan';
+import { TextePipe } from '../core/textes';
 
 interface PaletteItem {
   order: number;
@@ -47,7 +48,7 @@ export const SHELL_SHORTCUTS: { keys: string[]; label: string; single?: boolean 
  */
 @Component({
   selector: 'rjs-command-palette',
-  imports: [RouterLink],
+  imports: [TextePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Feuille globale chargée avec la palette : la fenêtre vit dans la couche supérieure du navigateur.
   encapsulation: ViewEncapsulation.None,
@@ -73,11 +74,11 @@ export const SHELL_SHORTCUTS: { keys: string[]; label: string; single?: boolean 
               [value]="text()"
               (input)="search($any($event.target).value)"
             />
-            <button type="button" class="quick-key" (click)="close()" aria-label="Fermer">Échap</button>
+            <button type="button" class="quick-key" (click)="close()" aria-label="Fermer">{{ 'libelle.site.command-palette.echap' | texte }}</button>
           </header>
           @if (mode() === 'help') {
             <section class="quick-help" aria-label="Raccourcis clavier">
-              <h2 class="quick-group">Raccourcis clavier</h2>
+              <h2 class="quick-group">{{ 'libelle.site.command-palette.raccourcis-clavier' | texte }}</h2>
               <dl>
                 @for (shortcut of shortcuts; track shortcut.label) {
                   <div [class.is-off]="shortcut.single && !prefs.singleKeys()">

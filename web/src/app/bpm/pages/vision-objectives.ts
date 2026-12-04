@@ -33,7 +33,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
     <section class="objectives objectives-budget" data-bpm-frame="metrics" data-ui-pattern="panel" aria-labelledby="budget-objectives-title" id="objectifs-budgetaires">
       <header data-ui-pattern="section-heading">
         <span class="objectives-eyebrow">À chaque période</span>
-        <h2 id="budget-objectives-title">Objectif budgétaire</h2>
+        <h2 id="budget-objectives-title">{{ 'libelle.bpm.vision-objectives.objectif-budgetaire' | texte }}</h2>
         <p>Épargne et excédent par période. Son enregistrement ne modifie pas directement le stock patrimonial.</p>
       </header>
       <bpm-state [loading]="directives().loading() && !directives().data()" [error]="directives().error()" (retry)="directives().reload()" />
@@ -97,9 +97,9 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
             </label>
           </div>
           <div class="bpm-actions">
-            <button type="submit" class="btn btn-primary" [disabled]="surplusBusy() || !profile().data()">Enregistrer l’objectif</button>
+            <button type="submit" class="btn btn-primary" [disabled]="surplusBusy() || !profile().data()">{{ 'libelle.bpm.vision-objectives.enregistrer-lobjectif' | texte }}</button>
             @if (surplus()) {
-              <button type="button" class="btn btn-secondary" (click)="clearSurplus()" [disabled]="surplusBusy() || !profile().data()">Retirer l’objectif d’excédent</button>
+              <button type="button" class="btn btn-secondary" (click)="clearSurplus()" [disabled]="surplusBusy() || !profile().data()">{{ 'libelle.bpm.vision-objectives.retirer-lobjectif-dexcedent' | texte }}</button>
             }
           </div>
         </form>
@@ -109,7 +109,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
     <section class="objectives objectives-wealth" data-bpm-frame="metrics" data-ui-pattern="panel" aria-labelledby="wealth-objectives-title" id="cap-patrimonial">
       <header data-ui-pattern="section-heading">
         <span class="objectives-eyebrow">Sur toute votre vie</span>
-        <h2 id="wealth-objectives-title">Cap patrimonial</h2>
+        <h2 id="wealth-objectives-title">{{ 'libelle.bpm.vision-objectives.cap-patrimonial' | texte }}</h2>
         <p>Objectif de stock du Patrimoine unique. Atteindre le cap ne ferme ni le profil financier ni son projet de vie.</p>
       </header>
       <bpm-state [loading]="summary().loading() && !summary().data()" [error]="summary().error()" (retry)="summary().reload()" />

@@ -14,6 +14,7 @@ import { planZone, sectionMark, zoneSections } from '../../plan/site-plan';
 import { projectLink } from '../bpm.screens';
 import { bpmLoader, BpmPageContext, BpmPageFrame, BpmState } from '../ui';
 import { listeDuSite } from '../../core/listes';
+import { TextePipe } from '../../core/textes';
 
 type MeteoView = 'wealth' | 'home' | 'life' | 'projects' | 'forecast' | 'trends' | 'reading';
 
@@ -56,7 +57,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
 @Component({
   selector: 'bpm-meteo-page',
   providers: [BpmPageContext],
-  imports: [BpmAmount, BpmFinancialOutlookPanel, BpmPageFrame, BpmState, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
+  imports: [TextePipe, BpmAmount, BpmFinancialOutlookPanel, BpmPageFrame, BpmState, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './meteo.page.scss',
   template: `
@@ -142,7 +143,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
               <span class="mt-symbol" aria-hidden="true">{{ s.weather.symbol }}</span>
               <div><p class="mt-kick">{{ markOf(s) }} · {{ s.label }}</p><h2 id="mt-life-title">{{ s.weather.label }}</h2><p class="mt-muted">{{ countsText(s.weather.counts) }}</p></div>
             </section>
-            <section class="mt-block" aria-labelledby="mt-life-signals"><h2 id="mt-life-signals">Les volets du projet de vie</h2>
+            <section class="mt-block" aria-labelledby="mt-life-signals"><h2 id="mt-life-signals">{{ 'libelle.bpm.meteo.les-volets-du-projet-de-vie' | texte }}</h2>
               <ul class="mt-signals">
                 @for (g of s.signals; track g.key) {
                   <li [attr.data-health]="g.health">
@@ -161,7 +162,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
               <span class="mt-symbol" aria-hidden="true">{{ s.weather.symbol }}</span>
               <div><p class="mt-kick">{{ markOf(s) }} · {{ s.label }}</p><h2 id="mt-pm-title">{{ s.weather.label }}</h2><p class="mt-muted">{{ countsText(s.weather.counts) }}</p></div>
             </section>
-            <section class="mt-block" aria-labelledby="mt-pm-signals"><h2 id="mt-pm-signals">Les signaux de la gestion de projet</h2>
+            <section class="mt-block" aria-labelledby="mt-pm-signals"><h2 id="mt-pm-signals">{{ 'libelle.bpm.meteo.les-signaux-de-la-gestion-de-projet' | texte }}</h2>
               <ul class="mt-signals">
                 @for (g of s.signals; track g.key) {
                   <li [attr.data-health]="g.health">
@@ -172,11 +173,11 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
                 }
               </ul>
             </section>
-            <section class="mt-block" aria-labelledby="mt-pm-projects"><h2 id="mt-pm-projects">La météo de chaque projet de la vie</h2>
+            <section class="mt-block" aria-labelledby="mt-pm-projects"><h2 id="mt-pm-projects">{{ 'libelle.bpm.meteo.la-meteo-de-chaque-projet-de-la-vie' | texte }}</h2>
               @if (s.projects?.length) {
                 <div class="mt-table-wrap" role="region" aria-label="Météo des projets" tabindex="0">
                   <table class="mt-table">
-                    <thead><tr><th scope="col">Projet</th><th scope="col">Météo</th><th scope="col">Statut</th><th scope="col" class="num">Avancement</th><th scope="col" class="num">Reste de l’enveloppe</th><th scope="col">Pourquoi</th></tr></thead>
+                    <thead><tr><th scope="col">{{ 'libelle.commun.projet' | texte }}</th><th scope="col">{{ 'libelle.bpm.meteo.meteo' | texte }}</th><th scope="col">{{ 'libelle.bpm.meteo.statut' | texte }}</th><th scope="col" class="num">{{ 'libelle.commun.avancement' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.meteo.reste-de-lenveloppe' | texte }}</th><th scope="col">{{ 'libelle.bpm.meteo.pourquoi' | texte }}</th></tr></thead>
                     <tbody>
                       @for (p of s.projects; track p.projectId) {
                         <tr [attr.data-weather]="p.weather.key">
@@ -201,7 +202,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
         @case ('wealth') {
           @if (section('patrimoine'); as s) {
             <section class="mt-detail-head" [attr.data-weather]="s.weather.key" aria-labelledby="mt-wealth-title"><span class="mt-symbol" aria-hidden="true">{{ s.weather.symbol }}</span><div><p class="mt-kick">03 · Patrimoine</p><h2 id="mt-wealth-title">{{ s.weather.label }}</h2><p class="mt-muted">{{ countsText(s.weather.counts) }}</p></div></section>
-            <section class="mt-block" aria-labelledby="mt-wealth-signals"><h2 id="mt-wealth-signals">Stock, mouvements et cap</h2><ul class="mt-signals">@for (g of s.signals; track g.key) { <li [attr.data-health]="g.health"><span class="mt-chip" [attr.data-health]="g.health">{{ g.healthLabel }}</span><div><strong>{{ g.label }}</strong><span class="mt-figure">{{ g.figure }}</span><p>{{ g.text }}</p></div><a class="btn btn-secondary small" [routerLink]="g.link" [fragment]="g.fragment">{{ g.action }}</a></li> }</ul></section>
+            <section class="mt-block" aria-labelledby="mt-wealth-signals"><h2 id="mt-wealth-signals">{{ 'libelle.bpm.meteo.stock-mouvements-et-cap' | texte }}</h2><ul class="mt-signals">@for (g of s.signals; track g.key) { <li [attr.data-health]="g.health"><span class="mt-chip" [attr.data-health]="g.health">{{ g.healthLabel }}</span><div><strong>{{ g.label }}</strong><span class="mt-figure">{{ g.figure }}</span><p>{{ g.text }}</p></div><a class="btn btn-secondary small" [routerLink]="g.link" [fragment]="g.fragment">{{ g.action }}</a></li> }</ul></section>
           }
         }
 
@@ -222,7 +223,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
               <span>@if (m.forecast.cycleDaysLeft !== null) { Fin du cycle dans {{ m.forecast.cycleDaysLeft }} jour(s) }</span>
             </div>
           </div>
-          <section class="mt-block" aria-labelledby="mt-fc-title"><h2 id="mt-fc-title">Ce qui arrive</h2>
+          <section class="mt-block" aria-labelledby="mt-fc-title"><h2 id="mt-fc-title">{{ 'libelle.bpm.meteo.ce-qui-arrive' | texte }}</h2>
             @for (g of forecastGroups(); track g.label) {
               <h3 class="mt-group">{{ g.label }}</h3>
               <ol class="mt-timeline">
@@ -240,7 +241,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
               <p class="mt-muted">Rien de prévu d’ici le {{ m.forecast.to | shortDate }} : ciel dégagé.</p>
             }
           </section>
-          <section class="mt-block" aria-labelledby="mt-goals-title"><h2 id="mt-goals-title">Objectifs datés de l’année</h2>
+          <section class="mt-block" aria-labelledby="mt-goals-title"><h2 id="mt-goals-title">{{ 'libelle.bpm.meteo.objectifs-dates-de-lannee' | texte }}</h2>
             @if (m.forecast.goals.length) {
               <ul class="mt-goals">
                 @for (g of m.forecast.goals; track g.label + g.date) {
@@ -260,14 +261,14 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
               <div class="mt-tile" [attr.data-weather]="w.key"><span class="mt-kick">{{ w.label }}</span><strong><span aria-hidden="true">{{ w.symbol }}</span> {{ m.trends.tally[w.key] }} cycle(s)</strong></div>
             }
           </div>
-          <section class="mt-block" aria-labelledby="mt-tr-title"><h2 id="mt-tr-title">Le sens des résultats</h2>
+          <section class="mt-block" aria-labelledby="mt-tr-title"><h2 id="mt-tr-title">{{ 'libelle.bpm.meteo.le-sens-des-resultats' | texte }}</h2>
             <p>{{ directionText() }}</p>
             <p class="mt-muted">Un cycle est ensoleillé quand son résultat est positif@if (m.trends.savingsTargetCents !== null) { et atteint l’épargne visée ({{ m.trends.savingsTargetCents | cents }}) } ; en éclaircies quand il est positif sous l’épargne visée ; nuageux à l’équilibre ; orageux en déficit.</p>
           </section>
-          <section class="mt-block" aria-labelledby="mt-cycles-title"><h2 id="mt-cycles-title">La météo de chaque cycle</h2>
+          <section class="mt-block" aria-labelledby="mt-cycles-title"><h2 id="mt-cycles-title">{{ 'libelle.bpm.meteo.la-meteo-de-chaque-cycle' | texte }}</h2>
             <div class="mt-table-wrap" role="region" aria-label="Météo des cycles" tabindex="0">
               <table class="mt-table">
-                <thead><tr><th scope="col">Cycle</th><th scope="col">Météo</th><th scope="col" class="num">Reçu</th><th scope="col" class="num">Dépensé</th><th scope="col" class="num">Résultat</th><th scope="col" class="num">Dont projets</th><th scope="col">Fait marquant</th></tr></thead>
+                <thead><tr><th scope="col">{{ 'libelle.bpm.meteo.cycle' | texte }}</th><th scope="col">{{ 'libelle.bpm.meteo.meteo' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.meteo.recu' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.meteo.depense' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.meteo.resultat' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.meteo.dont-projets' | texte }}</th><th scope="col">{{ 'libelle.bpm.meteo.fait-marquant' | texte }}</th></tr></thead>
                 <tbody>
                   @for (r of m.trends.rows; track r.period.key) {
                     <tr [attr.data-weather]="r.weather?.key ?? 'calme'">
@@ -290,7 +291,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
 
         <!-- ─────────────── Lire la météo ─────────────── -->
         @case ('reading') {
-          <section class="mt-block" aria-labelledby="mt-rule-title"><h2 id="mt-rule-title">La règle de la météo</h2>
+          <section class="mt-block" aria-labelledby="mt-rule-title"><h2 id="mt-rule-title">{{ 'libelle.bpm.meteo.la-regle-de-la-meteo' | texte }}</h2>
             <p class="mt-muted">La même règle s’applique à chaque section, à chaque projet et à BPM tout entier.</p>
             <ul class="mt-rule">
               @for (r of m.legend.rule; track r.weather) {
@@ -298,12 +299,12 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
               }
             </ul>
           </section>
-          <section class="mt-block" aria-labelledby="mt-health-title"><h2 id="mt-health-title">L’état d’un signal</h2>
+          <section class="mt-block" aria-labelledby="mt-health-title"><h2 id="mt-health-title">{{ 'libelle.bpm.meteo.letat-dun-signal' | texte }}</h2>
             <ul class="mt-health">
               @for (h of healthOrder; track h) { <li><span class="mt-chip" [attr.data-health]="h">{{ m.legend.health[h] }}</span><span>{{ healthHint[h] }}</span></li> }
             </ul>
           </section>
-          <section class="mt-block" aria-labelledby="mt-sources-title"><h2 id="mt-sources-title">Ce que lit chaque signal</h2>
+          <section class="mt-block" aria-labelledby="mt-sources-title"><h2 id="mt-sources-title">{{ 'libelle.bpm.meteo.ce-que-lit-chaque-signal' | texte }}</h2>
             @for (g of sources; track g.section) {
               <h3 class="mt-group">{{ g.section }}</h3>
               <dl class="mt-sources">@for (it of g.items; track it[0]) { <div><dt>{{ it[0] }}</dt><dd>{{ it[1] }}</dd></div> }</dl>

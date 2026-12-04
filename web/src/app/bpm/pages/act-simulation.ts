@@ -23,7 +23,7 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss'],
   template: `
     <section class="bv-card" aria-labelledby="bp-sim-title" data-ui-pattern="panel">
-      <h2 id="bp-sim-title">Simulation</h2>
+      <h2 id="bp-sim-title">{{ 'libelle.bpm.act-simulation.simulation' | texte }}</h2>
       <p>Effort supplémentaire par période et Patrimoine futur, sans écriture.</p>
       <form class="sim" (submit)="apply($event)" aria-label="Simulation d'un effort supplémentaire">
         <label class="bp-sim-label">
@@ -33,8 +33,8 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
           <span id="sim-help" class="bpm-help">Période = rythme de l'apport de projection{{ cadenceText() ? ' (' + cadenceText() + ')' : '' }}. Simulation sans écriture.</span>
         </label>
         <div class="bpm-actions">
-          <button type="submit" class="btn btn-primary">Simuler</button>
-          @if (effort()) { <button type="button" class="btn btn-secondary" (click)="clear()">Effacer</button> }
+          <button type="submit" class="btn btn-primary">{{ 'libelle.bpm.act-simulation.simuler' | texte }}</button>
+          @if (effort()) { <button type="button" class="btn btn-secondary" (click)="clear()">{{ 'libelle.bpm.act-simulation.effacer' | texte }}</button> }
         </div>
       </form>
 
@@ -62,9 +62,9 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
                 <thead>
                   <tr>
                     <th scope="col"></th>
-                    <th scope="col">Scénario de base</th>
+                    <th scope="col">{{ 'libelle.bpm.act-simulation.scenario-de-base' | texte }}</th>
                     <th scope="col">Avec l’effort <span class="chip estimate">Estimation</span></th>
-                    <th scope="col">Écart</th>
+                    <th scope="col">{{ 'libelle.bpm.act-simulation.ecart' | texte }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -98,10 +98,10 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
             </details>
 
             @if (!savingsProjection()) { <section class="adopt" aria-labelledby="bp-adopt-title">
-              <h3 id="bp-adopt-title">Retenir ce scénario</h3>
+              <h3 id="bp-adopt-title">{{ 'libelle.bpm.act-simulation.retenir-ce-scenario' | texte }}</h3>
               <p>{{ 'champ.proposedContributionCents' | chiffre }} : <strong [bpmAmount]="p.hypotheses.proposedContributionCents ?? p.hypotheses.contributionCents ?? 0">{{ p.hypotheses.proposedContributionCents ?? p.hypotheses.contributionCents ?? 0 | cents }}</strong> par {{ cadenceText() }}.</p>
               <p class="bpm-help">{{ 'aide.simulation.enregistrer' | texte }}</p>
-              <button type="button" class="btn btn-secondary" [disabled]="sim.loading() || !!sim.error()" (click)="adopt()">Reprendre cet apport dans les hypothèses</button>
+              <button type="button" class="btn btn-secondary" [disabled]="sim.loading() || !!sim.error()" (click)="adopt()">{{ 'libelle.bpm.act-simulation.reprendre-cet-apport-dans-les-hypotheses' | texte }}</button>
             </section> }
           }
         }

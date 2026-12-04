@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { Api, toApiError } from '../../core/api.service';
 import { CostCenter, EffectiveParameter } from '../../core/models';
+import { TextePipe } from '../../core/textes';
 
 /** Un poste standard tel que le grand noyau le garde (paramètre `budget.centresStandards`). */
 export interface PosteStandard {
@@ -55,12 +56,13 @@ const SENS: Record<PosteStandard['direction'], string> = { income: 'Entrée', ch
  * sont montrés à côté, pour régler aussi s'ils sont indispensables.
  */
 @Component({
+  imports: [TextePipe],
   selector: 'astra-listes-standard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (intro()) {
     <section class="astra-reglage-intro" aria-labelledby="listes-role">
-      <h2 id="listes-role">Listes standard</h2>
+      <h2 id="listes-role">{{ 'libelle.astra.listes-standard.listes-standard' | texte }}</h2>
       <p>Les postes proposés à tous les profils pour classer les entrées et les dépenses, et les postes dont les dépenses
         sont indispensables (se loger, se nourrir, se déplacer, se soigner…). Les autres dépenses du projet de vie sont
         courantes. Un réglage vaut pour tout le site.</p>
@@ -82,7 +84,7 @@ const SENS: Record<PosteStandard['direction'], string> = { income: 'Entrée', ch
               @if (p.direction === 'charge') {
                 <label class="astra-poste-check"><input type="checkbox" [checked]="isEssential('std:' + p.key)" (change)="toggle('std:' + p.key, $any($event.target).checked)" /> Indispensable</label>
               } @else { <span></span> }
-              <button type="button" class="btn btn-secondary" [attr.aria-label]="'Retirer le poste ' + p.label" (click)="remove(i)">Retirer</button>
+              <button type="button" class="btn btn-secondary" [attr.aria-label]="'Retirer le poste ' + p.label" (click)="remove(i)">{{ 'libelle.commun.retirer' | texte }}</button>
             </li>
           }
         </ul>
@@ -93,7 +95,7 @@ const SENS: Record<PosteStandard['direction'], string> = { income: 'Entrée', ch
           <select aria-label="Sens du nouveau poste" (change)="newDirection.set($any($event.target).value)">
             <option value="charge" [selected]="newDirection() === 'charge'">Dépense</option><option value="income" [selected]="newDirection() === 'income'">Entrée</option>
           </select>
-          <button type="button" class="btn btn-secondary" [disabled]="!newLabel().trim()" (click)="add()">Ajouter</button>
+          <button type="button" class="btn btn-secondary" [disabled]="!newLabel().trim()" (click)="add()">{{ 'libelle.astra.listes-standard.ajouter' | texte }}</button>
         </div>
         @if (removedInUse().length) {
           <p class="muted" role="note">Un poste retiré n’est plus proposé ; les lignes déjà classées dessus l’affichent avec la mention « (retiré) ».</p>
@@ -119,10 +121,10 @@ const SENS: Record<PosteStandard['direction'], string> = { income: 'Entrée', ch
         }
 
         <div class="astra-calcul-actions">
-          <button type="submit" class="btn btn-primary" [disabled]="busy()">Enregistrer pour tout le site</button>
+          <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'libelle.commun.enregistrer-pour-tout-le-site' | texte }}</button>
           @if (info()) { <small class="muted" role="status">{{ info() }}</small> }
           @if (adjusted()) {
-            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reset()">Reprendre les listes d’origine</button>
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reset()">{{ 'libelle.astra.listes-standard.reprendre-les-listes-dorigine' | texte }}</button>
           }
         </div>
       </form>

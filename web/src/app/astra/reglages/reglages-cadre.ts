@@ -11,6 +11,7 @@ import { ReglagesHistoriquePage } from './historique.page';
 import { ReglagesVocabulairePage } from './vocabulaire.page';
 import { ReglagesDroitsPage } from './droits.page';
 import { DroitsReglagesService } from '../../core/droits-reglages';
+import { TextePipe } from '../../core/textes';
 
 /**
  * Section technique « Réglages » : le cadre commun de ses pages, au format des pages du site (comme Projets de la vie).
@@ -23,7 +24,7 @@ import { DroitsReglagesService } from '../../core/droits-reglages';
 @Component({
   selector: 'astra-reglages',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage],
+  imports: [TextePipe, RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage],
   providers: [ReglagesCadre],
   host: { 'data-part': 'reglages', 'data-titled': 'true' },
   template: `
@@ -85,7 +86,7 @@ import { DroitsReglagesService } from '../../core/droits-reglages';
       <aside #toolsRail id="astra-workspace-tools" class="astra-rail" tabindex="-1" aria-label="Outils de la page et liens utiles">
         @if (cadre.rail(); as rail) { <fieldset class="astra-reglages-lecture" [disabled]="lectureSeule()"><legend class="astra-visually-hidden">Outils de la page</legend><ng-container *ngTemplateOutlet="rail" /></fieldset> }
         <nav class="astra-mod" data-mod="go" aria-label="Aller vers">
-          <h2 class="astra-rail-title">Aller vers</h2>
+          <h2 class="astra-rail-title">{{ 'libelle.astra.reglages-cadre.aller-vers' | texte }}</h2>
           <ul class="astra-rail-links">
             <li><a routerLink="/navigation">Navigation du site</a><small>Présentation du menu et libellés des pages.</small></li>
             <li><a routerLink="/admin">Administration du socle</a><small>Modules, journal des écritures et erreurs.</small></li>

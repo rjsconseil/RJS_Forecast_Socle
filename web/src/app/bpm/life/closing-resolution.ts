@@ -3,6 +3,7 @@ import { heure, SignedCentsPipe } from '../../core/format';
 import { ClosingCheck, ClosingCheckTarget } from '../data/bpm-closing.models';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { AlertTone } from './closing-kit';
+import { TextePipe } from '../../core/textes';
 
 /** Une étape ou un élément d'un contrôle, à régler en fenêtre : le contrôle, la cible, l'élément s'il y en a un. */
 export interface ClosingFix { check: ClosingCheck; target: ClosingCheckTarget; itemId?: string }
@@ -26,7 +27,7 @@ export function checkTone(c: Pick<ClosingCheck, 'level' | 'state'>): AlertTone {
 @Component({
   selector: 'bpm-closing-resolution',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BpmRouterLink, SignedCentsPipe],
+  imports: [TextePipe, BpmRouterLink, SignedCentsPipe],
   template: `
     @if (problems().length) {
       <ol class="rs-list">
@@ -57,9 +58,9 @@ export function checkTone(c: Pick<ClosingCheck, 'level' | 'state'>): AlertTone {
                       <span class="rs-n" aria-hidden="true">{{ $index + 1 }}</span>
                       <span class="rs-text">{{ st.text }}</span>
                       <span class="rs-acts">
-                        @if (fixOf(c, st.target); as f) { <button type="button" class="rs-fix" (click)="fix.emit(f)">Régler le problème</button> }
+                        @if (fixOf(c, st.target); as f) { <button type="button" class="rs-fix" (click)="fix.emit(f)">{{ 'libelle.bpm.closing-resolution.regler-le-probleme' | texte }}</button> }
                         @if (st.target?.kind === 'section') {
-                          <button type="button" class="rs-go" (click)="go.emit(sectionOf(st.target))">Voir sur cette page →</button>
+                          <button type="button" class="rs-go" (click)="go.emit(sectionOf(st.target))">{{ 'libelle.bpm.closing-resolution.voir-sur-cette-page' | texte }}</button>
                         } @else if (link(st.target); as l) {
                           <a class="rs-go" [routerLink]="l.path" [queryParams]="l.query">Y aller →</a>
                         }
@@ -78,7 +79,7 @@ export function checkTone(c: Pick<ClosingCheck, 'level' | 'state'>): AlertTone {
                       <span>{{ it.label }}@if (it.detail) { <small> · {{ it.detail }}</small> }</span>
                       @if (it.amountCents !== null) { <b>{{ it.amountCents | signedCents }}</b> }
                       <span class="rs-acts">
-                        @if (fixOf(c, it.target, it.id); as f) { <button type="button" class="rs-fix" (click)="fix.emit(f)">Régler le problème</button> }
+                        @if (fixOf(c, it.target, it.id); as f) { <button type="button" class="rs-fix" (click)="fix.emit(f)">{{ 'libelle.bpm.closing-resolution.regler-le-probleme' | texte }}</button> }
                         @if (link(it.target); as l) { <a [routerLink]="l.path" [queryParams]="l.query">Corriger →</a> }
                       </span>
                     </li>

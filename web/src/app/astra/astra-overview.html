@@ -3,7 +3,7 @@
   @if (life.data(); as d) {
     <header class="astra-heading">
       <div>
-        <h1>Mon projet de vie</h1>
+        <h1>{{ 'libelle.astra.astra-overview.mon-projet-de-vie' | texte }}</h1>
         <p>{{ d.lifeProject.title }}@if (d.lifeProject.title !== d.context.user.label) { · {{ d.context.user.label }} }</p>
       </div>
     </header>
@@ -53,7 +53,7 @@
 
       <section class="astra-card astra-dues" aria-labelledby="astra-due-title">
         <div class="astra-card-head">
-          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="echeance" aria-hidden="true"></span><h2 id="astra-due-title">Règlements à traiter</h2></div>
+          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="echeance" aria-hidden="true"></span><h2 id="astra-due-title">{{ 'libelle.astra.astra-overview.reglements-a-traiter' | texte }}</h2></div>
           <a class="astra-text-link" routerLink="/bpm-astra/mouvements/echeances" [queryParams]="ctx.carry()">Toutes les échéances <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
         </div>
         @if (dueView().lateOnly || (d.dueSoon.lateCount > 0 && d.dueSoon.lateCount < d.dueSoon.lines.length)) {
@@ -97,7 +97,7 @@
 
       <section class="astra-card astra-projects" aria-labelledby="astra-project-title">
         <div class="astra-card-head">
-          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="projets" aria-hidden="true"></span><h2 id="astra-project-title">Mes projets dans ce cycle</h2></div>
+          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="projets" aria-hidden="true"></span><h2 id="astra-project-title">{{ 'libelle.astra.astra-overview.mes-projets-dans-ce-cycle' | texte }}</h2></div>
         </div>
         @if (cycleProjects().length) {
           <ul class="astra-project-list">
@@ -128,7 +128,7 @@
       </section>
 
       <section class="astra-card astra-spending" aria-labelledby="astra-expense-title">
-        <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="budget" aria-hidden="true"></span><h2 id="astra-expense-title">Dépenses du quotidien</h2></div></div>
+        <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="budget" aria-hidden="true"></span><h2 id="astra-expense-title">{{ 'libelle.astra.astra-overview.depenses-du-quotidien' | texte }}</h2></div></div>
         <div class="astra-natures">
           @for (nature of [d.natures.indispensable, d.natures.courante]; track nature.key) {
             <div class="astra-nature">

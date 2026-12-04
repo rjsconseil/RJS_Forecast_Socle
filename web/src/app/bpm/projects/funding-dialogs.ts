@@ -6,6 +6,7 @@ import { toApiError } from '../../core/api.service';
 import { BpmModal } from '../ui/modal';
 import { FigureLabelPipe } from '../../core/figure-labels';
 import { calcul } from '../../core/calculs-du-site';
+import { TextePipe } from '../../core/textes';
 
 // Fenêtres de financement ouvertes depuis le chiffre lui-même : le montant d'une enveloppe (ou « À attribuer »)
 // et la part d'une tâche (ou « À demander »). Les règles restent dans le middleware Budget ; ces fenêtres
@@ -34,7 +35,7 @@ const FORM_STYLES = `
 @Component({
   selector: 'bpm-envelope-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FigureLabelPipe, BpmModal, CentsPipe],
+  imports: [TextePipe, FigureLabelPipe, BpmModal, CentsPipe],
   styles: FORM_STYLES,
   template: `
     @let b = budget();
@@ -68,7 +69,7 @@ const FORM_STYLES = `
         @if (belowShares()) { <p class="fd-warning" role="status">Ce montant est inférieur aux parts déjà accordées aux tâches ({{ b.sharesCents | cents }}) : réduisez d’abord des parts.</p> }
         @if (error()) { <p class="fd-error" role="alert">{{ error() }}</p> }
         <div class="fd-actions">
-          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="closed.emit()">Annuler</button>
+          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="closed.emit()">{{ 'libelle.commun.annuler' | texte }}</button>
           <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Enregistrement…' : b.regime ? 'Enregistrer l’enveloppe' : 'Attribuer l’enveloppe' }}</button>
         </div>
       </form>
@@ -127,7 +128,7 @@ export class BpmEnvelopeDialog implements OnInit {
 @Component({
   selector: 'bpm-task-share-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BpmModal, CentsPipe],
+  imports: [TextePipe, BpmModal, CentsPipe],
   styles: FORM_STYLES,
   template: `
     @let b = budget();
@@ -154,7 +155,7 @@ export class BpmEnvelopeDialog implements OnInit {
         }
         @if (error()) { <p class="fd-error" role="alert">{{ error() }}</p> }
         <div class="fd-actions">
-          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="closed.emit()">Annuler</button>
+          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="closed.emit()">{{ 'libelle.commun.annuler' | texte }}</button>
           <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Enregistrement…' : overrunCents() > 0 ? 'Accorder et autoriser le dépassement' : 'Accorder la part' }}</button>
         </div>
       </form>

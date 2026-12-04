@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PlanCard, hasSectionHome, menuPages, planZone, sectionEntry, zoneHomeLink } from '../plan/site-plan';
 import { PlanCardsComponent } from './plan-cards';
+import { TextePipe } from '../core/textes';
 
 /**
  * L'accueil d'une section (`/zones/<zone>/<section>`, gabarit `section-landing.page` de la référence) :
@@ -11,7 +12,7 @@ import { PlanCardsComponent } from './plan-cards';
  */
 @Component({
   selector: 'rjs-section-landing',
-  imports: [RouterLink, PlanCardsComponent],
+  imports: [TextePipe, RouterLink, PlanCardsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (zone(); as zone) {
@@ -36,7 +37,7 @@ import { PlanCardsComponent } from './plan-cards';
     @if (!section()) {
       <div class="page plan-page">
         <section class="plan-empty" data-ui-pattern="empty">
-          <h1>Destination introuvable</h1>
+          <h1>{{ 'libelle.site.section-landing.destination-introuvable' | texte }}</h1>
           <p>Cette section n’existe pas dans le plan du site.</p>
           <a class="plan-action" routerLink="/modules">Retour à l’accueil →</a>
         </section>

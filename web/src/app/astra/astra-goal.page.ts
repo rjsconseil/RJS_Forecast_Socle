@@ -9,6 +9,7 @@ import { PageToolbar, type PageFocus } from '../shared/page-toolbar.component';
 import { AstraActions } from './astra-actions';
 import { FigureLabelPipe } from '../core/figure-labels';
 import { seuils } from '../core/seuils';
+import { TextePipe } from '../core/textes';
 
 interface Draft { savings: string; wealth: string; horizon: string; rate: string; inflation: string }
 
@@ -35,7 +36,7 @@ const compact = (c: number) => eurosAbreges(c / 100);
 @Component({
   selector: 'astra-goal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FigureLabelPipe, RouterLink, PageToolbar, BpmState, CentsPipe, ShortDatePipe, PercentPipe],
+  imports: [TextePipe, FigureLabelPipe, RouterLink, PageToolbar, BpmState, CentsPipe, ShortDatePipe, PercentPipe],
   providers: [BpmPageContext],
   templateUrl: './astra-goal.page.html',
 })

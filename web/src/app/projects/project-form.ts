@@ -8,6 +8,7 @@ import { FormStatusComponent } from './workspace-parts';
 import { AppHeroComponent } from '../shared/app-hero.component';
 import { PageResult } from '../shared/page-toolbar.component';
 import { workspaceContextQuery } from '../plan/page-workspace';
+import { TextePipe } from '../core/textes';
 
 /**
  * Création et modification d'un projet, sur le gabarit de la fenêtre d'édition de la référence
@@ -17,7 +18,7 @@ import { workspaceContextQuery } from '../plan/page-workspace';
  */
 @Component({
   selector: 'app-project-form',
-  imports: [ReactiveFormsModule, RouterLink, FormStatusComponent, AppHeroComponent],
+  imports: [TextePipe, ReactiveFormsModule, RouterLink, FormStatusComponent, AppHeroComponent],
   styleUrl: './entity-editor.page.scss',
   template: `
     <div class="page">
@@ -33,7 +34,7 @@ import { workspaceContextQuery } from '../plan/page-workspace';
       @if (loadError()) {
         <div class="empty-state" role="alert">
           <div class="empty-mark">!</div>
-          <h2>Projet indisponible</h2>
+          <h2>{{ 'libelle.commun.projet-indisponible' | texte }}</h2>
           <p>{{ loadError() }}</p>
           <a class="btn btn-secondary" routerLink="/projects" [queryParams]="returnQuery()">← Retour aux projets</a>
         </div>
@@ -50,7 +51,7 @@ import { workspaceContextQuery } from '../plan/page-workspace';
           </div>
           <form id="core-project-form" class="editor-form" [formGroup]="form" [attr.aria-busy]="saving() || loading()" (ngSubmit)="submit()">
             <fieldset class="editor-fields" [disabled]="saving() || loading()">
-              <h3 class="editor-section-title">01 · Définir le projet</h3>
+              <h3 class="editor-section-title">{{ 'libelle.site.project-form.01-definir-le-projet' | texte }}</h3>
               <label class="field field-full"
                 >Nom du projet <span class="field-requirement">Obligatoire</span>
                 <input
@@ -74,7 +75,7 @@ import { workspaceContextQuery } from '../plan/page-workspace';
                 ></textarea>
               </label>
 
-              <h3 class="editor-section-title">02 · Organiser et planifier</h3>
+              <h3 class="editor-section-title">{{ 'libelle.site.project-form.02-organiser-et-planifier' | texte }}</h3>
               <label class="field"
                 >Priorité
                 <select formControlName="priority">
@@ -103,8 +104,8 @@ import { workspaceContextQuery } from '../plan/page-workspace';
               <div class="editor-conflict" role="alert">
                 <p>Votre saisie est conservée. Vous pouvez relire la version actuelle ou réappliquer votre saisie sur celle-ci.</p>
                 <div class="editor-conflict-actions">
-                  <button type="button" class="btn btn-secondary" (click)="reloadCurrent()">Relire la version actuelle</button>
-                  <button type="button" class="btn btn-secondary" (click)="rebase()">Réappliquer ma saisie</button>
+                  <button type="button" class="btn btn-secondary" (click)="reloadCurrent()">{{ 'libelle.commun.relire-la-version-actuelle' | texte }}</button>
+                  <button type="button" class="btn btn-secondary" (click)="rebase()">{{ 'libelle.commun.reappliquer-ma-saisie' | texte }}</button>
                 </div>
               </div>
             }

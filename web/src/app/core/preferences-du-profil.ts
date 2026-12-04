@@ -5,6 +5,7 @@ import { toApiError } from './api.service';
 import { dateHeure } from './format';
 import { NumberFormatsService } from './number-formats';
 import { ApparenceService } from './apparence';
+import { TextePipe } from './textes';
 
 type Valeur = string | number | boolean;
 
@@ -41,10 +42,11 @@ export interface ChangementDePreference {
  * comme elles étaient juste après ce changement.
  */
 @Component({
+  imports: [TextePipe],
   selector: 'rjs-preferences-du-profil',
   template: `
     <section class="prefs" aria-labelledby="prefs-title">
-      <h2 id="prefs-title">Mes préférences d’affichage</h2>
+      <h2 id="prefs-title">{{ 'libelle.site.preferences-du-profil.mes-preferences-daffichage' | texte }}</h2>
       <p class="prefs-lead">Ces réglages ne changent que votre profil ; les autres gardent ceux du site.</p>
       @if (error()) { <p class="prefs-error" role="alert">{{ error() }}</p> }
       @if (message()) { <p class="prefs-ok" role="status">{{ message() }}</p> }
@@ -67,7 +69,7 @@ export interface ChangementDePreference {
               <li>
                 <span class="prefs-when">{{ quand(j.at) }}</span>
                 <span><b>{{ j.label }}</b> : {{ j.previousLabel }} → {{ j.valueLabel }}@if (j.note) { <em> · {{ j.note }}</em> }</span>
-                <button type="button" class="prefs-back" [disabled]="busy()" (click)="revenir(j)">Revenir à cet état</button>
+                <button type="button" class="prefs-back" [disabled]="busy()" (click)="revenir(j)">{{ 'libelle.site.preferences-du-profil.revenir-a-cet-etat' | texte }}</button>
               </li>
             }
           </ol>

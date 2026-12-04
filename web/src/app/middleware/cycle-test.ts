@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { AppHeroComponent } from '../shared/app-hero.component';
 import { MetricTile, MetricTilesComponent } from '../shared/metric-tiles.component';
 import { cents as centsText, shortDate } from '../core/format';
+import { TextePipe } from '../core/textes';
 
 interface CyclePeriod { key: string; index: number; start: string; end: string; label: string; shift: number }
 interface CycleProbe {
@@ -17,7 +18,7 @@ const fr = (ymd: string) => shortDate(ymd);
 /** Interface de test du middleware technique « Cycle et temps » : périodes d'un cycle et cadences, en lecture pure. */
 @Component({
   selector: 'app-cycle-test',
-  imports: [FormsModule, AppHeroComponent, MetricTilesComponent],
+  imports: [TextePipe, FormsModule, AppHeroComponent, MetricTilesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .cy-form { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
@@ -40,11 +41,11 @@ const fr = (ymd: string) => shortDate(ymd);
         lead="Les règles du temps partagées par les middlewares métier : périodes d’un cycle selon son jour d’ancrage, et cadences des répétitions. Lecture pure : ce middleware ne porte aucun objet et n’écrit rien."
         toolsLabel="Commandes du middleware"
       >
-        <button heroActions type="button" class="app-hero-action" (click)="load()">Relire</button>
+        <button heroActions type="button" class="app-hero-action" (click)="load()">{{ 'libelle.commun.relire' | texte }}</button>
       </rjs-app-hero>
 
       <section class="management-panel" aria-labelledby="cy-params-title" data-ui-pattern="panel">
-        <h2 id="cy-params-title">Paramètres d’essai</h2>
+        <h2 id="cy-params-title">{{ 'libelle.site.cycle-test.parametres-dessai' | texte }}</h2>
         <div class="cy-form">
           <label>Jour d’ancrage du cycle (1 à 28)<input type="number" min="1" max="28" [ngModel]="anchorDay()" (ngModelChange)="anchorDay.set(+$event)" /></label>
           <label>Date à situer<input type="date" [ngModel]="date()" (ngModelChange)="date.set($event)" /></label>
@@ -57,10 +58,10 @@ const fr = (ymd: string) => shortDate(ymd);
         <rjs-metric-tiles label="Période qui contient la date" [tiles]="tiles()" />
 
         <section class="management-panel" aria-labelledby="cy-periods-title" data-ui-pattern="panel">
-          <h2 id="cy-periods-title">Périodes voisines</h2>
+          <h2 id="cy-periods-title">{{ 'libelle.site.cycle-test.periodes-voisines' | texte }}</h2>
           <p>Du jour d’ancrage à la veille du suivant ; la période porte la clé du mois de son début.</p>
           <table>
-            <thead><tr><th>Clé</th><th>Période</th><th>Début (inclus)</th><th>Fin (incluse)</th></tr></thead>
+            <thead><tr><th>{{ 'libelle.site.cycle-test.cle' | texte }}</th><th>{{ 'libelle.site.cycle-test.periode' | texte }}</th><th>Début (inclus)</th><th>Fin (incluse)</th></tr></thead>
             <tbody>
               @for (p of d.periods; track p.key) {
                 <tr [class.is-current]="p.shift === 0"><td>{{ p.key }}</td><td>{{ p.label }}</td><td>{{ day(p.start) }}</td><td>{{ day(p.end) }}</td></tr>
@@ -70,10 +71,10 @@ const fr = (ymd: string) => shortDate(ymd);
         </section>
 
         <section class="management-panel" aria-labelledby="cy-cadences-title" data-ui-pattern="panel">
-          <h2 id="cy-cadences-title">Cadences</h2>
+          <h2 id="cy-cadences-title">{{ 'libelle.site.cycle-test.cadences' | texte }}</h2>
           <p>Le vocabulaire commun des répétitions : récurrences de Budget, apports de Patrimoine.</p>
           <table>
-            <thead><tr><th>Cadence</th><th>Code</th><th class="num">Occurrences par an</th><th class="num">Moyenne mensuelle</th><th class="num">Total annuel</th></tr></thead>
+            <thead><tr><th>{{ 'libelle.site.cycle-test.cadence' | texte }}</th><th>{{ 'libelle.site.cycle-test.code' | texte }}</th><th class="num">{{ 'libelle.site.cycle-test.occurrences-par-an' | texte }}</th><th class="num">{{ 'libelle.site.cycle-test.moyenne-mensuelle' | texte }}</th><th class="num">{{ 'libelle.site.cycle-test.total-annuel' | texte }}</th></tr></thead>
             <tbody>
               @for (c of d.cadences; track c.id) {
                 <tr><td>{{ c.label }}</td><td>{{ c.id }}</td><td class="num">{{ c.perYear }}</td><td class="num">{{ money(c.monthlyAverageCents) }}</td><td class="num">{{ money(c.yearlyCents) }}</td></tr>

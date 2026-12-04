@@ -33,7 +33,7 @@
       @if (loadError()) {
         <div class="us-alert" role="alert">
           <span>{{ loadError() }}</span>
-          <button type="button" aria-label="Masquer le message" (click)="loadError.set(null)">×</button>
+          <button type="button" aria-label="Masquer le message" (click)="loadError.set(null)">{{ 'libelle.commun.x' | texte }}</button>
         </div>
       }
 
@@ -44,7 +44,7 @@
         @if (!workspace()) {
         <div class="us-section-head">
           <div>
-            <h2 id="us-profiles-title">Utilisateurs</h2>
+            <h2 id="us-profiles-title">{{ 'libelle.bpm.onboarding.utilisateurs' | texte }}</h2>
             <p>Chaque utilisateur garde le même identifiant dans tout le site. Son type et sa composition BPM sont fixés à la création.</p>
           </div>
         </div>
@@ -72,13 +72,13 @@
           </label>
           @if (profileQuery() || typeFilter() !== 'all') {
             <button class="btn btn-secondary filter-reset" type="button" (click)="setProfileFilters('', 'all')">
-              Effacer les filtres
+              {{ 'libelle.commun.effacer-les-filtres' | texte }}
             </button>
           }
         </div>
         <p class="filter-summary" role="status">{{ filteredUsers().length }} utilisateur(s) affiché(s)</p>
         } @else {
-          <h2 id="us-profiles-title">Le profil et son point de départ</h2>
+          <h2 id="us-profiles-title">{{ 'libelle.bpm.onboarding.le-profil-et-son-point-de-depart' | texte }}</h2>
         }
 
         <div class="us-split" [class.is-specialized]="!!workspace()">
@@ -115,7 +115,7 @@
                   @if (row.current) {
                     <small class="us-hint">Utilisateur actif</small>
                   } @else {
-                    <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="choose(row.user.id)">Choisir</button>
+                    <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="choose(row.user.id)">{{ 'libelle.bpm.onboarding.choisir' | texte }}</button>
                   }
                 </div>
               </article>
@@ -286,7 +286,7 @@
                 <button class="btn btn-primary" type="submit" [disabled]="saving() || !types().length">
                   {{ saving() ? 'Création en cours…' : startLife() ? 'Créer mon projet de vie' : 'Créer et utiliser cet utilisateur' }}
                 </button>
-                <button class="btn btn-secondary" type="button" [disabled]="saving()" (click)="cancel()">Annuler</button>
+                <button class="btn btn-secondary" type="button" [disabled]="saving()" (click)="cancel()">{{ 'libelle.commun.annuler' | texte }}</button>
               </div>
             </form>
           }
@@ -297,7 +297,7 @@
       <section class="us-section" aria-labelledby="chain-title">
         <div class="us-section-head">
           <div>
-            <h2 id="chain-title">Ce qui sera créé, en une seule écriture</h2>
+            <h2 id="chain-title">{{ 'libelle.bpm.onboarding.ce-qui-sera-cree-en-une-seule-ecriture' | texte }}</h2>
             <p>Tout est créé ensemble, ou rien : jamais d'espace à moitié construit.</p>
           </div>
         </div>
@@ -311,7 +311,7 @@
         </ol>
 
         @if (showForm()) {
-          <h3 class="us-subhead">Votre point de départ</h3>
+          <h3 class="us-subhead">{{ 'libelle.bpm.onboarding.votre-point-de-depart' | texte }}</h3>
           <dl class="us-stats" aria-live="polite">
             <div>
               <dt>Stock d'ouverture</dt>

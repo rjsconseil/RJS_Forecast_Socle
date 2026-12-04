@@ -4,6 +4,7 @@ import { BpmFormDraft } from '../ui/form-draft';
 import { CentsPipe, ShortDatePipe } from '../../core/format';
 import { ProjectChargeLine } from '../data/bpm-projects.models';
 import { chargeState, defaultDate } from './project-labels';
+import { TextePipe } from '../../core/textes';
 
 /** Validation d'un règlement saisie dans la liste : la page fait l'écriture (avec relecture), la liste la demande. */
 export interface ChargeSettlement {
@@ -19,7 +20,7 @@ export interface ChargeSettlement {
  */
 @Component({
   selector: 'bpm-project-charge-list',
-  imports: [BpmAmount, BpmFormDraft, CentsPipe, ShortDatePipe],
+  imports: [TextePipe, BpmAmount, BpmFormDraft, CentsPipe, ShortDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project-charge-list.html',
   // Sans boîte propre, mêmes feuilles que la fiche projet : le rendu ne change pas (e2e/style-fingerprint.mjs).

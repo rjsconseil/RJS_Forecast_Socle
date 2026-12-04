@@ -6,6 +6,7 @@ import { FigureValuePipe } from '../../core/format';
 import { CalcTrace } from '../../shared/calc-trace';
 import { FigureLabels } from '../../core/figure-labels';
 import { astraTabLabels } from '../astra-parts';
+import { TextePipe } from '../../core/textes';
 
 /** Nom d'une page du site à partir de son adresse (« /bpm-astra/projets/:id » → « Fiche du projet »). */
 export function pageName(page: string): string {
@@ -60,7 +61,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
 @Component({
   selector: 'astra-calcul-de-base',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FigureValuePipe, CalcTrace],
+  imports: [TextePipe, RouterLink, FigureValuePipe, CalcTrace],
   template: `
     @let c = calcul();
     <article class="astra-calcul" [id]="'calcul-' + c.key" [attr.aria-labelledby]="'calcul-titre-' + c.key">
@@ -100,7 +101,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
                 }
               </ul>
             } @else {
-              <h4>Affiché sur aucune page</h4>
+              <h4>{{ 'libelle.astra.calculs-de-base.affiche-sur-aucune-page' | texte }}</h4>
               <small class="muted">{{ c.reusedBy.length ? 'Il sert au calcul d’autres chiffres.' : 'Aucune page ni aucun calcul ne l’utilise pour l’instant.' }}</small>
             }
           </div>
@@ -121,9 +122,9 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
       <form class="astra-calcul-rename" (submit)="rename($event)">
         <label [for]="'calcul-nom-' + c.key">Nom du calcul</label>
         <input [id]="'calcul-nom-' + c.key" type="text" maxlength="80" [value]="c.label" (input)="labelDraft.set($any($event.target).value)" />
-        <button type="submit" class="btn btn-secondary" [disabled]="busy() || !labelChanged()">Renommer</button>
+        <button type="submit" class="btn btn-secondary" [disabled]="busy() || !labelChanged()">{{ 'libelle.astra.calculs-de-base.renommer' | texte }}</button>
         @if (c.label !== c.defaultLabel) {
-          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="resetLabel()">Reprendre le nom d’origine</button>
+          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="resetLabel()">{{ 'libelle.astra.calculs-de-base.reprendre-le-nom-dorigine' | texte }}</button>
         }
       </form>
       }
@@ -140,9 +141,9 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
                 <option [value]="s.cle" [selected]="(sourceDraft() ?? sp.value) === s.cle">{{ s.label }} ({{ s.references.join(', ') }})</option>
               }
             </select>
-            <button type="submit" class="btn btn-secondary" [disabled]="busy() || !sourceChanged()">Changer la source</button>
+            <button type="submit" class="btn btn-secondary" [disabled]="busy() || !sourceChanged()">{{ 'libelle.astra.calculs-de-base.changer-la-source' | texte }}</button>
             @if (sp.value !== sp.defaultValue) {
-              <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="resetSource()">Reprendre la source d’origine</button>
+              <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="resetSource()">{{ 'libelle.astra.calculs-de-base.reprendre-la-source-dorigine' | texte }}</button>
             }
           </form>
           <p class="muted">Les lignes lues sont des « {{ c.ligne.objet }} » ; chaque source en lit d’autres valeurs. La formule par ligne
@@ -174,10 +175,10 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
             au lieu de {{ c.evaluation.value | figureValue: c.unit : c.decimals }} · {{ p.explanation }}</p>
         }
         <div class="astra-calcul-actions">
-          <button type="button" class="btn btn-secondary" [disabled]="busy() || !formulaChanged()" (click)="runPreview()">Ouvrir l’aperçu</button>
-          <button type="button" class="btn btn-primary" [disabled]="busy() || !formulaChanged()" (click)="saveFormula()">Enregistrer la formule</button>
+          <button type="button" class="btn btn-secondary" [disabled]="busy() || !formulaChanged()" (click)="runPreview()">{{ 'libelle.astra.calculs-de-base.ouvrir-lapercu' | texte }}</button>
+          <button type="button" class="btn btn-primary" [disabled]="busy() || !formulaChanged()" (click)="saveFormula()">{{ 'libelle.astra.calculs-de-base.enregistrer-la-formule' | texte }}</button>
           @if (c.formula !== c.defaultFormula) {
-            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="resetFormula()">Reprendre le calcul d’origine</button>
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="resetFormula()">{{ 'libelle.astra.calculs-de-base.reprendre-le-calcul-dorigine' | texte }}</button>
             <span class="muted">D’origine : <code>{{ c.defaultFormula }}</code></span>
           }
         </div>
@@ -308,10 +309,10 @@ export class CalculDeBaseCard {
 @Component({
   selector: 'astra-calculs-de-base',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CalculDeBaseCard],
+  imports: [TextePipe, CalculDeBaseCard],
   template: `
     <section class="astra-reglage-intro" aria-labelledby="calculs-role">
-      <h2 id="calculs-role">Calculs de base</h2>
+      <h2 id="calculs-role">{{ 'libelle.astra.calculs-de-base.calculs-de-base' | texte }}</h2>
       <p>Tous les calculs du site, rangés par famille. Chacun porte un nom technique fixe, pour en parler sans ambiguïté,
         et un nom affiché que tu peux changer. Son nombre d’occurrences compte les pages qui l’affichent et les calculs qui
         le reprennent : déplie-le pour les voir. Sa formule et les données sources sont montrées sur la période choisie ;

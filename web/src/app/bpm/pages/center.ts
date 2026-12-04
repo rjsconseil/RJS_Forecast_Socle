@@ -58,7 +58,7 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
           </section>
 
           @if (message()) {
-            <p class="bmd-message" role="status">{{ message() }} <button type="button" class="bmd-precise-open" (click)="message.set(null)">Fermer</button></p>
+            <p class="bmd-message" role="status">{{ message() }} <button type="button" class="bmd-precise-open" (click)="message.set(null)">{{ 'libelle.commun.fermer' | texte }}</button></p>
           }
           <p class="bmd-note-banner">
             <span class="chip">{{ d.center.directionLabel }}</span>
@@ -70,7 +70,7 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
           @if (!isIncome()) {
             <section class="bm-statement bmd-caps" aria-labelledby="bmd-cap-title" data-ui-pattern="panel" data-bpm-frame="chart">
               <header class="bmd-caps-head">
-                <h2 id="bmd-cap-title">Plafond et marge</h2>
+                <h2 id="bmd-cap-title">{{ 'libelle.bpm.center.plafond-et-marge' | texte }}</h2>
                 @if (d.cap; as m) {
                   <bpm-cap-gauge [measure]="m" />
                 }
@@ -156,7 +156,7 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
           }
 
           <details class="bpm-disclosure bm-statement" aria-labelledby="bmd-precise-title" data-ui-pattern="panel">
-            <summary><h2 id="bmd-precise-title">Préciser le poste ou la note d'une opération</h2></summary>
+            <summary><h2 id="bmd-precise-title">{{ 'libelle.bpm.center.preciser-le-poste-ou-la-note-d-une-opera' | texte }}</h2></summary>
             <div class="bpm-disclosure-body">
               <p class="bpm-help">{{ 'aide.poste.modifier' | texte }}</p>
               <p class="bpm-help">{{ 'aide.poste.sansPoste' | texte }} <a routerLink="/depenses/registre" [queryParams]="noneQuery()">Poste à préciser</a>.</p>

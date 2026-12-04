@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, InjectionToken } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { CalendarComponent } from './calendar.component';
+import { TextePipe } from '../core/textes';
 
 /** Le calendrier qui porte l'encadré : il se fournit lui-même, l'encadré lit son état et appelle ses gestes publics. */
 export const CALENDAR = new InjectionToken<CalendarComponent>('Calendrier');
@@ -13,7 +14,7 @@ export const CALENDAR = new InjectionToken<CalendarComponent>('Calendrier');
  */
 @Component({
   selector: 'rjs-calendar-personalization',
-  imports: [FormsModule],
+  imports: [TextePipe, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './calendar-personalization.html',
   host: { style: 'display: contents' },

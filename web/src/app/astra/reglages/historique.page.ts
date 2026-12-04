@@ -10,6 +10,7 @@ export const nomDuFichierExport = (iso: string) => `reglages-du-site-${iso.slice
 import { PARAMETRES_DU_SITE } from '../reglage-du-site/parametres-du-site';
 import { confierRail } from './reglages-rail';
 import { dateHeure } from '../../core/format';
+import { TextePipe } from '../../core/textes';
 
 /** Page de la section Réglages où se règle un paramètre, d'après sa clé. */
 export type PageDuReglage = 'calculs' | 'formats' | 'listes' | 'parametres' | 'vocabulaire' | 'autres';
@@ -69,6 +70,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
  * Restaurer prend d'abord un point « avant restauration » : une restauration se défait de la même façon.
  */
 @Component({
+  imports: [TextePipe],
   selector: 'astra-reglages-historique',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -88,7 +90,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
       @if (info()) { <p class="astra-historique-info" role="status">{{ info() }}</p> }
 
       <section class="astra-historique-points" aria-labelledby="points-titre">
-        <h3 id="points-titre" class="astra-param-famille">Points de restauration</h3>
+        <h3 id="points-titre" class="astra-param-famille">{{ 'libelle.astra.historique.points-de-restauration' | texte }}</h3>
         <form class="astra-calcul astra-historique-new" (submit)="$event.preventDefault(); creer()">
           <div class="astra-param-line">
             <label for="point-nom">Nom du point</label>
@@ -97,7 +99,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
           <p class="astra-calcul-desc">Le point garde la valeur de chaque réglage du site, tel qu’il est maintenant. Tu pourras y revenir d’un clic.</p>
           <label class="astra-historique-prefs"><input type="checkbox" [checked]="avecPreferences()" (change)="avecPreferences.set($any($event.target).checked)" />
             Garder aussi mes préférences (formats, heures, style, page d’accueil) : moi seul les retrouverai en restaurant ce point.</label>
-          <div><button type="submit" class="btn btn-primary" [disabled]="busy() || !nomPoint().trim()">Créer le point</button></div>
+          <div><button type="submit" class="btn btn-primary" [disabled]="busy() || !nomPoint().trim()">{{ 'libelle.astra.historique.creer-le-point' | texte }}</button></div>
         </form>
 
         @if (points(); as list) {
@@ -142,13 +144,13 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
               <div class="astra-historique-actions">
                 @if (confirmer() === 'restore:' + p.id) {
                   <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="restaurer(p)">Confirmer : remettre {{ aRemettre(p) }} réglage(s)</button>
-                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="confirmer.set(null)">Annuler</button>
+                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="confirmer.set(null)">{{ 'libelle.commun.annuler' | texte }}</button>
                 } @else if (confirmer() === 'delete:' + p.id) {
-                  <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="supprimer(p)">Confirmer la suppression</button>
-                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="confirmer.set(null)">Annuler</button>
+                  <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="supprimer(p)">{{ 'libelle.astra.historique.confirmer-la-suppression' | texte }}</button>
+                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="confirmer.set(null)">{{ 'libelle.commun.annuler' | texte }}</button>
                 } @else {
-                  <button type="button" class="btn btn-secondary" [disabled]="busy() || !aRemettre(p)" (click)="confirmer.set('restore:' + p.id)">Restaurer ce point</button>
-                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="confirmer.set('delete:' + p.id)">Supprimer</button>
+                  <button type="button" class="btn btn-secondary" [disabled]="busy() || !aRemettre(p)" (click)="confirmer.set('restore:' + p.id)">{{ 'libelle.astra.historique.restaurer-ce-point' | texte }}</button>
+                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="confirmer.set('delete:' + p.id)">{{ 'libelle.astra.historique.supprimer' | texte }}</button>
                 }
               </div>
             </article>
@@ -157,14 +159,14 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
       </section>
 
       <section class="astra-historique-journal" aria-labelledby="journal-titre">
-        <h3 id="journal-titre" class="astra-param-famille">Journal des réglages</h3>
+        <h3 id="journal-titre" class="astra-param-famille">{{ 'libelle.astra.historique.journal-des-reglages' | texte }}</h3>
         @if (journal()) {
           @if (!lignes().length) { <p class="muted">Aucun changement à montrer.</p> }
           @else {
             <div class="astra-historique-scroll">
               <table class="astra-historique-table">
                 <caption class="visually-hidden">Changements des réglages, du plus récent au plus ancien</caption>
-                <thead><tr><th scope="col">Quand</th><th scope="col">Réglage</th><th scope="col">Avant</th><th scope="col">Après</th><th scope="col">Par</th><th scope="col">Note</th></tr></thead>
+                <thead><tr><th scope="col">{{ 'libelle.astra.historique.quand' | texte }}</th><th scope="col">{{ 'libelle.astra.historique.reglage' | texte }}</th><th scope="col">{{ 'libelle.astra.historique.avant' | texte }}</th><th scope="col">{{ 'libelle.astra.historique.apres' | texte }}</th><th scope="col">{{ 'libelle.astra.historique.par' | texte }}</th><th scope="col">{{ 'libelle.astra.historique.note' | texte }}</th></tr></thead>
                 <tbody>
                   @for (e of lignes(); track e.key + ':' + e.revision) {
                     <tr>
@@ -183,7 +185,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
               @if (j.total > j.entries.length) {
                 <p class="astra-historique-plus">
                   <span class="muted">{{ j.entries.length }} changements lus sur {{ j.total }}.</span>
-                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="toutLire()">Afficher tout le journal</button>
+                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="toutLire()">{{ 'libelle.astra.historique.afficher-tout-le-journal' | texte }}</button>
                 </p>
               }
             }
@@ -197,7 +199,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
     <ng-template #rail>
       @let k = chiffres();
       <section class="astra-mod" data-mod="focus">
-        <h2 class="astra-rail-title">Priorité</h2>
+        <h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2>
         @if (!k.points) {
           <p><b>Aucun point de restauration.</b> Crée-en un avant de changer des réglages : tu pourras y revenir d’un clic.</p>
         } @else if (k.dernierPoint; as d) {
@@ -205,15 +207,15 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
         }
       </section>
       <section class="astra-mod" data-mod="act">
-        <h2 class="astra-rail-title">Autres actions</h2>
-        <button type="button" class="btn btn-secondary" (click)="focusNom()">Créer un point maintenant</button>
-        <button type="button" class="btn btn-secondary" data-action="exporter" [disabled]="busy()" (click)="exporter()">Exporter les réglages</button>
+        <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
+        <button type="button" class="btn btn-secondary" (click)="focusNom()">{{ 'libelle.astra.historique.creer-un-point-maintenant' | texte }}</button>
+        <button type="button" class="btn btn-secondary" data-action="exporter" [disabled]="busy()" (click)="exporter()">{{ 'libelle.astra.historique.exporter-les-reglages' | texte }}</button>
         <label class="btn btn-secondary astra-historique-import" for="historique-import">Importer un fichier</label>
         <input id="historique-import" class="visually-hidden" type="file" accept="application/json,.json" (change)="importer($any($event.target))" />
         <small class="muted">Un fichier importé devient un point de restauration : tu vois ce qu’il change avant de le restaurer.</small>
       </section>
       <section class="astra-mod" data-mod="refine">
-        <h2 class="astra-rail-title">Affiner le journal</h2>
+        <h2 class="astra-rail-title">{{ 'libelle.astra.historique.affiner-le-journal' | texte }}</h2>
         <label for="historique-page">Page</label>
         <select id="historique-page" (change)="page.set($any($event.target).value)">
           <option value="" [selected]="page() === ''">Toutes les pages</option>

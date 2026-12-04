@@ -7,8 +7,10 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { TextePipe } from '../core/textes';
 
 @Component({
+  imports: [TextePipe],
   selector: 'rjs-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<dialog
@@ -22,7 +24,7 @@ import {
     @if (headed()) {
       <header class="modal-head">
         <h2>{{ title() }}</h2>
-        <button type="button" class="modal-close" [disabled]="busy()" (click)="closed.emit()" aria-label="Fermer la fenêtre" title="Fermer la fenêtre">×</button>
+        <button type="button" class="modal-close" [disabled]="busy()" (click)="closed.emit()" aria-label="Fermer la fenêtre" title="Fermer la fenêtre">{{ 'libelle.commun.x' | texte }}</button>
       </header>
     }
     <ng-content />

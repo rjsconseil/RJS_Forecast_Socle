@@ -30,6 +30,7 @@ import {
 import { BpmProjectOverviewSummaryComponent } from './project-overview-summary';
 import { BpmModal } from '../ui/modal';
 import { BpmBudgetMeterComponent, BpmOverrunRequestComponent } from './project-parts';
+import { TextePipe } from '../../core/textes';
 
 /**
  * Projets de la vie : réimplémentation, dans Budget/Patrimoine, du tableau des projets du noyau (mêmes colonnes,
@@ -39,7 +40,7 @@ import { BpmBudgetMeterComponent, BpmOverrunRequestComponent } from './project-p
 @Component({
   selector: 'app-bpm-projects',
   providers: [BpmPageContext],
-  imports: [BpmAmount, BpmCompass,
+  imports: [TextePipe, BpmAmount, BpmCompass,
     BpmProjectEditor, BpmTaskEditor,
     BpmPageBanner,
     BpmProjectOverviewSummaryComponent,

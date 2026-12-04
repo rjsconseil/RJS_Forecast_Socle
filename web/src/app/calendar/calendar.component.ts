@@ -79,6 +79,7 @@ import {
   resolveDisplayPreferences,
 } from './calendar-display-preferences';
 import { dateEnClair } from '../core/format';
+import { TextePipe } from '../core/textes';
 
 const VIEW_PARAM: Record<CalendarView, string> = { week: 'semaine', month: 'mois', year: 'annee' };
 const PARAM_VIEW: Record<string, CalendarView> = { semaine: 'week', mois: 'month', annee: 'year' };
@@ -92,7 +93,7 @@ const PARAM_VIEW: Record<string, CalendarView> = { semaine: 'week', mois: 'month
  */
 @Component({
   selector: 'rjs-calendar',
-  imports: [FormsModule, NgTemplateOutlet, TopLayerDirective, CalendarPersonalization],
+  imports: [TextePipe, FormsModule, NgTemplateOutlet, TopLayerDirective, CalendarPersonalization],
   providers: [{ provide: CALENDAR, useExisting: forwardRef(() => CalendarComponent) }],
   styleUrls: ['./calendar-skin.scss', './calendar-skin-views.scss', './calendar-skin-compact.scss', './calendar-skin-design.scss', './calendar-skin-effects.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

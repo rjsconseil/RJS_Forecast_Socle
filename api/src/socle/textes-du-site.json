@@ -9,7 +9,14 @@
     "Aides : budget et dépenses",
     "Aides : saisie et lignes",
     "Aides : patrimoine et objectifs",
-    "Aides : projets et clôture"
+    "Aides : projets et clôture",
+    "Libellés : communs",
+    "Libellés : administration",
+    "Libellés : Astra et Réglages",
+    "Libellés : budget, projets et clôture",
+    "Libellés : navigation",
+    "Libellés : gestion des objets",
+    "Libellés : autres écrans"
   ],
   "textes": [
     {
@@ -261,6 +268,2636 @@
       "cle": "aide.projet.pause",
       "famille": "Aides : projets et clôture",
       "texte": "Le projet ne recevra plus de dépense tant qu’il n’est pas repris. Le reprendre ne rétablit pas l’enveloppe : vous la réattribuerez."
+    },
+    {
+      "cle": "libelle.commun.relire",
+      "famille": "Libellés : communs",
+      "texte": "Relire"
+    },
+    {
+      "cle": "libelle.admin.admin.module",
+      "famille": "Libellés : administration",
+      "texte": "Module"
+    },
+    {
+      "cle": "libelle.admin.admin.depend-de",
+      "famille": "Libellés : administration",
+      "texte": "Dépend de"
+    },
+    {
+      "cle": "libelle.admin.admin.natures-d-objets",
+      "famille": "Libellés : administration",
+      "texte": "Natures d'objets"
+    },
+    {
+      "cle": "libelle.admin.admin.parametres",
+      "famille": "Libellés : administration",
+      "texte": "Paramètres"
+    },
+    {
+      "cle": "libelle.admin.admin.variables",
+      "famille": "Libellés : administration",
+      "texte": "Variables"
+    },
+    {
+      "cle": "libelle.commun.metriques",
+      "famille": "Libellés : communs",
+      "texte": "Métriques"
+    },
+    {
+      "cle": "libelle.commun.relire-la-version-actuelle",
+      "famille": "Libellés : communs",
+      "texte": "Relire la version actuelle"
+    },
+    {
+      "cle": "libelle.commun.annuler",
+      "famille": "Libellés : communs",
+      "texte": "Annuler"
+    },
+    {
+      "cle": "libelle.commun.modifier",
+      "famille": "Libellés : communs",
+      "texte": "Modifier"
+    },
+    {
+      "cle": "libelle.admin.admin.revenir-a-la-valeur-livree",
+      "famille": "Libellés : administration",
+      "texte": "Revenir à la valeur livrée"
+    },
+    {
+      "cle": "libelle.admin.admin.calculs-des-chiffres-presentes",
+      "famille": "Libellés : administration",
+      "texte": "Calculs des chiffres présentés"
+    },
+    {
+      "cle": "libelle.admin.admin.journal-des-ecritures",
+      "famille": "Libellés : administration",
+      "texte": "Journal des écritures"
+    },
+    {
+      "cle": "libelle.admin.admin.horodatage",
+      "famille": "Libellés : administration",
+      "texte": "Horodatage"
+    },
+    {
+      "cle": "libelle.admin.admin.commande",
+      "famille": "Libellés : administration",
+      "texte": "Commande"
+    },
+    {
+      "cle": "libelle.admin.admin.user",
+      "famille": "Libellés : administration",
+      "texte": "User"
+    },
+    {
+      "cle": "libelle.admin.admin.cle-de-demande",
+      "famille": "Libellés : administration",
+      "texte": "Clé de demande"
+    },
+    {
+      "cle": "libelle.admin.admin.crees",
+      "famille": "Libellés : administration",
+      "texte": "Créés"
+    },
+    {
+      "cle": "libelle.admin.admin.modifies",
+      "famille": "Libellés : administration",
+      "texte": "Modifiés"
+    },
+    {
+      "cle": "libelle.admin.admin.issue",
+      "famille": "Libellés : administration",
+      "texte": "Issue"
+    },
+    {
+      "cle": "libelle.admin.admin.erreurs-recentes",
+      "famille": "Libellés : administration",
+      "texte": "Erreurs récentes"
+    },
+    {
+      "cle": "libelle.admin.admin.code",
+      "famille": "Libellés : administration",
+      "texte": "Code"
+    },
+    {
+      "cle": "libelle.admin.admin.message",
+      "famille": "Libellés : administration",
+      "texte": "Message"
+    },
+    {
+      "cle": "libelle.admin.metric-editor.definition",
+      "famille": "Libellés : administration",
+      "texte": "Définition"
+    },
+    {
+      "cle": "libelle.admin.metric-editor.formule-actuelle",
+      "famille": "Libellés : administration",
+      "texte": "Formule actuelle"
+    },
+    {
+      "cle": "libelle.admin.metric-editor.editer-la-formule",
+      "famille": "Libellés : administration",
+      "texte": "Éditer la formule"
+    },
+    {
+      "cle": "libelle.commun.apercu",
+      "famille": "Libellés : communs",
+      "texte": "Aperçu"
+    },
+    {
+      "cle": "libelle.admin.metric-editor.annuler-la-saisie",
+      "famille": "Libellés : administration",
+      "texte": "Annuler la saisie"
+    },
+    {
+      "cle": "libelle.admin.metric-editor.revenir-a-la-formule-par-defaut",
+      "famille": "Libellés : administration",
+      "texte": "Revenir à la formule par défaut"
+    },
+    {
+      "cle": "libelle.admin.metric-editor.palette",
+      "famille": "Libellés : administration",
+      "texte": "Palette"
+    },
+    {
+      "cle": "libelle.admin.metric-editor.fonctions",
+      "famille": "Libellés : administration",
+      "texte": "Fonctions"
+    },
+    {
+      "cle": "libelle.admin.metric-editor.operateurs",
+      "famille": "Libellés : administration",
+      "texte": "Opérateurs"
+    },
+    {
+      "cle": "libelle.admin.metrics.chiffre",
+      "famille": "Libellés : administration",
+      "texte": "Chiffre"
+    },
+    {
+      "cle": "libelle.admin.metrics.unite",
+      "famille": "Libellés : administration",
+      "texte": "Unité"
+    },
+    {
+      "cle": "libelle.admin.metrics.formule-actuelle",
+      "famille": "Libellés : administration",
+      "texte": "Formule actuelle"
+    },
+    {
+      "cle": "libelle.commun.origine",
+      "famille": "Libellés : communs",
+      "texte": "Origine"
+    },
+    {
+      "cle": "libelle.admin.metrics.references-disponibles",
+      "famille": "Libellés : administration",
+      "texte": "Références disponibles"
+    },
+    {
+      "cle": "libelle.admin.metrics.fonctions",
+      "famille": "Libellés : administration",
+      "texte": "Fonctions"
+    },
+    {
+      "cle": "libelle.admin.metrics.operateurs",
+      "famille": "Libellés : administration",
+      "texte": "Opérateurs"
+    },
+    {
+      "cle": "libelle.commun.x",
+      "famille": "Libellés : communs",
+      "texte": "×"
+    },
+    {
+      "cle": "libelle.site.app.bienvenue",
+      "famille": "Libellés : autres écrans",
+      "texte": "Bienvenue"
+    },
+    {
+      "cle": "libelle.astra.astra-goal.objectif-et-projection",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Objectif et projection"
+    },
+    {
+      "cle": "libelle.astra.astra-goal.creer-un-objectif-date",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "＋ Créer un objectif daté"
+    },
+    {
+      "cle": "libelle.astra.astra-goal.revenir-a-mon-cap",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Revenir à mon cap"
+    },
+    {
+      "cle": "libelle.astra.astra-goal.mon-cap",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Mon cap"
+    },
+    {
+      "cle": "libelle.astra.astra-goal.accumulation-dans-le-temps",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Accumulation dans le temps"
+    },
+    {
+      "cle": "libelle.astra.astra-goal.annee",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Année"
+    },
+    {
+      "cle": "libelle.astra.astra-goal.en-euros-courants",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "En euros courants"
+    },
+    {
+      "cle": "libelle.astra.astra-goal.en-euros-daujourdhui",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "En euros d’aujourd’hui"
+    },
+    {
+      "cle": "libelle.astra.astra-goal.objectifs-dates",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Objectifs datés"
+    },
+    {
+      "cle": "libelle.astra.astra-goal.reperes-de-la-projection",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Repères de la projection"
+    },
+    {
+      "cle": "libelle.astra.astra-overview.mon-projet-de-vie",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Mon projet de vie"
+    },
+    {
+      "cle": "libelle.astra.astra-overview.reglements-a-traiter",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Règlements à traiter"
+    },
+    {
+      "cle": "libelle.astra.astra-overview.mes-projets-dans-ce-cycle",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Mes projets dans ce cycle"
+    },
+    {
+      "cle": "libelle.astra.astra-overview.depenses-du-quotidien",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Dépenses du quotidien"
+    },
+    {
+      "cle": "libelle.commun.aujourdhui",
+      "famille": "Libellés : communs",
+      "texte": "Aujourd’hui"
+    },
+    {
+      "cle": "libelle.commun.priorite",
+      "famille": "Libellés : communs",
+      "texte": "Priorité"
+    },
+    {
+      "cle": "libelle.commun.autres-actions",
+      "famille": "Libellés : communs",
+      "texte": "Autres actions"
+    },
+    {
+      "cle": "libelle.astra.astra-part.affiner",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Affiner"
+    },
+    {
+      "cle": "libelle.astra.astra-part.creer",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Créer"
+    },
+    {
+      "cle": "libelle.astra.astra-part.aller-vers",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Aller vers"
+    },
+    {
+      "cle": "libelle.astra.astra-profile.mon-projet-de-vie",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Mon projet de vie"
+    },
+    {
+      "cle": "libelle.astra.astra-profile.ouvrir-mon-espace",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Ouvrir mon espace"
+    },
+    {
+      "cle": "libelle.astra.astra-wealth.versements-des-cycles",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Versements des cycles"
+    },
+    {
+      "cle": "libelle.astra.astra-wealth.projets-payes-par-le-patrimoine",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Projets payés par le patrimoine"
+    },
+    {
+      "cle": "libelle.astra.astra-wealth.reperes-des-cycles",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Repères des cycles"
+    },
+    {
+      "cle": "libelle.astra.calculs-de-base.affiche-sur-aucune-page",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Affiché sur aucune page"
+    },
+    {
+      "cle": "libelle.astra.calculs-de-base.renommer",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Renommer"
+    },
+    {
+      "cle": "libelle.astra.calculs-de-base.reprendre-le-nom-dorigine",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Reprendre le nom d’origine"
+    },
+    {
+      "cle": "libelle.astra.calculs-de-base.changer-la-source",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Changer la source"
+    },
+    {
+      "cle": "libelle.astra.calculs-de-base.reprendre-la-source-dorigine",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Reprendre la source d’origine"
+    },
+    {
+      "cle": "libelle.astra.calculs-de-base.ouvrir-lapercu",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Ouvrir l’aperçu"
+    },
+    {
+      "cle": "libelle.astra.calculs-de-base.enregistrer-la-formule",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Enregistrer la formule"
+    },
+    {
+      "cle": "libelle.astra.calculs-de-base.reprendre-le-calcul-dorigine",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Reprendre le calcul d’origine"
+    },
+    {
+      "cle": "libelle.astra.calculs-de-base.calculs-de-base",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Calculs de base"
+    },
+    {
+      "cle": "libelle.astra.formats.formats-des-chiffres",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Formats des chiffres"
+    },
+    {
+      "cle": "libelle.commun.enregistrer-pour-tout-le-site",
+      "famille": "Libellés : communs",
+      "texte": "Enregistrer pour tout le site"
+    },
+    {
+      "cle": "libelle.astra.formats.reprendre-les-formats-dorigine",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Reprendre les formats d’origine"
+    },
+    {
+      "cle": "libelle.astra.listes-standard.listes-standard",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Listes standard"
+    },
+    {
+      "cle": "libelle.commun.retirer",
+      "famille": "Libellés : communs",
+      "texte": "Retirer"
+    },
+    {
+      "cle": "libelle.astra.listes-standard.ajouter",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Ajouter"
+    },
+    {
+      "cle": "libelle.astra.listes-standard.reprendre-les-listes-dorigine",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Reprendre les listes d’origine"
+    },
+    {
+      "cle": "libelle.astra.listes-systeme.reprendre-lorigine",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Reprendre l’origine"
+    },
+    {
+      "cle": "libelle.astra.parametres-du-site.parametres-du-site",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Paramètres du site"
+    },
+    {
+      "cle": "libelle.astra.parametres-du-site.couleur-dorigine",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Couleur d’origine"
+    },
+    {
+      "cle": "libelle.commun.enregistrer",
+      "famille": "Libellés : communs",
+      "texte": "Enregistrer"
+    },
+    {
+      "cle": "libelle.astra.parametres-du-site.reprendre-la-valeur-dorigine",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Reprendre la valeur d’origine"
+    },
+    {
+      "cle": "libelle.astra.reglage-du-site.reglage-du-site",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Réglage du site"
+    },
+    {
+      "cle": "libelle.astra.reglage-du-site.a-quoi-sert-cette-page",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "À quoi sert cette page"
+    },
+    {
+      "cle": "libelle.astra.reglage-du-site.navigation-du-site",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Navigation du site"
+    },
+    {
+      "cle": "libelle.astra.calculs.deplier-toutes-les-occurrences",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Déplier toutes les occurrences"
+    },
+    {
+      "cle": "libelle.astra.calculs.replier-les-occurrences",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Replier les occurrences"
+    },
+    {
+      "cle": "libelle.astra.calculs.affiner",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Affiner"
+    },
+    {
+      "cle": "libelle.astra.controle-ecrans.nom",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Nom"
+    },
+    {
+      "cle": "libelle.astra.controle-ecrans.source",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Source"
+    },
+    {
+      "cle": "libelle.astra.controle-ecrans.affiche",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Affiché"
+    },
+    {
+      "cle": "libelle.astra.controle-ecrans.ecrans",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Écrans"
+    },
+    {
+      "cle": "libelle.astra.controle-ecrans.renommer",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Renommer"
+    },
+    {
+      "cle": "libelle.astra.controle-ecrans.ecran",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Écran"
+    },
+    {
+      "cle": "libelle.astra.controle-ecrans.chiffres",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Chiffres"
+    },
+    {
+      "cle": "libelle.astra.controle-ecrans.registre",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Registre"
+    },
+    {
+      "cle": "libelle.astra.controle-ecrans.tels-quels",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Tels quels"
+    },
+    {
+      "cle": "libelle.astra.controle-ecrans.a-lecran",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "À l’écran"
+    },
+    {
+      "cle": "libelle.astra.controle-ecrans.conformite",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Conformité"
+    },
+    {
+      "cle": "libelle.astra.droits.compte",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Compte"
+    },
+    {
+      "cle": "libelle.astra.formats.listes-du-site",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Listes du site"
+    },
+    {
+      "cle": "libelle.astra.historique.points-de-restauration",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Points de restauration"
+    },
+    {
+      "cle": "libelle.astra.historique.creer-le-point",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Créer le point"
+    },
+    {
+      "cle": "libelle.astra.historique.confirmer-la-suppression",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Confirmer la suppression"
+    },
+    {
+      "cle": "libelle.astra.historique.restaurer-ce-point",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Restaurer ce point"
+    },
+    {
+      "cle": "libelle.astra.historique.supprimer",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Supprimer"
+    },
+    {
+      "cle": "libelle.astra.historique.journal-des-reglages",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Journal des réglages"
+    },
+    {
+      "cle": "libelle.astra.historique.quand",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Quand"
+    },
+    {
+      "cle": "libelle.astra.historique.reglage",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Réglage"
+    },
+    {
+      "cle": "libelle.astra.historique.avant",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Avant"
+    },
+    {
+      "cle": "libelle.astra.historique.apres",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Après"
+    },
+    {
+      "cle": "libelle.astra.historique.par",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Par"
+    },
+    {
+      "cle": "libelle.astra.historique.note",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Note"
+    },
+    {
+      "cle": "libelle.astra.historique.afficher-tout-le-journal",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Afficher tout le journal"
+    },
+    {
+      "cle": "libelle.astra.historique.creer-un-point-maintenant",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Créer un point maintenant"
+    },
+    {
+      "cle": "libelle.astra.historique.exporter-les-reglages",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Exporter les réglages"
+    },
+    {
+      "cle": "libelle.astra.historique.affiner-le-journal",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Affiner le journal"
+    },
+    {
+      "cle": "libelle.astra.reglages-cadre.aller-vers",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Aller vers"
+    },
+    {
+      "cle": "libelle.commun.fermer",
+      "famille": "Libellés : communs",
+      "texte": "Fermer"
+    },
+    {
+      "cle": "libelle.astra.vocabulaire.retirer-le-mot",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Retirer le mot"
+    },
+    {
+      "cle": "libelle.astra.vocabulaire.les-mots-de-rjs-forecast",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Les mots de RJS_Forecast"
+    },
+    {
+      "cle": "libelle.astra.vocabulaire.creer-le-mot",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Créer le mot"
+    },
+    {
+      "cle": "libelle.astra.vocabulaire.enregistrer-les-mots",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Enregistrer les mots"
+    },
+    {
+      "cle": "libelle.astra.vocabulaire.reprendre-les-mots-dorigine",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Reprendre les mots d’origine"
+    },
+    {
+      "cle": "libelle.astra.vocabulaire.les-verbes-des-boutons",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Les verbes des boutons"
+    },
+    {
+      "cle": "libelle.astra.vocabulaire.enregistrer-les-verbes",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Enregistrer les verbes"
+    },
+    {
+      "cle": "libelle.astra.vocabulaire.reprendre-les-verbes-dorigine",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Reprendre les verbes d’origine"
+    },
+    {
+      "cle": "libelle.astra.vocabulaire.textes-de-linterface",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Textes de l’interface"
+    },
+    {
+      "cle": "libelle.astra.vocabulaire.enregistrer-les-textes",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Enregistrer les textes"
+    },
+    {
+      "cle": "libelle.astra.vocabulaire.reprendre-les-textes-dorigine",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Reprendre les textes d’origine"
+    },
+    {
+      "cle": "libelle.bpm.bilans.historique-des-cycles",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Historique des cycles"
+    },
+    {
+      "cle": "libelle.bpm.bilans.depenses-du-cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Dépenses du cycle"
+    },
+    {
+      "cle": "libelle.bpm.bilans.par-nature",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Par nature"
+    },
+    {
+      "cle": "libelle.bpm.bilans.par-poste",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Par poste"
+    },
+    {
+      "cle": "libelle.bpm.bilans.projets-et-decisions",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Projets et décisions"
+    },
+    {
+      "cle": "libelle.commun.projet",
+      "famille": "Libellés : communs",
+      "texte": "Projet"
+    },
+    {
+      "cle": "libelle.bpm.bilans.finance-par",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Financé par"
+    },
+    {
+      "cle": "libelle.bpm.bilans.regle-ce-cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Réglé ce cycle"
+    },
+    {
+      "cle": "libelle.commun.enveloppe",
+      "famille": "Libellés : communs",
+      "texte": "Enveloppe"
+    },
+    {
+      "cle": "libelle.bpm.bilans.regle-au-total",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Réglé au total"
+    },
+    {
+      "cle": "libelle.bpm.bilans.tous-les-cycles",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Tous les cycles"
+    },
+    {
+      "cle": "libelle.bpm.bilans.cycles-qui-lont-paye",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Cycles qui l’ont payé"
+    },
+    {
+      "cle": "libelle.bpm.bilans.cycles-clos",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Cycles clos"
+    },
+    {
+      "cle": "libelle.bpm.bilans.cycle-en-cours",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Cycle en cours"
+    },
+    {
+      "cle": "libelle.bpm.closing-resolution.regler-le-probleme",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Régler le problème"
+    },
+    {
+      "cle": "libelle.bpm.closing-resolution.voir-sur-cette-page",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Voir sur cette page →"
+    },
+    {
+      "cle": "libelle.bpm.closing.regler-le-probleme",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Régler le problème"
+    },
+    {
+      "cle": "libelle.bpm.closing.reporter",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Reporter"
+    },
+    {
+      "cle": "libelle.bpm.closing.coherence-du-cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Cohérence du cycle"
+    },
+    {
+      "cle": "libelle.bpm.closing.le-resultat",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Le résultat"
+    },
+    {
+      "cle": "libelle.bpm.closing.faits-marquants-du-cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Faits marquants du cycle"
+    },
+    {
+      "cle": "libelle.bpm.life-cycle-summary.le-cycle-en-un-regard",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Le cycle en un regard"
+    },
+    {
+      "cle": "libelle.bpm.life-funding.projet-de-la-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Projet de la vie"
+    },
+    {
+      "cle": "libelle.bpm.life-funding.total-remonte",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Total remonté"
+    },
+    {
+      "cle": "libelle.commun.etat",
+      "famille": "Libellés : communs",
+      "texte": "État"
+    },
+    {
+      "cle": "libelle.bpm.life-funding.budget-du-projet-de-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Budget du projet de vie"
+    },
+    {
+      "cle": "libelle.bpm.life-management.saisir-une-entree-ou-une-depense",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "＋ Saisir une entrée ou une dépense"
+    },
+    {
+      "cle": "libelle.bpm.life-management.entree-recurrente",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "＋ Entrée récurrente"
+    },
+    {
+      "cle": "libelle.bpm.life-management.depense-recurrente",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "＋ Dépense récurrente"
+    },
+    {
+      "cle": "libelle.bpm.life-management.gestion-du-projet-de-vie-indisponible",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Gestion du projet de vie indisponible"
+    },
+    {
+      "cle": "libelle.commun.reessayer",
+      "famille": "Libellés : communs",
+      "texte": "Réessayer"
+    },
+    {
+      "cle": "libelle.commun.avancement",
+      "famille": "Libellés : communs",
+      "texte": "Avancement"
+    },
+    {
+      "cle": "libelle.bpm.life-management.regle-ce-cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Réglé ce cycle"
+    },
+    {
+      "cle": "libelle.bpm.life-management.les-enveloppes-a-examiner",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Les enveloppes à examiner"
+    },
+    {
+      "cle": "libelle.bpm.life-management.moyens-des-projets-de-la-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Moyens des projets de la vie"
+    },
+    {
+      "cle": "libelle.bpm.life-management.decisions-attendues",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Décisions attendues"
+    },
+    {
+      "cle": "libelle.bpm.life-management.projets-de-la-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Projets de la vie"
+    },
+    {
+      "cle": "libelle.bpm.life-management.les-prochains-reglements",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Les prochains règlements"
+    },
+    {
+      "cle": "libelle.bpm.life-management.saisir-un-mouvement",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Saisir un mouvement"
+    },
+    {
+      "cle": "libelle.bpm.life-management.tout-afficher",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Tout afficher"
+    },
+    {
+      "cle": "libelle.bpm.life-management.poste",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Poste"
+    },
+    {
+      "cle": "libelle.bpm.life-management.regle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Réglé"
+    },
+    {
+      "cle": "libelle.bpm.life-management.a-payer",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "À payer"
+    },
+    {
+      "cle": "libelle.bpm.life-management.plafond",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Plafond"
+    },
+    {
+      "cle": "libelle.bpm.life-management.marge",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Marge"
+    },
+    {
+      "cle": "libelle.bpm.life-management.echeances-du-cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Échéances du cycle"
+    },
+    {
+      "cle": "libelle.bpm.life-management.date-prevue",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Date prévue"
+    },
+    {
+      "cle": "libelle.commun.echeance",
+      "famille": "Libellés : communs",
+      "texte": "Échéance"
+    },
+    {
+      "cle": "libelle.bpm.life-management.nature",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Nature"
+    },
+    {
+      "cle": "libelle.commun.montant",
+      "famille": "Libellés : communs",
+      "texte": "Montant"
+    },
+    {
+      "cle": "libelle.bpm.life-management.action",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Action"
+    },
+    {
+      "cle": "libelle.bpm.meteo.les-volets-du-projet-de-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Les volets du projet de vie"
+    },
+    {
+      "cle": "libelle.bpm.meteo.les-signaux-de-la-gestion-de-projet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Les signaux de la gestion de projet"
+    },
+    {
+      "cle": "libelle.bpm.meteo.la-meteo-de-chaque-projet-de-la-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "La météo de chaque projet de la vie"
+    },
+    {
+      "cle": "libelle.bpm.meteo.meteo",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Météo"
+    },
+    {
+      "cle": "libelle.bpm.meteo.statut",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Statut"
+    },
+    {
+      "cle": "libelle.bpm.meteo.reste-de-lenveloppe",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Reste de l’enveloppe"
+    },
+    {
+      "cle": "libelle.bpm.meteo.pourquoi",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Pourquoi"
+    },
+    {
+      "cle": "libelle.bpm.meteo.stock-mouvements-et-cap",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Stock, mouvements et cap"
+    },
+    {
+      "cle": "libelle.bpm.meteo.ce-qui-arrive",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ce qui arrive"
+    },
+    {
+      "cle": "libelle.bpm.meteo.objectifs-dates-de-lannee",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Objectifs datés de l’année"
+    },
+    {
+      "cle": "libelle.bpm.meteo.le-sens-des-resultats",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Le sens des résultats"
+    },
+    {
+      "cle": "libelle.bpm.meteo.la-meteo-de-chaque-cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "La météo de chaque cycle"
+    },
+    {
+      "cle": "libelle.bpm.meteo.cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Cycle"
+    },
+    {
+      "cle": "libelle.bpm.meteo.recu",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Reçu"
+    },
+    {
+      "cle": "libelle.bpm.meteo.depense",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Dépensé"
+    },
+    {
+      "cle": "libelle.bpm.meteo.resultat",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Résultat"
+    },
+    {
+      "cle": "libelle.bpm.meteo.dont-projets",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Dont projets"
+    },
+    {
+      "cle": "libelle.bpm.meteo.fait-marquant",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Fait marquant"
+    },
+    {
+      "cle": "libelle.bpm.meteo.la-regle-de-la-meteo",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "La règle de la météo"
+    },
+    {
+      "cle": "libelle.bpm.meteo.letat-dun-signal",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "L’état d’un signal"
+    },
+    {
+      "cle": "libelle.bpm.meteo.ce-que-lit-chaque-signal",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ce que lit chaque signal"
+    },
+    {
+      "cle": "libelle.bpm.objectives.creer-un-objectif-date",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "＋ Créer un objectif daté"
+    },
+    {
+      "cle": "libelle.bpm.objectives.calculer-la-couverture-des-objectifs",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Calculer la couverture des objectifs"
+    },
+    {
+      "cle": "libelle.bpm.objectives.actualiser",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Actualiser"
+    },
+    {
+      "cle": "libelle.commun.effacer-les-filtres",
+      "famille": "Libellés : communs",
+      "texte": "Effacer les filtres"
+    },
+    {
+      "cle": "libelle.bpm.objectives.les-objectifs-que-vous-preparez",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Les objectifs que vous préparez"
+    },
+    {
+      "cle": "libelle.bpm.objectives.fixer",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Fixer"
+    },
+    {
+      "cle": "libelle.bpm.objectives.reporter-dun-an",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Reporter d’un an"
+    },
+    {
+      "cle": "libelle.bpm.objectives.fixer-lepargne",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Fixer l’épargne"
+    },
+    {
+      "cle": "libelle.bpm.objectives.revoir-le-scenario",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Revoir le scénario"
+    },
+    {
+      "cle": "libelle.bpm.objectives.afficher-tous-les-objectifs",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Afficher tous les objectifs"
+    },
+    {
+      "cle": "libelle.bpm.objectives.epargner-regulierement-construire-dans-l",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Épargner régulièrement, construire dans la durée"
+    },
+    {
+      "cle": "libelle.bpm.objectives.epargne-visee-par-periode",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Épargne visée par période"
+    },
+    {
+      "cle": "libelle.bpm.objectives.votre-trajectoire-patrimoniale",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Votre trajectoire patrimoniale"
+    },
+    {
+      "cle": "libelle.bpm.objectives.valeur-nominale",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Valeur nominale"
+    },
+    {
+      "cle": "libelle.bpm.objectives.capital-reserve-simule",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Capital réservé simulé"
+    },
+    {
+      "cle": "libelle.bpm.objectives.completez-votre-scenario",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Complétez votre scénario"
+    },
+    {
+      "cle": "libelle.bpm.objectives.hypotheses-du-scenario",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Hypothèses du scénario"
+    },
+    {
+      "cle": "libelle.bpm.objectives.retirer-lobjectif",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Retirer l’objectif"
+    },
+    {
+      "cle": "libelle.bpm.objectives.fermer-le-panneau",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Fermer le panneau"
+    },
+    {
+      "cle": "libelle.bpm.objectives.enregistrer-lepargne-visee",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Enregistrer l’épargne visée"
+    },
+    {
+      "cle": "libelle.bpm.objectives.annuler-les-modifications",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Annuler les modifications"
+    },
+    {
+      "cle": "libelle.bpm.objectives.enregistrer-le-cap-patrimonial",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Enregistrer le cap patrimonial"
+    },
+    {
+      "cle": "libelle.bpm.objectives.enregistrer-les-hypotheses",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Enregistrer les hypothèses"
+    },
+    {
+      "cle": "libelle.bpm.onboarding.utilisateurs",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Utilisateurs"
+    },
+    {
+      "cle": "libelle.bpm.onboarding.le-profil-et-son-point-de-depart",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Le profil et son point de départ"
+    },
+    {
+      "cle": "libelle.bpm.onboarding.choisir",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Choisir"
+    },
+    {
+      "cle": "libelle.bpm.onboarding.ce-qui-sera-cree-en-une-seule-ecriture",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ce qui sera créé, en une seule écriture"
+    },
+    {
+      "cle": "libelle.bpm.onboarding.votre-point-de-depart",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Votre point de départ"
+    },
+    {
+      "cle": "libelle.bpm.act-budget-type.budget-type",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Budget type"
+    },
+    {
+      "cle": "libelle.bpm.act-budget-type.libelle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Libellé"
+    },
+    {
+      "cle": "libelle.bpm.act-budget-type.rythme",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Rythme"
+    },
+    {
+      "cle": "libelle.bpm.act-budget-type.moyenne-mois",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Moyenne / mois"
+    },
+    {
+      "cle": "libelle.bpm.act-budget-type.poste",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Poste"
+    },
+    {
+      "cle": "libelle.bpm.act-budget-type.depuis-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Depuis le"
+    },
+    {
+      "cle": "libelle.bpm.act-budget-type.annuler-la-suppression",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Annuler la suppression"
+    },
+    {
+      "cle": "libelle.bpm.act-budget-type.garder-la-ligne",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Garder la ligne"
+    },
+    {
+      "cle": "libelle.bpm.act-budget-type.reprendre-la-version-enregistree",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Reprendre la version enregistrée"
+    },
+    {
+      "cle": "libelle.bpm.act-guidance.directives-de-la-periode",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Directives de la période"
+    },
+    {
+      "cle": "libelle.bpm.act-guidance.objectif-dexcedent",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Objectif d’excédent"
+    },
+    {
+      "cle": "libelle.bpm.act-guidance.relire-la-version-enregistree",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Relire la version enregistrée"
+    },
+    {
+      "cle": "libelle.bpm.act-guidance.retirer-l-objectif",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Retirer l'objectif…"
+    },
+    {
+      "cle": "libelle.bpm.act-guidance.confirmer-le-retrait",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Confirmer le retrait"
+    },
+    {
+      "cle": "libelle.bpm.act-guidance.garder",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Garder"
+    },
+    {
+      "cle": "libelle.bpm.act-simulation.simulation",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Simulation"
+    },
+    {
+      "cle": "libelle.bpm.act-simulation.simuler",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Simuler"
+    },
+    {
+      "cle": "libelle.bpm.act-simulation.effacer",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Effacer"
+    },
+    {
+      "cle": "libelle.bpm.act-simulation.scenario-de-base",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Scénario de base"
+    },
+    {
+      "cle": "libelle.bpm.act-simulation.ecart",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Écart"
+    },
+    {
+      "cle": "libelle.bpm.act-simulation.retenir-ce-scenario",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Retenir ce scénario"
+    },
+    {
+      "cle": "libelle.bpm.act-simulation.reprendre-cet-apport-dans-les-hypotheses",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Reprendre cet apport dans les hypothèses"
+    },
+    {
+      "cle": "libelle.bpm.caps.aucun-cycle-a-lire",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Aucun cycle à lire"
+    },
+    {
+      "cle": "libelle.bpm.caps.postes-de-depenses",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Postes de dépenses"
+    },
+    {
+      "cle": "libelle.bpm.caps.fixer-un-plafond",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "＋ Fixer un plafond"
+    },
+    {
+      "cle": "libelle.bpm.center.plafond-et-marge",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Plafond et marge"
+    },
+    {
+      "cle": "libelle.bpm.center.preciser-le-poste-ou-la-note-d-une-opera",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Préciser le poste ou la note d'une opération"
+    },
+    {
+      "cle": "libelle.bpm.dashboard-parts.vous-netes-pas-connecte",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Vous n’êtes pas connecté"
+    },
+    {
+      "cle": "libelle.bpm.dashboard-parts.espace-bpm-a-preparer",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Espace BPM à préparer"
+    },
+    {
+      "cle": "libelle.bpm.dashboard-parts.patrimoine-estime-en-fin-de-periode",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Patrimoine estimé en fin de période"
+    },
+    {
+      "cle": "libelle.bpm.expenses.charges",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Charges"
+    },
+    {
+      "cle": "libelle.bpm.expenses.entrees",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Entrées"
+    },
+    {
+      "cle": "libelle.bpm.expenses.tout",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Tout"
+    },
+    {
+      "cle": "libelle.bpm.expenses.reinitialiser-les-filtres",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Réinitialiser les filtres"
+    },
+    {
+      "cle": "libelle.bpm.expenses.tous-les-flux",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Tous les flux"
+    },
+    {
+      "cle": "libelle.bpm.expenses.depenses",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Dépenses"
+    },
+    {
+      "cle": "libelle.bpm.expenses.retards",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Retards"
+    },
+    {
+      "cle": "libelle.bpm.expenses.paiements-imputes-a-un-autre-cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Paiements imputés à un autre cycle"
+    },
+    {
+      "cle": "libelle.bpm.start.quest-ce-que-le-projet-de-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Qu’est-ce que le projet de vie ?"
+    },
+    {
+      "cle": "libelle.bpm.start.pourquoi-le-creer-en-premier",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Pourquoi le créer en premier ?"
+    },
+    {
+      "cle": "libelle.bpm.start.ce-qui-est-cree-une-seule-fois-et-en-une",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ce qui est créé, une seule fois et en une seule écriture"
+    },
+    {
+      "cle": "libelle.bpm.vision-objectives.objectif-budgetaire",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Objectif budgétaire"
+    },
+    {
+      "cle": "libelle.bpm.vision-objectives.enregistrer-lobjectif",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Enregistrer l’objectif"
+    },
+    {
+      "cle": "libelle.bpm.vision-objectives.retirer-lobjectif-dexcedent",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Retirer l’objectif d’excédent"
+    },
+    {
+      "cle": "libelle.bpm.vision-objectives.cap-patrimonial",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Cap patrimonial"
+    },
+    {
+      "cle": "libelle.bpm.life-project-cockpit.projet-de-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Projet de vie"
+    },
+    {
+      "cle": "libelle.bpm.life-project-cockpit.demande-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Demandé le"
+    },
+    {
+      "cle": "libelle.commun.objet",
+      "famille": "Libellés : communs",
+      "texte": "Objet"
+    },
+    {
+      "cle": "libelle.bpm.life-project-cockpit.decision",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Décision"
+    },
+    {
+      "cle": "libelle.bpm.life-project-cockpit.financement-des-projets-de-la-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Financement des projets de la vie"
+    },
+    {
+      "cle": "libelle.bpm.project-charge-list.detail-et-modification",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Détail et modification"
+    },
+    {
+      "cle": "libelle.bpm.project-charge-list.valider-le-reglement",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Valider le règlement"
+    },
+    {
+      "cle": "libelle.bpm.project-parts.annuler-la-demande",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Annuler la demande"
+    },
+    {
+      "cle": "libelle.bpm.project-task-panel.dates-et-temps",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Dates et temps"
+    },
+    {
+      "cle": "libelle.bpm.project-task-panel.depense",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "＋ Dépense"
+    },
+    {
+      "cle": "libelle.bpm.project-task-panel.gain",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "＋ Gain"
+    },
+    {
+      "cle": "libelle.bpm.project-task-panel.part-de-la-tache",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Part de la tâche"
+    },
+    {
+      "cle": "libelle.bpm.project-task-panel.supprimer-laccord",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Supprimer l’accord"
+    },
+    {
+      "cle": "libelle.bpm.project-task-panel.envoyer-la-demande",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Envoyer la demande"
+    },
+    {
+      "cle": "libelle.bpm.project-task-panel.demander-un-montant",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Demander un montant"
+    },
+    {
+      "cle": "libelle.bpm.project-task-panel.attribuer-lenveloppe",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Attribuer l’enveloppe"
+    },
+    {
+      "cle": "libelle.bpm.project-task-panel.enregistrer-la-part",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Enregistrer la part"
+    },
+    {
+      "cle": "libelle.bpm.project-task-panel.ajouter-une-depense",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ajouter une dépense"
+    },
+    {
+      "cle": "libelle.bpm.project-task-panel.saisir-un-gain-remboursement",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Saisir un gain / remboursement"
+    },
+    {
+      "cle": "libelle.bpm.project-task-panel.retour-au-budget-du-projet-de-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Retour au budget du projet de vie"
+    },
+    {
+      "cle": "libelle.bpm.project-task-panel.prevoir-un-retour",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Prévoir un retour"
+    },
+    {
+      "cle": "libelle.bpm.project-task-panel.modifier-la-tache",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Modifier la tâche"
+    },
+    {
+      "cle": "libelle.bpm.project-task-panel.detacher-du-projet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Détacher du projet"
+    },
+    {
+      "cle": "libelle.commun.projet-indisponible",
+      "famille": "Libellés : communs",
+      "texte": "Projet indisponible"
+    },
+    {
+      "cle": "libelle.bpm.project.chargement-du-projet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Chargement du projet…"
+    },
+    {
+      "cle": "libelle.bpm.project.accorder-ou-refuser-les-depassements",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Accorder ou refuser les dépassements"
+    },
+    {
+      "cle": "libelle.bpm.project.modifier-le-projet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Modifier le projet"
+    },
+    {
+      "cle": "libelle.bpm.project.creer-une-tache",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "＋ Créer une tâche"
+    },
+    {
+      "cle": "libelle.bpm.project.abandonner-le-projet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Abandonner le projet"
+    },
+    {
+      "cle": "libelle.bpm.project.rattacher",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Rattacher"
+    },
+    {
+      "cle": "libelle.bpm.project.ajouter-une-depense",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ajouter une dépense"
+    },
+    {
+      "cle": "libelle.bpm.project.confirmer-labandon",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Confirmer l’abandon"
+    },
+    {
+      "cle": "libelle.bpm.project.garder-le-projet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Garder le projet"
+    },
+    {
+      "cle": "libelle.bpm.project.depassements-et-fin-de-cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Dépassements et fin de cycle"
+    },
+    {
+      "cle": "libelle.bpm.project.demande-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Demandé le"
+    },
+    {
+      "cle": "libelle.bpm.project.decision",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Décision"
+    },
+    {
+      "cle": "libelle.bpm.project.historique",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Historique"
+    },
+    {
+      "cle": "libelle.bpm.project.demandes-de-part-des-taches",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Demandes de part des tâches"
+    },
+    {
+      "cle": "libelle.bpm.project.la-premiere-etape-de-votre-projet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "La première étape de votre projet"
+    },
+    {
+      "cle": "libelle.bpm.project.creer-la-premiere-tache",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Créer la première tâche"
+    },
+    {
+      "cle": "libelle.bpm.project.afficher-la-suite",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Afficher la suite"
+    },
+    {
+      "cle": "libelle.bpm.project.taux-horaire-a-fixer",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Taux horaire à fixer"
+    },
+    {
+      "cle": "libelle.bpm.projects.ouvrir-les-autorisations-et-le-cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ouvrir les autorisations et le cycle"
+    },
+    {
+      "cle": "libelle.bpm.projects.creer-un-projet-de-la-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "＋ Créer un projet de la vie"
+    },
+    {
+      "cle": "libelle.bpm.projects.chargement-des-projets",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Chargement des projets…"
+    },
+    {
+      "cle": "libelle.bpm.projects.autorisations-et-cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Autorisations et cycle"
+    },
+    {
+      "cle": "libelle.bpm.projects.attribuer-une-enveloppe",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Attribuer une enveloppe"
+    },
+    {
+      "cle": "libelle.bpm.projects.projets-indisponibles",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Projets indisponibles"
+    },
+    {
+      "cle": "libelle.bpm.projects.projets-par-statut",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Projets par statut"
+    },
+    {
+      "cle": "libelle.bpm.projects.prochaine-etape-par-projet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Prochaine étape par projet"
+    },
+    {
+      "cle": "libelle.bpm.projects.travail",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Travail"
+    },
+    {
+      "cle": "libelle.bpm.projects.reste-a-consommer",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Reste à consommer"
+    },
+    {
+      "cle": "libelle.bpm.projects.suite-utile",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Suite utile"
+    },
+    {
+      "cle": "libelle.bpm.projects.tache",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "＋ Tâche"
+    },
+    {
+      "cle": "libelle.bpm.tasks.creer-une-tache",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "＋ Créer une tâche"
+    },
+    {
+      "cle": "libelle.bpm.tasks.toutes-les-taches",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Toutes les tâches"
+    },
+    {
+      "cle": "libelle.bpm.tasks.chargement-des-taches",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Chargement des tâches…"
+    },
+    {
+      "cle": "libelle.bpm.tasks.taches-indisponibles",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Tâches indisponibles"
+    },
+    {
+      "cle": "libelle.bpm.tasks.modifier-la-tache",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Modifier la tâche"
+    },
+    {
+      "cle": "libelle.bpm.settings.actualiser-les-reglages",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Actualiser les réglages"
+    },
+    {
+      "cle": "libelle.bpm.settings.enregistrer-le-patrimoine",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Enregistrer le patrimoine"
+    },
+    {
+      "cle": "libelle.bpm.settings.retablir-le-cycle-enregistre",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Rétablir le cycle enregistré"
+    },
+    {
+      "cle": "libelle.bpm.settings.retablir-le-patrimoine-enregistre",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Rétablir le patrimoine enregistré"
+    },
+    {
+      "cle": "libelle.bpm.settings.un-budget-qui-repart-de-zero-un-patrimoi",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Un budget qui repart de zéro, un patrimoine qui garde la mémoire"
+    },
+    {
+      "cle": "libelle.bpm.settings.stock-d-ouverture",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Stock d'ouverture"
+    },
+    {
+      "cle": "libelle.commun.reappliquer-ma-saisie",
+      "famille": "Libellés : communs",
+      "texte": "Réappliquer ma saisie"
+    },
+    {
+      "cle": "libelle.bpm.settings.clotures-realisees",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Clôtures réalisées"
+    },
+    {
+      "cle": "libelle.bpm.settings.periode",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Période"
+    },
+    {
+      "cle": "libelle.bpm.settings.vers-le-patrimoine",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Vers le patrimoine"
+    },
+    {
+      "cle": "libelle.bpm.settings.formule-appliquee",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Formule appliquée"
+    },
+    {
+      "cle": "libelle.bpm.settings.details",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Détails"
+    },
+    {
+      "cle": "libelle.bpm.settings.postes-et-sources-de-revenus",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Postes et sources de revenus"
+    },
+    {
+      "cle": "libelle.bpm.settings.poste-ou-source",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Poste ou source"
+    },
+    {
+      "cle": "libelle.bpm.settings.sens",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Sens"
+    },
+    {
+      "cle": "libelle.bpm.settings.actualiser",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Actualiser"
+    },
+    {
+      "cle": "libelle.bpm.cap-dialog.retirer-le-plafond",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Retirer le plafond"
+    },
+    {
+      "cle": "libelle.bpm.financial-outlook.ce-qui-reste-apres-vos-depenses-prevues",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ce qui reste après vos dépenses prévues"
+    },
+    {
+      "cle": "libelle.bpm.financial-outlook.quels-projets-font-evoluer-ces-montants",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Quels projets font évoluer ces montants ?"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.garder-la-depense-prevue",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Garder la dépense prévue"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.autoriser-et-regler",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Autoriser et régler"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.prevu-et-reel",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Prévu et réel"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.definition-recurrente",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Définition récurrente"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.annuler-le-reglement",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Annuler le règlement"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.confirmer-ecarter-cette-echeance",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Confirmer : écarter cette échéance"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.garder-lecheance",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Garder l’échéance"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.confirmer-la-suppression-de-la-definitio",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Confirmer la suppression de la définition"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.garder-la-definition",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Garder la définition"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.confirmer-lannulation-de-la-saisie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Confirmer l’annulation de la saisie"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.garder-la-saisie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Garder la saisie"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.historique-des-reglements",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Historique des règlements"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.regle-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Réglé le"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.prevu",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Prévu"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.reel",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Réel"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.echeances-ecartees",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Échéances écartées"
+    },
+    {
+      "cle": "libelle.bpm.line-detail.retablir",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Rétablir"
+    },
+    {
+      "cle": "libelle.bpm.operation-editor.financer-cette-depense-ici",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Financer cette dépense ici"
+    },
+    {
+      "cle": "libelle.bpm.operation-editor.autoriser-et-enregistrer-le-paiement",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Autoriser et enregistrer le paiement"
+    },
+    {
+      "cle": "libelle.bpm.operation-editor.garder-comme-depense-prevue",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Garder comme dépense prévue"
+    },
+    {
+      "cle": "libelle.bpm.project-flows.a-valider-sans-effet-sur-le-realise",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "À valider · sans effet sur le réalisé"
+    },
+    {
+      "cle": "libelle.bpm.quick-settle.ouvrir-la-fiche",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ouvrir la fiche"
+    },
+    {
+      "cle": "libelle.site.calendar-personalization.votre-calendrier-vos-reperes",
+      "famille": "Libellés : autres écrans",
+      "texte": "Votre calendrier, vos repères"
+    },
+    {
+      "cle": "libelle.site.calendar-personalization.reinitialiser",
+      "famille": "Libellés : autres écrans",
+      "texte": "Réinitialiser"
+    },
+    {
+      "cle": "libelle.site.calendar-personalization.tout-afficher",
+      "famille": "Libellés : autres écrans",
+      "texte": "Tout afficher"
+    },
+    {
+      "cle": "libelle.site.calendar-personalization.brancher",
+      "famille": "Libellés : autres écrans",
+      "texte": "Brancher"
+    },
+    {
+      "cle": "libelle.site.calendar-personalization.supprimer",
+      "famille": "Libellés : autres écrans",
+      "texte": "Supprimer"
+    },
+    {
+      "cle": "libelle.site.calendar-personalization.retablir-les-reglages-de-leffet",
+      "famille": "Libellés : autres écrans",
+      "texte": "Rétablir les réglages de l’effet"
+    },
+    {
+      "cle": "libelle.site.calendar-settings-editor.ajouter-un-format",
+      "famille": "Libellés : autres écrans",
+      "texte": "+ Ajouter un format"
+    },
+    {
+      "cle": "libelle.site.calendar.i",
+      "famille": "Libellés : autres écrans",
+      "texte": "i"
+    },
+    {
+      "cle": "libelle.site.calendar.annee",
+      "famille": "Libellés : autres écrans",
+      "texte": "Année"
+    },
+    {
+      "cle": "libelle.site.calendar.mois",
+      "famille": "Libellés : autres écrans",
+      "texte": "Mois"
+    },
+    {
+      "cle": "libelle.site.calendar.semaine",
+      "famille": "Libellés : autres écrans",
+      "texte": "Semaine"
+    },
+    {
+      "cle": "libelle.site.calendar.aller-aux-jours-du-calendrier",
+      "famille": "Libellés : autres écrans",
+      "texte": "Aller aux jours du calendrier"
+    },
+    {
+      "cle": "libelle.site.calendar.ouvrir",
+      "famille": "Libellés : autres écrans",
+      "texte": "Ouvrir"
+    },
+    {
+      "cle": "libelle.site.calendar.replanifier",
+      "famille": "Libellés : autres écrans",
+      "texte": "Replanifier"
+    },
+    {
+      "cle": "libelle.site.calendar.afficher-toutes-les-sources",
+      "famille": "Libellés : autres écrans",
+      "texte": "Afficher toutes les sources"
+    },
+    {
+      "cle": "libelle.site.calendar.enregistrer-la-date",
+      "famille": "Libellés : autres écrans",
+      "texte": "Enregistrer la date"
+    },
+    {
+      "cle": "libelle.site.calendar.montants-des-sources-affichees",
+      "famille": "Libellés : autres écrans",
+      "texte": "Montants des sources affichées"
+    },
+    {
+      "cle": "libelle.site.calendar.aucun-repere-sur-cette-periode",
+      "famille": "Libellés : autres écrans",
+      "texte": "Aucun repère sur cette période"
+    },
+    {
+      "cle": "libelle.site.mini-calendar.a",
+      "famille": "Libellés : autres écrans",
+      "texte": "A"
+    },
+    {
+      "cle": "libelle.site.mini-calendar.m",
+      "famille": "Libellés : autres écrans",
+      "texte": "M"
+    },
+    {
+      "cle": "libelle.site.mini-calendar.s",
+      "famille": "Libellés : autres écrans",
+      "texte": "S"
+    },
+    {
+      "cle": "libelle.site.mini-calendar.effacer-le-creneau",
+      "famille": "Libellés : autres écrans",
+      "texte": "Effacer le créneau"
+    },
+    {
+      "cle": "libelle.site.mini-calendar.definir-le-creneau",
+      "famille": "Libellés : autres écrans",
+      "texte": "Définir le créneau"
+    },
+    {
+      "cle": "libelle.site.mini-calendar.appliquer-le-creneau",
+      "famille": "Libellés : autres écrans",
+      "texte": "Appliquer le créneau"
+    },
+    {
+      "cle": "libelle.site.account.mon-compte",
+      "famille": "Libellés : autres écrans",
+      "texte": "Mon compte"
+    },
+    {
+      "cle": "libelle.site.account.enregistrer-mes-identifiants",
+      "famille": "Libellés : autres écrans",
+      "texte": "Enregistrer mes identifiants"
+    },
+    {
+      "cle": "libelle.site.account.se-deconnecter-partout",
+      "famille": "Libellés : autres écrans",
+      "texte": "Se déconnecter partout"
+    },
+    {
+      "cle": "libelle.site.preferences-du-profil.mes-preferences-daffichage",
+      "famille": "Libellés : autres écrans",
+      "texte": "Mes préférences d’affichage"
+    },
+    {
+      "cle": "libelle.site.preferences-du-profil.revenir-a-cet-etat",
+      "famille": "Libellés : autres écrans",
+      "texte": "Revenir à cet état"
+    },
+    {
+      "cle": "libelle.site.home.vos-zones-de-travail",
+      "famille": "Libellés : autres écrans",
+      "texte": "Vos zones de travail"
+    },
+    {
+      "cle": "libelle.site.section-landing.destination-introuvable",
+      "famille": "Libellés : autres écrans",
+      "texte": "Destination introuvable"
+    },
+    {
+      "cle": "libelle.site.zone-home.ce-que-vous-pouvez-faire-ici",
+      "famille": "Libellés : autres écrans",
+      "texte": "Ce que vous pouvez faire ici"
+    },
+    {
+      "cle": "libelle.site.zone-home.par-ou-commencer",
+      "famille": "Libellés : autres écrans",
+      "texte": "Par où commencer ?"
+    },
+    {
+      "cle": "libelle.site.zone-home.destination-introuvable",
+      "famille": "Libellés : autres écrans",
+      "texte": "Destination introuvable"
+    },
+    {
+      "cle": "libelle.site.budget-test.caracteristiques-enregistrees",
+      "famille": "Libellés : autres écrans",
+      "texte": "Caractéristiques enregistrées"
+    },
+    {
+      "cle": "libelle.site.budget-test.relire-les-operations",
+      "famille": "Libellés : autres écrans",
+      "texte": "Relire les opérations"
+    },
+    {
+      "cle": "libelle.site.budget-test.realiser",
+      "famille": "Libellés : autres écrans",
+      "texte": "Réaliser"
+    },
+    {
+      "cle": "libelle.site.budget-test.realiser-2",
+      "famille": "Libellés : autres écrans",
+      "texte": "Réaliser…"
+    },
+    {
+      "cle": "libelle.site.budget-test.postes",
+      "famille": "Libellés : autres écrans",
+      "texte": "Postes"
+    },
+    {
+      "cle": "libelle.site.cycle-test.parametres-dessai",
+      "famille": "Libellés : autres écrans",
+      "texte": "Paramètres d’essai"
+    },
+    {
+      "cle": "libelle.site.cycle-test.periodes-voisines",
+      "famille": "Libellés : autres écrans",
+      "texte": "Périodes voisines"
+    },
+    {
+      "cle": "libelle.site.cycle-test.cle",
+      "famille": "Libellés : autres écrans",
+      "texte": "Clé"
+    },
+    {
+      "cle": "libelle.site.cycle-test.periode",
+      "famille": "Libellés : autres écrans",
+      "texte": "Période"
+    },
+    {
+      "cle": "libelle.site.cycle-test.cadences",
+      "famille": "Libellés : autres écrans",
+      "texte": "Cadences"
+    },
+    {
+      "cle": "libelle.site.cycle-test.cadence",
+      "famille": "Libellés : autres écrans",
+      "texte": "Cadence"
+    },
+    {
+      "cle": "libelle.site.cycle-test.code",
+      "famille": "Libellés : autres écrans",
+      "texte": "Code"
+    },
+    {
+      "cle": "libelle.site.cycle-test.occurrences-par-an",
+      "famille": "Libellés : autres écrans",
+      "texte": "Occurrences par an"
+    },
+    {
+      "cle": "libelle.site.cycle-test.moyenne-mensuelle",
+      "famille": "Libellés : autres écrans",
+      "texte": "Moyenne mensuelle"
+    },
+    {
+      "cle": "libelle.site.cycle-test.total-annuel",
+      "famille": "Libellés : autres écrans",
+      "texte": "Total annuel"
+    },
+    {
+      "cle": "libelle.site.patrimoine-test.relire-les-donnees",
+      "famille": "Libellés : autres écrans",
+      "texte": "Relire les données"
+    },
+    {
+      "cle": "libelle.site.patrimoine-test.retablir-les-valeurs-lues",
+      "famille": "Libellés : autres écrans",
+      "texte": "Rétablir les valeurs lues"
+    },
+    {
+      "cle": "libelle.site.patrimoine-test.les-clotures-recues-dans-le-stock",
+      "famille": "Libellés : autres écrans",
+      "texte": "Les clôtures reçues dans le stock"
+    },
+    {
+      "cle": "libelle.navigation.navigation-live-preview.simulation-statique-de-bpm",
+      "famille": "Libellés : navigation",
+      "texte": "Simulation statique de BPM"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.composez-votre-navigation",
+      "famille": "Libellés : navigation",
+      "texte": "Composez votre navigation."
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.annuler",
+      "famille": "Libellés : navigation",
+      "texte": "↶ Annuler"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.larchitecture-bpm",
+      "famille": "Libellés : navigation",
+      "texte": "L’architecture BPM"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.tout-replier",
+      "famille": "Libellés : navigation",
+      "texte": "Tout replier"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.tout-deplier",
+      "famille": "Libellés : navigation",
+      "texte": "Tout déplier"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.structure",
+      "famille": "Libellés : navigation",
+      "texte": "Structure"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.exporter-le-brouillon-json",
+      "famille": "Libellés : navigation",
+      "texte": "Exporter le brouillon JSON"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.abandonner-les-modifications",
+      "famille": "Libellés : navigation",
+      "texte": "Abandonner les modifications"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.proprietes",
+      "famille": "Libellés : navigation",
+      "texte": "Propriétés"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.present-dans",
+      "famille": "Libellés : navigation",
+      "texte": "Présent dans"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.heritage",
+      "famille": "Libellés : navigation",
+      "texte": "Héritage"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.retrouver-le-libelle-herite",
+      "famille": "Libellés : navigation",
+      "texte": "Retrouver le libellé hérité"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.zones-daffichage",
+      "famille": "Libellés : navigation",
+      "texte": "Zones d’affichage"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.retablir-les-relations-du-catalogue-bpm",
+      "famille": "Libellés : navigation",
+      "texte": "Rétablir les relations du catalogue BPM"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.compact",
+      "famille": "Libellés : navigation",
+      "texte": "Compact"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.confort",
+      "famille": "Libellés : navigation",
+      "texte": "Confort"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.contraste",
+      "famille": "Libellés : navigation",
+      "texte": "Contrasté"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.copier-ce-style",
+      "famille": "Libellés : navigation",
+      "texte": "Copier ce style"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.coller-le-style",
+      "famille": "Libellés : navigation",
+      "texte": "Coller le style"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.heriter-pour-ce-niveau",
+      "famille": "Libellés : navigation",
+      "texte": "Hériter pour ce niveau"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.heriter-pour-toute-la-zone",
+      "famille": "Libellés : navigation",
+      "texte": "Hériter pour toute la zone"
+    },
+    {
+      "cle": "libelle.navigation.navigation-settings.listes-verticales-des-onglets",
+      "famille": "Libellés : navigation",
+      "texte": "Listes verticales des onglets"
+    },
+    {
+      "cle": "libelle.object-management.object-management.inventaire-des-objets",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Inventaire des objets"
+    },
+    {
+      "cle": "libelle.object-management.object-management.niveau",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Niveau"
+    },
+    {
+      "cle": "libelle.object-management.object-management.nature",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Nature"
+    },
+    {
+      "cle": "libelle.object-management.object-management.libelle",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Libellé"
+    },
+    {
+      "cle": "libelle.object-management.object-management.id",
+      "famille": "Libellés : gestion des objets",
+      "texte": "ID"
+    },
+    {
+      "cle": "libelle.object-management.object-management.module",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Module"
+    },
+    {
+      "cle": "libelle.object-management.object-management.user",
+      "famille": "Libellés : gestion des objets",
+      "texte": "User"
+    },
+    {
+      "cle": "libelle.object-management.object-management.rev",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Rév."
+    },
+    {
+      "cle": "libelle.object-management.object-management.commande-source",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Commande source"
+    },
+    {
+      "cle": "libelle.object-management.object-management.controle",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Contrôle"
+    },
+    {
+      "cle": "libelle.object-management.object-management.depend-de",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Dépend de"
+    },
+    {
+      "cle": "libelle.object-management.object-management.natures",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Natures"
+    },
+    {
+      "cle": "libelle.object-management.object-management.parametres",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Paramètres"
+    },
+    {
+      "cle": "libelle.object-management.object-management.variables",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Variables"
+    },
+    {
+      "cle": "libelle.object-management.object-management.natures-d-objets",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Natures d'objets"
+    },
+    {
+      "cle": "libelle.object-management.object-management.prefixe",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Préfixe"
+    },
+    {
+      "cle": "libelle.object-management.object-management.domaine",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Domaine"
+    },
+    {
+      "cle": "libelle.object-management.object-management.references-declarees",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Références déclarées"
+    },
+    {
+      "cle": "libelle.object-management.object-management.relations",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Relations"
+    },
+    {
+      "cle": "libelle.object-management.object-management.source",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Source"
+    },
+    {
+      "cle": "libelle.object-management.object-management.relation",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Relation"
+    },
+    {
+      "cle": "libelle.object-management.object-management.cible",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Cible"
+    },
+    {
+      "cle": "libelle.object-management.object-management.parametres-effectifs",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Paramètres effectifs"
+    },
+    {
+      "cle": "libelle.object-management.object-management.cle",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Clé"
+    },
+    {
+      "cle": "libelle.object-management.object-management.revision",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Révision"
+    },
+    {
+      "cle": "libelle.object-management.object-management.valeur",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Valeur"
+    },
+    {
+      "cle": "libelle.object-management.object-management.controles",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Contrôles"
+    },
+    {
+      "cle": "libelle.object-management.object-management.regle",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Règle"
+    },
+    {
+      "cle": "libelle.object-management.object-management.categorie",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Catégorie"
+    },
+    {
+      "cle": "libelle.object-management.object-management.attendu",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Attendu"
+    },
+    {
+      "cle": "libelle.object-management.object-management.observe",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Observé"
+    },
+    {
+      "cle": "libelle.object-management.object-management.resultat",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Résultat"
+    },
+    {
+      "cle": "libelle.object-management.object-management.objets",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Objets"
+    },
+    {
+      "cle": "libelle.object-management.object-management.recus-de-creation",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Reçus de création"
+    },
+    {
+      "cle": "libelle.object-management.object-management.cle-de-demande",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Clé de demande"
+    },
+    {
+      "cle": "libelle.object-management.object-management.commande",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Commande"
+    },
+    {
+      "cle": "libelle.object-management.object-management.terminee-le",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Terminée le"
+    },
+    {
+      "cle": "libelle.object-management.object-management.objets-crees",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Objets créés"
+    },
+    {
+      "cle": "libelle.object-management.object-management.journal",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Journal"
+    },
+    {
+      "cle": "libelle.object-management.object-management.horodatage",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Horodatage"
+    },
+    {
+      "cle": "libelle.object-management.object-management.crees",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Créés"
+    },
+    {
+      "cle": "libelle.object-management.object-management.modifies",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Modifiés"
+    },
+    {
+      "cle": "libelle.object-management.object-management.issue",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Issue"
+    },
+    {
+      "cle": "libelle.object-management.object-management.exports",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Exports"
+    },
+    {
+      "cle": "libelle.object-management.object-management.socle-debug-json",
+      "famille": "Libellés : gestion des objets",
+      "texte": "socle-debug.json"
+    },
+    {
+      "cle": "libelle.object-management.object-management.demande-de-creation",
+      "famille": "Libellés : gestion des objets",
+      "texte": "Demande de création"
+    },
+    {
+      "cle": "libelle.site.command-palette.echap",
+      "famille": "Libellés : autres écrans",
+      "texte": "Échap"
+    },
+    {
+      "cle": "libelle.site.command-palette.raccourcis-clavier",
+      "famille": "Libellés : autres écrans",
+      "texte": "Raccourcis clavier"
+    },
+    {
+      "cle": "libelle.site.section-home.ce-que-la-section-recoit",
+      "famille": "Libellés : autres écrans",
+      "texte": "Ce que la section reçoit"
+    },
+    {
+      "cle": "libelle.site.section-home.ce-qu-elle-donne",
+      "famille": "Libellés : autres écrans",
+      "texte": "Ce qu'elle donne"
+    },
+    {
+      "cle": "libelle.site.project-detail.le-cadre-du-projet",
+      "famille": "Libellés : autres écrans",
+      "texte": "Le cadre du projet"
+    },
+    {
+      "cle": "libelle.site.project-detail.le-budget-du-projet",
+      "famille": "Libellés : autres écrans",
+      "texte": "Le budget du projet"
+    },
+    {
+      "cle": "libelle.site.project-detail.chargement-du-projet",
+      "famille": "Libellés : autres écrans",
+      "texte": "Chargement du projet…"
+    },
+    {
+      "cle": "libelle.site.project-form.01-definir-le-projet",
+      "famille": "Libellés : autres écrans",
+      "texte": "01 · Définir le projet"
+    },
+    {
+      "cle": "libelle.site.project-form.02-organiser-et-planifier",
+      "famille": "Libellés : autres écrans",
+      "texte": "02 · Organiser et planifier"
+    },
+    {
+      "cle": "libelle.site.projects-board.projets-indisponibles",
+      "famille": "Libellés : autres écrans",
+      "texte": "Projets indisponibles"
+    },
+    {
+      "cle": "libelle.site.projects-board.chargement-des-projets",
+      "famille": "Libellés : autres écrans",
+      "texte": "Chargement des projets…"
+    },
+    {
+      "cle": "libelle.site.projects-board.debut-prevu",
+      "famille": "Libellés : autres écrans",
+      "texte": "Début prévu"
+    },
+    {
+      "cle": "libelle.site.projects-board.suite",
+      "famille": "Libellés : autres écrans",
+      "texte": "Suite"
+    },
+    {
+      "cle": "libelle.site.workspace-parts.effacer-la-recherche",
+      "famille": "Libellés : autres écrans",
+      "texte": "Effacer la recherche"
+    },
+    {
+      "cle": "libelle.site.calc-trace.objet-source",
+      "famille": "Libellés : autres écrans",
+      "texte": "Objet source"
+    },
+    {
+      "cle": "libelle.site.calc-trace.date",
+      "famille": "Libellés : autres écrans",
+      "texte": "Date"
+    },
+    {
+      "cle": "libelle.site.calc-trace.statut",
+      "famille": "Libellés : autres écrans",
+      "texte": "Statut"
+    },
+    {
+      "cle": "libelle.site.calc-trace.identifiant",
+      "famille": "Libellés : autres écrans",
+      "texte": "Identifiant"
+    },
+    {
+      "cle": "libelle.site.calc-trace.entrees-du-calcul",
+      "famille": "Libellés : autres écrans",
+      "texte": "Entrées du calcul"
+    },
+    {
+      "cle": "libelle.site.task-form.retour",
+      "famille": "Libellés : autres écrans",
+      "texte": "← Retour"
+    },
+    {
+      "cle": "libelle.site.task-form.tache-indisponible",
+      "famille": "Libellés : autres écrans",
+      "texte": "Tâche indisponible"
+    },
+    {
+      "cle": "libelle.site.task-form.01-definir-la-tache",
+      "famille": "Libellés : autres écrans",
+      "texte": "01 · Définir la tâche"
+    },
+    {
+      "cle": "libelle.site.task-form.02-organiser-et-planifier",
+      "famille": "Libellés : autres écrans",
+      "texte": "02 · Organiser et planifier"
+    },
+    {
+      "cle": "libelle.site.tasks-board.chargement-des-taches",
+      "famille": "Libellés : autres écrans",
+      "texte": "Chargement des tâches…"
+    },
+    {
+      "cle": "libelle.site.tasks-board.taches-indisponibles",
+      "famille": "Libellés : autres écrans",
+      "texte": "Tâches indisponibles"
     }
   ]
 }

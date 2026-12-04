@@ -10,6 +10,7 @@ import { CentsPipe, euros, parseAmount, ShortDatePipe } from '../core/format';
 import { BpmPageFocus, BpmPageFrame, bpmLoader } from './ui';
 import { PageResult } from '../shared/page-toolbar.component';
 import { BpmAmount } from './ui/amount';
+import { TextePipe } from '../core/textes';
 
 const amountInput = (n: number | null) => (n === null ? '' : String(n).replace('.', ','));
 
@@ -20,7 +21,7 @@ const amountInput = (n: number | null) => (n === null ? '' : String(n).replace('
  */
 @Component({
   selector: 'app-bpm-settings',
-  imports: [BpmAmount, BpmRouterLink, ShortDatePipe, CentsPipe, BpmPageFrame],
+  imports: [TextePipe, BpmAmount, BpmRouterLink, ShortDatePipe, CentsPipe, BpmPageFrame],
   templateUrl: './settings.html',
   styles: `
     /* Compléments absents de _budget-cycle.scss (jetons source uniquement). */

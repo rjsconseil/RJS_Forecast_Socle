@@ -2,6 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FigureEvaluation, FigureInput, FigureSource, MetricParameterRef } from '../core/models';
 import { dateHeure, EurosPipe, FigureValuePipe, ShortDatePipe, shortId } from '../core/format';
+import { TextePipe } from '../core/textes';
 
 // ---------------------------------------------------------------------------
 // Outils partagés : formule surlignée, provenance du paramètre, libellés.
@@ -164,7 +165,7 @@ const NODE_CSS = `
 
 @Component({
   selector: 'li[appCalcInput]',
-  imports: [RouterLink, EurosPipe, FigureValuePipe, ShortDatePipe, CalcInputNode],
+  imports: [TextePipe, RouterLink, EurosPipe, FigureValuePipe, ShortDatePipe, CalcInputNode],
   host: { class: 'ct-node', '[class.is-unknown]': 'node().value === null', '[class.is-metric]': "node().type === 'metric'", '[class.compact]': 'compact()' },
   styles: [SHARED_CSS, NODE_CSS],
   template: `
@@ -219,7 +220,7 @@ const NODE_CSS = `
           <table>
             <caption class="sr-only">Objets sources de {{ n.label }}</caption>
             <thead>
-              <tr><th scope="col">Objet source</th><th scope="col">Date</th><th scope="col" class="num">Montant</th><th scope="col">Statut</th><th scope="col">Identifiant</th></tr>
+              <tr><th scope="col">{{ 'libelle.site.calc-trace.objet-source' | texte }}</th><th scope="col">{{ 'libelle.site.calc-trace.date' | texte }}</th><th scope="col" class="num">{{ 'libelle.commun.montant' | texte }}</th><th scope="col">{{ 'libelle.site.calc-trace.statut' | texte }}</th><th scope="col">{{ 'libelle.site.calc-trace.identifiant' | texte }}</th></tr>
             </thead>
             <tbody>
               @for (s of n.sources; track s.id + $index) {
@@ -285,7 +286,7 @@ export class CalcInputNode {
  */
 @Component({
   selector: 'app-calc-trace',
-  imports: [RouterLink, FigureValuePipe, ShortDatePipe, CalcInputNode],
+  imports: [TextePipe, RouterLink, FigureValuePipe, ShortDatePipe, CalcInputNode],
   host: { class: 'calc-trace', '[class.compact]': 'compact()' },
   template: `
     @let f = figure();
@@ -336,7 +337,7 @@ export class CalcInputNode {
     </p>
 
     <section class="ct-inputs" aria-label="Entrées du calcul">
-      <h3 class="ct-h">Entrées du calcul</h3>
+      <h3 class="ct-h">{{ 'libelle.site.calc-trace.entrees-du-calcul' | texte }}</h3>
       @if (f.inputs.length) {
         <ul class="ct-tree root">
           @for (i of f.inputs; track i.name + $index) {

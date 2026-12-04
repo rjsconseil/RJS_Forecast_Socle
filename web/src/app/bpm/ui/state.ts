@@ -65,7 +65,7 @@ export class BpmCycleSetup {
           <p><small>Champ concerné : {{ e.body.details['field'] }}</small></p>
         }
         <div class="bpm-actions">
-          <button type="button" class="btn btn-secondary" (click)="retry.emit()">Réessayer</button>
+          <button type="button" class="btn btn-secondary" (click)="retry.emit()">{{ 'libelle.commun.reessayer' | texte }}</button>
         </div>
       </div>
       }

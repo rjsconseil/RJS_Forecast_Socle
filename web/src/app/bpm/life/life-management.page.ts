@@ -22,12 +22,13 @@ import { BpmActBudgetType } from '../pages/act-budget-type';
 import { BpmFragmentNavigation } from '../ui/fragment-navigation';
 import { BpmLifeFundingComponent } from './life-funding';
 import { lifeVolet } from './life-volets';
+import { TextePipe } from '../../core/textes';
 
 @Component({
   selector: 'app-bpm-life-management',
   providers: [BpmPageContext],
   styleUrls: ['../projects/projects.page.scss', './life-management.page.scss', './life-cockpit.scss'],
-  imports: [FigureLabelPipe, BpmAmount, BpmCompass, BpmLifeTopicSummary, BpmQuickSettle, BpmEntryFlow, BpmPageBanner, BpmRouterLink, NgTemplateOutlet, CentsPipe, SignedCentsPipe, ShortDatePipe, BpmOverrunRequestComponent, BpmLineDetail, BpmLifeFundingComponent, BpmActBudgetType, BpmFragmentNavigation],
+  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmCompass, BpmLifeTopicSummary, BpmQuickSettle, BpmEntryFlow, BpmPageBanner, BpmRouterLink, NgTemplateOutlet, CentsPipe, SignedCentsPipe, ShortDatePipe, BpmOverrunRequestComponent, BpmLineDetail, BpmLifeFundingComponent, BpmActBudgetType, BpmFragmentNavigation],
   templateUrl: './life-management.page.html',
 })
 export class BpmLifeManagementPage {

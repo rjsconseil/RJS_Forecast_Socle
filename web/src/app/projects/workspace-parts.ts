@@ -4,6 +4,7 @@ import { PageFocus, PageResult, PageToolbar } from '../shared/page-toolbar.compo
 import { COLUMNS, TaskStatus } from '../core/models';
 import { dateHeure, PercentPipe, shortDate } from '../core/format';
 import { FigureLabelPipe } from '../core/figure-labels';
+import { TextePipe } from '../core/textes';
 
 /**
  * Pièces de présentation des espaces Projets et Tâches, reprises de la référence
@@ -135,7 +136,7 @@ export class ProjectFilterComponent {
 
 @Component({
   selector: 'rjs-item-board-tools',
-  imports: [RouterLink, ProjectFilterComponent, PageToolbar],
+  imports: [TextePipe, RouterLink, ProjectFilterComponent, PageToolbar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [':host { display: block; }'],
   template: `
@@ -150,7 +151,7 @@ export class ProjectFilterComponent {
           <input type="search" placeholder="Nom, description ou référence…" [value]="search()" (input)="search.set($any($event.target).value)" />
         </label>
         @if (search()) {
-          <button class="btn btn-secondary" type="button" (click)="search.set('')">Effacer la recherche</button>
+          <button class="btn btn-secondary" type="button" (click)="search.set('')">{{ 'libelle.site.workspace-parts.effacer-la-recherche' | texte }}</button>
         }
         <ng-content select="[boardExtra]" />
       </div>

@@ -34,14 +34,14 @@ export function shade(token: string, i: number) {
   template: `
     <section class="bpm-empty bpm-card" data-ui-pattern="panel" role="status">
       @if (kind() === 'user') {
-        <h2>Vous n’êtes pas connecté</h2>
+        <h2>{{ 'libelle.bpm.dashboard-parts.vous-netes-pas-connecte' | texte }}</h2>
         <p class="bpm-help">{{ 'aide.accueil.sansProfil' | texte }}</p>
         <div class="bpm-actions">
           <a class="btn btn-primary" routerLink="/creer">Démarrer mon projet de vie</a>
           <a class="btn btn-secondary" routerLink="/utilisateurs">Me connecter</a>
         </div>
       } @else {
-        <h2>Espace BPM à préparer</h2>
+        <h2>{{ 'libelle.bpm.dashboard-parts.espace-bpm-a-preparer' | texte }}</h2>
         <p class="bpm-help">{{ message() }}</p>
         <p class="bpm-missing">Terminez la configuration du budget du projet de vie et du patrimoine pour retrouver vos chiffres ici.</p>
         <div class="bpm-actions"><a class="btn btn-primary" routerLink="/projet-de-vie">Fixer mon cycle</a></div>
@@ -176,12 +176,12 @@ export class BpmDashboardCap {
  */
 @Component({
   selector: 'bpm-dashboard-wealth',
-  imports: [BpmAmount, BpmRouterLink, BpmDashboardCap],
+  imports: [TextePipe, BpmAmount, BpmRouterLink, BpmDashboardCap],
   styleUrl: '../ref-styles/bpm-dashboard-wealth.component.scss',
   template: `
     <section class="dashboard-wealth" aria-labelledby="dashboard-wealth-title" data-ui-pattern="panel">
       <header class="wealth-heading">
-        <h2 id="dashboard-wealth-title">Patrimoine estimé en fin de période</h2>
+        <h2 id="dashboard-wealth-title">{{ 'libelle.bpm.dashboard-parts.patrimoine-estime-en-fin-de-periode' | texte }}</h2>
         <span>{{ headingNote() }}</span>
       </header>
       @if (stock() === null) {

@@ -10,7 +10,7 @@
       <div class="life-summary project-summary-band">
         <section class="cockpit-progress" aria-labelledby="life-identity-title">
           <div class="cockpit-section-heading">
-            <h2 id="life-identity-title">Projet de vie</h2>
+            <h2 id="life-identity-title">{{ 'libelle.bpm.life-project-cockpit.projet-de-vie' | texte }}</h2>
             <strong>{{ b.life?.period?.label ?? 'Cycle à configurer' }}</strong>
           </div>
           <dl class="cockpit-facts">
@@ -96,11 +96,11 @@
                 <table class="bpm-table">
                   <thead>
                     <tr>
-                      <th scope="col">Demandé le</th>
-                      <th scope="col">Projet</th>
-                      <th scope="col">Objet</th>
-                      <th scope="col" class="num">Montant</th>
-                      <th scope="col">Décision</th>
+                      <th scope="col">{{ 'libelle.bpm.life-project-cockpit.demande-le' | texte }}</th>
+                      <th scope="col">{{ 'libelle.commun.projet' | texte }}</th>
+                      <th scope="col">{{ 'libelle.commun.objet' | texte }}</th>
+                      <th scope="col" class="num">{{ 'libelle.commun.montant' | texte }}</th>
+                      <th scope="col">{{ 'libelle.bpm.life-project-cockpit.decision' | texte }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -139,7 +139,7 @@
 }
 <section class="bpm-section" aria-labelledby="life-title">
   <header>
-    <h2 id="life-title">Financement des projets de la vie</h2>
+    <h2 id="life-title">{{ 'libelle.bpm.life-project-cockpit.financement-des-projets-de-la-vie' | texte }}</h2>
     <p>
       Le budget du projet de vie porte tous les projets de la vie qui lui sont rattachés :
       enveloppe de chacun, cycle où elle a été attribuée et montants remontés période par

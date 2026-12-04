@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { flowsFrom, flowsInto, sectionOf, type SectionFlow, type SectionKey } from './sections';
+import { TextePipe } from '../core/textes';
 
 /** Un indicateur de l'accueil d'une section : son chiffre phare ou un compte utile. */
 export interface SectionIndicator {
@@ -25,7 +26,7 @@ export interface SectionAlone {
 @Component({
   selector: 'app-section-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [TextePipe, RouterLink],
   template: `
     @let s = section();
     <header class="section-home-head" [attr.data-section]="s.key">
@@ -55,11 +56,11 @@ export interface SectionAlone {
     @if (showFlows()) {
       <section class="section-home-flows" aria-label="Liens avec les autres sections">
         <div>
-          <h2>Ce que la section reçoit</h2>
+          <h2>{{ 'libelle.site.section-home.ce-que-la-section-recoit' | texte }}</h2>
           <ul>@for (f of received(); track f.n) { <li><a [routerLink]="linkOf()(f.from)">{{ labelOf(f.from) }}</a> — {{ f.label }}<small>{{ f.detail }}</small></li> }</ul>
         </div>
         <div>
-          <h2>Ce qu'elle donne</h2>
+          <h2>{{ 'libelle.site.section-home.ce-qu-elle-donne' | texte }}</h2>
           <ul>@for (f of given(); track f.n) { <li><a [routerLink]="linkOf()(f.to)">{{ labelOf(f.to) }}</a> — {{ f.label }}<small>{{ f.detail }}</small></li> }</ul>
         </div>
         <p class="section-home-decides"><b>Seule à décider :</b> {{ s.decides }}</p>

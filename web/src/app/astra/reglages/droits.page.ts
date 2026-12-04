@@ -4,6 +4,7 @@ import { CompteEtDroits, DroitsDesComptes, DroitsReglages, FamilleReglages, Nive
 import { DroitsReglagesService } from '../../core/droits-reglages';
 import { confierRail } from './reglages-rail';
 import { dateLisible } from './historique.page';
+import { TextePipe } from '../../core/textes';
 
 /** Nom d'un niveau de droit, en clair. */
 export const NIVEAUX_LISIBLES: Record<NiveauReglages, string> = { aucun: 'Aucun accès', voir: 'Voir', regler: 'Régler' };
@@ -27,6 +28,7 @@ export function chiffresDesDroits(d: DroitsDesComptes | null) {
  * tout ; ses droits ne se changent pas ici.
  */
 @Component({
+  imports: [TextePipe],
   selector: 'astra-reglages-droits',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -52,7 +54,7 @@ export function chiffresDesDroits(d: DroitsDesComptes | null) {
             <caption class="astra-visually-hidden">Droits de chaque compte sur chaque famille de réglages</caption>
             <thead>
               <tr>
-                <th scope="col">Compte</th>
+                <th scope="col">{{ 'libelle.astra.droits.compte' | texte }}</th>
                 @for (f of d.familles; track f.key) { <th scope="col">{{ f.label }}</th> }
                 <th scope="col"><span class="astra-visually-hidden">Actions</span></th>
               </tr>
@@ -77,8 +79,8 @@ export function chiffresDesDroits(d: DroitsDesComptes | null) {
                   }
                   <td>
                     @if (c.role !== 'admin' && modifie(c)) {
-                      <button type="button" class="btn btn-primary btn-sm" [disabled]="busy()" (click)="enregistrer(c)">Enregistrer</button>
-                      <button type="button" class="btn btn-secondary btn-sm" [disabled]="busy()" (click)="annuler(c)">Annuler</button>
+                      <button type="button" class="btn btn-primary btn-sm" [disabled]="busy()" (click)="enregistrer(c)">{{ 'libelle.commun.enregistrer' | texte }}</button>
+                      <button type="button" class="btn btn-secondary btn-sm" [disabled]="busy()" (click)="annuler(c)">{{ 'libelle.commun.annuler' | texte }}</button>
                     }
                     @if (info()?.userId === c.userId) { <small class="muted" role="status">{{ info()?.text }}</small> }
                   </td>
@@ -94,11 +96,11 @@ export function chiffresDesDroits(d: DroitsDesComptes | null) {
 
     <ng-template #rail>
       <section class="astra-mod" data-mod="focus">
-        <h2 class="astra-rail-title">Priorité</h2>
+        <h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2>
         <p>Voir : la page s’ouvre en lecture seule. Régler : la page se modifie. Aucun accès : la page n’est pas proposée.</p>
       </section>
       <section class="astra-mod" data-mod="act">
-        <h2 class="astra-rail-title">Autres actions</h2>
+        <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
         <p>Le serveur applique ces droits à chaque lecture et à chaque écriture : un compte ne peut pas les contourner.</p>
       </section>
     </ng-template>

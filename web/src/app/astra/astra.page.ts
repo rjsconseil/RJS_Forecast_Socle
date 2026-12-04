@@ -7,11 +7,12 @@ import { BpmAmount } from '../bpm/ui/amount';
 import { AstraActions } from './astra-actions';
 import { PageToolbar, type PageFocus } from '../shared/page-toolbar.component';
 import { FigureLabelPipe } from '../core/figure-labels';
+import { TextePipe } from '../core/textes';
 
 @Component({
   selector: 'astra-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FigureLabelPipe, RouterLink, PageToolbar, BpmState, BpmQuickSettle, BpmAmount, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
+  imports: [TextePipe, FigureLabelPipe, RouterLink, PageToolbar, BpmState, BpmQuickSettle, BpmAmount, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
   providers: [BpmPageContext],
   templateUrl: './astra-overview.html',
 })

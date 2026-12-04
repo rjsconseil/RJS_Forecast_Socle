@@ -20,7 +20,7 @@ import { TextePipe } from '../../core/textes';
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss'],
   template: `
     <section class="bv-card bp-directives" [attr.data-state]="state()" aria-labelledby="bp-dir-title" data-ui-pattern="panel">
-      <h2 id="bp-dir-title">Directives de la période</h2>
+      <h2 id="bp-dir-title">{{ 'libelle.bpm.act-guidance.directives-de-la-periode' | texte }}</h2>
       <p>Épargne nécessaire, provisions, plafond, disponible et montant par semaine, chacun avec ses hypothèses.</p>
       <bpm-state [loading]="dir.loading() && !dir.data()" [error]="dir.error()" (retry)="dir.reload()" />
       @if (dir.data(); as d) {
@@ -93,7 +93,7 @@ export class BpmActDirectives {
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss', '../ref-styles/bpm-pilot-charts.scss'],
   template: `
     <section class="bv-card" aria-labelledby="bp-target-title" data-ui-pattern="panel">
-      <h2 id="bp-target-title">Objectif d’excédent</h2>
+      <h2 id="bp-target-title">{{ 'libelle.bpm.act-guidance.objectif-dexcedent' | texte }}</h2>
       <p>Montant cible, nombre de périodes et période de départ ; progression.</p>
       <bpm-state [loading]="(profile.loading() && !profile.data()) || (dir.loading() && !dir.data())" [error]="profile.error() ?? dir.error()" (retry)="profile.reload(); dir.reload()" />
       @if (dir.data(); as d) {
@@ -121,7 +121,7 @@ export class BpmActDirectives {
             <div [class.bpm-error]="!e.isConflict" [class.bpm-missing]="e.isConflict" role="alert">
               {{ e.message }}
               <p>{{ e.isConflict ? 'La vision a changé entre-temps : votre saisie est conservée ; rechargez puis réenregistrez.' : 'Rien n’a été enregistré ; votre saisie est conservée.' }}</p>
-              @if (e.isConflict) { <button type="button" class="btn btn-secondary small" (click)="profile.reload()">Relire la version enregistrée</button> }
+              @if (e.isConflict) { <button type="button" class="btn btn-secondary small" (click)="profile.reload()">{{ 'libelle.bpm.act-guidance.relire-la-version-enregistree' | texte }}</button> }
             </div>
           }
           @if (message()) { <p class="bv-saved" role="status">{{ message() }}</p> }
@@ -150,11 +150,11 @@ export class BpmActDirectives {
             <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Enregistrement…' : 'Enregistrer l’objectif' }}</button>
             @if (hasSurplus()) {
               @if (!confirmRemove()) {
-                <button type="button" class="btn btn-secondary" (click)="confirmRemove.set(true)">Retirer l'objectif…</button>
+                <button type="button" class="btn btn-secondary" (click)="confirmRemove.set(true)">{{ 'libelle.bpm.act-guidance.retirer-l-objectif' | texte }}</button>
               } @else {
                 <span class="bpm-help">{{ 'aide.directives.retirerObjectif' | texte }}</span>
-                <button type="button" class="btn btn-secondary danger small" (click)="remove()" [disabled]="busy()">Confirmer le retrait</button>
-                <button type="button" class="btn btn-secondary small" (click)="confirmRemove.set(false)">Garder</button>
+                <button type="button" class="btn btn-secondary danger small" (click)="remove()" [disabled]="busy()">{{ 'libelle.bpm.act-guidance.confirmer-le-retrait' | texte }}</button>
+                <button type="button" class="btn btn-secondary small" (click)="confirmRemove.set(false)">{{ 'libelle.bpm.act-guidance.garder' | texte }}</button>
               }
             }
           </div>

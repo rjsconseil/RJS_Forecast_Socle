@@ -7,6 +7,7 @@ import { BpmLifeFundingComponent } from '../life/life-funding';
 import { BpmOverrunRequestComponent } from './project-parts';
 import { MetricTile } from '../../shared/metric-tiles.component';
 import { BpmProjectDetail, ProjectOverrun } from '../data/bpm-projects.models';
+import { TextePipe } from '../../core/textes';
 
 /** Décision du projet de vie sur un dépassement demandé par l'un de ses projets. */
 export interface LifeOverrunDecision {
@@ -22,7 +23,7 @@ export interface LifeOverrunDecision {
  */
 @Component({
   selector: 'bpm-life-project-cockpit',
-  imports: [FigureLabelPipe, BpmAmount, CentsPipe, ShortDatePipe, BpmRouterLink, BpmLifeFundingComponent, BpmOverrunRequestComponent],
+  imports: [TextePipe, FigureLabelPipe, BpmAmount, CentsPipe, ShortDatePipe, BpmRouterLink, BpmLifeFundingComponent, BpmOverrunRequestComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './life-project-cockpit.html',
   // Sans boîte propre : ses sections restent des enfants directs de la page pour la mise en page.

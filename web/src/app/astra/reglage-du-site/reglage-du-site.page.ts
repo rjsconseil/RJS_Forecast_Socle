@@ -5,6 +5,7 @@ import { FormatsSettings } from './formats';
 import { ListesStandardSettings } from './listes-standard';
 import { ParametresDuSiteSettings } from './parametres-du-site';
 import { REGLAGE_DU_SITE_ONGLETS, REGLAGE_DU_SITE_URL } from '../../platform/reglage-du-site';
+import { TextePipe } from '../../core/textes';
 
 /**
  * Réglage du site : le point de contrôle du site entier, hors contenu. Couleur grise, même barre de titre et
@@ -15,13 +16,13 @@ import { REGLAGE_DU_SITE_ONGLETS, REGLAGE_DU_SITE_URL } from '../../platform/reg
 @Component({
   selector: 'astra-reglage',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, CalculsDeBaseList, FormatsSettings, ListesStandardSettings, ParametresDuSiteSettings],
+  imports: [TextePipe, RouterLink, CalculsDeBaseList, FormatsSettings, ListesStandardSettings, ParametresDuSiteSettings],
   host: { 'data-part': 'reglage', 'data-titled': 'true' },
   template: `
     <header class="astra-titlebar" role="toolbar" aria-label="Outils du réglage du site">
       <div class="astra-titlebar-head">
         <div class="astra-titlebar-title">
-          <h1>Réglage du site</h1>
+          <h1>{{ 'libelle.astra.reglage-du-site.reglage-du-site' | texte }}</h1>
           <p>Le point de contrôle des données clés du site : chiffres, sources et listes standard.</p>
         </div>
         <div class="astra-tools"><span class="astra-reglage-mark"><span data-astra-icon="reglages" aria-hidden="true"></span>Site entier</span></div>
@@ -49,7 +50,7 @@ import { REGLAGE_DU_SITE_ONGLETS, REGLAGE_DU_SITE_URL } from '../../platform/reg
 
       } @else {
       <section class="astra-reglage-intro" aria-labelledby="reglage-role">
-        <h2 id="reglage-role">À quoi sert cette page</h2>
+        <h2 id="reglage-role">{{ 'libelle.astra.reglage-du-site.a-quoi-sert-cette-page' | texte }}</h2>
         <p>Le site part du budget récurrent, ajusté par les charges et revenus ponctuels du cycle, jusqu’au bilan et au montant
           versé ou prélevé sur le patrimoine. Cette page n’ajoute pas de contenu : elle montre d’où vient chaque donnée clé,
           comment elle est calculée, et permet d’en régler les listes communes.</p>
@@ -63,7 +64,7 @@ import { REGLAGE_DU_SITE_ONGLETS, REGLAGE_DU_SITE_URL } from '../../platform/reg
           </li>
         }
         <li class="astra-reglage-card">
-          <h3>Navigation du site</h3>
+          <h3>{{ 'libelle.astra.reglage-du-site.navigation-du-site' | texte }}</h3>
           <p>Présentation du menu et libellés des pages, par site, module ou page.</p>
           <a routerLink="/navigation">Ouvrir les réglages de navigation →</a>
         </li>

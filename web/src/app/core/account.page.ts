@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { RecetteContext } from './api.service';
 import { AuthSession } from './auth-session';
 import { PreferencesDuProfil } from './preferences-du-profil';
+import { TextePipe } from './textes';
 
 /**
  * Mon compte : l'adresse e-mail et le mot de passe du profil actif. Sur le poste (mode local), c'est ainsi qu'un profil
@@ -13,11 +14,11 @@ import { PreferencesDuProfil } from './preferences-du-profil';
  */
 @Component({
   selector: 'rjs-account-page',
-  imports: [FormsModule, PreferencesDuProfil],
+  imports: [TextePipe, FormsModule, PreferencesDuProfil],
   template: `
     <main class="account-page">
       <section class="account-card" aria-labelledby="account-title">
-        <h1 id="account-title">Mon compte</h1>
+        <h1 id="account-title">{{ 'libelle.site.account.mon-compte' | texte }}</h1>
         @if (!context.userId()) {
           <p class="account-lead">Choisissez d’abord votre profil.</p>
         } @else {
@@ -40,10 +41,10 @@ import { PreferencesDuProfil } from './preferences-du-profil';
             </label>
             @if (message()) { <p class="account-ok" role="status">{{ message() }}</p> }
             @if (error()) { <p class="account-error" role="alert">{{ error() }}</p> }
-            <button class="btn btn-primary" type="submit" [disabled]="busy() || f.invalid">Enregistrer mes identifiants</button>
+            <button class="btn btn-primary" type="submit" [disabled]="busy() || f.invalid">{{ 'libelle.site.account.enregistrer-mes-identifiants' | texte }}</button>
           </form>
           @if (auth.status()?.account) {
-            <button class="btn btn-secondary" type="button" (click)="logoutEverywhere()" [disabled]="busy()">Se déconnecter partout</button>
+            <button class="btn btn-secondary" type="button" (click)="logoutEverywhere()" [disabled]="busy()">{{ 'libelle.site.account.se-deconnecter-partout' | texte }}</button>
           }
         }
       </section>

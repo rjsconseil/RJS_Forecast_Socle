@@ -70,7 +70,7 @@ const toCents = (raw: string) => {
     <section class="bm-month" data-bpm-frame="form" id="budget-type" aria-labelledby="bm-month-title">
       <header class="bm-head">
         <div>
-          <h2 id="bm-month-title">Budget type</h2>
+          <h2 id="bm-month-title">{{ 'libelle.bpm.act-budget-type.budget-type' | texte }}</h2>
           <p>Revenus et charges récurrents du budget du projet de vie, avec leurs totaux moyens.</p>
           @if (bt.data(); as d) {
             <p class="bpm-help">{{ d.label }}. Totaux enregistrés : ils se mettent à jour après l'enregistrement.</p>
@@ -113,7 +113,7 @@ const toCents = (raw: string) => {
                       <col class="bt-c-label" /><col class="bt-c-cadence" /><col class="bt-c-amount" /><col class="bt-c-average" /><col class="bt-c-center" /><col class="bt-c-since" />
                     </colgroup>
                     <thead>
-                      <tr><th scope="col">Libellé</th><th scope="col">Rythme</th><th scope="col" class="num">Montant</th><th scope="col" class="num">Moyenne / mois</th><th scope="col">Poste</th><th scope="col">Depuis le</th></tr>
+                      <tr><th scope="col">{{ 'libelle.bpm.act-budget-type.libelle' | texte }}</th><th scope="col">{{ 'libelle.bpm.act-budget-type.rythme' | texte }}</th><th scope="col" class="num">{{ 'libelle.commun.montant' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.act-budget-type.moyenne-mois' | texte }}</th><th scope="col">{{ 'libelle.bpm.act-budget-type.poste' | texte }}</th><th scope="col">{{ 'libelle.bpm.act-budget-type.depuis-le' | texte }}</th></tr>
                     </thead>
                     <tbody>
                       @for (r of rowsOf(dir); track r.id) {
@@ -171,7 +171,7 @@ const toCents = (raw: string) => {
                         <span>Moyenne / mois : <strong class="num" [bpmAmount]="r.averageCents" [bpmFlow]="r.direction">{{ r.averageCents | cents }}</strong></span>
                         @if (isLeaving(r)) {
                           <span class="chip warn">Retirée · dernière échéance le {{ r.endDate! | shortDate }}</span>
-                          <button type="button" class="btn btn-secondary small" (click)="keepLine(r)" [disabled]="busy() || removing() === r.id">Annuler la suppression</button>
+                          <button type="button" class="btn btn-secondary small" (click)="keepLine(r)" [disabled]="busy() || removing() === r.id">{{ 'libelle.bpm.act-budget-type.annuler-la-suppression' | texte }}</button>
                         }
                         @if (confirmRemove() === r.id) {
                           <span class="bm-confirm" role="status">{{ removalNotice(r) }}</span>
@@ -180,11 +180,11 @@ const toCents = (raw: string) => {
                               Retirer aussi la ligne du cycle en cours, y compris ce qui est déjà {{ r.direction === 'income' ? 'reçu' : 'payé' }}</label>
                           }
                           <button type="button" class="btn btn-danger small" (click)="removeLine(r)" [disabled]="removing() === r.id">{{ removing() === r.id ? 'Suppression…' : 'Confirmer la suppression' }}</button>
-                          <button type="button" class="btn btn-secondary small" (click)="confirmRemove.set(null)" [disabled]="removing() === r.id">Garder la ligne</button>
+                          <button type="button" class="btn btn-secondary small" (click)="confirmRemove.set(null)" [disabled]="removing() === r.id">{{ 'libelle.bpm.act-budget-type.garder-la-ligne' | texte }}</button>
                         }
                         @if (r.error) {
                           <span class="bpm-error" role="alert">{{ r.error }}</span>
-                          <button type="button" class="btn btn-secondary small" (click)="resetRow(r.id)">Reprendre la version enregistrée</button>
+                          <button type="button" class="btn btn-secondary small" (click)="resetRow(r.id)">{{ 'libelle.bpm.act-budget-type.reprendre-la-version-enregistree' | texte }}</button>
                         } @else if (isDirty(r)) {
                           <span class="chip warn">modifiée</span>
                         }
@@ -197,7 +197,7 @@ const toCents = (raw: string) => {
                         }
                         @if (isDirty(r)) {
                           <span class="bt-row-actions">
-                            <button type="button" class="btn btn-secondary small" (click)="resetRow(r.id)" [disabled]="busy() || savingRow() === r.id">Annuler</button>
+                            <button type="button" class="btn btn-secondary small" (click)="resetRow(r.id)" [disabled]="busy() || savingRow() === r.id">{{ 'libelle.commun.annuler' | texte }}</button>
                             <button type="button" class="btn btn-primary small" (click)="saveRow(r)" [disabled]="busy() || savingRow() === r.id" [attr.aria-label]="'Enregistrer la ligne ' + r.orig.label">{{ savingRow() === r.id ? 'Enregistrement…' : 'Enregistrer' }}</button>
                           </span>
                         }

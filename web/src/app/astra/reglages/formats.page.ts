@@ -7,6 +7,7 @@ import { estReglee, ListesSystemeSettings } from '../reglage-du-site/listes-syst
 import { ListesSystemeResponse, ListesSystemeService } from '../../core/listes';
 import { chiffresDesListes, EtatDesListes, lireListes } from './listes';
 import { confierRail } from './reglages-rail';
+import { TextePipe } from '../../core/textes';
 
 /** Chiffres de la bande d'en-tête des formats : combien sont réglés ici, et un exemple par style. */
 export function chiffresDesFormats(r: FormatsResponse | null) {
@@ -39,7 +40,7 @@ export function chiffresDesListesSysteme(r: ListesSystemeResponse | null) {
 @Component({
   selector: 'astra-reglages-formats',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormatsSettings, ListesStandardSettings, ListesSystemeSettings],
+  imports: [TextePipe, FormatsSettings, ListesStandardSettings, ListesSystemeSettings],
   template: `
     <div class="astra-page astra-reglages-page">
       @let k = chiffres();
@@ -63,12 +64,12 @@ export function chiffresDesListesSysteme(r: ListesSystemeResponse | null) {
       </section>
       <div class="astra-reglages-colonnes">
         <section class="astra-reglages-colonne" aria-labelledby="colonne-formats">
-          <h2 class="astra-reglages-colonne-titre" id="colonne-formats">Formats des chiffres</h2>
+          <h2 class="astra-reglages-colonne-titre" id="colonne-formats">{{ 'libelle.astra.formats.formats-des-chiffres' | texte }}</h2>
           <astra-formats [intro]="false" />
           <astra-listes-systeme (saved)="lireSysteme()" />
         </section>
         <section class="astra-reglages-colonne" aria-labelledby="colonne-listes">
-          <h2 class="astra-reglages-colonne-titre" id="colonne-listes">Listes du site</h2>
+          <h2 class="astra-reglages-colonne-titre" id="colonne-listes">{{ 'libelle.astra.formats.listes-du-site' | texte }}</h2>
           <astra-listes-standard [intro]="false" (saved)="lire()" />
         </section>
       </div>
@@ -79,7 +80,7 @@ export function chiffresDesListesSysteme(r: ListesSystemeResponse | null) {
       @let l = listes();
       @let s = chiffresSysteme();
       <section class="astra-mod" data-mod="focus" [attr.data-empty]="k.regles || l.regles || s.regles ? null : ''">
-        <h2 class="astra-rail-title">Priorité</h2>
+        <h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2>
         @if (k.regles) {
           <p><b>{{ k.regles }} format(s) réglé(s) ici :</b> {{ k.reglesLabels.join(', ') }}. « Reprendre les formats d’origine » les remet tous.</p>
         }
@@ -94,7 +95,7 @@ export function chiffresDesListesSysteme(r: ListesSystemeResponse | null) {
         }
       </section>
       <section class="astra-mod" data-mod="act">
-        <h2 class="astra-rail-title">Autres actions</h2>
+        <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
         <p>Chaque format se voit aussitôt dans l’aperçu ; l’enregistrement recharge la page pour que tout le site le prenne.</p>
         <p>Une liste système garde ses valeurs (le code en dépend) : seuls leur libellé et leur ordre se règlent, pour tout le site.</p>
         <p>Un poste standard se renomme, s’ajoute ou se retire pour tous les profils. Un poste personnalisé appartient à son profil : il se règle ici seulement comme indispensable ou non.</p>

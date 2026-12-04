@@ -7,6 +7,7 @@ import { Api, ApiError, newRequestKey, toApiError } from '../core/api.service';
 import { COLUMNS, ProjectSummary, TaskStatus, TaskView } from '../core/models';
 import { parseHours } from '../core/format';
 import { FormStatusComponent } from '../projects/workspace-parts';
+import { TextePipe } from '../core/textes';
 
 /**
  * Création et modification d'une tâche, sur le gabarit de la fenêtre d'édition de la référence
@@ -16,7 +17,7 @@ import { FormStatusComponent } from '../projects/workspace-parts';
  */
 @Component({
   selector: 'app-task-form',
-  imports: [ReactiveFormsModule, FormStatusComponent],
+  imports: [TextePipe, ReactiveFormsModule, FormStatusComponent],
   styleUrl: '../projects/entity-editor.page.scss',
   template: `
     <div class="page">
@@ -29,16 +30,16 @@ import { FormStatusComponent } from '../projects/workspace-parts';
           <p class="lead">Une action concrète, son projet éventuel, son temps et ses dates.</p>
         </div>
         <nav class="site-page-tools" aria-label="Retour">
-          <button class="btn btn-secondary" type="button" (click)="cancel()">← Retour</button>
+          <button class="btn btn-secondary" type="button" (click)="cancel()">{{ 'libelle.site.task-form.retour' | texte }}</button>
         </nav>
       </header>
 
       @if (loadError()) {
         <div class="empty-state" role="alert">
           <div class="empty-mark">!</div>
-          <h2>Tâche indisponible</h2>
+          <h2>{{ 'libelle.site.task-form.tache-indisponible' | texte }}</h2>
           <p>{{ loadError() }}</p>
-          <button class="btn btn-secondary" type="button" (click)="cancel()">← Retour</button>
+          <button class="btn btn-secondary" type="button" (click)="cancel()">{{ 'libelle.site.task-form.retour' | texte }}</button>
         </div>
       } @else {
         <section class="entity-editor-panel" [attr.aria-label]="title()">
@@ -77,7 +78,7 @@ import { FormStatusComponent } from '../projects/workspace-parts';
                 <p class="field field-full editor-planning-hint" role="status">{{ planningHint() }}</p>
               }
 
-              <h3 class="editor-section-title">01 · Définir la tâche</h3>
+              <h3 class="editor-section-title">{{ 'libelle.site.task-form.01-definir-la-tache' | texte }}</h3>
               <label class="field field-full"
                 >Intitulé de la tâche <span class="field-requirement">Obligatoire</span>
                 <input formControlName="title" maxlength="200" required aria-describedby="task-hint-title" />
@@ -90,7 +91,7 @@ import { FormStatusComponent } from '../projects/workspace-parts';
                 <textarea formControlName="description" rows="4" placeholder="Contexte, étapes et informations utiles."></textarea>
               </label>
 
-              <h3 class="editor-section-title">02 · Organiser et planifier</h3>
+              <h3 class="editor-section-title">{{ 'libelle.site.task-form.02-organiser-et-planifier' | texte }}</h3>
               <label class="field"
                 >Statut
                 <select formControlName="status">
@@ -132,8 +133,8 @@ import { FormStatusComponent } from '../projects/workspace-parts';
               <div class="editor-conflict" role="alert">
                 <p>Votre saisie est conservée. Vous pouvez relire la version actuelle ou réappliquer votre saisie sur celle-ci.</p>
                 <div class="editor-conflict-actions">
-                  <button type="button" class="btn btn-secondary" (click)="reloadCurrent()">Relire la version actuelle</button>
-                  <button type="button" class="btn btn-secondary" (click)="rebase()">Réappliquer ma saisie</button>
+                  <button type="button" class="btn btn-secondary" (click)="reloadCurrent()">{{ 'libelle.commun.relire-la-version-actuelle' | texte }}</button>
+                  <button type="button" class="btn btn-secondary" (click)="rebase()">{{ 'libelle.commun.reappliquer-ma-saisie' | texte }}</button>
                 </div>
               </div>
             }
@@ -147,7 +148,7 @@ import { FormStatusComponent } from '../projects/workspace-parts';
                 [error]="errorText()"
               />
               <span class="form-spacer"></span>
-              <button class="btn btn-secondary" type="button" (click)="cancel()">Annuler</button>
+              <button class="btn btn-secondary" type="button" (click)="cancel()">{{ 'libelle.commun.annuler' | texte }}</button>
               <button class="btn btn-primary" type="submit" [disabled]="saving()">
                 {{ saving() ? 'Enregistrement…' : id() ? 'Enregistrer' : 'Ajouter la tâche' }}
               </button>

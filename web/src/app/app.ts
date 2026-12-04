@@ -44,6 +44,7 @@ import { REGLAGES_LABEL, REGLAGES_URL, reglagesUrl } from './platform/reglage-du
 import { DroitsReglagesService } from './core/droits-reglages';
 import { ApparenceService, StyleDInterface, STYLES_D_INTERFACE } from './core/apparence';
 import { dateEnClair } from './core/format';
+import { TextePipe } from './core/textes';
 
 /**
  * Coquille du site de référence (`app.ts` de rjsconseil/rjs-forecast, `_shell.scss`, `_zones.scss`) :
@@ -53,7 +54,7 @@ import { dateEnClair } from './core/format';
  */
 @Component({
   selector: 'app-root',
-  imports: [NgComponentOutlet, NavigationLabel, NavigationSurfaceDirective, SectionPageMenu, JourneyBar, RouterOutlet, RouterLink, AccountChipComponent, ResponsiveNavigationDirective, StickyPageHeroDirective, CommandPalette],
+  imports: [TextePipe, NgComponentOutlet, NavigationLabel, NavigationSurfaceDirective, SectionPageMenu, JourneyBar, RouterOutlet, RouterLink, AccountChipComponent, ResponsiveNavigationDirective, StickyPageHeroDirective, CommandPalette],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
 })

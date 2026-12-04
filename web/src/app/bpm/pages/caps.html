@@ -18,7 +18,7 @@
     @if (d(); as v) {
       @if (!centers().length) {
         <section class="caps-board caps-board-empty" data-bpm-frame="form" aria-labelledby="caps-empty-title">
-          <h2 id="caps-empty-title">Aucun cycle à lire</h2>
+          <h2 id="caps-empty-title">{{ 'libelle.bpm.caps.aucun-cycle-a-lire' | texte }}</h2>
           <p>Les plafonds se suivent cycle par cycle : réglez d’abord le début de votre cycle budgétaire.</p>
           <a class="btn btn-secondary" routerLink="/app/reglages/cycle">Régler le cycle</a>
         </section>
@@ -28,7 +28,7 @@
         <section class="caps-board" data-bpm-frame="form" aria-labelledby="caps-board-title">
           <header class="caps-board-head">
             <div>
-              <h2 id="caps-board-title">Postes de dépenses</h2>
+              <h2 id="caps-board-title">{{ 'libelle.bpm.caps.postes-de-depenses' | texte }}</h2>
               <p>{{ periodLabel() }} · {{ centers().length }} postes · consommé = payé + à payer</p>
             </div>
             <ul class="caps-legend" aria-label="Couleur selon la part du plafond consommée">
@@ -71,9 +71,9 @@
 
                       <div class="caps-action">
                         @if (c.capCents === null) {
-                          <button type="button" class="caps-set" (click)="open(c.ref)" [attr.aria-label]="'Fixer un plafond pour ' + c.label">＋ Fixer un plafond</button>
+                          <button type="button" class="caps-set" (click)="open(c.ref)" [attr.aria-label]="'Fixer un plafond pour ' + c.label">{{ 'libelle.bpm.caps.fixer-un-plafond' | texte }}</button>
                         } @else {
-                          <button type="button" class="caps-edit" (click)="open(c.ref)" [attr.aria-label]="'Modifier le plafond de ' + c.label">Modifier</button>
+                          <button type="button" class="caps-edit" (click)="open(c.ref)" [attr.aria-label]="'Modifier le plafond de ' + c.label">{{ 'libelle.commun.modifier' | texte }}</button>
                         }
                       </div>
                     </li>
