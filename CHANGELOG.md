@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : relecture lente sans perte en mémoire, contrôles des seuils et des textes dans la CI — 4 décembre 2026
+
+- Moteur PostgreSQL : une relecture de partition lancée avant une écriture de la même instance ne remplace plus en mémoire l'état écrit depuis (`#storeIfNewer` dans data-manager.mjs). Avant, l'écriture suivante pouvait partir de cet état ancien en portant la bonne révision : des objets manquaient en mémoire (jamais en base). C'était la cause du test « écritures et lectures par partition » instable en CI. Nouveau test qui reproduit la course à coup sûr.
+- CI : `controle:seuils` et `controle:textes` deviennent des étapes visibles (ils passaient déjà par les tests de l'API).
+
 ## Mes cycles (application) : constantes réglables, épargne calculée par la formule — 4 décembre 2026
 
 - Deux constantes de l'application Mes cycles se règlent dans Réglages : `cyclesAnalyses` (nombre de cycles analysés, 12 à l'origine, de 1 à 60) et `tauxVise` (taux d'épargne visé, 20 % à l'origine).
