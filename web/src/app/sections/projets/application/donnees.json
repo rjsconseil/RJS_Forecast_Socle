@@ -1978,6 +1978,28 @@
     }
   },
   "reglages": {
+    "parametres": [
+      {
+        "cle": "echeanceProche",
+        "libelle": "Échéance proche (Pilotage)",
+        "description": "Nombre de jours avant l’échéance d’un projet à partir duquel il passe « À surveiller », et horizon des tâches comptées « à échéance » sur la page Pilotage.",
+        "type": "entier",
+        "defaut": 7,
+        "min": 1,
+        "max": 90,
+        "unite": "jours"
+      },
+      {
+        "cle": "tempsDepasse",
+        "libelle": "Temps passé à surveiller (Pilotage)",
+        "description": "Part du temps prévu (en %) au-delà de laquelle un projet passe « À surveiller » sur la page Pilotage.",
+        "type": "nombre",
+        "defaut": 100,
+        "min": 50,
+        "max": 500,
+        "unite": "%"
+      }
+    ],
     "listes": [
       {
         "cle": "sante",
@@ -2104,6 +2126,30 @@
             "libelle": "Low"
           }
         ]
+      }
+    ],
+    "calculs": [
+      {
+        "cle": "ecartTempsAvancement",
+        "libelle": "Écart temps écoulé / avancement (Pilotage)",
+        "description": "Points d’écart entre la part du temps écoulé (du début à l’échéance du projet) et son avancement. Au-delà du seuil « Retard d’un projet », le projet passe « À surveiller ».",
+        "formule": "pourcentage(ecoule, duree) - avancement",
+        "entrees": {
+          "ecoule": {
+            "libelle": "Jours écoulés depuis le début du projet",
+            "exemple": 26
+          },
+          "duree": {
+            "libelle": "Durée prévue du projet (jours)",
+            "exemple": 59
+          },
+          "avancement": {
+            "libelle": "Avancement du projet (%)",
+            "exemple": 25
+          }
+        },
+        "unite": "%",
+        "decimales": 1
       }
     ]
   }

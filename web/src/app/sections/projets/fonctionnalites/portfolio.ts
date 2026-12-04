@@ -77,9 +77,34 @@ export const localToday = () => new Date().toLocaleDateString('sv-SE');
  */
 export const isWorkProject = (p: ProjectSummary) => p.enrichment?.kind !== 'life';
 
+/**
+ * Réglages du pilotage, déclarés par l'application Mes projets (donnees.json › reglages) et réglés dans Réglages :
+ * `echeanceProcheJours` (paramètre aa.projets.echeanceProche), `tempsDepassePct` (aa.projets.tempsDepasse) et, par
+ * projet, l'écart entre temps écoulé et avancement, évalué par le serveur (calcul aa.projets.ecartTempsAvancement).
+ */
+export interface ReglagesDuPilotage {
+  echeanceProcheJours: number;
+  tempsDepassePct: number;
+  /** Écart en points (temps écoulé − avancement) par projet ; un projet absent n'est pas jugé sur cet écart. */
+  ecarts?: ReadonlyMap<string, number | null>;
+}
+/** Valeurs d'origine des paramètres (celles du donnees.json de Mes projets, vérifiées par un test). */
+export const PILOTAGE_D_ORIGINE: ReglagesDuPilotage = { echeanceProcheJours: 7, tempsDepassePct: 100 };
+
+/** Entrées du calcul de l'écart, pour les projets datés, commencés et pas encore finis. */
+export function entreesDesEcarts(projects: ProjectSummary[], today: string): { id: string; entrees: { ecoule: number; duree: number; avancement: number } }[] {
+  return projects.filter(isWorkProject).flatMap((p) => {
+    const { startDate, dueDate } = p.project;
+    if (!startDate || !dueDate || p.view.status === 'done' || p.view.completionPercent >= 100) return [];
+    const duree = daysBetween(startDate, dueDate);
+    const ecoule = daysBetween(startDate, today);
+    return duree > 0 && ecoule >= 0 ? [{ id: p.project.id, entrees: { ecoule, duree, avancement: p.view.completionPercent } }] : [];
+  });
+}
+
 const isLateTask = (t: TaskView, today: string) => t.task.status !== 'done' && !!t.task.dueDate && t.task.dueDate < today;
 
-function healthOf(p: ProjectSummary, tasks: TaskView[], today: string): { health: Health; reason: string } {
+function healthOf(p: ProjectSummary, tasks: TaskView[], today: string, r: ReglagesDuPilotage): { health: Health; reason: string } {
   const v = p.view;
   if (v.status === 'done') return { health: 'done', reason: 'Toutes les tâches sont terminées.' };
   const due = p.project.dueDate;
@@ -89,27 +114,26 @@ function healthOf(p: ProjectSummary, tasks: TaskView[], today: string): { health
   const blocked = v.countsByStatus.blocked ?? 0;
   const timeUse = v.time.spentToPlannedPercent;
   if (due && v.completionPercent < 100) {
-    const total = p.project.startDate ? daysBetween(p.project.startDate, due) : null;
-    const elapsed = p.project.startDate ? daysBetween(p.project.startDate, today) : null;
-    if (total && total > 0 && elapsed !== null && elapsed >= 0 && elapsed / total * 100 - v.completionPercent > seuils().retardEcart) {
-      return { health: 'watch', reason: `${Math.round(elapsed / total * 100)} % du temps écoulé pour ${v.completionPercent} % d'avancement.` };
+    const ecart = r.ecarts?.get(p.project.id) ?? null;
+    if (ecart !== null && ecart > seuils().retardEcart) {
+      return { health: 'watch', reason: `${Math.round(v.completionPercent + ecart)} % du temps écoulé pour ${v.completionPercent} % d'avancement.` };
     }
-    if (daysBetween(today, due) <= 7) return { health: 'watch', reason: `Échéance dans ${daysBetween(today, due)} j.` };
+    if (daysBetween(today, due) <= r.echeanceProcheJours) return { health: 'watch', reason: `Échéance dans ${daysBetween(today, due)} j.` };
   }
   if (blocked) return { health: 'watch', reason: blocked === 1 ? 'Une tâche est à prioriser.' : `${blocked} tâches sont à prioriser.` };
-  if (timeUse !== null && timeUse > 100) return { health: 'watch', reason: `Temps passé : ${timeUse} % du temps prévu.` };
+  if (timeUse !== null && timeUse > r.tempsDepassePct) return { health: 'watch', reason: `Temps passé : ${timeUse} % du temps prévu.` };
   if (v.status === 'planned' && v.doneCount === 0 && !(v.countsByStatus.doing ?? 0)) return { health: 'idle', reason: 'Aucune tâche commencée.' };
   return { health: 'ok', reason: 'Rien en retard.' };
 }
 
 /** Les lignes du portefeuille, des plus urgentes aux plus calmes. */
-export function portfolio(projects: ProjectSummary[], tasks: TaskView[], today: string): PortfolioRow[] {
+export function portfolio(projects: ProjectSummary[], tasks: TaskView[], today: string, reglages: ReglagesDuPilotage = PILOTAGE_D_ORIGINE): PortfolioRow[] {
   const byProject = new Map<string, TaskView[]>();
   for (const t of tasks) if (t.task.projectId) byProject.set(t.task.projectId, [...(byProject.get(t.task.projectId) ?? []), t]);
   const order: Record<Health, number> = { late: 0, watch: 1, ok: 2, idle: 3, done: 4 };
   return projects.filter(isWorkProject).map((p): PortfolioRow => {
     const own = byProject.get(p.project.id) ?? [];
-    const { health, reason } = healthOf(p, own, today);
+    const { health, reason } = healthOf(p, own, today, reglages);
     const v = p.view;
     return {
       id: p.project.id, title: p.project.title, priority: p.project.priority, priorityLabel: PRIORITY_LABEL[p.project.priority],
@@ -124,11 +148,11 @@ export function portfolio(projects: ProjectSummary[], tasks: TaskView[], today: 
     || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') || a.title.localeCompare(b.title));
 }
 
-export function totals(rows: PortfolioRow[], tasks: TaskView[], today: string): PortfolioTotals {
+export function totals(rows: PortfolioRow[], tasks: TaskView[], today: string, reglages: ReglagesDuPilotage = PILOTAGE_D_ORIGINE): PortfolioTotals {
   const open = rows.filter((r) => r.health !== 'done');
   const projectIds = new Set(rows.map((r) => r.id));
   const mine = tasks.filter((t) => !t.task.projectId || projectIds.has(t.task.projectId));
-  const weekEnd = new Date(Date.parse(today) + 7 * DAY).toISOString().slice(0, 10);
+  const weekEnd = new Date(Date.parse(today) + reglages.echeanceProcheJours * DAY).toISOString().slice(0, 10);
   return {
     projectCount: rows.length,
     activeCount: open.length,

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Api } from '../../../platform/grand-noyau';
+import { Api, ReglagesApplicationsService } from '../../../platform/grand-noyau';
 import { PatrimoineAccueilPage } from './accueil.page';
 
 describe('patrimoine · accueil de l’application autonome (squelette)', () => {
@@ -8,7 +8,9 @@ describe('patrimoine · accueil de l’application autonome (squelette)', () => 
       patrimoine: vi.fn().mockResolvedValue({ patrimoine: { openingStockCents: 1000000, openingDate: '2026-11-01', objectiveCents: 5000000, coreProjectId: 'prj_vie' }, capitalizations: [] }),
       projects: vi.fn().mockResolvedValue([{ project: { id: 'p1', title: 'Apport immobilier', dueDate: '2028-06-30' } }]),
     };
-    TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: api }] });
+    // Les calculs déclarés par l'application sont évalués par le serveur (Réglages › Calculs de base) : simulés ici.
+    const calculer = vi.fn(async () => [40000]);
+    TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: api }, { provide: ReglagesApplicationsService, useValue: { calculer } }] });
     const fixture = TestBed.createComponent(PatrimoineAccueilPage);
     for (let i = 0; i < 6; i++) { fixture.detectChanges(); await fixture.whenStable(); await new Promise((r) => setTimeout(r)); }
     fixture.detectChanges();

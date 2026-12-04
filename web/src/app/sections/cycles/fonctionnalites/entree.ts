@@ -13,7 +13,7 @@ export interface CycleObserve {
   recuCents: number;
   depenseCents: number;
   epargneCents: number;
-  /** Épargne ÷ reçu, en % à une décimale ; null sans entrée. */
+  /** Épargne ÷ reçu, en %, par la formule réglée (calcul aa.cycles.tauxEpargne, voir `avecTauxDEpargne`) ; null sans entrée. */
   tauxEpargnePct: number | null;
   mouvements: number;
 }
@@ -30,9 +30,25 @@ export function entreeCycles(periodes: Period[], operations: Operation[]): Cycle
       const epargneCents = recuCents - depenseCents;
       return {
         cle: p.key, libelle: p.label, debut: p.start, fin: p.end, recuCents, depenseCents, epargneCents,
-        tauxEpargnePct: recuCents ? Math.round((epargneCents / recuCents) * 1000) / 10 : null,
+        tauxEpargnePct: null,
         mouvements: du.length,
       };
     })
     .sort((a, b) => a.debut.localeCompare(b.debut));
+}
+
+/** Évaluation par le serveur des calculs déclarés par l'application (ReglagesApplicationsService.calculer). */
+export type Calculer = (app: string, calculs: { cle: string; entrees: Record<string, number | null> }[]) => Promise<(number | null)[]>;
+
+/** Le taux d'épargne de chaque cycle, par la formule réglée dans Réglages › Calculs de base (une seule demande). */
+export async function avecTauxDEpargne(cycles: CycleObserve[], calculer: Calculer): Promise<CycleObserve[]> {
+  const avecRecu = cycles.filter((c) => c.recuCents !== 0);
+  if (!avecRecu.length) return cycles;
+  try {
+    const v = await calculer('cycles', avecRecu.map((c) => ({ cle: 'tauxEpargne', entrees: { epargne: c.epargneCents / 100, recu: c.recuCents / 100 } })));
+    const taux = new Map(avecRecu.map((c, i) => [c.cle, v[i] ?? null]));
+    return cycles.map((c) => ({ ...c, tauxEpargnePct: taux.get(c.cle) ?? null }));
+  } catch {
+    return cycles;
+  }
 }
