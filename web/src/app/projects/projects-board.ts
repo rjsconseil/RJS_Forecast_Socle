@@ -81,7 +81,7 @@ import { TextePipe } from '../core/textes';
         } @else {
           @if (search().trim()) {
             <p class="board-result-count" role="status">
-              {{ visible().length }} {{ 'libelle.commun.resultat-s-pour' | texte }} {{ search().trim() }} {{ 'libelle.commun.dans-le-filtre-courant' | texte }}
+              {{ 'libelle.commun.resultat-s-pour' | texte: { nombre: visible().length } }} {{ search().trim() }} {{ 'libelle.commun.dans-le-filtre-courant' | texte }}
             </p>
           }
           @if (workspace()?.key === 'project-planning') {

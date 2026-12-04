@@ -36,7 +36,7 @@ export function chiffresDesDroits(d: DroitsDesComptes | null) {
       @let k = chiffres();
       <section class="astra-kpis" [attr.aria-label]="'libelle.astra.droits.droits-sur-les-reglages' | texte" [attr.aria-busy]="!donnees()">
         <div class="astra-kpi-group">
-          <div class="astra-kpi astra-kpi-main"><span>{{ 'libelle.astra.droits.comptes-du-site' | texte }}</span><strong>{{ donnees() ? k.comptes : '—' }}</strong><small>{{ 'libelle.commun.dont' | texte }} {{ k.administrateurs }} {{ 'libelle.astra.droits.administrateur-s' | texte }}</small></div>
+          <div class="astra-kpi astra-kpi-main"><span>{{ 'libelle.astra.droits.comptes-du-site' | texte }}</span><strong>{{ donnees() ? k.comptes : '—' }}</strong><small>{{ 'libelle.commun.dont' | texte }} {{ 'libelle.astra.droits.administrateur-s' | texte: { nombre: k.administrateurs } }}</small></div>
         </div>
         <div class="astra-kpi-group">
           <div class="astra-kpi"><span>{{ 'libelle.astra.droits.avec-un-acces' | texte }}</span><strong>{{ donnees() ? k.avecAcces : '—' }}</strong><small>{{ 'libelle.astra.droits.voient-ou-reglent-au-moins-une-famille' | texte }}</small></div>

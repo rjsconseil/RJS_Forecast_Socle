@@ -54,7 +54,7 @@ export function controleFiltre(c: ControleEcrans | null, recherche: string) {
                   <span class="astra-champ-nature" [attr.data-nature]="c.nature">{{ c.natureLabel }}</span>
                   @if (c.calculs.length) { <small>{{ 'libelle.astra.controle-ecrans.reprend' | texte }} {{ c.calculs.join(', ') }}</small> }
                   @if (c.definitions.length) {
-                    <details class="astra-controle-details"><summary>{{ c.definitions.length }} {{ 'libelle.astra.controle-ecrans.ligne-s-de-code' | texte }}</summary>
+                    <details class="astra-controle-details"><summary>{{ 'libelle.astra.controle-ecrans.ligne-s-de-code' | texte: { nombre: c.definitions.length } }}</summary>
                       <ul>@for (d of c.definitions; track $index) { <li><code>{{ d.expression }}</code><small>{{ d.fichier }}:{{ d.ligne }}</small></li> }</ul>
                     </details>
                   }
@@ -85,14 +85,14 @@ export function controleFiltre(c: ControleEcrans | null, recherche: string) {
             @for (e of f.ecrans; track e.composant) {
               <tr [attr.data-state]="e.calculs ? 'warning' : null">
                 <td>{{ nomEcran(e) }}<small>{{ e.composant }} · {{ e.fichier }}</small>
-                  @if (e.sansFormat) { <small>{{ e.sansFormat }} {{ 'libelle.astra.controle-ecrans.chiffre-s-sans-format-du-site' | texte }} {{ e.detailSansFormat.join(', ') }}</small> }
+                  @if (e.sansFormat) { <small>{{ 'libelle.astra.controle-ecrans.chiffre-s-sans-format-du-site' | texte: { nombre: e.sansFormat } }} {{ e.detailSansFormat.join(', ') }}</small> }
                 </td>
                 <td>{{ e.affichages }}</td>
                 <td>{{ e.registre }}</td>
                 <td>{{ e.bruts }}</td>
                 <td>
                   @if (e.calculs) {
-                    <details class="astra-controle-details"><summary>{{ e.calculs }} {{ 'libelle.astra.controle-ecrans.calcul-s' | texte }}</summary>
+                    <details class="astra-controle-details"><summary>{{ 'libelle.astra.controle-ecrans.calcul-s' | texte: { nombre: e.calculs } }}</summary>
                       <ul>@for (d of e.detailCalculs; track $index) { <li><code>{{ d.expression }}</code><small>{{ d.raison }}</small></li> }</ul>
                     </details>
                   } @else { 0 }

@@ -159,7 +159,7 @@ import { TextePipe } from '../core/textes';
                 <span><small>{{ 'libelle.commun.prevu-2' | texte }}</small><strong>{{ d.view.time | plannedTotal }}</strong></span>
                 <span
                   ><small>{{ 'libelle.site.project-detail.couverture-des-estimations' | texte }}</small
-                  ><strong>{{ d.view.time.estimatedTaskCount }}/{{ d.view.time.taskCount }} {{ 'libelle.commun.tache-s' | texte }}</strong></span
+                  ><strong>{{ d.view.time.estimatedTaskCount }}/{{ 'libelle.commun.tache-s' | texte: { nombre: d.view.time.taskCount } }}</strong></span
                 >
                 <span><small>{{ 'libelle.commun.consomme' | texte }}</small><strong>{{ d.view.time.spentHoursTotal | hours }}</strong></span>
                 @if (d.view.time.spentToPlannedPercent !== null) {

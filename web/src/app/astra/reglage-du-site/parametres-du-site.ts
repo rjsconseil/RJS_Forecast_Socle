@@ -183,7 +183,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 }
                 @case ('navigation.presentation') {
                   @let n = navigation(p.value);
-                  <p class="astra-param-resume">{{ n.portees }} {{ 'libelle.astra.parametres-du-site.portee-s-reglee-s-site-modules-ou-pages' | texte }} {{ n.libelles }} {{ 'libelle.astra.parametres-du-site.libelle-s-de-page-renomme-s' | texte }}</p>
+                  <p class="astra-param-resume">{{ 'libelle.astra.parametres-du-site.portee-s-reglee-s-site-modules-ou-pages' | texte: { nombre: n.portees } }} {{ 'libelle.astra.parametres-du-site.libelle-s-de-page-renomme-s' | texte: { nombre: n.libelles } }}</p>
                   <a routerLink="/navigation">{{ 'libelle.astra.parametres-du-site.ouvrir-le-reglage-de-la-navigation' | texte }}</a>
                 }
                 @case ('jauges') {
@@ -219,7 +219,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 }
                 @case ('palette') {
                   @let pal = $any(draft()[key]) ?? {};
-                  <p class="muted" role="status">{{ changees(pal) }} {{ 'libelle.astra.parametres-du-site.couleur-s-changee-s-sur' | texte }} {{ palette.length }}.</p>
+                  <p class="muted" role="status">{{ 'libelle.astra.parametres-du-site.couleur-s-changee-s-sur' | texte: { nombre: changees(pal) } }} {{ palette.length }}.</p>
                   @for (f of famillesPalette; track f.famille) {
                     <details class="astra-palette-famille">
                       <summary>{{ f.famille }} <small class="muted">· {{ f.couleurs.length }}</small></summary>

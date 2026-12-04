@@ -13,16 +13,19 @@ import { dateHeure } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 
 /** Page de la section Réglages où se règle un paramètre, d'après sa clé. */
-export type PageDuReglage = 'calculs' | 'formats' | 'listes' | 'parametres' | 'vocabulaire' | 'autres';
+export type PageDuReglage = 'calculs' | 'formats' | 'listes' | 'parametres' | 'vocabulaire' | 'textes' | 'autres';
 export const PAGES_DES_REGLAGES: { key: PageDuReglage; label: string }[] = [
   { key: 'calculs', label: 'Calculs de base' },
   { key: 'formats', label: 'Formats' },
   { key: 'listes', label: 'Listes du site' },
   { key: 'parametres', label: 'Paramètres du site' },
   { key: 'vocabulaire', label: 'Vocabulaire' },
+  { key: 'textes', label: 'RJSF Texte Management' },
   { key: 'autres', label: 'Autres réglages' },
 ];
 const LISTES = new Set(['budget.centresStandards', 'bpm.chargesIndispensables']);
+/** Textes de l'interface : réglés dans RJSF Texte Management (fonctionnalité transverse), pas dans le Vocabulaire. */
+const TEXTES = new Set(['vocabulaire.textes']);
 const PARAMETRES = new Set(PARAMETRES_DU_SITE.flatMap((f) => f.keys));
 
 export function pageDuReglage(key: string): PageDuReglage {
@@ -30,6 +33,7 @@ export function pageDuReglage(key: string): PageDuReglage {
   if (key.startsWith('format.')) return 'formats';
   if (LISTES.has(key) || key.startsWith('liste.')) return 'listes';
   if (PARAMETRES.has(key) || key.startsWith('aa.')) return 'parametres';
+  if (key.startsWith('rjsf.') || TEXTES.has(key)) return 'textes';
   if (key.startsWith('vocabulaire.')) return 'vocabulaire';
   return 'autres';
 }
@@ -78,7 +82,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
       @let k = chiffres();
       <section class="astra-kpis" [attr.aria-label]="'libelle.astra.historique.chiffres-de-lhistorique-des-reglages' | texte" [attr.aria-busy]="!journal()">
         <div class="astra-kpi-group">
-          <div class="astra-kpi astra-kpi-main"><span>{{ 'libelle.astra.historique.changements' | texte }}</span><strong>{{ journal() ? k.changements : '—' }}</strong><small>{{ 'libelle.commun.sur' | texte }} {{ k.reglages }} {{ 'libelle.astra.historique.reglage-s' | texte }}</small></div>
+          <div class="astra-kpi astra-kpi-main"><span>{{ 'libelle.astra.historique.changements' | texte }}</span><strong>{{ journal() ? k.changements : '—' }}</strong><small>{{ 'libelle.commun.sur' | texte }} {{ 'libelle.astra.historique.reglage-s' | texte: { nombre: k.reglages } }}</small></div>
         </div>
         <div class="astra-kpi-group">
           <div class="astra-kpi" [attr.data-state]="k.points ? 'set' : 'warning'"><span>{{ 'libelle.astra.historique.points-de-restauration' | texte }}</span><strong>{{ points() ? k.points : '—' }}</strong><small>{{ 'libelle.commun.dont' | texte }} {{ k.manuels }} {{ 'libelle.astra.historique.pris-a-la-main' | texte }}</small></div>
@@ -109,13 +113,13 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
               <div class="astra-calcul-head">
                 <div>
                   <h4 class="astra-param-title">{{ p.label }} @if (p.automatic) { <span class="astra-reglage-soon">{{ 'libelle.astra.historique.automatique' | texte }}</span> } @if (p.imported) { <span class="astra-reglage-soon">{{ 'libelle.astra.historique.importe' | texte }}</span> }</h4>
-                  <p class="astra-calcul-tech">{{ date(p.at) }}@if (p.by) { {{ 'libelle.astra.historique.par-2' | texte }} {{ p.by.label ?? 'un utilisateur' }} } · {{ p.administered }} {{ 'libelle.astra.historique.reglage-s-choisis-ici-sur' | texte }} {{ p.parameters }}</p>
+                  <p class="astra-calcul-tech">{{ date(p.at) }}@if (p.by) { {{ 'libelle.astra.historique.par-2' | texte }} {{ p.by.label ?? 'un utilisateur' }} } · {{ 'libelle.astra.historique.reglage-s-choisis-ici-sur' | texte: { nombre: p.administered } }} {{ p.parameters }}</p>
                 </div>
               </div>
               @if (p.note) { <p class="astra-calcul-desc">{{ p.note }}</p> }
               @if (p.changes.length) {
                 <details class="astra-calcul-where">
-                  <summary>{{ p.changes.length }} {{ 'libelle.astra.historique.reglage-s-ont-change-depuis-ce-point' | texte }}</summary>
+                  <summary>{{ 'libelle.astra.historique.reglage-s-ont-change-depuis-ce-point' | texte: { nombre: p.changes.length } }}</summary>
                   <ul class="astra-historique-changes">
                     @for (c of p.changes; track c.key) {
                       <li><b>{{ c.label }}</b> : {{ valeur(c.from) }} → {{ c.toDefault ? 'valeur d’origine' : valeur(c.to) }}</li>
@@ -138,12 +142,12 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
                     </ul>
                   </details>
                 } @else {
-                  <p class="astra-calcul-desc">{{ 'libelle.astra.historique.garde-aussi-tes-preferences' | texte }}{{ pr.propres }} {{ 'libelle.astra.historique.choisie-s-elles-sont-celles-de-ce-point' | texte }}</p>
+                  <p class="astra-calcul-desc">{{ 'libelle.astra.historique.garde-aussi-tes-preferences' | texte }}{{ 'libelle.astra.historique.choisie-s-elles-sont-celles-de-ce-point' | texte: { nombre: pr.propres } }}</p>
                 }
               }
               <div class="astra-historique-actions">
                 @if (confirmer() === 'restore:' + p.id) {
-                  <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="restaurer(p)">{{ 'libelle.astra.historique.confirmer-remettre' | texte }} {{ aRemettre(p) }} {{ 'libelle.astra.historique.reglage-s' | texte }}</button>
+                  <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="restaurer(p)">{{ 'libelle.astra.historique.confirmer-remettre' | texte }} {{ 'libelle.astra.historique.reglage-s' | texte: { nombre: aRemettre(p) } }}</button>
                   <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="confirmer.set(null)">{{ 'libelle.commun.annuler' | texte }}</button>
                 } @else if (confirmer() === 'delete:' + p.id) {
                   <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="supprimer(p)">{{ 'libelle.astra.historique.confirmer-la-suppression' | texte }}</button>

@@ -22,7 +22,7 @@ export { inRegime, isValidatedCharge, isValidatedRefund, isValidatedMove, projec
 import { countsInCycle, drawsOnPatrimoine, projectAccountingDate, projectFundingSource } from '../budget/api.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
-import { texteDuSite } from '../../socle/textes.mjs';
+import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
 
 const compositionOf = (state, userId) => Object.values(state.bpmCompositions ?? {}).find((c) => c.userId === userId) ?? null;
 const cycleOf = (state, compositionId) => Object.values(state.cycleLinks ?? {}).find((c) => c.bpmCompositionId === compositionId) ?? null;

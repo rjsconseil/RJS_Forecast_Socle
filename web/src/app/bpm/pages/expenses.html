@@ -19,7 +19,7 @@
         <button actions type="button" class="btn btn-secondary" (click)="clearAll()">{{ showsLifeProjects ? 'Réinitialiser la sélection' : 'Effacer les filtres et la recherche' }}</button>
       }
       @if (overCaps().length) {
-        <a actions class="bpm-link" routerLink="/plafonds" [queryParams]="ctx.carry()">{{ 'libelle.bpm.expenses.revoir' | texte }} {{ overCaps().length }} {{ 'libelle.bpm.expenses.plafond-s-depasse-s' | texte }}</a>
+        <a actions class="bpm-link" routerLink="/plafonds" [queryParams]="ctx.carry()">{{ 'libelle.bpm.expenses.revoir' | texte }} {{ 'libelle.bpm.expenses.plafond-s-depasse-s' | texte: { nombre: overCaps().length } }}</a>
       }
 
       <section tools class="expense-filters page-toolbar-search" [attr.role]="showsLifeProjects ? null : 'search'" [attr.aria-label]="showsLifeProjects ? 'Affiner les mouvements' : 'Rechercher et affiner la liste'">
@@ -53,7 +53,7 @@
         <details id="refine-panel" class="expense-advanced-filters" [open]="refineOpen()" (toggle)="refineOpen.set($any($event.target).open)">
           <summary>
             {{ 'libelle.bpm.expenses.affiner-la-liste' | texte }}
-            @if (activeRefine().length) { <span>{{ activeRefine().length }} {{ 'libelle.bpm.expenses.filtre-s-actif-s' | texte }}</span> }
+            @if (activeRefine().length) { <span>{{ 'libelle.bpm.expenses.filtre-s-actif-s' | texte: { nombre: activeRefine().length } }}</span> }
           </summary>
           <div class="expense-filter-fields">
             @if (!showsLifeProjects) { <label>
@@ -184,7 +184,7 @@
                 <span class="expense-overview-kicker">{{ dateBasis() === 'realized' ? 'Règlements sélectionnés par date réelle' : 'Échéances sélectionnées par date prévue' }}</span>
                 <h2 id="expense-overview-title">{{ direction() === 'income' ? 'Où en sont vos entrées ?' : direction() === 'all' ? 'Où en sont vos échéances ?' : 'Où en sont vos dépenses ?' }}</h2>
               </div>
-              <span class="expense-overview-count">{{ r.totals.lineCount }} {{ 'libelle.bpm.expenses.echeance-s-affichee-s-sur' | texte }} {{ r.totals.unfilteredCount }}</span>
+              <span class="expense-overview-count">{{ 'libelle.bpm.expenses.echeance-s-affichee-s-sur' | texte: { nombre: r.totals.lineCount } }} {{ r.totals.unfilteredCount }}</span>
             </header>
             <div class="expense-overview-grid">
               <article class="expense-overview-card" data-status="recorded">
@@ -215,7 +215,7 @@
               }
             </div>
             <p class="expense-overview-note">
-              {{ r.selection }} {{ r.totals.lineCount }} {{ 'libelle.bpm.expenses.ligne-s-sur' | texte }} {{ r.totals.unfilteredCount }}{{ 'libelle.bpm.expenses.du-2' | texte }} {{ r.window.from | shortDate }} {{ 'libelle.commun.au' | texte }} {{ r.window.to | shortDate }} {{ 'libelle.bpm.expenses.inclus' | texte }}
+              {{ r.selection }} {{ 'libelle.bpm.expenses.ligne-s-sur' | texte: { nombre: r.totals.lineCount } }} {{ r.totals.unfilteredCount }}{{ 'libelle.bpm.expenses.du-2' | texte }} {{ r.window.from | shortDate }} {{ 'libelle.commun.au' | texte }} {{ r.window.to | shortDate }} {{ 'libelle.bpm.expenses.inclus' | texte }}
               @if (dateBasis() === 'planned') { {{ 'libelle.bpm.expenses.les-reglements-affiches-peuvent-avoir-eu' | texte }} }
               @if (r.context.scope === 'principal') {
                 <span>{{ 'libelle.bpm.expenses.pour-les-projets-de-la-vie-seuls-les-reg' | texte }}</span>

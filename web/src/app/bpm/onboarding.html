@@ -75,7 +75,7 @@
             </button>
           }
         </div>
-        <p class="filter-summary" role="status">{{ filteredUsers().length }} {{ 'libelle.bpm.onboarding.utilisateur-s-affiche-s' | texte }}</p>
+        <p class="filter-summary" role="status">{{ 'libelle.bpm.onboarding.utilisateur-s-affiche-s' | texte: { nombre: filteredUsers().length } }}</p>
         } @else {
           <h2 id="us-profiles-title">{{ 'libelle.bpm.onboarding.le-profil-et-son-point-de-depart' | texte }}</h2>
         }
@@ -106,7 +106,7 @@
                       <span class="us-chip is-muted">{{ 'libelle.bpm.onboarding.cycle-a-configurer' | texte }}</span>
                     }
                     @if (row.user.entryCount !== undefined) {
-                      <span class="us-chip">{{ row.user.entryCount }} {{ 'libelle.bpm.onboarding.operation-s' | texte }}</span>
+                      <span class="us-chip">{{ 'libelle.bpm.onboarding.operation-s' | texte: { nombre: row.user.entryCount } }}</span>
                     }
                   </span>
                 </div>

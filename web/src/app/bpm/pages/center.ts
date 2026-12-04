@@ -117,7 +117,7 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
             <section class="bm-statement" aria-labelledby="bmd-pending-title" data-ui-pattern="panel">
               <h2 id="bmd-pending-title">{{ isIncome() ? 'Encore attendu' : 'Encore prévu' }} {{ 'libelle.bpm.center.dici-la-fin-de-la-periode' | texte }} <span class="bmd-count">({{ open().length }})</span></h2>
               <p class="bpm-help">
-                {{ open().length }} {{ 'libelle.bpm.center.echeance-s-restant-prevu' | texte }} <span [bpmAmount]="d.center.remainingCents" [bpmFlow]="isIncome() ? 'income' : 'charge'">{{ d.center.remainingCents | cents }}</span>{{ 'libelle.bpm.center.ces-echeances-suivent-leur-date-prevue-l' | texte }}
+                {{ 'libelle.bpm.center.echeance-s-restant-prevu' | texte: { nombre: open().length } }} <span [bpmAmount]="d.center.remainingCents" [bpmFlow]="isIncome() ? 'income' : 'charge'">{{ d.center.remainingCents | cents }}</span>{{ 'libelle.bpm.center.ces-echeances-suivent-leur-date-prevue-l' | texte }}
               </p>
               <ul class="bmd-rest-lines">
                 @for (l of open(); track l.id) {

@@ -1,0 +1,246 @@
+{
+  "$commentaire": "Dictionnaire du socle d’origine (RJSF Texte Management) : les mots qui ont dans le site le sens que RJS_Forecast leur donne. Chaque mot a une clé stable (employée par les phrases à trous : {terme:poste}), un genre (m/f) pour les articles et un pluriel facultatif (sinon règle générale). Réglable dans Réglages › Vocabulaire (paramètre vocabulaire.mots). Lu par le serveur (vocabulaire.mjs) et par le site (core/rjsf-texte). Dictionnaire transverse : les dictionnaires par section viendront après sa stabilisation.",
+  "familles": [
+    "Le projet de vie et ses cycles",
+    "Les dépenses et les postes",
+    "Le patrimoine",
+    "Les projets de la vie",
+    "Le site"
+  ],
+  "mots": [
+    {
+      "cle": "projet-de-vie",
+      "mot": "Projet de vie",
+      "famille": "Le projet de vie et ses cycles",
+      "genre": "m",
+      "definition": "Le seul projet de chaque personne : à la fois son budget et la racine de tout le reste. Il dure autant que l’usage du site.",
+      "refuses": []
+    },
+    {
+      "cle": "cycle",
+      "mot": "Cycle",
+      "famille": "Le projet de vie et ses cycles",
+      "genre": "m",
+      "definition": "La suite des périodes du projet de vie, toutes de même longueur, qui commencent au même jour d’ancrage.",
+      "refuses": []
+    },
+    {
+      "cle": "periode",
+      "mot": "Période",
+      "famille": "Le projet de vie et ses cycles",
+      "genre": "f",
+      "definition": "Un tour du cycle : on y saisit les entrées et les dépenses, puis on la clôture.",
+      "refuses": []
+    },
+    {
+      "cle": "jour-d-ancrage",
+      "mot": "Jour d’ancrage",
+      "famille": "Le projet de vie et ses cycles",
+      "genre": "m",
+      "definition": "Le jour du mois où commence chaque période du cycle.",
+      "refuses": []
+    },
+    {
+      "cle": "echeance",
+      "mot": "Échéance",
+      "famille": "Le projet de vie et ses cycles",
+      "genre": "f",
+      "definition": "Une entrée ou une dépense prévue à une date, pour un montant, avant d’être réglée.",
+      "refuses": []
+    },
+    {
+      "cle": "cloture",
+      "mot": "Clôture",
+      "famille": "Le projet de vie et ses cycles",
+      "genre": "f",
+      "definition": "La fermeture d’une période : son résultat rejoint le patrimoine et son bilan est enregistré. Ce qui est figé à la clôture ne change plus.",
+      "refuses": []
+    },
+    {
+      "cle": "resultat",
+      "mot": "Résultat",
+      "famille": "Le projet de vie et ses cycles",
+      "genre": "m",
+      "definition": "Ce qui reste d’une période : les entrées reçues moins les dépenses payées.",
+      "refuses": []
+    },
+    {
+      "cle": "bilan",
+      "mot": "Bilan",
+      "famille": "Le projet de vie et ses cycles",
+      "genre": "m",
+      "definition": "Le compte rendu d’une période close : ses chiffres, ses faits et ses faits marquants.",
+      "refuses": []
+    },
+    {
+      "cle": "epargne-visee",
+      "mot": "Épargne visée",
+      "famille": "Le projet de vie et ses cycles",
+      "genre": "f",
+      "definition": "Ce que chaque période doit apporter au patrimoine. Un cycle clos se juge sur l’épargne visée figée à sa clôture.",
+      "refuses": []
+    },
+    {
+      "cle": "meteo",
+      "mot": "Météo",
+      "famille": "Le projet de vie et ses cycles",
+      "genre": "f",
+      "definition": "L’état du moment, lu dans les signaux du site : soleil, éclaircies, nuages ou orage.",
+      "refuses": []
+    },
+    {
+      "cle": "entree",
+      "mot": "Entrée",
+      "famille": "Les dépenses et les postes",
+      "genre": "f",
+      "definition": "Un montant qui arrive dans le projet de vie (salaire, remboursement…).",
+      "refuses": []
+    },
+    {
+      "cle": "depense",
+      "mot": "Dépense",
+      "famille": "Les dépenses et les postes",
+      "genre": "f",
+      "definition": "Un montant qui part du projet de vie, rangé dans un poste.",
+      "refuses": []
+    },
+    {
+      "cle": "poste",
+      "mot": "Poste",
+      "famille": "Les dépenses et les postes",
+      "genre": "m",
+      "definition": "Le rangement d’une dépense ou d’une entrée (logement, alimentation, loisirs…). Seul mot employé pour ce rangement.",
+      "refuses": [
+        "centre de coût"
+      ]
+    },
+    {
+      "cle": "plafond",
+      "mot": "Plafond",
+      "famille": "Les dépenses et les postes",
+      "genre": "m",
+      "definition": "Ce qu’un poste peut dépenser sur une période. Jamais bloquant : il colore les jauges.",
+      "refuses": []
+    },
+    {
+      "cle": "indispensable",
+      "mot": "Indispensable",
+      "famille": "Les dépenses et les postes",
+      "genre": "m",
+      "definition": "Une charge que la vie impose (loyer, énergie…), lue à part des charges courantes.",
+      "refuses": []
+    },
+    {
+      "cle": "patrimoine",
+      "mot": "Patrimoine",
+      "famille": "Le patrimoine",
+      "genre": "m",
+      "definition": "Ce que les résultats des périodes ont accumulé, depuis le point de départ.",
+      "refuses": []
+    },
+    {
+      "cle": "point-de-depart",
+      "mot": "Point de départ",
+      "famille": "Le patrimoine",
+      "genre": "m",
+      "definition": "Le patrimoine au premier jour du suivi.",
+      "refuses": []
+    },
+    {
+      "cle": "cap",
+      "mot": "Cap",
+      "famille": "Le patrimoine",
+      "genre": "m",
+      "definition": "Le patrimoine visé, vers lequel il grandit cycle après cycle.",
+      "refuses": []
+    },
+    {
+      "cle": "objectif-date",
+      "mot": "Objectif daté",
+      "famille": "Le patrimoine",
+      "genre": "m",
+      "definition": "Ce que le patrimoine doit permettre, et pour quand (apport, voyage, retraite…).",
+      "refuses": []
+    },
+    {
+      "cle": "preleve",
+      "mot": "Prélevé",
+      "famille": "Le patrimoine",
+      "genre": "m",
+      "definition": "Se dit d’une dépense de projet payée par le patrimoine, hors de tout cycle.",
+      "refuses": []
+    },
+    {
+      "cle": "projet-de-la-vie",
+      "mot": "Projet de la vie",
+      "famille": "Les projets de la vie",
+      "genre": "m",
+      "definition": "Un projet financé par le projet de vie : un voyage, une cuisine, un vélo. Il en fait partie intégrante.",
+      "refuses": []
+    },
+    {
+      "cle": "enveloppe",
+      "mot": "Enveloppe",
+      "famille": "Les projets de la vie",
+      "genre": "f",
+      "definition": "Le montant que le projet de vie attribue à un projet de la vie.",
+      "refuses": []
+    },
+    {
+      "cle": "tache",
+      "mot": "Tâche",
+      "famille": "Les projets de la vie",
+      "genre": "f",
+      "definition": "Un pas d’un projet ; elle peut naître sans projet et être rattachée plus tard.",
+      "refuses": []
+    },
+    {
+      "cle": "part",
+      "mot": "Part",
+      "famille": "Les projets de la vie",
+      "genre": "f",
+      "definition": "Ce qu’une tâche reçoit de l’enveloppe de son projet.",
+      "refuses": []
+    },
+    {
+      "cle": "accord",
+      "mot": "Accord",
+      "famille": "Les projets de la vie",
+      "genre": "m",
+      "definition": "La réponse favorable à une demande de part ou de dépassement. Une tâche n’a qu’un seul accord.",
+      "refuses": []
+    },
+    {
+      "cle": "depassement",
+      "mot": "Dépassement",
+      "famille": "Les projets de la vie",
+      "genre": "m",
+      "definition": "La demande d’un projet qui a besoin de plus que son enveloppe.",
+      "refuses": []
+    },
+    {
+      "cle": "grand-noyau",
+      "mot": "Grand noyau",
+      "famille": "Le site",
+      "genre": "m",
+      "definition": "Les fonctionnalités communes à tout le site : noyau technique et middlewares communs, derrière une interface unique.",
+      "refuses": []
+    },
+    {
+      "cle": "application-autonome",
+      "mot": "Application autonome",
+      "famille": "Le site",
+      "genre": "f",
+      "definition": "L’application d’une section (Mon quotidien, Mes projets…), qui appelle le grand noyau et les fonctionnalités de sa section.",
+      "refuses": []
+    },
+    {
+      "cle": "calcul-de-base",
+      "mot": "Calcul de base",
+      "famille": "Le site",
+      "genre": "m",
+      "definition": "Un calcul nommé du registre, utilisé à l’identique partout où le site affiche ce chiffre.",
+      "refuses": []
+    }
+  ]
+}

@@ -104,7 +104,7 @@
         } @else {
           @if (query().trim()) {
             <p class="board-result-count" role="status">
-              {{ visible().length }} {{ 'libelle.commun.resultat-s-pour' | texte }} {{ query().trim() }} {{ 'libelle.commun.dans-le-filtre-courant' | texte }}
+              {{ 'libelle.commun.resultat-s-pour' | texte: { nombre: visible().length } }} {{ query().trim() }} {{ 'libelle.commun.dans-le-filtre-courant' | texte }}
             </p>
           }
           <form class="task-capture" (submit)="$event.preventDefault(); capture(captureInput)" [attr.aria-label]="'libelle.bpm.tasks.noter-une-tache' | texte">

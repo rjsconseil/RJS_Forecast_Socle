@@ -6,8 +6,8 @@ import { reglesDuSite, relevePilotage } from '../../scripts/controle-pilotage.mj
 test('pilotage : le rangement est lu dans le site, et chaque paramètre se règle dans une page de Réglages', async () => {
   const pageOf = reglesDuSite();
   assert.deepEqual(
-    ['metric.bpm.revenus', 'metric-label.bpm.revenus', 'format.date.style', 'liste.taches.statut', 'budget.centresStandards', 'navigation.presentation', 'couleur.signaux', 'seuil.jauges', 'vocabulaire.mots', 'inconnu.cle'].map(pageOf),
-    ['calculs', 'calculs', 'formats', 'listes', 'listes', 'parametres', 'parametres', 'parametres', 'vocabulaire', 'autres'],
+    ['metric.bpm.revenus', 'metric-label.bpm.revenus', 'format.date.style', 'liste.taches.statut', 'budget.centresStandards', 'navigation.presentation', 'couleur.signaux', 'seuil.jauges', 'vocabulaire.mots', 'vocabulaire.textes', 'rjsf.texte.accordZero', 'inconnu.cle'].map(pageOf),
+    ['calculs', 'calculs', 'formats', 'listes', 'listes', 'parametres', 'parametres', 'parametres', 'vocabulaire', 'textes', 'textes', 'autres'],
   );
   const r = await relevePilotage();
   assert.ok(r.total >= 99);

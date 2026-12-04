@@ -3,13 +3,14 @@ import { ReglagesCadre } from './reglages-rail';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { REGLAGE_DU_SITE_URL, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_ROLE, reglagesUrl, type PageReglages, type PageReglagesSlug } from '../../platform/reglage-du-site';
+import { CATEGORIES_REGLAGES, categorieDe, REGLAGE_DU_SITE_URL, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_ROLE, reglagesUrl, type PageReglages, type PageReglagesSlug } from '../../platform/reglage-du-site';
 import { ReglagesCalculsPage } from './calculs.page';
 import { ReglagesFormatsPage } from './formats.page';
 import { ReglagesParametresPage } from './parametres.page';
 import { ReglagesHistoriquePage } from './historique.page';
 import { ReglagesVocabulairePage } from './vocabulaire.page';
 import { ReglagesDroitsPage } from './droits.page';
+import { ReglagesTextesPage } from './textes.page';
 import { DroitsReglagesService } from '../../core/droits-reglages';
 import { TextePipe } from '../../core/textes';
 
@@ -24,7 +25,7 @@ import { TextePipe } from '../../core/textes';
 @Component({
   selector: 'astra-reglages',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage],
+  imports: [TextePipe, RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage, ReglagesTextesPage],
   providers: [ReglagesCadre],
   host: { 'data-part': 'reglages', 'data-titled': 'true' },
   template: `
@@ -57,7 +58,8 @@ import { TextePipe } from '../../core/textes';
       <nav class="astra-tabs" [attr.aria-label]="'Pages de ' + label">
         <a class="astra-tab-step" [class.is-off]="!prev()" [routerLink]="prev() ? url(prev()!.slug) : null"
            [attr.aria-label]="prev() ? 'Page précédente : ' + prev()!.label : null" [attr.aria-disabled]="!prev() || null" [attr.title]="prev()?.label ?? null"><span data-astra-icon="precedent" aria-hidden="true"></span></a>
-        @for (page of visibles(); track page.slug) {
+        @for (page of visibles(); track page.slug; let i = $index) {
+          @if (nouvelleCategorie(i)) { <span class="astra-tabs-categorie" role="separator" [attr.aria-label]="categories[categorieDe(page)]">{{ categories[categorieDe(page)] }}</span> }
           <a [routerLink]="url(page.slug)" [class.is-current]="page.slug === p.slug" [attr.aria-current]="page.slug === p.slug ? 'page' : null"
             ><span [attr.data-astra-icon]="page.slug" aria-hidden="true"></span>{{ page.label }}</a>
         }
@@ -80,6 +82,7 @@ import { TextePipe } from '../../core/textes';
             @case ('vocabulaire') { <astra-reglages-vocabulaire /> }
             @case ('historique') { <astra-reglages-historique /> }
             @case ('droits') { <astra-reglages-droits /> }
+            @case ('textes') { <astra-reglages-textes /> }
           }
         </fieldset>
       </div>
@@ -108,6 +111,13 @@ export class ReglagesPage {
   protected readonly home = computed(() => reglagesUrl(this.visibles()[0]?.slug ?? 'calculs'));
   protected readonly ancienne = REGLAGE_DU_SITE_URL;
   protected readonly url = reglagesUrl;
+  protected readonly categories = CATEGORIES_REGLAGES;
+  protected readonly categorieDe = categorieDe;
+  /** Vrai devant la première page d'une catégorie autre que le pilotage (les fonctionnalités transverses). */
+  protected nouvelleCategorie(i: number): boolean {
+    const pages = this.visibles();
+    return categorieDe(pages[i]) !== 'pilotage' && (i === 0 || categorieDe(pages[i - 1]) !== categorieDe(pages[i]));
+  }
   protected readonly page = computed(() => REGLAGES_PAGES.find((p) => p.slug === (this.data()['reglage'] as PageReglagesSlug)) ?? REGLAGES_PAGES[0]);
   protected readonly index = computed(() => this.visibles().indexOf(this.page()));
   protected readonly prev = computed<PageReglages | null>(() => (this.index() > 0 ? this.visibles()[this.index() - 1] : null));

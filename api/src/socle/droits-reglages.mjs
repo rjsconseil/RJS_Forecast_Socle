@@ -43,7 +43,7 @@ export function familleDuParametre(key) {
   if (app && APPLICATIONS.has(app)) return `${FAMILLE_APPLICATION_PREFIX}${app}`;
   if (k.startsWith('metric.') || k.startsWith('metric-label.') || k.startsWith('calcul.') || k.startsWith('calcul-source.')) return 'calculs';
   if (k.startsWith('format.') || k.startsWith('liste.') || LISTES_STANDARD.has(k)) return 'formats';
-  if (k.startsWith('vocabulaire.')) return 'vocabulaire';
+  if (k.startsWith('vocabulaire.') || k.startsWith('rjsf.')) return 'vocabulaire';
   return 'parametres';
 }
 

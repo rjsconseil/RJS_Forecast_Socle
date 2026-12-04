@@ -49,6 +49,7 @@
         "recentErrors: () => Promise<RecentError[]>",
         "resetParameter: (key: string, expectedRevision: number) => Promise<{ written: boolean; parameter: EffectiveParameter; }>",
         "restoreSettingsSnapshot: (id: string) => Promise<{ written: boolean; restored: string[]; preferences?: string[]; preferencesAutreProfil?: boolean; ignored: string[]; before: string | null; }>",
+        "rjsfTexte: () => Promise<RjsfTexte>",
         "setDroitsReglages: (userId: string, familles: DroitsReglages, expectedRevision: number) => Promise<{ written: boolean; }>",
         "setParameter: (key: string, body: { value: unknown; expectedRevision: number; note?: string; }) => Promise<{ written: boolean; parameter: EffectiveParameter; }>",
         "settingsJournal: (limit?: number) => Promise<SettingsJournal>",
@@ -183,6 +184,16 @@
         "source: { kind: string; id: string; } | null",
         "updatedAt: string",
         "userId: string"
+      ]
+    },
+    "CasDeSituation": {
+      "type": [
+        "cle: string | null",
+        "quand: string",
+        "reglable: boolean",
+        "texte: string | null",
+        "ton: \"unknown\" | \"ok\" | \"alert\" | \"watch\"",
+        "tonLibelle: string"
       ]
     },
     "cents": {
@@ -653,9 +664,12 @@
     },
     "MotDuSite": {
       "type": [
+        "cle?: string | undefined",
         "definition: string",
         "famille: string",
+        "genre?: \"m\" | \"f\" | undefined",
         "mot: string",
+        "pluriel?: string | undefined",
         "refuses: string[]"
       ]
     },
@@ -845,6 +859,15 @@
         "parametres: Record<string, unknown>"
       ]
     },
+    "RjsfTexte": {
+      "type": [
+        "chiffres: { textes: number; aTrous: number; accords: number; termesEmployes: number; }",
+        "reglages: { key: string; label: string; description: string | null; value: unknown; defaultValue: unknown; revision: number; origin: string; choices?: string[]; choiceLabels?: Record<string, string>; }[]",
+        "situations: SituationDeclaree[]",
+        "termes: TermeEnVigueur[]",
+        "textesDeLInterface: TextesDeLInterface"
+      ]
+    },
     "SECTION_FLOWS": {
       "valeur": "readonly SectionFlow[]"
     },
@@ -1024,6 +1047,18 @@
         "verb: string"
       ]
     },
+    "SituationDeclaree": {
+      "type": [
+        "cas: CasDeSituation[]",
+        "cle: string",
+        "enDur: number",
+        "famille: string",
+        "ou: string",
+        "reglables: number",
+        "source: string",
+        "titre: string"
+      ]
+    },
     "sourceLink": {
       "valeur": "(kind: string, ref: SourceRef | string, applicationId?: string) => SourceLink | null"
     },
@@ -1087,6 +1122,16 @@
         "task: Task"
       ]
     },
+    "TermeEnVigueur": {
+      "type": [
+        "cle: string",
+        "emplois: number",
+        "formes: { le: string; un: string; pluriel: string; }",
+        "genre: \"m\" | \"f\"",
+        "mot: string",
+        "pluriel?: string | undefined"
+      ]
+    },
     "TestUser": {
       "type": [
         "bpmCompositionId: string | null",
@@ -1101,9 +1146,11 @@
     },
     "TexteDeLInterface": {
       "type": [
+        "accords?: number | undefined",
         "cle: string",
         "famille: string",
         "origine: string",
+        "termes?: string[] | undefined",
         "texte: string",
         "valeurs: string[]"
       ]

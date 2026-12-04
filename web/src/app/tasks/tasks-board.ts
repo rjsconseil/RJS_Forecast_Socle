@@ -103,7 +103,7 @@ import { TextePipe } from '../core/textes';
         } @else {
           @if (query().trim()) {
             <p class="board-result-count" role="status">
-              {{ visible().length }} {{ 'libelle.commun.resultat-s-pour' | texte }} {{ query().trim() }} {{ 'libelle.commun.dans-le-filtre-courant' | texte }}
+              {{ 'libelle.commun.resultat-s-pour' | texte: { nombre: visible().length } }} {{ query().trim() }} {{ 'libelle.commun.dans-le-filtre-courant' | texte }}
             </p>
           }
           <p class="board-move-help" id="tasks-board-move-help">

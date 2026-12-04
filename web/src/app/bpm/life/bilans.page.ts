@@ -64,7 +64,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
           <!-- L'historique : choisit le cycle lu, du plus récent au plus ancien. -->
           <nav class="bl-history" aria-labelledby="bl-history-title">
             <h2 id="bl-history-title">{{ 'libelle.bpm.bilans.historique-des-cycles' | texte }}</h2>
-            <p class="bl-muted">{{ l.totals.closedCount }} {{ 'libelle.bpm.bilans.cycle-s-clos' | texte }} {{ l.totals.capitalizedCents | signedCents }} {{ 'libelle.bpm.bilans.verses' | texte }}</p>
+            <p class="bl-muted">{{ 'libelle.bpm.bilans.cycle-s-clos' | texte: { nombre: l.totals.closedCount } }} {{ l.totals.capitalizedCents | signedCents }} {{ 'libelle.bpm.bilans.verses' | texte }}</p>
             <ol>
               @for (s of l.bilans; track s.period.key) {
                 <li>
@@ -101,9 +101,9 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
                 </header>
 
                 <div class="bl-equation">
-                  <div><span>{{ 'bpm.revenus' | chiffre }}</span><strong [bpmAmount]="b.flows.receivedCents" bpmFlow="income">{{ b.flows.receivedCents | cents }}</strong><small>{{ b.flows.receivedCount }} {{ 'libelle.bpm.bilans.entree-s' | texte }}</small></div>
+                  <div><span>{{ 'bpm.revenus' | chiffre }}</span><strong [bpmAmount]="b.flows.receivedCents" bpmFlow="income">{{ b.flows.receivedCents | cents }}</strong><small>{{ 'libelle.bpm.bilans.entree-s' | texte: { nombre: b.flows.receivedCount } }}</small></div>
                   <b aria-hidden="true">−</b>
-                  <div><span>{{ 'bpm.charges' | chiffre }}</span><strong [bpmAmount]="b.flows.spentCents" bpmFlow="expense">{{ b.flows.spentCents | cents }}</strong><small>{{ b.flows.paidCount }} {{ 'libelle.bpm.bilans.reglement-s' | texte }}</small></div>
+                  <div><span>{{ 'bpm.charges' | chiffre }}</span><strong [bpmAmount]="b.flows.spentCents" bpmFlow="expense">{{ b.flows.spentCents | cents }}</strong><small>{{ 'libelle.bpm.bilans.reglement-s' | texte: { nombre: b.flows.paidCount } }}</small></div>
                   <b aria-hidden="true">=</b>
                   <div class="is-result" [attr.data-sign]="(v.result ?? 0) < 0 ? 'negative' : 'positive'">
                     <span>{{ b.status === 'closed' ? 'Résultat versé au patrimoine' : ('bpm.resultatPeriode' | chiffre) }}</span>
@@ -175,7 +175,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
                 <dl class="bl-stats">
                   <div><dt>{{ 'libelle.bpm.bilans.paye-par-le-cycle' | texte }}</dt><dd [bpmAmount]="b.patrimoine.projectsCents" bpmFlow="expense">{{ b.patrimoine.projectsCents | cents }}</dd></div>
                   <div><dt>{{ 'libelle.bpm.bilans.pris-au-patrimoine' | texte }}</dt><dd [bpmAmount]="(b.patrimoine.withdrawnCents ?? 0)" bpmFlow="expense">{{ (b.patrimoine.withdrawnCents ?? 0) | cents }}</dd></div>
-                  <div><dt>{{ 'champ.sharesGrantedCents' | chiffre }}</dt><dd>{{ b.decisions.sharesGranted }}<small>{{ b.decisions.sharesGrantedCents | cents }}@if (b.decisions.sharesRefused) { · {{ b.decisions.sharesRefused }} {{ 'libelle.bpm.bilans.refusee-s' | texte }} }</small></dd></div>
+                  <div><dt>{{ 'champ.sharesGrantedCents' | chiffre }}</dt><dd>{{ b.decisions.sharesGranted }}<small>{{ b.decisions.sharesGrantedCents | cents }}@if (b.decisions.sharesRefused) { · {{ 'libelle.bpm.bilans.refusee-s' | texte: { nombre: b.decisions.sharesRefused } }} }</small></dd></div>
                   <div><dt>{{ 'champ.overrunsApprovedCents' | chiffre }}</dt><dd>{{ b.decisions.overrunsApproved }}<small>{{ b.decisions.overrunsApprovedCents | cents }}</small></dd></div>
                   <div><dt>{{ b.status === 'closed' ? 'Échéances non réglées' : 'Échéances ouvertes' }}</dt><dd>{{ b.status === 'closed' ? b.deadlines.unrealizedCount : b.deadlines.openCount }}</dd></div>
                 </dl>

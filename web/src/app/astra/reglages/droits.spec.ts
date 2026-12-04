@@ -12,7 +12,7 @@ import { chiffresDesDroits, NIVEAUX_LISIBLES } from './droits.page';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const AUCUN: DroitsReglages = { calculs: 'aucun', formats: 'aucun', parametres: 'aucun', vocabulaire: 'aucun', historique: 'aucun' };
-const FAMILLES = REGLAGES_PAGES.filter((p) => !p.administration).map((p) => ({ key: p.slug, label: p.label, page: p.slug }));
+const FAMILLES = REGLAGES_PAGES.filter((p) => !p.administration && !p.famille).map((p) => ({ key: p.slug, label: p.label, page: p.slug }));
 const COMPTES: DroitsDesComptes = {
   familles: FAMILLES as DroitsDesComptes['familles'],
   niveaux: ['aucun', 'voir', 'regler'],
@@ -73,11 +73,13 @@ describe('Réglages › droits par famille', () => {
   it('ne propose que les pages visibles et ouvre en lecture seule une page qu’on peut voir sans la régler', async () => {
     const { service } = configurer({ ...AUCUN, vocabulaire: 'voir', historique: 'regler' }, false);
     await service.charger();
-    expect(service.pagesVisibles().map((p) => p.slug)).toEqual(['vocabulaire', 'historique']);
+    // RJSF Texte Management suit les droits du Vocabulaire (famille « vocabulaire »).
+    expect(service.pagesVisibles().map((p) => p.slug)).toEqual(['vocabulaire', 'historique', 'textes']);
+    expect(service.niveau('textes')).toBe('voir');
     expect(service.niveau('vocabulaire')).toBe('voir');
     expect(service.niveau('droits')).toBe('aucun');
     const { root } = await ouvrir();
-    expect([...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')].map((a) => a.textContent?.trim())).toEqual(['Vocabulaire', 'Historique']);
+    expect([...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')].map((a) => a.textContent?.trim())).toEqual(['Vocabulaire', 'Historique', 'RJSF Texte Management']);
     expect(root.querySelector('.astra-reglages-lecture-note')?.textContent).toContain('Lecture seule');
     expect((root.querySelector('.astra-screen fieldset') as HTMLFieldSetElement).disabled).toBe(true);
   });

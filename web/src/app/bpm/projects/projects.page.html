@@ -13,9 +13,9 @@
             @if (d.life.pendingRequests.length || d.life.billable.length) {
               <button type="button" class="btn btn-primary" (click)="cycleOpen.set(true)">{{ 'libelle.bpm.projects.ouvrir-les-autorisations-et-le-cycle' | texte }}</button>
             } @else if (d.life.taskRequests.length) {
-              <a class="btn btn-primary" routerLink="/projet-de-vie/financement" fragment="project-decisions-title">{{ 'libelle.bpm.projects.accorder-ou-refuser' | texte }} {{ d.life.taskRequests.length }} {{ 'libelle.bpm.projects.demande-s' | texte }}</a>
+              <a class="btn btn-primary" routerLink="/projet-de-vie/financement" fragment="project-decisions-title">{{ 'libelle.bpm.projects.accorder-ou-refuser' | texte }} {{ 'libelle.bpm.projects.demande-s' | texte: { nombre: d.life.taskRequests.length } }}</a>
             } @else if (unfundedCount()) {
-              <a class="btn btn-primary" routerLink="/projet-de-vie/financement">{{ 'libelle.bpm.projects.attribuer' | texte }} {{ unfundedCount() }} {{ 'libelle.bpm.projects.enveloppe-s' | texte }}</a>
+              <a class="btn btn-primary" routerLink="/projet-de-vie/financement">{{ 'libelle.bpm.projects.attribuer' | texte }} {{ 'libelle.bpm.projects.enveloppe-s' | texte: { nombre: unfundedCount() } }}</a>
             } @else {
               <button type="button" class="btn btn-primary" (click)="projectEditor.set('new')">{{ 'libelle.bpm.projects.creer-un-projet-de-la-vie' | texte }}</button>
             }
@@ -132,13 +132,13 @@
         } @else {
           @if (search().trim()) {
             <p class="board-result-count" role="status">
-              {{ visible().length }} {{ 'libelle.commun.resultat-s-pour' | texte }} {{ search().trim() }} {{ 'libelle.commun.dans-le-filtre-courant' | texte }}
+              {{ 'libelle.commun.resultat-s-pour' | texte: { nombre: visible().length } }} {{ search().trim() }} {{ 'libelle.commun.dans-le-filtre-courant' | texte }}
             </p>
           }
           @if (!workspace() || workspace()?.key === 'life-projects') {<h2 id="projects-status-title">{{ 'libelle.bpm.projects.projets-par-statut' | texte }}</h2>}
           @if (workspace()?.key === 'projects-review') {
             <section class="bpm-section" [attr.aria-label]="'libelle.bpm.projects.revue-des-projets' | texte">
-              <header><h2 id="projects-review-title">{{ 'libelle.bpm.projects.prochaine-etape-par-projet' | texte }}</h2><span>{{ reviewProjects().length }} {{ 'libelle.commun.projet-s' | texte }}</span></header>
+              <header><h2 id="projects-review-title">{{ 'libelle.bpm.projects.prochaine-etape-par-projet' | texte }}</h2><span>{{ 'libelle.commun.projet-s' | texte: { nombre: reviewProjects().length } }}</span></header>
               <div class="bpm-table-wrap"><table class="bpm-table"><thead><tr><th scope="col">{{ 'libelle.commun.projet' | texte }}</th><th scope="col">{{ 'libelle.bpm.projects.travail' | texte }}</th><th scope="col">{{ 'libelle.commun.enveloppe' | texte }}</th><th scope="col">{{ 'libelle.bpm.projects.reste-a-consommer' | texte }}</th><th scope="col">{{ 'libelle.bpm.projects.suite-utile' | texte }}</th></tr></thead><tbody>
                 @for (p of reviewProjects(); track p.project.id) {
                   <tr><td><a [routerLink]="['/app/gestion-projet', p.project.id]">{{ p.project.title }}</a><br /><small>{{ p.project.dueDate ? 'Échéance · ' + date(p.project.dueDate) : 'Échéance à définir' }}</small></td>
@@ -215,7 +215,7 @@
                       </div>
                       <p class="project-task-links">
                         <a class="project-task-link" [routerLink]="['/app/gestion-projet', p.project.id, 'taches']" [attr.aria-label]="'Ouvrir les tâches du projet ' + p.project.title">
-                          <span aria-hidden="true">☑</span> {{ 'libelle.bpm.projects.ouvrir-ses' | texte }} {{ p.view.time.taskCount }} {{ 'libelle.commun.tache-s' | texte }}
+                          <span aria-hidden="true">☑</span> {{ 'libelle.bpm.projects.ouvrir-ses' | texte }} {{ 'libelle.commun.tache-s' | texte: { nombre: p.view.time.taskCount } }}
                         </a>
                         <button type="button" class="project-task-link" (click)="projectEditor.set(p.project.id)" [attr.aria-label]="'Modifier le projet ' + p.project.title">{{ 'libelle.commun.modifier' | texte }}</button>
                       </p>

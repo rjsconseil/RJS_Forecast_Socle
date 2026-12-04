@@ -70,7 +70,7 @@
                     <button class="btn btn-secondary filter-reset" type="button" (click)="q.set(''); kind.set(''); loadInventory()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button>
                   }
                 </div>
-                <p class="filter-summary cfg-hint" role="status">{{ inventory().length }} {{ 'libelle.object-management.object-management.objet-s' | texte }}</p>
+                <p class="filter-summary cfg-hint" role="status">{{ 'libelle.object-management.object-management.objet-s' | texte: { nombre: inventory().length } }}</p>
                 <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'libelle.object-management.object-management.inventaire-des-objets' | texte">
                   <table>
                     <thead>
@@ -113,7 +113,7 @@
               <p class="cfg-hint">{{ 'libelle.object-management.object-management.modules-par-niveau-0-transverse-1-noyau' | texte }}</p>
               @for (lvl of modulesByLevel(); track lvl.level) {
                 <section class="cfg-panel" data-ui-pattern="panel" [attr.aria-labelledby]="'om-level-' + lvl.level">
-                  <span class="cfg-number"><span class="adm-level adm-level-{{ lvl.level }}">{{ 'libelle.object-management.object-management.n' | texte }}{{ lvl.level }}</span> · {{ lvl.modules.length }} {{ 'libelle.object-management.object-management.module-s' | texte }}</span>
+                  <span class="cfg-number"><span class="adm-level adm-level-{{ lvl.level }}">{{ 'libelle.object-management.object-management.n' | texte }}{{ lvl.level }}</span> · {{ 'libelle.object-management.object-management.module-s' | texte: { nombre: lvl.modules.length } }}</span>
                   <h2 [id]="'om-level-' + lvl.level">{{ lvl.label }}</h2>
                   <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'Modules — ' + lvl.label">
                     <table>
@@ -144,7 +144,7 @@
                 </section>
               }
               <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="om-kinds-title">
-                <span class="cfg-number">{{ kinds().length }} {{ 'libelle.object-management.object-management.nature-s' | texte }}</span>
+                <span class="cfg-number">{{ 'libelle.object-management.object-management.nature-s' | texte: { nombre: kinds().length } }}</span>
                 <h2 id="om-kinds-title">{{ 'libelle.object-management.object-management.natures-d-objets' | texte }}</h2>
                 <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'libelle.object-management.object-management.natures-d-objets' | texte">
                   <table>
@@ -183,7 +183,7 @@
 
             @case ('relations') {
               <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="om-relations-title">
-                <span class="cfg-number">{{ d.relations.length }} {{ 'libelle.object-management.object-management.relation-s' | texte }}</span>
+                <span class="cfg-number">{{ 'libelle.object-management.object-management.relation-s' | texte: { nombre: d.relations.length } }}</span>
                 <h2 id="om-relations-title">{{ 'libelle.object-management.object-management.relations' | texte }}</h2>
                 <p>{{ 'libelle.object-management.object-management.relations-enregistrees-references-declar' | texte }}</p>
                 <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'libelle.object-management.object-management.relations' | texte">
@@ -220,7 +220,7 @@
               <p class="cfg-hint">{{ 'libelle.object-management.object-management.vues-contribuees-par-les-modules-calcule' | texte }}</p>
               @for (v of views(); track v.name; let vi = $index) {
                 <section class="cfg-panel" data-ui-pattern="panel" [attr.aria-labelledby]="'om-view-' + vi">
-                  <span class="cfg-number">{{ v.rows.length }} {{ 'libelle.object-management.object-management.ligne-s' | texte }}</span>
+                  <span class="cfg-number">{{ 'libelle.object-management.object-management.ligne-s' | texte: { nombre: v.rows.length } }}</span>
                   <h2 [id]="'om-view-' + vi">{{ v.name }}</h2>
                   @if (v.rows.length) {
                     <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'Vue ' + v.name">
@@ -253,7 +253,7 @@
 
             @case ('parameters') {
               <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="om-parameters-title">
-                <span class="cfg-number">{{ d.parameters.length }} {{ 'libelle.object-management.object-management.parametre-s' | texte }}</span>
+                <span class="cfg-number">{{ 'libelle.object-management.object-management.parametre-s' | texte: { nombre: d.parameters.length } }}</span>
                 <h2 id="om-parameters-title">{{ 'libelle.object-management.object-management.parametres-effectifs' | texte }}</h2>
                 <p>{{ 'libelle.object-management.object-management.parametres-effectifs-y-compris-les-formu' | texte }} <code>metric.*</code>{{ 'libelle.object-management.object-management.modification' | texte }} <a routerLink="/admin">{{ 'libelle.commun.administration' | texte }}</a>.</p>
                 <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'libelle.object-management.object-management.parametres-effectifs' | texte">
@@ -283,7 +283,7 @@
 
             @case ('checks') {
               <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="om-checks-title">
-                <span class="cfg-number">{{ d.checks.length }} {{ 'libelle.object-management.object-management.controle-s' | texte }}</span>
+                <span class="cfg-number">{{ 'libelle.object-management.object-management.controle-s' | texte: { nombre: d.checks.length } }}</span>
                 <h2 id="om-checks-title">{{ 'libelle.object-management.object-management.controles' | texte }}</h2>
                 <p>{{ 'libelle.object-management.object-management.integrite-technique-ecart-de-parcours-me' | texte }}</p>
                 <div class="audit-stats">
@@ -295,7 +295,7 @@
               </section>
               @for (g of checksByModule(); track g.module; let ci = $index) {
                 <section class="cfg-panel" data-ui-pattern="panel" [attr.aria-labelledby]="'om-checks-' + ci">
-                  <span class="cfg-number">{{ g.checks.length }} {{ 'libelle.object-management.object-management.regle-s' | texte }}</span>
+                  <span class="cfg-number">{{ 'libelle.object-management.object-management.regle-s' | texte: { nombre: g.checks.length } }}</span>
                   <h2 [id]="'om-checks-' + ci">{{ g.module }}</h2>
                   <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'Contrôles — ' + g.module">
                     <table>
@@ -341,7 +341,7 @@
 
             @case ('receipts') {
               <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="om-receipts-title">
-                <span class="cfg-number">{{ d.creationReceipts.length }} {{ 'libelle.object-management.object-management.demande-s' | texte }}</span>
+                <span class="cfg-number">{{ 'libelle.object-management.object-management.demande-s' | texte: { nombre: d.creationReceipts.length } }}</span>
                 <h2 id="om-receipts-title">{{ 'libelle.object-management.object-management.recus-de-creation' | texte }}</h2>
                 <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'libelle.object-management.object-management.recus-de-creation' | texte">
                   <table>
@@ -378,7 +378,7 @@
 
             @case ('journal') {
               <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="om-journal-title">
-                <span class="cfg-number">{{ journalDesc().length }} {{ 'libelle.object-management.object-management.ecriture-s' | texte }}</span>
+                <span class="cfg-number">{{ 'libelle.object-management.object-management.ecriture-s' | texte: { nombre: journalDesc().length } }}</span>
                 <h2 id="om-journal-title">{{ 'libelle.object-management.object-management.journal' | texte }}</h2>
                 <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'libelle.object-management.object-management.journal' | texte">
                   <table>

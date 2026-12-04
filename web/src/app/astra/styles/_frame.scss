@@ -92,6 +92,11 @@
     border: 1px solid var(--bpm-line); border-radius: 0 0 var(--a-radius) var(--a-radius);
     &::-webkit-scrollbar { display: none; }
   }
+  // Réglages : l'intitulé d'une catégorie de pages (les fonctionnalités transverses) entre deux onglets.
+  .astra-titlebar .astra-tabs .astra-tabs-categorie {
+    flex: none; margin-left: 10px; padding: 0 8px 0 12px; border-left: 1px solid var(--bpm-line);
+    font: 650 10px/1.2 var(--font-sans); color: var(--bpm-muted); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap;
+  }
   .astra-titlebar:not(:has(.astra-titlebar-title)) { grid-template-areas: 'tools tools' 'tabs tabs'; }
   .astra-titlebar:not(:has(.astra-titlebar-title)) .astra-tools { justify-content: flex-end; border-left: 1px solid var(--bpm-line); border-radius: var(--a-radius) var(--a-radius) 0 0; }
 

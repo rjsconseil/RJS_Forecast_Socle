@@ -21,6 +21,7 @@ import { chiffresDesParametres } from './parametres.page';
 import { chiffresDeLHistorique, JOURNAL_PREMIERE_LECTURE, nomDuFichierExport, pageDuReglage, valeurLisible } from './historique.page';
 import { controleFiltre, nomDeLEcran } from './controle-ecrans';
 import { chiffresDuVocabulaire, listeSaisie, motsParFamille, textesParFamille, verbesFiltres } from './vocabulaire.page';
+import { chiffresDuTexte, ESSAI_D_ORIGINE } from './textes.page';
 
 const evaluation = (value: number | null) => ({ key: 'k', label: 'k', status: 'ok', value, unit: 'eur', decimals: 2, description: null, module: 'bpm', unavailableReason: null, explanation: '', formula: 'x', inputs: [], period: null,
   parameter: { key: 'metric.k', revision: 0, origin: 'défaut du code', updatedAt: null, isDefault: true } });
@@ -67,7 +68,7 @@ const POINTS = [
 describe('section Réglages', () => {
   it('est une section technique REG, hors des cinq sections du site', () => {
     expect(SITE_SECTIONS.map((s) => s.key)).not.toContain('reglages');
-    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Vocabulaire', 'Historique', 'Droits']);
+    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Vocabulaire', 'Historique', 'Droits', 'RJSF Texte Management']);
     expect(reglagesUrl('formats')).toBe('/bpm-astra/reglages/formats');
   });
 
@@ -135,6 +136,24 @@ const VOC = {
     parameter: { key: 'vocabulaire.textes', label: 'Textes de l’interface', description: null, revision: 4, origin: 'administration' },
   },
 };
+const RJSF = {
+  termes: [
+    { cle: 'poste', mot: 'Poste', genre: 'm' as const, formes: { le: 'le poste', un: 'un poste', pluriel: 'postes' }, emplois: 0 },
+    { cle: 'echeance', mot: 'Échéance', genre: 'f' as const, formes: { le: 'l’échéance', un: 'une échéance', pluriel: 'échéances' }, emplois: 2 },
+  ],
+  situations: [
+    { cle: 'sante.projets', famille: 'Santé du projet de vie', titre: 'Volet « Projets de la vie »', ou: 'Gestion du projet de vie', source: 'api/src/modules/bpm/life.mjs', reglables: 1, enDur: 1,
+      cas: [
+        { quand: 'Des décisions attendent.', ton: 'alert' as const, tonLibelle: 'Alerte', cle: 'message.sante.projets.decisions', texte: '2 décisions attendues.', reglable: true },
+        { quand: 'Des postes dépassent.', ton: 'alert' as const, tonLibelle: 'Alerte', cle: null, texte: 'N poste(s) au-delà.', reglable: false },
+        { quand: 'Rien de tout cela.', ton: 'ok' as const, tonLibelle: 'En règle', cle: null, texte: null, reglable: false },
+      ] },
+  ],
+  chiffres: { textes: 2, aTrous: 1, accords: 1, termesEmployes: 1 },
+  reglages: [{ key: 'rjsf.texte.accordZero', label: 'Accord du zéro', description: 'Singulier ou pluriel.', value: 'singulier', defaultValue: 'singulier', revision: 0, origin: 'défaut du code',
+    choices: ['singulier', 'pluriel'], choiceLabels: { singulier: 'Singulier', pluriel: 'Pluriel' } }],
+  textesDeLInterface: VOC.textesDeLInterface,
+};
 async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
   const api = {
     calculsDeBase: vi.fn(async () => ({ period: { key: '2026-11', label: 'Novembre 2026' }, calculs: CALCULS, functions: [], references: [] })),
@@ -151,6 +170,7 @@ async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
     restoreSettingsSnapshot: vi.fn(async () => ({ written: true, restored: ['format.pourcentage.decimales'], ignored: [], before: 'rst_3' })),
     deleteSettingsSnapshot: vi.fn(async () => ({ written: true, deleted: 'rst_1' })),
     vocabulaire: vi.fn(async () => structuredClone(VOC)),
+    rjsfTexte: vi.fn(async () => structuredClone(RJSF)),
     ...autres,
   };
   TestBed.configureTestingModule({
@@ -180,7 +200,7 @@ describe('cadre des pages Réglages', () => {
     expect(root.querySelector('h1')?.textContent).toBe('Calculs de base');
     expect(root.querySelector('.astra-part-band b')?.textContent).toBe('Réglages');
     const tabs = [...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')];
-    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Vocabulaire', 'Historique', 'Droits']);
+    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Vocabulaire', 'Historique', 'Droits', 'RJSF Texte Management']);
     expect(tabs[0].getAttribute('aria-current')).toBe('page');
     expect(root.querySelector('.astra-tab-step.is-off')).not.toBeNull();
     const kpis = [...root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim());
@@ -189,7 +209,7 @@ describe('cadre des pages Réglages', () => {
     expect(kpis[7]).toMatch(/^75\s?%$/);
     expect(root.querySelectorAll('astra-calcul-de-base').length).toBe(3);
     const rail = root.querySelector('.astra-rail') as HTMLElement;
-    expect(rail.querySelector('[data-mod="focus"]')?.textContent).toContain('1 calcul(s) inconnu(s)');
+    expect(rail.querySelector('[data-mod="focus"]')?.textContent).toContain('1 calcul inconnu');
     const search = rail.querySelector('#calculs-recherche') as HTMLInputElement;
     search.value = 'epargne';
     search.dispatchEvent(new Event('input'));
@@ -218,7 +238,7 @@ describe('cadre des pages Réglages', () => {
     expect(rows[0].querySelector('details')?.textContent).toContain('total()');
     expect(rows[1].textContent).toContain('sans format du site : r.completion');
     expect(root.querySelector('table[aria-label="Dictionnaire des champs"] tbody tr')?.textContent).toContain('2 écrans');
-    expect(root.querySelector('.astra-rail [data-mod="focus"]')?.textContent).toContain('1 chiffre(s) calculé(s) à l’écran');
+    expect(root.querySelector('.astra-rail [data-mod="focus"]')?.textContent).toContain('1 chiffre calculé à l’écran');
     const search = root.querySelector('#calculs-recherche') as HTMLInputElement;
     search.value = 'bilans';
     search.dispatchEvent(new Event('input'));
@@ -242,7 +262,7 @@ describe('cadre des pages Réglages', () => {
     const { root } = await ouvrir('parametres');
     expect(root.querySelector('h1')?.textContent).toBe('Paramètres du site');
     expect([...root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim())).toEqual(['2', '1', '1', '0']);
-    expect(root.querySelector('.astra-rail [data-mod="focus"]')?.textContent).toContain('1 paramètre(s) réglé(s) ici');
+    expect(root.querySelector('.astra-rail [data-mod="focus"]')?.textContent).toContain('1 paramètre réglé ici');
     expect(root.querySelector('.astra-tab-step:not(.is-off)')).not.toBeNull();
   });
 
@@ -253,9 +273,9 @@ describe('cadre des pages Réglages', () => {
     expect(root.querySelector('.astra-reglages-colonnes astra-formats')).not.toBeNull();
     expect(root.querySelector('.astra-reglages-colonnes astra-listes-standard')).not.toBeNull();
     expect([...root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim()).slice(-4)).toEqual(['1', '0', '0', '2']);
-    expect(root.querySelector('.astra-kpi-main small')?.textContent).toContain('1 liste(s)');
+    expect(root.querySelector('.astra-kpi-main small')?.textContent).toContain('1 liste');
     expect(root.querySelector('.astra-reglages-colonnes astra-listes-systeme')).not.toBeNull();
-    expect(root.querySelector('.astra-rail [data-mod="focus"]')?.textContent).toContain('liste(s) système réglée(s)');
+    expect(root.querySelector('.astra-rail [data-mod="focus"]')?.textContent).toContain('1 liste système réglée');
   });
 
   it('Listes système : chaque liste se lit sur une ligne, se modifie (libellé, ordre) et se reprend à l’origine', async () => {
@@ -297,8 +317,8 @@ describe('cadre des pages Réglages', () => {
     const colonnes = [...root.querySelectorAll('astra-parametres-du-site .astra-reglages-colonne')];
     expect(colonnes.length).toBe(2);
     expect(colonnes[0].textContent).toContain('Profils');
-    expect(colonnes[1].textContent).toContain('2 portée(s) réglée(s)');
-    expect(colonnes[1].textContent).toContain('2 libellé(s) de page renommé(s)');
+    expect(colonnes[1].textContent).toContain('2 portées réglées');
+    expect(colonnes[1].textContent).toContain('2 libellés de page renommés');
     expect(colonnes[1].querySelector('button')).toBeNull();
   });
 
@@ -557,9 +577,51 @@ describe('Réglages › Vocabulaire', () => {
     expect([...root.querySelectorAll('button')].some((b) => b.textContent?.includes('Reprendre les verbes d’origine'))).toBe(true);
   });
 
+  it('renvoie le réglage des textes de l’interface vers RJSF Texte Management', async () => {
+    const { root } = await ouvrir('vocabulaire');
+    expect(root.querySelector('.astra-reglages-textes')).toBeNull();
+    expect(root.querySelector('.astra-vocabulaire-vers-textes a')?.getAttribute('href')).toBe('/bpm-astra/reglages/textes');
+  });
+});
+
+describe('Réglages › RJSF Texte Management', () => {
+  it('compte les textes, les phrases à trous, les termes et les situations', () => {
+    expect(chiffresDuTexte(RJSF as never)).toMatchObject({ textes: 2, modifies: 1, aTrous: 1, accords: 1, termes: 2, termesEmployes: 1, situations: 1, cas: 3, reglables: 1, enDur: 1 });
+    expect(chiffresDuTexte(null)).toMatchObject({ textes: 0, situations: 0 });
+    expect(ESSAI_D_ORIGINE).toContain('{terme:poste|#nombre}');
+  });
+
+  it('range la page parmi les fonctionnalités transverses, compose l’essai et montre dictionnaire et situations', async () => {
+    const { root, fixture } = await ouvrir('textes');
+    expect(root.querySelector('h1')?.textContent).toBe('RJSF Texte Management');
+    expect(root.querySelector('.astra-tabs-categorie')?.textContent).toBe('Fonctionnalités transverses');
+    // L'essai est composé par le moteur commun au serveur : accord, terme accordé, article selon le genre.
+    expect(root.querySelector('.astra-rjsf-rendu')?.textContent).toContain('3 postes sans plafond. L’échéance suivante attend un accord.');
+    const nombre = root.querySelector<HTMLInputElement>('#rjsf-nombre')!;
+    nombre.value = '1';
+    nombre.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(root.querySelector('.astra-rjsf-rendu')?.textContent).toContain('1 poste sans plafond.');
+    expect(root.querySelector('[data-terme="echeance"]')?.textContent).toContain('l’échéance');
+    const situation = root.querySelector('[data-situation="sante.projets"]')!;
+    expect(situation.querySelector('summary')?.textContent).toContain('3 cas, dont 1 phrase écrite dans le code');
+    expect(situation.querySelectorAll('.astra-rjsf-en-dur').length).toBe(1);
+  });
+
+  it('enregistre l’accord du zéro et recharge les textes du site', async () => {
+    const setParameter = vi.fn(async () => ({}));
+    const { root, fixture } = await ouvrir('textes', { setParameter });
+    const select = root.querySelector<HTMLSelectElement>('#rjsf-rjsf\\.texte\\.accordZero')!;
+    select.value = 'pluriel';
+    select.dispatchEvent(new Event('change'));
+    [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Enregistrer le réglage'))!.click();
+    await fixture.whenStable();
+    expect(setParameter).toHaveBeenCalledWith('rjsf.texte.accordZero', { value: 'pluriel', expectedRevision: 0 });
+  });
+
   it('règle un texte de l’interface et montre son texte d’origine', async () => {
     const setParameter = vi.fn(async () => ({}));
-    const { root, fixture } = await ouvrir('vocabulaire', { setParameter });
+    const { root, fixture } = await ouvrir('textes', { setParameter });
     const section = root.querySelector('.astra-reglages-textes')!;
     expect(section.querySelector('#titre-textes')?.textContent).toBe('Textes de l’interface');
     // Les familles sont repliées : leurs textes ne s'affichent qu'une fois dépliées.

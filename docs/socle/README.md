@@ -27,6 +27,9 @@ Mes projets en sera la première source). Elle est alors documentée ici avec so
 | Limites | Ce qu'elle ne fait pas, volontairement |
 | Preuves | Tests qui la couvrent |
 
+## Méta-fonctionnalités transverses (section Réglages)
+- [RJSF Texte Management](rjsf-texte-management.md) : le moteur qui écrit les phrases du site (phrases à trous, dictionnaire du socle, accords, situations). Règles pour qui code incluses.
+
 ## Catalogue (à remplir)
 1. Objets et registre des natures
 2. Utilisateurs, contexte et partitions

@@ -10,7 +10,7 @@ import { plural } from './format.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { centsInsecables } from '../../socle/format-chiffres.mjs';
 import { agregat } from '../../socle/calc/catalogue/index.mjs';
-import { texteDuSite } from '../../socle/textes.mjs';
+import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
 
 /** Noms des temps : liste système « Temps de la météo » (Réglages › Formats et listes), lus à chaque emploi. */
 const TEMPS = listeSysteme('meteo.temps');

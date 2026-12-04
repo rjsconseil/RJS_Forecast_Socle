@@ -4,47 +4,24 @@
 // Les valeurs d'origine reprennent le lore (docs/LORE-BPM.md) et les règles validées par Roosevelt (1/12/2026).
 // Les mots refusés d'un mot (au singulier comme au pluriel) et les verbes écartés sont contrôlés dans les sources
 // par `npm run vocabulaire`.
+import { readFileSync } from 'node:fs';
 import { fail } from './errors.mjs';
+import { cleDeMot } from './rjsf-texte/moteur.mjs';
 
 export const MOTS_PARAMETER = 'vocabulaire.mots';
 export const VERBES_PARAMETER = 'vocabulaire.verbes';
 
+// Le dictionnaire du socle d'origine (mots, clés stables, genres) est une donnée de RJSF Texte Management :
+// api/src/socle/rjsf-texte/dictionnaire-du-socle.json, lu aussi par le site. Les valeurs d'origine reprennent le lore
+// (docs/LORE-BPM.md) et les règles validées par Roosevelt (1/12/2026).
+const DICTIONNAIRE = JSON.parse(readFileSync(new URL('./rjsf-texte/dictionnaire-du-socle.json', import.meta.url), 'utf8'));
+
 /** Familles des mots, dans l'ordre de la page (colonne de gauche). */
-export const FAMILLES_DE_MOTS = ['Le projet de vie et ses cycles', 'Les dépenses et les postes', 'Le patrimoine', 'Les projets de la vie', 'Le site'];
+export const FAMILLES_DE_MOTS = DICTIONNAIRE.familles;
 
-const mot = (famille, motLu, definition, refuses = []) => ({ mot: motLu, famille, definition, refuses });
-
-export const MOTS_ORIGINE = [
-  mot(FAMILLES_DE_MOTS[0], 'Projet de vie', 'Le seul projet de chaque personne : à la fois son budget et la racine de tout le reste. Il dure autant que l’usage du site.'),
-  mot(FAMILLES_DE_MOTS[0], 'Cycle', 'La suite des périodes du projet de vie, toutes de même longueur, qui commencent au même jour d’ancrage.'),
-  mot(FAMILLES_DE_MOTS[0], 'Période', 'Un tour du cycle : on y saisit les entrées et les dépenses, puis on la clôture.'),
-  mot(FAMILLES_DE_MOTS[0], 'Jour d’ancrage', 'Le jour du mois où commence chaque période du cycle.'),
-  mot(FAMILLES_DE_MOTS[0], 'Échéance', 'Une entrée ou une dépense prévue à une date, pour un montant, avant d’être réglée.'),
-  mot(FAMILLES_DE_MOTS[0], 'Clôture', 'La fermeture d’une période : son résultat rejoint le patrimoine et son bilan est enregistré. Ce qui est figé à la clôture ne change plus.'),
-  mot(FAMILLES_DE_MOTS[0], 'Résultat', 'Ce qui reste d’une période : les entrées reçues moins les dépenses payées.'),
-  mot(FAMILLES_DE_MOTS[0], 'Bilan', 'Le compte rendu d’une période close : ses chiffres, ses faits et ses faits marquants.'),
-  mot(FAMILLES_DE_MOTS[0], 'Épargne visée', 'Ce que chaque période doit apporter au patrimoine. Un cycle clos se juge sur l’épargne visée figée à sa clôture.'),
-  mot(FAMILLES_DE_MOTS[0], 'Météo', 'L’état du moment, lu dans les signaux du site : soleil, éclaircies, nuages ou orage.'),
-  mot(FAMILLES_DE_MOTS[1], 'Entrée', 'Un montant qui arrive dans le projet de vie (salaire, remboursement…).'),
-  mot(FAMILLES_DE_MOTS[1], 'Dépense', 'Un montant qui part du projet de vie, rangé dans un poste.'),
-  mot(FAMILLES_DE_MOTS[1], 'Poste', 'Le rangement d’une dépense ou d’une entrée (logement, alimentation, loisirs…). Seul mot employé pour ce rangement.', ['centre de coût']),
-  mot(FAMILLES_DE_MOTS[1], 'Plafond', 'Ce qu’un poste peut dépenser sur une période. Jamais bloquant : il colore les jauges.'),
-  mot(FAMILLES_DE_MOTS[1], 'Indispensable', 'Une charge que la vie impose (loyer, énergie…), lue à part des charges courantes.'),
-  mot(FAMILLES_DE_MOTS[2], 'Patrimoine', 'Ce que les résultats des périodes ont accumulé, depuis le point de départ.'),
-  mot(FAMILLES_DE_MOTS[2], 'Point de départ', 'Le patrimoine au premier jour du suivi.'),
-  mot(FAMILLES_DE_MOTS[2], 'Cap', 'Le patrimoine visé, vers lequel il grandit cycle après cycle.'),
-  mot(FAMILLES_DE_MOTS[2], 'Objectif daté', 'Ce que le patrimoine doit permettre, et pour quand (apport, voyage, retraite…).'),
-  mot(FAMILLES_DE_MOTS[2], 'Prélevé', 'Se dit d’une dépense de projet payée par le patrimoine, hors de tout cycle.'),
-  mot(FAMILLES_DE_MOTS[3], 'Projet de la vie', 'Un projet financé par le projet de vie : un voyage, une cuisine, un vélo. Il en fait partie intégrante.'),
-  mot(FAMILLES_DE_MOTS[3], 'Enveloppe', 'Le montant que le projet de vie attribue à un projet de la vie.'),
-  mot(FAMILLES_DE_MOTS[3], 'Tâche', 'Un pas d’un projet ; elle peut naître sans projet et être rattachée plus tard.'),
-  mot(FAMILLES_DE_MOTS[3], 'Part', 'Ce qu’une tâche reçoit de l’enveloppe de son projet.'),
-  mot(FAMILLES_DE_MOTS[3], 'Accord', 'La réponse favorable à une demande de part ou de dépassement. Une tâche n’a qu’un seul accord.'),
-  mot(FAMILLES_DE_MOTS[3], 'Dépassement', 'La demande d’un projet qui a besoin de plus que son enveloppe.'),
-  mot(FAMILLES_DE_MOTS[4], 'Grand noyau', 'Les fonctionnalités communes à tout le site : noyau technique et middlewares communs, derrière une interface unique.'),
-  mot(FAMILLES_DE_MOTS[4], 'Application autonome', 'L’application d’une section (Mon quotidien, Mes projets…), qui appelle le grand noyau et les fonctionnalités de sa section.'),
-  mot(FAMILLES_DE_MOTS[4], 'Calcul de base', 'Un calcul nommé du registre, utilisé à l’identique partout où le site affiche ce chiffre.'),
-];
+/** Mots d'origine : chacun a une clé stable (`cle`, employée par les phrases à trous `{terme:poste}`), un genre (m/f)
+ * et un pluriel facultatif : le mot peut être renommé sans casser les phrases. */
+export const MOTS_ORIGINE = DICTIONNAIRE.mots.map(({ cle, mot, famille, definition, refuses, genre, pluriel }) => ({ cle, mot, famille, definition, refuses: refuses ?? [], genre, ...(pluriel ? { pluriel } : {}) }));
 
 const verbe = (verbeLu, sens, ecartes = []) => ({ verbe: verbeLu, sens, ecartes });
 
@@ -71,10 +48,43 @@ const texte = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.leng
 const textes = (v, max) => Array.isArray(v) && v.length <= 20 && v.every((x) => texte(x, max));
 const plie = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
+const CLE = /^[a-z][a-z0-9-]{0,59}$/;
+
+/** Clé stable d'un mot : la sienne, sinon celle du mot d'origine de même nom, sinon tirée de son nom (réglages anciens). */
+const ORIGINE_PAR_NOM = new Map(MOTS_ORIGINE.map((m) => [cleDeMot(m.mot), m]));
+export function cleDuMot(m) {
+  return m.cle ?? ORIGINE_PAR_NOM.get(cleDeMot(m.mot))?.cle ?? cleDeMot(m.mot);
+}
+
+/** Les mots complétés de leur clé et de leur genre (un réglage antérieur aux phrases à trous n'en avait pas). */
+export function motsComplets(mots) {
+  return mots.map((m) => {
+    const cle = cleDuMot(m);
+    return { ...m, cle, genre: m.genre ?? ORIGINE_PAR_NOM.get(cle)?.genre ?? 'm' };
+  });
+}
+
+/** Clés des termes que les phrases d'origine du catalogue emploient : ces mots ne peuvent pas être retirés. */
+let termesEmployes = () => new Set();
+export function declarerTermesEmployes(fn) {
+  termesEmployes = fn;
+}
+
 export function validateMots(v) {
   const ok = Array.isArray(v) && v.length >= 1 && v.length <= 200
-    && v.every((m) => m && typeof m === 'object' && texte(m.mot, 60) && texte(m.definition, 400) && FAMILLES_DE_MOTS.includes(m.famille) && textes(m.refuses ?? [], 60));
-  if (!ok) fail('VALIDATION', 'Vocabulaire : chaque mot a un nom (60 caractères au plus), une famille connue, une définition (400 au plus) et des mots refusés facultatifs.', { field: 'value' });
+    && v.every((m) => m && typeof m === 'object' && texte(m.mot, 60) && texte(m.definition, 400) && FAMILLES_DE_MOTS.includes(m.famille) && textes(m.refuses ?? [], 60)
+      && (m.cle === undefined || (typeof m.cle === 'string' && CLE.test(m.cle)))
+      && (m.genre === undefined || m.genre === 'm' || m.genre === 'f')
+      && (m.pluriel === undefined || m.pluriel === '' || texte(m.pluriel, 60)));
+  if (!ok) fail('VALIDATION', 'Vocabulaire : chaque mot a un nom (60 caractères au plus), une famille connue, une définition (400 au plus), des mots refusés facultatifs, un genre (m ou f) et un pluriel facultatifs.', { field: 'value' });
+  const cles = new Set();
+  for (const m of motsComplets(v)) {
+    if (cles.has(m.cle)) fail('VALIDATION', `Vocabulaire : la clé « ${m.cle} » figure deux fois.`, { field: 'value' });
+    cles.add(m.cle);
+  }
+  for (const cle of termesEmployes()) {
+    if (!cles.has(cle)) fail('VALIDATION', `Vocabulaire : le terme « ${cle} » est employé par des phrases du site (RJSF Texte Management) : il peut être renommé, pas retiré.`, { field: 'value', cle });
+  }
   const vus = new Set();
   for (const m of v) {
     if (vus.has(plie(m.mot))) fail('VALIDATION', `Vocabulaire : le mot « ${m.mot} » figure deux fois.`, { field: 'value' });
@@ -115,7 +125,7 @@ export function vocabulaireOf(parameters, state) {
   const rows = [p(MOTS_PARAMETER), p(VERBES_PARAMETER)];
   return {
     familles: FAMILLES_DE_MOTS,
-    mots: rows[0].value,
+    mots: motsComplets(rows[0].value),
     verbes: rows[1].value,
     parameters: rows.map((r) => ({ key: r.key, label: r.label, description: r.description, value: r.value, defaultValue: r.defaultValue, revision: r.revision, origin: r.origin })),
   };

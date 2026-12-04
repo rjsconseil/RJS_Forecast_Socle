@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : RJSF Texte Management, la gestion du texte en fonctionnalité transverse — 4 décembre 2026
+
+- **RJSF Texte Management** (RJS Forecast Texte Management) : toute la gestion du texte est regroupée dans `api/src/socle/rjsf-texte/` (serveur) et `web/src/app/core/rjsf-texte/` (site), avec une page dédiée Réglages › RJSF Texte Management, rangée dans une nouvelle catégorie « Fonctionnalités transverses », à part des pages de pilotage. Notice pour qui code : `docs/socle/rjsf-texte-management.md`.
+- **Moteur des phrases à trous**, écrit une fois (`moteur.mjs`, pur) et importé tel quel par le site : valeurs `{montant}`, termes du dictionnaire du socle `{terme:poste|le}` (singulier, pluriel, articles selon le genre, élision, accord `#nombre`), accords `{accord:nombre|singulier|pluriel}`, majuscule en début de phrase. Un texte réglé qui emploie un terme ou une forme inconnus est refusé.
+- **Dictionnaire du socle transverse** (`dictionnaire-du-socle.json`) : chaque mot du Vocabulaire a une clé stable (renommable sans casser les phrases), un genre et un pluriel facultatif, modifiables dans Réglages › Vocabulaire. Un réglage ancien sans clé la retrouve par son nom.
+- **Situations** : inventaire des 12 situations où le site choisit une phrase selon le cas (santé des six volets, météo, contrôles du financement, verrou de la clôture), cas par cas, avec les phrases encore écrites dans le code ; moteur `declarerSituation` / `situation` pour les prochaines.
+- **Accords appliqués** : les 93 textes « (s) » qui suivent un nombre s'accordent (« 1 tâche », « 3 tâches ») ; réglage `rjsf.texte.accordZero` (le zéro au singulier par défaut).
+- Les textes de l'interface se règlent désormais dans RJSF Texte Management (et non plus dans Vocabulaire) ; la page suit les droits de la famille Vocabulaire.
+- Garde-fou : `npm run controle:textes` compte aussi les phrases coupées autour d'une valeur (plafond 354, ne peut que baisser).
+
 ## Grand noyau (socle) : tous les textes des écrans dans les textes de l'interface — 4 décembre 2026
 
 - Tous les textes visibles encore écrits dans les écrans du grand noyau passent au catalogue `api/src/socle/textes-du-site.json` : 2 602 occurrences dans 101 écrans (étiquettes, paragraphes, options, cellules, morceaux de phrase autour d'une valeur, attributs `placeholder`, `title`, `alt`, `aria-*`, textes passés aux composants : `title`, `label`, `lead`, `kicker`…). Le catalogue compte 2909 textes ; ils s'affichent par le pipe `texte`, à l'identique, et se règlent dans Réglages › Vocabulaire › Textes de l'interface.

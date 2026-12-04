@@ -27,6 +27,7 @@ import {
   TaskStatus,
   TaskView,
   TestUser,
+  RjsfTexte,
 } from './models';
 
 // Clé renouvelée après l'import des données de référence : l'ancien choix automatique (user sans données) est oublié.
@@ -336,6 +337,10 @@ export class Api {
   /** Vocabulaire de RJS_Forecast : mots du site et verbes des boutons (lecture ouverte à tout compte connecté). */
   vocabulaire() {
     return this.get<Vocabulaire>('/api/reglages/vocabulaire');
+  }
+  /** RJSF Texte Management : dictionnaire en vigueur, chiffres des phrases à trous, situations et réglages du moteur. */
+  rjsfTexte() {
+    return this.get<RjsfTexte>('/api/reglages/rjsf-texte');
   }
   controleEcrans() {
     return this.get<ControleEcrans>('/api/admin/controle-ecrans');
