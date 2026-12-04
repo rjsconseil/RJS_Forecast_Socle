@@ -79,7 +79,7 @@ describe('Réglages › droits par famille', () => {
     expect(service.niveau('vocabulaire')).toBe('voir');
     expect(service.niveau('droits')).toBe('aucun');
     const { root } = await ouvrir();
-    expect([...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')].map((a) => a.textContent?.trim())).toEqual(['Vocabulaire', 'Historique', 'RJSF TM', 'Content Management']);
+    expect([...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')].map((a) => a.textContent?.trim())).toEqual(['Vocabulaire', 'Historique', 'RJSF TM ▾', 'Content Management']);
     expect(root.querySelector('.astra-reglages-lecture-note')?.textContent).toContain('Lecture seule');
     expect((root.querySelector('.astra-screen fieldset') as HTMLFieldSetElement).disabled).toBe(true);
   });
