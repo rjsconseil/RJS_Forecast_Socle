@@ -27,6 +27,7 @@ import { BpmVisionObjectives, euroText, num } from '../pages/vision-objectives';
 import { BpmPageFocus, BpmPageResult, BpmPageFrame, BpmRefresh, BpmSeriesChart, BpmState, ChartSeries, bpmLoader } from '../ui';
 import { normalizedSearch, objectiveRows, objectivesView } from './objectives-model';
 import { FigureLabelPipe } from '../../core/figure-labels';
+import { TextePipe } from '../../core/textes';
 
 const CADENCES = { weekly: 'semaine', monthly: 'mois', yearly: 'an' };
 
@@ -34,7 +35,7 @@ const CADENCES = { weekly: 'semaine', monthly: 'mois', yearly: 'an' };
 @Component({
   selector: 'bpm-objectives-page',
   providers: [BpmPageContext],
-  imports: [BpmAmount, FigureLabelPipe, BpmFinancialOutlookPanel, BpmProjectFlowsPanel,
+  imports: [TextePipe, BpmAmount, FigureLabelPipe, BpmFinancialOutlookPanel, BpmProjectFlowsPanel,
     BpmLifeProjectsLink,
     BpmActSimulation, BpmActDirectives, BpmActSurplus,
     FormsModule,

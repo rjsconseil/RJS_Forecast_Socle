@@ -111,7 +111,7 @@
       <header class="objectives-section-head"><div><p class="eyebrow">Vos repères financiers</p><h2 id="vision-landmarks">Épargner régulièrement, construire dans la durée</h2><p>L’épargne par période, l’excédent cumulé et le patrimoine visé sont trois repères distincts.</p></div></header>
       <section class="objectives-panel" id="epargne"><header class="objectives-section-head"><div><h3>Épargne visée par période</h3><p>Le montant que vous souhaitez conserver à la fin de chaque cycle.</p></div><strong class="objective-big-number" [bpmAmount]="p.principal.vision.savingsTargetCents" bpmTone="info">{{ p.principal.vision.savingsTargetCents === null ? 'À définir' : (p.principal.vision.savingsTargetCents | cents) }}</strong></header>
                   @if (settingEditor() !== 'savings') { <ng-container *ngTemplateOutlet="savingsEditor" /> }
-              @else { <p class="bpm-help">Ce réglage est ouvert dans le panneau de saisie.</p> }
+              @else { <p class="bpm-help">{{ 'aide.reglageOuvert' | texte }}</p> }
       </section>
                   <bpm-vision-objectives
               [profile]="profile"
@@ -123,7 +123,7 @@
             >
               <div wealthEditor>
                 @if (settingEditor() !== 'wealth') { <ng-container *ngTemplateOutlet="wealthEditor" /> }
-                @else { <p class="bpm-help">Le cap patrimonial est ouvert dans le panneau de réglage.</p> }
+                @else { <p class="bpm-help">{{ 'aide.objectifs.capOuvert' | texte }}</p> }
               </div>
             </bpm-vision-objectives>
       <details class="objectives-panel" [open]="fragment() === 'bp-target-title' || fragment() === 'bp-dir-title'">
@@ -183,7 +183,7 @@
         </div>
         <aside class="objectives-panel" id="hypotheses"><h3>Hypothèses du scénario</h3><p class="objective-note">Les modifications prennent effet après enregistrement et recalculent la couverture de tous vos objectifs.</p>
                         @if (settingEditor() !== 'projection') { <ng-container *ngTemplateOutlet="projectionEditor" /> }
-              @else { <p class="bpm-help">Ce réglage est ouvert dans le panneau de saisie.</p> }
+              @else { <p class="bpm-help">{{ 'aide.reglageOuvert' | texte }}</p> }
         </aside>
       </div>
       <details class="objectives-panel" [open]="fragment() === 'bp-sim-title' || !!params().get('effort')">
@@ -252,9 +252,7 @@
                   (ngModelChange)="savingsDirty.set(true)"
                   placeholder="Sans objectif"
               /></label>
-              <p class="bpm-help">
-                Un repère pour le solde de chaque période, sans transfert automatique d’argent.
-              </p>
+              <p class="bpm-help">{{ 'aide.objectifs.repereSolde' | texte }}</p>
               @if (savingsError()) {
                 <p class="bpm-error" role="alert">
                   {{ savingsError() }} Votre saisie est conservée.
@@ -286,9 +284,7 @@
                     (ngModelChange)="wealthDirty.set(true)"
                     placeholder="Sans objectif"
                 /></label>
-                <p class="bpm-help">
-                  Un champ vide retire l’objectif. Le montant du patrimoine reste inchangé.
-                </p>
+                <p class="bpm-help">{{ 'aide.objectifs.champVide' | texte }}</p>
                 @if (wealthError()) {
                   <p class="bpm-error" role="alert">
                     {{ wealthError() }} Votre saisie est conservée.

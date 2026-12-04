@@ -10,6 +10,7 @@ import { bpmLoader, BpmRefresh, BpmState, newRequestKey } from '../ui';
 import { BpmDrafts } from '../ui/drafts';
 import { localToday, shiftDate } from '../../calendar/calendar-dates';
 import { listeDuSite } from '../../core/listes';
+import { TextePipe } from '../../core/textes';
 
 type RecCadence = Exclude<Cadence, 'once'>;
 const CADENCE_LABEL = listeDuSite<Cadence>('recurrences.cadence');
@@ -63,7 +64,7 @@ const toCents = (raw: string) => {
  */
 @Component({
   selector: 'bpm-act-budget-type',
-  imports: [BpmAmount, BpmState, MetricTilesComponent, CentsPipe, ShortDatePipe],
+  imports: [TextePipe, BpmAmount, BpmState, MetricTilesComponent, CentsPipe, ShortDatePipe],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-month-type.component.scss'],
   template: `
     <section class="bm-month" data-bpm-frame="form" id="budget-type" aria-labelledby="bm-month-title">
@@ -248,7 +249,7 @@ const toCents = (raw: string) => {
             @if (pendingCount()) { <span class="bpm-help">{{ pendingCount() }} changement(s) non enregistré(s)</span> }
             <button type="button" class="btn btn-primary" (click)="saveAll()" [disabled]="busy() || !pendingCount()">{{ busy() ? 'Enregistrement…' : 'Enregistrer tout' }}</button>
           </div>
-          <p class="bpm-help">Chaque ligne s'enregistre seule (« Enregistrer » sur la ligne) ou avec les autres (« Enregistrer tout »), en gardant son identité (pas de recréation). La portée porte sur les occurrences encore attendues ; les règlements déjà enregistrés ne changent pas. Le rythme et la première date sont figés dès qu'une occurrence est réglée. Pour une fin, une note ou un centre, ouvrez la ligne depuis le registre.</p>
+          <p class="bpm-help">{{ 'aide.budgetType.enregistrer' | texte }}</p>
         </div>
         }
 

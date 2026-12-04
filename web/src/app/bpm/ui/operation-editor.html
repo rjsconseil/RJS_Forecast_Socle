@@ -1,7 +1,7 @@
     <bpm-modal [open]="true" [headed]="true" [title]="heading()" [busy]="busy()" (closed)="close()">
       <form class="fe-form" data-bpm-frame="form" (ngSubmit)="save()" (input)="draft?.save()" (change)="draft?.save()" novalidate>
-        @if (draft?.restored) { <p class="bpm-help" role="status">Votre brouillon a été repris.</p> }
-        <p class="bpm-help">Une date, un montant, un poste. Voyez l’effet avant d’enregistrer.</p>
+        @if (draft?.restored) { <p class="bpm-help" role="status">{{ 'aide.brouillonRepris' | texte }}</p> }
+        <p class="bpm-help">{{ 'aide.saisie.operation' | texte }}</p>
         @if (error(); as e) {
           <div [class]="e.isConflict ? 'bpm-missing' : 'bpm-error'" role="alert">
             <p>{{ e.message }}</p>

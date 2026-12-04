@@ -15,6 +15,7 @@ import { bpmLoader, BpmRefresh, newRequestKey } from './page-context';
 import { settleDateWarnings, Settlement } from './settlement';
 
 import { BpmState } from './state';
+import { TextePipe } from '../../core/textes';
 
 /**
  * Détail d'une échéance ou d'une opération (panneau partagé) : identité, prévu/réel, différence,
@@ -49,7 +50,7 @@ interface PendingOverrun {
 
 @Component({
   selector: 'bpm-line-detail',
-  imports: [BpmAmount, BpmPostingImpact, FormsModule, BpmState, BpmModal, BpmRouterLink],
+  imports: [TextePipe, BpmAmount, BpmPostingImpact, FormsModule, BpmState, BpmModal, BpmRouterLink],
   styleUrls: ['../ref-styles/bpm-context.scss', '../ref-styles/bpm-pages.scss', './line-detail.scss'],
   template: `
     <bpm-modal [open]="true" [headed]="true" [title]="d()?.line?.label ?? 'Détail de l’échéance'" [busy]="busy()" (closed)="closed.emit()">
@@ -191,7 +192,7 @@ interface PendingOverrun {
                   <label>Imputer ce flux à<select name="fundingSource" [(ngModel)]="fundingSource"><option value="">{{ v.project.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle budgétaire' }} · choix du projet</option><option value="cycle">Cycle budgétaire</option><option value="patrimoine">Patrimoine · hors cycle</option></select></label>
                   <label>Date de validation et d’imputation<input type="date" name="accountingDate" [(ngModel)]="accountingDate" [min]="realDate()" /></label>
                 </div>
-                <p class="bpm-help">Sans date distincte, l’imputation suit le paiement. Seul le cycle de validation porte la charge ou le revenu ; le cycle du paiement en garde la trace. Le patrimoine est débité ou crédité directement après validation.</p>
+                <p class="bpm-help">{{ 'aide.ligne.imputation' | texte }}</p>
                 <bpm-posting-impact [source]="fundingSource() || v.project.fundingSource || 'cycle'" [direction]="v.line.direction" [amountCents]="postingAmount(v.line)" [announced]="v.line.plannedDate" [paid]="realDate()" [accounting]="accountingDate()" [anchorDay]="v.context.cycleAnchorDay" [validated]="true" [project]="v.project.name" [task]="v.project.taskTitle ?? ''" />
               }
               @for (w of settleWarnings(v); track w) {
@@ -208,7 +209,7 @@ interface PendingOverrun {
               <button type="button" class="btn btn-danger" (click)="cancel(v)" [disabled]="busy()">Annuler le règlement</button>
             </div>
           } @else if (v.line.settled) {
-            <p class="bpm-help">Règlement compris dans une période close : il n'est plus annulable.</p>
+            <p class="bpm-help">{{ 'aide.ligne.reglementClos' | texte }}</p>
           }
           <!-- Échéance d'une définition : elle s'écarte si elle n'aura pas lieu ; la définition se supprime si elle a été saisie par erreur. -->
           @if (v.actions.canSkipOccurrence && v.ids.recurrenceId) {
@@ -267,7 +268,7 @@ interface PendingOverrun {
                 </table>
               </div>
             } @else {
-              <p class="bpm-help">Aucun règlement enregistré.</p>
+              <p class="bpm-help">{{ 'aide.ligne.aucunReglement' | texte }}</p>
             }
           </section>
           @if (v.skipped?.length) {

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '../../core/api.service';
+import { TextePipe } from '../../core/textes';
 
 /** Refus de l'API « Cycle à configurer » (règle sur la période), distinct d'une panne : réessayer ne changerait rien. */
 export function isCycleRefusal(e: ApiError | null | undefined): boolean {
@@ -43,7 +44,7 @@ export class BpmCycleSetup {
  */
 @Component({
   selector: 'bpm-state',
-  imports: [BpmCycleSetup],
+  imports: [TextePipe, BpmCycleSetup],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './bpm-ui.scss',
   template: `
@@ -70,7 +71,7 @@ export class BpmCycleSetup {
       }
     } @else if (loading()) {
       <div class="bpm-state-loading" aria-busy="true">
-        <p class="bpm-help" role="status">Lecture en cours…</p>
+        <p class="bpm-help" role="status">{{ 'aide.lectureEnCours' | texte }}</p>
         @for (i of rows(); track i) {
           <span class="bpm-state-line" aria-hidden="true" [style.inline-size.%]="90 - i * 12"></span>
         }

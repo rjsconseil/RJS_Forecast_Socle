@@ -1,37 +1,23 @@
 // Textes de l'interface (Réglages › Vocabulaire › Textes de l'interface) : les phrases que le serveur écrit pour les
-// écrans (explications de la météo, aides des signaux…) se déclarent ici une fois, par une clé, et se règlent depuis
+// écrans (explications de la météo…) et les textes d'aide des écrans du site se déclarent ici une fois, par une clé, et se règlent depuis
 // Réglages, avec le même vocabulaire que le reste du site. Une phrase peut porter des valeurs entre accolades
 // (`{montant}`) : le code les remplit ; un texte réglé ne peut employer que les valeurs de son texte d'origine.
 // Table vivante, comme les listes système : alignée sur le réglage à chaque lecture de l'état.
+import { readFileSync } from 'node:fs';
 import { fail } from './errors.mjs';
 
 export const TEXTES_PARAMETER = 'vocabulaire.textes';
 
-/** Familles des textes, dans l'ordre de la page. */
-export const FAMILLES_DE_TEXTES = ['Météo : règle du temps', 'Météo : projet de vie', 'Météo : patrimoine', 'Météo : projets de la vie'];
+const CATALOGUE = JSON.parse(readFileSync(new URL('./textes-du-site.json', import.meta.url), 'utf8'));
 
-const t = (famille, cle, texte) => ({ cle, famille, texte });
+/** Familles des textes, dans l'ordre de la page (météo écrite par le serveur, puis aides des écrans). */
+export const FAMILLES_DE_TEXTES = CATALOGUE.familles;
 
-export const TEXTES_ORIGINE = [
-  t(FAMILLES_DE_TEXTES[0], 'meteo.regle.eclaircies', 'Aucune alerte, mais au moins un signal à surveiller ou à renseigner.'),
-  t(FAMILLES_DE_TEXTES[0], 'meteo.regle.soleil', 'Tous les signaux sont en règle.'),
-  t(FAMILLES_DE_TEXTES[1], 'meteo.cycle.etat', '{cycle} : {recu} reçus, {depense} dépensés.'),
-  t(FAMILLES_DE_TEXTES[1], 'meteo.plafond.marge', 'Plafond {plafond} · marge {marge}.'),
-  t(FAMILLES_DE_TEXTES[1], 'meteo.plafond.sans', 'Dans le cadre fixé.'),
-  t(FAMILLES_DE_TEXTES[1], 'meteo.resultats.moyen', 'Résultat moyen {montant} par cycle clos.'),
-  t(FAMILLES_DE_TEXTES[1], 'meteo.resultats.aucun', 'Aucun cycle clos pour l’instant.'),
-  t(FAMILLES_DE_TEXTES[1], 'meteo.echeances.aucune', 'Aucun règlement en retard ni attendu cette semaine.'),
-  t(FAMILLES_DE_TEXTES[1], 'meteo.cycle.cloture', 'Le résultat rejoindra le patrimoine à la clôture.'),
-  t(FAMILLES_DE_TEXTES[2], 'meteo.patrimoine.stock', 'Stock initial + résultats déjà capitalisés + gains directs − dépenses directes validées. Le cycle ouvert n’est pas encore capitalisé.'),
-  t(FAMILLES_DE_TEXTES[2], 'meteo.patrimoine.mouvements', '{aRecevoir} à recevoir ; stock après ces mouvements : {apres}. Aucun résultat de cycle futur n’est ajouté ici.'),
-  t(FAMILLES_DE_TEXTES[2], 'meteo.cap.aFixer', 'Fixez le stock que vous souhaitez construire.'),
-  t(FAMILLES_DE_TEXTES[2], 'meteo.cap.stockInconnu', 'Renseignez le stock pour mesurer la progression.'),
-  t(FAMILLES_DE_TEXTES[2], 'meteo.cap.reste', '{reste} restent à constituer. Un objectif ne réserve pas d’argent.'),
-  t(FAMILLES_DE_TEXTES[3], 'meteo.projet.enveloppeDepassee', 'L’enveloppe est dépassée.'),
-  t(FAMILLES_DE_TEXTES[3], 'meteo.projet.depassementEnAttente', 'Un dépassement attend votre décision.'),
-  t(FAMILLES_DE_TEXTES[3], 'meteo.projet.sansTache', 'Aucune tâche : le projet n’avance pas encore.'),
-  t(FAMILLES_DE_TEXTES[3], 'meteo.taches.dansLesTemps', 'Toutes les tâches datées sont dans les temps.'),
-];
+/** Textes d'origine, déclarés une fois dans textes-du-site.json (lu aussi par le site). */
+export const TEXTES_ORIGINE = CATALOGUE.textes.map(({ cle, famille, texte }) => ({ cle, famille, texte }));
+
+/** Longueur maximale d'un texte réglé. */
+export const TEXTE_MAX = 800;
 
 const VALEUR = /\{([A-Za-z]+)\}/g;
 const valeursDe = (texte) => new Set([...texte.matchAll(VALEUR)].map((m) => m[1]));
@@ -39,9 +25,9 @@ const ORIGINE = new Map(TEXTES_ORIGINE.map((x) => [x.cle, x]));
 
 export function validateTextes(v) {
   const ok = Array.isArray(v) && v.length === TEXTES_ORIGINE.length
-    && v.every((x) => x && typeof x === 'object' && ORIGINE.has(x.cle) && typeof x.texte === 'string' && x.texte.trim() && x.texte.length <= 400)
+    && v.every((x) => x && typeof x === 'object' && ORIGINE.has(x.cle) && typeof x.texte === 'string' && x.texte.trim() && x.texte.length <= TEXTE_MAX)
     && new Set(v.map((x) => x.cle)).size === v.length;
-  if (!ok) fail('VALIDATION', 'Textes de l’interface : les mêmes textes qu’à l’origine (on ne peut ni en ajouter ni en retirer), chacun non vide, 400 caractères au plus.', { field: 'value' });
+  if (!ok) fail('VALIDATION', `Textes de l’interface : les mêmes textes qu’à l’origine (on ne peut ni en ajouter ni en retirer), chacun non vide, ${TEXTE_MAX} caractères au plus.`, { field: 'value' });
   for (const x of v) {
     const admises = valeursDe(ORIGINE.get(x.cle).texte);
     for (const n of valeursDe(x.texte)) {
@@ -53,7 +39,7 @@ export function validateTextes(v) {
 export function registerTextes(parameters) {
   parameters.register({ key: TEXTES_PARAMETER, type: 'list', default: TEXTES_ORIGINE.map(({ cle, texte }) => ({ cle, texte })), validate: validateTextes,
     module: 'administration', group: 'Vocabulaire', label: 'Textes de l’interface',
-    description: 'Les phrases que le serveur écrit pour les écrans (explications de la météo…), réglables avec le vocabulaire du site. Les valeurs entre accolades sont remplies par le site.' });
+    description: 'Les phrases que le serveur écrit pour les écrans (météo) et les textes d’aide des écrans, réglables avec le vocabulaire du site. Les valeurs entre accolades sont remplies par le site.' });
   reinitialiserTextes();
 }
 
@@ -91,4 +77,10 @@ export function textesOf(parameters, state) {
     textes: TEXTES_ORIGINE.map((o) => ({ cle: o.cle, famille: o.famille, texte: actuels.get(o.cle) ?? o.texte, origine: o.texte, valeurs: [...valeursDe(o.texte)] })),
     parameter: { key: p.key, label: p.label, description: p.description, revision: p.revision, origin: p.origin },
   };
+}
+
+/** Les textes en vigueur, par clé (lecture ouverte à tout profil connecté : le site les affiche). */
+export function textesEnVigueur(parameters, state) {
+  const actuels = new Map(parameters.value(state, TEXTES_PARAMETER).map((x) => [x.cle, x.texte]));
+  return Object.fromEntries(TEXTES_ORIGINE.map((o) => [o.cle, actuels.get(o.cle) ?? o.texte]));
 }

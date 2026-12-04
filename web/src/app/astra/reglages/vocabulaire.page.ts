@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Api, toApiError } from '../../core/api.service';
 import { MotDuSite, TexteDeLInterface, VerbeDuSite, Vocabulaire } from '../../core/models';
 import { confierRail } from './reglages-rail';
+import { TextesDuSiteService } from '../../core/textes';
 
 export const MOTS_KEY = 'vocabulaire.mots';
 /** Nombre de familles de mots placées dans la colonne de gauche. */
@@ -184,7 +185,7 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
       @if (v.textesDeLInterface; as t) {
       <section class="astra-reglages-textes" aria-labelledby="titre-textes">
         <h2 class="astra-reglages-colonne-titre" id="titre-textes">Textes de l’interface</h2>
-        <p class="astra-controle-lead">Les phrases que le serveur écrit pour les écrans. Les valeurs entre accolades, comme {{ '{montant}' }}, sont remplies par le site : un texte ne peut employer que celles de son texte d’origine.</p>
+        <p class="astra-controle-lead">Les phrases que le serveur écrit pour les écrans (météo) et les textes d’aide des écrans du site. Les valeurs entre accolades, comme {{ '{montant}' }}, sont remplies par le site : un texte ne peut employer que celles de son texte d’origine.</p>
         @for (f of textesParFamille(); track f.famille) {
           <h3 class="astra-param-famille">{{ f.famille }}</h3>
           <dl class="astra-vocabulaire">
@@ -230,6 +231,7 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
 })
 export class ReglagesVocabulairePage implements OnInit {
   private readonly api = inject(Api);
+  private readonly textesDuSite = inject(TextesDuSiteService);
   protected readonly motsKey = MOTS_KEY;
   protected readonly verbesKey = VERBES_KEY;
   protected readonly textesKey = TEXTES_KEY;
@@ -346,6 +348,8 @@ export class ReglagesVocabulairePage implements OnInit {
     this.error.set(null);
     try {
       await work();
+      // Les textes d'aide réglés s'affichent tout de suite dans les écrans du site.
+      if (key === TEXTES_KEY) await this.textesDuSite.load();
       this.info.set({ key, text: texte });
       await this.lire();
     } catch (e) {

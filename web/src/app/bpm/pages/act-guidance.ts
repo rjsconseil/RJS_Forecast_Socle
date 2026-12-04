@@ -7,6 +7,7 @@ import { BpmApi } from '../data/bpm-api.service';
 import { cents, CentsPipe, parseAmount, ShortDatePipe, signedCents, enCentimes } from '../../core/format';
 import { bpmLoader, BpmProgress, BpmRefresh, BpmState } from '../ui';
 import { calcul } from '../../core/calculs-du-site';
+import { TextePipe } from '../../core/textes';
 
 /**
  * Panneau « Directives » : épargne nécessaire, provisions indicatives, plafond, disponible et
@@ -15,7 +16,7 @@ import { calcul } from '../../core/calculs-du-site';
  */
 @Component({
   selector: 'bpm-act-directives',
-  imports: [BpmAmount, BpmRouterLink, BpmState, ShortDatePipe],
+  imports: [TextePipe, BpmAmount, BpmRouterLink, BpmState, ShortDatePipe],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss'],
   template: `
     <section class="bv-card bp-directives" [attr.data-state]="state()" aria-labelledby="bp-dir-title" data-ui-pattern="panel">
@@ -56,8 +57,7 @@ import { calcul } from '../../core/calculs-du-site';
           </details>
         </div>
         <p class="bpm-help">
-          Indications calculées sans écriture. L'épargne nécessaire vient de l'objectif d'excédent ou de l'épargne visée ;
-          les provisions viennent des objectifs datés (<a routerLink="/vision">Patrimoine et objectifs</a>) ; le plafond est la somme des limites définies dans <a routerLink="/plafonds">Plafonds</a>.
+          {{ 'aide.directives.indications' | texte }} (<a routerLink="/vision">Patrimoine et objectifs</a>) ; {{ 'aide.directives.plafond' | texte }} <a routerLink="/plafonds">Plafonds</a>.
         </p>
       }
     </section>
@@ -89,7 +89,7 @@ export class BpmActDirectives {
  */
 @Component({
   selector: 'bpm-act-surplus',
-  imports: [BpmAmount, FormsModule, BpmState, BpmProgress, CentsPipe],
+  imports: [TextePipe, BpmAmount, FormsModule, BpmState, BpmProgress, CentsPipe],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss', '../ref-styles/bpm-pilot-charts.scss'],
   template: `
     <section class="bv-card" aria-labelledby="bp-target-title" data-ui-pattern="panel">
@@ -145,14 +145,14 @@ export class BpmActDirectives {
           @if (perPeriod() !== null) {
             <p>Soit <strong class="num" [bpmAmount]="perPeriod()" bpmTone="info">{{ perPeriod()! | cents }}</strong> d'excédent par période (arrondi au centime supérieur).</p>
           }
-          <p class="bpm-help">Enregistrer cet objectif ne modifie pas le stock du Patrimoine : il fixe l'épargne nécessaire des directives. Le stock n'évolue qu'à la clôture, par la capitalisation du résultat réel.</p>
+          <p class="bpm-help">{{ 'aide.directives.objectif' | texte }}</p>
           <div class="bpm-actions">
             <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Enregistrement…' : 'Enregistrer l’objectif' }}</button>
             @if (hasSurplus()) {
               @if (!confirmRemove()) {
                 <button type="button" class="btn btn-secondary" (click)="confirmRemove.set(true)">Retirer l'objectif…</button>
               } @else {
-                <span class="bpm-help">Retirer l'objectif d'excédent ?</span>
+                <span class="bpm-help">{{ 'aide.directives.retirerObjectif' | texte }}</span>
                 <button type="button" class="btn btn-secondary danger small" (click)="remove()" [disabled]="busy()">Confirmer le retrait</button>
                 <button type="button" class="btn btn-secondary small" (click)="confirmRemove.set(false)">Garder</button>
               }

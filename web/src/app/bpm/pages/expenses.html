@@ -105,7 +105,7 @@
             </label>
           </div>
           @if (windowError()) { <p class="bpm-error" role="alert">{{ windowError() }}</p> }
-          <p class="bpm-help">Une fenêtre de dates libre remplace la période pour la lecture ; elle ne change pas le cycle de clôture. Les deux dates sont nécessaires.</p>
+          <p class="bpm-help">{{ 'aide.depenses.fenetre' | texte }}</p>
           <button type="button" class="btn btn-secondary" (click)="clearRefine()">Réinitialiser les filtres</button>
         </details>
         @if (!showsLifeProjects) {
@@ -228,11 +228,11 @@
         }
 
         }
-        @if (reg.data()?.announcementTrace?.length) { <details class="bpm-card"><summary>Dépenses annoncées ici, imputées à un autre cycle</summary><p class="bpm-help">Ces montants restent tracés dans le cycle d’annonce, sans être ajoutés à ses charges.</p>@for (line of reg.data()!.announcementTrace!; track line.id) { <p><button type="button" class="bpm-link" (click)="ctx.setQuery(lineQuery(line))">{{ line.label }}</button> · {{ line.budgetName }} · {{ line.realizedCents | cents }} · prévu {{ line.plannedDate | shortDate }} · imputé {{ line.accountingDate | shortDate }}</p> }</details> }
+        @if (reg.data()?.announcementTrace?.length) { <details class="bpm-card"><summary>Dépenses annoncées ici, imputées à un autre cycle</summary><p class="bpm-help">{{ 'aide.depenses.annonces' | texte }}</p>@for (line of reg.data()!.announcementTrace!; track line.id) { <p><button type="button" class="bpm-link" (click)="ctx.setQuery(lineQuery(line))">{{ line.label }}</button> · {{ line.budgetName }} · {{ line.realizedCents | cents }} · prévu {{ line.plannedDate | shortDate }} · imputé {{ line.accountingDate | shortDate }}</p> }</details> }
         @if (reg.data()?.paymentTrace?.length) {
           <section class="bpm-card" aria-labelledby="payment-trace-title">
             <h2 id="payment-trace-title">Paiements imputés à un autre cycle</h2>
-            <p class="bpm-help">Ces paiements gardent leur trace ici. Leurs montants sont comptabilisés uniquement dans le cycle de validation, et sont exclus des totaux ci-dessus.</p>
+            <p class="bpm-help">{{ 'aide.depenses.paiementsAilleurs' | texte }}</p>
             @for (line of reg.data()!.paymentTrace!; track line.id) {
               <p><button type="button" class="bpm-link" (click)="ctx.setQuery(lineQuery(line))">{{ line.label }}</button> · {{ line.realizedCents | cents }} · payé / reçu le {{ line.realizedDate | shortDate }} · imputé le {{ line.accountingDate | shortDate }}</p>
             }

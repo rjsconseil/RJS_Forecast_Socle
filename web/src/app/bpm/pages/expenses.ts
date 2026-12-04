@@ -12,6 +12,7 @@ import { BpmCapGauge, BpmLineDetail, bpmLoader, BpmEntryFlow, BpmPageContext, Bp
 import { settlementOutsideWindow } from './period-presentation';
 import { BpmAmount } from '../ui/amount';
 import { listeDuSite } from '../../core/listes';
+import { TextePipe } from '../../core/textes';
 
 const STATUS_LABEL = listeDuSite<LineStatus>('echeances.statut');
 const GROUP_LABEL: Record<string, string> = listeDuSite('depenses.regroupement');
@@ -27,7 +28,7 @@ type GroupFlowSummary = { plannedCents: number; settledCents: number | null; ope
  */
 @Component({
   selector: 'bpm-page-expenses',
-  imports: [FigureLabelPipe, BpmAmount, BpmQuickSettle, FormsModule, BpmRouterLink, BpmPageFrame, BpmState, BpmLineDetail, BpmEntryFlow, BpmCapGauge, SignedCentsPipe, CentsPipe, ShortDatePipe],
+  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmQuickSettle, FormsModule, BpmRouterLink, BpmPageFrame, BpmState, BpmLineDetail, BpmEntryFlow, BpmCapGauge, SignedCentsPipe, CentsPipe, ShortDatePipe],
   providers: [BpmPageContext],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-money.scss', '../ref-styles/bpm-expenses.page.scss', './bpm-money-page.scss', './vision-workspace.scss'],
   templateUrl: './expenses.html',

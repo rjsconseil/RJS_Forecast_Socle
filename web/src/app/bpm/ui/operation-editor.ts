@@ -14,6 +14,7 @@ import { BpmModal } from './modal';
 import { capAlertText, withCapAlerts } from './caps';
 import { BpmRefresh, newRequestKey } from './page-context';
 import { BpmPostingImpact } from './posting-impact';
+import { TextePipe } from '../../core/textes';
 
 let editorId = 0;
 
@@ -30,7 +31,7 @@ type CenterOption = { ref: string; label: string; direction: Direction; standard
  */
 @Component({
   selector: 'bpm-operation-editor',
-  imports: [FigureLabelPipe, BpmAmount, BpmPostingImpact, BpmFormActions, FormsModule, BpmRouterLink, CentsPipe, BpmModal],
+  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmPostingImpact, BpmFormActions, FormsModule, BpmRouterLink, CentsPipe, BpmModal],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss', '../ref-styles/bpm-flow-editor.component.scss', './operation-editor.scss'],
   templateUrl: './operation-editor.html',
 })

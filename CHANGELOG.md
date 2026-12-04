@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : textes d'aide des écrans reliés aux textes de l'interface — 4 décembre 2026
+
+- Les 32 textes d'aide des écrans (lignes, saisie, objectifs, postes, budget type, simulation, directives, démarrage, dépenses, clôture…) rejoignent les 18 textes de la météo dans Réglages › Vocabulaire › Textes de l’interface, rangés en cinq familles « Aides : … », avec leur texte d’origine en regard.
+- Un seul catalogue `api/src/socle/textes-du-site.json`, lu par le serveur et par le site ; lecture `GET /api/reglages/textes` (tout profil connecté) ; pipe `texte` et `texteDuSite(clé, valeurs)` côté site (`web/src/app/core/textes.ts`), chargés au démarrage et rechargés après un enregistrement. Longueur maximale portée à 800 caractères.
+- Garde-fou `npm run controle:textes` (plafond 0), joué aussi dans les tests de l'API : un texte d'aide `bpm-help` écrit en dur dans un écran fait échouer la CI ; chaque clé employée est déclarée et chaque aide déclarée est employée.
+
 ## Grand noyau (socle) : plus aucun chiffre sans format du site — 4 décembre 2026
 
 - Tableau de bord (progression vers l'objectif de patrimoine) et Réglages › Paramètres du site (seuil vert des jauges) : les pourcentages passent par `percentText` / le pipe `pct`, selon les formats réglés, au lieu d'un « % » écrit à la main.
