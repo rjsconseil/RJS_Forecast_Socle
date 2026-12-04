@@ -10,7 +10,7 @@ import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, calculsDeclares, estCalculSer
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
 import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
-import { registerTextes, synchroniserTextes, textesOf } from '../../socle/textes.mjs';
+import { registerTextes, synchroniserTextes, textesEnVigueur, textesOf } from '../../socle/textes.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
 import { droitsEffectifs, FAMILLES_REGLAGES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../socle/droits-reglages.mjs';
 import { authorOf, createSnapshot, deleteSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList } from './reglages.mjs';
@@ -311,6 +311,7 @@ export default {
 
       /** Seuils et règles de décision pour tout le site (niveaux des jauges, météo, horizons). Lecture ouverte au site. */
       seuils: (ctx) => seuilsOf(parameters, socle.stateOf(ctx)),
+      textes: (ctx) => ({ textes: textesEnVigueur(parameters, socle.stateOf(ctx)) }),
       vocabulaire: (ctx) => ({ ...vocabulaireOf(parameters, socle.stateOf(ctx)), textesDeLInterface: textesOf(parameters, socle.stateOf(ctx)) }),
       listesSysteme: (ctx) => listesSystemeOf(parameters, socle.stateOf(ctx)),
       /** Formules en vigueur des calculs du serveur, que le site évalue lui-même (saisies, lignes affichées). */
@@ -425,6 +426,7 @@ export default {
       // Lecture du site (tout profil connecté) : les seuils servent à colorer les jauges de toutes les pages.
       ['GET', '/api/reglages/seuils', ({ ctx }) => s.seuils(ctx)],
       ['GET', '/api/reglages/vocabulaire', ({ ctx }) => s.vocabulaire(ctx)],
+      ['GET', '/api/reglages/textes', ({ ctx }) => s.textes(ctx)],
       ['GET', '/api/reglages/listes', ({ ctx }) => s.listesSysteme(ctx)],
       ['GET', '/api/reglages/calculs', ({ ctx }) => s.calculsDuSite(ctx)],
       // Formats et noms des chiffres : lus au démarrage du site par tout profil connecté (pas seulement l'administration).

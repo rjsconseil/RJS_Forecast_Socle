@@ -9,6 +9,7 @@ import { cents, CentsPipe, percentText, ShortDatePipe } from '../../core/format'
 import { MetricTile, MetricTilesComponent } from '../../shared/metric-tiles.component';
 import { BpmCapChart, BpmCapGauge, BpmLineDetail, bpmLoader, BpmEntryFlow, BpmPageContext, BpmPageFrame, BpmPageFocus, nextOpenLine, BpmState, CapRow, BpmQuickSettle } from '../ui';
 import { BpmCapDialog } from '../ui/cap-dialog';
+import { TextePipe } from '../../core/textes';
 
 /** Page d'où l'on vient (`?from=`) : le lien du bandeau remonte vers elle, nommée comme dans le menu. */
 const ORIGINS: Record<string, { label: string; link: string }> = {
@@ -28,7 +29,7 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
  */
 @Component({
   selector: 'bpm-page-center',
-  imports: [BpmAmount, BpmQuickSettle, BpmRouterLink, BpmPageFrame, BpmState, BpmCapChart, BpmCapGauge, BpmCapDialog, BpmLineDetail, BpmEntryFlow, MetricTilesComponent, CentsPipe, ShortDatePipe],
+  imports: [TextePipe, BpmAmount, BpmQuickSettle, BpmRouterLink, BpmPageFrame, BpmState, BpmCapChart, BpmCapGauge, BpmCapDialog, BpmLineDetail, BpmEntryFlow, MetricTilesComponent, CentsPipe, ShortDatePipe],
   providers: [BpmPageContext],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-money.scss', '../ref-styles/bpm-money-detail.page.scss', './bpm-money-page.scss'],
   template: `
@@ -76,7 +77,7 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
               </header>
               <bpm-cap-chart [rows]="capRows()" />
 
-              <p class="bpm-help">Engagé = payé + encore prévu sur la période. Au-delà du plafond, le poste passe en rouge sans jamais bloquer une dépense ; un plafond n'est jamais converti en dépense.</p>
+              <p class="bpm-help">{{ 'aide.poste.engage' | texte }}</p>
               <p class="bpm-help"><a routerLink="/plafonds" [queryParams]="ctx.carry()">Les plafonds de tous les postes →</a></p>
             </section>
           }
@@ -145,7 +146,7 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
           @if (unrealized().length) {
             <section class="bm-statement" aria-labelledby="bmd-unrealized-title" data-ui-pattern="panel">
               <h2 id="bmd-unrealized-title">Non réalisées à la clôture <span class="bmd-count">({{ unrealized().length }})</span></h2>
-              <p class="bpm-help">Ces échéances ne sont pas incluses dans le restant prévu de la période clôturée. Ouvrez leur détail pour consulter les actions encore disponibles.</p>
+              <p class="bpm-help">{{ 'aide.poste.echeancesClose' | texte }}</p>
               <ul class="bmd-rest-lines">
                 @for (l of unrealized(); track l.id) {
                   <li><span>{{ l.plannedDate | shortDate }} · {{ l.label }}<small>{{ l.statusLabel }}</small></span><span class="bmd-pending-end"><span [bpmAmount]="l.plannedCents" [bpmFlow]="l.direction">{{ l.plannedCents | cents }}</span><a class="bmd-precise-open" [routerLink]="[]" [queryParams]="lineQuery(l)" queryParamsHandling="merge" [attr.aria-label]="'Ouvrir le détail : ' + l.label">Ouvrir le détail</a></span></li>
@@ -157,8 +158,8 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
           <details class="bpm-disclosure bm-statement" aria-labelledby="bmd-precise-title" data-ui-pattern="panel">
             <summary><h2 id="bmd-precise-title">Préciser le poste ou la note d'une opération</h2></summary>
             <div class="bpm-disclosure-body">
-              <p class="bpm-help">Ouvrez une ligne puis « Modifier » : l'éditeur partagé permet de changer le poste ou la note. Pour une opération récurrente, la modification porte sur la définition ; l'éditeur annonce sa portée (occurrences encore attendues) et les règlements déjà enregistrés gardent leurs dates et montants. Les opérations d'une période close restent protégées.</p>
-              <p class="bpm-help">Les opérations sans poste se retrouvent dans les dépenses de la période avec le filtre <a routerLink="/depenses/registre" [queryParams]="noneQuery()">Poste à préciser</a>.</p>
+              <p class="bpm-help">{{ 'aide.poste.modifier' | texte }}</p>
+              <p class="bpm-help">{{ 'aide.poste.sansPoste' | texte }} <a routerLink="/depenses/registre" [queryParams]="noneQuery()">Poste à préciser</a>.</p>
             </div>
           </details>
         }

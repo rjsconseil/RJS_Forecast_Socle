@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LIFE_PROJECT_CHAIN } from '../onboarding';
 import { BpmPageFrame } from '../ui';
+import { TextePipe } from '../../core/textes';
 
 const WHY = [
   { title: 'Il porte votre budget', detail: 'Vos entrées et vos sorties vivent dans le budget du projet de vie, période après période.' },
@@ -16,7 +17,7 @@ const WHY = [
  */
 @Component({
   selector: 'bpm-start-page',
-  imports: [RouterLink, BpmPageFrame],
+  imports: [TextePipe, RouterLink, BpmPageFrame],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <bpm-page
@@ -42,7 +43,7 @@ const WHY = [
             <article class="bpm-card"><h3>{{ w.title }}</h3><p>{{ w.detail }}</p></article>
           }
         </div>
-        <p class="bpm-help">Sans projet de vie, aucun budget, projet ni patrimoine ne peut être suivi : toutes les fonctionnalités en dépendent.</p>
+        <p class="bpm-help">{{ 'aide.demarrer.sansProjetDeVie' | texte }}</p>
       </section>
 
       <section class="bpm-card st-block" aria-labelledby="st-chain">
@@ -53,7 +54,7 @@ const WHY = [
           }
         </ol>
         <p class="bpm-help">
-          Ensuite, votre projet de vie se modifie dans <strong>Ma vision budgétaire › Gestion du projet de vie</strong> ;
+          {{ 'aide.demarrer.ensuite' | texte }} <strong>Ma vision budgétaire › Gestion du projet de vie</strong> ;
           il n’est supprimé qu’avec votre profil.
         </p>
         <div class="bpm-actions"><a class="btn btn-primary" routerLink="/creer/projet-de-vie">Créer mon projet de vie</a></div>

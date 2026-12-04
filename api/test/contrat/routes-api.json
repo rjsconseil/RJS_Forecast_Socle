@@ -29,6 +29,7 @@
     "GET /api/reglages/preferences",
     "GET /api/reglages/preferences/journal",
     "GET /api/reglages/seuils",
+    "GET /api/reglages/textes",
     "GET /api/reglages/vocabulaire",
     "POST /api/admin/metrics/:key/preview",
     "POST /api/admin/parameters/:key/reset",

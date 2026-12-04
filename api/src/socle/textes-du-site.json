@@ -1,0 +1,266 @@
+{
+  "$commentaire": "Textes de l’interface (Réglages › Vocabulaire › Textes de l’interface) : phrases écrites par le serveur (météo) et textes d’aide des écrans, déclarés une fois par une clé. Lu par le serveur (api/src/socle/textes.mjs) et par le site (web/src/app/core/textes.ts). Un texte peut porter des valeurs {nom} remplies par le code.",
+  "familles": [
+    "Météo : règle du temps",
+    "Météo : projet de vie",
+    "Météo : patrimoine",
+    "Météo : projets de la vie",
+    "Aides : messages communs",
+    "Aides : budget et dépenses",
+    "Aides : saisie et lignes",
+    "Aides : patrimoine et objectifs",
+    "Aides : projets et clôture"
+  ],
+  "textes": [
+    {
+      "cle": "meteo.regle.eclaircies",
+      "famille": "Météo : règle du temps",
+      "texte": "Aucune alerte, mais au moins un signal à surveiller ou à renseigner."
+    },
+    {
+      "cle": "meteo.regle.soleil",
+      "famille": "Météo : règle du temps",
+      "texte": "Tous les signaux sont en règle."
+    },
+    {
+      "cle": "meteo.cycle.etat",
+      "famille": "Météo : projet de vie",
+      "texte": "{cycle} : {recu} reçus, {depense} dépensés."
+    },
+    {
+      "cle": "meteo.plafond.marge",
+      "famille": "Météo : projet de vie",
+      "texte": "Plafond {plafond} · marge {marge}."
+    },
+    {
+      "cle": "meteo.plafond.sans",
+      "famille": "Météo : projet de vie",
+      "texte": "Dans le cadre fixé."
+    },
+    {
+      "cle": "meteo.resultats.moyen",
+      "famille": "Météo : projet de vie",
+      "texte": "Résultat moyen {montant} par cycle clos."
+    },
+    {
+      "cle": "meteo.resultats.aucun",
+      "famille": "Météo : projet de vie",
+      "texte": "Aucun cycle clos pour l’instant."
+    },
+    {
+      "cle": "meteo.echeances.aucune",
+      "famille": "Météo : projet de vie",
+      "texte": "Aucun règlement en retard ni attendu cette semaine."
+    },
+    {
+      "cle": "meteo.cycle.cloture",
+      "famille": "Météo : projet de vie",
+      "texte": "Le résultat rejoindra le patrimoine à la clôture."
+    },
+    {
+      "cle": "meteo.patrimoine.stock",
+      "famille": "Météo : patrimoine",
+      "texte": "Stock initial + résultats déjà capitalisés + gains directs − dépenses directes validées. Le cycle ouvert n’est pas encore capitalisé."
+    },
+    {
+      "cle": "meteo.patrimoine.mouvements",
+      "famille": "Météo : patrimoine",
+      "texte": "{aRecevoir} à recevoir ; stock après ces mouvements : {apres}. Aucun résultat de cycle futur n’est ajouté ici."
+    },
+    {
+      "cle": "meteo.cap.aFixer",
+      "famille": "Météo : patrimoine",
+      "texte": "Fixez le stock que vous souhaitez construire."
+    },
+    {
+      "cle": "meteo.cap.stockInconnu",
+      "famille": "Météo : patrimoine",
+      "texte": "Renseignez le stock pour mesurer la progression."
+    },
+    {
+      "cle": "meteo.cap.reste",
+      "famille": "Météo : patrimoine",
+      "texte": "{reste} restent à constituer. Un objectif ne réserve pas d’argent."
+    },
+    {
+      "cle": "meteo.projet.enveloppeDepassee",
+      "famille": "Météo : projets de la vie",
+      "texte": "L’enveloppe est dépassée."
+    },
+    {
+      "cle": "meteo.projet.depassementEnAttente",
+      "famille": "Météo : projets de la vie",
+      "texte": "Un dépassement attend votre décision."
+    },
+    {
+      "cle": "meteo.projet.sansTache",
+      "famille": "Météo : projets de la vie",
+      "texte": "Aucune tâche : le projet n’avance pas encore."
+    },
+    {
+      "cle": "meteo.taches.dansLesTemps",
+      "famille": "Météo : projets de la vie",
+      "texte": "Toutes les tâches datées sont dans les temps."
+    },
+    {
+      "cle": "aide.accueil.sansProfil",
+      "famille": "Aides : messages communs",
+      "texte": "Connectez-vous à votre profil, ou démarrez votre projet de vie : chaque profil dispose de son projet de vie et de son patrimoine uniques."
+    },
+    {
+      "cle": "aide.brouillonRepris",
+      "famille": "Aides : messages communs",
+      "texte": "Votre brouillon a été repris."
+    },
+    {
+      "cle": "aide.demarrer.ensuite",
+      "famille": "Aides : messages communs",
+      "texte": "Ensuite, votre projet de vie se modifie dans"
+    },
+    {
+      "cle": "aide.demarrer.sansProjetDeVie",
+      "famille": "Aides : messages communs",
+      "texte": "Sans projet de vie, aucun budget, projet ni patrimoine ne peut être suivi : toutes les fonctionnalités en dépendent."
+    },
+    {
+      "cle": "aide.lectureEnCours",
+      "famille": "Aides : messages communs",
+      "texte": "Lecture en cours…"
+    },
+    {
+      "cle": "aide.reglageOuvert",
+      "famille": "Aides : messages communs",
+      "texte": "Ce réglage est ouvert dans le panneau de saisie."
+    },
+    {
+      "cle": "aide.budgetType.enregistrer",
+      "famille": "Aides : budget et dépenses",
+      "texte": "Chaque ligne s'enregistre seule (« Enregistrer » sur la ligne) ou avec les autres (« Enregistrer tout »), en gardant son identité (pas de recréation). La portée porte sur les occurrences encore attendues ; les règlements déjà enregistrés ne changent pas. Le rythme et la première date sont figés dès qu'une occurrence est réglée. Pour une fin, une note ou un centre, ouvrez la ligne depuis le registre."
+    },
+    {
+      "cle": "aide.depenses.annonces",
+      "famille": "Aides : budget et dépenses",
+      "texte": "Ces montants restent tracés dans le cycle d’annonce, sans être ajoutés à ses charges."
+    },
+    {
+      "cle": "aide.depenses.fenetre",
+      "famille": "Aides : budget et dépenses",
+      "texte": "Une fenêtre de dates libre remplace la période pour la lecture ; elle ne change pas le cycle de clôture. Les deux dates sont nécessaires."
+    },
+    {
+      "cle": "aide.depenses.paiementsAilleurs",
+      "famille": "Aides : budget et dépenses",
+      "texte": "Ces paiements gardent leur trace ici. Leurs montants sont comptabilisés uniquement dans le cycle de validation, et sont exclus des totaux ci-dessus."
+    },
+    {
+      "cle": "aide.poste.echeancesClose",
+      "famille": "Aides : budget et dépenses",
+      "texte": "Ces échéances ne sont pas incluses dans le restant prévu de la période clôturée. Ouvrez leur détail pour consulter les actions encore disponibles."
+    },
+    {
+      "cle": "aide.poste.engage",
+      "famille": "Aides : budget et dépenses",
+      "texte": "Engagé = payé + encore prévu sur la période. Au-delà du plafond, le poste passe en rouge sans jamais bloquer une dépense ; un plafond n'est jamais converti en dépense."
+    },
+    {
+      "cle": "aide.poste.modifier",
+      "famille": "Aides : budget et dépenses",
+      "texte": "Ouvrez une ligne puis « Modifier » : l'éditeur partagé permet de changer le poste ou la note. Pour une opération récurrente, la modification porte sur la définition ; l'éditeur annonce sa portée (occurrences encore attendues) et les règlements déjà enregistrés gardent leurs dates et montants. Les opérations d'une période close restent protégées."
+    },
+    {
+      "cle": "aide.poste.sansPoste",
+      "famille": "Aides : budget et dépenses",
+      "texte": "Les opérations sans poste se retrouvent dans les dépenses de la période avec le filtre"
+    },
+    {
+      "cle": "aide.ligne.aucunReglement",
+      "famille": "Aides : saisie et lignes",
+      "texte": "Aucun règlement enregistré."
+    },
+    {
+      "cle": "aide.ligne.imputation",
+      "famille": "Aides : saisie et lignes",
+      "texte": "Sans date distincte, l’imputation suit le paiement. Seul le cycle de validation porte la charge ou le revenu ; le cycle du paiement en garde la trace. Le patrimoine est débité ou crédité directement après validation."
+    },
+    {
+      "cle": "aide.ligne.reglementClos",
+      "famille": "Aides : saisie et lignes",
+      "texte": "Règlement compris dans une période close : il n'est plus annulable."
+    },
+    {
+      "cle": "aide.saisie.operation",
+      "famille": "Aides : saisie et lignes",
+      "texte": "Une date, un montant, un poste. Voyez l’effet avant d’enregistrer."
+    },
+    {
+      "cle": "aide.directives.indications",
+      "famille": "Aides : patrimoine et objectifs",
+      "texte": "Indications calculées sans écriture. L'épargne nécessaire vient de l'objectif d'excédent ou de l'épargne visée ; les provisions viennent des objectifs datés"
+    },
+    {
+      "cle": "aide.directives.objectif",
+      "famille": "Aides : patrimoine et objectifs",
+      "texte": "Enregistrer cet objectif ne modifie pas le stock du Patrimoine : il fixe l'épargne nécessaire des directives. Le stock n'évolue qu'à la clôture, par la capitalisation du résultat réel."
+    },
+    {
+      "cle": "aide.directives.plafond",
+      "famille": "Aides : patrimoine et objectifs",
+      "texte": "le plafond est la somme des limites définies dans"
+    },
+    {
+      "cle": "aide.directives.retirerObjectif",
+      "famille": "Aides : patrimoine et objectifs",
+      "texte": "Retirer l'objectif d'excédent ?"
+    },
+    {
+      "cle": "aide.objectifProjection.montant",
+      "famille": "Aides : patrimoine et objectifs",
+      "texte": "Montant positif ; la cible nominale à l'échéance est calculée avec l'inflation des hypothèses."
+    },
+    {
+      "cle": "aide.objectifProjection.role",
+      "famille": "Aides : patrimoine et objectifs",
+      "texte": "Un objectif de projection ne crée ni Budget, ni tâche, ni paiement : il sert uniquement à la simulation."
+    },
+    {
+      "cle": "aide.objectifs.capOuvert",
+      "famille": "Aides : patrimoine et objectifs",
+      "texte": "Le cap patrimonial est ouvert dans le panneau de réglage."
+    },
+    {
+      "cle": "aide.objectifs.capStock",
+      "famille": "Aides : patrimoine et objectifs",
+      "texte": "L’objectif de patrimoine se règle avec le stock initial, dans"
+    },
+    {
+      "cle": "aide.objectifs.champVide",
+      "famille": "Aides : patrimoine et objectifs",
+      "texte": "Un champ vide retire l’objectif. Le montant du patrimoine reste inchangé."
+    },
+    {
+      "cle": "aide.objectifs.repereSolde",
+      "famille": "Aides : patrimoine et objectifs",
+      "texte": "Un repère pour le solde de chaque période, sans transfert automatique d’argent."
+    },
+    {
+      "cle": "aide.simulation.enregistrer",
+      "famille": "Aides : patrimoine et objectifs",
+      "texte": "Relisez les hypothèses avant de les enregistrer. Cette action ajuste la projection ; elle ne crée ni dépense ni transfert."
+    },
+    {
+      "cle": "aide.simulation.hypotheses",
+      "famille": "Aides : patrimoine et objectifs",
+      "texte": "Mêmes hypothèses pour les deux scénarios ; seul l’effort simulé change. Une valeur inconnue s’affiche « Inconnu »."
+    },
+    {
+      "cle": "aide.cloture.decision",
+      "famille": "Aides : projets et clôture",
+      "texte": "La décision s’enregistre comme depuis le projet ; le point se clôt aussitôt dans « À valider avant la clôture »."
+    },
+    {
+      "cle": "aide.projet.pause",
+      "famille": "Aides : projets et clôture",
+      "texte": "Le projet ne recevra plus de dépense tant qu’il n’est pas repris. Le reprendre ne rétablit pas l’enveloppe : vous la réattribuerez."
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import { parseAmount } from '../../core/format';
 import { BpmModal } from '../ui/modal';
 import { BpmRefresh, newRequestKey } from '../ui';
 import { GOAL_SYMBOL } from './vision-charts';
+import { TextePipe } from '../../core/textes';
 
 export interface GoalTypeOption {
   key: GoalType;
@@ -23,12 +24,12 @@ export interface GoalTypeOption {
  */
 @Component({
   selector: 'bpm-goal-editor',
-  imports: [BpmFormActions, FormsModule, BpmModal],
+  imports: [TextePipe, BpmFormActions, FormsModule, BpmModal],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss'],
   template: `
     <bpm-modal [headed]="true" [open]="true" [title]="heading()" [busy]="busy()" (closed)="closed.emit()">
       <form class="bv-form" (ngSubmit)="save()" (input)="draft?.save()" (change)="draft?.save()" novalidate>
-        @if (draft?.restored) { <p class="bpm-help" role="status">Votre brouillon a été repris.</p> }
+        @if (draft?.restored) { <p class="bpm-help" role="status">{{ 'aide.brouillonRepris' | texte }}</p> }
         <div class="bv-kinds" role="radiogroup" aria-label="Type d’objectif">
           @for (t of types(); track t.key) {
             <label class="bv-kind" [class.is-selected]="type() === t.key">
@@ -39,7 +40,7 @@ export interface GoalTypeOption {
         </div>
         @if (err('type')) { <p class="bpm-error" role="alert">{{ err('type') }}</p> }
         <p class="bpm-help">{{ typeHelp() }}</p>
-        <p class="bpm-help">Un objectif de projection ne crée ni Budget, ni tâche, ni paiement : il sert uniquement à la simulation.</p>
+        <p class="bpm-help">{{ 'aide.objectifProjection.role' | texte }}</p>
         <div class="bv-fields">
           <label>
             Libellé
@@ -57,7 +58,7 @@ export interface GoalTypeOption {
             @if (err('date')) { <span class="bpm-error">{{ err('date') }}</span> }
           </label>
         </div>
-        <p class="bpm-help">Montant positif ; la cible nominale à l'échéance est calculée avec l'inflation des hypothèses.</p>
+        <p class="bpm-help">{{ 'aide.objectifProjection.montant' | texte }}</p>
         @if (error(); as e) {
           <div class="bpm-error" role="alert">
             {{ e.message }}

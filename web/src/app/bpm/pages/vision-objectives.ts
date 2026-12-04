@@ -10,6 +10,7 @@ import { CentsPipe, PercentPipe, SignedCentsPipe, parseAmount, signedCents } fro
 import { BpmDrafts } from '../ui/drafts';
 import { BpmProgress, BpmRefresh, BpmState, Loader } from '../ui';
 import { calcul } from '../../core/calculs-du-site';
+import { TextePipe } from '../../core/textes';
 
 /** Nombre saisi (virgule acceptée) : null si vide, NaN si invalide. */
 export function num(raw: string): number | null {
@@ -25,7 +26,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
  */
 @Component({
   selector: 'bpm-vision-objectives',
-  imports: [FigureLabelPipe, BpmAmount, FormsModule, RouterLink, BpmState, BpmProgress, CentsPipe, SignedCentsPipe, PercentPipe],
+  imports: [TextePipe, FigureLabelPipe, BpmAmount, FormsModule, RouterLink, BpmState, BpmProgress, CentsPipe, SignedCentsPipe, PercentPipe],
   host: { class: 'is-compact' },
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-objectives.component.scss'],
   template: `
@@ -162,7 +163,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
       @if (inlineWealthEditor()) {
         <ng-content select="[wealthEditor]" />
       } @else {
-        <p class="bpm-help">L’objectif de patrimoine se règle avec le stock initial, dans <a routerLink="/app/reglages/patrimoine">Point de départ du patrimoine</a>.</p>
+        <p class="bpm-help">{{ 'aide.objectifs.capStock' | texte }} <a routerLink="/app/reglages/patrimoine">Point de départ du patrimoine</a>.</p>
       }
     </section>
   `,

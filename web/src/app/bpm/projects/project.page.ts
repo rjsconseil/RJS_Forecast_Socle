@@ -69,6 +69,7 @@ import { ProjectWriteFlow, Write } from './project-write-flow';
 import { ProjectTaskFunding } from './project-task-funding';
 import { ProjectFocusInput, projectNextActionLabel, projectPageFocus } from './project-focus';
 import { calcul } from '../../core/calculs-du-site';
+import { TextePipe } from '../../core/textes';
 
 const today = () => new Date().toISOString().slice(0, 10);
 /** Cadences d'un retour au budget de vie : libellés de la liste système des cadences (Réglages › Formats et listes). */
@@ -89,7 +90,7 @@ const RETURN_CADENCES: { readonly id: ReturnCadence; readonly label: string }[] 
 @Component({
   selector: 'app-bpm-project',
   providers: [BpmPageContext, { provide: PROJECT_PAGE, useExisting: forwardRef(() => BpmProjectPage) }],
-  imports: [BpmAmount, BpmProjectFlowsPanel, BpmCompass, BpmTaskShareDialog,
+  imports: [TextePipe, BpmAmount, BpmProjectFlowsPanel, BpmCompass, BpmTaskShareDialog,
     BpmPageBanner,
     NgTemplateOutlet,
     CdkDrag,

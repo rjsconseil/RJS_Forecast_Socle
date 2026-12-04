@@ -13,6 +13,7 @@ import { ListesSystemeService } from './core/listes';
 import { ReglagesApplicationsService } from './core/reglages-applications';
 import { FigureLabels } from './core/figure-labels';
 import { CalculsDuSiteService } from './core/calculs-du-site';
+import { TextesDuSiteService } from './core/textes';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -34,5 +35,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => inject(FigureLabels).load()),
     // Formules du registre que le site évalue lui-même (saisies, lignes), réglées dans Réglages › Calculs de base.
     provideAppInitializer(() => inject(CalculsDuSiteService).load()),
+    // Textes d'aide des écrans réglés dans Réglages › Vocabulaire › Textes de l'interface.
+    provideAppInitializer(() => inject(TextesDuSiteService).load()),
   ],
 };

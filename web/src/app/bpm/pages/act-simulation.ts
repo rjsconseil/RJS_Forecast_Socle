@@ -6,6 +6,7 @@ import { Cadence } from '../data/bpm-models';
 import { CentsPipe, parseAmount, percentText, SignedCentsPipe } from '../../core/format';
 import { bpmLoader, BpmPageContext, BpmSeriesChart, BpmState, ChartSeries } from '../ui';
 import { FigureLabelPipe } from '../../core/figure-labels';
+import { TextePipe } from '../../core/textes';
 
 const CADENCE_TEXT: Record<string, string> = { weekly: 'semaine', monthly: 'mois', yearly: 'année' };
 
@@ -18,7 +19,7 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
  */
 @Component({
   selector: 'bpm-act-simulation',
-  imports: [FigureLabelPipe, BpmAmount, BpmRouterLink, BpmState, BpmSeriesChart, CentsPipe, SignedCentsPipe],
+  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmRouterLink, BpmState, BpmSeriesChart, CentsPipe, SignedCentsPipe],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss'],
   template: `
     <section class="bv-card" aria-labelledby="bp-sim-title" data-ui-pattern="panel">
@@ -82,7 +83,7 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
                 </tbody>
               </table>
             </div>
-            <p class="bpm-help">Mêmes hypothèses pour les deux scénarios ; seul l’effort simulé change. Une valeur inconnue s’affiche « Inconnu ».</p>
+            <p class="bpm-help">{{ 'aide.simulation.hypotheses' | texte }}</p>
             <bpm-series-chart title="Patrimoine projeté : simulation et base" [categories]="years()" [series]="series()" [formats]="['lines', 'area']" initialFormat="lines" categoryLabel="Année" />
             <details class="bpm-limited">
               <summary>Hypothèses de la simulation</summary>
@@ -99,7 +100,7 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
             @if (!savingsProjection()) { <section class="adopt" aria-labelledby="bp-adopt-title">
               <h3 id="bp-adopt-title">Retenir ce scénario</h3>
               <p>{{ 'champ.proposedContributionCents' | chiffre }} : <strong [bpmAmount]="p.hypotheses.proposedContributionCents ?? p.hypotheses.contributionCents ?? 0">{{ p.hypotheses.proposedContributionCents ?? p.hypotheses.contributionCents ?? 0 | cents }}</strong> par {{ cadenceText() }}.</p>
-              <p class="bpm-help">Relisez les hypothèses avant de les enregistrer. Cette action ajuste la projection ; elle ne crée ni dépense ni transfert.</p>
+              <p class="bpm-help">{{ 'aide.simulation.enregistrer' | texte }}</p>
               <button type="button" class="btn btn-secondary" [disabled]="sim.loading() || !!sim.error()" (click)="adopt()">Reprendre cet apport dans les hypothèses</button>
             </section> }
           }

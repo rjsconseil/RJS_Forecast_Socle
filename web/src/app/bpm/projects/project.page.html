@@ -215,7 +215,7 @@
           <li>Les {{ a.paidCents | cents }} déjà réglés restent dans l’historique du projet et du budget de vie. Chaque part de tâche est ramenée à ce qu’elle a payé.</li>
         </ul>
         <label>Raison (facultatif)<input type="text" maxlength="200" placeholder="Ex. déménagement, projet reporté" [value]="abandonReason()" (input)="abandonReason.set($any($event.target).value)" /></label>
-        <p class="bpm-help">Le projet ne recevra plus de dépense tant qu’il n’est pas repris. Le reprendre ne rétablit pas l’enveloppe : vous la réattribuerez.</p>
+        <p class="bpm-help">{{ 'aide.projet.pause' | texte }}</p>
         <div class="bpm-actions">
           <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="abandonProject()">Confirmer l’abandon</button>
           <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="abandonOpen.set(false)">Garder le projet</button>

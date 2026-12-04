@@ -8,6 +8,7 @@ import { BpmOverrunRequestComponent, BpmTaskRequestsComponent } from '../project
 import { bpmLoader, BpmState, ProjectFunding } from '../ui';
 import { BpmCapDialog } from '../ui/cap-dialog';
 import { BpmModal } from '../ui/modal';
+import { TextePipe } from '../../core/textes';
 
 /** Les fenêtres « Régler le problème » prennent la présentation de la fiche d'échéance (`bpm-line-detail`). */
 const DIALOG_STYLES = ['../ref-styles/bpm-context.scss', '../ref-styles/bpm-pages.scss', '../ui/line-detail.scss'];
@@ -18,7 +19,7 @@ const DIALOG_STYLES = ['../ref-styles/bpm-context.scss', '../ref-styles/bpm-page
  */
 @Component({
   selector: 'bpm-closing-decision',
-  imports: [BpmModal, BpmState, BpmOverrunRequestComponent, BpmTaskRequestsComponent],
+  imports: [TextePipe, BpmModal, BpmState, BpmOverrunRequestComponent, BpmTaskRequestsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: DIALOG_STYLES,
   template: `
@@ -35,7 +36,7 @@ const DIALOG_STYLES = ['../ref-styles/bpm-context.scss', '../ref-styles/bpm-page
           } @else {
             <p class="bld-saved" role="status">Cette décision n’est plus en attente : elle a déjà été prise.</p>
           }
-          <p class="bpm-help">La décision s’enregistre comme depuis le projet ; le point se clôt aussitôt dans « À valider avant la clôture ».</p>
+          <p class="bpm-help">{{ 'aide.cloture.decision' | texte }}</p>
         }
       </div>
     </bpm-modal>
