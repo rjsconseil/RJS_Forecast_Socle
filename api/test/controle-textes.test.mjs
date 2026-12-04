@@ -21,3 +21,12 @@ test('textes d’aide : chaque clé employée par un écran est déclarée, et c
   for (const cle of employees) assert.ok(declarees.has(cle), `clé employée mais non déclarée : ${cle}`);
   for (const t of TEXTES_ORIGINE.filter((x) => /^(aide|libelle)\./.test(x.cle))) assert.ok(employees.has(t.cle), `texte d’aide déclaré mais jamais affiché : ${t.cle}`);
 });
+
+test('phrases du serveur : chaque message déclaré est écrit par le serveur, et chaque clé employée est déclarée', () => {
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+  const src = walk(new URL('../src', import.meta.url).pathname).filter((f) => f.endsWith('.mjs')).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  const employees = new Set([...src.matchAll(/texteDuSite\('([a-z]+(?:\.[A-Za-z0-9-]+)+)'/g)].map((m) => m[1]));
+  const declarees = new Set(TEXTES_ORIGINE.map((t) => t.cle));
+  for (const cle of employees) assert.ok(declarees.has(cle), `clé employée par le serveur mais non déclarée : ${cle}`);
+  for (const t of TEXTES_ORIGINE.filter((x) => /^(meteo|message)\./.test(x.cle))) assert.ok(employees.has(t.cle), `phrase déclarée mais jamais écrite par le serveur : ${t.cle}`);
+});

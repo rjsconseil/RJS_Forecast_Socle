@@ -31,6 +31,7 @@ import { frDate, cents, sum, plural } from './format.mjs';
 import { objectsWith, positions } from '../../socle/indexes.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 import { seuilEnVigueur } from '../../socle/seuils.mjs';
+import { texteDuSite } from '../../socle/textes.mjs';
 
 export const LOCK_PARAMETER = 'bpm.verrouCycleSuivant';
 const RESULT = 'bpm.resultatPeriode';
@@ -56,8 +57,8 @@ export function awaitingClosure(cs) {
 }
 
 export function lockMessage(lock) {
-  const waiting = lock.backlog > 1 ? `les cycles terminés se clôturent dans l’ordre avant que ${lock.nextLabel} démarre` : `${lock.nextLabel} démarrera à sa clôture`;
-  return `${lock.periodLabel} est terminé et attend sa clôture : ${waiting}. Aucune entrée datée du ${frDate(lock.from)} ou après n’est possible avant (page « Clôture du cycle »).`;
+  const waiting = lock.backlog > 1 ? texteDuSite('message.cloture.attente.plusieurs', { suivant: lock.nextLabel }) : texteDuSite('message.cloture.attente.un', { suivant: lock.nextLabel });
+  return texteDuSite('message.cloture.verrou', { cycle: lock.periodLabel, attente: waiting, date: frDate(lock.from) });
 }
 
 /** Mode clôture : la liste des points du cycle terminé est figée ; ce qui a eu lieu se saisit toujours. */

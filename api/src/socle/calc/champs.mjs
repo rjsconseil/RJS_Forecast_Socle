@@ -175,6 +175,10 @@ export const CHAMPS = {
   resteCents: n('Reste'),
   tauxEpargnePct: n('Taux d’épargne'),
   tauxVise: n('Taux d’épargne visé', 'saisi'),
+  aInvestirCents: n('À investir'),
+  effortMensuelCents: n('Effort mensuel'),
+  reserveCents: n('Réserve de sécurité', 'saisi'),
+  partInvestie: n('Part investie', 'saisi'),
   // Réglages
   conformite: n('Conformité', 'ecran'),
   couverture: n('Sources nommées', 'ecran'),

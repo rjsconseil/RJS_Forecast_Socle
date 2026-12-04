@@ -16,7 +16,10 @@
     "Libellés : budget, projets et clôture",
     "Libellés : navigation",
     "Libellés : gestion des objets",
-    "Libellés : autres écrans"
+    "Libellés : autres écrans",
+    "Messages : santé du projet de vie",
+    "Messages : contrôles du budget de vie",
+    "Messages : verrou de la clôture"
   ],
   "textes": [
     {
@@ -2898,6 +2901,186 @@
       "cle": "libelle.site.tasks-board.taches-indisponibles",
       "famille": "Libellés : autres écrans",
       "texte": "Tâches indisponibles"
+    },
+    {
+      "cle": "message.sante.solde.avance",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Solde prévu négatif car {avance} de ce cycle ont été reçus d’avance au cycle précédent (déjà dans son résultat) : avances comprises, le cycle est à {solde}."
+    },
+    {
+      "cle": "message.sante.solde.negatifAvance",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Le solde prévu à la clôture est négatif, même en comptant les {avance} reçus d’avance au cycle précédent : les charges prévues dépassent les entrées du cycle."
+    },
+    {
+      "cle": "message.sante.solde.negatif",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Le solde prévu à la clôture est négatif : les charges prévues dépassent les entrées du cycle."
+    },
+    {
+      "cle": "message.sante.cycle.negatif",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Cycle clôturé avec un résultat négatif : il a réduit le patrimoine."
+    },
+    {
+      "cle": "message.sante.entrees.retard",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{nombre} entrée(s) attendue(s) en retard."
+    },
+    {
+      "cle": "message.sante.periode.aCloturer",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Période terminée, pas encore clôturée : son résultat n’est pas encore capitalisé."
+    },
+    {
+      "cle": "message.sante.solde.sousBudget",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Le solde prévu est {ecart} en dessous du budget initial du cycle."
+    },
+    {
+      "cle": "message.sante.indispensables.retard",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{nombre} charge(s) indispensable(s) en retard de paiement."
+    },
+    {
+      "cle": "message.sante.indispensables.aujourdhui",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{nombre} charge(s) indispensable(s) à régler aujourd’hui."
+    },
+    {
+      "cle": "message.sante.indispensables.plafond",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Un poste ou une catégorie indispensable approche de son plafond."
+    },
+    {
+      "cle": "message.sante.courantes.retard",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{nombre} charge(s) courante(s) en retard."
+    },
+    {
+      "cle": "message.sante.courantes.disponible",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Le disponible du cycle est négatif après l’épargne visée : réduire les dépenses courantes."
+    },
+    {
+      "cle": "message.sante.courantes.plafond",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Un poste ou une catégorie courante approche de son plafond."
+    },
+    {
+      "cle": "message.sante.projets.decisions",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{nombre} décision(s) attendue(s) : dépassements à autoriser ou parts de tâches à accorder."
+    },
+    {
+      "cle": "message.sante.projets.aFacturer",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{nombre} dépassement(s) autorisé(s) à facturer."
+    },
+    {
+      "cle": "message.sante.projets.deficit",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{nombre} projet(s) en déficit autorisé."
+    },
+    {
+      "cle": "message.sante.projets.sansBudget",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{nombre} projet(s) sans budget attribué."
+    },
+    {
+      "cle": "message.sante.resultats.aCloturer",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{nombre} période(s) terminée(s) à clôturer : leur résultat n’est pas encore capitalisé."
+    },
+    {
+      "cle": "message.sante.resultats.retard",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "L’excédent cumulé est en retard sur l’objectif à date."
+    },
+    {
+      "cle": "message.sante.resultats.dernierNegatif",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Le dernier cycle clôturé est négatif."
+    },
+    {
+      "cle": "message.sante.patrimoine.negatif",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Le stock enregistré est négatif."
+    },
+    {
+      "cle": "message.sante.patrimoine.sansObjectif",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Aucun objectif de stock : fixez-en un pour mesurer l’accumulation."
+    },
+    {
+      "cle": "message.controle.cycle.aConfigurer",
+      "famille": "Messages : contrôles du budget de vie",
+      "texte": "Cycle budgétaire à configurer : le budget de vie n’a pas encore de ressources de cycle."
+    },
+    {
+      "cle": "message.controle.cycle.aCloturer",
+      "famille": "Messages : contrôles du budget de vie",
+      "texte": "{periodes} à clôturer avant de lire le résultat du cycle."
+    },
+    {
+      "cle": "message.controle.cycle.enCours",
+      "famille": "Messages : contrôles du budget de vie",
+      "texte": "Toutes les périodes terminées sont clôturées ; cycle en cours : {cycle}."
+    },
+    {
+      "cle": "message.controle.solde.negatif",
+      "famille": "Messages : contrôles du budget de vie",
+      "texte": "Solde attendu négatif ({solde}) : les charges prévues dépassent les entrées du cycle."
+    },
+    {
+      "cle": "message.controle.solde.attendu",
+      "famille": "Messages : contrôles du budget de vie",
+      "texte": "Solde attendu du cycle : {solde}."
+    },
+    {
+      "cle": "message.controle.enveloppes.sans",
+      "famille": "Messages : contrôles du budget de vie",
+      "texte": "{projets} sans enveloppe : {noms}."
+    },
+    {
+      "cle": "message.controle.enveloppes.attribuees",
+      "famille": "Messages : contrôles du budget de vie",
+      "texte": "Enveloppes attribuées à ses {projets} : {montant}."
+    },
+    {
+      "cle": "message.controle.depassement.aDecider",
+      "famille": "Messages : contrôles du budget de vie",
+      "texte": "Dépassement de {montant} à décider pour « {projet} »."
+    },
+    {
+      "cle": "message.controle.depassement.aFacturer",
+      "famille": "Messages : contrôles du budget de vie",
+      "texte": "{montant} de dépassements autorisés à facturer au budget de vie."
+    },
+    {
+      "cle": "message.controle.enveloppe.depassee",
+      "famille": "Messages : contrôles du budget de vie",
+      "texte": "« {projet} » : réglé {regle}, au-delà de son enveloppe ({enveloppe})."
+    },
+    {
+      "cle": "message.controle.demandes.attente",
+      "famille": "Messages : contrôles du budget de vie",
+      "texte": "{montant} de demandes de montant de tâches attendent l’autorisation du budget de vie."
+    },
+    {
+      "cle": "message.cloture.attente.plusieurs",
+      "famille": "Messages : verrou de la clôture",
+      "texte": "les cycles terminés se clôturent dans l’ordre avant que {suivant} démarre"
+    },
+    {
+      "cle": "message.cloture.attente.un",
+      "famille": "Messages : verrou de la clôture",
+      "texte": "{suivant} démarrera à sa clôture"
+    },
+    {
+      "cle": "message.cloture.verrou",
+      "famille": "Messages : verrou de la clôture",
+      "texte": "{cycle} est terminé et attend sa clôture : {attente}. Aucune entrée datée du {date} ou après n’est possible avant (page « Clôture du cycle »)."
     }
   ]
 }

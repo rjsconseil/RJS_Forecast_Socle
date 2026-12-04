@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : phrases composées par le serveur dans les textes de l'interface — 4 décembre 2026
+
+- 36 phrases que le serveur compose avec des chiffres ou des noms (santé du projet de vie, contrôles du budget de vie, verrou de la clôture : « {nombre} charge(s) courante(s) en retard. », « Dépassement de {montant} à décider pour « {projet} ». »…) passent au catalogue `api/src/socle/textes-du-site.json`, en 3 familles « Messages : … ». Elles se règlent dans Réglages › Vocabulaire › Textes de l'interface ; un texte réglé ne peut employer que les valeurs entre accolades de son texte d'origine.
+- Test de l'API : chaque phrase déclarée est écrite par le serveur, et chaque clé que le serveur emploie est déclarée.
+- Dictionnaire des champs : « À investir » (`aInvestirCents`), « Effort mensuel » (`effortMensuelCents`), « Réserve de sécurité » (`reserveCents`) et « Part investie » (`partInvestie`), pour les applications Mon budget et Patrimoine.
+
 ## Grand noyau (socle) : libellés des boutons, titres et colonnes dans les textes de l'interface — 4 décembre 2026
 
 - 691 libellés écrits en clair dans les écrans du grand noyau (boutons, titres h1 à h4, colonnes de tableau) passent au catalogue `api/src/socle/textes-du-site.json` : 526 textes déclarés, dont les libellés communs (employés par au moins trois écrans, `libelle.commun.*`) et ceux de chaque page (`libelle.<zone>.<page>.*`). Ils s'affichent par le pipe `texte` et se règlent dans Réglages › Vocabulaire › Textes de l'interface, rangés en 7 familles « Libellés : … ».

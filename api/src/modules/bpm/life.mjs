@@ -16,6 +16,7 @@ import { cents, sum } from './format.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { centsInsecables } from '../../socle/format-chiffres.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
+import { texteDuSite } from '../../socle/textes.mjs';
 
 const RESULT = 'bpm.resultatPeriode';
 const KEYS = [
@@ -191,9 +192,9 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       const adv = f('bpm.recuAvance') ?? 0;
       const balanced = f('bpm.soldeAvecAvances');
       if (adv > 0 && balanced !== null && balanced >= 0)
-        return health('watch', `Solde prévu négatif car ${eur(adv)} de ce cycle ont été reçus d’avance au cycle précédent (déjà dans son résultat) : avances comprises, le cycle est à ${signed(balanced)}.`);
-      if (adv > 0) return health('alert', `Le solde prévu à la clôture est négatif, même en comptant les ${eur(adv)} reçus d’avance au cycle précédent : les charges prévues dépassent les entrées du cycle.`);
-      return health('alert', 'Le solde prévu à la clôture est négatif : les charges prévues dépassent les entrées du cycle.');
+        return health('watch', texteDuSite('message.sante.solde.avance', { avance: eur(adv), solde: signed(balanced) }));
+      if (adv > 0) return health('alert', texteDuSite('message.sante.solde.negatifAvance', { avance: eur(adv) }));
+      return health('alert', texteDuSite('message.sante.solde.negatif'));
     }
     function unrealizedText(ls) {
       const inc = ls.filter((l) => l.direction === 'income');
@@ -210,18 +211,18 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
         ? health('unknown', 'Cycle à configurer : renseignez le jour d’ancrage pour suivre la période.')
         : closure
           ? closure.resultCents < 0
-            ? health('watch', 'Cycle clôturé avec un résultat négatif : il a réduit le patrimoine.')
+            ? health('watch', texteDuSite('message.sante.cycle.negatif'))
             : unrealized.length
               ? health('watch', unrealizedText(unrealized))
               : health('ok')
           : expected !== null && expected < 0
           ? advanceExplains(expected)
           : lateIncome.length
-            ? health('watch', `${lateIncome.length} entrée(s) attendue(s) en retard.`)
+            ? health('watch', texteDuSite('message.sante.entrees.retard', { nombre: lateIncome.length }))
             : !isCurrent && period.status === 'ended'
-              ? health('watch', 'Période terminée, pas encore clôturée : son résultat n’est pas encore capitalisé.')
+              ? health('watch', texteDuSite('message.sante.periode.aCloturer'))
               : expected !== null && initialBudgetCents !== null && initialBudgetCents - expected > Math.max(INITIAL_GAP_MIN_CENTS, Math.round(((f('bpm.revenusPrevus') ?? 0) * INITIAL_GAP_PCT) / 100))
-                ? health('watch', `Le solde prévu est ${eur(initialBudgetCents - expected)} en dessous du budget initial du cycle.`)
+                ? health('watch', texteDuSite('message.sante.solde.sousBudget', { ecart: eur(initialBudgetCents - expected) }))
                 : health('ok'),
     );
 
@@ -302,11 +303,11 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
         return {
           ...block,
           ...(late.length
-            ? health('alert', `${late.length} charge(s) indispensable(s) en retard de paiement.`)
+            ? health('alert', texteDuSite('message.sante.indispensables.retard', { nombre: late.length }))
             : overCount
               ? health('alert', overText('indispensable(s)'))
               : due.length || nearCap
-                ? health('watch', due.length ? `${due.length} charge(s) indispensable(s) à régler aujourd’hui.` : 'Un poste ou une catégorie indispensable approche de son plafond.')
+                ? health('watch', due.length ? texteDuSite('message.sante.indispensables.aujourdhui', { nombre: due.length }) : texteDuSite('message.sante.indispensables.plafond'))
                 : !plannedLines.length && !paidCents
                   ? health('unknown', 'Aucune charge indispensable prévue : complétez le budget type (loyer, courses, transport…).')
                   : health('ok')),
@@ -323,11 +324,11 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
         ...(overCount
           ? health('alert', overText('courant(s)'))
           : late.length
-            ? health('watch', `${late.length} charge(s) courante(s) en retard.`)
+            ? health('watch', texteDuSite('message.sante.courantes.retard', { nombre: late.length }))
             : available?.valueCents !== null && available?.valueCents !== undefined && available.valueCents < 0
-              ? health('watch', 'Le disponible du cycle est négatif après l’épargne visée : réduire les dépenses courantes.')
+              ? health('watch', texteDuSite('message.sante.courantes.disponible'))
               : nearCap
-                ? health('watch', 'Un poste ou une catégorie courante approche de son plafond.')
+                ? health('watch', texteDuSite('message.sante.courantes.plafond'))
                 : health('ok')),
       };
     }
@@ -384,13 +385,13 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       // Financement des projets fils cycle par cycle, lu dans l'interface commune (variante non standard du budget).
       funding: ov.lifeProject.budget?.life?.funding ?? null,
       ...(life.pendingRequests.length || taskRequests.length
-        ? health('alert', `${life.pendingRequests.length + taskRequests.length} décision(s) attendue(s) : dépassements à autoriser ou parts de tâches à accorder.`)
+        ? health('alert', texteDuSite('message.sante.projets.decisions', { nombre: life.pendingRequests.length + taskRequests.length }))
         : life.billable.length
-          ? health('watch', `${life.billable.length} dépassement(s) autorisé(s) à facturer.`)
+          ? health('watch', texteDuSite('message.sante.projets.aFacturer', { nombre: life.billable.length }))
           : life.deficitCount
-            ? health('watch', `${life.deficitCount} projet(s) en déficit autorisé.`)
+            ? health('watch', texteDuSite('message.sante.projets.deficit', { nombre: life.deficitCount }))
             : unfundedCount
-              ? health('watch', `${unfundedCount} projet(s) sans budget attribué.`)
+              ? health('watch', texteDuSite('message.sante.projets.sansBudget', { nombre: unfundedCount }))
               : health('ok')),
     };
 
@@ -455,11 +456,11 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       closing,
       surplusUseNote: SURPLUS_USE_NOTE,
       ...(toCloseCount
-        ? health('alert', `${toCloseCount} période(s) terminée(s) à clôturer : leur résultat n’est pas encore capitalisé.`)
+        ? health('alert', texteDuSite('message.sante.resultats.aCloturer', { nombre: toCloseCount }))
         : plan && !plan.onTrack
-          ? health('watch', 'L’excédent cumulé est en retard sur l’objectif à date.')
+          ? health('watch', texteDuSite('message.sante.resultats.retard'))
           : last && last.resultCents < 0
-            ? health('watch', 'Le dernier cycle clôturé est négatif.')
+            ? health('watch', texteDuSite('message.sante.resultats.dernierNegatif'))
             : !plan && v.savingsTargetCents === null
               ? health(
                   'unknown',
@@ -495,11 +496,11 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       ...(stock === null
         ? health('unknown', 'Stock d’ouverture à renseigner pour suivre le patrimoine.')
         : stock < 0
-          ? health('alert', 'Le stock enregistré est négatif.')
+          ? health('alert', texteDuSite('message.sante.patrimoine.negatif'))
           : effect !== null && effect < 0
             ? health('watch', closure ? 'Ce cycle clôturé a fait baisser le patrimoine.' : 'Ce cycle fait baisser le patrimoine à ce jour.')
             : pat.objectiveCents === null || pat.objectiveCents === undefined
-              ? health('watch', 'Aucun objectif de stock : fixez-en un pour mesurer l’accumulation.')
+              ? health('watch', texteDuSite('message.sante.patrimoine.sansObjectif'))
               : health('ok')),
     };
 
