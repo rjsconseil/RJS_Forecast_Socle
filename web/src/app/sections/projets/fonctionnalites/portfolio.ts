@@ -3,7 +3,7 @@
  * (`ProjectSummary`, `TaskView`). Aucun chiffre financier n'est recalculé ici ; un projet financé le dit seulement.
  */
 import type { Priority, ProjectSummary, TaskStatus, TaskView } from '../../../platform/grand-noyau';
-import { listeDApplication, listeDuSite, seuils, type ValeurDeListe } from '../../../platform/grand-noyau';
+import { listeDApplication, listeDuSite, moisAnnee, seuils, type ValeurDeListe } from '../../../platform/grand-noyau';
 
 export type Health = 'done' | 'late' | 'watch' | 'ok' | 'idle';
 
@@ -217,7 +217,8 @@ export interface Timeline {
   undated: { id: string; title: string }[];
 }
 
-const monthLabel = (ymd: string) => new Date(ymd + 'T00:00:00').toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' });
+// Mois de la frise : « nov. 26 », la forme courte du site (formats réglés dans Réglages).
+const monthLabel = (ymd: string) => moisAnnee(ymd, false);
 
 /**
  * Le planning : les projets et leurs tâches dans le temps, à partir de leurs dates de début et d'échéance.
