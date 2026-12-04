@@ -18,53 +18,52 @@
           <span aria-hidden="true">+</span> {{ firstProfile() ? 'Créer le premier utilisateur' : 'Nouvel utilisateur' }}
         </button>
         <a heroActions class="app-hero-action is-secondary" routerLink="/utilisateurs" fragment="us-profiles-title" queryParamsHandling="preserve" (click)="focusList()"
-          >Retrouver un utilisateur</a
+          >{{ 'libelle.bpm.onboarding.retrouver-un-utilisateur' | texte }}</a
         >
         }
         </ng-container>
       </rjs-app-hero>
 
       <p class="us-note">
-        <strong>Inconnu n'est pas 0.</strong>
-        Tout ce qui n'est pas connu aujourd'hui peut rester vide : cela restera inconnu, jamais compté comme 0, et pourra être
-        complété plus tard dans les réglages.
+        <strong>{{ 'libelle.bpm.onboarding.inconnu-n-est-pas-0' | texte }}</strong>
+        {{ 'libelle.bpm.onboarding.tout-ce-qui-n-est-pas-connu-aujourd-hui' | texte }}
       </p>
 
       @if (loadError()) {
         <div class="us-alert" role="alert">
           <span>{{ loadError() }}</span>
-          <button type="button" aria-label="Masquer le message" (click)="loadError.set(null)">{{ 'libelle.commun.x' | texte }}</button>
+          <button type="button" [attr.aria-label]="'libelle.bpm.onboarding.masquer-le-message' | texte" (click)="loadError.set(null)">{{ 'libelle.commun.x' | texte }}</button>
         </div>
       }
 
       @if (!usersReady()) {
-        <p class="us-empty" role="status">Lecture des utilisateurs…</p>
+        <p class="us-empty" role="status">{{ 'libelle.bpm.onboarding.lecture-des-utilisateurs' | texte }}</p>
       } @else {
       <section #profilesSection class="us-section" aria-labelledby="us-profiles-title">
         @if (!workspace()) {
         <div class="us-section-head">
           <div>
             <h2 id="us-profiles-title">{{ 'libelle.bpm.onboarding.utilisateurs' | texte }}</h2>
-            <p>Chaque utilisateur garde le même identifiant dans tout le site. Son type et sa composition BPM sont fixés à la création.</p>
+            <p>{{ 'libelle.bpm.onboarding.chaque-utilisateur-garde-le-meme-identif' | texte }}</p>
           </div>
         </div>
 
         <div class="us-filters">
           <label for="us-profile-search"
-            >Rechercher un utilisateur
+            >{{ 'libelle.bpm.onboarding.rechercher-un-utilisateur' | texte }}
             <input
               #profileSearch
               id="us-profile-search"
               type="search"
-              placeholder="Nom, identifiant ou type"
+              [placeholder]="'libelle.bpm.onboarding.nom-identifiant-ou-type' | texte"
               [value]="profileQuery()"
               (input)="setProfileFilters($any($event.target).value, typeFilter())"
             />
           </label>
           <label for="us-profile-type"
-            >Type
+            >{{ 'libelle.bpm.onboarding.type' | texte }}
             <select id="us-profile-type" [value]="typeFilter()" (change)="setProfileFilters(profileQuery(), $any($event.target).value)">
-              <option value="all">Tous les utilisateurs</option>
+              <option value="all">{{ 'libelle.bpm.onboarding.tous-les-utilisateurs' | texte }}</option>
               @for (t of types(); track t.key) {
                 <option [value]="t.key" [selected]="typeFilter() === t.key">{{ t.label }}</option>
               }
@@ -76,7 +75,7 @@
             </button>
           }
         </div>
-        <p class="filter-summary" role="status">{{ filteredUsers().length }} utilisateur(s) affiché(s)</p>
+        <p class="filter-summary" role="status">{{ filteredUsers().length }} {{ 'libelle.bpm.onboarding.utilisateur-s-affiche-s' | texte }}</p>
         } @else {
           <h2 id="us-profiles-title">{{ 'libelle.bpm.onboarding.le-profil-et-son-point-de-depart' | texte }}</h2>
         }
@@ -91,29 +90,29 @@
                     {{ row.user.label }}
                     <span class="us-chip">{{ row.user.userTypeLabel }}</span>
                     @if (row.current) {
-                      <span class="us-chip is-accent">Connecté ici</span>
+                      <span class="us-chip is-accent">{{ 'libelle.bpm.onboarding.connecte-ici' | texte }}</span>
                     }
                   </strong>
                   <small>#{{ row.user.id }}</small>
                   <span class="us-chips">
                     @if (row.user.bpmCompositionId) {
-                      <span class="us-chip">Composition BPM</span>
+                      <span class="us-chip">{{ 'libelle.bpm.onboarding.composition-bpm' | texte }}</span>
                     } @else {
-                      <span class="us-chip is-muted">Sans composition BPM</span>
+                      <span class="us-chip is-muted">{{ 'libelle.bpm.onboarding.sans-composition-bpm' | texte }}</span>
                     }
                     @if (row.user.cycleState === 'active') {
-                      <span class="us-chip">Cycle mensuel actif</span>
+                      <span class="us-chip">{{ 'libelle.bpm.onboarding.cycle-mensuel-actif' | texte }}</span>
                     } @else if (row.user.cycleState === 'to_configure') {
-                      <span class="us-chip is-muted">Cycle à configurer</span>
+                      <span class="us-chip is-muted">{{ 'libelle.bpm.onboarding.cycle-a-configurer' | texte }}</span>
                     }
                     @if (row.user.entryCount !== undefined) {
-                      <span class="us-chip">{{ row.user.entryCount }} opération(s)</span>
+                      <span class="us-chip">{{ row.user.entryCount }} {{ 'libelle.bpm.onboarding.operation-s' | texte }}</span>
                     }
                   </span>
                 </div>
                 <div class="us-row-actions">
                   @if (row.current) {
-                    <small class="us-hint">Utilisateur actif</small>
+                    <small class="us-hint">{{ 'libelle.bpm.onboarding.utilisateur-actif' | texte }}</small>
                   } @else {
                     <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="choose(row.user.id)">{{ 'libelle.bpm.onboarding.choisir' | texte }}</button>
                   }
@@ -121,11 +120,11 @@
               </article>
             } @empty {
               @if (users().length) {
-                <p class="us-empty">Aucun utilisateur ne correspond aux filtres.</p>
+                <p class="us-empty">{{ 'libelle.bpm.onboarding.aucun-utilisateur-ne-correspond-aux-filt' | texte }}</p>
               } @else {
                 <div class="us-empty">
-                  <strong>Aucun utilisateur pour l'instant.</strong>
-                  <span>Créez le premier : son Budget « Projet de vie », son Patrimoine et sa composition BPM seront créés en même temps.</span>
+                  <strong>{{ 'libelle.bpm.onboarding.aucun-utilisateur-pour-l-instant' | texte }}</strong>
+                  <span>{{ 'libelle.bpm.onboarding.creez-le-premier-son-budget-projet-de-vi' | texte }}</span>
                 </div>
               }
             }
@@ -137,15 +136,15 @@
               <h3 id="us-form-title">{{ startLife() ? 'Votre profil et votre projet de vie' : firstProfile() ? 'Créons votre espace Budget & Patrimoine' : 'Nouvel utilisateur' }}</h3>
 
               @if (accountNeeded()) {
-                <p class="us-hint">Connexion exigée sur ce site : le nouvel utilisateur reçoit son propre compte. Après la création, c’est lui qui est connecté ici.</p>
+                <p class="us-hint">{{ 'libelle.bpm.onboarding.connexion-exigee-sur-ce-site-le-nouvel-u' | texte }}</p>
                 <label>
-                  Adresse e-mail
-                  <span class="field-requirement">Obligatoire</span>
+                  {{ 'libelle.commun.adresse-e-mail' | texte }}
+                  <span class="field-requirement">{{ 'libelle.commun.obligatoire' | texte }}</span>
                   <input
                     type="email"
                     formControlName="email"
                     autocomplete="off"
-                    placeholder="Ex. : camille@exemple.fr"
+                    [placeholder]="'libelle.bpm.onboarding.ex-camille-exemple-fr' | texte"
                     [attr.aria-invalid]="!!err('email')"
                     [attr.aria-describedby]="err('email') ? 'e-email' : null"
                   />
@@ -154,8 +153,8 @@
                   }
                 </label>
                 <label>
-                  Mot de passe
-                  <span class="field-requirement">Obligatoire</span>
+                  {{ 'libelle.bpm.onboarding.mot-de-passe' | texte }}
+                  <span class="field-requirement">{{ 'libelle.commun.obligatoire' | texte }}</span>
                   <input
                     type="password"
                     formControlName="password"
@@ -167,14 +166,14 @@
                 </label>
               }
               <label>
-                Libellé
-                <span class="field-requirement">Obligatoire</span>
+                {{ 'libelle.commun.libelle' | texte }}
+                <span class="field-requirement">{{ 'libelle.commun.obligatoire' | texte }}</span>
                 <input
                   #profileLabel
                   formControlName="label"
                   maxlength="120"
                   autocomplete="nickname"
-                  placeholder="Ex. : Camille"
+                  [placeholder]="'libelle.bpm.onboarding.ex-camille' | texte"
                   [attr.aria-invalid]="!!err('label')"
                   [attr.aria-describedby]="err('label') ? 'e-label' : null"
                 />
@@ -183,7 +182,7 @@
                 }
               </label>
               <label>
-                Type d’utilisateur
+                {{ 'libelle.bpm.onboarding.type-dutilisateur' | texte }}
                 <select formControlName="userType" [attr.aria-invalid]="!!err('userType')" [attr.aria-describedby]="err('userType') ? 'e-type' : null">
                   @for (t of types(); track t.key) {
                     <option [value]="t.key">{{ t.label }}</option>
@@ -195,46 +194,46 @@
               </label>
 
               <fieldset class="us-fieldset">
-                <legend>Votre patrimoine de départ (facultatif)</legend>
+                <legend>{{ 'libelle.bpm.onboarding.votre-patrimoine-de-depart-facultatif' | texte }}</legend>
                 <label>
-                  Stock d'ouverture (€)
-                  <input formControlName="openingStock" inputmode="decimal" placeholder="Inconnu" [attr.aria-invalid]="!!err('openingStock')" aria-describedby="h-stock" />
+                  {{ 'libelle.commun.stock-d-ouverture' | texte }}
+                  <input formControlName="openingStock" inputmode="decimal" [placeholder]="'libelle.bpm.onboarding.inconnu-2' | texte" [attr.aria-invalid]="!!err('openingStock')" aria-describedby="h-stock" />
                   <small class="field-hint" id="h-stock" [attr.data-state]="err('openingStock') ? 'error' : null">
                     @if (err('openingStock')) {
                       {{ err('openingStock') }}
                     } @else {
-                      Peut être négatif (dettes). Vide = <strong>inconnu</strong>, ce n'est pas 0.
+                      {{ 'libelle.bpm.onboarding.peut-etre-negatif-dettes-vide' | texte }} <strong>{{ 'libelle.bpm.onboarding.inconnu' | texte }}</strong>{{ 'libelle.bpm.onboarding.ce-n-est-pas-0' | texte }}
                     }
                   </small>
                 </label>
                 <label>
-                  À la date du
+                  {{ 'libelle.bpm.onboarding.a-la-date-du' | texte }}
                   <input type="date" formControlName="openingDate" [attr.aria-invalid]="!!err('openingDate')" aria-describedby="h-odate" />
                   <small class="field-hint" id="h-odate" [attr.data-state]="err('openingDate') ? 'error' : null">
                     @if (err('openingDate')) {
                       {{ err('openingDate') }}
                     } @else {
-                      Utilisée si un stock est saisi ; aujourd'hui par défaut.
+                      {{ 'libelle.bpm.onboarding.utilisee-si-un-stock-est-saisi-aujourd-h' | texte }}
                     }
                   </small>
                 </label>
                 <label>
-                  Objectif initial du patrimoine (€)
-                  <input formControlName="objective" inputmode="decimal" placeholder="Aucun objectif" [attr.aria-invalid]="!!err('objective')" aria-describedby="h-obj" />
+                  {{ 'libelle.bpm.onboarding.objectif-initial-du-patrimoine' | texte }}
+                  <input formControlName="objective" inputmode="decimal" [placeholder]="'libelle.bpm.onboarding.aucun-objectif' | texte" [attr.aria-invalid]="!!err('objective')" aria-describedby="h-obj" />
                   <small class="field-hint" id="h-obj" [attr.data-state]="err('objective') ? 'error' : null">
                     @if (err('objective')) {
                       {{ err('objective') }}
                     } @else {
-                      Information seule : elle sert à mesurer votre progression.
+                      {{ 'libelle.bpm.onboarding.information-seule-elle-sert-a-mesurer-vo' | texte }}
                     }
                   </small>
                 </label>
               </fieldset>
 
               <fieldset class="us-fieldset">
-                <legend>Votre cycle mensuel (facultatif)</legend>
+                <legend>{{ 'libelle.bpm.onboarding.votre-cycle-mensuel-facultatif' | texte }}</legend>
                 <label>
-                  Jour de début de période
+                  {{ 'libelle.bpm.onboarding.jour-de-debut-de-periode' | texte }}
                   <input
                     type="number"
                     min="1"
@@ -242,7 +241,7 @@
                     step="1"
                     inputmode="numeric"
                     formControlName="anchorDay"
-                    placeholder="À configurer plus tard"
+                    [placeholder]="'libelle.bpm.onboarding.a-configurer-plus-tard' | texte"
                     [attr.aria-invalid]="!!err('anchorDay')"
                     aria-describedby="h-anchor"
                   />
@@ -250,36 +249,36 @@
                     @if (err('anchorDay')) {
                       {{ err('anchorDay') }}
                     } @else {
-                      De 1 à 28, par ex. le jour où arrive votre salaire.
+                      {{ 'libelle.bpm.onboarding.de-1-a-28-par-ex-le-jour-ou-arrive-votre' | texte }}
                     }
                   </small>
                 </label>
                 <label>
-                  Premier cycle à partir du
+                  {{ 'libelle.bpm.onboarding.premier-cycle-a-partir-du' | texte }}
                   <input type="date" formControlName="cycleStartDate" [attr.aria-invalid]="!!err('cycleStartDate')" aria-describedby="h-cstart" />
                   <small class="field-hint" id="h-cstart" [attr.data-state]="err('cycleStartDate') ? 'error' : null">
                     @if (err('cycleStartDate')) {
                       {{ err('cycleStartDate') }}
                     } @else {
-                      Vide : à partir d'aujourd'hui.
+                      {{ 'libelle.bpm.onboarding.vide-a-partir-d-aujourd-hui' | texte }}
                     }
                   </small>
                 </label>
                 @if (!anchorGiven()) {
-                  <small class="us-hint">Sans jour de début, le cycle sera « à configurer plus tard » : les chiffres d'une période resteront inconnus jusque-là.</small>
+                  <small class="us-hint">{{ 'libelle.bpm.onboarding.sans-jour-de-debut-le-cycle-sera-a-confi' | texte }}</small>
                 }
               </fieldset>
 
-              <p class="us-hint">La création prépare son Budget « Projet de vie » et son Patrimoine relié, ensemble ou pas du tout : jamais d'espace à moitié construit.</p>
+              <p class="us-hint">{{ 'libelle.bpm.onboarding.la-creation-prepare-son-budget-projet-de' | texte }}</p>
 
               @if (saving()) {
-                <p class="form-feedback" data-state="busy" role="status">Création en cours…</p>
+                <p class="form-feedback" data-state="busy" role="status">{{ 'libelle.bpm.onboarding.creation-en-cours' | texte }}</p>
               } @else if (error()) {
                 <p class="form-feedback" data-state="error" role="alert">{{ error() }}</p>
               } @else if (form.dirty) {
-                <p class="form-feedback" data-state="draft" role="status">Saisie en cours · rien n'est créé avant la validation du formulaire.</p>
+                <p class="form-feedback" data-state="draft" role="status">{{ 'libelle.bpm.onboarding.saisie-en-cours-rien-n-est-cree-avant-la' | texte }}</p>
               } @else {
-                <p class="form-feedback">Rien n'est créé avant la validation du formulaire.</p>
+                <p class="form-feedback">{{ 'libelle.bpm.onboarding.rien-n-est-cree-avant-la-validation-du-f' | texte }}</p>
               }
 
               <div class="us-actions">
@@ -298,7 +297,7 @@
         <div class="us-section-head">
           <div>
             <h2 id="chain-title">{{ 'libelle.bpm.onboarding.ce-qui-sera-cree-en-une-seule-ecriture' | texte }}</h2>
-            <p>Tout est créé ensemble, ou rien : jamais d'espace à moitié construit.</p>
+            <p>{{ 'libelle.bpm.onboarding.tout-est-cree-ensemble-ou-rien-jamais-d' | texte }}</p>
           </div>
         </div>
         <ol class="us-tree us-chain">
@@ -314,15 +313,15 @@
           <h3 class="us-subhead">{{ 'libelle.bpm.onboarding.votre-point-de-depart' | texte }}</h3>
           <dl class="us-stats" aria-live="polite">
             <div>
-              <dt>Stock d'ouverture</dt>
+              <dt>{{ 'libelle.bpm.onboarding.stock-d-ouverture' | texte }}</dt>
               <dd [class.is-unknown]="recap().stock === null">{{ recap().stockText }}</dd>
             </div>
             <div>
-              <dt>Objectif</dt>
+              <dt>{{ 'libelle.commun.objectif' | texte }}</dt>
               <dd>{{ recap().objectiveText }}</dd>
             </div>
             <div>
-              <dt>Cycle</dt>
+              <dt>{{ 'libelle.bpm.onboarding.cycle' | texte }}</dt>
               <dd [class.is-unknown]="!anchorGiven()">{{ recap().cycleText }}</dd>
             </div>
           </dl>

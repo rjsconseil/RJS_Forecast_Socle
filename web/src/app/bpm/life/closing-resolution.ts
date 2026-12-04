@@ -39,7 +39,7 @@ export function checkTone(c: Pick<ClosingCheck, 'level' | 'state'>): AlertTone {
               <b class="rs-value">{{ c.value }}</b>
             </header>
             @if (c.resolution?.problem) { <p class="rs-problem">{{ c.resolution!.problem }}</p> }
-            @if (c.resolution?.why) { <p class="rs-why"><b>Pourquoi c’est important</b>{{ c.resolution!.why }}</p> }
+            @if (c.resolution?.why) { <p class="rs-why"><b>{{ 'libelle.bpm.closing-resolution.pourquoi-cest-important' | texte }}</b>{{ c.resolution!.why }}</p> }
             @if (c.resolution?.progress; as pr) {
               @if (pr.total) {
                 <div class="rs-progress">
@@ -51,7 +51,7 @@ export function checkTone(c: Pick<ClosingCheck, 'level' | 'state'>): AlertTone {
             @if (deltaOf(c); as d) { <p class="rs-delta">{{ d }}</p> }
             @if (c.resolution?.steps?.length) {
               <div class="rs-how">
-                <span class="rs-sub">Pour résoudre</span>
+                <span class="rs-sub">{{ 'libelle.bpm.closing-resolution.pour-resoudre' | texte }}</span>
                 <ol class="rs-steps">
                   @for (st of c.resolution!.steps; track $index) {
                     <li>
@@ -62,7 +62,7 @@ export function checkTone(c: Pick<ClosingCheck, 'level' | 'state'>): AlertTone {
                         @if (st.target?.kind === 'section') {
                           <button type="button" class="rs-go" (click)="go.emit(sectionOf(st.target))">{{ 'libelle.bpm.closing-resolution.voir-sur-cette-page' | texte }}</button>
                         } @else if (link(st.target); as l) {
-                          <a class="rs-go" [routerLink]="l.path" [queryParams]="l.query">Y aller →</a>
+                          <a class="rs-go" [routerLink]="l.path" [queryParams]="l.query">{{ 'libelle.bpm.closing-resolution.y-aller' | texte }}</a>
                         }
                       </span>
                     </li>
@@ -80,19 +80,19 @@ export function checkTone(c: Pick<ClosingCheck, 'level' | 'state'>): AlertTone {
                       @if (it.amountCents !== null) { <b>{{ it.amountCents | signedCents }}</b> }
                       <span class="rs-acts">
                         @if (fixOf(c, it.target, it.id); as f) { <button type="button" class="rs-fix" (click)="fix.emit(f)">{{ 'libelle.bpm.closing-resolution.regler-le-probleme' | texte }}</button> }
-                        @if (link(it.target); as l) { <a [routerLink]="l.path" [queryParams]="l.query">Corriger →</a> }
+                        @if (link(it.target); as l) { <a [routerLink]="l.path" [queryParams]="l.query">{{ 'libelle.bpm.closing-resolution.corriger' | texte }}</a> }
                       </span>
                     </li>
                   }
                 </ul>
-                @if (c.more) { <p class="rs-more">et {{ plural(c.more, 'autre', 'autres') }}, à voir dans la page indiquée.</p> }
+                @if (c.more) { <p class="rs-more">{{ 'libelle.bpm.closing-resolution.et' | texte }} {{ plural(c.more, 'autre', 'autres') }}{{ 'libelle.bpm.closing-resolution.a-voir-dans-la-page-indiquee' | texte }}</p> }
               </details>
             }
           </li>
         }
       </ol>
     } @else {
-      <p class="rs-all-ok">Tout se tient : aucune incohérence à résoudre.</p>
+      <p class="rs-all-ok">{{ 'libelle.bpm.closing-resolution.tout-se-tient-aucune-incoherence-a-resou' | texte }}</p>
     }
     @if (fine().length) {
       <details class="rs-ok">

@@ -1,16 +1,16 @@
 <bpm-page
-  title="Plafonds"
-  lead="Vos postes de dépenses et leur plafond par cycle. Un plafond vous alerte, il ne bloque jamais une dépense."
+  [title]="'libelle.bpm.caps.plafonds' | texte"
+  [lead]="'libelle.bpm.caps.vos-postes-de-depenses-et-leur-plafond-p' | texte"
   pageClass="bpm-caps-page"
   [context]="d()?.context"
   [periodNav]="true"
   [focus]="focus()"
   [result]="result()"
-  toolsLabel="Lire les plafonds"
+  [toolsLabel]="'libelle.bpm.caps.lire-les-plafonds' | texte"
 >
   <button primary class="btn btn-primary" type="button" [disabled]="!centers().length" (click)="openChooser()">{{ primaryLabel() }}</button>
-  <a actions class="btn btn-secondary" routerLink="/app/reglages/postes" [queryParams]="ctx.carry()">Ajouter un poste de dépenses</a>
-  <p tools class="caps-tools-note">Consommé = payé + à payer sur le cycle. Un poste passe en rouge au-delà de son plafond.</p>
+  <a actions class="btn btn-secondary" routerLink="/app/reglages/postes" [queryParams]="ctx.carry()">{{ 'libelle.bpm.caps.ajouter-un-poste-de-depenses' | texte }}</a>
+  <p tools class="caps-tools-note">{{ 'libelle.bpm.caps.consomme-paye-a-payer-sur-le-cycle-un-po' | texte }}</p>
 
   <div class="caps-page">
     <bpm-state [loading]="read.loading() && !d()" [error]="read.error()" (retry)="read.reload()" />
@@ -19,21 +19,21 @@
       @if (!centers().length) {
         <section class="caps-board caps-board-empty" data-bpm-frame="form" aria-labelledby="caps-empty-title">
           <h2 id="caps-empty-title">{{ 'libelle.bpm.caps.aucun-cycle-a-lire' | texte }}</h2>
-          <p>Les plafonds se suivent cycle par cycle : réglez d’abord le début de votre cycle budgétaire.</p>
-          <a class="btn btn-secondary" routerLink="/app/reglages/cycle">Régler le cycle</a>
+          <p>{{ 'libelle.bpm.caps.les-plafonds-se-suivent-cycle-par-cycle' | texte }}</p>
+          <a class="btn btn-secondary" routerLink="/app/reglages/cycle">{{ 'libelle.bpm.caps.regler-le-cycle' | texte }}</a>
         </section>
       } @else {
-        <rjs-metric-tiles class="caps-tiles" label="Plafonds du cycle" [tiles]="tiles()" />
+        <rjs-metric-tiles class="caps-tiles" [label]="'libelle.bpm.caps.plafonds-du-cycle' | texte" [tiles]="tiles()" />
 
         <section class="caps-board" data-bpm-frame="form" aria-labelledby="caps-board-title">
           <header class="caps-board-head">
             <div>
               <h2 id="caps-board-title">{{ 'libelle.bpm.caps.postes-de-depenses' | texte }}</h2>
-              <p>{{ periodLabel() }} · {{ centers().length }} postes · consommé = payé + à payer</p>
+              <p>{{ periodLabel() }} · {{ centers().length }} {{ 'libelle.bpm.caps.postes-consomme-paye-a-payer' | texte }}</p>
             </div>
-            <ul class="caps-legend" aria-label="Couleur selon la part du plafond consommée">
+            <ul class="caps-legend" [attr.aria-label]="'libelle.bpm.caps.couleur-selon-la-part-du-plafond-consomm' | texte">
               @for (l of legend(); track l.level) { <li [attr.data-level]="l.level">{{ l.label }}</li> }
-              <li data-level="none">Sans plafond</li>
+              <li data-level="none">{{ 'libelle.bpm.caps.sans-plafond' | texte }}</li>
             </ul>
           </header>
 
@@ -58,12 +58,12 @@
                             <span class="caps-bar-fill" [style.width.%]="fill(c)"></span>
                           </span>
                           <span class="caps-meter-text">
-                            <strong>{{ c.engagedCents | cents }}</strong> consommés sur
+                            <strong>{{ c.engagedCents | cents }}</strong> {{ 'libelle.bpm.caps.consommes-sur' | texte }}
                             <button type="button" class="caps-cap-link" (click)="open(c.ref)" [attr.aria-label]="'Modifier le plafond de ' + c.label + ' : ' + (c.capCents | cents)">{{ c.capCents | cents }}</button>
                             <em>{{ usedText(c) }}</em>
                           </span>
                         } @else {
-                          <span class="caps-meter-text"><strong>{{ c.engagedCents | cents }}</strong> consommés · aucun plafond</span>
+                          <span class="caps-meter-text"><strong>{{ c.engagedCents | cents }}</strong> {{ 'libelle.bpm.caps.consommes-aucun-plafond' | texte }}</span>
                         }
                       </div>
 

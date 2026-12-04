@@ -2,6 +2,7 @@ import { NavigationLabel, NavigationSurfaceDirective } from '../navigation/navig
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PlanCard, PlanZone, menuPages, sectionEntry, zoneSections } from '../plan/site-plan';
+import { TextePipe } from '../core/textes';
 
 /** Une carte par grande section d'une zone, hors de sa vue d'ensemble : la même sur tous les accueils de zone. */
 export function zoneSectionCards(zone: PlanZone, connected: boolean): PlanCard[] {
@@ -27,12 +28,12 @@ let planCardsId = 0;
  */
 @Component({
   selector: 'rjs-plan-cards',
-  imports: [NavigationLabel, NavigationSurfaceDirective, RouterLink],
+  imports: [TextePipe, NavigationLabel, NavigationSurfaceDirective, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (commonResult(); as result) {
       <p class="plan-shared-result" [id]="resultId" data-ui-pattern="section-heading">
-        <strong>Vous obtenez</strong>
+        <strong>{{ 'libelle.site.plan-cards.vous-obtenez' | texte }}</strong>
         <span>{{ result }}</span>
       </p>
     }
@@ -55,14 +56,14 @@ let planCardsId = 0;
               <span class="plan-step-label">{{ card.step }}</span>
             }
             @if (card.metric !== null && card.metric !== undefined) {
-              <span class="plan-metric">{{ card.metric }} <small>éléments</small></span>
+              <span class="plan-metric">{{ card.metric }} <small>{{ 'libelle.site.plan-cards.elements' | texte }}</small></span>
             }
           </header>
           <h2 [id]="'journey-' + card.id">{{ card.label | navigationLabel:card.link }}</h2>
           <p [id]="'journey-description-' + card.id">{{ card.description }}</p>
           @if (!commonResult()) {
             <div class="plan-result" [id]="'journey-result-' + card.id">
-              <strong>Vous obtenez</strong><span>{{ card.result }}</span>
+              <strong>{{ 'libelle.site.plan-cards.vous-obtenez' | texte }}</strong><span>{{ card.result }}</span>
             </div>
           }
           <span class="plan-action" data-ui-pattern="action" aria-hidden="true">

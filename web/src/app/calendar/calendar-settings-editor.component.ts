@@ -58,53 +58,53 @@ const BUILT_IN = [
   `],
   template: `
     @if (config(); as c) {
-      <p>Une instance, un réglage commun à ses pages. Les cases magnifiées, l’aperçu et le panneau latéral utilisent les mêmes événements filtrés.</p>
+      <p>{{ 'libelle.site.calendar-settings-editor.une-instance-un-reglage-commun-a-ses-pag' | texte }}</p>
       <div class="settings-grid">
-        <fieldset><legend>Accès à « Sources et affichage »</legend>
-          <label>Présentation <select aria-label="Accès aux réglages du calendrier" [ngModel]="c.interaction?.access ?? 'collapsed'" (ngModelChange)="interaction('access', $event)" [ngModelOptions]="{standalone:true}">
-            <option value="collapsed">Volet fermé à l’ouverture</option>
-            <option value="expanded">Volet ouvert à l’arrivée</option>
-            <option value="hidden">Masqué · réglages imposés</option>
+        <fieldset><legend>{{ 'libelle.site.calendar-settings-editor.acces-a-sources-et-affichage' | texte }}</legend>
+          <label>{{ 'libelle.site.calendar-settings-editor.presentation' | texte }} <select [attr.aria-label]="'libelle.site.calendar-settings-editor.acces-aux-reglages-du-calendrier' | texte" [ngModel]="c.interaction?.access ?? 'collapsed'" (ngModelChange)="interaction('access', $event)" [ngModelOptions]="{standalone:true}">
+            <option value="collapsed">{{ 'libelle.site.calendar-settings-editor.volet-ferme-a-louverture' | texte }}</option>
+            <option value="expanded">{{ 'libelle.site.calendar-settings-editor.volet-ouvert-a-larrivee' | texte }}</option>
+            <option value="hidden">{{ 'libelle.site.calendar-settings-editor.masque-reglages-imposes' | texte }}</option>
           </select></label>
-          <p>Commandes que l’utilisateur peut modifier :</p>
+          <p>{{ 'libelle.site.calendar-settings-editor.commandes-que-lutilisateur-peut-modifier' | texte }}</p>
           @for (control of controls; track control.key) {
             <label><input type="checkbox" [checked]="c.interaction?.controls?.[control.key] !== false" [disabled]="c.interaction?.access === 'hidden'" (change)="controlValue(control.key, $any($event.target).checked)" />{{ control.label }}</label>
           }
         </fieldset>
-        <fieldset><legend>Lecture initiale</legend>
-          <label>Vue <select aria-label="Vue initiale" [ngModel]="c.vue ?? 'mois'" (ngModelChange)="change('vue', $event)" [ngModelOptions]="{standalone:true}"><option value="semaine">Semaine</option><option value="mois">Mois</option><option value="annee">Année</option></select></label>
-          <label>Événements par case <select aria-label="Nombre initial d’événements par case" [ngModel]="c.reperesParCase ?? 2" (ngModelChange)="change('reperesParCase', $event)" [ngModelOptions]="{standalone:true}">@for (n of [0,1,2,3,4,5,6,7,8]; track n) {<option [ngValue]="n">{{n}}</option>}</select></label>
-          <label>Format d’ouverture <select aria-label="Format d’affichage à l’ouverture" [ngModel]="c.format ?? 'standard'" (ngModelChange)="change('format', $event)" [ngModelOptions]="{standalone:true}">
+        <fieldset><legend>{{ 'libelle.site.calendar-settings-editor.lecture-initiale' | texte }}</legend>
+          <label>{{ 'libelle.site.calendar-settings-editor.vue' | texte }} <select [attr.aria-label]="'libelle.site.calendar-settings-editor.vue-initiale' | texte" [ngModel]="c.vue ?? 'mois'" (ngModelChange)="change('vue', $event)" [ngModelOptions]="{standalone:true}"><option value="semaine">{{ 'libelle.commun.semaine' | texte }}</option><option value="mois">{{ 'libelle.commun.mois' | texte }}</option><option value="annee">{{ 'libelle.commun.annee' | texte }}</option></select></label>
+          <label>{{ 'libelle.site.calendar-settings-editor.evenements-par-case' | texte }} <select [attr.aria-label]="'libelle.site.calendar-settings-editor.nombre-initial-devenements-par-case' | texte" [ngModel]="c.reperesParCase ?? 2" (ngModelChange)="change('reperesParCase', $event)" [ngModelOptions]="{standalone:true}">@for (n of [0,1,2,3,4,5,6,7,8]; track n) {<option [ngValue]="n">{{n}}</option>}</select></label>
+          <label>{{ 'libelle.site.calendar-settings-editor.format-douverture' | texte }} <select [attr.aria-label]="'libelle.site.calendar-settings-editor.format-daffichage-a-louverture' | texte" [ngModel]="c.format ?? 'standard'" (ngModelChange)="change('format', $event)" [ngModelOptions]="{standalone:true}">
             @for (f of formatChoices(); track f.id) { <option [value]="f.id">{{ f.label }}</option> }
           </select></label>
-          <label>Design <select aria-label="Design à l’ouverture" [ngModel]="c.design ?? 'standard'" (ngModelChange)="change('design', $event === 'standard' ? undefined : $event)" [ngModelOptions]="{standalone:true}">
+          <label>{{ 'libelle.site.calendar-settings-editor.design' | texte }} <select [attr.aria-label]="'libelle.site.calendar-settings-editor.design-a-louverture' | texte" [ngModel]="c.design ?? 'standard'" (ngModelChange)="change('design', $event === 'standard' ? undefined : $event)" [ngModelOptions]="{standalone:true}">
             @for (d of presentation.designs; track d.id) { <option [value]="d.id">{{ d.label }}</option> }
           </select></label>
-          <label>Effets d’affichage <select aria-label="Effets d’affichage à l’ouverture" [ngModel]="c.effet ?? 'standard'" (ngModelChange)="change('effet', $event === 'standard' ? undefined : $event)" [ngModelOptions]="{standalone:true}">
+          <label>{{ 'libelle.site.calendar-settings-editor.effets-daffichage' | texte }} <select [attr.aria-label]="'libelle.site.calendar-settings-editor.effets-daffichage-a-louverture' | texte" [ngModel]="c.effet ?? 'standard'" (ngModelChange)="change('effet', $event === 'standard' ? undefined : $event)" [ngModelOptions]="{standalone:true}">
             @for (e of presentation.effects; track e.id) { <option [value]="e.id">{{ e.label }}</option> }
           </select></label>
-          <label><input type="checkbox" [checked]="c.interaction?.includeDone !== false" (change)="interaction('includeDone', $any($event.target).checked)" />Inclure les éléments terminés</label>
-          <small>L’apparence et les effets restent définis par le module Calendrier.</small>
+          <label><input type="checkbox" [checked]="c.interaction?.includeDone !== false" (change)="interaction('includeDone', $any($event.target).checked)" />{{ 'libelle.site.calendar-settings-editor.inclure-les-elements-termines' | texte }}</label>
+          <small>{{ 'libelle.site.calendar-settings-editor.lapparence-et-les-effets-restent-definis' | texte }}</small>
         </fieldset>
       </div>
-      <fieldset><legend>Sources de cette instance</legend>
-        <p>Disponible : lisible dans ce calendrier. Branchée au départ : lue avant tout choix personnel (sinon proposée au branchement). Affichée au départ : visible avant tout choix personnel. Les sources d’autres calendriers sont proposées par la page qui affiche le calendrier.</p>
+      <fieldset><legend>{{ 'libelle.site.calendar-settings-editor.sources-de-cette-instance' | texte }}</legend>
+        <p>{{ 'libelle.site.calendar-settings-editor.disponible-lisible-dans-ce-calendrier-br' | texte }}</p>
         @for (source of c.elements; track source.id; let i = $index) {
           <div class="source"><strong>{{source.libelle}}</strong><div class="source-options">
-            <label><input type="checkbox" [attr.aria-label]="source.libelle + ' · Disponible'" [checked]="source.disponible !== false" (change)="sourceValue(i, 'disponible', $any($event.target).checked)" />Disponible</label>
-            <label><input type="checkbox" [attr.aria-label]="source.libelle + ' · Branchée au départ'" [checked]="source.branche !== false" [disabled]="source.disponible === false" (change)="sourceValue(i, 'branche', $any($event.target).checked)" />Branchée au départ</label>
-            <label><input type="checkbox" [attr.aria-label]="source.libelle + ' · Affichée au départ'" [checked]="source.affiche !== false" [disabled]="source.disponible === false || source.branche === false" (change)="sourceValue(i, 'affiche', $any($event.target).checked)" />Affichée au départ</label>
+            <label><input type="checkbox" [attr.aria-label]="source.libelle + ' · Disponible'" [checked]="source.disponible !== false" (change)="sourceValue(i, 'disponible', $any($event.target).checked)" />{{ 'libelle.site.calendar-settings-editor.disponible' | texte }}</label>
+            <label><input type="checkbox" [attr.aria-label]="source.libelle + ' · Branchée au départ'" [checked]="source.branche !== false" [disabled]="source.disponible === false" (change)="sourceValue(i, 'branche', $any($event.target).checked)" />{{ 'libelle.site.calendar-settings-editor.branchee-au-depart' | texte }}</label>
+            <label><input type="checkbox" [attr.aria-label]="source.libelle + ' · Affichée au départ'" [checked]="source.affiche !== false" [disabled]="source.disponible === false || source.branche === false" (change)="sourceValue(i, 'affiche', $any($event.target).checked)" />{{ 'libelle.site.calendar-settings-editor.affichee-au-depart' | texte }}</label>
           </div></div>
         }
       </fieldset>
-      <fieldset><legend>Formats propres à ce calendrier</legend>
-        <p>Proposés à côté des formats livrés (Standard, Compact, Détaillé). Chaque personne peut aussi créer les siens.</p>
+      <fieldset><legend>{{ 'libelle.site.calendar-settings-editor.formats-propres-a-ce-calendrier' | texte }}</legend>
+        <p>{{ 'libelle.site.calendar-settings-editor.proposes-a-cote-des-formats-livres-stand' | texte }}</p>
         @for (f of c.formats ?? []; track f.id; let i = $index) {
           <div class="format">
             <div class="format-head">
-              <label>Nom <input type="text" [attr.aria-label]="'Nom du format ' + f.libelle" [ngModel]="f.libelle" (ngModelChange)="formatValue(i, 'libelle', $event)" [ngModelOptions]="{standalone:true}" /></label>
-              <label>Disposition <select [attr.aria-label]="'Disposition du format ' + f.libelle" [ngModel]="f.disposition" (ngModelChange)="formatValue(i, 'disposition', $event)" [ngModelOptions]="{standalone:true}">@for (l of layouts; track l) {<option [value]="l">{{ layoutLabels[l] }}</option>}</select></label>
-              <label>Par case <select [attr.aria-label]="'Événements par case du format ' + f.libelle" [ngModel]="f.reperesParCase ?? null" (ngModelChange)="formatValue(i, 'reperesParCase', $event)" [ngModelOptions]="{standalone:true}"><option [ngValue]="null">Selon le calendrier</option>@for (n of [0,1,2,3,4,5,6,7,8]; track n) {<option [ngValue]="n">{{n}}</option>}</select></label>
+              <label>{{ 'libelle.site.calendar-settings-editor.nom' | texte }} <input type="text" [attr.aria-label]="'Nom du format ' + f.libelle" [ngModel]="f.libelle" (ngModelChange)="formatValue(i, 'libelle', $event)" [ngModelOptions]="{standalone:true}" /></label>
+              <label>{{ 'libelle.site.calendar-settings-editor.disposition' | texte }} <select [attr.aria-label]="'Disposition du format ' + f.libelle" [ngModel]="f.disposition" (ngModelChange)="formatValue(i, 'disposition', $event)" [ngModelOptions]="{standalone:true}">@for (l of layouts; track l) {<option [value]="l">{{ layoutLabels[l] }}</option>}</select></label>
+              <label>{{ 'libelle.site.calendar-settings-editor.par-case' | texte }} <select [attr.aria-label]="'Événements par case du format ' + f.libelle" [ngModel]="f.reperesParCase ?? null" (ngModelChange)="formatValue(i, 'reperesParCase', $event)" [ngModelOptions]="{standalone:true}"><option [ngValue]="null">{{ 'libelle.site.calendar-settings-editor.selon-le-calendrier' | texte }}</option>@for (n of [0,1,2,3,4,5,6,7,8]; track n) {<option [ngValue]="n">{{n}}</option>}</select></label>
               <button type="button" (click)="removeFormat(i)" [attr.aria-label]="'Retirer le format ' + f.libelle">{{ 'libelle.commun.retirer' | texte }}</button>
             </div>
             <div class="format-fields" role="group" [attr.aria-label]="'Informations du format ' + f.libelle + ', dans l’ordre de sélection'">
@@ -116,11 +116,11 @@ const BUILT_IN = [
         }
         <button type="button" class="add" (click)="addFormat()">{{ 'libelle.site.calendar-settings-editor.ajouter-un-format' | texte }}</button>
       </fieldset>
-      <fieldset><legend>Indicateurs proposés au survol</legend>
-        <p>Entre un et quatre indicateurs, partagés avec le bilan du jour.</p>
+      <fieldset><legend>{{ 'libelle.site.calendar-settings-editor.indicateurs-proposes-au-survol' | texte }}</legend>
+        <p>{{ 'libelle.site.calendar-settings-editor.entre-un-et-quatre-indicateurs-partages' | texte }}</p>
         @for (indicator of indicators; track indicator.key) {<label><input type="checkbox" [checked]="(c.indicateurs ?? ['elements','dates','suivi']).includes(indicator.key)" (change)="toggleIndicator(indicator.key, $any($event.target).checked)" />{{indicator.label}}</label>}
       </fieldset>
-      <p>Après enregistrement, les pages relues appliquent la nouvelle révision. Les préférences personnelles repartent des valeurs définies ici.</p>
+      <p>{{ 'libelle.site.calendar-settings-editor.apres-enregistrement-les-pages-relues-ap' | texte }}</p>
     }
   `,
 })

@@ -14,6 +14,7 @@ import { PageHeroDirective } from './page-hero.directive';
 import { injectPageWorkspace, injectWorkspaceReturn } from '../plan/page-workspace';
 import { injectCurrentUrl, injectPlanContext } from '../plan/plan-context';
 import { PageTabs } from '../plan/page-tabs.component';
+import { TextePipe } from '../core/textes';
 let heroId = 0;
 
 /** Le contexte de lecture qu'une page donne à son bandeau : qui, quel périmètre, quelle période, calculé quand. */
@@ -55,7 +56,7 @@ const PERIOD_NAV = {
 @Component({
   selector: 'rjs-page-banner',
   hostDirectives: [PageHeroDirective],
-  imports: [RouterLink, PageHeading, PeriodNavigationComponent, PageToolbar, PageTabs],
+  imports: [TextePipe, RouterLink, PageHeading, PeriodNavigationComponent, PageToolbar, PageTabs],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'rjs-page-banner',
@@ -99,13 +100,13 @@ const PERIOD_NAV = {
             [currentQuery]="query(null)"
           />
         } @else {
-          <span>Période consultée</span><strong>{{ p.label }}</strong>
+          <span>{{ 'libelle.site.page-banner.periode-consultee' | texte }}</span><strong>{{ p.label }}</strong>
         }
       </div>
     }
     @if (context(); as c) {
       <div class="bpm-banner-context">
-        <span>Montants en euros · calcul au {{ date(c.calculationDate) }}</span>
+        <span>{{ 'libelle.site.page-banner.montants-en-euros-calcul-au' | texte }} {{ date(c.calculationDate) }}</span>
       </div>
     }
     <rjs-page-toolbar

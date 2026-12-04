@@ -22,10 +22,10 @@ type PortalRow = ReturnType<typeof portalBands>[number];
       <header class="plan-heading" data-ui-pattern="heading">
         <div class="page-hero-title">
           <h1 class="plan-portal-title" id="portal-title">{{ 'libelle.site.home.vos-zones-de-travail' | texte }}</h1>
-          <p class="plan-kicker">RJS Forecast · votre espace local</p>
+          <p class="plan-kicker">{{ 'libelle.site.home.rjs-forecast-votre-espace-local' | texte }}</p>
         </div>
-        <p>Votre budget au quotidien, votre patrimoine dans la durée. Un même parcours pour comprendre, agir et préparer l’avenir.</p>
-        <nav class="cockpit-navigation portal-jumps" aria-label="Aller directement à une partie de l’accueil">
+        <p>{{ 'libelle.site.home.votre-budget-au-quotidien-votre-patrimoi' | texte }}</p>
+        <nav class="cockpit-navigation portal-jumps" [attr.aria-label]="'libelle.site.home.aller-directement-a-une-partie-de-laccue' | texte">
           @for (row of rows(); track row.band?.id ?? row.zones[0].id; let index = $index) {
             @if (row.band; as band) {
               <a data-navigation-level="detail" routerLink="/modules" [fragment]="'portal-' + band.id"><span aria-hidden="true">{{ bandIndex(index) }}</span>{{ band.label | navigationLabel:("anchor:portal:" + band.id) }}</a>
@@ -67,11 +67,11 @@ type PortalRow = ReturnType<typeof portalBands>[number];
                     </header>
                     @if (assembled(zone); as parts) {
                       <p class="portal-assembles">
-                        <span class="portal-assembles-label">Réunit</span>
+                        <span class="portal-assembles-label">{{ 'libelle.site.home.reunit' | texte }}</span>
                         @for (part of parts; track part.id; let last = $last) {
                           <span class="portal-assembles-part"><span class="plan-entry-mark" aria-hidden="true">{{ part.acronym }}</span>{{ part.label }}</span>
                           @if (!last) {
-                            <span class="portal-assembles-and">et</span>
+                            <span class="portal-assembles-and">{{ 'libelle.site.home.et' | texte }}</span>
                           }
                         }
                       </p>

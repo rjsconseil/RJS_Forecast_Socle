@@ -25,11 +25,11 @@ import { TextePipe } from '../core/textes';
         <div>
           <div class="page-hero-title">
             <h1 class="display">{{ title() }}</h1>
-            <p class="eyebrow"><span class="eyebrow-line"></span>Tâche</p>
+            <p class="eyebrow"><span class="eyebrow-line"></span>{{ 'libelle.site.task-form.tache' | texte }}</p>
           </div>
-          <p class="lead">Une action concrète, son projet éventuel, son temps et ses dates.</p>
+          <p class="lead">{{ 'libelle.site.task-form.une-action-concrete-son-projet-eventuel' | texte }}</p>
         </div>
-        <nav class="site-page-tools" aria-label="Retour">
+        <nav class="site-page-tools" [attr.aria-label]="'libelle.commun.retour' | texte">
           <button class="btn btn-secondary" type="button" (click)="cancel()">{{ 'libelle.site.task-form.retour' | texte }}</button>
         </nav>
       </header>
@@ -45,19 +45,19 @@ import { TextePipe } from '../core/textes';
         <section class="entity-editor-panel" [attr.aria-label]="title()">
           <div class="modal-head">
             <div>
-              <p class="eyebrow">Informations de la tâche</p>
+              <p class="eyebrow">{{ 'libelle.site.task-form.informations-de-la-tache' | texte }}</p>
               <h2>{{ title() }}</h2>
               @if (id()) {
-                <p class="entity-id">Identifiant : <code>{{ id() }}</code></p>
+                <p class="entity-id">{{ 'libelle.site.task-form.identifiant' | texte }} <code>{{ id() }}</code></p>
               }
             </div>
           </div>
           <form class="editor-form" [formGroup]="form" [attr.aria-busy]="saving()" (ngSubmit)="submit()">
             <fieldset class="editor-fields" [disabled]="saving()">
               <label class="field field-full"
-                >Projet (facultatif)
+                >{{ 'libelle.site.task-form.projet-facultatif' | texte }}
                 <select formControlName="projectId" aria-describedby="task-hint-project">
-                  <option value="">Sans projet (tâche autonome)</option>
+                  <option value="">{{ 'libelle.site.task-form.sans-projet-tache-autonome' | texte }}</option>
                   @for (p of destinations(); track p.project.id) {
                     <option [value]="p.project.id">{{ p.project.title }} · {{ p.view.statusLabel }} · {{ p.project.id.slice(4, 12) }}</option>
                   }
@@ -80,20 +80,20 @@ import { TextePipe } from '../core/textes';
 
               <h3 class="editor-section-title">{{ 'libelle.site.task-form.01-definir-la-tache' | texte }}</h3>
               <label class="field field-full"
-                >Intitulé de la tâche <span class="field-requirement">Obligatoire</span>
+                >{{ 'libelle.site.task-form.intitule-de-la-tache' | texte }} <span class="field-requirement">{{ 'libelle.commun.obligatoire' | texte }}</span>
                 <input formControlName="title" maxlength="200" required aria-describedby="task-hint-title" />
                 <small class="field-hint" id="task-hint-title"
-                  >Commencez par une action concrète, par exemple « Réserver les billets ».</small
+                  >{{ 'libelle.site.task-form.commencez-par-une-action-concrete-par-ex' | texte }}</small
                 >
               </label>
               <label class="field field-full"
-                >Détails
-                <textarea formControlName="description" rows="4" placeholder="Contexte, étapes et informations utiles."></textarea>
+                >{{ 'libelle.site.task-form.details' | texte }}
+                <textarea formControlName="description" rows="4" [placeholder]="'libelle.site.task-form.contexte-etapes-et-informations-utiles' | texte"></textarea>
               </label>
 
               <h3 class="editor-section-title">{{ 'libelle.site.task-form.02-organiser-et-planifier' | texte }}</h3>
               <label class="field"
-                >Statut
+                >{{ 'libelle.commun.statut' | texte }}
                 <select formControlName="status">
                   @for (c of columns; track c.id) {
                     <option [value]="c.id">{{ c.label }}</option>
@@ -101,37 +101,37 @@ import { TextePipe } from '../core/textes';
                 </select>
               </label>
               <label class="field"
-                >Date prévue
+                >{{ 'libelle.commun.date-prevue' | texte }}
                 <input type="date" formControlName="startDate" />
               </label>
               <label class="field"
-                >Échéance
+                >{{ 'libelle.commun.echeance' | texte }}
                 <input type="date" formControlName="dueDate" />
               </label>
               <label class="field"
-                >Estimation (heures)
+                >{{ 'libelle.site.task-form.estimation-heures' | texte }}
                 <input
                   formControlName="plannedHours"
                   inputmode="decimal"
-                  placeholder="Non renseigné"
+                  [placeholder]="'libelle.site.task-form.non-renseigne' | texte"
                   aria-describedby="task-hint-planned"
                 />
                 <small class="field-hint" id="task-hint-planned"
-                  >Temps total prévu, facultatif. Laissez vide si l'estimation n'est pas connue (distinct de 0).</small
+                  >{{ 'libelle.site.task-form.temps-total-prevu-facultatif-laissez-vid' | texte }}</small
                 >
               </label>
               <label class="field"
-                >Temps consommé (heures)
+                >{{ 'libelle.site.task-form.temps-consomme-heures' | texte }}
                 <input formControlName="spentHours" inputmode="decimal" aria-describedby="task-hint-spent" />
                 <small class="field-hint" id="task-hint-spent"
-                  >Total cumulé déjà consacré à cette tâche ; il peut dépasser le prévu sans changer l'état.</small
+                  >{{ 'libelle.site.task-form.total-cumule-deja-consacre-a-cette-tache' | texte }}</small
                 >
               </label>
             </fieldset>
 
             @if (error()?.isConflict) {
               <div class="editor-conflict" role="alert">
-                <p>Votre saisie est conservée. Vous pouvez relire la version actuelle ou réappliquer votre saisie sur celle-ci.</p>
+                <p>{{ 'libelle.commun.votre-saisie-est-conservee-vous-pouvez-r' | texte }}</p>
                 <div class="editor-conflict-actions">
                   <button type="button" class="btn btn-secondary" (click)="reloadCurrent()">{{ 'libelle.commun.relire-la-version-actuelle' | texte }}</button>
                   <button type="button" class="btn btn-secondary" (click)="rebase()">{{ 'libelle.commun.reappliquer-ma-saisie' | texte }}</button>

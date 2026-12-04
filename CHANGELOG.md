@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : tous les textes des écrans dans les textes de l'interface — 4 décembre 2026
+
+- Tous les textes visibles encore écrits dans les écrans du grand noyau passent au catalogue `api/src/socle/textes-du-site.json` : 2 602 occurrences dans 101 écrans (étiquettes, paragraphes, options, cellules, morceaux de phrase autour d'une valeur, attributs `placeholder`, `title`, `alt`, `aria-*`, textes passés aux composants : `title`, `label`, `lead`, `kicker`…). Le catalogue compte 2909 textes ; ils s'affichent par le pipe `texte`, à l'identique, et se règlent dans Réglages › Vocabulaire › Textes de l'interface.
+- `npm run controle:textes` compte désormais tout texte visible d'un gabarit, quelle que soit sa balise (sauf `code`, `kbd`, `pre`, `samp`, `svg`) : plafond 0. Tests de ce relevé dans l'API.
+- Réglages › Vocabulaire : les familles de textes sont repliées et ne s'affichent qu'une fois dépliées (ou pendant une recherche).
+- Budget du paquet initial du site porté de 1,5 à 1,6 Mo (le catalogue des textes y est lu au démarrage).
+
 ## Grand noyau (socle) : style « Automatique » et limites de structure dans Réglages — 4 décembre 2026
 
 - Style de l'interface « Automatique (clair ou sombre selon l'appareil) » : le site prend le sombre éditorial quand l'appareil est en mode sombre, sinon le classique, et suit la bascule sans recharger. Réglable pour tout le site (Paramètres du site), par profil (Mon compte) et dans le menu d'apparence.

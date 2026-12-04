@@ -562,6 +562,13 @@ describe('Réglages › Vocabulaire', () => {
     const { root, fixture } = await ouvrir('vocabulaire', { setParameter });
     const section = root.querySelector('.astra-reglages-textes')!;
     expect(section.querySelector('#titre-textes')?.textContent).toBe('Textes de l’interface');
+    // Les familles sont repliées : leurs textes ne s'affichent qu'une fois dépliées.
+    expect(section.querySelector('[data-texte]')).toBeNull();
+    for (const d of section.querySelectorAll<HTMLDetailsElement>('details.astra-textes-famille')) {
+      d.open = true;
+      d.dispatchEvent(new Event('toggle'));
+    }
+    fixture.detectChanges();
     expect(section.querySelector('[data-texte="meteo.cap.reste"] .astra-vocabulaire-refus')?.textContent).toContain('{reste} restent à constituer.');
     expect(section.querySelector('[data-texte="meteo.regle.soleil"] .astra-vocabulaire-refus')).toBeNull();
     const zone = section.querySelector<HTMLTextAreaElement>('[aria-label="Texte meteo.regle.soleil"]')!;

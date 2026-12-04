@@ -2,16 +2,16 @@
       <rjs-page-banner
         class="life-projects-banner"
         [title]="projectFilterLabel() ? 'Tâches de « ' + projectFilterLabel() + ' »' : 'Tâches par statut'"
-        lead="Vision tâches : toutes les tâches de votre vie, tous projets confondus. Notez une idée sans choisir de projet, priorisez entre projets en déplaçant les cartes, rattachez plus tard."
+        [lead]="'libelle.bpm.tasks.vision-taches-toutes-les-taches-de-votre' | texte"
         [focus]="pageFocus()"
         [scope]="toolbarScope()"
         [result]="toolbarResult()"
-        toolsLabel="Outils des tâches"
+        [toolsLabel]="'libelle.bpm.tasks.outils-des-taches' | texte"
       >
         <div primary>
           @if (nextTask(); as next) {
             @if (next.kind === 'funding') {
-              <a class="btn btn-primary" [routerLink]="['/app/gestion-projet', next.task.task.projectId]" [queryParams]="{ task: next.task.task.id }">Ouvrir le financement · {{ next.task.task.title }}</a>
+              <a class="btn btn-primary" [routerLink]="['/app/gestion-projet', next.task.task.projectId]" [queryParams]="{ task: next.task.task.id }">{{ 'libelle.bpm.tasks.ouvrir-le-financement' | texte }} {{ next.task.task.title }}</a>
             } @else {
               <button type="button" class="btn btn-primary" (click)="openEditor(next.task)">{{ next.kind === 'blocked' ? 'Revoir une tâche bloquée' : next.kind === 'late' ? 'Revoir une tâche en retard' : 'Poursuivre la tâche' }} · {{ next.task.task.title }}</button>
             }
@@ -24,18 +24,18 @@
             <button type="button" class="btn btn-secondary" [disabled]="!data()" (click)="openEditor()">{{ 'libelle.bpm.tasks.creer-une-tache' | texte }}</button>
           }
           @if (selectedProjectId()) {
-            <a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', selectedProjectId()]">Ouvrir le projet</a>
+            <a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', selectedProjectId()]">{{ 'libelle.bpm.tasks.ouvrir-le-projet' | texte }}</a>
           }
         </div>
         <div actions>
           @if (filter() !== 'all') {
             <button type="button" class="btn btn-secondary" (click)="setFilter({ project: null })">{{ 'libelle.bpm.tasks.toutes-les-taches' | texte }}</button>
           }
-          <a class="btn btn-secondary" routerLink="/projet-de-vie/projets">Projets par statut</a>
+          <a class="btn btn-secondary" routerLink="/projet-de-vie/projets">{{ 'libelle.bpm.tasks.projets-par-statut' | texte }}</a>
         </div>
-        <div tools class="life-banner-tools" aria-label="Rechercher et filtrer les tâches">
+        <div tools class="life-banner-tools" [attr.aria-label]="'libelle.bpm.tasks.rechercher-et-filtrer-les-taches' | texte">
           <label class="life-filter"
-            >Projet<select
+            >{{ 'libelle.commun.projet' | texte }}<select
               [value]="filter()"
               (change)="
                 setFilter({
@@ -49,7 +49,7 @@
             </select></label
           >
           <label class="life-filter"
-            >Priorité de suivi
+            >{{ 'libelle.bpm.tasks.priorite-de-suivi' | texte }}
             <select
               [value]="attention()"
               (change)="
@@ -58,18 +58,18 @@
                 })
               "
             >
-              <option value="all">Toutes les tâches</option>
-              <option value="active">À poursuivre</option>
-              <option value="blocked">Bloquées</option>
-              <option value="late">Échéance dépassée</option>
-              <option value="funding">Financement à traiter</option>
-              <option value="done">Terminées</option>
+              <option value="all">{{ 'libelle.bpm.tasks.toutes-les-taches' | texte }}</option>
+              <option value="active">{{ 'libelle.bpm.tasks.a-poursuivre' | texte }}</option>
+              <option value="blocked">{{ 'libelle.bpm.tasks.bloquees' | texte }}</option>
+              <option value="late">{{ 'libelle.bpm.tasks.echeance-depassee' | texte }}</option>
+              <option value="funding">{{ 'libelle.bpm.tasks.financement-a-traiter' | texte }}</option>
+              <option value="done">{{ 'libelle.bpm.tasks.terminees' | texte }}</option>
             </select>
           </label>
           <label class="life-search"
-            >Rechercher une tâche<input
+            >{{ 'libelle.bpm.tasks.rechercher-une-tache' | texte }}<input
               type="search"
-              placeholder="Titre ou description…"
+              [placeholder]="'libelle.bpm.tasks.titre-ou-description' | texte"
               [value]="query()"
               (input)="setFilter({ q: $any($event.target).value || null })"
           /></label>
@@ -79,7 +79,7 @@
               class="btn btn-secondary"
               (click)="setFilter({ project: null, q: null, attention: null })"
             >
-              Réinitialiser la vue ({{ visible().length }})
+              {{ 'libelle.bpm.tasks.reinitialiser-la-vue' | texte }}{{ visible().length }})
             </button>
           }
         </div>
@@ -104,20 +104,18 @@
         } @else {
           @if (query().trim()) {
             <p class="board-result-count" role="status">
-              {{ visible().length }} résultat(s) pour « {{ query().trim() }} » dans le filtre
-              courant.
+              {{ visible().length }} {{ 'libelle.commun.resultat-s-pour' | texte }} {{ query().trim() }} {{ 'libelle.commun.dans-le-filtre-courant' | texte }}
             </p>
           }
-          <form class="task-capture" (submit)="$event.preventDefault(); capture(captureInput)" aria-label="Noter une tâche">
-            <label for="task-capture-title" class="visually-hidden">Une tâche à laquelle vous pensez</label>
+          <form class="task-capture" (submit)="$event.preventDefault(); capture(captureInput)" [attr.aria-label]="'libelle.bpm.tasks.noter-une-tache' | texte">
+            <label for="task-capture-title" class="visually-hidden">{{ 'libelle.bpm.tasks.une-tache-a-laquelle-vous-pensez' | texte }}</label>
             <input id="task-capture-title" #captureInput name="title" maxlength="200" autocomplete="off"
               [placeholder]="captureProjectTitle() ? 'Une tâche pour « ' + captureProjectTitle() + ' »… (Entrée)' : 'Une tâche à laquelle vous pensez, sans projet pour l’instant… (Entrée)'" />
             <button type="submit" class="btn btn-primary" [disabled]="capturing()">{{ capturing() ? '…' : 'Créer' }}</button>
             <span class="task-capture-hint">{{ captureProjectTitle() ? 'Créée dans ce projet, en « À faire ».' : 'Créée en « À faire », sans projet : rattachez-la quand vous saurez où elle va.' }}</span>
           </form>
           <p class="board-move-help" id="bpm-tasks-move-help">
-            Glissez une tâche par sa poignée ⠿ ou utilisez « Déplacer vers » pour changer son
-            statut. Échap annule le glissement.
+            {{ 'libelle.bpm.tasks.glissez-une-tache-par-sa-poignee-ou-util' | texte }}
           </p>
           <p
             class="board-move-feedback"
@@ -130,7 +128,7 @@
           <section
             class="board"
             cdkDropListGroup
-            aria-label="Tableau des tâches des projets de la vie"
+            [attr.aria-label]="'libelle.bpm.tasks.tableau-des-taches-des-projets-de-la-vie' | texte"
             aria-describedby="bpm-tasks-move-help"
             [class.has-task-move]="dragActive()"
             [attr.aria-busy]="pending().size > 0"
@@ -174,7 +172,7 @@
                         <span
                           class="grip"
                           cdkDragHandle
-                          title="Glisser pour changer de statut"
+                          [title]="'libelle.commun.glisser-pour-changer-de-statut' | texte"
                           aria-hidden="true"
                           >⠿</span
                         >
@@ -197,20 +195,20 @@
                         <div class="bpm-task-budget">
                           @if (b.shareCents !== null) {
                             <span
-                              >Part <strong [bpmAmount]="b.shareCents" bpmTone="info">{{ b.shareCents | cents }}</strong></span
+                              >{{ 'libelle.bpm.tasks.part' | texte }} <strong [bpmAmount]="b.shareCents" bpmTone="info">{{ b.shareCents | cents }}</strong></span
                             >
                           } @else {
-                            <span>Sans part de budget</span>
+                            <span>{{ 'libelle.bpm.tasks.sans-part-de-budget' | texte }}</span>
                           }
                           <span [class.is-over]="b.over"
                             >{{ 'champ.realizedCents' | chiffre }} <strong [bpmAmount]="b.paidCents" bpmFlow="expense">{{ b.paidCents | cents }}</strong></span
                           >
                           @if (b.engagedCents !== b.paidCents) {
-                            <span>Engagé {{ b.engagedCents | cents }}</span>
+                            <span>{{ 'libelle.bpm.tasks.engage' | texte }} {{ b.engagedCents | cents }}</span>
                           }
                           @if (b.return; as r) {
                             <span [attr.title]="r.label"
-                              >Retour {{ r.amountCents | cents }} ·
+                              >{{ 'libelle.commun.retour' | texte }} {{ r.amountCents | cents }} ·
                               {{ r.entryId ? 'enregistré' : 'à la complétion' }}</span
                             >
                           }
@@ -218,7 +216,7 @@
                       }
                       <div class="task-card-meta">
                         @if (isAttachable(t)) {
-                          <span class="task-card-badge is-loose" title="Pas encore rattachée à un projet de la vie">{{ t.projectTitle ?? 'Sans projet' }}</span>
+                          <span class="task-card-badge is-loose" [title]="'libelle.bpm.tasks.pas-encore-rattachee-a-un-projet-de-la-v' | texte">{{ t.projectTitle ?? 'Sans projet' }}</span>
                         } @else {
                           <a
                             class="task-card-badge"
@@ -235,7 +233,7 @@
                         >
                       </div>
                       <label class="status-change"
-                        >Déplacer vers
+                        >{{ 'libelle.bpm.tasks.deplacer-vers' | texte }}
                         <select
                           [disabled]="pending().has(t.task.id)"
                           (change)="changeStatus(t, $any($event.target).value, $any($event.target))"
@@ -249,7 +247,7 @@
                       </label>
                       @if (isAttachable(t)) {
                         <label class="status-change task-attach"
-                          >Rattacher à
+                          >{{ 'libelle.bpm.tasks.rattacher-a' | texte }}
                           <select [disabled]="pending().has(t.task.id) || !standardProjects().length" (change)="move(t, $any($event.target).value, $any($event.target))">
                             <option value="" selected>{{ standardProjects().length ? 'Choisir un projet…' : 'Aucun projet de la vie' }}</option>
                             @for (p of standardProjects(); track p.projectId) { <option [value]="p.projectId">{{ p.title }}</option> }
@@ -257,9 +255,9 @@
                         </label>
                       } @else {
                       <details class="bpm-card-move">
-                        <summary>Changer de projet</summary>
+                        <summary>{{ 'libelle.bpm.tasks.changer-de-projet' | texte }}</summary>
                         <label>
-                          <span class="visually-hidden">Projet de {{ t.task.title }}</span>
+                          <span class="visually-hidden">{{ 'libelle.bpm.tasks.projet-de' | texte }} {{ t.task.title }}</span>
                           <select
                             [disabled]="pending().has(t.task.id)"
                             (change)="move(t, $any($event.target).value, $any($event.target))"
@@ -272,7 +270,7 @@
                                 {{ p.title }}
                               </option>
                             }
-                            <option value="">Sans projet (détacher)</option>
+                            <option value="">{{ 'libelle.bpm.tasks.sans-projet-detacher' | texte }}</option>
                           </select>
                         </label>
                       </details>
@@ -286,11 +284,11 @@
                         {{ 'libelle.bpm.tasks.modifier-la-tache' | texte }}
                       </button>
                       @if (pending().has(t.task.id)) {
-                        <small class="field-hint" role="status">Enregistrement…</small>
+                        <small class="field-hint" role="status">{{ 'libelle.bpm.tasks.enregistrement' | texte }}</small>
                       }
                     </article>
                   } @empty {
-                    <div class="board-empty">Aucune tâche ici</div>
+                    <div class="board-empty">{{ 'libelle.bpm.tasks.aucune-tache-ici' | texte }}</div>
                   }
                 </div>
               </div>
@@ -298,13 +296,13 @@
           </section>
 
         }
-        <nav class="board-nav" aria-label="Changer de section">
+        <nav class="board-nav" [attr.aria-label]="'libelle.commun.changer-de-section' | texte">
           <a routerLink="/projet-de-vie/projets" class="text-link"
-            >Parcourir les projets de la vie <span aria-hidden="true">↗</span></a
+            >{{ 'libelle.bpm.tasks.parcourir-les-projets-de-la-vie' | texte }} <span aria-hidden="true">↗</span></a
           >
           @if (coreLinks) {
           <a routerLink="/tasks" class="text-link"
-            >Toutes les tâches du noyau <span aria-hidden="true">↗</span></a
+            >{{ 'libelle.bpm.tasks.toutes-les-taches-du-noyau' | texte }} <span aria-hidden="true">↗</span></a
           >
           }
         </nav>

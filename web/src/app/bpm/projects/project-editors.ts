@@ -9,10 +9,11 @@ import { BpmTaskCard, FundingSource } from '../data/bpm-projects.models';
 import { CoreProject, COLUMNS, Priority, TaskStatus } from '../../core/models';
 import { parseAmount } from '../../core/format';
 import { BpmModal } from '../ui/modal';
+import { TextePipe } from '../../core/textes';
 
 @Component({
   selector: 'bpm-project-editor',
-  imports: [BpmFormActions, FormsModule, BpmModal, NgTemplateOutlet],
+  imports: [TextePipe, BpmFormActions, FormsModule, BpmModal, NgTemplateOutlet],
   template: `
     <ng-template #editorForm>
       <form
@@ -22,20 +23,19 @@ import { BpmModal } from '../ui/modal';
         (change)="draft?.save()"
       >
         @if (draft?.restored) {
-          <p class="bpm-note" role="status">Votre brouillon a été repris.</p>
+          <p class="bpm-note" role="status">{{ 'libelle.bpm.project-editors.votre-brouillon-a-ete-repris' | texte }}</p>
         }
         <p class="bpm-note">
-          Un projet de la vie dispose de son propre budget, enfant du budget de votre projet de vie
-          unique.
+          {{ 'libelle.bpm.project-editors.un-projet-de-la-vie-dispose-de-son-propr' | texte }}
         </p>
         @if (error()) {
           <p class="bpm-feedback is-error" role="alert">{{ error() }}</p>
         }
         <label
-          >Nom du projet<input name="title" [(ngModel)]="title" required maxlength="200" autofocus
+          >{{ 'libelle.bpm.project-editors.nom-du-projet' | texte }}<input name="title" [(ngModel)]="title" required maxlength="200" autofocus
         /></label>
         <label
-          >Objectif et description<textarea
+          >{{ 'libelle.bpm.project-editors.objectif-et-description' | texte }}<textarea
             name="description"
             [(ngModel)]="description"
             rows="3"
@@ -44,54 +44,54 @@ import { BpmModal } from '../ui/modal';
         </label>
         <div class="bpm-form-grid">
           <label
-            >Priorité<select name="priority" [(ngModel)]="priority">
-              <option value="low">Basse</option>
-              <option value="medium">Moyenne</option>
-              <option value="high">Élevée</option>
+            >{{ 'libelle.commun.priorite' | texte }}<select name="priority" [(ngModel)]="priority">
+              <option value="low">{{ 'libelle.bpm.project-editors.basse' | texte }}</option>
+              <option value="medium">{{ 'libelle.bpm.project-editors.moyenne' | texte }}</option>
+              <option value="high">{{ 'libelle.bpm.project-editors.elevee' | texte }}</option>
             </select></label
           >
           @if (!project()) {
             <label
-              >Enveloppe de moyens (€), facultative<input
+              >{{ 'libelle.bpm.project-editors.enveloppe-de-moyens-facultative' | texte }}<input
                 name="amount"
                 inputmode="decimal"
                 [(ngModel)]="amount"
-                placeholder="À définir plus tard"
+                [placeholder]="'libelle.bpm.project-editors.a-definir-plus-tard' | texte"
             /></label>
-            <label>Enveloppe financée par
+            <label>{{ 'libelle.commun.enveloppe-financee-par' | texte }}
               <select name="fundingSource" [(ngModel)]="fundingSource">
-                <option value="cycle">Le budget du quotidien (cycle en cours)</option>
-                <option value="patrimoine">Le patrimoine (hors cycle)</option>
+                <option value="cycle">{{ 'libelle.commun.le-budget-du-quotidien-cycle-en-cours' | texte }}</option>
+                <option value="patrimoine">{{ 'libelle.commun.le-patrimoine-hors-cycle' | texte }}</option>
               </select>
             </label>
           }
           @if (!project() || budget()) {
-            <label>Taux horaire du projet (€/h), facultatif<input
+            <label>{{ 'libelle.bpm.project-editors.taux-horaire-du-projet-h-facultatif' | texte }}<input
                 name="hourlyRate"
                 inputmode="decimal"
                 [(ngModel)]="hourlyRate"
-                placeholder="ex. 35"
+                [placeholder]="'libelle.bpm.project-editors.ex-35' | texte"
                 aria-describedby="project-rate-help"
             /></label>
           }
-          <label>Date de début<input name="startDate" type="date" [(ngModel)]="startDate" /></label>
+          <label>{{ 'libelle.bpm.project-editors.date-de-debut' | texte }}<input name="startDate" type="date" [(ngModel)]="startDate" /></label>
           <label
-            >Échéance<input name="dueDate" type="date" [(ngModel)]="dueDate" [min]="startDate"
+            >{{ 'libelle.commun.echeance' | texte }}<input name="dueDate" type="date" [(ngModel)]="dueDate" [min]="startDate"
           /></label>
         </div>
         @if (!project() || budget()) {
           <fieldset class="bpm-choice-group">
-            <legend>Choix du calcul du budget restant</legend>
-            <label><input type="radio" name="taskCostMode" value="time-left" [(ngModel)]="taskCostMode" /> selon temps restant</label>
-            <label><input type="radio" name="taskCostMode" value="time-spent" [(ngModel)]="taskCostMode" /> selon temps consommé</label>
+            <legend>{{ 'libelle.bpm.project-editors.choix-du-calcul-du-budget-restant' | texte }}</legend>
+            <label><input type="radio" name="taskCostMode" value="time-left" [(ngModel)]="taskCostMode" /> {{ 'libelle.bpm.project-editors.selon-temps-restant' | texte }}</label>
+            <label><input type="radio" name="taskCostMode" value="time-spent" [(ngModel)]="taskCostMode" /> {{ 'libelle.bpm.project-editors.selon-temps-consomme' | texte }}</label>
           </fieldset>
           <p class="bpm-note" id="project-rate-help">
-            Le choix et le taux horaire valent pour toutes les tâches du projet : selon le temps consommé, leur budget vaut taux × heures passées.
+            {{ 'libelle.bpm.project-editors.le-choix-et-le-taux-horaire-valent-pour' | texte }}
           </p>
         }
         @if (!project()) {
           <p class="bpm-note">
-            Vous pourrez ajouter des moyens au fil des cycles. Les montants sont imputés au budget du quotidien ou au patrimoine lorsque les dépenses et les gains des tâches sont réglés.
+            {{ 'libelle.bpm.project-editors.vous-pourrez-ajouter-des-moyens-au-fil-d' | texte }}
           </p>
         }
         <bpm-form-actions
@@ -225,7 +225,7 @@ export interface TaskProjectOption {
 
 @Component({
   selector: 'bpm-task-editor',
-  imports: [BpmFormActions, FormsModule, BpmModal, NgTemplateOutlet],
+  imports: [TextePipe, BpmFormActions, FormsModule, BpmModal, NgTemplateOutlet],
   template: `
     <ng-template #editorForm>
       <form
@@ -235,13 +235,13 @@ export interface TaskProjectOption {
         (change)="draft?.save()"
       >
         @if (draft?.restored) {
-          <p class="bpm-note" role="status">Votre brouillon a été repris.</p>
+          <p class="bpm-note" role="status">{{ 'libelle.bpm.project-editors.votre-brouillon-a-ete-repris' | texte }}</p>
         }
         @if (error()) {
           <p class="bpm-feedback is-error" role="alert">{{ error() }}</p>
         }
         <label
-          >Nom de la tâche<input
+          >{{ 'libelle.bpm.project-editors.nom-de-la-tache' | texte }}<input
             name="title"
             [(ngModel)]="title"
             required
@@ -249,7 +249,7 @@ export interface TaskProjectOption {
             autofocus
         /></label>
         <label
-          >Description<textarea
+          >{{ 'libelle.bpm.project-editors.description' | texte }}<textarea
             name="description"
             [(ngModel)]="description"
             rows="2"
@@ -257,13 +257,13 @@ export interface TaskProjectOption {
           ></textarea>
         </label>
         <label
-          >Projet de la vie
+          >{{ 'libelle.bpm.project-editors.projet-de-la-vie' | texte }}
           <select
             name="projectId"
             [(ngModel)]="projectId"
             [disabled]="!!task() || !!defaultProjectId()"
           >
-            <option value="">Sans projet · rattacher plus tard</option>
+            <option value="">{{ 'libelle.bpm.project-editors.sans-projet-rattacher-plus-tard' | texte }}</option>
             @for (p of projects(); track p.projectId) {
               <option [value]="p.projectId">{{ p.title }}</option>
             }
@@ -271,33 +271,31 @@ export interface TaskProjectOption {
         </label>
         <p class="bpm-note">
           @if (defaultProjectId() && !task()) {
-            Cette tâche sera créée directement dans ce projet. Vous pourrez ensuite demander sa part
-            du budget.
+            {{ 'libelle.bpm.project-editors.cette-tache-sera-creee-directement-dans' | texte }}
           } @else {
-            Une tâche peut être préparée seule. Son montant se demande après son rattachement à un
-            projet de la vie.
+            {{ 'libelle.bpm.project-editors.une-tache-peut-etre-preparee-seule-son-m' | texte }}
           }
         </p>
         <div class="bpm-form-grid">
           <label
-            >État<select name="status" [(ngModel)]="status">
+            >{{ 'libelle.commun.etat' | texte }}<select name="status" [(ngModel)]="status">
               @for (c of columns; track c.id) {
                 <option [value]="c.id">{{ c.label }}</option>
               }
             </select></label
           >
           <label
-            >Temps prévu (h)<input
+            >{{ 'libelle.bpm.project-editors.temps-prevu-h' | texte }}<input
               name="plannedHours"
               type="number"
               min="0"
               max="100000"
               step="0.01"
               [(ngModel)]="plannedHours"
-              placeholder="Non estimé"
+              [placeholder]="'libelle.bpm.project-editors.non-estime' | texte"
           /></label>
           <label
-            >Temps consommé (h)<input
+            >{{ 'libelle.bpm.project-editors.temps-consomme-h' | texte }}<input
               name="spentHours"
               type="number"
               min="0"
@@ -306,9 +304,9 @@ export interface TaskProjectOption {
               [(ngModel)]="spentHours"
               required
           /></label>
-          <label>Date prévue<input name="startDate" type="date" [(ngModel)]="startDate" /></label>
+          <label>{{ 'libelle.commun.date-prevue' | texte }}<input name="startDate" type="date" [(ngModel)]="startDate" /></label>
           <label
-            >Échéance<input name="dueDate" type="date" [(ngModel)]="dueDate" [min]="startDate"
+            >{{ 'libelle.commun.echeance' | texte }}<input name="dueDate" type="date" [(ngModel)]="dueDate" [min]="startDate"
           /></label>
         </div>
         <bpm-form-actions

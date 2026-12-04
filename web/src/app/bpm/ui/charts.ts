@@ -2,6 +2,7 @@ import { amountSemantics, BpmAmount, BpmAmountFlow } from './amount';
 import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { cents, eurosAbreges, formatNumber, percentText, signedCents } from '../../core/format';
 import { listeDuSite } from '../../core/listes';
+import { TextePipe } from '../../core/textes';
 
 // Graphes SVG accessibles : chaque valeur est atteignable au clic et au clavier (Tab, flèches),
 // affichée dans un lecteur sous le graphe et reprise dans un tableau associé. Une valeur inconnue
@@ -52,7 +53,7 @@ function niceTicks(min: number, max: number, count = 4) {
 
 @Component({
   selector: 'bpm-series-chart',
-  imports: [BpmAmount],
+  imports: [TextePipe, BpmAmount],
   template: `
     <figure class="chart">
       <figcaption>
@@ -106,7 +107,7 @@ function niceTicks(min: number, max: number, count = 4) {
             <span class="item"><i [style.background]="seriesColor(s)" [class.dash]="s.dashed"></i>{{ s.label }}</span>
           }
           @if (hasForecast()) {
-            <span class="item"><i class="hollow"></i>Prévision (tracé clair ou pointillé)</span>
+            <span class="item"><i class="hollow"></i>{{ 'libelle.bpm.charts.prevision-trace-clair-ou-pointille' | texte }}</span>
           }
         </div>
         <p class="readout" aria-live="polite">
@@ -116,18 +117,18 @@ function niceTicks(min: number, max: number, count = 4) {
               <span> · {{ s.label }} : <span class="num" [bpmAmount]="s.values[sel()!]" [bpmFlow]="s.flow">{{ fmt(s.values[sel()!]) }}</span></span>
             }
           } @else {
-            <span class="muted">Cliquez ou tabulez sur une colonne pour lire ses valeurs.</span>
+            <span class="muted">{{ 'libelle.bpm.charts.cliquez-ou-tabulez-sur-une-colonne-pour' | texte }}</span>
           }
         </p>
       }
       <details class="table-details">
-        <summary>Tableau des valeurs</summary>
+        <summary>{{ 'libelle.bpm.charts.tableau-des-valeurs' | texte }}</summary>
         <div class="table-scroll">
           <table class="data-table">
             <thead><tr><th>{{ categoryLabel() }}</th>@for (s of series(); track s.key) {<th class="num">{{ s.label }}</th>}</tr></thead>
             <tbody>
               @for (c of categories(); track $index; let i = $index) {
-                <tr [class.selected]="sel() === i"><td>{{ c }}@if (isForecast(i)) { <span class="chip estimate">prévision</span> }</td>@for (s of series(); track s.key) {<td class="num" [bpmAmount]="s.values[i]" [bpmFlow]="s.flow">{{ fmt(s.values[i]) }}</td>}</tr>
+                <tr [class.selected]="sel() === i"><td>{{ c }}@if (isForecast(i)) { <span class="chip estimate">{{ 'libelle.bpm.charts.prevision' | texte }}</span> }</td>@for (s of series(); track s.key) {<td class="num" [bpmAmount]="s.values[i]" [bpmFlow]="s.flow">{{ fmt(s.values[i]) }}</td>}</tr>
               }
             </tbody>
           </table>
@@ -303,7 +304,7 @@ export interface ShareItem {
  */
 @Component({
   selector: 'bpm-share-chart',
-  imports: [BpmAmount],
+  imports: [TextePipe, BpmAmount],
   template: `
     <figure class="chart">
       <figcaption>
@@ -352,9 +353,9 @@ export interface ShareItem {
           }
         </ul>
         @if (excluded().length) {
-          <p class="small muted">Non représentés (valeur négative ou inconnue) : {{ excluded().join(', ') }}.</p>
+          <p class="small muted">{{ 'libelle.bpm.charts.non-representes-valeur-negative-ou-incon' | texte }} {{ excluded().join(', ') }}.</p>
         }
-        <p class="small muted">Base : {{ baseLabel() }} = {{ fmtBase() }}.</p>
+        <p class="small muted">{{ 'libelle.bpm.charts.base' | texte }} {{ baseLabel() }} = {{ fmtBase() }}.</p>
       }
     </figure>
   `,
@@ -428,7 +429,7 @@ export interface CapRow {
 /** Plafonds et marges : payé, restant prévu, plafond facultatif et dépassement par centre. */
 @Component({
   selector: 'bpm-cap-chart',
-  imports: [BpmAmount],
+  imports: [TextePipe, BpmAmount],
   template: `
     <div class="caps" role="list" [attr.aria-label]="title()">
       @for (r of rows(); track r.key) {
@@ -449,7 +450,7 @@ export interface CapRow {
       }
     </div>
     <div class="legend">
-      <span><i class="paid"></i>{{ paidLabel() }}</span><span><i class="rem"></i>Restant prévu</span><span><i class="capk"></i>Plafond</span>
+      <span><i class="paid"></i>{{ paidLabel() }}</span><span><i class="rem"></i>{{ 'libelle.bpm.charts.restant-prevu' | texte }}</span><span><i class="capk"></i>{{ 'libelle.bpm.charts.plafond' | texte }}</span>
     </div>
   `,
   styles: `

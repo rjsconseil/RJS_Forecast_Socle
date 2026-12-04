@@ -32,9 +32,9 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
   template: `
     <section class="objectives objectives-budget" data-bpm-frame="metrics" data-ui-pattern="panel" aria-labelledby="budget-objectives-title" id="objectifs-budgetaires">
       <header data-ui-pattern="section-heading">
-        <span class="objectives-eyebrow">À chaque période</span>
+        <span class="objectives-eyebrow">{{ 'libelle.bpm.vision-objectives.a-chaque-periode' | texte }}</span>
         <h2 id="budget-objectives-title">{{ 'libelle.bpm.vision-objectives.objectif-budgetaire' | texte }}</h2>
-        <p>Épargne et excédent par période. Son enregistrement ne modifie pas directement le stock patrimonial.</p>
+        <p>{{ 'libelle.bpm.vision-objectives.epargne-et-excedent-par-periode-son-enre' | texte }}</p>
       </header>
       <bpm-state [loading]="directives().loading() && !directives().data()" [error]="directives().error()" (retry)="directives().reload()" />
       <dl class="objectives-summary">
@@ -43,55 +43,55 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
           <dd [bpmAmount]="vision()?.savingsTargetCents" bpmTone="info">{{ vision()?.savingsTargetCents === null || !vision() ? 'Non renseignée' : (vision()!.savingsTargetCents | cents) + ' / période' }}</dd>
         </div>
         <div>
-          <dt>Apport par période (projection)</dt>
+          <dt>{{ 'libelle.bpm.vision-objectives.apport-par-periode-projection' | texte }}</dt>
           <dd>{{ contribution() }}</dd>
         </div>
         @if (surplus(); as sp) {
           <div>
-            <dt>Cible cumulée</dt>
+            <dt>{{ 'libelle.bpm.vision-objectives.cible-cumulee' | texte }}</dt>
             <dd [bpmAmount]="sp.targetCents" bpmTone="info">{{ sp.targetCents | cents }}</dd>
-            <small>{{ sp.periods }} périodes dès {{ sp.startKey }}</small>
+            <small>{{ sp.periods }} {{ 'libelle.bpm.vision-objectives.periodes-des' | texte }} {{ sp.startKey }}</small>
           </div>
         }
       </dl>
       @if (surplus(); as sp) {
         <dl class="objectives-metrics">
           <div>
-            <dt>Excédent cumulé · {{ sp.closedPeriods }} clôture(s)</dt>
+            <dt>{{ 'libelle.bpm.vision-objectives.excedent-cumule' | texte }} {{ sp.closedPeriods }} {{ 'libelle.bpm.vision-objectives.cloture-s' | texte }}</dt>
             <dd [bpmAmount]="sp.cumulatedCents">{{ sp.cumulatedCents | signedCents }}</dd>
           </div>
           <div>
-            <dt>Effort nécessaire</dt>
-            <dd [bpmAmount]="sp.perPeriodCents" bpmTone="info">{{ sp.perPeriodCents | cents }} / période</dd>
+            <dt>{{ 'libelle.bpm.vision-objectives.effort-necessaire' | texte }}</dt>
+            <dd [bpmAmount]="sp.perPeriodCents" bpmTone="info">{{ sp.perPeriodCents | cents }} {{ 'libelle.bpm.vision-objectives.periode' | texte }}</dd>
           </div>
           <div>
             <dt>{{ 'champ.progressPct' | chiffre }}</dt>
             <dd>{{ sp.progressPct | pct }}</dd>
           </div>
         </dl>
-        <bpm-progress label="Excédent cumulé face à sa cible" [value]="sp.cumulatedCents" [target]="sp.targetCents" [detail]="'Somme des résultats clôturés depuis ' + sp.startKey + '.'" />
+        <bpm-progress [label]="'libelle.bpm.vision-objectives.excedent-cumule-face-a-sa-cible' | texte" [value]="sp.cumulatedCents" [target]="sp.targetCents" [detail]="'Somme des résultats clôturés depuis ' + sp.startKey + '.'" />
       } @else if (directives().data()) {
-        <p class="objectives-callout">Aucun objectif d’excédent budgétaire défini. Son enregistrement ne modifie pas directement le stock patrimonial.</p>
+        <p class="objectives-callout">{{ 'libelle.bpm.vision-objectives.aucun-objectif-dexcedent-budgetaire-defi' | texte }}</p>
       }
       <details class="objectives-settings" [open]="surplusOpen()" (toggle)="surplusOpen.set($any($event.target).open)">
         <summary>{{ surplus() ? 'Modifier l’objectif d’excédent' : 'Fixer un objectif d’excédent' }}</summary>
         @if (surplusError(); as e) {
-          <p class="bpm-error" role="alert">{{ e.message }} Votre saisie est conservée.</p>
+          <p class="bpm-error" role="alert">{{ e.message }} {{ 'libelle.commun.votre-saisie-est-conservee' | texte }}</p>
         }
         <form (ngSubmit)="saveSurplus()" (input)="surplusDirty = true" (change)="surplusDirty = true" novalidate>
           <div class="objectives-fields">
             <label>
-              Montant cible cumulé (€)
+              {{ 'libelle.bpm.vision-objectives.montant-cible-cumule' | texte }}
               <input name="sTarget" inputmode="decimal" [(ngModel)]="sTarget" [attr.aria-invalid]="surplusErr('surplus.target') ? 'true' : null" />
               @if (surplusErr('surplus.target')) { <span class="bpm-error">{{ surplusErr('surplus.target') }}</span> }
             </label>
             <label>
-              Nombre de périodes
+              {{ 'libelle.bpm.vision-objectives.nombre-de-periodes' | texte }}
               <input name="sPeriods" inputmode="numeric" [(ngModel)]="sPeriods" [attr.aria-invalid]="surplusErr('surplus.periods') ? 'true' : null" />
               @if (surplusErr('surplus.periods')) { <span class="bpm-error">{{ surplusErr('surplus.periods') }}</span> }
             </label>
             <label>
-              Période de départ
+              {{ 'libelle.bpm.vision-objectives.periode-de-depart' | texte }}
               <input name="sStart" type="month" [(ngModel)]="sStart" [attr.aria-invalid]="surplusErr('surplus.startKey') ? 'true' : null" />
               @if (surplusErr('surplus.startKey')) { <span class="bpm-error">{{ surplusErr('surplus.startKey') }}</span> }
             </label>
@@ -108,9 +108,9 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
 
     <section class="objectives objectives-wealth" data-bpm-frame="metrics" data-ui-pattern="panel" aria-labelledby="wealth-objectives-title" id="cap-patrimonial">
       <header data-ui-pattern="section-heading">
-        <span class="objectives-eyebrow">Sur toute votre vie</span>
+        <span class="objectives-eyebrow">{{ 'libelle.bpm.vision-objectives.sur-toute-votre-vie' | texte }}</span>
         <h2 id="wealth-objectives-title">{{ 'libelle.bpm.vision-objectives.cap-patrimonial' | texte }}</h2>
-        <p>Objectif de stock du Patrimoine unique. Atteindre le cap ne ferme ni le profil financier ni son projet de vie.</p>
+        <p>{{ 'libelle.bpm.vision-objectives.objectif-de-stock-du-patrimoine-unique-a' | texte }}</p>
       </header>
       <bpm-state [loading]="summary().loading() && !summary().data()" [error]="summary().error()" (retry)="summary().reload()" />
       @if (summary().data()) {
@@ -118,7 +118,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
           @if (wealthPercent() !== null) {
             <div class="objectives-route-heading">
               <strong>{{ wealthPercent() | pct }}</strong>
-              <span>de l’objectif de stock atteint</span>
+              <span>{{ 'libelle.bpm.vision-objectives.de-lobjectif-de-stock-atteint' | texte }}</span>
             </div>
           }
           <dl class="objectives-wealth-landmarks">
@@ -126,7 +126,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
               <dt>
                 <span class="objectives-landmark-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2"></circle></svg>
-                </span>Stock enregistré
+                </span>{{ 'libelle.bpm.vision-objectives.stock-enregistre' | texte }}
               </dt>
               <dd [bpmAmount]="stock()">{{ stock() === null ? 'À renseigner' : signed(stock()) }}</dd>
               @if (stock() === null && stockReason()) { <small>{{ stockReason() }}</small> }
@@ -135,7 +135,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
               <dt>
                 <span class="objectives-landmark-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none"><path d="M6 21V4m0 0c4-4 8 4 12 0v9c-4 4-8-4-12 0"></path></svg>
-                </span>Objectif de stock
+                </span>{{ 'libelle.bpm.vision-objectives.objectif-de-stock' | texte }}
               </dt>
               <dd [bpmAmount]="objective()" bpmTone="info">{{ objective() === null ? 'Non défini' : (objective() | cents) }}</dd>
             </div>
@@ -150,11 +150,11 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
           <div>
             <dt>{{ 'bpm.patrimoineFinPeriode' | chiffre }}</dt>
             <dd [bpmAmount]="stockAfter()">{{ stockAfter() | signedCents }}</dd>
-            <small>Estimation</small>
+            <small>{{ 'libelle.bpm.vision-objectives.estimation' | texte }}</small>
           </div>
         </dl>
         <bpm-progress
-          label="Stock enregistré face à l’objectif de stock"
+          [label]="'libelle.bpm.vision-objectives.stock-enregistre-face-a-lobjectif-de-sto' | texte"
           [value]="stock()"
           [target]="objective()"
           [detail]="stock() === null ? 'Stock à renseigner.' : objective() === null ? 'Objectif de stock non défini.' : 'Estimation après la période : ' + signed(stockAfter()) + '.'"
@@ -163,7 +163,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
       @if (inlineWealthEditor()) {
         <ng-content select="[wealthEditor]" />
       } @else {
-        <p class="bpm-help">{{ 'aide.objectifs.capStock' | texte }} <a routerLink="/app/reglages/patrimoine">Point de départ du patrimoine</a>.</p>
+        <p class="bpm-help">{{ 'aide.objectifs.capStock' | texte }} <a routerLink="/app/reglages/patrimoine">{{ 'libelle.bpm.vision-objectives.point-de-depart-du-patrimoine' | texte }}</a>.</p>
       }
     </section>
   `,

@@ -21,18 +21,17 @@ const WHY = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <bpm-page
-      title="Démarrer un projet"
-      kicker="Votre point de départ"
-      lead="Avant de piloter un budget ou un projet, créez votre projet de vie : le projet unique qui englobe tous les autres."
+      [title]="'libelle.bpm.start.demarrer-un-projet' | texte"
+      [kicker]="'libelle.bpm.start.votre-point-de-depart' | texte"
+      [lead]="'libelle.bpm.start.avant-de-piloter-un-budget-ou-un-projet' | texte"
     >
-      <a primary class="app-hero-action" routerLink="/creer/projet-de-vie">Créer mon projet de vie →</a>
-      <a actions class="btn btn-secondary" routerLink="/utilisateurs">J’ai déjà un projet de vie : me connecter</a>
+      <a primary class="app-hero-action" routerLink="/creer/projet-de-vie">{{ 'libelle.bpm.start.creer-mon-projet-de-vie' | texte }}</a>
+      <a actions class="btn btn-secondary" routerLink="/utilisateurs">{{ 'libelle.bpm.start.jai-deja-un-projet-de-vie-me-connecter' | texte }}</a>
 
       <section class="bpm-card st-block" aria-labelledby="st-what">
         <h2 id="st-what">{{ 'libelle.bpm.start.quest-ce-que-le-projet-de-vie' | texte }}</h2>
         <p>
-          C’est le cadre de toute votre vie financière dans le site : <strong>un seul par profil</strong>. Il réunit votre
-          budget du quotidien, votre patrimoine et tous les projets de la vie que vous voudrez financer ensuite.
+          {{ 'libelle.bpm.start.cest-le-cadre-de-toute-votre-vie-financi' | texte }} <strong>{{ 'libelle.bpm.start.un-seul-par-profil' | texte }}</strong>{{ 'libelle.bpm.start.il-reunit-votre-budget-du-quotidien-votr' | texte }}
         </p>
       </section>
 
@@ -54,10 +53,9 @@ const WHY = [
           }
         </ol>
         <p class="bpm-help">
-          {{ 'aide.demarrer.ensuite' | texte }} <strong>Ma vision budgétaire › Gestion du projet de vie</strong> ;
-          il n’est supprimé qu’avec votre profil.
+          {{ 'aide.demarrer.ensuite' | texte }} <strong>{{ 'libelle.bpm.start.ma-vision-budgetaire-gestion-du-projet-d' | texte }}</strong> {{ 'libelle.bpm.start.il-nest-supprime-quavec-votre-profil' | texte }}
         </p>
-        <div class="bpm-actions"><a class="btn btn-primary" routerLink="/creer/projet-de-vie">Créer mon projet de vie</a></div>
+        <div class="bpm-actions"><a class="btn btn-primary" routerLink="/creer/projet-de-vie">{{ 'libelle.bpm.start.creer-mon-projet-de-vie-2' | texte }}</a></div>
       </section>
     </bpm-page>
   `,

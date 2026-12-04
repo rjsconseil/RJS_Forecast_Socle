@@ -63,14 +63,14 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
   template: `
     <bpm-page [title]="title()" pageClass="bpm-meteo" [lead]="lead[view()]" [context]="report.data()?.context">
       @switch (view()) {
-        @case ('wealth') { <a primary class="btn btn-primary" routerLink="/vision">Ouvrir le patrimoine</a> }
-        @case ('home') { <a primary class="btn btn-primary" routerLink="/meteo/previsions">Ouvrir les prévisions</a> }
-        @case ('life') { <a primary class="btn btn-primary" routerLink="/projet-de-vie">Ouvrir Mon projet de vie</a> }
-        @case ('projects') { <a primary class="btn btn-primary" routerLink="/projet-de-vie/projets">Ouvrir les projets de la vie</a> }
-        @case ('forecast') { <a primary class="btn btn-primary" routerLink="/projet-de-vie/echeances">Régler les échéances</a> }
-        @case ('trends') { <a primary class="btn btn-primary" routerLink="/projet-de-vie/bilans">Ouvrir les bilans des cycles</a> }
+        @case ('wealth') { <a primary class="btn btn-primary" routerLink="/vision">{{ 'libelle.bpm.meteo.ouvrir-le-patrimoine' | texte }}</a> }
+        @case ('home') { <a primary class="btn btn-primary" routerLink="/meteo/previsions">{{ 'libelle.bpm.meteo.ouvrir-les-previsions' | texte }}</a> }
+        @case ('life') { <a primary class="btn btn-primary" routerLink="/projet-de-vie">{{ 'libelle.bpm.meteo.ouvrir-mon-projet-de-vie' | texte }}</a> }
+        @case ('projects') { <a primary class="btn btn-primary" routerLink="/projet-de-vie/projets">{{ 'libelle.bpm.meteo.ouvrir-les-projets-de-la-vie' | texte }}</a> }
+        @case ('forecast') { <a primary class="btn btn-primary" routerLink="/projet-de-vie/echeances">{{ 'libelle.bpm.meteo.regler-les-echeances' | texte }}</a> }
+        @case ('trends') { <a primary class="btn btn-primary" routerLink="/projet-de-vie/bilans">{{ 'libelle.bpm.meteo.ouvrir-les-bilans-des-cycles' | texte }}</a> }
       }
-      @if (view() !== 'reading') { <a actions class="btn btn-secondary" routerLink="/meteo/lecture">Lire la météo</a> }
+      @if (view() !== 'reading') { <a actions class="btn btn-secondary" routerLink="/meteo/lecture">{{ 'libelle.bpm.meteo.lire-la-meteo' | texte }}</a> }
 
     @if (report.loading() && !report.data() || report.error()) {
       <bpm-state [loading]="report.loading() && !report.data()" [error]="report.error()" (retry)="report.reload()" />
@@ -82,9 +82,9 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
           <section class="mt-overall" [attr.data-weather]="m.overall.key" aria-labelledby="mt-overall-title">
             <span class="mt-symbol" aria-hidden="true">{{ m.overall.symbol }}</span>
             <div>
-              <p class="mt-kick">Météo du {{ m.context.today | shortDate }}@if (m.context.period) { · {{ m.context.period.label }} }</p>
-              <h2 id="mt-overall-title">{{ m.overall.label }} sur BPM</h2>
-              <p class="mt-muted">{{ countsText(m.overall.counts) }}@if (m.overall.headline) { — en alerte : {{ m.overall.headline }}. }</p>
+              <p class="mt-kick">{{ 'libelle.bpm.meteo.meteo-du' | texte }} {{ m.context.today | shortDate }}@if (m.context.period) { · {{ m.context.period.label }} }</p>
+              <h2 id="mt-overall-title">{{ m.overall.label }} {{ 'libelle.bpm.meteo.sur-bpm' | texte }}</h2>
+              <p class="mt-muted">{{ countsText(m.overall.counts) }}@if (m.overall.headline) { {{ 'libelle.bpm.meteo.en-alerte' | texte }} {{ m.overall.headline }}. }</p>
             </div>
           </section>
 
@@ -107,12 +107,12 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
                       @if (g.link) { <a [routerLink]="g.link" [fragment]="g.fragment">{{ g.action }}</a> }
                     </li>
                   } @empty {
-                    <li data-health="ok"><strong>Tout est en règle</strong><span>Aucun signal à surveiller dans cette section.</span></li>
+                    <li data-health="ok"><strong>{{ 'libelle.bpm.meteo.tout-est-en-regle' | texte }}</strong><span>{{ 'libelle.bpm.meteo.aucun-signal-a-surveiller-dans-cette-sec' | texte }}</span></li>
                   }
                 </ul>
                 <footer>
-                  <a class="btn btn-secondary small" [routerLink]="s.link">Ouvrir la météo détaillée</a>
-                  <a class="mt-link" [routerLink]="s.home">Aller à la section</a>
+                  <a class="btn btn-secondary small" [routerLink]="s.link">{{ 'libelle.bpm.meteo.ouvrir-la-meteo-detaillee' | texte }}</a>
+                  <a class="mt-link" [routerLink]="s.home">{{ 'libelle.bpm.meteo.aller-a-la-section' | texte }}</a>
                 </footer>
               </article>
             }
@@ -120,14 +120,14 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
 
           <div class="mt-strip">
             <a class="mt-tile" routerLink="/meteo/previsions">
-              <span class="mt-kick">Prévisions · 7 jours</span>
+              <span class="mt-kick">{{ 'libelle.bpm.meteo.previsions-7-jours' | texte }}</span>
               @if (m.forecast.horizons[0]; as h) {
-                <strong><span [bpmAmount]="h.incomingCents" bpmFlow="income">{{ h.incomingCents | cents }}</span> attendus · <span [bpmAmount]="h.outgoingCents" bpmFlow="charge">{{ h.outgoingCents | cents }}</span> à régler</strong>
-                <span class="mt-muted">{{ h.tasks }} tâche(s) à rendre@if (m.forecast.lateCount) { · {{ m.forecast.lateCount }} en retard }@if (m.forecast.cycleDaysLeft !== null) { · fin du cycle dans {{ m.forecast.cycleDaysLeft }} j }</span>
+                <strong><span [bpmAmount]="h.incomingCents" bpmFlow="income">{{ h.incomingCents | cents }}</span> {{ 'libelle.bpm.meteo.attendus' | texte }} <span [bpmAmount]="h.outgoingCents" bpmFlow="charge">{{ h.outgoingCents | cents }}</span> {{ 'libelle.bpm.meteo.a-regler' | texte }}</strong>
+                <span class="mt-muted">{{ h.tasks }} {{ 'libelle.bpm.meteo.tache-s-a-rendre' | texte }}@if (m.forecast.lateCount) { · {{ m.forecast.lateCount }} {{ 'libelle.bpm.meteo.en-retard' | texte }} }@if (m.forecast.cycleDaysLeft !== null) { {{ 'libelle.bpm.meteo.fin-du-cycle-dans' | texte }} {{ m.forecast.cycleDaysLeft }} {{ 'libelle.bpm.meteo.j' | texte }} }</span>
               }
             </a>
             <a class="mt-tile" routerLink="/meteo/tendances">
-              <span class="mt-kick">Tendance des cycles</span>
+              <span class="mt-kick">{{ 'libelle.bpm.meteo.tendance-des-cycles' | texte }}</span>
               @if (lastCycle(); as c) {
                 <strong><span aria-hidden="true">{{ c.weather?.symbol }}</span> {{ c.period.label }} : <span [bpmAmount]="c.resultCents">{{ c.resultCents | signedCents }}</span></strong>
               }
@@ -175,25 +175,25 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
             </section>
             <section class="mt-block" aria-labelledby="mt-pm-projects"><h2 id="mt-pm-projects">{{ 'libelle.bpm.meteo.la-meteo-de-chaque-projet-de-la-vie' | texte }}</h2>
               @if (s.projects?.length) {
-                <div class="mt-table-wrap" role="region" aria-label="Météo des projets" tabindex="0">
+                <div class="mt-table-wrap" role="region" [attr.aria-label]="'libelle.bpm.meteo.meteo-des-projets' | texte" tabindex="0">
                   <table class="mt-table">
                     <thead><tr><th scope="col">{{ 'libelle.commun.projet' | texte }}</th><th scope="col">{{ 'libelle.bpm.meteo.meteo' | texte }}</th><th scope="col">{{ 'libelle.bpm.meteo.statut' | texte }}</th><th scope="col" class="num">{{ 'libelle.commun.avancement' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.meteo.reste-de-lenveloppe' | texte }}</th><th scope="col">{{ 'libelle.bpm.meteo.pourquoi' | texte }}</th></tr></thead>
                     <tbody>
                       @for (p of s.projects; track p.projectId) {
                         <tr [attr.data-weather]="p.weather.key">
-                          <th scope="row"><a [routerLink]="link(p.projectId)">{{ p.title }}</a>@if (p.fundingSource === 'patrimoine') { <small class="mt-muted"> · patrimoine</small> }</th>
+                          <th scope="row"><a [routerLink]="link(p.projectId)">{{ p.title }}</a>@if (p.fundingSource === 'patrimoine') { <small class="mt-muted"> {{ 'libelle.bpm.meteo.patrimoine' | texte }}</small> }</th>
                           <td><span class="mt-weather-tag" [attr.data-weather]="p.weather.key"><span aria-hidden="true">{{ p.weather.symbol }}</span> {{ p.weather.label }}</span></td>
                           <td>{{ p.statusLabel }}</td>
-                          <td class="num">{{ p.completionPercent | pct }} · {{ p.taskCount }} tâche(s)</td>
+                          <td class="num">{{ p.completionPercent | pct }} · {{ p.taskCount }} {{ 'libelle.commun.tache-s' | texte }}</td>
                           <td class="num" [bpmAmount]="p.allocationCents === null ? null : p.remainingCents">{{ p.allocationCents === null ? 'À attribuer' : (p.remainingCents | cents) }}</td>
-                          <td>@for (r of p.reasons; track r) { <span class="mt-reason">{{ r }}</span> } @empty { <span class="mt-muted">Rien à signaler</span> }</td>
+                          <td>@for (r of p.reasons; track r) { <span class="mt-reason">{{ r }}</span> } @empty { <span class="mt-muted">{{ 'libelle.bpm.meteo.rien-a-signaler' | texte }}</span> }</td>
                         </tr>
                       }
                     </tbody>
                   </table>
                 </div>
               } @else {
-                <p class="mt-muted">Aucun projet de la vie pour l’instant. <a routerLink="/projet-de-vie/projets" [queryParams]="{ editProject: 'new' }">Créer un projet de la vie</a></p>
+                <p class="mt-muted">{{ 'libelle.bpm.meteo.aucun-projet-de-la-vie-pour-linstant' | texte }} <a routerLink="/projet-de-vie/projets" [queryParams]="{ editProject: 'new' }">{{ 'libelle.bpm.meteo.creer-un-projet-de-la-vie' | texte }}</a></p>
               }
             </section>
           }
@@ -201,7 +201,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
 
         @case ('wealth') {
           @if (section('patrimoine'); as s) {
-            <section class="mt-detail-head" [attr.data-weather]="s.weather.key" aria-labelledby="mt-wealth-title"><span class="mt-symbol" aria-hidden="true">{{ s.weather.symbol }}</span><div><p class="mt-kick">03 · Patrimoine</p><h2 id="mt-wealth-title">{{ s.weather.label }}</h2><p class="mt-muted">{{ countsText(s.weather.counts) }}</p></div></section>
+            <section class="mt-detail-head" [attr.data-weather]="s.weather.key" aria-labelledby="mt-wealth-title"><span class="mt-symbol" aria-hidden="true">{{ s.weather.symbol }}</span><div><p class="mt-kick">{{ 'libelle.bpm.meteo.03-patrimoine' | texte }}</p><h2 id="mt-wealth-title">{{ s.weather.label }}</h2><p class="mt-muted">{{ countsText(s.weather.counts) }}</p></div></section>
             <section class="mt-block" aria-labelledby="mt-wealth-signals"><h2 id="mt-wealth-signals">{{ 'libelle.bpm.meteo.stock-mouvements-et-cap' | texte }}</h2><ul class="mt-signals">@for (g of s.signals; track g.key) { <li [attr.data-health]="g.health"><span class="mt-chip" [attr.data-health]="g.health">{{ g.healthLabel }}</span><div><strong>{{ g.label }}</strong><span class="mt-figure">{{ g.figure }}</span><p>{{ g.text }}</p></div><a class="btn btn-secondary small" [routerLink]="g.link" [fragment]="g.fragment">{{ g.action }}</a></li> }</ul></section>
           }
         }
@@ -212,15 +212,15 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
           <div class="mt-strip">
             @for (h of m.forecast.horizons; track h.days) {
               <div class="mt-tile">
-                <span class="mt-kick">D’ici {{ h.days }} jours</span>
-                <strong><span [bpmAmount]="h.incomingCents" bpmFlow="income">{{ h.incomingCents | cents }}</span> attendus</strong>
-                <span><span [bpmAmount]="h.outgoingCents" bpmFlow="charge">{{ h.outgoingCents | cents }}</span> à régler · {{ h.tasks }} tâche(s) à rendre</span>
+                <span class="mt-kick">{{ 'libelle.bpm.meteo.dici' | texte }} {{ h.days }} {{ 'libelle.bpm.meteo.jours' | texte }}</span>
+                <strong><span [bpmAmount]="h.incomingCents" bpmFlow="income">{{ h.incomingCents | cents }}</span> {{ 'libelle.bpm.meteo.attendus-2' | texte }}</strong>
+                <span><span [bpmAmount]="h.outgoingCents" bpmFlow="charge">{{ h.outgoingCents | cents }}</span> {{ 'libelle.bpm.meteo.a-regler-2' | texte }} {{ h.tasks }} {{ 'libelle.bpm.meteo.tache-s-a-rendre' | texte }}</span>
               </div>
             }
             <div class="mt-tile" [attr.data-health]="m.forecast.lateCount ? 'alert' : 'ok'">
-              <span class="mt-kick">Déjà en retard</span>
-              <strong>{{ m.forecast.lateCount }} élément(s)</strong>
-              <span>@if (m.forecast.cycleDaysLeft !== null) { Fin du cycle dans {{ m.forecast.cycleDaysLeft }} jour(s) }</span>
+              <span class="mt-kick">{{ 'libelle.bpm.meteo.deja-en-retard' | texte }}</span>
+              <strong>{{ m.forecast.lateCount }} {{ 'libelle.bpm.meteo.element-s' | texte }}</strong>
+              <span>@if (m.forecast.cycleDaysLeft !== null) { {{ 'libelle.bpm.meteo.fin-du-cycle-dans-2' | texte }} {{ m.forecast.cycleDaysLeft }} {{ 'libelle.bpm.meteo.jour-s' | texte }} }</span>
             </div>
           </div>
           <section class="mt-block" aria-labelledby="mt-fc-title"><h2 id="mt-fc-title">{{ 'libelle.bpm.meteo.ce-qui-arrive' | texte }}</h2>
@@ -233,23 +233,23 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
                     <span class="mt-chip" data-health="neutral">{{ kindLabel[x.kind] }}</span>
                     <div><strong>{{ x.label }}</strong>@if (x.detail) { <small>{{ x.detail }}</small> }</div>
                     <span class="num" [bpmAmount]="x.amountCents" [bpmFlow]="x.kind === 'entree' || x.kind === 'depense' ? 'income' : undefined">{{ x.amountCents === null ? '' : (x.amountCents | signedCents) }}</span>
-                    <a [routerLink]="x.link" [queryParams]="x.query">Ouvrir</a>
+                    <a [routerLink]="x.link" [queryParams]="x.query">{{ 'libelle.bpm.meteo.ouvrir' | texte }}</a>
                   </li>
                 }
               </ol>
             } @empty {
-              <p class="mt-muted">Rien de prévu d’ici le {{ m.forecast.to | shortDate }} : ciel dégagé.</p>
+              <p class="mt-muted">{{ 'libelle.bpm.meteo.rien-de-prevu-dici-le' | texte }} {{ m.forecast.to | shortDate }} {{ 'libelle.bpm.meteo.ciel-degage' | texte }}</p>
             }
           </section>
           <section class="mt-block" aria-labelledby="mt-goals-title"><h2 id="mt-goals-title">{{ 'libelle.bpm.meteo.objectifs-dates-de-lannee' | texte }}</h2>
             @if (m.forecast.goals.length) {
               <ul class="mt-goals">
                 @for (g of m.forecast.goals; track g.label + g.date) {
-                  <li><time [attr.datetime]="g.date">{{ g.date | shortDate }}</time><strong>{{ g.label }}</strong><span><span [bpmAmount]="g.futureCostCents" bpmTone="info">{{ g.futureCostCents | cents }}</span>@if (g.provisionPerPeriodCents) { · <span [bpmAmount]="g.provisionPerPeriodCents" bpmTone="info">{{ g.provisionPerPeriodCents | cents }}</span> à mettre de côté par cycle }</span></li>
+                  <li><time [attr.datetime]="g.date">{{ g.date | shortDate }}</time><strong>{{ g.label }}</strong><span><span [bpmAmount]="g.futureCostCents" bpmTone="info">{{ g.futureCostCents | cents }}</span>@if (g.provisionPerPeriodCents) { · <span [bpmAmount]="g.provisionPerPeriodCents" bpmTone="info">{{ g.provisionPerPeriodCents | cents }}</span> {{ 'libelle.bpm.meteo.a-mettre-de-cote-par-cycle' | texte }} }</span></li>
                 }
               </ul>
             } @else {
-              <p class="mt-muted">Aucun objectif daté dans les douze prochains mois. <a routerLink="/vision" [queryParams]="{ goal: 'new' }">Créer un objectif daté</a></p>
+              <p class="mt-muted">{{ 'libelle.bpm.meteo.aucun-objectif-date-dans-les-douze-proch' | texte }} <a routerLink="/vision" [queryParams]="{ goal: 'new' }">{{ 'libelle.bpm.meteo.creer-un-objectif-date' | texte }}</a></p>
             }
           </section>
         }
@@ -258,22 +258,22 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
         @case ('trends') {
           <div class="mt-strip">
             @for (w of m.legend.weathers; track w.key) {
-              <div class="mt-tile" [attr.data-weather]="w.key"><span class="mt-kick">{{ w.label }}</span><strong><span aria-hidden="true">{{ w.symbol }}</span> {{ m.trends.tally[w.key] }} cycle(s)</strong></div>
+              <div class="mt-tile" [attr.data-weather]="w.key"><span class="mt-kick">{{ w.label }}</span><strong><span aria-hidden="true">{{ w.symbol }}</span> {{ m.trends.tally[w.key] }} {{ 'libelle.bpm.meteo.cycle-s' | texte }}</strong></div>
             }
           </div>
           <section class="mt-block" aria-labelledby="mt-tr-title"><h2 id="mt-tr-title">{{ 'libelle.bpm.meteo.le-sens-des-resultats' | texte }}</h2>
             <p>{{ directionText() }}</p>
-            <p class="mt-muted">Un cycle est ensoleillé quand son résultat est positif@if (m.trends.savingsTargetCents !== null) { et atteint l’épargne visée ({{ m.trends.savingsTargetCents | cents }}) } ; en éclaircies quand il est positif sous l’épargne visée ; nuageux à l’équilibre ; orageux en déficit.</p>
+            <p class="mt-muted">{{ 'libelle.bpm.meteo.un-cycle-est-ensoleille-quand-son-result' | texte }}@if (m.trends.savingsTargetCents !== null) { {{ 'libelle.bpm.meteo.et-atteint-lepargne-visee' | texte }}{{ m.trends.savingsTargetCents | cents }}) } {{ 'libelle.bpm.meteo.en-eclaircies-quand-il-est-positif-sous' | texte }}</p>
           </section>
           <section class="mt-block" aria-labelledby="mt-cycles-title"><h2 id="mt-cycles-title">{{ 'libelle.bpm.meteo.la-meteo-de-chaque-cycle' | texte }}</h2>
-            <div class="mt-table-wrap" role="region" aria-label="Météo des cycles" tabindex="0">
+            <div class="mt-table-wrap" role="region" [attr.aria-label]="'libelle.bpm.meteo.meteo-des-cycles' | texte" tabindex="0">
               <table class="mt-table">
                 <thead><tr><th scope="col">{{ 'libelle.bpm.meteo.cycle' | texte }}</th><th scope="col">{{ 'libelle.bpm.meteo.meteo' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.meteo.recu' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.meteo.depense' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.meteo.resultat' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.meteo.dont-projets' | texte }}</th><th scope="col">{{ 'libelle.bpm.meteo.fait-marquant' | texte }}</th></tr></thead>
                 <tbody>
                   @for (r of m.trends.rows; track r.period.key) {
                     <tr [attr.data-weather]="r.weather?.key ?? 'calme'">
                       <th scope="row"><a routerLink="/projet-de-vie/bilans" [queryParams]="{ cycle: r.period.key }">{{ r.period.label }}</a> <small class="mt-muted">{{ statusText(r.status) }}</small></th>
-                      <td>@if (r.weather; as w) { <span class="mt-weather-tag" [attr.data-weather]="w.key"><span aria-hidden="true">{{ w.symbol }}</span> {{ w.label }}</span> } @else { <span class="mt-muted">Sans mouvement</span> }</td>
+                      <td>@if (r.weather; as w) { <span class="mt-weather-tag" [attr.data-weather]="w.key"><span aria-hidden="true">{{ w.symbol }}</span> {{ w.label }}</span> } @else { <span class="mt-muted">{{ 'libelle.bpm.meteo.sans-mouvement' | texte }}</span> }</td>
                       <td class="num" [bpmAmount]="r.receivedCents" bpmFlow="income">{{ r.receivedCents | cents }}</td>
                       <td class="num" [bpmAmount]="r.spentCents" bpmFlow="charge">{{ r.spentCents | cents }}</td>
                       <td class="num" [bpmAmount]="r.resultCents">{{ r.resultCents | signedCents }}</td>
@@ -281,7 +281,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
                       <td>{{ r.headline ?? '—' }}</td>
                     </tr>
                   } @empty {
-                    <tr><td colspan="7" class="mt-muted">Aucun cycle encore : fixez l’ancrage du cycle pour commencer.</td></tr>
+                    <tr><td colspan="7" class="mt-muted">{{ 'libelle.bpm.meteo.aucun-cycle-encore-fixez-lancrage-du-cyc' | texte }}</td></tr>
                   }
                 </tbody>
               </table>
@@ -292,7 +292,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
         <!-- ─────────────── Lire la météo ─────────────── -->
         @case ('reading') {
           <section class="mt-block" aria-labelledby="mt-rule-title"><h2 id="mt-rule-title">{{ 'libelle.bpm.meteo.la-regle-de-la-meteo' | texte }}</h2>
-            <p class="mt-muted">La même règle s’applique à chaque section, à chaque projet et à BPM tout entier.</p>
+            <p class="mt-muted">{{ 'libelle.bpm.meteo.la-meme-regle-sapplique-a-chaque-section' | texte }}</p>
             <ul class="mt-rule">
               @for (r of m.legend.rule; track r.weather) {
                 <li [attr.data-weather]="r.weather"><span class="mt-symbol small" aria-hidden="true">{{ symbolOf(r.weather) }}</span><strong>{{ labelOf(r.weather) }}</strong><span>{{ r.when }}</span></li>
@@ -309,7 +309,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = [
               <h3 class="mt-group">{{ g.section }}</h3>
               <dl class="mt-sources">@for (it of g.items; track it[0]) { <div><dt>{{ it[0] }}</dt><dd>{{ it[1] }}</dd></div> }</dl>
             }
-            <p class="mt-muted">Les prévisions lisent les règlements non réglés et les tâches datées des 30 prochains jours ; les tendances lisent le bilan de chaque cycle.</p>
+            <p class="mt-muted">{{ 'libelle.bpm.meteo.les-previsions-lisent-les-reglements-non' | texte }}</p>
           </section>
         }
       }

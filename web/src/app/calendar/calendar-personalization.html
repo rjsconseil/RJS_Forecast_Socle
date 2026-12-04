@@ -3,14 +3,13 @@
 <section
   id="cal-personalization"
   class="cal-personalization"
-  aria-label="Personnaliser le calendrier"
+  [attr.aria-label]="'libelle.site.calendar-personalization.personnaliser-le-calendrier' | texte"
 >
   <div class="cal-preference-head">
     <div>
       <h3>{{ 'libelle.site.calendar-personalization.votre-calendrier-vos-reperes' | texte }}</h3>
       <p>
-        Enregistré pour votre profil : vos choix vous suivent sur tous vos appareils. Les données
-        financières restent inchangées.
+        {{ 'libelle.site.calendar-personalization.enregistre-pour-votre-profil-vos-choix-v' | texte }}
       </p>
     </div>
     <button class="text-link" type="button" (click)="cal.resetDisplay()">
@@ -19,8 +18,8 @@
   </div>
   <div class="cal-preference-grid">
     <fieldset class="cal-sources" [disabled]="!cal.controlAllowed('sources')">
-      <legend>Sources branchées</legend>
-      <p>Cochez pour afficher, débranchez pour ne plus lire une source.</p>
+      <legend>{{ 'libelle.site.calendar-personalization.sources-branchees' | texte }}</legend>
+      <p>{{ 'libelle.site.calendar-personalization.cochez-pour-afficher-debranchez-pour-ne' | texte }}</p>
       @for (el of cal.elements(); track el.id) {
         <div class="cal-source-row">
           <label class="cal-choice" [style.--event-tone]="cal.tone(el.tone)"
@@ -31,7 +30,7 @@
             /><i aria-hidden="true"></i><span>{{ el.label }}@if (el.origin) { <em class="cal-source-origin">· {{ el.origin.label }}</em> }</span
             ><small>{{ cal.countInPeriod(el.id) }}</small></label
           >
-          <button type="button" class="cal-source-unplug" (click)="cal.unplugSource(el.id)" [attr.aria-label]="'Débrancher la source ' + el.label" title="Débrancher">{{ 'libelle.commun.x' | texte }}</button>
+          <button type="button" class="cal-source-unplug" (click)="cal.unplugSource(el.id)" [attr.aria-label]="'Débrancher la source ' + el.label" [title]="'libelle.site.calendar-personalization.debrancher' | texte">{{ 'libelle.commun.x' | texte }}</button>
         </div>
       }
       <button type="button" class="text-link" (click)="cal.showAllSources()">
@@ -39,7 +38,7 @@
       </button>
       @if (cal.library().length) {
         <details class="cal-library">
-          <summary>Brancher une source <small>{{ cal.data()?.library?.length }} proposée(s)</small></summary>
+          <summary>{{ 'libelle.site.calendar-personalization.brancher-une-source' | texte }} <small>{{ cal.data()?.library?.length }} {{ 'libelle.site.calendar-personalization.proposee-s' | texte }}</small></summary>
           @for (group of cal.library(); track group.label) {
             <section>
               <h4>{{ group.label }}</h4>
@@ -55,14 +54,14 @@
       }
     </fieldset>
     <fieldset class="cal-formats" [disabled]="!cal.controlAllowed('fields')">
-      <legend>Format d’affichage</legend>
-      <p>Dans les cases et la liste des événements.</p>
-      <div class="cal-format-list" role="radiogroup" aria-label="Format d’affichage">
+      <legend>{{ 'libelle.site.calendar-personalization.format-daffichage' | texte }}</legend>
+      <p>{{ 'libelle.site.calendar-personalization.dans-les-cases-et-la-liste-des-evenement' | texte }}</p>
+      <div class="cal-format-list" role="radiogroup" [attr.aria-label]="'libelle.site.calendar-personalization.format-daffichage' | texte">
         @for (f of cal.formats(); track f.id) {
           <div class="cal-format-row" [class.is-active]="f.id === cal.format().id">
             <label class="cal-choice"
               ><input type="radio" name="cal-format" [checked]="f.id === cal.format().id" (change)="cal.chooseFormat(f.id)" /><span
-                >{{ f.label }}@if (f.own) { <em class="cal-format-own">· à moi</em> }<small>{{ cal.describeFormat(f) }}</small></span
+                >{{ f.label }}@if (f.own) { <em class="cal-format-own">{{ 'libelle.site.calendar-personalization.a-moi' | texte }}</em> }<small>{{ cal.describeFormat(f) }}</small></span
               ></label
             >
             @if (f.own) {
@@ -75,13 +74,13 @@
         }
       </div>
       @if (cal.formatEditor.draft(); as draft) {
-        <form class="cal-format-editor" (submit)="$event.preventDefault(); cal.formatEditor.save()" aria-label="Créer ou modifier un format">
-          <label>Nom<input type="text" maxlength="40" required [ngModel]="draft.label" (ngModelChange)="cal.formatEditor.update({ label: $event })" name="cal-format-label" /></label>
-          <label>Disposition<select [ngModel]="draft.layout" (ngModelChange)="cal.formatEditor.update({ layout: $event })" name="cal-format-layout">
+        <form class="cal-format-editor" (submit)="$event.preventDefault(); cal.formatEditor.save()" [attr.aria-label]="'libelle.site.calendar-personalization.creer-ou-modifier-un-format' | texte">
+          <label>{{ 'libelle.site.calendar-personalization.nom' | texte }}<input type="text" maxlength="40" required [ngModel]="draft.label" (ngModelChange)="cal.formatEditor.update({ label: $event })" name="cal-format-label" /></label>
+          <label>{{ 'libelle.site.calendar-personalization.disposition' | texte }}<select [ngModel]="draft.layout" (ngModelChange)="cal.formatEditor.update({ layout: $event })" name="cal-format-layout">
             @for (layout of cal.layouts; track layout) { <option [ngValue]="layout">{{ cal.layoutLabels[layout] }}</option> }
           </select></label>
-          <div class="cal-format-fields" role="group" aria-label="Informations montrées, dans l’ordre">
-            <span>Informations, dans l’ordre</span>
+          <div class="cal-format-fields" role="group" [attr.aria-label]="'libelle.site.calendar-personalization.informations-montrees-dans-lordre' | texte">
+            <span>{{ 'libelle.site.calendar-personalization.informations-dans-lordre' | texte }}</span>
             @for (field of draft.fields; track field; let i = $index, last = $last) {
               <div class="cal-format-field is-on">
                 <label class="cal-choice"><input type="checkbox" checked (change)="cal.formatEditor.toggleField(field)" /><span>{{ i + 1 }}. {{ cal.fieldLabel(field) }}</span></label>
@@ -97,8 +96,8 @@
               }
             }
           </div>
-          <label>Événements par case<select [ngModel]="draft.perCell" (ngModelChange)="cal.formatEditor.update({ perCell: $event })" name="cal-format-density">
-            <option [ngValue]="null">Selon le calendrier</option>
+          <label>{{ 'libelle.site.calendar-personalization.evenements-par-case' | texte }}<select [ngModel]="draft.perCell" (ngModelChange)="cal.formatEditor.update({ perCell: $event })" name="cal-format-density">
+            <option [ngValue]="null">{{ 'libelle.site.calendar-personalization.selon-le-calendrier' | texte }}</option>
             @for (n of [0, 1, 2, 3, 4, 5, 6, 7, 8]; track n) { <option [ngValue]="n">{{ n }}</option> }
           </select></label>
           <div class="cal-format-editor-actions">
@@ -107,12 +106,12 @@
           </div>
         </form>
       } @else {
-        <button type="button" class="text-link" (click)="cal.formatEditor.edit()">+ Créer un format à partir de « {{ cal.format().label }} »</button>
+        <button type="button" class="text-link" (click)="cal.formatEditor.edit()">{{ 'libelle.site.calendar-personalization.creer-un-format-a-partir-de' | texte }} {{ cal.format().label }} »</button>
       }
       <label class="cal-density"
-        >Événements par case<select
+        >{{ 'libelle.site.calendar-personalization.evenements-par-case' | texte }}<select
           [disabled]="!cal.controlAllowed('density')"
-          aria-label="Événements par case"
+          [attr.aria-label]="'libelle.site.calendar-personalization.evenements-par-case' | texte"
           [ngModel]="cal.perCell()"
           (ngModelChange)="cal.setDensity($event)"
         >
@@ -123,10 +122,10 @@
       >
     </fieldset>
     <fieldset class="cal-look" [disabled]="!cal.controlAllowed('appearance')">
-      <legend>Apparence</legend>
-      <p>Le design règle l’apparence, l’effet règle le mouvement : ils se choisissent séparément.</p>
-      <div class="cal-look-group" role="radiogroup" aria-label="Design du calendrier">
-        <span class="cal-look-title">Design</span>
+      <legend>{{ 'libelle.site.calendar-personalization.apparence' | texte }}</legend>
+      <p>{{ 'libelle.site.calendar-personalization.le-design-regle-lapparence-leffet-regle' | texte }}</p>
+      <div class="cal-look-group" role="radiogroup" [attr.aria-label]="'libelle.site.calendar-personalization.design-du-calendrier' | texte">
+        <span class="cal-look-title">{{ 'libelle.site.calendar-personalization.design' | texte }}</span>
         @for (d of cal.appearance.designs; track d.id) {
           <label class="cal-look-option" [class.is-active]="d.id === cal.appearance.design().id">
             <input type="radio" name="cal-design" [checked]="d.id === cal.appearance.design().id" (change)="cal.appearance.chooseDesign(d.id)" />
@@ -135,8 +134,8 @@
           </label>
         }
       </div>
-      <div class="cal-look-group" role="radiogroup" aria-label="Effets d’affichage">
-        <span class="cal-look-title">Effets d’affichage</span>
+      <div class="cal-look-group" role="radiogroup" [attr.aria-label]="'libelle.site.calendar-personalization.effets-daffichage' | texte">
+        <span class="cal-look-title">{{ 'libelle.site.calendar-personalization.effets-daffichage' | texte }}</span>
         @for (e of cal.appearance.effects; track e.id) {
           <label class="cal-look-option" [class.is-active]="e.id === cal.appearance.effect().id">
             <input type="radio" name="cal-effect" [checked]="e.id === cal.appearance.effect().id" (change)="cal.appearance.chooseEffect(e.id)" />
@@ -157,12 +156,12 @@
       }
     </fieldset>
     <fieldset class="cal-reading" [disabled]="!cal.controlAllowed('completed')">
-      <legend>Lecture</legend>
-      <label class="cal-choice"><input type="checkbox" [checked]="cal.includeDone()" (change)="cal.setIncludeDone($any($event.target).checked)" /><span>Inclure les éléments terminés ou réglés</span></label>
+      <legend>{{ 'libelle.site.calendar-personalization.lecture' | texte }}</legend>
+      <label class="cal-choice"><input type="checkbox" [checked]="cal.includeDone()" (change)="cal.setIncludeDone($any($event.target).checked)" /><span>{{ 'libelle.site.calendar-personalization.inclure-les-elements-termines-ou-regles' | texte }}</span></label>
     </fieldset>
     <fieldset [disabled]="!cal.controlAllowed('indicators')">
-      <legend>Bilan au survol d’un jour</legend>
-      <p>Choisissez les indicateurs de l’aperçu.</p>
+      <legend>{{ 'libelle.site.calendar-personalization.bilan-au-survol-dun-jour' | texte }}</legend>
+      <p>{{ 'libelle.site.calendar-personalization.choisissez-les-indicateurs-de-lapercu' | texte }}</p>
       @for (indicator of cal.data()?.indicators ?? []; track indicator.key) {
         <label class="cal-choice"
           ><input

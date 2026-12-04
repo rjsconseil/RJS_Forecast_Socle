@@ -190,7 +190,7 @@ const NODE_CSS = `
     @if (n.type === 'metric') {
       <details class="ct-sub" [open]="depth() < 1 && !compact()">
         <summary>
-          <span class="ct-sub-title">Calcul de « {{ n.label }} »</span>
+          <span class="ct-sub-title">{{ 'libelle.site.calc-trace.calcul-de' | texte }} {{ n.label }} »</span>
           <code class="ct-formula small">
             @for (t of tokens(); track $index) {
               <span class="tk-{{ t.kind }}" [attr.title]="t.title ?? null">{{ t.text }}</span>
@@ -199,11 +199,11 @@ const NODE_CSS = `
         </summary>
         <div class="ct-sub-body">
           @if (n.explanation) {
-            <p class="ct-explanation small"><span class="sr-only">Valeurs substituées : </span>{{ n.explanation }}</p>
+            <p class="ct-explanation small"><span class="sr-only">{{ 'libelle.site.calc-trace.valeurs-substituees' | texte }} </span>{{ n.explanation }}</p>
           }
           <p class="ct-prov small">
             <span>{{ prov() }}</span>
-            <a [routerLink]="['/admin/calculs', metricKey()]">Voir / modifier la formule</a>
+            <a [routerLink]="['/admin/calculs', metricKey()]">{{ 'libelle.site.calc-trace.voir-modifier-la-formule' | texte }}</a>
           </p>
           @if (n.inputs?.length) {
             <ul class="ct-tree">
@@ -218,7 +218,7 @@ const NODE_CSS = `
       @if (n.sources.length) {
         <div class="table-wrap ct-sources">
           <table>
-            <caption class="sr-only">Objets sources de {{ n.label }}</caption>
+            <caption class="sr-only">{{ 'libelle.site.calc-trace.objets-sources-de' | texte }} {{ n.label }}</caption>
             <thead>
               <tr><th scope="col">{{ 'libelle.site.calc-trace.objet-source' | texte }}</th><th scope="col">{{ 'libelle.site.calc-trace.date' | texte }}</th><th scope="col" class="num">{{ 'libelle.commun.montant' | texte }}</th><th scope="col">{{ 'libelle.site.calc-trace.statut' | texte }}</th><th scope="col">{{ 'libelle.site.calc-trace.identifiant' | texte }}</th></tr>
             </thead>
@@ -243,7 +243,7 @@ const NODE_CSS = `
           </table>
         </div>
       } @else {
-        <p class="ct-empty">Aucun objet source.</p>
+        <p class="ct-empty">{{ 'libelle.site.calc-trace.aucun-objet-source' | texte }}</p>
       }
     }
   `,
@@ -290,9 +290,9 @@ export class CalcInputNode {
   host: { class: 'calc-trace', '[class.compact]': 'compact()' },
   template: `
     @let f = figure();
-    <section class="ct-head" aria-label="Formule et résultat">
+    <section class="ct-head" [attr.aria-label]="'libelle.site.calc-trace.formule-et-resultat' | texte">
       <div class="ct-row">
-        <span class="ct-caption">Formule</span>
+        <span class="ct-caption">{{ 'libelle.commun.formule' | texte }}</span>
         <code class="ct-formula">
           @for (t of tokens(); track $index) {
             <span class="tk-{{ t.kind }}" [attr.title]="t.title ?? null">{{ t.text }}</span>
@@ -300,43 +300,43 @@ export class CalcInputNode {
         </code>
       </div>
       <div class="ct-row">
-        <span class="ct-caption">Avec les valeurs</span>
+        <span class="ct-caption">{{ 'libelle.site.calc-trace.avec-les-valeurs' | texte }}</span>
         <p class="ct-explanation">{{ f.explanation || '—' }}</p>
       </div>
       <div class="ct-row ct-result">
-        <span class="ct-caption">Résultat</span>
+        <span class="ct-caption">{{ 'libelle.site.calc-trace.resultat' | texte }}</span>
         <p class="ct-value" [class.unknown]="f.value === null">{{ f.value | figureValue: f.unit : f.decimals }}</p>
       </div>
       @if (f.value === null && f.unavailableReason) {
-        <p class="ct-reason" role="note"><strong>Inconnu :</strong> {{ f.unavailableReason }}</p>
+        <p class="ct-reason" role="note"><strong>{{ 'libelle.site.calc-trace.inconnu' | texte }}</strong> {{ f.unavailableReason }}</p>
       }
     </section>
 
     <dl class="ct-meta">
       <div>
-        <dt>Paramètre</dt>
+        <dt>{{ 'libelle.site.calc-trace.parametre' | texte }}</dt>
         <dd>
           <span class="ct-prov-chip" [class.admin]="!isDefault()">{{ prov() }}</span>
           <code class="ct-tech">{{ f.parameter.key }}</code>
         </dd>
       </div>
       <div>
-        <dt>Période</dt>
+        <dt>{{ 'libelle.commun.periode' | texte }}</dt>
         <dd>
           @if (f.period; as p) {
             {{ p.label }}
             <span class="muted">({{ p.start | shortDate }} → {{ p.end | shortDate }}{{ periodStatus(p.status) }})</span>
           } @else {
-            <span class="muted">Sans période (cycle à configurer ou chiffre hors période)</span>
+            <span class="muted">{{ 'libelle.site.calc-trace.sans-periode-cycle-a-configurer-ou-chiff' | texte }}</span>
           }
         </dd>
       </div>
     </dl>
     <p class="ct-edit">
-      <a class="ct-edit-link" [routerLink]="['/admin/calculs', f.key]">Voir / modifier la formule</a>
+      <a class="ct-edit-link" [routerLink]="['/admin/calculs', f.key]">{{ 'libelle.site.calc-trace.voir-modifier-la-formule' | texte }}</a>
     </p>
 
-    <section class="ct-inputs" aria-label="Entrées du calcul">
+    <section class="ct-inputs" [attr.aria-label]="'libelle.site.calc-trace.entrees-du-calcul' | texte">
       <h3 class="ct-h">{{ 'libelle.site.calc-trace.entrees-du-calcul' | texte }}</h3>
       @if (f.inputs.length) {
         <ul class="ct-tree root">
@@ -345,7 +345,7 @@ export class CalcInputNode {
           }
         </ul>
       } @else {
-        <p class="ct-empty">Cette formule n'utilise aucune donnée (valeur constante).</p>
+        <p class="ct-empty">{{ 'libelle.site.calc-trace.cette-formule-n-utilise-aucune-donnee-va' | texte }}</p>
       }
     </section>
   `,

@@ -3,6 +3,7 @@ import { CentsPipe, dateEnClair, heure } from '../../core/format';
 import { ClosingAction, ClosingActions } from '../data/bpm-closing.models';
 import { BpmAmount } from '../ui/amount';
 import { BpmRouterLink } from '../ui/bpm-router-link';
+import { TextePipe } from '../../core/textes';
 
 /** « 22 nov. · 15 h 35 » (heure locale). */
 export function whenOf(at: string) {
@@ -17,18 +18,18 @@ export function whenOf(at: string) {
 @Component({
   selector: 'bpm-closing-journal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BpmRouterLink, BpmAmount, CentsPipe],
+  imports: [TextePipe, BpmRouterLink, BpmAmount, CentsPipe],
   template: `
     @let ac = actions();
     @if (!ac.source.complete && ac.source.journalFrom) {
-      <p class="jn-note">Avant le {{ when(ac.source.journalFrom) }}, le journal du site n’est plus détaillé : les actions de ce début de cycle sont reconstituées depuis les données (création et dernière modification de chaque objet).</p>
+      <p class="jn-note">{{ 'libelle.bpm.closing-journal.avant-le' | texte }} {{ when(ac.source.journalFrom) }}{{ 'libelle.bpm.closing-journal.le-journal-du-site-nest-plus-detaille-le' | texte }}</p>
     }
     <div class="jn-categories">
       @for (cat of ac.categories; track cat.key) {
         <details class="jn-category" [attr.data-part]="cat.part">
           <summary>
             <span class="jn-title"><strong>{{ cat.label }}</strong><small>{{ cat.text }}</small></span>
-            <span class="jn-meta"><b>{{ cat.count }} action{{ cat.count > 1 ? 's' : '' }}</b>@if (cat.lastAt) { <small>dernière le {{ when(cat.lastAt) }}</small> }</span>
+            <span class="jn-meta"><b>{{ cat.count }} {{ 'libelle.bpm.closing-journal.action' | texte }}{{ cat.count > 1 ? 's' : '' }}</b>@if (cat.lastAt) { <small>{{ 'libelle.bpm.closing-journal.derniere-le' | texte }} {{ when(cat.lastAt) }}</small> }</span>
           </summary>
           @if (cat.items.length) {
             <ol class="jn-list">
@@ -36,16 +37,16 @@ export function whenOf(at: string) {
                 <li class="jn-action" [attr.data-effect]="a.effect">
                   <time [attr.datetime]="a.at">{{ when(a.at) }}</time>
                   <div class="jn-main">
-                    <span><strong>{{ a.verb }}</strong> · {{ a.label }}@if (a.count > 1) {&ngsp;<span class="jn-count">× {{ a.count }}</span>}</span>
+                    <span><strong>{{ a.verb }}</strong> · {{ a.label }}@if (a.count > 1) {&ngsp;<span class="jn-count">{{ 'libelle.commun.x' | texte }} {{ a.count }}</span>}</span>
                     @if (a.detail) { <small>{{ a.detail }}</small> }
                   </div>
                   @if (a.amountCents !== null) { <span class="jn-amount" [bpmAmount]="a.amountCents" [bpmFlow]="a.direction ?? 'charge'">{{ a.amountCents | cents }}</span> }
-                  @if (link(a); as l) { <a class="jn-open" [routerLink]="l.path" [queryParams]="l.query" [attr.aria-label]="'Ouvrir : ' + a.label">Ouvrir →</a> }
+                  @if (link(a); as l) { <a class="jn-open" [routerLink]="l.path" [queryParams]="l.query" [attr.aria-label]="'Ouvrir : ' + a.label">{{ 'libelle.bpm.closing-journal.ouvrir' | texte }}</a> }
                 </li>
               }
             </ol>
           } @else {
-            <p class="jn-empty">Aucune action de cette catégorie ce cycle.</p>
+            <p class="jn-empty">{{ 'libelle.bpm.closing-journal.aucune-action-de-cette-categorie-ce-cycl' | texte }}</p>
           }
         </details>
       }

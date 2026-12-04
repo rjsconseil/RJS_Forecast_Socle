@@ -25,8 +25,7 @@ const VIEWPORT_PRESETS = [
         <div>
           <h2 id="live-preview-title">{{ 'libelle.navigation.navigation-live-preview.simulation-statique-de-bpm' | texte }}</h2>
           <p>
-            Cliquez sur Simuler pour visualiser les réglages courants sur des pages de
-            démonstration.
+            {{ 'libelle.navigation.navigation-live-preview.cliquez-sur-simuler-pour-visualiser-les' | texte }}
           </p>
         </div>
         <span class="preview-status" role="status">
@@ -38,7 +37,7 @@ const VIEWPORT_PRESETS = [
       </header>
       <div class="preview-controls">
         <label>
-          Page à examiner
+          {{ 'libelle.navigation.navigation-live-preview.page-a-examiner' | texte }}
           <select [ngModel]="path()" (ngModelChange)="selectPage($event)">
             @for (page of pages(); track page.link) {
               <option [value]="page.link">{{ page.label }}</option>
@@ -46,36 +45,36 @@ const VIEWPORT_PRESETS = [
           </select>
         </label>
         <label>
-          Menu latéral sur grand écran
+          {{ 'libelle.navigation.navigation-live-preview.menu-lateral-sur-grand-ecran' | texte }}
           <select [ngModel]="focus()" (ngModelChange)="focus.set($event)">
-            <option [ngValue]="false">Visible</option>
-            <option [ngValue]="true">Masqué · mode concentré</option>
+            <option [ngValue]="false">{{ 'libelle.navigation.navigation-live-preview.visible' | texte }}</option>
+            <option [ngValue]="true">{{ 'libelle.navigation.navigation-live-preview.masque-mode-concentre' | texte }}</option>
           </select>
         </label>
         <label>
-          Densité
+          {{ 'libelle.navigation.navigation-live-preview.densite' | texte }}
           <select [ngModel]="density()" (ngModelChange)="density.set($event)">
-            <option value="comfortable">Confortable</option>
-            <option value="compact">Dense</option>
+            <option value="comfortable">{{ 'libelle.navigation.navigation-live-preview.confortable' | texte }}</option>
+            <option value="compact">{{ 'libelle.navigation.navigation-live-preview.dense' | texte }}</option>
           </select>
         </label>
         <label>
-          Style de l’interface
+          {{ 'libelle.navigation.navigation-live-preview.style-de-linterface' | texte }}
           <select [ngModel]="visualStyle()" (ngModelChange)="visualStyle.set($event)">
-            <option value="classic">Classique</option>
-            <option value="editorial">Éditorial</option>
+            <option value="classic">{{ 'libelle.navigation.navigation-live-preview.classique' | texte }}</option>
+            <option value="editorial">{{ 'libelle.navigation.navigation-live-preview.editorial' | texte }}</option>
           </select>
         </label>
         <label>
-          Cibles de navigation
+          {{ 'libelle.navigation.navigation-live-preview.cibles-de-navigation' | texte }}
           <select [ngModel]="touchTargets()" (ngModelChange)="touchTargets.set($event)">
-            <option [ngValue]="false">Selon l’appareil</option>
-            <option [ngValue]="true">Tactiles</option>
+            <option [ngValue]="false">{{ 'libelle.navigation.navigation-live-preview.selon-lappareil' | texte }}</option>
+            <option [ngValue]="true">{{ 'libelle.navigation.navigation-live-preview.tactiles' | texte }}</option>
           </select>
         </label>
       </div>
       <div class="preview-viewport">
-        <div class="preview-presets" role="group" aria-label="Formats d’écran">
+        <div class="preview-presets" role="group" [attr.aria-label]="'libelle.navigation.navigation-live-preview.formats-decran' | texte">
           @for (preset of presets; track preset.name) {
             <button
               type="button"
@@ -90,19 +89,19 @@ const VIEWPORT_PRESETS = [
         </div>
         <div class="preview-dimensions">
           <label>
-            Largeur (px)
+            {{ 'libelle.navigation.navigation-live-preview.largeur-px' | texte }}
             <input
               type="number"
               min="280"
               max="3840"
               step="1"
-              placeholder="Auto"
+              [placeholder]="'libelle.navigation.navigation-live-preview.auto' | texte"
               [ngModel]="viewportWidth()"
               (ngModelChange)="setWidth($event)"
             />
           </label>
           <label>
-            Hauteur (px)
+            {{ 'libelle.navigation.navigation-live-preview.hauteur-px' | texte }}
             <input
               type="number"
               min="280"
@@ -121,7 +120,7 @@ const VIEWPORT_PRESETS = [
         <iframe
           #frame
           [srcdoc]="document()"
-          title="Aperçu interactif du module BPM"
+          [title]="'libelle.navigation.navigation-live-preview.apercu-interactif-du-module-bpm' | texte"
           sandbox="allow-scripts"
           [style.width]="viewportWidth() === null ? '100%' : viewportWidth() + 'px'"
           [style.height.px]="viewportHeight()"

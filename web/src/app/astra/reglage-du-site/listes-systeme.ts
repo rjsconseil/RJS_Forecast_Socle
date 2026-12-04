@@ -41,11 +41,11 @@ export function parFamille(listes: ListeLue[]): { famille: string; listes: Liste
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
-    @if (!listes() && !error()) { <p class="muted" role="status">Chargement des listes système…</p> }
+    @if (!listes() && !error()) { <p class="muted" role="status">{{ 'libelle.astra.listes-systeme.chargement-des-listes-systeme' | texte }}</p> }
     @if (listes(); as tout) {
       <div class="astra-listes-systeme">
-        <h3>Listes système <span class="muted">· {{ tout.length }}</span></h3>
-        <p class="muted">Les valeurs que le site emploie partout (statuts, cadences, natures…). On ne peut ni en ajouter ni en retirer ; leur libellé et leur ordre se règlent pour tout le site.</p>
+        <h3>{{ 'libelle.astra.listes-systeme.listes-systeme' | texte }} <span class="muted">· {{ tout.length }}</span></h3>
+        <p class="muted">{{ 'libelle.astra.listes-systeme.les-valeurs-que-le-site-emploie-partout' | texte }}</p>
         @for (g of familles(); track g.famille) {
           <h4 class="astra-param-famille">{{ g.famille }}</h4>
           <ul class="astra-vocabulaire" [attr.aria-label]="g.famille">
@@ -57,9 +57,9 @@ export function parFamille(listes: ListeLue[]): { famille: string; listes: Liste
                     <ol class="astra-liste-valeurs">
                       @for (x of brouillon(); track x.cle; let i = $index, first = $first, last = $last) {
                         <li class="astra-liste-valeur">
-                          <label class="visually-hidden" [for]="'liste-' + l.key + '-' + x.cle">Libellé de la valeur {{ x.cle }}</label>
+                          <label class="visually-hidden" [for]="'liste-' + l.key + '-' + x.cle">{{ 'libelle.astra.listes-systeme.libelle-de-la-valeur' | texte }} {{ x.cle }}</label>
                           <input [id]="'liste-' + l.key + '-' + x.cle" type="text" maxlength="80" [value]="x.libelle" (input)="renommer(i, $any($event.target).value)" />
-                          <code class="muted" title="Valeur fixe, lue par le code">{{ x.cle }}</code>
+                          <code class="muted" [title]="'libelle.astra.listes-systeme.valeur-fixe-lue-par-le-code' | texte">{{ x.cle }}</code>
                           <button type="button" class="btn btn-secondary" [disabled]="first" [attr.aria-label]="'Monter ' + x.libelle" (click)="monter(i, -1)">↑</button>
                           <button type="button" class="btn btn-secondary" [disabled]="last" [attr.aria-label]="'Descendre ' + x.libelle" (click)="monter(i, 1)">↓</button>
                         </li>
@@ -75,7 +75,7 @@ export function parFamille(listes: ListeLue[]): { famille: string; listes: Liste
                   </form>
                 } @else {
                   <span class="astra-liste-tete"><strong>{{ l.label }}</strong>
-                    @if (estReglee(l)) { <span class="astra-reglage-soon">Réglée</span> }
+                    @if (estReglee(l)) { <span class="astra-reglage-soon">{{ 'libelle.astra.listes-systeme.reglee' | texte }}</span> }
                   </span>
                   <span class="astra-liste-lue">{{ libelles(l) }}</span>
                   <button type="button" class="astra-vocabulaire-modifier" [attr.aria-label]="'Modifier la liste ' + l.label" (click)="ouvrir(l)">{{ 'libelle.commun.modifier' | texte }}</button>

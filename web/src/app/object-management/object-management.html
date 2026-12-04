@@ -4,21 +4,21 @@
         tone="indigo"
         headingId="om-title"
         [title]="workspace()?.title ?? 'Object Management'"
-        kicker="Noyau transverse · Object Management"
+        [kicker]="'libelle.object-management.object-management.noyau-transverse-object-management' | texte"
         [lead]="workspace()?.lead ?? 'Diagnostic en lecture seule des objets persistés des trois niveaux. Aucune lecture ne modifie ni ne répare.'"
         [chips]="heroChips()"
       >
         <label heroTools class="adm-hero-field"
-          >Périmètre
+          >{{ 'libelle.object-management.object-management.perimetre' | texte }}
           <select [value]="scope()" (change)="setScope($any($event.target).value)">
-            <option value="all">Tous les users</option>
+            <option value="all">{{ 'libelle.object-management.object-management.tous-les-users' | texte }}</option>
             @for (u of users(); track u.id) {
               <option [value]="u.id" [selected]="u.id === scope()">{{ u.label }} · {{ u.id.slice(0, 12) }}…</option>
             }
           </select>
         </label>
         <button heroActions type="button" class="app-hero-action" (click)="load()">{{ 'libelle.commun.relire' | texte }}</button>
-        <a heroActions class="app-hero-action is-secondary" routerLink="/admin">Administration →</a>
+        <a heroActions class="app-hero-action is-secondary" routerLink="/admin">{{ 'libelle.object-management.object-management.administration' | texte }}</a>
       </rjs-app-hero>
 
       @if (error()) {
@@ -27,7 +27,7 @@
 
       @if (dbg(); as d) {
         @if (!workspace()) {
-        <div class="cfg-modules" role="tablist" aria-label="Vues d'Object Management">
+        <div class="cfg-modules" role="tablist" [attr.aria-label]="'libelle.object-management.object-management.vues-d-object-management' | texte">
           @for (t of tabs; track t[0]) {
             <button
               type="button"
@@ -50,19 +50,19 @@
           @switch (activeTab()) {
             @case ('inventory') {
               <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="om-inventory-title">
-                <span class="cfg-number">Périmètre {{ d.scope }}</span>
+                <span class="cfg-number">{{ 'libelle.object-management.object-management.perimetre' | texte }} {{ d.scope }}</span>
                 <h2 id="om-inventory-title">{{ 'libelle.object-management.object-management.inventaire-des-objets' | texte }}</h2>
                 <div class="audit-filters">
                   <label for="om-search"
-                    >Rechercher
-                    <input id="om-search" type="search" placeholder="Rechercher un ID ou un libellé…" [value]="q()" (input)="q.set($any($event.target).value); loadInventory()" />
+                    >{{ 'libelle.commun.rechercher' | texte }}
+                    <input id="om-search" type="search" [placeholder]="'libelle.object-management.object-management.rechercher-un-id-ou-un-libelle' | texte" [value]="q()" (input)="q.set($any($event.target).value); loadInventory()" />
                   </label>
                   <label for="om-kind"
-                    >Nature
+                    >{{ 'libelle.object-management.object-management.nature' | texte }}
                     <select id="om-kind" [value]="kind()" (change)="kind.set($any($event.target).value); loadInventory()">
-                      <option value="">Toutes natures</option>
+                      <option value="">{{ 'libelle.object-management.object-management.toutes-natures' | texte }}</option>
                       @for (k of kinds(); track k.kind) {
-                        <option [value]="k.kind">N{{ k.level }} · {{ k.label }} ({{ k.prefix }})</option>
+                        <option [value]="k.kind">{{ 'libelle.object-management.object-management.n' | texte }}{{ k.level }} · {{ k.label }} ({{ k.prefix }})</option>
                       }
                     </select>
                   </label>
@@ -70,8 +70,8 @@
                     <button class="btn btn-secondary filter-reset" type="button" (click)="q.set(''); kind.set(''); loadInventory()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button>
                   }
                 </div>
-                <p class="filter-summary cfg-hint" role="status">{{ inventory().length }} objet(s)</p>
-                <div class="audit-table-wrap" role="region" tabindex="0" aria-label="Inventaire des objets">
+                <p class="filter-summary cfg-hint" role="status">{{ inventory().length }} {{ 'libelle.object-management.object-management.objet-s' | texte }}</p>
+                <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'libelle.object-management.object-management.inventaire-des-objets' | texte">
                   <table>
                     <thead>
                       <tr>
@@ -89,7 +89,7 @@
                     <tbody>
                       @for (o of page(inventory(), 'inventory'); track o.id) {
                         <tr class="is-clickable" [class.is-selected]="inspectId() === o.id" (click)="openInspect(o.id)">
-                          <td><span class="adm-level adm-level-{{ o.level }}" [title]="o.levelLabel">N{{ o.level }}</span></td>
+                          <td><span class="adm-level adm-level-{{ o.level }}" [title]="o.levelLabel">{{ 'libelle.object-management.object-management.n' | texte }}{{ o.level }}</span></td>
                           <td><strong>{{ o.kindLabel }}</strong><small>{{ o.kind }}</small></td>
                           <td>{{ o.label ?? '—' }}</td>
                           <td><button type="button" class="adm-id" (click)="$event.stopPropagation(); openInspect(o.id)" [attr.aria-label]="'Inspecter ' + o.id"><code>{{ o.id }}</code></button></td>
@@ -100,7 +100,7 @@
                           <td><span class="result r-{{ o.control }}">{{ o.control }}</span></td>
                         </tr>
                       } @empty {
-                        <tr><td colspan="9">Aucun objet.</td></tr>
+                        <tr><td colspan="9">{{ 'libelle.object-management.object-management.aucun-objet' | texte }}</td></tr>
                       }
                     </tbody>
                   </table>
@@ -110,10 +110,10 @@
             }
 
             @case ('architecture') {
-              <p class="cfg-hint">Modules par niveau (0 transverse, 1 noyau, 2 middleware, 3 application) et natures d'objets déclarées avec leurs références contrôlées.</p>
+              <p class="cfg-hint">{{ 'libelle.object-management.object-management.modules-par-niveau-0-transverse-1-noyau' | texte }}</p>
               @for (lvl of modulesByLevel(); track lvl.level) {
                 <section class="cfg-panel" data-ui-pattern="panel" [attr.aria-labelledby]="'om-level-' + lvl.level">
-                  <span class="cfg-number"><span class="adm-level adm-level-{{ lvl.level }}">N{{ lvl.level }}</span> · {{ lvl.modules.length }} module(s)</span>
+                  <span class="cfg-number"><span class="adm-level adm-level-{{ lvl.level }}">{{ 'libelle.object-management.object-management.n' | texte }}{{ lvl.level }}</span> · {{ lvl.modules.length }} {{ 'libelle.object-management.object-management.module-s' | texte }}</span>
                   <h2 [id]="'om-level-' + lvl.level">{{ lvl.label }}</h2>
                   <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'Modules — ' + lvl.label">
                     <table>
@@ -144,9 +144,9 @@
                 </section>
               }
               <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="om-kinds-title">
-                <span class="cfg-number">{{ kinds().length }} nature(s)</span>
+                <span class="cfg-number">{{ kinds().length }} {{ 'libelle.object-management.object-management.nature-s' | texte }}</span>
                 <h2 id="om-kinds-title">{{ 'libelle.object-management.object-management.natures-d-objets' | texte }}</h2>
-                <div class="audit-table-wrap" role="region" tabindex="0" aria-label="Natures d'objets">
+                <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'libelle.object-management.object-management.natures-d-objets' | texte">
                   <table>
                     <thead>
                       <tr>
@@ -161,7 +161,7 @@
                     <tbody>
                       @for (k of kinds(); track k.kind) {
                         <tr>
-                          <td><span class="adm-level adm-level-{{ k.level }}">N{{ k.level }}</span></td>
+                          <td><span class="adm-level adm-level-{{ k.level }}">{{ 'libelle.object-management.object-management.n' | texte }}{{ k.level }}</span></td>
                           <td><strong>{{ k.label }}</strong><small><code>{{ k.kind }}</code></small></td>
                           <td><code>{{ k.prefix }}_</code></td>
                           <td>{{ k.module }}</td>
@@ -183,10 +183,10 @@
 
             @case ('relations') {
               <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="om-relations-title">
-                <span class="cfg-number">{{ d.relations.length }} relation(s)</span>
+                <span class="cfg-number">{{ d.relations.length }} {{ 'libelle.object-management.object-management.relation-s' | texte }}</span>
                 <h2 id="om-relations-title">{{ 'libelle.object-management.object-management.relations' | texte }}</h2>
-                <p>Relations enregistrées (références déclarées) et relations dérivées par les modules (signalées « dérivée »).</p>
-                <div class="audit-table-wrap" role="region" tabindex="0" aria-label="Relations">
+                <p>{{ 'libelle.object-management.object-management.relations-enregistrees-references-declar' | texte }}</p>
+                <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'libelle.object-management.object-management.relations' | texte">
                   <table>
                     <thead>
                       <tr>
@@ -204,10 +204,10 @@
                           <td><code>{{ r.relation }}</code></td>
                           <td><small>{{ r.targetKind }}</small><button type="button" class="adm-id" (click)="openInspect(r.targetId)"><code>{{ r.targetId }}</code></button></td>
                           <td><code>{{ r.userId }}</code></td>
-                          <td>@if (r.derived) {<span class="adm-derived">dérivée</span>} @else {enregistrée}</td>
+                          <td>@if (r.derived) {<span class="adm-derived">{{ 'libelle.object-management.object-management.derivee' | texte }}</span>} @else {{{ 'libelle.object-management.object-management.enregistree' | texte }}}</td>
                         </tr>
                       } @empty {
-                        <tr><td colspan="5">Aucune relation.</td></tr>
+                        <tr><td colspan="5">{{ 'libelle.object-management.object-management.aucune-relation' | texte }}</td></tr>
                       }
                     </tbody>
                   </table>
@@ -217,10 +217,10 @@
             }
 
             @case ('views') {
-              <p class="cfg-hint">Vues contribuées par les modules, calculées depuis le même instantané.</p>
+              <p class="cfg-hint">{{ 'libelle.object-management.object-management.vues-contribuees-par-les-modules-calcule' | texte }}</p>
               @for (v of views(); track v.name; let vi = $index) {
                 <section class="cfg-panel" data-ui-pattern="panel" [attr.aria-labelledby]="'om-view-' + vi">
-                  <span class="cfg-number">{{ v.rows.length }} ligne(s)</span>
+                  <span class="cfg-number">{{ v.rows.length }} {{ 'libelle.object-management.object-management.ligne-s' | texte }}</span>
                   <h2 [id]="'om-view-' + vi">{{ v.name }}</h2>
                   @if (v.rows.length) {
                     <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'Vue ' + v.name">
@@ -245,7 +245,7 @@
                       <ng-container *ngTemplateOutlet="more; context: { key: 'view:' + v.name, total: v.rows.length }" />
                     </div>
                   } @else {
-                    <p class="cfg-hint">Vue vide pour ce périmètre.</p>
+                    <p class="cfg-hint">{{ 'libelle.object-management.object-management.vue-vide-pour-ce-perimetre' | texte }}</p>
                   }
                 </section>
               }
@@ -253,10 +253,10 @@
 
             @case ('parameters') {
               <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="om-parameters-title">
-                <span class="cfg-number">{{ d.parameters.length }} paramètre(s)</span>
+                <span class="cfg-number">{{ d.parameters.length }} {{ 'libelle.object-management.object-management.parametre-s' | texte }}</span>
                 <h2 id="om-parameters-title">{{ 'libelle.object-management.object-management.parametres-effectifs' | texte }}</h2>
-                <p>Paramètres effectifs (y compris les formules <code>metric.*</code>). Modification : <a routerLink="/admin">Administration</a>.</p>
-                <div class="audit-table-wrap" role="region" tabindex="0" aria-label="Paramètres effectifs">
+                <p>{{ 'libelle.object-management.object-management.parametres-effectifs-y-compris-les-formu' | texte }} <code>metric.*</code>{{ 'libelle.object-management.object-management.modification' | texte }} <a routerLink="/admin">{{ 'libelle.commun.administration' | texte }}</a>.</p>
+                <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'libelle.object-management.object-management.parametres-effectifs' | texte">
                   <table>
                     <thead>
                       <tr>
@@ -283,19 +283,19 @@
 
             @case ('checks') {
               <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="om-checks-title">
-                <span class="cfg-number">{{ d.checks.length }} contrôle(s)</span>
+                <span class="cfg-number">{{ d.checks.length }} {{ 'libelle.object-management.object-management.controle-s' | texte }}</span>
                 <h2 id="om-checks-title">{{ 'libelle.object-management.object-management.controles' | texte }}</h2>
-                <p>Intégrité technique, écart de parcours métier et règle non implémentée sont distingués ; « not-run » n'est jamais compté comme réussi.</p>
+                <p>{{ 'libelle.object-management.object-management.integrite-technique-ecart-de-parcours-me' | texte }}</p>
                 <div class="audit-stats">
-                  <div><strong class="result r-passed">{{ checkSummary().passed }}</strong><span>réussis</span></div>
-                  <div><strong class="result r-failed">{{ checkSummary().failed }}</strong><span>échoués</span></div>
-                  <div><strong class="result r-warning">{{ checkSummary().warning }}</strong><span>écarts</span></div>
-                  <div><strong class="result r-not-run">{{ checkSummary().notRun }}</strong><span>non exécutés</span></div>
+                  <div><strong class="result r-passed">{{ checkSummary().passed }}</strong><span>{{ 'libelle.object-management.object-management.reussis' | texte }}</span></div>
+                  <div><strong class="result r-failed">{{ checkSummary().failed }}</strong><span>{{ 'libelle.object-management.object-management.echoues' | texte }}</span></div>
+                  <div><strong class="result r-warning">{{ checkSummary().warning }}</strong><span>{{ 'libelle.object-management.object-management.ecarts' | texte }}</span></div>
+                  <div><strong class="result r-not-run">{{ checkSummary().notRun }}</strong><span>{{ 'libelle.object-management.object-management.non-executes' | texte }}</span></div>
                 </div>
               </section>
               @for (g of checksByModule(); track g.module; let ci = $index) {
                 <section class="cfg-panel" data-ui-pattern="panel" [attr.aria-labelledby]="'om-checks-' + ci">
-                  <span class="cfg-number">{{ g.checks.length }} règle(s)</span>
+                  <span class="cfg-number">{{ g.checks.length }} {{ 'libelle.object-management.object-management.regle-s' | texte }}</span>
                   <h2 [id]="'om-checks-' + ci">{{ g.module }}</h2>
                   <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'Contrôles — ' + g.module">
                     <table>
@@ -341,9 +341,9 @@
 
             @case ('receipts') {
               <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="om-receipts-title">
-                <span class="cfg-number">{{ d.creationReceipts.length }} demande(s)</span>
+                <span class="cfg-number">{{ d.creationReceipts.length }} {{ 'libelle.object-management.object-management.demande-s' | texte }}</span>
                 <h2 id="om-receipts-title">{{ 'libelle.object-management.object-management.recus-de-creation' | texte }}</h2>
-                <div class="audit-table-wrap" role="region" tabindex="0" aria-label="Reçus de création">
+                <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'libelle.object-management.object-management.recus-de-creation' | texte">
                   <table>
                     <thead>
                       <tr>
@@ -368,7 +368,7 @@
                           </td>
                         </tr>
                       } @empty {
-                        <tr><td colspan="5">Aucune demande de création.</td></tr>
+                        <tr><td colspan="5">{{ 'libelle.object-management.object-management.aucune-demande-de-creation' | texte }}</td></tr>
                       }
                     </tbody>
                   </table>
@@ -378,9 +378,9 @@
 
             @case ('journal') {
               <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="om-journal-title">
-                <span class="cfg-number">{{ journalDesc().length }} écriture(s)</span>
+                <span class="cfg-number">{{ journalDesc().length }} {{ 'libelle.object-management.object-management.ecriture-s' | texte }}</span>
                 <h2 id="om-journal-title">{{ 'libelle.object-management.object-management.journal' | texte }}</h2>
-                <div class="audit-table-wrap" role="region" tabindex="0" aria-label="Journal">
+                <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'libelle.object-management.object-management.journal' | texte">
                   <table>
                     <thead>
                       <tr>
@@ -405,7 +405,7 @@
                           <td>{{ e.outcome }}</td>
                         </tr>
                       } @empty {
-                        <tr><td colspan="7">Aucune écriture.</td></tr>
+                        <tr><td colspan="7">{{ 'libelle.object-management.object-management.aucune-ecriture' | texte }}</td></tr>
                       }
                     </tbody>
                   </table>
@@ -416,9 +416,9 @@
 
             @case ('exports') {
               <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="om-exports-title">
-                <span class="cfg-number">Instantané {{ d.snapshotId }}</span>
+                <span class="cfg-number">{{ 'libelle.object-management.object-management.instantane' | texte }} {{ d.snapshotId }}</span>
                 <h2 id="om-exports-title">{{ 'libelle.object-management.object-management.exports' | texte }}</h2>
-                <p>Exports générés depuis l'instantané courant du périmètre <code>{{ scope() }}</code> (chaque fichier porte <code>snapshotId</code>, version de schéma et périmètre).</p>
+                <p>{{ 'libelle.object-management.object-management.exports-generes-depuis-l-instantane-cour' | texte }} <code>{{ scope() }}</code> {{ 'libelle.object-management.object-management.chaque-fichier-porte' | texte }} <code>snapshotId</code>{{ 'libelle.object-management.object-management.version-de-schema-et-perimetre' | texte }}</p>
                 <div class="cfg-actions">
                   <button class="btn btn-primary" type="button" (click)="downloadJson()">{{ 'libelle.object-management.object-management.socle-debug-json' | texte }}</button>
                   @for (f of csvFiles(); track f) {
@@ -430,7 +430,7 @@
           }
         </section>
       } @else if (!error()) {
-        <p class="cfg-notice" role="status">Chargement…</p>
+        <p class="cfg-notice" role="status">{{ 'libelle.commun.chargement' | texte }}</p>
       }
     </section>
 
@@ -438,11 +438,11 @@
       <aside class="adm-drawer" role="dialog" aria-modal="false" aria-labelledby="om-inspect-title">
         <div class="adm-drawer-head">
           <div>
-            <span class="cfg-number">Inspection</span>
+            <span class="cfg-number">{{ 'libelle.object-management.object-management.inspection' | texte }}</span>
             <h2 id="om-inspect-title">{{ inspected()?.nature?.label ?? 'Objet' }}</h2>
             <code>{{ inspectId() }}</code>
           </div>
-          <button #closeBtn class="btn btn-secondary" type="button" (click)="closeInspect()" aria-label="Fermer l'inspection (Échap)">{{ 'libelle.commun.fermer' | texte }}</button>
+          <button #closeBtn class="btn btn-secondary" type="button" (click)="closeInspect()" [attr.aria-label]="'libelle.object-management.object-management.fermer-l-inspection-echap' | texte">{{ 'libelle.commun.fermer' | texte }}</button>
         </div>
         <div class="adm-drawer-body">
           @if (inspectError()) {
@@ -450,52 +450,52 @@
           } @else if (inspected(); as i) {
             <div class="cfg-inheritance">
               <dl>
-                <div><dt>Nature</dt><dd>{{ i.nature.label }} <small><code>{{ i.nature.kind }}</code></small></dd></div>
-                <div><dt>Niveau</dt><dd><span class="adm-level adm-level-{{ i.nature.level }}">N{{ i.nature.level }}</span> {{ i.nature.levelLabel }}</dd></div>
-                <div><dt>Module</dt><dd>{{ i.nature.module }}</dd></div>
-                <div><dt>Domaine</dt><dd>{{ i.nature.domain }}</dd></div>
+                <div><dt>{{ 'libelle.object-management.object-management.nature' | texte }}</dt><dd>{{ i.nature.label }} <small><code>{{ i.nature.kind }}</code></small></dd></div>
+                <div><dt>{{ 'libelle.commun.niveau' | texte }}</dt><dd><span class="adm-level adm-level-{{ i.nature.level }}">{{ 'libelle.object-management.object-management.n' | texte }}{{ i.nature.level }}</span> {{ i.nature.levelLabel }}</dd></div>
+                <div><dt>{{ 'libelle.object-management.object-management.module' | texte }}</dt><dd>{{ i.nature.module }}</dd></div>
+                <div><dt>{{ 'libelle.object-management.object-management.domaine' | texte }}</dt><dd>{{ i.nature.domain }}</dd></div>
               </dl>
             </div>
 
             <h3>{{ 'libelle.commun.objet' | texte }}</h3>
             <pre class="adm-value">{{ i.object | json }}</pre>
 
-            <h3>Relations sortantes ({{ i.outgoing.length }})</h3>
+            <h3>{{ 'libelle.object-management.object-management.relations-sortantes' | texte }}{{ i.outgoing.length }})</h3>
             <ul class="adm-refs">
               @for (r of i.outgoing; track $index) {
-                <li><code>{{ r.relation }}</code> → {{ r.targetKind }} <button type="button" class="adm-id" (click)="openInspect(r.targetId)"><code>{{ r.targetId }}</code></button>@if (r.derived) {<span class="adm-derived">dérivée</span>}</li>
+                <li><code>{{ r.relation }}</code> → {{ r.targetKind }} <button type="button" class="adm-id" (click)="openInspect(r.targetId)"><code>{{ r.targetId }}</code></button>@if (r.derived) {<span class="adm-derived">{{ 'libelle.object-management.object-management.derivee' | texte }}</span>}</li>
               } @empty {
-                <li class="cfg-hint">Aucune.</li>
+                <li class="cfg-hint">{{ 'libelle.object-management.object-management.aucune' | texte }}</li>
               }
             </ul>
 
-            <h3>Relations entrantes ({{ i.incoming.length }})</h3>
+            <h3>{{ 'libelle.object-management.object-management.relations-entrantes' | texte }}{{ i.incoming.length }})</h3>
             <ul class="adm-refs">
               @for (r of i.incoming; track $index) {
-                <li>{{ r.sourceKind }} <button type="button" class="adm-id" (click)="openInspect(r.sourceId)"><code>{{ r.sourceId }}</code></button> · <code>{{ r.relation }}</code>@if (r.derived) {<span class="adm-derived">dérivée</span>}</li>
+                <li>{{ r.sourceKind }} <button type="button" class="adm-id" (click)="openInspect(r.sourceId)"><code>{{ r.sourceId }}</code></button> · <code>{{ r.relation }}</code>@if (r.derived) {<span class="adm-derived">{{ 'libelle.object-management.object-management.derivee' | texte }}</span>}</li>
               } @empty {
-                <li class="cfg-hint">Aucune.</li>
+                <li class="cfg-hint">{{ 'libelle.object-management.object-management.aucune' | texte }}</li>
               }
             </ul>
 
             <h3>{{ 'libelle.object-management.object-management.demande-de-creation' | texte }}</h3>
             @if (i.creationRequest; as cr) {
-              <p class="cfg-hint"><code>{{ cr.command }}</code> · clé <code>{{ cr.requestKey }}</code> · {{ cr.completedAt }}</p>
+              <p class="cfg-hint"><code>{{ cr.command }}</code> {{ 'libelle.object-management.object-management.cle-2' | texte }} <code>{{ cr.requestKey }}</code> · {{ cr.completedAt }}</p>
               <ul class="adm-refs">
                 @for (o of cr.createdObjects; track o.id) {
                   <li>{{ o.kind }} <button type="button" class="adm-id" (click)="openInspect(o.id)"><code>{{ o.id }}</code></button></li>
                 }
               </ul>
             } @else {
-              <p class="cfg-hint">Aucune demande de création associée.</p>
+              <p class="cfg-hint">{{ 'libelle.object-management.object-management.aucune-demande-de-creation-associee' | texte }}</p>
             }
 
-            <h3>Journal ({{ i.journal.length }})</h3>
+            <h3>{{ 'libelle.object-management.object-management.journal-2' | texte }}{{ i.journal.length }})</h3>
             <ul class="adm-refs">
               @for (e of i.journal; track $index) {
                 <li>{{ e.at }} · <code>{{ e.command }}</code> · {{ e.outcome }}{{ e.requestKey ? ' · ' + e.requestKey : '' }}</li>
               } @empty {
-                <li class="cfg-hint">Aucune écriture.</li>
+                <li class="cfg-hint">{{ 'libelle.object-management.object-management.aucune-ecriture' | texte }}</li>
               }
             </ul>
 
@@ -504,7 +504,7 @@
               <pre class="adm-value">{{ x[1] | json }}</pre>
             }
           } @else {
-            <p class="cfg-notice" role="status">Chargement…</p>
+            <p class="cfg-notice" role="status">{{ 'libelle.commun.chargement' | texte }}</p>
           }
         </div>
       </aside>
@@ -513,9 +513,9 @@
     <ng-template #more let-key="key" let-total="total">
       @if (total > shown(key)) {
         <p class="cfg-hint om-more" role="status">
-          {{ shown(key) }} lignes affichées sur {{ total }}.
-          <button type="button" class="btn btn-secondary" (click)="showMore(key)">Afficher {{ pageSize }} de plus</button>
-          <button type="button" class="btn btn-secondary" (click)="showMore(key, total)">Tout afficher ({{ total }})</button>
+          {{ shown(key) }} {{ 'libelle.object-management.object-management.lignes-affichees-sur' | texte }} {{ total }}.
+          <button type="button" class="btn btn-secondary" (click)="showMore(key)">{{ 'libelle.commun.afficher' | texte }} {{ pageSize }} {{ 'libelle.object-management.object-management.de-plus' | texte }}</button>
+          <button type="button" class="btn btn-secondary" (click)="showMore(key, total)">{{ 'libelle.object-management.object-management.tout-afficher' | texte }}{{ total }})</button>
         </p>
       }
     </ng-template>

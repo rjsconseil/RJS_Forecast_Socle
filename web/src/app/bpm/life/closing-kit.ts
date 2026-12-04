@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { TextePipe } from '../../core/textes';
 
 /**
  * Code couleur d'alerte de la page « Clôture du cycle », le même partout :
@@ -34,6 +35,7 @@ const TONES = `
 
 /** Encadrés de chiffres clés, sur toute la largeur (un par colonne, ils passent à la ligne sur un écran étroit). */
 @Component({
+  imports: [TextePipe],
   selector: 'bpm-closing-boxes',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -42,7 +44,7 @@ const TONES = `
         <li class="kb-box" [attr.data-tone]="b.tone">
           <span class="kb-label">{{ b.label }}</span>
           <strong class="kb-value">{{ b.value }}</strong>
-          @if (b.part; as p) { <span class="kb-part" [attr.data-tone]="p.tone">dont <b>{{ p.value }}</b> {{ p.label }}</span> }
+          @if (b.part; as p) { <span class="kb-part" [attr.data-tone]="p.tone">{{ 'libelle.commun.dont' | texte }} <b>{{ p.value }}</b> {{ p.label }}</span> }
           @if (b.bar; as g) { <span class="kb-bar" aria-hidden="true"><i [attr.data-tone]="g.tone" [style.width.%]="g.pct"></i></span> }
           @for (l of b.lines ?? []; track $index) { <small>{{ l }}</small> }
         </li>

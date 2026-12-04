@@ -29,7 +29,7 @@ export interface GoalRow {
   imports: [TextePipe, BpmAmount, ShortDatePipe],
   styleUrls: ['../ref-styles/bpm-vision.page.scss'],
   template: `
-    <ul class="bv-goals" aria-label="Couverture des objectifs">
+    <ul class="bv-goals" [attr.aria-label]="'libelle.bpm.vision-charts.couverture-des-objectifs' | texte">
       @for (r of rows(); track r.goal.id) {
         <li class="bv-goal" tabindex="0" [attr.data-status]="state(r.status)" [attr.aria-label]="describe(r)">
           <span class="bv-goal-icon" aria-hidden="true">{{ symbol(r.goal.type) }}</span>
@@ -37,21 +37,21 @@ export interface GoalRow {
             <small>{{ r.typeLabel }} · {{ r.goal.date | shortDate }}</small>
             <strong>{{ r.goal.label }}</strong>
             <span>
-              <span [bpmAmount]="r.goal.targetTodayCents" bpmTone="info">{{ c(r.goal.targetTodayCents) }}</span> en euros d’aujourd’hui
+              <span [bpmAmount]="r.goal.targetTodayCents" bpmTone="info">{{ c(r.goal.targetTodayCents) }}</span> {{ 'libelle.bpm.vision-charts.en-euros-daujourdhui' | texte }}
               @if (r.cov?.nominalTargetCents !== null && r.cov?.nominalTargetCents !== undefined) {
-                · À la date visée : <span [bpmAmount]="r.cov!.nominalTargetCents" bpmTone="info">{{ c(r.cov!.nominalTargetCents) }}</span>
+                {{ 'libelle.bpm.vision-charts.a-la-date-visee' | texte }} <span [bpmAmount]="r.cov!.nominalTargetCents" bpmTone="info">{{ c(r.cov!.nominalTargetCents) }}</span>
               }
             </span>
             @if (r.cov && r.cov.nominalTargetCents !== null && r.cov.coveredCents !== null) {
               <span class="bv-meter" aria-hidden="true"><span [style.width.%]="clamp(r.cov.coveragePct)"></span></span>
-              <span>Couvert : <span [bpmAmount]="r.cov.coveredCents" [bpmTone]="r.status === 'funded' ? 'success' : r.status === 'partial' ? 'warning' : r.status === 'unfunded' ? 'danger' : 'info'">{{ c(r.cov.coveredCents) }}</span> / {{ c(r.cov.nominalTargetCents) }} · {{ p(r.cov.coveragePct) }}</span>
+              <span>{{ 'libelle.bpm.vision-charts.couvert' | texte }} <span [bpmAmount]="r.cov.coveredCents" [bpmTone]="r.status === 'funded' ? 'success' : r.status === 'partial' ? 'warning' : r.status === 'unfunded' ? 'danger' : 'info'">{{ c(r.cov.coveredCents) }}</span> / {{ c(r.cov.nominalTargetCents) }} · {{ p(r.cov.coveragePct) }}</span>
             }
           </div>
           <div class="bv-goal-result">
             <span class="bv-status" [attr.data-tone]="r.status === 'funded' ? 'success' : r.status === 'partial' ? 'warning' : r.status === 'unfunded' ? 'danger' : 'info'">
               {{ label(r.status) }}
-              @if (r.status === 'partial' && r.cov) { · {{ p(r.cov.coveragePct) }} couvert }
-              @if (r.cov?.revised) { · réévalué }
+              @if (r.status === 'partial' && r.cov) { · {{ p(r.cov.coveragePct) }} {{ 'libelle.bpm.vision-charts.couvert-2' | texte }} }
+              @if (r.cov?.revised) { {{ 'libelle.bpm.vision-charts.reevalue' | texte }} }
             </span>
             @if (editable()) {
               <button type="button" class="btn btn-secondary" (click)="edit.emit(r.goal)" [attr.aria-label]="'Modifier l’objectif ' + r.goal.label">{{ 'libelle.commun.modifier' | texte }}</button>

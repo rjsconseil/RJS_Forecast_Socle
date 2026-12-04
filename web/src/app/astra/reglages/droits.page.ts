@@ -34,29 +34,29 @@ export function chiffresDesDroits(d: DroitsDesComptes | null) {
   template: `
     <div class="astra-page astra-reglages-page">
       @let k = chiffres();
-      <section class="astra-kpis" aria-label="Droits sur les réglages" [attr.aria-busy]="!donnees()">
+      <section class="astra-kpis" [attr.aria-label]="'libelle.astra.droits.droits-sur-les-reglages' | texte" [attr.aria-busy]="!donnees()">
         <div class="astra-kpi-group">
-          <div class="astra-kpi astra-kpi-main"><span>Comptes du site</span><strong>{{ donnees() ? k.comptes : '—' }}</strong><small>dont {{ k.administrateurs }} administrateur(s)</small></div>
+          <div class="astra-kpi astra-kpi-main"><span>{{ 'libelle.astra.droits.comptes-du-site' | texte }}</span><strong>{{ donnees() ? k.comptes : '—' }}</strong><small>{{ 'libelle.commun.dont' | texte }} {{ k.administrateurs }} {{ 'libelle.astra.droits.administrateur-s' | texte }}</small></div>
         </div>
         <div class="astra-kpi-group">
-          <div class="astra-kpi"><span>Avec un accès</span><strong>{{ donnees() ? k.avecAcces : '—' }}</strong><small>Voient ou règlent au moins une famille</small></div>
-          <div class="astra-kpi"><span>Sans accès</span><strong>{{ donnees() ? k.sansAcces : '—' }}</strong><small>Réglages non proposés</small></div>
-          <div class="astra-kpi"><span>Familles</span><strong>{{ donnees()?.familles?.length ?? '—' }}</strong><small>Une page chacune</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.droits.avec-un-acces' | texte }}</span><strong>{{ donnees() ? k.avecAcces : '—' }}</strong><small>{{ 'libelle.astra.droits.voient-ou-reglent-au-moins-une-famille' | texte }}</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.droits.sans-acces' | texte }}</span><strong>{{ donnees() ? k.sansAcces : '—' }}</strong><small>{{ 'libelle.astra.droits.reglages-non-proposes' | texte }}</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.droits.familles' | texte }}</span><strong>{{ donnees()?.familles?.length ?? '—' }}</strong><small>{{ 'libelle.astra.droits.une-page-chacune' | texte }}</small></div>
         </div>
       </section>
 
       @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
-      @if (!donnees() && !error()) { <p class="muted" role="status">Chargement des droits…</p> }
+      @if (!donnees() && !error()) { <p class="muted" role="status">{{ 'libelle.astra.droits.chargement-des-droits' | texte }}</p> }
 
       @if (donnees(); as d) {
         <div class="astra-historique-scroll">
           <table class="astra-historique-table astra-droits-table">
-            <caption class="astra-visually-hidden">Droits de chaque compte sur chaque famille de réglages</caption>
+            <caption class="astra-visually-hidden">{{ 'libelle.astra.droits.droits-de-chaque-compte-sur-chaque-famil' | texte }}</caption>
             <thead>
               <tr>
                 <th scope="col">{{ 'libelle.astra.droits.compte' | texte }}</th>
                 @for (f of d.familles; track f.key) { <th scope="col">{{ f.label }}</th> }
-                <th scope="col"><span class="astra-visually-hidden">Actions</span></th>
+                <th scope="col"><span class="astra-visually-hidden">{{ 'libelle.astra.droits.actions' | texte }}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -64,7 +64,7 @@ export function chiffresDesDroits(d: DroitsDesComptes | null) {
                 <tr [attr.data-compte]="c.userId">
                   <th scope="row">
                     {{ c.label }}
-                    <small class="muted">@if (c.role === 'admin') { Administrateur · règle tout } @else if (c.updatedAt) { Droits du {{ date(c.updatedAt) }}@if (c.by?.label) { par {{ c.by.label }} } } @else { Aucun droit donné }</small>
+                    <small class="muted">@if (c.role === 'admin') { {{ 'libelle.astra.droits.administrateur-regle-tout' | texte }} } @else if (c.updatedAt) { {{ 'libelle.astra.droits.droits-du' | texte }} {{ date(c.updatedAt) }}@if (c.by?.label) { {{ 'libelle.astra.droits.par' | texte }} {{ c.by.label }} } } @else { {{ 'libelle.astra.droits.aucun-droit-donne' | texte }} }</small>
                   </th>
                   @for (f of d.familles; track f.key) {
                     <td>
@@ -86,7 +86,7 @@ export function chiffresDesDroits(d: DroitsDesComptes | null) {
                   </td>
                 </tr>
               } @empty {
-                <tr><td [attr.colspan]="d.familles.length + 2" class="muted">Aucun compte sur ce site : le poste de travail règle tout.</td></tr>
+                <tr><td [attr.colspan]="d.familles.length + 2" class="muted">{{ 'libelle.astra.droits.aucun-compte-sur-ce-site-le-poste-de-tra' | texte }}</td></tr>
               }
             </tbody>
           </table>
@@ -97,11 +97,11 @@ export function chiffresDesDroits(d: DroitsDesComptes | null) {
     <ng-template #rail>
       <section class="astra-mod" data-mod="focus">
         <h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2>
-        <p>Voir : la page s’ouvre en lecture seule. Régler : la page se modifie. Aucun accès : la page n’est pas proposée.</p>
+        <p>{{ 'libelle.astra.droits.voir-la-page-souvre-en-lecture-seule-reg' | texte }}</p>
       </section>
       <section class="astra-mod" data-mod="act">
         <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
-        <p>Le serveur applique ces droits à chaque lecture et à chaque écriture : un compte ne peut pas les contourner.</p>
+        <p>{{ 'libelle.astra.droits.le-serveur-applique-ces-droits-a-chaque' | texte }}</p>
       </section>
     </ng-template>
   `,

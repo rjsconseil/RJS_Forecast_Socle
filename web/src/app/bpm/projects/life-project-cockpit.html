@@ -4,7 +4,7 @@
 @if (d.budget; as b) {
   <section
     class="project-cockpit life-project-cockpit"
-    aria-label="Chiffres clés du budget du projet de vie"
+    [attr.aria-label]="'libelle.bpm.life-project-cockpit.chiffres-cles-du-budget-du-projet-de-vie' | texte"
   >
     <div class="cockpit-body">
       <div class="life-summary project-summary-band">
@@ -15,25 +15,25 @@
           </div>
           <dl class="cockpit-facts">
             <div>
-              <dt>Projet de vie</dt>
-              <dd>Projet principal unique</dd>
+              <dt>{{ 'libelle.bpm.life-project-cockpit.projet-de-vie' | texte }}</dt>
+              <dd>{{ 'libelle.bpm.life-project-cockpit.projet-principal-unique' | texte }}</dd>
             </div>
             <div>
               <dt>{{ 'champ.stockCents' | chiffre }}</dt>
               <dd [bpmAmount]="b.life?.patrimoine?.stockCents">{{ b.life?.patrimoine?.stockCents | cents }}</dd>
             </div>
             <div>
-              <dt>Projets de la vie</dt>
+              <dt>{{ 'libelle.bpm.life-project-cockpit.projets-de-la-vie' | texte }}</dt>
               <dd>
-                {{ b.life?.fundedCount ?? 0 }} avec enveloppe sur {{ b.life?.childCount ?? 0 }}
+                {{ b.life?.fundedCount ?? 0 }} {{ 'libelle.bpm.life-project-cockpit.avec-enveloppe-sur' | texte }} {{ b.life?.childCount ?? 0 }}
               </dd>
             </div>
           </dl>
-          <a class="text-link" routerLink="/projet-de-vie">Gestion du projet de vie →</a>
+          <a class="text-link" routerLink="/projet-de-vie">{{ 'libelle.bpm.life-project-cockpit.gestion-du-projet-de-vie' | texte }}</a>
         </section>
         <dl
           class="life-financial-stats"
-          aria-label="Chiffres essentiels du budget du projet de vie"
+          [attr.aria-label]="'libelle.bpm.life-project-cockpit.chiffres-essentiels-du-budget-du-projet' | texte"
         >
           @for (tile of tiles(); track tile.id) {
             <div class="life-financial-stat" [attr.data-tone]="tile.tone">
@@ -46,11 +46,11 @@
       </div>
       <div class="cockpit-details">
         <details [open]="workspaceKey() === 'project-budget'" class="cockpit-disclosure">
-          <summary>Ventilation vers les projets et cycle actuel</summary>
+          <summary>{{ 'libelle.bpm.life-project-cockpit.ventilation-vers-les-projets-et-cycle-ac' | texte }}</summary>
           <div class="cockpit-disclosure-body">
             <dl class="cockpit-facts">
               <div>
-                <dt>Accordé aux projets</dt>
+                <dt>{{ 'libelle.bpm.life-project-cockpit.accorde-aux-projets' | texte }}</dt>
                 <dd [bpmAmount]="b.sharesCents" bpmTone="info">{{ b.sharesCents | cents }}</dd>
               </div>
               <div>
@@ -62,22 +62,20 @@
                 <dd [bpmAmount]="b.life?.expectedCents">{{ b.life?.expectedCents | cents }}</dd>
               </div>
               <div>
-                <dt>Demandes de tâches en attente</dt>
+                <dt>{{ 'libelle.bpm.life-project-cockpit.demandes-de-taches-en-attente' | texte }}</dt>
                 <dd [bpmAmount]="b.pendingRequestsCents" bpmTone="warning">{{ b.pendingRequestsCents | cents }}</dd>
               </div>
               <div>
-                <dt>Dépassements autorisés</dt>
+                <dt>{{ 'libelle.bpm.life-project-cockpit.depassements-autorises' | texte }}</dt>
                 <dd [bpmAmount]="b.approvedOverrunCents" bpmTone="warning">{{ b.approvedOverrunCents | cents }}</dd>
               </div>
               <div>
-                <dt>Charges directes du projet de vie</dt>
+                <dt>{{ 'libelle.bpm.life-project-cockpit.charges-directes-du-projet-de-vie' | texte }}</dt>
                 <dd [bpmAmount]="b.unsharedChargesCents">{{ b.unsharedChargesCents | cents }}</dd>
               </div>
             </dl>
             <p class="bpm-note">
-              Le budget du projet de vie ne reçoit pas d’enveloppe : ses ressources sont les
-              entrées du cycle. Il attribue une enveloppe à chacun de ses projets, décide de
-              leurs dépassements. Ces décisions de moyens ne constituent pas des dépenses.
+              {{ 'libelle.bpm.life-project-cockpit.le-budget-du-projet-de-vie-ne-recoit-pas' | texte }}
             </p>
           </div>
         </details>
@@ -86,7 +84,7 @@
         }
         <details [open]="workspaceKey() === 'project-budget'" class="cockpit-disclosure">
           <summary>
-            Contrôles et fin de cycle ({{ d.overruns.length }} dépassement{{
+            {{ 'libelle.bpm.life-project-cockpit.controles-et-fin-de-cycle' | texte }}{{ d.overruns.length }} {{ 'libelle.bpm.life-project-cockpit.depassement' | texte }}{{
               d.overruns.length > 1 ? 's' : ''
             }})
           </summary>
@@ -122,10 +120,10 @@
                 </table>
               </div>
             } @else {
-              <p class="bpm-note">Aucun dépassement demandé par ses projets.</p>
+              <p class="bpm-note">{{ 'libelle.bpm.life-project-cockpit.aucun-depassement-demande-par-ses-projet' | texte }}</p>
             }
             @if (d.checks.length) {
-              <ul class="bpm-checks" aria-label="Contrôles de fin de cycle">
+              <ul class="bpm-checks" [attr.aria-label]="'libelle.bpm.life-project-cockpit.controles-de-fin-de-cycle' | texte">
                 @for (c of d.checks; track $index) {
                   <li [attr.data-level]="c.level">{{ c.message }}</li>
                 }
@@ -141,9 +139,7 @@
   <header>
     <h2 id="life-title">{{ 'libelle.bpm.life-project-cockpit.financement-des-projets-de-la-vie' | texte }}</h2>
     <p>
-      Le budget du projet de vie porte tous les projets de la vie qui lui sont rattachés :
-      enveloppe de chacun, cycle où elle a été attribuée et montants remontés période par
-      période.
+      {{ 'libelle.bpm.life-project-cockpit.le-budget-du-projet-de-vie-porte-tous-le' | texte }}
     </p>
   </header>
   <bpm-life-funding
@@ -152,8 +148,7 @@
   />
   @if (d.tasks.length) {
     <p class="bpm-note">
-      {{ d.tasks.length }} tâche(s) rattachée(s) directement au projet de vie. Vous pouvez les
-      rattacher à un projet de la vie depuis le tableau des tâches.
+      {{ d.tasks.length }} {{ 'libelle.bpm.life-project-cockpit.tache-s-rattachee-s-directement-au-proje' | texte }}
     </p>
   }
 </section>

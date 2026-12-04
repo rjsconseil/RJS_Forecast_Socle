@@ -20,6 +20,7 @@ import { RouterLink } from '@angular/router';
 import { workspaceContextQuery } from './page-workspace';
 import { PlanTab } from './site-plan';
 import { PlanTabLink } from './tab-links';
+import { TextePipe } from '../core/textes';
 
 /**
  * Les onglets du bandeau : la vue principale de la page et ses sous-pages, avec les libellés du
@@ -27,7 +28,7 @@ import { PlanTabLink } from './tab-links';
  */
 @Component({
   selector: 'rjs-page-tabs',
-  imports: [NavigationLabel, NavigationSurfaceDirective, RouterLink],
+  imports: [TextePipe, NavigationLabel, NavigationSurfaceDirective, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'rjs-page-tabs' },
   template: `
@@ -111,7 +112,7 @@ import { PlanTabLink } from './tab-links';
                   (mouseenter)="cancelClose()"
                   (focusout)="leaveSections($event)"
                 >
-                  <span class="page-tab-menu-title">Sections de contenu</span>
+                  <span class="page-tab-menu-title">{{ 'libelle.site.page-tabs.sections-de-contenu' | texte }}</span>
                   @for (section of sections.of(tab.link); track section.id; let i = $index) {
                     <a
                       data-navigation-level="content"
@@ -133,10 +134,10 @@ import { PlanTabLink } from './tab-links';
     }
       @if (band(); as b) {
         <!-- N7 : le titre de la section courante, sous le cadre ; le contenu défile dessous. -->
-        <div class="section-band" data-navigation-level="content" role="navigation" aria-label="Sections de la sous-page">
+        <div class="section-band" data-navigation-level="content" role="navigation" [attr.aria-label]="'libelle.site.page-tabs.sections-de-la-sous-page' | texte">
           @if (guided && b.entries.length > 1) {
             <label class="guided-section-picker">
-              <span>Dans cette page</span>
+              <span>{{ 'libelle.site.page-tabs.dans-cette-page' | texte }}</span>
               <select (change)="jump($any($event.target).value)">
                 @for (entry of b.entries; track entry.id; let i = $index) {
                   <option [value]="entry.id" [selected]="i === b.index">{{ entry.label }}</option>
@@ -160,8 +161,8 @@ import { PlanTabLink } from './tab-links';
           </span>
           }
           <span class="band-count">{{ b.index + 1 }} / {{ b.entries.length }}</span>
-          <button type="button" class="band-step" aria-label="Section précédente" [disabled]="b.index === 0" (click)="jump(b.entries[b.index - 1].id)">↑</button>
-          <button type="button" class="band-step" aria-label="Section suivante" [disabled]="b.index === b.entries.length - 1" (click)="jump(b.entries[b.index + 1].id)">↓</button>
+          <button type="button" class="band-step" [attr.aria-label]="'libelle.site.page-tabs.section-precedente' | texte" [disabled]="b.index === 0" (click)="jump(b.entries[b.index - 1].id)">↑</button>
+          <button type="button" class="band-step" [attr.aria-label]="'libelle.site.page-tabs.section-suivante' | texte" [disabled]="b.index === b.entries.length - 1" (click)="jump(b.entries[b.index + 1].id)">↓</button>
         </div>
       }
   `,

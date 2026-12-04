@@ -25,7 +25,7 @@ import { TextePipe } from '../core/textes';
                 <span class="plan-mark" aria-hidden="true">{{ section.acronym }}</span
                 ><span class="plan-title-text">{{ section.label }}</span>
               </h1>
-              <p class="plan-kicker">Accueil de section</p>
+              <p class="plan-kicker">{{ 'libelle.site.section-landing.accueil-de-section' | texte }}</p>
             </div>
             <p>{{ section.description }}</p>
           </header>
@@ -38,8 +38,8 @@ import { TextePipe } from '../core/textes';
       <div class="page plan-page">
         <section class="plan-empty" data-ui-pattern="empty">
           <h1>{{ 'libelle.site.section-landing.destination-introuvable' | texte }}</h1>
-          <p>Cette section n’existe pas dans le plan du site.</p>
-          <a class="plan-action" routerLink="/modules">Retour à l’accueil →</a>
+          <p>{{ 'libelle.site.section-landing.cette-section-nexiste-pas-dans-le-plan-d' | texte }}</p>
+          <a class="plan-action" routerLink="/modules">{{ 'libelle.site.section-landing.retour-a-laccueil' | texte }}</a>
         </section>
       </div>
     }

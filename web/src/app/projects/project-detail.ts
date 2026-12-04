@@ -23,40 +23,40 @@ import { TextePipe } from '../core/textes';
         <div>
           <div class="page-hero-title">
             <h1 class="display">{{ d()?.project?.title || 'Projets' }}</h1>
-            <p class="eyebrow"><span class="eyebrow-line"></span>Projet</p>
+            <p class="eyebrow"><span class="eyebrow-line"></span>{{ 'libelle.commun.projet' | texte }}</p>
           </div>
-          <p class="lead">Retrouvez l’objectif, les tâches, les dates et le budget de chaque projet.</p>
+          <p class="lead">{{ 'libelle.site.project-detail.retrouvez-lobjectif-les-taches-les-dates' | texte }}</p>
         </div>
         <div class="site-page-tools">
-          <a class="btn btn-secondary" routerLink="/projects" [queryParams]="listQueryParams()">← Retour aux projets</a>
+          <a class="btn btn-secondary" routerLink="/projects" [queryParams]="listQueryParams()">{{ 'libelle.site.project-detail.retour-aux-projets' | texte }}</a>
           @if (d(); as d) {
             <div class="project-detail-actions">
-              <a class="text-link" [routerLink]="['/projects', d.project.id, 'edit']">Modifier le projet</a>
+              <a class="text-link" [routerLink]="['/projects', d.project.id, 'edit']">{{ 'libelle.site.project-detail.modifier-le-projet' | texte }}</a>
               @if (d.pathways.canAddTask) {
-                <a class="text-link" routerLink="/tasks/new" [queryParams]="{ projectId: d.project.id }">Ajouter une tâche à ce projet</a>
+                <a class="text-link" routerLink="/tasks/new" [queryParams]="{ projectId: d.project.id }">{{ 'libelle.site.project-detail.ajouter-une-tache-a-ce-projet' | texte }}</a>
               }
               <!-- Le noyau porte la racine ; l'application qui l'enrichit s'ouvre d'un clic. -->
               @if (d.enrichment; as e) {
-                <a class="text-link" [routerLink]="e.kind === 'life' ? ['/projet-de-vie'] : ['/app/gestion-projet', d.project.id]">Ouvrir dans Budget/Patrimoine ↗</a>
+                <a class="text-link" [routerLink]="e.kind === 'life' ? ['/projet-de-vie'] : ['/app/gestion-projet', d.project.id]">{{ 'libelle.site.project-detail.ouvrir-dans-budget-patrimoine' | texte }}</a>
               }
             </div>
           }
         </div>
         @if (d(); as d) {
-          <nav class="detail-section-nav site-page-tools" aria-label="Dans ce projet">
+          <nav class="detail-section-nav site-page-tools" [attr.aria-label]="'libelle.site.project-detail.dans-ce-projet' | texte">
             <a
               [routerLink]="[]"
               queryParamsHandling="preserve"
               fragment="project-overview"
               [attr.aria-current]="activeSection() === 'project-overview' ? 'location' : null"
-              ><span>01</span> Le cadre du projet</a
+              ><span>01</span> {{ 'libelle.site.project-detail.le-cadre-du-projet' | texte }}</a
             >
             <a
               [routerLink]="[]"
               queryParamsHandling="preserve"
               fragment="project-plan"
               [attr.aria-current]="activeSection() === 'project-plan' ? 'location' : null"
-              ><span>02</span> Le plan · {{ d.tasks.length }} {{ d.tasks.length === 1 ? 'tâche' : 'tâches' }}</a
+              ><span>02</span> {{ 'libelle.site.project-detail.le-plan' | texte }} {{ d.tasks.length }} {{ d.tasks.length === 1 ? 'tâche' : 'tâches' }}</a
             >
             @if (d.enrichment) {
               <a
@@ -64,7 +64,7 @@ import { TextePipe } from '../core/textes';
                 queryParamsHandling="preserve"
                 fragment="project-budgets"
                 [attr.aria-current]="activeSection() === 'project-budgets' ? 'location' : null"
-                ><span>03</span> Le budget du projet</a
+                ><span>03</span> {{ 'libelle.site.project-detail.le-budget-du-projet' | texte }}</a
               >
             }
           </nav>
@@ -77,7 +77,7 @@ import { TextePipe } from '../core/textes';
           <h2>{{ 'libelle.commun.projet-indisponible' | texte }}</h2>
           <p>{{ error() }}</p>
           <button class="btn btn-secondary" type="button" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
-          <a class="btn btn-secondary" routerLink="/projects">Retour aux projets</a>
+          <a class="btn btn-secondary" routerLink="/projects">{{ 'libelle.site.project-detail.retour-aux-projets-2' | texte }}</a>
         </div>
       } @else if (d(); as d) {
         @let done = d.view.column === 'done';
@@ -86,7 +86,7 @@ import { TextePipe } from '../core/textes';
             <span class="project-code">{{ d.project.id }}</span>
             <div class="detail-badges">
               <span class="status-pill" [attr.data-status]="d.view.status">{{ d.view.statusLabel }}</span>
-              <span class="priority-pill">Priorité {{ priority[d.project.priority].toLowerCase() }}</span>
+              <span class="priority-pill">{{ 'libelle.commun.priorite' | texte }} {{ priority[d.project.priority].toLowerCase() }}</span>
               @if (d.enrichment) {
                 <span class="priority-pill" [attr.title]="d.enrichment.label">{{ d.enrichment.label }}</span>
               }
@@ -98,15 +98,15 @@ import { TextePipe } from '../core/textes';
           <p class="detail-flow-hint">{{ d.view.explanation }}</p>
 
           @if (d.view.time.taskCount === 0) {
-            <p class="detail-estimate-note"><strong>Aucune tâche</strong> — aucune réalisation n'est annoncée.</p>
+            <p class="detail-estimate-note"><strong>{{ 'libelle.site.project-detail.aucune-tache' | texte }}</strong> {{ 'libelle.site.project-detail.aucune-realisation-n-est-annoncee' | texte }}</p>
           } @else {
             <div class="detail-progress">
               <div>
-                <strong>Progression · {{ d.view.completionPercent | pct }}</strong>
+                <strong>{{ 'libelle.site.project-detail.progression' | texte }} {{ d.view.completionPercent | pct }}</strong>
                 <span>
-                  {{ d.view.doneCount }} sur {{ d.view.time.taskCount }}
+                  {{ d.view.doneCount }} {{ 'libelle.commun.sur' | texte }} {{ d.view.time.taskCount }}
                   {{ d.view.time.taskCount === 1 ? 'tâche terminée' : 'tâches terminées' }} ·
-                  {{ d.view.time.taskCount - d.view.doneCount }} à suivre — non pondéré par la durée
+                  {{ d.view.time.taskCount - d.view.doneCount }} {{ 'libelle.site.project-detail.a-suivre-non-pondere-par-la-duree' | texte }}
                 </span>
               </div>
               <div
@@ -123,9 +123,9 @@ import { TextePipe } from '../core/textes';
           }
 
           <div class="detail-meta">
-            <div><span>Début prévu</span><strong>{{ date(d.project.startDate) }}</strong></div>
+            <div><span>{{ 'libelle.site.project-detail.debut-prevu' | texte }}</span><strong>{{ date(d.project.startDate) }}</strong></div>
             <div>
-              <span>Échéance cible</span>
+              <span>{{ 'libelle.site.project-detail.echeance-cible' | texte }}</span>
               <strong
                 class="due-date"
                 [attr.data-urgency]="urgency(d.project.dueDate, done)"
@@ -133,58 +133,58 @@ import { TextePipe } from '../core/textes';
                 >{{ date(d.project.dueDate) }}</strong
               >
             </div>
-            <div><span>Colonne</span><strong>{{ d.view.columnLabel }}</strong></div>
-            <div><span>Dernière modification</span><strong>{{ timestamp(d.project.updatedAt) }}</strong></div>
+            <div><span>{{ 'libelle.site.project-detail.colonne' | texte }}</span><strong>{{ d.view.columnLabel }}</strong></div>
+            <div><span>{{ 'libelle.site.project-detail.derniere-modification' | texte }}</span><strong>{{ timestamp(d.project.updatedAt) }}</strong></div>
           </div>
 
           <div class="detail-content-grid">
             <section class="detail-panel detail-panel-wide">
-              <p class="eyebrow">Résumé et périmètre</p>
+              <p class="eyebrow">{{ 'libelle.site.project-detail.resume-et-perimetre' | texte }}</p>
               <p class="detail-copy" [class.is-empty]="!d.project.description">
                 {{ d.project.description || 'Non renseigné' }}
               </p>
             </section>
             <section class="detail-panel">
-              <p class="eyebrow">État expliqué</p>
+              <p class="eyebrow">{{ 'libelle.site.project-detail.etat-explique' | texte }}</p>
               <div class="detail-task-facts">
                 @for (c of columns; track c.id) {
                   <span><small>{{ c.label }}</small><strong>{{ d.view.countsByStatus[c.id] }}</strong></span>
                 }
               </div>
-              <p class="field-hint detail-panel-note">Calcul sur toutes les tâches rattachées, sans effet des filtres de lecture.</p>
+              <p class="field-hint detail-panel-note">{{ 'libelle.site.project-detail.calcul-sur-toutes-les-taches-rattachees' | texte }}</p>
             </section>
             <section class="detail-panel">
               <p class="eyebrow">{{ 'champ.time' | chiffre }}</p>
               <div class="detail-task-facts">
-                <span><small>Prévu</small><strong>{{ d.view.time | plannedTotal }}</strong></span>
+                <span><small>{{ 'libelle.commun.prevu-2' | texte }}</small><strong>{{ d.view.time | plannedTotal }}</strong></span>
                 <span
-                  ><small>Couverture des estimations</small
-                  ><strong>{{ d.view.time.estimatedTaskCount }}/{{ d.view.time.taskCount }} tâche(s)</strong></span
+                  ><small>{{ 'libelle.site.project-detail.couverture-des-estimations' | texte }}</small
+                  ><strong>{{ d.view.time.estimatedTaskCount }}/{{ d.view.time.taskCount }} {{ 'libelle.commun.tache-s' | texte }}</strong></span
                 >
-                <span><small>Consommé</small><strong>{{ d.view.time.spentHoursTotal | hours }}</strong></span>
+                <span><small>{{ 'libelle.commun.consomme' | texte }}</small><strong>{{ d.view.time.spentHoursTotal | hours }}</strong></span>
                 @if (d.view.time.spentToPlannedPercent !== null) {
-                  <span><small>Usage du temps prévu</small><strong>{{ d.view.time.spentToPlannedPercent | pct }}</strong></span>
+                  <span><small>{{ 'libelle.site.project-detail.usage-du-temps-prevu' | texte }}</small><strong>{{ d.view.time.spentToPlannedPercent | pct }}</strong></span>
                 }
               </div>
-              <p class="field-hint detail-panel-note">L'usage du temps prévu est une information ; il ne remplace pas la complétude.</p>
+              <p class="field-hint detail-panel-note">{{ 'libelle.site.project-detail.l-usage-du-temps-prevu-est-une-informati' | texte }}</p>
             </section>
           </div>
 
           <div id="project-plan" class="section-heading detail-section-heading">
             <div>
-              <p class="eyebrow">Plan du projet</p>
-              <h3>Tâches <span class="task-count">· {{ d.tasks.length }}</span></h3>
+              <p class="eyebrow">{{ 'libelle.site.project-detail.plan-du-projet' | texte }}</p>
+              <h3>{{ 'libelle.site.project-detail.taches' | texte }} <span class="task-count">· {{ d.tasks.length }}</span></h3>
             </div>
             <a routerLink="/tasks" [queryParams]="{ project: d.project.id }" class="text-link"
-              >Ouvrir les tâches <span aria-hidden="true">↗</span></a
+              >{{ 'libelle.site.project-detail.ouvrir-les-taches' | texte }} <span aria-hidden="true">↗</span></a
             >
           </div>
 
           @if (!d.tasks.length) {
             <div class="detail-empty">
-              Aucune tâche pour le moment.
+              {{ 'libelle.site.project-detail.aucune-tache-pour-le-moment' | texte }}
               @if (d.pathways.canAddTask) {
-                <a class="text-link" routerLink="/tasks/new" [queryParams]="{ projectId: d.project.id }">Ajouter la première tâche à ce projet</a>
+                <a class="text-link" routerLink="/tasks/new" [queryParams]="{ projectId: d.project.id }">{{ 'libelle.site.project-detail.ajouter-la-premiere-tache-a-ce-projet' | texte }}</a>
               }
             </div>
           } @else {
@@ -204,14 +204,14 @@ import { TextePipe } from '../core/textes';
                       <p class="detail-task-description">{{ t.task.description }}</p>
                     }
                     @if (t.qualification.code === 'budgetedProjectTask') {
-                      <p class="detail-task-follow-up"><b>Qualification ·</b> {{ t.qualification.label }}</p>
+                      <p class="detail-task-follow-up"><b>{{ 'libelle.site.project-detail.qualification' | texte }}</b> {{ t.qualification.label }}</p>
                     }
                   </div>
                   <div class="detail-task-side">
                     <div class="detail-task-facts">
-                      <span><small>Date prévue</small><strong>{{ date(t.task.startDate) }}</strong></span>
+                      <span><small>{{ 'libelle.commun.date-prevue' | texte }}</small><strong>{{ date(t.task.startDate) }}</strong></span>
                       <span
-                        ><small>Échéance</small
+                        ><small>{{ 'libelle.commun.echeance' | texte }}</small
                         ><strong
                           class="due-date"
                           [attr.data-urgency]="urgency(t.task.dueDate, taskDone)"
@@ -219,8 +219,8 @@ import { TextePipe } from '../core/textes';
                           >{{ date(t.task.dueDate) }}</strong
                         ></span
                       >
-                      <span><small>Prévu</small><strong>{{ t.task.plannedHours | hours }}</strong></span>
-                      <span><small>Consommé</small><strong>{{ t.task.spentHours | hours }}</strong></span>
+                      <span><small>{{ 'libelle.commun.prevu-2' | texte }}</small><strong>{{ t.task.plannedHours | hours }}</strong></span>
+                      <span><small>{{ 'libelle.commun.consomme' | texte }}</small><strong>{{ t.task.spentHours | hours }}</strong></span>
                     </div>
                     <div class="detail-task-controls">
                       <span class="status-pill" [attr.data-status]="t.task.status">{{ taskLabel[t.task.status] }}</span>
@@ -228,7 +228,7 @@ import { TextePipe } from '../core/textes';
                         class="btn btn-secondary detail-task-open"
                         [routerLink]="['/tasks', t.task.id, 'edit']"
                         [attr.aria-label]="'Modifier la tâche ' + t.task.title"
-                        >Modifier ↗</a
+                        >{{ 'libelle.site.project-detail.modifier' | texte }}</a
                       >
                     </div>
                   </div>
@@ -241,7 +241,7 @@ import { TextePipe } from '../core/textes';
             <div id="project-budgets" class="detail-anchor-section">
               <div class="section-heading detail-section-heading">
                 <div>
-                  <p class="eyebrow">Contexte d'enrichissement</p>
+                  <p class="eyebrow">{{ 'libelle.site.project-detail.contexte-d-enrichissement' | texte }}</p>
                   <h3>{{ 'libelle.site.project-detail.le-budget-du-projet' | texte }}</h3>
                 </div>
               </div>
@@ -252,36 +252,35 @@ import { TextePipe } from '../core/textes';
                   <p><code>{{ e.budgetId }}</code></p>
                 </div>
                 <div class="detail-project-facts">
-                  <span><small>Nature</small><strong>{{ e.label }}</strong></span>
+                  <span><small>{{ 'libelle.site.project-detail.nature' | texte }}</small><strong>{{ e.label }}</strong></span>
                   @if (e.parentBudgetId) {
                     <span
-                      ><small>Budget père</small><strong>{{ e.parentBudgetName }} <code>{{ e.parentBudgetId }}</code></strong></span
+                      ><small>{{ 'libelle.site.project-detail.budget-pere' | texte }}</small><strong>{{ e.parentBudgetName }} <code>{{ e.parentBudgetId }}</code></strong></span
                     >
                   }
                   @if (e.patrimoineId) {
-                    <span><small>Patrimoine</small><strong><code>{{ e.patrimoineId }}</code> (même racine noyau)</strong></span>
+                    <span><small>{{ 'libelle.commun.patrimoine' | texte }}</small><strong><code>{{ e.patrimoineId }}</code> {{ 'libelle.site.project-detail.meme-racine-noyau' | texte }}</strong></span>
                   }
                 </div>
               </section>
               <div class="detail-content-grid">
                 @if (d.pathways.note) {
                   <section class="detail-panel detail-panel-wide">
-                    <p class="eyebrow">Parcours</p>
+                    <p class="eyebrow">{{ 'libelle.site.project-detail.parcours' | texte }}</p>
                     <p class="detail-copy">{{ d.pathways.note }}</p>
                   </section>
                 }
                 @if (e.kind === 'life') {
                   <section class="detail-panel detail-panel-wide">
-                    <p class="eyebrow">Branches (projets de la vie)</p>
+                    <p class="eyebrow">{{ 'libelle.site.project-detail.branches-projets-de-la-vie' | texte }}</p>
                     <p class="detail-copy">
-                      La racine principale peut n'avoir aucune tâche directe : cela ne signifie ni un cycle inactif ni un projet
-                      de vie terminé.
+                      {{ 'libelle.site.project-detail.la-racine-principale-peut-n-avoir-aucune' | texte }}
                     </p>
                     @if (d.branches.length) {
                       <ul class="detail-branches">
                         @for (b of d.branches; track b.budgetId) {
                           <li>
-                            <a class="text-link" [routerLink]="['/projects', b.coreProjectId]">{{ b.projectTitle }}</a> — Budget
+                            <a class="text-link" [routerLink]="['/projects', b.coreProjectId]">{{ b.projectTitle }}</a> {{ 'libelle.site.project-detail.budget' | texte }}
                             {{ b.budgetName }}
                           </li>
                         }
@@ -290,28 +289,28 @@ import { TextePipe } from '../core/textes';
                   </section>
                 }
                 <section class="detail-panel detail-panel-wide">
-                  <p class="eyebrow">Montants</p>
+                  <p class="eyebrow">{{ 'libelle.site.project-detail.montants' | texte }}</p>
                   <p class="detail-copy is-empty">
-                    Montants provisionnés, consommés et revenus : non implémentés dans J1 (décisions A-FIN ouvertes).
+                    {{ 'libelle.site.project-detail.montants-provisionnes-consommes-et-reven' | texte }}
                   </p>
                 </section>
               </div>
             </div>
           }
 
-          <nav class="detail-footer-nav" aria-label="Revenir dans le projet">
-            <a class="text-link" [routerLink]="[]" queryParamsHandling="preserve" fragment="project-plan">↑ Revenir au plan du projet</a>
-            <a class="text-link" [routerLink]="[]" queryParamsHandling="preserve" fragment="project-overview">↑ Haut de la fiche</a>
+          <nav class="detail-footer-nav" [attr.aria-label]="'libelle.site.project-detail.revenir-dans-le-projet' | texte">
+            <a class="text-link" [routerLink]="[]" queryParamsHandling="preserve" fragment="project-plan">{{ 'libelle.site.project-detail.revenir-au-plan-du-projet' | texte }}</a>
+            <a class="text-link" [routerLink]="[]" queryParamsHandling="preserve" fragment="project-overview">{{ 'libelle.site.project-detail.haut-de-la-fiche' | texte }}</a>
           </nav>
 
           <footer class="detail-audit">
-            <span>Créé le {{ timestamp(d.project.createdAt) }}</span>
-            <span>Mis à jour le {{ timestamp(d.project.updatedAt) }}</span>
+            <span>{{ 'libelle.site.project-detail.cree-le' | texte }} {{ timestamp(d.project.createdAt) }}</span>
+            <span>{{ 'libelle.site.project-detail.mis-a-jour-le' | texte }} {{ timestamp(d.project.updatedAt) }}</span>
           </footer>
         </article>
       } @else {
         <div class="empty-state" role="status">
-          <div class="empty-mark">R</div>
+          <div class="empty-mark">{{ 'libelle.site.project-detail.r' | texte }}</div>
           <h2>{{ 'libelle.site.project-detail.chargement-du-projet' | texte }}</h2>
         </div>
       }

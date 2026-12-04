@@ -6,21 +6,22 @@ import { CentsPipe, PercentPipe } from '../../core/format';
 import { FUNDING } from '../ui/project-funding';
 import { calcul } from '../../core/calculs-du-site';
 import { FigureLabelPipe } from '../../core/figure-labels';
+import { TextePipe } from '../../core/textes';
 
 /** Même synthèse pour le tableau et la gestion, sur tous les projets du périmètre. */
 @Component({
   selector: 'bpm-project-overview-summary',
-  imports: [BpmAmount, CentsPipe, FigureLabelPipe, PercentPipe],
+  imports: [TextePipe, BpmAmount, CentsPipe, FigureLabelPipe, PercentPipe],
   styleUrl: './projects.page.scss',
   template: `
     <section
       class="life-summary"
-      aria-label="Synthèse des projets et de leurs budgets"
+      [attr.aria-label]="'libelle.bpm.project-overview-summary.synthese-des-projets-et-de-leurs-budgets' | texte"
       [attr.aria-busy]="!data()"
     >
-      <div class="life-project-stats" aria-label="Avancement de tous les projets">
+      <div class="life-project-stats" [attr.aria-label]="'libelle.bpm.project-overview-summary.avancement-de-tous-les-projets' | texte">
         <div class="life-stat life-stat-total">
-          <span>Projets non terminés</span><strong>{{ data() ? remaining() : '—' }}</strong>
+          <span>{{ 'libelle.bpm.project-overview-summary.projets-non-termines' | texte }}</span><strong>{{ data() ? remaining() : '—' }}</strong>
         </div>
         @for (col of columns; track col.id) {
           @if (col.id !== 'done') {
@@ -37,7 +38,7 @@ import { FigureLabelPipe } from '../../core/figure-labels';
           <div
             class="progress-track"
             role="progressbar"
-            aria-label="Projets terminés"
+            [attr.aria-label]="'libelle.bpm.project-overview-summary.projets-termines' | texte"
             [attr.aria-valuenow]="data() ? progress() : null"
             aria-valuemin="0"
             aria-valuemax="100"
@@ -48,17 +49,17 @@ import { FigureLabelPipe } from '../../core/figure-labels';
       </div>
       <dl
         class="life-financial-stats"
-        aria-label="Budgets de tous les projets de la vie, toutes périodes"
+        [attr.aria-label]="'libelle.bpm.project-overview-summary.budgets-de-tous-les-projets-de-la-vie-to' | texte"
       >
         <div class="life-financial-stat life-allocated">
           <dt>{{ L.envelopes }}</dt>
           <dd [bpmAmount]="data()?.life?.allocatedCents" bpmTone="info">{{ data() ? (data()!.life.allocatedCents | cents) : '—' }}</dd>
-          <span>Aux projets avec enveloppe</span>
+          <span>{{ 'libelle.bpm.project-overview-summary.aux-projets-avec-enveloppe' | texte }}</span>
         </div>
         <div class="life-financial-stat life-paid">
           <dt>{{ L.paidOnEnvelopes }}</dt>
           <dd [bpmAmount]="data()?.life?.paidCents" bpmFlow="expense">{{ data() ? (data()!.life.paidCents | cents) : '—' }}</dd>
-          <span>Règlements validés depuis chaque attribution</span>
+          <span>{{ 'libelle.bpm.project-overview-summary.reglements-valides-depuis-chaque-attribu' | texte }}</span>
         </div>
         <div
           class="life-financial-stat life-remaining"
@@ -66,7 +67,7 @@ import { FigureLabelPipe } from '../../core/figure-labels';
         >
           <dt>{{ L.remaining }}</dt>
           <dd [bpmAmount]="data()?.life?.remainingCents">{{ data() ? (data()!.life.remainingCents | cents) : '—' }}</dd>
-          <span>Dépassements autorisés inclus</span>
+          <span>{{ 'libelle.bpm.project-overview-summary.depassements-autorises-inclus' | texte }}</span>
         </div>
         <div
           class="life-financial-stat life-available"
@@ -74,7 +75,7 @@ import { FigureLabelPipe } from '../../core/figure-labels';
         >
           <dt>{{ L.toShare }}</dt>
           <dd [bpmAmount]="data()?.life?.availableCents">{{ data() ? (data()!.life.availableCents | cents) : '—' }}</dd>
-          <span>Enveloppes pas encore accordées en parts</span>
+          <span>{{ 'libelle.bpm.project-overview-summary.enveloppes-pas-encore-accordees-en-parts' | texte }}</span>
         </div>
       </dl>
     </section>

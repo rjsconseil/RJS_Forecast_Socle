@@ -69,25 +69,25 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
   template: `
     <div class="astra-page astra-reglages-page">
       @let k = chiffres();
-      <section class="astra-kpis" aria-label="Vocabulaire du site" [attr.aria-busy]="!vocabulaire()">
+      <section class="astra-kpis" [attr.aria-label]="'libelle.astra.vocabulaire.vocabulaire-du-site' | texte" [attr.aria-busy]="!vocabulaire()">
         <div class="astra-kpi-group">
-          <div class="astra-kpi astra-kpi-main"><span>Mots du site</span><strong>{{ vocabulaire() ? k.mots : '—' }}</strong><small>en {{ k.familles }} familles</small></div>
+          <div class="astra-kpi astra-kpi-main"><span>{{ 'libelle.astra.vocabulaire.mots-du-site' | texte }}</span><strong>{{ vocabulaire() ? k.mots : '—' }}</strong><small>{{ 'libelle.commun.en' | texte }} {{ k.familles }} {{ 'libelle.astra.vocabulaire.familles' | texte }}</small></div>
         </div>
         <div class="astra-kpi-group">
-          <div class="astra-kpi"><span>Mots refusés</span><strong>{{ vocabulaire() ? k.refuses : '—' }}</strong><small>Contrôlés dans les sources</small></div>
-          <div class="astra-kpi"><span>Verbes des boutons</span><strong>{{ vocabulaire() ? k.verbes : '—' }}</strong><small>Un verbe, un sens</small></div>
-          <div class="astra-kpi"><span>Textes de l’interface</span><strong>{{ vocabulaire() ? k.textes : '—' }}</strong><small>{{ k.textesModifies }} modifié(s)</small></div>
-          <div class="astra-kpi"><span>Verbes écartés</span><strong>{{ vocabulaire() ? k.ecartes : '—' }}</strong><small>Remplacés par un verbe du site</small></div>
-          <div class="astra-kpi" [attr.data-state]="k.regles ? 'set' : null"><span>Réglés ici</span><strong>{{ vocabulaire() ? k.regles : '—' }}</strong><small>sur {{ k.listes }} listes</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.vocabulaire.mots-refuses' | texte }}</span><strong>{{ vocabulaire() ? k.refuses : '—' }}</strong><small>{{ 'libelle.astra.vocabulaire.controles-dans-les-sources' | texte }}</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.vocabulaire.verbes-des-boutons' | texte }}</span><strong>{{ vocabulaire() ? k.verbes : '—' }}</strong><small>{{ 'libelle.astra.vocabulaire.un-verbe-un-sens' | texte }}</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.vocabulaire.textes-de-linterface' | texte }}</span><strong>{{ vocabulaire() ? k.textes : '—' }}</strong><small>{{ k.textesModifies }} {{ 'libelle.astra.vocabulaire.modifie-s' | texte }}</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.vocabulaire.verbes-ecartes' | texte }}</span><strong>{{ vocabulaire() ? k.ecartes : '—' }}</strong><small>{{ 'libelle.astra.vocabulaire.remplaces-par-un-verbe-du-site' | texte }}</small></div>
+          <div class="astra-kpi" [attr.data-state]="k.regles ? 'set' : null"><span>{{ 'libelle.commun.regles-ici' | texte }}</span><strong>{{ vocabulaire() ? k.regles : '—' }}</strong><small>{{ 'libelle.commun.sur' | texte }} {{ k.listes }} {{ 'libelle.astra.vocabulaire.listes' | texte }}</small></div>
         </div>
       </section>
 
       <div class="astra-param-line astra-vocabulaire-recherche">
-        <label for="vocabulaire-recherche">Chercher un mot</label>
-        <input id="vocabulaire-recherche" type="search" placeholder="poste, enveloppe, régler…" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        <label for="vocabulaire-recherche">{{ 'libelle.astra.vocabulaire.chercher-un-mot' | texte }}</label>
+        <input id="vocabulaire-recherche" type="search" [placeholder]="'libelle.astra.vocabulaire.poste-enveloppe-regler' | texte" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
       </div>
       @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
-      @if (!vocabulaire() && !error()) { <p class="muted" role="status">Chargement du vocabulaire…</p> }
+      @if (!vocabulaire() && !error()) { <p class="muted" role="status">{{ 'libelle.astra.vocabulaire.chargement-du-vocabulaire' | texte }}</p> }
 
       @if (vocabulaire(); as v) {
       <ng-template #motTpl let-x>
@@ -96,8 +96,8 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
             <dt><input type="text" maxlength="60" [attr.aria-label]="'Mot ' + x.m.mot" [value]="x.m.mot" (input)="setMot(x.index, 'mot', $any($event.target).value)" /></dt>
             <dd>
               <textarea rows="3" maxlength="400" [attr.aria-label]="'Définition de ' + x.m.mot" (input)="setMot(x.index, 'definition', $any($event.target).value)">{{ x.m.definition }}</textarea>
-              <label class="astra-vocabulaire-refuses">Mots refusés
-                <input type="text" [value]="x.m.refuses.join(', ')" placeholder="aucun" (change)="setMot(x.index, 'refuses', listeSaisie($any($event.target).value))" />
+              <label class="astra-vocabulaire-refuses">{{ 'libelle.astra.vocabulaire.mots-refuses' | texte }}
+                <input type="text" [value]="x.m.refuses.join(', ')" [placeholder]="'libelle.astra.vocabulaire.aucun' | texte" (change)="setMot(x.index, 'refuses', listeSaisie($any($event.target).value))" />
               </label>
               <span class="astra-vocabulaire-gestes">
                 <button type="button" class="btn btn-secondary btn-sm" (click)="edite.set(null)">{{ 'libelle.commun.fermer' | texte }}</button>
@@ -108,7 +108,7 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
             <dt>{{ x.m.mot }}</dt>
             <dd>
               <p>{{ x.m.definition }}</p>
-              @if (x.m.refuses.length) { <small class="astra-vocabulaire-refus">Pas : @for (r of x.m.refuses; track r) { <s>{{ r }}</s> }</small> }
+              @if (x.m.refuses.length) { <small class="astra-vocabulaire-refus">{{ 'libelle.astra.vocabulaire.pas' | texte }} @for (r of x.m.refuses; track r) { <s>{{ r }}</s> }</small> }
               <button type="button" class="astra-vocabulaire-modifier" [attr.aria-label]="'Modifier ' + x.m.mot" (click)="edite.set('m' + x.index)">{{ 'libelle.commun.modifier' | texte }}</button>
             </dd>
           }
@@ -118,14 +118,14 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
       <div class="astra-reglages-colonnes">
         <section class="astra-reglages-colonne" aria-labelledby="colonne-mots">
           <h2 class="astra-reglages-colonne-titre" id="colonne-mots">{{ 'libelle.astra.vocabulaire.les-mots-de-rjs-forecast' | texte }}</h2>
-          <p class="astra-controle-lead">Ailleurs, ces mots ont un autre sens ; dans le site, ils ont celui-ci. Les mots refusés ne s’emploient pas à leur place.</p>
+          <p class="astra-controle-lead">{{ 'libelle.astra.vocabulaire.ailleurs-ces-mots-ont-un-autre-sens-dans' | texte }}</p>
           @for (f of famillesGauche(); track f.famille) {
             <h3 class="astra-param-famille">{{ f.famille }}</h3>
             <dl class="astra-vocabulaire">
               @for (x of f.mots; track x.index) { <ng-container *ngTemplateOutlet="motTpl; context: { $implicit: x }" /> }
             </dl>
           }
-          @if (!familles().length) { <p class="muted">Aucun mot ne correspond à ta recherche.</p> }
+          @if (!familles().length) { <p class="muted">{{ 'libelle.astra.vocabulaire.aucun-mot-ne-correspond-a-ta-recherche' | texte }}</p> }
         </section>
 
         <section class="astra-reglages-colonne" aria-labelledby="colonne-verbes">
@@ -136,9 +136,9 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
             </dl>
           }
           <div class="astra-vocabulaire-ajout">
-            <label for="nouveau-mot">Nouveau mot</label>
+            <label for="nouveau-mot">{{ 'libelle.astra.vocabulaire.nouveau-mot' | texte }}</label>
             <input id="nouveau-mot" type="text" maxlength="60" [value]="nouveauMot()" (input)="nouveauMot.set($any($event.target).value)" />
-            <select aria-label="Famille du nouveau mot" (change)="nouvelleFamille.set($any($event.target).value)">
+            <select [attr.aria-label]="'libelle.astra.vocabulaire.famille-du-nouveau-mot' | texte" (change)="nouvelleFamille.set($any($event.target).value)">
               @for (fam of v.familles; track fam) { <option [value]="fam" [selected]="fam === nouvelleFamille()">{{ fam }}</option> }
             </select>
             <button type="button" class="btn btn-secondary" [disabled]="!nouveauMot().trim()" (click)="ajouterMot()">{{ 'libelle.astra.vocabulaire.creer-le-mot' | texte }}</button>
@@ -151,7 +151,7 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
           </div>
 
           <h2 class="astra-reglages-colonne-titre" id="colonne-verbes">{{ 'libelle.astra.vocabulaire.les-verbes-des-boutons' | texte }}</h2>
-          <p class="astra-controle-lead">Tout bouton commence par l’un de ces verbes. Un verbe écarté doublait un verbe du site.</p>
+          <p class="astra-controle-lead">{{ 'libelle.astra.vocabulaire.tout-bouton-commence-par-lun-de-ces-verb' | texte }}</p>
           <dl class="astra-vocabulaire">
             @for (x of verbes(); track x.index) {
               <div class="astra-vocabulaire-mot" [attr.data-verbe]="x.v.verbe" [class.is-editing]="edite() === 'v' + x.index">
@@ -159,20 +159,20 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
                 @if (edite() === 'v' + x.index) {
                   <dd>
                     <textarea rows="2" maxlength="300" [attr.aria-label]="'Sens de ' + x.v.verbe" (input)="setVerbe(x.index, 'sens', $any($event.target).value)">{{ x.v.sens }}</textarea>
-                    <label class="astra-vocabulaire-refuses">Verbes écartés
-                      <input type="text" [value]="x.v.ecartes.join(', ')" placeholder="aucun" (change)="setVerbe(x.index, 'ecartes', listeSaisie($any($event.target).value))" />
+                    <label class="astra-vocabulaire-refuses">{{ 'libelle.astra.vocabulaire.verbes-ecartes' | texte }}
+                      <input type="text" [value]="x.v.ecartes.join(', ')" [placeholder]="'libelle.astra.vocabulaire.aucun' | texte" (change)="setVerbe(x.index, 'ecartes', listeSaisie($any($event.target).value))" />
                     </label>
                     <span class="astra-vocabulaire-gestes"><button type="button" class="btn btn-secondary btn-sm" (click)="edite.set(null)">{{ 'libelle.commun.fermer' | texte }}</button></span>
                   </dd>
                 } @else {
                   <dd>
                     <p>{{ x.v.sens }}</p>
-                    @if (x.v.ecartes.length) { <small class="astra-vocabulaire-refus">Pas : @for (r of x.v.ecartes; track r) { <s>{{ r }}</s> }</small> }
+                    @if (x.v.ecartes.length) { <small class="astra-vocabulaire-refus">{{ 'libelle.astra.vocabulaire.pas' | texte }} @for (r of x.v.ecartes; track r) { <s>{{ r }}</s> }</small> }
                     <button type="button" class="astra-vocabulaire-modifier" [attr.aria-label]="'Modifier ' + x.v.verbe" (click)="edite.set('v' + x.index)">{{ 'libelle.commun.modifier' | texte }}</button>
                   </dd>
                 }
               </div>
-            } @empty { <p class="muted">Aucun verbe ne correspond à ta recherche.</p> }
+            } @empty { <p class="muted">{{ 'libelle.astra.vocabulaire.aucun-verbe-ne-correspond-a-ta-recherche' | texte }}</p> }
           </dl>
           <div class="astra-calcul-actions">
             <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="enregistrer(verbesKey)">{{ 'libelle.astra.vocabulaire.enregistrer-les-verbes' | texte }}</button>
@@ -186,21 +186,25 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
       @if (v.textesDeLInterface; as t) {
       <section class="astra-reglages-textes" aria-labelledby="titre-textes">
         <h2 class="astra-reglages-colonne-titre" id="titre-textes">{{ 'libelle.astra.vocabulaire.textes-de-linterface' | texte }}</h2>
-        <p class="astra-controle-lead">Les phrases que le serveur écrit pour les écrans (météo) et les textes d’aide des écrans du site. Les valeurs entre accolades, comme {{ '{montant}' }}, sont remplies par le site : un texte ne peut employer que celles de son texte d’origine.</p>
+        <p class="astra-controle-lead">{{ 'libelle.astra.vocabulaire.les-phrases-que-le-serveur-ecrit-pour-le' | texte }} {{ '{montant}' }}{{ 'libelle.astra.vocabulaire.sont-remplies-par-le-site-un-texte-ne-pe' | texte }}</p>
         @for (f of textesParFamille(); track f.famille) {
-          <h3 class="astra-param-famille">{{ f.famille }}</h3>
+          <details class="astra-textes-famille" [open]="!!recherche() || textesOuverts().has(f.famille)" (toggle)="basculerTextes(f.famille, $any($event.target).open)">
+          <summary><h3 class="astra-param-famille">{{ f.famille }} <small class="muted">{{ f.textes.length }}</small></h3></summary>
+          @if (recherche() || textesOuverts().has(f.famille)) {
           <dl class="astra-vocabulaire">
             @for (x of f.textes; track x.cle) {
               <div class="astra-vocabulaire-mot" [attr.data-texte]="x.cle">
                 <dt>{{ x.cle }}</dt>
                 <dd>
                   <textarea rows="2" maxlength="400" [attr.aria-label]="'Texte ' + x.cle" (input)="setTexte(x.cle, $any($event.target).value)">{{ x.texte }}</textarea>
-                  @if (x.texte !== x.origine) { <small class="astra-vocabulaire-refus">À l’origine : {{ x.origine }}</small> }
-                  @if (x.valeurs.length) { <small class="muted">Valeurs : @for (n of x.valeurs; track n) { <code>{{ '{' + n + '}' }}</code> }</small> }
+                  @if (x.texte !== x.origine) { <small class="astra-vocabulaire-refus">{{ 'libelle.astra.vocabulaire.a-lorigine' | texte }} {{ x.origine }}</small> }
+                  @if (x.valeurs.length) { <small class="muted">{{ 'libelle.astra.vocabulaire.valeurs' | texte }} @for (n of x.valeurs; track n) { <code>{{ '{' + n + '}' }}</code> }</small> }
                 </dd>
               </div>
             }
           </dl>
+          }
+          </details>
         }
         <div class="astra-calcul-actions">
           <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="enregistrer(textesKey)">{{ 'libelle.astra.vocabulaire.enregistrer-les-textes' | texte }}</button>
@@ -218,14 +222,14 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
       <section class="astra-mod" data-mod="focus" [attr.data-empty]="k.regles ? null : ''">
         <h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2>
         @if (k.regles) {
-          <p><b>{{ k.regles }} liste(s) réglée(s) ici :</b> {{ k.reglesLabels.join(', ') }}.</p>
+          <p><b>{{ k.regles }} {{ 'libelle.astra.vocabulaire.liste-s-reglee-s-ici' | texte }}</b> {{ k.reglesLabels.join(', ') }}.</p>
         } @else {
-          <p>Le vocabulaire est celui d’origine, tiré du lore du site.</p>
+          <p>{{ 'libelle.astra.vocabulaire.le-vocabulaire-est-celui-dorigine-tire-d' | texte }}</p>
         }
       </section>
       <section class="astra-mod" data-mod="act">
         <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
-        <p>Un mot refusé ou un verbe écarté est cherché dans les sources du site à chaque contrôle (npm run vocabulaire) : il doit y être remplacé par le mot du site.</p>
+        <p>{{ 'libelle.astra.vocabulaire.un-mot-refuse-ou-un-verbe-ecarte-est-che' | texte }}</p>
       </section>
     </ng-template>
   `,
@@ -243,6 +247,15 @@ export class ReglagesVocabulairePage implements OnInit {
   protected readonly brouillonVerbes = signal<VerbeDuSite[]>([]);
   protected readonly brouillonTextes = signal<TexteDeLInterface[]>([]);
   /** Textes de l'interface qui répondent à la recherche, rangés par famille. */
+  /** Familles de textes dépliées : les textes ne s'affichent que dans une famille ouverte (ou pendant une recherche). */
+  protected readonly textesOuverts = signal<ReadonlySet<string>>(new Set());
+  protected basculerTextes(famille: string, ouverte: boolean) {
+    if (this.recherche() || ouverte === this.textesOuverts().has(famille)) return;
+    const s = new Set(this.textesOuverts());
+    if (ouverte) s.add(famille);
+    else s.delete(famille);
+    this.textesOuverts.set(s);
+  }
   protected readonly textesParFamille = computed(() => textesParFamille(this.vocabulaire()?.textesDeLInterface?.familles ?? [], this.brouillonTextes(), this.recherche()));
   protected readonly recherche = signal('');
   protected readonly nouveauMot = signal('');

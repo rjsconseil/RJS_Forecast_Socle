@@ -37,14 +37,14 @@ export function shade(token: string, i: number) {
         <h2>{{ 'libelle.bpm.dashboard-parts.vous-netes-pas-connecte' | texte }}</h2>
         <p class="bpm-help">{{ 'aide.accueil.sansProfil' | texte }}</p>
         <div class="bpm-actions">
-          <a class="btn btn-primary" routerLink="/creer">Démarrer mon projet de vie</a>
-          <a class="btn btn-secondary" routerLink="/utilisateurs">Me connecter</a>
+          <a class="btn btn-primary" routerLink="/creer">{{ 'libelle.bpm.dashboard-parts.demarrer-mon-projet-de-vie' | texte }}</a>
+          <a class="btn btn-secondary" routerLink="/utilisateurs">{{ 'libelle.bpm.dashboard-parts.me-connecter' | texte }}</a>
         </div>
       } @else {
         <h2>{{ 'libelle.bpm.dashboard-parts.espace-bpm-a-preparer' | texte }}</h2>
         <p class="bpm-help">{{ message() }}</p>
-        <p class="bpm-missing">Terminez la configuration du budget du projet de vie et du patrimoine pour retrouver vos chiffres ici.</p>
-        <div class="bpm-actions"><a class="btn btn-primary" routerLink="/projet-de-vie">Fixer mon cycle</a></div>
+        <p class="bpm-missing">{{ 'libelle.bpm.dashboard-parts.terminez-la-configuration-du-budget-du-p' | texte }}</p>
+        <div class="bpm-actions"><a class="btn btn-primary" routerLink="/projet-de-vie">{{ 'libelle.commun.fixer-mon-cycle' | texte }}</a></div>
       }
     </section>
   `,
@@ -66,12 +66,12 @@ export class BpmSetupNeeded {
  */
 @Component({
   selector: 'bpm-dashboard-cap',
-  imports: [BpmAmount],
+  imports: [TextePipe, BpmAmount],
   template: `
     <figure class="cap">
-      <figcaption>Cap patrimonial</figcaption>
+      <figcaption>{{ 'libelle.bpm.dashboard-parts.cap-patrimonial' | texte }}</figcaption>
       @if (target() === null) {
-        <p class="muted small">Objectif de stock non renseigné : aucun cap à comparer.</p>
+        <p class="muted small">{{ 'libelle.bpm.dashboard-parts.objectif-de-stock-non-renseigne-aucun-ca' | texte }}</p>
       } @else {
         <div class="plot" role="img" [attr.aria-label]="summary()">
           @for (b of bars(); track b.key) {
@@ -88,7 +88,7 @@ export class BpmSetupNeeded {
           }
         </div>
         <dl class="gaps">
-          <div><dt>Objectif de stock</dt><dd class="num" [bpmAmount]="target()" bpmTone="info">{{ money(target()) }}</dd></div>
+          <div><dt>{{ 'libelle.bpm.dashboard-parts.objectif-de-stock' | texte }}</dt><dd class="num" [bpmAmount]="target()" bpmTone="info">{{ money(target()) }}</dd></div>
           @for (b of bars(); track b.key) {
             <div>
               <dt>{{ b.gapLabel }}</dt>
@@ -96,7 +96,7 @@ export class BpmSetupNeeded {
             </div>
           }
         </dl>
-        <p class="legend"><span><i class="k-stock"></i>Stock enregistré</span><span><i class="k-est"></i>Estimation (hachurée)</span><span><i class="k-target"></i>Objectif</span></p>
+        <p class="legend"><span><i class="k-stock"></i>{{ 'libelle.bpm.dashboard-parts.stock-enregistre' | texte }}</span><span><i class="k-est"></i>{{ 'libelle.bpm.dashboard-parts.estimation-hachuree' | texte }}</span><span><i class="k-target"></i>{{ 'libelle.commun.objectif' | texte }}</span></p>
       }
     </figure>
   `,
@@ -186,41 +186,41 @@ export class BpmDashboardCap {
       </header>
       @if (stock() === null) {
         <p class="wealth-unavailable">
-          <strong>Stock enregistré : À renseigner.</strong> {{ stockReason() ?? 'Le stock initial du Patrimoine n’est pas connu.' }}
-          <a routerLink="/app/reglages/patrimoine">Renseigner le stock →</a>
+          <strong>{{ 'libelle.bpm.dashboard-parts.stock-enregistre-a-renseigner' | texte }}</strong> {{ stockReason() ?? 'Le stock initial du Patrimoine n’est pas connu.' }}
+          <a routerLink="/app/reglages/patrimoine">{{ 'libelle.bpm.dashboard-parts.renseigner-le-stock' | texte }}</a>
         </p>
       }
       <div class="wealth-overview">
         <div class="wealth-base">
-          <span class="wealth-label"><b class="wealth-step" aria-hidden="true">1</b>Patrimoine disponible</span>
+          <span class="wealth-label"><b class="wealth-step" aria-hidden="true">1</b>{{ 'libelle.bpm.dashboard-parts.patrimoine-disponible' | texte }}</span>
           <strong [bpmAmount]="stock()">{{ stock() === null ? 'À renseigner' : signed(stock()) }}</strong>
-          <p>Stock d’ouverture + résultats déjà capitalisés − flux nets des tâches validés sur le patrimoine.</p>
+          <p>{{ 'libelle.bpm.dashboard-parts.stock-douverture-resultats-deja-capitali' | texte }}</p>
         </div>
         <div class="wealth-contribution">
-          <span class="wealth-label"><b class="wealth-step" aria-hidden="true">2</b>Effet signé de la période</span>
+          <span class="wealth-label"><b class="wealth-step" aria-hidden="true">2</b>{{ 'libelle.bpm.dashboard-parts.effet-signe-de-la-periode' | texte }}</span>
           <strong class="wealth-contribution-value" [bpmAmount]="effect()" [class.is-negative]="(effect() ?? 0) < 0">
             @if (effect() !== null) {
               <span class="flow-direction is-compact" [attr.data-flow]="effect()! < 0 ? 'expense' : 'income'" aria-hidden="true">{{ effect()! < 0 ? '↓' : '↑' }}</span>
             }
             {{ effect() === null ? 'Inconnu' : signed(effect()) }}
           </strong>
-          <p>Reste réel (reçu − dépensé à date de règlement) ; il peut être nul ou négatif.</p>
+          <p>{{ 'libelle.bpm.dashboard-parts.reste-reel-recu-depense-a-date-de-reglem' | texte }}</p>
         </div>
         <div class="wealth-total">
           <span class="wealth-label wealth-estimate-label"><b class="wealth-step" aria-hidden="true">3</b>{{ closed() ? 'Après clôture (enregistré)' : 'Après cette période' }}</span>
           <strong [bpmAmount]="after()" [class.is-unknown]="after() === null">{{ after() === null ? (stock() === null ? 'À renseigner' : 'Inconnu') : signed(after()) }}</strong>
-          <p>Stock enregistré + effet de la période, compté une seule fois.</p>
+          <p>{{ 'libelle.bpm.dashboard-parts.stock-enregistre-effet-de-la-periode-com' | texte }}</p>
         </div>
         <div class="wealth-target">
           <div class="wealth-target-heading">
-            <span class="wealth-label">Objectif de patrimoine</span>
+            <span class="wealth-label">{{ 'libelle.bpm.dashboard-parts.objectif-de-patrimoine' | texte }}</span>
           </div>
           <strong [bpmAmount]="objective()" bpmTone="info">{{ objective() === null ? 'Objectif à renseigner' : money(objective()) }}</strong>
           @if (progress(); as p) {
             <div class="wealth-cap-comparison">
               <div class="wealth-cap-position">
                 <span class="wealth-cap-mark" aria-hidden="true">⚑</span>
-                <span>{{ p.label }} de l’objectif (stock enregistré)</span>
+                <span>{{ p.label }} {{ 'libelle.bpm.dashboard-parts.de-lobjectif-stock-enregistre' | texte }}</span>
               </div>
               <div class="wealth-cap-gap" [class.is-reached]="p.gap <= 0">
                 <span>{{ p.gap > 0 ? 'À constituer' : p.gap < 0 ? 'Au-delà de l’objectif' : 'Objectif atteint' }}</span>
@@ -230,30 +230,30 @@ export class BpmDashboardCap {
               </div>
             </div>
           } @else if (objective() !== null) {
-            <p>Stock à renseigner : progression non calculable.</p>
+            <p>{{ 'libelle.bpm.dashboard-parts.stock-a-renseigner-progression-non-calcu' | texte }}</p>
           }
-          <a routerLink="/vision" fragment="cap-patrimonial">Modifier l’objectif →</a>
+          <a routerLink="/vision" fragment="cap-patrimonial">{{ 'libelle.bpm.dashboard-parts.modifier-lobjectif' | texte }}</a>
         </div>
       </div>
       <details class="wealth-composition">
-        <summary><span>Comprendre ce montant</span><span class="wealth-chevron" aria-hidden="true">›</span></summary>
+        <summary><span>{{ 'libelle.bpm.dashboard-parts.comprendre-ce-montant' | texte }}</span><span class="wealth-chevron" aria-hidden="true">›</span></summary>
         <div class="wealth-composition-body">
           <dl class="wealth-facts">
-            <div><dt>Patrimoine disponible après les validations</dt><dd [bpmAmount]="stock()">{{ stock() === null ? 'À renseigner' : signed(stock()) }}</dd></div>
-            <div><dt>Contribution de la période affichée</dt><dd [bpmAmount]="effect()" [class.is-negative]="(effect() ?? 0) < 0">{{ effect() === null ? 'Inconnu' : signed(effect()) }}</dd></div>
+            <div><dt>{{ 'libelle.bpm.dashboard-parts.patrimoine-disponible-apres-les-validati' | texte }}</dt><dd [bpmAmount]="stock()">{{ stock() === null ? 'À renseigner' : signed(stock()) }}</dd></div>
+            <div><dt>{{ 'libelle.bpm.dashboard-parts.contribution-de-la-periode-affichee' | texte }}</dt><dd [bpmAmount]="effect()" [class.is-negative]="(effect() ?? 0) < 0">{{ effect() === null ? 'Inconnu' : signed(effect()) }}</dd></div>
             <div><dt>{{ closed() ? 'Après clôture (enregistré)' : 'Estimation après la période' }}</dt><dd [bpmAmount]="after()" [class.is-negative]="(after() ?? 0) < 0">{{ after() === null ? 'Inconnu' : signed(after()) }}</dd></div>
-            <div><dt>Objectif de patrimoine</dt><dd [bpmAmount]="objective()" bpmTone="info">{{ objective() === null ? 'À renseigner' : money(objective()) }}</dd></div>
+            <div><dt>{{ 'libelle.bpm.dashboard-parts.objectif-de-patrimoine' | texte }}</dt><dd [bpmAmount]="objective()" bpmTone="info">{{ objective() === null ? 'À renseigner' : money(objective()) }}</dd></div>
           </dl>
-          <p>Patrimoine disponible après les validations, puis estimation avec le résultat de la période affichée, sans double compte.</p>
+          <p>{{ 'libelle.bpm.dashboard-parts.patrimoine-disponible-apres-les-validati-2' | texte }}</p>
           <bpm-dashboard-cap [stock]="stock()" [estimate]="after()" [target]="objective()" />
           <ul class="wealth-rules">
-            <li><strong>Stock enregistré</strong> = stock d’ouverture + résultats déjà capitalisés − dépenses nettes validées sur le patrimoine. Le résultat du cycle ouvert n’est pas encore capitalisé.</li>
-            <li><strong>Effet signé de la période</strong> = reste réel (reçu − dépensé à date de règlement). Il peut être nul ou négatif.</li>
-            <li><strong>Estimation après période</strong> = stock enregistré + effet de la période, compté une seule fois : une capitalisation déjà incluse dans le stock n'est jamais ajoutée une seconde fois.</li>
-            <li>À la clôture, le résultat signé est capitalisé une seule fois, y compris s'il est nul ou négatif. Un Patrimoine négatif reste affiché tel quel.</li>
+            <li><strong>{{ 'libelle.bpm.dashboard-parts.stock-enregistre' | texte }}</strong> {{ 'libelle.bpm.dashboard-parts.stock-douverture-resultats-deja-capitali-2' | texte }}</li>
+            <li><strong>{{ 'libelle.bpm.dashboard-parts.effet-signe-de-la-periode' | texte }}</strong> {{ 'libelle.bpm.dashboard-parts.reste-reel-recu-depense-a-date-de-reglem-2' | texte }}</li>
+            <li><strong>{{ 'libelle.bpm.dashboard-parts.estimation-apres-periode' | texte }}</strong> {{ 'libelle.bpm.dashboard-parts.stock-enregistre-effet-de-la-periode-com-2' | texte }}</li>
+            <li>{{ 'libelle.bpm.dashboard-parts.a-la-cloture-le-resultat-signe-est-capit' | texte }}</li>
           </ul>
           @if (formula()) {
-            <p>Formule : <code>{{ formula() }}</code></p>
+            <p>{{ 'libelle.bpm.dashboard-parts.formule' | texte }} <code>{{ formula() }}</code></p>
           }
         </div>
       </details>

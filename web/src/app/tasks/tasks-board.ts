@@ -32,7 +32,7 @@ import { TextePipe } from '../core/textes';
       <div class="section-home-top section-home-top-task" rjsPageHero #pageHero="pageHero" data-ui-pattern="heading">
         <header class="section-home-hero">
           <div class="section-home-banner">
-            <p class="eyebrow"><span class="eyebrow-line"></span>Tâches</p>
+            <p class="eyebrow"><span class="eyebrow-line"></span>{{ 'libelle.site.tasks-board.taches' | texte }}</p>
             <h1 class="display">{{ workspace()?.title || 'Tâches' }}</h1>
           </div>
         </header>
@@ -68,23 +68,21 @@ import { TextePipe } from '../core/textes';
         <aside class="task-filter-context" role="status">
           @if (filter() === 'unassigned') {
             <p>
-              <strong>Tâches sans projet, toutes dates confondues.</strong>
-              Ouvrez « Modifier et rattacher » sur une carte pour choisir un projet existant. Pour créer un nouveau cadre,
-              commencez dans Projets puis revenez rattacher vos tâches ici.
+              <strong>{{ 'libelle.site.tasks-board.taches-sans-projet-toutes-dates-confondu' | texte }}</strong>
+              {{ 'libelle.site.tasks-board.ouvrez-modifier-et-rattacher-sur-une-car' | texte }}
             </p>
-            <a class="text-link" routerLink="/projects">Créer un projet dans Projets ↗</a>
+            <a class="text-link" routerLink="/projects">{{ 'libelle.site.tasks-board.creer-un-projet-dans-projets' | texte }}</a>
           } @else if (selectedProjectTitle(); as title) {
             <p>
               <strong>{{ title }}</strong>
-              · toutes ses tâches sont affichées. La création d’une tâche utilisera ce projet. Les tâches masquées par le
-              filtre comptent toujours dans l'état de leur projet.
+              {{ 'libelle.site.tasks-board.toutes-ses-taches-sont-affichees-la-crea' | texte }}
             </p>
-            <a class="text-link" [routerLink]="['/projects', filter()]">Voir la fiche du projet ↗</a>
+            <a class="text-link" [routerLink]="['/projects', filter()]">{{ 'libelle.site.tasks-board.voir-la-fiche-du-projet' | texte }}</a>
           } @else {
-            <p>Ce projet n’est plus disponible. Choisissez un autre filtre pour retrouver les tâches.</p>
+            <p>{{ 'libelle.site.tasks-board.ce-projet-nest-plus-disponible-choisisse' | texte }}</p>
           }
           @if (workspace()?.key === 'core-unassigned') {
-            <a class="text-link" routerLink="/tasks" [queryParams]="{ q: query() || null }">Afficher toutes les tâches →</a>
+            <a class="text-link" routerLink="/tasks" [queryParams]="{ q: query() || null }">{{ 'libelle.site.tasks-board.afficher-toutes-les-taches' | texte }}</a>
           } @else {
             <button class="text-link" type="button" (click)="setFilter({ project: null })">
               {{ filter() === 'unassigned' || selectedProjectTitle() ? 'Effacer le filtre' : 'Afficher toutes les tâches' }}
@@ -105,12 +103,11 @@ import { TextePipe } from '../core/textes';
         } @else {
           @if (query().trim()) {
             <p class="board-result-count" role="status">
-              {{ visible().length }} résultat(s) pour « {{ query().trim() }} » dans le filtre courant.
+              {{ visible().length }} {{ 'libelle.commun.resultat-s-pour' | texte }} {{ query().trim() }} {{ 'libelle.commun.dans-le-filtre-courant' | texte }}
             </p>
           }
           <p class="board-move-help" id="tasks-board-move-help">
-            Glissez une tâche par sa poignée ⠿ jusqu’au statut choisi, ou utilisez « Déplacer vers » : même commande,
-            mêmes contrôles. Échap annule un glissement en cours.
+            {{ 'libelle.site.tasks-board.glissez-une-tache-par-sa-poignee-jusquau' | texte }}
           </p>
           <p
             class="board-move-feedback"
@@ -121,7 +118,7 @@ import { TextePipe } from '../core/textes';
           <section
             class="board"
             cdkDropListGroup
-            aria-label="Tableau des tâches"
+            [attr.aria-label]="'libelle.site.tasks-board.tableau-des-taches' | texte"
             aria-describedby="tasks-board-move-help"
             [class.has-task-move]="dragActive()"
             [attr.aria-busy]="pending().size > 0"
@@ -161,7 +158,7 @@ import { TextePipe } from '../core/textes';
                       (cdkDragStarted)="started($event)"
                     >
                       <h4>
-                        <span class="grip" cdkDragHandle title="Glisser pour changer de statut" aria-hidden="true">⠿</span>
+                        <span class="grip" cdkDragHandle [title]="'libelle.commun.glisser-pour-changer-de-statut' | texte" aria-hidden="true">⠿</span>
                         <a class="task-title-link" [routerLink]="['/tasks', t.task.id, 'edit']" [attr.title]="t.task.title">{{
                           t.task.title
                         }}</a>
@@ -169,10 +166,10 @@ import { TextePipe } from '../core/textes';
                       <p class="task-card-description" [attr.title]="t.task.description || null">{{ t.task.description }}</p>
                       <div class="task-card-follow-up">
                         @if (t.task.startDate) {
-                          <span [attr.title]="'Date prévue · ' + date(t.task.startDate)">Date prévue · {{ date(t.task.startDate) }}</span>
+                          <span [attr.title]="'Date prévue · ' + date(t.task.startDate)">{{ 'libelle.site.tasks-board.date-prevue' | texte }} {{ date(t.task.startDate) }}</span>
                         }
-                        <p><strong>Prévu</strong> {{ t.task.plannedHours | hours }}</p>
-                        <p><strong>Consommé</strong> {{ t.task.spentHours | hours }}</p>
+                        <p><strong>{{ 'libelle.commun.prevu-2' | texte }}</strong> {{ t.task.plannedHours | hours }}</p>
+                        <p><strong>{{ 'libelle.commun.consomme' | texte }}</strong> {{ t.task.spentHours | hours }}</p>
                       </div>
                       <div class="task-card-meta">
                         @if (t.task.projectId) {
@@ -184,7 +181,7 @@ import { TextePipe } from '../core/textes';
                             >{{ t.projectTitle }} ↗</a
                           >
                         } @else {
-                          <span>Sans projet</span>
+                          <span>{{ 'libelle.site.tasks-board.sans-projet' | texte }}</span>
                         }
                         <span
                           class="due-date"
@@ -197,7 +194,7 @@ import { TextePipe } from '../core/textes';
                         }
                       </div>
                       <label class="status-change"
-                        >Déplacer vers
+                        >{{ 'libelle.site.tasks-board.deplacer-vers' | texte }}
                         <select [disabled]="pending().has(t.task.id)" (change)="changeStatus(t, $any($event.target).value)">
                           @for (c of columns; track c.id) {
                             <option [value]="c.id" [selected]="c.id === t.task.status">{{ c.label }}</option>
@@ -208,19 +205,19 @@ import { TextePipe } from '../core/textes';
                         t.task.projectId ? 'Modifier la tâche' : 'Modifier et rattacher'
                       }}</a>
                       @if (pending().has(t.task.id)) {
-                        <small class="field-hint" role="status">Enregistrement…</small>
+                        <small class="field-hint" role="status">{{ 'libelle.site.tasks-board.enregistrement' | texte }}</small>
                       }
                     </article>
                   } @empty {
-                    <div class="board-empty">Aucune tâche ici</div>
+                    <div class="board-empty">{{ 'libelle.site.tasks-board.aucune-tache-ici' | texte }}</div>
                   }
                 </div>
               </div>
             }
           </section>
         }
-        <nav class="board-nav" aria-label="Changer de section">
-          <a routerLink="/projects" class="text-link">Parcourir les projets <span aria-hidden="true">↗</span></a>
+        <nav class="board-nav" [attr.aria-label]="'libelle.commun.changer-de-section' | texte">
+          <a routerLink="/projects" class="text-link">{{ 'libelle.site.tasks-board.parcourir-les-projets' | texte }} <span aria-hidden="true">↗</span></a>
         </nav>
       </div>
     </div>
