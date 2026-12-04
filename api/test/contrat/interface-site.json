@@ -144,6 +144,7 @@
         "key: string",
         "label: string",
         "labelParameter: { key: string; revision: number; origin: string; updatedAt: string | null; } | null",
+        "ligne?: { cle: string; label: string; objet: string | null; } | undefined",
         "module: string",
         "occurrences: number",
         "parameter: { key: string; revision: number; origin: string; updatedAt: string | null; history: ParameterHistoryEntry[]; } | null",
@@ -153,6 +154,8 @@
         "reusedBy: { key: string; label: string; }[]",
         "sorte?: \"formule\" | \"agregat\" | undefined",
         "source: \"donnees\" | \"chiffres\"",
+        "sourceParameter?: { key: string; revision: number; origin: string; updatedAt: string | null; value: string; defaultValue: string; } | null | undefined",
+        "sources?: { cle: string; label: string; references: string[]; }[] | undefined",
         "unit: MetricUnit",
         "usages: { page: string; label: string; }[]"
       ]

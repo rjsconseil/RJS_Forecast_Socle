@@ -523,6 +523,12 @@ export interface CalculDeBase extends Omit<MetricDefinitionRow, 'parameter'> {
   champs?: string[];
   /** Agrégat : sa règle d'origine écrite en clair. */
   regle?: string;
+  /** Agrégat : la forme de ligne lue (source des lignes) ; `objet` null quand elle est propre à l'agrégat. */
+  ligne?: { cle: string; label: string; objet: string | null };
+  /** Agrégat : les sources possibles (formes qui lisent le même objet, celle d'origine en premier). */
+  sources?: { cle: string; label: string; references: string[] }[];
+  /** Agrégat : le paramètre de choix de la source (null s'il n'y a qu'une source possible). */
+  sourceParameter?: { key: string; revision: number; origin: string; updatedAt: string | null; value: string; defaultValue: string } | null;
   usages: { page: string; label: string }[];
   reusedBy: { key: string; label: string }[];
   /** Nom renommable (chiffres de la période) ; null pour un calcul du serveur. */

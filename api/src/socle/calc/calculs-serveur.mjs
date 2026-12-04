@@ -13,6 +13,10 @@
 //     paramètre administré `calcul.<clé>` : la règle d'un agrégat se modifie donc depuis Réglages, avec un aperçu sur
 //     une ligne d'exemple. `regle` garde la règle d'origine écrite en clair.
 //
+// Source des lignes : chaque forme de ligne a un nom (`cle`), un libellé et l'objet qu'elle lit (ligne de budget,
+// bilan de cycle, projet…). Quand plusieurs formes lisent le même objet, la source d'un agrégat se choisit parmi
+// elles depuis Réglages (paramètre administré `calcul-source.<clé>`), sans toucher au code qui passe les lignes.
+//
 // Tables vivantes, comme les listes système : les formules en vigueur sont relues quand le réglage change (une
 // comparaison de révisions à chaque lecture de l'état), donc aucun état à passer au code qui calcule.
 import { fail } from '../errors.mjs';
@@ -20,11 +24,15 @@ import { evaluate, parseFormula, referencesOf, substitute } from './formula.mjs'
 import { nombre } from '../format-chiffres.mjs';
 
 export const CALCUL_PARAM_PREFIX = 'calcul.';
+/** Source des lignes d'un agrégat (forme de ligne choisie parmi celles qui lisent le même objet). */
+export const CALCUL_SOURCE_PREFIX = 'calcul-source.';
 
 /** Familles des calculs du serveur, dans l'ordre de la page. */
 export const FAMILLES_CALCULS = ['Budget', 'Patrimoine', 'Mes projets', 'Cycle', 'Applications autonomes'];
 
 const CALCULS = new Map();
+/** Formes de ligne déclarées, par nom (`cle`). */
+const FORMES = new Map();
 /** Formule en vigueur et son arbre, par clé (tables vivantes). */
 const EN_VIGUEUR = new Map();
 
@@ -65,11 +73,32 @@ export function declarerCalculDApplication(def) {
 
 /**
  * Forme d'une ligne lue par des agrégats : `entrees` { nom: { label, exemple } } (les noms admis dans leur formule) et
- * `lire(ligne)` → { nom: nombre | booléen | null }. Un booléen compte 1 ou 0 dans la formule.
+ * `lire(ligne)` → { nom: nombre | booléen | null }. Un booléen compte 1 ou 0 dans la formule. `meta` { cle, label,
+ * objet } : une forme nommée est déclarée une fois ; les formes du même `objet` sont les sources possibles des
+ * agrégats qui lisent cet objet. Sans nom, la forme est nommée par l'agrégat qui la déclare (seule source possible).
  */
-export function formeDeLigne(entrees, lire) {
-  return { entrees, lire };
+export function formeDeLigne(entrees, lire, meta = {}) {
+  const f = { entrees, lire, cle: meta.cle ?? null, label: meta.label ?? null, objet: meta.objet ?? null };
+  if (f.cle) enregistrerForme(f);
+  return f;
 }
+
+function enregistrerForme(f) {
+  if (!/^[a-z][A-Za-z0-9.-]*$/.test(f.cle)) throw new Error(`Forme de ligne : nom invalide (${f.cle}).`);
+  if (FORMES.has(f.cle) && FORMES.get(f.cle) !== f) throw new Error(`Forme de ligne déjà déclarée : ${f.cle}`);
+  if (!f.label || !f.objet) throw new Error(`Forme de ligne ${f.cle} : libellé et objet attendus.`);
+  FORMES.set(f.cle, f);
+}
+
+/** Les formes qui lisent le même objet que la forme d'origine de l'agrégat (elle comprise, en premier). */
+export function sourcesPossibles(key) {
+  const d = definition(key, 'agregat');
+  const origine = FORMES.get(d.forme);
+  return [origine, ...[...FORMES.values()].filter((f) => f !== origine && f.objet === origine.objet)];
+}
+
+/** La forme en vigueur d'un agrégat (sa source des lignes). */
+export const sourceEnVigueur = (key) => FORMES.get(EN_VIGUEUR.get(key)?.forme ?? definition(key, 'agregat').forme);
 
 /**
  * Déclare un agrégat : la somme, sur les lignes lues, de `formule` évaluée sur chaque ligne lue selon `ligne` (une
@@ -78,12 +107,17 @@ export function formeDeLigne(entrees, lire) {
 export function declarerAgregat(def) {
   verifierCommun(def);
   if (!def.ligne?.entrees || typeof def.ligne.lire !== 'function' || !def.formule || !def.regle) throw new Error(`Agrégat ${def.key} : forme de ligne, formule et règle attendues.`);
+  if (!def.ligne.cle) {
+    const [premiere] = Object.values(def.ligne.entrees);
+    Object.assign(def.ligne, { cle: def.key, label: premiere?.label ?? def.label, objet: `agregat:${def.key}` });
+    enregistrerForme(def.ligne);
+  }
   const entrees = def.ligne.entrees;
   const ast = parseFormula(def.formule);
   for (const r of referencesOf(ast)) if (!Object.hasOwn(entrees, r)) throw new Error(`Agrégat ${def.key} : valeur de ligne inconnue « ${r} ».`);
-  const d = { sorte: 'agregat', unite: 'EUR', decimales: 0, champs: [], ...def, entrees };
+  const d = { sorte: 'agregat', unite: 'EUR', decimales: 0, champs: [], ...def, entrees, forme: def.ligne.cle };
   CALCULS.set(def.key, d);
-  EN_VIGUEUR.set(def.key, { formule: def.formule, ast });
+  EN_VIGUEUR.set(def.key, { formule: def.formule, ast, forme: d.forme });
   return d;
 }
 
@@ -118,9 +152,10 @@ export function calcul(key, valeurs = {}) {
 export function agregat(key, lignes) {
   const d = definition(key, 'agregat');
   const { ast } = EN_VIGUEUR.get(key);
+  const forme = sourceEnVigueur(key);
   let total = 0;
   for (const l of lignes ?? []) {
-    const valeurs = d.ligne.lire(l);
+    const valeurs = forme.lire(l);
     const v = evaluate(ast, (name) => nombreDeLigne(valeurs[name]));
     total += v ?? 0;
   }
@@ -130,13 +165,18 @@ export function agregat(key, lignes) {
 export const calculsDeclares = () => [...CALCULS.values()];
 export const estCalculServeur = (key) => CALCULS.has(key);
 
-function validateur(d) {
-  return (value) => {
-    const refs = referencesOf(parseFormula(value));
-    for (const r of refs) {
-      if (!Object.hasOwn(d.entrees, r)) fail('FORMULA_INVALID', `Référence inconnue : ${r}. Entrées admises : ${Object.keys(d.entrees).join(', ')}.`, { reference: r, known: Object.keys(d.entrees) });
-    }
-  };
+/** Les entrées admises dans la formule : celles du calcul, ou celles de la source des lignes en vigueur. */
+const entreesDe = (d, forme = null) => (d.sorte === 'agregat' ? (forme ?? sourceEnVigueur(d.key)).entrees : d.entrees);
+
+function verifierReferences(formule, entrees, autre = '') {
+  for (const r of referencesOf(parseFormula(formule))) {
+    if (!Object.hasOwn(entrees, r)) fail('FORMULA_INVALID', `Référence inconnue : ${r}. Entrées admises${autre} : ${Object.keys(entrees).join(', ')}.`, { reference: r, known: Object.keys(entrees) });
+  }
+}
+
+/** `formeDe(state)` : la source des lignes réglée dans l'état écrit (null : celle en vigueur). */
+function validateur(d, formeDe = () => null) {
+  return (value, state) => verifierReferences(value, entreesDe(d, state ? formeDe(state) : null));
 }
 
 /** Nom affiché d'un calcul du serveur : paramètre administré `metric-label.<clé>`, comme une métrique du moteur. */
@@ -145,6 +185,27 @@ export const CALCUL_LABEL_PREFIX = 'metric-label.';
 /** Chaque calcul (à formule ou agrégat) devient un paramètre administré `calcul.<clé>` ; chaque calcul a son nom réglable. */
 export function registerCalculsServeur(parameters) {
   for (const d of CALCULS.values()) {
+    const choix = d.sorte === 'agregat' ? sourcesPossibles(d.key) : [];
+    const sourceKey = CALCUL_SOURCE_PREFIX + d.key;
+    const formeDe = (state) => (parameters.defs.has(sourceKey) ? FORMES.get(parameters.value(state, sourceKey)) ?? null : null);
+    if (choix.length > 1) {
+      parameters.register({
+        key: sourceKey,
+        module: 'administration',
+        group: `Calcul du serveur · ${d.famille}`,
+        label: `Source des lignes : ${d.label}`,
+        description: `Forme de ligne lue par l’agrégat ${d.key}, au choix parmi celles qui lisent le même objet : ${choix.map((f) => `« ${f.label} »`).join(', ')}.`,
+        type: 'text',
+        default: d.forme,
+        choices: choix.map((f) => f.cle),
+        validate: (value, state) => {
+          const f = choix.find((x) => x.cle === value);
+          if (!f) fail('VALIDATION', `Source inconnue : ${value}. Sources possibles : ${choix.map((x) => x.cle).join(', ')}.`, { key: sourceKey });
+          const formule = state && parameters.defs.has(CALCUL_PARAM_PREFIX + d.key) ? parameters.value(state, CALCUL_PARAM_PREFIX + d.key) : EN_VIGUEUR.get(d.key).formule;
+          verifierReferences(formule, f.entrees, ` par la source « ${f.label} » (modifiez d’abord la formule par ligne)`);
+        },
+      });
+    }
     parameters.register({
       key: CALCUL_LABEL_PREFIX + d.key,
       module: 'administration',
@@ -163,7 +224,7 @@ export function registerCalculsServeur(parameters) {
       type: 'formula',
       unit: d.unite,
       default: d.formule,
-      validate: validateur(d),
+      validate: validateur(d, formeDe),
     });
   }
 }
@@ -172,15 +233,21 @@ let signature = null;
 /** Aligne les formules en vigueur sur les réglages de l'état lu (sans travail tant qu'aucune révision ne change). */
 export function synchroniserCalculs(parameters, state) {
   const formules = calculsDeclares().filter((d) => parameters.defs.has(CALCUL_PARAM_PREFIX + d.key));
-  const s = formules.map((d) => `${d.key}:${state.parameters?.[CALCUL_PARAM_PREFIX + d.key]?.revision ?? 0}`).join('|');
+  const rev = (k) => state.parameters?.[k]?.revision ?? 0;
+  const s = formules.map((d) => `${d.key}:${rev(CALCUL_PARAM_PREFIX + d.key)}:${rev(CALCUL_SOURCE_PREFIX + d.key)}`).join('|');
   if (s === signature) return;
   signature = s;
   for (const d of formules) {
     const formule = parameters.value(state, CALCUL_PARAM_PREFIX + d.key);
+    const choisie = d.sorte === 'agregat' && parameters.defs.has(CALCUL_SOURCE_PREFIX + d.key) ? parameters.value(state, CALCUL_SOURCE_PREFIX + d.key) : null;
+    const forme = d.sorte === 'agregat' ? (FORMES.has(choisie) ? choisie : d.forme) : undefined;
     try {
-      EN_VIGUEUR.set(d.key, { formule, ast: parseFormula(formule) });
+      const ast = parseFormula(formule);
+      // Une formule qui n'emploie pas les valeurs de sa source reprend, avec elle, la règle d'origine.
+      if (forme) verifierReferences(formule, FORMES.get(forme).entrees);
+      EN_VIGUEUR.set(d.key, { formule, ast, forme });
     } catch {
-      EN_VIGUEUR.set(d.key, { formule: d.formule, ast: parseFormula(d.formule) });
+      EN_VIGUEUR.set(d.key, { formule: d.formule, ast: parseFormula(d.formule), ...(d.sorte === 'agregat' ? { forme: d.forme } : {}) });
     }
   }
 }
@@ -199,7 +266,7 @@ export function formulesDuSite(parameters, state) {
 /** Remet les formules d'origine (nouveau socle, tests). */
 export function reinitialiserCalculs() {
   signature = null;
-  for (const d of CALCULS.values()) EN_VIGUEUR.set(d.key, { formule: d.formule, ast: parseFormula(d.formule) });
+  for (const d of CALCULS.values()) EN_VIGUEUR.set(d.key, { formule: d.formule, ast: parseFormula(d.formule), ...(d.sorte === 'agregat' ? { forme: d.forme } : {}) });
 }
 
 const fmt = (v) => (v === null ? 'inconnu' : nombre(v, 2));
@@ -213,12 +280,13 @@ export function exempleDe(key, formule = null) {
   const f = formule ?? EN_VIGUEUR.get(key).formule;
   const ast = parseFormula(f);
   if (formule) validateur(d)(formule);
+  const entrees = entreesDe(d);
   // Les exemples sont écrits en euros (le code calcule en centimes : même formule, au centime près).
   const decimales = d.unite === 'EUR' ? 2 : d.decimales ?? 4;
-  const valeurOf = (n) => d.entrees[n]?.exemple ?? null;
+  const valeurOf = (n) => entrees[n]?.exemple ?? null;
   const raw = evaluate(ast, valeurOf);
   const value = raw === null ? null : arrondir(raw, decimales);
-  const inputs = Object.entries(d.entrees).map(([name, e]) => ({ name, type: 'variable', label: e.label, unit: e.unite ?? d.unite, module: 'administration', description: 'Valeur d’exemple', value: e.exemple ?? null, status: e.exemple === null || e.exemple === undefined ? 'unavailable' : 'ok', note: 'Exemple', sources: [] }));
+  const inputs = Object.entries(entrees).map(([name, e]) => ({ name, type: 'variable', label: e.label, unit: e.unite ?? d.unite, module: 'administration', description: 'Valeur d’exemple', value: e.exemple ?? null, status: e.exemple === null || e.exemple === undefined ? 'unavailable' : 'ok', note: 'Exemple', sources: [] }));
   const ligne = d.sorte === 'agregat' ? 'Pour une ligne d’exemple (l’agrégat additionne ce résultat sur toutes les lignes lues) : ' : '';
   return { key, label: d.label, unit: d.unite, decimals: decimales, description: d.description, module: 'administration', value, status: value === null ? 'unavailable' : 'ok',
     unavailableReason: value === null ? 'Calcul impossible sur l’exemple.' : null, formula: f,

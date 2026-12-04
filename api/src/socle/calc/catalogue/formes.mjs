@@ -19,39 +19,42 @@ export const LIGNE_DE_BUDGET = formeDeLigne({
 }, (l) => ({
   montantPrevu: l.plannedCents, montantRegle: l.realizedCents, estEntree: l.direction === 'income', estRegle: !!l.settled,
   estOuvert: OUVERTS.includes(l.status), estNonRealise: l.status === 'unrealized', estSpeciale: !!l.special,
-}));
+}), { cle: 'ligneDeBudget', label: 'Ligne de budget (prévu, réglé, état)', objet: 'ligne de budget' });
 
 /** Un mouvement attendu : { amountCents } signé (positif : entrée, négatif : sortie). */
-export const MOUVEMENT_SIGNE = formeDeLigne({ montant: e('Montant signé (+ entrée, − sortie)', -80) }, (x) => ({ montant: x.amountCents }));
+export const MOUVEMENT_SIGNE = formeDeLigne({ montant: e('Montant signé (+ entrée, − sortie)', -80) }, (x) => ({ montant: x.amountCents }), { cle: 'mouvementSigne', label: 'Mouvement signé', objet: 'mouvement attendu' });
 
-/** Une ligne réduite à un seul montant, lu par `lire`. */
-export const montantSeul = (label, lire, exemple = 100) => formeDeLigne({ montant: e(label, exemple) }, (x) => ({ montant: lire(x) }));
+/**
+ * Une ligne réduite à un seul montant, lu par `lire`. `meta` { cle, objet } : nommée, elle devient une source possible
+ * des autres agrégats qui lisent le même objet (par exemple les trois montants d'un bilan de cycle).
+ */
+export const montantSeul = (label, lire, exemple = 100, meta = {}) => formeDeLigne({ montant: e(label, exemple) }, (x) => ({ montant: lire(x) }), meta.cle ? { label, ...meta } : {});
 
 /** Une dépense de projet selon sa source de financement : { paidCents, fundingSource }. */
 export const DEPENSE_FINANCEE = formeDeLigne({
   depense: e('Dépense de la période', 250),
   financeParLeCycle: oui('Projet financé par le cycle'),
   financeParLePatrimoine: oui('Projet financé par le patrimoine'),
-}, (p) => ({ depense: p.paidCents, financeParLeCycle: p.fundingSource === 'cycle', financeParLePatrimoine: p.fundingSource === 'patrimoine' }));
+}, (p) => ({ depense: p.paidCents, financeParLeCycle: p.fundingSource === 'cycle', financeParLePatrimoine: p.fundingSource === 'patrimoine' }), { cle: 'depenseFinancee', label: 'Dépense selon la source de financement', objet: 'dépense de projet' });
 
 /** Un dépassement de projet : { amountCents, status }. */
 export const DEPASSEMENT = formeDeLigne({
   montant: e('Montant du dépassement', 300),
   estAccorde: oui('Dépassement accordé'),
   estFacture: oui('Dépassement facturé'),
-}, (x) => ({ montant: x.amountCents, estAccorde: x.status === 'approved', estFacture: x.status === 'billed' }));
+}, (x) => ({ montant: x.amountCents, estAccorde: x.status === 'approved', estFacture: x.status === 'billed' }), { cle: 'depassement', label: 'Dépassement de projet', objet: 'dépassement de projet' });
 
 /** Une ligne réglée d'un projet : { direction, realizedCents }. */
 export const REGLEMENT_DE_PROJET = formeDeLigne({
   montantRegle: e('Montant réglé', 90),
   estEntree: oui('Ligne d’entrée (1) ou de charge (0)'),
-}, (l) => ({ montantRegle: l.realizedCents, estEntree: l.direction === 'income' }));
+}, (l) => ({ montantRegle: l.realizedCents, estEntree: l.direction === 'income' }), { cle: 'reglementDeProjet', label: 'Ligne réglée (entrée ou charge)', objet: 'ligne de budget' });
 
 /** Une tâche : { spentHours }. */
-export const TEMPS_DE_TACHE = formeDeLigne({ heures: e('Heures passées', 2.5, 'h') }, (t) => ({ heures: t.spentHours ?? 0 }));
+export const TEMPS_DE_TACHE = formeDeLigne({ heures: e('Heures passées', 2.5, 'h') }, (t) => ({ heures: t.spentHours ?? 0 }), { cle: 'tempsDeTache', label: 'Temps passé sur une tâche', objet: 'tâche' });
 
 /** Le réglé d'un projet sur un cycle : { paidCents, status }. */
 export const REGLE_PAR_CYCLE = formeDeLigne({
   regle: e('Réglé sur ce cycle', 150),
   estClos: oui('Cycle à l’état « clôturé »'),
-}, (c) => ({ regle: c.paidCents, estClos: c.status === 'closed' }));
+}, (c) => ({ regle: c.paidCents, estClos: c.status === 'closed' }), { cle: 'regleParCycle', label: 'Réglé d’un projet sur un cycle', objet: 'réglé d’un projet par cycle' });

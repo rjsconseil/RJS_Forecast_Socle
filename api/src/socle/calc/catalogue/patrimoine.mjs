@@ -64,13 +64,13 @@ declarerCalcul({ key: 'patrimoine.progression', famille: F, label: 'Part du patr
   entrees: { stock: e('Patrimoine', 12250), objectif: e('Patrimoine visé', 50000) }, formule: 'pourcentage(stock, objectif)' });
 declarerAgregat({ key: 'patrimoine.verseDesCyclesClos', famille: F, label: 'Versé au patrimoine', champs: ['capitalizedCents'],
   description: 'Résultats versés au patrimoine par les cycles clos.',
-  regle: 'Somme des résultats versés par les cycles clos.', ligne: montantSeul('Résultat versé par le cycle clos', (x) => x.patrimoine.capitalizedCents ?? 0), formule: 'montant' });
+  regle: 'Somme des résultats versés par les cycles clos.', ligne: montantSeul('Résultat versé par le cycle clos', (x) => x.patrimoine.capitalizedCents ?? 0, 100, { cle: 'bilan.verse', objet: 'bilan de cycle' }), formule: 'montant' });
 declarerAgregat({ key: 'patrimoine.projetsDesCyclesClos', famille: F, label: 'Projets clos', champs: ['projectsClosedCents'],
   description: 'Dépenses des projets financés par les cycles déjà clos : ce qu’elles ont retenu du patrimoine.',
-  regle: 'Somme des dépenses des projets financés par le cycle, sur les cycles clos.', ligne: montantSeul('Dépenses des projets financés par le cycle', (x) => x.patrimoine.projectsCents ?? 0), formule: 'montant' });
+  regle: 'Somme des dépenses des projets financés par le cycle, sur les cycles clos.', ligne: montantSeul('Dépenses des projets financés par le cycle', (x) => x.patrimoine.projectsCents ?? 0, 100, { cle: 'bilan.projets', objet: 'bilan de cycle' }), formule: 'montant' });
 declarerAgregat({ key: 'patrimoine.preleveDesBilans', famille: F, label: 'Prélevé par les projets (toutes périodes)', champs: ['withdrawnCents'],
   description: 'Dépenses des projets financés par le patrimoine, sur toutes les périodes lues.',
-  regle: 'Somme des montants prélevés par les projets dans chaque bilan.', ligne: montantSeul('Montant prélevé par les projets', (x) => x.patrimoine.withdrawnCents ?? 0), formule: 'montant' });
+  regle: 'Somme des montants prélevés par les projets dans chaque bilan.', ligne: montantSeul('Montant prélevé par les projets', (x) => x.patrimoine.withdrawnCents ?? 0, 100, { cle: 'bilan.preleve', objet: 'bilan de cycle' }), formule: 'montant' });
 declarerCalcul({ key: 'patrimoine.retenuParLesProjets', famille: F, label: 'Retenu et prélevé sur le patrimoine', champs: ['projectsRetainedCents'],
   description: 'Ce que les projets de la vie ont coûté au patrimoine : dépenses passées par les cycles clos et prélèvements hors cycle.',
   entrees: { projetsClos: e('Projets clos', 1500), preleve: e('Prélevé par les projets', 600) }, formule: 'projetsClos + preleve' });
