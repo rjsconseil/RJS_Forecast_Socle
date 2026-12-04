@@ -164,6 +164,17 @@ export function synchroniserCalculs(parameters, state) {
   }
 }
 
+/**
+ * Les formules en vigueur des calculs à formule, pour le site (GET /api/reglages/calculs) : le site les évalue avec le
+ * même langage (web core/calculs-du-site.ts) pour les chiffres qu'il calcule pendant une saisie ou sur ses lignes.
+ */
+export function formulesDuSite(parameters, state) {
+  synchroniserCalculs(parameters, state);
+  return calculsDeclares()
+    .filter((d) => d.sorte === 'formule')
+    .map((d) => ({ key: d.key, formule: EN_VIGUEUR.get(d.key).formule, decimales: d.decimales, unite: d.unite, entrees: Object.keys(d.entrees) }));
+}
+
 /** Remet les formules d'origine (nouveau socle, tests). */
 export function reinitialiserCalculs() {
   signature = null;

@@ -6,7 +6,7 @@ import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../socle/calc/
 import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metrics.mjs';
 import '../../socle/calc/catalogue/index.mjs';
 import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../socle/calc/champs.mjs';
-import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, calculsDeclares, estCalculServeur, exempleDe, registerCalculsServeur, reinitialiserCalculs, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
+import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
 import { formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
 import { registerSeuils, seuilsOf } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
@@ -294,6 +294,8 @@ export default {
       seuils: (ctx) => seuilsOf(parameters, socle.stateOf(ctx)),
       vocabulaire: (ctx) => vocabulaireOf(parameters, socle.stateOf(ctx)),
       listesSysteme: (ctx) => listesSystemeOf(parameters, socle.stateOf(ctx)),
+      /** Formules en vigueur des calculs du serveur, que le site évalue lui-même (saisies, lignes affichées). */
+      calculsDuSite: (ctx) => ({ calculs: formulesDuSite(parameters, socle.stateOf(ctx)) }),
 
       /** Formats des chiffres pour tout le site (Réglage du site › Formats). Lecture ouverte : le site les lit au démarrage. */
       formats: (ctx) => formatsOf(parameters, socle.stateOf(ctx)),
@@ -373,6 +375,7 @@ export default {
       ['GET', '/api/reglages/seuils', ({ ctx }) => s.seuils(ctx)],
       ['GET', '/api/reglages/vocabulaire', ({ ctx }) => s.vocabulaire(ctx)],
       ['GET', '/api/reglages/listes', ({ ctx }) => s.listesSysteme(ctx)],
+      ['GET', '/api/reglages/calculs', ({ ctx }) => s.calculsDuSite(ctx)],
       // Formats et noms des chiffres : lus au démarrage du site par tout profil connecté (pas seulement l'administration).
       ['GET', '/api/reglages/formats', ({ ctx }) => s.formats(ctx)],
       ['GET', '/api/reglages/noms-des-chiffres', ({ ctx }) => s.metricLabels(ctx)],

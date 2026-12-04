@@ -220,6 +220,11 @@ export function eurosAbreges(value: number): string {
   return `${formatNumber(value, 0)} €`;
 }
 
+/** Montant saisi en euros → centimes (au centime près), la seule conversion des saisies du site. */
+export function enCentimes(euros: number): number {
+  return Math.round(euros * 100);
+}
+
 /** Saisie d'un montant en euros (virgule acceptée) → nombre, null si vide, 'invalid' sinon. */
 export function parseAmount(raw: string | number | null | undefined): number | null | 'invalid' {
   if (raw === null || raw === undefined) return null;

@@ -44,7 +44,7 @@ export function astraBridges(part: AstraPartKey, d: BpmLifeManagement): AstraBri
       note: `Réglé en ${period}`, link: 'mouvements', state: 'neutral',
     },
     {
-      to: 'patrimoine', label: 'Pris sur le patrimoine', valueCents: fromWealth.reduce((s, p) => s + p.paidCents, 0),
+      to: 'patrimoine', label: 'Pris sur le patrimoine', valueCents: d.projects.paidFromWealthCents ?? 0,
       note: fromWealth.length ? count(fromWealth.length, 'projet hors cycle', 'projets hors cycle') : 'Aucun projet hors cycle',
       link: 'patrimoine', state: 'neutral',
     },

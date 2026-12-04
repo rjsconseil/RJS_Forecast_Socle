@@ -6,7 +6,7 @@
 // + - * / , parenthèses, comparaisons (> < >= <= == !=) et fonctions :
 //   min(a, b, …)  max(a, b, …)  abs(x)  arrondi(x, n)  arrondiSup(x)  si(condition, alors, sinon)
 //   siInconnu(x, valeur)  pourcentage(part, total)  inconnu() (valeur inconnue, ex. dans si(…))
-//   puissance(x, n)
+//   puissance(x, n)  arrondiInf(x)
 import { fail } from '../errors.mjs';
 
 const FUNCTIONS = {
@@ -15,6 +15,7 @@ const FUNCTIONS = {
   abs: { arity: [1, 1], fn: (x) => Math.abs(x) },
   arrondi: { arity: [1, 2], fn: (x, n = 0) => Math.round(x * 10 ** n) / 10 ** n },
   arrondiSup: { arity: [1, 1], fn: (x) => Math.ceil(x) },
+  arrondiInf: { arity: [1, 1], fn: (x) => Math.floor(x) },
   inconnu: { arity: [0, 0], fn: () => null },
   puissance: { arity: [2, 2], fn: (x, n) => x ** n },
   pourcentage: { arity: [2, 2], fn: (p, t) => (t === 0 ? null : (p / t) * 100) },

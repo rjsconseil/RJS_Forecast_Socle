@@ -4,8 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { ApiError, toApiError } from '../../core/api.service';
 import { BpmApi } from '../data/bpm-api.service';
-import { cents, CentsPipe, parseAmount, ShortDatePipe, signedCents } from '../../core/format';
+import { cents, CentsPipe, parseAmount, ShortDatePipe, signedCents, enCentimes } from '../../core/format';
 import { bpmLoader, BpmProgress, BpmRefresh, BpmState } from '../ui';
+import { calcul } from '../../core/calculs-du-site';
 
 /**
  * Panneau « Directives » : épargne nécessaire, provisions indicatives, plafond, disponible et
@@ -186,7 +187,7 @@ export class BpmActSurplus {
   protected perPeriod = computed(() => {
     const t = parseAmount(this.target());
     const n = Number(this.periods());
-    return typeof t === 'number' && t > 0 && Number.isInteger(n) && n > 0 ? Math.ceil((Math.round(t * 100)) / n) : null;
+    return typeof t === 'number' && t > 0 && Number.isInteger(n) && n > 0 ? calcul('budget.provisionParPeriode', { objectif: enCentimes(t), periodes: n }) : null;
   });
 
   constructor() {

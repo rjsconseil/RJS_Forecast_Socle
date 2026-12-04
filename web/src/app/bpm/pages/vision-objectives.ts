@@ -9,6 +9,7 @@ import { BpmDirectives, BpmSummary, SetupProfile, Vision } from '../data/bpm-mod
 import { CentsPipe, PercentPipe, SignedCentsPipe, parseAmount, signedCents } from '../../core/format';
 import { BpmDrafts } from '../ui/drafts';
 import { BpmProgress, BpmRefresh, BpmState, Loader } from '../ui';
+import { calcul } from '../../core/calculs-du-site';
 
 /** Nombre saisi (virgule acceptée) : null si vide, NaN si invalide. */
 export function num(raw: string): number | null {
@@ -193,12 +194,12 @@ export class BpmVisionObjectives {
   protected stockAfter = computed(() => this.fig('bpm.patrimoineFinPeriode')?.valueCents ?? null);
   /** Écart signé objectif − stock enregistré : positif = manque, négatif = dépassement. */
   protected capGap = computed(() => (this.objective() === null || this.stock() === null ? null : this.objective()! - this.stock()!));
-  protected capGapAbs = computed(() => Math.abs(this.capGap() ?? 0));
+  protected capGapAbs = computed(() => calcul('patrimoine.ecartAuPatrimoineVise', { objectif: this.objective(), stock: this.stock() }) ?? 0);
   protected capReason = computed(() => (this.objective() === null ? 'Objectif de stock non défini.' : this.stock() === null ? 'Stock à renseigner.' : null));
   protected wealthPercent = computed(() => {
     const s = this.stock();
     const o = this.objective();
-    return s === null || !o ? null : Math.round((s / o) * 1000) / 10;
+    return s === null || !o ? null : calcul('patrimoine.progression', { stock: s, objectif: o });
   });
 
   // ---------- formulaire de l'objectif d'excédent ----------

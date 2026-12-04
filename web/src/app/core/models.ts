@@ -559,7 +559,7 @@ export interface EcranControle {
 export interface ChampBrut {
   champ: string;
   nom: string | null;
-  nature: 'registre' | 'serveur' | 'site' | 'saisi' | 'ecran' | 'inconnue';
+  nature: 'registre' | 'serveur' | 'site' | 'saisi' | 'cloture' | 'ecran' | 'inconnue';
   natureLabel: string;
   /** Calculs de base du registre que ce champ reprend. */
   calculs: string[];

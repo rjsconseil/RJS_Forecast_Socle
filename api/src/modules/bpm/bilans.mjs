@@ -294,10 +294,8 @@ export function createBilans(socle, h, reads) {
       const ledger = new Map();
       for (const x of bilans) {
         for (const p of x.projects) {
-          const row = ledger.get(p.budgetId) ?? { budgetId: p.budgetId, coreProjectId: p.coreProjectId, name: p.name, fundingSource: p.fundingSource ?? 'cycle', allocationCents: p.allocationCents, closedCents: 0, provisionalCents: 0, cycles: [] };
+          const row = ledger.get(p.budgetId) ?? { budgetId: p.budgetId, coreProjectId: p.coreProjectId, name: p.name, fundingSource: p.fundingSource ?? 'cycle', allocationCents: p.allocationCents, cycles: [] };
           if (p.paidCents) row.cycles.push({ periodKey: x.period.key, label: x.period.label, paidCents: p.paidCents, status: x.status });
-          if (x.status === 'closed') row.closedCents += p.paidCents;
-          else row.provisionalCents += p.paidCents;
           ledger.set(p.budgetId, row);
         }
       }
@@ -312,7 +310,7 @@ export function createBilans(socle, h, reads) {
           // Les dépenses des projets hors cycle, prélevées sur le patrimoine (toutes périodes lues).
           withdrawnCents: agregat('patrimoine.preleveDesBilans', bilans),
         }),
-        projects: [...ledger.values()].filter((r) => r.cycles.length || r.allocationCents !== null).sort((x, y) => y.closedCents + y.provisionalCents - (x.closedCents + x.provisionalCents)),
+        projects: [...ledger.values()].map((r) => ({ ...r, closedCents: agregat('projets.regleDesCyclesClos', r.cycles), provisionalCents: agregat('projets.regleDesCyclesOuverts', r.cycles) })).filter((r) => r.cycles.length || r.allocationCents !== null).sort((x, y) => y.closedCents + y.provisionalCents - (x.closedCents + x.provisionalCents)),
       };
     },
 

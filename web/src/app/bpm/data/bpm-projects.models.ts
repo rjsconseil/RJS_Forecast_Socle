@@ -113,7 +113,7 @@ export interface LifeFundingRow {
 export interface LifeFunding {
   periods: { key: string; label: string; start: string; end: string; status: string }[];
   rows: LifeFundingRow[];
-  totals: { byPeriod: Record<string, number>; paidCents: number; allocatedCents: number };
+  totals: { byPeriod: Record<string, number>; paidCents: number; allocatedCents: number; approvedOverrunCents: number; billedOverrunCents: number; overrunCents: number };
 }
 
 /** Extension de la variante non standard : accès au projet de vie, au patrimoine, au cycle et aux budgets fils. */

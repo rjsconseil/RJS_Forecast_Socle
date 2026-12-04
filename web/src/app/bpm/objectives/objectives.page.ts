@@ -25,6 +25,7 @@ import { BpmGoalEditor } from '../pages/vision-goal-editor';
 import { BpmVisionObjectives, euroText, num } from '../pages/vision-objectives';
 import { BpmPageFocus, BpmPageResult, BpmPageFrame, BpmRefresh, BpmSeriesChart, BpmState, ChartSeries, bpmLoader } from '../ui';
 import { normalizedSearch, objectiveRows, objectivesView } from './objectives-model';
+import { FigureLabelPipe } from '../../core/figure-labels';
 
 const CADENCES = { weekly: 'semaine', monthly: 'mois', yearly: 'an' };
 
@@ -32,7 +33,7 @@ const CADENCES = { weekly: 'semaine', monthly: 'mois', yearly: 'an' };
 @Component({
   selector: 'bpm-objectives-page',
   providers: [BpmPageContext],
-  imports: [BpmAmount, BpmFinancialOutlookPanel, BpmProjectFlowsPanel,
+  imports: [BpmAmount, FigureLabelPipe, BpmFinancialOutlookPanel, BpmProjectFlowsPanel,
     BpmLifeProjectsLink,
     BpmActSimulation, BpmActDirectives, BpmActSurplus,
     FormsModule,
@@ -152,7 +153,8 @@ export class BpmObjectivesPage {
         : this.sort() === 'gap' ? (b.gapCents ?? -1) - (a.gapCents ?? -1)
         : a.goal.date.localeCompare(b.goal.date)) || a.goal.label.localeCompare(b.goal.label, 'fr'));
   });
-  protected targetTotal = computed(() => this.goals.data() === null ? null : this.goalRows().reduce((n, g) => n + g.goal.targetTodayCents, 0));
+  // Somme des montants visés : agrégat du registre (patrimoine.ciblesDesObjectifs), servi avec la projection.
+  protected goalsTargetTodayCents = computed(() => this.projection.data()?.goalsTargetTodayCents ?? null);
   protected coveredCount = computed(() => this.goalRows().filter(g => g.status === 'funded').length);
   protected coverageAvailable = computed(() => this.projection.data()?.status === 'estimate' && !this.projection.loading() && !this.projection.error() && !!this.goals.data());
   protected attentionCount = computed(() => this.goalRows().filter(g => g.overdue || g.status !== 'funded').length);
