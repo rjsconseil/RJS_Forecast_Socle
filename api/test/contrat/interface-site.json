@@ -1,5 +1,15 @@
 {
   "Grand noyau (platform/grand-noyau.ts)": {
+    "AmbiguiteDuTexte": {
+      "type": [
+        "apres?: string | undefined",
+        "avant: string",
+        "cle: string",
+        "detail?: string | undefined",
+        "raison: \"sens\" | \"genre\" | \"affichage\"",
+        "terme: string"
+      ]
+    },
     "AmountStyle": {
       "type": "AmountStyle"
     },
@@ -862,6 +872,7 @@
     "RjsfTexte": {
       "type": [
         "chiffres: { textes: number; aTrous: number; accords: number; termesEmployes: number; }",
+        "debug: AmbiguiteDuTexte[]",
         "reglages: { key: string; label: string; description: string | null; value: unknown; defaultValue: unknown; revision: number; origin: string; choices?: string[]; choiceLabels?: Record<string, string>; }[]",
         "situations: SituationDeclaree[]",
         "termes: TermeEnVigueur[]",

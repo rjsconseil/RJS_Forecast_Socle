@@ -5,8 +5,10 @@ import assert from 'node:assert/strict';
 import { camille, makeSocle, rejects } from './helpers.mjs';
 import { composer, ecrireTerme, plurielDe, trousDe, cleDeMot } from '../src/socle/rjsf-texte/moteur.mjs';
 import {
-  accord, declarerSituation, DICTIONNAIRE_ORIGINE, phrase, situation, SITUATIONS, terme, TEXTES_ORIGINE, validateTextes,
+  accord, AMBIGUITES, declarerSituation, DICTIONNAIRE_ORIGINE, phrase, situation, SITUATIONS, terme, TEXTES_ORIGINE, validateTextes,
 } from '../src/socle/rjsf-texte/index.mjs';
+import { formesDuDictionnaire, remplacerTermes } from '../../scripts/rjsf-termes.mjs';
+import { readFileSync } from 'node:fs';
 import { declarerTermesEmployes, MOTS_ORIGINE, motsComplets, validateMots } from '../src/socle/vocabulaire.mjs';
 
 const T = {
@@ -19,12 +21,13 @@ const T = {
 };
 
 test('moteur : valeurs, termes et leurs formes, accords, majuscule de début de phrase', () => {
-  assert.equal(composer('{terme:poste|un} de dépenses', {}, T), 'Un poste de dépenses');
+  assert.equal(composer('{Terme:poste|un} de dépenses', {}, T), 'Un poste de dépenses');
+  assert.equal(composer('{terme:poste|un} de dépenses', {}, T), 'un poste de dépenses');
   assert.equal(composer('Sans {terme:poste|les} ni {terme:echeance|le}.', {}, T), 'Sans les postes ni l’échéance.');
-  assert.equal(composer('Fin. {terme:periode|le} suivante', {}, T), 'Fin. La période suivante');
+  assert.equal(composer('Fin. {Terme:periode|le} suivante, {Terme:echeance|le}', {}, T), 'Fin. La période suivante, L’échéance');
   assert.equal(composer('Ajouter {terme:periode|au} cycle, {terme:echeance|du} jour, {terme:poste|du} mois, {terme:echeance|de} demain', {}, T),
     'Ajouter à la période cycle, de l’échéance jour, du poste mois, d’échéance demain');
-  assert.equal(composer('{terme:projet-de-vie|pluriel}, {terme:grand-noyau|pluriel}, {terme:cheval|des}', {}, T), 'Projets de vie, grands noyaux, des chevaux');
+  assert.equal(composer('{Terme:projet-de-vie|pluriel}, {terme:grand-noyau|pluriel}, {terme:cheval|des}', {}, T), 'Projets de vie, grands noyaux, des chevaux');
   for (const [n, attendu] of [[0, '0 plafond dépassé'], [1, '1 plafond dépassé'], [2, '2 plafonds dépassés'], [-3, '-3 plafonds dépassés']]) {
     assert.equal(composer('{n} {accord:n|plafond dépassé|plafonds dépassés}', { n }, T), attendu);
   }
@@ -38,6 +41,29 @@ test('moteur : valeurs, termes et leurs formes, accords, majuscule de début de 
   assert.equal(plurielDe({ mot: 'Jour d’ancrage' }), 'Jours d’ancrage');
   assert.equal(ecrireTerme({ mot: 'CAF', genre: 'f' }, 'le'), 'la CAF');
   assert.equal(cleDeMot('Jour d’ancrage'), 'jour-d-ancrage');
+});
+
+test('mots du dictionnaire en trous : article, nombre, casse gardée, ambiguïtés de genre ; aucun mot en clair au catalogue', () => {
+  const mots = Object.entries(T).map(([cle, m]) => ({ cle, ...m }));
+  const d = formesDuDictionnaire(mots);
+  const r = (x) => remplacerTermes(x, d);
+  assert.equal(r('Le poste et les postes, l’échéance, d’échéance, à la période, aux postes').texte,
+    '{Terme:poste|le} et {terme:poste|les}, {terme:echeance|le}, {terme:echeance|de}, {terme:periode|au}, aux {terme:poste|pluriel}');
+  assert.equal(r('Projets de vie : 2 postes').texte, '{Terme:projet-de-vie|pluriel} : 2 {terme:poste|pluriel}');
+  // Un trou existant n'est pas touché ; un mot en majuscule après un article garde l'article en clair (noté).
+  assert.equal(r('{accord:n|poste|postes} {terme:poste}').texte, '{accord:n|poste|postes} {terme:poste}');
+  const p = r('le Poste de sa période');
+  assert.equal(p.texte, 'le {Terme:poste} de sa {terme:periode}');
+  assert.deepEqual(p.articlesEnClair, [['poste', 'le Poste'], ['periode', 'sa période']]);
+  // L'affichage avec le dictionnaire d'origine est celui d'avant.
+  for (const x of ['Le poste et les postes', 'L’échéance du Grand noyau', 'Sans plafond ni échéances']) {
+    assert.equal(composer(r(x).texte, {}, T), x);
+  }
+  // Tout le catalogue : plus aucun mot du dictionnaire écrit en clair (npm run rjsf:termes -- --verifier).
+  const dico = formesDuDictionnaire(JSON.parse(readFileSync(new URL('../src/socle/rjsf-texte/dictionnaire-du-socle.json', import.meta.url), 'utf8')).mots);
+  const enClair = TEXTES_ORIGINE.filter((t) => remplacerTermes(t.texte, dico).texte !== t.texte).map((t) => t.cle);
+  assert.deepEqual(enClair, [], 'npm run rjsf:termes');
+  assert.ok(AMBIGUITES.length > 0 && AMBIGUITES.every((a) => ['sens', 'genre', 'affichage'].includes(a.raison)));
 });
 
 test('dictionnaire du socle : clés stables, genre, mots anciens complétés, terme employé jamais retiré', () => {
@@ -107,6 +133,8 @@ test('page RJSF Texte Management : chiffres, situations, réglage de l’accord 
   const d = admin.rjsfTexte({});
   assert.equal(d.textesDeLInterface.textes.length, TEXTES_ORIGINE.length);
   assert.equal(d.situations.length, SITUATIONS.length);
+  assert.equal(d.debug.length, AMBIGUITES.length);
+  assert.ok(d.chiffres.termesEmployes >= 28, 'les mots du dictionnaire sont employés par les phrases');
   assert.ok(d.chiffres.accords >= 90);
   assert.equal(d.termes.find((t) => t.cle === 'echeance').formes.le, 'l’échéance');
   const r = d.reglages[0];
@@ -124,5 +152,6 @@ test('page RJSF Texte Management : chiffres, situations, réglage de l’accord 
   await admin.setParameter('vocabulaire.mots', { value: mots, expectedRevision: v.parameters[0].revision });
   admin.rjsfTexte({});
   assert.equal(terme('poste', 'le'), 'la rubrique');
+  assert.ok(TEXTES_ORIGINE.some((t) => /\{[Tt]erme:poste/.test(t.texte) && /Rubrique|rubrique/.test(phrase(t.cle, {}))), 'un texte qui emploie {terme:poste} écrit « rubrique »');
   assert.equal(admin.textes({}).termes.poste.mot, 'Rubrique');
 });

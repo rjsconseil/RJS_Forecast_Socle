@@ -378,6 +378,9 @@
   .astra-rjsf-ton { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--bpm-line); border-radius: 999px; font-size: 11px; color: var(--bpm-muted); }
   .astra-rjsf-cas li[data-ton='alert'] .astra-rjsf-ton { color: var(--bpm-danger); border-color: currentColor; }
   .astra-rjsf-quand { color: var(--bpm-muted); }
+  .astra-rjsf-debug-cas { display: grid; gap: 6px; margin: 0 0 8px; padding-left: 18px; font-size: 13px;
+    q, small { display: block; }
+  }
   .astra-rjsf-en-dur { color: var(--bpm-danger); font-size: 11px; }
   // Listes système : une liste par ligne (ses libellés à la suite) ; en modification, une valeur par ligne, sa clé fixe et l'ordre.
   .astra-listes-systeme { display: grid; gap: 8px;

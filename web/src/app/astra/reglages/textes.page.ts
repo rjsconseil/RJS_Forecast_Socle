@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, toApiError } from '../../core/api.service';
-import { RjsfTexte, TexteDeLInterface } from '../../core/models';
+import { AmbiguiteDuTexte, RjsfTexte, TexteDeLInterface } from '../../core/models';
 import { confierRail } from './reglages-rail';
 import { composerEnVigueur, TextePipe, TextesDuSiteService } from '../../core/rjsf-texte';
 import { reglagesUrl } from '../../platform/reglage-du-site';
 
 export const TEXTES_KEY = 'vocabulaire.textes';
 /** Phrase d'essai proposée à l'ouverture : un accord, un terme accordé et un terme avec son article. */
-export const ESSAI_D_ORIGINE = '{nombre} {terme:poste|#nombre} sans {terme:plafond}. {terme:echeance|le} suivante attend {terme:accord|un}.';
+export const ESSAI_D_ORIGINE = '{nombre} {terme:poste|#nombre} sans {terme:plafond}. {Terme:echeance|le} suivante attend {terme:accord|un}.';
 
 const plie = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
@@ -17,6 +17,20 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
   const q = plie(recherche);
   const garde = (x: TexteDeLInterface) => !q || plie(`${x.cle} ${x.texte} ${x.origine}`).includes(q);
   return familles.map((famille) => ({ famille, textes: textes.filter((x) => x.famille === famille && garde(x)) })).filter((f) => f.textes.length);
+}
+
+/** Les raisons d'une ambiguïté, dans l'ordre de la section Débug. */
+const RAISONS: readonly AmbiguiteDuTexte['raison'][] = ['affichage', 'genre', 'sens'];
+
+/** Les ambiguïtés de la section Débug, rangées par raison puis par terme (le plus employé d'abord). */
+export function debugParRaison(ambiguites: AmbiguiteDuTexte[], mots: Record<string, string>) {
+  return RAISONS.map((raison) => {
+    const parTerme = new Map<string, AmbiguiteDuTexte[]>();
+    for (const a of ambiguites.filter((x) => x.raison === raison)) parTerme.set(a.terme, [...(parTerme.get(a.terme) ?? []), a]);
+    const termes = [...parTerme].map(([terme, cas]) => ({ terme, mot: terme.split(', ').map((c) => mots[c] ?? c).join(', '), cas }))
+      .sort((a, b) => b.cas.length - a.cas.length || a.mot.localeCompare(b.mot, 'fr'));
+    return { raison, total: termes.reduce((n, t) => n + t.cas.length, 0), termes };
+  }).filter((g) => g.total);
 }
 
 /** Chiffres de la bande d'en-tête de RJSF Texte Management. */
@@ -139,6 +153,45 @@ export function chiffresDuTexte(d: RjsfTexte | null) {
         </section>
       </div>
 
+      <section class="astra-rjsf-debug" aria-labelledby="rjsf-debug">
+        <h2 class="astra-reglages-colonne-titre" id="rjsf-debug">{{ 'libelle.astra.rjsf-texte.debug' | texte }}</h2>
+        <p class="astra-controle-lead">{{ 'libelle.astra.rjsf-texte.lead-debug' | texte }}</p>
+        @for (g of debug(); track g.raison) {
+          @switch (g.raison) {
+            @case ('affichage') {
+              <h3 class="astra-param-famille" data-raison="affichage">{{ 'libelle.astra.rjsf-texte.debug-affichage' | texte }} <small class="muted">{{ g.total }}</small></h3>
+              <p class="muted">{{ 'libelle.astra.rjsf-texte.debug-affichage-lead' | texte }}</p>
+            }
+            @case ('genre') {
+              <h3 class="astra-param-famille" data-raison="genre">{{ 'libelle.astra.rjsf-texte.debug-genre' | texte }} <small class="muted">{{ g.total }}</small></h3>
+              <p class="muted">{{ 'libelle.astra.rjsf-texte.debug-genre-lead' | texte }}</p>
+            }
+            @default {
+              <h3 class="astra-param-famille" data-raison="sens">{{ 'libelle.astra.rjsf-texte.debug-sens' | texte }} <small class="muted">{{ g.total }}</small></h3>
+              <p class="muted">{{ 'libelle.astra.rjsf-texte.debug-sens-lead' | texte }}</p>
+            }
+          }
+          @for (x of g.termes; track x.terme) {
+            <details class="astra-textes-famille" [attr.data-debug-terme]="x.terme">
+              <summary><h4 class="astra-param-famille">{{ x.mot }} <small class="muted">{{ 'libelle.astra.rjsf-texte.n-emplois' | texte: { nombre: x.cas.length } }}</small></h4></summary>
+              @if (g.raison === 'sens') { <p class="muted">{{ x.cas[0].detail }}</p> }
+              <ul class="astra-rjsf-debug-cas">
+                @for (a of x.cas; track a.cle) {
+                  <li>
+                    <code>{{ a.cle }}</code>
+                    <q>{{ a.cle | texte }}</q>
+                    @if (g.raison === 'genre') { <small class="muted">{{ a.detail }}</small> }
+                    @if (g.raison === 'affichage') { <small class="astra-vocabulaire-refus">{{ 'libelle.astra.rjsf-texte.avant' | texte: { avant: a.avant } }}</small> }
+                  </li>
+                }
+              </ul>
+            </details>
+          }
+        } @empty {
+          <p class="muted">{{ 'libelle.astra.rjsf-texte.debug-vide' | texte }}</p>
+        }
+      </section>
+
       @let t = d.textesDeLInterface;
       <section class="astra-reglages-textes" aria-labelledby="titre-textes">
         <h2 class="astra-reglages-colonne-titre" id="titre-textes">{{ 'libelle.astra.vocabulaire.textes-de-linterface' | texte }}</h2>
@@ -215,6 +268,10 @@ export class ReglagesTextesPage implements OnInit {
   protected readonly chiffres = computed(() => chiffresDuTexte(this.donnees()));
   /** La phrase d'essai composée par le moteur, avec le dictionnaire et les réglages en vigueur. */
   protected readonly rendu = computed(() => composerEnVigueur(this.essai(), { nombre: this.nombre(), montant: '1 250 €' }));
+  protected readonly debug = computed(() => {
+    const d = this.donnees();
+    return debugParRaison(d?.debug ?? [], Object.fromEntries((d?.termes ?? []).map((t) => [t.cle, t.mot])));
+  });
   protected readonly textesParFamille = computed(() => textesParFamille(this.donnees()?.textesDeLInterface.familles ?? [], this.brouillonTextes(), this.recherche()));
 
   private readonly railTpl = viewChild<TemplateRef<unknown>>('rail');

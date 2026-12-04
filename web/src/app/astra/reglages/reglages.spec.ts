@@ -21,7 +21,7 @@ import { chiffresDesParametres } from './parametres.page';
 import { chiffresDeLHistorique, JOURNAL_PREMIERE_LECTURE, nomDuFichierExport, pageDuReglage, valeurLisible } from './historique.page';
 import { controleFiltre, nomDeLEcran } from './controle-ecrans';
 import { chiffresDuVocabulaire, listeSaisie, motsParFamille, textesParFamille, verbesFiltres } from './vocabulaire.page';
-import { chiffresDuTexte, ESSAI_D_ORIGINE } from './textes.page';
+import { chiffresDuTexte, debugParRaison, ESSAI_D_ORIGINE } from './textes.page';
 
 const evaluation = (value: number | null) => ({ key: 'k', label: 'k', status: 'ok', value, unit: 'eur', decimals: 2, description: null, module: 'bpm', unavailableReason: null, explanation: '', formula: 'x', inputs: [], period: null,
   parameter: { key: 'metric.k', revision: 0, origin: 'défaut du code', updatedAt: null, isDefault: true } });
@@ -150,6 +150,11 @@ const RJSF = {
       ] },
   ],
   chiffres: { textes: 2, aTrous: 1, accords: 1, termesEmployes: 1 },
+  debug: [
+    { cle: 'a.un', terme: 'poste', raison: 'sens', detail: 'aussi un poste de travail', avant: 'Le poste' },
+    { cle: 'a.deux', terme: 'poste', raison: 'sens', detail: 'aussi un poste de travail', avant: 'Un poste' },
+    { cle: 'a.un', terme: 'echeance', raison: 'genre', detail: '« sa échéance » : à reprendre', avant: 'sa échéance' },
+  ],
   reglages: [{ key: 'rjsf.texte.accordZero', label: 'Accord du zéro', description: 'Singulier ou pluriel.', value: 'singulier', defaultValue: 'singulier', revision: 0, origin: 'défaut du code',
     choices: ['singulier', 'pluriel'], choiceLabels: { singulier: 'Singulier', pluriel: 'Pluriel' } }],
   textesDeLInterface: VOC.textesDeLInterface,
@@ -606,6 +611,17 @@ describe('Réglages › RJSF Texte Management', () => {
     const situation = root.querySelector('[data-situation="sante.projets"]')!;
     expect(situation.querySelector('summary')?.textContent).toContain('3 cas, dont 1 phrase écrite dans le code');
     expect(situation.querySelectorAll('.astra-rjsf-en-dur').length).toBe(1);
+  });
+
+  it('range les ambiguïtés de la section Débug par raison puis par terme', async () => {
+    const groupes = debugParRaison(RJSF.debug as never, { poste: 'Poste', echeance: 'Échéance' });
+    expect(groupes.map((g) => [g.raison, g.total, g.termes.map((t) => t.mot)])).toEqual([['genre', 1, ['Échéance']], ['sens', 2, ['Poste']]]);
+    expect(debugParRaison([], {})).toEqual([]);
+    const { root } = await ouvrir('textes');
+    const debug = root.querySelector('.astra-rjsf-debug')!;
+    expect(debug.querySelector('h2')?.textContent).toBe('Débug');
+    expect([...debug.querySelectorAll('[data-raison]')].map((h) => h.getAttribute('data-raison'))).toEqual(['genre', 'sens']);
+    expect(debug.querySelector('[data-debug-terme="poste"] summary')?.textContent).toContain('2 emplois');
   });
 
   it('enregistre l’accord du zéro et recharge les textes du site', async () => {

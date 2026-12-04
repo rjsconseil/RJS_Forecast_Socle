@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : RJSF Texte Management, les mots du socle écrits partout par le dictionnaire — 4 décembre 2026
+
+- Les 900 textes du catalogue qui écrivaient un mot du dictionnaire l'écrivent désormais en trou `{terme:…}`, article
+  compris (« le poste » → `{terme:poste|le}`) : renommer un mot dans Réglages › Vocabulaire le change partout. Affichage
+  identique avec le dictionnaire d'origine.
+- Casse explicite : `{Terme:…}` écrit la majuscule initiale, `{terme:…}` la minuscule (plus de majuscule devinée).
+- `npm run rjsf:termes` (remplacement et relevé des ambiguïtés) ; un test refuse un mot du dictionnaire laissé en clair.
+- Réglages › RJSF Texte Management › Débug : 454 emplois à relire (mots à plusieurs sens, mots qui ne suivent pas le genre).
+
 ## Grand noyau (socle) : RJSF Texte Management, la gestion du texte en fonctionnalité transverse — 4 décembre 2026
 
 - **RJSF Texte Management** (RJS Forecast Texte Management) : toute la gestion du texte est regroupée dans `api/src/socle/rjsf-texte/` (serveur) et `web/src/app/core/rjsf-texte/` (site), avec une page dédiée Réglages › RJSF Texte Management, rangée dans une nouvelle catégorie « Fonctionnalités transverses », à part des pages de pilotage. Notice pour qui code : `docs/socle/rjsf-texte-management.md`.
