@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Api, toApiError } from '../../core/api.service';
-import { MotDuSite, VerbeDuSite, Vocabulaire } from '../../core/models';
+import { MotDuSite, TexteDeLInterface, VerbeDuSite, Vocabulaire } from '../../core/models';
 import { confierRail } from './reglages-rail';
 
 export const MOTS_KEY = 'vocabulaire.mots';
 /** Nombre de familles de mots placées dans la colonne de gauche. */
 export const FAMILLES_A_GAUCHE = 3;
 export const VERBES_KEY = 'vocabulaire.verbes';
+export const TEXTES_KEY = 'vocabulaire.textes';
 
 const plie = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
@@ -16,13 +17,17 @@ export const listeSaisie = (texte: string) => texte.split(',').map((x) => x.trim
 
 /** Chiffres de la bande d'en-tête du vocabulaire. */
 export function chiffresDuVocabulaire(v: Vocabulaire | null) {
-  const regles = v?.parameters.filter((p) => p.origin === 'administration') ?? [];
+  const t = v?.textesDeLInterface;
+  const regles = [...(v?.parameters ?? []), ...(t ? [t.parameter] : [])].filter((p) => p.origin === 'administration');
   return {
     mots: v?.mots.length ?? 0,
     familles: new Set(v?.mots.map((m) => m.famille) ?? []).size,
     refuses: v?.mots.reduce((n, m) => n + (m.refuses?.length ?? 0), 0) ?? 0,
     verbes: v?.verbes.length ?? 0,
     ecartes: v?.verbes.reduce((n, x) => n + (x.ecartes?.length ?? 0), 0) ?? 0,
+    textes: t?.textes.length ?? 0,
+    textesModifies: t?.textes.filter((x) => x.texte !== x.origine).length ?? 0,
+    listes: (v?.parameters.length ?? 0) + (t ? 1 : 0),
     regles: regles.length,
     reglesLabels: regles.map((p) => p.label),
   };
@@ -41,6 +46,13 @@ export function motsParFamille(familles: string[], mots: MotDuSite[], recherche:
 export function verbesFiltres(verbes: VerbeDuSite[], recherche: string) {
   const q = plie(recherche);
   return verbes.map((v, index) => ({ v, index })).filter(({ v }) => !q || plie(`${v.verbe} ${v.sens} ${(v.ecartes ?? []).join(' ')}`).includes(q));
+}
+
+/** Textes de l'interface qui répondent à la recherche (clé, texte ou texte d'origine), rangés par famille. */
+export function textesParFamille(familles: string[], textes: TexteDeLInterface[], recherche: string) {
+  const q = plie(recherche);
+  const garde = (x: TexteDeLInterface) => !q || plie(`${x.cle} ${x.texte} ${x.origine}`).includes(q);
+  return familles.map((famille) => ({ famille, textes: textes.filter((x) => x.famille === famille && garde(x)) })).filter((f) => f.textes.length);
 }
 
 /**
@@ -62,8 +74,9 @@ export function verbesFiltres(verbes: VerbeDuSite[], recherche: string) {
         <div class="astra-kpi-group">
           <div class="astra-kpi"><span>Mots refusés</span><strong>{{ vocabulaire() ? k.refuses : '—' }}</strong><small>Contrôlés dans les sources</small></div>
           <div class="astra-kpi"><span>Verbes des boutons</span><strong>{{ vocabulaire() ? k.verbes : '—' }}</strong><small>Un verbe, un sens</small></div>
+          <div class="astra-kpi"><span>Textes de l’interface</span><strong>{{ vocabulaire() ? k.textes : '—' }}</strong><small>{{ k.textesModifies }} modifié(s)</small></div>
           <div class="astra-kpi"><span>Verbes écartés</span><strong>{{ vocabulaire() ? k.ecartes : '—' }}</strong><small>Remplacés par un verbe du site</small></div>
-          <div class="astra-kpi" [attr.data-state]="k.regles ? 'set' : null"><span>Réglés ici</span><strong>{{ vocabulaire() ? k.regles : '—' }}</strong><small>sur 2 listes</small></div>
+          <div class="astra-kpi" [attr.data-state]="k.regles ? 'set' : null"><span>Réglés ici</span><strong>{{ vocabulaire() ? k.regles : '—' }}</strong><small>sur {{ k.listes }} listes</small></div>
         </div>
       </section>
 
@@ -167,6 +180,34 @@ export function verbesFiltres(verbes: VerbeDuSite[], recherche: string) {
           </div>
         </section>
       </div>
+
+      @if (v.textesDeLInterface; as t) {
+      <section class="astra-reglages-textes" aria-labelledby="titre-textes">
+        <h2 class="astra-reglages-colonne-titre" id="titre-textes">Textes de l’interface</h2>
+        <p class="astra-controle-lead">Les phrases que le serveur écrit pour les écrans. Les valeurs entre accolades, comme {{ '{montant}' }}, sont remplies par le site : un texte ne peut employer que celles de son texte d’origine.</p>
+        @for (f of textesParFamille(); track f.famille) {
+          <h3 class="astra-param-famille">{{ f.famille }}</h3>
+          <dl class="astra-vocabulaire">
+            @for (x of f.textes; track x.cle) {
+              <div class="astra-vocabulaire-mot" [attr.data-texte]="x.cle">
+                <dt>{{ x.cle }}</dt>
+                <dd>
+                  <textarea rows="2" maxlength="400" [attr.aria-label]="'Texte ' + x.cle" (input)="setTexte(x.cle, $any($event.target).value)">{{ x.texte }}</textarea>
+                  @if (x.texte !== x.origine) { <small class="astra-vocabulaire-refus">À l’origine : {{ x.origine }}</small> }
+                  @if (x.valeurs.length) { <small class="muted">Valeurs : @for (n of x.valeurs; track n) { <code>{{ '{' + n + '}' }}</code> }</small> }
+                </dd>
+              </div>
+            }
+          </dl>
+        }
+        <div class="astra-calcul-actions">
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="enregistrer(textesKey)">Enregistrer les textes</button>
+          @if (change(textesKey)) { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="annuler(textesKey)">Annuler</button> }
+          @if (t.parameter.origin === 'administration') { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reprendre(textesKey)">Reprendre les textes d’origine</button> }
+          @if (info()?.key === textesKey) { <small class="muted" role="status">{{ info()?.text }}</small> }
+        </div>
+      </section>
+      }
       }
     </div>
 
@@ -191,11 +232,15 @@ export class ReglagesVocabulairePage implements OnInit {
   private readonly api = inject(Api);
   protected readonly motsKey = MOTS_KEY;
   protected readonly verbesKey = VERBES_KEY;
+  protected readonly textesKey = TEXTES_KEY;
   protected readonly listeSaisie = listeSaisie;
   protected readonly vocabulaire = signal<Vocabulaire | null>(null);
   /** Brouillons modifiables : les mots et les verbes en cours de réglage. */
   protected readonly mots = signal<MotDuSite[]>([]);
   protected readonly brouillonVerbes = signal<VerbeDuSite[]>([]);
+  protected readonly brouillonTextes = signal<TexteDeLInterface[]>([]);
+  /** Textes de l'interface qui répondent à la recherche, rangés par famille. */
+  protected readonly textesParFamille = computed(() => textesParFamille(this.vocabulaire()?.textesDeLInterface?.familles ?? [], this.brouillonTextes(), this.recherche()));
   protected readonly recherche = signal('');
   protected readonly nouveauMot = signal('');
   protected readonly nouvelleFamille = signal('');
@@ -227,6 +272,7 @@ export class ReglagesVocabulairePage implements OnInit {
       this.vocabulaire.set(v);
       this.mots.set(structuredClone(v.mots));
       this.brouillonVerbes.set(structuredClone(v.verbes));
+      this.brouillonTextes.set(structuredClone(v.textesDeLInterface?.textes ?? []));
       if (!this.nouvelleFamille()) this.nouvelleFamille.set(v.familles[0] ?? '');
     } catch (e) {
       this.error.set('Le vocabulaire n’a pas pu être lu : ' + toApiError(e).message);
@@ -238,7 +284,9 @@ export class ReglagesVocabulairePage implements OnInit {
   }
 
   private param(key: string) {
-    return this.vocabulaire()?.parameters.find((p) => p.key === key);
+    const v = this.vocabulaire();
+    if (key === TEXTES_KEY) return v?.textesDeLInterface?.parameter;
+    return v?.parameters.find((p) => p.key === key);
   }
 
   protected origine(key: string) {
@@ -246,11 +294,22 @@ export class ReglagesVocabulairePage implements OnInit {
   }
 
   private brouillon(key: string): unknown {
+    if (key === TEXTES_KEY) return this.brouillonTextes().map(({ cle, texte }) => ({ cle, texte }));
     return key === MOTS_KEY ? this.mots() : this.brouillonVerbes();
   }
 
+  private enVigueur(key: string): unknown {
+    const v = this.vocabulaire();
+    if (key === TEXTES_KEY) return v?.textesDeLInterface?.textes.map(({ cle, texte }) => ({ cle, texte }));
+    return key === MOTS_KEY ? v?.mots : v?.verbes;
+  }
+
   protected change(key: string) {
-    return JSON.stringify(this.brouillon(key)) !== JSON.stringify(key === MOTS_KEY ? this.vocabulaire()?.mots : this.vocabulaire()?.verbes);
+    return JSON.stringify(this.brouillon(key)) !== JSON.stringify(this.enVigueur(key));
+  }
+
+  protected setTexte(cle: string, texte: string) {
+    this.brouillonTextes.update((ts) => ts.map((x) => (x.cle === cle ? { ...x, texte } : x)));
   }
 
   protected setMot(index: number, champ: keyof MotDuSite, valeur: string | string[]) {
@@ -278,6 +337,7 @@ export class ReglagesVocabulairePage implements OnInit {
     const v = this.vocabulaire();
     if (!v) return;
     if (key === MOTS_KEY) this.mots.set(structuredClone(v.mots));
+    else if (key === TEXTES_KEY) this.brouillonTextes.set(structuredClone(v.textesDeLInterface?.textes ?? []));
     else this.brouillonVerbes.set(structuredClone(v.verbes));
   }
 
