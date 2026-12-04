@@ -1,0 +1,36 @@
+{
+  "$commentaire": "Réglages de l’application autonome Mon quotidien, lus par le socle (api/src/socle/applications.mjs) : paramètre et calcul rangés sous aa.quotidien.<clé>, réglables dans Réglages (Paramètres du site, Calculs de base). Pas encore de table propre.",
+  "application": "quotidien",
+  "section": "quotidien",
+  "libelle": "Mon quotidien",
+  "reglages": {
+    "parametres": [
+      {
+        "cle": "joursAVenir",
+        "libelle": "Mouvements à venir (Mon quotidien)",
+        "description": "Nombre de jours, à partir d’aujourd’hui, pendant lesquels Mon quotidien compte les mouvements encore à régler (entrées à recevoir et dépenses à payer).",
+        "type": "entier",
+        "defaut": 7,
+        "min": 1,
+        "max": 31,
+        "unite": "jours"
+      }
+    ],
+    "calculs": [
+      {
+        "cle": "resteAVivre",
+        "libelle": "Reste à vivre du cycle (Mon quotidien)",
+        "description": "Ce qui restera du cycle en cours une fois tout réglé : reçu et à recevoir, moins payé et à payer.",
+        "formule": "recu + aRecevoir - paye - aPayer",
+        "entrees": {
+          "recu": { "libelle": "Reçu (€)", "exemple": 2000 },
+          "aRecevoir": { "libelle": "À recevoir (€)", "exemple": 300 },
+          "paye": { "libelle": "Payé (€)", "exemple": 1200 },
+          "aPayer": { "libelle": "À payer (€)", "exemple": 650 }
+        },
+        "unite": "EUR",
+        "decimales": 2
+      }
+    ]
+  }
+}
