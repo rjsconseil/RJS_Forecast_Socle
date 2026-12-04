@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Params, RouterLink } from '@angular/router';
+import { dateEnClair, plageDeDates, type FormeDeDate } from '../core/format';
 
 /** Navigation de lecture : les adresses et les libellés restent fournis par la page. */
 @Component({
@@ -110,25 +111,22 @@ export class PeriodNavigationComponent {
       until.getUTCMonth() === 0 &&
       until.getUTCDate() === 1 &&
       until.getUTCFullYear() === from.getUTCFullYear() + 1;
-    const format = (options: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat('fr-FR', { ...options, timeZone: 'UTC' });
-    const capitalize = (value: string) => value.charAt(0).toLocaleUpperCase('fr') + value.slice(1);
     if (month) {
       return {
         kind: 'month',
-        primary: capitalize(format({ month: 'long' }).format(from)),
-        compact: capitalize(format({ month: 'short' }).format(from)),
-        secondary: format({ year: 'numeric' }).format(from),
+        primary: dateEnClair(from, 'mois', { majuscule: true }),
+        compact: dateEnClair(from, 'moisCourt', { majuscule: true }),
+        secondary: dateEnClair(from, 'annee'),
       };
     }
     if (year) {
-      const value = format({ year: 'numeric' }).format(from);
+      const value = dateEnClair(from, 'annee');
       return { kind: 'year', primary: value, compact: value, secondary: '' };
     }
     return {
       kind: 'range',
-      primary: format({ day: 'numeric', month: 'short' }).formatRange(from, last),
-      compact: format({ day: '2-digit', month: '2-digit' }).formatRange(from, last),
+      primary: plageDeDates(from, last, 'jourMois'),
+      compact: plageDeDates(from, last, 'jourMoisChiffres'),
       secondary: sameYear
         ? String(from.getUTCFullYear())
         : `${from.getUTCFullYear()}–${last.getUTCFullYear()}`,
@@ -150,17 +148,8 @@ export class PeriodNavigationComponent {
       until.getUTCMonth() === 0 &&
       until.getUTCDate() === 1 &&
       until.getUTCFullYear() === from.getUTCFullYear() + 1;
-    const format = new Intl.DateTimeFormat('fr-FR', {
-      ...(month
-        ? { month: compact ? ('short' as const) : ('long' as const), year: 'numeric' as const }
-        : year
-          ? { year: 'numeric' as const }
-          : compact
-            ? { day: '2-digit' as const, month: '2-digit' as const }
-            : { day: 'numeric' as const, month: 'long' as const, year: 'numeric' as const }),
-      timeZone: 'UTC',
-    });
-    const value = month || year ? format.format(from) : format.formatRange(from, last);
+    const forme: FormeDeDate = month ? (compact ? 'moisCourtAnnee' : 'moisAnnee') : year ? 'annee' : compact ? 'jourMoisChiffres' : 'dateLongue';
+    const value = month || year ? dateEnClair(from, forme) : plageDeDates(from, last, forme);
     return value.charAt(0).toLocaleUpperCase('fr') + value.slice(1);
   }
 }

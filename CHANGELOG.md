@@ -3,6 +3,17 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : formes des dates et dernières listes réglables — 4 décembre 2026
+
+Évolution en **mode socle**, quatrième correction du rapport « pilotage par Réglages » v4 (plafonds à 0).
+- **Formes des dates** : `dateEnClair(date, forme)` et `plageDeDates(début, fin, forme)` dans `core/format.ts`
+  (jourMois, jourMoisAnnee, dateLongue, jourMoisChiffres, mois, moisCourt, moisAnnee, moisCourtAnnee, annee, complete).
+  Les 17 écritures de dates hors des formats (calendrier, clôture, tableau de bord, navigation de période) passent
+  par elles, même texte à l'écran. Avec le style de date « numérique » réglé, les dates complètes s'écrivent
+  « 03/11/2026 ». Plafond `controle:formats` 18 → 1 (le planning de Mes projets, PR section à suivre).
+- **Deux listes système de plus** (famille Navigation) : « Onglets de BPM-Astra » et « Groupes de la recherche
+  rapide », réglables dans Réglages › Formats et listes. Plafond `controle:listes` 2 → 0.
+
 ## Applications autonomes : paramètres et calculs déclarés, réglés dans Réglages — 3 décembre 2026
 
 Évolution en **mode section**, troisième correction du rapport « pilotage par Réglages » v4.

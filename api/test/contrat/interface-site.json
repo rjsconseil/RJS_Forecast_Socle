@@ -323,6 +323,9 @@
         "title: string"
       ]
     },
+    "dateEnClair": {
+      "valeur": "(value: string | Date, forme: FormeDeDate, options?: { local?: boolean; majuscule?: boolean; }) => string"
+    },
     "dateHeure": {
       "valeur": "(iso: string | null | undefined) => string"
     },
@@ -505,6 +508,9 @@
     },
     "FORMATS_ORIGINE": {
       "valeur": "NumberFormats"
+    },
+    "FormeDeDate": {
+      "type": "FormeDeDate"
     },
     "FormulaReference": {
       "type": [
@@ -719,6 +725,9 @@
         "start: string",
         "status?: \"closed\" | \"ended\" | \"current\" | \"future\" | undefined"
       ]
+    },
+    "plageDeDates": {
+      "valeur": "(debut: string | Date, fin: string | Date, forme: FormeDeDate) => string"
     },
     "plannedTotal": {
       "valeur": "(t: TimeAggregates) => string"

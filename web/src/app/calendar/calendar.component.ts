@@ -78,16 +78,10 @@ import {
   displayDefaults,
   resolveDisplayPreferences,
 } from './calendar-display-preferences';
+import { dateEnClair } from '../core/format';
 
 const VIEW_PARAM: Record<CalendarView, string> = { week: 'semaine', month: 'mois', year: 'annee' };
 const PARAM_VIEW: Record<string, CalendarView> = { semaine: 'week', mois: 'month', annee: 'year' };
-const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-const FULL_DATE = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'UTC' });
 
 /**
  * Calendrier du module Calendrier, repris du Calendrier 360 de la référence (`calendar.component.ts`) et rendu
@@ -229,9 +223,7 @@ export class CalendarComponent {
   }
   protected readonly periodName = computed(() => periodLabel(this.selectedDay(), this.view()));
   protected readonly monthButtonLabel = computed(() =>
-    new Intl.DateTimeFormat('fr-FR', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
-      new Date(this.month() + '-01T12:00:00Z'),
-    ),
+    dateEnClair(this.month(), 'moisCourtAnnee'),
   );
   protected readonly previousLabel = computed(
     () =>
@@ -507,7 +499,7 @@ export class CalendarComponent {
     return event.amountCents === null ? '' : formatAmount(event.amountCents, event.direction);
   }
   protected date(day: string) {
-    return DATE_FORMAT.format(new Date(day + 'T12:00:00Z'));
+    return dateEnClair(day, 'jourMoisAnnee');
   }
   protected monthName(month: string) {
     return monthTitle(month);
@@ -827,6 +819,6 @@ export class CalendarComponent {
 
   /** Libellé complet d'un jour, pour les lecteurs d'écran. */
   protected fullDate(day: string) {
-    return FULL_DATE.format(new Date(day + 'T12:00:00Z'));
+    return dateEnClair(day, 'complete');
   }
 }

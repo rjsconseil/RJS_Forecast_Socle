@@ -1,4 +1,4 @@
-import { cents, formatNumber, signedCents, percentText } from '../../core/format';
+import { cents, formatNumber, signedCents, percentText, dateEnClair } from '../../core/format';
 import { Bilan } from '../data/bpm-bilans.models';
 import { ClosingChecks, ClosingGroup, ClosingJourney, ClosingPoint } from '../data/bpm-closing.models';
 import { AlertTone, KeyBox, KeyColumn, worst } from './closing-kit';
@@ -18,7 +18,7 @@ const CHECK_STATE: Record<string, string> = { ok: 'bon', warn: 'à voir', fail: 
 export const isUrgent = (p: ClosingPoint) => p.status === 'late' || p.status === 'due';
 /** « 1 déc. » */
 export function shortDay(ymd: string) {
-  return new Date(`${ymd}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return dateEnClair(ymd, 'jourMois');
 }
 export const signed = (c: number | null | undefined) => (c === null || c === undefined ? '—' : signedCents(c));
 export const keep = <T>(xs: (T | false | null | undefined | 0 | '')[]) => xs.filter(Boolean) as T[];

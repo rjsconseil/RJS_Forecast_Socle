@@ -1,7 +1,7 @@
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { toApiError } from '../../core/api.service';
 import { DataChanges } from '../../core/data-changes';
-import { cents, CentsPipe, ShortDatePipe, SignedCentsPipe, signedCents, PercentPipe, percentText } from '../../core/format';
+import { cents, CentsPipe, ShortDatePipe, SignedCentsPipe, signedCents, PercentPipe, percentText, dateEnClair } from '../../core/format';
 import { localToday } from '../../calendar/calendar-dates';
 import { BpmApi } from '../data/bpm-api.service';
 import { ClosingGroup, ClosingJourney, ClosingPoint } from '../data/bpm-closing.models';
@@ -413,7 +413,7 @@ export class BpmClosingPage {
 }
 
 function dateText(ymd: string) {
-  return new Date(`${ymd}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return dateEnClair(ymd, 'dateLongue');
 }
 
 /** Sections de la page, du plus important au moins crucial. */

@@ -22,6 +22,7 @@ import {
   zoneSections,
   sectionMark,
 } from './site-plan';
+import { listeDuSite } from '../core/listes';
 
 export type QuickGroup = 'context' | 'action' | 'pinned' | 'recent' | 'site';
 export type QuickKind = 'up' | 'view' | 'sibling' | 'zone' | 'section' | 'page' | 'subpage' | 'action' | 'pinned' | 'recent';
@@ -50,13 +51,8 @@ export interface QuickLink {
   carries?: boolean;
 }
 
-export const QUICK_GROUP_LABELS: Record<QuickGroup, string> = {
-  context: 'Dans ce contexte',
-  action: 'Actions',
-  pinned: 'Épinglés',
-  recent: 'Récents',
-  site: 'Tout le site',
-};
+/** Groupes de la recherche rapide, en clair : liste système réglable (Réglages › Formats et listes). */
+export const QUICK_GROUP_NAMES = listeDuSite<QuickGroup>('navigation.groupesRecherche');
 
 const cleanPath = (url: string) => url.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
 const carried = (query: Record<string, string>) => (Object.keys(query).length ? query : null);

@@ -14,6 +14,7 @@ import {
   yearMonths,
 } from './calendar-dates';
 import { BoardKind, displayDate } from '../projects/workspace-parts';
+import { dateEnClair } from '../core/format';
 
 const SECTION: Record<BoardKind, { name: string; plural: string }> = {
   project: { name: 'Projets', plural: 'projets' },
@@ -170,10 +171,9 @@ export class MiniCalendarComponent {
   protected readonly valid = validDate;
   protected rangeStart = this.currentDay;
   protected rangeEnd = this.currentDay;
-  private readonly formatter = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'UTC' });
 
   protected dayLabel(day: string): string {
-    return this.formatter.format(new Date(day + 'T12:00:00Z'));
+    return dateEnClair(day, 'complete');
   }
   protected monthName(month: string): string {
     return monthTitle(month);

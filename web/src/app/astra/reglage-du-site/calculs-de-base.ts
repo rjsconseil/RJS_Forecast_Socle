@@ -5,13 +5,13 @@ import { CalculDeBase, CalculsDeBase, FigureEvaluation, Period } from '../../cor
 import { FigureValuePipe } from '../../core/format';
 import { CalcTrace } from '../../shared/calc-trace';
 import { FigureLabels } from '../../core/figure-labels';
-import { ASTRA_TAB_LABELS } from '../astra-parts';
+import { astraTabLabels } from '../astra-parts';
 
 /** Nom d'une page du site à partir de son adresse (« /bpm-astra/projets/:id » → « Fiche du projet »). */
 export function pageName(page: string): string {
   const slug = page.replace(/^\/bpm-astra\/?/, '');
   if (slug === 'projets/:id') return 'Fiche d’un projet';
-  return ASTRA_TAB_LABELS[slug] ?? page;
+  return astraTabLabels()[slug] ?? page;
 }
 
 /** Une page à adresse variable (fiche d'un projet) ou un écran nommé (calculs du serveur) n'a pas de lien direct : son nom suffit. */

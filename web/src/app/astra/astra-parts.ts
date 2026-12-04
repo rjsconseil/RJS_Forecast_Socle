@@ -1,6 +1,7 @@
 import type { Type } from '@angular/core';
 import { sectionOf, type SectionKey } from '../platform/sections';
 import { APPLICATIONS_INSCRITES } from '../sections/inscriptions';
+import { listeDuSite } from '../core/listes';
 
 // Les cinq parties de BPM-Astra : une seule déclaration donne le menu, la couleur, le parcours et les ponts.
 // Mes projets et Mon budget apportent le contenu (projets et tâches ; échéances récurrentes et plafonds) ;
@@ -118,15 +119,19 @@ export const ASTRA_DETAILS: [slug: string, label: string, source: string, parent
  * Navigation secondaire (onglets de la barre de titre). Libellé court de chaque page : le titre de la page ou
  * son début (vérifié par astra-parts.spec.ts), pour qu'un onglet et la page qu'il ouvre portent le même nom.
  */
-export const ASTRA_TAB_LABELS: Record<string, string> = {
-  '': 'Mon projet de vie', mouvements: 'Mouvements', 'mouvements/echeances': 'Échéances', calendrier: 'Calendrier', 'calendrier/agenda': 'Agenda',
-  projets: 'Projets de la vie', 'projets/:id': 'Fiche', 'projets/:id/budget': 'Budget du projet', 'projets/:id/taches': 'Tâches du projet',
-  'financement/enveloppes': 'Règlements par cycle', taches: 'Tâches',
-  budget: 'Budget récurrent', plafonds: 'Plafonds', 'plafonds/:poste': 'Poste', 'plafonds/postes': 'Postes et revenus',
-  objectif: 'Objectif et projection', 'objectif/echeances': 'Objectifs datés', patrimoine: 'Patrimoine', 'patrimoine/reglages': 'Point de départ',
-  cloture: 'Clôture du cycle', 'cloture/reglages': 'Ancrage du cycle', bilans: 'Bilans',
-  ...Object.fromEntries(APPLICATIONS_INSCRITES.flatMap(app => app.pages.map(page => [page.slug, page.label]))),
-};
+const ONGLETS = listeDuSite('navigation.onglets');
+/** L'accueil (adresse vide) s'appelle « accueil » dans la liste réglée. */
+const ACCUEIL = 'accueil';
+/**
+ * Libellés des onglets, lus à chaque appel : ceux du socle viennent de la liste système « Onglets de BPM-Astra »
+ * (Réglages › Formats et listes), ceux des applications de leur inscription.
+ */
+export function astraTabLabels(): Record<string, string> {
+  return {
+    ...Object.fromEntries(Object.entries(ONGLETS).map(([cle, libelle]) => [cle === ACCUEIL ? '' : cle, libelle])),
+    ...Object.fromEntries(APPLICATIONS_INSCRITES.flatMap(app => app.pages.map(page => [page.slug, page.label]))),
+  };
+}
 
 /**
  * Ordre global du travail, lu dans les déclarations : l'ordre du menu (les parties, puis leurs pages dans l'ordre
@@ -180,10 +185,11 @@ export function astraTabsOf(slug: string): { tabs: AstraTab[]; period: boolean }
   const numbered = steps.length > 1;
   const stepRank = (s: string) => numbered && steps.includes(s) ? ASTRA_CLOSING_STEPS.indexOf(s) : 99;
   const partRank = (s: string) => { const k = astraPartOf(s).key; return k === own ? -1 : ASTRA_PARTS.findIndex(p => p.key === k); };
-  const tabs = [...near].filter(s => s in ASTRA_TAB_LABELS)
+  const labels = astraTabLabels();
+  const tabs = [...near].filter(s => s in labels)
     .sort((x, y) => partRank(x) - partRank(y) || stepRank(x) - stepRank(y) || ASTRA_ORDER.indexOf(x) - ASTRA_ORDER.indexOf(y))
     .map(s => ({
-      slug: s, label: ASTRA_TAB_LABELS[s], part: astraPartOf(s).key, current: s === slug,
+      slug: s, label: labels[s], part: astraPartOf(s).key, current: s === slug,
       step: numbered && steps.includes(s) ? ASTRA_CLOSING_STEPS.indexOf(s) + 1 : null,
     }));
   return { tabs, period: !AT_DATE.test(slug) };

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ASTRA_APPLICATION } from './astra.application';
 import { astraLinkDoublesTab } from './astra-actions';
-import { ASTRA_LINKS, ASTRA_ORDER, ASTRA_PARTS, ASTRA_TAB_LABELS, astraPartOf, astraTabsOf } from './astra-parts';
+import { ASTRA_LINKS, ASTRA_ORDER, ASTRA_PARTS, astraTabLabels, astraPartOf, astraTabsOf } from './astra-parts';
 import { APPLICATIONS_INSCRITES } from '../sections/inscriptions';
 
 const routes = ASTRA_APPLICATION.routes.filter(r => !r.redirectTo);
 const routed = new Set(routes.map(r => (r.path ?? '').replace(/^bpm-astra\/?/, '')));
 const titleOf = (slug: string) => String(routes.find(r => r.path === ('bpm-astra/' + slug).replace(/\/$/, ''))?.title ?? '').replace(/ · BPM-Astra$/, '');
+const ASTRA_TAB_LABELS = astraTabLabels();
 const slugs = Object.keys(ASTRA_TAB_LABELS);
 
 describe('navigation secondaire de BPM-Astra', () => {

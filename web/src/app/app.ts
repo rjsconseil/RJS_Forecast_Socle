@@ -42,6 +42,7 @@ import { planOrder } from './plan/plan-order';
 import { NavigationSystem } from './navigation/navigation.service';
 import { REGLAGES_LABEL, REGLAGES_URL, reglagesUrl } from './platform/reglage-du-site';
 import { DroitsReglagesService } from './core/droits-reglages';
+import { dateEnClair } from './core/format';
 
 /**
  * Coquille du site de référence (`app.ts` de rjsconseil/rjs-forecast, `_shell.scss`, `_zones.scss`) :
@@ -72,7 +73,7 @@ export class App implements OnInit {
   protected error = signal<string | null>(null);
   protected readonly zones = computed(() => orderedZones());
   protected readonly todayIso = new Date().toISOString().slice(0, 10);
-  protected readonly todayLabel = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+  protected readonly todayLabel = dateEnClair(new Date(), 'dateLongue', { local: true });
   protected readonly showBackToTop = signal(false);
 
   private readonly navigation = viewChild(ResponsiveNavigationDirective);

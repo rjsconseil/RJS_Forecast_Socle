@@ -20,6 +20,7 @@ import { CalendarSpaceComponent } from './calendar-space.component';
 import { CalendarData, CalendarEvent, CalendarPeriod } from './calendar.models';
 import { formatAmount, groupsOf, periodSummary } from './calendar-model';
 import { inPeriod, periodBounds } from './calendar-dates';
+import { dateEnClair } from '../core/format';
 
 /** Textes d'une page de calendrier, donnés par la route : le code de la page est le même pour tous les modules. */
 export interface CalendarPageData {
@@ -48,12 +49,6 @@ export interface CalendarLayoutDetail { toolsHeight: number | null }
 
 const SETTINGS_ANCHOR = 'sources-et-affichage';
 
-const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
 
 /**
  * Page « Calendrier » d'un module (gabarit Calendrier 360 de la référence) : synthèse de la période, dates de la
@@ -272,7 +267,7 @@ export class CalendarPage {
     this.period.set(period);
   }
   protected date(day: string) {
-    return day ? DATE_FORMAT.format(new Date(day + 'T12:00:00Z')) : '';
+    return day ? dateEnClair(day, 'jourMoisAnnee') : '';
   }
   protected money(cents: number, direction: CalendarEvent['direction']) {
     return formatAmount(cents, direction);

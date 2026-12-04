@@ -155,6 +155,63 @@ export function moisAnnee(ymd: string, long = true): string {
   return long ? `${MOIS_LONGS[m - 1]} ${y}` : `${MOIS_COURTS[m - 1]} ${String(y).slice(-2)}`;
 }
 
+/**
+ * Formes d'affichage d'une date, les seules du site (Réglages › Formats et listes règle le style des dates) :
+ *   jourMois « 3 nov. » · jourMoisAnnee « 3 nov. 2026 » · dateLongue « 3 novembre 2026 » · jourMoisChiffres « 03/11 »
+ *   mois « novembre » · moisCourt « nov. » · moisAnnee « novembre 2026 » · moisCourtAnnee « nov. 2026 »
+ *   annee « 2026 » · complete « mardi 3 novembre 2026 ».
+ * Avec le style « numérique », les formes datées au jour avec l'année s'écrivent « 03/11/2026 ».
+ */
+export type FormeDeDate =
+  | 'jourMois' | 'jourMoisAnnee' | 'dateLongue' | 'jourMoisChiffres'
+  | 'mois' | 'moisCourt' | 'moisAnnee' | 'moisCourtAnnee' | 'annee' | 'complete';
+const FORMES_DE_DATE: Record<FormeDeDate, Intl.DateTimeFormatOptions> = {
+  jourMois: { day: 'numeric', month: 'short' },
+  jourMoisAnnee: { day: 'numeric', month: 'short', year: 'numeric' },
+  dateLongue: { day: 'numeric', month: 'long', year: 'numeric' },
+  jourMoisChiffres: { day: '2-digit', month: '2-digit' },
+  mois: { month: 'long' },
+  moisCourt: { month: 'short' },
+  moisAnnee: { month: 'long', year: 'numeric' },
+  moisCourtAnnee: { month: 'short', year: 'numeric' },
+  annee: { year: 'numeric' },
+  complete: { dateStyle: 'full' },
+};
+const FORMES_NUMERIQUES: Partial<Record<FormeDeDate, Intl.DateTimeFormatOptions>> = {
+  jourMoisAnnee: { day: '2-digit', month: '2-digit', year: 'numeric' },
+  dateLongue: { day: '2-digit', month: '2-digit', year: 'numeric' },
+};
+const formateurs = new Map<string, Intl.DateTimeFormat>();
+function formateurDeDate(forme: FormeDeDate, utc: boolean): Intl.DateTimeFormat {
+  const numerique = formats.dateStyle === 'numerique' && FORMES_NUMERIQUES[forme];
+  const cle = `${forme}|${utc}|${numerique ? 'n' : ''}`;
+  let f = formateurs.get(cle);
+  if (!f) {
+    f = new Intl.DateTimeFormat('fr-FR', { ...(numerique || FORMES_DE_DATE[forme]), ...(utc ? { timeZone: 'UTC' } : {}) });
+    formateurs.set(cle, f);
+  }
+  return f;
+}
+/** AAAA-MM-JJ ou AAAA-MM → midi UTC ; un horodatage ou une Date passent tels quels. */
+function enDate(value: string | Date): Date {
+  if (value instanceof Date) return value;
+  if (/^\d{4}-\d{2}$/.test(value)) return new Date(value + '-01T12:00:00Z');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return new Date(value + 'T12:00:00Z');
+  return new Date(value);
+}
+/**
+ * Une date dans une forme du site. `local: true` lit la date à l'heure locale (horodatages) ; sinon une date
+ * AAAA-MM-JJ est lue telle quelle, sans décalage de fuseau.
+ */
+export function dateEnClair(value: string | Date, forme: FormeDeDate, options: { local?: boolean; majuscule?: boolean } = {}): string {
+  const texte = formateurDeDate(forme, !options.local).format(enDate(value));
+  return options.majuscule ? texte.charAt(0).toLocaleUpperCase('fr') + texte.slice(1) : texte;
+}
+/** Une plage de dates dans une forme du site : « 2–8 nov. », « 30 nov. – 6 déc. ». */
+export function plageDeDates(debut: string | Date, fin: string | Date, forme: FormeDeDate): string {
+  return formateurDeDate(forme, true).formatRange(enDate(debut), enDate(fin));
+}
+
 /** Montant d'un axe de graphique (euros) : « 12,3 k€ », « 1,2 M€ » si les grands montants sont abrégés, sinon en entier. */
 export function eurosAbreges(value: number): string {
   const a = Math.abs(value);

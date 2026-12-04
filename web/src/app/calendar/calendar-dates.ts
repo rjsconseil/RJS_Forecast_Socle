@@ -1,3 +1,5 @@
+import { dateEnClair } from '../core/format';
+
 /**
  * Dates du calendrier miniature, reprises de la référence (`shared/calendar.ts` de rjsconseil/rjs-forecast).
  * Toutes les dates sont des chaînes AAAA-MM-JJ calculées à midi UTC : aucun décalage de fuseau ne change le jour.
@@ -80,18 +82,14 @@ export function shiftPeriod(day: string, view: CalendarView, step: number): stri
 export function periodLabel(day: string, view: CalendarView): string {
   if (view === 'year') return day.slice(0, 4);
   if (view === 'month') {
-    const label = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
-      new Date(day.slice(0, 7) + '-01T12:00:00Z'),
-    );
-    return label.charAt(0).toUpperCase() + label.slice(1);
+    return dateEnClair(day.slice(0, 7), 'moisCourtAnnee', { majuscule: true });
   }
   const days = weekDays(day);
-  const formatter = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  return `Semaine du ${formatter.format(new Date(days[0] + 'T12:00:00Z'))} au ${formatter.format(new Date(days[6] + 'T12:00:00Z'))}`;
+  return `Semaine du ${dateEnClair(days[0], 'jourMois')} au ${dateEnClair(days[6], 'jourMois')}`;
 }
 
 export function monthTitle(month: string): string {
-  return new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'UTC' }).format(new Date(month + '-01T12:00:00Z'));
+  return dateEnClair(month, 'mois');
 }
 
 /** Un créneau lu dans l'URL : deux dates valides et ordonnées, sinon aucun créneau. */
@@ -136,8 +134,7 @@ export function inPeriod(date: string, day: string, view: CalendarView): boolean
 
 /** « Novembre 2026 ». */
 export function monthLabel(month: string): string {
-  const label = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(month + '-01T12:00:00Z'));
-  return label.charAt(0).toUpperCase() + label.slice(1);
+  return dateEnClair(month, 'moisAnnee', { majuscule: true });
 }
 
 export interface DayPeekGeometry {
