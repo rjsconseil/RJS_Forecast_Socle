@@ -21,9 +21,12 @@ function profilDe(ctx) {
   return ctx.userId;
 }
 
+/** Libellé d'une valeur de préférence (null : la valeur du site). */
+const libelleDeChoix = (key, v) => (v === null || v === undefined ? 'Valeur du site' : choixDuFormat(key)?.find((c) => c.value === v)?.label ?? String(v));
+
 /** Ce que Mon compte montre d'une préférence : sa valeur pour le profil, celle du site, et de quoi l'écrire. */
 const vuePreference = (p) => ({ key: p.key, label: p.label, description: p.description, group: p.group, type: p.type, min: p.min, max: p.max,
-  choix: choixDuFormat(p.key), value: p.value, valeurDuSite: p.valeurDuSite, propre: p.profil !== null, revision: p.profil?.revision ?? 0, updatedAt: p.profil?.updatedAt ?? null });
+  choix: choixDuFormat(p.key), value: p.value, valeurDuSite: p.valeurDuSite, propre: Boolean(p.profil?.propre), revision: p.profil?.revision ?? 0, updatedAt: p.profil?.updatedAt ?? null });
 
 function parameterRevisionOf(input) {
   const r = input?.expectedRevision;
@@ -327,6 +330,21 @@ export default {
         }));
       },
 
+      /** Journal des préférences du profil connecté : chaque changement, le plus récent d'abord (sa partition seule). */
+      journalDesPreferences(ctx) {
+        const userId = profilDe(ctx);
+        const state = socle.stateOf(ctx);
+        const entries = parameters.journalDuProfil(state, userId).map((e) => ({
+          ...e, valueLabel: libelleDeChoix(e.key, e.value), previousLabel: libelleDeChoix(e.key, e.previous),
+        }));
+        return { entries, total: entries.length };
+      },
+      /** Remet les préférences du profil connecté dans l'état où elles étaient juste après un moment du journal. */
+      async restaurerPreferences(ctx, input) {
+        const userId = profilDe(ctx);
+        return om.command('restoreProfileParameters', ctx, input, (tx) => ({ restored: parameters.restaurerProfil(tx, userId, input?.at) }));
+      },
+
       /**
        * Nom affiché de chaque chiffre, pour toutes les pages du site (renommable dans Réglages › Calculs de base) :
        * métriques du moteur, calculs du serveur, et champs du dictionnaire (clé `champ.<champ>`).
@@ -407,6 +425,8 @@ export default {
       ['GET', '/api/reglages/formats', ({ ctx }) => s.formatsDuProfil(ctx)],
       // Préférences du profil connecté (Mon compte) : ouvertes à tout profil, chacun ne règle que les siennes.
       ['GET', '/api/reglages/preferences', ({ ctx }) => s.preferences(ctx)],
+      ['GET', '/api/reglages/preferences/journal', ({ ctx }) => s.journalDesPreferences(ctx)],
+      ['POST', '/api/reglages/preferences/restaurer', ({ ctx, body }) => s.restaurerPreferences(ctx, body)],
       ['PUT', '/api/reglages/preferences/:key', ({ ctx, params, body }) => s.setPreference(ctx, params.key, body)],
       ['GET', '/api/reglages/noms-des-chiffres', ({ ctx }) => s.metricLabels(ctx)],
       ['GET', '/api/admin/metric-labels', ({ ctx }) => s.metricLabels(ctx)],

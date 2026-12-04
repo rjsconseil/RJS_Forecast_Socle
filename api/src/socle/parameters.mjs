@@ -65,36 +65,90 @@ export class Parameters {
 
   /**
    * La valeur d'un paramètre pour un profil : la sienne s'il l'a réglée (portée `profil`), sinon celle du site.
-   * `valeurDuSite` garde la valeur commune, pour la montrer à côté.
+   * `valeurDuSite` garde la valeur commune, pour la montrer à côté. Une préférence rendue au site garde sa ligne
+   * (et son historique) avec `value: null` : elle suit alors la valeur du site.
    */
   effectivePourProfil(state, key, userId) {
     const site = this.effective(state, key);
     const row = site.scope === 'profil' && userId ? state.profileParameters?.[idDeProfil(userId, key)] : null;
     if (!row) return { ...site, valeurDuSite: site.value, profil: null };
-    return { ...site, value: row.value, origin: 'profil', valeurDuSite: site.value, profil: { revision: row.revision, updatedAt: row.updatedAt } };
+    const profil = { revision: row.revision, updatedAt: row.updatedAt, propre: row.value !== null && row.value !== undefined, history: row.history ?? [] };
+    if (!profil.propre) return { ...site, valeurDuSite: site.value, profil };
+    return { ...site, value: row.value, origin: 'profil', valeurDuSite: site.value, profil };
   }
 
-  /** Écrit la valeur propre d'un profil (paramètre de portée `profil`) ; `null` : revenir à la valeur du site. */
-  writeProfil(tx, userId, key, value, { expectedRevision }) {
+  /**
+   * Écrit la valeur propre d'un profil (paramètre de portée `profil`) ; `null` : revenir à la valeur du site.
+   * Chaque changement entre dans l'historique de la ligne (journal des préférences du profil, dans sa partition) :
+   * date, avant → après, note. La ligne n'est jamais supprimée, pour garder ce journal.
+   */
+  writeProfil(tx, userId, key, value, { expectedRevision, note = null }) {
     const def = this.definition(key);
     if (def.scope !== 'profil') fail('FORBIDDEN_BY_RULE', 'Ce paramètre est commun à tout le site : il ne se règle pas par profil.', { key });
     const id = idDeProfil(userId, key);
     const current = tx.draft.profileParameters?.[id] ?? null;
     if ((current?.revision ?? 0) !== expectedRevision) fail('STALE_VERSION', 'Cette préférence a été modifiée entre-temps.', { key, expectedRevision, currentRevision: current?.revision ?? 0 });
-    if (value === null) {
-      if (!current) {
-        tx.unchanged = true;
-        return this.effectivePourProfil(tx.draft, key, userId);
-      }
-      delete tx.draft.profileParameters[id];
-      tx.updated.push({ kind: 'profileParameter', id });
+    const previous = current?.value ?? null;
+    if (value === null && previous === null) {
+      tx.unchanged = true;
       return this.effectivePourProfil(tx.draft, key, userId);
     }
-    this.validate(tx.draft, key, value);
+    if (value !== null) this.validate(tx.draft, key, value);
+    if (value !== null && JSON.stringify(value) === JSON.stringify(previous)) {
+      tx.unchanged = true;
+      return this.effectivePourProfil(tx.draft, key, userId);
+    }
+    const revision = (current?.revision ?? 0) + 1;
+    const entry = { revision, value, previous, at: tx.now, note };
     // `userId` : la ligne vit dans la partition du profil, chargée avec ses propres données.
-    tx.draft.profileParameters[id] = { id, userId, key, value, revision: (current?.revision ?? 0) + 1, updatedAt: tx.now };
+    tx.draft.profileParameters[id] = { id, userId, key, value, revision, updatedAt: tx.now, history: [...(current?.history ?? []), entry] };
     tx.updated.push({ kind: 'profileParameter', id });
     return this.effectivePourProfil(tx.draft, key, userId);
+  }
+
+  /** Journal des préférences d'un profil : chaque changement de chacune, le plus récent d'abord. */
+  journalDuProfil(state, userId) {
+    const entries = [];
+    for (const key of this.parProfil()) {
+      const p = this.effectivePourProfil(state, key, userId);
+      for (const h of p.profil?.history ?? []) entries.push({ key, label: p.label, group: p.group, ...h });
+    }
+    entries.sort((a, b) => String(b.at).localeCompare(String(a.at)) || b.revision - a.revision || a.key.localeCompare(b.key));
+    return entries;
+  }
+
+  /** Valeur propre d'une préférence telle qu'elle était juste après `at` (null : la valeur du site). */
+  valeurDuProfilA(state, userId, key, at) {
+    const p = this.effectivePourProfil(state, key, userId);
+    let v = null;
+    for (const h of p.profil?.history ?? []) if (String(h.at) <= String(at)) v = h.value;
+    return v;
+  }
+
+  /**
+   * Remet toutes les préférences d'un profil dans l'état où elles étaient juste après `at` (un moment du journal).
+   * Chaque préférence qui change reçoit une entrée « Retour à l'état du … » : la restauration se défait donc comme
+   * elle s'est faite, depuis le même journal.
+   */
+  restaurerProfil(tx, userId, at) {
+    if (typeof at !== 'string' || !at) fail('VALIDATION', 'Le moment à restaurer (at) est requis.', { field: 'at' });
+    const restored = [];
+    for (const key of this.parProfil()) {
+      const cible = this.valeurDuProfilA(tx.draft, userId, key, at);
+      const now = this.effectivePourProfil(tx.draft, key, userId);
+      const actuelle = now.profil?.propre ? now.value : null;
+      if (JSON.stringify(cible) === JSON.stringify(actuelle)) continue;
+      if (cible !== null && !this.#valide(tx.draft, key, cible)) continue;
+      this.writeProfil(tx, userId, key, cible, { expectedRevision: now.profil?.revision ?? 0, note: `Retour à l’état du ${at}` });
+      restored.push(key);
+    }
+    if (!restored.length) tx.unchanged = true;
+    else tx.unchanged = false;
+    return restored;
+  }
+
+  #valide(state, key, value) {
+    try { this.validate(state, key, value); return true; } catch { return false; }
   }
 
   effectiveList(state) {

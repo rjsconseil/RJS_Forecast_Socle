@@ -27,6 +27,7 @@
     "GET /api/reglages/mes-droits",
     "GET /api/reglages/noms-des-chiffres",
     "GET /api/reglages/preferences",
+    "GET /api/reglages/preferences/journal",
     "GET /api/reglages/seuils",
     "GET /api/reglages/vocabulaire",
     "POST /api/admin/metrics/:key/preview",
@@ -35,6 +36,7 @@
     "POST /api/admin/reglages/points",
     "POST /api/admin/reglages/points/:id/delete",
     "POST /api/admin/reglages/points/:id/restore",
+    "POST /api/reglages/preferences/restaurer",
     "PUT /api/admin/parameters/:key",
     "PUT /api/admin/reglages/droits/:userId",
     "PUT /api/reglages/preferences/:key"
