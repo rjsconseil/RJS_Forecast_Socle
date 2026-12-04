@@ -21,7 +21,7 @@
         "controleEcrans: () => Promise<ControleEcrans>",
         "createBudgetOperation: (body: { requestKey: string; budgetId: string; direction: \"income\" | \"charge\"; label: string; amount: number; date: string; status: \"planned\" | \"realized\"; costCenterRef: string; realizedAmount?: number; realizedDate?: string; }) => Promise<{ replayed: boolean; operation: Operation; }>",
         "createProject: (body: object) => Promise<ProjectDetail>",
-        "createSettingsSnapshot: (body: { label: string; note?: string; }) => Promise<{ written: boolean; snapshot: { id: string; }; }>",
+        "createSettingsSnapshot: (body: { label: string; note?: string; avecPreferences?: boolean; }) => Promise<{ written: boolean; snapshot: { id: string; }; }>",
         "createTask: (body: object) => Promise<TaskMutationResult>",
         "createUser: (body: { requestKey: string; label: string; userType: string; openingStock?: number | null; openingDate?: string | null; objective?: number | null; anchorDay?: number | null; cycleStartDate?: string | null; }) => Promise<UserBundleResult>",
         "deleteSettingsSnapshot: (id: string) => Promise<{ written: boolean; deleted: string; }>",
@@ -48,7 +48,7 @@
         "realizeBudgetOperation: (id: string, body: { expectedRevision: number; realizedAmount?: number; realizedDate?: string; }) => Promise<{ operation: Operation; }>",
         "recentErrors: () => Promise<RecentError[]>",
         "resetParameter: (key: string, expectedRevision: number) => Promise<{ written: boolean; parameter: EffectiveParameter; }>",
-        "restoreSettingsSnapshot: (id: string) => Promise<{ written: boolean; restored: string[]; ignored: string[]; before: string | null; }>",
+        "restoreSettingsSnapshot: (id: string) => Promise<{ written: boolean; restored: string[]; preferences?: string[]; preferencesAutreProfil?: boolean; ignored: string[]; before: string | null; }>",
         "setDroitsReglages: (userId: string, familles: DroitsReglages, expectedRevision: number) => Promise<{ written: boolean; }>",
         "setParameter: (key: string, body: { value: unknown; expectedRevision: number; note?: string; }) => Promise<{ written: boolean; parameter: EffectiveParameter; }>",
         "settingsJournal: (limit?: number) => Promise<SettingsJournal>",
@@ -530,6 +530,9 @@
         "unit: string"
       ]
     },
+    "heure": {
+      "valeur": "(at: Date | string) => string"
+    },
     "hours": {
       "valeur": "(value: number | null | undefined) => string"
     },
@@ -660,6 +663,7 @@
         "carteDecimales: number",
         "dateStyle: \"court\" | \"long\" | \"numerique\"",
         "espaceAvantPourcentage: boolean",
+        "heureStyle: \"h\" | \"deux-points\"",
         "pourcentageDecimales: number",
         "separateurDecimal: \",\" | \".\"",
         "separateurMilliers: \"aucun\" | \"espace\" | \"point\"",
@@ -929,7 +933,8 @@
         "imported?: boolean | undefined",
         "label: string",
         "note: string | null",
-        "parameters: number"
+        "parameters: number",
+        "preferences?: { profil: string | null; autreProfil: boolean; propres: number; changes: { key: string; label: string; from: unknown; to: unknown; }[]; } | null | undefined"
       ]
     },
     "SettingsSnapshotChange": {

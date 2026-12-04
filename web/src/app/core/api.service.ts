@@ -310,12 +310,12 @@ export class Api {
   settingsSnapshots() {
     return this.get<{ snapshots: SettingsSnapshot[] }>('/api/admin/reglages/points');
   }
-  createSettingsSnapshot(body: { label: string; note?: string }) {
+  createSettingsSnapshot(body: { label: string; note?: string; avecPreferences?: boolean }) {
     return this.post<{ written: boolean; snapshot: { id: string } }>('/api/admin/reglages/points', body);
   }
   /** Restaure un point (tout ou rien) ; un point « avant restauration » est pris d'abord. */
   restoreSettingsSnapshot(id: string) {
-    return this.post<{ written: boolean; restored: string[]; ignored: string[]; before: string | null }>(`/api/admin/reglages/points/${encodeURIComponent(id)}/restore`, {});
+    return this.post<{ written: boolean; restored: string[]; preferences?: string[]; preferencesAutreProfil?: boolean; ignored: string[]; before: string | null }>(`/api/admin/reglages/points/${encodeURIComponent(id)}/restore`, {});
   }
   /** Les réglages du site dans un fichier (valeur de chaque paramètre). */
   exportSettings() {

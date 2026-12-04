@@ -236,6 +236,8 @@ export const NOMS_D_ORIGINE: Readonly<Record<string, string>> = {
   'champ.constitueCents': 'Patrimoine constitué',
   'champ.objectifCents': 'Cap',
   'champ.resteCents': 'Reste',
+  'champ.tauxEpargnePct': 'Taux d’épargne',
+  'champ.tauxVise': 'Taux d’épargne visé',
   'champ.conformite': 'Conformité',
   'champ.couverture': 'Sources nommées',
   'champ.objective': 'Cap (en euros)',

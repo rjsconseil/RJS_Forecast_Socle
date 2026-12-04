@@ -95,6 +95,8 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
             <input #nom id="point-nom" type="text" maxlength="120" placeholder="Ex. Réglages validés de décembre" [value]="nomPoint()" (input)="nomPoint.set($any($event.target).value)" />
           </div>
           <p class="astra-calcul-desc">Le point garde la valeur de chaque réglage du site, tel qu’il est maintenant. Tu pourras y revenir d’un clic.</p>
+          <label class="astra-historique-prefs"><input type="checkbox" [checked]="avecPreferences()" (change)="avecPreferences.set($any($event.target).checked)" />
+            Garder aussi mes préférences (formats, heures, style, page d’accueil) : moi seul les retrouverai en restaurant ce point.</label>
           <div><button type="submit" class="btn btn-primary" [disabled]="busy() || !nomPoint().trim()">Créer le point</button></div>
         </form>
 
@@ -121,15 +123,31 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
               } @else {
                 <p class="astra-calcul-desc">Les réglages sont exactement ceux de ce point.</p>
               }
+              @if (p.preferences; as pr) {
+                @if (pr.autreProfil) {
+                  <p class="astra-calcul-desc muted">Garde aussi les préférences de {{ pr.profil ?? 'un autre profil' }} : elles ne changent que pour ce profil, et sont laissées de côté pour toi.</p>
+                } @else if (pr.changes.length) {
+                  <details class="astra-calcul-where">
+                    <summary>{{ pr.changes.length }} de tes préférences ont changé depuis ce point</summary>
+                    <ul class="astra-historique-changes">
+                      @for (c of pr.changes; track c.key) {
+                        <li><b>{{ c.label }}</b> : {{ c.from === null ? 'valeur du site' : valeur(c.from) }} → {{ c.to === null ? 'valeur du site' : valeur(c.to) }}</li>
+                      }
+                    </ul>
+                  </details>
+                } @else {
+                  <p class="astra-calcul-desc">Garde aussi tes préférences ({{ pr.propres }} choisie(s)) : elles sont celles de ce point.</p>
+                }
+              }
               <div class="astra-historique-actions">
                 @if (confirmer() === 'restore:' + p.id) {
-                  <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="restaurer(p)">Confirmer : remettre {{ p.changes.length }} réglage(s)</button>
+                  <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="restaurer(p)">Confirmer : remettre {{ aRemettre(p) }} réglage(s)</button>
                   <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="confirmer.set(null)">Annuler</button>
                 } @else if (confirmer() === 'delete:' + p.id) {
                   <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="supprimer(p)">Confirmer la suppression</button>
                   <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="confirmer.set(null)">Annuler</button>
                 } @else {
-                  <button type="button" class="btn btn-secondary" [disabled]="busy() || !p.changes.length" (click)="confirmer.set('restore:' + p.id)">Restaurer ce point</button>
+                  <button type="button" class="btn btn-secondary" [disabled]="busy() || !aRemettre(p)" (click)="confirmer.set('restore:' + p.id)">Restaurer ce point</button>
                   <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="confirmer.set('delete:' + p.id)">Supprimer</button>
                 }
               </div>
@@ -216,6 +234,8 @@ export class ReglagesHistoriquePage implements OnInit {
   protected readonly info = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly nomPoint = signal('');
+  /** Le point garde aussi les préférences du profil qui le prend. */
+  protected readonly avecPreferences = signal(false);
   /** Action en attente de confirmation : 'restore:<id>' ou 'delete:<id>'. */
   protected readonly confirmer = signal<string | null>(null);
   protected readonly page = signal<PageDuReglage | ''>('');
@@ -276,12 +296,18 @@ export class ReglagesHistoriquePage implements OnInit {
     }
   }
 
+  /** Ce qu'une restauration remettrait : les réglages du site, et les préférences du lecteur gardées par le point. */
+  protected aRemettre(p: SettingsSnapshot): number {
+    return p.changes.length + (p.preferences && !p.preferences.autreProfil ? p.preferences.changes.length : 0);
+  }
+
   protected creer() {
     const label = this.nomPoint().trim();
     if (!label) return;
     void this.agir(async () => {
-      await this.api.createSettingsSnapshot({ label });
+      await this.api.createSettingsSnapshot({ label, ...(this.avecPreferences() ? { avecPreferences: true } : {}) });
       this.nomPoint.set('');
+      this.avecPreferences.set(false);
       return `Point « ${label} » créé.`;
     });
   }
@@ -289,8 +315,9 @@ export class ReglagesHistoriquePage implements OnInit {
   protected restaurer(p: SettingsSnapshot) {
     void this.agir(async () => {
       const r = await this.api.restoreSettingsSnapshot(p.id);
+      const prefs = r.preferences?.length ? ` et ${r.preferences.length} de tes préférences` : '';
       return r.written
-        ? `${r.restored.length} réglage(s) remis comme au point « ${p.label} ». Un point « avant restauration » a été pris : il permet de revenir en arrière. Recharge la page pour que tout le site les prenne.`
+        ? `${r.restored.length} réglage(s)${prefs} remis comme au point « ${p.label} ». Un point « avant restauration » a été pris : il permet de revenir en arrière. Recharge la page pour que tout le site les prenne.`
         : 'Rien à restaurer : les réglages sont déjà ceux de ce point.';
     });
   }

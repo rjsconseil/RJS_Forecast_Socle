@@ -196,3 +196,42 @@ test('journal des réglages : une ligne par changement dans REG_settings_journal
   assert.equal(j.entries.find((e) => e.key === PCT).famille, 'formats');
   await again.close();
 });
+
+test('points de restauration : ils peuvent garder les préférences du profil qui les prend, que lui seul retrouve', async () => {
+  const { socle } = await makeSocle();
+  const admin = socle.modules.administration;
+  const { ctx } = await camille(socle);
+  const { makeUser } = await import('./helpers.mjs');
+  const { ctx: autre } = await makeUser(socle, { label: 'Lou' });
+
+  await admin.setPreference(ctx, PCT, { value: 2, expectedRevision: 0 });
+  await admin.setPreference(ctx, 'format.heure.style', { value: 'deux-points', expectedRevision: 0 });
+  const { snapshot } = await admin.createSettingsSnapshot(ctx, { label: 'Mon affichage', avecPreferences: true });
+  const sans = await admin.createSettingsSnapshot(ctx, { label: 'Sans préférences' });
+
+  await admin.setPreference(ctx, PCT, { value: 0, expectedRevision: 1 });
+  await admin.setPreference(ctx, 'format.heure.style', { value: null, expectedRevision: 1 });
+  const row = admin.settingsSnapshots(ctx).snapshots.find((s) => s.id === snapshot.id);
+  assert.equal(row.preferences.autreProfil, false);
+  assert.equal(row.preferences.propres, 2);
+  assert.deepEqual(row.preferences.changes.map((c) => [c.key, c.from, c.to]).sort(), [['format.heure.style', null, 'deux-points'], [PCT, 0, 2]]);
+  assert.equal(admin.settingsSnapshots(ctx).snapshots.find((s) => s.id === sans.snapshot.id).preferences, null);
+  assert.equal(admin.settingsSnapshots(autre).snapshots.find((s) => s.id === snapshot.id).preferences.autreProfil, true, 'un autre profil voit qu’elles ne sont pas les siennes');
+
+  // Un autre profil restaure : les préférences de Camille sont laissées de côté (rien ne change pour lui).
+  const r0 = await admin.restoreSettingsSnapshot(autre, snapshot.id, {});
+  assert.deepEqual(r0.preferences, []);
+  assert.equal(r0.preferencesAutreProfil, true);
+
+  const r = await admin.restoreSettingsSnapshot(ctx, snapshot.id, {});
+  assert.deepEqual(r.preferences.sort(), ['format.heure.style', PCT]);
+  assert.equal(admin.formatsDuProfil(ctx).formats.pourcentageDecimales, 2);
+  assert.equal(admin.formatsDuProfil(ctx).formats.heureStyle, 'deux-points');
+  assert.ok(admin.journalDesPreferences(ctx).entries.some((e) => e.note === 'Restauration de « Mon affichage »'), 'la restauration entre au journal des préférences');
+  // Le point « avant restauration » garde les préférences d'avant : la restauration se défait.
+  const before = admin.settingsSnapshots(ctx).snapshots.find((s) => s.id === r.before);
+  assert.ok(before.preferences);
+  await admin.restoreSettingsSnapshot(ctx, r.before, {});
+  assert.equal(admin.formatsDuProfil(ctx).formats.pourcentageDecimales, 0);
+  assert.equal(admin.formatsDuProfil(ctx).formats.heureStyle, 'h');
+});

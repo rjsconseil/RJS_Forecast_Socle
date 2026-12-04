@@ -68,6 +68,8 @@ export interface NumberFormats {
   dateStyle: 'court' | 'long' | 'numerique';
   /** Grands montants des axes de graphiques abrégés (« 12,3 k€ ») ou écrits en entier. */
   abregerGrandsMontants: boolean;
+  /** Heures : « 14 h 05 » (h) ou « 14:05 » (deux-points). */
+  heureStyle: 'h' | 'deux-points';
 }
 
 export const FORMATS_ORIGINE: NumberFormats = {
@@ -79,6 +81,7 @@ export const FORMATS_ORIGINE: NumberFormats = {
   espaceAvantPourcentage: true,
   dateStyle: 'court',
   abregerGrandsMontants: true,
+  heureStyle: 'h',
 };
 
 let formats: NumberFormats = { ...FORMATS_ORIGINE };
@@ -140,13 +143,21 @@ export function shortDate(value: string | null | undefined): string {
   return `${d} ${(formats.dateStyle === 'long' ? MOIS_LONGS : MOIS_COURTS)[m - 1]} ${y}`;
 }
 
-/** Horodatage ISO → date au format réglé, puis l'heure : « 3 nov. 2026, 14:05 » (heure locale). */
+/** Horodatage ISO → date au format réglé, puis l'heure au format réglé : « 3 nov. 2026, 14 h 05 » (heure locale). */
 export function dateHeure(iso: string | null | undefined): string {
   if (!iso) return '';
   const t = new Date(iso);
   if (Number.isNaN(t.getTime())) return iso;
   const ymd = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
-  return `${shortDate(ymd)}, ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+  return `${shortDate(ymd)}, ${heure(t)}`;
+}
+
+/** Heure d'un horodatage, au format réglé (heure locale) : « 14 h 05 » ou « 14:05 ». */
+export function heure(at: Date | string): string {
+  const t = at instanceof Date ? at : new Date(at);
+  if (Number.isNaN(t.getTime())) return '';
+  const mm = String(t.getMinutes()).padStart(2, '0');
+  return formats.heureStyle === 'deux-points' ? `${String(t.getHours()).padStart(2, '0')}:${mm}` : `${t.getHours()} h ${mm}`;
 }
 
 /** Mois d'une date AAAA-MM-JJ : « novembre 2026 » (long) ou « nov. 26 » (court, axes et plannings). */

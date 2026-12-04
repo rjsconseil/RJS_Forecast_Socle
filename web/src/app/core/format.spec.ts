@@ -1,4 +1,4 @@
-import { applyFormats, cents, dateEnClair, dateHeure, plageDeDates, eurosAbreges, figureValue, FORMATS_ORIGINE, moisAnnee, percentText, shortDate } from './format';
+import { applyFormats, cents, dateEnClair, dateHeure, plageDeDates, eurosAbreges, figureValue, FORMATS_ORIGINE, heure, moisAnnee, percentText, shortDate } from './format';
 
 describe('formats réglables du site', () => {
   afterEach(() => applyFormats(FORMATS_ORIGINE));
@@ -10,7 +10,12 @@ describe('formats réglables du site', () => {
     expect(moisAnnee('2026-11-03', false)).toBe('nov. 26');
     expect(eurosAbreges(12300)).toBe('12,3 k€');
     expect(eurosAbreges(1_250_000)).toBe('1,3 M€');
-    expect(dateHeure('2026-11-03T14:05:00')).toBe('3 nov. 2026, 14:05');
+    expect(dateHeure('2026-11-03T14:05:00')).toBe('3 nov. 2026, 14 h 05');
+    applyFormats({ ...FORMATS_ORIGINE, heureStyle: 'deux-points' });
+    expect(dateHeure('2026-11-03T09:05:00')).toBe('3 nov. 2026, 09:05');
+    expect(heure(new Date(2026, 10, 3, 9, 5))).toBe('09:05');
+    applyFormats(FORMATS_ORIGINE);
+    expect(heure(new Date(2026, 10, 3, 9, 5))).toBe('9 h 05');
     expect(dateHeure('pas une date')).toBe('pas une date');
   });
 

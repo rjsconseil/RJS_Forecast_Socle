@@ -8,7 +8,7 @@ test('formats des chiffres : valeurs d’origine, réglage global, garde-fous et
   const admin = socle.modules.administration;
   const formats = () => admin.formats({}).formats;
   // Règle du 1/12/2026 : centimes dans les tableaux et les saisies, euro arrondi dans les cartes, % à une décimale.
-  assert.deepEqual(formats(), { tableauDecimales: 2, carteDecimales: 0, pourcentageDecimales: 1, separateurDecimal: ',', separateurMilliers: 'espace', espaceAvantPourcentage: true, dateStyle: 'court', abregerGrandsMontants: true });
+  assert.deepEqual(formats(), { tableauDecimales: 2, carteDecimales: 0, pourcentageDecimales: 1, separateurDecimal: ',', separateurMilliers: 'espace', espaceAvantPourcentage: true, dateStyle: 'court', abregerGrandsMontants: true, heureStyle: 'h' });
   const rev = (k) => admin.formats({}).parameters.find((p) => p.key === k).revision;
 
   await admin.setParameter('format.pourcentage.decimales', { value: 2, expectedRevision: rev('format.pourcentage.decimales') });
@@ -65,4 +65,16 @@ test('contrôle des formats : les écritures de chiffres hors des formats régl�
   assert.ok(!releve.some((r) => r.fichier === 'web/src/app/core/format.ts' || r.fichier === 'api/src/socle/format-chiffres.mjs'), 'les deux formateurs réglés ne sont pas comptés');
   assert.ok(!releve.some((r) => r.fichier.startsWith('api/src/modules/bpm/')), 'le serveur BPM écrit ses montants par les formats réglés');
   assert.match(verifier([...releve, ...Array.from({ length: plafond() + 1 - releve.length }, () => ({}))])[0], /plus que le plafond/);
+});
+
+test('format des heures : « 14 h 05 » à l’origine, « 14:05 » au choix, refusé hors des deux styles', async () => {
+  const { heure, appliquerFormats, FORMATS_ORIGINE } = await import('../src/socle/format-chiffres.mjs');
+  const t = new Date(2026, 10, 3, 9, 5);
+  appliquerFormats(FORMATS_ORIGINE);
+  assert.equal(heure(t), '9 h 05');
+  appliquerFormats({ ...FORMATS_ORIGINE, heureStyle: 'deux-points' });
+  assert.equal(heure(t), '09:05');
+  appliquerFormats(FORMATS_ORIGINE);
+  const { socle } = await makeSocle();
+  await rejects(socle.modules.administration.setParameter('format.heure.style', { value: '24h', expectedRevision: 0 }), 'VALIDATION');
 });

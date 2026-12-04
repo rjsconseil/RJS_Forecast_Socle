@@ -6,6 +6,8 @@
 // - Un point de restauration photographie la valeur de chaque paramètre (collection `settingsSnapshots`, table
 //   REG_settings_snapshots). Restaurer remet en une seule écriture les paramètres qui ont changé depuis, après avoir
 //   pris lui-même un point « avant restauration » : une restauration se défait donc comme elle s'est faite.
+// - Un point peut aussi garder les préférences du profil qui le prend (paramètres de portée « profil » : formats,
+//   style, page d'accueil). Seul ce profil les retrouve en restaurant ; pour un autre, elles sont laissées de côté.
 import { randomUUID } from 'node:crypto';
 import { fail } from '../../socle/errors.mjs';
 import { familleDuParametre } from '../../socle/droits-reglages.mjs';
@@ -49,6 +51,32 @@ function valuesOf(parameters, state) {
   return Object.fromEntries(parameters.effectiveList(state).map((p) => [p.key, { value: p.value, isDefault: p.origin !== 'administration', revision: p.revision }]));
 }
 
+/** Les préférences propres d'un profil : la valeur de chaque paramètre de portée « profil » (null : celle du site). */
+function preferencesOf(parameters, state, userId) {
+  return Object.fromEntries(parameters.parProfil().map((key) => {
+    const p = parameters.effectivePourProfil(state, key, userId);
+    return [key, p.profil?.propre ? p.value : null];
+  }));
+}
+
+/**
+ * Ce que changerait une restauration pour les préférences du profil `userId` : rien si le point n'en garde pas, et
+ * `autreProfil` si elles sont celles d'un autre profil (laissées de côté).
+ */
+export function preferencesDiff(parameters, state, snapshot, userId) {
+  const saved = snapshot.preferences;
+  if (!saved) return { gardees: false, autreProfil: false, changes: [] };
+  if (!userId || saved.userId !== userId) return { gardees: true, autreProfil: true, changes: [] };
+  const now = preferencesOf(parameters, state, userId);
+  const changes = [];
+  for (const [key, to] of Object.entries(saved.values ?? {})) {
+    if (!parameters.defs.has(key) || same(now[key] ?? null, to ?? null)) continue;
+    const p = parameters.effectivePourProfil(state, key, userId);
+    changes.push({ key, label: p.label, group: p.group, from: now[key] ?? null, to: to ?? null, revision: p.profil?.revision ?? 0 });
+  }
+  return { gardees: true, autreProfil: false, changes };
+}
+
 /** Ce que changerait une restauration : paramètres dont la valeur diffère, et ceux du point qui n'existent plus. */
 export function snapshotDiff(parameters, state, snapshot) {
   const changes = [];
@@ -63,19 +91,22 @@ export function snapshotDiff(parameters, state, snapshot) {
   return { changes, ignored };
 }
 
-function snapshotRow(parameters, state, s) {
+function snapshotRow(parameters, state, s, userId) {
   const { changes, ignored } = snapshotDiff(parameters, state, s);
+  const prefs = preferencesDiff(parameters, state, s, userId);
   return {
     id: s.id, label: s.label, note: s.note ?? null, at: s.at, by: s.by ?? null, automatic: !!s.automatic, imported: !!s.imported,
     parameters: Object.keys(s.values ?? {}).length, administered: Object.values(s.values ?? {}).filter((v) => !v.isDefault).length,
     changes, ignored,
+    preferences: prefs.gardees ? { profil: s.preferences.label ?? null, autreProfil: prefs.autreProfil, propres: Object.values(s.preferences.values ?? {}).filter((v) => v !== null).length, changes: prefs.changes } : null,
   };
 }
 
-export function snapshotList(parameters, state) {
+/** `userId` : le profil qui lit (ce que la restauration changerait de ses préférences). */
+export function snapshotList(parameters, state, userId = null) {
   return Object.values(state.settingsSnapshots ?? {})
     .sort((a, b) => String(b.at).localeCompare(String(a.at)))
-    .map((s) => snapshotRow(parameters, state, s));
+    .map((s) => snapshotRow(parameters, state, s, userId));
 }
 
 function labelOf(input) {
@@ -86,17 +117,20 @@ function labelOf(input) {
 }
 
 /** Ajoute un point dans la transaction. Les points restent jusqu'à ce qu'on les supprime (petits : une valeur par paramètre). */
-function addSnapshot(parameters, tx, { label, note = null, by = null, automatic = false, values = null, imported = false }) {
+function addSnapshot(parameters, tx, { label, note = null, by = null, automatic = false, values = null, imported = false, preferencesDe = null }) {
   const id = `${SNAPSHOT_PREFIX}_${randomUUID()}`;
-  const snapshot = { id, label, note, at: tx.now, by, automatic, ...(imported ? { imported: true } : {}), values: values ?? valuesOf(parameters, tx.draft) };
+  const preferences = preferencesDe ? { userId: preferencesDe.id, label: preferencesDe.label ?? null, values: preferencesOf(parameters, tx.draft, preferencesDe.id) } : null;
+  const snapshot = { id, label, note, at: tx.now, by, automatic, ...(imported ? { imported: true } : {}), values: values ?? valuesOf(parameters, tx.draft), ...(preferences ? { preferences } : {}) };
   tx.draft.settingsSnapshots[id] = snapshot;
   tx.updated.push({ kind: 'settingsSnapshot', id });
   return snapshot;
 }
 
+/** `input.avecPreferences` : garder aussi les préférences du profil qui prend le point. */
 export function createSnapshot(parameters, tx, input, by) {
   const note = typeof input?.note === 'string' && input.note.trim() ? input.note.trim() : null;
-  return addSnapshot(parameters, tx, { label: labelOf(input), note, by });
+  if (input?.avecPreferences && !by?.id) fail('FORBIDDEN_BY_RULE', 'Choisissez d’abord votre profil : les préférences sont propres à chaque profil.');
+  return addSnapshot(parameters, tx, { label: labelOf(input), note, by, preferencesDe: input?.avecPreferences ? by : null });
 }
 
 export function deleteSnapshot(tx, id) {
@@ -114,18 +148,21 @@ export function restoreSnapshot(parameters, tx, id, by) {
   const snapshot = tx.draft.settingsSnapshots[id];
   if (!snapshot) fail('NOT_FOUND', 'Point de restauration inconnu.', { id });
   const { changes, ignored } = snapshotDiff(parameters, tx.draft, snapshot);
-  if (!changes.length) {
+  const prefs = preferencesDiff(parameters, tx.draft, snapshot, by?.id ?? null);
+  if (!changes.length && !prefs.changes.length) {
     tx.unchanged = true;
-    return { restored: [], ignored, before: null };
+    return { restored: [], preferences: [], preferencesAutreProfil: prefs.autreProfil, ignored, before: null };
   }
-  const before = addSnapshot(parameters, tx, { label: `Avant restauration de « ${snapshot.label} »`, by, automatic: true });
+  const before = addSnapshot(parameters, tx, { label: `Avant restauration de « ${snapshot.label} »`, by, automatic: true, preferencesDe: prefs.changes.length ? by : null });
   const note = `Restauration de « ${snapshot.label} »`;
   for (const c of changes) {
     const current = parameters.effective(tx.draft, c.key);
     const value = c.toDefault ? current.defaultValue : c.to;
     parameters.write(tx, c.key, value, { expectedRevision: current.revision, note, isDefault: c.toDefault, by, restoredFrom: snapshot.id });
   }
-  return { restored: changes.map((c) => c.key), ignored, before: before.id };
+  // Les préférences du profil, dans la même écriture : chacune entre dans son journal (Mon compte).
+  for (const c of prefs.changes) parameters.writeProfil(tx, by.id, c.key, c.to, { expectedRevision: c.revision, note });
+  return { restored: changes.map((c) => c.key), preferences: prefs.changes.map((c) => c.key), preferencesAutreProfil: prefs.autreProfil, ignored, before: before.id };
 }
 
 export const EXPORT_FORMAT = 'rjs-forecast-reglages';

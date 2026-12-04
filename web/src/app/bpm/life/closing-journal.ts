@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { CentsPipe, dateEnClair } from '../../core/format';
+import { CentsPipe, dateEnClair, heure } from '../../core/format';
 import { ClosingAction, ClosingActions } from '../data/bpm-closing.models';
 import { BpmAmount } from '../ui/amount';
 import { BpmRouterLink } from '../ui/bpm-router-link';
@@ -7,7 +7,7 @@ import { BpmRouterLink } from '../ui/bpm-router-link';
 /** « 22 nov. · 15 h 35 » (heure locale). */
 export function whenOf(at: string) {
   const d = new Date(at);
-  return `${dateEnClair(d, 'jourMois', { local: true })} · ${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+  return `${dateEnClair(d, 'jourMois', { local: true })} · ${heure(d)}`;
 }
 
 /**
