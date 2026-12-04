@@ -31,7 +31,7 @@
                     <tr [attr.data-health]="r.health">
                       <th scope="row"><a [routerLink]="projectLink(r.id)">{{ r.title }}</a>@if (r.funded) {<small class="pilotage-tag" title="Projet financé : son budget se gère dans sa fiche">Financé</small>}<small class="pilotage-sub">{{ r.statusLabel }}</small></th>
                       <td><span class="pilotage-health" [attr.data-tone]="healthTone(r.health)">{{ r.healthLabel }}</span><small class="pilotage-sub">{{ r.reason }}</small></td>
-                      <td><span class="pilotage-progress" role="img" [attr.aria-label]="r.completion + ' % fait'"><i [style.width.%]="r.completion"></i></span><small>{{ r.completion }} %</small></td>
+                      <td><span class="pilotage-progress" role="img" [attr.aria-label]="r.completion + ' % fait'"><i [style.width.%]="r.completion"></i></span><small>{{ r.completion | pct:0 }}</small></td>
                       <td>{{ r.dueDate ? shortDate(r.dueDate) : '—' }}@if (r.daysLeft !== null && r.health !== 'done') {<small class="pilotage-sub">{{ r.daysLeft < 0 ? 'dépassée de ' + (-r.daysLeft) + ' j' : 'dans ' + r.daysLeft + ' j' }}</small>}</td>
                       <td>{{ r.openTaskCount }} / {{ r.taskCount }}@if (r.lateTaskCount) {<small class="pilotage-sub late">{{ r.lateTaskCount }} en retard</small>}@if (r.blockedTaskCount) {<small class="pilotage-sub">{{ r.blockedTaskCount }} à prioriser</small>}</td>
                       <td>{{ hours(r.spentHours) }}<small class="pilotage-sub">sur {{ hours(r.plannedHours) }}{{ r.timeUse !== null ? ' · ' + r.timeUse + ' %' : '' }}</small></td>
