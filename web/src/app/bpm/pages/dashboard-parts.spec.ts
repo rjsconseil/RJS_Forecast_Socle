@@ -66,7 +66,7 @@ describe('éléments du tableau de bord', () => {
     TestBed.resetTestingModule();
     root = await render(BpmDashboardWealth, { stock: 150000, effect: 0, after: 150000, objective: 100000, closed: true, formula: 'stock + effet' });
     expect(root.querySelector('.wealth-heading span')?.textContent).toBe('Chiffres enregistrés à la clôture');
-    expect(root.querySelector('.wealth-cap-position')?.textContent).toContain('150 % de l’objectif');
+    expect(root.querySelector('.wealth-cap-position')?.textContent).toMatch(/150\s%\sde l’objectif/);
     expect(root.querySelector('.wealth-cap-gap')?.textContent).toContain('Au-delà de l’objectif');
     expect(root.textContent).toContain('stock + effet');
     TestBed.resetTestingModule();

@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : plus aucun chiffre sans format du site — 4 décembre 2026
+
+- Tableau de bord (progression vers l'objectif de patrimoine) et Réglages › Paramètres du site (seuil vert des jauges) : les pourcentages passent par `percentText` / le pipe `pct`, selon les formats réglés, au lieu d'un « % » écrit à la main.
+- Nouveau plafond `sansFormat` (0) dans `scripts/controle-calculs-plafond.json` : `npm run controle:calculs -- --verifier` échoue si un chiffre s'affiche avec un « % » ou un « € » écrit à la main, et nomme l'écran et le chiffre.
+
 ## Grand noyau (socle) : textes de l'interface reliés au vocabulaire — 4 décembre 2026
 
 - Nouvelle partie « Textes de l’interface » dans Réglages › Vocabulaire : les 18 phrases que le serveur écrit pour la météo (règle du temps, projet de vie, patrimoine, projets de la vie) se déclarent une fois par une clé (`meteo.*`) et se règlent depuis Réglages, avec leur texte d’origine en regard.
