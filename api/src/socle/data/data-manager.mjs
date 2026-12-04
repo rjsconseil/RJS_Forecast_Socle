@@ -316,8 +316,19 @@ export class DataManager {
       const cached = this.parts.get(key);
       if (cached && (cached.revision ?? null) === (stored?.revision ?? null)) continue;
       if (!cached && !stored) continue;
-      this.#store(await this.engine.readPartition(key));
+      this.#storeIfNewer(await this.engine.readPartition(key));
     }
+  }
+
+  /**
+   * Garde une partition relue, sauf si la mémoire en a déjà une plus récente : une relecture lente (lancée avant une
+   * écriture de cette instance) ne remplace jamais l'état écrit depuis. Sans ce garde, l'écriture suivante partirait
+   * d'un état ancien tout en portant la bonne révision, et des objets manqueraient en mémoire (jamais relus).
+   */
+  #storeIfNewer(data) {
+    const cached = this.parts.get(data.key);
+    if (cached && (cached.revision ?? -1) > (data.revision ?? -1)) return cached;
+    return this.#store(data);
   }
 
   async #refreshAll() {
@@ -326,7 +337,7 @@ export class DataManager {
     for (const [key, stored] of revisions) {
       const cached = this.parts.get(key);
       if (cached && cached.revision === stored.revision) continue;
-      this.#store(await this.engine.readPartition(key));
+      this.#storeIfNewer(await this.engine.readPartition(key));
     }
   }
 

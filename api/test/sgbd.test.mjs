@@ -110,6 +110,45 @@ test('sgbd · lecture d’une partition en un seul instantané : une écriture i
   await two.close();
 });
 
+test('sgbd · une relecture lente ne remplace pas en mémoire une écriture faite depuis par la même instance', { skip }, async () => {
+  await freshBase();
+  const one = await open();
+  await one.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
+  const { ctx } = await camille(one);
+  const two = await open();
+  await op(two, ctx, { direction: 'charge', amount: 1, date: '2026-11-01' });
+  // 1. « one » commence une relecture : son instantané (une opération) est pris, puis elle attend.
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  let paused = false;
+  const engine = one.store.engine;
+  engine.afterRevisionRead = async (key) => {
+    if (key !== ctx.userId || paused) return;
+    paused = true;
+    await gate;
+  };
+  const slowRead = one.store.within(ctx.userId, () => null);
+  while (!paused) await new Promise((r) => setImmediate(r));
+  // 2. « two » écrit une deuxième opération.
+  await op(two, ctx, { direction: 'charge', amount: 2, date: '2026-11-01' });
+  // 3. « one » écrit une troisième : pendant son enregistrement, la relecture lente se termine.
+  const commit = engine.commit.bind(engine);
+  engine.commit = async (...args) => {
+    const done = await commit(...args);
+    engine.commit = commit;
+    release();
+    await slowRead;
+    return done;
+  };
+  await op(one, ctx, { direction: 'charge', amount: 3, date: '2026-11-01' });
+  engine.afterRevisionRead = null;
+  // L'instantané lent (une opération) n'a pas remplacé l'état plus récent : rien ne manque en mémoire.
+  assert.equal(await one.store.within(ctx.userId, () => count(one.stateOf(ctx), 'operations')), 3, 'aucune opération ne manque en mémoire');
+  assert.equal(await two.store.within(ctx.userId, () => count(two.stateOf(ctx), 'operations')), 3);
+  await one.close();
+  await two.close();
+});
+
 test('sgbd · un service appelé hors requête entre de lui-même dans la partition de son user (scripts, mesure de charge)', { skip }, async () => {
   await freshBase();
   const socle = await open();

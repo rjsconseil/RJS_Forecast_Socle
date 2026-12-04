@@ -82,6 +82,10 @@ jobs:
         run: npm run controle:noms -- --verifier
       - name: Pilotage par Réglages (chaque paramètre se règle dans une page, avec nom et description)
         run: npm run controle:pilotage -- --verifier
+      - name: Seuils (aucune borne de saisie écrite en dur au-delà du plafond)
+        run: npm run controle:seuils -- --verifier
+      - name: Textes d'aide (aucun texte d'aide écrit dans les écrans au-delà du plafond)
+        run: npm run controle:textes -- --verifier
       - name: Audit des styles
         run: npm run styles:audit
       - name: Feuilles tirées des hôtes à jour
