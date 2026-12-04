@@ -148,6 +148,7 @@
         "occurrences: number",
         "parameter: { key: string; revision: number; origin: string; updatedAt: string | null; history: ParameterHistoryEntry[]; } | null",
         "references: string[]",
+        "regle?: string | undefined",
         "repris: boolean",
         "reusedBy: { key: string; label: string; }[]",
         "sorte?: \"formule\" | \"agregat\" | undefined",

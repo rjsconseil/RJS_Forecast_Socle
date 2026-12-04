@@ -1,5 +1,5 @@
 // Calculs du serveur (Réglages › Calculs de base) : les chiffres calculés ligne à ligne par le serveur sont déclarés
-// par leur nom, avec une formule réglable pour tout le site (ou une règle en clair pour un agrégat).
+// par leur nom, avec une formule réglable pour tout le site (une formule par ligne, additionnée, pour un agrégat).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSocle, makeUser, rejects } from './helpers.mjs';
@@ -82,8 +82,40 @@ test('calculs du serveur : la formule se règle pour tout le site, refuse un nom
 
   const regle = admin.calculsDeBase(ctx, {}).calculs.find((x) => x.key === 'budget.ouvert');
   assert.equal(regle.sorte, 'agregat');
-  assert.equal(regle.parameter, null);
-  assert.match(regle.formula, /en retard, du jour ou à venir/);
+  assert.equal(regle.parameter.key, 'calcul.budget.ouvert');
+  assert.equal(regle.formula, 'si(estOuvert, montantPrevu, 0)');
+  assert.match(regle.regle, /en retard, du jour ou à venir/);
+  assert.ok(regle.references.includes('estOuvert'));
+  assert.equal(regle.evaluation.value, 120, 'ligne d’exemple ouverte : 120 €');
+});
+
+test('calculs du serveur : la règle d’un agrégat se règle aussi, par sa formule par ligne', async () => {
+  const { socle } = await makeSocle();
+  const { ctx } = await makeUser(socle);
+  const admin = socle.modules.administration;
+  reinitialiserCalculs();
+  const lignes = [
+    { direction: 'charge', plannedCents: 1000, realizedCents: 900, settled: true, status: 'paid' },
+    { direction: 'charge', plannedCents: 2000, realizedCents: 0, settled: false, status: 'late' },
+    { direction: 'income', plannedCents: 5000, realizedCents: 0, settled: false, status: 'pending' },
+    { direction: 'charge', plannedCents: 700, realizedCents: 0, settled: false, status: 'unrealized' },
+  ];
+  assert.equal(agregat('budget.ouvert', lignes), 7000);
+  assert.equal(agregat('budget.ouvertSigne', lignes), 3000);
+  assert.equal(agregat('budget.soldeRegle', lignes), -900);
+
+  await rejects(admin.setParameter('calcul.budget.ouvert', { value: 'si(estInconnu, montantPrevu, 0)', expectedRevision: 0 }), 'FORMULA_INVALID');
+  // Ne plus compter les entrées attendues dans le montant ouvert.
+  await admin.setParameter('calcul.budget.ouvert', { value: 'si(estOuvert, si(estEntree, 0, montantPrevu), 0)', expectedRevision: 0 });
+  socle.stateOf({});
+  assert.equal(agregat('budget.ouvert', lignes), 2000, 'le réglage vaut dès la lecture suivante');
+  const apercu = admin.previewMetric(ctx, 'budget.ouvert', { formula: 'montantPrevu' });
+  assert.equal(apercu.preview.value, 120);
+  assert.match(apercu.preview.explanation, /ligne d’exemple/);
+
+  await admin.resetParameter('calcul.budget.ouvert', { expectedRevision: 1 });
+  socle.stateOf({});
+  assert.equal(agregat('budget.ouvert', lignes), 7000);
 });
 
 test('calculs du serveur, famille Patrimoine : mêmes résultats que la projection et les objectifs d’avant', () => {

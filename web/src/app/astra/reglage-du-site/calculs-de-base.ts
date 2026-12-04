@@ -77,7 +77,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
       <p class="astra-calcul-tags">
         <span class="astra-poste-tag">{{ c.source === 'donnees' ? 'Source : données saisies' : 'Source : autres calculs' }}</span>
         @if (c.sorte) {
-          <span class="astra-poste-tag">{{ c.sorte === 'agregat' ? 'Calculé ligne à ligne par le serveur · règle du code' : 'Calculé ligne à ligne par le serveur' }}</span>
+          <span class="astra-poste-tag">{{ c.sorte === 'agregat' ? 'Somme sur les lignes, calculée par le serveur' : 'Calculé ligne à ligne par le serveur' }}</span>
           @if (c.champs?.length) { <span class="muted">Champs servis : @for (ch of c.champs; track ch) { <code>{{ ch }}</code> }</span> }
         }
       </p>
@@ -128,22 +128,27 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
       </form>
       }
 
-      @if (c.sorte === 'agregat') {
-        <p class="astra-calcul-regle"><strong>Règle :</strong> {{ c.formula }}</p>
-      } @else {
+      @if (c.sorte === 'agregat' && c.regle) {
+        <p class="astra-calcul-regle"><strong>Règle d’origine :</strong> {{ c.regle }}</p>
+      }
       <details class="astra-calcul-trace" [open]="open()">
-        <summary>{{ c.sorte ? 'Formule, sur un exemple' : 'Formule et données sources' }}</summary>
+        <summary>{{ c.sorte === 'agregat' ? 'Formule par ligne, sur une ligne d’exemple' : c.sorte ? 'Formule, sur un exemple' : 'Formule et données sources' }}</summary>
         <app-calc-trace [figure]="c.evaluation" [compact]="true" />
       </details>
-      }
 
       @if (c.parameter) {
       <details class="astra-calcul-edit">
         <summary>Modifier le calcul</summary>
         <label [for]="'calcul-formule-' + c.key">Formule</label>
         <textarea [id]="'calcul-formule-' + c.key" rows="2" spellcheck="false" [value]="c.formula" (input)="formulaDraft.set($any($event.target).value); preview.set(null)"></textarea>
+        @if (c.sorte === 'agregat') {
+          <p class="muted">Cette formule est calculée sur chaque ligne lue, puis additionnée. Les noms utilisables sont les valeurs de la ligne
+            affichées ci-dessus ; un indicateur vaut 1 (oui) ou 0 (non) et se teste avec si(…), par exemple <code>si(estRegle, montantRegle, 0)</code>.
+            Le changement vaut pour toutes les pages qui affichent ce calcul.</p>
+        } @else {
         <p class="muted">Les noms utilisables sont ceux des entrées affichées ci-dessus et des autres calculs (par leur nom technique).
           Le changement vaut pour toutes les pages qui affichent ce calcul.</p>
+        }
         @if (preview(); as p) {
           <p class="astra-calcul-preview" role="status">Aperçu : <strong>{{ p.value | figureValue: p.unit : p.decimals }}</strong>
             au lieu de {{ c.evaluation.value | figureValue: c.unit : c.decimals }} · {{ p.explanation }}</p>

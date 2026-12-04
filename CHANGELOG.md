@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : règles des agrégats réglables dans Réglages — 4 décembre 2026
+
+- Les 41 agrégats du serveur (sommes sur des lignes de budget, des dépassements, des projets, des cycles…) ne sont plus des règles du code : chacun a une **formule par ligne**, additionnée sur toutes les lignes lues, réglable dans Réglages › Calculs de base (paramètre `calcul.<clé>`), avec aperçu sur une ligne d'exemple, historique et retour à l'origine.
+- Chaque ligne se présente à la formule sous une forme nommée (`api/src/socle/calc/catalogue/formes.mjs`) : montants et indicateurs 1/0 (`estRegle`, `estEntree`, `estOuvert`…), à tester avec `si(…)`. Exemple : `si(estOuvert, montantPrevu, 0)`.
+- La règle d'origine reste affichée en clair. Résultats identiques à ceux d'avant (tests de non-régression inchangés).
+
 ## Grand noyau (socle) : journal et retour arrière des préférences par profil — 4 décembre 2026
 
 - Chaque changement d'une préférence d'affichage entre dans le journal du profil (date, avant → après, note), rangé dans sa propre partition. Rendre une préférence au site garde sa ligne et son journal.

@@ -1,63 +1,62 @@
 // Calculs du serveur — famille Budget : lignes du budget (prévu, réglé, en attente, non réalisé), postes et plafonds.
-// Une ligne lue par ces agrégats a la forme des lignes de budget servies au site : { direction: 'income' | 'charge',
-// plannedCents, realizedCents, settled, status, special }.
+// Une ligne lue par ces agrégats a la forme des lignes de budget servies au site (forme LIGNE_DE_BUDGET, formes.mjs) :
+// { direction, plannedCents, realizedCents, settled, status, special }.
 import { declarerAgregat, declarerCalcul } from '../calculs-serveur.mjs';
+import { LIGNE_DE_BUDGET, MOUVEMENT_SIGNE, montantSeul } from './formes.mjs';
 
 const F = 'Budget';
-const signe = (l) => (l.direction === 'income' ? 1 : -1);
-const OUVERTS = ['late', 'due', 'pending'];
 const e = (label, exemple, unite) => ({ label, exemple, ...(unite ? { unite } : {}) });
 
 // ---------- agrégats des lignes ----------
 
 declarerAgregat({ key: 'budget.prevu', famille: F, label: 'Prévu', champs: ['plannedCents'],
   description: 'Montant prévu de toutes les lignes lues.',
-  regle: 'Somme des montants prévus des lignes.', garder: () => true, valeur: (l) => l.plannedCents });
+  regle: 'Somme des montants prévus des lignes.', ligne: LIGNE_DE_BUDGET, formule: 'montantPrevu' });
 declarerAgregat({ key: 'budget.regle', famille: F, label: 'Montant réglé', champs: ['settledCents', 'paidCents'],
   description: 'Ce qui a déjà été payé ou reçu sur les lignes lues.',
-  regle: 'Somme des montants réglés des lignes réglées.', garder: (l) => l.settled, valeur: (l) => l.realizedCents });
+  regle: 'Somme des montants réglés des lignes réglées.', ligne: LIGNE_DE_BUDGET, formule: 'si(estRegle, montantRegle, 0)' });
 declarerAgregat({ key: 'budget.ouvert', famille: F, label: 'Montant ouvert', champs: ['openCents', 'toPayCents'],
   description: 'Ce qui reste à payer ou à recevoir sur les lignes lues.',
-  regle: 'Somme des montants prévus des lignes en retard, du jour ou à venir.', garder: (l) => OUVERTS.includes(l.status), valeur: (l) => l.plannedCents });
+  regle: 'Somme des montants prévus des lignes en retard, du jour ou à venir.', ligne: LIGNE_DE_BUDGET, formule: 'si(estOuvert, montantPrevu, 0)' });
 declarerAgregat({ key: 'budget.nonRealise', famille: F, label: 'Non réalisé', champs: ['unrealizedCents'],
   description: 'Échéances d’un cycle clos qui n’ont jamais été réglées.',
-  regle: 'Somme des montants prévus des lignes non réalisées.', garder: (l) => l.status === 'unrealized', valeur: (l) => l.plannedCents });
+  regle: 'Somme des montants prévus des lignes non réalisées.', ligne: LIGNE_DE_BUDGET, formule: 'si(estNonRealise, montantPrevu, 0)' });
 declarerAgregat({ key: 'budget.exceptionnel', famille: F, label: 'Opérations exceptionnelles', champs: ['specialCents'],
   description: 'Charges spéciales des projets : présentées, jamais totalisées (comptées à la validation de leurs dépenses).',
-  regle: 'Somme des montants prévus des lignes spéciales.', garder: (l) => !!l.special, valeur: (l) => l.plannedCents });
+  regle: 'Somme des montants prévus des lignes spéciales.', ligne: LIGNE_DE_BUDGET, formule: 'si(estSpeciale, montantPrevu, 0)' });
 declarerAgregat({ key: 'budget.soldeRegle', famille: F, label: 'Solde réglé', champs: ['netSettledCents'],
   description: 'Reçu moins payé sur les lignes réglées.',
-  regle: 'Somme des montants réglés des lignes réglées, comptés en plus pour une entrée et en moins pour une charge.', garder: (l) => l.settled, valeur: (l) => signe(l) * l.realizedCents });
+  regle: 'Somme des montants réglés des lignes réglées, comptés en plus pour une entrée et en moins pour une charge.', ligne: LIGNE_DE_BUDGET, formule: 'si(estRegle, si(estEntree, montantRegle, -montantRegle), 0)' });
 declarerAgregat({ key: 'budget.soldePrevu', famille: F, label: 'Solde prévu des lignes', champs: ['netPlannedCents', 'totalCents'],
   description: 'Entrées prévues moins charges prévues des lignes lues.',
-  regle: 'Somme des montants prévus, comptés en plus pour une entrée et en moins pour une charge.', garder: () => true, valeur: (l) => signe(l) * l.plannedCents });
+  regle: 'Somme des montants prévus, comptés en plus pour une entrée et en moins pour une charge.', ligne: LIGNE_DE_BUDGET, formule: 'si(estEntree, montantPrevu, -montantPrevu)' });
 declarerAgregat({ key: 'budget.nonRealiseSigne', famille: F, label: 'Solde non réalisé', champs: ['unrealizedCents'],
   description: 'Effet sur le résultat des échéances jamais réglées d’un cycle clos.',
-  regle: 'Somme des montants prévus des lignes non réalisées, en plus pour une entrée et en moins pour une charge.', garder: (l) => l.status === 'unrealized', valeur: (l) => signe(l) * l.plannedCents });
+  regle: 'Somme des montants prévus des lignes non réalisées, en plus pour une entrée et en moins pour une charge.', ligne: LIGNE_DE_BUDGET, formule: 'si(estNonRealise, si(estEntree, montantPrevu, -montantPrevu), 0)' });
 declarerAgregat({ key: 'budget.ouvertSigne', famille: F, label: 'Solde ouvert', champs: ['openCents'],
   description: 'Effet sur le résultat des échéances encore attendues.',
-  regle: 'Somme des montants prévus des lignes en retard, du jour ou à venir, en plus pour une entrée et en moins pour une charge.', garder: (l) => OUVERTS.includes(l.status), valeur: (l) => signe(l) * l.plannedCents });
+  regle: 'Somme des montants prévus des lignes en retard, du jour ou à venir, en plus pour une entrée et en moins pour une charge.', ligne: LIGNE_DE_BUDGET, formule: 'si(estOuvert, si(estEntree, montantPrevu, -montantPrevu), 0)' });
 declarerAgregat({ key: 'budget.entreesDesLignes', famille: F, label: 'Entrées prévues', champs: ['incomeCents', 'pendingReceivedCents', 'lifeIncomeCents', 'projectIncomeCents', 'wealthIncomeCents'],
   description: 'Montant prévu des entrées des lignes lues.',
-  regle: 'Somme des montants prévus des lignes d’entrée.', garder: (l) => l.direction === 'income', valeur: (l) => l.plannedCents });
+  regle: 'Somme des montants prévus des lignes d’entrée.', ligne: LIGNE_DE_BUDGET, formule: 'si(estEntree, montantPrevu, 0)' });
 declarerAgregat({ key: 'budget.chargesDesLignes', famille: F, label: 'Charges prévues', champs: ['chargeCents', 'pendingPaidCents', 'lifeChargeCents', 'projectChargeCents', 'wealthChargeCents'],
   description: 'Montant prévu des charges des lignes lues.',
-  regle: 'Somme des montants prévus des lignes de charge.', garder: (l) => l.direction !== 'income', valeur: (l) => l.plannedCents });
+  regle: 'Somme des montants prévus des lignes de charge.', ligne: LIGNE_DE_BUDGET, formule: 'si(estEntree, 0, montantPrevu)' });
 declarerAgregat({ key: 'budget.recu', famille: F, label: 'Reçu', champs: ['receivedCents'],
   description: 'Montant reçu des entrées réglées lues.',
-  regle: 'Somme des montants réglés des lignes d’entrée.', garder: (l) => l.direction === 'income', valeur: (l) => l.realizedCents });
+  regle: 'Somme des montants réglés des lignes d’entrée.', ligne: LIGNE_DE_BUDGET, formule: 'si(estEntree, montantRegle, 0)' });
 declarerAgregat({ key: 'budget.paye', famille: F, label: 'Payé', champs: ['paidCents'],
   description: 'Montant payé des charges réglées lues.',
-  regle: 'Somme des montants réglés des lignes de charge.', garder: (l) => l.direction !== 'income', valeur: (l) => l.realizedCents });
+  regle: 'Somme des montants réglés des lignes de charge.', ligne: LIGNE_DE_BUDGET, formule: 'si(estEntree, 0, montantRegle)' });
 declarerAgregat({ key: 'budget.entreesAttendues', famille: F, label: 'Entrées attendues', champs: ['incomingCents'],
   description: 'Entrées des mouvements attendus (montants signés).',
-  regle: 'Somme des montants positifs.', garder: (x) => x.amountCents > 0, valeur: (x) => x.amountCents });
+  regle: 'Somme des montants positifs.', ligne: MOUVEMENT_SIGNE, formule: 'si(montant > 0, montant, 0)' });
 declarerAgregat({ key: 'budget.sortiesAttendues', famille: F, label: 'Sorties attendues', champs: ['outgoingCents'],
   description: 'Sorties des mouvements attendus, en valeur positive.',
-  regle: 'Somme des montants négatifs, comptée en positif.', garder: (x) => x.amountCents < 0, valeur: (x) => -x.amountCents });
+  regle: 'Somme des montants négatifs, comptée en positif.', ligne: MOUVEMENT_SIGNE, formule: 'si(montant < 0, -montant, 0)' });
 declarerAgregat({ key: 'budget.cumulResultats', famille: F, label: 'Cumul des résultats', champs: ['cumulatedCents'],
   description: 'Résultats des cycles clos depuis le début de l’objectif d’excédent.',
-  regle: 'Somme des résultats des cycles clos retenus.', garder: () => true, valeur: (c) => c.resultCents });
+  regle: 'Somme des résultats des cycles clos retenus.', ligne: montantSeul('Résultat du cycle clos', (c) => c.resultCents), formule: 'montant' });
 
 // ---------- calculs à formule ----------
 

@@ -1,6 +1,7 @@
 // Calculs du serveur — famille Mes projets : enveloppes, parts des tâches, dépassements, temps et budget des tâches,
 // avancement des projets, abandon d'un projet.
 import { declarerAgregat, declarerCalcul } from '../calculs-serveur.mjs';
+import { DEPASSEMENT, DEPENSE_FINANCEE, REGLEMENT_DE_PROJET, REGLE_PAR_CYCLE, TEMPS_DE_TACHE, montantSeul } from './formes.mjs';
 
 const F = 'Mes projets';
 const e = (label, exemple, unite) => ({ label, exemple, ...(unite ? { unite } : {}) });
@@ -9,28 +10,28 @@ const e = (label, exemple, unite) => ({ label, exemple, ...(unite ? { unite } : 
 
 declarerAgregat({ key: 'projets.sommeDesEnveloppes', famille: F, label: 'Enveloppes attribuées', champs: ['allocatedCents'],
   description: 'Somme des enveloppes attribuées aux projets (un projet sans enveloppe compte pour zéro).',
-  regle: 'Somme des enveloppes des projets.', garder: () => true, valeur: (p) => p.allocationCents ?? 0 });
+  regle: 'Somme des enveloppes des projets.', ligne: montantSeul('Enveloppe du projet', (p) => p.allocationCents ?? 0), formule: 'montant' });
 declarerAgregat({ key: 'projets.parts', famille: F, label: 'Parts des tâches', champs: ['sharesCents', 'sharesGrantedCents'],
   description: 'Somme des parts d’enveloppe accordées.',
-  regle: 'Somme des parts accordées.', garder: () => true, valeur: (cents) => cents });
+  regle: 'Somme des parts accordées.', ligne: montantSeul('Part accordée', (cents) => cents), formule: 'montant' });
 declarerAgregat({ key: 'projets.partsDesProjets', famille: F, label: 'Parts des tâches (tous les projets)', champs: ['sharesCents'],
   description: 'Somme des parts accordées aux tâches de chaque projet.',
-  regle: 'Somme des parts des tâches de chaque projet.', garder: () => true, valeur: (p) => p.sharesCents });
+  regle: 'Somme des parts des tâches de chaque projet.', ligne: montantSeul('Parts des tâches du projet', (p) => p.sharesCents), formule: 'montant' });
 declarerAgregat({ key: 'projets.depassementsAccordes', famille: F, label: 'Dépassements accordés', champs: ['approvedOverrunCents', 'overrunsApprovedCents'],
   description: 'Dépassements d’enveloppe accordés et pas encore facturés.',
-  regle: 'Somme des montants des dépassements à l’état « accordé ».', garder: (x) => x.status === 'approved', valeur: (x) => x.amountCents });
+  regle: 'Somme des montants des dépassements à l’état « accordé ».', ligne: DEPASSEMENT, formule: 'si(estAccorde, montant, 0)' });
 declarerAgregat({ key: 'projets.depassementsDesProjets', famille: F, label: 'Dépassements accordés (tous les projets)', champs: ['approvedOverrunCents'],
   description: 'Somme des dépassements accordés de chaque projet.',
-  regle: 'Somme des dépassements accordés de chaque projet.', garder: () => true, valeur: (p) => p.approvedOverrunCents });
+  regle: 'Somme des dépassements accordés de chaque projet.', ligne: montantSeul('Dépassements accordés du projet', (p) => p.approvedOverrunCents), formule: 'montant' });
 declarerAgregat({ key: 'projets.depassementsFactures', famille: F, label: 'Dépassements facturés', champs: ['billedOverrunCents'],
   description: 'Dépassements d’enveloppe déjà facturés au budget de vie.',
-  regle: 'Somme des montants des dépassements à l’état « facturé ».', garder: (x) => x.status === 'billed', valeur: (x) => x.amountCents });
+  regle: 'Somme des montants des dépassements à l’état « facturé ».', ligne: DEPASSEMENT, formule: 'si(estFacture, montant, 0)' });
 declarerAgregat({ key: 'projets.facturable', famille: F, label: 'Facturable', champs: ['billableCents'],
   description: 'Dépassements accordés dont la date de facturation est atteinte : à facturer au budget de vie.',
-  regle: 'Somme des montants des dépassements à facturer (accordés, date de facturation atteinte).', garder: (x) => x.status === 'approved', valeur: (x) => x.amountCents });
+  regle: 'Somme des montants des dépassements à facturer (accordés, date de facturation atteinte).', ligne: DEPASSEMENT, formule: 'si(estAccorde, montant, 0)' });
 declarerAgregat({ key: 'projets.demandesEnAttente', famille: F, label: 'Demandes en attente', champs: ['pendingRequestsCents'],
   description: 'Montants des demandes de part ou de dépassement encore à décider.',
-  regle: 'Somme des montants demandés.', garder: () => true, valeur: (x) => x.amountCents });
+  regle: 'Somme des montants demandés.', ligne: DEPASSEMENT, formule: 'montant' });
 declarerCalcul({ key: 'projets.complementDemande', famille: F, label: 'Complément demandé', champs: ['pendingRequestsCents'],
   description: 'Ce qu’une demande de part ajoute à la part déjà accordée (zéro si elle ne l’augmente pas).',
   entrees: { demande: e('Part demandée', 600), part: e('Part accordée', 450) }, formule: 'max(0, demande - siInconnu(part, 0))' });
@@ -52,10 +53,10 @@ declarerCalcul({ key: 'projets.depassementDeLaVentilation', famille: F, label: '
   entrees: { partsApres: e('Parts après', 2450), plafond: e('Plafond', 2300) }, formule: 'partsApres - plafond' });
 declarerAgregat({ key: 'projets.depenseNette', famille: F, label: 'Réglé par le projet', champs: ['paidToDateCents', 'paidCents'],
   description: 'Dépenses réglées d’un projet, nettes de ses gains (un gain réduit la dépense).',
-  regle: 'Somme des montants réglés, en plus pour une charge et en moins pour une entrée.', garder: () => true, valeur: (l) => (l.direction === 'income' ? -l.realizedCents : l.realizedCents) });
+  regle: 'Somme des montants réglés, en plus pour une charge et en moins pour une entrée.', ligne: REGLEMENT_DE_PROJET, formule: 'si(estEntree, -montantRegle, montantRegle)' });
 declarerAgregat({ key: 'projets.heuresPassees', famille: F, label: 'Heures passées (total)', unite: 'h', champs: ['spentHoursTotal'],
   description: 'Heures passées sur les tâches, comptées en centièmes d’heure pour des sommes exactes.',
-  regle: 'Somme des heures passées de chaque tâche, en centièmes d’heure.', garder: () => true, valeur: (t) => Math.round((t.spentHours ?? 0) * 100) });
+  regle: 'Somme des heures passées de chaque tâche, en centièmes d’heure.', ligne: TEMPS_DE_TACHE, formule: 'arrondi(heures * 100)' });
 
 // ---------- budget et temps d'une tâche ----------
 
@@ -115,16 +116,16 @@ declarerCalcul({ key: 'projets.partDesProjetsTermines', famille: F, label: 'Prog
   entrees: { termines: e('Projets terminés', 2, 'nombre'), projets: e('Projets', 5, 'nombre') }, formule: 'si(projets > 0, termines / projets * 100, 0)' });
 declarerAgregat({ key: 'projets.depassementsFacturesDesProjets', famille: F, label: 'Dépassements facturés (tous les projets)', champs: ['billedOverrunCents'],
   description: 'Somme des dépassements déjà facturés de chaque projet financé.',
-  regle: 'Somme des dépassements facturés de chaque projet.', garder: () => true, valeur: (p) => p.billedOverrunCents });
+  regle: 'Somme des dépassements facturés de chaque projet.', ligne: montantSeul('Dépassements facturés du projet', (p) => p.billedOverrunCents), formule: 'montant' });
 declarerCalcul({ key: 'projets.depassementsDuFinancement', famille: F, label: 'Dépassements des projets', champs: ['overrunCents'],
   description: 'Dépassements accordés et facturés de tous les projets financés.',
   entrees: { accordes: e('Dépassements accordés', 300), factures: e('Dépassements facturés', 200) }, formule: 'accordes + factures' });
 declarerAgregat({ key: 'projets.regleDesCyclesClos', famille: F, label: 'Montant clos', champs: ['closedCents'],
   description: 'Ce qu’un projet a réglé sur les cycles déjà clôturés (bilans).',
-  regle: 'Somme du réglé du projet sur les cycles à l’état « clôturé ».', garder: (c) => c.status === 'closed', valeur: (c) => c.paidCents });
+  regle: 'Somme du réglé du projet sur les cycles à l’état « clôturé ».', ligne: REGLE_PAR_CYCLE, formule: 'si(estClos, regle, 0)' });
 declarerAgregat({ key: 'projets.regleDesCyclesOuverts', famille: F, label: 'Provision', champs: ['provisionalCents'],
   description: 'Ce qu’un projet a réglé sur les cycles pas encore clôturés (montant provisoire des bilans).',
-  regle: 'Somme du réglé du projet sur les cycles qui ne sont pas clôturés.', garder: (c) => c.status !== 'closed', valeur: (c) => c.paidCents });
+  regle: 'Somme du réglé du projet sur les cycles qui ne sont pas clôturés.', ligne: REGLE_PAR_CYCLE, formule: 'si(estClos, 0, regle)' });
 declarerAgregat({ key: 'projets.regleHorsCycle', famille: F, label: 'Pris sur le patrimoine', champs: ['paidFromWealthCents'],
   description: 'Ce que les projets financés par le patrimoine (hors cycle) ont réglé.',
-  regle: 'Somme du réglé des projets dont la source de financement est le patrimoine.', garder: (p) => p.fundingSource === 'patrimoine', valeur: (p) => p.paidCents ?? 0 });
+  regle: 'Somme du réglé des projets dont la source de financement est le patrimoine.', ligne: DEPENSE_FINANCEE, formule: 'si(financeParLePatrimoine, depense, 0)' });

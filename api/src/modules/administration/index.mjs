@@ -129,13 +129,13 @@ export default {
 
     /**
      * Les calculs du serveur, sous la même forme que les métriques : famille « Calculs du serveur · <famille> »,
-     * formule modifiable (calculs à formule) ou règle en clair (agrégats), évaluation sur un exemple, et les écrans
+     * formule modifiable (formule par ligne pour un agrégat, avec sa règle d'origine en clair), évaluation sur un exemple, et les écrans
      * qui affichent les champs qu'ils servent.
      */
     function calculsDuServeur(state) {
       const pages = pagesDesChamps();
       return calculsDeclares().map((d) => {
-        const p = d.sorte === 'formule' ? parameters.effective(state, CALCUL_PARAM_PREFIX + d.key) : null;
+        const p = parameters.defs.has(CALCUL_PARAM_PREFIX + d.key) ? parameters.effective(state, CALCUL_PARAM_PREFIX + d.key) : null;
         const ecrans = [...new Set(d.champs.flatMap((c) => pages.get(c) ?? []))].sort();
         const nom = parameters.effective(state, CALCUL_LABEL_PREFIX + d.key);
         const usages = ecrans.map((e) => ({ page: e, label: nom.value }));
@@ -152,7 +152,8 @@ export default {
           champs: d.champs,
           formula: p ? p.value : d.regle,
           defaultFormula: p ? p.defaultValue : d.regle,
-          references: d.sorte === 'formule' ? Object.keys(d.entrees) : [],
+          references: Object.keys(d.entrees),
+          ...(d.sorte === 'agregat' ? { regle: d.regle } : {}),
           parameter: p ? { key: p.key, revision: p.revision, origin: p.origin, updatedAt: p.updatedAt, history: p.history } : null,
           labelParameter: { key: nom.key, revision: nom.revision, origin: nom.origin, updatedAt: nom.updatedAt },
           usages,
