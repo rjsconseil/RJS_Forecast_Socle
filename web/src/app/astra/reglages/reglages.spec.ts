@@ -86,7 +86,7 @@ describe('section Réglages', () => {
     expect(c).toMatchObject({ total: 3, familles: 2, repris: 1, donnees: 2, chiffres: 1, formules: 1, noms: 1, inconnus: 1, occurrences: 8 });
     expect(chiffresDesCalculs(null).total).toBe(0);
     const f = chiffresDesFormats({
-      formats: { tableauDecimales: 2, carteDecimales: 0, pourcentageDecimales: 1, separateurDecimal: ',', separateurMilliers: 'espace', espaceAvantPourcentage: true, dateStyle: 'court', abregerGrandsMontants: true },
+      formats: { tableauDecimales: 2, carteDecimales: 0, pourcentageDecimales: 1, separateurDecimal: ',', separateurMilliers: 'espace', espaceAvantPourcentage: true, dateStyle: 'court', abregerGrandsMontants: true, heureStyle: 'h' },
       parameters: [{ key: 'format.a', field: 'tableauDecimales', label: 'Décimales', description: null, value: 2, defaultValue: 2, revision: 1, origin: 'administration' }],
     });
     expect(f.regles).toBe(1);
@@ -435,6 +435,18 @@ describe('Réglages › Historique', () => {
     fixture.detectChanges();
     expect(api.createSettingsSnapshot).toHaveBeenCalledWith({ label: 'Avant essais' });
     expect(root.querySelector('.astra-historique-info')?.textContent).toContain('Avant essais');
+    // Un point qui garde aussi les préférences du profil.
+    nom.value = 'Mon affichage';
+    nom.dispatchEvent(new Event('input'));
+    const prefs = root.querySelector('.astra-historique-prefs input') as HTMLInputElement;
+    prefs.checked = true;
+    prefs.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    (root.querySelector('.astra-historique-new button[type="submit"]') as HTMLButtonElement).click();
+    await flush(); await flush();
+    fixture.detectChanges();
+    expect(api.createSettingsSnapshot).toHaveBeenLastCalledWith({ label: 'Mon affichage', avecPreferences: true });
+    expect(prefs.checked).toBe(false);
     // Restaurer : il faut confirmer.
     const point = root.querySelector('.astra-historique-point') as HTMLElement;
     const bouton = (label: string) => [...point.querySelectorAll('button')].find((b) => b.textContent?.includes(label)) as HTMLButtonElement;

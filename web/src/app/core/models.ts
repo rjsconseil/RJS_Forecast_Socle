@@ -489,6 +489,8 @@ export interface SettingsSnapshot {
   administered: number;
   changes: SettingsSnapshotChange[];
   ignored: string[];
+  /** Préférences du profil gardées par le point (null : aucune) ; `autreProfil` : celles d'un autre profil, laissées de côté. */
+  preferences?: { profil: string | null; autreProfil: boolean; propres: number; changes: { key: string; label: string; from: unknown; to: unknown }[] } | null;
 }
 
 export interface MetricDefinitionRow {

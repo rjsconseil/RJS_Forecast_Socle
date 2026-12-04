@@ -15,6 +15,7 @@ export const FORMATS_ORIGINE = Object.freeze({
   espaceAvantPourcentage: true,
   dateStyle: 'court',
   abregerGrandsMontants: true,
+  heureStyle: 'h',
 });
 
 const formats = { ...FORMATS_ORIGINE };
@@ -65,6 +66,14 @@ export function date(ymd) {
 }
 
 /** Montant d'un axe de graphique : « 12,3 k€ », « 1,2 M€ » quand les grands montants sont abrégés, sinon « 12 300 € ». */
+/** Heure d'un horodatage (heure locale) : « 14 h 05 » (style h) ou « 14:05 » (style deux-points). */
+export function heure(at) {
+  const t = at instanceof Date ? at : new Date(at);
+  if (Number.isNaN(t.getTime())) return '';
+  const mm = String(t.getMinutes()).padStart(2, '0');
+  return formats.heureStyle === 'deux-points' ? `${String(t.getHours()).padStart(2, '0')}:${mm}` : `${t.getHours()} h ${mm}`;
+}
+
 export function eurosAbreges(value) {
   const a = Math.abs(value);
   if (formats.abregerGrandsMontants && a >= 1e6) return `${nombre(value / 1e6, 1)} M€`;

@@ -1,7 +1,7 @@
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { toApiError } from '../../core/api.service';
 import { DataChanges } from '../../core/data-changes';
-import { cents, CentsPipe, ShortDatePipe, SignedCentsPipe, signedCents, PercentPipe, percentText, dateEnClair } from '../../core/format';
+import { cents, CentsPipe, ShortDatePipe, SignedCentsPipe, signedCents, PercentPipe, percentText, dateEnClair, heure } from '../../core/format';
 import { localToday } from '../../calendar/calendar-dates';
 import { BpmApi } from '../data/bpm-api.service';
 import { ClosingGroup, ClosingJourney, ClosingPoint } from '../data/bpm-closing.models';
@@ -127,7 +127,7 @@ export class BpmClosingPage {
     if (!p.closedAt || !p.closedOn) return null;
     const at = new Date(p.closedAt);
     const day = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
-    return day === p.closedOn ? `${at.getHours()} h ${String(at.getMinutes()).padStart(2, '0')}` : null;
+    return day === p.closedOn ? heure(at) : null;
   }
   /** La page où le point se traite sur le site (pour qui préfère y faire ses mises à jour). */
   protected whereTo(p: ClosingPoint): { path: string; query: Record<string, string | null>; label: string } | null {
@@ -154,7 +154,7 @@ export class BpmClosingPage {
     const at = this.baseline()?.at;
     if (!at) return null;
     const d = new Date(at);
-    return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+    return heure(d);
   });
   /** Points clos depuis le dernier passage. */
   protected readonly closedSinceVisit = computed(() => {

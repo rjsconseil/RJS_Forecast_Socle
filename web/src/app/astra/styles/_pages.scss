@@ -449,6 +449,7 @@
   // Historique : points de restauration et journal des réglages.
   .astra-historique-points, .astra-historique-journal { display: grid; gap: 12px; min-width: 0; }
   .astra-historique-new { max-width: 860px; }
+  .astra-historique-prefs { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
   .astra-historique-point[data-auto] { box-shadow: none; }
   .astra-historique-info { margin: 0; padding: 10px 14px; border-radius: var(--a-radius); background: var(--astra-wash); color: var(--bpm-text); font-size: 13px; }
   .astra-historique-changes { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: 13px; color: var(--bpm-text); }

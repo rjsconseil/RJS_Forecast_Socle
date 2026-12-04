@@ -278,16 +278,19 @@ export default {
       },
 
       /** Points de restauration des réglages, du plus récent au plus ancien, avec ce que changerait chacun. */
-      settingsSnapshots: (ctx) => ({ snapshots: snapshotList(parameters, socle.stateOf(ctx)) }),
+      settingsSnapshots: (ctx) => ({ snapshots: snapshotList(parameters, socle.stateOf(ctx), ctx?.userId ?? null) }),
 
       async createSettingsSnapshot(ctx, input) {
         const by = authorOf(socle.stateOf, ctx);
-        return om.command('createSettingsSnapshot', null, input, (tx) => ({ snapshot: { id: createSnapshot(parameters, tx, input, by).id } }), { anonymous: true });
+        // Avec les préférences du profil : la commande lit sa partition (ses préférences y sont rangées).
+        const profil = input?.avecPreferences && ctx?.userId ? ctx : null;
+        return om.command('createSettingsSnapshot', profil, input, (tx) => ({ snapshot: { id: createSnapshot(parameters, tx, input, by).id } }), { anonymous: !profil });
       },
 
       async restoreSettingsSnapshot(ctx, id, input) {
         const by = authorOf(socle.stateOf, ctx);
-        return om.command('restoreSettingsSnapshot', null, input, (tx) => restoreSnapshot(parameters, tx, id, by), { anonymous: true });
+        const profil = ctx?.userId ? ctx : null;
+        return om.command('restoreSettingsSnapshot', profil, input, (tx) => restoreSnapshot(parameters, tx, id, by), { anonymous: !profil });
       },
 
       async deleteSettingsSnapshot(ctx, id, input) {

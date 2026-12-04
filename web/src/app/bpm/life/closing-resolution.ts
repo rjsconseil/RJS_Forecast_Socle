@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { SignedCentsPipe } from '../../core/format';
+import { heure, SignedCentsPipe } from '../../core/format';
 import { ClosingCheck, ClosingCheckTarget } from '../data/bpm-closing.models';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { AlertTone } from './closing-kit';
@@ -192,7 +192,7 @@ export class BpmClosingResolution {
     const at = this.baseline()?.at;
     if (!at) return null;
     const d = new Date(at);
-    return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+    return heure(d);
   }
   /** Ce que l'action a changé depuis le dernier passage : éléments résolus, progression, éléments nouveaux. */
   protected deltaOf(c: ClosingCheck): string | null {

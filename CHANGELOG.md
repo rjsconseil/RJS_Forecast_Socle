@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : préférences du profil dans les points de restauration, format des heures — 4 décembre 2026
+
+- Un point de restauration peut garder aussi les préférences du profil qui le prend (case « Garder aussi mes préférences » dans Réglages › Historique). En restaurant, ce profil retrouve ses préférences dans la même écriture (chacune entre au journal de ses préférences) ; pour un autre profil, elles sont laissées de côté et la page le dit. Le point « avant restauration » les garde aussi : la restauration se défait.
+- Nouveau format `format.heure.style` (Réglages › Formats et listes, préférence possible par profil) : « 14 h 05 » à l'origine ou « 14:05 ». Le site (`heure(…)` de core/format.ts, journal et écrans de la clôture, dates avec heure) et le serveur (`heure(…)` de format-chiffres.mjs) l'emploient.
+- Garde-fou : `npm run controle:formats` compte aussi un `getHours()` écrit hors des formateurs (plafond 0).
 ## Grand noyau (socle) : style de l'interface et page d'accueil par profil — 4 décembre 2026
 
 - Deux nouveaux paramètres de portée « profil » (`api/src/socle/apparence.mjs`) : le style de l'interface (classique, sombre éditorial, et un nouveau style contrasté aux textes et traits renforcés) et la page d'accueil (un onglet de BPM-Astra à adresse fixe). L'administration règle la valeur du site dans Réglages › Paramètres du site (famille « Apparence ») ; chaque profil choisit la sienne dans Mon compte › Mes préférences, journalisée et restaurable comme les formats.

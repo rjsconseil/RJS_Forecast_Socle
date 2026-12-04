@@ -30,6 +30,9 @@ export const FORMAT_PARAMETERS = [
     validate: (v) => { if (!['court', 'long', 'numerique'].includes(v)) fail('VALIDATION', 'Dates : court, long ou numérique.', { field: 'value' }); } },
   { key: 'format.montant.abreger', field: 'abregerGrandsMontants', type: 'boolean', default: true, choix: [{ value: true, label: 'Abrégés (12,3 k€)' }, { value: false, label: 'En entier (12 300 €)' }],
     label: 'Grands montants des graphiques', description: 'Abrégés sur les axes des graphiques (« 12,3 k€ », « 1,2 M€ ») ou écrits en entier (« 12 300 € »).' },
+  { key: 'format.heure.style', field: 'heureStyle', type: 'text', default: 'h', choix: [{ value: 'h', label: 'À la française (14 h 05)' }, { value: 'deux-points', label: 'Deux-points (14:05)' }],
+    label: 'Heures', description: '« 14 h 05 » (à la française) ou « 14:05 » (deux-points), partout où le site écrit une heure.',
+    validate: (v) => { if (!['h', 'deux-points'].includes(v)) fail('VALIDATION', 'Heures : h ou deux-points.', { field: 'value' }); } },
 ];
 
 export function registerFormats(parameters) {
