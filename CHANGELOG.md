@@ -3,6 +3,10 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : tous les plafonds des garde-fous à zéro — 4 décembre 2026
+
+- Le plafond du contrôle des formats passe de 1 à 0 : plus aucune écriture de chiffre ou de date hors des formats réglés dans Réglages. Les quatre garde-fous (listes, formats, calculs à l'écran, champs du serveur) sont désormais tous à zéro et ne peuvent plus remonter.
+
 ## Grand noyau (socle) : paramètres par profil — 4 décembre 2026
 
 Évolution en **mode socle**, dernière correction du rapport « pilotage par Réglages » v4.
