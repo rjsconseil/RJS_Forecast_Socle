@@ -8,6 +8,7 @@ import { UserType } from '../core/models';
 import { euros, parseAmount, shortDate } from '../core/format';
 import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { injectPageWorkspace } from '../plan/page-workspace';
+import { TextePipe } from '../core/textes';
 
 type Field = 'email' | 'password' | 'label' | 'userType' | 'openingStock' | 'openingDate' | 'objective' | 'anchorDay' | 'cycleStartDate';
 
@@ -38,7 +39,7 @@ function todayIso(): string {
  */
 @Component({
   selector: 'app-bpm-onboarding',
-  imports: [ReactiveFormsModule, RouterLink, AppHeroComponent],
+  imports: [TextePipe, ReactiveFormsModule, RouterLink, AppHeroComponent],
   styleUrl: './onboarding.scss',
   templateUrl: './onboarding.html',
 })

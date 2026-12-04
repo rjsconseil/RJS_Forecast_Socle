@@ -97,7 +97,7 @@
                       aria-label="Aide : afficher les éléments terminés"
                       aria-describedby="calendar-completed-help"
                     >
-                      i
+                      {{ 'libelle.site.calendar.i' | texte }}
                     </button>
                     <span id="calendar-completed-help" class="calendar-help-tooltip" role="tooltip"
                       >Afficher les éléments terminés ou réglés ; ils restent atténués.</span
@@ -115,7 +115,7 @@
                       title="Année"
                       (click)="setView('year')"
                     >
-                      Année
+                      {{ 'libelle.site.calendar.annee' | texte }}
                     </button>
                     <button
                       type="button"
@@ -124,7 +124,7 @@
                       title="Mois"
                       (click)="setView('month')"
                     >
-                      Mois
+                      {{ 'libelle.site.calendar.mois' | texte }}
                     </button>
                     <button
                       type="button"
@@ -133,7 +133,7 @@
                       title="Semaine"
                       (click)="setView('week')"
                     >
-                      Semaine
+                      {{ 'libelle.site.calendar.semaine' | texte }}
                     </button>
                   </div>
                   <div
@@ -162,7 +162,7 @@
                   </div>
                   <div class="calendar-actions">
                     <button class="btn btn-secondary" type="button" (click)="selectDay(today)">
-                      Aujourd’hui
+                      {{ 'libelle.commun.aujourdhui' | texte }}
                     </button>
                     <span class="calendar-month-picker">
                       <button
@@ -196,7 +196,7 @@
           </div>
           @if (presentation() === 'calendar') {
           <button class="calendar-grid-shortcut" type="button" (click)="focusCalendarGrid()">
-            Aller aux jours du calendrier
+            {{ 'libelle.site.calendar.aller-aux-jours-du-calendrier' | texte }}
           </button>
           }
           @if (presentation() !== 'sources') {
@@ -270,12 +270,12 @@
                       <div class="calendar-agenda-actions">
                         @if (event.link) {
                           <button class="text-link" type="button" (click)="open.emit(event)">
-                            Ouvrir
+                            {{ 'libelle.site.calendar.ouvrir' | texte }}
                           </button>
                         }
                         @if (event.reschedule) {
                           <button class="text-link" type="button" (click)="planner.plan(event)">
-                            Replanifier
+                            {{ 'libelle.site.calendar.replanifier' | texte }}
                           </button>
                         }
                       </div>
@@ -292,7 +292,7 @@
                 </p>
                 @if (!visibleSourceCount()) {
                   <button class="text-link" type="button" (click)="showAllSources()">
-                    Afficher toutes les sources
+                    {{ 'libelle.site.calendar.afficher-toutes-les-sources' | texte }}
                   </button>
                 }
               }
@@ -315,10 +315,10 @@
                   type="submit"
                   [disabled]="busy() || !valid(planner.plannedDate)"
                 >
-                  Enregistrer la date
+                  {{ 'libelle.site.calendar.enregistrer-la-date' | texte }}
                 </button>
                 <button class="text-link" type="button" [disabled]="busy()" (click)="finishPlan()">
-                  Annuler
+                  {{ 'libelle.commun.annuler' | texte }}
                 </button>
               </form>
             }

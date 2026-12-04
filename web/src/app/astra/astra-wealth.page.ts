@@ -6,6 +6,7 @@ import { BpmApi } from '../bpm/data/bpm-api.service';
 import { BpmPageContext, BpmState, bpmLoader } from '../bpm/ui';
 import { BpmAmount } from '../bpm/ui/amount';
 import { PageToolbar } from '../shared/page-toolbar.component';
+import { TextePipe } from '../core/textes';
 
 /**
  * Patrimoine : la situation à date et ce qui la compose (départ, versements des cycles clôturés,
@@ -14,7 +15,7 @@ import { PageToolbar } from '../shared/page-toolbar.component';
 @Component({
   selector: 'astra-wealth',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FigureLabelPipe, RouterLink, PageToolbar, BpmState, BpmAmount, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
+  imports: [TextePipe, FigureLabelPipe, RouterLink, PageToolbar, BpmState, BpmAmount, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
   providers: [BpmPageContext],
   templateUrl: './astra-wealth.page.html',
 })

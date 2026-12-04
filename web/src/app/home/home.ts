@@ -4,6 +4,7 @@ import { RecetteContext } from '../core/api.service';
 import { RouterLink } from '@angular/router';
 import { JourneyResume } from '../plan/journey-resume';
 import { PLAN_OVERVIEW_TONE, orderedZones, PlanSection, PlanZone, planZone, portalBands, sectionEntry, sectionMark, zoneHomeLink, zoneSections } from '../plan/site-plan';
+import { TextePipe } from '../core/textes';
 
 type PortalRow = ReturnType<typeof portalBands>[number];
 
@@ -14,13 +15,13 @@ type PortalRow = ReturnType<typeof portalBands>[number];
  */
 @Component({
   selector: 'app-home',
-  imports: [NavigationLabel, NavigationSurfaceDirective, RouterLink, JourneyResume],
+  imports: [TextePipe, NavigationLabel, NavigationSurfaceDirective, RouterLink, JourneyResume],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div navigationSurface="portal" class="page plan-page plan-portal">
       <header class="plan-heading" data-ui-pattern="heading">
         <div class="page-hero-title">
-          <h1 class="plan-portal-title" id="portal-title">Vos zones de travail</h1>
+          <h1 class="plan-portal-title" id="portal-title">{{ 'libelle.site.home.vos-zones-de-travail' | texte }}</h1>
           <p class="plan-kicker">RJS Forecast · votre espace local</p>
         </div>
         <p>Votre budget au quotidien, votre patrimoine dans la durée. Un même parcours pour comprendre, agir et préparer l’avenir.</p>

@@ -13,9 +13,10 @@ import { displayDate, displayTimestamp, dueTitle, dueUrgency } from './workspace
  */
 import { publishObjectLabel } from '../plan/plan-context';
 import { FigureLabelPipe } from '../core/figure-labels';
+import { TextePipe } from '../core/textes';
 @Component({
   selector: 'app-project-detail',
-  imports: [FigureLabelPipe, RouterLink, HoursPipe, PlannedTotalPipe, PercentPipe],
+  imports: [TextePipe, FigureLabelPipe, RouterLink, HoursPipe, PlannedTotalPipe, PercentPipe],
   template: `
     <div class="page">
       <header class="page-head page-head-compact">
@@ -73,9 +74,9 @@ import { FigureLabelPipe } from '../core/figure-labels';
       @if (error()) {
         <div class="empty-state" role="alert">
           <div class="empty-mark">!</div>
-          <h2>Projet indisponible</h2>
+          <h2>{{ 'libelle.commun.projet-indisponible' | texte }}</h2>
           <p>{{ error() }}</p>
-          <button class="btn btn-secondary" type="button" (click)="load()">Réessayer</button>
+          <button class="btn btn-secondary" type="button" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
           <a class="btn btn-secondary" routerLink="/projects">Retour aux projets</a>
         </div>
       } @else if (d(); as d) {
@@ -92,7 +93,7 @@ import { FigureLabelPipe } from '../core/figure-labels';
             </div>
           </div>
 
-          <h2 id="project-overview">Le cadre du projet</h2>
+          <h2 id="project-overview">{{ 'libelle.site.project-detail.le-cadre-du-projet' | texte }}</h2>
 
           <p class="detail-flow-hint">{{ d.view.explanation }}</p>
 
@@ -241,7 +242,7 @@ import { FigureLabelPipe } from '../core/figure-labels';
               <div class="section-heading detail-section-heading">
                 <div>
                   <p class="eyebrow">Contexte d'enrichissement</p>
-                  <h3>Le budget du projet</h3>
+                  <h3>{{ 'libelle.site.project-detail.le-budget-du-projet' | texte }}</h3>
                 </div>
               </div>
               <section class="detail-project-context" aria-labelledby="project-budget-title">
@@ -311,7 +312,7 @@ import { FigureLabelPipe } from '../core/figure-labels';
       } @else {
         <div class="empty-state" role="status">
           <div class="empty-mark">R</div>
-          <h2>Chargement du projet…</h2>
+          <h2>{{ 'libelle.site.project-detail.chargement-du-projet' | texte }}</h2>
         </div>
       }
     </div>

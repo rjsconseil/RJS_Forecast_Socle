@@ -16,6 +16,7 @@ import { PAGE_TOOLBAR_SLOT, type PageToolbarSlot } from '../shared/page-toolbar.
 import { ASTRA_PARTS, astraMenuSlug, astraPartOf, astraTabsOf, astraUrl } from './astra-parts';
 import { astraBridges } from './astra-bridges';
 import { ASTRA_CREATE_MENU, AstraActions, astraLinkDoublesTab, type AstraCreateKind } from './astra-actions';
+import { TextePipe } from '../core/textes';
 
 /**
  * Cadre commun des pages d'Astra, comme une application :
@@ -27,7 +28,7 @@ import { ASTRA_CREATE_MENU, AstraActions, astraLinkDoublesTab, type AstraCreateK
 @Component({
   selector: 'astra-part',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgComponentOutlet, RouterLink, CentsPipe, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor],
+  imports: [TextePipe, NgComponentOutlet, RouterLink, CentsPipe, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor],
   providers: [BpmPageContext, AstraActions, { provide: PAGE_TOOLBAR_SLOT, useFactory: () => inject(AstraPartFrame).slot }],
   host: { '[attr.data-part]': 'part().key', '[attr.data-titled]': 'titled() || null', '(document:click)': 'outside($event)', '(calendarlayout)': 'calendarLayout($event)' },
   template: `
@@ -60,7 +61,7 @@ import { ASTRA_CREATE_MENU, AstraActions, astraLinkDoublesTab, type AstraCreateK
               <button type="button" class="astra-tool-icon" [disabled]="per.atFirst" (click)="shift(-1)" title="Période précédente ([)" aria-label="Période précédente"><span data-astra-icon="precedent" aria-hidden="true"></span></button>
               <span class="astra-period-label"><span data-astra-icon="cycle" aria-hidden="true"></span>{{ per.label }}</span>
               <button type="button" class="astra-tool-icon" [disabled]="per.atCurrent" (click)="shift(1)" title="Période suivante (])" aria-label="Période suivante"><span data-astra-icon="suivant" aria-hidden="true"></span></button>
-              @if (!per.atCurrent) { <button type="button" class="astra-tool-text" (click)="today()">Aujourd’hui</button> }
+              @if (!per.atCurrent) { <button type="button" class="astra-tool-text" (click)="today()">{{ 'libelle.commun.aujourdhui' | texte }}</button> }
             </div>
           }
           <div class="astra-new">
@@ -115,12 +116,12 @@ import { ASTRA_CREATE_MENU, AstraActions, astraLinkDoublesTab, type AstraCreateK
       </div>
       <aside #toolsRail id="astra-workspace-tools" class="astra-rail" tabindex="-1" aria-label="Commandes de la page et liens vers les autres parties">
         <!-- Boîte à outils : mêmes modules, même ordre, sur toutes les pages ; chacun s'adapte à la page. -->
-        <section class="astra-mod" data-mod="focus" data-empty><h2 class="astra-rail-title">Priorité</h2><p>Rien d’urgent sur cette page.</p></section>
-        <section class="astra-mod" data-mod="act" data-empty><h2 class="astra-rail-title">Autres actions</h2><p>Les gestes se font sur les lignes de la page.</p></section>
-        <section class="astra-mod" data-mod="refine" data-empty><h2 class="astra-rail-title">Affiner</h2><p>Pas de filtre sur cette page.</p></section>
+        <section class="astra-mod" data-mod="focus" data-empty><h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2><p>Rien d’urgent sur cette page.</p></section>
+        <section class="astra-mod" data-mod="act" data-empty><h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2><p>Les gestes se font sur les lignes de la page.</p></section>
+        <section class="astra-mod" data-mod="refine" data-empty><h2 class="astra-rail-title">{{ 'libelle.astra.astra-part.affiner' | texte }}</h2><p>Pas de filtre sur cette page.</p></section>
         <div #slot class="astra-rail-slot"></div>
         <section class="astra-mod" data-mod="create" aria-label="Créer">
-          <h2 class="astra-rail-title">Créer</h2>
+          <h2 class="astra-rail-title">{{ 'libelle.astra.astra-part.creer' | texte }}</h2>
           <div class="astra-rail-create">
             @for (item of createMenu(); track item.kind) {
               <button type="button" [attr.data-to]="item.part" [class.is-own]="item.part === p.key" (click)="create(item.kind)">
@@ -131,7 +132,7 @@ import { ASTRA_CREATE_MENU, AstraActions, astraLinkDoublesTab, type AstraCreateK
         </section>
       @if (bridges().length) {
         <nav class="astra-mod astra-bridges" data-mod="go" aria-label="Aller vers les autres parties">
-          <h2 class="astra-rail-title">Aller vers</h2>
+          <h2 class="astra-rail-title">{{ 'libelle.astra.astra-part.aller-vers' | texte }}</h2>
           @for (b of bridges(); track b.to) {
             <a class="astra-bridge" [attr.data-to]="b.to" [attr.data-state]="b.state" [routerLink]="url(b.link)" [queryParams]="ctx.carry()">
               <span class="astra-bridge-part"><span [attr.data-astra-icon]="partIcon(b.to)" aria-hidden="true"></span>{{ partLabel(b.to) }}</span>
@@ -157,7 +158,7 @@ import { ASTRA_CREATE_MENU, AstraActions, astraLinkDoublesTab, type AstraCreateK
       <div class="astra-toast" role="status">
         <span data-astra-icon="continuer" aria-hidden="true"></span><span>{{ t.text }}</span>
         @if (t.link) { <a [routerLink]="t.link" [queryParams]="ctx.carry()" (click)="actions.toast.set(null)">{{ t.linkLabel ?? 'Ouvrir' }}</a> }
-        <button type="button" aria-label="Fermer le message" (click)="actions.toast.set(null)">×</button>
+        <button type="button" aria-label="Fermer le message" (click)="actions.toast.set(null)">{{ 'libelle.commun.x' | texte }}</button>
       </div>
     }
   `,

@@ -18,6 +18,7 @@ import {
   normalizeSearch,
 } from './workspace-parts';
 import { FigureLabelPipe } from '../core/figure-labels';
+import { TextePipe } from '../core/textes';
 
 /**
  * Projets du noyau, ventilés par statut sur le gabarit de la référence (`section-home.page.ts`,
@@ -29,7 +30,7 @@ import { FigureLabelPipe } from '../core/figure-labels';
  */
 @Component({
   selector: 'app-projects-board',
-  imports: [FigureLabelPipe, PageHeroDirective, RouterLink, HoursPipe, PlannedTotalPipe, ItemSummaryComponent, ItemBoardToolsComponent, MiniCalendarComponent, PercentPipe],
+  imports: [TextePipe, FigureLabelPipe, PageHeroDirective, RouterLink, HoursPipe, PlannedTotalPipe, ItemSummaryComponent, ItemBoardToolsComponent, MiniCalendarComponent, PercentPipe],
   template: `
     <div class="page page-wide landing-page section-home">
       <div class="section-home-top" rjsPageHero #pageHero="pageHero" data-ui-pattern="heading">
@@ -71,12 +72,12 @@ import { FigureLabelPipe } from '../core/figure-labels';
       <div class="section-home-board">
         @if (error()) {
           <div class="empty-state" role="alert">
-            <h2>Projets indisponibles</h2>
+            <h2>{{ 'libelle.site.projects-board.projets-indisponibles' | texte }}</h2>
             <p>{{ error() }}</p>
-            <button class="btn btn-secondary" type="button" (click)="load()">Réessayer</button>
+            <button class="btn btn-secondary" type="button" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
           </div>
         } @else if (loading()) {
-          <div class="empty-state" role="status"><h2>Chargement des projets…</h2></div>
+          <div class="empty-state" role="status"><h2>{{ 'libelle.site.projects-board.chargement-des-projets' | texte }}</h2></div>
         } @else {
           @if (search().trim()) {
             <p class="board-result-count" role="status">
@@ -85,7 +86,7 @@ import { FigureLabelPipe } from '../core/figure-labels';
           }
           @if (workspace()?.key === 'project-planning') {
             <section aria-label="Planification des projets">
-              <div class="bpm-table-wrap"><table class="bpm-table"><thead><tr><th scope="col">Projet</th><th scope="col">Début prévu</th><th scope="col">Échéance</th><th scope="col">Avancement</th><th scope="col">Suite</th></tr></thead><tbody>
+              <div class="bpm-table-wrap"><table class="bpm-table"><thead><tr><th scope="col">{{ 'libelle.commun.projet' | texte }}</th><th scope="col">{{ 'libelle.site.projects-board.debut-prevu' | texte }}</th><th scope="col">{{ 'libelle.commun.echeance' | texte }}</th><th scope="col">{{ 'libelle.commun.avancement' | texte }}</th><th scope="col">{{ 'libelle.site.projects-board.suite' | texte }}</th></tr></thead><tbody>
                 @for (p of planningRows(); track p.project.id) {
                   <tr><td><a [routerLink]="['/projects', p.project.id]">{{ p.project.title }}</a><br /><small>Priorité {{ priority[p.project.priority].toLowerCase() }} · {{ p.view.statusLabel }}</small></td>
                   <td>{{ p.project.startDate ? date(p.project.startDate) : 'À planifier' }}</td><td [attr.data-urgency]="urgency(p.project.dueDate, p.view.column === 'done')">{{ p.project.dueDate ? date(p.project.dueDate) : 'À définir' }}</td>

@@ -6,6 +6,7 @@ import { FigureLabelPipe } from '../../core/figure-labels';
 import { PercentPipe } from '../../core/format';
 import { paletteDe, SeuilsService } from '../../core/seuils';
 import { CouleurDePalette, PALETTE_DU_SITE } from '../../core/palette';
+import { TextePipe } from '../../core/textes';
 
 export const NAVIGATION_PARAMETER = 'navigation.presentation';
 export const PALETTE_PARAMETER = 'couleur.palette';
@@ -117,11 +118,11 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
 @Component({
   selector: 'astra-parametres-du-site',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FigureLabelPipe, PercentPipe],
+  imports: [TextePipe, RouterLink, FigureLabelPipe, PercentPipe],
   template: `
     @if (intro()) {
     <section class="astra-reglage-intro" aria-labelledby="parametres-role">
-      <h2 id="parametres-role">Paramètres du site</h2>
+      <h2 id="parametres-role">{{ 'libelle.astra.parametres-du-site.parametres-du-site' | texte }}</h2>
       <p>Les autres réglages du grand noyau, valables pour tout le site. Chaque réglage dit d’où vient sa valeur
         (d’origine ou réglée ici) et s’enregistre seul.</p>
     </section>
@@ -207,7 +208,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                         <span class="astra-param-nombre">
                           <input [id]="'couleur-' + s.champ" type="color" [value]="c[s.champ] || s.origine" (input)="setField(key, s.champ, $any($event.target).value)" />
                           @if (c[s.champ]) {
-                            <button type="button" class="btn btn-secondary" (click)="setField(key, s.champ, '')">Couleur d’origine</button>
+                            <button type="button" class="btn btn-secondary" (click)="setField(key, s.champ, '')">{{ 'libelle.astra.parametres-du-site.couleur-dorigine' | texte }}</button>
                           } @else { <small class="muted">d’origine</small> }
                         </span>
                       </li>
@@ -226,7 +227,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                             <input type="color" [id]="'palette-' + c.nom" [value]="(pal[c.nom] || c.hex).slice(0, 7)" (input)="setField(key, c.nom, couleur(c, $any($event.target).value))" />
                             <label [for]="'palette-' + c.nom">{{ nomCourt(c) }}@if (c.alpha) { <small class="muted"> transparente</small> }</label>
                             @if (pal[c.nom]) {
-                              <button type="button" class="btn btn-secondary" [attr.aria-label]="'Couleur d’origine pour ' + nomCourt(c)" (click)="sansCouleur(key, c.nom)">Origine</button>
+                              <button type="button" class="btn btn-secondary" [attr.aria-label]="'Couleur d’origine pour ' + nomCourt(c)" (click)="sansCouleur(key, c.nom)">{{ 'libelle.commun.origine' | texte }}</button>
                             }
                           </li>
                         }
@@ -297,13 +298,13 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
 
               @if (key !== navigationKey) {
               <div class="astra-calcul-actions">
-                <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save(key)">Enregistrer</button>
+                <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save(key)">{{ 'libelle.commun.enregistrer' | texte }}</button>
                 @if (changed(key)) {
-                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="cancel(key)">Annuler</button>
+                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="cancel(key)">{{ 'libelle.commun.annuler' | texte }}</button>
                 }
                 @if (info()?.key === key) { <small class="muted" role="status">{{ info()?.text }}</small> }
                 @if (p.origin === 'administration') {
-                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reset(key)">Reprendre la valeur d’origine</button>
+                  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reset(key)">{{ 'libelle.astra.parametres-du-site.reprendre-la-valeur-dorigine' | texte }}</button>
                 }
               </div>
               }

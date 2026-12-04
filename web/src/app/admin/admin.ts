@@ -6,6 +6,7 @@ import { Api, ApiError, toApiError, UserDirectory } from '../core/api.service';
 import { EffectiveParameter, JournalEntry, ModuleDescription, RecentError } from '../core/models';
 import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { injectPageWorkspace } from '../plan/page-workspace';
+import { TextePipe } from '../core/textes';
 
 type Tab = 'modules' | 'parameters' | 'metrics' | 'journal' | 'errors';
 
@@ -14,7 +15,7 @@ const OBJECT_ID = /^[a-z]{2,4}_[0-9a-f]{8}-/;
 
 @Component({
   selector: 'app-admin',
-  imports: [RouterLink, JsonPipe, AppHeroComponent, CalendarSettingsEditorComponent],
+  imports: [TextePipe, RouterLink, JsonPipe, AppHeroComponent, CalendarSettingsEditorComponent],
   // Gabarits de la source : Configuration (cartes, réglages, pastilles de modules) et Journal d'activité (tableaux).
   styleUrls: ['./configuration.page.scss', './audit-admin.page.scss', './admin-pages.scss'],
   templateUrl: './admin.html',

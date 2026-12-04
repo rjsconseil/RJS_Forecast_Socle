@@ -29,7 +29,7 @@ const WHY = [
       <a actions class="btn btn-secondary" routerLink="/utilisateurs">J’ai déjà un projet de vie : me connecter</a>
 
       <section class="bpm-card st-block" aria-labelledby="st-what">
-        <h2 id="st-what">Qu’est-ce que le projet de vie ?</h2>
+        <h2 id="st-what">{{ 'libelle.bpm.start.quest-ce-que-le-projet-de-vie' | texte }}</h2>
         <p>
           C’est le cadre de toute votre vie financière dans le site : <strong>un seul par profil</strong>. Il réunit votre
           budget du quotidien, votre patrimoine et tous les projets de la vie que vous voudrez financer ensuite.
@@ -37,7 +37,7 @@ const WHY = [
       </section>
 
       <section class="st-block" aria-labelledby="st-why">
-        <h2 id="st-why">Pourquoi le créer en premier ?</h2>
+        <h2 id="st-why">{{ 'libelle.bpm.start.pourquoi-le-creer-en-premier' | texte }}</h2>
         <div class="st-grid">
           @for (w of why; track w.title) {
             <article class="bpm-card"><h3>{{ w.title }}</h3><p>{{ w.detail }}</p></article>
@@ -47,7 +47,7 @@ const WHY = [
       </section>
 
       <section class="bpm-card st-block" aria-labelledby="st-chain">
-        <h2 id="st-chain">Ce qui est créé, une seule fois et en une seule écriture</h2>
+        <h2 id="st-chain">{{ 'libelle.bpm.start.ce-qui-est-cree-une-seule-fois-et-en-une' | texte }}</h2>
         <ol class="st-chain">
           @for (step of chain; track step.title) {
             <li><strong>{{ step.title }}</strong><small>{{ step.detail }}</small></li>

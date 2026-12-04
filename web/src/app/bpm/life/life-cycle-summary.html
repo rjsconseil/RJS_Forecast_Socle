@@ -1,5 +1,5 @@
 <section class="life-summary" aria-label="Synthèse du cycle" [attr.aria-busy]="!data()">
-  <header class="life-summary-heading"><div><span class="life-eyebrow">Votre équilibre</span><h2 id="life-cycle-title">Le cycle en un regard</h2></div><span class="life-period-label">{{data()?.cycle?.period?.label ?? 'Cycle à configurer'}}</span></header>
+  <header class="life-summary-heading"><div><span class="life-eyebrow">Votre équilibre</span><h2 id="life-cycle-title">{{ 'libelle.bpm.life-cycle-summary.le-cycle-en-un-regard' | texte }}</h2></div><span class="life-period-label">{{data()?.cycle?.period?.label ?? 'Cycle à configurer'}}</span></header>
   <div class="life-project-stats" aria-label="Repères du cycle">
       <div class="life-stat life-stat-total"><span>État du cycle</span><strong>{{ data()?.cycle?.period ? readingText().compact : 'À configurer' }}</strong></div>
       <div class="life-stat"><span>Début</span><strong>{{ (data()?.cycle?.period?.start | shortDate) || '—' }}</strong></div>

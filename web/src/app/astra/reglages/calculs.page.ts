@@ -6,6 +6,7 @@ import { CalculDeBaseCard, familles, FILTRES_CALCULS, type FiltreCalculs } from 
 import { ReglagesControleEcrans } from './controle-ecrans';
 import { confierRail } from './reglages-rail';
 import { FigureLabelPipe } from '../../core/figure-labels';
+import { TextePipe } from '../../core/textes';
 
 /** Chiffres de la bande d'en-tête des calculs de base. */
 export function chiffresDesCalculs(d: CalculsDeBase | null) {
@@ -31,7 +32,7 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
 @Component({
   selector: 'astra-reglages-calculs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FigureLabelPipe, CalculDeBaseCard, ReglagesControleEcrans, PercentPipe],
+  imports: [TextePipe, FigureLabelPipe, CalculDeBaseCard, ReglagesControleEcrans, PercentPipe],
   template: `
     <div class="astra-page astra-reglages-page">
       @let k = chiffres();
@@ -91,7 +92,7 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
     <ng-template #rail>
       @let k = chiffres();
       <section class="astra-mod" data-mod="focus" [attr.data-empty]="k.inconnus || k.formules || k.noms ? null : ''">
-        <h2 class="astra-rail-title">Priorité</h2>
+        <h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2>
         @if (k.inconnus) {
           <p><b>{{ k.inconnus }} calcul(s) inconnu(s) sur {{ data()?.period?.label ?? 'la période' }}.</b> Une donnée source manque :
             ouvre « Formule et données sources » sur la carte pour la voir.</p>
@@ -106,12 +107,12 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
         }
       </section>
       <section class="astra-mod" data-mod="act">
-        <h2 class="astra-rail-title">Autres actions</h2>
-        <button type="button" class="btn btn-secondary" (click)="toutesOccurrences(true)">Déplier toutes les occurrences</button>
-        <button type="button" class="btn btn-secondary" (click)="toutesOccurrences(false)">Replier les occurrences</button>
+        <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
+        <button type="button" class="btn btn-secondary" (click)="toutesOccurrences(true)">{{ 'libelle.astra.calculs.deplier-toutes-les-occurrences' | texte }}</button>
+        <button type="button" class="btn btn-secondary" (click)="toutesOccurrences(false)">{{ 'libelle.astra.calculs.replier-les-occurrences' | texte }}</button>
       </section>
       <section class="astra-mod" data-mod="refine">
-        <h2 class="astra-rail-title">Affiner</h2>
+        <h2 class="astra-rail-title">{{ 'libelle.astra.calculs.affiner' | texte }}</h2>
         <label for="calculs-periode">Période</label>
         <select id="calculs-periode" (change)="choosePeriod($any($event.target).value)">
           @if (!periods().length) { <option value="">{{ data()?.period?.label ?? 'Période en cours' }}</option> }

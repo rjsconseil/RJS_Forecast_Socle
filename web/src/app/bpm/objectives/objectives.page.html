@@ -3,12 +3,12 @@
   [context]="showsSavingsProjection() ? null : summary.data()?.context" [focus]="pageFocus()" [scope]="pageScope()" [result]="pageResult()" toolsLabel="Préparer mes objectifs et mon avenir">
   <button primary class="btn btn-primary" type="button" [disabled]="!profile.data() || commandBusy()" (click)="runPrimary()">{{ primaryLabel() }}</button>
   @if (primaryKind() !== 'create') {
-    <button actions class="btn btn-secondary" type="button" [disabled]="!profile.data()" (click)="editGoal(null)">＋ Créer un objectif daté</button>
+    <button actions class="btn btn-secondary" type="button" [disabled]="!profile.data()" (click)="editGoal(null)">{{ 'libelle.bpm.objectives.creer-un-objectif-date' | texte }}</button>
   }
   @if (view() === 'suivi' && primaryKind() !== 'projection' && goals.data()?.length && !coverageAvailable()) {
-    <button actions class="btn btn-secondary" type="button" [disabled]="!profile.data()" (click)="openSetting('projection')">Calculer la couverture des objectifs</button>
+    <button actions class="btn btn-secondary" type="button" [disabled]="!profile.data()" (click)="openSetting('projection')">{{ 'libelle.bpm.objectives.calculer-la-couverture-des-objectifs' | texte }}</button>
   }
-  <button actions class="btn btn-secondary" type="button" (click)="refreshAll()" [disabled]="profile.loading() || goals.loading() || projection.loading() || commandBusy()">Actualiser</button>
+  <button actions class="btn btn-secondary" type="button" (click)="refreshAll()" [disabled]="profile.loading() || goals.loading() || projection.loading() || commandBusy()">{{ 'libelle.bpm.objectives.actualiser' | texte }}</button>
   @if (workspace()?.key === 'vision-projection') {
     <a actions class="bpm-link" routerLink="/vision/reperes" [queryParams]="carry()">Fixer mes repères d’épargne →</a>
   } @else if (workspace()?.key === 'vision-landmarks') {
@@ -43,7 +43,7 @@
           <option value="unfunded">À financer</option><option value="outOfHorizon">Hors horizon</option><option value="unknown">À calculer</option><option value="overdue">Date dépassée</option>
         </select></label>
         <label>Trier<select [ngModel]="sort()" (ngModelChange)="sort.set($event)"><option value="date">Date la plus proche</option><option value="amount">Montant décroissant</option><option value="gap">Manque estimé décroissant</option></select></label>
-        @if (hasFilters()) { <button class="btn btn-secondary" type="button" (click)="resetFilters()">Effacer les filtres</button> }
+        @if (hasFilters()) { <button class="btn btn-secondary" type="button" (click)="resetFilters()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button> }
       </div>
     }
   </div>
@@ -59,9 +59,9 @@
 
     @if (!workspace()) { <bpm-project-flows source="patrimoine" anchor="wealth-project-flows" /><bpm-financial-outlook /><bpm-life-projects-link context="patrimoine" /> }
     <section class="objectives-panel" [hidden]="view() !== 'suivi'" id="life-dated-goals" aria-labelledby="dated-goals-title">
-      <header class="objectives-section-head"><div><p class="eyebrow">Votre feuille de route</p><h2 id="dated-goals-title">Les objectifs que vous préparez</h2><p>La couverture est une estimation du scénario, pas de l’argent déjà mis de côté.</p></div>
+      <header class="objectives-section-head"><div><p class="eyebrow">Votre feuille de route</p><h2 id="dated-goals-title">{{ 'libelle.bpm.objectives.les-objectifs-que-vous-preparez' | texte }}</h2><p>La couverture est une estimation du scénario, pas de l’argent déjà mis de côté.</p></div>
         <span class="objectives-count">{{ filteredGoals().length }} / {{ goalRows().length }} affichés</span></header>
-      @if (nextGoal(); as next) { <div class="objectives-next"><span>Prochaine échéance</span><strong>{{ next.goal.label }}</strong><span>{{ next.goal.date | shortDate }}</span><button class="text-link" type="button" (click)="editGoal(next.goal)">Fixer</button></div> }
+      @if (nextGoal(); as next) { <div class="objectives-next"><span>Prochaine échéance</span><strong>{{ next.goal.label }}</strong><span>{{ next.goal.date | shortDate }}</span><button class="text-link" type="button" (click)="editGoal(next.goal)">{{ 'libelle.bpm.objectives.fixer' | texte }}</button></div> }
       <bpm-state [loading]="goals.loading() && !goals.data()" [error]="goals.error()" (retry)="goals.reload()" />
       <bpm-state [error]="projection.error()" (retry)="projection.reload()" />
       @if (projection.data()?.status !== 'estimate' && !projection.loading() && !projection.error()) {
@@ -90,26 +90,26 @@
             </div>
             <div class="objective-actions">
               <!-- Cockpit : le geste utile dépend de l’état de l’objectif. -->
-              @if (g.overdue) { <button class="btn btn-primary" type="button" [disabled]="commandBusy() || postponing() === g.goal.id" [attr.aria-label]="'Reporter d’un an l’objectif ' + g.goal.label" (click)="postponeGoal(g.goal)">Reporter d’un an</button> }
-              @if ((g.gapCents ?? 0) > 0) { <button class="btn btn-secondary" type="button" [attr.aria-label]="'Fixer l’épargne visée pour couvrir ' + g.goal.label" (click)="openSetting('savings')">Fixer l’épargne</button> }
-              @if (g.status === 'outOfHorizon' || g.cov?.coveredCents == null) { <button class="btn btn-secondary" type="button" (click)="openSetting('projection')">Revoir le scénario</button> }
+              @if (g.overdue) { <button class="btn btn-primary" type="button" [disabled]="commandBusy() || postponing() === g.goal.id" [attr.aria-label]="'Reporter d’un an l’objectif ' + g.goal.label" (click)="postponeGoal(g.goal)">{{ 'libelle.bpm.objectives.reporter-dun-an' | texte }}</button> }
+              @if ((g.gapCents ?? 0) > 0) { <button class="btn btn-secondary" type="button" [attr.aria-label]="'Fixer l’épargne visée pour couvrir ' + g.goal.label" (click)="openSetting('savings')">{{ 'libelle.bpm.objectives.fixer-lepargne' | texte }}</button> }
+              @if (g.status === 'outOfHorizon' || g.cov?.coveredCents == null) { <button class="btn btn-secondary" type="button" (click)="openSetting('projection')">{{ 'libelle.bpm.objectives.revoir-le-scenario' | texte }}</button> }
               <a class="btn btn-secondary" routerLink="/projet-de-vie/projets" [queryParams]="{ editProject: 'new' }" [attr.aria-label]="'Créer un projet de la vie pour ' + g.goal.label">En faire un projet</a>
-              <button class="btn btn-secondary" type="button" [attr.aria-label]="'Modifier l’objectif ' + g.goal.label" (click)="editGoal(g.goal)">Modifier</button>
-              <button class="text-link objective-remove" type="button" [attr.aria-label]="'Retirer l’objectif ' + g.goal.label" (click)="requestRemoval(g.goal)">Retirer</button></div>
+              <button class="btn btn-secondary" type="button" [attr.aria-label]="'Modifier l’objectif ' + g.goal.label" (click)="editGoal(g.goal)">{{ 'libelle.commun.modifier' | texte }}</button>
+              <button class="text-link objective-remove" type="button" [attr.aria-label]="'Retirer l’objectif ' + g.goal.label" (click)="requestRemoval(g.goal)">{{ 'libelle.commun.retirer' | texte }}</button></div>
           </li>
         } @empty {
           @if (goals.data() && !goals.error()) { <li class="objectives-empty"><h3>{{ hasFilters() ? 'Aucun objectif ne correspond' : 'Quel est votre prochain objectif ?' }}</h3>
             <p>{{ hasFilters() ? 'Élargissez la recherche ou changez les filtres.' : 'Un achat, les études, la retraite ou une réserve de sécurité : donnez un montant et une date à ce que vous préparez.' }}</p>
-            @if (hasFilters()) { <button class="btn btn-secondary" type="button" (click)="resetFilters()">Afficher tous les objectifs</button> }
-            @else { <button class="btn btn-primary" type="button" (click)="editGoal(null)">＋ Créer un objectif daté</button> }</li> }
+            @if (hasFilters()) { <button class="btn btn-secondary" type="button" (click)="resetFilters()">{{ 'libelle.bpm.objectives.afficher-tous-les-objectifs' | texte }}</button> }
+            @else { <button class="btn btn-primary" type="button" (click)="editGoal(null)">{{ 'libelle.bpm.objectives.creer-un-objectif-date' | texte }}</button> }</li> }
         }
       </ul>
       <aside class="objectives-handoff"><div><strong>Prêt à passer à l’action ?</strong><p>Un objectif prépare une intention. Créez un projet de la vie pour organiser ses tâches et attribuer une enveloppe réelle.</p></div><a class="btn btn-secondary" routerLink="/projet-de-vie/projets">Ouvrir mes projets →</a></aside>
     </section>
 
     <section class="objectives-reperes" [hidden]="view() !== 'reperes'" aria-label="Épargne et patrimoine">
-      <header class="objectives-section-head"><div><p class="eyebrow">Vos repères financiers</p><h2 id="vision-landmarks">Épargner régulièrement, construire dans la durée</h2><p>L’épargne par période, l’excédent cumulé et le patrimoine visé sont trois repères distincts.</p></div></header>
-      <section class="objectives-panel" id="epargne"><header class="objectives-section-head"><div><h3>Épargne visée par période</h3><p>Le montant que vous souhaitez conserver à la fin de chaque cycle.</p></div><strong class="objective-big-number" [bpmAmount]="p.principal.vision.savingsTargetCents" bpmTone="info">{{ p.principal.vision.savingsTargetCents === null ? 'À définir' : (p.principal.vision.savingsTargetCents | cents) }}</strong></header>
+      <header class="objectives-section-head"><div><p class="eyebrow">Vos repères financiers</p><h2 id="vision-landmarks">{{ 'libelle.bpm.objectives.epargner-regulierement-construire-dans-l' | texte }}</h2><p>L’épargne par période, l’excédent cumulé et le patrimoine visé sont trois repères distincts.</p></div></header>
+      <section class="objectives-panel" id="epargne"><header class="objectives-section-head"><div><h3>{{ 'libelle.bpm.objectives.epargne-visee-par-periode' | texte }}</h3><p>Le montant que vous souhaitez conserver à la fin de chaque cycle.</p></div><strong class="objective-big-number" [bpmAmount]="p.principal.vision.savingsTargetCents" bpmTone="info">{{ p.principal.vision.savingsTargetCents === null ? 'À définir' : (p.principal.vision.savingsTargetCents | cents) }}</strong></header>
                   @if (settingEditor() !== 'savings') { <ng-container *ngTemplateOutlet="savingsEditor" /> }
               @else { <p class="bpm-help">{{ 'aide.reglageOuvert' | texte }}</p> }
       </section>
@@ -135,7 +135,7 @@
     <section class="objectives-projection" [hidden]="view() !== 'projection'" id="life-projection" aria-labelledby="projection-title">
       <header class="objectives-section-head">
         <div>
-          <h2 id="projection-title">Votre trajectoire patrimoniale</h2>
+          <h2 id="projection-title">{{ 'libelle.bpm.objectives.votre-trajectoire-patrimoniale' | texte }}</h2>
           <p>{{ savingsProjection ? 'Le scénario suppose que votre objectif d’épargne est atteint à la fin de chaque cycle.' : 'Les objectifs datés, les apports et l’inflation sont pris en compte dans une estimation annuelle.' }}</p>
         </div>
         <span class="objective-type">{{ p.principal.vision.horizonYears }} ans</span>
@@ -173,15 +173,15 @@
               <dl class="projection-metrics"><div><dt>Patrimoine estimé {{ pr.rows.at(-1)?.date ? 'au ' + (pr.rows.at(-1)?.date | shortDate) : 'en ' + pr.rows.at(-1)?.year }}</dt><dd [bpmAmount]="pr.rows.at(-1)?.nominalCents">{{ pr.rows.at(-1)?.nominalCents | signedCents }}</dd><small>Valeur nominale</small></div><div><dt>{{ savingsProjection ? 'En euros de départ' : 'En euros d’aujourd’hui' }}</dt><dd [bpmAmount]="pr.rows.at(-1)?.realCents">{{ pr.rows.at(-1)?.realCents | signedCents }}</dd><small>Pouvoir d’achat après inflation</small></div></dl>
               <bpm-series-chart title="Projection du patrimoine" categoryLabel="Année" [categories]="projectionYears()" [series]="projectionSeries()" [formats]="['lines']" initialFormat="lines" [height]="280" />
               @if (!savingsProjection && pr.hypotheses; as assumptions) { <p class="objective-note">Apport retenu : {{ assumptions.contributionCents | signedCents }} {{ contributionCadenceLabel() }} · {{ assumptions.contributionSource }}.</p> }
-              <details class="projection-table"><summary>Détail année par année</summary><div class="table-scroll"><table class="data-table"><thead><tr><th>{{ savingsProjection ? 'Date' : 'Année' }}</th><th class="num">Valeur nominale</th><th class="num">{{ savingsProjection ? 'Euros de départ' : 'Euros actuels' }}</th><th class="num">Capital réservé simulé</th></tr></thead><tbody>
+              <details class="projection-table"><summary>Détail année par année</summary><div class="table-scroll"><table class="data-table"><thead><tr><th>{{ savingsProjection ? 'Date' : 'Année' }}</th><th class="num">{{ 'libelle.bpm.objectives.valeur-nominale' | texte }}</th><th class="num">{{ savingsProjection ? 'Euros de départ' : 'Euros actuels' }}</th><th class="num">{{ 'libelle.bpm.objectives.capital-reserve-simule' | texte }}</th></tr></thead><tbody>
                 @for (row of pr.rows; track row.n) { <tr><th>{{ row.date ? (row.date | shortDate) : row.year }}</th><td class="num" [bpmAmount]="row.nominalCents">{{ row.nominalCents | signedCents }}</td><td class="num" [bpmAmount]="row.realCents">{{ row.realCents | signedCents }}</td><td class="num" [bpmAmount]="row.reservedCents" bpmTone="info">{{ row.reservedCents | cents }}</td></tr> }
               </tbody></table></div></details>
-            } @else { <div class="objectives-empty"><h3>Complétez votre scénario</h3><p>{{ pr.reason ?? 'Le patrimoine initial et une hypothèse de rendement sont nécessaires au calcul.' }}</p>
+            } @else { <div class="objectives-empty"><h3>{{ 'libelle.bpm.objectives.completez-votre-scenario' | texte }}</h3><p>{{ pr.reason ?? 'Le patrimoine initial et une hypothèse de rendement sont nécessaires au calcul.' }}</p>
               @if (pr.hypotheses.startCents == null) { <a class="btn btn-secondary" routerLink="/app/reglages/patrimoine" fragment="bc-wealth-title">Renseigner le patrimoine initial</a> }</div> }
           }
           <p class="objectives-callout">{{ savingsProjection ? 'Les achats et les réserves liés aux objectifs datés sont simulés à leur échéance. L’inflation ajuste les montants et le pouvoir d’achat projeté.' : 'Le calcul applique les objectifs par année, dans l’ordre de leurs dates. Un achat consomme du capital simulé et une réserve en affecte une part.' }}</p>
         </div>
-        <aside class="objectives-panel" id="hypotheses"><h3>Hypothèses du scénario</h3><p class="objective-note">Les modifications prennent effet après enregistrement et recalculent la couverture de tous vos objectifs.</p>
+        <aside class="objectives-panel" id="hypotheses"><h3>{{ 'libelle.bpm.objectives.hypotheses-du-scenario' | texte }}</h3><p class="objective-note">Les modifications prennent effet après enregistrement et recalculent la couverture de tous vos objectifs.</p>
                         @if (settingEditor() !== 'projection') { <ng-container *ngTemplateOutlet="projectionEditor" /> }
               @else { <p class="bpm-help">{{ 'aide.reglageOuvert' | texte }}</p> }
         </aside>
@@ -221,14 +221,14 @@
             [disabled]="removing()"
             (click)="confirmGoal.set(null)"
           >
-            Annuler</button
+            {{ 'libelle.commun.annuler' | texte }}</button
           ><button
             type="button"
             class="btn btn-primary"
             [disabled]="removing()"
             (click)="removeGoal()"
           >
-            Retirer l’objectif
+            {{ 'libelle.bpm.objectives.retirer-lobjectif' | texte }}
           </button>
         </div>
       </bpm-modal>
@@ -240,7 +240,7 @@
       @case ('wealth') { <ng-container *ngTemplateOutlet="wealthEditor" /> }
       @case ('projection') { <ng-container *ngTemplateOutlet="projectionEditor" /> }
     }
-    <button class="btn btn-secondary" type="button" [disabled]="savingsBusy() || wealthBusy() || hypBusy()" (click)="closeSetting()">Fermer le panneau</button>
+    <button class="btn btn-secondary" type="button" [disabled]="savingsBusy() || wealthBusy() || hypBusy()" (click)="closeSetting()">{{ 'libelle.bpm.objectives.fermer-le-panneau' | texte }}</button>
   </bpm-modal>
 
 <ng-template #savingsEditor><form class="life-objective-form" (ngSubmit)="saveSavings()" novalidate>
@@ -264,14 +264,14 @@
                   class="btn btn-primary"
                   [disabled]="savingsBusy() || !savingsDirty()"
                 >
-                  Enregistrer l’épargne visée</button
+                  {{ 'libelle.bpm.objectives.enregistrer-lepargne-visee' | texte }}</button
                 ><button
                   type="button"
                   class="btn btn-secondary"
                   [disabled]="savingsBusy()"
                   (click)="resetSavings()"
                 >
-                  Annuler les modifications
+                  {{ 'libelle.bpm.objectives.annuler-les-modifications' | texte }}
                 </button>
               </div>
             </form></ng-template>
@@ -296,14 +296,14 @@
                     class="btn btn-primary"
                     [disabled]="wealthBusy() || !wealthDirty()"
                   >
-                    Enregistrer le cap patrimonial</button
+                    {{ 'libelle.bpm.objectives.enregistrer-le-cap-patrimonial' | texte }}</button
                   ><button
                     type="button"
                     class="btn btn-secondary"
                     [disabled]="wealthBusy()"
                     (click)="resetWealth()"
                   >
-                    Annuler les modifications
+                    {{ 'libelle.bpm.objectives.annuler-les-modifications' | texte }}
                   </button>
                 </div>
               </form></ng-template>
@@ -367,14 +367,14 @@
                     class="btn btn-primary"
                     [disabled]="hypBusy() || !hypDirty()"
                   >
-                    Enregistrer les hypothèses</button
+                    {{ 'libelle.bpm.objectives.enregistrer-les-hypotheses' | texte }}</button
                   ><button
                     type="button"
                     class="btn btn-secondary"
                     [disabled]="hypBusy()"
                     (click)="resetHypotheses()"
                   >
-                    Annuler les modifications
+                    {{ 'libelle.bpm.objectives.annuler-les-modifications' | texte }}
                   </button>
                 </div>
               </form></ng-template>

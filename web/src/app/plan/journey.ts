@@ -30,6 +30,7 @@ import {
   trailGroups,
   visitLabel,
 } from './journey-model';
+import { TextePipe } from '../core/textes';
 
 /** Ce que l'entrée courante du navigateur sait de ses voisines (étapes du parcours). */
 interface EntryTags {
@@ -287,7 +288,7 @@ export class Journey {
 
 @Component({
   selector: 'rjs-journey',
-  imports: [NavigationSurfaceDirective],
+  imports: [TextePipe, NavigationSurfaceDirective],
   host: {
     '(document:click)': 'closeOutside($event)',
     '(document:keydown.escape)': 'closeTrail()',
@@ -418,7 +419,7 @@ export class Journey {
           (click)="navigation.notice.set(null)"
           aria-label="Masquer la confirmation"
         >
-          ×
+          {{ 'libelle.commun.x' | texte }}
         </button>
       </p>
     }

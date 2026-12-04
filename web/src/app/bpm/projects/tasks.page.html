@@ -16,12 +16,12 @@
               <button type="button" class="btn btn-primary" (click)="openEditor(next.task)">{{ next.kind === 'blocked' ? 'Revoir une tâche bloquée' : next.kind === 'late' ? 'Revoir une tâche en retard' : 'Poursuivre la tâche' }} · {{ next.task.task.title }}</button>
             }
           } @else {
-            <button type="button" class="btn btn-primary" [disabled]="!data()" (click)="openEditor()">＋ Créer une tâche</button>
+            <button type="button" class="btn btn-primary" [disabled]="!data()" (click)="openEditor()">{{ 'libelle.bpm.tasks.creer-une-tache' | texte }}</button>
           }
         </div>
         <div actions>
           @if (nextTask()) {
-            <button type="button" class="btn btn-secondary" [disabled]="!data()" (click)="openEditor()">＋ Créer une tâche</button>
+            <button type="button" class="btn btn-secondary" [disabled]="!data()" (click)="openEditor()">{{ 'libelle.bpm.tasks.creer-une-tache' | texte }}</button>
           }
           @if (selectedProjectId()) {
             <a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', selectedProjectId()]">Ouvrir le projet</a>
@@ -29,7 +29,7 @@
         </div>
         <div actions>
           @if (filter() !== 'all') {
-            <button type="button" class="btn btn-secondary" (click)="setFilter({ project: null })">Toutes les tâches</button>
+            <button type="button" class="btn btn-secondary" (click)="setFilter({ project: null })">{{ 'libelle.bpm.tasks.toutes-les-taches' | texte }}</button>
           }
           <a class="btn btn-secondary" routerLink="/projet-de-vie/projets">Projets par statut</a>
         </div>
@@ -94,12 +94,12 @@
 
       <div class="section-home-board">
         @if (loading()) {
-          <div class="empty-state" role="status"><h2>Chargement des tâches…</h2></div>
+          <div class="empty-state" role="status"><h2>{{ 'libelle.bpm.tasks.chargement-des-taches' | texte }}</h2></div>
         } @else if (loadError() && !data()) {
           <div class="empty-state" role="alert">
-            <h2>Tâches indisponibles</h2>
+            <h2>{{ 'libelle.bpm.tasks.taches-indisponibles' | texte }}</h2>
             <p>{{ loadError() }}</p>
-            <button class="btn btn-secondary" type="button" (click)="load()">Réessayer</button>
+            <button class="btn btn-secondary" type="button" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
           </div>
         } @else {
           @if (query().trim()) {
@@ -283,7 +283,7 @@
                         [disabled]="pending().has(t.task.id)"
                         (click)="openEditor(t)"
                       >
-                        Modifier la tâche
+                        {{ 'libelle.bpm.tasks.modifier-la-tache' | texte }}
                       </button>
                       @if (pending().has(t.task.id)) {
                         <small class="field-hint" role="status">Enregistrement…</small>

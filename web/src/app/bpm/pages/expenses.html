@@ -45,9 +45,9 @@
         <div class="expense-direction">
           <span id="dir-l">Sens</span>
           <span class="segmented" role="group" aria-labelledby="dir-l">
-            <button type="button" [attr.aria-pressed]="direction() === 'charge'" (click)="setDirection('charge')">Charges</button>
-            <button type="button" [attr.aria-pressed]="direction() === 'income'" (click)="setDirection('income')">Entrées</button>
-            <button type="button" [attr.aria-pressed]="direction() === 'all'" (click)="setDirection('all')">Tout</button>
+            <button type="button" [attr.aria-pressed]="direction() === 'charge'" (click)="setDirection('charge')">{{ 'libelle.bpm.expenses.charges' | texte }}</button>
+            <button type="button" [attr.aria-pressed]="direction() === 'income'" (click)="setDirection('income')">{{ 'libelle.bpm.expenses.entrees' | texte }}</button>
+            <button type="button" [attr.aria-pressed]="direction() === 'all'" (click)="setDirection('all')">{{ 'libelle.bpm.expenses.tout' | texte }}</button>
           </span>
         </div>
         <details id="refine-panel" class="expense-advanced-filters" [open]="refineOpen()" (toggle)="refineOpen.set($any($event.target).open)">
@@ -106,7 +106,7 @@
           </div>
           @if (windowError()) { <p class="bpm-error" role="alert">{{ windowError() }}</p> }
           <p class="bpm-help">{{ 'aide.depenses.fenetre' | texte }}</p>
-          <button type="button" class="btn btn-secondary" (click)="clearRefine()">Réinitialiser les filtres</button>
+          <button type="button" class="btn btn-secondary" (click)="clearRefine()">{{ 'libelle.bpm.expenses.reinitialiser-les-filtres' | texte }}</button>
         </details>
         @if (!showsLifeProjects) {
           <small id="search-help" class="expense-search-help">La recherche est conservée à l'ouverture d'une ligne et dans le lien.</small>
@@ -115,7 +115,7 @@
 
       <div class="bpm-money bpm-money-body expense-register-page" data-tone="budget">
         @if (message()) {
-          <div class="alert ok" role="status">{{ message() }} <button type="button" class="btn btn-secondary" (click)="message.set(null)">Fermer</button></div>
+          <div class="alert ok" role="status">{{ message() }} <button type="button" class="btn btn-secondary" (click)="message.set(null)">{{ 'libelle.commun.fermer' | texte }}</button></div>
         }
 
         @if (activeRefine().length || customWindow() || (showsLifeProjects && search())) {
@@ -126,7 +126,7 @@
             @if (showsLifeProjects && search()) {
               <span class="chip">Libellé : {{ search() }} <button type="button" class="x" (click)="onSearch('')" aria-label="Retirer le filtre de libellé">✕</button></span>
             }
-            <button type="button" class="btn btn-secondary" (click)="clearRefine()">Réinitialiser les filtres</button>
+            <button type="button" class="btn btn-secondary" (click)="clearRefine()">{{ 'libelle.bpm.expenses.reinitialiser-les-filtres' | texte }}</button>
           </p>
         }
 
@@ -169,10 +169,10 @@
             </div>
             @if (dateBasis() === 'planned' && r.totals.unrealizedCents) {<p><strong [bpmAmount]="r.totals.unrealizedCents" bpmTone="info">{{r.totals.unrealizedCents | cents}}</strong> d’échéances non réalisées à la clôture (montants sans signe). Filtrez l’état « Non réalisé » pour les examiner.</p>}
             <div class="vision-actions" aria-label="Lectures rapides du registre">
-              <button class="btn btn-secondary" [attr.aria-pressed]="direction() === 'all'" (click)="setDirection('all')">Tous les flux</button>
-              <button class="btn btn-secondary" [attr.aria-pressed]="direction() === 'income'" (click)="setDirection('income')">Entrées</button>
-              <button class="btn btn-secondary" [attr.aria-pressed]="direction() === 'charge'" (click)="setDirection('charge')">Dépenses</button>
-              <button class="btn btn-secondary" (click)="ctx.setQuery({status:'late',dateBasis:'planned'})">Retards</button>
+              <button class="btn btn-secondary" [attr.aria-pressed]="direction() === 'all'" (click)="setDirection('all')">{{ 'libelle.bpm.expenses.tous-les-flux' | texte }}</button>
+              <button class="btn btn-secondary" [attr.aria-pressed]="direction() === 'income'" (click)="setDirection('income')">{{ 'libelle.bpm.expenses.entrees' | texte }}</button>
+              <button class="btn btn-secondary" [attr.aria-pressed]="direction() === 'charge'" (click)="setDirection('charge')">{{ 'libelle.bpm.expenses.depenses' | texte }}</button>
+              <button class="btn btn-secondary" (click)="ctx.setQuery({status:'late',dateBasis:'planned'})">{{ 'libelle.bpm.expenses.retards' | texte }}</button>
             </div>
           </section>
         }
@@ -231,7 +231,7 @@
         @if (reg.data()?.announcementTrace?.length) { <details class="bpm-card"><summary>Dépenses annoncées ici, imputées à un autre cycle</summary><p class="bpm-help">{{ 'aide.depenses.annonces' | texte }}</p>@for (line of reg.data()!.announcementTrace!; track line.id) { <p><button type="button" class="bpm-link" (click)="ctx.setQuery(lineQuery(line))">{{ line.label }}</button> · {{ line.budgetName }} · {{ line.realizedCents | cents }} · prévu {{ line.plannedDate | shortDate }} · imputé {{ line.accountingDate | shortDate }}</p> }</details> }
         @if (reg.data()?.paymentTrace?.length) {
           <section class="bpm-card" aria-labelledby="payment-trace-title">
-            <h2 id="payment-trace-title">Paiements imputés à un autre cycle</h2>
+            <h2 id="payment-trace-title">{{ 'libelle.bpm.expenses.paiements-imputes-a-un-autre-cycle' | texte }}</h2>
             <p class="bpm-help">{{ 'aide.depenses.paiementsAilleurs' | texte }}</p>
             @for (line of reg.data()!.paymentTrace!; track line.id) {
               <p><button type="button" class="bpm-link" (click)="ctx.setQuery(lineQuery(line))">{{ line.label }}</button> · {{ line.realizedCents | cents }} · payé / reçu le {{ line.realizedDate | shortDate }} · imputé le {{ line.accountingDate | shortDate }}</p>

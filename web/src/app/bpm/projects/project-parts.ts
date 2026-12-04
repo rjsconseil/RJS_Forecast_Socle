@@ -4,6 +4,7 @@ import { BUDGET_STATE_LABEL, ProjectBudget, ProjectBudgetState, ProjectOverrun, 
 import { CentsPipe, ShortDatePipe } from '../../core/format';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { FUNDING, FUNDING_ACTIONS } from '../ui/project-funding';
+import { TextePipe } from '../../core/textes';
 
 /** Part d'un montant dans le budget du projet, bornée à 100 % pour la jauge. */
 const share = (value: number, total: number | null) => (!total || total <= 0 ? (value > 0 ? 100 : 0) : Math.min(100, Math.round((value / total) * 1000) / 10));
@@ -139,7 +140,7 @@ export class BpmOverrunRequestComponent {
 /** Demandes persistantes : le montant demandé est la nouvelle part totale de la tâche, pas un supplément. */
 @Component({
   selector: 'bpm-task-requests',
-  imports: [BpmAmount, CentsPipe, ShortDatePipe, BpmRouterLink],
+  imports: [TextePipe, BpmAmount, CentsPipe, ShortDatePipe, BpmRouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="bpm-request-list">
@@ -157,7 +158,7 @@ export class BpmOverrunRequestComponent {
               <div class="bpm-actions">
                 <button class="btn btn-primary" type="button" [disabled]="busy() || !funded()" (click)="decide.emit({ request: r, decision: 'approve' })">{{ act.grantShare(r.amountCents, r.taskTitle) }}</button>
                 <button class="btn btn-secondary" type="button" [disabled]="busy()" (click)="decide.emit({ request: r, decision: 'refuse' })">{{ act.refuseRequest }}</button>
-                <button class="text-link" type="button" [disabled]="busy()" (click)="decide.emit({ request: r, decision: 'cancel' })">Annuler la demande</button>
+                <button class="text-link" type="button" [disabled]="busy()" (click)="decide.emit({ request: r, decision: 'cancel' })">{{ 'libelle.bpm.project-parts.annuler-la-demande' | texte }}</button>
               </div>
               @if (!funded()) {
                 <p class="bpm-note">Demande préparée. Attribuez d’abord une enveloppe au projet pour accorder cette part.</p>
@@ -165,7 +166,7 @@ export class BpmOverrunRequestComponent {
             } @else if (r.status === 'awaiting-life') {
               <p class="bpm-note">La part dépasse l’enveloppe : le dépassement attend l’accord du projet de vie (« Décisions attendues »). L’autorisation accorde la part si les autres parts n’ont pas changé ; sinon la demande revient au projet pour être réexaminée.</p>
               <a class="text-link" routerLink="/projet-de-vie" fragment="life-decisions">Ouvrir les décisions attendues →</a>
-              <button class="text-link" type="button" [disabled]="busy()" (click)="decide.emit({ request: r, decision: 'cancel' })">Annuler la demande</button>
+              <button class="text-link" type="button" [disabled]="busy()" (click)="decide.emit({ request: r, decision: 'cancel' })">{{ 'libelle.bpm.project-parts.annuler-la-demande' | texte }}</button>
             }
           </div>
         </article>

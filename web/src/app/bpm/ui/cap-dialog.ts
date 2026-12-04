@@ -6,6 +6,7 @@ import { CenterCapRow } from '../data/bpm-caps.models';
 import { capEuroText, capInput, CapLevel, capLevel, CapLevelThresholds } from './caps';
 import { BpmModal } from './modal';
 import { FigureLabelPipe } from '../../core/figure-labels';
+import { TextePipe } from '../../core/textes';
 
 /** Poste proposé dans la fenêtre : son nom et ce qu'il engage sur le cycle lu. */
 export type CapDialogCenter = Pick<CenterCapRow, 'ref' | 'label' | 'paidCents' | 'toPayCents' | 'engagedCents' | 'capCents'>;
@@ -38,7 +39,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
 @Component({
   selector: 'bpm-cap-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FigureLabelPipe, BpmModal, CentsPipe],
+  imports: [TextePipe, FigureLabelPipe, BpmModal, CentsPipe],
   template: `
     <bpm-modal [open]="true" [headed]="true" [title]="title()" [busy]="busy()" (closed)="closed.emit()">
       <form class="cd-form" (submit)="$event.preventDefault(); save()" novalidate>
@@ -90,10 +91,10 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
         @if (error()) { <p class="cd-error" role="alert">{{ error() }}</p> }
         <div class="cd-actions">
           @if (center()?.capCents !== null && center()?.capCents !== undefined) {
-            <button type="button" class="btn btn-secondary cd-remove" [disabled]="busy()" (click)="save(null)">Retirer le plafond</button>
+            <button type="button" class="btn btn-secondary cd-remove" [disabled]="busy()" (click)="save(null)">{{ 'libelle.bpm.cap-dialog.retirer-le-plafond' | texte }}</button>
           }
           <span class="cd-spacer"></span>
-          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="closed.emit()">Annuler</button>
+          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="closed.emit()">{{ 'libelle.commun.annuler' | texte }}</button>
           <button type="submit" class="btn btn-primary" [disabled]="busy() || !ref()">{{ busy() ? 'Enregistrement…' : 'Enregistrer le plafond' }}</button>
         </div>
       </form>

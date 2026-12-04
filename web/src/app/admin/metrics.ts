@@ -4,6 +4,7 @@ import { Api, toApiError } from '../core/api.service';
 import { FormulaReference, MetricCatalog, MetricDefinitionRow } from '../core/models';
 import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { injectPageWorkspace } from '../plan/page-workspace';
+import { TextePipe } from '../core/textes';
 
 /** Documentation d'une ligne des fonctions admises dans une formule. */
 export const FUNCTION_DOCS: Record<string, { signature: string; doc: string }> = {
@@ -22,7 +23,7 @@ export function functionDoc(name: string) {
 
 @Component({
   selector: 'app-admin-metrics',
-  imports: [RouterLink, AppHeroComponent],
+  imports: [TextePipe, RouterLink, AppHeroComponent],
   // Gabarits de la source : Configuration (cartes) et Journal d'activité (tableaux).
   styleUrls: ['./configuration.page.scss', './audit-admin.page.scss', './admin-pages.scss'],
   template: `
@@ -36,7 +37,7 @@ export function functionDoc(name: string) {
         [lead]="workspace()?.lead ?? 'Chaque chiffre affiché par l’application est une métrique ; sa formule est le paramètre administrable metric.<clé>. Une valeur inconnue se propage : elle n’est jamais remplacée par 0 sans siInconnu(x, 0) explicite.'"
         [chips]="heroChips()"
       >
-        <button heroActions type="button" class="app-hero-action" (click)="load()">Relire</button>
+        <button heroActions type="button" class="app-hero-action" (click)="load()">{{ 'libelle.commun.relire' | texte }}</button>
         @if (!workspace()) {
           <a heroActions class="app-hero-action is-secondary" routerLink="/admin/calculs/references">Explorer les références</a>
         }
@@ -61,10 +62,10 @@ export function functionDoc(name: string) {
                   <table>
                     <thead>
                       <tr>
-                        <th scope="col">Chiffre</th>
-                        <th scope="col">Unité</th>
-                        <th scope="col">Formule actuelle</th>
-                        <th scope="col">Origine</th>
+                        <th scope="col">{{ 'libelle.admin.metrics.chiffre' | texte }}</th>
+                        <th scope="col">{{ 'libelle.admin.metrics.unite' | texte }}</th>
+                        <th scope="col">{{ 'libelle.admin.metrics.formule-actuelle' | texte }}</th>
+                        <th scope="col">{{ 'libelle.commun.origine' | texte }}</th>
                         <th scope="col"><span class="visually-hidden">Action</span></th>
                       </tr>
                     </thead>
@@ -91,7 +92,7 @@ export function functionDoc(name: string) {
 
           <aside class="cfg-panel" data-ui-pattern="panel" aria-labelledby="adm-refs-title">
             <span class="cfg-number">Références utilisables</span>
-            <h2 id="adm-refs-title">Références disponibles</h2>
+            <h2 id="adm-refs-title">{{ 'libelle.admin.metrics.references-disponibles' | texte }}</h2>
             <p>Variables fournies par les modules de niveau 2 (données sources) et métriques (formules réutilisables).</p>
             <h3>Variables ({{ variables().length }})</h3>
             <ul class="adm-refs">
@@ -111,13 +112,13 @@ export function functionDoc(name: string) {
                 </li>
               }
             </ul>
-            <h3>Fonctions</h3>
+            <h3>{{ 'libelle.admin.metrics.fonctions' | texte }}</h3>
             <ul class="adm-refs">
               @for (f of c.functions; track f) {
                 <li><code>{{ doc(f).signature }}</code><small>{{ doc(f).doc }}</small></li>
               }
             </ul>
-            <h3>Opérateurs</h3>
+            <h3>{{ 'libelle.admin.metrics.operateurs' | texte }}</h3>
             <p class="cfg-hint"><code>+ - * /</code>, parenthèses, comparaisons <code>&gt; &lt; &gt;= &lt;= == !=</code> (dans <code>si</code>), nombres décimaux avec un point (<code>1.5</code>).</p>
           </aside>
         </div>

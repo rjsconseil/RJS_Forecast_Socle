@@ -45,7 +45,7 @@
       </ng-container>
       <ng-container actions>
         <button type="button" class="btn btn-secondary" (click)="load(); summary.reload()" [disabled]="loading() || saving()">
-          Actualiser les réglages
+          {{ 'libelle.bpm.settings.actualiser-les-reglages' | texte }}
         </button>
         @if (activeCycleDirty() && activePatDirty()) {
           <button
@@ -54,7 +54,7 @@
             class="btn btn-secondary"
             [disabled]="saving()"
           >
-            Enregistrer le patrimoine
+            {{ 'libelle.bpm.settings.enregistrer-le-patrimoine' | texte }}
           </button>
         }
         @if ((activeCycleDirty() || activePatDirty()) && activeCenterLabel()) {
@@ -76,7 +76,7 @@
             (click)="resetCycle()"
             [disabled]="saving()"
           >
-            Rétablir le cycle enregistré
+            {{ 'libelle.bpm.settings.retablir-le-cycle-enregistre' | texte }}
           </button>
         }
         @if (activePatDirty()) {
@@ -86,7 +86,7 @@
             (click)="resetPatrimoine()"
             [disabled]="saving()"
           >
-            Rétablir le patrimoine enregistré
+            {{ 'libelle.bpm.settings.retablir-le-patrimoine-enregistre' | texte }}
           </button>
         }
         @if (!workspace()) {
@@ -107,7 +107,7 @@
       @if (loadError()) {
         <div class="bc-alert bc-inline is-error" role="alert">
           <span>{{ loadError() }}</span>
-          <button type="button" class="btn btn-secondary" (click)="load()">Réessayer</button>
+          <button type="button" class="btn btn-secondary" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
         </div>
       }
 
@@ -117,7 +117,7 @@
           <section class="bc-empty" data-ui-pattern="panel" aria-labelledby="bc-empty-title">
             <p class="bc-kicker">Cycle budgétaire</p>
             <h2 id="bc-empty-title">
-              Un budget qui repart de zéro, un patrimoine qui garde la mémoire
+              {{ 'libelle.bpm.settings.un-budget-qui-repart-de-zero-un-patrimoi' | texte }}
             </h2>
             <p>
               Choisissez le jour d'ancrage de votre cycle mensuel. À chaque fin de période, le
@@ -235,7 +235,7 @@
                   <p>{{ cycleMessage(e) }}</p>
                   @if (e.isConflict) {
                     <button type="button" class="btn btn-secondary" (click)="reloadCycle()">
-                      Relire la version actuelle
+                      {{ 'libelle.commun.relire-la-version-actuelle' | texte }}
                     </button>
                   }
                 </div>
@@ -258,7 +258,7 @@
             "
           >
             <p class="bc-kicker">Patrimoine</p>
-            <h2 id="bc-wealth-title">Stock d'ouverture</h2>
+            <h2 id="bc-wealth-title">{{ 'libelle.bpm.settings.stock-d-ouverture' | texte }}</h2>
             <strong class="bc-wealth-total" [bpmAmount]="d.patrimoine.openingStock">{{
               d.patrimoine.openingStock === null
                 ? 'Inconnu'
@@ -355,10 +355,10 @@
                   </p>
                   <div class="bc-actions">
                     <button type="button" class="btn btn-secondary" (click)="reloadPatrimoine()">
-                      Relire la version actuelle
+                      {{ 'libelle.commun.relire-la-version-actuelle' | texte }}
                     </button>
                     <button type="button" class="btn btn-secondary" (click)="rebasePatrimoine()">
-                      Réappliquer ma saisie
+                      {{ 'libelle.commun.reappliquer-ma-saisie' | texte }}
                     </button>
                   </div>
                 } @else {
@@ -391,7 +391,7 @@
         <section class="bc-history" data-ui-pattern="panel" aria-labelledby="bc-history-title">
           <p class="bc-kicker">Historique</p>
           <h2 id="bc-history-title" class="bc-section-title" data-ui-pattern="section-heading">
-            Clôtures réalisées
+            {{ 'libelle.bpm.settings.clotures-realisees' | texte }}
           </h2>
           <p class="bc-note">
             À la clôture, le résultat de la période est calculé par sa formule et transféré une
@@ -403,11 +403,11 @@
               <table class="bc-table">
                 <thead>
                   <tr>
-                    <th scope="col">Période</th>
-                    <th scope="col">Vers le patrimoine</th>
-                    <th scope="col">Formule appliquée</th>
-                    <th scope="col">État</th>
-                    <th scope="col">Détails</th>
+                    <th scope="col">{{ 'libelle.bpm.settings.periode' | texte }}</th>
+                    <th scope="col">{{ 'libelle.bpm.settings.vers-le-patrimoine' | texte }}</th>
+                    <th scope="col">{{ 'libelle.bpm.settings.formule-appliquee' | texte }}</th>
+                    <th scope="col">{{ 'libelle.commun.etat' | texte }}</th>
+                    <th scope="col">{{ 'libelle.bpm.settings.details' | texte }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -470,7 +470,7 @@
         <section class="bc-centers" data-ui-pattern="panel" aria-labelledby="bc-centers-title">
           <p class="bc-kicker">Budget</p>
           <h2 id="bc-centers-title" class="bc-section-title" data-ui-pattern="section-heading">
-            Postes et sources de revenus
+            {{ 'libelle.bpm.settings.postes-et-sources-de-revenus' | texte }}
           </h2>
           <p class="bc-note">
             Le catalogue commun est géré dans l’<a routerLink="/admin">Administration</a>. Vos
@@ -480,9 +480,9 @@
             <table class="bc-table">
               <thead>
                 <tr>
-                  <th scope="col">Poste ou source</th>
-                  <th scope="col">Sens</th>
-                  <th scope="col">Origine</th>
+                  <th scope="col">{{ 'libelle.bpm.settings.poste-ou-source' | texte }}</th>
+                  <th scope="col">{{ 'libelle.bpm.settings.sens' | texte }}</th>
+                  <th scope="col">{{ 'libelle.commun.origine' | texte }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -558,7 +558,7 @@
         <div class="bc-actions">
           <a class="btn btn-primary" routerLink="/depenses/registre">Ouvrir les dépenses</a>
           <button type="button" class="btn btn-secondary" (click)="load()" [disabled]="loading()">
-            Actualiser
+            {{ 'libelle.bpm.settings.actualiser' | texte }}
           </button>
         </div>
         }

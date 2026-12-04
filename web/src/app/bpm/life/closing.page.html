@@ -85,7 +85,7 @@
                           }
                           <div class="closing-actions">
                             <!-- Le formulaire qui règle le point, en fenêtre sur cette page, puis le lien vers sa page. -->
-                            @if (fixable(p)) { <button class="closing-fix" type="button" [disabled]="!!busy()" [attr.aria-label]="'Régler le problème : ' + p.label" (click)="fix(p)">Régler le problème</button> }
+                            @if (fixable(p)) { <button class="closing-fix" type="button" [disabled]="!!busy()" [attr.aria-label]="'Régler le problème : ' + p.label" (click)="fix(p)">{{ 'libelle.bpm.closing.regler-le-probleme' | texte }}</button> }
                             @if (whereTo(p); as w) { <a class="closing-where" [routerLink]="w.path" [queryParams]="w.query">{{ w.label }} →</a> }
                             @if (v.phase === 'to_close') {
                               @if (p.state === 'deferred') {
@@ -101,7 +101,7 @@
                                       @for (t of targetsOf(p); track t.key) { <option [value]="t.key">{{ t.label }}</option> }
                                     </select>
                                   </label>
-                                  <button class="btn btn-secondary small closing-carry" type="button" [disabled]="!!busy()" (click)="defer(p, to.value)">Reporter</button>
+                                  <button class="btn btn-secondary small closing-carry" type="button" [disabled]="!!busy()" (click)="defer(p, to.value)">{{ 'libelle.bpm.closing.reporter' | texte }}</button>
                                 </span>
                               }
                             }
@@ -153,7 +153,7 @@
             <header class="closing-section-head">
               <span class="closing-section-n" aria-hidden="true">2</span>
               <div>
-                <h2 id="closing-checks-title">Cohérence du cycle</h2>
+                <h2 id="closing-checks-title">{{ 'libelle.bpm.closing.coherence-du-cycle' | texte }}</h2>
                 @if (!folded().checks) { <p>Avant de figer le cycle, la clôture vérifie que tout ce qui a été fait se tient. Pour chaque incohérence : ce qui ne va pas, comment la résoudre, et, à votre retour, ce que votre action a changé.</p> }
               </div>
               <span class="closing-section-count">{{ ck.ok }} / {{ ck.total }} bons</span>
@@ -183,7 +183,7 @@
           }
           <div class="closing-synthesis">
             <div class="closing-synthesis-part">
-              <h3 class="closing-sub">Le résultat</h3>
+              <h3 class="closing-sub">{{ 'libelle.bpm.closing.le-resultat' | texte }}</h3>
               <bpm-closing-boxes class="is-money" [boxes]="resultBoxes()" [min]="150" />
               @if (bilan()?.natures; as natures) {
                 @if (natures.length) {
@@ -200,7 +200,7 @@
               <!-- Faits marquants du cycle : un poste au-delà de son plafond est un fait du cycle, ni incohérence ni frein. -->
               @if (bilan()?.caps?.over?.length) {
                 <div class="closing-facts">
-                  <h4>Faits marquants du cycle</h4>
+                  <h4>{{ 'libelle.bpm.closing.faits-marquants-du-cycle' | texte }}</h4>
                   <ul>
                     @for (o of bilan()!.caps.over; track o.label) {
                       <li>Poste « {{ o.label }} » en dépassement de <strong>{{ o.overCents | cents }}</strong> · plafond {{ o.capCents | cents }}</li>

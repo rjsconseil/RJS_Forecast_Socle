@@ -21,6 +21,7 @@ import { CalendarData, CalendarEvent, CalendarPeriod } from './calendar.models';
 import { formatAmount, groupsOf, periodSummary } from './calendar-model';
 import { inPeriod, periodBounds } from './calendar-dates';
 import { dateEnClair } from '../core/format';
+import { TextePipe } from '../core/textes';
 
 /** Textes d'une page de calendrier, donnés par la route : le code de la page est le même pour tous les modules. */
 export interface CalendarPageData {
@@ -57,7 +58,7 @@ const SETTINGS_ANCHOR = 'sources-et-affichage';
  */
 @Component({
   selector: 'app-calendar-page',
-  imports: [CalendarSpaceComponent, FormsModule, PageBanner, RouterLink, NgTemplateOutlet],
+  imports: [TextePipe, CalendarSpaceComponent, FormsModule, PageBanner, RouterLink, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `

@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { RecetteContext, UserDirectory } from '../core/api.service';
+import { TextePipe } from '../core/textes';
 
 @Component({
   selector: 'astra-profile-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [TextePipe, RouterLink],
   templateUrl: './astra-profile.html',
 })
 export class AstraProfilePicker {

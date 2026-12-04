@@ -5,11 +5,12 @@ import { BpmModal } from './modal';
 import { BpmOperationEditor } from './operation-editor';
 import { BpmPageContext, bpmLoader } from './page-context';
 import { BpmState } from './state';
+import { TextePipe } from '../../core/textes';
 
 /** L'ouverture de l'éditeur fait partie du parcours : une adresse suffit pour le reprendre. */
 @Component({
   selector: 'bpm-entry-flow',
-  imports: [BpmOperationEditor, BpmState, BpmModal],
+  imports: [TextePipe, BpmOperationEditor, BpmState, BpmModal],
   template: `
     @if (id() && budgets().length) {
       @if (id() === 'new' || selectedLine()) {
@@ -26,7 +27,7 @@ import { BpmState } from './state';
           <bpm-state [loading]="line.loading()" [error]="line.error()" (retry)="line.reload()" />
           @if (!line.loading() && line.data()?.line?.id === id() && !selectedLine()) {
             <p class="bpm-error" role="alert">Cette opération appartient à un autre projet. Revenez au projet concerné pour la modifier.</p>
-            <button type="button" class="btn btn-secondary" (click)="close()">Fermer</button>
+            <button type="button" class="btn btn-secondary" (click)="close()">{{ 'libelle.commun.fermer' | texte }}</button>
           }
         </bpm-modal>
       }

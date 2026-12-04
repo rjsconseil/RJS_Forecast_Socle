@@ -16,6 +16,7 @@ import {
   ItemSummaryComponent,
   normalizeSearch,
 } from '../projects/workspace-parts';
+import { TextePipe } from '../core/textes';
 
 /**
  * Tâches du noyau sur le gabarit de la référence (`section-home.page.ts` en mode tâche, `item-board`).
@@ -25,7 +26,7 @@ import {
  */
 @Component({
   selector: 'app-tasks-board',
-  imports: [PageHeroDirective, RouterLink, HoursPipe, CdkDropListGroup, CdkDropList, CdkDrag, CdkDragHandle, ItemSummaryComponent, ItemBoardToolsComponent],
+  imports: [TextePipe, PageHeroDirective, RouterLink, HoursPipe, CdkDropListGroup, CdkDropList, CdkDrag, CdkDragHandle, ItemSummaryComponent, ItemBoardToolsComponent],
   template: `
     <div class="page page-wide landing-page section-home">
       <div class="section-home-top section-home-top-task" rjsPageHero #pageHero="pageHero" data-ui-pattern="heading">
@@ -94,12 +95,12 @@ import {
 
       <div class="section-home-board">
         @if (loading()) {
-          <div class="empty-state" role="status"><h2>Chargement des tâches…</h2></div>
+          <div class="empty-state" role="status"><h2>{{ 'libelle.site.tasks-board.chargement-des-taches' | texte }}</h2></div>
         } @else if (loadError() && !tasks().length) {
           <div class="empty-state" role="alert">
-            <h2>Tâches indisponibles</h2>
+            <h2>{{ 'libelle.site.tasks-board.taches-indisponibles' | texte }}</h2>
             <p>{{ loadError() }}</p>
-            <button class="btn btn-secondary" type="button" (click)="load()">Réessayer</button>
+            <button class="btn btn-secondary" type="button" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
           </div>
         } @else {
           @if (query().trim()) {

@@ -6,6 +6,7 @@ import { Component, CSP_NONCE, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
 import { NavigationConfiguration } from './navigation-model';
+import { TextePipe } from '../core/textes';
 
 const VIEWPORT_PRESETS = [
   { name: 'Adapté', width: null, height: 850 },
@@ -17,12 +18,12 @@ const VIEWPORT_PRESETS = [
 
 @Component({
   selector: 'rjs-navigation-live-preview',
-  imports: [FormsModule],
+  imports: [TextePipe, FormsModule],
   template: `
     <section class="live-preview" aria-labelledby="live-preview-title">
       <header>
         <div>
-          <h2 id="live-preview-title">Simulation statique de BPM</h2>
+          <h2 id="live-preview-title">{{ 'libelle.navigation.navigation-live-preview.simulation-statique-de-bpm' | texte }}</h2>
           <p>
             Cliquez sur Simuler pour visualiser les réglages courants sur des pages de
             démonstration.

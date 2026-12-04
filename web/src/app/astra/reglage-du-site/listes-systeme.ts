@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, output, signal } from '@angular/core';
 import { Api, toApiError } from '../../core/api.service';
 import { ListesSystemeResponse, ListesSystemeService, ValeurDeListe } from '../../core/listes';
+import { TextePipe } from '../../core/textes';
 
 type ListeLue = ListesSystemeResponse['listes'][number];
 
@@ -35,6 +36,7 @@ export function parFamille(listes: ListeLue[]): { famille: string; listes: Liste
  * règlent pour tout le site. Chaque liste se lit sur une ligne et s'ouvre en modification.
  */
 @Component({
+  imports: [TextePipe],
   selector: 'astra-listes-systeme',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -64,10 +66,10 @@ export function parFamille(listes: ListeLue[]): { famille: string; listes: Liste
                       }
                     </ol>
                     <div class="astra-calcul-actions">
-                      <button type="submit" class="btn btn-primary" [disabled]="busy()">Enregistrer pour tout le site</button>
-                      <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="annuler()">Annuler</button>
+                      <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'libelle.commun.enregistrer-pour-tout-le-site' | texte }}</button>
+                      <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="annuler()">{{ 'libelle.commun.annuler' | texte }}</button>
                       @if (estReglee(l)) {
-                        <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reprendre(l)">Reprendre l’origine</button>
+                        <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reprendre(l)">{{ 'libelle.astra.listes-systeme.reprendre-lorigine' | texte }}</button>
                       }
                     </div>
                   </form>
@@ -76,7 +78,7 @@ export function parFamille(listes: ListeLue[]): { famille: string; listes: Liste
                     @if (estReglee(l)) { <span class="astra-reglage-soon">Réglée</span> }
                   </span>
                   <span class="astra-liste-lue">{{ libelles(l) }}</span>
-                  <button type="button" class="astra-vocabulaire-modifier" [attr.aria-label]="'Modifier la liste ' + l.label" (click)="ouvrir(l)">Modifier</button>
+                  <button type="button" class="astra-vocabulaire-modifier" [attr.aria-label]="'Modifier la liste ' + l.label" (click)="ouvrir(l)">{{ 'libelle.commun.modifier' | texte }}</button>
                 }
               </li>
             }

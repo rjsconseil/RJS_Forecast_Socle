@@ -1,13 +1,13 @@
 <div class="page page-wide bpm-projects bpm-project-page project-workspace">
   @if (error() && !data()) {
     <div class="empty-state" role="alert">
-      <h2>Projet indisponible</h2>
+      <h2>{{ 'libelle.commun.projet-indisponible' | texte }}</h2>
       <p>{{ error() }}</p>
-      <button class="btn btn-secondary" (click)="load()">Réessayer</button
+      <button class="btn btn-secondary" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button
       ><a routerLink="/projet-de-vie/projets">← Projets et financement</a>
     </div>
   } @else if (!data()) {
-    <div class="empty-state" role="status"><h2>Chargement du projet…</h2></div>
+    <div class="empty-state" role="status"><h2>{{ 'libelle.bpm.project.chargement-du-projet' | texte }}</h2></div>
   } @else {
     @let d = data()!;
     <rjs-page-banner
@@ -23,7 +23,7 @@
         @if (d.role === 'standard' && d.budget) {
           <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="runNextAction()">{{ nextActionLabel() }}</button>
         } @else if (pendingDecisions().length) {
-          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="decisionsOpen.set(true)">Accorder ou refuser les dépassements</button>
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="decisionsOpen.set(true)">{{ 'libelle.bpm.project.accorder-ou-refuser-les-depassements' | texte }}</button>
         } @else {
           <a class="btn btn-primary" routerLink="/projet-de-vie" [queryParams]="lifePeriod() ? { period: lifePeriod() } : {}">Ouvrir le projet de vie</a>
         }
@@ -31,19 +31,19 @@
       <div actions>
         @if (d.role === 'standard' && d.budget; as b) {
           @if (b.abandoned) {
-            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="projectEditor.set(true)">Modifier le projet</button>
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="projectEditor.set(true)">{{ 'libelle.bpm.project.modifier-le-projet' | texte }}</button>
           } @else {
           @if (d.tasks.length) {
-            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="createTask()">＋ Créer une tâche</button>
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="createTask()">{{ 'libelle.bpm.project.creer-une-tache' | texte }}</button>
           }
-          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="projectEditor.set(true)">Modifier le projet</button>
+          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="projectEditor.set(true)">{{ 'libelle.bpm.project.modifier-le-projet' | texte }}</button>
           @if (workspaceKey() === 'project-tasks') {
             <a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', d.project.project.id, 'budget']" queryParamsHandling="preserve">{{ b.regime ? 'Modifier l’enveloppe' : 'Attribuer l’enveloppe' }}</a>
           } @else {
             <button type="button" class="btn btn-secondary" [disabled]="busy()" [attr.aria-expanded]="allocationEditing()" aria-controls="project-envelope-form" (click)="editAllocation()">{{ b.regime ? 'Modifier l’enveloppe' : 'Attribuer l’enveloppe' }}</button>
           }
           @if (d.abandon) {
-            <button type="button" class="btn btn-secondary project-abandon-toggle" [disabled]="busy()" [attr.aria-expanded]="abandonOpen()" aria-controls="project-abandon" (click)="abandonOpen.set(!abandonOpen())">Abandonner le projet</button>
+            <button type="button" class="btn btn-secondary project-abandon-toggle" [disabled]="busy()" [attr.aria-expanded]="abandonOpen()" aria-controls="project-abandon" (click)="abandonOpen.set(!abandonOpen())">{{ 'libelle.bpm.project.abandonner-le-projet' | texte }}</button>
           }
           }
         } @else {
@@ -73,7 +73,7 @@
               />
               @if (query()) {
                 <button type="button" aria-label="Effacer la recherche" (click)="query.set('')">
-                  ×
+                  {{ 'libelle.commun.x' | texte }}
                 </button>
               }
             </span>
@@ -106,7 +106,7 @@
                   }
                 </select></label
               >
-              <button type="submit" class="btn btn-secondary" [disabled]="busy()">Rattacher</button>
+              <button type="submit" class="btn btn-secondary" [disabled]="busy()">{{ 'libelle.bpm.project.rattacher' | texte }}</button>
             </form>
           }
           }
@@ -132,7 +132,7 @@
                 </select></label
               >
               <button type="submit" class="btn btn-secondary" [disabled]="busy()">
-                Ajouter une dépense
+                {{ 'libelle.bpm.project.ajouter-une-depense' | texte }}
               </button>
             </form>
           }
@@ -217,8 +217,8 @@
         <label>Raison (facultatif)<input type="text" maxlength="200" placeholder="Ex. déménagement, projet reporté" [value]="abandonReason()" (input)="abandonReason.set($any($event.target).value)" /></label>
         <p class="bpm-help">{{ 'aide.projet.pause' | texte }}</p>
         <div class="bpm-actions">
-          <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="abandonProject()">Confirmer l’abandon</button>
-          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="abandonOpen.set(false)">Garder le projet</button>
+          <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="abandonProject()">{{ 'libelle.bpm.project.confirmer-labandon' | texte }}</button>
+          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="abandonOpen.set(false)">{{ 'libelle.bpm.project.garder-le-projet' | texte }}</button>
         </div>
       </section>
     }
@@ -263,7 +263,7 @@
           [disabled]="busy()"
           (click)="decisionsOpen.set(false)"
         >
-          Fermer
+          {{ 'libelle.commun.fermer' | texte }}
         </button>
       </bpm-modal>
     }
@@ -271,7 +271,7 @@
     @if (error()) {
       <p class="bpm-feedback is-error" role="alert">
         Actualisation impossible : {{ error() }}
-        <button class="text-link" (click)="load()">Réessayer</button>
+        <button class="text-link" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
       </p>
     }
     @if (d.role === 'standard' && d.budget; as b) {
@@ -282,7 +282,7 @@
             <div class="life-summary project-summary-band">
               <section class="cockpit-progress" aria-labelledby="progress-title">
                 <div class="cockpit-section-heading">
-                  <h2 id="progress-title">Avancement</h2>
+                  <h2 id="progress-title">{{ 'libelle.commun.avancement' | texte }}</h2>
                   <strong>{{ doneCount() }} / {{ d.tasks.length }} tâches</strong>
                 </div>
                 <div
@@ -382,7 +382,7 @@
                     [disabled]="busy()"
                     (click)="allocationEditing.set(false)"
                   >
-                    Annuler
+                    {{ 'libelle.commun.annuler' | texte }}
                   </button>
                 </div>
               </form>
@@ -405,7 +405,7 @@
                 <summary>Contrôles et fin de cycle</summary>
                 <div class="cockpit-disclosure-body">
                   <header>
-                    <h3>Dépassements et fin de cycle</h3>
+                    <h3>{{ 'libelle.bpm.project.depassements-et-fin-de-cycle' | texte }}</h3>
                     <p>
                       Les autorisations ajustent les moyens disponibles sans créer de charge supplémentaire. Seuls les flux des tâches validés sont comptabilisés.
                     </p>
@@ -415,11 +415,11 @@
                       <table class="bpm-table">
                         <thead>
                           <tr>
-                            <th scope="col">Demandé le</th>
-                            <th scope="col">Objet</th>
-                            <th scope="col" class="num">Montant</th>
-                            <th scope="col">Décision</th>
-                            <th scope="col">Historique</th>
+                            <th scope="col">{{ 'libelle.bpm.project.demande-le' | texte }}</th>
+                            <th scope="col">{{ 'libelle.commun.objet' | texte }}</th>
+                            <th scope="col" class="num">{{ 'libelle.commun.montant' | texte }}</th>
+                            <th scope="col">{{ 'libelle.bpm.project.decision' | texte }}</th>
+                            <th scope="col">{{ 'libelle.bpm.project.historique' | texte }}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -499,7 +499,7 @@
         }
         @if (workspaceKey() === 'project-budget') {
           <section class="bpm-section" aria-label="Parts des tâches à décider">
-            <header><h2 id="project-requests-title">Demandes de part des tâches</h2><a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', d.project.project.id, 'taches']" queryParamsHandling="preserve">Répartir et suivre les tâches</a></header>
+            <header><h2 id="project-requests-title">{{ 'libelle.bpm.project.demandes-de-part-des-taches' | texte }}</h2><a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', d.project.project.id, 'taches']" queryParamsHandling="preserve">Répartir et suivre les tâches</a></header>
             <bpm-task-requests [requests]="pendingTaskRequests()" [funded]="b.regime" [busy]="busy()" (decide)="decideRequest($event)" />
           </section>
         }
@@ -516,10 +516,10 @@
           }
           @if (!d.tasks.length && !b.abandoned) {
             <div class="project-first-task">
-              <h3>La première étape de votre projet</h3>
+              <h3>{{ 'libelle.bpm.project.la-premiere-etape-de-votre-projet' | texte }}</h3>
               <p>Créez une tâche, estimez son temps puis demandez sa part de l’enveloppe.</p>
               <button class="btn btn-primary" [disabled]="busy()" (click)="createTask()">
-                Créer la première tâche
+                {{ 'libelle.bpm.project.creer-la-premiere-tache' | texte }}
               </button>
             </div>
           }
@@ -657,7 +657,7 @@
                           [disabled]="busy()"
                           (click)="showTask(t)"
                         >
-                          Afficher la suite
+                          {{ 'libelle.bpm.project.afficher-la-suite' | texte }}
                         </button>
                       }
                       <footer class="task-card-foot">
@@ -754,7 +754,7 @@
           [disabled]="busy()"
           (click)="shareFlow.set(null)"
         >
-          Annuler
+          {{ 'libelle.commun.annuler' | texte }}
         </button>
       </div>
     </section>
@@ -793,7 +793,7 @@
             [disabled]="busy()"
             (click)="flow.set(null)"
           >
-            Annuler
+            {{ 'libelle.commun.annuler' | texte }}
           </button>
         </div>
       } @else {
@@ -824,7 +824,7 @@
       <dd [bpmAmount]="rest">
         @if (spent && rest === null) {
           <!-- Le taux horaire se définit seulement dans la fenêtre du projet (création ou modification). -->
-          <button type="button" class="money-rest-fix" (click)="projectEditor.set(true)" title="Le taux horaire se définit dans « Modifier le projet »">Taux horaire à fixer</button>
+          <button type="button" class="money-rest-fix" (click)="projectEditor.set(true)" title="Le taux horaire se définit dans « Modifier le projet »">{{ 'libelle.bpm.project.taux-horaire-a-fixer' | texte }}</button>
         } @else {
           {{ spent ? (rest | cents) : tb?.shareCents == null ? 'Non attribué' : rest === null ? 'Temps à renseigner' : (rest | cents) }}
         }

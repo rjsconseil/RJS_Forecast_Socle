@@ -4,6 +4,7 @@ import { Api, toApiError } from '../../core/api.service';
 import { MotDuSite, TexteDeLInterface, VerbeDuSite, Vocabulaire } from '../../core/models';
 import { confierRail } from './reglages-rail';
 import { TextesDuSiteService } from '../../core/textes';
+import { TextePipe } from '../../core/textes';
 
 export const MOTS_KEY = 'vocabulaire.mots';
 /** Nombre de familles de mots placées dans la colonne de gauche. */
@@ -64,7 +65,7 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
 @Component({
   selector: 'astra-reglages-vocabulaire',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet],
+  imports: [TextePipe, NgTemplateOutlet],
   template: `
     <div class="astra-page astra-reglages-page">
       @let k = chiffres();
@@ -99,8 +100,8 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
                 <input type="text" [value]="x.m.refuses.join(', ')" placeholder="aucun" (change)="setMot(x.index, 'refuses', listeSaisie($any($event.target).value))" />
               </label>
               <span class="astra-vocabulaire-gestes">
-                <button type="button" class="btn btn-secondary btn-sm" (click)="edite.set(null)">Fermer</button>
-                <button type="button" class="btn btn-secondary btn-sm" (click)="retirerMot(x.index)">Retirer le mot</button>
+                <button type="button" class="btn btn-secondary btn-sm" (click)="edite.set(null)">{{ 'libelle.commun.fermer' | texte }}</button>
+                <button type="button" class="btn btn-secondary btn-sm" (click)="retirerMot(x.index)">{{ 'libelle.astra.vocabulaire.retirer-le-mot' | texte }}</button>
               </span>
             </dd>
           } @else {
@@ -108,7 +109,7 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
             <dd>
               <p>{{ x.m.definition }}</p>
               @if (x.m.refuses.length) { <small class="astra-vocabulaire-refus">Pas : @for (r of x.m.refuses; track r) { <s>{{ r }}</s> }</small> }
-              <button type="button" class="astra-vocabulaire-modifier" [attr.aria-label]="'Modifier ' + x.m.mot" (click)="edite.set('m' + x.index)">Modifier</button>
+              <button type="button" class="astra-vocabulaire-modifier" [attr.aria-label]="'Modifier ' + x.m.mot" (click)="edite.set('m' + x.index)">{{ 'libelle.commun.modifier' | texte }}</button>
             </dd>
           }
         </div>
@@ -116,7 +117,7 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
 
       <div class="astra-reglages-colonnes">
         <section class="astra-reglages-colonne" aria-labelledby="colonne-mots">
-          <h2 class="astra-reglages-colonne-titre" id="colonne-mots">Les mots de RJS_Forecast</h2>
+          <h2 class="astra-reglages-colonne-titre" id="colonne-mots">{{ 'libelle.astra.vocabulaire.les-mots-de-rjs-forecast' | texte }}</h2>
           <p class="astra-controle-lead">Ailleurs, ces mots ont un autre sens ; dans le site, ils ont celui-ci. Les mots refusés ne s’emploient pas à leur place.</p>
           @for (f of famillesGauche(); track f.famille) {
             <h3 class="astra-param-famille">{{ f.famille }}</h3>
@@ -140,16 +141,16 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
             <select aria-label="Famille du nouveau mot" (change)="nouvelleFamille.set($any($event.target).value)">
               @for (fam of v.familles; track fam) { <option [value]="fam" [selected]="fam === nouvelleFamille()">{{ fam }}</option> }
             </select>
-            <button type="button" class="btn btn-secondary" [disabled]="!nouveauMot().trim()" (click)="ajouterMot()">Créer le mot</button>
+            <button type="button" class="btn btn-secondary" [disabled]="!nouveauMot().trim()" (click)="ajouterMot()">{{ 'libelle.astra.vocabulaire.creer-le-mot' | texte }}</button>
           </div>
           <div class="astra-calcul-actions">
-            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="enregistrer(motsKey)">Enregistrer les mots</button>
-            @if (change(motsKey)) { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="annuler(motsKey)">Annuler</button> }
-            @if (origine(motsKey) === 'administration') { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reprendre(motsKey)">Reprendre les mots d’origine</button> }
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="enregistrer(motsKey)">{{ 'libelle.astra.vocabulaire.enregistrer-les-mots' | texte }}</button>
+            @if (change(motsKey)) { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="annuler(motsKey)">{{ 'libelle.commun.annuler' | texte }}</button> }
+            @if (origine(motsKey) === 'administration') { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reprendre(motsKey)">{{ 'libelle.astra.vocabulaire.reprendre-les-mots-dorigine' | texte }}</button> }
             @if (info()?.key === motsKey) { <small class="muted" role="status">{{ info()?.text }}</small> }
           </div>
 
-          <h2 class="astra-reglages-colonne-titre" id="colonne-verbes">Les verbes des boutons</h2>
+          <h2 class="astra-reglages-colonne-titre" id="colonne-verbes">{{ 'libelle.astra.vocabulaire.les-verbes-des-boutons' | texte }}</h2>
           <p class="astra-controle-lead">Tout bouton commence par l’un de ces verbes. Un verbe écarté doublait un verbe du site.</p>
           <dl class="astra-vocabulaire">
             @for (x of verbes(); track x.index) {
@@ -161,22 +162,22 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
                     <label class="astra-vocabulaire-refuses">Verbes écartés
                       <input type="text" [value]="x.v.ecartes.join(', ')" placeholder="aucun" (change)="setVerbe(x.index, 'ecartes', listeSaisie($any($event.target).value))" />
                     </label>
-                    <span class="astra-vocabulaire-gestes"><button type="button" class="btn btn-secondary btn-sm" (click)="edite.set(null)">Fermer</button></span>
+                    <span class="astra-vocabulaire-gestes"><button type="button" class="btn btn-secondary btn-sm" (click)="edite.set(null)">{{ 'libelle.commun.fermer' | texte }}</button></span>
                   </dd>
                 } @else {
                   <dd>
                     <p>{{ x.v.sens }}</p>
                     @if (x.v.ecartes.length) { <small class="astra-vocabulaire-refus">Pas : @for (r of x.v.ecartes; track r) { <s>{{ r }}</s> }</small> }
-                    <button type="button" class="astra-vocabulaire-modifier" [attr.aria-label]="'Modifier ' + x.v.verbe" (click)="edite.set('v' + x.index)">Modifier</button>
+                    <button type="button" class="astra-vocabulaire-modifier" [attr.aria-label]="'Modifier ' + x.v.verbe" (click)="edite.set('v' + x.index)">{{ 'libelle.commun.modifier' | texte }}</button>
                   </dd>
                 }
               </div>
             } @empty { <p class="muted">Aucun verbe ne correspond à ta recherche.</p> }
           </dl>
           <div class="astra-calcul-actions">
-            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="enregistrer(verbesKey)">Enregistrer les verbes</button>
-            @if (change(verbesKey)) { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="annuler(verbesKey)">Annuler</button> }
-            @if (origine(verbesKey) === 'administration') { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reprendre(verbesKey)">Reprendre les verbes d’origine</button> }
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="enregistrer(verbesKey)">{{ 'libelle.astra.vocabulaire.enregistrer-les-verbes' | texte }}</button>
+            @if (change(verbesKey)) { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="annuler(verbesKey)">{{ 'libelle.commun.annuler' | texte }}</button> }
+            @if (origine(verbesKey) === 'administration') { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reprendre(verbesKey)">{{ 'libelle.astra.vocabulaire.reprendre-les-verbes-dorigine' | texte }}</button> }
             @if (info()?.key === verbesKey) { <small class="muted" role="status">{{ info()?.text }}</small> }
           </div>
         </section>
@@ -184,7 +185,7 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
 
       @if (v.textesDeLInterface; as t) {
       <section class="astra-reglages-textes" aria-labelledby="titre-textes">
-        <h2 class="astra-reglages-colonne-titre" id="titre-textes">Textes de l’interface</h2>
+        <h2 class="astra-reglages-colonne-titre" id="titre-textes">{{ 'libelle.astra.vocabulaire.textes-de-linterface' | texte }}</h2>
         <p class="astra-controle-lead">Les phrases que le serveur écrit pour les écrans (météo) et les textes d’aide des écrans du site. Les valeurs entre accolades, comme {{ '{montant}' }}, sont remplies par le site : un texte ne peut employer que celles de son texte d’origine.</p>
         @for (f of textesParFamille(); track f.famille) {
           <h3 class="astra-param-famille">{{ f.famille }}</h3>
@@ -202,9 +203,9 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
           </dl>
         }
         <div class="astra-calcul-actions">
-          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="enregistrer(textesKey)">Enregistrer les textes</button>
-          @if (change(textesKey)) { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="annuler(textesKey)">Annuler</button> }
-          @if (t.parameter.origin === 'administration') { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reprendre(textesKey)">Reprendre les textes d’origine</button> }
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="enregistrer(textesKey)">{{ 'libelle.astra.vocabulaire.enregistrer-les-textes' | texte }}</button>
+          @if (change(textesKey)) { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="annuler(textesKey)">{{ 'libelle.commun.annuler' | texte }}</button> }
+          @if (t.parameter.origin === 'administration') { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reprendre(textesKey)">{{ 'libelle.astra.vocabulaire.reprendre-les-textes-dorigine' | texte }}</button> }
           @if (info()?.key === textesKey) { <small class="muted" role="status">{{ info()?.text }}</small> }
         </div>
       </section>
@@ -215,7 +216,7 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
     <ng-template #rail>
       @let k = chiffres();
       <section class="astra-mod" data-mod="focus" [attr.data-empty]="k.regles ? null : ''">
-        <h2 class="astra-rail-title">Priorité</h2>
+        <h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2>
         @if (k.regles) {
           <p><b>{{ k.regles }} liste(s) réglée(s) ici :</b> {{ k.reglesLabels.join(', ') }}.</p>
         } @else {
@@ -223,7 +224,7 @@ export function textesParFamille(familles: string[], textes: TexteDeLInterface[]
         }
       </section>
       <section class="astra-mod" data-mod="act">
-        <h2 class="astra-rail-title">Autres actions</h2>
+        <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
         <p>Un mot refusé ou un verbe écarté est cherché dans les sources du site à chaque contrôle (npm run vocabulaire) : il doit y être remplacé par le mot du site.</p>
       </section>
     </ng-template>

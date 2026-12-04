@@ -6,6 +6,7 @@ import { BudgetObject, CostCenter, Direction, Operation } from '../core/models';
 import { EurosPipe, parseAmount } from '../core/format';
 import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { injectPageWorkspace } from '../plan/page-workspace';
+import { TextePipe } from '../core/textes';
 
 interface OperationForm {
   budgetId: string;
@@ -20,7 +21,7 @@ interface OperationForm {
 /** Interface de test du niveau 2 (Budget Management) : lecture brute et commandes du middleware. */
 @Component({
   selector: 'app-budget-test',
-  imports: [JsonPipe, RouterLink, EurosPipe, AppHeroComponent],
+  imports: [TextePipe, JsonPipe, RouterLink, EurosPipe, AppHeroComponent],
   styleUrl: './budget-test.scss',
   template: `
     <div class="page page-wide budget-page">
@@ -35,7 +36,7 @@ interface OperationForm {
         [result]="createError() || realizeError() ? { message: (createError() ?? realizeError())!.message, tone: 'danger' } : created() ? { message: 'Opération créée. Le Budget sélectionné a été relu.', tone: 'success' } : null"
         toolsLabel="Commandes du middleware"
       >
-        <button heroActions type="button" class="app-hero-action" (click)="load()" [disabled]="!ctx.userId()">Relire</button>
+        <button heroActions type="button" class="app-hero-action" (click)="load()" [disabled]="!ctx.userId()">{{ 'libelle.commun.relire' | texte }}</button>
         <ng-container heroActions>
         @if (!workspace()) {
           <a heroActions class="app-hero-action is-secondary" routerLink="/socle/budget/operations" [queryParams]="{ budget: selectedId() }">Gérer les opérations</a>
@@ -131,7 +132,7 @@ interface OperationForm {
                 </header>
                 <div class="bw-manager-detail-scroll" tabindex="0" [attr.aria-label]="'Valeurs du Budget ' + s.budget.name">
                   <section class="bw-manager-characteristics">
-                    <h3>Caractéristiques enregistrées</h3>
+                    <h3>{{ 'libelle.site.budget-test.caracteristiques-enregistrees' | texte }}</h3>
                     <dl class="bw-manager-fields">
                       <div><dt>ID</dt><dd><code>{{ s.budget.id }}</code></dd></div>
                       <div><dt>Rôle</dt><dd>{{ s.budget.role }}</dd></div>
@@ -176,7 +177,7 @@ interface OperationForm {
                 <div class="bw-feedback" data-tone="danger" role="alert">
                   <strong>{{ e.body.code }}</strong> — {{ e.message }}<pre>{{ e.body.details | json }}</pre>
                   @if (e.isConflict) {
-                    <button type="button" class="btn btn-secondary" (click)="select(s.budget.id)">Relire les opérations</button>
+                    <button type="button" class="btn btn-secondary" (click)="select(s.budget.id)">{{ 'libelle.site.budget-test.relire-les-operations' | texte }}</button>
                   }
                 </div>
               }
@@ -202,8 +203,8 @@ interface OperationForm {
                       <form class="budget-form-inline budget-test-realize" (submit)="$event.preventDefault(); realize(o)" [attr.aria-busy]="busy()">
                         <label>Montant réalisé (€)<input [value]="realizedAmount()" (input)="realizedAmount.set($any($event.target).value)" inputmode="decimal" [placeholder]="'' + o.amount" /></label>
                         <label>Date réalisée<input type="date" [value]="realizedDate()" (input)="realizedDate.set($any($event.target).value)" /></label>
-                        <button class="btn btn-primary" type="submit" [disabled]="busy()">Réaliser</button>
-                        <button class="btn btn-secondary" type="button" (click)="realizingId.set(null)">Annuler</button>
+                        <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ 'libelle.site.budget-test.realiser' | texte }}</button>
+                        <button class="btn btn-secondary" type="button" (click)="realizingId.set(null)">{{ 'libelle.commun.annuler' | texte }}</button>
                       </form>
                     }
                   </div>
@@ -212,7 +213,7 @@ interface OperationForm {
                     <span class="bw-badge" [attr.data-tone]="o.status === 'realized' ? 'success' : 'neutral'">{{ o.status }}</span>
                     <span>{{ o.realizedAmount === null ? 'Non réalisé' : 'Réalisé ' + (o.realizedAmount | euros) }}</span>
                     @if (o.status === 'planned' && realizingId() !== o.id) {
-                      <button class="text-link" type="button" [attr.aria-label]="'Réaliser l’opération ' + o.label + ' (' + o.id + ')'" (click)="startRealize(o)">Réaliser…</button>
+                      <button class="text-link" type="button" [attr.aria-label]="'Réaliser l’opération ' + o.label + ' (' + o.id + ')'" (click)="startRealize(o)">{{ 'libelle.site.budget-test.realiser-2' | texte }}</button>
                     }
                   </div>
                 </article>
@@ -296,7 +297,7 @@ interface OperationForm {
             <section class="bw-section" #centersSection aria-labelledby="budget-test-centers-title">
               <div class="bw-section-head">
                 <div>
-                  <h2 id="budget-test-centers-title">Postes</h2>
+                  <h2 id="budget-test-centers-title">{{ 'libelle.site.budget-test.postes' | texte }}</h2>
                   <p>Centres standards et centres propres au user, par sens.</p>
                 </div>
                 <strong class="bw-manager-count">{{ costCenters().length }}</strong>

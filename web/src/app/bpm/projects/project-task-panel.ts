@@ -6,6 +6,7 @@ import { BpmModal } from '../ui/modal';
 import { BpmProjectChargeList } from './project-charge-list';
 import { BpmOverrunRequestComponent, BpmTaskRequestsComponent } from './project-parts';
 import { PROJECT_PAGE, ProjectTaskView } from './project-page-host';
+import { TextePipe } from '../../core/textes';
 
 /** Gabarits de la page repris tels quels dans la fenêtre (rendus dans la page, donc avec ses styles). */
 export interface ProjectTaskPanelViews {
@@ -21,7 +22,7 @@ export interface ProjectTaskPanelViews {
  */
 @Component({
   selector: 'bpm-project-task-panel',
-  imports: [NgTemplateOutlet, CentsPipe, BpmFormDraft, BpmModal, BpmProjectChargeList, BpmOverrunRequestComponent, BpmTaskRequestsComponent],
+  imports: [TextePipe, NgTemplateOutlet, CentsPipe, BpmFormDraft, BpmModal, BpmProjectChargeList, BpmOverrunRequestComponent, BpmTaskRequestsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project-task-panel.html',
   // Sans boîte propre. Des feuilles de la fiche projet, seules les règles qui peuvent viser ce gabarit

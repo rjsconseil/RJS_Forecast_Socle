@@ -8,11 +8,12 @@ import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { MetricTile, MetricTilesComponent } from '../shared/metric-tiles.component';
 import { injectPageWorkspace } from '../plan/page-workspace';
 import { FigureLabelPipe } from '../core/figure-labels';
+import { TextePipe } from '../core/textes';
 
 /** Interface de test du niveau 2 (Patrimoine Management) : lecture brute et mise à jour du Patrimoine. */
 @Component({
   selector: 'app-patrimoine-test',
-  imports: [FigureLabelPipe, JsonPipe, RouterLink, EurosPipe, AppHeroComponent, MetricTilesComponent],
+  imports: [TextePipe, FigureLabelPipe, JsonPipe, RouterLink, EurosPipe, AppHeroComponent, MetricTilesComponent],
   styleUrl: './patrimoine-test.scss',
   template: `
     <div class="page page-wide management-page psy" data-tone="budget">
@@ -30,7 +31,7 @@ import { FigureLabelPipe } from '../core/figure-labels';
         @if (workspace()?.key === 'patrimoine-settings' && data(); as d) {
           <button heroPrimary type="button" class="app-hero-action" (click)="save(d)" [disabled]="busy()">{{ busy() ? 'Enregistrement…' : 'Enregistrer les réglages' }}</button>
         }
-        <button heroActions type="button" class="app-hero-action" (click)="load()" [disabled]="!ctx.userId()">Relire</button>
+        <button heroActions type="button" class="app-hero-action" (click)="load()" [disabled]="!ctx.userId()">{{ 'libelle.commun.relire' | texte }}</button>
         <ng-container heroActions>
         @if (!workspace()) {
           <a heroActions class="app-hero-action is-secondary" routerLink="/socle/patrimoine/reglages">Régler le patrimoine</a>
@@ -47,7 +48,7 @@ import { FigureLabelPipe } from '../core/figure-labels';
         @if (loadError(); as e) {
           <section class="plan-empty" role="alert">
             <div class="psy-error"><span><strong>{{ e.body.code }}</strong> — {{ e.message }}</span><pre>{{ e.body.details | json }}</pre></div>
-            <button class="btn btn-secondary" type="button" (click)="load()">Relire les données</button>
+            <button class="btn btn-secondary" type="button" (click)="load()">{{ 'libelle.site.patrimoine-test.relire-les-donnees' | texte }}</button>
           </section>
         }
         @if (data(); as d) {
@@ -124,7 +125,7 @@ import { FigureLabelPipe } from '../core/figure-labels';
                     <span><strong>{{ e.body.code }}</strong> — {{ e.message }}</span><pre>{{ e.body.details | json }}</pre>
                     @if (e.isConflict) {
                       <p>Le Patrimoine a été modifié entre-temps. Votre saisie est conservée.</p>
-                      <button type="button" class="btn btn-secondary" (click)="reloadKeepingInput()">Relire la version actuelle</button>
+                      <button type="button" class="btn btn-secondary" (click)="reloadKeepingInput()">{{ 'libelle.commun.relire-la-version-actuelle' | texte }}</button>
                     }
                   </div>
                 }
@@ -133,7 +134,7 @@ import { FigureLabelPipe } from '../core/figure-labels';
                 }
                 <div class="bw-actions">
                   <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Enregistrement…' : 'Enregistrer les modifications' }}</button>
-                  <button class="btn btn-secondary" type="button" (click)="fill(d)">Rétablir les valeurs lues</button>
+                  <button class="btn btn-secondary" type="button" (click)="fill(d)">{{ 'libelle.site.patrimoine-test.retablir-les-valeurs-lues' | texte }}</button>
                 </div>
               </form>
             </section>
@@ -144,7 +145,7 @@ import { FigureLabelPipe } from '../core/figure-labels';
           <section class="psy-panel" aria-labelledby="patrimoine-test-caps-title" data-ui-pattern="panel">
             <header>
               <p class="psy-kicker">Capitalisations · {{ d.capitalizations.length }}</p>
-              <h2 id="patrimoine-test-caps-title">Les clôtures reçues dans le stock</h2>
+              <h2 id="patrimoine-test-caps-title">{{ 'libelle.site.patrimoine-test.les-clotures-recues-dans-le-stock' | texte }}</h2>
               <p>Elles naissent des clôtures de période BPM. Aucune somme « stock » n'est calculée ici : le stock présenté est la métrique administrable correspondante côté BPM.</p>
             </header>
             @if (d.capitalizations.length) {

@@ -5,6 +5,7 @@ import { LifeFunding, LifeFundingRow } from '../data/bpm-projects.models';
 import { cents, CentsPipe } from '../../core/format';
 import { BpmBudgetStateComponent } from '../projects/project-parts';
 import { FigureLabelPipe } from '../../core/figure-labels';
+import { TextePipe } from '../../core/textes';
 
 /** Colonnes de période affichées d'emblée : les plus récentes du cycle. */
 const RECENT = 6;
@@ -41,7 +42,7 @@ export function fundingMarks(row: LifeFundingRow, key: string): FundingMarks {
 @Component({
   selector: 'bpm-life-funding',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FigureLabelPipe, BpmAmount, BpmRouterLink, CentsPipe, BpmBudgetStateComponent],
+  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmRouterLink, CentsPipe, BpmBudgetStateComponent],
   styleUrl: './life-funding.scss',
   template: `
     @let f = funding();
@@ -82,15 +83,15 @@ export function fundingMarks(row: LifeFundingRow, key: string): FundingMarks {
           <caption class="visually-hidden">Charges validées remontées au budget du projet de vie, par projet et par période du cycle</caption>
           <thead>
             <tr>
-              <th scope="col">Projet de la vie</th>
-              <th scope="col" class="num">Enveloppe</th>
+              <th scope="col">{{ 'libelle.bpm.life-funding.projet-de-la-vie' | texte }}</th>
+              <th scope="col" class="num">{{ 'libelle.commun.enveloppe' | texte }}</th>
               @for (p of shown(); track p.key) {
                 <th scope="col" class="num" [class.is-read]="p.key === highlight()" [attr.data-status]="p.status">
                   {{ p.label }}
                 </th>
               }
-              <th scope="col" class="num">Total remonté</th>
-              <th scope="col">État</th>
+              <th scope="col" class="num">{{ 'libelle.bpm.life-funding.total-remonte' | texte }}</th>
+              <th scope="col">{{ 'libelle.commun.etat' | texte }}</th>
             </tr>
           </thead>
           <tbody>
@@ -139,7 +140,7 @@ export function fundingMarks(row: LifeFundingRow, key: string): FundingMarks {
           @if (f.rows.length) {
             <tfoot>
               <tr>
-                <th scope="row">Budget du projet de vie</th>
+                <th scope="row">{{ 'libelle.bpm.life-funding.budget-du-projet-de-vie' | texte }}</th>
                 <td class="num" [bpmAmount]="f.totals.allocatedCents" bpmTone="info">{{ f.totals.allocatedCents | cents }}</td>
                 @for (p of shown(); track p.key) {
                   <td class="num" [class.is-read]="p.key === highlight()" [bpmAmount]="f.totals.byPeriod[p.key]">{{ f.totals.byPeriod[p.key] | cents }}</td>

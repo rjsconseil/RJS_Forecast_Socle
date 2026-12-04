@@ -3,6 +3,7 @@ import { Api, toApiError } from '../../core/api.service';
 import { FigureLabels } from '../../core/figure-labels';
 import { PercentPipe } from '../../core/format';
 import { ChampBrut, ControleEcrans, EcranControle } from '../../core/models';
+import { TextePipe } from '../../core/textes';
 
 /** Nom lisible d'un écran : le titre de sa page (ou de la page qui le contient), sinon le nom de son composant. */
 export const nomDeLEcran = (e: Pick<EcranControle, 'titre' | 'composant'>) => e.titre ?? e.composant;
@@ -27,7 +28,7 @@ export function controleFiltre(c: ControleEcrans | null, recherche: string) {
 @Component({
   selector: 'astra-controle-ecrans',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PercentPipe],
+  imports: [TextePipe, PercentPipe],
   template: `
     @let f = filtre();
     <h3 class="astra-param-famille" id="dictionnaire-des-champs">Dictionnaire des champs ({{ f.champs.length }})</h3>
@@ -36,7 +37,7 @@ export function controleFiltre(c: ControleEcrans | null, recherche: string) {
     @if (f.champs.length) {
       <div class="astra-historique-scroll">
         <table class="astra-historique-table astra-controle-table" aria-label="Dictionnaire des champs">
-          <thead><tr><th scope="col">Nom</th><th scope="col">Source</th><th scope="col">Affiché</th><th scope="col">Écrans</th></tr></thead>
+          <thead><tr><th scope="col">{{ 'libelle.astra.controle-ecrans.nom' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.source' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.affiche' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.ecrans' | texte }}</th></tr></thead>
           <tbody>
             @for (c of f.champs; track c.champ) {
               <tr [attr.data-state]="!c.nom || c.nature === 'inconnue' ? 'warning' : null" [attr.data-champ]="c.champ">
@@ -44,7 +45,7 @@ export function controleFiltre(c: ControleEcrans | null, recherche: string) {
                   @if (c.labelParameter) {
                     <form class="astra-champ-nom" (submit)="renommer($event, c)">
                       <input type="text" maxlength="80" [value]="nomDe(c)" [attr.aria-label]="'Nom du champ ' + c.champ" />
-                      <button type="submit" class="btn btn-secondary" [disabled]="occupe()">Renommer</button>
+                      <button type="submit" class="btn btn-secondary" [disabled]="occupe()">{{ 'libelle.astra.controle-ecrans.renommer' | texte }}</button>
                     </form>
                   } @else { <strong>{{ c.nom ?? 'Sans nom' }}</strong> }
                   <small><code>{{ c.champ }}</code>@if (c.nomDOrigine && nomDe(c) !== c.nomDOrigine) { · nom d’origine « {{ c.nomDOrigine }} » }</small>
@@ -81,7 +82,7 @@ export function controleFiltre(c: ControleEcrans | null, recherche: string) {
     @if (f.ecrans.length) {
       <div class="astra-historique-scroll">
         <table class="astra-historique-table astra-controle-table" aria-label="Contrôle des écrans">
-          <thead><tr><th scope="col">Écran</th><th scope="col">Chiffres</th><th scope="col">Registre</th><th scope="col">Tels quels</th><th scope="col">À l’écran</th><th scope="col">Conformité</th></tr></thead>
+          <thead><tr><th scope="col">{{ 'libelle.astra.controle-ecrans.ecran' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.chiffres' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.registre' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.tels-quels' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.a-lecran' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.conformite' | texte }}</th></tr></thead>
           <tbody>
             @for (e of f.ecrans; track e.composant) {
               <tr [attr.data-state]="e.calculs ? 'warning' : null">

@@ -1,7 +1,7 @@
 <div class="astra-page astra-goal">
   <header class="astra-heading">
     <div>
-      <h1>Objectif et projection</h1>
+      <h1>{{ 'libelle.astra.astra-goal.objectif-et-projection' | texte }}</h1>
       <p>Votre cap d’épargne et ce qu’il construit, à partir de votre patrimoine d’aujourd’hui.</p>
     </div>
   </header>
@@ -15,11 +15,11 @@
         @if (dirty()) {
           <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save()">{{ busy() ? 'Enregistrement…' : 'Enregistrer ce cap' }}</button>
         } @else {
-          <button type="button" class="btn btn-primary" (click)="createGoal()">＋ Créer un objectif daté</button>
+          <button type="button" class="btn btn-primary" (click)="createGoal()">{{ 'libelle.astra.astra-goal.creer-un-objectif-date' | texte }}</button>
         }
       </div>
       <div toolbarActions>
-        @if (dirty()) { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reset()">Revenir à mon cap</button> }
+        @if (dirty()) { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reset()">{{ 'libelle.astra.astra-goal.revenir-a-mon-cap' | texte }}</button> }
       </div>
       <div toolbarFilters class="astra-cap-refine">
         <p>Hypothèses de la projection</p>
@@ -31,7 +31,7 @@
       </div>
     </rjs-page-toolbar>
     <form class="astra-cap" (submit)="$event.preventDefault(); save()" aria-labelledby="astra-cap-title">
-      <h2 id="astra-cap-title" class="astra-visually-hidden">Mon cap</h2>
+      <h2 id="astra-cap-title" class="astra-visually-hidden">{{ 'libelle.astra.astra-goal.mon-cap' | texte }}</h2>
       <div class="astra-cap-start">
         <span class="astra-cap-kicker">{{ 'champ.openingStockCents' | chiffre }}</span>
         <strong class="astra-cap-figure">{{ h?.startCents | cents:'carte' }}</strong>
@@ -85,7 +85,7 @@
     <div class="astra-goal-grid">
     <section class="astra-card astra-projection" aria-labelledby="astra-projection-title">
       <div class="astra-card-head">
-        <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="projection" aria-hidden="true"></span><h2 id="astra-projection-title">Accumulation dans le temps</h2></div>
+        <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="projection" aria-hidden="true"></span><h2 id="astra-projection-title">{{ 'libelle.astra.astra-goal.accumulation-dans-le-temps' | texte }}</h2></div>
         <ul class="astra-legend">
           <li data-series="nominal">En euros courants</li>
           <li data-series="real">En euros d’aujourd’hui</li>
@@ -129,7 +129,7 @@
         <details class="astra-projection-table">
           <summary>Toutes les années en tableau</summary>
           <table>
-            <thead><tr><th scope="col">Année</th><th scope="col">En euros courants</th><th scope="col">En euros d’aujourd’hui</th></tr></thead>
+            <thead><tr><th scope="col">{{ 'libelle.astra.astra-goal.annee' | texte }}</th><th scope="col">{{ 'libelle.astra.astra-goal.en-euros-courants' | texte }}</th><th scope="col">{{ 'libelle.astra.astra-goal.en-euros-daujourdhui' | texte }}</th></tr></thead>
             <tbody>@for (r of pr?.rows ?? []; track r.year) { <tr><th scope="row">{{ r.year }}</th><td>{{ r.nominalCents | cents:'carte' }}</td><td>{{ r.realCents | cents:'carte' }}</td></tr> }</tbody>
           </table>
         </details>
@@ -141,7 +141,7 @@
     <div class="astra-stack">
     <section class="astra-card astra-goals" aria-labelledby="astra-goals-title">
       <div class="astra-card-head">
-        <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="objectifs" aria-hidden="true"></span><h2 id="astra-goals-title">Objectifs datés</h2></div>
+        <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="objectifs" aria-hidden="true"></span><h2 id="astra-goals-title">{{ 'libelle.astra.astra-goal.objectifs-dates' | texte }}</h2></div>
         <div class="astra-actions">
           <a class="astra-text-link" routerLink="/bpm-astra/objectif/echeances" [queryParams]="ctx.carry()">Organiser mes objectifs datés <span data-astra-icon="continuer" aria-hidden="true"></span></a>
         </div>
@@ -164,7 +164,7 @@
     </section>
     @if (pr?.status === 'estimate' && pr?.keyFigures; as k) {
       <section class="astra-card" aria-labelledby="astra-proj-marks">
-        <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="projection" aria-hidden="true"></span><h2 id="astra-proj-marks">Repères de la projection</h2></div></div>
+        <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="projection" aria-hidden="true"></span><h2 id="astra-proj-marks">{{ 'libelle.astra.astra-goal.reperes-de-la-projection' | texte }}</h2></div></div>
         <dl class="astra-marks">
           <div><dt>Apport par an</dt><dd>{{ pr!.annualContributionCents ?? null | cents:'carte' }}</dd></div>
           <div><dt>{{ 'champ.realReturnPct' | chiffre }}</dt><dd>{{ k.realReturnPct | pct }} / an</dd></div>

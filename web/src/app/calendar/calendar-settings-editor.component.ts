@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { CalendarInteraction, CalendarFormatField, CalendarLayout } from './calendar.models';
 import { FORMAT_FIELDS, LAYOUTS, LAYOUT_LABELS } from './calendar-formats';
 import { injectCalendarPresentation } from './presentation/calendar-presentation';
+import { TextePipe } from '../core/textes';
 
 interface ConfigFormat {
   id: string;
@@ -39,7 +40,7 @@ const BUILT_IN = [
  */
 @Component({
   selector: 'rjs-calendar-settings-editor',
-  imports: [FormsModule],
+  imports: [TextePipe, FormsModule],
   styles: [`
     :host { display: block; min-width: 0; }
     .settings-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(240px,100%),1fr)); gap: 1rem; }
@@ -104,7 +105,7 @@ const BUILT_IN = [
               <label>Nom <input type="text" [attr.aria-label]="'Nom du format ' + f.libelle" [ngModel]="f.libelle" (ngModelChange)="formatValue(i, 'libelle', $event)" [ngModelOptions]="{standalone:true}" /></label>
               <label>Disposition <select [attr.aria-label]="'Disposition du format ' + f.libelle" [ngModel]="f.disposition" (ngModelChange)="formatValue(i, 'disposition', $event)" [ngModelOptions]="{standalone:true}">@for (l of layouts; track l) {<option [value]="l">{{ layoutLabels[l] }}</option>}</select></label>
               <label>Par case <select [attr.aria-label]="'Événements par case du format ' + f.libelle" [ngModel]="f.reperesParCase ?? null" (ngModelChange)="formatValue(i, 'reperesParCase', $event)" [ngModelOptions]="{standalone:true}"><option [ngValue]="null">Selon le calendrier</option>@for (n of [0,1,2,3,4,5,6,7,8]; track n) {<option [ngValue]="n">{{n}}</option>}</select></label>
-              <button type="button" (click)="removeFormat(i)" [attr.aria-label]="'Retirer le format ' + f.libelle">Retirer</button>
+              <button type="button" (click)="removeFormat(i)" [attr.aria-label]="'Retirer le format ' + f.libelle">{{ 'libelle.commun.retirer' | texte }}</button>
             </div>
             <div class="format-fields" role="group" [attr.aria-label]="'Informations du format ' + f.libelle + ', dans l’ordre de sélection'">
               @for (field of fields; track field.key) {
@@ -113,7 +114,7 @@ const BUILT_IN = [
             </div>
           </div>
         }
-        <button type="button" class="add" (click)="addFormat()">+ Ajouter un format</button>
+        <button type="button" class="add" (click)="addFormat()">{{ 'libelle.site.calendar-settings-editor.ajouter-un-format' | texte }}</button>
       </fieldset>
       <fieldset><legend>Indicateurs proposés au survol</legend>
         <p>Entre un et quatre indicateurs, partagés avec le bilan du jour.</p>

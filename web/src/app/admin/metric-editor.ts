@@ -6,10 +6,11 @@ import { FigureEvaluation, FormulaReference, MetricCatalog, MetricDefinitionRow,
 import { CalcTrace } from '../shared/calc-trace';
 import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { functionDoc } from './metrics';
+import { TextePipe } from '../core/textes';
 
 @Component({
   selector: 'app-metric-editor',
-  imports: [RouterLink, JsonPipe, CalcTrace, AppHeroComponent],
+  imports: [TextePipe, RouterLink, JsonPipe, CalcTrace, AppHeroComponent],
   // Gabarits de la source : Configuration (cartes, héritage, comparaison d'impact).
   styleUrls: ['./configuration.page.scss', './admin-pages.scss'],
   template: `
@@ -35,7 +36,7 @@ import { functionDoc } from './metrics';
           <div class="adm-panel-stack">
             <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="adm-def-title">
               <span class="cfg-number"><code>{{ key() }}</code> · paramètre <code>metric.{{ key() }}</code></span>
-              <h2 id="adm-def-title">Définition</h2>
+              <h2 id="adm-def-title">{{ 'libelle.admin.metric-editor.definition' | texte }}</h2>
               @if (d.description) {
                 <p>{{ d.description }}</p>
               }
@@ -50,7 +51,7 @@ import { functionDoc } from './metrics';
                   }
                 </dl>
               </div>
-              <h3>Formule actuelle</h3>
+              <h3>{{ 'libelle.admin.metric-editor.formule-actuelle' | texte }}</h3>
               <p class="adm-formula">{{ d.formula }}</p>
               <h3>Formule par défaut (code)</h3>
               <p class="adm-formula">{{ d.defaultFormula }}</p>
@@ -82,7 +83,7 @@ import { functionDoc } from './metrics';
 
             <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="adm-edit-title">
               <span class="cfg-number">{{ dirty() ? 'Brouillon non enregistré' : 'Formule enregistrée' }}</span>
-              <h2 id="adm-edit-title">Éditer la formule</h2>
+              <h2 id="adm-edit-title">{{ 'libelle.admin.metric-editor.editer-la-formule' | texte }}</h2>
               <form class="adm-edit" (submit)="$event.preventDefault(); preview()">
                 <label>
                   <span>Formule</span>
@@ -98,7 +99,7 @@ import { functionDoc } from './metrics';
                     }
                     @if (e.isConflict) {
                       <p>La formule a été modifiée entre-temps (révision actuelle différente). Votre saisie est conservée.</p>
-                      <button type="button" class="btn btn-secondary" (click)="reloadDefinition()">Relire la version actuelle</button>
+                      <button type="button" class="btn btn-secondary" (click)="reloadDefinition()">{{ 'libelle.commun.relire-la-version-actuelle' | texte }}</button>
                     }
                   </div>
                 }
@@ -113,7 +114,7 @@ import { functionDoc } from './metrics';
                       }
                     </select>
                   </label>
-                  <button class="btn btn-secondary" type="submit" [disabled]="busy() || !ctx.userId()">Aperçu</button>
+                  <button class="btn btn-secondary" type="submit" [disabled]="busy() || !ctx.userId()">{{ 'libelle.commun.apercu' | texte }}</button>
                 </div>
                 @if (!ctx.userId()) {
                   <p class="cfg-hint">L'aperçu est évalué sur les données du user actif : choisir un user dans l'en-tête.</p>
@@ -127,9 +128,9 @@ import { functionDoc } from './metrics';
                 </label>
                 <div class="cfg-actions">
                   <button class="btn btn-primary" type="button" (click)="save()" [disabled]="busy() || !dirty()">{{ busy() ? 'En cours…' : 'Enregistrer' }}</button>
-                  <button class="btn btn-secondary" type="button" (click)="formula.set(d.formula); formulaError.set(null)" [disabled]="!dirty()">Annuler la saisie</button>
+                  <button class="btn btn-secondary" type="button" (click)="formula.set(d.formula); formulaError.set(null)" [disabled]="!dirty()">{{ 'libelle.admin.metric-editor.annuler-la-saisie' | texte }}</button>
                   @if (d.parameter.origin === 'administration') {
-                    <button class="btn btn-secondary" type="button" (click)="reset()" [disabled]="busy()">Revenir à la formule par défaut</button>
+                    <button class="btn btn-secondary" type="button" (click)="reset()" [disabled]="busy()">{{ 'libelle.admin.metric-editor.revenir-a-la-formule-par-defaut' | texte }}</button>
                   }
                 </div>
               </form>
@@ -141,7 +142,7 @@ import { functionDoc } from './metrics';
                 <h2 id="adm-preview-title">Aperçu{{ cmp.current.period ? ' — ' + cmp.current.period.label : '' }}</h2>
                 <div class="cfg-impact">
                   <div>
-                    <h3>Formule actuelle</h3>
+                    <h3>{{ 'libelle.admin.metric-editor.formule-actuelle' | texte }}</h3>
                     <app-calc-trace [figure]="cmp.current" />
                   </div>
                   <div>
@@ -155,26 +156,26 @@ import { functionDoc } from './metrics';
 
           <aside class="cfg-panel" data-ui-pattern="panel" aria-labelledby="adm-palette-title">
             <span class="cfg-number">Références</span>
-            <h2 id="adm-palette-title">Palette</h2>
+            <h2 id="adm-palette-title">{{ 'libelle.admin.metric-editor.palette' | texte }}</h2>
             <h3>Variables (niveau 2)</h3>
             <div class="adm-chips">
               @for (r of variables(); track r.name) {
                 <button type="button" class="adm-chip" (click)="insert(r.name)" [title]="r.label + ' (' + r.unit + ') — ' + (r.description ?? '')">{{ r.name }}</button>
               }
             </div>
-            <h3>Métriques</h3>
+            <h3>{{ 'libelle.commun.metriques' | texte }}</h3>
             <div class="adm-chips">
               @for (r of metricRefs(); track r.name) {
                 <button type="button" class="adm-chip" [disabled]="r.name === key()" (click)="insert(r.name)" [title]="r.label + ' (' + r.unit + ')'">{{ r.name }}</button>
               }
             </div>
-            <h3>Fonctions</h3>
+            <h3>{{ 'libelle.admin.metric-editor.fonctions' | texte }}</h3>
             <div class="adm-chips">
               @for (f of functions(); track f) {
                 <button type="button" class="adm-chip" (click)="insert(f + '(', ')')" [title]="doc(f).signature + ' : ' + doc(f).doc">{{ doc(f).signature }}</button>
               }
             </div>
-            <h3>Opérateurs</h3>
+            <h3>{{ 'libelle.admin.metric-editor.operateurs' | texte }}</h3>
             <div class="adm-chips">
               @for (o of operators; track o) {
                 <button type="button" class="adm-chip" (click)="insert(' ' + o + ' ')">{{ o }}</button>

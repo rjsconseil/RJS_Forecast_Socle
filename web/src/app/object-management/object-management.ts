@@ -6,6 +6,7 @@ import { map } from 'rxjs';
 import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { Api, OmCheck, OmDebug, OmInventoryRow, OmKind, OmRelation, toApiError, UserDirectory } from '../core/api.service';
 import { injectPageWorkspace } from '../plan/page-workspace';
+import { TextePipe } from '../core/textes';
 
 type Tab = 'inventory' | 'architecture' | 'relations' | 'views' | 'parameters' | 'checks' | 'receipts' | 'journal' | 'exports';
 
@@ -26,7 +27,7 @@ const INSPECTION_KEYS = new Set(['object', 'nature', 'outgoing', 'incoming', 'cr
 
 @Component({
   selector: 'app-object-management',
-  imports: [JsonPipe, NgTemplateOutlet, RouterLink, AppHeroComponent],
+  imports: [TextePipe, JsonPipe, NgTemplateOutlet, RouterLink, AppHeroComponent],
   // Gabarits de la source : Configuration (cartes, pastilles de modules, héritage) et Journal d'activité (tableaux, filtres).
   styleUrls: ['../admin/configuration.page.scss', '../admin/audit-admin.page.scss', '../admin/admin-pages.scss'],
   templateUrl: './object-management.html',

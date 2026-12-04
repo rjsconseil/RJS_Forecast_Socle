@@ -73,7 +73,7 @@ interface PendingOverrun {
                     <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="approvePendingAndSettle(po)">
                       {{ act.approveRequest + act.andSettle }}
                     </button>
-                    <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">Garder la dépense prévue</button>
+                    <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.bpm.line-detail.garder-la-depense-prevue' | texte }}</button>
                   </div>
                 } @else {
                   <p>
@@ -82,7 +82,7 @@ interface PendingOverrun {
                   </p>
                   <div class="bpm-actions">
                     <a class="btn btn-primary" routerLink="/projet-de-vie/financement" fragment="project-decisions-title" (click)="followLink()">Ouvrir les décisions attendues</a>
-                    <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">Garder la dépense prévue</button>
+                    <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.bpm.line-detail.garder-la-depense-prevue' | texte }}</button>
                   </div>
                 }
               </div>
@@ -100,9 +100,9 @@ interface PendingOverrun {
               </p>
               <div class="bpm-actions">
                 <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="grantShareAndSettle(g)">
-                  Autoriser et régler
+                  {{ 'libelle.bpm.line-detail.autoriser-et-regler' | texte }}
                 </button>
-                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">Garder la dépense prévue</button>
+                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.bpm.line-detail.garder-la-depense-prevue' | texte }}</button>
               </div>
             </div>
             }
@@ -117,7 +117,7 @@ interface PendingOverrun {
                 <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="authorizeAndSettle()">
                   {{ act.authorize(o.overrunCents) + act.andSettle }}
                 </button>
-                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">Garder la dépense prévue</button>
+                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.bpm.line-detail.garder-la-depense-prevue' | texte }}</button>
               </div>
             </div>
           }
@@ -136,7 +136,7 @@ interface PendingOverrun {
             </p>
           </header>
           <section>
-            <h3>Prévu et réel</h3>
+            <h3>{{ 'libelle.bpm.line-detail.prevu-et-reel' | texte }}</h3>
             <dl>
               <div><dt>Budget / projet</dt><dd>{{ v.line.budgetRole === 'life' ? 'Budget du projet de vie' : v.line.budgetName }}</dd></div>
               <div><dt>Centre</dt><dd>{{ v.line.costCenterLabel ?? 'À préciser' }}</dd></div>
@@ -153,7 +153,7 @@ interface PendingOverrun {
           </section>
           @if (v.definition; as def) {
             <section>
-              <h3>Définition récurrente</h3>
+              <h3>{{ 'libelle.bpm.line-detail.definition-recurrente' | texte }}</h3>
               <dl>
                 <div><dt>Répétition</dt><dd>{{ def.cadenceLabel }}</dd></div>
                 <div><dt>Première échéance</dt><dd>{{ date(def.firstDate) }}</dd></div>
@@ -206,7 +206,7 @@ interface PendingOverrun {
           }
           @if (v.actions.canCancelSettlement && v.line.operationId) {
             <div class="bpm-actions">
-              <button type="button" class="btn btn-danger" (click)="cancel(v)" [disabled]="busy()">Annuler le règlement</button>
+              <button type="button" class="btn btn-danger" (click)="cancel(v)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.annuler-le-reglement' | texte }}</button>
             </div>
           } @else if (v.line.settled) {
             <p class="bpm-help">{{ 'aide.ligne.reglementClos' | texte }}</p>
@@ -216,8 +216,8 @@ interface PendingOverrun {
             <div class="bpm-actions">
               @if (confirm() === 'skip') {
                 <p class="bpm-feedback is-warning" role="status">Cette échéance sortira des sommes et des listes (abonnement suspendu, loyer offert…). Les autres échéances restent attendues ; vous pourrez la rétablir.</p>
-                <button type="button" class="btn btn-danger" (click)="skipOccurrence(v)" [disabled]="busy()">Confirmer : écarter cette échéance</button>
-                <button type="button" class="btn btn-secondary" (click)="confirm.set(null)" [disabled]="busy()">Garder l’échéance</button>
+                <button type="button" class="btn btn-danger" (click)="skipOccurrence(v)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.confirmer-ecarter-cette-echeance' | texte }}</button>
+                <button type="button" class="btn btn-secondary" (click)="confirm.set(null)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.garder-lecheance' | texte }}</button>
               } @else {
                 <button type="button" class="btn btn-secondary" (click)="confirm.set('skip')" [disabled]="busy()">Écarter cette échéance (elle n’aura pas lieu)</button>
               }
@@ -227,8 +227,8 @@ interface PendingOverrun {
             <div class="bpm-actions">
               @if (confirm() === 'delete') {
                 <p class="bpm-feedback is-warning" role="status">Toutes les échéances de « {{ v.definition.label }} » sortiront des sommes et des listes (saisie en double, erreur). Elle reste dans l’historique de la base.</p>
-                <button type="button" class="btn btn-danger" (click)="deleteDefinition(v)" [disabled]="busy()">Confirmer la suppression de la définition</button>
-                <button type="button" class="btn btn-secondary" (click)="confirm.set(null)" [disabled]="busy()">Garder la définition</button>
+                <button type="button" class="btn btn-danger" (click)="deleteDefinition(v)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.confirmer-la-suppression-de-la-definitio' | texte }}</button>
+                <button type="button" class="btn btn-secondary" (click)="confirm.set(null)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.garder-la-definition' | texte }}</button>
               } @else {
                 <button type="button" class="btn btn-secondary" (click)="confirm.set('delete')" [disabled]="busy()">Supprimer cette définition (saisie par erreur)</button>
               }
@@ -238,8 +238,8 @@ interface PendingOverrun {
             <div class="bpm-actions">
               @if (confirmCancelEntry()) {
                 <p class="bpm-feedback is-warning" role="status">La saisie sortira de tous les calculs (doublon, erreur). Elle reste dans l’historique de la base.</p>
-                <button type="button" class="btn btn-danger" (click)="cancelEntry(v)" [disabled]="busy()">Confirmer l’annulation de la saisie</button>
-                <button type="button" class="btn btn-secondary" (click)="confirmCancelEntry.set(false)" [disabled]="busy()">Garder la saisie</button>
+                <button type="button" class="btn btn-danger" (click)="cancelEntry(v)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.confirmer-lannulation-de-la-saisie' | texte }}</button>
+                <button type="button" class="btn btn-secondary" (click)="confirmCancelEntry.set(false)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.garder-la-saisie' | texte }}</button>
               } @else {
                 <button type="button" class="btn btn-secondary" (click)="confirmCancelEntry.set(true)" [disabled]="busy()">Annuler cette saisie (doublon, erreur)</button>
               }
@@ -247,12 +247,12 @@ interface PendingOverrun {
           }
 
           <section>
-            <h3>Historique des règlements</h3>
+            <h3>{{ 'libelle.bpm.line-detail.historique-des-reglements' | texte }}</h3>
             @if (v.settlements.length) {
               <div class="table-scroll">
                 <table class="data-table">
                   <thead>
-                    <tr><th>Échéance</th><th>Réglé le</th><th class="num">Prévu</th><th class="num">Réel</th><th></th></tr>
+                    <tr><th>{{ 'libelle.commun.echeance' | texte }}</th><th>{{ 'libelle.bpm.line-detail.regle-le' | texte }}</th><th class="num">{{ 'libelle.bpm.line-detail.prevu' | texte }}</th><th class="num">{{ 'libelle.bpm.line-detail.reel' | texte }}</th><th></th></tr>
                   </thead>
                   <tbody>
                     @for (r of v.settlements; track r.operationId) {
@@ -273,12 +273,12 @@ interface PendingOverrun {
           </section>
           @if (v.skipped?.length) {
             <section>
-              <h3>Échéances écartées</h3>
+              <h3>{{ 'libelle.bpm.line-detail.echeances-ecartees' | texte }}</h3>
               <ul class="bld-skipped">
                 @for (s of v.skipped; track s.operationId) {
                   <li>
                     <span>{{ date(s.occurrenceDate) }} · {{ c(s.plannedCents) }}@if (s.reason) { · {{ s.reason }} }</span>
-                    <button type="button" class="btn btn-secondary" (click)="restoreOccurrence(v, s)" [disabled]="busy()">Rétablir</button>
+                    <button type="button" class="btn btn-secondary" (click)="restoreOccurrence(v, s)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.retablir' | texte }}</button>
                   </li>
                 }
               </ul>
@@ -298,12 +298,12 @@ interface PendingOverrun {
         <div class="bpm-actions">
           @if (d(); as v) {
             @if (v.actions.canEdit) {
-              <button type="button" class="btn btn-primary" (click)="edit.emit(v.line)">Modifier</button>
+              <button type="button" class="btn btn-primary" (click)="edit.emit(v.line)">{{ 'libelle.commun.modifier' | texte }}</button>
             } @else {
               <p class="bpm-help">{{ v.actions.editReason ?? 'Opération d’une période close : modification financière protégée.' }}</p>
             }
           }
-          <button type="button" class="btn btn-secondary" (click)="closed.emit()">Fermer</button>
+          <button type="button" class="btn btn-secondary" (click)="closed.emit()">{{ 'libelle.commun.fermer' | texte }}</button>
         </div>
       </div>
     </bpm-modal>

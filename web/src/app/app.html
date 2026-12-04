@@ -168,7 +168,7 @@
                   <a data-navigation-level="page" class="pinned-link" [routerLink]="pin.link" [queryParams]="pin.query" [class.active]="pin.current" [attr.aria-current]="pin.current ? 'page' : null" [attr.title]="pin.hint"
                     ><span class="nav-icon" aria-hidden="true">★</span><span class="pinned-text">{{ pin.label }}</span></a
                   >
-                  <button type="button" class="pinned-remove" (click)="pinned.remove(pin.link)" [attr.aria-label]="'Retirer l’épingle : ' + pin.label" title="Retirer l’épingle">×</button>
+                  <button type="button" class="pinned-remove" (click)="pinned.remove(pin.link)" [attr.aria-label]="'Retirer l’épingle : ' + pin.label" title="Retirer l’épingle">{{ 'libelle.commun.x' | texte }}</button>
                 </span>
               }
             </nav>
@@ -304,7 +304,7 @@
         }
         @if (error()) {
           <div class="error-bar" role="alert">
-            <span>{{ error() }}</span><button type="button" aria-label="Masquer le message" (click)="error.set(null)">×</button>
+            <span>{{ error() }}</span><button type="button" aria-label="Masquer le message" (click)="error.set(null)">{{ 'libelle.commun.x' | texte }}</button>
           </div>
         }
 
@@ -317,7 +317,7 @@
             } @else if (users().length === 0 && needsUser()) {
               <div class="page plan-page">
                 <section class="plan-empty" data-ui-pattern="empty">
-                  <h1>Bienvenue</h1>
+                  <h1>{{ 'libelle.site.app.bienvenue' | texte }}</h1>
                   <p>Aucun utilisateur pour l’instant. Démarrez votre projet de vie : votre profil, son budget et son patrimoine seront créés en même temps.</p>
                   <a class="plan-action" routerLink="/creer">Démarrer un projet <span aria-hidden="true">→</span></a>
                 </section>

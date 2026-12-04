@@ -3,6 +3,7 @@ import { ApiError, toApiError } from '../../core/api.service';
 import { BpmApi } from '../data/bpm-api.service';
 import { RegisterLine } from '../data/bpm-models';
 import { Settlement } from './settlement';
+import { TextePipe } from '../../core/textes';
 
 /**
  * Une échéance telle qu'une page l'affiche : la ligne complète du registre, ou sa forme allégée
@@ -21,6 +22,7 @@ export const isSettleable = (line: SettleableLine) =>
  * la fiche de l'échéance reste le lieu de la saisie (`detail`).
  */
 @Component({
+  imports: [TextePipe],
   selector: 'bpm-quick-settle',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -41,7 +43,7 @@ export const isSettleable = (line: SettleableLine) =>
         <p class="qs-note" role="alert">{{ m }}</p>
       }
       @if (error(); as e) {
-        <p class="qs-note is-error" role="alert">{{ e.message }} <button type="button" class="qs-link" (click)="open($event)">Ouvrir la fiche</button></p>
+        <p class="qs-note is-error" role="alert">{{ e.message }} <button type="button" class="qs-link" (click)="open($event)">{{ 'libelle.bpm.quick-settle.ouvrir-la-fiche' | texte }}</button></p>
       }
     }
   `,

@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : libellés des boutons, titres et colonnes dans les textes de l'interface — 4 décembre 2026
+
+- 691 libellés écrits en clair dans les écrans du grand noyau (boutons, titres h1 à h4, colonnes de tableau) passent au catalogue `api/src/socle/textes-du-site.json` : 526 textes déclarés, dont les libellés communs (employés par au moins trois écrans, `libelle.commun.*`) et ceux de chaque page (`libelle.<zone>.<page>.*`). Ils s'affichent par le pipe `texte` et se règlent dans Réglages › Vocabulaire › Textes de l'interface, rangés en 7 familles « Libellés : … ».
+- `npm run controle:textes` compte aussi un libellé de bouton, de titre ou de colonne écrit en clair (plafond 0). Les libellés accompagnés d'une icône ou d'une valeur calculée ne sont pas comptés.
+
 ## Grand noyau (socle) : relecture lente sans perte en mémoire, contrôles des seuils et des textes dans la CI — 4 décembre 2026
 
 - Moteur PostgreSQL : une relecture de partition lancée avant une écriture de la même instance ne remplace plus en mémoire l'état écrit depuis (`#storeIfNewer` dans data-manager.mjs). Avant, l'écriture suivante pouvait partir de cet état ancien en portant la bonne révision : des objets manquaient en mémoire (jamais en base). C'était la cause du test « écritures et lectures par partition » instable en CI. Nouveau test qui reproduit la course à coup sûr.

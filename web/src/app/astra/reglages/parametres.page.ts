@@ -3,6 +3,7 @@ import { Api } from '../../core/api.service';
 import { EffectiveParameter } from '../../core/models';
 import { PARAMETRES_DU_SITE, ParametresDuSiteSettings } from '../reglage-du-site/parametres-du-site';
 import { confierRail } from './reglages-rail';
+import { TextePipe } from '../../core/textes';
 
 /** Chiffres de la bande d'en-tête des paramètres du site. */
 export function chiffresDesParametres(params: EffectiveParameter[] | null) {
@@ -23,7 +24,7 @@ export function chiffresDesParametres(params: EffectiveParameter[] | null) {
 @Component({
   selector: 'astra-reglages-parametres',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ParametresDuSiteSettings],
+  imports: [TextePipe, ParametresDuSiteSettings],
   template: `
     <div class="astra-page astra-reglages-page">
       @let k = chiffres();
@@ -43,7 +44,7 @@ export function chiffresDesParametres(params: EffectiveParameter[] | null) {
     <ng-template #rail>
       @let k = chiffres();
       <section class="astra-mod" data-mod="focus" [attr.data-empty]="k.regles ? null : ''">
-        <h2 class="astra-rail-title">Priorité</h2>
+        <h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2>
         @if (k.regles) {
           <p><b>{{ k.regles }} paramètre(s) réglé(s) ici :</b> {{ k.reglesLabels.join(', ') }}.</p>
         } @else {
@@ -51,7 +52,7 @@ export function chiffresDesParametres(params: EffectiveParameter[] | null) {
         }
       </section>
       <section class="astra-mod" data-mod="act">
-        <h2 class="astra-rail-title">Autres actions</h2>
+        <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
         <p>Chaque paramètre s’enregistre seul et peut reprendre sa valeur d’origine.</p>
       </section>
     </ng-template>

@@ -44,9 +44,10 @@ import {
   orderedChildren,
   reorder,
 } from './navigation-model';
+import { TextePipe } from '../core/textes';
 @Component({
   selector: 'rjs-navigation-settings',
-  imports: [
+  imports: [TextePipe, 
     NavigationLivePreview,
     NgStyle,
     FormsModule,

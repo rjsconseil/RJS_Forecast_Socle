@@ -49,9 +49,9 @@
         </p>
       }
       <div class="task-charge-actions">
-        <button type="button" class="text-link" [disabled]="busy()" (click)="open.emit(c)">Détail et modification</button>
+        <button type="button" class="text-link" [disabled]="busy()" (click)="open.emit(c)">{{ 'libelle.bpm.project-charge-list.detail-et-modification' | texte }}</button>
         @if (!c.settled && settlingId() !== c.id) {
-          <button type="button" class="text-link" [disabled]="busy()" (click)="open.emit(c)">Valider le règlement</button>
+          <button type="button" class="text-link" [disabled]="busy()" (click)="open.emit(c)">{{ 'libelle.bpm.project-charge-list.valider-le-reglement' | texte }}</button>
         }
       </div>
       @if (!c.settled) {
@@ -72,14 +72,14 @@
                 required
                 [value]="(c.plannedCents / 100).toString().replace('.', ',')"
             /></label>
-            <button class="btn btn-primary" [disabled]="busy()">Valider le règlement</button
+            <button class="btn btn-primary" [disabled]="busy()">{{ 'libelle.bpm.project-charge-list.valider-le-reglement' | texte }}</button
             ><button
               type="button"
               class="text-link"
               [disabled]="busy()"
               (click)="settlementDraft.clear(); cancelSettle.emit()"
             >
-              Annuler
+              {{ 'libelle.commun.annuler' | texte }}
             </button>
           </form>
         }

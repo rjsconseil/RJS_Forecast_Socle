@@ -13,12 +13,12 @@
           </div>
           @if (fundingIssue(); as f) {
             <section class="fe-impact" aria-label="Financer et enregistrer le règlement">
-              <h3>Financer cette dépense ici</h3>
+              <h3>{{ 'libelle.bpm.operation-editor.financer-cette-depense-ici' | texte }}</h3>
               <p>Cette action réserve une première part si nécessaire, autorise le dépassement indiqué et enregistre le paiement. Une part existante reste inchangée : son dépassement reste visible. Vérifiez le montant avant de confirmer.</p>
               @if (f.overrunCents > 0) { <p class="bpm-error">Dépassement à autoriser : <strong [bpmAmount]="f.overrunCents" bpmTone="danger">{{ f.overrunCents | cents }}</strong>.</p> }
               <div class="bpm-actions">
-                <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save(true)">Autoriser et enregistrer le paiement</button>
-                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="realized.set(false); error.set(null)">Garder comme dépense prévue</button>
+                <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save(true)">{{ 'libelle.bpm.operation-editor.autoriser-et-enregistrer-le-paiement' | texte }}</button>
+                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="realized.set(false); error.set(null)">{{ 'libelle.bpm.operation-editor.garder-comme-depense-prevue' | texte }}</button>
               </div>
             </section>
           }

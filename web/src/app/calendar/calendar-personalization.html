@@ -7,14 +7,14 @@
 >
   <div class="cal-preference-head">
     <div>
-      <h3>Votre calendrier, vos repères</h3>
+      <h3>{{ 'libelle.site.calendar-personalization.votre-calendrier-vos-reperes' | texte }}</h3>
       <p>
         Enregistré pour votre profil : vos choix vous suivent sur tous vos appareils. Les données
         financières restent inchangées.
       </p>
     </div>
     <button class="text-link" type="button" (click)="cal.resetDisplay()">
-      Réinitialiser
+      {{ 'libelle.site.calendar-personalization.reinitialiser' | texte }}
     </button>
   </div>
   <div class="cal-preference-grid">
@@ -31,11 +31,11 @@
             /><i aria-hidden="true"></i><span>{{ el.label }}@if (el.origin) { <em class="cal-source-origin">· {{ el.origin.label }}</em> }</span
             ><small>{{ cal.countInPeriod(el.id) }}</small></label
           >
-          <button type="button" class="cal-source-unplug" (click)="cal.unplugSource(el.id)" [attr.aria-label]="'Débrancher la source ' + el.label" title="Débrancher">×</button>
+          <button type="button" class="cal-source-unplug" (click)="cal.unplugSource(el.id)" [attr.aria-label]="'Débrancher la source ' + el.label" title="Débrancher">{{ 'libelle.commun.x' | texte }}</button>
         </div>
       }
       <button type="button" class="text-link" (click)="cal.showAllSources()">
-        Tout afficher
+        {{ 'libelle.site.calendar-personalization.tout-afficher' | texte }}
       </button>
       @if (cal.library().length) {
         <details class="cal-library">
@@ -46,7 +46,7 @@
               @for (offer of group.sources; track offer.id) {
                 <div class="cal-library-row" [style.--event-tone]="cal.tone(offer.tone)">
                   <i aria-hidden="true"></i><span>{{ offer.label }}</span>
-                  <button type="button" class="btn btn-secondary btn-sm" (click)="cal.plugSource(offer.id)" [attr.aria-label]="'Brancher la source ' + offer.label">Brancher</button>
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="cal.plugSource(offer.id)" [attr.aria-label]="'Brancher la source ' + offer.label">{{ 'libelle.site.calendar-personalization.brancher' | texte }}</button>
                 </div>
               }
             </section>
@@ -67,8 +67,8 @@
             >
             @if (f.own) {
               <span class="cal-format-actions">
-                <button type="button" class="text-link" (click)="cal.formatEditor.edit(f)" [attr.aria-label]="'Modifier le format ' + f.label">Modifier</button>
-                <button type="button" class="text-link" (click)="cal.formatEditor.remove(f.id)" [attr.aria-label]="'Supprimer le format ' + f.label">Supprimer</button>
+                <button type="button" class="text-link" (click)="cal.formatEditor.edit(f)" [attr.aria-label]="'Modifier le format ' + f.label">{{ 'libelle.commun.modifier' | texte }}</button>
+                <button type="button" class="text-link" (click)="cal.formatEditor.remove(f.id)" [attr.aria-label]="'Supprimer le format ' + f.label">{{ 'libelle.site.calendar-personalization.supprimer' | texte }}</button>
               </span>
             }
           </div>
@@ -103,7 +103,7 @@
           </select></label>
           <div class="cal-format-editor-actions">
             <button type="submit" class="btn btn-primary btn-sm" [disabled]="!draft.label.trim()">{{ draft.id ? 'Enregistrer' : 'Créer ce format' }}</button>
-            <button type="button" class="btn btn-secondary btn-sm" (click)="cal.formatEditor.draft.set(null)">Annuler</button>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="cal.formatEditor.draft.set(null)">{{ 'libelle.commun.annuler' | texte }}</button>
           </div>
         </form>
       } @else {
@@ -152,7 +152,7 @@
               <input type="range" [min]="p.min" [max]="p.max" [step]="p.step" [value]="p.value" [attr.aria-label]="p.label" (input)="cal.appearance.setParam(p.key, +$any($event.target).value)" />
             </label>
           }
-          <button type="button" class="text-link" (click)="cal.appearance.resetParams()">Rétablir les réglages de l’effet</button>
+          <button type="button" class="text-link" (click)="cal.appearance.resetParams()">{{ 'libelle.site.calendar-personalization.retablir-les-reglages-de-leffet' | texte }}</button>
         </div>
       }
     </fieldset>
