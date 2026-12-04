@@ -20,51 +20,51 @@ import { TextePipe } from '../core/textes';
         tone="indigo"
         headingId="adm-formula-title"
         [title]="def()?.label ?? key()"
-        kicker="Administration du site · Calculs · Formule"
+        [kicker]="'libelle.admin.metric-editor.administration-du-site-calculs-formule' | texte"
         [lead]="'Paramètre metric.' + key() + ' : formule du chiffre, aperçu sur les données du user actif puis enregistrement révisé.'"
         [chips]="heroChips()"
       >
-        <a heroActions class="app-hero-action is-secondary" routerLink="/admin/calculs">← Catalogue des calculs</a>
-        <a heroActions class="app-hero-action is-secondary" routerLink="/admin">Administration</a>
+        <a heroActions class="app-hero-action is-secondary" routerLink="/admin/calculs">{{ 'libelle.admin.metric-editor.catalogue-des-calculs' | texte }}</a>
+        <a heroActions class="app-hero-action is-secondary" routerLink="/admin">{{ 'libelle.commun.administration' | texte }}</a>
       </rjs-app-hero>
 
       @if (loadError()) {
         <p class="cfg-error" role="alert">{{ loadError() }}</p>
-        <div class="cfg-actions"><a class="btn btn-secondary" routerLink="/admin/calculs">Retour au catalogue</a></div>
+        <div class="cfg-actions"><a class="btn btn-secondary" routerLink="/admin/calculs">{{ 'libelle.admin.metric-editor.retour-au-catalogue' | texte }}</a></div>
       } @else if (def(); as d) {
         <div class="adm-layout is-editor">
           <div class="adm-panel-stack">
             <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="adm-def-title">
-              <span class="cfg-number"><code>{{ key() }}</code> · paramètre <code>metric.{{ key() }}</code></span>
+              <span class="cfg-number"><code>{{ key() }}</code> {{ 'libelle.admin.metric-editor.parametre' | texte }} <code>metric.{{ key() }}</code></span>
               <h2 id="adm-def-title">{{ 'libelle.admin.metric-editor.definition' | texte }}</h2>
               @if (d.description) {
                 <p>{{ d.description }}</p>
               }
               <div class="cfg-inheritance">
                 <dl>
-                  <div><dt>Unité</dt><dd>{{ d.unit }} <small>· {{ d.decimals }} décimale(s)</small></dd></div>
-                  <div><dt>Groupe</dt><dd>{{ d.group ?? '—' }}</dd></div>
-                  <div><dt>Module</dt><dd>{{ d.module }}</dd></div>
-                  <div><dt>Origine</dt><dd>{{ d.parameter.origin }} <small>· révision {{ d.parameter.revision }}</small></dd></div>
+                  <div><dt>{{ 'libelle.admin.metric-editor.unite' | texte }}</dt><dd>{{ d.unit }} <small>· {{ d.decimals }} {{ 'libelle.admin.metric-editor.decimale-s' | texte }}</small></dd></div>
+                  <div><dt>{{ 'libelle.admin.metric-editor.groupe' | texte }}</dt><dd>{{ d.group ?? '—' }}</dd></div>
+                  <div><dt>{{ 'libelle.admin.metric-editor.module' | texte }}</dt><dd>{{ d.module }}</dd></div>
+                  <div><dt>{{ 'libelle.commun.origine' | texte }}</dt><dd>{{ d.parameter.origin }} <small>{{ 'libelle.commun.revision' | texte }} {{ d.parameter.revision }}</small></dd></div>
                   @if (d.parameter.updatedAt) {
-                    <div><dt>Modifiée le</dt><dd>{{ d.parameter.updatedAt }}</dd></div>
+                    <div><dt>{{ 'libelle.admin.metric-editor.modifiee-le' | texte }}</dt><dd>{{ d.parameter.updatedAt }}</dd></div>
                   }
                 </dl>
               </div>
               <h3>{{ 'libelle.admin.metric-editor.formule-actuelle' | texte }}</h3>
               <p class="adm-formula">{{ d.formula }}</p>
-              <h3>Formule par défaut (code)</h3>
+              <h3>{{ 'libelle.admin.metric-editor.formule-par-defaut-code' | texte }}</h3>
               <p class="adm-formula">{{ d.defaultFormula }}</p>
               @if (d.references.length) {
-                <p class="cfg-hint">Références : @for (r of d.references; track r) {<code>{{ r }}</code>{{ $last ? '' : ', ' }}}</p>
+                <p class="cfg-hint">{{ 'libelle.admin.metric-editor.references' | texte }} @for (r of d.references; track r) {<code>{{ r }}</code>{{ $last ? '' : ', ' }}}</p>
               }
               @if (d.parameter.history.length) {
                 <details class="adm-history">
-                  <summary>Historique ({{ d.parameter.history.length }})</summary>
+                  <summary>{{ 'libelle.admin.metric-editor.historique' | texte }}{{ d.parameter.history.length }})</summary>
                   <ol reversed>
                     @for (h of d.parameter.history.slice().reverse(); track h.revision) {
                       <li>
-                        <strong>révision {{ h.revision }}</strong> · {{ h.at }}{{ h.note ? ' · ' + h.note : '' }}<br />
+                        <strong>{{ 'libelle.admin.metric-editor.revision' | texte }} {{ h.revision }}</strong> · {{ h.at }}{{ h.note ? ' · ' + h.note : '' }}<br />
                         <code>{{ h.previous | json }}</code> → <code>{{ h.value | json }}</code>
                       </li>
                     }
@@ -76,8 +76,8 @@ import { TextePipe } from '../core/textes';
             @if (saved(); as s) {
               <div class="cfg-success" role="status">
                 <p><strong>{{ s }}</strong></p>
-                <p>Tous les chiffres qui utilisent cette métrique (tableau de bord, clôtures à venir) emploient désormais la nouvelle formule.</p>
-                <p>Les clôtures passées conservent la formule et la révision enregistrées au moment de la clôture.</p>
+                <p>{{ 'libelle.admin.metric-editor.tous-les-chiffres-qui-utilisent-cette-me' | texte }}</p>
+                <p>{{ 'libelle.admin.metric-editor.les-clotures-passees-conservent-la-formu' | texte }}</p>
               </div>
             }
 
@@ -86,19 +86,19 @@ import { TextePipe } from '../core/textes';
               <h2 id="adm-edit-title">{{ 'libelle.admin.metric-editor.editer-la-formule' | texte }}</h2>
               <form class="adm-edit" (submit)="$event.preventDefault(); preview()">
                 <label>
-                  <span>Formule</span>
+                  <span>{{ 'libelle.commun.formule' | texte }}</span>
                   <textarea #editor [value]="formula()" (input)="onInput($any($event.target).value)" spellcheck="false" rows="4" aria-describedby="formula-help"></textarea>
-                  <small class="cfg-hint" id="formula-help">Cliquer une référence ou une fonction de la palette l'insère au curseur.</small>
+                  <small class="cfg-hint" id="formula-help">{{ 'libelle.admin.metric-editor.cliquer-une-reference-ou-une-fonction-de' | texte }}</small>
                 </label>
 
                 @if (formulaError(); as e) {
                   <div class="cfg-error" role="alert">
                     <strong>{{ e.body.code === 'FORMULA_INVALID' ? 'Formule invalide' : e.body.code }}</strong> — {{ e.message }}
                     @if (e.body.details?.['reference']) {
-                      <p>Référence en cause : <code>{{ e.body.details['reference'] }}</code>. Utiliser une référence de la palette.</p>
+                      <p>{{ 'libelle.admin.metric-editor.reference-en-cause' | texte }} <code>{{ e.body.details['reference'] }}</code>{{ 'libelle.admin.metric-editor.utiliser-une-reference-de-la-palette' | texte }}</p>
                     }
                     @if (e.isConflict) {
-                      <p>La formule a été modifiée entre-temps (révision actuelle différente). Votre saisie est conservée.</p>
+                      <p>{{ 'libelle.admin.metric-editor.la-formule-a-ete-modifiee-entre-temps-re' | texte }}</p>
                       <button type="button" class="btn btn-secondary" (click)="reloadDefinition()">{{ 'libelle.commun.relire-la-version-actuelle' | texte }}</button>
                     }
                   </div>
@@ -106,9 +106,9 @@ import { TextePipe } from '../core/textes';
 
                 <div class="adm-row">
                   <label class="adm-field">
-                    <span>Période de l'aperçu</span>
+                    <span>{{ 'libelle.admin.metric-editor.periode-de-l-apercu' | texte }}</span>
                     <select [value]="periodKey()" (change)="periodKey.set($any($event.target).value)" [disabled]="!periods().length">
-                      <option value="">Période courante</option>
+                      <option value="">{{ 'libelle.admin.metric-editor.periode-courante' | texte }}</option>
                       @for (p of periods(); track p.key) {
                         <option [value]="p.key">{{ p.label }}{{ p.status ? ' (' + statusLabel(p.status) + ')' : '' }}</option>
                       }
@@ -117,13 +117,13 @@ import { TextePipe } from '../core/textes';
                   <button class="btn btn-secondary" type="submit" [disabled]="busy() || !ctx.userId()">{{ 'libelle.commun.apercu' | texte }}</button>
                 </div>
                 @if (!ctx.userId()) {
-                  <p class="cfg-hint">L'aperçu est évalué sur les données du user actif : choisir un user dans l'en-tête.</p>
+                  <p class="cfg-hint">{{ 'libelle.admin.metric-editor.l-apercu-est-evalue-sur-les-donnees-du-u' | texte }}</p>
                 } @else {
-                  <p class="cfg-hint">Aperçu évalué sur les données du user actif, sans rien enregistrer.</p>
+                  <p class="cfg-hint">{{ 'libelle.admin.metric-editor.apercu-evalue-sur-les-donnees-du-user-ac' | texte }}</p>
                 }
 
                 <label>
-                  <span>Note de modification (facultative)</span>
+                  <span>{{ 'libelle.admin.metric-editor.note-de-modification-facultative' | texte }}</span>
                   <input [value]="note()" (input)="note.set($any($event.target).value)" maxlength="300" />
                 </label>
                 <div class="cfg-actions">
@@ -138,15 +138,15 @@ import { TextePipe } from '../core/textes';
 
             @if (comparison(); as cmp) {
               <section class="cfg-panel" data-ui-pattern="panel" aria-live="polite" aria-labelledby="adm-preview-title">
-                <span class="cfg-number">Aperçu non enregistré</span>
-                <h2 id="adm-preview-title">Aperçu{{ cmp.current.period ? ' — ' + cmp.current.period.label : '' }}</h2>
+                <span class="cfg-number">{{ 'libelle.admin.metric-editor.apercu-non-enregistre' | texte }}</span>
+                <h2 id="adm-preview-title">{{ 'libelle.commun.apercu' | texte }}{{ cmp.current.period ? ' — ' + cmp.current.period.label : '' }}</h2>
                 <div class="cfg-impact">
                   <div>
                     <h3>{{ 'libelle.admin.metric-editor.formule-actuelle' | texte }}</h3>
                     <app-calc-trace [figure]="cmp.current" />
                   </div>
                   <div>
-                    <h3>Formule proposée (non enregistrée)</h3>
+                    <h3>{{ 'libelle.admin.metric-editor.formule-proposee-non-enregistree' | texte }}</h3>
                     <app-calc-trace [figure]="cmp.preview" />
                   </div>
                 </div>
@@ -155,9 +155,9 @@ import { TextePipe } from '../core/textes';
           </div>
 
           <aside class="cfg-panel" data-ui-pattern="panel" aria-labelledby="adm-palette-title">
-            <span class="cfg-number">Références</span>
+            <span class="cfg-number">{{ 'libelle.admin.metric-editor.references-2' | texte }}</span>
             <h2 id="adm-palette-title">{{ 'libelle.admin.metric-editor.palette' | texte }}</h2>
-            <h3>Variables (niveau 2)</h3>
+            <h3>{{ 'libelle.admin.metric-editor.variables-niveau-2' | texte }}</h3>
             <div class="adm-chips">
               @for (r of variables(); track r.name) {
                 <button type="button" class="adm-chip" (click)="insert(r.name)" [title]="r.label + ' (' + r.unit + ') — ' + (r.description ?? '')">{{ r.name }}</button>
@@ -181,11 +181,11 @@ import { TextePipe } from '../core/textes';
                 <button type="button" class="adm-chip" (click)="insert(' ' + o + ' ')">{{ o }}</button>
               }
             </div>
-            <p class="cfg-hint">Une valeur inconnue se propage ; <code>siInconnu(x, 0)</code> la remplace explicitement.</p>
+            <p class="cfg-hint">{{ 'libelle.admin.metric-editor.une-valeur-inconnue-se-propage' | texte }} <code>siInconnu(x, 0)</code> {{ 'libelle.admin.metric-editor.la-remplace-explicitement' | texte }}</p>
           </aside>
         </div>
       } @else {
-        <p class="cfg-notice" role="status">Chargement…</p>
+        <p class="cfg-notice" role="status">{{ 'libelle.commun.chargement' | texte }}</p>
       }
     </section>
   `,

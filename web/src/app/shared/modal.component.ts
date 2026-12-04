@@ -24,7 +24,7 @@ import { TextePipe } from '../core/textes';
     @if (headed()) {
       <header class="modal-head">
         <h2>{{ title() }}</h2>
-        <button type="button" class="modal-close" [disabled]="busy()" (click)="closed.emit()" aria-label="Fermer la fenêtre" title="Fermer la fenêtre">{{ 'libelle.commun.x' | texte }}</button>
+        <button type="button" class="modal-close" [disabled]="busy()" (click)="closed.emit()" [attr.aria-label]="'libelle.site.modal.fermer-la-fenetre' | texte" [title]="'libelle.site.modal.fermer-la-fenetre' | texte">{{ 'libelle.commun.x' | texte }}</button>
       </header>
     }
     <ng-content />

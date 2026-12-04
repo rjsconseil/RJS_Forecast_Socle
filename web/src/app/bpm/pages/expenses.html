@@ -1,7 +1,7 @@
     <bpm-page
       [title]="workspace()?.title ?? (direction() === 'income' ? 'Entrées de la période' : direction() === 'all' ? 'Entrées et dépenses' : 'Dépenses de la période')"
       pageClass="bpm-money expense-register-page"
-      [lead]="workspace()?.lead ?? lead()" [focus]="pageFocus()" [result]="message() ? { message: message()!, tone: 'success' } : null" toolsLabel="Saisir, pointer et retrouver"
+      [lead]="workspace()?.lead ?? lead()" [focus]="pageFocus()" [result]="message() ? { message: message()!, tone: 'success' } : null" [toolsLabel]="'libelle.bpm.expenses.saisir-pointer-et-retrouver' | texte"
       [context]="reg.data()?.context"
       [periodKey]="ctx.period()"
       [periodNav]="!customWindow()"
@@ -19,7 +19,7 @@
         <button actions type="button" class="btn btn-secondary" (click)="clearAll()">{{ showsLifeProjects ? 'Réinitialiser la sélection' : 'Effacer les filtres et la recherche' }}</button>
       }
       @if (overCaps().length) {
-        <a actions class="bpm-link" routerLink="/plafonds" [queryParams]="ctx.carry()">Revoir {{ overCaps().length }} plafond(s) dépassé(s) →</a>
+        <a actions class="bpm-link" routerLink="/plafonds" [queryParams]="ctx.carry()">{{ 'libelle.bpm.expenses.revoir' | texte }} {{ overCaps().length }} {{ 'libelle.bpm.expenses.plafond-s-depasse-s' | texte }}</a>
       }
 
       <section tools class="expense-filters page-toolbar-search" [attr.role]="showsLifeProjects ? null : 'search'" [attr.aria-label]="showsLifeProjects ? 'Affiner les mouvements' : 'Rechercher et affiner la liste'">
@@ -30,20 +30,20 @@
           </select>
         </label>
         <label class="expense-search">
-          Lire les montants selon
+          {{ 'libelle.bpm.expenses.lire-les-montants-selon' | texte }}
           <select name="expense-date-basis" [ngModel]="dateBasis()" (ngModelChange)="setDateBasis($event)">
-            <option value="planned">Les dates prévues</option>
-            <option value="realized">Les dates de règlement</option>
+            <option value="planned">{{ 'libelle.bpm.expenses.les-dates-prevues' | texte }}</option>
+            <option value="realized">{{ 'libelle.bpm.expenses.les-dates-de-reglement' | texte }}</option>
           </select>
         </label>
         @if (!showsLifeProjects) {
           <label class="expense-search">
             {{ direction() === 'income' ? 'Rechercher une entrée' : direction() === 'all' ? 'Rechercher une échéance' : 'Rechercher une dépense' }}
-            <input type="search" name="expense-search" [value]="search()" (input)="onSearch($any($event.target).value)" placeholder="Libellé, note ou poste…" aria-describedby="search-help" />
+            <input type="search" name="expense-search" [value]="search()" (input)="onSearch($any($event.target).value)" [placeholder]="'libelle.bpm.expenses.libelle-note-ou-poste' | texte" aria-describedby="search-help" />
           </label>
         }
         <div class="expense-direction">
-          <span id="dir-l">Sens</span>
+          <span id="dir-l">{{ 'libelle.bpm.expenses.sens' | texte }}</span>
           <span class="segmented" role="group" aria-labelledby="dir-l">
             <button type="button" [attr.aria-pressed]="direction() === 'charge'" (click)="setDirection('charge')">{{ 'libelle.bpm.expenses.charges' | texte }}</button>
             <button type="button" [attr.aria-pressed]="direction() === 'income'" (click)="setDirection('income')">{{ 'libelle.bpm.expenses.entrees' | texte }}</button>
@@ -52,55 +52,55 @@
         </div>
         <details id="refine-panel" class="expense-advanced-filters" [open]="refineOpen()" (toggle)="refineOpen.set($any($event.target).open)">
           <summary>
-            Affiner la liste
-            @if (activeRefine().length) { <span>{{ activeRefine().length }} filtre(s) actif(s)</span> }
+            {{ 'libelle.bpm.expenses.affiner-la-liste' | texte }}
+            @if (activeRefine().length) { <span>{{ activeRefine().length }} {{ 'libelle.bpm.expenses.filtre-s-actif-s' | texte }}</span> }
           </summary>
           <div class="expense-filter-fields">
             @if (!showsLifeProjects) { <label>
-              Budget
+              {{ 'libelle.commun.budget' | texte }}
               <select name="expense-budget" [ngModel]="budgetSel()" (ngModelChange)="setBudget($event)">
-                <option value="principal">Budget du projet de vie (principal)</option>
-                <option value="consolidated">Tous les projets (chaque Budget une fois)</option>
+                <option value="principal">{{ 'libelle.bpm.expenses.budget-du-projet-de-vie-principal' | texte }}</option>
+                <option value="consolidated">{{ 'libelle.bpm.expenses.tous-les-projets-chaque-budget-une-fois' | texte }}</option>
                 @for (b of budgets(); track b.id) {
-                  @if (b.role === 'standard') { <option [value]="b.id">{{ b.name }} (projet de la vie)</option> }
+                  @if (b.role === 'standard') { <option [value]="b.id">{{ b.name }} {{ 'libelle.bpm.expenses.projet-de-la-vie' | texte }}</option> }
                 }
               </select>
             </label> }
             <label>
-              État
+              {{ 'libelle.commun.etat' | texte }}
               <select name="expense-status" [ngModel]="ctx.q('status')()" (ngModelChange)="ctx.setQuery({ status: $event })">
-                <option value="">Tout afficher</option>
+                <option value="">{{ 'libelle.bpm.expenses.tout-afficher' | texte }}</option>
                 @for (s of statuses; track s) { <option [value]="s">{{ statusLabel[s] }}</option> }
               </select>
             </label>
             <label>
-              Nature de charge
+              {{ 'libelle.bpm.expenses.nature-de-charge' | texte }}
               <select name="expense-nature" [ngModel]="ctx.q('nature')()" (ngModelChange)="setNature($event)">
-                <option value="">Tout afficher</option>
+                <option value="">{{ 'libelle.bpm.expenses.tout-afficher' | texte }}</option>
                 @for (n of natures; track n) { <option [value]="n">{{ natureLabel[n] }}</option> }
               </select>
             </label>
             <label>
-              Poste
+              {{ 'libelle.bpm.expenses.poste' | texte }}
               <select name="expense-center" [ngModel]="ctx.q('center')()" (ngModelChange)="ctx.setQuery({ center: $event })">
-                <option value="">Tout afficher</option>
-                <option value="__none__">Poste à préciser</option>
+                <option value="">{{ 'libelle.bpm.expenses.tout-afficher' | texte }}</option>
+                <option value="__none__">{{ 'libelle.bpm.expenses.poste-a-preciser' | texte }}</option>
                 @for (c of centerOptions(); track c.ref) { <option [value]="c.ref">{{ c.label }}{{ c.standard ? '' : ' (personnel)' }}</option> }
               </select>
             </label>
             <label>
-              Tâche du projet
+              {{ 'libelle.bpm.expenses.tache-du-projet' | texte }}
               <select name="expense-task" [ngModel]="ctx.q('taskId')()" (ngModelChange)="ctx.setQuery({ taskId: $event })" [disabled]="!taskOptions().length">
                 <option value="">{{ taskOptions().length ? 'Tout afficher' : 'Aucune tâche de projet budgétisé' }}</option>
                 @for (t of taskOptions(); track t.id) { <option [value]="t.id">{{ t.title }}</option> }
               </select>
             </label>
             <label>
-              Du ({{ dateBasis() === 'realized' ? 'règlement' : 'prévision' }})
+              {{ 'libelle.bpm.expenses.du' | texte }}{{ dateBasis() === 'realized' ? 'règlement' : 'prévision' }})
               <input type="date" name="expense-from" [value]="ctx.q('from')()" (change)="setWindow('from', $any($event.target).value)" />
             </label>
             <label>
-              Au (inclus)
+              {{ 'libelle.bpm.expenses.au-inclus' | texte }}
               <input type="date" name="expense-to" [value]="ctx.q('to')()" (change)="setWindow('to', $any($event.target).value)" />
             </label>
           </div>
@@ -109,7 +109,7 @@
           <button type="button" class="btn btn-secondary" (click)="clearRefine()">{{ 'libelle.bpm.expenses.reinitialiser-les-filtres' | texte }}</button>
         </details>
         @if (!showsLifeProjects) {
-          <small id="search-help" class="expense-search-help">La recherche est conservée à l'ouverture d'une ligne et dans le lien.</small>
+          <small id="search-help" class="expense-search-help">{{ 'libelle.bpm.expenses.la-recherche-est-conservee-a-l-ouverture' | texte }}</small>
         }
       </section>
 
@@ -119,12 +119,12 @@
         }
 
         @if (activeRefine().length || customWindow() || (showsLifeProjects && search())) {
-          <p class="expense-active-filters" aria-label="Filtres actifs">
+          <p class="expense-active-filters" [attr.aria-label]="'libelle.bpm.expenses.filtres-actifs' | texte">
             @for (f of activeRefine(); track f.key) {
               <span class="chip">{{ f.label }} <button type="button" class="x" (click)="ctx.setQuery(clearOne(f.key))" [attr.aria-label]="'Retirer le filtre ' + f.label">✕</button></span>
             }
             @if (showsLifeProjects && search()) {
-              <span class="chip">Libellé : {{ search() }} <button type="button" class="x" (click)="onSearch('')" aria-label="Retirer le filtre de libellé">✕</button></span>
+              <span class="chip">{{ 'libelle.bpm.expenses.libelle' | texte }} {{ search() }} <button type="button" class="x" (click)="onSearch('')" [attr.aria-label]="'libelle.bpm.expenses.retirer-le-filtre-de-libelle' | texte">✕</button></span>
             }
             <button type="button" class="btn btn-secondary" (click)="clearRefine()">{{ 'libelle.bpm.expenses.reinitialiser-les-filtres' | texte }}</button>
           </p>
@@ -141,16 +141,16 @@
               </div>
               @if (showsLifeProjects) {
                 <label class="expense-register-scope">
-                  Mouvements affichés
+                  {{ 'libelle.bpm.expenses.mouvements-affiches' | texte }}
                   <select id="life-movement-scope" [ngModel]="budgetSel()" (ngModelChange)="setBudget($event)">
-                    <option value="life-with-projects">Quotidien et projets de la vie</option>
-                    <option value="principal">Flux imputés au cycle</option>
-                    @if (scope() === 'consolidated') { <option value="consolidated">Tous les budgets</option> }
+                    <option value="life-with-projects">{{ 'libelle.bpm.expenses.quotidien-et-projets-de-la-vie' | texte }}</option>
+                    <option value="principal">{{ 'libelle.bpm.expenses.flux-imputes-au-cycle' | texte }}</option>
+                    @if (scope() === 'consolidated') { <option value="consolidated">{{ 'libelle.bpm.expenses.tous-les-budgets' | texte }}</option> }
                     @for (b of budgets(); track b.id) { <option [value]="b.id">{{ b.role === 'life' ? 'Quotidien seul' : b.name }}</option> }
                   </select>
                 </label>
               } @else {
-                <span>{{ r.totals.lineCount }} flux · {{ r.window.from | shortDate }} → {{ r.window.to | shortDate }}</span>
+                <span>{{ r.totals.lineCount }} {{ 'libelle.bpm.expenses.flux' | texte }} {{ r.window.from | shortDate }} → {{ r.window.to | shortDate }}</span>
               }
             </div>
             @if (!showsLifeProjects) {
@@ -159,16 +159,16 @@
             <div class="vision-metrics">
               @for (side of flowSides; track side.key) {
                 <article [attr.data-flow]="side.key"><span>{{ showsLifeProjects ? ((side.key === 'income' ? 'bpm.revenus' : 'bpm.charges') | chiffre) : side.label }}</span><strong [bpmAmount]="r.totals.byDirection?.[side.key]?.settledCents" [bpmFlow]="side.key">{{r.totals.byDirection?.[side.key]?.settledCents ?? 0 | cents}}</strong>
-                @if (!showsLifeProjects) { <small>{{side.key === 'income' ? 'reçus' : 'payés'}} · sur la sélection</small> }
+                @if (!showsLifeProjects) { <small>{{side.key === 'income' ? 'reçus' : 'payés'}} {{ 'libelle.bpm.expenses.sur-la-selection' | texte }}</small> }
                 @if (dateBasis() === 'planned') {<p><span [bpmAmount]="r.totals.byDirection?.[side.key]?.openCents" [bpmFlow]="side.key">{{r.totals.byDirection?.[side.key]?.openCents ?? 0 | cents}}</span> {{side.key === 'income' ? 'à recevoir' : 'à payer'}}</p>}
                 </article>
               }
-              <article class="vision-net"><span>{{ showsLifeProjects ? ('bpm.resultatPeriode' | chiffre) : 'Différence des flux réglés' }}</span><strong [bpmAmount]="r.totals.netSettledCents">{{r.totals.netSettledCents ?? 0 | signedCents}}</strong>@if (!showsLifeProjects) { <small>Entrées − sorties · ce n’est pas le solde bancaire</small> }
+              <article class="vision-net"><span>{{ showsLifeProjects ? ('bpm.resultatPeriode' | chiffre) : 'Différence des flux réglés' }}</span><strong [bpmAmount]="r.totals.netSettledCents">{{r.totals.netSettledCents ?? 0 | signedCents}}</strong>@if (!showsLifeProjects) { <small>{{ 'libelle.bpm.expenses.entrees-sorties-ce-nest-pas-le-solde-ban' | texte }}</small> }
                 @if (dateBasis() === 'planned') { @let openNet = openNetCents(r.totals); @let openNetAbs = openNet < 0 ? -openNet : openNet; <p class="vision-net-open"><span [bpmAmount]="openNetAbs" [bpmFlow]="openNet < 0 ? 'charge' : 'income'">{{openNetAbs | cents}}</span> {{openNet < 0 ? 'à payer' : 'à recevoir'}}</p>}
               </article>
             </div>
-            @if (dateBasis() === 'planned' && r.totals.unrealizedCents) {<p><strong [bpmAmount]="r.totals.unrealizedCents" bpmTone="info">{{r.totals.unrealizedCents | cents}}</strong> d’échéances non réalisées à la clôture (montants sans signe). Filtrez l’état « Non réalisé » pour les examiner.</p>}
-            <div class="vision-actions" aria-label="Lectures rapides du registre">
+            @if (dateBasis() === 'planned' && r.totals.unrealizedCents) {<p><strong [bpmAmount]="r.totals.unrealizedCents" bpmTone="info">{{r.totals.unrealizedCents | cents}}</strong> {{ 'libelle.bpm.expenses.decheances-non-realisees-a-la-cloture-mo' | texte }}</p>}
+            <div class="vision-actions" [attr.aria-label]="'libelle.bpm.expenses.lectures-rapides-du-registre' | texte">
               <button class="btn btn-secondary" [attr.aria-pressed]="direction() === 'all'" (click)="setDirection('all')">{{ 'libelle.bpm.expenses.tous-les-flux' | texte }}</button>
               <button class="btn btn-secondary" [attr.aria-pressed]="direction() === 'income'" (click)="setDirection('income')">{{ 'libelle.bpm.expenses.entrees' | texte }}</button>
               <button class="btn btn-secondary" [attr.aria-pressed]="direction() === 'charge'" (click)="setDirection('charge')">{{ 'libelle.bpm.expenses.depenses' | texte }}</button>
@@ -184,7 +184,7 @@
                 <span class="expense-overview-kicker">{{ dateBasis() === 'realized' ? 'Règlements sélectionnés par date réelle' : 'Échéances sélectionnées par date prévue' }}</span>
                 <h2 id="expense-overview-title">{{ direction() === 'income' ? 'Où en sont vos entrées ?' : direction() === 'all' ? 'Où en sont vos échéances ?' : 'Où en sont vos dépenses ?' }}</h2>
               </div>
-              <span class="expense-overview-count">{{ r.totals.lineCount }} échéance(s) affichée(s) sur {{ r.totals.unfilteredCount }}</span>
+              <span class="expense-overview-count">{{ r.totals.lineCount }} {{ 'libelle.bpm.expenses.echeance-s-affichee-s-sur' | texte }} {{ r.totals.unfilteredCount }}</span>
             </header>
             <div class="expense-overview-grid">
               <article class="expense-overview-card" data-status="recorded">
@@ -215,45 +215,45 @@
               }
             </div>
             <p class="expense-overview-note">
-              {{ r.selection }} {{ r.totals.lineCount }} ligne(s) sur {{ r.totals.unfilteredCount }}, du {{ r.window.from | shortDate }} au {{ r.window.to | shortDate }} inclus.
-              @if (dateBasis() === 'planned') { Les règlements affichés peuvent avoir eu lieu dans une autre période : le tableau de bord les compte à leur date réelle. }
+              {{ r.selection }} {{ r.totals.lineCount }} {{ 'libelle.bpm.expenses.ligne-s-sur' | texte }} {{ r.totals.unfilteredCount }}{{ 'libelle.bpm.expenses.du-2' | texte }} {{ r.window.from | shortDate }} {{ 'libelle.commun.au' | texte }} {{ r.window.to | shortDate }} {{ 'libelle.bpm.expenses.inclus' | texte }}
+              @if (dateBasis() === 'planned') { {{ 'libelle.bpm.expenses.les-reglements-affiches-peuvent-avoir-eu' | texte }} }
               @if (r.context.scope === 'principal') {
-                <span>Pour les projets de la vie, seuls les règlements validés depuis l’attribution de leur enveloppe remontent ici. Leurs dépenses encore prévues restent à piloter dans chaque projet.</span>
+                <span>{{ 'libelle.bpm.expenses.pour-les-projets-de-la-vie-seuls-les-reg' | texte }}</span>
               }
               @if (direction() === 'all') {
-                <span class="chip warn">Entrées et charges additionnées sans signe : choisissez un sens pour un total lisible.</span>
+                <span class="chip warn">{{ 'libelle.bpm.expenses.entrees-et-charges-additionnees-sans-sig' | texte }}</span>
               }
             </p>
           </section>
         }
 
         }
-        @if (reg.data()?.announcementTrace?.length) { <details class="bpm-card"><summary>Dépenses annoncées ici, imputées à un autre cycle</summary><p class="bpm-help">{{ 'aide.depenses.annonces' | texte }}</p>@for (line of reg.data()!.announcementTrace!; track line.id) { <p><button type="button" class="bpm-link" (click)="ctx.setQuery(lineQuery(line))">{{ line.label }}</button> · {{ line.budgetName }} · {{ line.realizedCents | cents }} · prévu {{ line.plannedDate | shortDate }} · imputé {{ line.accountingDate | shortDate }}</p> }</details> }
+        @if (reg.data()?.announcementTrace?.length) { <details class="bpm-card"><summary>{{ 'libelle.bpm.expenses.depenses-annoncees-ici-imputees-a-un-aut' | texte }}</summary><p class="bpm-help">{{ 'aide.depenses.annonces' | texte }}</p>@for (line of reg.data()!.announcementTrace!; track line.id) { <p><button type="button" class="bpm-link" (click)="ctx.setQuery(lineQuery(line))">{{ line.label }}</button> · {{ line.budgetName }} · {{ line.realizedCents | cents }} {{ 'libelle.commun.prevu' | texte }} {{ line.plannedDate | shortDate }} {{ 'libelle.bpm.expenses.impute' | texte }} {{ line.accountingDate | shortDate }}</p> }</details> }
         @if (reg.data()?.paymentTrace?.length) {
           <section class="bpm-card" aria-labelledby="payment-trace-title">
             <h2 id="payment-trace-title">{{ 'libelle.bpm.expenses.paiements-imputes-a-un-autre-cycle' | texte }}</h2>
             <p class="bpm-help">{{ 'aide.depenses.paiementsAilleurs' | texte }}</p>
             @for (line of reg.data()!.paymentTrace!; track line.id) {
-              <p><button type="button" class="bpm-link" (click)="ctx.setQuery(lineQuery(line))">{{ line.label }}</button> · {{ line.realizedCents | cents }} · payé / reçu le {{ line.realizedDate | shortDate }} · imputé le {{ line.accountingDate | shortDate }}</p>
+              <p><button type="button" class="bpm-link" (click)="ctx.setQuery(lineQuery(line))">{{ line.label }}</button> · {{ line.realizedCents | cents }} {{ 'libelle.bpm.expenses.paye-recu-le' | texte }} {{ line.realizedDate | shortDate }} {{ 'libelle.bpm.expenses.impute-le' | texte }} {{ line.accountingDate | shortDate }}</p>
             }
           </section>
         }
         <!-- Plafonds dépassés sur la période : signalés en rouge, jamais bloquants -->
         @if (overCaps().length) {
           <div class="expense-caps-alert" role="status">
-            <strong>{{ overCaps().length }} plafond{{ overCaps().length > 1 ? 's' : '' }} dépassé{{ overCaps().length > 1 ? 's' : '' }} sur la période :</strong>
+            <strong>{{ overCaps().length }} {{ 'libelle.bpm.expenses.plafond' | texte }}{{ overCaps().length > 1 ? 's' : '' }} {{ 'libelle.bpm.expenses.depasse' | texte }}{{ overCaps().length > 1 ? 's' : '' }} {{ 'libelle.bpm.expenses.sur-la-periode' | texte }}</strong>
             @for (o of overCaps(); track o.key) {
               <span class="expense-caps-item">{{ o.level }} « {{ o.label }} » <strong [bpmAmount]="o.overCents" bpmTone="danger">+{{ o.overCents | cents }}</strong></span>
             }
-            <a routerLink="/plafonds" [queryParams]="ctx.carry()">Ouvrir les plafonds →</a>
+            <a routerLink="/plafonds" [queryParams]="ctx.carry()">{{ 'libelle.bpm.expenses.ouvrir-les-plafonds' | texte }}</a>
           </div>
         }
 
         @if (!workspace()) {
         <details class="bm-calculation">
-          <summary>Date prévue ou date réelle ?</summary>
+          <summary>{{ 'libelle.bpm.expenses.date-prevue-ou-date-reelle' | texte }}</summary>
           <div class="record-details">
-            <p>Choisissez <strong>Les dates prévues</strong> pour préparer vos échéances, ou <strong>Les dates de règlement</strong> pour retrouver les montants réalisés du tableau de bord. Une charge prévue le 31 octobre et payée le 2 novembre figure en octobre dans la lecture des prévisions et en novembre dans celle des règlements.</p>
+            <p>{{ 'libelle.bpm.expenses.choisissez' | texte }} <strong>{{ 'libelle.bpm.expenses.les-dates-prevues' | texte }}</strong> {{ 'libelle.bpm.expenses.pour-preparer-vos-echeances-ou' | texte }} <strong>{{ 'libelle.bpm.expenses.les-dates-de-reglement' | texte }}</strong> {{ 'libelle.bpm.expenses.pour-retrouver-les-montants-realises-du' | texte }}</p>
             @if (reg.data(); as r) { <p class="bpm-help">{{ r.selection }}</p> }
           </div>
         </details>
@@ -262,19 +262,19 @@
         <!-- Lien profond vers une ligne absente des filtres -->
         @if (missing()) {
           <div class="expense-note" role="status">
-            <strong>L'échéance demandée ne figure pas dans cet intervalle ou dans ces filtres.</strong>
+            <strong>{{ 'libelle.bpm.expenses.l-echeance-demandee-ne-figure-pas-dans-c' | texte }}</strong>
             @if (missingLine.data(); as d) {
-              <p>« {{ d.line.label }} », prévue le {{ d.line.plannedDate | shortDate }} ({{ d.line.direction === 'income' ? 'entrée' : 'charge' }}, {{ d.line.statusLabel }}).
+              <p>« {{ d.line.label }} {{ 'libelle.bpm.expenses.prevue-le' | texte }} {{ d.line.plannedDate | shortDate }} ({{ d.line.direction === 'income' ? 'entrée' : 'charge' }}, {{ d.line.statusLabel }}).
                 @for (r of missingReasons(); track r) { <br />— {{ r }} }
               </p>
             } @else if (missingLine.error(); as e) {
               <p>{{ e.message }}</p>
             }
-            <p>Le détail reste ouvert ; vous pouvez réinitialiser les filtres ou changer de période :</p>
+            <p>{{ 'libelle.bpm.expenses.le-detail-reste-ouvert-vous-pouvez-reini' | texte }}</p>
             <div class="bpm-actions">
               <button type="button" class="btn btn-secondary" (click)="clearAll()">{{ showsLifeProjects ? 'Réinitialiser les filtres' : 'Réinitialiser filtres et recherche' }}</button>
               @if (missingLine.data(); as d) {
-                <button type="button" class="btn btn-secondary" (click)="showDate(d.line.plannedDate)">Lire la date prévue ({{ d.line.plannedDate | shortDate }})</button>
+                <button type="button" class="btn btn-secondary" (click)="showDate(d.line.plannedDate)">{{ 'libelle.bpm.expenses.lire-la-date-prevue' | texte }}{{ d.line.plannedDate | shortDate }})</button>
               }
             </div>
           </div>
@@ -296,14 +296,14 @@
                 <!-- Un seul bouton : « Tout déplier » (vert) tant qu'un groupe est replié, « Tout replier » (rouge) quand tous sont dépliés.
                      Les deux libellés occupent la même case : le bouton garde sa taille et sa place. -->
                 <button type="button" class="register-disclosures" [attr.data-state]="allOpen ? 'open' : 'closed'" (click)="expandAllGroups(!allOpen)">
-                  <span [attr.aria-hidden]="allOpen">Tout déplier</span>
-                  <span [attr.aria-hidden]="!allOpen">Tout replier</span>
+                  <span [attr.aria-hidden]="allOpen">{{ 'libelle.bpm.expenses.tout-deplier' | texte }}</span>
+                  <span [attr.aria-hidden]="!allOpen">{{ 'libelle.bpm.expenses.tout-replier' | texte }}</span>
                 </button>
               }
             }
           } @else {
-            @if (reg.data(); as r) { <strong>{{ r.totals.lineCount }} {{ dateBasis() === 'realized' ? 'règlement(s)' : 'échéance(s)' }} affiché(s) · {{ dateBasis() === 'realized' ? 'réglé' : 'prévu' }} {{ (dateBasis() === 'realized' ? r.totals.paidCents : r.totals.plannedCents) | cents }}</strong> }
-            <p class="expense-list-help">Les totaux suivent vos filtres et les dates {{ dateBasis() === 'realized' ? 'réelles de règlement' : 'prévues' }}. Dépliez un groupe pour voir ses lignes, puis ouvrez une ligne pour consulter son détail et les actions disponibles.</p>
+            @if (reg.data(); as r) { <strong>{{ r.totals.lineCount }} {{ dateBasis() === 'realized' ? 'règlement(s)' : 'échéance(s)' }} {{ 'libelle.bpm.expenses.affiche-s' | texte }} {{ dateBasis() === 'realized' ? 'réglé' : 'prévu' }} {{ (dateBasis() === 'realized' ? r.totals.paidCents : r.totals.plannedCents) | cents }}</strong> }
+            <p class="expense-list-help">{{ 'libelle.bpm.expenses.les-totaux-suivent-vos-filtres-et-les-da' | texte }} {{ dateBasis() === 'realized' ? 'réelles de règlement' : 'prévues' }}{{ 'libelle.bpm.expenses.depliez-un-groupe-pour-voir-ses-lignes-p' | texte }}</p>
           }
         </header>
         <bpm-state [loading]="reg.loading() && !reg.data()" [error]="reg.error()" (retry)="reg.reload()" [empty]="!!reg.data() && !reg.data()!.lines.length" [emptyText]="emptyText()">
@@ -326,7 +326,7 @@
                       {{ groupBy() === 'date' ? (g.label | shortDate) : g.label }}
                     }
                     @if (groupCap(g.key)?.paidOverCents; as over) {
-                      <small class="expense-cap-over">en dépassement de {{ over | cents }}</small>
+                      <small class="expense-cap-over">{{ 'libelle.bpm.expenses.en-depassement-de' | texte }} {{ over | cents }}</small>
                     }
                   </h2>
                   <p>{{ g.lineIds.length }} {{ g.lineIds.length === 1 ? 'échéance' : 'échéances' }}</p>
@@ -334,18 +334,18 @@
                 <!-- Plafond du poste : à droite, entre les montants et le total, pour garder la même hauteur de bande. -->
                 <div class="expense-center-cap">
                   @if (groupCap(g.key); as m) {
-                    <bpm-cap-gauge [measure]="m" label="Plafond du poste" />
+                    <bpm-cap-gauge [measure]="m" [label]="'libelle.commun.plafond-du-poste' | texte" />
                   }
                 </div>
                 <div class="expense-center-total">
                   @if (g.specialCents && !g.plannedCents) {
-                    <small>Charges spéciales · non comptées</small><strong [bpmAmount]="g.specialCents" bpmTone="info">{{ g.specialCents | cents }}</strong>
+                    <small>{{ 'libelle.bpm.expenses.charges-speciales-non-comptees' | texte }}</small><strong [bpmAmount]="g.specialCents" bpmTone="info">{{ g.specialCents | cents }}</strong>
                   } @else {
                     <small>{{ showsLifeProjects ? 'entrées − dépenses' : dateBasis() === 'realized' ? 'Bilan réglé · entrées − dépenses' : 'Bilan prévu · entrées − dépenses' }}</small>
                     <strong [bpmAmount]="summary.balanceCents">{{ summary.balanceCents | signedCents }}</strong>
                   }
                 </div>
-                <p class="expense-center-breakdown" aria-label="Résumé des mouvements">
+                <p class="expense-center-breakdown" [attr.aria-label]="'libelle.bpm.expenses.resume-des-mouvements' | texte">
                   @let received = summary.income.settledCents;
                   @let paid = summary.charge.settledCents;
                   @let noReceipt = showsLifeProjects && received === 0;
@@ -394,9 +394,9 @@
                     <a class="expense-charge-summary" [routerLink]="l.special && l.project ? ['/app/gestion-projet', l.project.coreProjectId] : []" [queryParams]="l.special ? null : lineQuery(l)" [queryParamsHandling]="l.special ? '' : 'merge'" [attr.aria-label]="(l.special ? 'Ouvrir le projet : ' : 'Ouvrir le détail : ') + l.label + ', ' + date(dateBasis() === 'realized' ? l.realizedDate : l.plannedDate)">
                       <span class="expense-date">
                         <small>{{ dateBasis() === 'realized' ? 'Date de règlement' : 'Date prévue' }}</small>{{ (dateBasis() === 'realized' ? l.realizedDate : l.plannedDate) | shortDate }}
-                        @if (dateBasis() === 'realized' && l.realizedDate !== l.plannedDate) { <small>Prévue le {{ l.plannedDate | shortDate }}</small> }
+                        @if (dateBasis() === 'realized' && l.realizedDate !== l.plannedDate) { <small>{{ 'libelle.bpm.expenses.prevue-le-2' | texte }} {{ l.plannedDate | shortDate }}</small> }
                         @if (dateBasis() === 'planned' && l.realizedDate && l.realizedDate !== l.plannedDate) { <small>{{ l.direction === 'income' ? 'Date de réception' : 'Date de paiement' }} · {{ l.realizedDate | shortDate }}</small> }
-                        @if (outsideWindow(l)) { <small class="chip">Réglé hors de cette période</small> }
+                        @if (outsideWindow(l)) { <small class="chip">{{ 'libelle.bpm.expenses.regle-hors-de-cette-periode' | texte }}</small> }
                       </span>
                       <span class="expense-main">
                         <strong>{{ l.label }}</strong>
@@ -409,23 +409,23 @@
                           } @else if (l.centerKnown) {
                             {{ l.costCenterLabel }}
                           } @else {
-                            <span class="chip warn">Poste à préciser</span>
+                            <span class="chip warn">{{ 'libelle.bpm.expenses.poste-a-preciser' | texte }}</span>
                           }
                           @if (l.cadence !== 'once') { · {{ l.cadenceLabel }} }
                           @if (l.taskTitle) { · {{ l.taskTitle }} }
                           @if (l.projectPosting === 'historical') {
-                            · Historique du projet
+                            {{ 'libelle.bpm.expenses.historique-du-projet' | texte }}
                           } @else if (l.projectPosting) {
                             · <span class="expense-posting">{{ l.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle' }}{{ l.projectPosting === 'planned' ? ' prévu' : '' }}</span>
-                            @if (l.accountingDate && l.accountingDate !== l.realizedDate) { · Imputé le {{ l.accountingDate | shortDate }} }
-                          } @else if (l.projectCharge) { · Projet de la vie, imputé au cycle }
+                            @if (l.accountingDate && l.accountingDate !== l.realizedDate) { {{ 'libelle.bpm.expenses.impute-le-2' | texte }} {{ l.accountingDate | shortDate }} }
+                          } @else if (l.projectCharge) { {{ 'libelle.bpm.expenses.projet-de-la-vie-impute-au-cycle' | texte }} }
                         </small>
                       </span>
                       <span class="expense-amount" [attr.data-flow]="l.direction === 'income' ? 'income' : 'expense'">
                         <strong [bpmAmount]="amountOf(l)" [bpmFlow]="l.direction">{{ amountOf(l) | cents }}</strong>
-                        @if (l.settled && l.realizedCents !== null && l.realizedCents !== l.plannedCents) { <small>Montant prévu · {{ l.plannedCents | cents }}</small> }
+                        @if (l.settled && l.realizedCents !== null && l.realizedCents !== l.plannedCents) { <small>{{ 'libelle.bpm.expenses.montant-prevu' | texte }} {{ l.plannedCents | cents }}</small> }
                       </span>
-                      <span class="expense-state" [attr.data-status]="l.status">{{ l.statusLabel }}@if (l.carriedFrom) { <small class="expense-carried" [title]="'Non validée dans un cycle clôturé (prévue le ' + (l.carriedFrom.date | shortDate) + ') : elle se revoit ici.'">· reportée</small> }</span>
+                      <span class="expense-state" [attr.data-status]="l.status">{{ l.statusLabel }}@if (l.carriedFrom) { <small class="expense-carried" [title]="'Non validée dans un cycle clôturé (prévue le ' + (l.carriedFrom.date | shortDate) + ') : elle se revoit ici.'">{{ 'libelle.bpm.expenses.reportee' | texte }}</small> }</span>
                       @if (showsLifeProjects) {
                         <span class="expense-detail-link" aria-hidden="true">{{ l.special && l.project ? 'Projet' : 'Détail' }}</span>
                       }

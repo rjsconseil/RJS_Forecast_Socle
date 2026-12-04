@@ -28,14 +28,14 @@ export function chiffresDesParametres(params: EffectiveParameter[] | null) {
   template: `
     <div class="astra-page astra-reglages-page">
       @let k = chiffres();
-      <section class="astra-kpis" aria-label="Chiffres des paramètres du site" [attr.aria-busy]="!params()">
+      <section class="astra-kpis" [attr.aria-label]="'libelle.astra.parametres.chiffres-des-parametres-du-site' | texte" [attr.aria-busy]="!params()">
         <div class="astra-kpi-group">
-          <div class="astra-kpi astra-kpi-main"><span>Paramètres</span><strong>{{ params() ? k.total : '—' }}</strong><small>en {{ k.familles }} familles</small></div>
+          <div class="astra-kpi astra-kpi-main"><span>{{ 'libelle.astra.parametres.parametres' | texte }}</span><strong>{{ params() ? k.total : '—' }}</strong><small>{{ 'libelle.commun.en' | texte }} {{ k.familles }} {{ 'libelle.astra.parametres.familles' | texte }}</small></div>
         </div>
         <div class="astra-kpi-group">
-          <div class="astra-kpi" [attr.data-state]="k.regles ? 'set' : null"><span>Réglés ici</span><strong>{{ params() ? k.regles : '—' }}</strong><small>Valeur choisie pour le site</small></div>
-          <div class="astra-kpi"><span>Valeur d’origine</span><strong>{{ params() ? k.origine : '—' }}</strong><small>Jamais modifiés</small></div>
-          <div class="astra-kpi"><span>Calendriers</span><strong>{{ params() ? k.calendriers : '—' }}</strong><small>Vue d’ouverture et éléments</small></div>
+          <div class="astra-kpi" [attr.data-state]="k.regles ? 'set' : null"><span>{{ 'libelle.commun.regles-ici' | texte }}</span><strong>{{ params() ? k.regles : '—' }}</strong><small>{{ 'libelle.astra.parametres.valeur-choisie-pour-le-site' | texte }}</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.parametres.valeur-dorigine' | texte }}</span><strong>{{ params() ? k.origine : '—' }}</strong><small>{{ 'libelle.astra.parametres.jamais-modifies' | texte }}</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.parametres.calendriers' | texte }}</span><strong>{{ params() ? k.calendriers : '—' }}</strong><small>{{ 'libelle.astra.parametres.vue-douverture-et-elements' | texte }}</small></div>
         </div>
       </section>
       <astra-parametres-du-site [intro]="false" (saved)="lire()" />
@@ -46,14 +46,14 @@ export function chiffresDesParametres(params: EffectiveParameter[] | null) {
       <section class="astra-mod" data-mod="focus" [attr.data-empty]="k.regles ? null : ''">
         <h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2>
         @if (k.regles) {
-          <p><b>{{ k.regles }} paramètre(s) réglé(s) ici :</b> {{ k.reglesLabels.join(', ') }}.</p>
+          <p><b>{{ k.regles }} {{ 'libelle.astra.parametres.parametre-s-regle-s-ici' | texte }}</b> {{ k.reglesLabels.join(', ') }}.</p>
         } @else {
-          <p>Tous les paramètres ont leur valeur d’origine.</p>
+          <p>{{ 'libelle.astra.parametres.tous-les-parametres-ont-leur-valeur-dori' | texte }}</p>
         }
       </section>
       <section class="astra-mod" data-mod="act">
         <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
-        <p>Chaque paramètre s’enregistre seul et peut reprendre sa valeur d’origine.</p>
+        <p>{{ 'libelle.astra.parametres.chaque-parametre-senregistre-seul-et-peu' | texte }}</p>
       </section>
     </ng-template>
   `,

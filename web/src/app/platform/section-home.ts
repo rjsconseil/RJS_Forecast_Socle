@@ -44,7 +44,7 @@ export interface SectionAlone {
     }
 
     @if (indicators().length) {
-      <ul class="section-home-indicators" aria-label="Indicateurs de la section">
+      <ul class="section-home-indicators" [attr.aria-label]="'libelle.site.section-home.indicateurs-de-la-section' | texte">
         @for (i of indicators(); track i.label) {
           <li [attr.data-tone]="i.tone ?? 'neutral'"><span>{{ i.label }}</span><b>{{ i.value }}</b>@if (i.note) {<small>{{ i.note }}</small>}</li>
         }
@@ -54,7 +54,7 @@ export interface SectionAlone {
     <ng-content />
 
     @if (showFlows()) {
-      <section class="section-home-flows" aria-label="Liens avec les autres sections">
+      <section class="section-home-flows" [attr.aria-label]="'libelle.site.section-home.liens-avec-les-autres-sections' | texte">
         <div>
           <h2>{{ 'libelle.site.section-home.ce-que-la-section-recoit' | texte }}</h2>
           <ul>@for (f of received(); track f.n) { <li><a [routerLink]="linkOf()(f.from)">{{ labelOf(f.from) }}</a> — {{ f.label }}<small>{{ f.detail }}</small></li> }</ul>
@@ -63,7 +63,7 @@ export interface SectionAlone {
           <h2>{{ 'libelle.site.section-home.ce-qu-elle-donne' | texte }}</h2>
           <ul>@for (f of given(); track f.n) { <li><a [routerLink]="linkOf()(f.to)">{{ labelOf(f.to) }}</a> — {{ f.label }}<small>{{ f.detail }}</small></li> }</ul>
         </div>
-        <p class="section-home-decides"><b>Seule à décider :</b> {{ s.decides }}</p>
+        <p class="section-home-decides"><b>{{ 'libelle.site.section-home.seule-a-decider' | texte }}</b> {{ s.decides }}</p>
       </section>
     }
   `,

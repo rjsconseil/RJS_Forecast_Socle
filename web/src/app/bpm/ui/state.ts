@@ -15,20 +15,20 @@ export function isCycleRefusal(e: ApiError | null | undefined): boolean {
  */
 @Component({
   selector: 'bpm-cycle-setup',
-  imports: [RouterLink],
+  imports: [TextePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './bpm-ui.scss',
   template: `
     @if (buttons()) {
       <span class="bpm-actions bpm-cycle-setup">
-        <a class="btn btn-primary" routerLink="/projet-de-vie">Fixer mon cycle</a>
-        <a class="btn btn-secondary" routerLink="/app/reglages/cycle">Régler seulement le cycle</a>
+        <a class="btn btn-primary" routerLink="/projet-de-vie">{{ 'libelle.commun.fixer-mon-cycle' | texte }}</a>
+        <a class="btn btn-secondary" routerLink="/app/reglages/cycle">{{ 'libelle.bpm.state.regler-seulement-le-cycle' | texte }}</a>
       </span>
     } @else {
       <span class="bpm-cycle-setup">
-        <a class="bm-action-link" routerLink="/projet-de-vie">Fixer mon cycle →</a>
+        <a class="bm-action-link" routerLink="/projet-de-vie">{{ 'libelle.bpm.state.fixer-mon-cycle' | texte }}</a>
         <span aria-hidden="true"> · </span>
-        <a class="bm-action-link" routerLink="/app/reglages/cycle">Régler seulement le cycle</a>
+        <a class="bm-action-link" routerLink="/app/reglages/cycle">{{ 'libelle.bpm.state.regler-seulement-le-cycle' | texte }}</a>
       </span>
     }
   `,
@@ -53,8 +53,7 @@ export class BpmCycleSetup {
         <!-- Règle, pas panne : sans cycle, aucune période n'existe à lire ; réessayer ne changerait rien. -->
         <div class="bm-empty bpm-state-empty bpm-state-cycle" role="status">
           <p>
-            <strong>Cycle à configurer.</strong> Les chiffres d'une période sont inconnus tant que le cycle du Budget du projet
-            de vie n'a pas de date de début : ils ne valent pas zéro.
+            <strong>{{ 'libelle.bpm.state.cycle-a-configurer' | texte }}</strong> {{ 'libelle.bpm.state.les-chiffres-d-une-periode-sont-inconnus' | texte }}
           </p>
           <bpm-cycle-setup [buttons]="true" />
         </div>
@@ -62,7 +61,7 @@ export class BpmCycleSetup {
       <div class="bpm-error bpm-state-error" role="alert">
         <p>{{ e.message }}</p>
         @if (e.body.details?.['field']) {
-          <p><small>Champ concerné : {{ e.body.details['field'] }}</small></p>
+          <p><small>{{ 'libelle.bpm.state.champ-concerne' | texte }} {{ e.body.details['field'] }}</small></p>
         }
         <div class="bpm-actions">
           <button type="button" class="btn btn-secondary" (click)="retry.emit()">{{ 'libelle.commun.reessayer' | texte }}</button>

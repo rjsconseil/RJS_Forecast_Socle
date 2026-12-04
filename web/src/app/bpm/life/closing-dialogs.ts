@@ -28,13 +28,13 @@ const DIALOG_STYLES = ['../ref-styles/bpm-context.scss', '../ref-styles/bpm-page
         <bpm-state [loading]="read.loading() && !read.data()" [error]="read.error()" (retry)="read.reload()" />
         @if (error(); as e) { <p class="bpm-error" role="alert">{{ e }}</p> }
         @if (read.data(); as d) {
-          <header><small>Décision de financement · projet « {{ point().project?.name }} »</small></header>
+          <header><small>{{ 'libelle.bpm.closing-dialogs.decision-de-financement-projet' | texte }} {{ point().project?.name }} »</small></header>
           @if (overrun(); as o) {
             <bpm-overrun-request [overrun]="o" [busy]="busy()" (decide)="decideOverrun(o, $event)" />
           } @else if (request(); as r) {
             <bpm-task-requests [requests]="[r]" [funded]="!!d.budget?.regime" [busy]="busy()" (decide)="decideRequest($event)" />
           } @else {
-            <p class="bld-saved" role="status">Cette décision n’est plus en attente : elle a déjà été prise.</p>
+            <p class="bld-saved" role="status">{{ 'libelle.bpm.closing-dialogs.cette-decision-nest-plus-en-attente-elle' | texte }}</p>
           }
           <p class="bpm-help">{{ 'aide.cloture.decision' | texte }}</p>
         }
@@ -87,7 +87,7 @@ export class BpmClosingDecision {
  */
 @Component({
   selector: 'bpm-closing-cap',
-  imports: [BpmModal, BpmState, BpmCapDialog],
+  imports: [TextePipe, BpmModal, BpmState, BpmCapDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: DIALOG_STYLES,
   template: `
@@ -95,7 +95,7 @@ export class BpmClosingDecision {
       <bpm-cap-dialog [centers]="centers()" [initialRef]="refs()[0] ?? null" [choose]="centers().length > 1" [revision]="v.lifeBudget.revision" [levels]="v.levels"
         [periodLabel]="v.context.period?.label ?? 'ce cycle'" (closed)="closed.emit()" (saved)="saved.emit($event)" />
     } @else {
-      <bpm-modal [open]="true" [headed]="true" title="Plafond du poste" (closed)="closed.emit()">
+      <bpm-modal [open]="true" [headed]="true" [title]="'libelle.commun.plafond-du-poste' | texte" (closed)="closed.emit()">
         <div class="bpm-guide"><bpm-state [loading]="read.loading()" [error]="read.error()" (retry)="read.reload()" /></div>
       </bpm-modal>
     }

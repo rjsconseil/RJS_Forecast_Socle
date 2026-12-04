@@ -31,12 +31,11 @@ export function controleFiltre(c: ControleEcrans | null, recherche: string) {
   imports: [TextePipe, PercentPipe],
   template: `
     @let f = filtre();
-    <h3 class="astra-param-famille" id="dictionnaire-des-champs">Dictionnaire des champs ({{ f.champs.length }})</h3>
-    <p class="astra-controle-lead">Chaque chiffre que le site affiche tel quel, avec son nom et sa source, retrouvée dans le code : un calcul de base
-      du registre, un calcul du serveur (le fichier et la ligne qui le font), une saisie, ou une valeur de l’écran qui reprend un chiffre déjà nommé.</p>
+    <h3 class="astra-param-famille" id="dictionnaire-des-champs">{{ 'libelle.astra.controle-ecrans.dictionnaire-des-champs' | texte }}{{ f.champs.length }})</h3>
+    <p class="astra-controle-lead">{{ 'libelle.astra.controle-ecrans.chaque-chiffre-que-le-site-affiche-tel-q' | texte }}</p>
     @if (f.champs.length) {
       <div class="astra-historique-scroll">
-        <table class="astra-historique-table astra-controle-table" aria-label="Dictionnaire des champs">
+        <table class="astra-historique-table astra-controle-table" [attr.aria-label]="'libelle.astra.controle-ecrans.dictionnaire-des-champs-2' | texte">
           <thead><tr><th scope="col">{{ 'libelle.astra.controle-ecrans.nom' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.source' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.affiche' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.ecrans' | texte }}</th></tr></thead>
           <tbody>
             @for (c of f.champs; track c.champ) {
@@ -48,23 +47,23 @@ export function controleFiltre(c: ControleEcrans | null, recherche: string) {
                       <button type="submit" class="btn btn-secondary" [disabled]="occupe()">{{ 'libelle.astra.controle-ecrans.renommer' | texte }}</button>
                     </form>
                   } @else { <strong>{{ c.nom ?? 'Sans nom' }}</strong> }
-                  <small><code>{{ c.champ }}</code>@if (c.nomDOrigine && nomDe(c) !== c.nomDOrigine) { · nom d’origine « {{ c.nomDOrigine }} » }</small>
+                  <small><code>{{ c.champ }}</code>@if (c.nomDOrigine && nomDe(c) !== c.nomDOrigine) { {{ 'libelle.astra.controle-ecrans.nom-dorigine' | texte }} {{ c.nomDOrigine }} » }</small>
                   @if (erreur()?.champ === c.champ) { <small class="astra-calcul-error" role="alert">{{ erreur()?.texte }}</small> }
                 </td>
                 <td>
                   <span class="astra-champ-nature" [attr.data-nature]="c.nature">{{ c.natureLabel }}</span>
-                  @if (c.calculs.length) { <small>Reprend {{ c.calculs.join(', ') }}</small> }
+                  @if (c.calculs.length) { <small>{{ 'libelle.astra.controle-ecrans.reprend' | texte }} {{ c.calculs.join(', ') }}</small> }
                   @if (c.definitions.length) {
-                    <details class="astra-controle-details"><summary>{{ c.definitions.length }} ligne(s) de code</summary>
+                    <details class="astra-controle-details"><summary>{{ c.definitions.length }} {{ 'libelle.astra.controle-ecrans.ligne-s-de-code' | texte }}</summary>
                       <ul>@for (d of c.definitions; track $index) { <li><code>{{ d.expression }}</code><small>{{ d.fichier }}:{{ d.ligne }}</small></li> }</ul>
                     </details>
                   }
                 </td>
-                <td>{{ c.occurrences }} fois</td>
+                <td>{{ c.occurrences }} {{ 'libelle.astra.controle-ecrans.fois' | texte }}</td>
                 <td>
                   @if (c.ecrans.length === 1) { {{ nom(c.ecrans[0]) }} }
                   @else {
-                    <details class="astra-controle-details"><summary>{{ c.ecrans.length }} écrans</summary>
+                    <details class="astra-controle-details"><summary>{{ c.ecrans.length }} {{ 'libelle.astra.controle-ecrans.ecrans-2' | texte }}</summary>
                       <ul>@for (e of c.ecrans; track e) { <li>{{ nom(e) }}</li> }</ul>
                     </details>
                   }
@@ -74,27 +73,26 @@ export function controleFiltre(c: ControleEcrans | null, recherche: string) {
           </tbody>
         </table>
       </div>
-    } @else { <p class="muted">Aucun champ ne correspond à ta recherche.</p> }
+    } @else { <p class="muted">{{ 'libelle.astra.controle-ecrans.aucun-champ-ne-correspond-a-ta-recherche' | texte }}</p> }
 
-    <h3 class="astra-param-famille" id="controle-ecrans">Contrôle des écrans ({{ f.ecrans.length }})</h3>
-    <p class="astra-controle-lead">Un écran est conforme quand il affiche ses chiffres tels que le serveur ou le registre les donne, sans les calculer lui-même.
-      Les écrans qui calculent viennent en premier, avec chaque calcul repéré.</p>
+    <h3 class="astra-param-famille" id="controle-ecrans">{{ 'libelle.astra.controle-ecrans.controle-des-ecrans' | texte }}{{ f.ecrans.length }})</h3>
+    <p class="astra-controle-lead">{{ 'libelle.astra.controle-ecrans.un-ecran-est-conforme-quand-il-affiche-s' | texte }}</p>
     @if (f.ecrans.length) {
       <div class="astra-historique-scroll">
-        <table class="astra-historique-table astra-controle-table" aria-label="Contrôle des écrans">
+        <table class="astra-historique-table astra-controle-table" [attr.aria-label]="'libelle.astra.controle-ecrans.controle-des-ecrans-2' | texte">
           <thead><tr><th scope="col">{{ 'libelle.astra.controle-ecrans.ecran' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.chiffres' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.registre' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.tels-quels' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.a-lecran' | texte }}</th><th scope="col">{{ 'libelle.astra.controle-ecrans.conformite' | texte }}</th></tr></thead>
           <tbody>
             @for (e of f.ecrans; track e.composant) {
               <tr [attr.data-state]="e.calculs ? 'warning' : null">
                 <td>{{ nomEcran(e) }}<small>{{ e.composant }} · {{ e.fichier }}</small>
-                  @if (e.sansFormat) { <small>{{ e.sansFormat }} chiffre(s) sans format du site : {{ e.detailSansFormat.join(', ') }}</small> }
+                  @if (e.sansFormat) { <small>{{ e.sansFormat }} {{ 'libelle.astra.controle-ecrans.chiffre-s-sans-format-du-site' | texte }} {{ e.detailSansFormat.join(', ') }}</small> }
                 </td>
                 <td>{{ e.affichages }}</td>
                 <td>{{ e.registre }}</td>
                 <td>{{ e.bruts }}</td>
                 <td>
                   @if (e.calculs) {
-                    <details class="astra-controle-details"><summary>{{ e.calculs }} calcul(s)</summary>
+                    <details class="astra-controle-details"><summary>{{ e.calculs }} {{ 'libelle.astra.controle-ecrans.calcul-s' | texte }}</summary>
                       <ul>@for (d of e.detailCalculs; track $index) { <li><code>{{ d.expression }}</code><small>{{ d.raison }}</small></li> }</ul>
                     </details>
                   } @else { 0 }
@@ -105,7 +103,7 @@ export function controleFiltre(c: ControleEcrans | null, recherche: string) {
           </tbody>
         </table>
       </div>
-    } @else { <p class="muted">Aucun écran ne correspond à ta recherche.</p> }
+    } @else { <p class="muted">{{ 'libelle.astra.controle-ecrans.aucun-ecran-ne-correspond-a-ta-recherche' | texte }}</p> }
   `,
 })
 export class ReglagesControleEcrans {

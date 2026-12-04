@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { TextePipe } from '../core/textes';
 
 /**
  * L'utilisateur connecté, toujours visible (gabarit source `utilisateurs/account-chip`) : en haut à droite
@@ -7,19 +8,19 @@ import { RouterLink } from '@angular/router';
  */
 @Component({
   selector: 'rjs-account-chip',
-  imports: [RouterLink],
+  imports: [TextePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './account-chip.component.scss',
   template: `
-    <a class="account-chip" [attr.data-variant]="variant()" routerLink="/utilisateurs" [attr.aria-label]="ariaLabel()" title="Changer d’utilisateur">
+    <a class="account-chip" [attr.data-variant]="variant()" routerLink="/utilisateurs" [attr.aria-label]="ariaLabel()" [title]="'libelle.site.account-chip.changer-dutilisateur' | texte">
       <span class="account-chip-mark" aria-hidden="true">{{ initial() }}</span>
       <span class="account-chip-text">
         @if (label()) {
           <strong>{{ label() }}</strong>
-          <small>{{ typeLabel() ? typeLabel() + ' · ' : '' }}Changer d’utilisateur</small>
+          <small>{{ typeLabel() ? typeLabel() + ' · ' : '' }}{{ 'libelle.site.account-chip.changer-dutilisateur' | texte }}</small>
         } @else {
-          <strong>Choisir un utilisateur</strong>
-          <small>Changer d’utilisateur</small>
+          <strong>{{ 'libelle.site.account-chip.choisir-un-utilisateur' | texte }}</strong>
+          <small>{{ 'libelle.site.account-chip.changer-dutilisateur' | texte }}</small>
         }
       </span>
     </a>

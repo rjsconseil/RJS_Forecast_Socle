@@ -304,7 +304,7 @@ export class Journey {
           [title]="'Revenir au début du parcours' + (navigation.first() ? ' : ' + stepLabel(navigation.first()) : '')"
           [attr.aria-label]="'Revenir au début du parcours' + (navigation.first() ? ' : ' + stepLabel(navigation.first()) : '')"
         >
-          <span aria-hidden="true">⇤</span><span class="nav-edge-text">Début</span>
+          <span aria-hidden="true">⇤</span><span class="nav-edge-text">{{ 'libelle.commun.debut' | texte }}</span>
         </button>
       }
       <button
@@ -316,7 +316,7 @@ export class Journey {
       >
         <span aria-hidden="true">←</span
         ><span
-          >Retour<span class="nav-destination">
+          >{{ 'libelle.commun.retour' | texte }}<span class="nav-destination">
             · {{ stepLabel(navigation.previous()) ?? 'Début du parcours' }}</span
           ></span
         >
@@ -342,10 +342,10 @@ export class Journey {
           </summary>
           @if (opened()) {
             <div class="nav-trail-panel">
-              <p class="nav-trail-title">Mon parcours <small>· {{ navigation.visits().length }} {{ navigation.visits().length > 1 ? 'étapes gardées' : 'étape gardée' }}, du début au point d’arrêt</small></p>
+              <p class="nav-trail-title">{{ 'libelle.site.journey.mon-parcours' | texte }} <small>· {{ navigation.visits().length }} {{ navigation.visits().length > 1 ? 'étapes gardées' : 'étape gardée' }}{{ 'libelle.site.journey.du-debut-au-point-darret' | texte }}</small></p>
               <div class="nav-trail-edges">
-                <button type="button" (click)="go(0)" [disabled]="navigation.atStart() || navigation.pendingNavigation()"><span aria-hidden="true">⇤</span> Revenir au début</button>
-                <button type="button" (click)="go(navigation.visits().length - 1)" [disabled]="navigation.atEnd() || navigation.pendingNavigation()">Reprendre au point d’arrêt <span aria-hidden="true">⇥</span></button>
+                <button type="button" (click)="go(0)" [disabled]="navigation.atStart() || navigation.pendingNavigation()"><span aria-hidden="true">⇤</span> {{ 'libelle.site.journey.revenir-au-debut' | texte }}</button>
+                <button type="button" (click)="go(navigation.visits().length - 1)" [disabled]="navigation.atEnd() || navigation.pendingNavigation()">{{ 'libelle.site.journey.reprendre-au-point-darret' | texte }} <span aria-hidden="true">⇥</span></button>
               </div>
               <!-- Le parcours se lit comme le menu : zone et section en tête, pages puis détails en retrait. -->
               <ol class="nav-trail-list">
@@ -368,11 +368,11 @@ export class Journey {
                             <span class="nav-trail-index">{{ step.index + 1 }}</span>
                             <span class="nav-trail-label">{{ step.visit.label }}</span>
                             @if (step.index === navigation.cursor()) {
-                              <span class="nav-trail-tag">Vous êtes ici</span>
+                              <span class="nav-trail-tag">{{ 'libelle.site.journey.vous-etes-ici' | texte }}</span>
                             } @else if (step.index === navigation.visits().length - 1) {
-                              <span class="nav-trail-tag">Point d’arrêt</span>
+                              <span class="nav-trail-tag">{{ 'libelle.site.journey.point-darret' | texte }}</span>
                             } @else if (step.index === 0) {
-                              <span class="nav-trail-tag is-quiet">Début</span>
+                              <span class="nav-trail-tag is-quiet">{{ 'libelle.commun.debut' | texte }}</span>
                             }
                           </button>
                         </li>
@@ -395,7 +395,7 @@ export class Journey {
         [title]="stepLabel(navigation.next()) ?? 'Aucune étape suivante visitée'"
       >
         <span
-          >Suivant<span class="nav-destination"> · {{ stepLabel(navigation.next()) ?? '' }}</span></span
+          >{{ 'libelle.site.journey.suivant' | texte }}<span class="nav-destination"> · {{ stepLabel(navigation.next()) ?? '' }}</span></span
         ><span aria-hidden="true">→</span>
       </button>
       @if (!compact()) {
@@ -407,7 +407,7 @@ export class Journey {
           [title]="'Reprendre là où vous vous étiez arrêté' + (navigation.last() ? ' : ' + stepLabel(navigation.last()) : '')"
           [attr.aria-label]="'Reprendre là où vous vous étiez arrêté' + (navigation.last() ? ' : ' + stepLabel(navigation.last()) : '')"
         >
-          <span class="nav-edge-text">Reprendre</span><span aria-hidden="true">⇥</span>
+          <span class="nav-edge-text">{{ 'libelle.site.journey.reprendre' | texte }}</span><span aria-hidden="true">⇥</span>
         </button>
       }
     </nav>
@@ -417,7 +417,7 @@ export class Journey {
         }}<button
           type="button"
           (click)="navigation.notice.set(null)"
-          aria-label="Masquer la confirmation"
+          [attr.aria-label]="'libelle.site.journey.masquer-la-confirmation' | texte"
         >
           {{ 'libelle.commun.x' | texte }}
         </button>

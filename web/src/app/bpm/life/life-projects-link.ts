@@ -5,6 +5,7 @@ import { BpmApi } from '../data/bpm-api.service';
 import { CentsPipe, SignedCentsPipe, PercentPipe } from '../../core/format';
 import { bpmLoader } from '../ui';
 import { FigureLabelPipe } from '../../core/figure-labels';
+import { TextePipe } from '../../core/textes';
 
 /** La page de « Mon projet de vie » qui affiche le lien. */
 export type LifeLinkContext = 'cycle' | 'pilotage' | 'patrimoine' | 'postes';
@@ -17,41 +18,41 @@ export type LifeLinkContext = 'cycle' | 'pilotage' | 'patrimoine' | 'postes';
  */
 @Component({
   selector: 'bpm-life-projects-link',
-  imports: [FigureLabelPipe, BpmAmount, BpmRouterLink, CentsPipe, SignedCentsPipe, PercentPipe],
+  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmRouterLink, CentsPipe, SignedCentsPipe, PercentPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (overview.data(); as o) {
       <section class="lpl" data-bpm-tone="nav-petrol" aria-labelledby="lpl-title">
         <header class="lpl-head">
           <div>
-            <p class="lpl-kick">Le projet de vie et ses projets de la vie</p>
+            <p class="lpl-kick">{{ 'libelle.bpm.life-projects-link.le-projet-de-vie-et-ses-projets-de-la-vi' | texte }}</p>
             <h2 id="lpl-title">{{ title() }}</h2>
           </div>
-          <a class="btn btn-secondary small" routerLink="/projet-de-vie/projets">Ouvrir les projets au quotidien</a>
+          <a class="btn btn-secondary small" routerLink="/projet-de-vie/projets">{{ 'libelle.bpm.life-projects-link.ouvrir-les-projets-au-quotidien' | texte }}</a>
         </header>
 
         <!-- La chaîne : du projet de vie aux tâches, puis retour au cycle. -->
         <ol class="lpl-chain">
-          <li><small>Le projet de vie attribue</small><strong [bpmAmount]="o.life.allocatedCents" bpmTone="info">{{ o.life.allocatedCents | cents }}</strong><span>à {{ o.life.fundedCount }} / {{ o.life.projectCount }} projet(s)</span></li>
-          <li><small>Les projets répartissent</small><strong [bpmAmount]="o.life.sharesCents" bpmTone="info">{{ o.life.sharesCents | cents }}</strong><span>en parts de tâches · {{ o.life.availableCents | cents }} à répartir</span></li>
-          <li><small>Les tâches règlent{{ periodLabel() ? ' · ' + periodLabel() : '' }}</small><strong [bpmAmount]="projectsPaidCents()" bpmFlow="expense">{{ projectsPaidCents() | cents }}</strong><span>comptés au cycle@if (withdrawnCents()) { · {{ withdrawnCents() | cents }} prélevés sur le patrimoine }</span></li>
+          <li><small>{{ 'libelle.bpm.life-projects-link.le-projet-de-vie-attribue' | texte }}</small><strong [bpmAmount]="o.life.allocatedCents" bpmTone="info">{{ o.life.allocatedCents | cents }}</strong><span>{{ 'libelle.commun.a' | texte }} {{ o.life.fundedCount }} / {{ o.life.projectCount }} {{ 'libelle.commun.projet-s' | texte }}</span></li>
+          <li><small>{{ 'libelle.bpm.life-projects-link.les-projets-repartissent' | texte }}</small><strong [bpmAmount]="o.life.sharesCents" bpmTone="info">{{ o.life.sharesCents | cents }}</strong><span>{{ 'libelle.bpm.life-projects-link.en-parts-de-taches' | texte }} {{ o.life.availableCents | cents }} {{ 'libelle.bpm.life-projects-link.a-repartir' | texte }}</span></li>
+          <li><small>{{ 'libelle.bpm.life-projects-link.les-taches-reglent' | texte }}{{ periodLabel() ? ' · ' + periodLabel() : '' }}</small><strong [bpmAmount]="projectsPaidCents()" bpmFlow="expense">{{ projectsPaidCents() | cents }}</strong><span>{{ 'libelle.bpm.life-projects-link.comptes-au-cycle' | texte }}@if (withdrawnCents()) { · {{ withdrawnCents() | cents }} {{ 'libelle.bpm.life-projects-link.preleves-sur-le-patrimoine' | texte }} }</span></li>
           <li class="lpl-here">
             @switch (context()) {
               @case ('cycle') {
-                <small>Dans le dépensé du cycle</small><strong>{{ projectsSharePct() | pct }}</strong>
-                <span>Sans les projets, le résultat serait {{ resultWithoutProjects() | signedCents }}</span>
+                <small>{{ 'libelle.bpm.life-projects-link.dans-le-depense-du-cycle' | texte }}</small><strong>{{ projectsSharePct() | pct }}</strong>
+                <span>{{ 'libelle.bpm.life-projects-link.sans-les-projets-le-resultat-serait' | texte }} {{ resultWithoutProjects() | signedCents }}</span>
               }
               @case ('pilotage') {
-                <small>À décider pour les projets</small><strong>{{ o.life.taskRequests.length + o.life.pendingRequests.length }}</strong>
-                <span>demande(s) · {{ o.life.projectCount - o.life.fundedCount }} projet(s) sans enveloppe · {{ o.life.deficitCount }} en dépassement</span>
+                <small>{{ 'libelle.bpm.life-projects-link.a-decider-pour-les-projets' | texte }}</small><strong>{{ o.life.taskRequests.length + o.life.pendingRequests.length }}</strong>
+                <span>{{ 'libelle.bpm.life-projects-link.demande-s' | texte }} {{ o.life.projectCount - o.life.fundedCount }} {{ 'libelle.bpm.life-projects-link.projet-s-sans-enveloppe' | texte }} {{ o.life.deficitCount }} {{ 'libelle.bpm.life-projects-link.en-depassement' | texte }}</span>
               }
               @case ('patrimoine') {
                 <small>{{ 'champ.projectsRetainedCents' | chiffre }}</small><strong [bpmAmount]="bilans.data()?.totals?.projectsRetainedCents ?? 0" bpmFlow="expense">{{ bilans.data()?.totals?.projectsRetainedCents ?? 0 | cents }}</strong>
-                <span>{{ (bilans.data()?.totals?.projectsClosedCents ?? 0) | cents }} retenus par les cycles clos · {{ (bilans.data()?.totals?.withdrawnCents ?? 0) | cents }} prélevés hors cycle · {{ o.life.remainingCents | cents }} encore à dépenser</span>
+                <span>{{ (bilans.data()?.totals?.projectsClosedCents ?? 0) | cents }} {{ 'libelle.bpm.life-projects-link.retenus-par-les-cycles-clos' | texte }} {{ (bilans.data()?.totals?.withdrawnCents ?? 0) | cents }} {{ 'libelle.bpm.life-projects-link.preleves-hors-cycle' | texte }} {{ o.life.remainingCents | cents }} {{ 'libelle.bpm.life-projects-link.encore-a-depenser' | texte }}</span>
               }
               @case ('postes') {
-                <small>Dans vos postes ce cycle</small><strong [bpmAmount]="projectsPaidCents()" bpmFlow="expense">{{ projectsPaidCents() | cents }}</strong>
-                <span>comptés dans les plafonds des postes où ils sont réglés</span>
+                <small>{{ 'libelle.bpm.life-projects-link.dans-vos-postes-ce-cycle' | texte }}</small><strong [bpmAmount]="projectsPaidCents()" bpmFlow="expense">{{ projectsPaidCents() | cents }}</strong>
+                <span>{{ 'libelle.bpm.life-projects-link.comptes-dans-les-plafonds-des-postes-ou' | texte }}</span>
               }
             }
           </li>
@@ -60,16 +61,16 @@ export type LifeLinkContext = 'cycle' | 'pilotage' | 'patrimoine' | 'postes';
         <p class="lpl-note">{{ note() }}</p>
 
         @if (context() === 'postes' && bilan.data()?.bilan?.projectCenters?.length) {
-          <ul class="lpl-list" aria-label="Dépenses des projets par poste">
+          <ul class="lpl-list" [attr.aria-label]="'libelle.bpm.life-projects-link.depenses-des-projets-par-poste' | texte">
             @for (c of bilan.data()!.bilan.projectCenters!; track c.ref) {
               <li><span>{{ c.label }}<small>{{ c.projects.join(' · ') }}</small></span><strong [bpmAmount]="c.paidCents" bpmFlow="expense">{{ c.paidCents | cents }}</strong></li>
             }
           </ul>
         } @else if (projects().length) {
-          <ul class="lpl-list" aria-label="Projets de la vie financés">
+          <ul class="lpl-list" [attr.aria-label]="'libelle.bpm.life-projects-link.projets-de-la-vie-finances' | texte">
             @for (p of projects(); track p.id) {
               <li>
-                <a [routerLink]="['/app/gestion-projet', p.id, 'budget']">{{ p.title }}@if (p.source === 'patrimoine') { <em class="lpl-source">patrimoine</em> }<small>{{ p.cyclePaid ? (p.cyclePaid | cents) + ' réglés ce cycle · ' : '' }}{{ p.paid | cents }} sur {{ p.envelope | cents }}</small></a>
+                <a [routerLink]="['/app/gestion-projet', p.id, 'budget']">{{ p.title }}@if (p.source === 'patrimoine') { <em class="lpl-source">{{ 'libelle.bpm.life-projects-link.patrimoine' | texte }}</em> }<small>{{ p.cyclePaid ? (p.cyclePaid | cents) + ' réglés ce cycle · ' : '' }}{{ p.paid | cents }} {{ 'libelle.commun.sur' | texte }} {{ p.envelope | cents }}</small></a>
                 <span class="lpl-bar" role="img" [attr.aria-label]="p.pct + ' % de l’enveloppe réglée'"><span [style.width.%]="p.pct" [class.is-over]="p.pct >= 100"></span></span>
               </li>
             }

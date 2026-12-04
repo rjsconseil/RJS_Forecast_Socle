@@ -2,15 +2,29 @@
 // (api/src/socle/textes-du-site.json, pipe `texte`), réglables dans Réglages › Vocabulaire. Plafond 0.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { plafond, releveTextes, verifier } from '../../scripts/controle-textes.mjs';
+import { plafond, releveTextes, textesDuGabarit, verifier } from '../../scripts/controle-textes.mjs';
 import { TEXTES_ORIGINE } from '../src/socle/textes.mjs';
 import fs from 'node:fs';
 
-test('contrôle des textes : aucun texte d’aide ni libellé (bouton, titre, colonne) écrit dans un écran du grand noyau', () => {
+test('contrôle des textes : aucun texte visible écrit dans un écran du grand noyau, quelle que soit sa balise', () => {
   const releve = releveTextes();
   assert.ok(releve.length <= plafond(), releve.map((r) => `${r.fichier}:${r.ligne}`).join(', '));
   assert.deepEqual(verifier(releve), []);
   assert.match(verifier([...releve, ...Array.from({ length: plafond() + 1 - releve.length }, () => ({}))])[0], /plus que le plafond/);
+});
+
+test('contrôle des textes : relève tout texte visible d’un gabarit, et seulement lui', () => {
+  const textes = (g) => textesDuGabarit(g).map(([, t]) => t);
+  // Texte de n'importe quelle balise, morceaux autour d'une valeur, attributs visibles, textes passés à un composant.
+  assert.deepEqual(textes('<label>Montant <input placeholder="En euros"></label>'), ['Montant', 'placeholder="En euros"']);
+  assert.deepEqual(textes('<p>Total : {{ total() }} € pour {{ n }} postes</p>'), ['Total :', '€ pour', 'postes']);
+  assert.deepEqual(textes('<td><span title="Détail">x</span></td>'), ['title="Détail"', 'x']);
+  assert.deepEqual(textes('<bpm-page title="Clôture" pageClass="a b"></bpm-page>'), ['title="Clôture"']);
+  assert.deepEqual(textes('@if (a() && (b || c())) {<option>Oui</option>} @else {Non}'), ['Oui', 'Non']);
+  // Ni le code, ni les blocs, ni les valeurs, ni les textes déjà au catalogue, ni les balises techniques.
+  assert.deepEqual(textes("@for (x of xs(); track x.id) {{{ 'libelle.commun.ok' | texte }}} @let y = z;"), []);
+  assert.deepEqual(textes('<code>calcul.budget</code><svg><text>Axe</text></svg><!-- note --> &nbsp;€ · 12 %'), []);
+  assert.deepEqual(textes(`<button [attr.aria-label]="'libelle.commun.x' | texte" class="btn primary">{{ 'libelle.commun.x' | texte }}</button>`), []);
 });
 
 test('textes d’aide : chaque clé employée par un écran est déclarée, et chaque texte d’aide ou libellé déclaré est employé', () => {

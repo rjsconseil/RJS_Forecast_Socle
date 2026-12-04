@@ -48,9 +48,9 @@ import { TextePipe } from '../../core/textes';
       <div class="astra-titlebar-head">
         <div class="astra-titlebar-title"><h1>{{ p.label }}</h1><p>{{ p.lead }}</p></div>
         <div class="astra-tools">
-          <span class="astra-reglage-mark"><span data-astra-icon="reglages" aria-hidden="true"></span>Site entier</span>
-          <button type="button" class="astra-tools-jump" (click)="showTools()" aria-controls="astra-workspace-tools" aria-label="Filtres et outils de la page" title="Filtres et outils de la page">
-            <span data-astra-icon="reglages" aria-hidden="true"></span><span>Outils</span>
+          <span class="astra-reglage-mark"><span data-astra-icon="reglages" aria-hidden="true"></span>{{ 'libelle.astra.reglages-cadre.site-entier' | texte }}</span>
+          <button type="button" class="astra-tools-jump" (click)="showTools()" aria-controls="astra-workspace-tools" [attr.aria-label]="'libelle.astra.reglages-cadre.filtres-et-outils-de-la-page' | texte" [title]="'libelle.astra.reglages-cadre.filtres-et-outils-de-la-page' | texte">
+            <span data-astra-icon="reglages" aria-hidden="true"></span><span>{{ 'libelle.astra.reglages-cadre.outils' | texte }}</span>
           </button>
         </div>
       </div>
@@ -69,7 +69,7 @@ import { TextePipe } from '../../core/textes';
     <div class="astra-body">
       <div class="astra-screen">
         @if (lectureSeule()) {
-          <p class="astra-reglages-lecture-note" role="note">Lecture seule : tu peux voir ces réglages, pas les modifier. Un administrateur règle les droits dans Réglages › Droits.</p>
+          <p class="astra-reglages-lecture-note" role="note">{{ 'libelle.astra.reglages-cadre.lecture-seule-tu-peux-voir-ces-reglages' | texte }}</p>
         }
         <fieldset class="astra-reglages-lecture" [disabled]="lectureSeule()">
           <legend class="astra-visually-hidden">{{ p.label }}</legend>
@@ -83,14 +83,14 @@ import { TextePipe } from '../../core/textes';
           }
         </fieldset>
       </div>
-      <aside #toolsRail id="astra-workspace-tools" class="astra-rail" tabindex="-1" aria-label="Outils de la page et liens utiles">
-        @if (cadre.rail(); as rail) { <fieldset class="astra-reglages-lecture" [disabled]="lectureSeule()"><legend class="astra-visually-hidden">Outils de la page</legend><ng-container *ngTemplateOutlet="rail" /></fieldset> }
-        <nav class="astra-mod" data-mod="go" aria-label="Aller vers">
+      <aside #toolsRail id="astra-workspace-tools" class="astra-rail" tabindex="-1" [attr.aria-label]="'libelle.astra.reglages-cadre.outils-de-la-page-et-liens-utiles' | texte">
+        @if (cadre.rail(); as rail) { <fieldset class="astra-reglages-lecture" [disabled]="lectureSeule()"><legend class="astra-visually-hidden">{{ 'libelle.astra.reglages-cadre.outils-de-la-page' | texte }}</legend><ng-container *ngTemplateOutlet="rail" /></fieldset> }
+        <nav class="astra-mod" data-mod="go" [attr.aria-label]="'libelle.astra.reglages-cadre.aller-vers' | texte">
           <h2 class="astra-rail-title">{{ 'libelle.astra.reglages-cadre.aller-vers' | texte }}</h2>
           <ul class="astra-rail-links">
-            <li><a routerLink="/navigation">Navigation du site</a><small>Présentation du menu et libellés des pages.</small></li>
-            <li><a routerLink="/admin">Administration du socle</a><small>Modules, journal des écritures et erreurs.</small></li>
-            <li><a [routerLink]="ancienne">Ancienne page Réglage du site</a><small>Gardée en secours, telle qu’avant la section.</small></li>
+            <li><a routerLink="/navigation">{{ 'libelle.astra.reglages-cadre.navigation-du-site' | texte }}</a><small>{{ 'libelle.astra.reglages-cadre.presentation-du-menu-et-libelles-des-pag' | texte }}</small></li>
+            <li><a routerLink="/admin">{{ 'libelle.astra.reglages-cadre.administration-du-socle' | texte }}</a><small>{{ 'libelle.astra.reglages-cadre.modules-journal-des-ecritures-et-erreurs' | texte }}</small></li>
+            <li><a [routerLink]="ancienne">{{ 'libelle.astra.reglages-cadre.ancienne-page-reglage-du-site' | texte }}</a><small>{{ 'libelle.astra.reglages-cadre.gardee-en-secours-telle-quavant-la-secti' | texte }}</small></li>
           </ul>
         </nav>
       </aside>

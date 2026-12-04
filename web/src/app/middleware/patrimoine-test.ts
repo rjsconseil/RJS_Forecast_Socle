@@ -21,12 +21,12 @@ import { TextePipe } from '../core/textes';
       <rjs-app-hero
         tone="lagoon"
         headingId="patrimoine-test-title"
-        kicker="Patrimoine Management · Interface de test (niveau 2)"
+        [kicker]="'libelle.site.patrimoine-test.patrimoine-management-interface-de-test' | texte"
         [title]="workspace()?.title ?? 'Patrimoine — middleware'"
         [lead]="workspace()?.lead ?? 'Lecture brute du Patrimoine du user actif et de ses capitalisations. Les capitalisations ne sont créées que par les clôtures de période BPM (niveau 3) ; les sommes ci-dessous sont brutes, les chiffres présentés à l’utilisateur passent par les métriques.'"
         [chips]="chips()"
         [result]="saveError() ? { message: saveError()!.message, tone: 'danger' } : savedNote() ? { message: savedNote()!, tone: 'success' } : null"
-        toolsLabel="Commandes du middleware"
+        [toolsLabel]="'libelle.commun.commandes-du-middleware' | texte"
       >
         @if (workspace()?.key === 'patrimoine-settings' && data(); as d) {
           <button heroPrimary type="button" class="app-hero-action" (click)="save(d)" [disabled]="busy()">{{ busy() ? 'Enregistrement…' : 'Enregistrer les réglages' }}</button>
@@ -34,15 +34,15 @@ import { TextePipe } from '../core/textes';
         <button heroActions type="button" class="app-hero-action" (click)="load()" [disabled]="!ctx.userId()">{{ 'libelle.commun.relire' | texte }}</button>
         <ng-container heroActions>
         @if (!workspace()) {
-          <a heroActions class="app-hero-action is-secondary" routerLink="/socle/patrimoine/reglages">Régler le patrimoine</a>
-          <a heroActions class="app-hero-action is-secondary" routerLink="/socle/patrimoine/capitalisations">Examiner les capitalisations</a>
+          <a heroActions class="app-hero-action is-secondary" routerLink="/socle/patrimoine/reglages">{{ 'libelle.site.patrimoine-test.regler-le-patrimoine' | texte }}</a>
+          <a heroActions class="app-hero-action is-secondary" routerLink="/socle/patrimoine/capitalisations">{{ 'libelle.site.patrimoine-test.examiner-les-capitalisations' | texte }}</a>
         }
         </ng-container>
       </rjs-app-hero>
 
       @if (!ctx.userId()) {
         <section class="plan-empty" role="status">
-          <p>Choisir un user de test dans l'en-tête : le Patrimoine est propre à un user.</p>
+          <p>{{ 'libelle.site.patrimoine-test.choisir-un-user-de-test-dans-l-en-tete-l' | texte }}</p>
         </section>
       } @else {
         @if (loadError(); as e) {
@@ -52,22 +52,22 @@ import { TextePipe } from '../core/textes';
           </section>
         }
         @if (data(); as d) {
-          <rjs-metric-tiles label="Sommes brutes du Patrimoine (raw)" [tiles]="tiles()" />
+          <rjs-metric-tiles [label]="'libelle.site.patrimoine-test.sommes-brutes-du-patrimoine-raw' | texte" [tiles]="tiles()" />
 
           @if (workspace()?.key !== 'patrimoine-capitalizations') {
           <div class="management-columns" [class.is-specialized]="!!workspace()">
             @if (!workspace()) {
             <section class="management-panel" aria-labelledby="patrimoine-test-object-title" data-ui-pattern="panel">
-              <h2 id="patrimoine-test-object-title">Objet Patrimoine · {{ d.patrimoine.label }}</h2>
-              <p>Valeurs enregistrées par le middleware, révision {{ d.patrimoine.revision }}.</p>
+              <h2 id="patrimoine-test-object-title">{{ 'libelle.site.patrimoine-test.objet-patrimoine' | texte }} {{ d.patrimoine.label }}</h2>
+              <p>{{ 'libelle.site.patrimoine-test.valeurs-enregistrees-par-le-middleware-r' | texte }} {{ d.patrimoine.revision }}.</p>
               <dl class="management-totals">
                 <div>
-                  <dt>Stock d'ouverture</dt>
+                  <dt>{{ 'libelle.site.patrimoine-test.stock-d-ouverture' | texte }}</dt>
                   <dd>
                     @if (d.patrimoine.openingStock === null) {
-                      <span class="psy-unknown">inconnu</span> <small><code>null</code></small>
+                      <span class="psy-unknown">{{ 'libelle.site.patrimoine-test.inconnu' | texte }}</span> <small><code>null</code></small>
                     } @else {
-                      {{ d.patrimoine.openingStock | euros }} <small><code>{{ d.patrimoine.openingStockCents }}</code> centimes</small>
+                      {{ d.patrimoine.openingStock | euros }} <small><code>{{ d.patrimoine.openingStockCents }}</code> {{ 'libelle.site.patrimoine-test.centimes' | texte }}</small>
                     }
                   </dd>
                 </div>
@@ -75,9 +75,9 @@ import { TextePipe } from '../core/textes';
                   <dt>{{ 'champ.targetCents' | chiffre }}</dt>
                   <dd>
                     @if (d.patrimoine.objective === null) {
-                      <span class="psy-unknown">inconnu</span> <small><code>null</code></small>
+                      <span class="psy-unknown">{{ 'libelle.site.patrimoine-test.inconnu' | texte }}</span> <small><code>null</code></small>
                     } @else {
-                      {{ d.patrimoine.objective | euros }} <small><code>{{ d.patrimoine.objectiveCents }}</code> centimes</small>
+                      {{ d.patrimoine.objective | euros }} <small><code>{{ d.patrimoine.objectiveCents }}</code> {{ 'libelle.site.patrimoine-test.centimes' | texte }}</small>
                     }
                   </dd>
                 </div>
@@ -85,46 +85,46 @@ import { TextePipe } from '../core/textes';
               <ul class="management-records">
                 <li>
                   <div><strong>{{ d.patrimoine.label }}</strong><small><code>{{ d.patrimoine.id }}</code></small></div>
-                  <a class="btn btn-secondary" [routerLink]="['/object-management']" [queryParams]="{ inspect: d.patrimoine.id }">Inspecter</a>
+                  <a class="btn btn-secondary" [routerLink]="['/object-management']" [queryParams]="{ inspect: d.patrimoine.id }">{{ 'libelle.site.patrimoine-test.inspecter' | texte }}</a>
                 </li>
                 <li>
-                  <div><strong>Projet noyau (racine)</strong><small><code>{{ d.patrimoine.coreProjectId }}</code></small></div>
-                  <a class="btn btn-secondary" [routerLink]="['/object-management']" [queryParams]="{ inspect: d.patrimoine.coreProjectId }">Inspecter</a>
+                  <div><strong>{{ 'libelle.site.patrimoine-test.projet-noyau-racine' | texte }}</strong><small><code>{{ d.patrimoine.coreProjectId }}</code></small></div>
+                  <a class="btn btn-secondary" [routerLink]="['/object-management']" [queryParams]="{ inspect: d.patrimoine.coreProjectId }">{{ 'libelle.site.patrimoine-test.inspecter' | texte }}</a>
                 </li>
                 <li>
-                  <div><strong>Budget principal</strong><small><code>{{ d.patrimoine.principalBudgetId }}</code></small></div>
-                  <a class="btn btn-secondary" [routerLink]="['/object-management']" [queryParams]="{ inspect: d.patrimoine.principalBudgetId }">Inspecter</a>
+                  <div><strong>{{ 'libelle.site.patrimoine-test.budget-principal' | texte }}</strong><small><code>{{ d.patrimoine.principalBudgetId }}</code></small></div>
+                  <a class="btn btn-secondary" [routerLink]="['/object-management']" [queryParams]="{ inspect: d.patrimoine.principalBudgetId }">{{ 'libelle.site.patrimoine-test.inspecter' | texte }}</a>
                 </li>
-                <li><div><strong>Date d'ouverture</strong><small>{{ d.patrimoine.openingDate ?? 'null' }}</small></div></li>
-                <li><div><strong>Révision {{ d.patrimoine.revision }}</strong><small><code>{{ d.patrimoine.provenance.command }}</code> · {{ d.patrimoine.updatedAt }}</small></div></li>
+                <li><div><strong>{{ 'libelle.site.patrimoine-test.date-d-ouverture' | texte }}</strong><small>{{ d.patrimoine.openingDate ?? 'null' }}</small></div></li>
+                <li><div><strong>{{ 'libelle.site.patrimoine-test.revision' | texte }} {{ d.patrimoine.revision }}</strong><small><code>{{ d.patrimoine.provenance.command }}</code> · {{ d.patrimoine.updatedAt }}</small></div></li>
               </ul>
             </section>
             }
 
             <section class="management-panel" aria-labelledby="patrimoine-test-update-title" data-ui-pattern="panel">
-              <h2 id="patrimoine-test-update-title">Modifier · {{ d.patrimoine.label }}</h2>
-              <p>Commande du middleware (test brut) ; version attendue : révision {{ d.patrimoine.revision }}.</p>
+              <h2 id="patrimoine-test-update-title">{{ 'libelle.site.patrimoine-test.modifier' | texte }} {{ d.patrimoine.label }}</h2>
+              <p>{{ 'libelle.site.patrimoine-test.commande-du-middleware-test-brut-version' | texte }} {{ d.patrimoine.revision }}.</p>
               <form class="management-form" (submit)="$event.preventDefault(); save(d)" [attr.aria-busy]="busy()">
                 <label>
-                  Stock d'ouverture (€)
-                  <input [value]="openingStock()" (input)="openingStock.set($any($event.target).value)" inputmode="decimal" placeholder="vide = inconnu (null)" />
-                  <small class="psy-hint">Signé ; vide envoie <code>null</code> (inconnu, distinct de 0).</small>
+                  {{ 'libelle.commun.stock-d-ouverture' | texte }}
+                  <input [value]="openingStock()" (input)="openingStock.set($any($event.target).value)" inputmode="decimal" [placeholder]="'libelle.site.patrimoine-test.vide-inconnu-null' | texte" />
+                  <small class="psy-hint">{{ 'libelle.site.patrimoine-test.signe-vide-envoie' | texte }} <code>null</code> {{ 'libelle.site.patrimoine-test.inconnu-distinct-de-0' | texte }}</small>
                 </label>
                 <label>
-                  Date d'ouverture
+                  {{ 'libelle.site.patrimoine-test.date-d-ouverture' | texte }}
                   <input type="date" [value]="openingDate()" (input)="openingDate.set($any($event.target).value)" />
-                  <small class="psy-hint">Vide envoie <code>null</code>.</small>
+                  <small class="psy-hint">{{ 'libelle.site.patrimoine-test.vide-envoie' | texte }} <code>null</code>.</small>
                 </label>
                 <label>
-                  Objectif (€), facultatif
-                  <input [value]="objective()" (input)="objective.set($any($event.target).value)" inputmode="decimal" placeholder="vide = inconnu (null)" />
-                  <small class="psy-hint">Vide envoie <code>null</code>.</small>
+                  {{ 'libelle.site.patrimoine-test.objectif-facultatif' | texte }}
+                  <input [value]="objective()" (input)="objective.set($any($event.target).value)" inputmode="decimal" [placeholder]="'libelle.site.patrimoine-test.vide-inconnu-null' | texte" />
+                  <small class="psy-hint">{{ 'libelle.site.patrimoine-test.vide-envoie' | texte }} <code>null</code>.</small>
                 </label>
                 @if (saveError(); as e) {
                   <div class="psy-error" role="alert">
                     <span><strong>{{ e.body.code }}</strong> — {{ e.message }}</span><pre>{{ e.body.details | json }}</pre>
                     @if (e.isConflict) {
-                      <p>Le Patrimoine a été modifié entre-temps. Votre saisie est conservée.</p>
+                      <p>{{ 'libelle.site.patrimoine-test.le-patrimoine-a-ete-modifie-entre-temps' | texte }}</p>
                       <button type="button" class="btn btn-secondary" (click)="reloadKeepingInput()">{{ 'libelle.commun.relire-la-version-actuelle' | texte }}</button>
                     }
                   </div>
@@ -144,9 +144,9 @@ import { TextePipe } from '../core/textes';
           @if (workspace()?.key !== 'patrimoine-settings') {
           <section class="psy-panel" aria-labelledby="patrimoine-test-caps-title" data-ui-pattern="panel">
             <header>
-              <p class="psy-kicker">Capitalisations · {{ d.capitalizations.length }}</p>
+              <p class="psy-kicker">{{ 'libelle.site.patrimoine-test.capitalisations' | texte }} {{ d.capitalizations.length }}</p>
               <h2 id="patrimoine-test-caps-title">{{ 'libelle.site.patrimoine-test.les-clotures-recues-dans-le-stock' | texte }}</h2>
-              <p>Elles naissent des clôtures de période BPM. Aucune somme « stock » n'est calculée ici : le stock présenté est la métrique administrable correspondante côté BPM.</p>
+              <p>{{ 'libelle.site.patrimoine-test.elles-naissent-des-clotures-de-periode-b' | texte }}</p>
             </header>
             @if (d.capitalizations.length) {
               <ul class="psy-projects">
@@ -155,34 +155,34 @@ import { TextePipe } from '../core/textes';
                     <div>
                       <strong>{{ c.label }}</strong>
                       <small>
-                        {{ c.date }} · <code>{{ c.amountCents }}</code> centimes · rév. {{ c.revision }} ·
+                        {{ c.date }} · <code>{{ c.amountCents }}</code> {{ 'libelle.site.patrimoine-test.centimes-rev' | texte }} {{ c.revision }} ·
                         @if (c.source) {
-                          source {{ c.source.kind }}
+                          {{ 'libelle.site.patrimoine-test.source' | texte }} {{ c.source.kind }}
                           <a [routerLink]="['/object-management']" [queryParams]="{ inspect: c.source.id }"><code>{{ c.source.id }}</code></a>
                         } @else {
-                          source <code>null</code>
+                          {{ 'libelle.site.patrimoine-test.source' | texte }} <code>null</code>
                         }
                       </small>
                     </div>
                     <span [attr.data-tone]="c.amount < 0 ? 'danger' : c.amount > 0 ? 'success' : null">{{ c.amount | euros }}</span>
-                    <a [routerLink]="['/object-management']" [queryParams]="{ inspect: c.id }">Inspecter</a>
+                    <a [routerLink]="['/object-management']" [queryParams]="{ inspect: c.id }">{{ 'libelle.site.patrimoine-test.inspecter' | texte }}</a>
                   </li>
                 }
               </ul>
             } @else {
-              <p class="psy-state">Aucune capitalisation (elles naissent des clôtures de période BPM).</p>
+              <p class="psy-state">{{ 'libelle.site.patrimoine-test.aucune-capitalisation-elles-naissent-des' | texte }}</p>
             }
           </section>
           }
 
           @if (!workspace()) {
           <details class="psy-json app-disclosure">
-            <summary>JSON brut</summary>
+            <summary>{{ 'libelle.site.patrimoine-test.json-brut' | texte }}</summary>
             <pre>{{ d | json }}</pre>
           </details>
           }
         } @else if (!loadError()) {
-          <p class="psy-state" role="status">Lecture du patrimoine…</p>
+          <p class="psy-state" role="status">{{ 'libelle.site.patrimoine-test.lecture-du-patrimoine' | texte }}</p>
         }
       }
     </div>

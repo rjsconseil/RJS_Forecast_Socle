@@ -30,7 +30,7 @@ export interface GoalTypeOption {
     <bpm-modal [headed]="true" [open]="true" [title]="heading()" [busy]="busy()" (closed)="closed.emit()">
       <form class="bv-form" (ngSubmit)="save()" (input)="draft?.save()" (change)="draft?.save()" novalidate>
         @if (draft?.restored) { <p class="bpm-help" role="status">{{ 'aide.brouillonRepris' | texte }}</p> }
-        <div class="bv-kinds" role="radiogroup" aria-label="Type d’objectif">
+        <div class="bv-kinds" role="radiogroup" [attr.aria-label]="'libelle.bpm.vision-goal-editor.type-dobjectif' | texte">
           @for (t of types(); track t.key) {
             <label class="bv-kind" [class.is-selected]="type() === t.key">
               <input type="radio" name="type" [value]="t.key" [(ngModel)]="type" [attr.aria-invalid]="err('type') ? 'true' : null" />
@@ -43,17 +43,17 @@ export interface GoalTypeOption {
         <p class="bpm-help">{{ 'aide.objectifProjection.role' | texte }}</p>
         <div class="bv-fields">
           <label>
-            Libellé
+            {{ 'libelle.commun.libelle' | texte }}
             <input autofocus name="label" [(ngModel)]="label" maxlength="200" [attr.aria-invalid]="err('label') ? 'true' : null" />
             @if (err('label')) { <span class="bpm-error">{{ err('label') }}</span> }
           </label>
           <label>
-            Cible en euros d'aujourd'hui
+            {{ 'libelle.bpm.vision-goal-editor.cible-en-euros-d-aujourd-hui' | texte }}
             <input name="target" inputmode="decimal" [(ngModel)]="target" [attr.aria-invalid]="err('targetToday') ? 'true' : null" />
             @if (err('targetToday')) { <span class="bpm-error">{{ err('targetToday') }}</span> }
           </label>
           <label>
-            Date
+            {{ 'libelle.bpm.vision-goal-editor.date' | texte }}
             <input name="date" type="date" [(ngModel)]="date" [attr.aria-invalid]="err('date') ? 'true' : null" />
             @if (err('date')) { <span class="bpm-error">{{ err('date') }}</span> }
           </label>
@@ -63,9 +63,9 @@ export interface GoalTypeOption {
           <div class="bpm-error" role="alert">
             {{ e.message }}
             @if (e.isConflict) {
-              <p>L'objectif a été modifié ailleurs. Votre saisie est conservée : fermez puis rouvrez l'éditeur pour repartir de la version enregistrée.</p>
+              <p>{{ 'libelle.bpm.vision-goal-editor.l-objectif-a-ete-modifie-ailleurs-votre' | texte }}</p>
             } @else {
-              <p>Rien n'a été enregistré ; votre saisie est conservée.</p>
+              <p>{{ 'libelle.bpm.vision-goal-editor.rien-n-a-ete-enregistre-votre-saisie-est' | texte }}</p>
             }
           </div>
         }

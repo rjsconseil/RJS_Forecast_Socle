@@ -44,7 +44,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
     <bpm-modal [open]="true" [headed]="true" [title]="title()" [busy]="busy()" (closed)="closed.emit()">
       <form class="cd-form" (submit)="$event.preventDefault(); save()" novalidate>
         @if (choose()) {
-          <label class="cd-field">Poste de dépense
+          <label class="cd-field">{{ 'libelle.bpm.cap-dialog.poste-de-depense' | texte }}
             <select [value]="ref()" (change)="pick($any($event.target).value)">
               @for (c of centers(); track c.ref) { <option [value]="c.ref" [selected]="c.ref === ref()">{{ c.label }}{{ c.capCents === null ? '' : ' · plafond ' + money(c.capCents) }}</option> }
             </select>
@@ -54,17 +54,17 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
           <dl class="cd-figures" [attr.aria-label]="'Dépenses du poste · ' + periodLabel()">
             <div><dt>{{ 'champ.paidCents' | chiffre }}</dt><dd>{{ c.paidCents | cents }}</dd></div>
             <div><dt>{{ 'champ.toPayCents' | chiffre }}</dt><dd>{{ c.toPayCents | cents }}</dd></div>
-            <div><dt>Consommé · {{ periodLabel() }}</dt><dd>{{ c.engagedCents | cents }}</dd></div>
+            <div><dt>{{ 'libelle.bpm.cap-dialog.consomme' | texte }} {{ periodLabel() }}</dt><dd>{{ c.engagedCents | cents }}</dd></div>
           </dl>
 
           <div class="cd-gauge" [attr.data-state]="gaugeState()" [attr.data-level]="level()">
             <div class="cd-marks cd-marks-used" aria-hidden="true">
-              <span class="cd-mark" [style.left]="at(usedPos())" [attr.data-align]="align(usedPos())" [attr.data-p]="usedPos()">Consommé {{ c.engagedCents | cents }}</span>
+              <span class="cd-mark" [style.left]="at(usedPos())" [attr.data-align]="align(usedPos())" [attr.data-p]="usedPos()">{{ 'libelle.commun.consomme' | texte }} {{ c.engagedCents | cents }}</span>
               <span class="cd-pin" [style.left]="at(usedPos())"></span>
             </div>
             <input class="cd-range" type="range" name="capSlider" [min]="step()" [max]="capMax()" [step]="step()" [value]="capSlider()"
               [style.--cd-track]="capTrack()" (input)="slideCap(+$any($event.target).value)" (change)="release(+$any($event.target).value)"
-              aria-label="Plafond du poste" [attr.aria-valuetext]="sliderText()" />
+              [attr.aria-label]="'libelle.commun.plafond-du-poste' | texte" [attr.aria-valuetext]="sliderText()" />
             <div class="cd-marks cd-marks-cap" aria-hidden="true">
               <span class="cd-pin" [style.left]="at(capPos())"></span>
               <span class="cd-mark" [style.left]="at(capPos())" [attr.data-align]="align(capPos())" [attr.data-p]="capPos()">{{ capCents() === null ? 'Glissez pour fixer le plafond' : 'Plafond ' + money(capCents()!) }}</span>
@@ -72,14 +72,14 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
           </div>
         }
 
-        <label class="cd-field">Plafond par cycle (€)
-          <input name="capAmount" inputmode="decimal" autocomplete="off" placeholder="Sans plafond" [value]="amount()" (input)="type($any($event.target).value)" />
+        <label class="cd-field">{{ 'libelle.bpm.cap-dialog.plafond-par-cycle' | texte }}
+          <input name="capAmount" inputmode="decimal" autocomplete="off" [placeholder]="'libelle.bpm.cap-dialog.sans-plafond' | texte" [value]="amount()" (input)="type($any($event.target).value)" />
         </label>
 
         @if (delta(); as d) {
           <div class="cd-result" role="status" aria-live="polite" [attr.data-level]="level()">
             <div><span>{{ 'champ.capCents' | chiffre }}</span><strong>{{ capCents()! | cents }}</strong></div>
-            <div class="cd-level"><span>Consommé</span><strong>{{ usedText() }}</strong></div>
+            <div class="cd-level"><span>{{ 'libelle.commun.consomme' | texte }}</span><strong>{{ usedText() }}</strong></div>
             <div class="cd-level"><span>{{ d.over ? 'Dépassement' : 'Reste à dépenser' }}</span><strong>{{ d.cents | cents }}</strong></div>
           </div>
         } @else {
@@ -87,7 +87,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
             {{ amountValid() ? 'Sans plafond : aucune alerte sur ce poste.' : 'Saisissez un montant positif, par exemple 250 ou 120,50.' }}
           </p>
         }
-        <p class="cd-help">Le plafond vaut pour chaque cycle. Il vous alerte quand les dépenses du poste le dépassent, sans jamais bloquer une dépense.</p>
+        <p class="cd-help">{{ 'libelle.bpm.cap-dialog.le-plafond-vaut-pour-chaque-cycle-il-vou' | texte }}</p>
         @if (error()) { <p class="cd-error" role="alert">{{ error() }}</p> }
         <div class="cd-actions">
           @if (center()?.capCents !== null && center()?.capCents !== undefined) {

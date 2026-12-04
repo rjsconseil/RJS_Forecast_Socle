@@ -36,7 +36,7 @@ export const isSettleable = (line: SettleableLine) =>
         [class.btn-secondary]="line().status === 'pending' && !confirmation()"
         [disabled]="busy()"
         [attr.aria-label]="(confirmation() ? 'Confirmer le règlement : ' : income() ? 'Marquer reçue aujourd’hui : ' : 'Marquer payée aujourd’hui : ') + line().label"
-        title="Aujourd’hui, au montant prévu. Ouvrez la fiche pour une autre date ou un autre montant."
+        [title]="'libelle.bpm.quick-settle.aujourdhui-au-montant-prevu-ouvrez-la-fi' | texte"
         (click)="settle($event)"
       >{{ busy() ? '…' : confirmation() ? 'Confirmer' : income() ? 'Reçu' : 'Payé' }}</button>
       @if (confirmation() && message(); as m) {

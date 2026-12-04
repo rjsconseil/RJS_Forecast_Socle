@@ -43,30 +43,30 @@ const FORM_STYLES = `
       <form class="fd-form" (submit)="$event.preventDefault(); save()" novalidate>
         @if (b.regime) {
           <dl class="fd-figures">
-            <div><dt>Enveloppe actuelle</dt><dd>{{ b.allocationCents | cents }}</dd></div>
+            <div><dt>{{ 'libelle.bpm.funding-dialogs.enveloppe-actuelle' | texte }}</dt><dd>{{ b.allocationCents | cents }}</dd></div>
             <div><dt>{{ 'bpm.partsAccordees' | chiffre }}</dt><dd>{{ b.sharesCents | cents }}</dd></div>
-            <div><dt>Déjà réglé</dt><dd>{{ b.paidCents | cents }}</dd></div>
+            <div><dt>{{ 'libelle.bpm.funding-dialogs.deja-regle' | texte }}</dt><dd>{{ b.paidCents | cents }}</dd></div>
           </dl>
-          <div class="fd-modes" role="radiogroup" aria-label="Façon de modifier l’enveloppe">
-            <label><input type="radio" name="mode" value="total" [checked]="mode() === 'total'" (change)="mode.set('total')" /> Fixer le montant total</label>
-            <label><input type="radio" name="mode" value="add" [checked]="mode() === 'add'" (change)="mode.set('add')" /> Ajouter des moyens</label>
+          <div class="fd-modes" role="radiogroup" [attr.aria-label]="'libelle.bpm.funding-dialogs.facon-de-modifier-lenveloppe' | texte">
+            <label><input type="radio" name="mode" value="total" [checked]="mode() === 'total'" (change)="mode.set('total')" /> {{ 'libelle.bpm.funding-dialogs.fixer-le-montant-total' | texte }}</label>
+            <label><input type="radio" name="mode" value="add" [checked]="mode() === 'add'" (change)="mode.set('add')" /> {{ 'libelle.bpm.funding-dialogs.ajouter-des-moyens' | texte }}</label>
           </div>
         }
         <label class="fd-field">{{ mode() === 'add' ? 'Montant à ajouter (€)' : 'Montant de l’enveloppe (€)' }}
           <input inputmode="decimal" autocomplete="off" [value]="amount()" (input)="amount.set($any($event.target).value)" autofocus />
         </label>
-        @if (mode() === 'add' && total() !== null) { <p class="fd-help">Nouveau total : <strong>{{ total() | cents }}</strong></p> }
-        <label class="fd-field">Enveloppe financée par
+        @if (mode() === 'add' && total() !== null) { <p class="fd-help">{{ 'libelle.bpm.funding-dialogs.nouveau-total' | texte }} <strong>{{ total() | cents }}</strong></p> }
+        <label class="fd-field">{{ 'libelle.commun.enveloppe-financee-par' | texte }}
           <select [value]="source()" [disabled]="!!b.fundingSourceLocked" (change)="source.set($any($event.target).value)">
-            <option value="cycle">Le budget du quotidien (cycle en cours)</option>
-            <option value="patrimoine">Le patrimoine (hors cycle)</option>
+            <option value="cycle">{{ 'libelle.commun.le-budget-du-quotidien-cycle-en-cours' | texte }}</option>
+            <option value="patrimoine">{{ 'libelle.commun.le-patrimoine-hors-cycle' | texte }}</option>
           </select>
         </label>
         <p class="fd-help">
-          L’enveloppe réserve des moyens ; les dépenses et gains des tâches sont imputés à cette source quand ils sont réglés.
-          @if (b.fundingSourceLocked) { La source est fixée : des règlements y sont déjà imputés. }
+          {{ 'libelle.bpm.funding-dialogs.lenveloppe-reserve-des-moyens-les-depens' | texte }}
+          @if (b.fundingSourceLocked) { {{ 'libelle.bpm.funding-dialogs.la-source-est-fixee-des-reglements-y-son' | texte }} }
         </p>
-        @if (belowShares()) { <p class="fd-warning" role="status">Ce montant est inférieur aux parts déjà accordées aux tâches ({{ b.sharesCents | cents }}) : réduisez d’abord des parts.</p> }
+        @if (belowShares()) { <p class="fd-warning" role="status">{{ 'libelle.bpm.funding-dialogs.ce-montant-est-inferieur-aux-parts-deja' | texte }}{{ b.sharesCents | cents }}{{ 'libelle.bpm.funding-dialogs.reduisez-dabord-des-parts' | texte }}</p> }
         @if (error()) { <p class="fd-error" role="alert">{{ error() }}</p> }
         <div class="fd-actions">
           <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="closed.emit()">{{ 'libelle.commun.annuler' | texte }}</button>
@@ -136,21 +136,20 @@ export class BpmEnvelopeDialog implements OnInit {
     <bpm-modal [open]="true" [headed]="true" [title]="'Part de l’enveloppe pour « ' + t.task.title + ' »'" [busy]="busy()" (closed)="closed.emit()">
       <form class="fd-form" (submit)="$event.preventDefault(); save()" novalidate>
         <dl class="fd-figures">
-          <div><dt>Enveloppe du projet</dt><dd>{{ b.ceilingCents | cents }}</dd></div>
-          <div><dt>Déjà accordé aux tâches</dt><dd>{{ b.sharesCents | cents }}</dd></div>
-          <div><dt>Disponible à répartir</dt><dd>{{ b.availableCents | cents }}</dd></div>
+          <div><dt>{{ 'libelle.bpm.funding-dialogs.enveloppe-du-projet' | texte }}</dt><dd>{{ b.ceilingCents | cents }}</dd></div>
+          <div><dt>{{ 'libelle.bpm.funding-dialogs.deja-accorde-aux-taches' | texte }}</dt><dd>{{ b.sharesCents | cents }}</dd></div>
+          <div><dt>{{ 'libelle.bpm.funding-dialogs.disponible-a-repartir' | texte }}</dt><dd>{{ b.availableCents | cents }}</dd></div>
         </dl>
         @if (!b.regime) {
-          <p class="fd-warning" role="status">Ce projet n’a pas encore d’enveloppe : toute part sera un dépassement à autoriser. Attribuez d’abord l’enveloppe du projet si possible.</p>
+          <p class="fd-warning" role="status">{{ 'libelle.bpm.funding-dialogs.ce-projet-na-pas-encore-denveloppe-toute' | texte }}</p>
         }
-        <label class="fd-field">Part accordée à la tâche (€)
+        <label class="fd-field">{{ 'libelle.bpm.funding-dialogs.part-accordee-a-la-tache' | texte }}
           <input inputmode="decimal" autocomplete="off" [value]="amount()" (input)="amount.set($any($event.target).value)" autofocus />
         </label>
-        @if (currentCents() !== null) { <p class="fd-help">Part actuelle : {{ currentCents() | cents }}. Laissez vide pour retirer la part.</p> }
+        @if (currentCents() !== null) { <p class="fd-help">{{ 'libelle.bpm.funding-dialogs.part-actuelle' | texte }} {{ currentCents() | cents }}{{ 'libelle.bpm.funding-dialogs.laissez-vide-pour-retirer-la-part' | texte }}</p> }
         @if (overrunCents() > 0) {
           <p class="fd-warning" role="alert">
-            Cette part dépasse l’enveloppe : il ne reste que {{ (b.availableCents ?? 0) | cents }} à répartir.
-            En confirmant, vous autorisez <strong>{{ overrunCents() | cents }}</strong> de dépassement de l’enveloppe totale.
+            {{ 'libelle.bpm.funding-dialogs.cette-part-depasse-lenveloppe-il-ne-rest' | texte }} {{ (b.availableCents ?? 0) | cents }} {{ 'libelle.bpm.funding-dialogs.a-repartir-en-confirmant-vous-autorisez' | texte }} <strong>{{ overrunCents() | cents }}</strong> {{ 'libelle.bpm.funding-dialogs.de-depassement-de-lenveloppe-totale' | texte }}
           </p>
         }
         @if (error()) { <p class="fd-error" role="alert">{{ error() }}</p> }

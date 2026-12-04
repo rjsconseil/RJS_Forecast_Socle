@@ -1,21 +1,21 @@
 <bpm-page
-  title="Clôture du cycle"
-  lead="Le suivi et l’historique de tout ce qui a été fait sur Astra pour le cycle : ce qui reste à valider, ce qu’il rapporte, ce qui se tient ; à la fin du dernier jour, la clôture qui fige le cycle et lance le suivant."
+  [title]="'libelle.bpm.closing.cloture-du-cycle' | texte"
+  [lead]="'libelle.bpm.closing.le-suivi-et-lhistorique-de-tout-ce-qui-a' | texte"
   pageClass="bpm-closing-page"
   [context]="j()?.context"
   [focus]="focus()"
   [result]="result()"
-  toolsLabel="Lire la clôture"
+  [toolsLabel]="'libelle.bpm.closing.lire-la-cloture' | texte"
 >
   @if (j()?.period) {
     <button primary class="btn btn-primary" type="button" [disabled]="!!busy() || read.loading()" (click)="runPrimary()">{{ primaryLabel() }}</button>
   } @else {
-    <a primary class="btn btn-primary" routerLink="/app/reglages/cycle">Régler le cycle</a>
+    <a primary class="btn btn-primary" routerLink="/app/reglages/cycle">{{ 'libelle.bpm.closing.regler-le-cycle' | texte }}</a>
   }
-  <a actions class="bpm-link" routerLink="/projet-de-vie/echeances">Échéances du cycle →</a>
-  <a actions class="bpm-link" routerLink="/projet-de-vie/projets-finances">Décisions des projets →</a>
-  <a actions class="bpm-link" routerLink="/projet-de-vie/budget-type">Budget récurrent du cycle suivant →</a>
-  <p tools class="closing-tools-note">Quatre sections : 1 ce qui reste à valider, 2 la cohérence, 3 la synthèse du résultat et du cycle suivant, 4 la clôture, qui s’ouvre quand toutes ses conditions sont réunies. Couleurs : vert pour ce qui est bon, puis bleu, jaune, orange et rouge selon la gravité.</p>
+  <a actions class="bpm-link" routerLink="/projet-de-vie/echeances">{{ 'libelle.bpm.closing.echeances-du-cycle' | texte }}</a>
+  <a actions class="bpm-link" routerLink="/projet-de-vie/projets-finances">{{ 'libelle.bpm.closing.decisions-des-projets' | texte }}</a>
+  <a actions class="bpm-link" routerLink="/projet-de-vie/budget-type">{{ 'libelle.bpm.closing.budget-recurrent-du-cycle-suivant' | texte }}</a>
+  <p tools class="closing-tools-note">{{ 'libelle.bpm.closing.quatre-sections-1-ce-qui-reste-a-valider' | texte }}</p>
 
   <div class="closing-page">
     <bpm-state [loading]="read.loading() && !j()" [error]="read.error()" (retry)="read.reload()" />
@@ -28,7 +28,7 @@
         <div class="closing-fold-all">
           <span>{{ allFolded() ? 'Sections repliées : les chiffres clés de chacune, le détail se déplie.' : allOpen() ? 'Sections dépliées.' : 'Certaines sections sont dépliées.' }}</span>
           <button type="button" class="register-disclosures" [attr.data-state]="allFolded() ? 'closed' : 'open'" (click)="foldAll(!allFolded())">
-            @if (allFolded()) { <span>Tout déplier</span><span aria-hidden="true">Tout replier</span> } @else { <span>Tout replier</span><span aria-hidden="true">Tout déplier</span> }
+            @if (allFolded()) { <span>{{ 'libelle.bpm.closing.tout-deplier' | texte }}</span><span aria-hidden="true">{{ 'libelle.bpm.closing.tout-replier' | texte }}</span> } @else { <span>{{ 'libelle.bpm.closing.tout-replier' | texte }}</span><span aria-hidden="true">{{ 'libelle.bpm.closing.tout-deplier' | texte }}</span> }
           </button>
         </div>
 
@@ -47,7 +47,7 @@
             <button type="button" class="btn btn-secondary small closing-fold" [attr.aria-expanded]="!folded().path" (click)="toggle('path')">{{ folded().path ? 'Déplier' : 'Replier' }}</button>
           </header>
           <bpm-closing-boxes [boxes]="pathBoxes()" />
-          <bpm-closing-table class="closing-table" [columns]="pathColumns()" caption="Points par étape : faits sur à faire" />
+          <bpm-closing-table class="closing-table" [columns]="pathColumns()" [caption]="'libelle.bpm.closing.points-par-etape-faits-sur-a-faire' | texte" />
           @if (!folded().path) {
             <ol class="closing-steps">
               @for (c of criteria(); track c.key; let n = $index) {
@@ -60,7 +60,7 @@
                     </div>
                     <span class="closing-step-count">
                       @switch (c.state) {
-                        @case ('none') { Sans objet ce cycle }
+                        @case ('none') { {{ 'libelle.bpm.closing.sans-objet-ce-cycle' | texte }} }
                         @case ('done') { {{ c.done + ' / ' + c.total }} }
                         @default { {{ c.done + ' / ' + c.total }} }
                       }
@@ -73,11 +73,11 @@
                         <li class="closing-item" [attr.data-status]="p.status" [attr.data-state]="p.state">
                           <div class="closing-item-main">
                             <strong>{{ p.label }}</strong>
-                            <small><span class="closing-item-status">{{ p.statusLabel }}</span>@if (p.plannedDate) { · {{ p.kind === 'decision' ? 'demandée' : 'prévue' }} le {{ p.plannedDate | shortDate }}}@if (p.detail) { · {{ p.detail }}}</small>
+                            <small><span class="closing-item-status">{{ p.statusLabel }}</span>@if (p.plannedDate) { · {{ p.kind === 'decision' ? 'demandée' : 'prévue' }} {{ 'libelle.commun.le' | texte }} {{ p.plannedDate | shortDate }}}@if (p.detail) { · {{ p.detail }}}</small>
                             <span class="closing-marks">
-                              @if (p.state === 'deferred') { <span class="closing-mark" data-mark="deferred">Non validé ici · à revoir en {{ p.deferTo!.label }}</span> }
+                              @if (p.state === 'deferred') { <span class="closing-mark" data-mark="deferred">{{ 'libelle.bpm.closing.non-valide-ici-a-revoir-en' | texte }} {{ p.deferTo!.label }}</span> }
                               @if (p.inheritedFrom; as h) { <span class="closing-mark" data-mark="inherited">{{ h.label ? 'Reporté de ' + h.label : 'En attente depuis le ' + (h.date! | shortDate) }}</span> }
-                              @if (p.openedOn) { <span class="closing-mark">Ouvert le {{ p.openedOn | shortDate }}</span> }
+                              @if (p.openedOn) { <span class="closing-mark">{{ 'libelle.bpm.closing.ouvert-le' | texte }} {{ p.openedOn | shortDate }}</span> }
                             </span>
                           </div>
                           @if (p.plannedCents !== undefined) {
@@ -89,14 +89,14 @@
                             @if (whereTo(p); as w) { <a class="closing-where" [routerLink]="w.path" [queryParams]="w.query">{{ w.label }} →</a> }
                             @if (v.phase === 'to_close') {
                               @if (p.state === 'deferred') {
-                                <button class="text-link" type="button" [disabled]="!!busy()" (click)="defer(p, null)">Le garder dans {{ v.period.label }}</button>
+                                <button class="text-link" type="button" [disabled]="!!busy()" (click)="defer(p, null)">{{ 'libelle.bpm.closing.le-garder-dans' | texte }} {{ v.period.label }}</button>
                               } @else {
                                 @if (p.kind === 'line' && p.group !== 'projects' && p.plannedDate && p.plannedDate <= today()) {
-                                  <button class="btn btn-secondary small" type="button" [disabled]="!!busy()" (click)="settle(p)">{{ p.direction === 'income' ? 'Reçue' : 'Payée' }} le {{ p.plannedDate | shortDate }}</button>
+                                  <button class="btn btn-secondary small" type="button" [disabled]="!!busy()" (click)="settle(p)">{{ p.direction === 'income' ? 'Reçue' : 'Payée' }} {{ 'libelle.commun.le' | texte }} {{ p.plannedDate | shortDate }}</button>
                                 }
                                 <span class="closing-defer">
                                   <label>
-                                    <span>Ne pas valider ici, revoir en</span>
+                                    <span>{{ 'libelle.bpm.closing.ne-pas-valider-ici-revoir-en' | texte }}</span>
                                     <select #to [attr.aria-label]="'Cycle où revoir « ' + p.label + ' »'" [disabled]="!!busy()">
                                       @for (t of targetsOf(p); track t.key) { <option [value]="t.key">{{ t.label }}</option> }
                                     </select>
@@ -117,10 +117,10 @@
             @if (closedPoints().length) {
               <details class="closing-closed" [open]="v.phase === 'running'">
                 <summary>
-                  <span>{{ plural(closedPoints().length, 'point clos', 'points clos') }}, les plus récents d’abord</span>
-                  @if (fresh().size) { <span class="closing-mark" data-mark="fresh">{{ fresh().size }} à l’instant</span> }
+                  <span>{{ plural(closedPoints().length, 'point clos', 'points clos') }}{{ 'libelle.bpm.closing.les-plus-recents-dabord' | texte }}</span>
+                  @if (fresh().size) { <span class="closing-mark" data-mark="fresh">{{ fresh().size }} {{ 'libelle.bpm.closing.a-linstant' | texte }}</span> }
                 </summary>
-                <ul class="closing-items is-closed" aria-label="Points clos du cycle">
+                <ul class="closing-items is-closed" [attr.aria-label]="'libelle.bpm.closing.points-clos-du-cycle' | texte">
                   @for (p of closedPoints(); track p.id) {
                     <li class="closing-item" data-state="closed" [class.is-fresh]="isFresh(p)">
                       <div class="closing-item-main">
@@ -128,12 +128,12 @@
                         <small>{{ p.outcomeLabel }}@if (p.detail) { · {{ p.detail }}}</small>
                         <span class="closing-marks">
                           @if (isFresh(p)) {
-                            <span class="closing-mark" data-mark="fresh">Clos à l’instant</span>
+                            <span class="closing-mark" data-mark="fresh">{{ 'libelle.bpm.closing.clos-a-linstant' | texte }}</span>
                           } @else if (p.closedOn) {
-                            <span class="closing-mark" data-mark="closed">Clos le {{ p.closedOn | shortDate }}@if (timeOf(p); as t) { à {{ t }}}</span>
+                            <span class="closing-mark" data-mark="closed">{{ 'libelle.bpm.closing.clos-le' | texte }} {{ p.closedOn | shortDate }}@if (timeOf(p); as t) { {{ 'libelle.commun.a' | texte }} {{ t }}}</span>
                           }
-                          @if (p.openedOn) { <span class="closing-mark">Ouvert le {{ p.openedOn | shortDate }}</span> }
-                          @if (p.inheritedFrom?.label) { <span class="closing-mark" data-mark="inherited">Reporté de {{ p.inheritedFrom!.label }}</span> }
+                          @if (p.openedOn) { <span class="closing-mark">{{ 'libelle.bpm.closing.ouvert-le' | texte }} {{ p.openedOn | shortDate }}</span> }
+                          @if (p.inheritedFrom?.label) { <span class="closing-mark" data-mark="inherited">{{ 'libelle.bpm.closing.reporte-de' | texte }} {{ p.inheritedFrom!.label }}</span> }
                         </span>
                       </div>
                       @if (p.plannedCents !== undefined) {
@@ -154,13 +154,13 @@
               <span class="closing-section-n" aria-hidden="true">2</span>
               <div>
                 <h2 id="closing-checks-title">{{ 'libelle.bpm.closing.coherence-du-cycle' | texte }}</h2>
-                @if (!folded().checks) { <p>Avant de figer le cycle, la clôture vérifie que tout ce qui a été fait se tient. Pour chaque incohérence : ce qui ne va pas, comment la résoudre, et, à votre retour, ce que votre action a changé.</p> }
+                @if (!folded().checks) { <p>{{ 'libelle.bpm.closing.avant-de-figer-le-cycle-la-cloture-verif' | texte }}</p> }
               </div>
-              <span class="closing-section-count">{{ ck.ok }} / {{ ck.total }} bons</span>
+              <span class="closing-section-count">{{ ck.ok }} / {{ ck.total }} {{ 'libelle.bpm.closing.bons' | texte }}</span>
               <button type="button" class="btn btn-secondary small closing-fold" [attr.aria-expanded]="!folded().checks" (click)="toggle('checks')">{{ folded().checks ? 'Déplier' : 'Replier' }}</button>
             </header>
             <bpm-closing-boxes [boxes]="checkBoxes()" />
-            <bpm-closing-table class="closing-table" [columns]="checkColumns()" caption="Contrôles de cohérence" />
+            <bpm-closing-table class="closing-table" [columns]="checkColumns()" [caption]="'libelle.bpm.closing.controles-de-coherence' | texte" />
             @if (!folded().checks) {
               <bpm-closing-resolution [checks]="ck.items" [periodKey]="v.period.key" [baseline]="baseline()" [canFix]="canFixCheck" (go)="goTo($event)" (fix)="fixCheck($event)" />
             }
@@ -172,10 +172,10 @@
           <header class="closing-section-head">
             <span class="closing-section-n" aria-hidden="true">3</span>
             <div>
-              <h2 id="closing-result-title">Résultat de {{ v.period.label }} et cycle suivant</h2>
-              <p>Synthèse {{ bilan()?.source === 'provisoire' || !bilan() ? 'provisoire, établie à ce jour et figée à la clôture' : 'figée à la clôture' }}. Le détail est dans le bilan.</p>
+              <h2 id="closing-result-title">{{ 'libelle.bpm.closing.resultat-de' | texte }} {{ v.period.label }} {{ 'libelle.bpm.closing.et-cycle-suivant' | texte }}</h2>
+              <p>{{ 'libelle.bpm.closing.synthese' | texte }} {{ bilan()?.source === 'provisoire' || !bilan() ? 'provisoire, établie à ce jour et figée à la clôture' : 'figée à la clôture' }}{{ 'libelle.bpm.closing.le-detail-est-dans-le-bilan' | texte }}</p>
             </div>
-            <a class="bpm-link" routerLink="/projet-de-vie/bilans" [queryParams]="{ period: v.period.key }">Lire le bilan détaillé →</a>
+            <a class="bpm-link" routerLink="/projet-de-vie/bilans" [queryParams]="{ period: v.period.key }">{{ 'libelle.bpm.closing.lire-le-bilan-detaille' | texte }}</a>
           </header>
           <bpm-state [loading]="bilanRead.loading() && !bilan()" [error]="bilanRead.error()" (retry)="bilanRead.reload()" />
           @if (verdict(); as h) {
@@ -203,7 +203,7 @@
                   <h4>{{ 'libelle.bpm.closing.faits-marquants-du-cycle' | texte }}</h4>
                   <ul>
                     @for (o of bilan()!.caps.over; track o.label) {
-                      <li>Poste « {{ o.label }} » en dépassement de <strong>{{ o.overCents | cents }}</strong> · plafond {{ o.capCents | cents }}</li>
+                      <li>{{ 'libelle.bpm.closing.poste' | texte }} {{ o.label }} {{ 'libelle.bpm.closing.en-depassement-de' | texte }} <strong>{{ o.overCents | cents }}</strong> {{ 'libelle.bpm.closing.plafond' | texte }} {{ o.capCents | cents }}</li>
                     }
                   </ul>
                 </div>
@@ -211,7 +211,7 @@
             </div>
             @if (v.impacts; as im) {
               <div class="closing-synthesis-part">
-                <h3 class="closing-sub">Ce que {{ v.period.label }} laisse à {{ im.next.label }}</h3>
+                <h3 class="closing-sub">{{ 'libelle.bpm.closing.ce-que' | texte }} {{ v.period.label }} {{ 'libelle.bpm.closing.laisse-a' | texte }} {{ im.next.label }}</h3>
                 <bpm-closing-boxes class="is-money" [boxes]="nextBoxes()" [min]="150" />
               </div>
             }
@@ -223,38 +223,38 @@
           <header class="closing-section-head">
             <span class="closing-section-n" aria-hidden="true">4</span>
             <div>
-              <h2 id="life-closing-title">Clôturer {{ v.period.label }} et lancer {{ v.next?.label }}</h2>
-              <p>Une seule opération, possible à 100 % une fois le cycle terminé, et seulement si tout se tient.</p>
+              <h2 id="life-closing-title">{{ 'libelle.bpm.closing.cloturer' | texte }} {{ v.period.label }} {{ 'libelle.bpm.closing.et-lancer' | texte }} {{ v.next?.label }}</h2>
+              <p>{{ 'libelle.bpm.closing.une-seule-operation-possible-a-100-une-f' | texte }}</p>
             </div>
             <!-- « Clôturer le cycle » s'ouvre seulement quand la clôture est débloquée (tous ses critères réunis). -->
             <button type="button" class="btn btn-secondary small closing-fold closing-open-close" [disabled]="!v.canClose" [attr.aria-expanded]="!folded().close" [attr.title]="v.canClose ? null : 'La clôture se débloque quand toutes ses conditions sont réunies.'" (click)="toggle('close')">{{ folded().close ? 'Clôturer le cycle' : 'Replier' }}</button>
           </header>
           @if (v.closingMode.active && (v.backlog ?? 1) <= 1) {
-            <p class="closing-lock" role="status"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ v.period!.label }} est en clôture : ses points sont figés, aucune nouvelle prévision n’y entre (une dépense ou une entrée déjà faite se saisit toujours). {{ v.next?.label }} démarrera à sa clôture : aucune entrée datée du {{ v.lock.from! | shortDate }} ou après n’est possible avant.</span></p>
+            <p class="closing-lock" role="status"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ v.period!.label }} {{ 'libelle.bpm.closing.est-en-cloture-ses-points-sont-figes-auc' | texte }} {{ v.next?.label }} {{ 'libelle.bpm.closing.demarrera-a-sa-cloture-aucune-entree-dat' | texte }} {{ v.lock.from! | shortDate }} {{ 'libelle.bpm.closing.ou-apres-nest-possible-avant' | texte }}</span></p>
           } @else if (v.closingMode.active) {
             <p class="closing-lock" role="status"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ v.closingMode.message }} {{ v.lock.message }}</span></p>
           } @else if (v.lock.active) {
             <p class="closing-lock" role="status"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ v.lock.message }}</span></p>
           } @else if (v.phase === 'running' && v.lock.enabled && v.next) {
-            <p class="closing-lock is-later"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>Le {{ v.opensOn! | shortDate }}, {{ v.period!.label }} entrera en clôture : ses points seront figés et seuls ceux encore ouverts se traiteront, ici. {{ v.next.label }} attendra cette clôture pour recevoir des entrées.</span></p>
+            <p class="closing-lock is-later"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ 'libelle.bpm.closing.le' | texte }} {{ v.opensOn! | shortDate }}, {{ v.period!.label }} {{ 'libelle.bpm.closing.entrera-en-cloture-ses-points-seront-fig' | texte }} {{ v.next.label }} {{ 'libelle.bpm.closing.attendra-cette-cloture-pour-recevoir-des' | texte }}</span></p>
           }
           <bpm-closing-boxes [boxes]="closeBoxes()" />
           @if (!v.canClose) {
-            <p class="closing-final-hint">@if (v.phase === 'running') { La clôture se débloquera le {{ v.opensOn! | shortDate }}, à la fin du dernier jour du cycle, une fois toutes ses conditions réunies. } @else { Encore : {{ (v.remaining ?? []).join(', ') }}. }</p>
+            <p class="closing-final-hint">@if (v.phase === 'running') { {{ 'libelle.bpm.closing.la-cloture-se-debloquera-le' | texte }} {{ v.opensOn! | shortDate }}{{ 'libelle.bpm.closing.a-la-fin-du-dernier-jour-du-cycle-une-fo' | texte }} } @else { {{ 'libelle.bpm.closing.encore' | texte }} {{ (v.remaining ?? []).join(', ') }}. }</p>
           }
           @if (!folded().close && v.canClose) {
             <ul class="closing-effects">
-              <li>La cohérence du cycle est vérifiée une dernière fois : {{ checks() ? checks()!.ok + ' / ' + checks()!.total + ' contrôles bons aujourd’hui' : 'contrôles à lire' }}@if (checks()?.blocking?.length) {, bloquant : {{ checks()!.blocking.join(', ') }}}.</li>
-              <li>{{ actions() ? 'Les ' + plural(actions()!.total, 'action', 'actions') : 'Les actions' }} du cycle sont figées dans son historique, avec les contrôles et la marque de chaque point non validé ici.</li>
+              <li>{{ 'libelle.bpm.closing.la-coherence-du-cycle-est-verifiee-une-d' | texte }} {{ checks() ? checks()!.ok + ' / ' + checks()!.total + ' contrôles bons aujourd’hui' : 'contrôles à lire' }}@if (checks()?.blocking?.length) {{{ 'libelle.bpm.closing.bloquant' | texte }} {{ checks()!.blocking.join(', ') }}}.</li>
+              <li>{{ actions() ? 'Les ' + plural(actions()!.total, 'action', 'actions') : 'Les actions' }} {{ 'libelle.bpm.closing.du-cycle-sont-figees-dans-son-historique' | texte }}</li>
               @if (preview(); as pv) {
-                <li>Le bilan est figé et le résultat <strong [bpmAmount]="pv.resultCents">{{ pv.resultCents | signedCents }}</strong> est capitalisé une seule fois dans le patrimoine, au {{ pv.capitalizationDate | shortDate }}.</li>
+                <li>{{ 'libelle.bpm.closing.le-bilan-est-fige-et-le-resultat' | texte }} <strong [bpmAmount]="pv.resultCents">{{ pv.resultCents | signedCents }}</strong> {{ 'libelle.bpm.closing.est-capitalise-une-seule-fois-dans-le-pa' | texte }} {{ pv.capitalizationDate | shortDate }}.</li>
               } @else {
-                <li>Le bilan est figé et le résultat du cycle, <strong [bpmAmount]="v.netCents ?? null">{{ v.netCents === null || v.netCents === undefined ? 'à connaître' : (v.netCents | signedCents) }}</strong> à ce jour, est capitalisé une seule fois dans le patrimoine.</li>
+                <li>{{ 'libelle.bpm.closing.le-bilan-est-fige-et-le-resultat-du-cycl' | texte }} <strong [bpmAmount]="v.netCents ?? null">{{ v.netCents === null || v.netCents === undefined ? 'à connaître' : (v.netCents | signedCents) }}</strong> {{ 'libelle.bpm.closing.a-ce-jour-est-capitalise-une-seule-fois' | texte }}</li>
               }
               @if (v.counts?.deferred; as d) {
-                <li>{{ plural(d, 'point non validé', 'points non validés') }} ici {{ d > 1 ? 'entrent' : 'entre' }} dans {{ d > 1 ? 'leur' : 'son' }} cycle de revue, au premier jour.</li>
+                <li>{{ plural(d, 'point non validé', 'points non validés') }} {{ 'libelle.bpm.closing.ici' | texte }} {{ d > 1 ? 'entrent' : 'entre' }} {{ 'libelle.bpm.closing.dans' | texte }} {{ d > 1 ? 'leur' : 'son' }} {{ 'libelle.bpm.closing.cycle-de-revue-au-premier-jour' | texte }}</li>
               }
-              <li>{{ v.next?.label }} est lancé : ses entrées s’ouvrent.</li>
+              <li>{{ v.next?.label }} {{ 'libelle.bpm.closing.est-lance-ses-entrees-souvrent' | texte }}</li>
             </ul>
             <!-- Ce que fera la clôture, puis le geste qui la lance. -->
             <div class="closing-final-actions">
@@ -262,7 +262,7 @@
             </div>
           }
           @if (v.lastClosure; as lc) {
-            <p class="closing-last">Dernière clôture : {{ lc.periodLabel }}, {{ lc.resultCents | signedCents }} capitalisés@if (lc.deferredCount) {, {{ plural(lc.deferredCount, 'point revu', 'points revus') }} plus tard}. <a routerLink="/projet-de-vie/bilans" [queryParams]="{ period: lc.periodKey }">Relire son bilan →</a></p>
+            <p class="closing-last">{{ 'libelle.bpm.closing.derniere-cloture' | texte }} {{ lc.periodLabel }}, {{ lc.resultCents | signedCents }} {{ 'libelle.bpm.closing.capitalises' | texte }}@if (lc.deferredCount) {, {{ plural(lc.deferredCount, 'point revu', 'points revus') }} {{ 'libelle.bpm.closing.plus-tard' | texte }}}. <a routerLink="/projet-de-vie/bilans" [queryParams]="{ period: lc.periodKey }">{{ 'libelle.bpm.closing.relire-son-bilan' | texte }}</a></p>
           }
         </section>
 
@@ -270,9 +270,9 @@
         @if (actions(); as ac) {
           <details class="closing-actions-line">
             <summary>
-              <span class="closing-actions-title">Actions du cycle</span>
-              <span class="closing-actions-meta">{{ plural(ac.total, 'action enregistrée', 'actions enregistrées') }} depuis le {{ v.period.start | shortDate }}@if (ac.lastAt) { · dernière le {{ whenOf(ac.lastAt) }}}</span>
-              <small>consultatif</small>
+              <span class="closing-actions-title">{{ 'libelle.bpm.closing.actions-du-cycle' | texte }}</span>
+              <span class="closing-actions-meta">{{ plural(ac.total, 'action enregistrée', 'actions enregistrées') }} {{ 'libelle.bpm.closing.depuis-le' | texte }} {{ v.period.start | shortDate }}@if (ac.lastAt) { {{ 'libelle.bpm.closing.derniere-le' | texte }} {{ whenOf(ac.lastAt) }}}</span>
+              <small>{{ 'libelle.bpm.closing.consultatif' | texte }}</small>
             </summary>
             <bpm-closing-journal [actions]="ac" />
           </details>

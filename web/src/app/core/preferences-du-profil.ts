@@ -47,14 +47,14 @@ export interface ChangementDePreference {
   template: `
     <section class="prefs" aria-labelledby="prefs-title">
       <h2 id="prefs-title">{{ 'libelle.site.preferences-du-profil.mes-preferences-daffichage' | texte }}</h2>
-      <p class="prefs-lead">Ces réglages ne changent que votre profil ; les autres gardent ceux du site.</p>
+      <p class="prefs-lead">{{ 'libelle.site.preferences-du-profil.ces-reglages-ne-changent-que-votre-profi' | texte }}</p>
       @if (error()) { <p class="prefs-error" role="alert">{{ error() }}</p> }
       @if (message()) { <p class="prefs-ok" role="status">{{ message() }}</p> }
       @for (p of preferences(); track p.key) {
         <label class="prefs-row">
           <span>{{ p.label }}</span>
           <select [attr.aria-label]="p.label" [disabled]="busy()" (change)="choisir(p, $any($event.target).value)">
-            <option value="" [selected]="!p.propre">Valeur du site · {{ libelle(p, p.valeurDuSite) }}</option>
+            <option value="" [selected]="!p.propre">{{ 'libelle.site.preferences-du-profil.valeur-du-site' | texte }} {{ libelle(p, p.valeurDuSite) }}</option>
             @for (c of p.choix ?? []; track c.label) {
               <option [value]="cle(c.value)" [selected]="p.propre && c.value === p.value">{{ c.label }}</option>
             }
@@ -63,7 +63,7 @@ export interface ChangementDePreference {
       }
       @if (journal().length) {
         <details class="prefs-journal">
-          <summary>Journal de mes préférences ({{ journal().length }})</summary>
+          <summary>{{ 'libelle.site.preferences-du-profil.journal-de-mes-preferences' | texte }}{{ journal().length }})</summary>
           <ol>
             @for (j of journal(); track j.key + j.revision) {
               <li>

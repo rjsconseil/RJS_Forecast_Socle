@@ -63,26 +63,24 @@ const SENS: Record<PosteStandard['direction'], string> = { income: 'Entrée', ch
     @if (intro()) {
     <section class="astra-reglage-intro" aria-labelledby="listes-role">
       <h2 id="listes-role">{{ 'libelle.astra.listes-standard.listes-standard' | texte }}</h2>
-      <p>Les postes proposés à tous les profils pour classer les entrées et les dépenses, et les postes dont les dépenses
-        sont indispensables (se loger, se nourrir, se déplacer, se soigner…). Les autres dépenses du projet de vie sont
-        courantes. Un réglage vaut pour tout le site.</p>
+      <p>{{ 'libelle.astra.listes-standard.les-postes-proposes-a-tous-les-profils-p' | texte }}</p>
     </section>
     }
 
     @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
-    @if (!loaded() && !error()) { <p class="muted" role="status">Chargement des listes…</p> }
+    @if (!loaded() && !error()) { <p class="muted" role="status">{{ 'libelle.astra.listes-standard.chargement-des-listes' | texte }}</p> }
     @if (loaded()) {
       <form class="astra-calcul astra-listes" (submit)="save($event)">
-        <h3>Postes standard <span class="muted">· {{ postes().length }}</span></h3>
-        <ul class="astra-postes" aria-label="Postes standard">
+        <h3>{{ 'libelle.astra.listes-standard.postes-standard' | texte }} <span class="muted">· {{ postes().length }}</span></h3>
+        <ul class="astra-postes" [attr.aria-label]="'libelle.astra.listes-standard.postes-standard' | texte">
           @for (p of postes(); track p.key; let i = $index) {
             <li class="astra-poste">
-              <label class="visually-hidden" [for]="'poste-' + p.key">Libellé du poste {{ p.label }}</label>
+              <label class="visually-hidden" [for]="'poste-' + p.key">{{ 'libelle.astra.listes-standard.libelle-du-poste' | texte }} {{ p.label }}</label>
               <input [id]="'poste-' + p.key" type="text" maxlength="80" [value]="p.label" (input)="rename(i, $any($event.target).value)" />
               <span class="astra-poste-tag" [class.is-income]="p.direction === 'income'">{{ sens[p.direction] }}</span>
               <span class="muted">{{ p.userTypes?.length ? 'Profils ' + typesText(p.userTypes) : 'Tous les profils' }}</span>
               @if (p.direction === 'charge') {
-                <label class="astra-poste-check"><input type="checkbox" [checked]="isEssential('std:' + p.key)" (change)="toggle('std:' + p.key, $any($event.target).checked)" /> Indispensable</label>
+                <label class="astra-poste-check"><input type="checkbox" [checked]="isEssential('std:' + p.key)" (change)="toggle('std:' + p.key, $any($event.target).checked)" /> {{ 'libelle.astra.listes-standard.indispensable' | texte }}</label>
               } @else { <span></span> }
               <button type="button" class="btn btn-secondary" [attr.aria-label]="'Retirer le poste ' + p.label" (click)="remove(i)">{{ 'libelle.commun.retirer' | texte }}</button>
             </li>
@@ -90,34 +88,34 @@ const SENS: Record<PosteStandard['direction'], string> = { income: 'Entrée', ch
         </ul>
 
         <div class="astra-poste-add">
-          <label for="poste-nouveau">Nouveau poste</label>
-          <input id="poste-nouveau" type="text" maxlength="80" placeholder="Ex. Frais de garde" [value]="newLabel()" (input)="newLabel.set($any($event.target).value)" />
-          <select aria-label="Sens du nouveau poste" (change)="newDirection.set($any($event.target).value)">
-            <option value="charge" [selected]="newDirection() === 'charge'">Dépense</option><option value="income" [selected]="newDirection() === 'income'">Entrée</option>
+          <label for="poste-nouveau">{{ 'libelle.astra.listes-standard.nouveau-poste' | texte }}</label>
+          <input id="poste-nouveau" type="text" maxlength="80" [placeholder]="'libelle.astra.listes-standard.ex-frais-de-garde' | texte" [value]="newLabel()" (input)="newLabel.set($any($event.target).value)" />
+          <select [attr.aria-label]="'libelle.astra.listes-standard.sens-du-nouveau-poste' | texte" (change)="newDirection.set($any($event.target).value)">
+            <option value="charge" [selected]="newDirection() === 'charge'">{{ 'libelle.astra.listes-standard.depense' | texte }}</option><option value="income" [selected]="newDirection() === 'income'">{{ 'libelle.astra.listes-standard.entree' | texte }}</option>
           </select>
           <button type="button" class="btn btn-secondary" [disabled]="!newLabel().trim()" (click)="add()">{{ 'libelle.astra.listes-standard.ajouter' | texte }}</button>
         </div>
         @if (removedInUse().length) {
-          <p class="muted" role="note">Un poste retiré n’est plus proposé ; les lignes déjà classées dessus l’affichent avec la mention « (retiré) ».</p>
+          <p class="muted" role="note">{{ 'libelle.astra.listes-standard.un-poste-retire-nest-plus-propose-les-li' | texte }}</p>
         }
 
-        <h3>Postes personnalisés du profil <span class="muted">· {{ personnels().length }}</span></h3>
+        <h3>{{ 'libelle.astra.listes-standard.postes-personnalises-du-profil' | texte }} <span class="muted">· {{ personnels().length }}</span></h3>
         @if (personnels().length) {
-          <ul class="astra-postes" aria-label="Postes personnalisés">
+          <ul class="astra-postes" [attr.aria-label]="'libelle.astra.listes-standard.postes-personnalises' | texte">
             @for (c of personnels(); track c.ref) {
               <li class="astra-poste">
                 <span class="astra-poste-name">{{ c.label }}</span>
                 <span class="astra-poste-tag" [class.is-income]="c.direction === 'income'">{{ sens[c.direction] }}</span>
-                <span class="muted">Ce profil</span>
+                <span class="muted">{{ 'libelle.astra.listes-standard.ce-profil' | texte }}</span>
                 @if (c.direction === 'charge') {
-                  <label class="astra-poste-check"><input type="checkbox" [checked]="isEssential(c.ref)" (change)="toggle(c.ref, $any($event.target).checked)" /> Indispensable</label>
+                  <label class="astra-poste-check"><input type="checkbox" [checked]="isEssential(c.ref)" (change)="toggle(c.ref, $any($event.target).checked)" /> {{ 'libelle.astra.listes-standard.indispensable' | texte }}</label>
                 } @else { <span></span> }
                 <span></span>
               </li>
             }
           </ul>
         } @else {
-          <p class="muted">Ce profil n’a pas de poste personnalisé : il les crée depuis son projet de vie.</p>
+          <p class="muted">{{ 'libelle.astra.listes-standard.ce-profil-na-pas-de-poste-personnalise-i' | texte }}</p>
         }
 
         <div class="astra-calcul-actions">

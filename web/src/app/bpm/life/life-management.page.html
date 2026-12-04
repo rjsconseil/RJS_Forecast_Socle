@@ -7,20 +7,20 @@
         [focus]="pageFocus()"
         [scope]="pageScope()"
         [result]="pageResult()"
-        toolsLabel="Ouvrir le projet de vie"
+        [toolsLabel]="'libelle.bpm.life-management.ouvrir-le-projet-de-vie' | texte"
       >
         @if (topic()?.key === 'cycle' && data()?.cycle?.status === 'to_configure') {
-          <a primary class="btn btn-primary" routerLink="/app/reglages/cycle">Fixer mon cycle</a>
+          <a primary class="btn btn-primary" routerLink="/app/reglages/cycle">{{ 'libelle.commun.fixer-mon-cycle' | texte }}</a>
         } @else if (workspace()?.key === 'life-funding') {
-          <a primary class="btn btn-primary" routerLink="/projet-de-vie/projets">Ouvrir mes projets</a>
+          <a primary class="btn btn-primary" routerLink="/projet-de-vie/projets">{{ 'libelle.bpm.life-management.ouvrir-mes-projets' | texte }}</a>
         } @else if (workspace()?.key === 'life-due') {
           <!-- Un seul élément racine par branche : le bloc entier est projeté dans l'emplacement de l'action principale. -->
           <ng-container ngProjectAs="[primary]">
-            @if (nextDue(); as line) {<button class="btn btn-primary" type="button" (click)="openLine(line.id)">Régler · {{line.label}}</button>}
+            @if (nextDue(); as line) {<button class="btn btn-primary" type="button" (click)="openLine(line.id)">{{ 'libelle.bpm.life-management.regler' | texte }} {{line.label}}</button>}
             @else {<button class="btn btn-primary" type="button" [disabled]="!budgets().length" (click)="openEntry()">{{ 'libelle.bpm.life-management.saisir-une-entree-ou-une-depense' | texte }}</button>}
           </ng-container>
         } @else if (workspace()?.key === 'life-projets') {
-          <a primary class="btn btn-primary" routerLink="/projet-de-vie/projets" [queryParams]="{ editProject: 'new' }">＋ Créer un projet de la vie</a>
+          <a primary class="btn btn-primary" routerLink="/projet-de-vie/projets" [queryParams]="{ editProject: 'new' }">{{ 'libelle.bpm.life-management.creer-un-projet-de-la-vie' | texte }}</a>
         } @else if (workspace()?.key === 'life-budget') {
           <button primary class="btn btn-primary" type="button" [disabled]="!data() || mutationBlocked() || (workspace()?.key === 'life-budget' && (!budgetType()?.ready() || budgetType()?.saving()))" (click)="runPriority()">{{ priorityLabel() }}</button>
         }
@@ -28,15 +28,15 @@
           <ng-container actions>
           <button actions class="btn btn-secondary" type="button" [disabled]="!budgetType()?.ready() || budgetType()?.saving()" (click)="budgetType()?.addRecurring('income')">{{ 'libelle.bpm.life-management.entree-recurrente' | texte }}</button>
           @if (budgetType()?.pendingChanges()) { <button actions class="btn btn-secondary" type="button" [disabled]="budgetType()?.saving()" (click)="budgetType()?.addRecurring('charge')">{{ 'libelle.bpm.life-management.depense-recurrente' | texte }}</button> }
-          <a actions class="bpm-link" routerLink="/projet-de-vie/echeances">Vérifier les échéances à régler →</a>
-          <a actions class="bpm-link" routerLink="/plafonds">Fixer mes plafonds →</a>
+          <a actions class="bpm-link" routerLink="/projet-de-vie/echeances">{{ 'libelle.bpm.life-management.verifier-les-echeances-a-regler' | texte }}</a>
+          <a actions class="bpm-link" routerLink="/plafonds">{{ 'libelle.bpm.life-management.fixer-mes-plafonds' | texte }}</a>
           </ng-container>
         } @else if (!topic() && !(workspace()?.key === 'life-due' && !nextDue())) {
           <button actions class="btn btn-secondary" type="button" [disabled]="!budgets().length" (click)="openEntry()">{{ 'libelle.bpm.life-management.saisir-une-entree-ou-une-depense' | texte }}</button>
         }
         <div tools class="life-context-tools">
         @if (workspace()?.key === 'life-budget') {
-          @if (budgetType()?.editing()) { <p>{{ budgetType()?.pendingChanges() ?? 0 }} modification(s) à enregistrer.</p> }
+          @if (budgetType()?.editing()) { <p>{{ budgetType()?.pendingChanges() ?? 0 }} {{ 'libelle.bpm.life-management.modification-s-a-enregistrer' | texte }}</p> }
         }
         </div>
       </rjs-page-banner>
@@ -44,9 +44,8 @@
 
       @if (reading() && reading() !== 'current') {
         <p class="life-reading-note" role="status">
-          Vous consultez <strong>{{ data()!.cycle.period!.label }}</strong> ({{ readingText().status.toLowerCase() }}) : les repères
-          montrent cette période. Les échéances à régler, les décisions et la clôture restent celles d’aujourd’hui.
-          <a [routerLink]="[]" [queryParams]="{ period: null }">Revenir à la période en cours →</a>
+          {{ 'libelle.bpm.life-management.vous-consultez' | texte }} <strong>{{ data()!.cycle.period!.label }}</strong> ({{ readingText().status.toLowerCase() }}{{ 'libelle.bpm.life-management.les-reperes-montrent-cette-periode-les-e' | texte }}
+          <a [routerLink]="[]" [queryParams]="{ period: null }">{{ 'libelle.bpm.life-management.revenir-a-la-periode-en-cours' | texte }}</a>
         </p>
       }
       @if (error()) {
@@ -56,7 +55,7 @@
           <button class="btn btn-secondary" type="button" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
         </div>
       } @else if (!data()) {
-        <p role="status">Chargement du projet de vie…</p>
+        <p role="status">{{ 'libelle.bpm.life-management.chargement-du-projet-de-vie' | texte }}</p>
       }
 
       @if (data(); as d) {
@@ -80,53 +79,53 @@
               @case ('cycle') {
                 @if (d.cycle.flows; as f) {
                   <div class="pm-project-finance">
-                    <p class="pm-detail-eyebrow">Du budget initial au solde prévu</p>
+                    <p class="pm-detail-eyebrow">{{ 'libelle.bpm.life-management.du-budget-initial-au-solde-prevu' | texte }}</p>
                     <dl class="pm-finance-summary">
                       <div>
                         <dt>{{ 'bpm.resultatPrevu' | chiffre }}</dt>
                         <dd [bpmAmount]="f.initialBudgetCents">{{ f.initialBudgetCents | signedCents }}</dd>
-                        <small>Montants prévus du cycle</small>
+                        <small>{{ 'libelle.bpm.life-management.montants-prevus-du-cycle' | texte }}</small>
                       </div>
                       <div>
                         <dt>{{ 'champ.gapToInitialCents' | chiffre }}</dt>
                         <dd [class.is-deficit]="(f.gapToInitialCents ?? 0) < 0" [bpmAmount]="f.gapToInitialCents">{{ f.gapToInitialCents | signedCents }}</dd>
-                        <small>Solde prévu − budget initial</small>
+                        <small>{{ 'libelle.bpm.life-management.solde-prevu-budget-initial' | texte }}</small>
                       </div>
                       <div>
-                        <dt>Dépenses des tâches validées</dt>
+                        <dt>{{ 'libelle.bpm.life-management.depenses-des-taches-validees' | texte }}</dt>
                         <dd [bpmAmount]="f.projectsPaidCents" bpmFlow="expense">{{ f.projectsPaidCents | cents }}</dd>
-                        <small>Imputées au Dépensé du cycle</small>
+                        <small>{{ 'libelle.bpm.life-management.imputees-au-depense-du-cycle' | texte }}</small>
                       </div>
                       <div>
-                        <dt>Gains des tâches validés</dt>
+                        <dt>{{ 'libelle.bpm.life-management.gains-des-taches-valides' | texte }}</dt>
                         <dd [bpmAmount]="f.projectsIncomeCents" bpmFlow="income">{{ f.projectsIncomeCents == null ? '—' : (f.projectsIncomeCents | cents) }}</dd>
-                        <small>Imputés au Reçu du cycle</small>
+                        <small>{{ 'libelle.bpm.life-management.imputes-au-recu-du-cycle' | texte }}</small>
                       </div>
                     </dl>
                   </div>
                   <ng-container *ngTemplateOutlet="lineTable; context: { $implicit: f.incomeLines, empty: 'Aucune entrée prévue dans le cycle.', caption: 'Entrées du cycle' }" />
                 } @else {
-                  <p class="bpm-note">Le cycle est à configurer : choisissez son jour d’ancrage dans <a routerLink="/app/reglages/cycle">les réglages du cycle</a>.</p>
+                  <p class="bpm-note">{{ 'libelle.bpm.life-management.le-cycle-est-a-configurer-choisissez-son' | texte }} <a routerLink="/app/reglages/cycle">{{ 'libelle.bpm.life-management.les-reglages-du-cycle' | texte }}</a>.</p>
                 }
               }
               @case ('indispensable') {
-                <p>Postes indispensables · {{ d.essentials.labels.join(', ') || 'Aucun poste défini' }}</p>
+                <p>{{ 'libelle.bpm.life-management.postes-indispensables' | texte }} {{ d.essentials.labels.join(', ') || 'Aucun poste défini' }}</p>
                 <ng-container *ngTemplateOutlet="natureDetail; context: { $implicit: d.natures.indispensable }" />
               }
               @case ('courante') {
                 <ng-container *ngTemplateOutlet="natureDetail; context: { $implicit: d.natures.courante }" />
               }
               @case ('projets') {
-                <div class="bpm-table-wrap" [class.life-envelopes-table]="prioritizeFundedProjects" role="region" aria-label="Projets de la vie financés" tabindex="0">
+                <div class="bpm-table-wrap" [class.life-envelopes-table]="prioritizeFundedProjects" role="region" [attr.aria-label]="'libelle.bpm.life-management.projets-de-la-vie-finances' | texte" tabindex="0">
                   <table class="bpm-table">
-                    <caption class="visually-hidden">Projets de la vie financés par le projet de vie</caption>
+                    <caption class="visually-hidden">{{ 'libelle.bpm.life-management.projets-de-la-vie-finances-par-le-projet' | texte }}</caption>
                     <thead>
                       <tr><th scope="col">{{ 'libelle.commun.projet' | texte }}</th><th scope="col">{{ 'libelle.commun.avancement' | texte }}</th><th scope="col" class="num">{{ L.envelope }}</th><th scope="col" class="num">{{ L.paidOnEnvelope }}</th><th scope="col" class="num">{{ L.remaining }}</th><th scope="col" class="num">{{ 'libelle.bpm.life-management.regle-ce-cycle' | texte }}</th></tr>
                     </thead>
                     <tbody>
                       @for (p of fundedProjects(); track p.budgetId) {
                         <tr [attr.data-state]="p.state">
-                          <th scope="row"><a [routerLink]="['/app/gestion-projet', p.coreProjectId]" [queryParams]="shownKey() ? { lifePeriod: shownKey() } : {}">{{ p.name }}</a>@if (p.pendingOverrun) { <small class="life-flag">Décision attendue</small> }</th>
+                          <th scope="row"><a [routerLink]="['/app/gestion-projet', p.coreProjectId]" [queryParams]="shownKey() ? { lifePeriod: shownKey() } : {}">{{ p.name }}</a>@if (p.pendingOverrun) { <small class="life-flag">{{ 'libelle.bpm.life-management.decision-attendue' | texte }}</small> }</th>
                           <td>{{ p.statusLabel ?? '—' }}</td>
                           <td class="num" [bpmAmount]="p.regime ? p.allocationCents : null" bpmTone="info">{{ p.regime ? (p.allocationCents | cents) : 'À attribuer' }}</td>
                           <td class="num" [bpmAmount]="p.paidCents" bpmFlow="expense">{{ p.paidCents | cents }}</td>
@@ -134,15 +133,15 @@
                           <td class="num" [bpmAmount]="p.periodPaidCents" bpmFlow="expense">{{ p.periodPaidCents | cents }}</td>
                         </tr>
                       } @empty {
-                        <tr><td colspan="6">Aucun projet de la vie n’est encore financé. <a routerLink="/projet-de-vie/financement" [queryParams]="{period:period(),filter:'unfunded'}">Attribuer une enveloppe</a>.</td></tr>
+                        <tr><td colspan="6">{{ 'libelle.bpm.life-management.aucun-projet-de-la-vie-nest-encore-finan' | texte }} <a routerLink="/projet-de-vie/financement" [queryParams]="{period:period(),filter:'unfunded'}">{{ 'libelle.bpm.life-management.attribuer-une-enveloppe' | texte }}</a>.</td></tr>
                       }
                     </tbody>
                   </table>
                 </div>
               }
               @case ('patrimoine') {
-                <p>Les clôtures alimentent le patrimoine. Les dépenses et les gains imputés directement au patrimoine modifient également le stock enregistré.</p>
-                <a routerLink="/app/reglages/patrimoine">Renseigner le stock de départ →</a>
+                <p>{{ 'libelle.bpm.life-management.les-clotures-alimentent-le-patrimoine-le' | texte }}</p>
+                <a routerLink="/app/reglages/patrimoine">{{ 'libelle.bpm.life-management.renseigner-le-stock-de-depart' | texte }}</a>
                 <p class="bpm-note life-surplus-note">{{ d.patrimoine.surplusUseNote }}</p>
               }
             }
@@ -164,11 +163,11 @@
         @if (d.projects.projectCount || d.projects.pendingRequests.length) {
           @if (fundingActions().length) {
             <section class="bpm-section life-workspace-panel" aria-labelledby="life-envelopes-title">
-              <header><div><span class="life-eyebrow">Attribuer vos moyens</span><h2 id="life-envelopes-title">{{ 'libelle.bpm.life-management.les-enveloppes-a-examiner' | texte }}</h2></div><span class="count-badge">{{ fundingActions().length }}</span></header>
-              <p class="bpm-note">Déficits, enveloppes à risque, puis projets sans enveloppe. Ouvrez le projet pour ajuster ses moyens ou revoir ses dépenses.</p>
+              <header><div><span class="life-eyebrow">{{ 'libelle.bpm.life-management.attribuer-vos-moyens' | texte }}</span><h2 id="life-envelopes-title">{{ 'libelle.bpm.life-management.les-enveloppes-a-examiner' | texte }}</h2></div><span class="count-badge">{{ fundingActions().length }}</span></header>
+              <p class="bpm-note">{{ 'libelle.bpm.life-management.deficits-enveloppes-a-risque-puis-projet' | texte }}</p>
               <div class="life-funding-actions">
                 @for (project of fundingActions(); track project.budgetId) {
-                  <article [attr.data-state]="project.state"><div><span class="life-eyebrow">{{ project.state === 'deficit' ? 'En déficit' : project.state === 'at-risk' ? 'Enveloppe à surveiller' : 'Sans enveloppe' }}</span><h3>{{ project.name }}</h3><p>{{ project.state === 'unallocated' ? 'Un budget à définir avant de financer ses tâches.' : 'Reste dans l’enveloppe' }} @if (project.state !== 'unallocated') { <strong [bpmAmount]="project.remainingCents">{{ project.remainingCents | cents }}</strong> }@if (project.pendingOverrun) { · Dépassement demandé }</p></div><a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', project.coreProjectId]" [queryParams]="shownKey() ? { lifePeriod: shownKey() } : {}" [fragment]="project.state === 'unallocated' ? 'enveloppe' : 'budget-title'">{{ project.state === 'unallocated' ? 'Attribuer une enveloppe' : 'Réexaminer le budget' }} →</a></article>
+                  <article [attr.data-state]="project.state"><div><span class="life-eyebrow">{{ project.state === 'deficit' ? 'En déficit' : project.state === 'at-risk' ? 'Enveloppe à surveiller' : 'Sans enveloppe' }}</span><h3>{{ project.name }}</h3><p>{{ project.state === 'unallocated' ? 'Un budget à définir avant de financer ses tâches.' : 'Reste dans l’enveloppe' }} @if (project.state !== 'unallocated') { <strong [bpmAmount]="project.remainingCents">{{ project.remainingCents | cents }}</strong> }@if (project.pendingOverrun) { {{ 'libelle.bpm.life-management.depassement-demande' | texte }} }</p></div><a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', project.coreProjectId]" [queryParams]="shownKey() ? { lifePeriod: shownKey() } : {}" [fragment]="project.state === 'unallocated' ? 'enveloppe' : 'budget-title'">{{ project.state === 'unallocated' ? 'Attribuer une enveloppe' : 'Réexaminer le budget' }} →</a></article>
                 }
               </div>
             </section>
@@ -179,9 +178,7 @@
               <span class="count-badge">{{ d.projects.projectCount }}</span>
             </header>
             <p class="bpm-note">
-              Le projet de vie organise les enveloppes et leur répartition entre les tâches. Ces attributions ne modifient ni le cycle ni le patrimoine : seuls les dépenses et gains des tâches validés y sont imputés.
-              Pour chaque projet : son enveloppe, la période où elle a été attribuée, ses dépassements et ce qu’il a fait
-              remonter au budget du projet de vie à chaque cycle.
+              {{ 'libelle.bpm.life-management.le-projet-de-vie-organise-les-enveloppes' | texte }}
             </p>
             <bpm-life-funding [funding]="d.projects.funding" [highlight]="shownKey()" />
           </section>
@@ -192,22 +189,21 @@
               <span class="count-badge">{{ d.projects.pendingRequests.length + d.projects.taskRequestCount }}</span>
             </header>
             <p class="bpm-note">
-              Les projets demandent des moyens : autoriser un dépassement d’enveloppe sans créer de charge et,
-              dans chaque projet, accorder les parts demandées par les tâches.
+              {{ 'libelle.bpm.life-management.les-projets-demandent-des-moyens-autoris' | texte }}
             </p>
             @for (o of d.projects.pendingRequests; track o.id) {
               <bpm-overrun-request [overrun]="o" [busy]="mutationBlocked()" (decide)="decideOverrun(o, $event)" />
-              <p class="bpm-note"><a [routerLink]="['/app/gestion-projet', o.coreProjectId]" [queryParams]="shownKey() ? { lifePeriod: shownKey() } : {}">Ouvrir le projet « {{ o.budgetName }} » →</a></p>
+              <p class="bpm-note"><a [routerLink]="['/app/gestion-projet', o.coreProjectId]" [queryParams]="shownKey() ? { lifePeriod: shownKey() } : {}">{{ 'libelle.bpm.life-management.ouvrir-le-projet' | texte }} {{ o.budgetName }} » →</a></p>
             } @empty {
-              <p class="bpm-note">Aucune autorisation de dépassement en attente.</p>
+              <p class="bpm-note">{{ 'libelle.bpm.life-management.aucune-autorisation-de-depassement-en-at' | texte }}</p>
             }
             @if (d.projects.taskRequests?.length) {
               <ul class="life-task-requests">
                 @for (r of d.projects.taskRequests; track r.id) {
                   <li>
-                    Part demandée pour « {{ r.taskTitle }} » ({{ r.budgetName }}) : {{ r.amountCents | cents }}
-                    @if (r.grantedCents) { <small>· {{ r.grantedCents | cents }} déjà accordés</small> }
-                    · <a [routerLink]="['/app/gestion-projet', r.coreProjectId]" [queryParams]="shownKey() ? { lifePeriod: shownKey() } : {}" fragment="requests-title">Accorder ou refuser dans le projet →</a>
+                    {{ 'libelle.bpm.life-management.part-demandee-pour' | texte }} {{ r.taskTitle }} » ({{ r.budgetName }}) : {{ r.amountCents | cents }}
+                    @if (r.grantedCents) { <small>· {{ r.grantedCents | cents }} {{ 'libelle.bpm.life-management.deja-accordes' | texte }}</small> }
+                    · <a [routerLink]="['/app/gestion-projet', r.coreProjectId]" [queryParams]="shownKey() ? { lifePeriod: shownKey() } : {}" fragment="requests-title">{{ 'libelle.bpm.life-management.accorder-ou-refuser-dans-le-projet' | texte }}</a>
                   </li>
                 }
               </ul>
@@ -221,10 +217,9 @@
               <span class="count-badge">0</span>
             </header>
             <p class="bpm-note" id="life-decisions">
-              Aucun projet de la vie n’est rattaché : aucune enveloppe à suivre ni décision attendue. Un projet de la vie finance
-              une envie (voyage, travaux, formation…) par une enveloppe ; ses dépenses validées entrent alors dans le cycle.
+              {{ 'libelle.bpm.life-management.aucun-projet-de-la-vie-nest-rattache-auc' | texte }}
             </p>
-            <div class="bpm-actions"><a class="btn btn-primary" routerLink="/app/gestion-projet/nouveau">Créer un projet de la vie</a></div>
+            <div class="bpm-actions"><a class="btn btn-primary" routerLink="/app/gestion-projet/nouveau">{{ 'libelle.bpm.life-management.creer-un-projet-de-la-vie-2' | texte }}</a></div>
           </section>
         }
 
@@ -237,44 +232,44 @@
             <span class="count-badge">{{ d.dueSoon.lines.length }}</span>
           </header>
           <p class="bpm-note">
-            Les retards depuis le {{ d.dueSoon.from | shortDate }} apparaissent en premier, suivis des échéances des sept prochains jours. Les filtres couvrent les mouvements du quotidien et ceux des projets.
+            {{ 'libelle.bpm.life-management.les-retards-depuis-le' | texte }} {{ d.dueSoon.from | shortDate }} {{ 'libelle.bpm.life-management.apparaissent-en-premier-suivis-des-echea' | texte }}
           </p>
-          <div class="life-due-filters" role="group" aria-label="Filtrer les échéances">
-            <button type="button" [attr.aria-pressed]="dueFilter() === 'all'" (click)="dueFilter.set('all')"><span>Toutes</span><strong>{{ dueQueue().length }}</strong><small>Échéances ouvertes</small></button>
-            <button type="button" [attr.aria-pressed]="dueFilter() === 'late'" (click)="dueFilter.set('late')" [class.has-late]="dueStats().late > 0"><span>En retard</span><strong>{{ dueStats().late }}</strong><small>À vérifier en priorité</small></button>
-            <button type="button" [attr.aria-pressed]="dueFilter() === 'income'" (click)="dueFilter.set('income')"><span>{{ 'bpm.resteARecevoir' | chiffre }}</span><strong [bpmAmount]="dueStats().incomeCents" bpmFlow="income">{{ dueStats().incomeCents | cents }}</strong><small>{{ dueStats().incomeCount }} entrée(s) attendue(s)</small></button>
-            <button type="button" [attr.aria-pressed]="dueFilter() === 'charge'" (click)="dueFilter.set('charge')"><span>{{ 'bpm.resteAPayer' | chiffre }}</span><strong [bpmAmount]="dueStats().chargeCents" bpmFlow="expense">{{ dueStats().chargeCents | cents }}</strong><small>{{ dueStats().chargeCount }} dépense(s) prévue(s)</small></button>
+          <div class="life-due-filters" role="group" [attr.aria-label]="'libelle.bpm.life-management.filtrer-les-echeances' | texte">
+            <button type="button" [attr.aria-pressed]="dueFilter() === 'all'" (click)="dueFilter.set('all')"><span>{{ 'libelle.bpm.life-management.toutes' | texte }}</span><strong>{{ dueQueue().length }}</strong><small>{{ 'libelle.bpm.life-management.echeances-ouvertes' | texte }}</small></button>
+            <button type="button" [attr.aria-pressed]="dueFilter() === 'late'" (click)="dueFilter.set('late')" [class.has-late]="dueStats().late > 0"><span>{{ 'libelle.bpm.life-management.en-retard' | texte }}</span><strong>{{ dueStats().late }}</strong><small>{{ 'libelle.bpm.life-management.a-verifier-en-priorite' | texte }}</small></button>
+            <button type="button" [attr.aria-pressed]="dueFilter() === 'income'" (click)="dueFilter.set('income')"><span>{{ 'bpm.resteARecevoir' | chiffre }}</span><strong [bpmAmount]="dueStats().incomeCents" bpmFlow="income">{{ dueStats().incomeCents | cents }}</strong><small>{{ dueStats().incomeCount }} {{ 'libelle.bpm.life-management.entree-s-attendue-s' | texte }}</small></button>
+            <button type="button" [attr.aria-pressed]="dueFilter() === 'charge'" (click)="dueFilter.set('charge')"><span>{{ 'bpm.resteAPayer' | chiffre }}</span><strong [bpmAmount]="dueStats().chargeCents" bpmFlow="expense">{{ dueStats().chargeCents | cents }}</strong><small>{{ dueStats().chargeCount }} {{ 'libelle.bpm.life-management.depense-s-prevue-s' | texte }}</small></button>
           </div>
-          <div class="life-due-search"><label>Retrouver une échéance<input type="search" placeholder="Libellé, projet ou poste…" [value]="dueSearch()" (input)="dueSearch.set($any($event.target).value)" /></label><p role="status">{{ filteredDue().length }} sur {{ dueQueue().length }} échéances · retards en premier</p>@if (dueFilter() !== 'all' || dueSearch()) { <button class="btn btn-secondary small" type="button" (click)="clearDueFilters()">{{ 'libelle.bpm.life-management.tout-afficher' | texte }}</button> }</div>
-          <p class="bpm-note">« Reçu » ou « Payé » utilise la date du jour et le montant prévu. Pour corriger une date, un montant ou un rattachement, cliquez sur le libellé.</p>
+          <div class="life-due-search"><label>{{ 'libelle.bpm.life-management.retrouver-une-echeance' | texte }}<input type="search" [placeholder]="'libelle.bpm.life-management.libelle-projet-ou-poste' | texte" [value]="dueSearch()" (input)="dueSearch.set($any($event.target).value)" /></label><p role="status">{{ filteredDue().length }} {{ 'libelle.commun.sur' | texte }} {{ dueQueue().length }} {{ 'libelle.bpm.life-management.echeances-retards-en-premier' | texte }}</p>@if (dueFilter() !== 'all' || dueSearch()) { <button class="btn btn-secondary small" type="button" (click)="clearDueFilters()">{{ 'libelle.bpm.life-management.tout-afficher' | texte }}</button> }</div>
+          <p class="bpm-note">{{ 'libelle.bpm.life-management.recu-ou-paye-utilise-la-date-du-jour-et' | texte }}</p>
           <ng-container *ngTemplateOutlet="lineTable; context: { $implicit: filteredDue(), empty: dueQueue().length ? 'Aucune échéance ne correspond à ces filtres.' : 'Aucune échéance ouverte dans cette fenêtre.', caption: 'Échéances à régler', nature: true }" />
         </section>
 
     </ng-template>
     <ng-template #natureDetail let-x>
       <dl class="life-limit-strip">
-        <div><dt>Plafonds des postes</dt><dd [bpmAmount]="x.capCents" bpmTone="info">{{ x.capCents === null ? 'Non définis' : (x.capCents | cents) }}</dd></div>
-        <div><dt>Marge disponible</dt><dd [bpmAmount]="x.marginCents">{{ x.marginCents === null ? 'Non calculable' : (x.marginCents | signedCents) }}</dd></div>
-        <div><dt>Dépassements</dt><dd [class.is-deficit]="x.overCount > 0">{{ x.overCount }}</dd></div>
+        <div><dt>{{ 'libelle.bpm.life-management.plafonds-des-postes' | texte }}</dt><dd [bpmAmount]="x.capCents" bpmTone="info">{{ x.capCents === null ? 'Non définis' : (x.capCents | cents) }}</dd></div>
+        <div><dt>{{ 'libelle.bpm.life-management.marge-disponible' | texte }}</dt><dd [bpmAmount]="x.marginCents">{{ x.marginCents === null ? 'Non calculable' : (x.marginCents | signedCents) }}</dd></div>
+        <div><dt>{{ 'libelle.bpm.life-management.depassements' | texte }}</dt><dd [class.is-deficit]="x.overCount > 0">{{ x.overCount }}</dd></div>
       </dl>
-      @if (x.overCount) { <a routerLink="/plafonds" [queryParams]="{period:period(), show:'over'}">Ouvrir les plafonds dépassés →</a> }
+      @if (x.overCount) { <a routerLink="/plafonds" [queryParams]="{period:period(), show:'over'}">{{ 'libelle.bpm.life-management.ouvrir-les-plafonds-depasses' | texte }}</a> }
       <div class="bpm-table-wrap" role="region" [attr.aria-label]="x.label + ' par poste'" tabindex="0">
         <table class="bpm-table life-nature-table">
-          <caption class="visually-hidden">{{ x.label }} par poste</caption>
+          <caption class="visually-hidden">{{ x.label }} {{ 'libelle.bpm.life-management.par-poste' | texte }}</caption>
           <thead>
             <tr><th scope="col">{{ 'libelle.bpm.life-management.poste' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.life-management.regle' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.life-management.a-payer' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.life-management.plafond' | texte }}</th><th scope="col" class="num">{{ 'libelle.bpm.life-management.marge' | texte }}</th></tr>
           </thead>
           <tbody>
             @for (r of x.rows; track r.ref) {
               <tr [class.is-over]="r.over">
-                <th><a [routerLink]="['/argent/postes', centerKey(r.ref)]" [queryParams]="{period:period()}">{{ r.label }}</a>@if (r.lateCount) { <small class="life-flag">{{ r.lateCount }} en retard</small> }</th>
+                <th><a [routerLink]="['/argent/postes', centerKey(r.ref)]" [queryParams]="{period:period()}">{{ r.label }}</a>@if (r.lateCount) { <small class="life-flag">{{ r.lateCount }} {{ 'libelle.bpm.life-management.en-retard-2' | texte }}</small> }</th>
                 <td [bpmAmount]="r.paidCents" bpmFlow="expense">{{ r.paidCents | cents }}</td>
                 <td [bpmAmount]="r.toPayCents" bpmFlow="expense">{{ r.toPayCents | cents }}</td>
                 <td [bpmAmount]="r.capCents" bpmTone="info">{{ r.capCents === null ? 'Sans plafond' : (r.capCents | cents) }}</td>
                 <td [class.is-deficit]="(r.marginCents ?? 0) < 0" [bpmAmount]="r.marginCents">{{ r.marginCents === null ? '—' : (r.marginCents | signedCents) }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="5">Aucune charge sur ces postes pendant le cycle.</td></tr>
+              <tr><td colspan="5">{{ 'libelle.bpm.life-management.aucune-charge-sur-ces-postes-pendant-le' | texte }}</td></tr>
             }
           </tbody>
         </table>
@@ -308,9 +303,9 @@
                 @if (nature) {
                   <td>
                     @if (l.project; as p) {
-                      <a class="text-link" [routerLink]="['/app/gestion-projet', p.coreProjectId]" [queryParams]="shownKey() ? { lifePeriod: shownKey() } : {}" [title]="'Ouvrir le projet ' + p.name">Projet · {{ p.name }}</a>
+                      <a class="text-link" [routerLink]="['/app/gestion-projet', p.coreProjectId]" [queryParams]="shownKey() ? { lifePeriod: shownKey() } : {}" [title]="'Ouvrir le projet ' + p.name">{{ 'libelle.bpm.life-management.projet' | texte }} {{ p.name }}</a>
                       @if (p.taskTitle) { <small class="life-line-task">{{ p.taskTitle }}</small> }
-                      @if (!p.funded) { <small class="life-line-task">Sans budget attribué · hors budget de vie</small> }
+                      @if (!p.funded) { <small class="life-line-task">{{ 'libelle.bpm.life-management.sans-budget-attribue-hors-budget-de-vie' | texte }}</small> }
                     } @else {
                       {{ natureLabel(l) }}
                     }
@@ -318,7 +313,7 @@
                 }
                 <td>{{ l.costCenterLabel ?? 'À préciser' }}</td>
                 <td class="num" [bpmAmount]="amountOf(l)" [bpmFlow]="l.direction">{{ amountOf(l) | cents }}</td>
-                <td><span class="life-line-status" [attr.data-status]="l.status">{{ l.statusLabel }}</span>@if (l.carriedFrom; as cf) { <small class="life-line-carried" title="Non validée dans un cycle clôturé : elle se revoit dans ce cycle.">Reportée · prévue le {{ cf.date | shortDate }}</small> }</td>
+                <td><span class="life-line-status" [attr.data-status]="l.status">{{ l.statusLabel }}</span>@if (l.carriedFrom; as cf) { <small class="life-line-carried" [title]="'libelle.bpm.life-management.non-validee-dans-un-cycle-cloture-elle-s' | texte">{{ 'libelle.bpm.life-management.reportee-prevue-le' | texte }} {{ cf.date | shortDate }}</small> }</td>
                 <td class="life-line-action">@if (!loading() && !error()) { <bpm-quick-settle [line]="l" (detail)="openLine(l.id)" (settled)="settlementDone(l)" /> }</td>
               </tr>
             } @empty {

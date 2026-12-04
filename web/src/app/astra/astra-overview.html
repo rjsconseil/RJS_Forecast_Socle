@@ -8,10 +8,10 @@
       </div>
     </header>
 
-    <rjs-page-toolbar label="Outils du cycle" [focus]="priority().focus">
+    <rjs-page-toolbar [label]="'libelle.astra.astra-overview.outils-du-cycle' | texte" [focus]="priority().focus">
       <a toolbarPrimary class="btn btn-primary" [routerLink]="priority().link" [queryParams]="priority().query">{{ priority().action }}</a>
       <div toolbarActions>
-        <a class="btn btn-secondary" routerLink="/bpm-astra/mouvements/echeances" [queryParams]="ctx.carry()">Régler les échéances</a>
+        <a class="btn btn-secondary" routerLink="/bpm-astra/mouvements/echeances" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-overview.regler-les-echeances' | texte }}</a>
       </div>
     </rjs-page-toolbar>
     <div class="astra-board">
@@ -31,7 +31,7 @@
               <div><dt>{{ 'champ.savingsTargetCents' | chiffre }}</dt><dd>{{ d.results.current?.targetCents ?? null | cents:'carte' }}@if (d.results.current?.meetsTarget !== null && d.results.current?.meetsTarget !== undefined) { <small>{{ d.results.current!.meetsTarget ? 'tenue' : 'non tenue' }}</small> }</dd></div>
               <div><dt>{{ 'champ.savingsRatePct' | chiffre }}</dt><dd>{{ flows.savingsRatePct | pct }}</dd></div>
               @if (flows.nextIncome; as next) {
-                <div class="astra-cycle-next"><dt>Prochaine entrée</dt><dd>{{ next.label }} · {{ next.plannedCents | cents:'carte' }} le {{ next.plannedDate | shortDate }}</dd></div>
+                <div class="astra-cycle-next"><dt>{{ 'libelle.astra.astra-overview.prochaine-entree' | texte }}</dt><dd>{{ next.label }} · {{ next.plannedCents | cents:'carte' }} {{ 'libelle.commun.le' | texte }} {{ next.plannedDate | shortDate }}</dd></div>
               }
             </dl>
           }
@@ -46,7 +46,7 @@
           @if (d.cycle.period) {
             <a class="astra-to-part" routerLink="/bpm-astra/cloture" [queryParams]="ctx.carry()">{{ d.results.toCloseCount && !closed ? 'Préparer la clôture' : 'Clôture du cycle' }} <span data-astra-icon="continuer" aria-hidden="true"></span></a>
           } @else {
-            <a routerLink="/bpm-astra/cloture/reglages">Configurer mon cycle <span data-astra-icon="continuer" aria-hidden="true"></span></a>
+            <a routerLink="/bpm-astra/cloture/reglages">{{ 'libelle.astra.astra-overview.configurer-mon-cycle' | texte }} <span data-astra-icon="continuer" aria-hidden="true"></span></a>
           }
         </div>
       </section>
@@ -54,12 +54,12 @@
       <section class="astra-card astra-dues" aria-labelledby="astra-due-title">
         <div class="astra-card-head">
           <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="echeance" aria-hidden="true"></span><h2 id="astra-due-title">{{ 'libelle.astra.astra-overview.reglements-a-traiter' | texte }}</h2></div>
-          <a class="astra-text-link" routerLink="/bpm-astra/mouvements/echeances" [queryParams]="ctx.carry()">Toutes les échéances <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
+          <a class="astra-text-link" routerLink="/bpm-astra/mouvements/echeances" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-overview.toutes-les-echeances' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
         </div>
         @if (dueView().lateOnly || (d.dueSoon.lateCount > 0 && d.dueSoon.lateCount < d.dueSoon.lines.length)) {
-          <div class="astra-due-filters" role="group" aria-label="Filtrer les règlements">
-            <button type="button" [attr.aria-pressed]="!dueView().lateOnly" (click)="showLateOnly(false)">Tous ({{ d.dueSoon.lines.length }})</button>
-            <button type="button" [attr.aria-pressed]="dueView().lateOnly" (click)="showLateOnly(true)">En retard ({{ d.dueSoon.lateCount }})</button>
+          <div class="astra-due-filters" role="group" [attr.aria-label]="'libelle.astra.astra-overview.filtrer-les-reglements' | texte">
+            <button type="button" [attr.aria-pressed]="!dueView().lateOnly" (click)="showLateOnly(false)">{{ 'libelle.astra.astra-overview.tous' | texte }}{{ d.dueSoon.lines.length }})</button>
+            <button type="button" [attr.aria-pressed]="dueView().lateOnly" (click)="showLateOnly(true)">{{ 'libelle.astra.astra-overview.en-retard' | texte }}{{ d.dueSoon.lateCount }})</button>
           </div>
         }
         @if (dues().total) {
@@ -84,11 +84,11 @@
             }
           </ul>
           <div class="astra-pagination">
-            <span aria-live="polite">{{ dues().start }}–{{ dues().end }} sur {{ dues().total }} {{ dues().total === 1 ? 'règlement' : 'règlements' }}{{ dueView().lateOnly ? ' en retard' : '' }}</span>
+            <span aria-live="polite">{{ dues().start }}–{{ dues().end }} {{ 'libelle.commun.sur' | texte }} {{ dues().total }} {{ dues().total === 1 ? 'règlement' : 'règlements' }}{{ dueView().lateOnly ? ' en retard' : '' }}</span>
             @if (dues().last > 0) {
               <div>
-                <button type="button" class="astra-icon-link" aria-label="Règlements précédents" [disabled]="dues().page === 0" (click)="movePage(-1)"><span data-astra-icon="precedent" aria-hidden="true"></span></button>
-                <button type="button" class="astra-icon-link" aria-label="Règlements suivants" [disabled]="dues().page === dues().last" (click)="movePage(1)"><span data-astra-icon="suivant" aria-hidden="true"></span></button>
+                <button type="button" class="astra-icon-link" [attr.aria-label]="'libelle.astra.astra-overview.reglements-precedents' | texte" [disabled]="dues().page === 0" (click)="movePage(-1)"><span data-astra-icon="precedent" aria-hidden="true"></span></button>
+                <button type="button" class="astra-icon-link" [attr.aria-label]="'libelle.astra.astra-overview.reglements-suivants' | texte" [disabled]="dues().page === dues().last" (click)="movePage(1)"><span data-astra-icon="suivant" aria-hidden="true"></span></button>
               </div>
             }
           </div>
@@ -107,24 +107,24 @@
                   <span><strong>{{ p.name }}</strong>
                     <small>
                       @if (p.regime) {
-                                                Disponible <b [bpmAmount]="p.remainingCents">{{ p.remainingCents | cents }}</b>
-                      } @else { Enveloppe à définir }
+                                                {{ 'libelle.astra.astra-overview.disponible' | texte }} <b [bpmAmount]="p.remainingCents">{{ p.remainingCents | cents }}</b>
+                      } @else { {{ 'libelle.astra.astra-overview.enveloppe-a-definir' | texte }} }
                     </small>
                   </span>
                 </a>
                 <a class="astra-project-movements" routerLink="/bpm-astra/mouvements"
                    [queryParams]="{ budgetId: p.budgetId, period: ctx.period() }"
                    [attr.aria-label]="'Ouvrir les mouvements du projet ' + p.name">
-                  Mouvements <span data-astra-icon="suivant" aria-hidden="true"></span>
+                  {{ 'libelle.astra.astra-overview.mouvements' | texte }} <span data-astra-icon="suivant" aria-hidden="true"></span>
                 </a>
               </li>
             }
           </ul>
           <div class="astra-card-foot">
             <a class="astra-text-link" routerLink="/bpm-astra/projets" [queryParams]="ctx.carry()">{{ cycleProjects().length > 5 ? 'Tous mes projets (' + d.projects.projectCount + ')' : 'Tous mes projets' }} <span data-astra-icon="continuer" aria-hidden="true"></span></a>
-            <a class="astra-text-link" routerLink="/bpm-astra/financement/enveloppes" [queryParams]="ctx.carry()">Règlements par cycle @if (d.projects.pendingRequests.length + d.projects.taskRequestCount; as requests) { <span class="astra-request-count" [attr.aria-label]="requests + ' demandes à examiner'">{{ requests }}</span> }</a>
+            <a class="astra-text-link" routerLink="/bpm-astra/financement/enveloppes" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-overview.reglements-par-cycle' | texte }} @if (d.projects.pendingRequests.length + d.projects.taskRequestCount; as requests) { <span class="astra-request-count" [attr.aria-label]="requests + ' demandes à examiner'">{{ requests }}</span> }</a>
           </div>
-        } @else { <p class="astra-empty">Vous pourrez suivre ici le financement de vos projets.</p><button type="button" class="astra-text-link" (click)="actions.create('project')">Créer mon premier projet <span data-astra-icon="continuer" aria-hidden="true"></span></button> }
+        } @else { <p class="astra-empty">{{ 'libelle.astra.astra-overview.vous-pourrez-suivre-ici-le-financement-d' | texte }}</p><button type="button" class="astra-text-link" (click)="actions.create('project')">{{ 'libelle.astra.astra-overview.creer-mon-premier-projet' | texte }} <span data-astra-icon="continuer" aria-hidden="true"></span></button> }
       </section>
 
       <section class="astra-card astra-spending" aria-labelledby="astra-expense-title">

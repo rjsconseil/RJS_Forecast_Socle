@@ -1,9 +1,9 @@
 <div class="nav-workbench">
   <header class="studio-header">
     <div>
-      <span class="studio-kicker">RJS · NAVIGATION STUDIO</span>
+      <span class="studio-kicker">{{ 'libelle.navigation.navigation-settings.rjs-navigation-studio' | texte }}</span>
       <h1>{{ 'libelle.navigation.navigation-settings.composez-votre-navigation' | texte }}</h1>
-      <p>BPM · Sections, pages, sous-pages et contenu, dans un même atelier.</p>
+      <p>{{ 'libelle.navigation.navigation-settings.bpm-sections-pages-sous-pages-et-contenu' | texte }}</p>
     </div>
     <div class="studio-publish">
       <span [class.pending]="dirty()">{{
@@ -30,9 +30,9 @@
     </div>
   }
   @for (audit of audits(); track audit.app.module) {
-    <section class="studio-audit" [class.has-findings]="audit.findings.length" aria-label="Contrôles du moteur de navigation">
+    <section class="studio-audit" [class.has-findings]="audit.findings.length" [attr.aria-label]="'libelle.navigation.navigation-settings.controles-du-moteur-de-navigation' | texte">
       <strong>{{ audit.findings.length ? '!' : '✓' }} {{ audit.app.label }}</strong>
-      <span>{{ audit.app.sections.length }} sections · {{ audit.subpages }} sous-pages ·
+      <span>{{ audit.app.sections.length }} {{ 'libelle.navigation.navigation-settings.sections' | texte }} {{ audit.subpages }} {{ 'libelle.navigation.navigation-settings.sous-pages' | texte }}
         {{ audit.findings.length ? audit.findings.length + ' point(s) à reprendre' : 'chaque page a son accueil, ses actions et ses sections' }}</span>
       @for (f of audit.findings; track f.at + f.rule) {
         <small>{{ f.rule }} · {{ f.message }}</small>
@@ -42,13 +42,13 @@
   <div class="studio-layout">
     <aside class="studio-explorer">
       <header>
-        <span class="studio-kicker">01 · EXPLORER</span>
+        <span class="studio-kicker">{{ 'libelle.navigation.navigation-settings.01-explorer' | texte }}</span>
         <h2>{{ 'libelle.navigation.navigation-settings.larchitecture-bpm' | texte }}</h2>
       </header>
       <input
         type="search"
-        aria-label="Rechercher dans la navigation"
-        placeholder="Rechercher une page, une action…"
+        [attr.aria-label]="'libelle.navigation.navigation-settings.rechercher-dans-la-navigation' | texte"
+        [placeholder]="'libelle.navigation.navigation-settings.rechercher-une-page-une-action' | texte"
         [ngModel]="search()"
         (ngModelChange)="search.set($event)"
       />
@@ -60,10 +60,10 @@
         <ng-container *ngTemplateOutlet="tree; context: { $implicit: root }" />
       }
     </aside>
-    <section class="studio-canvas" aria-label="Composition de la navigation">
+    <section class="studio-canvas" [attr.aria-label]="'libelle.navigation.navigation-settings.composition-de-la-navigation' | texte">
       <div class="canvas-toolbar">
         <div>
-          <span class="studio-kicker">02 · COMPOSER</span>
+          <span class="studio-kicker">{{ 'libelle.navigation.navigation-settings.02-composer' | texte }}</span>
           <h2>{{ selected().label }}</h2>
         </div>
         <div>
@@ -104,20 +104,20 @@
               ><button class="node-select" (click)="selectNode(child)">
                 <small>{{ nodeKind(child) }}</small
                 ><strong>{{ displayNode(child) }}</strong
-                ><span>{{ child.children?.length ?? 0 }} élément(s) · {{ child.role }}</span>
+                ><span>{{ child.children?.length ?? 0 }} {{ 'libelle.navigation.navigation-settings.element-s' | texte }} {{ child.role }}</span>
               </button>
               <div class="node-move">
                 @if (!child.fixed) {
                   <button
                     (click)="step(selected(), child, index, -1)"
                     [disabled]="index === 0 || !!search()"
-                    aria-label="Monter"
+                    [attr.aria-label]="'libelle.navigation.navigation-settings.monter' | texte"
                   >
                     ↑</button
                   ><button
                     (click)="step(selected(), child, index, 1)"
                     [disabled]="index >= movable(selected()) - 1 || !!search()"
-                    aria-label="Descendre"
+                    [attr.aria-label]="'libelle.navigation.navigation-settings.descendre' | texte"
                   >
                     ↓
                   </button>
@@ -126,14 +126,14 @@
             </article>
           } @empty {
             <div class="canvas-empty">
-              <strong>Un point d’arrivée dans le parcours</strong>
+              <strong>{{ 'libelle.navigation.navigation-settings.un-point-darrivee-dans-le-parcours' | texte }}</strong>
               <p>
-                Ce lien
+                {{ 'libelle.navigation.navigation-settings.ce-lien' | texte }}
                 {{
                   selected().key.includes('#')
                     ? 'rejoint une section de contenu ou l’accueil de la page'
                     : 'ouvre sa destination'
-                }}. Personnalisez son libellé et son apparence à droite.
+                }}{{ 'libelle.navigation.navigation-settings.personnalisez-son-libelle-et-son-apparen' | texte }}
               </p>
             </div>
           }
@@ -141,7 +141,7 @@
       } @else {
         <div class="preview-shell" [class.preview-narrow]="previewNarrow()">
           <header>
-            <span>APERÇU · {{ surfaceLabel(surface()) }}</span
+            <span>{{ 'libelle.navigation.navigation-settings.apercu' | texte }} {{ surfaceLabel(surface()) }}</span
             ><button (click)="previewNarrow.set(!previewNarrow())">
               {{ previewNarrow() ? 'Large' : 'Étroit' }}
             </button>
@@ -154,14 +154,13 @@
             }
           </div>
           <p>
-            Simulation du niveau « {{ levelLabel() }} ». Les modifications restent en brouillon
-            jusqu’à leur application.
+            {{ 'libelle.navigation.navigation-settings.simulation-du-niveau' | texte }} {{ levelLabel() }} {{ 'libelle.navigation.navigation-settings.les-modifications-restent-en-brouillon-j' | texte }}
           </p>
         </div>
       }
       <details class="studio-review">
         <summary>
-          {{ changeCount() }} groupe(s) de modifications · comparer avant d’appliquer
+          {{ changeCount() }} {{ 'libelle.navigation.navigation-settings.groupe-s-de-modifications-comparer-avant' | texte }}
         </summary>
         @for (change of changes(); track change.key) {
           <article>
@@ -169,11 +168,11 @@
             <code>{{ change.key }}</code>
             <div class="diff-columns">
               <div>
-                <span>Enregistré</span>
+                <span>{{ 'libelle.navigation.navigation-settings.enregistre' | texte }}</span>
                 <pre>{{ revisionValue(change.key, false) }}</pre>
               </div>
               <div>
-                <span>Brouillon</span>
+                <span>{{ 'libelle.navigation.navigation-settings.brouillon' | texte }}</span>
                 <pre>{{ revisionValue(change.key, true) }}</pre>
               </div>
             </div>
@@ -189,7 +188,7 @@
     </section>
     <aside class="studio-inspector">
       <header>
-        <span class="studio-kicker">03 · AJUSTER</span>
+        <span class="studio-kicker">{{ 'libelle.navigation.navigation-settings.03-ajuster' | texte }}</span>
         <h2>{{ 'libelle.navigation.navigation-settings.proprietes' | texte }}</h2>
       </header>
       <nav class="inspector-tabs">
@@ -207,13 +206,13 @@
       <fieldset [disabled]="busy() || !nav.ready()">
         @if (propertyTab() === 'identity') {
           <label
-            >Libellé du lien<input
+            >{{ 'libelle.navigation.navigation-settings.libelle-du-lien' | texte }}<input
               maxlength="100"
               [placeholder]="selected().label"
               [ngModel]="settings().labels?.[selected().key] ?? ''"
               (ngModelChange)="setLabel(selected().key, $event)"
           /></label>
-          <p class="inspector-help">Vide : le libellé d’origine ou hérité s’applique.</p>
+          <p class="inspector-help">{{ 'libelle.navigation.navigation-settings.vide-le-libelle-dorigine-ou-herite-sappl' | texte }}</p>
           <div class="identity-card">
             <span>{{ nodeKind(selected()) }}</span
             ><strong>{{ selected().role }}</strong
@@ -237,15 +236,14 @@
             {{ 'libelle.navigation.navigation-settings.retrouver-le-libelle-herite' | texte }}
           </button>
           <p class="inspector-help">
-            Les rattachements et les accueils se règlent dans Relations. L’ordre des liens se règle
-            au centre.
+            {{ 'libelle.navigation.navigation-settings.les-rattachements-et-les-accueils-se-reg' | texte }}
           </p>
         }
         @if (propertyTab() === 'relations') {
           <h3>{{ displayNode(selected()) }}</h3>
           @if (parentChoices().length) {
             <label
-              >Rattaché à
+              >{{ 'libelle.navigation.navigation-settings.rattache-a' | texte }}
               <select [ngModel]="selectedRelation().parent" (ngModelChange)="setParent($event)">
                 @for (parent of parentChoices(); track parent.key) {
                   <option [value]="parent.key">
@@ -257,7 +255,7 @@
           }
           @if (homeChoices().length) {
             <label
-              >Accueil sélectionné à l’ouverture
+              >{{ 'libelle.navigation.navigation-settings.accueil-selectionne-a-louverture' | texte }}
               <select [ngModel]="selectedRelation().home ?? ''" (ngModelChange)="setHome($event)">
                 @for (child of homeChoices(); track child.key) {
                   <option [value]="child.key">{{ displayNode(child) }}</option>
@@ -277,8 +275,7 @@
             </label>
           }
           <p class="inspector-help">
-            Le déplacement emporte les enfants du lien. « Simuler » reconstruit toute la navigation
-            BPM à partir du brouillon.
+            {{ 'libelle.navigation.navigation-settings.le-deplacement-emporte-les-enfants-du-li' | texte }}
           </p>
           <button type="button" class="text-button" (click)="resetRelations()">
             {{ 'libelle.navigation.navigation-settings.retablir-les-relations-du-catalogue-bpm' | texte }}
@@ -286,7 +283,7 @@
         }
         @if (propertyTab() === 'style') {
           <label
-            >Zone de navigation<select
+            >{{ 'libelle.navigation.navigation-settings.zone-de-navigation' | texte }}<select
               [ngModel]="surface()"
               (ngModelChange)="chooseSurface($event)"
             >
@@ -295,7 +292,7 @@
               }
             </select></label
           ><label
-            >Niveau<select [ngModel]="selectedLevel()" (ngModelChange)="selectedLevel.set($event)">
+            >{{ 'libelle.commun.niveau' | texte }}<select [ngModel]="selectedLevel()" (ngModelChange)="selectedLevel.set($event)">
               @for (level of availableLevels(); track level.id) {
                 <option [value]="level.id">{{ level.label }}</option>
               }
@@ -311,11 +308,10 @@
             ><button (click)="pasteStyle()" [disabled]="!copiedStyle()">{{ 'libelle.navigation.navigation-settings.coller-le-style' | texte }}</button>
           </div>
           <p class="inspector-help">
-            Le style concerne ce niveau dans la zone choisie. La portée permet une exception par
-            page.
+            {{ 'libelle.navigation.navigation-settings.le-style-concerne-ce-niveau-dans-la-zone' | texte }}
           </p>
           <details open>
-            <summary>Dimensions et typographie</summary>
+            <summary>{{ 'libelle.navigation.navigation-settings.dimensions-et-typographie' | texte }}</summary>
             <div class="property-grid">
               @for (field of numericFields; track field.key) {
                 <label
@@ -334,7 +330,7 @@
             </div>
           </details>
           <details open>
-            <summary>Couleurs et états</summary>
+            <summary>{{ 'libelle.navigation.navigation-settings.couleurs-et-etats' | texte }}</summary>
             @for (color of colors; track color.key) {
               <label class="color-property"
                 >{{ color.label
@@ -346,7 +342,7 @@
                     (ngModelChange)="setStyle(selectedLevel(), color.key, $event)" /><input
                     [attr.aria-label]="color.label + ' hexadécimal'"
                     maxlength="7"
-                    placeholder="Hérité"
+                    [placeholder]="'libelle.navigation.navigation-settings.herite' | texte"
                     [ngModel]="style(selectedLevel())[color.key] ?? ''"
                     (ngModelChange)="setStyle(selectedLevel(), color.key, $event)" /></span
               ></label>
@@ -360,64 +356,62 @@
         @if (propertyTab() === 'behavior') {
           <h3>{{ 'libelle.navigation.navigation-settings.listes-verticales-des-onglets' | texte }}</h3>
           <p class="inspector-help">
-            Une seule mécanique : l’onglet d’accueil déroule ses actions, les autres onglets
-            déroulent les sections de leur sous-page. Le titre de section suit la lecture sous le
-            cadre du haut.
+            {{ 'libelle.navigation.navigation-settings.une-seule-mecanique-longlet-daccueil-der' | texte }}
           </p>
           <ng-container *ngTemplateOutlet="scopeEditor" /><label
-            >Actions de l’accueil<select
+            >{{ 'libelle.navigation.navigation-settings.actions-de-laccueil' | texte }}<select
               [ngModel]="settings().contentMenu?.homeTrigger ?? ''"
               (ngModelChange)="setMenu('homeTrigger', $event)"
             >
-              <option value="">Héritée</option>
-              <option value="click">Clic</option>
-              <option value="hover">Survol et clic</option>
+              <option value="">{{ 'libelle.navigation.navigation-settings.heritee' | texte }}</option>
+              <option value="click">{{ 'libelle.navigation.navigation-settings.clic' | texte }}</option>
+              <option value="hover">{{ 'libelle.navigation.navigation-settings.survol-et-clic' | texte }}</option>
             </select></label
           ><label
-            >Titre de section<select
+            >{{ 'libelle.navigation.navigation-settings.titre-de-section' | texte }}<select
               [ngModel]="settings().contentMenu?.band ?? ''"
               (ngModelChange)="setMenu('band', $event)"
             >
-              <option value="">Hérité</option>
-              <option value="on">Affiché sous le cadre</option>
-              <option value="off">Masqué</option>
+              <option value="">{{ 'libelle.navigation.navigation-settings.herite' | texte }}</option>
+              <option value="on">{{ 'libelle.navigation.navigation-settings.affiche-sous-le-cadre' | texte }}</option>
+              <option value="off">{{ 'libelle.navigation.navigation-settings.masque' | texte }}</option>
             </select></label
           ><label
-            >Numérotation<select
+            >{{ 'libelle.navigation.navigation-settings.numerotation' | texte }}<select
               [ngModel]="settings().contentMenu?.numbers ?? ''"
               (ngModelChange)="setMenu('numbers', $event)"
             >
-              <option value="">Héritée</option>
-              <option value="on">Sections numérotées</option>
-              <option value="off">Sans numéro</option>
+              <option value="">{{ 'libelle.navigation.navigation-settings.heritee' | texte }}</option>
+              <option value="on">{{ 'libelle.navigation.navigation-settings.sections-numerotees' | texte }}</option>
+              <option value="off">{{ 'libelle.navigation.navigation-settings.sans-numero' | texte }}</option>
             </select></label
           ><label
-            >Sections des sous-pages<select
+            >{{ 'libelle.navigation.navigation-settings.sections-des-sous-pages' | texte }}<select
               [ngModel]="settings().contentMenu?.trigger ?? ''"
               (ngModelChange)="setMenu('trigger', $event)"
             >
-              <option value="">Héritée</option>
-              <option value="hover">Survol et clic</option>
-              <option value="click">Clic uniquement</option>
+              <option value="">{{ 'libelle.navigation.navigation-settings.heritee' | texte }}</option>
+              <option value="hover">{{ 'libelle.navigation.navigation-settings.survol-et-clic' | texte }}</option>
+              <option value="click">{{ 'libelle.navigation.navigation-settings.clic-uniquement' | texte }}</option>
             </select></label
           ><label
-            >Largeur du menu<input
+            >{{ 'libelle.navigation.navigation-settings.largeur-du-menu' | texte }}<input
               type="number"
               min="220"
               max="480"
               [placeholder]="menuPreview().width.toString()"
               [ngModel]="settings().contentMenu?.width ?? ''"
               (ngModelChange)="setMenu('width', $event)"
-            /><small>220–480 px</small></label
+            /><small>{{ 'libelle.navigation.navigation-settings.220480-px' | texte }}</small></label
           ><label
-            >Délai avant fermeture<input
+            >{{ 'libelle.navigation.navigation-settings.delai-avant-fermeture' | texte }}<input
               type="number"
               min="0"
               max="600"
               [placeholder]="menuPreview().closeDelay.toString()"
               [ngModel]="settings().contentMenu?.closeDelay ?? ''"
               (ngModelChange)="setMenu('closeDelay', $event)"
-            /><small>0–600 ms</small></label
+            /><small>{{ 'libelle.navigation.navigation-settings.0600-ms' | texte }}</small></label
           >
         }
       </fieldset>
@@ -426,14 +420,14 @@
   <rjs-navigation-live-preview [configuration]="draft()" [pages]="previewPages()" />
   <ng-template #scopeEditor
     ><label
-      >Appliquer à<select [ngModel]="scopeType()" (ngModelChange)="scopeType.set($event)">
-        <option value="module">Tout BPM</option>
-        <option value="page">Une page ou un modèle de fiche</option>
+      >{{ 'libelle.navigation.navigation-settings.appliquer-a' | texte }}<select [ngModel]="scopeType()" (ngModelChange)="scopeType.set($event)">
+        <option value="module">{{ 'libelle.navigation.navigation-settings.tout-bpm' | texte }}</option>
+        <option value="page">{{ 'libelle.navigation.navigation-settings.une-page-ou-un-modele-de-fiche' | texte }}</option>
       </select></label
     >
     @if (scopeType() === 'page') {
       <label
-        >Page de référence<select [ngModel]="pageId()" (ngModelChange)="pageId.set($event)">
+        >{{ 'libelle.navigation.navigation-settings.page-de-reference' | texte }}<select [ngModel]="pageId()" (ngModelChange)="pageId.set($event)">
           @for (page of pages(); track page.link) {
             <option [value]="page.link">{{ page.label }}</option>
           }
@@ -441,7 +435,7 @@
       >
     }
     <p class="scope-note">
-      Site → BPM → Page ·
+      {{ 'libelle.navigation.navigation-settings.site-bpm-page' | texte }}
       {{ scopeType() === 'module' ? 'Réglage commun à BPM' : 'Exception pour cette page' }}
     </p></ng-template
   >

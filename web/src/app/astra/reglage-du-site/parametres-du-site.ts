@@ -124,13 +124,12 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
     @if (intro()) {
     <section class="astra-reglage-intro" aria-labelledby="parametres-role">
       <h2 id="parametres-role">{{ 'libelle.astra.parametres-du-site.parametres-du-site' | texte }}</h2>
-      <p>Les autres réglages du grand noyau, valables pour tout le site. Chaque réglage dit d’où vient sa valeur
-        (d’origine ou réglée ici) et s’enregistre seul.</p>
+      <p>{{ 'libelle.astra.parametres-du-site.les-autres-reglages-du-grand-noyau-valab' | texte }}</p>
     </section>
     }
 
     @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
-    @if (!loaded() && !error()) { <p class="muted" role="status">Chargement des paramètres…</p> }
+    @if (!loaded() && !error()) { <p class="muted" role="status">{{ 'libelle.astra.parametres-du-site.chargement-des-parametres' | texte }}</p> }
     @if (loaded()) {
       <div class="astra-reglages-colonnes">
         @for (c of colonnes; track c) {
@@ -142,21 +141,21 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
           @if (params()[key]; as p) {
             <article class="astra-calcul astra-param" [attr.aria-label]="p.label">
             <fieldset class="astra-reglages-lecture" [disabled]="!peutRegler(key)">
-              @if (!peutRegler(key)) { <legend class="astra-visually-hidden">Lecture seule : ton compte peut voir ce réglage sans le régler</legend> }
+              @if (!peutRegler(key)) { <legend class="astra-visually-hidden">{{ 'libelle.astra.parametres-du-site.lecture-seule-ton-compte-peut-voir-ce-re' | texte }}</legend> }
               <div class="astra-calcul-head">
                 <div>
                   <h4 class="astra-param-title">{{ titre(p) }}</h4>
-                  <p class="astra-calcul-tech">Nom technique {{ p.key }} · {{ p.origin === 'administration' ? 'réglé ici' : 'valeur d’origine' }}</p>
+                  <p class="astra-calcul-tech">{{ 'libelle.astra.parametres-du-site.nom-technique' | texte }} {{ p.key }} · {{ p.origin === 'administration' ? 'réglé ici' : 'valeur d’origine' }}</p>
                 </div>
               </div>
               <p class="astra-calcul-desc">{{ description(p) }}</p>
 
               @switch (genre(key)) {
                 @case ('users.types') {
-                  <ul class="astra-postes" aria-label="Types d’utilisateur">
+                  <ul class="astra-postes" [attr.aria-label]="'libelle.astra.parametres-du-site.types-dutilisateur' | texte">
                     @for (t of $any(draft()[key]); track t.key; let i = $index) {
                       <li class="astra-param-line">
-                        <label [for]="'type-' + t.key">Libellé du type {{ t.key }}</label>
+                        <label [for]="'type-' + t.key">{{ 'libelle.astra.parametres-du-site.libelle-du-type' | texte }} {{ t.key }}</label>
                         <input [id]="'type-' + t.key" type="text" maxlength="40" [value]="t.label" (input)="setAt(key, i, 'label', $any($event.target).value)" />
                       </li>
                     }
@@ -164,40 +163,40 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 }
                 @case ('bpm.verrouCycleSuivant') {
                   <div class="astra-param-line">
-                    <label for="verrou">Verrou actif</label>
+                    <label for="verrou">{{ 'libelle.astra.parametres-du-site.verrou-actif' | texte }}</label>
                     <select id="verrou" (change)="setValue(key, $any($event.target).value === 'oui')">
-                      <option value="oui" [selected]="!!draft()[key]">Oui : le cycle suivant attend la clôture</option>
-                      <option value="non" [selected]="!draft()[key]">Non : les saisies restent libres</option>
+                      <option value="oui" [selected]="!!draft()[key]">{{ 'libelle.astra.parametres-du-site.oui-le-cycle-suivant-attend-la-cloture' | texte }}</option>
+                      <option value="non" [selected]="!draft()[key]">{{ 'libelle.astra.parametres-du-site.non-les-saisies-restent-libres' | texte }}</option>
                     </select>
                   </div>
                 }
                 @case ('bpm.tableauDeBord') {
-                  <ul class="astra-postes" aria-label="Sections du tableau de bord">
+                  <ul class="astra-postes" [attr.aria-label]="'libelle.astra.parametres-du-site.sections-du-tableau-de-bord' | texte">
                     @for (s of sections(); track s.id; let i = $index) {
                       <li class="astra-param-section">
-                        <label [for]="'section-' + s.id">Titre de la section {{ i + 1 }}</label>
+                        <label [for]="'section-' + s.id">{{ 'libelle.astra.parametres-du-site.titre-de-la-section' | texte }} {{ i + 1 }}</label>
                         <input [id]="'section-' + s.id" type="text" maxlength="60" [value]="s.title" (input)="setAt(key, i, 'title', $any($event.target).value)" />
-                        <small class="muted">{{ s.metrics.length }} chiffres : @for (m of s.metrics; track m; let last = $last) { {{ m | chiffre }}@if (!last) {, } }</small>
+                        <small class="muted">{{ s.metrics.length }} {{ 'libelle.astra.parametres-du-site.chiffres' | texte }} @for (m of s.metrics; track m; let last = $last) { {{ m | chiffre }}@if (!last) {, } }</small>
                       </li>
                     }
                   </ul>
                 }
                 @case ('navigation.presentation') {
                   @let n = navigation(p.value);
-                  <p class="astra-param-resume">{{ n.portees }} portée(s) réglée(s) (site, modules ou pages), {{ n.libelles }} libellé(s) de page renommé(s).</p>
-                  <a routerLink="/navigation">Ouvrir le réglage de la navigation →</a>
+                  <p class="astra-param-resume">{{ n.portees }} {{ 'libelle.astra.parametres-du-site.portee-s-reglee-s-site-modules-ou-pages' | texte }} {{ n.libelles }} {{ 'libelle.astra.parametres-du-site.libelle-s-de-page-renomme-s' | texte }}</p>
+                  <a routerLink="/navigation">{{ 'libelle.astra.parametres-du-site.ouvrir-le-reglage-de-la-navigation' | texte }}</a>
                 }
                 @case ('jauges') {
                   @let j = $any(draft()[key]);
-                  <ul class="astra-postes" aria-label="Niveaux des jauges">
-                    <li class="astra-param-line astra-param-niveau" data-level="low"><span>Vert</span><small class="muted">en dessous de {{ j.mid | pct:0 }}</small></li>
+                  <ul class="astra-postes" [attr.aria-label]="'libelle.astra.parametres-du-site.niveaux-des-jauges' | texte">
+                    <li class="astra-param-line astra-param-niveau" data-level="low"><span>{{ 'libelle.astra.parametres-du-site.vert' | texte }}</span><small class="muted">{{ 'libelle.astra.parametres-du-site.en-dessous-de' | texte }} {{ j.mid | pct:0 }}</small></li>
                     @for (n of niveaux; track n.champ) {
                       <li class="astra-param-line astra-param-niveau" [attr.data-level]="n.couleur">
                         <label [for]="'jauge-' + n.champ">{{ n.libelle }}</label>
                         <span class="astra-param-nombre"><input [id]="'jauge-' + n.champ" type="number" min="1" max="100" step="1" [value]="j[n.champ]" (input)="setField(key, n.champ, +$any($event.target).value)" /> %</span>
                       </li>
                     }
-                    <li class="astra-param-line astra-param-niveau" data-level="over"><span>Rouge</span><small class="muted">au-delà de 100 % (dépassement)</small></li>
+                    <li class="astra-param-line astra-param-niveau" data-level="over"><span>{{ 'libelle.astra.parametres-du-site.rouge' | texte }}</span><small class="muted">{{ 'libelle.astra.parametres-du-site.au-dela-de-100-depassement' | texte }}</small></li>
                   </ul>
                   @if (jaugesInvalides(); as m) { <p class="astra-calcul-error" role="alert">{{ m }}</p> }
                 }
@@ -212,7 +211,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                           <input [id]="'couleur-' + s.champ" type="color" [value]="c[s.champ] || s.origine" (input)="setField(key, s.champ, $any($event.target).value)" />
                           @if (c[s.champ]) {
                             <button type="button" class="btn btn-secondary" (click)="setField(key, s.champ, '')">{{ 'libelle.astra.parametres-du-site.couleur-dorigine' | texte }}</button>
-                          } @else { <small class="muted">d’origine</small> }
+                          } @else { <small class="muted">{{ 'libelle.astra.parametres-du-site.dorigine' | texte }}</small> }
                         </span>
                       </li>
                     }
@@ -220,7 +219,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 }
                 @case ('palette') {
                   @let pal = $any(draft()[key]) ?? {};
-                  <p class="muted" role="status">{{ changees(pal) }} couleur(s) changée(s) sur {{ palette.length }}.</p>
+                  <p class="muted" role="status">{{ changees(pal) }} {{ 'libelle.astra.parametres-du-site.couleur-s-changee-s-sur' | texte }} {{ palette.length }}.</p>
                   @for (f of famillesPalette; track f.famille) {
                     <details class="astra-palette-famille">
                       <summary>{{ f.famille }} <small class="muted">· {{ f.couleurs.length }}</small></summary>
@@ -228,7 +227,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                         @for (c of f.couleurs; track c.nom) {
                           <li class="astra-palette-couleur" [attr.data-jeton]="c.nom" [class.is-reglee]="!!pal[c.nom]">
                             <input type="color" [id]="'palette-' + c.nom" [value]="(pal[c.nom] || c.hex).slice(0, 7)" (input)="setField(key, c.nom, couleur(c, $any($event.target).value))" />
-                            <label [for]="'palette-' + c.nom">{{ nomCourt(c) }}@if (c.alpha) { <small class="muted"> transparente</small> }</label>
+                            <label [for]="'palette-' + c.nom">{{ nomCourt(c) }}@if (c.alpha) { <small class="muted"> {{ 'libelle.astra.parametres-du-site.transparente' | texte }}</small> }</label>
                             @if (pal[c.nom]) {
                               <button type="button" class="btn btn-secondary" [attr.aria-label]="'Couleur d’origine pour ' + nomCourt(c)" (click)="sansCouleur(key, c.nom)">{{ 'libelle.commun.origine' | texte }}</button>
                             }
@@ -240,16 +239,16 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 }
                 @case ('choix') {
                   <div class="astra-param-line">
-                    <label [for]="'choix-' + key">Valeur du site</label>
+                    <label [for]="'choix-' + key">{{ 'libelle.astra.parametres-du-site.valeur-du-site' | texte }}</label>
                     <select [id]="'choix-' + key" (change)="setValue(key, $any($event.target).value)">
                       @for (c of p.choices ?? []; track c) { <option [value]="c" [selected]="draft()[key] === c">{{ p.choiceLabels?.[c] ?? c }}</option> }
                     </select>
                   </div>
-                  <small class="muted">Valeur d’origine : {{ p.choiceLabels?.[$any(p.defaultValue)] ?? p.defaultValue }}. Chaque profil peut choisir la sienne dans Mon compte › Mes préférences.</small>
+                  <small class="muted">{{ 'libelle.astra.parametres-du-site.valeur-dorigine' | texte }} {{ p.choiceLabels?.[$any(p.defaultValue)] ?? p.defaultValue }}{{ 'libelle.astra.parametres-du-site.chaque-profil-peut-choisir-la-sienne-dan' | texte }}</small>
                 }
                 @case ('application') {
                   <div class="astra-param-line">
-                    <label [for]="'aa-' + key">Valeur</label>
+                    <label [for]="'aa-' + key">{{ 'libelle.astra.parametres-du-site.valeur' | texte }}</label>
                     @if (p.type === 'boolean') {
                       <input [id]="'aa-' + key" type="checkbox" [checked]="draft()[key]" (change)="setValue(key, $any($event.target).checked)" />
                     } @else if (p.choices?.length) {
@@ -262,36 +261,36 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                       <input [id]="'aa-' + key" type="text" maxlength="200" [value]="draft()[key]" (input)="setValue(key, $any($event.target).value)" />
                     }
                   </div>
-                  <small class="muted">Valeur d’origine : {{ p.defaultValue }} {{ p.unit }}</small>
+                  <small class="muted">{{ 'libelle.astra.parametres-du-site.valeur-dorigine' | texte }} {{ p.defaultValue }} {{ p.unit }}</small>
                 }
                 @case ('bornes') {
                   @let b = $any(draft()[key]);
                   <div class="astra-param-line">
-                    <label [for]="'borne-min-' + key">De</label>
+                    <label [for]="'borne-min-' + key">{{ 'libelle.astra.parametres-du-site.de' | texte }}</label>
                     <span class="astra-param-nombre"><input [id]="'borne-min-' + key" type="number" step="1" [value]="b.min" (input)="setField(key, 'min', +$any($event.target).value)" /> {{ p.unit }}</span>
                   </div>
                   <div class="astra-param-line">
-                    <label [for]="'borne-max-' + key">À</label>
+                    <label [for]="'borne-max-' + key">{{ 'libelle.astra.parametres-du-site.a' | texte }}</label>
                     <span class="astra-param-nombre"><input [id]="'borne-max-' + key" type="number" step="1" [value]="b.max" (input)="setField(key, 'max', +$any($event.target).value)" /> {{ p.unit }}</span>
                   </div>
-                  @if (!(b.min < b.max)) { <p class="astra-calcul-error" role="alert">Le minimum doit être inférieur au maximum.</p> }
-                  <small class="muted">D’origine : de {{ $any(p.defaultValue).min }} à {{ $any(p.defaultValue).max }} {{ p.unit }}</small>
+                  @if (!(b.min < b.max)) { <p class="astra-calcul-error" role="alert">{{ 'libelle.astra.parametres-du-site.le-minimum-doit-etre-inferieur-au-maximu' | texte }}</p> }
+                  <small class="muted">{{ 'libelle.astra.parametres-du-site.dorigine-de' | texte }} {{ $any(p.defaultValue).min }} {{ 'libelle.commun.a' | texte }} {{ $any(p.defaultValue).max }} {{ p.unit }}</small>
                 }
                 @case ('entier') {
                   <div class="astra-param-line">
-                    <label [for]="'seuil-' + key">Valeur</label>
+                    <label [for]="'seuil-' + key">{{ 'libelle.astra.parametres-du-site.valeur' | texte }}</label>
                     <span class="astra-param-nombre"><input [id]="'seuil-' + key" type="number" [attr.step]="p.type === 'number' ? 'any' : 1" [attr.min]="p.min" [attr.max]="p.max" [value]="draft()[key]" (input)="setValue(key, +$any($event.target).value)" /> {{ p.unit }}</span>
                   </div>
-                  @if (p.min !== null && p.min !== undefined) { <small class="muted">De {{ p.min }} à {{ p.max }} {{ p.unit }} · valeur d’origine {{ p.defaultValue }} {{ p.unit }}</small> }
+                  @if (p.min !== null && p.min !== undefined) { <small class="muted">{{ 'libelle.astra.parametres-du-site.de' | texte }} {{ p.min }} {{ 'libelle.commun.a' | texte }} {{ p.max }} {{ p.unit }} {{ 'libelle.astra.parametres-du-site.valeur-dorigine-2' | texte }} {{ p.defaultValue }} {{ p.unit }}</small> }
                 }
                 @default {
                   <div class="astra-param-line">
-                    <label [for]="'vue-' + key">Vue d’ouverture</label>
+                    <label [for]="'vue-' + key">{{ 'libelle.astra.parametres-du-site.vue-douverture' | texte }}</label>
                     <select [id]="'vue-' + key" (change)="setField(key, 'vue', $any($event.target).value)">
                       @for (v of vues; track v.value) { <option [value]="v.value" [selected]="v.value === (calendar(key).vue ?? 'mois')">{{ v.label }}</option> }
                     </select>
                   </div>
-                  <ul class="astra-param-elements" aria-label="Éléments affichés">
+                  <ul class="astra-param-elements" [attr.aria-label]="'libelle.astra.parametres-du-site.elements-affiches' | texte">
                     @for (e of calendar(key).elements ?? []; track e.id; let i = $index) {
                       <li><label><input type="checkbox" [checked]="e.affiche !== false" (change)="setElement(key, i, $any($event.target).checked)" /> {{ e.libelle }}</label></li>
                     }
@@ -328,7 +327,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                       <p class="muted">{{ l.raison }}</p>
                     </div>
                   </div>
-                  <p class="astra-param-valeur"><strong>{{ l.min }} à {{ l.max }}</strong> {{ l.unit }}</p>
+                  <p class="astra-param-valeur"><strong>{{ l.min }} {{ 'libelle.commun.a' | texte }} {{ l.max }}</strong> {{ l.unit }}</p>
                 </article>
               }
             }

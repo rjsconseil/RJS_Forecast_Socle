@@ -47,40 +47,40 @@ export function fundingMarks(row: LifeFundingRow, key: string): FundingMarks {
   template: `
     @let f = funding();
     @if (!f || !f.periods.length) {
-      <p class="bpm-note">Cycle budgétaire à configurer : le financement se lit période par période.</p>
+      <p class="bpm-note">{{ 'libelle.bpm.life-funding.cycle-budgetaire-a-configurer-le-finance' | texte }}</p>
     } @else {
-      <dl class="life-funding-totals" aria-label="Financement des projets de la vie">
+      <dl class="life-funding-totals" [attr.aria-label]="'libelle.bpm.life-funding.financement-des-projets-de-la-vie' | texte">
         <div>
           <dt>{{ 'champ.allocatedCents' | chiffre }}</dt>
           <dd [bpmAmount]="f.totals.allocatedCents" bpmTone="info">{{ f.totals.allocatedCents | cents }}</dd>
-          <span>Enveloppes actuelles · {{ funded() }} projet{{ funded() > 1 ? 's' : '' }} financé{{ funded() > 1 ? 's' : '' }} sur {{ f.rows.length }}</span>
+          <span>{{ 'libelle.bpm.life-funding.enveloppes-actuelles' | texte }} {{ funded() }} {{ 'libelle.bpm.life-funding.projet' | texte }}{{ funded() > 1 ? 's' : '' }} {{ 'libelle.bpm.life-funding.finance' | texte }}{{ funded() > 1 ? 's' : '' }} {{ 'libelle.commun.sur' | texte }} {{ f.rows.length }}</span>
         </div>
         <div>
-          <dt>Cumul remonté au projet de vie</dt>
+          <dt>{{ 'libelle.bpm.life-funding.cumul-remonte-au-projet-de-vie' | texte }}</dt>
           <dd [bpmAmount]="f.totals.paidCents" bpmFlow="expense">{{ f.totals.paidCents | cents }}</dd>
-          <span>Toutes périodes du cycle · depuis chaque attribution</span>
+          <span>{{ 'libelle.bpm.life-funding.toutes-periodes-du-cycle-depuis-chaque-a' | texte }}</span>
         </div>
         <div>
-          <dt>Dépassements autorisés</dt>
+          <dt>{{ 'libelle.bpm.life-funding.depassements-autorises' | texte }}</dt>
           <dd [bpmAmount]="overrunCents()" bpmTone="warning">{{ overrunCents() | cents }}</dd>
-          <span>{{ billedOverrunCents() | cents }} déjà intégrés à l’enveloppe · {{ approvedOverrunCents() | cents }} autorisés, sans nouveau débit</span>
+          <span>{{ billedOverrunCents() | cents }} {{ 'libelle.bpm.life-funding.deja-integres-a-lenveloppe' | texte }} {{ approvedOverrunCents() | cents }} {{ 'libelle.bpm.life-funding.autorises-sans-nouveau-debit' | texte }}</span>
         </div>
       </dl>
       @if (hidden() > 0) {
         <p class="life-funding-scope">
-          {{ shown().length }} périodes affichées · {{ shown()[0].label }} à {{ shown()[shown().length - 1].label }}.
-          <button type="button" class="text-link" (click)="all.set(true)">Ouvrir tout le cycle ({{ f.periods.length }})</button>
+          {{ shown().length }} {{ 'libelle.bpm.life-funding.periodes-affichees' | texte }} {{ shown()[0].label }} {{ 'libelle.commun.a' | texte }} {{ shown()[shown().length - 1].label }}.
+          <button type="button" class="text-link" (click)="all.set(true)">{{ 'libelle.bpm.life-funding.ouvrir-tout-le-cycle' | texte }}{{ f.periods.length }})</button>
         </p>
       } @else if (all() && f.periods.length > recent) {
         <p class="life-funding-scope">
-          Tout le cycle.
-          <button type="button" class="text-link" (click)="all.set(false)">Revenir à {{ recent }} périodes autour de la consultation</button>
+          {{ 'libelle.bpm.life-funding.tout-le-cycle' | texte }}
+          <button type="button" class="text-link" (click)="all.set(false)">{{ 'libelle.bpm.life-funding.revenir-a' | texte }} {{ recent }} {{ 'libelle.bpm.life-funding.periodes-autour-de-la-consultation' | texte }}</button>
         </p>
       }
-      <div class="life-funding-table-head"><strong>Les projets, cycle après cycle</strong><small>Faites défiler horizontalement pour parcourir les périodes.</small></div>
-      <div class="bpm-table-wrap life-funding-scroll" role="region" aria-label="Financement des projets par période, défilement horizontal" tabindex="0">
+      <div class="life-funding-table-head"><strong>{{ 'libelle.bpm.life-funding.les-projets-cycle-apres-cycle' | texte }}</strong><small>{{ 'libelle.bpm.life-funding.faites-defiler-horizontalement-pour-parc' | texte }}</small></div>
+      <div class="bpm-table-wrap life-funding-scroll" role="region" [attr.aria-label]="'libelle.bpm.life-funding.financement-des-projets-par-periode-defi' | texte" tabindex="0">
         <table class="bpm-table life-funding-table">
-          <caption class="visually-hidden">Charges validées remontées au budget du projet de vie, par projet et par période du cycle</caption>
+          <caption class="visually-hidden">{{ 'libelle.bpm.life-funding.charges-validees-remontees-au-budget-du' | texte }}</caption>
           <thead>
             <tr>
               <th scope="col">{{ 'libelle.bpm.life-funding.projet-de-la-vie' | texte }}</th>
@@ -104,11 +104,11 @@ export function fundingMarks(row: LifeFundingRow, key: string): FundingMarks {
                   @if (r.regime) {
                     {{ r.allocationCents | cents }}
                     @if (r.initialAllocationCents !== null && r.initialAllocationCents !== r.allocationCents) {
-                      <small>initiale {{ r.initialAllocationCents | cents }}</small>
+                      <small>{{ 'libelle.bpm.life-funding.initiale' | texte }} {{ r.initialAllocationCents | cents }}</small>
                     }
                   } @else {
-                    <span class="life-funding-none">Non attribuée</span>
-                    <a class="text-link life-funding-assign" [routerLink]="['/app/gestion-projet', r.coreProjectId]" [queryParams]="highlight() ? { lifePeriod: highlight() } : {}" fragment="enveloppe">Attribuer</a>
+                    <span class="life-funding-none">{{ 'libelle.bpm.life-funding.non-attribuee' | texte }}</span>
+                    <a class="text-link life-funding-assign" [routerLink]="['/app/gestion-projet', r.coreProjectId]" [queryParams]="highlight() ? { lifePeriod: highlight() } : {}" fragment="enveloppe">{{ 'libelle.bpm.life-funding.attribuer' | texte }}</a>
                   }
                 </td>
                 @for (p of shown(); track p.key) {
@@ -116,24 +116,24 @@ export function fundingMarks(row: LifeFundingRow, key: string): FundingMarks {
                   <td class="num" [class.is-read]="p.key === highlight()" [class.is-empty]="!r.byPeriod[p.key]">
                     {{ r.byPeriod[p.key] ? (r.byPeriod[p.key] | cents) : '—' }}
                     @if (m.allocation) {
-                      <small class="life-funding-mark" data-kind="allocation" title="Enveloppe attribuée dans cette période">◆ Enveloppe</small>
+                      <small class="life-funding-mark" data-kind="allocation" [title]="'libelle.bpm.life-funding.enveloppe-attribuee-dans-cette-periode' | texte">{{ 'libelle.bpm.life-funding.enveloppe' | texte }}</small>
                     }
                     @for (o of m.overruns; track $index) {
-                      <small class="life-funding-mark" data-kind="overrun" [attr.data-status]="o.status" [title]="'Dépassement · ' + o.label">+{{ o.amount }} dépass.</small>
+                      <small class="life-funding-mark" data-kind="overrun" [attr.data-status]="o.status" [title]="'Dépassement · ' + o.label">+{{ o.amount }} {{ 'libelle.bpm.life-funding.depass' | texte }}</small>
                     }
                   </td>
                 }
                 <td class="num">
                   <strong [bpmAmount]="r.paidCents" bpmFlow="expense">{{ r.paidCents | cents }}</strong>
                   @if (r.regime) {
-                    <small [class.is-over]="(r.remainingCents ?? 0) < 0">reste {{ r.remainingCents | cents }}</small>
+                    <small [class.is-over]="(r.remainingCents ?? 0) < 0">{{ 'libelle.bpm.life-funding.reste' | texte }} {{ r.remainingCents | cents }}</small>
                   }
                 </td>
                 <td><bpm-budget-state [state]="r.state" /></td>
               </tr>
             } @empty {
               <tr>
-                <td [attr.colspan]="shown().length + 4">Aucun projet de la vie rattaché. Créez ou choisissez un projet à financer dans « Projets et financement ».</td>
+                <td [attr.colspan]="shown().length + 4">{{ 'libelle.bpm.life-funding.aucun-projet-de-la-vie-rattache-creez-ou' | texte }}</td>
               </tr>
             }
           </tbody>
@@ -153,8 +153,7 @@ export function fundingMarks(row: LifeFundingRow, key: string): FundingMarks {
         </table>
       </div>
       <p class="bpm-note">
-        Chaque colonne suit la date réelle du règlement, même si sa date prévue est dans un autre cycle.
-        Une enveloppe n’est pas une dépense. Chaque flux validé depuis une tâche suit sa date d’imputation et sa destination : cycle ou patrimoine. Intégrer un dépassement autorisé à l’enveloppe ne crée aucune charge supplémentaire.
+        {{ 'libelle.bpm.life-funding.chaque-colonne-suit-la-date-reelle-du-re' | texte }}
       </p>
     }
   `,

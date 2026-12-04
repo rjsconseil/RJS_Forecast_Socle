@@ -37,13 +37,13 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
       [back]="{ label: origin().label, link: origin().link, query: ctx.carry(), direct: true }"
       [title]="title()"
       pageClass="bpm-money bpm-money-detail"
-      [lead]="lead()" [focus]="pageFocus()" [result]="capNotice() ? { message: capNotice()!.text, tone: capNotice()!.error ? 'danger' : 'success' } : message() ? { message: message()!, tone: 'success' } : null" toolsLabel="Ouvrir le poste"
+      [lead]="lead()" [focus]="pageFocus()" [result]="capNotice() ? { message: capNotice()!.text, tone: capNotice()!.error ? 'danger' : 'success' } : message() ? { message: message()!, tone: 'success' } : null" [toolsLabel]="'libelle.bpm.center.ouvrir-le-poste' | texte"
       [context]="read.data()?.context"
       [periodKey]="ctx.period()"
       [periodNav]="true"
       (periodChange)="ctx.setQuery({ period: $event })"
     >
-      @if (nextLine(); as line) { <button primary type="button" class="app-hero-action" (click)="reviewNext()">Vérifier {{ isIncome() ? 'la réception' : 'le règlement' }} · {{ line.label }}</button> }
+      @if (nextLine(); as line) { <button primary type="button" class="app-hero-action" (click)="reviewNext()">{{ 'libelle.bpm.center.verifier' | texte }} {{ isIncome() ? 'la réception' : 'le règlement' }} · {{ line.label }}</button> }
       <button actions type="button" class="btn btn-secondary" (click)="openCreate()" [disabled]="!read.data()">＋ {{ isIncome() ? 'Saisir une entrée dans ce poste' : 'Saisir une dépense dans ce poste' }}</button>
       @if (!isIncome() && read.data()?.cap; as m) {
         <button actions type="button" class="btn btn-secondary" (click)="capOpen.set(true)">{{ m.capCents === null ? 'Fixer un plafond' : 'Modifier le plafond' }}</button>
@@ -53,8 +53,8 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
         <bpm-state [loading]="read.loading() && !read.data()" [error]="read.error()" (retry)="read.reload()" />
 
         @if (read.data(); as d) {
-          <section data-bpm-frame="metrics" aria-label="Chiffres de la ligne">
-            <rjs-metric-tiles variant="instrument" label="Chiffres de la ligne" [tiles]="tiles()" />
+          <section data-bpm-frame="metrics" [attr.aria-label]="'libelle.bpm.center.chiffres-de-la-ligne' | texte">
+            <rjs-metric-tiles variant="instrument" [label]="'libelle.bpm.center.chiffres-de-la-ligne' | texte" [tiles]="tiles()" />
           </section>
 
           @if (message()) {
@@ -78,7 +78,7 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
               <bpm-cap-chart [rows]="capRows()" />
 
               <p class="bpm-help">{{ 'aide.poste.engage' | texte }}</p>
-              <p class="bpm-help"><a routerLink="/plafonds" [queryParams]="ctx.carry()">Les plafonds de tous les postes →</a></p>
+              <p class="bpm-help"><a routerLink="/plafonds" [queryParams]="ctx.carry()">{{ 'libelle.bpm.center.les-plafonds-de-tous-les-postes' | texte }}</a></p>
             </section>
           }
 
@@ -86,7 +86,7 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
             <h2 id="bmd-entries-title">{{ isIncome() ? 'Reçus dans la période' : 'Paiements de la période' }} <span class="bmd-count">({{ settled().length }})</span></h2>
             @if (!settled().length) {
               <p class="bm-empty">
-                Aucun montant réel sur cette période.
+                {{ 'libelle.bpm.center.aucun-montant-reel-sur-cette-periode' | texte }}
                 @if (!d.lines.length) {
                   <button type="button" class="bmd-precise-open" (click)="openCreate()">{{ isIncome() ? 'Ajouter une entrée' : 'Ajouter une charge' }}</button>
                 }
@@ -99,13 +99,13 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
                       <time [attr.datetime]="l.realizedDate ?? l.plannedDate">{{ (l.realizedDate ?? l.plannedDate) | shortDate }}</time>
                       <span class="bmd-entry-title">
                         <strong>{{ l.label }}</strong>
-                        <small>{{ l.budgetRole === 'life' ? 'Budget du projet de vie' : l.budgetName }} · prévue le {{ l.plannedDate | shortDate }}@if (l.cadence !== 'once') { · {{ l.cadenceLabel }} } · prévu <span [bpmAmount]="l.plannedCents" [bpmFlow]="l.direction">{{ l.plannedCents | cents }}</span></small>
+                        <small>{{ l.budgetRole === 'life' ? 'Budget du projet de vie' : l.budgetName }} {{ 'libelle.bpm.center.prevue-le' | texte }} {{ l.plannedDate | shortDate }}@if (l.cadence !== 'once') { · {{ l.cadenceLabel }} } {{ 'libelle.commun.prevu' | texte }} <span [bpmAmount]="l.plannedCents" [bpmFlow]="l.direction">{{ l.plannedCents | cents }}</span></small>
                       </span>
                       <span class="bmd-entry-amount" [bpmAmount]="l.realizedCents" [bpmFlow]="l.direction">{{ l.realizedCents === null ? '—' : (l.realizedCents | cents) }}</span>
-                      <a class="bmd-precise-open" [routerLink]="[]" [queryParams]="lineQuery(l)" queryParamsHandling="merge" [attr.aria-label]="'Ouvrir le détail : ' + l.label">Ouvrir le détail</a>
+                      <a class="bmd-precise-open" [routerLink]="[]" [queryParams]="lineQuery(l)" queryParamsHandling="merge" [attr.aria-label]="'Ouvrir le détail : ' + l.label">{{ 'libelle.bpm.center.ouvrir-le-detail' | texte }}</a>
                     </div>
                     @if (l.note) {
-                      <p class="bmd-entry-note"><span>Note ·</span> {{ l.note }}</p>
+                      <p class="bmd-entry-note"><span>{{ 'libelle.bpm.center.note' | texte }}</span> {{ l.note }}</p>
                     }
                   </li>
                 }
@@ -115,10 +115,9 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
 
           @if (open().length) {
             <section class="bm-statement" aria-labelledby="bmd-pending-title" data-ui-pattern="panel">
-              <h2 id="bmd-pending-title">{{ isIncome() ? 'Encore attendu' : 'Encore prévu' }} d’ici la fin de la période <span class="bmd-count">({{ open().length }})</span></h2>
+              <h2 id="bmd-pending-title">{{ isIncome() ? 'Encore attendu' : 'Encore prévu' }} {{ 'libelle.bpm.center.dici-la-fin-de-la-periode' | texte }} <span class="bmd-count">({{ open().length }})</span></h2>
               <p class="bpm-help">
-                {{ open().length }} échéance(s) · restant prévu <span [bpmAmount]="d.center.remainingCents" [bpmFlow]="isIncome() ? 'income' : 'charge'">{{ d.center.remainingCents | cents }}</span>.
-                Ces échéances suivent leur date prévue ; les règlements ci-dessus suivent leur date réelle.
+                {{ open().length }} {{ 'libelle.bpm.center.echeance-s-restant-prevu' | texte }} <span [bpmAmount]="d.center.remainingCents" [bpmFlow]="isIncome() ? 'income' : 'charge'">{{ d.center.remainingCents | cents }}</span>{{ 'libelle.bpm.center.ces-echeances-suivent-leur-date-prevue-l' | texte }}
               </p>
               <ul class="bmd-rest-lines">
                 @for (l of open(); track l.id) {
@@ -135,7 +134,7 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
                     <span class="bmd-pending-end">
                       <span [bpmAmount]="l.plannedCents" [bpmFlow]="l.direction">{{ l.plannedCents | cents }}</span>
                       <bpm-quick-settle [line]="l" (detail)="ctx.setQuery(lineQuery(l))" />
-                      <a class="bmd-precise-open" [routerLink]="[]" [queryParams]="lineQuery(l)" queryParamsHandling="merge" [attr.aria-label]="'Ouvrir le détail : ' + l.label">Ouvrir le détail</a>
+                      <a class="bmd-precise-open" [routerLink]="[]" [queryParams]="lineQuery(l)" queryParamsHandling="merge" [attr.aria-label]="'Ouvrir le détail : ' + l.label">{{ 'libelle.bpm.center.ouvrir-le-detail' | texte }}</a>
                     </span>
                   </li>
                 }
@@ -145,11 +144,11 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
 
           @if (unrealized().length) {
             <section class="bm-statement" aria-labelledby="bmd-unrealized-title" data-ui-pattern="panel">
-              <h2 id="bmd-unrealized-title">Non réalisées à la clôture <span class="bmd-count">({{ unrealized().length }})</span></h2>
+              <h2 id="bmd-unrealized-title">{{ 'libelle.bpm.center.non-realisees-a-la-cloture' | texte }} <span class="bmd-count">({{ unrealized().length }})</span></h2>
               <p class="bpm-help">{{ 'aide.poste.echeancesClose' | texte }}</p>
               <ul class="bmd-rest-lines">
                 @for (l of unrealized(); track l.id) {
-                  <li><span>{{ l.plannedDate | shortDate }} · {{ l.label }}<small>{{ l.statusLabel }}</small></span><span class="bmd-pending-end"><span [bpmAmount]="l.plannedCents" [bpmFlow]="l.direction">{{ l.plannedCents | cents }}</span><a class="bmd-precise-open" [routerLink]="[]" [queryParams]="lineQuery(l)" queryParamsHandling="merge" [attr.aria-label]="'Ouvrir le détail : ' + l.label">Ouvrir le détail</a></span></li>
+                  <li><span>{{ l.plannedDate | shortDate }} · {{ l.label }}<small>{{ l.statusLabel }}</small></span><span class="bmd-pending-end"><span [bpmAmount]="l.plannedCents" [bpmFlow]="l.direction">{{ l.plannedCents | cents }}</span><a class="bmd-precise-open" [routerLink]="[]" [queryParams]="lineQuery(l)" queryParamsHandling="merge" [attr.aria-label]="'Ouvrir le détail : ' + l.label">{{ 'libelle.bpm.center.ouvrir-le-detail' | texte }}</a></span></li>
                 }
               </ul>
             </section>
@@ -159,7 +158,7 @@ const ORIGINS: Record<string, { label: string; link: string }> = {
             <summary><h2 id="bmd-precise-title">{{ 'libelle.bpm.center.preciser-le-poste-ou-la-note-d-une-opera' | texte }}</h2></summary>
             <div class="bpm-disclosure-body">
               <p class="bpm-help">{{ 'aide.poste.modifier' | texte }}</p>
-              <p class="bpm-help">{{ 'aide.poste.sansPoste' | texte }} <a routerLink="/depenses/registre" [queryParams]="noneQuery()">Poste à préciser</a>.</p>
+              <p class="bpm-help">{{ 'aide.poste.sansPoste' | texte }} <a routerLink="/depenses/registre" [queryParams]="noneQuery()">{{ 'libelle.bpm.center.poste-a-preciser' | texte }}</a>.</p>
             </div>
           </details>
         }

@@ -29,25 +29,25 @@ interface OperationForm {
       <rjs-app-hero
         tone="indigo"
         headingId="budget-test-title"
-        kicker="Budget Management · Interface de test (niveau 2)"
+        [kicker]="'libelle.site.budget-test.budget-management-interface-de-test-nive' | texte"
         [title]="workspace()?.title ?? 'Budget — middleware'"
         [lead]="workspace()?.lead ?? 'Lecture brute des Budgets, opérations et postes du user actif. Les commandes appellent directement le middleware (hors parcours applicatif BPM).'"
         [chips]="chips()"
         [result]="createError() || realizeError() ? { message: (createError() ?? realizeError())!.message, tone: 'danger' } : created() ? { message: 'Opération créée. Le Budget sélectionné a été relu.', tone: 'success' } : null"
-        toolsLabel="Commandes du middleware"
+        [toolsLabel]="'libelle.commun.commandes-du-middleware' | texte"
       >
         <button heroActions type="button" class="app-hero-action" (click)="load()" [disabled]="!ctx.userId()">{{ 'libelle.commun.relire' | texte }}</button>
         <ng-container heroActions>
         @if (!workspace()) {
-          <a heroActions class="app-hero-action is-secondary" routerLink="/socle/budget/operations" [queryParams]="{ budget: selectedId() }">Gérer les opérations</a>
-          <a heroActions class="app-hero-action is-secondary" routerLink="/socle/budget/centres">Postes</a>
+          <a heroActions class="app-hero-action is-secondary" routerLink="/socle/budget/operations" [queryParams]="{ budget: selectedId() }">{{ 'libelle.site.budget-test.gerer-les-operations' | texte }}</a>
+          <a heroActions class="app-hero-action is-secondary" routerLink="/socle/budget/centres">{{ 'libelle.site.budget-test.postes' | texte }}</a>
         }
         </ng-container>
         @if (workspace()?.key === 'budget-operations') {
           <button heroPrimary type="button" class="app-hero-action" (click)="create()" [disabled]="busy() || !budgets().length">{{ busy() ? 'Envoi…' : 'Créer l’opération saisie' }}</button>
         }
         @if (workspace()?.key === 'budget-operations') {
-          <label heroTools class="adm-hero-field">Budget
+          <label heroTools class="adm-hero-field">{{ 'libelle.commun.budget' | texte }}
             <select [value]="selectedId() ?? ''" (change)="select($any($event.target).value); patch({ budgetId: $any($event.target).value })">
               @for (b of budgets(); track b.id) { <option [value]="b.id" [selected]="selectedId() === b.id">{{ b.name }} · {{ b.role }}</option> }
             </select>
@@ -57,7 +57,7 @@ interface OperationForm {
 
       @if (!ctx.userId()) {
         <section class="plan-empty" role="status">
-          <p>Choisir un user de test dans l'en-tête : les lectures du middleware sont propres à un user.</p>
+          <p>{{ 'libelle.site.budget-test.choisir-un-user-de-test-dans-l-en-tete-l' | texte }}</p>
         </section>
       } @else {
         <section class="budget-workspace" aria-labelledby="budget-test-title">
@@ -67,27 +67,27 @@ interface OperationForm {
 
           @if (!workspace()) {
           <div class="bw-manager-toolbar">
-            <p>Choisissez un Budget, relisez ses valeurs enregistrées, puis testez les commandes du middleware.</p>
+            <p>{{ 'libelle.site.budget-test.choisissez-un-budget-relisez-ses-valeurs' | texte }}</p>
             <div class="bw-actions">
-              <a class="btn btn-secondary" routerLink="/socle/budget/centres">Postes</a>
-              <a class="btn btn-primary" routerLink="/socle/budget/operations" [queryParams]="{ budget: selectedId() }">＋ Ouvrir les opérations</a>
+              <a class="btn btn-secondary" routerLink="/socle/budget/centres">{{ 'libelle.site.budget-test.postes' | texte }}</a>
+              <a class="btn btn-primary" routerLink="/socle/budget/operations" [queryParams]="{ budget: selectedId() }">{{ 'libelle.site.budget-test.ouvrir-les-operations' | texte }}</a>
             </div>
           </div>
 
-          <section class="bw-manager-columns" id="budget-manage" aria-label="Éléments et valeurs enregistrées">
+          <section class="bw-manager-columns" id="budget-manage" [attr.aria-label]="'libelle.site.budget-test.elements-et-valeurs-enregistrees' | texte">
             <section class="bw-section bw-manager-list-panel" aria-labelledby="budget-test-list-title">
               <div class="bw-section-head">
                 <div>
-                  <h2 id="budget-test-list-title">Budgets enregistrés <span>(objets du middleware)</span></h2>
-                  <p>Sélectionnez un Budget pour relire ses valeurs et ses opérations.</p>
+                  <h2 id="budget-test-list-title">{{ 'libelle.site.budget-test.budgets-enregistres' | texte }} <span>{{ 'libelle.site.budget-test.objets-du-middleware' | texte }}</span></h2>
+                  <p>{{ 'libelle.site.budget-test.selectionnez-un-budget-pour-relire-ses-v' | texte }}</p>
                 </div>
                 <strong class="bw-manager-count">{{ budgets().length }}</strong>
               </div>
               @if (budgets().length) {
-                <div class="bw-manager-list-scroll" tabindex="0" aria-label="Liste des Budgets">
+                <div class="bw-manager-list-scroll" tabindex="0" [attr.aria-label]="'libelle.site.budget-test.liste-des-budgets' | texte">
                   @for (group of budgetGroups(); track group.id) {
                     <section class="bw-manager-core-group" [attr.aria-label]="'Projet du noyau : ' + group.title">
-                      <h3>Projet du noyau <strong>{{ group.title }}</strong><span>{{ group.budgets.length }} budget(s)</span></h3>
+                      <h3>{{ 'libelle.site.budget-test.projet-du-noyau' | texte }} <strong>{{ group.title }}</strong><span>{{ group.budgets.length }} {{ 'libelle.site.budget-test.budget-s' | texte }}</span></h3>
                       <ul class="bw-manager-list">
                         @for (b of group.budgets; track b.id) {
                           <li>
@@ -99,7 +99,7 @@ interface OperationForm {
                             >
                               <span>
                                 <strong>{{ b.name }}</strong>
-                                <small>{{ b.operationCount }} opération(s) · {{ b.realizedCount }} réalisée(s) · rév. {{ b.revision }}</small>
+                                <small>{{ b.operationCount }} {{ 'libelle.site.budget-test.operation-s' | texte }} {{ b.realizedCount }} {{ 'libelle.site.budget-test.realisee-s-rev' | texte }} {{ b.revision }}</small>
                                 <span class="bw-badge" [attr.data-tone]="b.role === 'life' ? 'success' : 'neutral'">{{ b.role }}</span>
                               </span>
                               <span aria-hidden="true">→</span>
@@ -112,8 +112,8 @@ interface OperationForm {
                 </div>
               } @else {
                 <div class="bw-empty bw-manager-empty">
-                  <strong>Aucun Budget pour le moment.</strong>
-                  <p>Le middleware ne renvoie aucun Budget pour ce user.</p>
+                  <strong>{{ 'libelle.site.budget-test.aucun-budget-pour-le-moment' | texte }}</strong>
+                  <p>{{ 'libelle.site.budget-test.le-middleware-ne-renvoie-aucun-budget-po' | texte }}</p>
                 </div>
               }
             </section>
@@ -121,9 +121,9 @@ interface OperationForm {
             <section class="bw-section bw-manager-detail-panel" aria-labelledby="budget-test-detail-title">
               @if (selected(); as s) {
                 <header class="bw-manager-detail-head">
-                  <h2 id="budget-test-detail-title">Élément enregistré : <span>(budget {{ s.budget.role }})</span></h2>
+                  <h2 id="budget-test-detail-title">{{ 'libelle.site.budget-test.element-enregistre' | texte }} <span>{{ 'libelle.site.budget-test.budget' | texte }} {{ s.budget.role }})</span></h2>
                   <h3>{{ s.budget.name }}</h3>
-                  <small>Référence : {{ s.budget.id }}</small>
+                  <small>{{ 'libelle.site.budget-test.reference' | texte }} {{ s.budget.id }}</small>
                   <p class="bw-manager-link-path">
                     <a [routerLink]="['/object-management']" [queryParams]="{ inspect: s.budget.coreProjectId }">{{ s.budget.projectTitle ?? 'Projet du noyau' }}</a>
                     <span aria-hidden="true">→</span>
@@ -134,29 +134,29 @@ interface OperationForm {
                   <section class="bw-manager-characteristics">
                     <h3>{{ 'libelle.site.budget-test.caracteristiques-enregistrees' | texte }}</h3>
                     <dl class="bw-manager-fields">
-                      <div><dt>ID</dt><dd><code>{{ s.budget.id }}</code></dd></div>
-                      <div><dt>Rôle</dt><dd>{{ s.budget.role }}</dd></div>
-                      <div><dt>Projet noyau</dt><dd>{{ s.budget.projectTitle ?? '—' }}<br /><code>{{ s.budget.coreProjectId }}</code></dd></div>
-                      <div><dt>Budget père</dt><dd>{{ s.budget.parentBudgetName ?? '—' }}<br /><code>{{ s.budget.parentBudgetId ?? 'null' }}</code></dd></div>
-                      <div><dt>Opérations</dt><dd>{{ s.budget.operationCount }}</dd></div>
-                      <div><dt>Réalisées</dt><dd>{{ s.budget.realizedCount }}</dd></div>
-                      <div><dt>Révision</dt><dd>{{ s.budget.revision }}</dd></div>
+                      <div><dt>{{ 'libelle.site.budget-test.id' | texte }}</dt><dd><code>{{ s.budget.id }}</code></dd></div>
+                      <div><dt>{{ 'libelle.site.budget-test.role' | texte }}</dt><dd>{{ s.budget.role }}</dd></div>
+                      <div><dt>{{ 'libelle.site.budget-test.projet-noyau' | texte }}</dt><dd>{{ s.budget.projectTitle ?? '—' }}<br /><code>{{ s.budget.coreProjectId }}</code></dd></div>
+                      <div><dt>{{ 'libelle.site.budget-test.budget-pere' | texte }}</dt><dd>{{ s.budget.parentBudgetName ?? '—' }}<br /><code>{{ s.budget.parentBudgetId ?? 'null' }}</code></dd></div>
+                      <div><dt>{{ 'libelle.site.budget-test.operations' | texte }}</dt><dd>{{ s.budget.operationCount }}</dd></div>
+                      <div><dt>{{ 'libelle.site.budget-test.realisees' | texte }}</dt><dd>{{ s.budget.realizedCount }}</dd></div>
+                      <div><dt>{{ 'libelle.site.budget-test.revision' | texte }}</dt><dd>{{ s.budget.revision }}</dd></div>
                     </dl>
                   </section>
                   <details class="budget-test-json app-disclosure">
-                    <summary>JSON brut du Budget</summary>
+                    <summary>{{ 'libelle.site.budget-test.json-brut-du-budget' | texte }}</summary>
                     <pre>{{ s.budget | json }}</pre>
                   </details>
                 </div>
                 <a class="btn btn-secondary bw-manager-open" [routerLink]="['/object-management']" [queryParams]="{ inspect: s.budget.id }">
-                  Inspecter l’objet
+                  {{ 'libelle.site.budget-test.inspecter-lobjet' | texte }}
                   <span aria-hidden="true">↗</span>
                 </a>
               } @else {
                 <div class="bw-empty bw-manager-detail-empty">
-                  <h2 id="budget-test-detail-title">Élément enregistré : (budget)</h2>
-                  <strong>Choisissez un élément</strong>
-                  <p>Ses valeurs brutes et ses opérations apparaîtront ici.</p>
+                  <h2 id="budget-test-detail-title">{{ 'libelle.site.budget-test.element-enregistre-budget' | texte }}</h2>
+                  <strong>{{ 'libelle.site.budget-test.choisissez-un-element' | texte }}</strong>
+                  <p>{{ 'libelle.site.budget-test.ses-valeurs-brutes-et-ses-operations-app' | texte }}</p>
                 </div>
               }
             </section>
@@ -168,8 +168,8 @@ interface OperationForm {
             <section class="bw-section" aria-labelledby="budget-test-operations-title">
               <div class="bw-section-head">
                 <div>
-                  <h2 id="budget-test-operations-title">Opérations du Budget <span>« {{ s.budget.name }} »</span></h2>
-                  <p>Valeurs brutes du middleware ; une opération prévue peut être réalisée ici.</p>
+                  <h2 id="budget-test-operations-title">{{ 'libelle.site.budget-test.operations-du-budget' | texte }} <span>« {{ s.budget.name }} »</span></h2>
+                  <p>{{ 'libelle.site.budget-test.valeurs-brutes-du-middleware-une-operati' | texte }}</p>
                 </div>
                 <strong class="bw-manager-count">{{ s.operations.length }}</strong>
               </div>
@@ -189,20 +189,19 @@ interface OperationForm {
                       <a [routerLink]="['/object-management']" [queryParams]="{ inspect: o.id }">{{ o.label }}</a>
                     </h4>
                     <p>
-                      Centre <code>{{ o.costCenterRef }}</code>{{ o.costCenterLabel ? ' · ' + o.costCenterLabel : '' }}
-                      · Provenance <code>{{ o.provenance.command }}</code>
+                      {{ 'libelle.commun.centre' | texte }} <code>{{ o.costCenterRef }}</code>{{ o.costCenterLabel ? ' · ' + o.costCenterLabel : '' }}
+                      {{ 'libelle.site.budget-test.provenance' | texte }} <code>{{ o.provenance.command }}</code>
                       @if (o.provenance.requestKey) {
                         · <code>{{ o.provenance.requestKey }}</code>
                       }
                     </p>
                     <small>
-                      <code>{{ o.id }}</code> · rév. {{ o.revision }} · {{ o.date }} · prévu <code>{{ o.amountCents }}</code> centimes ·
-                      réalisé <code>{{ o.realizedAmountCents ?? 'null' }}</code> centimes · date réalisée {{ o.realizedDate ?? '—' }}
+                      <code>{{ o.id }}</code> {{ 'libelle.site.budget-test.rev' | texte }} {{ o.revision }} · {{ o.date }} {{ 'libelle.commun.prevu' | texte }} <code>{{ o.amountCents }}</code> {{ 'libelle.site.budget-test.centimes-realise' | texte }} <code>{{ o.realizedAmountCents ?? 'null' }}</code> {{ 'libelle.site.budget-test.centimes-date-realisee' | texte }} {{ o.realizedDate ?? '—' }}
                     </small>
                     @if (o.status === 'planned' && realizingId() === o.id) {
                       <form class="budget-form-inline budget-test-realize" (submit)="$event.preventDefault(); realize(o)" [attr.aria-busy]="busy()">
-                        <label>Montant réalisé (€)<input [value]="realizedAmount()" (input)="realizedAmount.set($any($event.target).value)" inputmode="decimal" [placeholder]="'' + o.amount" /></label>
-                        <label>Date réalisée<input type="date" [value]="realizedDate()" (input)="realizedDate.set($any($event.target).value)" /></label>
+                        <label>{{ 'libelle.site.budget-test.montant-realise' | texte }}<input [value]="realizedAmount()" (input)="realizedAmount.set($any($event.target).value)" inputmode="decimal" [placeholder]="'' + o.amount" /></label>
+                        <label>{{ 'libelle.site.budget-test.date-realisee' | texte }}<input type="date" [value]="realizedDate()" (input)="realizedDate.set($any($event.target).value)" /></label>
                         <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ 'libelle.site.budget-test.realiser' | texte }}</button>
                         <button class="btn btn-secondary" type="button" (click)="realizingId.set(null)">{{ 'libelle.commun.annuler' | texte }}</button>
                       </form>
@@ -218,7 +217,7 @@ interface OperationForm {
                   </div>
                 </article>
               } @empty {
-                <p class="budget-empty-copy">Aucune opération sur ce Budget.</p>
+                <p class="budget-empty-copy">{{ 'libelle.site.budget-test.aucune-operation-sur-ce-budget' | texte }}</p>
               }
             </section>
           }
@@ -229,14 +228,14 @@ interface OperationForm {
             <section class="bw-section" id="budget-test-create" #createSection aria-labelledby="budget-test-create-title">
               <div class="bw-section-head">
                 <div>
-                  <h2 id="budget-test-create-title">Créer une opération <span>(test brut)</span></h2>
-                  <p>La commande est envoyée telle quelle au middleware ; l'API reste juge des règles.</p>
+                  <h2 id="budget-test-create-title">{{ 'libelle.site.budget-test.creer-une-operation' | texte }} <span>{{ 'libelle.site.budget-test.test-brut' | texte }}</span></h2>
+                  <p>{{ 'libelle.site.budget-test.la-commande-est-envoyee-telle-quelle-au' | texte }}</p>
                 </div>
               </div>
               <form class="bw-manager-config" (submit)="$event.preventDefault(); create()" [attr.aria-busy]="busy()">
                 <div class="bw-manager-config-grid">
                   <label class="bw-manager-config-wide">
-                    <span>Budget (budgetId)</span>
+                    <span>{{ 'libelle.site.budget-test.budget-budgetid' | texte }}</span>
                     <select [value]="form().budgetId" (change)="patch({ budgetId: $any($event.target).value })">
                       @for (b of budgets(); track b.id) {
                         <option [value]="b.id" [selected]="form().budgetId === b.id">{{ b.name }} · {{ b.role }} · {{ b.id }}</option>
@@ -244,42 +243,42 @@ interface OperationForm {
                     </select>
                   </label>
                   <label>
-                    <span>Sens (direction)</span>
+                    <span>{{ 'libelle.site.budget-test.sens-direction' | texte }}</span>
                     <select [value]="form().direction" (change)="patch({ direction: $any($event.target).value, costCenterRef: '' })">
-                      <option value="charge">charge</option>
-                      <option value="income">income</option>
+                      <option value="charge">{{ 'libelle.site.budget-test.charge' | texte }}</option>
+                      <option value="income">{{ 'libelle.site.budget-test.income' | texte }}</option>
                     </select>
                   </label>
                   <label>
-                    <span>Statut</span>
+                    <span>{{ 'libelle.commun.statut' | texte }}</span>
                     <select [value]="form().status" (change)="patch({ status: $any($event.target).value })">
-                      <option value="planned">planned</option>
-                      <option value="realized">realized</option>
+                      <option value="planned">{{ 'libelle.site.budget-test.planned' | texte }}</option>
+                      <option value="realized">{{ 'libelle.site.budget-test.realized' | texte }}</option>
                     </select>
                   </label>
                   <label class="bw-manager-config-wide">
-                    <span>Libellé</span>
+                    <span>{{ 'libelle.commun.libelle' | texte }}</span>
                     <input [value]="form().label" (input)="patch({ label: $any($event.target).value })" maxlength="200" />
                   </label>
                   <label>
-                    <span>Montant (€)</span>
+                    <span>{{ 'libelle.site.budget-test.montant' | texte }}</span>
                     <input [value]="form().amount" (input)="patch({ amount: $any($event.target).value })" inputmode="decimal" />
                   </label>
                   <label>
-                    <span>Date</span>
+                    <span>{{ 'libelle.site.budget-test.date' | texte }}</span>
                     <input type="date" [value]="form().date" (input)="patch({ date: $any($event.target).value })" />
                   </label>
                   <label class="bw-manager-config-wide">
-                    <span>Poste (costCenterRef)</span>
+                    <span>{{ 'libelle.site.budget-test.poste-costcenterref' | texte }}</span>
                     <select [value]="form().costCenterRef" (change)="patch({ costCenterRef: $any($event.target).value })">
-                      <option value="">— choisir —</option>
+                      <option value="">{{ 'libelle.site.budget-test.choisir' | texte }}</option>
                       @for (c of centersForDirection(); track c.ref) {
                         <option [value]="c.ref">{{ c.label }} · {{ c.ref }}</option>
                       }
                     </select>
                   </label>
                 </div>
-                <small class="field-hint">Clé de demande : <code>{{ requestKey }}</code> (conservée pour toute nouvelle tentative, renouvelée après succès).</small>
+                <small class="field-hint">{{ 'libelle.site.budget-test.cle-de-demande' | texte }} <code>{{ requestKey }}</code> {{ 'libelle.site.budget-test.conservee-pour-toute-nouvelle-tentative' | texte }}</small>
                 @if (createError(); as e) {
                   <div class="bw-feedback" data-tone="danger" role="alert"><strong>{{ e.body.code }}</strong> — {{ e.message }}<pre>{{ e.body.details | json }}</pre></div>
                 }
@@ -298,7 +297,7 @@ interface OperationForm {
               <div class="bw-section-head">
                 <div>
                   <h2 id="budget-test-centers-title">{{ 'libelle.site.budget-test.postes' | texte }}</h2>
-                  <p>Centres standards et centres propres au user, par sens.</p>
+                  <p>{{ 'libelle.site.budget-test.centres-standards-et-centres-propres-au' | texte }}</p>
                 </div>
                 <strong class="bw-manager-count">{{ costCenters().length }}</strong>
               </div>
@@ -307,19 +306,19 @@ interface OperationForm {
                   <div>
                     <span class="budget-tag" [attr.data-kind]="c.direction === 'income' ? 'income' : null">{{ c.direction }} · {{ c.directionLabel }}</span>
                     <h4>{{ c.label }}</h4>
-                    <small>Réf. <code>{{ c.ref }}</code></small>
+                    <small>{{ 'libelle.site.budget-test.ref' | texte }} <code>{{ c.ref }}</code></small>
                   </div>
                   <div class="budget-list-card-side">
                     <strong>{{ c.standard ? 'Standard' : 'Propre au user' }}</strong>
                     @if (c.id) {
                       <a class="text-link" [routerLink]="['/object-management']" [queryParams]="{ inspect: c.id }"><code>{{ c.id }}</code></a>
                     } @else {
-                      <span>Clé <code>{{ c.key ?? '—' }}</code></span>
+                      <span>{{ 'libelle.site.budget-test.cle' | texte }} <code>{{ c.key ?? '—' }}</code></span>
                     }
                   </div>
                 </article>
               } @empty {
-                <p class="budget-empty-copy">Aucun poste.</p>
+                <p class="budget-empty-copy">{{ 'libelle.site.budget-test.aucun-poste' | texte }}</p>
               }
             </section>
             }

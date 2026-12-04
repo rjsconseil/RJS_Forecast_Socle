@@ -3,25 +3,26 @@ import { contentSectionsOf } from '../../navigation/content-section-catalog';
 import { Router, RouterLink } from '@angular/router';
 import { injectCurrentUrl } from '../../plan/plan-context';
 import { bpmCompanion, BpmCompanionLink, companionQuery } from './compass-model';
+import { TextePipe } from '../../core/textes';
 
 @Component({
   selector: 'bpm-compass',
-  imports: [RouterLink],
+  imports: [TextePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './compass.scss',
   template: `
     @if (guide(); as g) {
-      <aside class="compass" aria-label="Repères et liens utiles de BPM">
+      <aside class="compass" [attr.aria-label]="'libelle.bpm.compass.reperes-et-liens-utiles-de-bpm' | texte">
         <details>
-          <summary><span class="phase">{{ g.phase }}</span><span>{{ g.scope }}</span><span class="explain">Repères <span aria-hidden="true">＋</span></span></summary>
+          <summary><span class="phase">{{ g.phase }}</span><span>{{ g.scope }}</span><span class="explain">{{ 'libelle.bpm.compass.reperes' | texte }} <span aria-hidden="true">＋</span></span></summary>
           <div class="explanation"><p>{{ g.purpose }}</p><ol>
-            <li><strong>Préparer</strong><span>Enveloppe, part, plafond ou objectif : aucun mouvement financier.</span></li>
-            <li><strong>Annoncer</strong><span>Une opération datée entre dans les prévisions, sans débit validé.</span></li>
-            <li><strong>Valider</strong><span>Montant, paiement et imputation : un seul cycle ou le patrimoine.</span></li>
-            <li><strong>Construire</strong><span>Le résultat du cycle rejoint le patrimoine à sa clôture, une seule fois.</span></li>
+            <li><strong>{{ 'libelle.bpm.compass.preparer' | texte }}</strong><span>{{ 'libelle.bpm.compass.enveloppe-part-plafond-ou-objectif-aucun' | texte }}</span></li>
+            <li><strong>{{ 'libelle.bpm.compass.annoncer' | texte }}</strong><span>{{ 'libelle.bpm.compass.une-operation-datee-entre-dans-les-previ' | texte }}</span></li>
+            <li><strong>{{ 'libelle.bpm.compass.valider' | texte }}</strong><span>{{ 'libelle.bpm.compass.montant-paiement-et-imputation-un-seul-c' | texte }}</span></li>
+            <li><strong>{{ 'libelle.bpm.compass.construire' | texte }}</strong><span>{{ 'libelle.bpm.compass.le-resultat-du-cycle-rejoint-le-patrimoi' | texte }}</span></li>
           </ol></div>
         </details>
-        <nav aria-label="Poursuivre dans BPM">@for (l of g.links; track l.path) { <a [routerLink]="l.path" [queryParams]="query(l)" [fragment]="l.fragment">{{ l.label }} <span aria-hidden="true">↗</span></a> }</nav>
+        <nav [attr.aria-label]="'libelle.bpm.compass.poursuivre-dans-bpm' | texte">@for (l of g.links; track l.path) { <a [routerLink]="l.path" [queryParams]="query(l)" [fragment]="l.fragment">{{ l.label }} <span aria-hidden="true">↗</span></a> }</nav>
       </aside>
     }
   `,

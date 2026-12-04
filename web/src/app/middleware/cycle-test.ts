@@ -36,10 +36,10 @@ const fr = (ymd: string) => shortDate(ymd);
       <rjs-app-hero
         tone="lagoon"
         headingId="cycle-test-title"
-        kicker="Cycle et temps · Middleware technique (niveau 2)"
-        title="Cycle et temps — middleware"
-        lead="Les règles du temps partagées par les middlewares métier : périodes d’un cycle selon son jour d’ancrage, et cadences des répétitions. Lecture pure : ce middleware ne porte aucun objet et n’écrit rien."
-        toolsLabel="Commandes du middleware"
+        [kicker]="'libelle.site.cycle-test.cycle-et-temps-middleware-technique-nive' | texte"
+        [title]="'libelle.site.cycle-test.cycle-et-temps-middleware' | texte"
+        [lead]="'libelle.site.cycle-test.les-regles-du-temps-partagees-par-les-mi' | texte"
+        [toolsLabel]="'libelle.commun.commandes-du-middleware' | texte"
       >
         <button heroActions type="button" class="app-hero-action" (click)="load()">{{ 'libelle.commun.relire' | texte }}</button>
       </rjs-app-hero>
@@ -47,21 +47,21 @@ const fr = (ymd: string) => shortDate(ymd);
       <section class="management-panel" aria-labelledby="cy-params-title" data-ui-pattern="panel">
         <h2 id="cy-params-title">{{ 'libelle.site.cycle-test.parametres-dessai' | texte }}</h2>
         <div class="cy-form">
-          <label>Jour d’ancrage du cycle (1 à 28)<input type="number" min="1" max="28" [ngModel]="anchorDay()" (ngModelChange)="anchorDay.set(+$event)" /></label>
-          <label>Date à situer<input type="date" [ngModel]="date()" (ngModelChange)="date.set($event)" /></label>
-          <label>Montant par occurrence (€)<input type="number" min="0" step="1" [ngModel]="amount()" (ngModelChange)="amount.set(+$event)" /></label>
+          <label>{{ 'libelle.site.cycle-test.jour-dancrage-du-cycle-1-a-28' | texte }}<input type="number" min="1" max="28" [ngModel]="anchorDay()" (ngModelChange)="anchorDay.set(+$event)" /></label>
+          <label>{{ 'libelle.site.cycle-test.date-a-situer' | texte }}<input type="date" [ngModel]="date()" (ngModelChange)="date.set($event)" /></label>
+          <label>{{ 'libelle.site.cycle-test.montant-par-occurrence' | texte }}<input type="number" min="0" step="1" [ngModel]="amount()" (ngModelChange)="amount.set(+$event)" /></label>
         </div>
         @if (error(); as e) { <p class="cy-error" role="alert">{{ e }}</p> }
       </section>
 
       @if (data(); as d) {
-        <rjs-metric-tiles label="Période qui contient la date" [tiles]="tiles()" />
+        <rjs-metric-tiles [label]="'libelle.site.cycle-test.periode-qui-contient-la-date' | texte" [tiles]="tiles()" />
 
         <section class="management-panel" aria-labelledby="cy-periods-title" data-ui-pattern="panel">
           <h2 id="cy-periods-title">{{ 'libelle.site.cycle-test.periodes-voisines' | texte }}</h2>
-          <p>Du jour d’ancrage à la veille du suivant ; la période porte la clé du mois de son début.</p>
+          <p>{{ 'libelle.site.cycle-test.du-jour-dancrage-a-la-veille-du-suivant' | texte }}</p>
           <table>
-            <thead><tr><th>{{ 'libelle.site.cycle-test.cle' | texte }}</th><th>{{ 'libelle.site.cycle-test.periode' | texte }}</th><th>Début (inclus)</th><th>Fin (incluse)</th></tr></thead>
+            <thead><tr><th>{{ 'libelle.site.cycle-test.cle' | texte }}</th><th>{{ 'libelle.site.cycle-test.periode' | texte }}</th><th>{{ 'libelle.site.cycle-test.debut-inclus' | texte }}</th><th>{{ 'libelle.site.cycle-test.fin-incluse' | texte }}</th></tr></thead>
             <tbody>
               @for (p of d.periods; track p.key) {
                 <tr [class.is-current]="p.shift === 0"><td>{{ p.key }}</td><td>{{ p.label }}</td><td>{{ day(p.start) }}</td><td>{{ day(p.end) }}</td></tr>
@@ -72,7 +72,7 @@ const fr = (ymd: string) => shortDate(ymd);
 
         <section class="management-panel" aria-labelledby="cy-cadences-title" data-ui-pattern="panel">
           <h2 id="cy-cadences-title">{{ 'libelle.site.cycle-test.cadences' | texte }}</h2>
-          <p>Le vocabulaire commun des répétitions : récurrences de Budget, apports de Patrimoine.</p>
+          <p>{{ 'libelle.site.cycle-test.le-vocabulaire-commun-des-repetitions-re' | texte }}</p>
           <table>
             <thead><tr><th>{{ 'libelle.site.cycle-test.cadence' | texte }}</th><th>{{ 'libelle.site.cycle-test.code' | texte }}</th><th class="num">{{ 'libelle.site.cycle-test.occurrences-par-an' | texte }}</th><th class="num">{{ 'libelle.site.cycle-test.moyenne-mensuelle' | texte }}</th><th class="num">{{ 'libelle.site.cycle-test.total-annuel' | texte }}</th></tr></thead>
             <tbody>

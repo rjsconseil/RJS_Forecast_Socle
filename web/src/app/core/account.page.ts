@@ -20,24 +20,24 @@ import { TextePipe } from './textes';
       <section class="account-card" aria-labelledby="account-title">
         <h1 id="account-title">{{ 'libelle.site.account.mon-compte' | texte }}</h1>
         @if (!context.userId()) {
-          <p class="account-lead">Choisissez d’abord votre profil.</p>
+          <p class="account-lead">{{ 'libelle.site.account.choisissez-dabord-votre-profil' | texte }}</p>
         } @else {
           <p class="account-lead">
-            @if (auth.status()?.account; as a) { Profil protégé par l’adresse <strong>{{ a.email }}</strong>@if (a.role === 'admin') { · administrateur }. }
-            @else { Ce profil n’a pas encore d’identifiants : donnez-lui une adresse e-mail et un mot de passe pour pouvoir vous connecter. }
+            @if (auth.status()?.account; as a) { {{ 'libelle.site.account.profil-protege-par-ladresse' | texte }} <strong>{{ a.email }}</strong>@if (a.role === 'admin') { {{ 'libelle.site.account.administrateur' | texte }} }. }
+            @else { {{ 'libelle.site.account.ce-profil-na-pas-encore-didentifiants-do' | texte }} }
           </p>
           <form (ngSubmit)="save()" #f="ngForm">
-            <label>Adresse e-mail
+            <label>{{ 'libelle.commun.adresse-e-mail' | texte }}
               <input name="email" type="email" [(ngModel)]="email" required autocomplete="email" />
             </label>
             @if (auth.status()?.account) {
-              <label>Mot de passe actuel
+              <label>{{ 'libelle.site.account.mot-de-passe-actuel' | texte }}
                 <input name="currentPassword" type="password" [(ngModel)]="currentPassword" required autocomplete="current-password" />
               </label>
             }
             <label>{{ auth.status()?.account ? 'Nouveau mot de passe' : 'Mot de passe' }}
               <input name="password" type="password" [(ngModel)]="password" required minlength="10" autocomplete="new-password" />
-              <small>Au moins 10 caractères. Il n’est jamais enregistré en clair.</small>
+              <small>{{ 'libelle.site.account.au-moins-10-caracteres-il-nest-jamais-en' | texte }}</small>
             </label>
             @if (message()) { <p class="account-ok" role="status">{{ message() }}</p> }
             @if (error()) { <p class="account-error" role="alert">{{ error() }}</p> }

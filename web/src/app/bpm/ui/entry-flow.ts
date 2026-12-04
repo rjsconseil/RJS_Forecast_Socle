@@ -23,10 +23,10 @@ import { TextePipe } from '../../core/textes';
           (saved)="complete($event)"
         />
       } @else {
-        <bpm-modal [open]="true" [headed]="true" title="Reprendre l’opération" (closed)="close()">
+        <bpm-modal [open]="true" [headed]="true" [title]="'libelle.bpm.entry-flow.reprendre-loperation' | texte" (closed)="close()">
           <bpm-state [loading]="line.loading()" [error]="line.error()" (retry)="line.reload()" />
           @if (!line.loading() && line.data()?.line?.id === id() && !selectedLine()) {
-            <p class="bpm-error" role="alert">Cette opération appartient à un autre projet. Revenez au projet concerné pour la modifier.</p>
+            <p class="bpm-error" role="alert">{{ 'libelle.bpm.entry-flow.cette-operation-appartient-a-un-autre-pr' | texte }}</p>
             <button type="button" class="btn btn-secondary" (click)="close()">{{ 'libelle.commun.fermer' | texte }}</button>
           }
         </bpm-modal>

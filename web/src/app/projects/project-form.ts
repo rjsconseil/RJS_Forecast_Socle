@@ -22,9 +22,9 @@ import { TextePipe } from '../core/textes';
   styleUrl: './entity-editor.page.scss',
   template: `
     <div class="page">
-      <rjs-app-hero tone="indigo" headingId="core-project-editor-title" kicker="Noyau · Projet"
-        [title]="title()" lead="Posez le cadre du projet ; son état et ses chiffres se calculent ensuite depuis ses tâches."
-        [scope]="id() ? 'Projet ' + id() : 'Nouveau projet · brouillon'" [result]="result()" toolsLabel="Enregistrer le projet">
+      <rjs-app-hero tone="indigo" headingId="core-project-editor-title" [kicker]="'libelle.site.project-form.noyau-projet' | texte"
+        [title]="title()" [lead]="'libelle.site.project-form.posez-le-cadre-du-projet-son-etat-et-ses' | texte"
+        [scope]="id() ? 'Projet ' + id() : 'Nouveau projet · brouillon'" [result]="result()" [toolsLabel]="'libelle.site.project-form.enregistrer-le-projet' | texte">
         <button heroPrimary type="submit" form="core-project-form" class="app-hero-action" [disabled]="saving() || loading() || !!loadError()">
           {{ saving() ? 'Enregistrement…' : id() ? 'Enregistrer les modifications' : 'Créer le projet' }}
         </button>
@@ -36,16 +36,16 @@ import { TextePipe } from '../core/textes';
           <div class="empty-mark">!</div>
           <h2>{{ 'libelle.commun.projet-indisponible' | texte }}</h2>
           <p>{{ loadError() }}</p>
-          <a class="btn btn-secondary" routerLink="/projects" [queryParams]="returnQuery()">← Retour aux projets</a>
+          <a class="btn btn-secondary" routerLink="/projects" [queryParams]="returnQuery()">{{ 'libelle.site.project-form.retour-aux-projets' | texte }}</a>
         </div>
       } @else {
         <section class="entity-editor-panel" [attr.aria-label]="title()">
           <div class="modal-head">
             <div>
-              <p class="eyebrow">Informations du projet</p>
+              <p class="eyebrow">{{ 'libelle.site.project-form.informations-du-projet' | texte }}</p>
               <h2>{{ title() }}</h2>
               @if (id()) {
-                <p class="entity-id">Identifiant : <code>{{ id() }}</code></p>
+                <p class="entity-id">{{ 'libelle.site.project-form.identifiant' | texte }} <code>{{ id() }}</code></p>
               }
             </div>
           </div>
@@ -53,31 +53,30 @@ import { TextePipe } from '../core/textes';
             <fieldset class="editor-fields" [disabled]="saving() || loading()">
               <h3 class="editor-section-title">{{ 'libelle.site.project-form.01-definir-le-projet' | texte }}</h3>
               <label class="field field-full"
-                >Nom du projet <span class="field-requirement">Obligatoire</span>
+                >{{ 'libelle.site.project-form.nom-du-projet' | texte }} <span class="field-requirement">{{ 'libelle.commun.obligatoire' | texte }}</span>
                 <input
                   formControlName="title"
                   maxlength="200"
                   required
-                  placeholder="Ex. Préparer mon installation"
+                  [placeholder]="'libelle.site.project-form.ex-preparer-mon-installation' | texte"
                   aria-describedby="project-hint-title"
                 />
                 <small class="field-hint" id="project-hint-title"
-                  >Un nom court qui décrit le résultat à atteindre. Il exprime la raison d'être du projet ; ce n'est pas une
-                  clé d'identité.</small
+                  >{{ 'libelle.site.project-form.un-nom-court-qui-decrit-le-resultat-a-at' | texte }}</small
                 >
               </label>
               <label class="field field-full"
-                >Résumé et périmètre
+                >{{ 'libelle.site.project-form.resume-et-perimetre' | texte }}
                 <textarea
                   formControlName="description"
                   rows="6"
-                  placeholder="Résultat attendu, contexte, ce que le projet couvre et ce qui reste en dehors…"
+                  [placeholder]="'libelle.site.project-form.resultat-attendu-contexte-ce-que-le-proj' | texte"
                 ></textarea>
               </label>
 
               <h3 class="editor-section-title">{{ 'libelle.site.project-form.02-organiser-et-planifier' | texte }}</h3>
               <label class="field"
-                >Priorité
+                >{{ 'libelle.commun.priorite' | texte }}
                 <select formControlName="priority">
                   @for (p of priorities; track p[0]) {
                     <option [value]="p[0]">{{ p[1] }}</option>
@@ -85,24 +84,24 @@ import { TextePipe } from '../core/textes';
                 </select>
               </label>
               <label class="field"
-                >Date de début prévue
+                >{{ 'libelle.site.project-form.date-de-debut-prevue' | texte }}
                 <input type="date" formControlName="startDate" />
               </label>
               <label class="field"
-                >Échéance cible
+                >{{ 'libelle.site.project-form.echeance-cible' | texte }}
                 <input type="date" formControlName="dueDate" />
               </label>
               @if (planningHint()) {
                 <p class="field field-full editor-planning-hint" role="status">{{ planningHint() }}</p>
               }
               <p class="field-hint field-full">
-                L'état et les chiffres agrégés sont calculés depuis les tâches : ils ne se saisissent pas ici.
+                {{ 'libelle.site.project-form.l-etat-et-les-chiffres-agreges-sont-calc' | texte }}
               </p>
             </fieldset>
 
             @if (error()?.isConflict) {
               <div class="editor-conflict" role="alert">
-                <p>Votre saisie est conservée. Vous pouvez relire la version actuelle ou réappliquer votre saisie sur celle-ci.</p>
+                <p>{{ 'libelle.commun.votre-saisie-est-conservee-vous-pouvez-r' | texte }}</p>
                 <div class="editor-conflict-actions">
                   <button type="button" class="btn btn-secondary" (click)="reloadCurrent()">{{ 'libelle.commun.relire-la-version-actuelle' | texte }}</button>
                   <button type="button" class="btn btn-secondary" (click)="rebase()">{{ 'libelle.commun.reappliquer-ma-saisie' | texte }}</button>
@@ -119,7 +118,7 @@ import { TextePipe } from '../core/textes';
                 [error]="errorText()"
               />
               <span class="form-spacer"></span>
-              <a class="btn btn-secondary" [routerLink]="cancelLink()" [queryParams]="returnQuery()">Annuler</a>
+              <a class="btn btn-secondary" [routerLink]="cancelLink()" [queryParams]="returnQuery()">{{ 'libelle.commun.annuler' | texte }}</a>
               <button class="btn btn-primary" type="submit" [disabled]="saving() || loading()">
                 {{ saving() ? 'Enregistrement…' : id() ? 'Enregistrer' : 'Créer le projet' }}
               </button>

@@ -54,7 +54,7 @@ export const SHELL_SHORTCUTS: { keys: string[]; label: string; single?: boolean 
   encapsulation: ViewEncapsulation.None,
   styleUrl: './command-palette.scss',
   template: `
-    <dialog #dialog class="quick-palette" aria-label="Recherche et accès rapides" (close)="closed()" (click)="backdrop($event)" (keydown)="key($event)">
+    <dialog #dialog class="quick-palette" [attr.aria-label]="'libelle.site.command-palette.recherche-et-acces-rapides' | texte" (close)="closed()" (click)="backdrop($event)" (keydown)="key($event)">
       @if (opened()) {
         <div class="quick-box">
           <header class="quick-search">
@@ -66,18 +66,18 @@ export const SHELL_SHORTCUTS: { keys: string[]; label: string; single?: boolean 
               aria-expanded="true"
               aria-controls="quick-results"
               aria-autocomplete="list"
-              aria-label="Rechercher une page, une vue ou une action"
+              [attr.aria-label]="'libelle.site.command-palette.rechercher-une-page-une-vue-ou-une-actio' | texte"
               [attr.aria-activedescendant]="activeId()"
               autocomplete="off"
               spellcheck="false"
-              placeholder="Aller à une page, une vue, une action…"
+              [placeholder]="'libelle.site.command-palette.aller-a-une-page-une-vue-une-action' | texte"
               [value]="text()"
               (input)="search($any($event.target).value)"
             />
-            <button type="button" class="quick-key" (click)="close()" aria-label="Fermer">{{ 'libelle.site.command-palette.echap' | texte }}</button>
+            <button type="button" class="quick-key" (click)="close()" [attr.aria-label]="'libelle.commun.fermer' | texte">{{ 'libelle.site.command-palette.echap' | texte }}</button>
           </header>
           @if (mode() === 'help') {
-            <section class="quick-help" aria-label="Raccourcis clavier">
+            <section class="quick-help" [attr.aria-label]="'libelle.site.command-palette.raccourcis-clavier' | texte">
               <h2 class="quick-group">{{ 'libelle.site.command-palette.raccourcis-clavier' | texte }}</h2>
               <dl>
                 @for (shortcut of shortcuts; track shortcut.label) {
@@ -88,13 +88,13 @@ export const SHELL_SHORTCUTS: { keys: string[]; label: string; single?: boolean 
                 }
               </dl>
               <div class="quick-settings">
-                <label><input type="checkbox" [checked]="prefs.singleKeys()" (change)="prefs.setSingleKeys($any($event.target).checked)" /> Raccourcis à une touche (hors des champs de saisie)</label>
-                <label><input type="checkbox" [checked]="prefs.density() === 'compact'" (change)="prefs.setDensity($any($event.target).checked ? 'compact' : 'comfortable')" /> Affichage dense</label>
+                <label><input type="checkbox" [checked]="prefs.singleKeys()" (change)="prefs.setSingleKeys($any($event.target).checked)" /> {{ 'libelle.site.command-palette.raccourcis-a-une-touche-hors-des-champs' | texte }}</label>
+                <label><input type="checkbox" [checked]="prefs.density() === 'compact'" (change)="prefs.setDensity($any($event.target).checked ? 'compact' : 'comfortable')" /> {{ 'libelle.site.command-palette.affichage-dense' | texte }}</label>
               </div>
-              <button type="button" class="quick-back" (click)="mode.set('go')"><span aria-hidden="true">←</span> Revenir aux accès rapides</button>
+              <button type="button" class="quick-back" (click)="mode.set('go')"><span aria-hidden="true">←</span> {{ 'libelle.site.command-palette.revenir-aux-acces-rapides' | texte }}</button>
             </section>
           } @else {
-            <div id="quick-results" class="quick-results" role="listbox" aria-label="Résultats">
+            <div id="quick-results" class="quick-results" role="listbox" [attr.aria-label]="'libelle.site.command-palette.resultats' | texte">
               @for (group of groups(); track group.id) {
                 <section role="group" [attr.aria-label]="group.label">
                   <h2 class="quick-group">
@@ -118,19 +118,19 @@ export const SHELL_SHORTCUTS: { keys: string[]; label: string; single?: boolean 
                     >
                       <span class="quick-mark" aria-hidden="true">{{ item.link.mark }}</span>
                       <span class="quick-text"><strong>{{ item.label }}</strong><small>{{ item.link.hint }}</small></span>
-                      @if (item.link.carries) { <span class="quick-carry" title="La période et les filtres affichés suivent ce lien">même lecture</span> }
+                      @if (item.link.carries) { <span class="quick-carry" [title]="'libelle.site.command-palette.la-periode-et-les-filtres-affiches-suive' | texte">{{ 'libelle.site.command-palette.meme-lecture' | texte }}</span> }
                       <span class="quick-enter" aria-hidden="true">↵</span>
                     </a>
                   }
                 </section>
               } @empty {
-                <p class="quick-empty">Aucune destination pour « {{ text() }} ». Essayez un autre mot : le nom d’une page, d’une zone ou d’une action.</p>
+                <p class="quick-empty">{{ 'libelle.site.command-palette.aucune-destination-pour' | texte }} {{ text() }} {{ 'libelle.site.command-palette.essayez-un-autre-mot-le-nom-dune-page-du' | texte }}</p>
               }
             </div>
           }
           <footer class="quick-foot">
-            <span><kbd>↑</kbd><kbd>↓</kbd> parcourir</span>
-            <span><kbd>↵</kbd> ouvrir</span>
+            <span><kbd>↑</kbd><kbd>↓</kbd> {{ 'libelle.site.command-palette.parcourir' | texte }}</span>
+            <span><kbd>↵</kbd> {{ 'libelle.site.command-palette.ouvrir' | texte }}</span>
             <button type="button" (click)="mode.set(mode() === 'help' ? 'go' : 'help')"><kbd>?</kbd> {{ mode() === 'help' ? 'accès rapides' : 'raccourcis et affichage' }}</button>
           </footer>
         </div>

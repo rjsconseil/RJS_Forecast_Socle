@@ -21,11 +21,11 @@ import { TextePipe } from '../../core/textes';
   template: `
     <section class="bv-card bp-directives" [attr.data-state]="state()" aria-labelledby="bp-dir-title" data-ui-pattern="panel">
       <h2 id="bp-dir-title">{{ 'libelle.bpm.act-guidance.directives-de-la-periode' | texte }}</h2>
-      <p>Épargne nécessaire, provisions, plafond, disponible et montant par semaine, chacun avec ses hypothèses.</p>
+      <p>{{ 'libelle.bpm.act-guidance.epargne-necessaire-provisions-plafond-di' | texte }}</p>
       <bpm-state [loading]="dir.loading() && !dir.data()" [error]="dir.error()" (retry)="dir.reload()" />
       @if (dir.data(); as d) {
         @if (d.context.period; as p) {
-          <p class="bp-dir-status">Période {{ p.label }}, du {{ p.start | shortDate }} au {{ p.end | shortDate }} inclus ; calcul au {{ d.context.calculationDate | shortDate }}.</p>
+          <p class="bp-dir-status">{{ 'libelle.commun.periode' | texte }} {{ p.label }}{{ 'libelle.bpm.act-guidance.du' | texte }} {{ p.start | shortDate }} {{ 'libelle.commun.au' | texte }} {{ p.end | shortDate }} {{ 'libelle.bpm.act-guidance.inclus-calcul-au' | texte }} {{ d.context.calculationDate | shortDate }}.</p>
         }
         <ol class="bp-dir-list">
           @for (i of d.items; track i.key; let n = $index) {
@@ -33,23 +33,23 @@ import { TextePipe } from '../../core/textes';
               <span aria-hidden="true">{{ marks[n] ?? n + 1 }}</span>{{ i.label }} :
               @if (i.valueCents !== null) {
                 <strong [bpmAmount]="i.valueCents" [bpmTone]="i.key === 'available' || i.key === 'weekly' ? (i.valueCents < 0 ? 'danger' : i.valueCents > 0 ? 'success' : 'info') : 'info'">{{ value(i.key, i.valueCents) }}</strong>
-                @if (i.computable) { <span class="chip estimate">Indicatif</span> }
+                @if (i.computable) { <span class="chip estimate">{{ 'libelle.bpm.act-guidance.indicatif' | texte }}</span> }
               } @else {
-                <strong>Non calculable</strong> <span>{{ i.reason }}</span>
+                <strong>{{ 'libelle.bpm.act-guidance.non-calculable' | texte }}</strong> <span>{{ i.reason }}</span>
               }
             </li>
           }
         </ol>
         <div class="bp-dir-explain">
           <details class="bpm-limited">
-            <summary>Hypothèses de chaque directive</summary>
+            <summary>{{ 'libelle.bpm.act-guidance.hypotheses-de-chaque-directive' | texte }}</summary>
             <dl class="bpm-recap">
               @for (i of d.items; track i.key) {
                 <div class="bpm-recap-wide">
                   <dt>{{ i.label }}</dt>
                   <dd>
                     @for (a of i.assumptions; track a) { <span class="bpm-help">{{ a }}</span><br /> } @empty { <span class="bpm-help">—</span> }
-                    @if (!i.computable) { <span class="bpm-help">Non calculable : {{ i.reason }}</span> }
+                    @if (!i.computable) { <span class="bpm-help">{{ 'libelle.bpm.act-guidance.non-calculable-2' | texte }} {{ i.reason }}</span> }
                   </dd>
                 </div>
               }
@@ -57,7 +57,7 @@ import { TextePipe } from '../../core/textes';
           </details>
         </div>
         <p class="bpm-help">
-          {{ 'aide.directives.indications' | texte }} (<a routerLink="/vision">Patrimoine et objectifs</a>) ; {{ 'aide.directives.plafond' | texte }} <a routerLink="/plafonds">Plafonds</a>.
+          {{ 'aide.directives.indications' | texte }} (<a routerLink="/vision">{{ 'libelle.bpm.act-guidance.patrimoine-et-objectifs' | texte }}</a>) ; {{ 'aide.directives.plafond' | texte }} <a routerLink="/plafonds">{{ 'libelle.bpm.act-guidance.plafonds' | texte }}</a>.
         </p>
       }
     </section>
@@ -94,29 +94,29 @@ export class BpmActDirectives {
   template: `
     <section class="bv-card" aria-labelledby="bp-target-title" data-ui-pattern="panel">
       <h2 id="bp-target-title">{{ 'libelle.bpm.act-guidance.objectif-dexcedent' | texte }}</h2>
-      <p>Montant cible, nombre de périodes et période de départ ; progression.</p>
+      <p>{{ 'libelle.bpm.act-guidance.montant-cible-nombre-de-periodes-et-peri' | texte }}</p>
       <bpm-state [loading]="(profile.loading() && !profile.data()) || (dir.loading() && !dir.data())" [error]="profile.error() ?? dir.error()" (retry)="profile.reload(); dir.reload()" />
       @if (dir.data(); as d) {
         @if (d.surplus; as s) {
           <dl class="bp-target-facts">
             <div>
-              <dt>Excédent cumulé visé</dt>
-              <dd><strong [bpmAmount]="s.targetCents" bpmTone="info">{{ s.targetCents | cents }}</strong><span>{{ s.periods }} période(s) depuis {{ s.startKey }}</span></dd>
+              <dt>{{ 'libelle.bpm.act-guidance.excedent-cumule-vise' | texte }}</dt>
+              <dd><strong [bpmAmount]="s.targetCents" bpmTone="info">{{ s.targetCents | cents }}</strong><span>{{ s.periods }} {{ 'libelle.bpm.act-guidance.periode-s-depuis' | texte }} {{ s.startKey }}</span></dd>
             </div>
             <div>
-              <dt>Excédent par période</dt>
-              <dd><strong [bpmAmount]="s.perPeriodCents" bpmTone="info">{{ s.perPeriodCents | cents }}</strong><span>par période</span></dd>
+              <dt>{{ 'libelle.bpm.act-guidance.excedent-par-periode' | texte }}</dt>
+              <dd><strong [bpmAmount]="s.perPeriodCents" bpmTone="info">{{ s.perPeriodCents | cents }}</strong><span>{{ 'libelle.bpm.act-guidance.par-periode' | texte }}</span></dd>
             </div>
           </dl>
-          <bpm-progress label="Excédent cumulé vers la cible" [value]="s.cumulatedCents" [target]="s.targetCents"
+          <bpm-progress [label]="'libelle.bpm.act-guidance.excedent-cumule-vers-la-cible' | texte" [value]="s.cumulatedCents" [target]="s.targetCents"
             [detail]="s.closedPeriods + ' période(s) close(s) depuis ' + s.startKey + ' sur ' + s.periods + ' prévue(s) · ' + fmt(s.perPeriodCents) + ' par période'" />
-          <p class="bpm-help">Seuls les résultats enregistrés des périodes closes à partir de {{ s.startKey }} sont cumulés. Un résultat négatif réduit le cumul.</p>
+          <p class="bpm-help">{{ 'libelle.bpm.act-guidance.seuls-les-resultats-enregistres-des-peri' | texte }} {{ s.startKey }} {{ 'libelle.bpm.act-guidance.sont-cumules-un-resultat-negatif-reduit' | texte }}</p>
         } @else {
-          <p class="bv-empty">Aucun objectif d'excédent enregistré.</p>
+          <p class="bv-empty">{{ 'libelle.bpm.act-guidance.aucun-objectif-d-excedent-enregistre' | texte }}</p>
         }
       }
       @if (profile.data()) {
-        <form class="bv-form" (ngSubmit)="save()" novalidate aria-label="Objectif d'excédent budgétaire">
+        <form class="bv-form" (ngSubmit)="save()" novalidate [attr.aria-label]="'libelle.bpm.act-guidance.objectif-d-excedent-budgetaire' | texte">
           @if (error(); as e) {
             <div [class.bpm-error]="!e.isConflict" [class.bpm-missing]="e.isConflict" role="alert">
               {{ e.message }}
@@ -127,23 +127,23 @@ export class BpmActDirectives {
           @if (message()) { <p class="bv-saved" role="status">{{ message() }}</p> }
           <div class="bv-fields">
             <label>
-              Montant cible (€)
+              {{ 'libelle.bpm.act-guidance.montant-cible' | texte }}
               <input name="target" inputmode="decimal" class="num" [(ngModel)]="target" (ngModelChange)="dirty.set(true)" [attr.aria-invalid]="fieldErr('surplus.target') ? 'true' : null" />
               @if (fieldErr('surplus.target')) { <span class="err">{{ fieldErr('surplus.target') }}</span> }
             </label>
             <label>
-              Nombre de périodes
+              {{ 'libelle.bpm.act-guidance.nombre-de-periodes' | texte }}
               <input name="periods" type="number" min="1" max="600" step="1" class="num" [(ngModel)]="periods" (ngModelChange)="dirty.set(true)" [attr.aria-invalid]="fieldErr('surplus.periods') ? 'true' : null" />
               @if (fieldErr('surplus.periods')) { <span class="err">{{ fieldErr('surplus.periods') }}</span> }
             </label>
             <label>
-              Période de départ
+              {{ 'libelle.bpm.act-guidance.periode-de-depart' | texte }}
               <input name="startKey" type="month" [(ngModel)]="startKey" (ngModelChange)="dirty.set(true)" [attr.aria-invalid]="fieldErr('surplus.startKey') ? 'true' : null" />
               @if (fieldErr('surplus.startKey')) { <span class="err">{{ fieldErr('surplus.startKey') }}</span> }
             </label>
           </div>
           @if (perPeriod() !== null) {
-            <p>Soit <strong class="num" [bpmAmount]="perPeriod()" bpmTone="info">{{ perPeriod()! | cents }}</strong> d'excédent par période (arrondi au centime supérieur).</p>
+            <p>{{ 'libelle.bpm.act-guidance.soit' | texte }} <strong class="num" [bpmAmount]="perPeriod()" bpmTone="info">{{ perPeriod()! | cents }}</strong> {{ 'libelle.bpm.act-guidance.d-excedent-par-periode-arrondi-au-centim' | texte }}</p>
           }
           <p class="bpm-help">{{ 'aide.directives.objectif' | texte }}</p>
           <div class="bpm-actions">

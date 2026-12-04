@@ -57,14 +57,12 @@ export const CHOICES: Record<keyof NumberFormats, readonly Choice[]> = {
     @if (intro()) {
     <section class="astra-reglage-intro" aria-labelledby="formats-role">
       <h2 id="formats-role">{{ 'libelle.astra.formats.formats-des-chiffres' | texte }}</h2>
-      <p>Comment tout le site écrit ses montants et ses pourcentages. Deux styles de montant : les tableaux et les saisies
-        (centimes à l’origine), et les grandes cartes et les projections (euro arrondi à l’origine). Un réglage vaut pour
-        toutes les pages. Chaque profil peut garder sa propre préférence dans Mon compte.</p>
+      <p>{{ 'libelle.astra.formats.comment-tout-le-site-ecrit-ses-montants' | texte }}</p>
     </section>
     }
 
     @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
-    @if (!rows().length && !error()) { <p class="muted" role="status">Chargement des formats…</p> }
+    @if (!rows().length && !error()) { <p class="muted" role="status">{{ 'libelle.astra.formats.chargement-des-formats' | texte }}</p> }
     @if (rows().length) {
       <form class="astra-calcul astra-formats" (submit)="save($event)">
         @for (r of rows(); track r.key) {
@@ -77,10 +75,10 @@ export const CHOICES: Record<keyof NumberFormats, readonly Choice[]> = {
                 <option [value]="$index" [selected]="c.value === draft()[r.field]">{{ c.label }}</option>
               }
             </select>
-            <small class="muted">{{ r.description }}@if (r.origin === 'administration') { · réglé (d’origine : {{ origine(r) }}) }</small>
+            <small class="muted">{{ r.description }}@if (r.origin === 'administration') { {{ 'libelle.astra.formats.regle-dorigine' | texte }} {{ origine(r) }}) }</small>
           </div>
         }
-        <div class="astra-formats-preview" role="status" aria-label="Aperçu">
+        <div class="astra-formats-preview" role="status" [attr.aria-label]="'libelle.commun.apercu' | texte">
           <h4>{{ 'libelle.commun.apercu' | texte }}</h4>
           <ul>@for (e of apercu(); track e.bloc) { <li><span class="muted">{{ e.bloc }}</span> <strong>{{ e.texte }}</strong></li> }</ul>
         </div>

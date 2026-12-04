@@ -2,20 +2,20 @@
       <rjs-page-banner
         class="life-projects-banner"
         [title]="workspace()?.title ?? 'Projets par statut'"
-        lead="Choisissez ce qui doit avancer : préparez les moyens, organisez les tâches et traitez les décisions depuis votre cockpit."
+        [lead]="'libelle.bpm.projects.choisissez-ce-qui-doit-avancer-preparez' | texte"
         [focus]="pageFocus()"
         [scope]="toolbarScope()"
         [result]="toolbarResult()"
-        toolsLabel="Organiser les projets de la vie"
+        [toolsLabel]="'libelle.bpm.projects.organiser-les-projets-de-la-vie' | texte"
       >
         <div primary>
           @if (data(); as d) {
             @if (d.life.pendingRequests.length || d.life.billable.length) {
               <button type="button" class="btn btn-primary" (click)="cycleOpen.set(true)">{{ 'libelle.bpm.projects.ouvrir-les-autorisations-et-le-cycle' | texte }}</button>
             } @else if (d.life.taskRequests.length) {
-              <a class="btn btn-primary" routerLink="/projet-de-vie/financement" fragment="project-decisions-title">Accorder ou refuser {{ d.life.taskRequests.length }} demande(s)</a>
+              <a class="btn btn-primary" routerLink="/projet-de-vie/financement" fragment="project-decisions-title">{{ 'libelle.bpm.projects.accorder-ou-refuser' | texte }} {{ d.life.taskRequests.length }} {{ 'libelle.bpm.projects.demande-s' | texte }}</a>
             } @else if (unfundedCount()) {
-              <a class="btn btn-primary" routerLink="/projet-de-vie/financement">Attribuer {{ unfundedCount() }} enveloppe(s)</a>
+              <a class="btn btn-primary" routerLink="/projet-de-vie/financement">{{ 'libelle.bpm.projects.attribuer' | texte }} {{ unfundedCount() }} {{ 'libelle.bpm.projects.enveloppe-s' | texte }}</a>
             } @else {
               <button type="button" class="btn btn-primary" (click)="projectEditor.set('new')">{{ 'libelle.bpm.projects.creer-un-projet-de-la-vie' | texte }}</button>
             }
@@ -31,13 +31,13 @@
             }
           }
           @if (filter() !== 'all' && visible().length === 1) {
-            <a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', visible()[0].project.id]">Ouvrir le projet</a>
+            <a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', visible()[0].project.id]">{{ 'libelle.bpm.projects.ouvrir-le-projet' | texte }}</a>
           }
         </div>
         <div tools class="life-banner-tools">
           <form class="life-budget-project" (submit)="$event.preventDefault(); adopt()">
             <label>
-              Projet à budgéter
+              {{ 'libelle.bpm.projects.projet-a-budgeter' | texte }}
               <select
                 [value]="candidate()"
                 [disabled]="busy() || !data()?.candidates?.length"
@@ -54,7 +54,7 @@
                 </option>
                 @for (c of data()?.candidates ?? []; track c.projectId) {
                   <option [value]="c.projectId">
-                    {{ c.title }} ({{ c.taskCount }} tâche{{ c.taskCount > 1 ? 's' : '' }})
+                    {{ c.title }} ({{ c.taskCount }} {{ 'libelle.bpm.projects.tache-2' | texte }}{{ c.taskCount > 1 ? 's' : '' }})
                   </option>
                 }
               </select>
@@ -73,16 +73,16 @@
         <bpm-modal
           [open]="cycleOpen()"
           [headed]="true"
-          title="Autorisations et fin de cycle"
+          [title]="'libelle.bpm.projects.autorisations-et-fin-de-cycle' | texte"
           [busy]="busy()"
           (closed)="cycleOpen.set(false)"
         >
           @if (data(); as d) {
             <p>
-              Les autorisations ajustent les moyens des projets sans créer de charge supplémentaire. Les dépenses et gains validés depuis les tâches portent seuls l’imputation financière.
+              {{ 'libelle.bpm.projects.les-autorisations-ajustent-les-moyens-de' | texte }}
             </p>
             <p>
-              Dépassements autorisés : <strong [bpmAmount]="d.life.approvedOverrunCents" bpmTone="warning">{{ d.life.approvedOverrunCents | cents }}</strong>
+              {{ 'libelle.bpm.projects.depassements-autorises' | texte }} <strong [bpmAmount]="d.life.approvedOverrunCents" bpmTone="warning">{{ d.life.approvedOverrunCents | cents }}</strong>
             </p>
             @if (notice(); as n) {
               <p
@@ -96,7 +96,7 @@
             @for (o of d.life.pendingRequests; track o.id) {
               <bpm-overrun-request [overrun]="o" [busy]="busy()" (decide)="decide(o, $event)" />
             }
-            @if (!d.life.pendingRequests.length) { <p>Aucune autorisation en attente.</p> }
+            @if (!d.life.pendingRequests.length) { <p>{{ 'libelle.bpm.projects.aucune-autorisation-en-attente' | texte }}</p> }
           }
           <div class="bpm-actions">
             <button
@@ -132,25 +132,24 @@
         } @else {
           @if (search().trim()) {
             <p class="board-result-count" role="status">
-              {{ visible().length }} résultat(s) pour « {{ search().trim() }} » dans le filtre
-              courant.
+              {{ visible().length }} {{ 'libelle.commun.resultat-s-pour' | texte }} {{ search().trim() }} {{ 'libelle.commun.dans-le-filtre-courant' | texte }}
             </p>
           }
           @if (!workspace() || workspace()?.key === 'life-projects') {<h2 id="projects-status-title">{{ 'libelle.bpm.projects.projets-par-statut' | texte }}</h2>}
           @if (workspace()?.key === 'projects-review') {
-            <section class="bpm-section" aria-label="Revue des projets">
-              <header><h2 id="projects-review-title">{{ 'libelle.bpm.projects.prochaine-etape-par-projet' | texte }}</h2><span>{{ reviewProjects().length }} projet(s)</span></header>
+            <section class="bpm-section" [attr.aria-label]="'libelle.bpm.projects.revue-des-projets' | texte">
+              <header><h2 id="projects-review-title">{{ 'libelle.bpm.projects.prochaine-etape-par-projet' | texte }}</h2><span>{{ reviewProjects().length }} {{ 'libelle.commun.projet-s' | texte }}</span></header>
               <div class="bpm-table-wrap"><table class="bpm-table"><thead><tr><th scope="col">{{ 'libelle.commun.projet' | texte }}</th><th scope="col">{{ 'libelle.bpm.projects.travail' | texte }}</th><th scope="col">{{ 'libelle.commun.enveloppe' | texte }}</th><th scope="col">{{ 'libelle.bpm.projects.reste-a-consommer' | texte }}</th><th scope="col">{{ 'libelle.bpm.projects.suite-utile' | texte }}</th></tr></thead><tbody>
                 @for (p of reviewProjects(); track p.project.id) {
                   <tr><td><a [routerLink]="['/app/gestion-projet', p.project.id]">{{ p.project.title }}</a><br /><small>{{ p.project.dueDate ? 'Échéance · ' + date(p.project.dueDate) : 'Échéance à définir' }}</small></td>
-                  <td>{{ p.view.doneCount }} / {{ p.view.time.taskCount }} tâches<br /><small>{{ p.view.statusLabel }}</small></td>
+                  <td>{{ p.view.doneCount }} / {{ p.view.time.taskCount }} {{ 'libelle.bpm.projects.taches' | texte }}<br /><small>{{ p.view.statusLabel }}</small></td>
                   <td [bpmAmount]="p.budget?.allocationCents" bpmTone="info">{{ p.budget?.allocationCents | cents }}</td><td [bpmAmount]="p.budget?.remainingCents">{{ p.budget?.remainingCents | cents }}</td>
                   <td><a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', p.project.id, reviewStep(p).page]" queryParamsHandling="preserve">{{ reviewStep(p).label }}</a></td></tr>
-                } @empty { <tr><td colspan="5">Aucun projet de la vie dans cette sélection.</td></tr> }
+                } @empty { <tr><td colspan="5">{{ 'libelle.bpm.projects.aucun-projet-de-la-vie-dans-cette-select' | texte }}</td></tr> }
               </tbody></table></div>
             </section>
           } @else {
-          <section class="board" aria-label="Tableau des projets de la vie">
+          <section class="board" [attr.aria-label]="'libelle.bpm.projects.tableau-des-projets-de-la-vie' | texte">
             @for (col of columns; track col.id) {
               <div class="board-column" [attr.data-column]="col.id">
                 <div class="board-column-head">
@@ -186,9 +185,8 @@
                       } @else if (data(); as d) {
                         <div class="bpm-task-budget">
                           <span
-                            >Budget du projet de vie ·
-                            <strong [bpmAmount]="d.life.allocatedCents" bpmTone="info">{{ d.life.allocatedCents | cents }}</strong> attribués aux
-                            projets</span
+                            >{{ 'libelle.bpm.projects.budget-du-projet-de-vie' | texte }}
+                            <strong [bpmAmount]="d.life.allocatedCents" bpmTone="info">{{ d.life.allocatedCents | cents }}</strong> {{ 'libelle.bpm.projects.attribues-aux-projets' | texte }}</span
                           >
                         </div>
                       }
@@ -203,13 +201,13 @@
                         @if (p.role === 'life') {
                           <span
                             class="task-card-badge"
-                            title="Racine du Budget « Projet de vie » et du Patrimoine"
-                            >Projet de vie</span
+                            [title]="'libelle.bpm.projects.racine-du-budget-projet-de-vie-et-du-pat' | texte"
+                            >{{ 'libelle.bpm.projects.projet-de-vie' | texte }}</span
                           >
                         }
                       </div>
                       <div class="pc-card-action">
-                        @if (p.role === 'life') {<a class="btn btn-primary small" routerLink="/projet-de-vie">Ouvrir le projet de vie →</a>}
+                        @if (p.role === 'life') {<a class="btn btn-primary small" routerLink="/projet-de-vie">{{ 'libelle.bpm.projects.ouvrir-le-projet-de-vie' | texte }}</a>}
                         @else {
                           <a class="btn btn-primary small" [routerLink]="['/app/gestion-projet', p.project.id, reviewStep(p).page]">{{ reviewStep(p).label }} →</a>
                           @if (!p.budget?.abandoned) {<button class="btn btn-secondary small" type="button" (click)="openTask(p.project.id)" [attr.aria-label]="'Créer une tâche pour ' + p.project.title">{{ 'libelle.bpm.projects.tache' | texte }}</button>}
@@ -217,12 +215,12 @@
                       </div>
                       <p class="project-task-links">
                         <a class="project-task-link" [routerLink]="['/app/gestion-projet', p.project.id, 'taches']" [attr.aria-label]="'Ouvrir les tâches du projet ' + p.project.title">
-                          <span aria-hidden="true">☑</span> Ouvrir ses {{ p.view.time.taskCount }} tâche(s)
+                          <span aria-hidden="true">☑</span> {{ 'libelle.bpm.projects.ouvrir-ses' | texte }} {{ p.view.time.taskCount }} {{ 'libelle.commun.tache-s' | texte }}
                         </a>
                         <button type="button" class="project-task-link" (click)="projectEditor.set(p.project.id)" [attr.aria-label]="'Modifier le projet ' + p.project.title">{{ 'libelle.commun.modifier' | texte }}</button>
                       </p>
                       <p class="status-change">
-                        Statut
+                        {{ 'libelle.commun.statut' | texte }}
                         <span
                           class="status-value"
                           [attr.data-status]="p.view.status"
@@ -233,7 +231,7 @@
                       </p>
                     </article>
                   } @empty {
-                    <div class="board-empty">Aucun projet ici</div>
+                    <div class="board-empty">{{ 'libelle.bpm.projects.aucun-projet-ici' | texte }}</div>
                   }
                 </div>
               </div>
@@ -241,16 +239,16 @@
           </section>
           }
         }
-        <nav class="board-nav" aria-label="Changer de section">
+        <nav class="board-nav" [attr.aria-label]="'libelle.commun.changer-de-section' | texte">
           <a routerLink="/app/taches" class="text-link"
-            >Tâches par statut <span aria-hidden="true">↗</span></a
+            >{{ 'libelle.bpm.projects.taches-par-statut' | texte }} <span aria-hidden="true">↗</span></a
           >
           <a routerLink="/projet-de-vie/financement" class="text-link"
-            >Financer et décider <span aria-hidden="true">↗</span></a
+            >{{ 'libelle.bpm.projects.financer-et-decider' | texte }} <span aria-hidden="true">↗</span></a
           >
           @if (coreLinks) {
           <a routerLink="/projects" class="text-link"
-            >Projets du noyau <span aria-hidden="true">↗</span></a
+            >{{ 'libelle.bpm.projects.projets-du-noyau' | texte }} <span aria-hidden="true">↗</span></a
           >
           }
         </nav>

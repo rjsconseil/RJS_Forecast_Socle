@@ -33,16 +33,16 @@ export function functionDoc(name: string) {
         tone="indigo"
         headingId="adm-metrics-title"
         [title]="workspace()?.title ?? 'Calculs des chiffres présentés'"
-        kicker="Administration du site · Calculs"
+        [kicker]="'libelle.admin.metrics.administration-du-site-calculs' | texte"
         [lead]="workspace()?.lead ?? 'Chaque chiffre affiché par l’application est une métrique ; sa formule est le paramètre administrable metric.<clé>. Une valeur inconnue se propage : elle n’est jamais remplacée par 0 sans siInconnu(x, 0) explicite.'"
         [chips]="heroChips()"
       >
         <button heroActions type="button" class="app-hero-action" (click)="load()">{{ 'libelle.commun.relire' | texte }}</button>
         @if (!workspace()) {
-          <a heroActions class="app-hero-action is-secondary" routerLink="/admin/calculs/references">Explorer les références</a>
+          <a heroActions class="app-hero-action is-secondary" routerLink="/admin/calculs/references">{{ 'libelle.admin.metrics.explorer-les-references' | texte }}</a>
         }
         @if (!workspace()) {
-          <a heroActions class="app-hero-action is-secondary" routerLink="/admin">← Administration</a>
+          <a heroActions class="app-hero-action is-secondary" routerLink="/admin">{{ 'libelle.admin.metrics.administration' | texte }}</a>
         }
       </rjs-app-hero>
 
@@ -53,10 +53,10 @@ export function functionDoc(name: string) {
       @if (catalog(); as c) {
         <div class="adm-layout" [class.is-specialized]="!!workspace()">
           @if (!workspace()) {
-          <div class="adm-panel-stack" role="region" aria-label="Métriques">
+          <div class="adm-panel-stack" role="region" [attr.aria-label]="'libelle.commun.metriques' | texte">
             @for (g of groups(); track g.group; let gi = $index) {
               <section class="cfg-panel" data-ui-pattern="panel" [attr.aria-labelledby]="'adm-metric-group-' + gi">
-                <span class="cfg-number">{{ g.metrics.length }} chiffre(s)</span>
+                <span class="cfg-number">{{ g.metrics.length }} {{ 'libelle.admin.metrics.chiffre-s' | texte }}</span>
                 <h2 [id]="'adm-metric-group-' + gi">{{ g.group }}</h2>
                 <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'Métriques — ' + g.group">
                   <table>
@@ -66,7 +66,7 @@ export function functionDoc(name: string) {
                         <th scope="col">{{ 'libelle.admin.metrics.unite' | texte }}</th>
                         <th scope="col">{{ 'libelle.admin.metrics.formule-actuelle' | texte }}</th>
                         <th scope="col">{{ 'libelle.commun.origine' | texte }}</th>
-                        <th scope="col"><span class="visually-hidden">Action</span></th>
+                        <th scope="col"><span class="visually-hidden">{{ 'libelle.admin.metrics.action' | texte }}</span></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -77,9 +77,9 @@ export function functionDoc(name: string) {
                           <td><code class="adm-formula">{{ m.formula }}</code></td>
                           <td>
                             <strong>{{ m.parameter.origin === 'administration' ? 'Réglé' : 'Valeur livrée' }}</strong>
-                            <small>{{ m.parameter.origin }} · rév. {{ m.parameter.revision }}</small>
+                            <small>{{ m.parameter.origin }} {{ 'libelle.admin.metrics.rev' | texte }} {{ m.parameter.revision }}</small>
                           </td>
-                          <td><a class="btn btn-secondary" [routerLink]="['/admin/calculs', m.key]" [attr.aria-label]="'Éditer la formule : ' + m.label">Éditer</a></td>
+                          <td><a class="btn btn-secondary" [routerLink]="['/admin/calculs', m.key]" [attr.aria-label]="'Éditer la formule : ' + m.label">{{ 'libelle.admin.metrics.editer' | texte }}</a></td>
                         </tr>
                       }
                     </tbody>
@@ -91,10 +91,10 @@ export function functionDoc(name: string) {
           }
 
           <aside class="cfg-panel" data-ui-pattern="panel" aria-labelledby="adm-refs-title">
-            <span class="cfg-number">Références utilisables</span>
+            <span class="cfg-number">{{ 'libelle.admin.metrics.references-utilisables' | texte }}</span>
             <h2 id="adm-refs-title">{{ 'libelle.admin.metrics.references-disponibles' | texte }}</h2>
-            <p>Variables fournies par les modules de niveau 2 (données sources) et métriques (formules réutilisables).</p>
-            <h3>Variables ({{ variables().length }})</h3>
+            <p>{{ 'libelle.admin.metrics.variables-fournies-par-les-modules-de-ni' | texte }}</p>
+            <h3>{{ 'libelle.admin.metrics.variables' | texte }}{{ variables().length }})</h3>
             <ul class="adm-refs">
               @for (r of variables(); track r.name) {
                 <li>
@@ -103,7 +103,7 @@ export function functionDoc(name: string) {
                 </li>
               }
             </ul>
-            <h3>Métriques ({{ metricRefs().length }})</h3>
+            <h3>{{ 'libelle.admin.metrics.metriques' | texte }}{{ metricRefs().length }})</h3>
             <ul class="adm-refs">
               @for (r of metricRefs(); track r.name) {
                 <li>
@@ -119,11 +119,11 @@ export function functionDoc(name: string) {
               }
             </ul>
             <h3>{{ 'libelle.admin.metrics.operateurs' | texte }}</h3>
-            <p class="cfg-hint"><code>+ - * /</code>, parenthèses, comparaisons <code>&gt; &lt; &gt;= &lt;= == !=</code> (dans <code>si</code>), nombres décimaux avec un point (<code>1.5</code>).</p>
+            <p class="cfg-hint"><code>+ - * /</code>{{ 'libelle.admin.metrics.parentheses-comparaisons' | texte }} <code>&gt; &lt; &gt;= &lt;= == !=</code> {{ 'libelle.admin.metrics.dans' | texte }} <code>si</code>{{ 'libelle.admin.metrics.nombres-decimaux-avec-un-point' | texte }}<code>1.5</code>).</p>
           </aside>
         </div>
       } @else if (!error()) {
-        <p class="cfg-notice" role="status">Chargement…</p>
+        <p class="cfg-notice" role="status">{{ 'libelle.commun.chargement' | texte }}</p>
       }
     </section>
   `,

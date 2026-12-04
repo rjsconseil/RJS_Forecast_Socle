@@ -23,10 +23,10 @@
                   ? { message: tools()!.feedback, tone: 'success' }
                   : null
             "
-            toolsLabel="Période et affichage"
+            [toolsLabel]="'libelle.site.calendar.periode-et-affichage' | texte"
           >
             <ng-container primary>
-              <div class="cal-header-paging" [class.is-compact]="compactCalendar" role="group" aria-label="Changer de période">
+              <div class="cal-header-paging" [class.is-compact]="compactCalendar" role="group" [attr.aria-label]="'libelle.site.calendar.changer-de-periode' | texte">
                 <button
                   type="button"
                   class="btn btn-secondary"
@@ -54,7 +54,7 @@
               </button>
               @if (settingsAvailable()) {
               @if (presentation() === 'agenda') {
-                <a class="btn btn-secondary" [routerLink]="workspace()!.parent" [fragment]="settingsAnchor" queryParamsHandling="preserve">Choisir les sources</a>
+                <a class="btn btn-secondary" [routerLink]="workspace()!.parent" [fragment]="settingsAnchor" queryParamsHandling="preserve">{{ 'libelle.site.calendar.choisir-les-sources' | texte }}</a>
               } @else {
               <button
                 type="button"
@@ -63,7 +63,7 @@
                 [attr.aria-controls]="settingsAnchor"
                 (click)="space()?.toggleSettings()"
               >
-                Sources et affichage
+                {{ 'libelle.commun.sources-et-affichage' | texte }}
                 <span aria-hidden="true">{{ space()?.settingsOpen() ? '−' : '+' }}</span>
               </button>
               }
@@ -73,14 +73,14 @@
               @if (compactCalendar && data() && !tools()?.loading) {
                 @if (tools()?.sourceSummary; as counts) {
                   <p class="calendar-tools-counts" role="status">
-                    <span><strong>{{ counts.visible }} / {{ counts.total }}</strong> sources</span>
+                    <span><strong>{{ counts.visible }} / {{ counts.total }}</strong> {{ 'libelle.site.calendar.sources-2' | texte }}</span>
                     <span><strong>{{ counts.events }}</strong> {{ counts.events === 1 ? 'événement affiché' : 'événements affichés' }}</span>
                   </p>
                 }
               }
               @if (priorities().length) {
                 <label
-                  ><span>Repère à suivre</span
+                  ><span>{{ 'libelle.site.calendar.repere-a-suivre' | texte }}</span
                   ><select [ngModel]="priority()?.key" (ngModelChange)="priorityKey.set($event)">
                     @for (event of priorities(); track event.key) {
                       <option [value]="event.key">{{ event.date }} · {{ event.title }}</option>
@@ -98,20 +98,20 @@
               }
 
               <label
-                ><span>Aller au jour</span
+                ><span>{{ 'libelle.site.calendar.aller-au-jour' | texte }}</span
                 ><input
                   type="date"
                   [ngModel]="tools()?.day"
                   (ngModelChange)="space()?.selectDay($event)"
               /></label>
-              <div class="cal-view-choice" role="radiogroup" aria-label="Vue du calendrier"><span aria-hidden="true">Vue</span><div class="cal-view-options">@for (choice of viewChoices; track choice.value) {<label [class.is-active]="(tools()?.view ?? 'month') === choice.value"><input type="radio" name="cal-view" [value]="choice.value" [checked]="(tools()?.view ?? 'month') === choice.value" (change)="space()?.selectView(choice.value)" /><span>{{ choice.label }}</span></label>}</div></div>
+              <div class="cal-view-choice" role="radiogroup" [attr.aria-label]="'libelle.commun.vue-du-calendrier' | texte"><span aria-hidden="true">{{ 'libelle.site.calendar.vue' | texte }}</span><div class="cal-view-options">@for (choice of viewChoices; track choice.value) {<label [class.is-active]="(tools()?.view ?? 'month') === choice.value"><input type="radio" name="cal-view" [value]="choice.value" [checked]="(tools()?.view ?? 'month') === choice.value" (change)="space()?.selectView(choice.value)" /><span>{{ choice.label }}</span></label>}</div></div>
               <label
-                ><span>Regroupement</span
+                ><span>{{ 'libelle.site.calendar.regroupement' | texte }}</span
                 ><select
                   [ngModel]="tools()?.group ?? 'all'"
                   (ngModelChange)="space()?.selectGroup($event)"
                 >
-                  <option value="all">Tous les regroupements</option>
+                  <option value="all">{{ 'libelle.site.calendar.tous-les-regroupements' | texte }}</option>
                   @for (group of tools()?.groups ?? []; track group.key) {
                     <option [value]="group.key">{{ group.label }}</option>
                   }
@@ -122,13 +122,13 @@
                   type="checkbox"
                   [disabled]="!completedAllowed()" [ngModel]="tools()?.includeDone ?? true"
                   (ngModelChange)="space()?.setIncludeDone($event)"
-                /><span>Terminés inclus</span></label
+                /><span>{{ 'libelle.site.calendar.termines-inclus' | texte }}</span></label
               >
             </div>
           </rjs-page-banner>
 
         <ng-template #periodStats>
-            <section class="summary-band calendar-360-stats" [class.calendar-360-flow-stats]="compactCalendar" aria-label="Chiffres de la période">
+            <section class="summary-band calendar-360-stats" [class.calendar-360-flow-stats]="compactCalendar" [attr.aria-label]="'libelle.site.calendar.chiffres-de-la-periode' | texte">
               <h3 class="eyebrow calendar-360-stats-title">
                 {{ 'libelle.site.calendar.montants-des-sources-affichees' | texte }}
               </h3>
@@ -141,11 +141,11 @@
               @if (summary().hasAmounts) {
                 <div class="summary-band-stat calendar-stat-amount" data-direction="entree">
                   <strong>{{ money(summary().inCents, 'entree') }}</strong
-                  ><span>entrées affichées</span>
+                  ><span>{{ 'libelle.site.calendar.entrees-affichees' | texte }}</span>
                 </div>
                 <div class="summary-band-stat calendar-stat-amount" data-direction="sortie">
                   <strong>{{ money(summary().outCents, 'sortie') }}</strong
-                  ><span>sorties affichées</span>
+                  ><span>{{ 'libelle.site.calendar.sorties-affichees' | texte }}</span>
                 </div>
                 <div
                   class="summary-band-stat calendar-stat-amount"
@@ -154,7 +154,7 @@
                   <strong>{{
                     money(summary().netCents, summary().netCents < 0 ? 'sortie' : 'entree')
                   }}</strong
-                  ><span>écart des flux affichés</span>
+                  ><span>{{ 'libelle.site.calendar.ecart-des-flux-affiches' | texte }}</span>
                 </div>
               } @else {
                 @for (n of naturesShown(); track n.nature) {
@@ -165,19 +165,19 @@
                 }
                 <div class="summary-band-stat">
                   <strong>{{ summary().toFollow }}</strong
-                  ><span>à suivre</span>
+                  ><span>{{ 'libelle.site.calendar.a-suivre' | texte }}</span>
                 </div>
               }
             </section>
         </ng-template>
 
         @if (presentation() === 'calendar' && !compactCalendar) {
-        <section class="calendar-360-overview" aria-label="Synthèse de la période">
+        <section class="calendar-360-overview" [attr.aria-label]="'libelle.site.calendar.synthese-de-la-periode' | texte">
           <div class="calendar-360-overview-body">
             <ng-container [ngTemplateOutlet]="periodStats" />
             <div class="calendar-360-heading">
-              <p class="eyebrow">Période affichée</p>
-              <h2 id="calendar-agenda-title">Du {{ date(bounds().start) }} au {{ date(bounds().end) }}</h2>
+              <p class="eyebrow">{{ 'libelle.site.calendar.periode-affichee' | texte }}</p>
+              <h2 id="calendar-agenda-title">{{ 'libelle.site.calendar.du' | texte }} {{ date(bounds().start) }} {{ 'libelle.commun.au' | texte }} {{ date(bounds().end) }}</h2>
               <small>{{ summary().markers }} {{ summary().markers === 1 ? 'repère daté' : 'repères datés' }}</small>
             </div>
           </div>
@@ -216,18 +216,18 @@
                   </div>
                   <div class="calendar-360-meta">
                     <span
-                      >Premier repère <strong>{{ date(g.events[0].date) }}</strong></span
+                      >{{ 'libelle.site.calendar.premier-repere' | texte }} <strong>{{ date(g.events[0].date) }}</strong></span
                     >
                     <span
-                      >Dernier repère
+                      >{{ 'libelle.site.calendar.dernier-repere' | texte }}
                       <strong>{{ date(g.events[g.events.length - 1].date) }}</strong></span
                     >
                     <span
-                      >À suivre <strong>{{ open_(g.events) }}</strong></span
+                      >{{ 'libelle.site.calendar.a-suivre-2' | texte }} <strong>{{ open_(g.events) }}</strong></span
                     >
                     @if (groupNet(g.events); as net) {
                       <span
-                        >Écart des flux
+                        >{{ 'libelle.site.calendar.ecart-des-flux' | texte }}
                         <strong class="calendar-amount" [attr.data-direction]="net.direction">{{
                           net.text
                         }}</strong></span
@@ -271,8 +271,7 @@
                 <div class="empty-state">
                   <h3>{{ 'libelle.site.calendar.aucun-repere-sur-cette-periode' | texte }}</h3>
                   <p>
-                    Avancez dans le calendrier, choisissez une autre vue, ou affichez d’autres
-                    éléments.
+                    {{ 'libelle.site.calendar.avancez-dans-le-calendrier-choisissez-un' | texte }}
                   </p>
                 </div>
               }

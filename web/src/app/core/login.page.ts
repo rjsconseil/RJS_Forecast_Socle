@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { newRequestKey, UserDirectory } from './api.service';
 import { AuthSession } from './auth-session';
+import { TextePipe } from './textes';
 
 /** Connexion et inscription (connexion exigée). Le mot de passe ne quitte le navigateur que vers l'API, jamais stocké. */
 @Component({
   selector: 'rjs-login-page',
-  imports: [FormsModule],
+  imports: [TextePipe, FormsModule],
   template: `
     <main class="login-page">
       <section class="login-card" aria-labelledby="login-title">
@@ -16,16 +17,16 @@ import { AuthSession } from './auth-session';
         <p class="login-lead">{{ mode() === 'login' ? 'Retrouvez votre projet de vie, votre budget et vos cycles.' : 'Un compte par personne : vos données restent les vôtres.' }}</p>
         <form (ngSubmit)="submit()" #f="ngForm">
           @if (mode() === 'register') {
-            <label>Votre prénom ou un nom de profil
+            <label>{{ 'libelle.site.login.votre-prenom-ou-un-nom-de-profil' | texte }}
               <input name="label" [(ngModel)]="label" required maxlength="120" autocomplete="name" />
             </label>
           }
-          <label>Adresse e-mail
+          <label>{{ 'libelle.commun.adresse-e-mail' | texte }}
             <input name="email" type="email" [(ngModel)]="email" required autocomplete="email" />
           </label>
-          <label>Mot de passe
+          <label>{{ 'libelle.site.login.mot-de-passe' | texte }}
             <input name="password" type="password" [(ngModel)]="password" required minlength="10" [attr.autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'" />
-            @if (mode() === 'register') { <small>Au moins 10 caractères.</small> }
+            @if (mode() === 'register') { <small>{{ 'libelle.site.login.au-moins-10-caracteres' | texte }}</small> }
           </label>
           @if (error()) { <p class="login-error" role="alert">{{ error() }}</p> }
           <button class="btn btn-primary" type="submit" [disabled]="busy() || f.invalid">{{ mode() === 'login' ? 'Se connecter' : 'Créer mon compte' }}</button>

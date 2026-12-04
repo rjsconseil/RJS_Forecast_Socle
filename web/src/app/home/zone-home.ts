@@ -29,7 +29,7 @@ import { TextePipe } from '../core/textes';
       } @else {
         <div class="page plan-page plan-zone-home" [attr.data-tone]="overviewTone">
           <header class="plan-heading" data-ui-pattern="heading">
-            <a class="plan-return" routerLink="/modules"> <span aria-hidden="true">←</span> Toutes les zones </a>
+            <a class="plan-return" routerLink="/modules"> <span aria-hidden="true">←</span> {{ 'libelle.site.zone-home.toutes-les-zones' | texte }} </a>
             <div class="page-hero-title">
               <h1 class="plan-title-with-mark">
                 <span class="plan-mark" aria-hidden="true">{{ zone.acronym }}</span
@@ -39,7 +39,7 @@ import { TextePipe } from '../core/textes';
             </div>
             <p>{{ zone.mission }}</p>
           </header>
-          <rjs-journey-resume [zone]="zone.id" title="Reprendre dans cette zone" />
+          <rjs-journey-resume [zone]="zone.id" [title]="'libelle.site.zone-home.reprendre-dans-cette-zone' | texte" />
 
           @if (zone.overview; as overview) {
             <section class="plan-overview" aria-labelledby="overview-results">
@@ -63,7 +63,7 @@ import { TextePipe } from '../core/textes';
           <rjs-plan-cards [class.plan-square]="zone.id === 'noyau'" [cards]="cards()" />
           @if (zone.scope) {
             <details class="plan-scope" data-ui-pattern="disclosure">
-              <summary>Comprendre le rôle de cette zone</summary>
+              <summary>{{ 'libelle.site.zone-home.comprendre-le-role-de-cette-zone' | texte }}</summary>
               <p>{{ zone.scope }}</p>
             </details>
           }
@@ -73,8 +73,8 @@ import { TextePipe } from '../core/textes';
       <div class="page plan-page">
         <section class="plan-empty" data-ui-pattern="empty">
           <h1>{{ 'libelle.site.zone-home.destination-introuvable' | texte }}</h1>
-          <p>Cette zone n’existe pas dans le plan du site.</p>
-          <a class="plan-action" routerLink="/modules">Retour à l’accueil →</a>
+          <p>{{ 'libelle.site.zone-home.cette-zone-nexiste-pas-dans-le-plan-du-s' | texte }}</p>
+          <a class="plan-action" routerLink="/modules">{{ 'libelle.site.zone-home.retour-a-laccueil' | texte }}</a>
         </section>
       </div>
     }

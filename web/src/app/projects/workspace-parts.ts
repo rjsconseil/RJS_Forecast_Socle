@@ -67,7 +67,7 @@ export function normalizeSearch(text: string): string {
 
 @Component({
   selector: 'rjs-item-summary',
-  imports: [FigureLabelPipe, PercentPipe],
+  imports: [TextePipe, FigureLabelPipe, PercentPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [':host { display: block; }'],
   template: `
@@ -96,7 +96,7 @@ export function normalizeSearch(text: string): string {
           [attr.aria-valuenow]="progress()"
           aria-valuemin="0"
           aria-valuemax="100"
-          aria-label="Progression globale"
+          [attr.aria-label]="'libelle.site.workspace-parts.progression-globale' | texte"
         >
           <span [style.width.%]="progress()"></span>
         </div>
@@ -147,8 +147,8 @@ export class ProjectFilterComponent {
       <div toolbarFilters class="board-tools-filters">
         @if (showFilter()) { <rjs-project-filter [kind]="kind()" [options]="filterOptions()" [(value)]="filter" /> }
         <label class="board-search">
-          Rechercher dans les {{ section().plural }}
-          <input type="search" placeholder="Nom, description ou référence…" [value]="search()" (input)="search.set($any($event.target).value)" />
+          {{ 'libelle.site.workspace-parts.rechercher-dans-les' | texte }} {{ section().plural }}
+          <input type="search" [placeholder]="'libelle.site.workspace-parts.nom-description-ou-reference' | texte" [value]="search()" (input)="search.set($any($event.target).value)" />
         </label>
         @if (search()) {
           <button class="btn btn-secondary" type="button" (click)="search.set('')">{{ 'libelle.site.workspace-parts.effacer-la-recherche' | texte }}</button>
@@ -176,21 +176,22 @@ export class ItemBoardToolsComponent {
 
 /** Retour d'état commun des formulaires (référence `shared/form-status.component.ts`). */
 @Component({
+  imports: [TextePipe],
   selector: 'rjs-form-status',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (busy()) {
-      <p class="form-feedback" data-state="busy" role="status">Enregistrement en cours…</p>
+      <p class="form-feedback" data-state="busy" role="status">{{ 'libelle.site.workspace-parts.enregistrement-en-cours' | texte }}</p>
     } @else if (error()) {
       <p class="form-feedback" data-state="error" role="alert">{{ error() }}</p>
     } @else if (invalid() && touched()) {
       <p class="form-feedback" data-state="error" role="status">
-        Complétez les champs obligatoires et vérifiez les champs signalés.
+        {{ 'libelle.site.workspace-parts.completez-les-champs-obligatoires-et-ver' | texte }}
       </p>
     } @else if (dirty()) {
-      <p class="form-feedback" data-state="draft" role="status">Modifications en cours · enregistrez pour les conserver.</p>
+      <p class="form-feedback" data-state="draft" role="status">{{ 'libelle.site.workspace-parts.modifications-en-cours-enregistrez-pour' | texte }}</p>
     } @else {
-      <p class="form-feedback">Les changements sont appliqués à l’enregistrement.</p>
+      <p class="form-feedback">{{ 'libelle.site.workspace-parts.les-changements-sont-appliques-a-lenregi' | texte }}</p>
     }
   `,
 })
