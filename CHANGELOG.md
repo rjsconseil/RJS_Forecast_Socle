@@ -3,6 +3,21 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : tous les chiffres affichés passent par le registre des calculs — 4 décembre 2026
+
+Évolution en **mode socle**, cinquième correction du rapport « pilotage par Réglages » v4 (plafonds à 0).
+- **Calculs du site** (`core/calculs-du-site.ts`) : le site lit au démarrage les formules en vigueur du registre
+  (`GET /api/reglages/calculs`) et les évalue avec le même langage que le grand noyau : `calcul('<clé>', entrées)`.
+  Une formule modifiée dans Réglages › Calculs de base change aussi les chiffres calculés pendant une saisie.
+- **Les 12 calculs faits à l'écran** passent par le registre : provision par période (objectif d'excédent),
+  part du patrimoine visé, manque ou dépassement, nouveau total de l'enveloppe (2 écrans), dépassement de la part,
+  progression globale des projets ; les totaux des dépassements et les cibles des objectifs datés sont servis
+  par le grand noyau (agrégats du registre). Nouvelle fonction de formule `arrondiInf`.
+- **Les 11 chiffres du serveur hors registre** : disponible de la période et montant par semaine, provisions et
+  somme des plafonds, montants clos et provisoires des bilans, pris sur le patrimoine passent par `calcul()` /
+  `agregat()` ; objectif (saisi), résultat clos et solde après clôture (figés à la clôture) ont leur nature déclarée.
+- Plafonds `controle:calculs` : calculs à l'écran 12 → 0, chiffres du serveur hors registre 11 → 0.
+
 ## Grand noyau (socle) : formes des dates et dernières listes réglables — 4 décembre 2026
 
 Évolution en **mode socle**, quatrième correction du rapport « pilotage par Réglages » v4 (plafonds à 0).

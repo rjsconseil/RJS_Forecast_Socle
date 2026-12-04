@@ -8,7 +8,7 @@ import { percent } from '../patrimoine/api.mjs';
 import { projectFundingSource } from '../budget/api.mjs';
 import { cents, sum } from './format.mjs';
 import { RESULT, queryMoney } from './reads-shared.mjs';
-import { agregat } from '../../socle/calc/catalogue/index.mjs';
+import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
 /** `h` : outils du module BPM ; `kit` : contexte commun des lectures (reads.mjs). */
 export function createOutlookReads(socle, h, kit) {
@@ -157,8 +157,8 @@ export function createOutlookReads(socle, h, kit) {
     const caps = Object.values(b.state.budgets[b.comp.budgetId].capsCents ?? {});
     const expected = s.figures['bpm.soldeAttendu'].valueCents;
     const savings = surplus ? surplus.perPeriodCents : v.savingsTargetCents;
-    const provisions = ev.rows.length ? sum(ev.rows, (r) => r.provisionPerPeriodCents) : 0;
-    const available = expected === null || savings === null ? null : expected - savings - provisions;
+    const provisions = agregat('cycle.provisionsDesObjectifs', ev.rows);
+    const available = calcul('cycle.disponibleDeLaPeriode', { attendu: expected, epargne: savings, provisions });
     const end = s.context.period?.end;
     const daysLeft = end ? Math.max(1, Math.round((Date.parse(end) - Date.parse(today())) / 86400000) + 1) : null;
     const weeks = daysLeft ? Math.max(1, Math.ceil(daysLeft / 7)) : null;
@@ -168,9 +168,9 @@ export function createOutlookReads(socle, h, kit) {
       items: [
         item('savings', 'Épargne nécessaire par période', savings ?? null, 'Aucun objectif d’excédent ni épargne visée renseignés', surplus ? [`Objectif d’excédent ${surplus.targetCents / 100} € sur ${surplus.periods} périodes`] : ['Épargne visée saisie']),
         item('provisions', 'Provisions indicatives par période', provisions, null, ev.assumptions),
-        item('cap', 'Plafond de dépenses (somme des plafonds)', caps.length ? caps.reduce((a, c) => a + c, 0) : null, 'Aucun plafond par centre renseigné', ['Plafonds facultatifs par centre']),
+        item('cap', 'Plafond de dépenses (somme des plafonds)', caps.length ? agregat('cycle.sommeDesPlafonds', caps) : null, 'Aucun plafond par centre renseigné', ['Plafonds facultatifs par centre']),
         item('available', 'Disponible sur la période', available, expected === null ? 'Solde attendu inconnu' : 'Épargne nécessaire inconnue', ['Disponible = solde attendu − épargne nécessaire − provisions']),
-        item('weekly', 'Montant indicatif par semaine', available === null ? null : Math.floor(available / weeks), 'Disponible non calculable', [`${weeks ?? '?'} semaine(s) restantes dans la période`]),
+        item('weekly', 'Montant indicatif par semaine', calcul('cycle.disponibleParSemaine', { disponible: available, semaines: weeks }), 'Disponible non calculable', [`${weeks ?? '?'} semaine(s) restantes dans la période`]),
       ],
       surplus,
     };
@@ -241,14 +241,16 @@ export function createOutlookReads(socle, h, kit) {
     const { timeline, ...hy } = hypotheses(b, q);
     const goals = goalsOf(b.state, b.userId).map((g) => ({ id: g.id, label: g.label, type: g.type, date: g.date, targetTodayCents: g.targetTodayCents }));
     const startYear = Number((hy.startDate ?? today()).slice(0, 4));
+    // Cibles en euros actuels : somme des montants visés, servie même sans projection possible.
+    const goalsTargetTodayCents = agregat('patrimoine.ciblesDesObjectifs', goals);
     if (hy.contributionCents === null || hy.ratePct === null) {
       const reason = hy.contributionCents === null ? 'Fixez votre objectif d’épargne par cycle pour calculer la projection.' : 'Rendement annuel à renseigner (Objectifs et avenir › Hypothèses).';
-      return { context: contextOf(b), hypotheses: hy, status: 'missing-hypothesis', reason, rows: [], goals: [] };
+      return { context: contextOf(b), hypotheses: hy, status: 'missing-hypothesis', reason, rows: [], goals: [], goalsTargetTodayCents };
     }
     const extraCents = q.extra !== undefined && q.extra !== '' ? queryMoney('extra', q.extra, { signed: true }) : 0;
     const run = (contribution) => socle.modules.patrimoine.project({ startCents: hy.startCents, startYear, horizonYears: hy.horizonYears, ratePct: hy.ratePct, inflationPct: hy.inflationPct, contributionCents: contribution, perYear: hy.perYear, goals, timeline });
     const result = run(hy.contributionCents + extraCents);
-    const out = { context: contextOf(b), hypotheses: { ...hy, extraCents, proposedContributionCents: (hy.contributionCents ?? 0) + extraCents }, label: 'Estimation', ...result };
+    const out = { context: contextOf(b), hypotheses: { ...hy, extraCents, proposedContributionCents: (hy.contributionCents ?? 0) + extraCents }, label: 'Estimation', ...result, goalsTargetTodayCents };
     if (extraCents) {
       const baseline = run(hy.contributionCents);
       out.baseline = { rows: baseline.rows, keyFigures: baseline.keyFigures };

@@ -44,7 +44,7 @@ import {
   TaskBudgetRequest,
 } from '../data/bpm-projects.models';
 import { COLUMNS, TASK_STATUS_LABEL, TaskStatus } from '../../core/models';
-import { cents, CentsPipe, parseAmount, ShortDatePipe, PercentPipe, percentText } from '../../core/format';
+import { cents, CentsPipe, parseAmount, ShortDatePipe, PercentPipe, percentText, enCentimes } from '../../core/format';
 import { FUNDING, FUNDING_ACTIONS, ProjectFunding } from '../ui/project-funding';
 import { BpmEntryFlow } from '../ui/entry-flow';
 import { BpmLineDetail } from '../ui/line-detail';
@@ -68,6 +68,7 @@ import { BpmProjectEditor, BpmTaskEditor } from './project-editors';
 import { ProjectWriteFlow, Write } from './project-write-flow';
 import { ProjectTaskFunding } from './project-task-funding';
 import { ProjectFocusInput, projectNextActionLabel, projectPageFocus } from './project-focus';
+import { calcul } from '../../core/calculs-du-site';
 
 const today = () => new Date().toISOString().slice(0, 10);
 /** Cadences d'un retour au budget de vie : libellés de la liste système des cadences (Réglages › Formats et listes). */
@@ -181,7 +182,7 @@ export class BpmProjectPage {
   protected readonly allocationBase = signal(0);
   protected readonly increasedEnvelope = computed(() => {
     const amount = parseAmount(this.allocation());
-    return typeof amount === 'number' && amount > 0 ? this.allocationBase() + Math.round(amount * 100) : null;
+    return typeof amount === 'number' && amount > 0 ? calcul('projets.enveloppeAugmentee', { enveloppe: this.allocationBase(), ajout: enCentimes(amount) }) : null;
   });
 
   protected setAllocationMode(mode: 'total' | 'add') {

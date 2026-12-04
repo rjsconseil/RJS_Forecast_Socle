@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { BpmApi } from '../data/bpm-api.service';
 import { BpmTaskCard, FundingSource, ProjectBudget } from '../data/bpm-projects.models';
-import { cents, CentsPipe, parseAmount } from '../../core/format';
+import { cents, CentsPipe, parseAmount, enCentimes } from '../../core/format';
 import { toApiError } from '../../core/api.service';
 import { BpmModal } from '../ui/modal';
 import { FigureLabelPipe } from '../../core/figure-labels';
+import { calcul } from '../../core/calculs-du-site';
 
 // Fenêtres de financement ouvertes depuis le chiffre lui-même : le montant d'une enveloppe (ou « À attribuer »)
 // et la part d'une tâche (ou « À demander »). Les règles restent dans le middleware Budget ; ces fenêtres
@@ -96,7 +97,7 @@ export class BpmEnvelopeDialog implements OnInit {
   protected readonly total = computed(() => {
     const v = this.parsed();
     if (typeof v !== 'number') return null;
-    return Math.round(v * 100) + (this.mode() === 'add' ? this.budget().allocationCents ?? 0 : 0);
+    return calcul('projets.enveloppeAugmentee', { enveloppe: this.mode() === 'add' ? this.budget().allocationCents : 0, ajout: enCentimes(v) });
   });
   protected readonly belowShares = computed(() => {
     const t = this.total();
@@ -182,8 +183,7 @@ export class BpmTaskShareDialog implements OnInit {
   protected readonly overrunCents = computed(() => {
     const v = this.parsed();
     if (typeof v !== 'number') return 0;
-    const extra = Math.round(v * 100) - (this.currentCents() ?? 0);
-    return Math.max(0, extra - Math.max(0, this.budget().availableCents ?? 0));
+    return calcul('projets.depassementDeLaPart', { nouvelle: enCentimes(v), actuelle: this.currentCents(), disponible: this.budget().availableCents }) ?? 0;
   });
 
   protected async save() {

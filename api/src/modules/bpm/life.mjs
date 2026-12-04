@@ -128,7 +128,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
 
     // ---------- volet 1 : cycle en cours ----------
     const expected = f('bpm.soldeAttendu');
-    const initial = f('bpm.resultatPrevu');
+    const initialBudgetCents = f('bpm.resultatPrevu');
     const incomes = planned.filter((l) => l.direction === 'income');
     const lateIncome = open.filter((l) => inReading(l) && l.direction === 'income' && l.status === 'late');
     const closure = period ? closures.find((c) => c.periodKey === period.key) ?? null : null;
@@ -156,8 +156,8 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
             toPayCents: f('bpm.resteAPayer'),
             netCents: f(RESULT),
             expectedCents: expected,
-            initialBudgetCents: initial,
-            gapToInitialCents: calcul('cycle.ecartAuBudgetInitial', { attendu: expected, initial }),
+            initialBudgetCents,
+            gapToInitialCents: calcul('cycle.ecartAuBudgetInitial', { attendu: expected, initial: initialBudgetCents }),
             savingsRatePct: figures['bpm.tauxEpargne']?.value ?? null,
             consumptionPct: figures['bpm.consommationCharges']?.value ?? null,
             projectsPaidCents: f('bpm.chargesProjets'),
@@ -220,8 +220,8 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
             ? health('watch', `${lateIncome.length} entrée(s) attendue(s) en retard.`)
             : !isCurrent && period.status === 'ended'
               ? health('watch', 'Période terminée, pas encore clôturée : son résultat n’est pas encore capitalisé.')
-              : expected !== null && initial !== null && initial - expected > Math.max(INITIAL_GAP_MIN_CENTS, Math.round(((f('bpm.revenusPrevus') ?? 0) * INITIAL_GAP_PCT) / 100))
-                ? health('watch', `Le solde prévu est ${eur(initial - expected)} en dessous du budget initial du cycle.`)
+              : expected !== null && initialBudgetCents !== null && initialBudgetCents - expected > Math.max(INITIAL_GAP_MIN_CENTS, Math.round(((f('bpm.revenusPrevus') ?? 0) * INITIAL_GAP_PCT) / 100))
+                ? health('watch', `Le solde prévu est ${eur(initialBudgetCents - expected)} en dessous du budget initial du cycle.`)
                 : health('ok'),
     );
 
@@ -370,6 +370,8 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       remainingCents: life.remainingCents,
       availableCents: life.availableCents,
       approvedOverrunCents: life.approvedOverrunCents,
+      // Réglé par les projets financés par le patrimoine (hors cycle).
+      paidFromWealthCents: agregat('projets.regleHorsCycle', list),
       periodPaidCents: period ? f('bpm.chargesProjets') : null,
       pendingRequests: life.pendingRequests,
       taskRequestCount: taskRequests.length,

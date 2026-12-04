@@ -76,3 +76,12 @@ declarerCalcul({ key: 'patrimoine.retenuParLesProjets', famille: F, label: 'Rete
 declarerCalcul({ key: 'patrimoine.attenduApresCloture', famille: F, label: 'Attendu après la clôture', champs: ['expectedAfterCents'],
   description: 'Patrimoine à date plus le solde attendu du cycle.',
   entrees: { stock: e('Patrimoine à date', 12000), attendu: e('Solde attendu', 400) }, formule: 'stock + attendu' });
+
+// ---------- chiffres que le site calcule sur ses lignes (formules lues par le site) ----------
+
+declarerCalcul({ key: 'patrimoine.ecartAuPatrimoineVise', famille: F, label: 'Manque ou dépassement', champs: [],
+  description: 'Écart, en valeur absolue, entre le patrimoine visé et le patrimoine à date (manque s’il reste à constituer, dépassement sinon).',
+  entrees: { objectif: e('Patrimoine visé', 50000), stock: e('Patrimoine à date', 12250) }, formule: 'abs(objectif - stock)' });
+declarerAgregat({ key: 'patrimoine.ciblesDesObjectifs', famille: F, label: 'Cibles en euros actuels', champs: ['goalsTargetTodayCents'],
+  description: 'Somme des montants visés par les objectifs datés, en euros d’aujourd’hui (non réservés).',
+  regle: 'Somme des montants visés de tous les objectifs datés.', garder: () => true, valeur: (g) => g.targetTodayCents ?? 0 });

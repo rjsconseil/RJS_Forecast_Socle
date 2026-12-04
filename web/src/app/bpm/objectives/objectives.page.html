@@ -52,7 +52,7 @@
   @if (profile.data(); as p) {
     <dl [hidden]="workspace()?.key === 'vision-landmarks' || showsSavingsProjection()" class="objectives-summary-band" aria-label="Synthèse des objectifs datés">
       <div><dt>Objectifs datés</dt><dd>{{ goals.data() ? goalRows().length : '—' }}</dd><small>Intentions actives</small></div>
-      <div><dt>Cibles en euros actuels</dt><dd [bpmAmount]="targetTotal()" bpmTone="info">{{ targetTotal() === null ? '—' : (targetTotal() | cents) }}</dd><small>Montants visés, non réservés</small></div>
+      <div><dt>{{ 'champ.goalsTargetTodayCents' | chiffre }}</dt><dd [bpmAmount]="goalsTargetTodayCents()" bpmTone="info">{{ goalsTargetTodayCents() === null ? '—' : (goalsTargetTodayCents() | cents) }}</dd><small>Montants visés, non réservés</small></div>
       <div class="summary-covered"><dt>Couverts dans le scénario</dt><dd>{{ coverageAvailable() ? coveredCount() : '—' }}</dd><small>Selon les hypothèses enregistrées</small></div>
       <div class="summary-attention"><dt>À examiner</dt><dd>{{ goals.data() ? attentionCount() : '—' }}</dd><small>Date, financement ou calcul à revoir</small></div>
     </dl>

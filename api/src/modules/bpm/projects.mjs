@@ -184,7 +184,7 @@ export function lifeChecks(state, fig, { toCloseCount = 0, now = today() } = {})
  * dépassements par période de décision, charges validées remontées au budget de vie par période.
  */
 export function lifeFunding(state, children, cs, { limit = 12 } = {}) {
-  if (!cs) return { periods: [], rows: [], totals: { byPeriod: {}, paidCents: 0, allocatedCents: 0 } };
+  if (!cs) return { periods: [], rows: [], totals: { byPeriod: {}, paidCents: 0, allocatedCents: 0, approvedOverrunCents: 0, billedOverrunCents: 0, overrunCents: 0 } };
   const from = Math.max(cs.first.index, cs.current.index - limit + 1);
   const periods = [];
   for (let i = from; i <= cs.current.index; i++) {
@@ -225,7 +225,20 @@ export function lifeFunding(state, children, cs, { limit = 12 } = {}) {
     };
   });
   const byPeriod = Object.fromEntries(periods.map((p) => [p.key, sum(rows, (r) => r.byPeriod[p.key])]));
-  return { periods, rows, totals: { byPeriod, paidCents: sum(rows, (r) => r.paidCents), allocatedCents: agregat('projets.sommeDesEnveloppes', rows) } };
+  const approvedOverrunCents = agregat('projets.depassementsDesProjets', rows);
+  const billedOverrunCents = agregat('projets.depassementsFacturesDesProjets', rows);
+  return {
+    periods,
+    rows,
+    totals: {
+      byPeriod,
+      paidCents: sum(rows, (r) => r.paidCents),
+      allocatedCents: agregat('projets.sommeDesEnveloppes', rows),
+      approvedOverrunCents,
+      billedOverrunCents,
+      overrunCents: calcul('projets.depassementsDuFinancement', { accordes: approvedOverrunCents, factures: billedOverrunCents }),
+    },
+  };
 }
 
 /** Projets standards du budget de vie auxquels un montant est attribué (régime des charges de projet). */

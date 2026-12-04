@@ -48,3 +48,18 @@ declarerCalcul({ key: 'cycle.patrimoineApresCycle', famille: F, label: 'Patrimoi
   description: 'Patrimoine avant le cycle, plus son solde attendu, plus les entrées et moins les charges attendues des projets financés par le patrimoine.',
   entrees: { avant: e('Patrimoine avant le cycle', 12300), attendu: e('Solde attendu du cycle', 500), entreesPatrimoine: e('Entrées des projets sur le patrimoine', 0), chargesPatrimoine: e('Charges des projets sur le patrimoine', 200) },
   formule: 'avant + attendu + entreesPatrimoine - chargesPatrimoine' });
+
+// ---------- repères de dépense du cycle en cours ----------
+
+declarerAgregat({ key: 'cycle.provisionsDesObjectifs', famille: F, label: 'Provisions indicatives par période', champs: [],
+  description: 'Somme des provisions par période des objectifs datés à venir.',
+  regle: 'Somme des provisions par période de chaque objectif daté.', garder: () => true, valeur: (r) => r.provisionPerPeriodCents ?? 0 });
+declarerAgregat({ key: 'cycle.sommeDesPlafonds', famille: F, label: 'Plafond de dépenses (somme des plafonds)', champs: [],
+  description: 'Somme des plafonds fixés sur les postes du budget du cycle.',
+  regle: 'Somme des plafonds de tous les postes qui en ont un.', garder: () => true, valeur: (c) => c });
+declarerCalcul({ key: 'cycle.disponibleDeLaPeriode', famille: F, label: 'Disponible sur la période', champs: ['availableCents'],
+  description: 'Solde attendu de la période moins l’épargne nécessaire et les provisions des objectifs.',
+  entrees: { attendu: e('Solde attendu', 900), epargne: e('Épargne nécessaire', 300), provisions: e('Provisions', 150) }, formule: 'attendu - epargne - provisions' });
+declarerCalcul({ key: 'cycle.disponibleParSemaine', famille: F, label: 'Montant indicatif par semaine', champs: ['weeklyCents'],
+  description: 'Disponible de la période réparti sur les semaines qui restent, arrondi au centime inférieur.',
+  entrees: { disponible: e('Disponible sur la période', 450), semaines: e('Semaines restantes', 3, 'nombre') }, formule: 'arrondiInf(disponible / semaines)' });

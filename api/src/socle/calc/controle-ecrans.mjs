@@ -4,7 +4,8 @@
 // Lecture seule des sources du site (web/src/app, hors tests). Pour chaque affichage passé à un format de chiffre
 // (cents, signedCents, pct, euros, hours, plannedTotal, figureValue), ou suivi d'un « % » / « € » écrit à la main,
 // le contrôle range la valeur affichée :
-//   - « registre » : une évaluation du registre des calculs (figureValue, `evaluation.value`) ;
+//   - « registre » : une évaluation du registre des calculs (figureValue, `evaluation.value`), ou un calcul du
+//     registre que le site évalue lui-même (`calcul('<clé>', …)` de core/calculs-du-site.ts) ;
 //   - « brut » : un champ fourni par le serveur, affiché sans calcul (chemin simple, signal, ou fonction de l'écran
 //     qui ne fait aucune opération sur un montant) ;
 //   - « calcul » : une opération faite par l'écran (+ - * / sur un montant, Math., reduce), dans le gabarit ou dans
@@ -135,6 +136,8 @@ function fromMember(name, code) {
   const def = memberDefinition(code, name);
   if (!def) return { kind: 'brut', field: name, reason: 'Fonction partagée du site' };
   if (['signal', 'input', 'input.required', 'model', 'toSignal'].includes(def.kind)) return { kind: 'brut', field: name, reason: 'Valeur reçue telle quelle' };
+  // Un calcul du registre évalué par le site (core/calculs-du-site.ts) : même formule que le grand noyau, réglable.
+  if (/\bcalcul\(\s*'[\w.]+'/.test(def.body) && !hasAmountArithmetic(def.body.replace(/\bcalcul\(\s*'[\w.]+'/g, 'calcul('))) return { kind: 'registre', field: name, reason: 'Calcul du registre évalué par le site' };
   if (hasAmountArithmetic(def.body)) return { kind: 'calcul', field: name, reason: def.kind === 'computed' ? `Calculé dans le computed ${name}` : `Calculé dans ${name}()` };
   return { kind: 'brut', field: name, reason: `Lu par ${name}()` };
 }

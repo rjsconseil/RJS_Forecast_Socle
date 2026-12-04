@@ -197,7 +197,7 @@
         "definitions: { fichier: string; ligne: number; expression: string; }[]",
         "ecrans: string[]",
         "labelParameter?: { key: string; revision: number; origin: string; updatedAt: string | null; } | undefined",
-        "nature: \"registre\" | \"serveur\" | \"site\" | \"saisi\" | \"ecran\" | \"inconnue\"",
+        "nature: \"registre\" | \"serveur\" | \"site\" | \"saisi\" | \"cloture\" | \"ecran\" | \"inconnue\"",
         "natureLabel: string",
         "nom: string | null",
         "nomDOrigine?: string | null | undefined",
@@ -383,6 +383,9 @@
         "updatedAt: string | null",
         "value: unknown"
       ]
+    },
+    "enCentimes": {
+      "valeur": "(euros: number) => number"
     },
     "Enrichment": {
       "type": [

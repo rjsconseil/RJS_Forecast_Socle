@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { toApiError } from '../../core/api.service';
-import { cents, CentsPipe, percentText } from '../../core/format';
+import { cents, CentsPipe, percentText, enCentimes } from '../../core/format';
 import { BpmApi } from '../data/bpm-api.service';
 import { CenterCapRow } from '../data/bpm-caps.models';
 import { capEuroText, capInput, CapLevel, capLevel, CapLevelThresholds } from './caps';
@@ -193,7 +193,7 @@ export class BpmCapDialog {
   protected readonly amountValid = computed(() => capInput(this.amount()) !== undefined);
   protected readonly capCents = computed(() => {
     const v = capInput(this.amount());
-    return typeof v === 'number' ? Math.round(v * 100) : null;
+    return typeof v === 'number' ? enCentimes(v) : null;
   });
   /** Écart avec l'engagé du cycle : dépassement (engagé − plafond > 0) ou reste à dépenser. */
   protected readonly delta = computed(() => {

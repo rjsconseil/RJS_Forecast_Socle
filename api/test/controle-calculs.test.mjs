@@ -22,6 +22,8 @@ test('contrôle des calculs : lu tel quel, tiré du registre, ou calculé par l�
       protected readonly data = signal(null);
       amountOf(l) { return l.realizedCents ?? l.amountCents; }
       gapOf(l) { return l.capCents - l.engagedCents; }
+      protected readonly part = computed(() => calcul('projets.depassementDeLaPart', { nouvelle: this.v(), actuelle: this.c() }) ?? 0);
+      protected readonly triche = computed(() => calcul('projets.enveloppeAugmentee', { enveloppe: 1, ajout: 2 }) + this.extraCents);
     }`;
   const kind = (o, pipe = 'cents') => classifyOperand(o, pipe, code).kind;
   assert.equal(kind('o.amountCents'), 'brut');
@@ -37,6 +39,8 @@ test('contrôle des calculs : lu tel quel, tiré du registre, ou calculé par l�
   assert.equal(kind('data()'), 'brut');
   assert.equal(kind('amountOf(l)'), 'brut');
   assert.equal(kind('gapOf(l)'), 'calcul');
+  assert.equal(kind('part()'), 'registre', 'un calcul du registre évalué par le site');
+  assert.equal(kind('triche()'), 'calcul', 'une opération ajoutée au calcul du registre reste un calcul de l’écran');
   assert.equal(kind('formatOf(l)'), 'brut', 'une fonction partagée du site n’est pas suivie');
   assert.equal(memberDefinition(code, 'total').kind, 'computed');
   assert.equal(memberDefinition(code, 'gapOf').kind, 'méthode');
@@ -118,4 +122,26 @@ test('contrôle des noms : titres des chiffres par le pipe chiffre, noms d’ori
   declarerCalculDApplication({ key: 'aa.essainoms.ecart', label: 'Écart d’essai', description: 'Essai.', formule: 'a - b', entrees: { a: { label: 'A' }, b: { label: 'B' } } });
   assert.equal(nomsDOrigine()['aa.essainoms.ecart'], undefined);
   assert.deepEqual(verifier(releve), []);
+});
+
+test('calculs du site : le site évalue les formules en vigueur du registre, avec les mêmes formules d’origine', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { calculsDeclares } = await import('../src/socle/calc/catalogue/index.mjs');
+  const source = await readFile(new URL('../../web/src/app/core/calculs-du-site.ts', import.meta.url), 'utf8');
+  const site = [...source.matchAll(/\{ key: '([^']+)', formule: '([^']+)', decimales: (\w+) \}/g)].map(([, key, formule, d]) => ({ key, formule, decimales: d === 'null' ? null : Number(d) }));
+  assert.ok(site.length >= 6);
+  const declares = new Map(calculsDeclares().map((d) => [d.key, d]));
+  for (const c of site) {
+    const d = declares.get(c.key);
+    assert.ok(d && d.sorte === 'formule', `${c.key} est un calcul à formule du grand noyau`);
+    assert.deepEqual({ formule: d.formule, decimales: d.decimales }, { formule: c.formule, decimales: c.decimales }, c.key);
+  }
+  const { socle } = await makeSocle();
+  const admin = socle.modules.administration;
+  const lu = () => admin.calculsDuSite({}).calculs.find((c) => c.key === 'projets.enveloppeAugmentee');
+  assert.deepEqual(lu(), { key: 'projets.enveloppeAugmentee', formule: 'siInconnu(enveloppe, 0) + ajout', decimales: 0, unite: 'EUR', entrees: ['enveloppe', 'ajout'] });
+  await admin.setParameter('calcul.projets.enveloppeAugmentee', { value: 'enveloppe + ajout', expectedRevision: 0 });
+  assert.equal(lu().formule, 'enveloppe + ajout', 'la formule réglée est servie au site');
+  const { reinitialiserCalculs } = await import('../src/socle/calc/calculs-serveur.mjs');
+  reinitialiserCalculs();
 });

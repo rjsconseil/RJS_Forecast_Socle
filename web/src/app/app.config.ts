@@ -12,6 +12,7 @@ import { SeuilsService } from './core/seuils';
 import { ListesSystemeService } from './core/listes';
 import { ReglagesApplicationsService } from './core/reglages-applications';
 import { FigureLabels } from './core/figure-labels';
+import { CalculsDuSiteService } from './core/calculs-du-site';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -31,5 +32,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => inject(ReglagesApplicationsService).charger()),
     // Noms des chiffres (métriques, calculs du serveur, champs) réglés dans Réglages › Calculs de base.
     provideAppInitializer(() => inject(FigureLabels).load()),
+    // Formules du registre que le site évalue lui-même (saisies, lignes), réglées dans Réglages › Calculs de base.
+    provideAppInitializer(() => inject(CalculsDuSiteService).load()),
   ],
 };

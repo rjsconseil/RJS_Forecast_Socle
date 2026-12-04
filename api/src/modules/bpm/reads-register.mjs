@@ -97,14 +97,14 @@ export function createRegisterReads(socle, h, kit) {
       const planned = budget().budgetLines(b.state, [b.comp.budgetId], { from: p.start, to: p.end, by: 'planned' }).filter(l => !l.settled);
       const projects = movements.pending.filter(l => l.fundingSource === 'cycle' && l.plannedDate >= p.start && l.plannedDate <= p.end);
       const wealth = movements.pending.filter(l => l.fundingSource === 'patrimoine' && (index === 0 || l.plannedDate >= p.start) && l.plannedDate <= p.end);
-      const actual = index === 0 ? summary(ctx).figures[RESULT].valueCents : 0;
+      const actualCents = index === 0 ? summary(ctx).figures[RESULT].valueCents : 0;
       const lifeIncomeCents = agregat('budget.entreesDesLignes', planned), lifeChargeCents = agregat('budget.chargesDesLignes', planned);
       const projectIncomeCents = agregat('budget.entreesDesLignes', projects), projectChargeCents = agregat('budget.chargesDesLignes', projects);
       const wealthIncomeCents = agregat('budget.entreesDesLignes', wealth), wealthChargeCents = agregat('budget.chargesDesLignes', wealth);
-      const expectedCents = calcul('cycle.soldeAttenduDuCycle', { realise: actual, entreesVie: lifeIncomeCents, chargesVie: lifeChargeCents, entreesProjets: projectIncomeCents, chargesProjets: projectChargeCents });
+      const expectedCents = calcul('cycle.soldeAttenduDuCycle', { realise: actualCents, entreesVie: lifeIncomeCents, chargesVie: lifeChargeCents, entreesProjets: projectIncomeCents, chargesProjets: projectChargeCents });
       const stockBeforeCents = stock;
       stock = calcul('cycle.patrimoineApresCycle', { avant: stock, attendu: expectedCents, entreesPatrimoine: wealthIncomeCents, chargesPatrimoine: wealthChargeCents });
-      return { period: p, actualCents: actual, lifeIncomeCents, lifeChargeCents, projectIncomeCents, projectChargeCents, wealthIncomeCents, wealthChargeCents, expectedCents, stockBeforeCents, stockAfterCents: stock,
+      return { period: p, actualCents, lifeIncomeCents, lifeChargeCents, projectIncomeCents, projectChargeCents, wealthIncomeCents, wealthChargeCents, expectedCents, stockBeforeCents, stockAfterCents: stock,
         projects: movements.projects.filter(x => [...projects, ...wealth].some(l => l.budgetId === x.id)).map(x => ({ projectId: x.coreProjectId, name: x.name,
           cycleCents: agregat('budget.soldePrevu', projects.filter(l => l.budgetId === x.id)),
           patrimoineCents: agregat('budget.soldePrevu', wealth.filter(l => l.budgetId === x.id)) })) };

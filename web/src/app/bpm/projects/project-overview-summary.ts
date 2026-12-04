@@ -4,11 +4,13 @@ import { BpmProjectsOverview } from '../data/bpm-projects.models';
 import { COLUMNS, TaskStatus } from '../../core/models';
 import { CentsPipe, PercentPipe } from '../../core/format';
 import { FUNDING } from '../ui/project-funding';
+import { calcul } from '../../core/calculs-du-site';
+import { FigureLabelPipe } from '../../core/figure-labels';
 
 /** Même synthèse pour le tableau et la gestion, sur tous les projets du périmètre. */
 @Component({
   selector: 'bpm-project-overview-summary',
-  imports: [BpmAmount, CentsPipe, PercentPipe],
+  imports: [BpmAmount, CentsPipe, FigureLabelPipe, PercentPipe],
   styleUrl: './projects.page.scss',
   template: `
     <section
@@ -31,7 +33,7 @@ import { FUNDING } from '../ui/project-funding';
           }
         }
         <div class="life-progress">
-          <span>Progression globale</span><strong>{{ data() ? (progress() | pct) : '—' }}</strong>
+          <span>{{ 'projets.partDesProjetsTermines' | chiffre }}</span><strong>{{ data() ? (progress() | pct) : '—' }}</strong>
           <div
             class="progress-track"
             role="progressbar"
@@ -95,8 +97,6 @@ export class BpmProjectOverviewSummaryComponent {
   protected remaining = computed(() => this.cards().filter((p) => p.view.column !== 'done').length);
   protected progress = computed(() => {
     const all = this.cards();
-    return all.length
-      ? Math.round((100 * all.filter((p) => p.view.column === 'done').length) / all.length)
-      : 0;
+    return calcul('projets.partDesProjetsTermines', { termines: all.filter((p) => p.view.column === 'done').length, projets: all.length }) ?? 0;
   });
 }

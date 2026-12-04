@@ -23,13 +23,14 @@ export const NATURES = {
   serveur: 'Calculé par le serveur',
   site: 'Calculé par les fonctionnalités du site',
   saisi: 'Saisi',
+  cloture: 'Figé à la clôture',
   ecran: 'Valeur de l’écran',
   inconnue: 'Source introuvable',
 };
 
 const n = (nom, nature = null) => ({ nom, nature });
 
-/** Le nom de chaque champ affiché ; la nature n'est déclarée que pour une valeur saisie ou une valeur de l'écran. */
+/** Le nom de chaque champ affiché ; la nature n'est déclarée que pour une valeur saisie, figée à la clôture ou choisie par l'écran. */
 export const CHAMPS = {
   // Flux d'une période et d'un poste
   paidCents: n('Payé'),
@@ -56,7 +57,7 @@ export const CHAMPS = {
   outgoingCents: n('Sorties attendues'),
   spentCents: n('Dépensé'),
   resultCents: n('Résultat'),
-  closedResultCents: n('Résultat clos'),
+  closedResultCents: n('Résultat clos', 'cloture'),
   closedCents: n('Montant clos'),
   periodPaidCents: n('Payé sur la période'),
   averageCents: n('Moyenne par période'),
@@ -84,6 +85,8 @@ export const CHAMPS = {
   grantedCents: n('Accordé', 'saisi'),
   approvedOverrunCents: n('Dépassement accordé'),
   overrunsApprovedCents: n('Dépassements accordés'),
+  billedOverrunCents: n('Dépassement facturé'),
+  goalsTargetTodayCents: n('Cibles en euros actuels'),
   overrunCents: n('Dépassement'),
   grantOverrunCents: n('Dépassement de l’accord'),
   pendingRequestsCents: n('Demandes en attente'),
@@ -122,7 +125,7 @@ export const CHAMPS = {
   actualCents: n('Réalisé'),
   expectedAfterCents: n('Attendu après la clôture'),
   objectiveCents: n('Cap', 'saisi'),
-  targetCents: n('Objectif'),
+  targetCents: n('Objectif', 'saisi'),
   targetTodayCents: n('Objectif en euros d’aujourd’hui', 'saisi'),
   nominalTargetCents: n('Objectif en euros courants'),
   savingsTargetCents: n('Épargne visée', 'saisi'),
@@ -145,8 +148,8 @@ export const CHAMPS = {
   inflationPct: n('Inflation', 'saisi'),
   paidToDateCents: n('Payé à date'),
   totalCents: n('Total'),
-  valueCents: n('Valeur'),
-  budgetBalanceAfterCents: n('Solde du budget après'),
+  valueCents: n('Valeur', 'ecran'),
+  budgetBalanceAfterCents: n('Solde du budget après', 'cloture'),
   // Taux et avancements
   savingsRatePct: n('Taux d’épargne'),
   savingsPct: n('Épargne en %'),

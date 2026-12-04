@@ -380,6 +380,8 @@ export interface BpmProjection {
   annualContributionCents?: number;
   rows: ProjectionRow[];
   goals: GoalCoverage[];
+  /** Cibles en euros actuels : somme des montants visés par les objectifs datés (registre : patrimoine.ciblesDesObjectifs). */
+  goalsTargetTodayCents?: number;
   keyFigures?: { nominalAtHorizonCents: number; realAtHorizonCents: number; realReturnPct: number; erosionWithoutReturnCents: number };
   baseline?: { rows: ProjectionRow[]; keyFigures: BpmProjection['keyFigures'] };
   difference?: { year: number; nominalCents: number; realCents: number }[];

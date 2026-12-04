@@ -977,6 +977,7 @@
    "remainingCents": 75000,
    "availableCents": 75000,
    "approvedOverrunCents": 0,
+   "paidFromWealthCents": 0,
    "periodPaidCents": 0,
    "pendingRequests": [],
    "taskRequestCount": 0,
@@ -1066,7 +1067,10 @@
       "2026-11": 0
      },
      "paidCents": 45000,
-     "allocatedCents": 120000
+     "allocatedCents": 120000,
+     "approvedOverrunCents": 0,
+     "billedOverrunCents": 0,
+     "overrunCents": 0
     }
    },
    "health": "ok",
@@ -1513,8 +1517,6 @@
     "name": "Cuisine",
     "fundingSource": "cycle",
     "allocationCents": 120000,
-    "closedCents": 45000,
-    "provisionalCents": 0,
     "cycles": [
      {
       "periodKey": "2026-09",
@@ -1522,7 +1524,9 @@
       "paidCents": 45000,
       "status": "closed"
      }
-    ]
+    ],
+    "closedCents": 45000,
+    "provisionalCents": 0
    }
   ]
  },

@@ -74,7 +74,7 @@ describe('page dédiée Objectifs et avenir', () => {
       directives: vi.fn().mockResolvedValue({ context: { period: { key: '2026-11' } }, items: [], surplus: null }),
       goals: vi.fn().mockResolvedValue([goal]),
       // Comme l'API : les hypothèses sont toujours rendues, même sans calcul possible.
-      projection: vi.fn().mockResolvedValue({ status: 'unknown', hypotheses: { contributionCents: null, extraCents: 0, cadence: 'monthly', startCents: null, horizonYears: 20, inflationPct: 2, ratePct: null }, rows: [], goals: [] }),
+      projection: vi.fn().mockResolvedValue({ status: 'unknown', hypotheses: { contributionCents: null, extraCents: 0, cadence: 'monthly', startCents: null, horizonYears: 20, inflationPct: 2, ratePct: null }, rows: [], goals: [], goalsTargetTodayCents: 1500000 }),
       updateVision: vi.fn().mockResolvedValue({ revision: 10 }),
       removeGoal: vi.fn().mockResolvedValue({}),
       createGoal: vi.fn().mockResolvedValue({ replayed: false, goal: { label: 'Voyage' } }),
@@ -261,7 +261,7 @@ describe('page dédiée Objectifs et avenir', () => {
 
   it('respecte les objectifs filtrés pour choisir la commande principale', async () => {
     bpm['goals'].mockResolvedValue([{ ...goal, id: 'past', label: 'Ancien achat', type: 'achat', typeLabel: 'Achat', date: '2026-09-01' }, goal]);
-    bpm['projection'].mockResolvedValue({ status: 'estimate', hypotheses: { contributionCents: null, extraCents: 0, cadence: 'monthly', startCents: null, horizonYears: 20, inflationPct: 2, ratePct: null }, rows: [], goals: [{ goalId: goal.id, status: 'partial', nominalTargetCents: 1800000, coveredCents: 500000, coveragePct: 28 }] });
+    bpm['projection'].mockResolvedValue({ status: 'estimate', hypotheses: { contributionCents: null, extraCents: 0, cadence: 'monthly', startCents: null, horizonYears: 20, inflationPct: 2, ratePct: null }, rows: [], goals: [{ goalId: goal.id, status: 'partial', nominalTargetCents: 1800000, coveredCents: 500000, coveragePct: 28 }], goalsTargetTodayCents: 1500000 });
     await click('Actualiser');
     await harness.navigateByUrl('/vision?q=etudes');
     await settle();

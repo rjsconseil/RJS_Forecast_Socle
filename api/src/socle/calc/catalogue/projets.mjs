@@ -101,3 +101,30 @@ declarerCalcul({ key: 'projets.enveloppeApresAbandon', famille: F, label: 'Envel
 declarerCalcul({ key: 'projets.libereParAbandon', famille: F, label: 'Libéré', champs: ['releasedCents'],
   description: 'Ce qui revient au budget de vie à l’abandon : enveloppe non consommée et dépassements devenus inutiles.',
   entrees: { plafondAvant: e('Plafond avant', 2300), plafondApres: e('Plafond après', 1200) }, formule: 'max(0, plafondAvant - plafondApres)' });
+
+// ---------- financement des projets (saisies et tableau du budget de vie) ----------
+
+declarerCalcul({ key: 'projets.enveloppeAugmentee', famille: F, label: 'Nouveau total de l’enveloppe', champs: [],
+  description: 'Enveloppe actuelle augmentée du montant ajouté (saisie « ajouter à l’enveloppe »).',
+  entrees: { enveloppe: e('Enveloppe actuelle', 2000), ajout: e('Montant ajouté', 500) }, formule: 'siInconnu(enveloppe, 0) + ajout' });
+declarerCalcul({ key: 'projets.depassementDeLaPart', famille: F, label: 'Dépassement de la part', champs: [],
+  description: 'Ce que la nouvelle part d’une tâche prend en plus de ce qui reste à répartir dans l’enveloppe : le dépassement à autoriser.',
+  entrees: { nouvelle: e('Nouvelle part', 700), actuelle: e('Part actuelle', 450), disponible: e('Reste à répartir', 100) }, formule: 'max(0, nouvelle - siInconnu(actuelle, 0) - max(0, siInconnu(disponible, 0)))' });
+declarerCalcul({ key: 'projets.partDesProjetsTermines', famille: F, label: 'Progression globale', unite: '%', decimales: 0, champs: [],
+  description: 'Projets terminés rapportés à tous les projets affichés, arrondi à l’unité. Zéro sans projet.',
+  entrees: { termines: e('Projets terminés', 2, 'nombre'), projets: e('Projets', 5, 'nombre') }, formule: 'si(projets > 0, termines / projets * 100, 0)' });
+declarerAgregat({ key: 'projets.depassementsFacturesDesProjets', famille: F, label: 'Dépassements facturés (tous les projets)', champs: ['billedOverrunCents'],
+  description: 'Somme des dépassements déjà facturés de chaque projet financé.',
+  regle: 'Somme des dépassements facturés de chaque projet.', garder: () => true, valeur: (p) => p.billedOverrunCents });
+declarerCalcul({ key: 'projets.depassementsDuFinancement', famille: F, label: 'Dépassements des projets', champs: ['overrunCents'],
+  description: 'Dépassements accordés et facturés de tous les projets financés.',
+  entrees: { accordes: e('Dépassements accordés', 300), factures: e('Dépassements facturés', 200) }, formule: 'accordes + factures' });
+declarerAgregat({ key: 'projets.regleDesCyclesClos', famille: F, label: 'Montant clos', champs: ['closedCents'],
+  description: 'Ce qu’un projet a réglé sur les cycles déjà clôturés (bilans).',
+  regle: 'Somme du réglé du projet sur les cycles à l’état « clôturé ».', garder: (c) => c.status === 'closed', valeur: (c) => c.paidCents });
+declarerAgregat({ key: 'projets.regleDesCyclesOuverts', famille: F, label: 'Provision', champs: ['provisionalCents'],
+  description: 'Ce qu’un projet a réglé sur les cycles pas encore clôturés (montant provisoire des bilans).',
+  regle: 'Somme du réglé du projet sur les cycles qui ne sont pas clôturés.', garder: (c) => c.status !== 'closed', valeur: (c) => c.paidCents });
+declarerAgregat({ key: 'projets.regleHorsCycle', famille: F, label: 'Pris sur le patrimoine', champs: ['paidFromWealthCents'],
+  description: 'Ce que les projets financés par le patrimoine (hors cycle) ont réglé.',
+  regle: 'Somme du réglé des projets dont la source de financement est le patrimoine.', garder: (p) => p.fundingSource === 'patrimoine', valeur: (p) => p.paidCents ?? 0 });
