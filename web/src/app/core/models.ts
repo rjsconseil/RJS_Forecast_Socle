@@ -626,4 +626,13 @@ export interface Vocabulaire {
   mots: MotDuSite[];
   verbes: VerbeDuSite[];
   parameters: { key: string; label: string; description: string | null; value: unknown; defaultValue: unknown; revision: number; origin: string }[];
+  /** Les phrases que le serveur écrit pour les écrans, réglables (vocabulaire.textes). */
+  textesDeLInterface?: TextesDeLInterface;
+}
+/** Un texte de l'interface : sa clé, sa famille, le texte en vigueur, celui d'origine et les valeurs `{nom}` qu'il peut employer. */
+export interface TexteDeLInterface { cle: string; famille: string; texte: string; origine: string; valeurs: string[] }
+export interface TextesDeLInterface {
+  familles: string[];
+  textes: TexteDeLInterface[];
+  parameter: { key: string; label: string; description: string | null; revision: number; origin: string };
 }

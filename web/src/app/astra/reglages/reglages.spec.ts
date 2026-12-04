@@ -20,7 +20,7 @@ import { chiffresDesListes } from './listes';
 import { chiffresDesParametres } from './parametres.page';
 import { chiffresDeLHistorique, JOURNAL_PREMIERE_LECTURE, nomDuFichierExport, pageDuReglage, valeurLisible } from './historique.page';
 import { controleFiltre, nomDeLEcran } from './controle-ecrans';
-import { chiffresDuVocabulaire, listeSaisie, motsParFamille, verbesFiltres } from './vocabulaire.page';
+import { chiffresDuVocabulaire, listeSaisie, motsParFamille, textesParFamille, verbesFiltres } from './vocabulaire.page';
 
 const evaluation = (value: number | null) => ({ key: 'k', label: 'k', status: 'ok', value, unit: 'eur', decimals: 2, description: null, module: 'bpm', unavailableReason: null, explanation: '', formula: 'x', inputs: [], period: null,
   parameter: { key: 'metric.k', revision: 0, origin: 'défaut du code', updatedAt: null, isDefault: true } });
@@ -126,6 +126,14 @@ const VOC = {
     { key: 'vocabulaire.mots', label: 'Mots de RJS_Forecast', description: null, value: [], defaultValue: [], revision: 0, origin: 'défaut du code' },
     { key: 'vocabulaire.verbes', label: 'Verbes des boutons', description: null, value: [], defaultValue: [], revision: 2, origin: 'administration' },
   ],
+  textesDeLInterface: {
+    familles: ['Météo : règle du temps', 'Météo : patrimoine'],
+    textes: [
+      { cle: 'meteo.regle.soleil', famille: 'Météo : règle du temps', texte: 'Tous les signaux sont en règle.', origine: 'Tous les signaux sont en règle.', valeurs: [] },
+      { cle: 'meteo.cap.reste', famille: 'Météo : patrimoine', texte: 'Encore {reste} à constituer.', origine: '{reste} restent à constituer.', valeurs: ['reste'] },
+    ],
+    parameter: { key: 'vocabulaire.textes', label: 'Textes de l’interface', description: null, revision: 4, origin: 'administration' },
+  },
 };
 async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
   const api = {
@@ -493,7 +501,8 @@ describe('Réglages › Historique : journal complet, export et import', () => {
 
 describe('Réglages › Vocabulaire', () => {
   it('compte, range et filtre les mots et les verbes', () => {
-    expect(chiffresDuVocabulaire(VOC as never)).toMatchObject({ mots: 2, familles: 2, refuses: 1, verbes: 2, ecartes: 2, regles: 1, reglesLabels: ['Verbes des boutons'] });
+    expect(chiffresDuVocabulaire(VOC as never)).toMatchObject({ mots: 2, familles: 2, refuses: 1, verbes: 2, ecartes: 2, textes: 2, textesModifies: 1, listes: 3, regles: 2, reglesLabels: ['Verbes des boutons', 'Textes de l’interface'] });
+    expect(textesParFamille(VOC.textesDeLInterface.familles, VOC.textesDeLInterface.textes, 'constituer').map((f) => f.famille)).toEqual(['Météo : patrimoine']);
     expect(chiffresDuVocabulaire(null)).toMatchObject({ mots: 0, regles: 0 });
     expect(motsParFamille(VOC.familles, VOC.mots, '').map((f) => f.mots.length)).toEqual([1, 1]);
     expect(motsParFamille(VOC.familles, VOC.mots, 'COUT').map((f) => f.famille)).toEqual(['Les dépenses et les postes']);
@@ -534,5 +543,25 @@ describe('Réglages › Vocabulaire', () => {
     expect((api as { vocabulaire: ReturnType<typeof vi.fn> }).vocabulaire).toHaveBeenCalledTimes(2);
     // Les verbes réglés peuvent reprendre leur valeur d'origine.
     expect([...root.querySelectorAll('button')].some((b) => b.textContent?.includes('Reprendre les verbes d’origine'))).toBe(true);
+  });
+
+  it('règle un texte de l’interface et montre son texte d’origine', async () => {
+    const setParameter = vi.fn(async () => ({}));
+    const { root, fixture } = await ouvrir('vocabulaire', { setParameter });
+    const section = root.querySelector('.astra-reglages-textes')!;
+    expect(section.querySelector('#titre-textes')?.textContent).toBe('Textes de l’interface');
+    expect(section.querySelector('[data-texte="meteo.cap.reste"] .astra-vocabulaire-refus')?.textContent).toContain('{reste} restent à constituer.');
+    expect(section.querySelector('[data-texte="meteo.regle.soleil"] .astra-vocabulaire-refus')).toBeNull();
+    const zone = section.querySelector<HTMLTextAreaElement>('[aria-label="Texte meteo.regle.soleil"]')!;
+    zone.value = 'Rien à signaler.';
+    zone.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    [...section.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Enregistrer les textes'))!.click();
+    await fixture.whenStable();
+    const [key, body] = setParameter.mock.calls[0] as unknown as [string, { value: { cle: string; texte: string }[]; expectedRevision: number }];
+    expect(key).toBe('vocabulaire.textes');
+    expect(body.expectedRevision).toBe(4);
+    expect(body.value).toEqual([{ cle: 'meteo.regle.soleil', texte: 'Rien à signaler.' }, { cle: 'meteo.cap.reste', texte: 'Encore {reste} à constituer.' }]);
+    expect([...section.querySelectorAll('button')].some((b) => b.textContent?.includes('Reprendre les textes d’origine'))).toBe(true);
   });
 });

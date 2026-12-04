@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : textes de l'interface reliés au vocabulaire — 4 décembre 2026
+
+- Nouvelle partie « Textes de l’interface » dans Réglages › Vocabulaire : les 18 phrases que le serveur écrit pour la météo (règle du temps, projet de vie, patrimoine, projets de la vie) se déclarent une fois par une clé (`meteo.*`) et se règlent depuis Réglages, avec leur texte d’origine en regard.
+- Paramètre global `vocabulaire.textes` (journalisé, restaurable comme les autres) ; table vivante `texteDuSite(clé, valeurs)` alignée à chaque lecture de l’état (`api/src/socle/textes.mjs`).
+- Garde-fous : on ne peut ni ajouter ni retirer un texte, chacun reste non vide (400 caractères au plus) et n’emploie que les valeurs `{nom}` de son texte d’origine.
+- La bande d’en-tête du Vocabulaire compte les textes et ceux qui ont été modifiés ; la recherche porte aussi sur les textes.
+
 ## Grand noyau (socle) : bornes de saisie et horizons réglables — 4 décembre 2026
 
 - Nouvelles familles dans Réglages › Paramètres du site : « Bornes de saisie » (rendement annuel −50 à 50 %, inflation −20 à 50 %, horizon de projection 1 à 80 ans, horizon et inflation proposés par défaut) et « Horizons du calcul » (report d'un point de clôture sur 24 cycles, engagé d'une récurrence sans fin sur 365 jours, fenêtre du calendrier de 400 jours). Valeurs d'origine inchangées.

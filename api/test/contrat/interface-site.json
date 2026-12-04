@@ -1082,6 +1082,22 @@
         "userTypeLabel: string"
       ]
     },
+    "TexteDeLInterface": {
+      "type": [
+        "cle: string",
+        "famille: string",
+        "origine: string",
+        "texte: string",
+        "valeurs: string[]"
+      ]
+    },
+    "TextesDeLInterface": {
+      "type": [
+        "familles: string[]",
+        "parameter: { key: string; label: string; description: string | null; revision: number; origin: string; }",
+        "textes: TexteDeLInterface[]"
+      ]
+    },
     "TimeAggregates": {
       "type": [
         "estimatedTaskCount: number",
@@ -1137,6 +1153,7 @@
         "familles: string[]",
         "mots: MotDuSite[]",
         "parameters: { key: string; label: string; description: string | null; value: unknown; defaultValue: unknown; revision: number; origin: string; }[]",
+        "textesDeLInterface?: TextesDeLInterface | undefined",
         "verbes: VerbeDuSite[]"
       ]
     }

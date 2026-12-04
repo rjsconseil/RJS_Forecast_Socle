@@ -10,6 +10,7 @@ import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, calculsDeclares, estCalculSer
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
 import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
+import { registerTextes, synchroniserTextes, textesOf } from '../../socle/textes.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
 import { droitsEffectifs, FAMILLES_REGLAGES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../socle/droits-reglages.mjs';
 import { authorOf, createSnapshot, deleteSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList } from './reglages.mjs';
@@ -48,6 +49,9 @@ export default {
     registerSeuils(parameters);
     socle.lecteurs.push((state) => synchroniserSeuils(parameters, state));
     registerVocabulaire(parameters);
+    // Textes de l'interface écrits par le serveur (explications de la météo…) : table vivante alignée à chaque lecture.
+    registerTextes(parameters);
+    socle.lecteurs.push((state) => synchroniserTextes(parameters, state));
     // Listes système : tables vivantes remises à l'origine, puis alignées sur les réglages à chaque lecture de l'état.
     reinitialiserListes();
     registerListesSysteme(parameters);
@@ -307,7 +311,7 @@ export default {
 
       /** Seuils et règles de décision pour tout le site (niveaux des jauges, météo, horizons). Lecture ouverte au site. */
       seuils: (ctx) => seuilsOf(parameters, socle.stateOf(ctx)),
-      vocabulaire: (ctx) => vocabulaireOf(parameters, socle.stateOf(ctx)),
+      vocabulaire: (ctx) => ({ ...vocabulaireOf(parameters, socle.stateOf(ctx)), textesDeLInterface: textesOf(parameters, socle.stateOf(ctx)) }),
       listesSysteme: (ctx) => listesSystemeOf(parameters, socle.stateOf(ctx)),
       /** Formules en vigueur des calculs du serveur, que le site évalue lui-même (saisies, lignes affichées). */
       calculsDuSite: (ctx) => ({ calculs: formulesDuSite(parameters, socle.stateOf(ctx)) }),
