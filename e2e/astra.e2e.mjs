@@ -151,7 +151,7 @@ try {
     await page.locator('astra-reglages h1').waitFor();
     check(await page.locator('astra-reglages h1').textContent() === 'Calculs de base', 'Réglages : titre de la page absent');
     check(await page.locator('astra-reglages .astra-part-band').count() === 1, 'Réglages : bandeau de section absent');
-    check(await page.locator('astra-reglages .astra-tabs a:not(.astra-tab-step)').count() === 7, 'Réglages : onglets des sept pages absents (six de pilotage, RJSF Texte Management)');
+    check(await page.locator('astra-reglages .astra-tabs a:not(.astra-tab-step)').count() === 8, 'Réglages : onglets des huit pages absents (six de pilotage, RJSF TM et sa sous-page Content Management)');
     check(await page.locator('astra-reglages .astra-tabs .astra-tabs-categorie').textContent().then((t) => t.trim()) === 'Fonctionnalités transverses', 'Réglages : catégorie des fonctionnalités transverses absente');
     check(await page.locator('.astra-nav').count() >= 1, 'Réglages : le menu latéral de BPM-Astra a disparu');
     const grey = await page.evaluate(() => getComputedStyle(document.querySelector('astra-reglages')).getPropertyValue('--astra-iris').trim());
