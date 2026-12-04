@@ -437,10 +437,13 @@ export interface SettingsAuthor { id: string; label: string | null }
 
 /** Une valeur prise par un paramètre (Réglages › Historique). */
 /** Familles des réglages et niveaux de droit (Réglages › Droits). */
-export type FamilleReglages = 'calculs' | 'formats' | 'parametres' | 'vocabulaire' | 'historique';
+/** Familles des pages de Réglages ; chaque application autonome a en plus la sienne (`aa.<appli>`). */
+export type FamillePageReglages = 'calculs' | 'formats' | 'parametres' | 'vocabulaire' | 'historique';
+export type FamilleApplication = `aa.${string}`;
+export type FamilleReglages = FamillePageReglages | FamilleApplication;
 export type NiveauReglages = 'aucun' | 'voir' | 'regler';
-export type DroitsReglages = Record<FamilleReglages, NiveauReglages>;
-export interface FamilleReglagesDef { key: FamilleReglages; label: string; page: string }
+export type DroitsReglages = Record<FamillePageReglages, NiveauReglages> & { [famille: FamilleApplication]: NiveauReglages };
+export interface FamilleReglagesDef { key: FamilleReglages; label: string; page: string; application?: string; suit?: FamillePageReglages }
 export interface MesDroitsReglages { familles: FamilleReglagesDef[]; niveaux: NiveauReglages[]; droits: DroitsReglages }
 export interface CompteEtDroits {
   userId: string;

@@ -13,7 +13,7 @@ import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../socle/seuils
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
 import { registerTextes, synchroniserTextes, textesEnVigueur, textesOf } from '../../socle/textes.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
-import { droitsEffectifs, FAMILLES_REGLAGES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../socle/droits-reglages.mjs';
+import { droitsEffectifs, TOUTES_LES_FAMILLES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../socle/droits-reglages.mjs';
 import { authorOf, createSnapshot, deleteSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList } from './reglages.mjs';
 
 /** Une valeur jamais administrée est en révision 0 : 0 est donc une version attendue valide. */
@@ -232,7 +232,7 @@ export default {
       settingsJournal: (ctx, { limit, offset } = {}) => settingsJournal(parameters, socle.stateOf(ctx), { limit, offset, familles: famillesVisibles(ctx) }),
 
       /** Mes droits sur les réglages (le site s'en sert pour proposer les pages et passer en lecture seule). */
-      mesDroits: (ctx) => ({ familles: FAMILLES_REGLAGES, niveaux: NIVEAUX_REGLAGES, droits: droitsDe(ctx) }),
+      mesDroits: (ctx) => ({ familles: TOUTES_LES_FAMILLES, niveaux: NIVEAUX_REGLAGES, droits: droitsDe(ctx) }),
 
       /** Les comptes du site et leurs droits sur chaque famille de réglages (administration seule). */
       async droitsDesComptes() {
@@ -252,7 +252,7 @@ export default {
           if (row) comptes.push(row);
         }
         comptes.sort((a, b) => String(a.label).localeCompare(String(b.label), 'fr'));
-        return { familles: FAMILLES_REGLAGES, niveaux: NIVEAUX_REGLAGES, comptes };
+        return { familles: TOUTES_LES_FAMILLES, niveaux: NIVEAUX_REGLAGES, comptes };
       },
 
       /** Donne à un compte ses droits sur chaque famille (`familles`, `expectedRevision`). Un administrateur règle tout. */

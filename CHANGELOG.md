@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : une famille de droits par application autonome — 4 décembre 2026
+
+- Chaque application autonome déclarée a sa famille de droits (`aa.<appli>`, « Application Mon budget »…) : ses paramètres, listes et calculs (`aa.<appli>.*`, `liste.aa.<appli>.*`, `calcul.aa.<appli>.*`) se voient ou se règlent à part, dans Réglages › Droits.
+- Sans droit donné, une application suit la famille « Paramètres du site » : les droits déjà donnés gardent le même effet.
+- Paramètres du site : un réglage qu'on peut voir sans le régler s'affiche en lecture seule ; la page s'ouvre dès qu'une de ses familles est visible.
 ## Mon budget et Patrimoine (section) : constantes déclarées dans les réglages des applications — 4 décembre 2026
 
 - Mon budget : la réserve de sécurité (0 € par défaut) et la part investie (100 % par défaut) se règlent dans les réglages de l'application ; l'accueil montre « À investir » = (disponible − réserve) × part investie, calculé par le calcul déclaré `aInvestir`.

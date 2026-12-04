@@ -261,7 +261,8 @@ test('auth · Réglages : droits par famille (voir / régler) donnés par l’ad
   assert.equal((await camille('GET', '/api/admin/parameters')).status, 403);
   const mes = await camille('GET', '/api/reglages/mes-droits');
   assert.equal(mes.status, 200);
-  assert.deepEqual(Object.values(mes.body.droits), ['aucun', 'aucun', 'aucun', 'aucun', 'aucun']);
+  assert.ok(Object.values(mes.body.droits).every((n) => n === 'aucun'));
+  assert.ok(mes.body.familles.some((f) => f.key === 'aa.budget' && f.suit === 'parametres'), 'une famille par application autonome');
   // Seule l'administration voit et donne les droits.
   assert.equal((await camille('GET', '/api/admin/reglages/droits')).status, 403);
   assert.equal((await camille('PUT', `/api/admin/reglages/droits/${camilleId}`, { familles: { formats: 'regler' }, expectedRevision: 0 })).status, 403);

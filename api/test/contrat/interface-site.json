@@ -420,14 +420,22 @@
       ],
       "statique": []
     },
+    "FamilleApplication": {
+      "type": "`aa.${string}`"
+    },
+    "FamillePageReglages": {
+      "type": "FamillePageReglages"
+    },
     "FamilleReglages": {
       "type": "FamilleReglages"
     },
     "FamilleReglagesDef": {
       "type": [
+        "application?: string | undefined",
         "key: FamilleReglages",
         "label: string",
-        "page: string"
+        "page: string",
+        "suit?: FamillePageReglages | undefined"
       ]
     },
     "FigureComparison": {
