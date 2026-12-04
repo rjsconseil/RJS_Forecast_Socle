@@ -45,6 +45,7 @@ export class Parameters {
       min: def.min ?? null,
       max: def.max ?? null,
       ...(def.choices ? { choices: def.choices } : {}),
+      ...(def.choiceLabels ? { choiceLabels: def.choiceLabels } : {}),
       value: stored && !stored.isDefault ? stored.value : def.default,
       defaultValue: def.default,
       origin: stored && !stored.isDefault ? 'administration' : 'défaut du code',

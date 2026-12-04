@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : style de l'interface et page d'accueil par profil — 4 décembre 2026
+
+- Deux nouveaux paramètres de portée « profil » (`api/src/socle/apparence.mjs`) : le style de l'interface (classique, sombre éditorial, et un nouveau style contrasté aux textes et traits renforcés) et la page d'accueil (un onglet de BPM-Astra à adresse fixe). L'administration règle la valeur du site dans Réglages › Paramètres du site (famille « Apparence ») ; chaque profil choisit la sienne dans Mon compte › Mes préférences, journalisée et restaurable comme les formats.
+- Le site lit l'apparence au démarrage et à chaque changement de profil (`GET /api/reglages/apparence`, `ApparenceService`) ; l'adresse racine ouvre la page d'accueil choisie ; le sélecteur de style de la barre latérale enregistre la préférence du profil connecté (le navigateur garde son choix sans profil).
+- Les paramètres à choix peuvent donner le libellé de chaque valeur (`choiceLabels`).
+
 ## Grand noyau (socle) : source des lignes des agrégats au choix — 4 décembre 2026
 
 - Les formes de ligne des agrégats du serveur ont un nom, un libellé et l'objet qu'elles lisent (ligne de budget, bilan de cycle, projet…). Quand plusieurs formes lisent le même objet, la source d'un agrégat se choisit parmi elles dans Réglages › Calculs de base (paramètre `calcul-source.<clé>`, journalisé et restaurable), sans toucher au code qui passe les lignes.

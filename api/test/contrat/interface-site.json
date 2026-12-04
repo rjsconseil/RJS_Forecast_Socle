@@ -369,6 +369,7 @@
     },
     "EffectiveParameter": {
       "type": [
+        "choiceLabels?: Record<string, string> | undefined",
         "choices?: string[] | undefined",
         "defaultValue: unknown",
         "description: string | null",

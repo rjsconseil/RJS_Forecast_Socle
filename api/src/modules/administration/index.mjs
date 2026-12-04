@@ -7,6 +7,7 @@ import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metri
 import '../../socle/calc/catalogue/index.mjs';
 import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../socle/calc/champs.mjs';
 import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, sourceEnVigueur, sourcesPossibles, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
+import { apparenceOf, choixDApparence, registerApparence } from '../../socle/apparence.mjs';
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
 import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
@@ -23,11 +24,12 @@ function profilDe(ctx) {
 }
 
 /** Libellé d'une valeur de préférence (null : la valeur du site). */
-const libelleDeChoix = (key, v) => (v === null || v === undefined ? 'Valeur du site' : choixDuFormat(key)?.find((c) => c.value === v)?.label ?? String(v));
+const choixDe = (key) => choixDuFormat(key) ?? choixDApparence(key);
+const libelleDeChoix = (key, v) => (v === null || v === undefined ? 'Valeur du site' : choixDe(key)?.find((c) => c.value === v)?.label ?? String(v));
 
 /** Ce que Mon compte montre d'une préférence : sa valeur pour le profil, celle du site, et de quoi l'écrire. */
 const vuePreference = (p) => ({ key: p.key, label: p.label, description: p.description, group: p.group, type: p.type, min: p.min, max: p.max,
-  choix: choixDuFormat(p.key), value: p.value, valeurDuSite: p.valeurDuSite, propre: Boolean(p.profil?.propre), revision: p.profil?.revision ?? 0, updatedAt: p.profil?.updatedAt ?? null });
+  choix: choixDe(p.key), value: p.value, valeurDuSite: p.valeurDuSite, propre: Boolean(p.profil?.propre), revision: p.profil?.revision ?? 0, updatedAt: p.profil?.updatedAt ?? null });
 
 function parameterRevisionOf(input) {
   const r = input?.expectedRevision;
@@ -45,6 +47,7 @@ export default {
     const { om, parameters, metrics } = socle;
     reinitialiserFormats();
     registerFormats(parameters);
+    registerApparence(parameters);
     socle.lecteurs.push((state) => synchroniserFormats(parameters, state));
     registerSeuils(parameters);
     socle.lecteurs.push((state) => synchroniserSeuils(parameters, state));
@@ -332,6 +335,8 @@ export default {
       formats: (ctx) => formatsOf(parameters, socle.stateOf(ctx)),
       /** Formats lus par le site : ceux du profil connecté (ses préférences), sinon ceux du site. */
       formatsDuProfil: (ctx) => formatsOf(parameters, socle.stateOf(ctx), ctx?.userId ?? null),
+      /** Apparence lue par le site (style de l'interface, page d'accueil) : celle du profil connecté, sinon celle du site. */
+      apparence: (ctx) => apparenceOf(parameters, socle.stateOf(ctx), ctx?.userId ?? null),
 
       /** Préférences du profil : les paramètres de portée `profil`, avec la valeur du site et la sienne. */
       preferences(ctx) {
@@ -442,6 +447,7 @@ export default {
       ['GET', '/api/reglages/calculs', ({ ctx }) => s.calculsDuSite(ctx)],
       // Formats et noms des chiffres : lus au démarrage du site par tout profil connecté (pas seulement l'administration).
       ['GET', '/api/reglages/formats', ({ ctx }) => s.formatsDuProfil(ctx)],
+      ['GET', '/api/reglages/apparence', ({ ctx }) => s.apparence(ctx)],
       // Préférences du profil connecté (Mon compte) : ouvertes à tout profil, chacun ne règle que les siennes.
       ['GET', '/api/reglages/preferences', ({ ctx }) => s.preferences(ctx)],
       ['GET', '/api/reglages/preferences/journal', ({ ctx }) => s.journalDesPreferences(ctx)],

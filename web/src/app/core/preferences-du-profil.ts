@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { toApiError } from './api.service';
 import { dateHeure } from './format';
 import { NumberFormatsService } from './number-formats';
+import { ApparenceService } from './apparence';
 
 type Valeur = string | number | boolean;
 
@@ -35,7 +36,7 @@ export interface ChangementDePreference {
 
 /**
  * Mes préférences (Mon compte) : les paramètres de portée « profil » du grand noyau, aujourd'hui les formats des
- * chiffres. Chaque profil garde la valeur du site ou choisit la sienne ; « Valeur du site » la lui rend.
+ * chiffres, le style de l'interface et la page d'accueil. Chaque profil garde la valeur du site ou choisit la sienne ; « Valeur du site » la lui rend.
  * Le journal de ses préférences garde chaque changement ; « Revenir à cet état » remet toutes ses préférences
  * comme elles étaient juste après ce changement.
  */
@@ -92,6 +93,7 @@ export interface ChangementDePreference {
 export class PreferencesDuProfil implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly formats = inject(NumberFormatsService);
+  private readonly apparence = inject(ApparenceService);
   readonly preferences = signal<PreferenceDuProfil[]>([]);
   readonly journal = signal<ChangementDePreference[]>([]);
   readonly busy = signal(false);
@@ -129,7 +131,7 @@ export class PreferencesDuProfil implements OnInit {
     try {
       const r = await firstValueFrom(this.http.post<{ restored: string[] }>('/api/reglages/preferences/restaurer', { at: j.at }));
       await this.relire();
-      await this.formats.load();
+      await Promise.all([this.formats.load(), this.apparence.load()]);
       this.message.set(r.restored?.length ? `Préférences remises comme après « ${j.label} » (${r.restored.length} changée${r.restored.length > 1 ? 's' : ''}).` : 'Vos préférences étaient déjà dans cet état.');
     } catch (e) {
       this.error.set(toApiError(e).message);
@@ -156,7 +158,7 @@ export class PreferencesDuProfil implements OnInit {
       const r = await firstValueFrom(this.http.put<{ preference: PreferenceDuProfil }>(`/api/reglages/preferences/${encodeURIComponent(p.key)}`, { value, expectedRevision: p.revision }));
       this.preferences.update((list) => list.map((x) => (x.key === p.key ? { ...r.preference, choix: x.choix } : x)));
       // Les formats du site sont relus : les chiffres affichés ensuite suivent la préférence.
-      await this.formats.load();
+      await Promise.all([this.formats.load(), this.apparence.load()]);
       await this.relireJournal();
       this.message.set(value === null ? `« ${p.label} » suit de nouveau la valeur du site.` : `« ${p.label} » est réglé pour votre profil.`);
     } catch (e) {

@@ -37,6 +37,7 @@ describe('Mes préférences (paramètres par profil)', () => {
     put.flush({ preference: pct({ value: 2, propre: true, revision: 1, choix: null }) });
     await flush();
     http.expectOne('/api/reglages/formats').flush({ formats: { ...FORMATS_ORIGINE, pourcentageDecimales: 2 }, parameters: [] });
+    http.expectOne('/api/reglages/apparence').flush({ style: 'classic', accueil: 'accueil' });
     await flush();
     http.expectOne('/api/reglages/preferences/journal').flush({ entries: [changement()] });
     await flush();
@@ -51,6 +52,7 @@ describe('Mes préférences (paramètres par profil)', () => {
     reset.flush({ preference: pct() });
     await flush();
     http.expectOne('/api/reglages/formats').flush({ formats: { ...FORMATS_ORIGINE, pourcentageDecimales: 1 }, parameters: [] });
+    http.expectOne('/api/reglages/apparence').flush({ style: 'classic', accueil: 'accueil' });
     await flush();
     http.expectOne('/api/reglages/preferences/journal').flush({ entries: [changement({ revision: 2, previousLabel: '2', valueLabel: 'Valeur du site' }), changement()] });
     await flush();
@@ -70,6 +72,7 @@ describe('Mes préférences (paramètres par profil)', () => {
     http.expectOne('/api/reglages/preferences/journal').flush({ entries: [] });
     await flush();
     http.expectOne('/api/reglages/formats').flush({ formats: { ...FORMATS_ORIGINE, pourcentageDecimales: 2 }, parameters: [] });
+    http.expectOne('/api/reglages/apparence').flush({ style: 'classic', accueil: 'accueil' });
     await flush();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Préférences remises comme après');

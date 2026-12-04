@@ -3,6 +3,7 @@
       class="app-shell"
       rjsStickyPageHero
       [class.editorial-style]="visualStyle() === 'editorial'"
+      [class.contrast-style]="visualStyle() === 'contraste'"
       [class.is-focus]="prefs.focus()"
       [attr.data-density]="prefs.density()"
       [attr.data-module]="workspaceIdentity().module"
@@ -244,6 +245,7 @@
               <select aria-label="Style de l’interface" [value]="visualStyle()" (change)="setVisualStyle($event)">
                 <option value="classic">Classique</option>
                 <option value="editorial">Sombre éditorial</option>
+                <option value="contraste">Contrasté</option>
               </select>
             </label>
             <label class="appearance-picker">

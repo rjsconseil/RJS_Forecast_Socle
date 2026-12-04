@@ -14,6 +14,16 @@ body:has(.app-shell.editorial-style) {
   background: var(--canvas-editorial);
 }
 
+/* Style contrasté (préférence « Contrasté ») : textes secondaires plus foncés, traits et bordures plus marqués. */
+.app-shell.contrast-style {
+  --ink: var(--slate-950);
+  --c-text: var(--slate-950);
+  --muted: var(--slate-700);
+  --c-text-2: var(--slate-700);
+  --line: var(--slate-500);
+  --c-rule: var(--slate-500);
+}
+
 /* Barre latérale */
 .sidebar-navigation {
   display: flex;
