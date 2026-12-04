@@ -39,6 +39,7 @@ export const PARAMETRES_DU_SITE: { famille: string; keys: string[]; colonne: 1 |
   { famille: 'Couleurs des signaux et des jauges', keys: ['couleur.signaux', 'couleur.jauges'], colonne: 1 },
   { famille: 'Couleurs des sections et du calendrier', keys: ['couleur.sections', 'couleur.calendrier'], colonne: 2 },
   { famille: 'Palette du site', keys: [PALETTE_PARAMETER], colonne: 1 },
+  { famille: 'Apparence (chaque profil peut choisir la sienne)', keys: ['apparence.style', 'apparence.accueil'], colonne: 2 },
 ];
 
 /**
@@ -66,6 +67,7 @@ export const NIVEAUX_DES_JAUGES: { champ: 'mid' | 'high' | 'near'; libelle: stri
 /** Genre d'éditeur d'un réglage : chaque calendrier se règle de la même façon, chaque seuil entier aussi. */
 export function genreDuReglage(key: string): string {
   if (key.startsWith('aa.')) return 'application';
+  if (key.startsWith('apparence.')) return 'choix';
   if (key.startsWith('calendrier.')) return 'calendrier';
   if (key === PALETTE_PARAMETER) return 'palette';
   if (key === 'seuil.jauges') return 'jauges';
@@ -231,6 +233,15 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                       </ul>
                     </details>
                   }
+                }
+                @case ('choix') {
+                  <div class="astra-param-line">
+                    <label [for]="'choix-' + key">Valeur du site</label>
+                    <select [id]="'choix-' + key" (change)="setValue(key, $any($event.target).value)">
+                      @for (c of p.choices ?? []; track c) { <option [value]="c" [selected]="draft()[key] === c">{{ p.choiceLabels?.[c] ?? c }}</option> }
+                    </select>
+                  </div>
+                  <small class="muted">Valeur d’origine : {{ p.choiceLabels?.[$any(p.defaultValue)] ?? p.defaultValue }}. Chaque profil peut choisir la sienne dans Mon compte › Mes préférences.</small>
                 }
                 @case ('application') {
                   <div class="astra-param-line">

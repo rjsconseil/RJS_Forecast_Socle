@@ -19,7 +19,7 @@ test('préférences des profils : chacun règle les siennes, les autres gardent 
   const { ctx: autre } = await makeUser(socle, { label: 'Lou' });
 
   const prefs = admin.preferences(ctx).preferences;
-  assert.ok(prefs.some((p) => p.key === PCT) && prefs.every((p) => p.key.startsWith('format.')), 'les formats des chiffres se règlent par profil');
+  assert.ok(prefs.some((p) => p.key === PCT) && prefs.every((p) => p.key.startsWith('format.') || p.key.startsWith('apparence.')), 'les formats des chiffres se règlent par profil');
   const pct = () => admin.preferences(ctx).preferences.find((p) => p.key === PCT);
   assert.deepEqual({ value: pct().value, propre: pct().propre, revision: pct().revision }, { value: 1, propre: false, revision: 0 });
 
@@ -81,4 +81,34 @@ test('préférences des profils : journal du profil et retour à un état passé
   // Gardé après un redémarrage.
   const apres = (await reload()).modules.administration;
   assert.equal(apres.journalDesPreferences(ctx).total, 5);
+});
+
+test('préférences des profils : style de l’interface et page d’accueil, valeur du site ou choix du profil', async () => {
+  const { socle } = await makeSocle();
+  const admin = socle.modules.administration;
+  const { ctx } = await camille(socle);
+  const { ctx: autre } = await makeUser(socle, { label: 'Lou' });
+
+  assert.deepEqual(admin.apparence(ctx), { style: 'classic', accueil: 'accueil' }, 'valeurs d’origine');
+  const style = admin.preferences(ctx).preferences.find((p) => p.key === 'apparence.style');
+  assert.deepEqual(style.choix.map((c) => c.value), ['classic', 'editorial', 'contraste']);
+  const accueil = admin.preferences(ctx).preferences.find((p) => p.key === 'apparence.accueil');
+  assert.ok(accueil.choix.some((c) => c.value === 'mouvements'));
+  assert.ok(accueil.choix.every((c) => !c.value.includes(':')), 'seules les pages à adresse fixe');
+
+  await admin.setPreference(ctx, 'apparence.style', { value: 'contraste', expectedRevision: 0 });
+  await admin.setPreference(ctx, 'apparence.accueil', { value: 'mouvements', expectedRevision: 0 });
+  await rejects(admin.setPreference(ctx, 'apparence.style', { value: 'fluo', expectedRevision: 1 }), 'VALIDATION');
+  await rejects(admin.setPreference(ctx, 'apparence.accueil', { value: 'projets/:id', expectedRevision: 1 }), 'VALIDATION');
+  assert.deepEqual(admin.apparence(ctx), { style: 'contraste', accueil: 'mouvements' });
+  assert.deepEqual(admin.apparence(autre), { style: 'classic', accueil: 'accueil' }, 'un autre profil garde la valeur du site');
+
+  // La valeur du site se règle dans Paramètres du site, avec ses libellés.
+  const p = admin.parameter(ctx, 'apparence.style');
+  assert.equal(p.choiceLabels.editorial, 'Sombre éditorial');
+  await admin.setParameter('apparence.style', { value: 'editorial', expectedRevision: 0 }, ctx);
+  assert.equal(admin.apparence(autre).style, 'editorial');
+  assert.equal(admin.apparence(ctx).style, 'contraste', 'la préférence du profil prime');
+  const journal = admin.journalDesPreferences(ctx).entries.find((e) => e.key === 'apparence.style');
+  assert.equal(journal.valueLabel, 'Contrasté (textes et traits renforcés)');
 });

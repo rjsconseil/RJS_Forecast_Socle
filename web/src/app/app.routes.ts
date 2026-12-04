@@ -1,3 +1,4 @@
+import { ApparenceService, adresseDAccueil } from './core/apparence';
 import { navigationSettingsGuard } from './navigation/navigation-settings.guard';
 import { inject } from '@angular/core';
 import { ResolveFn, Router, Routes } from '@angular/router';
@@ -17,7 +18,8 @@ const mainRoutes: Routes = [
   { path: 'compte', title: 'Mon compte · RJS Forecast', loadComponent: () => import('./core/account.page').then(m => m.AccountPage) },
   { path: 'navigation', canDeactivate: [navigationSettingsGuard], title: 'Navigation system — RJS Forecast', loadComponent: () => import('./navigation/navigation-settings.page').then(m => m.NavigationSettingsPage) },
   // L'application par défaut (la première du registre) s'ouvre à la racine, en gardant la lecture.
-  { path: '', pathMatch: 'full', redirectTo: ({ queryParams }) => inject(Router).createUrlTree([defaultApplicationHome()], { queryParams }) },
+  // La page d'accueil choisie (Réglages, ou préférence du profil) prime.
+  { path: '', pathMatch: 'full', redirectTo: ({ queryParams }) => inject(Router).createUrlTree([adresseDAccueil(inject(ApparenceService).accueil()) ?? defaultApplicationHome()], { queryParams }) },
   // Tous les modules : le portail des zones (applications, Budget, Patrimoine, Noyau transverse, Administration).
   { path: 'modules', pathMatch: 'full', title: 'Tous les modules · RJS Forecast', loadComponent: () => import('./home/home').then((m) => m.HomePage) },
   // ---------- Utilisateurs (distinct de l'Administration) ----------

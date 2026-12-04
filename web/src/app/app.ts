@@ -42,6 +42,7 @@ import { planOrder } from './plan/plan-order';
 import { NavigationSystem } from './navigation/navigation.service';
 import { REGLAGES_LABEL, REGLAGES_URL, reglagesUrl } from './platform/reglage-du-site';
 import { DroitsReglagesService } from './core/droits-reglages';
+import { ApparenceService, StyleDInterface, STYLES_D_INTERFACE } from './core/apparence';
 import { dateEnClair } from './core/format';
 
 /**
@@ -166,9 +167,10 @@ export class App implements OnInit {
   });
 
   private static readonly appearanceKey = 'rjs-forecast-appearance';
-  // Le choix personnel du navigateur prime ; sinon la présentation classique.
-  private readonly personalStyle = signal<'classic' | 'editorial' | null>(App.readVisualStyle());
-  protected readonly visualStyle = computed(() => this.personalStyle() ?? 'classic');
+  private readonly apparence = inject(ApparenceService);
+  // Profil connecté : son style (sa préférence, sinon celui du site). Sans profil : le choix du navigateur, sinon classique.
+  private readonly personalStyle = signal<StyleDInterface | null>(App.readVisualStyle());
+  protected readonly visualStyle = computed<StyleDInterface>(() => (this.ctx.connected() ? this.apparence.style() : null) ?? this.personalStyle() ?? 'classic');
 
   constructor() {
     // Droits sur les réglages : relus quand la session ou le profil change (mode local : le profil choisi sur le poste).
@@ -176,6 +178,12 @@ export class App implements OnInit {
       this.auth.status();
       this.ctx.userId();
       void untracked(() => this.droitsReglages.charger(true));
+    });
+    // Style de l'interface et page d'accueil : relus pour le profil actif.
+    effect(() => {
+      this.auth.status();
+      this.ctx.userId();
+      void untracked(() => this.apparence.load());
     });
     // L'ordre des liens réglé dans Navigation system vaut pour toutes les listes que le plan projette.
     const navigationSystem = inject(NavigationSystem);
@@ -343,18 +351,21 @@ export class App implements OnInit {
     document.querySelector<HTMLElement>('#main')?.focus({ preventScroll: true });
   }
   protected setVisualStyle(event: Event): void {
-    const style = (event.target as HTMLSelectElement).value === 'editorial' ? 'editorial' : 'classic';
+    const value = (event.target as HTMLSelectElement).value as StyleDInterface;
+    const style: StyleDInterface = STYLES_D_INTERFACE.includes(value) ? value : 'classic';
     this.personalStyle.set(style);
+    // Un profil connecté garde son style d'un poste à l'autre (préférence du profil, Mon compte).
+    if (this.ctx.connected()) void this.apparence.choisirStyle(style).catch(() => undefined);
     try {
       localStorage.setItem(App.appearanceKey, style);
     } catch {
       // Le choix reste en mémoire pour cette session si le stockage est indisponible.
     }
   }
-  private static readVisualStyle(): 'classic' | 'editorial' | null {
+  private static readVisualStyle(): StyleDInterface | null {
     try {
       const saved = localStorage.getItem(App.appearanceKey);
-      return saved === 'editorial' || saved === 'classic' ? saved : null;
+      return STYLES_D_INTERFACE.includes(saved as StyleDInterface) ? (saved as StyleDInterface) : null;
     } catch {
       return null;
     }

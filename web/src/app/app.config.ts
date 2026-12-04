@@ -8,6 +8,7 @@ import { userContextInterceptor } from './core/api.service';
 import { dataChangesInterceptor } from './core/data-changes';
 import { AuthSession, authRequiredInterceptor } from './core/auth-session';
 import { NumberFormatsService } from './core/number-formats';
+import { ApparenceService } from './core/apparence';
 import { SeuilsService } from './core/seuils';
 import { ListesSystemeService } from './core/listes';
 import { ReglagesApplicationsService } from './core/reglages-applications';
@@ -25,6 +26,8 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => inject(AuthSession).refresh()),
     // Formats des chiffres réglés dans Réglage du site › Formats, appliqués avant le premier affichage.
     provideAppInitializer(() => inject(NumberFormatsService).load()),
+    // Style de l'interface et page d'accueil du profil (ou du site).
+    provideAppInitializer(() => inject(ApparenceService).load()),
     // Seuils et règles (niveaux des jauges, épargne atteinte…) réglés dans Réglages › Paramètres du site.
     provideAppInitializer(() => inject(SeuilsService).load()),
     // Listes système (statuts, cadences, natures…) : libellés et ordre réglés dans Réglages › Formats et listes.
