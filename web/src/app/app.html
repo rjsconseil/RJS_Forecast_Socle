@@ -2,8 +2,8 @@
     <div
       class="app-shell"
       rjsStickyPageHero
-      [class.editorial-style]="visualStyle() === 'editorial'"
-      [class.contrast-style]="visualStyle() === 'contraste'"
+      [class.editorial-style]="appliedStyle() === 'editorial'"
+      [class.contrast-style]="appliedStyle() === 'contraste'"
       [class.is-focus]="prefs.focus()"
       [attr.data-density]="prefs.density()"
       [attr.data-module]="workspaceIdentity().module"
@@ -246,6 +246,7 @@
                 <option value="classic">Classique</option>
                 <option value="editorial">Sombre éditorial</option>
                 <option value="contraste">Contrasté</option>
+                <option value="auto">Automatique (selon l’appareil)</option>
               </select>
             </label>
             <label class="appearance-picker">

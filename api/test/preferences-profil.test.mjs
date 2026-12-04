@@ -91,7 +91,7 @@ test('préférences des profils : style de l’interface et page d’accueil, va
 
   assert.deepEqual(admin.apparence(ctx), { style: 'classic', accueil: 'accueil' }, 'valeurs d’origine');
   const style = admin.preferences(ctx).preferences.find((p) => p.key === 'apparence.style');
-  assert.deepEqual(style.choix.map((c) => c.value), ['classic', 'editorial', 'contraste']);
+  assert.deepEqual(style.choix.map((c) => c.value), ['classic', 'editorial', 'contraste', 'auto']);
   const accueil = admin.preferences(ctx).preferences.find((p) => p.key === 'apparence.accueil');
   assert.ok(accueil.choix.some((c) => c.value === 'mouvements'));
   assert.ok(accueil.choix.every((c) => !c.value.includes(':')), 'seules les pages à adresse fixe');

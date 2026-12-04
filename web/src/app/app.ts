@@ -42,7 +42,7 @@ import { planOrder } from './plan/plan-order';
 import { NavigationSystem } from './navigation/navigation.service';
 import { REGLAGES_LABEL, REGLAGES_URL, reglagesUrl } from './platform/reglage-du-site';
 import { DroitsReglagesService } from './core/droits-reglages';
-import { ApparenceService, StyleDInterface, STYLES_D_INTERFACE } from './core/apparence';
+import { ApparenceService, appareilEnModeSombre, styleApplique, StyleDInterface, STYLES_D_INTERFACE } from './core/apparence';
 import { dateEnClair } from './core/format';
 import { TextePipe } from './core/textes';
 
@@ -172,6 +172,9 @@ export class App implements OnInit {
   // Profil connecté : son style (sa préférence, sinon celui du site). Sans profil : le choix du navigateur, sinon classique.
   private readonly personalStyle = signal<StyleDInterface | null>(App.readVisualStyle());
   protected readonly visualStyle = computed<StyleDInterface>(() => (this.ctx.connected() ? this.apparence.style() : null) ?? this.personalStyle() ?? 'classic');
+  private readonly appareilSombre = appareilEnModeSombre();
+  /** Style appliqué à la coquille : « Automatique » suit le mode clair ou sombre de l'appareil. */
+  protected readonly appliedStyle = computed(() => styleApplique(this.visualStyle(), this.appareilSombre()));
 
   constructor() {
     // Droits sur les réglages : relus quand la session ou le profil change (mode local : le profil choisi sur le poste).

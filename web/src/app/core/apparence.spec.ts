@@ -1,9 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { adresseDAccueil, ApparenceService } from './apparence';
+import { adresseDAccueil, appareilEnModeSombre, ApparenceService, styleApplique } from './apparence';
 
 describe('Apparence du site (style de l’interface, page d’accueil)', () => {
+  it('le style « Automatique » suit le mode clair ou sombre de l’appareil', () => {
+    expect(styleApplique('auto', true)).toBe('editorial');
+    expect(styleApplique('auto', false)).toBe('classic');
+    expect(styleApplique('contraste', true)).toBe('contraste');
+    expect(typeof appareilEnModeSombre()()).toBe('boolean');
+  });
+
   it('mène à la page d’accueil choisie dans BPM-Astra, sinon à l’accueil par défaut', () => {
     expect(adresseDAccueil('mouvements')).toBe('/bpm-astra/mouvements');
     expect(adresseDAccueil('mouvements/echeances')).toBe('/bpm-astra/mouvements/echeances');

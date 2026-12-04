@@ -4,7 +4,7 @@ import { Api, toApiError } from '../../core/api.service';
 import { EffectiveParameter } from '../../core/models';
 import { FigureLabelPipe } from '../../core/figure-labels';
 import { PercentPipe } from '../../core/format';
-import { paletteDe, SeuilsService } from '../../core/seuils';
+import { LimiteDeStructure, paletteDe, SeuilsService } from '../../core/seuils';
 import { CouleurDePalette, PALETTE_DU_SITE } from '../../core/palette';
 import { TextePipe } from '../../core/textes';
 import { DroitsReglagesService, familleDuReglage } from '../../core/droits-reglages';
@@ -317,6 +317,21 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
         }
               }
             }
+            @if (c === 2 && limites().length) {
+              <h3 class="astra-param-famille">{{ 'libelle.astra.parametres-du-site.limites-de-structure' | texte }}</h3>
+              <p class="muted">{{ 'aide.limitesDeStructure' | texte }}</p>
+              @for (l of limites(); track l.cle) {
+                <article class="astra-calcul astra-param" [attr.aria-label]="l.label" [attr.data-limite]="l.cle">
+                  <div class="astra-calcul-head">
+                    <div>
+                      <h4 class="astra-param-title">{{ l.label }}</h4>
+                      <p class="muted">{{ l.raison }}</p>
+                    </div>
+                  </div>
+                  <p class="astra-param-valeur"><strong>{{ l.min }} à {{ l.max }}</strong> {{ l.unit }}</p>
+                </article>
+              }
+            }
           </div>
         }
       </div>
@@ -374,8 +389,12 @@ export class ParametresDuSiteSettings implements OnInit {
   });
   protected readonly sections = computed(() => (this.draft()['bpm.tableauDeBord'] as DashboardSection[] | undefined) ?? []);
 
+  /** Limites de structure (lecture seule), lues avec les seuils. */
+  protected readonly limites = signal<LimiteDeStructure[]>([]);
+
   ngOnInit() {
     void this.load();
+    void this.seuils.load().then((r) => this.limites.set(r?.limites ?? []));
   }
 
   /** Relit les paramètres ; `keep` garde le brouillon des réglages non enregistrés (tous sauf celui qu'on vient d'écrire). */

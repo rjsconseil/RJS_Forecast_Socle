@@ -693,6 +693,16 @@
       "texte": "Paramètres du site"
     },
     {
+      "cle": "libelle.astra.parametres-du-site.limites-de-structure",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Limites de structure"
+    },
+    {
+      "cle": "aide.limitesDeStructure",
+      "famille": "Aides : messages communs",
+      "texte": "Ces bornes tiennent à la forme des données : elles restent dans le code et ne se règlent pas."
+    },
+    {
       "cle": "libelle.astra.parametres-du-site.couleur-dorigine",
       "famille": "Libellés : Astra et Réglages",
       "texte": "Couleur d’origine"
