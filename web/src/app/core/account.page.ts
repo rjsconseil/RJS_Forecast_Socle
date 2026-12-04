@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { RecetteContext } from './api.service';
 import { AuthSession } from './auth-session';
+import { PreferencesDuProfil } from './preferences-du-profil';
 
 /**
  * Mon compte : l'adresse e-mail et le mot de passe du profil actif. Sur le poste (mode local), c'est ainsi qu'un profil
@@ -12,7 +13,7 @@ import { AuthSession } from './auth-session';
  */
 @Component({
   selector: 'rjs-account-page',
-  imports: [FormsModule],
+  imports: [FormsModule, PreferencesDuProfil],
   template: `
     <main class="account-page">
       <section class="account-card" aria-labelledby="account-title">
@@ -46,10 +47,13 @@ import { AuthSession } from './auth-session';
           }
         }
       </section>
+      @if (context.userId()) {
+        <section class="account-card"><rjs-preferences-du-profil /></section>
+      }
     </main>
   `,
   styles: `
-    .account-page { display: grid; place-items: center; min-height: 60vh; padding: 24px; }
+    .account-page { display: grid; place-items: center; align-content: center; gap: 16px; min-height: 60vh; padding: 24px; }
     .account-card { display: grid; gap: 14px; width: 100%; max-width: 460px; box-sizing: border-box; padding: 28px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, var(--white)); }
     h1 { margin: 0; font-size: 22px; }
     .account-lead { margin: 0; color: var(--muted); }

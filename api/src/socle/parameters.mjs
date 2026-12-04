@@ -1,9 +1,16 @@
 // Paramètres effectifs du socle, administrés par le module Administration.
 // Chaque module déclare ses paramètres (défaut, type, portée) ; une valeur administrée garde
-// révision et historique. Les invariants (unicité du triplet, références) ne sont jamais des paramètres.
+// révision et historique. Portée `profil` : la valeur du site, que chaque profil peut remplacer pour lui seul
+// (table REG_profile_parameters, rangée dans la partition du profil). Les invariants (unicité du triplet, références) ne sont jamais des paramètres.
 import { fail } from './errors.mjs';
 import { parseFormula } from './calc/formula.mjs';
 import { familleDuParametre } from './droits-reglages.mjs';
+
+/** Portées d'un paramètre : commun au site, ou réglable par chaque profil pour lui-même. */
+export const PORTEES = ['global', 'profil'];
+
+/** Identifiant de la valeur propre d'un profil. */
+export const idDeProfil = (userId, key) => `${userId}~${key}`;
 
 export class Parameters {
   constructor(socle) {
@@ -13,6 +20,7 @@ export class Parameters {
 
   register(def) {
     if (this.defs.has(def.key)) throw new Error(`Paramètre déjà déclaré : ${def.key}`);
+    if (def.scope && !PORTEES.includes(def.scope)) throw new Error(`Paramètre ${def.key} : portée inconnue (${def.scope}).`);
     this.defs.set(def.key, { scope: 'global', group: 'Général', ...def });
   }
 
@@ -48,6 +56,45 @@ export class Parameters {
 
   value(state, key) {
     return this.effective(state, key).value;
+  }
+
+  /** Les paramètres que chaque profil peut régler pour lui-même (portée `profil`). */
+  parProfil() {
+    return [...this.defs.values()].filter((d) => d.scope === 'profil').map((d) => d.key);
+  }
+
+  /**
+   * La valeur d'un paramètre pour un profil : la sienne s'il l'a réglée (portée `profil`), sinon celle du site.
+   * `valeurDuSite` garde la valeur commune, pour la montrer à côté.
+   */
+  effectivePourProfil(state, key, userId) {
+    const site = this.effective(state, key);
+    const row = site.scope === 'profil' && userId ? state.profileParameters?.[idDeProfil(userId, key)] : null;
+    if (!row) return { ...site, valeurDuSite: site.value, profil: null };
+    return { ...site, value: row.value, origin: 'profil', valeurDuSite: site.value, profil: { revision: row.revision, updatedAt: row.updatedAt } };
+  }
+
+  /** Écrit la valeur propre d'un profil (paramètre de portée `profil`) ; `null` : revenir à la valeur du site. */
+  writeProfil(tx, userId, key, value, { expectedRevision }) {
+    const def = this.definition(key);
+    if (def.scope !== 'profil') fail('FORBIDDEN_BY_RULE', 'Ce paramètre est commun à tout le site : il ne se règle pas par profil.', { key });
+    const id = idDeProfil(userId, key);
+    const current = tx.draft.profileParameters?.[id] ?? null;
+    if ((current?.revision ?? 0) !== expectedRevision) fail('STALE_VERSION', 'Cette préférence a été modifiée entre-temps.', { key, expectedRevision, currentRevision: current?.revision ?? 0 });
+    if (value === null) {
+      if (!current) {
+        tx.unchanged = true;
+        return this.effectivePourProfil(tx.draft, key, userId);
+      }
+      delete tx.draft.profileParameters[id];
+      tx.updated.push({ kind: 'profileParameter', id });
+      return this.effectivePourProfil(tx.draft, key, userId);
+    }
+    this.validate(tx.draft, key, value);
+    // `userId` : la ligne vit dans la partition du profil, chargée avec ses propres données.
+    tx.draft.profileParameters[id] = { id, userId, key, value, revision: (current?.revision ?? 0) + 1, updatedAt: tx.now };
+    tx.updated.push({ kind: 'profileParameter', id });
+    return this.effectivePourProfil(tx.draft, key, userId);
   }
 
   effectiveList(state) {

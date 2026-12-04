@@ -26,4 +26,16 @@ export class NumberFormatsService {
       return null;
     }
   }
+
+  /**
+   * Les formats du site, sans les préférences du profil (GET /api/admin/formats) : ce que Réglages montre et règle.
+   * Rien n'est appliqué : le site garde les formats du profil.
+   */
+  async duSite(): Promise<FormatsResponse | null> {
+    try {
+      return await firstValueFrom(this.http.get<FormatsResponse>('/api/admin/formats'));
+    } catch {
+      return null;
+    }
+  }
 }
