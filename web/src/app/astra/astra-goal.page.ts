@@ -8,6 +8,7 @@ import { BpmPageContext, BpmRefresh, BpmState, bpmLoader } from '../bpm/ui';
 import { PageToolbar, type PageFocus } from '../shared/page-toolbar.component';
 import { AstraActions } from './astra-actions';
 import { FigureLabelPipe } from '../core/figure-labels';
+import { seuils } from '../core/seuils';
 
 interface Draft { savings: string; wealth: string; horizon: string; rate: string; inflation: string }
 
@@ -75,11 +76,14 @@ export class AstraGoalPage {
     };
     const savings = money(d.savings, s.savings), wealth = money(d.wealth, s.wealth);
     const horizon = num(d.horizon), rate = num(d.rate), inflation = num(d.inflation);
+    // Bornes et valeurs par défaut réglées dans Réglages (les mêmes que le serveur).
+    const b = seuils();
+    const dans = (x: number | null, { min, max }: { min: number; max: number }): x is number => x !== null && x >= min && x <= max;
     return {
       savings, wealth,
-      horizon: horizon !== null && horizon >= 1 && horizon <= 80 ? Math.round(horizon) : num(s.horizon) ?? 20,
-      rate: rate !== null && rate >= -50 && rate <= 50 ? rate : num(s.rate),
-      inflation: inflation !== null && inflation >= -20 && inflation <= 50 ? inflation : num(s.inflation) ?? 2,
+      horizon: dans(horizon, b.borneHorizon) ? Math.round(horizon) : num(s.horizon) ?? b.defautHorizon,
+      rate: dans(rate, b.borneRendement) ? rate : num(s.rate),
+      inflation: dans(inflation, b.borneInflation) ? inflation : num(s.inflation) ?? b.defautInflation,
       invalid: savings.invalid || wealth.invalid || (d.horizon.trim() !== '' && horizon === null) || (d.rate.trim() !== '' && rate === null),
     };
   });

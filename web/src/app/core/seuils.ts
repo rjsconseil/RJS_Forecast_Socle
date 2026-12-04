@@ -11,6 +11,15 @@ export interface Seuils {
   horizonObjectifs: number;
   retardEcart: number;
   epargneAtteinte: number;
+  /** Bornes de saisie des hypothèses (Réglages › Paramètres du site › Bornes de saisie) : `{ min, max }`. */
+  borneRendement: { min: number; max: number };
+  borneInflation: { min: number; max: number };
+  borneHorizon: { min: number; max: number };
+  defautHorizon: number;
+  defautInflation: number;
+  reportCycles: number;
+  horizonEngage: number;
+  fenetreCalendrier: number;
   /** Couleurs des signaux réglées (« #rrggbb ») ; vide : couleur d'origine du thème. */
   couleurs: CouleursDesSignaux;
   /** Couleurs des niveaux des jauges, des sections et du calendrier, de la même façon. */
@@ -139,6 +148,14 @@ export const SEUILS_ORIGINE: Seuils = Object.freeze({
   horizonObjectifs: 365,
   retardEcart: 25,
   epargneAtteinte: 100,
+  borneRendement: Object.freeze({ min: -50, max: 50 }),
+  borneInflation: Object.freeze({ min: -20, max: 50 }),
+  borneHorizon: Object.freeze({ min: 1, max: 80 }),
+  defautHorizon: 20,
+  defautInflation: 2,
+  reportCycles: 24,
+  horizonEngage: 365,
+  fenetreCalendrier: 400,
   couleurs: Object.freeze({ succes: '', attention: '', danger: '' }),
   couleursJauges: Object.freeze({ bas: '', moyen: '', haut: '', proche: '', depasse: '' }),
   couleursSections: Object.freeze({ quotidien: '', projets: '', budget: '', patrimoine: '', cycles: '' }),

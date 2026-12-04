@@ -1,4 +1,5 @@
 // Calendrier : constantes de la configuration et petits contrôles de forme, partagés par la validation et le moteur.
+import { seuilEnVigueur } from '../../socle/seuils.mjs';
 
 export const TONES = ['bleu', 'indigo', 'violet', 'cyan', 'sarcelle', 'vert', 'ambre', 'orange', 'rouge', 'rose', 'ardoise'];
 export const MARKERS = { debut: 'start', echeance: 'due', ponctuel: 'point' };
@@ -12,7 +13,8 @@ export const INDICATORS = {
   flux: { label: 'Flux', description: 'Montant des entrées et des sorties du jour.' },
   solde: { label: 'Solde', description: 'Entrées moins sorties du jour.' },
 };
-export const MAX_WINDOW_DAYS = 400;
+/** Fenêtre lue en une fois, en jours (Réglages › Bornes de saisie : 400 d'origine). */
+export const maxWindowDays = () => seuilEnVigueur('fenetreCalendrier');
 
 /**
  * Formats d'affichage d'un événement : une disposition et les champs montrés, dans l'ordre. Trois formats sont

@@ -30,11 +30,12 @@ import { closingChecks } from './closing-checks.mjs';
 import { frDate, cents, sum, plural } from './format.mjs';
 import { objectsWith, positions } from '../../socle/indexes.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
+import { seuilEnVigueur } from '../../socle/seuils.mjs';
 
 export const LOCK_PARAMETER = 'bpm.verrouCycleSuivant';
 const RESULT = 'bpm.resultatPeriode';
-/** Un point se reporte au plus deux ans après le cycle qui se clôture. */
-const DEFER_HORIZON = 24;
+/** Un point se reporte au plus sur les N cycles suivants (Réglages › Bornes de saisie : 24 d'origine, deux ans). */
+const deferHorizon = () => seuilEnVigueur('reportCycles');
 const days = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
 /** Jour local d'un horodatage. */
 const dayOf = (iso) => (iso ? new Date(iso).toLocaleDateString('sv-SE') : null);
@@ -280,7 +281,7 @@ export function createClosing(socle, h, reads, bilans) {
     // Cycles où un point peut se revoir : ceux qui ne sont pas encore terminés. Quand plusieurs cycles terminés
     // attendent leur clôture, le cycle suivant est lui-même en clôture (ses points sont figés) : rien n'y entre.
     const first = Math.max(period.index + 1, cs.current.index);
-    const targets = Array.from({ length: DEFER_HORIZON }, (_, i) => periodByIndex(first + i, cycle.anchorDay)).map((p) => ({ key: p.key, label: p.label, start: p.start }));
+    const targets = Array.from({ length: deferHorizon() }, (_, i) => periodByIndex(first + i, cycle.anchorDay)).map((p) => ({ key: p.key, label: p.label, start: p.start }));
     const b = { state, userId, comp, cycle, cs };
     // Les décisions de clôture (reports) ne valent qu'une fois le cycle terminé.
     const plan = phase === 'to_close' ? planOf(cycle, period.key, next.key) : { defer: {} };

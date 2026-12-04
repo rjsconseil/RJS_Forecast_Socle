@@ -9,6 +9,7 @@ import { projectFundingSource } from '../budget/api.mjs';
 import { cents, sum } from './format.mjs';
 import { RESULT, queryMoney } from './reads-shared.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
+import { seuilEnVigueur } from '../../socle/seuils.mjs';
 
 /** `h` : outils du module BPM ; `kit` : contexte commun des lectures (reads.mjs). */
 export function createOutlookReads(socle, h, kit) {
@@ -216,9 +217,9 @@ export function createOutlookReads(socle, h, kit) {
     const v = visionOf(b.state, b.comp);
     const horizon = Number(q.horizon);
     const horizonYears = q.horizon !== undefined && q.horizon !== '' && Number.isFinite(horizon)
-      ? Math.min(Math.max(Math.round(horizon), 1), 80) : v.horizonYears;
-    const ratePct = q.rate !== undefined && q.rate !== '' ? percent('rate', q.rate, { min: -50, max: 50 }) : v.annualReturnPct;
-    const inflationPct = q.inflation !== undefined && q.inflation !== '' ? percent('inflation', q.inflation, { min: -20, max: 50 }) : v.inflationPct;
+      ? Math.min(Math.max(Math.round(horizon), seuilEnVigueur('borneHorizon').min), seuilEnVigueur('borneHorizon').max) : v.horizonYears;
+    const ratePct = q.rate !== undefined && q.rate !== '' ? percent('rate', q.rate, seuilEnVigueur('borneRendement')) : v.annualReturnPct;
+    const inflationPct = q.inflation !== undefined && q.inflation !== '' ? percent('inflation', q.inflation, seuilEnVigueur('borneInflation')) : v.inflationPct;
     if (q.basis === 'savings-goal') return savingsProjection(b, v, { horizonYears, ratePct, inflationPct });
     const stock = metrics.evaluate(h.metricContext(b.state, b.userId, {}), 'bpm.patrimoineDisponible');
     let contributionCents = v.contributionCents;

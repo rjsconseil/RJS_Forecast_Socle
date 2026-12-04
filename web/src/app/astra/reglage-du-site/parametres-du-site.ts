@@ -33,6 +33,8 @@ export const PARAMETRES_DU_SITE: { famille: string; keys: string[]; colonne: 1 |
   // Seuils et règles, répartis sur les deux colonnes pour les garder à hauteur égale.
   { famille: 'Seuils et règles', keys: ['seuil.jauges', 'seuil.epargne.atteinte', 'seuil.meteo.orage'], colonne: 1 },
   { famille: 'Horizons et retards', keys: ['seuil.horizon.previsions', 'seuil.horizon.objectifs', 'seuil.retard.ecart'], colonne: 2 },
+  { famille: 'Bornes de saisie', keys: ['borne.rendement', 'borne.inflation', 'borne.horizon', 'defaut.projection.horizon', 'defaut.projection.inflation'], colonne: 1 },
+  { famille: 'Horizons du calcul', keys: ['seuil.report.cycles', 'seuil.horizon.engage', 'seuil.calendrier.fenetre'], colonne: 2 },
   { famille: 'Couleurs des signaux et des jauges', keys: ['couleur.signaux', 'couleur.jauges'], colonne: 1 },
   { famille: 'Couleurs des sections et du calendrier', keys: ['couleur.sections', 'couleur.calendrier'], colonne: 2 },
   { famille: 'Palette du site', keys: [PALETTE_PARAMETER], colonne: 1 },
@@ -67,7 +69,8 @@ export function genreDuReglage(key: string): string {
   if (key === PALETTE_PARAMETER) return 'palette';
   if (key === 'seuil.jauges') return 'jauges';
   if (key.startsWith('couleur.')) return 'couleurs';
-  if (key.startsWith('seuil.')) return 'entier';
+  if (key.startsWith('borne.')) return 'bornes';
+  if (key.startsWith('seuil.') || key.startsWith('defaut.')) return 'entier';
   return key;
 }
 
@@ -245,10 +248,23 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                   </div>
                   <small class="muted">Valeur d’origine : {{ p.defaultValue }} {{ p.unit }}</small>
                 }
+                @case ('bornes') {
+                  @let b = $any(draft()[key]);
+                  <div class="astra-param-line">
+                    <label [for]="'borne-min-' + key">De</label>
+                    <span class="astra-param-nombre"><input [id]="'borne-min-' + key" type="number" step="1" [value]="b.min" (input)="setField(key, 'min', +$any($event.target).value)" /> {{ p.unit }}</span>
+                  </div>
+                  <div class="astra-param-line">
+                    <label [for]="'borne-max-' + key">À</label>
+                    <span class="astra-param-nombre"><input [id]="'borne-max-' + key" type="number" step="1" [value]="b.max" (input)="setField(key, 'max', +$any($event.target).value)" /> {{ p.unit }}</span>
+                  </div>
+                  @if (!(b.min < b.max)) { <p class="astra-calcul-error" role="alert">Le minimum doit être inférieur au maximum.</p> }
+                  <small class="muted">D’origine : de {{ $any(p.defaultValue).min }} à {{ $any(p.defaultValue).max }} {{ p.unit }}</small>
+                }
                 @case ('entier') {
                   <div class="astra-param-line">
                     <label [for]="'seuil-' + key">Valeur</label>
-                    <span class="astra-param-nombre"><input [id]="'seuil-' + key" type="number" step="1" [attr.min]="p.min" [attr.max]="p.max" [value]="draft()[key]" (input)="setValue(key, +$any($event.target).value)" /> {{ p.unit }}</span>
+                    <span class="astra-param-nombre"><input [id]="'seuil-' + key" type="number" [attr.step]="p.type === 'number' ? 'any' : 1" [attr.min]="p.min" [attr.max]="p.max" [value]="draft()[key]" (input)="setValue(key, +$any($event.target).value)" /> {{ p.unit }}</span>
                   </div>
                   @if (p.min !== null && p.min !== undefined) { <small class="muted">De {{ p.min }} à {{ p.max }} {{ p.unit }} · valeur d’origine {{ p.defaultValue }} {{ p.unit }}</small> }
                 }
@@ -398,7 +414,7 @@ export class ParametresDuSiteSettings implements OnInit {
     try {
       await work();
       // Les seuils servent à tout le site : on les relit aussitôt (couleur des jauges, épargne atteinte…).
-      if (key.startsWith('seuil.') || key.startsWith('couleur.')) await this.seuils.load();
+      if (key.startsWith('seuil.') || key.startsWith('couleur.') || key.startsWith('borne.') || key.startsWith('defaut.')) await this.seuils.load();
       this.saved.emit();
     } catch (e) {
       this.info.set(null);

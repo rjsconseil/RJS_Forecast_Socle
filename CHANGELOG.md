@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : bornes de saisie et horizons réglables — 4 décembre 2026
+
+- Nouvelles familles dans Réglages › Paramètres du site : « Bornes de saisie » (rendement annuel −50 à 50 %, inflation −20 à 50 %, horizon de projection 1 à 80 ans, horizon et inflation proposés par défaut) et « Horizons du calcul » (report d'un point de clôture sur 24 cycles, engagé d'une récurrence sans fin sur 365 jours, fenêtre du calendrier de 400 jours). Valeurs d'origine inchangées.
+- Le serveur (hypothèses du patrimoine, perspectives, clôture, financement des projets, calendrier) et le site (objectifs, Astra) lisent les mêmes bornes, via `seuilEnVigueur(…)` (table vivante alignée à chaque lecture) et `seuils()`.
+- Garde-fou `npm run controle:seuils` (plafond 0), joué aussi dans les tests de l'API : une borne chiffrée écrite en dur dans `percent(…)` ou `integer(…)` fait échouer la CI, sauf une « limite de structure » commentée (jour d'ancrage 1 à 28, périodes de l'objectif d'excédent).
+
 ## Grand noyau (socle) : règles des agrégats réglables dans Réglages — 4 décembre 2026
 
 - Les 41 agrégats du serveur (sommes sur des lignes de budget, des dépassements, des projets, des cycles…) ne sont plus des règles du code : chacun a une **formule par ligne**, additionnée sur toutes les lignes lues, réglable dans Réglages › Calculs de base (paramètre `calcul.<clé>`), avec aperçu sur une ligne d'exemple, historique et retour à l'origine.
