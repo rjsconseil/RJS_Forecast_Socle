@@ -3,6 +3,10 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : style « Automatique » et limites de structure dans Réglages — 4 décembre 2026
+
+- Style de l'interface « Automatique (clair ou sombre selon l'appareil) » : le site prend le sombre éditorial quand l'appareil est en mode sombre, sinon le classique, et suit la bascule sans recharger. Réglable pour tout le site (Paramètres du site), par profil (Mon compte) et dans le menu d'apparence.
+- Les deux limites de structure gardées dans le code (jour d'ancrage d'un cycle de 1 à 28, 1 à 600 périodes pour un objectif de surplus) ont une seule source (`LIMITES_DE_STRUCTURE`, `api/src/socle/seuils.mjs`), lue par les contrôles de saisie, et s'affichent en lecture seule dans Réglages › Paramètres du site, avec leur raison.
 ## Grand noyau (socle) : une famille de droits par application autonome — 4 décembre 2026
 
 - Chaque application autonome déclarée a sa famille de droits (`aa.<appli>`, « Application Mon budget »…) : ses paramètres, listes et calculs (`aa.<appli>.*`, `liste.aa.<appli>.*`, `calcul.aa.<appli>.*`) se voient ou se règlent à part, dans Réglages › Droits.

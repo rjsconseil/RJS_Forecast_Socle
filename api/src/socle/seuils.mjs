@@ -119,6 +119,24 @@ export const SEUIL_PARAMETERS = [
     description: 'Toutes les autres couleurs des écrans (fonds, filets, textes, ombres), rangées par famille : chacune se change ici pour tout le site. Une couleur non changée garde sa valeur d’origine.' },
 ];
 
+/**
+ * Limites de structure : bornes gardées dans le code (décision du 4 décembre 2026), parce qu'elles tiennent à la forme
+ * des données et non à un choix de gestion. Elles ne se règlent pas ; Réglages les montre en lecture seule.
+ */
+export const LIMITES_DE_STRUCTURE = Object.freeze([
+  Object.freeze({ cle: 'cycle.jourDAncrage', label: 'Jour d’ancrage d’un cycle', min: 1, max: 28, unit: 'jour du mois',
+    raison: 'Un jour qui existe dans tous les mois, février compris : chaque cycle commence à la même date.' }),
+  Object.freeze({ cle: 'objectif.periodesSurplus', label: 'Périodes d’un objectif de surplus', min: 1, max: 600, unit: 'périodes',
+    raison: 'Cinquante ans de cycles mensuels au plus : au-delà, un objectif ne se suit plus période par période.' }),
+]);
+
+/** Une limite de structure, d'après sa clé. */
+export function limiteDeStructure(cle) {
+  const l = LIMITES_DE_STRUCTURE.find((x) => x.cle === cle);
+  if (!l) throw new Error(`Limite de structure inconnue : ${cle}`);
+  return l;
+}
+
 export function registerSeuils(parameters) {
   for (const { field, ...def } of SEUIL_PARAMETERS) parameters.register({ group: 'Seuils et règles', ...def, module: 'administration' });
   reinitialiserSeuils();
@@ -137,6 +155,7 @@ export function seuilsOf(parameters, state) {
   return {
     seuils: Object.fromEntries(rows.map(({ field, p }) => [field, p.value])),
     parameters: rows.map(({ field, p }) => ({ key: p.key, field, label: p.label, description: p.description, unit: p.unit ?? null, value: p.value, defaultValue: p.defaultValue, revision: p.revision, origin: p.origin })),
+    limites: LIMITES_DE_STRUCTURE,
   };
 }
 

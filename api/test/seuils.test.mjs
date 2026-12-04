@@ -136,3 +136,20 @@ test('bornes de saisie : rendement, inflation et horizon réglés pour tout le s
   assert.deepEqual({ ...DEFAULT_PROJECTION }.horizonYears, 7);
   assert.equal(DEFAULT_PROJECTION.inflationPct, 2);
 });
+
+test('limites de structure : gardées dans le code, appliquées aux saisies et montrées avec les seuils', async () => {
+  const { LIMITES_DE_STRUCTURE, limiteDeStructure } = await import('../src/socle/seuils.mjs');
+  const { cycleFields } = await import('../src/modules/cycle/cycle-policy.mjs');
+  assert.deepEqual(LIMITES_DE_STRUCTURE.map((l) => [l.cle, l.min, l.max]), [['cycle.jourDAncrage', 1, 28], ['objectif.periodesSurplus', 1, 600]]);
+  assert.throws(() => limiteDeStructure('inconnue'), /Limite de structure inconnue/);
+  assert.equal(cycleFields({ anchorDay: 28, startDate: '2026-01-28' }).anchorDay, 28);
+  assert.throws(() => cycleFields({ anchorDay: 29, startDate: '2026-01-29' }), /anchorDay/);
+  const { socle } = await makeSocle();
+  try {
+    const r = socle.modules.administration.seuils({});
+    assert.deepEqual(r.limites.map((l) => l.cle), ['cycle.jourDAncrage', 'objectif.periodesSurplus']);
+    assert.ok(r.limites.every((l) => l.label && l.raison && l.unit));
+  } finally {
+    await socle.close();
+  }
+});

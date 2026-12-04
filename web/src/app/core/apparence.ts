@@ -3,8 +3,20 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 /** Styles de l'interface réglables (paramètre `apparence.style` du grand noyau, portée profil). */
-export type StyleDInterface = 'classic' | 'editorial' | 'contraste';
-export const STYLES_D_INTERFACE: readonly StyleDInterface[] = ['classic', 'editorial', 'contraste'];
+export type StyleDInterface = 'classic' | 'editorial' | 'contraste' | 'auto';
+export const STYLES_D_INTERFACE: readonly StyleDInterface[] = ['classic', 'editorial', 'contraste', 'auto'];
+
+/** Style réellement appliqué : « Automatique » suit l'appareil (sombre éditorial s'il est en mode sombre, sinon classique). */
+export const styleApplique = (style: StyleDInterface, appareilSombre: boolean): Exclude<StyleDInterface, 'auto'> =>
+  style === 'auto' ? (appareilSombre ? 'editorial' : 'classic') : style;
+
+/** Vrai quand l'appareil est réglé en mode sombre ; suit ses changements (un signal relu à chaque bascule). */
+export function appareilEnModeSombre(): () => boolean {
+  const mq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const sombre = signal(mq?.matches ?? false);
+  mq?.addEventListener?.('change', (e) => sombre.set(e.matches));
+  return sombre.asReadonly();
+}
 
 /** L'apparence du site lue au démarrage (GET /api/reglages/apparence) : celle du profil connecté, sinon celle du site. */
 export interface Apparence {
@@ -20,7 +32,7 @@ export function adresseDAccueil(accueil: string | null | undefined): string | nu
 }
 
 /**
- * Apparence du site : style de l'interface (classique, sombre éditorial, contrasté) et page d'accueil. Réglée pour
+ * Apparence du site : style de l'interface (classique, sombre éditorial, contrasté, automatique) et page d'accueil. Réglée pour
  * tout le site dans Réglages › Paramètres du site, et par chaque profil dans Mon compte › Mes préférences. Sans
  * réponse du serveur, l'apparence d'origine reste en place (style classique, accueil par défaut).
  */

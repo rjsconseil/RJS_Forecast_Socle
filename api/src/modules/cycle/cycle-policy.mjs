@@ -3,15 +3,18 @@
 import { fail } from '../../socle/errors.mjs';
 import { date, integer } from '../../socle/validation.mjs';
 import { today } from './periods.mjs';
+import { limiteDeStructure } from '../../socle/seuils.mjs';
+
+const ANCRAGE = limiteDeStructure('cycle.jourDAncrage');
 
 export function cycleFields(
   { anchorDay, startDate },
   startField = 'cycleStartDate',
 ) {
-  // limite de structure : un jour d'ancrage existe dans tous les mois.
+  // Limite de structure (montrée dans Réglages) : un jour d'ancrage existe dans tous les mois.
   const day = integer('anchorDay', anchorDay, {
-    min: 1,
-    max: 28,
+    min: ANCRAGE.min,
+    max: ANCRAGE.max,
     nullable: true,
   });
   const start = date(startField, startDate);

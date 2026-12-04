@@ -138,7 +138,12 @@ export function appliquerCouleurs(s: Partial<Seuils> | null | undefined, doc: Do
 export interface SeuilsResponse {
   seuils: Seuils;
   parameters: { key: string; field: keyof Seuils; label: string; description: string | null; unit: string | null; value: unknown; defaultValue: unknown; revision: number; origin: string }[];
+  /** Limites de structure : bornes gardées dans le code, montrées en lecture seule dans Réglages. */
+  limites?: LimiteDeStructure[];
 }
+
+/** Une borne qui tient à la forme des données (jour d'ancrage d'un cycle…) : elle ne se règle pas. */
+export interface LimiteDeStructure { cle: string; label: string; min: number; max: number; unit: string; raison: string }
 
 /** Valeurs d'origine, en place tant que le serveur n'a pas répondu. */
 export const SEUILS_ORIGINE: Seuils = Object.freeze({

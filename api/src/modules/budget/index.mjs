@@ -18,6 +18,10 @@ import { operationCommands } from './operations.mjs';
 import { recurrenceCommands } from './recurrence-commands.mjs';
 import { structureCommands } from './structure.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
+import { limiteDeStructure } from '../../socle/seuils.mjs';
+
+/** Limite de structure (montrée dans Réglages) : nombre de périodes d'un objectif de surplus. */
+const PERIODES_SURPLUS = limiteDeStructure('objectif.periodesSurplus');
 export { DIRECTIONS };
 const LIFE_BUDGET_NAME = 'Projet de vie';
 
@@ -222,7 +226,7 @@ export default {
       if ('surplus' in input) {
         const sp = input.surplus;
         // limite de structure (nombre de périodes de l'objectif d'excédent) : pas un réglage métier.
-        v.surplus = sp === null ? null : { targetCents: money('surplus.target', sp?.target, { positive: true }), periods: integer('surplus.periods', sp?.periods, { min: 1, max: 600 }), startKey: /^\d{4}-(0[1-9]|1[0-2])$/.test(sp?.startKey ?? '') ? sp.startKey : fail('VALIDATION', 'Période de départ AAAA-MM attendue.', { field: 'surplus.startKey' }) };
+        v.surplus = sp === null ? null : { targetCents: money('surplus.target', sp?.target, { positive: true }), periods: integer('surplus.periods', sp?.periods, { min: PERIODES_SURPLUS.min, max: PERIODES_SURPLUS.max }), startKey: /^\d{4}-(0[1-9]|1[0-2])$/.test(sp?.startKey ?? '') ? sp.startKey : fail('VALIDATION', 'Période de départ AAAA-MM attendue.', { field: 'surplus.startKey' }) };
       }
         om.update(tx, b, { objectives: v });
       },

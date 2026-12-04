@@ -4,11 +4,12 @@
 import { fail } from './errors.mjs';
 import { LISTES_SYSTEME } from './listes-systeme.mjs';
 
-/** Styles de l'interface : classique (clair), sombre éditorial, contrasté (textes et traits renforcés). */
+/** Styles de l'interface : classique (clair), sombre éditorial, contrasté (textes et traits renforcés), automatique (suit l'appareil). */
 export const STYLES = [
   { value: 'classic', label: 'Classique (clair)' },
   { value: 'editorial', label: 'Sombre éditorial' },
   { value: 'contraste', label: 'Contrasté (textes et traits renforcés)' },
+  { value: 'auto', label: 'Automatique (clair ou sombre selon l’appareil)' },
 ];
 
 /** Pages d'accueil possibles : les onglets de BPM-Astra qui ont une adresse fixe (liste système navigation.onglets). */
@@ -22,7 +23,7 @@ const choixValide = (choix, quoi) => (v) => {
 
 export const APPARENCE_PARAMETERS = [
   { key: 'apparence.style', field: 'style', type: 'text', default: 'classic', choix: STYLES,
-    label: 'Style de l’interface', description: 'Classique (clair), sombre éditorial, ou contrasté (textes et traits renforcés pour une meilleure lisibilité).',
+    label: 'Style de l’interface', description: 'Classique (clair), sombre éditorial, contrasté (textes et traits renforcés pour une meilleure lisibilité), ou automatique : clair ou sombre selon le réglage de l’appareil.',
     validate: choixValide(STYLES, 'Style de l’interface') },
   { key: 'apparence.accueil', field: 'accueil', type: 'text', default: 'accueil', choix: ACCUEILS,
     label: 'Page d’accueil', description: 'La page de BPM-Astra ouverte à l’arrivée sur le site (adresse racine).',
