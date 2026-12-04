@@ -22,6 +22,7 @@ export { inRegime, isValidatedCharge, isValidatedRefund, isValidatedMove, projec
 import { countsInCycle, drawsOnPatrimoine, projectAccountingDate, projectFundingSource } from '../budget/api.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
+import { texteDuSite } from '../../socle/textes.mjs';
 
 const compositionOf = (state, userId) => Object.values(state.bpmCompositions ?? {}).find((c) => c.userId === userId) ?? null;
 const cycleOf = (state, compositionId) => Object.values(state.cycleLinks ?? {}).find((c) => c.bpmCompositionId === compositionId) ?? null;
@@ -152,30 +153,30 @@ export function cycleChecks(state, b, fig = projectBudget(state, b)) {
 export function lifeChecks(state, fig, { toCloseCount = 0, now = today() } = {}) {
   const out = [];
   const life = fig.life;
-  if (!fig.regime) return [{ code: 'cycle', level: 'warning', taskId: null, message: 'Cycle budgétaire à configurer : le budget de vie n’a pas encore de ressources de cycle.' }];
+  if (!fig.regime) return [{ code: 'cycle', level: 'warning', taskId: null, message: texteDuSite('message.controle.cycle.aConfigurer') }];
   out.push(
     toCloseCount
-      ? { code: 'cycle', level: 'warning', taskId: null, message: `${toCloseCount} période${toCloseCount > 1 ? 's' : ''} terminée${toCloseCount > 1 ? 's' : ''} à clôturer avant de lire le résultat du cycle.` }
-      : { code: 'cycle', level: 'ok', taskId: null, message: `Toutes les périodes terminées sont clôturées ; cycle en cours : ${life.period.label}.` },
+      ? { code: 'cycle', level: 'warning', taskId: null, message: texteDuSite('message.controle.cycle.aCloturer', { periodes: toCloseCount > 1 ? `${toCloseCount} périodes terminées` : `${toCloseCount} période terminée` }) }
+      : { code: 'cycle', level: 'ok', taskId: null, message: texteDuSite('message.controle.cycle.enCours', { cycle: life.period.label }) },
   );
   out.push(
     fig.deficit
-      ? { code: 'expected', level: 'warning', taskId: null, message: `Solde attendu négatif (${fmt(life.expectedCents)}) : les charges prévues dépassent les entrées du cycle.` }
-      : { code: 'expected', level: 'ok', taskId: null, message: `Solde attendu du cycle : ${fmt(life.expectedCents ?? 0)}.` },
+      ? { code: 'expected', level: 'warning', taskId: null, message: texteDuSite('message.controle.solde.negatif', { solde: fmt(life.expectedCents) }) }
+      : { code: 'expected', level: 'ok', taskId: null, message: texteDuSite('message.controle.solde.attendu', { solde: fmt(life.expectedCents ?? 0) }) },
   );
   const unfunded = life.children.filter((c) => !c.regime);
   out.push(
     unfunded.length
-      ? { code: 'shares', level: 'info', taskId: null, message: `${unfunded.length} projet${unfunded.length > 1 ? 's' : ''} rattaché${unfunded.length > 1 ? 's' : ''} sans enveloppe : ${unfunded.map((c) => `« ${c.name} »`).join(', ')}.` }
-      : { code: 'shares', level: 'ok', taskId: null, message: `Enveloppes attribuées à ses ${life.fundedCount} projet${life.fundedCount > 1 ? 's' : ''} : ${fmt(fig.sharesCents)}.` },
+      ? { code: 'shares', level: 'info', taskId: null, message: texteDuSite('message.controle.enveloppes.sans', { projets: unfunded.length > 1 ? `${unfunded.length} projets rattachés` : '1 projet rattaché', noms: unfunded.map((c) => `« ${c.name} »`).join(', ') }) }
+      : { code: 'shares', level: 'ok', taskId: null, message: texteDuSite('message.controle.enveloppes.attribuees', { projets: life.fundedCount > 1 ? `${life.fundedCount} projets` : `${life.fundedCount} projet`, montant: fmt(fig.sharesCents) }) },
   );
-  if (fig.pendingOverrun) out.push({ code: 'overrun-pending', level: 'warning', taskId: null, message: `Dépassement de ${fmt(fig.pendingOverrun.amountCents)} à décider pour « ${state.budgets[fig.pendingOverrun.budgetId]?.name ?? ''} ».` });
+  if (fig.pendingOverrun) out.push({ code: 'overrun-pending', level: 'warning', taskId: null, message: texteDuSite('message.controle.depassement.aDecider', { montant: fmt(fig.pendingOverrun.amountCents), projet: state.budgets[fig.pendingOverrun.budgetId]?.name ?? '' }) });
   const billable = Object.values(state.projectOverruns ?? {}).filter((x) => x.status === 'approved' && life.children.some((c) => c.budgetId === x.budgetId) && (!x.billingDate || x.billingDate <= now));
-  if (billable.length) out.push({ code: 'overrun-billable', level: 'warning', taskId: null, message: `${fmt(sum(billable, (x) => x.amountCents))} de dépassements autorisés à facturer au budget de vie.` });
+  if (billable.length) out.push({ code: 'overrun-billable', level: 'warning', taskId: null, message: texteDuSite('message.controle.depassement.aFacturer', { montant: fmt(sum(billable, (x) => x.amountCents)) }) });
   for (const c of life.children.filter((x) => x.regime && x.paidCents > x.ceilingCents)) {
-    out.push({ code: 'task-paid', level: 'warning', taskId: null, message: `« ${c.name} » : réglé ${fmt(c.paidCents)}, au-delà de son enveloppe (${fmt(c.ceilingCents)}).` });
+    out.push({ code: 'task-paid', level: 'warning', taskId: null, message: texteDuSite('message.controle.enveloppe.depassee', { projet: c.name, regle: fmt(c.paidCents), enveloppe: fmt(c.ceilingCents) }) });
   }
-  if (fig.pendingRequestsCents) out.push({ code: 'requests', level: 'info', taskId: null, message: `${fmt(fig.pendingRequestsCents)} de demandes de montant de tâches attendent l’autorisation du budget de vie.` });
+  if (fig.pendingRequestsCents) out.push({ code: 'requests', level: 'info', taskId: null, message: texteDuSite('message.controle.demandes.attente', { montant: fmt(fig.pendingRequestsCents) }) });
   return out;
 }
 
