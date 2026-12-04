@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Api, toApiError } from '../../core/api.service';
 import { EffectiveParameter } from '../../core/models';
 import { FigureLabelPipe } from '../../core/figure-labels';
+import { PercentPipe } from '../../core/format';
 import { paletteDe, SeuilsService } from '../../core/seuils';
 import { CouleurDePalette, PALETTE_DU_SITE } from '../../core/palette';
 
@@ -114,7 +115,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
 @Component({
   selector: 'astra-parametres-du-site',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FigureLabelPipe],
+  imports: [RouterLink, FigureLabelPipe, PercentPipe],
   template: `
     @if (intro()) {
     <section class="astra-reglage-intro" aria-labelledby="parametres-role">
@@ -183,7 +184,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 @case ('jauges') {
                   @let j = $any(draft()[key]);
                   <ul class="astra-postes" aria-label="Niveaux des jauges">
-                    <li class="astra-param-line astra-param-niveau" data-level="low"><span>Vert</span><small class="muted">en dessous de {{ j.mid }} %</small></li>
+                    <li class="astra-param-line astra-param-niveau" data-level="low"><span>Vert</span><small class="muted">en dessous de {{ j.mid | pct:0 }}</small></li>
                     @for (n of niveaux; track n.champ) {
                       <li class="astra-param-line astra-param-niveau" [attr.data-level]="n.couleur">
                         <label [for]="'jauge-' + n.champ">{{ n.libelle }}</label>

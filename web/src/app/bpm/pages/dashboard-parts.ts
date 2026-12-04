@@ -2,7 +2,7 @@ import { BpmAmount } from '../ui/amount';
 import { Component, computed, input } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { ApiError } from '../../core/api.service';
-import { cents, formatNumber, signedCents, dateEnClair } from '../../core/format';
+import { cents, percentText, signedCents, dateEnClair } from '../../core/format';
 
 // Éléments propres au tableau de bord et à ses sous-pages (solde, entrées).
 
@@ -219,7 +219,7 @@ export class BpmDashboardCap {
             <div class="wealth-cap-comparison">
               <div class="wealth-cap-position">
                 <span class="wealth-cap-mark" aria-hidden="true">⚑</span>
-                <span>{{ p.label }} % de l’objectif (stock enregistré)</span>
+                <span>{{ p.label }} de l’objectif (stock enregistré)</span>
               </div>
               <div class="wealth-cap-gap" [class.is-reached]="p.gap <= 0">
                 <span>{{ p.gap > 0 ? 'À constituer' : p.gap < 0 ? 'Au-delà de l’objectif' : 'Objectif atteint' }}</span>
@@ -293,6 +293,6 @@ export class BpmDashboardWealth {
     const target = this.objective();
     if (value === null || target === null) return null;
     const percent = target > 0 ? (value / target) * 100 : value >= 0 ? 100 : 0;
-    return { gap: target - value, label: formatNumber(percent, 1, 0) };
+    return { gap: target - value, label: percentText(percent, 1) };
   });
 }

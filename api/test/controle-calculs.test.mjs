@@ -104,6 +104,13 @@ test('dictionnaire des champs : chaque chiffre affiché tel quel a un nom et une
   assert.match(verify(sansSource).problems.join(' '), /source est introuvable : mystereCents/);
 });
 
+test('contrôle des calculs : aucun chiffre affiché sans format du site (« % » ou « € » écrit à la main)', () => {
+  const report = scan();
+  assert.equal(report.totaux.sansFormat, 0, report.ecrans.filter((e) => e.sansFormat).map((e) => e.fichier).join(', '));
+  const avecUn = { ...report, totaux: { ...report.totaux, sansFormat: 1 }, ecrans: [...report.ecrans, { fichier: 'web/x.html', sansFormat: 1, detailSansFormat: ['r.taux'] }] };
+  assert.match(verify(avecUn).problems.join(' '), /sans format du site.*web\/x\.html \(r\.taux\)/);
+});
+
 test('contrôle des noms : titres des chiffres par le pipe chiffre, noms d’origine du site à jour', async () => {
   const { releveTitres, verifier, plafond, cleDuTitre, nomsDOrigine, EXCEPTIONS } = await import('../../scripts/controle-noms.mjs');
   const releve = releveTitres();
