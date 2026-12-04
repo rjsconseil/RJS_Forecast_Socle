@@ -21,8 +21,8 @@ const tablesIn = (file) => {
   try {
     return {
       registry: { ...db.prepare("SELECT table_name, section FROM SY_tables WHERE collection = 'parameters'").get() },
-      names: db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%parameters'").all().map((r) => r.name).sort(),
-      rows: Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%parameters'").all()
+      names: db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('SY_parameters', 'REG_parameters')").all().map((r) => r.name).sort(),
+      rows: Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('SY_parameters', 'REG_parameters')").all()
         .map((r) => [r.name, db.prepare(`SELECT COUNT(*) AS n FROM "${r.name}"`).get().n])),
     };
   } finally {

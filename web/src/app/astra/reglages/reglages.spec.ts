@@ -151,7 +151,7 @@ async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
       provideRouter([]),
       { provide: Api, useValue: api },
       { provide: FigureLabels, useValue: { refresh: vi.fn(async () => undefined), of: (k: string) => NOMS_D_ORIGINE[k] ?? k } },
-      { provide: NumberFormatsService, useValue: { load: vi.fn(async () => null) } },
+      { provide: NumberFormatsService, useValue: { load: vi.fn(async () => null), duSite: vi.fn(async () => null) } },
       { provide: SeuilsService, useValue: seuilsService },
       { provide: ListesSystemeService, useValue: listesService },
       { provide: ActivatedRoute, useValue: { data: of({ reglage }), snapshot: { data: { reglage } } } },

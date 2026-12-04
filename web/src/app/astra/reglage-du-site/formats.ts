@@ -55,7 +55,7 @@ export const CHOICES: Record<keyof NumberFormats, readonly Choice[]> = {
       <h2 id="formats-role">Formats des chiffres</h2>
       <p>Comment tout le site écrit ses montants et ses pourcentages. Deux styles de montant : les tableaux et les saisies
         (centimes à l’origine), et les grandes cartes et les projections (euro arrondi à l’origine). Un réglage vaut pour
-        toutes les pages.</p>
+        toutes les pages. Chaque profil peut garder sa propre préférence dans Mon compte.</p>
     </section>
     }
 
@@ -107,7 +107,8 @@ export class FormatsSettings implements OnInit {
   protected readonly adjusted = computed(() => this.rows().some((r) => r.origin === 'administration'));
 
   async ngOnInit() {
-    const r = await this.service.load();
+    // Les valeurs du site (pas les préférences du profil de l'administrateur) : c'est elles que cette page règle.
+    const r = await this.service.duSite();
     if (!r) { this.error.set('Les formats n’ont pas pu être lus.'); return; }
     this.rows.set(r.parameters);
     this.saved.set({ ...r.formats });

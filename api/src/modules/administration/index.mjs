@@ -7,7 +7,7 @@ import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metri
 import '../../socle/calc/catalogue/index.mjs';
 import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../socle/calc/champs.mjs';
 import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
-import { formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
+import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
 import { registerSeuils, seuilsOf } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
@@ -15,6 +15,16 @@ import { droitsEffectifs, FAMILLES_REGLAGES, familleDuParametre, NIVEAUX_REGLAGE
 import { authorOf, createSnapshot, deleteSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList } from './reglages.mjs';
 
 /** Une valeur jamais administrée est en révision 0 : 0 est donc une version attendue valide. */
+/** Le profil de la requête : une préférence se règle toujours pour un profil choisi. */
+function profilDe(ctx) {
+  if (!ctx?.userId) fail('FORBIDDEN_BY_RULE', 'Choisissez d’abord votre profil : les préférences sont propres à chaque profil.');
+  return ctx.userId;
+}
+
+/** Ce que Mon compte montre d'une préférence : sa valeur pour le profil, celle du site, et de quoi l'écrire. */
+const vuePreference = (p) => ({ key: p.key, label: p.label, description: p.description, group: p.group, type: p.type, min: p.min, max: p.max,
+  choix: choixDuFormat(p.key), value: p.value, valeurDuSite: p.valeurDuSite, propre: p.profil !== null, revision: p.profil?.revision ?? 0, updatedAt: p.profil?.updatedAt ?? null });
+
 function parameterRevisionOf(input) {
   const r = input?.expectedRevision;
   if (!Number.isInteger(r) || r < 0) fail('VALIDATION', 'La version attendue (expectedRevision) est requise.', { field: 'expectedRevision' });
@@ -299,6 +309,23 @@ export default {
 
       /** Formats des chiffres pour tout le site (Réglage du site › Formats). Lecture ouverte : le site les lit au démarrage. */
       formats: (ctx) => formatsOf(parameters, socle.stateOf(ctx)),
+      /** Formats lus par le site : ceux du profil connecté (ses préférences), sinon ceux du site. */
+      formatsDuProfil: (ctx) => formatsOf(parameters, socle.stateOf(ctx), ctx?.userId ?? null),
+
+      /** Préférences du profil : les paramètres de portée `profil`, avec la valeur du site et la sienne. */
+      preferences(ctx) {
+        const userId = profilDe(ctx);
+        const state = socle.stateOf(ctx);
+        return { preferences: parameters.parProfil().map((key) => vuePreference(parameters.effectivePourProfil(state, key, userId))) };
+      },
+      /** Règle (ou, avec `value: null`, rend au site) une préférence du profil connecté. */
+      async setPreference(ctx, key, input) {
+        const userId = profilDe(ctx);
+        parameters.definition(key);
+        return om.command('setProfileParameter', ctx, input, (tx) => ({
+          preference: vuePreference(parameters.writeProfil(tx, userId, key, input?.value ?? null, { expectedRevision: Number(input?.expectedRevision ?? 0) })),
+        }));
+      },
 
       /**
        * Nom affiché de chaque chiffre, pour toutes les pages du site (renommable dans Réglages › Calculs de base) :
@@ -377,7 +404,10 @@ export default {
       ['GET', '/api/reglages/listes', ({ ctx }) => s.listesSysteme(ctx)],
       ['GET', '/api/reglages/calculs', ({ ctx }) => s.calculsDuSite(ctx)],
       // Formats et noms des chiffres : lus au démarrage du site par tout profil connecté (pas seulement l'administration).
-      ['GET', '/api/reglages/formats', ({ ctx }) => s.formats(ctx)],
+      ['GET', '/api/reglages/formats', ({ ctx }) => s.formatsDuProfil(ctx)],
+      // Préférences du profil connecté (Mon compte) : ouvertes à tout profil, chacun ne règle que les siennes.
+      ['GET', '/api/reglages/preferences', ({ ctx }) => s.preferences(ctx)],
+      ['PUT', '/api/reglages/preferences/:key', ({ ctx, params, body }) => s.setPreference(ctx, params.key, body)],
       ['GET', '/api/reglages/noms-des-chiffres', ({ ctx }) => s.metricLabels(ctx)],
       ['GET', '/api/admin/metric-labels', ({ ctx }) => s.metricLabels(ctx)],
       ['GET', '/api/admin/metrics', ({ ctx }) => s.metricCatalog(ctx)],

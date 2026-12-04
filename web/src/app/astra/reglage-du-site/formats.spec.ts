@@ -20,7 +20,7 @@ describe('onglet Formats', () => {
   it('montre les réglages et repère un changement', async () => {
     TestBed.configureTestingModule({
       imports: [FormatsSettings],
-      providers: [{ provide: Api, useValue: {} }, { provide: NumberFormatsService, useValue: { load: vi.fn(async () => ({ formats: FORMATS_ORIGINE, parameters: rows })) } }],
+      providers: [{ provide: Api, useValue: {} }, { provide: NumberFormatsService, useValue: { duSite: vi.fn(async () => ({ formats: FORMATS_ORIGINE, parameters: rows })) } }],
     });
     const fixture = TestBed.createComponent(FormatsSettings);
     fixture.detectChanges();
@@ -53,7 +53,7 @@ describe('onglet Formats', () => {
   it('signale des formats illisibles', async () => {
     TestBed.configureTestingModule({
       imports: [FormatsSettings],
-      providers: [{ provide: Api, useValue: {} }, { provide: NumberFormatsService, useValue: { load: vi.fn(async () => null) } }],
+      providers: [{ provide: Api, useValue: {} }, { provide: NumberFormatsService, useValue: { duSite: vi.fn(async () => null) } }],
     });
     const fixture = TestBed.createComponent(FormatsSettings);
     fixture.detectChanges();

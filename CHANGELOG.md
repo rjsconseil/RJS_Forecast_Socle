@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : paramètres par profil — 4 décembre 2026
+
+Évolution en **mode socle**, dernière correction du rapport « pilotage par Réglages » v4.
+- **Portée « profil »** d'un paramètre (`scope: 'profil'`) : la valeur du site, que chaque profil peut remplacer pour
+  lui seul. Les valeurs propres sont rangées dans `REG_profile_parameters`, dans la partition du profil.
+- **Les 8 formats des chiffres** (décimales, séparateurs, dates, grands montants) deviennent réglables par profil :
+  Mon compte › Mes préférences d'affichage (`GET /api/reglages/preferences`, `PUT /api/reglages/preferences/:clé`,
+  `value: null` pour revenir au site). Le site lit les formats de son profil ; Réglages › Formats et le serveur gardent
+  ceux du site.
+
 ## Grand noyau (socle) : tous les chiffres affichés passent par le registre des calculs — 4 décembre 2026
 
 Évolution en **mode socle**, cinquième correction du rapport « pilotage par Réglages » v4 (plafonds à 0).
