@@ -20,7 +20,11 @@
           <div><dt>{{ 'champ.payeCents' | chiffre }}</dt><dd>{{ e.payeCents | cents }}</dd></div>
           <div><dt>{{ 'champ.aRecevoirCents' | chiffre }}</dt><dd>{{ e.aRecevoirCents | cents }}</dd></div>
           <div><dt>{{ 'champ.aPayerCents' | chiffre }}</dt><dd>{{ e.aPayerCents | cents }}</dd></div>
+          <div><dt>{{ 'aa.quotidien.resteAVivre' | chiffre }}</dt><dd>{{ d.resteCents === null ? '—' : (d.resteCents | cents) }}</dd></div>
         </dl>
+        @if (d.aVenir; as av) {
+          <p class="aa-intro">D’ici {{ d.jours }} jours : {{ av.nombre }} mouvement(s) à régler, {{ av.aRecevoirCents | cents }} à recevoir et {{ av.aPayerCents | cents }} à payer.</p>
+        }
         <p class="aa-note">Emploi du temps : à brancher (lecture du calendrier par le grand noyau).</p>
       } @else {
         <p class="aa-note">Aucun cycle configuré : l’entrée apparaîtra avec le premier cycle.</p>
