@@ -35,6 +35,7 @@
     "controle:listes": "node scripts/controle-listes.mjs",
     "controle:noms": "node scripts/controle-noms.mjs",
     "controle:pilotage": "node scripts/controle-pilotage.mjs",
+    "controle:seuils": "node scripts/controle-seuils.mjs",
     "vocabulaire": "node scripts/vocabulaire.mjs",
     "contrat": "node scripts/contrat-socle.mjs",
     "mode": "node scripts/mode-pr.mjs",

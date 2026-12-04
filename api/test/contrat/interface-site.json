@@ -944,16 +944,24 @@
     },
     "Seuils": {
       "type": [
+        "borneHorizon: { min: number; max: number; }",
+        "borneInflation: { min: number; max: number; }",
+        "borneRendement: { min: number; max: number; }",
         "couleurs: CouleursDesSignaux",
         "couleursCalendrier: CouleursDuCalendrier",
         "couleursJauges: CouleursDesJauges",
         "couleursPalette: Record<string, string>",
         "couleursSections: CouleursDesSections",
+        "defautHorizon: number",
+        "defautInflation: number",
         "epargneAtteinte: number",
+        "fenetreCalendrier: number",
+        "horizonEngage: number",
         "horizonObjectifs: number",
         "horizonPrevisions: number",
         "jauges: { mid: number; high: number; near: number; }",
         "meteoOrage: number",
+        "reportCycles: number",
         "retardEcart: number"
       ]
     },

@@ -8,7 +8,7 @@ import '../../socle/calc/catalogue/index.mjs';
 import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../socle/calc/champs.mjs';
 import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
-import { registerSeuils, seuilsOf } from '../../socle/seuils.mjs';
+import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
 import { droitsEffectifs, FAMILLES_REGLAGES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../socle/droits-reglages.mjs';
@@ -46,6 +46,7 @@ export default {
     registerFormats(parameters);
     socle.lecteurs.push((state) => synchroniserFormats(parameters, state));
     registerSeuils(parameters);
+    socle.lecteurs.push((state) => synchroniserSeuils(parameters, state));
     registerVocabulaire(parameters);
     // Listes système : tables vivantes remises à l'origine, puis alignées sur les réglages à chaque lecture de l'état.
     reinitialiserListes();

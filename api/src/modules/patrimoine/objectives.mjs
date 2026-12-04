@@ -11,10 +11,12 @@ import {
 import { CADENCES } from '../cycle/api.mjs';
 import { GOAL_TYPES, project } from './projection.mjs';
 import { calcul } from '../../socle/calc/catalogue/index.mjs';
+import { seuilEnVigueur } from '../../socle/seuils.mjs';
+// Horizon et inflation par défaut : réglés dans Réglages › Paramètres du site › Bornes de saisie (lus à chaque usage).
 export const DEFAULT_PROJECTION = {
-  horizonYears: 20,
+  get horizonYears() { return seuilEnVigueur('defautHorizon'); },
   annualReturnPct: null,
-  inflationPct: 2,
+  get inflationPct() { return seuilEnVigueur('defautInflation'); },
   inflationSource: 'Hypothèse par défaut modifiable',
   contributionCents: null,
   contributionCadence: 'monthly',
@@ -41,21 +43,14 @@ export function percent(
 function projectionFields(current, input = {}) {
   const v = { ...DEFAULT_PROJECTION, ...(current ?? {}) };
   if ('horizonYears' in input)
-    v.horizonYears = integer('horizonYears', input.horizonYears, {
-      min: 1,
-      max: 80,
-    });
+    v.horizonYears = integer('horizonYears', input.horizonYears, seuilEnVigueur('borneHorizon'));
   if ('annualReturnPct' in input)
     v.annualReturnPct = percent('annualReturnPct', input.annualReturnPct, {
-      min: -50,
-      max: 50,
+      ...seuilEnVigueur('borneRendement'),
       nullable: true,
     });
   if ('inflationPct' in input)
-    v.inflationPct = percent('inflationPct', input.inflationPct, {
-      min: -20,
-      max: 50,
-    });
+    v.inflationPct = percent('inflationPct', input.inflationPct, seuilEnVigueur('borneInflation'));
   if ('inflationSource' in input)
     v.inflationSource =
       text('inflationSource', input.inflationSource, { max: 200 }) ||

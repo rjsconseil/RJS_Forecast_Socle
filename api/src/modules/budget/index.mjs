@@ -221,6 +221,7 @@ export default {
       if ('savingsTarget' in input) v.savingsTargetCents = money('savingsTarget', input.savingsTarget, { nullable: true });
       if ('surplus' in input) {
         const sp = input.surplus;
+        // limite de structure (nombre de périodes de l'objectif d'excédent) : pas un réglage métier.
         v.surplus = sp === null ? null : { targetCents: money('surplus.target', sp?.target, { positive: true }), periods: integer('surplus.periods', sp?.periods, { min: 1, max: 600 }), startKey: /^\d{4}-(0[1-9]|1[0-2])$/.test(sp?.startKey ?? '') ? sp.startKey : fail('VALIDATION', 'Période de départ AAAA-MM attendue.', { field: 'surplus.startKey' }) };
       }
         om.update(tx, b, { objectives: v });

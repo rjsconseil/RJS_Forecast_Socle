@@ -7,6 +7,7 @@ import { objectsWith } from '../../socle/indexes.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { centsTexte, date } from '../../socle/format-chiffres.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
+import { seuilEnVigueur } from '../../socle/seuils.mjs';
 
 /** Centimes → « 1 234,50 € » et AAAA-MM-JJ → date, selon les formats réglés pour tout le site. */
 export const fmt = (cents) => centsTexte(cents);
@@ -26,8 +27,8 @@ export const OVERRUN_STATUS = {
   cancelled: 'Annulé · projet abandonné',
 };
 export const RETURN_CADENCES = ['once', ...CADENCES];
-/** Engagé d'une récurrence sans date de fin : ses occurrences des 12 prochains mois [P]. */
-const HORIZON_DAYS = 365;
+/** Engagé d'une récurrence sans date de fin : ses occurrences des N prochains jours [P] (Réglages : 365 d'origine). */
+const horizonDays = () => seuilEnVigueur('horizonEngage');
 
 
 /** Projet standard financé par le budget de vie : un montant lui est attribué (régime des charges de projet). */
@@ -88,7 +89,7 @@ export const projectMoveCents = (o, b) => isValidatedMove(o, b) ? (o.direction =
  */
 export function chargeItems(state, b, now) {
   const from = inRegime(b) ? b.allocationDate : null;
-  const horizon = addDays(now, HORIZON_DAYS);
+  const horizon = addDays(now, horizonDays());
   const items = [];
   const materialized = new Set();
   for (const o of objectsWith(state.operations, 'budgetId', b.id)) {

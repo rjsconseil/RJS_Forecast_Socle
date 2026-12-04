@@ -18,6 +18,7 @@ import { RecetteContext, toApiError } from '../../core/api.service';
 import { BpmApi } from '../data/bpm-api.service';
 import { Cadence, LifeGoal, Vision } from '../data/bpm-models';
 import { cents, CentsPipe, parseAmount, ShortDatePipe, SignedCentsPipe, shortDate, PercentPipe } from '../../core/format';
+import { seuils } from '../../core/seuils';
 import { BpmModal } from '../ui/modal';
 import { BpmActSimulation, SimulationAdoption } from '../pages/act-simulation';
 import { BpmActDirectives, BpmActSurplus } from '../pages/act-guidance';
@@ -467,25 +468,28 @@ export class BpmObjectivesPage {
     const annualReturnPct = num(this.rate());
     const inflationPct = num(this.inflation());
     const contribution = this.savingsProjection ? null : parseAmount(this.contribution());
+    // Bornes réglées dans Réglages › Paramètres du site › Bornes de saisie (les mêmes que le serveur).
+    const { borneHorizon: h, borneRendement: r, borneInflation: inf } = seuils();
+    const signe = (n: number) => (n < 0 ? `−${-n}` : String(n));
     if (
       horizonYears === null ||
       !Number.isInteger(horizonYears) ||
-      horizonYears < 1 ||
-      horizonYears > 80
+      horizonYears < h.min ||
+      horizonYears > h.max
     )
-      return this.hypError.set('Choisissez un horizon de 1 à 80 années entières.');
+      return this.hypError.set(`Choisissez un horizon de ${h.min} à ${h.max} années entières.`);
     if (
       annualReturnPct !== null &&
-      (!Number.isFinite(annualReturnPct) || annualReturnPct < -50 || annualReturnPct > 50)
+      (!Number.isFinite(annualReturnPct) || annualReturnPct < r.min || annualReturnPct > r.max)
     )
-      return this.hypError.set('Le rendement doit être compris entre −50 % et 50 %.');
+      return this.hypError.set(`Le rendement doit être compris entre ${signe(r.min)} % et ${signe(r.max)} %.`);
     if (
       inflationPct === null ||
       !Number.isFinite(inflationPct) ||
-      inflationPct < -20 ||
-      inflationPct > 50
+      inflationPct < inf.min ||
+      inflationPct > inf.max
     )
-      return this.hypError.set('L’inflation doit être comprise entre −20 % et 50 %.');
+      return this.hypError.set(`L’inflation doit être comprise entre ${signe(inf.min)} % et ${signe(inf.max)} %.`);
     if (contribution === 'invalid')
       return this.hypError.set('Saisissez un apport en euros ou laissez vide.');
     this.hypBusy.set(true);

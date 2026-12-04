@@ -12,7 +12,7 @@ import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { date } from '../../socle/validation.mjs';
 import { CALENDAR_BUDGET_PATRIMOINE, CALENDAR_NOYAU, CALENDAR_PATRIMOINE } from './defaults.mjs';
-import { BUILT_IN_FORMATS, addDays, CADENCES, FIELD_TYPES, FORMAT_FIELDS, FORMATS, INDICATORS, LAYOUTS, MARKERS, MAX_PLUGGED, MAX_WINDOW_DAYS, TONES, VIEWS, checkProvidedObjects, dayNumber, readCalendar, readerFor, validateConfiguration, validateDisplayPreferences, validateOwnFormats, validateProvidedNature } from './engine.mjs';
+import { BUILT_IN_FORMATS, addDays, CADENCES, FIELD_TYPES, FORMAT_FIELDS, FORMATS, INDICATORS, LAYOUTS, MARKERS, MAX_PLUGGED, maxWindowDays, TONES, VIEWS, checkProvidedObjects, dayNumber, readCalendar, readerFor, validateConfiguration, validateDisplayPreferences, validateOwnFormats, validateProvidedNature } from './engine.mjs';
 
 /** Calendriers livrés : identifiant → configuration par défaut du paramètre `calendrier.<id>`. */
 const CALENDARS = {
@@ -85,7 +85,7 @@ export default {
       const from = date('from', q.from, { required: true });
       const to = date('to', q.to, { required: true });
       if (to < from) fail('VALIDATION', 'La fin de la fenêtre précède son début.', { field: 'to' });
-      if (dayNumber(to) - dayNumber(from) + 1 > MAX_WINDOW_DAYS) fail('VALIDATION', `Fenêtre limitée à ${MAX_WINDOW_DAYS} jours.`, { field: 'to' });
+      if (dayNumber(to) - dayNumber(from) + 1 > maxWindowDays()) fail('VALIDATION', `Fenêtre limitée à ${maxWindowDays()} jours.`, { field: 'to' });
       return { from, to };
     }
 
@@ -160,13 +160,13 @@ export default {
       },
 
       /**
-       * Événements d'un calendrier sur une période de toute longueur, lue par tranches de 400 jours (fenêtre maximale) :
+       * Événements d'un calendrier sur une période de toute longueur, lue par tranches de la fenêtre maximale (réglée, 400 jours d'origine) :
        * la lecture des autres modules (Météo, échéances), sans les choix personnels.
        */
       events(ctx, id, { from, to }) {
         const out = [];
-        for (let start = from; start <= to; start = addDays(start, MAX_WINDOW_DAYS)) {
-          const end = [addDays(start, MAX_WINDOW_DAYS - 1), to].sort()[0];
+        for (let start = from; start <= to; start = addDays(start, maxWindowDays())) {
+          const end = [addDays(start, maxWindowDays() - 1), to].sort()[0];
           out.push(...this.read(ctx, id, { from: start, to: end, personnel: 'non' }).events);
         }
         return out;

@@ -8,6 +8,7 @@ export function cycleFields(
   { anchorDay, startDate },
   startField = 'cycleStartDate',
 ) {
+  // limite de structure : un jour d'ancrage existe dans tous les mois.
   const day = integer('anchorDay', anchorDay, {
     min: 1,
     max: 28,

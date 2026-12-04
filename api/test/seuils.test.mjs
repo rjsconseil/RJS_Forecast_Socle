@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { makeSocle, rejects } from './helpers.mjs';
+import { makeSocle, makeUser, rejects } from './helpers.mjs';
+import { DEFAULT_PROJECTION } from '../src/modules/patrimoine/objectives.mjs';
 import { jaugesOf } from '../src/socle/seuils.mjs';
 import { capLevelOf, capReport, isNearCap } from '../src/modules/budget/lines.mjs';
 import { weatherOf, weatherRule } from '../src/modules/bpm/meteo.mjs';
@@ -11,7 +12,9 @@ test('seuils : valeurs d’origine, réglage global, garde-fous des jauges et re
   const { socle, reload } = await makeSocle();
   const admin = socle.modules.administration;
   const seuils = () => admin.seuils({}).seuils;
-  assert.deepEqual(seuils(), { jauges: { mid: 50, high: 75, near: 90 }, meteoOrage: 2, horizonPrevisions: 30, horizonObjectifs: 365, retardEcart: 25, epargneAtteinte: 100, couleurs: { succes: '', attention: '', danger: '' },
+  assert.deepEqual(seuils(), { jauges: { mid: 50, high: 75, near: 90 }, meteoOrage: 2, horizonPrevisions: 30, horizonObjectifs: 365, retardEcart: 25, epargneAtteinte: 100,
+    borneRendement: { min: -50, max: 50 }, borneInflation: { min: -20, max: 50 }, borneHorizon: { min: 1, max: 80 }, defautHorizon: 20, defautInflation: 2, reportCycles: 24, horizonEngage: 365, fenetreCalendrier: 400,
+    couleurs: { succes: '', attention: '', danger: '' },
     couleursJauges: { bas: '', moyen: '', haut: '', proche: '', depasse: '' },
     couleursSections: { quotidien: '', projets: '', budget: '', patrimoine: '', cycles: '' },
     couleursCalendrier: { positif: '', negatif: '', neutre: '' }, couleursPalette: {} });
@@ -110,4 +113,26 @@ test('contrôle des couleurs : aucune couleur écrite en dur hors des jetons au-
   assert.equal(new Set(palette.map((p) => p.nom)).size, palette.length, 'un nom par couleur');
   assert.equal(fs.readFileSync(PALETTE_TS, 'utf8'), paletteTs(palette), 'core/palette.ts suit la palette du site');
   assert.match(verifier([...releve, ...Array.from({ length: plafond() + 1 - releve.length }, () => ({}))])[0], /plus que le plafond/);
+});
+
+test('bornes de saisie : rendement, inflation et horizon réglés pour tout le site, appliqués aux hypothèses', async () => {
+  const { socle } = await makeSocle();
+  const admin = socle.modules.administration;
+  const { ctx } = await makeUser(socle, { anchorDay: 1, cycleStartDate: '2026-08-01' });
+  const rev = (k) => admin.seuils({}).parameters.find((p) => p.key === k).revision;
+
+  await rejects(socle.modules.bpm.updateVision(ctx, { expectedRevision: 1, annualReturnPct: 60 }), 'VALIDATION');
+  await rejects(admin.setParameter('borne.rendement', { value: { min: 10, max: 5 }, expectedRevision: 0 }), 'VALIDATION');
+  await rejects(admin.setParameter('borne.rendement', { value: { min: -200, max: 5 }, expectedRevision: 0 }), 'VALIDATION');
+  await admin.setParameter('borne.rendement', { value: { min: -50, max: 80 }, expectedRevision: rev('borne.rendement') });
+  await admin.setParameter('borne.horizon', { value: { min: 1, max: 10 }, expectedRevision: rev('borne.horizon') });
+  socle.stateOf({});
+  await socle.modules.bpm.updateVision(ctx, { expectedRevision: 1, annualReturnPct: 60 });
+  await rejects(socle.modules.bpm.updateVision(ctx, { expectedRevision: 2, horizonYears: 20 }), 'VALIDATION');
+
+  // Valeurs par défaut des hypothèses : celles du réglage, lues à chaque usage.
+  await admin.setParameter('defaut.projection.horizon', { value: 7, expectedRevision: 0 });
+  socle.stateOf({});
+  assert.deepEqual({ ...DEFAULT_PROJECTION }.horizonYears, 7);
+  assert.equal(DEFAULT_PROJECTION.inflationPct, 2);
 });

@@ -50,6 +50,14 @@ export const validatePaletteDuSite = (v) => {
   if (!ok) fail('VALIDATION', 'Palette du site : pour chaque couleur changée, son jeton (palette-…) et une couleur « #rrggbb » ou « #rrggbbaa ».', { field: 'value' });
 };
 
+/** Bornes d'une saisie en % ou en années : `{ min, max }` entiers dans [limiteMin, limiteMax], min < max. */
+export const validateBornes = (label, limiteMin, limiteMax) => (v) => {
+  const ok = v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 2
+    && ['min', 'max'].every((k) => Number.isInteger(v[k]) && v[k] >= limiteMin && v[k] <= limiteMax);
+  if (!ok) fail('VALIDATION', `${label} : un minimum et un maximum entiers entre ${limiteMin} et ${limiteMax}.`, { field: 'value' });
+  if (!(v.min < v.max)) fail('VALIDATION', `${label} : le minimum doit être inférieur au maximum.`, { field: 'value' });
+};
+
 export const SEUIL_PARAMETERS = [
   { key: JAUGES_PARAMETER, field: 'jauges', type: 'object', default: { mid: 50, high: 75, near: 90 }, validate: validateJauges, unit: '%',
     label: 'Niveaux des jauges',
@@ -69,6 +77,31 @@ export const SEUIL_PARAMETERS = [
   { key: 'seuil.epargne.atteinte', field: 'epargneAtteinte', type: 'integer', min: 50, max: 150, default: 100, unit: '%',
     label: 'Épargne visée atteinte',
     description: 'Part de l’épargne visée à partir de laquelle un cycle est jugé réussi (jauge d’épargne des bilans).' },
+  // Bornes de saisie et horizons : les limites que les formulaires et le serveur appliquent aux hypothèses.
+  { key: 'borne.rendement', field: 'borneRendement', type: 'object', default: { min: -50, max: 50 }, validate: validateBornes('Rendement annuel', -100, 100), unit: '%', group: 'Bornes de saisie',
+    label: 'Rendement annuel : valeurs admises',
+    description: 'Plus petit et plus grand rendement annuel (en %) qu’on peut saisir dans les hypothèses du patrimoine et des perspectives.' },
+  { key: 'borne.inflation', field: 'borneInflation', type: 'object', default: { min: -20, max: 50 }, validate: validateBornes('Inflation annuelle', -100, 100), unit: '%', group: 'Bornes de saisie',
+    label: 'Inflation annuelle : valeurs admises',
+    description: 'Plus petite et plus grande inflation annuelle (en %) qu’on peut saisir dans les hypothèses du patrimoine et des perspectives.' },
+  { key: 'borne.horizon', field: 'borneHorizon', type: 'object', default: { min: 1, max: 80 }, validate: validateBornes('Horizon de projection', 1, 200), unit: 'ans', group: 'Bornes de saisie',
+    label: 'Horizon de projection : valeurs admises',
+    description: 'Plus court et plus long horizon (en années) qu’on peut choisir pour projeter le patrimoine.' },
+  { key: 'defaut.projection.horizon', field: 'defautHorizon', type: 'integer', min: 1, max: 200, default: 20, unit: 'ans', group: 'Bornes de saisie',
+    label: 'Horizon de projection par défaut',
+    description: 'Horizon (en années) proposé tant que la personne n’a pas choisi le sien dans ses hypothèses du patrimoine.' },
+  { key: 'defaut.projection.inflation', field: 'defautInflation', type: 'number', min: -100, max: 100, default: 2, unit: '%', group: 'Bornes de saisie',
+    label: 'Inflation par défaut',
+    description: 'Inflation annuelle (en %) proposée tant que la personne n’a pas saisi la sienne dans ses hypothèses du patrimoine.' },
+  { key: 'seuil.report.cycles', field: 'reportCycles', type: 'integer', min: 1, max: 120, default: 24, unit: 'cycles', group: 'Bornes de saisie',
+    label: 'Report d’un point de clôture',
+    description: 'Nombre de cycles à venir vers lesquels un point de clôture peut être reporté (24 : deux ans de cycles mensuels).' },
+  { key: 'seuil.horizon.engage', field: 'horizonEngage', type: 'integer', min: 30, max: 1825, default: 365, unit: 'jours', group: 'Bornes de saisie',
+    label: 'Engagé d’une récurrence sans fin',
+    description: 'Nombre de jours d’occurrences à venir comptés comme engagés pour une récurrence sans date de fin (charges d’un projet).' },
+  { key: 'seuil.calendrier.fenetre', field: 'fenetreCalendrier', type: 'integer', min: 31, max: 1000, default: 400, unit: 'jours', group: 'Bornes de saisie',
+    label: 'Fenêtre du calendrier',
+    description: 'Nombre de jours au plus qu’un calendrier lit en une fois (vue année comprise).' },
   { key: COULEURS_PARAMETER, field: 'couleurs', type: 'object', default: { succes: '', attention: '', danger: '' }, validate: validateCouleurs, group: 'Couleurs des signaux',
     label: 'Couleurs des signaux',
     description: 'Couleur du texte et des marques de chaque signal dans tout le site : succès (vert), attention (jaune-orangé), danger (rouge). Sans couleur choisie, chaque thème (clair ou sombre) garde la sienne.' },
@@ -88,6 +121,7 @@ export const SEUIL_PARAMETERS = [
 
 export function registerSeuils(parameters) {
   for (const { field, ...def } of SEUIL_PARAMETERS) parameters.register({ group: 'Seuils et règles', ...def, module: 'administration' });
+  reinitialiserSeuils();
 }
 
 /** Un seuil effectif, d'après son champ (`jauges`, `meteoOrage`…). Avant l'enregistrement, la valeur d'origine. */
@@ -104,6 +138,41 @@ export function seuilsOf(parameters, state) {
     seuils: Object.fromEntries(rows.map(({ field, p }) => [field, p.value])),
     parameters: rows.map(({ field, p }) => ({ key: p.key, field, label: p.label, description: p.description, unit: p.unit ?? null, value: p.value, defaultValue: p.defaultValue, revision: p.revision, origin: p.origin })),
   };
+}
+
+// ---------- table vivante (code sans accès aux paramètres) ----------
+
+const EN_VIGUEUR = new Map();
+let signature = null;
+
+/** La valeur en vigueur d'un seuil, pour le code qui n'a pas les paramètres sous la main (alignée à chaque lecture). */
+export function seuilEnVigueur(field) {
+  if (EN_VIGUEUR.has(field)) return EN_VIGUEUR.get(field);
+  const def = SEUIL_PARAMETERS.find((d) => d.field === field);
+  if (!def) throw new Error(`Seuil inconnu : ${field}`);
+  return def.default;
+}
+
+/** Aligne la table vivante sur les réglages de l'état lu (une comparaison de révisions tant que rien ne change). */
+export function synchroniserSeuils(parameters, state) {
+  const defs = SEUIL_PARAMETERS.filter((d) => parameters.defs.has(d.key));
+  const s = defs.map((d) => `${d.key}:${state.parameters?.[d.key]?.revision ?? 0}`).join('|');
+  if (s === signature) return;
+  signature = s;
+  for (const d of defs) EN_VIGUEUR.set(d.field, parameters.value(state, d.key));
+}
+
+/** Remet les valeurs d'origine (nouveau socle, tests). */
+export function reinitialiserSeuils() {
+  signature = null;
+  EN_VIGUEUR.clear();
+}
+
+/** Contrôle une saisie en % (ou en années) contre ses bornes réglées : `{ min, max }`. */
+export function dansLesBornes(field, champ, n) {
+  const { min, max } = seuilEnVigueur(field);
+  if (n < min || n > max) fail('VALIDATION', `Le champ ${champ} doit être entre ${min} et ${max}.`, { field: champ, min, max });
+  return n;
 }
 
 /** Niveaux des jauges en vigueur (plafonds, postes, clôture) : `{ mid, high, near }` en %. */
