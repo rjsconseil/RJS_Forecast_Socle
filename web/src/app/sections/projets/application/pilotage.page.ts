@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  Api, ReglagesApplicationsService, toApiError, hours, shortDate, SectionHome,
+  Api, PercentPipe, ReglagesApplicationsService, toApiError, hours, shortDate, SectionHome,
   type TaskStatus, type TaskView, type SectionAlone, type SectionIndicator, type SectionKey, sourceLink,
 } from '../../../platform/grand-noyau';
 import { BpmPageContext, BpmRefresh, bpmLoader, astraSectionHome, astraUrl } from '../../../astra/cadre';
@@ -25,7 +25,7 @@ const VIEWS: { id: View; label: string }[] = [
 @Component({
   selector: 'projets-pilotage',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, SectionHome],
+  imports: [RouterLink, SectionHome, PercentPipe],
   providers: [BpmPageContext],
   templateUrl: './pilotage.page.html',
   styleUrl: './pilotage.page.scss',
