@@ -1,6 +1,7 @@
 // Calculs du serveur — famille Patrimoine : projection du patrimoine (rendement, inflation, objectifs datés),
 // provisions des objectifs et patrimoine des bilans de cycle.
 import { declarerAgregat, declarerCalcul } from '../calculs-serveur.mjs';
+import { DEPENSE_FINANCEE, montantSeul } from './formes.mjs';
 
 const F = 'Patrimoine';
 const e = (label, exemple, unite) => ({ label, exemple, ...(unite ? { unite } : {}) });
@@ -36,7 +37,7 @@ declarerCalcul({ key: 'patrimoine.couverture', famille: F, label: 'Couverture', 
   entrees: { couvert: e('Couvert', 5200), objectif: e('Objectif en euros courants', 5200) }, formule: 'pourcentage(couvert, objectif)' });
 declarerAgregat({ key: 'patrimoine.reserve', famille: F, label: 'Réservé', champs: ['reservedCents'],
   description: 'Capital mis de côté pour des objectifs qui ne le consomment pas (réservé jusqu’à leur échéance).',
-  regle: 'Somme des montants réservés aux objectifs.', garder: () => true, valeur: (r) => r.cents });
+  regle: 'Somme des montants réservés aux objectifs.', ligne: montantSeul('Montant réservé à l’objectif', (r) => r.cents), formule: 'montant' });
 
 // ---------- objectifs datés ----------
 
@@ -51,10 +52,10 @@ declarerCalcul({ key: 'patrimoine.provisionParPeriode', famille: F, label: 'Prov
 
 declarerAgregat({ key: 'patrimoine.retenuParLeCycle', famille: F, label: 'Projets de la vie', champs: ['projectsCents'],
   description: 'Dépenses des projets financés par le cycle : elles ont réduit le résultat versé au patrimoine.',
-  regle: 'Somme des dépenses de la période des projets financés par le cycle.', garder: (p) => p.fundingSource === 'cycle', valeur: (p) => p.paidCents });
+  regle: 'Somme des dépenses de la période des projets financés par le cycle.', ligne: DEPENSE_FINANCEE, formule: 'si(financeParLeCycle, depense, 0)' });
 declarerAgregat({ key: 'patrimoine.preleveHorsCycle', famille: F, label: 'Prélevé par les projets', champs: ['withdrawnCents'],
   description: 'Dépenses des projets financés par le patrimoine : prélevées directement sur le patrimoine, hors du cycle.',
-  regle: 'Somme des dépenses de la période des projets financés par le patrimoine.', garder: (p) => p.fundingSource === 'patrimoine', valeur: (p) => p.paidCents });
+  regle: 'Somme des dépenses de la période des projets financés par le patrimoine.', ligne: DEPENSE_FINANCEE, formule: 'si(financeParLePatrimoine, depense, 0)' });
 declarerCalcul({ key: 'patrimoine.stockApres', famille: F, label: 'Patrimoine après la clôture', champs: ['stockAfterCents'],
   description: 'Patrimoine avant la période, plus le résultat versé, moins les dépenses prélevées par les projets.',
   entrees: { stockAvant: e('Patrimoine avant la clôture', 12000), resultat: e('Résultat versé', 450), preleve: e('Prélevé par les projets', 200) }, formule: 'stockAvant + resultat - preleve' });
@@ -63,13 +64,13 @@ declarerCalcul({ key: 'patrimoine.progression', famille: F, label: 'Part du patr
   entrees: { stock: e('Patrimoine', 12250), objectif: e('Patrimoine visé', 50000) }, formule: 'pourcentage(stock, objectif)' });
 declarerAgregat({ key: 'patrimoine.verseDesCyclesClos', famille: F, label: 'Versé au patrimoine', champs: ['capitalizedCents'],
   description: 'Résultats versés au patrimoine par les cycles clos.',
-  regle: 'Somme des résultats versés par les cycles clos.', garder: () => true, valeur: (x) => x.patrimoine.capitalizedCents ?? 0 });
+  regle: 'Somme des résultats versés par les cycles clos.', ligne: montantSeul('Résultat versé par le cycle clos', (x) => x.patrimoine.capitalizedCents ?? 0), formule: 'montant' });
 declarerAgregat({ key: 'patrimoine.projetsDesCyclesClos', famille: F, label: 'Projets clos', champs: ['projectsClosedCents'],
   description: 'Dépenses des projets financés par les cycles déjà clos : ce qu’elles ont retenu du patrimoine.',
-  regle: 'Somme des dépenses des projets financés par le cycle, sur les cycles clos.', garder: () => true, valeur: (x) => x.patrimoine.projectsCents ?? 0 });
+  regle: 'Somme des dépenses des projets financés par le cycle, sur les cycles clos.', ligne: montantSeul('Dépenses des projets financés par le cycle', (x) => x.patrimoine.projectsCents ?? 0), formule: 'montant' });
 declarerAgregat({ key: 'patrimoine.preleveDesBilans', famille: F, label: 'Prélevé par les projets (toutes périodes)', champs: ['withdrawnCents'],
   description: 'Dépenses des projets financés par le patrimoine, sur toutes les périodes lues.',
-  regle: 'Somme des montants prélevés par les projets dans chaque bilan.', garder: () => true, valeur: (x) => x.patrimoine.withdrawnCents ?? 0 });
+  regle: 'Somme des montants prélevés par les projets dans chaque bilan.', ligne: montantSeul('Montant prélevé par les projets', (x) => x.patrimoine.withdrawnCents ?? 0), formule: 'montant' });
 declarerCalcul({ key: 'patrimoine.retenuParLesProjets', famille: F, label: 'Retenu et prélevé sur le patrimoine', champs: ['projectsRetainedCents'],
   description: 'Ce que les projets de la vie ont coûté au patrimoine : dépenses passées par les cycles clos et prélèvements hors cycle.',
   entrees: { projetsClos: e('Projets clos', 1500), preleve: e('Prélevé par les projets', 600) }, formule: 'projetsClos + preleve' });
@@ -84,4 +85,4 @@ declarerCalcul({ key: 'patrimoine.ecartAuPatrimoineVise', famille: F, label: 'Ma
   entrees: { objectif: e('Patrimoine visé', 50000), stock: e('Patrimoine à date', 12250) }, formule: 'abs(objectif - stock)' });
 declarerAgregat({ key: 'patrimoine.ciblesDesObjectifs', famille: F, label: 'Cibles en euros actuels', champs: ['goalsTargetTodayCents'],
   description: 'Somme des montants visés par les objectifs datés, en euros d’aujourd’hui (non réservés).',
-  regle: 'Somme des montants visés de tous les objectifs datés.', garder: () => true, valeur: (g) => g.targetTodayCents ?? 0 });
+  regle: 'Somme des montants visés de tous les objectifs datés.', ligne: montantSeul('Montant visé de l’objectif', (g) => g.targetTodayCents ?? 0), formule: 'montant' });

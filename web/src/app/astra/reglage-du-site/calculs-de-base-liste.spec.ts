@@ -112,12 +112,13 @@ describe('onglet Calculs de base : calculs du serveur', () => {
   const serveur = (key: string, sorte: 'formule' | 'agregat') => ({
     ...(chiffre(key, sorte === 'formule' ? 'Marge' : 'Montant ouvert', 'Calculs du serveur · Budget', 'donnees', false, 1) as unknown as Record<string, unknown>),
     sorte, champs: ['marginCents'], labelParameter: null,
-    formula: sorte === 'formule' ? 'plafond - paye - aPayer' : 'Somme des montants prévus des lignes en retard, du jour ou à venir.',
-    parameter: sorte === 'formule' ? { key: 'calcul.' + key, revision: 0, origin: 'défaut du code', updatedAt: null, history: [] } : null,
+    formula: sorte === 'formule' ? 'plafond - paye - aPayer' : 'si(estOuvert, montantPrevu, 0)',
+    ...(sorte === 'agregat' ? { regle: 'Somme des montants prévus des lignes en retard, du jour ou à venir.' } : {}),
+    parameter: { key: 'calcul.' + key, revision: 0, origin: 'défaut du code', updatedAt: null, history: [] },
     usages: [{ page: 'Plafonds', label: 'Marge' }],
   }) as unknown as CalculDeBase;
 
-  it('montre la règle d’un agrégat sans formule à modifier, et la formule réglable d’un calcul, sans renommage', async () => {
+  it('montre la formule réglable d’un calcul et celle, par ligne, d’un agrégat avec sa règle d’origine, sans renommage', async () => {
     LISTE.push(serveur('budget.marge', 'formule'), serveur('budget.ouvert', 'agregat'));
     try {
       const { root } = await setup();
@@ -126,7 +127,8 @@ describe('onglet Calculs de base : calculs du serveur', () => {
       expect(cards[0].querySelector('.astra-calcul-edit')).not.toBeNull();
       expect(cards[0].querySelector('.astra-calcul-rename')).toBeNull();
       expect(cards[1].querySelector('.astra-calcul-regle')?.textContent).toContain('en retard, du jour ou à venir');
-      expect(cards[1].querySelector('.astra-calcul-edit')).toBeNull();
+      expect(cards[1].textContent).toContain('Somme sur les lignes');
+      expect(cards[1].querySelector('.astra-calcul-edit')?.textContent).toContain('calculée sur chaque ligne lue');
       // Un écran nommé n'a pas de lien : son nom suffit.
       expect(cards[0].querySelector('.astra-calcul-where a')).toBeNull();
       expect(cards[0].textContent).toContain('Plafonds');

@@ -7,8 +7,11 @@
 // Deux sortes :
 //   - un calcul a une formule (langage de formula.mjs) sur des entrées nommées. Sa formule est un paramètre
 //     administré `calcul.<clé>` : elle se modifie depuis Réglages, pour tout le site, avec un aperçu sur un exemple ;
-//   - un agrégat fait la somme (ou le compte) d'une valeur sur les lignes qui respectent une règle. Sa règle est écrite
-//     en clair ; elle dépend du code (statuts, sens, dates) et ne se modifie pas depuis Réglages.
+//   - un agrégat additionne, sur toutes les lignes lues, une formule par ligne écrite dans le même langage. Chaque ligne
+//     est d'abord lue en valeurs nommées (sa « forme » : montants, et indicateurs 1/0 comme estRegle ou estEntree) ;
+//     la formule choisit ce qu'elle compte avec si(…) : `si(estRegle, montantRegle, 0)`. Elle est, elle aussi, un
+//     paramètre administré `calcul.<clé>` : la règle d'un agrégat se modifie donc depuis Réglages, avec un aperçu sur
+//     une ligne d'exemple. `regle` garde la règle d'origine écrite en clair.
 //
 // Tables vivantes, comme les listes système : les formules en vigueur sont relues quand le réglage change (une
 // comparaison de révisions à chaque lecture de l'état), donc aucun état à passer au code qui calcule.
@@ -61,16 +64,30 @@ export function declarerCalculDApplication(def) {
 }
 
 /**
- * Déclare un agrégat : la somme de `valeur(ligne)` sur les lignes où `garder(ligne)` est vrai (`compter: true` : leur
- * nombre). `regle` dit la même chose en clair (affichée dans Réglages).
+ * Forme d'une ligne lue par des agrégats : `entrees` { nom: { label, exemple } } (les noms admis dans leur formule) et
+ * `lire(ligne)` → { nom: nombre | booléen | null }. Un booléen compte 1 ou 0 dans la formule.
+ */
+export function formeDeLigne(entrees, lire) {
+  return { entrees, lire };
+}
+
+/**
+ * Déclare un agrégat : la somme, sur les lignes lues, de `formule` évaluée sur chaque ligne lue selon `ligne` (une
+ * forme de ligne). Une ligne dont le résultat est inconnu compte 0. `regle` dit la règle d'origine en clair.
  */
 export function declarerAgregat(def) {
   verifierCommun(def);
-  if (typeof def.garder !== 'function' || (!def.compter && typeof def.valeur !== 'function') || !def.regle) throw new Error(`Agrégat ${def.key} : règle, filtre et valeur attendus.`);
-  const d = { sorte: 'agregat', unite: 'EUR', decimales: 0, champs: [], ...def };
+  if (!def.ligne?.entrees || typeof def.ligne.lire !== 'function' || !def.formule || !def.regle) throw new Error(`Agrégat ${def.key} : forme de ligne, formule et règle attendues.`);
+  const entrees = def.ligne.entrees;
+  const ast = parseFormula(def.formule);
+  for (const r of referencesOf(ast)) if (!Object.hasOwn(entrees, r)) throw new Error(`Agrégat ${def.key} : valeur de ligne inconnue « ${r} ».`);
+  const d = { sorte: 'agregat', unite: 'EUR', decimales: 0, champs: [], ...def, entrees };
   CALCULS.set(def.key, d);
+  EN_VIGUEUR.set(def.key, { formule: def.formule, ast });
   return d;
 }
+
+const nombreDeLigne = (x) => (typeof x === 'boolean' ? (x ? 1 : 0) : x === undefined || x === null || !Number.isFinite(x) ? null : x);
 
 /** `n` null : pas d'arrondi (taux, indices). */
 const arrondir = (x, n) => {
@@ -100,8 +117,13 @@ export function calcul(key, valeurs = {}) {
 /** Évalue un agrégat déclaré sur des lignes. */
 export function agregat(key, lignes) {
   const d = definition(key, 'agregat');
+  const { ast } = EN_VIGUEUR.get(key);
   let total = 0;
-  for (const l of lignes ?? []) if (d.garder(l)) total += d.compter ? 1 : (d.valeur(l) ?? 0);
+  for (const l of lignes ?? []) {
+    const valeurs = d.ligne.lire(l);
+    const v = evaluate(ast, (name) => nombreDeLigne(valeurs[name]));
+    total += v ?? 0;
+  }
   return arrondir(total, d.decimales);
 }
 
@@ -120,7 +142,7 @@ function validateur(d) {
 /** Nom affiché d'un calcul du serveur : paramètre administré `metric-label.<clé>`, comme une métrique du moteur. */
 export const CALCUL_LABEL_PREFIX = 'metric-label.';
 
-/** Chaque calcul à formule devient un paramètre administré `calcul.<clé>` ; chaque calcul a son nom réglable. */
+/** Chaque calcul (à formule ou agrégat) devient un paramètre administré `calcul.<clé>` ; chaque calcul a son nom réglable. */
 export function registerCalculsServeur(parameters) {
   for (const d of CALCULS.values()) {
     parameters.register({
@@ -132,13 +154,12 @@ export function registerCalculsServeur(parameters) {
       type: 'text',
       default: d.label,
     });
-    if (d.sorte !== 'formule') continue;
     parameters.register({
       key: CALCUL_PARAM_PREFIX + d.key,
       module: 'administration',
       group: `Calcul du serveur · ${d.famille}`,
-      label: `Formule : ${d.label}`,
-      description: d.description,
+      label: d.sorte === 'agregat' ? `Formule par ligne : ${d.label}` : `Formule : ${d.label}`,
+      description: d.sorte === 'agregat' ? `${d.description} Règle d’origine : ${d.regle}` : d.description,
       type: 'formula',
       unit: d.unite,
       default: d.formule,
@@ -150,7 +171,7 @@ export function registerCalculsServeur(parameters) {
 let signature = null;
 /** Aligne les formules en vigueur sur les réglages de l'état lu (sans travail tant qu'aucune révision ne change). */
 export function synchroniserCalculs(parameters, state) {
-  const formules = calculsDeclares().filter((d) => d.sorte === 'formule' && parameters.defs.has(CALCUL_PARAM_PREFIX + d.key));
+  const formules = calculsDeclares().filter((d) => parameters.defs.has(CALCUL_PARAM_PREFIX + d.key));
   const s = formules.map((d) => `${d.key}:${state.parameters?.[CALCUL_PARAM_PREFIX + d.key]?.revision ?? 0}`).join('|');
   if (s === signature) return;
   signature = s;
@@ -178,7 +199,7 @@ export function formulesDuSite(parameters, state) {
 /** Remet les formules d'origine (nouveau socle, tests). */
 export function reinitialiserCalculs() {
   signature = null;
-  for (const d of CALCULS.values()) if (d.sorte === 'formule') EN_VIGUEUR.set(d.key, { formule: d.formule, ast: parseFormula(d.formule) });
+  for (const d of CALCULS.values()) EN_VIGUEUR.set(d.key, { formule: d.formule, ast: parseFormula(d.formule) });
 }
 
 const fmt = (v) => (v === null ? 'inconnu' : nombre(v, 2));
@@ -189,10 +210,6 @@ const fmt = (v) => (v === null ? 'inconnu' : nombre(v, 2));
  */
 export function exempleDe(key, formule = null) {
   const d = definition(key);
-  if (d.sorte === 'agregat') {
-    return { key, label: d.label, unit: d.unite, decimals: d.decimales, description: d.description, module: 'administration', value: null, status: 'unavailable',
-      unavailableReason: 'Agrégat : sa valeur dépend des lignes lues par chaque page.', formula: d.regle, parameter: { key: d.key, revision: 0, origin: 'règle du code', updatedAt: null, isDefault: true }, explanation: d.regle, inputs: [], period: null };
-  }
   const f = formule ?? EN_VIGUEUR.get(key).formule;
   const ast = parseFormula(f);
   if (formule) validateur(d)(formule);
@@ -202,7 +219,8 @@ export function exempleDe(key, formule = null) {
   const raw = evaluate(ast, valeurOf);
   const value = raw === null ? null : arrondir(raw, decimales);
   const inputs = Object.entries(d.entrees).map(([name, e]) => ({ name, type: 'variable', label: e.label, unit: e.unite ?? d.unite, module: 'administration', description: 'Valeur d’exemple', value: e.exemple ?? null, status: e.exemple === null || e.exemple === undefined ? 'unavailable' : 'ok', note: 'Exemple', sources: [] }));
+  const ligne = d.sorte === 'agregat' ? 'Pour une ligne d’exemple (l’agrégat additionne ce résultat sur toutes les lignes lues) : ' : '';
   return { key, label: d.label, unit: d.unite, decimals: decimales, description: d.description, module: 'administration', value, status: value === null ? 'unavailable' : 'ok',
     unavailableReason: value === null ? 'Calcul impossible sur l’exemple.' : null, formula: f,
-    parameter: formule ? { key: CALCUL_PARAM_PREFIX + key, revision: null, origin: 'aperçu non enregistré', updatedAt: null, isDefault: false } : { key: CALCUL_PARAM_PREFIX + key, revision: 0, origin: 'défaut du code', updatedAt: null, isDefault: true }, explanation: `${substitute(ast, valeurOf, fmt)} = ${fmt(value)}`, inputs, period: null };
+    parameter: formule ? { key: CALCUL_PARAM_PREFIX + key, revision: null, origin: 'aperçu non enregistré', updatedAt: null, isDefault: false } : { key: CALCUL_PARAM_PREFIX + key, revision: 0, origin: 'défaut du code', updatedAt: null, isDefault: true }, explanation: `${ligne}${substitute(ast, valeurOf, fmt)} = ${fmt(value)}`, inputs, period: null };
 }

@@ -517,10 +517,12 @@ export interface CalculDeBase extends Omit<MetricDefinitionRow, 'parameter'> {
   defaultLabel: string;
   /** Formule administrée (null pour un agrégat du serveur, dont la règle est en clair). */
   parameter: MetricDefinitionRow['parameter'] | null;
-  /** Calcul du serveur : « formule » (modifiable) ou « agregat » (règle du code) ; absent pour un chiffre de la période. */
+  /** Calcul du serveur : « formule » ou « agregat » (formule par ligne, additionnée), tous deux modifiables ; absent pour un chiffre de la période. */
   sorte?: 'formule' | 'agregat';
   /** Champs servis qui portent ce calcul du serveur. */
   champs?: string[];
+  /** Agrégat : sa règle d'origine écrite en clair. */
+  regle?: string;
   usages: { page: string; label: string }[];
   reusedBy: { key: string; label: string }[];
   /** Nom renommable (chiffres de la période) ; null pour un calcul du serveur. */
