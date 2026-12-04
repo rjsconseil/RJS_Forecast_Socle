@@ -2,20 +2,34 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { ActivatedRouteSnapshot, CanActivateFn, Router } from '@angular/router';
 import { Api } from './api.service';
 import { AuthSession } from './auth-session';
-import { DroitsReglages, FamilleReglages, NiveauReglages } from './models';
+import { DroitsReglages, FamilleApplication, FamillePageReglages, FamilleReglages, NiveauReglages } from './models';
 import { REGLAGES_PAGES, reglagesUrl, type PageReglages, type PageReglagesSlug } from '../platform/reglage-du-site';
 
 /** Droits de qui n'a pas pu les lire : aucun (le serveur refuse de toute façon ce qu'il ne permet pas). */
 const AUCUN: DroitsReglages = { calculs: 'aucun', formats: 'aucun', parametres: 'aucun', vocabulaire: 'aucun', historique: 'aucun' };
 
 /** Famille de réglages d'une page de la section (null : page de l'administration seule). */
-export const familleDeLaPage = (page: PageReglages): FamilleReglages | null => (page.administration ? null : (page.slug as FamilleReglages));
+export const familleDeLaPage = (page: PageReglages): FamillePageReglages | null => (page.administration ? null : (page.slug as FamillePageReglages));
 
-/** Niveau d'un compte sur une page : la page des droits est à l'administration seule. */
+/** Famille d'un réglage d'après sa clé : celle de son application autonome (`aa.<appli>.*`), sinon Paramètres du site. */
+export function familleDuReglage(key: string): FamilleReglages {
+  const app = /^(?:[a-z-]+\.)?aa\.([a-z][a-z0-9-]*)\./.exec(key)?.[1];
+  return app ? (`aa.${app}` as FamilleApplication) : 'parametres';
+}
+
+const RANG: Record<NiveauReglages, number> = { aucun: 0, voir: 1, regler: 2 };
+const plusHaut = (a: NiveauReglages, b: NiveauReglages): NiveauReglages => (RANG[b] > RANG[a] ? b : a);
+
+/**
+ * Niveau d'un compte sur une page : la page des droits est à l'administration seule. La page Paramètres du site porte
+ * aussi les réglages des applications autonomes : elle s'ouvre au plus haut des niveaux de ces familles.
+ */
 export function niveauSurLaPage(page: PageReglages, droits: DroitsReglages, administrateur: boolean): NiveauReglages {
   const famille = familleDeLaPage(page);
   if (!famille) return administrateur ? 'regler' : 'aucun';
-  return droits[famille] ?? 'aucun';
+  let niveau = droits[famille] ?? 'aucun';
+  if (famille === 'parametres') for (const [f, n] of Object.entries(droits)) if (f.startsWith('aa.')) niveau = plusHaut(niveau, n);
+  return niveau;
 }
 
 /**

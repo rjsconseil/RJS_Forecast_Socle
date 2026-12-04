@@ -4,7 +4,7 @@ import { ActivatedRoute, ActivatedRouteSnapshot, provideRouter, Router, UrlTree 
 import { of } from 'rxjs';
 import { Api } from '../../core/api.service';
 import { AuthSession } from '../../core/auth-session';
-import { DroitsReglagesService, niveauSurLaPage, pageDeReglagesVisible } from '../../core/droits-reglages';
+import { DroitsReglagesService, familleDuReglage, niveauSurLaPage, pageDeReglagesVisible } from '../../core/droits-reglages';
 import { DroitsDesComptes, DroitsReglages } from '../../core/models';
 import { REGLAGES_PAGES } from '../../platform/reglage-du-site';
 import { ReglagesPage } from './reglages-cadre';
@@ -59,6 +59,12 @@ describe('Réglages › droits par famille', () => {
     expect(niveauSurLaPage(droitsPage, AUCUN, true)).toBe('regler');
     expect(niveauSurLaPage(droitsPage, { ...AUCUN, formats: 'regler' }, false)).toBe('aucun');
     expect(niveauSurLaPage(formats, { ...AUCUN, formats: 'voir' }, false)).toBe('voir');
+    const parametres = REGLAGES_PAGES.find((p) => p.slug === 'parametres')!;
+    expect(niveauSurLaPage(parametres, { ...AUCUN, 'aa.budget': 'regler' }, false)).toBe('regler');
+    expect(niveauSurLaPage(formats, { ...AUCUN, 'aa.budget': 'regler' }, false)).toBe('aucun');
+    expect(familleDuReglage('aa.budget.reserveSecurite')).toBe('aa.budget');
+    expect(familleDuReglage('calcul.aa.patrimoine.effortMensuel')).toBe('aa.patrimoine');
+    expect(familleDuReglage('bpm.verrouCycleSuivant')).toBe('parametres');
     expect(NIVEAUX_LISIBLES.voir).toBe('Voir');
     expect(chiffresDesDroits(COMPTES)).toEqual({ comptes: 2, administrateurs: 1, avecAcces: 1, sansAcces: 0 });
     expect(chiffresDesDroits(null).comptes).toBe(0);

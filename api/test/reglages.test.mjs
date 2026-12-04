@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { tableOf } from '../src/socle/data/engines/tables.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { camille, makeSocle, rejects } from './helpers.mjs';
-import { droitsEffectifs, familleDeLaRoute, familleDuParametre, permet, validerDroits } from '../src/socle/droits-reglages.mjs';
+import { droitsEffectifs, FAMILLES_APPLICATIONS, familleDeLaRoute, familleDuParametre, permet, TOUTES_LES_FAMILLES, validerDroits } from '../src/socle/droits-reglages.mjs';
 
 const PCT = 'format.pourcentage.decimales';
 const TABLE = 'format.montant.tableau.decimales';
@@ -168,11 +168,37 @@ test('familles des réglages : chaque paramètre et chaque route d’administrat
   assert.equal(permet({ formats: 'regler' }, 'formats', 'voir'), true);
   assert.equal(permet({ formats: 'voir' }, 'formats', 'regler'), false);
   assert.equal(permet({ formats: 'aucun', calculs: 'voir' }, '*', 'voir'), true);
-  assert.deepEqual(Object.values(droitsEffectifs({}, { userId: 'u', role: 'admin' })), ['regler', 'regler', 'regler', 'regler', 'regler']);
-  assert.deepEqual(Object.values(droitsEffectifs({}, { sansCompte: true })), ['regler', 'regler', 'regler', 'regler', 'regler']);
+  assert.ok(Object.values(droitsEffectifs({}, { userId: 'u', role: 'admin' })).every((n) => n === 'regler'));
+  assert.ok(Object.values(droitsEffectifs({}, { sansCompte: true })).every((n) => n === 'regler'));
   assert.equal(droitsEffectifs({ settingsRights: { u: { familles: { vocabulaire: 'voir' } } } }, { userId: 'u', role: 'member' }).vocabulaire, 'voir');
   assert.throws(() => validerDroits({ couleurs: 'voir' }), /Famille de réglages inconnue/);
   assert.throws(() => validerDroits({ formats: 'tout' }), /Niveau inconnu/);
+});
+
+test('familles des réglages : une famille par application autonome, qui suit Paramètres du site tant qu’aucun droit ne lui est donné', () => {
+  const apps = FAMILLES_APPLICATIONS.map((f) => f.key);
+  assert.ok(apps.includes('aa.budget') && apps.includes('aa.patrimoine'), 'chaque application déclarée a sa famille');
+  assert.deepEqual(TOUTES_LES_FAMILLES.map((f) => f.key).slice(0, 5), ['calculs', 'formats', 'parametres', 'vocabulaire', 'historique']);
+  assert.equal(familleDuParametre('aa.budget.reserveSecurite'), 'aa.budget');
+  assert.equal(familleDuParametre('calcul.aa.budget.aInvestir'), 'aa.budget');
+  assert.equal(familleDuParametre('liste.aa.patrimoine.genres'), 'aa.patrimoine');
+  assert.equal(familleDuParametre('aa.inconnue.x'), 'parametres', 'une application non déclarée n’a pas de famille');
+  assert.deepEqual(familleDeLaRoute('PUT', '/api/admin/parameters/aa.budget.reserveSecurite'), { famille: 'aa.budget', niveau: 'regler' });
+  // Droits donnés avant les familles d'applications : chaque application suit Paramètres du site.
+  const anciens = droitsEffectifs({ settingsRights: { u: { familles: { parametres: 'voir' } } } }, { userId: 'u', role: 'member' });
+  assert.equal(anciens['aa.budget'], 'voir');
+  // Un droit propre à une application l'emporte, sans toucher aux autres.
+  const propres = droitsEffectifs({ settingsRights: { u: { familles: { parametres: 'voir', 'aa.budget': 'regler', 'aa.disparue': 'regler' } } } }, { userId: 'u', role: 'member' });
+  assert.equal(propres['aa.budget'], 'regler');
+  assert.equal(propres['aa.patrimoine'], 'voir');
+  assert.equal('aa.disparue' in propres, false, 'une famille disparue est écartée');
+  assert.equal(permet(propres, 'aa.budget', 'regler'), true);
+  assert.equal(permet(propres, 'aa.patrimoine', 'regler'), false);
+  // Saisie : une application non précisée prend le niveau de Paramètres du site.
+  const saisis = validerDroits({ parametres: 'regler', 'aa.cycles': 'aucun' });
+  assert.equal(saisis['aa.budget'], 'regler');
+  assert.equal(saisis['aa.cycles'], 'aucun');
+  assert.throws(() => validerDroits({ 'aa.disparue': 'voir' }), /Famille de réglages inconnue/);
 });
 
 test('journal des réglages : une ligne par changement dans REG_settings_journal, gardée après rechargement, sans doublon avec l’historique', async () => {

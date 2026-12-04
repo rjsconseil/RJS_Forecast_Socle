@@ -7,6 +7,7 @@ import { PercentPipe } from '../../core/format';
 import { paletteDe, SeuilsService } from '../../core/seuils';
 import { CouleurDePalette, PALETTE_DU_SITE } from '../../core/palette';
 import { TextePipe } from '../../core/textes';
+import { DroitsReglagesService, familleDuReglage } from '../../core/droits-reglages';
 
 export const NAVIGATION_PARAMETER = 'navigation.presentation';
 export const PALETTE_PARAMETER = 'couleur.palette';
@@ -140,6 +141,8 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
         @for (key of f.keys; track key) {
           @if (params()[key]; as p) {
             <article class="astra-calcul astra-param" [attr.aria-label]="p.label">
+            <fieldset class="astra-reglages-lecture" [disabled]="!peutRegler(key)">
+              @if (!peutRegler(key)) { <legend class="astra-visually-hidden">Lecture seule : ton compte peut voir ce réglage sans le régler</legend> }
               <div class="astra-calcul-head">
                 <div>
                   <h4 class="astra-param-title">{{ titre(p) }}</h4>
@@ -308,6 +311,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 }
               </div>
               }
+            </fieldset>
             </article>
           }
         }
@@ -328,6 +332,12 @@ export class ParametresDuSiteSettings implements OnInit {
   /** Familles de l'onglet : celles du grand noyau, puis une par application autonome qui déclare des paramètres. */
   protected readonly familles = computed(() => [...PARAMETRES_DU_SITE, ...famillesDesApplications(Object.values(this.params()))]);
   protected readonly colonnes = [1, 2] as const;
+  private readonly droits = inject(DroitsReglagesService);
+  /** Faux quand le compte peut voir ce réglage sans le régler (famille d'une application autonome, par exemple). */
+  protected peutRegler(key: string): boolean {
+    const d = this.droits.droits();
+    return !d || (d[familleDuReglage(key)] ?? d.parametres) === 'regler';
+  }
   protected readonly navigationKey = NAVIGATION_PARAMETER;
   protected readonly navigation = resumeNavigation;
   protected readonly genre = genreDuReglage;

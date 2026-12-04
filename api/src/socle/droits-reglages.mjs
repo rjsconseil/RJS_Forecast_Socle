@@ -4,7 +4,10 @@
 // écriture). Un administrateur règle tout ; le poste de travail sans compte (mode local) aussi. Les droits d'un autre
 // compte sont donnés par un administrateur, famille par famille. Les routes du socle qui ne relèvent d'aucune famille
 // (modules, journal des écritures, erreurs, droits eux-mêmes) restent réservées à l'administration.
+// Chaque application autonome a sa propre famille (`aa.<appli>`) : ses paramètres, listes et calculs (clés
+// `aa.<appli>.*`) se voient ou se règlent à part. Sans droit donné, elle suit la famille « Paramètres du site ».
 import { fail } from './errors.mjs';
+import { readApplicationData } from './applications.mjs';
 
 export const FAMILLES_REGLAGES = [
   { key: 'calculs', label: 'Calculs de base', page: 'calculs' },
@@ -15,7 +18,19 @@ export const FAMILLES_REGLAGES = [
 ];
 export const NIVEAUX_REGLAGES = ['aucun', 'voir', 'regler'];
 const RANG = { aucun: 0, voir: 1, regler: 2 };
-const FAMILLES = new Set(FAMILLES_REGLAGES.map((f) => f.key));
+
+/** Préfixe d'une famille d'application autonome. */
+export const FAMILLE_APPLICATION_PREFIX = 'aa.';
+
+/** Une famille par application autonome déclarée (donnees.json), réglée sur la page Paramètres du site. */
+export const FAMILLES_APPLICATIONS = readApplicationData()
+  .map((d) => ({ key: `${FAMILLE_APPLICATION_PREFIX}${d.application}`, label: `Application ${d.libelle ?? d.application}`, page: 'parametres', application: d.application, suit: 'parametres' }))
+  .sort((a, b) => a.key.localeCompare(b.key));
+
+/** Toutes les familles : celles des pages de Réglages, puis une par application autonome. */
+export const TOUTES_LES_FAMILLES = [...FAMILLES_REGLAGES, ...FAMILLES_APPLICATIONS];
+const FAMILLES = new Set(TOUTES_LES_FAMILLES.map((f) => f.key));
+const APPLICATIONS = new Set(FAMILLES_APPLICATIONS.map((f) => f.application));
 
 /** Paramètres des listes standard, réglés sur la page Formats et listes. */
 const LISTES_STANDARD = new Set(['budget.centresStandards', 'bpm.chargesIndispensables']);
@@ -23,6 +38,9 @@ const LISTES_STANDARD = new Set(['budget.centresStandards', 'bpm.chargesIndispen
 /** Famille d'un paramètre, d'après sa clé. */
 export function familleDuParametre(key) {
   const k = String(key ?? '');
+  // Réglages d'une application autonome : `aa.<appli>.*`, et ses calculs, noms et listes (`calcul.aa.<appli>.*`…).
+  const app = /^(?:[a-z-]+\.)?aa\.([a-z][a-z0-9-]*)\./.exec(k)?.[1];
+  if (app && APPLICATIONS.has(app)) return `${FAMILLE_APPLICATION_PREFIX}${app}`;
   if (k.startsWith('metric.') || k.startsWith('metric-label.') || k.startsWith('calcul.') || k.startsWith('calcul-source.')) return 'calculs';
   if (k.startsWith('format.') || k.startsWith('liste.') || LISTES_STANDARD.has(k)) return 'formats';
   if (k.startsWith('vocabulaire.')) return 'vocabulaire';
@@ -30,7 +48,7 @@ export function familleDuParametre(key) {
 }
 
 /** Toutes les familles au même niveau. */
-export const tousLesDroits = (niveau) => Object.fromEntries(FAMILLES_REGLAGES.map((f) => [f.key, niveau]));
+export const tousLesDroits = (niveau) => Object.fromEntries(TOUTES_LES_FAMILLES.map((f) => [f.key, niveau]));
 
 /**
  * Ce qu'une route d'administration demande : `{ famille, niveau }`, `{ famille: '*', niveau: 'voir' }` (au moins une
@@ -64,13 +82,20 @@ export function permet(droits, famille, niveau) {
 export function droitsEffectifs(state, { userId, role, sansCompte = false }) {
   if (sansCompte || role === 'admin') return tousLesDroits('regler');
   const ligne = userId ? state.settingsRights?.[userId] : null;
-  return { ...tousLesDroits('aucun'), ...(ligne?.familles ?? {}) };
+  const donnes = ligne?.familles ?? {};
+  const droits = { ...tousLesDroits('aucun'), ...donnes };
+  // Une application sans droit donné suit la famille « Paramètres du site » (droits donnés avant les familles d'applications).
+  for (const f of FAMILLES_APPLICATIONS) if (!(f.key in donnes)) droits[f.key] = droits[f.suit];
+  for (const k of Object.keys(droits)) if (!FAMILLES.has(k)) delete droits[k];
+  return droits;
 }
 
 /** Valide des droits saisis : chaque famille connue, chaque niveau admis. */
 export function validerDroits(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail('VALIDATION', 'Les droits sont attendus, famille par famille.', { field: 'familles' });
   const out = tousLesDroits('aucun');
+  // Une famille d'application non précisée suit « Paramètres du site », comme dans droitsEffectifs.
+  for (const f of FAMILLES_APPLICATIONS) if (!(f.key in input)) out[f.key] = NIVEAUX_REGLAGES.includes(input[f.suit]) ? input[f.suit] : 'aucun';
   for (const [f, n] of Object.entries(input)) {
     if (!FAMILLES.has(f)) fail('VALIDATION', `Famille de réglages inconnue : ${f}.`, { field: 'familles', famille: f });
     if (!NIVEAUX_REGLAGES.includes(n)) fail('VALIDATION', `Niveau inconnu : ${n} (attendu : ${NIVEAUX_REGLAGES.join(', ')}).`, { field: 'familles', famille: f });
