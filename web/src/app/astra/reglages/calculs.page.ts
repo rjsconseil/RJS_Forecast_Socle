@@ -44,12 +44,12 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
         <div class="astra-kpi-group">
           <div class="astra-kpi"><span>{{ 'libelle.astra.calculs.sur-les-donnees-saisies' | texte }}</span><strong>{{ data() ? k.donnees : '—' }}</strong><small>{{ 'libelle.astra.calculs.la-formule-lit-les-donnees' | texte }}</small></div>
           <div class="astra-kpi"><span>{{ 'libelle.astra.calculs.a-partir-dautres-calculs' | texte }}</span><strong>{{ data() ? k.chiffres : '—' }}</strong><small>{{ 'libelle.astra.calculs.la-formule-reprend-des-calculs' | texte }}</small></div>
-          <div class="astra-kpi" [attr.data-state]="k.formules + k.noms ? 'set' : null"><span>{{ 'libelle.commun.regles-ici' | texte }}</span><strong>{{ data() ? k.formules + k.noms : '—' }}</strong><small>{{ k.formules }} {{ 'libelle.astra.calculs.formule-s' | texte }} {{ k.noms }} {{ 'libelle.astra.calculs.nom-s' | texte }}</small></div>
+          <div class="astra-kpi" [attr.data-state]="k.formules + k.noms ? 'set' : null"><span>{{ 'libelle.commun.regles-ici' | texte }}</span><strong>{{ data() ? k.formules + k.noms : '—' }}</strong><small>{{ 'libelle.astra.calculs.formule-s' | texte: { nombre: k.formules } }} {{ 'libelle.astra.calculs.nom-s' | texte: { nombre: k.noms } }}</small></div>
           <div class="astra-kpi" [attr.data-state]="k.inconnus ? 'warning' : null"><span>{{ 'libelle.astra.calculs.inconnus-sur-la-periode' | texte }}</span><strong>{{ data() ? k.inconnus : '—' }}</strong><small>{{ data()?.period?.label ?? 'Période en cours' }}</small></div>
         </div>
         @if (controle(); as c) {
           <div class="astra-kpi-group">
-            <div class="astra-kpi" [attr.data-state]="c.totaux.calculs ? 'warning' : null"><span>{{ 'libelle.astra.calculs.conformite-des-ecrans' | texte }}</span><strong>{{ c.totaux.conformite | pct }}</strong><small>{{ c.totaux.calculs }} {{ 'libelle.astra.calculs.chiffre-s-calcule-s-a-lecran' | texte }}</small></div>
+            <div class="astra-kpi" [attr.data-state]="c.totaux.calculs ? 'warning' : null"><span>{{ 'libelle.astra.calculs.conformite-des-ecrans' | texte }}</span><strong>{{ c.totaux.conformite | pct }}</strong><small>{{ 'libelle.astra.calculs.chiffre-s-calcule-s-a-lecran' | texte: { nombre: c.totaux.calculs } }}</small></div>
             <div class="astra-kpi" [attr.data-state]="c.totaux.champsSansNom || c.totaux.champsSansSource ? 'warning' : null"><span>{{ 'champ.couverture' | chiffre }}</span><strong>{{ c.totaux.couverture | pct }}</strong><small>{{ c.totaux.nommes }} {{ 'libelle.astra.calculs.chiffres-sur' | texte }} {{ c.totaux.affichages }}, {{ c.totaux.champs }} {{ 'libelle.astra.calculs.champs-au-dictionnaire' | texte }}</small></div>
           </div>
         }
@@ -94,14 +94,14 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
       <section class="astra-mod" data-mod="focus" [attr.data-empty]="k.inconnus || k.formules || k.noms ? null : ''">
         <h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2>
         @if (k.inconnus) {
-          <p><b>{{ k.inconnus }} {{ 'libelle.astra.calculs.calcul-s-inconnu-s-sur' | texte }} {{ data()?.period?.label ?? 'la période' }}.</b> {{ 'libelle.astra.calculs.une-donnee-source-manque-ouvre-formule-e' | texte }}</p>
+          <p><b>{{ 'libelle.astra.calculs.calcul-s-inconnu-s-sur' | texte: { nombre: k.inconnus } }} {{ data()?.period?.label ?? 'la période' }}.</b> {{ 'libelle.astra.calculs.une-donnee-source-manque-ouvre-formule-e' | texte }}</p>
         } @else if (k.formules || k.noms) {
-          <p><b>{{ k.formules + k.noms }} {{ 'libelle.astra.calculs.reglage-s-faits-ici' | texte }}</b> {{ 'libelle.astra.calculs.chaque-carte-reglee-propose-de-reprendre' | texte }}</p>
+          <p><b>{{ 'libelle.astra.calculs.reglage-s-faits-ici' | texte: { nombre: k.formules + k.noms } }}</b> {{ 'libelle.astra.calculs.chaque-carte-reglee-propose-de-reprendre' | texte }}</p>
         } @else {
           <p>{{ 'libelle.astra.calculs.tous-les-calculs-sont-connus-sur-la-peri' | texte }}</p>
         }
         @if (controle()?.totaux?.calculs) {
-          <p><b>{{ controle()!.totaux.calculs }} {{ 'libelle.astra.calculs.chiffre-s-calcule-s-a-lecran' | texte }}</b>{{ 'libelle.astra.calculs.hors-registre-ils-sont-listes-dans-contr' | texte }}</p>
+          <p><b>{{ 'libelle.astra.calculs.chiffre-s-calcule-s-a-lecran' | texte: { nombre: controle()!.totaux.calculs } }}</b>{{ 'libelle.astra.calculs.hors-registre-ils-sont-listes-dans-contr' | texte }}</p>
         }
       </section>
       <section class="astra-mod" data-mod="act">

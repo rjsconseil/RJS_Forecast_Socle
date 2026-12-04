@@ -160,7 +160,7 @@
       }
       <details class="studio-review">
         <summary>
-          {{ changeCount() }} {{ 'libelle.navigation.navigation-settings.groupe-s-de-modifications-comparer-avant' | texte }}
+          {{ 'libelle.navigation.navigation-settings.groupe-s-de-modifications-comparer-avant' | texte: { nombre: changeCount() } }}
         </summary>
         @for (change of changes(); track change.key) {
           <article>

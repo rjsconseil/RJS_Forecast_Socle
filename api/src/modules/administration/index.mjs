@@ -11,7 +11,7 @@ import { apparenceOf, choixDApparence, registerApparence } from '../../socle/app
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
 import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
-import { registerTextes, synchroniserTextes, textesEnVigueur, textesOf } from '../../socle/textes.mjs';
+import { registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, dictionnaireEnVigueur, reglagesEnVigueur } from '../../socle/rjsf-texte/index.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
 import { droitsEffectifs, TOUTES_LES_FAMILLES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../socle/droits-reglages.mjs';
 import { authorOf, createSnapshot, deleteSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList } from './reglages.mjs';
@@ -52,9 +52,12 @@ export default {
     registerSeuils(parameters);
     socle.lecteurs.push((state) => synchroniserSeuils(parameters, state));
     registerVocabulaire(parameters);
-    // Textes de l'interface écrits par le serveur (explications de la météo…) : table vivante alignée à chaque lecture.
+    // RJSF Texte Management : textes de l'interface, dictionnaire du socle et réglages du moteur, tables vivantes
+    // alignées à chaque lecture de l'état (les phrases écrites par le serveur emploient les termes en vigueur).
+    reinitialiserRjsfTexte();
     registerTextes(parameters);
-    socle.lecteurs.push((state) => synchroniserTextes(parameters, state));
+    registerRjsfTexte(parameters);
+    socle.lecteurs.push((state) => synchroniserRjsfTexte(parameters, state));
     // Listes système : tables vivantes remises à l'origine, puis alignées sur les réglages à chaque lecture de l'état.
     reinitialiserListes();
     registerListesSysteme(parameters);
@@ -328,7 +331,11 @@ export default {
 
       /** Seuils et règles de décision pour tout le site (niveaux des jauges, météo, horizons). Lecture ouverte au site. */
       seuils: (ctx) => seuilsOf(parameters, socle.stateOf(ctx)),
-      textes: (ctx) => ({ textes: textesEnVigueur(parameters, socle.stateOf(ctx)) }),
+      textes: (ctx) => {
+        const state = socle.stateOf(ctx);
+        return { textes: textesEnVigueur(parameters, state), termes: dictionnaireEnVigueur(), reglages: reglagesEnVigueur() };
+      },
+      rjsfTexte: (ctx) => ({ ...rjsfTexteOf(parameters, socle.stateOf(ctx)), textesDeLInterface: textesOf(parameters, socle.stateOf(ctx)) }),
       vocabulaire: (ctx) => ({ ...vocabulaireOf(parameters, socle.stateOf(ctx)), textesDeLInterface: textesOf(parameters, socle.stateOf(ctx)) }),
       listesSysteme: (ctx) => listesSystemeOf(parameters, socle.stateOf(ctx)),
       /** Formules en vigueur des calculs du serveur, que le site évalue lui-même (saisies, lignes affichées). */
@@ -446,6 +453,7 @@ export default {
       ['GET', '/api/reglages/seuils', ({ ctx }) => s.seuils(ctx)],
       ['GET', '/api/reglages/vocabulaire', ({ ctx }) => s.vocabulaire(ctx)],
       ['GET', '/api/reglages/textes', ({ ctx }) => s.textes(ctx)],
+      ['GET', '/api/reglages/rjsf-texte', ({ ctx }) => s.rjsfTexte(ctx)],
       ['GET', '/api/reglages/listes', ({ ctx }) => s.listesSysteme(ctx)],
       ['GET', '/api/reglages/calculs', ({ ctx }) => s.calculsDuSite(ctx)],
       // Formats et noms des chiffres : lus au démarrage du site par tout profil connecté (pas seulement l'administration).

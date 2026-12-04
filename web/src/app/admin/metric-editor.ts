@@ -42,7 +42,7 @@ import { TextePipe } from '../core/textes';
               }
               <div class="cfg-inheritance">
                 <dl>
-                  <div><dt>{{ 'libelle.admin.metric-editor.unite' | texte }}</dt><dd>{{ d.unit }} <small>· {{ d.decimals }} {{ 'libelle.admin.metric-editor.decimale-s' | texte }}</small></dd></div>
+                  <div><dt>{{ 'libelle.admin.metric-editor.unite' | texte }}</dt><dd>{{ d.unit }} <small>· {{ 'libelle.admin.metric-editor.decimale-s' | texte: { nombre: d.decimals } }}</small></dd></div>
                   <div><dt>{{ 'libelle.admin.metric-editor.groupe' | texte }}</dt><dd>{{ d.group ?? '—' }}</dd></div>
                   <div><dt>{{ 'libelle.admin.metric-editor.module' | texte }}</dt><dd>{{ d.module }}</dd></div>
                   <div><dt>{{ 'libelle.commun.origine' | texte }}</dt><dd>{{ d.parameter.origin }} <small>{{ 'libelle.commun.revision' | texte }} {{ d.parameter.revision }}</small></dd></div>

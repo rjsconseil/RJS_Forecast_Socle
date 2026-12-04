@@ -31,7 +31,7 @@
 // Section Réglages : calculatrice, pourcentage, liste cochée, curseurs, historique (Lucide calculator, percent, list-checks, sliders-horizontal, history).
 [data-astra-icon='calculs']::before { content: '\e1bc'; }
 [data-astra-icon='formats']::before { content: '\e136'; }
-[data-astra-icon='listes']::before, [data-astra-icon='vocabulaire']::before { content: '\e1d0'; }
+[data-astra-icon='listes']::before, [data-astra-icon='vocabulaire']::before, [data-astra-icon='textes']::before { content: '\e1d0'; }
 [data-astra-icon='parametres']::before { content: '\e29a'; }
 [data-astra-icon='historique']::before { content: '\e1f5'; }
 // Droits : le pictogramme du profil (Lucide user).

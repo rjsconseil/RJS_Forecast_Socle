@@ -87,7 +87,7 @@ interface OperationForm {
                 <div class="bw-manager-list-scroll" tabindex="0" [attr.aria-label]="'libelle.site.budget-test.liste-des-budgets' | texte">
                   @for (group of budgetGroups(); track group.id) {
                     <section class="bw-manager-core-group" [attr.aria-label]="'Projet du noyau : ' + group.title">
-                      <h3>{{ 'libelle.site.budget-test.projet-du-noyau' | texte }} <strong>{{ group.title }}</strong><span>{{ group.budgets.length }} {{ 'libelle.site.budget-test.budget-s' | texte }}</span></h3>
+                      <h3>{{ 'libelle.site.budget-test.projet-du-noyau' | texte }} <strong>{{ group.title }}</strong><span>{{ 'libelle.site.budget-test.budget-s' | texte: { nombre: group.budgets.length } }}</span></h3>
                       <ul class="bw-manager-list">
                         @for (b of group.budgets; track b.id) {
                           <li>
@@ -99,7 +99,7 @@ interface OperationForm {
                             >
                               <span>
                                 <strong>{{ b.name }}</strong>
-                                <small>{{ b.operationCount }} {{ 'libelle.site.budget-test.operation-s' | texte }} {{ b.realizedCount }} {{ 'libelle.site.budget-test.realisee-s-rev' | texte }} {{ b.revision }}</small>
+                                <small>{{ 'libelle.site.budget-test.operation-s' | texte: { nombre: b.operationCount } }} {{ 'libelle.site.budget-test.realisee-s-rev' | texte: { nombre: b.realizedCount } }} {{ b.revision }}</small>
                                 <span class="bw-badge" [attr.data-tone]="b.role === 'life' ? 'success' : 'neutral'">{{ b.role }}</span>
                               </span>
                               <span aria-hidden="true">→</span>

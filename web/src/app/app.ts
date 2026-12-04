@@ -40,7 +40,7 @@ import {
 } from './plan/site-plan';
 import { planOrder } from './plan/plan-order';
 import { NavigationSystem } from './navigation/navigation.service';
-import { REGLAGES_LABEL, REGLAGES_URL, reglagesUrl } from './platform/reglage-du-site';
+import { CATEGORIES_REGLAGES, categorieDe, REGLAGES_LABEL, REGLAGES_URL, reglagesUrl } from './platform/reglage-du-site';
 import { DroitsReglagesService } from './core/droits-reglages';
 import { ApparenceService, appareilEnModeSombre, styleApplique, StyleDInterface, STYLES_D_INTERFACE } from './core/apparence';
 import { dateEnClair } from './core/format';
@@ -96,6 +96,13 @@ export class App implements OnInit {
   protected readonly reglagesUrl = REGLAGES_URL;
   protected readonly reglagesLabel = REGLAGES_LABEL;
   protected readonly reglagesLink = reglagesUrl;
+  /** Catégories des pages de Réglages : un intitulé avant la première page de chaque catégorie autre que le pilotage. */
+  protected readonly categoriesReglages = CATEGORIES_REGLAGES;
+  protected readonly categorieReglages = categorieDe;
+  protected nouvelleCategorieReglages(i: number): boolean {
+    const pages = this.reglagesVisibles();
+    return categorieDe(pages[i]) !== 'pilotage' && (i === 0 || categorieDe(pages[i - 1]) !== categorieDe(pages[i]));
+  }
   /** La barre de parcours structure les zones du plan ; une application autonome garde sa propre interface, sans elle. */
   protected readonly showJourney = computed(() => !!this.location().zone && !this.isAstra() && this.location().zone?.id !== ZONE_APPLICATIONS_AUTONOMES);
   /** L'écran « choisir un profil » de l'application courante (point d'extension `profilePicker`), chargé à la demande. */

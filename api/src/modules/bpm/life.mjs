@@ -16,7 +16,7 @@ import { cents, sum } from './format.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { centsInsecables } from '../../socle/format-chiffres.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
-import { texteDuSite } from '../../socle/textes.mjs';
+import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
 
 const RESULT = 'bpm.resultatPeriode';
 const KEYS = [

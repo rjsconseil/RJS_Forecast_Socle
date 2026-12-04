@@ -57,7 +57,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
       @if (surplus(); as sp) {
         <dl class="objectives-metrics">
           <div>
-            <dt>{{ 'libelle.bpm.vision-objectives.excedent-cumule' | texte }} {{ sp.closedPeriods }} {{ 'libelle.bpm.vision-objectives.cloture-s' | texte }}</dt>
+            <dt>{{ 'libelle.bpm.vision-objectives.excedent-cumule' | texte }} {{ 'libelle.bpm.vision-objectives.cloture-s' | texte: { nombre: sp.closedPeriods } }}</dt>
             <dd [bpmAmount]="sp.cumulatedCents">{{ sp.cumulatedCents | signedCents }}</dd>
           </div>
           <div>

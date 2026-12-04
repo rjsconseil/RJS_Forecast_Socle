@@ -92,11 +92,11 @@
         @if (!workspace()) {
         <!-- Les vues Cycle, Patrimoine et Postes sont les onglets du bandeau ; seul l'historique se rejoint ici. -->
         @if (closures().length) {
-          <a class="btn btn-secondary" [routerLink]="[]" fragment="bc-history-title" queryParamsHandling="preserve">{{ closures().length }} {{ 'libelle.bpm.settings.cloture-s-realisee-s' | texte }}</a>
+          <a class="btn btn-secondary" [routerLink]="[]" fragment="bc-history-title" queryParamsHandling="preserve">{{ 'libelle.bpm.settings.cloture-s-realisee-s' | texte: { nombre: closures().length } }}</a>
         }
         } @else if (workspace()?.key === 'settings-cycle') {
           <a class="btn btn-secondary" routerLink="/projet-de-vie/cloture" queryParamsHandling="preserve">{{ 'libelle.bpm.settings.ouvrir-les-cycles-a-cloturer' | texte }}</a>
-          @if (closures().length) { <a class="btn btn-secondary" [routerLink]="[]" fragment="bc-history-title" queryParamsHandling="preserve">{{ closures().length }} {{ 'libelle.bpm.settings.cloture-s-enregistree-s' | texte }}</a> }
+          @if (closures().length) { <a class="btn btn-secondary" [routerLink]="[]" fragment="bc-history-title" queryParamsHandling="preserve">{{ 'libelle.bpm.settings.cloture-s-enregistree-s' | texte: { nombre: closures().length } }}</a> }
         } @else if (workspace()?.key === 'settings-wealth') {
           <a class="btn btn-secondary" routerLink="/vision/reperes" queryParamsHandling="preserve">{{ 'libelle.bpm.settings.preparer-mon-epargne-et-mon-cap' | texte }}</a>
         } @else {
@@ -185,7 +185,7 @@
           } @else {
             @if (closures().length) {
               <p class="bc-note bc-note-danger" role="note">
-                {{ closures().length }} {{ 'libelle.bpm.settings.periode-s-deja-close-s-le-jour-d-ancrage' | texte }}
+                {{ 'libelle.bpm.settings.periode-s-deja-close-s-le-jour-d-ancrage' | texte: { nombre: closures().length } }}
               </p>
             }
             <form

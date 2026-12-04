@@ -631,7 +631,8 @@ export interface RecentError {
 }
 
 /** Un mot qui a, dans le site, le sens que RJS_Forecast lui donne (Réglages › Vocabulaire). */
-export interface MotDuSite { mot: string; famille: string; definition: string; refuses: string[] }
+/** Un mot du dictionnaire du socle : sa clé stable (phrases à trous `{terme:cle}`), son genre et son pluriel facultatif. */
+export interface MotDuSite { cle?: string; mot: string; famille: string; definition: string; refuses: string[]; genre?: 'm' | 'f'; pluriel?: string }
 /** Un verbe de bouton, son sens et les verbes qu'il remplace. */
 export interface VerbeDuSite { verbe: string; sens: string; ecartes: string[] }
 export interface Vocabulaire {
@@ -643,7 +644,18 @@ export interface Vocabulaire {
   textesDeLInterface?: TextesDeLInterface;
 }
 /** Un texte de l'interface : sa clé, sa famille, le texte en vigueur, celui d'origine et les valeurs `{nom}` qu'il peut employer. */
-export interface TexteDeLInterface { cle: string; famille: string; texte: string; origine: string; valeurs: string[] }
+export interface TexteDeLInterface { cle: string; famille: string; texte: string; origine: string; valeurs: string[]; termes?: string[]; accords?: number }
+/** RJSF Texte Management (Réglages › RJSF Texte Management). */
+export interface TermeEnVigueur { cle: string; mot: string; genre: 'm' | 'f'; pluriel?: string; formes: { le: string; un: string; pluriel: string }; emplois: number }
+export interface CasDeSituation { quand: string; ton: 'alert' | 'watch' | 'unknown' | 'ok'; tonLibelle: string; cle: string | null; texte: string | null; reglable: boolean }
+export interface SituationDeclaree { cle: string; famille: string; titre: string; ou: string; source: string; cas: CasDeSituation[]; reglables: number; enDur: number }
+export interface RjsfTexte {
+  termes: TermeEnVigueur[];
+  situations: SituationDeclaree[];
+  chiffres: { textes: number; aTrous: number; accords: number; termesEmployes: number };
+  reglages: { key: string; label: string; description: string | null; value: unknown; defaultValue: unknown; revision: number; origin: string; choices?: string[]; choiceLabels?: Record<string, string> }[];
+  textesDeLInterface: TextesDeLInterface;
+}
 export interface TextesDeLInterface {
   familles: string[];
   textes: TexteDeLInterface[];

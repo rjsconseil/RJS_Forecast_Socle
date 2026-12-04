@@ -44,8 +44,8 @@ describe('écran Bilans', () => {
     expect(dom().querySelector('#bl-detail-title')!.textContent).toContain(b.period.label);
     const equation = texts('.bl-equation > div');
     expect(equation).toHaveLength(3);
-    expect(equation[0]).toContain(`${b.flows.receivedCount} entrée(s)`);
-    expect(equation[1]).toContain(`${b.flows.paidCount} règlement(s)`);
+    expect(equation[0]).toContain(`${b.flows.receivedCount} ${b.flows.receivedCount < 2 ? 'entrée' : 'entrées'}`);
+    expect(equation[1]).toContain(`${b.flows.paidCount} ${b.flows.paidCount < 2 ? 'règlement' : 'règlements'}`);
     expect(b.flows.receivedCents - b.flows.spentCents).toBe(b.flows.resultCents);
     expect(equation[2]).toContain(b.status === 'closed' ? 'Résultat versé au patrimoine' : 'Résultat à ce jour');
   });

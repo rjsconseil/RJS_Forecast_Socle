@@ -9,7 +9,7 @@ import { REGLAGES_PAGES, reglagesUrl, type PageReglages, type PageReglagesSlug }
 const AUCUN: DroitsReglages = { calculs: 'aucun', formats: 'aucun', parametres: 'aucun', vocabulaire: 'aucun', historique: 'aucun' };
 
 /** Famille de réglages d'une page de la section (null : page de l'administration seule). */
-export const familleDeLaPage = (page: PageReglages): FamillePageReglages | null => (page.administration ? null : (page.slug as FamillePageReglages));
+export const familleDeLaPage = (page: PageReglages): FamillePageReglages | null => (page.administration ? null : (page.famille ?? (page.slug as FamillePageReglages)));
 
 /** Famille d'un réglage d'après sa clé : celle de son application autonome (`aa.<appli>.*`), sinon Paramètres du site. */
 export function familleDuReglage(key: string): FamilleReglages {

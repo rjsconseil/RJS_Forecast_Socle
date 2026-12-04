@@ -56,7 +56,7 @@ export function functionDoc(name: string) {
           <div class="adm-panel-stack" role="region" [attr.aria-label]="'libelle.commun.metriques' | texte">
             @for (g of groups(); track g.group; let gi = $index) {
               <section class="cfg-panel" data-ui-pattern="panel" [attr.aria-labelledby]="'adm-metric-group-' + gi">
-                <span class="cfg-number">{{ g.metrics.length }} {{ 'libelle.admin.metrics.chiffre-s' | texte }}</span>
+                <span class="cfg-number">{{ 'libelle.admin.metrics.chiffre-s' | texte: { nombre: g.metrics.length } }}</span>
                 <h2 [id]="'adm-metric-group-' + gi">{{ g.group }}</h2>
                 <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'Métriques — ' + g.group">
                   <table>

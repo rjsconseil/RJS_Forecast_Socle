@@ -88,7 +88,7 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
             <details class="bpm-limited">
               <summary>{{ 'libelle.bpm.act-simulation.hypotheses-de-la-simulation' | texte }}</summary>
               <dl class="bpm-recap">
-                <div><dt>{{ 'libelle.commun.horizon' | texte }}</dt><dd>{{ p.hypotheses.horizonYears }} {{ 'libelle.bpm.act-simulation.an-s' | texte }}</dd></div>
+                <div><dt>{{ 'libelle.commun.horizon' | texte }}</dt><dd>{{ 'libelle.bpm.act-simulation.an-s' | texte: { nombre: p.hypotheses.horizonYears } }}</dd></div>
                 <div><dt>{{ 'libelle.bpm.act-simulation.rendement-annuel' | texte }}</dt><dd>{{ pct(p.hypotheses.ratePct) }}</dd></div>
                 <div><dt>{{ 'champ.inflationPct' | chiffre }}</dt><dd>{{ pct(p.hypotheses.inflationPct) }} ({{ p.hypotheses.inflationSource }})</dd></div>
                 <div><dt>{{ 'libelle.bpm.act-simulation.apport-de-base' | texte }}</dt><dd [bpmAmount]="p.hypotheses.contributionCents">{{ p.hypotheses.contributionCents | signedCents }} {{ 'libelle.bpm.act-simulation.par' | texte }} {{ cadenceText() }} — {{ p.hypotheses.contributionSource }}</dd></div>

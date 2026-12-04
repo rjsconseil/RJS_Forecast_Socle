@@ -114,7 +114,7 @@ describe('onglet Paramètres du site', () => {
     const { c, api, root, fixture } = await setup();
     const premiere = PALETTE_DU_SITE.find((p) => !p.alpha)!;
     expect(root.querySelectorAll('.astra-palette-couleur').length).toBe(PALETTE_DU_SITE.length);
-    expect(root.textContent).toContain('0 couleur(s) changée(s)');
+    expect(root.textContent).toContain('0 couleur changée');
     c.setField(PALETTE_PARAMETER, premiere.nom, '#123456');
     fixture.detectChanges();
     expect(root.querySelector(`[data-jeton="${premiere.nom}"]`)!.classList).toContain('is-reglee');

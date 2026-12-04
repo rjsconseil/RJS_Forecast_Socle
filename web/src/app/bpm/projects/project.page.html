@@ -100,7 +100,7 @@
             >
               <label
                 >{{ 'libelle.bpm.project.rattacher-une-tache' | texte }}<select name="task" required [disabled]="busy()">
-                  <option value="">{{ availableTasks().length }} {{ 'libelle.bpm.project.tache-s-sans-projet' | texte }}</option>
+                  <option value="">{{ 'libelle.bpm.project.tache-s-sans-projet' | texte: { nombre: availableTasks().length } }}</option>
                   @for (t of availableTasks(); track t.task.id) {
                     <option [value]="t.task.id">{{ t.task.title }}</option>
                   }
@@ -169,7 +169,7 @@
           >
         } @else if (d.life; as life) {
           <span
-            >{{ life.fundedCount }} {{ 'libelle.bpm.project.projet-s-avec-enveloppe' | texte }}
+            >{{ 'libelle.bpm.project.projet-s-avec-enveloppe' | texte: { nombre: life.fundedCount } }}
             {{ life.allocatedCents | cents }} {{ 'libelle.bpm.project.attribues' | texte }}</span
           >
           @if (life.billable.length) {
@@ -208,9 +208,9 @@
           } @else {
             <li>{{ 'libelle.bpm.project.le-projet-na-pas-denveloppe-rien-a-rendr' | texte }}</li>
           }
-          <li>{{ a.cancelledEntries }} {{ 'libelle.bpm.project.depense-s-ou-entree-s-prevue-s-annulee-s' | texte }} {{ a.stoppedRecurrences }} {{ 'libelle.bpm.project.recurrence-s-arretee-s' | texte }}@if (a.toPayCents) { — {{ a.toPayCents | cents }} {{ 'libelle.bpm.project.ne-resteront-plus-a-payer' | texte }}}.</li>
+          <li>{{ 'libelle.bpm.project.depense-s-ou-entree-s-prevue-s-annulee-s' | texte: { nombre: a.cancelledEntries } }} {{ 'libelle.bpm.project.recurrence-s-arretee-s' | texte: { nombre: a.stoppedRecurrences } }}@if (a.toPayCents) { — {{ a.toPayCents | cents }} {{ 'libelle.bpm.project.ne-resteront-plus-a-payer' | texte }}}.</li>
           @if (a.cancelledRequests || a.cancelledOverruns) {
-            <li>{{ a.cancelledRequests }} {{ 'libelle.bpm.project.demande-s-de-part-et' | texte }} {{ a.cancelledOverruns }} {{ 'libelle.bpm.project.autorisation-s-de-depassement-annulee-s' | texte }}</li>
+            <li>{{ 'libelle.bpm.project.demande-s-de-part-et' | texte: { nombre: a.cancelledRequests } }} {{ 'libelle.bpm.project.autorisation-s-de-depassement-annulee-s' | texte: { nombre: a.cancelledOverruns } }}</li>
           }
           <li>{{ 'libelle.bpm.project.les' | texte }} {{ a.paidCents | cents }} {{ 'libelle.bpm.project.deja-regles-restent-dans-lhistorique-du' | texte }}</li>
         </ul>
@@ -509,7 +509,7 @@
           </p>
           @if (query()) {
             <p role="status" class="board-result-count">
-              {{ visibleTasks().length }} {{ 'libelle.bpm.project.resultat-s-dans-ce-projet' | texte }}
+              {{ 'libelle.bpm.project.resultat-s-dans-ce-projet' | texte: { nombre: visibleTasks().length } }}
             </p>
           }
           @if (!d.tasks.length && !b.abandoned) {

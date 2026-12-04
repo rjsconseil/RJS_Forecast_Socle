@@ -246,7 +246,7 @@ const toCents = (raw: string) => {
               }
             }
             <span class="spacer"></span>
-            @if (pendingCount()) { <span class="bpm-help">{{ pendingCount() }} {{ 'libelle.bpm.act-budget-type.changement-s-non-enregistre-s' | texte }}</span> }
+            @if (pendingCount()) { <span class="bpm-help">{{ 'libelle.bpm.act-budget-type.changement-s-non-enregistre-s' | texte: { nombre: pendingCount() } }}</span> }
             <button type="button" class="btn btn-primary" (click)="saveAll()" [disabled]="busy() || !pendingCount()">{{ busy() ? 'Enregistrement…' : 'Enregistrer tout' }}</button>
           </div>
           <p class="bpm-help">{{ 'aide.budgetType.enregistrer' | texte }}</p>

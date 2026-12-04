@@ -1,10 +1,12 @@
-// Textes de l'interface (Réglages › Vocabulaire › Textes de l'interface) : les phrases que le serveur écrit pour les
+// RJSF Texte Management › catalogue des textes de l'interface (Réglages › RJSF Texte Management) : les phrases que le serveur écrit pour les
 // écrans (explications de la météo…) et les textes d'aide des écrans du site se déclarent ici une fois, par une clé, et se règlent depuis
 // Réglages, avec le même vocabulaire que le reste du site. Une phrase peut porter des valeurs entre accolades
-// (`{montant}`) : le code les remplit ; un texte réglé ne peut employer que les valeurs de son texte d'origine.
+// (`{montant}`) : le code les remplit ; un texte réglé ne peut employer que les valeurs de son texte d'origine. Elle peut
+// aussi porter des termes du dictionnaire du socle (`{terme:poste}`) et des accords au nombre (moteur.mjs).
 // Table vivante, comme les listes système : alignée sur le réglage à chaque lecture de l'état.
 import { readFileSync } from 'node:fs';
-import { fail } from './errors.mjs';
+import { fail } from '../errors.mjs';
+import { composer, REGLAGES_DU_MOTEUR_ORIGINE, trousDe } from './moteur.mjs';
 
 export const TEXTES_PARAMETER = 'vocabulaire.textes';
 
@@ -19,8 +21,7 @@ export const TEXTES_ORIGINE = CATALOGUE.textes.map(({ cle, famille, texte }) => 
 /** Longueur maximale d'un texte réglé. */
 export const TEXTE_MAX = 800;
 
-const VALEUR = /\{([A-Za-z]+)\}/g;
-const valeursDe = (texte) => new Set([...texte.matchAll(VALEUR)].map((m) => m[1]));
+const valeursDe = (texte) => trousDe(texte).valeurs;
 const ORIGINE = new Map(TEXTES_ORIGINE.map((x) => [x.cle, x]));
 
 export function validateTextes(v) {
@@ -28,10 +29,18 @@ export function validateTextes(v) {
     && v.every((x) => x && typeof x === 'object' && ORIGINE.has(x.cle) && typeof x.texte === 'string' && x.texte.trim() && x.texte.length <= TEXTE_MAX)
     && new Set(v.map((x) => x.cle)).size === v.length;
   if (!ok) fail('VALIDATION', `Textes de l’interface : les mêmes textes qu’à l’origine (on ne peut ni en ajouter ni en retirer), chacun non vide, ${TEXTE_MAX} caractères au plus.`, { field: 'value' });
+  const connus = new Set(Object.keys(TERMES));
   for (const x of v) {
     const admises = valeursDe(ORIGINE.get(x.cle).texte);
-    for (const n of valeursDe(x.texte)) {
+    const trous = trousDe(x.texte);
+    for (const n of trous.valeurs) {
       if (!admises.has(n)) fail('VALIDATION', `Texte « ${x.cle} » : la valeur {${n}} n’existe pas. Valeurs admises : ${[...admises].map((a) => `{${a}}`).join(', ') || 'aucune'}.`, { field: 'value', cle: x.cle });
+    }
+    for (const t of trous.termes) {
+      if (!connus.has(t)) fail('VALIDATION', `Texte « ${x.cle} » : le terme {terme:${t}} n’est pas dans le dictionnaire du socle (Réglages › Vocabulaire).`, { field: 'value', cle: x.cle });
+    }
+    for (const f of trous.formesInconnues) {
+      fail('VALIDATION', `Texte « ${x.cle} » : la forme « ${f} » n’existe pas (singulier, pluriel, le, les, un, des, de, du, au, ou #valeur).`, { field: 'value', cle: x.cle });
     }
   }
 }
@@ -45,12 +54,23 @@ export function registerTextes(parameters) {
 
 const EN_VIGUEUR = new Map();
 let signature = null;
+/** Le dictionnaire du socle en vigueur (clé → { mot, pluriel, genre }) et les réglages du moteur, tenus par index.mjs. */
+let TERMES = {};
+let REGLAGES = REGLAGES_DU_MOTEUR_ORIGINE;
 
-/** Un texte de l'interface en vigueur, ses valeurs `{nom}` remplies (une valeur absente reste écrite telle quelle). */
+/** Remplace le dictionnaire et les réglages du moteur en vigueur (lecture de l'état, ou origine). */
+export function appliquerDictionnaire(termes, reglages = REGLAGES_DU_MOTEUR_ORIGINE) {
+  TERMES = termes;
+  REGLAGES = reglages;
+}
+export const dictionnaireEnVigueur = () => TERMES;
+export const reglagesEnVigueur = () => REGLAGES;
+
+/** Un texte de l'interface en vigueur, composé : valeurs, termes du dictionnaire et accords (une valeur absente reste écrite telle quelle). */
 export function texteDuSite(cle, valeurs = {}) {
   const brut = EN_VIGUEUR.get(cle) ?? ORIGINE.get(cle)?.texte;
   if (brut === undefined) throw new Error(`Texte de l’interface inconnu : ${cle}`);
-  return brut.replace(VALEUR, (m, n) => (Object.hasOwn(valeurs, n) ? String(valeurs[n]) : m));
+  return composer(brut, valeurs, TERMES, REGLAGES);
 }
 
 /** Aligne la table vivante sur le réglage de l'état lu (une comparaison de révision tant que rien ne change). */
@@ -74,7 +94,11 @@ export function textesOf(parameters, state) {
   const actuels = new Map(p.value.map((x) => [x.cle, x.texte]));
   return {
     familles: FAMILLES_DE_TEXTES,
-    textes: TEXTES_ORIGINE.map((o) => ({ cle: o.cle, famille: o.famille, texte: actuels.get(o.cle) ?? o.texte, origine: o.texte, valeurs: [...valeursDe(o.texte)] })),
+    textes: TEXTES_ORIGINE.map((o) => {
+      const texte = actuels.get(o.cle) ?? o.texte;
+      const trous = trousDe(texte);
+      return { cle: o.cle, famille: o.famille, texte, origine: o.texte, valeurs: [...valeursDe(o.texte)], termes: [...trous.termes], accords: trous.accords };
+    }),
     parameter: { key: p.key, label: p.label, description: p.description, revision: p.revision, origin: p.origin },
   };
 }

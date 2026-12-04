@@ -47,7 +47,7 @@
             <p class="cfg-hint">{{ 'libelle.admin.admin.architecture-a-trois-niveaux-un-module-n' | texte }}</p>
             @for (lvl of modulesByLevel(); track lvl.level) {
               <section class="cfg-panel" data-ui-pattern="panel" [attr.aria-labelledby]="'adm-level-' + lvl.level">
-                <span class="cfg-number">{{ 'libelle.commun.niveau' | texte }} {{ lvl.level }} · {{ lvl.modules.length }} {{ 'libelle.admin.admin.module-s' | texte }}</span>
+                <span class="cfg-number">{{ 'libelle.commun.niveau' | texte }} {{ lvl.level }} · {{ 'libelle.admin.admin.module-s' | texte: { nombre: lvl.modules.length } }}</span>
                 <h2 [id]="'adm-level-' + lvl.level">{{ lvl.label }}</h2>
                 <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'Modules — ' + lvl.label">
                   <table>
@@ -91,7 +91,7 @@
               <section class="cfg-panel cfg-settings-section" data-ui-pattern="panel" [attr.aria-labelledby]="'adm-group-' + gi">
                 <div class="cfg-panel-head">
                   <div>
-                    <span class="cfg-number">{{ g.parameters.length }} {{ 'libelle.admin.admin.parametre-s' | texte }}</span>
+                    <span class="cfg-number">{{ 'libelle.admin.admin.parametre-s' | texte: { nombre: g.parameters.length } }}</span>
                     <h2 [id]="'adm-group-' + gi">{{ g.group }}</h2>
                   </div>
                 </div>
@@ -219,7 +219,7 @@
 
           @case ('journal') {
             <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="adm-journal-title">
-              <span class="cfg-number">{{ journal().length }} {{ 'libelle.admin.admin.ecriture-s' | texte }}</span>
+              <span class="cfg-number">{{ 'libelle.admin.admin.ecriture-s' | texte: { nombre: journal().length } }}</span>
               <h2 id="adm-journal-title">{{ 'libelle.admin.admin.journal-des-ecritures' | texte }}</h2>
               <p>{{ 'libelle.admin.admin.200-dernieres-ecritures-de-la-plus-recen' | texte }}</p>
               <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'libelle.admin.admin.journal-des-ecritures' | texte">
@@ -257,7 +257,7 @@
 
           @case ('errors') {
             <section class="cfg-panel" data-ui-pattern="panel" aria-labelledby="adm-errors-title">
-              <span class="cfg-number">{{ errors().length }} {{ 'libelle.admin.admin.erreur-s' | texte }}</span>
+              <span class="cfg-number">{{ 'libelle.admin.admin.erreur-s' | texte: { nombre: errors().length } }}</span>
               <h2 id="adm-errors-title">{{ 'libelle.admin.admin.erreurs-recentes' | texte }}</h2>
               <p>{{ 'libelle.admin.admin.echecs-recents-des-commandes-non-persist' | texte }}</p>
               <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'libelle.admin.admin.erreurs-recentes' | texte">

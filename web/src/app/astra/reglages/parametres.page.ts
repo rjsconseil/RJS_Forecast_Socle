@@ -46,7 +46,7 @@ export function chiffresDesParametres(params: EffectiveParameter[] | null) {
       <section class="astra-mod" data-mod="focus" [attr.data-empty]="k.regles ? null : ''">
         <h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2>
         @if (k.regles) {
-          <p><b>{{ k.regles }} {{ 'libelle.astra.parametres.parametre-s-regle-s-ici' | texte }}</b> {{ k.reglesLabels.join(', ') }}.</p>
+          <p><b>{{ 'libelle.astra.parametres.parametre-s-regle-s-ici' | texte: { nombre: k.regles } }}</b> {{ k.reglesLabels.join(', ') }}.</p>
         } @else {
           <p>{{ 'libelle.astra.parametres.tous-les-parametres-ont-leur-valeur-dori' | texte }}</p>
         }

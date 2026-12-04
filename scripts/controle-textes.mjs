@@ -1,10 +1,11 @@
 // Contrôle des textes : tout texte visible d'un écran du grand noyau (texte d'une balise, attribut visible, texte passé à
 // un composant ; plan v8) se déclare dans les
-// textes de l'interface (api/src/socle/textes-du-site.json) et s'affiche par le pipe `texte` ; il se règle alors dans
+// textes de l'interface (api/src/socle/rjsf-texte/textes-du-site.json) et s'affiche par le pipe `texte` ; il se règle alors dans
 // Réglages › Vocabulaire › Textes de l'interface. Un texte d'aide écrit dans l'écran y échappe.
 //   npm run controle:textes                 liste les textes d'aide écrits dans les écrans
 //   npm run controle:textes -- --verifier   échoue si leur nombre dépasse le plafond (il ne peut que baisser)
-//   npm run controle:textes -- --abaisser   abaisse le plafond au compte actuel (PR en mode socle)
+//   npm run controle:textes -- --abaisser   abaisse les plafonds au compte actuel (PR en mode socle)
+//   npm run controle:textes -- --coupures   liste aussi les phrases coupées autour d'une valeur (RJSF Texte Management)
 // Autour d'une valeur calculée ({{ … }}), chaque morceau de phrase compte. Les sections (web/src/app/sections) suivent leurs
 // propres règles (mode section). Le contrôle tourne aussi dans les tests de l'API (api/test/controle-textes.test.mjs).
 import fs from 'node:fs';
@@ -148,25 +149,54 @@ export function releveTextes() {
   return out;
 }
 
-export const plafond = () => (!fs.existsSync(PLAFOND_PATH) ? Infinity : JSON.parse(fs.readFileSync(PLAFOND_PATH, 'utf8')).textesEnDur);
+// RJSF Texte Management : une PHRASE COUPÉE est un texte du catalogue affiché juste à côté d'une valeur ({{ n }} {{ 'clé' | texte }}),
+// au lieu d'une seule phrase à trous ({{ 'clé' | texte: { nombre: n } }}, texte « {nombre} {accord:nombre|tâche|tâches} »).
+// Leur nombre ne peut que baisser (plafond `phrasesCoupees`) : une nouvelle phrase s'écrit à trous.
+const VALEUR_SEULE = /\{\{(?:(?!\}\})[^|])*?\}\}/.source;
+const TEXTE_SEUL = /\{\{\s*'[a-z0-9.-]+'\s*\|\s*texte\s*\}\}/.source;
+const COUPURE = new RegExp(`(?:${VALEUR_SEULE})(?:\\s|&nbsp;)*(?=${TEXTE_SEUL})|(?<=${TEXTE_SEUL})(?:\\s|&nbsp;)*(?:${VALEUR_SEULE})`, 'g');
 
-export function verifier(releve = releveTextes()) {
+/** Les phrases coupées autour d'une valeur dans les écrans du grand noyau. */
+export function releveCoupures() {
+  const out = [];
+  const app = path.join(root, 'web/src/app');
+  for (const file of walk(app).filter((f) => /\.(ts|html)$/.test(f) && !f.endsWith('.spec.ts') && !f.includes(`${path.sep}sections${path.sep}`))) {
+    const rel = path.relative(root, file).split(path.sep).join('/');
+    const src = fs.readFileSync(file, 'utf8');
+    for (const m of src.matchAll(COUPURE)) out.push({ fichier: rel, ligne: src.slice(0, m.index).split('\n').length, texte: m[0].trim() });
+  }
+  return out;
+}
+
+const plafonds = () => (!fs.existsSync(PLAFOND_PATH) ? {} : JSON.parse(fs.readFileSync(PLAFOND_PATH, 'utf8')));
+export const plafond = () => plafonds().textesEnDur ?? Infinity;
+export const plafondCoupures = () => plafonds().phrasesCoupees ?? Infinity;
+
+export function verifier(releve = releveTextes(), coupures = null) {
   const max = plafond();
-  return releve.length > max
-    ? [`${releve.length} textes écrits dans les écrans, plus que le plafond (${max}). Déclare le texte dans api/src/socle/textes-du-site.json et affiche-le avec {{ 'clé' | texte }}.`]
+  const out = releve.length > max
+    ? [`${releve.length} textes écrits dans les écrans, plus que le plafond (${max}). Déclare le texte dans api/src/socle/rjsf-texte/textes-du-site.json et affiche-le avec {{ 'clé' | texte }}.`]
     : [];
+  if (coupures && coupures.length > plafondCoupures()) {
+    out.push(`${coupures.length} phrases coupées autour d'une valeur, plus que le plafond (${plafondCoupures()}). Écris une seule phrase à trous : {{ 'clé' | texte: { nombre: n } }} (docs/socle/rjsf-texte-management.md).`);
+  }
+  return out;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const releve = releveTextes();
+  const coupures = releveCoupures();
   const max = plafond();
-  console.log(`Contrôle des textes des écrans : ${releve.length} texte(s) écrit(s) dans les écrans (plafond ${max}).`);
-  if (!process.argv.includes('--verifier')) for (const r of releve) console.log(`  ${r.fichier}:${r.ligne}  ${r.texte.slice(0, 90)}`);
-  if (process.argv.includes('--abaisser') && releve.length < max) {
-    fs.writeFileSync(PLAFOND_PATH, JSON.stringify({ textesEnDur: releve.length }, null, 2) + '\n');
-    console.log(`Plafond abaissé à ${releve.length}.`);
+  console.log(`Contrôle des textes des écrans : ${releve.length} texte(s) écrit(s) dans les écrans (plafond ${max}), ${coupures.length} phrase(s) coupée(s) autour d'une valeur (plafond ${plafondCoupures()}).`);
+  if (!process.argv.includes('--verifier')) {
+    for (const r of releve) console.log(`  ${r.fichier}:${r.ligne}  ${r.texte.slice(0, 90)}`);
+    if (process.argv.includes('--coupures')) for (const r of coupures) console.log(`  coupée ${r.fichier}:${r.ligne}  ${r.texte.slice(0, 90)}`);
   }
-  const problemes = verifier(releve);
+  if (process.argv.includes('--abaisser') && (releve.length < max || coupures.length < plafondCoupures())) {
+    fs.writeFileSync(PLAFOND_PATH, JSON.stringify({ textesEnDur: Math.min(releve.length, max), phrasesCoupees: Math.min(coupures.length, plafondCoupures()) }, null, 2) + '\n');
+    console.log(`Plafonds abaissés : ${Math.min(releve.length, max)} textes, ${Math.min(coupures.length, plafondCoupures())} phrases coupées.`);
+  }
+  const problemes = verifier(releve, coupures);
   for (const p of problemes) console.error(p);
   if (problemes.length) process.exit(1);
 }

@@ -128,6 +128,9 @@
   .astra-nav-group {
     display: grid; gap: 1px;
     .astra-nav-label { padding: 0 10px 6px; color: var(--palette-ardoise-71); font-size: 10px; line-height: 1.4; font-weight: 650; letter-spacing: .115em; text-transform: uppercase; }
+    // Réglages : intitulé de la catégorie « Fonctionnalités transverses », sous les pages de pilotage.
+    .astra-nav-label.astra-nav-categorie { padding-top: 10px; font-size: 9px; }
+    .astra-nav-label.astra-nav-categorie::before { display: none; }
     a {
       display: flex; align-items: center; gap: 11px; min-height: 32px; padding: 6px 10px; border-radius: 7px;
       text-decoration: none; font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--astra-nav-ink);

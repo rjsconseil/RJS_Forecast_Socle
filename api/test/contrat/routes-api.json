@@ -29,6 +29,7 @@
     "GET /api/reglages/noms-des-chiffres",
     "GET /api/reglages/preferences",
     "GET /api/reglages/preferences/journal",
+    "GET /api/reglages/rjsf-texte",
     "GET /api/reglages/seuils",
     "GET /api/reglages/textes",
     "GET /api/reglages/vocabulaire",

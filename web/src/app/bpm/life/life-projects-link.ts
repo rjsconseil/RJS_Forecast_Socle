@@ -33,7 +33,7 @@ export type LifeLinkContext = 'cycle' | 'pilotage' | 'patrimoine' | 'postes';
 
         <!-- La chaîne : du projet de vie aux tâches, puis retour au cycle. -->
         <ol class="lpl-chain">
-          <li><small>{{ 'libelle.bpm.life-projects-link.le-projet-de-vie-attribue' | texte }}</small><strong [bpmAmount]="o.life.allocatedCents" bpmTone="info">{{ o.life.allocatedCents | cents }}</strong><span>{{ 'libelle.commun.a' | texte }} {{ o.life.fundedCount }} / {{ o.life.projectCount }} {{ 'libelle.commun.projet-s' | texte }}</span></li>
+          <li><small>{{ 'libelle.bpm.life-projects-link.le-projet-de-vie-attribue' | texte }}</small><strong [bpmAmount]="o.life.allocatedCents" bpmTone="info">{{ o.life.allocatedCents | cents }}</strong><span>{{ 'libelle.commun.a' | texte }} {{ o.life.fundedCount }} / {{ 'libelle.commun.projet-s' | texte: { nombre: o.life.projectCount } }}</span></li>
           <li><small>{{ 'libelle.bpm.life-projects-link.les-projets-repartissent' | texte }}</small><strong [bpmAmount]="o.life.sharesCents" bpmTone="info">{{ o.life.sharesCents | cents }}</strong><span>{{ 'libelle.bpm.life-projects-link.en-parts-de-taches' | texte }} {{ o.life.availableCents | cents }} {{ 'libelle.bpm.life-projects-link.a-repartir' | texte }}</span></li>
           <li><small>{{ 'libelle.bpm.life-projects-link.les-taches-reglent' | texte }}{{ periodLabel() ? ' · ' + periodLabel() : '' }}</small><strong [bpmAmount]="projectsPaidCents()" bpmFlow="expense">{{ projectsPaidCents() | cents }}</strong><span>{{ 'libelle.bpm.life-projects-link.comptes-au-cycle' | texte }}@if (withdrawnCents()) { · {{ withdrawnCents() | cents }} {{ 'libelle.bpm.life-projects-link.preleves-sur-le-patrimoine' | texte }} }</span></li>
           <li class="lpl-here">
@@ -44,7 +44,7 @@ export type LifeLinkContext = 'cycle' | 'pilotage' | 'patrimoine' | 'postes';
               }
               @case ('pilotage') {
                 <small>{{ 'libelle.bpm.life-projects-link.a-decider-pour-les-projets' | texte }}</small><strong>{{ o.life.taskRequests.length + o.life.pendingRequests.length }}</strong>
-                <span>{{ 'libelle.bpm.life-projects-link.demande-s' | texte }} {{ o.life.projectCount - o.life.fundedCount }} {{ 'libelle.bpm.life-projects-link.projet-s-sans-enveloppe' | texte }} {{ o.life.deficitCount }} {{ 'libelle.bpm.life-projects-link.en-depassement' | texte }}</span>
+                <span>{{ 'libelle.bpm.life-projects-link.demande-s' | texte }} {{ 'libelle.bpm.life-projects-link.projet-s-sans-enveloppe' | texte: { nombre: o.life.projectCount - o.life.fundedCount } }} {{ o.life.deficitCount }} {{ 'libelle.bpm.life-projects-link.en-depassement' | texte }}</span>
               }
               @case ('patrimoine') {
                 <small>{{ 'champ.projectsRetainedCents' | chiffre }}</small><strong [bpmAmount]="bilans.data()?.totals?.projectsRetainedCents ?? 0" bpmFlow="expense">{{ bilans.data()?.totals?.projectsRetainedCents ?? 0 | cents }}</strong>

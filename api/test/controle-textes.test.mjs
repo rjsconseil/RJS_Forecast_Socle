@@ -1,9 +1,9 @@
 // Contrôle des textes d'aide : chaque texte d'aide d'un écran du grand noyau passe par les textes de l'interface
-// (api/src/socle/textes-du-site.json, pipe `texte`), réglables dans Réglages › Vocabulaire. Plafond 0.
+// (api/src/socle/rjsf-texte/textes-du-site.json, pipe `texte`), réglables dans Réglages › Vocabulaire. Plafond 0.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { plafond, releveTextes, textesDuGabarit, verifier } from '../../scripts/controle-textes.mjs';
-import { TEXTES_ORIGINE } from '../src/socle/textes.mjs';
+import { plafond, plafondCoupures, releveCoupures, releveTextes, textesDuGabarit, verifier } from '../../scripts/controle-textes.mjs';
+import { TEXTES_ORIGINE } from '../src/socle/rjsf-texte/index.mjs';
 import fs from 'node:fs';
 
 test('contrôle des textes : aucun texte visible écrit dans un écran du grand noyau, quelle que soit sa balise', () => {
@@ -11,6 +11,13 @@ test('contrôle des textes : aucun texte visible écrit dans un écran du grand 
   assert.ok(releve.length <= plafond(), releve.map((r) => `${r.fichier}:${r.ligne}`).join(', '));
   assert.deepEqual(verifier(releve), []);
   assert.match(verifier([...releve, ...Array.from({ length: plafond() + 1 - releve.length }, () => ({}))])[0], /plus que le plafond/);
+});
+
+test('RJSF Texte Management : les phrases coupées autour d’une valeur ne peuvent que baisser', () => {
+  const coupures = releveCoupures();
+  assert.ok(coupures.length <= plafondCoupures(), `${coupures.length} phrases coupées pour un plafond de ${plafondCoupures()}`);
+  assert.deepEqual(verifier([], coupures), []);
+  assert.match(verifier([], [...coupures, ...Array.from({ length: plafondCoupures() + 1 - coupures.length }, () => ({}))])[0], /phrases coupées/);
 });
 
 test('contrôle des textes : relève tout texte visible d’un gabarit, et seulement lui', () => {

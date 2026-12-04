@@ -101,7 +101,7 @@ export class BpmActDirectives {
           <dl class="bp-target-facts">
             <div>
               <dt>{{ 'libelle.bpm.act-guidance.excedent-cumule-vise' | texte }}</dt>
-              <dd><strong [bpmAmount]="s.targetCents" bpmTone="info">{{ s.targetCents | cents }}</strong><span>{{ s.periods }} {{ 'libelle.bpm.act-guidance.periode-s-depuis' | texte }} {{ s.startKey }}</span></dd>
+              <dd><strong [bpmAmount]="s.targetCents" bpmTone="info">{{ s.targetCents | cents }}</strong><span>{{ 'libelle.bpm.act-guidance.periode-s-depuis' | texte: { nombre: s.periods } }} {{ s.startKey }}</span></dd>
             </div>
             <div>
               <dt>{{ 'libelle.bpm.act-guidance.excedent-par-periode' | texte }}</dt>

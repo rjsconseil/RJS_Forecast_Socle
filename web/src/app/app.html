@@ -192,7 +192,8 @@
             <nav class="astra-nav astra-nav-reglages" [attr.aria-label]="'libelle.site.app.reglages-du-site' | texte">
               <div class="astra-nav-group" data-tone="astra-reglages">
                 <span class="astra-nav-label">{{ reglagesLabel }}</span>
-                @for (page of reglagesVisibles(); track page.slug) {
+                @for (page of reglagesVisibles(); track page.slug; let i = $index) {
+                  @if (nouvelleCategorieReglages(i)) { <span class="astra-nav-label astra-nav-categorie">{{ categoriesReglages[categorieReglages(page)] }}</span> }
                   @let link = reglagesLink(page.slug);
                   <a class="navigation-settings-link" [routerLink]="link" data-navigation-level="page" [attr.aria-current]="path() === link ? 'page' : null"
                     ><span [attr.data-astra-icon]="page.slug" aria-hidden="true"></span>{{ page.label | navigationLabel:link }}</a>

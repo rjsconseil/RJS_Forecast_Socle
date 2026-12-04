@@ -148,7 +148,7 @@
   />
   @if (d.tasks.length) {
     <p class="bpm-note">
-      {{ d.tasks.length }} {{ 'libelle.bpm.life-project-cockpit.tache-s-rattachee-s-directement-au-proje' | texte }}
+      {{ 'libelle.bpm.life-project-cockpit.tache-s-rattachee-s-directement-au-proje' | texte: { nombre: d.tasks.length } }}
     </p>
   }
 </section>

@@ -1,5 +1,5 @@
 // Contrôle du pilotage par Réglages : chaque paramètre que le grand noyau déclare se règle dans une page de la section
-// Réglages (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire), avec un nom et une description.
+// Réglages (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire, RJSF Texte Management), avec un nom et une description.
 // Un paramètre sans page ne se règle nulle part dans le site : le contrôle échoue.
 // Le rangement est lu dans le site lui-même (pageDuReglage de Réglages › Historique, familles de Paramètres du site),
 // pour que ce contrôle et la page disent toujours la même chose.
@@ -29,6 +29,7 @@ export function reglesDuSite() {
   const liste = (name, src) => quoted(src.match(new RegExp(`const ${name} = new Set\\(\\[([^\\]]*)\\]`))?.[1] ?? '');
   const sets = {
     LISTES: new Set(liste('LISTES', historique)),
+    TEXTES: new Set(liste('TEXTES', historique)),
     PARAMETRES: new Set(clesDesFamilles(parametres)),
   };
   const body = historique.match(/export function pageDuReglage\(key: string\): PageDuReglage \{([\s\S]*?)\n\}/)?.[1] ?? '';

@@ -31,7 +31,7 @@ import { frDate, cents, sum, plural } from './format.mjs';
 import { objectsWith, positions } from '../../socle/indexes.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 import { seuilEnVigueur } from '../../socle/seuils.mjs';
-import { texteDuSite } from '../../socle/textes.mjs';
+import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
 
 export const LOCK_PARAMETER = 'bpm.verrouCycleSuivant';
 const RESULT = 'bpm.resultatPeriode';
