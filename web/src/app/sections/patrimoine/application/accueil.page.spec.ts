@@ -10,7 +10,7 @@ describe('patrimoine · accueil de l’application autonome (squelette)', () => 
     };
     // Les calculs déclarés par l'application sont évalués par le serveur (Réglages › Calculs de base) : simulés ici.
     const calculer = vi.fn(async () => [40000]);
-    TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: api }, { provide: ReglagesApplicationsService, useValue: { calculer } }] });
+    TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: api }, { provide: ReglagesApplicationsService, useValue: { calculer, parametre: (_a: string, _k: string, d: number) => d } }] });
     const fixture = TestBed.createComponent(PatrimoineAccueilPage);
     for (let i = 0; i < 6; i++) { fixture.detectChanges(); await fixture.whenStable(); await new Promise((r) => setTimeout(r)); }
     fixture.detectChanges();

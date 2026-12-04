@@ -19,6 +19,8 @@ export interface EntreePatrimoine {
    * aa.patrimoine.resteAConstituer, voir `avecReste`) ; null sans objectif, sans stock connu ou avant le calcul.
    */
   resteCents: number | null;
+  /** Effort mensuel pour atteindre l'objectif dans le délai réglé (calcul aa.patrimoine.effortMensuel) ; null sans reste. */
+  effortMensuelCents: number | null;
   projets: ProjetPatrimonial[];
 }
 
@@ -29,6 +31,7 @@ export function entreePatrimoine(lecture: PatrimoineRead, projets: ProjectSummar
     constitueCents,
     objectifCents: p.objectiveCents,
     resteCents: null,
+    effortMensuelCents: null,
     // Le projet racine (« Projet de vie », qui porte budget et patrimoine) n'est pas un projet à planifier.
     projets: projets
       .filter((s) => s.project.id !== p.coreProjectId)
@@ -42,12 +45,21 @@ export type Calculer = (app: string, calculs: { cle: string; entrees: Record<str
 const euros = (cents: number) => cents / 100;
 const centimes = (v: number | null) => (v === null ? null : Math.round(v * 100));
 
-/** Le reste à constituer, par la formule réglée dans Réglages › Calculs de base ; inconnu si une entrée manque. */
-export async function avecReste(e: EntreePatrimoine, calculer: Calculer): Promise<EntreePatrimoine> {
+/** Constantes de Patrimoine à l'origine (réglables dans Réglages › Paramètres du site, aa.patrimoine.*). */
+export const PATRIMOINE_D_ORIGINE = { moisPourObjectif: 60 } as const;
+
+/**
+ * Le reste à constituer, puis l'effort mensuel sur le délai réglé, par les formules réglées dans Réglages › Calculs de
+ * base ; inconnus si une entrée manque.
+ */
+export async function avecReste(e: EntreePatrimoine, calculer: Calculer, moisPourObjectif: number = PATRIMOINE_D_ORIGINE.moisPourObjectif): Promise<EntreePatrimoine> {
   if (e.constitueCents === null || e.objectifCents === null) return e;
   try {
     const [v] = await calculer('patrimoine', [{ cle: 'resteAConstituer', entrees: { objectif: euros(e.objectifCents), constitue: euros(e.constitueCents) } }]);
-    return { ...e, resteCents: centimes(v) };
+    const resteCents = centimes(v);
+    if (resteCents === null) return { ...e, resteCents };
+    const [m] = await calculer('patrimoine', [{ cle: 'effortMensuel', entrees: { reste: euros(resteCents), mois: moisPourObjectif } }]);
+    return { ...e, resteCents, effortMensuelCents: centimes(m) };
   } catch {
     return e;
   }

@@ -1,9 +1,31 @@
 {
-  "$commentaire": "Réglages de l’application autonome Mon budget, lus par le socle (api/src/socle/applications.mjs) : calculs rangés sous aa.budget.<clé>, réglables dans Réglages › Calculs de base. Pas encore de table propre.",
+  "$commentaire": "Réglages de l’application autonome Mon budget, lus par le socle (api/src/socle/applications.mjs) : paramètres et calculs rangés sous aa.budget.<clé>, réglables dans Réglages (Paramètres du site, Calculs de base). Pas encore de table propre.",
   "application": "budget",
   "section": "budget",
   "libelle": "Mon budget",
   "reglages": {
+    "parametres": [
+      {
+        "cle": "reserveSecurite",
+        "libelle": "Réserve de sécurité (Mon budget)",
+        "description": "Part du patrimoine disponible gardée de côté, jamais proposée à l’investissement (en euros).",
+        "type": "entier",
+        "defaut": 0,
+        "min": 0,
+        "max": 1000000,
+        "unite": "€"
+      },
+      {
+        "cle": "partInvestie",
+        "libelle": "Part investie (Mon budget)",
+        "description": "Part du disponible, réserve de sécurité déduite, que Mon budget propose d’investir.",
+        "type": "entier",
+        "defaut": 100,
+        "min": 0,
+        "max": 100,
+        "unite": "%"
+      }
+    ],
     "calculs": [
       {
         "cle": "disponible",
@@ -18,6 +40,28 @@
           "engages": {
             "libelle": "Engagements futurs sur le patrimoine (€)",
             "exemple": 4500
+          }
+        },
+        "unite": "EUR",
+        "decimales": 2
+      },
+      {
+        "cle": "aInvestir",
+        "libelle": "À investir (Mon budget)",
+        "description": "Ce que Mon budget propose d’investir : le disponible moins la réserve de sécurité, jamais négatif, multiplié par la part investie.",
+        "formule": "max(0, disponible - reserve) * part / 100",
+        "entrees": {
+          "disponible": {
+            "libelle": "Patrimoine disponible (€)",
+            "exemple": 7500
+          },
+          "reserve": {
+            "libelle": "Réserve de sécurité (€)",
+            "exemple": 1000
+          },
+          "part": {
+            "libelle": "Part investie (%)",
+            "exemple": 100
           }
         },
         "unite": "EUR",

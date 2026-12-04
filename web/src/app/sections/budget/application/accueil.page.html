@@ -17,7 +17,9 @@
         <div><dt>{{ 'champ.constitueCents' | chiffre }}</dt><dd>{{ d.entree.constitueCents === null ? '—' : (d.entree.constitueCents | cents) }}</dd></div>
         <div><dt>Engagé pour l’avenir</dt><dd>{{ d.entree.engagesCents === null ? 'à brancher' : (d.entree.engagesCents | cents) }}</dd></div>
         <div><dt>{{ 'champ.disponibleCents' | chiffre }}</dt><dd>{{ d.entree.disponibleCents === null ? 'à brancher' : (d.entree.disponibleCents | cents) }}</dd></div>
+        <div><dt>{{ 'champ.aInvestirCents' | chiffre }}</dt><dd>{{ d.entree.aInvestirCents === null ? 'à brancher' : (d.entree.aInvestirCents | cents) }}</dd></div>
       </dl>
+      <p class="aa-note">Réserve de sécurité : {{ reserveCents() | cents }} ; part investie : {{ partInvestie() | pct }} (Réglages › Paramètres du site).</p>
       <p class="aa-note">Le disponible attend la lecture des engagements futurs par le grand noyau (fondation repérée).</p>
     }
     </article>

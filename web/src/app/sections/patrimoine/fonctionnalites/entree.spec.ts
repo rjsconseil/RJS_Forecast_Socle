@@ -18,4 +18,12 @@ describe('Mon patrimoine · entrée', () => {
     expect(calculer).toHaveBeenCalledWith('patrimoine', [{ cle: 'resteAConstituer', entrees: { objectif: 50000, constitue: 12000 } }]);
     expect((await avecReste(entreePatrimoine(lecture, []), async () => { throw new Error('hors ligne'); })).resteCents).toBeNull();
   });
+
+  it('l’effort mensuel vient du calcul aa.patrimoine.effortMensuel, sur le délai réglé (60 mois à l’origine)', async () => {
+    const calculer = vi.fn<Calculer>(async (_app, [c]) => [c.cle === 'resteAConstituer' ? 38000 : 633.33]);
+    expect((await avecReste(entreePatrimoine(lecture, []), calculer)).effortMensuelCents).toBe(63333);
+    expect(calculer).toHaveBeenLastCalledWith('patrimoine', [{ cle: 'effortMensuel', entrees: { reste: 38000, mois: 60 } }]);
+    await avecReste(entreePatrimoine(lecture, []), calculer, 24);
+    expect(calculer).toHaveBeenLastCalledWith('patrimoine', [{ cle: 'effortMensuel', entrees: { reste: 38000, mois: 24 } }]);
+  });
 });
