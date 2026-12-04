@@ -1,10 +1,50 @@
 {
-  "$commentaire": "Réglages de l’application autonome Mes cycles, lus par le socle (api/src/socle/applications.mjs) : calculs rangés sous aa.cycles.<clé>, réglables dans Réglages › Calculs de base. Pas encore de table propre.",
+  "$commentaire": "Réglages de l’application autonome Mes cycles, lus par le socle (api/src/socle/applications.mjs) : paramètres et calculs rangés sous aa.cycles.<clé>, réglables dans Réglages (Paramètres du site, Calculs de base). Pas encore de table propre.",
   "application": "cycles",
   "section": "cycles",
   "libelle": "Mes cycles",
   "reglages": {
+    "parametres": [
+      {
+        "cle": "cyclesAnalyses",
+        "libelle": "Cycles analysés (Mes cycles)",
+        "description": "Nombre de cycles, les plus récents (en cours compris), que Mes cycles analyse et affiche.",
+        "type": "entier",
+        "defaut": 12,
+        "min": 1,
+        "max": 60,
+        "unite": "cycles"
+      },
+      {
+        "cle": "tauxVise",
+        "libelle": "Taux d’épargne visé (Mes cycles)",
+        "description": "Taux d’épargne qu’un cycle doit atteindre ; Mes cycles signale chaque cycle en dessous.",
+        "type": "entier",
+        "defaut": 20,
+        "min": 0,
+        "max": 100,
+        "unite": "%"
+      }
+    ],
     "calculs": [
+      {
+        "cle": "epargne",
+        "libelle": "Épargne d’un cycle (Mes cycles)",
+        "description": "Ce qui reste du cycle : ce qui a été reçu moins ce qui a été dépensé (mouvements réglés à leur date réelle).",
+        "formule": "recu - depense",
+        "entrees": {
+          "recu": {
+            "libelle": "Reçu pendant le cycle (€)",
+            "exemple": 3000
+          },
+          "depense": {
+            "libelle": "Dépensé pendant le cycle (€)",
+            "exemple": 2550
+          }
+        },
+        "unite": "EUR",
+        "decimales": 2
+      },
       {
         "cle": "tauxEpargne",
         "libelle": "Taux d’épargne d’un cycle (Mes cycles)",

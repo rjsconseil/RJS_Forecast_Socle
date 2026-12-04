@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Mes cycles (application) : constantes réglables, épargne calculée par la formule — 4 décembre 2026
+
+- Deux constantes de l'application Mes cycles se règlent dans Réglages : `cyclesAnalyses` (nombre de cycles analysés, 12 à l'origine, de 1 à 60) et `tauxVise` (taux d'épargne visé, 20 % à l'origine).
+- L'accueil de Mes cycles n'analyse que les N derniers cycles, compare chaque taux d'épargne au taux visé (repère « sous le taux visé ») et affiche le taux au format % du site.
+- L'épargne d'un cycle passe par un calcul nommé de l'application (`epargne` = reçu − dépensé) avant le taux d'épargne : plus de soustraction à la main.
+
 ## Grand noyau (socle) : préférences du profil dans les points de restauration, format des heures — 4 décembre 2026
 
 - Un point de restauration peut garder aussi les préférences du profil qui le prend (case « Garder aussi mes préférences » dans Réglages › Historique). En restaurant, ce profil retrouve ses préférences dans la même écriture (chacune entre au journal de ses préférences) ; pour un autre profil, elles sont laissées de côté et la page le dit. Le point « avant restauration » les garde aussi : la restauration se défait.

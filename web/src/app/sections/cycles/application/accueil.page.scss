@@ -17,4 +17,6 @@
 .aa-liste { margin: 0; padding-left: 18px; }
 .aa-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .aa-table th, .aa-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line, var(--palette-ardoise-89-b)); }
+.aa-sous-vise { color: var(--warn); font-weight: 600; }
+.aa-table .aa-note { margin: 0; font-weight: 400; }
 @media (max-width: 760px) { .aa-blocs { grid-template-columns: minmax(0, 1fr); } }

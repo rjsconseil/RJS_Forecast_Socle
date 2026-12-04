@@ -26,12 +26,21 @@ describe('Mes cycles · entrée', () => {
     ]);
   });
 
-  it('le taux d’épargne vient du calcul aa.cycles.tauxEpargne, en une demande pour tous les cycles', async () => {
-    const calculer = vi.fn<Calculer>(async () => [25, 40]);
-    const c = await avecTauxDEpargne(entreeCycles(periodes, ops), calculer);
-    expect(c.map((x) => x.tauxEpargnePct)).toEqual([25, 40]);
-    expect(calculer).toHaveBeenCalledWith('cycles', [
-      { cle: 'tauxEpargne', entrees: { epargne: 500, recu: 2000 } },
+  it('garde les derniers cycles analysés (paramètre aa.cycles.cyclesAnalyses)', () => {
+    expect(entreeCycles(periodes, ops, 1).map((x) => x.cle)).toEqual(['2026-11']);
+    expect(entreeCycles(periodes, ops, 0).map((x) => x.cle)).toEqual(['2026-11']);
+  });
+
+  it('l’épargne puis le taux viennent des calculs aa.cycles.epargne et aa.cycles.tauxEpargne, et chaque cycle sous le taux visé est signalé', async () => {
+    const calculer = vi.fn<Calculer>(async (_app, calculs) => (calculs[0].cle === 'epargne' ? [600, 800] : [30, 40]));
+    const c = await avecTauxDEpargne(entreeCycles(periodes, ops), calculer, 35);
+    expect(c.map((x) => [x.epargneCents, x.tauxEpargnePct, x.sousLeTauxVise])).toEqual([[60000, 30, true], [80000, 40, false]]);
+    expect(calculer).toHaveBeenNthCalledWith(1, 'cycles', [
+      { cle: 'epargne', entrees: { recu: 2000, depense: 1500 } },
+      { cle: 'epargne', entrees: { recu: 2000, depense: 1200 } },
+    ]);
+    expect(calculer).toHaveBeenNthCalledWith(2, 'cycles', [
+      { cle: 'tauxEpargne', entrees: { epargne: 600, recu: 2000 } },
       { cle: 'tauxEpargne', entrees: { epargne: 800, recu: 2000 } },
     ]);
     expect((await avecTauxDEpargne(entreeCycles(periodes, ops), async () => { throw new Error('hors ligne'); })).map((x) => x.tauxEpargnePct)).toEqual([null, null]);
