@@ -17,6 +17,7 @@
     "GET /api/admin/modules",
     "GET /api/admin/parameters",
     "GET /api/admin/parameters/:key",
+    "GET /api/admin/reglages/carte",
     "GET /api/admin/reglages/droits",
     "GET /api/admin/reglages/export",
     "GET /api/admin/reglages/journal",

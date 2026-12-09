@@ -2,6 +2,9 @@
 // journal des écritures et supervision des erreurs. Les invariants ne sont jamais des paramètres.
 import { fail } from '../../socle/errors.mjs';
 import { scan as scanEcrans } from '../../socle/calc/controle-ecrans.mjs';
+import { carteDesReglages, clesConnues } from '../../socle/carte-des-reglages.mjs';
+import { TEXTES_ORIGINE } from '../../socle/rjsf-texte/catalogue.mjs';
+import { trousDe } from '../../socle/rjsf-texte/moteur.mjs';
 import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../socle/calc/formula.mjs';
 import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metrics.mjs';
 import '../../socle/calc/catalogue/index.mjs';
@@ -9,7 +12,7 @@ import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../socle/calc/champs.mjs';
 import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, sourceEnVigueur, sourcesPossibles, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
 import { apparenceOf, choixDApparence, registerApparence } from '../../socle/apparence.mjs';
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
-import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../socle/seuils.mjs';
+import { registerSeuils, SEUIL_PARAMETERS, seuilsOf, synchroniserSeuils } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
 import { registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, dictionnaireEnVigueur, reglagesEnVigueur } from '../../socle/rjsf-texte/index.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
@@ -314,6 +317,15 @@ export default {
        * Contrôle des écrans : pour chaque écran du site, les chiffres affichés tels quels, tirés du registre ou
        * calculés par l'écran, et les champs bruts qu'il montre. Tiré des sources du site à chaque lecture.
        */
+      /** Carte des réglages : pour chaque page du site, les réglages qui la pilotent, et l'inverse (tirée des sources). */
+      carteDesReglages() {
+        let carte;
+        try {
+          carte = carteDesReglages(clesConnues({ parametres: [...parameters.defs.keys()], textes: TEXTES_ORIGINE, trousDe, seuils: SEUIL_PARAMETERS }));
+        } catch { carte = null; }
+        if (!carte) fail('NOT_FOUND', 'Les sources du site ne sont pas sur ce serveur : la carte des réglages ne peut pas les lire.');
+        return carte;
+      },
       controleEcrans(ctx) {
         const report = scanEcrans();
         if (!report) fail('NOT_FOUND', 'Les sources du site ne sont pas sur ce serveur : le contrôle des écrans ne peut pas les lire.');
@@ -448,6 +460,7 @@ export default {
       ['POST', '/api/admin/reglages/points/:id/delete', ({ ctx, params, body }) => s.deleteSettingsSnapshot(ctx, params.id, body)],
       ['GET', '/api/admin/calculs-de-base', ({ ctx, query }) => s.calculsDeBase(ctx, { periodKey: query.get('period') || undefined })],
       ['GET', '/api/admin/controle-ecrans', ({ ctx }) => s.controleEcrans(ctx)],
+      ['GET', '/api/admin/reglages/carte', () => s.carteDesReglages()],
       ['GET', '/api/admin/formats', ({ ctx }) => s.formats(ctx)],
       // Lecture du site (tout profil connecté) : les seuils servent à colorer les jauges de toutes les pages.
       ['GET', '/api/reglages/seuils', ({ ctx }) => s.seuils(ctx)],

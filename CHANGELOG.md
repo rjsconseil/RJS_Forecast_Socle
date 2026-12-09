@@ -4,6 +4,12 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 
+## Grand noyau (socle) : carte des réglages, le lien entre chaque réglage et les pages du site — 9 décembre 2026
+
+- Fondation de la réorganisation de Réglages (PR 1 sur 8, rien ne change à l'écran). `api/src/socle/carte-des-reglages.mjs` tire du dépôt, pour chaque page du site (parties de BPM-Astra, écrans secondaires et fiches, pages des applications autonomes inscrites, pages de Réglages), l'écran qui l'affiche, les composants qu'il importe, et les réglages qu'ils emploient : textes du catalogue et termes du dictionnaire qu'ils contiennent, calculs et noms de chiffres, formats de chiffres appelés, listes système, seuils et couleurs, paramètres du site. Et, pour chaque réglage, les pages où il agit.
+- `GET /api/admin/reglages/carte` (administration) ; `npm run controle:carte` (relevé par page, `--json` pour la carte entière), joué en CI avec `--verifier` : une page sans écran fait échouer la PR.
+- Limite connue : un écran qui sert plusieurs pages (projet de vie, réglages de BPM) leur donne à toutes l'union de ses réglages ; affiné par vue dans les PR suivantes.
+
 ## Grand noyau (socle) : Content Management, sous-page de RJSF TM — 4 décembre 2026
 
 - RJSF Texte Management devient « RJSF TM » dans les menus. Nouvelle sous-page Réglages › RJSF TM › Content Management (`/bpm-astra/reglages/contenus`) : tous les contenus écrits du site, un bloc par écran (plus aides, météo, messages), modifiables, et le fichier complet téléchargeable au format de `textes-du-site.json`. L'édition des textes quitte la page RJSF TM pour cette sous-page.

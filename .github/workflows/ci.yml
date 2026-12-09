@@ -86,6 +86,8 @@ jobs:
         run: npm run controle:seuils -- --verifier
       - name: Textes d'aide (aucun texte d'aide écrit dans les écrans au-delà du plafond)
         run: npm run controle:textes -- --verifier
+      - name: Carte des réglages (chaque page du site a son écran)
+        run: npm run controle:carte -- --verifier
       - name: Audit des styles
         run: npm run styles:audit
       - name: Feuilles tirées des hôtes à jour
