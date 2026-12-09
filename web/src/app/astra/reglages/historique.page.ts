@@ -11,16 +11,18 @@ import { PARAMETRES_DU_SITE } from '../reglage-du-site/parametres-du-site';
 import { confierRail } from './reglages-rail';
 import { dateHeure } from '../../core/format';
 import { TextePipe } from '../../core/textes';
+import { RouterLink } from '@angular/router';
+import { reglagesUrl, type PageReglagesSlug } from '../../platform/reglage-du-site';
 
 /** Page de la section Réglages où se règle un paramètre, d'après sa clé. */
 export type PageDuReglage = 'calculs' | 'formats' | 'listes' | 'parametres' | 'vocabulaire' | 'textes' | 'autres';
 export const PAGES_DES_REGLAGES: { key: PageDuReglage; label: string }[] = [
   { key: 'calculs', label: 'Calculs de base' },
   { key: 'formats', label: 'Formats' },
-  { key: 'listes', label: 'Listes du site' },
+  { key: 'listes', label: 'Listes' },
   { key: 'parametres', label: 'Paramètres du site' },
   { key: 'vocabulaire', label: 'Vocabulaire' },
-  { key: 'textes', label: 'RJSF Texte Management' },
+  { key: 'textes', label: 'RJSF TM et textes des pages' },
   { key: 'autres', label: 'Autres réglages' },
 ];
 const LISTES = new Set(['budget.centresStandards', 'bpm.chargesIndispensables']);
@@ -36,6 +38,26 @@ export function pageDuReglage(key: string): PageDuReglage {
   if (key.startsWith('rjsf.') || TEXTES.has(key)) return 'textes';
   if (key.startsWith('vocabulaire.')) return 'vocabulaire';
   return 'autres';
+}
+
+const PREFIXES_DE_CALCUL = ['metric-label.', 'calcul-source.', 'metric.', 'calcul.'];
+
+/**
+ * Où ouvrir un réglage du journal : sa page de Réglages et, quand la page sait le viser (`?cle=`), la clé qui
+ * l'ouvre à l'écran. Un calcul se vise par son nom, sans le préfixe de son paramètre.
+ */
+export function adresseDuReglage(key: string): { url: string; cle: string | null } | null {
+  const page = pageDuReglage(key);
+  const vers = (slug: PageReglagesSlug, cle: string | null) => ({ url: reglagesUrl(slug), cle });
+  switch (page) {
+    case 'calculs': return vers('calculs', key.slice(PREFIXES_DE_CALCUL.find((p) => key.startsWith(p))?.length ?? 0));
+    case 'formats': return vers('formats', key);
+    case 'listes': return vers('formats', key);
+    case 'parametres': return vers('parametres', key);
+    case 'vocabulaire': return vers('vocabulaire', null);
+    case 'textes': return vers(TEXTES.has(key) ? 'contenus' : 'textes', null);
+    default: return null;
+  }
 }
 
 /** Une valeur de réglage en clair, en une ligne : oui/non, nombre, texte ou formule, taille d'une liste. */
@@ -74,7 +96,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
  * Restaurer prend d'abord un point « avant restauration » : une restauration se défait de la même façon.
  */
 @Component({
-  imports: [TextePipe],
+  imports: [TextePipe, RouterLink],
   selector: 'astra-reglages-historique',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -175,7 +197,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
                   @for (e of lignes(); track e.key + ':' + e.revision) {
                     <tr>
                       <td>{{ date(e.at) }}</td>
-                      <td><b>{{ e.label }}</b><small>{{ pageLabel(e.key) }}</small></td>
+                      <td><b>{{ e.label }}</b>@if (adresse(e.key); as a) { <small><a class="astra-historique-lien" [routerLink]="a.url" [queryParams]="a.cle ? { cle: a.cle } : {}" [attr.title]="'libelle.astra.historique.ouvrir-le-reglage' | texte">{{ pageLabel(e.key) }}</a></small> } @else { <small>{{ pageLabel(e.key) }}</small> }</td>
                       <td>{{ valeur(e.previous) }}</td>
                       <td>{{ e.isDefault ? 'Valeur d’origine' : valeur(e.value) }}</td>
                       <td>{{ e.by?.label ?? '—' }}</td>
@@ -269,6 +291,10 @@ export class ReglagesHistoriquePage implements OnInit {
 
   protected readonly date = dateLisible;
   protected readonly valeur = valeurLisible;
+  protected adresse(key: string) {
+    return adresseDuReglage(key);
+  }
+
   protected pageLabel(key: string): string {
     return PAGES_DES_REGLAGES.find((p) => p.key === pageDuReglage(key))?.label ?? '';
   }

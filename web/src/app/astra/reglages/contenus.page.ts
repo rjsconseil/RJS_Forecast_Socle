@@ -1,12 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Api, toApiError } from '../../core/api.service';
-import { TexteDeLInterface, TextesDeLInterface } from '../../core/models';
+import { CarteDesReglages, TexteDeLInterface, TextesDeLInterface } from '../../core/models';
+import { CarteDesReglagesService } from '../../core/carte-des-reglages';
 import { TextePipe, TextesDuSiteService } from '../../core/rjsf-texte';
 import { TEXTES_KEY } from './textes.page';
 import { cleDeLAdresse } from './ciblage';
-import { UtiliseSur } from './utilise-sur';
+import { adresseOuvrable, UtiliseSur } from './utilise-sur';
+import { nomDeSection } from './ensemble.page';
 
 const plie = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+/** Les textes que la recherche garde (clé, texte, origine). */
+const textesCherches = (textes: TexteDeLInterface[], recherche: string) => {
+  const q = plie(recherche);
+  return q ? textes.filter((x) => plie(`${x.cle} ${x.texte} ${x.origine}`).includes(q)) : textes;
+};
 
 /** Le bloc d'un contenu : l'écran qui l'affiche (libelle.<zone>.<page>.…), sinon sa famille (aides, météo, messages). */
 export function blocDuContenu(x: Pick<TexteDeLInterface, 'cle' | 'famille'>): string {
@@ -18,15 +27,54 @@ export function blocDuContenu(x: Pick<TexteDeLInterface, 'cle' | 'famille'>): st
 
 /** Les contenus du site rangés par bloc (dans l'ordre du fichier), filtrés par la recherche (clé, texte, origine). */
 export function blocsDeContenu(textes: TexteDeLInterface[], recherche: string) {
-  const q = plie(recherche);
   const blocs = new Map<string, TexteDeLInterface[]>();
-  for (const x of textes) {
-    if (q && !plie(`${x.cle} ${x.texte} ${x.origine}`).includes(q)) continue;
+  for (const x of textesCherches(textes, recherche)) {
     const b = blocDuContenu(x);
     blocs.set(b, [...(blocs.get(b) ?? []), x]);
   }
   return [...blocs].map(([bloc, contenus]) => ({ bloc, contenus }));
 }
+
+/** Un groupe de textes : une page du site (et les textes qu'elle affiche), ou un bloc du fichier. */
+export interface GroupeDeContenus {
+  id: string;
+  titre: string;
+  /** Section de la page, en clair (rangement par page). */
+  section: string | null;
+  /** Adresse où ouvrir la page (absente pour un bloc, ou une page à identifiant). */
+  url: string | null;
+  contenus: TexteDeLInterface[];
+}
+
+/** Id du groupe des textes qu'aucune page ne montre d'après la carte (messages du serveur, textes non relevés). */
+export const SANS_PAGE = 'sans-page';
+
+/**
+ * Les textes rangés par page du site, d'après la carte des réglages : les pages du site d'abord, celles de
+ * Réglages ensuite, puis les textes sans page détectée. Un texte affiché par plusieurs pages figure sous chacune.
+ */
+export function pagesDeContenu(textes: TexteDeLInterface[], carte: CarteDesReglages | null, recherche: string): GroupeDeContenus[] {
+  const gardes = textesCherches(textes, recherche);
+  const parCle = new Map(gardes.map((x) => [x.cle, x]));
+  const vus = new Set<string>();
+  const pages = [...(carte?.pages ?? [])].sort((a, b) => Number(a.section === 'reglages') - Number(b.section === 'reglages'));
+  const groupes: GroupeDeContenus[] = [];
+  for (const p of pages) {
+    const contenus = (p.reglages.textes ?? []).map((c) => parCle.get(c)).filter((x): x is TexteDeLInterface => !!x);
+    if (!contenus.length) continue;
+    for (const x of contenus) vus.add(x.cle);
+    groupes.push({ id: p.url, titre: p.label, section: p.section ? nomDeSection(p.section) : null, url: adresseOuvrable(p.url), contenus });
+  }
+  const reste = gardes.filter((x) => !vus.has(x.cle));
+  if (reste.length) groupes.push({ id: SANS_PAGE, titre: 'Sans page détectée', section: null, url: null, contenus: reste });
+  return groupes;
+}
+
+/** Les textes rangés par bloc du fichier, au même format que le rangement par page. */
+export const groupesParBloc = (textes: TexteDeLInterface[], recherche: string): GroupeDeContenus[] =>
+  blocsDeContenu(textes, recherche).map((b) => ({ id: b.bloc, titre: b.bloc, section: null, url: null, contenus: b.contenus }));
+
+export type RangementDesTextes = 'page' | 'bloc';
 
 /** Le fichier des contenus, au format de textes-du-site.json, avec les textes en vigueur (à reprendre dans le code). */
 export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterface[]) {
@@ -34,14 +82,14 @@ export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterf
 }
 
 /**
- * Réglages › RJSF TM › Content Management : tous les contenus écrits du site (titres, explications, libellés,
- * messages), rangés par bloc et modifiables. Les textes d'origine sont dans api/src/socle/rjsf-texte/textes-du-site.json ;
+ * Réglages › Écriture › Textes des pages : tous les contenus écrits du site (titres, explications, libellés,
+ * messages), rangés par page du site (d'après la carte des réglages) ou par bloc du fichier, et modifiables. Les textes d'origine sont dans api/src/socle/rjsf-texte/textes-du-site.json ;
  * un texte modifié ici est enregistré dans le réglage vocabulaire.textes, et le fichier complet peut être téléchargé.
  */
 @Component({
   selector: 'astra-reglages-contenus',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, UtiliseSur],
+  imports: [TextePipe, UtiliseSur, RouterLink],
   template: `
     <div class="astra-page astra-reglages-page">
       <section class="astra-kpis" [attr.aria-label]="'libelle.astra.contenus.chiffres' | texte" [attr.aria-busy]="!donnees()">
@@ -49,7 +97,8 @@ export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterf
           <div class="astra-kpi astra-kpi-main"><span>{{ 'libelle.astra.contenus.contenus' | texte }}</span><strong>{{ donnees() ? brouillon().length : '—' }}</strong><small>{{ 'libelle.astra.rjsf-texte.n-modifies' | texte: { nombre: modifies() } }}</small></div>
         </div>
         <div class="astra-kpi-group">
-          <div class="astra-kpi"><span>{{ 'libelle.astra.contenus.blocs' | texte }}</span><strong>{{ donnees() ? blocs().length : '—' }}</strong><small>{{ 'libelle.astra.contenus.par-ecran' | texte }}</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.contenus.pages' | texte }}</span><strong>{{ donnees() && carte() ? pagesAvecTextes() : '—' }}</strong><small>{{ 'libelle.astra.contenus.du-site-et-de-reglages' | texte }}</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.contenus.blocs' | texte }}</span><strong>{{ donnees() ? nombreDeBlocs() : '—' }}</strong><small>{{ 'libelle.astra.contenus.par-ecran' | texte }}</small></div>
         </div>
       </section>
 
@@ -60,20 +109,31 @@ export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterf
       <section class="astra-reglages-textes" aria-labelledby="titre-contenus">
         <h2 class="astra-reglages-colonne-titre" id="titre-contenus">{{ 'libelle.astra.vocabulaire.textes-de-linterface' | texte }}</h2>
         <p class="astra-controle-lead">{{ 'libelle.astra.rjsf-texte.lead-textes' | texte }}</p>
-        <div class="astra-param-line astra-vocabulaire-recherche">
-          <label for="contenus-recherche">{{ 'libelle.astra.rjsf-texte.chercher-un-texte' | texte }}</label>
-          <input id="contenus-recherche" type="search" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        <div class="astra-contenus-outils">
+          <div class="astra-param-line astra-vocabulaire-recherche">
+            <label for="contenus-recherche">{{ 'libelle.astra.rjsf-texte.chercher-un-texte' | texte }}</label>
+            <input id="contenus-recherche" type="search" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+          </div>
+          <div class="astra-contenus-rangement" role="radiogroup" aria-labelledby="contenus-ranger-par">
+            <span id="contenus-ranger-par">{{ 'libelle.astra.contenus.ranger-par' | texte }}</span>
+            <label><input type="radio" name="contenus-rangement" value="page" [checked]="rangement() === 'page'" (change)="ranger('page')" /> {{ 'libelle.astra.contenus.par-page-du-site' | texte }}</label>
+            <label><input type="radio" name="contenus-rangement" value="bloc" [checked]="rangement() === 'bloc'" (change)="ranger('bloc')" /> {{ 'libelle.astra.contenus.par-bloc-du-fichier' | texte }}</label>
+          </div>
         </div>
-        @for (b of blocs(); track b.bloc) {
-          <details class="astra-textes-famille" [attr.data-bloc]="b.bloc" [open]="!!recherche() || ouverts().has(b.bloc)" (toggle)="basculer(b.bloc, $any($event.target).open)">
-            <summary><h3 class="astra-param-famille">{{ b.bloc }} <small class="muted">{{ b.contenus.length }}</small></h3></summary>
-            @if (recherche() || ouverts().has(b.bloc)) {
+        @if (rangement() === 'page' && !carte()) { <p class="muted" role="status">{{ 'libelle.astra.contenus.carte-en-lecture' | texte }}</p> }
+        @for (b of groupes(); track b.id) {
+          <details class="astra-textes-famille" [attr.data-bloc]="b.id" [open]="!!recherche() || ouverts().has(b.id)" (toggle)="basculer(b.id, $any($event.target).open)">
+            <summary>
+              <h3 class="astra-param-famille">{{ b.titre }} <small class="muted">{{ b.contenus.length }}</small>@if (b.section) { <small class="astra-contenus-section">{{ b.section }}</small> }</h3>
+            </summary>
+            @if (b.url) { <p class="astra-contenus-ouvrir"><a [routerLink]="b.url">{{ 'libelle.astra.contenus.ouvrir-la-page' | texte }}</a> <code>{{ b.url }}</code></p> }
+            @if (recherche() || ouverts().has(b.id)) {
               <dl class="astra-vocabulaire">
                 @for (x of b.contenus; track x.cle) {
                   <div class="astra-vocabulaire-mot" [attr.data-texte]="x.cle" [attr.data-reglage]="x.cle">
                     <dt>{{ x.cle }}</dt>
                     <dd>
-                      <textarea rows="2" maxlength="800" [attr.aria-label]="'Texte ' + x.cle" (input)="setTexte(x.cle, $any($event.target).value)">{{ x.texte }}</textarea>
+                      <textarea rows="2" maxlength="800" [attr.aria-label]="'Texte ' + x.cle" [value]="x.texte" (input)="setTexte(x.cle, $any($event.target).value)"></textarea>
                       @if (x.texte !== x.origine) { <small class="astra-vocabulaire-refus">{{ 'libelle.astra.vocabulaire.a-lorigine' | texte }} {{ x.origine }}</small> }
                       @if (x.valeurs.length) { <small class="muted">{{ 'libelle.astra.vocabulaire.valeurs' | texte }} @for (n of x.valeurs; track n) { <code>{{ '{' + n + '}' }}</code> }</small> }
                       @if (x.termes?.length) { <small class="muted">{{ 'libelle.astra.rjsf-texte.termes' | texte }} @for (n of x.termes; track n) { <code>{{ '{terme:' + n + '}' }}</code> }</small> }
@@ -100,6 +160,10 @@ export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterf
 export class ReglagesContenusPage implements OnInit {
   private readonly api = inject(Api);
   private readonly textesDuSite = inject(TextesDuSiteService);
+  private readonly carteService = inject(CarteDesReglagesService);
+  protected readonly carte = this.carteService.carte;
+  /** Rangement des textes : par page du site (par défaut) ou par bloc du fichier. */
+  protected readonly rangement = signal<RangementDesTextes>('page');
   /** Un texte visé par l'adresse (`?cle=`) : la recherche le montre seul, son bloc ouvert. */
   private readonly cible = cleDeLAdresse();
   protected readonly donnees = signal<TextesDeLInterface | null>(null);
@@ -109,12 +173,16 @@ export class ReglagesContenusPage implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly info = signal<string | null>(null);
-  protected readonly blocs = computed(() => blocsDeContenu(this.brouillon(), this.recherche()));
+  protected readonly groupes = computed(() =>
+    this.rangement() === 'page' ? pagesDeContenu(this.brouillon(), this.carte(), this.recherche()) : groupesParBloc(this.brouillon(), this.recherche()));
+  protected readonly nombreDeBlocs = computed(() => blocsDeContenu(this.brouillon(), '').length);
+  protected readonly pagesAvecTextes = computed(() => pagesDeContenu(this.brouillon(), this.carte(), '').filter((g) => g.id !== SANS_PAGE).length);
   protected readonly modifies = computed(() => this.brouillon().filter((x) => x.texte !== x.origine).length);
 
   ngOnInit() {
     const cle = this.cible();
     if (cle) this.recherche.set(cle);
+    void this.carteService.charger();
     void this.lire();
   }
 
@@ -126,6 +194,11 @@ export class ReglagesContenusPage implements OnInit {
     } catch (e) {
       this.error.set(toApiError(e).message);
     }
+  }
+
+  protected ranger(r: RangementDesTextes) {
+    this.rangement.set(r);
+    this.ouverts.set(new Set());
   }
 
   protected basculer(bloc: string, ouvert: boolean) {

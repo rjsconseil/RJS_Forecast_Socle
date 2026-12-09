@@ -5,9 +5,21 @@ import { DroitsReglagesService } from '../../core/droits-reglages';
 import { confierRail } from './reglages-rail';
 import { dateLisible } from './historique.page';
 import { TextePipe } from '../../core/textes';
+import { RouterLink } from '@angular/router';
+import { REGLAGES_PAGES, reglagesUrl, type PageReglages } from '../../platform/reglage-du-site';
 
 /** Nom d'un niveau de droit, en clair. */
 export const NIVEAUX_LISIBLES: Record<NiveauReglages, string> = { aucun: 'Aucun accès', voir: 'Voir', regler: 'Régler' };
+
+/**
+ * Les pages de Réglages qu'ouvre une famille de droits (la famille d'une page est la sienne, ou son slug). Une
+ * famille d'application autonome règle ses paramètres dans Paramètres du site. Les pages de toute la section et
+ * celles de l'administration seule n'en dépendent pas.
+ */
+export function pagesDeLaFamille(famille: string): PageReglages[] {
+  const cle = famille.startsWith('aa.') ? 'parametres' : famille;
+  return REGLAGES_PAGES.filter((p) => !p.administration && !p.touteLaSection && (p.famille ?? p.slug) === cle);
+}
 
 /** Chiffres de la bande d'en-tête des droits. */
 export function chiffresDesDroits(d: DroitsDesComptes | null) {
@@ -28,7 +40,7 @@ export function chiffresDesDroits(d: DroitsDesComptes | null) {
  * tout ; ses droits ne se changent pas ici.
  */
 @Component({
-  imports: [TextePipe],
+  imports: [TextePipe, RouterLink],
   selector: 'astra-reglages-droits',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -91,6 +103,19 @@ export function chiffresDesDroits(d: DroitsDesComptes | null) {
             </tbody>
           </table>
         </div>
+
+        <section class="astra-droits-familles" aria-labelledby="droits-familles-titre">
+          <h3 id="droits-familles-titre" class="astra-param-famille">{{ 'libelle.astra.droits.ce-que-couvre-chaque-famille' | texte }}</h3>
+          <p class="astra-controle-lead">{{ 'libelle.astra.droits.lead-familles' | texte }}</p>
+          <dl class="astra-droits-familles-liste">
+            @for (f of d.familles; track f.key) {
+              <div [attr.data-famille]="f.key">
+                <dt>{{ f.label }}</dt>
+                <dd>@for (p of pages(f.key); track p.slug; let last = $last) { <a [routerLink]="url(p.slug)">{{ p.label }}</a>@if (!last) {, } }</dd>
+              </div>
+            }
+          </dl>
+        </section>
       }
     </div>
 
@@ -111,6 +136,8 @@ export class ReglagesDroitsPage implements OnInit {
   private readonly droitsService = inject(DroitsReglagesService);
   protected readonly lisible = NIVEAUX_LISIBLES;
   protected readonly date = dateLisible;
+  protected readonly pages = pagesDeLaFamille;
+  protected readonly url = reglagesUrl;
   protected readonly donnees = signal<DroitsDesComptes | null>(null);
   /** Brouillons par compte : les droits choisis, pas encore enregistrés. */
   protected readonly brouillons = signal<Record<string, DroitsReglages>>({});

@@ -8,7 +8,7 @@ import { DroitsReglagesService, familleDuReglage, niveauSurLaPage, pageDeReglage
 import { DroitsDesComptes, DroitsReglages } from '../../core/models';
 import { REGLAGES_PAGES } from '../../platform/reglage-du-site';
 import { ReglagesPage } from './reglages-cadre';
-import { chiffresDesDroits, NIVEAUX_LISIBLES } from './droits.page';
+import { chiffresDesDroits, NIVEAUX_LISIBLES, pagesDeLaFamille } from './droits.page';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const AUCUN: DroitsReglages = { calculs: 'aucun', formats: 'aucun', parametres: 'aucun', vocabulaire: 'aucun', historique: 'aucun' };
@@ -68,6 +68,9 @@ describe('Réglages › droits par famille', () => {
     expect(NIVEAUX_LISIBLES.voir).toBe('Voir');
     expect(chiffresDesDroits(COMPTES)).toEqual({ comptes: 2, administrateurs: 1, avecAcces: 1, sansAcces: 0 });
     expect(chiffresDesDroits(null).comptes).toBe(0);
+    expect(pagesDeLaFamille('vocabulaire').map((p) => p.slug)).toEqual(['vocabulaire', 'contenus', 'textes', 'rjsf-zones', 'rjsf-termes', 'rjsf-generation', 'rjsf-debug']);
+    expect(pagesDeLaFamille('historique').map((p) => p.slug)).toEqual(['historique']);
+    expect(pagesDeLaFamille('aa.budget').map((p) => p.slug)).toEqual(['parametres']);
   });
 
   it('ne propose que les pages visibles et ouvre en lecture seule une page qu’on peut voir sans la régler', async () => {

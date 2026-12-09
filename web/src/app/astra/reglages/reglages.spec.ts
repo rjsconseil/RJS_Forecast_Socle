@@ -1,3 +1,4 @@
+import type { CarteDesReglages } from '../../core/models';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -18,13 +19,13 @@ import { chiffresDesCalculs } from './calculs.page';
 import { chiffresDesFormats, chiffresDesListesSysteme } from './formats.page';
 import { chiffresDesListes } from './listes';
 import { chiffresDesParametres } from './parametres.page';
-import { chiffresDeLHistorique, JOURNAL_PREMIERE_LECTURE, nomDuFichierExport, pageDuReglage, valeurLisible } from './historique.page';
+import { adresseDuReglage, chiffresDeLHistorique, JOURNAL_PREMIERE_LECTURE, nomDuFichierExport, pageDuReglage, valeurLisible } from './historique.page';
 import { controleFiltre, nomDeLEcran } from './controle-ecrans';
 import { chiffresDuVocabulaire, listeSaisie, motsParFamille, textesParFamille, verbesFiltres } from './vocabulaire.page';
 import { chiffresDuTexte, debugParRaison, ESSAI_D_ORIGINE } from './textes.page';
 import { chiffresDeLaGeneration, dependDUnSeuil, situationsParFamille } from './rjsf-generation.page';
 import { natureDuTexte } from './rjsf-donnees';
-import { blocDuContenu } from './contenus.page';
+import { blocDuContenu, pagesDeContenu, SANS_PAGE } from './contenus.page';
 
 const evaluation = (value: number | null) => ({ key: 'k', label: 'k', status: 'ok', value, unit: 'eur', decimals: 2, description: null, module: 'bpm', unavailableReason: null, explanation: '', formula: 'x', inputs: [], period: null,
   parameter: { key: 'metric.k', revision: 0, origin: 'défaut du code', updatedAt: null, isDefault: true } });
@@ -736,5 +737,52 @@ describe('Réglages › RJSF Texte Management', () => {
     expect(body.expectedRevision).toBe(4);
     expect(body.value).toEqual([{ cle: 'meteo.regle.soleil', texte: 'Rien à signaler.' }, { cle: 'meteo.cap.reste', texte: 'Encore {reste} à constituer.' }]);
     expect([...section.querySelectorAll('button')].some((b) => b.textContent?.includes('Reprendre les textes d’origine'))).toBe(true);
+  });
+
+  it('Textes des pages : range les textes sous chaque page du site, un texte partagé reste le même partout', async () => {
+    const pageDe = (url: string, label: string, section: string | null, textes: string[]) =>
+      ({ url, label, section, application: false, ecran: null, source: null, composants: [], reglages: { calculs: [], textes, termes: [], formats: [], listes: [], seuils: [], parametres: [] }, totaux: {} });
+    const carte = {
+      familles: [], reglages: {}, pagesSansEcran: [], composantsHorsPages: [], totaux: { pages: 3 },
+      pages: [
+        pageDe('/bpm-astra/reglages/textes', 'RJSF TM', 'reglages', ['meteo.cap.reste']),
+        pageDe('/bpm-astra/meteo', 'Météo', 'cycles', ['meteo.regle.soleil', 'meteo.cap.reste']),
+        pageDe('/bpm-astra/projets/:id', 'Fiche du projet', 'projets', ['meteo.cap.reste']),
+      ],
+    } as unknown as CarteDesReglages;
+    const textes = VOC.textesDeLInterface.textes;
+    const groupes = pagesDeContenu(textes, carte, '');
+    expect(groupes.map((g) => [g.titre, g.url, g.contenus.length])).toEqual([['Météo', '/bpm-astra/meteo', 2], ['Fiche du projet', null, 1], ['RJSF TM', '/bpm-astra/reglages/textes', 1]]);
+    expect(groupes[2].section).toBe('Réglages');
+    expect(pagesDeContenu([...textes, { ...textes[0], cle: 'message.x' }], carte, '').at(-1)).toMatchObject({ id: SANS_PAGE, contenus: [{ cle: 'message.x' }] });
+    expect(pagesDeContenu(textes, carte, 'constituer').map((g) => g.contenus.map((x) => x.cle))).toEqual([['meteo.cap.reste'], ['meteo.cap.reste'], ['meteo.cap.reste']]);
+    expect(pagesDeContenu(textes, null, '')).toMatchObject([{ id: SANS_PAGE }]);
+
+    const { root, fixture } = await ouvrir('contenus', { carteDesReglages: vi.fn(async () => carte) });
+    for (let i = 0; i < 2; i++) { fixture.detectChanges(); await fixture.whenStable(); }
+    const titres = () => [...root.querySelectorAll('details.astra-textes-famille h3')].map((h) => h.firstChild?.textContent?.trim());
+    expect(titres()).toEqual(['Météo', 'Fiche du projet', 'RJSF TM']);
+    expect(root.querySelector('details[data-bloc="/bpm-astra/meteo"] .astra-contenus-ouvrir a')?.getAttribute('href')).toBe('/bpm-astra/meteo');
+    for (const d of root.querySelectorAll<HTMLDetailsElement>('details.astra-textes-famille')) { d.open = true; d.dispatchEvent(new Event('toggle')); }
+    fixture.detectChanges();
+    const zones = () => [...root.querySelectorAll<HTMLTextAreaElement>('[aria-label="Texte meteo.cap.reste"]')];
+    expect(zones().length).toBe(3);
+    zones()[0].value = 'Il reste {reste}.';
+    zones()[0].dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(zones().map((z) => z.value)).toEqual(['Il reste {reste}.', 'Il reste {reste}.', 'Il reste {reste}.']);
+    // Rangement par bloc du fichier : les familles du catalogue reviennent.
+    root.querySelector<HTMLInputElement>('input[name="contenus-rangement"][value="bloc"]')!.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(titres()).toEqual(['Météo : règle du temps', 'Météo : patrimoine']);
+  });
+
+  it('Historique : chaque réglage du journal mène à sa page, et à sa fiche quand la page sait la viser', () => {
+    expect(adresseDuReglage('metric-label.bpm.revenus')).toEqual({ url: '/bpm-astra/reglages/calculs', cle: 'bpm.revenus' });
+    expect(adresseDuReglage('calcul-source.bpm.x')).toEqual({ url: '/bpm-astra/reglages/calculs', cle: 'bpm.x' });
+    expect(adresseDuReglage('liste.taches.statut')).toEqual({ url: '/bpm-astra/reglages/formats', cle: 'liste.taches.statut' });
+    expect(adresseDuReglage('vocabulaire.textes')).toEqual({ url: '/bpm-astra/reglages/contenus', cle: null });
+    expect(adresseDuReglage('rjsf.texte.accordZero')).toEqual({ url: '/bpm-astra/reglages/textes', cle: null });
+    expect(adresseDuReglage('reglage.inconnu')).toBeNull();
   });
 });
