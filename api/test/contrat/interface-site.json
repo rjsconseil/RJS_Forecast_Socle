@@ -27,6 +27,7 @@
         "budgetCostCenters: () => Promise<CostCenter[]>",
         "budgets: () => Promise<BudgetObject[]>",
         "calculsDeBase: (periodKey?: string) => Promise<CalculsDeBase>",
+        "carteDesReglages: () => Promise<CarteDesReglages>",
         "changeTaskStatus: (id: string, status: TaskStatus, expectedRevision: number) => Promise<TaskMutationResult>",
         "controleEcrans: () => Promise<ControleEcrans>",
         "createBudgetOperation: (body: { requestKey: string; budgetId: string; direction: \"income\" | \"charge\"; label: string; amount: number; date: string; status: \"planned\" | \"realized\"; costCenterRef: string; realizedAmount?: number; realizedDate?: string; }) => Promise<{ replayed: boolean; operation: Operation; }>",
@@ -194,6 +195,16 @@
         "source: { kind: string; id: string; } | null",
         "updatedAt: string",
         "userId: string"
+      ]
+    },
+    "CarteDesReglages": {
+      "type": [
+        "composantsHorsPages: string[]",
+        "familles: { cle: FamilleDeLaCarte; label: string; }[]",
+        "pages: PageDeLaCarte[]",
+        "pagesSansEcran: string[]",
+        "reglages: Record<FamilleDeLaCarte, Record<string, string[]>>",
+        "totaux: { pages: number; } & Record<FamilleDeLaCarte, number>"
       ]
     },
     "CasDeSituation": {
@@ -443,6 +454,9 @@
     },
     "FamilleApplication": {
       "type": "`aa.${string}`"
+    },
+    "FamilleDeLaCarte": {
+      "type": "FamilleDeLaCarte"
     },
     "FamillePageReglages": {
       "type": "FamillePageReglages"
@@ -727,6 +741,19 @@
         "status: \"planned\" | \"realized\"",
         "updatedAt: string",
         "userId: string"
+      ]
+    },
+    "PageDeLaCarte": {
+      "type": [
+        "application: boolean",
+        "composants: string[]",
+        "ecran: string | null",
+        "label: string",
+        "reglages: Record<FamilleDeLaCarte, string[]>",
+        "section: string | null",
+        "source: string | null",
+        "totaux: Record<FamilleDeLaCarte, number>",
+        "url: string"
       ]
     },
     "ParameterHistoryEntry": {

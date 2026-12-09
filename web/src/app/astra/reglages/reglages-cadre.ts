@@ -3,7 +3,7 @@ import { ReglagesCadre } from './reglages-rail';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { CATEGORIES_REGLAGES, categorieDe, pagesDuHaut, sousPagesDe, REGLAGE_DU_SITE_URL, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_ROLE, reglagesUrl, type PageReglages, type PageReglagesSlug } from '../../platform/reglage-du-site';
+import { CATEGORIES_REGLAGES, ongletsDe, REGLAGE_DU_SITE_URL, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_ROLE, reglagesUrl, type OngletReglagesCle, type PageReglages, type PageReglagesSlug } from '../../platform/reglage-du-site';
 import { ReglagesCalculsPage } from './calculs.page';
 import { ReglagesFormatsPage } from './formats.page';
 import { ReglagesParametresPage } from './parametres.page';
@@ -12,6 +12,7 @@ import { ReglagesVocabulairePage } from './vocabulaire.page';
 import { ReglagesDroitsPage } from './droits.page';
 import { ReglagesTextesPage } from './textes.page';
 import { ReglagesContenusPage } from './contenus.page';
+import { ReglagesEnsemblePage } from './ensemble.page';
 import { DroitsReglagesService } from '../../core/droits-reglages';
 import { TextePipe } from '../../core/textes';
 
@@ -26,7 +27,7 @@ import { TextePipe } from '../../core/textes';
 @Component({
   selector: 'astra-reglages',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage, ReglagesTextesPage, ReglagesContenusPage],
+  imports: [TextePipe, RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage, ReglagesTextesPage, ReglagesContenusPage, ReglagesEnsemblePage],
   providers: [ReglagesCadre],
   host: { 'data-part': 'reglages', 'data-titled': 'true' },
   template: `
@@ -59,26 +60,26 @@ import { TextePipe } from '../../core/textes';
       <nav class="astra-tabs" [attr.aria-label]="'Pages de ' + label">
         <a class="astra-tab-step" [class.is-off]="!prev()" [routerLink]="prev() ? url(prev()!.slug) : null"
            [attr.aria-label]="prev() ? 'Page précédente : ' + prev()!.label : null" [attr.aria-disabled]="!prev() || null" [attr.title]="prev()?.label ?? null"><span data-astra-icon="precedent" aria-hidden="true"></span></a>
-        @for (page of duHaut(); track page.slug; let i = $index) {
-          @if (nouvelleCategorie(i)) { <span class="astra-tabs-categorie" role="separator" [attr.aria-label]="categories[categorieDe(page)]">{{ categories[categorieDe(page)] }}</span> }
-          @let subs = sousPages(page.slug);
-          @if (subs.length) {
-            <!-- Une page qui a des sous-pages : son onglet, et dessous la liste verticale de ses sous-pages. -->
-            <span class="astra-tab-avec-sous" (mouseenter)="ouvrirSous(page.slug, $event)" (focusin)="ouvrirSous(page.slug, $event)"
+        @for (o of onglets(); track o.onglet.cle; let i = $index) {
+          @if (nouvelleCategorie(i)) { <span class="astra-tabs-categorie" role="separator" [attr.aria-label]="categories[o.onglet.categorie]">{{ categories[o.onglet.categorie] }}</span> }
+          @let courant = o.onglet.cle === p.onglet;
+          @if (o.pages.length > 1) {
+            <!-- Un onglet de plusieurs pages : il ouvre la première, et dessous la liste verticale de ses pages. -->
+            <span class="astra-tab-avec-sous" (mouseenter)="ouvrirSous(o.onglet.cle, $event)" (focusin)="ouvrirSous(o.onglet.cle, $event)"
                   (mouseleave)="fermerSous()" (focusout)="fermerSous($event)">
-              <a [routerLink]="url(page.slug)" [class.is-current]="page.slug === p.slug || p.parent === page.slug" [attr.aria-current]="page.slug === p.slug ? 'page' : null"
-                ><span [attr.data-astra-icon]="page.slug" aria-hidden="true"></span>{{ page.label }} <span class="astra-tab-chevron" aria-hidden="true">▾</span></a>
-              <!-- Position fixe sous l'onglet : la barre d'onglets défile et couperait une liste placée dedans. -->
-              <span class="astra-tab-sous" role="list" [attr.aria-label]="'Pages de ' + page.label" [class.is-open]="sousOuvert()?.slug === page.slug"
+              <a [routerLink]="url(o.pages[0].slug)" [class.is-current]="courant" [attr.aria-current]="courant ? 'true' : null" [attr.title]="o.onglet.role"
+                ><span [attr.data-astra-icon]="o.onglet.icone" aria-hidden="true"></span>{{ o.onglet.label }} <span class="astra-tab-chevron" aria-hidden="true">▾</span></a>
+              <!-- Position fixe sous l'onglet, comptée depuis la barre de titre (son flou en fait le repère des positions fixes). -->
+              <span class="astra-tab-sous" role="list" [attr.aria-label]="'Pages de ' + o.onglet.label" [class.is-open]="sousOuvert()?.cle === o.onglet.cle"
                     [style.top.px]="sousOuvert()?.top" [style.left.px]="sousOuvert()?.left">
-                @for (sub of subs; track sub.slug) {
+                @for (sub of o.pages; track sub.slug) {
                   <a role="listitem" [routerLink]="url(sub.slug)" [class.is-current]="sub.slug === p.slug" [attr.aria-current]="sub.slug === p.slug ? 'page' : null">{{ sub.label }}</a>
                 }
               </span>
             </span>
           } @else {
-            <a [routerLink]="url(page.slug)" [class.is-current]="page.slug === p.slug" [attr.aria-current]="page.slug === p.slug ? 'page' : null"
-              ><span [attr.data-astra-icon]="page.slug" aria-hidden="true"></span>{{ page.label }}</a>
+            <a [routerLink]="url(o.pages[0].slug)" [class.is-current]="courant" [attr.aria-current]="courant ? 'page' : null" [attr.title]="o.onglet.role"
+              ><span [attr.data-astra-icon]="o.onglet.icone" aria-hidden="true"></span>{{ o.onglet.label }}</a>
           }
         }
         <a class="astra-tab-step" [class.is-off]="!next()" [routerLink]="next() ? url(next()!.slug) : null"
@@ -94,6 +95,7 @@ import { TextePipe } from '../../core/textes';
         <fieldset class="astra-reglages-lecture" [disabled]="lectureSeule()">
           <legend class="astra-visually-hidden">{{ p.label }}</legend>
           @switch (p.slug) {
+            @case ('ensemble') { <astra-reglages-ensemble /> }
             @case ('calculs') { <astra-reglages-calculs /> }
             @case ('formats') { <astra-reglages-formats /> }
             @case ('parametres') { <astra-reglages-parametres /> }
@@ -127,34 +129,36 @@ export class ReglagesPage {
   private readonly droits = inject(DroitsReglagesService);
   /** Les pages que le compte peut voir (bandeau, onglets, précédente et suivante). */
   protected readonly visibles = this.droits.pagesVisibles;
-  protected readonly duHaut = computed(() => pagesDuHaut(this.visibles()));
-  protected sousPages(slug: PageReglagesSlug) { return sousPagesDe(slug, this.visibles()); }
-  /** La liste verticale des sous-pages, ouverte sous l'onglet survolé ou qui a le focus. */
-  protected readonly sousOuvert = signal<{ slug: PageReglagesSlug; top: number; left: number } | null>(null);
-  protected ouvrirSous(slug: PageReglagesSlug, e: Event) {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    this.sousOuvert.set({ slug, top: r.bottom, left: r.left });
+  /** Les onglets que le compte peut voir, chacun avec ses pages visibles. */
+  protected readonly onglets = computed(() => ongletsDe(this.visibles()));
+  /** La liste verticale des pages d'un onglet, ouverte sous l'onglet survolé ou qui a le focus. */
+  protected readonly sousOuvert = signal<{ cle: OngletReglagesCle; top: number; left: number } | null>(null);
+  protected ouvrirSous(cle: OngletReglagesCle, e: Event) {
+    const onglet = e.currentTarget as HTMLElement;
+    const r = onglet.getBoundingClientRect();
+    // La barre de titre a un flou d'arrière-plan : elle devient le repère des positions fixes de ses descendants.
+    const repere = onglet.closest('.astra-titlebar')?.getBoundingClientRect() ?? { top: 0, left: 0 };
+    this.sousOuvert.set({ cle, top: r.bottom - repere.top, left: r.left - repere.left });
   }
   protected fermerSous(e?: FocusEvent) {
     if (e && (e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) return;
     this.sousOuvert.set(null);
   }
-  protected readonly home = computed(() => reglagesUrl(this.visibles()[0]?.slug ?? 'calculs'));
+  protected readonly home = computed(() => reglagesUrl(this.visibles()[0]?.slug ?? 'ensemble'));
   protected readonly ancienne = REGLAGE_DU_SITE_URL;
   protected readonly url = reglagesUrl;
   protected readonly categories = CATEGORIES_REGLAGES;
-  protected readonly categorieDe = categorieDe;
-  /** Vrai devant la première page d'une catégorie autre que le pilotage (les fonctionnalités transverses). */
+  /** Vrai devant le premier onglet d'une catégorie autre que le pilotage (les fonctionnalités transverses). */
   protected nouvelleCategorie(i: number): boolean {
-    const pages = this.duHaut();
-    return categorieDe(pages[i]) !== 'pilotage' && (i === 0 || categorieDe(pages[i - 1]) !== categorieDe(pages[i]));
+    const o = this.onglets();
+    return o[i].onglet.categorie !== 'pilotage' && (i === 0 || o[i - 1].onglet.categorie !== o[i].onglet.categorie);
   }
   protected readonly page = computed(() => REGLAGES_PAGES.find((p) => p.slug === (this.data()['reglage'] as PageReglagesSlug)) ?? REGLAGES_PAGES[0]);
   protected readonly index = computed(() => this.visibles().indexOf(this.page()));
   protected readonly prev = computed<PageReglages | null>(() => (this.index() > 0 ? this.visibles()[this.index() - 1] : null));
   protected readonly next = computed<PageReglages | null>(() => (this.index() >= 0 ? this.visibles()[this.index() + 1] ?? null : null));
   /** Droit « voir » : la page se lit, ses commandes (saisies, boutons) sont désactivées. */
-  protected readonly lectureSeule = computed(() => this.droits.niveau(this.page().slug) === 'voir');
+  protected readonly lectureSeule = computed(() => !this.page().touteLaSection && this.droits.niveau(this.page().slug) === 'voir');
   private readonly toolsRail = viewChild.required<ElementRef<HTMLElement>>('toolsRail');
 
   protected showTools(): void {

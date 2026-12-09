@@ -192,16 +192,16 @@
             <nav class="astra-nav astra-nav-reglages" [attr.aria-label]="'libelle.site.app.reglages-du-site' | texte">
               <div class="astra-nav-group" data-tone="astra-reglages">
                 <span class="astra-nav-label">{{ reglagesLabel }}</span>
-                @for (page of reglagesDuHaut(); track page.slug; let i = $index) {
-                  @if (nouvelleCategorieReglages(i)) { <span class="astra-nav-label astra-nav-categorie">{{ categoriesReglages[categorieReglages(page)] }}</span> }
-                  @let link = reglagesLink(page.slug);
-                  @let subs = sousPagesReglages(page.slug);
-                  <a class="navigation-settings-link" [routerLink]="link" data-navigation-level="page" [attr.aria-current]="path() === link ? 'page' : (subs.length && path().startsWith(link) ? 'true' : null)"
-                    ><span [attr.data-astra-icon]="page.slug" aria-hidden="true"></span>{{ page.label | navigationLabel:link }}</a>
-                  <!-- Les sous-pages de la page ouverte, juste sous elle (comme ailleurs dans le menu). -->
-                  @if (subs.length && (path() === link || subs.some(estOuverte))) {
-                    <ul class="astra-nav-sub" [attr.aria-label]="'Pages de ' + page.label">
-                      @for (sub of subs; track sub.slug) {
+                @for (o of ongletsReglages(); track o.onglet.cle; let i = $index) {
+                  @if (nouvelleCategorieReglages(i)) { <span class="astra-nav-label astra-nav-categorie">{{ categoriesReglages[o.onglet.categorie] }}</span> }
+                  @let link = reglagesLink(o.pages[0].slug);
+                  @let ouvert = o.pages.some(estOuverte);
+                  <a class="navigation-settings-link" [routerLink]="link" data-navigation-level="page" [attr.aria-current]="path() === link ? 'page' : (ouvert ? 'true' : null)"
+                    ><span [attr.data-astra-icon]="o.onglet.icone" aria-hidden="true"></span>{{ o.onglet.label | navigationLabel:link }}</a>
+                  <!-- Les pages de l'onglet ouvert, juste sous lui (comme ailleurs dans le menu). -->
+                  @if (o.pages.length > 1 && ouvert) {
+                    <ul class="astra-nav-sub" [attr.aria-label]="'Pages de ' + o.onglet.label">
+                      @for (sub of o.pages; track sub.slug) {
                         @let subLink = reglagesLink(sub.slug);
                         <li><a [routerLink]="subLink" data-navigation-level="detail" [attr.aria-current]="path() === subLink ? 'page' : null">{{ sub.label | navigationLabel:subLink }}</a></li>
                       }
@@ -211,7 +211,7 @@
               </div>
             </nav>
           } @else {
-            <a class="navigation-settings-link" data-navigation-level="detail" [routerLink]="reglagesLink('calculs')" [attr.aria-current]="path().startsWith(reglagesUrl) ? 'page' : null"
+            <a class="navigation-settings-link" data-navigation-level="detail" [routerLink]="reglagesLink('ensemble')" [attr.aria-current]="path().startsWith(reglagesUrl) ? 'page' : null"
               ><span aria-hidden="true">⚙</span> {{ reglagesLabel | navigationLabel:reglagesUrl }}</a>
           }
           <div class="sidebar-tools">

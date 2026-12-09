@@ -4,6 +4,13 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 
+## Grand noyau (socle) : Réglages en 6 onglets et Vue d’ensemble des réglages par page — 9 décembre 2026
+
+- PR 2 sur 8 de la réorganisation de Réglages. Les 9 pages se rangent en 6 onglets (`ONGLETS_REGLAGES`) : **Vue d’ensemble**, **Calculs**, **Écriture** (Formats et listes, Vocabulaire, Textes des pages), **Règles et paramètres**, **Contrôle** (Historique, Droits) et **RJSF TM**, fonctionnalité transverse. Un onglet à plusieurs pages ouvre sa liste ; le menu latéral suit le même ordre.
+- Nouvelle page Réglages › Vue d’ensemble (`/bpm-astra/reglages/ensemble`, page d’arrivée de la section) : pour chaque page du site, rangée par section, le nombre de textes, termes, calculs, formats, listes, seuils et paramètres qu’elle emploie, tiré de la carte des réglages ; une ligne se déplie sur la liste de ces réglages, chacun lié à sa page de Réglages, et un lien ouvre la page du site. Elle se lit dès qu’une famille de réglages se voit (`touteLaSection`).
+- Content Management devient « Textes des pages », rangé dans Écriture. Le parent/enfant (`parent`) laisse place à l’onglet (`onglet`).
+- Corrigé : la liste ouverte sous un onglet s’affichait décalée (la barre de titre, floutée, sert de repère aux éléments fixes) ; sa position se calcule désormais par rapport à cette barre.
+
 ## Grand noyau (socle) : carte des réglages, le lien entre chaque réglage et les pages du site — 9 décembre 2026
 
 - Fondation de la réorganisation de Réglages (PR 1 sur 8, rien ne change à l'écran). `api/src/socle/carte-des-reglages.mjs` tire du dépôt, pour chaque page du site (parties de BPM-Astra, écrans secondaires et fiches, pages des applications autonomes inscrites, pages de Réglages), l'écran qui l'affiche, les composants qu'il importe, et les réglages qu'ils emploient : textes du catalogue et termes du dictionnaire qu'ils contiennent, calculs et noms de chiffres, formats de chiffres appelés, listes système, seuils et couleurs, paramètres du site. Et, pour chaque réglage, les pages où il agit.

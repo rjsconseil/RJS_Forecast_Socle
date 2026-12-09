@@ -12,7 +12,7 @@ import { chiffresDesDroits, NIVEAUX_LISIBLES } from './droits.page';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const AUCUN: DroitsReglages = { calculs: 'aucun', formats: 'aucun', parametres: 'aucun', vocabulaire: 'aucun', historique: 'aucun' };
-const FAMILLES = REGLAGES_PAGES.filter((p) => !p.administration && !p.famille).map((p) => ({ key: p.slug, label: p.label, page: p.slug }));
+const FAMILLES = REGLAGES_PAGES.filter((p) => !p.administration && !p.famille && !p.touteLaSection).map((p) => ({ key: p.slug, label: p.label, page: p.slug }));
 const COMPTES: DroitsDesComptes = {
   familles: FAMILLES as DroitsDesComptes['familles'],
   niveaux: ['aucun', 'voir', 'regler'],
@@ -73,13 +73,14 @@ describe('Réglages › droits par famille', () => {
   it('ne propose que les pages visibles et ouvre en lecture seule une page qu’on peut voir sans la régler', async () => {
     const { service } = configurer({ ...AUCUN, vocabulaire: 'voir', historique: 'regler' }, false);
     await service.charger();
-    // RJSF Texte Management suit les droits du Vocabulaire (famille « vocabulaire »).
-    expect(service.pagesVisibles().map((p) => p.slug)).toEqual(['vocabulaire', 'historique', 'textes', 'contenus']);
+    // La Vue d’ensemble se lit dès qu’une famille se voit ; Textes des pages et RJSF TM suivent les droits du Vocabulaire.
+    expect(service.pagesVisibles().map((p) => p.slug)).toEqual(['ensemble', 'vocabulaire', 'contenus', 'historique', 'textes']);
+    expect(service.niveau('ensemble')).toBe('voir');
     expect(service.niveau('textes')).toBe('voir');
     expect(service.niveau('vocabulaire')).toBe('voir');
     expect(service.niveau('droits')).toBe('aucun');
     const { root } = await ouvrir();
-    expect([...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')].map((a) => a.textContent?.trim())).toEqual(['Vocabulaire', 'Historique', 'RJSF TM ▾', 'Content Management']);
+    expect([...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')].map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Écriture ▾', 'Vocabulaire', 'Textes des pages', 'Contrôle', 'RJSF TM']);
     expect(root.querySelector('.astra-reglages-lecture-note')?.textContent).toContain('Lecture seule');
     expect((root.querySelector('.astra-screen fieldset') as HTMLFieldSetElement).disabled).toBe(true);
   });
@@ -98,7 +99,7 @@ describe('Réglages › droits par famille', () => {
     const garde = (reglage: string) => TestBed.runInInjectionContext(() => pageDeReglagesVisible({ data: { reglage } } as unknown as ActivatedRouteSnapshot, {} as never)) as Promise<boolean | UrlTree>;
     expect(await garde('historique')).toBe(true);
     const router = TestBed.inject(Router);
-    expect(router.serializeUrl(await garde('calculs') as UrlTree)).toBe('/bpm-astra/reglages/historique');
+    expect(router.serializeUrl(await garde('calculs') as UrlTree)).toBe('/bpm-astra/reglages/ensemble');
     service.droits.set(AUCUN);
     expect(router.serializeUrl(await garde('calculs') as UrlTree)).toBe('/bpm-astra');
   });

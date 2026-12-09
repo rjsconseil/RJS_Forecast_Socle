@@ -587,6 +587,29 @@ export interface ChampBrut {
   /** Paramètre du nom (`metric-label.champ.<champ>`), réglable dans Réglages › Calculs de base. */
   labelParameter?: { key: string; revision: number; origin: string; updatedAt: string | null };
 }
+/** Familles de la carte des réglages (api/src/socle/carte-des-reglages.mjs). */
+export type FamilleDeLaCarte = 'calculs' | 'textes' | 'termes' | 'formats' | 'listes' | 'seuils' | 'parametres';
+/** Une page du site dans la carte des réglages : son écran, ses composants et les réglages qui la pilotent. */
+export interface PageDeLaCarte {
+  url: string;
+  label: string;
+  section: string | null;
+  application: boolean;
+  ecran: string | null;
+  source: string | null;
+  composants: string[];
+  reglages: Record<FamilleDeLaCarte, string[]>;
+  totaux: Record<FamilleDeLaCarte, number>;
+}
+/** Carte des réglages (GET /api/admin/reglages/carte) : les pages et leurs réglages, et pour chaque réglage ses pages. */
+export interface CarteDesReglages {
+  familles: { cle: FamilleDeLaCarte; label: string }[];
+  pages: PageDeLaCarte[];
+  reglages: Record<FamilleDeLaCarte, Record<string, string[]>>;
+  pagesSansEcran: string[];
+  composantsHorsPages: string[];
+  totaux: { pages: number } & Record<FamilleDeLaCarte, number>;
+}
 /** Contrôle des écrans : provenance de chaque chiffre affiché par le site (GET /api/admin/controle-ecrans). */
 export interface ControleEcrans {
   formats: string[];

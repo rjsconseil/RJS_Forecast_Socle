@@ -31,7 +31,7 @@ export const REGLAGES_URL = '/bpm-astra/reglages';
 export const REGLAGES_LABEL = 'Réglages';
 export const REGLAGES_ROLE = 'Le point de contrôle du site entier : ses calculs, leurs formats, ses listes, ses paramètres et son vocabulaire, réglés une fois pour toutes les pages, et les fonctionnalités transverses qui s’en servent.';
 
-export type PageReglagesSlug = 'calculs' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus';
+export type PageReglagesSlug = 'ensemble' | 'calculs' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus';
 
 /**
  * Deux catégories de pages dans la section :
@@ -42,6 +42,29 @@ export type PageReglagesSlug = 'calculs' | 'formats' | 'parametres' | 'vocabulai
 export type CategorieReglages = 'pilotage' | 'transverse';
 export const CATEGORIES_REGLAGES: Readonly<Record<CategorieReglages, string>> = { pilotage: 'Pilotage du site', transverse: 'Fonctionnalités transverses' };
 
+/**
+ * Les onglets de la section (9/12/2026) : une famille de réglages par onglet, ses pages dessous. On entre par la Vue
+ * d'ensemble, qui part des pages du site ; RJSF TM reste à part, en fonctionnalité transverse.
+ */
+export type OngletReglagesCle = 'ensemble' | 'calculs' | 'ecriture' | 'regles' | 'controle' | 'rjsf';
+export interface OngletReglages {
+  cle: OngletReglagesCle;
+  label: string;
+  /** Ce que l'onglet réunit, en une phrase (bulle de l'onglet, Vue d'ensemble). */
+  role: string;
+  categorie: CategorieReglages;
+  /** Icône de l'onglet (jeu d'icônes de BPM-Astra). */
+  icone: string;
+}
+export const ONGLETS_REGLAGES: readonly OngletReglages[] = [
+  { cle: 'ensemble', icone: 'pilotage', label: 'Vue d’ensemble', categorie: 'pilotage', role: 'Chaque page du site et les réglages qui la pilotent.' },
+  { cle: 'calculs', icone: 'calculs', label: 'Calculs', categorie: 'pilotage', role: 'Ce que le site calcule : les calculs, leurs noms et leurs sources.' },
+  { cle: 'ecriture', icone: 'vocabulaire', label: 'Écriture', categorie: 'pilotage', role: 'Comment le site écrit : formats des chiffres, listes, vocabulaire et textes des pages.' },
+  { cle: 'regles', icone: 'parametres', label: 'Règles et paramètres', categorie: 'pilotage', role: 'Comment le site décide : seuils, couleurs, profils, cycles, calendriers et navigation.' },
+  { cle: 'controle', icone: 'historique', label: 'Contrôle', categorie: 'pilotage', role: 'Qui a changé quoi, les points de restauration, et qui peut régler quoi.' },
+  { cle: 'rjsf', icone: 'textes', label: 'RJSF TM', categorie: 'transverse', role: 'RJSF Texte Management : comment le site compose ses phrases.' },
+];
+
 /** Anciennes adresses de la section, servies en redirection vers la page qui les a reprises. */
 export const REGLAGES_REDIRECTIONS: Readonly<Record<string, PageReglagesSlug>> = { listes: 'formats' };
 
@@ -50,36 +73,43 @@ export interface PageReglages {
   label: string;
   /** Une phrase sous le titre de la page. */
   lead: string;
+  /** Onglet de la page : une famille de réglages. */
+  onglet: OngletReglagesCle;
   /** Vrai : page de l'administration seule (les droits eux-mêmes), proposée à aucun autre compte. */
   administration?: boolean;
-  /** Catégorie de la page (pilotage par défaut). */
-  categorie?: CategorieReglages;
+  /** Vrai : page de toute la section, visible dès qu'une famille de réglages l'est (Vue d'ensemble). */
+  touteLaSection?: boolean;
   /** Famille de droits de la page, quand elle n'a pas la sienne (par défaut : son slug). */
   famille?: 'calculs' | 'formats' | 'parametres' | 'vocabulaire' | 'historique';
-  /** Page mère : la page est une sous-page, montrée sous sa mère (menu latéral, liste sous l'onglet). */
-  parent?: PageReglagesSlug;
 }
 
-/** Les pages de la section, dans l'ordre d'importance (menu, onglets, parcours). */
+/** Les pages de la section, dans l'ordre des onglets puis de leurs pages (menu, onglets, parcours). */
 export const REGLAGES_PAGES: readonly PageReglages[] = [
-  { slug: 'calculs', label: 'Calculs de base', lead: 'Tous les calculs du site : leur nom, leur source, leur formule et partout où ils apparaissent.' },
-  { slug: 'formats', label: 'Formats et listes', lead: 'Comment tout le site écrit ses chiffres, et les listes qu’il propose partout.' },
-  { slug: 'parametres', label: 'Paramètres du site', lead: 'Les autres réglages communs : profils, cycles, tableau de bord, calendriers, navigation, seuils et règles.' },
-  { slug: 'vocabulaire', label: 'Vocabulaire', lead: 'Les mots qui ont dans le site le sens que RJS_Forecast leur donne, et les verbes des boutons.' },
-  { slug: 'historique', label: 'Historique', lead: 'Qui a changé quel réglage et quand, et les points de restauration pour revenir en arrière.' },
-  { slug: 'droits', label: 'Droits', lead: 'Qui peut voir ou régler chaque famille de réglages. Un administrateur règle tout.', administration: true },
-  { slug: 'textes', label: 'RJSF TM', categorie: 'transverse', famille: 'vocabulaire',
+  { slug: 'ensemble', label: 'Vue d’ensemble', onglet: 'ensemble', touteLaSection: true,
+    lead: 'Chaque page du site et ce qui la pilote : calculs, textes, termes, formats, listes, seuils et paramètres.' },
+  { slug: 'calculs', label: 'Calculs de base', onglet: 'calculs', lead: 'Tous les calculs du site : leur nom, leur source, leur formule et partout où ils apparaissent.' },
+  { slug: 'formats', label: 'Formats et listes', onglet: 'ecriture', lead: 'Comment tout le site écrit ses chiffres, et les listes qu’il propose partout.' },
+  { slug: 'vocabulaire', label: 'Vocabulaire', onglet: 'ecriture', lead: 'Les mots qui ont dans le site le sens que RJS_Forecast leur donne, et les verbes des boutons.' },
+  { slug: 'contenus', label: 'Textes des pages', onglet: 'ecriture', famille: 'vocabulaire',
+    lead: 'Tous les textes écrits du site (titres, explications, libellés, messages), rangés par bloc et modifiables ici.' },
+  { slug: 'parametres', label: 'Paramètres du site', onglet: 'regles', lead: 'Les autres réglages communs : profils, cycles, tableau de bord, calendriers, navigation, seuils et règles.' },
+  { slug: 'historique', label: 'Historique', onglet: 'controle', lead: 'Qui a changé quel réglage et quand, et les points de restauration pour revenir en arrière.' },
+  { slug: 'droits', label: 'Droits', onglet: 'controle', lead: 'Qui peut voir ou régler chaque famille de réglages. Un administrateur règle tout.', administration: true },
+  { slug: 'textes', label: 'RJSF TM', onglet: 'rjsf', famille: 'vocabulaire',
     lead: 'RJSF Texte Management : comment le site écrit ses phrases, phrases à trous complétées par le dictionnaire du socle, accords et situations.' },
-  { slug: 'contenus', label: 'Content Management', categorie: 'transverse', famille: 'vocabulaire', parent: 'textes',
-    lead: 'Tous les contenus écrits du site (titres, explications, libellés, messages), rangés par bloc et modifiables ici.' },
 ];
 
-/** Les pages du premier niveau (onglets, menu latéral) ; les sous-pages se montrent sous leur mère. */
-export const pagesDuHaut = (pages: readonly PageReglages[]): PageReglages[] => pages.filter((p) => !p.parent);
-/** Les sous-pages d'une page, parmi celles données. */
-export const sousPagesDe = (slug: PageReglagesSlug, pages: readonly PageReglages[]): PageReglages[] => pages.filter((p) => p.parent === slug);
+/** Un onglet et ses pages visibles. */
+export interface OngletVisible { onglet: OngletReglages; pages: PageReglages[] }
+
+/** Les onglets qui ont au moins une page parmi celles données, dans leur ordre, avec ces pages. */
+export const ongletsDe = (pages: readonly PageReglages[]): OngletVisible[] =>
+  ONGLETS_REGLAGES.map((onglet) => ({ onglet, pages: pages.filter((p) => p.onglet === onglet.cle) })).filter((o) => o.pages.length);
+
+/** L'onglet d'une page. */
+export const ongletDe = (page: PageReglages): OngletReglages => ONGLETS_REGLAGES.find((o) => o.cle === page.onglet)!;
 
 /** Catégorie d'une page de la section. */
-export const categorieDe = (page: PageReglages): CategorieReglages => page.categorie ?? 'pilotage';
+export const categorieDe = (page: PageReglages): CategorieReglages => ongletDe(page).categorie;
 
 export const reglagesUrl = (slug: PageReglagesSlug): string => `${REGLAGES_URL}/${slug}`;
