@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Api, toApiError } from '../../core/api.service';
 import { RouterLink } from '@angular/router';
 import { MotDuSite, VerbeDuSite, Vocabulaire } from '../../core/models';
+import { UtiliseSur } from './utilise-sur';
 import { confierRail } from './reglages-rail';
 import { cleDeMot, TextePipe, TextesDuSiteService } from '../../core/rjsf-texte';
 import { reglagesUrl } from '../../platform/reglage-du-site';
@@ -60,7 +61,7 @@ export function verbesFiltres(verbes: VerbeDuSite[], recherche: string) {
 @Component({
   selector: 'astra-reglages-vocabulaire',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, NgTemplateOutlet, RouterLink],
+  imports: [TextePipe, NgTemplateOutlet, RouterLink, UtiliseSur],
   template: `
     <div class="astra-page astra-reglages-page">
       @let k = chiffres();
@@ -86,7 +87,7 @@ export function verbesFiltres(verbes: VerbeDuSite[], recherche: string) {
 
       @if (vocabulaire(); as v) {
       <ng-template #motTpl let-x>
-        <div class="astra-vocabulaire-mot" [attr.data-mot]="x.m.mot" [class.is-editing]="edite() === 'm' + x.index">
+        <div class="astra-vocabulaire-mot" [attr.data-mot]="x.m.mot" [attr.data-reglage]="x.m.cle" [class.is-editing]="edite() === 'm' + x.index">
           @if (edite() === 'm' + x.index) {
             <dt><input type="text" maxlength="60" [attr.aria-label]="'Mot ' + x.m.mot" [value]="x.m.mot" (input)="setMot(x.index, 'mot', $any($event.target).value)" /></dt>
             <dd>
@@ -115,7 +116,7 @@ export function verbesFiltres(verbes: VerbeDuSite[], recherche: string) {
             <dd>
               <p>{{ x.m.definition }}</p>
               @if (x.m.refuses.length) { <small class="astra-vocabulaire-refus">{{ 'libelle.astra.vocabulaire.pas' | texte }} @for (r of x.m.refuses; track r) { <s>{{ r }}</s> }</small> }
-              @if (x.m.cle) { <small class="muted astra-vocabulaire-cle"><code>{{ '{terme:' + x.m.cle + '}' }}</code></small> }
+              @if (x.m.cle) { <small class="muted astra-vocabulaire-cle"><code>{{ '{terme:' + x.m.cle + '}' }}</code></small> <astra-utilise-sur [cle]="x.m.cle" /> }
               <button type="button" class="astra-vocabulaire-modifier" [attr.aria-label]="'Modifier ' + x.m.mot" (click)="edite.set('m' + x.index)">{{ 'libelle.commun.modifier' | texte }}</button>
             </dd>
           }

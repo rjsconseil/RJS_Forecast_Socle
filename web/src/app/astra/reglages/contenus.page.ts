@@ -3,6 +3,8 @@ import { Api, toApiError } from '../../core/api.service';
 import { TexteDeLInterface, TextesDeLInterface } from '../../core/models';
 import { TextePipe, TextesDuSiteService } from '../../core/rjsf-texte';
 import { TEXTES_KEY } from './textes.page';
+import { cleDeLAdresse } from './ciblage';
+import { UtiliseSur } from './utilise-sur';
 
 const plie = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
@@ -39,7 +41,7 @@ export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterf
 @Component({
   selector: 'astra-reglages-contenus',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe],
+  imports: [TextePipe, UtiliseSur],
   template: `
     <div class="astra-page astra-reglages-page">
       <section class="astra-kpis" [attr.aria-label]="'libelle.astra.contenus.chiffres' | texte" [attr.aria-busy]="!donnees()">
@@ -68,13 +70,14 @@ export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterf
             @if (recherche() || ouverts().has(b.bloc)) {
               <dl class="astra-vocabulaire">
                 @for (x of b.contenus; track x.cle) {
-                  <div class="astra-vocabulaire-mot" [attr.data-texte]="x.cle">
+                  <div class="astra-vocabulaire-mot" [attr.data-texte]="x.cle" [attr.data-reglage]="x.cle">
                     <dt>{{ x.cle }}</dt>
                     <dd>
                       <textarea rows="2" maxlength="800" [attr.aria-label]="'Texte ' + x.cle" (input)="setTexte(x.cle, $any($event.target).value)">{{ x.texte }}</textarea>
                       @if (x.texte !== x.origine) { <small class="astra-vocabulaire-refus">{{ 'libelle.astra.vocabulaire.a-lorigine' | texte }} {{ x.origine }}</small> }
                       @if (x.valeurs.length) { <small class="muted">{{ 'libelle.astra.vocabulaire.valeurs' | texte }} @for (n of x.valeurs; track n) { <code>{{ '{' + n + '}' }}</code> }</small> }
                       @if (x.termes?.length) { <small class="muted">{{ 'libelle.astra.rjsf-texte.termes' | texte }} @for (n of x.termes; track n) { <code>{{ '{terme:' + n + '}' }}</code> }</small> }
+                      <astra-utilise-sur [cle]="x.cle" />
                     </dd>
                   </div>
                 }
@@ -97,6 +100,8 @@ export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterf
 export class ReglagesContenusPage implements OnInit {
   private readonly api = inject(Api);
   private readonly textesDuSite = inject(TextesDuSiteService);
+  /** Un texte visé par l'adresse (`?cle=`) : la recherche le montre seul, son bloc ouvert. */
+  private readonly cible = cleDeLAdresse();
   protected readonly donnees = signal<TextesDeLInterface | null>(null);
   protected readonly brouillon = signal<TexteDeLInterface[]>([]);
   protected readonly recherche = signal('');
@@ -108,6 +113,8 @@ export class ReglagesContenusPage implements OnInit {
   protected readonly modifies = computed(() => this.brouillon().filter((x) => x.texte !== x.origine).length);
 
   ngOnInit() {
+    const cle = this.cible();
+    if (cle) this.recherche.set(cle);
     void this.lire();
   }
 

@@ -14,6 +14,7 @@ import { ReglagesTextesPage } from './textes.page';
 import { ReglagesContenusPage } from './contenus.page';
 import { ReglagesEnsemblePage } from './ensemble.page';
 import { DroitsReglagesService } from '../../core/droits-reglages';
+import { ciblerLeReglageDeLAdresse } from './ciblage';
 import { TextePipe } from '../../core/textes';
 
 /**
@@ -123,6 +124,8 @@ import { TextePipe } from '../../core/textes';
 })
 export class ReglagesPage {
   protected readonly cadre = inject(ReglagesCadre);
+  /** Le réglage visé par l'adresse (`?cle=`) : la page l'amène à l'écran et le met en évidence. */
+  protected readonly cible = ciblerLeReglageDeLAdresse();
   private readonly data = toSignal(inject(ActivatedRoute).data, { initialValue: {} as Record<string, unknown> });
   protected readonly label = REGLAGES_LABEL;
   protected readonly role = REGLAGES_ROLE;

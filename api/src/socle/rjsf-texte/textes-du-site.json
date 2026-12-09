@@ -6200,6 +6200,21 @@
       "texte": "Paramètres"
     },
     {
+      "cle": "libelle.astra.utilise-sur.utilise-sur-pages",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Utilisé sur {nombre} {accord:nombre|page|pages} :"
+    },
+    {
+      "cle": "libelle.astra.utilise-sur.et-autres",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "et {nombre} {accord:nombre|autre|autres}"
+    },
+    {
+      "cle": "libelle.astra.utilise-sur.aucune-page",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucune page du site ne l’emploie directement."
+    },
+    {
       "cle": "libelle.bpm.bilans.lire-le-bilan-en-cours",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Lire {terme:bilan|le} en cours"

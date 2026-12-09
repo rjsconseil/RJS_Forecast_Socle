@@ -4,6 +4,12 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 
+## Grand noyau (socle) : « Utilisé sur » sous chaque réglage, et lien direct vers un réglage — 9 décembre 2026
+
+- PR 3 sur 8 de la réorganisation de Réglages. Sous chaque paramètre du site, format, liste système, mot du dictionnaire et texte des pages : **« Utilisé sur N pages »**, avec un lien vers chaque page du site où il agit (d'après la carte des réglages ; les pages de Réglages elles-mêmes ne comptent pas). Les quatre premières, puis « et N autres ».
+- **Lien direct vers un réglage** : une adresse de Réglages suivie de `?cle=<clé>` (par exemple depuis la Vue d'ensemble) ouvre la page, déplie le bloc qui contient le réglage, l'amène à l'écran et l'entoure. Dans Textes des pages, la recherche se remplit avec la clé.
+- `core/carte-des-reglages.ts` (`CarteDesReglagesService`, lu une fois par visite ; sans carte, les pages restent utilisables) ; `astra/reglages/utilise-sur.ts` ; `astra/reglages/ciblage.ts` (attribut `data-reglage`).
+
 ## Grand noyau (socle) : Réglages en 6 onglets et Vue d’ensemble des réglages par page — 9 décembre 2026
 
 - PR 2 sur 8 de la réorganisation de Réglages. Les 9 pages se rangent en 6 onglets (`ONGLETS_REGLAGES`) : **Vue d’ensemble**, **Calculs**, **Écriture** (Formats et listes, Vocabulaire, Textes des pages), **Règles et paramètres**, **Contrôle** (Historique, Droits) et **RJSF TM**, fonctionnalité transverse. Un onglet à plusieurs pages ouvre sa liste ; le menu latéral suit le même ordre.

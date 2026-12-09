@@ -3,6 +3,7 @@ import { Api, toApiError } from '../../core/api.service';
 import { applyFormats, cents, currentFormats, eurosAbreges, FORMATS_ORIGINE, heure, NumberFormats, percentText, shortDate, signedCents } from '../../core/format';
 import { FormatsResponse, NumberFormatsService } from '../../core/number-formats';
 import { TextePipe } from '../../core/textes';
+import { UtiliseSur } from '../reglages/utilise-sur';
 
 /** Exemples montrés dans l'aperçu, rendus avec des formats donnés (puis les formats en place sont rétablis). */
 export function exemples(f: NumberFormats) {
@@ -50,7 +51,7 @@ export const CHOICES: Record<keyof NumberFormats, readonly Choice[]> = {
  * site prenne les nouveaux formats.
  */
 @Component({
-  imports: [TextePipe],
+  imports: [TextePipe, UtiliseSur],
   selector: 'astra-formats',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -66,7 +67,7 @@ export const CHOICES: Record<keyof NumberFormats, readonly Choice[]> = {
     @if (rows().length) {
       <form class="astra-calcul astra-formats" (submit)="save($event)">
         @for (r of rows(); track r.key) {
-          <div class="astra-format-row">
+          <div class="astra-format-row" [attr.data-reglage]="r.key">
             <label [for]="'format-' + r.field">{{ r.label }}</label>
             <!-- Chaque choix porte [selected] : le select affiche toujours la valeur en place (un [value] posé sur le
                  select avant ses options montrait le premier choix, et le bouton d'enregistrement n'apparaissait pas). -->
@@ -76,6 +77,7 @@ export const CHOICES: Record<keyof NumberFormats, readonly Choice[]> = {
               }
             </select>
             <small class="muted">{{ r.description }}@if (r.origin === 'administration') { {{ 'libelle.astra.formats.regle-dorigine' | texte }} {{ origine(r) }}) }</small>
+            <astra-utilise-sur [cle]="r.key" />
           </div>
         }
         <div class="astra-formats-preview" role="status" [attr.aria-label]="'libelle.commun.apercu' | texte">

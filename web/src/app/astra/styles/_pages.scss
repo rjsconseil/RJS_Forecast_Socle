@@ -537,6 +537,20 @@
   }
 
   // Réglages › Vue d'ensemble : une page du site par ligne, le nombre de réglages par famille ; dépliée, la liste des réglages.
+  // « Utilisé sur » : sous chaque réglage, les pages du site où il agit (carte des réglages).
+  // Dans une ligne en grille (formats), la liste prend toute la largeur.
+  astra-utilise-sur { display: block; grid-column: 1 / -1; }
+  .astra-utilise-sur {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 4px;
+    margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--bpm-muted);
+    a { color: var(--astra-link); }
+  }
+  .astra-utilise-sur-page:not(:nth-last-child(1 of .astra-utilise-sur-page))::after { content: ','; color: var(--bpm-muted); }
+  .astra-utilise-sur-titre { font-weight: 600; color: var(--bpm-text); margin-right: 2px; }
+  .astra-utilise-sur-plus { padding: 0; border: 0; background: none; color: var(--astra-link); font: inherit; text-decoration: underline; cursor: pointer; }
+  // Le réglage visé par l'adresse (?cle=) : mis en évidence le temps de le repérer.
+  [data-reglage].is-cible { outline: 2px solid var(--astra-link); outline-offset: 3px; border-radius: 6px; scroll-margin: 120px; }
+
   .astra-ensemble-section { display: grid; gap: 8px; }
   .astra-ensemble-table {
     // Largeurs fixes : la table tient dans la colonne, quelle que soit la longueur des adresses.

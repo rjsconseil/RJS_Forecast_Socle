@@ -8,6 +8,7 @@ import { LimiteDeStructure, paletteDe, SeuilsService } from '../../core/seuils';
 import { CouleurDePalette, PALETTE_DU_SITE } from '../../core/palette';
 import { TextePipe } from '../../core/textes';
 import { DroitsReglagesService, familleDuReglage } from '../../core/droits-reglages';
+import { UtiliseSur } from '../reglages/utilise-sur';
 
 export const NAVIGATION_PARAMETER = 'navigation.presentation';
 export const PALETTE_PARAMETER = 'couleur.palette';
@@ -119,7 +120,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
 @Component({
   selector: 'astra-parametres-du-site',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, RouterLink, FigureLabelPipe, PercentPipe],
+  imports: [TextePipe, RouterLink, FigureLabelPipe, PercentPipe, UtiliseSur],
   template: `
     @if (intro()) {
     <section class="astra-reglage-intro" aria-labelledby="parametres-role">
@@ -139,7 +140,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
         <h3 class="astra-param-famille">{{ f.famille }}</h3>
         @for (key of f.keys; track key) {
           @if (params()[key]; as p) {
-            <article class="astra-calcul astra-param" [attr.aria-label]="p.label">
+            <article class="astra-calcul astra-param" [attr.aria-label]="p.label" [attr.data-reglage]="key">
             <fieldset class="astra-reglages-lecture" [disabled]="!peutRegler(key)">
               @if (!peutRegler(key)) { <legend class="astra-visually-hidden">{{ 'libelle.astra.parametres-du-site.lecture-seule-ton-compte-peut-voir-ce-re' | texte }}</legend> }
               <div class="astra-calcul-head">
@@ -149,6 +150,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 </div>
               </div>
               <p class="astra-calcul-desc">{{ description(p) }}</p>
+              <astra-utilise-sur [cle]="key" />
 
               @switch (genre(key)) {
                 @case ('users.types') {

@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Api, toApiError } from '../../core/api.service';
+import { toApiError } from '../../core/api.service';
 import { CarteDesReglages, FamilleDeLaCarte, PageDeLaCarte } from '../../core/models';
 import { FigureLabelPipe } from '../../core/figure-labels';
 import { TextePipe } from '../../core/textes';
 import { SITE_SECTIONS } from '../../platform/sections';
 import { REGLAGES_LABEL, reglagesUrl, type PageReglagesSlug } from '../../platform/reglage-du-site';
 import { confierRail } from './reglages-rail';
+import { adresseOuvrable } from './utilise-sur';
+import { CarteDesReglagesService } from '../../core/carte-des-reglages';
 
 /** Familles de la carte, dans l'ordre des colonnes, et la page de Réglages où chacune se règle. */
 export const FAMILLES_DE_LA_VUE: readonly { cle: FamilleDeLaCarte; page: PageReglagesSlug }[] = [
@@ -27,8 +29,7 @@ const ORDRE_DES_SECTIONS = ['quotidien', 'projets', 'budget', 'patrimoine', 'cyc
 export const nomDeSection = (cle: string | null): string =>
   cle === 'reglages' ? REGLAGES_LABEL : cle ? SITE_SECTIONS.find((s) => s.key === cle)?.label ?? cle : '—';
 
-/** Adresse où ouvrir une page du site : une page à identifiant (fiche d'un projet…) ne s'ouvre pas sans lui. */
-export const adresseOuvrable = (url: string): string | null => (url.includes('/:') ? null : url);
+export { adresseOuvrable };
 
 const sansAccents = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -177,8 +178,8 @@ export function chiffresDeLaVue(carte: CarteDesReglages | null) {
   `,
 })
 export class ReglagesEnsemblePage implements OnInit {
-  private readonly api = inject(Api);
-  protected readonly carte = signal<CarteDesReglages | null>(null);
+  private readonly service = inject(CarteDesReglagesService);
+  protected readonly carte = this.service.carte;
   protected readonly error = signal<string | null>(null);
   protected readonly recherche = signal('');
   protected readonly section = signal('');
@@ -197,11 +198,7 @@ export class ReglagesEnsemblePage implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    try {
-      this.carte.set(await this.api.carteDesReglages());
-    } catch (e) {
-      this.error.set(toApiError(e).message);
-    }
+    if (!(await this.service.charger())) this.error.set(toApiError(this.service.erreur()).message);
   }
 
   protected lienReglages(slug: PageReglagesSlug): string {
