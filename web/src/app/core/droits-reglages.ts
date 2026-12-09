@@ -9,7 +9,7 @@ import { REGLAGES_PAGES, reglagesUrl, type PageReglages, type PageReglagesSlug }
 const AUCUN: DroitsReglages = { calculs: 'aucun', formats: 'aucun', parametres: 'aucun', vocabulaire: 'aucun', historique: 'aucun' };
 
 /** Famille de réglages d'une page de la section (null : page de l'administration seule). */
-export const familleDeLaPage = (page: PageReglages): FamillePageReglages | null => (page.administration ? null : (page.famille ?? (page.slug as FamillePageReglages)));
+export const familleDeLaPage = (page: PageReglages): FamillePageReglages | null => (page.administration || page.touteLaSection ? null : (page.famille ?? (page.slug as FamillePageReglages)));
 
 /** Famille d'un réglage d'après sa clé : celle de son application autonome (`aa.<appli>.*`), sinon Paramètres du site. */
 export function familleDuReglage(key: string): FamilleReglages {
@@ -25,6 +25,8 @@ const plusHaut = (a: NiveauReglages, b: NiveauReglages): NiveauReglages => (RANG
  * aussi les réglages des applications autonomes : elle s'ouvre au plus haut des niveaux de ces familles.
  */
 export function niveauSurLaPage(page: PageReglages, droits: DroitsReglages, administrateur: boolean): NiveauReglages {
+  // Vue d'ensemble : se lit dès qu'une famille se voit, ne règle rien elle-même.
+  if (page.touteLaSection) return administrateur || Object.values(droits).some((n) => n !== 'aucun') ? 'voir' : 'aucun';
   const famille = familleDeLaPage(page);
   if (!famille) return administrateur ? 'regler' : 'aucun';
   let niveau = droits[famille] ?? 'aucun';

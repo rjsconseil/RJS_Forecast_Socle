@@ -7,6 +7,7 @@ import {
   CostCenter,
   EffectiveParameter,
   CalculsDeBase,
+  CarteDesReglages,
   ControleEcrans,
   Vocabulaire,
   FigureEvaluation,
@@ -341,6 +342,10 @@ export class Api {
   /** RJSF Texte Management : dictionnaire en vigueur, chiffres des phrases à trous, situations et réglages du moteur. */
   rjsfTexte() {
     return this.get<RjsfTexte>('/api/reglages/rjsf-texte');
+  }
+  /** Carte des réglages : chaque page du site et les réglages qui la pilotent (Réglages › Vue d'ensemble). */
+  carteDesReglages() {
+    return this.get<CarteDesReglages>('/api/admin/reglages/carte');
   }
   controleEcrans() {
     return this.get<ControleEcrans>('/api/admin/controle-ecrans');

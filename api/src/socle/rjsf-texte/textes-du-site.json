@@ -6055,6 +6055,151 @@
       "texte": "règle générale"
     },
     {
+      "cle": "libelle.astra.ensemble.chiffres-de-la-carte",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chiffres de la carte des réglages"
+    },
+    {
+      "cle": "libelle.astra.ensemble.pages-du-site",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Pages du site"
+    },
+    {
+      "cle": "libelle.astra.ensemble.reliees-a-leurs-reglages",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "reliées à leurs réglages"
+    },
+    {
+      "cle": "libelle.astra.ensemble.textes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Textes reliés"
+    },
+    {
+      "cle": "libelle.astra.ensemble.termes-du-dictionnaire",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "dont {nombre} {accord:nombre|terme du dictionnaire|termes du dictionnaire}"
+    },
+    {
+      "cle": "libelle.astra.ensemble.calculs",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Calculs reliés"
+    },
+    {
+      "cle": "libelle.astra.ensemble.noms-et-formules",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "noms et formules des chiffres"
+    },
+    {
+      "cle": "libelle.astra.ensemble.autres-reglages",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Autres réglages reliés"
+    },
+    {
+      "cle": "libelle.astra.ensemble.formats-listes-seuils-parametres",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "formats, listes, seuils et paramètres"
+    },
+    {
+      "cle": "libelle.astra.ensemble.explication",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chaque page du site et ce qui la pilote. Clique sur une page pour voir ses réglages : chacun mène à la page de Réglages où il se règle."
+    },
+    {
+      "cle": "libelle.astra.ensemble.reglages-des-pages-de",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Réglages des pages de la section {section}"
+    },
+    {
+      "cle": "libelle.astra.ensemble.page",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Page du site"
+    },
+    {
+      "cle": "libelle.astra.ensemble.ouvrir-la-page",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Ouvrir la page"
+    },
+    {
+      "cle": "libelle.astra.ensemble.voir-les",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Voir les {nombre}"
+    },
+    {
+      "cle": "libelle.astra.ensemble.aucune-page-ne-correspond",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucune page ne correspond à ta recherche."
+    },
+    {
+      "cle": "libelle.astra.ensemble.chargement-de-la-carte",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chargement de la carte des réglages…"
+    },
+    {
+      "cle": "libelle.astra.ensemble.affiner",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Affiner"
+    },
+    {
+      "cle": "libelle.astra.ensemble.chercher-une-page",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chercher une page"
+    },
+    {
+      "cle": "libelle.astra.ensemble.section",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Section"
+    },
+    {
+      "cle": "libelle.astra.ensemble.toutes-les-sections",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Toutes les sections"
+    },
+    {
+      "cle": "libelle.astra.ensemble.ecrans-hors-pages",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Écrans hors des pages"
+    },
+    {
+      "cle": "libelle.astra.ensemble.ecrans-hors-pages-explication",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{nombre} {accord:nombre|écran du site n’est rattaché|écrans du site ne sont rattachés} à aucune page du menu (administration, noyau, fenêtres partagées) : leurs réglages restent visibles dans chaque page de Réglages."
+    },
+    {
+      "cle": "libelle.astra.ensemble.famille-calculs",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Calculs"
+    },
+    {
+      "cle": "libelle.astra.ensemble.famille-textes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Textes"
+    },
+    {
+      "cle": "libelle.astra.ensemble.famille-termes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Termes"
+    },
+    {
+      "cle": "libelle.astra.ensemble.famille-formats",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Formats"
+    },
+    {
+      "cle": "libelle.astra.ensemble.famille-listes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Listes"
+    },
+    {
+      "cle": "libelle.astra.ensemble.famille-seuils",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Seuils"
+    },
+    {
+      "cle": "libelle.astra.ensemble.famille-parametres",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Paramètres"
+    },
+    {
       "cle": "libelle.bpm.bilans.lire-le-bilan-en-cours",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Lire {terme:bilan|le} en cours"

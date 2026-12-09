@@ -225,7 +225,7 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
   routes: [
     // Section technique « Réglages » : une page par réglage, au format des pages du site, sous « Tous les modules » dans le menu.
     // Chaque page s'ouvre à qui a le droit de la voir (Réglages › Droits) ; la page des droits, à l'administration seule.
-    { path: REGLAGES_URL.slice(1), pathMatch: 'full', redirectTo: REGLAGES_URL.slice(1) + '/calculs' },
+    { path: REGLAGES_URL.slice(1), pathMatch: 'full', redirectTo: REGLAGES_URL.slice(1) + '/ensemble' },
     ...REGLAGES_PAGES.map(page => ({
       path: REGLAGES_URL.slice(1) + '/' + page.slug, pathMatch: 'full' as const, title: page.label + ' · ' + REGLAGES_LABEL + ' · BPM-Astra',
       canActivate: [pageDeReglagesVisible], data: { reglage: page.slug }, loadComponent: () => import('./reglages/reglages-cadre').then(m => m.ReglagesPage),

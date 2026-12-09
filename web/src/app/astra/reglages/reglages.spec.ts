@@ -10,7 +10,7 @@ import { ListesSystemeService } from '../../core/listes';
 import { deplacer, estReglee, parFamille } from '../reglage-du-site/listes-systeme';
 import { erreurDesJauges, genreDuReglage } from '../reglage-du-site/parametres-du-site';
 import { CalculDeBase } from '../../core/models';
-import { REGLAGES_PAGES, REGLAGES_URL, reglagesUrl } from '../../platform/reglage-du-site';
+import { ONGLETS_REGLAGES, ongletsDe, REGLAGES_PAGES, REGLAGES_URL, reglagesUrl } from '../../platform/reglage-du-site';
 import { SITE_SECTIONS } from '../../platform/sections';
 import { ASTRA_APPLICATION } from '../astra.application';
 import { ReglagesPage } from './reglages-cadre';
@@ -69,14 +69,16 @@ const POINTS = [
 describe('section Réglages', () => {
   it('est une section technique REG, hors des cinq sections du site', () => {
     expect(SITE_SECTIONS.map((s) => s.key)).not.toContain('reglages');
-    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Vocabulaire', 'Historique', 'Droits', 'RJSF TM', 'Content Management']);
+    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Vue d’ensemble', 'Calculs de base', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Paramètres du site', 'Historique', 'Droits', 'RJSF TM']);
+    expect(ONGLETS_REGLAGES.map((o) => o.label)).toEqual(['Vue d’ensemble', 'Calculs', 'Écriture', 'Règles et paramètres', 'Contrôle', 'RJSF TM']);
+    expect(ongletsDe(REGLAGES_PAGES).map((o) => o.pages.length)).toEqual([1, 1, 3, 1, 2, 1]);
     expect(reglagesUrl('formats')).toBe('/bpm-astra/reglages/formats');
   });
 
-  it('a une route par page, l’accueil de la section mène aux calculs, l’ancienne page reste servie', () => {
+  it('a une route par page, l’accueil de la section mène à la Vue d’ensemble, l’ancienne page reste servie', () => {
     const routes = ASTRA_APPLICATION.routes;
     for (const page of REGLAGES_PAGES) expect(routes.find((r) => r.path === REGLAGES_URL.slice(1) + '/' + page.slug)?.data?.['reglage']).toBe(page.slug);
-    expect(routes.find((r) => r.path === REGLAGES_URL.slice(1))?.redirectTo).toBe(REGLAGES_URL.slice(1) + '/calculs');
+    expect(routes.find((r) => r.path === REGLAGES_URL.slice(1))?.redirectTo).toBe(REGLAGES_URL.slice(1) + '/ensemble');
     expect(routes.find((r) => r.path === 'bpm-astra/reglage-du-site/calculs')?.data?.['onglet']).toBe('calculs');
     const details = ASTRA_APPLICATION.details ?? [];
     expect(details.find((d) => d.pattern.test('/bpm-astra/reglages/formats'))?.label).toBe('Formats et listes');
@@ -206,9 +208,10 @@ describe('cadre des pages Réglages', () => {
     expect(root.querySelector('h1')?.textContent).toBe('Calculs de base');
     expect(root.querySelector('.astra-part-band b')?.textContent).toBe('Réglages');
     const tabs = [...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')];
-    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Calculs de base', 'Formats et listes', 'Paramètres du site', 'Vocabulaire', 'Historique', 'Droits', 'RJSF TM ▾', 'Content Management']);
-    expect(tabs[0].getAttribute('aria-current')).toBe('page');
-    expect(root.querySelector('.astra-tab-step.is-off')).not.toBeNull();
+    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Calculs', 'Écriture ▾', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Règles et paramètres', 'Contrôle ▾', 'Historique', 'Droits', 'RJSF TM']);
+    expect(tabs[1].getAttribute('aria-current')).toBe('page');
+    // La flèche « précédente » mène à la Vue d’ensemble, première page de la section.
+    expect(root.querySelector('.astra-tab-step:not(.is-off)')?.getAttribute('href')).toBe('/bpm-astra/reglages/ensemble');
     const kpis = [...root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim());
     expect(kpis.slice(0, 6)).toEqual(['3', '1', '2', '1', '2', '1']);
     expect(kpis[6]).toMatch(/^87,5\s?%$/);
@@ -600,8 +603,8 @@ describe('Réglages › RJSF Texte Management', () => {
   it('range la page parmi les fonctionnalités transverses, compose l’essai et montre dictionnaire et situations', async () => {
     const { root, fixture } = await ouvrir('textes');
     expect(root.querySelector('h1')?.textContent).toBe('RJSF TM');
-    // Content Management est sous l'onglet RJSF TM, en liste verticale.
-    expect(root.querySelector('.astra-tab-sous a')?.textContent?.trim()).toBe('Content Management');
+    // Les textes des pages sont sous l'onglet Écriture, en liste verticale.
+    expect([...root.querySelectorAll('.astra-tab-sous a')].map((a) => a.textContent?.trim())).toContain('Textes des pages');
     expect(root.querySelector('.astra-tabs-categorie')?.textContent).toBe('Fonctionnalités transverses');
     // L'essai est composé par le moteur commun au serveur : accord, terme accordé, article selon le genre.
     expect(root.querySelector('.astra-rjsf-rendu')?.textContent).toContain('3 postes sans plafond. L’échéance suivante attend un accord.');
@@ -643,7 +646,7 @@ describe('Réglages › RJSF Texte Management', () => {
     expect(blocDuContenu({ cle: 'meteo.cap.reste', famille: 'Météo : patrimoine' })).toBe('Météo : patrimoine');
     const setParameter = vi.fn(async () => ({}));
     const { root, fixture } = await ouvrir('contenus', { setParameter });
-    expect(root.querySelector('h1')?.textContent).toBe('Content Management');
+    expect(root.querySelector('h1')?.textContent).toBe('Textes des pages');
     const section = root.querySelector('.astra-reglages-textes')!;
     expect(section.querySelector('#titre-contenus')?.textContent).toBe('Textes de l’interface');
     // Les familles sont repliées : leurs textes ne s'affichent qu'une fois dépliées.
