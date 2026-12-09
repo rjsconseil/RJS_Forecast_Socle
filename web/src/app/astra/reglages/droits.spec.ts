@@ -74,13 +74,13 @@ describe('Réglages › droits par famille', () => {
     const { service } = configurer({ ...AUCUN, vocabulaire: 'voir', historique: 'regler' }, false);
     await service.charger();
     // La Vue d’ensemble se lit dès qu’une famille se voit ; Textes des pages et RJSF TM suivent les droits du Vocabulaire.
-    expect(service.pagesVisibles().map((p) => p.slug)).toEqual(['ensemble', 'vocabulaire', 'contenus', 'historique', 'textes']);
+    expect(service.pagesVisibles().map((p) => p.slug)).toEqual(['ensemble', 'vocabulaire', 'contenus', 'historique', 'textes', 'rjsf-zones', 'rjsf-termes', 'rjsf-generation', 'rjsf-debug']);
     expect(service.niveau('ensemble')).toBe('voir');
     expect(service.niveau('textes')).toBe('voir');
     expect(service.niveau('vocabulaire')).toBe('voir');
     expect(service.niveau('droits')).toBe('aucun');
     const { root } = await ouvrir();
-    expect([...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')].map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Écriture ▾', 'Vocabulaire', 'Textes des pages', 'Contrôle', 'RJSF TM']);
+    expect([...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')].map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Écriture ▾', 'Vocabulaire', 'Textes des pages', 'Contrôle', 'RJSF TM ▾', 'RJSF TM', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
     expect(root.querySelector('.astra-reglages-lecture-note')?.textContent).toContain('Lecture seule');
     expect((root.querySelector('.astra-screen fieldset') as HTMLFieldSetElement).disabled).toBe(true);
   });

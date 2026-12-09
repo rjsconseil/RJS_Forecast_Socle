@@ -4,7 +4,10 @@ import { Api, toApiError } from '../../core/api.service';
 import { AmbiguiteDuTexte, RjsfTexte, TexteDeLInterface } from '../../core/models';
 import { confierRail } from './reglages-rail';
 import { composerEnVigueur, TextePipe, TextesDuSiteService } from '../../core/rjsf-texte';
-import { reglagesUrl } from '../../platform/reglage-du-site';
+import { REGLAGES_PAGES, reglagesUrl, type PageReglagesSlug } from '../../platform/reglage-du-site';
+import { UtiliseSur } from './utilise-sur';
+import { cheminDeLaPhrase, RjsfTexteDonnees, textesCherches, VALEUR_D_EXEMPLE } from './rjsf-donnees';
+import { CarteDesReglagesService } from '../../core/carte-des-reglages';
 
 export const TEXTES_KEY = 'vocabulaire.textes';
 /** Phrase d'essai proposée à l'ouverture : un accord, un terme accordé et un terme avec son article. */
@@ -60,7 +63,7 @@ export function chiffresDuTexte(d: RjsfTexte | null) {
 @Component({
   selector: 'astra-reglages-textes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, RouterLink],
+  imports: [TextePipe, RouterLink, UtiliseSur],
   template: `
     <div class="astra-page astra-reglages-page">
       @let k = chiffres();
@@ -80,7 +83,50 @@ export function chiffresDuTexte(d: RjsfTexte | null) {
       @if (!donnees() && !error()) { <p class="muted" role="status">{{ 'libelle.astra.rjsf-texte.chargement' | texte }}</p> }
 
       @if (donnees(); as d) {
-      <div class="astra-reglages-colonnes">
+      <section class="astra-rjsf-explication" aria-labelledby="rjsf-chemin">
+        <h2 id="rjsf-chemin" class="astra-reglages-colonne-titre">{{ 'libelle.astra.rjsf-tm.le-chemin-dune-phrase' | texte }}</h2>
+        <p>{{ 'libelle.astra.rjsf-tm.chemin-lead' | texte }}</p>
+        <ol class="astra-rjsf-etapes">
+          <li><b>{{ 'libelle.astra.rjsf-tm.etape-1-titre' | texte }}</b> {{ 'libelle.astra.rjsf-tm.etape-1' | texte }}</li>
+          <li><b>{{ 'libelle.astra.rjsf-tm.etape-2-titre' | texte }}</b> {{ 'libelle.astra.rjsf-tm.etape-2' | texte }} <a [routerLink]="contenusUrl">{{ 'libelle.astra.rjsf-tm.voir-textes-des-pages' | texte }}</a></li>
+          <li><b>{{ 'libelle.astra.rjsf-tm.etape-3-titre' | texte }}</b> {{ 'libelle.astra.rjsf-tm.etape-3' | texte }} <a [routerLink]="url('rjsf-termes')">{{ 'libelle.astra.rjsf-tm.voir-les-termes' | texte }}</a></li>
+          <li><b>{{ 'libelle.astra.rjsf-tm.etape-4-titre' | texte }}</b> {{ 'libelle.astra.rjsf-tm.etape-4' | texte }} <a [routerLink]="url('rjsf-generation')">{{ 'libelle.astra.rjsf-tm.voir-la-generation' | texte }}</a></li>
+          <li><b>{{ 'libelle.astra.rjsf-tm.etape-5-titre' | texte }}</b> {{ 'libelle.astra.rjsf-tm.etape-5' | texte }} <a [routerLink]="url('rjsf-zones')">{{ 'libelle.astra.rjsf-tm.voir-les-zones' | texte }}</a></li>
+        </ol>
+      </section>
+
+      <section class="astra-rjsf-explication astra-rjsf-suivre" aria-labelledby="rjsf-suivre">
+        <h2 id="rjsf-suivre" class="astra-reglages-colonne-titre">{{ 'libelle.astra.rjsf-tm.suivre-une-phrase' | texte }}</h2>
+        <div class="astra-param-line">
+          <label for="rjsf-suivre-recherche">{{ 'libelle.astra.rjsf-tm.cle-ou-texte' | texte }}</label>
+          <input id="rjsf-suivre-recherche" type="search" [value]="suivie()" (input)="suivie.set($any($event.target).value)" />
+        </div>
+        @let trouves = cherches();
+        @if (suivie() && !trouves.length) { <p class="muted">{{ 'libelle.astra.rjsf-tm.aucun-texte' | texte }}</p> }
+        @for (c of trouves; track c.cle; let first = $first) {
+          @if (first) {
+            <dl class="astra-rjsf-chemin" [attr.data-cle]="c.cle">
+              <div><dt>{{ 'libelle.astra.rjsf-tm.etape-1-titre' | texte }}</dt><dd><code>{{ c.cle }}</code></dd></div>
+              <div><dt>{{ 'libelle.astra.rjsf-tm.zone' | texte }}</dt><dd>{{ c.zone }}</dd></div>
+              <div><dt>{{ 'libelle.astra.rjsf-tm.etape-2-titre' | texte }}</dt><dd><code>{{ c.texte }}</code>@if (c.origine) { <small class="astra-vocabulaire-refus">{{ 'libelle.astra.rjsf-tm.a-lorigine' | texte: { texte: c.origine } }}</small> }</dd></div>
+              <div><dt>{{ 'libelle.astra.rjsf-tm.etape-3-titre' | texte }}</dt><dd>
+                @if (!c.valeurs.length && !c.termes.length && !c.accords) { <span class="muted">{{ 'libelle.astra.rjsf-tm.sans-trou' | texte }}</span> }
+                @for (v of c.valeurs; track v) { <code>{{ '{' + v + '}' }}</code> }
+                @for (t of c.termes; track t) { <a [routerLink]="url('rjsf-termes')" [queryParams]="{ cle: t }"><code>{{ '{terme:' + t + '}' }}</code></a> }
+                @if (c.accords) { <small class="muted">{{ 'libelle.astra.rjsf-texte.n-accords' | texte: { nombre: c.accords } }}</small> }
+              </dd></div>
+              <div><dt>{{ 'libelle.astra.rjsf-tm.etape-4-titre' | texte }}</dt><dd><q>{{ c.rendu }}</q>@if (c.valeurs.length) { <small class="muted">{{ 'libelle.astra.rjsf-tm.valeurs-dexemple' | texte: { valeur: exemple } }}</small> }</dd></div>
+              <div><dt>{{ 'libelle.astra.rjsf-tm.etape-5-titre' | texte }}</dt><dd><astra-utilise-sur [cle]="c.cle" /></dd></div>
+            </dl>
+            <p><a [routerLink]="contenusUrl" [queryParams]="{ cle: c.cle }">{{ 'libelle.astra.rjsf-tm.modifier-ce-texte' | texte }}</a></p>
+          } @else {
+            @if ($index === 1) { <p class="muted">{{ 'libelle.astra.rjsf-tm.autres-textes-trouves' | texte }}</p> }
+            <button type="button" class="astra-utilise-sur-plus" (click)="suivie.set(c.cle)"><code>{{ c.cle }}</code></button>
+          }
+        }
+      </section>
+
+      <div class="astra-rjsf-moteur">
         <section class="astra-reglages-colonne" aria-labelledby="rjsf-moteur">
           <h2 class="astra-reglages-colonne-titre" id="rjsf-moteur">{{ 'libelle.astra.rjsf-texte.le-moteur-des-phrases' | texte }}</h2>
           <p class="astra-controle-lead">{{ 'libelle.astra.rjsf-texte.lead-moteur' | texte }}</p>
@@ -116,80 +162,16 @@ export function chiffresDuTexte(d: RjsfTexte | null) {
             </div>
           }
 
-          <h3 class="astra-param-famille">{{ 'libelle.astra.rjsf-texte.dictionnaire-du-socle' | texte }}</h3>
-          <p class="astra-controle-lead">{{ 'libelle.astra.rjsf-texte.lead-dictionnaire' | texte }} <a [routerLink]="vocabulaireUrl">{{ 'libelle.astra.rjsf-texte.ouvrir-le-vocabulaire' | texte }}</a></p>
-          <div class="table-wrap">
-            <table class="astra-rjsf-termes">
-              <thead><tr><th>{{ 'libelle.astra.rjsf-texte.terme' | texte }}</th><th>{{ 'libelle.astra.rjsf-texte.trou' | texte }}</th><th>{{ 'libelle.astra.rjsf-texte.formes' | texte }}</th><th class="num">{{ 'libelle.astra.rjsf-texte.phrases' | texte }}</th></tr></thead>
-              <tbody>
-                @for (t of d.termes; track t.cle) {
-                  <tr [attr.data-terme]="t.cle"><td>{{ t.mot }}</td><td><code>{{ trouDuTerme(t.cle) }}</code></td><td>{{ t.formes.le }} · {{ t.formes.un }} · {{ t.formes.pluriel }}</td><td class="num">{{ t.emplois }}</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
         </section>
 
-        <section class="astra-reglages-colonne" aria-labelledby="rjsf-situations">
-          <h2 class="astra-reglages-colonne-titre" id="rjsf-situations">{{ 'libelle.astra.rjsf-texte.les-situations' | texte }}</h2>
-          <p class="astra-controle-lead">{{ 'libelle.astra.rjsf-texte.lead-situations' | texte }}</p>
-          @for (s of d.situations; track s.cle) {
-            <details class="astra-textes-famille astra-rjsf-situation" [attr.data-situation]="s.cle">
-              <summary><h3 class="astra-param-famille">{{ s.titre }} <small class="muted">{{ 'libelle.astra.rjsf-texte.resume-situation' | texte: { nombre: s.cas.length, enDur: s.enDur } }}</small></h3></summary>
-              <p class="muted astra-rjsf-ou">{{ s.famille }} · {{ s.ou }} · <code>{{ s.source }}</code></p>
-              <ol class="astra-rjsf-cas">
-                @for (c of s.cas; track $index) {
-                  <li [attr.data-ton]="c.ton">
-                    <span class="astra-rjsf-ton">{{ c.tonLibelle }}</span>
-                    <span class="astra-rjsf-quand">{{ c.quand }}</span>
-                    @if (c.texte) { <q>{{ c.texte }}</q> }
-                    @if (c.texte && !c.reglable) { <small class="astra-rjsf-en-dur">{{ 'libelle.astra.rjsf-texte.ecrite-dans-le-code' | texte }}</small> }
-                    @if (c.cle) { <small class="muted"><code>{{ c.cle }}</code></small> }
-                  </li>
-                }
-              </ol>
-            </details>
-          }
-        </section>
       </div>
 
-      <section class="astra-rjsf-debug" aria-labelledby="rjsf-debug">
-        <h2 class="astra-reglages-colonne-titre" id="rjsf-debug">{{ 'libelle.astra.rjsf-texte.debug' | texte }}</h2>
-        <p class="astra-controle-lead">{{ 'libelle.astra.rjsf-texte.lead-debug' | texte }}</p>
-        @for (g of debug(); track g.raison) {
-          @switch (g.raison) {
-            @case ('affichage') {
-              <h3 class="astra-param-famille" data-raison="affichage">{{ 'libelle.astra.rjsf-texte.debug-affichage' | texte }} <small class="muted">{{ g.total }}</small></h3>
-              <p class="muted">{{ 'libelle.astra.rjsf-texte.debug-affichage-lead' | texte }}</p>
-            }
-            @case ('genre') {
-              <h3 class="astra-param-famille" data-raison="genre">{{ 'libelle.astra.rjsf-texte.debug-genre' | texte }} <small class="muted">{{ g.total }}</small></h3>
-              <p class="muted">{{ 'libelle.astra.rjsf-texte.debug-genre-lead' | texte }}</p>
-            }
-            @default {
-              <h3 class="astra-param-famille" data-raison="sens">{{ 'libelle.astra.rjsf-texte.debug-sens' | texte }} <small class="muted">{{ g.total }}</small></h3>
-              <p class="muted">{{ 'libelle.astra.rjsf-texte.debug-sens-lead' | texte }}</p>
-            }
-          }
-          @for (x of g.termes; track x.terme) {
-            <details class="astra-textes-famille" [attr.data-debug-terme]="x.terme">
-              <summary><h4 class="astra-param-famille">{{ x.mot }} <small class="muted">{{ 'libelle.astra.rjsf-texte.n-emplois' | texte: { nombre: x.cas.length } }}</small></h4></summary>
-              @if (g.raison === 'sens') { <p class="muted">{{ x.cas[0].detail }}</p> }
-              <ul class="astra-rjsf-debug-cas">
-                @for (a of x.cas; track a.cle) {
-                  <li>
-                    <code>{{ a.cle }}</code>
-                    <q>{{ a.cle | texte }}</q>
-                    @if (g.raison === 'genre') { <small class="muted">{{ a.detail }}</small> }
-                    @if (g.raison === 'affichage') { <small class="astra-vocabulaire-refus">{{ 'libelle.astra.rjsf-texte.avant' | texte: { avant: a.avant } }}</small> }
-                  </li>
-                }
-              </ul>
-            </details>
-          }
-        } @empty {
-          <p class="muted">{{ 'libelle.astra.rjsf-texte.debug-vide' | texte }}</p>
-        }
+
+      <section class="astra-rjsf-explication" aria-labelledby="rjsf-pages">
+        <h2 id="rjsf-pages" class="astra-reglages-colonne-titre">{{ 'libelle.astra.rjsf-tm.les-pages-de-rjsf-tm' | texte }}</h2>
+        <ul class="astra-rjsf-sous-pages">
+          @for (p of sousPages; track p.slug) { <li><a [routerLink]="url(p.slug)">{{ p.label }}</a><small class="muted">{{ p.lead }}</small></li> }
+        </ul>
       </section>
 
       <p class="astra-rjsf-vers-contenus">{{ 'libelle.astra.rjsf-texte.vers-contenus' | texte }} <a [routerLink]="contenusUrl">{{ 'libelle.astra.rjsf-texte.ouvrir-content-management' | texte }}</a></p>
@@ -220,9 +202,18 @@ export class ReglagesTextesPage implements OnInit {
   protected readonly textesKey = TEXTES_KEY;
   protected readonly vocabulaireUrl = reglagesUrl('vocabulaire');
   protected readonly contenusUrl = reglagesUrl('contenus');
+  protected readonly url = reglagesUrl;
+  /** Les sous-pages de RJSF TM, dans l'ordre de l'onglet. */
+  protected readonly sousPages = REGLAGES_PAGES.filter((p) => p.onglet === 'rjsf' && p.slug !== 'textes');
+  protected readonly exemple = VALEUR_D_EXEMPLE;
+  /** « Suivre une phrase » : la clé ou le texte cherché, puis le chemin du premier texte trouvé. */
+  protected readonly suivie = signal('');
+  protected readonly cherches = computed(() => textesCherches(this.donnees()?.textesDeLInterface.textes ?? [], this.suivie()).map(cheminDeLaPhrase));
+  private readonly service = inject(RjsfTexteDonnees);
+  private readonly carte = inject(CarteDesReglagesService);
   /** Les trois sortes de trous, écrites telles qu'on les tape dans une phrase. */
   protected readonly exemples = { valeur: '{montant}', terme: '{terme:poste|le}', accord: '{accord:nombre|plafond dépassé|plafonds dépassés}' };
-  protected readonly donnees = signal<RjsfTexte | null>(null);
+  protected readonly donnees = computed(() => this.service.donnees());
   protected readonly brouillonTextes = signal<TexteDeLInterface[]>([]);
   protected readonly brouillonReglages = signal<Record<string, unknown>>({});
   protected readonly recherche = signal('');
@@ -248,6 +239,7 @@ export class ReglagesTextesPage implements OnInit {
   }
 
   ngOnInit() {
+    void this.carte.charger();
     void this.lire();
   }
 
@@ -255,15 +247,12 @@ export class ReglagesTextesPage implements OnInit {
     return `{terme:${cle}}`;
   }
 
-  protected async lire() {
-    try {
-      const d = await this.api.rjsfTexte();
-      this.donnees.set(d);
-      this.brouillonTextes.set(structuredClone(d.textesDeLInterface.textes));
-      this.brouillonReglages.set(Object.fromEntries(d.reglages.map((r) => [r.key, r.value])));
-    } catch (e) {
-      this.error.set('RJSF Texte Management n’a pas pu être lu : ' + toApiError(e).message);
-    }
+  protected async lire(relire = false) {
+    await (relire ? this.service.relire() : this.service.charger());
+    const d = this.service.donnees();
+    if (!d) { this.error.set(this.service.erreur()); return; }
+    this.brouillonTextes.set(structuredClone(d.textesDeLInterface.textes));
+    this.brouillonReglages.set(Object.fromEntries(d.reglages.map((r) => [r.key, r.value])));
   }
 
   protected basculerTextes(famille: string, ouverte: boolean) {
@@ -306,7 +295,7 @@ export class ReglagesTextesPage implements OnInit {
       // Les textes, le dictionnaire et les réglages du moteur s'appliquent tout de suite dans les écrans du site.
       await this.textesDuSite.load();
       this.info.set({ key, text: texte });
-      await this.lire();
+      await this.lire(true);
     } catch (e) {
       this.info.set(null);
       this.error.set(toApiError(e).message);

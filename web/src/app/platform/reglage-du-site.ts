@@ -31,7 +31,7 @@ export const REGLAGES_URL = '/bpm-astra/reglages';
 export const REGLAGES_LABEL = 'Réglages';
 export const REGLAGES_ROLE = 'Le point de contrôle du site entier : ses calculs, leurs formats, ses listes, ses paramètres et son vocabulaire, réglés une fois pour toutes les pages, et les fonctionnalités transverses qui s’en servent.';
 
-export type PageReglagesSlug = 'ensemble' | 'calculs' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus';
+export type PageReglagesSlug = 'ensemble' | 'calculs' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus' | 'rjsf-zones' | 'rjsf-termes' | 'rjsf-generation' | 'rjsf-debug';
 
 /**
  * Deux catégories de pages dans la section :
@@ -97,6 +97,14 @@ export const REGLAGES_PAGES: readonly PageReglages[] = [
   { slug: 'droits', label: 'Droits', onglet: 'controle', lead: 'Qui peut voir ou régler chaque famille de réglages. Un administrateur règle tout.', administration: true },
   { slug: 'textes', label: 'RJSF TM', onglet: 'rjsf', famille: 'vocabulaire',
     lead: 'RJSF Texte Management : comment le site écrit ses phrases, phrases à trous complétées par le dictionnaire du socle, accords et situations.' },
+  { slug: 'rjsf-zones', label: 'Textes et zones', onglet: 'rjsf', famille: 'vocabulaire',
+    lead: 'Les zones du site où RJSF TM écrit : écrans, aides, météo et messages, leurs textes et les pages où ils s’affichent.' },
+  { slug: 'rjsf-termes', label: 'Dictionnaire et termes', onglet: 'rjsf', famille: 'vocabulaire',
+    lead: 'Chaque terme du dictionnaire du socle : ses formes, les phrases qui l’emploient et les pages où il apparaît.' },
+  { slug: 'rjsf-generation', label: 'Génération de texte', onglet: 'rjsf', famille: 'vocabulaire',
+    lead: 'Comment le site choisit une phrase selon la situation : les cas lus dans l’ordre, le ton, la phrase et ses valeurs.' },
+  { slug: 'rjsf-debug', label: 'Débug', onglet: 'rjsf', famille: 'vocabulaire',
+    lead: 'Les emplois des termes à relire : mots à plusieurs sens, mots qui ne suivent pas le genre, affichages changés.' },
 ];
 
 /** Un onglet et ses pages visibles. */
