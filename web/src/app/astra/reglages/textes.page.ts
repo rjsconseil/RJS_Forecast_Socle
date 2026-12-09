@@ -4,7 +4,7 @@ import { Api, toApiError } from '../../core/api.service';
 import { AmbiguiteDuTexte, RjsfTexte, TexteDeLInterface } from '../../core/models';
 import { confierRail } from './reglages-rail';
 import { composerEnVigueur, TextePipe, TextesDuSiteService } from '../../core/rjsf-texte';
-import { REGLAGES_PAGES, reglagesUrl, type PageReglagesSlug } from '../../platform/reglage-du-site';
+import { REGLAGES_PAGES, reglagesUrl } from '../../platform/reglage-du-site';
 import { UtiliseSur } from './utilise-sur';
 import { cheminDeLaPhrase, RjsfTexteDonnees, textesCherches, VALEUR_D_EXEMPLE } from './rjsf-donnees';
 import { CarteDesReglagesService } from '../../core/carte-des-reglages';
