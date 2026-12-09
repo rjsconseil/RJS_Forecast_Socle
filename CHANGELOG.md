@@ -4,6 +4,13 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 
+## Grand noyau (socle) : RJSF TM en une page de présentation et quatre sous-pages — 10 décembre 2026
+
+- PR 5 de la réorganisation de Réglages, à la demande de Roosevelt : la page RJSF TM explique le fonctionnement de la gestion transverse des textes. Elle présente **le chemin d'une phrase** en cinq étapes (la clé, le texte du catalogue, les trous, la phrase écrite, les pages), avec **« Suivre une phrase »** : une clé ou un texte cherché montre son texte réglé et d'origine, ses trous, la phrase composée avec des valeurs d'exemple et les pages qui l'affichent. Le moteur (trous, essai, réglages) reste sur la page.
+- Quatre sous-pages dans l'onglet RJSF TM : **Textes et zones** (les 26 zones du catalogue, leur nature, leurs textes à trous et leurs pages), **Dictionnaire et termes** (formes, phrases qui emploient chaque terme, pages, lien vers Vocabulaire), **Génération de texte** (le processus situation → cas → ton → phrase → affichage, les cas à seuil reliés à Règles et paramètres, chaque phrase reliée à Textes des pages) et **Débug** (déplacé).
+- Données lues une fois pour la page et ses sous-pages (`astra/reglages/rjsf-donnees.ts`). « Content Management » est renommé « Textes des pages » dans les textes restants.
+- Budget du paquet initial porté à 1,7 Mo (erreur) : le catalogue des textes, chargé au démarrage, atteignait 1,6 Mo.
+
 ## Grand noyau (socle) : Calculs en liste compacte, la fiche s'ouvre sous la ligne — 10 décembre 2026
 
 - PR 4 sur 8 de la réorganisation de Réglages. Réglages › Calculs montre un tableau par famille, une ligne par calcul : nom et clé, valeur sur la période, source (données saisies ou autres calculs), nombre de pages, nombre de calculs qui le reprennent, état (inconnu, réglé ici). Un clic sur le nom ouvre la fiche complète du calcul (formule, sources, occurrences, nom, modification) sous sa ligne ; une seule à la fois. La page passe d'environ 66 000 à 26 000 pixels de haut.

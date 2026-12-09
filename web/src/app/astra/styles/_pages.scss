@@ -570,6 +570,33 @@
     [data-state='warning'] { color: var(--status-warning); }
   }
 
+  // RJSF TM : explications, étapes, natures de zones, chemin d'une phrase, sous-pages.
+  .astra-rjsf-explication {
+    margin: 0 0 20px; padding: 16px 18px; border: 1px solid var(--bpm-line); border-radius: 12px; background: var(--bpm-surface);
+    h2 { margin-top: 0; }
+    p { margin: 6px 0; line-height: 1.5; }
+  }
+  .astra-rjsf-etapes { display: grid; gap: 8px; margin: 10px 0 0; padding-left: 0; list-style: none; line-height: 1.5;
+    li { padding: 8px 12px; border-left: 3px solid var(--astra-iris); background: var(--astra-wash); border-radius: 0 8px 8px 0; }
+  }
+  .astra-rjsf-natures { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; list-style: none;
+    li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--bpm-line); border-radius: 10px; font-weight: 600; }
+    li p, li small { font-weight: 400; margin: 0; font-size: 13px; line-height: 1.45; }
+  }
+  .astra-rjsf-pages, .astra-rjsf-phrases { display: grid; gap: 4px; margin: 6px 0 10px; padding-left: 18px; }
+  .astra-rjsf-chemin { display: grid; gap: 6px; margin: 12px 0;
+    > div { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: baseline; }
+    dt { font-weight: 650; }
+    dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; overflow-wrap: anywhere; }
+  }
+  .astra-rjsf-sous-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin: 8px 0 0; padding: 0; list-style: none;
+    li { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--bpm-line); border-radius: 10px; }
+    a { font-weight: 650; color: var(--astra-link); }
+  }
+  .astra-rjsf-explication a, .astra-rjsf-etapes a, .astra-rjsf-vers-contenus a, .astra-rjsf-suivre a { color: var(--astra-link); text-decoration: underline; }
+  .astra-rjsf-moteur { max-width: 760px; margin-bottom: 20px; }
+  .astra-rjsf-seuil { margin-left: 6px; font-size: 12px; color: var(--astra-link); }
+
   .astra-ensemble-section { display: grid; gap: 8px; }
   .astra-ensemble-table {
     // Largeurs fixes : la table tient dans la colonne, quelle que soit la longueur des adresses.

@@ -13,7 +13,11 @@ pilotage (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire, 
 |---|---|
 | `api/src/socle/rjsf-texte/` | serveur : `index.mjs` (porte d'entrée), `moteur.mjs` (phrases à trous, pur, partagé avec le site), `catalogue.mjs` (textes en vigueur), `situations.mjs` (inventaire et moteur des situations), `textes-du-site.json` (catalogue), `dictionnaire-du-socle.json` (dictionnaire d'origine) |
 | `web/src/app/core/rjsf-texte/` | site : `index.ts` (porte d'entrée : pipe `texte`, `terme()`, `accord()`), `textes.ts` |
-| Réglages › RJSF Texte Management | `/bpm-astra/reglages/textes` : moteur, essai en direct, réglages, dictionnaire, situations, textes de l'interface |
+| Réglages › RJSF TM | `/bpm-astra/reglages/textes` : le chemin d'une phrase (clé → texte → trous → phrase écrite → pages), « Suivre une phrase », le moteur (trous, essai en direct, réglages) |
+| Réglages › RJSF TM › Textes et zones | `/bpm-astra/reglages/rjsf-zones` : les zones (familles du catalogue), leur nature (écrans, aides, météo, messages), leurs textes à trous et leurs pages |
+| Réglages › RJSF TM › Dictionnaire et termes | `/bpm-astra/reglages/rjsf-termes` : chaque terme, ses formes, ses phrases et ses pages |
+| Réglages › RJSF TM › Génération de texte | `/bpm-astra/reglages/rjsf-generation` : le processus (situation → cas dans l'ordre → ton → phrase → affichage) et les situations inventoriées |
+| Réglages › RJSF TM › Débug | `/bpm-astra/reglages/rjsf-debug` : les emplois de termes à relire (`ambiguites.json`) |
 | API | `GET /api/reglages/textes` (textes, termes, réglages en vigueur), `GET /api/reglages/rjsf-texte` (page) |
 
 ## Règles pour qui code (humain ou IA)

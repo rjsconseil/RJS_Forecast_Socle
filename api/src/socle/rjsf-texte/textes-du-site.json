@@ -6012,12 +6012,12 @@
     {
       "cle": "libelle.astra.rjsf-texte.vers-contenus",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Les contenus écrits du site se modifient dans Content Management."
+      "texte": "Les contenus écrits du site se modifient dans Textes des pages (onglet Écriture)."
     },
     {
       "cle": "libelle.astra.rjsf-texte.ouvrir-content-management",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Ouvrir Content Management"
+      "texte": "Ouvrir Textes des pages"
     },
     {
       "cle": "libelle.astra.contenus.chiffres",
@@ -6068,6 +6068,491 @@
       "cle": "libelle.astra.rjsf-texte.fonctionnalite-transverse",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Fonctionnalité transverse {terme:grand-noyau|du} : elle ne sert aucun besoin métier, elle écrit les phrases du site à partir des réglages. Pour qui code : docs/socle/rjsf-texte-management.md."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.a-sortir-du-code",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "À sortir du code pour les régler ici"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.a-trous",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "À trous"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.affichee-dans",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Affichée dans : {ou}"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.a-lorigine",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "À l’origine : {texte}"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.affichee-sur",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Affichée sur {nombre} {accord:nombre|page|pages} :"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.articles-accordes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Leurs articles s’accordent (la, une, l’)"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.au-catalogue",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Phrases au catalogue, modifiables dans Textes des pages"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.aucun-texte",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucun texte ne correspond."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.aucune-phrase",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucune phrase du catalogue n’emploie ce terme pour l’instant."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.aucune-situation",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucune situation ne correspond."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.autres-textes-trouves",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Autres textes trouvés (clique pour suivre) :"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.cas-a-seuil",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Cas réglés par un seuil"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.chemin-lead",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Toute phrase du site suit le même chemin, de l’écran qui la demande au texte affiché. Chaque étape a sa page dans Réglages."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.chercher-un-terme",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chercher un terme"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.chercher-une-zone",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chercher une zone"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.chiffres-de-la-generation",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chiffres de la génération de texte"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.chiffres-des-termes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chiffres du dictionnaire"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.chiffres-des-zones",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chiffres des zones"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.chiffres-du-debug",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chiffres du débug"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.cle-ou-texte",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Clé ou texte"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.comment-un-terme-secrit",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Comment un terme s’écrit"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.completees-par-le-moteur",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Complétées par le moteur"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.emplois-a-relire",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Emplois à relire"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.emplois-dans-les-phrases",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Emplois dans les phrases"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.etape-1",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Un écran, une aide ou le serveur demande une phrase par sa clé (par exemple libelle.commun.enregistrer), jamais par son texte."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.etape-1-titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "1. La clé."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.etape-2",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Le catalogue des textes donne le texte de cette clé : celui réglé dans Réglages, sinon celui d’origine."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.etape-2-titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "2. Le texte."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.etape-3",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Le texte peut avoir des trous : des valeurs du moment (un montant, un nombre), des termes du dictionnaire du socle et {terme:accord|des} selon un nombre. La page du moteur, plus bas, montre leur écriture."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.etape-3-titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "3. Les trous."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.etape-4",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Le moteur remplit les trous : il écrit les valeurs, met les termes à la bonne forme (article, pluriel, majuscule) et accorde. Pour un message de situation, la règle a d’abord choisi la phrase."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.etape-4-titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "4. La phrase écrite."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.etape-5",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "La phrase s’affiche dans sa zone, sur les pages du site qui l’emploient."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.etape-5-titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "5. Les pages."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.famille-de-situations",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Famille de situations"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.gen-en-dur",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Une phrase encore écrite dans le code ne se règle pas ici : elle est signalée pour être sortie au catalogue."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.gen-etape-1",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Un moment du site où plusieurs phrases sont possibles (la santé d’un volet, {terme:meteo|le}, un contrôle) est déclaré comme une situation, avec ses cas."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.gen-etape-1-titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "1. La situation."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.gen-etape-2",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Les cas sont lus dans l’ordre : le premier qui s’applique l’emporte. Certains dépendent d’un seuil qui se règle dans Règles et paramètres."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.gen-etape-2-titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "2. Les cas, dans l’ordre."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.gen-etape-3",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Le cas retenu donne le ton (alerte, à surveiller, à renseigner, en règle), qui fixe la couleur du message."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.gen-etape-3-titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "3. Le ton."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.gen-etape-4",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Le cas donne la clé de sa phrase au catalogue ; le moteur la complète avec les valeurs du moment et les termes du dictionnaire."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.gen-etape-4-titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "4. La phrase."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.gen-etape-5",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "La phrase s’affiche là où la situation est lue : volets {terme:projet-de-vie|du}, {terme:meteo}, messages du serveur."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.gen-etape-5-titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "5. L’affichage."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.le-chemin-dune-phrase",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Le chemin d’une phrase"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.le-processus-de-generation",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Le processus de génération"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.les-pages-de-rjsf-tm",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Les pages de RJSF TM"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.modifier-ce-texte",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Modifier ce texte dans Textes des pages"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.modifier-dans-textes-des-pages",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Modifier les textes dans Textes des pages"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.n-raisons",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{nombre} {accord:nombre|raison|raisons}"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.n-textes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{nombre} {accord:nombre|texte|textes}"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.n-zones-n-textes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{zones} {accord:zones|zone|zones}, {nombre} {accord:nombre|texte|textes}"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.nature",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Nature"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.nature-aide",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aides"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.nature-autre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Autres"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.nature-ecran",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Écrans"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.nature-message",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Messages du serveur"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.nature-meteo",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{Terme:meteo}"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.pages",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Pages"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.phrases-qui-lemploient",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{nombre} {accord:nombre|phrase l’emploie|phrases l’emploient} :"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.phrases-reglables",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Phrases réglables"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.quest-ce-quune-zone",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Qu’est-ce qu’une zone ?"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.regler-le-mot",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Régler ce mot dans Vocabulaire"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.regles",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Réglés"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.role-aide",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Les textes d’aide affichés à côté d’un champ ou d’un bloc pour l’expliquer."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.role-autre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Les autres textes du catalogue."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.role-ecran",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Les titres, libellés, boutons et explications des pages du site."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.role-message",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Les phrases écrites par le serveur : santé des volets, contrôles, erreurs expliquées."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.role-meteo",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Les phrases {terme:meteo|du} {terme:projet-de-vie|du}, choisies selon le temps du moment."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.sans-trou",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucun trou : le texte s’affiche tel quel."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.seuil-reglable",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Seuil réglable"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.seuils-regles-ailleurs",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Le seuil se règle dans Règles et paramètres"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.seulement-en-dur",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Seulement les situations avec des phrases écrites dans le code"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.suivre-une-phrase",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Suivre une phrase"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.terme-explication",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Un terme du dictionnaire s’écrit dans une phrase par un trou qui porte sa clé et sa forme (article, pluriel, majuscule). Le moteur y met le mot réglé dans Vocabulaire : changer le mot le change dans toutes les phrases qui l’emploient."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.termes-feminins",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Termes féminins"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.textes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Textes"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.textes-changes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Textes changés par rapport à l’origine"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.toutes-les-familles",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Toutes les familles"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.toutes-les-natures",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Toutes les natures"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.trous-terme",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Trous de termes dans le catalogue"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.valeurs-dexemple",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Valeurs d’exemple : {valeur}"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.voir-la-generation",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Voir la génération de texte"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.voir-le-moteur",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Voir le moteur"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.voir-les-seuils",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Voir les seuils"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.voir-les-termes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Voir les termes"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.voir-les-zones",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Voir les zones"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.voir-textes-des-pages",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Voir Textes des pages"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.zone",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Zone"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.zone-explication",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Une zone est un groupe de textes du catalogue qui servent au même endroit du site : un écran, ses aides, {terme:meteo|le} ou les messages du serveur. Chaque zone se règle dans Textes des pages ; ici, on voit sa nature, ses textes à trous et les pages où elle s’affiche."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.zone-sans-page",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucune page du site relevée par la carte : ces textes servent au serveur, à une fenêtre partagée ou à un écran hors menu."
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.zones",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Zones"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.zones-du-site",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Zones du site"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.zones-sans-page",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Zones sans page"
+    },
+    {
+      "cle": "libelle.astra.rjsf-tm.zones-sans-page-detail",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Textes du serveur ou d’écrans hors menu"
     },
     {
       "cle": "libelle.astra.vocabulaire.les-textes-se-reglent-dans-rjsf",

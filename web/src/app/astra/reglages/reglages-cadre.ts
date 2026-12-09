@@ -13,6 +13,10 @@ import { ReglagesDroitsPage } from './droits.page';
 import { ReglagesTextesPage } from './textes.page';
 import { ReglagesContenusPage } from './contenus.page';
 import { ReglagesEnsemblePage } from './ensemble.page';
+import { ReglagesRjsfZonesPage } from './rjsf-zones.page';
+import { ReglagesRjsfTermesPage } from './rjsf-termes.page';
+import { ReglagesRjsfGenerationPage } from './rjsf-generation.page';
+import { ReglagesRjsfDebugPage } from './rjsf-debug.page';
 import { DroitsReglagesService } from '../../core/droits-reglages';
 import { ciblerLeReglageDeLAdresse } from './ciblage';
 import { TextePipe } from '../../core/textes';
@@ -28,7 +32,7 @@ import { TextePipe } from '../../core/textes';
 @Component({
   selector: 'astra-reglages',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage, ReglagesTextesPage, ReglagesContenusPage, ReglagesEnsemblePage],
+  imports: [TextePipe, RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage, ReglagesTextesPage, ReglagesContenusPage, ReglagesEnsemblePage, ReglagesRjsfZonesPage, ReglagesRjsfTermesPage, ReglagesRjsfGenerationPage, ReglagesRjsfDebugPage],
   providers: [ReglagesCadre],
   host: { 'data-part': 'reglages', 'data-titled': 'true' },
   template: `
@@ -105,6 +109,10 @@ import { TextePipe } from '../../core/textes';
             @case ('droits') { <astra-reglages-droits /> }
             @case ('textes') { <astra-reglages-textes /> }
             @case ('contenus') { <astra-reglages-contenus /> }
+            @case ('rjsf-zones') { <astra-reglages-rjsf-zones /> }
+            @case ('rjsf-termes') { <astra-reglages-rjsf-termes /> }
+            @case ('rjsf-generation') { <astra-reglages-rjsf-generation /> }
+            @case ('rjsf-debug') { <astra-reglages-rjsf-debug /> }
           }
         </fieldset>
       </div>

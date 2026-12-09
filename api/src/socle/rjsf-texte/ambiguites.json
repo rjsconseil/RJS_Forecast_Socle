@@ -1409,6 +1409,13 @@
       "avant": "Le site part du budget récurrent, ajusté par les charges et revenus ponctuels du cycle, jusqu’au bilan et au montant versé ou prélevé sur le patrimoine. Cette page n’ajoute pas de contenu : elle montre d’où vient chaque donnée clé, comment elle est calculée, et permet d’en régler les listes communes."
     },
     {
+      "cle": "libelle.astra.rjsf-tm.etape-3",
+      "terme": "accord",
+      "raison": "sens",
+      "detail": "aussi « être d’accord », accord grammatical",
+      "avant": "Le texte a des trous : des valeurs ({montant}), des termes du dictionnaire ({terme:poste|le}) et des accords selon un nombre."
+    },
+    {
       "cle": "libelle.astra.vocabulaire.poste-enveloppe-regler",
       "terme": "poste",
       "raison": "sens",
