@@ -216,15 +216,27 @@ describe('cadre des pages Réglages', () => {
     expect(kpis.slice(0, 6)).toEqual(['3', '1', '2', '1', '2', '1']);
     expect(kpis[6]).toMatch(/^87,5\s?%$/);
     expect(kpis[7]).toMatch(/^75\s?%$/);
-    expect(root.querySelectorAll('astra-calcul-de-base').length).toBe(3);
+    // Une ligne par calcul, sans fiche ouverte : la page reste courte.
+    const lignes = () => [...root.querySelectorAll<HTMLTableRowElement>('.astra-calculs-table tbody tr[data-reglage]')];
+    expect(lignes().map((r) => r.dataset['reglage'])).toEqual(['bpm.revenus', 'bpm.resultat', 'patrimoine.stock']);
+    expect(root.querySelectorAll('astra-calcul-de-base').length).toBe(0);
+    expect(lignes()[1].textContent).toContain('Autres calculs');
+    expect(lignes()[1].textContent).toContain('Réglé ici');
+    expect(lignes()[2].textContent).toContain('Inconnu');
     const rail = root.querySelector('.astra-rail') as HTMLElement;
     expect(rail.querySelector('[data-mod="focus"]')?.textContent).toContain('1 calcul inconnu');
     const search = rail.querySelector('#calculs-recherche') as HTMLInputElement;
     search.value = 'epargne';
     search.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(root.querySelectorAll('astra-calcul-de-base').length).toBe(1);
+    expect(lignes().length).toBe(1);
     expect(rail.textContent).toContain('1 sur 3 calculs affichés');
+    // Un clic sur le nom ouvre la fiche du calcul sous sa ligne ; un second la ferme.
+    const nom = lignes()[0].querySelector('button')!;
+    nom.click();
+    fixture.detectChanges();
+    expect(nom.getAttribute('aria-expanded')).toBe('true');
+    expect(root.querySelectorAll('.astra-calculs-fiche astra-calcul-de-base').length).toBe(1);
     (rail.querySelector('[data-mod="act"] button') as HTMLButtonElement).click();
     expect([...root.querySelectorAll<HTMLDetailsElement>('details.astra-calcul-where')].every((d) => d.open)).toBe(true);
     expect([...rail.querySelectorAll('[data-mod="go"] a')].map((a) => a.textContent)).toContain('Ancienne page Réglage du site');
@@ -264,7 +276,7 @@ describe('cadre des pages Réglages', () => {
     expect(controleFiltre(null, 'x')).toEqual({ ecrans: [], champs: [] });
     expect(controleFiltre(CONTROLE, 'amount').champs.map((c) => c.champ)).toEqual(['amountCents']);
     expect(controleFiltre(CONTROLE, 'projets de la').ecrans.map((e) => e.composant)).toEqual(['BpmEnvelopeDialog']);
-    expect(root.querySelectorAll('astra-calcul-de-base').length).toBe(3);
+    expect(root.querySelectorAll('.astra-calculs-table tbody tr[data-reglage]').length).toBe(3);
   });
 
   it('Paramètres du site : sa bande de chiffres et sa priorité', async () => {

@@ -4,6 +4,11 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 
+## Grand noyau (socle) : Calculs en liste compacte, la fiche s'ouvre sous la ligne — 10 décembre 2026
+
+- PR 4 sur 8 de la réorganisation de Réglages. Réglages › Calculs montre un tableau par famille, une ligne par calcul : nom et clé, valeur sur la période, source (données saisies ou autres calculs), nombre de pages, nombre de calculs qui le reprennent, état (inconnu, réglé ici). Un clic sur le nom ouvre la fiche complète du calcul (formule, sources, occurrences, nom, modification) sous sa ligne ; une seule à la fois. La page passe d'environ 66 000 à 26 000 pixels de haut.
+- `?cle=<calcul>` ouvre directement la fiche du calcul visé et met sa ligne en évidence (liens de la Vue d'ensemble).
+
 ## Grand noyau (socle) : « Utilisé sur » sous chaque réglage, et lien direct vers un réglage — 9 décembre 2026
 
 - PR 3 sur 8 de la réorganisation de Réglages. Sous chaque paramètre du site, format, liste système, mot du dictionnaire et texte des pages : **« Utilisé sur N pages »**, avec un lien vers chaque page du site où il agit (d'après la carte des réglages ; les pages de Réglages elles-mêmes ne comptent pas). Les quatre premières, puis « et N autres ».

@@ -4980,6 +4980,56 @@
       "texte": "Nom, famille, champ ou écran"
     },
     {
+      "cle": "libelle.astra.calculs.colonne-calcul",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Calcul"
+    },
+    {
+      "cle": "libelle.astra.calculs.colonne-valeur",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Valeur"
+    },
+    {
+      "cle": "libelle.astra.calculs.colonne-source",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Source"
+    },
+    {
+      "cle": "libelle.astra.calculs.colonne-pages",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Pages"
+    },
+    {
+      "cle": "libelle.astra.calculs.colonne-repris",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Repris dans"
+    },
+    {
+      "cle": "libelle.astra.calculs.colonne-etat",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "État"
+    },
+    {
+      "cle": "libelle.astra.calculs.source-donnees",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Données saisies"
+    },
+    {
+      "cle": "libelle.astra.calculs.source-calculs",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Autres calculs"
+    },
+    {
+      "cle": "libelle.astra.calculs.etat-inconnu",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Inconnu"
+    },
+    {
+      "cle": "libelle.astra.calculs.etat-regle",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Réglé ici"
+    },
+    {
       "cle": "libelle.astra.controle-ecrans.dictionnaire-des-champs",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Dictionnaire des champs ("

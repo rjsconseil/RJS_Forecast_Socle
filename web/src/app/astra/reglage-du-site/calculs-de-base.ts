@@ -64,7 +64,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
   imports: [TextePipe, RouterLink, FigureValuePipe, CalcTrace],
   template: `
     @let c = calcul();
-    <article class="astra-calcul" [attr.data-reglage]="c.key" [id]="'calcul-' + c.key" [attr.aria-labelledby]="'calcul-titre-' + c.key">
+    <article class="astra-calcul" [id]="'calcul-' + c.key" [attr.aria-labelledby]="'calcul-titre-' + c.key">
       <header class="astra-calcul-head">
         <div>
           <h3 [id]="'calcul-titre-' + c.key">{{ c.label }}</h3>
