@@ -91,7 +91,7 @@ export const REGLAGES_PAGES: readonly PageReglages[] = [
   { slug: 'formats', label: 'Formats et listes', onglet: 'ecriture', lead: 'Comment tout le site écrit ses chiffres, et les listes qu’il propose partout.' },
   { slug: 'vocabulaire', label: 'Vocabulaire', onglet: 'ecriture', lead: 'Les mots qui ont dans le site le sens que RJS_Forecast leur donne, et les verbes des boutons.' },
   { slug: 'contenus', label: 'Textes des pages', onglet: 'ecriture', famille: 'vocabulaire',
-    lead: 'Tous les textes écrits du site (titres, explications, libellés, messages), rangés par bloc et modifiables ici.' },
+    lead: 'Tous les textes écrits du site (titres, explications, libellés, messages), rangés par page du site ou par bloc, et modifiables ici.' },
   { slug: 'parametres', label: 'Paramètres du site', onglet: 'regles', lead: 'Les autres réglages communs : profils, cycles, tableau de bord, calendriers, navigation, seuils et règles.' },
   { slug: 'historique', label: 'Historique', onglet: 'controle', lead: 'Qui a changé quel réglage et quand, et les points de restauration pour revenir en arrière.' },
   { slug: 'droits', label: 'Droits', onglet: 'controle', lead: 'Qui peut voir ou régler chaque famille de réglages. Un administrateur règle tout.', administration: true },

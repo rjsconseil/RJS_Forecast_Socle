@@ -6007,7 +6007,7 @@
     {
       "cle": "libelle.astra.rjsf-texte.lead-textes",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Toutes les phrases du site, rangées par famille. Un texte réglé garde les trous de son texte d’origine et peut employer les termes du dictionnaire."
+      "texte": "Toutes les phrases du site, rangées sous chaque page qui les affiche (ou par bloc du fichier). Un texte affiché sur plusieurs pages se règle une fois pour toutes. Un texte réglé garde les trous de son texte d’origine et peut employer les termes du dictionnaire."
     },
     {
       "cle": "libelle.astra.rjsf-texte.vers-contenus",
@@ -6043,6 +6043,56 @@
       "cle": "libelle.astra.contenus.telecharger-le-fichier",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Télécharger le fichier des contenus (JSON)"
+    },
+    {
+      "cle": "libelle.astra.contenus.pages",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Pages"
+    },
+    {
+      "cle": "libelle.astra.contenus.du-site-et-de-reglages",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Pages du site et de Réglages qui affichent ces textes"
+    },
+    {
+      "cle": "libelle.astra.contenus.ranger-par",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Ranger par"
+    },
+    {
+      "cle": "libelle.astra.contenus.par-page-du-site",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Page du site"
+    },
+    {
+      "cle": "libelle.astra.contenus.par-bloc-du-fichier",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Bloc du fichier"
+    },
+    {
+      "cle": "libelle.astra.contenus.carte-en-lecture",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Lecture de la carte des réglages…"
+    },
+    {
+      "cle": "libelle.astra.contenus.ouvrir-la-page",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Ouvrir la page"
+    },
+    {
+      "cle": "libelle.astra.historique.ouvrir-le-reglage",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Ouvrir ce réglage"
+    },
+    {
+      "cle": "libelle.astra.droits.ce-que-couvre-chaque-famille",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Ce que couvre chaque famille"
+    },
+    {
+      "cle": "libelle.astra.droits.lead-familles",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Un droit sur une famille vaut pour les pages de Réglages qu’elle ouvre."
     },
     {
       "cle": "libelle.astra.rjsf-texte.chercher-un-texte",

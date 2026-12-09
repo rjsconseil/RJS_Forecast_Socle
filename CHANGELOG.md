@@ -4,6 +4,12 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 
+## Grand noyau (socle) : Textes des pages rangés par page du site, Historique et Droits reliés aux pages — 10 décembre 2026
+
+- PR 6 de la réorganisation de Réglages. **Textes des pages** range désormais les textes **sous chaque page du site** qui les affiche, d'après la carte des réglages : pages du site d'abord, pages de Réglages ensuite, puis « Sans page détectée » (messages du serveur…). Chaque page a sa section et un lien « Ouvrir la page ». Un texte affiché sur plusieurs pages figure sous chacune et reste le même partout (un seul brouillon, un seul Enregistrer). Le rangement par bloc du fichier reste au choix.
+- **Historique** : chaque réglage du journal mène à sa page de Réglages et, quand elle sait le viser (`?cle=`), l'ouvre à l'écran (calculs, formats, listes, paramètres). Noms des pages du filtre mis à jour.
+- **Droits** : « Ce que couvre chaque famille » liste les pages de Réglages qu'ouvre chaque famille de droits, en liens.
+
 ## Grand noyau (socle) : RJSF TM en une page de présentation et quatre sous-pages — 10 décembre 2026
 
 - PR 5 de la réorganisation de Réglages, à la demande de Roosevelt : la page RJSF TM explique le fonctionnement de la gestion transverse des textes. Elle présente **le chemin d'une phrase** en cinq étapes (la clé, le texte du catalogue, les trous, la phrase écrite, les pages), avec **« Suivre une phrase »** : une clé ou un texte cherché montre son texte réglé et d'origine, ses trous, la phrase composée avec des valeurs d'exemple et les pages qui l'affichent. Le moteur (trous, essai, réglages) reste sur la page.
