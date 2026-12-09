@@ -161,7 +161,7 @@ try {
     check(await page.locator('.astra-nav').count() >= 1, 'Réglages : le menu latéral de BPM-Astra a disparu');
     const grey = await page.evaluate(() => getComputedStyle(document.querySelector('astra-reglages')).getPropertyValue('--astra-iris').trim());
     check(grey === '#5d6574', `Réglages : teinte ${grey} au lieu du gris`);
-    await page.locator('astra-reglages astra-calcul-de-base').first().waitFor();
+    await page.locator('astra-reglages .astra-calculs-table tbody tr[data-reglage]').first().waitFor();
     check(await page.locator('astra-reglages .astra-kpis .astra-kpi').count() >= 4, 'Réglages : bande de chiffres absente');
     check(await page.locator('astra-reglages .astra-rail [data-mod="refine"] #calculs-recherche').count() === 1, 'Réglages : la recherche n’est pas dans la colonne d’outils');
     check(await page.locator('astra-reglages .astra-tabs a.is-current').textContent().then(t => t.trim()) === 'Calculs', 'Calculs de base : onglet courant absent');
@@ -201,9 +201,15 @@ try {
     check(await page.locator('.astra-historique-point', { hasText: 'Point e2e' }).getByRole('button', { name: 'Restaurer ce point' }).isDisabled(), 'Historique : un point identique aux réglages actuels propose une restauration');
     check(await page.locator('astra-reglages-historique .astra-historique-table tbody tr').count() >= 1, 'Historique : journal des réglages vide');
     await page.goto(base + '/bpm-astra/reglages/calculs', { waitUntil: 'networkidle' });
-    await page.locator('astra-calcul-de-base').first().waitFor();
-    const calculs = await page.locator('astra-calcul-de-base').count();
+    // Une ligne par calcul ; la fiche du calcul s'ouvre sous sa ligne. L'adresse ?cle= ouvre directement la fiche visée.
+    await page.locator('.astra-calculs-table tbody tr[data-reglage]').first().waitFor();
+    const calculs = await page.locator('.astra-calculs-table tbody tr[data-reglage]').count();
     check(calculs >= 2, `Calculs de base : ${calculs} calcul(s) affiché(s)`);
+    check(await page.locator('astra-calcul-de-base').count() === 0, 'Calculs de base : des fiches sont ouvertes d’emblée');
+    const cle = await page.locator('.astra-calculs-table tbody tr[data-reglage]').first().getAttribute('data-reglage');
+    await page.goto(base + '/bpm-astra/reglages/calculs?cle=' + encodeURIComponent(cle), { waitUntil: 'networkidle' });
+    await page.locator('.astra-calculs-fiche astra-calcul-de-base').waitFor();
+    check(await page.locator(`.astra-calculs-table tr.is-cible[data-reglage="${cle}"]`).count() === 1, 'Calculs de base : le calcul visé par l’adresse n’est pas mis en évidence');
     const first = page.locator('astra-calcul-de-base').first();
     check(/Nom technique \S+/.test(await first.locator('.astra-calcul-tech').textContent()), 'Calculs de base : nom technique absent');
     check(await first.locator('.astra-calcul-uses li').count() >= 2, 'Calculs de base : pages et reprises du calcul absentes');
@@ -212,7 +218,7 @@ try {
     // Tous les calculs y sont, chacun avec son nombre d'occurrences ; ses pages sont en replié, la recherche filtre la liste.
     check(/\d+ occurrences?|Aucune occurrence/.test(await first.locator('details.astra-calcul-where summary').textContent()), 'Calculs de base : nombre d’occurrences absent');
     check(!(await first.locator('details.astra-calcul-where').evaluate(d => d.open)), 'Calculs de base : pages des occurrences dépliées d’emblée');
-    check(await page.locator('astra-calcul-de-base').filter({ hasText: 'Aucune occurrence' }).count() + await page.locator('astra-calcul-de-base').filter({ hasText: /\b1 occurrence\b/ }).count() >= 1, 'Calculs de base : les calculs repris moins de deux fois manquent');
+    check(await page.locator('.astra-calculs-table tbody tr[data-reglage]').count() >= 20, 'Calculs de base : des calculs manquent dans la liste');
     // Dictionnaire des champs et contrôle des écrans, relevés dans les sources du site, en bas de page.
     await page.locator('table[aria-label="Contrôle des écrans"] tbody tr').first().waitFor();
     check(await page.locator('table[aria-label="Contrôle des écrans"] tbody tr').count() >= 20, 'Calculs de base : contrôle des écrans incomplet');

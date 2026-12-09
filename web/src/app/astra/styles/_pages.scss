@@ -551,6 +551,25 @@
   // Le réglage visé par l'adresse (?cle=) : mis en évidence le temps de le repérer.
   [data-reglage].is-cible { outline: 2px solid var(--astra-link); outline-offset: 3px; border-radius: 6px; scroll-margin: 120px; }
 
+  // Calculs : une ligne par calcul ; sa fiche s'ouvre sous la ligne.
+  .astra-calculs-table {
+    table-layout: fixed;
+    width: 100%;
+    margin-bottom: 16px;
+    th, td { text-align: left; }
+    th[scope='row'] { color: var(--bpm-text); font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+    th[scope='row'] small { display: block; font-weight: 400; color: var(--bpm-muted); font-size: 11px; overflow-wrap: anywhere; }
+    thead th:nth-child(2) { width: 120px; }
+    thead th:nth-child(3) { width: 130px; }
+    thead th:nth-child(4), thead th:nth-child(5) { width: 84px; }
+    thead th:nth-child(6) { width: 110px; }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td.is-unknown { color: var(--bpm-muted); }
+    tr.is-open > * { background: var(--astra-wash); }
+    tr.astra-calculs-fiche > td { padding: 8px 4px 16px; background: var(--bpm-surface); }
+    [data-state='warning'] { color: var(--signal-orange, #b45309); }
+  }
+
   .astra-ensemble-section { display: grid; gap: 8px; }
   .astra-ensemble-table {
     // Largeurs fixes : la table tient dans la colonne, quelle que soit la longueur des adresses.
