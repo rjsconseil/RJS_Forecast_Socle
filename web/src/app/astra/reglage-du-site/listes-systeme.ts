@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, output, s
 import { Api, toApiError } from '../../core/api.service';
 import { ListesSystemeResponse, ListesSystemeService, ValeurDeListe } from '../../core/listes';
 import { TextePipe } from '../../core/textes';
+import { UtiliseSur } from '../reglages/utilise-sur';
 
 type ListeLue = ListesSystemeResponse['listes'][number];
 
@@ -36,7 +37,7 @@ export function parFamille(listes: ListeLue[]): { famille: string; listes: Liste
  * règlent pour tout le site. Chaque liste se lit sur une ligne et s'ouvre en modification.
  */
 @Component({
-  imports: [TextePipe],
+  imports: [TextePipe, UtiliseSur],
   selector: 'astra-listes-systeme',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -50,7 +51,7 @@ export function parFamille(listes: ListeLue[]): { famille: string; listes: Liste
           <h4 class="astra-param-famille">{{ g.famille }}</h4>
           <ul class="astra-vocabulaire" [attr.aria-label]="g.famille">
             @for (l of g.listes; track l.key) {
-              <li class="astra-vocabulaire-mot astra-liste-systeme" [attr.data-liste]="l.key">
+              <li class="astra-vocabulaire-mot astra-liste-systeme" [attr.data-liste]="l.key" [attr.data-reglage]="'liste.' + l.key">
                 @if (edite() === l.key) {
                   <form (submit)="enregistrer($event, l)">
                     <strong>{{ l.label }}</strong>
@@ -78,6 +79,7 @@ export function parFamille(listes: ListeLue[]): { famille: string; listes: Liste
                     @if (estReglee(l)) { <span class="astra-reglage-soon">{{ 'libelle.astra.listes-systeme.reglee' | texte }}</span> }
                   </span>
                   <span class="astra-liste-lue">{{ libelles(l) }}</span>
+                  <astra-utilise-sur [cle]="'liste.' + l.key" />
                   <button type="button" class="astra-vocabulaire-modifier" [attr.aria-label]="'Modifier la liste ' + l.label" (click)="ouvrir(l)">{{ 'libelle.commun.modifier' | texte }}</button>
                 }
               </li>
