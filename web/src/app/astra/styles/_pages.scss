@@ -567,7 +567,7 @@
     td.is-unknown { color: var(--bpm-muted); }
     tr.is-open > * { background: var(--astra-wash); }
     tr.astra-calculs-fiche > td { padding: 8px 4px 16px; background: var(--bpm-surface); }
-    [data-state='warning'] { color: var(--signal-orange, #b45309); }
+    [data-state='warning'] { color: var(--status-warning); }
   }
 
   .astra-ensemble-section { display: grid; gap: 8px; }
