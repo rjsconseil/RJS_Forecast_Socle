@@ -39,8 +39,8 @@ declarerAgregat({ key: 'cycle.enAttenteDeCloture', famille: F, label: 'En attent
   description: 'Résultats des cycles terminés pas encore clôturés : ils rejoindront le patrimoine à leur clôture (inconnu si l’un d’eux l’est).',
   regle: 'Somme des résultats des cycles terminés qui attendent leur clôture.', ligne: montantSeul('Résultat du cycle terminé', (w) => w.resultCents), formule: 'montant' });
 declarerCalcul({ key: 'cycle.patrimoineDeDepart', famille: F, label: 'Patrimoine de départ des perspectives', champs: ['stockBeforeCents'],
-  description: 'Patrimoine disponible plus les résultats des cycles qui attendent leur clôture.',
-  entrees: { patrimoine: e('Patrimoine disponible', 12000), enAttente: e('En attente de clôture', 300) }, formule: 'patrimoine + enAttente' });
+  description: 'Patrimoine à date plus les résultats des cycles qui attendent leur clôture.',
+  entrees: { patrimoine: e('Patrimoine à date', 12000), enAttente: e('En attente de clôture', 300) }, formule: 'patrimoine + enAttente' });
 declarerCalcul({ key: 'cycle.soldeAttenduDuCycle', famille: F, label: 'Solde attendu du cycle', champs: ['expectedCents'],
   description: 'Résultat déjà réalisé (cycle en cours) plus les entrées et moins les charges encore attendues du budget de vie et des projets financés par le cycle.',
   entrees: { realise: e('Réalisé', 250), entreesVie: e('Entrées attendues du budget de vie', 2500), chargesVie: e('Charges attendues du budget de vie', 2100), entreesProjets: e('Entrées attendues des projets', 0), chargesProjets: e('Charges attendues des projets', 150) },

@@ -1122,13 +1122,6 @@
       "avant": "Période de l'aperçu"
     },
     {
-      "cle": "libelle.astra.astra-goal.le-passe-sarrete-la-la-projection-part-d",
-      "terme": "TS_Part",
-      "raison": "sens",
-      "detail": "aussi « une partie de », « à part », « de part et d’autre »",
-      "avant": ". Le passé s’arrête là : la projection part de ce montant."
-    },
-    {
       "cle": "libelle.astra.astra-goal.mon-cap",
       "terme": "TS_Cap",
       "raison": "sens",

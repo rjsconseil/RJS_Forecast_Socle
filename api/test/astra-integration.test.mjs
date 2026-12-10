@@ -93,6 +93,14 @@ test('projection Astra : dernier patrimoine clôturé, épargne par cycle, objec
   const proj = bpm.reads.projection(ctx, basis);
   assert.deepEqual([proj.hypotheses.startCents, proj.hypotheses.startDate, proj.hypotheses.startPeriodKey, proj.hypotheses.contributionCents],
     [1250000, '2026-08-31', '2026-08', 10000]);
+  // Modèle de Roosevelt (10/12/2026) : le point de départ du cycle ne bouge pas avec une dépense sur le patrimoine,
+  // le patrimoine à date la prend aussitôt ; la projection part du point de départ du cycle, nommé par son ID_CYCLE.
+  const depart = bpm.figure(ctx, 'bpm.patrimoineConstitue', { periodKey: '2026-09' });
+  const aDate = bpm.figure(ctx, 'bpm.patrimoineDisponible', { periodKey: '2026-09' });
+  assert.deepEqual([depart.label, depart.value, aDate.label, aDate.value], ['Point de départ du cycle', 12500, 'Patrimoine à date', 12450]);
+  assert.equal(proj.hypotheses.startIdCycle, 'SEP26_00002');
+  assert.equal(bpm.figure(ctx, 'bpm.progressionObjectif').value, 24.9, '% du patrimoine visé depuis le patrimoine à date');
+  assert.equal(bpm.figure(ctx, 'bpm.resteObjectif').value, 37550);
   assert.deepEqual(proj.rows.slice(0, 2).map(r => [r.date, r.nominalCents]), [
     ['2026-08-31', 1250000], ['2027-08-31', 1370000],
   ]);

@@ -33,9 +33,9 @@
     <form class="astra-cap" (submit)="$event.preventDefault(); save()" aria-labelledby="astra-cap-title">
       <h2 id="astra-cap-title" class="astra-visually-hidden">{{ 'libelle.astra.astra-goal.mon-cap' | texte }}</h2>
       <div class="astra-cap-start">
-        <span class="astra-cap-kicker">{{ 'champ.openingStockCents' | chiffre }}</span>
+        <span class="astra-cap-kicker">@if (h?.startIdCycle) { {{ 'libelle.astra.astra-goal.point-de-depart-du-cycle' | texte: { idCycle: h!.startIdCycle } }} } @else { {{ 'bpm.patrimoineConstitue' | chiffre }} }</span>
         <strong class="astra-cap-figure">{{ h?.startCents | cents:'carte' }}</strong>
-        <p>{{ 'libelle.astra.astra-goal.patrimoine-constate-au' | texte }} {{ h?.startDate | shortDate }}{{ h?.startPeriodKey ? ', dernier cycle clôturé' : '' }}{{ 'libelle.astra.astra-goal.le-passe-sarrete-la-la-projection-part-d' | texte }}</p>
+        <p>@if (h?.startPeriodKey) { {{ 'libelle.astra.astra-goal.point-de-depart-apres-cloture' | texte: { date: (h?.startDate | shortDate) } }} } @else { {{ 'libelle.astra.astra-goal.point-de-depart-sans-cloture' | texte: { date: (h?.startDate | shortDate) } }} }</p>
         <a class="astra-text-link" routerLink="/bpm-astra/patrimoine" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-goal.ouvrir-mon-patrimoine' | texte }} <span data-astra-icon="continuer" aria-hidden="true"></span></a>
       </div>
 

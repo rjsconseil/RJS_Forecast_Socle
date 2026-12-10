@@ -3865,14 +3865,19 @@
       "texte": "ans"
     },
     {
-      "cle": "libelle.astra.astra-goal.patrimoine-constate-au",
+      "cle": "libelle.astra.astra-goal.point-de-depart-du-cycle",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "{Terme:TS_Patrimoine} constaté au"
+      "texte": "Point de départ du {terme:TS_Cycle} {idCycle}"
     },
     {
-      "cle": "libelle.astra.astra-goal.le-passe-sarrete-la-la-projection-part-d",
+      "cle": "libelle.astra.astra-goal.point-de-depart-apres-cloture",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": ". Le passé s’arrête là : la projection {terme:TS_Part} de ce montant."
+      "texte": "{Terme:TS_Patrimoine} constaté au {date}, après la clôture du {terme:TS_Cycle} précédent. Le passé s’arrête là : la projection part de ce montant."
+    },
+    {
+      "cle": "libelle.astra.astra-goal.point-de-depart-sans-cloture",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{Terme:TS_Patrimoine} constaté au {date}, au départ du {terme:TS_Patrimoine}. Le passé s’arrête là : la projection part de ce montant."
     },
     {
       "cle": "libelle.astra.astra-goal.ouvrir-mon-patrimoine",

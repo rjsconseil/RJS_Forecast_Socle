@@ -364,6 +364,8 @@ export interface ProjectionHypotheses {
   startCents: number | null;
   startDate?: string;
   startPeriodKey?: string | null;
+  /** ID_CYCLE du cycle d'où part la projection (celui qui suit le dernier cycle clos) : « Point de départ du cycle <ID> ». */
+  startIdCycle?: string | null;
   stockReason: string | null;
   extraCents?: number;
   /** Apport proposé : l'apport retenu plus le supplément essayé (calculé par le serveur). */

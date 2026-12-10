@@ -4,6 +4,13 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 
+## Grand noyau (socle) : les bons noms des chiffres du patrimoine — 10 décembre 2026
+
+- Modèle de Roosevelt. `bpm.patrimoineConstitue` s'appelle **« Point de départ du cycle »** : le patrimoine au dernier jour du cycle précédent, après sa clôture, avant tout impact du cycle lu. `bpm.patrimoineDisponible` s'appelle **« Patrimoine à date »** : le point de départ du cycle moins les dépenses validées des projets financés par le patrimoine pendant le cycle, jamais le résultat du cycle en cours. Les formules ne changent pas.
+- **% du patrimoine visé** et **reste à constituer** partent désormais du patrimoine à date (décision de Roosevelt), comme le grand chiffre de la page Patrimoine. Ce grand chiffre porte enfin son propre nom (il montrait le patrimoine à date sous le nom de l'autre chiffre).
+- **Objectif** : la carte de départ s'intitule « Point de départ du cycle <ID_CYCLE> » (texte `libelle.astra.astra-goal.point-de-depart-du-cycle`, terme `TS_Cycle`). La projection part du chiffre `bpm.patrimoineConstitue` du cycle qui suit le dernier cycle clos, au lieu d'un calcul à part. Elle renvoie `startIdCycle`. La phrase sous la carte est une phrase entière à trous.
+- Tableau de bord par défaut : la section Patrimoine montre les deux chiffres. Météo et catalogue des calculs : « Patrimoine disponible » devient « Patrimoine à date ».
+
 ## Grand noyau (socle) : identifiant des cycles ID_CYCLE — 10 décembre 2026
 
 - Règle de Roosevelt (modèle budget et patrimoine). Chaque cycle ouvert reçoit **une fois** un identifiant `MMMAA_NNNNN` : le mois où il commence (JAN, FEV, MAR, AVR, MAI, JUN, JUL, AOU, SEP, OCT, NOV, DEC), l'année sur deux chiffres, puis son rang depuis le premier cycle de l'utilisateur sur cinq chiffres (NOV26_00001, DEC26_00002, JAN27_00003). Le format est défini une seule fois dans le middleware Cycle (`cycleIdOf`, api/src/modules/cycle/periods.mjs).
