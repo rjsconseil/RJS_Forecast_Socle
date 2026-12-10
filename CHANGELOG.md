@@ -4,6 +4,12 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 
+## Grand noyau (socle) : RJSF TM, le moteur des phrases branché sur les réglages — 10 décembre 2026
+
+- Suite de la demande de Roosevelt (RJSF TM s'appuie sur tous les réglages qui définissent le contenu). Trois nouveaux trous dans les phrases, réglés ailleurs dans Réglages : **format** `{reste|montant}` (Formats et listes : montant, montant-carte, euros, pourcentage, nombre, date, heure), **nom** `{nom:champ.paidCents}` / `{Nom:…}` (le nom réglé d'un calcul, d'un champ ou d'une saisie dans Calculs) et **liste** `{liste:recurrences.cadence|cadence}` (le libellé réglé d'une valeur de liste).
+- Le moteur reste pur (`composer(…, outils)`) : le site et le serveur lui passent leurs formats, noms et libellés en vigueur ; changer un réglage change la phrase. Un texte réglé ne peut demander qu'un format, une liste ou un nom connus. Les noms des saisies (`saisie.<champ>`) sont servis avec les noms des chiffres.
+- Sources du contenu reconnaît ces trous (format, liste, noms) ; la page RJSF TM les décrit. Premier emploi : les 3 messages de santé du solde passent la valeur brute et demandent `{…|montant}`.
+
 ## Grand noyau (socle) : RJSF TM, sources du contenu reliées aux réglages — 10 décembre 2026
 
 - À la demande de Roosevelt, une seule classification de ce que le site affiche, tirée du dépôt à chaque lecture (api/src/socle/rjsf-texte/sources.mjs) : **texte statique, terme standard, valeur saisie, lue en base, calculée, comptée par l'écran, liste, format, accord**. Chaque source mène à la page de Réglages qui la pilote (Textes des pages, Vocabulaire, Champs saisis, Champs calculés, Formules, Contrôle des écrans, Formats et listes, Génération de texte).

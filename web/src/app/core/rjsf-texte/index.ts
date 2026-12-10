@@ -11,8 +11,8 @@ import { auSingulier, cleEnVigueur, ecrireTerme, nombreDe } from '../../../../..
 import { CLES_RENOMMEES, dictionnaireEnVigueur, reglagesEnVigueur } from './textes';
 
 export * from './textes';
-export { composer, trousDe, ecrireTerme, plurielDe, cleDeMot, cleGenerique, cleEnVigueur, migrerTrous, CLE_GENERIQUE, PREFIXE_TERME_STANDARD, FORMES_DE_TERME, REGLAGES_DU_MOTEUR_ORIGINE } from '../../../../../api/src/socle/rjsf-texte/moteur.mjs';
-export type { ReglagesDuMoteur, TermeDuDictionnaire, Termes, Valeurs } from '../../../../../api/src/socle/rjsf-texte/moteur.mjs';
+export { composer, trousDe, FORMATS_DE_VALEUR, ecrireTerme, plurielDe, cleDeMot, cleGenerique, cleEnVigueur, migrerTrous, CLE_GENERIQUE, PREFIXE_TERME_STANDARD, FORMES_DE_TERME, REGLAGES_DU_MOTEUR_ORIGINE } from '../../../../../api/src/socle/rjsf-texte/moteur.mjs';
+export type { FormatDeValeur, OutilsDuMoteur, ReglagesDuMoteur, TermeDuDictionnaire, Termes, Valeurs } from '../../../../../api/src/socle/rjsf-texte/moteur.mjs';
 
 /** Un terme standard du dictionnaire du socle, par sa clé générique (TS_…), sous une forme (« le », « un », « pluriel », « #nombre »…). Clé inconnue : la clé. */
 export function terme(cle: string, forme = 'singulier', valeurs: Record<string, string | number> = {}): string {

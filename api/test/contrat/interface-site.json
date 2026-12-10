@@ -1158,7 +1158,7 @@
     "SourcesDuContenu": {
       "type": [
         "sources: { cle: SourceDuContenu; label: string; reglage: string; lead: string; textes: number; }[]",
-        "textes: { cle: string; famille: string; termes: string[]; accords: number; valeurs: ValeurDuTexte[]; sources: SourceDuContenu[]; pages: string[]; }[]",
+        "textes: { cle: string; famille: string; termes: string[]; accords: number; valeurs: ValeurDuTexte[]; noms?: { cle: string; source: SourceDuContenu; }[]; sources: SourceDuContenu[]; pages: string[]; }[]",
         "totaux: { textes: number; statiques: number; avecValeurs: number; valeursSansAppel: number; }"
       ]
     },
@@ -1294,6 +1294,7 @@
       "type": [
         "appels: { nom: string; expression: string; source: SourceDuContenu; formats: string[]; detail: string; champ?: string; cote: \"site\" | \"serveur\"; fichier: string; ligne: number; composant: string | null; }[]",
         "formats: string[]",
+        "liste?: string | undefined",
         "nom: string",
         "sources: SourceDuContenu[]"
       ]

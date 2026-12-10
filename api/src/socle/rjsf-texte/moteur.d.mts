@@ -11,8 +11,19 @@ export function plurielDe(terme: TermeDuDictionnaire): string;
 export function nombreDe(v: unknown): number;
 export function auSingulier(n: number, reglages?: ReglagesDuMoteur): boolean;
 export function ecrireTerme(terme: TermeDuDictionnaire, forme?: string, valeurs?: Valeurs, reglages?: ReglagesDuMoteur): string;
-export function composer(texte: string, valeurs?: Valeurs, termes?: Termes, reglages?: ReglagesDuMoteur): string;
-export function trousDe(texte: string): { valeurs: Set<string>; termes: Set<string>; accords: number; formesInconnues: string[] };
+export type FormatDeValeur = 'montant' | 'montant-carte' | 'euros' | 'pourcentage' | 'nombre' | 'date' | 'heure';
+export const FORMATS_DE_VALEUR: readonly FormatDeValeur[];
+/** Les réglages des autres pages, passés au moteur par le site ou le serveur. */
+export interface OutilsDuMoteur {
+  formater?: (format: FormatDeValeur, valeur: string | number) => string | undefined;
+  nom?: (cle: string) => string | undefined;
+  liste?: (cle: string, valeur: string) => string | undefined;
+}
+export function composer(texte: string, valeurs?: Readonly<Record<string, string | number | null | undefined>>, termes?: Termes, reglages?: ReglagesDuMoteur, outils?: OutilsDuMoteur): string;
+export function trousDe(texte: string): {
+  valeurs: Set<string>; termes: Set<string>; accords: number; formesInconnues: string[];
+  formats: Map<string, FormatDeValeur>; formatsInconnus: string[]; noms: Set<string>; listes: Map<string, string>;
+};
 export function cleDeMot(mot: string): string;
 export const PREFIXE_TERME_STANDARD: string;
 export const CLE_GENERIQUE: RegExp;

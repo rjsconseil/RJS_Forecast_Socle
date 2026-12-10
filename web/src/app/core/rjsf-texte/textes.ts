@@ -3,7 +3,10 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import catalogue from '../../../../../api/src/socle/rjsf-texte/textes-du-site.json';
 import dictionnaire from '../../../../../api/src/socle/rjsf-texte/dictionnaire-du-socle.json';
-import { composer, REGLAGES_DU_MOTEUR_ORIGINE, type ReglagesDuMoteur, type Termes, type TermeDuDictionnaire } from '../../../../../api/src/socle/rjsf-texte/moteur.mjs';
+import { composer, REGLAGES_DU_MOTEUR_ORIGINE, type FormatDeValeur, type OutilsDuMoteur, type ReglagesDuMoteur, type Termes, type TermeDuDictionnaire } from '../../../../../api/src/socle/rjsf-texte/moteur.mjs';
+import { cents, euros, formatNumber, heure, percentText, shortDate } from '../format';
+import { listeDuSite } from '../listes';
+import { NOMS_D_ORIGINE } from '../noms-des-chiffres';
 
 /**
  * RJSF Texte Management › textes de l'interface (Réglages › RJSF Texte Management) : les textes des écrans, déclarés une
@@ -30,6 +33,35 @@ export const DICTIONNAIRE_D_ORIGINE: Termes = Object.freeze(
   ),
 );
 
+// ---------- Le moteur branché sur les autres réglages (formats, noms des calculs, listes) ----------
+
+const chiffre = (v: string | number): number | undefined =>
+  typeof v === 'number' ? v : v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined;
+const siChiffre = (f: (n: number) => string) => (v: string | number) => { const n = chiffre(v); return n === undefined ? undefined : f(n); };
+/** Les formats d'un trou `{valeur|format}`, écrits selon Réglages › Formats et listes (mêmes règles que le serveur). */
+const FORMATEURS: Record<FormatDeValeur, (v: string | number) => string | undefined> = {
+  montant: siChiffre((c) => cents(c)),
+  'montant-carte': siChiffre((c) => cents(c, 'carte')),
+  euros: siChiffre((v) => euros(v)),
+  pourcentage: siChiffre((v) => percentText(v)),
+  nombre: siChiffre((v) => formatNumber(v, 2, 0)),
+  date: (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v)) ? shortDate(String(v)) : undefined),
+  heure: (v) => heure(String(v)) || undefined,
+};
+
+/** Noms des champs, calculs et saisies ({nom:…}) : ceux d'origine, puis ceux réglés, posés par FigureLabels (noms des chiffres). */
+let noms: Record<string, string> = { ...NOMS_D_ORIGINE };
+export function appliquerNoms(lus: Record<string, string> | null | undefined) {
+  noms = { ...NOMS_D_ORIGINE, ...(lus ?? {}) };
+}
+
+/** Les outils du moteur côté site. */
+export const OUTILS: OutilsDuMoteur = {
+  formater: (format, v) => FORMATEURS[format]?.(v),
+  nom: (cle) => noms[cle],
+  liste: (cle, valeur) => { try { return listeDuSite(cle)[valeur]; } catch { return undefined; } },
+};
+
 let enVigueur: Record<string, string> = { ...TEXTES_D_ORIGINE };
 let termes: Termes = DICTIONNAIRE_D_ORIGINE;
 let reglages: ReglagesDuMoteur = REGLAGES_DU_MOTEUR_ORIGINE;
@@ -49,13 +81,13 @@ export function appliquerTextes(textes: Record<string, string> | null | undefine
 }
 
 /** Un texte de l'interface en vigueur, composé (valeurs, termes du dictionnaire, accords). Une clé inconnue s'affiche telle quelle. */
-export function texteDuSite(cle: string, valeurs: Record<string, string | number> = {}): string {
+export function texteDuSite(cle: string, valeurs: Record<string, string | number | null | undefined> = {}): string {
   const brut = enVigueur[cle] ?? cle;
-  return composer(brut, valeurs, termes, reglages);
+  return composer(brut, valeurs, termes, reglages, OUTILS);
 }
 
 /** Compose un texte libre avec le dictionnaire et les réglages en vigueur (essai de la page de réglage). */
-export const composerEnVigueur = (texte: string, valeurs: Record<string, string | number> = {}): string => composer(texte, valeurs, termes, reglages);
+export const composerEnVigueur = (texte: string, valeurs: Record<string, string | number | null | undefined> = {}): string => composer(texte, valeurs, termes, reglages, OUTILS);
 
 @Pipe({ name: 'texte' })
 export class TextePipe implements PipeTransform {

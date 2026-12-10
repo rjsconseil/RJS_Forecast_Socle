@@ -16,7 +16,7 @@ import { apparenceOf, choixDApparence, registerApparence } from '../../socle/app
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
 import { registerSeuils, SEUIL_PARAMETERS, seuilsOf, synchroniserSeuils } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
-import { registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, dictionnaireEnVigueur, reglagesEnVigueur } from '../../socle/rjsf-texte/index.mjs';
+import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, dictionnaireEnVigueur, reglagesEnVigueur } from '../../socle/rjsf-texte/index.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
 import { droitsEffectifs, TOUTES_LES_FAMILLES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../socle/droits-reglages.mjs';
 import { authorOf, createSnapshot, deleteSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList } from './reglages.mjs';
@@ -29,6 +29,9 @@ function profilDe(ctx) {
 }
 
 /** Libellé d'une valeur de préférence (null : la valeur du site). */
+/** Saisies nommables par un trou {nom:saisie.<champ>} de RJSF TM : clé → paramètre de leur nom (rempli à l’enregistrement). */
+let nomsDesSaisies = new Map();
+
 const choixDe = (key) => choixDuFormat(key) ?? choixDApparence(key);
 const libelleDeChoix = (key, v) => (v === null || v === undefined ? 'Valeur du site' : choixDe(key)?.find((c) => c.value === v)?.label ?? String(v));
 
@@ -80,7 +83,16 @@ export default {
     socle.lecteurs.push((state) => synchroniserCalculs(parameters, state));
     // Champs saisis (Réglages › Calculs › Champs saisis) : nom et description de chaque entrée demandée à l'utilisateur.
     // Un nombre saisi qui sert de source à un calcul garde le nom du dictionnaire des champs (un seul nom, déjà réglable).
-    for (const e of registreDesSaisies()) {
+    const saisies = registreDesSaisies();
+    // RJSF TM : un trou {nom:<clé>} lit le nom réglé d'une métrique, d'un calcul du serveur, d'un champ (champ.<champ>)
+    // ou d'une saisie (saisie.<champ>) ; mêmes clés que le pipe `chiffre` du site (GET /api/reglages/noms-des-chiffres).
+    nomsDesSaisies = new Map(saisies.filter((e) => e.nomDOrigine).map((e) => ['saisie.' + e.champ, e.labelKey]));
+    declarerNoms((cle) => {
+      if (nomsDesSaisies.has(cle)) return nomsDesSaisies.get(cle);
+      const p = 'metric-label.' + cle;
+      return !cle.startsWith('saisie.') && parameters.defs.has(p) ? p : null;
+    });
+    for (const e of saisies) {
       if (!e.champDuDictionnaire && e.nomDOrigine) {
         parameters.register({ key: e.labelKey, module: 'administration', group: 'Libellé · Champs saisis', label: `Libellé : ${e.nomDOrigine}`,
           description: `Nom affiché de l’entrée ${e.champ}, partout où le site la demande.`, type: 'text', default: e.nomDOrigine });
@@ -465,6 +477,7 @@ export default {
           ...[...metrics.metrics.keys()].map((k) => [k, metrics.labelOf(state, k)]),
           ...calculsDeclares().map((d) => [d.key, parameters.value(state, CALCUL_LABEL_PREFIX + d.key)]),
           ...Object.keys(CHAMPS).map((c) => ['champ.' + c, parameters.value(state, CHAMP_LABEL_PREFIX + c)]),
+          ...[...nomsDesSaisies].filter(([, p]) => parameters.defs.has(p)).map(([cle, p]) => [cle, parameters.value(state, p)]),
         ]);
       },
 

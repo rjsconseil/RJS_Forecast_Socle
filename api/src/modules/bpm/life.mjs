@@ -192,8 +192,8 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       const adv = f('bpm.recuAvance') ?? 0;
       const balanced = f('bpm.soldeAvecAvances');
       if (adv > 0 && balanced !== null && balanced >= 0)
-        return health('watch', texteDuSite('message.sante.solde.avance', { avance: eur(adv), solde: signed(balanced) }));
-      if (adv > 0) return health('alert', texteDuSite('message.sante.solde.negatifAvance', { avance: eur(adv) }));
+        return health('watch', texteDuSite('message.sante.solde.avance', { avance: adv, solde: signed(balanced) }));
+      if (adv > 0) return health('alert', texteDuSite('message.sante.solde.negatifAvance', { avance: adv }));
       return health('alert', texteDuSite('message.sante.solde.negatif'));
     }
     function unrealizedText(ls) {
@@ -222,7 +222,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
             : !isCurrent && period.status === 'ended'
               ? health('watch', texteDuSite('message.sante.periode.aCloturer'))
               : expected !== null && initialBudgetCents !== null && initialBudgetCents - expected > Math.max(INITIAL_GAP_MIN_CENTS, Math.round(((f('bpm.revenusPrevus') ?? 0) * INITIAL_GAP_PCT) / 100))
-                ? health('watch', texteDuSite('message.sante.solde.sousBudget', { ecart: eur(initialBudgetCents - expected) }))
+                ? health('watch', texteDuSite('message.sante.solde.sousBudget', { ecart: initialBudgetCents - expected }))
                 : health('ok'),
     );
 
