@@ -10,6 +10,12 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Le moteur reste pur (`composer(…, outils)`) : le site et le serveur lui passent leurs formats, noms et libellés en vigueur ; changer un réglage change la phrase. Un texte réglé ne peut demander qu'un format, une liste ou un nom connus. Les noms des saisies (`saisie.<champ>`) sont servis avec les noms des chiffres.
 - Sources du contenu reconnaît ces trous (format, liste, noms) ; la page RJSF TM les décrit. Premier emploi : les 3 messages de santé du solde passent la valeur brute et demandent `{…|montant}`.
 
+## Grand noyau (socle) : identifiant des cycles ID_CYCLE — 10 décembre 2026
+
+- Règle de Roosevelt (modèle budget et patrimoine). Chaque cycle ouvert reçoit **une fois** un identifiant `MMMAA_NNNNN` : le mois où il commence (JAN, FEV, MAR, AVR, MAI, JUN, JUL, AOU, SEP, OCT, NOV, DEC), l'année sur deux chiffres, puis son rang depuis le premier cycle de l'utilisateur sur cinq chiffres (NOV26_00001, DEC26_00002, JAN27_00003). Le format est défini une seule fois dans le middleware Cycle (`cycleIdOf`, api/src/modules/cycle/periods.mjs).
+- Nouvelle table **CL_cycles** (section Cycles, nature `cyclePeriod`) : une ligne par cycle ouvert (clé de période, dates, rang, `idCycle`, date d'ouverture). Un cycle s'enregistre à la création de l'utilisateur, à la configuration du cycle, quand une clôture lance le suivant, et quand le temps l'a ouvert : le cadre de BPM-Astra le demande alors (`POST /api/bpm/cycle/open`, sans écriture si tout est enregistré). Les cycles déjà passés sont numérotés à leur première ouverture. Avant toute clôture, un cycle reconfiguré renumérote ses cycles ; après, l'identifiant est figé.
+- La clôture garde l'`idCycle` du cycle clos. L'ID est lu partout : périodes du cycle (`cycleState`), horloge des sections, contexte des lectures, clôtures. Affiché à côté du nom du cycle dans la barre de titre (texte `libelle.astra.astra-part.id-cycle`, terme `TS_Cycle`).
+
 ## Grand noyau (socle) : RJSF TM, sources du contenu reliées aux réglages — 10 décembre 2026
 
 - À la demande de Roosevelt, une seule classification de ce que le site affiche, tirée du dépôt à chaque lecture (api/src/socle/rjsf-texte/sources.mjs) : **texte statique, terme standard, valeur saisie, lue en base, calculée, comptée par l'écran, liste, format, accord**. Chaque source mène à la page de Réglages qui la pilote (Textes des pages, Vocabulaire, Champs saisis, Champs calculés, Formules, Contrôle des écrans, Formats et listes, Génération de texte).

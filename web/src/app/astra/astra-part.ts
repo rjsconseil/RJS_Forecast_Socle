@@ -59,7 +59,7 @@ import { TextePipe } from '../core/textes';
           @if (nav().period && period(); as per) {
             <div class="astra-period" role="group" [attr.aria-label]="'libelle.astra.astra-part.periode-budgetaire' | texte">
               <button type="button" class="astra-tool-icon" [disabled]="per.atFirst" (click)="shift(-1)" [title]="'libelle.astra.astra-part.periode-precedente' | texte" [attr.aria-label]="'libelle.astra.astra-part.periode-precedente-2' | texte"><span data-astra-icon="precedent" aria-hidden="true"></span></button>
-              <span class="astra-period-label"><span data-astra-icon="cycle" aria-hidden="true"></span>{{ per.label }}</span>
+              <span class="astra-period-label"><span data-astra-icon="cycle" aria-hidden="true"></span>{{ per.label }}@if (per.idCycle) { <small class="astra-period-id" [title]="'libelle.astra.astra-part.id-cycle' | texte: { idCycle: per.idCycle }" [attr.aria-label]="'libelle.astra.astra-part.id-cycle' | texte: { idCycle: per.idCycle }">{{ per.idCycle }}</small> }</span>
               <button type="button" class="astra-tool-icon" [disabled]="per.atCurrent" (click)="shift(1)" [title]="'libelle.astra.astra-part.periode-suivante' | texte" [attr.aria-label]="'libelle.astra.astra-part.periode-suivante-2' | texte"><span data-astra-icon="suivant" aria-hidden="true"></span></button>
               @if (!per.atCurrent) { <button type="button" class="astra-tool-text" (click)="today()">{{ 'libelle.commun.aujourdhui' | texte }}</button> }
             </div>
@@ -240,6 +240,20 @@ export class AstraPartFrame {
   private readonly marks = new MutationObserver(() => this.markTabLinks());
 
   private readonly life = bpmLoader(this.ctx.period, period => this.api.lifeManagement(period));
+  /**
+   * Ouverture du cycle courant : un cycle que le temps a ouvert reçoit son ID_CYCLE (CL_cycles) dès qu'une page le
+   * lit sans qu'il soit encore enregistré. Une seule demande par cycle et par user ; un refus ne gêne pas la page.
+   */
+  private openingAsked: string | null = null;
+  private readonly openCurrentCycle = effect(() => {
+    const d = this.life.data();
+    const p = d?.context.period;
+    if (!d || !p || p.opened !== false || p.key !== d.context.periods?.currentKey) return;
+    const asked = `${d.context.user.id}:${p.key}`;
+    if (this.openingAsked === asked) return;
+    this.openingAsked = asked;
+    void this.api.openCycles().catch(() => undefined);
+  });
   protected readonly bridges = computed(() => {
     const d = this.life.data();
     return d ? astraBridges(this.part().key, d) : [];
@@ -276,7 +290,7 @@ export class AstraPartFrame {
     const key = d?.context.period?.key ?? null;
     if (!d || !key) return null;
     const bounds = d.context.periods;
-    return { key, label: d.cycle.period?.label ?? key, atFirst: key === bounds?.firstKey, atCurrent: key === bounds?.currentKey };
+    return { key, label: d.cycle.period?.label ?? key, idCycle: d.context.period?.idCycle ?? null, atFirst: key === bounds?.firstKey, atCurrent: key === bounds?.currentKey };
   });
 
   constructor() {

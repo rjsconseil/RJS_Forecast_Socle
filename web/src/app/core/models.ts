@@ -202,6 +202,10 @@ export interface Period {
   label: string;
   status?: 'closed' | 'ended' | 'current' | 'future';
   closureId?: string | null;
+  /** ID_CYCLE (MMMAA_NNNNN, ex. NOV26_00001) : enregistré à l'ouverture du cycle dans la table CL_cycles. */
+  idCycle?: string | null;
+  /** Le cycle est-il enregistré (CL_cycles) ? Sinon son ID est celui qu'il recevra à son ouverture. */
+  opened?: boolean;
 }
 
 /** Évaluation d'un chiffre : valeur ET chemin de calcul jusqu'aux objets sources. */

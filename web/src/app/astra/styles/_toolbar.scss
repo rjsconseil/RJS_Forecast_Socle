@@ -8,6 +8,8 @@
   .astra-period {
     display: flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--bpm-line); border-radius: var(--a-radius-sm); background: var(--bpm-surface);
     .astra-period-label { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font: 620 13px/1 var(--font-sans); white-space: nowrap; text-transform: capitalize; [data-astra-icon] { color: var(--astra-iris); } }
+    // ID_CYCLE à côté du nom du cycle : discret, en chiffres de largeur fixe.
+    .astra-period-id { padding: 2px 6px; border-radius: 5px; color: var(--bpm-muted); background: var(--astra-wash); font: 600 11px/1.2 var(--font-mono, var(--font-sans)); font-variant-numeric: tabular-nums; text-transform: none; letter-spacing: .02em; }
   }
   .astra-tool-icon, .astra-tool-text {
     display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; border: 0; border-radius: 7px;
