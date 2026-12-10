@@ -40,7 +40,7 @@ import {
 } from './plan/site-plan';
 import { planOrder } from './plan/plan-order';
 import { NavigationSystem } from './navigation/navigation.service';
-import { CATEGORIES_REGLAGES, ongletsDe, REGLAGES_LABEL, REGLAGES_URL, reglagesUrl, type PageReglages } from './platform/reglage-du-site';
+import { CATEGORIES_REGLAGES, ongletsDe, pageAReglerDepuis, REGLAGES_LABEL, REGLAGES_URL, reglagesUrl, type PageReglages } from './platform/reglage-du-site';
 import { DroitsReglagesService } from './core/droits-reglages';
 import { ApparenceService, appareilEnModeSombre, styleApplique, StyleDInterface, STYLES_D_INTERFACE } from './core/apparence';
 import { dateEnClair } from './core/format';
@@ -100,6 +100,11 @@ export class App implements OnInit {
   protected readonly categoriesReglages = CATEGORIES_REGLAGES;
   /** Les onglets de Réglages ; les pages d'un onglet se montrent sous lui quand l'une d'elles est ouverte. */
   protected readonly ongletsReglages = computed(() => ongletsDe(this.reglagesVisibles()));
+  /**
+   * Bouton « Réglages de cette page » (administration) : l'adresse de la page affichée, à passer à la Vue d'ensemble
+   * de Réglages. Absent hors d'une page du site, dans Réglages même, ou sans accès à la Vue d'ensemble.
+   */
+  protected readonly reglagesDeCettePage = computed(() => pageAReglerDepuis(this.path(), !!this.location().zone, this.reglagesVisibles()));
   protected readonly estOuverte = (page: PageReglages) => this.path() === reglagesUrl(page.slug);
   protected nouvelleCategorieReglages(i: number): boolean {
     const o = this.ongletsReglages();

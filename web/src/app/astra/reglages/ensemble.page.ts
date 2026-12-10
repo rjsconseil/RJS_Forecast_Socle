@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, OnInit, signal, TemplateRef, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { toApiError } from '../../core/api.service';
@@ -9,7 +9,8 @@ import { SITE_SECTIONS } from '../../platform/sections';
 import { REGLAGES_LABEL, reglagesUrl, type PageReglagesSlug } from '../../platform/reglage-du-site';
 import { confierRail } from './reglages-rail';
 import { adresseOuvrable } from './utilise-sur';
-import { CarteDesReglagesService } from '../../core/carte-des-reglages';
+import { CarteDesReglagesService, pageDeLAdresse } from '../../core/carte-des-reglages';
+import { cleDeLAdresse } from './ciblage';
 
 /** Familles de la carte, dans l'ordre des colonnes, et la page de Réglages où chacune se règle. */
 export const FAMILLES_DE_LA_VUE: readonly { cle: FamilleDeLaCarte; page: PageReglagesSlug }[] = [
@@ -81,6 +82,15 @@ export function chiffresDeLaVue(carte: CarteDesReglages | null) {
 
       @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
       <p class="astra-calcul-desc">{{ 'libelle.astra.ensemble.explication' | texte }}</p>
+      @if (pageVisee(); as adresse) {
+        @if (carte()) {
+          <p class="astra-ensemble-cible" role="status">
+            @if (cible(); as url) { <span>{{ 'libelle.astra.ensemble.reglages-de-la-page' | texte: { page: libelleDe(url) } }}</span> }
+            @else { <span>{{ 'libelle.astra.ensemble.adresse-hors-carte' | texte: { adresse } }}</span> }
+            @if (ouvrable(adresse); as href) { <a class="btn btn-secondary" [routerLink]="href">{{ 'libelle.astra.ensemble.revenir-a-la-page' | texte }}</a> }
+          </p>
+        }
+      }
 
       @if (carte()) {
         @for (g of groupes(); track g.section) {
@@ -95,7 +105,7 @@ export function chiffresDeLaVue(carte: CarteDesReglages | null) {
                 </tr></thead>
                 <tbody>
                   @for (p of g.pages; track p.url) {
-                    <tr [class.is-open]="ouverte() === p.url">
+                    <tr [class.is-open]="ouverte() === p.url" [class.is-cible]="cible() === p.url" [attr.data-page]="p.url">
                       <th scope="row">
                         <button type="button" class="astra-ensemble-toggle" [attr.aria-expanded]="ouverte() === p.url" (click)="basculer(p.url)">{{ p.label }}</button>
                         <small>@if (ouvrable(p.url); as href) { <a [routerLink]="href">{{ p.url }}</a> } @else { {{ p.url }} }</small>
@@ -192,9 +202,30 @@ export class ReglagesEnsemblePage implements OnInit {
   protected readonly groupes = computed(() => pagesParSection(this.carte(), this.recherche(), this.section()));
   protected readonly sections = computed(() => ORDRE_DES_SECTIONS.filter((s) => this.carte()?.pages.some((p) => p.section === s)));
   private readonly rail = viewChild<TemplateRef<unknown>>('rail');
+  private readonly hote = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
+  /** La page du site d'où l'on vient (`?page=`, bouton « Réglages de cette page ») : sa ligne s'ouvre, à l'écran. */
+  protected readonly pageVisee = cleDeLAdresse('page');
+  protected readonly cible = computed(() => {
+    const adresse = this.pageVisee();
+    return adresse ? pageDeLAdresse(this.carte(), adresse) : null;
+  });
 
   constructor() {
     confierRail(this.rail);
+    effect(() => {
+      const url = this.cible();
+      if (!url) return;
+      untracked(() => {
+        this.section.set('');
+        this.recherche.set('');
+        this.ouverte.set(url);
+        setTimeout(() => [...this.hote.querySelectorAll<HTMLElement>('tr[data-page]')].find((x) => x.dataset['page'] === url)?.scrollIntoView?.({ block: 'start' }));
+      });
+    });
+  }
+
+  protected libelleDe(url: string): string {
+    return this.carte()?.pages.find((p) => p.url === url)?.label ?? url;
   }
 
   async ngOnInit(): Promise<void> {

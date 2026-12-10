@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { pageDeLAdresse } from '../../core/carte-des-reglages';
+import { pageAReglerDepuis, REGLAGES_PAGES } from '../../platform/reglage-du-site';
 import { Api } from '../../core/api.service';
 import { CarteDesReglages, FamilleDeLaCarte, PageDeLaCarte } from '../../core/models';
 import { adresseOuvrable, chiffresDeLaVue, FAMILLES_DE_LA_VUE, nomDeSection, pagesParSection, ReglagesEnsemblePage } from './ensemble.page';
@@ -57,6 +59,22 @@ describe('Réglages › Vue d’ensemble (règles)', () => {
   });
 });
 
+describe('Réglages › « Réglages de cette page »', () => {
+  it('retrouve la page de la carte d’une adresse, modèle le plus précis en dernier recours', () => {
+    expect(pageDeLAdresse(CARTE, '/bpm-astra/bilans?x=1#y')).toBe('/bpm-astra/bilans');
+    expect(pageDeLAdresse(CARTE, '/bpm-astra/projets/prj_1')).toBe('/bpm-astra/projets/:id');
+    expect(pageDeLAdresse(CARTE, '/bpm-astra/projets/prj_1/taches')).toBeNull();
+    expect(pageDeLAdresse(null, '/bpm-astra/bilans')).toBeNull();
+  });
+  it('ne montre le bouton que sur une page du site, hors Réglages, à qui voit la Vue d’ensemble', () => {
+    expect(pageAReglerDepuis('/bpm-astra/bilans', true, REGLAGES_PAGES)).toBe('/bpm-astra/bilans');
+    expect(pageAReglerDepuis('/bpm-astra/bilans', false, REGLAGES_PAGES)).toBeNull();
+    expect(pageAReglerDepuis('/bpm-astra/reglages/calculs', true, REGLAGES_PAGES)).toBeNull();
+    expect(pageAReglerDepuis('/bpm-astra/reglage-du-site', true, REGLAGES_PAGES)).toBeNull();
+    expect(pageAReglerDepuis('/bpm-astra/bilans', true, [])).toBeNull();
+  });
+});
+
 describe('Réglages › Vue d’ensemble (écran)', () => {
   async function monter(api: Partial<Api>) {
     TestBed.configureTestingModule({ imports: [ReglagesEnsemblePage], providers: [provideRouter([]), { provide: Api, useValue: api }] });
@@ -88,6 +106,21 @@ describe('Réglages › Vue d’ensemble (écran)', () => {
     bouton.click();
     f.detectChanges();
     expect(el.querySelector('.astra-ensemble-detail')).toBeNull();
+  });
+
+  it('ouvre la ligne de la page visée par ?page= et dit de quelle page il s’agit', async () => {
+    TestBed.configureTestingModule({ imports: [ReglagesEnsemblePage], providers: [provideRouter([{ path: '**', children: [] }]), { provide: Api, useValue: { carteDesReglages: async () => CARTE } }] });
+    await TestBed.inject(Router).navigateByUrl('/bpm-astra/reglages/ensemble?page=%2Fbpm-astra%2Fprojets%2Fprj_1');
+    const f = TestBed.createComponent(ReglagesEnsemblePage);
+    f.detectChanges();
+    await f.componentInstance.ngOnInit();
+    await flush();
+    f.detectChanges();
+    const el: HTMLElement = f.nativeElement;
+    expect(el.querySelector('.astra-ensemble-cible')?.textContent).toContain('Fiche du projet');
+    expect(el.querySelector('tr.is-cible')?.getAttribute('data-page')).toBe('/bpm-astra/projets/:id');
+    expect(el.querySelector('tr.is-cible + tr.astra-ensemble-detail')).not.toBeNull();
+    expect(el.querySelector('.astra-ensemble-cible a')?.getAttribute('href')).toBe('/bpm-astra/projets/prj_1');
   });
 
   it('dit l’erreur quand la carte ne se lit pas', async () => {

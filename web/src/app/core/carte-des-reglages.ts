@@ -17,6 +17,23 @@ export function pagesDuReglage(carte: CarteDesReglages | null, cle: string): Pag
 }
 
 /**
+ * La page de la carte qui sert une adresse du site : l'adresse exacte d'abord, sinon le modèle le plus précis
+ * (« /bpm-astra/projets/:id » sert « /bpm-astra/projets/prj_1 »). Requête et ancre sont ignorées.
+ */
+export function pageDeLAdresse(carte: CarteDesReglages | null, adresse: string): string | null {
+  if (!carte) return null;
+  const chemin = adresse.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  if (carte.pages.some((p) => p.url === chemin)) return chemin;
+  const morceaux = chemin.split('/');
+  const candidats = carte.pages.filter((p) => {
+    const m = p.url.split('/');
+    return m.length === morceaux.length && m.every((x, i) => x.startsWith(':') || x === morceaux[i]);
+  });
+  const variables = (url: string) => url.split('/').filter((x) => x.startsWith(':')).length;
+  return candidats.sort((a, b) => variables(a.url) - variables(b.url))[0]?.url ?? null;
+}
+
+/**
  * La carte des réglages (GET /api/admin/reglages/carte), lue une seule fois par visite de la section Réglages :
  * chaque page de Réglages s'en sert pour dire, sous chaque réglage, sur quelles pages du site il agit.
  */

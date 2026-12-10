@@ -3525,6 +3525,11 @@
       "texte": "RJS Forecast"
     },
     {
+      "cle": "libelle.site.app.reglages-de-cette-page",
+      "famille": "Textes des écrans : autres écrans",
+      "texte": "Réglages de cette page"
+    },
+    {
       "cle": "libelle.site.app.rjs",
       "famille": "Textes des écrans : autres écrans",
       "texte": "RJS"
@@ -6783,6 +6788,21 @@
       "cle": "libelle.astra.ensemble.famille-parametres",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Paramètres"
+    },
+    {
+      "cle": "libelle.astra.ensemble.reglages-de-la-page",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Réglages de la page « {page} » : sa ligne est ouverte ci-dessous."
+    },
+    {
+      "cle": "libelle.astra.ensemble.adresse-hors-carte",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Cette adresse n’est pas dans la carte des réglages : {adresse}"
+    },
+    {
+      "cle": "libelle.astra.ensemble.revenir-a-la-page",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Revenir à la page"
     },
     {
       "cle": "libelle.astra.utilise-sur.utilise-sur-pages",

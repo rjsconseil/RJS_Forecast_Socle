@@ -2,9 +2,9 @@ import { DestroyRef, effect, ElementRef, inject, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 
 /** Le réglage visé par l'adresse (`?cle=…`), par exemple depuis la Vue d'ensemble. */
-export function cleDeLAdresse(): ReturnType<typeof signal<string | null>> {
+export function cleDeLAdresse(nom = 'cle'): ReturnType<typeof signal<string | null>> {
   const router = inject(Router);
-  const lire = () => router.parseUrl(router.url).queryParamMap.get('cle');
+  const lire = () => router.parseUrl(router.url).queryParamMap.get(nom);
   const cle = signal<string | null>(lire());
   const abonnement = router.events.subscribe((e) => { if (e instanceof NavigationEnd) cle.set(lire()); });
   inject(DestroyRef).onDestroy(() => abonnement.unsubscribe());

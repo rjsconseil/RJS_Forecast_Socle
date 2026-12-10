@@ -44,6 +44,7 @@
     color var(--ease-fast),
     border-color var(--ease-fast);
 }
+a.topbar-tool { text-decoration: none; }
 .topbar-tool:hover {
   border-color: var(--frame-hairline);
   background: var(--level-hover-surface);
