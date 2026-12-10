@@ -610,6 +610,21 @@ export interface CarteDesReglages {
   composantsHorsPages: string[];
   totaux: { pages: number } & Record<FamilleDeLaCarte, number>;
 }
+/** Source d'un morceau de texte (Réglages › RJSF TM › Sources du contenu). */
+export type SourceDuContenu = 'statique' | 'terme' | 'saisi' | 'base' | 'calcule' | 'ecran' | 'liste' | 'format' | 'accord';
+/** Un trou de valeur d'un texte : ce que le code lui donne, d'où ça vient et comment c'est mis en forme. */
+export interface ValeurDuTexte {
+  nom: string;
+  sources: SourceDuContenu[];
+  formats: string[];
+  appels: { nom: string; expression: string; source: SourceDuContenu; formats: string[]; detail: string; champ?: string; cote: 'site' | 'serveur'; fichier: string; ligne: number; composant: string | null }[];
+}
+/** Les sources du contenu (GET /api/admin/reglages/sources). */
+export interface SourcesDuContenu {
+  sources: { cle: SourceDuContenu; label: string; reglage: string; lead: string; textes: number }[];
+  textes: { cle: string; famille: string; termes: string[]; accords: number; valeurs: ValeurDuTexte[]; sources: SourceDuContenu[]; pages: string[] }[];
+  totaux: { textes: number; statiques: number; avecValeurs: number; valeursSansAppel: number };
+}
 /** Un réglage lu avec sa révision (pour l'écrire sans écraser un changement concurrent). */
 export interface ReglageLu { key: string; value: string; revision: number; origin: string; updatedAt: string | null }
 /** Une entrée demandée à l'utilisateur (Réglages › Calculs › Champs saisis, GET /api/admin/reglages/saisies). */

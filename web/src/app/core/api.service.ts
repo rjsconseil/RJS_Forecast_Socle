@@ -9,6 +9,7 @@ import {
   CalculsDeBase,
   CarteDesReglages,
   ChampsSaisis,
+  SourcesDuContenu,
   ControleEcrans,
   Vocabulaire,
   FigureEvaluation,
@@ -347,6 +348,9 @@ export class Api {
   /** Carte des réglages : chaque page du site et les réglages qui la pilotent (Réglages › Vue d'ensemble). */
   carteDesReglages() {
     return this.get<CarteDesReglages>('/api/admin/reglages/carte');
+  }
+  sourcesDuContenu() {
+    return this.get<SourcesDuContenu>('/api/admin/reglages/sources');
   }
   champsSaisis() {
     return this.get<ChampsSaisis>('/api/admin/reglages/saisies');

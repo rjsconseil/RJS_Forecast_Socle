@@ -69,6 +69,29 @@ pilotage (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire, 
 - Une valeur non donnée reste écrite (`{montant}` : l'erreur se voit) ; une valeur vide ne s'écrit pas ; un accord sur
   un nombre illisible prend le pluriel.
 
+## Sources du contenu : ce qui remplit une phrase
+
+RJSF TM ne fabrique pas les valeurs : il s'appuie sur les autres réglages. Chaque morceau d'un texte du catalogue a une
+**source**, tirée du dépôt à chaque lecture (`api/src/socle/rjsf-texte/sources.mjs`, GET /api/admin/reglages/sources,
+page Réglages › RJSF TM › Sources du contenu) :
+
+| Source | D'où vient le morceau | Où il se règle |
+|---|---|---|
+| Texte statique | écrit une fois au catalogue | Textes des pages |
+| Terme standard | `{terme:TS_…}`, une clé du dictionnaire | Vocabulaire |
+| Valeur saisie | une entrée demandée à l'utilisateur | Calculs › Champs saisis |
+| Lue en base | un champ enregistré, montré tel quel | Calculs › Champs calculés |
+| Calculée | une formule du registre ou un calcul du serveur | Calculs › Formules |
+| Comptée par l'écran | un calcul fait par l'écran (compte, somme locale) | Calculs › Contrôle des écrans |
+| Liste | le libellé d'une liste système | Formats et listes |
+| Format | montant, %, heures, date… appliqué à une valeur | Formats et listes |
+| Accord | `{accord:…}` ou terme accordé à un nombre | Génération de texte |
+
+Le classement lit l'appel du texte (`'clé' | texte: { … }` dans un gabarit, `texteDuSite('clé', { … })` côté serveur),
+retire les formats qui enveloppent chaque valeur, puis cherche le champ dans les champs saisis et le dictionnaire des
+champs. Un texte à valeurs qu'aucun appel n'atteint est compté (`valeursSansAppel`, attendu 0, vérifié par
+`api/test/sources-du-contenu.test.mjs`). Textes des pages affiche les sources de chaque texte, avec un lien vers cette page.
+
 ## Garanties
 
 - **Un seul moteur** : `moteur.mjs` est pur ; le site l'importe tel quel. Le serveur et le site écrivent la même phrase.

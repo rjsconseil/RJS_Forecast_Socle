@@ -4,6 +4,13 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 
+## Grand noyau (socle) : RJSF TM, sources du contenu reliées aux réglages — 10 décembre 2026
+
+- À la demande de Roosevelt, une seule classification de ce que le site affiche, tirée du dépôt à chaque lecture (api/src/socle/rjsf-texte/sources.mjs) : **texte statique, terme standard, valeur saisie, lue en base, calculée, comptée par l'écran, liste, format, accord**. Chaque source mène à la page de Réglages qui la pilote (Textes des pages, Vocabulaire, Champs saisis, Champs calculés, Formules, Contrôle des écrans, Formats et listes, Génération de texte).
+- Nouvelle sous-page **RJSF TM › Sources du contenu** : la chaîne source → réglage → texte → page, puis chaque texte à trous avec ses valeurs, leur source, leur format, l'appel qui les donne (fichier:ligne) et les pages qui l'affichent. Recherche, filtre par source, `?cle=`.
+- **Textes des pages** montre les sources de chaque texte, avec un lien « Voir les sources ».
+- GET /api/admin/reglages/sources (contrat mis à jour). Notice RJSF TM : section « Sources du contenu ».
+
 ## Grand noyau (socle) : RJSF TM, clés génériques TS_ des termes standard et texte géré selon sa source — 10 décembre 2026
 
 - Décision de Roosevelt. Chaque terme standard du dictionnaire a une **clé générique** figée, préfixée `TS_` et tirée au départ du mot : `TS_Cycle` vaut « Cycle ». Les 29 termes et les 911 trous du catalogue passent de `{terme:cycle}` à `{terme:TS_Cycle}`. Dans Vocabulaire, chaque mot montre sa clé générique, et on règle sa **valeur** : `TS_Cycle` → « Révolution » change toutes les phrases qui emploient la clé.
