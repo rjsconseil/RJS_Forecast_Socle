@@ -2907,12 +2907,12 @@
     {
       "cle": "message.sante.solde.avance",
       "famille": "Messages : santé du projet de vie",
-      "texte": "Solde prévu négatif car {avance} de ce {terme:TS_Cycle} ont été reçus d’avance {terme:TS_Cycle|au} précédent (déjà dans son {terme:TS_Resultat}) : avances comprises, {terme:TS_Cycle|le} est à {solde}."
+      "texte": "Solde prévu négatif car {avance|montant} de ce {terme:TS_Cycle} ont été reçus d’avance {terme:TS_Cycle|au} précédent (déjà dans son {terme:TS_Resultat}) : avances comprises, {terme:TS_Cycle|le} est à {solde}."
     },
     {
       "cle": "message.sante.solde.negatifAvance",
       "famille": "Messages : santé du projet de vie",
-      "texte": "Le solde prévu {terme:TS_Cloture|au} est négatif, même en comptant les {avance} reçus d’avance {terme:TS_Cycle|au} précédent : les charges prévues dépassent {terme:TS_Entree|les} {terme:TS_Cycle|du}."
+      "texte": "Le solde prévu {terme:TS_Cloture|au} est négatif, même en comptant les {avance|montant} reçus d’avance {terme:TS_Cycle|au} précédent : les charges prévues dépassent {terme:TS_Entree|les} {terme:TS_Cycle|du}."
     },
     {
       "cle": "message.sante.solde.negatif",
@@ -2937,7 +2937,7 @@
     {
       "cle": "message.sante.solde.sousBudget",
       "famille": "Messages : santé du projet de vie",
-      "texte": "Le solde prévu est {ecart} en dessous du budget initial {terme:TS_Cycle|du}."
+      "texte": "Le solde prévu est {ecart|montant} en dessous du budget initial {terme:TS_Cycle|du}."
     },
     {
       "cle": "message.sante.indispensables.retard",
@@ -5997,12 +5997,12 @@
     {
       "cle": "libelle.astra.rjsf-texte.lead-moteur",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Une phrase du site s’écrit une fois, avec des trous que le site remplit à l’affichage, exactement comme le serveur. Trois sortes de trous :"
+      "texte": "Une phrase du site s’écrit une fois, avec des trous que le site remplit à l’affichage, exactement comme le serveur. Ses sortes de trous, dont trois branchées sur les autres réglages (formats, noms des calculs, listes) :"
     },
     {
       "cle": "libelle.astra.rjsf-texte.trou-valeur",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Une valeur donnée par le code : un montant déjà mis en forme, une date, un nom."
+      "texte": "Une valeur donnée par le code : un montant déjà mis en forme, une date, un nom. Pour un nouveau texte, préférer la valeur brute avec son format ci-dessous."
     },
     {
       "cle": "libelle.astra.rjsf-texte.trou-terme",
@@ -6013,6 +6013,21 @@
       "cle": "libelle.astra.rjsf-texte.trou-accord",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Le singulier ou le pluriel selon un nombre : « 1 {terme:TS_Plafond} dépassé », « 3 {terme:TS_Plafond|pluriel} dépassés »."
+    },
+    {
+      "cle": "libelle.astra.rjsf-texte.trou-format",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Une valeur brute mise en forme selon Réglages › Formats et listes. Formats : {formats}. « montant » attend des centimes."
+    },
+    {
+      "cle": "libelle.astra.rjsf-texte.trou-nom",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Le nom réglé d’un champ, d’un calcul ou d’une saisie (Réglages › Calculs) : clé du calcul, champ.<champ> ou saisie.<champ>. Nom avec une majuscule écrit le nom avec une majuscule initiale."
+    },
+    {
+      "cle": "libelle.astra.rjsf-texte.trou-liste",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Le libellé réglé d’une valeur dans une liste système (Réglages › Formats et listes) : la clé de la liste, puis le nom de la valeur."
     },
     {
       "cle": "libelle.astra.rjsf-texte.majuscule",
@@ -6878,6 +6893,16 @@
       "cle": "libelle.astra.rjsf-sources.format",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Format : {formats}"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.liste",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Libellé de la liste {liste}"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.nom-regle",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Nom réglé dans Réglages › Calculs"
     },
     {
       "cle": "libelle.astra.rjsf-sources.appels",

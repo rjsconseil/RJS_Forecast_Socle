@@ -6,8 +6,10 @@
 // Table vivante, comme les listes système : alignée sur le réglage à chaque lecture de l'état.
 import { readFileSync } from 'node:fs';
 import { fail } from '../errors.mjs';
-import { composer, migrerTrous, REGLAGES_DU_MOTEUR_ORIGINE, trousDe } from './moteur.mjs';
+import { composer, FORMATS_DE_VALEUR, migrerTrous, REGLAGES_DU_MOTEUR_ORIGINE, trousDe } from './moteur.mjs';
 import { CLES_RENOMMEES } from '../vocabulaire.mjs';
+import { centsInsecables, date, euros, heure, nombre, pourcentage } from '../format-chiffres.mjs';
+import { listeSysteme } from '../listes-systeme.mjs';
 
 export const TEXTES_PARAMETER = 'vocabulaire.textes';
 
@@ -23,6 +25,41 @@ export const TEXTES_ORIGINE = CATALOGUE.textes.map(({ cle, famille, texte }) => 
 export const TEXTE_MAX = 800;
 
 const valeursDe = (texte) => trousDe(texte).valeurs;
+
+// ---------- Le moteur branché sur les autres réglages (formats, noms des calculs, listes) ----------
+
+/** Un nombre lisible, sinon undefined (la valeur s'écrit alors telle quelle : un témoin, « Inconnu »…). */
+const chiffre = (v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined);
+const siChiffre = (f) => (v) => { const n = chiffre(v); return n === undefined ? undefined : f(n); };
+/** Les formats d'un trou `{valeur|format}`, écrits selon Réglages › Formats et listes (mêmes règles que le site). */
+const FORMATEURS = {
+  montant: siChiffre((c) => centsInsecables(c)),
+  'montant-carte': siChiffre((c) => centsInsecables(c, 'carte')),
+  euros: siChiffre((v) => euros(v, undefined, true)),
+  pourcentage: siChiffre((v) => pourcentage(v)),
+  nombre: siChiffre((v) => nombre(v)),
+  date: (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v)) ? date(String(v)) : undefined),
+  heure: (v) => heure(v) || undefined,
+};
+
+/** Le paramètre qui porte le nom réglé d'une clé `{nom:…}` (déclaré par Réglages › Calculs), null si la clé est inconnue. */
+let parametreDuNom = () => null;
+/** Déclare comment trouver le paramètre du nom d'une clé (`bpm.revenus`, `champ.paidCents`, `saisie.label`…). */
+export function declarerNoms(fn) { parametreDuNom = fn; }
+export const parametreDuNomDe = (cle) => parametreDuNom(cle);
+let nomLu = () => undefined;
+/** Branche la lecture des noms réglés sur l'état lu (appelé à chaque lecture de l'état). */
+export function appliquerNoms(lire) { nomLu = lire ?? (() => undefined); }
+
+/** Les outils du moteur côté serveur : formats, noms et libellés de listes en vigueur. */
+export const OUTILS = Object.freeze({
+  formater: (format, v) => FORMATEURS[format]?.(v),
+  nom: (cle) => nomLu(cle),
+  liste: (cle, valeur) => { try { return listeSysteme(cle)?.[valeur]; } catch { return undefined; } },
+});
+
+/** Une liste système connue ? */
+const listeConnue = (cle) => { try { return Boolean(listeSysteme(cle)); } catch { return false; } };
 /** Un texte réglé, ses trous de terme portés sur les clés en vigueur (réglage enregistré avant un renommage de clé). */
 const aJour = (texte) => migrerTrous(texte, CLES_RENOMMEES);
 const ORIGINE = new Map(TEXTES_ORIGINE.map((x) => [x.cle, x]));
@@ -44,6 +81,15 @@ export function validateTextes(v) {
     }
     for (const f of trous.formesInconnues) {
       fail('VALIDATION', `Texte « ${x.cle} » : la forme « ${f} » n’existe pas (singulier, pluriel, le, les, un, des, de, du, au, ou #valeur).`, { field: 'value', cle: x.cle });
+    }
+    for (const f of trous.formatsInconnus) {
+      fail('VALIDATION', `Texte « ${x.cle} » : le format « ${f} » n’existe pas (${FORMATS_DE_VALEUR.join(', ')}).`, { field: 'value', cle: x.cle });
+    }
+    for (const n of trous.noms) {
+      if (!parametreDuNom(n)) fail('VALIDATION', `Texte « ${x.cle} » : {nom:${n}} ne nomme aucun champ, calcul ou saisie de Réglages › Calculs.`, { field: 'value', cle: x.cle });
+    }
+    for (const l of trous.listes.values()) {
+      if (!listeConnue(l)) fail('VALIDATION', `Texte « ${x.cle} » : la liste « ${l} » n’existe pas (Réglages › Formats et listes).`, { field: 'value', cle: x.cle });
     }
   }
 }
@@ -73,7 +119,7 @@ export const reglagesEnVigueur = () => REGLAGES;
 export function texteDuSite(cle, valeurs = {}) {
   const brut = EN_VIGUEUR.get(cle) ?? ORIGINE.get(cle)?.texte;
   if (brut === undefined) throw new Error(`Texte de l’interface inconnu : ${cle}`);
-  return composer(brut, valeurs, TERMES, REGLAGES);
+  return composer(brut, valeurs, TERMES, REGLAGES, OUTILS);
 }
 
 /** Aligne la table vivante sur le réglage de l'état lu (une comparaison de révision tant que rien ne change). */

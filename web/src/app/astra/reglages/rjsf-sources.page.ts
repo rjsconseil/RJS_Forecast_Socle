@@ -95,16 +95,23 @@ const nomDeLaPage = (slug: string) => REGLAGES_PAGES.find((p) => p.slug === slug
                       @if (t.termes.length) { <small>{{ t.termes.join(', ') }}</small> }
                     </td>
                     <td>
-                      @if (!t.valeurs.length) { <span class="muted">—</span> }
+                      @if (!t.valeurs.length && !t.noms?.length) { <span class="muted">—</span> }
                       <ul class="astra-rjsf-sources-valeurs">
                         @for (v of t.valeurs; track v.nom) {
                           <li>
                             <code>{{ '{' + v.nom + '}' }}</code>
                             @for (c of v.sources; track c) { <span class="astra-rjsf-source-pastille" [attr.data-source]="c">{{ label(c) }}</span> }
                             @if (v.formats.length) { <small>{{ 'libelle.astra.rjsf-sources.format' | texte: { formats: v.formats.join(', ') } }}</small> }
+                            @if (v.liste) { <small>{{ 'libelle.astra.rjsf-sources.liste' | texte: { liste: v.liste } }}</small> }
                             <details class="astra-controle-details"><summary>{{ 'libelle.astra.rjsf-sources.appels' | texte: { nombre: v.appels.length } }}</summary>
                               <ul>@for (a of v.appels; track $index) { <li><code>{{ a.expression }}</code><small>{{ a.detail }} · {{ a.fichier }}:{{ a.ligne }}</small></li> }</ul>
                             </details>
+                          </li>
+                        }
+                        @for (n of t.noms ?? []; track n.cle) {
+                          <li data-nom><code>{{ '{nom:' + n.cle + '}' }}</code>
+                            <span class="astra-rjsf-source-pastille" [attr.data-source]="n.source">{{ label(n.source) }}</span>
+                            <small>{{ 'libelle.astra.rjsf-sources.nom-regle' | texte }}</small>
                           </li>
                         }
                       </ul>

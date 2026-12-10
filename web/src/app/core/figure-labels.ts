@@ -2,6 +2,7 @@ import { Injectable, Pipe, PipeTransform, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { NOMS_D_ORIGINE } from './noms-des-chiffres';
+import { appliquerNoms } from './rjsf-texte/textes';
 
 /**
  * Nom affiché de chaque chiffre du moteur (registre des chiffres clés). Valeurs d'origine, identiques à celles du
@@ -40,6 +41,11 @@ export class FigureLabels {
   private readonly labels = signal<Record<string, string>>(LIBELLES_CHIFFRES);
   private loading: Promise<void> | null = null;
 
+  constructor() {
+    // RJSF TM : les trous {nom:…} des textes lisent les mêmes noms que le pipe `chiffre`.
+    appliquerNoms(LIBELLES_CHIFFRES);
+  }
+
   /**
    * Nom affiché du chiffre : métrique du moteur (`bpm.revenus`), calcul du serveur (`budget.prevu`) ou champ du
    * dictionnaire (`champ.paidCents`) ; la clé technique si le chiffre est inconnu.
@@ -60,7 +66,10 @@ export class FigureLabels {
     if (!this.loading) {
       this.loading = this.http
         ? firstValueFrom(this.http.get<Record<string, string>>('/api/reglages/noms-des-chiffres'))
-            .then((l) => this.labels.set({ ...LIBELLES_CHIFFRES, ...l }))
+            .then((l) => {
+              this.labels.set({ ...LIBELLES_CHIFFRES, ...l });
+              appliquerNoms({ ...LIBELLES_CHIFFRES, ...l });
+            })
             .catch(() => undefined)
         : Promise.resolve();
     }

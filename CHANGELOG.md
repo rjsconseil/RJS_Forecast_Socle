@@ -11,6 +11,12 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - **Objectif** : la carte de départ s'intitule « Point de départ du cycle <ID_CYCLE> » (texte `libelle.astra.astra-goal.point-de-depart-du-cycle`, terme `TS_Cycle`). La projection part du chiffre `bpm.patrimoineConstitue` du cycle qui suit le dernier cycle clos, au lieu d'un calcul à part. Elle renvoie `startIdCycle`. La phrase sous la carte est une phrase entière à trous.
 - Tableau de bord par défaut : la section Patrimoine montre les deux chiffres. Météo et catalogue des calculs : « Patrimoine disponible » devient « Patrimoine à date ».
 
+## Grand noyau (socle) : RJSF TM, le moteur des phrases branché sur les réglages — 10 décembre 2026
+
+- Suite de la demande de Roosevelt (RJSF TM s'appuie sur tous les réglages qui définissent le contenu). Trois nouveaux trous dans les phrases, réglés ailleurs dans Réglages : **format** `{reste|montant}` (Formats et listes : montant, montant-carte, euros, pourcentage, nombre, date, heure), **nom** `{nom:champ.paidCents}` / `{Nom:…}` (le nom réglé d'un calcul, d'un champ ou d'une saisie dans Calculs) et **liste** `{liste:recurrences.cadence|cadence}` (le libellé réglé d'une valeur de liste).
+- Le moteur reste pur (`composer(…, outils)`) : le site et le serveur lui passent leurs formats, noms et libellés en vigueur ; changer un réglage change la phrase. Un texte réglé ne peut demander qu'un format, une liste ou un nom connus. Les noms des saisies (`saisie.<champ>`) sont servis avec les noms des chiffres.
+- Sources du contenu reconnaît ces trous (format, liste, noms) ; la page RJSF TM les décrit. Premier emploi : les 3 messages de santé du solde passent la valeur brute et demandent `{…|montant}`.
+
 ## Grand noyau (socle) : identifiant des cycles ID_CYCLE — 10 décembre 2026
 
 - Règle de Roosevelt (modèle budget et patrimoine). Chaque cycle ouvert reçoit **une fois** un identifiant `MMMAA_NNNNN` : le mois où il commence (JAN, FEV, MAR, AVR, MAI, JUN, JUL, AOU, SEP, OCT, NOV, DEC), l'année sur deux chiffres, puis son rang depuis le premier cycle de l'utilisateur sur cinq chiffres (NOV26_00001, DEC26_00002, JAN27_00003). Le format est défini une seule fois dans le middleware Cycle (`cycleIdOf`, api/src/modules/cycle/periods.mjs).

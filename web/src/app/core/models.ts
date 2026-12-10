@@ -621,12 +621,14 @@ export interface ValeurDuTexte {
   nom: string;
   sources: SourceDuContenu[];
   formats: string[];
+  /** La liste système d'un trou {liste:clé|valeur}. */
+  liste?: string;
   appels: { nom: string; expression: string; source: SourceDuContenu; formats: string[]; detail: string; champ?: string; cote: 'site' | 'serveur'; fichier: string; ligne: number; composant: string | null }[];
 }
 /** Les sources du contenu (GET /api/admin/reglages/sources). */
 export interface SourcesDuContenu {
   sources: { cle: SourceDuContenu; label: string; reglage: string; lead: string; textes: number }[];
-  textes: { cle: string; famille: string; termes: string[]; accords: number; valeurs: ValeurDuTexte[]; sources: SourceDuContenu[]; pages: string[] }[];
+  textes: { cle: string; famille: string; termes: string[]; accords: number; valeurs: ValeurDuTexte[]; noms?: { cle: string; source: SourceDuContenu }[]; sources: SourceDuContenu[]; pages: string[] }[];
   totaux: { textes: number; statiques: number; avecValeurs: number; valeursSansAppel: number };
 }
 /** Un réglage lu avec sa révision (pour l'écrire sans écraser un changement concurrent). */
