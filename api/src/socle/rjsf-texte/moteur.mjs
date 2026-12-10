@@ -5,9 +5,13 @@
 //
 // Une phrase du catalogue (textes-du-site.json) peut porter trois sortes de trous :
 //   {montant}                       une VALEUR donnée par le code (montant déjà formaté, date, nom…)
-//   {terme:poste}                   un TERME du dictionnaire du socle (Réglages › Vocabulaire), par sa clé stable,
-//                                   en minuscule ; {Terme:poste} l'écrit avec une majuscule initiale ;
-//   {terme:poste|forme}             forme : singulier, pluriel, le, les, un, des, de, du, au, ou #valeur (accord au nombre)
+//   {terme:TS_Poste}                un TERME STANDARD du dictionnaire du socle (Réglages › Vocabulaire), par sa CLÉ
+//                                   GÉNÉRIQUE : préfixe TS_ (terme standard) + le mot d'origine sans accent ni espace.
+//                                   La clé est figée ; sa VALEUR (le mot affiché) se règle. En minuscule ;
+//                                   {Terme:TS_Poste} l'écrit avec une majuscule initiale ;
+//   {terme:TS_Poste|forme}          forme : singulier, pluriel, le, les, un, des, de, du, au, ou #valeur (accord au nombre)
+// Un mot écrit en clair dans une phrase est de la LANGUE COURANTE : le moteur ne le touche jamais, même s'il s'écrit
+// comme un terme standard. Seul un trou {terme:TS_…} suit le dictionnaire.
 //   {accord:nombre|singulier|pluriel}  l'accord au nombre : « 1 plafond dépassé », « 3 plafonds dépassés »
 // La casse se lit dans le trou : {terme:…} en minuscule (un sigle garde ses majuscules), {Terme:…} avec une majuscule
 // initiale, article compris (« L’échéance »). Les articles suivent le genre du terme
@@ -20,7 +24,7 @@ export const FORMES_DE_TERME = Object.freeze(['singulier', 'pluriel', 'le', 'les
 /** Réglages du moteur d'origine (Réglages › RJSF Texte Management). */
 export const REGLAGES_DU_MOTEUR_ORIGINE = Object.freeze({ accordZero: 'singulier' });
 
-const TROU = /\{(?:([Tt]erme):([a-z][a-z0-9-]*)(?:\|([#A-Za-z]+))?|(accord):([A-Za-z]+)\|([^|{}]*)\|([^|{}]*)|([A-Za-z]+))\}/g;
+const TROU = /\{(?:([Tt]erme):([A-Za-z][A-Za-z0-9_-]*)(?:\|([#A-Za-z]+))?|(accord):([A-Za-z]+)\|([^|{}]*)\|([^|{}]*)|([A-Za-z]+))\}/g;
 const VOYELLE = /^[aeiouyhàâäéèêëîïôöùûüœæ]/i;
 const PREPOSITION = /^(de|du|des|d’|d'|à|au|aux|en|sur|pour)$/i;
 const APOSTROPHE = '’';
@@ -136,3 +140,31 @@ export function trousDe(texte) {
 
 /** Clé stable d'un mot du dictionnaire, tirée de son nom (« Jour d’ancrage » → « jour-d-ancrage »). */
 export const cleDeMot = (mot) => String(mot).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'mot';
+
+/** Préfixe des clés génériques des termes standard. */
+export const PREFIXE_TERME_STANDARD = 'TS_';
+
+/** Forme d'une clé générique : TS_ puis des lettres et chiffres sans accent (« TS_Cycle », « TS_JourDAncrage »). */
+export const CLE_GENERIQUE = /^TS_[A-Z][A-Za-z0-9]{0,58}$/;
+
+/** Clé générique d'un mot, tirée de son nom au départ (« Jour d’ancrage » → « TS_JourDAncrage »). */
+export function cleGenerique(mot) {
+  const parties = String(mot).normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^A-Za-z0-9]+/).filter(Boolean);
+  return PREFIXE_TERME_STANDARD + (parties.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join('') || 'Mot');
+}
+
+/** La clé en vigueur d'une clé lue, en suivant les clés renommées (ancienne → nouvelle, version après version). */
+export function cleEnVigueur(cle, renommees = {}) {
+  let c = cle;
+  for (let i = 0; i < 20 && Object.hasOwn(renommees, c); i += 1) c = renommees[c];
+  return c;
+}
+
+/** Une phrase dont les trous de terme portent les clés en vigueur (un texte réglé avant un renommage de clé). */
+export function migrerTrous(texte, renommees = {}) {
+  return String(texte).replace(/\{([Tt]erme):([A-Za-z][A-Za-z0-9_-]*)/g, (brut, t, cle) => {
+    const c = cleEnVigueur(cle, renommees);
+    return c === cle ? brut : `{${t}:${c}`;
+  });
+}
+

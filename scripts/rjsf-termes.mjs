@@ -1,10 +1,16 @@
 #!/usr/bin/env node
-// RJSF Texte Management — les mots du dictionnaire du socle écrits en trous {terme:…} dans tout le catalogue.
+// RJSF Texte Management — les termes standard dans le catalogue : le texte se gère selon sa SOURCE.
 //
-//   npm run rjsf:termes                 remplace, dans textes-du-site.json, chaque mot du dictionnaire écrit en clair par
-//                                       son trou (article compris : « le poste » → {terme:poste|le}) et met à jour la liste
-//                                       des ambiguïtés (ambiguites.json), montrée dans Réglages › RJSF Texte Management › Débug.
-//   npm run rjsf:termes -- --verifier   échoue si un texte du catalogue écrit encore un mot du dictionnaire en clair (CI).
+// Un mot standard voulu comme tel s'écrit par sa clé générique ({terme:TS_Poste}) et suit le dictionnaire. Un mot écrit en
+// clair est de la LANGUE COURANTE : il n'est jamais remplacé, même s'il s'écrit comme un terme standard. Qui écrit un texte
+// (Roosevelt, ou Claude qui code) choisit : terme standard quand le mot a le sens que RJS_Forecast lui donne, langue
+// courante sinon (« à part », « le poste de travail »…). Ce script n'impose rien : il aide à choisir.
+//
+//   npm run rjsf:termes                          liste les textes qui écrivent en clair un mot du dictionnaire (à relire)
+//   npm run rjsf:termes -- --convertir=a.b,c.d   met en trous les mots standard de ces textes (article compris :
+//                                                « le poste » → {terme:TS_Poste|le}) et note les ambiguïtés (Débug)
+//   npm run rjsf:termes -- --verifier            échoue si un trou de terme du catalogue n'est pas une clé générique du
+//                                                dictionnaire (CI) ; les mots en clair sont comptés, pas refusés
 //
 // Un remplacement est toujours fait. Il est noté ambigu quand l'affichage avec le dictionnaire d'origine n'est plus
 // exactement le texte d'avant (majuscule au milieu d'une phrase, article d'un autre genre, apostrophe droite…) ou quand
@@ -13,7 +19,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { composer, plurielDe } from '../api/src/socle/rjsf-texte/moteur.mjs';
+import { composer, plurielDe, trousDe } from '../api/src/socle/rjsf-texte/moteur.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const DOSSIER = join(ICI, '..', 'api', 'src', 'socle', 'rjsf-texte');
@@ -23,15 +29,15 @@ const AMBIGUITES = join(DOSSIER, 'ambiguites.json');
 
 /** Mots qui ont aussi un sens courant hors du socle : chaque emploi est à relire. */
 export const MOTS_A_PLUSIEURS_SENS = Object.freeze({
-  accord: 'aussi « être d’accord », accord grammatical',
-  cap: 'aussi une direction, un seuil franchi',
-  entree: 'aussi l’entrée d’un menu, d’une liste ou d’un champ',
-  indispensable: 'aussi l’adjectif courant « nécessaire »',
-  part: 'aussi « une partie de », « à part », « de part et d’autre »',
-  periode: 'aussi une durée quelconque',
-  poste: 'aussi un poste de travail, le courrier',
-  preleve: 'aussi le participe « prélevé sur un compte »',
-  resultat: 'aussi le résultat d’une recherche ou d’un calcul',
+  TS_Accord: 'aussi « être d’accord », accord grammatical',
+  TS_Cap: 'aussi une direction, un seuil franchi',
+  TS_Entree: 'aussi l’entrée d’un menu, d’une liste ou d’un champ',
+  TS_Indispensable: 'aussi l’adjectif courant « nécessaire »',
+  TS_Part: 'aussi « une partie de », « à part », « de part et d’autre »',
+  TS_Periode: 'aussi une durée quelconque',
+  TS_Poste: 'aussi un poste de travail, le courrier',
+  TS_Preleve: 'aussi le participe « prélevé sur un compte »',
+  TS_Resultat: 'aussi le résultat d’une recherche ou d’un calcul',
 });
 
 const ARTICLES = [
@@ -98,17 +104,27 @@ export function remplacerTermes(texte, { formes, motif }) {
   return { texte: sortie, employes, articlesEnClair };
 }
 
+/** Les trous de terme d'un texte qui ne nomment pas une clé générique du dictionnaire. */
+export function termesInconnus(texte, cles) {
+  return [...trousDe(texte).termes].filter((c) => !cles.has(c));
+}
+
 function principal() {
   const verifier = process.argv.includes('--verifier');
+  const aConvertir = new Set((process.argv.find((a) => a.startsWith('--convertir='))?.slice('--convertir='.length) ?? '').split(',').filter(Boolean));
   const catalogue = JSON.parse(readFileSync(CATALOGUE, 'utf8'));
   const { mots } = JSON.parse(readFileSync(DICTIONNAIRE, 'utf8'));
   const dico = formesDuDictionnaire(mots);
+  const cles = new Set(mots.map((m) => m.cle));
   const enClair = [];
+  const inconnus = [];
   const ambiguites = [];
   for (const t of catalogue.textes) {
+    for (const c of termesInconnus(t.texte, cles)) inconnus.push(`${t.cle} : {terme:${c}}`);
     const { texte, employes, articlesEnClair } = remplacerTermes(t.texte, dico);
     if (texte === t.texte) continue;
     enClair.push(t.cle);
+    if (!aConvertir.has(t.cle)) continue;
     // L'apostrophe droite devient typographique (’) : ce n'est pas une ambiguïté.
     const droite = (x) => x.replace(/’/g, '\'');
     const avant = droite(composer(t.texte, {}, dico.termes));
@@ -123,14 +139,21 @@ function principal() {
     t.texte = texte;
   }
   if (verifier) {
-    if (enClair.length) {
-      console.error(`✗ ${enClair.length} texte(s) écrivent un mot du dictionnaire en clair (npm run rjsf:termes) :\n  ${enClair.slice(0, 20).join('\n  ')}`);
+    if (inconnus.length) {
+      console.error(`✗ ${inconnus.length} trou(s) de terme ne nomment pas une clé générique du dictionnaire (TS_…) :\n  ${inconnus.slice(0, 20).join('\n  ')}`);
       process.exit(1);
     }
-    console.log('✓ Les mots du dictionnaire du socle sont tous écrits en trous {terme:…}.');
+    console.log(`✓ Chaque trou de terme nomme une clé générique du dictionnaire. ${enClair.length} texte(s) écrivent aussi un de ses mots en clair : langue courante, jamais remplacée.`);
     return;
   }
-  if (!enClair.length) { console.log('Rien à remplacer.'); return; }
+  if (!aConvertir.size) {
+    console.log(`${enClair.length} texte(s) écrivent un mot du dictionnaire en clair (langue courante tant qu'on ne les convertit pas) :\n  ${enClair.join('\n  ')}`);
+    console.log('Pour en faire des termes standard : npm run rjsf:termes -- --convertir=<clé du texte>[,<clé>…]');
+    return;
+  }
+  const inconnues = [...aConvertir].filter((c) => !catalogue.textes.some((t) => t.cle === c));
+  if (inconnues.length) { console.error(`✗ Textes inconnus : ${inconnues.join(', ')}`); process.exit(1); }
+  if (!ambiguites.length && !enClair.some((c) => aConvertir.has(c))) { console.log('Rien à convertir.'); return; }
   writeFileSync(CATALOGUE, `${JSON.stringify(catalogue, null, 2)}\n`);
   // Les ambiguïtés déjà relevées restent ; les nouvelles s'ajoutent (une par texte, terme et raison).
   const anciennes = (() => { try { return JSON.parse(readFileSync(AMBIGUITES, 'utf8')).ambiguites; } catch { return []; } })();
@@ -141,7 +164,7 @@ function principal() {
     $commentaire: 'Ambiguïtés relevées par npm run rjsf:termes, montrées dans Réglages › RJSF Texte Management › Débug. « affichage » : le texte s’affiche autrement qu’avant avec le dictionnaire d’origine ; « sens » : le mot a aussi un sens courant hors du socle ; « genre » : un mot écrit à côté du terme (article, « sa », « cette »…) ne suivra pas son genre s’il est renommé. À relire ; le terme se règle dans Réglages › Vocabulaire, le texte dans Textes de l’interface.',
     ambiguites: [...toutes.values()].filter((a) => existantes.has(a.cle)).sort((a, b) => a.raison.localeCompare(b.raison) || a.cle.localeCompare(b.cle)),
   }, null, 2)}\n`);
-  console.log(`${enClair.length} textes mis en trous {terme:…} ; ${ambiguites.length} ambiguïtés notées.`);
+  console.log(`${enClair.filter((c) => aConvertir.has(c)).length} texte(s) mis en trous {terme:TS_…} ; ${ambiguites.length} ambiguïté(s) notée(s).`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) principal();

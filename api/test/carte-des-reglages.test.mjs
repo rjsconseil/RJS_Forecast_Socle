@@ -36,7 +36,7 @@ test('carte : les réglages employés par une page, et les pages de chaque régl
   assert.ok(bilans.reglages.seuils.includes('seuil.epargne.atteinte'), 'Bilans juge l’épargne avec le seuil réglé');
   assert.ok(bilans.reglages.formats.includes('format.pourcentage.decimales'));
   assert.ok(bilans.reglages.textes.length > 10);
-  assert.ok(bilans.reglages.termes.includes('cycle'), 'les termes du dictionnaire viennent des textes de la page');
+  assert.ok(bilans.reglages.termes.includes('TS_Cycle'), 'les termes du dictionnaire viennent des textes de la page');
   // Sens inverse : la carte dit où agit le réglage.
   assert.ok(carte.reglages.seuils['seuil.epargne.atteinte'].includes('/bpm-astra/bilans'));
   for (const [fam, map] of Object.entries(carte.reglages)) {

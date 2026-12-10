@@ -10,14 +10,17 @@ import { composer, REGLAGES_DU_MOTEUR_ORIGINE, type ReglagesDuMoteur, type Terme
  * fois par une clé dans api/src/socle/rjsf-texte/textes-du-site.json (lu aussi par le serveur), et réglables par un administrateur.
  * Les textes en vigueur, le dictionnaire du socle et les réglages du moteur sont lus au démarrage (GET /api/reglages/textes) ;
  * sans réponse, ceux d'origine s'appliquent. Un texte est une phrase à trous composée par le moteur commun au serveur
- * (api/src/socle/rjsf-texte/moteur.mjs) : valeurs `{nom}`, termes du dictionnaire `{terme:poste|le}`, accords
+ * (api/src/socle/rjsf-texte/moteur.mjs) : valeurs `{nom}`, termes standard du dictionnaire `{terme:TS_Poste|le}`, accords
  * `{accord:nombre|singulier|pluriel}`.
  */
 export const TEXTES_D_ORIGINE: Readonly<Record<string, string>> = Object.freeze(
   Object.fromEntries(catalogue.textes.map((x) => [x.cle, x.texte])),
 );
 
-/** Le dictionnaire du socle d'origine : clé stable → { mot, genre, pluriel }. */
+/** Anciennes clés des termes (ancienne → nouvelle), après un renommage de clé générique (version majeure). */
+export const CLES_RENOMMEES: Readonly<Record<string, string>> = Object.freeze({ ...((dictionnaire as { clesRenommees?: Record<string, string> }).clesRenommees ?? {}) });
+
+/** Le dictionnaire du socle d'origine : clé générique (TS_…) → { mot, genre, pluriel }. */
 export const DICTIONNAIRE_D_ORIGINE: Termes = Object.freeze(
   Object.fromEntries(
     (dictionnaire.mots as { cle: string; mot: string; genre?: string; pluriel?: string }[]).map((m) => [

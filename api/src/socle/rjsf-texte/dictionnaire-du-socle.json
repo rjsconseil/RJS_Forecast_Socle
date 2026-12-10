@@ -1,5 +1,5 @@
 {
-  "$commentaire": "Dictionnaire du socle d’origine (RJSF Texte Management) : les mots qui ont dans le site le sens que RJS_Forecast leur donne. Chaque mot a une clé stable (employée par les phrases à trous : {terme:poste}), un genre (m/f) pour les articles et un pluriel facultatif (sinon règle générale). Réglable dans Réglages › Vocabulaire (paramètre vocabulaire.mots). Lu par le serveur (vocabulaire.mjs) et par le site (core/rjsf-texte). Dictionnaire transverse : les dictionnaires par section viendront après sa stabilisation.",
+  "$commentaire": "Dictionnaire du socle d’origine (RJSF Texte Management) : les TERMES STANDARD, les mots qui ont dans le site le sens que RJS_Forecast leur donne. Chaque terme a une CLÉ GÉNÉRIQUE figée, préfixée TS_ (terme standard) et tirée au départ du mot lui-même (TS_Cycle vaut « Cycle ») : les phrases à trous l’emploient ({terme:TS_Poste}). Sa VALEUR, le mot affiché, se règle dans Réglages › Vocabulaire (paramètre vocabulaire.mots) : TS_Cycle peut valoir « Révolution » sans toucher aux phrases. Un mot écrit en clair dans une phrase est de la langue courante et ne suit jamais le dictionnaire. La clé elle-même ne change qu’à une version majeure (npm run rjsf:renommer-cle) ; clesRenommees garde les anciennes clés (ancienne → nouvelle) pour les réglages déjà enregistrés. Chaque terme a aussi un genre (m/f) pour les articles et un pluriel facultatif. Lu par le serveur (vocabulaire.mjs) et par le site (core/rjsf-texte).",
   "familles": [
     "Le projet de vie et ses cycles",
     "Les dépenses et les postes",
@@ -9,7 +9,7 @@
   ],
   "mots": [
     {
-      "cle": "projet-de-vie",
+      "cle": "TS_ProjetDeVie",
       "mot": "Projet de vie",
       "famille": "Le projet de vie et ses cycles",
       "genre": "m",
@@ -17,7 +17,7 @@
       "refuses": []
     },
     {
-      "cle": "cycle",
+      "cle": "TS_Cycle",
       "mot": "Cycle",
       "famille": "Le projet de vie et ses cycles",
       "genre": "m",
@@ -25,7 +25,7 @@
       "refuses": []
     },
     {
-      "cle": "periode",
+      "cle": "TS_Periode",
       "mot": "Période",
       "famille": "Le projet de vie et ses cycles",
       "genre": "f",
@@ -33,7 +33,7 @@
       "refuses": []
     },
     {
-      "cle": "jour-d-ancrage",
+      "cle": "TS_JourDAncrage",
       "mot": "Jour d’ancrage",
       "famille": "Le projet de vie et ses cycles",
       "genre": "m",
@@ -41,7 +41,7 @@
       "refuses": []
     },
     {
-      "cle": "echeance",
+      "cle": "TS_Echeance",
       "mot": "Échéance",
       "famille": "Le projet de vie et ses cycles",
       "genre": "f",
@@ -49,7 +49,7 @@
       "refuses": []
     },
     {
-      "cle": "cloture",
+      "cle": "TS_Cloture",
       "mot": "Clôture",
       "famille": "Le projet de vie et ses cycles",
       "genre": "f",
@@ -57,7 +57,7 @@
       "refuses": []
     },
     {
-      "cle": "resultat",
+      "cle": "TS_Resultat",
       "mot": "Résultat",
       "famille": "Le projet de vie et ses cycles",
       "genre": "m",
@@ -65,7 +65,7 @@
       "refuses": []
     },
     {
-      "cle": "bilan",
+      "cle": "TS_Bilan",
       "mot": "Bilan",
       "famille": "Le projet de vie et ses cycles",
       "genre": "m",
@@ -73,7 +73,7 @@
       "refuses": []
     },
     {
-      "cle": "epargne-visee",
+      "cle": "TS_EpargneVisee",
       "mot": "Épargne visée",
       "famille": "Le projet de vie et ses cycles",
       "genre": "f",
@@ -81,7 +81,7 @@
       "refuses": []
     },
     {
-      "cle": "meteo",
+      "cle": "TS_Meteo",
       "mot": "Météo",
       "famille": "Le projet de vie et ses cycles",
       "genre": "f",
@@ -89,7 +89,7 @@
       "refuses": []
     },
     {
-      "cle": "entree",
+      "cle": "TS_Entree",
       "mot": "Entrée",
       "famille": "Les dépenses et les postes",
       "genre": "f",
@@ -97,7 +97,7 @@
       "refuses": []
     },
     {
-      "cle": "depense",
+      "cle": "TS_Depense",
       "mot": "Dépense",
       "famille": "Les dépenses et les postes",
       "genre": "f",
@@ -105,7 +105,7 @@
       "refuses": []
     },
     {
-      "cle": "poste",
+      "cle": "TS_Poste",
       "mot": "Poste",
       "famille": "Les dépenses et les postes",
       "genre": "m",
@@ -115,7 +115,7 @@
       ]
     },
     {
-      "cle": "plafond",
+      "cle": "TS_Plafond",
       "mot": "Plafond",
       "famille": "Les dépenses et les postes",
       "genre": "m",
@@ -123,7 +123,7 @@
       "refuses": []
     },
     {
-      "cle": "indispensable",
+      "cle": "TS_Indispensable",
       "mot": "Indispensable",
       "famille": "Les dépenses et les postes",
       "genre": "m",
@@ -131,7 +131,7 @@
       "refuses": []
     },
     {
-      "cle": "patrimoine",
+      "cle": "TS_Patrimoine",
       "mot": "Patrimoine",
       "famille": "Le patrimoine",
       "genre": "m",
@@ -139,7 +139,7 @@
       "refuses": []
     },
     {
-      "cle": "point-de-depart",
+      "cle": "TS_PointDeDepart",
       "mot": "Point de départ",
       "famille": "Le patrimoine",
       "genre": "m",
@@ -147,7 +147,7 @@
       "refuses": []
     },
     {
-      "cle": "cap",
+      "cle": "TS_Cap",
       "mot": "Cap",
       "famille": "Le patrimoine",
       "genre": "m",
@@ -155,7 +155,7 @@
       "refuses": []
     },
     {
-      "cle": "objectif-date",
+      "cle": "TS_ObjectifDate",
       "mot": "Objectif daté",
       "famille": "Le patrimoine",
       "genre": "m",
@@ -163,7 +163,7 @@
       "refuses": []
     },
     {
-      "cle": "preleve",
+      "cle": "TS_Preleve",
       "mot": "Prélevé",
       "famille": "Le patrimoine",
       "genre": "m",
@@ -171,7 +171,7 @@
       "refuses": []
     },
     {
-      "cle": "projet-de-la-vie",
+      "cle": "TS_ProjetDeLaVie",
       "mot": "Projet de la vie",
       "famille": "Les projets de la vie",
       "genre": "m",
@@ -179,7 +179,7 @@
       "refuses": []
     },
     {
-      "cle": "enveloppe",
+      "cle": "TS_Enveloppe",
       "mot": "Enveloppe",
       "famille": "Les projets de la vie",
       "genre": "f",
@@ -187,7 +187,7 @@
       "refuses": []
     },
     {
-      "cle": "tache",
+      "cle": "TS_Tache",
       "mot": "Tâche",
       "famille": "Les projets de la vie",
       "genre": "f",
@@ -195,7 +195,7 @@
       "refuses": []
     },
     {
-      "cle": "part",
+      "cle": "TS_Part",
       "mot": "Part",
       "famille": "Les projets de la vie",
       "genre": "f",
@@ -203,7 +203,7 @@
       "refuses": []
     },
     {
-      "cle": "accord",
+      "cle": "TS_Accord",
       "mot": "Accord",
       "famille": "Les projets de la vie",
       "genre": "m",
@@ -211,7 +211,7 @@
       "refuses": []
     },
     {
-      "cle": "depassement",
+      "cle": "TS_Depassement",
       "mot": "Dépassement",
       "famille": "Les projets de la vie",
       "genre": "m",
@@ -219,7 +219,7 @@
       "refuses": []
     },
     {
-      "cle": "grand-noyau",
+      "cle": "TS_GrandNoyau",
       "mot": "Grand noyau",
       "famille": "Le site",
       "genre": "m",
@@ -227,7 +227,7 @@
       "refuses": []
     },
     {
-      "cle": "application-autonome",
+      "cle": "TS_ApplicationAutonome",
       "mot": "Application autonome",
       "famille": "Le site",
       "genre": "f",
@@ -235,12 +235,43 @@
       "refuses": []
     },
     {
-      "cle": "calcul-de-base",
+      "cle": "TS_CalculDeBase",
       "mot": "Calcul de base",
       "famille": "Le site",
       "genre": "m",
       "definition": "Un calcul nommé du registre, utilisé à l’identique partout où le site affiche ce chiffre.",
       "refuses": []
     }
-  ]
+  ],
+  "clesRenommees": {
+    "projet-de-vie": "TS_ProjetDeVie",
+    "cycle": "TS_Cycle",
+    "periode": "TS_Periode",
+    "jour-d-ancrage": "TS_JourDAncrage",
+    "echeance": "TS_Echeance",
+    "cloture": "TS_Cloture",
+    "resultat": "TS_Resultat",
+    "bilan": "TS_Bilan",
+    "epargne-visee": "TS_EpargneVisee",
+    "meteo": "TS_Meteo",
+    "entree": "TS_Entree",
+    "depense": "TS_Depense",
+    "poste": "TS_Poste",
+    "plafond": "TS_Plafond",
+    "indispensable": "TS_Indispensable",
+    "patrimoine": "TS_Patrimoine",
+    "point-de-depart": "TS_PointDeDepart",
+    "cap": "TS_Cap",
+    "objectif-date": "TS_ObjectifDate",
+    "preleve": "TS_Preleve",
+    "projet-de-la-vie": "TS_ProjetDeLaVie",
+    "enveloppe": "TS_Enveloppe",
+    "tache": "TS_Tache",
+    "part": "TS_Part",
+    "accord": "TS_Accord",
+    "depassement": "TS_Depassement",
+    "grand-noyau": "TS_GrandNoyau",
+    "application-autonome": "TS_ApplicationAutonome",
+    "calcul-de-base": "TS_CalculDeBase"
+  }
 }

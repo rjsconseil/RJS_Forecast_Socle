@@ -6,7 +6,7 @@
 // par `npm run vocabulaire`.
 import { readFileSync } from 'node:fs';
 import { fail } from './errors.mjs';
-import { cleDeMot } from './rjsf-texte/moteur.mjs';
+import { CLE_GENERIQUE, cleDeMot, cleEnVigueur, cleGenerique } from './rjsf-texte/moteur.mjs';
 
 export const MOTS_PARAMETER = 'vocabulaire.mots';
 export const VERBES_PARAMETER = 'vocabulaire.verbes';
@@ -19,8 +19,11 @@ const DICTIONNAIRE = JSON.parse(readFileSync(new URL('./rjsf-texte/dictionnaire-
 /** Familles des mots, dans l'ordre de la page (colonne de gauche). */
 export const FAMILLES_DE_MOTS = DICTIONNAIRE.familles;
 
-/** Mots d'origine : chacun a une clé stable (`cle`, employée par les phrases à trous `{terme:poste}`), un genre (m/f)
- * et un pluriel facultatif : le mot peut être renommé sans casser les phrases. */
+/** Mots d'origine : chacun a une clé générique figée (`cle`, TS_…, employée par les phrases à trous `{terme:TS_Poste}`),
+ * un genre (m/f) et un pluriel facultatif : la valeur (le mot) peut changer sans casser les phrases. */
+/** Anciennes clés des termes (ancienne → nouvelle) : un réglage enregistré avant un renommage de clé la suit. */
+export const CLES_RENOMMEES = Object.freeze({ ...(DICTIONNAIRE.clesRenommees ?? {}) });
+
 export const MOTS_ORIGINE = DICTIONNAIRE.mots.map(({ cle, mot, famille, definition, refuses, genre, pluriel }) => ({ cle, mot, famille, definition, refuses: refuses ?? [], genre, ...(pluriel ? { pluriel } : {}) }));
 
 const verbe = (verbeLu, sens, ecartes = []) => ({ verbe: verbeLu, sens, ecartes });
@@ -48,19 +51,28 @@ const texte = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.leng
 const textes = (v, max) => Array.isArray(v) && v.length <= 20 && v.every((x) => texte(x, max));
 const plie = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
-const CLE = /^[a-z][a-z0-9-]{0,59}$/;
+/** Clé lue dans un réglage : générique (TS_…), ou ancienne clé (réglage antérieur) que la lecture fait suivre. */
+const CLE = /^(?:TS_[A-Z][A-Za-z0-9]{0,58}|[a-z][a-z0-9-]{0,59})$/;
 
-/** Clé stable d'un mot : la sienne, sinon celle du mot d'origine de même nom, sinon tirée de son nom (réglages anciens). */
+/**
+ * Clé générique d'un mot : la sienne (suivie si elle a été renommée), sinon celle du terme d'origine de même nom, sinon
+ * tirée de son nom (réglages antérieurs aux clés génériques).
+ */
 const ORIGINE_PAR_NOM = new Map(MOTS_ORIGINE.map((m) => [cleDeMot(m.mot), m]));
+const ORIGINE_PAR_CLE = new Map(MOTS_ORIGINE.map((m) => [m.cle, m]));
 export function cleDuMot(m) {
-  return m.cle ?? ORIGINE_PAR_NOM.get(cleDeMot(m.mot))?.cle ?? cleDeMot(m.mot);
+  if (m.cle) {
+    const c = cleEnVigueur(m.cle, CLES_RENOMMEES);
+    return CLE_GENERIQUE.test(c) ? c : cleGenerique(m.mot);
+  }
+  return ORIGINE_PAR_NOM.get(cleDeMot(m.mot))?.cle ?? cleGenerique(m.mot);
 }
 
 /** Les mots complétés de leur clé et de leur genre (un réglage antérieur aux phrases à trous n'en avait pas). */
 export function motsComplets(mots) {
   return mots.map((m) => {
     const cle = cleDuMot(m);
-    return { ...m, cle, genre: m.genre ?? ORIGINE_PAR_NOM.get(cle)?.genre ?? 'm' };
+    return { ...m, cle, genre: m.genre ?? ORIGINE_PAR_CLE.get(cle)?.genre ?? 'm' };
   });
 }
 

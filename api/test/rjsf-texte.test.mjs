@@ -3,13 +3,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { camille, makeSocle, rejects } from './helpers.mjs';
-import { composer, ecrireTerme, plurielDe, trousDe, cleDeMot } from '../src/socle/rjsf-texte/moteur.mjs';
+import { composer, ecrireTerme, plurielDe, trousDe, cleDeMot, cleGenerique, cleEnVigueur, migrerTrous } from '../src/socle/rjsf-texte/moteur.mjs';
 import {
   accord, AMBIGUITES, declarerSituation, DICTIONNAIRE_ORIGINE, phrase, situation, SITUATIONS, terme, TEXTES_ORIGINE, validateTextes,
 } from '../src/socle/rjsf-texte/index.mjs';
-import { formesDuDictionnaire, remplacerTermes } from '../../scripts/rjsf-termes.mjs';
+import { formesDuDictionnaire, remplacerTermes, termesInconnus } from '../../scripts/rjsf-termes.mjs';
 import { readFileSync } from 'node:fs';
-import { declarerTermesEmployes, MOTS_ORIGINE, motsComplets, validateMots } from '../src/socle/vocabulaire.mjs';
+import { CLES_RENOMMEES, declarerTermesEmployes, MOTS_ORIGINE, motsComplets, validateMots } from '../src/socle/vocabulaire.mjs';
 
 const T = {
   poste: { mot: 'Poste', genre: 'm' },
@@ -43,7 +43,7 @@ test('moteur : valeurs, termes et leurs formes, accords, majuscule de début de 
   assert.equal(cleDeMot('Jour d’ancrage'), 'jour-d-ancrage');
 });
 
-test('mots du dictionnaire en trous : article, nombre, casse gardée, ambiguïtés de genre ; aucun mot en clair au catalogue', () => {
+test('mots du dictionnaire en trous sur demande : article, nombre, casse gardée, ambiguïtés de genre ; la langue courante reste en clair', () => {
   const mots = Object.entries(T).map(([cle, m]) => ({ cle, ...m }));
   const d = formesDuDictionnaire(mots);
   const r = (x) => remplacerTermes(x, d);
@@ -59,19 +59,27 @@ test('mots du dictionnaire en trous : article, nombre, casse gardée, ambiguït�
   for (const x of ['Le poste et les postes', 'L’échéance du Grand noyau', 'Sans plafond ni échéances']) {
     assert.equal(composer(r(x).texte, {}, T), x);
   }
-  // Tout le catalogue : plus aucun mot du dictionnaire écrit en clair (npm run rjsf:termes -- --verifier).
-  const dico = formesDuDictionnaire(JSON.parse(readFileSync(new URL('../src/socle/rjsf-texte/dictionnaire-du-socle.json', import.meta.url), 'utf8')).mots);
-  const enClair = TEXTES_ORIGINE.filter((t) => remplacerTermes(t.texte, dico).texte !== t.texte).map((t) => t.cle);
-  assert.deepEqual(enClair, [], 'npm run rjsf:termes');
+  // Tout le catalogue : chaque trou de terme nomme une clé générique du dictionnaire (npm run rjsf:termes -- --verifier).
+  const dictionnaire = JSON.parse(readFileSync(new URL('../src/socle/rjsf-texte/dictionnaire-du-socle.json', import.meta.url), 'utf8'));
+  const cles = new Set(dictionnaire.mots.map((m) => m.cle));
+  assert.deepEqual(TEXTES_ORIGINE.flatMap((t) => termesInconnus(t.texte, cles).map((c) => `${t.cle} : ${c}`)), [], 'npm run rjsf:termes -- --verifier');
+  // Un mot écrit en clair est de la langue courante : le moteur ne le remplace jamais, même si le terme standard change.
+  const renomme = { TS_Poste: { mot: 'Rubrique', genre: 'f' } };
+  assert.equal(composer('Le poste de travail, {terme:TS_Poste|le} du budget.', {}, renomme), 'Le poste de travail, la rubrique du budget.');
   assert.ok(AMBIGUITES.length > 0 && AMBIGUITES.every((a) => ['sens', 'genre', 'affichage'].includes(a.raison)));
 });
 
-test('dictionnaire du socle : clés stables, genre, mots anciens complétés, terme employé jamais retiré', () => {
-  assert.equal(DICTIONNAIRE_ORIGINE.poste.mot, 'Poste');
-  assert.equal(DICTIONNAIRE_ORIGINE.echeance.genre, 'f');
+test('dictionnaire du socle : clés génériques TS_, genre, mots anciens complétés, terme employé jamais retiré', () => {
+  assert.equal(DICTIONNAIRE_ORIGINE.TS_Poste.mot, 'Poste');
+  assert.equal(DICTIONNAIRE_ORIGINE.TS_Echeance.genre, 'f');
   assert.equal(new Set(MOTS_ORIGINE.map((m) => m.cle)).size, MOTS_ORIGINE.length);
+  // Chaque terme standard a une clé générique : TS_ + le mot d'origine, sans accent ni espace.
+  for (const m of MOTS_ORIGINE) assert.equal(m.cle, cleGenerique(m.mot), m.mot);
+  assert.equal(terme('TS_Poste', 'le'), 'le poste');
+  assert.equal(terme('TS_EpargneVisee', 'du'), 'de l’épargne visée');
+  // Une ancienne clé (réglage ou code d'avant les clés génériques) suit la clé en vigueur.
   assert.equal(terme('poste', 'le'), 'le poste');
-  assert.equal(terme('epargne-visee', 'du'), 'de l’épargne visée');
+  assert.equal(cleEnVigueur('jour-d-ancrage', CLES_RENOMMEES), 'TS_JourDAncrage');
   assert.throws(() => terme('inconnu'));
   assert.equal(accord(1, 'tâche', 'tâches'), 'tâche');
   assert.equal(accord(4, 'tâche', 'tâches'), 'tâches');
@@ -79,14 +87,19 @@ test('dictionnaire du socle : clés stables, genre, mots anciens complétés, te
   const anciens = MOTS_ORIGINE.map(({ cle, genre, ...m }) => m);
   assert.deepEqual(motsComplets(anciens).map((m) => [m.cle, m.genre]), MOTS_ORIGINE.map((m) => [m.cle, m.genre]));
   validateMots(anciens);
+  // Un réglage enregistré avec les anciennes clés (avant TS_) les voit suivre les clés génériques, valeur réglée gardée.
+  const avecAnciennesCles = MOTS_ORIGINE.map((m) => ({ ...m, cle: Object.keys(CLES_RENOMMEES).find((a) => CLES_RENOMMEES[a] === m.cle) }));
+  assert.equal(avecAnciennesCles.find((m) => m.mot === 'Cycle').cle, 'cycle');
+  validateMots(avecAnciennesCles);
+  assert.deepEqual(motsComplets(avecAnciennesCles.map((m) => (m.cle === 'cycle' ? { ...m, mot: 'Révolution' } : m))).find((m) => m.cle === 'TS_Cycle').mot, 'Révolution');
   // Renommer un mot garde sa clé ; une clé en double ou un genre inconnu sont refusés.
-  validateMots(MOTS_ORIGINE.map((m) => (m.cle === 'poste' ? { ...m, mot: 'Rubrique' } : m)));
+  validateMots(MOTS_ORIGINE.map((m) => (m.cle === 'TS_Poste' ? { ...m, mot: 'Rubrique' } : m)));
   assert.throws(() => validateMots([...MOTS_ORIGINE, { ...MOTS_ORIGINE[0], mot: 'Autre', cle: MOTS_ORIGINE[0].cle }]), /figure deux fois/);
   assert.throws(() => validateMots(MOTS_ORIGINE.map((m, i) => (i === 0 ? { ...m, genre: 'n' } : m))), /genre/);
   // Un terme employé par les phrases d'origine ne peut pas être retiré.
-  declarerTermesEmployes(() => new Set(['poste']));
+  declarerTermesEmployes(() => new Set(['TS_Poste']));
   try {
-    assert.throws(() => validateMots(MOTS_ORIGINE.filter((m) => m.cle !== 'poste')), /renommé, pas retiré/);
+    assert.throws(() => validateMots(MOTS_ORIGINE.filter((m) => m.cle !== 'TS_Poste')), /renommé, pas retiré/);
   } finally {
     declarerTermesEmployes(() => new Set());
   }
@@ -95,9 +108,12 @@ test('dictionnaire du socle : clés stables, genre, mots anciens complétés, te
 test('textes réglés : un terme inconnu ou une forme inconnue sont refusés, un terme connu est admis', () => {
   const origine = () => TEXTES_ORIGINE.map(({ cle, texte }) => ({ cle, texte }));
   const avec = (cle, texte) => origine().map((x) => (x.cle === cle ? { cle, texte } : x));
+  validateTextes(avec('meteo.plafond.sans', 'Dans le cadre de {terme:TS_Plafond|le}.'));
+  // Un texte réglé avec une ancienne clé (avant les clés génériques) reste admis : il suit la clé en vigueur.
   validateTextes(avec('meteo.plafond.sans', 'Dans le cadre de {terme:plafond|le}.'));
+  assert.equal(migrerTrous('{Terme:plafond|le} et {terme:TS_Cycle}', CLES_RENOMMEES), '{Terme:TS_Plafond|le} et {terme:TS_Cycle}');
   assert.throws(() => validateTextes(avec('meteo.plafond.sans', '{terme:licorne}')), /pas dans le dictionnaire/);
-  assert.throws(() => validateTextes(avec('meteo.plafond.sans', '{terme:plafond|xyz}')), /forme « xyz »/);
+  assert.throws(() => validateTextes(avec('meteo.plafond.sans', '{terme:TS_Plafond|xyz}')), /forme « xyz »/);
   assert.throws(() => validateTextes(avec('meteo.plafond.sans', '{accord:n|a|b}')), /\{n\} n’existe pas/);
 });
 
@@ -136,7 +152,7 @@ test('page RJSF Texte Management : chiffres, situations, réglage de l’accord 
   assert.equal(d.debug.length, AMBIGUITES.length);
   assert.ok(d.chiffres.termesEmployes >= 28, 'les mots du dictionnaire sont employés par les phrases');
   assert.ok(d.chiffres.accords >= 90);
-  assert.equal(d.termes.find((t) => t.cle === 'echeance').formes.le, 'l’échéance');
+  assert.equal(d.termes.find((t) => t.cle === 'TS_Echeance').formes.le, 'l’échéance');
   const r = d.reglages[0];
   assert.equal(r.key, 'rjsf.texte.accordZero');
   assert.equal(phrase('message.sante.entrees.retard', { nombre: 0 }), '0 entrée attendue en retard.');
@@ -148,10 +164,24 @@ test('page RJSF Texte Management : chiffres, situations, réglage de l’accord 
 
   // Un mot renommé dans le Vocabulaire change le terme partout, sa clé reste.
   const v = admin.vocabulaire({});
-  const mots = v.mots.map((m) => (m.cle === 'poste' ? { ...m, mot: 'Rubrique', genre: 'f' } : m));
+  const mots = v.mots.map((m) => (m.cle === 'TS_Poste' ? { ...m, mot: 'Rubrique', genre: 'f' } : m));
   await admin.setParameter('vocabulaire.mots', { value: mots, expectedRevision: v.parameters[0].revision });
   admin.rjsfTexte({});
-  assert.equal(terme('poste', 'le'), 'la rubrique');
-  assert.ok(TEXTES_ORIGINE.some((t) => /\{[Tt]erme:poste/.test(t.texte) && /Rubrique|rubrique/.test(phrase(t.cle, {}))), 'un texte qui emploie {terme:poste} écrit « rubrique »');
-  assert.equal(admin.textes({}).termes.poste.mot, 'Rubrique');
+  assert.equal(terme('TS_Poste', 'le'), 'la rubrique');
+  assert.ok(TEXTES_ORIGINE.some((t) => /\{[Tt]erme:TS_Poste/.test(t.texte) && /Rubrique|rubrique/.test(phrase(t.cle, {}))), 'un texte qui emploie {terme:poste} écrit « rubrique »');
+  assert.equal(admin.textes({}).termes.TS_Poste.mot, 'Rubrique');
+});
+
+test('clé générique renommée (version majeure) : dictionnaire, catalogue et anciennes clés suivent', async () => {
+  const { renommer } = await import('../../scripts/rjsf-renommer-cle.mjs');
+  const dictionnaire = { mots: [{ cle: 'TS_Cycle', mot: 'Cycle', genre: 'm' }, { cle: 'TS_Poste', mot: 'Poste', genre: 'm' }], clesRenommees: { cycle: 'TS_Cycle' } };
+  const catalogue = { textes: [{ cle: 'a', texte: '{Terme:TS_Cycle|le} et {terme:TS_Poste}' }] };
+  const r = renommer({ dictionnaire, catalogue, ambiguites: { ambiguites: [{ cle: 'a', terme: 'TS_Cycle', raison: 'sens' }] } }, { TS_Cycle: 'TS_Revolution' });
+  assert.deepEqual(r.dictionnaire.mots.map((m) => m.cle), ['TS_Revolution', 'TS_Poste']);
+  assert.deepEqual(r.dictionnaire.clesRenommees, { cycle: 'TS_Revolution', TS_Cycle: 'TS_Revolution' });
+  assert.equal(r.catalogue.textes[0].texte, '{Terme:TS_Revolution|le} et {terme:TS_Poste}');
+  assert.equal(r.ambiguites.ambiguites[0].terme, 'TS_Revolution');
+  assert.throws(() => renommer({ dictionnaire, catalogue, ambiguites: { ambiguites: [] } }, { TS_Cycle: 'revolution' }), /clé générique/);
+  assert.throws(() => renommer({ dictionnaire, catalogue, ambiguites: { ambiguites: [] } }, { TS_Cycle: 'TS_Poste' }), /déjà prise/);
+  assert.equal(cleGenerique('Jour d’ancrage'), 'TS_JourDAncrage');
 });

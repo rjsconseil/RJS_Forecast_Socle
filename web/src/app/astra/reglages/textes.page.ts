@@ -11,7 +11,7 @@ import { CarteDesReglagesService } from '../../core/carte-des-reglages';
 
 export const TEXTES_KEY = 'vocabulaire.textes';
 /** Phrase d'essai proposée à l'ouverture : un accord, un terme accordé et un terme avec son article. */
-export const ESSAI_D_ORIGINE = '{nombre} {terme:poste|#nombre} sans {terme:plafond}. {Terme:echeance|le} suivante attend {terme:accord|un}.';
+export const ESSAI_D_ORIGINE = '{nombre} {terme:TS_Poste|#nombre} sans {terme:TS_Plafond}. {Terme:TS_Echeance|le} suivante attend {terme:TS_Accord|un}.';
 
 const plie = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
@@ -212,7 +212,7 @@ export class ReglagesTextesPage implements OnInit {
   private readonly service = inject(RjsfTexteDonnees);
   private readonly carte = inject(CarteDesReglagesService);
   /** Les trois sortes de trous, écrites telles qu'on les tape dans une phrase. */
-  protected readonly exemples = { valeur: '{montant}', terme: '{terme:poste|le}', accord: '{accord:nombre|plafond dépassé|plafonds dépassés}' };
+  protected readonly exemples = { valeur: '{montant}', terme: '{terme:TS_Poste|le}', accord: '{accord:nombre|plafond dépassé|plafonds dépassés}' };
   protected readonly donnees = computed(() => this.service.donnees());
   protected readonly brouillonTextes = signal<TexteDeLInterface[]>([]);
   protected readonly brouillonReglages = signal<Record<string, unknown>>({});

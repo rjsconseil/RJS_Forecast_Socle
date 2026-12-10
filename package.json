@@ -44,6 +44,7 @@
     "fixtures:web": "node api/scripts/web-fixtures.mjs",
     "seeds:check": "node scripts/seeds-check.mjs",
     "deploy:check": "node scripts/deploy-check.mjs",
+    "rjsf:renommer-cle": "node scripts/rjsf-renommer-cle.mjs",
     "rjsf:termes": "node scripts/rjsf-termes.mjs"
   },
   "engines": {

@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { MotDuSite, VerbeDuSite, Vocabulaire } from '../../core/models';
 import { UtiliseSur } from './utilise-sur';
 import { confierRail } from './reglages-rail';
-import { cleDeMot, TextePipe, TextesDuSiteService } from '../../core/rjsf-texte';
+import { cleGenerique, TextePipe, TextesDuSiteService } from '../../core/rjsf-texte';
 import { reglagesUrl } from '../../platform/reglage-du-site';
 
 export const MOTS_KEY = 'vocabulaire.mots';
@@ -116,7 +116,7 @@ export function verbesFiltres(verbes: VerbeDuSite[], recherche: string) {
             <dd>
               <p>{{ x.m.definition }}</p>
               @if (x.m.refuses.length) { <small class="astra-vocabulaire-refus">{{ 'libelle.astra.vocabulaire.pas' | texte }} @for (r of x.m.refuses; track r) { <s>{{ r }}</s> }</small> }
-              @if (x.m.cle) { <small class="muted astra-vocabulaire-cle"><code>{{ '{terme:' + x.m.cle + '}' }}</code></small> <astra-utilise-sur [cle]="x.m.cle" /> }
+              @if (x.m.cle) { <small class="muted astra-vocabulaire-cle" [title]="'libelle.astra.vocabulaire.cle-generique-aide' | texte">{{ 'libelle.astra.vocabulaire.cle-generique' | texte: { cle: x.m.cle } }}</small> <astra-utilise-sur [cle]="x.m.cle" /> }
               <button type="button" class="astra-vocabulaire-modifier" [attr.aria-label]="'Modifier ' + x.m.mot" (click)="edite.set('m' + x.index)">{{ 'libelle.commun.modifier' | texte }}</button>
             </dd>
           }
@@ -301,10 +301,10 @@ export class ReglagesVocabulairePage implements OnInit {
   protected ajouterMot() {
     const mot = this.nouveauMot().trim();
     if (!mot) return;
-    // Clé stable tirée du nom (phrases à trous `{terme:cle}`), unique dans le dictionnaire.
-    const prises = new Set(this.mots().map((m) => m.cle ?? cleDeMot(m.mot)));
-    let cle = cleDeMot(mot);
-    for (let i = 2; prises.has(cle); i++) cle = `${cleDeMot(mot)}-${i}`;
+    // Clé générique tirée du nom au départ (TS_ + le mot : phrases à trous `{terme:TS_…}`), unique dans le dictionnaire.
+    const prises = new Set(this.mots().map((m) => m.cle ?? cleGenerique(m.mot)));
+    let cle = cleGenerique(mot);
+    for (let i = 2; prises.has(cle); i++) cle = `${cleGenerique(mot)}${i}`;
     this.mots.update((ms) => [...ms, { cle, mot, famille: this.nouvelleFamille(), definition: 'À définir.', refuses: [], genre: 'm' }]);
     this.edite.set('m' + (this.mots().length - 1));
     this.nouveauMot.set('');

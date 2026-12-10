@@ -9,13 +9,13 @@
 //   situation(cle, contexte)      la phrase du premier cas d'une situation déclarée qui s'applique (situations.mjs)
 import { readFileSync } from 'node:fs';
 import { fail } from '../errors.mjs';
-import { MOTS_PARAMETER, MOTS_ORIGINE, declarerTermesEmployes, motsComplets } from '../vocabulaire.mjs';
-import { auSingulier, composer, ecrireTerme, nombreDe, REGLAGES_DU_MOTEUR_ORIGINE, trousDe } from './moteur.mjs';
+import { CLES_RENOMMEES, MOTS_PARAMETER, MOTS_ORIGINE, declarerTermesEmployes, motsComplets } from '../vocabulaire.mjs';
+import { auSingulier, cleEnVigueur, composer, ecrireTerme, nombreDe, REGLAGES_DU_MOTEUR_ORIGINE, trousDe } from './moteur.mjs';
 import { appliquerDictionnaire, dictionnaireEnVigueur, reglagesEnVigueur, synchroniserTextes, TEXTES_ORIGINE, TEXTES_PARAMETER, texteDuSite } from './catalogue.mjs';
 import { situationsDeclarees } from './situations.mjs';
 
 export * from './catalogue.mjs';
-export { composer, ecrireTerme, trousDe, plurielDe, cleDeMot, FORMES_DE_TERME, REGLAGES_DU_MOTEUR_ORIGINE } from './moteur.mjs';
+export { composer, ecrireTerme, trousDe, plurielDe, cleDeMot, cleGenerique, cleEnVigueur, migrerTrous, CLE_GENERIQUE, PREFIXE_TERME_STANDARD, FORMES_DE_TERME, REGLAGES_DU_MOTEUR_ORIGINE } from './moteur.mjs';
 export { SITUATIONS, situationsDeclarees, TONS } from './situations.mjs';
 
 /** Paramètres de RJSF Texte Management (Réglages › RJSF Texte Management). */
@@ -66,9 +66,9 @@ export function reinitialiserRjsfTexte() {
 /** Une phrase du catalogue, composée (alias parlant de texteDuSite). */
 export const phrase = (cle, valeurs = {}) => texteDuSite(cle, valeurs);
 
-/** Un terme du dictionnaire du socle sous une forme (« le », « un », « pluriel », « #nombre »…). Clé inconnue : erreur. */
+/** Un terme standard du dictionnaire du socle, par sa clé générique (TS_…), sous une forme (« le », « un », « pluriel », « #nombre »…). Clé inconnue : erreur. */
 export function terme(cle, forme = 'singulier', valeurs = {}) {
-  const t = dictionnaireEnVigueur()[cle];
+  const t = dictionnaireEnVigueur()[cleEnVigueur(cle, CLES_RENOMMEES)];
   if (!t) throw new Error(`Terme du dictionnaire inconnu : ${cle}`);
   return ecrireTerme(t, forme, valeurs, reglagesEnVigueur());
 }

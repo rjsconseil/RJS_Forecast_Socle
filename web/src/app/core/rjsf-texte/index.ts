@@ -5,18 +5,18 @@
 //
 //   {{ 'cle' | texte }}                       une phrase du catalogue
 //   {{ 'cle' | texte: { nombre: n } }}        la même, ses trous remplis (valeurs, accords, termes accordés)
-//   terme('poste', 'le')                      un terme du dictionnaire du socle sous une forme
+//   terme('TS_Poste', 'le')                   un terme standard du dictionnaire du socle sous une forme
 //   accord(n, 'plafond', 'plafonds')          le singulier ou le pluriel selon le nombre
-import { auSingulier, ecrireTerme, nombreDe } from '../../../../../api/src/socle/rjsf-texte/moteur.mjs';
-import { dictionnaireEnVigueur, reglagesEnVigueur } from './textes';
+import { auSingulier, cleEnVigueur, ecrireTerme, nombreDe } from '../../../../../api/src/socle/rjsf-texte/moteur.mjs';
+import { CLES_RENOMMEES, dictionnaireEnVigueur, reglagesEnVigueur } from './textes';
 
 export * from './textes';
-export { composer, trousDe, ecrireTerme, plurielDe, cleDeMot, FORMES_DE_TERME, REGLAGES_DU_MOTEUR_ORIGINE } from '../../../../../api/src/socle/rjsf-texte/moteur.mjs';
+export { composer, trousDe, ecrireTerme, plurielDe, cleDeMot, cleGenerique, cleEnVigueur, migrerTrous, CLE_GENERIQUE, PREFIXE_TERME_STANDARD, FORMES_DE_TERME, REGLAGES_DU_MOTEUR_ORIGINE } from '../../../../../api/src/socle/rjsf-texte/moteur.mjs';
 export type { ReglagesDuMoteur, TermeDuDictionnaire, Termes, Valeurs } from '../../../../../api/src/socle/rjsf-texte/moteur.mjs';
 
-/** Un terme du dictionnaire du socle sous une forme (« le », « un », « pluriel », « #nombre »…). Clé inconnue : la clé. */
+/** Un terme standard du dictionnaire du socle, par sa clé générique (TS_…), sous une forme (« le », « un », « pluriel », « #nombre »…). Clé inconnue : la clé. */
 export function terme(cle: string, forme = 'singulier', valeurs: Record<string, string | number> = {}): string {
-  const t = dictionnaireEnVigueur()[cle];
+  const t = dictionnaireEnVigueur()[cleEnVigueur(cle, CLES_RENOMMEES)];
   return t ? ecrireTerme(t, forme, valeurs, reglagesEnVigueur()) : cle;
 }
 
