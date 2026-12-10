@@ -6235,6 +6235,16 @@
       "texte": "Ouvrir la page, textes repérés"
     },
     {
+      "cle": "libelle.astra.contenus.sources",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Sources :"
+    },
+    {
+      "cle": "libelle.astra.contenus.voir-les-sources",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Voir les sources"
+    },
+    {
       "cle": "libelle.astra.historique.ouvrir-le-reglage",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Ouvrir ce réglage"
@@ -6758,6 +6768,141 @@
       "cle": "libelle.astra.rjsf-tm.zones-sans-page-detail",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Textes du serveur ou d’écrans hors menu"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.chiffres",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chiffres des sources du contenu"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.textes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Textes"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.au-catalogue",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Au catalogue de RJSF TM"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.statiques",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Statiques"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.sans-trou",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Sans trou, réglables texte par texte"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.avec-valeurs",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Avec des valeurs"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.donnees-du-moment",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Complétés par les données du moment"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.comptes-par-l-ecran",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Comptés par l’écran"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.a-faire-passer-par-le-registre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "À faire passer par le registre des calculs"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.la-chaine",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "La chaîne : source, réglage, texte, page"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.introduction",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Réglages range le contenu selon sa source ; RJSF TM s’appuie sur ce rangement pour écrire chaque texte. Chaque source se règle dans sa page de Réglages : choisis une source pour ne voir que ses textes."
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.n-textes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{nombre} {accord:nombre|texte|textes}"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.regler-dans",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Régler dans « {page} »"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.textes-a-trous",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Textes à trous ({nombre})"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.tableau",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Sources des textes à trous"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.texte",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Texte"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.sources",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Sources"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.valeurs",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Valeurs et leur origine"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.pages",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Pages"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.format",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Format : {formats}"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.appels",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{nombre} {accord:nombre|appel|appels} dans le code"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.tout-afficher",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Tout afficher ({nombre})"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.aucun-texte",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucun texte ne correspond."
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.chargement",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Lecture des sources du contenu…"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.cle-texte-ou-expression",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Clé, texte ou expression"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.source",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Source"
+    },
+    {
+      "cle": "libelle.astra.rjsf-sources.toutes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Toutes les sources"
     },
     {
       "cle": "libelle.astra.vocabulaire.les-textes-se-reglent-dans-rjsf",

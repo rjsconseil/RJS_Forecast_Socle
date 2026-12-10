@@ -8,7 +8,7 @@ export const REGLAGES_URL = '/bpm-astra/reglages';
 export const REGLAGES_LABEL = 'Réglages';
 export const REGLAGES_ROLE = 'Le point de contrôle du site entier : ses calculs, leurs formats, ses listes, ses paramètres et son vocabulaire, réglés une fois pour toutes les pages, et les fonctionnalités transverses qui s’en servent.';
 
-export type PageReglagesSlug = 'ensemble' | 'calculs' | 'calculs-champs' | 'calculs-saisis' | 'calculs-ecrans' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus' | 'rjsf-zones' | 'rjsf-termes' | 'rjsf-generation' | 'rjsf-debug';
+export type PageReglagesSlug = 'ensemble' | 'calculs' | 'calculs-champs' | 'calculs-saisis' | 'calculs-ecrans' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus' | 'rjsf-sources' | 'rjsf-zones' | 'rjsf-termes' | 'rjsf-generation' | 'rjsf-debug';
 
 /**
  * Deux catégories de pages dans la section :
@@ -86,6 +86,8 @@ export const REGLAGES_PAGES: readonly PageReglages[] = [
   { slug: 'droits', label: 'Droits', onglet: 'controle', lead: 'Qui peut voir ou régler chaque famille de réglages. Un administrateur règle tout.', administration: true },
   { slug: 'textes', label: 'RJSF TM', onglet: 'rjsf', famille: 'vocabulaire',
     lead: 'RJSF Texte Management : comment le site écrit ses phrases, phrases à trous complétées par le dictionnaire du socle, accords et situations.' },
+  { slug: 'rjsf-sources', label: 'Sources du contenu', onglet: 'rjsf', famille: 'vocabulaire',
+    lead: 'D’où vient chaque morceau d’un texte : statique, terme standard, valeur saisie, lue en base, calculée ou comptée par l’écran, format et accord, et le réglage qui le pilote.' },
   { slug: 'rjsf-zones', label: 'Textes et zones', onglet: 'rjsf', famille: 'vocabulaire',
     lead: 'Les zones du site où RJSF TM écrit : écrans, aides, météo et messages, leurs textes et les pages où ils s’affichent.' },
   { slug: 'rjsf-termes', label: 'Dictionnaire et termes', onglet: 'rjsf', famille: 'vocabulaire',

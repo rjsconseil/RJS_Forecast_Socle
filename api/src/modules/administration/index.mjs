@@ -10,6 +10,7 @@ import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metri
 import '../../socle/calc/catalogue/index.mjs';
 import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../socle/calc/champs.mjs';
 import { registreDesSaisies } from '../../socle/calc/champs-saisis.mjs';
+import { sourcesDesTextes } from '../../socle/rjsf-texte/sources.mjs';
 import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, sourceEnVigueur, sourcesPossibles, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
 import { apparenceOf, choixDApparence, registerApparence } from '../../socle/apparence.mjs';
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
@@ -340,6 +341,24 @@ export default {
         return carte;
       },
       /** Champs saisis : chaque entrée demandée à l'utilisateur, son nom et sa description réglables, ses valeurs possibles et ses pages. */
+      /**
+       * Sources du contenu (Réglages › RJSF TM › Sources du contenu) : pour chaque texte à trous, la source de chaque
+       * morceau (terme standard, valeur saisie, lue, calculée, comptée par l'écran, format, accord) et ses pages.
+       */
+      sourcesDuContenu() {
+        let r;
+        try { r = sourcesDesTextes(); } catch { r = null; }
+        if (!r) fail('NOT_FOUND', 'Les sources du site ne sont pas sur ce serveur : les sources du contenu ne peuvent pas être lues.');
+        let carte = null;
+        try { carte = this.carteDesReglages(); } catch { carte = null; }
+        const pagesDuTexte = carte?.reglages?.textes ?? {};
+        return {
+          sources: r.sources,
+          totaux: r.totaux,
+          // Les textes statiques sont comptés, pas listés : ils se règlent dans Textes des pages.
+          textes: r.textes.filter((t) => !t.sources.includes('statique')).map((t) => ({ ...t, pages: pagesDuTexte[t.cle] ?? [] })),
+        };
+      },
       champsSaisis(ctx) {
         const state = socle.stateOf(ctx);
         const reglage = (key) => {
@@ -507,6 +526,7 @@ export default {
       ['GET', '/api/admin/calculs-de-base', ({ ctx, query }) => s.calculsDeBase(ctx, { periodKey: query.get('period') || undefined })],
       ['GET', '/api/admin/controle-ecrans', ({ ctx }) => s.controleEcrans(ctx)],
       ['GET', '/api/admin/reglages/saisies', ({ ctx }) => s.champsSaisis(ctx)],
+      ['GET', '/api/admin/reglages/sources', () => s.sourcesDuContenu()],
       ['GET', '/api/admin/reglages/carte', () => s.carteDesReglages()],
       ['GET', '/api/admin/formats', ({ ctx }) => s.formats(ctx)],
       // Lecture du site (tout profil connecté) : les seuils servent à colorer les jauges de toutes les pages.
