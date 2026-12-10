@@ -3,7 +3,7 @@
 import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
-import { fmt, sum, RETURN_CADENCES, TASK_COST_MODES, inRegime, FUNDING_SOURCES, fundingSourceOf, sharesOf, returnsOf, overrunsOf, requestsOf, openRequest, isAbandoned, abandonedRefusal, requestView, isValidatedCharge, fundingFigures } from './funding-rules.mjs';
+import { fmt, sum, RETURN_CADENCES, TASK_COST_MODES, inRegime, FUNDING_SOURCES, fundingSourceOf, sharesOf, returnsOf, essentielDe, overrunsOf, requestsOf, openRequest, isAbandoned, abandonedRefusal, requestView, isValidatedCharge, fundingFigures } from './funding-rules.mjs';
 import { taskFunding, pendingOf } from './funding.mjs';
 import { createProjectCommands } from './funding-project.mjs';
 import { triggerReturn } from './funding-extensions.mjs';
@@ -246,7 +246,8 @@ export function createFunding(socle, { lifeBudgetOf }) {
   /**
    * Calcul du budget restant des tâches d'un projet [P] : `mode` (`time-left` : part × temps restant / temps prévu ;
    * `time-spent` : taux horaire × heures passées) et `hourlyRate` (euros par heure, le même pour toutes les tâches du
-   * projet ; null l'efface). Aucun flux financier : un réglage d'affichage du projet.
+   * projet ; null l'efface), et `essential` (projet essentiel ou non, pour le classement des dépenses du budget).
+   * Aucun flux financier : des réglages du projet.
    */
   async function setTaskCost(ctx, budgetId, input = {}) {
     await om.command('setTaskCost', ctx, input, (tx) => {
@@ -255,7 +256,9 @@ export function createFunding(socle, { lifeBudgetOf }) {
       const patch = {};
       if ('mode' in input) patch.taskCostMode = oneOf('mode', input.mode, TASK_COST_MODES);
       if ('hourlyRate' in input) patch.hourlyRateCents = money('hourlyRate', input.hourlyRate, { nullable: true, positive: input.hourlyRate !== null && input.hourlyRate !== undefined && input.hourlyRate !== '' });
-      if (!Object.keys(patch).length) fail('VALIDATION', 'Rien à changer : donnez le mode ou le taux horaire.', { field: 'mode' });
+      // Projet essentiel ou non (classement des dépenses du budget, 4 familles) : non essentiel par défaut.
+      if ('essential' in input) patch.essential = essentielDe(input.essential);
+      if (!Object.keys(patch).length) fail('VALIDATION', 'Rien à changer : donnez le mode, le taux horaire ou le choix essentiel.', { field: 'mode' });
       om.update(tx, b, patch);
       return { budgetId };
     });

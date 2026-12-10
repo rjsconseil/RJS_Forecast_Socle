@@ -62,6 +62,7 @@
    "q": null,
    "direction": null,
    "nature": null,
+   "famille": null,
    "status": null,
    "center": null,
    "taskId": null,
@@ -245,7 +246,8 @@
     "status": "pending",
     "statusLabel": "À venir",
     "centerKnown": true,
-    "nature": "indispensable"
+    "nature": "indispensable",
+    "famille": "depense.recurrente.essentielle"
    },
    {
     "id": "op_008",
@@ -285,7 +287,8 @@
     "status": "settled",
     "statusLabel": "Réglé",
     "centerKnown": true,
-    "nature": "indispensable"
+    "nature": "indispensable",
+    "famille": "depense.ponctuelle.essentielle"
    },
    {
     "id": "op_007",
@@ -325,7 +328,8 @@
     "status": "pending",
     "statusLabel": "À venir",
     "centerKnown": true,
-    "nature": "indispensable"
+    "nature": "indispensable",
+    "famille": "depense.ponctuelle.essentielle"
    },
    {
     "id": "rec_009@2026-11-28",
@@ -364,7 +368,8 @@
     "status": "pending",
     "statusLabel": "À venir",
     "centerKnown": true,
-    "nature": null
+    "nature": null,
+    "famille": "revenu.recurrent"
    }
   ]
  },
@@ -1835,6 +1840,7 @@
    "revision": 3,
    "regime": true,
    "taskFundingRequired": true,
+   "essential": false,
    "allocationCents": 120000,
    "allocationDate": "2026-09-05",
    "initialAllocationCents": 120000,

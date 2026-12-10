@@ -882,7 +882,7 @@
 @if (projectEditor() && data(); as d) {
   <bpm-project-editor
     [project]="d.project.project"
-    [budget]="d.budget && d.budget.kind === 'standard' ? { budgetId: d.budget.budgetId, revision: d.budget.revision, hourlyRateCents: d.budget.taskCost?.hourlyRateCents ?? null, mode: d.budget.taskCost?.mode ?? 'time-left' } : null"
+    [budget]="d.budget && d.budget.kind === 'standard' ? { budgetId: d.budget.budgetId, revision: d.budget.revision, hourlyRateCents: d.budget.taskCost?.hourlyRateCents ?? null, mode: d.budget.taskCost?.mode ?? 'time-left', essential: d.budget.essential === true } : null"
     (closed)="projectEditor.set(false)"
     (saved)="projectSaved()"
   />

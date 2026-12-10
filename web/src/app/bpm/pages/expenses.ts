@@ -83,9 +83,9 @@ export class BpmExpensesPage {
     const d = this.ctx.query().get('direction');
     return d === 'income' || d === 'charge' ? d : 'all';
   });
-  protected groupBy = computed<'center' | 'nature' | 'project' | 'date'>(() => {
+  protected groupBy = computed<'center' | 'nature' | 'famille' | 'project' | 'date'>(() => {
     const g = this.ctx.query().get('groupBy');
-    return g === 'nature' || g === 'project' || g === 'date' ? g : 'center';
+    return g === 'nature' || g === 'famille' || g === 'project' || g === 'date' ? g : 'center';
   });
   /** Nature de charge filtrée (indispensable, courante, projet) — lien direct depuis « Gestion du projet de vie ». */
   protected nature = computed<ChargeNature | null>(() => {
@@ -232,6 +232,7 @@ export class BpmExpensesPage {
     const g = this.groupBy();
     if (g === 'project') return 'Par projet';
     if (g === 'nature') return 'Par nature : indispensables, courantes et projets';
+    if (g === 'famille') return GROUP_LABEL['famille'];
     if (g === 'date') return this.dateBasis() === 'realized' ? 'Par date de règlement' : 'Par date prévue';
     const d = this.direction();
     return d === 'income' ? 'Entrées par poste' : d === 'all' ? 'Échéances par poste' : 'Dépenses par poste';

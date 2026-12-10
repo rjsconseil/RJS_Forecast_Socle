@@ -26,6 +26,12 @@ export const OVERRUN_STATUS = {
   billed: 'Consolidé dans l’enveloppe, sans dépense',
   cancelled: 'Annulé · projet abandonné',
 };
+/** Choix « projet essentiel » (classement des dépenses du budget) : un booléen, non essentiel par défaut. */
+export function essentielDe(value) {
+  if (value === undefined || value === null) return false;
+  if (typeof value !== 'boolean') fail('VALIDATION', 'Le choix « essentiel » est oui ou non.', { field: 'essential' });
+  return value;
+}
 export const RETURN_CADENCES = ['once', ...CADENCES];
 /** Engagé d'une récurrence sans date de fin : ses occurrences des N prochains jours [P] (Réglages : 365 d'origine). */
 const horizonDays = () => seuilEnVigueur('horizonEngage');
@@ -170,6 +176,8 @@ export function fundingFigures(state, b, now = today()) {
     revision: b.revision,
     regime,
     taskFundingRequired: !!b.taskFundingRequired,
+    /** Projet essentiel (classement du budget : dépense essentielle ou non) ; non essentiel par défaut. */
+    essential: b.essential === true,
     allocationCents,
     allocationDate: regime ? b.allocationDate : null,
     /** Montant attribué hors dépassements déjà facturés (ligne « Budget attribué » du budget de vie). */

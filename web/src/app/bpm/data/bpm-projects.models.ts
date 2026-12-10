@@ -42,6 +42,8 @@ export interface BpmProjectInput {
   /** Taux horaire du projet (€/h) pour le budget consommé des tâches ; facultatif. */
   hourlyRate?: number | null;
   taskCostMode?: 'time-left' | 'time-spent';
+  /** Projet essentiel (classement des dépenses du budget) ; non essentiel par défaut. */
+  essential?: boolean;
 }
 
 export interface BpmTaskInput {
@@ -150,6 +152,8 @@ export interface ProjectBudget {
   revision: number;
   regime: boolean;
   taskFundingRequired: boolean;
+  /** Projet essentiel : ses dépenses comptent parmi les dépenses essentielles du budget. */
+  essential?: boolean;
   allocationCents: number | null;
   allocationDate: string | null;
   initialAllocationCents: number | null;

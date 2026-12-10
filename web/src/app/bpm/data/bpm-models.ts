@@ -86,6 +86,7 @@ export interface RegisterLine {
   projectPosting?: 'validated' | 'historical' | 'planned';
   /** Nature d'une charge (paramètre `bpm.chargesIndispensables`) ; null pour une entrée. */
   nature?: ChargeNature | null;
+  famille?: BudgetFamille;
   project?: { budgetId: string; coreProjectId: string; name: string };
   costCenterRef: string;
   costCenterLabel: string | null;
@@ -115,12 +116,18 @@ export interface RegisterQuery {
   budgetId?: string;
   scope?: RegisterScope;
   nature?: ChargeNature | '';
-  groupBy?: 'center' | 'project' | 'nature' | 'date' | 'none';
+  /** Case du budget (revenus récurrents ou ponctuels, dépenses récurrentes ou non, essentielles ou non). */
+  famille?: BudgetFamille | '';
+  groupBy?: 'center' | 'project' | 'nature' | 'famille' | 'date' | 'none';
 }
 
 /** Nature des charges du projet de vie [P] : indispensables, courantes (vie de tous les jours), projets de la vie. */
 export type ChargeNature = 'indispensable' | 'courante' | 'projet';
 export const CHARGE_NATURE_LABEL = listeDuSite<ChargeNature>('charges.nature');
+
+/** Case du budget [P] : chaque élément du budget dans une case, et une seule (libellés réglés dans Réglages). */
+export type BudgetFamille = 'revenu.recurrent' | 'revenu.ponctuel' | 'depense.recurrente.essentielle' | 'depense.recurrente.non-essentielle' | 'depense.ponctuelle.essentielle' | 'depense.ponctuelle.non-essentielle';
+export const BUDGET_FAMILLE_LABEL = listeDuSite<BudgetFamille>('budget.famille');
 
 export interface BpmRegister {
   dateBasis?: 'planned' | 'realized';
