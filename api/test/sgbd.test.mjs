@@ -70,9 +70,9 @@ test('sgbd · deux serveurs sur la même base : écritures concurrentes sur la m
 test('sgbd · comptes : e-mail unique sur tout le site, connexion', { skip }, async () => {
   await freshBase();
   const socle = await open();
-  const reg = await socle.modules.users.register({ requestKey: key('i'), email: 'a@example.org', password: 'mot de passe solide', label: 'A', userType: 'individuel' });
+  const reg = await socle.modules.users.register({ requestKey: key('i'), email: 'a@example.org', password: 'mot de passe solide', label: 'A', userType: 'individuel', openingStock: 0 });
   assert.equal((await socle.modules.users.authenticate('A@example.org', 'mot de passe solide')).userId, reg.userId);
-  await rejects(socle.modules.users.register({ requestKey: key('i'), email: 'a@example.org', password: 'mot de passe solide', label: 'B', userType: 'individuel' }), 'UNIQUENESS_VIOLATION');
+  await rejects(socle.modules.users.register({ requestKey: key('i'), email: 'a@example.org', password: 'mot de passe solide', label: 'B', userType: 'individuel', openingStock: 0 }), 'UNIQUENESS_VIOLATION');
   await socle.close();
 });
 
@@ -212,9 +212,9 @@ test('sgbd · une collection qui change de section change de table à l’ouvert
 test('sgbd · comptes : e-mail unique sur tout le site, connexion', { skip }, async () => {
   await freshBase();
   const socle = await open();
-  const reg = await socle.modules.users.register({ requestKey: key('i'), email: 'a@example.org', password: 'mot de passe solide', label: 'A', userType: 'individuel' });
+  const reg = await socle.modules.users.register({ requestKey: key('i'), email: 'a@example.org', password: 'mot de passe solide', label: 'A', userType: 'individuel', openingStock: 0 });
   assert.equal((await socle.modules.users.authenticate('A@example.org', 'mot de passe solide')).userId, reg.userId);
-  await rejects(socle.modules.users.register({ requestKey: key('i'), email: 'a@example.org', password: 'mot de passe solide', label: 'B', userType: 'individuel' }), 'UNIQUENESS_VIOLATION');
+  await rejects(socle.modules.users.register({ requestKey: key('i'), email: 'a@example.org', password: 'mot de passe solide', label: 'B', userType: 'individuel', openingStock: 0 }), 'UNIQUENESS_VIOLATION');
   await socle.close();
 });
 

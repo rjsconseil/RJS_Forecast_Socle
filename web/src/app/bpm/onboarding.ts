@@ -122,7 +122,7 @@ export class BpmOnboarding implements OnInit {
     const objective = parseAmount(v.objective);
     const day = String(v.anchorDay ?? '').trim();
     const stockText =
-      stock === 'invalid' ? 'Montant à corriger' : stock === null ? 'Inconnu' : `${euros(stock)} au ${shortDate(v.openingDate || todayIso())}`;
+      stock === 'invalid' ? 'Montant à corriger' : stock === null ? 'À renseigner (obligatoire)' : `${euros(stock)} au ${shortDate(v.openingDate || todayIso())}`;
     const objectiveText = objective === 'invalid' ? 'Montant à corriger' : objective === null ? 'Aucun' : euros(objective);
     const cycleText = day ? `Mensuel, à partir du ${day} de chaque mois` : 'À configurer plus tard';
     return { stock: stock === 'invalid' ? null : stock, stockText, objectiveText, cycleText };
@@ -218,6 +218,7 @@ export class BpmOnboarding implements OnInit {
     if (!v.userType) errors.userType = "Choisissez un type d'utilisateur.";
     const stock = parseAmount(v.openingStock);
     if (stock === 'invalid') errors.openingStock = 'Montant invalide (ex. : 1 250,50 ou -300).';
+    else if (stock === null) errors.openingStock = 'Le point de départ est obligatoire : 0 si l’on part de rien, négatif en cas de dettes.';
     const objective = parseAmount(v.objective);
     if (objective === 'invalid') errors.objective = 'Montant invalide (ex. : 20 000).';
     else if (objective !== null && objective < 0) errors.objective = "L'objectif ne peut pas être négatif.";

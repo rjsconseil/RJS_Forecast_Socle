@@ -51,7 +51,8 @@ export const key = (label = 'req') => `${label}-${randomUUID()}`;
  * Renvoie le contexte (`ctx`) et le résultat de composition (`bundle`).
  */
 export async function makeUser(socle, input = {}) {
-  const bundle = await socle.modules.users.createUser({ requestKey: key('user'), label: 'U1', userType: 'individuel', ...input });
+  // Le point de départ du patrimoine est obligatoire à la création : 0 par défaut dans les essais.
+  const bundle = await socle.modules.users.createUser({ requestKey: key('user'), label: 'U1', userType: 'individuel', openingStock: 0, ...input });
   return { ctx: { userId: bundle.userId }, bundle };
 }
 
@@ -94,3 +95,16 @@ export const firstTaskOf = (socle, budgetId) => {
   const b = socle.state.budgets[budgetId];
   return Object.values(socle.state.tasks).filter((t) => t.projectId === b.coreProjectId).sort((x, y) => x.createdAt.localeCompare(y.createdAt))[0]?.id ?? null;
 };
+
+/**
+ * Données d'avant la règle « point de départ obligatoire » (10/12/2026) : un user dont le point de départ est encore
+ * inconnu. Le site ne permet plus de le créer ainsi ; l'essai remet le champ à vide pour lire ces anciens comptes.
+ */
+export async function sansPointDeDepart(socle, ctx) {
+  await socle.om.command('essaiAncienCompte', ctx, {}, (tx) => {
+    const p = Object.values(tx.draft.patrimoines).find((x) => x.userId === tx.userId);
+    Object.assign(p, { openingStockCents: null, openingDate: null });
+    tx.updated.push({ kind: 'patrimoine', id: p.id });
+    return {};
+  });
+}

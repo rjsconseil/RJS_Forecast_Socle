@@ -3,7 +3,7 @@
 // patrimoine (montant et date).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { camille, makeSocle, makeUser, rejects } from './helpers.mjs';
+import { camille, makeSocle, makeUser, rejects, sansPointDeDepart } from './helpers.mjs';
 import { champsFigesDe, garderFige } from '../src/socle/champs-figes.mjs';
 
 test('les modules déclarent leurs champs figés : le point de départ du patrimoine (montant et date)', async () => {
@@ -30,9 +30,18 @@ test('le point de départ posé à la création ne se modifie plus par le user, 
   assert.equal(pat().objectiveCents, 6000000);
 });
 
-test('un point de départ encore vide se pose une fois, puis se fige', async () => {
+test('le point de départ est obligatoire à la création (0 ou négatif admis), jamais inconnu', async () => {
   const { socle } = await makeSocle();
-  const { ctx, bundle } = await makeUser(socle, { openingStock: null });
+  await rejects(socle.modules.users.createUser({ requestKey: 'creation-sans-depart', label: 'Sans', userType: 'individuel' }), 'VALIDATION');
+  await rejects(socle.modules.users.createUser({ requestKey: 'creation-depart-vide', label: 'Vide', userType: 'individuel', openingStock: null }), 'VALIDATION');
+  const { ctx, bundle } = await makeUser(socle, { openingStock: -300 });
+  assert.equal(socle.stateOf(ctx).patrimoines[bundle.patrimoineId].openingStockCents, -30000);
+});
+
+test('un ancien compte au point de départ encore vide le pose une fois, puis il se fige', async () => {
+  const { socle } = await makeSocle();
+  const { ctx, bundle } = await makeUser(socle);
+  await sansPointDeDepart(socle, ctx);
   const pat = () => socle.stateOf(ctx).patrimoines[bundle.patrimoineId];
   assert.equal(pat().openingStockCents, null);
   await socle.modules.patrimoine.updatePatrimoine(ctx, bundle.patrimoineId, { expectedRevision: pat().revision, openingStock: 300, openingDate: '2026-08-01' });

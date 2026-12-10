@@ -105,7 +105,6 @@ export const ASTRA_SECONDARY: [slug: string, parent: string, source: string][] =
   ['projets/:id/taches', 'projets', 'app/gestion-projet/:id/taches'],
   ['financement/enveloppes', 'projets', 'projet-de-vie/projets-finances'],
   ['cloture/reglages', 'cloture', 'app/reglages/cycle'],
-  ['patrimoine/reglages', 'patrimoine', 'app/reglages/patrimoine'],
 ];
 
 /** Fiches et détails : même partie que leur liste. */
@@ -158,7 +157,7 @@ export const ASTRA_LINKS: [string, string][] = [
   // Les projets touchent le patrimoine et les bilans.
   ['projets', 'patrimoine'], ['financement/enveloppes', 'bilans'],
   // Patrimoine et Cycles : constater, viser, clôturer.
-  ['bilans', 'patrimoine'], ['objectif', 'bilans'], ['patrimoine/reglages', 'cloture/reglages'],
+  ['bilans', 'patrimoine'], ['objectif', 'bilans'], ['patrimoine', 'cloture/reglages'],
 ];
 
 /** La clôture est un processus : ses étapes viennent en tête et gardent leur numéro partout où elles apparaissent ensemble. */

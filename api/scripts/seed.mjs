@@ -186,6 +186,8 @@ const durand = await call('POST', '/api/users', {
   requestKey: key('durand'),
   label: 'Famille Durand',
   userType: 'famille',
+  // Le point de départ du patrimoine est obligatoire à la création (0 : la famille part de rien).
+  openingStock: 0,
   objective: 80000,
 });
 const D = durand.userId;

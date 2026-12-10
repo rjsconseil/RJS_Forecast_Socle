@@ -30,5 +30,4 @@ export const astraGuidance: Record<string, PageGuidance> = {
   cloture: guide('Le suivi et l’historique de tout ce qui a été fait pour le cycle : ce qui reste à valider, ce qui se tient, ce qui a été enregistré. La synthèse dit où regarder ; à la fin du dernier jour, la clôture fige le cycle et lance le suivant.', 'Relire le bilan des cycles', 'bilans'),
   'cloture/reglages': guide('Le jour d’ancrage fixe les bornes de chaque cycle et donc le résultat calculé.', 'Revenir à la clôture du cycle', 'cloture'),
   bilans: { periodParam: 'cycle', ...guide('Choisissez un cycle : ses entrées, ses dépenses et le coût de ses projets. Un cycle clôturé garde le résultat versé au patrimoine.', 'Relire et clôturer le cycle en cours', 'cloture') },
-  'patrimoine/reglages': guide('Le patrimoine de départ et sa date : le point d’où partent les clôtures.', 'Revenir au patrimoine', 'patrimoine'),
 };

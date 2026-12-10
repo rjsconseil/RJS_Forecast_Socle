@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { occurrenceDates } from '../src/modules/budget/recurrence.mjs';
 import { project } from '../src/modules/patrimoine/projection.mjs';
-import { camille, key, makeSocle, makeUser, operation, rejects } from './helpers.mjs';
+import { camille, key, makeSocle, makeUser, operation, rejects, sansPointDeDepart } from './helpers.mjs';
 
 const recurrence = (socle, ctx, input) => socle.modules.budget.createRecurrence(ctx, { requestKey: key('rec'), costCenterRef: input.direction === 'income' ? 'std:salaires' : 'std:logement', label: 'Récurrence', ...input });
 const value = (socle, ctx, k, periodKey) => socle.modules.bpm.figure(ctx, k, { periodKey }).value;
@@ -197,6 +197,7 @@ test('§15 couverture : capital 1 000, objectif immédiat 2 000 → 1 000 couver
 test('§15 stock inconnu : projection « à renseigner », jamais un faux zéro', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await makeUser(socle, { anchorDay: 1, cycleStartDate: '2026-08-01' });
+  await sansPointDeDepart(socle, ctx);
   await socle.modules.bpm.updateVision(ctx, { expectedRevision: 1, annualReturnPct: 3 });
   const p = reads(socle).projection(ctx);
   assert.equal(p.status, 'unknown');
@@ -273,7 +274,8 @@ test('directives : « non calculable » avec raison, puis épargne et disponible
 
 test('Partir de zéro (principal) : configuration en une commande rejouable, budget type mis à jour sans recréation', async () => {
   const { socle } = await makeSocle();
-  const { ctx, bundle } = await makeUser(socle, { label: 'Nouveau' });
+  // Le point de départ est posé à la création (obligatoire, puis figé) : le formulaire le renvoie tel quel.
+  const { ctx, bundle } = await makeUser(socle, { label: 'Nouveau', openingStock: 5000 });
   const bpm = socle.modules.bpm;
   const requestKey = key('setup');
   const input = {
@@ -314,6 +316,7 @@ test('Partir de zéro (principal) : configuration en une commande rejouable, bud
 test('Partir de zéro : une révision périmée du formulaire refuse toute la commande (ARCH-03)', async () => {
   const { socle } = await makeSocle();
   const { ctx, bundle } = await makeUser(socle, { label: 'Nouveau' });
+  await sansPointDeDepart(socle, ctx);
   const { patrimoineId } = bundle;
   const seen = socle.state.patrimoines[patrimoineId].revision;
   await socle.modules.bpm.setupProject(ctx, { requestKey: key('setup'), mode: 'principal', patrimoine: { openingStock: 5000 }, expectedRevisions: { [patrimoineId]: seen } });

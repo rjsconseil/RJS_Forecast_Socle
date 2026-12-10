@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluate, parseFormula, referencesOf } from '../src/socle/calc/formula.mjs';
-import { camille, key, makeSocle, operation, plain, rejects, throwsCode } from './helpers.mjs';
+import { camille, key, makeSocle, operation, plain, rejects, throwsCode, sansPointDeDepart } from './helpers.mjs';
 
 const calc = (src, vars = {}) =>
   evaluate(parseFormula(src), (name) => {
@@ -240,7 +240,8 @@ test('validation des paramètres : centres standards et tableau de bord', async 
 
 test('valeur inconnue : null avec la raison, jamais 0', async () => {
   const { socle } = await makeSocle();
-  const { ctx } = await camille(socle, { openingStock: undefined });
+  const { ctx } = await camille(socle);
+  await sansPointDeDepart(socle, ctx);
   const f = socle.modules.bpm.dashboard(ctx).figures;
   assert.equal(f['bpm.patrimoineConstitue'].value, null);
   assert.equal(f['bpm.patrimoineConstitue'].status, 'unavailable');

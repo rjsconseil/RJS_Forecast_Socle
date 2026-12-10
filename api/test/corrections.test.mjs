@@ -8,7 +8,7 @@ import { copyFile, readFile, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { at, camille, key, makeSocle, makeUser, operation, rejects } from './helpers.mjs';
+import { at, camille, key, makeSocle, makeUser, operation, rejects, sansPointDeDepart } from './helpers.mjs';
 
 const RESULT = 'bpm.resultatPeriode';
 const close = (socle, ctx, periodKey, extra = {}) => socle.modules.bpm.closePeriod(ctx, { requestKey: key('clo'), periodKey, ...extra });
@@ -146,6 +146,7 @@ test('§15 stock négatif : −500 puis résultat −200 → −700, capitalisé
 test('§15 stock inconnu : chiffre « à renseigner » (inconnu), jamais 0', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await makeUser(socle, { anchorDay: 1, cycleStartDate: '2026-08-01' });
+  await sansPointDeDepart(socle, ctx);
   const f = socle.modules.bpm.figure(ctx, 'bpm.patrimoineConstitue');
   assert.deepEqual([f.value, f.status], [null, 'unavailable']);
 });

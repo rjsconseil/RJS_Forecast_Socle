@@ -139,13 +139,22 @@ export class Case {
         userType: s.userType ?? "individuel",
         anchorDay: s.anchorDay ?? 1,
         cycleStartDate: c0.start,
-        openingStock: s.openingStock === undefined ? 5000 : s.openingStock,
-        openingDate: s.openingStock === null ? null : c0.start,
+        // Le point de départ est obligatoire à la création (10/12/2026) : un scénario « inconnu » rejoue un ancien compte.
+        openingStock: s.openingStock === undefined || s.openingStock === null ? (s.openingStock === null ? 0 : 5000) : s.openingStock,
+        openingDate: c0.start,
         objective: s.objective ?? null,
       }),
     );
     this.ctx = { userId: u.userId };
     this.userId = u.userId;
+    if (s.openingStock === null) {
+      await this.socle.om.command('recetteAncienCompte', this.ctx, {}, (tx) => {
+        const p = Object.values(tx.draft.patrimoines).find((x) => x.userId === tx.userId);
+        Object.assign(p, { openingStockCents: null, openingDate: null });
+        tx.updated.push({ kind: 'patrimoine', id: p.id });
+        return {};
+      });
+    }
     return u;
   }
 

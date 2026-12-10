@@ -4230,11 +4230,6 @@
       "texte": "Régler mon objectif"
     },
     {
-      "cle": "libelle.astra.astra-wealth.corriger-le-point-de-depart",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Corriger {terme:TS_PointDeDepart|le}"
-    },
-    {
       "cle": "libelle.astra.astra-wealth.depart",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Départ"
@@ -9310,19 +9305,9 @@
       "texte": "Stock d'ouverture (€)"
     },
     {
-      "cle": "libelle.bpm.onboarding.peut-etre-negatif-dettes-vide",
+      "cle": "libelle.bpm.onboarding.point-de-depart-obligatoire",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Peut être négatif (dettes). Vide ="
-    },
-    {
-      "cle": "libelle.bpm.onboarding.inconnu",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "inconnu"
-    },
-    {
-      "cle": "libelle.bpm.onboarding.ce-n-est-pas-0",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": ", ce n'est pas 0."
+      "texte": "Obligatoire, posé une fois pour toutes : 0 si l’on part de rien, négatif en cas de dettes. Ensuite, seule l’administration le corrige."
     },
     {
       "cle": "libelle.bpm.onboarding.a-la-date-du",
@@ -9433,11 +9418,6 @@
       "cle": "libelle.bpm.onboarding.ex-camille",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Ex. : Camille"
-    },
-    {
-      "cle": "libelle.bpm.onboarding.inconnu-2",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Inconnu"
     },
     {
       "cle": "libelle.bpm.onboarding.aucun-objectif",
