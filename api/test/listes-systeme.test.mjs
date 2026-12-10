@@ -78,3 +78,11 @@ test('contrôle des listes : aucune table de libellés écrite en dur au-delà d
   assert.ok(!releve.some((r) => r.nom === 'KIND_LABEL' || r.nom === 'BUDGET_STATE_LABEL'), 'les tables lues dans les listes système ne sont pas comptées');
   assert.match(verifier([...releve, ...Array.from({ length: plafond() + 1 - releve.length }, () => ({}))])[0], /plus que le plafond/);
 });
+
+test('listes réglées alignées sur le code : une valeur retirée disparaît, une valeur ajoutée prend son libellé d’origine', async () => {
+  const { alignerSurLOrigine } = await import('../src/socle/listes-systeme.mjs');
+  const origine = [{ cle: 'a', libelle: 'A' }, { cle: 'b', libelle: 'B' }, { cle: 'c', libelle: 'C' }];
+  const regle = [{ cle: 'b', libelle: 'Bé' }, { cle: 'retiree', libelle: 'Ancienne' }, { cle: 'a', libelle: 'Ah' }];
+  assert.deepEqual(alignerSurLOrigine(regle, origine), [{ cle: 'b', libelle: 'Bé' }, { cle: 'a', libelle: 'Ah' }, { cle: 'c', libelle: 'C' }]);
+  assert.deepEqual(alignerSurLOrigine(null, origine), origine);
+});

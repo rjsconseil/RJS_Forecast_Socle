@@ -27,7 +27,7 @@ describe('génération de la navigation BPM', () => {
   it('déplace une sous-page avec ses sections puis régénère les parents et les menus', () => {
     const initial = generateNavigation(source, defaults);
     const subpage = initial.nodes
-      .get('/bpm-astra/mouvements')!
+      .get('/bpm-astra/cloture')!
       .children.find(
         (node) =>
           node.kind === 'subpage' && !node.key.endsWith('#main') && node.children.some((child) => child.kind === 'content'),
@@ -45,7 +45,7 @@ describe('génération de la navigation BPM', () => {
     const graph = generateNavigation(source, config);
     expect(graph.errors).toEqual([]);
     expect(
-      graph.nodes.get('/bpm-astra/mouvements')!.children.some((child) => child.key === subpage.key),
+      graph.nodes.get('/bpm-astra/cloture')!.children.some((child) => child.key === subpage.key),
     ).toBe(false);
     expect(navigationDestination(graph, '/bpm-astra/plafonds').key).toBe(subpage.key);
     expect(navigationAncestors(graph, subpage.children[0].key).map((node) => node.key)).toContain(
@@ -129,7 +129,7 @@ describe('document statique régénéré', () => {
 it('charge les feuilles réelles et expose les classes et variables de navigation communes', () => {
   const html = staticNavigationPreview({
     version:1,scopes:{'module:bpm-astra':{styles:{secondary:{detail:{size:18,hoverColor:'#123456'}}}}},
-  }, '/bpm-astra/mouvements', {
+  }, '/bpm-astra/plafonds', {
     focus:false,density:'compact',visualStyle:'editorial',touchTargets:true,
   }, ['http://localhost:4300/styles-ABC.css','http://localhost:4300/styles-rest-DEF.css']);
   const document = new DOMParser().parseFromString(html,'text/html');

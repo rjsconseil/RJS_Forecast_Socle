@@ -68,17 +68,19 @@ const sourcePaths = new Map<string, string>([
     ['/zones/bpm', ''], ['/zones/bpm/ensemble', ''], ['/bpm/espaces', ''], ['/bpm/structure', ''],
     ['/projet-de-vie/charges-indispensables', 'mouvements'], ['/projet-de-vie/charges-courantes', 'mouvements'],
     ['/depenses', 'mouvements'], ['/depenses/registre', 'mouvements'], ['/argent/entrees', 'mouvements'], ['/app/operations', 'mouvements'],
-    ['/piloter/agir', 'mouvements/echeances'], ['/app/gestion-projet/cycle/echeances', 'mouvements/echeances'],
+    ['/piloter/agir', 'mouvements'], ['/app/gestion-projet/cycle/echeances', 'mouvements'],
     // Les plafonds se fixent poste par poste sur la page Plafonds ; les catégories de dépense sont retirées.
     ['/plafonds/reglages', 'plafonds'], ['/plafonds/categories', 'plafonds'],
     ['/argent/reste', 'cloture'], ['/tableau-de-bord/rapprochement', 'cloture'], ['/app/gestion-projet/cycle', 'cloture'], ['/app/gestion-projet/cycle/cloture', 'cloture'], ['/app/reglages', 'cloture/reglages'],
     ['/app/projets', 'projets'], ['/projet-de-la-vie', 'projets'], ['/zones/bpm/projets-vie', 'projets'], ['/zones/bpm/gestion', 'projets'],
     ['/app/projets/suivi', 'financement/enveloppes'],
     ['/app/gestion-projet/planning', 'calendrier'], ['/zones/bpm/calendrier', 'calendrier'], ['/calendrier-budget/sources', 'calendrier'],
-    ['/app/gestion-projet/planning/agenda', 'calendrier/agenda'],
+    ['/app/gestion-projet/planning/agenda', 'calendrier'],
     ['/zones/bpm/patrimoine', 'patrimoine'], ['/zones/bpm/vision', 'objectif'],
     // Le point de départ est posé à la création puis figé (10/12/2026) : seule l'administration le corrige, dans Réglages.
     ['/app/reglages/patrimoine', 'patrimoine'],
+    // Échéances et Agenda retirés (10/12/2026) : Mouvements règle chaque ligne (filtre « En retard »), le Calendrier situe les dates.
+    ['/projet-de-vie/echeances', 'mouvements'], ['/calendrier-budget/agenda', 'calendrier'],
   ] as const).map(([from, to]): [string, string] => [from, astraUrl(to)]),
 ]);
 
@@ -140,7 +142,7 @@ function screen(page: AstraPage): Route {
         ...workspace, parent: astraPagePath(workspace.parent),
       }),
       ...(slug === 'mouvements' ? { registerScope: 'life-with-projects' } : {}),
-      ...(slug === 'calendrier' || slug === 'calendrier/agenda' ? { compactCalendar: true } : {}),
+      ...(slug === 'calendrier' ? { compactCalendar: true } : {}),
       ...(source === 'vision' || source?.startsWith('vision/') ? { projectionBasis: 'savings-goal' } : {}),
     },
   };
@@ -175,7 +177,8 @@ const entryActions = (tab: string, link?: string): TabLink[] => [
 const actions: TabLink[] = [
   ...entryActions(astraUrl(''), astraUrl('mouvements')),
   ...entryActions(astraUrl('mouvements')),
-  openAction(astraUrl('calendrier'), 'Ouvrir l’agenda', astraUrl('calendrier/agenda')),
+  // L'agenda est retiré (10/12/2026) : depuis le calendrier, on règle les échéances dans Mouvements.
+  openAction(astraUrl('calendrier'), 'Régler les échéances', astraUrl('mouvements')),
   openAction(astraUrl('budget'), 'Fixer les plafonds', astraUrl('plafonds')),
   openAction(astraUrl('plafonds'), 'Ajouter un poste personnel', astraUrl('plafonds/postes')),
   { tab: astraUrl('projets'), label: 'Créer un projet de la vie', query: { editProject: 'new' } },
@@ -261,6 +264,8 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
     // Le point de départ du patrimoine est posé à la création puis figé (10/12/2026) : sa page de correction est retirée,
     // seule l'administration le corrige (Réglages › Calculs › Champs saisis).
     { path: 'bpm-astra/patrimoine/reglages', pathMatch: 'full', redirectTo: moved(astraUrl('patrimoine')) },
+    { path: 'bpm-astra/mouvements/echeances', pathMatch: 'full', redirectTo: moved(astraUrl('mouvements')) },
+    { path: 'bpm-astra/calendrier/agenda', pathMatch: 'full', redirectTo: moved(astraUrl('calendrier')) },
     ...BPM_START_ROUTES,
     ...BPM_LEGACY_PATHS.map(path => ({ path, pathMatch: 'full' as const, redirectTo: legacy(path) })),
     ...allPages.map(screen),

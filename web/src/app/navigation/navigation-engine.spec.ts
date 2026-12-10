@@ -24,7 +24,7 @@ describe('Navigation system · moteur des modules applicatifs', () => {
     const inscrites = APPLICATIONS_INSCRITES.filter((a) => a.section === 'projets').flatMap((a) => a.pages.map((p) => '/bpm-astra/' + p.slug));
     expect(nav.sections[1].pages.map((p) => p.link)).toEqual(['/bpm-astra/projets', '/bpm-astra/taches', ...inscrites]);
     expect(nav.sections[2].pages.map((p) => p.link)).toEqual(['/bpm-astra/budget', '/bpm-astra/plafonds']);
-    expect(nav.sections[3].pages[0].link).toBe('/bpm-astra/objectif');
+    expect(nav.sections[3].pages[0].link).toBe('/bpm-astra/patrimoine');
   });
   it('parcourt la boucle de toutes les sous-pages, sans adresse en double', () => {
     const loop = navigationLoop(applicationNavigation('bpm-astra')!);

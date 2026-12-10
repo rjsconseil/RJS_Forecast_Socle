@@ -19,10 +19,10 @@ assert(chrome, 'Navigateur introuvable : indiquez CHROME_PATH.');
 // Les pages du socle dans Astra et leur section (même déclaration que le menu : web/src/app/astra/astra-parts.ts),
 // puis celles des applications autonomes inscrites (web/src/app/sections/inscriptions.ts), après les pages du socle.
 const PAGES = {
-  quotidien: ['', 'mouvements', 'mouvements/echeances', 'calendrier', 'calendrier/agenda'],
+  quotidien: ['', 'mouvements', 'calendrier'],
   projets: ['projets', 'financement/enveloppes', 'taches'],
   budget: ['budget', 'plafonds', 'plafonds/postes'],
-  patrimoine: ['objectif', 'objectif/echeances', 'patrimoine', 'patrimoine/reglages'],
+  patrimoine: ['patrimoine', 'objectif', 'objectif/echeances'],
   cycles: ['cloture', 'cloture/reglages', 'bilans'],
 };
 let MOBILE = ['', 'mouvements', 'projets', 'budget', 'objectif', 'cloture', 'bilans'];

@@ -35,7 +35,7 @@ export class AstraHome {
     if (!d.cycle.period) return { focus: { title: 'Cycle à configurer', detail: 'Fixez son début pour suivre entrées et dépenses sur la même période.', tone: 'warning' }, action: 'Configurer le cycle', link: '/bpm-astra/cloture/reglages', query: {} };
     if (d.cycle.reading === 'closed') return { focus: { title: 'Cycle clôturé', detail: 'Son résultat est versé au patrimoine.', tone: 'success' }, action: 'Lire le bilan', link: '/bpm-astra/bilans', query: { cycle: d.cycle.period.key } };
     const late = d.dueSoon.lateCount;
-    if (late) return { focus: { title: late + (late === 1 ? ' règlement en retard' : ' règlements en retard'), detail: 'À vérifier parmi vos échéances.', tone: 'danger' }, action: 'Régler les retards', link: '/bpm-astra/mouvements/echeances', query: carry };
+    if (late) return { focus: { title: late + (late === 1 ? ' règlement en retard' : ' règlements en retard'), detail: 'À vérifier parmi vos échéances.', tone: 'danger' }, action: 'Régler les retards', link: '/bpm-astra/mouvements', query: { ...carry, status: 'late' } };
     // Rien en retard : le geste du quotidien est de noter ce qui vient d'être dépensé (fenêtre ouverte par le cadre).
     return { focus: { title: 'Rien en retard', detail: 'Vérifiez les prochaines dates avant d’engager une dépense.', tone: 'success' }, action: 'Saisir une dépense', link: '/bpm-astra/mouvements', query: { ...carry, entry: 'new', entryDirection: 'charge' } };
   });

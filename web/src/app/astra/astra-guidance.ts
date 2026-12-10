@@ -9,9 +9,7 @@ export const astraGuidance: Record<string, PageGuidance> = {
   // Mon quotidien : enregistrer, situer, prévoir, limiter.
   '': guide('Le cycle en cours : ce qui est reçu, dépensé et encore à régler, projets compris.', 'Ouvrir les mouvements', 'mouvements'),
   mouvements: guide('Le salaire, les dépenses du quotidien et les règlements des projets, rangés sous les mêmes postes. Ouvrez une ligne pour la régler ou la corriger.', 'Situer les prochains règlements au calendrier', 'calendrier'),
-  'mouvements/echeances': guide('D’abord les retards, puis les échéances à venir. Indiquez ce qui a été payé ou reçu : le solde prévu du cycle se met à jour.', 'Relire les mouvements du cycle', 'mouvements'),
   calendrier: guide('Choisissez une date pour voir ensemble les rentrées attendues, les paiements et les échéances des projets.', 'Revoir le budget qui revient chaque cycle', 'budget'),
-  'calendrier/agenda': guide('Les événements dans l’ordre des dates. Ouvrez une échéance pour retrouver sa source et la régler.', 'Revenir au calendrier du cycle', 'calendrier'),
   budget: guide('Les revenus et les charges qui reviennent : ils forment le budget de référence de chaque cycle.', 'Fixer les limites de dépense', 'plafonds'),
   plafonds: guide('Tous vos postes de dépenses : ceux qui ont un plafond, ce qu’il leur reste ce cycle, et ceux qui n’en ont pas encore.', 'Relire les mouvements du cycle', 'mouvements'),
   'plafonds/postes': guide('Les postes de dépense et de revenu disponibles ; ajoutez un poste personnel si besoin.', 'Fixer les plafonds des postes', 'plafonds'),

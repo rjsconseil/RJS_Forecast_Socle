@@ -11,7 +11,6 @@ describe('plan du site', () => {
   it('situe une page, un détail et l’accueil', () => {
     expect(locate('/')).toMatchObject({ kind: 'portal', zone: null });
     expect(locate('/bpm-astra')).toMatchObject({ kind: 'page', zone: { id: 'bpm-astra' }, section: { id: 'astra-0' }, page: { link: '/bpm-astra' } });
-    expect(locate('/bpm-astra/mouvements/echeances')).toMatchObject({ kind: 'subpage', section: { id: 'astra-0' }, page: { link: '/bpm-astra/mouvements' }, subpage: { id: 'life-due' } });
     expect(locate('/bpm-astra/plafonds/std%3Alogement')).toMatchObject({ kind: 'detail', section: { id: 'astra-2' }, page: { link: '/bpm-astra/plafonds' } });
     expect(locate('/bpm-astra/projets/prj_1')).toMatchObject({ kind: 'detail', section: { id: 'astra-1' }, page: { link: '/bpm-astra/projets' } });
     expect(locate('/bpm-astra/cloture/reglages')).toMatchObject({ kind: 'subpage', section: { id: 'astra-4' }, page: { link: '/bpm-astra/cloture' }, subpage: { id: 'settings-cycle' } });
@@ -24,7 +23,7 @@ describe('plan du site', () => {
   it('ouvre chaque zone sur son accueil et chaque section sur son accueil ou sa page utile', () => {
     const astra = planZone('bpm-astra')!;
     expect(zoneHomeLink(astra)).toBe('/bpm-astra');
-    expect(astra.sections.map((s) => sectionEntry(astra, s).link)).toEqual(['/bpm-astra', '/bpm-astra/projets', '/bpm-astra/budget', '/bpm-astra/objectif', '/bpm-astra/cloture']);
+    expect(astra.sections.map((s) => sectionEntry(astra, s).link)).toEqual(['/bpm-astra', '/bpm-astra/projets', '/bpm-astra/budget', '/bpm-astra/patrimoine', '/bpm-astra/cloture']);
     expect(zoneSections(astra, true).map((s) => s.id)).toEqual(['astra-0', 'astra-1', 'astra-2', 'astra-3', 'astra-4']);
     const admin = planZone('administration')!;
     const parametres = admin.sections.find((s) => s.id === 'parametres')!;
