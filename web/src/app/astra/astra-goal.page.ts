@@ -102,6 +102,16 @@ export class AstraGoalPage {
     return v === null ? null : Math.round(v * 100);
   });
 
+  /**
+   * Point d'arrivée : l'écart entre le patrimoine à date et le patrimoine visé ENREGISTRÉ, lu dans le
+   * registre des calculs (bpm.resteObjectif, bpm.progressionObjectif). Masqué pendant un essai.
+   */
+  protected readonly arrivee = computed(() => {
+    const p = this.life.data()?.patrimoine;
+    if (!p || p.remainingCents === null || this.draft().wealth !== this.saved().wealth) return null;
+    return { resteCents: p.remainingCents, partPct: p.progressPct ?? '' };
+  });
+
   /** L'année où le patrimoine, en euros d'aujourd'hui, atteint le patrimoine visé. */
   protected readonly reached = computed(() => {
     const target = this.wealthTargetCents(), rows = this.projection.data()?.rows ?? [];
