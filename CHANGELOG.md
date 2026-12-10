@@ -4,6 +4,12 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 
+## Grand noyau (socle) : Calculs en sous-pages, une seule notion découpée en parties — 10 décembre 2026
+
+- À la demande de Roosevelt, l'onglet **Calculs** de Réglages est découpé en sous-pages : **Formules** (la page des calculs, adresse inchangée), **Champs calculés** (le dictionnaire des champs, sorti du bas de page) et **Contrôle des écrans**. Chacune s'ouvre sur la bande « Calculs : une seule notion, découpée en N parties », parties numérotées, la partie ouverte marquée : on change d'angle, pas de sujet.
+- Chaque sous-page a sa bande de chiffres et sa recherche dans la colonne d'outils ; un champ du dictionnaire se vise par `?cle=<champ>` ; l'Historique mène un nom de champ réglé (`metric-label.champ.*`) à Champs calculés.
+- Plafond des phrases coupées abaissé à 350.
+
 ## Grand noyau (socle) : repérage des textes réglables sur les pages, ancienne page Réglage du site retirée — 10 décembre 2026
 
 - PR 8, dernière de la réorganisation de Réglages. **Repérage des textes** : une page du site ouverte avec `?reperes=textes` (boutons « Repérer ses textes sur la page » de la Vue d'ensemble, « Ouvrir la page » de Textes des pages) entoure chaque élément qui affiche un texte du catalogue, avec sa clé au survol. Une barre en bas de l'écran compte et liste ces textes, chacun relié à sa fiche dans Textes des pages ; « Quitter le repérage » rend la page telle quelle. Le repérage suit la page quand elle se remplit (core/reperes-des-textes.ts) et ne change ni son contenu ni son comportement. Réservé à qui voit la Vue d'ensemble.

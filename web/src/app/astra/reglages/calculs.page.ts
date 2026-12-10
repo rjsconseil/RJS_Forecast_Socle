@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, OnInit, signal, TemplateRef, untracked, viewChild } from '@angular/core';
 import { Api, toApiError } from '../../core/api.service';
-import { FigureValuePipe, PercentPipe } from '../../core/format';
-import { CalculDeBase, CalculsDeBase, ControleEcrans, Period } from '../../core/models';
+import { FigureValuePipe } from '../../core/format';
+import { CalculDeBase, CalculsDeBase, Period } from '../../core/models';
 import { CalculDeBaseCard, familles, FILTRES_CALCULS, type FiltreCalculs } from '../reglage-du-site/calculs-de-base';
-import { ReglagesControleEcrans } from './controle-ecrans';
+import { CalculsDecoupage } from './calculs-decoupage';
 import { confierRail } from './reglages-rail';
 import { cleDeLAdresse } from './ciblage';
 import { FigureLabelPipe } from '../../core/figure-labels';
@@ -33,9 +33,10 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
 @Component({
   selector: 'astra-reglages-calculs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FigureLabelPipe, FigureValuePipe, CalculDeBaseCard, ReglagesControleEcrans, PercentPipe],
+  imports: [TextePipe, FigureLabelPipe, FigureValuePipe, CalculDeBaseCard, CalculsDecoupage],
   template: `
     <div class="astra-page astra-reglages-page">
+      <astra-calculs-decoupage courante="calculs" />
       @let k = chiffres();
       <section class="astra-kpis" [attr.aria-label]="'libelle.astra.calculs.chiffres-des-calculs-de-base' | texte" [attr.aria-busy]="!data()">
         <div class="astra-kpi-group">
@@ -48,12 +49,6 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
           <div class="astra-kpi" [attr.data-state]="k.formules + k.noms ? 'set' : null"><span>{{ 'libelle.commun.regles-ici' | texte }}</span><strong>{{ data() ? k.formules + k.noms : '—' }}</strong><small>{{ 'libelle.astra.calculs.formule-s' | texte: { nombre: k.formules } }} {{ 'libelle.astra.calculs.nom-s' | texte: { nombre: k.noms } }}</small></div>
           <div class="astra-kpi" [attr.data-state]="k.inconnus ? 'warning' : null"><span>{{ 'libelle.astra.calculs.inconnus-sur-la-periode' | texte }}</span><strong>{{ data() ? k.inconnus : '—' }}</strong><small>{{ data()?.period?.label ?? 'Période en cours' }}</small></div>
         </div>
-        @if (controle(); as c) {
-          <div class="astra-kpi-group">
-            <div class="astra-kpi" [attr.data-state]="c.totaux.calculs ? 'warning' : null"><span>{{ 'libelle.astra.calculs.conformite-des-ecrans' | texte }}</span><strong>{{ c.totaux.conformite | pct }}</strong><small>{{ 'libelle.astra.calculs.chiffre-s-calcule-s-a-lecran' | texte: { nombre: c.totaux.calculs } }}</small></div>
-            <div class="astra-kpi" [attr.data-state]="c.totaux.champsSansNom || c.totaux.champsSansSource ? 'warning' : null"><span>{{ 'champ.couverture' | chiffre }}</span><strong>{{ c.totaux.couverture | pct }}</strong><small>{{ c.totaux.nommes }} {{ 'libelle.astra.calculs.chiffres-sur' | texte }} {{ c.totaux.affichages }}, {{ c.totaux.champs }} {{ 'libelle.astra.calculs.champs-au-dictionnaire' | texte }}</small></div>
-          </div>
-        }
       </section>
 
       @if (error()) {
@@ -66,10 +61,6 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
         <div class="astra-calculs-content" #liste>
           <nav class="astra-calculs-index" [attr.aria-label]="'libelle.astra.calculs.familles-de-calculs' | texte">
             @for (g of groupes(); track g.famille) { <a [href]="'#famille-' + $index" (click)="goTo($event, 'famille-' + $index)">{{ g.famille }} ({{ g.calculs.length }})</a> }
-            @if (controle()) {
-              <a href="#dictionnaire-des-champs" (click)="goTo($event, 'dictionnaire-des-champs')">{{ 'libelle.astra.calculs.dictionnaire-des-champs' | texte }}</a>
-              <a href="#controle-ecrans" (click)="goTo($event, 'controle-ecrans')">{{ 'libelle.astra.calculs.controle-des-ecrans' | texte }}</a>
-            }
           </nav>
           @for (g of groupes(); track g.famille) {
             <h3 class="astra-param-famille" [id]="'famille-' + $index">{{ g.famille }}</h3>
@@ -109,13 +100,6 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
           }
         </div>
       }
-      @if (controle(); as c) {
-        <div class="astra-controle">
-          <astra-controle-ecrans [controle]="c" [recherche]="recherche()" />
-        </div>
-      } @else if (controleErreur()) {
-        <p class="muted" role="status">{{ controleErreur() }}</p>
-      }
     </div>
 
     <ng-template #rail>
@@ -128,9 +112,6 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
           <p><b>{{ 'libelle.astra.calculs.reglage-s-faits-ici' | texte: { nombre: k.formules + k.noms } }}</b> {{ 'libelle.astra.calculs.chaque-carte-reglee-propose-de-reprendre' | texte }}</p>
         } @else {
           <p>{{ 'libelle.astra.calculs.tous-les-calculs-sont-connus-sur-la-peri' | texte }}</p>
-        }
-        @if (controle()?.totaux?.calculs) {
-          <p><b>{{ 'libelle.astra.calculs.chiffre-s-calcule-s-a-lecran' | texte: { nombre: controle()!.totaux.calculs } }}</b>{{ 'libelle.astra.calculs.hors-registre-ils-sont-listes-dans-contr' | texte }}</p>
         }
       </section>
       <section class="astra-mod" data-mod="act">
@@ -160,8 +141,6 @@ export class ReglagesCalculsPage implements OnInit {
   private readonly api = inject(Api);
   protected readonly filtres = FILTRES_CALCULS;
   protected readonly data = signal<CalculsDeBase | null>(null);
-  protected readonly controle = signal<ControleEcrans | null>(null);
-  protected readonly controleErreur = signal<string | null>(null);
   protected readonly periods = signal<Period[]>([]);
   protected readonly periodKey = signal<string | undefined>(undefined);
   protected readonly error = signal<string | null>(null);
@@ -207,10 +186,6 @@ export class ReglagesCalculsPage implements OnInit {
   };
 
   async ngOnInit() {
-    void this.api.controleEcrans().then(
-      (c) => this.controle.set(c),
-      (e) => this.controleErreur.set('Le contrôle des écrans n’a pas pu être lu : ' + toApiError(e).message),
-    );
     await this.reload();
     try {
       this.periods.set((await this.api.metricPeriods()).periods);

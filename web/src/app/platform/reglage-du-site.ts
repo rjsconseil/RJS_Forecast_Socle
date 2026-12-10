@@ -8,7 +8,7 @@ export const REGLAGES_URL = '/bpm-astra/reglages';
 export const REGLAGES_LABEL = 'Réglages';
 export const REGLAGES_ROLE = 'Le point de contrôle du site entier : ses calculs, leurs formats, ses listes, ses paramètres et son vocabulaire, réglés une fois pour toutes les pages, et les fonctionnalités transverses qui s’en servent.';
 
-export type PageReglagesSlug = 'ensemble' | 'calculs' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus' | 'rjsf-zones' | 'rjsf-termes' | 'rjsf-generation' | 'rjsf-debug';
+export type PageReglagesSlug = 'ensemble' | 'calculs' | 'calculs-champs' | 'calculs-ecrans' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus' | 'rjsf-zones' | 'rjsf-termes' | 'rjsf-generation' | 'rjsf-debug';
 
 /**
  * Deux catégories de pages dans la section :
@@ -69,7 +69,12 @@ export interface PageReglages {
 export const REGLAGES_PAGES: readonly PageReglages[] = [
   { slug: 'ensemble', label: 'Vue d’ensemble', onglet: 'ensemble', touteLaSection: true,
     lead: 'Chaque page du site et ce qui la pilote : calculs, textes, termes, formats, listes, seuils et paramètres.' },
-  { slug: 'calculs', label: 'Calculs de base', onglet: 'calculs', lead: 'Tous les calculs du site : leur nom, leur source, leur formule et partout où ils apparaissent.' },
+  // Calculs : une seule notion, découpée en parties (bande « Calculs, en parties » en tête de chacune).
+  { slug: 'calculs', label: 'Formules', onglet: 'calculs', lead: 'Calculs, partie formules : chaque calcul du site, son nom, sa source, sa formule et partout où il apparaît.' },
+  { slug: 'calculs-champs', label: 'Champs calculés', onglet: 'calculs', famille: 'calculs',
+    lead: 'Calculs, partie champs calculés : chaque chiffre que le site affiche tel qu’il le reçoit, son nom réglable et sa source.' },
+  { slug: 'calculs-ecrans', label: 'Contrôle des écrans', onglet: 'calculs', famille: 'calculs',
+    lead: 'Calculs, partie contrôle : écran par écran, la part des chiffres tirés du registre face à ceux que l’écran calcule lui-même.' },
   { slug: 'formats', label: 'Formats et listes', onglet: 'ecriture', lead: 'Comment tout le site écrit ses chiffres, et les listes qu’il propose partout.' },
   { slug: 'vocabulaire', label: 'Vocabulaire', onglet: 'ecriture', lead: 'Les mots qui ont dans le site le sens que RJS_Forecast leur donne, et les verbes des boutons.' },
   { slug: 'contenus', label: 'Textes des pages', onglet: 'ecriture', famille: 'vocabulaire',
