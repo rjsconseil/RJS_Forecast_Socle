@@ -12,6 +12,7 @@ import { deplacer, estReglee, parFamille } from '../reglage-du-site/listes-syste
 import { erreurDesJauges, genreDuReglage } from '../reglage-du-site/parametres-du-site';
 import { CalculDeBase } from '../../core/models';
 import { chiffresDesSaisies, saisiesFiltrees } from './calculs-saisis.page';
+import { chiffresDesSources, textesFiltres } from './rjsf-sources.page';
 import { ONGLETS_REGLAGES, ongletsDe, REGLAGES_PAGES, REGLAGES_URL, reglagesUrl } from '../../platform/reglage-du-site';
 import { SITE_SECTIONS } from '../../platform/sections';
 import { ASTRA_APPLICATION } from '../astra.application';
@@ -45,6 +46,23 @@ const ecran = (composant: string, titre: string | null, calculs: number, extra: 
   composant, titre, fichier: `web/src/app/${composant}.ts`, affichages: 4, registre: 1, bruts: 3 - calculs, calculs, sansFormat: 0,
   conformite: ((4 - calculs) / 4) * 100, detailCalculs: calculs ? [{ expression: 'total()', raison: 'Calculé dans le computed total', format: 'cents' }] : [], detailSansFormat: [], ...extra,
 });
+const SOURCES = {
+  sources: [
+    { cle: 'statique', label: 'Texte statique', reglage: 'contenus', lead: 'Écrit une fois.', textes: 2 },
+    { cle: 'terme', label: 'Terme standard', reglage: 'vocabulaire', lead: 'Clé générique.', textes: 1 },
+    { cle: 'calcule', label: 'Valeur calculée', reglage: 'calculs', lead: 'Calcul.', textes: 1 },
+    { cle: 'ecran', label: 'Calculée par l’écran', reglage: 'calculs-ecrans', lead: 'Compte.', textes: 1 },
+    { cle: 'format', label: 'Format appliqué', reglage: 'formats', lead: 'Mise en forme.', textes: 1 },
+  ],
+  textes: [
+    { cle: 'meteo.cap.reste', famille: 'Météo', termes: [], accords: 0, sources: ['calcule', 'format'], pages: ['/bpm-astra/meteo'],
+      valeurs: [{ nom: 'reste', sources: ['calcule'], formats: ['montant'], appels: [{ nom: 'reste', expression: 'eur(reste)', source: 'calcule', formats: ['montant'], detail: 'Calculé par le serveur', cote: 'serveur', fichier: 'api/src/modules/bpm/meteo.mjs', ligne: 12, composant: null }] }] },
+    { cle: 'libelle.x.taches', famille: 'Écrans', termes: ['TS_Tache'], accords: 1, sources: ['terme', 'ecran'], pages: [],
+      valeurs: [{ nom: 'nombre', sources: ['ecran'], formats: [], appels: [{ nom: 'nombre', expression: 'taches().length', source: 'ecran', formats: [], detail: 'Compté par l’écran', cote: 'site', fichier: 'web/src/app/x.ts', ligne: 3, composant: 'X' }] }] },
+  ],
+  totaux: { textes: 4, statiques: 2, avecValeurs: 2, valeursSansAppel: 0 },
+};
+
 const SAISIES = {
   champs: [
     {
@@ -99,9 +117,9 @@ const POINTS = [
 describe('section Réglages', () => {
   it('est une section technique REG, hors des cinq sections du site', () => {
     expect(SITE_SECTIONS.map((s) => s.key)).not.toContain('reglages');
-    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Vue d’ensemble', 'Formules', 'Champs calculés', 'Champs saisis', 'Contrôle des écrans', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Paramètres du site', 'Historique', 'Droits', 'RJSF TM', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
+    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Vue d’ensemble', 'Formules', 'Champs calculés', 'Champs saisis', 'Contrôle des écrans', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Paramètres du site', 'Historique', 'Droits', 'RJSF TM', 'Sources du contenu', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
     expect(ONGLETS_REGLAGES.map((o) => o.label)).toEqual(['Vue d’ensemble', 'Calculs', 'Écriture', 'Règles et paramètres', 'Contrôle', 'RJSF TM']);
-    expect(ongletsDe(REGLAGES_PAGES).map((o) => o.pages.length)).toEqual([1, 4, 3, 1, 2, 5]);
+    expect(ongletsDe(REGLAGES_PAGES).map((o) => o.pages.length)).toEqual([1, 4, 3, 1, 2, 6]);
     expect(reglagesUrl('formats')).toBe('/bpm-astra/reglages/formats');
   });
 
@@ -197,6 +215,7 @@ async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
     calculsDeBase: vi.fn(async () => ({ period: { key: '2026-11', label: 'Novembre 2026' }, calculs: CALCULS, functions: [], references: [] })),
     controleEcrans: vi.fn(async () => CONTROLE),
     champsSaisis: vi.fn(async () => structuredClone(SAISIES)),
+    sourcesDuContenu: vi.fn(async () => structuredClone(SOURCES)),
     metricPeriods: vi.fn(async () => ({ periods: [{ key: '2026-11', label: 'Novembre 2026' }] })),
     adminParameters: vi.fn(async () => [param('users.types', [{ key: 'individuel', label: 'Individuel' }]), param('bpm.verrouCycleSuivant', true, 'administration')]),
     adminParameter: vi.fn(async (key: string) => param(key, key === 'budget.centresStandards' ? [{ key: 'a', label: 'A', direction: 'charge' }] : [])),
@@ -244,7 +263,7 @@ describe('cadre des pages Réglages', () => {
     expect(parties[0].classList.contains('is-current')).toBe(true);
     expect(root.querySelector('.astra-calculs-decoupage-titre')?.textContent).toContain('4 parties');
     const tabs = [...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')];
-    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Calculs ▾', 'Formules', 'Champs calculés', 'Champs saisis', 'Contrôle des écrans', 'Écriture ▾', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Règles et paramètres', 'Contrôle ▾', 'Historique', 'Droits', 'RJSF TM ▾', 'RJSF TM', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
+    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Calculs ▾', 'Formules', 'Champs calculés', 'Champs saisis', 'Contrôle des écrans', 'Écriture ▾', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Règles et paramètres', 'Contrôle ▾', 'Historique', 'Droits', 'RJSF TM ▾', 'RJSF TM', 'Sources du contenu', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
     expect(tabs[2].getAttribute('aria-current')).toBe('page');
     // La flèche « précédente » mène à la Vue d’ensemble, première page de la section.
     expect(root.querySelector('.astra-tab-step:not(.is-off)')?.getAttribute('href')).toBe('/bpm-astra/reglages/ensemble');
@@ -338,6 +357,35 @@ describe('cadre des pages Réglages', () => {
     search.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect([...root.querySelectorAll('table[aria-label="Champs saisis"] tbody tr')].map((r) => r.getAttribute('data-champ'))).toEqual(['amount']);
+  });
+
+  it('RJSF TM › Sources du contenu : la chaîne source → réglage, les textes à trous et leurs valeurs, le filtre', async () => {
+    const { root, fixture } = await ouvrir('rjsf-sources');
+    expect(root.querySelector('h1')?.textContent).toBe('Sources du contenu');
+    expect(root.querySelector('.astra-kpi-main strong')?.textContent?.trim()).toBe('4');
+    const chaine = [...root.querySelectorAll('.astra-rjsf-sources-liste li')];
+    expect(chaine.map((li) => li.getAttribute('data-source'))).toEqual(['statique', 'terme', 'calcule', 'ecran', 'format']);
+    expect(chaine[2].querySelector('a')?.getAttribute('href')).toBe('/bpm-astra/reglages/calculs');
+    expect(chaine[2].textContent).toContain('Régler dans « Formules »');
+    const reste = root.querySelector('[data-texte="meteo.cap.reste"]')!;
+    expect(reste.getAttribute('data-reglage')).toBe('meteo.cap.reste');
+    expect(reste.textContent).toContain('Format : montant');
+    expect(reste.textContent).toContain('eur(reste)');
+    expect(reste.textContent).toContain('api/src/modules/bpm/meteo.mjs:12');
+    // Choisir une source ne garde que ses textes ; la rechoisir les rend tous.
+    (chaine[3].querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect([...root.querySelectorAll('table[aria-label="Sources des textes à trous"] tbody tr')].map((r) => r.getAttribute('data-texte'))).toEqual(['libelle.x.taches']);
+    (chaine[3].querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(root.querySelectorAll('table[aria-label="Sources des textes à trous"] tbody tr').length).toBe(2);
+    expect(textesFiltres(SOURCES.textes as never, 'eur(', '').map((t) => t.cle)).toEqual(['meteo.cap.reste']);
+    expect(chiffresDesSources(null)).toEqual({ textes: 0, statiques: 0, avecValeurs: 0, termes: 0, ecran: 0 });
+  });
+
+  it('RJSF TM › Sources du contenu : une lecture impossible le dit sans casser la page', async () => {
+    const { root } = await ouvrir('rjsf-sources', { sourcesDuContenu: vi.fn(async () => { throw new Error('absent'); }) });
+    expect(root.textContent).toContain('Les sources du contenu n’ont pas pu être lues');
   });
 
   it('Calculs › Champs saisis : une lecture impossible le dit sans casser la page', async () => {
@@ -725,7 +773,7 @@ describe('Réglages › RJSF Texte Management', () => {
     // Le chemin d'une phrase en cinq étapes, et un lien vers chaque sous-page.
     expect(root.querySelectorAll('.astra-rjsf-etapes li').length).toBe(5);
     expect([...root.querySelectorAll('.astra-rjsf-sous-pages a')].map((a) => a.getAttribute('href'))).toEqual(
-      ['/bpm-astra/reglages/rjsf-zones', '/bpm-astra/reglages/rjsf-termes', '/bpm-astra/reglages/rjsf-generation', '/bpm-astra/reglages/rjsf-debug']);
+      ['/bpm-astra/reglages/rjsf-sources', '/bpm-astra/reglages/rjsf-zones', '/bpm-astra/reglages/rjsf-termes', '/bpm-astra/reglages/rjsf-generation', '/bpm-astra/reglages/rjsf-debug']);
     // Suivre une phrase : sa clé, son texte réglé et d'origine, ses trous, la phrase écrite.
     const suivre = root.querySelector<HTMLInputElement>('#rjsf-suivre-recherche')!;
     suivre.value = 'meteo.cap.reste';

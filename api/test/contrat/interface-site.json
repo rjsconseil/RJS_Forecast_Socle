@@ -66,6 +66,7 @@
         "setParameter: (key: string, body: { value: unknown; expectedRevision: number; note?: string; }) => Promise<{ written: boolean; parameter: EffectiveParameter; }>",
         "settingsJournal: (limit?: number) => Promise<SettingsJournal>",
         "settingsSnapshots: () => Promise<{ snapshots: SettingsSnapshot[]; }>",
+        "sourcesDuContenu: () => Promise<SourcesDuContenu>",
         "task: (id: string) => Promise<TaskView>",
         "tasks: () => Promise<TaskView[]>",
         "updateBudgetOperation: (id: string, body: object) => Promise<{ operation: Operation; }>",
@@ -1135,6 +1136,9 @@
         "titre: string"
       ]
     },
+    "SourceDuContenu": {
+      "type": "SourceDuContenu"
+    },
     "sourceLink": {
       "valeur": "(kind: string, ref: SourceRef | string, applicationId?: string) => SourceLink | null"
     },
@@ -1151,6 +1155,13 @@
       "type": [
         "id: string",
         "projectId?: string | null | undefined"
+      ]
+    },
+    "SourcesDuContenu": {
+      "type": [
+        "sources: { cle: SourceDuContenu; label: string; reglage: string; lead: string; textes: number; }[]",
+        "textes: { cle: string; famille: string; termes: string[]; accords: number; valeurs: ValeurDuTexte[]; sources: SourceDuContenu[]; pages: string[]; }[]",
+        "totaux: { textes: number; statiques: number; avecValeurs: number; valeursSansAppel: number; }"
       ]
     },
     "Task": {
@@ -1279,6 +1290,14 @@
       "type": [
         "cle: string",
         "libelle: string"
+      ]
+    },
+    "ValeurDuTexte": {
+      "type": [
+        "appels: { nom: string; expression: string; source: SourceDuContenu; formats: string[]; detail: string; champ?: string; cote: \"site\" | \"serveur\"; fichier: string; ligne: number; composant: string | null; }[]",
+        "formats: string[]",
+        "nom: string",
+        "sources: SourceDuContenu[]"
       ]
     },
     "VerbeDuSite": {

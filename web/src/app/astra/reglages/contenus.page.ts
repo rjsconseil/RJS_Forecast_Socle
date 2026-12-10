@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, toApiError } from '../../core/api.service';
-import { CarteDesReglages, TexteDeLInterface, TextesDeLInterface } from '../../core/models';
+import { CarteDesReglages, SourcesDuContenu, TexteDeLInterface, TextesDeLInterface } from '../../core/models';
 import { CarteDesReglagesService } from '../../core/carte-des-reglages';
 import { TextePipe, TextesDuSiteService } from '../../core/rjsf-texte';
 import { TEXTES_KEY } from './textes.page';
 import { cleDeLAdresse } from './ciblage';
 import { adresseOuvrable, UtiliseSur } from './utilise-sur';
 import { nomDeSection } from './ensemble.page';
+import { reglagesUrl } from '../../platform/reglage-du-site';
 
 const plie = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
@@ -137,6 +138,12 @@ export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterf
                       @if (x.texte !== x.origine) { <small class="astra-vocabulaire-refus">{{ 'libelle.astra.vocabulaire.a-lorigine' | texte }} {{ x.origine }}</small> }
                       @if (x.valeurs.length) { <small class="muted">{{ 'libelle.astra.vocabulaire.valeurs' | texte }} @for (n of x.valeurs; track n) { <code>{{ '{' + n + '}' }}</code> }</small> }
                       @if (x.termes?.length) { <small class="muted">{{ 'libelle.astra.rjsf-texte.termes' | texte }} @for (n of x.termes; track n) { <code>{{ '{terme:' + n + '}' }}</code> }</small> }
+                      @if (sourcesDe(x.cle); as src) {
+                        <small class="astra-contenus-sources">{{ 'libelle.astra.contenus.sources' | texte }}
+                          @for (c of src; track c) { <span class="astra-rjsf-source-pastille" [attr.data-source]="c">{{ labelDeSource(c) }}</span> }
+                          <a [routerLink]="sourcesUrl" [queryParams]="{ cle: x.cle }">{{ 'libelle.astra.contenus.voir-les-sources' | texte }}</a>
+                        </small>
+                      }
                       <astra-utilise-sur [cle]="x.cle" />
                     </dd>
                   </div>
@@ -179,11 +186,34 @@ export class ReglagesContenusPage implements OnInit {
   protected readonly pagesAvecTextes = computed(() => pagesDeContenu(this.brouillon(), this.carte(), '').filter((g) => g.id !== SANS_PAGE).length);
   protected readonly modifies = computed(() => this.brouillon().filter((x) => x.texte !== x.origine).length);
 
+  /** Les sources du contenu (RJSF TM › Sources du contenu) : d'où vient chaque trou d'un texte. Lues sans bloquer la page. */
+  private readonly sources = signal<SourcesDuContenu | null>(null);
+  private readonly sourcesParTexte = computed(() => new Map((this.sources()?.textes ?? []).map((t) => [t.cle, t.sources])));
+  private readonly labelsDesSources = computed(() => new Map((this.sources()?.sources ?? []).map((s) => [s.cle, s.label])));
+  protected readonly sourcesUrl = reglagesUrl('rjsf-sources');
+
   ngOnInit() {
     const cle = this.cible();
     if (cle) this.recherche.set(cle);
     void this.carteService.charger();
     void this.lire();
+    void this.lireLesSources();
+  }
+
+  private async lireLesSources() {
+    try {
+      this.sources.set(await this.api.sourcesDuContenu());
+    } catch {
+      this.sources.set(null);
+    }
+  }
+
+  /** Les sources d'un texte à trous (null pour un texte statique ou tant qu'elles ne sont pas lues). */
+  protected sourcesDe(cle: string) {
+    return this.sourcesParTexte().get(cle) ?? null;
+  }
+  protected labelDeSource(c: string) {
+    return this.labelsDesSources().get(c as never) ?? c;
   }
 
   protected async lire() {
