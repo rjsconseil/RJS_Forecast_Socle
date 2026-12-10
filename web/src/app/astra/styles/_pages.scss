@@ -611,6 +611,10 @@
   }
   .astra-ensemble-toggle { padding: 0; border: 0; background: none; color: var(--astra-link); font: 650 13px/1.3 var(--font-sans); text-align: left; cursor: pointer; }
   .astra-ensemble-detail > td { background: var(--bpm-surface); }
+  /* Page visée depuis le bouton « Réglages de cette page » : bandeau et ligne marquée. */
+  .astra-ensemble-cible { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--bpm-line); border-left: 3px solid var(--astra-link); border-radius: 8px; background: var(--bpm-surface); font-size: 13px; }
+  .astra-ensemble-table tr.is-cible > th { box-shadow: inset 3px 0 0 var(--astra-link); }
+  .astra-ensemble-table tr[data-page] { scroll-margin-top: 170px; }
   .astra-ensemble-familles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 32px; }
   .astra-ensemble-famille {
     min-width: 0;

@@ -304,6 +304,13 @@
                 >@if (isAstra()) { <span data-astra-icon="epingle" aria-hidden="true"></span> } @else { <span aria-hidden="true">{{ isPinned() ? '★' : '☆' }}</span> }</button
               >
             }
+            @if (reglagesDeCettePage(); as page) {
+              <!-- Administration : ouvre la Vue d'ensemble de Réglages sur la page affichée et les réglages qui la pilotent. -->
+              <a class="topbar-tool topbar-reglages" [routerLink]="reglagesLink('ensemble')" [queryParams]="{ page }"
+                [attr.aria-label]="'libelle.site.app.reglages-de-cette-page' | texte" [title]="'libelle.site.app.reglages-de-cette-page' | texte"
+                >@if (isAstra()) { <span data-astra-icon="parametres" aria-hidden="true"></span> } @else { <span aria-hidden="true">⚙</span> }</a
+              >
+            }
             <time class="topbar-date" [attr.datetime]="todayIso">{{ todayLabel }}</time>
             <a class="topbar-home" routerLink="/modules">{{ 'libelle.site.app.rjs-forecast' | texte }}</a>
             <!-- En haut à droite, comme d'usage : l'utilisateur connecté, accueil compris. -->

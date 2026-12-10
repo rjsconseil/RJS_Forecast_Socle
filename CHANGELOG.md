@@ -4,6 +4,12 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 
+## Grand noyau (socle) : bouton « Réglages de cette page » sur chaque page du site — 10 décembre 2026
+
+- PR 7 de la réorganisation de Réglages. Dans la barre du haut de chaque page du site, un bouton (icône des paramètres) ouvre **Réglages › Vue d'ensemble sur la page affichée** (`?page=<adresse>`) : sa ligne est ouverte, marquée et amenée à l'écran, avec la liste de ses calculs, textes, termes, formats, listes, seuils et paramètres, chacun relié à sa fiche. Un bandeau rappelle la page et propose d'y revenir.
+- Le bouton n'apparaît qu'à qui voit la Vue d'ensemble (administration ; ou droits sur au moins une famille), jamais dans Réglages ni dans l'ancienne page Réglage du site.
+- Une page à identifiant (fiche d'un projet…) est retrouvée par son modèle d'adresse (`pageDeLAdresse`, core/carte-des-reglages.ts).
+
 ## Grand noyau (socle) : Textes des pages rangés par page du site, Historique et Droits reliés aux pages — 10 décembre 2026
 
 - PR 6 de la réorganisation de Réglages. **Textes des pages** range désormais les textes **sous chaque page du site** qui les affiche, d'après la carte des réglages : pages du site d'abord, pages de Réglages ensuite, puis « Sans page détectée » (messages du serveur…). Chaque page a sa section et un lien « Ouvrir la page ». Un texte affiché sur plusieurs pages figure sous chacune et reste le même partout (un seul brouillon, un seul Enregistrer). Le rangement par bloc du fichier reste au choix.

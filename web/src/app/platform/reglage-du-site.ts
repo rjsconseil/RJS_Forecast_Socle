@@ -121,3 +121,12 @@ export const ongletDe = (page: PageReglages): OngletReglages => ONGLETS_REGLAGES
 export const categorieDe = (page: PageReglages): CategorieReglages => ongletDe(page).categorie;
 
 export const reglagesUrl = (slug: PageReglagesSlug): string => `${REGLAGES_URL}/${slug}`;
+
+/**
+ * Bouton « Réglages de cette page » : l'adresse de la page affichée, à passer à la Vue d'ensemble (`?page=`). Rien
+ * hors d'une page du site, dans Réglages ou l'ancienne page Réglage du site, ou sans accès à la Vue d'ensemble.
+ */
+export function pageAReglerDepuis(chemin: string, dansUnePageDuSite: boolean, pagesVisibles: readonly Pick<PageReglages, 'slug'>[]): string | null {
+  if (!dansUnePageDuSite || chemin.startsWith(REGLAGES_URL) || chemin.startsWith(REGLAGE_DU_SITE_URL)) return null;
+  return pagesVisibles.some((p) => p.slug === 'ensemble') ? chemin : null;
+}
