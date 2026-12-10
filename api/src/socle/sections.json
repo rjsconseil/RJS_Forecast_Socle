@@ -30,7 +30,7 @@
       "key": "cycles", "prefix": "CL", "order": 5, "label": "Cycles", "verb": "valider et clôturer", "tone": "astra-cycles",
       "promise": "Valider tout le cycle avant d'ouvrir le suivant, puis relire ses bilans.",
       "decides": "L'ancrage du cycle, la clôture, les reports vers un cycle suivant, le verrou.",
-      "collections": ["cycleLinks", "closures", "bpmCompositions"]
+      "collections": ["cycleLinks", "cycles", "closures", "bpmCompositions"]
     },
     {
       "key": "reglages", "prefix": "REG", "order": 90, "label": "Réglages", "verb": "régler", "tone": null, "technique": true,

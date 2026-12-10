@@ -156,6 +156,7 @@
     "POST /api/bpm/closing/finalize",
     "POST /api/bpm/closures",
     "POST /api/bpm/cost-centers",
+    "POST /api/bpm/cycle/open",
     "POST /api/bpm/goals",
     "POST /api/bpm/goals/:id/remove",
     "POST /api/bpm/life-projects",

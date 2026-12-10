@@ -13,3 +13,5 @@ export function frozenSavingsTargetOf(closure) {
   return undefined;
 }
 export const closuresOf = (state, cycleId) => Object.values(state.closures).filter((c) => c.cycleLinkId === cycleId).sort((a, b) => a.periodStart.localeCompare(b.periodStart));
+/** Cycles ouverts et enregistrés (table CL_cycles) d'une liaison de cycle, par clé de période (AAAA-MM). */
+export const cyclePeriodsOf = (state, cycleLinkId) => new Map(Object.values(state.cycles ?? {}).filter((c) => c.cycleLinkId === cycleLinkId).map((c) => [c.periodKey, c]));

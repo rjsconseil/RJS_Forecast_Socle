@@ -818,8 +818,10 @@
       "type": [
         "closureId?: string | null | undefined",
         "end: string",
+        "idCycle?: string | null | undefined",
         "key: string",
         "label: string",
+        "opened?: boolean | undefined",
         "start: string",
         "status?: \"closed\" | \"ended\" | \"current\" | \"future\" | undefined"
       ]

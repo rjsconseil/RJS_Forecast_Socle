@@ -19,9 +19,14 @@ test('createUser : user, projet noyau, Budget « Projet de vie », Patrimoine, c
   const entry = st.journal.at(-1);
   assert.equal(entry.command, 'createUser');
   assert.equal(entry.userId, bundle.userId);
-  assert.deepEqual(entry.created, ids);
-  assert.deepEqual(st.creationRequests[entry.requestKey].createdObjects.map((c) => c.id), ids);
-  for (const id of ids) assert.equal(socle.om.find(st, id).userId, bundle.userId);
+  // Les cycles ouverts depuis le 1er août 2026 reçoivent leur ID_CYCLE dans la même écriture (table CL_cycles).
+  const opened = Object.values(st.cycles).filter((c) => c.cycleLinkId === bundle.cycleLinkId).sort((a, b) => a.rank - b.rank);
+  assert.ok(opened.length >= 1);
+  assert.deepEqual(opened.slice(0, 2).map((c) => [c.idCycle, c.periodKey, c.rank]), [['AOU26_00001', '2026-08', 1], ['SEP26_00002', '2026-09', 2]].slice(0, opened.length));
+  const all = [...ids, ...opened.map((c) => c.id)];
+  assert.deepEqual([...entry.created].sort(), [...all].sort());
+  assert.deepEqual(st.creationRequests[entry.requestKey].createdObjects.map((c) => c.id).sort(), [...all].sort());
+  for (const id of all) assert.equal(socle.om.find(st, id).userId, bundle.userId);
 
   const comp = st.bpmCompositions[bundle.bpmCompositionId];
   assert.deepEqual([comp.budgetId, comp.patrimoineId, comp.coreProjectId], [bundle.budgetId, bundle.patrimoineId, bundle.coreProjectId]);

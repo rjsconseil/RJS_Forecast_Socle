@@ -21,6 +21,8 @@ export function bpmRoutes(socle) {
   return [
     // Horloge commune des sections : période, phase et verrou du cycle.
     ['GET', '/api/bpm/cycle/clock', ({ ctx }) => s.cycleClock(ctx)],
+    // Ouverture des cycles que le temps a ouverts : chacun reçoit son ID_CYCLE (sans effet si tout est enregistré).
+    ['POST', '/api/bpm/cycle/open', ({ ctx, body }) => s.openCycles(ctx, body ?? {})],
     ['GET', '/api/bpm/dashboard', ({ ctx, query }) => s.dashboard(ctx, { periodKey: query.get('period') || undefined })],
     ['GET', '/api/bpm/figures/:key', ({ ctx, params, query }) => s.figure(ctx, params.key, { periodKey: query.get('period') || undefined })],
     ['GET', '/api/bpm/summary', ({ ctx, query }) => s.reads.summary(ctx, { periodKey: query.get('period') || undefined })],

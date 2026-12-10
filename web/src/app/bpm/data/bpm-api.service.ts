@@ -318,6 +318,10 @@ export class BpmApi {
   closures() {
     return this.get<Closure[]>('/api/bpm/closures');
   }
+  /** Ouverture des cycles que le temps a ouverts : chacun reçoit son ID_CYCLE (CL_cycles). Sans effet si tout est enregistré. */
+  openCycles() {
+    return this.post<{ opened: number }>('/api/bpm/cycle/open', {});
+  }
   /** Bilans des cycles : historique, du plus récent au plus ancien, et coût des projets par cycle. */
   bilans() {
     return this.get<BpmBilans>('/api/bpm/bilans');

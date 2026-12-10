@@ -2,10 +2,10 @@
 // suivant, contrat de clôture, chiffres d'une clôture enregistrée. Fonctions pures sur l'état lu.
 import { assertClosable } from '../budget/api.mjs';
 import { fail } from '../../socle/errors.mjs';
-import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
+import { closuresOf, compositionOf, cycleOf, cyclePeriodsOf } from './composition.mjs';
 import { RESULT_METRIC } from './metrics.mjs';
 import { awaitingClosure, LOCK_PARAMETER, lockMessage } from './closing.mjs';
-import { cycleBounds, dayBefore, indexOfKey, periodByIndex, periodByKey, periodsPage, today } from '../budget/api.mjs';
+import { cycleBounds, cycleIdOf, dayBefore, indexOfKey, periodByIndex, periodByKey, periodsPage, today } from '../budget/api.mjs';
 
 
 /**
@@ -49,9 +49,12 @@ export function cycleState(state, cycle, now = today()) {
   if (!bounds) return null;
   const closures = closuresOf(state, cycle.id);
   const byKey = new Map(closures.map((c) => [c.periodKey, c]));
+  const opened = cyclePeriodsOf(state, cycle.id);
+  // ID_CYCLE : celui enregistré à l'ouverture (CL_cycles), sinon le même, calculé, tant que le cycle n'est pas enregistré.
   const decorate = (p) => {
     const c = byKey.get(p.key);
-    return { ...p, status: periodStatus(p, now, c), closureId: c?.id ?? null };
+    const rec = opened.get(p.key);
+    return { ...p, status: periodStatus(p, now, c), closureId: c?.id ?? null, idCycle: rec?.idCycle ?? cycleIdOf(p, bounds.first.index), opened: !!rec };
   };
   const last = closures.at(-1);
   const firstOpen = decorate(last ? periodByIndex(indexOfKey(last.periodKey) + 1, cycle.anchorDay) : bounds.first);

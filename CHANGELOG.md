@@ -4,6 +4,12 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 
+## Grand noyau (socle) : identifiant des cycles ID_CYCLE — 10 décembre 2026
+
+- Règle de Roosevelt (modèle budget et patrimoine). Chaque cycle ouvert reçoit **une fois** un identifiant `MMMAA_NNNNN` : le mois où il commence (JAN, FEV, MAR, AVR, MAI, JUN, JUL, AOU, SEP, OCT, NOV, DEC), l'année sur deux chiffres, puis son rang depuis le premier cycle de l'utilisateur sur cinq chiffres (NOV26_00001, DEC26_00002, JAN27_00003). Le format est défini une seule fois dans le middleware Cycle (`cycleIdOf`, api/src/modules/cycle/periods.mjs).
+- Nouvelle table **CL_cycles** (section Cycles, nature `cyclePeriod`) : une ligne par cycle ouvert (clé de période, dates, rang, `idCycle`, date d'ouverture). Un cycle s'enregistre à la création de l'utilisateur, à la configuration du cycle, quand une clôture lance le suivant, et quand le temps l'a ouvert : le cadre de BPM-Astra le demande alors (`POST /api/bpm/cycle/open`, sans écriture si tout est enregistré). Les cycles déjà passés sont numérotés à leur première ouverture. Avant toute clôture, un cycle reconfiguré renumérote ses cycles ; après, l'identifiant est figé.
+- La clôture garde l'`idCycle` du cycle clos. L'ID est lu partout : périodes du cycle (`cycleState`), horloge des sections, contexte des lectures, clôtures. Affiché à côté du nom du cycle dans la barre de titre (texte `libelle.astra.astra-part.id-cycle`, terme `TS_Cycle`).
+
 ## Grand noyau (socle) : RJSF TM, clés génériques TS_ des termes standard et texte géré selon sa source — 10 décembre 2026
 
 - Décision de Roosevelt. Chaque terme standard du dictionnaire a une **clé générique** figée, préfixée `TS_` et tirée au départ du mot : `TS_Cycle` vaut « Cycle ». Les 29 termes et les 911 trous du catalogue passent de `{terme:cycle}` à `{terme:TS_Cycle}`. Dans Vocabulaire, chaque mot montre sa clé générique, et on règle sa **valeur** : `TS_Cycle` → « Révolution » change toutes les phrases qui emploient la clé.
