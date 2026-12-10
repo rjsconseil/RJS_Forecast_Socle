@@ -31,7 +31,7 @@ import { BpmLifeManagement } from './bpm-life.models';
 import { BpmBilanDetail, BpmBilans } from './bpm-bilans.models';
 import { ClosingBrief, ClosingDecision, ClosingFinalized, ClosingJourney } from './bpm-closing.models';
 import { BpmMeteo } from './bpm-meteo.models';
-import { BpmFinancialOutlook, BpmProjectFlows } from './bpm-flow.models';
+import { BpmFinancialOutlook, BpmProjectFlows, BpmReglementsParCycle } from './bpm-flow.models';
 import { CapAlert, CapsReview, SpendingCaps } from './bpm-caps.models';
 import { BpmDashboard, Closure, CostCenter, FigureEvaluation, LifeProject, Operation, PatrimoineRead } from '../../core/models';
 import { BpmProjectDetail, BpmProjectInput, BpmProjectsOverview, BpmTaskInput, BpmTasksOverview, CycleCheck, ProjectAbandonPreview, ProjectOverrun, ReturnCadence, TaskBudgetRequest } from './bpm-projects.models';
@@ -75,6 +75,10 @@ export class BpmApi {
   }
   projectFlows(q: { source: 'cycle' | 'patrimoine' | 'all'; period?: string; projectId?: string } ) {
     return this.get<BpmProjectFlows>('/api/bpm/project-flows', q);
+  }
+  /** Règlements des projets de la vie sur les derniers cycles, séparés budget du cycle / patrimoine. */
+  reglementsParCycle(cycles?: number) {
+    return this.get<BpmReglementsParCycle>('/api/bpm/reglements-par-cycle', { cycles });
   }
   financialOutlook(horizon = 3) {
     return this.get<BpmFinancialOutlook>('/api/bpm/financial-outlook', { horizon });

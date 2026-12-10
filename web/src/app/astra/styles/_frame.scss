@@ -123,17 +123,17 @@
 
   // Écrans métier : la page est une colonne, un seul écart de 16px entre deux blocs, et son dernier cadre
   // descend jusqu'au bas de l'écran (aligné sur le panneau) quand la page est courte.
-  .astra-screen > :not(astra-overview, astra-goal, astra-wealth),
-  .astra-screen > :not(astra-overview, astra-goal, astra-wealth) > :has(> :is(.page, [data-ui-pattern~='page'])) { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-  .astra-screen > :not(astra-overview, astra-goal, astra-wealth) > :is(.page, [data-ui-pattern~='page']),
-  .astra-screen > :not(astra-overview, astra-goal, astra-wealth) > * > :is(.page, [data-ui-pattern~='page']) {
+  .astra-screen > :not(astra-overview, astra-goal, astra-wealth, astra-reglements),
+  .astra-screen > :not(astra-overview, astra-goal, astra-wealth, astra-reglements) > :has(> :is(.page, [data-ui-pattern~='page'])) { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .astra-screen > :not(astra-overview, astra-goal, astra-wealth, astra-reglements) > :is(.page, [data-ui-pattern~='page']),
+  .astra-screen > :not(astra-overview, astra-goal, astra-wealth, astra-reglements) > * > :is(.page, [data-ui-pattern~='page']) {
     flex: 1; display: flex; flex-direction: column; gap: var(--a-gap);
     > * { margin-block: 0; }
     > :empty:not(input, textarea, select, img, hr, iframe) { display: none; }
     > :nth-last-child(1 of :not(:empty, rjs-page-banner, rjs-page-toolbar, rjs-app-hero, bpm-compass, script)) { flex-grow: 1; align-content: start; }
   }
   // Pages propres : elles remplissent l'écran jusqu'en bas.
-  .astra-screen > :is(astra-overview, astra-goal, astra-wealth) { flex: 1; display: flex; flex-direction: column; }
+  .astra-screen > :is(astra-overview, astra-goal, astra-wealth, astra-reglements) { flex: 1; display: flex; flex-direction: column; }
   .astra-screen > * > .astra-page { flex: 1; display: flex; flex-direction: column; gap: var(--a-gap); }
   .astra-screen > * > .astra-page > * { margin: 0; }
   .astra-screen > * > .astra-page > :last-child { flex: 1; }

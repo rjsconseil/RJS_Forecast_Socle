@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Règlements par cycle, projets × cycles séparés budget / patrimoine — 10 décembre 2026
+
+- Nouvelle lecture `GET /api/bpm/reglements-par-cycle?cycles=3` (`api/src/modules/bpm/reglements-par-cycle.mjs`) : pour chaque projet de la vie, attribué, réglé à chacun des derniers cycles (1 à 12, par ID_CYCLE, état clos / à clôturer / en cours), échéances planifiées au cycle suivant, réglé et reste ; deux groupes selon la source de financement (budget du cycle / patrimoine). Les postes n'y figurent jamais. Montants par le registre (`projets.depenseNette`, `budget.chargesDesLignes`, `projets.sommeDesEnveloppes`), aucune écriture.
+- `/bpm-astra/financement/enveloppes` devient la page propre « Règlements par cycle » (`astra/astra-reglements.page.*`), comme la maquette validée : 4 chiffres (attribué, réglé ce cycle sur le budget, réglé ce cycle sur le patrimoine, reste à régler avec le dépassement), deux tableaux projets × cycles (cycle en cours surligné, cycle prévu en italique), choix 3 / 6 / 12 cycles. Textes `libelle.astra.astra-reglements.*` (termes TS_), aucun calcul à l'écran.
+- `ASTRA_SECONDARY` accepte un écran propre (`own`) : la vue métier d'origine garde seulement le nom et la place dans le fil d'Ariane.
+
 ## Grand noyau (socle) : Patrimoine en tête de sa section, Échéances et Agenda retirés — 10 décembre 2026
 
 - Menu de la section Patrimoine : « Patrimoine » au-dessus d'« Objectif et projection » (il devient l'entrée de la section).

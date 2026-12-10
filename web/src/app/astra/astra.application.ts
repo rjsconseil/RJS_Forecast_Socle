@@ -269,7 +269,7 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
     ...BPM_START_ROUTES,
     ...BPM_LEGACY_PATHS.map(path => ({ path, pathMatch: 'full' as const, redirectTo: legacy(path) })),
     ...allPages.map(screen),
-    ...ASTRA_SECONDARY.map(([slug, , source], index) => screen({ slug, label: secondaryWorkspaces[index].title, source })),
+    ...ASTRA_SECONDARY.map(([slug, , source, own], index) => screen({ slug, label: secondaryWorkspaces[index].title, source, own })),
     ...ASTRA_DETAILS.map(([slug, label, source]) => screen({ slug, label, source })),
   ],
   templates: [['/bpm-astra/projets/:id', 'Fiche du projet'], ['/bpm-astra/plafonds/:poste', 'Détail du poste']],

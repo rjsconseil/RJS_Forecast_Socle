@@ -96,12 +96,15 @@ for (const app of APPLICATIONS_INSCRITES) {
   part.pages.push(...app.pages.map(({ slug, label, ecran }): AstraPage => ({ slug, label, own: ecran })));
 }
 
-/** Écrans ouverts depuis une page du menu : ils appartiennent à la partie de leur page et la suivent dans les onglets. */
-export const ASTRA_SECONDARY: [slug: string, parent: string, source: string][] = [
+/**
+ * Écrans ouverts depuis une page du menu : ils appartiennent à la partie de leur page et la suivent dans les onglets.
+ * `own` : écran propre à Astra ; la vue métier `source` donne alors seulement son nom et sa place (fil d'Ariane).
+ */
+export const ASTRA_SECONDARY: [slug: string, parent: string, source: string, own?: () => Promise<Type<unknown>>][] = [
   ['plafonds/postes', 'plafonds', 'app/reglages/postes'],
   ['projets/:id/budget', 'projets', 'app/gestion-projet/:id/budget'],
   ['projets/:id/taches', 'projets', 'app/gestion-projet/:id/taches'],
-  ['financement/enveloppes', 'projets', 'projet-de-vie/projets-finances'],
+  ['financement/enveloppes', 'projets', 'projet-de-vie/projets-finances', () => import('./astra-reglements.page').then(m => m.AstraReglementsPage)],
   ['cloture/reglages', 'cloture', 'app/reglages/cycle'],
 ];
 

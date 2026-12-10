@@ -178,6 +178,57 @@
   .astra-closure-name strong { font-size: 14px; font-weight: 630; text-transform: capitalize; }
   .astra-closure-bar { display: block; height: 8px; border-radius: 6px; background: var(--bpm-soft); overflow: hidden; i { display: block; height: 100%; background: var(--status-success); } .loss { background: var(--status-danger); } }
   .astra-closure-amount { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+  // ---------- Règlements par cycle : bande de chiffres, deux tableaux projets × cycles ----------
+  .astra-reglements-page > .astra-reglements-note { flex: 0 0 auto; }
+  .astra-reglements-nombre { display: inline-flex; align-items: center; gap: 8px; font: 600 12.5px/1.3 var(--font-sans); color: var(--bpm-muted); }
+  .astra-reglements-nombre select { min-height: 34px; padding-block: 4px; font-size: 13px; }
+  .astra-reglements-raison { margin: 0; padding: 12px 16px; border-radius: var(--a-radius); background: var(--astra-wash); color: var(--bpm-text); }
+  .astra-reglements-kpis {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px 24px;
+    padding: var(--a-pad-y) var(--a-pad-x); border: 1px solid var(--bpm-line); border-radius: var(--a-radius); background: var(--bpm-surface);
+  }
+  .astra-reglements-kpi {
+    display: grid; gap: 3px; min-width: 0;
+    > span { color: var(--bpm-muted); font: 600 12.5px/1.35 var(--font-sans); }
+    > strong { color: var(--bpm-text); font: 680 24px/1.2 var(--font-sans); font-variant-numeric: tabular-nums; }
+    > small { color: var(--bpm-muted); font-size: 12px; line-height: 1.35; }
+    &[data-state='warning'] > small { color: var(--status-warning); font-weight: 600; }
+  }
+  .astra-reglements-source { gap: 12px; }
+  .astra-reglements-source-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    h2 { margin: 0; font: 680 17px/1.3 var(--font-sans); color: var(--bpm-text); }
+    p { margin: 4px 0 0; max-width: 72ch; color: var(--bpm-muted); font-size: 13px; line-height: 1.45; }
+  }
+  .astra-reglements-badge {
+    flex: none; padding: 3px 10px; border-radius: 999px; font: 600 12px/1.4 var(--font-sans);
+    background: var(--astra-wash); color: var(--astra-link);
+  }
+  .astra-reglements-source[data-source='patrimoine'] .astra-reglements-badge { background: color-mix(in srgb, var(--astra-iris) 14%, transparent); }
+  .astra-reglements-scroll { overflow-x: auto; border: 1px solid var(--bpm-line); border-radius: var(--a-radius); }
+  .astra-reglements-table {
+    width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums;
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--bpm-line); text-align: left; vertical-align: middle; white-space: nowrap; }
+    .num { text-align: right; }
+    thead th { background: var(--bpm-surface-muted, color-mix(in srgb, var(--bpm-line) 25%, transparent)); color: var(--bpm-muted); font: 650 12px/1.3 var(--font-sans); }
+    thead th span { display: block; color: var(--bpm-text); }
+    thead th small { display: block; font-weight: 500; }
+    tbody th { font-weight: 600; }
+    tbody th a { color: var(--astra-link); text-decoration: none; }
+    tbody th a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    [data-etat='en-cours'] { background: color-mix(in srgb, var(--astra-iris) 8%, transparent); }
+    td[data-etat='prevu'] { font-style: italic; color: var(--bpm-muted); }
+    [data-negatif] { color: var(--status-danger); font-weight: 600; }
+    tbody tr:last-child :is(th, td) { border-bottom: 0; }
+    tfoot :is(th, td) { border-top: 1px solid var(--astra-keyline); border-bottom: 0; font-weight: 680; }
+  }
+  .astra-reglements-alerte {
+    margin-left: 8px; padding: 1px 8px; border-radius: 999px; font: 600 11.5px/1.4 var(--font-sans);
+    background: color-mix(in srgb, var(--status-warning) 16%, transparent); color: var(--status-warning);
+  }
+  .astra-reglements-vide { margin: 0; color: var(--bpm-muted); font-size: 13px; }
+  .astra-reglements-note { color: var(--bpm-muted); font-size: 12.5px; line-height: 1.45; }
 }
 
 
