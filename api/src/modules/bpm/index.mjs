@@ -18,6 +18,7 @@ import { BPM_MIGRATIONS } from './migrations.mjs';
 import { bpmRoutes } from './routes.mjs';
 import { essentialsParameter } from './natures.mjs';
 import { createProjects } from './projects.mjs';
+import { createReglementsParCycle } from './reglements-par-cycle.mjs';
 import { awaitingClosure, createClosing, LOCK_PARAMETER } from './closing.mjs';
 import { preparationOf, cycleState, metricContext, closingContract, legacyResultFigure, collectSources } from './cycle-state.mjs';
 import { bpmCompositions, bpmExtensions } from './extensions.mjs';
@@ -178,6 +179,9 @@ export default {
     // Projets de la vie : budget attribué, ventilation, dépassements, retours (voir projects.mjs).
     const projects = createProjects(socle, { requireComposition, cycleState, figuresFor });
 
+    // Règlements par cycle : projets de la vie × derniers cycles, séparés budget / patrimoine (voir reglements-par-cycle.mjs).
+    const reglementsParCycle = createReglementsParCycle(socle, { requireComposition, cycleState }, reads, projects);
+
     // Gestion du projet de vie : lecture de pilotage du projet unique (voir life.mjs).
     const life = createLife(socle, { figuresFor, closuresOf, closingOf }, reads, projects);
 
@@ -293,6 +297,7 @@ export default {
       metricContext: (state, userId, options) => metricContext(state, userId, socle, options),
       reads,
       projects,
+      reglementsParCycle,
       life,
       bilans,
       meteo,

@@ -150,6 +150,7 @@
     "GET /api/bpm/projects/:id",
     "GET /api/bpm/recurrences",
     "GET /api/bpm/register",
+    "GET /api/bpm/reglements-par-cycle",
     "GET /api/bpm/setup",
     "GET /api/bpm/spending-caps",
     "GET /api/bpm/summary",

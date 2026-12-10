@@ -28,6 +28,7 @@ export function bpmRoutes(socle) {
     ['GET', '/api/bpm/summary', ({ ctx, query }) => s.reads.summary(ctx, { periodKey: query.get('period') || undefined })],
     ['GET', '/api/bpm/register', ({ ctx, query }) => s.reads.register(ctx, Object.fromEntries(query))],
     ['GET', '/api/bpm/project-flows', ({ ctx, query }) => s.reads.projectFlows(ctx, Object.fromEntries(query))],
+    ['GET', '/api/bpm/reglements-par-cycle', ({ ctx, query }) => s.reglementsParCycle(ctx, Object.fromEntries(query))],
     ['GET', '/api/bpm/financial-outlook', ({ ctx, query }) => s.reads.financialOutlook(ctx, Object.fromEntries(query))],
     ['GET', '/api/bpm/lines/:id', ({ ctx, params, query }) => s.reads.lineDetail(ctx, params.id, { periodKey: query.get('period') || undefined })],
     ['GET', '/api/bpm/centers', ({ ctx, query }) => s.reads.centers(ctx, Object.fromEntries(query))],

@@ -4010,6 +4010,181 @@
       "texte": "Outils {terme:TS_Cap|du}"
     },
     {
+      "cle": "libelle.astra.astra-reglements.titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Règlements par {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.intro",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Pour chaque {terme:TS_ProjetDeLaVie} : ce qui lui est attribué, ce qui a été réglé à chaque {terme:TS_Cycle} et ce qu’il reste. Les projets se lisent selon leur source de financement."
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.outils",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Outils des règlements"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.regler-une-echeance",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Régler une {terme:TS_Echeance} de projet"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.cycles-affiches",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{Terme:TS_Cycle|pluriel} affichés"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.n-derniers-cycles",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{nombre|nombre} derniers {terme:TS_Cycle|pluriel}"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.chiffres",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chiffres des règlements"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.kpi-attribue",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Attribué aux projets"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.kpi-attribue-detail",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{Terme:TS_ProjetDeLaVie|pluriel} : {nombre|nombre}"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.kpi-regle-budget",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Réglé ce {terme:TS_Cycle} sur le budget"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.kpi-regle-budget-detail",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{id}, compte dans le {terme:TS_Resultat} du {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.kpi-regle-patrimoine",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Réglé ce {terme:TS_Cycle} sur le {terme:TS_Patrimoine}"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.kpi-regle-patrimoine-detail",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Déduit du {terme:TS_Patrimoine} à date, hors {terme:TS_Resultat}"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.kpi-reste",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Reste à régler"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.kpi-reste-depassement",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Dont {montant|montant} de {terme:TS_Depassement} à facturer"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.kpi-reste-sans-depassement",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucun {terme:TS_Depassement}"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.source-cycle-titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Financés par le budget du {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.source-cycle-explication",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Ces règlements entrent dans le {terme:TS_Resultat} du {terme:TS_Cycle} où ils sont payés. Un {terme:TS_Depassement} reste sur le projet et se voit dans le {terme:TS_Cycle} concerné."
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.source-patrimoine-titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Financés par le {terme:TS_Patrimoine}"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.source-patrimoine-explication",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Ces règlements réduisent le {terme:TS_Patrimoine} à date dès qu’ils sont validés, sans toucher au {terme:TS_Resultat} du {terme:TS_Cycle} ni à son {terme:TS_PointDeDepart}. Ils se retrouvent dans l’historique du {terme:TS_Cycle}."
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.badge-cycle",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Budget du {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.badge-patrimoine",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{Terme:TS_Patrimoine}"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.badge-depassement",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{Terme:TS_Depassement}"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.col-projet",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{Terme:TS_ProjetDeLaVie}"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.col-attribue",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Attribué"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.col-regle",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Réglé"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.col-reste",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Reste"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.etat-clos",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "clos"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.etat-a-cloturer",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "à clôturer"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.etat-en-cours",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "en cours"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.etat-prevu",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "prévu"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.total",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Total"
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.vide-cycle",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucun {terme:TS_ProjetDeLaVie} financé par le budget du {terme:TS_Cycle}."
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.vide-patrimoine",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucun {terme:TS_ProjetDeLaVie} financé par le {terme:TS_Patrimoine}."
+    },
+    {
+      "cle": "libelle.astra.astra-reglements.note",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Colonnes des {terme:TS_Cycle|pluriel} : le {terme:TS_Cycle} en cours est surligné ; le {terme:TS_Cycle} prévu montre les {terme:TS_Echeance|pluriel} déjà planifiées (en italique). Les {terme:TS_Poste|pluriel} du quotidien ne figurent pas ici : ils sont toujours portés par le budget du {terme:TS_Cycle}."
+    },
+    {
       "cle": "libelle.astra.astra-overview.regler-les-echeances",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Régler {terme:TS_Echeance|les}"
