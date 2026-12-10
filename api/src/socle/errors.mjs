@@ -31,6 +31,8 @@ export const ERROR_HTTP = {
   STORE_LOCKED: 409,
   PERSISTENCE_CONFLICT: 409,
   ALREADY_SETTLED: 409,
+  // Champ figé (socle/champs-figes.mjs) : posé une fois, seul l'administrateur le corrige dans Réglages.
+  FROZEN_FIELD: 409,
   // Dépassement du budget attribué à un projet : le budget de vie doit l'autoriser avant l'écriture.
   OVERRUN_AUTHORIZATION_REQUIRED: 422,
   // Principes d'architecture (socle/principles.mjs) : un contournement est une erreur de construction, pas d'usage.

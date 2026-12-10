@@ -28,9 +28,11 @@
         "budgets: () => Promise<BudgetObject[]>",
         "calculsDeBase: (periodKey?: string) => Promise<CalculsDeBase>",
         "carteDesReglages: () => Promise<CarteDesReglages>",
+        "champsFiges: () => Promise<ChampsFiges>",
         "champsSaisis: () => Promise<ChampsSaisis>",
         "changeTaskStatus: (id: string, status: TaskStatus, expectedRevision: number) => Promise<TaskMutationResult>",
         "controleEcrans: () => Promise<ControleEcrans>",
+        "corrigerChampFige: (champ: string, body: { userId: string; valeur: number | string; motif: string; expectedRevision: number; }) => Promise<ChampFigeDUnCompte & { champ: string; }>",
         "createBudgetOperation: (body: { requestKey: string; budgetId: string; direction: \"income\" | \"charge\"; label: string; amount: number; date: string; status: \"planned\" | \"realized\"; costCenterRef: string; realizedAmount?: number; realizedDate?: string; }) => Promise<{ replayed: boolean; operation: Operation; }>",
         "createProject: (body: object) => Promise<ProjectDetail>",
         "createSettingsSnapshot: (body: { label: string; note?: string; avecPreferences?: boolean; }) => Promise<{ written: boolean; snapshot: { id: string; }; }>",
@@ -242,6 +244,26 @@
         "occurrences: number"
       ]
     },
+    "ChampFige": {
+      "type": [
+        "champ: string",
+        "field: string",
+        "kind: string",
+        "type: string",
+        "users: ChampFigeDUnCompte[]"
+      ]
+    },
+    "ChampFigeDUnCompte": {
+      "type": [
+        "corrections: CorrectionDeChamp[]",
+        "label: string",
+        "recordId: string | null",
+        "renseigne: boolean",
+        "revision: number | null",
+        "userId: string",
+        "valeur: string | number | null"
+      ]
+    },
     "ChampSaisi": {
       "type": [
         "champ: string",
@@ -260,6 +282,11 @@
         "type: \"integer\" | \"text\" | \"date\" | \"money\" | \"oneOf\" | \"hours\"",
         "typeLabel: string",
         "valeursPossibles: string"
+      ]
+    },
+    "ChampsFiges": {
+      "type": [
+        "champs: ChampFige[]"
       ]
     },
     "ChampsSaisis": {
@@ -343,6 +370,17 @@
         "title: string",
         "updatedAt: string",
         "userId: string"
+      ]
+    },
+    "CorrectionDeChamp": {
+      "type": [
+        "ancienne: string | number | null",
+        "at: string",
+        "by: { id: string; label: string | null; } | null",
+        "champ: string",
+        "field: string",
+        "motif: string",
+        "nouvelle: string | number | null"
       ]
     },
     "CostCenter": {

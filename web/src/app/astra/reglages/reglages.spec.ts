@@ -388,6 +388,50 @@ describe('cadre des pages Réglages', () => {
     expect(root.textContent).toContain('Les sources du contenu n’ont pas pu être lues');
   });
 
+  it('Calculs › Champs saisis : un champ figé se corrige par l’administration, avec un motif, et garde ses corrections', async () => {
+    const compte = { userId: 'usr_1', label: 'Camille', recordId: 'pat_1', revision: 4, valeur: 12000, renseigne: true,
+      corrections: [{ champ: 'amount', field: 'amountCents', ancienne: 10000, nouvelle: 12000, motif: 'Relevé', by: { id: 'usr_admin', label: 'Admin' }, at: '2026-12-01T10:00:00Z' }] };
+    const champsFiges = vi.fn(async () => ({ champs: [{ champ: 'amount', kind: 'patrimoine', field: 'amountCents', type: 'money', users: [structuredClone(compte)] }] }));
+    const corrigerChampFige = vi.fn(async () => ({ ...compte, champ: 'amount' }));
+    const { root, fixture } = await ouvrir('calculs-saisis', { champsFiges, corrigerChampFige });
+    const montant = root.querySelector('[data-champ="amount"]')!;
+    expect(montant.querySelector('.astra-saisie-fige')?.textContent?.trim()).toBe('Champ figé');
+    expect(root.querySelector('[data-champ="note"] .astra-saisie-fige')).toBeNull();
+    const bloc = montant.querySelector('[data-fige="amount"]')!;
+    expect(bloc.querySelector('summary')?.textContent).toContain('Corriger la valeur (1 comptes)');
+    const form = bloc.querySelector('form[data-user="usr_1"]') as HTMLFormElement;
+    expect(form.textContent).toContain('Camille');
+    expect(form.textContent).toContain('Relevé');
+    expect(form.querySelectorAll('.astra-saisie-corrections li').length).toBe(1);
+    // Sans motif, rien n'est envoyé.
+    (form.querySelector('input[name="valeur"]') as HTMLInputElement).value = '11000.5';
+    form.dispatchEvent(new Event('submit'));
+    await flush();
+    expect(corrigerChampFige).not.toHaveBeenCalled();
+    (form.querySelector('input[name="motif"]') as HTMLInputElement).value = 'Erreur de saisie';
+    form.dispatchEvent(new Event('submit'));
+    await flush();
+    fixture.detectChanges();
+    expect(corrigerChampFige).toHaveBeenCalledWith('amount', { userId: 'usr_1', valeur: 11000.5, motif: 'Erreur de saisie', expectedRevision: 4 });
+    expect(champsFiges).toHaveBeenCalledTimes(2);
+    expect(root.querySelector('[data-fige="amount"]')?.textContent).toContain('Correction enregistrée.');
+  });
+
+  it('Calculs › Champs saisis : une correction refusée le dit sur la ligne du compte', async () => {
+    const compte = { userId: 'usr_1', label: 'Camille', recordId: 'pat_1', revision: 4, valeur: '2026-08-01', renseigne: true, corrections: [] };
+    const champsFiges = vi.fn(async () => ({ champs: [{ champ: 'note', kind: 'patrimoine', field: 'note', type: 'date', users: [compte] }] }));
+    const corrigerChampFige = vi.fn(async () => { throw new Error('Version dépassée'); });
+    const { root, fixture } = await ouvrir('calculs-saisis', { champsFiges, corrigerChampFige });
+    const form = root.querySelector('[data-fige="note"] form') as HTMLFormElement;
+    expect((form.querySelector('input[name="valeur"]') as HTMLInputElement).type).toBe('date');
+    (form.querySelector('input[name="motif"]') as HTMLInputElement).value = 'Date du relevé';
+    form.dispatchEvent(new Event('submit'));
+    await flush();
+    fixture.detectChanges();
+    expect(corrigerChampFige).toHaveBeenCalledWith('note', { userId: 'usr_1', valeur: '2026-08-01', motif: 'Date du relevé', expectedRevision: 4 });
+    expect(form.querySelector('[role="alert"]')?.textContent).toContain('Version dépassée');
+  });
+
   it('Calculs › Champs saisis : une lecture impossible le dit sans casser la page', async () => {
     const { root } = await ouvrir('calculs-saisis', { champsSaisis: vi.fn(async () => { throw new Error('absent'); }) });
     expect(root.textContent).toContain('Les champs saisis n’ont pas pu être lus');

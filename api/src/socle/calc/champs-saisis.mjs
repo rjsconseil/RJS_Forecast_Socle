@@ -51,6 +51,7 @@ export const SAISIES = {
   inflationSource: s('Source de l’inflation', 'D’où vient le taux d’inflation appliqué aux projections.'),
   label: s('Libellé', 'Le nom que l’utilisateur donne à l’élément.'),
   mode: s('Mode', 'La façon de calculer ou d’afficher, choisie parmi celles proposées.'),
+  motif: s('Motif', 'La raison donnée pour corriger un champ figé : elle reste tracée avec la correction.'),
   name: s('Nom', 'Le nom de l’utilisateur ou de l’élément.'),
   nature: s('Nature', 'Le genre de l’élément, choisi dans la liste du site.'),
   note: s('Note', 'Un commentaire libre ajouté à l’élément.'),
@@ -76,6 +77,7 @@ export const SAISIES = {
   toDate: s('Jusqu’au', 'Le dernier jour à prendre en compte.'),
   type: s('Type d’objectif', 'Le genre d’objectif de patrimoine, choisi dans la liste du site.'),
   until: s('Jusqu’à', 'Le dernier jour où l’opération revient.'),
+  userId: s('Compte', 'Le compte dont l’administration corrige un champ figé.'),
 };
 
 /** Les contrôles d'entrée du serveur (validation.mjs) et la nature de ce qu'ils acceptent. */
