@@ -4,6 +4,7 @@
 // Ses interfaces sont des interfaces de test.
 import { createObjectives } from './objectives.mjs';
 import { fail } from '../../socle/errors.mjs';
+import { garderFige } from '../../socle/champs-figes.mjs';
 import { check } from '../../socle/object-management/inspect.mjs';
 import { date, expectedRevisionOf, money, text } from '../../socle/validation.mjs';
 
@@ -92,6 +93,22 @@ export default {
   ],
 
   extensions: {
+    /** Champs figés (socle/champs-figes.mjs) : le point de départ du patrimoine, montant et date, posé une fois. */
+    champsFiges: (socle) => [
+      {
+        champ: 'openingStock', kind: 'patrimoine', field: 'openingStockCents', type: 'money',
+        enregistrementDe: (state, userId) => socle.om.list(state, 'patrimoine', (x) => x.userId === userId)[0] ?? null,
+        valider: (v) => money('openingStock', v, { signed: true }),
+        corriger: (tx, record, patch) => socle.modules.patrimoine.corrigerChampFige(tx, record, patch),
+        lire: toEuros,
+      },
+      {
+        champ: 'openingDate', kind: 'patrimoine', field: 'openingDate', type: 'date',
+        enregistrementDe: (state, userId) => socle.om.list(state, 'patrimoine', (x) => x.userId === userId)[0] ?? null,
+        valider: (v) => date('openingDate', v, { required: true }),
+        corriger: (tx, record, patch) => socle.modules.patrimoine.corrigerChampFige(tx, record, patch),
+      },
+    ],
     /** Les objets de ce middleware qui tiennent ce projet noyau pour racine (consommé par Budget, BUD-BR-01). */
     rootHolders(state, projectId, socle) {
       return socle.om.list(state, 'patrimoine', (x) => x.coreProjectId === projectId).map((x) => x.id);
@@ -163,11 +180,19 @@ export default {
         return om.create(tx, 'capitalization', { patrimoineId, amountCents, date: date('date', on, { required: true }), label: text('label', label, { required: true }), source });
       },
 
+      /** Correction d'un champ figé par l'administration (socle/champs-figes.mjs) : l'écriture reste celle de Patrimoine. */
+      corrigerChampFige(tx, record, patch) {
+        return om.update(tx, om.owned(tx.draft, 'patrimoine', record.id, tx.userId), patch);
+      },
+
       patchPatrimoine(tx, id, input = {}) {
         const p = om.owned(tx.draft, 'patrimoine', id, tx.userId);
           const patch = {};
           if ('openingStock' in input) patch.openingStockCents = money('openingStock', input.openingStock, { nullable: true, signed: true });
           if ('openingDate' in input) patch.openingDate = date('openingDate', input.openingDate);
+          // Le point de départ est une fondation : posé une fois, seul l'administrateur le corrige (Réglages › Champs saisis).
+          if ('openingStockCents' in patch) garderFige(p, 'openingStockCents', patch.openingStockCents, 'openingStock');
+          if ('openingDate' in patch) garderFige(p, 'openingDate', patch.openingDate, 'openingDate');
           if ('objective' in input) patch.objectiveCents = money('objective', input.objective, { nullable: true });
           om.update(tx, p, patch);
         return p;

@@ -653,6 +653,11 @@ export interface ChampSaisi {
   controles: { type: string; fichier: string; ligne: number }[];
   ecrans: { fichier: string; composant: string | null; /** Le titre du bloc où l'on saisit (clé des textes du site). */ titreCle: string | null; pages: { url: string; label: string; section: string | null }[] }[];
 }
+/** Champs figés (GET /api/admin/champs-figes) : posés une fois, corrigés par l'administration seule, avec un motif. */
+export interface CorrectionDeChamp { champ: string; field: string; ancienne: number | string | null; nouvelle: number | string | null; motif: string; by: { id: string; label: string | null } | null; at: string }
+export interface ChampFigeDUnCompte { userId: string; label: string; recordId: string | null; revision: number | null; valeur: number | string | null; renseigne: boolean; corrections: CorrectionDeChamp[] }
+export interface ChampFige { champ: string; kind: string; field: string; type: string; users: ChampFigeDUnCompte[] }
+export interface ChampsFiges { champs: ChampFige[] }
 export interface ChampsSaisis {
   champs: ChampSaisi[];
   totaux: { champs: number; reliesAuxCalculs: number; sansEcran: number; pages: number };

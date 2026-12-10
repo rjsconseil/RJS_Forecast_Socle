@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : champs figés et correction par l'administration — 10 décembre 2026
+
+- Règle de Roosevelt (modèle budget et patrimoine) : une saisie de fondation se pose une fois, puis ne bouge plus côté utilisateur ; seule l'administration la corrige, dans Réglages › Calculs › Champs saisis.
+- Fondation générique `api/src/socle/champs-figes.mjs` : chaque module déclare ses champs figés par l'extension `champsFiges` (champ, nature, champ enregistré, type, contrôle, écriture par le module propriétaire) ; `garderFige` refuse une autre valeur une fois le champ rempli (erreur `FROZEN_FIELD`, 409) ; un champ vide se remplit librement et la même valeur renvoyée passe.
+- Correction : `POST /api/admin/champs-figes/:champ/corriger` (`userId`, `valeur`, `motif` obligatoire, `expectedRevision`), réservée à l'administration ; la valeur passe les mêmes contrôles qu'à la création ; l'objet garde la trace (`corrections` : ancienne et nouvelle valeur, motif, auteur, date) et le journal des écritures la commande `corrigerChampFige`. Lecture : `GET /api/admin/champs-figes` (valeur chez chaque compte et corrections passées).
+- Premier champ figé : le point de départ du patrimoine, montant (`openingStock`) et date (`openingDate`). Le patrimoine visé reste libre.
+- Réglages › Calculs › Champs saisis : mention « Champ figé » et bloc « Corriger la valeur » (compte, valeur en vigueur, nouvelle valeur, motif, corrections passées), visibles par l'administration seule. Textes par clés RJSF TM, valeurs par les trous `{v|euros}` et `{v|date}`.
 
 ## Grand noyau (socle) : les bons noms des chiffres du patrimoine — 10 décembre 2026
 

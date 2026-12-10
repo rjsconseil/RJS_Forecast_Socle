@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, T
 import { RouterLink } from '@angular/router';
 import { Api, toApiError } from '../../core/api.service';
 import { FigureLabels } from '../../core/figure-labels';
-import { ChampSaisi, ChampsSaisis } from '../../core/models';
+import { ChampFige, ChampFigeDUnCompte, ChampSaisi, ChampsSaisis } from '../../core/models';
 import { TextePipe } from '../../core/textes';
 import { reglagesUrl } from '../../platform/reglage-du-site';
 import { CalculsDecoupage } from './calculs-decoupage';
@@ -90,6 +90,9 @@ export function chiffresDesSaisies(s: ChampsSaisis | null, regles: number) {
                         </form>
                       } @else { <strong>{{ c.nom ?? c.champ }}</strong> }
                       <small><code>{{ c.champ }}</code>@if (c.nomDOrigine && nomDe(c) !== c.nomDOrigine) { · {{ 'libelle.astra.calculs-saisis.nom-d-origine' | texte: { nom: c.nomDOrigine } }} }</small>
+                      @if (figeDe(c.champ)) {
+                        <small class="astra-saisie-fige" [title]="'libelle.astra.calculs-saisis.champ-fige-aide' | texte">{{ 'libelle.astra.calculs-saisis.champ-fige' | texte }}</small>
+                      }
                       @if (c.champDuDictionnaire) {
                         <small class="astra-saisie-lien">{{ 'libelle.astra.calculs-saisis.source-du-calcul' | texte }}
                           <a [routerLink]="champsCalculesUrl" [queryParams]="{ cle: c.champDuDictionnaire }">{{ c.champDuDictionnaire }}</a></small>
@@ -110,6 +113,42 @@ export function chiffresDesSaisies(s: ChampsSaisis | null, regles: number) {
                       <details class="astra-controle-details"><summary>{{ 'libelle.astra.calculs-saisis.controles-du-serveur' | texte: { nombre: c.controles.length } }}</summary>
                         <ul>@for (x of c.controles; track $index) { <li><code>{{ x.type }}</code><small>{{ x.fichier }}:{{ x.ligne }}</small></li> }</ul>
                       </details>
+                      @if (figeDe(c.champ); as f) {
+                        <details class="astra-controle-details astra-saisie-correction" [attr.data-fige]="f.champ">
+                          <summary>{{ 'libelle.astra.calculs-saisis.corriger-la-valeur' | texte: { nombre: f.users.length } }}</summary>
+                          <p class="muted">{{ 'libelle.astra.calculs-saisis.champ-fige-aide' | texte }}</p>
+                          @if (!f.users.length) { <p class="muted">{{ 'libelle.astra.calculs-saisis.aucun-compte' | texte }}</p> }
+                          @for (u of f.users; track u.userId) {
+                            <form class="astra-saisie-correction-compte" [attr.data-user]="u.userId" (submit)="corriger($event, f, u)">
+                              <strong>{{ u.label }}</strong>
+                              <span>{{ 'libelle.astra.calculs-saisis.valeur-en-vigueur' | texte }} :
+                                @if (!u.renseigne) { {{ 'libelle.astra.calculs-saisis.non-renseigne' | texte }} }
+                                @else if (f.type === 'money') { {{ 'libelle.astra.calculs-saisis.valeur-euros' | texte: { v: u.valeur ?? '' } }} }
+                                @else if (f.type === 'date') { {{ 'libelle.astra.calculs-saisis.valeur-date' | texte: { v: u.valeur ?? '' } }} }
+                                @else { {{ u.valeur }} }
+                              </span>
+                              <label>{{ 'libelle.astra.calculs-saisis.nouvelle-valeur' | texte }}
+                                <input name="valeur" required [type]="f.type === 'date' ? 'date' : f.type === 'money' ? 'number' : 'text'" [attr.step]="f.type === 'money' ? '0.01' : null" [value]="u.valeur ?? ''" />
+                              </label>
+                              <label>{{ 'libelle.astra.calculs-saisis.motif' | texte }}
+                                <input name="motif" type="text" required maxlength="300" />
+                              </label>
+                              <button type="submit" class="btn btn-secondary" [disabled]="occupe()">{{ 'libelle.astra.calculs-saisis.corriger' | texte }}</button>
+                              @if (erreur()?.champ === f.champ + ':' + u.userId) { <small class="astra-calcul-error" role="alert">{{ erreur()?.texte }}</small> }
+                              @if (corrige() === f.champ + ':' + u.userId) { <small role="status">{{ 'libelle.astra.calculs-saisis.correction-enregistree' | texte }}</small> }
+                              @if (u.corrections.length) {
+                                <small>{{ 'libelle.astra.calculs-saisis.corrections-passees' | texte }}</small>
+                                <ul class="astra-saisie-corrections">
+                                  @for (x of u.corrections; track x.at) {
+                                    @if (f.type === 'money') { <li>{{ 'libelle.astra.calculs-saisis.correction-euros' | texte: { date: x.at.slice(0, 10), ancienne: x.ancienne ?? '', nouvelle: x.nouvelle ?? '', motif: x.motif, par: x.by?.label ?? x.by?.id ?? '' } }}</li> }
+                                    @else { <li>{{ 'libelle.astra.calculs-saisis.correction-date' | texte: { date: x.at.slice(0, 10), ancienne: x.ancienne ?? '', nouvelle: x.nouvelle ?? '', motif: x.motif, par: x.by?.label ?? x.by?.id ?? '' } }}</li> }
+                                  }
+                                </ul>
+                              }
+                            </form>
+                          }
+                        </details>
+                      }
                     </td>
                     <td>
                       @let pages = pagesDe(c);
@@ -156,6 +195,9 @@ export class ReglagesCalculsSaisisPage implements OnInit {
   protected readonly recherche = signal('');
   protected readonly occupe = signal(false);
   protected readonly erreur = signal<{ champ: string; texte: string } | null>(null);
+  /** Champs figés et leur valeur chez chaque compte : lus seulement par l'administration (sinon la page s'en passe). */
+  protected readonly figes = signal<ChampFige[]>([]);
+  protected readonly corrige = signal<string | null>(null);
   /** Valeurs réglées ici depuis la lecture (clé du paramètre → valeur et révision). */
   private readonly regles = signal<Record<string, { value: string; revision: number }>>({});
   protected readonly filtrees = computed(() => saisiesFiltrees(this.saisies()?.champs ?? [], this.recherche()));
@@ -178,6 +220,42 @@ export class ReglagesCalculsSaisisPage implements OnInit {
       this.saisies.set(await this.api.champsSaisis());
     } catch (e) {
       this.chargement.set('Les champs saisis n’ont pas pu être lus : ' + toApiError(e).message);
+    }
+    await this.lireFiges();
+  }
+
+  private async lireFiges() {
+    try {
+      this.figes.set((await this.api.champsFiges()).champs);
+    } catch {
+      this.figes.set([]);
+    }
+  }
+
+  protected figeDe(champ: string): ChampFige | null {
+    return this.figes().find((f) => f.champ === champ) ?? null;
+  }
+
+  /** Corrige un champ figé pour un compte : nouvelle valeur et motif, puis relit les champs figés. */
+  protected async corriger(event: Event, f: ChampFige, u: ChampFigeDUnCompte) {
+    event.preventDefault();
+    const form = event.target as HTMLFormElement;
+    const brute = (form.querySelector<HTMLInputElement>('input[name="valeur"]')?.value ?? '').trim();
+    const motif = (form.querySelector<HTMLInputElement>('input[name="motif"]')?.value ?? '').trim();
+    if (!brute || !motif || u.revision === null) return;
+    const valeur = f.type === 'money' ? Number(brute) : brute;
+    const cle = f.champ + ':' + u.userId;
+    this.occupe.set(true);
+    this.erreur.set(null);
+    this.corrige.set(null);
+    try {
+      await this.api.corrigerChampFige(f.champ, { userId: u.userId, valeur, motif, expectedRevision: u.revision });
+      await this.lireFiges();
+      this.corrige.set(cle);
+    } catch (e) {
+      this.erreur.set({ champ: cle, texte: toApiError(e).message });
+    } finally {
+      this.occupe.set(false);
     }
   }
 

@@ -9,6 +9,8 @@ import {
   CalculsDeBase,
   CarteDesReglages,
   ChampsSaisis,
+  ChampsFiges,
+  ChampFigeDUnCompte,
   SourcesDuContenu,
   ControleEcrans,
   Vocabulaire,
@@ -354,6 +356,14 @@ export class Api {
   }
   champsSaisis() {
     return this.get<ChampsSaisis>('/api/admin/reglages/saisies');
+  }
+  /** Champs figés et leur valeur chez chaque compte (administration seule). */
+  champsFiges() {
+    return this.get<ChampsFiges>('/api/admin/champs-figes');
+  }
+  /** Correction d'un champ figé par l'administration : nouvelle valeur, motif obligatoire, version attendue. */
+  corrigerChampFige(champ: string, body: { userId: string; valeur: number | string; motif: string; expectedRevision: number }) {
+    return this.post<ChampFigeDUnCompte & { champ: string }>(`/api/admin/champs-figes/${encodeURIComponent(champ)}/corriger`, body);
   }
   controleEcrans() {
     return this.get<ControleEcrans>('/api/admin/controle-ecrans');

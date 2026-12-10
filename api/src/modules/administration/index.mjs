@@ -10,6 +10,8 @@ import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metri
 import '../../socle/calc/catalogue/index.mjs';
 import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../socle/calc/champs.mjs';
 import { registreDesSaisies } from '../../socle/calc/champs-saisis.mjs';
+import { champFigeDe, champsFigesDe, patchDeCorrection, vueDuChampFige } from '../../socle/champs-figes.mjs';
+import { expectedRevisionOf, text } from '../../socle/validation.mjs';
 import { sourcesDesTextes } from '../../socle/rjsf-texte/sources.mjs';
 import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, sourceEnVigueur, sourcesPossibles, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
 import { apparenceOf, choixDApparence, registerApparence } from '../../socle/apparence.mjs';
@@ -344,6 +346,56 @@ export default {
        * calculés par l'écran, et les champs bruts qu'il montre. Tiré des sources du site à chaque lecture.
        */
       /** Carte des réglages : pour chaque page du site, les réglages qui la pilotent, et l'inverse (tirée des sources). */
+      /**
+       * Champs figés (socle/champs-figes.mjs) : pour chaque champ déclaré par un module, sa valeur chez chaque user,
+       * sa révision et ses corrections passées. Lu par Réglages › Calculs › Champs saisis (administration seule).
+       */
+      async champsFiges() {
+        const decls = champsFigesDe(socle);
+        const compteDe = socle.registry.extensions('compteDuUser')[0];
+        const parChamp = new Map(decls.map((d) => [d.champ, []]));
+        for (const u of await socle.store.directory()) {
+          await socle.store.within(u.id, () => {
+            const state = socle.stateOf({ userId: u.id });
+            const account = compteDe ? compteDe(u.id, socle) : null;
+            const label = account?.label ?? u.label ?? u.id;
+            for (const d of decls) {
+              const record = d.enregistrementDe(state, u.id, socle);
+              if (record) parChamp.get(d.champ).push({ userId: u.id, label, ...vueDuChampFige(d, record) });
+            }
+          });
+        }
+        return {
+          champs: decls.map((d) => ({
+            champ: d.champ, kind: d.kind, field: d.field, type: d.type,
+            users: parChamp.get(d.champ).sort((a, b) => String(a.label).localeCompare(String(b.label), 'fr')),
+          })),
+        };
+      },
+
+      /**
+       * Correction d'un champ figé par l'administration : `{ userId, valeur, motif, expectedRevision }`. La valeur passe
+       * les mêmes contrôles qu'à la création ; l'objet garde la trace (ancienne et nouvelle valeur, motif, auteur).
+       */
+      async corrigerChampFige(ctx, champ, input = {}) {
+        const decl = champFigeDe(socle, champ);
+        if (!decl) fail('NOT_FOUND', 'Ce champ n’est pas un champ figé.', { champ });
+        const userId = text('userId', input.userId, { required: true, max: 200 });
+        if (!(await socle.store.directory()).some((u) => u.id === userId)) fail('NOT_FOUND', 'Utilisateur inconnu.', { userId });
+        const motif = text('motif', input.motif, { required: true, max: 300 });
+        const by = authorOf(socle.stateOf, ctx);
+        const expected = expectedRevisionOf(input);
+        return socle.store.within(userId, () => om.command('corrigerChampFige', { userId }, input, (tx) => {
+          const record = decl.enregistrementDe(tx.draft, userId, socle);
+          if (!record) fail('NOT_FOUND', 'Cet utilisateur n’a pas encore ce champ.', { champ, userId });
+          om.checkRevision(record, expected);
+          const nouvelle = decl.valider(input.valeur);
+          if (record[decl.field] === nouvelle) { tx.unchanged = true; return { champ, userId, ...vueDuChampFige(decl, record) }; }
+          decl.corriger(tx, record, patchDeCorrection(record, decl, nouvelle, { motif, by, at: tx.now }));
+          return { champ, userId, ...vueDuChampFige(decl, record) };
+        }));
+      },
+
       carteDesReglages() {
         let carte;
         try {
@@ -539,6 +591,9 @@ export default {
       ['GET', '/api/admin/calculs-de-base', ({ ctx, query }) => s.calculsDeBase(ctx, { periodKey: query.get('period') || undefined })],
       ['GET', '/api/admin/controle-ecrans', ({ ctx }) => s.controleEcrans(ctx)],
       ['GET', '/api/admin/reglages/saisies', ({ ctx }) => s.champsSaisis(ctx)],
+      // Champs figés : réservés à l'administration (aucune famille de réglages ne les ouvre à un autre compte).
+      ['GET', '/api/admin/champs-figes', () => s.champsFiges()],
+      ['POST', '/api/admin/champs-figes/:champ/corriger', ({ ctx, params, body }) => s.corrigerChampFige(ctx, params.champ, body)],
       ['GET', '/api/admin/reglages/sources', () => s.sourcesDuContenu()],
       ['GET', '/api/admin/reglages/carte', () => s.carteDesReglages()],
       ['GET', '/api/admin/formats', ({ ctx }) => s.formats(ctx)],

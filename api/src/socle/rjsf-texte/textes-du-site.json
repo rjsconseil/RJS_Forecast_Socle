@@ -5165,6 +5165,81 @@
       "texte": "Nom, champ ou page"
     },
     {
+      "cle": "libelle.astra.calculs-saisis.champ-fige",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Champ figé"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.champ-fige-aide",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Posé une fois à la création, ce champ ne se modifie plus par l’utilisateur. Seule l’administration le corrige ici, avec un motif, et chaque correction reste tracée sur l’objet et dans le journal des écritures."
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.corriger-la-valeur",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Corriger la valeur ({nombre} comptes)"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.valeur-en-vigueur",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Valeur en vigueur"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.valeur-euros",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{v|euros}"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.valeur-date",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{v|date}"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.non-renseigne",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Non renseigné"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.nouvelle-valeur",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Nouvelle valeur"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.motif",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Motif de la correction"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.corriger",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Corriger"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.corrections-passees",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Corrections passées"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.correction-euros",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{date|date} : {ancienne|euros} → {nouvelle|euros} · {motif} · {par}"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.correction-date",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{date|date} : {ancienne|date} → {nouvelle|date} · {motif} · {par}"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.correction-enregistree",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Correction enregistrée."
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.aucun-compte",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucun compte n’a encore ce champ."
+    },
+    {
       "cle": "libelle.astra.calculs-ecrans.chiffres",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Chiffres du contrôle des écrans"
