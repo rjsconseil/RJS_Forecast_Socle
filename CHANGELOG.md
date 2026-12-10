@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : finitions de la page Patrimoine — 10 décembre 2026
+
+- Barre de composition du patrimoine à date : départ et versements des cycles, plus la part prélevée par les projets financés par le patrimoine (hachurée). Nouveau champ `patrimoine.wealthChargeCents` de la gestion du projet de vie (entrée `projets.prelevementsCumules` du patrimoine à date).
+- Versements des cycles : chaque clôture affiche son ID_CYCLE (`results.rows[].idCycle`).
+- Patrimoine négatif : une simple information (signal « à surveiller »), plus une alerte, dans le volet Patrimoine et la météo. Message `message.sante.patrimoine.negatif` reformulé.
+- Textes de la page sans mots en dur restants dans la barre (libellé lu, pluriel des cycles clôturés) ; plafond des phrases coupées abaissé à 348.
+
 ## Grand noyau (socle) : Règlements par cycle, projets × cycles séparés budget / patrimoine — 10 décembre 2026
 
 - Nouvelle lecture `GET /api/bpm/reglements-par-cycle?cycles=3` (`api/src/modules/bpm/reglements-par-cycle.mjs`) : pour chaque projet de la vie, attribué, réglé à chacun des derniers cycles (1 à 12, par ID_CYCLE, état clos / à clôturer / en cours), échéances planifiées au cycle suivant, réglé et reste ; deux groupes selon la source de financement (budget du cycle / patrimoine). Les postes n'y figurent jamais. Montants par le registre (`projets.depenseNette`, `budget.chargesDesLignes`, `projets.sommeDesEnveloppes`), aucune écriture.

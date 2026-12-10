@@ -24,13 +24,19 @@ export class AstraWealthPage {
   private readonly api = inject(BpmApi);
   protected readonly life = bpmLoader(this.ctx.period, period => this.api.lifeManagement(period));
 
-  /** Part du départ et des versements dans le stock, pour la barre de composition. */
+  /**
+   * Barre de composition du patrimoine à date : le départ et les versements positifs des cycles remplissent la barre ;
+   * ce que les projets ont prélevé (et les cycles négatifs) en reprend une part, hachurée, depuis la droite.
+   */
   protected readonly composition = computed(() => {
     const p = this.life.data()?.patrimoine;
-    if (!p || p.stockCents === null || p.stockCents <= 0) return null;
+    if (!p || p.stockCents === null) return null;
     const opening = Math.max(0, p.openingStockCents ?? 0);
-    const total = Math.max(p.stockCents, opening + Math.max(0, p.capitalizedCents));
-    return { opening: opening / total * 100, capitalized: Math.max(0, p.capitalizedCents) / total * 100 };
+    const versements = Math.max(0, p.capitalizedCents);
+    const entres = opening + versements;
+    if (entres <= 0) return null;
+    const sortis = Math.max(0, p.wealthChargeCents ?? 0) + Math.max(0, -p.capitalizedCents);
+    return { opening: opening / entres * 100, capitalized: versements / entres * 100, withdrawn: Math.min(100, sortis / entres * 100) };
   });
 
   protected readonly closures = computed(() => [...(this.life.data()?.results.rows ?? [])].reverse());

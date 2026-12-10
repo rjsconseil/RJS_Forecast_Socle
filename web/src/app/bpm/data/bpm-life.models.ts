@@ -169,6 +169,8 @@ export interface LifeProjects extends LifeHealthInfo {
 
 export interface LifeClosureRow {
   closureId: string;
+  /** ID_CYCLE du cycle clos (MMMAA_NNNNN). */
+  idCycle: string | null;
   periodKey: string;
   periodLabel: string;
   periodStart: string;
@@ -244,6 +246,8 @@ export interface LifePatrimoine extends LifeHealthInfo {
   openingDate: string | null;
   capitalizedCents: number;
   capitalizationCount: number;
+  /** Prélevé par les projets financés par le patrimoine (revenus de leurs tâches déduits). */
+  wealthChargeCents: number | null;
   surplusUseNote: string;
 }
 

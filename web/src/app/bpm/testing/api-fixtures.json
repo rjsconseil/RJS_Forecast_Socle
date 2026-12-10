@@ -1094,6 +1094,7 @@
    "rows": [
     {
      "closureId": "clo_013",
+     "idCycle": "SEP26_00002",
      "periodKey": "2026-09",
      "periodLabel": "Septembre 2026",
      "periodStart": "2026-09-01",
@@ -1105,6 +1106,7 @@
     },
     {
      "closureId": "clo_014",
+     "idCycle": "AOU26_00001",
      "periodKey": "2026-08",
      "periodLabel": "Août 2026",
      "periodStart": "2026-08-01",
@@ -1124,6 +1126,7 @@
    "averageCents": -46500,
    "best": {
     "closureId": "clo_014",
+    "idCycle": "AOU26_00001",
     "periodKey": "2026-08",
     "periodLabel": "Août 2026",
     "periodStart": "2026-08-01",
@@ -1135,6 +1138,7 @@
    },
    "worst": {
     "closureId": "clo_013",
+    "idCycle": "SEP26_00002",
     "periodKey": "2026-09",
     "periodLabel": "Septembre 2026",
     "periodStart": "2026-09-01",
@@ -1146,6 +1150,7 @@
    },
    "last": {
     "closureId": "clo_013",
+    "idCycle": "SEP26_00002",
     "periodKey": "2026-09",
     "periodLabel": "Septembre 2026",
     "periodStart": "2026-09-01",
@@ -1220,6 +1225,7 @@
    "openingDate": "2026-11-20",
    "capitalizedCents": -93000,
    "capitalizationCount": 2,
+   "wealthChargeCents": 0,
    "surplusUseNote": "L’usage de l’excédent capitalisé (placements, affectations) relève d’un module à venir : cette page constate ce qui s’accumule et pilote ce qui l’alimente.",
    "health": "watch",
    "healthLabel": "À surveiller",

@@ -85,7 +85,7 @@ export const SITUATIONS = Object.freeze([
     source: 'api/src/modules/bpm/life.mjs',
     inventaire: [
       cas('Le stock d’ouverture n’est pas renseigné.', 'unknown', null, 'Stock d’ouverture à renseigner pour suivre le patrimoine.'),
-      cas('Le stock enregistré est négatif.', 'alert', 'message.sante.patrimoine.negatif'),
+      cas('Le patrimoine à date est négatif (simple information, jamais une alerte).', 'watch', 'message.sante.patrimoine.negatif'),
       cas('Le cycle (clôturé ou en cours) fait baisser le patrimoine.', 'watch', null, 'Ce cycle clôturé a fait baisser le patrimoine. / Ce cycle fait baisser le patrimoine à ce jour.'),
       cas('Aucun objectif de stock.', 'watch', 'message.sante.patrimoine.sansObjectif'),
       cas('Rien de tout cela.', 'ok', null),

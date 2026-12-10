@@ -105,7 +105,7 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
     const netPending = movements.totals.pendingReceivedCents - movements.totals.pendingPaidCents;
     const after = w.stockCents === null ? null : w.stockCents + netPending;
     return [
-      signal('stock', 'Patrimoine à date', w.stockCents === null ? 'unknown' : w.stockCents < 0 ? 'alert' : 'ok', eur(w.stockCents), texteDuSite('meteo.patrimoine.stock'), '/vision', 'Ouvrir le patrimoine'),
+      signal('stock', 'Patrimoine à date', w.stockCents === null ? 'unknown' : w.stockCents < 0 ? 'watch' : 'ok', eur(w.stockCents), texteDuSite('meteo.patrimoine.stock'), '/vision', 'Ouvrir le patrimoine'),
       signal('mouvements', 'Achats et gains annoncés', after === null ? 'unknown' : after < 0 ? 'alert' : movements.pending.length ? 'watch' : 'ok', `${eur(movements.totals.pendingPaidCents)} à régler`, texteDuSite('meteo.patrimoine.mouvements', { aRecevoir: eur(movements.totals.pendingReceivedCents), apres: eur(after) }), '/vision', 'Ouvrir les projets sur le patrimoine', { fragment: 'wealth-project-flows' }),
       signal('cap', 'Cap patrimonial', w.objectiveCents == null ? 'unknown' : 'ok', w.objectiveCents == null ? 'À fixer' : eur(w.objectiveCents), w.objectiveCents == null ? texteDuSite('meteo.cap.aFixer') : w.stockCents === null ? texteDuSite('meteo.cap.stockInconnu') : texteDuSite('meteo.cap.reste', { reste: eur(Math.max(0, w.objectiveCents - w.stockCents)) }), '/vision/reperes', 'Fixer le cap patrimonial'),
     ];
