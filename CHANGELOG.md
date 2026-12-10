@@ -4,6 +4,12 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 
+## Grand noyau (socle) : repérage des textes réglables sur les pages, ancienne page Réglage du site retirée — 10 décembre 2026
+
+- PR 8, dernière de la réorganisation de Réglages. **Repérage des textes** : une page du site ouverte avec `?reperes=textes` (boutons « Repérer ses textes sur la page » de la Vue d'ensemble, « Ouvrir la page » de Textes des pages) entoure chaque élément qui affiche un texte du catalogue, avec sa clé au survol. Une barre en bas de l'écran compte et liste ces textes, chacun relié à sa fiche dans Textes des pages ; « Quitter le repérage » rend la page telle quelle. Le repérage suit la page quand elle se remplit (core/reperes-des-textes.ts) et ne change ni son contenu ni son comportement. Réservé à qui voit la Vue d'ensemble.
+- **Ancienne page Réglage du site retirée**, à la demande de Roosevelt : ses adresses (`/bpm-astra/reglage-du-site`, `/calculs`, `/chiffres`, `/formats`, `/listes`, `/parametres`) mènent aux pages de Réglages qui l'ont reprise ; son lien « Aller vers » et ses 15 textes sont retirés. Les composants qu'elle partageait avec Réglages (calculs, formats, listes, paramètres) restent.
+- Plafond des phrases coupées abaissé à 353.
+
 ## Grand noyau (socle) : bouton « Réglages de cette page » sur chaque page du site — 10 décembre 2026
 
 - PR 7 de la réorganisation de Réglages. Dans la barre du haut de chaque page du site, un bouton (icône des paramètres) ouvre **Réglages › Vue d'ensemble sur la page affichée** (`?page=<adresse>`) : sa ligne est ouverte, marquée et amenée à l'écran, avec la liste de ses calculs, textes, termes, formats, listes, seuils et paramètres, chacun relié à sa fiche. Un bandeau rappelle la page et propose d'y revenir.

@@ -4,7 +4,6 @@ import { Api } from '../../core/api.service';
 import { FigureLabels } from '../../core/figure-labels';
 import { CalculDeBase } from '../../core/models';
 import { CalculsDeBaseList, familles, occurrencesText, sansAccents } from './calculs-de-base';
-import { REGLAGE_DU_SITE_ONGLETS } from '../../platform/reglage-du-site';
 import { ASTRA_APPLICATION } from '../astra.application';
 
 const evaluation = { key: 'k', label: 'k', status: 'ok', value: 3000, unit: 'eur', decimals: 2, description: null, module: 'bpm', unavailableReason: null, explanation: '', formula: 'x', inputs: [], period: null,
@@ -43,8 +42,7 @@ async function setup(fail = false) {
 
 describe('onglet Calculs de base : tous les calculs', () => {
   it('n’a plus d’onglet Chiffres clés à part : son adresse mène aux calculs de base', () => {
-    expect(REGLAGE_DU_SITE_ONGLETS.some((o) => o.slug === 'chiffres')).toBe(false);
-    expect(ASTRA_APPLICATION.routes.find((r) => r.path === 'bpm-astra/reglage-du-site/chiffres')?.redirectTo).toBe('bpm-astra/reglage-du-site/calculs');
+    expect(ASTRA_APPLICATION.routes.find((r) => r.path === 'bpm-astra/reglage-du-site/chiffres')?.redirectTo).toBe('bpm-astra/reglages/calculs');
   });
 
   it('compte les occurrences en toutes lettres', () => {

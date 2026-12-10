@@ -3,7 +3,7 @@ import { ReglagesCadre } from './reglages-rail';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { CATEGORIES_REGLAGES, ongletsDe, REGLAGE_DU_SITE_URL, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_ROLE, reglagesUrl, type OngletReglagesCle, type PageReglages, type PageReglagesSlug } from '../../platform/reglage-du-site';
+import { CATEGORIES_REGLAGES, ongletsDe, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_ROLE, reglagesUrl, type OngletReglagesCle, type PageReglages, type PageReglagesSlug } from '../../platform/reglage-du-site';
 import { ReglagesCalculsPage } from './calculs.page';
 import { ReglagesFormatsPage } from './formats.page';
 import { ReglagesParametresPage } from './parametres.page';
@@ -27,7 +27,7 @@ import { TextePipe } from '../../core/textes';
  * - la barre de titre (titre et phrase de la page, « Site entier », accès aux outils), puis les onglets des pages ;
  * - le corps : l'écran de la page (bande de chiffres puis contenu) et la colonne d'outils à droite, dont les modules
  *   Priorité, Autres actions et Affiner viennent de la page, « Aller vers » du cadre.
- * La teinte est le gris du Réglage du site ; l'ancienne page reste servie en secours (lien dans « Aller vers »).
+ * La teinte est le gris du Réglage du site ; l'ancienne page Réglage du site, retirée, mène ici.
  */
 @Component({
   selector: 'astra-reglages',
@@ -123,7 +123,6 @@ import { TextePipe } from '../../core/textes';
           <ul class="astra-rail-links">
             <li><a routerLink="/navigation">{{ 'libelle.astra.reglages-cadre.navigation-du-site' | texte }}</a><small>{{ 'libelle.astra.reglages-cadre.presentation-du-menu-et-libelles-des-pag' | texte }}</small></li>
             <li><a routerLink="/admin">{{ 'libelle.astra.reglages-cadre.administration-du-socle' | texte }}</a><small>{{ 'libelle.astra.reglages-cadre.modules-journal-des-ecritures-et-erreurs' | texte }}</small></li>
-            <li><a [routerLink]="ancienne">{{ 'libelle.astra.reglages-cadre.ancienne-page-reglage-du-site' | texte }}</a><small>{{ 'libelle.astra.reglages-cadre.gardee-en-secours-telle-quavant-la-secti' | texte }}</small></li>
           </ul>
         </nav>
       </aside>
@@ -156,7 +155,6 @@ export class ReglagesPage {
     this.sousOuvert.set(null);
   }
   protected readonly home = computed(() => reglagesUrl(this.visibles()[0]?.slug ?? 'ensemble'));
-  protected readonly ancienne = REGLAGE_DU_SITE_URL;
   protected readonly url = reglagesUrl;
   protected readonly categories = CATEGORIES_REGLAGES;
   /** Vrai devant le premier onglet d'une catégorie autre que le pilotage (les fonctionnalités transverses). */

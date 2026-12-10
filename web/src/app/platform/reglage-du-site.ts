@@ -1,31 +1,8 @@
-// Réglage du site : le point de contrôle du site entier. Adresse et onglets déclarés une fois, pour le cadre commun
-// (lien du bas du menu latéral) et pour la page servie par BPM-Astra.
-
+// Ancienne page « Réglage du site » (1/12/2026), retirée le 10/12/2026 : ses adresses mènent aux pages de Réglages.
 export const REGLAGE_DU_SITE_URL = '/bpm-astra/reglage-du-site';
-export const REGLAGE_DU_SITE_LABEL = 'Réglage du site';
-
-export interface OngletReglage {
-  /** Adresse sous la page ('' : vue d'ensemble). */
-  slug: string;
-  label: string;
-  /** Ce que l'onglet réunit, en une phrase. */
-  role: string;
-  /** Faux tant que son contenu n'est pas construit : l'onglet est visible mais inactif. */
-  pret: boolean;
-}
-
-export const REGLAGE_DU_SITE_ONGLETS: OngletReglage[] = [
-  { slug: '', label: 'Vue d’ensemble', role: 'Ce que réunit le réglage du site.', pret: true },
-  { slug: 'calculs', label: 'Calculs de base', role: 'Tous les calculs du site, rangés par famille : leur nom, leur source, leur formule avec les données sources, et leurs occurrences (les pages qui les affichent, les calculs qui les reprennent).', pret: true },
-  { slug: 'formats', label: 'Formats', role: 'Comment tout le site écrit ses montants (tableaux et saisies, grandes cartes et projections) et ses pourcentages.', pret: true },
-  { slug: 'parametres', label: 'Paramètres du site', role: 'Les autres réglages du grand noyau : types de profil, verrou du cycle suivant, sections du tableau de bord, calendriers, navigation, seuils et règles de décision.', pret: true },
-  { slug: 'listes', label: 'Listes standard', role: 'Les postes standard proposés à tous les profils et les postes dont les dépenses sont indispensables, tenus ici pour tout le site.', pret: true },
-];
-
 // ---------- Section technique « Réglages » (3/12/2026) ----------
 // Le Réglage du site devient une section à part entière, bâtie comme les autres (pages, bandeau, colonne d'outils),
 // isolée sous « Tous les modules » dans le menu. Ses tables portent le préfixe REG_ (catalogue `api/src/socle/sections.json`).
-// L'ancienne page (REGLAGE_DU_SITE_URL) reste servie en secours.
 
 export const REGLAGES_URL = '/bpm-astra/reglages';
 export const REGLAGES_LABEL = 'Réglages';
@@ -67,6 +44,11 @@ export const ONGLETS_REGLAGES: readonly OngletReglages[] = [
 
 /** Anciennes adresses de la section, servies en redirection vers la page qui les a reprises. */
 export const REGLAGES_REDIRECTIONS: Readonly<Record<string, PageReglagesSlug>> = { listes: 'formats' };
+
+/** Les adresses de l'ancienne page Réglage du site ('' : la page elle-même) et la page de Réglages qui les a reprises. */
+export const ANCIENNES_ADRESSES_REGLAGE_DU_SITE: Readonly<Record<string, PageReglagesSlug>> = {
+  '': 'ensemble', calculs: 'calculs', chiffres: 'calculs', formats: 'formats', listes: 'formats', parametres: 'parametres',
+};
 
 export interface PageReglages {
   slug: PageReglagesSlug;

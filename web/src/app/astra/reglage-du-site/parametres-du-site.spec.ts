@@ -4,7 +4,6 @@ import { Api } from '../../core/api.service';
 import { couleurDePalette, descriptionLisible, famillesDeLaPalette, genreDuReglage, ParametresDuSiteSettings, PARAMETRES_DU_SITE, PALETTE_PARAMETER } from './parametres-du-site';
 import { PALETTE_DU_SITE } from '../../core/palette';
 import { declarationsDeLaPalette, feuilleDuSite } from '../../core/seuils';
-import { REGLAGE_DU_SITE_ONGLETS } from '../../platform/reglage-du-site';
 import { ASTRA_APPLICATION } from '../astra.application';
 
 const param = (key: string, value: unknown, extra: object = {}) => ({ key, label: key, description: '[P] Types proposés (C08). Le `type` conditionne les centres de coût standards.', module: 'm', group: 'g', type: 'list', scope: 'site', unit: null, value, defaultValue: value, origin: 'défaut du code', revision: 0, updatedAt: null, history: [], ...extra });
@@ -40,8 +39,7 @@ async function setup() {
 
 describe('onglet Paramètres du site', () => {
   it('a son onglet prêt et sa route', () => {
-    expect(REGLAGE_DU_SITE_ONGLETS.find((o) => o.slug === 'parametres')?.pret).toBe(true);
-    expect(ASTRA_APPLICATION.routes.find((r) => r.path === 'bpm-astra/reglage-du-site/parametres')?.data?.['onglet']).toBe('parametres');
+    expect(ASTRA_APPLICATION.routes.find((r) => r.path === 'bpm-astra/reglages/parametres')?.data?.['reglage']).toBe('parametres');
     expect(PARAMETRES_DU_SITE.flatMap((f) => f.keys)).toContain('bpm.verrouCycleSuivant');
   });
 

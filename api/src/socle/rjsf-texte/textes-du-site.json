@@ -725,21 +725,6 @@
       "texte": "Reprendre la valeur d’origine"
     },
     {
-      "cle": "libelle.astra.reglage-du-site.reglage-du-site",
-      "famille": "Libellés : Astra et Réglages",
-      "texte": "Réglage du site"
-    },
-    {
-      "cle": "libelle.astra.reglage-du-site.a-quoi-sert-cette-page",
-      "famille": "Libellés : Astra et Réglages",
-      "texte": "À quoi sert cette page"
-    },
-    {
-      "cle": "libelle.astra.reglage-du-site.navigation-du-site",
-      "famille": "Libellés : Astra et Réglages",
-      "texte": "Navigation du site"
-    },
-    {
       "cle": "libelle.astra.calculs.deplier-toutes-les-occurrences",
       "famille": "Libellés : Astra et Réglages",
       "texte": "Déplier toutes les occurrences"
@@ -3530,6 +3515,26 @@
       "texte": "Réglages de cette page"
     },
     {
+      "cle": "libelle.site.reperes.textes-reperes",
+      "famille": "Textes des écrans : autres écrans",
+      "texte": "Textes réglables repérés sur cette page"
+    },
+    {
+      "cle": "libelle.site.reperes.n-textes-reperes",
+      "famille": "Textes des écrans : autres écrans",
+      "texte": "{nombre} {accord:nombre|texte réglable repéré|textes réglables repérés} sur cette page"
+    },
+    {
+      "cle": "libelle.site.reperes.voir-la-liste",
+      "famille": "Textes des écrans : autres écrans",
+      "texte": "Voir la liste"
+    },
+    {
+      "cle": "libelle.site.reperes.quitter",
+      "famille": "Textes des écrans : autres écrans",
+      "texte": "Quitter le repérage"
+    },
+    {
       "cle": "libelle.site.app.rjs",
       "famille": "Textes des écrans : autres écrans",
       "texte": "RJS"
@@ -4775,56 +4780,6 @@
       "texte": "Éléments affichés"
     },
     {
-      "cle": "libelle.astra.reglage-du-site.le-point-de-controle-des-donnees-cles-du",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Le point de contrôle des données clés du site : chiffres, sources et listes standard."
-    },
-    {
-      "cle": "libelle.astra.reglage-du-site.site-entier",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Site entier"
-    },
-    {
-      "cle": "libelle.astra.reglage-du-site.a-venir",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "à venir"
-    },
-    {
-      "cle": "libelle.astra.reglage-du-site.le-site-part-du-budget-recurrent-ajuste",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Le site {terme:part} du budget récurrent, ajusté par les charges et revenus ponctuels {terme:cycle|du}, jusqu’{terme:bilan|au} et au montant versé ou {terme:preleve} sur {terme:patrimoine|le}. Cette page n’ajoute pas de contenu : elle montre d’où vient chaque donnée clé, comment elle est calculée, et permet d’en régler les listes communes."
-    },
-    {
-      "cle": "libelle.astra.reglage-du-site.ouvrir",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Ouvrir"
-    },
-    {
-      "cle": "libelle.astra.reglage-du-site.presentation-du-menu-et-libelles-des-pag",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Présentation du menu et libellés des pages, par site, module ou page."
-    },
-    {
-      "cle": "libelle.astra.reglage-du-site.ouvrir-les-reglages-de-navigation",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Ouvrir les réglages de navigation →"
-    },
-    {
-      "cle": "libelle.astra.reglage-du-site.outils-du-reglage-du-site",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Outils du réglage du site"
-    },
-    {
-      "cle": "libelle.astra.reglage-du-site.pages-du-reglage-du-site",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Pages du réglage du site"
-    },
-    {
-      "cle": "libelle.astra.reglage-du-site.ce-que-reunit-le-reglage-du-site",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Ce que réunit le réglage du site"
-    },
-    {
       "cle": "libelle.astra.calculs.calculs-du-site",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Calculs du site"
@@ -5625,16 +5580,6 @@
       "texte": "Modules, journal des écritures et erreurs."
     },
     {
-      "cle": "libelle.astra.reglages-cadre.ancienne-page-reglage-du-site",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Ancienne page Réglage du site"
-    },
-    {
-      "cle": "libelle.astra.reglages-cadre.gardee-en-secours-telle-quavant-la-secti",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Gardée en secours, telle qu’avant la section."
-    },
-    {
       "cle": "libelle.astra.reglages-cadre.filtres-et-outils-de-la-page",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Filtres et outils de la page"
@@ -6082,7 +6027,7 @@
     {
       "cle": "libelle.astra.contenus.ouvrir-la-page",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Ouvrir la page"
+      "texte": "Ouvrir la page, textes repérés"
     },
     {
       "cle": "libelle.astra.historique.ouvrir-le-reglage",
@@ -6803,6 +6748,11 @@
       "cle": "libelle.astra.ensemble.revenir-a-la-page",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Revenir à la page"
+    },
+    {
+      "cle": "libelle.astra.ensemble.reperer-ses-textes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Repérer ses textes sur la page"
     },
     {
       "cle": "libelle.astra.utilise-sur.utilise-sur-pages",

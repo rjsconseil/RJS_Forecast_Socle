@@ -126,7 +126,7 @@ export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterf
             <summary>
               <h3 class="astra-param-famille">{{ b.titre }} <small class="muted">{{ b.contenus.length }}</small>@if (b.section) { <small class="astra-contenus-section">{{ b.section }}</small> }</h3>
             </summary>
-            @if (b.url) { <p class="astra-contenus-ouvrir"><a [routerLink]="b.url">{{ 'libelle.astra.contenus.ouvrir-la-page' | texte }}</a> <code>{{ b.url }}</code></p> }
+            @if (b.url) { <p class="astra-contenus-ouvrir"><a [routerLink]="b.url" [queryParams]="{ reperes: 'textes' }">{{ 'libelle.astra.contenus.ouvrir-la-page' | texte }}</a> <code>{{ b.url }}</code></p> }
             @if (recherche() || ouverts().has(b.id)) {
               <dl class="astra-vocabulaire">
                 @for (x of b.contenus; track x.cle) {

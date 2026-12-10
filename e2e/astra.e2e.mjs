@@ -165,10 +165,10 @@ try {
     check(await page.locator('astra-reglages .astra-kpis .astra-kpi').count() >= 4, 'Réglages : bande de chiffres absente');
     check(await page.locator('astra-reglages .astra-rail [data-mod="refine"] #calculs-recherche').count() === 1, 'Réglages : la recherche n’est pas dans la colonne d’outils');
     check(await page.locator('astra-reglages .astra-tabs a.is-current').textContent().then(t => t.trim()) === 'Calculs', 'Calculs de base : onglet courant absent');
-    // L'ancienne page reste servie en secours.
+    // L'ancienne page Réglage du site est retirée : son adresse mène à la page de Réglages qui l'a reprise.
     await page.goto(base + '/bpm-astra/reglage-du-site/calculs', { waitUntil: 'networkidle' });
-    await page.locator('astra-reglage h1').waitFor();
-    check(await page.locator('astra-reglage h1').textContent() === 'Réglage du site', 'Ancienne page Réglage du site : absente');
+    await page.waitForURL('**/bpm-astra/reglages/calculs');
+    check(await page.locator('astra-reglage').count() === 0, 'Ancienne page Réglage du site : encore servie');
     // Formats et listes : une page, deux colonnes côte à côte ; l'ancienne adresse des listes y mène.
     await page.goto(base + '/bpm-astra/reglages/listes', { waitUntil: 'networkidle' });
     await page.waitForURL('**/bpm-astra/reglages/formats');

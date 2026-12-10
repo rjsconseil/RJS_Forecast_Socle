@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { pageLink, pageName } from './calculs-de-base';
-import { REGLAGE_DU_SITE_ONGLETS } from '../../platform/reglage-du-site';
 import { ASTRA_APPLICATION } from '../astra.application';
 
 describe('Réglage du site › Calculs de base', () => {
@@ -16,10 +15,13 @@ describe('Réglage du site › Calculs de base', () => {
     expect(pageLink('/bpm-astra/bilans')).toBe('/bpm-astra/bilans');
   });
 
-  it('a un onglet prêt et sa route', () => {
-    const onglet = REGLAGE_DU_SITE_ONGLETS.find(o => o.slug === 'calculs');
-    expect(onglet?.pret).toBe(true);
-    const route = ASTRA_APPLICATION.routes.find(r => r.path === 'bpm-astra/reglage-du-site/calculs');
-    expect(route?.data?.['onglet']).toBe('calculs');
+  it('l’ancienne page Réglage du site mène aux pages de Réglages qui l’ont reprise', () => {
+    const vers = (path: string) => ASTRA_APPLICATION.routes.find(r => r.path === path)?.redirectTo;
+    expect(vers('bpm-astra/reglage-du-site')).toBe('bpm-astra/reglages/ensemble');
+    expect(vers('bpm-astra/reglage-du-site/calculs')).toBe('bpm-astra/reglages/calculs');
+    expect(vers('bpm-astra/reglage-du-site/chiffres')).toBe('bpm-astra/reglages/calculs');
+    expect(vers('bpm-astra/reglage-du-site/listes')).toBe('bpm-astra/reglages/formats');
+    expect(vers('bpm-astra/reglage-du-site/parametres')).toBe('bpm-astra/reglages/parametres');
+    expect(ASTRA_APPLICATION.routes.some(r => r.path?.startsWith('bpm-astra/reglage-du-site') && !r.redirectTo)).toBe(false);
   });
 });

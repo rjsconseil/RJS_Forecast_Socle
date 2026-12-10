@@ -78,11 +78,11 @@ describe('section Réglages', () => {
     expect(reglagesUrl('formats')).toBe('/bpm-astra/reglages/formats');
   });
 
-  it('a une route par page, l’accueil de la section mène à la Vue d’ensemble, l’ancienne page reste servie', () => {
+  it('a une route par page, l’accueil de la section mène à la Vue d’ensemble, l’ancienne page y redirige', () => {
     const routes = ASTRA_APPLICATION.routes;
     for (const page of REGLAGES_PAGES) expect(routes.find((r) => r.path === REGLAGES_URL.slice(1) + '/' + page.slug)?.data?.['reglage']).toBe(page.slug);
     expect(routes.find((r) => r.path === REGLAGES_URL.slice(1))?.redirectTo).toBe(REGLAGES_URL.slice(1) + '/ensemble');
-    expect(routes.find((r) => r.path === 'bpm-astra/reglage-du-site/calculs')?.data?.['onglet']).toBe('calculs');
+    expect(routes.find((r) => r.path === 'bpm-astra/reglage-du-site/calculs')?.redirectTo).toBe('bpm-astra/reglages/calculs');
     const details = ASTRA_APPLICATION.details ?? [];
     expect(details.find((d) => d.pattern.test('/bpm-astra/reglages/formats'))?.label).toBe('Formats et listes');
     expect(routes.find((r) => r.path === 'bpm-astra/reglages/listes')?.redirectTo).toBe('bpm-astra/reglages/formats');
@@ -242,7 +242,7 @@ describe('cadre des pages Réglages', () => {
     expect(root.querySelectorAll('.astra-calculs-fiche astra-calcul-de-base').length).toBe(1);
     (rail.querySelector('[data-mod="act"] button') as HTMLButtonElement).click();
     expect([...root.querySelectorAll<HTMLDetailsElement>('details.astra-calcul-where')].every((d) => d.open)).toBe(true);
-    expect([...rail.querySelectorAll('[data-mod="go"] a')].map((a) => a.textContent)).toContain('Ancienne page Réglage du site');
+    expect([...rail.querySelectorAll('[data-mod="go"] a')].map((a) => a.textContent)).not.toContain('Ancienne page Réglage du site');
   });
 
   it('Calculs de base : champs bruts et contrôle des écrans en bas de page, filtrés par la recherche', async () => {
@@ -762,7 +762,7 @@ describe('Réglages › RJSF Texte Management', () => {
     for (let i = 0; i < 2; i++) { fixture.detectChanges(); await fixture.whenStable(); }
     const titres = () => [...root.querySelectorAll('details.astra-textes-famille h3')].map((h) => h.firstChild?.textContent?.trim());
     expect(titres()).toEqual(['Météo', 'Fiche du projet', 'RJSF TM']);
-    expect(root.querySelector('details[data-bloc="/bpm-astra/meteo"] .astra-contenus-ouvrir a')?.getAttribute('href')).toBe('/bpm-astra/meteo');
+    expect(root.querySelector('details[data-bloc="/bpm-astra/meteo"] .astra-contenus-ouvrir a')?.getAttribute('href')).toBe('/bpm-astra/meteo?reperes=textes');
     for (const d of root.querySelectorAll<HTMLDetailsElement>('details.astra-textes-famille')) { d.open = true; d.dispatchEvent(new Event('toggle')); }
     fixture.detectChanges();
     const zones = () => [...root.querySelectorAll<HTMLTextAreaElement>('[aria-label="Texte meteo.cap.reste"]')];
