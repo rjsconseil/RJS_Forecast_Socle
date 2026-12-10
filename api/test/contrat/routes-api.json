@@ -22,6 +22,7 @@
     "GET /api/admin/reglages/export",
     "GET /api/admin/reglages/journal",
     "GET /api/admin/reglages/points",
+    "GET /api/admin/reglages/saisies",
     "GET /api/reglages/apparence",
     "GET /api/reglages/calculs",
     "GET /api/reglages/formats",

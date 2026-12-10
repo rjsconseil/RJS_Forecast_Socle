@@ -8,6 +8,7 @@ import {
   EffectiveParameter,
   CalculsDeBase,
   CarteDesReglages,
+  ChampsSaisis,
   ControleEcrans,
   Vocabulaire,
   FigureEvaluation,
@@ -346,6 +347,9 @@ export class Api {
   /** Carte des réglages : chaque page du site et les réglages qui la pilotent (Réglages › Vue d'ensemble). */
   carteDesReglages() {
     return this.get<CarteDesReglages>('/api/admin/reglages/carte');
+  }
+  champsSaisis() {
+    return this.get<ChampsSaisis>('/api/admin/reglages/saisies');
   }
   controleEcrans() {
     return this.get<ControleEcrans>('/api/admin/controle-ecrans');

@@ -93,6 +93,13 @@
       "avant": "Le résultat de votre premier cycle clôturé s’ajoutera ici au patrimoine."
     },
     {
+      "cle": "libelle.astra.calculs-saisis.aucune-entree-ne-correspond",
+      "terme": "entree",
+      "raison": "genre",
+      "detail": "« Aucune entrée » : le mot qui précède reste écrit, il ne suivra pas le genre d’un terme renommé",
+      "avant": "Aucune entrée ne correspond à ta recherche."
+    },
+    {
       "cle": "libelle.astra.listes-standard.ce-profil-na-pas-de-poste-personnalise-i",
       "terme": "projet-de-vie",
       "raison": "genre",
@@ -1234,11 +1241,32 @@
       "avant": "Tous les calculs du site, rangés par famille. Chacun porte un nom technique fixe, pour en parler sans ambiguïté, et un nom affiché que tu peux changer. Son nombre d’occurrences compte les pages qui l’affichent et les calculs qui le reprennent : déplie-le pour les voir. Sa formule et les données sources sont montrées sur la période choisie ; la modifier ici la change partout où le calcul apparaît."
     },
     {
+      "cle": "libelle.astra.calculs-decoupage.partie-champs-saisis",
+      "terme": "entree",
+      "raison": "sens",
+      "detail": "aussi l’entrée d’un menu, d’une liste ou d’un champ",
+      "avant": "Chaque entrée demandée à l’utilisateur : nom, valeurs et pages."
+    },
+    {
       "cle": "libelle.astra.calculs-decoupage.partie-controle",
       "terme": "part",
       "raison": "sens",
       "detail": "aussi « une partie de », « à part », « de part et d’autre »",
       "avant": "Écran par écran : la part des chiffres tirés du registre."
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.aucune-entree-ne-correspond",
+      "terme": "entree",
+      "raison": "sens",
+      "detail": "aussi l’entrée d’un menu, d’une liste ou d’un champ",
+      "avant": "Aucune entrée ne correspond à ta recherche."
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.entrees",
+      "terme": "entree",
+      "raison": "sens",
+      "detail": "aussi l’entrée d’un menu, d’une liste ou d’un champ",
+      "avant": "Entrées"
     },
     {
       "cle": "libelle.astra.calculs.inconnus-sur-la-periode",

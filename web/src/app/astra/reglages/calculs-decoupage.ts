@@ -25,6 +25,7 @@ export const PARTIES_DES_CALCULS = REGLAGES_PAGES.filter((p) => p.onglet === 'ca
               @switch (p.slug) {
                 @case ('calculs') { {{ 'libelle.astra.calculs-decoupage.partie-formules' | texte }} }
                 @case ('calculs-champs') { {{ 'libelle.astra.calculs-decoupage.partie-champs-calcules' | texte }} }
+                @case ('calculs-saisis') { {{ 'libelle.astra.calculs-decoupage.partie-champs-saisis' | texte }} }
                 @case ('calculs-ecrans') { {{ 'libelle.astra.calculs-decoupage.partie-controle' | texte }} }
               }
             </small>

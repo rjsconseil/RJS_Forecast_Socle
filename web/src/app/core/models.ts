@@ -610,6 +610,32 @@ export interface CarteDesReglages {
   composantsHorsPages: string[];
   totaux: { pages: number } & Record<FamilleDeLaCarte, number>;
 }
+/** Un réglage lu avec sa révision (pour l'écrire sans écraser un changement concurrent). */
+export interface ReglageLu { key: string; value: string; revision: number; origin: string; updatedAt: string | null }
+/** Une entrée demandée à l'utilisateur (Réglages › Calculs › Champs saisis, GET /api/admin/reglages/saisies). */
+export interface ChampSaisi {
+  champ: string;
+  type: 'text' | 'date' | 'money' | 'integer' | 'oneOf' | 'hours';
+  typeLabel: string;
+  valeursPossibles: string;
+  nom: string | null;
+  nomDOrigine: string | null;
+  description: string | null;
+  descriptionDOrigine: string | null;
+  /** Le champ du dictionnaire des champs qui reprend ce nombre : le nom est alors celui du calcul (un seul nom). */
+  champDuDictionnaire: string | null;
+  labelKey: string;
+  descriptionKey: string;
+  labelParameter: ReglageLu | null;
+  descriptionParameter: ReglageLu | null;
+  modules: string[];
+  controles: { type: string; fichier: string; ligne: number }[];
+  ecrans: { fichier: string; composant: string | null; /** Le titre du bloc où l'on saisit (clé des textes du site). */ titreCle: string | null; pages: { url: string; label: string; section: string | null }[] }[];
+}
+export interface ChampsSaisis {
+  champs: ChampSaisi[];
+  totaux: { champs: number; reliesAuxCalculs: number; sansEcran: number; pages: number };
+}
 /** Contrôle des écrans : provenance de chaque chiffre affiché par le site (GET /api/admin/controle-ecrans). */
 export interface ControleEcrans {
   formats: string[];

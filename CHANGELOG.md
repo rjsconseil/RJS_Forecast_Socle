@@ -4,6 +4,12 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 
+## Grand noyau (socle) : Calculs › Champs saisis, les entrées demandées à l'utilisateur — 10 décembre 2026
+
+- À la demande de Roosevelt, nouvelle sous-page **Champs saisis** (3e partie de Calculs) : l'équivalent du dictionnaire des champs pour ce que le site demande au lieu de le calculer. Tirée du dépôt à chaque lecture (api/src/socle/calc/champs-saisis.mjs) : chaque contrôle d'entrée du serveur (texte, date, montant, entier, choix, heures) donne l'entrée, ses valeurs possibles en clair (« Texte de 120 caractères au plus », « Nombre entier de 1 à 28 », « Un choix parmi : … ») et ses lignes de contrôle ; les écrans qui l'envoient donnent les pages du site et le bloc (dernier intitulé avant la saisie).
+- Nom et description réglables (`saisie-label.<champ>`, `saisie-description.<champ>`). Un nombre saisi qui sert de source à un calcul n'a qu'un nom : celui du champ calculé (`metric-label.champ.<champ>`), si bien que le renommer ici le renomme aussi dans Champs calculés et partout où le site le montre. Lien vers le champ calculé, `?cle=<champ>`, Historique et Droits (famille Calculs).
+- GET /api/admin/reglages/saisies (contrat mis à jour).
+
 ## Grand noyau (socle) : Calculs en sous-pages, une seule notion découpée en parties — 10 décembre 2026
 
 - À la demande de Roosevelt, l'onglet **Calculs** de Réglages est découpé en sous-pages : **Formules** (la page des calculs, adresse inchangée), **Champs calculés** (le dictionnaire des champs, sorti du bas de page) et **Contrôle des écrans**. Chacune s'ouvre sur la bande « Calculs : une seule notion, découpée en N parties », parties numérotées, la partie ouverte marquée : on change d'angle, pas de sujet.

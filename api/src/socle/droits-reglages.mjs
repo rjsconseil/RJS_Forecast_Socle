@@ -41,7 +41,7 @@ export function familleDuParametre(key) {
   // Réglages d'une application autonome : `aa.<appli>.*`, et ses calculs, noms et listes (`calcul.aa.<appli>.*`…).
   const app = /^(?:[a-z-]+\.)?aa\.([a-z][a-z0-9-]*)\./.exec(k)?.[1];
   if (app && APPLICATIONS.has(app)) return `${FAMILLE_APPLICATION_PREFIX}${app}`;
-  if (k.startsWith('metric.') || k.startsWith('metric-label.') || k.startsWith('calcul.') || k.startsWith('calcul-source.')) return 'calculs';
+  if (k.startsWith('metric.') || k.startsWith('metric-label.') || k.startsWith('calcul.') || k.startsWith('calcul-source.') || k.startsWith('saisie-')) return 'calculs';
   if (k.startsWith('format.') || k.startsWith('liste.') || LISTES_STANDARD.has(k)) return 'formats';
   if (k.startsWith('vocabulaire.') || k.startsWith('rjsf.')) return 'vocabulaire';
   return 'parametres';

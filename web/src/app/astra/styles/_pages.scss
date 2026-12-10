@@ -521,6 +521,21 @@
     tr[data-state='warning'] td:first-child { box-shadow: inset 3px 0 0 var(--status-warning); }
     code { font-size: 12px; overflow-wrap: anywhere; }
   }
+  // Calculs › Champs saisis : nom et description réglables, valeurs possibles, pages et blocs de saisie.
+  .astra-controle-table.astra-saisies-table {
+    td { vertical-align: top; }
+    td:first-child { min-width: 150px; width: 150px; }
+    td:nth-child(2) { min-width: 210px; }
+    td:nth-child(4) { min-width: 200px; }
+    small { display: block; }
+    .astra-champ-nom input { box-sizing: border-box; width: 100%; min-width: 0; }
+    td:nth-child(4) small { overflow-wrap: anywhere; }
+    .astra-saisie-description { display: grid; gap: 6px; }
+    .astra-saisie-description textarea { box-sizing: border-box; width: 100%; min-height: 64px; padding: 6px 8px; font-size: 13px; line-height: 1.4; resize: vertical; }
+    .astra-saisie-description button { justify-self: start; }
+    .astra-saisie-pages { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .astra-saisie-lien a { color: var(--astra-link); text-decoration: underline; }
+  }
   // Plus précis que les tableaux des écrans (en-têtes coupés) : ici les en-têtes sont courts et restent entiers.
   .astra-reglages-page .astra-controle-table:has(> thead) th { hyphens: none; white-space: nowrap; }
   // Dictionnaire des champs : la source de chaque chiffre, en pastille (le registre en couleur de lien).
@@ -658,3 +673,4 @@
   .astra-calculs-decoupage-num { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--bpm-line); font-size: 11px; }
   li.is-current .astra-calculs-decoupage-num { background: var(--astra-link); color: var(--bpm-surface); }
 }
+

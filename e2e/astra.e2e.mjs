@@ -156,7 +156,7 @@ try {
     await page.locator('astra-reglages h1').waitFor();
     check(await page.locator('astra-reglages h1').textContent() === 'Formules', 'Réglages : titre de la page absent');
     check(await page.locator('astra-reglages .astra-part-band').count() === 1, 'Réglages : bandeau de section absent');
-    check(await page.locator('astra-reglages .astra-tabs a:not(.astra-tab-step)').count() === 19, 'Réglages : six onglets et les pages des onglets Calculs, Écriture, Contrôle et RJSF TM attendus');
+    check(await page.locator('astra-reglages .astra-tabs a:not(.astra-tab-step)').count() === 20, 'Réglages : six onglets et les pages des onglets Calculs, Écriture, Contrôle et RJSF TM attendus');
     check(await page.locator('astra-reglages .astra-tabs .astra-tabs-categorie').textContent().then((t) => t.trim()) === 'Fonctionnalités transverses', 'Réglages : catégorie des fonctionnalités transverses absente');
     check(await page.locator('.astra-nav').count() >= 1, 'Réglages : le menu latéral de BPM-Astra a disparu');
     const grey = await page.evaluate(() => getComputedStyle(document.querySelector('astra-reglages')).getPropertyValue('--astra-iris').trim());
@@ -165,7 +165,7 @@ try {
     check(await page.locator('astra-reglages .astra-kpis .astra-kpi').count() >= 4, 'Réglages : bande de chiffres absente');
     check(await page.locator('astra-reglages .astra-rail [data-mod="refine"] #calculs-recherche').count() === 1, 'Réglages : la recherche n’est pas dans la colonne d’outils');
     check(await page.locator('astra-reglages .astra-tabs a[aria-current="page"]').textContent().then(t => t.trim()) === 'Formules', 'Calculs › Formules : page courante absente');
-    check(await page.locator('astra-reglages .astra-calculs-decoupage li').count() === 3, 'Calculs : la bande des parties est absente');
+    check(await page.locator('astra-reglages .astra-calculs-decoupage li').count() === 4, 'Calculs : la bande des parties est absente');
     // L'ancienne page Réglage du site est retirée : son adresse mène à la page de Réglages qui l'a reprise.
     await page.goto(base + '/bpm-astra/reglage-du-site/calculs', { waitUntil: 'networkidle' });
     await page.waitForURL('**/bpm-astra/reglages/calculs');
@@ -228,6 +228,12 @@ try {
     await page.locator('table[aria-label="Dictionnaire des champs"] tbody tr').first().waitFor();
     check(await page.locator('table[aria-label="Dictionnaire des champs"] tbody tr').count() >= 100, 'Champs calculés : dictionnaire des champs absent');
     check(await page.locator('table[aria-label="Dictionnaire des champs"] tr[data-state="warning"]').count() === 0, 'Champs calculés : un champ affiché sans nom ou sans source');
+    // Calculs › Champs saisis : chaque entrée demandée à l'utilisateur, ses valeurs possibles et ses pages.
+    await page.goto(base + '/bpm-astra/reglages/calculs-saisis', { waitUntil: 'networkidle' });
+    await page.locator('table[aria-label="Champs saisis"] tbody tr').first().waitFor();
+    check(await page.locator('table[aria-label="Champs saisis"] tbody tr').count() >= 40, 'Champs saisis : entrées absentes');
+    check(await page.locator('table[aria-label="Champs saisis"] .astra-saisie-pages a').count() >= 10, 'Champs saisis : pages de saisie absentes');
+    check(await page.locator('table[aria-label="Champs saisis"] tr[data-champ="amount"] .astra-saisie-lien').count() === 1, 'Champs saisis : le montant n’est pas relié au champ calculé');
     await page.goto(base + '/bpm-astra/reglages/calculs-ecrans', { waitUntil: 'networkidle' });
     await page.locator('table[aria-label="Contrôle des écrans"] tbody tr').first().waitFor();
     check(await page.locator('table[aria-label="Contrôle des écrans"] tbody tr').count() >= 20, 'Contrôle des écrans : incomplet');

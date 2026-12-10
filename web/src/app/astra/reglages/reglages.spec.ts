@@ -11,6 +11,7 @@ import { ListesSystemeService } from '../../core/listes';
 import { deplacer, estReglee, parFamille } from '../reglage-du-site/listes-systeme';
 import { erreurDesJauges, genreDuReglage } from '../reglage-du-site/parametres-du-site';
 import { CalculDeBase } from '../../core/models';
+import { chiffresDesSaisies, saisiesFiltrees } from './calculs-saisis.page';
 import { ONGLETS_REGLAGES, ongletsDe, REGLAGES_PAGES, REGLAGES_URL, reglagesUrl } from '../../platform/reglage-du-site';
 import { SITE_SECTIONS } from '../../platform/sections';
 import { ASTRA_APPLICATION } from '../astra.application';
@@ -44,6 +45,32 @@ const ecran = (composant: string, titre: string | null, calculs: number, extra: 
   composant, titre, fichier: `web/src/app/${composant}.ts`, affichages: 4, registre: 1, bruts: 3 - calculs, calculs, sansFormat: 0,
   conformite: ((4 - calculs) / 4) * 100, detailCalculs: calculs ? [{ expression: 'total()', raison: 'Calculé dans le computed total', format: 'cents' }] : [], detailSansFormat: [], ...extra,
 });
+const SAISIES = {
+  champs: [
+    {
+      champ: 'amount', type: 'money', typeLabel: 'Montant', valeursPossibles: 'Un montant en euros, avec centimes', nom: 'Montant', nomDOrigine: 'Montant',
+      description: 'Le montant d’une opération.', descriptionDOrigine: 'Le montant d’une opération.', champDuDictionnaire: 'amountCents',
+      labelKey: 'metric-label.champ.amountCents', descriptionKey: 'saisie-description.amount',
+      labelParameter: { key: 'metric-label.champ.amountCents', value: 'Montant', revision: 2, origin: 'default', updatedAt: null },
+      descriptionParameter: { key: 'saisie-description.amount', value: 'Le montant d’une opération.', revision: 0, origin: 'default', updatedAt: null },
+      modules: ['bpm'], controles: [{ type: 'money', fichier: 'api/src/modules/bpm/life.mjs', ligne: 40 }],
+      ecrans: [
+        { fichier: 'bpm/ui/quick-settle.ts', composant: 'QuickSettle', titreCle: 'libelle.commun.chercher', pages: [{ url: '/bpm-astra', label: 'Mon projet de vie', section: 'quotidien' }, { url: '/bpm-astra/projets/:id', label: 'Projet', section: 'projets' }] },
+        { fichier: 'bpm/ui/state.ts', composant: 'BpmState', titreCle: null, pages: [{ url: '/bpm-astra', label: 'Mon projet de vie', section: 'quotidien' }] },
+      ],
+    },
+    {
+      champ: 'note', type: 'text', typeLabel: 'Texte', valeursPossibles: 'Texte de 500 caractères au plus', nom: 'Note', nomDOrigine: 'Note',
+      description: 'Un commentaire libre.', descriptionDOrigine: 'Un commentaire libre.', champDuDictionnaire: null,
+      labelKey: 'saisie-label.note', descriptionKey: 'saisie-description.note',
+      labelParameter: { key: 'saisie-label.note', value: 'Note', revision: 0, origin: 'default', updatedAt: null },
+      descriptionParameter: { key: 'saisie-description.note', value: 'Un commentaire libre.', revision: 0, origin: 'default', updatedAt: null },
+      modules: ['bpm'], controles: [{ type: 'text', fichier: 'api/src/modules/bpm/life.mjs', ligne: 41 }], ecrans: [],
+    },
+  ],
+  totaux: { champs: 2, reliesAuxCalculs: 1, sansEcran: 1, pages: 2 },
+};
+
 const CONTROLE = {
   formats: ['cents', 'pct'],
   totaux: { ecrans: 2, ecransConformes: 1, affichages: 8, registre: 2, bruts: 5, calculs: 1, sansFormat: 1, conformite: 87.5, champs: 2, nommes: 6, couverture: 75, champsSansNom: 1, champsSansSource: 0, parNature: {} },
@@ -72,9 +99,9 @@ const POINTS = [
 describe('section Réglages', () => {
   it('est une section technique REG, hors des cinq sections du site', () => {
     expect(SITE_SECTIONS.map((s) => s.key)).not.toContain('reglages');
-    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Vue d’ensemble', 'Formules', 'Champs calculés', 'Contrôle des écrans', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Paramètres du site', 'Historique', 'Droits', 'RJSF TM', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
+    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Vue d’ensemble', 'Formules', 'Champs calculés', 'Champs saisis', 'Contrôle des écrans', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Paramètres du site', 'Historique', 'Droits', 'RJSF TM', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
     expect(ONGLETS_REGLAGES.map((o) => o.label)).toEqual(['Vue d’ensemble', 'Calculs', 'Écriture', 'Règles et paramètres', 'Contrôle', 'RJSF TM']);
-    expect(ongletsDe(REGLAGES_PAGES).map((o) => o.pages.length)).toEqual([1, 3, 3, 1, 2, 5]);
+    expect(ongletsDe(REGLAGES_PAGES).map((o) => o.pages.length)).toEqual([1, 4, 3, 1, 2, 5]);
     expect(reglagesUrl('formats')).toBe('/bpm-astra/reglages/formats');
   });
 
@@ -169,6 +196,7 @@ async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
   const api = {
     calculsDeBase: vi.fn(async () => ({ period: { key: '2026-11', label: 'Novembre 2026' }, calculs: CALCULS, functions: [], references: [] })),
     controleEcrans: vi.fn(async () => CONTROLE),
+    champsSaisis: vi.fn(async () => structuredClone(SAISIES)),
     metricPeriods: vi.fn(async () => ({ periods: [{ key: '2026-11', label: 'Novembre 2026' }] })),
     adminParameters: vi.fn(async () => [param('users.types', [{ key: 'individuel', label: 'Individuel' }]), param('bpm.verrouCycleSuivant', true, 'administration')]),
     adminParameter: vi.fn(async (key: string) => param(key, key === 'budget.centresStandards' ? [{ key: 'a', label: 'A', direction: 'charge' }] : [])),
@@ -212,11 +240,11 @@ describe('cadre des pages Réglages', () => {
     expect(root.querySelector('.astra-part-band b')?.textContent).toBe('Réglages');
     // Calculs : une même notion découpée en parties numérotées, la partie ouverte marquée.
     const parties = [...root.querySelectorAll('.astra-calculs-decoupage li')];
-    expect(parties.map((li) => li.querySelector('a')?.textContent?.trim())).toEqual(['1Formules', '2Champs calculés', '3Contrôle des écrans']);
+    expect(parties.map((li) => li.querySelector('a')?.textContent?.trim())).toEqual(['1Formules', '2Champs calculés', '3Champs saisis', '4Contrôle des écrans']);
     expect(parties[0].classList.contains('is-current')).toBe(true);
-    expect(root.querySelector('.astra-calculs-decoupage-titre')?.textContent).toContain('3 parties');
+    expect(root.querySelector('.astra-calculs-decoupage-titre')?.textContent).toContain('4 parties');
     const tabs = [...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')];
-    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Calculs ▾', 'Formules', 'Champs calculés', 'Contrôle des écrans', 'Écriture ▾', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Règles et paramètres', 'Contrôle ▾', 'Historique', 'Droits', 'RJSF TM ▾', 'RJSF TM', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
+    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Calculs ▾', 'Formules', 'Champs calculés', 'Champs saisis', 'Contrôle des écrans', 'Écriture ▾', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Règles et paramètres', 'Contrôle ▾', 'Historique', 'Droits', 'RJSF TM ▾', 'RJSF TM', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
     expect(tabs[2].getAttribute('aria-current')).toBe('page');
     // La flèche « précédente » mène à la Vue d’ensemble, première page de la section.
     expect(root.querySelector('.astra-tab-step:not(.is-off)')?.getAttribute('href')).toBe('/bpm-astra/reglages/ensemble');
@@ -267,6 +295,56 @@ describe('cadre des pages Réglages', () => {
     search.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(root.querySelectorAll('table[aria-label="Dictionnaire des champs"] tbody tr').length).toBe(1);
+  });
+
+  it('Calculs › Champs saisis : entrées, nom partagé avec le champ calculé, description, valeurs, pages et blocs', async () => {
+    const setParameter = vi.fn(async () => ({ parameter: { revision: 3 } }));
+    const { root, fixture } = await ouvrir('calculs-saisis', { setParameter });
+    expect(root.querySelector('h1')?.textContent).toBe('Champs saisis');
+    expect(root.querySelector('.astra-calculs-decoupage li.is-current a')?.textContent?.trim()).toBe('3Champs saisis');
+    expect(root.querySelector('.astra-kpi-main strong')?.textContent?.trim()).toBe('2');
+    const montant = root.querySelector('[data-champ="amount"]')!;
+    expect(montant.getAttribute('data-reglage')).toBe('amount');
+    expect(montant.textContent).toContain('Source du champ calculé');
+    expect(montant.querySelector('a')?.getAttribute('href')).toContain('/bpm-astra/reglages/calculs-champs?cle=amountCents');
+    expect(montant.textContent).toContain('Un montant en euros, avec centimes');
+    expect(montant.textContent).toContain('1 contrôle du serveur');
+    // Une page portée par deux blocs n'apparaît qu'une fois ; une adresse à paramètre n'est pas un lien.
+    const pages = [...montant.querySelectorAll('.astra-saisie-pages li')];
+    expect(pages.length).toBe(2);
+    expect(pages[0].querySelector('a')?.getAttribute('href')).toBe('/bpm-astra');
+    expect([...pages[0].querySelectorAll('small')].map((x) => x.textContent?.trim())).toEqual(['Bloc « Chercher »', 'Bloc « BpmState »']);
+    expect(pages[1].textContent).toContain('/bpm-astra/projets/:id');
+    expect(pages[1].querySelector('a')).toBeNull();
+    expect(root.querySelector('[data-champ="note"]')?.getAttribute('data-state')).toBe('warning');
+    expect(root.querySelector('[data-champ="note"]')?.textContent).toContain('Aucune page détectée');
+    // Renommer l'entrée source d'un calcul écrit le nom du champ calculé (un seul nom).
+    const form = montant.querySelector('form.astra-champ-nom') as HTMLFormElement;
+    (form.querySelector('input') as HTMLInputElement).value = 'Somme';
+    form.dispatchEvent(new Event('submit'));
+    await flush();
+    fixture.detectChanges();
+    expect(setParameter).toHaveBeenCalledWith('metric-label.champ.amountCents', { value: 'Somme', expectedRevision: 2 });
+    expect(montant.textContent).toContain('nom d’origine : Montant');
+    const desc = root.querySelector('[data-champ="note"] form.astra-saisie-description') as HTMLFormElement;
+    (desc.querySelector('textarea') as HTMLTextAreaElement).value = 'Un mot libre.';
+    desc.dispatchEvent(new Event('submit'));
+    await flush();
+    fixture.detectChanges();
+    expect(setParameter).toHaveBeenCalledWith('saisie-description.note', { value: 'Un mot libre.', expectedRevision: 0 });
+    expect(root.querySelector('.astra-kpi[data-state="set"] strong')?.textContent?.trim()).toBe('2');
+    const search = root.querySelector('#saisies-recherche') as HTMLInputElement;
+    search.value = 'projet de vie';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect([...root.querySelectorAll('table[aria-label="Champs saisis"] tbody tr')].map((r) => r.getAttribute('data-champ'))).toEqual(['amount']);
+  });
+
+  it('Calculs › Champs saisis : une lecture impossible le dit sans casser la page', async () => {
+    const { root } = await ouvrir('calculs-saisis', { champsSaisis: vi.fn(async () => { throw new Error('absent'); }) });
+    expect(root.textContent).toContain('Les champs saisis n’ont pas pu être lus');
+    expect(saisiesFiltrees([], 'x')).toEqual([]);
+    expect(chiffresDesSaisies(null, 0)).toEqual({ champs: 0, relies: 0, pages: 0, sansEcran: 0, regles: 0 });
   });
 
   it('Calculs › Contrôle des écrans : écran par écran, conformité en tête, recherche', async () => {
@@ -795,6 +873,8 @@ describe('Réglages › RJSF Texte Management', () => {
     expect(adresseDuReglage('metric-label.bpm.revenus')).toEqual({ url: '/bpm-astra/reglages/calculs', cle: 'bpm.revenus' });
     expect(adresseDuReglage('calcul-source.bpm.x')).toEqual({ url: '/bpm-astra/reglages/calculs', cle: 'bpm.x' });
     expect(adresseDuReglage('metric-label.champ.paidCents')).toEqual({ url: '/bpm-astra/reglages/calculs-champs', cle: 'paidCents' });
+    expect(adresseDuReglage('saisie-description.note')).toEqual({ url: '/bpm-astra/reglages/calculs-saisis', cle: 'note' });
+    expect(adresseDuReglage('saisie-label.note')).toEqual({ url: '/bpm-astra/reglages/calculs-saisis', cle: 'note' });
     expect(adresseDuReglage('liste.taches.statut')).toEqual({ url: '/bpm-astra/reglages/formats', cle: 'liste.taches.statut' });
     expect(adresseDuReglage('vocabulaire.textes')).toEqual({ url: '/bpm-astra/reglages/contenus', cle: null });
     expect(adresseDuReglage('rjsf.texte.accordZero')).toEqual({ url: '/bpm-astra/reglages/textes', cle: null });
