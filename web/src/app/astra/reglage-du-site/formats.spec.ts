@@ -3,7 +3,6 @@ import { Api } from '../../core/api.service';
 import { FORMATS_ORIGINE } from '../../core/format';
 import { NumberFormatsService } from '../../core/number-formats';
 import { exemples, FormatsSettings } from './formats';
-import { REGLAGE_DU_SITE_ONGLETS } from '../../platform/reglage-du-site';
 
 const rows = [
   { key: 'format.pourcentage.decimales', field: 'pourcentageDecimales', label: 'Pourcentages', description: 'd', value: 1, defaultValue: 1, revision: 0, origin: 'défaut du code' },
@@ -59,6 +58,5 @@ describe('onglet Formats', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect((fixture.componentInstance as any).error()).toContain('pas pu être lus');
-    expect(REGLAGE_DU_SITE_ONGLETS.find((o) => o.slug === 'listes')?.pret).toBe(true);
   });
 });

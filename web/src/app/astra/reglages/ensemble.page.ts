@@ -87,7 +87,10 @@ export function chiffresDeLaVue(carte: CarteDesReglages | null) {
           <p class="astra-ensemble-cible" role="status">
             @if (cible(); as url) { <span>{{ 'libelle.astra.ensemble.reglages-de-la-page' | texte: { page: libelleDe(url) } }}</span> }
             @else { <span>{{ 'libelle.astra.ensemble.adresse-hors-carte' | texte: { adresse } }}</span> }
-            @if (ouvrable(adresse); as href) { <a class="btn btn-secondary" [routerLink]="href">{{ 'libelle.astra.ensemble.revenir-a-la-page' | texte }}</a> }
+            @if (ouvrable(adresse); as href) {
+              <a class="btn btn-secondary" [routerLink]="href">{{ 'libelle.astra.ensemble.revenir-a-la-page' | texte }}</a>
+              @if (cible()) { <a class="btn btn-secondary" [routerLink]="href" [queryParams]="{ reperes: 'textes' }">{{ 'libelle.astra.ensemble.reperer-ses-textes' | texte }}</a> }
+            }
           </p>
         }
       }
@@ -114,7 +117,12 @@ export function chiffresDeLaVue(carte: CarteDesReglages | null) {
                     </tr>
                     @if (ouverte() === p.url) {
                       <tr class="astra-ensemble-detail"><td [attr.colspan]="familles.length + 1">
-                        @if (ouvrable(p.url); as href) { <p><a class="btn btn-secondary" [routerLink]="href">{{ 'libelle.astra.ensemble.ouvrir-la-page' | texte }}</a></p> }
+                        @if (ouvrable(p.url); as href) {
+                          <p class="astra-ensemble-ouvrir">
+                            <a class="btn btn-secondary" [routerLink]="href">{{ 'libelle.astra.ensemble.ouvrir-la-page' | texte }}</a>
+                            @if (p.reglages.textes.length) { <a class="btn btn-secondary" [routerLink]="href" [queryParams]="{ reperes: 'textes' }">{{ 'libelle.astra.ensemble.reperer-ses-textes' | texte }}</a> }
+                          </p>
+                        }
                         <div class="astra-ensemble-familles">
                           @for (f of familles; track f.cle) {
                             @if (p.reglages[f.cle].length) {

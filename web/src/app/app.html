@@ -346,6 +346,7 @@
               @if (showJourney()) { <rjs-journey /> }
               <router-outlet />
               @if (isAstra() && ctx.connected()) { <rjs-journey /> }
+              @if (reperesDeLaPage(); as page) { <rjs-reperes-des-textes [page]="page" /> }
             }
           } @else if (!error()) {
             <div class="page"><p class="muted">{{ 'libelle.commun.chargement' | texte }}</p></div>

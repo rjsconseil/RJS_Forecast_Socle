@@ -42,6 +42,7 @@ import { planOrder } from './plan/plan-order';
 import { NavigationSystem } from './navigation/navigation.service';
 import { CATEGORIES_REGLAGES, ongletsDe, pageAReglerDepuis, REGLAGES_LABEL, REGLAGES_URL, reglagesUrl, type PageReglages } from './platform/reglage-du-site';
 import { DroitsReglagesService } from './core/droits-reglages';
+import { ReperesDesTextes } from './core/reperes-des-textes';
 import { ApparenceService, appareilEnModeSombre, styleApplique, StyleDInterface, STYLES_D_INTERFACE } from './core/apparence';
 import { dateEnClair } from './core/format';
 import { TextePipe } from './core/textes';
@@ -54,7 +55,7 @@ import { TextePipe } from './core/textes';
  */
 @Component({
   selector: 'app-root',
-  imports: [TextePipe, NgComponentOutlet, NavigationLabel, NavigationSurfaceDirective, SectionPageMenu, JourneyBar, RouterOutlet, RouterLink, AccountChipComponent, ResponsiveNavigationDirective, StickyPageHeroDirective, CommandPalette],
+  imports: [TextePipe, NgComponentOutlet, NavigationLabel, NavigationSurfaceDirective, SectionPageMenu, JourneyBar, RouterOutlet, RouterLink, AccountChipComponent, ResponsiveNavigationDirective, StickyPageHeroDirective, CommandPalette, ReperesDesTextes],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
 })
@@ -105,6 +106,8 @@ export class App implements OnInit {
    * de Réglages. Absent hors d'une page du site, dans Réglages même, ou sans accès à la Vue d'ensemble.
    */
   protected readonly reglagesDeCettePage = computed(() => pageAReglerDepuis(this.path(), !!this.location().zone, this.reglagesVisibles()));
+  /** Repères des textes réglables (`?reperes=textes`) : la page affichée, quand le bouton de ses réglages y a droit. */
+  protected readonly reperesDeLaPage = computed(() => (/[?&]reperes=/.test(this.url().split('#')[0]) ? this.reglagesDeCettePage() : null));
   protected readonly estOuverte = (page: PageReglages) => this.path() === reglagesUrl(page.slug);
   protected nouvelleCategorieReglages(i: number): boolean {
     const o = this.ongletsReglages();

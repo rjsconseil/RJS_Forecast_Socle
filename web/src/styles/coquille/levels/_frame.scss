@@ -112,3 +112,19 @@ a.topbar-tool { text-decoration: none; }
   }
 }
 
+
+/* Repères des textes réglables (administration, ?reperes=textes) : chaque texte du catalogue entouré sur la page,
+   et la barre qui les liste en bas de l'écran. */
+.rjs-repere { outline: 2px dashed var(--status-doing); outline-offset: 2px; border-radius: 3px; }
+.rjs-repere-vu { outline-style: solid; background: color-mix(in srgb, var(--status-doing) 14%, transparent); }
+.rjs-reperes {
+  position: fixed; z-index: 60; right: 16px; bottom: 16px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 14px;
+  max-width: min(560px, calc(100vw - 32px)); padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--status-doing);
+  border-radius: 10px; background: var(--surface); color: var(--text); box-shadow: 0 8px 24px color-mix(in srgb, var(--text) 18%, transparent); font-size: 13px;
+  details { flex-basis: 100%; order: 3; }
+  summary { cursor: pointer; color: var(--muted); }
+  ul { max-height: 40vh; overflow: auto; margin: 6px 0 0; padding: 0; list-style: none; }
+  li { display: grid; padding: 3px 0; border-top: 1px solid var(--line); }
+  code { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+  > a { margin-left: auto; }
+}

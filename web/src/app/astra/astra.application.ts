@@ -10,8 +10,7 @@ import { BPM_LEGACY_PATHS, BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WO
 import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../bpm/ui/bpm-page-path';
 import { ASTRA_DETAILS, ASTRA_PARTS, ASTRA_SECONDARY, astraUrl, type AstraPage } from './astra-parts';
 import { APPLICATIONS_INSCRITES } from '../sections/inscriptions';
-import { REGLAGE_DU_SITE_LABEL, REGLAGE_DU_SITE_URL, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_REDIRECTIONS, REGLAGES_URL } from '../platform/reglage-du-site';
-import { administrateurSeulement } from '../core/auth-session';
+import { ANCIENNES_ADRESSES_REGLAGE_DU_SITE, REGLAGE_DU_SITE_URL, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_REDIRECTIONS, REGLAGES_URL } from '../platform/reglage-du-site';
 import { pageDeReglagesVisible } from '../core/droits-reglages';
 
 export const astraGroups = ASTRA_PARTS.map((part) => ({
@@ -231,13 +230,10 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
       canActivate: [pageDeReglagesVisible], data: { reglage: page.slug }, loadComponent: () => import('./reglages/reglages-cadre').then(m => m.ReglagesPage),
     })),
     ...Object.entries(REGLAGES_REDIRECTIONS).map(([from, to]) => ({ path: REGLAGES_URL.slice(1) + '/' + from, pathMatch: 'full' as const, redirectTo: REGLAGES_URL.slice(1) + '/' + to })),
-    // Ancienne page Réglage du site, gardée en secours (retour arrière possible) : elle n'est plus dans le menu.
-    { path: REGLAGE_DU_SITE_URL.slice(1), pathMatch: 'full', title: REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', canActivate: [administrateurSeulement], loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
-    { path: REGLAGE_DU_SITE_URL.slice(1) + '/calculs', pathMatch: 'full', title: 'Calculs de base · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'calculs' }, canActivate: [administrateurSeulement], loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
-    { path: REGLAGE_DU_SITE_URL.slice(1) + '/formats', pathMatch: 'full', title: 'Formats · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'formats' }, canActivate: [administrateurSeulement], loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
-    { path: REGLAGE_DU_SITE_URL.slice(1) + '/listes', pathMatch: 'full', title: 'Listes standard · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'listes' }, canActivate: [administrateurSeulement], loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
-    { path: REGLAGE_DU_SITE_URL.slice(1) + '/parametres', pathMatch: 'full', title: 'Paramètres du site · ' + REGLAGE_DU_SITE_LABEL + ' · BPM-Astra', data: { onglet: 'parametres' }, canActivate: [administrateurSeulement], loadComponent: () => import('./reglage-du-site/reglage-du-site.page').then(m => m.ReglageDuSitePage) },
-    { path: REGLAGE_DU_SITE_URL.slice(1) + '/chiffres', pathMatch: 'full', redirectTo: REGLAGE_DU_SITE_URL.slice(1) + '/calculs' },
+    // Ancienne page Réglage du site, retirée : chacune de ses adresses mène à la page de Réglages qui l'a reprise.
+    ...Object.entries(ANCIENNES_ADRESSES_REGLAGE_DU_SITE).map(([from, to]) => ({
+      path: REGLAGE_DU_SITE_URL.slice(1) + (from ? '/' + from : ''), pathMatch: 'full' as const, redirectTo: REGLAGES_URL.slice(1) + '/' + to,
+    })),
     { path: 'bpm-astra/nouveau', pathMatch: 'full', redirectTo: moved(astraUrl('projets'), { editProject: 'new' }) },
     { path: 'bpm-astra/taches/nouvelle', pathMatch: 'full', redirectTo: moved(astraUrl('taches'), { editTask: 'new' }) },
     // Rattacher se fait sur la carte de la tâche : l'ancienne page ouvre le tableau sur les tâches sans projet.
@@ -289,8 +285,6 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
   details: [
     { pattern: /^\/bpm-astra\/plafonds\/[^/]+$/, section: sectionOfPage('plafonds'), parent: astraUrl('plafonds'), label: 'Détail du poste' },
     { pattern: /^\/bpm-astra\/objectif\/echeances$/, section: sectionOfPage('objectif'), parent: astraUrl('objectif'), label: 'Objectifs datés' },
-    // Réglage du site : dans BPM-Astra (menu latéral d'Astra), hors des cinq parties.
-    { pattern: /^\/bpm-astra\/reglage-du-site(?:\/|$)/, label: REGLAGE_DU_SITE_LABEL },
     // Section Réglages : chaque page porte son nom dans le fil d'Ariane.
     ...REGLAGES_PAGES.map(page => ({ pattern: new RegExp(`^${REGLAGES_URL.replace(/\//g, '\\/')}\\/${page.slug}$`), label: page.label })),
   ],
