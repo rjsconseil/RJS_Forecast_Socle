@@ -250,7 +250,7 @@
         "descriptionDOrigine: string | null",
         "descriptionKey: string",
         "descriptionParameter: ReglageLu | null",
-        "ecrans: { fichier: string; composant: string | null; pages: { url: string; label: string; section: string | null; }[]; }[]",
+        "ecrans: { fichier: string; composant: string | null; titreCle: string | null; pages: { url: string; label: string; section: string | null; }[]; }[]",
         "labelKey: string",
         "labelParameter: ReglageLu | null",
         "modules: string[]",
