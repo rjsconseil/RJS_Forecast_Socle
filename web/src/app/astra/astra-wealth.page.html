@@ -18,7 +18,7 @@
     </rjs-page-toolbar>
     <section class="astra-wealth-hero" aria-labelledby="astra-stock-title">
       <div class="astra-wealth-now">
-        <h2 id="astra-stock-title" class="astra-cap-kicker">{{ 'bpm.patrimoineConstitue' | chiffre }}</h2>
+        <h2 id="astra-stock-title" class="astra-cap-kicker">{{ 'bpm.patrimoineDisponible' | chiffre }}</h2>
         <strong class="astra-cap-figure" [bpmAmount]="p.stockCents">{{ p.stockCents | cents:'carte' }}</strong>
         @if (p.stockReason) { <p>{{ p.stockReason }}</p> }
         @if (composition(); as c) {

@@ -10,6 +10,7 @@ import { cents, sum } from './format.mjs';
 import { RESULT, queryMoney } from './reads-shared.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 import { seuilEnVigueur } from '../../socle/seuils.mjs';
+import { idCycleOf } from './cycle-ids.mjs';
 
 /** `h` : outils du module BPM ; `kit` : contexte commun des lectures (reads.mjs). */
 export function createOutlookReads(socle, h, kit) {
@@ -184,12 +185,18 @@ export function createOutlookReads(socle, h, kit) {
     const patrimoine = b.state.patrimoines[b.comp.patrimoineId];
     const startDate = last?.periodEnd ?? patrimoine.openingDate ?? today();
     let startCents = patrimoine.openingStockCents ?? null;
+    const anchor = b.cycle?.anchorDay ?? 1;
+    // Le cycle d'où part la projection : celui qui suit le dernier cycle clos (sinon le premier). Son point de départ est
+    // le chiffre « Point de départ du cycle » (bpm.patrimoineConstitue), le même que partout ailleurs.
+    const startPeriod = last ? periodByIndex(periodContaining(last.periodStart, anchor).index + 1, anchor) : b.cs?.first ?? null;
+    const startIdCycle = startPeriod && b.cycle ? idCycleOf(b.state, b.cycle, startPeriod) : null;
     if (last) {
+      const next = startPeriod && b.cs?.find(startPeriod.key);
+      const departure = next ? metrics.evaluate(h.metricContext(b.state, b.userId, { periodKey: next.key }), 'bpm.patrimoineConstitue').value : null;
       const accounting = h.metricContext(b.state, b.userId, { periodKey: last.periodKey });
-      startCents = last.bilan?.patrimoine?.stockAfterCents ??
+      startCents = departure !== null ? cents(departure) : last.bilan?.patrimoine?.stockAfterCents ??
         cents(metrics.evaluate({ ...accounting, asOf: startDate }, 'bpm.patrimoineDisponible').value);
     }
-    const anchor = b.cycle?.anchorDay ?? 1;
     const startingPeriod = periodContaining(startDate, anchor);
     const first = Math.max(startingPeriod.index, b.cs?.first.index ?? startingPeriod.index);
     const checkpoints = [startDate];
@@ -207,7 +214,7 @@ export function createOutlookReads(socle, h, kit) {
     return {
       basis: 'savings-goal', horizonYears, ratePct: ratePct ?? 0, inflationPct, inflationSource: v.inflationSource,
       contributionCents: v.savingsTargetCents, contributionSource: 'Objectif d’épargne', cadence: 'monthly', perYear: 12,
-      startCents, startDate, startPeriodKey: last?.periodKey ?? null,
+      startCents, startDate, startPeriodKey: last?.periodKey ?? null, startIdCycle,
       stockReason: startCents === null ? 'Patrimoine de départ à renseigner.' : null,
       timeline: { startDate, cycleEnds, checkpoints },
     };
