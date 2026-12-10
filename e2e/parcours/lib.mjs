@@ -203,7 +203,7 @@ export async function expectNotice(page, expected, timeout = 10000) {
  * Crée un utilisateur par le formulaire « Nouvel utilisateur » (/utilisateurs/nouveau), comme un utilisateur
  * lambda, et le rend actif dans ce navigateur. Les champs facultatifs vides restent « à configurer plus tard ».
  */
-export async function createUser(t, { label, type = 'Famille', stock = null, stockDate = null, objective = null, anchorDay = null, cycleStart = null }) {
+export async function createUser(t, { label, type = 'Famille', stock = 0, stockDate = null, objective = null, anchorDay = null, cycleStart = null }) {
   const { page } = t;
   await open(page, '/utilisateurs/nouveau');
   const form = page.locator('form.us-form');

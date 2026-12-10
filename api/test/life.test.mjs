@@ -3,7 +3,7 @@
 // dans le registre et paramètre administrable des centres « indispensables ».
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { camille, key, makeSocle, makeUser, operation, rejects, TODAY, firstTaskOf } from './helpers.mjs';
+import { camille, key, makeSocle, makeUser, operation, rejects, TODAY, firstTaskOf, sansPointDeDepart } from './helpers.mjs';
 import { DEFAULT_ESSENTIALS } from '../src/modules/bpm/natures.mjs';
 
 const life = (socle, ctx, periodKey) => socle.modules.bpm.life.lifeManagement(ctx, { periodKey });
@@ -181,6 +181,7 @@ test('nature des charges : registre filtré et regroupé par nature, paramètre 
 test('cycle à configurer : la page se lit sans période, chaque volet dit ce qui manque', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await makeUser(socle, { label: 'Nouveau' });
+  await sansPointDeDepart(socle, ctx);
   const m = life(socle, ctx);
   assert.deepEqual([m.cycle.status, m.cycle.period, m.cycle.flows, m.cycle.health], ['to_configure', null, null, 'unknown']);
   assert.deepEqual([m.natures.indispensable.health, m.natures.courante.health], ['unknown', 'unknown']);

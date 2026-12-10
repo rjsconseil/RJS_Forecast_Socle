@@ -79,7 +79,7 @@ test('T-OM-03 même clé avec un autre contenu : IDEMPOTENCY_CONFLICT nommant l�
   const err = await rejects(socle.modules.core.createCoreProject(ctx, { requestKey, title: 'Y' }), 'IDEMPOTENCY_CONFLICT');
   assert.equal(err.action, 'createCoreProject');
   const uKey = key();
-  await socle.modules.users.createUser({ requestKey: uKey, label: 'A' });
+  await socle.modules.users.createUser({ requestKey: uKey, label: 'A', openingStock: 0 });
   await rejects(socle.modules.users.createUser({ requestKey: uKey, label: 'B' }), 'IDEMPOTENCY_CONFLICT');
 });
 
@@ -129,11 +129,11 @@ test('T-OM-03 / J1-OM-05 interruption avant enregistrement : rien de publié, pu
   const { socle, reload } = await makeSocle({ faultInjection: true });
   const requestKey = key();
   const empty = collectionSizes(socle.state, socle);
-  await rejects(socle.modules.users.createUser({ requestKey, label: 'U1', _fault: 'before-commit' }), 'INJECTED_INTERRUPTION');
+  await rejects(socle.modules.users.createUser({ requestKey, label: 'U1', openingStock: 0, _fault: 'before-commit' }), 'INJECTED_INTERRUPTION');
   let s2 = await reload();
   assert.deepEqual(collectionSizes(s2.state, s2), empty, 'aucun ensemble partiel publié');
   assert.equal(Object.keys(s2.state.creationRequests).length, 0);
-  const r = await s2.modules.users.createUser({ requestKey, label: 'U1' });
+  const r = await s2.modules.users.createUser({ requestKey, label: 'U1', openingStock: 0 });
   assert.equal(r.replayed, false);
   s2 = await reload();
   for (const c of ['users', 'coreProjects', 'budgets', 'patrimoines', 'bpmCompositions', 'cycleLinks']) assert.equal(Object.keys(s2.state[c]).length, 1, c);

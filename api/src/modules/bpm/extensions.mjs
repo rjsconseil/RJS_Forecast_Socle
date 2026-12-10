@@ -4,6 +4,7 @@
 import { ensureCyclePeriods } from './cycle-ids.mjs';
 import { cycleFields, assertOpenDates } from '../budget/api.mjs';
 import { fail } from '../../socle/errors.mjs';
+import { money } from '../../socle/validation.mjs';
 import { calendarSources } from './calendar-sources.mjs';
 import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
 import { projectExtensions } from './projects.mjs';
@@ -95,6 +96,9 @@ export const bpmCompositions = {
      */
     initialUserBundle(tx, input, socle) {
       const { users, core, budget, patrimoine } = socle.modules;
+      // Le point de départ du patrimoine est une fondation : obligatoire à la création (0 si l'on part de rien,
+      // négatif en cas de dettes), puis figé ; seule l'administration le corrige (socle/champs-figes.mjs).
+      money('openingStock', input.openingStock, { signed: true });
       const user = users.buildUser(tx, input);
       tx.userId = user.id;
       const root = core.buildProject(tx, { title: 'Projet de vie', description: 'Racine noyau commune au Budget « Projet de vie » et au Patrimoine.' });

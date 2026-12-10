@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : point de départ du patrimoine obligatoire à la création, puis figé — 10 décembre 2026
+
+- Règle de Roosevelt (modèle budget et patrimoine) : le point de départ du patrimoine se pose à la création du compte (0 si l'on part de rien, négatif en cas de dettes), puis ne se modifie plus ; seule l'administration le corrige (Réglages › Calculs › Champs saisis, chantier précédent).
+- Serveur : la création d'un utilisateur refuse un point de départ absent (`VALIDATION`). Les anciens comptes au point de départ encore inconnu restent lus comme avant (« à renseigner », jamais 0) et le posent une fois.
+- Site : le formulaire de création rend le montant obligatoire (aide « Obligatoire, posé une fois pour toutes… »). BPM-Astra retire la page « Point de départ » (`/bpm-astra/patrimoine/reglages` et l'ancienne `/app/reglages/patrimoine` mènent à la page Patrimoine), le bouton « Corriger le point de départ » et son action rapide ; le geste de la page Patrimoine devient « Régler mon objectif ». Liste « Onglets de BPM-Astra » mise à jour (site et serveur).
+- Essais : `makeUser` pose 0 par défaut ; `sansPointDeDepart` rejoue un ancien compte pour garder les essais « stock inconnu ». Jeux d'essai (seed, recette-30, parcours e2e) avec un point de départ.
+
 ## Grand noyau (socle) : champs figés et correction par l'administration — 10 décembre 2026
 
 - Règle de Roosevelt (modèle budget et patrimoine) : une saisie de fondation se pose une fois, puis ne bouge plus côté utilisateur ; seule l'administration la corrige, dans Réglages › Calculs › Champs saisis.

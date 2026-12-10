@@ -77,6 +77,8 @@ const sourcePaths = new Map<string, string>([
     ['/app/gestion-projet/planning', 'calendrier'], ['/zones/bpm/calendrier', 'calendrier'], ['/calendrier-budget/sources', 'calendrier'],
     ['/app/gestion-projet/planning/agenda', 'calendrier/agenda'],
     ['/zones/bpm/patrimoine', 'patrimoine'], ['/zones/bpm/vision', 'objectif'],
+    // Le point de départ est posé à la création puis figé (10/12/2026) : seule l'administration le corrige, dans Réglages.
+    ['/app/reglages/patrimoine', 'patrimoine'],
   ] as const).map(([from, to]): [string, string] => [from, astraUrl(to)]),
 ]);
 
@@ -180,7 +182,8 @@ const actions: TabLink[] = [
   { tab: astraUrl('projets'), label: 'Créer une tâche', query: { editTask: 'new' }, link: astraUrl('taches') },
   { tab: astraUrl('taches'), label: 'Créer une tâche', query: { editTask: 'new' } },
   { tab: astraUrl('objectif'), label: 'Créer un objectif daté', query: { goal: 'new' } },
-  openAction(astraUrl('patrimoine'), 'Corriger le point de départ', astraUrl('patrimoine/reglages')),
+  // Le point de départ est figé (corrigé seulement par l'administration) : le geste du patrimoine est de viser.
+  openAction(astraUrl('patrimoine'), 'Régler mon objectif', astraUrl('objectif')),
   openAction(astraUrl('cloture'), 'Fixer le cycle', astraUrl('cloture/reglages')),
   openAction(astraUrl('bilans'), 'Clôturer le cycle', astraUrl('cloture')),
   // Les gestes déclarés par les applications autonomes inscrites (sections/inscriptions.ts).
@@ -255,6 +258,9 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
     // Les limites se fixent poste par poste sur la page Plafonds ; les catégories de dépense sont abandonnées.
     { path: 'bpm-astra/plafonds/reglages', pathMatch: 'full', redirectTo: moved(astraUrl('plafonds')) },
     { path: 'bpm-astra/plafonds/categories', pathMatch: 'full', redirectTo: moved(astraUrl('plafonds')) },
+    // Le point de départ du patrimoine est posé à la création puis figé (10/12/2026) : sa page de correction est retirée,
+    // seule l'administration le corrige (Réglages › Calculs › Champs saisis).
+    { path: 'bpm-astra/patrimoine/reglages', pathMatch: 'full', redirectTo: moved(astraUrl('patrimoine')) },
     ...BPM_START_ROUTES,
     ...BPM_LEGACY_PATHS.map(path => ({ path, pathMatch: 'full' as const, redirectTo: legacy(path) })),
     ...allPages.map(screen),

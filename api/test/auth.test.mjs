@@ -27,7 +27,7 @@ async function serve(authMode) {
 }
 
 const signup = (call, email, label = 'Camille') => call('POST', '/api/auth/register', {
-  requestKey: key('inscription'), email, password: 'mot de passe solide', label, userType: 'individuel', anchorDay: 1, cycleStartDate: '2026-08-01',
+  requestKey: key('inscription'), email, password: 'mot de passe solide', label, userType: 'individuel', openingStock: 0, anchorDay: 1, cycleStartDate: '2026-08-01',
 });
 
 test('auth · le hachage ne bloque pas le serveur : une autre tâche avance pendant la vérification', async () => {
@@ -143,7 +143,7 @@ test('auth · connexion, mauvais mot de passe sans indice, limitation des essais
 test('auth · mode local (poste de travail) : le profil choisi suffit ; un profil existant reçoit ses identifiants', async (t) => {
   const app = await serve('local');
   t.after(app.close);
-  const user = await app.socle.modules.users.createUser({ requestKey: key('user'), label: 'Sur le poste', userType: 'individuel', anchorDay: 1, cycleStartDate: '2026-08-01' });
+  const user = await app.socle.modules.users.createUser({ requestKey: key('user'), label: 'Sur le poste', userType: 'individuel', openingStock: 0, anchorDay: 1, cycleStartDate: '2026-08-01' });
   const call = app.browser();
   assert.equal((await call('GET', '/api/bpm/summary', null, { 'x-user-id': user.userId })).status, 200, 'comme avant : aucun mot de passe sur le poste');
   const set = await call('POST', '/api/auth/credentials', { email: 'poste@example.org', password: 'mot de passe solide' }, { 'x-user-id': user.userId });

@@ -197,12 +197,12 @@
                 <legend>{{ 'libelle.bpm.onboarding.votre-patrimoine-de-depart-facultatif' | texte }}</legend>
                 <label>
                   {{ 'libelle.commun.stock-d-ouverture' | texte }}
-                  <input formControlName="openingStock" inputmode="decimal" [placeholder]="'libelle.bpm.onboarding.inconnu-2' | texte" [attr.aria-invalid]="!!err('openingStock')" aria-describedby="h-stock" />
+                  <input formControlName="openingStock" inputmode="decimal" required [attr.aria-invalid]="!!err('openingStock')" aria-describedby="h-stock" />
                   <small class="field-hint" id="h-stock" [attr.data-state]="err('openingStock') ? 'error' : null">
                     @if (err('openingStock')) {
                       {{ err('openingStock') }}
                     } @else {
-                      {{ 'libelle.bpm.onboarding.peut-etre-negatif-dettes-vide' | texte }} <strong>{{ 'libelle.bpm.onboarding.inconnu' | texte }}</strong>{{ 'libelle.bpm.onboarding.ce-n-est-pas-0' | texte }}
+                      {{ 'libelle.bpm.onboarding.point-de-depart-obligatoire' | texte }}
                     }
                   </small>
                 </label>

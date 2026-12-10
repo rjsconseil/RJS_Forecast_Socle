@@ -2,7 +2,7 @@
 // clôtures et capitalisation, garde des périodes closes, tableau de bord administrable, centres de coût.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { at, camille, key, makeSocle, makeUser, operation, rejects, firstTaskOf } from './helpers.mjs';
+import { at, camille, key, makeSocle, makeUser, operation, rejects, firstTaskOf, sansPointDeDepart } from './helpers.mjs';
 
 const close = (socle, ctx, periodKey, requestKey = key('clo')) => socle.modules.bpm.closePeriod(ctx, { requestKey, periodKey });
 const figure = (socle, ctx, k, periodKey) => socle.modules.bpm.figure(ctx, k, { periodKey });
@@ -44,6 +44,7 @@ test('createUser : user, projet noyau, Budget « Projet de vie », Patrimoine, c
 test('stock d’ouverture inconnu : chiffres du Patrimoine inconnus avec leur raison, jamais 0', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await makeUser(socle, { label: 'Durand', userType: 'famille', objective: 80000, anchorDay: 1, cycleStartDate: '2026-10-01' });
+  await sansPointDeDepart(socle, ctx);
   const d = socle.modules.bpm.dashboard(ctx);
   assert.equal(d.patrimoine.openingStock, null);
   assert.equal(d.patrimoine.objective, 80000);
