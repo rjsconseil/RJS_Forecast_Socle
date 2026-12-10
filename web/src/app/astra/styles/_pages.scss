@@ -152,10 +152,12 @@
   .astra-wealth-now .astra-cap-figure { font-size: clamp(22px, 1.8vw, 28px); }
   .astra-wealth-after { display: block; margin-top: 4px; font: 640 20px/1.2 var(--font-sans); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
   .astra-composition {
-    display: flex; height: 10px; margin-top: 14px; overflow: hidden; border-radius: 8px; background: var(--bpm-soft);
+    position: relative; display: flex; height: 10px; margin-top: 14px; overflow: hidden; border-radius: 8px; background: var(--bpm-soft);
     i { display: block; height: 100%; }
     .opening { background: color-mix(in srgb, var(--astra-iris) 45%, var(--bpm-surface)); }
     .capitalized { background: var(--astra-iris); }
+    // Prélevé par les projets (et cycles négatifs) : la part reprise, hachurée depuis la droite.
+    .withdrawn { position: absolute; top: 0; right: 0; background: repeating-linear-gradient(135deg, var(--bpm-soft) 0 4px, var(--bpm-surface) 4px 8px); }
   }
   .astra-composition-legend {
     display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 10px 0 0;
@@ -163,6 +165,7 @@
     dt span { width: 10px; height: 10px; border-radius: 3px; }
     dt .opening { background: color-mix(in srgb, var(--astra-iris) 45%, var(--bpm-surface)); }
     dt .capitalized { background: var(--astra-iris); }
+    dt .withdrawn { background: repeating-linear-gradient(135deg, var(--bpm-muted) 0 2px, var(--bpm-surface) 2px 4px); border: 1px solid var(--bpm-line); }
     dd { margin: 3px 0 0; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
   }
   .astra-progress { display: block; height: 8px; margin-top: 10px; overflow: hidden; border-radius: 8px; background: var(--bpm-soft); i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--astra-iris), var(--palette-orange-54)); } }
@@ -228,6 +231,7 @@
     background: color-mix(in srgb, var(--status-warning) 16%, transparent); color: var(--status-warning);
   }
   .astra-reglements-vide { margin: 0; color: var(--bpm-muted); font-size: 13px; }
+  .astra-closure-id { margin-right: 8px; color: var(--astra-link); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
   .astra-reglements-note { color: var(--bpm-muted); font-size: 12.5px; line-height: 1.45; }
 }
 

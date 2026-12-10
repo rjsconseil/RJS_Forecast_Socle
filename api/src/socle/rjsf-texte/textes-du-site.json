@@ -3007,7 +3007,7 @@
     {
       "cle": "message.sante.patrimoine.negatif",
       "famille": "Messages : santé du projet de vie",
-      "texte": "Le stock enregistré est négatif."
+      "texte": "{Terme:TS_Patrimoine} à date sous zéro : simple information, il remonte avec les {terme:TS_Resultat|pluriel} positifs des prochains {terme:TS_Cycle|pluriel}."
     },
     {
       "cle": "message.sante.patrimoine.sansObjectif",
@@ -4528,6 +4528,21 @@
       "cle": "libelle.astra.astra-wealth.outils-du-patrimoine",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Outils {terme:TS_Patrimoine|du}"
+    },
+    {
+      "cle": "libelle.astra.astra-wealth.composition-aria",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Départ {depart|montant}, versements des {terme:TS_Cycle|pluriel} {verse|montant}, prélevé par les projets {preleve|montant}"
+    },
+    {
+      "cle": "libelle.astra.astra-wealth.cycles-clotures-nombre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{nombre|nombre} {terme:TS_Cycle|pluriel} clôturés"
+    },
+    {
+      "cle": "libelle.astra.astra-wealth.preleve-par-les-projets",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Prélevé par les projets"
     },
     {
       "cle": "libelle.astra.calculs-de-base.nom-technique",

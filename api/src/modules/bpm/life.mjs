@@ -407,7 +407,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     const rows = closures
       .map((c) => {
         const target = closedTargetOf(c);
-        return { closureId: c.id, periodKey: c.periodKey, periodLabel: c.periodLabel ?? c.periodKey, periodStart: c.periodStart, periodEnd: c.periodEnd, resultCents: c.resultCents, closedAt: c.createdAt, targetCents: target, meetsTarget: target === null ? null : reaches(c.resultCents, target) };
+        return { closureId: c.id, idCycle: c.idCycle ?? null, periodKey: c.periodKey, periodLabel: c.periodLabel ?? c.periodKey, periodStart: c.periodStart, periodEnd: c.periodEnd, resultCents: c.resultCents, closedAt: c.createdAt, targetCents: target, meetsTarget: target === null ? null : reaches(c.resultCents, target) };
       })
       .reverse();
     const results = rows.map((r) => r.resultCents);
@@ -492,11 +492,15 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       openingDate: pat.openingDate ?? null,
       capitalizedCents: sum(closures, (c) => c.resultCents),
       capitalizationCount: closures.length,
+      // Ce que les projets financés par le patrimoine ont prélevé (revenus de leurs tâches déduits) : l'entrée
+      // `projets.prelevementsCumules` du patrimoine à date, lue telle que la formule l'a employée.
+      wealthChargeCents: cents(figures['bpm.patrimoineDisponible']?.inputs?.find((i) => i.name === 'projets.prelevementsCumules')?.value ?? null),
       surplusUseNote: SURPLUS_USE_NOTE,
       ...(stock === null
         ? health('unknown', 'Stock d’ouverture à renseigner pour suivre le patrimoine.')
         : stock < 0
-          ? health('alert', texteDuSite('message.sante.patrimoine.negatif'))
+          // Patrimoine négatif : une simple information (modèle du 10/12/2026), jamais une alerte : l'appli constate.
+          ? health('watch', texteDuSite('message.sante.patrimoine.negatif'))
           : effect !== null && effect < 0
             ? health('watch', closure ? 'Ce cycle clôturé a fait baisser le patrimoine.' : 'Ce cycle fait baisser le patrimoine à ce jour.')
             : pat.objectiveCents === null || pat.objectiveCents === undefined

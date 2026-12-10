@@ -21,12 +21,14 @@
         <strong class="astra-cap-figure" [bpmAmount]="p.stockCents">{{ p.stockCents | cents:'carte' }}</strong>
         @if (p.stockReason) { <p>{{ p.stockReason }}</p> }
         @if (composition(); as c) {
-          <div class="astra-composition" role="img" [attr.aria-label]="'Départ ' + (p.openingStockCents | cents) + ', versements des cycles ' + (p.capitalizedCents | signedCents)">
+          <div class="astra-composition" role="img" [attr.aria-label]="'libelle.astra.astra-wealth.composition-aria' | texte: { depart: p.openingStockCents ?? 0, verse: p.capitalizedCents, preleve: p.wealthChargeCents ?? 0 }">
             <i class="opening" [style.width.%]="c.opening"></i><i class="capitalized" [style.width.%]="c.capitalized"></i>
+            @if (c.withdrawn > 0) { <i class="withdrawn" [style.width.%]="c.withdrawn"></i> }
           </div>
           <dl class="astra-composition-legend">
             <div><dt><span class="opening" aria-hidden="true"></span>{{ 'libelle.astra.astra-wealth.depart' | texte }} @if (p.openingDate) { {{ 'libelle.commun.au' | texte }} {{ p.openingDate | shortDate }} }</dt><dd>{{ p.openingStockCents | cents }}</dd></div>
-            <div><dt><span class="capitalized" aria-hidden="true"></span>{{ 'libelle.astra.astra-wealth.verse-par' | texte }} {{ p.capitalizationCount }} {{ p.capitalizationCount === 1 ? 'cycle clôturé' : 'cycles clôturés' }}</dt><dd [bpmAmount]="p.capitalizedCents">{{ p.capitalizedCents | signedCents }}</dd></div>
+            <div><dt><span class="capitalized" aria-hidden="true"></span>{{ 'libelle.astra.astra-wealth.verse-par' | texte }} {{ 'libelle.astra.astra-wealth.cycles-clotures-nombre' | texte: { nombre: p.capitalizationCount } }}</dt><dd [bpmAmount]="p.capitalizedCents">{{ p.capitalizedCents | signedCents }}</dd></div>
+            @if (p.wealthChargeCents) { <div><dt><span class="withdrawn" aria-hidden="true"></span>{{ 'libelle.astra.astra-wealth.preleve-par-les-projets' | texte }}</dt><dd [bpmAmount]="p.wealthChargeCents" bpmFlow="expense">{{ p.wealthChargeCents | cents }}</dd></div> }
           </dl>
         }
       </div>
@@ -62,7 +64,7 @@
             @for (r of closures(); track r.closureId) {
               <li>
                 <a routerLink="/bpm-astra/bilans" [queryParams]="{ cycle: r.periodKey }">
-                  <span class="astra-closure-name"><strong>{{ r.periodLabel }}</strong>
+                  <span class="astra-closure-name"><strong>@if (r.idCycle) { <span class="astra-closure-id">{{ r.idCycle }}</span> }{{ r.periodLabel }}</strong>
                     <small>@if (r.targetCents !== null) { {{ r.meetsTarget ? 'Objectif d’épargne tenu' : 'Sous l’objectif' }} ({{ r.targetCents | cents }}) } @else { {{ 'libelle.astra.astra-wealth.cloture-le' | texte }} {{ r.closedAt | shortDate }} }</small>
                   </span>
                   <span class="astra-closure-bar" aria-hidden="true"><i [class.loss]="r.resultCents < 0" [style.width.%]="(r.resultCents < 0 ? -r.resultCents : r.resultCents) / maxResult() * 100"></i></span>
