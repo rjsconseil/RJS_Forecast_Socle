@@ -31,7 +31,7 @@ const TEXTES = new Set(['vocabulaire.textes']);
 const PARAMETRES = new Set(PARAMETRES_DU_SITE.flatMap((f) => f.keys));
 
 export function pageDuReglage(key: string): PageDuReglage {
-  if (key.startsWith('metric.') || key.startsWith('metric-label.') || key.startsWith('calcul.') || key.startsWith('calcul-source.')) return 'calculs';
+  if (key.startsWith('metric.') || key.startsWith('metric-label.') || key.startsWith('calcul.') || key.startsWith('calcul-source.') || key.startsWith('saisie-')) return 'calculs';
   if (key.startsWith('format.')) return 'formats';
   if (LISTES.has(key) || key.startsWith('liste.')) return 'listes';
   if (PARAMETRES.has(key) || key.startsWith('aa.')) return 'parametres';
@@ -42,6 +42,8 @@ export function pageDuReglage(key: string): PageDuReglage {
 
 /** Nom réglé d'un champ du dictionnaire (Calculs › Champs calculés). */
 const CHAMP_LABEL = 'metric-label.champ.';
+/** Nom ou description réglés d'une entrée saisie (Calculs › Champs saisis). */
+const SAISIE = 'saisie-';
 const PREFIXES_DE_CALCUL = ['metric-label.', 'calcul-source.', 'metric.', 'calcul.'];
 
 /**
@@ -54,6 +56,7 @@ export function adresseDuReglage(key: string): { url: string; cle: string | null
   switch (page) {
     case 'calculs':
       if (key.startsWith(CHAMP_LABEL)) return vers('calculs-champs', key.slice(CHAMP_LABEL.length));
+      if (key.startsWith(SAISIE)) return vers('calculs-saisis', key.slice(key.indexOf('.') + 1));
       return vers('calculs', key.slice(PREFIXES_DE_CALCUL.find((p) => key.startsWith(p))?.length ?? 0));
     case 'formats': return vers('formats', key);
     case 'listes': return vers('formats', key);

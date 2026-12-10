@@ -6,7 +6,6 @@ import { CalculDeBaseCard, familles, FILTRES_CALCULS, type FiltreCalculs } from 
 import { CalculsDecoupage } from './calculs-decoupage';
 import { confierRail } from './reglages-rail';
 import { cleDeLAdresse } from './ciblage';
-import { FigureLabelPipe } from '../../core/figure-labels';
 import { TextePipe } from '../../core/textes';
 
 /** Chiffres de la bande d'en-tête des calculs de base. */
@@ -33,7 +32,7 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
 @Component({
   selector: 'astra-reglages-calculs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FigureLabelPipe, FigureValuePipe, CalculDeBaseCard, CalculsDecoupage],
+  imports: [TextePipe, FigureValuePipe, CalculDeBaseCard, CalculsDecoupage],
   template: `
     <div class="astra-page astra-reglages-page">
       <astra-calculs-decoupage courante="calculs" />

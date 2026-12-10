@@ -5030,6 +5030,131 @@
       "texte": "Nom, champ ou écran"
     },
     {
+      "cle": "libelle.astra.calculs-decoupage.partie-champs-saisis",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chaque {terme:entree} demandée à l’utilisateur : nom, valeurs et pages."
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.chiffres",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chiffres des champs saisis"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.entrees",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{Terme:entree|pluriel}"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.demandees-a-l-utilisateur",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Demandées à l’utilisateur"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.sources-de-calcul",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Sources d’un calcul"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.meme-nom-que-le-champ-calcule",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Même nom que le champ calculé"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.pages",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Pages"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.ou-l-on-saisit",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Où l’on saisit"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.noms-ou-descriptions-changes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Noms ou descriptions changés"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.introduction",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Ce que le site demande à l’utilisateur au lieu de le calculer. Quand un nombre saisi sert de source à un calcul, il n’a qu’un nom : le renommer ici le renomme aussi dans les champs calculés et partout où le site le montre."
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.tableau",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Champs saisis"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.nom",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Nom"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.description",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Description"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.valeurs-possibles",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Valeurs possibles"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.pages-et-blocs",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Pages et blocs"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.renommer",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Renommer"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.enregistrer",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Enregistrer"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.nom-d-origine",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "nom d’origine : {nom}"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.source-du-calcul",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Source du champ calculé"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.controles-du-serveur",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{nombre} {accord:nombre|contrôle du serveur|contrôles du serveur}"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.aucune-page-detectee",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucune page détectée"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.bloc",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Bloc « {bloc} »"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.aucune-entree-ne-correspond",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucune {terme:entree} ne correspond à ta recherche."
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.chargement",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Lecture des champs saisis…"
+    },
+    {
+      "cle": "libelle.astra.calculs-saisis.nom-champ-ou-page",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Nom, champ ou page"
+    },
+    {
       "cle": "libelle.astra.calculs-ecrans.chiffres",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Chiffres du contrôle des écrans"

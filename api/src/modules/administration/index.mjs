@@ -9,6 +9,7 @@ import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../socle/calc/
 import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metrics.mjs';
 import '../../socle/calc/catalogue/index.mjs';
 import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../socle/calc/champs.mjs';
+import { registreDesSaisies } from '../../socle/calc/champs-saisis.mjs';
 import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, sourceEnVigueur, sourcesPossibles, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
 import { apparenceOf, choixDApparence, registerApparence } from '../../socle/apparence.mjs';
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
@@ -76,6 +77,18 @@ export default {
         description: `Nom affiché du champ ${champ}, partout où le site le montre.`, type: 'text', default: c.nom });
     }
     socle.lecteurs.push((state) => synchroniserCalculs(parameters, state));
+    // Champs saisis (Réglages › Calculs › Champs saisis) : nom et description de chaque entrée demandée à l'utilisateur.
+    // Un nombre saisi qui sert de source à un calcul garde le nom du dictionnaire des champs (un seul nom, déjà réglable).
+    for (const e of registreDesSaisies()) {
+      if (!e.champDuDictionnaire && e.nomDOrigine) {
+        parameters.register({ key: e.labelKey, module: 'administration', group: 'Libellé · Champs saisis', label: `Libellé : ${e.nomDOrigine}`,
+          description: `Nom affiché de l’entrée ${e.champ}, partout où le site la demande.`, type: 'text', default: e.nomDOrigine });
+      }
+      if (e.descriptionDOrigine) {
+        parameters.register({ key: e.descriptionKey, module: 'administration', group: 'Libellé · Champs saisis', label: `Description : ${e.nomDOrigine ?? e.champ}`,
+          description: `Ce que l’utilisateur saisit dans l’entrée ${e.champ}.`, type: 'text', default: e.descriptionDOrigine });
+      }
+    }
 
     /** Contexte de calcul d'un user, fourni par le niveau applicatif (période, Budget, Patrimoine). */
     function metricContext(state, userId, options = {}) {
@@ -326,6 +339,39 @@ export default {
         if (!carte) fail('NOT_FOUND', 'Les sources du site ne sont pas sur ce serveur : la carte des réglages ne peut pas les lire.');
         return carte;
       },
+      /** Champs saisis : chaque entrée demandée à l'utilisateur, son nom et sa description réglables, ses valeurs possibles et ses pages. */
+      champsSaisis(ctx) {
+        const state = socle.stateOf(ctx);
+        const reglage = (key) => {
+          if (!parameters.defs.has(key)) return null;
+          const p = parameters.effective(state, key);
+          return { key: p.key, value: p.value, revision: p.revision, origin: p.origin, updatedAt: p.updatedAt };
+        };
+        let carte = null;
+        try { carte = this.carteDesReglages(); } catch { carte = null; }
+        const pagesDe = (fichier) => (carte?.pages ?? []).filter((p) => p.composants?.includes(fichier)).map((p) => ({ url: p.url, label: p.label, section: p.section }));
+        const champs = registreDesSaisies().map((e) => {
+          const label = reglage(e.labelKey);
+          const description = reglage(e.descriptionKey);
+          return {
+            ...e,
+            nom: label?.value ?? e.nomDOrigine,
+            description: description?.value ?? e.descriptionDOrigine,
+            labelParameter: label, descriptionParameter: description,
+            ecrans: e.ecrans.map((x) => ({ ...x, pages: pagesDe(x.fichier) })),
+          };
+        });
+        const pages = new Set(champs.flatMap((c) => c.ecrans.flatMap((x) => x.pages.map((p) => p.url))));
+        return {
+          champs,
+          totaux: {
+            champs: champs.length,
+            reliesAuxCalculs: champs.filter((c) => c.champDuDictionnaire).length,
+            sansEcran: champs.filter((c) => !c.ecrans.length).length,
+            pages: pages.size,
+          },
+        };
+      },
       controleEcrans(ctx) {
         const report = scanEcrans();
         if (!report) fail('NOT_FOUND', 'Les sources du site ne sont pas sur ce serveur : le contrôle des écrans ne peut pas les lire.');
@@ -460,6 +506,7 @@ export default {
       ['POST', '/api/admin/reglages/points/:id/delete', ({ ctx, params, body }) => s.deleteSettingsSnapshot(ctx, params.id, body)],
       ['GET', '/api/admin/calculs-de-base', ({ ctx, query }) => s.calculsDeBase(ctx, { periodKey: query.get('period') || undefined })],
       ['GET', '/api/admin/controle-ecrans', ({ ctx }) => s.controleEcrans(ctx)],
+      ['GET', '/api/admin/reglages/saisies', ({ ctx }) => s.champsSaisis(ctx)],
       ['GET', '/api/admin/reglages/carte', () => s.carteDesReglages()],
       ['GET', '/api/admin/formats', ({ ctx }) => s.formats(ctx)],
       // Lecture du site (tout profil connecté) : les seuils servent à colorer les jauges de toutes les pages.

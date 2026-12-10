@@ -8,7 +8,7 @@ export const REGLAGES_URL = '/bpm-astra/reglages';
 export const REGLAGES_LABEL = 'Réglages';
 export const REGLAGES_ROLE = 'Le point de contrôle du site entier : ses calculs, leurs formats, ses listes, ses paramètres et son vocabulaire, réglés une fois pour toutes les pages, et les fonctionnalités transverses qui s’en servent.';
 
-export type PageReglagesSlug = 'ensemble' | 'calculs' | 'calculs-champs' | 'calculs-ecrans' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus' | 'rjsf-zones' | 'rjsf-termes' | 'rjsf-generation' | 'rjsf-debug';
+export type PageReglagesSlug = 'ensemble' | 'calculs' | 'calculs-champs' | 'calculs-saisis' | 'calculs-ecrans' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus' | 'rjsf-zones' | 'rjsf-termes' | 'rjsf-generation' | 'rjsf-debug';
 
 /**
  * Deux catégories de pages dans la section :
@@ -73,6 +73,8 @@ export const REGLAGES_PAGES: readonly PageReglages[] = [
   { slug: 'calculs', label: 'Formules', onglet: 'calculs', lead: 'Calculs, partie formules : chaque calcul du site, son nom, sa source, sa formule et partout où il apparaît.' },
   { slug: 'calculs-champs', label: 'Champs calculés', onglet: 'calculs', famille: 'calculs',
     lead: 'Calculs, partie champs calculés : chaque chiffre que le site affiche tel qu’il le reçoit, son nom réglable et sa source.' },
+  { slug: 'calculs-saisis', label: 'Champs saisis', onglet: 'calculs', famille: 'calculs',
+    lead: 'Calculs, partie champs saisis : chaque entrée demandée à l’utilisateur, son nom, sa description, ses valeurs possibles et les pages où on la saisit.' },
   { slug: 'calculs-ecrans', label: 'Contrôle des écrans', onglet: 'calculs', famille: 'calculs',
     lead: 'Calculs, partie contrôle : écran par écran, la part des chiffres tirés du registre face à ceux que l’écran calcule lui-même.' },
   { slug: 'formats', label: 'Formats et listes', onglet: 'ecriture', lead: 'Comment tout le site écrit ses chiffres, et les listes qu’il propose partout.' },

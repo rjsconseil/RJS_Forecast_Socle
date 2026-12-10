@@ -28,6 +28,7 @@
         "budgets: () => Promise<BudgetObject[]>",
         "calculsDeBase: (periodKey?: string) => Promise<CalculsDeBase>",
         "carteDesReglages: () => Promise<CarteDesReglages>",
+        "champsSaisis: () => Promise<ChampsSaisis>",
         "changeTaskStatus: (id: string, status: TaskStatus, expectedRevision: number) => Promise<TaskMutationResult>",
         "controleEcrans: () => Promise<ControleEcrans>",
         "createBudgetOperation: (body: { requestKey: string; budgetId: string; direction: \"income\" | \"charge\"; label: string; amount: number; date: string; status: \"planned\" | \"realized\"; costCenterRef: string; realizedAmount?: number; realizedDate?: string; }) => Promise<{ replayed: boolean; operation: Operation; }>",
@@ -238,6 +239,32 @@
         "nom: string | null",
         "nomDOrigine?: string | null | undefined",
         "occurrences: number"
+      ]
+    },
+    "ChampSaisi": {
+      "type": [
+        "champ: string",
+        "champDuDictionnaire: string | null",
+        "controles: { type: string; fichier: string; ligne: number; }[]",
+        "description: string | null",
+        "descriptionDOrigine: string | null",
+        "descriptionKey: string",
+        "descriptionParameter: ReglageLu | null",
+        "ecrans: { fichier: string; composant: string | null; pages: { url: string; label: string; section: string | null; }[]; }[]",
+        "labelKey: string",
+        "labelParameter: ReglageLu | null",
+        "modules: string[]",
+        "nom: string | null",
+        "nomDOrigine: string | null",
+        "type: \"integer\" | \"text\" | \"date\" | \"money\" | \"oneOf\" | \"hours\"",
+        "typeLabel: string",
+        "valeursPossibles: string"
+      ]
+    },
+    "ChampsSaisis": {
+      "type": [
+        "champs: ChampSaisi[]",
+        "totaux: { champs: number; reliesAuxCalculs: number; sansEcran: number; pages: number; }"
       ]
     },
     "ClosingPreview": {
@@ -877,6 +904,15 @@
         "userId: WritableSignal<string | null>"
       ],
       "statique": []
+    },
+    "ReglageLu": {
+      "type": [
+        "key: string",
+        "origin: string",
+        "revision: number",
+        "updatedAt: string | null",
+        "value: string"
+      ]
     },
     "ReglagesApplicationsService": {
       "classe": [
