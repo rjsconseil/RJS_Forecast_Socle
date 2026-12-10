@@ -154,7 +154,7 @@ try {
     await reglages.nth(1).click();
     await page.waitForURL('**/bpm-astra/reglages/calculs');
     await page.locator('astra-reglages h1').waitFor();
-    check(await page.locator('astra-reglages h1').textContent() === 'Calculs de base', 'Réglages : titre de la page absent');
+    check(await page.locator('astra-reglages h1').textContent() === 'Formules', 'Réglages : titre de la page absent');
     check(await page.locator('astra-reglages .astra-part-band').count() === 1, 'Réglages : bandeau de section absent');
     check(await page.locator('astra-reglages .astra-tabs a:not(.astra-tab-step)').count() === 19, 'Réglages : six onglets et les pages des onglets Calculs, Écriture, Contrôle et RJSF TM attendus');
     check(await page.locator('astra-reglages .astra-tabs .astra-tabs-categorie').textContent().then((t) => t.trim()) === 'Fonctionnalités transverses', 'Réglages : catégorie des fonctionnalités transverses absente');
