@@ -4135,6 +4135,11 @@
       "texte": "{Terme:TS_Periode} précédente"
     },
     {
+      "cle": "libelle.astra.astra-part.id-cycle",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Identifiant du {terme:TS_Cycle} : {idCycle}"
+    },
+    {
       "cle": "libelle.astra.astra-part.periode-suivante",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "{Terme:TS_Periode} suivante (])"

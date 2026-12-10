@@ -1,6 +1,7 @@
 // BPM — ce que l'application apporte aux niveaux du dessous (P1 : le dessus enrichit le dessous par extension) :
 // contexte des métriques, sources du calendrier, parcours sur les projets noyau, gardes du cycle sur les écritures du
 // Budget, résumé d'un user ; et la composition initiale d'un user (user → projet noyau → Budget → Patrimoine → BPM).
+import { ensureCyclePeriods } from './cycle-ids.mjs';
 import { cycleFields, assertOpenDates } from '../budget/api.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { calendarSources } from './calendar-sources.mjs';
@@ -107,6 +108,8 @@ export const bpmCompositions = {
       });
       const comp = socle.om.create(tx, 'bpmComposition', { label: `BPM de ${user.label}`, budgetId: life.id, patrimoineId: pat.id, coreProjectId: root.id });
       const cycle = socle.om.create(tx, 'cycleLink', { bpmCompositionId: comp.id, ...cycleFields({ anchorDay: input.anchorDay, startDate: input.cycleStartDate }) });
+      // Le premier cycle s'ouvre avec l'utilisateur : il reçoit son ID_CYCLE (CL_cycles).
+      ensureCyclePeriods(tx, socle, cycle);
       return { userId: user.id, coreProjectId: root.id, budgetId: life.id, patrimoineId: pat.id, bpmCompositionId: comp.id, cycleLinkId: cycle.id };
     },
 };

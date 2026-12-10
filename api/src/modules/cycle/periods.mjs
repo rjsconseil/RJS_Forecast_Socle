@@ -46,6 +46,24 @@ export function periodByIndex(index, anchorDay) {
   return { key: s.slice(0, 7), index, start: s, end: e, label };
 }
 
+/**
+ * Identifiant d'un cycle (ID_CYCLE, règle de Roosevelt du 10/12/2026) : MMMAA_NNNNN — code du mois où le cycle commence,
+ * année sur deux chiffres, puis son rang depuis le premier cycle de l'utilisateur, sur cinq chiffres (NOV26_00001,
+ * DEC26_00002, JAN27_00003). Le rang ne coupe pas au-delà de 99 999.
+ */
+export const CYCLE_MONTH_CODES = ['JAN', 'FEV', 'MAR', 'AVR', 'MAI', 'JUN', 'JUL', 'AOU', 'SEP', 'OCT', 'NOV', 'DEC'];
+export const CYCLE_ID_PATTERN = /^(JAN|FEV|MAR|AVR|MAI|JUN|JUL|AOU|SEP|OCT|NOV|DEC)\d{2}_\d{5,}$/;
+
+/** Rang d'une période dans le cycle (1 pour la première période). */
+export const cycleRankOf = (period, firstIndex) => period.index - firstIndex + 1;
+
+export function cycleIdOf(period, firstIndex) {
+  const rank = cycleRankOf(period, firstIndex);
+  if (!Number.isInteger(rank) || rank < 1) return null;
+  const [y, m] = period.start.split('-').map(Number);
+  return `${CYCLE_MONTH_CODES[m - 1]}${String(y % 100).padStart(2, '0')}_${String(rank).padStart(5, '0')}`;
+}
+
 export function periodContaining(ymd, anchorDay) {
   const [y, m, d] = ymd.split('-').map(Number);
   return periodByIndex(y * 12 + (m - 1) - (d < anchorDay ? 1 : 0), anchorDay);

@@ -265,7 +265,7 @@ l'assemblage du socle, aux scripts et aux tests ; absente de la portée des modu
     fichier (`api/data/store.sqlite`). Une table par collection, **préfixée par la section du site** qui la porte :
     `MQ_` Mon quotidien (operations, imports, calendarPreferences), `MP_` Mes projets (coreProjects, tasks,
     projectOverruns, taskBudgetRequests), `MB_` Mon budget (budgets, recurrences, costCenters, chargeCategories),
-    `PT_` Patrimoine (patrimoines, capitalizations, lifeGoals), `CL_` Cycles (cycleLinks, closures, bpmCompositions),
+    `PT_` Patrimoine (patrimoines, capitalizations, lifeGoals), `CL_` Cycles (cycleLinks, cycles — un par cycle ouvert, avec son ID_CYCLE MMMAA_NNNNN —, closures, bpmCompositions),
     `SY_` système (users, parameters, creationRequests et toute collection hors de ces sections). Colonnes : `id`,
     `user_id`, `revision` de la dernière écriture, `data` (objet complet en JSON). `SY_tables` note la table, la
     section et l'espace de chaque collection ; `SY_store` les valeurs simples (version, révision, migrations…) ;

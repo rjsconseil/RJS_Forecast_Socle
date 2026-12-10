@@ -14,13 +14,13 @@ test('architecture : BPM écrit seulement ses objets de composition et de coordi
     const source = await readFile(new URL(file, directory), 'utf8');
     for (const match of source.matchAll(/\bom\.create\(tx,\s*'([^']+)'/g)) {
       assert.ok(
-        ['bpmComposition', 'cycleLink', 'closure'].includes(match[1]),
+        ['bpmComposition', 'cycleLink', 'cyclePeriod', 'closure'].includes(match[1]),
         `${file}: création hors domaine ${match[1]}`,
       );
     }
     for (const match of source.matchAll(/\bom\.update\(tx,\s*(\w+)/g)) {
       assert.ok(
-        ['comp', 'cycle'].includes(match[1]),
+        ['comp', 'cycle', 'opened'].includes(match[1]),
         `${file}: écriture directe hors composition ${match[1]}`,
       );
     }

@@ -36,6 +36,8 @@
     "label": "Novembre 2026",
     "status": "current",
     "closureId": null,
+    "idCycle": "NOV26_00004",
+    "opened": true,
     "endExclusive": "2026-12-01"
    },
    "periods": {
@@ -503,6 +505,8 @@
     "label": "Novembre 2026",
     "status": "current",
     "closureId": null,
+    "idCycle": "NOV26_00004",
+    "opened": true,
     "endExclusive": "2026-12-01"
    },
    "periods": {
@@ -631,6 +635,8 @@
     "label": "Novembre 2026",
     "status": "current",
     "closureId": null,
+    "idCycle": "NOV26_00004",
+    "opened": true,
     "endExclusive": "2026-12-01"
    },
    "periods": {
@@ -1340,6 +1346,8 @@
     "label": "Novembre 2026",
     "status": "current",
     "closureId": null,
+    "idCycle": "NOV26_00004",
+    "opened": true,
     "endExclusive": "2026-12-01"
    },
    "periods": {
@@ -1567,6 +1575,8 @@
     "label": "Septembre 2026",
     "status": "closed",
     "closureId": "clo_013",
+    "idCycle": "SEP26_00002",
+    "opened": true,
     "endExclusive": "2026-10-01"
    },
    "periods": {
@@ -2045,6 +2055,8 @@
     "label": "Novembre 2026",
     "status": "current",
     "closureId": null,
+    "idCycle": "NOV26_00004",
+    "opened": true,
     "endExclusive": "2026-12-01"
    },
    "periods": {
@@ -2197,6 +2209,8 @@
     "label": "Novembre 2026",
     "status": "current",
     "closureId": null,
+    "idCycle": "NOV26_00004",
+    "opened": true,
     "endExclusive": "2026-12-01"
    },
    "periods": {

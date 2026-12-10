@@ -11,7 +11,8 @@ import { createBilans } from './bilans.mjs';
 import { createMeteo } from './meteo.mjs';
 import { seuilOf } from '../../socle/seuils.mjs';
 import { createCalendarSources } from './calendar-sources.mjs';
-import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
+import { closuresOf, compositionOf, cycleOf, cyclePeriodsOf } from './composition.mjs';
+import { ensureCyclePeriods } from './cycle-ids.mjs';
 import { DEFAULT_DASHBOARD, METRICS, RESULT_METRIC } from './metrics.mjs';
 import { BPM_MIGRATIONS } from './migrations.mjs';
 import { bpmRoutes } from './routes.mjs';
@@ -38,6 +39,8 @@ export default {
       references: { budgetId: { kind: 'budget', required: true }, patrimoineId: { kind: 'patrimoine', required: true }, coreProjectId: { kind: 'coreProject', required: true } },
     },
     cycleLink: { collection: 'cycleLinks', prefix: 'cyc', label: 'Liaison de cycle', references: { bpmCompositionId: { kind: 'bpmComposition', required: true } } },
+    // Un cycle ouvert (table CL_cycles) : son identifiant ID_CYCLE (MMMAA_NNNNN), attribué une fois à l'ouverture.
+    cyclePeriod: { collection: 'cycles', prefix: 'cyp', label: 'Cycle', references: { cycleLinkId: { kind: 'cycleLink', required: true } } },
     closure: {
       collection: 'closures',
       prefix: 'clo',
@@ -112,8 +115,10 @@ export default {
         });
     }
 
-    function closureView(c) {
-      return { ...c, result: c.resultCents / 100 };
+    /** Vue d'une clôture ; son ID_CYCLE est celui qu'elle a gardé, sinon celui du cycle enregistré (clôture antérieure à l'ID). */
+    function closureView(c, state = null) {
+      const idCycle = c.idCycle ?? (state ? cyclePeriodsOf(state, c.cycleLinkId).get(c.periodKey)?.idCycle : null) ?? null;
+      return { ...c, idCycle, result: c.resultCents / 100 };
     }
 
     /**
@@ -191,8 +196,11 @@ export default {
         fail('CLOSING_PREVIEW_STALE', 'Les données ont changé depuis l’aperçu : relire le montant avant de confirmer.', { expectedResultCents: input.expectedResultCents, preview });
       }
       const sourceOperationIds = [...new Set(collectSources(result.inputs).filter((s) => s.kind === 'operation').map((s) => s.id))];
+      // Le cycle clos et celui que sa clôture lance sont enregistrés avec leur ID_CYCLE (CL_cycles).
+      ensureCyclePeriods(tx, socle, cycle, { upToIndex: period.index + 1 });
       const closure = om.create(tx, 'closure', {
         cycleLinkId: cycle.id,
+        idCycle: cyclePeriodsOf(tx.draft, cycle.id).get(period.key)?.idCycle ?? null,
         budgetId: comp.budgetId,
         patrimoineId: comp.patrimoineId,
         capitalizationId: null,
@@ -266,7 +274,7 @@ export default {
       if (!cs) return { phase: 'to_configure', period: null, current: null, daysLeft: null, lock: { enabled: parameters.value(state, LOCK_PARAMETER) !== false, active: false, from: null, periodKey: null } };
       const pending = awaitingClosure(cs);
       const lockEnabled = parameters.value(state, LOCK_PARAMETER) !== false;
-      const view = (p) => ({ key: p.key, label: p.label, start: p.start, end: p.end, status: p.status });
+      const view = (p) => ({ key: p.key, idCycle: p.idCycle, label: p.label, start: p.start, end: p.end, status: p.status, opened: p.opened });
       const current = view(cs.current);
       const daysLeft = Math.max(0, Math.round((Date.parse(cs.current.end) - Date.parse(today())) / 86400000) + 1);
       return {

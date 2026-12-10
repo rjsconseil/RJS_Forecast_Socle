@@ -5,6 +5,7 @@ import { fail } from '../../socle/errors.mjs';
 import { expectedRevisionOf, oneOf, text } from '../../socle/validation.mjs';
 import { CADENCES } from '../budget/api.mjs';
 import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
+import { ensureCyclePeriods } from './cycle-ids.mjs';
 import { GOAL_TYPES } from '../patrimoine/api.mjs';
 import { today } from '../budget/api.mjs';
 import { preparationOf, cycleState, metricContext, closingContract } from './cycle-state.mjs';
@@ -72,6 +73,7 @@ export function principalCommands(socle, kit) {
               const next = cycleFields({ anchorDay: input.cycle.anchorDay, startDate: input.cycle.startDate ?? cycle.startDate }, 'cycle.startDate');
               assertCycleChange(cycle, next, closuresOf(tx.draft, cycle.id), 'cycle.anchorDay');
               om.update(tx, cycle, next);
+              ensureCyclePeriods(tx, socle, cycle);
             }
           } else {
             const tasks = input.tasks;
@@ -181,7 +183,7 @@ export function principalCommands(socle, kit) {
         composition: { id: comp.id, budgetId: comp.budgetId, patrimoineId: comp.patrimoineId, coreProjectId: comp.coreProjectId },
         cycle: cycle ? { ...cycle, periods: page.periods, periodsTotal: page.total, nextBefore: page.nextBefore, currentKey: cs?.current.key ?? null, firstOpenKey: cs?.firstOpen.key ?? null } : null,
         period,
-        closure: closure ? closureView(closure) : null,
+        closure: closure ? closureView(closure, state) : null,
         closing: closingOf(state, userId, period, cs),
         sections,
         figures,
@@ -249,8 +251,9 @@ export function principalCommands(socle, kit) {
             created.push('bpmComposition');
           }
           if (!cycleOf(tx.draft, comp.id)) {
-            om.create(tx, 'cycleLink', { bpmCompositionId: comp.id, ...cycleFields({ anchorDay: input.anchorDay ?? null, startDate: input.cycleStartDate ?? null }) });
+            const cycle = om.create(tx, 'cycleLink', { bpmCompositionId: comp.id, ...cycleFields({ anchorDay: input.anchorDay ?? null, startDate: input.cycleStartDate ?? null }) });
             created.push('cycleLink');
+            ensureCyclePeriods(tx, socle, cycle);
           }
           return { bpmCompositionId: comp.id, created };
         },
@@ -268,6 +271,8 @@ export function principalCommands(socle, kit) {
         const next = cycleFields({ anchorDay: input.anchorDay, startDate: input.startDate ?? cycle.startDate }, 'startDate');
         assertCycleChange(cycle, next, closuresOf(tx.draft, cycle.id));
         om.update(tx, cycle, next);
+        // Les cycles ouverts par cette configuration reçoivent leur ID_CYCLE (CL_cycles).
+        ensureCyclePeriods(tx, socle, cycle);
         return { cycleLinkId: cycle.id };
       });
       return this.dashboard(ctx);
@@ -290,7 +295,7 @@ export function principalCommands(socle, kit) {
         if (!err.code) throw err;
       }
       const r = await om.command('closePeriod', ctx, input, (tx) => recordClosure(tx, input, bilan), { creation: true });
-      return { replayed: r.replayed, closure: closureView(socle.stateOf(ctx).closures[r.closureId]) };
+      return { replayed: r.replayed, closure: closureView(socle.stateOf(ctx).closures[r.closureId], socle.stateOf(ctx)) };
     },
 
     // Parcours de clôture de la page « Clôture du cycle » (voir closing.mjs).
@@ -302,7 +307,22 @@ export function principalCommands(socle, kit) {
     closures(ctx) {
       const state = socle.stateOf(ctx);
       const { cycle } = requireComposition(state, ctx);
-      return closuresOf(state, cycle?.id).reverse().map(closureView);
+      return closuresOf(state, cycle?.id).reverse().map((c) => closureView(c, state));
+    },
+
+    /**
+     * Ouverture des cycles : enregistre avec leur ID_CYCLE (CL_cycles) les cycles ouverts qui ne le sont pas encore —
+     * ceux que le temps a ouverts depuis la dernière écriture. Sans effet (aucune écriture) si tout est enregistré.
+     */
+    async openCycles(ctx, input = {}) {
+      const r = await om.command('openCycles', ctx, input, (tx) => {
+        const comp = compositionOf(tx.draft, tx.userId);
+        const cycle = comp ? cycleOf(tx.draft, comp.id) : null;
+        const opened = ensureCyclePeriods(tx, socle, cycle);
+        if (!opened) tx.unchanged = true;
+        return { opened };
+      });
+      return { opened: r.opened ?? 0, clock: this.cycleClock(ctx) };
     },
 
     /** Projet de la vie : Budget standard enfant du « Projet de vie », racine noyau propre, ≥ 1 tâche. */
