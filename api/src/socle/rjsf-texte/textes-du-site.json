@@ -4855,21 +4855,6 @@
       "texte": "Conformité des écrans"
     },
     {
-      "cle": "libelle.astra.calculs.chiffre-s-calcule-s-a-lecran",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "{nombre} {accord:nombre|chiffre calculé à l’écran|chiffres calculés à l’écran}"
-    },
-    {
-      "cle": "libelle.astra.calculs.chiffres-sur",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "chiffres sur"
-    },
-    {
-      "cle": "libelle.astra.calculs.champs-au-dictionnaire",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "champs au dictionnaire"
-    },
-    {
       "cle": "libelle.astra.calculs.chargement-des-calculs",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Chargement des calculs…"
@@ -4878,16 +4863,6 @@
       "cle": "libelle.astra.calculs.aucun-calcul-ne-correspond-a-ta-recherch",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Aucun calcul ne correspond à ta recherche."
-    },
-    {
-      "cle": "libelle.astra.calculs.dictionnaire-des-champs",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Dictionnaire des champs"
-    },
-    {
-      "cle": "libelle.astra.calculs.controle-des-ecrans",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Contrôle des écrans"
     },
     {
       "cle": "libelle.astra.calculs.calcul-s-inconnu-s-sur",
@@ -4913,11 +4888,6 @@
       "cle": "libelle.astra.calculs.tous-les-calculs-sont-connus-sur-la-peri",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Tous les calculs sont connus sur {terme:periode|le} et gardent leur nom et leur formule d’origine."
-    },
-    {
-      "cle": "libelle.astra.calculs.hors-registre-ils-sont-listes-dans-contr",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": ", hors registre : ils sont listés dans « Contrôle des écrans », en bas de page, avec l’écran et le calcul repéré."
     },
     {
       "cle": "libelle.astra.calculs.calculs-affiches",
@@ -4988,6 +4958,116 @@
       "cle": "libelle.astra.calculs.etat-regle",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Réglé ici"
+    },
+    {
+      "cle": "libelle.astra.calculs-decoupage.titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Calculs : une seule notion, découpée en {nombre} parties"
+    },
+    {
+      "cle": "libelle.astra.calculs-decoupage.partie-formules",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Ce que le site calcule : nom, source, formule et pages."
+    },
+    {
+      "cle": "libelle.astra.calculs-decoupage.partie-champs-calcules",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chaque chiffre affiché tel quel : son nom et sa source."
+    },
+    {
+      "cle": "libelle.astra.calculs-decoupage.partie-controle",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Écran par écran : {terme:part|le} des chiffres tirés du registre."
+    },
+    {
+      "cle": "libelle.astra.calculs-champs.chiffres",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chiffres du dictionnaire des champs"
+    },
+    {
+      "cle": "libelle.astra.calculs-champs.champs",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Champs"
+    },
+    {
+      "cle": "libelle.astra.calculs-champs.au-dictionnaire",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Au dictionnaire des champs"
+    },
+    {
+      "cle": "libelle.astra.calculs-champs.couverture",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Couverture"
+    },
+    {
+      "cle": "libelle.astra.calculs-champs.chiffres-a-source-nommee",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Des chiffres affichés ont une source nommée"
+    },
+    {
+      "cle": "libelle.astra.calculs-champs.noms-changes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Noms changés ici"
+    },
+    {
+      "cle": "libelle.astra.calculs-champs.a-completer",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "À compléter"
+    },
+    {
+      "cle": "libelle.astra.calculs-champs.sans-nom-ou-sans-source",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Champs sans nom ou sans source connue"
+    },
+    {
+      "cle": "libelle.astra.calculs-champs.chargement",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Lecture du dictionnaire des champs…"
+    },
+    {
+      "cle": "libelle.astra.calculs-champs.nom-champ-ou-ecran",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Nom, champ ou écran"
+    },
+    {
+      "cle": "libelle.astra.calculs-ecrans.chiffres",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chiffres du contrôle des écrans"
+    },
+    {
+      "cle": "libelle.astra.calculs-ecrans.ecrans-conformes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{conformes} écrans conformes sur {ecrans}"
+    },
+    {
+      "cle": "libelle.astra.calculs-ecrans.chiffres-affiches",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chiffres affichés"
+    },
+    {
+      "cle": "libelle.astra.calculs-ecrans.dont-registre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "dont {nombre} tirés du registre"
+    },
+    {
+      "cle": "libelle.astra.calculs-ecrans.calcules-a-lecran",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Calculés à l’écran"
+    },
+    {
+      "cle": "libelle.astra.calculs-ecrans.hors-registre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Hors registre : à faire passer par le serveur"
+    },
+    {
+      "cle": "libelle.astra.calculs-ecrans.chargement",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Lecture du contrôle des écrans…"
+    },
+    {
+      "cle": "libelle.astra.calculs-ecrans.nom-de-lecran",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Nom de l’écran ou du composant"
     },
     {
       "cle": "libelle.astra.controle-ecrans.dictionnaire-des-champs",

@@ -5,6 +5,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CATEGORIES_REGLAGES, ongletsDe, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_ROLE, reglagesUrl, type OngletReglagesCle, type PageReglages, type PageReglagesSlug } from '../../platform/reglage-du-site';
 import { ReglagesCalculsPage } from './calculs.page';
+import { ReglagesCalculsChampsPage } from './calculs-champs.page';
+import { ReglagesCalculsEcransPage } from './calculs-ecrans.page';
 import { ReglagesFormatsPage } from './formats.page';
 import { ReglagesParametresPage } from './parametres.page';
 import { ReglagesHistoriquePage } from './historique.page';
@@ -32,7 +34,7 @@ import { TextePipe } from '../../core/textes';
 @Component({
   selector: 'astra-reglages',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage, ReglagesTextesPage, ReglagesContenusPage, ReglagesEnsemblePage, ReglagesRjsfZonesPage, ReglagesRjsfTermesPage, ReglagesRjsfGenerationPage, ReglagesRjsfDebugPage],
+  imports: [TextePipe, RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesCalculsChampsPage, ReglagesCalculsEcransPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage, ReglagesTextesPage, ReglagesContenusPage, ReglagesEnsemblePage, ReglagesRjsfZonesPage, ReglagesRjsfTermesPage, ReglagesRjsfGenerationPage, ReglagesRjsfDebugPage],
   providers: [ReglagesCadre],
   host: { 'data-part': 'reglages', 'data-titled': 'true' },
   template: `
@@ -102,6 +104,8 @@ import { TextePipe } from '../../core/textes';
           @switch (p.slug) {
             @case ('ensemble') { <astra-reglages-ensemble /> }
             @case ('calculs') { <astra-reglages-calculs /> }
+            @case ('calculs-champs') { <astra-reglages-calculs-champs /> }
+            @case ('calculs-ecrans') { <astra-reglages-calculs-ecrans /> }
             @case ('formats') { <astra-reglages-formats /> }
             @case ('parametres') { <astra-reglages-parametres /> }
             @case ('vocabulaire') { <astra-reglages-vocabulaire /> }

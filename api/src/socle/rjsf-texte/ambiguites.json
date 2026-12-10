@@ -1234,6 +1234,13 @@
       "avant": "Tous les calculs du site, rangés par famille. Chacun porte un nom technique fixe, pour en parler sans ambiguïté, et un nom affiché que tu peux changer. Son nombre d’occurrences compte les pages qui l’affichent et les calculs qui le reprennent : déplie-le pour les voir. Sa formule et les données sources sont montrées sur la période choisie ; la modifier ici la change partout où le calcul apparaît."
     },
     {
+      "cle": "libelle.astra.calculs-decoupage.partie-controle",
+      "terme": "part",
+      "raison": "sens",
+      "detail": "aussi « une partie de », « à part », « de part et d’autre »",
+      "avant": "Écran par écran : la part des chiffres tirés du registre."
+    },
+    {
       "cle": "libelle.astra.calculs.inconnus-sur-la-periode",
       "terme": "periode",
       "raison": "sens",
@@ -1393,20 +1400,6 @@
       "raison": "sens",
       "detail": "aussi un poste de travail, le courrier",
       "avant": "Un poste retiré n’est plus proposé ; les lignes déjà classées dessus l’affichent avec la mention « (retiré) »."
-    },
-    {
-      "cle": "libelle.astra.reglage-du-site.le-site-part-du-budget-recurrent-ajuste",
-      "terme": "part",
-      "raison": "sens",
-      "detail": "aussi « une partie de », « à part », « de part et d’autre »",
-      "avant": "Le site part du budget récurrent, ajusté par les charges et revenus ponctuels du cycle, jusqu’au bilan et au montant versé ou prélevé sur le patrimoine. Cette page n’ajoute pas de contenu : elle montre d’où vient chaque donnée clé, comment elle est calculée, et permet d’en régler les listes communes."
-    },
-    {
-      "cle": "libelle.astra.reglage-du-site.le-site-part-du-budget-recurrent-ajuste",
-      "terme": "preleve",
-      "raison": "sens",
-      "detail": "aussi le participe « prélevé sur un compte »",
-      "avant": "Le site part du budget récurrent, ajusté par les charges et revenus ponctuels du cycle, jusqu’au bilan et au montant versé ou prélevé sur le patrimoine. Cette page n’ajoute pas de contenu : elle montre d’où vient chaque donnée clé, comment elle est calculée, et permet d’en régler les listes communes."
     },
     {
       "cle": "libelle.astra.rjsf-tm.etape-3",

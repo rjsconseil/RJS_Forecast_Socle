@@ -40,6 +40,8 @@ export function pageDuReglage(key: string): PageDuReglage {
   return 'autres';
 }
 
+/** Nom réglé d'un champ du dictionnaire (Calculs › Champs calculés). */
+const CHAMP_LABEL = 'metric-label.champ.';
 const PREFIXES_DE_CALCUL = ['metric-label.', 'calcul-source.', 'metric.', 'calcul.'];
 
 /**
@@ -50,7 +52,9 @@ export function adresseDuReglage(key: string): { url: string; cle: string | null
   const page = pageDuReglage(key);
   const vers = (slug: PageReglagesSlug, cle: string | null) => ({ url: reglagesUrl(slug), cle });
   switch (page) {
-    case 'calculs': return vers('calculs', key.slice(PREFIXES_DE_CALCUL.find((p) => key.startsWith(p))?.length ?? 0));
+    case 'calculs':
+      if (key.startsWith(CHAMP_LABEL)) return vers('calculs-champs', key.slice(CHAMP_LABEL.length));
+      return vers('calculs', key.slice(PREFIXES_DE_CALCUL.find((p) => key.startsWith(p))?.length ?? 0));
     case 'formats': return vers('formats', key);
     case 'listes': return vers('formats', key);
     case 'parametres': return vers('parametres', key);

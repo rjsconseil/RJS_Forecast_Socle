@@ -72,9 +72,9 @@ const POINTS = [
 describe('section Réglages', () => {
   it('est une section technique REG, hors des cinq sections du site', () => {
     expect(SITE_SECTIONS.map((s) => s.key)).not.toContain('reglages');
-    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Vue d’ensemble', 'Calculs de base', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Paramètres du site', 'Historique', 'Droits', 'RJSF TM', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
+    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Vue d’ensemble', 'Formules', 'Champs calculés', 'Contrôle des écrans', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Paramètres du site', 'Historique', 'Droits', 'RJSF TM', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
     expect(ONGLETS_REGLAGES.map((o) => o.label)).toEqual(['Vue d’ensemble', 'Calculs', 'Écriture', 'Règles et paramètres', 'Contrôle', 'RJSF TM']);
-    expect(ongletsDe(REGLAGES_PAGES).map((o) => o.pages.length)).toEqual([1, 1, 3, 1, 2, 5]);
+    expect(ongletsDe(REGLAGES_PAGES).map((o) => o.pages.length)).toEqual([1, 3, 3, 1, 2, 5]);
     expect(reglagesUrl('formats')).toBe('/bpm-astra/reglages/formats');
   });
 
@@ -208,17 +208,20 @@ async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
 describe('cadre des pages Réglages', () => {
   it('Calculs de base : bandeau, onglets, bande de chiffres, recherche dans la colonne d’outils', async () => {
     const { root, fixture } = await ouvrir('calculs');
-    expect(root.querySelector('h1')?.textContent).toBe('Calculs de base');
+    expect(root.querySelector('h1')?.textContent).toBe('Formules');
     expect(root.querySelector('.astra-part-band b')?.textContent).toBe('Réglages');
+    // Calculs : une même notion découpée en parties numérotées, la partie ouverte marquée.
+    const parties = [...root.querySelectorAll('.astra-calculs-decoupage li')];
+    expect(parties.map((li) => li.querySelector('a')?.textContent?.trim())).toEqual(['1Formules', '2Champs calculés', '3Contrôle des écrans']);
+    expect(parties[0].classList.contains('is-current')).toBe(true);
+    expect(root.querySelector('.astra-calculs-decoupage-titre')?.textContent).toContain('3 parties');
     const tabs = [...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')];
-    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Calculs', 'Écriture ▾', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Règles et paramètres', 'Contrôle ▾', 'Historique', 'Droits', 'RJSF TM ▾', 'RJSF TM', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
-    expect(tabs[1].getAttribute('aria-current')).toBe('page');
+    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Calculs ▾', 'Formules', 'Champs calculés', 'Contrôle des écrans', 'Écriture ▾', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Règles et paramètres', 'Contrôle ▾', 'Historique', 'Droits', 'RJSF TM ▾', 'RJSF TM', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
+    expect(tabs[2].getAttribute('aria-current')).toBe('page');
     // La flèche « précédente » mène à la Vue d’ensemble, première page de la section.
     expect(root.querySelector('.astra-tab-step:not(.is-off)')?.getAttribute('href')).toBe('/bpm-astra/reglages/ensemble');
     const kpis = [...root.querySelectorAll('.astra-kpi strong')].map((s) => s.textContent?.trim());
-    expect(kpis.slice(0, 6)).toEqual(['3', '1', '2', '1', '2', '1']);
-    expect(kpis[6]).toMatch(/^87,5\s?%$/);
-    expect(kpis[7]).toMatch(/^75\s?%$/);
+    expect(kpis).toEqual(['3', '1', '2', '1', '2', '1']);
     // Une ligne par calcul, sans fiche ouverte : la page reste courte.
     const lignes = () => [...root.querySelectorAll<HTMLTableRowElement>('.astra-calculs-table tbody tr[data-reglage]')];
     expect(lignes().map((r) => r.dataset['reglage'])).toEqual(['bpm.revenus', 'bpm.resultat', 'patrimoine.stock']);
@@ -245,41 +248,52 @@ describe('cadre des pages Réglages', () => {
     expect([...rail.querySelectorAll('[data-mod="go"] a')].map((a) => a.textContent)).not.toContain('Ancienne page Réglage du site');
   });
 
-  it('Calculs de base : champs bruts et contrôle des écrans en bas de page, filtrés par la recherche', async () => {
-    const { root, fixture } = await ouvrir('calculs');
-    expect([...root.querySelectorAll('.astra-calculs-index a')].map((a) => a.textContent)).toEqual(expect.arrayContaining(['Dictionnaire des champs', 'Contrôle des écrans']));
+  it('Calculs › Champs calculés : le dictionnaire des champs, sa bande de chiffres, la recherche', async () => {
+    const { root, fixture } = await ouvrir('calculs-champs');
+    expect(root.querySelector('h1')?.textContent).toBe('Champs calculés');
+    expect(root.querySelector('.astra-calculs-decoupage li.is-current a')?.textContent?.trim()).toBe('2Champs calculés');
     expect(root.querySelector('#dictionnaire-des-champs')?.textContent).toContain('(2)');
     const paye = root.querySelector('[data-champ="paidCents"]')!;
+    expect(paye.getAttribute('data-reglage')).toBe('paidCents');
     expect(paye.textContent).toContain('Payé');
     expect(paye.textContent).toContain('Reprend bpm.charges');
     expect(paye.textContent).toContain('api/src/modules/bpm/life.mjs:154');
     expect(root.querySelector('[data-champ="amountCents"]')?.getAttribute('data-state')).toBe('warning');
     expect(root.querySelector('[data-champ="amountCents"]')?.textContent).toContain('Sans nom');
+    expect(root.querySelector('table[aria-label="Dictionnaire des champs"] tbody tr')?.textContent).toContain('2 écrans');
+    expect(root.querySelector('table[aria-label="Contrôle des écrans"]')).toBeNull();
+    const search = root.querySelector('#champs-recherche') as HTMLInputElement;
+    search.value = 'amount';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(root.querySelectorAll('table[aria-label="Dictionnaire des champs"] tbody tr').length).toBe(1);
+  });
+
+  it('Calculs › Contrôle des écrans : écran par écran, conformité en tête, recherche', async () => {
+    const { root, fixture } = await ouvrir('calculs-ecrans');
+    expect(root.querySelector('h1')?.textContent).toBe('Contrôle des écrans');
+    expect(root.querySelector('.astra-kpi-main strong')?.textContent?.trim()).toMatch(/^87,5\s?%$/);
     const rows = [...root.querySelectorAll('table[aria-label="Contrôle des écrans"] tbody tr')];
     expect(rows.length).toBe(2);
     expect(rows[0].getAttribute('data-state')).toBe('warning');
     expect(rows[0].textContent).toContain('Bloc de « Projets de la vie »');
     expect(rows[0].querySelector('details')?.textContent).toContain('total()');
     expect(rows[1].textContent).toContain('sans format du site : r.completion');
-    expect(root.querySelector('table[aria-label="Dictionnaire des champs"] tbody tr')?.textContent).toContain('2 écrans');
-    expect(root.querySelector('.astra-rail [data-mod="focus"]')?.textContent).toContain('1 chiffre calculé à l’écran');
-    const search = root.querySelector('#calculs-recherche') as HTMLInputElement;
+    const search = root.querySelector('#ecrans-recherche') as HTMLInputElement;
     search.value = 'bilans';
     search.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(root.querySelectorAll('table[aria-label="Contrôle des écrans"] tbody tr').length).toBe(1);
-    expect(root.querySelectorAll('table[aria-label="Dictionnaire des champs"] tbody tr').length).toBe(2);
   });
 
-  it('Calculs de base : le contrôle des écrans indisponible n’empêche pas la page', async () => {
-    const { root } = await ouvrir('calculs', { controleEcrans: vi.fn(async () => { throw new Error('absent'); }) });
+  it('Calculs › Contrôle des écrans : un relevé illisible le dit sans casser la page', async () => {
+    const { root } = await ouvrir('calculs-ecrans', { controleEcrans: vi.fn(async () => { throw new Error('absent'); }) });
     expect(root.textContent).toContain('Le contrôle des écrans n’a pas pu être lu');
     expect(root.querySelector('#controle-ecrans')).toBeNull();
     expect(nomDeLEcran({ titre: null, composant: 'BpmMeteoPage' })).toBe('BpmMeteoPage');
     expect(controleFiltre(null, 'x')).toEqual({ ecrans: [], champs: [] });
     expect(controleFiltre(CONTROLE, 'amount').champs.map((c) => c.champ)).toEqual(['amountCents']);
     expect(controleFiltre(CONTROLE, 'projets de la').ecrans.map((e) => e.composant)).toEqual(['BpmEnvelopeDialog']);
-    expect(root.querySelectorAll('.astra-calculs-table tbody tr[data-reglage]').length).toBe(3);
   });
 
   it('Paramètres du site : sa bande de chiffres et sa priorité', async () => {
@@ -780,6 +794,7 @@ describe('Réglages › RJSF Texte Management', () => {
   it('Historique : chaque réglage du journal mène à sa page, et à sa fiche quand la page sait la viser', () => {
     expect(adresseDuReglage('metric-label.bpm.revenus')).toEqual({ url: '/bpm-astra/reglages/calculs', cle: 'bpm.revenus' });
     expect(adresseDuReglage('calcul-source.bpm.x')).toEqual({ url: '/bpm-astra/reglages/calculs', cle: 'bpm.x' });
+    expect(adresseDuReglage('metric-label.champ.paidCents')).toEqual({ url: '/bpm-astra/reglages/calculs-champs', cle: 'paidCents' });
     expect(adresseDuReglage('liste.taches.statut')).toEqual({ url: '/bpm-astra/reglages/formats', cle: 'liste.taches.statut' });
     expect(adresseDuReglage('vocabulaire.textes')).toEqual({ url: '/bpm-astra/reglages/contenus', cle: null });
     expect(adresseDuReglage('rjsf.texte.accordZero')).toEqual({ url: '/bpm-astra/reglages/textes', cle: null });
