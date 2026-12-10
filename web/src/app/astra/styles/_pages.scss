@@ -65,6 +65,7 @@
     .astra-text-link { margin-top: 10px; }
   }
   .astra-cap-goal { background: color-mix(in srgb, var(--astra-iris) 7%, transparent); }
+  .astra-cap .astra-cap-ecart { color: var(--bpm-text); font-weight: 600; font-variant-numeric: tabular-nums; }
   .astra-cap-input {
     display: flex; align-items: baseline; gap: 6px; width: fit-content; max-width: 100%; margin-top: 6px; padding: 2px 12px 4px;
     border: 1.5px solid var(--astra-keyline); border-radius: 10px; background: var(--bpm-surface);

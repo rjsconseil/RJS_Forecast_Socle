@@ -39,17 +39,8 @@
         <a class="astra-text-link" routerLink="/bpm-astra/patrimoine" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-goal.ouvrir-mon-patrimoine' | texte }} <span data-astra-icon="continuer" aria-hidden="true"></span></a>
       </div>
 
-      <div class="astra-cap-goal">
-        <label class="astra-cap-kicker" for="astra-savings">{{ 'libelle.astra.astra-goal.epargne-visee-par-cycle' | texte }}</label>
-        <div class="astra-cap-input" [class.is-invalid]="parsed().savings.invalid">
-          <input id="astra-savings" inputmode="decimal" autocomplete="off" [value]="draft().savings" (change)="set('savings', $any($event.target).value)" placeholder="0" aria-describedby="astra-savings-help" />
-          <span aria-hidden="true">€</span>
-        </div>
-        <p id="astra-savings-help">{{ parsed().savings.invalid ? 'Saisissez un montant positif.' : 'Ce que chaque cycle doit laisser de côté. C’est l’apport de la projection.' }}</p>
-      </div>
-
       <div class="astra-cap-target">
-        <label class="astra-cap-kicker" for="astra-wealth">{{ 'libelle.astra.astra-goal.patrimoine-vise' | texte }}</label>
+        <label class="astra-cap-kicker" for="astra-wealth">{{ 'libelle.astra.astra-goal.point-d-arrivee' | texte }}</label>
         <div class="astra-cap-input" [class.is-invalid]="parsed().wealth.invalid">
           <input id="astra-wealth" inputmode="decimal" autocomplete="off" [value]="draft().wealth" (change)="set('wealth', $any($event.target).value)" [placeholder]="'libelle.astra.astra-goal.facultatif' | texte" aria-describedby="astra-wealth-help" />
           <span aria-hidden="true">€</span>
@@ -60,6 +51,18 @@
             @else { {{ 'libelle.astra.astra-goal.pas-atteint-dans-lhorizon-de' | texte }} {{ parsed().horizon }} {{ 'libelle.astra.astra-goal.ans-augmentez-lepargne-visee-ou-lhorizon' | texte }} }
           } @else { {{ 'libelle.astra.astra-goal.en-euros-daujourdhui-il-dit-quand-votre' | texte }} }
         </p>
+        @if (arrivee(); as a) {
+          <p class="astra-cap-ecart" data-arrivee>{{ 'libelle.astra.astra-goal.ecart-depart-arrivee' | texte: { reste: a.resteCents, part: a.partPct } }}</p>
+        }
+      </div>
+
+      <div class="astra-cap-goal">
+        <label class="astra-cap-kicker" for="astra-savings">{{ 'libelle.astra.astra-goal.epargne-visee-par-cycle' | texte }}</label>
+        <div class="astra-cap-input" [class.is-invalid]="parsed().savings.invalid">
+          <input id="astra-savings" inputmode="decimal" autocomplete="off" [value]="draft().savings" (change)="set('savings', $any($event.target).value)" placeholder="0" aria-describedby="astra-savings-help" />
+          <span aria-hidden="true">€</span>
+        </div>
+        <p id="astra-savings-help">{{ parsed().savings.invalid ? 'Saisissez un montant positif.' : 'Ce que chaque cycle doit laisser de côté. C’est l’apport de la projection.' }}</p>
       </div>
 
       <div class="astra-cap-result" aria-live="polite">

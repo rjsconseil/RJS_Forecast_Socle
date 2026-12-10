@@ -85,8 +85,11 @@ export function validateTextes(v) {
     for (const f of trous.formatsInconnus) {
       fail('VALIDATION', `Texte « ${x.cle} » : le format « ${f} » n’existe pas (${FORMATS_DE_VALEUR.join(', ')}).`, { field: 'value', cle: x.cle });
     }
+    // Un {nom:} déjà dans le texte d'origine est vérifié une fois pour toutes au démarrage (test « noms d'origine ») ;
+    // seuls ceux qu'un réglage ajoute sont contrôlés ici.
+    const nomsDOrigine = trousDe(ORIGINE.get(x.cle).texte).noms;
     for (const n of trous.noms) {
-      if (!parametreDuNom(n)) fail('VALIDATION', `Texte « ${x.cle} » : {nom:${n}} ne nomme aucun champ, calcul ou saisie de Réglages › Calculs.`, { field: 'value', cle: x.cle });
+      if (!nomsDOrigine.has(n) && !parametreDuNom(n)) fail('VALIDATION', `Texte « ${x.cle} » : {nom:${n}} ne nomme aucun champ, calcul ou saisie de Réglages › Calculs.`, { field: 'value', cle: x.cle });
     }
     for (const l of trous.listes.values()) {
       if (!listeConnue(l)) fail('VALIDATION', `Texte « ${x.cle} » : la liste « ${l} » n’existe pas (Réglages › Formats et listes).`, { field: 'value', cle: x.cle });

@@ -66,3 +66,12 @@ test('sources du contenu : les trous branchés disent leur format, leur liste et
   assert.deepEqual(l.noms, [{ cle: 'saisie.label', source: 'saisi' }]);
   for (const s of ['format', 'liste', 'saisi']) assert.ok(l.sources.includes(s), s);
 });
+
+test('noms d’origine : chaque {nom:} des textes d’origine nomme un champ, un calcul ou une saisie de Réglages › Calculs', async () => {
+  const { socle } = await makeSocle();
+  socle.stateOf({});
+  const { parametreDuNomDe } = await import('../src/socle/rjsf-texte/catalogue.mjs');
+  const noms = TEXTES_ORIGINE.flatMap((x) => [...trousDe(x.texte).noms].map((n) => [x.cle, n]));
+  assert.ok(noms.length > 0);
+  for (const [cle, n] of noms) assert.ok(parametreDuNomDe(n), `${cle} : {nom:${n}} ne nomme rien`);
+});

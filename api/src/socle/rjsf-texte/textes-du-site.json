@@ -3890,6 +3890,16 @@
       "texte": "{Terme:TS_EpargneVisee} par {terme:TS_Cycle}"
     },
     {
+      "cle": "libelle.astra.astra-goal.point-d-arrivee",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Point d’arrivée : {terme:TS_Patrimoine} visé"
+    },
+    {
+      "cle": "libelle.astra.astra-goal.ecart-depart-arrivee",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "{nom:bpm.resteObjectif} : {reste|montant-carte} · {nom:bpm.progressionObjectif} : {part|pourcentage}"
+    },
+    {
       "cle": "libelle.astra.astra-goal.patrimoine-vise",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "{Terme:TS_Patrimoine} visé"

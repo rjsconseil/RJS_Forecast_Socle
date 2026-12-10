@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : point d'arrivée en face du point de départ sur Objectif — 10 décembre 2026
+
+- Objectif et projection : la carte « Point d'arrivée : patrimoine visé » vient juste après « Point de départ du cycle <ID_CYCLE> », avant l'épargne visée par cycle. Elle dit l'écart entre les deux : « Reste à constituer » et « Part du patrimoine visé », lus dans le registre des calculs (`bpm.resteObjectif`, `bpm.progressionObjectif`, depuis le patrimoine à date). L'écart est masqué pendant un essai non enregistré.
+- Textes par RJSF TM : `libelle.astra.astra-goal.point-d-arrivee` et `…ecart-depart-arrivee` (trous `{nom:…}`, `{reste|montant-carte}`, `{part|pourcentage}`).
+- RJSF TM : un `{nom:…}` déjà présent dans le texte d'origine n'est plus revérifié à chaque réglage ; un nouvel essai vérifie au démarrage que chaque `{nom:}` d'origine nomme bien un champ, un calcul ou une saisie.
+
 ## Grand noyau (socle) : chaque élément du budget dans sa case — 10 décembre 2026
 
 - Modèle de Roosevelt : les cases du budget forment ensemble tout le budget (un partage complet, pas un ratio à atteindre), pour pouvoir agir plus tard sur une partie des éléments selon leur case. Chaque élément tombe dans une case, et une seule.
