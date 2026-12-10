@@ -194,10 +194,10 @@ test('composition atomique : un échec en cours de composition ne publie aucun o
   // Socle sans aucune écriture préalable (pas même le réglage du verrou des tests historiques).
   const { socle, reload } = await makeSocle({ closingLock: true });
   const empty = collectionSizes(socle.state, socle);
-  await rejects(socle.modules.users.createUser({ requestKey: key(), label: 'X', userType: 'inconnu' }), 'VALIDATION');
+  await rejects(socle.modules.users.createUser({ requestKey: key(), label: 'X', openingStock: 0, userType: 'inconnu' }), 'VALIDATION');
   // L'objectif invalide échoue après user, projet noyau et Budget dans le brouillon.
-  await rejects(socle.modules.users.createUser({ requestKey: key(), label: 'Y', objective: -5 }), 'VALIDATION');
-  await rejects(socle.modules.users.createUser({ requestKey: key(), label: 'Z', anchorDay: 31 }), 'VALIDATION');
+  await rejects(socle.modules.users.createUser({ requestKey: key(), label: 'Y', openingStock: 0, objective: -5 }), 'VALIDATION');
+  await rejects(socle.modules.users.createUser({ requestKey: key(), label: 'Z', openingStock: 0, anchorDay: 31 }), 'VALIDATION');
   assert.deepEqual(collectionSizes(socle.state, socle), empty);
   // Seul le remplissage des catalogues des applications autonomes, au démarrage, peut figurer au journal.
   assert.equal(socle.state.journal.filter((j) => j.command !== 'aa.catalogue.sync').length, 0);
