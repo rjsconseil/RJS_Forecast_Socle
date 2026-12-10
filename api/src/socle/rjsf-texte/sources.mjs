@@ -164,14 +164,20 @@ export function sourcesDesTextes(textes = TEXTES_ORIGINE, appels = appelsDesText
     const ap = appels.get(t.cle) ?? [];
     const valeurs = [...tr.valeurs].map((nom) => {
       const vues = ap.flatMap((a) => a.valeurs.filter((v) => v.nom === nom).map((v) => ({ ...v, cote: a.cote, fichier: a.fichier, ligne: a.ligne, composant: a.composant })));
-      return { nom, appels: vues, sources: [...new Set(vues.map((v) => v.source))], formats: [...new Set(vues.flatMap((v) => v.formats))] };
+      // Les trous branchés sur les réglages disent eux-mêmes leur format ({v|montant}) ou leur liste ({liste:clé|v}).
+      const formats = [...new Set([...vues.flatMap((v) => v.formats), ...(tr.formats.has(nom) ? [tr.formats.get(nom)] : [])])];
+      const deLaListe = tr.listes.has(nom) ? ['liste'] : [];
+      return { nom, appels: vues, sources: [...new Set([...deLaListe, ...vues.map((v) => v.source)])], formats, ...(deLaListe.length ? { liste: tr.listes.get(nom) } : {}) };
     });
     const sources = new Set();
+    // {nom:…} : le nom réglé d'une saisie, d'un champ ou d'un calcul (Réglages › Calculs).
+    const noms = [...tr.noms].map((cle) => ({ cle, source: cle.startsWith('saisie.') ? 'saisi' : cle.startsWith('champ.') ? (sourceDuChamp(cle.slice(6))?.source ?? 'base') : 'calcule' }));
+    for (const n of noms) sources.add(n.source);
     if (tr.termes.size) sources.add('terme');
     if (tr.accords) sources.add('accord');
     for (const v of valeurs) { for (const s of v.sources) sources.add(s); if (v.formats.length) sources.add('format'); }
     if (!sources.size && !tr.valeurs.size) sources.add('statique');
-    return { cle: t.cle, famille: t.famille, termes: [...tr.termes], accords: tr.accords, valeurs, sources: Object.keys(SOURCES).filter((s) => sources.has(s)) };
+    return { cle: t.cle, famille: t.famille, termes: [...tr.termes], accords: tr.accords, valeurs, noms, sources: Object.keys(SOURCES).filter((s) => sources.has(s)) };
   });
   const parSource = Object.fromEntries(Object.keys(SOURCES).map((s) => [s, lignes.filter((l) => l.sources.includes(s)).length]));
   return {

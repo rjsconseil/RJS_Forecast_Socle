@@ -60,12 +60,20 @@ pilotage (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire, 
 | `{terme:TS_Poste\|forme}` | formes : `singulier`, `pluriel`, `le`, `les`, `un`, `des`, `de`, `du`, `au` | `{terme:TS_Echeance\|le}` → « l'échéance » |
 | `{terme:TS_Poste\|#nombre}` | le terme accordé à la valeur `nombre` | `{n} {terme:TS_Poste\|#n}` → « 3 postes » |
 | `{accord:nombre\|sing\|plur}` | le singulier ou le pluriel selon un nombre | « 1 plafond dépassé », « 3 plafonds dépassés » |
+| `{reste\|montant}` | une valeur BRUTE mise en forme selon Réglages › Formats et listes : `montant` (centimes), `montant-carte` (centimes, euro arrondi), `euros`, `pourcentage`, `nombre`, `date` (AAAA-MM-JJ), `heure` | `{ecart\|montant}` → « 1 234,56 € » |
+| `{nom:champ.paidCents}` | le nom réglé d'un calcul (`bpm.revenus`, `budget.prevu`), d'un champ (`champ.<champ>`) ou d'une saisie (`saisie.<champ>`) dans Réglages › Calculs ; `{Nom:…}` avec une majuscule | « payé », renommé « déjà payé » |
+| `{liste:recurrences.cadence\|cadence}` | le libellé réglé de la valeur `cadence` dans une liste système (Formats et listes) | `monthly` → « Mensuelle » |
 
 - La casse se lit dans le trou : `{Terme:…}` majuscule initiale, `{terme:…}` minuscule (un sigle garde ses majuscules).
 - Les articles suivent le genre du terme (`genre: 'm' | 'f'` dans le dictionnaire) et l'élision (« l'échéance », « d'enveloppe »).
 - Le pluriel suit la règle générale (chaque mot jusqu'à la première préposition : « projets de vie ») ; une exception se
   règle par le champ `pluriel` du terme.
 - Le zéro s'accorde au singulier (usage français) ; réglable : `rjsf.texte.accordZero` (singulier / pluriel).
+- Les trous branchés sur les réglages gardent le moteur pur : le site (`core/rjsf-texte/textes.ts`) et le serveur
+  (`catalogue.mjs`) lui passent leurs « outils » (`formater`, `nom`, `liste`), lus dans les réglages en vigueur. Une
+  valeur qui n'est pas un nombre (« Inconnu », un témoin) s'écrit telle quelle ; un nom inconnu reste écrit (`{nom:…}`).
+  Un texte réglé ne peut demander qu'un format, une liste et un nom connus. Pour un nouveau texte : passer la valeur
+  brute et demander son format dans la phrase plutôt que de la mettre en forme dans le code.
 - Une valeur non donnée reste écrite (`{montant}` : l'erreur se voit) ; une valeur vide ne s'écrit pas ; un accord sur
   un nombre illisible prend le pluriel.
 

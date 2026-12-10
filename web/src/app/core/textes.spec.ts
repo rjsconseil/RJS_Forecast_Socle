@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { appliquerTextes, TEXTES_D_ORIGINE, texteDuSite, TextePipe, TextesDuSiteService } from './textes';
+import { appliquerNoms, appliquerTextes, composerEnVigueur, TEXTES_D_ORIGINE, texteDuSite, TextePipe, TextesDuSiteService } from './textes';
+import { applyFormats } from './format';
 
 describe('textes de l’interface', () => {
   afterEach(() => appliquerTextes(null));
@@ -27,5 +28,20 @@ describe('textes de l’interface', () => {
     http.expectOne('/api/reglages/textes').flush('non', { status: 500, statusText: 'Erreur' });
     await rate;
     expect(texteDuSite('aide.reglageOuvert')).toBe('Ouvert à droite.');
+  });
+
+  it('branche les trous sur les réglages : formats, noms des calculs et libellés des listes', () => {
+    const t = '{a|montant} · {p|pourcentage} · {d|date} · {Nom:champ.paidCents} · {liste:recurrences.cadence|c} · {x|montant}';
+    const ecrit = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
+    expect(ecrit(composerEnVigueur(t, { a: 123456, p: 20.5, d: '2026-11-03', c: 'monthly', x: 'Inconnu' })))
+      .toBe('1 234,56 € · 20,5 % · 3 nov. 2026 · Payé · Mensuelle · Inconnu');
+    appliquerNoms({ 'champ.paidCents': 'Déjà payé' });
+    applyFormats({ pourcentageDecimales: 0 });
+    try {
+      expect(ecrit(composerEnVigueur('{p|pourcentage} · {nom:champ.paidCents}', { p: 20.5 }))).toBe('21 % · déjà payé');
+    } finally {
+      appliquerNoms(null);
+      applyFormats(null);
+    }
   });
 });

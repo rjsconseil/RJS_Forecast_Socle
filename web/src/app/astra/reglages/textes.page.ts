@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Api, toApiError } from '../../core/api.service';
 import { AmbiguiteDuTexte, RjsfTexte, TexteDeLInterface } from '../../core/models';
 import { confierRail } from './reglages-rail';
-import { composerEnVigueur, TextePipe, TextesDuSiteService } from '../../core/rjsf-texte';
+import { composerEnVigueur, FORMATS_DE_VALEUR, TextePipe, TextesDuSiteService } from '../../core/rjsf-texte';
 import { REGLAGES_PAGES, reglagesUrl } from '../../platform/reglage-du-site';
 import { UtiliseSur } from './utilise-sur';
 import { cheminDeLaPhrase, RjsfTexteDonnees, textesCherches, VALEUR_D_EXEMPLE } from './rjsf-donnees';
@@ -134,6 +134,9 @@ export function chiffresDuTexte(d: RjsfTexte | null) {
             <div class="astra-vocabulaire-mot"><dt><code>{{ exemples.valeur }}</code></dt><dd><p>{{ 'libelle.astra.rjsf-texte.trou-valeur' | texte }}</p></dd></div>
             <div class="astra-vocabulaire-mot"><dt><code>{{ exemples.terme }}</code></dt><dd><p>{{ 'libelle.astra.rjsf-texte.trou-terme' | texte }}</p></dd></div>
             <div class="astra-vocabulaire-mot"><dt><code>{{ exemples.accord }}</code></dt><dd><p>{{ 'libelle.astra.rjsf-texte.trou-accord' | texte }}</p></dd></div>
+            <div class="astra-vocabulaire-mot" data-trou="format"><dt><code>{{ exemples.format }}</code></dt><dd><p>{{ 'libelle.astra.rjsf-texte.trou-format' | texte: { formats: formatsDeValeur } }}</p></dd></div>
+            <div class="astra-vocabulaire-mot" data-trou="nom"><dt><code>{{ exemples.nom }}</code></dt><dd><p>{{ 'libelle.astra.rjsf-texte.trou-nom' | texte }}</p></dd></div>
+            <div class="astra-vocabulaire-mot" data-trou="liste"><dt><code>{{ exemples.liste }}</code></dt><dd><p>{{ 'libelle.astra.rjsf-texte.trou-liste' | texte }}</p></dd></div>
             <div class="astra-vocabulaire-mot"><dt>{{ 'libelle.astra.rjsf-texte.majuscule' | texte }}</dt><dd><p>{{ 'libelle.astra.rjsf-texte.regle-majuscule' | texte }}</p></dd></div>
           </dl>
 
@@ -211,8 +214,13 @@ export class ReglagesTextesPage implements OnInit {
   protected readonly cherches = computed(() => textesCherches(this.donnees()?.textesDeLInterface.textes ?? [], this.suivie()).map(cheminDeLaPhrase));
   private readonly service = inject(RjsfTexteDonnees);
   private readonly carte = inject(CarteDesReglagesService);
-  /** Les trois sortes de trous, écrites telles qu'on les tape dans une phrase. */
-  protected readonly exemples = { valeur: '{montant}', terme: '{terme:TS_Poste|le}', accord: '{accord:nombre|plafond dépassé|plafonds dépassés}' };
+  /** Les sortes de trous, écrites telles qu'on les tape dans une phrase. */
+  protected readonly exemples = {
+    valeur: '{montant}', terme: '{terme:TS_Poste|le}', accord: '{accord:nombre|plafond dépassé|plafonds dépassés}',
+    format: '{reste|montant}', nom: '{Nom:champ.paidCents}', liste: '{liste:recurrences.cadence|cadence}',
+  };
+  /** Les formats qu'un trou de valeur peut demander (Réglages › Formats et listes). */
+  protected readonly formatsDeValeur = FORMATS_DE_VALEUR.join(', ');
   protected readonly donnees = computed(() => this.service.donnees());
   protected readonly brouillonTextes = signal<TexteDeLInterface[]>([]);
   protected readonly brouillonReglages = signal<Record<string, unknown>>({});

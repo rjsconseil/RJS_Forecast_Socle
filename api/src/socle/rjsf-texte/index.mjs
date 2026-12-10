@@ -11,11 +11,11 @@ import { readFileSync } from 'node:fs';
 import { fail } from '../errors.mjs';
 import { CLES_RENOMMEES, MOTS_PARAMETER, MOTS_ORIGINE, declarerTermesEmployes, motsComplets } from '../vocabulaire.mjs';
 import { auSingulier, cleEnVigueur, composer, ecrireTerme, nombreDe, REGLAGES_DU_MOTEUR_ORIGINE, trousDe } from './moteur.mjs';
-import { appliquerDictionnaire, dictionnaireEnVigueur, reglagesEnVigueur, synchroniserTextes, TEXTES_ORIGINE, TEXTES_PARAMETER, texteDuSite } from './catalogue.mjs';
+import { appliquerDictionnaire, appliquerNoms, dictionnaireEnVigueur, OUTILS, parametreDuNomDe, reglagesEnVigueur, synchroniserTextes, TEXTES_ORIGINE, TEXTES_PARAMETER, texteDuSite } from './catalogue.mjs';
 import { situationsDeclarees } from './situations.mjs';
 
 export * from './catalogue.mjs';
-export { composer, ecrireTerme, trousDe, plurielDe, cleDeMot, cleGenerique, cleEnVigueur, migrerTrous, CLE_GENERIQUE, PREFIXE_TERME_STANDARD, FORMES_DE_TERME, REGLAGES_DU_MOTEUR_ORIGINE } from './moteur.mjs';
+export { composer, ecrireTerme, trousDe, FORMATS_DE_VALEUR, plurielDe, cleDeMot, cleGenerique, cleEnVigueur, migrerTrous, CLE_GENERIQUE, PREFIXE_TERME_STANDARD, FORMES_DE_TERME, REGLAGES_DU_MOTEUR_ORIGINE } from './moteur.mjs';
 export { SITUATIONS, situationsDeclarees, TONS } from './situations.mjs';
 
 /** Paramètres de RJSF Texte Management (Réglages › RJSF Texte Management). */
@@ -51,6 +51,11 @@ let signature = null;
 /** Aligne le dictionnaire et les réglages en vigueur sur l'état lu (une comparaison de révisions tant que rien ne change). */
 export function synchroniserRjsfTexte(parameters, state) {
   synchroniserTextes(parameters, state);
+  // Noms réglés des champs, calculs et saisies ({nom:…}) : lus dans l'état courant, à la demande.
+  appliquerNoms((cle) => {
+    const p = parametreDuNomDe(cle);
+    return p && parameters.defs.has(p) ? parameters.value(state, p) : undefined;
+  });
   if (!parameters.defs.has(MOTS_PARAMETER) || !parameters.defs.has(ACCORD_ZERO_PARAMETER)) return;
   const s = `${state.parameters?.[MOTS_PARAMETER]?.revision ?? 0}:${state.parameters?.[ACCORD_ZERO_PARAMETER]?.revision ?? 0}`;
   if (s === signature) return;
@@ -61,6 +66,7 @@ export function synchroniserRjsfTexte(parameters, state) {
 export function reinitialiserRjsfTexte() {
   signature = null;
   appliquerDictionnaire(DICTIONNAIRE_ORIGINE);
+  appliquerNoms(null);
 }
 
 /** Une phrase du catalogue, composée (alias parlant de texteDuSite). */
@@ -77,7 +83,7 @@ export function terme(cle, forme = 'singulier', valeurs = {}) {
 export const accord = (nombre, singulier, pluriel) => (auSingulier(nombreDe(nombre), reglagesEnVigueur()) ? singulier : pluriel);
 
 /** Compose un texte libre avec le dictionnaire et les réglages en vigueur (essai de la page de réglage). */
-export const composerEnVigueur = (texte, valeurs = {}) => composer(texte, valeurs, dictionnaireEnVigueur(), reglagesEnVigueur());
+export const composerEnVigueur = (texte, valeurs = {}) => composer(texte, valeurs, dictionnaireEnVigueur(), reglagesEnVigueur(), OUTILS);
 
 /**
  * Les ambiguïtés relevées quand les mots du dictionnaire ont été écrits en trous (npm run rjsf:termes) : montrées dans
