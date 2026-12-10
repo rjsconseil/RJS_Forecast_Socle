@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Patrimoine en tête de sa section, Échéances et Agenda retirés — 10 décembre 2026
+
+- Menu de la section Patrimoine : « Patrimoine » au-dessus d'« Objectif et projection » (il devient l'entrée de la section).
+- Pages retirées : `/bpm-astra/mouvements/echeances` et `/bpm-astra/calendrier/agenda`. Leurs adresses (et les anciennes `/projet-de-vie/echeances`, `/calendrier-budget/agenda`) mènent à Mouvements et au Calendrier, avec leurs paramètres (`?ligne=` ouvre la ligne). Mouvements règle chaque ligne, échéances récurrentes comprises (« Régler les retards » ouvre Mouvements filtré sur « En retard ») ; le Calendrier garde sa liste des événements de la période, avec la replanification.
+- Calendrier : le geste « Ouvrir l'agenda » devient « Régler les échéances » (vers Mouvements). Liens du calendrier (`lien` des éléments) : toujours `/bpm-astra/mouvements?ligne={id}`.
+- Listes système : une liste réglée est alignée sur les valeurs du code à la lecture (`alignerSurLOrigine`) : une valeur retirée du code disparaît même si un réglage l'avait gardée, une valeur ajoutée prend son libellé d'origine. Onglets de BPM-Astra sans Échéances ni Agenda.
+
 ## Grand noyau (socle) : point d'arrivée en face du point de départ sur Objectif — 10 décembre 2026
 
 - Objectif et projection : la carte « Point d'arrivée : patrimoine visé » vient juste après « Point de départ du cycle <ID_CYCLE> », avant l'épargne visée par cycle. Elle dit l'écart entre les deux : « Reste à constituer » et « Part du patrimoine visé », lus dans le registre des calculs (`bpm.resteObjectif`, `bpm.progressionObjectif`, depuis le patrimoine à date). L'écart est masqué pendant un essai non enregistré.

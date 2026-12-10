@@ -69,12 +69,13 @@ try {
   await page.getByRole('button', { name: 'Simuler' }).click();
   const frame = await (await page.waitForSelector('iframe[title="Aperçu interactif du module BPM"]')).contentFrame();
   await frame.waitForSelector('.simulation-hero h1');
-  const title = () => frame.evaluate(() => document.querySelector('.current-title')?.textContent ?? '');
-  const before = await title();
+  // Une page s'ouvre sur sa vue principale : on suit le titre de la page (h1), pas celui de la vue.
+  const heading = () => frame.evaluate(() => document.querySelector('.simulation-hero h1')?.textContent ?? '');
+  const before = await heading();
   const links = frame.locator('.section-pages [data-key]');
   assert((await links.count()) > 1, 'Simulation : aucune page dans le menu de l’aperçu');
   await links.last().click();
-  await frame.waitForFunction((b) => document.querySelector('.current-title')?.textContent !== b, before);
+  await frame.waitForFunction((b) => (document.querySelector('.simulation-hero h1')?.textContent ?? '') !== b, before);
   check('Simulation : l’aperçu s’affiche et navigue, sans violation de la CSP');
 
   // 5. Écran étroit : la page de réglages ne déborde pas.

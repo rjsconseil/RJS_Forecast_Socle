@@ -48,7 +48,7 @@ try {
     ['/projet-de-vie/budget-type', astra('budget')],
     ['/plafonds/reglages', astra('plafonds')],
     ['/projet-de-vie/cloture?period=2026-10', astra('cloture'), { period: '2026-10' }],
-    ['/calendrier-budget/agenda', astra('calendrier/agenda')],
+    ['/calendrier-budget/agenda', astra('calendrier')],
     ['/tableau-de-bord/rapprochement', astra('cloture')],
   ];
   for (const [from, to, query = {}] of legacy) {
@@ -117,7 +117,7 @@ try {
   check('Demande de part : montant et motif conservés entre étapes et après rechargement');
 
   // 5. Agenda : replanifier garde la date choisie en arrière et en avant, sans rien enregistrer.
-  await open(astra('calendrier/agenda?vue=mois'));
+  await open(astra('calendrier?vue=mois'));
   // La liste de l'agenda prend sa hauteur (elle était écrasée à la hauteur de son titre).
   assert(await page.locator('.calendar-agenda-list').evaluate(e => e.getBoundingClientRect().height > 100), 'Agenda tronqué');
   const plan = page.locator('.calendar-agenda-actions').getByRole('button', { name: 'Replanifier', exact: true }).first();

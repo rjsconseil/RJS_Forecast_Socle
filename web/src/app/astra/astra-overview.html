@@ -11,7 +11,7 @@
     <rjs-page-toolbar [label]="'libelle.astra.astra-overview.outils-du-cycle' | texte" [focus]="priority().focus">
       <a toolbarPrimary class="btn btn-primary" [routerLink]="priority().link" [queryParams]="priority().query">{{ priority().action }}</a>
       <div toolbarActions>
-        <a class="btn btn-secondary" routerLink="/bpm-astra/mouvements/echeances" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-overview.regler-les-echeances' | texte }}</a>
+        <a class="btn btn-secondary" routerLink="/bpm-astra/mouvements" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-overview.regler-les-echeances' | texte }}</a>
       </div>
     </rjs-page-toolbar>
     <div class="astra-board">
@@ -54,7 +54,7 @@
       <section class="astra-card astra-dues" aria-labelledby="astra-due-title">
         <div class="astra-card-head">
           <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="echeance" aria-hidden="true"></span><h2 id="astra-due-title">{{ 'libelle.astra.astra-overview.reglements-a-traiter' | texte }}</h2></div>
-          <a class="astra-text-link" routerLink="/bpm-astra/mouvements/echeances" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-overview.toutes-les-echeances' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
+          <a class="astra-text-link" routerLink="/bpm-astra/mouvements" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-overview.toutes-les-echeances' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
         </div>
         @if (dueView().lateOnly || (d.dueSoon.lateCount > 0 && d.dueSoon.lateCount < d.dueSoon.lines.length)) {
           <div class="astra-due-filters" role="group" [attr.aria-label]="'libelle.astra.astra-overview.filtrer-les-reglements' | texte">

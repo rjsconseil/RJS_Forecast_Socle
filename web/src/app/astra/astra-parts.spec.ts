@@ -33,7 +33,7 @@ describe('navigation secondaire de BPM-Astra', () => {
         expect(kinds.indexOf(false) === -1 || kinds.lastIndexOf(true) < kinds.indexOf(false), slug).toBe(true);
       }
     }
-    expect(astraTabsOf('').tabs.filter(t => t.part === 'quotidien').map(t => t.label)).toEqual(['Mon projet de vie', 'Mouvements', 'Échéances', 'Calendrier', 'Agenda']);
+    expect(astraTabsOf('').tabs.filter(t => t.part === 'quotidien').map(t => t.label)).toEqual(['Mon projet de vie', 'Mouvements', 'Calendrier']);
   });
 
   it('aller et retour : si A propose B, B propose A (hors fiches, qui ne s’ouvrent que d’une fiche)', () => {

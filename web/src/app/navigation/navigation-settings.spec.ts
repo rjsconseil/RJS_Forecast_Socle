@@ -129,14 +129,14 @@ it('édite les relations dans le brouillon, régénère l’arbre et annule le d
     catalog:SITE_NAVIGATION,configuration:signal({version:1,scopes:{}}),ready:signal(true),error:signal(''),
   }}]});
   const page=TestBed.runInInjectionContext(()=>new NavigationSettingsPage());
-  const original=page.generated().nodes.get('/bpm-astra/mouvements')!.children.find(child=>child.kind==='subpage' && !child.key.endsWith('#main'))!;
+  const original=page.generated().nodes.get('/bpm-astra/cloture')!.children.find(child=>child.kind==='subpage' && !child.key.endsWith('#main'))!;
   page.selectNode(original);
   page.setParent('/bpm-astra/plafonds');
   expect(page.selectedRelation().parent).toBe('/bpm-astra/plafonds');
-  expect(page.generated().nodes.get('/bpm-astra/mouvements')!.children.some(child=>child.key===original.key)).toBe(false);
+  expect(page.generated().nodes.get('/bpm-astra/cloture')!.children.some(child=>child.key===original.key)).toBe(false);
   expect(page.changes().some(change=>change.key==='relations')).toBe(true);
   expect(page.validationErrors()).toEqual([]);
   page.undo();
-  expect(page.selectedRelation().parent).toBe('/bpm-astra/mouvements');
+  expect(page.selectedRelation().parent).toBe('/bpm-astra/cloture');
   expect(page.dirty()).toBe(false);
 });

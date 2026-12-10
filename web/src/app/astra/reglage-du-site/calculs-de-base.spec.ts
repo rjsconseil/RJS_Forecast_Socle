@@ -6,7 +6,7 @@ describe('Réglage du site › Calculs de base', () => {
   it('nomme les pages du site par le libellé de leur onglet', () => {
     expect(pageName('/bpm-astra')).toBe('Mon projet de vie');
     expect(pageName('/bpm-astra/cloture')).toBe('Clôture du cycle');
-    expect(pageName('/bpm-astra/mouvements/echeances')).toBe('Échéances');
+    expect(pageName('/bpm-astra/plafonds/postes')).toBe('Postes et revenus');
     expect(pageName('/bpm-astra/projets/:id')).toBe('Fiche d’un projet');
   });
 

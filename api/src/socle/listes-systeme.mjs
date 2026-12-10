@@ -52,7 +52,7 @@ export const LISTES_SYSTEME = [
   { key: 'graphiques.forme', famille: 'Calendrier et graphiques', label: 'Formes des graphiques',
     valeurs: [v('combined', 'Combiné'), v('lines', 'Courbes'), v('bars', 'Barres'), v('area', 'Aire'), v('pie', 'Camembert'), v('donut', 'Anneau'), v('bar', 'Barre 100 %')] },
   { key: 'navigation.onglets', famille: 'Navigation', label: 'Onglets de BPM-Astra (barre de titre)',
-    valeurs: [v('accueil', 'Mon projet de vie'), v('mouvements', 'Mouvements'), v('mouvements/echeances', 'Échéances'), v('calendrier', 'Calendrier'), v('calendrier/agenda', 'Agenda'), v('projets', 'Projets de la vie'), v('projets/:id', 'Fiche'), v('projets/:id/budget', 'Budget du projet'), v('projets/:id/taches', 'Tâches du projet'), v('financement/enveloppes', 'Règlements par cycle'), v('taches', 'Tâches'), v('budget', 'Budget récurrent'), v('plafonds', 'Plafonds'), v('plafonds/:poste', 'Poste'), v('plafonds/postes', 'Postes et revenus'), v('objectif', 'Objectif et projection'), v('objectif/echeances', 'Objectifs datés'), v('patrimoine', 'Patrimoine'), v('cloture', 'Clôture du cycle'), v('cloture/reglages', 'Ancrage du cycle'), v('bilans', 'Bilans')] },
+    valeurs: [v('accueil', 'Mon projet de vie'), v('mouvements', 'Mouvements'), v('calendrier', 'Calendrier'), v('projets', 'Projets de la vie'), v('projets/:id', 'Fiche'), v('projets/:id/budget', 'Budget du projet'), v('projets/:id/taches', 'Tâches du projet'), v('financement/enveloppes', 'Règlements par cycle'), v('taches', 'Tâches'), v('budget', 'Budget récurrent'), v('plafonds', 'Plafonds'), v('plafonds/:poste', 'Poste'), v('plafonds/postes', 'Postes et revenus'), v('objectif', 'Objectif et projection'), v('objectif/echeances', 'Objectifs datés'), v('patrimoine', 'Patrimoine'), v('cloture', 'Clôture du cycle'), v('cloture/reglages', 'Ancrage du cycle'), v('bilans', 'Bilans')] },
   { key: 'navigation.groupesRecherche', famille: 'Navigation', label: 'Groupes de la recherche rapide',
     valeurs: [v('context', 'Dans ce contexte'), v('action', 'Actions'), v('pinned', 'Épinglés'), v('recent', 'Récents'), v('site', 'Tout le site')] },
 ];
@@ -103,6 +103,17 @@ function remplir(key, valeurs) {
   for (const x of valeurs) table[x.cle] = x.libelle;
 }
 
+/**
+ * Une liste réglée, alignée sur les valeurs du code : une valeur retirée du code disparaît (même si un réglage
+ * l'avait gardée), une valeur ajoutée prend son libellé d'origine. L'ordre réglé est conservé.
+ */
+export function alignerSurLOrigine(valeurs, origine) {
+  const cles = new Set(origine.map((x) => x.cle));
+  const gardees = (Array.isArray(valeurs) ? valeurs : []).filter((x) => x && cles.has(x.cle));
+  const vues = new Set(gardees.map((x) => x.cle));
+  return [...gardees, ...origine.filter((x) => !vues.has(x.cle))];
+}
+
 function validateur(key) {
   const cles = definition(key).valeurs.map((x) => x.cle);
   return (value) => {
@@ -133,7 +144,7 @@ export function synchroniserListes(parameters, state) {
   const s = listes.map((l) => `${l.key}:${state.parameters?.[parametre(l.key)]?.revision ?? 0}`).join('|');
   if (s === signature) return;
   signature = s;
-  for (const l of listes) remplir(l.key, parameters.value(state, parametre(l.key)));
+  for (const l of listes) remplir(l.key, alignerSurLOrigine(parameters.value(state, parametre(l.key)), l.valeurs));
 }
 
 /** Remet les tables d'origine (nouveau socle, tests). */
@@ -147,7 +158,7 @@ export function listesSystemeOf(parameters, state) {
   return {
     listes: toutesLesListes().filter((l) => parameters.defs.has(parametre(l.key))).map((l) => {
       const p = parameters.effective(state, parametre(l.key));
-      return { key: l.key, famille: l.famille, label: l.label, valeurs: p.value, origine: l.valeurs, parameter: { key: p.key, revision: p.revision, origin: p.origin } };
+      return { key: l.key, famille: l.famille, label: l.label, valeurs: alignerSurLOrigine(p.value, l.valeurs), origine: l.valeurs, parameter: { key: p.key, revision: p.revision, origin: p.origin } };
     }),
   };
 }

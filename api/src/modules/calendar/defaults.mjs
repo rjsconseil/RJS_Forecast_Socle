@@ -109,7 +109,7 @@ function reglement(id, libelle, sens, couleur, { occurrence }) {
     statut: { champ: 'status', valeurs: statuts },
     montant: { champ: MONTANT_LIGNE, sens: { fixe: sens } },
     groupe: GROUPE_BUDGET,
-    lien: occurrence ? '/bpm-astra/mouvements/echeances?ligne={id}' : '/bpm-astra/mouvements?ligne={id}',
+    lien: '/bpm-astra/mouvements?ligne={id}',
     ...(occurrence ? {} : { replanifier: REPLANIFIER_LIGNE }),
     survol: [
       { libelle: 'Montant', champ: MONTANT_LIGNE, format: 'montantSigne' },

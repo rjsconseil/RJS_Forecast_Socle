@@ -72,8 +72,8 @@ export const ASTRA_PARTS: AstraPart[] = [
     icon: 'patrimoine',
     role: 'La finalité : se fixer des objectifs et faire grandir son patrimoine.',
     pages: [
-      { slug: 'objectif', label: 'Objectif et projection', own: () => import('./astra-goal.page').then(m => m.AstraGoalPage) },
       { slug: 'patrimoine', label: 'Patrimoine', own: () => import('./astra-wealth.page').then(m => m.AstraWealthPage) },
+      { slug: 'objectif', label: 'Objectif et projection', own: () => import('./astra-goal.page').then(m => m.AstraGoalPage) },
     ],
   },
   {
@@ -98,8 +98,6 @@ for (const app of APPLICATIONS_INSCRITES) {
 
 /** Écrans ouverts depuis une page du menu : ils appartiennent à la partie de leur page et la suivent dans les onglets. */
 export const ASTRA_SECONDARY: [slug: string, parent: string, source: string][] = [
-  ['mouvements/echeances', 'mouvements', 'projet-de-vie/echeances'],
-  ['calendrier/agenda', 'calendrier', 'calendrier-budget/agenda'],
   ['plafonds/postes', 'plafonds', 'app/reglages/postes'],
   ['projets/:id/budget', 'projets', 'app/gestion-projet/:id/budget'],
   ['projets/:id/taches', 'projets', 'app/gestion-projet/:id/taches'],
@@ -148,12 +146,12 @@ export const ASTRA_ORDER: string[] = ASTRA_PARTS.flatMap(part => part.pages.flat
  */
 export const ASTRA_LINKS: [string, string][] = [
   // Le quotidien porte l'argent des projets.
-  ['', 'projets'], ['mouvements', 'financement/enveloppes'], ['mouvements/echeances', 'taches'], ['taches', 'calendrier'], ['projets', 'calendrier'],
+  ['', 'projets'], ['mouvements', 'financement/enveloppes'], ['mouvements', 'taches'], ['taches', 'calendrier'], ['projets', 'calendrier'],
   ['projets/:id/budget', 'mouvements'],
   // Le budget de chaque cycle se lit dans le quotidien et nourrit le cap.
   ['budget', 'calendrier'], ['plafonds', 'mouvements'], ['plafonds/:poste', 'mouvements'], ['budget', 'objectif'],
   // Le quotidien nourrit le cap et la clôture.
-  ['', 'objectif'], ['', 'cloture'], ['mouvements/echeances', 'cloture'], ['objectif/echeances', 'calendrier'],
+  ['', 'objectif'], ['', 'cloture'], ['mouvements', 'cloture'], ['objectif/echeances', 'calendrier'],
   // Les projets touchent le patrimoine et les bilans.
   ['projets', 'patrimoine'], ['financement/enveloppes', 'bilans'],
   // Patrimoine et Cycles : constater, viser, clôturer.

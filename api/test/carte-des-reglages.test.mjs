@@ -17,7 +17,7 @@ test('carte : chaque page du menu a son écran, nommé comme dans le menu', () =
   }
   assert.equal(page('/bpm-astra/bilans').label, 'Bilans');
   assert.equal(page('/bpm-astra/bilans').section, 'cycles');
-  assert.equal(page('/bpm-astra/mouvements/echeances').label, 'Mouvements', 'un écran secondaire porte le nom de sa page');
+  assert.equal(page('/bpm-astra/plafonds/postes').label, 'Plafonds', 'un écran secondaire porte le nom de sa page');
   assert.equal(page('/bpm-astra/pilotage').application, true, 'les pages des applications autonomes sont comptées');
 });
 

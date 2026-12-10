@@ -13,7 +13,7 @@ describe('Apparence du site (style de l’interface, page d’accueil)', () => {
 
   it('mène à la page d’accueil choisie dans BPM-Astra, sinon à l’accueil par défaut', () => {
     expect(adresseDAccueil('mouvements')).toBe('/bpm-astra/mouvements');
-    expect(adresseDAccueil('mouvements/echeances')).toBe('/bpm-astra/mouvements/echeances');
+    expect(adresseDAccueil('plafonds/postes')).toBe('/bpm-astra/plafonds/postes');
     expect(adresseDAccueil(null)).toBeNull();
     expect(adresseDAccueil('https://ailleurs')).toBeNull();
   });
