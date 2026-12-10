@@ -85,6 +85,7 @@ import { TextePipe } from '../../core/textes';
             <label><input type="radio" name="taskCostMode" value="time-left" [(ngModel)]="taskCostMode" /> {{ 'libelle.bpm.project-editors.selon-temps-restant' | texte }}</label>
             <label><input type="radio" name="taskCostMode" value="time-spent" [(ngModel)]="taskCostMode" /> {{ 'libelle.bpm.project-editors.selon-temps-consomme' | texte }}</label>
           </fieldset>
+          <label class="bpm-choice-inline"><input type="checkbox" name="essential" [(ngModel)]="essential" /> {{ 'libelle.bpm.project-editors.projet-essentiel' | texte }}</label>
           <p class="bpm-note" id="project-rate-help">
             {{ 'libelle.bpm.project-editors.le-choix-et-le-taux-horaire-valent-pour' | texte }}
           </p>
@@ -130,7 +131,7 @@ export class BpmProjectEditor implements OnInit {
   }
   readonly project = input<CoreProject | null>(null);
   /** Budget du projet modifié (projet de la vie financé) : son taux horaire se règle ici aussi. */
-  readonly budget = input<{ budgetId: string; revision: number; hourlyRateCents: number | null; mode: TaskCostMode } | null>(null);
+  readonly budget = input<{ budgetId: string; revision: number; hourlyRateCents: number | null; mode: TaskCostMode; essential?: boolean } | null>(null);
   readonly closed = output<void>();
   readonly saved = output<{ projectId: string; title: string }>();
   private bpm = inject(BpmApi);
@@ -147,6 +148,8 @@ export class BpmProjectEditor implements OnInit {
   protected fundingSource: FundingSource = 'cycle';
   protected hourlyRate = '';
   protected taskCostMode: TaskCostMode = 'time-left';
+  /** Projet essentiel (classement des dépenses du budget) : non essentiel par défaut. */
+  protected essential = false;
 
   ngOnInit() {
     const p = this.project();
@@ -159,11 +162,12 @@ export class BpmProjectEditor implements OnInit {
     }
     const b = this.budget();
     if (b) this.taskCostMode = b.mode;
+    if (b) this.essential = b.essential === true;
     if (b?.hourlyRateCents != null) this.hourlyRate = (b.hourlyRateCents / 100).toFixed(2).replace('.', ',');
     this.draft = this.drafts.fields(
       `project:${p?.id ?? 'new'}:${p?.revision ?? 0}`,
       this,
-      ['title', 'description', 'priority', 'startDate', 'dueDate', 'amount', 'fundingSource', 'hourlyRate', 'taskCostMode', 'requestKey'],
+      ['title', 'description', 'priority', 'startDate', 'dueDate', 'amount', 'fundingSource', 'hourlyRate', 'taskCostMode', 'essential', 'requestKey'],
       this.destroy,
     );
   }
@@ -195,15 +199,17 @@ export class BpmProjectEditor implements OnInit {
       const projectId = p
         ? (await this.api.updateProject(p.id, { ...input, expectedRevision: p.revision })).project
             .id
-        : (await this.bpm.createProject({ ...input, amount, fundingSource: this.fundingSource, hourlyRate: rate, taskCostMode: this.taskCostMode, requestKey: this.requestKey }))
+        : (await this.bpm.createProject({ ...input, amount, fundingSource: this.fundingSource, hourlyRate: rate, taskCostMode: this.taskCostMode, essential: this.essential, requestKey: this.requestKey }))
             .coreProjectId;
       // Modification : le calcul et le taux horaire sont des réglages du budget du projet, enregistrés seulement s'ils ont changé.
       const rateCents = rate === null ? null : Math.round(rate * 100);
-      if (p && b && (rateCents !== b.hourlyRateCents || this.taskCostMode !== b.mode)) {
+      const essentialChanged = this.essential !== (b?.essential === true);
+      if (p && b && (rateCents !== b.hourlyRateCents || this.taskCostMode !== b.mode || essentialChanged)) {
         await this.bpm.setTaskCost(b.budgetId, {
           expectedRevision: b.revision,
           ...(rateCents !== b.hourlyRateCents ? { hourlyRate: rate } : {}),
           ...(this.taskCostMode !== b.mode ? { mode: this.taskCostMode } : {}),
+          ...(essentialChanged ? { essential: this.essential } : {}),
         });
       }
       this.draft?.clear();

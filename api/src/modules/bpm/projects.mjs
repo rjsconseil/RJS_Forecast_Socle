@@ -92,6 +92,8 @@ export function lifeProjectBudget(state, comp, { figures, period, children, over
     revision: lifeB.revision,
     regime,
     taskFundingRequired: false,
+    // Le budget de vie n'est pas un projet de la vie : ses charges sont essentielles selon leur poste.
+    essential: false,
     allocationCents: regime ? planned : null,
     allocationDate: period?.start ?? null,
     initialAllocationCents: regime ? planned : null,
@@ -471,7 +473,7 @@ export function createProjects(socle, h) {
       const p = core().buildProject(tx, input);
       // Taux horaire et calcul du budget des tâches, facultatifs dès la création (budget consommé = taux × heures).
       const hourlyRateCents = money('hourlyRate', input.hourlyRate, { nullable: true, positive: input.hourlyRate !== null && input.hourlyRate !== undefined && input.hourlyRate !== '' });
-      const b = budgetModule().buildStandardBudget(tx, { coreProjectId: p.id, parentBudgetId: comp.budgetId, name: p.title, hourlyRateCents, taskCostMode: input.taskCostMode ?? null });
+      const b = budgetModule().buildStandardBudget(tx, { coreProjectId: p.id, parentBudgetId: comp.budgetId, name: p.title, hourlyRateCents, taskCostMode: input.taskCostMode ?? null, essential: input.essential ?? false });
       // Les projets historiques restent lisibles ; les nouveaux parcours financent leurs dépenses par tâche.
       funding().startTaskFunding(tx, b, money('amount', input.amount, { nullable: true }), input.fundingSource ?? 'cycle');
       return { coreProjectId: p.id, budgetId: b.id };

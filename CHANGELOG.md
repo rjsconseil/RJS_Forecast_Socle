@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : chaque élément du budget dans sa case — 10 décembre 2026
+
+- Modèle de Roosevelt : les cases du budget forment ensemble tout le budget (un partage complet, pas un ratio à atteindre), pour pouvoir agir plus tard sur une partie des éléments selon leur case. Chaque élément tombe dans une case, et une seule.
+- `api/src/modules/bpm/familles.mjs` : revenus en « base récurrente » (une échéance récurrente) ou « ponctuels » ; dépenses en 4 familles, récurrente ou non (elle vient d'une échéance récurrente, ou non) × essentielle ou non (poste indispensable de `bpm.chargesIndispensables`, ou projet de la vie marqué essentiel).
+- Projet de la vie : choix « essentiel » (non essentiel par défaut), à la création (`essential`) et dans les réglages du projet (`PUT …/task-cost`, avec le taux horaire), lu dans le budget du projet (`essential`). Formulaire du projet : une case à cocher.
+- Registre (Mouvements) : chaque ligne porte sa case (`famille`), filtre `famille`, regroupement « Par case du budget » dans le choix existant. Libellés des cases réglables dans Réglages › Formats et listes (liste système `budget.famille`, « Cases du budget »).
+- Essais : complétude (chaque ligne dans une case connue, les groupes reprennent toutes les lignes une fois), cas de chaque case, projet essentiel.
+
 ## Grand noyau (socle) : point de départ du patrimoine obligatoire à la création, puis figé — 10 décembre 2026
 
 - Règle de Roosevelt (modèle budget et patrimoine) : le point de départ du patrimoine se pose à la création du compte (0 si l'on part de rien, négatif en cas de dettes), puis ne se modifie plus ; seule l'administration le corrige (Réglages › Calculs › Champs saisis, chantier précédent).

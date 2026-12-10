@@ -11000,6 +11000,11 @@
       "texte": "selon temps consommé"
     },
     {
+      "cle": "libelle.bpm.project-editors.projet-essentiel",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "{Terme:TS_ProjetDeLaVie} essentiel : ses dépenses comptent parmi les dépenses essentielles du budget (non essentiel par défaut)."
+    },
+    {
       "cle": "libelle.bpm.project-editors.le-choix-et-le-taux-horaire-valent-pour",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Le choix et le taux horaire valent pour toutes {terme:TS_Tache|les} du projet : selon le temps consommé, leur budget vaut taux × heures passées."

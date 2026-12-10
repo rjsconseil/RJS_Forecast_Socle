@@ -5,6 +5,7 @@ import { parseOccurrenceKey } from '../budget/api.mjs';
 import { addDays, today, periodContaining, periodByIndex } from '../budget/api.mjs';
 import { linkedProjectBudgets, isValidatedMove, projectAccountingDate, projectFundingSource } from '../budget/api.mjs';
 import { essentialRefsOf, NATURES, NATURE_LABEL, natureOf } from './natures.mjs';
+import { FAMILLES, FAMILLE_LABEL, familleOf } from './familles.mjs';
 import { RESULT, NATURE_ORDER, WITH_PROJECTS } from './reads-shared.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
@@ -131,22 +132,27 @@ export function createRegisterReads(socle, h, kit) {
     // Nature d'une charge (indispensable, courante, projet) : paramètre `bpm.chargesIndispensables` [P].
     const essentials = essentialRefsOf(socle, b.state);
     for (const l of all) l.nature = natureOf(l, essentials);
+    // Case du budget (familles.mjs) : chaque élément dans une case, et une seule.
+    for (const l of all) l.famille = familleOf(l, essentials, b.state);
     const nature = q.nature ? oneOf('nature', q.nature, NATURES) : null;
+    const famille = q.famille ? oneOf('famille', q.famille, FAMILLES) : null;
     const needle = q.q?.trim().toLowerCase();
     const lines = all.filter(
       (l) =>
         (!q.direction || l.direction === q.direction) &&
         (!nature || l.nature === nature) &&
+        (!famille || l.famille === famille) &&
         (!q.status || l.status === q.status) &&
         (!q.center || (q.center === '__none__' ? !l.centerKnown : l.costCenterRef === q.center)) &&
         (!q.taskId || l.taskId === q.taskId) &&
         (!needle || [l.label, l.note, l.costCenterLabel, l.project?.name, l.taskTitle].some((t) => (t ?? '').toLowerCase().includes(needle))),
     );
-    const groupBy = oneOf('groupBy', q.groupBy, ['center', 'project', 'nature', 'date', 'none'], 'center');
+    const groupBy = oneOf('groupBy', q.groupBy, ['center', 'project', 'nature', 'famille', 'date', 'none'], 'center');
     const keyOf = {
       center: (l) => [l.costCenterRef, l.costCenterLabel ?? 'Centre à préciser'],
       project: (l) => [l.budgetId, l.budgetRole === 'life' ? 'Budget du projet de vie' : l.budgetName],
       nature: (l) => (l.nature ? [l.nature, NATURE_LABEL[l.nature]] : ['entrees', 'Entrées']),
+      famille: (l) => [l.famille, FAMILLE_LABEL[l.famille]],
       date: (l) => [selectedDate(l), selectedDate(l)],
       none: () => ['all', 'Toutes les lignes'],
     }[groupBy];
@@ -184,7 +190,7 @@ export function createRegisterReads(socle, h, kit) {
         : dateBasis === 'realized'
         ? 'Les flux des tâches sont sélectionnés par leur date d’imputation au cycle ; la date du paiement reste visible. Les autres flux suivent leur date réelle.'
         : 'Les lignes sont sélectionnées par leur date prévue ; le réalisé des synthèses suit l’imputation validée des tâches et la date réelle des autres flux.',
-      filters: { q: q.q ?? null, direction: q.direction ?? null, nature, status: q.status ?? null, center: q.center ?? null, taskId: q.taskId ?? null, budgetId: q.budgetId ?? null, groupBy, dateBasis },
+      filters: { q: q.q ?? null, direction: q.direction ?? null, nature, famille, status: q.status ?? null, center: q.center ?? null, taskId: q.taskId ?? null, budgetId: q.budgetId ?? null, groupBy, dateBasis },
       totals: {
         followsFilters: true,
         paidCents: agregat('budget.regle', counted),
@@ -205,7 +211,9 @@ export function createRegisterReads(socle, h, kit) {
         unfilteredCount: all.length,
       },
       // Par nature : entrées, puis indispensables, courantes et projets.
-      groups: groupBy === 'nature' ? ordered.sort((x, y) => NATURE_ORDER.indexOf(x.key) - NATURE_ORDER.indexOf(y.key)) : ordered,
+      // Par case : dans l'ordre de la liste (revenus, puis les 4 familles de dépenses).
+      groups: groupBy === 'nature' ? ordered.sort((x, y) => NATURE_ORDER.indexOf(x.key) - NATURE_ORDER.indexOf(y.key))
+        : groupBy === 'famille' ? ordered.sort((x, y) => FAMILLES.indexOf(x.key) - FAMILLES.indexOf(y.key)) : ordered,
       caps,
       lines,
     };

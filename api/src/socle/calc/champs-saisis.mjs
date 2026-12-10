@@ -42,6 +42,7 @@ export const SAISIES = {
   dueDate: s('Échéance', 'Le jour où l’élément doit être fait ou payé.'),
   endDate: s('Date de fin', 'Le dernier jour où l’élément s’applique.'),
   entries: s('Lignes saisies', 'Plusieurs lignes saisies d’un coup (import ou saisie groupée).'),
+  famille: s('Case du budget', 'La case où tombe un élément du budget : revenu récurrent ou ponctuel, dépense récurrente ou non, essentielle ou non.'),
   firstDate: s('Première date', 'Le jour de la première occurrence d’une opération qui revient.'),
   from: s('Du', 'Le premier jour de la période choisie pour la lecture.'),
   fundingSource: s('Source du financement', 'D’où vient l’argent d’une dépense de projet.'),

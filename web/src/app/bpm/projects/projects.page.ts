@@ -152,7 +152,7 @@ export class BpmProjectsPage implements OnInit {
   /** Budget du projet modifié (projet de la vie financé) : son taux horaire se règle dans la même fenêtre. */
   protected editingBudget = computed(() => {
     const b = this.data()?.projects.find((p) => p.project.id === this.projectEditor())?.budget;
-    return b && b.kind === 'standard' ? { budgetId: b.budgetId, revision: b.revision, hourlyRateCents: b.taskCost?.hourlyRateCents ?? null, mode: b.taskCost?.mode ?? 'time-left' } : null;
+    return b && b.kind === 'standard' ? { budgetId: b.budgetId, revision: b.revision, hourlyRateCents: b.taskCost?.hourlyRateCents ?? null, mode: b.taskCost?.mode ?? 'time-left', essential: b.essential === true } : null;
   });
   protected projectSaved(project: { projectId: string; title: string }) {
     const created = !this.editingProject();

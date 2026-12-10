@@ -178,7 +178,7 @@ try {
     check(cols.length === 2 && Math.abs(cols[0].top - cols[1].top) < 2 && cols[1].left > cols[0].right, 'Formats et listes : les deux colonnes ne sont pas côte à côte');
     // Listes système : les 19 listes du code, sous les formats, chacune avec ses libellés.
     await page.locator('astra-listes-systeme [data-liste]').first().waitFor();
-    check(await page.locator('astra-listes-systeme [data-liste]:not([data-liste^="aa."])').count() === 21, 'Formats et listes : 21 listes système du socle attendues (les listes des applications s’y ajoutent)');
+    check(await page.locator('astra-listes-systeme [data-liste]:not([data-liste^="aa."])').count() === 22, 'Formats et listes : 22 listes système du socle attendues (les listes des applications s’y ajoutent)');
     check(await page.locator('[data-liste="taches.statut"]', { hasText: 'À faire · À prioriser · En cours · Terminée' }).count() === 1, 'Listes système : statuts des tâches illisibles');
     await page.goto(base + '/bpm-astra/reglages/parametres', { waitUntil: 'networkidle' });
     await page.locator('astra-parametres-du-site .astra-reglages-colonne').first().waitFor();
