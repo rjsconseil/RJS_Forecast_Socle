@@ -119,7 +119,7 @@ export class ReglagesRjsfTermesPage implements OnInit {
   protected readonly chiffres = computed(() => chiffresDesTermes(this.donnees.donnees()));
   protected readonly termes = computed(() => {
     const q = this.recherche().trim().toLowerCase();
-    return (this.donnees.donnees()?.termes ?? []).filter((t) => !q || t.mot.toLowerCase().includes(q) || t.cle.includes(q))
+    return (this.donnees.donnees()?.termes ?? []).filter((t) => !q || t.mot.toLowerCase().includes(q) || t.cle.toLowerCase().includes(q))
       .sort((a, b) => b.emplois - a.emplois || a.mot.localeCompare(b.mot, 'fr'));
   });
   private readonly cible = cleDeLAdresse();

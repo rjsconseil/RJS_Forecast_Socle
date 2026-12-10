@@ -4,6 +4,12 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 
+## Grand noyau (socle) : RJSF TM, clés génériques TS_ des termes standard et texte géré selon sa source — 10 décembre 2026
+
+- Décision de Roosevelt. Chaque terme standard du dictionnaire a une **clé générique** figée, préfixée `TS_` et tirée au départ du mot : `TS_Cycle` vaut « Cycle ». Les 29 termes et les 911 trous du catalogue passent de `{terme:cycle}` à `{terme:TS_Cycle}`. Dans Vocabulaire, chaque mot montre sa clé générique, et on règle sa **valeur** : `TS_Cycle` → « Révolution » change toutes les phrases qui emploient la clé.
+- **Langue courante** : un mot écrit en clair dans un texte n'est jamais remplacé, même s'il s'écrit comme un terme standard. `npm run rjsf:termes` ne force plus : il liste les mots en clair et ne convertit que les textes désignés (`-- --convertir=<clé>`). En CI, `-- --verifier` refuse seulement un trou qui ne nomme pas une clé générique. La règle de choix (standard ou courant) est écrite dans la notice RJSF TM, pour Roosevelt comme pour qui code. Premier emploi : « des accords selon un nombre » (accord grammatical) repasse en clair.
+- **Version majeure** : `npm run rjsf:renommer-cle -- TS_Cycle TS_Revolution` renomme une clé partout (dictionnaire, catalogue, Débug) et la note dans `clesRenommees`. Les réglages déjà enregistrés suivent la nouvelle clé à la lecture : mots, textes réglés et points de restauration, y compris ceux qui portent les anciennes clés (`cycle`, `poste`…). `terme('poste')` reste lu.
+
 ## Grand noyau (socle) : Calculs › Champs saisis, les entrées demandées à l'utilisateur — 10 décembre 2026
 
 - À la demande de Roosevelt, nouvelle sous-page **Champs saisis** (3e partie de Calculs) : l'équivalent du dictionnaire des champs pour ce que le site demande au lieu de le calculer. Tirée du dépôt à chaque lecture (api/src/socle/calc/champs-saisis.mjs) : chaque contrôle d'entrée du serveur (texte, date, montant, entier, choix, heures) donne l'entrée, ses valeurs possibles en clair (« Texte de 120 caractères au plus », « Nombre entier de 1 à 28 », « Un choix parmi : … ») et ses lignes de contrôle ; les écrans qui l'envoient donnent les pages du site et le bloc (dernier intitulé avant la saisie).

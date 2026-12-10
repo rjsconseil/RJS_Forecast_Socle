@@ -30,11 +30,23 @@ pilotage (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire, 
    Oui : `{{ 'libelle.x.taches' | texte: { nombre: n } }}` (texte « {nombre} {accord:nombre|tâche|tâches} »).
    Contrôle : `npm run controle:textes -- --coupures` liste les phrases coupées ; leur nombre ne peut que baisser
    (`phrasesCoupees` dans `scripts/controle-textes-plafond.json`).
-3. **Les mots du socle viennent du dictionnaire.** Un mot qui a un sens propre à RJS_Forecast (Poste, Cycle,
-   Enveloppe…) s'écrit `{terme:poste}` : renommé dans Réglages › Vocabulaire, il change partout. Tout le catalogue est
-   écrit ainsi : `npm run rjsf:termes` met en trous les mots écrits en clair (article compris) et note les emplois à
-   relire dans `ambiguites.json` (page › Débug) ; un test refuse un mot du dictionnaire laissé en clair. Le dictionnaire
-   est **transverse** ; les dictionnaires par section viendront une fois celui-ci stabilisé et testé.
+3. **Le texte se gère selon sa source : terme standard ou langue courante.** Chaque terme standard (un mot qui a un
+   sens propre à RJS_Forecast : Poste, Cycle, Enveloppe…) a une **clé générique** figée, préfixée `TS_` et tirée au départ
+   du mot (`TS_Cycle` vaut « Cycle »). Dans un texte JSON, un mot standard voulu comme tel s'écrit par sa clé
+   (`{terme:TS_Cycle}`) et s'affiche avec sa **valeur**, réglée dans Réglages › Vocabulaire (`TS_Cycle` → « Révolution »
+   change partout). Un mot écrit **en clair** est de la **langue courante** : le moteur ne le touche jamais, même s'il
+   s'écrit comme un terme standard. **Qui écrit le texte choisit** (Roosevelt, ou Claude qui code) :
+   - le mot a le sens que RJS_Forecast lui donne (« le poste Courses », « clôturer le cycle ») → `{terme:TS_…}` ;
+   - le mot a son sens courant (« à part », « poste de travail », « le résultat de la recherche », « une période de
+     trois jours ») → en clair ;
+   - en cas de doute, le terme standard : la valeur réglée reste juste, et l'emploi se relit dans Débug.
+   `npm run rjsf:termes` liste les textes qui écrivent un mot du dictionnaire en clair ; `-- --convertir=<clé>` en met en
+   trous ceux qu'on désigne (article compris) et note les emplois à relire dans `ambiguites.json` (page › Débug). En CI,
+   `-- --verifier` refuse seulement un trou qui ne nomme pas une clé générique. Le dictionnaire est **transverse** ; les
+   dictionnaires par section viendront une fois celui-ci stabilisé et testé.
+   **Version majeure** : la clé elle-même peut changer (`npm run rjsf:renommer-cle -- TS_Cycle TS_Revolution`) ; le script
+   réécrit le dictionnaire et le catalogue et note l'ancienne clé dans `clesRenommees` : les réglages déjà enregistrés
+   (mots, textes réglés, points de restauration) la suivent à la lecture.
 4. **Les phrases qui dépendent d'une situation** se déclarent comme une situation (cas ordonnés, le premier qui s'applique
    l'emporte) : `declarerSituation(cle, cas)` puis `situation(cle, contexte)`. La condition reste du code, la phrase se règle.
 
@@ -43,10 +55,10 @@ pilotage (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire, 
 | Trou | Effet | Exemple |
 |---|---|---|
 | `{montant}` | une valeur donnée par le code (déjà mise en forme) | « {reste} restent à constituer. » |
-| `{terme:poste}` | un terme du dictionnaire, au singulier, en minuscule | « poste » |
-| `{Terme:poste}` | le même, avec une majuscule initiale (article compris) | « Poste », `{Terme:echeance\|le}` → « L’échéance » |
-| `{terme:poste\|forme}` | formes : `singulier`, `pluriel`, `le`, `les`, `un`, `des`, `de`, `du`, `au` | `{terme:echeance\|le}` → « l'échéance » |
-| `{terme:poste\|#nombre}` | le terme accordé à la valeur `nombre` | `{n} {terme:poste\|#n}` → « 3 postes » |
+| `{terme:TS_Poste}` | un terme standard du dictionnaire, par sa clé générique, au singulier, en minuscule | « poste » |
+| `{Terme:TS_Poste}` | le même, avec une majuscule initiale (article compris) | « Poste », `{Terme:TS_Echeance\|le}` → « L’échéance » |
+| `{terme:TS_Poste\|forme}` | formes : `singulier`, `pluriel`, `le`, `les`, `un`, `des`, `de`, `du`, `au` | `{terme:TS_Echeance\|le}` → « l'échéance » |
+| `{terme:TS_Poste\|#nombre}` | le terme accordé à la valeur `nombre` | `{n} {terme:TS_Poste\|#n}` → « 3 postes » |
 | `{accord:nombre\|sing\|plur}` | le singulier ou le pluriel selon un nombre | « 1 plafond dépassé », « 3 plafonds dépassés » |
 
 - La casse se lit dans le trou : `{Terme:…}` majuscule initiale, `{terme:…}` minuscule (un sigle garde ses majuscules).
@@ -62,7 +74,7 @@ pilotage (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire, 
 - **Un seul moteur** : `moteur.mjs` est pur ; le site l'importe tel quel. Le serveur et le site écrivent la même phrase.
 - **Un texte réglé** ne peut employer que les valeurs de son texte d'origine, des termes qui existent et des formes connues.
 - **Un terme employé** par une phrase d'origine peut être renommé, pas retiré.
-- **Clés stables** : un mot garde sa clé (`poste`) quand on le renomme ; un réglage antérieur sans clé la retrouve par son nom.
+- **Clés génériques figées** : un terme garde sa clé (`TS_Poste`) quand on change sa valeur ; un réglage antérieur sans clé la retrouve par son nom, un réglage à l'ancienne clé (`poste`) la suit par `clesRenommees`.
 - Tests : `api/test/rjsf-texte.test.mjs` (moteur, dictionnaire, accords, situations, page), `api/test/controle-textes.test.mjs`,
   `web/src/app/astra/reglages/reglages.spec.ts` (page).
 

@@ -2,11 +2,12 @@
 // écrans (explications de la météo…) et les textes d'aide des écrans du site se déclarent ici une fois, par une clé, et se règlent depuis
 // Réglages, avec le même vocabulaire que le reste du site. Une phrase peut porter des valeurs entre accolades
 // (`{montant}`) : le code les remplit ; un texte réglé ne peut employer que les valeurs de son texte d'origine. Elle peut
-// aussi porter des termes du dictionnaire du socle (`{terme:poste}`) et des accords au nombre (moteur.mjs).
+// aussi porter des termes du dictionnaire du socle (`{terme:TS_Poste}`) et des accords au nombre (moteur.mjs).
 // Table vivante, comme les listes système : alignée sur le réglage à chaque lecture de l'état.
 import { readFileSync } from 'node:fs';
 import { fail } from '../errors.mjs';
-import { composer, REGLAGES_DU_MOTEUR_ORIGINE, trousDe } from './moteur.mjs';
+import { composer, migrerTrous, REGLAGES_DU_MOTEUR_ORIGINE, trousDe } from './moteur.mjs';
+import { CLES_RENOMMEES } from '../vocabulaire.mjs';
 
 export const TEXTES_PARAMETER = 'vocabulaire.textes';
 
@@ -22,6 +23,8 @@ export const TEXTES_ORIGINE = CATALOGUE.textes.map(({ cle, famille, texte }) => 
 export const TEXTE_MAX = 800;
 
 const valeursDe = (texte) => trousDe(texte).valeurs;
+/** Un texte réglé, ses trous de terme portés sur les clés en vigueur (réglage enregistré avant un renommage de clé). */
+const aJour = (texte) => migrerTrous(texte, CLES_RENOMMEES);
 const ORIGINE = new Map(TEXTES_ORIGINE.map((x) => [x.cle, x]));
 
 export function validateTextes(v) {
@@ -32,7 +35,7 @@ export function validateTextes(v) {
   const connus = new Set(Object.keys(TERMES));
   for (const x of v) {
     const admises = valeursDe(ORIGINE.get(x.cle).texte);
-    const trous = trousDe(x.texte);
+    const trous = trousDe(aJour(x.texte));
     for (const n of trous.valeurs) {
       if (!admises.has(n)) fail('VALIDATION', `Texte « ${x.cle} » : la valeur {${n}} n’existe pas. Valeurs admises : ${[...admises].map((a) => `{${a}}`).join(', ') || 'aucune'}.`, { field: 'value', cle: x.cle });
     }
@@ -80,7 +83,7 @@ export function synchroniserTextes(parameters, state) {
   if (s === signature) return;
   signature = s;
   EN_VIGUEUR.clear();
-  for (const x of parameters.value(state, TEXTES_PARAMETER)) EN_VIGUEUR.set(x.cle, x.texte);
+  for (const x of parameters.value(state, TEXTES_PARAMETER)) EN_VIGUEUR.set(x.cle, aJour(x.texte));
 }
 
 export function reinitialiserTextes() {
@@ -91,7 +94,7 @@ export function reinitialiserTextes() {
 /** Les textes en vigueur, avec leur famille, leur texte d'origine et leurs valeurs (pour la page de réglage). */
 export function textesOf(parameters, state) {
   const p = parameters.effective(state, TEXTES_PARAMETER);
-  const actuels = new Map(p.value.map((x) => [x.cle, x.texte]));
+  const actuels = new Map(p.value.map((x) => [x.cle, aJour(x.texte)]));
   return {
     familles: FAMILLES_DE_TEXTES,
     textes: TEXTES_ORIGINE.map((o) => {
@@ -105,6 +108,6 @@ export function textesOf(parameters, state) {
 
 /** Les textes en vigueur, par clé (lecture ouverte à tout profil connecté : le site les affiche). */
 export function textesEnVigueur(parameters, state) {
-  const actuels = new Map(parameters.value(state, TEXTES_PARAMETER).map((x) => [x.cle, x.texte]));
+  const actuels = new Map(parameters.value(state, TEXTES_PARAMETER).map((x) => [x.cle, aJour(x.texte)]));
   return Object.fromEntries(TEXTES_ORIGINE.map((o) => [o.cle, actuels.get(o.cle) ?? o.texte]));
 }

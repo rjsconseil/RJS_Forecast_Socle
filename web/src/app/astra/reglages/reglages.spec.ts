@@ -153,7 +153,7 @@ const VOC = {
   familles: ['Le projet de vie et ses cycles', 'Les dépenses et les postes'],
   mots: [
     { mot: 'Cycle', famille: 'Le projet de vie et ses cycles', definition: 'La suite des périodes.', refuses: [] },
-    { mot: 'Poste', famille: 'Les dépenses et les postes', definition: 'Le rangement d’une dépense.', refuses: ['centre de coût'] },
+    { cle: 'TS_Poste', mot: 'Poste', famille: 'Les dépenses et les postes', definition: 'Le rangement d’une dépense.', refuses: ['centre de coût'] },
   ],
   verbes: [{ verbe: 'Ouvrir', sens: 'Afficher.', ecartes: ['Voir', 'Consulter'] }, { verbe: 'Régler', sens: 'Marquer payé.', ecartes: [] }],
   parameters: [
@@ -670,6 +670,8 @@ describe('Réglages › Vocabulaire', () => {
     expect(colonnes[1].querySelector('[data-mot]')).toBeNull();
     expect(root.querySelector('[aria-label="Définition de Poste"]')).toBeNull();
     expect(colonnes[0].querySelector('[data-mot="Poste"] s')?.textContent).toBe('centre de coût');
+    // La clé générique figée (TS_…) est montrée à côté de la valeur réglable.
+    expect(colonnes[0].querySelector('[data-mot="Poste"] .astra-vocabulaire-cle')?.textContent?.trim()).toBe('Clé générique : TS_Poste');
     root.querySelector<HTMLButtonElement>('[aria-label="Modifier Poste"]')!.click();
     fixture.detectChanges();
     const def = root.querySelector<HTMLTextAreaElement>('[aria-label="Définition de Poste"]')!;
@@ -704,7 +706,7 @@ describe('Réglages › RJSF Texte Management', () => {
   it('compte les textes, les phrases à trous, les termes et les situations', () => {
     expect(chiffresDuTexte(RJSF as never)).toMatchObject({ textes: 2, modifies: 1, aTrous: 1, accords: 1, termes: 2, termesEmployes: 1, situations: 1, cas: 3, reglables: 1, enDur: 1 });
     expect(chiffresDuTexte(null)).toMatchObject({ textes: 0, situations: 0 });
-    expect(ESSAI_D_ORIGINE).toContain('{terme:poste|#nombre}');
+    expect(ESSAI_D_ORIGINE).toContain('{terme:TS_Poste|#nombre}');
   });
 
   it('range la page parmi les fonctionnalités transverses, compose l’essai et montre dictionnaire et situations', async () => {
