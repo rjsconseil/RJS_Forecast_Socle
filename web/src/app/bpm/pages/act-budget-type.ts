@@ -1,4 +1,5 @@
 import { BpmAmount } from '../ui/amount';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { toApiError } from '../../core/api.service';
 import { BpmApi } from '../data/bpm-api.service';
@@ -278,7 +279,7 @@ export class BpmActBudgetType {
     return [
       { id: 'income', label: this.labels.of('bpm.entreesType'), value: cents(d.averageIncomeCents), amountCents: d.averageIncomeCents, symbol: 'income', tone: 'success' },
       { id: 'charge', label: this.labels.of('bpm.chargesType'), value: cents(d.averageChargeCents), amountCents: d.averageChargeCents, symbol: 'expense', tone: 'danger' },
-      { id: 'net', label: this.labels.of('bpm.soldeType'), value: signedCents(d.averageNetCents), amountCents: d.averageNetCents, symbol: 'balance', note: 'Épargne naturelle moyenne', emphasis: true, tone: d.averageNetCents < 0 ? 'danger' : d.averageNetCents > 0 ? 'success' : null },
+      { id: 'net', label: this.labels.of('bpm.soldeType'), value: signedCents(d.averageNetCents), amountCents: d.averageNetCents, symbol: 'balance', note: texteDuSite('libelle.bpm.act-budget-type.epargne-naturelle-moyenne'), emphasis: true, tone: d.averageNetCents < 0 ? 'danger' : d.averageNetCents > 0 ? 'success' : null },
     ];
   });
 
@@ -373,7 +374,7 @@ export class BpmActBudgetType {
     const list = this.settledToFix(r);
     const verb = r.direction === 'income' ? 'reçue' : 'payée';
     const dates = list.map((s) => `du ${shortDay(s.occurrenceDate)} (${cents(s.realizedCents)})`).join(', ');
-    return list.length === 1 ? `L'échéance ${dates} est déjà ${verb} dans ce cycle.` : `Les échéances ${dates} sont déjà ${verb}s dans ce cycle.`;
+    return list.length === 1 ? texteDuSite('libelle.bpm.act-budget-type.echeance-date-est-deja-nombre-dans', { date: dates, nombre: verb }) : texteDuSite('libelle.bpm.act-budget-type.les-echeances-date-sont-deja-nombre', { date: dates, nombre: verb });
   }
   protected pendingCount = computed(() => this.rows().filter((r) => this.isDirty(r)).length + this.news().length);
 
@@ -405,9 +406,9 @@ export class BpmActBudgetType {
     return r.firstDate >= localToday();
   }
   protected removalNotice(r: RowDraft) {
-    if (this.notStarted(r) && !r.settled.length) return `« ${r.orig.label} » n'a encore aucune échéance : elle sera retirée du budget récurrent dès maintenant.`;
-    if (r.removeFromCycle) return `« ${r.orig.label} » sera retirée dès maintenant du cycle en cours et des suivants, y compris ce qui a déjà été ${r.direction === 'income' ? 'reçu' : 'payé'} dans ce cycle. Les cycles précédents ne changent pas.`;
-    return `« ${r.orig.label} » sera retirée dès maintenant : ses prochaines échéances disparaissent du cycle en cours et des suivants. Ce qui a déjà été réglé reste enregistré.`;
+    if (this.notStarted(r) && !r.settled.length) return texteDuSite('libelle.bpm.act-budget-type.libelle-a-encore-aucune-echeance-elle', { libelle: r.orig.label });
+    if (r.removeFromCycle) return texteDuSite(r.direction === 'income' ? 'libelle.bpm.act-budget-type.retiree-du-cycle-recu' : 'libelle.bpm.act-budget-type.retiree-du-cycle-paye', { libelle: r.orig.label });
+    return texteDuSite('libelle.bpm.act-budget-type.libelle-sera-retiree-des-maintenant-ses', { libelle: r.orig.label });
   }
   /** La case « retirer aussi du cycle » n'a de sens que si la ligne a déjà compté dans le cycle en cours. */
   protected countsInCycle(r: RowDraft) {
@@ -438,7 +439,7 @@ export class BpmActBudgetType {
     };
     try {
       if (this.notStarted(r)) {
-        await (removeIn ? this.bpm.cancelRecurrence(r.id, r.revision, 'Supprimée depuis le budget récurrent', removeIn) : this.bpm.cancelRecurrence(r.id, r.revision, 'Supprimée depuis le budget récurrent'));
+        await (removeIn ? this.bpm.cancelRecurrence(r.id, r.revision, texteDuSite('libelle.bpm.act-budget-type.supprimee-depuis-le-budget-recurrent'), removeIn) : this.bpm.cancelRecurrence(r.id, r.revision, texteDuSite('libelle.bpm.act-budget-type.supprimee-depuis-le-budget-recurrent')));
       } else {
         try {
           await end(shiftDate(localToday(), -1));
@@ -449,12 +450,12 @@ export class BpmActBudgetType {
           await end(lastSettled);
         }
       }
-      this.message.set(`« ${r.orig.label} » est retirée du budget récurrent : ses prochaines échéances ne sont plus prévues.`);
+      this.message.set(texteDuSite('libelle.bpm.act-budget-type.libelle-est-retiree-du-budget-recurrent', { libelle: r.orig.label }));
       this.confirmRemove.set(null);
       this.refresh.bump();
     } catch (e) {
       const err = toApiError(e);
-      this.patch(r.id, { error: err.isConflict ? 'Modifiée ailleurs entre-temps : reprenez la version enregistrée.' : err.message });
+      this.patch(r.id, { error: err.isConflict ? texteDuSite('libelle.bpm.act-budget-type.modifiee-ailleurs-entre-temps-reprenez-la') : err.message });
     } finally {
       this.removing.set(null);
     }
@@ -467,7 +468,7 @@ export class BpmActBudgetType {
     try {
       const { recurrence } = await this.bpm.updateRecurrence(r.id, { expectedRevision: r.revision, endDate: null });
       this.patch(r.id, { endDate: recurrence.endDate, revision: recurrence.revision, error: null });
-      this.message.set(`« ${r.orig.label} » reste dans le budget récurrent.`);
+      this.message.set(texteDuSite('libelle.bpm.act-budget-type.libelle-reste-dans-le-budget-recurrent', { libelle: r.orig.label }));
       this.refresh.bump();
     } catch (e) {
       this.patch(r.id, { error: toApiError(e).message });
@@ -480,7 +481,7 @@ export class BpmActBudgetType {
   private async persistRow(r: RowDraft): Promise<boolean> {
     const amountCents = toCents(r.amount);
     if (amountCents === null || amountCents <= 0) {
-      this.patch(r.id, { error: 'Montant positif attendu (ex. 120,50).', kept: true });
+      this.patch(r.id, { error: texteDuSite('libelle.bpm.operation-editor.montant-positif-attendu-ex-120-50'), kept: true });
       return false;
     }
     const body: Record<string, unknown> & { expectedRevision: number } = { expectedRevision: r.revision };
@@ -495,7 +496,7 @@ export class BpmActBudgetType {
       return true;
     } catch (e) {
       const err = toApiError(e);
-      this.patch(r.id, { error: err.isConflict ? 'Modifiée ailleurs entre-temps : reprenez la version enregistrée.' : err.message, kept: true });
+      this.patch(r.id, { error: err.isConflict ? texteDuSite('libelle.bpm.act-budget-type.modifiee-ailleurs-entre-temps-reprenez-la') : err.message, kept: true });
       return false;
     }
   }
@@ -504,7 +505,7 @@ export class BpmActBudgetType {
   private async persistNew(n: NewDraft): Promise<boolean> {
     const amount = parseAmount(n.amount);
     if (!n.label.trim() || typeof amount !== 'number' || amount <= 0 || !n.firstDate || !n.center) {
-      this.patchNew(n.key, { error: 'Libellé, montant positif, première date et centre requis.' });
+      this.patchNew(n.key, { error: texteDuSite('libelle.bpm.act-budget-type.libelle-montant-positif-premiere-date-et') });
       return false;
     }
     try {
@@ -527,7 +528,7 @@ export class BpmActBudgetType {
     this.savingRow.set(null);
     if (ok) {
       this.refresh.bump();
-      this.message.set(`« ${r.label.trim()} » enregistrée` + (fixed ? `, avec le montant ${r.direction === 'income' ? 'reçu' : 'payé'} ce cycle.` : '.'));
+      this.message.set(texteDuSite(!fixed ? 'libelle.bpm.act-budget-type.ligne-enregistree' : r.direction === 'income' ? 'libelle.bpm.act-budget-type.ligne-enregistree-montant-recu' : 'libelle.bpm.act-budget-type.ligne-enregistree-montant-paye', { libelle: r.label.trim() }));
     }
   }
 
@@ -540,7 +541,7 @@ export class BpmActBudgetType {
     this.savingRow.set(null);
     if (ok) {
       this.refresh.bump();
-      this.message.set(`« ${n.label.trim()} » ajoutée au budget récurrent.`);
+      this.message.set(texteDuSite('libelle.bpm.act-budget-type.libelle-ajoutee-au-budget-recurrent', { libelle: n.label.trim() }));
     }
   }
 
@@ -567,7 +568,7 @@ export class BpmActBudgetType {
     if (updated || created) this.refresh.bump();
     if (!failed) this.editing.set(false);
     this.message.set(
-      [updated ? `${updated} ligne(s) mise(s) à jour` : '', created ? `${created} ligne(s) ajoutée(s)` : '', failed ? `${failed} non enregistrée(s) : brouillon conservé` : ''].filter(Boolean).join(' · ') || null,
+      [updated ? texteDuSite('libelle.bpm.act-budget-type.nombre-ligne-mise-a-jour', { nombre: updated }) : '', created ? texteDuSite('libelle.bpm.act-budget-type.nombre-accord-nombre-ligne-lignes-accord', { nombre: created }) : '', failed ? texteDuSite('libelle.bpm.act-budget-type.nombre-non-accord-nombre-enregistree-enregistrees', { nombre: failed }) : ''].filter(Boolean).join(' · ') || null,
     );
   }
 

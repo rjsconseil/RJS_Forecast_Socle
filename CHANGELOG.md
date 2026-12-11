@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : les messages des écrans BPM passent par le contenu commun — 11 décembre 2026
+
+- Les messages écrits en dur dans le code TypeScript de `web/src/app/bpm/` (notices, titres d'état, compteurs, libellés des tables) passent par une clé du contenu standard : `texteDuSite('libelle.bpm.<fichier>.…')`, famille « Textes des écrans : budget, projets et clôture » (~900 textes). Préalable à la copie de BPM dans Mon projet de vie : la copie arrivera sans aucun texte en dur.
+- Phrases à trous avec un vrai accord (`{nombre} {accord:nombre|ligne|lignes}`) à la place de « ligne(s) », y compris les participes et les verbes.
+- Tables déclarées au chargement du module (routes et sous-pages de `bpm.screens.ts`, repères de la boussole, sources de la météo, volets, financement…) : elles gardent la clé, et `textesALaLecture(table)` (core/rjsf-texte/textes.ts) rend le texte en vigueur à chaque lecture (réglages et interface ouverte pris en compte).
+- Noms de trous en lettres seules (le moteur ne lit pas `{montant2}`) : `{montantB}`, `{libelleB}`…
+- Mon projet de vie : 205 textes de son fork recopiaient mot pour mot un nouveau texte standard ; ils emploient désormais la clé standard (règle « un fork ne garde que ses différences »).
+- Garde-fou : le test `contenus-des-interfaces` refuse tout message en dur dans `bpm/` (hors nom de jeton d'injection et règles du lexique des développeurs).
+- Photo du contrat mise à jour (`FUNDING`, `FUNDING_ACTIONS`, `chargeState` : même usage, valeurs lues dans le contenu).
+
 ## Grand noyau (socle) : l'API ne fait qu'ajouter, chaque copie note son origine — 11 décembre 2026
 
 Première étape de la séparation des fronts (règles validées par Roosevelt le 11/12) : BPM-Astra devient une archive dont on repart, chaque front se spécialise sur le même back office.

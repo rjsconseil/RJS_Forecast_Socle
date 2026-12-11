@@ -1,6 +1,7 @@
 // Écritures de la fiche projet : relecture après chaque écriture, et les deux refus que la fiche sait reprendre
 // (part de tâche insuffisante, dépassement de l'enveloppe à autoriser par le budget de vie).
 import { signal } from '@angular/core';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { toApiError } from '../../core/api.service';
 import { OverrunRefusal, ProjectOverrun } from '../data/bpm-projects.models';
 import { FUNDING_RESULTS, ProjectFunding } from '../ui/project-funding';
@@ -120,7 +121,7 @@ export class ProjectWriteFlow {
     );
     return this.run(
       () => sf.retry(true),
-      `${granted} ${capitalize(sf.label)} est enregistré.`,
+      texteDuSite('libelle.bpm.project-write-flow.nombre-libelle-est-enregistre', { nombre: granted, libelle: capitalize(sf.label) }),
       sf.label,
     );
   }
@@ -131,7 +132,7 @@ export class ProjectWriteFlow {
     if (!f) return;
     return this.run(
       () => f.retry(true),
-      `${FUNDING_RESULTS.approved} ${capitalize(f.label || 'l’écriture')} est enregistrée.`,
+      texteDuSite('libelle.bpm.project-write-flow.ecriture-enregistree', { message: FUNDING_RESULTS.approved, libelle: capitalize(f.label || texteDuSite('libelle.bpm.project-write-flow.l-ecriture')) }),
       f.label,
     );
   }
@@ -172,12 +173,12 @@ export class ProjectWriteFlow {
     if (decision === 'refuse') {
       this.flow.set(null);
       await this.load();
-      this.notice.set({ text: `${decided.message} Rien n’a été enregistré.`, error: false });
+      this.notice.set({ text: texteDuSite('libelle.bpm.project-write-flow.message-rien-na-ete-enregistre', { message: decided.message }), error: false });
       return;
     }
     await this.run(
       () => f.retry(),
-      `${decided.message} ${capitalize(f.label || 'l’écriture')} est enregistrée.`,
+      texteDuSite('libelle.bpm.project-write-flow.ecriture-enregistree', { message: decided.message, libelle: capitalize(f.label || texteDuSite('libelle.bpm.project-write-flow.l-ecriture')) }),
       f.label,
     );
   }

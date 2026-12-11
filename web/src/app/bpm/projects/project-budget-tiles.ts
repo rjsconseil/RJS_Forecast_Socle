@@ -1,5 +1,6 @@
 // Les tuiles de l'enveloppe d'un projet (fiche projet) : lecture pure des chiffres renvoyés par l'API.
 import { cents } from '../../core/format';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { displayDate } from '../../projects/workspace-parts';
 import type { MetricTile } from '../../shared/metric-tiles.component';
 import type { BpmProjectDetail } from '../data/bpm-projects.models';
@@ -11,30 +12,30 @@ export function projectBudgetTiles(b: NonNullable<BpmProjectDetail['budget']>): 
     return [
       {
         id: 'envelope',
-        label: 'Entrées prévues du cycle',
+        label: texteDuSite('libelle.bpm.project-budget-tiles.entrees-prevues-du-cycle'),
         symbol: 'income',
         value: b.regime ? cents(b.allocationCents) : 'Cycle à configurer',
       amountCents: b.allocationCents,
         note: b.life?.period
-          ? `Ressources du budget du projet de vie · ${b.life.period.label}`
-          : 'Ressources du budget du projet de vie',
+          ? texteDuSite('libelle.bpm.project-budget-tiles.ressources-du-budget-du-projet-de', { libelle: b.life.period.label })
+          : texteDuSite('libelle.bpm.project-budget-tiles.ressources-du-budget-du-projet-de-2'),
       },
       {
         id: 'paid',
-        label: 'Dépensé du cycle',
+        label: texteDuSite('libelle.bpm.project-budget-tiles.depense-du-cycle'),
         symbol: 'expense',
         value: cents(b.paidCents),
       amountCents: b.paidCents,
         tone: 'danger',
-        note: `dont ${cents(b.life?.projectsPaidCents ?? 0)} remontés par ses projets`,
+        note: texteDuSite('libelle.bpm.project-budget-tiles.dont-remontes-par-ses-projets', { montant: cents(b.life?.projectsPaidCents ?? 0) }),
       },
       {
         id: 'remaining',
-        label: 'Reste sur les entrées',
+        label: texteDuSite('libelle.bpm.project-budget-tiles.reste-sur-les-entrees'),
         value: cents(b.remainingCents),
       amountCents: b.remainingCents,
         tone: b.remainingCents === null ? null : b.remainingCents < 0 ? 'danger' : 'success',
-        note: 'Entrées prévues − Dépensé',
+        note: texteDuSite('libelle.bpm.project-budget-tiles.entrees-prevues-depense'),
       },
       {
         id: 'toPay',
@@ -43,7 +44,7 @@ export function projectBudgetTiles(b: NonNullable<BpmProjectDetail['budget']>): 
         value: cents(b.toPayCents),
       amountCents: b.toPayCents,
         tone: 'warning',
-        note: 'Charges prévues du cycle non réglées',
+        note: texteDuSite('libelle.bpm.project-budget-tiles.charges-prevues-du-cycle-non-reglees'),
       },
     ];
   }
@@ -55,10 +56,10 @@ export function projectBudgetTiles(b: NonNullable<BpmProjectDetail['budget']>): 
       amountCents: b.allocationCents,
       tone: 'accent',
       note: !b.regime
-        ? 'Sans enveloppe, ses dépenses restent hors budget de vie'
+        ? texteDuSite('libelle.bpm.project-budget-tiles.sans-enveloppe-ses-depenses-restent-hors')
         : b.approvedOverrunCents
-          ? `Depuis le ${displayDate(b.allocationDate!)} · + ${cents(b.approvedOverrunCents)} de dépassement autorisé`
-          : `Par le projet de vie, le ${displayDate(b.allocationDate!)}`,
+          ? texteDuSite('libelle.bpm.project-budget-tiles.depuis-le-date-montant-de-depassement', { date: displayDate(b.allocationDate!), montant: cents(b.approvedOverrunCents) })
+          : texteDuSite('libelle.bpm.project-budget-tiles.par-le-projet-de-vie-le', { date: displayDate(b.allocationDate!) }),
     },
     {
       id: 'paid',
@@ -68,10 +69,10 @@ export function projectBudgetTiles(b: NonNullable<BpmProjectDetail['budget']>): 
       amountCents: b.paidCents,
       tone: 'danger',
       note: !b.regime
-        ? 'Règlements validés, non comptés dans le projet de vie'
+        ? texteDuSite('libelle.bpm.project-budget-tiles.reglements-valides-non-comptes-dans-le')
         : b.paidBeforeAllocationCents
-          ? `Depuis l’attribution · ${cents(b.paidBeforeAllocationCents)} réglés avant, hors enveloppe`
-          : 'Règlements validés depuis l’attribution',
+          ? texteDuSite('libelle.bpm.project-budget-tiles.depuis-lattribution-montant-regles-avant-hors', { montant: cents(b.paidBeforeAllocationCents) })
+          : texteDuSite('libelle.bpm.project-budget-tiles.reglements-valides-depuis-lattribution'),
     },
     {
       id: 'remaining',
@@ -80,8 +81,8 @@ export function projectBudgetTiles(b: NonNullable<BpmProjectDetail['budget']>): 
       amountCents: b.remainingCents,
       tone: b.remainingCents === null ? null : b.remainingCents < 0 ? 'danger' : 'success',
       note: b.regime
-        ? 'Enveloppe − réglé sur l’enveloppe'
-        : 'Attribuez une enveloppe pour suivre le reste',
+        ? texteDuSite('libelle.bpm.project-budget-tiles.enveloppe-regle-sur-lenveloppe')
+        : texteDuSite('libelle.bpm.project-budget-tiles.attribuez-une-enveloppe-pour-suivre-le'),
     },
     {
       id: 'toPay',
@@ -90,7 +91,7 @@ export function projectBudgetTiles(b: NonNullable<BpmProjectDetail['budget']>): 
       value: cents(b.toPayCents),
       amountCents: b.toPayCents,
       tone: 'warning',
-      note: 'Dépenses engagées non réglées',
+      note: texteDuSite('libelle.bpm.project-budget-tiles.depenses-engagees-non-reglees'),
     },
   ];
 }

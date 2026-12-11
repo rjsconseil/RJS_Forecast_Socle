@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { toApiError } from '../../core/api.service';
 import { cents, CentsPipe, percentText, enCentimes } from '../../core/format';
 import { BpmApi } from '../data/bpm-api.service';
@@ -262,7 +263,7 @@ export class BpmCapDialog {
   protected readonly sliderText = computed(() => {
     const cap = this.capCents();
     const d = this.delta();
-    if (cap === null || !d) return 'Sans plafond';
+    if (cap === null || !d) return texteDuSite('libelle.bpm.cap-dialog.sans-plafond-2');
     return `Plafond ${cents(cap)}, consommé ${cents(this.engaged())}, ${d.over ? 'dépassement ' : 'reste '}${cents(d.cents)}`;
   });
 
@@ -285,8 +286,8 @@ export class BpmCapDialog {
 
   protected readonly title = computed(() => {
     const c = this.center();
-    if (this.choose() && !c) return 'Fixer un plafond';
-    return c?.capCents === null || c?.capCents === undefined ? `Fixer un plafond · ${c?.label ?? ''}` : `Plafond du poste · ${c.label}`;
+    if (this.choose() && !c) return texteDuSite('libelle.bpm.cap-dialog.fixer-un-plafond');
+    return c?.capCents === null || c?.capCents === undefined ? texteDuSite('libelle.bpm.cap-dialog.fixer-un-plafond', { libelle: c?.label ?? '' }) : texteDuSite('libelle.bpm.cap-dialog.plafond-du-poste-libelle', { libelle: c.label });
   });
 
   protected pick(ref: string) {
@@ -299,15 +300,15 @@ export class BpmCapDialog {
     const c = this.center();
     if (!c || this.busy()) return;
     const cap = value === null ? null : capInput(value);
-    if (cap === undefined) return this.error.set('Montant positif attendu, ou vide pour aucun plafond.');
+    if (cap === undefined) return this.error.set(texteDuSite('libelle.bpm.cap-dialog.montant-positif-attendu-ou-vide-pour'));
     this.busy.set(true);
     this.error.set(null);
     try {
       await this.bpm.setCaps({ expectedRevision: this.revision(), caps: { [c.ref]: cap }, merge: true });
-      this.saved.emit(cap === null ? `Plafond du poste « ${c.label} » retiré.` : `Plafond du poste « ${c.label} » : ${cents(Math.round(cap * 100))} par cycle.`);
+      this.saved.emit(cap === null ? texteDuSite('libelle.bpm.cap-dialog.plafond-du-poste-libelle-retire', { libelle: c.label }) : texteDuSite('libelle.bpm.cap-dialog.plafond-du-poste-libelle-montant-par', { libelle: c.label, montant: cents(Math.round(cap * 100)) }));
     } catch (e) {
       const err = toApiError(e);
-      this.error.set(err.isConflict ? 'Les plafonds ont changé entre-temps : fermez la fenêtre et rouvrez-la.' : err.message);
+      this.error.set(err.isConflict ? texteDuSite('libelle.bpm.cap-dialog.les-plafonds-ont-change-entre-temps') : err.message);
     } finally {
       this.busy.set(false);
     }

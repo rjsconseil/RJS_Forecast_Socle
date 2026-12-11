@@ -2148,7 +2148,7 @@
       "type": "ChargeNature"
     },
     "chargeState": {
-      "valeur": "(c: ProjectChargeLine) => \"Entrée reçue · patrimoine\" | \"Entrée reçue · cycle\" | \"Entrée reçue · historique du projet\" | \"Entrée attendue\" | \"Réglée · patrimoine\" | \"Réglée · cycle\" | \"Réglée · avant l’enveloppe\" | \"Réglée · hors budget de vie\" | \"Échéance à régler\" | \"À régler\""
+      "valeur": "(c: ProjectChargeLine) => string"
     },
     "checkBoxes": {
       "valeur": "(c: ClosingChecks | null | undefined) => KeyBox[]"
@@ -2312,10 +2312,10 @@
       "type": "EtatDEtape"
     },
     "FUNDING": {
-      "valeur": "{ readonly envelope: \"Enveloppe attribuée\"; readonly envelopeWithOverrun: \"Enveloppe + dépassement\"; readonly paidOnEnvelope: \"Réglé sur l’enveloppe\"; readonly paidOutside: \"Réglé hors budget de vie\"; readonly remaining: \"Reste à consommer\"; readonly toPay: \"Encore à régler\"; readonly share: \"Part accordée\"; readonly shareRest: \"Budget restant\"; readonly shareSpent: \"Budget consommé\"; readonly sharePaid: \"Dépenses nettes validées\"; readonly noShare: \"À demander\"; readonly envelopes: \"Enveloppes attribuées\"; readonly paidOnEnvelopes: \"Réglé sur les enveloppes\"; readonly toShare: \"À répartir entre les tâches\"; readonly shared: \"Accordé aux tâches\"; readonly engaged: \"Engagé\"; readonly overrunApproved: \"Dépassement autorisé\"; }"
+      "valeur": "{ readonly envelope: \"libelle.bpm.bilans.enveloppe-attribuee\"; readonly envelopeWithOverrun: \"Enveloppe + dépassement\"; readonly paidOnEnvelope: \"libelle.bpm.project-funding.regle-sur-lenveloppe\"; readonly paidOutside: \"libelle.bpm.project-funding.regle-hors-budget-de-vie\"; readonly remaining: \"Reste à consommer\"; readonly toPay: \"Encore à régler\"; readonly share: \"libelle.bpm.project-funding.part-accordee\"; readonly shareRest: \"libelle.bpm.project-funding.budget-restant\"; readonly shareSpent: \"libelle.bpm.project-funding.budget-consomme\"; readonly sharePaid: \"libelle.bpm.project-funding.depenses-nettes-validees\"; readonly noShare: \"À demander\"; readonly envelopes: \"libelle.bpm.project-funding.enveloppes-attribuees\"; readonly paidOnEnvelopes: \"libelle.bpm.project-funding.regle-sur-les-enveloppes\"; readonly toShare: \"libelle.bpm.project-funding.a-repartir-entre-les-taches\"; readonly shared: \"libelle.bpm.project-funding.accorde-aux-taches\"; readonly engaged: \"Engagé\"; readonly overrunApproved: \"libelle.bpm.project-funding.depassement-autorise\"; }"
     },
     "FUNDING_ACTIONS": {
-      "valeur": "{ readonly grantShare: (amountCents: number, task: string) => string; readonly authorize: (amountCents: number) => string; readonly approveRequest: \"Autoriser la demande\"; readonly refuseRequest: \"Refuser la demande\"; readonly releaseShare: \"Rendre à l’enveloppe\"; readonly requestOnly: \"Demander sans décider maintenant\"; readonly andSettle: \" et régler\"; readonly andSave: \" et enregistrer\"; }"
+      "valeur": "{ readonly grantShare: (amountCents: number, task: string) => string; readonly authorize: (amountCents: number) => string; readonly approveRequest: \"libelle.bpm.project-funding.autoriser-la-demande\"; readonly refuseRequest: \"libelle.bpm.project-funding.refuser-la-demande\"; readonly releaseShare: \"Rendre à l’enveloppe\"; readonly requestOnly: \"libelle.bpm.project-funding.demander-sans-decider-maintenant\"; readonly andSettle: \" et régler\"; readonly andSave: \" et enregistrer\"; }"
     },
     "FUNDING_SOURCE_LABEL": {
       "valeur": "Record<FundingSource, string>"

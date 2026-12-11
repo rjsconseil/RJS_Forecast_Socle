@@ -48,23 +48,23 @@ export class MpvBudgetPage {
   });
   protected readonly pageResult = computed<BpmPageResult | null>(() => {
     const budget = this.budgetType();
-    if (budget?.saving()) return { message: texteDuSite('libelle.mpv.preparer.budget.enregistrement-du-budget-type'), tone: 'info' };
-    if (budget?.feedback()) return { message: budget.feedback()!, tone: budget.feedback()!.includes(texteDuSite('libelle.mpv.preparer.budget.non-enregistree')) ? 'warning' : 'success' };
-    if (this.error()) return { message: texteDuSite('libelle.mpv.preparer.budget.lecture-non-actualisee-erreur', { erreur: this.error() }), tone: 'danger' };
+    if (budget?.saving()) return { message: texteDuSite('libelle.bpm.life-management.enregistrement-du-budget-type'), tone: 'info' };
+    if (budget?.feedback()) return { message: budget.feedback()!, tone: budget.feedback()!.includes(texteDuSite('libelle.bpm.life-management.non-enregistree')) ? 'warning' : 'success' };
+    if (this.error()) return { message: texteDuSite('libelle.bpm.life-management.lecture-non-actualisee', { erreur: this.error() }), tone: 'danger' };
     return null;
   });
   protected readonly pageFocus = computed<BpmPageFocus | null>(() => {
     if (!this.data()) return null;
     const budget = this.budgetType();
     return {
-      title: budget?.pendingChanges() ? texteDuSite('libelle.mpv.preparer.budget.nombre-modification-du-budget-type', { nombre: budget.pendingChanges() }) : budget?.editing() ? texteDuSite('libelle.mpv.preparer.budget.budget-recurrent-en-modification') : texteDuSite('libelle.mpv.preparer.budget.budget-recurrent-fige'),
+      title: budget?.pendingChanges() ? texteDuSite('libelle.mpv.preparer.budget.nombre-modification-du-budget-type', { nombre: budget.pendingChanges() }) : budget?.editing() ? texteDuSite('libelle.bpm.life-management.budget-recurrent-en-modification') : texteDuSite('libelle.bpm.life-management.budget-recurrent-fige'),
       detail: budget?.editing()
-        ? texteDuSite('libelle.mpv.preparer.budget.enregistrez-chaque-ligne-avec-son-bouton')
+        ? texteDuSite('libelle.bpm.life-management.enregistrez-chaque-ligne-avec-son-bouton')
         : 'Les lignes sont celles enregistrées. « Modifier » ouvre l’édition ; rien ne change avant l’enregistrement.',
       tone: budget?.pendingChanges() ? 'warning' : 'info',
     };
   });
-  protected readonly priorityLabel = computed(() => this.budgetType()?.pendingChanges() ? texteDuSite('libelle.mpv.preparer.budget.enregistrer-tout-nombre-modification', { nombre: this.budgetType()!.pendingChanges() }) : texteDuSite('libelle.mpv.preparer.budget.ajouter-une-depense-recurrente'));
+  protected readonly priorityLabel = computed(() => this.budgetType()?.pendingChanges() ? texteDuSite('libelle.mpv.preparer.budget.enregistrer-tout-nombre-modification', { nombre: this.budgetType()!.pendingChanges() }) : texteDuSite('libelle.bpm.life-management.ajouter-une-depense-recurrente'));
   protected runPriority() {
     const budget = this.budgetType();
     if (budget?.pendingChanges()) void budget.saveAll();

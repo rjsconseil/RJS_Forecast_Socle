@@ -1,4 +1,5 @@
 import { amountSemantics, BpmAmount, BpmAmountFlow } from './amount';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { cents, eurosAbreges, formatNumber, percentText, signedCents } from '../../core/format';
 import { listeDuSite } from '../../core/listes';
@@ -171,7 +172,7 @@ export class BpmSeriesChart {
   readonly categoryLabel = input('Période');
   readonly markers = input<{ index: number; label: string; short?: string }[]>([]);
   readonly height = input(240);
-  readonly emptyText = input('Aucune valeur connue à représenter.');
+  readonly emptyText = input(texteDuSite('libelle.bpm.charts.aucune-valeur-connue-a-representer'));
   readonly formatChange = output<SeriesFormat>();
   readonly pointSelected = output<number>();
 
@@ -389,7 +390,7 @@ export class BpmShareChart {
   readonly baseLabel = input('Base');
   readonly formats = input<('bar' | 'pie' | 'donut')[]>(['bar']);
   readonly clickable = input(true);
-  readonly zeroText = input('Base nulle : aucune part n\'est calculée.');
+  readonly zeroText = input(texteDuSite('libelle.bpm.charts.base-nulle-aucune-part-est-calculee'));
   readonly pick = output<string>();
   readonly format = linkedSignal<'bar' | 'pie' | 'donut'>(() => this.formats()[0]);
   protected label = (f: string) => FORMAT_LABEL[f] ?? f;
@@ -474,7 +475,7 @@ export interface CapRow {
   `,
 })
 export class BpmCapChart {
-  readonly title = input('Plafonds et marges');
+  readonly title = input(texteDuSite('libelle.bpm.charts.plafonds-et-marges'));
   readonly rows = input.required<CapRow[]>();
   readonly paidLabel = input('Payé');
   readonly pick = output<string>();
@@ -484,7 +485,7 @@ export class BpmCapChart {
   protected margin = (r: CapRow) => (r.capCents === null ? null : r.capCents - r.paidCents - r.remainingCents);
   protected describe(r: CapRow) {
     const m = this.margin(r);
-    return `${r.label} : payé ${cents(r.paidCents)}, restant prévu ${cents(r.remainingCents)}, ` + (m === null ? 'sans plafond' : m < 0 ? `dépassement ${cents(-m)}` : `marge ${cents(m)}`);
+    return texteDuSite('libelle.bpm.charts.libelle-paye-montant-restant-prevu-montant2', { libelle: r.label, montant: cents(r.paidCents), montantB: cents(r.remainingCents) }) + (m === null ? texteDuSite('libelle.bpm.charts.sans-plafond') : m < 0 ? `dépassement ${cents(-m)}` : `marge ${cents(m)}`);
   }
 }
 
@@ -534,7 +535,7 @@ export class BpmProgress {
     const p = this.pctValue();
     if (this.kind() === 'time') return p === null ? 'Inconnu' : percentText(p);
     if (this.value() === null) return 'Inconnu';
-    if (!this.target()) return `${signedCents(this.value())} · cible non définie`;
+    if (!this.target()) return texteDuSite('libelle.bpm.charts.montant-cible-non-definie', { montant: signedCents(this.value()) });
     return `${signedCents(this.value())} / ${cents(this.target())} · ${percentText(p)}`;
   });
 }

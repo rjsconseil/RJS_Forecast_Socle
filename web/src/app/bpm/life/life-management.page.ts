@@ -1,4 +1,5 @@
 import { FigureLabelPipe } from '../../core/figure-labels';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { BpmAmount } from '../ui/amount';
 import { cycleReadingText } from './life-cycle-summary';
 import { BpmCompass } from '../ui/compass';
@@ -67,11 +68,11 @@ export class BpmLifeManagementPage {
   protected readonly fundedProjects = computed(() => this.data()?.projects.projects.filter(project => project.regime) ?? []);
   protected readonly detailTitle = computed(() => {
     switch (this.topic()?.key) {
-      case 'cycle': return 'Entrées et écarts au budget';
+      case 'cycle': return texteDuSite('libelle.bpm.life-management.entrees-et-ecarts-au-budget');
       case 'indispensable':
-      case 'courante': return 'Postes et échéances du cycle';
-      case 'projets': return 'Enveloppes par projet';
-      default: return 'Origine du patrimoine';
+      case 'courante': return texteDuSite('libelle.bpm.life-management.postes-et-echeances-du-cycle');
+      case 'projets': return texteDuSite('libelle.bpm.life-management.enveloppes-par-projet');
+      default: return texteDuSite('libelle.bpm.life-management.origine-du-patrimoine');
     }
   });
   protected dueQueue = computed(() => [...(this.data()?.dueSoon.lines ?? [])]
@@ -94,7 +95,7 @@ export class BpmLifeManagementPage {
     .sort((a, b) => ({ deficit: 0, 'at-risk': 1, unallocated: 2, ok: 3 }[a.state] - { deficit: 0, 'at-risk': 1, unallocated: 2, ok: 3 }[b.state]) || a.name.localeCompare(b.name)));
   protected clearDueFilters() { this.dueFilter.set('all'); this.dueSearch.set(''); }
   protected settlementDone(line: LifeLine) {
-    this.notice.set({ text: `« ${line.label} » : règlement enregistré.`, error: false });
+    this.notice.set({ text: texteDuSite('libelle.bpm.life-management.libelle-reglement-enregistre', { libelle: line.label }), error: false });
   }
   protected pageScope = computed(() => {
     const d = this.data();
@@ -104,29 +105,29 @@ export class BpmLifeManagementPage {
     const notice = this.notice();
     if (this.workspace()?.key === 'life-budget') {
       const budget = this.budgetType();
-      if (budget?.saving()) return { message: 'Enregistrement du budget type…', tone: 'info' };
-      if (budget?.feedback()) return { message: budget.feedback()!, tone: budget.feedback()!.includes('non enregistrée') ? 'warning' : 'success' };
+      if (budget?.saving()) return { message: texteDuSite('libelle.bpm.life-management.enregistrement-du-budget-type'), tone: 'info' };
+      if (budget?.feedback()) return { message: budget.feedback()!, tone: budget.feedback()!.includes(texteDuSite('libelle.bpm.life-management.non-enregistree')) ? 'warning' : 'success' };
     }
     if (notice?.error) return { message: notice.text, tone: 'danger' };
-    if (this.busy()) return { message: 'Enregistrement et vérification du projet de vie…', tone: 'info' };
-    if (this.error()) return { message: `${notice ? notice.text + ' ' : ''}Lecture non actualisée : ${this.error()}`, tone: notice ? 'warning' : 'danger' };
+    if (this.busy()) return { message: texteDuSite('libelle.bpm.life-management.enregistrement-et-verification-du-projet-de'), tone: 'info' };
+    if (this.error()) return { message: (notice ? notice.text + ' ' : '') + texteDuSite('libelle.bpm.life-management.lecture-non-actualisee', { erreur: this.error() }), tone: notice ? 'warning' : 'danger' };
     return notice ? { message: notice.text, tone: 'success' } : null;
   });
   protected pageFocus = computed<BpmPageFocus | null>(() => {
     const d = this.data();
     if (!d) return null;
-    if (this.workspace()?.key === 'life-funding') return {title: `${d.projects.pendingRequests.length + d.projects.taskRequestCount} demande(s) à examiner`, detail: 'Enveloppes, dépassements et parts demandées par les tâches : toutes les décisions de financement.', tone: 'info'};
-    if (this.workspace()?.key === 'life-due') return {title: `${d.dueSoon.lateCount} échéance(s) en retard`, detail: 'Les échéances ouvertes à ce jour, indépendamment de la période consultée.', tone: d.dueSoon.lateCount ? 'warning' : 'info'};
+    if (this.workspace()?.key === 'life-funding') return {title: `${d.projects.pendingRequests.length + d.projects.taskRequestCount} demande(s) à examiner`, detail: texteDuSite('libelle.bpm.life-management.enveloppes-depassements-et-parts-demandees-par'), tone: 'info'};
+    if (this.workspace()?.key === 'life-due') return {title: texteDuSite('libelle.bpm.life-management.nombre-accord-nombre-echeance-echeances-en', { nombre: d.dueSoon.lateCount }), detail: texteDuSite('libelle.bpm.life-management.les-echeances-ouvertes-a-ce-jour'), tone: d.dueSoon.lateCount ? 'warning' : 'info'};
     if (this.workspace()?.key === 'life-budget') return {
-      title: this.budgetType()?.pendingChanges() ? `${this.budgetType()!.pendingChanges()} modification(s) du budget type` : this.budgetType()?.editing() ? 'Budget récurrent en modification' : 'Budget récurrent figé',
+      title: this.budgetType()?.pendingChanges() ? texteDuSite('libelle.bpm.life-management.valeur-modification-du-budget-type', { valeur: this.budgetType()!.pendingChanges() }) : this.budgetType()?.editing() ? texteDuSite('libelle.bpm.life-management.budget-recurrent-en-modification') : texteDuSite('libelle.bpm.life-management.budget-recurrent-fige'),
       detail: this.budgetType()?.editing()
-        ? 'Enregistrez chaque ligne avec son bouton, ou toutes ensemble en bas. Les montants déjà réglés restent conservés.'
+        ? texteDuSite('libelle.bpm.life-management.enregistrez-chaque-ligne-avec-son-bouton')
         : 'Les lignes sont celles enregistrées. « Modifier » ouvre l’édition ; rien ne change avant l’enregistrement.',
       tone: this.budgetType()?.pendingChanges() ? 'warning' : 'info',
     };
     return null;
   });
-  protected priorityLabel = computed(() => this.budgetType()?.pendingChanges() ? `Enregistrer tout · ${this.budgetType()!.pendingChanges()} modification(s)` : '＋ Ajouter une dépense récurrente');
+  protected priorityLabel = computed(() => this.budgetType()?.pendingChanges() ? texteDuSite('libelle.bpm.life-management.enregistrer-tout-valeur-modification', { valeur: this.budgetType()!.pendingChanges() }) : texteDuSite('libelle.bpm.life-management.ajouter-une-depense-recurrente'));
   protected runPriority() {
     if (this.workspace()?.key === 'life-budget') {
       if (this.budgetType()?.pendingChanges()) void this.budgetType()?.saveAll();
@@ -223,6 +224,6 @@ export class BpmLifeManagementPage {
     );
   }
   protected bill() {
-    return this.run(() => this.bpm.billOverruns(), 'Autorisations consolidées dans les enveloppes, sans effet sur le cycle ni le patrimoine.');
+    return this.run(() => this.bpm.billOverruns(), texteDuSite('libelle.bpm.life-management.autorisations-consolidees-dans-les-enveloppes-sans'));
   }
 }

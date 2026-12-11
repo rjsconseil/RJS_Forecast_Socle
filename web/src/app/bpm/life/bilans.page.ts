@@ -1,4 +1,5 @@
 import { FigureLabelPipe } from '../../core/figure-labels';
+import { texteDuSite, textesALaLecture } from '../../core/rjsf-texte/textes';
 import { BpmAmount } from '../ui/amount';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
@@ -12,11 +13,11 @@ import { listeDuSite } from '../../core/listes';
 import { TextePipe } from '../../core/textes';
 
 const STATUS_LABEL = listeDuSite<BilanStatus>('bilans.statut');
-const SOURCE_HINT: Record<BilanSource, string> = {
-  enregistré: 'Bilan figé à la clôture.',
-  recalculé: 'Clos avant les bilans : recalculé avec les données actuelles.',
-  provisoire: 'Bilan provisoire, figé à la clôture.',
-};
+const SOURCE_HINT: Record<BilanSource, string> = textesALaLecture({
+  enregistré: 'libelle.bpm.bilans-page.bilan-fige-a-la-cloture',
+  recalculé: 'libelle.bpm.bilans-page.clos-avant-les-bilans-recalcule-avec',
+  provisoire: 'libelle.bpm.bilans-page.bilan-provisoire-fige-a-la-cloture',
+});
 /** Faits marquants qui ne se lisent pas déjà dans les chiffres du bilan (résultat, épargne, plafonds… y sont). */
 const NOTE_KINDS = new Set(['record', 'milestone']);
 
@@ -26,7 +27,7 @@ function allocationNote(b: Bilan) {
   if (!given.length) return [];
   const total = given.reduce((sum, p) => sum + (p.allocationCents ?? 0), 0);
   const names = given.slice(0, 3).map((p) => p.name).join(', ') + (given.length > 3 ? ' et ' + (given.length - 3) + ' autre(s)' : '');
-  return [{ kind: 'allocation', tone: 'neutral' as const, title: given.length > 1 ? `${given.length} enveloppes attribuées` : 'Enveloppe attribuée', text: `${cents(total)} réservés : ${names}.` }];
+  return [{ kind: 'allocation', tone: 'neutral' as const, title: given.length > 1 ? texteDuSite('libelle.bpm.bilans.nombre-enveloppes-attribuees', { nombre: given.length }) : texteDuSite('libelle.bpm.bilans.enveloppe-attribuee'), text: `${cents(total)} réservés : ${names}.` }];
 }
 
 const pct = (part: number | null | undefined, whole: number | null | undefined) =>
@@ -283,8 +284,8 @@ export class BpmBilansPage {
     const centers = b.centers.map((c) => ({ ...c, over: overByLabel.get(c.label) ?? null }));
     const shown = new Set(b.centers.map((c) => c.label));
     const traces = [
-      ...(b.announcementTrace ?? []).map((t) => ({ id: 'a' + t.id, cents: t.realizedCents, text: `${t.label} · annoncé le ${t.plannedDate}, imputé le ${t.accountingDate}` })),
-      ...(b.paymentTrace ?? []).map((t) => ({ id: 'p' + t.id, cents: t.realizedCents, text: `${t.label} · payé le ${t.realizedDate}, validé le ${t.accountingDate}` })),
+      ...(b.announcementTrace ?? []).map((t) => ({ id: 'a' + t.id, cents: t.realizedCents, text: texteDuSite('libelle.bpm.bilans.libelle-annonce-le-date-impute-le', { libelle: t.label, date: t.plannedDate, dateB: t.accountingDate }) })),
+      ...(b.paymentTrace ?? []).map((t) => ({ id: 'p' + t.id, cents: t.realizedCents, text: texteDuSite('libelle.bpm.bilans.libelle-paye-le-date-valide-le', { libelle: t.label, date: t.realizedDate, dateB: t.accountingDate }) })),
     ];
     return {
       bilan: b,

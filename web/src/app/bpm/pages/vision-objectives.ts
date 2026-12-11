@@ -1,4 +1,5 @@
 import { FigureLabelPipe } from '../../core/figure-labels';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { BpmAmount } from '../ui/amount';
 import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -196,7 +197,7 @@ export class BpmVisionObjectives {
   /** Écart signé objectif − stock enregistré : positif = manque, négatif = dépassement. */
   protected capGap = computed(() => (this.objective() === null || this.stock() === null ? null : this.objective()! - this.stock()!));
   protected capGapAbs = computed(() => calcul('patrimoine.ecartAuPatrimoineVise', { objectif: this.objective(), stock: this.stock() }) ?? 0);
-  protected capReason = computed(() => (this.objective() === null ? 'Objectif de stock non défini.' : this.stock() === null ? 'Stock à renseigner.' : null));
+  protected capReason = computed(() => (this.objective() === null ? texteDuSite('libelle.bpm.vision-objectives.objectif-de-stock-non-defini') : this.stock() === null ? 'Stock à renseigner.' : null));
   protected wealthPercent = computed(() => {
     const s = this.stock();
     const o = this.objective();
@@ -240,13 +241,13 @@ export class BpmVisionObjectives {
     const target = parseAmount(this.sTarget());
     const periods = num(this.sPeriods());
     const bad = (field: string, message: string) => this.surplusLocal.set({ field, message });
-    if (typeof target !== 'number' || target <= 0) return bad('surplus.target', 'Montant positif en euros attendu.');
-    if (periods === null || !Number.isInteger(periods) || periods < 1 || periods > 600) return bad('surplus.periods', 'Nombre entier de périodes entre 1 et 600.');
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(this.sStart())) return bad('surplus.startKey', 'Période de départ AAAA-MM attendue.');
+    if (typeof target !== 'number' || target <= 0) return bad('surplus.target', texteDuSite('libelle.bpm.vision-objectives.montant-positif-en-euros-attendu'));
+    if (periods === null || !Number.isInteger(periods) || periods < 1 || periods > 600) return bad('surplus.periods', texteDuSite('libelle.bpm.vision-objectives.nombre-entier-de-periodes-entre-1'));
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(this.sStart())) return bad('surplus.startKey', texteDuSite('libelle.bpm.act-guidance.periode-de-depart-aaaa-mm-attendue'));
     return this.writeSurplus({ target, periods, startKey: this.sStart() }, 'Objectif d’excédent enregistré ; le stock patrimonial n’est pas modifié.');
   }
   protected clearSurplus() {
-    return this.writeSurplus(null, 'Objectif d’excédent retiré.');
+    return this.writeSurplus(null, texteDuSite('libelle.bpm.act-guidance.objectif-dexcedent-retire'));
   }
   private async writeSurplus(surplus: { target: number; periods: number; startKey: string } | null, ok: string) {
     const p = this.profile().data();

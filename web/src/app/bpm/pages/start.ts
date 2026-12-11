@@ -1,14 +1,15 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { textesALaLecture } from '../../core/rjsf-texte/textes';
 import { RouterLink } from '@angular/router';
 import { LIFE_PROJECT_CHAIN } from '../onboarding';
 import { BpmPageFrame } from '../ui';
 import { TextePipe } from '../../core/textes';
 
-const WHY = [
-  { title: 'Il porte votre budget', detail: 'Vos entrées et vos sorties vivent dans le budget du projet de vie, période après période.' },
-  { title: 'Il finance vos projets de la vie', detail: 'Un voyage, un équipement, une formation : chacun reçoit une enveloppe prise sur ce budget.' },
-  { title: 'Il fait grandir votre patrimoine', detail: 'Le résultat de chaque période clôturée rejoint votre patrimoine unique.' },
-];
+const WHY = textesALaLecture([
+  { title: 'libelle.bpm.start.il-porte-votre-budget', detail: 'libelle.bpm.start.vos-entrees-et-vos-sorties-vivent' },
+  { title: 'libelle.bpm.start.il-finance-vos-projets-de-la', detail: 'libelle.bpm.start.un-voyage-un-equipement-une-formation' },
+  { title: 'libelle.bpm.start.il-fait-grandir-votre-patrimoine', detail: 'libelle.bpm.start.le-resultat-de-chaque-periode-cloturee' },
+]);
 
 /**
  * Accueil de « Démarrer un projet », réservé au visiteur non connecté : ce qu'est le projet de vie et

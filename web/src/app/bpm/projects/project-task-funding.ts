@@ -1,6 +1,7 @@
 // Fiche projet : gestes de financement d'une tâche (part, part libérée, demande de montant, décision, retour au
 // budget de vie). Chaque geste passe par l'écriture avec relecture de la page (`ProjectWriteFlow.run`).
 import { newRequestKey } from '../../core/api.service';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { parseAmount } from '../../core/format';
 import { BpmApi } from '../data/bpm-api.service';
 import { BpmTaskCard, ReturnCadence, TaskBudgetRequest } from '../data/bpm-projects.models';
@@ -31,7 +32,7 @@ export class ProjectTaskFunding {
     const amount = parseAmount(raw);
     if (amount === 'invalid' || (amount !== null && amount < 0)) {
       this.host.notice.set({
-        text: 'Indiquez une part en euros (deux décimales au plus), ou laissez vide pour la retirer.',
+        text: texteDuSite('libelle.bpm.project-task-funding.indiquez-une-part-en-euros-deux'),
         error: true,
       });
       return;
@@ -40,9 +41,9 @@ export class ProjectTaskFunding {
       (fund) =>
         this.host.bpm.setTaskShare(budgetId, t.task.id, amount, revision, { authorizeOverrun: fund }).then(result => { onSaved?.(); return result; }),
       amount === null
-        ? `Part de « ${t.task.title} » retirée.`
-        : `Part de « ${t.task.title} » enregistrée.`,
-      `la part de « ${t.task.title} »`,
+        ? texteDuSite('libelle.bpm.funding-dialogs.part-de-titre-retiree', { titre: t.task.title })
+        : texteDuSite('libelle.bpm.project-task-funding.part-de-titre-enregistree', { titre: t.task.title }),
+      texteDuSite('libelle.bpm.project-task-funding.la-part-de-titre', { titre: t.task.title }),
     );
   }
 
@@ -64,7 +65,7 @@ export class ProjectTaskFunding {
     const amount = parseAmount(get('amount'));
     if (amount === null || amount === 'invalid' || amount <= 0) {
       this.host.notice.set({
-        text: 'Indiquez le montant total souhaité en euros, avec deux décimales au plus.',
+        text: texteDuSite('libelle.bpm.project-task-funding.indiquez-le-montant-total-souhaite-en'),
         error: true,
       });
       return;
@@ -76,7 +77,7 @@ export class ProjectTaskFunding {
     const ok = await this.host.run(async () => {
       await this.host.bpm.requestTaskBudget(budgetId, t.task.id, { requestKey, amount, note });
       this.requestKeys.delete(signature);
-    }, `Demande de « ${t.task.title} » enregistrée. Validez-la dans sa carte.`);
+    }, texteDuSite('libelle.bpm.project-task-funding.demande-de-titre-enregistree-validez-la', { titre: t.task.title }));
     if (ok) { draft?.clear(); this.host.requestSent(); }
     return ok;
   }
@@ -103,7 +104,7 @@ export class ProjectTaskFunding {
       (f.namedItem(n) as HTMLInputElement | HTMLSelectElement | null)?.value ?? '';
     const amount = parseAmount(get('amount'));
     if (amount === null || amount === 'invalid' || amount <= 0) {
-      this.host.notice.set({ text: 'Indiquez le montant du retour en euros.', error: true });
+      this.host.notice.set({ text: texteDuSite('libelle.bpm.project-task-funding.indiquez-le-montant-du-retour-en'), error: true });
       return;
     }
     const ok = await this.host.run(
@@ -115,8 +116,8 @@ export class ProjectTaskFunding {
           expectedRevision: revision,
         }),
       t.task.status === 'done'
-        ? `Retour enregistré dans le budget du projet de vie : « ${t.task.title} » est déjà terminée.`
-        : `Retour prévu : il sera enregistré dans le budget du projet de vie quand « ${t.task.title} » sera terminée.`,
+        ? texteDuSite('libelle.bpm.project-task-funding.retour-enregistre-dans-le-budget-du', { titre: t.task.title })
+        : texteDuSite('libelle.bpm.project-task-funding.retour-prevu-il-sera-enregistre-dans', { titre: t.task.title }),
     );
     if (ok) { draft?.clear(); this.host.returnSaved(); }
   }
@@ -125,7 +126,7 @@ export class ProjectTaskFunding {
     return this.host.run(
       () =>
         this.host.bpm.setTaskReturn(budgetId, t.task.id, { amount: null, expectedRevision: revision }),
-      `Retour de « ${t.task.title} » retiré.`,
+      texteDuSite('libelle.bpm.project-task-funding.retour-de-titre-retire', { titre: t.task.title }),
     );
   }
 }

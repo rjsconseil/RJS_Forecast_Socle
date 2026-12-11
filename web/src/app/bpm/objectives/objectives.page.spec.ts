@@ -267,7 +267,7 @@ describe('page dédiée Objectifs et avenir', () => {
     await settle();
     expect(element('.page-toolbar-primary').textContent).toContain('Revoir Études');
     expect(element('.page-toolbar-primary').textContent).not.toContain('Ancien achat');
-    expect(element('.page-toolbar-scope').textContent).toContain('1 affiché(s) sur 2');
+    expect(element('.page-toolbar-scope').textContent).toContain('1 affiché sur 2');
     await click('Revoir Études');
     expect(element<HTMLInputElement>('input[name="label"]').value).toBe('Études');
   });

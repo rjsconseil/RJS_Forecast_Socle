@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { BpmApi } from '../data/bpm-api.service';
 import { BpmTaskCard, FundingSource, ProjectBudget } from '../data/bpm-projects.models';
 import { cents, CentsPipe, parseAmount, enCentimes } from '../../core/format';
@@ -108,16 +109,16 @@ export class BpmEnvelopeDialog implements OnInit {
   protected async save() {
     const b = this.budget();
     const total = this.total();
-    if (total === null || total < 0) { this.error.set('Indiquez un montant positif, en euros (deux décimales au plus).'); return; }
+    if (total === null || total < 0) { this.error.set(texteDuSite('libelle.bpm.funding-dialogs.indiquez-un-montant-positif-en-euros')); return; }
     this.busy.set(true);
     this.error.set('');
     try {
       const source = this.source();
       await this.bpm.allocate(b.budgetId, total / 100, b.revision, source !== (b.fundingSource ?? 'cycle') ? source : undefined);
-      this.saved.emit(`Enveloppe de « ${b.name} » : ${cents(total)}, financée par ${source === 'patrimoine' ? 'le patrimoine' : 'le budget du quotidien'}.`);
+      this.saved.emit(texteDuSite(source === 'patrimoine' ? 'libelle.bpm.funding-dialogs.enveloppe-financee-par-le-patrimoine' : 'libelle.bpm.funding-dialogs.enveloppe-financee-par-le-budget', { libelle: b.name, montant: cents(total) }));
     } catch (e) {
       const err = toApiError(e);
-      this.error.set(err.isConflict ? 'Le projet a changé ailleurs : fermez puis rouvrez la fenêtre pour relire son enveloppe.' : err.message);
+      this.error.set(err.isConflict ? texteDuSite('libelle.bpm.funding-dialogs.le-projet-a-change-ailleurs-fermez') : err.message);
     } finally {
       this.busy.set(false);
     }
@@ -188,18 +189,18 @@ export class BpmTaskShareDialog implements OnInit {
 
   protected async save() {
     const v = this.parsed();
-    if (v === 'invalid' || (typeof v === 'number' && v < 0)) { this.error.set('Indiquez une part positive en euros, ou laissez vide pour la retirer.'); return; }
+    if (v === 'invalid' || (typeof v === 'number' && v < 0)) { this.error.set(texteDuSite('libelle.bpm.funding-dialogs.indiquez-une-part-positive-en-euros')); return; }
     const b = this.budget(), t = this.task();
     this.busy.set(true);
     this.error.set('');
     try {
       const overrun = this.overrunCents();
       await this.bpm.setTaskShare(b.budgetId, t.task.id, v, b.revision, overrun > 0 ? { authorizeOverrun: true } : {});
-      this.saved.emit(v === null ? `Part de « ${t.task.title} » retirée.`
+      this.saved.emit(v === null ? texteDuSite('libelle.bpm.funding-dialogs.part-de-titre-retiree', { titre: t.task.title })
         : `Part de « ${t.task.title} » portée à ${cents(Math.round(v * 100))}${overrun ? `, dont ${cents(overrun)} autorisés en dépassement` : ''}.`);
     } catch (e) {
       const err = toApiError(e);
-      this.error.set(err.isConflict ? 'Le projet a changé ailleurs : fermez puis rouvrez la fenêtre pour relire les parts.' : err.message);
+      this.error.set(err.isConflict ? texteDuSite('libelle.bpm.funding-dialogs.le-projet-a-change-ailleurs-fermez-2') : err.message);
     } finally {
       this.busy.set(false);
     }

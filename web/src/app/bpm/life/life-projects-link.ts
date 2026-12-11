@@ -1,4 +1,5 @@
 import { BpmAmount } from '../ui/amount';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmApi } from '../data/bpm-api.service';
@@ -100,16 +101,16 @@ export class BpmLifeProjectsLink {
     return r === null ? null : r + (b?.patrimoine.projectsCents ?? 0);
   });
   protected readonly title = computed(() => ({
-    cycle: 'Ce que vos projets pèsent sur le cycle',
-    pilotage: 'Le projet de vie finance ses projets',
-    patrimoine: 'Ce que vos projets retiennent du patrimoine',
-    postes: 'Les dépenses de vos projets dans vos postes',
+    cycle: texteDuSite('libelle.bpm.life-projects-link.ce-que-vos-projets-pesent-sur'),
+    pilotage: texteDuSite('libelle.bpm.life-projects-link.le-projet-de-vie-finance-ses'),
+    patrimoine: texteDuSite('libelle.bpm.life-projects-link.ce-que-vos-projets-retiennent-du'),
+    postes: texteDuSite('libelle.bpm.life-projects-link.les-depenses-de-vos-projets-dans'),
   })[this.context()]);
   protected readonly note = computed(() => ({
-    cycle: 'Une dépense de tâche compte dans le cycle choisi pour sa validation. Sa date de paiement reste tracée, même si elle appartient à un autre cycle.',
-    pilotage: 'Les enveloppes et les parts préparent les moyens sans débiter le budget. Seuls les dépenses et gains validés depuis les tâches sont imputés au cycle choisi ou au patrimoine.',
-    patrimoine: 'La source se choisit pour chaque dépense ou gain de tâche : le cycle choisi pour sa validation, ou directement le patrimoine après validation.',
-    postes: 'Une dépense de projet est réglée sur un poste : elle compte dans le plafond de ce poste, comme toute autre dépense du cycle.',
+    cycle: texteDuSite('libelle.bpm.life-projects-link.une-depense-de-tache-compte-dans'),
+    pilotage: texteDuSite('libelle.bpm.life-projects-link.les-enveloppes-et-les-parts-preparent'),
+    patrimoine: texteDuSite('libelle.bpm.life-projects-link.la-source-se-choisit-pour-chaque'),
+    postes: texteDuSite('libelle.bpm.life-projects-link.une-depense-de-projet-est-reglee'),
   })[this.context()]);
   /** Les projets financés : réglé depuis l'attribution sur l'enveloppe, et réglé pendant la période lue. */
   protected readonly projects = computed(() => {

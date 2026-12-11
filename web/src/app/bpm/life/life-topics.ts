@@ -1,4 +1,5 @@
 import type { Params } from '@angular/router';
+import { textesALaLecture } from '../../core/rjsf-texte/textes';
 import type { LifeVoletKey } from '../data/bpm-life.models';
 import { OBJECTIVE_FRAGMENTS } from '../objectives/objectives-model';
 
@@ -9,22 +10,22 @@ type LifeTopic = {
   lead: string;
 };
 
-export const LIFE_TOPIC_GROUPS: { label: string; topics: LifeTopic[] }[] = [
-  { label: 'Budget du cycle', topics: [
-    { key: 'cycle', path: 'cycle', label: 'Cycle en cours', lead: 'Comparez les entrées reçues, les dépenses réglées et le solde attendu à la clôture.' },
-    { key: 'echeances', path: 'echeances', label: 'Prochains règlements', lead: 'Retrouvez les retards et les échéances des sept prochains jours, par date de règlement.' },
-    { key: 'indispensable', path: 'charges-indispensables', label: 'Charges indispensables', lead: 'Vérifiez les dépenses prioritaires, les dates de paiement et les plafonds de chaque poste.' },
-    { key: 'courante', path: 'charges-courantes', label: 'Charges courantes', lead: 'Suivez vos dépenses du quotidien et la marge disponible pour le reste du cycle.' },
+export const LIFE_TOPIC_GROUPS: { label: string; topics: LifeTopic[] }[] = textesALaLecture([
+  { label: 'libelle.bpm.life-volets.budget-du-cycle', topics: [
+    { key: 'cycle', path: 'cycle', label: 'libelle.bpm.life-volets.cycle-en-cours', lead: 'libelle.bpm.life-topics.comparez-les-entrees-recues-les-depenses' },
+    { key: 'echeances', path: 'echeances', label: 'libelle.bpm.life-topics.prochains-reglements', lead: 'libelle.bpm.life-topics.retrouvez-les-retards-et-les-echeances' },
+    { key: 'indispensable', path: 'charges-indispensables', label: 'libelle.bpm.life-topics.charges-indispensables', lead: 'libelle.bpm.life-topics.verifiez-les-depenses-prioritaires-les-dates' },
+    { key: 'courante', path: 'charges-courantes', label: 'libelle.bpm.life-topics.charges-courantes', lead: 'libelle.bpm.life-topics.suivez-vos-depenses-du-quotidien-et' },
   ] },
   { label: 'Projets', topics: [
-    { key: 'financement', path: 'financement', label: 'Financement des projets', lead: 'Attribuez les enveloppes et décidez des moyens demandés par les tâches.' },
-    { key: 'projets', path: 'projets-finances', label: 'Projets financés', lead: 'Retrouvez, projet par projet, le budget attribué, les montants réglés et le reste disponible.' },
+    { key: 'financement', path: 'financement', label: 'libelle.bpm.life-topics.financement-des-projets', lead: 'libelle.bpm.life-topics.attribuez-les-enveloppes-et-decidez-des' },
+    { key: 'projets', path: 'projets-finances', label: 'libelle.bpm.bpm.screens.projets-finances', lead: 'libelle.bpm.bpm.screens.retrouvez-projet-par-projet-le-budget' },
   ] },
-  { label: 'Résultats et patrimoine', topics: [
-    { key: 'resultats', path: 'bilans', label: 'Résultats des cycles', lead: 'Comparez les résultats des cycles à vos objectifs et retrouvez le détail de chaque bilan.' },
-    { key: 'patrimoine', path: 'patrimoine', label: 'Patrimoine accumulé', lead: 'Retrouvez le stock enregistré, les résultats capitalisés et la distance à votre objectif.' },
+  { label: 'libelle.bpm.life-topics.resultats-et-patrimoine', topics: [
+    { key: 'resultats', path: 'bilans', label: 'libelle.bpm.life-volets.resultats-des-cycles', lead: 'libelle.bpm.life-topics.comparez-les-resultats-des-cycles-a' },
+    { key: 'patrimoine', path: 'patrimoine', label: 'libelle.bpm.life-topics.patrimoine-accumule', lead: 'libelle.bpm.life-topics.retrouvez-le-stock-enregistre-les-resultats' },
   ] },
-];
+]);
 
 export const LIFE_TOPICS = LIFE_TOPIC_GROUPS.flatMap(group => group.topics);
 

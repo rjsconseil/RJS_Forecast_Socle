@@ -97,8 +97,8 @@ export class MpvMouvementsPage {
   protected windowError = computed(() => {
     const from = this.ctx.q('from')();
     const to = this.ctx.q('to')();
-    if ((from && !to) || (!from && to)) return texteDuSite('libelle.mpv.vivre.mouvements.fenetre-incomplete-renseignez-les-deux-dates');
-    if (from && to && to < from) return texteDuSite('libelle.mpv.vivre.mouvements.la-fin-de-la-fenetre-precede');
+    if ((from && !to) || (!from && to)) return texteDuSite('libelle.bpm.expenses.fenetre-incomplete-renseignez-les-deux-dates');
+    if (from && to && to < from) return texteDuSite('libelle.bpm.expenses.la-fin-de-la-fenetre-precede');
     return null;
   });
   protected budgetSel = computed(() => this.ctx.q('budgetId')() || this.scope());
@@ -135,9 +135,9 @@ export class MpvMouvementsPage {
   protected pageFocus = computed<BpmPageFocus | null>(() => {
     const r = this.reg.data();
     if (!r) return null;
-    if (this.reg.error()) return { title: texteDuSite('libelle.mpv.vivre.mouvements.derniere-lecture-a-actualiser'), detail: texteDuSite('libelle.mpv.vivre.mouvements.les-donnees-de-la-selection-peuvent'), tone: 'warning' };
+    if (this.reg.error()) return { title: texteDuSite('libelle.bpm.expenses.derniere-lecture-a-actualiser'), detail: texteDuSite('libelle.bpm.expenses.les-donnees-de-la-selection-peuvent'), tone: 'warning' };
     const line = this.nextLine();
-    return { title: texteDuSite('libelle.mpv.vivre.mouvements.nombre-ligne-lignes-dans', { nombre: r.totals.lineCount }), detail: line ? texteDuSite('libelle.mpv.vivre.mouvements.statut-libelle-montant-ouvrez-la', { statut: line.statusLabel, libelle: line.label, montant: cents(line.plannedCents) }) : r.totals.lineCount ? texteDuSite('libelle.mpv.vivre.mouvements.aucune-echeance-ouverte-dans-la-selection') : r.totals.unfilteredCount ? texteDuSite('libelle.mpv.vivre.mouvements.des-lignes-existent-dans-la-periode') : texteDuSite('libelle.mpv.vivre.mouvements.commencez-par-saisir-une-entree-ou'), tone: line?.status === 'late' ? 'warning' : 'info' };
+    return { title: texteDuSite('libelle.bpm.expenses.nombre-accord-nombre-ligne-lignes-dans', { nombre: r.totals.lineCount }), detail: line ? texteDuSite('libelle.mpv.vivre.mouvements.statut-libelle-montant-ouvrez-la', { statut: line.statusLabel, libelle: line.label, montant: cents(line.plannedCents) }) : r.totals.lineCount ? texteDuSite('libelle.bpm.expenses.aucune-echeance-ouverte-dans-la-selection') : r.totals.unfilteredCount ? texteDuSite('libelle.bpm.expenses.des-lignes-existent-dans-la-periode') : texteDuSite('libelle.bpm.expenses.commencez-par-saisir-une-entree-ou'), tone: line?.status === 'late' ? 'warning' : 'info' };
   });
   protected reviewNext() {
     const line = this.nextLine();
@@ -145,7 +145,7 @@ export class MpvMouvementsPage {
   }
 
   protected budgets = computed(() => this.reg.data()?.context.budgets ?? []);
-  protected readonly scopeLabel = computed(() => this.reg.data()?.context.scopeLabel ?? texteDuSite('libelle.mpv.vivre.mouvements.quotidien-et-projets-de-la-vie'));
+  protected readonly scopeLabel = computed(() => this.reg.data()?.context.scopeLabel ?? texteDuSite('libelle.bpm.expenses.quotidien-et-projets-de-la-vie-2'));
   protected byId = computed(() => new Map((this.reg.data()?.lines ?? []).map((l) => [l.id, l] as const)));
   protected expandedGroups = linkedSignal(() => {
     this.ctx.userId();
@@ -219,24 +219,24 @@ export class MpvMouvementsPage {
   /** Phrase du bandeau (source : « Vos charges, payées et à venir. »), selon le sens lu. */
   protected lead = computed(() => {
     const d = this.direction();
-    if (this.dateBasis() === 'realized') return texteDuSite('libelle.mpv.vivre.mouvements.vos-reglements-classes-selon-leur-date');
-    return d === 'income' ? texteDuSite('libelle.mpv.vivre.mouvements.vos-entrees-recues-et-a-venir') : d === 'all' ? texteDuSite('libelle.mpv.vivre.mouvements.vos-entrees-et-charges-reglees-et') : texteDuSite('libelle.mpv.vivre.mouvements.vos-charges-payees-et-a-venir');
+    if (this.dateBasis() === 'realized') return texteDuSite('libelle.bpm.expenses.vos-reglements-classes-selon-leur-date');
+    return d === 'income' ? texteDuSite('libelle.bpm.expenses.vos-entrees-recues-et-a-venir') : d === 'all' ? texteDuSite('libelle.bpm.expenses.vos-entrees-et-charges-reglees-et') : texteDuSite('libelle.bpm.expenses.vos-charges-payees-et-a-venir');
   });
   protected notes = computed(() => {
     const d = this.direction();
-    if (this.dateBasis() === 'realized') return { paid: texteDuSite('libelle.mpv.vivre.mouvements.montants-reellement-regles-dans-la-fenetre'), toPay: '', unrealized: '' };
-    if (d === 'income') return { paid: texteDuSite('libelle.mpv.vivre.mouvements.montants-recus-des-entrees-prevues-sur'), toPay: texteDuSite('libelle.mpv.vivre.mouvements.entrees-prevues-pas-encore-recues'), unrealized: texteDuSite('libelle.mpv.vivre.mouvements.entrees-restees-sans-reception-a-la') };
-    if (d === 'all') return { paid: texteDuSite('libelle.mpv.vivre.mouvements.reglements-des-echeances-prevues-sur-cette'), toPay: texteDuSite('libelle.mpv.vivre.mouvements.echeances-prevues-sans-reglement-enregistre'), unrealized: texteDuSite('libelle.mpv.vivre.mouvements.echeances-restees-sans-reglement-a-la') };
-    return { paid: texteDuSite('libelle.mpv.vivre.mouvements.reglements-des-charges-prevues-sur-cette'), toPay: texteDuSite('libelle.mpv.vivre.mouvements.charges-prevues-sans-paiement-enregistre'), unrealized: texteDuSite('libelle.mpv.vivre.mouvements.charges-restees-sans-paiement-a-la') };
+    if (this.dateBasis() === 'realized') return { paid: texteDuSite('libelle.bpm.expenses.montants-reellement-regles-dans-la-fenetre'), toPay: '', unrealized: '' };
+    if (d === 'income') return { paid: texteDuSite('libelle.bpm.expenses.montants-recus-des-entrees-prevues-sur'), toPay: texteDuSite('libelle.bpm.expenses.entrees-prevues-pas-encore-recues'), unrealized: texteDuSite('libelle.bpm.expenses.entrees-restees-sans-reception-a-la') };
+    if (d === 'all') return { paid: texteDuSite('libelle.bpm.expenses.reglements-des-echeances-prevues-sur-cette'), toPay: texteDuSite('libelle.bpm.expenses.echeances-prevues-sans-reglement-enregistre'), unrealized: texteDuSite('libelle.bpm.expenses.echeances-restees-sans-reglement-a-la') };
+    return { paid: texteDuSite('libelle.bpm.expenses.reglements-des-charges-prevues-sur-cette'), toPay: texteDuSite('libelle.bpm.expenses.charges-prevues-sans-paiement-enregistre'), unrealized: texteDuSite('libelle.bpm.expenses.charges-restees-sans-paiement-a-la') };
   });
   protected listTitle = computed(() => {
     const g = this.groupBy();
-    if (g === 'project') return texteDuSite('libelle.mpv.vivre.mouvements.par-projet');
-    if (g === 'nature') return texteDuSite('libelle.mpv.vivre.mouvements.par-nature-indispensables-courantes-et-projets');
+    if (g === 'project') return texteDuSite('libelle.bpm.expenses.par-projet');
+    if (g === 'nature') return texteDuSite('libelle.bpm.expenses.par-nature-indispensables-courantes-et-projets');
     if (g === 'famille') return GROUP_LABEL['famille'];
-    if (g === 'date') return this.dateBasis() === 'realized' ? texteDuSite('libelle.mpv.vivre.mouvements.par-date-de-reglement') : texteDuSite('libelle.mpv.vivre.mouvements.par-date-prevue');
+    if (g === 'date') return this.dateBasis() === 'realized' ? texteDuSite('libelle.bpm.expenses.par-date-de-reglement') : texteDuSite('libelle.bpm.expenses.par-date-prevue');
     const d = this.direction();
-    return d === 'income' ? texteDuSite('libelle.mpv.vivre.mouvements.entrees-par-poste') : d === 'all' ? texteDuSite('libelle.mpv.vivre.mouvements.echeances-par-poste') : texteDuSite('libelle.mpv.vivre.mouvements.depenses-par-poste');
+    return d === 'income' ? texteDuSite('libelle.bpm.expenses.entrees-par-poste') : d === 'all' ? texteDuSite('libelle.bpm.expenses.echeances-par-poste') : texteDuSite('libelle.bpm.expenses.depenses-par-poste');
   });
   /** Montant d'une échéance : réel une fois réglée, sinon prévu. */
   protected amountOf(l: RegisterLine) {
@@ -273,9 +273,9 @@ export class MpvMouvementsPage {
 
   protected emptyText = computed(() => {
     const r = this.reg.data();
-    if (r && r.totals.unfilteredCount > 0) return texteDuSite('libelle.mpv.vivre.mouvements.aucune-ligne-ne-correspond-aux-filtres', { nombre: r.totals.unfilteredCount });
-    if (this.dateBasis() === 'realized') return texteDuSite('libelle.mpv.vivre.mouvements.aucun-reglement-enregistre-a-une-date');
-    return this.direction() === 'income' ? texteDuSite('libelle.mpv.vivre.mouvements.aucune-entree-prevue-dans-cette-fenetre') : texteDuSite('libelle.mpv.vivre.mouvements.aucune-charge-prevue-dans-cette-fenetre');
+    if (r && r.totals.unfilteredCount > 0) return texteDuSite('libelle.bpm.expenses.aucune-ligne-ne-correspond-aux-filtres', { nombre: r.totals.unfilteredCount });
+    if (this.dateBasis() === 'realized') return texteDuSite('libelle.bpm.expenses.aucun-reglement-enregistre-a-une-date');
+    return this.direction() === 'income' ? texteDuSite('libelle.bpm.expenses.aucune-entree-prevue-dans-cette-fenetre') : texteDuSite('libelle.bpm.expenses.aucune-charge-prevue-dans-cette-fenetre');
   });
 
   // ---------- lien profond vers une ligne ----------

@@ -1,7 +1,8 @@
 import { InjectionToken } from '@angular/core';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 
 /** Adresse d'un écran métier dans l'application qui le présente. */
-export const BPM_PAGE_PATH = new InjectionToken<(path: string) => string>('BPM page path', {
+export const BPM_PAGE_PATH = new InjectionToken<(path: string) => string>(texteDuSite('libelle.bpm.bpm-page-path.bpm-page-path'), {
   providedIn: 'root',
   factory: () => path => path,
 });

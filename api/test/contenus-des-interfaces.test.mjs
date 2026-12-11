@@ -93,3 +93,12 @@ test('Mon projet de vie : aucun message écrit en dur dans le code de ses écran
   const trouves = ['pages', 'cadre'].flatMap((d) => messagesEnDur(app + d));
   assert.deepEqual(trouves, [], 'passer par texteDuSite(clé) : le texte va dans contenus/mon-projet-de-vie/textes-du-site.json');
 });
+
+test('BPM (écrans du standard) : aucun message écrit en dur dans son code (tout passe par une clé de texte)', async () => {
+  const { messagesEnDur } = await import('../../scripts/messages-en-dur.mjs');
+  const bpm = new URL('../../web/src/app/bpm/', import.meta.url).pathname;
+  // Hors affichage : nom de jeton d'injection Angular, règles du lexique des développeurs (docs/LORE-BPM.md).
+  const horsAffichage = /\/(projects\/project-page-host|ui\/bpm-page-path|ui\/lexicon)\.ts:/;
+  const trouves = messagesEnDur(bpm).filter((m) => !horsAffichage.test(String(m)));
+  assert.deepEqual(trouves, [], 'passer par texteDuSite(clé) : le texte va dans contenus/standard/textes-du-site.json');
+});

@@ -13,7 +13,7 @@ export const ETAPE_PREPARER: MpvEtape = {
   teinte: 'budget',
   icone: 'budget',
   pages: [
-    { slug: 'budget', label: 'libelle.mpv.preparer.budget', aide: 'libelle.mpv.preparer.budget.aide', source: 'projet-de-vie/budget-type',
+    { slug: 'budget', label: 'libelle.bpm.closing-boxes.budget-recurrent', aide: 'libelle.mpv.preparer.budget.aide', source: 'projet-de-vie/budget-type',
       ecran: () => import('../pages/preparer/mpv-budget.page').then(m => m.MpvBudgetPage) },
     { slug: 'plafonds', label: 'libelle.bpm.caps.plafonds', aide: 'libelle.mpv.preparer.plafonds.aide', source: 'plafonds',
       ecran: () => import('../pages/preparer/mpv-plafonds.page').then(m => m.MpvPlafondsPage) },

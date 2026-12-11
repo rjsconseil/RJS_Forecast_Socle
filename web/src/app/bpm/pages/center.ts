@@ -1,4 +1,5 @@
 import { BpmAmount } from '../ui/amount';
+import { texteDuSite, textesALaLecture } from '../../core/rjsf-texte/textes';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { BpmRouterLink } from '../ui/bpm-router-link';
@@ -12,14 +13,14 @@ import { BpmCapDialog } from '../ui/cap-dialog';
 import { TextePipe } from '../../core/textes';
 
 /** Page d'où l'on vient (`?from=`) : le lien du bandeau remonte vers elle, nommée comme dans le menu. */
-const ORIGINS: Record<string, { label: string; link: string }> = {
-  'tableau-de-bord': { label: 'Tableau de bord', link: '/tableau-de-bord' },
-  piloter: { label: 'Tableau de bord', link: '/tableau-de-bord' },
-  depenses: { label: 'Registre de flux', link: '/depenses/registre' },
-  entrees: { label: 'Registre de flux', link: '/tableau-de-bord/entrees' },
-  'projet-de-vie': { label: 'Gestion du projet de vie', link: '/projet-de-vie' },
+const ORIGINS: Record<string, { label: string; link: string }> = textesALaLecture({
+  'tableau-de-bord': { label: 'libelle.bpm.life-volets.tableau-de-bord', link: '/tableau-de-bord' },
+  piloter: { label: 'libelle.bpm.life-volets.tableau-de-bord', link: '/tableau-de-bord' },
+  depenses: { label: 'libelle.bpm.bpm.screens.registre-de-flux', link: '/depenses/registre' },
+  entrees: { label: 'libelle.bpm.bpm.screens.registre-de-flux', link: '/tableau-de-bord/entrees' },
+  'projet-de-vie': { label: 'libelle.bpm.center.gestion-du-projet-de-vie', link: '/projet-de-vie' },
   plafonds: { label: 'Plafonds', link: '/plafonds' },
-};
+});
 
 /**
  * Détail d'un centre de coûts (ou d'une source d'entrées), sur la page dédiée source
@@ -205,7 +206,7 @@ export class BpmCenterPage {
   /** Titre source « Le poste {name} » ; une source d'entrées garde son nom de source. */
   protected title = computed(() => {
     const c = this.read.data()?.center;
-    if (!c) return 'Détail du poste';
+    if (!c) return texteDuSite('libelle.bpm.bpm.screens.detail-du-poste');
     return c.direction === 'income' ? `La source ${c.label}` : `Le poste ${c.label}`;
   });
   protected settled = computed(() => [...(this.read.data()?.settledLines ?? [])].sort((a, b) => (a.realizedDate ?? '').localeCompare(b.realizedDate ?? '') || a.label.localeCompare(b.label)));
@@ -214,16 +215,16 @@ export class BpmCenterPage {
   /** Phrase du bandeau (source `lead-poste`) : le réglé et le nombre de montants réels. */
   protected lead = computed(() => {
     const c = this.read.data()?.center;
-    if (!c) return 'Lecture du relevé…';
-    return `${cents(c.paidCents)} ${this.isIncome() ? 'reçus' : 'payés'} sur la période en ${this.settled().length} montant(s).`;
+    if (!c) return texteDuSite('libelle.bpm.center.lecture-du-releve');
+    return texteDuSite(this.isIncome() ? 'libelle.bpm.center.recus-sur-la-periode' : 'libelle.bpm.center.payes-sur-la-periode', { montant: cents(c.paidCents), nombre: this.settled().length });
   });
   protected nextLine = computed(() => nextOpenLine(this.open()));
   protected pageFocus = computed<BpmPageFocus | null>(() => {
     const d = this.read.data();
     if (!d) return null;
-    if (d.cap?.over) return { title: `Plafond dépassé de ${cents(-(d.cap.marginCents ?? 0))}`, detail: 'Relisez les échéances de ce poste et ajustez le plafond si votre budget a changé.', tone: 'danger' };
+    if (d.cap?.over) return { title: texteDuSite('libelle.bpm.center.plafond-depasse-de', { montant: cents(-(d.cap.marginCents ?? 0)) }), detail: texteDuSite('libelle.bpm.center.relisez-les-echeances-de-ce-poste'), tone: 'danger' };
     const line = this.nextLine();
-    return { title: line ? `${this.open().length} échéance(s) à suivre sur ce poste` : 'Aucune échéance ouverte sur ce poste', detail: line ? `${line.label} · ${cents(line.plannedCents)} · ${line.statusLabel}.` : 'Ajoutez un flux dans ce poste ou ajustez son plafond.', tone: line?.status === 'late' ? 'danger' : line?.status === 'due' ? 'warning' : 'info' };
+    return { title: line ? texteDuSite('libelle.bpm.center.nombre-accord-nombre-echeance-echeances-a', { nombre: this.open().length }) : texteDuSite('libelle.bpm.center.aucune-echeance-ouverte-sur-ce-poste'), detail: line ? `${line.label} · ${cents(line.plannedCents)} · ${line.statusLabel}.` : texteDuSite('libelle.bpm.center.ajoutez-un-flux-dans-ce-poste'), tone: line?.status === 'late' ? 'danger' : line?.status === 'due' ? 'warning' : 'info' };
   });
   protected reviewNext() {
     const line = this.nextLine();
@@ -231,7 +232,7 @@ export class BpmCenterPage {
   }
 
   protected origin = computed(() => ORIGINS[this.ctx.q('from')()] ?? ORIGINS['tableau-de-bord']);
-  protected shareTitle = computed(() => (this.read.data()?.basis.kind === 'received' ? 'Part des entrées' : 'Part des dépenses'));
+  protected shareTitle = computed(() => (this.read.data()?.basis.kind === 'received' ? texteDuSite('libelle.bpm.center.part-des-entrees') : texteDuSite('libelle.bpm.center.part-des-depenses')));
   protected capRows = computed<CapRow[]>(() => {
     const c = this.read.data()?.center;
     return c ? [{ key: c.ref, label: c.label, paidCents: c.paidCents, remainingCents: c.remainingCents, capCents: c.capCents }] : [];
@@ -254,36 +255,36 @@ export class BpmCenterPage {
     const c = d.center;
     const income = this.isIncome();
     const tiles: MetricTile[] = [
-      { id: 'total', label: income ? 'Reçu' : 'Payé', value: cents(c.paidCents), amountCents: c.paidCents, symbol: income ? 'income' : 'expense', tone: income ? 'success' : 'danger', emphasis: true, note: 'Selon la date réelle de règlement dans la période.' },
-      { id: 'planned', label: income ? 'Encore attendu' : 'Encore prévu', value: cents(c.remainingCents), amountCents: c.remainingCents, symbol: income ? 'income' : 'expense', note: 'Échéances de la période non réglées.' },
-      { id: 'count', label: income ? 'Réceptions' : 'Paiements', value: String(this.settled().length), note: 'Règlements dont la date réelle appartient à la période.' },
+      { id: 'total', label: income ? 'Reçu' : 'Payé', value: cents(c.paidCents), amountCents: c.paidCents, symbol: income ? 'income' : 'expense', tone: income ? 'success' : 'danger', emphasis: true, note: texteDuSite('libelle.bpm.center.selon-la-date-reelle-de-reglement') },
+      { id: 'planned', label: income ? texteDuSite('libelle.bpm.center.encore-attendu') : texteDuSite('libelle.bpm.center.encore-prevu'), value: cents(c.remainingCents), amountCents: c.remainingCents, symbol: income ? 'income' : 'expense', note: texteDuSite('libelle.bpm.center.echeances-de-la-periode-non-reglees') },
+      { id: 'count', label: income ? 'Réceptions' : 'Paiements', value: String(this.settled().length), note: texteDuSite('libelle.bpm.center.reglements-dont-la-date-reelle-appartient') },
     ];
-    const basisText = income ? 'Part des entrées reçues' : d.basis.kind === 'received' ? 'Sur 100 € reçus dans la période' : 'Sur 100 € dépensés dans la période';
+    const basisText = income ? texteDuSite('libelle.bpm.center.part-des-entrees-recues') : d.basis.kind === 'received' ? texteDuSite('libelle.bpm.center.sur-100-recus-dans-la-periode') : texteDuSite('libelle.bpm.center.sur-100-depenses-dans-la-periode');
     tiles.push({
       id: 'share',
-      label: income ? 'Part des entrées' : this.shareTitle(),
-      value: c.sharePct === null ? 'Non calculable' : percentText(c.sharePct),
+      label: income ? texteDuSite('libelle.bpm.center.part-des-entrees') : this.shareTitle(),
+      value: c.sharePct === null ? texteDuSite('libelle.bpm.act-guidance.non-calculable') : percentText(c.sharePct),
       note:
         c.sharePct === null
-          ? 'Base nulle : aucune part n’est calculée.'
+          ? texteDuSite('libelle.bpm.center.base-nulle-aucune-part-nest-calculee')
           : `${basisText} (base ${cents(d.basis.baseCents)}). Les entrées servent de base lorsqu'elles sont positives et couvrent les dépenses ; sinon les dépenses.`,
     });
     if (!income) {
       const margin = c.marginCents;
       tiles.push({
         id: 'limit',
-        label: 'Plafond du poste',
-        value: c.capCents === null ? 'Aucun plafond' : cents(c.capCents),
+        label: texteDuSite('libelle.bpm.center.plafond-du-poste'),
+        value: c.capCents === null ? texteDuSite('libelle.bpm.center.aucun-plafond') : cents(c.capCents),
         amountCents: c.capCents,
         tone: margin !== null && margin < 0 ? 'danger' : null,
         note:
           c.capCents === null
-            ? 'Facultatif : « Fixer un plafond » dans les actions du poste.'
+            ? texteDuSite('libelle.bpm.center.facultatif-fixer-un-plafond-dans-les')
             : margin === null
-              ? 'Marge non calculable.'
+              ? texteDuSite('libelle.bpm.center.marge-non-calculable')
               : margin < 0
-                ? `Dépassé de ${cents(-margin)} avec le prévu (plafond − payé − encore prévu).`
-                : `Reste ${cents(margin)} avec le prévu (plafond − payé − encore prévu).`,
+                ? texteDuSite('libelle.bpm.center.depasse-de-montant-avec-le-prevu', { montant: cents(-margin) })
+                : texteDuSite('libelle.bpm.center.reste-montant-avec-le-prevu-plafond', { montant: cents(margin) }),
       });
     }
     return tiles;

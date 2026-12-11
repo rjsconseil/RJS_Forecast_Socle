@@ -1,4 +1,5 @@
 import { injectPageWorkspace } from '../plan/page-workspace';
+import { texteDuSite } from '../core/rjsf-texte/textes';
 import { BpmDrafts } from './ui/drafts';
 import { BPM_CORE_LINKS } from './ui/bpm-page-path';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
@@ -187,12 +188,12 @@ export class BpmSettings implements OnInit {
 
   protected result = computed<PageResult | null>(() => {
     const error = this.activeError();
-    if (error) return { message: error.message + ' Votre saisie est conservée.', tone: 'danger' };
-    if (this.saving()) return { message: 'Enregistrement en cours…', tone: 'info' };
+    if (error) return { message: error.message + texteDuSite('libelle.bpm.settings.votre-saisie-est-conservee'), tone: 'danger' };
+    if (this.saving()) return { message: texteDuSite('libelle.site.workspace-parts.enregistrement-en-cours'), tone: 'info' };
     if (this.activeCycleDirty() || this.activePatDirty() || this.activeCenterLabel()) return null;
     const saved = [
-      this.showCycle() && this.cycleSaved() ? 'Cycle enregistré.' : '',
-      this.showPatrimoine() && this.patSaved() ? 'Patrimoine enregistré.' : '',
+      this.showCycle() && this.cycleSaved() ? texteDuSite('libelle.bpm.settings.cycle-enregistre-2') : '',
+      this.showPatrimoine() && this.patSaved() ? texteDuSite('libelle.bpm.settings.patrimoine-enregistre-2') : '',
     ].filter(Boolean);
     return saved.length ? { message: saved.join(' '), tone: 'success' } : null;
   });
@@ -204,37 +205,37 @@ export class BpmSettings implements OnInit {
       Number(this.activeCycleDirty()) + Number(this.activePatDirty()) + Number(!!this.activeCenterLabel());
     if (error)
       return {
-        title: 'Un réglage demande votre attention',
-        detail: error.message + ' Votre saisie est conservée.',
+        title: texteDuSite('libelle.bpm.settings.un-reglage-demande-votre-attention'),
+        detail: error.message + texteDuSite('libelle.bpm.settings.votre-saisie-est-conservee'),
         tone: 'warning',
       };
     if (count)
       return {
         title: `${count} réglage(s) à enregistrer`,
-        detail: 'Les commandes ci-dessus enregistrent chaque partie séparément.',
+        detail: texteDuSite('libelle.bpm.settings.les-commandes-ci-dessus-enregistrent-chaque'),
         tone: 'warning',
       };
     if (this.workspace()?.key === 'settings-centers') return {
-      title: `${this.personalCenters().length} poste(s) personnel(s)`,
-      detail: 'Ajoutez un poste de charge ou une source de revenus, puis utilisez-le dans vos prochaines saisies.', tone: 'info',
+      title: texteDuSite('libelle.bpm.settings.nombre-accord-nombre-poste-postes-accord', { nombre: this.personalCenters().length }),
+      detail: texteDuSite('libelle.bpm.settings.ajoutez-un-poste-de-charge-ou'), tone: 'info',
     };
     if (this.showCycle() && d.cycle?.state !== 'active')
       return {
-        title: 'Configurez votre cycle budgétaire',
-        detail: 'Choisissez le jour d’ancrage et la date de début pour démarrer vos périodes.',
+        title: texteDuSite('libelle.bpm.settings.configurez-votre-cycle-budgetaire'),
+        detail: texteDuSite('libelle.bpm.settings.choisissez-le-jour-dancrage-et-la'),
         tone: 'info',
       };
     if (this.showPatrimoine() && d.patrimoine.openingStock === null)
       return {
-        title: 'Le stock d’ouverture reste à renseigner',
-        detail: 'Indiquez votre point de départ pour obtenir les estimations du patrimoine.',
+        title: texteDuSite('libelle.bpm.settings.le-stock-douverture-reste-a-renseigner'),
+        detail: texteDuSite('libelle.bpm.settings.indiquez-votre-point-de-depart-pour'),
         tone: 'info',
       };
     return {
-      title: 'Réglages enregistrés',
-      detail: this.workspace()?.key === 'settings-wealth' ? 'Le stock d’ouverture et l’objectif servent de repères pour votre patrimoine.' : this.closures().length
-        ? `${this.closures().length} période(s) close(s) : le début du cycle est figé.`
-        : 'Vous pouvez ajuster le cycle, le patrimoine et vos postes personnels.',
+      title: texteDuSite('libelle.bpm.settings.reglages-enregistres'),
+      detail: this.workspace()?.key === 'settings-wealth' ? texteDuSite('libelle.bpm.settings.le-stock-douverture-et-lobjectif-servent') : this.closures().length
+        ? texteDuSite('libelle.bpm.settings.nombre-accord-nombre-periode-periodes-accord', { nombre: this.closures().length })
+        : texteDuSite('libelle.bpm.settings.vous-pouvez-ajuster-le-cycle-le'),
       tone: 'success',
     };
   });
@@ -308,9 +309,9 @@ export class BpmSettings implements OnInit {
   }
 
   protected cycleMessage(e: ApiError) {
-    if (e.body.code === 'FORBIDDEN_BY_RULE') return `Modification refusée : ${e.message}`;
+    if (e.body.code === 'FORBIDDEN_BY_RULE') return texteDuSite('libelle.bpm.settings.modification-refusee-message', { message: e.message });
     if (e.isConflict)
-      return 'Le cycle a été modifié entre-temps. Relisez la version actuelle avant de réessayer.';
+      return texteDuSite('libelle.bpm.settings.le-cycle-a-ete-modifie-entre');
     return e.message;
   }
 
@@ -336,7 +337,7 @@ export class BpmSettings implements OnInit {
     const raw = this.cAnchor().trim();
     const anchorDay = Number(raw);
     if (!raw || !Number.isInteger(anchorDay) || anchorDay < 1 || anchorDay > 28)
-      return this.invalid('cycle', "Le jour d'ancrage est un entier de 1 à 28.", 'anchorDay');
+      return this.invalid('cycle', texteDuSite('libelle.bpm.settings.le-jour-ancrage-est-un-entier'), 'anchorDay');
     this.cycleSaving.set(true);
     this.cycleError.set(null);
     try {
@@ -378,11 +379,11 @@ export class BpmSettings implements OnInit {
     if (stock === 'invalid')
       return this.invalid(
         'pat',
-        "Stock d'ouverture : un montant en euros (ex. -1 250,50), ou vide s'il est inconnu.",
+        texteDuSite('libelle.bpm.settings.stock-ouverture-un-montant-en-euros'),
         'openingStock',
       );
     if (objective === 'invalid' || (objective !== null && objective < 0))
-      return this.invalid('pat', 'Objectif : un montant positif en euros, ou vide.', 'objective');
+      return this.invalid('pat', texteDuSite('libelle.bpm.settings.objectif-un-montant-positif-en-euros'), 'objective');
     this.patSaving.set(true);
     this.patError.set(null);
     try {
@@ -429,7 +430,7 @@ export class BpmSettings implements OnInit {
   async addCenter() {
     if (this.saving()) return;
     const label = this.ccLabel().trim();
-    if (!label) return this.invalid('cc', 'Indiquez le nom du centre.', 'label');
+    if (!label) return this.invalid('cc', texteDuSite('libelle.bpm.settings.indiquez-le-nom-du-centre'), 'label');
     this.ccSaving.set(true);
     this.ccError.set(null);
     try {

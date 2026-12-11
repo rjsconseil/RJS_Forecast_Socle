@@ -1,4 +1,5 @@
 import { BpmAmount } from '../ui/amount';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { Component, computed, input } from '@angular/core';
 import { CentsPipe, percentText, ShortDatePipe, SignedCentsPipe } from '../../core/format';
 import { BpmLifeManagement, LifeCycle } from '../data/bpm-life.models';
@@ -8,11 +9,11 @@ import { TextePipe } from '../../core/textes';
 export function cycleReadingText(reading: LifeCycle['reading']) {
   switch (reading) {
     case 'closed':
-      return { status: 'Période clôturée · consultation', compact: 'Clôturée', net: 'Solde réalisé', expected: 'Résultat clôturé', expectedNote: 'Capitalisé dans le patrimoine' };
+      return { status: texteDuSite('libelle.bpm.life-cycle-summary.periode-cloturee-consultation'), compact: 'Clôturée', net: texteDuSite('libelle.bpm.life-cycle-summary.solde-realise'), expected: texteDuSite('libelle.bpm.life-cycle-summary.resultat-cloture'), expectedNote: texteDuSite('libelle.bpm.life-cycle-summary.capitalise-dans-le-patrimoine') };
     case 'ended':
-      return { status: 'Période terminée · à clôturer', compact: 'À clôturer', net: 'Solde réalisé', expected: 'Solde prévu à la clôture', expectedNote: 'Résultat à capitaliser' };
+      return { status: texteDuSite('libelle.bpm.life-cycle-summary.periode-terminee-a-cloturer'), compact: 'À clôturer', net: texteDuSite('libelle.bpm.life-cycle-summary.solde-realise'), expected: texteDuSite('libelle.bpm.life-cycle-summary.solde-prevu-a-la-cloture'), expectedNote: 'Résultat à capitaliser' };
     default:
-      return { status: 'Période actuelle', compact: 'Actuelle', net: 'Solde à ce jour', expected: 'Solde prévu à la clôture', expectedNote: 'Si tout le prévu se réalise' };
+      return { status: texteDuSite('libelle.bpm.life-cycle-summary.periode-actuelle'), compact: 'Actuelle', net: 'Solde à ce jour', expected: texteDuSite('libelle.bpm.life-cycle-summary.solde-prevu-a-la-cloture'), expectedNote: texteDuSite('libelle.bpm.life-cycle-summary.si-tout-le-prevu-se-realise') };
   }
 }
 

@@ -178,3 +178,27 @@ export class TextesDuSiteService {
     }
   }
 }
+
+/**
+ * Une table déclarée au chargement du module (libellés, repères…) garde des clés du contenu ;
+ * chaque lecture d'une clé `libelle.*` rend le texte en vigueur (réglages, interface ouverte).
+ * Les autres valeurs (chemins, nombres, fonctions) restent telles quelles.
+ */
+const CLE_DE_TEXTE = /^libelle\.[a-z0-9.-]+$/;
+export function textesALaLecture<T>(table: T): T {
+  if (Array.isArray(table)) {
+    const lue: unknown[] = [];
+    table.forEach((valeur, i) => {
+      if (typeof valeur === 'string' && CLE_DE_TEXTE.test(valeur)) Object.defineProperty(lue, i, { get: () => texteDuSite(valeur), enumerable: true });
+      else lue[i] = textesALaLecture(valeur);
+    });
+    return lue as T;
+  }
+  if (!table || typeof table !== 'object' || Object.getPrototypeOf(table) !== Object.prototype) return table;
+  const lue = {} as Record<string, unknown>;
+  for (const [nom, valeur] of Object.entries(table as Record<string, unknown>)) {
+    if (typeof valeur === 'string' && CLE_DE_TEXTE.test(valeur)) Object.defineProperty(lue, nom, { get: () => texteDuSite(valeur), enumerable: true });
+    else lue[nom] = textesALaLecture(valeur);
+  }
+  return lue as T;
+}

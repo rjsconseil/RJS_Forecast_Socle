@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { CapAlert, CapBrief, CapLevel, CapLevelThresholds, CapMeasure, RegisterCaps } from '../data/bpm-caps.models';
 import { cents } from '../../core/format';
 
@@ -20,23 +21,23 @@ export function capLevel(m: Pick<CapMeasure, 'capCents' | 'engagedCents'>, level
 /** Légende des cinq niveaux, dans l'ordre, avec les seuils lus. */
 export function capLevelLegend(levels: CapLevelThresholds): { level: Exclude<CapLevel, 'none'>; label: string }[] {
   return [
-    { level: 'low', label: `Moins de ${levels.mid} %` },
+    { level: 'low', label: texteDuSite('libelle.bpm.caps.moins-de-valeur', { valeur: levels.mid }) },
     { level: 'mid', label: `${levels.mid} à ${levels.high} %` },
     { level: 'high', label: `${levels.high} à ${levels.near} %` },
     { level: 'near', label: `${levels.near} à 100 %` },
-    { level: 'over', label: 'Au-delà de 100 %' },
+    { level: 'over', label: texteDuSite('libelle.bpm.caps.au-dela-de-100') },
   ];
 }
 
 /** Une alerte en une phrase : la dépense n'est jamais bloquée. */
 export function capAlertText(a: CapAlert): string {
-  return `poste « ${a.label} » : ${cents(a.engagedCents)} engagés pour un plafond de ${cents(a.capCents)} (+${cents(a.overCents)})`;
+  return texteDuSite('libelle.bpm.caps.poste-libelle-montant-engages-pour-un', { libelle: a.label, montant: cents(a.engagedCents), montantB: cents(a.capCents), montantC: cents(a.overCents) });
 }
 
 /** Message après enregistrement : l'action réussie, suivie des plafonds dépassés s'il y en a. */
 export function withCapAlerts(message: string, alerts: CapAlert[] | undefined | null): string {
   if (!alerts?.length) return message;
-  return `${message} Attention, plafond dépassé — ${alerts.map(capAlertText).join(' ; ')}. La dépense est bien enregistrée.`;
+  return texteDuSite('libelle.bpm.caps.attention-plafond-depasse-depense-enregistree', { message, alertes: alerts.map(capAlertText).join(' ; ') });
 }
 
 /** Montant saisi en euros (« 120,50 ») vers euros numériques ; vide = sans plafond ; invalide = undefined. */
@@ -71,9 +72,9 @@ export function capEuroText(capCents: number | null | undefined): string {
 
 /** Lecture d'un plafond en une ligne : marge restante, ou dépassement (jamais bloquant). */
 export function capGaugeText(m: CapBrief): string {
-  if (m.capCents === null) return 'Sans plafond';
+  if (m.capCents === null) return texteDuSite('libelle.bpm.cap-dialog.sans-plafond-2');
   const margin = m.marginCents ?? m.capCents - m.engagedCents;
-  return m.over ? `Dépassé de ${cents(-margin)} · plafond ${cents(m.capCents)}` : `Reste ${cents(margin)} sur ${cents(m.capCents)}`;
+  return m.over ? texteDuSite('libelle.bpm.caps.depasse-de-montant-plafond-montant2', { montant: cents(-margin), montantB: cents(m.capCents) }) : `Reste ${cents(margin)} sur ${cents(m.capCents)}`;
 }
 
 /**

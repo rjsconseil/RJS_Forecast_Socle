@@ -1,4 +1,5 @@
 import { BpmAmount } from './amount';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { BpmRouterLink } from './bpm-router-link';
@@ -61,7 +62,7 @@ export class BpmProjectFlowsPanel {
   private readonly api = inject(BpmApi);
   private readonly router = inject(Router);
   protected readonly report = bpmLoader(() => ({ source: this.source(), period: this.period(), projectId: this.projectId() }), q => this.api.projectFlows(q));
-  protected readonly title = computed(() => this.source() === 'cycle' ? 'Ce que les projets imputent à ce cycle' : this.source() === 'patrimoine' ? 'Ce que les projets prélèvent et apportent' : 'Où passent les dépenses et les gains du projet');
+  protected readonly title = computed(() => this.source() === 'cycle' ? texteDuSite('libelle.bpm.project-flows.ce-que-les-projets-imputent-a') : this.source() === 'patrimoine' ? texteDuSite('libelle.bpm.project-flows.ce-que-les-projets-prelevent-et') : texteDuSite('libelle.bpm.project-flows.ou-passent-les-depenses-et-les'));
   protected readonly selectedProject = signal('');
   protected readonly lineId = signal<string | null>(null);
   protected readonly visibleProjects = computed(() => this.report.data()?.projects.filter(p => !this.selectedProject() || p.id === this.selectedProject()) ?? []);

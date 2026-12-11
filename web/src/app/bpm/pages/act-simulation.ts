@@ -1,4 +1,5 @@
 import { BpmAmount } from '../ui/amount';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmApi } from '../data/bpm-api.service';
@@ -129,7 +130,7 @@ export class BpmActSimulation {
     const v = this.draft().trim();
     if (!v) return null;
     const a = parseAmount(v);
-    return typeof a === 'number' ? null : 'Montant attendu (ex. 100 ou 75,50).';
+    return typeof a === 'number' ? null : texteDuSite('libelle.bpm.act-simulation.montant-attendu-ex-100-ou-75');
   });
   protected extraEuros = computed(() => {
     const a = parseAmount(this.effort());
@@ -152,7 +153,7 @@ export class BpmActSimulation {
     const p = this.sim.data();
     if (!p) return [];
     const out: ChartSeries[] = [{ key: 'sim', label: 'Avec l’effort (nominal)', color: 'var(--s-patrimoine)', values: p.rows.map((r) => r.nominalCents), kind: 'line' }];
-    if (p.baseline) out.push({ key: 'base', label: 'Scénario de base (nominal)', color: 'var(--s-nominal)', values: p.baseline.rows.map((r) => r.nominalCents), kind: 'line', dashed: true });
+    if (p.baseline) out.push({ key: 'base', label: texteDuSite('libelle.bpm.act-simulation.scenario-de-base-nominal'), color: 'var(--s-nominal)', values: p.baseline.rows.map((r) => r.nominalCents), kind: 'line', dashed: true });
     return out;
   });
   protected pct = percentText;

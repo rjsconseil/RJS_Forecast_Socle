@@ -175,10 +175,10 @@ export const MPV_APPLICATION: ApplicationDeclaration = {
     ...MPV_ECRANS.map(e => screen(e.slug, e.source, e.ecran, e.donnees)),
     ...MPV_FICHES.map(f => screen(f.slug, f.source, f.ecran, f.donnees)),
   ],
-  templates: [[mpvUrl('projets/:id'), t('libelle.mpv.projets.fiche-du-projet')], [mpvUrl('plafonds/:poste'), t('libelle.mpv.preparer.detail-du-poste')]],
+  templates: [[mpvUrl('projets/:id'), t('libelle.bpm.bpm.screens.fiche-du-projet')], [mpvUrl('plafonds/:poste'), t('libelle.mpv.preparer.detail-du-poste')]],
   objects: [{
     kind: 'project', home: mpvUrl('projets'),
-    pattern: /^\/mon-projet-de-vie\/projets\/([^/?#]+)(?:\/|$)/, fallback: t('libelle.mpv.projets.fiche-du-projet'),
+    pattern: /^\/mon-projet-de-vie\/projets\/([^/?#]+)(?:\/|$)/, fallback: t('libelle.bpm.bpm.screens.fiche-du-projet'),
   }],
   workspaces,
   // Un fait, une section propriétaire : la page de l'interface qui gère chaque nature d'objet (lue quand une page
