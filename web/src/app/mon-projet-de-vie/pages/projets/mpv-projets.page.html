@@ -1,0 +1,260 @@
+    <div class="page page-wide landing-page section-home bpm-projects">
+      <rjs-page-banner
+        class="life-projects-banner"
+        [title]="workspace()?.title ?? ('libelle.mpv.projets.projets-par-statut' | texte)"
+        [lead]="'libelle.bpm.projects.choisissez-ce-qui-doit-avancer-preparez' | texte"
+        [focus]="pageFocus()"
+        [scope]="toolbarScope()"
+        [result]="toolbarResult()"
+        [toolsLabel]="'libelle.bpm.projects.organiser-les-projets-de-la-vie' | texte"
+      >
+        <div primary>
+          @if (data(); as d) {
+            @if (d.life.pendingRequests.length || d.life.billable.length) {
+              <button type="button" class="btn btn-primary" (click)="cycleOpen.set(true)">{{ 'libelle.bpm.projects.ouvrir-les-autorisations-et-le-cycle' | texte }}</button>
+            } @else if (d.life.taskRequests.length) {
+              <a class="btn btn-primary" routerLink="/projet-de-vie/financement" fragment="project-decisions-title">{{ 'libelle.bpm.projects.accorder-ou-refuser' | texte }} {{ 'libelle.bpm.projects.demande-s' | texte: { nombre: d.life.taskRequests.length } }}</a>
+            } @else if (unfundedCount()) {
+              <a class="btn btn-primary" routerLink="/projet-de-vie/financement">{{ 'libelle.bpm.projects.attribuer' | texte }} {{ 'libelle.bpm.projects.enveloppe-s' | texte: { nombre: unfundedCount() } }}</a>
+            } @else {
+              <button type="button" class="btn btn-primary" (click)="projectEditor.set('new')">{{ 'libelle.bpm.projects.creer-un-projet-de-la-vie' | texte }}</button>
+            }
+          } @else { <button type="button" class="btn btn-primary" disabled>{{ 'libelle.bpm.projects.chargement-des-projets' | texte }}</button> }
+        </div>
+        <div actions>
+          @if (hasPriorityAction()) {
+            <button type="button" class="btn btn-secondary life-create" (click)="projectEditor.set('new')">{{ 'libelle.bpm.projects.creer-un-projet-de-la-vie' | texte }}</button>
+          }
+          @if (data(); as d) {
+            @if (!d.life.pendingRequests.length && !d.life.billable.length) {
+              <button type="button" class="btn btn-secondary" (click)="cycleOpen.set(true)">{{ 'libelle.bpm.projects.autorisations-et-cycle' | texte }}</button>
+            }
+          }
+          @if (filter() !== 'all' && visible().length === 1) {
+            <a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', visible()[0].project.id]">{{ 'libelle.bpm.projects.ouvrir-le-projet' | texte }}</a>
+          }
+        </div>
+        <div tools class="life-banner-tools">
+          <form class="life-budget-project" (submit)="$event.preventDefault(); adopt()">
+            <label>
+              {{ 'libelle.bpm.projects.projet-a-budgeter' | texte }}
+              <select
+                [value]="candidate()"
+                [disabled]="busy() || !data()?.candidates?.length"
+                (change)="candidate.set($any($event.target).value)"
+              >
+                <option value="">
+                  {{ (loading() ? 'libelle.mpv.projets.chargement' : data()?.candidates?.length ? 'libelle.mpv.projets.choisir-un-projet' : 'libelle.mpv.projets.aucun-projet-a-budgeter') | texte }}
+                </option>
+                @for (c of data()?.candidates ?? []; track c.projectId) {
+                  <option [value]="c.projectId">
+                    {{ 'libelle.mpv.projets.projet-et-taches' | texte: { titre: c.title, nombre: c.taskCount } }}
+                  </option>
+                }
+              </select>
+            </label>
+            <button type="submit" class="btn btn-secondary" [disabled]="busy() || !candidate()">
+              {{ 'libelle.bpm.projects.attribuer-une-enveloppe' | texte }}
+            </button>
+          </form>
+        </div>
+      </rjs-page-banner>
+      <bpm-compass />
+
+      <bpm-project-overview-summary [data]="data()" />
+
+      @if (cycleOpen()) {
+        <bpm-modal
+          [open]="cycleOpen()"
+          [headed]="true"
+          [title]="'libelle.bpm.projects.autorisations-et-fin-de-cycle' | texte"
+          [busy]="busy()"
+          (closed)="cycleOpen.set(false)"
+        >
+          @if (data(); as d) {
+            <p>
+              {{ 'libelle.bpm.projects.les-autorisations-ajustent-les-moyens-de' | texte }}
+            </p>
+            <p>
+              {{ 'libelle.bpm.projects.depassements-autorises' | texte }} <strong [bpmAmount]="d.life.approvedOverrunCents" bpmTone="warning">{{ d.life.approvedOverrunCents | cents }}</strong>
+            </p>
+            @if (notice(); as n) {
+              <p
+                class="bpm-feedback"
+                [class.is-error]="n.error"
+                [attr.role]="n.error ? 'alert' : 'status'"
+              >
+                {{ n.text }}
+              </p>
+            }
+            @for (o of d.life.pendingRequests; track o.id) {
+              <bpm-overrun-request [overrun]="o" [busy]="busy()" (decide)="decide(o, $event)" />
+            }
+            @if (!d.life.pendingRequests.length) { <p>{{ 'libelle.bpm.projects.aucune-autorisation-en-attente' | texte }}</p> }
+          }
+          <div class="bpm-actions">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              [disabled]="busy()"
+              (click)="cycleOpen.set(false)"
+            >
+              {{ 'libelle.commun.fermer' | texte }}
+            </button>
+          </div>
+        </bpm-modal>
+      }
+
+      <div class="section-home-board">
+        @if (notice(); as n) {
+          <p
+            class="bpm-feedback"
+            [class.is-error]="n.error"
+            [attr.role]="n.error ? 'alert' : 'status'"
+          >
+            {{ n.text }}
+          </p>
+        }
+        @if (error()) {
+          <div class="empty-state" role="alert">
+            <h2>{{ 'libelle.bpm.projects.projets-indisponibles' | texte }}</h2>
+            <p>{{ error() }}</p>
+            <button class="btn btn-secondary" type="button" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
+          </div>
+        } @else if (loading()) {
+          <div class="empty-state" role="status"><h2>{{ 'libelle.bpm.projects.chargement-des-projets' | texte }}</h2></div>
+        } @else {
+          @if (search().trim()) {
+            <p class="board-result-count" role="status">
+              {{ 'libelle.mpv.projets.resultats-de-recherche' | texte: { nombre: visible().length, recherche: search().trim() } }}
+            </p>
+          }
+          @if (!workspace() || workspace()?.key === 'life-projects') {<h2 id="projects-status-title">{{ 'libelle.bpm.projects.projets-par-statut' | texte }}</h2>}
+          @if (workspace()?.key === 'projects-review') {
+            <section class="bpm-section" [attr.aria-label]="'libelle.bpm.projects.revue-des-projets' | texte">
+              <header><h2 id="projects-review-title">{{ 'libelle.bpm.projects.prochaine-etape-par-projet' | texte }}</h2><span>{{ 'libelle.commun.projet-s' | texte: { nombre: reviewProjects().length } }}</span></header>
+              <div class="bpm-table-wrap"><table class="bpm-table"><thead><tr><th scope="col">{{ 'libelle.commun.projet' | texte }}</th><th scope="col">{{ 'libelle.bpm.projects.travail' | texte }}</th><th scope="col">{{ 'libelle.commun.enveloppe' | texte }}</th><th scope="col">{{ 'libelle.bpm.projects.reste-a-consommer' | texte }}</th><th scope="col">{{ 'libelle.bpm.projects.suite-utile' | texte }}</th></tr></thead><tbody>
+                @for (p of reviewProjects(); track p.project.id) {
+                  <tr><td><a [routerLink]="['/app/gestion-projet', p.project.id]">{{ p.project.title }}</a><br /><small>{{ (p.project.dueDate ? 'libelle.mpv.projets.echeance-le' : 'libelle.mpv.projets.echeance-a-definir') | texte: { date: p.project.dueDate ? date(p.project.dueDate) : '' } }}</small></td>
+                  <td>{{ 'libelle.mpv.projets.taches-faites' | texte: { faites: p.view.doneCount, nombre: p.view.time.taskCount } }}<br /><small>{{ p.view.statusLabel }}</small></td>
+                  <td [bpmAmount]="p.budget?.allocationCents" bpmTone="info">{{ p.budget?.allocationCents | cents }}</td><td [bpmAmount]="p.budget?.remainingCents">{{ p.budget?.remainingCents | cents }}</td>
+                  <td><a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', p.project.id, reviewStep(p).page]" queryParamsHandling="preserve">{{ reviewStep(p).label }}</a></td></tr>
+                } @empty { <tr><td colspan="5">{{ 'libelle.bpm.projects.aucun-projet-de-la-vie-dans-cette-select' | texte }}</td></tr> }
+              </tbody></table></div>
+            </section>
+          } @else {
+          <section class="board" [attr.aria-label]="'libelle.bpm.projects.tableau-des-projets-de-la-vie' | texte">
+            @for (col of columns; track col.id) {
+              <div class="board-column" [attr.data-column]="col.id">
+                <div class="board-column-head">
+                  <div>
+                    <span class="status-dot" [attr.data-status]="col.id"></span>
+                    <h3 class="status-heading">{{ col.label }}</h3>
+                  </div>
+                  @if (col.id !== 'done') {
+                    <span class="count-badge">{{ byColumn()[col.id].length }}</span>
+                  }
+                </div>
+                <div class="board-column-content">
+                  @for (p of byColumn()[col.id]; track p.project.id) {
+                    @let done = p.view.column === 'done';
+                    <article
+                      class="card task-card"
+                      [attr.data-urgency]="urgency(p.project.dueDate, done)"
+                      [attr.data-budget-state]="p.budget?.state ?? null"
+                    >
+                      <h4>
+                        <a
+                          class="task-title-link"
+                          [routerLink]="['/app/gestion-projet', p.project.id]"
+                          [attr.title]="p.project.title"
+                          >{{ p.project.title }}</a
+                        >
+                      </h4>
+                      <p class="task-card-description" [attr.title]="p.project.description || null">
+                        {{ p.project.description }}
+                      </p>
+                      @if (p.budget) {
+                        <bpm-budget-meter [budget]="p.budget" [compact]="true" [showState]="true" [editable]="!p.budget.abandoned" (envelope)="envelopeFor.set(p.budget)" />
+                      } @else if (data(); as d) {
+                        <div class="bpm-task-budget">
+                          <span
+                            >{{ 'libelle.bpm.projects.budget-du-projet-de-vie' | texte }}
+                            <strong [bpmAmount]="d.life.allocatedCents" bpmTone="info">{{ d.life.allocatedCents | cents }}</strong> {{ 'libelle.bpm.projects.attribues-aux-projets' | texte }}</span
+                          >
+                        </div>
+                      }
+                      <div class="task-card-meta">
+                        <span>{{ 'libelle.mpv.projets.priorite' | texte: { priorite: priority[p.project.priority].toLowerCase() } }}</span
+                        ><span
+                          class="due-date"
+                          [attr.data-urgency]="urgency(p.project.dueDate, done)"
+                          [attr.title]="dueTitle(p.project.dueDate, done)"
+                          >{{ p.project.dueDate ? date(p.project.dueDate) : ('libelle.mpv.projets.sans-echeance' | texte) }}</span
+                        ><span [attr.title]="progressTitle(p)">{{ progressLabel(p) }}</span>
+                        @if (p.role === 'life') {
+                          <span
+                            class="task-card-badge"
+                            [title]="'libelle.bpm.projects.racine-du-budget-projet-de-vie-et-du-pat' | texte"
+                            >{{ 'libelle.bpm.projects.projet-de-vie' | texte }}</span
+                          >
+                        }
+                      </div>
+                      <div class="pc-card-action">
+                        @if (p.role === 'life') {<a class="btn btn-primary small" routerLink="/projet-de-vie">{{ 'libelle.bpm.projects.ouvrir-le-projet-de-vie' | texte }}</a>}
+                        @else {
+                          <a class="btn btn-primary small" [routerLink]="['/app/gestion-projet', p.project.id, reviewStep(p).page]">{{ reviewStep(p).label }} →</a>
+                          @if (!p.budget?.abandoned) {<button class="btn btn-secondary small" type="button" (click)="openTask(p.project.id)" [attr.aria-label]="'libelle.mpv.projets.creer-une-tache-pour' | texte: { titre: p.project.title }">{{ 'libelle.bpm.projects.tache' | texte }}</button>}
+                        }
+                      </div>
+                      <p class="project-task-links">
+                        <a class="project-task-link" [routerLink]="['/app/gestion-projet', p.project.id, 'taches']" [attr.aria-label]="'libelle.mpv.projets.ouvrir-les-taches-du-projet' | texte: { titre: p.project.title }">
+                          <span aria-hidden="true">☑</span> {{ 'libelle.bpm.projects.ouvrir-ses' | texte }} {{ 'libelle.commun.tache-s' | texte: { nombre: p.view.time.taskCount } }}
+                        </a>
+                        <button type="button" class="project-task-link" (click)="projectEditor.set(p.project.id)" [attr.aria-label]="'libelle.mpv.projets.modifier-le-projet' | texte: { titre: p.project.title }">{{ 'libelle.commun.modifier' | texte }}</button>
+                      </p>
+                      <p class="status-change">
+                        {{ 'libelle.commun.statut' | texte }}
+                        <span
+                          class="status-value"
+                          [attr.data-status]="p.view.status"
+                          [attr.title]="p.view.explanation"
+                          ><span class="status-dot" [attr.data-status]="p.view.status"></span
+                          >{{ p.view.statusLabel }}</span
+                        >
+                      </p>
+                    </article>
+                  } @empty {
+                    <div class="board-empty">{{ 'libelle.bpm.projects.aucun-projet-ici' | texte }}</div>
+                  }
+                </div>
+              </div>
+            }
+          </section>
+          }
+        }
+        <nav class="board-nav" [attr.aria-label]="'libelle.commun.changer-de-section' | texte">
+          <a routerLink="/app/taches" class="text-link"
+            >{{ 'libelle.bpm.projects.taches-par-statut' | texte }} <span aria-hidden="true">↗</span></a
+          >
+          <a routerLink="/projet-de-vie/financement" class="text-link"
+            >{{ 'libelle.bpm.projects.financer-et-decider' | texte }} <span aria-hidden="true">↗</span></a
+          >
+          @if (coreLinks) {
+          <a routerLink="/projects" class="text-link"
+            >{{ 'libelle.bpm.projects.projets-du-noyau' | texte }} <span aria-hidden="true">↗</span></a
+          >
+          }
+        </nav>
+      </div>
+    </div>
+    @if (taskEditor() === 'new') {
+      <bpm-task-editor [projects]="taskProjectOptions()" [defaultProjectId]="taskProjectId()" (closed)="taskEditor.set('')" (saved)="taskSaved($event)" />
+    }
+    @if (projectEditor() && (projectEditor() === 'new' || editingProject())) {
+      <bpm-project-editor [project]="editingProject()" [budget]="editingBudget()" (closed)="projectEditor.set('')" (saved)="projectSaved($event)" />
+    }
+
+@if (envelopeFor(); as eb) {
+  <bpm-envelope-dialog [budget]="eb" (closed)="envelopeFor.set(null)" (saved)="envelopeSaved($event)" />
+}
