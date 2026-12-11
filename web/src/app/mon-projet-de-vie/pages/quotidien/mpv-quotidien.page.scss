@@ -1,0 +1,52 @@
+// Mon quotidien : la grille de la page principale et la liste des étapes du parcours. Le reste (cartes, cycle, règlements)
+// vient de la couche de présentation d'Astra (astra/styles), appliquée par l'attribut data-presentation de la coquille.
+.mpv-hub {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.42fr);
+  grid-template-areas: 'ou parcours' 'chiffres parcours' 'dues dues';
+  gap: var(--astra-gap);
+}
+.mpv-ou { grid-area: ou; }
+.mpv-parcours-etapes { grid-area: parcours; }
+.mpv-chiffres { grid-area: chiffres; }
+.astra-dues { grid-area: dues; }
+
+.mpv-kicker { font: 680 11px/1.3 var(--font-sans); letter-spacing: .09em; text-transform: uppercase; opacity: .8; }
+.mpv-id { margin-left: 6px; font-size: 11px; font-weight: 600; opacity: .85; }
+.mpv-dates { margin: 2px 0 10px; font-size: 12px; opacity: .85; }
+.mpv-ou h3 { margin-top: 6px; font: 600 12px/1.3 var(--font-sans); opacity: .85; }
+
+.mpv-etapes {
+  display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none;
+  a {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+    padding: 10px 12px; border: 1px solid var(--bpm-line); border-radius: 10px; color: inherit; text-decoration: none;
+    transition: border-color .15s, background .15s;
+  }
+  a:hover { border-color: var(--astra-keyline); background: var(--astra-wash); }
+  .is-next a { border-color: var(--astra-iris); background: var(--astra-wash); box-shadow: inset 3px 0 0 var(--astra-iris); }
+  strong { display: block; font-size: 14px; font-weight: 640; }
+  small { display: block; margin-top: 2px; color: var(--bpm-muted); font-size: 12px; line-height: 1.45; }
+}
+.mpv-etape-icone {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px;
+  color: var(--astra-link); background: var(--astra-wash); font-size: 16px;
+}
+.mpv-etat {
+  border-radius: 5px; padding: 2px 7px; font-size: 11px; font-weight: 600; white-space: nowrap;
+  color: var(--status-success); background: var(--status-success-surface);
+  &[data-etat='a-faire'] { color: var(--status-warning); background: var(--status-warning-surface); }
+  &[data-etat='a-surveiller'] { color: var(--status-info); background: var(--status-info-surface); }
+}
+
+.mpv-chiffres-liste {
+  display: grid; gap: 10px; margin: 12px 0 0;
+  > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding-top: 10px; border-top: 1px solid var(--bpm-line); }
+  dt a { color: var(--astra-link); font-size: 13px; font-weight: 560; }
+  dd { margin: 0; font-size: 17px; font-weight: 660; text-align: right; }
+  small { display: block; color: var(--bpm-muted); font-size: 11px; font-weight: 500; }
+}
+
+@media (max-width: 900px) {
+  .mpv-hub { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'ou' 'parcours' 'chiffres' 'dues'; }
+}
