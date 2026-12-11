@@ -740,7 +740,21 @@ export interface RjsfTexte {
   debug: AmbiguiteDuTexte[];
   reglages: { key: string; label: string; description: string | null; value: unknown; defaultValue: unknown; revision: number; origin: string; choices?: string[]; choiceLabels?: Record<string, string> }[];
   textesDeLInterface: TextesDeLInterface;
+  /** Les forks de contenu des interfaces spécifiques (Réglages › RJSF TM › Contenus des interfaces). */
+  contenusDesInterfaces?: ContenusDesInterfaces;
 }
+/** Un paramètre de fork (ses différences avec le standard), tel que Réglages le lit. */
+export interface ReglageDuFork<T> { key: string; label: string; description: string | null; value: T[]; defaultValue: T[]; revision: number; origin: string }
+export interface ContenuDUneInterface {
+  id: string;
+  label: string;
+  familles: string[];
+  /** Les textes propres à l'interface (absents du standard), avec leur famille et leur texte d'origine. */
+  propres: { cle: string; famille: string; texte: string }[];
+  textes: ReglageDuFork<{ cle: string; texte: string }>;
+  mots: ReglageDuFork<{ cle: string; mot: string; genre?: 'm' | 'f'; pluriel?: string }>;
+}
+export interface ContenusDesInterfaces { interfaces: ContenuDUneInterface[] }
 export interface TextesDeLInterface {
   familles: string[];
   textes: TexteDeLInterface[];

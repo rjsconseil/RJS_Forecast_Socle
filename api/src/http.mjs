@@ -3,6 +3,7 @@
 // Aucune règle métier ici : les comptes et leurs règles sont dans le module users, les outils dans socle/auth.mjs.
 import { DomainError, ERROR_HTTP, fail } from './socle/errors.mjs';
 import { familleDeLaRoute, permet } from './socle/droits-reglages.mjs';
+import { dansLInterface } from './socle/rjsf-texte/contenus.mjs';
 import { AUTH_MODES, authSecret, clientAddress, cookieOf, createSessions, createThrottle, SESSION_COOKIE } from './socle/auth.mjs';
 
 /** Adresses réservées à l'administration quand la connexion est exigée. */
@@ -273,7 +274,8 @@ export function createHttpHandler(socle, { dataFile, authMode = process.env.SOCL
       const revision = () => (ctx.userId ? socle.store.viewOf(ctx.userId).revision : null);
       const { result, before, after } = await socle.store.within(ctx.userId, async () => {
         const before = revision();
-        const result = await match.r.handler({ ctx, params, body, query: url.searchParams });
+        // Le contenu de l'interface qui appelle (en-tête x-interface) : les phrases écrites par le serveur prennent son fork.
+        const result = await dansLInterface(req.headers['x-interface'], () => match.r.handler({ ctx, params, body, query: url.searchParams }));
         return { result, before, after: revision() };
       });
       const created = !ctx.userId && result?.userId && result?.replayed === false;

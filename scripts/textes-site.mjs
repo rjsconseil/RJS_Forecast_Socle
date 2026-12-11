@@ -1,5 +1,5 @@
 // Le catalogue des textes embarqué par le site (web/src/app/core/rjsf-texte/textes-du-site.site.json), tiré de
-// api/src/socle/rjsf-texte/textes-du-site.json : clé → texte, sans les familles.
+// api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json : clé → texte, sans les familles.
 //   npm run textes:site                 régénère le fichier du site
 //   npm run textes:site -- --verifier   échoue si le fichier du site n'est pas à jour
 import fs from 'node:fs';

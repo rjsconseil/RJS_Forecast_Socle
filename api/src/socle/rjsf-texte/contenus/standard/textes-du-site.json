@@ -7157,6 +7157,161 @@
       "texte": "Textes du serveur ou d’écrans hors menu"
     },
     {
+      "cle": "libelle.astra.rjsf-interfaces.chiffres",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chiffres des contenus des interfaces"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.interfaces-specifiques",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Interfaces spécifiques"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.plus-le-standard",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "plus le contenu standard (BPM-Astra)"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.textes-propres",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Textes propres"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.absents-du-standard",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "absents du contenu standard"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.textes-reecrits",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Textes réécrits"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.le-reste-suit-le-standard",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "tout le reste suit le standard"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.mots-reecrits",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Mots réécrits"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.termes-du-dictionnaire",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "termes du dictionnaire"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.titre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Un contenu standard, un fork par interface"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.explication",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "BPM-Astra est l’interface standard : son contenu (textes et dictionnaire) est celui de tout le site. Chaque interface spécifique a son fork : il part de tout le contenu standard et ne garde que ce qui diffère, ses textes propres et ce qu’elle réécrit. Ce qu’un fork ne réécrit pas suit le standard en vigueur ; ce qu’il réécrit ne bouge plus quand le standard change. Le moteur est le même pour toutes les interfaces."
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.aucune-interface",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Aucune interface spécifique : ajouter un dossier à côté de contenus/standard/ pour créer son fork."
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.contenu-montre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Contenu montré"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.vue-textes",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Textes"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.vue-mots",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Mots du dictionnaire"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.cle",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Clé"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.texte-dans",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Texte dans {interface}"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.mot-dans",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Mot dans {interface}"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.pluriel",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Pluriel"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.etat",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "État"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.standard",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Standard : {texte}"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.revenir-au-standard",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Revenir au standard"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.voir-plus",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Voir {nombre} de plus"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.interface",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Interface"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.chercher",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Chercher une clé ou un texte"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.seulement-les-differences",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Seulement ce qui diffère du standard"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.enregistrer",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Enregistrer le fork"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.annuler",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Annuler les changements"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.etat-herite",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Hérité du standard"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.etat-reecrit",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Réécrit pour cette interface"
+    },
+    {
+      "cle": "libelle.astra.rjsf-interfaces.etat-propre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Propre à cette interface"
+    },
+    {
       "cle": "libelle.astra.rjsf-sources.chiffres",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Chiffres des sources du contenu"

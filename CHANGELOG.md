@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : un contenu standard et un fork de contenu par interface — 11 décembre 2026
+
+- Le contenu de RJSF TM est rangé par interface : `api/src/socle/rjsf-texte/contenus/standard/` (contenu standard, celui de BPM-Astra : `textes-du-site.json`, `dictionnaire-du-socle.json`, `ambiguites.json`, déplacés sans changement) et un dossier par interface spécifique avec les mêmes fichiers (`contenus/mon-projet-de-vie/`, vide au départ).
+- Un fork part de tout le contenu standard et ne garde que ses différences (textes propres, textes et termes `TS_` réécrits) ; le reste suit le standard en vigueur. Le moteur reste unique : il compose avec le fork de l'interface ouverte, puis le standard (`contenus.mjs`, `catalogue.mjs`, site `core/rjsf-texte/textes.ts`).
+- Interface ouverte : côté site, celle de la zone de l'adresse, choisie avant chaque page (`plan/interface-du-contenu.ts`) ; chaque appel à l'API porte l'en-tête `x-interface`, et les phrases écrites par le serveur prennent le même fork.
+- Réglages › RJSF TM › Contenus des interfaces (`/bpm-astra/reglages/rjsf-interfaces`) : tout le contenu d'une interface (hérité, réécrit, propre), textes et mots du dictionnaire, « Revenir au standard ». Paramètres `rjsf.interface.<id>.textes` et `rjsf.interface.<id>.mots` (famille Vocabulaire). `GET /api/reglages/textes` rend aussi les forks en vigueur.
+- Contrat du grand noyau mis à jour (types `ContenusDesInterfaces`, `ContenuDUneInterface`, `ReglageDuFork`). Test `api/test/contenus-des-interfaces.test.mjs` : dossiers, fork sans copie du standard, composition par interface, validation.
 ## Mon projet de vie : la page principale « Mon quotidien » — 11 décembre 2026
 
 - `/mon-projet-de-vie` devient le centre du parcours (`mon-projet-de-vie/pages/quotidien/`) : « Où j'en suis » (période, ID du cycle, dates, jours restants, solde prévu), « Mon parcours » (les cinq étapes avec leur état et la phrase du serveur, la prochaine mise en avant ; la barre d'outils y mène), trois chiffres clés du registre (`bpm.resultatPrevu`, `bpm.patrimoineDisponible`, `bpm.resteObjectif` et `bpm.progressionObjectif`) et les règlements à traiter, réglables sur place. Tout est lu dans le bloc `parcours` de la gestion du projet de vie : aucun état ni calcul à l'écran.

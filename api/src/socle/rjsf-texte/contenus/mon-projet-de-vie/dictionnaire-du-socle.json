@@ -1,0 +1,5 @@
+{
+  "$commentaire": "Fork du dictionnaire de l’interface spécifique « Mon projet de vie » (contenus/standard/dictionnaire-du-socle.json : le dictionnaire standard). Ce fichier ne garde que les termes standard (TS_…) que l’interface écrit autrement : { cle, mot, pluriel?, genre? }. Tout autre terme suit le standard en vigueur.",
+  "interface": "mon-projet-de-vie",
+  "mots": []
+}

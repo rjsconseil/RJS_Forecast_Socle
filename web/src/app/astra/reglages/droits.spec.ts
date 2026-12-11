@@ -68,7 +68,7 @@ describe('Réglages › droits par famille', () => {
     expect(NIVEAUX_LISIBLES.voir).toBe('Voir');
     expect(chiffresDesDroits(COMPTES)).toEqual({ comptes: 2, administrateurs: 1, avecAcces: 1, sansAcces: 0 });
     expect(chiffresDesDroits(null).comptes).toBe(0);
-    expect(pagesDeLaFamille('vocabulaire').map((p) => p.slug)).toEqual(['vocabulaire', 'contenus', 'textes', 'rjsf-sources', 'rjsf-zones', 'rjsf-termes', 'rjsf-generation', 'rjsf-debug']);
+    expect(pagesDeLaFamille('vocabulaire').map((p) => p.slug)).toEqual(['vocabulaire', 'contenus', 'textes', 'rjsf-sources', 'rjsf-zones', 'rjsf-termes', 'rjsf-interfaces', 'rjsf-generation', 'rjsf-debug']);
     expect(pagesDeLaFamille('historique').map((p) => p.slug)).toEqual(['historique']);
     expect(pagesDeLaFamille('aa.budget').map((p) => p.slug)).toEqual(['parametres']);
   });
@@ -77,13 +77,13 @@ describe('Réglages › droits par famille', () => {
     const { service } = configurer({ ...AUCUN, vocabulaire: 'voir', historique: 'regler' }, false);
     await service.charger();
     // La Vue d’ensemble se lit dès qu’une famille se voit ; Textes des pages et RJSF TM suivent les droits du Vocabulaire.
-    expect(service.pagesVisibles().map((p) => p.slug)).toEqual(['ensemble', 'vocabulaire', 'contenus', 'historique', 'textes', 'rjsf-sources', 'rjsf-zones', 'rjsf-termes', 'rjsf-generation', 'rjsf-debug']);
+    expect(service.pagesVisibles().map((p) => p.slug)).toEqual(['ensemble', 'vocabulaire', 'contenus', 'historique', 'textes', 'rjsf-sources', 'rjsf-zones', 'rjsf-termes', 'rjsf-interfaces', 'rjsf-generation', 'rjsf-debug']);
     expect(service.niveau('ensemble')).toBe('voir');
     expect(service.niveau('textes')).toBe('voir');
     expect(service.niveau('vocabulaire')).toBe('voir');
     expect(service.niveau('droits')).toBe('aucun');
     const { root } = await ouvrir();
-    expect([...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')].map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Écriture ▾', 'Vocabulaire', 'Textes des pages', 'Contrôle', 'RJSF TM ▾', 'RJSF TM', 'Sources du contenu', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
+    expect([...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')].map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Écriture ▾', 'Vocabulaire', 'Textes des pages', 'Contrôle', 'RJSF TM ▾', 'RJSF TM', 'Sources du contenu', 'Textes et zones', 'Dictionnaire et termes', 'Contenus des interfaces', 'Génération de texte', 'Débug']);
     expect(root.querySelector('.astra-reglages-lecture-note')?.textContent).toContain('Lecture seule');
     expect((root.querySelector('.astra-screen fieldset') as HTMLFieldSetElement).disabled).toBe(true);
   });

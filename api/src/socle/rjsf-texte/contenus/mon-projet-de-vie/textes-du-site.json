@@ -1,0 +1,7 @@
+{
+  "$commentaire": "Fork des textes de l’interface spécifique « Mon projet de vie » (contenus/standard/textes-du-site.json : le contenu standard, celui de BPM-Astra). Ce fichier ne garde que ce qui diffère du standard : les textes propres à l’interface et les textes standard qu’elle réécrit (même clé). Tout autre texte suit le standard en vigueur. Les différences se règlent ensuite dans Réglages › RJSF TM › Contenus des interfaces.",
+  "interface": "mon-projet-de-vie",
+  "label": "Mon projet de vie",
+  "familles": [],
+  "textes": []
+}

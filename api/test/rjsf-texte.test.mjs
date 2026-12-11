@@ -60,7 +60,7 @@ test('mots du dictionnaire en trous sur demande : article, nombre, casse gardée
     assert.equal(composer(r(x).texte, {}, T), x);
   }
   // Tout le catalogue : chaque trou de terme nomme une clé générique du dictionnaire (npm run rjsf:termes -- --verifier).
-  const dictionnaire = JSON.parse(readFileSync(new URL('../src/socle/rjsf-texte/dictionnaire-du-socle.json', import.meta.url), 'utf8'));
+  const dictionnaire = JSON.parse(readFileSync(new URL('../src/socle/rjsf-texte/contenus/standard/dictionnaire-du-socle.json', import.meta.url), 'utf8'));
   const cles = new Set(dictionnaire.mots.map((m) => m.cle));
   assert.deepEqual(TEXTES_ORIGINE.flatMap((t) => termesInconnus(t.texte, cles).map((c) => `${t.cle} : ${c}`)), [], 'npm run rjsf:termes -- --verifier');
   // Un mot écrit en clair est de la langue courante : le moteur ne le remplace jamais, même si le terme standard change.

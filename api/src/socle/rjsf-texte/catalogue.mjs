@@ -10,10 +10,11 @@ import { composer, FORMATS_DE_VALEUR, migrerTrous, REGLAGES_DU_MOTEUR_ORIGINE, t
 import { CLES_RENOMMEES } from '../vocabulaire.mjs';
 import { centsInsecables, date, euros, heure, nombre, pourcentage } from '../format-chiffres.mjs';
 import { listeSysteme } from '../listes-systeme.mjs';
+import { FORKS, INTERFACES_SPECIFIQUES, interfaceCourante, parametreDesMots, parametreDesTextes } from './contenus.mjs';
 
 export const TEXTES_PARAMETER = 'vocabulaire.textes';
 
-const CATALOGUE = JSON.parse(readFileSync(new URL('./textes-du-site.json', import.meta.url), 'utf8'));
+const CATALOGUE = JSON.parse(readFileSync(new URL('./contenus/standard/textes-du-site.json', import.meta.url), 'utf8'));
 
 /** Familles des textes, dans l'ordre de la page (météo écrite par le serveur, puis aides des écrans). */
 export const FAMILLES_DE_TEXTES = CATALOGUE.familles;
@@ -64,43 +65,94 @@ const listeConnue = (cle) => { try { return Boolean(listeSysteme(cle)); } catch 
 const aJour = (texte) => migrerTrous(texte, CLES_RENOMMEES);
 const ORIGINE = new Map(TEXTES_ORIGINE.map((x) => [x.cle, x]));
 
+/** Vérifie un texte réglé contre son texte d'origine : valeurs, termes, formes, formats, noms et listes. */
+function verifierUnTexte(x, origine) {
+  const connus = new Set(Object.keys(TERMES));
+  const admises = valeursDe(origine);
+  const trous = trousDe(aJour(x.texte));
+  for (const n of trous.valeurs) {
+    if (!admises.has(n)) fail('VALIDATION', `Texte « ${x.cle} » : la valeur {${n}} n’existe pas. Valeurs admises : ${[...admises].map((a) => `{${a}}`).join(', ') || 'aucune'}.`, { field: 'value', cle: x.cle });
+  }
+  for (const t of trous.termes) {
+    if (!connus.has(t)) fail('VALIDATION', `Texte « ${x.cle} » : le terme {terme:${t}} n’est pas dans le dictionnaire du socle (Réglages › Vocabulaire).`, { field: 'value', cle: x.cle });
+  }
+  for (const f of trous.formesInconnues) {
+    fail('VALIDATION', `Texte « ${x.cle} » : la forme « ${f} » n’existe pas (singulier, pluriel, le, les, un, des, de, du, au, ou #valeur).`, { field: 'value', cle: x.cle });
+  }
+  for (const f of trous.formatsInconnus) {
+    fail('VALIDATION', `Texte « ${x.cle} » : le format « ${f} » n’existe pas (${FORMATS_DE_VALEUR.join(', ')}).`, { field: 'value', cle: x.cle });
+  }
+  // Un {nom:} déjà dans le texte d'origine est vérifié une fois pour toutes au démarrage (test « noms d'origine ») ;
+  // seuls ceux qu'un réglage ajoute sont contrôlés ici.
+  const nomsDOrigine = trousDe(origine).noms;
+  for (const n of trous.noms) {
+    if (!nomsDOrigine.has(n) && !parametreDuNom(n)) fail('VALIDATION', `Texte « ${x.cle} » : {nom:${n}} ne nomme aucun champ, calcul ou saisie de Réglages › Calculs.`, { field: 'value', cle: x.cle });
+  }
+  for (const l of trous.listes.values()) {
+    if (!listeConnue(l)) fail('VALIDATION', `Texte « ${x.cle} » : la liste « ${l} » n’existe pas (Réglages › Formats et listes).`, { field: 'value', cle: x.cle });
+  }
+}
+
 export function validateTextes(v) {
   const ok = Array.isArray(v) && v.length === TEXTES_ORIGINE.length
     && v.every((x) => x && typeof x === 'object' && ORIGINE.has(x.cle) && typeof x.texte === 'string' && x.texte.trim() && x.texte.length <= TEXTE_MAX)
     && new Set(v.map((x) => x.cle)).size === v.length;
   if (!ok) fail('VALIDATION', `Textes de l’interface : les mêmes textes qu’à l’origine (on ne peut ni en ajouter ni en retirer), chacun non vide, ${TEXTE_MAX} caractères au plus.`, { field: 'value' });
-  const connus = new Set(Object.keys(TERMES));
-  for (const x of v) {
-    const admises = valeursDe(ORIGINE.get(x.cle).texte);
-    const trous = trousDe(aJour(x.texte));
-    for (const n of trous.valeurs) {
-      if (!admises.has(n)) fail('VALIDATION', `Texte « ${x.cle} » : la valeur {${n}} n’existe pas. Valeurs admises : ${[...admises].map((a) => `{${a}}`).join(', ') || 'aucune'}.`, { field: 'value', cle: x.cle });
-    }
-    for (const t of trous.termes) {
-      if (!connus.has(t)) fail('VALIDATION', `Texte « ${x.cle} » : le terme {terme:${t}} n’est pas dans le dictionnaire du socle (Réglages › Vocabulaire).`, { field: 'value', cle: x.cle });
-    }
-    for (const f of trous.formesInconnues) {
-      fail('VALIDATION', `Texte « ${x.cle} » : la forme « ${f} » n’existe pas (singulier, pluriel, le, les, un, des, de, du, au, ou #valeur).`, { field: 'value', cle: x.cle });
-    }
-    for (const f of trous.formatsInconnus) {
-      fail('VALIDATION', `Texte « ${x.cle} » : le format « ${f} » n’existe pas (${FORMATS_DE_VALEUR.join(', ')}).`, { field: 'value', cle: x.cle });
-    }
-    // Un {nom:} déjà dans le texte d'origine est vérifié une fois pour toutes au démarrage (test « noms d'origine ») ;
-    // seuls ceux qu'un réglage ajoute sont contrôlés ici.
-    const nomsDOrigine = trousDe(ORIGINE.get(x.cle).texte).noms;
-    for (const n of trous.noms) {
-      if (!nomsDOrigine.has(n) && !parametreDuNom(n)) fail('VALIDATION', `Texte « ${x.cle} » : {nom:${n}} ne nomme aucun champ, calcul ou saisie de Réglages › Calculs.`, { field: 'value', cle: x.cle });
-    }
-    for (const l of trous.listes.values()) {
-      if (!listeConnue(l)) fail('VALIDATION', `Texte « ${x.cle} » : la liste « ${l} » n’existe pas (Réglages › Formats et listes).`, { field: 'value', cle: x.cle });
-    }
+  for (const x of v) verifierUnTexte(x, ORIGINE.get(x.cle).texte);
+}
+
+// ---------- Les forks des interfaces spécifiques (contenus.mjs) ----------
+
+/** Les textes d'origine de chaque fork : clé → { cle, famille, texte } (ses textes à elle et ceux qu'elle réécrit). */
+const ORIGINE_DES_FORKS = Object.fromEntries(INTERFACES_SPECIFIQUES.map((id) => [id, new Map(FORKS[id].textes.map((x) => [x.cle, x]))]));
+
+/** Le texte d'origine d'une clé dans une interface : celui de son fork, sinon le standard. */
+export const origineDans = (id, cle) => (id ? ORIGINE_DES_FORKS[id]?.get(cle) : undefined) ?? ORIGINE.get(cle) ?? proprietaire(cle)?.origine;
+
+/** Le fork qui possède une clé absente du standard (un texte propre à une interface), avec son texte d'origine. */
+function proprietaire(cle) {
+  for (const id of INTERFACES_SPECIFIQUES) {
+    const origine = ORIGINE_DES_FORKS[id].get(cle);
+    if (origine) return { id, origine };
   }
+  return null;
+}
+
+/** Les textes qu'un fork réécrit ou ajoute : la liste n'a que ses différences avec le standard. */
+export function validateTextesDuFork(id) {
+  return (v) => {
+    const ok = Array.isArray(v)
+      && v.every((x) => x && typeof x === 'object' && typeof x.cle === 'string' && origineDans(id, x.cle) && typeof x.texte === 'string' && x.texte.trim() && x.texte.length <= TEXTE_MAX)
+      && new Set(v.map((x) => x.cle)).size === v.length;
+    if (!ok) fail('VALIDATION', `Contenu de « ${FORKS[id].label} » : des textes du standard ou de l’interface, une fois chacun, non vides, ${TEXTE_MAX} caractères au plus.`, { field: 'value' });
+    for (const x of v) verifierUnTexte(x, origineDans(id, x.cle).texte);
+  };
+}
+
+/** Les mots du dictionnaire qu'un fork réécrit : un terme standard existant, un mot, un genre et un pluriel facultatifs. */
+export function validateMotsDuFork(id) {
+  return (v) => {
+    const ok = Array.isArray(v)
+      && v.every((m) => m && typeof m === 'object' && Object.hasOwn(TERMES, m.cle) && typeof m.mot === 'string' && m.mot.trim() && m.mot.length <= 60
+        && (m.genre === undefined || m.genre === 'm' || m.genre === 'f') && (m.pluriel === undefined || (typeof m.pluriel === 'string' && m.pluriel.length <= 60)))
+      && new Set(v.map((m) => m.cle)).size === v.length;
+    if (!ok) fail('VALIDATION', `Dictionnaire de « ${FORKS[id].label} » : des termes du dictionnaire standard (TS_…), une fois chacun, avec un mot de 60 caractères au plus et un genre m ou f.`, { field: 'value' });
+  };
 }
 
 export function registerTextes(parameters) {
   parameters.register({ key: TEXTES_PARAMETER, type: 'list', default: TEXTES_ORIGINE.map(({ cle, texte }) => ({ cle, texte })), validate: validateTextes,
     module: 'administration', group: 'Vocabulaire', label: 'Textes de l’interface',
     description: 'Les phrases que le serveur écrit pour les écrans (météo) et les textes d’aide des écrans, réglables avec le vocabulaire du site. Les valeurs entre accolades sont remplies par le site.' });
+  for (const id of INTERFACES_SPECIFIQUES) {
+    const { label } = FORKS[id];
+    parameters.register({ key: parametreDesTextes(id), type: 'list', default: FORKS[id].textes.map(({ cle, texte }) => ({ cle, texte })), validate: validateTextesDuFork(id),
+      module: 'administration', group: 'Contenus des interfaces', label: `${label} : textes`,
+      description: `Le fork des textes de l’interface « ${label} » : ses textes à elle et les textes standard qu’elle réécrit. Tout autre texte suit le standard.` });
+    parameters.register({ key: parametreDesMots(id), type: 'list', default: FORKS[id].mots.map((m) => ({ ...m })), validate: validateMotsDuFork(id),
+      module: 'administration', group: 'Contenus des interfaces', label: `${label} : mots du dictionnaire`,
+      description: `Le fork du dictionnaire de l’interface « ${label} » : les termes standard (TS_…) qu’elle écrit autrement. Tout autre terme suit le standard.` });
+  }
   reinitialiserTextes();
 }
 
@@ -116,28 +168,63 @@ export function appliquerDictionnaire(termes, reglages = REGLAGES_DU_MOTEUR_ORIG
   REGLAGES = reglages;
 }
 export const dictionnaireEnVigueur = () => TERMES;
+/** Le dictionnaire de l'interface en cours : le standard, ou le fork de l'interface par-dessus le standard. */
+export const dictionnaireDeLInterface = () => { const id = interfaceCourante(); return id ? termesDuFork(forkEnVigueur(id)) : TERMES; };
 export const reglagesEnVigueur = () => REGLAGES;
 
 /** Un texte de l'interface en vigueur, composé : valeurs, termes du dictionnaire et accords (une valeur absente reste écrite telle quelle). */
 export function texteDuSite(cle, valeurs = {}) {
-  const brut = EN_VIGUEUR.get(cle) ?? ORIGINE.get(cle)?.texte;
+  const id = interfaceCourante();
+  const fork = id ? forkEnVigueur(id) : null;
+  // Le fork de l'interface en cours, puis le standard ; un texte propre à une autre interface s'écrit avec le fork qui le possède.
+  const brut = fork?.textes.get(cle) ?? EN_VIGUEUR.get(cle) ?? (proprietaire(cle) ? forkEnVigueur(proprietaire(cle).id).textes.get(cle) : undefined) ?? origineDans(id, cle)?.texte;
   if (brut === undefined) throw new Error(`Texte de l’interface inconnu : ${cle}`);
-  return composer(brut, valeurs, TERMES, REGLAGES, OUTILS);
+  return composer(brut, valeurs, fork ? termesDuFork(fork) : TERMES, REGLAGES, OUTILS);
+}
+
+/** Les différences en vigueur de chaque fork : textes (clé → texte) et mots (clé → { mot, genre?, pluriel? }). */
+const FORKS_EN_VIGUEUR = new Map();
+const signaturesDesForks = new Map();
+const forkDe = (textes, mots) => ({ textes: new Map(textes.map((x) => [x.cle, aJour(x.texte)])), mots: new Map(mots.map((m) => [m.cle, m])), cache: null });
+const forkEnVigueur = (id) => FORKS_EN_VIGUEUR.get(id) ?? forkDe(FORKS[id].textes, FORKS[id].mots);
+
+/** Un terme réécrit par un fork : son mot, son genre (sinon celui du standard), son pluriel s'il en donne un. */
+export const termeDuFork = (standard, m) => ({ mot: m.mot, genre: m.genre ?? standard?.genre ?? 'm', ...(m.pluriel ? { pluriel: m.pluriel } : {}) });
+
+/** Le dictionnaire d'un fork : le standard en vigueur, ses termes réécrits par-dessus (recalculé quand le standard change). */
+function termesDuFork(fork) {
+  if (!fork.mots.size) return TERMES;
+  if (fork.cache?.base !== TERMES) {
+    const termes = { ...TERMES };
+    for (const [cle, m] of fork.mots) if (Object.hasOwn(TERMES, cle)) termes[cle] = termeDuFork(TERMES[cle], m);
+    fork.cache = { base: TERMES, termes };
+  }
+  return fork.cache.termes;
 }
 
 /** Aligne la table vivante sur le réglage de l'état lu (une comparaison de révision tant que rien ne change). */
 export function synchroniserTextes(parameters, state) {
   if (!parameters.defs.has(TEXTES_PARAMETER)) return;
   const s = String(state.parameters?.[TEXTES_PARAMETER]?.revision ?? 0);
-  if (s === signature) return;
-  signature = s;
-  EN_VIGUEUR.clear();
-  for (const x of parameters.value(state, TEXTES_PARAMETER)) EN_VIGUEUR.set(x.cle, aJour(x.texte));
+  if (s !== signature) {
+    signature = s;
+    EN_VIGUEUR.clear();
+    for (const x of parameters.value(state, TEXTES_PARAMETER)) EN_VIGUEUR.set(x.cle, aJour(x.texte));
+  }
+  for (const id of INTERFACES_SPECIFIQUES) {
+    if (!parameters.defs.has(parametreDesTextes(id))) continue;
+    const sf = `${state.parameters?.[parametreDesTextes(id)]?.revision ?? 0}:${state.parameters?.[parametreDesMots(id)]?.revision ?? 0}`;
+    if (signaturesDesForks.get(id) === sf) continue;
+    signaturesDesForks.set(id, sf);
+    FORKS_EN_VIGUEUR.set(id, forkDe(parameters.value(state, parametreDesTextes(id)), parameters.value(state, parametreDesMots(id))));
+  }
 }
 
 export function reinitialiserTextes() {
   signature = null;
   EN_VIGUEUR.clear();
+  signaturesDesForks.clear();
+  FORKS_EN_VIGUEUR.clear();
 }
 
 /** Les textes en vigueur, avec leur famille, leur texte d'origine et leurs valeurs (pour la page de réglage). */
@@ -159,4 +246,29 @@ export function textesOf(parameters, state) {
 export function textesEnVigueur(parameters, state) {
   const actuels = new Map(parameters.value(state, TEXTES_PARAMETER).map((x) => [x.cle, aJour(x.texte)]));
   return Object.fromEntries(TEXTES_ORIGINE.map((o) => [o.cle, actuels.get(o.cle) ?? o.texte]));
+}
+
+/** Les forks en vigueur, par interface : { id: { textes: clé → texte, mots: clé → { mot, genre?, pluriel? } } }. */
+export function forksEnVigueur(parameters, state) {
+  return Object.fromEntries(INTERFACES_SPECIFIQUES.filter((id) => parameters.defs.has(parametreDesTextes(id))).map((id) => [id, {
+    textes: Object.fromEntries(parameters.value(state, parametreDesTextes(id)).map((x) => [x.cle, aJour(x.texte)])),
+    mots: Object.fromEntries(parameters.value(state, parametreDesMots(id)).map((m) => [m.cle, m])),
+  }]));
+}
+
+/** Ce que Réglages › RJSF TM › Contenus des interfaces affiche : chaque fork, ses origines et ses différences réglées. */
+export function contenusDesInterfaces(parameters, state) {
+  const reglage = (key) => {
+    const p = parameters.effective(state, key);
+    return { key: p.key, label: p.label, description: p.description, value: p.value, defaultValue: p.defaultValue, revision: p.revision, origin: p.origin };
+  };
+  return {
+    interfaces: INTERFACES_SPECIFIQUES.filter((id) => parameters.defs.has(parametreDesTextes(id))).map((id) => ({
+      id, label: FORKS[id].label, familles: FORKS[id].familles,
+      // Les textes propres au fork (absents du standard), avec leur famille : la page les range à part.
+      propres: FORKS[id].textes.filter((x) => !ORIGINE.has(x.cle)),
+      textes: reglage(parametreDesTextes(id)),
+      mots: reglage(parametreDesMots(id)),
+    })),
+  };
 }

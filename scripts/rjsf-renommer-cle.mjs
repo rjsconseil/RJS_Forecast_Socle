@@ -18,9 +18,9 @@ import { CLE_GENERIQUE, cleEnVigueur, cleGenerique, migrerTrous } from '../api/s
 
 const DOSSIER = join(dirname(fileURLToPath(import.meta.url)), '..', 'api', 'src', 'socle', 'rjsf-texte');
 const FICHIERS = {
-  dictionnaire: join(DOSSIER, 'dictionnaire-du-socle.json'),
-  catalogue: join(DOSSIER, 'textes-du-site.json'),
-  ambiguites: join(DOSSIER, 'ambiguites.json'),
+  dictionnaire: join(DOSSIER, 'contenus', 'standard', 'dictionnaire-du-socle.json'),
+  catalogue: join(DOSSIER, 'contenus', 'standard', 'textes-du-site.json'),
+  ambiguites: join(DOSSIER, 'contenus', 'standard', 'ambiguites.json'),
 };
 const lire = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const ecrire = (f, v) => writeFileSync(f, JSON.stringify(v, null, 2) + '\n');

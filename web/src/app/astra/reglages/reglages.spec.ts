@@ -117,9 +117,9 @@ const POINTS = [
 describe('section Réglages', () => {
   it('est une section technique REG, hors des cinq sections du site', () => {
     expect(SITE_SECTIONS.map((s) => s.key)).not.toContain('reglages');
-    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Vue d’ensemble', 'Formules', 'Champs calculés', 'Champs saisis', 'Contrôle des écrans', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Paramètres du site', 'Historique', 'Droits', 'RJSF TM', 'Sources du contenu', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
+    expect(REGLAGES_PAGES.map((p) => p.label)).toEqual(['Vue d’ensemble', 'Formules', 'Champs calculés', 'Champs saisis', 'Contrôle des écrans', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Paramètres du site', 'Historique', 'Droits', 'RJSF TM', 'Sources du contenu', 'Textes et zones', 'Dictionnaire et termes', 'Contenus des interfaces', 'Génération de texte', 'Débug']);
     expect(ONGLETS_REGLAGES.map((o) => o.label)).toEqual(['Vue d’ensemble', 'Calculs', 'Écriture', 'Règles et paramètres', 'Contrôle', 'RJSF TM']);
-    expect(ongletsDe(REGLAGES_PAGES).map((o) => o.pages.length)).toEqual([1, 4, 3, 1, 2, 6]);
+    expect(ongletsDe(REGLAGES_PAGES).map((o) => o.pages.length)).toEqual([1, 4, 3, 1, 2, 7]);
     expect(reglagesUrl('formats')).toBe('/bpm-astra/reglages/formats');
   });
 
@@ -209,6 +209,12 @@ const RJSF = {
   reglages: [{ key: 'rjsf.texte.accordZero', label: 'Accord du zéro', description: 'Singulier ou pluriel.', value: 'singulier', defaultValue: 'singulier', revision: 0, origin: 'défaut du code',
     choices: ['singulier', 'pluriel'], choiceLabels: { singulier: 'Singulier', pluriel: 'Pluriel' } }],
   textesDeLInterface: VOC.textesDeLInterface,
+  contenusDesInterfaces: { interfaces: [{
+    id: 'mon-projet-de-vie', label: 'Mon projet de vie', familles: ['Textes des écrans : Mon projet de vie'],
+    propres: [{ cle: 'libelle.mpv.accueil', famille: 'Textes des écrans : Mon projet de vie', texte: 'Mon quotidien' }],
+    textes: { key: 'rjsf.interface.mon-projet-de-vie.textes', label: 'Mon projet de vie : textes', description: null, value: [{ cle: 'meteo.cap.reste', texte: 'Il reste {reste}.' }], defaultValue: [], revision: 2, origin: 'administration' },
+    mots: { key: 'rjsf.interface.mon-projet-de-vie.mots', label: 'Mon projet de vie : mots du dictionnaire', description: null, value: [], defaultValue: [], revision: 0, origin: 'défaut du code' },
+  }] },
 };
 async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
   const api = {
@@ -263,7 +269,7 @@ describe('cadre des pages Réglages', () => {
     expect(parties[0].classList.contains('is-current')).toBe(true);
     expect(root.querySelector('.astra-calculs-decoupage-titre')?.textContent).toContain('4 parties');
     const tabs = [...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')];
-    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Calculs ▾', 'Formules', 'Champs calculés', 'Champs saisis', 'Contrôle des écrans', 'Écriture ▾', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Règles et paramètres', 'Contrôle ▾', 'Historique', 'Droits', 'RJSF TM ▾', 'RJSF TM', 'Sources du contenu', 'Textes et zones', 'Dictionnaire et termes', 'Génération de texte', 'Débug']);
+    expect(tabs.map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Calculs ▾', 'Formules', 'Champs calculés', 'Champs saisis', 'Contrôle des écrans', 'Écriture ▾', 'Formats et listes', 'Vocabulaire', 'Textes des pages', 'Règles et paramètres', 'Contrôle ▾', 'Historique', 'Droits', 'RJSF TM ▾', 'RJSF TM', 'Sources du contenu', 'Textes et zones', 'Dictionnaire et termes', 'Contenus des interfaces', 'Génération de texte', 'Débug']);
     expect(tabs[2].getAttribute('aria-current')).toBe('page');
     // La flèche « précédente » mène à la Vue d’ensemble, première page de la section.
     expect(root.querySelector('.astra-tab-step:not(.is-off)')?.getAttribute('href')).toBe('/bpm-astra/reglages/ensemble');
@@ -817,7 +823,7 @@ describe('Réglages › RJSF Texte Management', () => {
     // Le chemin d'une phrase en cinq étapes, et un lien vers chaque sous-page.
     expect(root.querySelectorAll('.astra-rjsf-etapes li').length).toBe(5);
     expect([...root.querySelectorAll('.astra-rjsf-sous-pages a')].map((a) => a.getAttribute('href'))).toEqual(
-      ['/bpm-astra/reglages/rjsf-sources', '/bpm-astra/reglages/rjsf-zones', '/bpm-astra/reglages/rjsf-termes', '/bpm-astra/reglages/rjsf-generation', '/bpm-astra/reglages/rjsf-debug']);
+      ['/bpm-astra/reglages/rjsf-sources', '/bpm-astra/reglages/rjsf-zones', '/bpm-astra/reglages/rjsf-termes', '/bpm-astra/reglages/rjsf-interfaces', '/bpm-astra/reglages/rjsf-generation', '/bpm-astra/reglages/rjsf-debug']);
     // Suivre une phrase : sa clé, son texte réglé et d'origine, ses trous, la phrase écrite.
     const suivre = root.querySelector<HTMLInputElement>('#rjsf-suivre-recherche')!;
     suivre.value = 'meteo.cap.reste';
@@ -870,6 +876,28 @@ describe('Réglages › RJSF Texte Management', () => {
     (zones[0].querySelector('button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(root.querySelector('.astra-calculs-fiche a[href="/bpm-astra/reglages/contenus"]')).not.toBeNull();
+  });
+
+  it('Contenus des interfaces : le fork montre tout le standard, garde ses différences et les enregistre', async () => {
+    const setParameter = vi.fn(async () => ({}));
+    const { root, fixture } = await ouvrir('rjsf-interfaces', { setParameter });
+    expect(root.querySelector('h1')?.textContent).toBe('Contenus des interfaces');
+    const lignes = [...root.querySelectorAll<HTMLTableRowElement>('.astra-rjsf-interfaces tbody tr')];
+    expect(lignes.map((l) => [l.dataset['reglage'], l.dataset['etat']])).toEqual([
+      ['libelle.mpv.accueil', 'propre'], ['meteo.regle.soleil', 'herite'], ['meteo.cap.reste', 'reecrit']]);
+    // Un texte réécrit revient au standard ; un texte hérité réécrit devient une différence.
+    (lignes[2].querySelector('button') as HTMLButtonElement).click();
+    const zone = lignes[1].querySelector('textarea')!;
+    zone.value = 'Tout est en règle.';
+    zone.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Enregistrer le fork'))!.click();
+    await fixture.whenStable();
+    expect(setParameter).toHaveBeenCalledWith('rjsf.interface.mon-projet-de-vie.textes', { value: [{ cle: 'meteo.regle.soleil', texte: 'Tout est en règle.' }], expectedRevision: 2 });
+    // Les mots du dictionnaire : chaque terme standard, hérité.
+    [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Mots du dictionnaire')!.click();
+    fixture.detectChanges();
+    expect([...root.querySelectorAll<HTMLTableRowElement>('.astra-rjsf-interfaces tbody tr')].map((l) => l.dataset['etat'])).toEqual(['herite', 'herite']);
   });
 
   it('range les ambiguïtés de la section Débug par raison puis par terme', async () => {

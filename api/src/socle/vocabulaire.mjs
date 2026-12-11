@@ -12,9 +12,9 @@ export const MOTS_PARAMETER = 'vocabulaire.mots';
 export const VERBES_PARAMETER = 'vocabulaire.verbes';
 
 // Le dictionnaire du socle d'origine (mots, clés stables, genres) est une donnée de RJSF Texte Management :
-// api/src/socle/rjsf-texte/dictionnaire-du-socle.json, lu aussi par le site. Les valeurs d'origine reprennent le lore
+// api/src/socle/rjsf-texte/contenus/standard/dictionnaire-du-socle.json, lu aussi par le site. Les valeurs d'origine reprennent le lore
 // (docs/LORE-BPM.md) et les règles validées par Roosevelt (1/12/2026).
-const DICTIONNAIRE = JSON.parse(readFileSync(new URL('./rjsf-texte/dictionnaire-du-socle.json', import.meta.url), 'utf8'));
+const DICTIONNAIRE = JSON.parse(readFileSync(new URL('./rjsf-texte/contenus/standard/dictionnaire-du-socle.json', import.meta.url), 'utf8'));
 
 /** Familles des mots, dans l'ordre de la page (colonne de gauche). */
 export const FAMILLES_DE_MOTS = DICTIONNAIRE.familles;
