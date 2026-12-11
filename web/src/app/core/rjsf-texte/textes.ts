@@ -1,7 +1,8 @@
 import { Injectable, Pipe, PipeTransform, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import catalogue from '../../../../../api/src/socle/rjsf-texte/textes-du-site.json';
+// Clé → texte d'origine, tiré de api/src/socle/rjsf-texte/textes-du-site.json par « npm run textes:site » (sans les familles).
+import catalogue from './textes-du-site.site.json';
 import dictionnaire from '../../../../../api/src/socle/rjsf-texte/dictionnaire-du-socle.json';
 import { composer, REGLAGES_DU_MOTEUR_ORIGINE, type FormatDeValeur, type OutilsDuMoteur, type ReglagesDuMoteur, type Termes, type TermeDuDictionnaire } from '../../../../../api/src/socle/rjsf-texte/moteur.mjs';
 import { cents, euros, formatNumber, heure, percentText, shortDate } from '../format';
@@ -16,9 +17,7 @@ import { NOMS_D_ORIGINE } from '../noms-des-chiffres';
  * (api/src/socle/rjsf-texte/moteur.mjs) : valeurs `{nom}`, termes standard du dictionnaire `{terme:TS_Poste|le}`, accords
  * `{accord:nombre|singulier|pluriel}`.
  */
-export const TEXTES_D_ORIGINE: Readonly<Record<string, string>> = Object.freeze(
-  Object.fromEntries(catalogue.textes.map((x) => [x.cle, x.texte])),
-);
+export const TEXTES_D_ORIGINE: Readonly<Record<string, string>> = Object.freeze({ ...(catalogue.textes as Record<string, string>) });
 
 /** Anciennes clés des termes (ancienne → nouvelle), après un renommage de clé générique (version majeure). */
 export const CLES_RENOMMEES: Readonly<Record<string, string>> = Object.freeze({ ...((dictionnaire as { clesRenommees?: Record<string, string> }).clesRenommees ?? {}) });

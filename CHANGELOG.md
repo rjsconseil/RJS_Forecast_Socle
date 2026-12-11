@@ -9,6 +9,11 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Deux phrases coupées du gabarit copié deviennent des phrases entières à trous (`libelle.mpv.patrimoine.objectifs-affiches`, `libelle.mpv.patrimoine.objectif-sera-retire`) : le plafond des phrases coupées ne bouge pas (346).
 - Patrimoine et Objectif et projection (copies posées par la fondation) : tests ajoutés (liens du parcours, composition, versements des cycles par ID, essai puis enregistrement séparé de l'épargne visée et du patrimoine visé).
 - Rien de partagé n'est modifié : `bpm/`, `astra/`, la coquille et les autres étapes restent tels quels.
+## Grand noyau (socle) : le site n'embarque que clé → texte — 11 décembre 2026
+
+- Le site charge le catalogue des textes dès l'ouverture, mais n'en lit que la clé et le texte. Il embarque maintenant `web/src/app/core/rjsf-texte/textes-du-site.site.json` (clé → texte, sans le nom de famille répété sur chacun des 3 372 textes ni les commentaires). La source reste unique : `api/src/socle/rjsf-texte/textes-du-site.json`, que le serveur et Réglages lisent en entier.
+- `npm run textes:site` régénère le fichier du site ; `rjsf:termes -- --convertir` et `rjsf:renommer-cle` le font d'eux-mêmes ; le test `catalogue-du-site` échoue s'il n'est pas à jour.
+- Paquet initial : 1,69 Mo → 1,47 Mo (limite d'erreur inchangée à 1,7 Mo), soit environ 230 ko de place pour les pages copiées de Mon projet de vie.
 
 ## Grand noyau (socle) : interface « Mon projet de vie », fondation — 11 décembre 2026
 
