@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Mon projet de vie, étape 2 « Vivre le cycle » — 11 décembre 2026
+
+- Mouvements (`/mon-projet-de-vie/mouvements`) : l'écran de registre de BPM (`bpm/pages/expenses.*`) est copié dans `mon-projet-de-vie/pages/vivre/mpv-mouvements.page.*`, avec ses tests. Il garde les fonctions partagées de `bpm/` (lectures, saisie, règlement rapide, fiche de ligne) et le registre des quotidiens et projets de la vie (`registerScope: 'life-with-projects'`). Les 13 phrases coupées autour d'une valeur sont réécrites en phrases à trous (`libelle.mpv.vivre.*`, termes `TS_`) : le plafond des phrases coupées ne bouge pas (346).
+- Calendrier (`/mon-projet-de-vie/calendrier`) : copie de l'habillage BPM du calendrier (`mpv-calendrier.page.ts`). Le moteur du calendrier reste partagé (fonctionnalité transverse) ; la boussole de BPM n'est pas reprise, le parcours mène déjà à l'étape suivante.
+- `parcours/vivre.ts` : les deux pages ouvrent leur copie (`ecran`) et gardent leur source (nom, données de route).
+
 ## Grand noyau (socle) : interface « Mon projet de vie », fondation — 11 décembre 2026
 
 - Nouvelle interface de BPM-Astra, `web/src/app/mon-projet-de-vie/` : application sœur d'Astra (`builtOn: 'bpm'`, jamais l'une dans l'autre), inscrite après elle dans `platform/applications.ts`, à l'adresse `/mon-projet-de-vie` et sur `/modules`. Toutes ses pages sont dans une seule section, « Mon quotidien », et suivent un parcours de bout en bout : la page principale Mon quotidien, puis 1. Préparer le cycle (budget récurrent, plafonds, postes), 2. Vivre le cycle (mouvements, calendrier), 3. Mener mes projets (projets, fiche, tâches, règlements par cycle), 4. Clôturer le cycle (clôture, réglages du cycle, bilans), 5. Faire grandir mon patrimoine (patrimoine, objectif, objectifs datés), et retour à Mon quotidien.

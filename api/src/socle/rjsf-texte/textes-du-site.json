@@ -16461,6 +16461,81 @@
       "texte": "Choisissez une date pour voir ensemble les rentrées attendues, les paiements et les {terme:TS_Echeance|pluriel} des projets."
     },
     {
+      "cle": "libelle.mpv.vivre.option-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nom} ({terme:TS_ProjetDeLaVie})"
+    },
+    {
+      "cle": "libelle.mpv.vivre.du-reglement",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Du (règlement)"
+    },
+    {
+      "cle": "libelle.mpv.vivre.du-prevision",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Du (prévision)"
+    },
+    {
+      "cle": "libelle.mpv.vivre.filtre-libelle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Libellé : {recherche}"
+    },
+    {
+      "cle": "libelle.mpv.vivre.flux-fenetre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} flux · {du} → {au}"
+    },
+    {
+      "cle": "libelle.mpv.vivre.recus-selection",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "reçus · sur la sélection"
+    },
+    {
+      "cle": "libelle.mpv.vivre.payes-selection",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "payés · sur la sélection"
+    },
+    {
+      "cle": "libelle.mpv.vivre.note-selection",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{selection} {nombre} {accord:nombre|ligne sur|lignes sur} {total}, du {du} au {au} inclus."
+    },
+    {
+      "cle": "libelle.mpv.vivre.plafonds-depasses",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {terme:TS_Plafond|#nombre} {accord:nombre|dépassé|dépassés} sur {terme:TS_Periode|le} :"
+    },
+    {
+      "cle": "libelle.mpv.vivre.entree-absente",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "« {libelle} », prévue le {date} ({terme:TS_Entree}, {etat})."
+    },
+    {
+      "cle": "libelle.mpv.vivre.charge-absente",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "« {libelle} », prévue le {date} (charge, {etat})."
+    },
+    {
+      "cle": "libelle.mpv.vivre.reglements-affiches",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|règlement affiché|règlements affichés} · réglé {montant}"
+    },
+    {
+      "cle": "libelle.mpv.vivre.echeances-affichees",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {terme:TS_Echeance|#nombre} {accord:nombre|affichée|affichées} · prévu {montant}"
+    },
+    {
+      "cle": "libelle.mpv.vivre.aide-liste-reglees",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les totaux suivent vos filtres et les dates réelles de règlement. Dépliez un groupe pour voir ses lignes, puis ouvrez une ligne pour consulter son détail et les actions disponibles."
+    },
+    {
+      "cle": "libelle.mpv.vivre.aide-liste-prevues",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les totaux suivent vos filtres et les dates prévues. Dépliez un groupe pour voir ses lignes, puis ouvrez une ligne pour consulter son détail et les actions disponibles."
+    },
+    {
       "cle": "libelle.mpv.projets",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "Mener mes projets"
