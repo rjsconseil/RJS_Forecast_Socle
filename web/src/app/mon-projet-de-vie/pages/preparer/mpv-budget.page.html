@@ -1,0 +1,41 @@
+<div class="page page-wide bpm-projects bpm-project-page bpm-management bpm-life-management">
+  <rjs-page-banner
+    [title]="'libelle.mpv.preparer.budget' | texte"
+    [lead]="'libelle.mpv.preparer.budget.aide' | texte"
+    [context]="data()?.context"
+    [periodNav]="true"
+    [focus]="pageFocus()"
+    [scope]="pageScope()"
+    [result]="pageResult()"
+    [toolsLabel]="'libelle.mpv.preparer.budget' | texte"
+  >
+    <button primary class="btn btn-primary" type="button" [disabled]="!data() || mutationBlocked() || !budgetType()?.ready() || budgetType()?.saving()" (click)="runPriority()">{{ priorityLabel() }}</button>
+    <ng-container actions>
+      <button actions class="btn btn-secondary" type="button" [disabled]="!budgetType()?.ready() || budgetType()?.saving()" (click)="budgetType()?.addRecurring('income')">{{ 'libelle.bpm.life-management.entree-recurrente' | texte }}</button>
+      @if (budgetType()?.pendingChanges()) { <button actions class="btn btn-secondary" type="button" [disabled]="budgetType()?.saving()" (click)="budgetType()?.addRecurring('charge')">{{ 'libelle.bpm.life-management.depense-recurrente' | texte }}</button> }
+      <a actions class="bpm-link" routerLink="/projet-de-vie/echeances">{{ 'libelle.bpm.life-management.verifier-les-echeances-a-regler' | texte }}</a>
+      <a actions class="bpm-link" routerLink="/plafonds">{{ 'libelle.bpm.life-management.fixer-mes-plafonds' | texte }}</a>
+    </ng-container>
+    <div tools class="life-context-tools">
+      @if (budgetType()?.editing()) { <p>{{ 'libelle.mpv.preparer.budget.a-enregistrer' | texte: { nombre: budgetType()?.pendingChanges() ?? 0 } }}</p> }
+    </div>
+  </rjs-page-banner>
+
+  @if (reading() && reading() !== 'current') {
+    <p class="life-reading-note" role="status">
+      {{ 'libelle.mpv.preparer.budget.lecture' | texte: { periode: data()!.cycle.period!.label, etat: readingStatus() } }}
+      <a [routerLink]="[]" [queryParams]="{ period: null }">{{ 'libelle.bpm.life-management.revenir-a-la-periode-en-cours' | texte }}</a>
+    </p>
+  }
+  @if (error()) {
+    <div class="empty-state" role="alert">
+      <h2>{{ 'libelle.bpm.life-management.gestion-du-projet-de-vie-indisponible' | texte }}</h2>
+      <p>{{ error() }}</p>
+      <button class="btn btn-secondary" type="button" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
+    </div>
+  } @else if (!data()) {
+    <p role="status">{{ 'libelle.bpm.life-management.chargement-du-projet-de-vie' | texte }}</p>
+  } @else {
+    <bpm-act-budget-type />
+  }
+</div>

@@ -1,0 +1,113 @@
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ApiError, newRequestKey, toApiError } from '../../../core/api.service';
+import { CostCenter, Direction } from '../../../core/models';
+import { TextePipe } from '../../../core/textes';
+import { injectPageWorkspace } from '../../../plan/page-workspace';
+import { PageResult } from '../../../shared/page-toolbar.component';
+import { BpmApi } from '../../../bpm/data/bpm-api.service';
+import { BpmPageFocus, BpmPageFrame, bpmLoader } from '../../../bpm/ui';
+import { BpmRouterLink } from '../../../bpm/ui/bpm-router-link';
+import { BpmDrafts } from '../../../bpm/ui/drafts';
+
+/**
+ * Mon projet de vie › Préparer le cycle › Postes : copie du bloc « Postes et revenus » des réglages de BPM
+ * (bpm/settings, vue `settings-centers`), seul, sans le cycle ni le patrimoine (ils ont leurs propres étapes).
+ * La liste des postes (standard puis personnels) et l'ajout d'un poste personnel ; mêmes lectures et commandes que BPM.
+ */
+@Component({
+  selector: 'mpv-postes',
+  imports: [TextePipe, BpmRouterLink, BpmPageFrame],
+  templateUrl: './mpv-postes.page.html',
+  styles: `
+    :host { display: block; }
+    .bc-inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ecart-8) var(--ecart-12); }
+    .bc-inline > span { flex: 1 1 16rem; min-width: 0; }
+    .bc-form { display: grid; gap: var(--ecart-12); min-width: 0; }
+    .bc-controls input { width: var(--part-100); min-width: 0; min-height: var(--dim-48); }
+    .bc-centers { display: grid; gap: var(--ecart-16); padding: var(--ecart-28); }
+    @media (max-width: 640px) { .bc-centers { padding: var(--ecart-16); } }
+  `,
+})
+export class MpvPostesPage implements OnInit {
+  protected readonly workspace = injectPageWorkspace();
+  private readonly bpmApi = inject(BpmApi);
+  /** Contexte du bandeau commun (utilisateur, périmètre, période, date de calcul), en lecture seule. */
+  protected readonly summary = bpmLoader(() => 0, () => this.bpmApi.summary());
+
+  protected readonly centers = signal<CostCenter[]>([]);
+  protected readonly loaded = signal(false);
+  protected readonly loading = signal(true);
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly standardCenters = computed(() => this.centers().filter((c) => c.standard));
+  protected readonly personalCenters = computed(() => this.centers().filter((c) => !c.standard));
+
+  protected readonly ccLabel = signal('');
+  protected readonly ccDirection = signal<Direction>('charge');
+  protected readonly ccSaving = signal(false);
+  protected readonly ccError = signal<ApiError | null>(null);
+  private ccRequestKey = newRequestKey();
+  protected readonly pendingLabel = computed(() => this.ccLabel().trim());
+
+  constructor() {
+    // Brouillon propre à cette page : le nom et le sens d'un poste commencé se retrouvent après un rechargement.
+    inject(BpmDrafts).connect('mpv-postes', () => ({ label: this.ccLabel(), direction: this.ccDirection(), requestKey: this.ccRequestKey }), (draft) => {
+      this.ccLabel.set(draft.label); this.ccDirection.set(draft.direction); this.ccRequestKey = draft.requestKey;
+    }, inject(DestroyRef));
+  }
+
+  protected readonly result = computed<PageResult | null>(() => {
+    const error = this.ccError();
+    if (error) return { message: error.message + ' Votre saisie est conservée.', tone: 'danger' };
+    if (this.ccSaving()) return { message: 'Enregistrement en cours…', tone: 'info' };
+    return null;
+  });
+  protected readonly focus = computed<BpmPageFocus | null>(() => {
+    if (!this.loaded()) return null;
+    const error = this.ccError();
+    if (error) return { title: 'Un réglage demande votre attention', detail: error.message + ' Votre saisie est conservée.', tone: 'warning' };
+    if (this.pendingLabel()) return { title: '1 réglage(s) à enregistrer', detail: 'Les commandes ci-dessus enregistrent chaque partie séparément.', tone: 'warning' };
+    return {
+      title: `${this.personalCenters().length} poste(s) personnel(s)`,
+      detail: 'Ajoutez un poste de charge ou une source de revenus, puis utilisez-le dans vos prochaines saisies.', tone: 'info',
+    };
+  });
+
+  async ngOnInit() {
+    await this.load();
+  }
+
+  async load() {
+    this.loading.set(true);
+    this.loadError.set(null);
+    try {
+      this.centers.set(await this.bpmApi.costCenters());
+      this.loaded.set(true);
+    } catch (err) {
+      this.loadError.set(toApiError(err).message);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private invalid(message: string) {
+    this.ccError.set(new ApiError(400, { code: 'VALIDATION', action: null, message, details: { field: 'label' } }));
+  }
+
+  async addCenter() {
+    if (this.ccSaving()) return;
+    const label = this.pendingLabel();
+    if (!label) return this.invalid('Indiquez le nom du centre.');
+    this.ccSaving.set(true);
+    this.ccError.set(null);
+    try {
+      const r = await this.bpmApi.addCostCenter({ requestKey: this.ccRequestKey, label, direction: this.ccDirection() });
+      this.ccRequestKey = newRequestKey();
+      this.centers.set(r.costCenters);
+      this.ccLabel.set('');
+    } catch (err) {
+      this.ccError.set(toApiError(err));
+    } finally {
+      this.ccSaving.set(false);
+    }
+  }
+}
