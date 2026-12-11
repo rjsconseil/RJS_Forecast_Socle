@@ -1,6 +1,6 @@
 // Contrôle des textes : tout texte visible d'un écran du grand noyau (texte d'une balise, attribut visible, texte passé à
 // un composant ; plan v8) se déclare dans les
-// textes de l'interface (api/src/socle/rjsf-texte/textes-du-site.json) et s'affiche par le pipe `texte` ; il se règle alors dans
+// textes de l'interface (api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json) et s'affiche par le pipe `texte` ; il se règle alors dans
 // Réglages › Vocabulaire › Textes de l'interface. Un texte d'aide écrit dans l'écran y échappe.
 //   npm run controle:textes                 liste les textes d'aide écrits dans les écrans
 //   npm run controle:textes -- --verifier   échoue si leur nombre dépasse le plafond (il ne peut que baisser)
@@ -175,7 +175,7 @@ export const plafondCoupures = () => plafonds().phrasesCoupees ?? Infinity;
 export function verifier(releve = releveTextes(), coupures = null) {
   const max = plafond();
   const out = releve.length > max
-    ? [`${releve.length} textes écrits dans les écrans, plus que le plafond (${max}). Déclare le texte dans api/src/socle/rjsf-texte/textes-du-site.json et affiche-le avec {{ 'clé' | texte }}.`]
+    ? [`${releve.length} textes écrits dans les écrans, plus que le plafond (${max}). Déclare le texte dans api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json et affiche-le avec {{ 'clé' | texte }}.`]
     : [];
   if (coupures && coupures.length > plafondCoupures()) {
     out.push(`${coupures.length} phrases coupées autour d'une valeur, plus que le plafond (${plafondCoupures()}). Écris une seule phrase à trous : {{ 'clé' | texte: { nombre: n } }} (docs/socle/rjsf-texte-management.md).`);

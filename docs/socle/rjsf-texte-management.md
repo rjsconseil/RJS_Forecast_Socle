@@ -11,14 +11,36 @@ pilotage (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire, 
 
 | Où | Quoi |
 |---|---|
-| `api/src/socle/rjsf-texte/` | serveur : `index.mjs` (porte d'entrée), `moteur.mjs` (phrases à trous, pur, partagé avec le site), `catalogue.mjs` (textes en vigueur), `situations.mjs` (inventaire et moteur des situations), `textes-du-site.json` (catalogue), `dictionnaire-du-socle.json` (dictionnaire d'origine) |
+| `api/src/socle/rjsf-texte/` | serveur : `index.mjs` (porte d'entrée), `moteur.mjs` (phrases à trous, pur, partagé avec le site), `catalogue.mjs` (textes en vigueur), `situations.mjs` (inventaire et moteur des situations), `contenus.mjs` (contenu standard et forks des interfaces) |
+| `api/src/socle/rjsf-texte/contenus/standard/` | le **contenu standard**, celui de BPM-Astra (interface standard) : `textes-du-site.json` (catalogue), `dictionnaire-du-socle.json` (dictionnaire d'origine), `ambiguites.json` |
+| `api/src/socle/rjsf-texte/contenus/<interface>/` | le **fork** d'une interface spécifique (ex. `mon-projet-de-vie/`), mêmes fichiers : `textes-du-site.json` (ses textes propres et les textes standard qu'elle réécrit), `dictionnaire-du-socle.json` (les termes `TS_` qu'elle écrit autrement) |
 | `web/src/app/core/rjsf-texte/` | site : `index.ts` (porte d'entrée : pipe `texte`, `terme()`, `accord()`), `textes.ts`, `textes-du-site.site.json` (clé → texte, sans les familles : ce que le site embarque, tiré du catalogue par `npm run textes:site`, vérifié par `api/test/catalogue-du-site.test.mjs`) |
 | Réglages › RJSF TM | `/bpm-astra/reglages/textes` : le chemin d'une phrase (clé → texte → trous → phrase écrite → pages), « Suivre une phrase », le moteur (trous, essai en direct, réglages) |
 | Réglages › RJSF TM › Textes et zones | `/bpm-astra/reglages/rjsf-zones` : les zones (familles du catalogue), leur nature (écrans, aides, météo, messages), leurs textes à trous et leurs pages |
 | Réglages › RJSF TM › Dictionnaire et termes | `/bpm-astra/reglages/rjsf-termes` : chaque terme, ses formes, ses phrases et ses pages |
+| Réglages › RJSF TM › Contenus des interfaces | `/bpm-astra/reglages/rjsf-interfaces` : pour chaque interface spécifique, tout le contenu standard (hérité ou réécrit) et ses textes propres, les mots du dictionnaire ; « Revenir au standard » ; paramètres `rjsf.interface.<id>.textes` et `rjsf.interface.<id>.mots` |
 | Réglages › RJSF TM › Génération de texte | `/bpm-astra/reglages/rjsf-generation` : le processus (situation → cas dans l'ordre → ton → phrase → affichage) et les situations inventoriées |
 | Réglages › RJSF TM › Débug | `/bpm-astra/reglages/rjsf-debug` : les emplois de termes à relire (`ambiguites.json`) |
-| API | `GET /api/reglages/textes` (textes, termes, réglages en vigueur), `GET /api/reglages/rjsf-texte` (page) |
+| API | `GET /api/reglages/textes` (textes, termes, réglages en vigueur, `interfaces` : les forks en vigueur), en-tête `x-interface` (l'interface ouverte : le serveur écrit ses phrases avec son fork), `GET /api/reglages/rjsf-texte` (page) |
+
+## Contenu standard et forks des interfaces
+
+Le site a **une interface standard**, BPM-Astra, et autant d'**interfaces spécifiques** qu'on veut (Mon projet de vie…).
+Le **moteur est unique** (`moteur.mjs`, le même au serveur et au site) ; le **contenu** est rangé par interface :
+
+- `contenus/standard/` porte tout le contenu du site : c'est celui de BPM-Astra.
+- `contenus/<interface>/` est le **fork** d'une interface spécifique. Comme un fork Git, il part de **tout** le contenu
+  standard et ne garde que ce qui diffère : ses textes propres (clés absentes du standard, `libelle.mpv.*`) et les
+  textes et mots du dictionnaire qu'il réécrit (même clé). Un fork ne recopie jamais le standard (test
+  `api/test/contenus-des-interfaces.test.mjs`).
+- Ce que le fork ne réécrit pas **suit le standard en vigueur** : corriger un texte ou un terme `TS_` du standard change
+  aussi l'interface. Ce qu'il réécrit ne bouge plus quand le standard change.
+- Le moteur compose avec le contenu de l'**interface ouverte** : le fork d'abord, puis le standard. Côté site, l'interface
+  est celle de la zone de l'adresse (`plan/interface-du-contenu.ts`, choisie avant chaque page) ; chaque appel à l'API
+  porte l'en-tête `x-interface`, et le serveur écrit ses phrases (météo, messages) avec le même fork. Un texte propre à
+  une interface s'écrit toujours avec le fork qui le possède.
+- Créer une interface spécifique = créer son dossier `contenus/<id>/` (l'id de son application) avec ses deux fichiers.
+  Ses différences se règlent ensuite dans Réglages › RJSF TM › Contenus des interfaces, sans PR.
 
 ## Règles pour qui code (humain ou IA)
 

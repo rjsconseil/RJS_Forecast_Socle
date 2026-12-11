@@ -11,12 +11,13 @@ import { readFileSync } from 'node:fs';
 import { fail } from '../errors.mjs';
 import { CLES_RENOMMEES, MOTS_PARAMETER, MOTS_ORIGINE, declarerTermesEmployes, motsComplets } from '../vocabulaire.mjs';
 import { auSingulier, cleEnVigueur, composer, ecrireTerme, nombreDe, REGLAGES_DU_MOTEUR_ORIGINE, trousDe } from './moteur.mjs';
-import { appliquerDictionnaire, appliquerNoms, dictionnaireEnVigueur, OUTILS, parametreDuNomDe, reglagesEnVigueur, synchroniserTextes, TEXTES_ORIGINE, TEXTES_PARAMETER, texteDuSite } from './catalogue.mjs';
+import { appliquerDictionnaire, appliquerNoms, dictionnaireDeLInterface, dictionnaireEnVigueur, OUTILS, parametreDuNomDe, reglagesEnVigueur, synchroniserTextes, TEXTES_ORIGINE, TEXTES_PARAMETER, texteDuSite } from './catalogue.mjs';
 import { situationsDeclarees } from './situations.mjs';
 
 export * from './catalogue.mjs';
 export { composer, ecrireTerme, trousDe, FORMATS_DE_VALEUR, plurielDe, cleDeMot, cleGenerique, cleEnVigueur, migrerTrous, CLE_GENERIQUE, PREFIXE_TERME_STANDARD, FORMES_DE_TERME, REGLAGES_DU_MOTEUR_ORIGINE } from './moteur.mjs';
 export { SITUATIONS, situationsDeclarees, TONS } from './situations.mjs';
+export { CONTENU_STANDARD, INTERFACES_SPECIFIQUES, FORKS, estInterfaceSpecifique, dansLInterface, interfaceCourante, parametreDesTextes, parametreDesMots } from './contenus.mjs';
 
 /** Paramètres de RJSF Texte Management (Réglages › RJSF Texte Management). */
 export const ACCORD_ZERO_PARAMETER = 'rjsf.texte.accordZero';
@@ -74,7 +75,7 @@ export const phrase = (cle, valeurs = {}) => texteDuSite(cle, valeurs);
 
 /** Un terme standard du dictionnaire du socle, par sa clé générique (TS_…), sous une forme (« le », « un », « pluriel », « #nombre »…). Clé inconnue : erreur. */
 export function terme(cle, forme = 'singulier', valeurs = {}) {
-  const t = dictionnaireEnVigueur()[cleEnVigueur(cle, CLES_RENOMMEES)];
+  const t = dictionnaireDeLInterface()[cleEnVigueur(cle, CLES_RENOMMEES)];
   if (!t) throw new Error(`Terme du dictionnaire inconnu : ${cle}`);
   return ecrireTerme(t, forme, valeurs, reglagesEnVigueur());
 }
@@ -83,7 +84,7 @@ export function terme(cle, forme = 'singulier', valeurs = {}) {
 export const accord = (nombre, singulier, pluriel) => (auSingulier(nombreDe(nombre), reglagesEnVigueur()) ? singulier : pluriel);
 
 /** Compose un texte libre avec le dictionnaire et les réglages en vigueur (essai de la page de réglage). */
-export const composerEnVigueur = (texte, valeurs = {}) => composer(texte, valeurs, dictionnaireEnVigueur(), reglagesEnVigueur(), OUTILS);
+export const composerEnVigueur = (texte, valeurs = {}) => composer(texte, valeurs, dictionnaireDeLInterface(), reglagesEnVigueur(), OUTILS);
 
 /**
  * Les ambiguïtés relevées quand les mots du dictionnaire ont été écrits en trous (npm run rjsf:termes) : montrées dans
@@ -91,7 +92,7 @@ export const composerEnVigueur = (texte, valeurs = {}) => composer(texte, valeur
  * du terme ne suit pas son genre), « affichage » (le texte ne s'écrit plus exactement comme avant).
  */
 const CLES_D_ORIGINE = new Set(TEXTES_ORIGINE.map((t) => t.cle));
-export const AMBIGUITES = Object.freeze(JSON.parse(readFileSync(new URL('./ambiguites.json', import.meta.url), 'utf8')).ambiguites
+export const AMBIGUITES = Object.freeze(JSON.parse(readFileSync(new URL('./contenus/standard/ambiguites.json', import.meta.url), 'utf8')).ambiguites
   .filter((a) => CLES_D_ORIGINE.has(a.cle)));
 
 const MOTEURS = new Map();

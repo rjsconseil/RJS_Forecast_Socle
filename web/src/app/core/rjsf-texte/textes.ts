@@ -1,9 +1,9 @@
 import { Injectable, Pipe, PipeTransform, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, type HttpInterceptorFn } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-// Clé → texte d'origine, tiré de api/src/socle/rjsf-texte/textes-du-site.json par « npm run textes:site » (sans les familles).
+// Clé → texte d'origine, tiré de api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json par « npm run textes:site » (sans les familles).
 import catalogue from './textes-du-site.site.json';
-import dictionnaire from '../../../../../api/src/socle/rjsf-texte/dictionnaire-du-socle.json';
+import dictionnaire from '../../../../../api/src/socle/rjsf-texte/contenus/standard/dictionnaire-du-socle.json';
 import { composer, REGLAGES_DU_MOTEUR_ORIGINE, type FormatDeValeur, type OutilsDuMoteur, type ReglagesDuMoteur, type Termes, type TermeDuDictionnaire } from '../../../../../api/src/socle/rjsf-texte/moteur.mjs';
 import { cents, euros, formatNumber, heure, percentText, shortDate } from '../format';
 import { listeDuSite } from '../listes';
@@ -11,7 +11,7 @@ import { NOMS_D_ORIGINE } from '../noms-des-chiffres';
 
 /**
  * RJSF Texte Management › textes de l'interface (Réglages › RJSF Texte Management) : les textes des écrans, déclarés une
- * fois par une clé dans api/src/socle/rjsf-texte/textes-du-site.json (lu aussi par le serveur), et réglables par un administrateur.
+ * fois par une clé dans api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json (lu aussi par le serveur), et réglables par un administrateur.
  * Les textes en vigueur, le dictionnaire du socle et les réglages du moteur sont lus au démarrage (GET /api/reglages/textes) ;
  * sans réponse, ceux d'origine s'appliquent. Un texte est une phrase à trous composée par le moteur commun au serveur
  * (api/src/socle/rjsf-texte/moteur.mjs) : valeurs `{nom}`, termes standard du dictionnaire `{terme:TS_Poste|le}`, accords
@@ -61,6 +61,65 @@ export const OUTILS: OutilsDuMoteur = {
   liste: (cle, valeur) => { try { return listeDuSite(cle)[valeur]; } catch { return undefined; } },
 };
 
+// ---------- Contenu standard et forks des interfaces spécifiques (api/src/socle/rjsf-texte/contenus/) ----------
+
+/** Un terme réécrit par un fork : son mot, son genre (sinon celui du standard), son pluriel s'il en donne un. */
+export interface MotDuFork { mot: string; genre?: 'm' | 'f'; pluriel?: string }
+/** Le fork d'une interface spécifique : les textes qu'elle ajoute ou réécrit, les termes qu'elle écrit autrement. */
+export interface ContenuDuFork { textes: Record<string, string>; mots: Record<string, MotDuFork> }
+
+type ForksDuSite = Record<string, ContenuDuFork>;
+/** Les forks d'origine, tels que le dépôt les déclare (contenus/<interface>/). */
+export const FORKS_D_ORIGINE: Readonly<ForksDuSite> = Object.freeze({ ...((catalogue as { interfaces?: ForksDuSite }).interfaces ?? {}) });
+
+let forks: ForksDuSite = { ...FORKS_D_ORIGINE };
+/** L'interface ouverte : son fork s'applique d'abord, puis le standard (null : interface standard). */
+let interfaceActive: string | null = null;
+const cacheDesTermes = new Map<string, { base: Termes; termes: Termes }>();
+
+/** L'interface dont le contenu s'applique (une interface sans fork, comme BPM-Astra : le standard). */
+export function choisirInterface(id: string | null | undefined) {
+  interfaceActive = id && Object.hasOwn(forks, id) ? id : null;
+}
+export const interfaceEnCours = (): string | null => interfaceActive;
+
+/** Le dictionnaire de l'interface ouverte (standard, ou fork par-dessus le standard). */
+export const dictionnaireDeLInterface = (): Termes => termesDe(interfaceActive);
+
+/**
+ * Chaque appel à l'API dit l'interface ouverte (en-tête x-interface) : les phrases que le serveur écrit (météo,
+ * messages) prennent le contenu de son fork. Sans interface spécifique, rien n'est ajouté (contenu standard).
+ */
+export const interfaceInterceptor: HttpInterceptorFn = (req, next) =>
+  next(interfaceActive && req.url.startsWith('/api/') ? req.clone({ setHeaders: { 'x-interface': interfaceActive } }) : req);
+
+/** Remplace les forks en vigueur (lus au démarrage) ; une interface absente garde son fork d'origine. */
+export function appliquerForks(lus: ForksDuSite | null | undefined) {
+  forks = { ...FORKS_D_ORIGINE, ...(lus ?? {}) };
+  cacheDesTermes.clear();
+}
+
+/** Le fork qui possède un texte absent du standard (texte propre à une interface). */
+function forkProprietaire(cle: string): ContenuDuFork | undefined {
+  for (const f of Object.values(forks)) if (Object.hasOwn(f.textes, cle)) return f;
+  return undefined;
+}
+
+/** Le dictionnaire d'une interface : le standard en vigueur, ses termes réécrits par-dessus. */
+function termesDe(id: string | null): Termes {
+  const mots = id ? forks[id]?.mots : undefined;
+  if (!id || !mots || !Object.keys(mots).length) return termes;
+  const deja = cacheDesTermes.get(id);
+  if (deja?.base === termes) return deja.termes;
+  const fusion: Record<string, TermeDuDictionnaire> = { ...termes };
+  for (const [cle, m] of Object.entries(mots)) {
+    if (!Object.hasOwn(termes, cle)) continue;
+    fusion[cle] = { mot: m.mot, genre: m.genre ?? termes[cle].genre ?? 'm', ...(m.pluriel ? { pluriel: m.pluriel } : {}) } as TermeDuDictionnaire;
+  }
+  cacheDesTermes.set(id, { base: termes, termes: fusion });
+  return fusion;
+}
+
 let enVigueur: Record<string, string> = { ...TEXTES_D_ORIGINE };
 let termes: Termes = DICTIONNAIRE_D_ORIGINE;
 let reglages: ReglagesDuMoteur = REGLAGES_DU_MOTEUR_ORIGINE;
@@ -68,6 +127,7 @@ let reglages: ReglagesDuMoteur = REGLAGES_DU_MOTEUR_ORIGINE;
 /** Remplace le dictionnaire et les réglages du moteur en vigueur (null : ceux d'origine). */
 export function appliquerDictionnaire(t: Termes | null | undefined, r?: ReglagesDuMoteur | null) {
   termes = t && Object.keys(t).length ? t : DICTIONNAIRE_D_ORIGINE;
+  cacheDesTermes.clear();
   reglages = r?.accordZero === 'pluriel' || r?.accordZero === 'singulier' ? r : REGLAGES_DU_MOTEUR_ORIGINE;
 }
 export const dictionnaireEnVigueur = (): Termes => termes;
@@ -81,12 +141,14 @@ export function appliquerTextes(textes: Record<string, string> | null | undefine
 
 /** Un texte de l'interface en vigueur, composé (valeurs, termes du dictionnaire, accords). Une clé inconnue s'affiche telle quelle. */
 export function texteDuSite(cle: string, valeurs: Record<string, string | number | null | undefined> = {}): string {
-  const brut = enVigueur[cle] ?? cle;
-  return composer(brut, valeurs, termes, reglages, OUTILS);
+  // Le fork de l'interface ouverte, puis le standard ; un texte propre à une interface s'écrit avec le fork qui le possède.
+  const fork = interfaceActive ? forks[interfaceActive] : undefined;
+  const brut = fork?.textes[cle] ?? enVigueur[cle] ?? forkProprietaire(cle)?.textes[cle] ?? cle;
+  return composer(brut, valeurs, termesDe(interfaceActive), reglages, OUTILS);
 }
 
 /** Compose un texte libre avec le dictionnaire et les réglages en vigueur (essai de la page de réglage). */
-export const composerEnVigueur = (texte: string, valeurs: Record<string, string | number | null | undefined> = {}): string => composer(texte, valeurs, termes, reglages, OUTILS);
+export const composerEnVigueur = (texte: string, valeurs: Record<string, string | number | null | undefined> = {}): string => composer(texte, valeurs, termesDe(interfaceActive), reglages, OUTILS);
 
 @Pipe({ name: 'texte' })
 export class TextePipe implements PipeTransform {
@@ -102,9 +164,10 @@ export class TextesDuSiteService {
   /** Lit les textes en vigueur ; sans réponse, les textes d'origine restent en place. */
   async load(): Promise<void> {
     try {
-      const r = await firstValueFrom(this.http.get<{ textes: Record<string, string>; termes?: Termes; reglages?: ReglagesDuMoteur }>('/api/reglages/textes'));
+      const r = await firstValueFrom(this.http.get<{ textes: Record<string, string>; termes?: Termes; reglages?: ReglagesDuMoteur; interfaces?: ForksDuSite }>('/api/reglages/textes'));
       appliquerTextes(r.textes);
       appliquerDictionnaire(r.termes, r.reglages);
+      appliquerForks(r.interfaces);
     } catch {
       /* textes d'origine */
     }

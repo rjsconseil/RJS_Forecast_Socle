@@ -348,6 +348,21 @@
         "userId: string"
       ]
     },
+    "ContenuDUneInterface": {
+      "type": [
+        "familles: string[]",
+        "id: string",
+        "label: string",
+        "mots: ReglageDuFork<{ cle: string; mot: string; genre?: \"m\" | \"f\"; pluriel?: string; }>",
+        "propres: { cle: string; famille: string; texte: string; }[]",
+        "textes: ReglageDuFork<{ cle: string; texte: string; }>"
+      ]
+    },
+    "ContenusDesInterfaces": {
+      "type": [
+        "interfaces: ContenuDUneInterface[]"
+      ]
+    },
     "ControleEcrans": {
       "type": [
         "champs: ChampBrut[]",
@@ -946,6 +961,17 @@
       ],
       "statique": []
     },
+    "ReglageDuFork": {
+      "type": [
+        "defaultValue: T[]",
+        "description: string | null",
+        "key: string",
+        "label: string",
+        "origin: string",
+        "revision: number",
+        "value: T[]"
+      ]
+    },
     "ReglageLu": {
       "type": [
         "key: string",
@@ -976,6 +1002,7 @@
     "RjsfTexte": {
       "type": [
         "chiffres: { textes: number; aTrous: number; accords: number; termesEmployes: number; }",
+        "contenusDesInterfaces?: ContenusDesInterfaces | undefined",
         "debug: AmbiguiteDuTexte[]",
         "reglages: { key: string; label: string; description: string | null; value: unknown; defaultValue: unknown; revision: number; origin: string; choices?: string[]; choiceLabels?: Record<string, string>; }[]",
         "situations: SituationDeclaree[]",

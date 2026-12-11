@@ -18,7 +18,7 @@ import { apparenceOf, choixDApparence, registerApparence } from '../../socle/app
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
 import { registerSeuils, SEUIL_PARAMETERS, seuilsOf, synchroniserSeuils } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
-import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, texteDuSite, dictionnaireEnVigueur, reglagesEnVigueur } from '../../socle/rjsf-texte/index.mjs';
+import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, texteDuSite, dictionnaireEnVigueur, reglagesEnVigueur, forksEnVigueur, contenusDesInterfaces } from '../../socle/rjsf-texte/index.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
 import { droitsEffectifs, TOUTES_LES_FAMILLES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../socle/droits-reglages.mjs';
 import { authorOf, createSnapshot, deleteSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList } from './reglages.mjs';
@@ -474,9 +474,9 @@ export default {
       seuils: (ctx) => seuilsOf(parameters, socle.stateOf(ctx)),
       textes: (ctx) => {
         const state = socle.stateOf(ctx);
-        return { textes: textesEnVigueur(parameters, state), termes: dictionnaireEnVigueur(), reglages: reglagesEnVigueur() };
+        return { textes: textesEnVigueur(parameters, state), termes: dictionnaireEnVigueur(), reglages: reglagesEnVigueur(), interfaces: forksEnVigueur(parameters, state) };
       },
-      rjsfTexte: (ctx) => ({ ...rjsfTexteOf(parameters, socle.stateOf(ctx)), textesDeLInterface: textesOf(parameters, socle.stateOf(ctx)) }),
+      rjsfTexte: (ctx) => ({ ...rjsfTexteOf(parameters, socle.stateOf(ctx)), textesDeLInterface: textesOf(parameters, socle.stateOf(ctx)), contenusDesInterfaces: contenusDesInterfaces(parameters, socle.stateOf(ctx)) }),
       vocabulaire: (ctx) => ({ ...vocabulaireOf(parameters, socle.stateOf(ctx)), textesDeLInterface: textesOf(parameters, socle.stateOf(ctx)) }),
       listesSysteme: (ctx) => listesSystemeOf(parameters, socle.stateOf(ctx)),
       /** Formules en vigueur des calculs du serveur, que le site évalue lui-même (saisies, lignes affichées). */

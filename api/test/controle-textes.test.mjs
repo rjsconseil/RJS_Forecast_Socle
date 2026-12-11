@@ -1,5 +1,5 @@
 // Contrôle des textes d'aide : chaque texte d'aide d'un écran du grand noyau passe par les textes de l'interface
-// (api/src/socle/rjsf-texte/textes-du-site.json, pipe `texte`), réglables dans Réglages › Vocabulaire. Plafond 0.
+// (api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json, pipe `texte`), réglables dans Réglages › Vocabulaire. Plafond 0.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { plafond, plafondCoupures, releveCoupures, releveTextes, textesDuGabarit, verifier } from '../../scripts/controle-textes.mjs';

@@ -19,6 +19,7 @@ import { ReglagesEnsemblePage } from './ensemble.page';
 import { ReglagesRjsfZonesPage } from './rjsf-zones.page';
 import { ReglagesRjsfSourcesPage } from './rjsf-sources.page';
 import { ReglagesRjsfTermesPage } from './rjsf-termes.page';
+import { ReglagesRjsfInterfacesPage } from './rjsf-interfaces.page';
 import { ReglagesRjsfGenerationPage } from './rjsf-generation.page';
 import { ReglagesRjsfDebugPage } from './rjsf-debug.page';
 import { DroitsReglagesService } from '../../core/droits-reglages';
@@ -36,7 +37,7 @@ import { TextePipe } from '../../core/textes';
 @Component({
   selector: 'astra-reglages',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesCalculsChampsPage, ReglagesCalculsSaisisPage, ReglagesCalculsEcransPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage, ReglagesTextesPage, ReglagesContenusPage, ReglagesEnsemblePage, ReglagesRjsfSourcesPage, ReglagesRjsfZonesPage, ReglagesRjsfTermesPage, ReglagesRjsfGenerationPage, ReglagesRjsfDebugPage],
+  imports: [TextePipe, RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesCalculsChampsPage, ReglagesCalculsSaisisPage, ReglagesCalculsEcransPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage, ReglagesTextesPage, ReglagesContenusPage, ReglagesEnsemblePage, ReglagesRjsfSourcesPage, ReglagesRjsfZonesPage, ReglagesRjsfTermesPage, ReglagesRjsfInterfacesPage, ReglagesRjsfGenerationPage, ReglagesRjsfDebugPage],
   providers: [ReglagesCadre],
   host: { 'data-part': 'reglages', 'data-titled': 'true' },
   template: `
@@ -119,6 +120,7 @@ import { TextePipe } from '../../core/textes';
             @case ('rjsf-sources') { <astra-reglages-rjsf-sources /> }
             @case ('rjsf-zones') { <astra-reglages-rjsf-zones /> }
             @case ('rjsf-termes') { <astra-reglages-rjsf-termes /> }
+            @case ('rjsf-interfaces') { <astra-reglages-rjsf-interfaces /> }
             @case ('rjsf-generation') { <astra-reglages-rjsf-generation /> }
             @case ('rjsf-debug') { <astra-reglages-rjsf-debug /> }
           }

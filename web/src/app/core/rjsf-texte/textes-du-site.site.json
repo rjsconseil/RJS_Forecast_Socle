@@ -1,5 +1,5 @@
 {
- "$commentaire": "Généré par « npm run textes:site » depuis api/src/socle/rjsf-texte/textes-du-site.json : ne pas modifier à la main. Clé → texte d’origine, tel que le site l’embarque.",
+ "$commentaire": "Généré par « npm run textes:site » depuis api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json : ne pas modifier à la main. Clé → texte d’origine, tel que le site l’embarque.",
  "textes": {
   "meteo.regle.eclaircies": "Aucune alerte, mais au moins un signal à surveiller ou à renseigner.",
   "meteo.regle.soleil": "Tous les signaux sont en règle.",
@@ -1426,6 +1426,37 @@
   "libelle.astra.rjsf-tm.zones-du-site": "Zones du site",
   "libelle.astra.rjsf-tm.zones-sans-page": "Zones sans page",
   "libelle.astra.rjsf-tm.zones-sans-page-detail": "Textes du serveur ou d’écrans hors menu",
+  "libelle.astra.rjsf-interfaces.chiffres": "Chiffres des contenus des interfaces",
+  "libelle.astra.rjsf-interfaces.interfaces-specifiques": "Interfaces spécifiques",
+  "libelle.astra.rjsf-interfaces.plus-le-standard": "plus le contenu standard (BPM-Astra)",
+  "libelle.astra.rjsf-interfaces.textes-propres": "Textes propres",
+  "libelle.astra.rjsf-interfaces.absents-du-standard": "absents du contenu standard",
+  "libelle.astra.rjsf-interfaces.textes-reecrits": "Textes réécrits",
+  "libelle.astra.rjsf-interfaces.le-reste-suit-le-standard": "tout le reste suit le standard",
+  "libelle.astra.rjsf-interfaces.mots-reecrits": "Mots réécrits",
+  "libelle.astra.rjsf-interfaces.termes-du-dictionnaire": "termes du dictionnaire",
+  "libelle.astra.rjsf-interfaces.titre": "Un contenu standard, un fork par interface",
+  "libelle.astra.rjsf-interfaces.explication": "BPM-Astra est l’interface standard : son contenu (textes et dictionnaire) est celui de tout le site. Chaque interface spécifique a son fork : il part de tout le contenu standard et ne garde que ce qui diffère, ses textes propres et ce qu’elle réécrit. Ce qu’un fork ne réécrit pas suit le standard en vigueur ; ce qu’il réécrit ne bouge plus quand le standard change. Le moteur est le même pour toutes les interfaces.",
+  "libelle.astra.rjsf-interfaces.aucune-interface": "Aucune interface spécifique : ajouter un dossier à côté de contenus/standard/ pour créer son fork.",
+  "libelle.astra.rjsf-interfaces.contenu-montre": "Contenu montré",
+  "libelle.astra.rjsf-interfaces.vue-textes": "Textes",
+  "libelle.astra.rjsf-interfaces.vue-mots": "Mots du dictionnaire",
+  "libelle.astra.rjsf-interfaces.cle": "Clé",
+  "libelle.astra.rjsf-interfaces.texte-dans": "Texte dans {interface}",
+  "libelle.astra.rjsf-interfaces.mot-dans": "Mot dans {interface}",
+  "libelle.astra.rjsf-interfaces.pluriel": "Pluriel",
+  "libelle.astra.rjsf-interfaces.etat": "État",
+  "libelle.astra.rjsf-interfaces.standard": "Standard : {texte}",
+  "libelle.astra.rjsf-interfaces.revenir-au-standard": "Revenir au standard",
+  "libelle.astra.rjsf-interfaces.voir-plus": "Voir {nombre} de plus",
+  "libelle.astra.rjsf-interfaces.interface": "Interface",
+  "libelle.astra.rjsf-interfaces.chercher": "Chercher une clé ou un texte",
+  "libelle.astra.rjsf-interfaces.seulement-les-differences": "Seulement ce qui diffère du standard",
+  "libelle.astra.rjsf-interfaces.enregistrer": "Enregistrer le fork",
+  "libelle.astra.rjsf-interfaces.annuler": "Annuler les changements",
+  "libelle.astra.rjsf-interfaces.etat-herite": "Hérité du standard",
+  "libelle.astra.rjsf-interfaces.etat-reecrit": "Réécrit pour cette interface",
+  "libelle.astra.rjsf-interfaces.etat-propre": "Propre à cette interface",
   "libelle.astra.rjsf-sources.chiffres": "Chiffres des sources du contenu",
   "libelle.astra.rjsf-sources.textes": "Textes",
   "libelle.astra.rjsf-sources.au-catalogue": "Au catalogue de RJSF TM",
@@ -3486,5 +3517,11 @@
   "libelle.mpv.actions.fixer-le-cycle": "Fixer {terme:TS_Cycle|le}",
   "libelle.mpv.actions.cloturer-le-cycle": "Clôturer {terme:TS_Cycle|le}",
   "libelle.mpv.actions.regler-mon-objectif": "Régler mon objectif"
+ },
+ "interfaces": {
+  "mon-projet-de-vie": {
+   "textes": {},
+   "mots": {}
+  }
  }
 }

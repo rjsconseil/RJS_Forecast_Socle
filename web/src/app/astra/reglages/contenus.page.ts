@@ -84,7 +84,7 @@ export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterf
 
 /**
  * Réglages › Écriture › Textes des pages : tous les contenus écrits du site (titres, explications, libellés,
- * messages), rangés par page du site (d'après la carte des réglages) ou par bloc du fichier, et modifiables. Les textes d'origine sont dans api/src/socle/rjsf-texte/textes-du-site.json ;
+ * messages), rangés par page du site (d'après la carte des réglages) ou par bloc du fichier, et modifiables. Les textes d'origine sont dans api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json ;
  * un texte modifié ici est enregistré dans le réglage vocabulaire.textes, et le fichier complet peut être téléchargé.
  */
 @Component({

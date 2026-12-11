@@ -8,7 +8,7 @@ export const REGLAGES_URL = '/bpm-astra/reglages';
 export const REGLAGES_LABEL = 'Réglages';
 export const REGLAGES_ROLE = 'Le point de contrôle du site entier : ses calculs, leurs formats, ses listes, ses paramètres et son vocabulaire, réglés une fois pour toutes les pages, et les fonctionnalités transverses qui s’en servent.';
 
-export type PageReglagesSlug = 'ensemble' | 'calculs' | 'calculs-champs' | 'calculs-saisis' | 'calculs-ecrans' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus' | 'rjsf-sources' | 'rjsf-zones' | 'rjsf-termes' | 'rjsf-generation' | 'rjsf-debug';
+export type PageReglagesSlug = 'ensemble' | 'calculs' | 'calculs-champs' | 'calculs-saisis' | 'calculs-ecrans' | 'formats' | 'parametres' | 'vocabulaire' | 'historique' | 'droits' | 'textes' | 'contenus' | 'rjsf-sources' | 'rjsf-zones' | 'rjsf-termes' | 'rjsf-interfaces' | 'rjsf-generation' | 'rjsf-debug';
 
 /**
  * Deux catégories de pages dans la section :
@@ -92,6 +92,8 @@ export const REGLAGES_PAGES: readonly PageReglages[] = [
     lead: 'Les zones du site où RJSF TM écrit : écrans, aides, météo et messages, leurs textes et les pages où ils s’affichent.' },
   { slug: 'rjsf-termes', label: 'Dictionnaire et termes', onglet: 'rjsf', famille: 'vocabulaire',
     lead: 'Chaque terme du dictionnaire du socle : ses formes, les phrases qui l’emploient et les pages où il apparaît.' },
+  { slug: 'rjsf-interfaces', label: 'Contenus des interfaces', onglet: 'rjsf', famille: 'vocabulaire',
+    lead: 'Le contenu standard (BPM-Astra) et le fork de chaque interface spécifique : ses textes propres, les textes et les mots du dictionnaire qu’elle réécrit. Tout le reste suit le standard.' },
   { slug: 'rjsf-generation', label: 'Génération de texte', onglet: 'rjsf', famille: 'vocabulaire',
     lead: 'Comment le site choisit une phrase selon la situation : les cas lus dans l’ordre, le ton, la phrase et ses valeurs.' },
   { slug: 'rjsf-debug', label: 'Débug', onglet: 'rjsf', famille: 'vocabulaire',
