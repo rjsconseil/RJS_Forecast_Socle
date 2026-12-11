@@ -1,4 +1,5 @@
 import { FigureLabelPipe } from '../../../core/figure-labels';
+import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
@@ -11,10 +12,11 @@ import { listeDuSite } from '../../../core/listes';
 import { TextePipe } from '../../../core/textes';
 
 const STATUS_LABEL = listeDuSite<BilanStatus>('bilans.statut');
+/** Clés des textes (fork de Mon projet de vie), écrites à l’affichage. */
 const SOURCE_HINT: Record<BilanSource, string> = {
-  enregistré: 'Bilan figé à la clôture.',
-  recalculé: 'Clos avant les bilans : recalculé avec les données actuelles.',
-  provisoire: 'Bilan provisoire, figé à la clôture.',
+  enregistré: 'libelle.mpv.cloturer.bilans.bilan-fige-a-la-cloture',
+  recalculé: 'libelle.mpv.cloturer.bilans.clos-avant-les-bilans-recalcule-avec',
+  provisoire: 'libelle.mpv.cloturer.bilans.bilan-provisoire-fige-a-la-cloture',
 };
 /** Faits marquants qui ne se lisent pas déjà dans les chiffres du bilan (résultat, épargne, plafonds… y sont). */
 const NOTE_KINDS = new Set(['record', 'milestone']);
@@ -25,7 +27,7 @@ function allocationNote(b: Bilan) {
   if (!given.length) return [];
   const total = given.reduce((sum, p) => sum + (p.allocationCents ?? 0), 0);
   const names = given.slice(0, 3).map((p) => p.name).join(', ') + (given.length > 3 ? ' et ' + (given.length - 3) + ' autre(s)' : '');
-  return [{ kind: 'allocation', tone: 'neutral' as const, title: given.length > 1 ? `${given.length} enveloppes attribuées` : 'Enveloppe attribuée', text: `${cents(total)} réservés : ${names}.` }];
+  return [{ kind: 'allocation', tone: 'neutral' as const, title: given.length > 1 ? texteDuSite('libelle.mpv.cloturer.bilans.nombre-enveloppes-attribuees', { nombre: given.length }) : texteDuSite('libelle.mpv.cloturer.bilans.enveloppe-attribuee'), text: `${cents(total)} réservés : ${names}.` }];
 }
 
 const pct = (part: number | null | undefined, whole: number | null | undefined) =>
@@ -97,7 +99,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
                   <div>
                     <p class="bl-kick"><span class="bl-chip" [attr.data-status]="b.status">{{ statusLabel[b.status] }}</span> {{ b.period.start | shortDate }} → {{ b.period.end | shortDate }}</p>
                     <h2 id="bl-detail-title">{{ 'libelle.mpv.cloturer.bilans.titre' | texte: { cycle: b.period.label } }}</h2>
-                    <p class="bl-muted">{{ sourceHint[b.source] }}@if (b.closedAt) { {{ 'libelle.mpv.cloturer.bilans.clos-le' | texte: { date: b.closedAt.slice(0, 10) } }} }</p>
+                    <p class="bl-muted">{{ sourceHint[b.source] | texte }}@if (b.closedAt) { {{ 'libelle.mpv.cloturer.bilans.clos-le' | texte: { date: b.closedAt.slice(0, 10) } }} }</p>
                   </div>
                   <a class="btn btn-secondary small" routerLink="/tableau-de-bord" [queryParams]="{ period: b.period.key }">{{ 'libelle.bpm.bilans.ouvrir-la-periode' | texte }}</a>
                 </header>
@@ -284,8 +286,8 @@ export class MpvBilansPage {
     const centers = b.centers.map((c) => ({ ...c, over: overByLabel.get(c.label) ?? null }));
     const shown = new Set(b.centers.map((c) => c.label));
     const traces = [
-      ...(b.announcementTrace ?? []).map((t) => ({ id: 'a' + t.id, cents: t.realizedCents, text: `${t.label} · annoncé le ${t.plannedDate}, imputé le ${t.accountingDate}` })),
-      ...(b.paymentTrace ?? []).map((t) => ({ id: 'p' + t.id, cents: t.realizedCents, text: `${t.label} · payé le ${t.realizedDate}, validé le ${t.accountingDate}` })),
+      ...(b.announcementTrace ?? []).map((t) => ({ id: 'a' + t.id, cents: t.realizedCents, text: texteDuSite('libelle.mpv.cloturer.bilans.libelle-annonce-le-date-impute-le', { libelle: t.label, date: t.plannedDate, date2: t.accountingDate }) })),
+      ...(b.paymentTrace ?? []).map((t) => ({ id: 'p' + t.id, cents: t.realizedCents, text: texteDuSite('libelle.mpv.cloturer.bilans.libelle-paye-le-date-valide-le', { libelle: t.label, date: t.realizedDate, date2: t.accountingDate }) })),
     ];
     return {
       bilan: b,

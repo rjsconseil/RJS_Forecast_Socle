@@ -129,7 +129,7 @@ describe('Mon projet de vie · outils contextuels du tableau de tâches BPM', ()
     ];
     page.data.set({ ...state });
     expect(page.attachableTasks().map((t: BpmTaskCard) => t.task.id)).toEqual(['libre bloquée']);
-    expect(page.pageFocus().title).toContain('1 tâche(s) disponible(s)');
+    expect(page.pageFocus().title).toContain('1 tâche disponible');
     await page.quickAttach('libre à préparer', 'p1');
     expect(api.attachTask).not.toHaveBeenCalled();
     params.next(convertToParamMap({ project: 'p1', q: 'introuvable' }));

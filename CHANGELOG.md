@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : les messages de Mon projet de vie passent par son contenu — 11 décembre 2026
+
+- Les ~250 messages écrits en dur dans le code TypeScript des écrans de Mon projet de vie (notices, titres d'état, compteurs, aides des tuiles) passent par une clé de texte : `texteDuSite('libelle.mpv.<étape>.<page>.…')`, rangée dans son fork `contenus/mon-projet-de-vie/textes-du-site.json` (237 textes ajoutés). Ils se règlent donc dans Réglages comme les autres textes.
+- Phrases à trous avec un vrai accord : `{nombre} {accord:nombre|tâche|tâches}` remplace « tâche(s) », y compris les verbes (« a / ont », « attend / attendent »).
+- Les tables de textes au niveau du module (`SOURCE_HINT`, `STEP_TEXT`) gardent la clé et l'écrivent à l'affichage (pipe `texte`).
+- Garde-fou : `scripts/messages-en-dur.mjs` et le test `contenus-des-interfaces` refusent tout message en dur dans `mon-projet-de-vie/pages` et `cadre`.
+- Le standard (BPM, Astra) garde ses ~1 260 messages en dur dans le code : chantier à part.
+
 ## Grand noyau (socle) : chaque interface demande sa navigation au Navigation system — 11 décembre 2026
 
 - `NavigationSystem.navigationOf(id, connecte)` sert la navigation d'UNE interface (sections, pages, pages secondaires), calculée par le moteur du Navigation system (`plan/application-navigation.ts`, branché dans `SITE_NAVIGATION.navigationOf`).

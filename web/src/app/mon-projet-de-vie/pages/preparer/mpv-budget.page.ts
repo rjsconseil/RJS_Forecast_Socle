@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { RecetteContext, toApiError } from '../../../core/api.service';
@@ -47,23 +48,23 @@ export class MpvBudgetPage {
   });
   protected readonly pageResult = computed<BpmPageResult | null>(() => {
     const budget = this.budgetType();
-    if (budget?.saving()) return { message: 'Enregistrement du budget type…', tone: 'info' };
-    if (budget?.feedback()) return { message: budget.feedback()!, tone: budget.feedback()!.includes('non enregistrée') ? 'warning' : 'success' };
-    if (this.error()) return { message: `Lecture non actualisée : ${this.error()}`, tone: 'danger' };
+    if (budget?.saving()) return { message: texteDuSite('libelle.mpv.preparer.budget.enregistrement-du-budget-type'), tone: 'info' };
+    if (budget?.feedback()) return { message: budget.feedback()!, tone: budget.feedback()!.includes(texteDuSite('libelle.mpv.preparer.budget.non-enregistree')) ? 'warning' : 'success' };
+    if (this.error()) return { message: texteDuSite('libelle.mpv.preparer.budget.lecture-non-actualisee-erreur', { erreur: this.error() }), tone: 'danger' };
     return null;
   });
   protected readonly pageFocus = computed<BpmPageFocus | null>(() => {
     if (!this.data()) return null;
     const budget = this.budgetType();
     return {
-      title: budget?.pendingChanges() ? `${budget.pendingChanges()} modification(s) du budget type` : budget?.editing() ? 'Budget récurrent en modification' : 'Budget récurrent figé',
+      title: budget?.pendingChanges() ? texteDuSite('libelle.mpv.preparer.budget.nombre-modification-du-budget-type', { nombre: budget.pendingChanges() }) : budget?.editing() ? texteDuSite('libelle.mpv.preparer.budget.budget-recurrent-en-modification') : texteDuSite('libelle.mpv.preparer.budget.budget-recurrent-fige'),
       detail: budget?.editing()
-        ? 'Enregistrez chaque ligne avec son bouton, ou toutes ensemble en bas. Les montants déjà réglés restent conservés.'
+        ? texteDuSite('libelle.mpv.preparer.budget.enregistrez-chaque-ligne-avec-son-bouton')
         : 'Les lignes sont celles enregistrées. « Modifier » ouvre l’édition ; rien ne change avant l’enregistrement.',
       tone: budget?.pendingChanges() ? 'warning' : 'info',
     };
   });
-  protected readonly priorityLabel = computed(() => this.budgetType()?.pendingChanges() ? `Enregistrer tout · ${this.budgetType()!.pendingChanges()} modification(s)` : '＋ Ajouter une dépense récurrente');
+  protected readonly priorityLabel = computed(() => this.budgetType()?.pendingChanges() ? texteDuSite('libelle.mpv.preparer.budget.enregistrer-tout-nombre-modification', { nombre: this.budgetType()!.pendingChanges() }) : texteDuSite('libelle.mpv.preparer.budget.ajouter-une-depense-recurrente'));
   protected runPriority() {
     const budget = this.budgetType();
     if (budget?.pendingChanges()) void budget.saveAll();

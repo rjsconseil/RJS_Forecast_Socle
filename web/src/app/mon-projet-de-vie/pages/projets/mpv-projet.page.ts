@@ -1,4 +1,5 @@
 import { BpmTaskShareDialog } from '../../../bpm/contrat-interface/ecrans';
+import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
 import { BpmProjectFlowsPanel } from '../../../bpm/contrat-interface/ecrans';
 import { BpmCompass } from '../../../bpm/contrat-interface/ecrans';
@@ -163,8 +164,8 @@ export class MpvProjetPage {
   protected toolbarScope = computed(() => {
     const d = this.data();
     return d?.role === 'standard'
-      ? `Projet · ${d.project.project.title} · Sélection : ${this.visibleTasks().length} / ${d.tasks.length} tâche(s) · Budget sur toute sa durée`
-      : 'Section · projet de vie et financement de tous ses projets';
+      ? texteDuSite('libelle.mpv.projets.projet.projet-titre-selection-nombre-nombre2-accord', { titre: d.project.project.title, nombre: this.visibleTasks().length, nombre2: d.tasks.length })
+      : texteDuSite('libelle.mpv.projets.projet.section-projet-de-vie-et-financement');
   });
   private hasTaskSelection = computed(() => !!this.query().trim() || this.taskAttention() !== 'all');
   protected flow = this.writes.flow;
@@ -220,7 +221,7 @@ export class MpvProjetPage {
     const d = this.data();
     const description = d?.project.project.description?.trim();
     if (!description)
-      return 'Précisez le but de ce projet, préparez ses tâches puis suivez leur financement et leurs règlements.';
+      return texteDuSite('libelle.mpv.projets.projet.precisez-le-but-de-ce-projet');
     return description.length > 240 ? `${description.slice(0, 237).trimEnd()}…` : description;
   });
   protected pendingTaskRequests = computed(() =>
@@ -429,7 +430,7 @@ export class MpvProjetPage {
     this.taskEditorId.set(t.task.id);
   }
   addExpense(taskId: string | null) {
-    if (!taskId) { this.notice.set({ text: 'Choisissez une tâche pour saisir sa dépense.', error: true }); return; }
+    if (!taskId) { this.notice.set({ text: texteDuSite('libelle.mpv.projets.projet.choisissez-une-tache-pour-saisir-sa'), error: true }); return; }
     this.expenseTaskId.set(taskId);
     this.expenseDirection.set('charge');
     this.entryId.set('new');
@@ -492,7 +493,7 @@ export class MpvProjetPage {
   cancelDrag() {
     if (!this.dragActive()) return;
     this.dragCancelled = true;
-    this.notice.set({ text: 'Déplacement annulé : la tâche ne sera pas modifiée.', error: false });
+    this.notice.set({ text: texteDuSite('libelle.mpv.projets.projet.deplacement-annule-la-tache-ne-sera'), error: false });
   }
   protected started() {
     this.dragCancelled = false;
@@ -634,13 +635,13 @@ export class MpvProjetPage {
   /** La lecture du middleware fait foi, y compris pour un règlement antidaté. */
   protected settlementResult(c: ProjectChargeLine) {
     const read = this.data()?.charges.find((line) => line.id === c.id);
-    const saved = `Règlement de « ${c.label} » enregistré.`;
+    const saved = texteDuSite('libelle.mpv.projets.projet.reglement-de-libelle-enregistre', { libelle: c.label });
     if (read?.validated)
-      return `${saved} Il est remonté au budget du projet de vie à sa date réelle, le ${displayDate(read.realizedDate!)}.`;
+      return texteDuSite('libelle.mpv.projets.projet.confirmation-il-est-remonte-au-budget', { confirmation: saved, date: displayDate(read.realizedDate!) });
     if (read?.beforeAllocation)
-      return `${saved} Sa date réelle précède l’attribution de l’enveloppe : il reste dans l’historique du projet, hors budget de vie.`;
+      return texteDuSite('libelle.mpv.projets.projet.confirmation-sa-date-reelle-precede-lattribution', { confirmation: saved });
     if (read?.settled)
-      return `${saved} Ce projet n’a pas d’enveloppe : le règlement reste hors budget de vie.`;
+      return texteDuSite('libelle.mpv.projets.projet.confirmation-ce-projet-na-pas-denveloppe', { confirmation: saved });
     return `${saved} Le projet a été actualisé ; sa date réelle détermine la période du règlement.`;
   }
 
@@ -676,8 +677,8 @@ export class MpvProjetPage {
         this.abandonOpen.set(false);
         this.abandonReason.set('');
         return r.abandonment.releasedCents
-          ? `Projet abandonné : ${cents(r.abandonment.releasedCents)} reviennent au budget de vie.`
-          : 'Projet abandonné : ses dépenses réglées restent dans son historique.';
+          ? texteDuSite('libelle.mpv.projets.projet.projet-abandonne-montant-reviennent-au-budget', { montant: cents(r.abandonment.releasedCents) })
+          : texteDuSite('libelle.mpv.projets.projet.projet-abandonne-ses-depenses-reglees-restent');
       },
     );
   }
@@ -696,7 +697,7 @@ export class MpvProjetPage {
       await this.bpm.allocate(budgetId, amountCents / 100, this.data()!.budget!.revision);
       await this.load();
       this.notice.set({
-        text: `${label} : enveloppe ramenée à ${cents(amountCents)}.`,
+        text: texteDuSite('libelle.mpv.projets.projet.libelle-enveloppe-ramenee-a-montant', { libelle: label, montant: cents(amountCents) }),
         error: false,
       });
     } catch (err) {
@@ -714,7 +715,7 @@ export class MpvProjetPage {
     const amount = adding ? increased === null ? null : increased / 100 : parseAmount(this.allocation());
     if (amount === null || amount === 'invalid' || amount < 0) {
       this.allocationError.set(
-        adding ? 'Indiquez le montant à ajouter, en euros, avec deux décimales au plus.' : 'Indiquez le montant total en euros, avec deux décimales au plus.',
+        adding ? texteDuSite('libelle.mpv.projets.projet.indiquez-le-montant-a-ajouter-en') : texteDuSite('libelle.mpv.projets.projet.indiquez-le-montant-total-en-euros'),
       );
       return;
     }
@@ -727,12 +728,12 @@ export class MpvProjetPage {
       else await this.bpm.allocate(budgetId, amount, revision);
       this.allocationEditing.set(false);
       await this.load();
-      this.notice.set({ text: adding ? `Moyens ajoutés. L’enveloppe atteint ${cents(Math.round(amount * 100))}.` : 'Enveloppe budgétaire enregistrée.', error: false });
+      this.notice.set({ text: adding ? texteDuSite('libelle.mpv.projets.projet.moyens-ajoutes-lenveloppe-atteint-montant', { montant: cents(Math.round(amount * 100)) }) : texteDuSite('libelle.mpv.projets.projet.enveloppe-budgetaire-enregistree'), error: false });
     } catch (err) {
       const e = toApiError(err);
       this.allocationError.set(
         e.isConflict
-          ? 'Le budget a changé ailleurs. Votre saisie est conservée. Annulez puis rouvrez la modification pour relire le montant actuel.'
+          ? texteDuSite('libelle.mpv.projets.projet.le-budget-a-change-ailleurs-votre')
           : e.message,
       );
       await this.load();
@@ -766,7 +767,7 @@ export class MpvProjetPage {
   protected async projectSaved() {
     this.projectEditor.set(false);
     await this.load();
-    this.notice.set({ text: 'Projet enregistré.', error: false });
+    this.notice.set({ text: texteDuSite('libelle.mpv.projets.projet.projet-enregistre'), error: false });
   }
 
   saveReturn(budgetId: string, t: BpmTaskCard, f: HTMLFormControlsCollection, revision: number, draft?: BpmFormDraft) {
@@ -785,7 +786,7 @@ export class MpvProjetPage {
       await this.load();
       this.notice.set({
         text: [
-          `« ${r.task.title} » enregistrée en ${TASK_STATUS_LABEL[r.task.status]}.`,
+          texteDuSite('libelle.mpv.projets.projet.titre-enregistree-en-statut', { titre: r.task.title, statut: TASK_STATUS_LABEL[r.task.status] }),
           project ? `Projet : ${project.view.statusLabel}.` : '',
           ...(r.effects ?? []).map((x) => x.message),
         ]
@@ -799,7 +800,7 @@ export class MpvProjetPage {
       await this.load();
       this.notice.set({
         text: e.isConflict
-          ? 'Conflit : la tâche a changé ailleurs. La fiche a été relue.'
+          ? texteDuSite('libelle.mpv.projets.projet.conflit-la-tache-a-change-ailleurs')
           : e.message,
         error: true,
       });
@@ -813,14 +814,14 @@ export class MpvProjetPage {
     if (!t) return;
     return this.run(
       () => this.api.attachTask(t.task.id, this.projectId, t.task.revision),
-      `« ${t.task.title} » rattachée au projet.`,
+      texteDuSite('libelle.mpv.projets.projet.titre-rattachee-au-projet', { titre: t.task.title }),
     );
   }
 
   detach(t: BpmTaskCard) {
     return this.run(
       () => this.api.detachTask(t.task.id, t.task.revision),
-      `« ${t.task.title} » détachée du projet. Elle reste disponible pour un autre rattachement.`,
+      texteDuSite('libelle.mpv.projets.projet.titre-detachee-du-projet-elle-reste', { titre: t.task.title }),
     );
   }
 
@@ -829,7 +830,7 @@ export class MpvProjetPage {
     const amount = parseAmount(get('amount'));
     const realizedDate = get('date');
     if (amount === null || amount === 'invalid' || amount <= 0 || !realizedDate) {
-      this.notice.set({ text: 'Indiquez la date et le montant réellement réglés.', error: true });
+      this.notice.set({ text: texteDuSite('libelle.mpv.projets.projet.indiquez-la-date-et-le-montant'), error: true });
       return;
     }
     const requestKey = newRequestKey();
@@ -855,14 +856,14 @@ export class MpvProjetPage {
         this.taskWindow.settling.set(null);
       },
       () => this.settlementResult(c),
-      `le règlement de « ${c.label} »`,
+      texteDuSite('libelle.mpv.projets.projet.le-reglement-de-libelle', { libelle: c.label }),
     );
   }
 
   protected bill(budgetId?: string) {
     return this.run(
       () => this.bpm.billOverruns(budgetId),
-      'Moyens supplémentaires intégrés à l’enveloppe, sans nouvelle charge.',
+      texteDuSite('libelle.mpv.projets.projet.moyens-supplementaires-integres-a-lenveloppe-sans'),
     );
   }
 

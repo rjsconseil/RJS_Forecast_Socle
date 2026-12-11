@@ -1,4 +1,5 @@
 import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
+import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { BPM_CORE_LINKS } from '../../../bpm/contrat-interface/ecrans';
 import { BpmCompass } from '../../../bpm/contrat-interface/ecrans';
 import { BpmPageBanner, BpmPageContext, BpmPageFocus, bpmQueryState } from '../../../bpm/contrat-interface/ecrans';
@@ -120,44 +121,44 @@ export class MpvTachesPage implements OnInit {
     return active ? { kind: 'active', task: active } : null;
   });
   protected toolbarScope = computed(() => {
-    const project = this.filter() === 'none' ? 'Sans projet' : this.projectFilterLabel() ?? 'Tous les projets';
+    const project = this.filter() === 'none' ? texteDuSite('libelle.site.tasks-board.sans-projet') : this.projectFilterLabel() ?? texteDuSite('libelle.bpm.project-flows.tous-les-projets');
     return `Sélection · ${project} · ${this.visible().length} / ${this.allTasks().length} tâche(s)`;
   });
   protected pageFocus = computed<BpmPageFocus>(() => {
     if (this.loadError())
       return {
-        title: 'Les tâches n’ont pas pu être actualisées',
+        title: texteDuSite('libelle.mpv.projets.taches.les-taches-nont-pas-pu-etre'),
         detail: this.loadError()!,
         tone: 'danger',
       };
-    if (!this.data()) return { title: 'Lecture des tâches et de leur financement…', tone: 'info' };
+    if (!this.data()) return { title: texteDuSite('libelle.mpv.projets.taches.lecture-des-taches-et-de-leur'), tone: 'info' };
     const tasks = this.visible();
     const blocked = tasks.filter((t) => t.task.status === 'blocked').length;
     if (blocked)
       return {
-        title: `${blocked} tâche(s) bloquée(s) dans cette sélection`,
+        title: texteDuSite('libelle.mpv.projets.taches.nombre-tache-taches-accord', { nombre: blocked }),
         detail:
-          'Revoyez la description, le temps prévu ou le statut pour préparer la suite du projet.',
+          texteDuSite('libelle.mpv.projets.taches.revoyez-la-description-le-temps-prevu'),
         tone: 'warning',
       };
     const late = tasks.filter((t) => this.isLate(t)).length;
     if (late)
       return {
-        title: `${late} tâche(s) ont dépassé leur échéance`,
-        detail: 'Ouvrez une tâche pour ajuster sa planification ou constater son avancement.',
+        title: texteDuSite('libelle.mpv.projets.taches.nombre-tache-taches-ont', { nombre: late }),
+        detail: texteDuSite('libelle.mpv.projets.taches.ouvrez-une-tache-pour-ajuster-sa'),
         tone: 'warning',
       };
     const funding = tasks.filter((t) => this.needsFunding(t)).length;
     if (funding)
       return {
-        title: `${funding} tâche(s) ont un financement à traiter`,
-        detail: 'Leur fiche projet regroupe les demandes, les parts et les dépassements.',
+        title: texteDuSite('libelle.mpv.projets.taches.nombre-tache-taches-ont-2', { nombre: funding }),
+        detail: texteDuSite('libelle.mpv.projets.taches.leur-fiche-projet-regroupe-les-demandes'),
         tone: 'warning',
       };
     if (this.attachableTasks().length)
       return {
-        title: `${this.attachableTasks().length} tâche(s) disponible(s) pour rattachement`,
-        detail: 'Choisissez « Sans projet » puis rattachez chaque tâche à son projet depuis sa carte.',
+        title: texteDuSite('libelle.mpv.projets.taches.nombre-tache-taches-accord-2', { nombre: this.attachableTasks().length }),
+        detail: texteDuSite('libelle.mpv.projets.taches.choisissez-sans-projet-puis-rattachez-chaque'),
         tone: 'info',
       };
     if (
@@ -165,14 +166,14 @@ export class MpvTachesPage implements OnInit {
       (this.query().trim() || this.attention() !== 'all' || this.selectedProjectId())
     )
       return {
-        title: 'Aucune tâche ne correspond à cette sélection',
-        detail: 'Réinitialisez la vue ou adaptez les filtres pour retrouver les tâches du projet.',
+        title: texteDuSite('libelle.mpv.projets.taches.aucune-tache-ne-correspond-a-cette'),
+        detail: texteDuSite('libelle.mpv.projets.taches.reinitialisez-la-vue-ou-adaptez-les'),
         tone: 'info',
       };
     return {
-      title: `${this.visible().length} tâche(s) dans cette vue · ${tasks.filter((t) => t.task.status !== 'done').length} à poursuivre`,
+      title: texteDuSite('libelle.mpv.projets.taches.nombre-dans-cette-vue-a-poursuivre', { nombre: this.visible().length, nombre2: tasks.filter((t) => t.task.status !== 'done').length }),
       detail: tasks.length
-        ? 'Changez un statut dans le tableau ou créez la prochaine tâche du projet sélectionné.'
+        ? texteDuSite('libelle.mpv.projets.taches.changez-un-statut-dans-le-tableau')
         : 'Créez une tâche ; son projet peut être choisi maintenant ou plus tard.',
       tone: 'success',
     };
@@ -190,8 +191,8 @@ export class MpvTachesPage implements OnInit {
     return [...this.tasks(), ...this.availableTasks().filter((t) => !seen.has(t.task.id))];
   });
   protected filterOptions = computed<FilterOption[]>(() => [
-    { value: 'all', label: `Toutes les tâches de la vie (${this.allTasks().length})` },
-    { value: 'none', label: `Sans projet · pense-bête (${this.availableTasks().length})` },
+    { value: 'all', label: texteDuSite('libelle.mpv.projets.taches.toutes-les-taches-de-la-vie', { nombre: this.allTasks().length }) },
+    { value: 'none', label: texteDuSite('libelle.mpv.projets.taches.sans-projet-pense-bete-nombre', { nombre: this.availableTasks().length }) },
     ...(this.data()?.projects ?? []).map((p) => ({
       value: p.projectId,
       label: `${p.title} (${this.tasks().filter((t) => t.task.projectId === p.projectId).length})`,
@@ -277,9 +278,9 @@ export class MpvTachesPage implements OnInit {
       await this.bpm.createTask({ requestKey: newRequestKey(), title, projectId, status: 'todo' });
       input.value = '';
       await this.load();
-      this.notice.set({ text: projectId ? `« ${title} » créée dans « ${this.captureProjectTitle()} ».` : `« ${title} » notée sans projet : rattachez-la quand vous saurez où elle va.`, error: false });
+      this.notice.set({ text: projectId ? texteDuSite('libelle.mpv.projets.taches.titre-creee-dans-projet', { titre: title, projet: this.captureProjectTitle() }) : texteDuSite('libelle.mpv.projets.taches.titre-notee-sans-projet-rattachez-la', { titre: title }), error: false });
     } catch (err) {
-      this.notice.set({ text: `Non enregistré : ${toApiError(err).message}`, error: true });
+      this.notice.set({ text: texteDuSite('libelle.mpv.projets.taches.non-enregistre-message', { message: toApiError(err).message }), error: true });
     } finally {
       this.capturing.set(false);
       input.focus();
@@ -331,7 +332,7 @@ export class MpvTachesPage implements OnInit {
   cancelDrag() {
     if (!this.dragging) return;
     this.dragCancelled = true;
-    this.notice.set({ text: 'Déplacement annulé : la tâche ne sera pas modifiée.', error: false });
+    this.notice.set({ text: texteDuSite('libelle.mpv.projets.projet.deplacement-annule-la-tache-ne-sera'), error: false });
   }
 
   started() {
@@ -356,7 +357,7 @@ export class MpvTachesPage implements OnInit {
     await this.write(
       t,
       () => this.api.changeTaskStatus(t.task.id, status, t.task.revision),
-      (r) => `« ${r.task.title} » enregistrée en ${TASK_STATUS_LABEL[r.task.status]}.`,
+      (r) => texteDuSite('libelle.mpv.projets.projet.titre-enregistree-en-statut', { titre: r.task.title, statut: TASK_STATUS_LABEL[r.task.status] }),
       () => select && (select.value = t.task.status),
     );
   }
@@ -376,7 +377,7 @@ export class MpvTachesPage implements OnInit {
       (r) =>
         projectId
           ? `« ${r.task.title} » rattachée à « ${title} ».`
-          : `« ${r.task.title} » détachée : elle reste dans le noyau, sans projet.`,
+          : texteDuSite('libelle.mpv.projets.taches.titre-detachee-elle-reste-dans-le', { titre: r.task.title }),
       restore,
     );
   }
@@ -413,7 +414,7 @@ export class MpvTachesPage implements OnInit {
       this.notice.set({
         text: e.isConflict
           ? 'Conflit : la tâche a été modifiée ailleurs. Le tableau a été relu ; réessayer si besoin.'
-          : `Non enregistré : ${e.message}`,
+          : texteDuSite('libelle.mpv.projets.taches.non-enregistre-message', { message: e.message }),
         error: true,
       });
     } finally {

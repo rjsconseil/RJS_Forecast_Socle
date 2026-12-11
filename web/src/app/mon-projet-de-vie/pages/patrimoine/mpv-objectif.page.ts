@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
+import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { RouterLink } from '@angular/router';
 import { cents, CentsPipe, eurosAbreges, ShortDatePipe, parseAmount, PercentPipe } from '../../../core/format';
 import { toApiError } from '../../../core/api.service';
@@ -157,18 +158,18 @@ export class MpvObjectifPage {
     if (!d || target === null) return null;
     const expected = d.cycle.flows?.expectedCents ?? null;
     const targetCents = Math.round(target * 100);
-    return { period: d.cycle.period?.label ?? 'Cycle en cours', expected, targetCents, gap: expected === null ? null : expected - targetCents, daysLeft: d.cycle.days?.left ?? null };
+    return { period: d.cycle.period?.label ?? texteDuSite('libelle.mpv.patrimoine.objectif.cycle-en-cours'), expected, targetCents, gap: expected === null ? null : expected - targetCents, daysLeft: d.cycle.days?.left ?? null };
   });
 
   /** Module « Priorité » : l'essai en cours, sinon ce que le cycle en cours fait de l'objectif. */
   protected readonly focus = computed((): PageFocus | null => {
-    if (this.dirty()) return { title: 'Essai en cours', detail: 'La projection montre vos nouveaux montants ; rien n’est encore enregistré.', tone: 'info' };
+    if (this.dirty()) return { title: texteDuSite('libelle.mpv.patrimoine.objectif.essai-en-cours'), detail: 'La projection montre vos nouveaux montants ; rien n’est encore enregistré.', tone: 'info' };
     const c = this.cycleCheck();
     if (!c || c.gap === null) return null;
     const euro = (v: number) => cents(v, 'carte');
     return c.gap >= 0
-      ? { title: c.period + ' : objectif tenu', detail: 'Solde prévu ' + euro(c.expected ?? 0) + ' pour ' + euro(c.targetCents) + ' visés.', tone: 'success' }
-      : { title: c.period + ' : il manque ' + euro(-c.gap), detail: 'Le solde prévu ne couvre pas l’épargne visée.', tone: 'warning' };
+      ? { title: c.period + texteDuSite('libelle.mpv.patrimoine.objectif.objectif-tenu'), detail: texteDuSite('libelle.mpv.patrimoine.objectif.solde-prevu') + euro(c.expected ?? 0) + ' pour ' + euro(c.targetCents) + ' visés.', tone: 'success' }
+      : { title: c.period + ' : il manque ' + euro(-c.gap), detail: texteDuSite('libelle.mpv.patrimoine.objectif.le-solde-prevu-ne-couvre-pas'), tone: 'warning' };
   });
 
   protected set(field: keyof Draft, value: string): void {
@@ -189,7 +190,7 @@ export class MpvObjectifPage {
     const p = this.profile.data();
     const v = this.parsed();
     if (!p || this.busy()) return;
-    if (v.invalid) { this.error.set('Corrigez les montants et les pourcentages signalés avant d’enregistrer.'); return; }
+    if (v.invalid) { this.error.set(texteDuSite('libelle.mpv.patrimoine.objectif.corrigez-les-montants-et-les-pourcentages')); return; }
     const d = this.draft(), s = this.saved();
     this.busy.set(true);
     this.error.set('');
@@ -203,7 +204,7 @@ export class MpvObjectifPage {
       if (d.wealth !== s.wealth) {
         await this.api.updatePatrimoine({ expectedRevision: p.principal.patrimoine.revision, objective: v.wealth.value });
       }
-      this.message.set('Votre cap est enregistré : chaque cycle se mesure désormais à cet objectif.');
+      this.message.set(texteDuSite('libelle.mpv.patrimoine.objectif.votre-cap-est-enregistre-chaque-cycle'));
       this.refresh.bump();
     } catch (e) {
       this.error.set(toApiError(e).message);
@@ -213,6 +214,6 @@ export class MpvObjectifPage {
   }
 
   protected coverageLabel(status: string): string {
-    return { funded: 'Couvert', partial: 'En partie couvert', unfunded: 'Non couvert', outOfHorizon: 'Au-delà de l’horizon', unknown: 'À estimer' }[status] ?? status;
+    return { funded: 'Couvert', partial: texteDuSite('libelle.mpv.patrimoine.objectif.en-partie-couvert'), unfunded: texteDuSite('libelle.mpv.patrimoine.objectif.non-couvert'), outOfHorizon: texteDuSite('libelle.mpv.patrimoine.objectif.au-dela-de-lhorizon'), unknown: 'À estimer' }[status] ?? status;
   }
 }

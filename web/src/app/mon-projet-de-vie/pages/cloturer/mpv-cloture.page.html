@@ -55,7 +55,7 @@
                     <span class="closing-step-mark" aria-hidden="true">{{ c.state === 'done' ? '' : n + 1 }}</span>
                     <div class="closing-step-title">
                       <h3>{{ c.label }}</h3>
-                      <p>{{ stepText[c.key] }}</p>
+                      <p>{{ stepText[c.key] | texte }}</p>
                     </div>
                     <span class="closing-step-count">
                       @switch (c.state) {

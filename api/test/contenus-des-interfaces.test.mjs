@@ -86,3 +86,10 @@ test('contenus : le moteur compose avec le fork de l’interface en cours, puis 
   await assert.rejects(admin.setParameter(parametreDesTextes(id), { value: [{ cle, texte: '{inconnue}' }], expectedRevision: 1 }), /n’existe pas/);
   await assert.rejects(admin.setParameter(parametreDesMots(id), { value: [{ cle: 'TS_Licorne', mot: 'x' }], expectedRevision: 1 }), /Dictionnaire de « Mon projet de vie »/);
 });
+
+test('Mon projet de vie : aucun message écrit en dur dans le code de ses écrans (tout passe par une clé de texte)', async () => {
+  const { messagesEnDur } = await import('../../scripts/messages-en-dur.mjs');
+  const app = new URL('../../web/src/app/mon-projet-de-vie/', import.meta.url).pathname;
+  const trouves = ['pages', 'cadre'].flatMap((d) => messagesEnDur(app + d));
+  assert.deepEqual(trouves, [], 'passer par texteDuSite(clé) : le texte va dans contenus/mon-projet-de-vie/textes-du-site.json');
+});
