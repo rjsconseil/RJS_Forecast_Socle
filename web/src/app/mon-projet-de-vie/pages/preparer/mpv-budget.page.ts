@@ -1,0 +1,105 @@
+import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { RecetteContext, toApiError } from '../../../core/api.service';
+import { TextePipe } from '../../../core/textes';
+import { BpmApi } from '../../../bpm/data/bpm-api.service';
+import { BpmLifeManagement } from '../../../bpm/data/bpm-life.models';
+import { cycleReadingText } from '../../../bpm/life/life-cycle-summary';
+import { BpmActBudgetType } from '../../../bpm/pages/act-budget-type';
+import { BpmPageBanner, BpmPageContext, BpmPageFocus, BpmPageResult, BpmRefresh } from '../../../bpm/ui';
+import { BpmRouterLink } from '../../../bpm/ui/bpm-router-link';
+
+/**
+ * Mon projet de vie › Préparer le cycle › Budget récurrent : copie de la vue « Budget type » (`life-budget`) de la gestion
+ * du projet de vie de BPM (bpm/life/life-management.page), seule. Le bandeau et sa commande principale (ajouter une
+ * dépense récurrente, ou tout enregistrer), puis le panneau partagé du budget type (bpm/pages/act-budget-type), qui
+ * garde ses lectures et ses commandes. Les autres vues de la gestion du projet de vie vivent dans leurs propres étapes.
+ */
+@Component({
+  selector: 'mpv-budget',
+  providers: [BpmPageContext],
+  styleUrl: '../../../bpm/life/life-management.page.scss',
+  imports: [TextePipe, BpmPageBanner, BpmRouterLink, BpmActBudgetType],
+  templateUrl: './mpv-budget.page.html',
+})
+export class MpvBudgetPage {
+  protected readonly ctx = inject(BpmPageContext);
+  private readonly bpm = inject(BpmApi);
+  private readonly route = inject(ActivatedRoute);
+  private readonly refresh = inject(BpmRefresh);
+  private readonly context = inject(RecetteContext);
+  protected readonly budgetType = viewChild(BpmActBudgetType);
+  private sequence = 0;
+  private readingOwner = this.context.userId();
+
+  /** Période consultée (`?period=AAAA-MM`) ; absente = période en cours. */
+  private readonly periodKey = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  protected readonly period = computed(() => this.periodKey().get('period') || undefined);
+  protected readonly data = signal<BpmLifeManagement | null>(null);
+  protected readonly loading = signal(false);
+  protected readonly error = signal('');
+  protected readonly mutationBlocked = computed(() => this.loading() || !!this.error());
+
+  protected readonly pageScope = computed(() => {
+    const d = this.data();
+    return d ? [d.context.user.label, d.context.period?.label ?? 'Cycle à configurer'].join(' · ') : '';
+  });
+  protected readonly pageResult = computed<BpmPageResult | null>(() => {
+    const budget = this.budgetType();
+    if (budget?.saving()) return { message: 'Enregistrement du budget type…', tone: 'info' };
+    if (budget?.feedback()) return { message: budget.feedback()!, tone: budget.feedback()!.includes('non enregistrée') ? 'warning' : 'success' };
+    if (this.error()) return { message: `Lecture non actualisée : ${this.error()}`, tone: 'danger' };
+    return null;
+  });
+  protected readonly pageFocus = computed<BpmPageFocus | null>(() => {
+    if (!this.data()) return null;
+    const budget = this.budgetType();
+    return {
+      title: budget?.pendingChanges() ? `${budget.pendingChanges()} modification(s) du budget type` : budget?.editing() ? 'Budget récurrent en modification' : 'Budget récurrent figé',
+      detail: budget?.editing()
+        ? 'Enregistrez chaque ligne avec son bouton, ou toutes ensemble en bas. Les montants déjà réglés restent conservés.'
+        : 'Les lignes sont celles enregistrées. « Modifier » ouvre l’édition ; rien ne change avant l’enregistrement.',
+      tone: budget?.pendingChanges() ? 'warning' : 'info',
+    };
+  });
+  protected readonly priorityLabel = computed(() => this.budgetType()?.pendingChanges() ? `Enregistrer tout · ${this.budgetType()!.pendingChanges()} modification(s)` : '＋ Ajouter une dépense récurrente');
+  protected runPriority() {
+    const budget = this.budgetType();
+    if (budget?.pendingChanges()) void budget.saveAll();
+    else budget?.addRecurring('charge');
+  }
+
+  protected readonly reading = computed(() => this.data()?.cycle.reading ?? null);
+  /** État de la période consultée, en minuscules, pour la phrase de lecture. */
+  protected readonly readingStatus = computed(() => cycleReadingText(this.reading()).status.toLowerCase());
+
+  /** Chaque changement de période (ou d'utilisateur) relit la page. */
+  private readonly reader = effect(() => {
+    this.period();
+    this.refresh.version();
+    const owner = this.context.userId();
+    untracked(() => {
+      if (owner !== this.readingOwner) {
+        this.data.set(null);
+        this.readingOwner = owner;
+      }
+      void this.load();
+    });
+  });
+
+  async load() {
+    const sequence = ++this.sequence;
+    this.loading.set(true);
+    try {
+      const data = await this.bpm.lifeManagement(this.period());
+      if (sequence !== this.sequence) return;
+      this.data.set(data);
+      this.error.set('');
+    } catch (err) {
+      if (sequence === this.sequence) this.error.set(toApiError(err).message);
+    } finally {
+      if (sequence === this.sequence) this.loading.set(false);
+    }
+  }
+}
