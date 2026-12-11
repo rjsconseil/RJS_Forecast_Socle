@@ -25,8 +25,6 @@ import {
   hasSectionHome,
   locate,
   menuPages,
-  pageChildren,
-  PlanPage,
   orderedZones,
   planContext,
   PLAN_OVERVIEW_TONE,
@@ -40,6 +38,7 @@ import {
 } from './plan/site-plan';
 import { planOrder } from './plan/plan-order';
 import { NavigationSystem } from './navigation/navigation.service';
+import type { AppNavigationPage } from './navigation/navigation-engine';
 import { CATEGORIES_REGLAGES, ongletsDe, pageAReglerDepuis, REGLAGES_LABEL, REGLAGES_URL, reglagesUrl, type PageReglages } from './platform/reglage-du-site';
 import { DroitsReglagesService } from './core/droits-reglages';
 import { ReperesDesTextes } from './core/reperes-des-textes';
@@ -99,6 +98,19 @@ export class App implements OnInit {
    * le groupe Réglages (avec ses Fonctionnalités transverses), les icônes et les styles d'Astra.
    */
   protected readonly isAstra = computed(() => this.application()?.presentation === 'astra');
+  private readonly navigationSystem = inject(NavigationSystem);
+  /**
+   * Le menu de l'interface ouverte (BPM-Astra, Mon projet de vie…), demandé au Navigation system : la coquille ne lit
+   * pas le plan elle-même. Chaque interface reçoit SA navigation (sections, pages, pages secondaires).
+   */
+  protected readonly interfaceNavigation = computed(() => {
+    const zone = this.location().zone;
+    return zone && this.isAstra() ? this.navigationSystem.navigationOf(zone.id, this.ctx.connected()) : null;
+  });
+  /** Les pages secondaires d'une page du menu servi : sans l'entrée de la page elle-même ni modèle d'adresse. */
+  protected secondaryOf(page: AppNavigationPage) {
+    return page.subpages.filter((sub) => !sub.home && !sub.link.includes(':'));
+  }
   /** La marque de l'application dans la coquille (nom, aide) et son accueil. */
   protected readonly marque = computed(() => {
     const application = this.application();
@@ -218,7 +230,7 @@ export class App implements OnInit {
       void untracked(() => this.apparence.load());
     });
     // L'ordre des liens réglé dans Navigation system vaut pour toutes les listes que le plan projette.
-    const navigationSystem = inject(NavigationSystem);
+    const navigationSystem = this.navigationSystem;
     effect(() => planOrder.set(navigationSystem.configuration().order ?? {}));
     // Connexion exigée par le serveur et aucune session : toute page mène à la connexion.
     const auth = this.auth;
@@ -352,13 +364,6 @@ export class App implements OnInit {
   }
   protected entryOf(zone: PlanZone, section: PlanSection) {
     return sectionEntry(zone, section);
-  }
-  /** Pages secondaires d'une page du menu (ses sous-pages du plan, sans fiche ouverte), affichées sous elle quand elle est ouverte. */
-  protected subpagesOf(page: PlanPage) {
-    return pageChildren(page).filter((child) => (child.depth ?? 1) === 1 && child.id !== 'object' && child.id !== 'current-detail' && !child.link.includes(':'));
-  }
-  protected visiblePages(section: PlanSection) {
-    return menuPages(section);
   }
 
   choose(id: string) {

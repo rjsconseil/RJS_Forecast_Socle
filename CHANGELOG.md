@@ -3,11 +3,17 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : chaque interface demande sa navigation au Navigation system — 11 décembre 2026
+
+- `NavigationSystem.navigationOf(id, connecte)` sert la navigation d'UNE interface (sections, pages, pages secondaires), calculée par le moteur du Navigation system (`plan/application-navigation.ts`, branché dans `SITE_NAVIGATION.navigationOf`).
+- La coquille (`app.ts`, `app.html`) ne lit plus le plan pour le menu d'une interface (BPM-Astra, Mon projet de vie) : elle affiche `interfaceNavigation()`, demandée au Navigation system pour l'interface ouverte. Même rendu qu'avant.
+- Spec `plan/navigation-adapter.spec.ts` : chaque interface reçoit sa navigation, identique au plan, pour un public connecté ou visiteur.
+
 ## Grand noyau (socle) : le contrat d'interface, que seule l'interface standard fait évoluer — 11 décembre 2026
 
 - Chaque application déclare son rôle (`role` dans `platform/application.ts`) : BPM-Astra est l'**interface standard** (une seule), Mon projet de vie une **interface spécifique**.
 - Nouveau **contrat d'interface** `web/src/app/bpm/contrat-interface/` (`declaration.ts`, chargé tôt, et `ecrans.ts`) : la façon standard d'utiliser le back office (écrans métier, lectures et commandes `BpmApi`, modèles, briques d'écran), telle que l'interface standard la donne. Mon projet de vie n'importe plus rien de `bpm/` en profondeur : 20 fichiers passent par le contrat.
-- Le contrat entre dans la photo figée du grand noyau (`npm run contrat`, 302 exports côté site).
+- Le contrat entre dans la photo figée du grand noyau (`npm run contrat`, 308 exports côté site).
 - Garde-fous : `api/test/application-isolation.test.mjs` refuse qu'une interface spécifique lise `bpm/` hors du contrat ou appelle l'API elle-même ; `scripts/mode-pr.mjs` refuse une PR qui modifie le contrat et touche aussi une interface spécifique (code ou contenu). Seule l'interface standard fait évoluer le contrat, dans sa PR à part.
 - Spec `platform/interfaces.spec.ts` : une seule interface standard, chaque interface spécifique bâtie sur les mêmes écrans, et un fork de contenu pour chaque interface spécifique (et seulement elles).
 

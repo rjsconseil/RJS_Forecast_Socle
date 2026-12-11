@@ -110,6 +110,7 @@ function contextOf(url: string): NavigationContext {
 export const SITE_NAVIGATION: NavigationCatalog = {
   entries, tree, modules: PLAN_ZONES.map(z => ({ id: z.id, label: z.label })),
   applications: () => applicationModules().flatMap(id => applicationNavigation(id) ?? []),
+  navigationOf: (id, connected) => applicationNavigation(id, connected),
   context(url) {
     let known = contexts.get(url);
     if (!known) {
