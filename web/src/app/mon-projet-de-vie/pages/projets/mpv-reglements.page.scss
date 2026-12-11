@@ -6,8 +6,8 @@
   tbody th, thead th:first-child, tfoot th {
     position: sticky; left: 0; z-index: 1;
     min-width: 12rem; max-width: 18rem; white-space: normal; overflow-wrap: anywhere;
-    background: var(--bpm-surface, #fff); box-shadow: inset -1px 0 0 var(--bpm-line);
+    background: var(--bpm-surface); box-shadow: inset -1px 0 0 var(--bpm-line);
   }
-  thead th:first-child { background: var(--bpm-surface-muted, var(--bpm-surface, #fff)); }
+  thead th:first-child { background: var(--bpm-surface-muted, var(--bpm-surface)); }
   td:last-child, th:last-child { padding-right: 16px; }
 }
