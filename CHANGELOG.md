@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Mon projet de vie, étape 1 « Préparer le cycle » — 11 décembre 2026
+
+- Les quatre pages de l'étape ont leur écran propre, copié de BPM puis réduit au travail de l'étape (`web/src/app/mon-projet-de-vie/pages/preparer/`, branché dans `parcours/preparer.ts` en gardant `source`) : Budget récurrent (la seule vue « Budget type » de la gestion du projet de vie, panneau partagé `bpm/pages/act-budget-type`), Plafonds (copie de `bpm/pages/caps`), Postes (le seul bloc « Postes et revenus » des réglages, sans cycle ni patrimoine, brouillon propre `mpv-postes`) et Détail du poste (copie de `bpm/pages/center`). Lectures et commandes inchangées, partagées avec BPM-Astra.
+- Liens : les écrans gardent les adresses métier traduites par `mpvPagePath`. Le retour du détail d'un poste remonte aux Plafonds de l'interface (ou aux Mouvements, ou à Mon quotidien, selon `?from=`), nommé comme dans le menu.
+- Textes : 8 clés `libelle.mpv.preparer.*` (termes TS_) remplacent les phrases coupées des copies ; aucune phrase coupée ajoutée (plafond 346).
+
 ## Grand noyau (socle) : interface « Mon projet de vie », fondation — 11 décembre 2026
 
 - Nouvelle interface de BPM-Astra, `web/src/app/mon-projet-de-vie/` : application sœur d'Astra (`builtOn: 'bpm'`, jamais l'une dans l'autre), inscrite après elle dans `platform/applications.ts`, à l'adresse `/mon-projet-de-vie` et sur `/modules`. Toutes ses pages sont dans une seule section, « Mon quotidien », et suivent un parcours de bout en bout : la page principale Mon quotidien, puis 1. Préparer le cycle (budget récurrent, plafonds, postes), 2. Vivre le cycle (mouvements, calendrier), 3. Mener mes projets (projets, fiche, tâches, règlements par cycle), 4. Clôturer le cycle (clôture, réglages du cycle, bilans), 5. Faire grandir mon patrimoine (patrimoine, objectif, objectifs datés), et retour à Mon quotidien.
