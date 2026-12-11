@@ -36,7 +36,7 @@ export const PARAMETRES_DU_SITE: { famille: string; keys: string[]; colonne: 1 |
   { famille: 'Navigation', keys: [NAVIGATION_PARAMETER], colonne: 2 },
   // Seuils et règles, répartis sur les deux colonnes pour les garder à hauteur égale.
   { famille: 'Seuils et règles', keys: ['seuil.jauges', 'seuil.epargne.atteinte', 'seuil.meteo.orage'], colonne: 1 },
-  { famille: 'Horizons et retards', keys: ['seuil.horizon.previsions', 'seuil.horizon.objectifs', 'seuil.retard.ecart'], colonne: 2 },
+  { famille: 'Horizons et retards', keys: ['seuil.horizon.previsions', 'seuil.horizon.objectifs', 'seuil.retard.ecart', 'seuil.parcours.clotureProche'], colonne: 2 },
   { famille: 'Bornes de saisie', keys: ['borne.rendement', 'borne.inflation', 'borne.horizon', 'defaut.projection.horizon', 'defaut.projection.inflation'], colonne: 1 },
   { famille: 'Horizons du calcul', keys: ['seuil.report.cycles', 'seuil.horizon.engage', 'seuil.calendrier.fenetre'], colonne: 2 },
   { famille: 'Couleurs des signaux et des jauges', keys: ['couleur.signaux', 'couleur.jauges'], colonne: 1 },

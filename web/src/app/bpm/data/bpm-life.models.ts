@@ -251,6 +251,20 @@ export interface LifePatrimoine extends LifeHealthInfo {
   surplusUseNote: string;
 }
 
+/** Les cinq étapes du parcours du cycle, dans l'ordre. */
+export type EtapeDuParcours = 'preparer' | 'vivre' | 'projets' | 'cloturer' | 'patrimoine';
+/** État d'une étape : à faire (la prochaine en sort), à surveiller, à jour. */
+export type EtatDEtape = 'a-faire' | 'a-surveiller' | 'a-jour';
+export interface LifeEtape {
+  cle: EtapeDuParcours;
+  ordre: number;
+  etat: EtatDEtape;
+  nombre: number | null;
+  /** La phrase composée par le serveur (RJSF TM, famille « Messages : parcours du cycle »). */
+  texte: string;
+}
+export interface LifeParcours { etapes: LifeEtape[]; prochaine: EtapeDuParcours }
+
 export interface BpmLifeManagement {
   context: BpmContextInfo;
   lifeProject: { coreProjectId: string; title: string; description: string | null; budgetId: string; patrimoineId: string; compositionId: string };
@@ -263,5 +277,7 @@ export interface BpmLifeManagement {
   budgetType: { empty: boolean; averageIncomeCents: number; averageChargeCents: number; averageNetCents: number; byNature: { indispensable: number; courante: number } };
   directives: { savingsCents: number | null; provisionsCents: number | null; availableCents: number | null; weeklyCents: number | null };
   dueSoon: { from: string; to: string; lines: LifeLine[]; lateCount: number; projectCount?: number };
+  /** Le parcours du cycle, lu tel quel : l'état de chaque étape et la prochaine à faire (api/src/modules/bpm/parcours.mjs). */
+  parcours: LifeParcours;
   essentials: { parameter: string; refs: string[]; labels: string[] };
 }

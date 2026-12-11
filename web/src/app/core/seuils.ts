@@ -10,6 +10,8 @@ export interface Seuils {
   horizonPrevisions: number;
   horizonObjectifs: number;
   retardEcart: number;
+  /** Jours avant la fin du cycle où l'étape « Clôturer » du parcours passe « à surveiller ». */
+  clotureProche: number;
   epargneAtteinte: number;
   /** Bornes de saisie des hypothèses (Réglages › Paramètres du site › Bornes de saisie) : `{ min, max }`. */
   borneRendement: { min: number; max: number };
@@ -152,6 +154,7 @@ export const SEUILS_ORIGINE: Seuils = Object.freeze({
   horizonPrevisions: 30,
   horizonObjectifs: 365,
   retardEcart: 25,
+  clotureProche: 3,
   epargneAtteinte: 100,
   borneRendement: Object.freeze({ min: -50, max: 50 }),
   borneInflation: Object.freeze({ min: -20, max: 50 }),

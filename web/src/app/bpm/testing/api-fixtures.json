@@ -1303,6 +1303,46 @@
    "lateCount": 2,
    "projectCount": 0
   },
+  "parcours": {
+   "etapes": [
+    {
+     "cle": "preparer",
+     "ordre": 1,
+     "etat": "a-jour",
+     "nombre": null,
+     "texte": "Budget récurrent et plafonds en place pour ce cycle."
+    },
+    {
+     "cle": "vivre",
+     "ordre": 2,
+     "etat": "a-faire",
+     "nombre": 2,
+     "texte": "2 règlements en retard à régler."
+    },
+    {
+     "cle": "projets",
+     "ordre": 3,
+     "etat": "a-jour",
+     "nombre": null,
+     "texte": "Aucune décision attendue sur vos projets."
+    },
+    {
+     "cle": "cloturer",
+     "ordre": 4,
+     "etat": "a-faire",
+     "nombre": 1,
+     "texte": "1 cycle terminé attend sa clôture."
+    },
+    {
+     "cle": "patrimoine",
+     "ordre": 5,
+     "etat": "a-jour",
+     "nombre": null,
+     "texte": "Patrimoine visé fixé : suivez ce qui reste à constituer."
+    }
+   ],
+   "prochaine": "cloturer"
+  },
   "essentials": {
    "parameter": "bpm.chargesIndispensables",
    "refs": [
