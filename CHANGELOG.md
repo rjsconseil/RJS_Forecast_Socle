@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Mon projet de vie : la page principale « Mon quotidien » — 11 décembre 2026
+
+- `/mon-projet-de-vie` devient le centre du parcours (`mon-projet-de-vie/pages/quotidien/`) : « Où j'en suis » (période, ID du cycle, dates, jours restants, solde prévu), « Mon parcours » (les cinq étapes avec leur état et la phrase du serveur, la prochaine mise en avant ; la barre d'outils y mène), trois chiffres clés du registre (`bpm.resultatPrevu`, `bpm.patrimoineDisponible`, `bpm.resteObjectif` et `bpm.progressionObjectif`) et les règlements à traiter, réglables sur place. Tout est lu dans le bloc `parcours` de la gestion du projet de vie : aucun état ni calcul à l'écran.
+- Les cartes « Mes projets dans ce cycle » et « Dépenses du quotidien » de l'accueil d'Astra restent dans leurs étapes (3 et 2) ; textes `libelle.mpv.quotidien.*` ajustés (8 retirés, 13 ajoutés), style propre de la page (`mpv-quotidien.page.scss`), test de la page sur les réponses réelles du serveur.
+
 ## Grand noyau (socle) : le parcours du cycle en cinq étapes — 11 décembre 2026
 
 - La gestion du projet de vie (`GET /api/bpm/life-management`) rend un bloc `parcours` (`api/src/modules/bpm/parcours.mjs`) : les cinq étapes du cycle (préparer, vivre, mener ses projets, clôturer, faire grandir le patrimoine), chacune avec son état (`a-faire`, `a-surveiller`, `a-jour`), sa phrase et son nombre, puis la `prochaine` étape à faire (priorité : clôturer, préparer, vivre, projets, patrimoine ; sinon vivre). Lu tel quel par les écrans : aucun état ni aucune priorité ne se calcule à l'écran. Fondation de la page principale « Mon quotidien » de l'interface Mon projet de vie, utilisable par BPM-Astra.
