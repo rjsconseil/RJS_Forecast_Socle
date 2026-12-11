@@ -16636,6 +16636,16 @@
       "texte": "Dans {nombre} {accord:nombre|an|ans}"
     },
     {
+      "cle": "libelle.mpv.patrimoine.objectifs-affiches",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{affiches} / {total} affichés"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectif-sera-retire",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "« {nom} » sera retiré des projections et conservé dans l’historique. Aucun paiement n’est modifié."
+    },
+    {
       "cle": "libelle.mpv.cadre.etape-numerotee",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "{numero}. {etape}"
