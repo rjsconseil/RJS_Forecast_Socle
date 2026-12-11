@@ -1,0 +1,884 @@
+<div class="page page-wide bpm-projects bpm-project-page project-workspace">
+  @if (error() && !data()) {
+    <div class="empty-state" role="alert">
+      <h2>{{ 'libelle.commun.projet-indisponible' | texte }}</h2>
+      <p>{{ error() }}</p>
+      <button class="btn btn-secondary" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button
+      ><a routerLink="/projet-de-vie/projets">{{ 'libelle.bpm.project.projets-et-financement' | texte }}</a>
+    </div>
+  } @else if (!data()) {
+    <div class="empty-state" role="status"><h2>{{ 'libelle.bpm.project.chargement-du-projet' | texte }}</h2></div>
+  } @else {
+    @let d = data()!;
+    <rjs-page-banner
+      class="life-projects-banner project-detail-banner"
+      [title]="d.project.project.title"
+      [lead]="projectLead()"
+      [focus]="pageFocus()"
+      [scope]="toolbarScope()"
+      [result]="toolbarResult()"
+      [toolsLabel]="(d.role === 'standard' ? 'libelle.mpv.projets.ouvrir-le-projet' : 'libelle.mpv.projets.ouvrir-le-projet-de-vie') | texte"
+    >
+      <div primary>
+        @if (d.role === 'standard' && d.budget) {
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="runNextAction()">{{ nextActionLabel() }}</button>
+        } @else if (pendingDecisions().length) {
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="decisionsOpen.set(true)">{{ 'libelle.bpm.project.accorder-ou-refuser-les-depassements' | texte }}</button>
+        } @else {
+          <a class="btn btn-primary" routerLink="/projet-de-vie" [queryParams]="lifePeriod() ? { period: lifePeriod() } : {}">{{ 'libelle.bpm.project.ouvrir-le-projet-de-vie' | texte }}</a>
+        }
+      </div>
+      <div actions>
+        @if (d.role === 'standard' && d.budget; as b) {
+          @if (b.abandoned) {
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="projectEditor.set(true)">{{ 'libelle.bpm.project.modifier-le-projet' | texte }}</button>
+          } @else {
+          @if (d.tasks.length) {
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="createTask()">{{ 'libelle.bpm.project.creer-une-tache' | texte }}</button>
+          }
+          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="projectEditor.set(true)">{{ 'libelle.bpm.project.modifier-le-projet' | texte }}</button>
+          @if (workspaceKey() === 'project-tasks') {
+            <a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', d.project.project.id, 'budget']" queryParamsHandling="preserve">{{ (b.regime ? 'libelle.mpv.projets.modifier-enveloppe' : 'libelle.mpv.projets.attribuer-enveloppe') | texte }}</a>
+          } @else {
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" [attr.aria-expanded]="allocationEditing()" aria-controls="project-envelope-form" (click)="editAllocation()">{{ (b.regime ? 'libelle.mpv.projets.modifier-enveloppe' : 'libelle.mpv.projets.attribuer-enveloppe') | texte }}</button>
+          }
+          @if (d.abandon) {
+            <button type="button" class="btn btn-secondary project-abandon-toggle" [disabled]="busy()" [attr.aria-expanded]="abandonOpen()" aria-controls="project-abandon" (click)="abandonOpen.set(!abandonOpen())">{{ 'libelle.bpm.project.abandonner-le-projet' | texte }}</button>
+          }
+          }
+        } @else {
+          @if (pendingDecisions().length) {
+            <a class="btn btn-secondary" routerLink="/projet-de-vie" [queryParams]="lifePeriod() ? { period: lifePeriod() } : {}">{{ 'libelle.bpm.project.ouvrir-le-projet-de-vie' | texte }}</a>
+          }
+          <a class="btn btn-secondary" routerLink="/projet-de-vie/projets" [queryParams]="d.life?.taskRequests?.length ? { decisions: 'tasks' } : {}">{{ (d.life?.taskRequests?.length ? 'libelle.mpv.projets.accorder-ou-refuser' : 'libelle.mpv.projets.projets-avec-enveloppe') | texte }}</a>
+        }
+        <!-- Chaque projet BPM est une racine du noyau : sa fiche noyau (dates, tâches, état dérivé) reste à un clic. -->
+        @if (d.role === 'standard' && d.budget; as b) {
+          <a class="btn btn-secondary" routerLink="/tableau-de-bord/entrees" [queryParams]="{ budgetId: b.budgetId, period: lifePeriod() || null }">{{ 'libelle.bpm.project.ouvrir-les-mouvements-du-projet' | texte }}</a>
+        }
+        @if (coreLinks) { <a class="btn btn-secondary" [routerLink]="['/projects', d.project.project.id]" [title]="'libelle.bpm.project.fiche-du-projet-dans-le-noyau-transverse' | texte">{{ 'libelle.bpm.project.racine-noyau' | texte }}</a> }
+      </div>
+      <div tools class="life-banner-tools project-detail-tools">
+        @if (d.role === 'standard' && d.budget; as b) {
+          @if (workspaceKey() !== 'project-budget') {
+          <label
+            >{{ 'libelle.bpm.project.rechercher-une-tache' | texte }}
+            <span class="life-search-field">
+              <input
+                type="search"
+                [attr.aria-label]="'libelle.bpm.project.rechercher-une-tache' | texte"
+                [placeholder]="'libelle.bpm.project.titre-description' | texte"
+                [value]="query()"
+                (input)="query.set($any($event.target).value)"
+              />
+              @if (query()) {
+                <button type="button" [attr.aria-label]="'libelle.bpm.project.effacer-la-recherche' | texte" (click)="query.set('')">
+                  {{ 'libelle.commun.x' | texte }}
+                </button>
+              }
+            </span>
+          </label>
+          <label
+            >{{ 'libelle.bpm.project.priorite-de-suivi' | texte }}
+            <select
+              [value]="taskAttention()"
+              (change)="taskAttention.set($any($event.target).value)"
+            >
+              <option value="all">{{ 'libelle.mpv.projets.toutes-les-taches' | texte: { nombre: d.tasks.length } }}</option>
+              <option value="active">{{ 'libelle.bpm.project.a-poursuivre' | texte }}</option>
+              <option value="blocked">{{ 'libelle.bpm.project.bloquees' | texte }}</option>
+              <option value="late">{{ 'libelle.bpm.project.echeance-depassee' | texte }}</option>
+              <option value="funding">{{ 'libelle.bpm.project.financement-a-traiter' | texte }}</option>
+              <option value="release">{{ 'libelle.bpm.project.parts-a-liberer' | texte }}</option>
+              <option value="done">{{ 'libelle.bpm.project.terminees' | texte }}</option>
+            </select>
+          </label>
+          @if (availableTasks().length) {
+            <form
+              class="life-budget-project"
+              (submit)="$event.preventDefault(); attach($any($event.target).elements.task.value)"
+            >
+              <label
+                >{{ 'libelle.bpm.project.rattacher-une-tache' | texte }}<select name="task" required [disabled]="busy()">
+                  <option value="">{{ 'libelle.bpm.project.tache-s-sans-projet' | texte: { nombre: availableTasks().length } }}</option>
+                  @for (t of availableTasks(); track t.task.id) {
+                    <option [value]="t.task.id">{{ t.task.title }}</option>
+                  }
+                </select></label
+              >
+              <button type="submit" class="btn btn-secondary" [disabled]="busy()">{{ 'libelle.bpm.project.rattacher' | texte }}</button>
+            </form>
+          }
+          }
+          @if (d.tasks.length) {
+            <form
+              class="life-budget-project"
+              (submit)="
+                $event.preventDefault(); addExpense($any($event.target).elements.task.value || null)
+              "
+            >
+              <label
+                >{{ 'libelle.bpm.project.nouvelle-depense-pour' | texte }}<select
+                  name="task"
+                  required
+                  [disabled]="busy()"
+                >
+                  <option value="">
+                    {{ 'libelle.bpm.project.choisir-une-tache' | texte }}
+                  </option>
+                  @for (t of d.tasks; track t.task.id) {
+                    <option [value]="t.task.id">{{ t.task.title }}</option>
+                  }
+                </select></label
+              >
+              <button type="submit" class="btn btn-secondary" [disabled]="busy()">
+                {{ 'libelle.bpm.project.ajouter-une-depense' | texte }}
+              </button>
+            </form>
+          }
+          @if (query() || taskAttention() !== 'all') {
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="query.set(''); taskAttention.set('all')"
+            >
+              {{ 'libelle.mpv.projets.reinitialiser-la-vue' | texte: { nombre: visibleTasks().length } }}
+            </button>
+          }
+          @if (pendingDecisions().length || pendingTaskRequests().length) {
+            <button
+              type="button"
+              class="btn btn-secondary"
+              [disabled]="busy()"
+              (click)="decisionsOpen.set(true)"
+            >
+              {{ 'libelle.mpv.projets.decisions' | texte: { nombre: pendingDecisions().length + pendingTaskRequests().length } }}
+            </button>
+          }
+          <a
+            class="text-link"
+            routerLink="/projet-de-vie"
+            [queryParams]="lifePeriod() ? { period: lifePeriod() } : {}"
+            [fragment]="b.toPayCents ? 'life-due' : 'life-funding'"
+            >{{ (b.toPayCents ? 'libelle.mpv.projets.echeances-a-regler' : 'libelle.mpv.projets.financement-par-le-projet-de-vie') | texte }}</a
+          >
+        } @else if (d.life; as life) {
+          <span
+            >{{ 'libelle.bpm.project.projet-s-avec-enveloppe' | texte: { nombre: life.fundedCount } }}
+            {{ life.allocatedCents | cents }} {{ 'libelle.bpm.project.attribues' | texte }}</span
+          >
+          @if (life.billable.length) {
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="bill()">
+              {{ 'libelle.bpm.project.facturer-les-depassements-autorises' | texte }}{{ life.billableCents | cents }})
+            </button>
+          }
+          @if (life.projectCount > life.fundedCount) {
+            <a
+              class="btn btn-secondary"
+              routerLink="/projet-de-vie/projets"
+              [queryParams]="{ filter: 'unfunded' }"
+              >{{ 'libelle.bpm.project.attribuer-les-enveloppes-manquantes' | texte }}</a
+            >
+          }
+          @if (life.periodPaidCents) {
+            <a
+              class="text-link"
+              routerLink="/projet-de-vie"
+              [queryParams]="lifePeriod() ? { period: lifePeriod() } : {}"
+              fragment="life-due"
+              >{{ 'libelle.bpm.project.retrouver-les-reglements-et-les-echeance' | texte }}</a
+            >
+          }
+        }
+      </div>
+    </rjs-page-banner>
+      <bpm-compass />
+
+    @if (abandonOpen() && d.abandon; as a) {
+      <section id="project-abandon" class="project-abandon" aria-labelledby="project-abandon-title">
+        <h2 id="project-abandon-title">{{ 'libelle.mpv.projets.abandonner' | texte: { titre: d.project.project.title } }}</h2>
+        <ul>
+          @if (a.allocationBeforeCents !== null) {
+            <li><strong [bpmAmount]="a.releasedCents">{{ a.releasedCents | cents }}</strong> {{ 'libelle.bpm.project.reviennent-au-budget-de-vie-lenveloppe-p' | texte }} {{ a.allocationBeforeCents | cents }} {{ 'libelle.commun.a' | texte }} {{ a.allocationAfterCents | cents }}{{ 'libelle.bpm.project.ce-qui-a-ete-regle' | texte }}</li>
+          } @else {
+            <li>{{ 'libelle.bpm.project.le-projet-na-pas-denveloppe-rien-a-rendr' | texte }}</li>
+          }
+          <li>{{ 'libelle.bpm.project.depense-s-ou-entree-s-prevue-s-annulee-s' | texte: { nombre: a.cancelledEntries } }} {{ 'libelle.bpm.project.recurrence-s-arretee-s' | texte: { nombre: a.stoppedRecurrences } }}@if (a.toPayCents) { — {{ a.toPayCents | cents }} {{ 'libelle.bpm.project.ne-resteront-plus-a-payer' | texte }}}.</li>
+          @if (a.cancelledRequests || a.cancelledOverruns) {
+            <li>{{ 'libelle.bpm.project.demande-s-de-part-et' | texte: { nombre: a.cancelledRequests } }} {{ 'libelle.bpm.project.autorisation-s-de-depassement-annulee-s' | texte: { nombre: a.cancelledOverruns } }}</li>
+          }
+          <li>{{ 'libelle.bpm.project.les' | texte }} {{ a.paidCents | cents }} {{ 'libelle.bpm.project.deja-regles-restent-dans-lhistorique-du' | texte }}</li>
+        </ul>
+        <label>{{ 'libelle.bpm.project.raison-facultatif' | texte }}<input type="text" maxlength="200" [placeholder]="'libelle.bpm.project.ex-demenagement-projet-reporte' | texte" [value]="abandonReason()" (input)="abandonReason.set($any($event.target).value)" /></label>
+        <p class="bpm-help">{{ 'aide.projet.pause' | texte }}</p>
+        <div class="bpm-actions">
+          <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="abandonProject()">{{ 'libelle.bpm.project.confirmer-labandon' | texte }}</button>
+          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="abandonOpen.set(false)">{{ 'libelle.bpm.project.garder-le-projet' | texte }}</button>
+        </div>
+      </section>
+    }
+    @if (d.project.project.description && d.project.project.description.length > 240) {
+      <details class="bpm-project-description">
+        <summary>{{ 'libelle.bpm.project.lire-lobjectif-et-la-description-du-proj' | texte }}</summary>
+        <p>{{ d.project.project.description }}</p>
+      </details>
+    }
+    @if (decisionsOpen()) {
+      <bpm-modal
+        [open]="true"
+        [headed]="true"
+        [title]="'libelle.bpm.project.decisions-de-financement' | texte"
+        [busy]="busy()"
+        (closed)="decisionsOpen.set(false)"
+      >
+        @if (notice(); as n) {
+          <p
+            class="bpm-feedback"
+            [class.is-error]="n.error"
+            [attr.role]="n.error ? 'alert' : 'status'"
+          >
+            {{ n.text }}
+          </p>
+        }
+        @for (o of pendingDecisions(); track o.id) {
+          <bpm-overrun-request [overrun]="o" [busy]="busy()" (decide)="decide(o, $event)" />
+        }
+        <bpm-task-requests
+          [requests]="pendingTaskRequests()"
+          [funded]="d.budget?.regime ?? false"
+          [busy]="busy()"
+          (decide)="decideRequest($event)"
+        />
+        @if (!pendingDecisions().length && !pendingTaskRequests().length) {
+          <p>{{ 'libelle.bpm.project.toutes-les-decisions-ont-ete-traitees' | texte }}</p>
+        }
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="busy()"
+          (click)="decisionsOpen.set(false)"
+        >
+          {{ 'libelle.commun.fermer' | texte }}
+        </button>
+      </bpm-modal>
+    }
+    <!-- Le résultat d'une action s'affiche seulement dans la note en haut à droite (toolbarResult), sans bandeau. -->
+    @if (error()) {
+      <p class="bpm-feedback is-error" role="alert">
+        {{ 'libelle.mpv.projets.actualisation-impossible' | texte: { erreur: error() ?? '' } }}
+        <button class="text-link" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
+      </p>
+    }
+    @if (d.role === 'standard' && d.budget; as b) {
+      <div class="project-layout">
+        @if (workspaceKey() !== 'project-tasks') {
+        <section class="project-cockpit" [attr.aria-label]="'libelle.bpm.project.chiffres-cles-et-suivi-du-projet' | texte">
+          <div class="cockpit-body">
+            <div class="life-summary project-summary-band">
+              <section class="cockpit-progress" aria-labelledby="progress-title">
+                <div class="cockpit-section-heading">
+                  <h2 id="progress-title">{{ 'libelle.commun.avancement' | texte }}</h2>
+                  <strong>{{ 'libelle.mpv.projets.taches-faites' | texte: { faites: doneCount(), nombre: d.tasks.length } }}</strong>
+                </div>
+                <div
+                  class="cockpit-progress-track"
+                  role="progressbar"
+                  [attr.aria-label]="'libelle.bpm.project.taches-terminees' | texte"
+                  [attr.aria-valuenow]="progress()"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                >
+                  <span [style.width.%]="progress()"></span>
+                </div>
+                <dl class="cockpit-facts">
+                  <div>
+                    <dt>{{ 'libelle.bpm.project.temps-consomme' | texte }}</dt>
+                    <dd>
+                      {{ 'libelle.mpv.projets.heures' | texte: { heures: d.project.view.time.spentHoursTotal } }}
+                      <small>{{ (d.project.view.time.plannedIsPartial ? 'libelle.mpv.projets.heures-prevues-au-moins' : 'libelle.mpv.projets.heures-prevues') | texte: { heures: d.project.view.time.plannedHoursKnown } }}</small>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'libelle.commun.debut' | texte }}</dt>
+                    <dd>{{ (d.project.project.startDate | shortDate) || ('libelle.mpv.projets.a-definir' | texte) }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'libelle.commun.echeance' | texte }}</dt>
+                    <dd>{{ (d.project.project.dueDate | shortDate) || ('libelle.mpv.projets.a-definir' | texte) }}</dd>
+                  </div>
+                </dl>
+              </section>
+              <dl
+                id="budget-title"
+                class="life-financial-stats"
+                [attr.aria-label]="'libelle.bpm.project.chiffres-essentiels-du-projet' | texte"
+              >
+                @for (tile of budgetTiles(); track tile.id) {
+                  <div class="life-financial-stat" [attr.data-tone]="tile.tone">
+                    <dt>{{ tile.label }}</dt>
+                    <dd>{{ tile.value }}</dd>
+                    <span>{{ tile.note }}</span>
+                  </div>
+                }
+              </dl>
+            </div>
+            @if (allocationEditing()) {
+              <form
+                id="project-envelope-form"
+                class="envelope-editor"
+                (submit)="$event.preventDefault(); allocate(b.budgetId, allocationRevision())"
+              >
+                @if (b.regime) {
+                  <label for="project-envelope-mode">{{ 'libelle.bpm.project.ajustement' | texte }}</label>
+                  <select id="project-envelope-mode" [value]="allocationMode()" [disabled]="busy()" (change)="setAllocationMode($any($event.target).value)">
+                    <option value="total">{{ 'libelle.bpm.project.fixer-le-montant-total' | texte }}</option>
+                    <option value="add">{{ 'libelle.bpm.project.ajouter-des-moyens' | texte }}</option>
+                  </select>
+                }
+                <label for="project-envelope">{{ (allocationMode() === 'add' ? 'libelle.mpv.projets.montant-a-ajouter' : 'libelle.mpv.projets.montant-enveloppe') | texte }}</label>
+                <input
+                  id="project-envelope"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [value]="allocation()"
+                  [disabled]="busy()"
+                  (input)="allocation.set($any($event.target).value)"
+                  aria-describedby="envelope-help"
+                />
+                @if (allocationMode() === 'add' && increasedEnvelope() !== null) {
+                  <p>{{ 'libelle.bpm.project.nouveau-total' | texte }} <strong>{{ increasedEnvelope() | cents }}</strong></p>
+                }
+                <label for="project-envelope-source">{{ 'libelle.commun.enveloppe-financee-par' | texte }}</label>
+                <select id="project-envelope-source" [value]="allocationSource()" [disabled]="busy() || b.fundingSourceLocked" (change)="allocationSource.set($any($event.target).value)">
+                  <option value="cycle">{{ 'libelle.commun.le-budget-du-quotidien-cycle-en-cours' | texte }}</option>
+                  <option value="patrimoine">{{ 'libelle.commun.le-patrimoine-hors-cycle' | texte }}</option>
+                </select>
+                <p id="envelope-help">
+                  {{ 'libelle.bpm.project.les-depenses-et-gains-des-taches-sont-im' | texte }}
+                  @if (b.fundingSourceLocked) { {{ 'libelle.bpm.project.la-source-est-fixee-des-reglements-y-son' | texte }} }
+                  @if (d.budget && !d.budget.regime && d.budget.paidCents) {
+                    {{ 'libelle.bpm.project.les' | texte }} {{ d.budget.paidCents | cents }} {{ 'libelle.bpm.project.deja-regles-restent-dans-lhistorique-du-2' | texte }}
+                  }
+                </p>
+                @if (allocationError()) {
+                  <p class="is-error" role="alert">{{ allocationError() }}</p>
+                }
+                <div class="cockpit-actions">
+                  <button type="submit" class="btn btn-primary" [disabled]="busy()">
+                    {{ busy() ? 'Enregistrement…' : 'Enregistrer' }}</button
+                  ><button
+                    type="button"
+                    class="btn btn-secondary"
+                    [disabled]="busy()"
+                    (click)="allocationEditing.set(false)"
+                  >
+                    {{ 'libelle.commun.annuler' | texte }}
+                  </button>
+                </div>
+              </form>
+            }
+            <div class="cockpit-details">
+              <!-- Parcours de financement : sur la page, ou dans la fenêtre de la tâche quand elle est ouverte. -->
+              @if (!openTask()) {
+                <ng-container *ngTemplateOutlet="fundingFlows" />
+              }
+              @if (b.pendingOverrun && !b.pendingOverrun.taskId && !flow()?.request) {
+                <bpm-overrun-request
+                  [overrun]="b.pendingOverrun"
+                  [busy]="busy()"
+                  (decide)="decide(b.pendingOverrun, $event)"
+                />
+              }
+              <!-- Dépassements, fin de cycle et dépenses sans tâche : sur « Budget du projet » seulement (la fiche reste allégée). -->
+              @if (workspaceKey() === 'project-budget') {
+              <details [open]="workspaceKey() === 'project-budget'" class="cockpit-disclosure" id="cycle-title">
+                <summary>{{ 'libelle.bpm.project.controles-et-fin-de-cycle' | texte }}</summary>
+                <div class="cockpit-disclosure-body">
+                  <header>
+                    <h3>{{ 'libelle.bpm.project.depassements-et-fin-de-cycle' | texte }}</h3>
+                    <p>
+                      {{ 'libelle.bpm.project.les-autorisations-ajustent-les-moyens-di' | texte }}
+                    </p>
+                  </header>
+                  @if (d.overruns.length) {
+                    <div class="bpm-table-wrap">
+                      <table class="bpm-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">{{ 'libelle.bpm.project.demande-le' | texte }}</th>
+                            <th scope="col">{{ 'libelle.commun.objet' | texte }}</th>
+                            <th scope="col" class="num">{{ 'libelle.commun.montant' | texte }}</th>
+                            <th scope="col">{{ 'libelle.bpm.project.decision' | texte }}</th>
+                            <th scope="col">{{ 'libelle.bpm.project.historique' | texte }}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (o of d.overruns; track o.id) {
+                            <tr>
+                              <td>{{ o.requestedAt | shortDate }}</td>
+                              <td>
+                                {{ o.reasonLabel }}
+                                @if (o.taskTitle) {
+                                  · {{ o.taskTitle }}
+                                }
+                              </td>
+                              <td class="num" [bpmAmount]="o.amountCents" bpmTone="warning">{{ o.amountCents | cents }}</td>
+                              <td>{{ o.statusLabel }}</td>
+                              <td>
+                                {{ (o.billedAt ? 'libelle.mpv.projets.regularise-le' : o.billingDate ? 'libelle.mpv.projets.repere-du-cycle' : 'libelle.mpv.projets.date-seule') | texte: { date: (o.billedAt ?? o.billingDate | shortDate) } }}
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  } @else {
+                    <p class="bpm-note">{{ 'libelle.bpm.project.aucun-depassement-demande-pour-ce-projet' | texte }}</p>
+                  }
+                  @if (d.checks.length) {
+                    <ul class="bpm-checks" [attr.aria-label]="'libelle.bpm.project.controles-de-fin-de-cycle' | texte">
+                      @for (c of d.checks; track $index) {
+                        <li [attr.data-level]="c.level">
+                          {{ c.message }}
+                          @if (c.action?.kind === 'allocate') {
+                            <button
+                              type="button"
+                              class="btn btn-secondary small"
+                              [disabled]="busy()"
+                              (click)="
+                                applyCheck(b.budgetId, c.action!.amountCents, c.action!.label)
+                              "
+                            >
+                              {{ c.action!.label }}
+                            </button>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+              </details>
+              <details [open]="workspaceKey() === 'project-budget'" class="cockpit-disclosure" id="charges-title">
+                <summary>{{ 'libelle.mpv.projets.depenses-sans-tache' | texte: { nombre: unassignedCharges().length } }}</summary>
+                <div class="cockpit-disclosure-body">
+                  <p class="bpm-note">{{ 'libelle.bpm.project.historique-des-depenses-non-rattachees-a' | texte }}</p>
+                  <bpm-project-charge-list
+                    [charges]="unassignedCharges()"
+                    [busy]="busy()"
+                    [settlingId]="taskWindow.settling()"
+                    [today]="today"
+                    (open)="openCharge($event)"
+                    (settle)="settle($event.charge, $event.fields, $event.draft)"
+                    (cancelSettle)="taskWindow.settling.set(null)"
+                  />
+                </div>
+              </details>
+              }
+            </div>
+          </div>
+        </section>
+        }
+        @if (workspaceKey() === 'project-budget' && d.budget) {
+          <bpm-project-flows source="all" [projectId]="d.project.project.id" anchor="project-flow-history" />
+        }
+        @if (workspaceKey() === 'project-budget') {
+          <section class="bpm-section" [attr.aria-label]="'libelle.bpm.project.parts-des-taches-a-decider' | texte">
+            <header><h2 id="project-requests-title">{{ 'libelle.bpm.project.demandes-de-part-des-taches' | texte }}</h2><a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', d.project.project.id, 'taches']" queryParamsHandling="preserve">{{ 'libelle.bpm.project.repartir-et-suivre-les-taches' | texte }}</a></header>
+            <bpm-task-requests [requests]="pendingTaskRequests()" [funded]="b.regime" [busy]="busy()" (decide)="decideRequest($event)" />
+          </section>
+        }
+        @if (workspaceKey() !== 'project-budget') {
+        <!-- La boîte des tâches, sans titre : elle suit la fiche avec la marge standard (ancre « shares-title » gardée). -->
+        <section class="project-task-space" id="shares-title" [attr.aria-label]="'libelle.bpm.project.taches-du-projet' | texte">
+          <p class="board-move-help" id="project-move-help">
+            {{ 'libelle.bpm.project.glissez-par-la-poignee-ou-choisissez-dep' | texte }}
+          </p>
+          @if (query()) {
+            <p role="status" class="board-result-count">
+              {{ 'libelle.bpm.project.resultat-s-dans-ce-projet' | texte: { nombre: visibleTasks().length } }}
+            </p>
+          }
+          @if (!d.tasks.length && !b.abandoned) {
+            <div class="project-first-task">
+              <h3>{{ 'libelle.bpm.project.la-premiere-etape-de-votre-projet' | texte }}</h3>
+              <p>{{ 'libelle.bpm.project.creez-une-tache-estimez-son-temps-puis-d' | texte }}</p>
+              <button class="btn btn-primary" [disabled]="busy()" (click)="createTask()">
+                {{ 'libelle.bpm.project.creer-la-premiere-tache' | texte }}
+              </button>
+            </div>
+          }
+          <section
+            class="board project-task-board"
+            cdkDropListGroup
+            [attr.aria-label]="'libelle.bpm.project.tableau-des-taches-du-projet' | texte"
+            aria-describedby="project-move-help"
+            [class.has-task-move]="dragActive()"
+            [attr.aria-busy]="busy()"
+          >
+            @for (col of columns; track col.id) {
+              <div
+                class="board-column"
+                [attr.data-column]="col.id"
+                [class.is-drop-target]="dropTarget() === col.id"
+                cdkDropList
+                [cdkDropListData]="col.id"
+                [cdkDropListDisabled]="busy()"
+                (cdkDropListEntered)="dropTarget.set(col.id)"
+                (cdkDropListExited)="dropTarget.set(null)"
+                (cdkDropListDropped)="dropped($event)"
+              >
+                <div class="board-column-head">
+                  <div>
+                    <span class="status-dot" [attr.data-status]="col.id"></span>
+                    <h3>{{ col.label }}</h3>
+                  </div>
+                  <span class="count-badge">{{ byColumn()[col.id].length }}</span>
+                </div>
+                <div class="board-column-content">
+                  @for (t of byColumn()[col.id]; track t.task.id) {
+                    @let tb = t.budget;
+                    <article
+                      class="card task-card project-task-card"
+                      [attr.aria-label]="t.task.title"
+                      [attr.data-urgency]="urgency(t.task.dueDate, t.task.status === 'done')"
+                      cdkDrag
+                      [cdkDragData]="t"
+                      [cdkDragDisabled]="busy()"
+                      [cdkDragStartDelay]="{ touch: 300, mouse: 0 }"
+                      (cdkDragStarted)="started()"
+                      (cdkDragEnded)="dragActive.set(false); dropTarget.set(null)"
+                    >
+                      <!-- Cadre de taille fixe : le contenu qui dépasse s'ouvre dans la fenêtre de la tâche. -->
+                      <div class="task-card-clip" bpmOverflow #fit="bpmOverflow">
+                        <h4>
+                          <span
+                            class="grip"
+                            cdkDragHandle
+                            [title]="'libelle.commun.glisser-pour-changer-de-statut' | texte"
+                            aria-hidden="true"
+                            >⠿</span
+                          ><button
+                            class="task-title-link"
+                            [disabled]="busy()"
+                            (click)="showTask(t)"
+                          >
+                            {{ t.task.title }}
+                          </button>
+                        </h4>
+                        <p class="task-card-description" [title]="t.task.description">
+                          {{ t.task.description || ('libelle.mpv.projets.aucune-description' | texte) }}
+                        </p>
+                        <div class="task-dates">
+                          <span
+                            >{{ (t.task.startDate ? 'libelle.mpv.projets.debut' : 'libelle.mpv.projets.debut-a-definir') | texte: { date: t.task.startDate ? date(t.task.startDate) : '' } }}</span
+                          ><span
+                            class="due-date"
+                            [attr.data-urgency]="urgency(t.task.dueDate, t.task.status === 'done')"
+                            [title]="dueTitle(t.task.dueDate, t.task.status === 'done')"
+                            >{{ t.task.dueDate ? date(t.task.dueDate) : ('libelle.mpv.projets.sans-echeance' | texte) }}</span
+                          >
+                        </div>
+                        <ng-container *ngTemplateOutlet="taskMoney; context: { $implicit: t }" />
+                        @if (tb?.unusedCents; as unused) {
+                          <p class="task-alert" data-tone="info">
+                            {{ 'libelle.bpm.project.terminee' | texte }} {{ unused | cents }} {{ 'libelle.bpm.project.de-sa-part-nont-pas-servi' | texte }}
+                            <button
+                              type="button"
+                              class="btn btn-secondary"
+                              [disabled]="busy()"
+                              (click)="releaseShare(b.budgetId, t, b.revision)"
+                            >
+                              {{ act.releaseShare }}
+                            </button>
+                          </p>
+                        }
+                        @if (tb?.request; as r) {
+                          <div class="task-alert" data-tone="warning" role="status">
+                            <span
+                              >{{ 'libelle.bpm.project.demande-de' | texte }} {{ r.amountCents | cents }} · {{ r.statusLabel }}</span
+                            >
+                            @if (r.status === 'pending') {
+                              <button
+                                type="button"
+                                class="btn btn-primary"
+                                [disabled]="busy()"
+                                (click)="decideRequest({ request: r, decision: 'approve' })"
+                              >
+                                {{ act.grantShare(r.amountCents, t.task.title) }}
+                              </button>
+                            }
+                          </div>
+                        }
+                        @for (o of taskWindow.overruns(t.task.id); track o.id) {
+                          <div class="task-alert" data-tone="danger" role="status">
+                            <span
+                              >{{ 'libelle.bpm.project.depassement-de' | texte }} {{ o.amountCents | cents }} {{ 'libelle.bpm.project.a-decider-par-le-projet-de-vie' | texte }}</span
+                            >
+                            <button
+                              type="button"
+                              class="btn btn-primary"
+                              [disabled]="busy()"
+                              (click)="decide(o, 'approve')"
+                            >
+                              {{ act.authorize(o.amountCents) }}
+                            </button>
+                          </div>
+                        }
+                        @if (t.budget?.paidBeforeCents; as before) {
+                          <p class="bpm-note task-before">
+                            + {{ before | cents }} {{ 'libelle.bpm.project.regles-avant-lattribution-de-lenveloppe' | texte }}
+                          </p>
+                        }
+                        <ng-container *ngTemplateOutlet="taskTime; context: { $implicit: t }" />
+                      </div>
+                      @if (fit.overflowing()) {
+                        <button
+                          type="button"
+                          class="task-card-more"
+                          [disabled]="busy()"
+                          (click)="showTask(t)"
+                        >
+                          {{ 'libelle.bpm.project.afficher-la-suite' | texte }}
+                        </button>
+                      }
+                      <footer class="task-card-foot">
+                        <ng-container *ngTemplateOutlet="taskStatusButtons; context: { $implicit: t }" />
+                        <div class="task-card-actions">
+                          @if (!tb?.request) {
+                            <button
+                              class="text-link"
+                              [disabled]="busy()"
+                              (click)="showTask(t, 'funding')"
+                            >
+                              {{ (tb?.shareCents != null ? 'libelle.mpv.projets.voir-l-accord' : 'libelle.mpv.projets.demander-un-montant') | texte }}
+                            </button>
+                          } @else {
+                            <span class="task-request-pending">{{ 'libelle.bpm.project.demande-en-cours' | texte }}</span>
+                          }
+                          <button
+                            class="text-link"
+                            [disabled]="busy()"
+                            (click)="showTask(t, 'charges')"
+                          >
+                            {{ 'libelle.mpv.projets.depenses-de-la-tache' | texte: { nombre: taskWindow.charges(t.task.id).length } }}
+                          </button>
+                        </div>
+                      </footer>
+                    </article>
+                  } @empty {
+                    <div class="board-empty">
+                      {{ (query() ? 'libelle.mpv.projets.aucune-tache-correspondante' : 'libelle.mpv.projets.aucune-tache-ici') | texte }}
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </section>
+        </section>
+        }
+        @if (!editorOpen() && !taskEditor() && !lineId() && openTask(); as t) {
+          <!-- Fenêtre de la tâche : tout ce que la carte de taille fixe ne montre pas (project-task-panel.ts). -->
+          <bpm-project-task-panel [task]="t" [views]="{ flows: fundingFlows, status: taskStatusButtons, money: taskMoney, time: taskTime }" />
+        }
+      </div>
+    }
+    @if (d.role === 'life' && d.life) {
+      <!-- Variante non standard (projet de vie) : son cockpit dans son propre composant (life-project-cockpit.ts). -->
+      <bpm-life-project-cockpit
+        [detail]="d"
+        [tiles]="budgetTiles()"
+        [busy]="busy()"
+        [workspaceKey]="workspaceKey() ?? null"
+        (decide)="decide($event.overrun, $event.decision)"
+      />
+    }
+  }
+</div>
+<ng-template #taskStatusButtons let-t>
+  <div class="task-status-buttons" role="group" [attr.aria-label]="'libelle.mpv.projets.statut-de' | texte: { titre: t.task.title }">
+    @for (col of columns; track col.id) {
+      <button type="button" [attr.data-status]="col.id" [attr.aria-pressed]="t.task.status === col.id" [disabled]="busy() || !!error() || !!data()?.budget?.abandoned" (click)="changeStatus(t, col.id)"><span aria-hidden="true">{{ col.id === 'done' ? '✓' : col.id === 'blocked' ? 'Ⅱ' : col.id === 'doing' ? '▶' : '○' }}</span>{{ col.label }}</button>
+    }
+  </div>
+</ng-template>
+
+<ng-template #fundingFlows>
+  @if (shareFlow(); as sf) {
+    <section
+      class="bpm-overrun"
+      id="project-share-flow"
+      tabindex="-1"
+      aria-live="polite"
+      [attr.aria-label]="'libelle.bpm.project.part-de-tache-a-accorder' | texte"
+    >
+      <p><strong>{{ 'libelle.bpm.project.part-de-tache-insuffisante' | texte }}</strong> · {{ sf.label }}</p>
+      <p>{{ sf.message }}</p>
+      @if (sf.gap.grantOverrunCents) {
+        <p class="bpm-note">
+          {{ 'libelle.bpm.project.lenveloppe-na-que' | texte }} {{ sf.gap.availableCents | cents }} {{ 'libelle.bpm.project.a-repartir-vous-decidez-aussi-pour-le-pr' | texte }} {{ sf.gap.grantOverrunCents | cents }} {{ 'libelle.bpm.project.sont-autorises-en-depassement-dans-le-me' | texte }}
+        </p>
+      }
+      <div class="bpm-actions">
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="busy()"
+          (click)="grantShareFlow()"
+        >
+          {{ act.grantShare(sf.gap.neededCents, sf.gap.taskTitle) + act.andSettle }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="busy()"
+          (click)="shareFlow.set(null)"
+        >
+          {{ 'libelle.commun.annuler' | texte }}
+        </button>
+      </div>
+    </section>
+  }
+  @if (flow(); as f) {
+    <section
+      class="bpm-overrun"
+      id="project-overrun-flow"
+      tabindex="-1"
+      aria-live="polite"
+      [attr.aria-label]="'libelle.bpm.project.autorisation-du-budget-du-projet-de-vie' | texte"
+    >
+      <p><strong>{{ 'libelle.bpm.project.budget-du-projet-depasse' | texte }}</strong> · {{ f.label }}</p>
+      <p>{{ f.message }}</p>
+      @if (!f.request) {
+        <div class="bpm-actions">
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="busy()"
+            (click)="authorizeFlow()"
+          >
+            {{ act.authorize(f.refusal.overrunCents) + act.andSave }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="busy()"
+            (click)="requestAuthorization()"
+          >
+            {{ act.requestOnly }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="busy()"
+            (click)="flow.set(null)"
+          >
+            {{ 'libelle.commun.annuler' | texte }}
+          </button>
+        </div>
+      } @else {
+        <bpm-overrun-request [overrun]="f.request" [busy]="busy()" (decide)="decideFlow($event)" />
+      }
+    </section>
+  }
+</ng-template>
+<ng-template #taskMoney let-t>
+  @let tb = t.budget;
+  <dl class="task-money">
+    <div>
+      <dt>{{ L.share }}</dt>
+      <dd [bpmAmount]="tb?.shareCents" bpmTone="info">
+        @if (data()?.budget && !data()?.budget?.abandoned) {
+          <!-- La part se décide depuis le chiffre : « À demander » ou le montant ouvrent la fenêtre de part. -->
+          <button type="button" class="task-share-link" [class.is-missing]="tb?.shareCents == null" (click)="shareFor.set(t)"
+                  [attr.aria-label]="(tb?.shareCents == null ? 'libelle.mpv.projets.demander-une-part' : 'libelle.mpv.projets.modifier-la-part') | texte: { titre: t.task.title }">{{ tb?.shareCents == null ? L.noShare : (tb?.shareCents ?? null | cents) }}</button>
+        } @else {
+          {{ tb?.shareCents === null ? L.noShare : (tb?.shareCents ?? null | cents) }}
+        }
+      </dd>
+    </div>
+    @let spent = taskCostMode() === 'time-spent';
+    @let rest = spent ? (tb?.spentCostCents ?? null) : (tb?.remainingCents ?? null);
+    <div class="money-rest" [class.is-danger]="!spent && (tb?.remainingCents ?? 0) < 0">
+      <dt>{{ spent ? L.shareSpent : L.shareRest }}</dt>
+      <dd [bpmAmount]="rest">
+        @if (spent && rest === null) {
+          <!-- Le taux horaire se définit seulement dans la fenêtre du projet (création ou modification). -->
+          <button type="button" class="money-rest-fix" (click)="projectEditor.set(true)" [title]="'libelle.bpm.project.le-taux-horaire-se-definit-dans-modifier' | texte">{{ 'libelle.bpm.project.taux-horaire-a-fixer' | texte }}</button>
+        } @else {
+          {{ spent ? (rest | cents) : tb?.shareCents == null ? ('libelle.mpv.projets.non-attribue' | texte) : rest === null ? ('libelle.mpv.projets.temps-a-renseigner' | texte) : (rest | cents) }}
+        }
+      </dd>
+    </div>
+    <div>
+      <dt>{{ L.engaged }}</dt>
+      <dd [bpmAmount]="tb?.engagedCents ?? 0" bpmTone="info">{{ tb?.engagedCents ?? 0 | cents }}</dd>
+    </div>
+    <div class="money-paid">
+      <dt>{{ 'libelle.bpm.project.depenses-nettes-validees' | texte }}</dt>
+      <dd [bpmAmount]="tb?.paidCents ?? 0" bpmFlow="expense">{{ tb?.paidCents ?? 0 | cents }}</dd>
+    </div>
+  </dl>
+</ng-template>
+<ng-template #taskTime let-t>
+  @let tb = t.budget;
+  <div class="task-time" [attr.data-tone]="timeTone(t)">
+    <div>
+      <span>{{ 'libelle.bpm.project.temps-consomme' | texte }}</span
+      ><strong>{{ 'libelle.mpv.projets.heures-sur' | texte: { faites: t.task.spentHours, prevues: t.task.plannedHours ?? '—' } }}</strong>
+    </div>
+    <div
+      class="task-time-track"
+      role="progressbar"
+      [attr.aria-label]="'libelle.bpm.project.temps-consomme' | texte"
+      [attr.aria-valuenow]="timeWidth(t)"
+      [attr.aria-valuetext]="
+        tb?.timeConsumptionPercent === null ? ('libelle.mpv.projets.temps-a-estimer' | texte) : (tb?.timeConsumptionPercent | pct)
+      "
+      aria-valuemin="0"
+      aria-valuemax="100"
+    >
+      <span [style.width.%]="timeWidth(t)"></span>
+    </div>
+    <p>
+      {{ (tb?.timeConsumptionPercent === null ? 'libelle.mpv.projets.temps-prevu-a-renseigner' : 'libelle.mpv.projets.temps-prevu-consomme') | texte: { pourcentage: tb?.timeConsumptionPercent } }}
+      {{ (tb?.timeConsumedCents === null ? 'libelle.mpv.projets.budget-au-temps-a-estimer' : 'libelle.mpv.projets.budget-au-temps') | texte: { montant: tb?.timeConsumedCents } }}
+    </p>
+    <p class="bpm-note">{{ 'libelle.bpm.project.le-temps-effectif-retient-le-plus-eleve' | texte }}</p>
+  </div>
+</ng-template>
+@if (budgetRef(); as ref) {
+  <bpm-entry-flow
+    [budgets]="[ref]"
+    [defaults]="{ budgetId: ref.id, direction: expenseDirection(), taskId: expenseTaskId() }"
+    [taskFundingRequired]="data()?.budget?.taskFundingRequired ?? false"
+    [clearOnClose]="['expenseTask', 'expenseDirection']"
+    (saved)="onSaved($event)"
+  />
+}
+
+@if (lineId(); as id) {
+  <bpm-line-detail [lineId]="id" (closed)="closeCharge()" (edit)="editCharge($event)" />
+}
+@if (projectEditor() && data(); as d) {
+  <bpm-project-editor
+    [project]="d.project.project"
+    [budget]="d.budget && d.budget.kind === 'standard' ? { budgetId: d.budget.budgetId, revision: d.budget.revision, hourlyRateCents: d.budget.taskCost?.hourlyRateCents ?? null, mode: d.budget.taskCost?.mode ?? 'time-left', essential: d.budget.essential === true } : null"
+    (closed)="projectEditor.set(false)"
+    (saved)="projectSaved()"
+  />
+}
+@if (taskEditor() && data()?.role === 'standard' && (taskEditorId() === 'new' || editingTask())) {
+  <bpm-task-editor
+    [task]="editingTask()"
+    [projects]="taskProjectOptions()"
+    [defaultProjectId]="data()?.project?.project?.id ?? ''"
+    (closed)="closeTask()"
+    (saved)="taskSaved($event)"
+  />
+}
+
+@if (shareFor(); as st) {
+  @if (data()?.budget; as sb) {
+    <bpm-task-share-dialog [budget]="sb" [task]="st" (closed)="shareFor.set(null)" (saved)="shareSaved($event)" />
+  }
+}

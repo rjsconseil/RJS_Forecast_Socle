@@ -16571,6 +16571,371 @@
       "texte": "Les {terme:TS_Tache|pluriel} du projet, du travail prévu au travail fait, avec leur {terme:TS_Part} du budget."
     },
     {
+      "cle": "libelle.mpv.projets.toutes-les-taches",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Toutes {terme:TS_Tache|les} ({nombre})"
+    },
+    {
+      "cle": "libelle.mpv.projets.reinitialiser-la-vue",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Réinitialiser la vue ({nombre})"
+    },
+    {
+      "cle": "libelle.mpv.projets.decisions",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Décisions ({nombre})"
+    },
+    {
+      "cle": "libelle.mpv.projets.abandonner",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Abandonner « {titre} » ?"
+    },
+    {
+      "cle": "libelle.mpv.projets.actualisation-impossible",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Actualisation impossible : {erreur}"
+    },
+    {
+      "cle": "libelle.mpv.projets.taches-faites",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{faites} / {nombre} {terme:TS_Tache|#nombre}"
+    },
+    {
+      "cle": "libelle.mpv.projets.heures",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{heures} h"
+    },
+    {
+      "cle": "libelle.mpv.projets.heures-prevues",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "/ {heures} h prévues"
+    },
+    {
+      "cle": "libelle.mpv.projets.heures-prevues-au-moins",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "/ ≥ {heures} h prévues"
+    },
+    {
+      "cle": "libelle.mpv.projets.depenses-sans-tache",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Depense|pluriel} sans {terme:TS_Tache} ({nombre})"
+    },
+    {
+      "cle": "libelle.mpv.projets.debut",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Début · {date}"
+    },
+    {
+      "cle": "libelle.mpv.projets.debut-a-definir",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Début · à définir"
+    },
+    {
+      "cle": "libelle.mpv.projets.depenses-de-la-tache",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Depense|pluriel} · {nombre}"
+    },
+    {
+      "cle": "libelle.mpv.projets.heures-sur",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{faites} / {prevues} h"
+    },
+    {
+      "cle": "libelle.mpv.projets.temps-prevu-a-renseigner",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Temps prévu à renseigner."
+    },
+    {
+      "cle": "libelle.mpv.projets.temps-prevu-consomme",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{pourcentage|pourcentage} du temps prévu."
+    },
+    {
+      "cle": "libelle.mpv.projets.budget-au-temps",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Budget consommé au temps effectif : {montant|montant}."
+    },
+    {
+      "cle": "libelle.mpv.projets.budget-au-temps-a-estimer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Budget consommé au temps effectif : à estimer."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet-et-taches",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{titre} ({nombre} {terme:TS_Tache|#nombre})"
+    },
+    {
+      "cle": "libelle.mpv.projets.resultats-de-recherche",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|résultat|résultats} pour « {recherche} » dans le filtre courant."
+    },
+    {
+      "cle": "libelle.mpv.projets.ouvrir-le-financement",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ouvrir le financement · {titre}"
+    },
+    {
+      "cle": "libelle.mpv.projets.projet-de",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Projet de {titre}"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets-par-statut",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Projets par statut"
+    },
+    {
+      "cle": "libelle.mpv.projets.chargement",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Chargement…"
+    },
+    {
+      "cle": "libelle.mpv.projets.choisir-un-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Choisir un projet…"
+    },
+    {
+      "cle": "libelle.mpv.projets.aucun-projet-a-budgeter",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucun projet à budgéter"
+    },
+    {
+      "cle": "libelle.mpv.projets.echeance-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Echeance} · {date}"
+    },
+    {
+      "cle": "libelle.mpv.projets.echeance-a-definir",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Echeance} à définir"
+    },
+    {
+      "cle": "libelle.mpv.projets.priorite",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Priorité {priorite}"
+    },
+    {
+      "cle": "libelle.mpv.projets.sans-echeance",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Sans {terme:TS_Echeance}"
+    },
+    {
+      "cle": "libelle.mpv.projets.creer-une-tache-pour",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Créer {terme:TS_Tache|un} pour {titre}"
+    },
+    {
+      "cle": "libelle.mpv.projets.ouvrir-les-taches-du-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ouvrir les {terme:TS_Tache|pluriel} du projet {titre}"
+    },
+    {
+      "cle": "libelle.mpv.projets.modifier-le-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Modifier le projet {titre}"
+    },
+    {
+      "cle": "libelle.mpv.projets.taches-de",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Tache|pluriel} de « {titre} »"
+    },
+    {
+      "cle": "libelle.mpv.projets.taches-par-statut",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Tache|pluriel} par statut"
+    },
+    {
+      "cle": "libelle.mpv.projets.revoir-tache-bloquee",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Revoir {terme:TS_Tache|un} bloquée · {titre}"
+    },
+    {
+      "cle": "libelle.mpv.projets.revoir-tache-en-retard",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Revoir {terme:TS_Tache|un} en retard · {titre}"
+    },
+    {
+      "cle": "libelle.mpv.projets.poursuivre-la-tache",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Poursuivre {terme:TS_Tache|le} · {titre}"
+    },
+    {
+      "cle": "libelle.mpv.projets.saisie-tache-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Tache|un} pour « {titre} »… (Entrée)"
+    },
+    {
+      "cle": "libelle.mpv.projets.saisie-tache-libre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Tache|un} à laquelle vous pensez, sans projet pour l’instant… (Entrée)"
+    },
+    {
+      "cle": "libelle.mpv.projets.creer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Créer"
+    },
+    {
+      "cle": "libelle.mpv.projets.creee-dans-ce-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Créée dans ce projet, en « À faire »."
+    },
+    {
+      "cle": "libelle.mpv.projets.creee-sans-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Créée en « À faire », sans projet : rattachez-la quand vous saurez où elle va."
+    },
+    {
+      "cle": "libelle.mpv.projets.retour-enregistre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Retour {montant|montant} · enregistré"
+    },
+    {
+      "cle": "libelle.mpv.projets.retour-a-la-completion",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Retour {montant|montant} · à la complétion"
+    },
+    {
+      "cle": "libelle.mpv.projets.sans-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Sans projet"
+    },
+    {
+      "cle": "libelle.mpv.projets.projet-titre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Projet {titre}"
+    },
+    {
+      "cle": "libelle.mpv.projets.aucun-projet-de-la-vie",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucun {terme:TS_ProjetDeLaVie}"
+    },
+    {
+      "cle": "libelle.mpv.projets.ouvrir-le-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ouvrir le projet"
+    },
+    {
+      "cle": "libelle.mpv.projets.ouvrir-le-projet-de-vie",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ouvrir le projet de vie"
+    },
+    {
+      "cle": "libelle.mpv.projets.modifier-enveloppe",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Modifier {terme:TS_Enveloppe|le}"
+    },
+    {
+      "cle": "libelle.mpv.projets.attribuer-enveloppe",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Attribuer {terme:TS_Enveloppe|le}"
+    },
+    {
+      "cle": "libelle.mpv.projets.accorder-ou-refuser",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Accorder ou refuser les montants des {terme:TS_Tache|pluriel}"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets-avec-enveloppe",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ouvrir les projets avec {terme:TS_Enveloppe}"
+    },
+    {
+      "cle": "libelle.mpv.projets.echeances-a-regler",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Echeance|pluriel} à régler dans le projet de vie →"
+    },
+    {
+      "cle": "libelle.mpv.projets.financement-par-le-projet-de-vie",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Financement par le projet de vie →"
+    },
+    {
+      "cle": "libelle.mpv.projets.a-definir",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "À définir"
+    },
+    {
+      "cle": "libelle.mpv.projets.montant-a-ajouter",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Montant à ajouter (€)"
+    },
+    {
+      "cle": "libelle.mpv.projets.montant-enveloppe",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Montant de {terme:TS_Enveloppe|le} (€)"
+    },
+    {
+      "cle": "libelle.mpv.projets.regularise-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Régularisé le {date}"
+    },
+    {
+      "cle": "libelle.mpv.projets.repere-du-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Repère {terme:TS_Cycle|du} : {date}"
+    },
+    {
+      "cle": "libelle.mpv.projets.date-seule",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{date}"
+    },
+    {
+      "cle": "libelle.mpv.projets.aucune-description",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucune description renseignée."
+    },
+    {
+      "cle": "libelle.mpv.projets.voir-l-accord",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Voir l’accord"
+    },
+    {
+      "cle": "libelle.mpv.projets.demander-un-montant",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Demander un montant"
+    },
+    {
+      "cle": "libelle.mpv.projets.aucune-tache-correspondante",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucune {terme:TS_Tache} correspondante"
+    },
+    {
+      "cle": "libelle.mpv.projets.aucune-tache-ici",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucune {terme:TS_Tache} ici"
+    },
+    {
+      "cle": "libelle.mpv.projets.statut-de",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Statut de {titre}"
+    },
+    {
+      "cle": "libelle.mpv.projets.demander-une-part",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Demander {terme:TS_Part|un} pour « {titre} »"
+    },
+    {
+      "cle": "libelle.mpv.projets.modifier-la-part",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Modifier {terme:TS_Part|le} de « {titre} »"
+    },
+    {
+      "cle": "libelle.mpv.projets.non-attribue",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Non attribué"
+    },
+    {
+      "cle": "libelle.mpv.projets.temps-a-renseigner",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Temps à renseigner"
+    },
+    {
+      "cle": "libelle.mpv.projets.temps-a-estimer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Temps à estimer"
+    },
+    {
       "cle": "libelle.mpv.cloturer",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "Clôturer {terme:TS_Cycle|le}"

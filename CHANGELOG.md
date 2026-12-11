@@ -12,6 +12,14 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Textes : 102 clés `libelle.mpv.cloturer.{cloture,journal,reglages,bilans}.*` avec les termes standard. Les 41 phrases coupées des gabarits copiés sont réécrites en phrases entières à trous, et les textes écrits dans les gabarits (« Déplier », « Sections repliées… ») passent par des clés. Plafond des phrases coupées inchangé (346).
 - Test de la carte des réglages : Bilans a désormais son écran propre ; une page encore sans copie doit montrer un écran partagé avec BPM-Astra.
 
+## Grand noyau (socle) : Mon projet de vie, étape 3 « Mener mes projets » — 11 décembre 2026
+
+- Copies propres à l'interface dans `web/src/app/mon-projet-de-vie/pages/projets/` : Projets de la vie (`mpv-projets.page`), fiche du projet avec ses vues Budget et Tâches (`mpv-projet.page`, un seul écran comme dans BPM) et Tâches (`mpv-taches.page`). `parcours/projets.ts` les branche par `ecran` en gardant `source`. Les briques partagées de `bpm/projects` (éditeurs, fenêtre de tâche, cockpit, financement) restent communes avec BPM-Astra.
+- Liens : les copies écrivent toujours les adresses métier, traduites par `mpvPagePath` vers `/mon-projet-de-vie/projets/…` (test dédié : aucune adresse `/app` ni `/bpm-astra` dans le parcours).
+- Textes : 21 phrases coupées autour d'une valeur et une cinquantaine de textes écrits en dur dans les gabarits copiés deviennent des phrases à trous (`libelle.mpv.projets.*`, termes `TS_`). Le plafond des phrases coupées reste inchangé.
+- Règlements par cycle : la colonne du projet garde une largeur lisible (le nom passe à la ligne au lieu d'être coupé) et le tableau défile en entier, colonne Reste comprise (`mpv-reglements.page.scss`).
+- Specs copiées (navigation, cockpit, barre d'outils, contrat, financement des tâches) : 63 tests.
+
 ## Grand noyau (socle) : Mon projet de vie, étape 1 « Préparer le cycle » — 11 décembre 2026
 
 - Les quatre pages de l'étape ont leur écran propre, copié de BPM puis réduit au travail de l'étape (`web/src/app/mon-projet-de-vie/pages/preparer/`, branché dans `parcours/preparer.ts` en gardant `source`) : Budget récurrent (la seule vue « Budget type » de la gestion du projet de vie, panneau partagé `bpm/pages/act-budget-type`), Plafonds (copie de `bpm/pages/caps`), Postes (le seul bloc « Postes et revenus » des réglages, sans cycle ni patrimoine, brouillon propre `mpv-postes`) et Détail du poste (copie de `bpm/pages/center`). Lectures et commandes inchangées, partagées avec BPM-Astra.
