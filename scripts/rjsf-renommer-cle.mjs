@@ -11,6 +11,7 @@
 // et des ambiguïtés (ambiguites.json), et note l'ancienne clé dans `clesRenommees` (ancienne → nouvelle) : les réglages
 // déjà enregistrés (mots, textes réglés, points de restauration) qui portent l'ancienne clé suivent la nouvelle à la lecture.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { ecrireCatalogueDuSite } from '../api/src/socle/rjsf-texte/catalogue-du-site.mjs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CLE_GENERIQUE, cleEnVigueur, cleGenerique, migrerTrous } from '../api/src/socle/rjsf-texte/moteur.mjs';
@@ -64,6 +65,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const r = renommer(donnees, renommages);
   ecrire(FICHIERS.dictionnaire, r.dictionnaire);
   ecrire(FICHIERS.catalogue, r.catalogue);
+  ecrireCatalogueDuSite(r.catalogue);
   ecrire(FICHIERS.ambiguites, r.ambiguites);
   for (const [a, n] of Object.entries(renommages)) console.log(`${a} → ${n}`);
   console.log(`${Object.keys(renommages).length} clé(s) renommée(s). Les réglages enregistrés avec l’ancienne clé la suivent (clesRenommees).`);
