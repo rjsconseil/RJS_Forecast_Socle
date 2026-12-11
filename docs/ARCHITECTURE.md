@@ -676,6 +676,25 @@ diffèrent par leur organisation et leur contenu.
 - **Contenu** : un contenu standard et un fork par interface spécifique (`api/src/socle/rjsf-texte/contenus/`, voir
   `docs/socle/rjsf-texte-management.md`). Le moteur de texte est unique.
 
+### Fronts spécialisés sur un back office unique (règles validées le 11/12/2026)
+
+BPM-Astra devient l'archive de la base : on en repart pour un nouveau front (ex. professionnel). Chaque front copie la
+connexion au back office et les écrans, puis se spécialise en **retirant pour préciser, au niveau de l'interface
+seulement** ; le back office n'est jamais dupliqué. Trois règles :
+
+1. **L'API ne fait qu'ajouter** : on ne retire ni ne renomme une route ou un champ ; on en ajoute un à côté.
+   `npm run contrat` refuse un retrait de route, `npm run fixtures:web` un retrait de champ des réponses de recette
+   (`api/scripts/contrat-additif.mjs`).
+2. **L'archive n'est plus testée** (Roosevelt, 11/12) : BPM-Astra reste l'héritage dont on est parti, consultable, et la
+   base d'une nouvelle spécialisation. Elle doit seulement continuer à compiler (le code reste un seul site) ; si cela
+   gêne un jour, elle se fige en étiquette Git `archive-bpm-astra` et sort du site.
+3. **Chaque copie note son origine** : `origine: { interface, commit }` dans sa déclaration
+   (`platform/interfaces.spec.ts` le vérifie) ; `git diff <commit> -- web/src/app/<interface>` montre sa spécialisation.
+
+BPM-Astra est la vitrine neutre de tout ce que sait faire le back office, sans parti pris d'usage. Si une évolution d'un
+front spécialisé la rend obsolète, c'est que la base allait trop loin dans son rôle : la capacité revient au back office
+(en ajout) et le choix d'usage au front spécialisé.
+
 ## 21. Journal des changements
 
 Le détail daté des PR (intégration continue, corrections des rapports successifs, retrait du centre de commande,

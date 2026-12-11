@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : l'API ne fait qu'ajouter, chaque copie note son origine — 11 décembre 2026
+
+Première étape de la séparation des fronts (règles validées par Roosevelt le 11/12) : BPM-Astra devient une archive dont on repart, chaque front se spécialise sur le même back office.
+- **L'API ne fait qu'ajouter** : `npm run contrat` (et `-- --maj`) refuse une route retirée ou renommée ; `npm run fixtures:web` refuse un champ retiré des réponses de recette (`api/scripts/contrat-additif.mjs`, test `contrat-additif`).
+- **Origine des copies** : `ApplicationDeclaration.origine` (`{ interface, commit }`) ; Mon projet de vie part de BPM-Astra au commit `497f8fc4d54b` ; `platform/interfaces.spec.ts` l'exige de chaque interface spécifique.
+- `docs/ARCHITECTURE.md` § 20 bis : les trois règles.
 ## Grand noyau (socle) : les messages de Mon projet de vie passent par son contenu — 11 décembre 2026
 
 - Les ~250 messages écrits en dur dans le code TypeScript des écrans de Mon projet de vie (notices, titres d'état, compteurs, aides des tuiles) passent par une clé de texte : `texteDuSite('libelle.mpv.<étape>.<page>.…')`, rangée dans son fork `contenus/mon-projet-de-vie/textes-du-site.json` (237 textes ajoutés). Ils se règlent donc dans Réglages comme les autres textes.

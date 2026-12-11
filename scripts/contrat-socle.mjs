@@ -8,8 +8,10 @@
 // correspond plus au code. On ne la met à jour qu'en mode socle, dans une PR du socle :
 //
 //   npm run contrat            vérifie (comme le test)
-//   npm run contrat -- --maj   réécrit la photo après une évolution voulue du socle
+//   npm run contrat -- --maj   réécrit la photo après une évolution voulue du socle ; refuse un retrait de route
+//                              (l'API ne fait qu'ajouter : api/scripts/contrat-additif.mjs)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { routesRetirees } from '../api/scripts/contrat-additif.mjs';
 import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 
@@ -115,6 +117,11 @@ export function differences(name, current, saved) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const update = process.argv.includes('--maj');
   const current = { interface: siteInterface(), routes: await apiRoutes() };
+  const retirees = existsSync(SNAPSHOTS.routes) ? routesRetirees(JSON.parse(read(SNAPSHOTS.routes)), current.routes) : [];
+  if (retirees.length) {
+    console.error(`✗ L'API ne fait qu'ajouter : ${retirees.length} route(s) retirée(s) ou renommée(s) :\n- ${retirees.join('\n- ')}\n\nToutes les interfaces (et l'archive BPM-Astra) parlent au même back office : garder la route, en ajouter une nouvelle à côté.`);
+    process.exit(1);
+  }
   if (update) {
     writeFileSync(SNAPSHOTS.interface, json(current.interface));
     writeFileSync(SNAPSHOTS.routes, json(current.routes));
