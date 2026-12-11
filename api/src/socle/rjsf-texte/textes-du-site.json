@@ -16517,6 +16517,46 @@
       "texte": "Les opérations de ce {terme:TS_Poste} et sa marge disponible : la limite correspond-elle à vos usages ?"
     },
     {
+      "cle": "libelle.mpv.preparer.budget.a-enregistrer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|modification|modifications} à enregistrer."
+    },
+    {
+      "cle": "libelle.mpv.preparer.budget.lecture",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Vous consultez {periode} ({etat}) : les repères montrent cette {terme:TS_Periode}. {Terme:TS_Echeance|les} à régler, les décisions et {terme:TS_Cloture|le} restent celles d’aujourd’hui."
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.compte",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{periode} · {nombre} {terme:TS_Poste|#nombre} · consommé = payé + à payer"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.verifier-reception",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Vérifier la réception · {nom}"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.verifier-reglement",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Vérifier le règlement · {nom}"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.ligne-prevue",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{budget} · prévue le {date|date}{rythme} · prévu"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.encore-attendu",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Encore attendu d’ici la fin {terme:TS_Periode|du}"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.encore-prevu",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Encore prévu d’ici la fin {terme:TS_Periode|du}"
+    },
+    {
       "cle": "libelle.mpv.vivre",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "Vivre {terme:TS_Cycle|le}"
