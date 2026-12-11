@@ -4,12 +4,12 @@ import { cents, CentsPipe, percentText, ShortDatePipe } from '../../../core/form
 import { TextePipe, texteDuSite } from '../../../core/textes';
 import { publishObjectLabel } from '../../../plan/plan-context';
 import { MetricTile, MetricTilesComponent } from '../../../shared/metric-tiles.component';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { EntryInput, RegisterLine } from '../../../bpm/data/bpm-models';
-import { BpmCapChart, BpmCapGauge, BpmLineDetail, bpmLoader, BpmEntryFlow, BpmPageContext, BpmPageFrame, BpmPageFocus, nextOpenLine, BpmState, CapRow, BpmQuickSettle } from '../../../bpm/ui';
-import { BpmAmount } from '../../../bpm/ui/amount';
-import { BpmRouterLink } from '../../../bpm/ui/bpm-router-link';
-import { BpmCapDialog } from '../../../bpm/ui/cap-dialog';
+import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
+import { EntryInput, RegisterLine } from '../../../bpm/contrat-interface/ecrans';
+import { BpmCapChart, BpmCapGauge, BpmLineDetail, bpmLoader, BpmEntryFlow, BpmPageContext, BpmPageFrame, BpmPageFocus, nextOpenLine, BpmState, CapRow, BpmQuickSettle } from '../../../bpm/contrat-interface/ecrans';
+import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
+import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
+import { BpmCapDialog } from '../../../bpm/contrat-interface/ecrans';
 import { mpvLibelle, mpvUrl } from '../../mpv-parcours';
 
 /**

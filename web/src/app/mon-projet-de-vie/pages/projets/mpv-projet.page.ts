@@ -1,17 +1,17 @@
-import { BpmTaskShareDialog } from '../../../bpm/projects/funding-dialogs';
-import { BpmAmount } from '../../../bpm/ui/amount';
-import { BpmProjectFlowsPanel } from '../../../bpm/ui/project-flows';
-import { BpmCompass } from '../../../bpm/ui/compass';
+import { BpmTaskShareDialog } from '../../../bpm/contrat-interface/ecrans';
+import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
+import { BpmProjectFlowsPanel } from '../../../bpm/contrat-interface/ecrans';
+import { BpmCompass } from '../../../bpm/contrat-interface/ecrans';
 import { injectPageWorkspace } from '../../../plan/page-workspace';
-import { projectBudgetTiles } from '../../../bpm/projects/project-budget-tiles';
-import { chargeState, defaultDate, timeTone } from '../../../bpm/projects/project-labels';
+import { projectBudgetTiles } from '../../../bpm/contrat-interface/ecrans';
+import { chargeState, defaultDate, timeTone } from '../../../bpm/contrat-interface/ecrans';
 import { PageObjectLabels, PageTabsNote } from '../../../plan/plan-context';
-import { projectLink } from '../../../bpm/bpm.screens';
-import { BpmPageContext } from '../../../bpm/ui/page-context';
-import { bpmQueryState } from '../../../bpm/ui/query-state';
-import { ProjectTaskWindow } from '../../../bpm/projects/project-task-window';
-import type { BpmFormDraft } from '../../../bpm/ui/form-draft';
-import { BpmPageBanner, BpmPageFocus } from '../../../bpm/ui';
+import { projectLink } from '../../../bpm/contrat-interface/ecrans';
+import { BpmPageContext } from '../../../bpm/contrat-interface/ecrans';
+import { bpmQueryState } from '../../../bpm/contrat-interface/ecrans';
+import { ProjectTaskWindow } from '../../../bpm/contrat-interface/ecrans';
+import type { BpmFormDraft } from '../../../bpm/contrat-interface/ecrans';
+import { BpmPageBanner, BpmPageFocus } from '../../../bpm/contrat-interface/ecrans';
 import {
   afterNextRender,
   Component,
@@ -27,12 +27,12 @@ import {
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../../../bpm/ui/bpm-page-path';
-import { BpmRouterLink } from '../../../bpm/ui/bpm-router-link';
+import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../../../bpm/contrat-interface/ecrans';
+import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
 import { listeDuSite } from '../../../core/listes';
 import { Api, newRequestKey, toApiError } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { BpmBudgetRef, RegisterLine } from '../../../bpm/data/bpm-models';
+import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
+import { BpmBudgetRef, RegisterLine } from '../../../bpm/contrat-interface/ecrans';
 import {
   BpmProjectDetail,
   BpmTaskCard,
@@ -42,19 +42,19 @@ import {
   ProjectOverrun,
   ReturnCadence,
   TaskBudgetRequest,
-} from '../../../bpm/data/bpm-projects.models';
+} from '../../../bpm/contrat-interface/ecrans';
 import { COLUMNS, TASK_STATUS_LABEL, TaskStatus } from '../../../core/models';
 import { cents, CentsPipe, parseAmount, ShortDatePipe, PercentPipe, percentText, enCentimes } from '../../../core/format';
-import { FUNDING, FUNDING_ACTIONS, ProjectFunding } from '../../../bpm/ui/project-funding';
-import { BpmEntryFlow } from '../../../bpm/ui/entry-flow';
-import { BpmLineDetail } from '../../../bpm/ui/line-detail';
-import { BpmOverflowDirective } from '../../../bpm/ui/overflow';
-import { BpmModal } from '../../../bpm/ui/modal';
-import { BpmLifeProjectCockpit } from '../../../bpm/projects/life-project-cockpit';
-import { BpmProjectChargeList } from '../../../bpm/projects/project-charge-list';
-import { PROJECT_PAGE } from '../../../bpm/projects/project-page-host';
-import { BpmProjectTaskPanel } from '../../../bpm/projects/project-task-panel';
-import { BpmOverrunRequestComponent, BpmTaskRequestsComponent } from '../../../bpm/projects/project-parts';
+import { FUNDING, FUNDING_ACTIONS, ProjectFunding } from '../../../bpm/contrat-interface/ecrans';
+import { BpmEntryFlow } from '../../../bpm/contrat-interface/ecrans';
+import { BpmLineDetail } from '../../../bpm/contrat-interface/ecrans';
+import { BpmOverflowDirective } from '../../../bpm/contrat-interface/ecrans';
+import { BpmModal } from '../../../bpm/contrat-interface/ecrans';
+import { BpmLifeProjectCockpit } from '../../../bpm/contrat-interface/ecrans';
+import { BpmProjectChargeList } from '../../../bpm/contrat-interface/ecrans';
+import { PROJECT_PAGE } from '../../../bpm/contrat-interface/ecrans';
+import { BpmProjectTaskPanel } from '../../../bpm/contrat-interface/ecrans';
+import { BpmOverrunRequestComponent, BpmTaskRequestsComponent } from '../../../bpm/contrat-interface/ecrans';
 import {
   CdkDrag,
   CdkDragDrop,
@@ -64,10 +64,10 @@ import {
 } from '@angular/cdk/drag-drop';
 import { MetricTile } from '../../../shared/metric-tiles.component';
 import { displayDate, dueUrgency, dueTitle, normalizeSearch } from '../../../projects/workspace-parts';
-import { BpmProjectEditor, BpmTaskEditor } from '../../../bpm/projects/project-editors';
-import { ProjectWriteFlow, Write } from '../../../bpm/projects/project-write-flow';
-import { ProjectTaskFunding } from '../../../bpm/projects/project-task-funding';
-import { ProjectFocusInput, projectNextActionLabel, projectPageFocus } from '../../../bpm/projects/project-focus';
+import { BpmProjectEditor, BpmTaskEditor } from '../../../bpm/contrat-interface/ecrans';
+import { ProjectWriteFlow, Write } from '../../../bpm/contrat-interface/ecrans';
+import { ProjectTaskFunding } from '../../../bpm/contrat-interface/ecrans';
+import { ProjectFocusInput, projectNextActionLabel, projectPageFocus } from '../../../bpm/contrat-interface/ecrans';
 import { calcul } from '../../../core/calculs-du-site';
 import { TextePipe } from '../../../core/textes';
 

@@ -2,11 +2,11 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { cents, CentsPipe, percentText } from '../../../core/format';
 import { MetricTile, MetricTilesComponent } from '../../../shared/metric-tiles.component';
 import { FigureLabels } from '../../../core/figure-labels';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { CenterCapRow } from '../../../bpm/data/bpm-caps.models';
-import { bpmLoader, BpmPageContext, BpmPageFocus, BpmPageFrame, BpmPageResult, BpmState, capLevelLegend } from '../../../bpm/ui';
-import { BpmRouterLink } from '../../../bpm/ui/bpm-router-link';
-import { BpmCapDialog } from '../../../bpm/ui/cap-dialog';
+import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
+import { CenterCapRow } from '../../../bpm/contrat-interface/ecrans';
+import { bpmLoader, BpmPageContext, BpmPageFocus, BpmPageFrame, BpmPageResult, BpmState, capLevelLegend } from '../../../bpm/contrat-interface/ecrans';
+import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
+import { BpmCapDialog } from '../../../bpm/contrat-interface/ecrans';
 import { TextePipe } from '../../../core/textes';
 
 /** Postes plafonnés : les dépassements d'abord (les plus lourds), puis les plus consommés. */

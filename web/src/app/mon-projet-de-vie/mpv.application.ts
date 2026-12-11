@@ -6,8 +6,8 @@ import type { QuickLink } from '../plan/quick-nav';
 import type { PlanPage, PlanSection } from '../plan/site-plan';
 import { PAGE_GUIDANCE, type PageGuidance } from '../shared/page-guidance';
 import { texteDuSite } from '../core/textes';
-import { BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WORKSPACES } from '../bpm/bpm.screens';
-import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../bpm/ui/bpm-page-path';
+import { BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WORKSPACES } from '../bpm/contrat-interface/declaration';
+import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../bpm/contrat-interface/declaration';
 import { MPV_ECRANS, MPV_FICHES, MPV_ID, MPV_PAGES, mpvAide, mpvEtapeOf, mpvLibelle, mpvNomDEtape, mpvOngletsDe, mpvPagePath, mpvUrl } from './mpv-parcours';
 import type { MpvEcranCharge } from './mpv-types';
 
@@ -141,6 +141,8 @@ export const MPV_APPLICATION: ApplicationDeclaration = {
   id: MPV_ID,
   // Comme BPM-Astra : les écrans métier et les fonctions de BPM sont partagés ; c'est la seule dépendance admise.
   builtOn: 'bpm',
+  // Une interface spécifique : elle n'atteint le back office que par le contrat d'interface de l'interface standard.
+  role: 'specifique',
   presentation: 'astra',
   marque: { cle: 'libelle.astra.astra-profile.mon-projet-de-vie', aide: 'libelle.mpv.marque.aide' },
   tones: ['astra-quotidien'],

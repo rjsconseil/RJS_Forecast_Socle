@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { CentsPipe } from '../../../core/format';
-import { ClosingAction, ClosingActions } from '../../../bpm/data/bpm-closing.models';
-import { BpmAmount } from '../../../bpm/ui/amount';
-import { BpmRouterLink } from '../../../bpm/ui/bpm-router-link';
+import { ClosingAction, ClosingActions } from '../../../bpm/contrat-interface/ecrans';
+import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
+import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
 import { TextePipe } from '../../../core/textes';
 import { mpvUrl } from '../../mpv-parcours';
 // « 22 nov. · 15 h 35 » (heure locale) : la même écriture que la clôture de BPM-Astra.
-import { whenOf } from '../../../bpm/life/closing-journal';
+import { whenOf } from '../../../bpm/contrat-interface/ecrans';
 
 /**
  * Mon projet de vie, copie du journal de la clôture de BPM (bpm/life/closing-journal.ts), phrases entières à trous et

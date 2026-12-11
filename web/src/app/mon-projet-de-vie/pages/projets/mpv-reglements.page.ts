@@ -3,9 +3,9 @@ import { RouterLink } from '@angular/router';
 import { CentsPipe } from '../../../core/format';
 import { TextePipe } from '../../../core/textes';
 import { mpvUrl } from '../../mpv-parcours';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import type { ReglementsCycle } from '../../../bpm/data/bpm-flow.models';
-import { BpmPageContext, BpmState, bpmLoader } from '../../../bpm/ui';
+import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
+import type { ReglementsCycle } from '../../../bpm/contrat-interface/ecrans';
+import { BpmPageContext, BpmState, bpmLoader } from '../../../bpm/contrat-interface/ecrans';
 import { PageToolbar } from '../../../shared/page-toolbar.component';
 
 /** Nombres de cycles proposés (le serveur borne de 1 à 12). */

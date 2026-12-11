@@ -1,16 +1,16 @@
 import { FigureLabelPipe } from '../../../core/figure-labels';
 import { injectPageWorkspace } from '../../../plan/page-workspace';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { BpmRouterLink } from '../../../bpm/ui/bpm-router-link';
+import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Api } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { BpmRegister, CHARGE_NATURE_LABEL, ChargeNature, Direction, EntryInput, LineStatus, RegisterLine, RegisterQuery, RegisterScope } from '../../../bpm/data/bpm-models';
+import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
+import { BpmRegister, CHARGE_NATURE_LABEL, ChargeNature, Direction, EntryInput, LineStatus, RegisterLine, RegisterQuery, RegisterScope } from '../../../bpm/contrat-interface/ecrans';
 import { SignedCentsPipe, cents, CentsPipe, ShortDatePipe, shortDate, tone } from '../../../core/format';
-import { BpmCapGauge, BpmLineDetail, bpmLoader, BpmEntryFlow, BpmPageContext, BpmPageFrame, BpmPageFocus, nextOpenLine, BpmState, overCapsOf, BpmQuickSettle } from '../../../bpm/ui';
-import { settlementOutsideWindow } from '../../../bpm/pages/period-presentation';
-import { BpmAmount } from '../../../bpm/ui/amount';
+import { BpmCapGauge, BpmLineDetail, bpmLoader, BpmEntryFlow, BpmPageContext, BpmPageFrame, BpmPageFocus, nextOpenLine, BpmState, overCapsOf, BpmQuickSettle } from '../../../bpm/contrat-interface/ecrans';
+import { settlementOutsideWindow } from '../../../bpm/contrat-interface/ecrans';
+import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
 import { listeDuSite } from '../../../core/listes';
 import { TextePipe } from '../../../core/textes';
 

@@ -202,6 +202,8 @@ const contentSections = Object.fromEntries(Object.entries(BPM_SCREEN_SECTIONS)
 
 export const ASTRA_APPLICATION: ApplicationDeclaration = {
   id: 'bpm-astra',
+  // L'interface standard : elle seule fait évoluer le contrat d'interface (bpm/contrat-interface.ts).
+  role: 'standard',
   // Astra présente les écrans métier de BPM dans sa propre navigation : c'est sa seule dépendance.
   builtOn: 'bpm',
   // Une teinte par partie : Mon quotidien, Mes projets, Mon budget, Patrimoine, Cycles (styles/_astra-parts.scss).

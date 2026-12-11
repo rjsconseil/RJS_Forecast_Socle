@@ -1,7 +1,8 @@
 // Contrat figé du grand noyau (socle) : une photo de ce qu'il offre aux fonctionnalités par section et aux
 // applications autonomes. Deux parties :
-//   - l'interface côté site : chaque export de web/src/app/platform/grand-noyau.ts et du cadre BPM-Astra
-//     (web/src/app/astra/cadre.ts), avec sa forme (propriétés, signatures), lue par le vérificateur TypeScript ;
+//   - l'interface côté site : chaque export de web/src/app/platform/grand-noyau.ts, du cadre BPM-Astra
+//     (web/src/app/astra/cadre.ts) et du contrat d'interface que l'interface standard donne aux interfaces
+//     spécifiques (dossier web/src/app/bpm/contrat-interface/), avec sa forme (propriétés, signatures), lue par le vérificateur TypeScript ;
 //   - les routes de l'API : chaque « MÉTHODE /api/… » déclarée par un module ou par la couche HTTP.
 // La photo est rangée dans api/test/contrat/ ; le test api/test/contrat-socle.test.mjs échoue dès qu'elle ne
 // correspond plus au code. On ne la met à jour qu'en mode socle, dans une PR du socle :
@@ -14,7 +15,7 @@ import { createRequire } from 'node:module';
 
 export const root = resolve(import.meta.dirname, '..');
 export const SNAPSHOTS = { interface: join(root, 'api/test/contrat/interface-site.json'), routes: join(root, 'api/test/contrat/routes-api.json') };
-const ENTRIES = { 'platform/grand-noyau.ts': 'Grand noyau', 'astra/cadre.ts': 'Cadre BPM-Astra' };
+const ENTRIES = { 'platform/grand-noyau.ts': 'Grand noyau', 'astra/cadre.ts': 'Cadre BPM-Astra', 'bpm/contrat-interface/declaration.ts': 'Contrat d’interface : déclaration (interface standard)', 'bpm/contrat-interface/ecrans.ts': 'Contrat d’interface : écrans, lectures et commandes (interface standard)' };
 
 /** Forme de l'interface côté site : { fichier: { export: description } }. Exige les dépendances du site (typescript). */
 export function siteInterface() {

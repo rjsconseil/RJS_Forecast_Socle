@@ -1,23 +1,23 @@
-import { BpmEnvelopeDialog } from '../../../bpm/projects/funding-dialogs';
-import { BpmAmount } from '../../../bpm/ui/amount';
-import { BPM_CORE_LINKS } from '../../../bpm/ui/bpm-page-path';
-import { BpmCompass } from '../../../bpm/ui/compass';
+import { BpmEnvelopeDialog } from '../../../bpm/contrat-interface/ecrans';
+import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
+import { BPM_CORE_LINKS } from '../../../bpm/contrat-interface/ecrans';
+import { BpmCompass } from '../../../bpm/contrat-interface/ecrans';
 import { injectPageWorkspace } from '../../../plan/page-workspace';
-import { BpmPageBanner, BpmPageContext, BpmPageFocus, bpmQueryState } from '../../../bpm/ui';
-import { BpmProjectEditor, BpmTaskEditor } from '../../../bpm/projects/project-editors';
+import { BpmPageBanner, BpmPageContext, BpmPageFocus, bpmQueryState } from '../../../bpm/contrat-interface/ecrans';
+import { BpmProjectEditor, BpmTaskEditor } from '../../../bpm/contrat-interface/ecrans';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BpmRouterLink } from '../../../bpm/ui/bpm-router-link';
+import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
 import { newRequestKey, toApiError } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { ProjectFunding } from '../../../bpm/ui/project-funding';
+import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
+import { ProjectFunding } from '../../../bpm/contrat-interface/ecrans';
 import {
   BpmProjectCard,
   BpmProjectsOverview,
   ProjectBudget,
   ProjectOverrun,
-} from '../../../bpm/data/bpm-projects.models';
+} from '../../../bpm/contrat-interface/ecrans';
 import { COLUMNS, PRIORITY_LABEL, TaskStatus } from '../../../core/models';
 import { CentsPipe, percentText } from '../../../core/format';
 import {
@@ -27,9 +27,9 @@ import {
   FilterOption,
   normalizeSearch,
 } from '../../../projects/workspace-parts';
-import { BpmProjectOverviewSummaryComponent } from '../../../bpm/projects/project-overview-summary';
-import { BpmModal } from '../../../bpm/ui/modal';
-import { BpmBudgetMeterComponent, BpmOverrunRequestComponent } from '../../../bpm/projects/project-parts';
+import { BpmProjectOverviewSummaryComponent } from '../../../bpm/contrat-interface/ecrans';
+import { BpmModal } from '../../../bpm/contrat-interface/ecrans';
+import { BpmBudgetMeterComponent, BpmOverrunRequestComponent } from '../../../bpm/contrat-interface/ecrans';
 import { TextePipe } from '../../../core/textes';
 
 /**
