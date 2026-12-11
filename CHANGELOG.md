@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Mon projet de vie, étape 3 « Mener mes projets » — 11 décembre 2026
+
+- Copies propres à l'interface dans `web/src/app/mon-projet-de-vie/pages/projets/` : Projets de la vie (`mpv-projets.page`), fiche du projet avec ses vues Budget et Tâches (`mpv-projet.page`, un seul écran comme dans BPM) et Tâches (`mpv-taches.page`). `parcours/projets.ts` les branche par `ecran` en gardant `source`. Les briques partagées de `bpm/projects` (éditeurs, fenêtre de tâche, cockpit, financement) restent communes avec BPM-Astra.
+- Liens : les copies écrivent toujours les adresses métier, traduites par `mpvPagePath` vers `/mon-projet-de-vie/projets/…` (test dédié : aucune adresse `/app` ni `/bpm-astra` dans le parcours).
+- Textes : 21 phrases coupées autour d'une valeur et une cinquantaine de textes écrits en dur dans les gabarits copiés deviennent des phrases à trous (`libelle.mpv.projets.*`, termes `TS_`). Le plafond des phrases coupées reste inchangé.
+- Règlements par cycle : la colonne du projet garde une largeur lisible (le nom passe à la ligne au lieu d'être coupé) et le tableau défile en entier, colonne Reste comprise (`mpv-reglements.page.scss`).
+- Specs copiées (navigation, cockpit, barre d'outils, contrat, financement des tâches) : 63 tests.
+
 ## Grand noyau (socle) : interface « Mon projet de vie », fondation — 11 décembre 2026
 
 - Nouvelle interface de BPM-Astra, `web/src/app/mon-projet-de-vie/` : application sœur d'Astra (`builtOn: 'bpm'`, jamais l'une dans l'autre), inscrite après elle dans `platform/applications.ts`, à l'adresse `/mon-projet-de-vie` et sur `/modules`. Toutes ses pages sont dans une seule section, « Mon quotidien », et suivent un parcours de bout en bout : la page principale Mon quotidien, puis 1. Préparer le cycle (budget récurrent, plafonds, postes), 2. Vivre le cycle (mouvements, calendrier), 3. Mener mes projets (projets, fiche, tâches, règlements par cycle), 4. Clôturer le cycle (clôture, réglages du cycle, bilans), 5. Faire grandir mon patrimoine (patrimoine, objectif, objectifs datés), et retour à Mon quotidien.
