@@ -2,7 +2,7 @@ import { CONTENT_SECTION_CATALOG, contentSectionsOf } from '../navigation/conten
 import { APPLICATIONS } from '../platform/applications';
 // Adaptateur du socle : le module Navigation ne dépend ni de BPM, ni de ce plan.
 import { NavigationCatalog } from '../navigation/navigation.service';
-import { NavigationEntry, NavigationNode } from '../navigation/navigation-model';
+import { NavigationContext, NavigationEntry, NavigationNode } from '../navigation/navigation-model';
 import { PLAN_BANDS, PLAN_ZONES, PlanPage, PlanZone, locate, portalBands, sectionEntry, zoneHomeLink, objectTemplate, menuPages } from './site-plan';
 import { PAGE_WORKSPACES, matchWorkspace } from './page-workspaces';
 import { bandKey, PORTAL_KEY, sectionKey, zoneKey } from './plan-order';
@@ -91,13 +91,32 @@ const portal: NavigationNode = {
 };
 const tree: NavigationNode[] = [portal, ...PLAN_ZONES.map(zoneNode)];
 
+/** Les modèles de page (adresses à paramètres) : les seules entrées qu'une adresse ouverte peut rejoindre par motif. */
+const templateEntries = entries.filter(e => e.link.includes(':'));
+/**
+ * Le contexte d'une adresse (module, page modèle) ne dépend que du plan, figé au chargement : il se calcule une fois
+ * par adresse. Chaque libellé de navigation le lit à chaque rendu (pipe impur), et le plan grandit avec chaque
+ * application : sans mémoire, son coût croît avec le nombre de liens × la taille du plan.
+ */
+const contexts = new Map<string, NavigationContext>();
+const MAX_CONTEXTS = 500;
+function contextOf(url: string): NavigationContext {
+  const path = url.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  const workspace = matchWorkspace(path);
+  const at = locate(url);
+  return { module: at.zone?.id, page: workspace ? '/' + workspace.workspace.path : templateEntries.find(e => matchesTemplate(e.link, path))?.link ?? path };
+}
+
 export const SITE_NAVIGATION: NavigationCatalog = {
   entries, tree, modules: PLAN_ZONES.map(z => ({ id: z.id, label: z.label })),
   applications: () => applicationModules().flatMap(id => applicationNavigation(id) ?? []),
   context(url) {
-    const path = url.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
-    const workspace = matchWorkspace(path);
-    const at = locate(url);
-    return { module: at.zone?.id, page: workspace ? '/' + workspace.workspace.path : entries.find(e => e.link.includes(':') && matchesTemplate(e.link, path))?.link ?? path };
+    let known = contexts.get(url);
+    if (!known) {
+      if (contexts.size >= MAX_CONTEXTS) contexts.clear();
+      known = contextOf(url);
+      contexts.set(url, known);
+    }
+    return known;
   },
 };

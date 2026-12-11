@@ -206,6 +206,9 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
   builtOn: 'bpm',
   // Une teinte par partie : Mon quotidien, Mes projets, Mon budget, Patrimoine, Cycles (styles/_astra-parts.scss).
   tones: ASTRA_PARTS.map(part => part.tone),
+  // La couche de présentation d'Astra (menu par groupes, Réglages, styles astra/styles) et sa marque dans la coquille.
+  presentation: 'astra',
+  marque: { cle: 'libelle.site.app.bpm-astra', aide: 'libelle.site.app.bpm-astra-mon-projet-de-vie' },
   profilePicker: () => import('./astra-profile').then((m) => m.AstraProfilePicker),
   // Le visiteur démarre ici son profil et son projet de vie (écran métier BPM servi par Astra).
   userCreation: loadBpmOnboarding,

@@ -4,7 +4,8 @@
 // Tirée du dépôt à la demande, comme le contrôle des calculs à l'écran (calc/controle-ecrans.mjs) : rien n'est saisi à la
 // main, donc rien ne se désynchronise.
 //   1. Les pages : les parties de BPM-Astra (astra/astra-parts.ts : pages, écrans secondaires, fiches), les pages des
-//      applications autonomes inscrites (sections/*/application/inscription.ts) et les pages de la section Réglages.
+//      applications autonomes inscrites (sections/*/application/inscription.ts), les pages de l'interface Mon projet de
+//      vie (mon-projet-de-vie/parcours/*.ts, une déclaration par étape) et les pages de la section Réglages.
 //   2. L'écran de chaque page : l'adresse métier (`source`) est résolue dans les déclarations de routes du site
 //      (`'adresse' … import('./écran')`), un écran propre (`own`, `ecran`) par son import.
 //   3. Les composants affichés : l'écran, puis les composants qu'il importe (fichiers qui déclarent un @Component), de
@@ -86,8 +87,25 @@ export function routesDuSite(files) {
   return map;
 }
 
-/** Les pages du site, telles que le menu les nomme : adresse, nom, section, et l'écran qui les affiche. */
-export function pagesDuSite(routes) {
+/** Les objets `{ slug: '…', … }` d'une déclaration, accolades équilibrées (un objet peut s'écrire sur plusieurs lignes). */
+function objetsAvecSlug(src) {
+  const out = [];
+  for (const m of src.matchAll(/\{\s*slug: '/g)) {
+    let i = m.index;
+    for (let depth = 0; i < src.length; i++) if (src[i] === '{') depth++; else if (src[i] === '}' && --depth === 0) break;
+    out.push(src.slice(m.index, i + 1));
+  }
+  return out;
+}
+
+/** Interface Mon projet de vie : son adresse, et la section de ses pages dans la carte. */
+export const MPV_CARTE = Object.freeze({ base: '/mon-projet-de-vie', section: 'mon-projet-de-vie', parcours: 'mon-projet-de-vie/parcours' });
+
+/**
+ * Les pages du site, telles que le menu les nomme : adresse, nom, section, et l'écran qui les affiche.
+ * `libelle` : le texte d'une clé du catalogue (les déclarations qui nomment leurs pages par une clé de texte).
+ */
+export function pagesDuSite(routes, libelle = (cle) => cle) {
   const astraFile = path.join(APP_DIR, 'astra/astra-parts.ts');
   const astra = read(astraFile);
   const pages = [];
@@ -115,6 +133,24 @@ export function pagesDuSite(routes) {
     const section = src.match(/section: '(\w+)'/)?.[1] ?? null;
     for (const m of src.matchAll(/\{ slug: '([^']+)', label: '([^']+)', ecran: \(\) => import\('([^']+)'\)/g)) {
       pages.push({ url: '/bpm-astra/' + m[1], label: m[2], section, ecran: resolveImport(file, m[3]), source: null, application: true });
+    }
+  }
+  // Pages de l'interface Mon projet de vie : une déclaration par étape, lue dans l'ordre du parcours (`numero`). Chaque page,
+  // écran secondaire ou fiche est nommé par une clé de texte ; son écran est sa copie propre (`ecran`), sinon l'écran
+  // métier partagé (`source`).
+  const parcours = path.join(APP_DIR, MPV_CARTE.parcours);
+  const etapes = fs.existsSync(parcours) ? fs.readdirSync(parcours).filter((f) => isSource(f)).map((f) => path.join(parcours, f)) : [];
+  const rang = (file) => Number(read(file).match(/numero: (\d+)/)?.[1] ?? 99);
+  for (const file of etapes.sort((a, b) => rang(a) - rang(b))) {
+    for (const objet of objetsAvecSlug(read(file))) {
+      const slug = objet.match(/slug: '([^']*)'/)[1];
+      const cle = objet.match(/label: '([^']+)'/)?.[1] ?? null;
+      const source = objet.match(/source: '([^']+)'/)?.[1] ?? null;
+      const ecran = objet.match(/ecran: \(\) => import\('([^']+)'\)/)?.[1];
+      pages.push({
+        url: MPV_CARTE.base + (slug ? '/' + slug : ''), label: cle ? libelle(cle) : slug, section: MPV_CARTE.section,
+        ecran: ecran ? resolveImport(file, ecran) : (source ? routes.get(source) ?? null : null), source,
+      });
     }
   }
   // Pages de la section Réglages : une page par slug, son écran `reglages/<slug>.page.ts`.
@@ -191,7 +227,7 @@ export function reglagesDuFichier(file, cles) {
 
 /**
  * La carte : les pages et leurs réglages, et pour chaque réglage les pages où il agit.
- * @param {{ textes: Set<string>, termesDuTexte: Map<string, string[]>, calculs: Set<string>, parametres: Set<string>, champsDeSeuil: Map<string, string> }} cles
+ * @param {{ textes: Set<string>, termesDuTexte: Map<string, string[]>, calculs: Set<string>, parametres: Set<string>, champsDeSeuil: Map<string, string>, libelle?: (cle: string) => string }} cles
  */
 export function carteDesReglages(cles) {
   const files = walk(APP_DIR).filter(isSource);
@@ -200,7 +236,7 @@ export function carteDesReglages(cles) {
   const parFichier = new Map();
   const reglagesDe = (f) => { if (!parFichier.has(f)) parFichier.set(f, reglagesDuFichier(f, cles)); return parFichier.get(f); };
   const parReglage = Object.fromEntries(FAMILLES_DE_LA_CARTE.map((f) => [f.cle, new Map()]));
-  const pages = pagesDuSite(routes).map((p) => {
+  const pages = pagesDuSite(routes, cles.libelle).map((p) => {
     const composants = p.ecran ? composantsDe(p.ecran, cache) : [];
     const reglages = Object.fromEntries(FAMILLES_DE_LA_CARTE.map((f) => [f.cle, new Set()]));
     for (const c of composants) for (const [fam, keys] of Object.entries(reglagesDe(c))) for (const k of keys) reglages[fam].add(k);
@@ -231,9 +267,10 @@ export function carteDesReglages(cles) {
 
 /**
  * Les clés connues du socle, tirées de ses déclarations : paramètres (547 au 9/12/2026), calculs (clé de la formule ou du
- * nom, sans son préfixe de paramètre), textes du catalogue et leurs termes, champs des seuils.
+ * nom, sans son préfixe de paramètre), textes du catalogue et leurs termes, champs des seuils. `libelle` compose le texte
+ * d'une clé (nom d'une page déclaré par une clé de texte) ; sans lui, la carte garde la clé.
  */
-export function clesConnues({ parametres, textes, trousDe, seuils }) {
+export function clesConnues({ parametres, textes, trousDe, seuils, libelle = (cle) => cle }) {
   const params = new Set(parametres);
   const calculs = new Set();
   for (const k of params) {
@@ -247,5 +284,6 @@ export function clesConnues({ parametres, textes, trousDe, seuils }) {
     textes: new Set(textes.map((t) => t.cle)),
     termesDuTexte,
     champsDeSeuil: new Map(seuils.map((s) => [s.field, s.key])),
+    libelle,
   };
 }

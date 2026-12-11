@@ -3,8 +3,8 @@ import { hasPageMenu, hasSectionHome, locate, pageChildren, planContext, planTit
 import { PAGE_WORKSPACES } from './page-workspaces';
 
 describe('plan du site', () => {
-  it('range les zones : BPM-Astra d’abord, puis le socle et l’administration', () => {
-    expect(PLAN_ZONES.map((z) => z.label)).toEqual(['BPM-Astra', 'Budget management', 'Patrimoine Management', 'Cycle et temps', 'Noyau transverse', 'Applications autonomes', 'Administration du site', 'Navigation system']);
+  it('range les zones : BPM-Astra et son interface Mon projet de vie d’abord, puis le socle et l’administration', () => {
+    expect(PLAN_ZONES.map((z) => z.label)).toEqual(['BPM-Astra', 'Mon projet de vie', 'Budget management', 'Patrimoine Management', 'Cycle et temps', 'Noyau transverse', 'Applications autonomes', 'Administration du site', 'Navigation system']);
     expect(planZone('bpm'), 'l’ancienne application BPM n’existe plus').toBeNull();
   });
 

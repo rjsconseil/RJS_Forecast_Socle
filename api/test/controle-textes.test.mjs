@@ -37,10 +37,14 @@ test('contrôle des textes : relève tout texte visible d’un gabarit, et seule
 test('textes d’aide : chaque clé employée par un écran est déclarée, et chaque texte d’aide ou libellé déclaré est employé', () => {
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
   const src = walk(new URL('../../web/src/app', import.meta.url).pathname).filter((f) => /\.(ts|html)$/.test(f) && !f.endsWith('.spec.ts')).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
-  const employees = new Set([...src.matchAll(/'([a-z]+(?:\.[A-Za-z0-9-]+)+)' \| texte\b/g)].map((m) => m[1]));
+  // Une clé s'affiche par le pipe `texte` ou par texteDuSite('…') ; elle peut aussi être nommée comme une donnée (libellé
+  // d'une page ou d'une étape déclaré dans une table, choix entre deux clés) puis composée plus loin par le même moteur.
+  const employees = new Set([...src.matchAll(/'([a-z]+(?:\.[A-Za-z0-9-]+)+)' \| texte\b/g), ...src.matchAll(/texteDuSite\('([a-z]+(?:\.[A-Za-z0-9-]+)+)'/g)].map((m) => m[1]));
+  const nommees = new Set([...src.matchAll(/'((?:aide|libelle)(?:\.[A-Za-z0-9-]+)+)'/g)].map((m) => m[1]));
   const declarees = new Set(TEXTES_ORIGINE.map((t) => t.cle));
   for (const cle of employees) assert.ok(declarees.has(cle), `clé employée mais non déclarée : ${cle}`);
-  for (const t of TEXTES_ORIGINE.filter((x) => /^(aide|libelle)\./.test(x.cle))) assert.ok(employees.has(t.cle), `texte d’aide déclaré mais jamais affiché : ${t.cle}`);
+  for (const cle of nommees) assert.ok(declarees.has(cle), `clé de texte nommée mais non déclarée : ${cle}`);
+  for (const t of TEXTES_ORIGINE.filter((x) => /^(aide|libelle)\./.test(x.cle))) assert.ok(employees.has(t.cle) || nommees.has(t.cle), `texte d’aide déclaré mais jamais affiché : ${t.cle}`);
 });
 
 test('phrases du serveur : chaque message déclaré est écrit par le serveur, et chaque clé employée est déclarée', () => {

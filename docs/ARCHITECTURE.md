@@ -388,6 +388,13 @@ le portail des zones est à `/modules`.
   de leur ancienne adresse. BPM ne nomme pas Astra ; la dépendance va d'Astra vers BPM (`builtOn: 'bpm'`).
 - `web/src/app/astra/` déclare l'application : les trois parties, la navigation, le cadre, les actions
   (N4), les sections de contenu traduites à ses adresses et les actions rapides de la palette.
+- `web/src/app/mon-projet-de-vie/` (11 décembre 2026) déclare une **autre interface** des mêmes écrans et
+  fonctions de BPM, sœur d'Astra (`builtOn: 'bpm'`, aucune des deux n'importe l'autre) : toutes ses pages dans
+  la section « Mon quotidien », en parcours (Mon quotidien, puis 1. Préparer, 2. Vivre, 3. Mener mes projets,
+  4. Clôturer, 5. Faire grandir mon patrimoine). Une déclaration par étape (`parcours/<etape>.ts`) ; chaque
+  page montre l'écran métier partagé (`source`) ou sa copie réorganisée (`ecran`, dans `pages/<etape>/`).
+  Même couche de présentation qu'Astra (`presentation: 'astra'`) ; Réglages et Fonctionnalités transverses
+  restent ceux de BPM-Astra (liens du menu).
 - Toutes les anciennes adresses BPM (`BPM_LEGACY_PATHS`) sont des redirections vers leur équivalent Astra,
   en gardant la lecture (période, filtres, fragment). Vérifié par `app.routes.spec.ts`.
 - L'atelier `/navigation` et son aperçu travaillent sur l'application par défaut (plus de zone écrite en dur).

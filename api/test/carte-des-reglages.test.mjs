@@ -21,6 +21,17 @@ test('carte : chaque page du menu a son écran, nommé comme dans le menu', () =
   assert.equal(page('/bpm-astra/pilotage').application, true, 'les pages des applications autonomes sont comptées');
 });
 
+test('carte : les pages de Mon projet de vie, nommées par leurs clés de texte, avec leur écran propre ou partagé', () => {
+  const accueil = page('/mon-projet-de-vie');
+  assert.equal(accueil.label, 'Mon quotidien', 'le nom vient du catalogue des textes (RJSF TM)');
+  assert.equal(accueil.section, 'mon-projet-de-vie');
+  assert.equal(accueil.ecran, 'mon-projet-de-vie/pages/quotidien/mpv-quotidien.page.ts', 'un écran propre, copié dans l’interface');
+  assert.equal(page('/mon-projet-de-vie/bilans').ecran, page('/bpm-astra/bilans').ecran, 'un écran métier partagé avec BPM-Astra');
+  assert.equal(page('/mon-projet-de-vie/plafonds/postes').label, 'Postes');
+  assert.ok(page('/mon-projet-de-vie/projets/:id'), 'les fiches sont des pages de la carte');
+  assert.ok(accueil.reglages.textes.includes('libelle.mpv.quotidien.pagination'), 'les textes de l’écran propre sont reliés à sa page');
+});
+
 test('carte : une route écrite sur plusieurs lignes est résolue', () => {
   const dir = fs.mkdtempSync(path.join(process.cwd(), '.carte-'));
   try {

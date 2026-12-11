@@ -1,0 +1,116 @@
+<div class="astra-page astra-reglements-page">
+  <header class="astra-heading">
+    <div>
+      <h1>{{ 'libelle.astra.astra-reglements.titre' | texte }}</h1>
+      <p>{{ 'libelle.astra.astra-reglements.intro' | texte }}</p>
+    </div>
+  </header>
+  <bpm-state [loading]="lecture.loading() && !lecture.data()" [error]="lecture.error()" (retry)="lecture.reload()" />
+
+  @if (lecture.data(); as d) {
+    <rjs-page-toolbar [label]="'libelle.astra.astra-reglements.outils' | texte">
+      <a toolbarPrimary class="btn btn-primary" [routerLink]="url('mouvements')" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-reglements.regler-une-echeance' | texte }}</a>
+      <label toolbarActions class="astra-reglements-nombre">
+        <span>{{ 'libelle.astra.astra-reglements.cycles-affiches' | texte }}</span>
+        <select [value]="nombre()" (change)="choisir($any($event.target).value)">
+          @for (n of nombres; track n) { <option [value]="n">{{ 'libelle.astra.astra-reglements.n-derniers-cycles' | texte: { nombre: n } }}</option> }
+        </select>
+      </label>
+    </rjs-page-toolbar>
+
+    @if (d.reason) {
+      <p class="astra-reglements-raison">{{ d.reason }}</p>
+    } @else if (d.totaux; as t) {
+      <section class="astra-reglements-kpis" [attr.aria-label]="'libelle.astra.astra-reglements.chiffres' | texte">
+        <div class="astra-reglements-kpi">
+          <span>{{ 'libelle.astra.astra-reglements.kpi-attribue' | texte }}</span>
+          <strong>{{ t.allocationCents | cents:'carte' }}</strong>
+          <small>{{ 'libelle.astra.astra-reglements.kpi-attribue-detail' | texte: { nombre: t.projectCount } }}</small>
+        </div>
+        <div class="astra-reglements-kpi">
+          <span>{{ 'libelle.astra.astra-reglements.kpi-regle-budget' | texte }}</span>
+          <strong>{{ t.periodPaidCents | cents:'carte' }}</strong>
+          <small>{{ 'libelle.astra.astra-reglements.kpi-regle-budget-detail' | texte: { id: enCours()?.idCycle ?? '' } }}</small>
+        </div>
+        <div class="astra-reglements-kpi">
+          <span>{{ 'libelle.astra.astra-reglements.kpi-regle-patrimoine' | texte }}</span>
+          <strong>{{ t.wealthChargeCents | cents:'carte' }}</strong>
+          <small>{{ 'libelle.astra.astra-reglements.kpi-regle-patrimoine-detail' | texte }}</small>
+        </div>
+        <div class="astra-reglements-kpi" [attr.data-state]="t.depassementCents > 0 ? 'warning' : null">
+          <span>{{ 'libelle.astra.astra-reglements.kpi-reste' | texte }}</span>
+          <strong>{{ t.remainingCents | cents:'carte' }}</strong>
+          @if (t.depassementCents > 0) {
+            <small>{{ 'libelle.astra.astra-reglements.kpi-reste-depassement' | texte: { montant: t.depassementCents } }}</small>
+          } @else {
+            <small>{{ 'libelle.astra.astra-reglements.kpi-reste-sans-depassement' | texte }}</small>
+          }
+        </div>
+      </section>
+
+      @for (s of d.sources; track s.source) {
+        <section class="astra-card astra-reglements-source" [attr.data-source]="s.source" [attr.aria-labelledby]="'astra-reglements-' + s.source">
+          <header class="astra-reglements-source-head">
+            <div>
+              @if (s.source === 'cycle') {
+                <h2 [id]="'astra-reglements-' + s.source">{{ 'libelle.astra.astra-reglements.source-cycle-titre' | texte }}</h2>
+                <p>{{ 'libelle.astra.astra-reglements.source-cycle-explication' | texte }}</p>
+              } @else {
+                <h2 [id]="'astra-reglements-' + s.source">{{ 'libelle.astra.astra-reglements.source-patrimoine-titre' | texte }}</h2>
+                <p>{{ 'libelle.astra.astra-reglements.source-patrimoine-explication' | texte }}</p>
+              }
+            </div>
+            <span class="astra-reglements-badge">@if (s.source === 'cycle') { {{ 'libelle.astra.astra-reglements.badge-cycle' | texte }} } @else { {{ 'libelle.astra.astra-reglements.badge-patrimoine' | texte }} }</span>
+          </header>
+          @if (s.projets.length) {
+            <div class="astra-reglements-scroll">
+              <table class="astra-reglements-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'libelle.astra.astra-reglements.col-projet' | texte }}</th>
+                    <th scope="col" class="num">{{ 'libelle.astra.astra-reglements.col-attribue' | texte }}</th>
+                    @for (c of colonnes(); track c.key) {
+                      <th scope="col" class="num" [attr.data-etat]="c.etat"><span>{{ c.idCycle }}</span><small>@switch (c.etat) { @case ('clos') { {{ 'libelle.astra.astra-reglements.etat-clos' | texte }} } @case ('a-cloturer') { {{ 'libelle.astra.astra-reglements.etat-a-cloturer' | texte }} } @case ('en-cours') { {{ 'libelle.astra.astra-reglements.etat-en-cours' | texte }} } @case ('prevu') { {{ 'libelle.astra.astra-reglements.etat-prevu' | texte }} } }</small></th>
+                    }
+                    <th scope="col" class="num">{{ 'libelle.astra.astra-reglements.col-regle' | texte }}</th>
+                    <th scope="col" class="num">{{ 'libelle.astra.astra-reglements.col-reste' | texte }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of s.projets; track p.budgetId) {
+                    <tr [attr.data-depassement]="p.depassement ? '' : null">
+                      <th scope="row">
+                        <a [routerLink]="[url('projets'), p.coreProjectId]" [queryParams]="ctx.carry()">{{ p.name }}</a>
+                        @if (p.depassement) { <span class="astra-reglements-alerte">{{ 'libelle.astra.astra-reglements.badge-depassement' | texte }}</span> }
+                      </th>
+                      <td class="num">@if (p.allocationCents !== null) { {{ p.allocationCents | cents }} } @else { — }</td>
+                      @for (c of p.colonnes; track c.key) {
+                        <td class="num" [attr.data-etat]="c.etat">@if (c.etat === 'prevu') { @if (c.pendingPaidCents) { {{ c.pendingPaidCents | cents }} } @else { — } } @else { @if (c.paidCents) { {{ c.paidCents | cents }} } @else { — } }</td>
+                      }
+                      <td class="num">{{ p.paidCents | cents }}</td>
+                      <td class="num" [attr.data-negatif]="(p.remainingCents ?? 0) < 0 ? '' : null">@if (p.remainingCents !== null) { {{ p.remainingCents | cents }} } @else { — }</td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">{{ 'libelle.astra.astra-reglements.total' | texte }}</th>
+                    <td class="num">{{ s.totaux.allocationCents | cents }}</td>
+                    @for (c of s.totaux.colonnes; track c.key) {
+                      <td class="num" [attr.data-etat]="c.etat">@if (c.etat === 'prevu') { @if (c.pendingPaidCents) { {{ c.pendingPaidCents | cents }} } @else { — } } @else { @if (c.paidCents) { {{ c.paidCents | cents }} } @else { — } }</td>
+                    }
+                    <td class="num">{{ s.totaux.paidCents | cents }}</td>
+                    <td class="num">{{ s.totaux.remainingCents | cents }}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          } @else {
+            <p class="astra-reglements-vide">@if (s.source === 'cycle') { {{ 'libelle.astra.astra-reglements.vide-cycle' | texte }} } @else { {{ 'libelle.astra.astra-reglements.vide-patrimoine' | texte }} }</p>
+          }
+        </section>
+      }
+      <p class="astra-reglements-note">{{ 'libelle.astra.astra-reglements.note' | texte }}</p>
+    }
+  }
+</div>
