@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Mon projet de vie : la page principale « Mon quotidien » — 11 décembre 2026
+
+- `/mon-projet-de-vie` devient le centre du parcours (`mon-projet-de-vie/pages/quotidien/`) : « Où j'en suis » (période, ID du cycle, dates, jours restants, solde prévu), « Mon parcours » (les cinq étapes avec leur état et la phrase du serveur, la prochaine mise en avant ; la barre d'outils y mène), trois chiffres clés du registre (`bpm.resultatPrevu`, `bpm.patrimoineDisponible`, `bpm.resteObjectif` et `bpm.progressionObjectif`) et les règlements à traiter, réglables sur place. Tout est lu dans le bloc `parcours` de la gestion du projet de vie : aucun état ni calcul à l'écran.
+- Les cartes « Mes projets dans ce cycle » et « Dépenses du quotidien » de l'accueil d'Astra restent dans leurs étapes (3 et 2) ; textes `libelle.mpv.quotidien.*` ajustés (8 retirés, 13 ajoutés), style propre de la page (`mpv-quotidien.page.scss`), test de la page sur les réponses réelles du serveur.
+
 ## Grand noyau (socle) : Mon projet de vie, étape 5 « Faire grandir mon patrimoine » — 11 décembre 2026
 
 - Objectifs datés (`/mon-projet-de-vie/objectif/echeances`) : copie de l'écran BPM « Patrimoine et objectifs » (`bpm/objectives`) dans `pages/patrimoine/mpv-objectifs-dates.page.*`, réduite au suivi des objectifs datés (recherche, filtres, synthèse, fiches, report d'un an, retrait confirmé, éditeur partagé). L'épargne visée, le patrimoine visé et les hypothèses se règlent sur une seule page, Objectif et projection : chaque geste qui en dépend y mène (adresse métier `/vision/projection`, traduite par `BPM_PAGE_PATH`). La projection suit toujours l'épargne visée par cycle.

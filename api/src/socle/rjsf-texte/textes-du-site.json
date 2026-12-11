@@ -16417,16 +16417,6 @@
       "texte": "{Terme:TS_Cycle} terminé"
     },
     {
-      "cle": "libelle.mpv.quotidien.preparer-la-cloture",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Préparer {terme:TS_Cloture|le}"
-    },
-    {
-      "cle": "libelle.mpv.quotidien.cloture-du-cycle",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "{Terme:TS_Cloture} du {terme:TS_Cycle}"
-    },
-    {
       "cle": "libelle.mpv.quotidien.filtre-tous",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "Tous ({nombre})"
@@ -16437,34 +16427,69 @@
       "texte": "En retard ({nombre})"
     },
     {
-      "cle": "libelle.mpv.quotidien.pagination",
+      "cle": "libelle.mpv.quotidien.ou-j-en-suis",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "{debut}–{fin} sur {total} {accord:total|règlement|règlements}"
+      "texte": "Où j’en suis"
     },
     {
-      "cle": "libelle.mpv.quotidien.pagination-en-retard",
+      "cle": "libelle.mpv.quotidien.du-au",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "{debut}–{fin} sur {total} {accord:total|règlement en retard|règlements en retard}"
+      "texte": "Du {debut|date} au {fin|date}"
     },
     {
-      "cle": "libelle.mpv.quotidien.tous-mes-projets",
+      "cle": "libelle.mpv.quotidien.cycle-a-configurer",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Tous mes projets"
+      "texte": "{Terme:TS_Cycle} à configurer : fixez {terme:TS_JourDAncrage|le} pour commencer."
     },
     {
-      "cle": "libelle.mpv.quotidien.tous-mes-projets-nombre",
+      "cle": "libelle.mpv.quotidien.mon-parcours",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Tous mes projets ({nombre})"
+      "texte": "Mon parcours"
     },
     {
-      "cle": "libelle.mpv.quotidien.demandes-a-examiner",
+      "cle": "libelle.mpv.quotidien.prochaine-etape",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "{nombre} {accord:nombre|demande à examiner|demandes à examiner}"
+      "texte": "Prochaine étape : {etape}"
     },
     {
-      "cle": "libelle.mpv.quotidien.ouvrir-le-projet",
+      "cle": "libelle.mpv.quotidien.y-aller",
       "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Ouvrir le projet {nom}"
+      "texte": "Aller à « {etape} »"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.etat-a-faire",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "À faire"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.etat-a-surveiller",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "À surveiller"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.etat-a-jour",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "À jour"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.chiffres-cles",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Chiffres clés"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.part-du-vise",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nom:bpm.progressionObjectif} : {part|pourcentage}"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.aucun-reglement",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucun règlement attendu dans les prochains jours."
+    },
+    {
+      "cle": "libelle.mpv.quotidien.aucun-retard",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucun règlement en retard."
     },
     {
       "cle": "libelle.mpv.preparer",

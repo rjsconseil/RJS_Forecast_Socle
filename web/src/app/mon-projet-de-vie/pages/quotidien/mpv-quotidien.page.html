@@ -1,59 +1,94 @@
-<div class="astra-page astra-dashboard">
+<div class="astra-page astra-dashboard mpv-quotidien">
   <bpm-state [loading]="life.loading() && !life.data()" [error]="life.error()" (retry)="life.reload()" />
   @if (life.data(); as d) {
-    <header class="astra-heading">
-      <div>
-        <h1>{{ 'libelle.astra.astra-overview.mon-projet-de-vie' | texte }}</h1>
-        <p>{{ d.lifeProject.title }}@if (d.lifeProject.title !== d.context.user.label) { · {{ d.context.user.label }} }</p>
-      </div>
-    </header>
-
-    <rjs-page-toolbar [label]="'libelle.astra.astra-overview.outils-du-cycle' | texte" [focus]="priority().focus">
-      <a toolbarPrimary class="btn btn-primary" [routerLink]="priority().link" [queryParams]="priority().query">{{ priority().action }}</a>
+    <rjs-page-toolbar [label]="'libelle.astra.astra-overview.outils-du-cycle' | texte" [focus]="focus()">
+      @if (prochaine(); as next) {
+        <a toolbarPrimary class="btn btn-primary" [routerLink]="next.lien" [queryParams]="ctx.carry()">{{ 'libelle.mpv.quotidien.y-aller' | texte: { etape: next.nom } }}</a>
+      }
       <div toolbarActions>
         <a class="btn btn-secondary" [routerLink]="url('mouvements')" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-overview.regler-les-echeances' | texte }}</a>
       </div>
     </rjs-page-toolbar>
-    <div class="astra-board">
-      <section class="astra-cycle" aria-labelledby="astra-cycle-title">
+
+    <div class="mpv-hub">
+      <!-- 1. Où j'en suis -->
+      <section class="astra-cycle mpv-ou" aria-labelledby="mpv-ou-title">
         <div class="astra-cycle-body">
-          <div class="astra-cycle-period"><span data-astra-icon="cycle" aria-hidden="true"></span> {{ d.cycle.period?.label ?? 'Cycle à configurer' }}</div>
-          @let closed = d.cycle.reading === 'closed';
-          @let balance = closed ? d.cycle.closedResultCents : d.cycle.flows?.expectedCents;
-          <h2 id="astra-cycle-title">{{ closed ? 'Résultat du cycle clôturé' : 'Solde prévu à la clôture' }}</h2>
-          <strong class="astra-balance" [bpmAmount]="balance">{{ balance | signedCents:'carte' }}</strong>
-          @if (d.cycle.flows; as flows) {
-            <dl class="astra-cycle-flows astra-cycle-grid">
-              <div><dt>{{ 'champ.receivedCents' | chiffre }}</dt><dd [bpmAmount]="flows.receivedCents" bpmFlow="income">{{ flows.receivedCents | cents:'carte' }}</dd></div>
-              <div><dt>{{ 'champ.toReceiveCents' | chiffre }}</dt><dd>{{ flows.toReceiveCents | cents:'carte' }}</dd></div>
-              <div><dt>{{ 'bpm.charges' | chiffre }}</dt><dd [bpmAmount]="flows.paidCents" bpmFlow="expense">{{ flows.paidCents | cents:'carte' }}</dd></div>
-              <div><dt>{{ 'champ.toPayCents' | chiffre }}</dt><dd>{{ flows.toPayCents | cents:'carte' }}</dd></div>
-              <div><dt>{{ 'champ.savingsTargetCents' | chiffre }}</dt><dd>{{ d.results.current?.targetCents ?? null | cents:'carte' }}@if (d.results.current?.meetsTarget !== null && d.results.current?.meetsTarget !== undefined) { <small>{{ d.results.current!.meetsTarget ? 'tenue' : 'non tenue' }}</small> }</dd></div>
-              <div><dt>{{ 'champ.savingsRatePct' | chiffre }}</dt><dd>{{ flows.savingsRatePct | pct }}</dd></div>
-              @if (flows.nextIncome; as next) {
-                <div class="astra-cycle-next"><dt>{{ 'libelle.astra.astra-overview.prochaine-entree' | texte }}</dt><dd>{{ next.label }} · {{ next.plannedCents | cents:'carte' }} {{ 'libelle.commun.le' | texte }} {{ next.plannedDate | shortDate }}</dd></div>
-              }
-            </dl>
+          <h2 id="mpv-ou-title" class="mpv-kicker">{{ 'libelle.mpv.quotidien.ou-j-en-suis' | texte }}</h2>
+          @if (d.cycle.period; as period) {
+            @let closed = d.cycle.reading === 'closed';
+            @let balance = closed ? d.cycle.closedResultCents : d.cycle.flows?.expectedCents;
+            <div class="astra-cycle-period">
+              <span data-astra-icon="cycle" aria-hidden="true"></span> {{ period.label }}
+              @if (d.context.period?.idCycle; as id) { <small class="mpv-id">{{ id }}</small> }
+            </div>
+            <p class="mpv-dates">{{ 'libelle.mpv.quotidien.du-au' | texte: { debut: period.start, fin: period.end } }}</p>
+            <h3>{{ (closed ? 'bpm.resultatPeriode' : 'bpm.soldeAttendu') | chiffre }}</h3>
+            <strong class="astra-balance" [bpmAmount]="balance">{{ balance | signedCents:'carte' }}</strong>
+          } @else {
+            <p class="astra-empty">{{ 'libelle.mpv.quotidien.cycle-a-configurer' | texte }}</p>
           }
         </div>
         <div class="astra-cycle-footer">
           @if (d.cycle.days; as days) {
             <div class="astra-cycle-time">
               @if (days.elapsedPct !== null) { <span class="astra-timeline" aria-hidden="true"><i [style.width.%]="days.elapsedPct"></i></span> }
-              <span>{{ closed ? ('libelle.mpv.quotidien.cycle-cloture' | texte) : days.left ? ('libelle.mpv.quotidien.jours-restants' | texte: { nombre: days.left }) : ('libelle.mpv.quotidien.cycle-termine' | texte) }}</span>
+              <span>{{ d.cycle.reading === 'closed' ? ('libelle.mpv.quotidien.cycle-cloture' | texte) : days.left ? ('libelle.mpv.quotidien.jours-restants' | texte: { nombre: days.left }) : ('libelle.mpv.quotidien.cycle-termine' | texte) }}</span>
             </div>
-          }
-          @if (d.cycle.period) {
-            <a class="astra-to-part" [routerLink]="url('cloture')" [queryParams]="ctx.carry()">{{ (d.results.toCloseCount && !closed ? 'libelle.mpv.quotidien.preparer-la-cloture' : 'libelle.mpv.quotidien.cloture-du-cycle') | texte }} <span data-astra-icon="continuer" aria-hidden="true"></span></a>
           } @else {
             <a [routerLink]="url('cloture/reglages')">{{ 'libelle.astra.astra-overview.configurer-mon-cycle' | texte }} <span data-astra-icon="continuer" aria-hidden="true"></span></a>
           }
         </div>
       </section>
 
-      <section class="astra-card astra-dues" aria-labelledby="astra-due-title">
+      <!-- 2. Mon parcours : les cinq étapes, leur état, la prochaine mise en avant -->
+      <section class="astra-card mpv-parcours-etapes" aria-labelledby="mpv-parcours-title">
         <div class="astra-card-head">
-          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="echeance" aria-hidden="true"></span><h2 id="astra-due-title">{{ 'libelle.astra.astra-overview.reglements-a-traiter' | texte }}</h2></div>
+          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="quotidien" aria-hidden="true"></span><h2 id="mpv-parcours-title">{{ 'libelle.mpv.quotidien.mon-parcours' | texte }}</h2></div>
+        </div>
+        <ol class="mpv-etapes">
+          @for (e of etapes(); track e.cle) {
+            <li [attr.data-etat]="e.etat" [attr.data-teinte]="e.teinte" [class.is-next]="e.prochaine">
+              <a [routerLink]="e.lien" [queryParams]="ctx.carry()" [attr.aria-current]="e.prochaine ? 'step' : null">
+                <span class="mpv-etape-icone" [attr.data-astra-icon]="e.icone" aria-hidden="true"></span>
+                <span class="mpv-etape-corps">
+                  <strong>{{ e.nom }}</strong>
+                  <small>{{ e.texte }}</small>
+                </span>
+                <span class="mpv-etat" [attr.data-etat]="e.etat">@switch (e.etat) { @case ('a-faire') { {{ 'libelle.mpv.quotidien.etat-a-faire' | texte }} } @case ('a-surveiller') { {{ 'libelle.mpv.quotidien.etat-a-surveiller' | texte }} } @default { {{ 'libelle.mpv.quotidien.etat-a-jour' | texte }} } }</span>
+              </a>
+            </li>
+          }
+        </ol>
+      </section>
+
+      <!-- 3. Chiffres clés (noms et valeurs du registre) -->
+      <section class="astra-card mpv-chiffres" aria-labelledby="mpv-chiffres-title">
+        <div class="astra-card-head">
+          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="budget" aria-hidden="true"></span><h2 id="mpv-chiffres-title">{{ 'libelle.mpv.quotidien.chiffres-cles' | texte }}</h2></div>
+        </div>
+        <dl class="mpv-chiffres-liste">
+          <div>
+            <dt><a [routerLink]="url('budget')" [queryParams]="ctx.carry()">{{ 'bpm.resultatPrevu' | chiffre }}</a></dt>
+            <dd [bpmAmount]="d.cycle.flows?.initialBudgetCents ?? null">{{ d.cycle.flows?.initialBudgetCents ?? null | signedCents:'carte' }}</dd>
+          </div>
+          <div>
+            <dt><a [routerLink]="url('patrimoine')">{{ 'bpm.patrimoineDisponible' | chiffre }}</a></dt>
+            <dd [bpmAmount]="d.patrimoine.stockCents">{{ d.patrimoine.stockCents | signedCents:'carte' }}</dd>
+          </div>
+          <div>
+            <dt><a [routerLink]="url('objectif')">{{ 'bpm.resteObjectif' | chiffre }}</a></dt>
+            <dd>{{ d.patrimoine.remainingCents | cents:'carte' }}
+              @if (d.patrimoine.progressPct !== null) { <small>{{ 'libelle.mpv.quotidien.part-du-vise' | texte: { part: d.patrimoine.progressPct } }}</small> }
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- 4. Les règlements à traiter -->
+      <section class="astra-card astra-dues" aria-labelledby="mpv-due-title">
+        <div class="astra-card-head">
+          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="echeance" aria-hidden="true"></span><h2 id="mpv-due-title">{{ 'libelle.astra.astra-overview.reglements-a-traiter' | texte }}</h2></div>
           <a class="astra-text-link" [routerLink]="url('mouvements')" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-overview.toutes-les-echeances' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
         </div>
         @if (dueView().lateOnly || (d.dueSoon.lateCount > 0 && d.dueSoon.lateCount < d.dueSoon.lines.length)) {
@@ -62,9 +97,9 @@
             <button type="button" [attr.aria-pressed]="dueView().lateOnly" (click)="showLateOnly(true)">{{ 'libelle.mpv.quotidien.filtre-en-retard' | texte: { nombre: d.dueSoon.lateCount } }}</button>
           </div>
         }
-        @if (dues().total) {
+        @if (dues().length) {
           <ul class="astra-due-list">
-            @for (line of dues().lines; track line.id) {
+            @for (line of dues(); track line.id) {
               <li>
                 <div class="astra-line-name">
                   <a [routerLink]="url('mouvements')" [queryParams]="{ ligne: line.id }">{{ line.label }}</a>
@@ -72,7 +107,7 @@
                     <time [attr.datetime]="line.plannedDate">{{ line.plannedDate | shortDate }}</time>
                     <span class="astra-status" [attr.data-status]="line.status">{{ line.statusLabel }}</span>
                     @if (line.project; as project) {
-                      <a class="astra-due-origin" [routerLink]="[url('projets'), project.coreProjectId]" [queryParams]="ctx.carry()" [attr.aria-label]="'libelle.mpv.quotidien.ouvrir-le-projet' | texte: { nom: project.name }"><span data-astra-icon="projets" aria-hidden="true"></span> {{ project.name }}</a>
+                      <a class="astra-due-origin" [routerLink]="url('projets/' + project.coreProjectId)" [queryParams]="ctx.carry()"><span data-astra-icon="projets" aria-hidden="true"></span> {{ project.name }}</a>
                     }
                   </div>
                 </div>
@@ -83,60 +118,9 @@
               </li>
             }
           </ul>
-          <div class="astra-pagination">
-            <span aria-live="polite">{{ (dueView().lateOnly ? 'libelle.mpv.quotidien.pagination-en-retard' : 'libelle.mpv.quotidien.pagination') | texte: { debut: dues().start, fin: dues().end, total: dues().total } }}</span>
-            @if (dues().last > 0) {
-              <div>
-                <button type="button" class="astra-icon-link" [attr.aria-label]="'libelle.astra.astra-overview.reglements-precedents' | texte" [disabled]="dues().page === 0" (click)="movePage(-1)"><span data-astra-icon="precedent" aria-hidden="true"></span></button>
-                <button type="button" class="astra-icon-link" [attr.aria-label]="'libelle.astra.astra-overview.reglements-suivants' | texte" [disabled]="dues().page === dues().last" (click)="movePage(1)"><span data-astra-icon="suivant" aria-hidden="true"></span></button>
-              </div>
-            }
-          </div>
-        } @else { <p class="astra-empty" role="status">{{ dueView().lateOnly ? 'Aucun règlement en retard.' : 'Aucun règlement attendu dans les prochains jours.' }}</p> }
-      </section>
-
-      <section class="astra-card astra-projects" aria-labelledby="astra-project-title">
-        <div class="astra-card-head">
-          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="projets" aria-hidden="true"></span><h2 id="astra-project-title">{{ 'libelle.astra.astra-overview.mes-projets-dans-ce-cycle' | texte }}</h2></div>
-        </div>
-        @if (cycleProjects().length) {
-          <ul class="astra-project-list">
-            @for (p of cycleProjects().slice(0, 5); track p.budgetId) {
-              <li class="astra-project-links">
-                <a [routerLink]="[url('projets'), p.coreProjectId]" [queryParams]="ctx.carry()">
-                  <span><strong>{{ p.name }}</strong>
-                    <small>
-                      @if (p.regime) {
-                                                {{ 'libelle.astra.astra-overview.disponible' | texte }} <b [bpmAmount]="p.remainingCents">{{ p.remainingCents | cents }}</b>
-                      } @else { {{ 'libelle.astra.astra-overview.enveloppe-a-definir' | texte }} }
-                    </small>
-                  </span>
-                </a>
-                <a class="astra-project-movements" [routerLink]="url('mouvements')"
-                   [queryParams]="{ budgetId: p.budgetId, period: ctx.period() }"
-                   [attr.aria-label]="'Ouvrir les mouvements du projet ' + p.name">
-                  {{ 'libelle.astra.astra-overview.mouvements' | texte }} <span data-astra-icon="suivant" aria-hidden="true"></span>
-                </a>
-              </li>
-            }
-          </ul>
-          <div class="astra-card-foot">
-            <a class="astra-text-link" [routerLink]="url('projets')" [queryParams]="ctx.carry()">{{ cycleProjects().length > 5 ? ('libelle.mpv.quotidien.tous-mes-projets-nombre' | texte: { nombre: d.projects.projectCount }) : ('libelle.mpv.quotidien.tous-mes-projets' | texte) }} <span data-astra-icon="continuer" aria-hidden="true"></span></a>
-            <a class="astra-text-link" [routerLink]="url('reglements')" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-overview.reglements-par-cycle' | texte }} @if (d.projects.pendingRequests.length + d.projects.taskRequestCount; as requests) { <span class="astra-request-count" [attr.aria-label]="'libelle.mpv.quotidien.demandes-a-examiner' | texte: { nombre: requests }">{{ requests }}</span> }</a>
-          </div>
-        } @else { <p class="astra-empty">{{ 'libelle.astra.astra-overview.vous-pourrez-suivre-ici-le-financement-d' | texte }}</p><button type="button" class="astra-text-link" (click)="actions.create('project')">{{ 'libelle.astra.astra-overview.creer-mon-premier-projet' | texte }} <span data-astra-icon="continuer" aria-hidden="true"></span></button> }
-      </section>
-
-      <section class="astra-card astra-spending" aria-labelledby="astra-expense-title">
-        <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="budget" aria-hidden="true"></span><h2 id="astra-expense-title">{{ 'libelle.astra.astra-overview.depenses-du-quotidien' | texte }}</h2></div></div>
-        <div class="astra-natures">
-          @for (nature of [d.natures.indispensable, d.natures.courante]; track nature.key) {
-            <div class="astra-nature">
-              <a class="astra-nature-name" [routerLink]="url('mouvements')" [queryParams]="{ period: ctx.period(), nature: nature.key, direction: 'charge' }">{{ nature.label }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
-              <dl><div><dt>{{ 'champ.realizedCents' | chiffre }}</dt><dd [bpmAmount]="nature.paidCents" bpmFlow="expense">{{ nature.paidCents | cents }}</dd></div><div><dt>{{ 'champ.toPayCents' | chiffre }}</dt><dd [bpmAmount]="nature.toPayCents" bpmFlow="expense">{{ nature.toPayCents | cents }}</dd></div></dl>
-            </div>
-          }
-        </div>
+        } @else {
+          <p class="astra-empty" role="status">{{ (dueView().lateOnly ? 'libelle.mpv.quotidien.aucun-retard' : 'libelle.mpv.quotidien.aucun-reglement') | texte }}</p>
+        }
       </section>
     </div>
   }
