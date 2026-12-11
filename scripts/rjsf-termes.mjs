@@ -17,6 +17,7 @@
 // le mot a plusieurs sens dans la langue (« part », « accord », « entrée »…) : à relire, le terme se règle dans
 // Réglages › Vocabulaire.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { ecrireCatalogueDuSite } from '../api/src/socle/rjsf-texte/catalogue-du-site.mjs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { composer, plurielDe, trousDe } from '../api/src/socle/rjsf-texte/moteur.mjs';
@@ -155,6 +156,7 @@ function principal() {
   if (inconnues.length) { console.error(`✗ Textes inconnus : ${inconnues.join(', ')}`); process.exit(1); }
   if (!ambiguites.length && !enClair.some((c) => aConvertir.has(c))) { console.log('Rien à convertir.'); return; }
   writeFileSync(CATALOGUE, `${JSON.stringify(catalogue, null, 2)}\n`);
+  ecrireCatalogueDuSite(catalogue);
   // Les ambiguïtés déjà relevées restent ; les nouvelles s'ajoutent (une par texte, terme et raison).
   const anciennes = (() => { try { return JSON.parse(readFileSync(AMBIGUITES, 'utf8')).ambiguites; } catch { return []; } })();
   const cleDe = (a) => `${a.cle}|${a.terme}|${a.raison}`;
