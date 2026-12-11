@@ -20,6 +20,7 @@
     "Messages : santé du projet de vie",
     "Messages : contrôles du budget de vie",
     "Messages : verrou de la clôture",
+    "Messages : parcours du cycle",
     "Textes des écrans : Astra et Réglages",
     "Textes des écrans : administration",
     "Textes des écrans : autres écrans",
@@ -3084,6 +3085,91 @@
       "cle": "message.cloture.verrou",
       "famille": "Messages : verrou de la clôture",
       "texte": "{cycle} est terminé et attend sa {terme:TS_Cloture} : {attente}. Aucune {terme:TS_Entree} datée du {date} ou après n’est possible avant (page « {Terme:TS_Cloture} {terme:TS_Cycle|du} »)."
+    },
+    {
+      "cle": "message.parcours.preparer.cycle",
+      "famille": "Messages : parcours du cycle",
+      "texte": "{Terme:TS_Cycle} à configurer : fixez {terme:TS_JourDAncrage|le}."
+    },
+    {
+      "cle": "message.parcours.preparer.budget",
+      "famille": "Messages : parcours du cycle",
+      "texte": "Budget récurrent vide : notez les revenus et les charges qui reviennent à chaque {terme:TS_Cycle}."
+    },
+    {
+      "cle": "message.parcours.preparer.plafonds",
+      "famille": "Messages : parcours du cycle",
+      "texte": "{nombre} {terme:TS_Poste|#nombre} au-delà de {accord:nombre|son|leur} {terme:TS_Plafond}."
+    },
+    {
+      "cle": "message.parcours.preparer.pret",
+      "famille": "Messages : parcours du cycle",
+      "texte": "Budget récurrent et {terme:TS_Plafond|pluriel} en place pour ce {terme:TS_Cycle}."
+    },
+    {
+      "cle": "message.parcours.vivre.retards",
+      "famille": "Messages : parcours du cycle",
+      "texte": "{nombre} {accord:nombre|règlement en retard à régler.|règlements en retard à régler.}"
+    },
+    {
+      "cle": "message.parcours.vivre.aujourdhui",
+      "famille": "Messages : parcours du cycle",
+      "texte": "{nombre} {accord:nombre|règlement prévu aujourd’hui.|règlements prévus aujourd’hui.}"
+    },
+    {
+      "cle": "message.parcours.vivre.aJour",
+      "famille": "Messages : parcours du cycle",
+      "texte": "Rien en retard : notez {terme:TS_Depense|les} au fil des jours."
+    },
+    {
+      "cle": "message.parcours.projets.decisions",
+      "famille": "Messages : parcours du cycle",
+      "texte": "{nombre} {accord:nombre|décision attendue sur vos projets.|décisions attendues sur vos projets.}"
+    },
+    {
+      "cle": "message.parcours.projets.deficit",
+      "famille": "Messages : parcours du cycle",
+      "texte": "{nombre} {accord:nombre|projet dépense plus que son|projets dépensent plus que leur} {terme:TS_Enveloppe}."
+    },
+    {
+      "cle": "message.parcours.projets.aJour",
+      "famille": "Messages : parcours du cycle",
+      "texte": "Aucune décision attendue sur vos projets."
+    },
+    {
+      "cle": "message.parcours.cloturer.aCloturer",
+      "famille": "Messages : parcours du cycle",
+      "texte": "{nombre} {terme:TS_Cycle|#nombre} {accord:nombre|terminé attend sa|terminés attendent leur} {terme:TS_Cloture}."
+    },
+    {
+      "cle": "message.parcours.cloturer.proche",
+      "famille": "Messages : parcours du cycle",
+      "texte": "{Terme:TS_Cloture} proche : {nombre} {accord:nombre|jour restant|jours restants}."
+    },
+    {
+      "cle": "message.parcours.cloturer.plusTard",
+      "famille": "Messages : parcours du cycle",
+      "texte": "{nombre} {accord:nombre|jour restant|jours restants} avant {terme:TS_Cloture|le}."
+    },
+    {
+      "cle": "message.parcours.cloturer.aJour",
+      "famille": "Messages : parcours du cycle",
+      "texte": "Aucun {terme:TS_Cycle} à clôturer."
+    },
+    {
+      "cle": "message.parcours.patrimoine.pointDeDepart",
+      "famille": "Messages : parcours du cycle",
+      "texte": "Renseignez {terme:TS_PointDeDepart|le} de votre {terme:TS_Patrimoine}."
+    },
+    {
+      "cle": "message.parcours.patrimoine.objectif",
+      "famille": "Messages : parcours du cycle",
+      "texte": "Fixez votre {terme:TS_Patrimoine} visé : le point d’arrivée de vos {terme:TS_Cycle|pluriel}."
+    },
+    {
+      "cle": "message.parcours.patrimoine.aJour",
+      "famille": "Messages : parcours du cycle",
+      "texte": "{Terme:TS_Patrimoine} visé fixé : suivez ce qui reste à constituer."
     },
     {
       "cle": "libelle.admin.admin.calculs-des-chiffres",

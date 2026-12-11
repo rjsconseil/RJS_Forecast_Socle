@@ -12,7 +12,7 @@ test('seuils : valeurs d’origine, réglage global, garde-fous des jauges et re
   const { socle, reload } = await makeSocle();
   const admin = socle.modules.administration;
   const seuils = () => admin.seuils({}).seuils;
-  assert.deepEqual(seuils(), { jauges: { mid: 50, high: 75, near: 90 }, meteoOrage: 2, horizonPrevisions: 30, horizonObjectifs: 365, retardEcart: 25, epargneAtteinte: 100,
+  assert.deepEqual(seuils(), { jauges: { mid: 50, high: 75, near: 90 }, meteoOrage: 2, horizonPrevisions: 30, horizonObjectifs: 365, retardEcart: 25, clotureProche: 3, epargneAtteinte: 100,
     borneRendement: { min: -50, max: 50 }, borneInflation: { min: -20, max: 50 }, borneHorizon: { min: 1, max: 80 }, defautHorizon: 20, defautInflation: 2, reportCycles: 24, horizonEngage: 365, fenetreCalendrier: 400,
     couleurs: { succes: '', attention: '', danger: '' },
     couleursJauges: { bas: '', moyen: '', haut: '', proche: '', depasse: '' },

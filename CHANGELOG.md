@@ -12,6 +12,12 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Textes : 102 clés `libelle.mpv.cloturer.{cloture,journal,reglages,bilans}.*` avec les termes standard. Les 41 phrases coupées des gabarits copiés sont réécrites en phrases entières à trous, et les textes écrits dans les gabarits (« Déplier », « Sections repliées… ») passent par des clés. Plafond des phrases coupées inchangé (346).
 - Test de la carte des réglages : Bilans a désormais son écran propre ; une page encore sans copie doit montrer un écran partagé avec BPM-Astra.
 
+## Grand noyau (socle) : le parcours du cycle en cinq étapes — 11 décembre 2026
+
+- La gestion du projet de vie (`GET /api/bpm/life-management`) rend un bloc `parcours` (`api/src/modules/bpm/parcours.mjs`) : les cinq étapes du cycle (préparer, vivre, mener ses projets, clôturer, faire grandir le patrimoine), chacune avec son état (`a-faire`, `a-surveiller`, `a-jour`), sa phrase et son nombre, puis la `prochaine` étape à faire (priorité : clôturer, préparer, vivre, projets, patrimoine ; sinon vivre). Lu tel quel par les écrans : aucun état ni aucune priorité ne se calcule à l'écran. Fondation de la page principale « Mon quotidien » de l'interface Mon projet de vie, utilisable par BPM-Astra.
+- Phrases dans RJSF TM, nouvelle famille « Messages : parcours du cycle » (`message.parcours.<étape>.<cas>`, termes TS_), inventoriées dans les situations (`parcours.<étape>`).
+- Nouveau seuil `seuil.parcours.clotureProche` (3 jours d'origine) : Réglages › Paramètres du site › Horizons et retards.
+
 ## Grand noyau (socle) : Mon projet de vie, étape 2 « Vivre le cycle » — 11 décembre 2026
 
 - Mouvements (`/mon-projet-de-vie/mouvements`) : l'écran de registre de BPM (`bpm/pages/expenses.*`) est copié dans `mon-projet-de-vie/pages/vivre/mpv-mouvements.page.*`, avec ses tests. Il garde les fonctions partagées de `bpm/` (lectures, saisie, règlement rapide, fiche de ligne) et le registre des quotidiens et projets de la vie (`registerScope: 'life-with-projects'`). Les 13 phrases coupées autour d'une valeur sont réécrites en phrases à trous (`libelle.mpv.vivre.*`, termes `TS_`) : le plafond des phrases coupées ne bouge pas (346).

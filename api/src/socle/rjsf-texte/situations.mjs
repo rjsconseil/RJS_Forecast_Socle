@@ -165,6 +165,53 @@ export const SITUATIONS = Object.freeze([
       cas('Toujours : le message complet du verrou.', 'alert', 'message.cloture.verrou'),
     ],
   },
+  {
+    cle: 'parcours.preparer', famille: 'Parcours du cycle', titre: 'Étape « Préparer le cycle »', ou: 'Mon projet de vie › Mon quotidien',
+    source: 'api/src/modules/bpm/parcours.mjs',
+    inventaire: [
+      cas('Le cycle n’a pas de jour d’ancrage.', 'unknown', 'message.parcours.preparer.cycle'),
+      cas('Le budget récurrent est vide.', 'unknown', 'message.parcours.preparer.budget'),
+      cas('Des postes sont au-delà de leur plafond.', 'watch', 'message.parcours.preparer.plafonds'),
+      cas('Rien de tout cela.', 'ok', 'message.parcours.preparer.pret'),
+    ],
+  },
+  {
+    cle: 'parcours.vivre', famille: 'Parcours du cycle', titre: 'Étape « Vivre le cycle »', ou: 'Mon projet de vie › Mon quotidien',
+    source: 'api/src/modules/bpm/parcours.mjs',
+    inventaire: [
+      cas('Des règlements sont en retard.', 'alert', 'message.parcours.vivre.retards'),
+      cas('Des règlements sont prévus aujourd’hui.', 'watch', 'message.parcours.vivre.aujourdhui'),
+      cas('Rien de tout cela.', 'ok', 'message.parcours.vivre.aJour'),
+    ],
+  },
+  {
+    cle: 'parcours.projets', famille: 'Parcours du cycle', titre: 'Étape « Mener mes projets »', ou: 'Mon projet de vie › Mon quotidien',
+    source: 'api/src/modules/bpm/parcours.mjs',
+    inventaire: [
+      cas('Des dépassements ou des parts de tâches attendent une décision.', 'alert', 'message.parcours.projets.decisions'),
+      cas('Des projets sont en déficit.', 'watch', 'message.parcours.projets.deficit'),
+      cas('Rien de tout cela.', 'ok', 'message.parcours.projets.aJour'),
+    ],
+  },
+  {
+    cle: 'parcours.cloturer', famille: 'Parcours du cycle', titre: 'Étape « Clôturer le cycle »', ou: 'Mon projet de vie › Mon quotidien',
+    source: 'api/src/modules/bpm/parcours.mjs',
+    inventaire: [
+      cas('Des cycles terminés attendent leur clôture.', 'alert', 'message.parcours.cloturer.aCloturer'),
+      cas('La fin du cycle en cours est dans le seuil réglé (Parcours : clôture proche).', 'watch', 'message.parcours.cloturer.proche'),
+      cas('Le cycle en cours a encore du temps.', 'ok', 'message.parcours.cloturer.plusTard'),
+      cas('Aucun cycle en cours à lire.', 'ok', 'message.parcours.cloturer.aJour'),
+    ],
+  },
+  {
+    cle: 'parcours.patrimoine', famille: 'Parcours du cycle', titre: 'Étape « Faire grandir mon patrimoine »', ou: 'Mon projet de vie › Mon quotidien',
+    source: 'api/src/modules/bpm/parcours.mjs',
+    inventaire: [
+      cas('Le point de départ du patrimoine n’est pas renseigné.', 'unknown', 'message.parcours.patrimoine.pointDeDepart'),
+      cas('Le patrimoine visé n’est pas fixé.', 'unknown', 'message.parcours.patrimoine.objectif'),
+      cas('Rien de tout cela.', 'ok', 'message.parcours.patrimoine.aJour'),
+    ],
+  },
 ]);
 
 /** Inventaire lisible des situations : chaque cas avec sa phrase en clair (catalogue en vigueur ou écrite dans le code). */
