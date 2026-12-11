@@ -17,6 +17,7 @@ import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { centsInsecables } from '../../socle/format-chiffres.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
+import { parcoursOf } from './parcours.mjs';
 
 const RESULT = 'bpm.resultatPeriode';
 const KEYS = [
@@ -512,6 +513,21 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     const counts = { ok: 0, watch: 0, alert: 0, unknown: 0 };
     for (const x of volets) counts[x.health] += 1;
 
+    const budgetTypeBlock = {
+      empty: bt.empty,
+      averageIncomeCents: bt.averageIncomeCents,
+      averageChargeCents: bt.averageChargeCents,
+      averageNetCents: bt.averageNetCents,
+      byNature: { indispensable: indispensable.monthlyAverageCents, courante: courante.monthlyAverageCents },
+    };
+    const dueSoon = {
+      from: openFrom,
+      to: addDays(now, 7),
+      lines: [...open.map((l) => lineOf(l, essentials)), ...projectOpen].sort((x, y) => x.plannedDate.localeCompare(y.plannedDate) || x.label.localeCompare(y.label)),
+      lateCount: open.filter((l) => l.status === 'late').length + projectOpen.filter((l) => l.status === 'late').length,
+      projectCount: projectOpen.length,
+    };
+
     return {
       context: reads.contextOf(b),
       lifeProject: {
@@ -528,26 +544,19 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       projects: projectsBlock,
       results: resultsBlock,
       patrimoine: patrimoineBlock,
-      budgetType: {
-        empty: bt.empty,
-        averageIncomeCents: bt.averageIncomeCents,
-        averageChargeCents: bt.averageChargeCents,
-        averageNetCents: bt.averageNetCents,
-        byNature: { indispensable: indispensable.monthlyAverageCents, courante: courante.monthlyAverageCents },
-      },
+      budgetType: budgetTypeBlock,
       directives: {
         savingsCents: directives.savings?.valueCents ?? null,
         provisionsCents: directives.provisions?.valueCents ?? null,
         availableCents: directives.available?.valueCents ?? null,
         weeklyCents: directives.weekly?.valueCents ?? null,
       },
-      dueSoon: {
-        from: openFrom,
-        to: addDays(now, 7),
-        lines: [...open.map((l) => lineOf(l, essentials)), ...projectOpen].sort((x, y) => x.plannedDate.localeCompare(y.plannedDate) || x.label.localeCompare(y.label)),
-        lateCount: open.filter((l) => l.status === 'late').length + projectOpen.filter((l) => l.status === 'late').length,
-        projectCount: projectOpen.length,
-      },
+      dueSoon,
+      // Le parcours du cycle (cinq étapes, leur état et la prochaine à faire) : lu tel quel par les écrans.
+      parcours: parcoursOf(
+        { cycle: cycleBlock, natures: { indispensable, courante }, projects: projectsBlock, results: resultsBlock, patrimoine: patrimoineBlock, budgetType: budgetTypeBlock, dueSoon },
+        { clotureProche: seuilOf(socle.parameters, state, 'clotureProche') },
+      ),
       essentials: { parameter: ESSENTIALS_PARAMETER, refs: [...essentials], labels: chargeCenters.filter((c) => essentials.has(c.ref)).map((c) => c.label) },
     };
   }

@@ -1102,6 +1102,7 @@
         "borneHorizon: { min: number; max: number; }",
         "borneInflation: { min: number; max: number; }",
         "borneRendement: { min: number; max: number; }",
+        "clotureProche: number",
         "couleurs: CouleursDesSignaux",
         "couleursCalendrier: CouleursDuCalendrier",
         "couleursJauges: CouleursDesJauges",
