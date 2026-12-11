@@ -12,7 +12,7 @@ pilotage (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire, 
 | Où | Quoi |
 |---|---|
 | `api/src/socle/rjsf-texte/` | serveur : `index.mjs` (porte d'entrée), `moteur.mjs` (phrases à trous, pur, partagé avec le site), `catalogue.mjs` (textes en vigueur), `situations.mjs` (inventaire et moteur des situations), `textes-du-site.json` (catalogue), `dictionnaire-du-socle.json` (dictionnaire d'origine) |
-| `web/src/app/core/rjsf-texte/` | site : `index.ts` (porte d'entrée : pipe `texte`, `terme()`, `accord()`), `textes.ts` |
+| `web/src/app/core/rjsf-texte/` | site : `index.ts` (porte d'entrée : pipe `texte`, `terme()`, `accord()`), `textes.ts`, `textes-du-site.site.json` (clé → texte, sans les familles : ce que le site embarque, tiré du catalogue par `npm run textes:site`, vérifié par `api/test/catalogue-du-site.test.mjs`) |
 | Réglages › RJSF TM | `/bpm-astra/reglages/textes` : le chemin d'une phrase (clé → texte → trous → phrase écrite → pages), « Suivre une phrase », le moteur (trous, essai en direct, réglages) |
 | Réglages › RJSF TM › Textes et zones | `/bpm-astra/reglages/rjsf-zones` : les zones (familles du catalogue), leur nature (écrans, aides, météo, messages), leurs textes à trous et leurs pages |
 | Réglages › RJSF TM › Dictionnaire et termes | `/bpm-astra/reglages/rjsf-termes` : chaque terme, ses formes, ses phrases et ses pages |
@@ -25,6 +25,7 @@ pilotage (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire, 
 1. **Aucun texte visible dans un gabarit.** Toute phrase se déclare une fois dans `textes-du-site.json` (clé
    `libelle.<zone>.<page>.<slug>`, ou `libelle.commun.<slug>` si elle sert dans 3 fichiers ou plus) et s'affiche par le
    pipe `texte`. Côté serveur : `phrase(cle, valeurs)` (ou `texteDuSite`). Contrôle : `npm run controle:textes` (plafond 0).
+   Après un ajout ou une modification dans le catalogue : `npm run textes:site` (le site embarque clé → texte).
 2. **Une phrase entière, avec des trous — jamais des morceaux autour d'une valeur.**
    Non : `{{ n }} {{ 'libelle.x.taches' | texte }}` (texte « tâche(s) »).
    Oui : `{{ 'libelle.x.taches' | texte: { nombre: n } }}` (texte « {nombre} {accord:nombre|tâche|tâches} »).
