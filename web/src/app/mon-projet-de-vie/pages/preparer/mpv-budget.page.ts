@@ -3,12 +3,12 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { RecetteContext, toApiError } from '../../../core/api.service';
 import { TextePipe } from '../../../core/textes';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { BpmLifeManagement } from '../../../bpm/data/bpm-life.models';
-import { cycleReadingText } from '../../../bpm/life/life-cycle-summary';
-import { BpmActBudgetType } from '../../../bpm/pages/act-budget-type';
-import { BpmPageBanner, BpmPageContext, BpmPageFocus, BpmPageResult, BpmRefresh } from '../../../bpm/ui';
-import { BpmRouterLink } from '../../../bpm/ui/bpm-router-link';
+import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
+import { BpmLifeManagement } from '../../../bpm/contrat-interface/ecrans';
+import { cycleReadingText } from '../../../bpm/contrat-interface/ecrans';
+import { BpmActBudgetType } from '../../../bpm/contrat-interface/ecrans';
+import { BpmPageBanner, BpmPageContext, BpmPageFocus, BpmPageResult, BpmRefresh } from '../../../bpm/contrat-interface/ecrans';
+import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
 
 /**
  * Mon projet de vie › Préparer le cycle › Budget récurrent : copie de la vue « Budget type » (`life-budget`) de la gestion

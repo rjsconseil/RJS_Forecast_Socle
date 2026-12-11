@@ -1,12 +1,12 @@
 import { FigureLabelPipe } from '../../../core/figure-labels';
-import { BpmAmount } from '../../../bpm/ui/amount';
+import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { BpmRouterLink } from '../../../bpm/ui/bpm-router-link';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { Bilan, BilanSource, BilanStatus } from '../../../bpm/data/bpm-bilans.models';
+import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
+import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
+import { Bilan, BilanSource, BilanStatus } from '../../../bpm/contrat-interface/ecrans';
 import { cents, CentsPipe, ShortDatePipe, SignedCentsPipe, PercentPipe } from '../../../core/format';
 import { epargneAtteinte } from '../../../core/seuils';
-import { bpmLoader, BpmPageContext, BpmPageFrame, BpmState } from '../../../bpm/ui';
+import { bpmLoader, BpmPageContext, BpmPageFrame, BpmState } from '../../../bpm/contrat-interface/ecrans';
 import { listeDuSite } from '../../../core/listes';
 import { TextePipe } from '../../../core/textes';
 

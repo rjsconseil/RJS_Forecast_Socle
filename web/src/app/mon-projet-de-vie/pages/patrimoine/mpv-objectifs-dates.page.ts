@@ -5,16 +5,16 @@ import { RecetteContext, toApiError } from '../../../core/api.service';
 import { CentsPipe, PercentPipe, ShortDatePipe, shortDate } from '../../../core/format';
 import { FigureLabelPipe } from '../../../core/figure-labels';
 import { TextePipe } from '../../../core/textes';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import type { LifeGoal } from '../../../bpm/data/bpm-models';
-import { BpmPageContext, BpmPageFocus, BpmPageFrame, BpmPageResult, BpmRefresh, BpmState, bpmLoader } from '../../../bpm/ui';
-import { BpmAmount } from '../../../bpm/ui/amount';
-import { BPM_PAGE_PATH } from '../../../bpm/ui/bpm-page-path';
-import { BpmRouterLink } from '../../../bpm/ui/bpm-router-link';
-import { BpmModal } from '../../../bpm/ui/modal';
-import { bpmQueryState } from '../../../bpm/ui/query-state';
-import { BpmGoalEditor } from '../../../bpm/pages/vision-goal-editor';
-import { normalizedSearch, objectiveRows } from '../../../bpm/objectives/objectives-model';
+import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
+import type { LifeGoal } from '../../../bpm/contrat-interface/ecrans';
+import { BpmPageContext, BpmPageFocus, BpmPageFrame, BpmPageResult, BpmRefresh, BpmState, bpmLoader } from '../../../bpm/contrat-interface/ecrans';
+import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
+import { BPM_PAGE_PATH } from '../../../bpm/contrat-interface/ecrans';
+import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
+import { BpmModal } from '../../../bpm/contrat-interface/ecrans';
+import { bpmQueryState } from '../../../bpm/contrat-interface/ecrans';
+import { BpmGoalEditor } from '../../../bpm/contrat-interface/ecrans';
+import { normalizedSearch, objectiveRows } from '../../../bpm/contrat-interface/ecrans';
 
 /**
  * Objectifs datés (étape 5 du parcours) : copie de l'écran BPM « Patrimoine et objectifs » (`bpm/objectives`),

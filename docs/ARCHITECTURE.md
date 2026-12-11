@@ -661,6 +661,21 @@ Le développement se fait désormais en **mode application autonome**. Six prote
 - Côté site : `Api.aaList`, `aaCreate`, `aaUpdate`, `aaInstancier` et le type `LigneApplication`, par `platform/grand-noyau.ts`.
 - Tests : `api/test/applications-donnees.test.mjs` (application d'essai, sans fichier d'application réel).
 
+## 20 bis. Interface standard et interfaces spécifiques (11 décembre 2026)
+
+Le site a **une interface standard**, BPM-Astra (`role: 'standard'`), et autant d'**interfaces spécifiques** qu'on veut
+(`role: 'specifique'`, aujourd'hui Mon projet de vie). Toutes présentent les mêmes écrans et fonctions de BPM ; elles
+diffèrent par leur organisation et leur contenu.
+
+- **Contrat d'interface** : `web/src/app/bpm/contrat-interface/` (`declaration.ts`, chargé tôt, et `ecrans.ts`) donne la façon standard d'utiliser le back office
+  (écrans métier, `BpmApi`, modèles, briques d'écran). Une interface spécifique n'atteint `bpm/` que par lui et
+  n'appelle jamais l'API elle-même (`api/test/application-isolation.test.mjs`). Le contrat est figé dans la photo du
+  grand noyau (`npm run contrat`).
+- **Seule l'interface standard fait évoluer le contrat** : une PR qui le modifie ne touche aucune interface spécifique
+  (`scripts/mode-pr.mjs`). Un besoin nouveau d'une interface spécifique passe d'abord par une PR du contrat.
+- **Contenu** : un contenu standard et un fork par interface spécifique (`api/src/socle/rjsf-texte/contenus/`, voir
+  `docs/socle/rjsf-texte-management.md`). Le moteur de texte est unique.
+
 ## 21. Journal des changements
 
 Le détail daté des PR (intégration continue, corrections des rapports successifs, retrait du centre de commande,

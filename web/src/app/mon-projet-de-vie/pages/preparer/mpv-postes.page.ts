@@ -4,10 +4,10 @@ import { CostCenter, Direction } from '../../../core/models';
 import { TextePipe } from '../../../core/textes';
 import { injectPageWorkspace } from '../../../plan/page-workspace';
 import { PageResult } from '../../../shared/page-toolbar.component';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { BpmPageFocus, BpmPageFrame, bpmLoader } from '../../../bpm/ui';
-import { BpmRouterLink } from '../../../bpm/ui/bpm-router-link';
-import { BpmDrafts } from '../../../bpm/ui/drafts';
+import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
+import { BpmPageFocus, BpmPageFrame, bpmLoader } from '../../../bpm/contrat-interface/ecrans';
+import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
+import { BpmDrafts } from '../../../bpm/contrat-interface/ecrans';
 
 /**
  * Mon projet de vie › Préparer le cycle › Postes : copie du bloc « Postes et revenus » des réglages de BPM

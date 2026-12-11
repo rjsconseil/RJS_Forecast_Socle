@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSig
 import { RouterLink } from '@angular/router';
 import { cents, CentsPipe, eurosAbreges, ShortDatePipe, parseAmount, PercentPipe } from '../../../core/format';
 import { toApiError } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import type { SetupProfile } from '../../../bpm/data/bpm-models';
-import { BpmPageContext, BpmRefresh, BpmState, bpmLoader } from '../../../bpm/ui';
+import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
+import type { SetupProfile } from '../../../bpm/contrat-interface/ecrans';
+import { BpmPageContext, BpmRefresh, BpmState, bpmLoader } from '../../../bpm/contrat-interface/ecrans';
 import { PageToolbar, type PageFocus } from '../../../shared/page-toolbar.component';
 import { MpvActions } from '../../cadre/mpv-actions';
 import { mpvUrl } from '../../mpv-parcours';

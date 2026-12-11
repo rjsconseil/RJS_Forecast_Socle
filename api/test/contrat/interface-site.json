@@ -1451,5 +1451,1262 @@
         "slug: string"
       ]
     }
+  },
+  "Contrat d’interface : déclaration (interface standard) (bpm/contrat-interface/declaration.ts)": {
+    "BPM_CORE_LINKS": {
+      "valeur": "InjectionToken<boolean>"
+    },
+    "BPM_PAGE_PATH": {
+      "valeur": "InjectionToken<(path: string) => string>"
+    },
+    "BPM_SCREEN_ROUTES": {
+      "valeur": "Routes"
+    },
+    "BPM_SCREEN_SECTIONS": {
+      "valeur": "Record<string, ContentSection[]>"
+    },
+    "BPM_SCREEN_WORKSPACES": {
+      "valeur": "WorkspaceDestination[]"
+    },
+    "projectLink": {
+      "valeur": "(id: string) => string"
+    }
+  },
+  "Contrat d’interface : écrans, lectures et commandes (interface standard) (bpm/contrat-interface/ecrans.ts)": {
+    "AlertTone": {
+      "type": "AlertTone"
+    },
+    "Bilan": {
+      "type": [
+        "announcementTrace?: RegisterLine[] | undefined",
+        "biggest: { label: string; cents: number; date: string; project: string | null; } | null",
+        "caps: { overCount: number; overCents?: number; over: { level: string; ref?: string; label: string; capCents: number; paidCents?: number; overCents: number; }[]; }",
+        "centers: { ref: string; label: string; paidCents: number; }[]",
+        "closedAt: string | null",
+        "closureId: string | null",
+        "deadlines: { unrealizedCount: number; unrealizedCents: number; openCount: number; openCents: number; }",
+        "decisions: { sharesGranted: number; sharesGrantedCents: number; sharesRefused: number; overrunsApproved: number; overrunsApprovedCents: number; overrunsBilledCents: number; }",
+        "flows: { receivedCents: number | null; spentCents: number | null; resultCents: number | null; savingsRatePct: number | null; plannedResultCents: number | null; savingsTargetCents: number | null; receivedCount: number; paidCount: number; }",
+        "highlights: BilanHighlight[]",
+        "natures: { key: \"indispensable\" | \"courante\" | \"projet\"; label: string; paidCents: number; count: number; sharePct: number | null; }[]",
+        "patrimoine: { stockBeforeCents: number | null; capitalizedCents: number | null; stockAfterCents: number | null; objectiveCents: number | null; progressBeforePct: number | null; progressAfterPct: number | null; projectsCents: number; withdrawnCents?: number; }",
+        "paymentTrace?: RegisterLine[] | undefined",
+        "period: BilanPeriod",
+        "projectCenters?: { ref: string; label: string; paidCents: number; projects: string[]; }[] | undefined",
+        "projects: BilanProject[]",
+        "recordedAt?: string | undefined",
+        "source: BilanSource",
+        "status: BilanStatus",
+        "version: number"
+      ]
+    },
+    "BilanSource": {
+      "type": "BilanSource"
+    },
+    "BilanStatus": {
+      "type": "BilanStatus"
+    },
+    "BlockingPoint": {
+      "type": [
+        "detail: string",
+        "label: string",
+        "tone: AlertTone"
+      ]
+    },
+    "BPM_CORE_LINKS": {
+      "valeur": "InjectionToken<boolean>"
+    },
+    "BPM_PAGE_PATH": {
+      "valeur": "InjectionToken<(path: string) => string>"
+    },
+    "BPM_SCREEN_ROUTES": {
+      "valeur": "Routes"
+    },
+    "BPM_SCREEN_SECTIONS": {
+      "valeur": "Record<string, ContentSection[]>"
+    },
+    "BPM_SCREEN_WORKSPACES": {
+      "valeur": "WorkspaceDestination[]"
+    },
+    "BpmActBudgetType": {
+      "classe": [
+        "addRecurring: (direction: Direction) => void",
+        "editing: WritableSignal<boolean>",
+        "feedback: Signal<string | null>",
+        "keepLine: (r: RowDraft) => Promise<void>",
+        "pendingChanges: Signal<number>",
+        "ready: Signal<boolean>",
+        "removeLine: (r: RowDraft) => Promise<void>",
+        "saveAll: () => Promise<void>",
+        "saveNewLine: (n: NewDraft) => Promise<void>",
+        "saveRow: (r: RowDraft) => Promise<void>",
+        "saving: Signal<boolean>",
+        "startEditing: () => void",
+        "stopEditing: () => void"
+      ],
+      "statique": []
+    },
+    "BpmAmount": {
+      "classe": [
+        "bpmAmount: InputSignal<number | null | undefined>",
+        "bpmFlow: InputSignal<BpmAmountFlow | null | undefined>",
+        "bpmTone: InputSignal<BpmAmountTone | null | undefined>"
+      ],
+      "statique": []
+    },
+    "BpmApi": {
+      "classe": [
+        "abandonProject: (budgetId: string, body: { expectedRevision: number; reason?: string; }) => Promise<{ abandonment: ProjectAbandonPreview; detail: BpmProjectDetail; }>",
+        "addCostCenter: (body: { requestKey: string; label: string; direction: \"income\" | \"charge\"; }) => Promise<{ replayed: boolean; costCenterId: string; costCenters: CostCenter[]; }>",
+        "adoptProject: (body: { requestKey: string; coreProjectId: string; name?: string; }) => Promise<{ budgetId: string; coreProjectId: string; detail: BpmProjectDetail; }>",
+        "allocate: (budgetId: string, amount: number, expectedRevision: number, fundingSource?: \"cycle\" | \"patrimoine\") => Promise<BpmProjectDetail>",
+        "bilan: (periodKey: string) => Promise<BpmBilanDetail>",
+        "bilans: () => Promise<BpmBilans>",
+        "billOverruns: (budgetId?: string) => Promise<{ projects: { budgetId: string; name: string; coreProjectId: string; allocationCents: number; billedOverrunCents: number; checks: CycleCheck[]; }[]; }>",
+        "budgetType: () => Promise<BpmBudgetType>",
+        "cancelOperation: (id: string, expectedRevision: number, reason?: string) => Promise<{ operation: Operation; }>",
+        "cancelRealization: (id: string, expectedRevision: number) => Promise<{ operation: Operation; }>",
+        "cancelRecurrence: (id: string, expectedRevision: number, reason?: string, removeIn?: { from: string; to: string; }) => Promise<{ recurrence: Recurrence; }>",
+        "capsReview: (period?: string) => Promise<CapsReview>",
+        "center: (ref: string, period?: string) => Promise<BpmCenterDetail>",
+        "centers: (q?: { period?: string; direction?: \"charge\" | \"income\"; all?: boolean; }) => Promise<BpmCenters>",
+        "closePeriod: (body: { requestKey: string; periodKey: string; expectedResultCents: number; }) => Promise<{ replayed: boolean; closure: Closure; }>",
+        "closingBrief: () => Promise<ClosingBrief>",
+        "closingDecision: (body: ClosingDecision) => Promise<ClosingJourney>",
+        "closingJourney: () => Promise<ClosingJourney>",
+        "closures: () => Promise<Closure[]>",
+        "configureCycle: (body: { anchorDay: number | null; startDate?: string | null; expectedRevision: number; }) => Promise<BpmDashboard>",
+        "costCenters: () => Promise<CostCenter[]>",
+        "createEntry: (input: EntryInput & { requestKey: string; }) => Promise<{ replayed: boolean; operation?: Operation; recurrence?: Recurrence; capAlerts?: CapAlert[]; }>",
+        "createGoal: (body: { requestKey: string; label: string; type: string; date: string; targetToday: number; }) => Promise<{ replayed: boolean; goal: LifeGoal; }>",
+        "createProject: (input: BpmProjectInput) => Promise<{ replayed: boolean; coreProjectId: string; budgetId: string; detail: BpmProjectDetail; }>",
+        "createTask: (input: BpmTaskInput) => Promise<TaskMutationResult>",
+        "dashboard: (periodKey?: string) => Promise<BpmDashboard>",
+        "decideOverrun: (id: string, decision: \"approve\" | \"refuse\", expectedRevision: number) => Promise<{ overrun: ProjectOverrun; notice?: string | null; detail: BpmProjectDetail; }>",
+        "decideTaskBudget: (id: string, decision: \"approve\" | \"refuse\" | \"cancel\", expectedRevision: number, expectedBudgetRevision?: number) => Promise<{ request: TaskBudgetRequest; detail: BpmProjectDetail; }>",
+        "directives: () => Promise<BpmDirectives>",
+        "due: () => Promise<BpmDue>",
+        "events: () => Promise<BpmEvents>",
+        "figure: (key: string, periodKey?: string) => Promise<FigureEvaluation>",
+        "finalizeClosing: (body: { requestKey: string; periodKey: string; expectedResultCents: number; }) => Promise<ClosingFinalized>",
+        "financialOutlook: (horizon?: number) => Promise<BpmFinancialOutlook>",
+        "goals: () => Promise<LifeGoal[]>",
+        "history: (q?: { before?: number | null; limit?: number; }) => Promise<BpmHistory>",
+        "impact: (period?: string) => Promise<BpmImpact>",
+        "incomes: (period?: string) => Promise<BpmIncomes>",
+        "lifeManagement: (period?: string) => Promise<BpmLifeManagement>",
+        "lifeProjects: () => Promise<LifeProject[]>",
+        "line: (id: string, period?: string) => Promise<LineDetail>",
+        "meteo: () => Promise<BpmMeteo>",
+        "openCycles: () => Promise<{ opened: number; }>",
+        "previewCaps: (input: Partial<EntryInput> & { replaceId?: string; settle?: boolean; recurrenceId?: string; occurrenceDate?: string; }) => Promise<CapPreview>",
+        "previewEntry: (input: Partial<EntryInput>) => Promise<EntryPreview>",
+        "projectDetail: (coreProjectId: string) => Promise<BpmProjectDetail>",
+        "projectFlows: (q: { source: \"cycle\" | \"patrimoine\" | \"all\"; period?: string; projectId?: string; }) => Promise<BpmProjectFlows>",
+        "projection: (q?: { basis?: \"savings-goal\"; horizon?: number; rate?: number; inflation?: number; contribution?: number; extra?: number; }) => Promise<BpmProjection>",
+        "projectsOverview: () => Promise<BpmProjectsOverview>",
+        "realizeOperation: (id: string, body: { expectedRevision: number; realizedAmount?: number; realizedDate?: string; accountingDate?: string; fundingSource?: \"cycle\" | \"patrimoine\"; fund?: boolean; }) => Promise<{ operation: Operation; capAlerts?: CapAlert[]; }>",
+        "recurrences: (budgetId?: string) => Promise<Recurrence[]>",
+        "register: (q?: RegisterQuery) => Promise<BpmRegister>",
+        "reglementsParCycle: (cycles?: number) => Promise<BpmReglementsParCycle>",
+        "releaseTaskShare: (budgetId: string, taskId: string, expectedRevision: number) => Promise<BpmProjectDetail & { released: { releasedCents: number; shareCents: number | null; taskTitle: string; }; }>",
+        "removeGoal: (id: string, expectedRevision: number) => Promise<{ removed: true; }>",
+        "requestOverrun: (budgetId: string, body: { requestKey: string; taskId?: string | null; reason: \"ventilation\" | \"reglement\"; amount: number; note?: string; approve?: boolean; }) => Promise<{ overrunId: string; overrun: ProjectOverrun; detail: BpmProjectDetail; }>",
+        "requestTaskBudget: (budgetId: string, taskId: string, input: { requestKey: string; amount: number; note?: string; }) => Promise<{ request: TaskBudgetRequest; }>",
+        "restoreOccurrence: (recurrenceId: string, body: { occurrenceDate: string; expectedRevision: number; }) => Promise<{ operation: Operation; }>",
+        "resumeProject: (budgetId: string, expectedRevision: number) => Promise<{ detail: BpmProjectDetail; }>",
+        "setCaps: (body: { expectedRevision: number; caps: Record<string, number | null>; merge?: boolean; }) => Promise<unknown>",
+        "setTaskCost: (budgetId: string, body: { expectedRevision: number; mode?: \"time-left\" | \"time-spent\"; hourlyRate?: number | null; essential?: boolean; }) => Promise<BpmProjectDetail>",
+        "setTaskReturn: (budgetId: string, taskId: string, body: { label?: string; amount: number | null; cadence?: ReturnCadence; expectedRevision: number; }) => Promise<BpmProjectDetail>",
+        "setTaskShare: (budgetId: string, taskId: string, amount: number | null, expectedRevision: number, opts?: { authorizeOverrun?: boolean; note?: string; }) => Promise<BpmProjectDetail & { overrunCents: number; }>",
+        "settleOccurrence: (recurrenceId: string, body: { requestKey: string; occurrenceDate: string; realizedAmount?: number; realizedDate?: string; accountingDate?: string; fundingSource?: \"cycle\" | \"patrimoine\"; note?: string; fund?: boolean; }) => Promise<{ replayed: boolean; operation: Operation; capAlerts?: CapAlert[]; }>",
+        "setup: (input: SetupInput) => Promise<SetupResult>",
+        "setupProfile: () => Promise<SetupProfile>",
+        "skipOccurrence: (recurrenceId: string, body: { requestKey: string; occurrenceDate: string; reason?: string; }) => Promise<{ replayed: boolean; operation: Operation; }>",
+        "spendingCaps: (period?: string) => Promise<SpendingCaps>",
+        "summary: (period?: string) => Promise<BpmSummary>",
+        "tasksOverview: () => Promise<BpmTasksOverview>",
+        "updateGoal: (id: string, body: { expectedRevision: number; label?: string; type?: string; date?: string; targetToday?: number; }) => Promise<{ goal: LifeGoal; }>",
+        "updateOperation: (id: string, body: Record<string, unknown> & { expectedRevision: number; }) => Promise<{ operation: Operation; capAlerts?: CapAlert[]; }>",
+        "updatePatrimoine: (body: { expectedRevision: number; openingStock?: number | null; openingDate?: string | null; objective?: number | null; }) => Promise<PatrimoineRead>",
+        "updateRecurrence: (id: string, body: Record<string, unknown> & { expectedRevision: number; }) => Promise<{ recurrence: Recurrence; scope: { appliesTo: string; settledUntouched: number; settledUpdated?: string[]; settledRemoved?: string[]; }; capAlerts?: CapAlert[]; }>",
+        "updateVision: (body: Record<string, unknown> & { expectedRevision: number; }) => Promise<{ revision: number; vision: Vision; }>"
+      ],
+      "statique": []
+    },
+    "BpmBudgetMeterComponent": {
+      "classe": [
+        "budget: InputSignal<ProjectBudget>",
+        "compact: InputSignal<boolean>",
+        "editable: InputSignal<boolean>",
+        "envelope: OutputEmitterRef<void>",
+        "figures: InputSignal<boolean>",
+        "showState: InputSignal<boolean>"
+      ],
+      "statique": []
+    },
+    "BpmBudgetRef": {
+      "type": [
+        "capsCents: Record<string, number>",
+        "coreProjectId: string",
+        "fundingSource?: \"patrimoine\" | \"cycle\" | undefined",
+        "id: string",
+        "name: string",
+        "revision: number",
+        "role: \"life\" | \"standard\""
+      ]
+    },
+    "BpmCapChart": {
+      "classe": [
+        "paidLabel: InputSignal<string>",
+        "pick: OutputEmitterRef<string>",
+        "rows: InputSignal<CapRow[]>",
+        "title: InputSignal<string>"
+      ],
+      "statique": []
+    },
+    "BpmCapDialog": {
+      "classe": [
+        "centers: InputSignal<CapDialogCenter[]>",
+        "choose: InputSignal<boolean>",
+        "closed: OutputEmitterRef<void>",
+        "initialRef: InputSignal<string | null>",
+        "levels: InputSignal<CapLevelThresholds>",
+        "periodLabel: InputSignal<string>",
+        "revision: InputSignal<number>",
+        "save: (value?: string | null) => Promise<void>",
+        "saved: OutputEmitterRef<string>"
+      ],
+      "statique": []
+    },
+    "BpmCapGauge": {
+      "classe": [
+        "label: InputSignal<string | null>",
+        "measure: InputSignal<CapBrief>"
+      ],
+      "statique": []
+    },
+    "BpmClosingBoxes": {
+      "classe": [
+        "boxes: InputSignal<KeyBox[]>",
+        "min: InputSignal<number>"
+      ],
+      "statique": []
+    },
+    "BpmClosingCap": {
+      "classe": [
+        "closed: OutputEmitterRef<void>",
+        "periodKey: InputSignal<string>",
+        "refs: InputSignal<string[]>",
+        "saved: OutputEmitterRef<string>"
+      ],
+      "statique": []
+    },
+    "BpmClosingDecision": {
+      "classe": [
+        "closed: OutputEmitterRef<void>",
+        "done: OutputEmitterRef<string>",
+        "point: InputSignal<ClosingPoint>"
+      ],
+      "statique": []
+    },
+    "BpmClosingResolution": {
+      "classe": [
+        "baseline: InputSignal<ChecksBaseline | null>",
+        "canFix: InputSignal<(fix: ClosingFix) => boolean>",
+        "checks: InputSignal<ClosingCheck[]>",
+        "fix: OutputEmitterRef<ClosingFix>",
+        "go: OutputEmitterRef<string>",
+        "periodKey: InputSignal<string | null>"
+      ],
+      "statique": []
+    },
+    "BpmClosingTable": {
+      "classe": [
+        "caption: InputSignal<string>",
+        "columns: InputSignal<KeyColumn[]>"
+      ],
+      "statique": []
+    },
+    "BpmCompass": {
+      "classe": [],
+      "statique": []
+    },
+    "BpmDrafts": {
+      "classe": [
+        "connect: <T extends object>(scope: string, read: () => T, restore: (value: T) => void, destroy: DestroyRef) => DraftHandle",
+        "fields: (scope: string, target: object, fields: readonly string[], destroy: DestroyRef) => DraftHandle"
+      ],
+      "statique": []
+    },
+    "BpmEntryFlow": {
+      "classe": [
+        "budgets: InputSignal<BpmBudgetRef[]>",
+        "clearOnClose: InputSignal<string[]>",
+        "defaults: InputSignal<Partial<EntryInput>>",
+        "saved: OutputEmitterRef<string>",
+        "taskFundingRequired: InputSignal<boolean>"
+      ],
+      "statique": []
+    },
+    "BpmEnvelopeDialog": {
+      "classe": [
+        "budget: InputSignal<ProjectBudget>",
+        "closed: OutputEmitterRef<void>",
+        "ngOnInit: () => void",
+        "saved: OutputEmitterRef<string>"
+      ],
+      "statique": []
+    },
+    "BpmFormDraft": {
+      "classe": [
+        "bpmFormDraft: InputSignal<string>",
+        "clear: () => void",
+        "save: () => void"
+      ],
+      "statique": []
+    },
+    "BpmGoalEditor": {
+      "classe": [
+        "closed: OutputEmitterRef<void>",
+        "goal: InputSignal<LifeGoal | null>",
+        "ngOnInit: () => void",
+        "save: () => Promise<void>",
+        "saved: OutputEmitterRef<string>",
+        "types: InputSignal<GoalTypeOption[]>"
+      ],
+      "statique": []
+    },
+    "BpmLifeManagement": {
+      "type": [
+        "budgetType: { empty: boolean; averageIncomeCents: number; averageChargeCents: number; averageNetCents: number; byNature: { indispensable: number; courante: number; }; }",
+        "context: BpmContextInfo",
+        "cycle: LifeCycle",
+        "directives: { savingsCents: number | null; provisionsCents: number | null; availableCents: number | null; weeklyCents: number | null; }",
+        "dueSoon: { from: string; to: string; lines: LifeLine[]; lateCount: number; projectCount?: number; }",
+        "essentials: { parameter: string; refs: string[]; labels: string[]; }",
+        "lifeProject: { coreProjectId: string; title: string; description: string | null; budgetId: string; patrimoineId: string; compositionId: string; }",
+        "natures: { indispensable: LifeNature; courante: LifeNature; }",
+        "parcours: LifeParcours",
+        "patrimoine: LifePatrimoine",
+        "pilot: { volets: ({ key: LifeVoletKey; label: string; } & LifeHealthInfo)[]; counts: Record<LifeHealth, number>; }",
+        "projects: LifeProjects",
+        "results: LifeResults"
+      ]
+    },
+    "BpmLifeProjectCockpit": {
+      "classe": [
+        "busy: InputSignal<boolean>",
+        "decide: OutputEmitterRef<LifeOverrunDecision>",
+        "detail: InputSignal<BpmProjectDetail>",
+        "tiles: InputSignal<MetricTile[]>",
+        "workspaceKey: InputSignal<string | null>"
+      ],
+      "statique": []
+    },
+    "BpmLineDetail": {
+      "classe": [
+        "approvePendingAndSettle: (po: PendingOverrun) => Promise<void>",
+        "authorizeAndSettle: () => Promise<{ operation: Operation; capAlerts?: CapAlert[]; } | null> | null",
+        "cancel: (v: LineDetail) => Promise<void>",
+        "cancelEntry: (v: LineDetail) => Promise<void>",
+        "closed: OutputEmitterRef<void>",
+        "deleteDefinition: (v: LineDetail) => Promise<void>",
+        "edit: OutputEmitterRef<RegisterLine>",
+        "grantShareAndSettle: (_gap: ShareGap) => Promise<{ operation: Operation; capAlerts?: CapAlert[]; } | null> | null",
+        "lineId: InputSignal<string>",
+        "period: InputSignal<string | undefined>",
+        "restoreOccurrence: (v: LineDetail, s: NonNullable<LineDetail[\"skipped\"]>[number]) => Promise<void>",
+        "settle: (v: LineDetail, fund?: { notice: string; }) => Promise<{ operation: Operation; capAlerts?: CapAlert[]; } | null>",
+        "skipOccurrence: (v: LineDetail) => Promise<void>"
+      ],
+      "statique": []
+    },
+    "bpmLoader": {
+      "valeur": "<K, T>(key: () => K, fetch: (key: K) => Promise<T>) => Loader<T>"
+    },
+    "BpmModal": {
+      "classe": [
+        "busy: InputSignal<boolean>",
+        "closed: OutputEmitterRef<void>",
+        "headed: InputSignal<boolean>",
+        "open: InputSignal<boolean>",
+        "title: InputSignal<string>",
+        "wide: InputSignal<boolean>"
+      ],
+      "statique": []
+    },
+    "BpmOperationEditor": {
+      "classe": [
+        "budgets: InputSignal<BpmBudgetRef[]>",
+        "closed: OutputEmitterRef<void>",
+        "defaults: InputSignal<Partial<EntryInput>>",
+        "line: InputSignal<RegisterLine | null>",
+        "ngOnInit: () => Promise<void>",
+        "save: (fund?: boolean) => Promise<void>",
+        "saved: OutputEmitterRef<string>",
+        "taskFundingRequired: InputSignal<boolean>"
+      ],
+      "statique": []
+    },
+    "BpmOverflowDirective": {
+      "classe": [
+        "overflowing: WritableSignal<boolean>"
+      ],
+      "statique": []
+    },
+    "BpmOverrunRequestComponent": {
+      "classe": [
+        "busy: InputSignal<boolean>",
+        "decide: OutputEmitterRef<\"approve\" | \"refuse\">",
+        "overrun: InputSignal<ProjectOverrun>"
+      ],
+      "statique": []
+    },
+    "BpmPageBanner": {
+      "classe": [
+        "back: InputSignal<{ label: string; link: string; query?: Record<string, string>; direct?: boolean; } | null>",
+        "context: InputSignal<PageContextInfo | null | undefined>",
+        "focus: InputSignal<BpmPageFocus | null>",
+        "kicker: InputSignal<string>",
+        "lead: InputSignal<string>",
+        "pageClass: InputSignal<string>",
+        "periodKey: InputSignal<string | undefined>",
+        "periodNav: InputSignal<boolean>",
+        "result: InputSignal<BpmPageResult | null>",
+        "scope: InputSignal<string>",
+        "title: InputSignal<string>",
+        "tone: InputSignal<HeroTone>",
+        "toolsLabel: InputSignal<string>"
+      ],
+      "statique": []
+    },
+    "BpmPageContext": {
+      "classe": [
+        "carry: Signal<Params>",
+        "fragment: Signal<string | null>",
+        "params: Signal<ParamMap>",
+        "period: Signal<string | undefined>",
+        "q: (name: string) => Signal<string>",
+        "query: Signal<ParamMap>",
+        "refresh: BpmRefresh",
+        "setQuery: (patch: Params, opts?: { replace?: boolean; }) => Promise<boolean>",
+        "userId: WritableSignal<string | null>"
+      ],
+      "statique": []
+    },
+    "BpmPageFocus": {
+      "type": [
+        "detail?: string | undefined",
+        "title: string",
+        "tone?: \"success\" | \"warning\" | \"danger\" | \"info\" | undefined"
+      ]
+    },
+    "BpmPageFrame": {
+      "classe": [
+        "back: InputSignal<BpmBackTarget | null>",
+        "context: InputSignal<BpmContextInfo | null | undefined>",
+        "focus: InputSignal<BpmPageFocus | null>",
+        "kicker: InputSignal<string>",
+        "lead: InputSignal<string>",
+        "pageClass: InputSignal<string>",
+        "periodChange: OutputEmitterRef<string | null>",
+        "periodKey: InputSignal<string | undefined>",
+        "periodNav: InputSignal<boolean>",
+        "result: InputSignal<BpmPageResult | null>",
+        "scope: InputSignal<string>",
+        "title: InputSignal<string>",
+        "tone: InputSignal<HeroTone>",
+        "toolsLabel: InputSignal<string>"
+      ],
+      "statique": []
+    },
+    "BpmPageResult": {
+      "type": [
+        "message: string",
+        "tone?: \"success\" | \"warning\" | \"danger\" | \"info\" | undefined"
+      ]
+    },
+    "BpmProjectCard": {
+      "type": [
+        "budget: ProjectBudget | null",
+        "enrichment: Enrichment | null",
+        "pathways: ProjectPathways",
+        "project: CoreProject",
+        "role: \"life\" | \"standard\"",
+        "view: ProjectView"
+      ]
+    },
+    "BpmProjectChargeList": {
+      "classe": [
+        "busy: InputSignal<boolean>",
+        "cancelSettle: OutputEmitterRef<void>",
+        "charges: InputSignal<ProjectChargeLine[]>",
+        "open: OutputEmitterRef<ProjectChargeLine>",
+        "settle: OutputEmitterRef<ChargeSettlement>",
+        "settlingId: InputSignal<string | null>",
+        "today: InputSignal<string>"
+      ],
+      "statique": []
+    },
+    "BpmProjectDetail": {
+      "type": [
+        "abandon?: ProjectAbandonPreview | null | undefined",
+        "attachable: BpmTaskCard[]",
+        "budget: ProjectBudget | null",
+        "charges: ProjectChargeLine[]",
+        "checks: CycleCheck[]",
+        "context: ProjectsContext",
+        "effects?: { module: string; kind: string; message: string; ids: string[]; }[] | undefined",
+        "life: (LifeSummary & { projects: { projectId: string; title: string; budget: ProjectBudget; }[]; }) | null",
+        "overruns: ProjectOverrun[]",
+        "project: ProjectSummary",
+        "requests: TaskBudgetRequest[]",
+        "role: \"life\" | \"standard\"",
+        "tasks: BpmTaskCard[]"
+      ]
+    },
+    "BpmProjectEditor": {
+      "classe": [
+        "budget: InputSignal<{ budgetId: string; revision: number; hourlyRateCents: number | null; mode: \"time-left\" | \"time-spent\"; essential?: boolean; } | null>",
+        "closed: OutputEmitterRef<void>",
+        "inline: InputSignal<boolean>",
+        "ngOnInit: () => void",
+        "project: InputSignal<CoreProject | null>",
+        "saved: OutputEmitterRef<{ projectId: string; title: string; }>"
+      ],
+      "statique": []
+    },
+    "BpmProjectFlowsPanel": {
+      "classe": [
+        "anchor: InputSignal<string>",
+        "period: InputSignal<string | undefined>",
+        "projectId: InputSignal<string | undefined>",
+        "source: InputSignal<\"patrimoine\" | \"cycle\" | \"all\">"
+      ],
+      "statique": []
+    },
+    "BpmProjectOverviewSummaryComponent": {
+      "classe": [
+        "data: InputSignal<BpmProjectsOverview | null>",
+        "includeLifeProject: InputSignal<boolean>"
+      ],
+      "statique": []
+    },
+    "BpmProjectsOverview": {
+      "type": [
+        "candidates: { projectId: string; title: string; taskCount: number; }[]",
+        "context: ProjectsContext",
+        "life: LifeSummary",
+        "lifeProject: BpmProjectCard",
+        "projects: BpmProjectCard[]"
+      ]
+    },
+    "BpmProjectTaskPanel": {
+      "classe": [
+        "task: InputSignal<BpmTaskCard>",
+        "views: InputSignal<ProjectTaskPanelViews>"
+      ],
+      "statique": []
+    },
+    "bpmQueryState": {
+      "valeur": "<T = string>(name: string, fallback: T, options?: { parse?: (value: string) => T; format?: (value: T) => string; replace?: boolean; overlay?: boolean; context?: BpmPageContext; }) => Signal<T> & { set(value: T): void; update(change: (value: T) => T): void; sync(): void; }"
+    },
+    "BpmQuickSettle": {
+      "classe": [
+        "detail: OutputEmitterRef<SettleableLine>",
+        "line: InputSignal<SettleableLine>",
+        "settled: OutputEmitterRef<SettleableLine>"
+      ],
+      "statique": []
+    },
+    "BpmRefresh": {
+      "classe": [
+        "bump: () => void",
+        "version: WritableSignal<number>"
+      ],
+      "statique": []
+    },
+    "BpmRegister": {
+      "type": [
+        "announcementTrace?: RegisterLine[] | undefined",
+        "caps?: RegisterCaps | null | undefined",
+        "context: BpmContextInfo",
+        "dateBasis?: \"planned\" | \"realized\" | undefined",
+        "filters: Record<string, string | null>",
+        "groups: { key: string; label: string; plannedCents: number; paidCents: number; toPayCents: number; specialCents?: number; lineIds: string[]; }[]",
+        "lines: RegisterLine[]",
+        "paymentTrace?: RegisterLine[] | undefined",
+        "selection: string",
+        "totals: { followsFilters: true; paidCents: number; toPayCents: number; unrealizedCents: number; plannedCents: number; lineCount: number; unfilteredCount: number; byDirection?: Record<Direction, { settledCents: number; openCents: number; plannedCents: number; lineCount: number; }>; netSettledCents?: number; netPlannedCents?: number; }",
+        "window: { from: string; to: string; kind: \"period\" | \"custom\"; }"
+      ]
+    },
+    "BpmRouterLink": {
+      "classe": [
+        "routerLink: string | readonly unknown[] | UrlTree | null | undefined"
+      ],
+      "statique": []
+    },
+    "BpmState": {
+      "classe": [
+        "empty: InputSignal<boolean>",
+        "emptyText: InputSignal<string>",
+        "error: InputSignal<ApiError | null>",
+        "lines: InputSignal<number>",
+        "loading: InputSignal<boolean>",
+        "retry: OutputEmitterRef<void>"
+      ],
+      "statique": []
+    },
+    "BpmTaskCard": {
+      "type": [
+        "affectedProjects?: ProjectSummary[] | undefined",
+        "budget: TaskBudget | null",
+        "budgetId: string | null",
+        "effects?: { module: string; kind: string; message: string; ids: string[]; }[] | undefined",
+        "pathways: { canChangeProject: boolean; }",
+        "projectRole: \"life\" | \"standard\" | null",
+        "projectTitle: string | null",
+        "qualification: { code: string; label: string; budgetIdDerived: string | null; }",
+        "task: Task"
+      ]
+    },
+    "BpmTaskEditor": {
+      "classe": [
+        "closed: OutputEmitterRef<void>",
+        "defaultProjectId: InputSignal<string>",
+        "inline: InputSignal<boolean>",
+        "ngOnInit: () => void",
+        "projects: InputSignal<TaskProjectOption[]>",
+        "saved: OutputEmitterRef<string>",
+        "task: InputSignal<BpmTaskCard | null>"
+      ],
+      "statique": []
+    },
+    "BpmTaskRequestsComponent": {
+      "classe": [
+        "busy: InputSignal<boolean>",
+        "decide: OutputEmitterRef<{ request: TaskBudgetRequest; decision: \"approve\" | \"refuse\" | \"cancel\"; }>",
+        "funded: InputSignal<boolean>",
+        "requests: InputSignal<TaskBudgetRequest[]>"
+      ],
+      "statique": []
+    },
+    "BpmTaskShareDialog": {
+      "classe": [
+        "budget: InputSignal<ProjectBudget>",
+        "closed: OutputEmitterRef<void>",
+        "ngOnInit: () => void",
+        "saved: OutputEmitterRef<string>",
+        "task: InputSignal<BpmTaskCard>"
+      ],
+      "statique": []
+    },
+    "BpmTasksOverview": {
+      "type": [
+        "attachable: BpmTaskCard[]",
+        "context: ProjectsContext",
+        "projects: { projectId: string; title: string; role: \"life\" | \"standard\"; budgetId: string; }[]",
+        "tasks: BpmTaskCard[]"
+      ]
+    },
+    "capLevelLegend": {
+      "valeur": "(levels: CapLevelThresholds) => { level: Exclude<CapLevel, \"none\">; label: string; }[]"
+    },
+    "CapRow": {
+      "type": [
+        "capCents: number | null",
+        "key: string",
+        "label: string",
+        "paidCents: number",
+        "remainingCents: number"
+      ]
+    },
+    "CenterCapRow": {
+      "type": [
+        "capCents: number | null",
+        "engagedCents: number",
+        "label: string",
+        "level: CapLevel",
+        "lineCount: number",
+        "marginCents: number | null",
+        "near: boolean",
+        "over: boolean",
+        "paidCents: number",
+        "paidOverCents?: number | undefined",
+        "ref: string",
+        "standard: boolean",
+        "toPayCents: number",
+        "usedPct: number | null"
+      ]
+    },
+    "CHARGE_NATURE_LABEL": {
+      "valeur": "Record<ChargeNature, string>"
+    },
+    "ChargeNature": {
+      "type": "ChargeNature"
+    },
+    "chargeState": {
+      "valeur": "(c: ProjectChargeLine) => \"Entrée reçue · patrimoine\" | \"Entrée reçue · cycle\" | \"Entrée reçue · historique du projet\" | \"Entrée attendue\" | \"Réglée · patrimoine\" | \"Réglée · cycle\" | \"Réglée · avant l’enveloppe\" | \"Réglée · hors budget de vie\" | \"Échéance à régler\" | \"À régler\""
+    },
+    "checkBoxes": {
+      "valeur": "(c: ClosingChecks | null | undefined) => KeyBox[]"
+    },
+    "checkColumns": {
+      "valeur": "(c: ClosingChecks | null | undefined) => KeyColumn[]"
+    },
+    "ChecksBaseline": {
+      "type": [
+        "at: string",
+        "checks: Record<string, { state: string; count: number; done: number | null; }>"
+      ]
+    },
+    "checkTone": {
+      "valeur": "(c: Pick<ClosingCheck, \"level\" | \"state\">) => AlertTone"
+    },
+    "closeBoxes": {
+      "valeur": "(j: ClosingJourney | null, conditions: CloseCondition[]) => KeyBox[]"
+    },
+    "closeConditions": {
+      "valeur": "(j: ClosingJourney | null, openCount: number, closing: boolean, openTone: AlertTone, blocking: BlockingPoint[]) => CloseCondition[]"
+    },
+    "closeTone": {
+      "valeur": "(j: ClosingJourney | null, conditions: CloseCondition[]) => AlertTone"
+    },
+    "ClosingAction": {
+      "type": [
+        "amountCents: number | null",
+        "at: string",
+        "category: string",
+        "command: string",
+        "count: number",
+        "detail: string | null",
+        "direction: \"income\" | \"charge\" | null",
+        "effect: \"planned\" | \"realized\" | \"none\" | \"decision\" | \"setting\" | \"closure\"",
+        "firstAt: string",
+        "label: string",
+        "objectId: string | null",
+        "source: \"journal\" | \"objects\"",
+        "target: ClosingActionTarget | null",
+        "verb: string"
+      ]
+    },
+    "ClosingActions": {
+      "type": [
+        "categories: ClosingActionCategory[]",
+        "entries: number",
+        "firstAt: string | null",
+        "lastAt: string | null",
+        "source: { journalFrom: string | null; complete: boolean; }",
+        "total: number"
+      ]
+    },
+    "ClosingFix": {
+      "type": [
+        "check: ClosingCheck",
+        "itemId?: string | undefined",
+        "target: ClosingCheckTarget"
+      ]
+    },
+    "ClosingGroup": {
+      "type": "ClosingGroup"
+    },
+    "ClosingJourney": {
+      "type": [
+        "actions?: ClosingActions | null | undefined",
+        "backlog?: number | undefined",
+        "canClose: boolean",
+        "checks?: ClosingChecks | null | undefined",
+        "closing: { possible: boolean; reason: string | null; preview: LifeClosingPreview | null; } | null",
+        "closingMode: { active: boolean; message: string | null; }",
+        "context?: BpmContextInfo | undefined",
+        "counts: ClosingCounts | null",
+        "criteria: ClosingCriterion[]",
+        "days?: { total: number; elapsed: number; left: number; } | undefined",
+        "done: number",
+        "impacts: ClosingImpacts | null",
+        "lastClosure?: { periodKey: string; periodLabel: string; resultCents: number; closedAt: string; deferredCount: number; } | null | undefined",
+        "lock: { enabled: boolean; active: boolean; from: string | null; message: string | null; }",
+        "netCents?: number | null | undefined",
+        "next: ClosingPeriod | null",
+        "opensOn?: string | undefined",
+        "percent: number",
+        "period: ClosingPeriod | null",
+        "phase: ClosingPhase",
+        "points: ClosingPoint[]",
+        "remaining?: string[] | undefined",
+        "targets: ClosingTarget[]",
+        "total: number"
+      ]
+    },
+    "ClosingPoint": {
+      "type": [
+        "blocking: boolean",
+        "cadenceLabel?: string | null | undefined",
+        "closedAt: string | null",
+        "closedOn: string | null",
+        "costCenterLabel?: string | null | undefined",
+        "decisionId?: string | undefined",
+        "decisionKind?: \"overrun\" | \"request\" | undefined",
+        "deferTo: ClosingTarget | null",
+        "detail: string | null",
+        "direction?: \"income\" | \"charge\" | undefined",
+        "group: ClosingGroup",
+        "id: string",
+        "inheritedFrom: { periodKey: string | null; label: string | null; date: string | null; } | null",
+        "kind: \"decision\" | \"line\"",
+        "label: string",
+        "lineId: string | null",
+        "lineKind?: \"operation\" | \"occurrence\" | undefined",
+        "occurrenceDate?: string | null | undefined",
+        "openedOn: string | null",
+        "operationId?: string | null | undefined",
+        "outcome: string | null",
+        "outcomeLabel: string | null",
+        "plannedCents?: number | undefined",
+        "plannedDate?: string | undefined",
+        "project?: { budgetId: string; coreProjectId: string; name: string; } | null | undefined",
+        "realizedCents?: number | null | undefined",
+        "realizedDate?: string | null | undefined",
+        "recurrenceId?: string | null | undefined",
+        "revision?: number | null | undefined",
+        "stale?: boolean | undefined",
+        "state: ClosingPointState",
+        "status: string",
+        "statusLabel: string"
+      ]
+    },
+    "cycleReadingText": {
+      "valeur": "(reading: LifeCycle[\"reading\"]) => { status: string; compact: string; net: string; expected: string; expectedNote: string; }"
+    },
+    "defaultDate": {
+      "valeur": "(c: ProjectChargeLine) => string"
+    },
+    "Direction": {
+      "type": "Direction"
+    },
+    "EntryInput": {
+      "type": [
+        "accountingDate?: string | undefined",
+        "amount: number",
+        "budgetId?: string | undefined",
+        "cadence: Cadence",
+        "costCenterRef: string",
+        "date?: string | undefined",
+        "direction: Direction",
+        "endDate?: string | null | undefined",
+        "firstDate?: string | undefined",
+        "fund?: boolean | undefined",
+        "fundingSource?: \"patrimoine\" | \"cycle\" | undefined",
+        "label: string",
+        "note?: string | null | undefined",
+        "realizedAmount?: number | undefined",
+        "realizedDate?: string | undefined",
+        "requestKey?: string | undefined",
+        "status?: \"planned\" | \"realized\" | undefined",
+        "taskId?: string | null | undefined"
+      ]
+    },
+    "EtatDEtape": {
+      "type": "EtatDEtape"
+    },
+    "FUNDING": {
+      "valeur": "{ readonly envelope: \"Enveloppe attribuée\"; readonly envelopeWithOverrun: \"Enveloppe + dépassement\"; readonly paidOnEnvelope: \"Réglé sur l’enveloppe\"; readonly paidOutside: \"Réglé hors budget de vie\"; readonly remaining: \"Reste à consommer\"; readonly toPay: \"Encore à régler\"; readonly share: \"Part accordée\"; readonly shareRest: \"Budget restant\"; readonly shareSpent: \"Budget consommé\"; readonly sharePaid: \"Dépenses nettes validées\"; readonly noShare: \"À demander\"; readonly envelopes: \"Enveloppes attribuées\"; readonly paidOnEnvelopes: \"Réglé sur les enveloppes\"; readonly toShare: \"À répartir entre les tâches\"; readonly shared: \"Accordé aux tâches\"; readonly engaged: \"Engagé\"; readonly overrunApproved: \"Dépassement autorisé\"; }"
+    },
+    "FUNDING_ACTIONS": {
+      "valeur": "{ readonly grantShare: (amountCents: number, task: string) => string; readonly authorize: (amountCents: number) => string; readonly approveRequest: \"Autoriser la demande\"; readonly refuseRequest: \"Refuser la demande\"; readonly releaseShare: \"Rendre à l’enveloppe\"; readonly requestOnly: \"Demander sans décider maintenant\"; readonly andSettle: \" et régler\"; readonly andSave: \" et enregistrer\"; }"
+    },
+    "FUNDING_SOURCE_LABEL": {
+      "valeur": "Record<FundingSource, string>"
+    },
+    "FundingSource": {
+      "type": "FundingSource"
+    },
+    "GoalTypeOption": {
+      "type": [
+        "consumes: boolean",
+        "key: GoalType",
+        "label: string"
+      ]
+    },
+    "isUrgent": {
+      "valeur": "(p: ClosingPoint) => boolean"
+    },
+    "LifeEtape": {
+      "type": [
+        "cle: EtapeDuParcours",
+        "etat: EtatDEtape",
+        "nombre: number | null",
+        "ordre: number",
+        "texte: string"
+      ]
+    },
+    "LifeGoal": {
+      "type": [
+        "date: string",
+        "id: string",
+        "label: string",
+        "removed: boolean",
+        "revision: number",
+        "targetTodayCents: number",
+        "type: GoalType",
+        "typeLabel?: string | undefined"
+      ]
+    },
+    "LineStatus": {
+      "type": "LineStatus"
+    },
+    "newRequestKey": {
+      "valeur": "(prefix: string) => string"
+    },
+    "nextBoxes": {
+      "valeur": "(j: ClosingJourney | null) => KeyBox[]"
+    },
+    "nextOpenLine": {
+      "valeur": "(lines: readonly RegisterLine[]) => RegisterLine | null"
+    },
+    "normalizedSearch": {
+      "valeur": "(text: string) => string"
+    },
+    "objectiveRows": {
+      "valeur": "(goals: LifeGoal[], projection: BpmProjection | null, today: string) => { goal: LifeGoal; cov: GoalCoverage | null; status: CoverageStatus; statusLabel: string; overdue: boolean; gapCents: number | null; meter: number | null; }[]"
+    },
+    "overCapsOf": {
+      "valeur": "(caps: RegisterCaps | null | undefined, centerLabel: (ref: string) => string | undefined) => OverCap[]"
+    },
+    "pathBoxes": {
+      "valeur": "(x: PathInput) => KeyBox[]"
+    },
+    "pathColumns": {
+      "valeur": "(j: ClosingJourney | null, open: ClosingPoint[], closing: boolean) => KeyColumn[]"
+    },
+    "pct": {
+      "valeur": "(value: number) => string"
+    },
+    "plural": {
+      "valeur": "(n: number, one: string, many?: string) => string"
+    },
+    "PROJECT_PAGE": {
+      "valeur": "InjectionToken<BpmProjectPage>"
+    },
+    "ProjectBudget": {
+      "type": [
+        "abandoned: (ProjectAbandonPreview & { at: string; reason: string | null; }) | null",
+        "allocationCents: number | null",
+        "allocationDate: string | null",
+        "approvedOverrunCents: number",
+        "availableCents: number | null",
+        "billedOverrunCents: number",
+        "budgetId: string",
+        "byTask: Record<string, { engagedCents: number; paidCents: number; unbounded: boolean; }>",
+        "ceilingCents: number | null",
+        "coreProjectId: string",
+        "deficit: boolean",
+        "engagedCents: number",
+        "essential?: boolean | undefined",
+        "fundingSource: FundingSource",
+        "fundingSourceLocked?: boolean | undefined",
+        "initialAllocationCents: number | null",
+        "kind: ProjectBudgetKind",
+        "life: LifeBudgetExtension | null",
+        "name: string",
+        "nextBillingDate: string | null",
+        "nonStandard: boolean",
+        "paidBeforeAllocationCents: number",
+        "paidCents: number",
+        "parentBudgetId: string | null",
+        "pendingOverrun: ProjectOverrun | null",
+        "pendingRequestsCents: number",
+        "periodPaidCents: number | null",
+        "regime: boolean",
+        "remainingCents: number | null",
+        "returns: Record<string, TaskReturn>",
+        "revision: number",
+        "shares: Record<string, number>",
+        "sharesCents: number",
+        "state: ProjectBudgetState",
+        "taskCost?: TaskCostSettings | undefined",
+        "taskFundingRequired: boolean",
+        "toPayCents: number",
+        "uncommittedCents: number | null",
+        "unsharedChargesCents: number"
+      ]
+    },
+    "projectBudgetTiles": {
+      "valeur": "(b: NonNullable<BpmProjectDetail[\"budget\"]>) => MetricTile[]"
+    },
+    "ProjectChargeLine": {
+      "type": [
+        "accountingDate?: string | null | undefined",
+        "beforeAllocation: boolean",
+        "budgetId: string",
+        "budgetName: string | null",
+        "budgetRole: \"life\" | \"standard\" | null",
+        "cadence: Cadence",
+        "cadenceLabel: string",
+        "carriedFrom?: { lineId: string; date: string; periodKey: string | null; toPeriodKey?: string; } | undefined",
+        "costCenterLabel: string | null",
+        "costCenterRef: string",
+        "differenceCents: number | null",
+        "direction: Direction",
+        "endDate: string | null",
+        "famille?: BudgetFamille | undefined",
+        "firstDate: string | null",
+        "fundingSource?: \"patrimoine\" | \"cycle\" | null | undefined",
+        "id: string",
+        "kind: \"operation\" | \"occurrence\" | \"projectAllocation\" | \"projectOverrun\"",
+        "label: string",
+        "nature?: ChargeNature | null | undefined",
+        "note: string | null",
+        "occurrenceDate: string | null",
+        "occurrenceKey: string | null",
+        "operationId: string | null",
+        "plannedCents: number",
+        "plannedDate: string",
+        "project?: { budgetId: string; coreProjectId: string; name: string; } | undefined",
+        "projectCharge?: boolean | undefined",
+        "projectPosting?: \"planned\" | \"validated\" | \"historical\" | undefined",
+        "realizedCents: number | null",
+        "realizedDate: string | null",
+        "recurrenceId: string | null",
+        "refund?: boolean | undefined",
+        "revision: number | null",
+        "settled: boolean",
+        "special?: boolean | undefined",
+        "taskId: string | null",
+        "taskTitle: string | null",
+        "validated: boolean"
+      ]
+    },
+    "ProjectFocusInput": {
+      "type": [
+        "data: BpmProjectDetail | null",
+        "doneCount: number",
+        "error: string | null",
+        "hasSelection: boolean",
+        "isLate: (t: BpmTaskCard) => boolean",
+        "nextCharge: ProjectChargeLine | null",
+        "nextTask: BpmTaskCard | null",
+        "pendingCount: number",
+        "visibleCount: number"
+      ]
+    },
+    "ProjectFunding": {
+      "classe": [
+        "decide: (o: Pick<ProjectOverrun, \"id\" | \"revision\">, decision: \"approve\" | \"refuse\") => Promise<{ message: string; overrun: ProjectOverrun; notice?: string | null; detail: BpmProjectDetail; }>",
+        "decideTaskRequest: (r: Pick<TaskBudgetRequest, \"id\" | \"revision\" | \"taskTitle\" | \"amountCents\">, decision: \"approve\" | \"refuse\" | \"cancel\", budgetRevision?: number) => Promise<{ message: string; request: TaskBudgetRequest; detail: BpmProjectDetail; }>",
+        "releaseShare: (g: { budgetId: string; taskId: string; revision: number; }) => Promise<{ detail: BpmProjectDetail & { released: { releasedCents: number; shareCents: number | null; taskTitle: string; }; }; message: string; }>",
+        "request: (budgetId: string, o: OverrunReason) => Promise<{ overrunId: string; overrun: ProjectOverrun; detail: BpmProjectDetail; }>"
+      ],
+      "statique": []
+    },
+    "projectLink": {
+      "valeur": "(id: string) => string"
+    },
+    "projectNextActionLabel": {
+      "valeur": "(s: ProjectFocusInput) => string"
+    },
+    "ProjectOverrun": {
+      "type": [
+        "amountCents: number",
+        "billedAt: string | null",
+        "billingDate: string | null",
+        "budgetId: string",
+        "budgetName: string | null",
+        "coreProjectId: string | null",
+        "decidedAt: string | null",
+        "id: string",
+        "note: string | null",
+        "periodKey: string | null",
+        "reason: OverrunReason",
+        "reasonLabel: string",
+        "requestedAt: string",
+        "revision: number",
+        "status: OverrunStatus",
+        "statusLabel: string",
+        "taskId: string | null",
+        "taskTitle: string | null"
+      ]
+    },
+    "projectPageFocus": {
+      "valeur": "(s: ProjectFocusInput) => BpmPageFocus"
+    },
+    "ProjectTaskFunding": {
+      "classe": [
+        "decideRequest: (e: { request: TaskBudgetRequest; decision: \"approve\" | \"refuse\" | \"cancel\"; }) => Promise<boolean>",
+        "releaseShare: (budgetId: string, t: BpmTaskCard, revision: number) => Promise<boolean>",
+        "removeReturn: (budgetId: string, t: BpmTaskCard, revision: number) => Promise<boolean>",
+        "requestBudget: (budgetId: string, t: BpmTaskCard, controls: HTMLFormControlsCollection, draft?: BpmFormDraft) => Promise<boolean | undefined>",
+        "requestKeys: Map<string, string>",
+        "saveReturn: (budgetId: string, t: BpmTaskCard, f: HTMLFormControlsCollection, revision: number, draft?: BpmFormDraft) => Promise<void>",
+        "saveShare: (budgetId: string, t: BpmTaskCard, raw: string, revision: number, onSaved?: () => void) => Promise<boolean> | undefined"
+      ],
+      "statique": []
+    },
+    "ProjectTaskWindow": {
+      "classe": [
+        "charges: (id: string) => ProjectChargeLine[]",
+        "close: () => void",
+        "fundingTask: (() => string | null) & { [SIGNAL]: unknown; } & { set(value: string | null): void; update(change: (value: string | null) => string | null): void; sync(): void; }",
+        "history: (id: string) => TaskBudgetRequest[]",
+        "id: (() => string | null) & { [SIGNAL]: unknown; } & { set(value: string | null): void; update(change: (value: string | null) => string | null): void; sync(): void; }",
+        "open: (t: BpmTaskCard, funding: boolean) => void",
+        "overruns: (id: string) => ProjectOverrun[]",
+        "returnEditor: (() => string | null) & { [SIGNAL]: unknown; } & { set(value: string | null): void; update(change: (value: string | null) => string | null): void; sync(): void; }",
+        "settling: (() => string | null) & { [SIGNAL]: unknown; } & { set(value: string | null): void; update(change: (value: string | null) => string | null): void; sync(): void; }",
+        "sync: () => void",
+        "task: Signal<BpmTaskCard | null>"
+      ],
+      "statique": []
+    },
+    "ProjectWriteFlow": {
+      "classe": [
+        "authorizeFlow: () => Promise<boolean> | undefined",
+        "busy: WritableSignal<boolean>",
+        "decideFlow: (decision: \"approve\" | \"refuse\") => Promise<void>",
+        "flow: WritableSignal<OverrunFlow | null>",
+        "grantShareFlow: () => Promise<boolean> | undefined",
+        "notice: WritableSignal<{ text: string; error: boolean; } | null>",
+        "requestAuthorization: () => Promise<void>",
+        "run: <T>(action: Write<T>, success: string | ((result: T) => string), label?: string) => Promise<boolean>",
+        "shareFlow: WritableSignal<ShareFlow | null>"
+      ],
+      "statique": []
+    },
+    "RegisterLine": {
+      "type": [
+        "accountingDate?: string | null | undefined",
+        "budgetId: string",
+        "budgetName: string | null",
+        "budgetRole: \"life\" | \"standard\" | null",
+        "cadence: Cadence",
+        "cadenceLabel: string",
+        "carriedFrom?: { lineId: string; date: string; periodKey: string | null; toPeriodKey?: string; } | undefined",
+        "centerKnown: boolean",
+        "costCenterLabel: string | null",
+        "costCenterRef: string",
+        "differenceCents: number | null",
+        "direction: Direction",
+        "endDate: string | null",
+        "famille?: BudgetFamille | undefined",
+        "firstDate: string | null",
+        "fundingSource?: \"patrimoine\" | \"cycle\" | null | undefined",
+        "id: string",
+        "kind: \"operation\" | \"occurrence\" | \"projectAllocation\" | \"projectOverrun\"",
+        "label: string",
+        "nature?: ChargeNature | null | undefined",
+        "note: string | null",
+        "occurrenceDate: string | null",
+        "occurrenceKey: string | null",
+        "operationId: string | null",
+        "plannedCents: number",
+        "plannedDate: string",
+        "project?: { budgetId: string; coreProjectId: string; name: string; } | undefined",
+        "projectCharge?: boolean | undefined",
+        "projectPosting?: \"planned\" | \"validated\" | \"historical\" | undefined",
+        "realizedCents: number | null",
+        "realizedDate: string | null",
+        "recurrenceId: string | null",
+        "revision: number | null",
+        "settled: boolean",
+        "special?: boolean | undefined",
+        "status: RegisterLineStatus",
+        "statusLabel: string",
+        "taskId: string | null",
+        "taskTitle: string | null"
+      ]
+    },
+    "RegisterQuery": {
+      "type": [
+        "budgetId?: string | undefined",
+        "center?: string | undefined",
+        "dateBasis?: \"planned\" | \"realized\" | undefined",
+        "direction?: \"\" | Direction | undefined",
+        "famille?: \"\" | BudgetFamille | undefined",
+        "from?: string | undefined",
+        "groupBy?: \"date\" | \"none\" | \"project\" | \"center\" | \"nature\" | \"famille\" | undefined",
+        "nature?: \"\" | ChargeNature | undefined",
+        "period?: string | undefined",
+        "q?: string | undefined",
+        "scope?: RegisterScope | undefined",
+        "status?: \"\" | LineStatus | undefined",
+        "taskId?: string | undefined",
+        "to?: string | undefined"
+      ]
+    },
+    "RegisterScope": {
+      "type": "RegisterScope"
+    },
+    "ReglementsCycle": {
+      "type": [
+        "end: string",
+        "etat: \"clos\" | \"a-cloturer\" | \"en-cours\" | \"prevu\"",
+        "idCycle: string",
+        "key: string",
+        "label: string",
+        "start: string",
+        "status: string"
+      ]
+    },
+    "resultBoxes": {
+      "valeur": "(b: Bilan | null, j: ClosingJourney | null) => KeyBox[]"
+    },
+    "resultTone": {
+      "valeur": "(b: Bilan | null, j: ClosingJourney | null) => AlertTone"
+    },
+    "ReturnCadence": {
+      "type": "ReturnCadence"
+    },
+    "settlementOutsideWindow": {
+      "valeur": "(line: RegisterLine, window: { from: string; to: string; } | null | undefined) => boolean"
+    },
+    "SetupProfile": {
+      "type": [
+        "budgetType: BpmBudgetType",
+        "centers: { ref: string; label: string; direction: Direction; standard: boolean; }[]",
+        "cycleState?: { closedPeriods: number; frozen: boolean; } | undefined",
+        "goalTypes: { key: GoalType; label: string; consumes: boolean; }[]",
+        "goals: LifeGoal[]",
+        "note: string",
+        "principal: { budgetId: string; coreProjectId: string; project: { id: string; title: string; description: string; }; patrimoine: { id: string; openingStockCents: number | null; openingDate: string | null; objectiveCents: number | null; revision: number; }; cycle: { id: string; anchorDay: number | null; startDate: string | null; state: \"active\" | \"to_configure\"; revision: number; }; vision: Vision; revision: number; }",
+        "suggestions: { direction: Direction; label: string; costCenterRef: string; amount: null; cadence: Cadence; }[]",
+        "user: { id: string; label: string; userType: string; userTypeLabel?: string; }"
+      ]
+    },
+    "shiftPeriod": {
+      "valeur": "(key: string, delta: number) => string"
+    },
+    "TaskBudgetRequest": {
+      "type": [
+        "amountCents: number",
+        "budgetId: string",
+        "budgetName: string",
+        "coreProjectId: string",
+        "decidedAt: string | null",
+        "grantedCents: number | null",
+        "id: string",
+        "note: string | null",
+        "overrunId: string | null",
+        "requestedAt: string",
+        "revision: number",
+        "status: \"pending\" | \"approved\" | \"refused\" | \"cancelled\" | \"awaiting-life\"",
+        "statusLabel: string",
+        "taskId: string",
+        "taskTitle: string"
+      ]
+    },
+    "timeTone": {
+      "valeur": "(t: BpmTaskCard) => \"unknown\" | \"green\" | \"yellow\" | \"blue\""
+    },
+    "whenOf": {
+      "valeur": "(at: string) => string"
+    },
+    "worst": {
+      "valeur": "(...tones: AlertTone[]) => AlertTone"
+    },
+    "Write": {
+      "type": "Write<T>"
+    }
   }
 }

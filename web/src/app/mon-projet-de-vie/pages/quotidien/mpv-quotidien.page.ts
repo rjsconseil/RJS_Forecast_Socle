@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CentsPipe, ShortDatePipe, SignedCentsPipe } from '../../../core/format';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import type { EtatDEtape, LifeEtape } from '../../../bpm/data/bpm-life.models';
-import { BpmPageContext, BpmQuickSettle, BpmState, bpmLoader } from '../../../bpm/ui';
-import { BpmAmount } from '../../../bpm/ui/amount';
+import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
+import type { EtatDEtape, LifeEtape } from '../../../bpm/contrat-interface/ecrans';
+import { BpmPageContext, BpmQuickSettle, BpmState, bpmLoader } from '../../../bpm/contrat-interface/ecrans';
+import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
 import { mpvEtape, mpvNomDEtape, mpvUrl } from '../../mpv-parcours';
 import { PageToolbar, type PageFocus } from '../../../shared/page-toolbar.component';
 import { FigureLabelPipe } from '../../../core/figure-labels';

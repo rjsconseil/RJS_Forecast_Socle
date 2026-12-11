@@ -88,6 +88,13 @@ export interface ApplicationDeclaration {
    * (`astra/styles`, attribut `data-presentation` de la coquille). Plusieurs interfaces peuvent la partager.
    */
   presentation?: 'astra';
+  /**
+   * Rôle de l'interface. `'standard'` : l'interface standard du site (une seule, BPM-Astra) ; elle seule fait évoluer le
+   * contrat d'interface (`bpm/contrat-interface.ts`), la façon standard d'utiliser le back office. `'specifique'` : une
+   * interface bâtie sur ce contrat (Mon projet de vie…), avec son fork de contenu
+   * (`api/src/socle/rjsf-texte/contenus/<id>/`). Sans rôle : une application qui n'est pas une interface de BPM.
+   */
+  role?: 'standard' | 'specifique';
   /** Nom de l'application dans la coquille (marque du menu latéral, pied de page) : clé du nom et clé de son aide. */
   marque?: { cle: string; aide: string };
   /** Point d'extension « choisir un profil » : écran affiché par le cadre quand aucun utilisateur n'est choisi dans la zone. */

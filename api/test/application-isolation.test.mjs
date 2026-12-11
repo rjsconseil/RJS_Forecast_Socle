@@ -75,6 +75,35 @@ test('isolation : une application ne dépend que de l’application qu’elle d�
   assert.deepEqual(found, [], 'BPM ne dépend pas de BPM-Astra, et aucune autre dépendance entre applications');
 });
 
+// Interface standard et interfaces spécifiques : une interface spécifique (un dossier de contenu
+// api/src/socle/rjsf-texte/contenus/<id>/, son code dans web/src/app/<id>/) n'atteint le back office que par le contrat
+// d'interface de l'interface standard (dossier bpm/contrat-interface/) : jamais bpm/ en profondeur, jamais l'API elle-même.
+const CONTRAT_INTERFACE = 'bpm/contrat-interface/';
+
+test('contrat d’interface : une interface spécifique n’atteint le back office que par le contrat de l’interface standard', async () => {
+  const { INTERFACES_SPECIFIQUES } = await import('../src/socle/rjsf-texte/contenus.mjs');
+  assert.ok(INTERFACES_SPECIFIQUES.length > 0);
+  const standard = await readFile(join(app, 'astra/astra.application.ts'), 'utf8');
+  assert.match(standard, /role: 'standard'/, 'BPM-Astra est l’interface standard');
+  const found = [];
+  for (const id of INTERFACES_SPECIFIQUES) {
+    const declaration = (await files(join(app, id))).filter((f) => f.endsWith('.application.ts'));
+    assert.equal(declaration.length, 1, `${id} : une déclaration d’application dans web/src/app/${id}/`);
+    assert.match(await readFile(declaration[0], 'utf8'), /role: 'specifique'/, `${id} déclare son rôle d’interface spécifique`);
+    for (const file of await files(join(app, id))) {
+      if (!file.endsWith('.ts')) continue;
+      const rel = relative(app, file);
+      const text = await readFile(file, 'utf8');
+      for (const m of text.matchAll(/(?:from\s+|import\(\s*)['"]([^'"]+)['"]/g)) {
+        const target = relative(app, join(file, '..', m[1]));
+        if ((target === 'bpm' || target.startsWith('bpm/')) && !target.startsWith(CONTRAT_INTERFACE)) found.push(`${rel} → ${m[1]}`);
+      }
+      if (/\bHttpClient\b|['"`]\/api\//.test(text)) found.push(`${rel} : appel direct à l’API`);
+    }
+  }
+  assert.deepEqual(found, [], `passer par ${CONTRAT_INTERFACE} (une fonction absente se demande d’abord à l’interface standard)`);
+});
+
 // Trois étages : le grand noyau (socle), les fonctionnalités par section, les applications autonomes.
 const GRAND_NOYAU = 'platform/grand-noyau.ts';
 const CADRE = 'astra/cadre.ts';

@@ -4,12 +4,12 @@ import { BpmDashboard, Closure } from '../../../core/models';
 import { euros, ShortDatePipe } from '../../../core/format';
 import { TextePipe, texteDuSite } from '../../../core/textes';
 import { PageResult } from '../../../shared/page-toolbar.component';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { BpmPageFocus, BpmPageFrame, bpmLoader } from '../../../bpm/ui';
-import { BpmAmount } from '../../../bpm/ui/amount';
-import { BpmDrafts } from '../../../bpm/ui/drafts';
-import { BPM_CORE_LINKS } from '../../../bpm/ui/bpm-page-path';
-import { BpmRouterLink } from '../../../bpm/ui/bpm-router-link';
+import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
+import { BpmPageFocus, BpmPageFrame, bpmLoader } from '../../../bpm/contrat-interface/ecrans';
+import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
+import { BpmDrafts } from '../../../bpm/contrat-interface/ecrans';
+import { BPM_CORE_LINKS } from '../../../bpm/contrat-interface/ecrans';
+import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
 
 /**
  * Mon projet de vie, étape 4 « Clôturer le cycle » › Réglages du cycle : copie de la vue « cycle » des réglages de BPM
