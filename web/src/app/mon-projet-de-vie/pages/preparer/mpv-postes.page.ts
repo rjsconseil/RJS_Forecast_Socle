@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { ApiError, newRequestKey, toApiError } from '../../../core/api.service';
 import { CostCenter, Direction } from '../../../core/models';
 import { TextePipe } from '../../../core/textes';
@@ -57,18 +58,18 @@ export class MpvPostesPage implements OnInit {
 
   protected readonly result = computed<PageResult | null>(() => {
     const error = this.ccError();
-    if (error) return { message: error.message + ' Votre saisie est conservée.', tone: 'danger' };
-    if (this.ccSaving()) return { message: 'Enregistrement en cours…', tone: 'info' };
+    if (error) return { message: error.message + texteDuSite('libelle.mpv.preparer.postes.votre-saisie-est-conservee'), tone: 'danger' };
+    if (this.ccSaving()) return { message: texteDuSite('libelle.site.workspace-parts.enregistrement-en-cours'), tone: 'info' };
     return null;
   });
   protected readonly focus = computed<BpmPageFocus | null>(() => {
     if (!this.loaded()) return null;
     const error = this.ccError();
-    if (error) return { title: 'Un réglage demande votre attention', detail: error.message + ' Votre saisie est conservée.', tone: 'warning' };
-    if (this.pendingLabel()) return { title: '1 réglage(s) à enregistrer', detail: 'Les commandes ci-dessus enregistrent chaque partie séparément.', tone: 'warning' };
+    if (error) return { title: texteDuSite('libelle.mpv.cloturer.reglages.attention'), detail: error.message + texteDuSite('libelle.mpv.preparer.postes.votre-saisie-est-conservee'), tone: 'warning' };
+    if (this.pendingLabel()) return { title: '1 réglage(s) à enregistrer', detail: texteDuSite('libelle.mpv.preparer.postes.les-commandes-ci-dessus-enregistrent-chaque'), tone: 'warning' };
     return {
-      title: `${this.personalCenters().length} poste(s) personnel(s)`,
-      detail: 'Ajoutez un poste de charge ou une source de revenus, puis utilisez-le dans vos prochaines saisies.', tone: 'info',
+      title: texteDuSite('libelle.mpv.preparer.postes.nombre-poste-postes-accord', { nombre: this.personalCenters().length }),
+      detail: texteDuSite('libelle.mpv.preparer.postes.ajoutez-un-poste-de-charge-ou'), tone: 'info',
     };
   });
 
@@ -96,7 +97,7 @@ export class MpvPostesPage implements OnInit {
   async addCenter() {
     if (this.ccSaving()) return;
     const label = this.pendingLabel();
-    if (!label) return this.invalid('Indiquez le nom du centre.');
+    if (!label) return this.invalid(texteDuSite('libelle.mpv.preparer.postes.indiquez-le-nom-du-centre'));
     this.ccSaving.set(true);
     this.ccError.set(null);
     try {

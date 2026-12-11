@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { toApiError } from '../../../core/api.service';
 import { DataChanges } from '../../../core/data-changes';
 import { cents, CentsPipe, SignedCentsPipe, signedCents, PercentPipe, percentText, dateEnClair, heure } from '../../../core/format';
@@ -19,11 +20,12 @@ import { BpmClosingCap, BpmClosingDecision } from '../../../bpm/contrat-interfac
 import { BlockingPoint, checkBoxes, checkColumns, closeBoxes, closeConditions, closeTone, isUrgent, nextBoxes, pathBoxes, pathColumns, pct, plural, resultBoxes, resultTone } from '../../../bpm/contrat-interface/ecrans';
 import { TextePipe } from '../../../core/textes';
 
+/** Clés des textes (fork de Mon projet de vie), écrites à l’affichage. */
 const STEP_TEXT: Record<ClosingGroup, string> = {
-  income: 'Chaque entrée prévue du cycle est reçue, écartée parce qu’elle n’aura pas lieu, ou revue dans un cycle à venir.',
-  charges: 'Chaque charge prévue du cycle est payée, écartée parce qu’elle n’aura pas lieu, ou revue dans un cycle à venir.',
-  projects: 'Les dépenses et les gains prévus des projets financés par le cycle sont validés dans leur projet, écartés ou revus plus tard, selon l’avancement du projet.',
-  decisions: 'Les parts de budget demandées et les dépassements à autoriser reçoivent leur décision, ou se revoient au cycle suivant.',
+  income: 'libelle.mpv.cloturer.cloture.chaque-entree-prevue-du-cycle-est',
+  charges: 'libelle.mpv.cloturer.cloture.chaque-charge-prevue-du-cycle-est',
+  projects: 'libelle.mpv.cloturer.cloture.les-depenses-et-les-gains-prevus',
+  decisions: 'libelle.mpv.cloturer.cloture.les-parts-de-budget-demandees-et',
 };
 /** Un point clos depuis moins de deux minutes est signalé « à l'instant ». */
 const FRESH_MS = 120_000;
@@ -107,10 +109,10 @@ export class MpvCloturePage {
   protected readonly openVerdict = computed(() => {
     const t = this.openTone();
     const urgent = this.urgentCount();
-    if (this.closing()) return 'en clôture : chacun est à valider ou à reporter';
-    if (t === 'ok') return 'tout est validé';
-    if (t === 'neutral') return 'dans la normale : aucun en retard';
-    const late = this.plural(urgent, 'en retard ou du jour', 'en retard ou du jour');
+    if (this.closing()) return texteDuSite('libelle.mpv.cloturer.cloture.en-cloture-chacun-est-a-valider');
+    if (t === 'ok') return texteDuSite('libelle.mpv.cloturer.cloture.tout-est-valide');
+    if (t === 'neutral') return texteDuSite('libelle.mpv.cloturer.cloture.dans-la-normale-aucun-en-retard');
+    const late = this.plural(urgent, texteDuSite('libelle.mpv.cloturer.cloture.en-retard-ou-du-jour'), texteDuSite('libelle.mpv.cloturer.cloture.en-retard-ou-du-jour'));
     return t === 'n2' ? `à surveiller : ${late}` : t === 'n3' ? `à traiter : ${late}` : `inquiétant : ${late}`;
   });
   /** Points bloquants : les contrôles bloquants en échec. */
@@ -138,9 +140,9 @@ export class MpvCloturePage {
   }
   /** La page où le point se traite sur le site (pour qui préfère y faire ses mises à jour). */
   protected whereTo(p: ClosingPoint): { path: string; query: Record<string, string | null>; label: string } | null {
-    if (p.kind === 'decision') return { path: mpvUrl('reglements'), query: {}, label: 'Accorder ou refuser dans les règlements des projets' };
-    if (p.group === 'projects' && p.project) return { path: `/app/gestion-projet/${p.project.coreProjectId}`, query: { ligne: p.lineId }, label: 'Valider dans le projet' };
-    return { path: '/projet-de-vie/echeances', query: { ligne: p.lineId }, label: p.direction === 'income' ? 'Recevoir dans les échéances' : 'Régler dans les échéances' };
+    if (p.kind === 'decision') return { path: mpvUrl('reglements'), query: {}, label: texteDuSite('libelle.mpv.cloturer.cloture.accorder-ou-refuser-dans-les-reglements') };
+    if (p.group === 'projects' && p.project) return { path: `/app/gestion-projet/${p.project.coreProjectId}`, query: { ligne: p.lineId }, label: texteDuSite('libelle.mpv.cloturer.cloture.valider-dans-le-projet') };
+    return { path: '/projet-de-vie/echeances', query: { ligne: p.lineId }, label: p.direction === 'income' ? texteDuSite('libelle.mpv.cloturer.cloture.recevoir-dans-les-echeances') : texteDuSite('libelle.mpv.cloturer.cloture.regler-dans-les-echeances') };
   }
   /** Cycles où revoir un point : le suivant pour une décision ; un cycle à venir, au choix, pour une échéance. */
   protected targetsOf(p: ClosingPoint) {
@@ -191,7 +193,7 @@ export class MpvCloturePage {
   /** Le fait qui résume le cycle (excédent ou déficit), en tête de la synthèse ; le détail reste dans le bilan. */
   protected readonly verdict = computed(() => this.bilan()?.highlights[0] ?? null);
   protected natureSummary(natures: Bilan['natures']): string {
-    return 'Dépenses par nature : ' + natures.map((n) => `${n.label} ${percentText(n.sharePct ?? 0)}`).join(', ');
+    return texteDuSite('libelle.mpv.cloturer.cloture.depenses-par-nature') + natures.map((n) => `${n.label} ${percentText(n.sharePct ?? 0)}`).join(', ');
   }
   protected readonly nextBoxes = computed(() => nextBoxes(this.j()));
   protected readonly checkBoxes = computed(() => checkBoxes(this.checks()));
@@ -251,7 +253,7 @@ export class MpvCloturePage {
       untracked(() => {
         this.fresh.update((s) => new Set([...s, ...closed.map((p) => p.id)]));
         if (!this.busy() && !this.notice()) {
-          const what = closed.length === 1 ? `« ${closed[0].label} » est clos` : `${closed.length} points sont clos`;
+          const what = closed.length === 1 ? texteDuSite('libelle.mpv.cloturer.cloture.libelle-est-clos', { libelle: closed[0].label }) : texteDuSite('libelle.mpv.cloturer.cloture.nombre-points-sont-clos', { nombre: closed.length });
           this.notice.set({ text: `${what} à l’instant · ${j.period!.label} complété à ${j.percent} %.`, tone: 'info' });
         }
       });
@@ -293,7 +295,7 @@ export class MpvCloturePage {
     const j = this.j()!;
     const target = j.targets.find((t) => t.key === toPeriodKey);
     return this.act(p.id, () => this.bpm.closingDecision({ periodKey: j.period!.key, defer: { pointId: p.id, toPeriodKey } }),
-      target ? `« ${p.label} » n’est pas validé dans ${j.period!.label} : il se reverra en ${target.label}.` : `« ${p.label} » reste à traiter dans ${j.period!.label}.`);
+      target ? texteDuSite('libelle.mpv.cloturer.cloture.libelle-nest-pas-valide-dans-cycle', { libelle: p.label, cycle: j.period!.label, cible: target.label }) : texteDuSite('libelle.mpv.cloturer.cloture.libelle-reste-a-traiter-dans-cycle', { libelle: p.label, cycle: j.period!.label }));
   }
   protected finalize() {
     const j = this.j();
@@ -302,8 +304,8 @@ export class MpvCloturePage {
     return this.act('finalize', async () => {
       const r = await this.bpm.finalizeClosing({ requestKey: this.closeKey, periodKey: j.period!.key, expectedResultCents: pv.resultCents });
       this.closeKey = newRequestKey('closing');
-      const deferred = r.deferredCount ? ` ${r.deferredCount} point${r.deferredCount > 1 ? 's' : ''} non validé${r.deferredCount > 1 ? 's' : ''} ici se reverr${r.deferredCount > 1 ? 'ont' : 'a'} dans leur cycle.` : '';
-      this.notice.set({ text: `${r.closure.periodLabel} est clôturé : ${signedCents(Math.round(r.closure.result * 100))} capitalisés dans le patrimoine. ${j.next!.label} est lancé.${deferred}`, tone: 'success' });
+      const deferred = r.deferredCount ? texteDuSite('libelle.mpv.cloturer.cloture.points-reportes', { nombre: r.deferredCount }) : '';
+      this.notice.set({ text: texteDuSite('libelle.mpv.cloturer.cloture.cycle-est-cloture-montant-capitalises', { cycle: r.closure.periodLabel, montant: signedCents(Math.round(r.closure.result * 100)), suivant: j.next!.label, reports: deferred }), tone: 'success' });
     }, null);
   }
   /** Action principale de la barre : clôturer quand tout est prêt, sinon déplier et montrer le premier point à traiter. */
@@ -313,9 +315,9 @@ export class MpvCloturePage {
   }
   protected readonly primaryLabel = computed(() => {
     const j = this.j();
-    if (!j?.period) return 'Régler le cycle';
+    if (!j?.period) return texteDuSite('libelle.mpv.cloturer.cloture.regler-le-cycle');
     if (j.canClose) return `Clôturer ${j.period.label}`;
-    return j.phase === 'to_close' ? `Finaliser les points · ${percentText(j.percent)}` : `Suivre les points · ${percentText(j.percent)}`;
+    return j.phase === 'to_close' ? texteDuSite('libelle.mpv.cloturer.cloture.finaliser-les-points-pourcentage', { pourcentage: percentText(j.percent) }) : texteDuSite('libelle.mpv.cloturer.cloture.suivre-les-points-pourcentage', { pourcentage: percentText(j.percent) });
   });
 
   protected openLine(id: string | null) { if (id) this.lineId.set(id); }
@@ -400,15 +402,15 @@ export class MpvCloturePage {
     if (!j?.period) return null;
     const open = this.openPoints().length;
     if (j.phase === 'running') {
-      return { title: `${j.period.label} : ${this.plural(open, 'point', 'points')} à valider`, detail: `Dont ${this.plural(this.urgentCount(), 'urgent')}. Clore les points au plus tôt laisse moins à revoir le ${dateText(j.opensOn!)}, quand le cycle entrera en clôture.`, tone: 'info' };
+      return { title: texteDuSite('libelle.mpv.cloturer.cloture.points-a-valider', { cycle: j.period.label, nombre: open }), detail: texteDuSite('libelle.mpv.cloturer.cloture.dont-urgents-clore-au-plus-tot', { nombre: this.urgentCount(), date: dateText(j.opensOn!) }), tone: 'info' };
     }
-    if (j.canClose) return { title: `${j.period.label} est prêt à clôturer`, detail: `La clôture lance ${j.next!.label}.`, tone: 'success' };
+    if (j.canClose) return { title: texteDuSite('libelle.mpv.cloturer.cloture.libelle-est-pret-a-cloturer', { libelle: j.period.label }), detail: texteDuSite('libelle.mpv.cloturer.cloture.la-cloture-lance-libelle', { libelle: j.next!.label }), tone: 'success' };
     return { title: `${j.period.label} en clôture : ${percentText(j.percent)}`, detail: `Reste : ${(j.remaining ?? []).join(', ')}.`, tone: 'warning' };
   });
   protected readonly result = computed<BpmPageResult | null>(() => {
     const n = this.notice();
     if (n) return { message: n.text, tone: n.tone };
-    if (this.busy() === 'finalize') return { message: 'Clôture en cours : bilan figé, résultat capitalisé, cycle suivant lancé…', tone: 'info' };
+    if (this.busy() === 'finalize') return { message: texteDuSite('libelle.mpv.cloturer.cloture.cloture-en-cours-bilan-fige-resultat'), tone: 'info' };
     return null;
   });
 

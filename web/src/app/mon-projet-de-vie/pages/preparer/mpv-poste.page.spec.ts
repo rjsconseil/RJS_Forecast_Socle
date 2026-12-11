@@ -73,7 +73,7 @@ describe('Mon projet de vie › Détail du poste', () => {
     expect(payments).toContain('· Mensuelle · prévu');
     expect(section('bmd-pending-title').textContent).toContain('Encore prévu d’ici la fin');
     expect(text()).toContain('Vérifier le règlement · Concert');
-    expect(text()).toContain('en 2 montant(s)');
+    expect(text()).toContain('en 2 montants');
   });
 
   it('une source de revenus parle de réception et d’attendu', async () => {

@@ -1455,6 +1455,1191 @@
       "cle": "libelle.mpv.actions.cloturer-le-cycle",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "Clôturer {terme:TS_Cycle|le}"
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.projet-titre-selection-nombre-nombre2-accord",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Projet · {titre} · Sélection : {nombre} / {nombre2} {accord:nombre2|tâche|tâches} · Budget sur toute sa durée"
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.section-projet-de-vie-et-financement",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Section · projet de vie et financement de tous ses projets"
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.precisez-le-but-de-ce-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Précisez le but de ce projet, préparez ses tâches puis suivez leur financement et leurs règlements."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.choisissez-une-tache-pour-saisir-sa",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Choisissez une tâche pour saisir sa dépense."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.deplacement-annule-la-tache-ne-sera",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Déplacement annulé : la tâche ne sera pas modifiée."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.reglement-de-libelle-enregistre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Règlement de « {libelle} » enregistré."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.confirmation-il-est-remonte-au-budget",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{confirmation} Il est remonté au budget du projet de vie à sa date réelle, le {date}."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.confirmation-sa-date-reelle-precede-lattribution",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{confirmation} Sa date réelle précède l’attribution de l’enveloppe : il reste dans l’historique du projet, hors budget de vie."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.confirmation-ce-projet-na-pas-denveloppe",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{confirmation} Ce projet n’a pas d’enveloppe : le règlement reste hors budget de vie."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.projet-abandonne-montant-reviennent-au-budget",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Projet abandonné : {montant} reviennent au budget de vie."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.projet-abandonne-ses-depenses-reglees-restent",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Projet abandonné : ses dépenses réglées restent dans son historique."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.libelle-enveloppe-ramenee-a-montant",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{libelle} : enveloppe ramenée à {montant}."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.indiquez-le-montant-a-ajouter-en",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Indiquez le montant à ajouter, en euros, avec deux décimales au plus."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.indiquez-le-montant-total-en-euros",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Indiquez le montant total en euros, avec deux décimales au plus."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.moyens-ajoutes-lenveloppe-atteint-montant",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Moyens ajoutés. L’enveloppe atteint {montant}."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.enveloppe-budgetaire-enregistree",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Enveloppe budgétaire enregistrée."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.le-budget-a-change-ailleurs-votre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Le budget a changé ailleurs. Votre saisie est conservée. Annulez puis rouvrez la modification pour relire le montant actuel."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.projet-enregistre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Projet enregistré."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.titre-enregistree-en-statut",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "« {titre} » enregistrée en {statut}."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.conflit-la-tache-a-change-ailleurs",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Conflit : la tâche a changé ailleurs. La fiche a été relue."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.titre-rattachee-au-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "« {titre} » rattachée au projet."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.titre-detachee-du-projet-elle-reste",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "« {titre} » détachée du projet. Elle reste disponible pour un autre rattachement."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.indiquez-la-date-et-le-montant",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Indiquez la date et le montant réellement réglés."
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.le-reglement-de-libelle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "le règlement de « {libelle} »"
+    },
+    {
+      "cle": "libelle.mpv.projets.projet.moyens-supplementaires-integres-a-lenveloppe-sans",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Moyens supplémentaires intégrés à l’enveloppe, sans nouvelle charge."
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.enveloppe-enregistree-aucun-debit-du-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Enveloppe enregistrée. Aucun débit du cycle ou du patrimoine."
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.ouvrir-le-bilan-du-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ouvrir le bilan du projet"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.accorder-ou-refuser-le-financement",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Accorder ou refuser le financement"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.revoir-le-budget",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Revoir le budget"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.controler-la-fin-du-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Contrôler la fin du projet"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.poursuivre-les-taches",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Poursuivre les tâches"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.preparer-la-premiere-tache",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Préparer la première tâche"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.organiser-les-prochaines-taches",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Organiser les prochaines tâches"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.sans-enveloppe",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Sans enveloppe"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.preparer-leurs-moyens",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Préparer leurs moyens"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.projets-avec-demandes",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Projets avec demandes"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.echeances-depassees",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Échéances dépassées"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.revoir-les-dates-et-les-taches",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Revoir les dates et les tâches"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.projet-titre-cree-attribuez-lui-une",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Projet « {titre} » créé : attribuez-lui une enveloppe ou créez sa première tâche."
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.section-tous-les-projets-de-la",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Section · tous les projets de la vie · Vue : {nombre} / {nombre2} {accord:nombre2|projet|projets}"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.les-projets-nont-pas-pu-etre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les projets n’ont pas pu être actualisés"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.lecture-des-projets-et-de-leur",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Lecture des projets et de leur financement…"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.nombre-autorisation-autorisations-de",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|autorisation|autorisations} de dépassement {accord:nombre|attend|attendent} votre décision"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.examinez-les-montants-avant-de-poursuivre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Examinez les montants avant de poursuivre les opérations des projets."
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.nombre-demande-demandes-de",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|demande|demandes} de tâche à décider"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.la-gestion-de-projet-permet-daccorder",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "La gestion de projet permet d’accorder les parts disponibles ou de traiter le financement manquant."
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.nombre-projet-projets-attendent",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|projet|projets} {accord:nombre|attend|attendent} leur enveloppe"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.attribuez-un-budget-avant-de-faire",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Attribuez un budget avant de faire remonter leurs règlements au projet de vie."
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.preparez-votre-premier-projet-de-la",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Préparez votre premier projet de la vie"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.nombre-projet-projets-dans",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|projet|projets} dans cette vue · {nombre2} avec enveloppe"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.choisissez-une-priorite-de-suivi-pour",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Choisissez une priorité de suivi pour retrouver les projets qui demandent une action."
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.tous-les-projets-de-la-vie",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Tous les projets de la vie"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.nombre-nombre2-taches-terminees-pourcentage",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre}/{nombre2} tâches terminées · {pourcentage}"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.moyens-supplementaires-integres-aux-enveloppes-sans",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Moyens supplémentaires intégrés aux enveloppes, sans nouvelle charge."
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.titre-est-maintenant-rattache-au-budget",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "« {titre} » est maintenant rattaché au budget du projet de vie. Attribuez-lui une enveloppe depuis sa fiche."
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.les-taches-nont-pas-pu-etre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les tâches n’ont pas pu être actualisées"
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.lecture-des-taches-et-de-leur",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Lecture des tâches et de leur financement…"
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.nombre-tache-taches-accord",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|tâche|tâches} {accord:nombre|bloquée|bloquées} dans cette sélection"
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.revoyez-la-description-le-temps-prevu",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Revoyez la description, le temps prévu ou le statut pour préparer la suite du projet."
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.nombre-tache-taches-ont",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|tâche|tâches} {accord:nombre|a|ont} dépassé leur échéance"
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.ouvrez-une-tache-pour-ajuster-sa",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ouvrez une tâche pour ajuster sa planification ou constater son avancement."
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.nombre-tache-taches-ont-2",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|tâche|tâches} {accord:nombre|a|ont} un financement à traiter"
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.leur-fiche-projet-regroupe-les-demandes",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Leur fiche projet regroupe les demandes, les parts et les dépassements."
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.nombre-tache-taches-accord-2",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|tâche|tâches} {accord:nombre|disponible|disponibles} pour rattachement"
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.choisissez-sans-projet-puis-rattachez-chaque",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Choisissez « Sans projet » puis rattachez chaque tâche à son projet depuis sa carte."
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.aucune-tache-ne-correspond-a-cette",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucune tâche ne correspond à cette sélection"
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.reinitialisez-la-vue-ou-adaptez-les",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Réinitialisez la vue ou adaptez les filtres pour retrouver les tâches du projet."
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.changez-un-statut-dans-le-tableau",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Changez un statut dans le tableau ou créez la prochaine tâche du projet sélectionné."
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.toutes-les-taches-de-la-vie",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Toutes les tâches de la vie ({nombre})"
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.sans-projet-pense-bete-nombre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Sans projet · pense-bête ({nombre})"
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.titre-creee-dans-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "« {titre} » créée dans « {projet} »."
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.titre-notee-sans-projet-rattachez-la",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "« {titre} » notée sans projet : rattachez-la quand vous saurez où elle va."
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.non-enregistre-message",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Non enregistré : {message}"
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.titre-detachee-elle-reste-dans-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "« {titre} » détachée : elle reste dans le noyau, sans projet."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.bilan-fige-a-la-cloture",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Bilan figé à la clôture."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.clos-avant-les-bilans-recalcule-avec",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Clos avant les bilans : recalculé avec les données actuelles."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.bilan-provisoire-fige-a-la-cloture",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Bilan provisoire, figé à la clôture."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.nombre-enveloppes-attribuees",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} enveloppes attribuées"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.enveloppe-attribuee",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Enveloppe attribuée"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.libelle-annonce-le-date-impute-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{libelle} · annoncé le {date}, imputé le {date2}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.libelle-paye-le-date-valide-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{libelle} · payé le {date}, validé le {date2}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.chaque-entree-prevue-du-cycle-est",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Chaque entrée prévue du cycle est reçue, écartée parce qu’elle n’aura pas lieu, ou revue dans un cycle à venir."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.chaque-charge-prevue-du-cycle-est",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Chaque charge prévue du cycle est payée, écartée parce qu’elle n’aura pas lieu, ou revue dans un cycle à venir."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.les-depenses-et-les-gains-prevus",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les dépenses et les gains prévus des projets financés par le cycle sont validés dans leur projet, écartés ou revus plus tard, selon l’avancement du projet."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.les-parts-de-budget-demandees-et",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les parts de budget demandées et les dépassements à autoriser reçoivent leur décision, ou se revoient au cycle suivant."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.en-cloture-chacun-est-a-valider",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "en clôture : chacun est à valider ou à reporter"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.tout-est-valide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "tout est validé"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.dans-la-normale-aucun-en-retard",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "dans la normale : aucun en retard"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.en-retard-ou-du-jour",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "en retard ou du jour"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.accorder-ou-refuser-dans-les-reglements",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Accorder ou refuser dans les règlements des projets"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.valider-dans-le-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Valider dans le projet"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.recevoir-dans-les-echeances",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Recevoir dans les échéances"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.regler-dans-les-echeances",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Régler dans les échéances"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.depenses-par-nature",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Dépenses par nature : "
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.libelle-est-clos",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "« {libelle} » est clos"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.nombre-points-sont-clos",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} points sont clos"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.libelle-nest-pas-valide-dans-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "« {libelle} » n’est pas validé dans {cycle} : il se reverra en {cible}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.libelle-reste-a-traiter-dans-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "« {libelle} » reste à traiter dans {cycle}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.cycle-est-cloture-montant-capitalises",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{cycle} est clôturé : {montant} capitalisés dans le patrimoine. {suivant} est lancé.{reports}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.regler-le-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Régler le cycle"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.finaliser-les-points-pourcentage",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Finaliser les points · {pourcentage}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.suivre-les-points-pourcentage",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Suivre les points · {pourcentage}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.libelle-est-pret-a-cloturer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{libelle} est prêt à clôturer"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.la-cloture-lance-libelle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "La clôture lance {libelle}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.cloture-en-cours-bilan-fige-resultat",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Clôture en cours : bilan figé, résultat capitalisé, cycle suivant lancé…"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectif.cycle-en-cours",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Cycle en cours"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectif.essai-en-cours",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Essai en cours"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectif.objectif-tenu",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": " : objectif tenu"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectif.solde-prevu",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Solde prévu "
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectif.le-solde-prevu-ne-couvre-pas",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Le solde prévu ne couvre pas l’épargne visée."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectif.corrigez-les-montants-et-les-pourcentages",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Corrigez les montants et les pourcentages signalés avant d’enregistrer."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectif.votre-cap-est-enregistre-chaque-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Votre cap est enregistré : chaque cycle se mesure désormais à cet objectif."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectif.en-partie-couvert",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "En partie couvert"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectif.non-couvert",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Non couvert"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectif.au-dela-de-lhorizon",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Au-delà de l’horizon"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.creer-un-objectif-date",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "＋ Créer un objectif daté"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.enregistrement-de-votre-modification",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Enregistrement de votre modification…"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.message-actualisation-des-resultats",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{message} Actualisation des résultats…"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.message-le-resultat-actualise-reste-indisponible",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{message} Le résultat actualisé reste indisponible : {message2}"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.preparez-votre-premier-objectif",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Préparez votre premier objectif"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.un-montant-et-une-date-suffisent",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Un montant et une date suffisent pour l’intégrer à votre scénario."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.aucun-objectif-dans-cette-selection",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucun objectif dans cette sélection"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.elargissez-les-filtres-pour-retrouver-les",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Élargissez les filtres pour retrouver les objectifs du profil."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.echeance-passee-libelle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Échéance passée : {libelle}"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.verifiez-sa-date-ou-retirez-cette",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Vérifiez sa date ou retirez cette intention si vous n’avez plus à la préparer."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.le-financement-de-vos-objectifs-reste",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Le financement de vos objectifs reste à estimer"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.completez-le-scenario-pour-comparer-vos",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Complétez le scénario pour comparer vos objectifs au patrimoine projeté."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.commencez-par-libelle-statut",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Commencez par « {libelle} » : {statut}."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.les-objectifs-affiches-sont-couverts-dans",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les objectifs affichés sont couverts dans ce scénario"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.tous-vos-objectifs-sont-couverts-dans",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Tous vos objectifs sont couverts dans ce scénario"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.reserve-une-part-du-capital-dans",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Réserve une part du capital dans le scénario."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.consomme-du-capital-a-lecheance-dans",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Consomme du capital à l’échéance dans le scénario."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.objectif-libelle-reporte-au-date",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Objectif « {libelle} » reporté au {date}."
+    },
+    {
+      "cle": "libelle.mpv.preparer.budget.enregistrement-du-budget-type",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Enregistrement du budget type…"
+    },
+    {
+      "cle": "libelle.mpv.preparer.budget.non-enregistree",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "non enregistrée"
+    },
+    {
+      "cle": "libelle.mpv.preparer.budget.lecture-non-actualisee-erreur",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Lecture non actualisée : {erreur}"
+    },
+    {
+      "cle": "libelle.mpv.preparer.budget.nombre-modification-du-budget-type",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|modification|modifications} du budget type"
+    },
+    {
+      "cle": "libelle.mpv.preparer.budget.budget-recurrent-en-modification",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Budget récurrent en modification"
+    },
+    {
+      "cle": "libelle.mpv.preparer.budget.budget-recurrent-fige",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Budget récurrent figé"
+    },
+    {
+      "cle": "libelle.mpv.preparer.budget.enregistrez-chaque-ligne-avec-son-bouton",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Enregistrez chaque ligne avec son bouton, ou toutes ensemble en bas. Les montants déjà réglés restent conservés."
+    },
+    {
+      "cle": "libelle.mpv.preparer.budget.enregistrer-tout-nombre-modification",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Enregistrer tout · {nombre} {accord:nombre|modification|modifications}"
+    },
+    {
+      "cle": "libelle.mpv.preparer.budget.ajouter-une-depense-recurrente",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "＋ Ajouter une dépense récurrente"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.avec-plafond",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Avec plafond"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.aucun-plafond-fixe-pour-linstant-choisissez",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucun plafond fixé pour l’instant : choisissez un poste ci-dessous."
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.sans-plafond",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Sans plafond"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.tous-vos-postes-de-depenses-ont",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Tous vos postes de dépenses ont un plafond."
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.postes-avec-plafond",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Postes avec plafond"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.nombre-poste-postes-sans",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|poste|postes} sans plafond"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.tous-vos-postes-sont-plafonnes",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Tous vos postes sont plafonnés"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.plafonds-depasses",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Plafonds dépassés"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.tous-les-postes-plafonnes-restent-dans",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Tous les postes plafonnés restent dans leur limite"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.aucun-plafond-a-surveiller",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucun plafond à surveiller"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.fixez-un-premier-plafond",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Fixez un premier plafond"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.nombre-plafond-plafonds-accord",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|plafond|plafonds} {accord:nombre|dépassé|dépassés}"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.liste-ouvrez-le-poste-pour-revoir",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{liste}. Ouvrez le poste pour revoir ses dépenses, ou ajustez son plafond."
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.aucun-plafond-fixe",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucun plafond fixé"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.commencez-par-les-postes-ou-vous",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Commencez par les postes où vous dépensez le plus : ils sont en tête des postes sans plafond."
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.nombre-poste-postes-accord",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|poste|postes} {accord:nombre|proche|proches} de leur plafond"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.tous-les-postes-plafonnes-sont-dans",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Tous les postes plafonnés sont dans leur limite"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.nombre-poste-postes-nont",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|poste|postes} {accord:nombre|n’a|n’ont} pas encore de plafond."
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.chaque-poste-de-depenses-a-son",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Chaque poste de dépenses a son plafond."
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.fixer-un-plafond",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Fixer un plafond"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.modifier-un-plafond",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Modifier un plafond"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.aucune-depense-sur-le-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucune dépense sur le cycle"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.detail-du-poste",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Détail du poste"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.lecture-du-releve",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Lecture du relevé…"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.budget-du-projet-de-vie",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Budget du projet de vie"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.relisez-les-echeances-de-ce-poste",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Relisez les échéances de ce poste et ajustez le plafond si votre budget a changé."
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.nombre-echeance-echeances-a",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|échéance|échéances} à suivre sur ce poste"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.aucune-echeance-ouverte-sur-ce-poste",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucune échéance ouverte sur ce poste"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.ajoutez-un-flux-dans-ce-poste",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ajoutez un flux dans ce poste ou ajustez son plafond."
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.part-des-entrees",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Part des entrées"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.part-des-depenses",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Part des dépenses"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.selon-la-date-reelle-de-reglement",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Selon la date réelle de règlement dans la période."
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.encore-attendu-2",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Encore attendu"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.encore-prevu-2",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Encore prévu"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.echeances-de-la-periode-non-reglees",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Échéances de la période non réglées."
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.reglements-dont-la-date-reelle-appartient",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Règlements dont la date réelle appartient à la période."
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.part-des-entrees-recues",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Part des entrées reçues"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.sur-100-recus-dans-la-periode",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Sur 100 € reçus dans la période"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.sur-100-depenses-dans-la-periode",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Sur 100 € dépensés dans la période"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.base-nulle-aucune-part-nest-calculee",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Base nulle : aucune part n’est calculée."
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.plafond-du-poste",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Plafond du poste"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.aucun-plafond",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucun plafond"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.facultatif-fixer-un-plafond-dans-les",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Facultatif : « Fixer un plafond » dans les actions du poste."
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.marge-non-calculable",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Marge non calculable."
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.depasse-de-montant-avec-le-prevu",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Dépassé de {montant} avec le prévu (plafond − payé − encore prévu)."
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.reste-montant-avec-le-prevu-plafond",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Reste {montant} avec le prévu (plafond − payé − encore prévu)."
+    },
+    {
+      "cle": "libelle.mpv.preparer.postes.votre-saisie-est-conservee",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": " Votre saisie est conservée."
+    },
+    {
+      "cle": "libelle.mpv.preparer.postes.les-commandes-ci-dessus-enregistrent-chaque",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les commandes ci-dessus enregistrent chaque partie séparément."
+    },
+    {
+      "cle": "libelle.mpv.preparer.postes.nombre-poste-postes-accord",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|poste|postes} {accord:nombre|personnel|personnels}"
+    },
+    {
+      "cle": "libelle.mpv.preparer.postes.ajoutez-un-poste-de-charge-ou",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ajoutez un poste de charge ou une source de revenus, puis utilisez-le dans vos prochaines saisies."
+    },
+    {
+      "cle": "libelle.mpv.preparer.postes.indiquez-le-nom-du-centre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Indiquez le nom du centre."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.fenetre-incomplete-renseignez-les-deux-dates",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Fenêtre incomplète : renseignez les deux dates (la période reste lue en attendant)."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.la-fin-de-la-fenetre-precede",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "La fin de la fenêtre précède son début."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.derniere-lecture-a-actualiser",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Dernière lecture à actualiser"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.les-donnees-de-la-selection-peuvent",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les données de la sélection peuvent avoir changé."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.nombre-ligne-lignes-dans",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|ligne|lignes} dans cette sélection"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.statut-libelle-montant-ouvrez-la",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{statut} : {libelle} · {montant}. Ouvrez la fiche pour vérifier le règlement."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.aucune-echeance-ouverte-dans-la-selection",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucune échéance ouverte dans la sélection. Affinez la recherche ou ajoutez un flux."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.des-lignes-existent-dans-la-periode",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Des lignes existent dans la période : élargissez les filtres pour les retrouver."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.commencez-par-saisir-une-entree-ou",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Commencez par saisir une entrée ou une charge."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.quotidien-et-projets-de-la-vie",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Quotidien et projets de la vie"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.vos-reglements-classes-selon-leur-date",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Vos règlements, classés selon leur date réelle."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.vos-entrees-recues-et-a-venir",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Vos entrées, reçues et à venir."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.vos-entrees-et-charges-reglees-et",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Vos entrées et charges, réglées et à venir."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.vos-charges-payees-et-a-venir",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Vos charges, payées et à venir."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.montants-reellement-regles-dans-la-fenetre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Montants réellement réglés dans la fenêtre lue, quelle que soit leur date prévue."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.montants-recus-des-entrees-prevues-sur",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Montants reçus des entrées prévues sur cette période."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.entrees-prevues-pas-encore-recues",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Entrées prévues, pas encore reçues."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.entrees-restees-sans-reception-a-la",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Entrées restées sans réception à la clôture."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.reglements-des-echeances-prevues-sur-cette",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Règlements des échéances prévues sur cette période."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.echeances-prevues-sans-reglement-enregistre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Échéances prévues, sans règlement enregistré."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.echeances-restees-sans-reglement-a-la",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Échéances restées sans règlement à la clôture."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.reglements-des-charges-prevues-sur-cette",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Règlements des charges prévues sur cette période."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.charges-prevues-sans-paiement-enregistre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Charges prévues, sans paiement enregistré."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.charges-restees-sans-paiement-a-la",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Charges restées sans paiement à la clôture."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.par-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Par projet"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.par-nature-indispensables-courantes-et-projets",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Par nature : indispensables, courantes et projets"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.par-date-de-reglement",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Par date de règlement"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.par-date-prevue",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Par date prévue"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.entrees-par-poste",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Entrées par poste"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.echeances-par-poste",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Échéances par poste"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.depenses-par-poste",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Dépenses par poste"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.aucune-ligne-ne-correspond-aux-filtres",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucune ligne ne correspond aux filtres ({nombre} {accord:nombre|ligne|lignes} dans la fenêtre)."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.aucun-reglement-enregistre-a-une-date",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucun règlement enregistré à une date réelle comprise dans cette fenêtre."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.aucune-entree-prevue-dans-cette-fenetre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucune entrée prévue dans cette fenêtre. Les zéros affichés sont connus."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.aucune-charge-prevue-dans-cette-fenetre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucune charge prévue dans cette fenêtre. Les zéros affichés sont connus."
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.nombre-dans-cette-vue-a-poursuivre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|tâche|tâches} dans cette vue · {nombre2} à poursuivre"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.points-reportes",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": " {nombre} {accord:nombre|point|points} non {accord:nombre|validé|validés} ici se {accord:nombre|reverra|reverront} dans leur cycle."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.points-a-valider",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{cycle} : {nombre} {accord:nombre|point|points} à valider"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.dont-urgents-clore-au-plus-tot",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Dont {nombre} {accord:nombre|urgent|urgents}. Clore les points au plus tôt laisse moins à revoir le {date}, quand le cycle entrera en clôture."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.nombre-objectifs-a-examiner",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|objectif|objectifs} à examiner dans cette sélection"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.depasse-de-montant",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Dépassé de {montant}"
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.montant-recus-sur-la-periode",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{montant} reçus sur la période en {nombre} {accord:nombre|montant|montants}."
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.montant-payes-sur-la-periode",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{montant} payés sur la période en {nombre} {accord:nombre|montant|montants}."
+    },
+    {
+      "cle": "libelle.mpv.preparer.poste.plafond-depasse-de-montant",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Plafond dépassé de {montant}"
     }
   ]
 }
