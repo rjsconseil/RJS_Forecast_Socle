@@ -1,4 +1,5 @@
 import { BpmAmount } from '../ui/amount';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { BUDGET_STATE_LABEL, ProjectBudget, ProjectBudgetState, ProjectOverrun, TaskBudgetRequest } from '../data/bpm-projects.models';
 import { CentsPipe, ShortDatePipe } from '../../core/format';
@@ -98,12 +99,12 @@ export class BpmBudgetMeterComponent {
   protected stateTitle = computed(() => {
     const b = this.budget();
     if (b.state === 'deficit') return 'Moyens supplémentaires autorisés ; aucune charge créée par cette décision.';
-    if (b.state === 'at-risk') return 'Les charges planifiées du projet dépassent son budget.';
-    return 'Dépenses réglées et parts des tâches dans le budget du projet.';
+    if (b.state === 'at-risk') return texteDuSite('libelle.bpm.project-parts.les-charges-planifiees-du-projet-depassent');
+    return texteDuSite('libelle.bpm.project-parts.depenses-reglees-et-parts-des-taches');
   });
   protected sharedPct = computed(() => share(this.budget().sharesCents, this.budget().ceilingCents));
   protected paidPct = computed(() => share(this.budget().paidCents, this.budget().ceilingCents));
-  protected ariaLabel = computed(() => `Ventilé ${this.sharedPct()} % et réglé ${this.paidPct()} % du budget du projet`);
+  protected ariaLabel = computed(() => texteDuSite('libelle.bpm.project-parts.ventile-valeur-et-regle-valeur2-du', { valeur: this.sharedPct(), valeurB: this.paidPct() }));
 }
 
 /** Demande de dépassement en attente : la décision appartient au budget de vie. */

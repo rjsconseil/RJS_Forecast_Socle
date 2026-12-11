@@ -1,5 +1,6 @@
 // Libellés et tons de la fiche projet : fonctions pures, sans état de page.
 import type { BpmTaskCard, ProjectChargeLine } from '../data/bpm-projects.models';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -17,13 +18,13 @@ export function timeTone(t: BpmTaskCard) {
 export function chargeState(c: ProjectChargeLine) {
   if (c.refund)
     return c.validated
-      ? c.fundingSource === 'patrimoine' ? 'Entrée reçue · patrimoine' : 'Entrée reçue · cycle'
+      ? c.fundingSource === 'patrimoine' ? texteDuSite('libelle.bpm.project-labels.entree-recue-patrimoine') : texteDuSite('libelle.bpm.project-labels.entree-recue-cycle')
       : c.settled
-        ? 'Entrée reçue · historique du projet'
-        : 'Entrée attendue';
+        ? texteDuSite('libelle.bpm.project-labels.entree-recue-historique-du-projet')
+        : texteDuSite('libelle.bpm.project-labels.entree-attendue');
   if (c.validated) return c.fundingSource === 'patrimoine' ? 'Réglée · patrimoine' : 'Réglée · cycle';
   if (c.beforeAllocation) return 'Réglée · avant l’enveloppe';
-  if (c.settled) return 'Réglée · hors budget de vie';
+  if (c.settled) return texteDuSite('libelle.bpm.project-labels.reglee-hors-budget-de-vie');
   return c.kind === 'occurrence' ? 'Échéance à régler' : 'À régler';
 }
 

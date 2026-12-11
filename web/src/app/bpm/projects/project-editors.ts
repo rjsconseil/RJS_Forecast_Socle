@@ -1,4 +1,5 @@
 import { BpmDrafts, DraftHandle } from '../ui/drafts';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { BpmFormActions } from '../ui/form-actions';
 import { Component, DestroyRef, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -176,12 +177,12 @@ export class BpmProjectEditor implements OnInit {
     if (this.busy()) return;
     const amount = parseAmount(this.amount);
     if (amount === 'invalid' || (amount !== null && amount < 0)) {
-      this.error.set('Indiquez un budget positif ou nul, en euros avec deux décimales au plus.');
+      this.error.set(texteDuSite('libelle.bpm.project-editors.indiquez-un-budget-positif-ou-nul'));
       return;
     }
     const rate = parseAmount(this.hourlyRate);
     if (rate === 'invalid' || (rate !== null && rate <= 0)) {
-      this.error.set('Indiquez un taux horaire positif, en euros avec deux décimales au plus, ou laissez le champ vide.');
+      this.error.set(texteDuSite('libelle.bpm.project-editors.indiquez-un-taux-horaire-positif-en'));
       return;
     }
     this.busy.set(true);

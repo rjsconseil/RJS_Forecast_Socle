@@ -1,4 +1,5 @@
 import { BpmAmount } from '../ui/amount';
+import { texteDuSite, textesALaLecture } from '../../core/rjsf-texte/textes';
 import { BpmFinancialOutlookPanel } from '../ui/financial-outlook';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -18,36 +19,36 @@ import { TextePipe } from '../../core/textes';
 
 type MeteoView = 'wealth' | 'home' | 'life' | 'projects' | 'forecast' | 'trends' | 'reading';
 
-const LEAD: Record<MeteoView, string> = {
-  wealth: 'Le stock disponible, les mouvements des projets et le cap que vous préparez.',
-  home: 'Le temps qu’il fait sur vos trois sections : Mon projet de vie, Gestion de projet et Patrimoine. Chaque nuage a sa cause et son geste.',
-  life: 'Chaque volet du projet de vie, son état, son chiffre clé et le geste qui le remet au beau.',
-  projects: 'Les signaux de la gestion de projet, puis la météo de chaque projet de la vie, du plus exposé au plus serein.',
-  forecast: 'Ce qui arrive dans les 30 prochains jours : règlements attendus, tâches à rendre, fin du cycle, puis les objectifs datés de l’année.',
-  trends: 'La météo de chaque cycle d’après son bilan, et le sens dans lequel vont vos résultats.',
-  reading: 'Une seule règle fait la météo de toutes les pages : la voici, avec ce que lit chaque signal.',
-};
+const LEAD: Record<MeteoView, string> = textesALaLecture({
+  wealth: 'libelle.bpm.meteo-page.le-stock-disponible-les-mouvements-des',
+  home: 'libelle.bpm.meteo-page.le-temps-quil-fait-sur-vos',
+  life: 'libelle.bpm.meteo-page.chaque-volet-du-projet-de-vie',
+  projects: 'libelle.bpm.meteo-page.les-signaux-de-la-gestion-de',
+  forecast: 'libelle.bpm.meteo-page.ce-qui-arrive-dans-les-30',
+  trends: 'libelle.bpm.meteo-page.la-meteo-de-chaque-cycle-dapres',
+  reading: 'libelle.bpm.meteo-page.une-seule-regle-fait-la-meteo',
+});
 const KIND_LABEL = listeDuSite<ForecastItem['kind']>('previsions.nature');
 /** Ce que lit chaque signal : la page « Lire la météo » le dit en clair. */
-const SOURCES: { section: string; items: [string, string][] }[] = [
-  { section: 'Patrimoine', items: [['Stock disponible', 'Stock initial, résultats capitalisés et mouvements directs déjà validés.'], ['Achats et gains annoncés', 'Flux de tâches encore à valider, séparés du stock disponible.'], ['Cap patrimonial', 'Objectif de stock, sans réservation d’argent.']] },
-  { section: 'Mon projet de vie', items: [
-    ['Cycle en cours', 'Reçu, dépensé et reste du cycle, comparés au budget initial.'],
-    ['Charges indispensables et courantes', 'Règlements, retards et plafonds de chaque nature de charge.'],
-    ['Projets financés', 'Enveloppes attribuées, dépenses validées, dépassements et demandes.'],
-    ['Résultats des cycles', 'Cycles terminés à clôturer et résultats capitalisés.'],
+const SOURCES: { section: string; items: [string, string][] }[] = textesALaLecture([
+  { section: 'Patrimoine', items: [['libelle.bpm.meteo-page.stock-disponible', 'libelle.bpm.meteo-page.stock-initial-resultats-capitalises-et-mouvements'], ['libelle.bpm.meteo-page.achats-et-gains-annonces', 'libelle.bpm.meteo-page.flux-de-taches-encore-a-valider'], ['libelle.bpm.life-volets.cap-patrimonial', 'libelle.bpm.meteo-page.objectif-de-stock-sans-reservation-dargent']] },
+  { section: 'libelle.bpm.meteo-page.mon-projet-de-vie', items: [
+    ['libelle.bpm.life-volets.cycle-en-cours', 'libelle.bpm.meteo-page.recu-depense-et-reste-du-cycle'],
+    ['libelle.bpm.meteo-page.charges-indispensables-et-courantes', 'libelle.bpm.meteo-page.reglements-retards-et-plafonds-de-chaque'],
+    ['libelle.bpm.bpm.screens.projets-finances', 'libelle.bpm.meteo-page.enveloppes-attribuees-depenses-validees-depassements-et'],
+    ['libelle.bpm.life-volets.resultats-des-cycles', 'libelle.bpm.meteo-page.cycles-termines-a-cloturer-et-resultats'],
     
-    ['Échéances à régler', 'Règlements en retard, puis ceux attendus dans les sept jours.'],
+    ['Échéances à régler', 'libelle.bpm.meteo-page.reglements-en-retard-puis-ceux-attendus'],
   ] },
-  { section: 'Gestion de projet', items: [
-    ['Enveloppes des projets', 'Projet au-delà de son enveloppe (alerte), dépassement à décider (à surveiller), projet sans enveloppe (à renseigner).'],
-    ['Décisions à prendre', 'Demandes de part et de dépassement qui attendent votre accord.'],
-    ['Tâches en retard', 'Tâche non terminée dont l’échéance est passée (alerte) ou tombe dans les sept jours (à surveiller).'],
-    ['Tâches bloquées', 'Une ou deux tâches bloquées (à surveiller), trois ou plus (alerte).'],
-    ['Temps et parts des tâches', 'Tâche au-delà de sa part, en temps ou en achats (alerte) ; tâche avec une part mais sans temps prévu (à renseigner).'],
-    ['Avancement', 'Tâches terminées et projets encore sans tâche.'],
+  { section: 'libelle.bpm.meteo-page.gestion-de-projet', items: [
+    ['libelle.bpm.life-volets.enveloppes-des-projets', 'libelle.bpm.meteo-page.projet-au-dela-de-son-enveloppe'],
+    ['Décisions à prendre', 'libelle.bpm.meteo-page.demandes-de-part-et-de-depassement'],
+    ['libelle.bpm.meteo-page.taches-en-retard', 'libelle.bpm.meteo-page.tache-non-terminee-dont-lecheance-est'],
+    ['libelle.bpm.meteo-page.taches-bloquees', 'libelle.bpm.meteo-page.une-ou-deux-taches-bloquees-a'],
+    ['libelle.bpm.meteo-page.temps-et-parts-des-taches', 'Tâche au-delà de sa part, en temps ou en achats (alerte) ; tâche avec une part mais sans temps prévu (à renseigner).'],
+    ['Avancement', 'libelle.bpm.meteo-page.taches-terminees-et-projets-encore-sans'],
   ] },
-];
+]);
 
 /**
  * Météo BPM : la page d'accueil de la section donne la météo des sections 01 et 02 ; les pages complémentaires
@@ -324,16 +325,16 @@ export class BpmMeteoPage {
   protected readonly workspace = injectPageWorkspace();
   private readonly data = toSignal(this.route.data ?? of(this.route.snapshot?.data ?? {}), { initialValue: this.route.snapshot?.data ?? {} });
   protected readonly view = computed<MeteoView>(() => (this.workspace()?.key === 'meteo-reading' ? 'reading' : ((this.data()['meteo'] as MeteoView | undefined) ?? 'home')));
-  protected readonly title = computed(() => this.workspace()?.title ?? ({ wealth: 'Météo du patrimoine', home: 'Météo du jour', life: 'Météo du projet de vie', projects: 'Météo de la gestion de projet', forecast: 'Prévisions', trends: 'Tendances des cycles', reading: 'Lire la météo' } as const)[this.view()]);
+  protected readonly title = computed(() => this.workspace()?.title ?? ({ wealth: texteDuSite('libelle.bpm.meteo.meteo-du-patrimoine'), home: texteDuSite('libelle.bpm.meteo.meteo-du-jour'), life: texteDuSite('libelle.bpm.meteo.meteo-du-projet-de-vie'), projects: texteDuSite('libelle.bpm.meteo.meteo-de-la-gestion-de-projet'), forecast: 'Prévisions', trends: texteDuSite('libelle.bpm.meteo.tendances-des-cycles'), reading: texteDuSite('libelle.bpm.meteo.lire-la-meteo-2') } as const)[this.view()]);
   protected readonly lead = LEAD;
   protected readonly kindLabel = KIND_LABEL;
   protected readonly sources = SOURCES;
   protected readonly healthOrder: SignalHealth[] = ['alert', 'watch', 'unknown', 'ok'];
   protected readonly healthHint: Record<SignalHealth, string> = {
-    alert: 'Quelque chose a déjà dérapé : agissez en premier ici.',
-    watch: 'Rien n’est encore dépassé, mais une décision ou une échéance approche.',
-    unknown: 'Une information manque pour juger : renseignez-la.',
-    ok: 'Le signal est dans le cadre que vous avez fixé.',
+    alert: texteDuSite('libelle.bpm.meteo.quelque-chose-a-deja-derape-agissez'),
+    watch: texteDuSite('libelle.bpm.meteo.rien-nest-encore-depasse-mais-une'),
+    unknown: texteDuSite('libelle.bpm.meteo.une-information-manque-pour-juger-renseignez'),
+    ok: texteDuSite('libelle.bpm.meteo.le-signal-est-dans-le-cadre'),
   };
   protected readonly report = bpmLoader(() => 0, () => this.bpm.meteo());
   protected readonly link = projectLink;
@@ -371,10 +372,10 @@ export class BpmMeteoPage {
   protected readonly directionText = computed(() => {
     const t = this.report.data()?.trends;
     if (!t) return '';
-    if (!t.direction) return t.totals.closedCount ? 'Pas encore assez de cycles clos pour dégager une tendance (il en faut quatre).' : 'Aucun cycle clos pour l’instant : la tendance apparaîtra avec vos clôtures.';
+    if (!t.direction) return t.totals.closedCount ? texteDuSite('libelle.bpm.meteo.pas-encore-assez-de-cycles-clos') : texteDuSite('libelle.bpm.meteo.aucun-cycle-clos-pour-linstant-la');
     const avg = (c: number | null) => (c === null ? '—' : cents(c));
-    const sense = t.direction === 'hausse' ? 'Le temps s’améliore' : t.direction === 'baisse' ? 'Le temps se dégrade' : 'Le temps reste stable';
-    return `${sense} : ${avg(t.recentAverageCents)} de résultat moyen sur les trois derniers cycles clos, contre ${avg(t.previousAverageCents)} sur les trois précédents.`;
+    const sense = t.direction === 'hausse' ? 'Le temps s’améliore' : t.direction === 'baisse' ? texteDuSite('libelle.bpm.meteo.le-temps-se-degrade') : texteDuSite('libelle.bpm.meteo.le-temps-reste-stable');
+    return texteDuSite('libelle.bpm.meteo.nombre-montant-de-resultat-moyen-sur', { nombre: sense, montant: avg(t.recentAverageCents), montantB: avg(t.previousAverageCents) });
   });
   /** Les prévisions rangées : en retard, cette semaine, d'ici 30 jours. */
   protected readonly forecastGroups = computed(() => {
@@ -385,7 +386,7 @@ export class BpmMeteoPage {
     const limit = week.toISOString().slice(0, 10);
     const groups = [
       { label: 'En retard', items: f.items.filter((x) => x.late) },
-      { label: 'Cette semaine', items: f.items.filter((x) => !x.late && x.date <= limit) },
+      { label: texteDuSite('libelle.bpm.meteo.cette-semaine'), items: f.items.filter((x) => !x.late && x.date <= limit) },
       { label: 'D’ici 30 jours', items: f.items.filter((x) => !x.late && x.date > limit) },
     ];
     return groups.filter((g) => g.items.length);

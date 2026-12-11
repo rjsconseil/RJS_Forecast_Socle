@@ -1,4 +1,5 @@
 import { FigureLabelPipe } from '../../core/figure-labels';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { injectPageWorkspace } from '../../plan/page-workspace';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
@@ -96,8 +97,8 @@ export class BpmExpensesPage {
   protected windowError = computed(() => {
     const from = this.ctx.q('from')();
     const to = this.ctx.q('to')();
-    if ((from && !to) || (!from && to)) return 'Fenêtre incomplète : renseignez les deux dates (la période reste lue en attendant).';
-    if (from && to && to < from) return 'La fin de la fenêtre précède son début.';
+    if ((from && !to) || (!from && to)) return texteDuSite('libelle.bpm.expenses.fenetre-incomplete-renseignez-les-deux-dates');
+    if (from && to && to < from) return texteDuSite('libelle.bpm.expenses.la-fin-de-la-fenetre-precede');
     return null;
   });
   protected budgetSel = computed(() => this.ctx.q('budgetId')() || this.scope());
@@ -134,9 +135,9 @@ export class BpmExpensesPage {
   protected pageFocus = computed<BpmPageFocus | null>(() => {
     const r = this.reg.data();
     if (!r) return null;
-    if (this.reg.error()) return { title: 'Dernière lecture à actualiser', detail: 'Les données de la sélection peuvent avoir changé.', tone: 'warning' };
+    if (this.reg.error()) return { title: texteDuSite('libelle.bpm.expenses.derniere-lecture-a-actualiser'), detail: texteDuSite('libelle.bpm.expenses.les-donnees-de-la-selection-peuvent'), tone: 'warning' };
     const line = this.nextLine();
-    return { title: `${r.totals.lineCount} ligne(s) dans cette sélection`, detail: line ? `${line.statusLabel} : ${line.label} · ${cents(line.plannedCents)}. Ouvrez la fiche pour vérifier le règlement.` : r.totals.lineCount ? 'Aucune échéance ouverte dans la sélection. Affinez la recherche ou ajoutez un flux.' : r.totals.unfilteredCount ? 'Des lignes existent dans la période : élargissez les filtres pour les retrouver.' : 'Commencez par saisir une entrée ou une charge.', tone: line?.status === 'late' ? 'warning' : 'info' };
+    return { title: texteDuSite('libelle.bpm.expenses.nombre-accord-nombre-ligne-lignes-dans', { nombre: r.totals.lineCount }), detail: line ? texteDuSite('libelle.bpm.expenses.libelle-libelle2-montant-ouvrez-la-fiche', { libelle: line.statusLabel, libelleB: line.label, montant: cents(line.plannedCents) }) : r.totals.lineCount ? texteDuSite('libelle.bpm.expenses.aucune-echeance-ouverte-dans-la-selection') : r.totals.unfilteredCount ? texteDuSite('libelle.bpm.expenses.des-lignes-existent-dans-la-periode') : texteDuSite('libelle.bpm.expenses.commencez-par-saisir-une-entree-ou'), tone: line?.status === 'late' ? 'warning' : 'info' };
   });
   protected reviewNext() {
     const line = this.nextLine();
@@ -144,7 +145,7 @@ export class BpmExpensesPage {
   }
 
   protected budgets = computed(() => this.reg.data()?.context.budgets ?? []);
-  protected readonly scopeLabel = computed(() => this.reg.data()?.context.scopeLabel ?? 'Quotidien et projets de la vie');
+  protected readonly scopeLabel = computed(() => this.reg.data()?.context.scopeLabel ?? texteDuSite('libelle.bpm.expenses.quotidien-et-projets-de-la-vie-2'));
   protected byId = computed(() => new Map((this.reg.data()?.lines ?? []).map((l) => [l.id, l] as const)));
   protected expandedGroups = linkedSignal(() => {
     this.ctx.userId();
@@ -218,24 +219,24 @@ export class BpmExpensesPage {
   /** Phrase du bandeau (source : « Vos charges, payées et à venir. »), selon le sens lu. */
   protected lead = computed(() => {
     const d = this.direction();
-    if (this.dateBasis() === 'realized') return 'Vos règlements, classés selon leur date réelle.';
-    return d === 'income' ? 'Vos entrées, reçues et à venir.' : d === 'all' ? 'Vos entrées et charges, réglées et à venir.' : 'Vos charges, payées et à venir.';
+    if (this.dateBasis() === 'realized') return texteDuSite('libelle.bpm.expenses.vos-reglements-classes-selon-leur-date');
+    return d === 'income' ? texteDuSite('libelle.bpm.expenses.vos-entrees-recues-et-a-venir') : d === 'all' ? texteDuSite('libelle.bpm.expenses.vos-entrees-et-charges-reglees-et') : texteDuSite('libelle.bpm.expenses.vos-charges-payees-et-a-venir');
   });
   protected notes = computed(() => {
     const d = this.direction();
-    if (this.dateBasis() === 'realized') return { paid: 'Montants réellement réglés dans la fenêtre lue, quelle que soit leur date prévue.', toPay: '', unrealized: '' };
-    if (d === 'income') return { paid: 'Montants reçus des entrées prévues sur cette période.', toPay: 'Entrées prévues, pas encore reçues.', unrealized: 'Entrées restées sans réception à la clôture.' };
-    if (d === 'all') return { paid: 'Règlements des échéances prévues sur cette période.', toPay: 'Échéances prévues, sans règlement enregistré.', unrealized: 'Échéances restées sans règlement à la clôture.' };
-    return { paid: 'Règlements des charges prévues sur cette période.', toPay: 'Charges prévues, sans paiement enregistré.', unrealized: 'Charges restées sans paiement à la clôture.' };
+    if (this.dateBasis() === 'realized') return { paid: texteDuSite('libelle.bpm.expenses.montants-reellement-regles-dans-la-fenetre'), toPay: '', unrealized: '' };
+    if (d === 'income') return { paid: texteDuSite('libelle.bpm.expenses.montants-recus-des-entrees-prevues-sur'), toPay: texteDuSite('libelle.bpm.expenses.entrees-prevues-pas-encore-recues'), unrealized: texteDuSite('libelle.bpm.expenses.entrees-restees-sans-reception-a-la') };
+    if (d === 'all') return { paid: texteDuSite('libelle.bpm.expenses.reglements-des-echeances-prevues-sur-cette'), toPay: texteDuSite('libelle.bpm.expenses.echeances-prevues-sans-reglement-enregistre'), unrealized: texteDuSite('libelle.bpm.expenses.echeances-restees-sans-reglement-a-la') };
+    return { paid: texteDuSite('libelle.bpm.expenses.reglements-des-charges-prevues-sur-cette'), toPay: texteDuSite('libelle.bpm.expenses.charges-prevues-sans-paiement-enregistre'), unrealized: texteDuSite('libelle.bpm.expenses.charges-restees-sans-paiement-a-la') };
   });
   protected listTitle = computed(() => {
     const g = this.groupBy();
-    if (g === 'project') return 'Par projet';
-    if (g === 'nature') return 'Par nature : indispensables, courantes et projets';
+    if (g === 'project') return texteDuSite('libelle.bpm.expenses.par-projet');
+    if (g === 'nature') return texteDuSite('libelle.bpm.expenses.par-nature-indispensables-courantes-et-projets');
     if (g === 'famille') return GROUP_LABEL['famille'];
-    if (g === 'date') return this.dateBasis() === 'realized' ? 'Par date de règlement' : 'Par date prévue';
+    if (g === 'date') return this.dateBasis() === 'realized' ? texteDuSite('libelle.bpm.expenses.par-date-de-reglement') : texteDuSite('libelle.bpm.expenses.par-date-prevue');
     const d = this.direction();
-    return d === 'income' ? 'Entrées par poste' : d === 'all' ? 'Échéances par poste' : 'Dépenses par poste';
+    return d === 'income' ? texteDuSite('libelle.bpm.expenses.entrees-par-poste') : d === 'all' ? texteDuSite('libelle.bpm.expenses.echeances-par-poste') : texteDuSite('libelle.bpm.expenses.depenses-par-poste');
   });
   /** Montant d'une échéance : réel une fois réglée, sinon prévu. */
   protected amountOf(l: RegisterLine) {
@@ -272,9 +273,9 @@ export class BpmExpensesPage {
 
   protected emptyText = computed(() => {
     const r = this.reg.data();
-    if (r && r.totals.unfilteredCount > 0) return `Aucune ligne ne correspond aux filtres (${r.totals.unfilteredCount} ligne(s) dans la fenêtre).`;
-    if (this.dateBasis() === 'realized') return 'Aucun règlement enregistré à une date réelle comprise dans cette fenêtre.';
-    return this.direction() === 'income' ? 'Aucune entrée prévue dans cette fenêtre. Les zéros affichés sont connus.' : 'Aucune charge prévue dans cette fenêtre. Les zéros affichés sont connus.';
+    if (r && r.totals.unfilteredCount > 0) return texteDuSite('libelle.bpm.expenses.aucune-ligne-ne-correspond-aux-filtres', { nombre: r.totals.unfilteredCount });
+    if (this.dateBasis() === 'realized') return texteDuSite('libelle.bpm.expenses.aucun-reglement-enregistre-a-une-date');
+    return this.direction() === 'income' ? texteDuSite('libelle.bpm.expenses.aucune-entree-prevue-dans-cette-fenetre') : texteDuSite('libelle.bpm.expenses.aucune-charge-prevue-dans-cette-fenetre');
   });
 
   // ---------- lien profond vers une ligne ----------

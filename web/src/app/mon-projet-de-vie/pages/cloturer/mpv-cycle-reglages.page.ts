@@ -129,11 +129,11 @@ export class MpvCycleReglagesPage implements OnInit {
     const d = this.dash();
     if (!d) return null;
     const error = this.cycleError();
-    if (error) return { title: texteDuSite('libelle.mpv.cloturer.reglages.attention'), detail: texteDuSite('libelle.mpv.cloturer.reglages.saisie-conservee', { erreur: error.message }), tone: 'warning' };
+    if (error) return { title: texteDuSite('libelle.bpm.settings.un-reglage-demande-votre-attention'), detail: texteDuSite('libelle.mpv.cloturer.reglages.saisie-conservee', { erreur: error.message }), tone: 'warning' };
     if (this.cycleDirty()) return { title: texteDuSite('libelle.mpv.cloturer.reglages.a-enregistrer'), detail: texteDuSite('libelle.mpv.cloturer.reglages.a-enregistrer.detail'), tone: 'warning' };
     if (d.cycle?.state !== 'active') return { title: texteDuSite('libelle.mpv.cloturer.reglages.a-configurer'), detail: texteDuSite('libelle.mpv.cloturer.reglages.a-configurer.detail'), tone: 'info' };
     const closed = this.closures().length;
-    return { title: texteDuSite('libelle.mpv.cloturer.reglages.enregistres'), detail: texteDuSite(closed ? 'libelle.mpv.cloturer.reglages.fige' : 'libelle.mpv.cloturer.reglages.ajustable', { nombre: closed }), tone: 'success' };
+    return { title: texteDuSite('libelle.bpm.settings.reglages-enregistres'), detail: texteDuSite(closed ? 'libelle.mpv.cloturer.reglages.fige' : 'libelle.mpv.cloturer.reglages.ajustable', { nombre: closed }), tone: 'success' };
   });
 
   protected resetCycle() {

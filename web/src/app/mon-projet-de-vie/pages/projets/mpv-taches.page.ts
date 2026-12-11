@@ -127,38 +127,38 @@ export class MpvTachesPage implements OnInit {
   protected pageFocus = computed<BpmPageFocus>(() => {
     if (this.loadError())
       return {
-        title: texteDuSite('libelle.mpv.projets.taches.les-taches-nont-pas-pu-etre'),
+        title: texteDuSite('libelle.bpm.tasks.les-taches-nont-pas-pu-etre'),
         detail: this.loadError()!,
         tone: 'danger',
       };
-    if (!this.data()) return { title: texteDuSite('libelle.mpv.projets.taches.lecture-des-taches-et-de-leur'), tone: 'info' };
+    if (!this.data()) return { title: texteDuSite('libelle.bpm.tasks.lecture-des-taches-et-de-leur'), tone: 'info' };
     const tasks = this.visible();
     const blocked = tasks.filter((t) => t.task.status === 'blocked').length;
     if (blocked)
       return {
-        title: texteDuSite('libelle.mpv.projets.taches.nombre-tache-taches-accord', { nombre: blocked }),
+        title: texteDuSite('libelle.bpm.tasks.nombre-accord-nombre-tache-taches-accord', { nombre: blocked }),
         detail:
-          texteDuSite('libelle.mpv.projets.taches.revoyez-la-description-le-temps-prevu'),
+          texteDuSite('libelle.bpm.tasks.revoyez-la-description-le-temps-prevu'),
         tone: 'warning',
       };
     const late = tasks.filter((t) => this.isLate(t)).length;
     if (late)
       return {
         title: texteDuSite('libelle.mpv.projets.taches.nombre-tache-taches-ont', { nombre: late }),
-        detail: texteDuSite('libelle.mpv.projets.taches.ouvrez-une-tache-pour-ajuster-sa'),
+        detail: texteDuSite('libelle.bpm.tasks.ouvrez-une-tache-pour-ajuster-sa'),
         tone: 'warning',
       };
     const funding = tasks.filter((t) => this.needsFunding(t)).length;
     if (funding)
       return {
         title: texteDuSite('libelle.mpv.projets.taches.nombre-tache-taches-ont-2', { nombre: funding }),
-        detail: texteDuSite('libelle.mpv.projets.taches.leur-fiche-projet-regroupe-les-demandes'),
+        detail: texteDuSite('libelle.bpm.tasks.leur-fiche-projet-regroupe-les-demandes'),
         tone: 'warning',
       };
     if (this.attachableTasks().length)
       return {
-        title: texteDuSite('libelle.mpv.projets.taches.nombre-tache-taches-accord-2', { nombre: this.attachableTasks().length }),
-        detail: texteDuSite('libelle.mpv.projets.taches.choisissez-sans-projet-puis-rattachez-chaque'),
+        title: texteDuSite('libelle.bpm.tasks.nombre-accord-nombre-tache-taches-accord-2', { nombre: this.attachableTasks().length }),
+        detail: texteDuSite('libelle.bpm.tasks.choisissez-sans-projet-puis-rattachez-chaque'),
         tone: 'info',
       };
     if (
@@ -166,14 +166,14 @@ export class MpvTachesPage implements OnInit {
       (this.query().trim() || this.attention() !== 'all' || this.selectedProjectId())
     )
       return {
-        title: texteDuSite('libelle.mpv.projets.taches.aucune-tache-ne-correspond-a-cette'),
-        detail: texteDuSite('libelle.mpv.projets.taches.reinitialisez-la-vue-ou-adaptez-les'),
+        title: texteDuSite('libelle.bpm.project-focus.aucune-tache-ne-correspond-a-cette'),
+        detail: texteDuSite('libelle.bpm.tasks.reinitialisez-la-vue-ou-adaptez-les'),
         tone: 'info',
       };
     return {
       title: texteDuSite('libelle.mpv.projets.taches.nombre-dans-cette-vue-a-poursuivre', { nombre: this.visible().length, nombre2: tasks.filter((t) => t.task.status !== 'done').length }),
       detail: tasks.length
-        ? texteDuSite('libelle.mpv.projets.taches.changez-un-statut-dans-le-tableau')
+        ? texteDuSite('libelle.bpm.tasks.changez-un-statut-dans-le-tableau')
         : 'Créez une tâche ; son projet peut être choisi maintenant ou plus tard.',
       tone: 'success',
     };
@@ -191,8 +191,8 @@ export class MpvTachesPage implements OnInit {
     return [...this.tasks(), ...this.availableTasks().filter((t) => !seen.has(t.task.id))];
   });
   protected filterOptions = computed<FilterOption[]>(() => [
-    { value: 'all', label: texteDuSite('libelle.mpv.projets.taches.toutes-les-taches-de-la-vie', { nombre: this.allTasks().length }) },
-    { value: 'none', label: texteDuSite('libelle.mpv.projets.taches.sans-projet-pense-bete-nombre', { nombre: this.availableTasks().length }) },
+    { value: 'all', label: texteDuSite('libelle.bpm.tasks.toutes-les-taches-de-la-vie', { nombre: this.allTasks().length }) },
+    { value: 'none', label: texteDuSite('libelle.bpm.tasks.sans-projet-pense-bete-nombre', { nombre: this.availableTasks().length }) },
     ...(this.data()?.projects ?? []).map((p) => ({
       value: p.projectId,
       label: `${p.title} (${this.tasks().filter((t) => t.task.projectId === p.projectId).length})`,
@@ -278,9 +278,9 @@ export class MpvTachesPage implements OnInit {
       await this.bpm.createTask({ requestKey: newRequestKey(), title, projectId, status: 'todo' });
       input.value = '';
       await this.load();
-      this.notice.set({ text: projectId ? texteDuSite('libelle.mpv.projets.taches.titre-creee-dans-projet', { titre: title, projet: this.captureProjectTitle() }) : texteDuSite('libelle.mpv.projets.taches.titre-notee-sans-projet-rattachez-la', { titre: title }), error: false });
+      this.notice.set({ text: projectId ? texteDuSite('libelle.mpv.projets.taches.titre-creee-dans-projet', { titre: title, projet: this.captureProjectTitle() }) : texteDuSite('libelle.bpm.tasks.titre-notee-sans-projet-rattachez-la', { titre: title }), error: false });
     } catch (err) {
-      this.notice.set({ text: texteDuSite('libelle.mpv.projets.taches.non-enregistre-message', { message: toApiError(err).message }), error: true });
+      this.notice.set({ text: texteDuSite('libelle.bpm.tasks.non-enregistre-message', { message: toApiError(err).message }), error: true });
     } finally {
       this.capturing.set(false);
       input.focus();
@@ -332,7 +332,7 @@ export class MpvTachesPage implements OnInit {
   cancelDrag() {
     if (!this.dragging) return;
     this.dragCancelled = true;
-    this.notice.set({ text: texteDuSite('libelle.mpv.projets.projet.deplacement-annule-la-tache-ne-sera'), error: false });
+    this.notice.set({ text: texteDuSite('libelle.bpm.project.deplacement-annule-la-tache-ne-sera'), error: false });
   }
 
   started() {
@@ -377,7 +377,7 @@ export class MpvTachesPage implements OnInit {
       (r) =>
         projectId
           ? `« ${r.task.title} » rattachée à « ${title} ».`
-          : texteDuSite('libelle.mpv.projets.taches.titre-detachee-elle-reste-dans-le', { titre: r.task.title }),
+          : texteDuSite('libelle.bpm.tasks.titre-detachee-elle-reste-dans-le', { titre: r.task.title }),
       restore,
     );
   }
@@ -414,7 +414,7 @@ export class MpvTachesPage implements OnInit {
       this.notice.set({
         text: e.isConflict
           ? 'Conflit : la tâche a été modifiée ailleurs. Le tableau a été relu ; réessayer si besoin.'
-          : texteDuSite('libelle.mpv.projets.taches.non-enregistre-message', { message: e.message }),
+          : texteDuSite('libelle.bpm.tasks.non-enregistre-message', { message: e.message }),
         error: true,
       });
     } finally {

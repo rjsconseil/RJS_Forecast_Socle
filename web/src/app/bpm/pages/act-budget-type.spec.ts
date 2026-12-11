@@ -200,7 +200,7 @@ describe('budget récurrent · lecture figée, « Modifier », enregistrement pa
     for (let i = 0; i < 4; i++) await settle();
     expect(bpm['updateRecurrence']).toHaveBeenCalledWith('rec_net', { expectedRevision: 4, label: 'Box internet' });
     expect(bpm['createEntry']).toHaveBeenCalledWith(expect.objectContaining({ label: 'Assurance', amount: 42, direction: 'charge', costCenterRef: 'std:divers' }));
-    expect(dom.querySelector('.bm-saved')!.textContent).toContain('1 ligne(s) mise(s) à jour · 1 ligne(s) ajoutée(s)');
+    expect(dom.querySelector('.bm-saved')!.textContent).toContain('1 ligne mise à jour · 1 ligne ajoutée');
     expect(dom.querySelector('.bt-table')).not.toBeNull();
     expect(dom.querySelectorAll('input')).toHaveLength(0);
   });

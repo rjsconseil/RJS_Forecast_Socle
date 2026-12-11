@@ -1,4 +1,5 @@
 import { computed, inject, signal } from '@angular/core';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { ApiError, toApiError } from '../../core/api.service';
 import { BpmApi } from '../data/bpm-api.service';
 import { RegisterLine } from '../data/bpm-models';
@@ -11,7 +12,7 @@ import { BpmRefresh, newRequestKey } from './page-context';
 export function settleDateWarnings(line: RegisterLine, realDate: string): string[] {
   if (!realDate || line.direction !== 'charge') return [];
   const gap = (Date.parse(line.plannedDate) - Date.parse(realDate)) / 86400000;
-  return gap > 90 ? [`La date réelle précède de plus de trois mois la date prévue (${shortDate(line.plannedDate)}) : vérifiez le jour, le mois et l’année.`] : [];
+  return gap > 90 ? [texteDuSite('libelle.bpm.settlement.la-date-reelle-precede-de-plus', { date: shortDate(line.plannedDate) })] : [];
 }
 
 /**
@@ -58,7 +59,7 @@ export class Settlement {
     const fundCurrent = !!fund && this.refusedFor() === signatureAtStart;
     const amount = this.realAmount() ? parseAmount(this.realAmount()) : undefined;
     if (amount === 'invalid' || (typeof amount === 'number' && amount <= 0) || !this.realDate()) {
-      this.error.set(new ApiError(400, { code: 'VALIDATION', action: null, message: this.realDate() ? 'Montant réel positif attendu (ex. 120,50).' : 'Date réelle attendue.' }));
+      this.error.set(new ApiError(400, { code: 'VALIDATION', action: null, message: this.realDate() ? texteDuSite('libelle.bpm.settlement.montant-reel-positif-attendu-ex-120') : texteDuSite('libelle.bpm.settlement.date-reelle-attendue') }));
       return null;
     }
     const occurrence = line.kind === 'occurrence' && line.recurrenceId && line.occurrenceDate ? { recurrenceId: line.recurrenceId, occurrenceDate: line.occurrenceDate } : null;
@@ -75,16 +76,16 @@ export class Settlement {
           ...(occurrence ?? { replaceId: line.operationId ?? line.id }),
         };
         let signature: string | null = warnings.length ? JSON.stringify({ input, warnings }) : null;
-        if (warnings.length) this.message.set(warnings.join(' ') + ' Confirmez ce règlement si ces dates sont voulues.');
+        if (warnings.length) this.message.set(warnings.join(' ') + texteDuSite('libelle.bpm.settlement.confirmez-ce-reglement-si-ces-dates'));
         try {
           const preview = await this.bpm.previewCaps(input);
           if (preview.alerts.length) {
             signature = JSON.stringify({ input, warnings, alerts: preview.alerts });
-            this.message.set(`${warnings.join(' ')} Attention avant paiement (${preview.period.label}) : ${preview.alerts.map(capAlertText).join(' ; ')}. Le paiement reste autorisé.`);
+            this.message.set(texteDuSite('libelle.bpm.settlement.attention-avant-paiement', { message: warnings.join(' '), libelle: preview.period.label, alertes: preview.alerts.map(capAlertText).join(' ; ') }));
           }
         } catch {
           signature = JSON.stringify({ input, unavailable: true });
-          this.message.set('Vérification des plafonds indisponible. Vous pouvez confirmer le paiement sans cette vérification.');
+          this.message.set(texteDuSite('libelle.bpm.settlement.verification-des-plafonds-indisponible-vous-pouvez'));
         }
         if (signature && signature !== this.confirmation()) {
           this.confirmation.set(signature);
@@ -92,14 +93,14 @@ export class Settlement {
         }
       }
       if (signatureAtStart !== this.signature()) {
-        this.message.set('La saisie a changé pendant la vérification. Vérifiez la date et le montant, puis relancez le règlement.');
+        this.message.set(texteDuSite('libelle.bpm.settlement.la-saisie-a-change-pendant-la'));
         return null;
       }
       const r = occurrence
         ? await this.bpm.settleOccurrence(occurrence.recurrenceId, { requestKey: this.key, occurrenceDate: occurrence.occurrenceDate, ...body, fund: fundCurrent })
         : await this.bpm.realizeOperation(line.operationId ?? line.id, { expectedRevision: line.revision ?? 0, ...body, fund: fundCurrent });
       // Un plafond dépassé est signalé, jamais bloquant : le règlement est enregistré.
-      const done = line.direction === 'income' ? 'Entrée marquée reçue.' : 'Charge marquée payée.';
+      const done = line.direction === 'income' ? texteDuSite('libelle.bpm.settlement.entree-marquee-recue') : texteDuSite('libelle.bpm.settlement.charge-marquee-payee');
       this.message.set(withCapAlerts(fundCurrent ? `${fund!.notice} ${done}` : done, r.capAlerts));
       this.confirmation.set(null);
       this.key = newRequestKey('settle');

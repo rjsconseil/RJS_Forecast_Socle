@@ -1,4 +1,5 @@
 import { BpmAmount } from '../ui/amount';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { Component, input, output } from '@angular/core';
 import { CoverageStatus, GoalCoverage, GoalType, LifeGoal } from '../data/bpm-models';
 import { ShortDatePipe, cents, percentText } from '../../core/format';
@@ -74,7 +75,7 @@ export class BpmGoalCoverage {
   protected clamp = (v: number | null) => Math.max(0, Math.min(100, v ?? 0));
   protected describe(r: GoalRow) {
     const g = r.cov;
-    const amounts = g && g.nominalTargetCents !== null && g.coveredCents !== null ? `couvert ${cents(g.coveredCents)} sur ${cents(g.nominalTargetCents)}, ${percentText(g.coveragePct)}` : 'couverture non calculée';
+    const amounts = g && g.nominalTargetCents !== null && g.coveredCents !== null ? `couvert ${cents(g.coveredCents)} sur ${cents(g.nominalTargetCents)}, ${percentText(g.coveragePct)}` : texteDuSite('libelle.bpm.vision-charts.couverture-non-calculee');
     return `${r.goal.label} (${r.goal.date}) : ${amounts}, statut ${this.label(r.status)}`;
   }
 }

@@ -1,4 +1,5 @@
 import { RegisterLine } from './bpm-models';
+import { textesALaLecture } from '../../core/rjsf-texte/textes';
 import { ProjectSummary, TaskView } from '../../core/models';
 import { listeDuSite } from '../../core/listes';
 
@@ -136,7 +137,7 @@ export interface LifeBudgetExtension {
 
 /** Source de financement d'un projet de la vie (docs/COMPTABILITE-PROJET-DE-VIE.md). */
 export type FundingSource = 'cycle' | 'patrimoine';
-export const FUNDING_SOURCE_LABEL: Record<FundingSource, string> = { cycle: 'Cycle budgétaire', patrimoine: 'Patrimoine (hors cycle)' };
+export const FUNDING_SOURCE_LABEL: Record<FundingSource, string> = textesALaLecture({ cycle: 'libelle.bpm.bpm-projects-models.cycle-budgetaire', patrimoine: 'libelle.bpm.bpm-projects-models.patrimoine-hors-cycle' });
 
 export interface ProjectBudget {
   budgetId: string;

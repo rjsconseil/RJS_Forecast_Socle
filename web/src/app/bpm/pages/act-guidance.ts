@@ -1,4 +1,5 @@
 import { BpmAmount } from '../ui/amount';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BpmRouterLink } from '../ui/bpm-router-link';
@@ -215,14 +216,14 @@ export class BpmActSurplus {
     if (!p || this.busy()) return;
     const target = parseAmount(this.target());
     const periods = Number(this.periods());
-    if (typeof target !== 'number' || target <= 0) return this.fail('Montant cible positif attendu.', 'surplus.target');
-    if (!Number.isInteger(periods) || periods < 1 || periods > 600) return this.fail('Nombre entier de périodes entre 1 et 600 attendu.', 'surplus.periods');
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(this.startKey())) return this.fail('Période de départ AAAA-MM attendue.', 'surplus.startKey');
-    await this.write({ target, periods, startKey: this.startKey() }, 'Objectif d’excédent enregistré. Le stock du Patrimoine est inchangé.');
+    if (typeof target !== 'number' || target <= 0) return this.fail(texteDuSite('libelle.bpm.act-guidance.montant-cible-positif-attendu'), 'surplus.target');
+    if (!Number.isInteger(periods) || periods < 1 || periods > 600) return this.fail(texteDuSite('libelle.bpm.act-guidance.nombre-entier-de-periodes-entre-1'), 'surplus.periods');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(this.startKey())) return this.fail(texteDuSite('libelle.bpm.act-guidance.periode-de-depart-aaaa-mm-attendue'), 'surplus.startKey');
+    await this.write({ target, periods, startKey: this.startKey() }, texteDuSite('libelle.bpm.act-guidance.objectif-dexcedent-enregistre-le-stock-du'));
   }
 
   async remove() {
-    await this.write(null, 'Objectif d’excédent retiré.');
+    await this.write(null, texteDuSite('libelle.bpm.act-guidance.objectif-dexcedent-retire'));
     this.confirmRemove.set(false);
   }
 

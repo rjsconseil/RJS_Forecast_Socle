@@ -1,4 +1,5 @@
 import { BpmProjection, CoverageStatus, LifeGoal } from '../data/bpm-models';
+import { textesALaLecture } from '../../core/rjsf-texte/textes';
 
 export type ObjectivesView = 'suivi' | 'reperes' | 'projection';
 export const OBJECTIVE_FRAGMENTS = ['life-objectives', 'life-dated-goals', 'objectifs-budgetaires', 'cap-patrimonial', 'life-projection', 'hypotheses'];
@@ -9,10 +10,10 @@ export function objectivesView(view: string | null, fragment: string | null): Ob
   return view === 'reperes' || view === 'projection' ? view : 'suivi';
 }
 
-const LABELS: Record<CoverageStatus, string> = {
-  funded: 'Couvert dans le scénario', partial: 'Partiellement couvert', unfunded: 'À financer',
-  outOfHorizon: 'Hors horizon', unknown: 'À calculer',
-};
+const LABELS: Record<CoverageStatus, string> = textesALaLecture({
+  funded: 'libelle.bpm.objectives.couvert-dans-le-scenario', partial: 'libelle.bpm.objectives-model.partiellement-couvert', unfunded: 'À financer',
+  outOfHorizon: 'libelle.bpm.objectives.hors-horizon', unknown: 'À calculer',
+});
 /** Le scénario est une estimation, jamais la preuve d'un financement ou d'une réalisation. */
 export function objectiveRows(goals: LifeGoal[], projection: BpmProjection | null, today: string) {
   const coverage = new Map((projection?.goals ?? []).map(g => [g.goalId, g]));

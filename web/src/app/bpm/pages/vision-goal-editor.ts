@@ -1,4 +1,5 @@
 import { BpmDrafts, DraftHandle } from '../ui/drafts';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { BpmFormActions } from '../ui/form-actions';
 import { Component, computed, DestroyRef, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -97,10 +98,10 @@ export class BpmGoalEditor implements OnInit {
   private requestKey = newRequestKey('goal');
 
   protected symbol = (t: GoalType) => GOAL_SYMBOL[t] ?? '✦';
-  protected heading = computed(() => (this.goal() ? 'Modifier l’objectif' : 'Ajouter un objectif'));
+  protected heading = computed(() => (this.goal() ? 'Modifier l’objectif' : texteDuSite('libelle.bpm.vision-goal-editor.ajouter-un-objectif')));
   protected typeHelp = computed(() => {
     const t = this.types().find((x) => x.key === this.type());
-    return !t ? '' : t.consumes ? 'Consomme le capital dans la projection.' : 'Réserve une part du capital sans la soustraire du stock nominal.';
+    return !t ? '' : t.consumes ? texteDuSite('libelle.bpm.vision-goal-editor.consomme-le-capital-dans-la-projection') : texteDuSite('libelle.bpm.vision-goal-editor.reserve-une-part-du-capital-sans');
   });
 
   ngOnInit() {
@@ -124,9 +125,9 @@ export class BpmGoalEditor implements OnInit {
   async save() {
     this.localErr.set(null);
     const amount = parseAmount(this.target());
-    if (!this.label().trim()) return this.localErr.set({ field: 'label', message: 'Libellé obligatoire.' });
-    if (!this.date()) return this.localErr.set({ field: 'date', message: 'Date obligatoire.' });
-    if (typeof amount !== 'number' || amount <= 0) return this.localErr.set({ field: 'targetToday', message: 'Montant positif attendu (en euros).' });
+    if (!this.label().trim()) return this.localErr.set({ field: 'label', message: texteDuSite('libelle.bpm.vision-goal-editor.libelle-obligatoire') });
+    if (!this.date()) return this.localErr.set({ field: 'date', message: texteDuSite('libelle.bpm.vision-goal-editor.date-obligatoire') });
+    if (typeof amount !== 'number' || amount <= 0) return this.localErr.set({ field: 'targetToday', message: texteDuSite('libelle.bpm.vision-goal-editor.montant-positif-attendu-en-euros') });
     this.busy.set(true);
     this.error.set(null);
     const body = { label: this.label().trim(), type: this.type(), date: this.date(), targetToday: amount };
@@ -141,7 +142,7 @@ export class BpmGoalEditor implements OnInit {
         const r = await this.bpm.createGoal({ ...body, requestKey: this.requestKey });
         this.refresh.bump();
         this.draft?.clear();
-        this.saved.emit(r.replayed ? `Objectif « ${r.goal.label} » déjà enregistré (demande rejouée).` : `Objectif « ${r.goal.label} » ajouté.`);
+        this.saved.emit(r.replayed ? texteDuSite('libelle.bpm.vision-goal-editor.objectif-libelle-deja-enregistre-demande-rejouee', { libelle: r.goal.label }) : `Objectif « ${r.goal.label} » ajouté.`);
       }
     } catch (e) {
       this.error.set(toApiError(e));

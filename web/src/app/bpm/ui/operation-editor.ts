@@ -1,4 +1,5 @@
 import { FigureLabelPipe } from '../../core/figure-labels';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { BpmAmount } from './amount';
 import { BpmDrafts, DraftHandle } from './drafts';
 import { BpmFormActions } from './form-actions';
@@ -96,7 +97,7 @@ export class BpmOperationEditor implements OnInit {
 
   protected editing = computed(() => !!this.line());
   protected isRecurrence = computed(() => !!this.line()?.recurrenceId);
-  protected heading = computed(() => (this.editing() ? (this.isRecurrence() ? 'Modifier l’opération récurrente' : 'Modifier l’opération') : this.direction() === 'income' ? 'Saisir une entrée' : 'Saisir une dépense'));
+  protected heading = computed(() => (this.editing() ? (this.isRecurrence() ? texteDuSite('libelle.bpm.operation-editor.modifier-loperation-recurrente') : 'Modifier l’opération') : this.direction() === 'income' ? texteDuSite('libelle.bpm.operation-editor.saisir-une-entree') : texteDuSite('libelle.bpm.operation-editor.saisir-une-depense')));
   protected centerOptions = computed(() => this.centers().filter((c) => c.direction === this.direction()));
   protected branchTasks = computed(() => {
     const b = this.budgets().find((x) => x.id === this.budgetId());
@@ -117,7 +118,7 @@ export class BpmOperationEditor implements OnInit {
       const timer = setTimeout(() => {
         this.bpm.previewCaps(input).then(
           p => { if (active) this.capPreview.set(p); },
-          () => { if (active) this.capPreviewError.set('Vérification des plafonds indisponible.'); },
+          () => { if (active) this.capPreviewError.set(texteDuSite('libelle.bpm.operation-editor.verification-des-plafonds-indisponible')); },
         );
       }, 350);
       onCleanup(() => { active = false; clearTimeout(timer); });
@@ -272,17 +273,17 @@ export class BpmOperationEditor implements OnInit {
     const authorizedSignature = fund ? this.fundingRefusalSignature() : null;
     if (fund && !this.fundingIssue()) {
       this.fundingRefusalSignature.set(null);
-      this.error.set(new ApiError(400, { code: 'VALIDATION', action: null, message: 'La saisie a changé. Enregistrez à nouveau pour vérifier le financement nécessaire avant de le confirmer.' }));
+      this.error.set(new ApiError(400, { code: 'VALIDATION', action: null, message: texteDuSite('libelle.bpm.operation-editor.la-saisie-a-change-enregistrez-a') }));
       return;
     }
     if ((this.projectBudget() || this.taskFundingRequired()) && !this.branchTasks().some(t => t.id === this.taskId())) {
-      const movement = this.direction() === 'income' ? 'cette entrée' : 'cette dépense';
-      this.error.set(new ApiError(400, { code: 'VALIDATION', action: null, message: `Choisissez la tâche qui porte ${movement}. Créez une tâche dans le projet si nécessaire.`, details: { field: 'taskId' } }));
+      const movement = this.direction() === 'income' ? texteDuSite('libelle.bpm.operation-editor.cette-entree') : texteDuSite('libelle.bpm.operation-editor.cette-depense');
+      this.error.set(new ApiError(400, { code: 'VALIDATION', action: null, message: texteDuSite('libelle.bpm.operation-editor.choisissez-la-tache-qui-porte-nombre', { nombre: movement }), details: { field: 'taskId' } }));
       return;
     }
     const amount = parseAmount(this.amount());
     if (typeof amount !== 'number' || amount <= 0) {
-      this.error.set(new ApiError(400, { code: 'VALIDATION', action: null, message: 'Montant positif attendu (ex. 120,50).', details: { field: 'amount' } }));
+      this.error.set(new ApiError(400, { code: 'VALIDATION', action: null, message: texteDuSite('libelle.bpm.operation-editor.montant-positif-attendu-ex-120-50'), details: { field: 'amount' } }));
       return;
     }
     this.busy.set(true);
@@ -292,7 +293,7 @@ export class BpmOperationEditor implements OnInit {
     try {
       let centerRef = this.center();
       if (centerRef === '__new__') {
-        if (!this.newCenter().trim()) throw new ApiError(400, { code: 'VALIDATION', action: null, message: 'Nom du nouveau centre requis.', details: { field: 'costCenterRef' } });
+        if (!this.newCenter().trim()) throw new ApiError(400, { code: 'VALIDATION', action: null, message: texteDuSite('libelle.bpm.operation-editor.nom-du-nouveau-centre-requis'), details: { field: 'costCenterRef' } });
         const r = await this.bpm.addCostCenter({ requestKey: this.centerKey, label: this.newCenter().trim(), direction: this.direction() });
         centerRef = r.costCenterId;
         this.centers.set(await this.bpm.costCenters());
@@ -302,7 +303,7 @@ export class BpmOperationEditor implements OnInit {
       const submittedSignature = this.draftSignature();
       const l = this.line();
       if (fund && authorizedSignature !== submittedSignature) {
-        throw new ApiError(400, { code: 'VALIDATION', action: null, message: 'La saisie a changé. Enregistrez à nouveau pour vérifier le financement nécessaire avant de le confirmer.' });
+        throw new ApiError(400, { code: 'VALIDATION', action: null, message: texteDuSite('libelle.bpm.operation-editor.la-saisie-a-change-enregistrez-a') });
       }
       // Relecture juste avant l’écriture : ne jamais enregistrer silencieusement un dépassement.
       if (submittedInput.direction === 'charge') {
@@ -314,14 +315,14 @@ export class BpmOperationEditor implements OnInit {
           this.capPreviewError.set(null);
           if (cp.alerts.length) signature = JSON.stringify({ input, alerts: cp.alerts });
         } catch {
-          this.capPreviewError.set('Vérification des plafonds indisponible.');
+          this.capPreviewError.set(texteDuSite('libelle.bpm.operation-editor.verification-des-plafonds-indisponible'));
           signature = JSON.stringify({ input, unavailable: true });
         }
         if (this.draftSignature() !== submittedSignature) {
           this.capPreview.set(null);
           this.capPreviewError.set(null);
           this.capConfirmation.set(null);
-          throw new ApiError(400, { code: 'VALIDATION', action: null, message: 'La saisie a changé pendant la vérification. Vérifiez les montants puis enregistrez à nouveau.' });
+          throw new ApiError(400, { code: 'VALIDATION', action: null, message: texteDuSite('libelle.bpm.operation-editor.la-saisie-a-change-pendant-la') });
         }
         if (signature && this.capConfirmation() !== signature) {
           this.capConfirmation.set(signature);
@@ -332,15 +333,15 @@ export class BpmOperationEditor implements OnInit {
       if (!l) {
         sentSignature = submittedSignature;
         const r = await this.bpm.createEntry({ ...submittedInput, requestKey: this.requestKey, ...(fund ? { fund: true } : {}) });
-        message = withCapAlerts(r.recurrence ? `Opération récurrente « ${r.recurrence.label} » enregistrée (${r.recurrence.cadenceLabel}).` : `Opération « ${r.operation?.label} » enregistrée.`, r.capAlerts);
+        message = withCapAlerts(r.recurrence ? texteDuSite('libelle.bpm.operation-editor.operation-recurrente-libelle-enregistree-libelle2', { libelle: r.recurrence.label, libelleB: r.recurrence.cadenceLabel }) : `Opération « ${r.operation?.label} » enregistrée.`, r.capAlerts);
       } else if (l.recurrenceId) {
         const body = { expectedRevision: this.recurrenceRevision ?? 0, label: this.label().trim(), amount, costCenterRef: centerRef, note: this.note().trim() || null, endDate: this.endDate() || null, ...(this.cadence() !== this.original?.cadence ? { cadence: this.cadence() } : {}), ...(this.date() !== this.original?.firstDate ? { firstDate: this.date() } : {}), ...(this.branchTasks().length ? { taskId: this.taskId() || null } : {}) };
         const r = await this.bpm.updateRecurrence(l.recurrenceId, { ...body, ...(this.projectBudget() ? { fundingSource: this.fundingSource() } : {}) });
-        message = withCapAlerts(`Définition modifiée : ${r.scope.appliesTo}` + (r.scope.settledUntouched ? ` ${r.scope.settledUntouched} règlement(s) déjà effectué(s) inchangé(s).` : ''), r.capAlerts);
+        message = withCapAlerts(texteDuSite('libelle.bpm.operation-editor.definition-modifiee-valeur', { valeur: r.scope.appliesTo }) + (r.scope.settledUntouched ? texteDuSite('libelle.bpm.operation-editor.valeur-reglement-deja-effectue-inchange', { valeur: r.scope.settledUntouched }) : ''), r.capAlerts);
       } else {
         const body = { expectedRevision: this.revision ?? 0, label: this.label().trim(), amount, date: this.date(), costCenterRef: centerRef, note: this.note().trim() || null, ...(this.branchTasks().length ? { taskId: this.taskId() || null } : {}) };
         const r = await this.bpm.updateOperation(l.operationId ?? l.id, { ...body, ...(this.projectBudget() && !l.settled ? { fundingSource: this.fundingSource() } : {}) });
-        message = withCapAlerts('Opération modifiée.', r.capAlerts);
+        message = withCapAlerts(texteDuSite('libelle.bpm.operation-editor.operation-modifiee'), r.capAlerts);
       }
       this.refresh.bump();
       this.draft?.clear();

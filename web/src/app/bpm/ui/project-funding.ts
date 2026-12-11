@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { texteDuSite, textesALaLecture } from '../../core/rjsf-texte/textes';
 import { BpmApi } from '../data/bpm-api.service';
 import { ProjectOverrun, TaskBudgetRequest } from '../data/bpm-projects.models';
 import { cents } from '../../core/format';
@@ -8,54 +9,54 @@ import { newRequestKey } from './page-context';
  * Vocabulaire unique du financement des projets de la vie.
  * Pages sources (projet, projet de vie) et raccourcis (fiche d'échéance) l'emploient tel quel.
  */
-export const FUNDING = {
-  envelope: 'Enveloppe attribuée',
+export const FUNDING = textesALaLecture({
+  envelope: 'libelle.bpm.bilans.enveloppe-attribuee',
   envelopeWithOverrun: 'Enveloppe + dépassement',
-  paidOnEnvelope: 'Réglé sur l’enveloppe',
-  paidOutside: 'Réglé hors budget de vie',
+  paidOnEnvelope: 'libelle.bpm.project-funding.regle-sur-lenveloppe',
+  paidOutside: 'libelle.bpm.project-funding.regle-hors-budget-de-vie',
   remaining: 'Reste à consommer',
   toPay: 'Encore à régler',
-  share: 'Part accordée',
+  share: 'libelle.bpm.project-funding.part-accordee',
   /** Budget d'une tâche selon le calcul choisi par le projet : restant (part × temps restant) ou consommé (taux × heures). */
-  shareRest: 'Budget restant',
-  shareSpent: 'Budget consommé',
-  sharePaid: 'Dépenses nettes validées',
+  shareRest: 'libelle.bpm.project-funding.budget-restant',
+  shareSpent: 'libelle.bpm.project-funding.budget-consomme',
+  sharePaid: 'libelle.bpm.project-funding.depenses-nettes-validees',
   noShare: 'À demander',
   /** Lecture agrégée côté projet de vie (plusieurs projets). */
-  envelopes: 'Enveloppes attribuées',
-  paidOnEnvelopes: 'Réglé sur les enveloppes',
+  envelopes: 'libelle.bpm.project-funding.enveloppes-attribuees',
+  paidOnEnvelopes: 'libelle.bpm.project-funding.regle-sur-les-enveloppes',
   /** Enveloppe pas encore accordée en parts de tâches. */
-  toShare: 'À répartir entre les tâches',
+  toShare: 'libelle.bpm.project-funding.a-repartir-entre-les-taches',
   /** Somme des parts accordées. */
-  shared: 'Accordé aux tâches',
+  shared: 'libelle.bpm.project-funding.accorde-aux-taches',
   engaged: 'Engagé',
-  overrunApproved: 'Dépassement autorisé',
-} as const;
+  overrunApproved: 'libelle.bpm.project-funding.depassement-autorise',
+} as const);
 
 /** Libellés des actions de financement : un même geste porte le même nom partout. */
-export const FUNDING_ACTIONS = {
+export const FUNDING_ACTIONS = textesALaLecture({
   grantShare: (amountCents: number, task: string) => `Accorder ${cents(amountCents)} à « ${task} »`,
   authorize: (amountCents: number) => `Autoriser ${cents(amountCents)} de dépassement`,
-  approveRequest: 'Autoriser la demande',
-  refuseRequest: 'Refuser la demande',
+  approveRequest: 'libelle.bpm.project-funding.autoriser-la-demande',
+  refuseRequest: 'libelle.bpm.project-funding.refuser-la-demande',
   releaseShare: 'Rendre à l’enveloppe',
-  requestOnly: 'Demander sans décider maintenant',
+  requestOnly: 'libelle.bpm.project-funding.demander-sans-decider-maintenant',
   /** Suffixe quand l'action enchaîne l'écriture refusée (règlement, part…). */
   andSettle: ' et régler',
   andSave: ' et enregistrer',
-} as const;
+} as const);
 
 /** Messages de résultat, identiques quelle que soit la page d'où part la décision. */
-export const FUNDING_RESULTS = {
-  approved: 'Moyens supplémentaires autorisés. Seule la validation des dépenses ou gains des tâches produit un effet sur le cycle ou le patrimoine.',
-  refused: 'Dépassement refusé : la demande associée est refusée.',
+export const FUNDING_RESULTS = textesALaLecture({
+  approved: 'libelle.bpm.project-funding.moyens-supplementaires-autorises-seule-la-validation',
+  refused: 'libelle.bpm.project-funding.depassement-refuse-la-demande-associee-est',
   released: (amountCents: number, task: string, paidCents: number) =>
-    `${cents(amountCents)} rendus à l’enveloppe : la part de « ${task} » est ramenée à ${cents(paidCents)}.`,
+    texteDuSite('libelle.bpm.project-funding.montant-rendus-a-lenveloppe-la-part', { montant: cents(amountCents), nombre: task, montantB: cents(paidCents) }),
   awaitingLife: (task: string, amountCents: number, overrunCents: number | null) =>
     `La part demandée pour « ${task} » (${cents(amountCents)}) dépasse l’enveloppe : ${overrunCents === null ? 'un dépassement attend' : `${cents(overrunCents)} de dépassement attendent`} l’accord du projet de vie, dans « Décisions attendues ».`,
   granted: (task: string, shareCents: number, overrunCents: number) =>
     `Part de « ${task} » portée à ${cents(shareCents)}${overrunCents ? `, dont ${cents(overrunCents)} autorisés en dépassement` : ''}.`,
-} as const;
+} as const);
 
 export interface OverrunReason {
   taskId?: string | null;
@@ -107,8 +108,8 @@ export class ProjectFunding {
         : x.request.status === 'awaiting-life'
           ? FUNDING_RESULTS.awaitingLife(title, r.amountCents, x.detail.budget?.pendingOverrun?.amountCents ?? null)
           : x.request.status === 'refused'
-            ? `Demande de « ${title} » refusée : sa part reste inchangée.`
-            : `Demande de « ${title} » annulée.`;
+            ? texteDuSite('libelle.bpm.project-funding.demande-de-titre-refusee-sa-part', { titre: title })
+            : texteDuSite('libelle.bpm.project-funding.demande-de-titre-annulee', { titre: title });
     return { ...x, message };
   }
 

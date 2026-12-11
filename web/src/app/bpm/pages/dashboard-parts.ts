@@ -1,4 +1,5 @@
 import { BpmAmount } from '../ui/amount';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { Component, computed, input } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { ApiError } from '../../core/api.service';
@@ -154,13 +155,13 @@ export class BpmDashboardCap {
       // Écart signé au cap : positif = dépassement, négatif = manque.
       gap: value === null || t === null ? null : value - t,
     });
-    return [mk('stock', 'Stock enregistré', 'Par rapport au stock connu', this.stock(), false), mk('estimate', 'Estimation après période', 'Après la période (estimation)', this.estimate(), true)];
+    return [mk('stock', texteDuSite('libelle.bpm.dashboard-parts.stock-enregistre'), texteDuSite('libelle.bpm.dashboard-parts.par-rapport-au-stock-connu'), this.stock(), false), mk('estimate', texteDuSite('libelle.bpm.dashboard-parts.estimation-apres-periode-2'), texteDuSite('libelle.bpm.dashboard-parts.apres-la-periode-estimation'), this.estimate(), true)];
   });
 
   protected gapText(g: number | null) {
-    if (g === null) return 'Non calculable : valeur inconnue';
-    if (g === 0) return 'Cap atteint exactement';
-    return g > 0 ? `Dépassement de ${cents(g)}` : `Manque ${cents(-g)}`;
+    if (g === null) return texteDuSite('libelle.bpm.dashboard-parts.non-calculable-valeur-inconnue');
+    if (g === 0) return texteDuSite('libelle.bpm.dashboard-parts.cap-atteint-exactement');
+    return g > 0 ? texteDuSite('libelle.bpm.dashboard-parts.depassement-de-montant', { montant: cents(g) }) : `Manque ${cents(-g)}`;
   }
 
   protected summary = computed(() => {
@@ -281,11 +282,11 @@ export class BpmDashboardWealth {
   protected money = cents;
 
   protected headingNote = computed(() => {
-    if (this.closed()) return 'Chiffres enregistrés à la clôture';
+    if (this.closed()) return texteDuSite('libelle.bpm.dashboard-parts.chiffres-enregistres-a-la-cloture');
     const end = this.endDate();
-    if (!end) return 'Estimation après période';
+    if (!end) return texteDuSite('libelle.bpm.dashboard-parts.estimation-apres-periode-2');
     const d = dateEnClair(end.slice(0, 10), 'dateLongue');
-    return `Estimation au ${d}`;
+    return texteDuSite('libelle.bpm.dashboard-parts.estimation-au-nombre', { nombre: d });
   });
 
   /** Progression du stock enregistré vers l'objectif (même base que l'ancienne jauge). */

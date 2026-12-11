@@ -14,9 +14,9 @@ import { TextePipe } from '../../../core/textes';
 const STATUS_LABEL = listeDuSite<BilanStatus>('bilans.statut');
 /** Clés des textes (fork de Mon projet de vie), écrites à l’affichage. */
 const SOURCE_HINT: Record<BilanSource, string> = {
-  enregistré: 'libelle.mpv.cloturer.bilans.bilan-fige-a-la-cloture',
-  recalculé: 'libelle.mpv.cloturer.bilans.clos-avant-les-bilans-recalcule-avec',
-  provisoire: 'libelle.mpv.cloturer.bilans.bilan-provisoire-fige-a-la-cloture',
+  enregistré: 'libelle.bpm.bilans-page.bilan-fige-a-la-cloture',
+  recalculé: 'libelle.bpm.bilans-page.clos-avant-les-bilans-recalcule-avec',
+  provisoire: 'libelle.bpm.bilans-page.bilan-provisoire-fige-a-la-cloture',
 };
 /** Faits marquants qui ne se lisent pas déjà dans les chiffres du bilan (résultat, épargne, plafonds… y sont). */
 const NOTE_KINDS = new Set(['record', 'milestone']);
@@ -27,7 +27,7 @@ function allocationNote(b: Bilan) {
   if (!given.length) return [];
   const total = given.reduce((sum, p) => sum + (p.allocationCents ?? 0), 0);
   const names = given.slice(0, 3).map((p) => p.name).join(', ') + (given.length > 3 ? ' et ' + (given.length - 3) + ' autre(s)' : '');
-  return [{ kind: 'allocation', tone: 'neutral' as const, title: given.length > 1 ? texteDuSite('libelle.mpv.cloturer.bilans.nombre-enveloppes-attribuees', { nombre: given.length }) : texteDuSite('libelle.mpv.cloturer.bilans.enveloppe-attribuee'), text: `${cents(total)} réservés : ${names}.` }];
+  return [{ kind: 'allocation', tone: 'neutral' as const, title: given.length > 1 ? texteDuSite('libelle.bpm.bilans.nombre-enveloppes-attribuees', { nombre: given.length }) : texteDuSite('libelle.bpm.bilans.enveloppe-attribuee'), text: `${cents(total)} réservés : ${names}.` }];
 }
 
 const pct = (part: number | null | undefined, whole: number | null | undefined) =>
@@ -77,7 +77,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
                     <span class="bl-history-figures">
                       <span [attr.data-sign]="(s.resultCents ?? 0) < 0 ? 'negative' : 'positive'" [bpmAmount]="s.resultCents">{{ s.resultCents | signedCents }}</span>
                       @if (closures().get(s.period.key); as row) {
-                        @if (row.meetsTarget !== null) { <small [attr.data-ok]="row.meetsTarget">{{ (row.meetsTarget ? 'libelle.mpv.cloturer.bilans.objectif-atteint' : 'libelle.mpv.cloturer.bilans.sous-objectif') | texte }}</small> }
+                        @if (row.meetsTarget !== null) { <small [attr.data-ok]="row.meetsTarget">{{ (row.meetsTarget ? 'libelle.bpm.life-volets.objectif-atteint' : 'libelle.mpv.cloturer.bilans.sous-objectif') | texte }}</small> }
                       }
                     </span>
                   </a>

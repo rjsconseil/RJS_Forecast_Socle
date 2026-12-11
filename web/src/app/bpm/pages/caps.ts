@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { cents, CentsPipe, percentText } from '../../core/format';
 import { MetricTile, MetricTilesComponent } from '../../shared/metric-tiles.component';
 import { FigureLabels } from '../../core/figure-labels';
@@ -44,8 +45,8 @@ export class BpmCapsPage {
 
   /** Deux groupes : avec plafond, puis sans plafond (chacun annonce son vide). */
   protected readonly groups = computed(() => [
-    { key: 'capped', title: 'Avec plafond', rows: this.capped(), empty: 'Aucun plafond fixé pour l’instant : choisissez un poste ci-dessous.' },
-    { key: 'free', title: 'Sans plafond', rows: this.uncapped(), empty: 'Tous vos postes de dépenses ont un plafond.' },
+    { key: 'capped', title: texteDuSite('libelle.bpm.caps.avec-plafond'), rows: this.capped(), empty: texteDuSite('libelle.bpm.caps.aucun-plafond-fixe-pour-linstant-choisissez') },
+    { key: 'free', title: texteDuSite('libelle.bpm.cap-dialog.sans-plafond-2'), rows: this.uncapped(), empty: texteDuSite('libelle.bpm.caps.tous-vos-postes-de-depenses-ont') },
   ]);
 
   protected readonly tiles = computed<MetricTile[]>(() => {
@@ -58,14 +59,14 @@ export class BpmCapsPage {
     const capCents = euros(fig('bpm.plafondsTotal'), capped.reduce((t, c) => t + (c.capCents ?? 0), 0));
     const engagedCents = euros(fig('bpm.plafondsEngage'), capped.reduce((t, c) => t + c.engagedCents, 0));
     return [
-      { id: 'capped', label: 'Postes avec plafond', value: `${capped.length} sur ${total}`, note: total - capped.length ? `${total - capped.length} poste(s) sans plafond` : 'Tous vos postes sont plafonnés' },
+      { id: 'capped', label: texteDuSite('libelle.bpm.caps.postes-avec-plafond'), value: `${capped.length} sur ${total}`, note: total - capped.length ? texteDuSite('libelle.bpm.caps.nombre-accord-nombre-poste-postes-sans', { nombre: total - capped.length }) : texteDuSite('libelle.bpm.caps.tous-vos-postes-sont-plafonnes') },
       {
-        id: 'over', label: 'Plafonds dépassés', value: over.length ? String(over.length) : 'Aucun', tone: over.length ? 'danger' : capped.length ? 'success' : null,
-        note: over.length ? over.map((c) => c.label).join(', ') : capped.length ? 'Tous les postes plafonnés restent dans leur limite' : 'Aucun plafond à surveiller',
+        id: 'over', label: texteDuSite('libelle.bpm.caps.plafonds-depasses'), value: over.length ? String(over.length) : 'Aucun', tone: over.length ? 'danger' : capped.length ? 'success' : null,
+        note: over.length ? over.map((c) => c.label).join(', ') : capped.length ? texteDuSite('libelle.bpm.caps.tous-les-postes-plafonnes-restent-dans') : texteDuSite('libelle.bpm.caps.aucun-plafond-a-surveiller'),
       },
       {
         id: 'total', label: this.labels.of('bpm.plafondsTotal'), value: capped.length ? cents(capCents) : '—', amountCents: capped.length ? capCents : null,
-        note: capped.length ? `${this.labels.of('bpm.plafondsEngage')} : ${cents(engagedCents)}` : 'Fixez un premier plafond',
+        note: capped.length ? `${this.labels.of('bpm.plafondsEngage')} : ${cents(engagedCents)}` : texteDuSite('libelle.bpm.caps.fixez-un-premier-plafond'),
       },
     ];
   });
@@ -75,12 +76,12 @@ export class BpmCapsPage {
     const over = this.over();
     if (over.length) {
       const list = over.map((c) => `${c.label} (+${cents(-(c.marginCents ?? 0))})`).join(', ');
-      return { title: `${over.length} plafond(s) dépassé(s)`, detail: `${list}. Ouvrez le poste pour revoir ses dépenses, ou ajustez son plafond.`, tone: 'danger' };
+      return { title: texteDuSite('libelle.bpm.caps.nombre-accord-nombre-plafond-plafonds-accord', { nombre: over.length }), detail: texteDuSite('libelle.bpm.caps.nombre-ouvrez-le-poste-pour-revoir', { nombre: list }), tone: 'danger' };
     }
-    if (!this.capped().length) return { title: 'Aucun plafond fixé', detail: 'Commencez par les postes où vous dépensez le plus : ils sont en tête des postes sans plafond.', tone: 'info' };
+    if (!this.capped().length) return { title: texteDuSite('libelle.bpm.caps.aucun-plafond-fixe'), detail: texteDuSite('libelle.bpm.caps.commencez-par-les-postes-ou-vous'), tone: 'info' };
     const near = this.near();
-    if (near.length) return { title: `${near.length} poste(s) proche(s) de leur plafond`, detail: `${near.map((c) => `${c.label} (reste ${cents(c.marginCents ?? 0)})`).join(', ')}.`, tone: 'info' };
-    return { title: 'Tous les postes plafonnés sont dans leur limite', detail: this.uncapped().length ? `${this.uncapped().length} poste(s) n’ont pas encore de plafond.` : 'Chaque poste de dépenses a son plafond.', tone: 'success' };
+    if (near.length) return { title: texteDuSite('libelle.bpm.caps.nombre-accord-nombre-poste-postes-accord', { nombre: near.length }), detail: `${near.map((c) => `${c.label} (reste ${cents(c.marginCents ?? 0)})`).join(', ')}.`, tone: 'info' };
+    return { title: texteDuSite('libelle.bpm.caps.tous-les-postes-plafonnes-sont-dans'), detail: this.uncapped().length ? texteDuSite('libelle.bpm.caps.nombre-accord-nombre-poste-postes-nont', { nombre: this.uncapped().length }) : texteDuSite('libelle.bpm.caps.chaque-poste-de-depenses-a-son'), tone: 'success' };
   });
 
   protected readonly notice = signal<string | null>(null);
@@ -92,7 +93,7 @@ export class BpmCapsPage {
   protected readonly dialog = signal<{ ref: string | null; choose: boolean } | null>(null);
   /** Ordre du choix : les postes sans plafond d'abord, ceux où l'on dépense le plus en tête. */
   protected readonly chooserCenters = computed(() => [...this.uncapped(), ...this.capped()]);
-  protected readonly primaryLabel = computed(() => (this.uncapped().length ? 'Fixer un plafond' : 'Modifier un plafond'));
+  protected readonly primaryLabel = computed(() => (this.uncapped().length ? texteDuSite('libelle.bpm.cap-dialog.fixer-un-plafond') : texteDuSite('libelle.bpm.caps.modifier-un-plafond')));
 
   protected open(ref: string) {
     this.notice.set(null);
@@ -114,8 +115,8 @@ export class BpmCapsPage {
   protected readonly legend = computed(() => (this.d() ? capLevelLegend(this.d()!.levels) : []));
   protected stateText(c: CenterCapRow): string {
     switch (c.level) {
-      case 'over': return `Dépassé de ${cents(-(c.marginCents ?? 0))}`;
-      case 'none': return 'Sans plafond';
+      case 'over': return texteDuSite('libelle.bpm.caps.depasse-de', { montant: cents(-(c.marginCents ?? 0)) });
+      case 'none': return texteDuSite('libelle.bpm.cap-dialog.sans-plafond-2');
       default: return `Reste ${cents(c.marginCents ?? 0)}`;
     }
   }
@@ -127,7 +128,7 @@ export class BpmCapsPage {
     return c.usedPct === null ? '' : percentText(c.usedPct, 0) + ' du plafond';
   }
   protected spendText(c: CenterCapRow) {
-    if (!c.engagedCents) return 'Aucune dépense sur le cycle';
+    if (!c.engagedCents) return texteDuSite('libelle.bpm.caps.aucune-depense-sur-le-cycle');
     return c.toPayCents ? `Payé ${cents(c.paidCents)} · à payer ${cents(c.toPayCents)}` : `Payé ${cents(c.paidCents)}`;
   }
   /** Adresse du détail d'un poste (`std:` retiré pour les postes standards). */

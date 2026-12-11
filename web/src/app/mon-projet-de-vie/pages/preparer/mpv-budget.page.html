@@ -1,13 +1,13 @@
 <div class="page page-wide bpm-projects bpm-project-page bpm-management bpm-life-management">
   <rjs-page-banner
-    [title]="'libelle.mpv.preparer.budget' | texte"
+    [title]="'libelle.bpm.closing-boxes.budget-recurrent' | texte"
     [lead]="'libelle.mpv.preparer.budget.aide' | texte"
     [context]="data()?.context"
     [periodNav]="true"
     [focus]="pageFocus()"
     [scope]="pageScope()"
     [result]="pageResult()"
-    [toolsLabel]="'libelle.mpv.preparer.budget' | texte"
+    [toolsLabel]="'libelle.bpm.closing-boxes.budget-recurrent' | texte"
   >
     <button primary class="btn btn-primary" type="button" [disabled]="!data() || mutationBlocked() || !budgetType()?.ready() || budgetType()?.saving()" (click)="runPriority()">{{ priorityLabel() }}</button>
     <ng-container actions>

@@ -58,18 +58,18 @@ export class MpvPostesPage implements OnInit {
 
   protected readonly result = computed<PageResult | null>(() => {
     const error = this.ccError();
-    if (error) return { message: error.message + texteDuSite('libelle.mpv.preparer.postes.votre-saisie-est-conservee'), tone: 'danger' };
+    if (error) return { message: error.message + texteDuSite('libelle.bpm.settings.votre-saisie-est-conservee'), tone: 'danger' };
     if (this.ccSaving()) return { message: texteDuSite('libelle.site.workspace-parts.enregistrement-en-cours'), tone: 'info' };
     return null;
   });
   protected readonly focus = computed<BpmPageFocus | null>(() => {
     if (!this.loaded()) return null;
     const error = this.ccError();
-    if (error) return { title: texteDuSite('libelle.mpv.cloturer.reglages.attention'), detail: error.message + texteDuSite('libelle.mpv.preparer.postes.votre-saisie-est-conservee'), tone: 'warning' };
-    if (this.pendingLabel()) return { title: '1 réglage(s) à enregistrer', detail: texteDuSite('libelle.mpv.preparer.postes.les-commandes-ci-dessus-enregistrent-chaque'), tone: 'warning' };
+    if (error) return { title: texteDuSite('libelle.bpm.settings.un-reglage-demande-votre-attention'), detail: error.message + texteDuSite('libelle.bpm.settings.votre-saisie-est-conservee'), tone: 'warning' };
+    if (this.pendingLabel()) return { title: '1 réglage(s) à enregistrer', detail: texteDuSite('libelle.bpm.settings.les-commandes-ci-dessus-enregistrent-chaque'), tone: 'warning' };
     return {
-      title: texteDuSite('libelle.mpv.preparer.postes.nombre-poste-postes-accord', { nombre: this.personalCenters().length }),
-      detail: texteDuSite('libelle.mpv.preparer.postes.ajoutez-un-poste-de-charge-ou'), tone: 'info',
+      title: texteDuSite('libelle.bpm.settings.nombre-accord-nombre-poste-postes-accord', { nombre: this.personalCenters().length }),
+      detail: texteDuSite('libelle.bpm.settings.ajoutez-un-poste-de-charge-ou'), tone: 'info',
     };
   });
 
@@ -97,7 +97,7 @@ export class MpvPostesPage implements OnInit {
   async addCenter() {
     if (this.ccSaving()) return;
     const label = this.pendingLabel();
-    if (!label) return this.invalid(texteDuSite('libelle.mpv.preparer.postes.indiquez-le-nom-du-centre'));
+    if (!label) return this.invalid(texteDuSite('libelle.bpm.settings.indiquez-le-nom-du-centre'));
     this.ccSaving.set(true);
     this.ccError.set(null);
     try {

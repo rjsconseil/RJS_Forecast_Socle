@@ -30,10 +30,10 @@ export const ETAPE_PROJETS: MpvEtape = {
     },
   ],
   ecrans: [
-    { slug: 'projets/:id/budget', parent: 'projets', label: 'libelle.mpv.projets.budget-du-projet', aide: 'libelle.mpv.projets.budget-du-projet.aide', source: 'app/gestion-projet/:id/budget', ecran: fiche },
+    { slug: 'projets/:id/budget', parent: 'projets', label: 'libelle.bpm.bpm.screens.budget-du-projet', aide: 'libelle.mpv.projets.budget-du-projet.aide', source: 'app/gestion-projet/:id/budget', ecran: fiche },
     { slug: 'projets/:id/taches', parent: 'projets', label: 'libelle.bpm.project.taches-du-projet', aide: 'libelle.mpv.projets.taches-du-projet.aide', source: 'app/gestion-projet/:id/taches', ecran: fiche },
   ],
   fiches: [
-    { slug: 'projets/:id', parent: 'projets', label: 'libelle.mpv.projets.fiche-du-projet', aide: 'libelle.mpv.projets.fiche-du-projet.aide', source: 'app/gestion-projet/:id', ecran: fiche },
+    { slug: 'projets/:id', parent: 'projets', label: 'libelle.bpm.bpm.screens.fiche-du-projet', aide: 'libelle.mpv.projets.fiche-du-projet.aide', source: 'app/gestion-projet/:id', ecran: fiche },
   ],
 };

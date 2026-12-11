@@ -1,4 +1,5 @@
 import { BpmAmount } from './amount';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { BpmRouterLink } from './bpm-router-link';
@@ -351,9 +352,9 @@ export class BpmLineDetail {
     const out: string[] = [];
     if (!d || v.line.direction !== 'charge') return out;
     const p = v.project;
-    if (p && !p.funded && !p.taskFundingRequired) out.push(`« ${p.name} » n’a pas encore d’enveloppe : ce règlement restera dans l’historique du projet, hors budget de vie.`);
+    if (p && !p.funded && !p.taskFundingRequired) out.push(texteDuSite('libelle.bpm.line-detail.libelle-na-pas-encore-denveloppe-ce', { libelle: p.name }));
     else if (p?.allocationDate && (this.accountingDate() || d) < p.allocationDate)
-      out.push(`Date d’imputation antérieure à l’attribution de l’enveloppe (${this.date(p.allocationDate)}). Ce règlement restera dans l’historique du projet, hors enveloppe et hors budget de vie.`);
+      out.push(texteDuSite('libelle.bpm.line-detail.date-dimputation-anterieure-a-lattribution-de', { date: this.date(p.allocationDate) }));
     return [...out, ...settleDateWarnings(v.line, d)];
   }
 
@@ -362,11 +363,11 @@ export class BpmLineDetail {
   protected date = shortDate;
   protected inclusionText(v: LineDetail): string {
     switch (v.project?.inclusion) {
-      case 'included': return 'Ce flux est comptabilisé une seule fois, à sa date de validation et selon sa source d’imputation.';
-      case 'before-allocation': return 'Ce règlement précède l’attribution : il reste dans l’historique du projet, hors enveloppe et hors Dépensé du projet de vie.';
-      case 'unfunded': return v.project?.taskFundingRequired ? 'Attribuez une enveloppe à ce projet avant de régler ses dépenses. Vous pouvez préparer les échéances et les demandes des tâches dès maintenant.' : 'Ce projet n’a pas d’enveloppe. Ses règlements restent dans son historique ; attribuer une enveloppe ne reprend pas les paiements antérieurs.';
-      case 'income': return v.line.settled ? 'Ce gain est pris en compte à sa date d’imputation dans le cycle ou le patrimoine.' : 'Vous pouvez encaisser ce gain même si le projet attend son enveloppe. Choisissez son imputation à la validation.';
-      case 'pending': return 'Cette dépense est prévue dans le projet. Elle sera imputée au cycle ou au patrimoine lors de sa validation. L’enveloppe et les parts des tâches ne créent aucune dépense.';
+      case 'included': return texteDuSite('libelle.bpm.line-detail.ce-flux-est-comptabilise-une-seule');
+      case 'before-allocation': return texteDuSite('libelle.bpm.line-detail.ce-reglement-precede-lattribution-il-reste');
+      case 'unfunded': return v.project?.taskFundingRequired ? texteDuSite('libelle.bpm.line-detail.attribuez-une-enveloppe-a-ce-projet') : 'Ce projet n’a pas d’enveloppe. Ses règlements restent dans son historique ; attribuer une enveloppe ne reprend pas les paiements antérieurs.';
+      case 'income': return v.line.settled ? texteDuSite('libelle.bpm.line-detail.ce-gain-est-pris-en-compte') : texteDuSite('libelle.bpm.line-detail.vous-pouvez-encaisser-ce-gain-meme');
+      case 'pending': return texteDuSite('libelle.bpm.line-detail.cette-depense-est-prevue-dans-le');
       default: return '';
     }
   }
@@ -436,21 +437,21 @@ export class BpmLineDetail {
 
   async skipOccurrence(v: LineDetail) {
     await this.correct(async () => {
-      await this.bpm.skipOccurrence(v.ids.recurrenceId!, { requestKey: this.skipKey, occurrenceDate: v.line.occurrenceDate ?? v.line.plannedDate, reason: 'Écartée depuis le détail de l’échéance' });
+      await this.bpm.skipOccurrence(v.ids.recurrenceId!, { requestKey: this.skipKey, occurrenceDate: v.line.occurrenceDate ?? v.line.plannedDate, reason: texteDuSite('libelle.bpm.line-detail.ecartee-depuis-le-detail-de-lecheance') });
       this.skipKey = newRequestKey('skip');
       this.closed.emit();
     });
   }
   async deleteDefinition(v: LineDetail) {
     await this.correct(async () => {
-      await this.bpm.cancelRecurrence(v.definition!.id, v.definition!.revision, 'Supprimée depuis le détail de l’échéance');
+      await this.bpm.cancelRecurrence(v.definition!.id, v.definition!.revision, texteDuSite('libelle.bpm.line-detail.supprimee-depuis-le-detail-de-lecheance'));
       this.closed.emit();
     });
   }
   async restoreOccurrence(v: LineDetail, s: NonNullable<LineDetail['skipped']>[number]) {
     await this.correct(async () => {
       await this.bpm.restoreOccurrence(v.ids.recurrenceId!, { occurrenceDate: s.occurrenceDate, expectedRevision: s.revision });
-      this.message.set(`Échéance du ${this.date(s.occurrenceDate)} rétablie : elle est de nouveau attendue.`);
+      this.message.set(texteDuSite('libelle.bpm.line-detail.echeance-du-date-retablie-elle-est', { date: this.date(s.occurrenceDate) }));
     });
   }
   private async correct(action: () => Promise<void>) {
@@ -471,7 +472,7 @@ export class BpmLineDetail {
     this.busy.set(true);
     this.actionError.set(null);
     try {
-      await this.bpm.cancelOperation(v.line.operationId!, v.line.revision ?? 0, 'Annulée depuis le détail de l’échéance');
+      await this.bpm.cancelOperation(v.line.operationId!, v.line.revision ?? 0, texteDuSite('libelle.bpm.line-detail.annulee-depuis-le-detail-de-lecheance'));
       this.refresh.bump();
       this.closed.emit();
     } catch (e) {
@@ -487,7 +488,7 @@ export class BpmLineDetail {
     this.actionError.set(null);
     try {
       await this.bpm.cancelRealization(v.line.operationId!, v.line.revision ?? 0);
-      this.message.set('Règlement annulé : l’échéance redevient attendue.');
+      this.message.set(texteDuSite('libelle.bpm.line-detail.reglement-annule-lecheance-redevient-attendue'));
       this.refresh.bump();
     } catch (e) {
       this.actionError.set(toApiError(e));

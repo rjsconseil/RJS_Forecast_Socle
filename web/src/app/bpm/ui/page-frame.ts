@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { BpmContextInfo } from '../data/bpm-models';
 import { HeroTone } from '../../shared/app-hero.component';
 import { BpmBackTarget } from './heading';
@@ -61,6 +62,6 @@ export class BpmPageFrame {
   readonly focus = input<BpmPageFocus | null>(null);
   readonly scope = input('');
   readonly result = input<BpmPageResult | null>(null);
-  readonly toolsLabel = input('Outils de la page');
+  readonly toolsLabel = input(texteDuSite('libelle.astra.reglages-cadre.outils-de-la-page'));
   readonly periodChange = output<string | null>();
 }

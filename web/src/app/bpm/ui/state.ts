@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '../../core/api.service';
 import { TextePipe } from '../../core/textes';
@@ -87,7 +88,7 @@ export class BpmState {
   readonly loading = input(false);
   readonly error = input<ApiError | null>(null);
   readonly empty = input(false);
-  readonly emptyText = input('Aucune donnée pour ce contexte.');
+  readonly emptyText = input(texteDuSite('libelle.bpm.state.aucune-donnee-pour-ce-contexte'));
   readonly lines = input(3);
   readonly retry = output<void>();
   protected rows = () => Array.from({ length: this.lines() }, (_, i) => i);

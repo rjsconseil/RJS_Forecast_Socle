@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { heure, SignedCentsPipe } from '../../core/format';
 import { ClosingCheck, ClosingCheckTarget } from '../data/bpm-closing.models';
 import { BpmRouterLink } from '../ui/bpm-router-link';
@@ -184,8 +185,8 @@ export class BpmClosingResolution {
 
   protected readonly problems = computed(() => this.checks().filter((c) => c.state !== 'ok'));
   protected readonly fine = computed(() => this.checks().filter((c) => c.state === 'ok'));
-  protected readonly levelLabel: Record<string, string> = { blocking: 'Bloquant pour la clôture', warning: 'À voir, gardé dans la clôture', info: 'Pour information' };
-  protected readonly stateLabel: Record<string, string> = { ok: 'bon', warn: 'à voir', fail: 'bloque la clôture', later: 'après le dernier jour' };
+  protected readonly levelLabel: Record<string, string> = { blocking: texteDuSite('libelle.bpm.closing-resolution.bloquant-pour-la-cloture'), warning: texteDuSite('libelle.bpm.closing-resolution.a-voir-garde-dans-la-cloture'), info: texteDuSite('libelle.bpm.closing-resolution.pour-information') };
+  protected readonly stateLabel: Record<string, string> = { ok: 'bon', warn: 'à voir', fail: texteDuSite('libelle.bpm.closing-resolution.bloque-la-cloture'), later: texteDuSite('libelle.bpm.closing-resolution.apres-le-dernier-jour') };
   protected readonly tone = checkTone;
 
   protected plural(n: number, one: string, many = `${one}s`) { return `${n} ${n > 1 ? many : one}`; }
@@ -202,16 +203,16 @@ export class BpmClosingResolution {
     if (!was || !time) return null;
     const count = c.items.length + (c.more ?? 0);
     const done = c.resolution?.progress?.done ?? null;
-    if (count < was.count) return `${this.plural(was.count - count, 'élément résolu', 'éléments résolus')} depuis votre passage de ${time} : il en reste ${count}.`;
+    if (count < was.count) return texteDuSite('libelle.bpm.closing-resolution.elements-resolus-depuis-votre-passage', { nombre: was.count - count, heure: time, reste: count });
     const total = c.resolution?.progress?.total ?? null;
-    if (done !== null && was.done !== null && done > was.done) return `Avancée depuis votre passage de ${time} : ${done - was.done} de plus${total !== null && total > done ? `, encore ${total - done} avant que ce contrôle soit bon` : ''}.`;
-    if (count > was.count) return `${this.plural(count - was.count, 'élément nouveau', 'éléments nouveaux')} depuis votre passage de ${time}.`;
+    if (done !== null && was.done !== null && done > was.done) return total !== null && total > done ? texteDuSite('libelle.bpm.closing-resolution.avancee-depuis-votre-passage-encore', { heure: time, nombre: done - was.done, reste: total - done }) : texteDuSite('libelle.bpm.closing-resolution.avancee-depuis-votre-passage', { heure: time, nombre: done - was.done });
+    if (count > was.count) return texteDuSite('libelle.bpm.closing-resolution.elements-nouveaux-depuis-votre-passage', { nombre: count - was.count, heure: time });
     return null;
   }
   protected resolvedSince(c: ClosingCheck): string | null {
     const was = this.baseline()?.checks[c.key];
     const time = this.since();
-    return was && time && was.state !== 'ok' ? `Résolu depuis votre passage de ${time}` : null;
+    return was && time && was.state !== 'ok' ? texteDuSite('libelle.bpm.closing-resolution.resolu-depuis-votre-passage-de-nombre', { nombre: time }) : null;
   }
   protected sectionOf(t: ClosingCheckTarget | null | undefined) { return t?.kind === 'section' ? t.id : ''; }
   /** Où agir sur le site pour une étape ou un élément. */

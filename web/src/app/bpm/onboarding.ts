@@ -1,4 +1,5 @@
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
+import { texteDuSite, textesALaLecture } from '../core/rjsf-texte/textes';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -13,14 +14,14 @@ import { TextePipe } from '../core/textes';
 type Field = 'email' | 'password' | 'label' | 'userType' | 'openingStock' | 'openingDate' | 'objective' | 'anchorDay' | 'cycleStartDate';
 
 /** Ce qui naît en une seule écriture avec le user : son projet de vie et tout ce qui le relie. */
-export const LIFE_PROJECT_CHAIN: { title: string; detail: string }[] = [
-  { title: 'Utilisateur', detail: 'Votre profil et son type' },
-  { title: 'Projet noyau « Projet de vie »', detail: 'La racine de tous vos projets' },
-  { title: 'Budget « Projet de vie »', detail: 'Revenus et charges, période par période' },
-  { title: 'Patrimoine', detail: "Stock d'ouverture, résultats capitalisés, objectif" },
-  { title: 'Composition BPM', detail: 'Relie budget, patrimoine et projet' },
-  { title: 'Liaison de cycle', detail: 'Le cycle mensuel de vos périodes' },
-];
+export const LIFE_PROJECT_CHAIN: { title: string; detail: string }[] = textesALaLecture([
+  { title: 'Utilisateur', detail: 'libelle.bpm.onboarding.votre-profil-et-son-type' },
+  { title: 'libelle.bpm.onboarding.projet-noyau-projet-de-vie', detail: 'libelle.bpm.onboarding.la-racine-de-tous-vos-projets' },
+  { title: 'libelle.bpm.onboarding.budget-projet-de-vie', detail: 'libelle.bpm.onboarding.revenus-et-charges-periode-par-periode' },
+  { title: 'Patrimoine', detail: 'libelle.bpm.onboarding.stock-ouverture-resultats-capitalises-objectif' },
+  { title: 'libelle.bpm.onboarding.composition-bpm', detail: 'libelle.bpm.onboarding.relie-budget-patrimoine-et-projet' },
+  { title: 'libelle.bpm.onboarding.liaison-de-cycle', detail: 'libelle.bpm.onboarding.le-cycle-mensuel-de-vos-periodes' },
+]);
 
 function todayIso(): string {
   const d = new Date();
@@ -98,7 +99,7 @@ export class BpmOnboarding implements OnInit {
   protected heroChips = computed<HeroChip[]>(() => [
     { label: 'Utilisateurs', value: this.usersReady() ? String(this.users().length) : '…' },
     { label: "Types d'utilisateur", value: String(this.types().length) },
-    { label: 'Connecté ici', value: this.users().find((user) => user.id === this.ctx.userId())?.label ?? 'Aucun' },
+    { label: texteDuSite('libelle.bpm.onboarding.connecte-ici'), value: this.users().find((user) => user.id === this.ctx.userId())?.label ?? 'Aucun' },
   ]);
 
   protected form = new FormGroup({
@@ -124,7 +125,7 @@ export class BpmOnboarding implements OnInit {
     const stockText =
       stock === 'invalid' ? 'Montant à corriger' : stock === null ? 'À renseigner (obligatoire)' : `${euros(stock)} au ${shortDate(v.openingDate || todayIso())}`;
     const objectiveText = objective === 'invalid' ? 'Montant à corriger' : objective === null ? 'Aucun' : euros(objective);
-    const cycleText = day ? `Mensuel, à partir du ${day} de chaque mois` : 'À configurer plus tard';
+    const cycleText = day ? texteDuSite('libelle.bpm.onboarding.mensuel-a-partir-du-nombre-de', { nombre: day }) : texteDuSite('libelle.bpm.onboarding.a-configurer-plus-tard');
     return { stock: stock === 'invalid' ? null : stock, stockText, objectiveText, cycleText };
   });
 
@@ -210,29 +211,29 @@ export class BpmOnboarding implements OnInit {
     const errors: Partial<Record<Field, string>> = {};
     const email = v.email.trim();
     if (this.accountNeeded()) {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Une adresse e-mail valide, pour se connecter.';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = texteDuSite('libelle.bpm.onboarding.une-adresse-e-mail-valide-pour');
       if (v.password.length < 10) errors.password = 'Au moins 10 caractères.';
     }
     const label = v.label.trim();
-    if (!label) errors.label = 'Donnez un libellé à l’utilisateur.';
-    if (!v.userType) errors.userType = "Choisissez un type d'utilisateur.";
+    if (!label) errors.label = texteDuSite('libelle.bpm.onboarding.donnez-un-libelle-a-lutilisateur');
+    if (!v.userType) errors.userType = texteDuSite('libelle.bpm.onboarding.choisissez-un-type-utilisateur');
     const stock = parseAmount(v.openingStock);
-    if (stock === 'invalid') errors.openingStock = 'Montant invalide (ex. : 1 250,50 ou -300).';
-    else if (stock === null) errors.openingStock = 'Le point de départ est obligatoire : 0 si l’on part de rien, négatif en cas de dettes.';
+    if (stock === 'invalid') errors.openingStock = texteDuSite('libelle.bpm.onboarding.montant-invalide-ex-1-250-50');
+    else if (stock === null) errors.openingStock = texteDuSite('libelle.bpm.onboarding.le-point-de-depart-est-obligatoire');
     const objective = parseAmount(v.objective);
-    if (objective === 'invalid') errors.objective = 'Montant invalide (ex. : 20 000).';
-    else if (objective !== null && objective < 0) errors.objective = "L'objectif ne peut pas être négatif.";
+    if (objective === 'invalid') errors.objective = texteDuSite('libelle.bpm.onboarding.montant-invalide-ex-20-000');
+    else if (objective !== null && objective < 0) errors.objective = texteDuSite('libelle.bpm.onboarding.objectif-ne-peut-pas-etre-negatif');
     const dayRaw = String(v.anchorDay ?? '').trim();
     let anchorDay: number | null = null;
     if (dayRaw) {
       const n = Number(dayRaw);
-      if (!Number.isInteger(n) || n < 1 || n > 28) errors.anchorDay = 'Un jour entre 1 et 28.';
+      if (!Number.isInteger(n) || n < 1 || n > 28) errors.anchorDay = texteDuSite('libelle.bpm.onboarding.un-jour-entre-1-et-28');
       else anchorDay = n;
     }
     this.fieldErrors.set(errors);
     this.error.set(null);
     if (Object.keys(errors).length) {
-      this.error.set('Quelques champs sont à corriger.');
+      this.error.set(texteDuSite('libelle.bpm.onboarding.quelques-champs-sont-a-corriger'));
       return;
     }
 
@@ -268,8 +269,8 @@ export class BpmOnboarding implements OnInit {
       await this.router.navigate([this.startLife() ? '/projet-de-vie' : '/app'], {
         state: {
           journeyNotice: cycleReady
-            ? `Utilisateur « ${label} » créé avec son projet de vie.`
-            : `Utilisateur « ${label} » créé avec son projet de vie. Réglez son cycle et son budget dans la gestion du projet de vie.`,
+            ? texteDuSite('libelle.bpm.onboarding.utilisateur-libelle-cree-avec-son-projet', { libelle: label })
+            : texteDuSite('libelle.bpm.onboarding.utilisateur-libelle-cree-avec-son-projet-2', { libelle: label }),
         },
       });
     } catch (err) {

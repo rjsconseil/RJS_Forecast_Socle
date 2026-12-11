@@ -210,7 +210,7 @@ export class MpvPostePage {
   /** Titre source « Le poste {name} » ; une source d'entrées garde son nom de source. */
   protected title = computed(() => {
     const c = this.read.data()?.center;
-    if (!c) return texteDuSite('libelle.mpv.preparer.poste.detail-du-poste');
+    if (!c) return texteDuSite('libelle.bpm.bpm.screens.detail-du-poste');
     return c.direction === 'income' ? `La source ${c.label}` : `Le poste ${c.label}`;
   });
   protected settled = computed(() => [...(this.read.data()?.settledLines ?? [])].sort((a, b) => (a.realizedDate ?? '').localeCompare(b.realizedDate ?? '') || a.label.localeCompare(b.label)));
@@ -219,8 +219,8 @@ export class MpvPostePage {
   /** Phrase du bandeau (source `lead-poste`) : le réglé et le nombre de montants réels. */
   protected lead = computed(() => {
     const c = this.read.data()?.center;
-    if (!c) return texteDuSite('libelle.mpv.preparer.poste.lecture-du-releve');
-    return texteDuSite(this.isIncome() ? 'libelle.mpv.preparer.poste.montant-recus-sur-la-periode' : 'libelle.mpv.preparer.poste.montant-payes-sur-la-periode', { montant: cents(c.paidCents), nombre: this.settled().length });
+    if (!c) return texteDuSite('libelle.bpm.center.lecture-du-releve');
+    return texteDuSite(this.isIncome() ? 'libelle.bpm.center.recus-sur-la-periode' : 'libelle.bpm.center.payes-sur-la-periode', { montant: cents(c.paidCents), nombre: this.settled().length });
   });
   /** Budget d'une ligne : celui du projet de vie, ou le nom du budget. */
   protected budgetOf(l: RegisterLine) {
@@ -234,9 +234,9 @@ export class MpvPostePage {
   protected pageFocus = computed<BpmPageFocus | null>(() => {
     const d = this.read.data();
     if (!d) return null;
-    if (d.cap?.over) return { title: texteDuSite('libelle.mpv.preparer.poste.plafond-depasse-de-montant', { montant: cents(-(d.cap.marginCents ?? 0)) }), detail: texteDuSite('libelle.mpv.preparer.poste.relisez-les-echeances-de-ce-poste'), tone: 'danger' };
+    if (d.cap?.over) return { title: texteDuSite('libelle.bpm.center.plafond-depasse-de', { montant: cents(-(d.cap.marginCents ?? 0)) }), detail: texteDuSite('libelle.bpm.center.relisez-les-echeances-de-ce-poste'), tone: 'danger' };
     const line = this.nextLine();
-    return { title: line ? texteDuSite('libelle.mpv.preparer.poste.nombre-echeance-echeances-a', { nombre: this.open().length }) : texteDuSite('libelle.mpv.preparer.poste.aucune-echeance-ouverte-sur-ce-poste'), detail: line ? `${line.label} · ${cents(line.plannedCents)} · ${line.statusLabel}.` : texteDuSite('libelle.mpv.preparer.poste.ajoutez-un-flux-dans-ce-poste'), tone: line?.status === 'late' ? 'danger' : line?.status === 'due' ? 'warning' : 'info' };
+    return { title: line ? texteDuSite('libelle.bpm.center.nombre-accord-nombre-echeance-echeances-a', { nombre: this.open().length }) : texteDuSite('libelle.bpm.center.aucune-echeance-ouverte-sur-ce-poste'), detail: line ? `${line.label} · ${cents(line.plannedCents)} · ${line.statusLabel}.` : texteDuSite('libelle.bpm.center.ajoutez-un-flux-dans-ce-poste'), tone: line?.status === 'late' ? 'danger' : line?.status === 'due' ? 'warning' : 'info' };
   });
   protected reviewNext() {
     const line = this.nextLine();
@@ -247,7 +247,7 @@ export class MpvPostePage {
     const slug = ORIGINES[this.ctx.q('from')()] ?? 'plafonds';
     return { label: texteDuSite(mpvLibelle(slug)), link: mpvUrl(slug) };
   });
-  protected shareTitle = computed(() => (this.read.data()?.basis.kind === 'received' ? texteDuSite('libelle.mpv.preparer.poste.part-des-entrees') : texteDuSite('libelle.mpv.preparer.poste.part-des-depenses')));
+  protected shareTitle = computed(() => (this.read.data()?.basis.kind === 'received' ? texteDuSite('libelle.bpm.center.part-des-entrees') : texteDuSite('libelle.bpm.center.part-des-depenses')));
   protected capRows = computed<CapRow[]>(() => {
     const c = this.read.data()?.center;
     return c ? [{ key: c.ref, label: c.label, paidCents: c.paidCents, remainingCents: c.remainingCents, capCents: c.capCents }] : [];
@@ -270,36 +270,36 @@ export class MpvPostePage {
     const c = d.center;
     const income = this.isIncome();
     const tiles: MetricTile[] = [
-      { id: 'total', label: income ? 'Reçu' : 'Payé', value: cents(c.paidCents), amountCents: c.paidCents, symbol: income ? 'income' : 'expense', tone: income ? 'success' : 'danger', emphasis: true, note: texteDuSite('libelle.mpv.preparer.poste.selon-la-date-reelle-de-reglement') },
-      { id: 'planned', label: income ? texteDuSite('libelle.mpv.preparer.poste.encore-attendu-2') : texteDuSite('libelle.mpv.preparer.poste.encore-prevu-2'), value: cents(c.remainingCents), amountCents: c.remainingCents, symbol: income ? 'income' : 'expense', note: texteDuSite('libelle.mpv.preparer.poste.echeances-de-la-periode-non-reglees') },
-      { id: 'count', label: income ? 'Réceptions' : 'Paiements', value: String(this.settled().length), note: texteDuSite('libelle.mpv.preparer.poste.reglements-dont-la-date-reelle-appartient') },
+      { id: 'total', label: income ? 'Reçu' : 'Payé', value: cents(c.paidCents), amountCents: c.paidCents, symbol: income ? 'income' : 'expense', tone: income ? 'success' : 'danger', emphasis: true, note: texteDuSite('libelle.bpm.center.selon-la-date-reelle-de-reglement') },
+      { id: 'planned', label: income ? texteDuSite('libelle.bpm.center.encore-attendu') : texteDuSite('libelle.bpm.center.encore-prevu'), value: cents(c.remainingCents), amountCents: c.remainingCents, symbol: income ? 'income' : 'expense', note: texteDuSite('libelle.bpm.center.echeances-de-la-periode-non-reglees') },
+      { id: 'count', label: income ? 'Réceptions' : 'Paiements', value: String(this.settled().length), note: texteDuSite('libelle.bpm.center.reglements-dont-la-date-reelle-appartient') },
     ];
-    const basisText = income ? texteDuSite('libelle.mpv.preparer.poste.part-des-entrees-recues') : d.basis.kind === 'received' ? texteDuSite('libelle.mpv.preparer.poste.sur-100-recus-dans-la-periode') : texteDuSite('libelle.mpv.preparer.poste.sur-100-depenses-dans-la-periode');
+    const basisText = income ? texteDuSite('libelle.bpm.center.part-des-entrees-recues') : d.basis.kind === 'received' ? texteDuSite('libelle.bpm.center.sur-100-recus-dans-la-periode') : texteDuSite('libelle.bpm.center.sur-100-depenses-dans-la-periode');
     tiles.push({
       id: 'share',
-      label: income ? texteDuSite('libelle.mpv.preparer.poste.part-des-entrees') : this.shareTitle(),
+      label: income ? texteDuSite('libelle.bpm.center.part-des-entrees') : this.shareTitle(),
       value: c.sharePct === null ? texteDuSite('libelle.bpm.act-guidance.non-calculable') : percentText(c.sharePct),
       note:
         c.sharePct === null
-          ? texteDuSite('libelle.mpv.preparer.poste.base-nulle-aucune-part-nest-calculee')
+          ? texteDuSite('libelle.bpm.center.base-nulle-aucune-part-nest-calculee')
           : `${basisText} (base ${cents(d.basis.baseCents)}). Les entrées servent de base lorsqu'elles sont positives et couvrent les dépenses ; sinon les dépenses.`,
     });
     if (!income) {
       const margin = c.marginCents;
       tiles.push({
         id: 'limit',
-        label: texteDuSite('libelle.mpv.preparer.poste.plafond-du-poste'),
-        value: c.capCents === null ? texteDuSite('libelle.mpv.preparer.poste.aucun-plafond') : cents(c.capCents),
+        label: texteDuSite('libelle.bpm.center.plafond-du-poste'),
+        value: c.capCents === null ? texteDuSite('libelle.bpm.center.aucun-plafond') : cents(c.capCents),
         amountCents: c.capCents,
         tone: margin !== null && margin < 0 ? 'danger' : null,
         note:
           c.capCents === null
-            ? texteDuSite('libelle.mpv.preparer.poste.facultatif-fixer-un-plafond-dans-les')
+            ? texteDuSite('libelle.bpm.center.facultatif-fixer-un-plafond-dans-les')
             : margin === null
-              ? texteDuSite('libelle.mpv.preparer.poste.marge-non-calculable')
+              ? texteDuSite('libelle.bpm.center.marge-non-calculable')
               : margin < 0
-                ? texteDuSite('libelle.mpv.preparer.poste.depasse-de-montant-avec-le-prevu', { montant: cents(-margin) })
-                : texteDuSite('libelle.mpv.preparer.poste.reste-montant-avec-le-prevu-plafond', { montant: cents(margin) }),
+                ? texteDuSite('libelle.bpm.center.depasse-de-montant-avec-le-prevu', { montant: cents(-margin) })
+                : texteDuSite('libelle.bpm.center.reste-montant-avec-le-prevu-plafond', { montant: cents(margin) }),
       });
     }
     return tiles;

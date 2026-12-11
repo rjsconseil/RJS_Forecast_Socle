@@ -163,7 +163,7 @@ describe('lecture des dates des flux dans BPM', () => {
     expect(payments).not.toContain(historical.label);
     expect(payments).not.toContain(pending.label);
     expect(text()).toContain('240,00');
-    expect(text()).toContain('en 2 montant(s)');
+    expect(text()).toContain('en 2 montants');
     expect(text()).toContain(selection);
     expect(api['center']).toHaveBeenCalledWith('std:loisirs', '2026-11');
   });
