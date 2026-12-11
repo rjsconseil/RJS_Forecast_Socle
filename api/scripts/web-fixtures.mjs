@@ -4,7 +4,9 @@
 // normalisés pour que le fichier ne change que si un contrat change.
 //
 //   node api/scripts/web-fixtures.mjs     → web/src/app/bpm/testing/api-fixtures.json
-import { writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { champsRetires } from './contrat-additif.mjs';
 import { dirname } from 'node:path';
 import { at, camille, key, makeSocle, operation, SOCLE_SANS_APPLICATIONS } from '../test/helpers.mjs';
 
@@ -71,6 +73,15 @@ const json = JSON.stringify(fixtures, null, 1)
   })
   .replace(/\b(req|op|user|seed)-[0-9a-f-]{36}\b/g, '$1-recette')
   .replace(/"(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}:\d{2}\.\d{3}Z"/g, (_, day) => `"${realDays.has(day) ? RECETTE_DAY : day}T09:00:00.000Z"`);
+// L'API ne fait qu'ajouter : un champ présent dans les réponses enregistrées ne disparaît pas des nouvelles.
+const enregistre = new URL('../../web/src/app/bpm/testing/api-fixtures.json', import.meta.url).pathname;
+if (existsSync(enregistre)) {
+  const retires = champsRetires(JSON.parse(await readFile(enregistre, 'utf8')), JSON.parse(json));
+  if (retires.length) {
+    console.error(`✗ L'API ne fait qu'ajouter : ${retires.length} champ(s) retiré(s) ou renommé(s) des réponses :\n- ${retires.join('\n- ')}\n\nGarder le champ (il peut être déprécié), en ajouter un nouveau à côté.`);
+    process.exit(1);
+  }
+}
 await mkdir(dirname(target), { recursive: true });
 await writeFile(target, json + '\n');
 console.log(`Réponses de recette écrites : ${target} (${Object.keys(fixtures).length} lectures, ${ids.size} identifiants normalisés)`);

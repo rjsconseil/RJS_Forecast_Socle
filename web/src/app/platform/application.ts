@@ -95,6 +95,11 @@ export interface ApplicationDeclaration {
    * (`api/src/socle/rjsf-texte/contenus/<id>/`). Sans rôle : une application qui n'est pas une interface de BPM.
    */
   role?: 'standard' | 'specifique';
+  /**
+   * Origine d'une interface copiée d'une autre (règle du 11/12/2026) : l'interface et le commit dont ses écrans sont
+   * partis. On peut toujours comparer une interface à sa base (`git diff <commit> -- web/src/app/<interface>`).
+   */
+  origine?: { interface: string; commit: string };
   /** Nom de l'application dans la coquille (marque du menu latéral, pied de page) : clé du nom et clé de son aide. */
   marque?: { cle: string; aide: string };
   /** Point d'extension « choisir un profil » : écran affiché par le cadre quand aucun utilisateur n'est choisi dans la zone. */

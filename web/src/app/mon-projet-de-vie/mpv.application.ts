@@ -143,6 +143,7 @@ export const MPV_APPLICATION: ApplicationDeclaration = {
   builtOn: 'bpm',
   // Une interface spécifique : elle n'atteint le back office que par le contrat d'interface de l'interface standard.
   role: 'specifique',
+  origine: { interface: 'bpm-astra', commit: '497f8fc4d54b' },
   presentation: 'astra',
   marque: { cle: 'libelle.astra.astra-profile.mon-projet-de-vie', aide: 'libelle.mpv.marque.aide' },
   tones: ['astra-quotidien'],

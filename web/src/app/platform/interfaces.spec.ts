@@ -15,4 +15,12 @@ describe('Interface standard et interfaces spécifiques', () => {
   it('chaque interface spécifique a son fork de contenu, et seulement elles', () => {
     expect(Object.keys(FORKS_D_ORIGINE).sort()).toEqual(specifiques.map((a) => a.id).sort());
   });
+
+  it('chaque interface copiée note son origine : une interface du site et un commit', () => {
+    for (const a of specifiques) {
+      expect(a.origine, a.id).toBeTruthy();
+      expect(APPLICATIONS.some((b) => b.id === a.origine!.interface), a.id).toBe(true);
+      expect(a.origine!.commit, a.id).toMatch(/^[0-9a-f]{7,40}$/);
+    }
+  });
 });
