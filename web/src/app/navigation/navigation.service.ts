@@ -19,6 +19,11 @@ export interface NavigationCatalog {
   context(url: string): NavigationContext;
   /** Navigation system v2 : la navigation de chaque module applicatif, contrôlée par le moteur. */
   applications?: () => AppNavigation[];
+  /**
+   * La navigation d'UNE interface (module applicatif), pour un public connecté ou visiteur. Chaque interface, standard
+   * ou spécifique, la demande ici : la coquille ne lit jamais le plan elle-même pour son menu.
+   */
+  navigationOf?: (id: string, connected: boolean) => AppNavigation | null;
 }
 export const NAVIGATION_CATALOG = new InjectionToken<NavigationCatalog>('Navigation catalog', {
   providedIn: 'root',
@@ -52,6 +57,10 @@ export class NavigationSystem {
   private revision = 0;
   private readonly endpoint = '/api/navigation/settings';
   constructor() { void this.reload(); }
+  /** La navigation de l'interface `id` (sections, pages, sous-pages), telle que le moteur la sert ; null si inconnue. */
+  navigationOf(id: string, connected = true): AppNavigation | null {
+    return this.catalog.navigationOf?.(id, connected) ?? null;
+  }
   async reload() {
     try {
       const result = await firstValueFrom(this.http.get<Parameter>(this.endpoint));
