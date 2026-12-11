@@ -10,6 +10,15 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Patrimoine et Objectif et projection (copies posées par la fondation) : tests ajoutés (liens du parcours, composition, versements des cycles par ID, essai puis enregistrement séparé de l'épargne visée et du patrimoine visé).
 - Rien de partagé n'est modifié : `bpm/`, `astra/`, la coquille et les autres étapes restent tels quels.
 
+## Grand noyau (socle) : Mon projet de vie, étape 4 « Clôturer le cycle » — 11 décembre 2026
+
+- Les trois pages de l'étape ont leur écran propre dans `web/src/app/mon-projet-de-vie/pages/cloturer/` (lot E), déclaré par `ecran` dans `parcours/cloturer.ts` (la `source` BPM reste pour le nom de la vue et ses données de route).
+- Clôture du cycle (`mpv-cloture.page.*`) : copie de `bpm/life/closing.page.*` ; encadrés, tableau, résolution et fenêtres restent PARTAGÉS avec BPM-Astra. Journal des actions copié (`mpv-cloture-journal.ts`) : ses liens Objectif et Patrimoine mènent à l'interface (plus d'adresse /bpm-astra écrite en dur), « Décisions des projets » mène à Règlements par cycle.
+- Réglages du cycle (`mpv-cycle-reglages.page.*`) : seulement la vue « cycle » des réglages de BPM (jour d'ancrage, date de début, historique des clôtures), sans patrimoine ni postes.
+- Bilans (`mpv-bilans.page.*`) : copie de `bpm/life/bilans.page.*`.
+- Textes : 102 clés `libelle.mpv.cloturer.{cloture,journal,reglages,bilans}.*` avec les termes standard. Les 41 phrases coupées des gabarits copiés sont réécrites en phrases entières à trous, et les textes écrits dans les gabarits (« Déplier », « Sections repliées… ») passent par des clés. Plafond des phrases coupées inchangé (346).
+- Test de la carte des réglages : Bilans a désormais son écran propre ; une page encore sans copie doit montrer un écran partagé avec BPM-Astra.
+
 ## Grand noyau (socle) : le parcours du cycle en cinq étapes — 11 décembre 2026
 
 - La gestion du projet de vie (`GET /api/bpm/life-management`) rend un bloc `parcours` (`api/src/modules/bpm/parcours.mjs`) : les cinq étapes du cycle (préparer, vivre, mener ses projets, clôturer, faire grandir le patrimoine), chacune avec son état (`a-faire`, `a-surveiller`, `a-jour`), sa phrase et son nombre, puis la `prochaine` étape à faire (priorité : clôturer, préparer, vivre, projets, patrimoine ; sinon vivre). Lu tel quel par les écrans : aucun état ni aucune priorité ne se calcule à l'écran. Fondation de la page principale « Mon quotidien » de l'interface Mon projet de vie, utilisable par BPM-Astra.
