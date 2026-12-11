@@ -1,0 +1,100 @@
+<bpm-page
+  pageClass="bc-page"
+  [title]="'libelle.mpv.preparer.postes' | texte"
+  [lead]="'libelle.mpv.preparer.postes.aide' | texte"
+  [context]="summary.data()?.context"
+  [focus]="focus()"
+  [result]="result()"
+  [toolsLabel]="'libelle.mpv.preparer.postes' | texte"
+>
+  <ng-container primary>
+    @if (pendingLabel()) {
+      <button type="submit" form="mpv-center-settings" class="app-hero-action" [disabled]="ccSaving()">
+        {{ ccSaving() ? 'Ajout…' : 'Ajouter « ' + pendingLabel() + ' »' }}
+      </button>
+    } @else {
+      <!-- Rien à enregistrer : l'action principale reste à sa place, inactive, avec son nom. -->
+      <button type="button" class="app-hero-action" disabled [title]="'libelle.bpm.settings.aucune-modification-a-enregistrer' | texte">{{ 'libelle.bpm.settings.ajouter-un-poste-personnel' | texte }}</button>
+    }
+  </ng-container>
+  <ng-container actions>
+    <button type="button" class="btn btn-secondary" (click)="load(); summary.reload()" [disabled]="loading() || ccSaving()">
+      {{ 'libelle.bpm.settings.actualiser-les-reglages' | texte }}
+    </button>
+  </ng-container>
+  <nav tools class="page-toolbar-shortcuts" [attr.aria-label]="'libelle.bpm.settings.acces-aux-reglages' | texte">
+    <a class="btn btn-secondary" routerLink="/plafonds" queryParamsHandling="preserve">{{ 'libelle.bpm.settings.fixer-un-plafond-sur-ces-postes' | texte }}</a>
+  </nav>
+
+  @if (loadError()) {
+    <div class="bc-alert bc-inline is-error" role="alert">
+      <span>{{ loadError() }}</span>
+      <button type="button" class="btn btn-secondary" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
+    </div>
+  }
+
+  @if (loaded()) {
+    <section class="bc-centers" data-ui-pattern="panel" aria-labelledby="bc-centers-title">
+      <p class="bc-kicker">{{ 'libelle.commun.budget' | texte }}</p>
+      <h2 id="bc-centers-title" class="bc-section-title" data-ui-pattern="section-heading">
+        {{ 'libelle.bpm.settings.postes-et-sources-de-revenus' | texte }}
+      </h2>
+      <p class="bc-note">
+        {{ 'libelle.bpm.settings.le-catalogue-commun-est-gere-dans-l' | texte }}<a routerLink="/admin">{{ 'libelle.commun.administration' | texte }}</a>{{ 'libelle.bpm.settings.vos-postes-personnels-appartiennent-uniq' | texte }}
+      </p>
+      <div class="bc-table-wrap">
+        <table class="bc-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'libelle.bpm.settings.poste-ou-source' | texte }}</th>
+              <th scope="col">{{ 'libelle.bpm.settings.sens' | texte }}</th>
+              <th scope="col">{{ 'libelle.commun.origine' | texte }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of standardCenters(); track c.ref) {
+              <tr>
+                <th scope="row">{{ c.label }}</th>
+                <td [attr.data-sign]="c.direction === 'income' ? 'positive' : 'negative'">{{ c.directionLabel }}</td>
+                <td><span class="bc-state">{{ 'libelle.bpm.settings.standard' | texte }}</span></td>
+              </tr>
+            }
+            @for (c of personalCenters(); track c.ref) {
+              <tr>
+                <th scope="row">{{ c.label }}</th>
+                <td [attr.data-sign]="c.direction === 'income' ? 'positive' : 'negative'">{{ c.directionLabel }}</td>
+                <td><span class="bc-state" data-state="open">{{ 'libelle.bpm.settings.personnel' | texte }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (!personalCenters().length) {
+        <p class="bc-note">{{ 'libelle.bpm.settings.aucun-poste-personnel' | texte }}</p>
+      }
+      <form id="mpv-center-settings" class="bc-form" (submit)="$event.preventDefault(); addCenter()" novalidate
+        [attr.aria-label]="'libelle.bpm.settings.ajouter-un-poste-personnel' | texte">
+        <div class="bc-controls">
+          <label>
+            <span>{{ 'libelle.bpm.settings.nouveau-poste-ou-source' | texte }}</span>
+            <input maxlength="120" autocomplete="off" [placeholder]="'libelle.bpm.settings.ex-animaux' | texte"
+              [value]="ccLabel()" (input)="ccLabel.set($any($event.target).value)" />
+          </label>
+          <label>
+            <span>{{ 'libelle.bpm.settings.sens' | texte }}</span>
+            <select [value]="ccDirection()" (change)="ccDirection.set($any($event.target).value)">
+              <option value="charge" [selected]="ccDirection() === 'charge'">{{ 'libelle.bpm.settings.charges' | texte }}</option>
+              <option value="income" [selected]="ccDirection() === 'income'">{{ 'libelle.bpm.settings.revenus' | texte }}</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-secondary" [disabled]="ccSaving()">{{ ccSaving() ? 'Ajout…' : 'Ajouter' }}</button>
+        </div>
+        @if (ccError(); as e) {
+          <p class="bc-alert is-error" role="alert">{{ e.message }}</p>
+        }
+      </form>
+    </section>
+  } @else if (loading()) {
+    <p class="bc-loading" role="status">{{ 'libelle.bpm.settings.lecture-des-reglages' | texte }}</p>
+  }
+</bpm-page>

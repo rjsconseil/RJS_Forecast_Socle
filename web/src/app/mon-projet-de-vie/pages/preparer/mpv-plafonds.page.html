@@ -1,0 +1,104 @@
+<bpm-page
+  [title]="'libelle.bpm.caps.plafonds' | texte"
+  [lead]="'libelle.bpm.caps.vos-postes-de-depenses-et-leur-plafond-p' | texte"
+  pageClass="bpm-caps-page"
+  [context]="d()?.context"
+  [periodNav]="true"
+  [focus]="focus()"
+  [result]="result()"
+  [toolsLabel]="'libelle.bpm.caps.lire-les-plafonds' | texte"
+>
+  <button primary class="btn btn-primary" type="button" [disabled]="!centers().length" (click)="openChooser()">{{ primaryLabel() }}</button>
+  <a actions class="btn btn-secondary" routerLink="/app/reglages/postes" [queryParams]="ctx.carry()">{{ 'libelle.bpm.caps.ajouter-un-poste-de-depenses' | texte }}</a>
+  <p tools class="caps-tools-note">{{ 'libelle.bpm.caps.consomme-paye-a-payer-sur-le-cycle-un-po' | texte }}</p>
+
+  <div class="caps-page">
+    <bpm-state [loading]="read.loading() && !d()" [error]="read.error()" (retry)="read.reload()" />
+
+    @if (d(); as v) {
+      @if (!centers().length) {
+        <section class="caps-board caps-board-empty" data-bpm-frame="form" aria-labelledby="caps-empty-title">
+          <h2 id="caps-empty-title">{{ 'libelle.bpm.caps.aucun-cycle-a-lire' | texte }}</h2>
+          <p>{{ 'libelle.bpm.caps.les-plafonds-se-suivent-cycle-par-cycle' | texte }}</p>
+          <a class="btn btn-secondary" routerLink="/app/reglages/cycle">{{ 'libelle.bpm.caps.regler-le-cycle' | texte }}</a>
+        </section>
+      } @else {
+        <rjs-metric-tiles class="caps-tiles" [label]="'libelle.bpm.caps.plafonds-du-cycle' | texte" [tiles]="tiles()" />
+
+        <section class="caps-board" data-bpm-frame="form" aria-labelledby="caps-board-title">
+          <header class="caps-board-head">
+            <div>
+              <h2 id="caps-board-title">{{ 'libelle.bpm.caps.postes-de-depenses' | texte }}</h2>
+              <p>{{ 'libelle.mpv.preparer.plafonds.compte' | texte: { periode: periodLabel(), nombre: centers().length } }}</p>
+            </div>
+            <ul class="caps-legend" [attr.aria-label]="'libelle.bpm.caps.couleur-selon-la-part-du-plafond-consomm' | texte">
+              @for (l of legend(); track l.level) { <li [attr.data-level]="l.level">{{ l.label }}</li> }
+              <li data-level="none">{{ 'libelle.bpm.caps.sans-plafond' | texte }}</li>
+            </ul>
+          </header>
+
+          @for (group of groups(); track group.key) {
+            <div class="caps-group" [attr.data-group]="group.key">
+              <h3 class="caps-group-title" [id]="'caps-group-' + group.key">{{ group.title }} <span class="caps-count">{{ group.rows.length }}</span></h3>
+              @if (!group.rows.length) {
+                <p class="caps-empty">{{ group.empty }}</p>
+              } @else {
+                <ul class="caps-rows" [attr.aria-labelledby]="'caps-group-' + group.key">
+                  @for (c of group.rows; track c.ref) {
+                    <li class="caps-row" [attr.data-level]="c.level">
+                      <div class="caps-name">
+                        <a [routerLink]="detailLink(c.ref)" [queryParams]="detailQuery()" [attr.aria-label]="'Ouvrir le poste ' + c.label">{{ c.label }}</a>
+                        <small>{{ spendText(c) }}</small>
+                      </div>
+
+                      <div class="caps-meter">
+                        @if (c.capCents !== null) {
+                          <span class="caps-bar" role="meter" aria-valuemin="0" [attr.aria-valuemax]="c.capCents" [attr.aria-valuenow]="c.engagedCents"
+                            [attr.aria-label]="c.label + ' : ' + (c.engagedCents | cents) + ' consommés sur ' + (c.capCents | cents)">
+                            <span class="caps-bar-fill" [style.width.%]="fill(c)"></span>
+                          </span>
+                          <span class="caps-meter-text">
+                            <strong>{{ c.engagedCents | cents }}</strong> {{ 'libelle.bpm.caps.consommes-sur' | texte }}
+                            <button type="button" class="caps-cap-link" (click)="open(c.ref)" [attr.aria-label]="'Modifier le plafond de ' + c.label + ' : ' + (c.capCents | cents)">{{ c.capCents | cents }}</button>
+                            <em>{{ usedText(c) }}</em>
+                          </span>
+                        } @else {
+                          <span class="caps-meter-text"><strong>{{ c.engagedCents | cents }}</strong> {{ 'libelle.bpm.caps.consommes-aucun-plafond' | texte }}</span>
+                        }
+                      </div>
+
+                      <span class="caps-chip" [attr.data-level]="c.level">{{ stateText(c) }}</span>
+
+                      <div class="caps-action">
+                        @if (c.capCents === null) {
+                          <button type="button" class="caps-set" (click)="open(c.ref)" [attr.aria-label]="'Fixer un plafond pour ' + c.label">{{ 'libelle.bpm.caps.fixer-un-plafond' | texte }}</button>
+                        } @else {
+                          <button type="button" class="caps-edit" (click)="open(c.ref)" [attr.aria-label]="'Modifier le plafond de ' + c.label">{{ 'libelle.commun.modifier' | texte }}</button>
+                        }
+                      </div>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+        </section>
+      }
+    }
+  </div>
+</bpm-page>
+
+@if (dialog(); as dlg) {
+  @if (d(); as v) {
+    <bpm-cap-dialog
+      [centers]="dlg.choose ? chooserCenters() : centers()"
+      [initialRef]="dlg.ref"
+      [choose]="dlg.choose"
+      [revision]="v.lifeBudget.revision"
+      [levels]="v.levels"
+      [periodLabel]="periodLabel()"
+      (closed)="dialog.set(null)"
+      (saved)="saved($event)"
+    />
+  }
+}
