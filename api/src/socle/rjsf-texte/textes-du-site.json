@@ -17137,6 +17137,516 @@
       "texte": "Choisissez {terme:TS_Cycle|un} : ses {terme:TS_Entree|pluriel}, ses {terme:TS_Depense|pluriel} et le coût de ses projets. {Terme:TS_Cycle|un} clôturé garde {terme:TS_Resultat|le} versé au {terme:TS_Patrimoine}."
     },
     {
+      "cle": "libelle.mpv.cloturer.cloture.sections-repliees",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Sections repliées : les chiffres clés de chacune, le détail se déplie."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.sections-depliees",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Sections dépliées."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.sections-en-partie",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Certaines sections sont dépliées."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.finaliser",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Finaliser les points ouverts"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.a-valider",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "À valider avant {terme:TS_Cloture|le}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.finaliser.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Validez chaque point ouvert, ou décidez qu’un point non bloquant ne sera pas validé dans {cycle} : il y garde sa marque et se revoit dans {terme:TS_Cycle|le} choisi."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.a-valider.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les points ouverts, par étape : chacun se traite là où il vit, et passe ici en « clos » à l’instant. Plus ils sont clos tôt, moins il reste à revoir à {terme:TS_Cloture|le}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.deplier",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Déplier"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.replier",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Replier"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.points-ouverts",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{etape} : points ouverts"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.demandee-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "demandée le {date|date}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.prevue-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "prévue le {date|date}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.a-revoir-en",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Non validé ici · à revoir en {cycle}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.reporte-de",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Reporté de {cycle}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.en-attente-depuis",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "En attente depuis le {date|date}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.ouvert-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ouvert le {date|date}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.regler-le-probleme",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Régler le problème : {point}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.le-garder-dans",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Le garder dans {cycle}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.recue-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Reçue le {date|date}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.payee-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Payée le {date|date}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.ou-revoir",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cycle} où revoir « {point} »"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.points-clos",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|point clos|points clos}, les plus récents d’abord"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.a-linstant",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} à l’instant"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.clos-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Clos le {date|date}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.clos-le-a",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Clos le {date|date} à {heure}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.controles-bons",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{bons} / {total} bons"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.resultat-titre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Resultat} de {cycle} et {terme:TS_Cycle} suivant"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.synthese-provisoire",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Synthèse provisoire, établie à ce jour et figée à {terme:TS_Cloture|le}. Le détail est dans {terme:TS_Bilan|le}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.synthese-figee",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Synthèse figée à {terme:TS_Cloture|le}. Le détail est dans {terme:TS_Bilan|le}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.depassement",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Poste} « {poste} » en {terme:TS_Depassement} de {depassement|montant} · {terme:TS_Plafond} {plafond|montant}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.laisse-a",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ce que {cycle} laisse à {suivant}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.cloturer-et-lancer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Clôturer {cycle} et lancer {suivant}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.se-debloque",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cloture|le} se débloque quand toutes ses conditions sont réunies."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.en-cloture",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{cycle} est en {terme:TS_Cloture} : ses points sont figés, aucune nouvelle prévision n’y entre ({terme:TS_Depense|un} ou {terme:TS_Entree|un} déjà faite se saisit toujours). {suivant} démarrera à sa {terme:TS_Cloture} : aucune {terme:TS_Entree} datée du {date|date} ou après n’est possible avant."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.entrera-en-cloture",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Le {date|date}, {cycle} entrera en {terme:TS_Cloture} : ses points seront figés et seuls ceux encore ouverts se traiteront, ici. {suivant} attendra cette {terme:TS_Cloture} pour recevoir {terme:TS_Entree|des}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.se-debloquera-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cloture|le} se débloquera le {date|date}, à la fin du dernier jour {terme:TS_Cycle|du}, une fois toutes ses conditions réunies."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.encore",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Encore : {reste}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.effet-coherence",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "La cohérence {terme:TS_Cycle|du} est vérifiée une dernière fois : {bons} / {total} contrôles bons aujourd’hui."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.effet-coherence-bloquant",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "La cohérence {terme:TS_Cycle|du} est vérifiée une dernière fois : {bons} / {total} contrôles bons aujourd’hui, bloquant : {bloquant}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.effet-coherence-a-lire",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "La cohérence {terme:TS_Cycle|du} est vérifiée une dernière fois : contrôles à lire."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.effet-actions",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|action|actions} {terme:TS_Cycle|du} {accord:nombre|est figée|sont figées} dans son historique, avec les contrôles et la marque de chaque point non validé ici."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.effet-actions-sans-nombre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les actions {terme:TS_Cycle|du} sont figées dans son historique, avec les contrôles et la marque de chaque point non validé ici."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.effet-bilan-date",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Bilan|le} est figé et {terme:TS_Resultat|le} {resultat} est capitalisé une seule fois dans {terme:TS_Patrimoine|le}, au {date|date}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.effet-bilan",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Bilan|le} est figé et {terme:TS_Resultat|le} {terme:TS_Cycle|du}, {resultat} à ce jour, est capitalisé une seule fois dans {terme:TS_Patrimoine|le}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.effet-bilan-a-connaitre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Bilan|le} est figé et {terme:TS_Resultat|le} {terme:TS_Cycle|du}, encore à connaître, est capitalisé une seule fois dans {terme:TS_Patrimoine|le}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.effet-reportes",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|point non validé ici entre dans son|points non validés ici entrent dans leur} {terme:TS_Cycle} de revue, au premier jour."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.effet-lance",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{suivant} est lancé : ses {terme:TS_Entree|pluriel} s’ouvrent."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.en-cours",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cloture} en cours…"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.derniere-cloture",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Dernière {terme:TS_Cloture} : {cycle}, {resultat} capitalisés."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.derniere-cloture-revus",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Dernière {terme:TS_Cloture} : {cycle}, {resultat} capitalisés, {nombre} {accord:nombre|point revu|points revus} plus tard."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.actions-depuis",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|action enregistrée|actions enregistrées} depuis le {date|date}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.actions-depuis-derniere",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|action enregistrée|actions enregistrées} depuis le {date|date} · dernière le {quand}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.journal.avant-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Avant le {quand}, le journal du site n’est plus détaillé : les actions de ce début {terme:TS_Cycle|de} sont reconstituées depuis les données (création et dernière modification de chaque objet)."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.journal.actions",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|action|actions}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.journal.derniere-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "dernière le {quand}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.journal.fois",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "× {nombre}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.journal.ouvrir",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ouvrir : {libelle}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.lire-en-cours",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Lire {terme:TS_Bilan|le} en cours · {cycle}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.cycles-clos-verses",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|cycle clos|cycles clos} · {montant} versés"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.objectif-atteint",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Objectif atteint"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.sous-objectif",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Sous l’objectif"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.titre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Bilan} · {cycle}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.clos-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Clos le {date|date}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.resultat-verse",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Resultat} versé {terme:TS_Patrimoine|au}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.entrees-conservees",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{taux} {terme:TS_Entree|des} conservées"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.sans-objectif",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Sans objectif"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.pour-vises",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{resultat} pour {vise|montant} visés"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.de-l-objectif",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{avant} → {apres} de l’objectif de {objectif|montant}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.plus-grosse",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Plus grosse : {poste} · {montant|montant}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.en-depassement",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "En {terme:TS_Depassement} de {depassement|montant} · {terme:TS_Plafond} {plafond|montant}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.depassement",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{niveau} « {poste} » en {terme:TS_Depassement} de {depassement|montant} · {terme:TS_Plafond} {plafond|montant}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.echeances-non-reglees",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Echeance|pluriel} non réglées"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.echeances-ouvertes",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Echeance|pluriel} ouvertes"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.par-le-patrimoine",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Patrimoine}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.par-le-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.a-attribuer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "À attribuer"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.autre-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Mouvements imputés à un autre {terme:TS_Cycle} ({nombre}) · sans effet sur ce {terme:TS_Bilan}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.autres-projets-sans-depense",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les {nombre} autres projets n’ont encore réglé aucune {terme:TS_Depense}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.projets-sans-depense",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les {nombre} projets de la vie n’ont encore réglé aucune {terme:TS_Depense}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.profil-actif",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Profil actif · réglages {terme:TS_Cycle|du}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.enregistrer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Enregistrer {terme:TS_Cycle|le}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.enregistrement",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Enregistrement…"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.enregistrement-en-cours",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Enregistrement en cours…"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.saisie-conservee",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{erreur} Votre saisie est conservée."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.attention",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Un réglage demande votre attention"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.a-enregistrer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cycle|le} modifié est à enregistrer"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.a-enregistrer.detail",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Enregistrez-le, ou rétablissez {terme:TS_Cycle|le} enregistré."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.a-configurer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Configurez votre {terme:TS_Cycle} budgétaire"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.a-configurer.detail",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Choisissez {terme:TS_JourDAncrage|le} et la date de début pour démarrer vos {terme:TS_Periode|pluriel}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.enregistres",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Réglages enregistrés"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.fige",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|période close|périodes closes} : le début {terme:TS_Cycle|du} est figé."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.ajustable",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Vous pouvez ajuster {terme:TS_Cycle|le} tant qu’aucune {terme:TS_Periode} n’est close."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.refuse",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Modification refusée : {motif}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.conflit",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cycle|le} a été modifié entre-temps. Relisez la version actuelle avant de réessayer."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.jour-invalide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_JourDAncrage|le} est un entier de 1 à 28."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.cycle-actif",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cycle} actif"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.cycle-a-configurer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cycle} à configurer"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.actif",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Actif"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.inactif",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "À configurer"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.depuis-le",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Depuis le {date|date}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.formule-revision",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{parametre} révision {revision} ({origine}) · close le {date|date}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages.budget-remis-a",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Budget remis à {montant|montant}"
+    },
+    {
       "cle": "libelle.mpv.patrimoine",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "Faire grandir mon {terme:TS_Patrimoine}"
