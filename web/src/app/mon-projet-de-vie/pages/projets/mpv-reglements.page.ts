@@ -22,6 +22,7 @@ const NOMBRES_DE_CYCLES = [3, 6, 12] as const;
   imports: [TextePipe, RouterLink, PageToolbar, BpmState, CentsPipe],
   providers: [BpmPageContext],
   templateUrl: './mpv-reglements.page.html',
+  styleUrl: './mpv-reglements.page.scss',
 })
 export class MpvReglementsPage {
   /** Adresses de l'interface (`/mon-projet-de-vie/…`). */
