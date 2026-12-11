@@ -1,7 +1,7 @@
     <div class="page page-wide landing-page section-home bpm-projects bpm-tasks-page">
       <rjs-page-banner
         class="life-projects-banner"
-        [title]="(projectFilterLabel() ? 'libelle.mpv.projets.taches-de' : 'libelle.mpv.projets.taches-par-statut') | texte: { titre: projectFilterLabel() ?? '' }"
+        [title]="(projectFilterLabel() ? 'libelle.mpv.projets.taches-de' : 'libelle.bpm.projects.taches-par-statut') | texte: { titre: projectFilterLabel() ?? '' }"
         [lead]="'libelle.bpm.tasks.vision-taches-toutes-les-taches-de-votre' | texte"
         [focus]="pageFocus()"
         [scope]="toolbarScope()"
@@ -111,7 +111,7 @@
             <label for="task-capture-title" class="visually-hidden">{{ 'libelle.bpm.tasks.une-tache-a-laquelle-vous-pensez' | texte }}</label>
             <input id="task-capture-title" #captureInput name="title" maxlength="200" autocomplete="off"
               [placeholder]="(captureProjectTitle() ? 'libelle.mpv.projets.saisie-tache-projet' : 'libelle.mpv.projets.saisie-tache-libre') | texte: { titre: captureProjectTitle() ?? '' }" />
-            <button type="submit" class="btn btn-primary" [disabled]="capturing()">{{ capturing() ? '…' : ('libelle.mpv.projets.creer' | texte) }}</button>
+            <button type="submit" class="btn btn-primary" [disabled]="capturing()">{{ capturing() ? '…' : ('libelle.astra.astra-part.creer' | texte) }}</button>
             <span class="task-capture-hint">{{ (captureProjectTitle() ? 'libelle.mpv.projets.creee-dans-ce-projet' : 'libelle.mpv.projets.creee-sans-projet') | texte }}</span>
           </form>
           <p class="board-move-help" id="bpm-tasks-move-help">
@@ -215,7 +215,7 @@
                       }
                       <div class="task-card-meta">
                         @if (isAttachable(t)) {
-                          <span class="task-card-badge is-loose" [title]="'libelle.bpm.tasks.pas-encore-rattachee-a-un-projet-de-la-v' | texte">{{ t.projectTitle ?? ('libelle.mpv.projets.sans-projet' | texte) }}</span>
+                          <span class="task-card-badge is-loose" [title]="'libelle.bpm.tasks.pas-encore-rattachee-a-un-projet-de-la-v' | texte">{{ t.projectTitle ?? ('libelle.site.tasks-board.sans-projet' | texte) }}</span>
                         } @else {
                           <a
                             class="task-card-badge"

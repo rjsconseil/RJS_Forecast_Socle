@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, T
 import { RouterLink } from '@angular/router';
 import { Api, toApiError } from '../../core/api.service';
 import { SourceDuContenu, SourcesDuContenu } from '../../core/models';
-import { TEXTES_D_ORIGINE, TextePipe } from '../../core/rjsf-texte';
+import { TEXTES_DE_TOUT_LE_SITE, TextePipe } from '../../core/rjsf-texte';
 import { PageReglagesSlug, REGLAGES_PAGES, reglagesUrl } from '../../platform/reglage-du-site';
 import { confierRail } from './reglages-rail';
 import { cleDeLAdresse } from './ciblage';
@@ -16,7 +16,7 @@ type TexteSource = SourcesDuContenu['textes'][number];
 export function textesFiltres(textes: readonly TexteSource[], recherche: string, source: SourceDuContenu | '') {
   const q = plie(recherche.trim());
   return textes.filter((t) => (!source || t.sources.includes(source))
-    && (!q || plie(`${t.cle} ${TEXTES_D_ORIGINE[t.cle] ?? ''} ${t.valeurs.flatMap((v) => v.appels.map((a) => a.expression)).join(' ')}`).includes(q)));
+    && (!q || plie(`${t.cle} ${TEXTES_DE_TOUT_LE_SITE[t.cle] ?? ''} ${t.valeurs.flatMap((v) => v.appels.map((a) => a.expression)).join(' ')}`).includes(q)));
 }
 
 /** Chiffres de la bande d'en-tête. */
@@ -177,7 +177,7 @@ export class ReglagesRjsfSourcesPage implements OnInit {
     return this.labels().get(c) ?? c;
   }
   protected brut(cle: string) {
-    return TEXTES_D_ORIGINE[cle] ?? '';
+    return TEXTES_DE_TOUT_LE_SITE[cle] ?? '';
   }
   protected url(slug: string) {
     return reglagesUrl(slug as PageReglagesSlug);

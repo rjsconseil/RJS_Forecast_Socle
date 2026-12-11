@@ -73,6 +73,11 @@ type ForksDuSite = Record<string, ContenuDuFork>;
 export const FORKS_D_ORIGINE: Readonly<ForksDuSite> = Object.freeze({ ...((catalogue as { interfaces?: ForksDuSite }).interfaces ?? {}) });
 
 let forks: ForksDuSite = { ...FORKS_D_ORIGINE };
+
+/** Tous les textes d'origine du site : le standard, puis les textes propres de chaque interface spécifique. */
+export const TEXTES_DE_TOUT_LE_SITE: Readonly<Record<string, string>> = Object.freeze(
+  Object.assign({}, ...Object.values(FORKS_D_ORIGINE).map((f) => f.textes), TEXTES_D_ORIGINE) as Record<string, string>,
+);
 /** L'interface ouverte : son fork s'applique d'abord, puis le standard (null : interface standard). */
 let interfaceActive: string | null = null;
 const cacheDesTermes = new Map<string, { base: Termes; termes: Termes }>();

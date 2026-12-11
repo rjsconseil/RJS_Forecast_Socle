@@ -121,7 +121,7 @@ export class MpvCycleReglagesPage implements OnInit {
   protected readonly result = computed<PageResult | null>(() => {
     const error = this.cycleError();
     if (error) return { message: texteDuSite('libelle.mpv.cloturer.reglages.saisie-conservee', { erreur: error.message }), tone: 'danger' };
-    if (this.cycleSaving()) return { message: texteDuSite('libelle.mpv.cloturer.reglages.enregistrement-en-cours'), tone: 'info' };
+    if (this.cycleSaving()) return { message: texteDuSite('libelle.site.workspace-parts.enregistrement-en-cours'), tone: 'info' };
     if (this.cycleDirty()) return null;
     return this.cycleSaved() ? { message: texteDuSite('libelle.bpm.settings.cycle-enregistre'), tone: 'success' } : null;
   });

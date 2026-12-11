@@ -33,7 +33,7 @@ test('carte : les pages de Mon projet de vie, nommées par leurs clés de texte,
   }
   assert.equal(page('/mon-projet-de-vie/plafonds/postes').label, 'Postes');
   assert.ok(page('/mon-projet-de-vie/projets/:id'), 'les fiches sont des pages de la carte');
-  assert.ok(accueil.reglages.textes.includes('libelle.mpv.quotidien.mon-parcours'), 'les textes de l’écran propre sont reliés à sa page');
+  assert.ok(accueil.reglages.textes.includes('libelle.site.journey.mon-parcours'), 'les textes de l’écran propre sont reliés à sa page');
 });
 
 test('carte : une route écrite sur plusieurs lignes est résolue', () => {

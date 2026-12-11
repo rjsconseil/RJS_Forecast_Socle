@@ -10,10 +10,10 @@ export interface MpvToast { text: string; link?: string; linkLabel?: string }
  * `teinte` : la teinte de l'étape qui gère l'objet créé ; `label` : clé de texte.
  */
 export const MPV_CREATIONS: readonly { kind: MpvCreation; label: string; icon: string; key: string; teinte: MpvTeinte }[] = [
-  { kind: 'charge', label: 'libelle.mpv.cadre.creer-depense', icon: 'depense', key: 'D', teinte: 'quotidien' },
+  { kind: 'charge', label: 'libelle.astra.listes-standard.depense', icon: 'depense', key: 'D', teinte: 'quotidien' },
   { kind: 'income', label: 'libelle.mpv.cadre.creer-entree', icon: 'entree', key: 'E', teinte: 'quotidien' },
-  { kind: 'project', label: 'libelle.mpv.cadre.creer-projet', icon: 'projets', key: 'P', teinte: 'projets' },
-  { kind: 'task', label: 'libelle.mpv.cadre.creer-tache', icon: 'taches', key: 'T', teinte: 'projets' },
+  { kind: 'project', label: 'libelle.bpm.life-funding.projet-de-la-vie', icon: 'projets', key: 'P', teinte: 'projets' },
+  { kind: 'task', label: 'libelle.bpm.line-detail.tache', icon: 'taches', key: 'T', teinte: 'projets' },
   { kind: 'goal', label: 'libelle.mpv.cadre.creer-objectif', icon: 'objectifs', key: 'O', teinte: 'patrimoine' },
 ];
 

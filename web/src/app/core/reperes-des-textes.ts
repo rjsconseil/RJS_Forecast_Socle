@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, NgZone, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CarteDesReglagesService, pageDeLAdresse } from './carte-des-reglages';
-import { TEXTES_D_ORIGINE, TextePipe, texteDuSite, trousDe } from './rjsf-texte';
+import { TEXTES_DE_TOUT_LE_SITE, TextePipe, texteDuSite, trousDe } from './rjsf-texte';
 
 /**
  * Repères des textes réglables (administration) : sur une page du site ouverte avec `?reperes=textes`, chaque élément
@@ -17,7 +17,7 @@ const echapper = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Ce qu'il faut chercher pour un texte : la phrase exacte, ou un motif quand elle a des valeurs. Trop court : rien. */
 export function motifDuTexte(
-  cle: string, ecrire: (cle: string, valeurs: Record<string, string>) => string = texteDuSite, origine: string = TEXTES_D_ORIGINE[cle] ?? '',
+  cle: string, ecrire: (cle: string, valeurs: Record<string, string>) => string = texteDuSite, origine: string = TEXTES_DE_TOUT_LE_SITE[cle] ?? '',
 ): string | RegExp | null {
   const valeurs = Object.fromEntries([...trousDe(origine).valeurs].map((n) => [n, TEMOIN]));
   const ecrit = espaces(ecrire(cle, valeurs));

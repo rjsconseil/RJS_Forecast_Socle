@@ -1,7 +1,7 @@
     <div class="page page-wide landing-page section-home bpm-projects">
       <rjs-page-banner
         class="life-projects-banner"
-        [title]="workspace()?.title ?? ('libelle.mpv.projets.projets-par-statut' | texte)"
+        [title]="workspace()?.title ?? ('libelle.bpm.tasks.projets-par-statut' | texte)"
         [lead]="'libelle.bpm.projects.choisissez-ce-qui-doit-avancer-preparez' | texte"
         [focus]="pageFocus()"
         [scope]="toolbarScope()"
@@ -44,7 +44,7 @@
                 (change)="candidate.set($any($event.target).value)"
               >
                 <option value="">
-                  {{ (loading() ? 'libelle.mpv.projets.chargement' : data()?.candidates?.length ? 'libelle.mpv.projets.choisir-un-projet' : 'libelle.mpv.projets.aucun-projet-a-budgeter') | texte }}
+                  {{ (loading() ? 'libelle.commun.chargement' : data()?.candidates?.length ? 'libelle.mpv.projets.choisir-un-projet' : 'libelle.mpv.projets.aucun-projet-a-budgeter') | texte }}
                 </option>
                 @for (c of data()?.candidates ?? []; track c.projectId) {
                   <option [value]="c.projectId">

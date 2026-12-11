@@ -12,13 +12,13 @@ export async function carteDuDepot() {
   const { createSocle } = await import('../api/src/socle/index.mjs');
   const { SOCLE_MODULES } = await import('../api/src/modules/index.mjs');
   const { carteDesReglages, clesConnues } = await import('../api/src/socle/carte-des-reglages.mjs');
-  const { TEXTES_ORIGINE, texteDuSite } = await import('../api/src/socle/rjsf-texte/index.mjs');
+  const { TEXTES_DE_TOUT_LE_SITE, texteDuSite } = await import('../api/src/socle/rjsf-texte/index.mjs');
   const { trousDe } = await import('../api/src/socle/rjsf-texte/moteur.mjs');
   const { SEUIL_PARAMETERS } = await import('../api/src/socle/seuils.mjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'carte-'));
   const socle = await createSocle({ dataFile: path.join(dir, 'store.sqlite'), modules: SOCLE_MODULES });
   try {
-    return carteDesReglages(clesConnues({ parametres: [...socle.parameters.defs.keys()], textes: TEXTES_ORIGINE, trousDe, seuils: SEUIL_PARAMETERS, libelle: (cle) => texteDuSite(cle) }));
+    return carteDesReglages(clesConnues({ parametres: [...socle.parameters.defs.keys()], textes: TEXTES_DE_TOUT_LE_SITE, trousDe, seuils: SEUIL_PARAMETERS, libelle: (cle) => texteDuSite(cle) }));
   } finally {
     await socle.close();
     fs.rmSync(dir, { recursive: true, force: true });

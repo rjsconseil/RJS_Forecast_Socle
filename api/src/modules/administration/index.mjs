@@ -3,7 +3,7 @@
 import { fail } from '../../socle/errors.mjs';
 import { scan as scanEcrans } from '../../socle/calc/controle-ecrans.mjs';
 import { carteDesReglages, clesConnues } from '../../socle/carte-des-reglages.mjs';
-import { TEXTES_ORIGINE } from '../../socle/rjsf-texte/catalogue.mjs';
+import { TEXTES_DE_TOUT_LE_SITE } from '../../socle/rjsf-texte/catalogue.mjs';
 import { trousDe } from '../../socle/rjsf-texte/moteur.mjs';
 import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../socle/calc/formula.mjs';
 import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metrics.mjs';
@@ -399,7 +399,7 @@ export default {
       carteDesReglages() {
         let carte;
         try {
-          carte = carteDesReglages(clesConnues({ parametres: [...parameters.defs.keys()], textes: TEXTES_ORIGINE, trousDe, seuils: SEUIL_PARAMETERS, libelle: (cle) => texteDuSite(cle) }));
+          carte = carteDesReglages(clesConnues({ parametres: [...parameters.defs.keys()], textes: TEXTES_DE_TOUT_LE_SITE, trousDe, seuils: SEUIL_PARAMETERS, libelle: (cle) => texteDuSite(cle) }));
         } catch { carte = null; }
         if (!carte) fail('NOT_FOUND', 'Les sources du site ne sont pas sur ce serveur : la carte des réglages ne peut pas les lire.');
         return carte;

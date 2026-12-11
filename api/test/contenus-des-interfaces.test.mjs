@@ -26,12 +26,17 @@ test('contenus : un dossier standard et un dossier par interface spécifique, m�
 
 test('contenus : un fork ne garde que ses différences (jamais une copie du standard)', () => {
   const standard = new Map(TEXTES_ORIGINE.map((t) => [t.cle, t.texte]));
+  const textesStandard = new Set(standard.values());
   for (const id of INTERFACES_SPECIFIQUES) {
     const fork = FORKS[id];
     assert.equal(new Set(fork.textes.map((t) => t.cle)).size, fork.textes.length, `${id} : une clé une fois`);
     for (const t of fork.textes) {
       if (standard.has(t.cle)) assert.notEqual(t.texte, standard.get(t.cle), `${id} : ${t.cle} recopie le standard`);
-      else assert.ok(fork.familles.includes(t.famille), `${id} : ${t.cle}, famille « ${t.famille} » à déclarer dans familles`);
+      else {
+        assert.ok(fork.familles.includes(t.famille), `${id} : ${t.cle}, famille « ${t.famille} » à déclarer dans familles`);
+        // Un texte propre qui dit mot pour mot un texte standard est une copie : l'interface emploie la clé standard.
+        assert.ok(!textesStandard.has(t.texte), `${id} : ${t.cle} recopie un texte standard, employer sa clé`);
+      }
     }
     for (const m of fork.mots) {
       const s = DICTIONNAIRE_ORIGINE[m.cle];
