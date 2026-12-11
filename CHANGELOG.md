@@ -9,6 +9,12 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Phrases dans RJSF TM, nouvelle famille « Messages : parcours du cycle » (`message.parcours.<étape>.<cas>`, termes TS_), inventoriées dans les situations (`parcours.<étape>`).
 - Nouveau seuil `seuil.parcours.clotureProche` (3 jours d'origine) : Réglages › Paramètres du site › Horizons et retards.
 
+## Grand noyau (socle) : le site n'embarque que clé → texte — 11 décembre 2026
+
+- Le site charge le catalogue des textes dès l'ouverture, mais n'en lit que la clé et le texte. Il embarque maintenant `web/src/app/core/rjsf-texte/textes-du-site.site.json` (clé → texte, sans le nom de famille répété sur chacun des 3 372 textes ni les commentaires). La source reste unique : `api/src/socle/rjsf-texte/textes-du-site.json`, que le serveur et Réglages lisent en entier.
+- `npm run textes:site` régénère le fichier du site ; `rjsf:termes -- --convertir` et `rjsf:renommer-cle` le font d'eux-mêmes ; le test `catalogue-du-site` échoue s'il n'est pas à jour.
+- Paquet initial : 1,69 Mo → 1,47 Mo (limite d'erreur inchangée à 1,7 Mo), soit environ 230 ko de place pour les pages copiées de Mon projet de vie.
+
 ## Grand noyau (socle) : interface « Mon projet de vie », fondation — 11 décembre 2026
 
 - Nouvelle interface de BPM-Astra, `web/src/app/mon-projet-de-vie/` : application sœur d'Astra (`builtOn: 'bpm'`, jamais l'une dans l'autre), inscrite après elle dans `platform/applications.ts`, à l'adresse `/mon-projet-de-vie` et sur `/modules`. Toutes ses pages sont dans une seule section, « Mon quotidien », et suivent un parcours de bout en bout : la page principale Mon quotidien, puis 1. Préparer le cycle (budget récurrent, plafonds, postes), 2. Vivre le cycle (mouvements, calendrier), 3. Mener mes projets (projets, fiche, tâches, règlements par cycle), 4. Clôturer le cycle (clôture, réglages du cycle, bilans), 5. Faire grandir mon patrimoine (patrimoine, objectif, objectifs datés), et retour à Mon quotidien.
