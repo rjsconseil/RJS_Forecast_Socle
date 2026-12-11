@@ -13,13 +13,17 @@ export const ETAPE_PREPARER: MpvEtape = {
   teinte: 'budget',
   icone: 'budget',
   pages: [
-    { slug: 'budget', label: 'libelle.mpv.preparer.budget', aide: 'libelle.mpv.preparer.budget.aide', source: 'projet-de-vie/budget-type' },
-    { slug: 'plafonds', label: 'libelle.mpv.preparer.plafonds', aide: 'libelle.mpv.preparer.plafonds.aide', source: 'plafonds' },
+    { slug: 'budget', label: 'libelle.mpv.preparer.budget', aide: 'libelle.mpv.preparer.budget.aide', source: 'projet-de-vie/budget-type',
+      ecran: () => import('../pages/preparer/mpv-budget.page').then(m => m.MpvBudgetPage) },
+    { slug: 'plafonds', label: 'libelle.mpv.preparer.plafonds', aide: 'libelle.mpv.preparer.plafonds.aide', source: 'plafonds',
+      ecran: () => import('../pages/preparer/mpv-plafonds.page').then(m => m.MpvPlafondsPage) },
   ],
   ecrans: [
-    { slug: 'plafonds/postes', parent: 'plafonds', label: 'libelle.mpv.preparer.postes', aide: 'libelle.mpv.preparer.postes.aide', source: 'app/reglages/postes' },
+    { slug: 'plafonds/postes', parent: 'plafonds', label: 'libelle.mpv.preparer.postes', aide: 'libelle.mpv.preparer.postes.aide', source: 'app/reglages/postes',
+      ecran: () => import('../pages/preparer/mpv-postes.page').then(m => m.MpvPostesPage) },
   ],
   fiches: [
-    { slug: 'plafonds/:poste', parent: 'plafonds', label: 'libelle.mpv.preparer.detail-du-poste', aide: 'libelle.mpv.preparer.detail-du-poste.aide', source: 'argent/postes/:poste' },
+    { slug: 'plafonds/:poste', parent: 'plafonds', label: 'libelle.mpv.preparer.detail-du-poste', aide: 'libelle.mpv.preparer.detail-du-poste.aide', source: 'argent/postes/:poste',
+      ecran: () => import('../pages/preparer/mpv-poste.page').then(m => m.MpvPostePage) },
   ],
 };

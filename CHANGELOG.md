@@ -9,6 +9,12 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Calendrier (`/mon-projet-de-vie/calendrier`) : copie de l'habillage BPM du calendrier (`mpv-calendrier.page.ts`). Le moteur du calendrier reste partagé (fonctionnalité transverse) ; la boussole de BPM n'est pas reprise, le parcours mène déjà à l'étape suivante.
 - `parcours/vivre.ts` : les deux pages ouvrent leur copie (`ecran`) et gardent leur source (nom, données de route).
 
+## Grand noyau (socle) : Mon projet de vie, étape 1 « Préparer le cycle » — 11 décembre 2026
+
+- Les quatre pages de l'étape ont leur écran propre, copié de BPM puis réduit au travail de l'étape (`web/src/app/mon-projet-de-vie/pages/preparer/`, branché dans `parcours/preparer.ts` en gardant `source`) : Budget récurrent (la seule vue « Budget type » de la gestion du projet de vie, panneau partagé `bpm/pages/act-budget-type`), Plafonds (copie de `bpm/pages/caps`), Postes (le seul bloc « Postes et revenus » des réglages, sans cycle ni patrimoine, brouillon propre `mpv-postes`) et Détail du poste (copie de `bpm/pages/center`). Lectures et commandes inchangées, partagées avec BPM-Astra.
+- Liens : les écrans gardent les adresses métier traduites par `mpvPagePath`. Le retour du détail d'un poste remonte aux Plafonds de l'interface (ou aux Mouvements, ou à Mon quotidien, selon `?from=`), nommé comme dans le menu.
+- Textes : 8 clés `libelle.mpv.preparer.*` (termes TS_) remplacent les phrases coupées des copies ; aucune phrase coupée ajoutée (plafond 346).
+
 ## Grand noyau (socle) : le site n'embarque que clé → texte — 11 décembre 2026
 
 - Le site charge le catalogue des textes dès l'ouverture, mais n'en lit que la clé et le texte. Il embarque maintenant `web/src/app/core/rjsf-texte/textes-du-site.site.json` (clé → texte, sans le nom de famille répété sur chacun des 3 372 textes ni les commentaires). La source reste unique : `api/src/socle/rjsf-texte/textes-du-site.json`, que le serveur et Réglages lisent en entier.
