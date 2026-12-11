@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Mon projet de vie, étape 4 « Clôturer le cycle » — 11 décembre 2026
+
+- Les trois pages de l'étape ont leur écran propre dans `web/src/app/mon-projet-de-vie/pages/cloturer/` (lot E), déclaré par `ecran` dans `parcours/cloturer.ts` (la `source` BPM reste pour le nom de la vue et ses données de route).
+- Clôture du cycle (`mpv-cloture.page.*`) : copie de `bpm/life/closing.page.*` ; encadrés, tableau, résolution et fenêtres restent PARTAGÉS avec BPM-Astra. Journal des actions copié (`mpv-cloture-journal.ts`) : ses liens Objectif et Patrimoine mènent à l'interface (plus d'adresse /bpm-astra écrite en dur), « Décisions des projets » mène à Règlements par cycle.
+- Réglages du cycle (`mpv-cycle-reglages.page.*`) : seulement la vue « cycle » des réglages de BPM (jour d'ancrage, date de début, historique des clôtures), sans patrimoine ni postes.
+- Bilans (`mpv-bilans.page.*`) : copie de `bpm/life/bilans.page.*`.
+- Textes : 102 clés `libelle.mpv.cloturer.{cloture,journal,reglages,bilans}.*` avec les termes standard. Les 41 phrases coupées des gabarits copiés sont réécrites en phrases entières à trous, et les textes écrits dans les gabarits (« Déplier », « Sections repliées… ») passent par des clés. Plafond des phrases coupées inchangé (346).
+- Test de la carte des réglages : Bilans a désormais son écran propre ; une page encore sans copie doit montrer un écran partagé avec BPM-Astra.
+
 ## Grand noyau (socle) : interface « Mon projet de vie », fondation — 11 décembre 2026
 
 - Nouvelle interface de BPM-Astra, `web/src/app/mon-projet-de-vie/` : application sœur d'Astra (`builtOn: 'bpm'`, jamais l'une dans l'autre), inscrite après elle dans `platform/applications.ts`, à l'adresse `/mon-projet-de-vie` et sur `/modules`. Toutes ses pages sont dans une seule section, « Mon quotidien », et suivent un parcours de bout en bout : la page principale Mon quotidien, puis 1. Préparer le cycle (budget récurrent, plafonds, postes), 2. Vivre le cycle (mouvements, calendrier), 3. Mener mes projets (projets, fiche, tâches, règlements par cycle), 4. Clôturer le cycle (clôture, réglages du cycle, bilans), 5. Faire grandir mon patrimoine (patrimoine, objectif, objectifs datés), et retour à Mon quotidien.
