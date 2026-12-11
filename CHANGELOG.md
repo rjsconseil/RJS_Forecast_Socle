@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : le parcours du cycle en cinq étapes — 11 décembre 2026
+
+- La gestion du projet de vie (`GET /api/bpm/life-management`) rend un bloc `parcours` (`api/src/modules/bpm/parcours.mjs`) : les cinq étapes du cycle (préparer, vivre, mener ses projets, clôturer, faire grandir le patrimoine), chacune avec son état (`a-faire`, `a-surveiller`, `a-jour`), sa phrase et son nombre, puis la `prochaine` étape à faire (priorité : clôturer, préparer, vivre, projets, patrimoine ; sinon vivre). Lu tel quel par les écrans : aucun état ni aucune priorité ne se calcule à l'écran. Fondation de la page principale « Mon quotidien » de l'interface Mon projet de vie, utilisable par BPM-Astra.
+- Phrases dans RJSF TM, nouvelle famille « Messages : parcours du cycle » (`message.parcours.<étape>.<cas>`, termes TS_), inventoriées dans les situations (`parcours.<étape>`).
+- Nouveau seuil `seuil.parcours.clotureProche` (3 jours d'origine) : Réglages › Paramètres du site › Horizons et retards.
+
 ## Grand noyau (socle) : finitions de la page Patrimoine — 10 décembre 2026
 
 - Barre de composition du patrimoine à date : départ et versements des cycles, plus la part prélevée par les projets financés par le patrimoine (hachurée). Nouveau champ `patrimoine.wealthChargeCents` de la gestion du projet de vie (entrée `projets.prelevementsCumules` du patrimoine à date).
