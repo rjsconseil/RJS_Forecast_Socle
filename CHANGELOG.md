@@ -9,6 +9,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Deux phrases coupées du gabarit copié deviennent des phrases entières à trous (`libelle.mpv.patrimoine.objectifs-affiches`, `libelle.mpv.patrimoine.objectif-sera-retire`) : le plafond des phrases coupées ne bouge pas (346).
 - Patrimoine et Objectif et projection (copies posées par la fondation) : tests ajoutés (liens du parcours, composition, versements des cycles par ID, essai puis enregistrement séparé de l'épargne visée et du patrimoine visé).
 - Rien de partagé n'est modifié : `bpm/`, `astra/`, la coquille et les autres étapes restent tels quels.
+
 ## Grand noyau (socle) : le site n'embarque que clé → texte — 11 décembre 2026
 
 - Le site charge le catalogue des textes dès l'ouverture, mais n'en lit que la clé et le texte. Il embarque maintenant `web/src/app/core/rjsf-texte/textes-du-site.site.json` (clé → texte, sans le nom de famille répété sur chacun des 3 372 textes ni les commentaires). La source reste unique : `api/src/socle/rjsf-texte/textes-du-site.json`, que le serveur et Réglages lisent en entier.
