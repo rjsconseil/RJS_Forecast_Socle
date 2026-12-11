@@ -8,6 +8,22 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - `/mon-projet-de-vie` devient le centre du parcours (`mon-projet-de-vie/pages/quotidien/`) : « Où j'en suis » (période, ID du cycle, dates, jours restants, solde prévu), « Mon parcours » (les cinq étapes avec leur état et la phrase du serveur, la prochaine mise en avant ; la barre d'outils y mène), trois chiffres clés du registre (`bpm.resultatPrevu`, `bpm.patrimoineDisponible`, `bpm.resteObjectif` et `bpm.progressionObjectif`) et les règlements à traiter, réglables sur place. Tout est lu dans le bloc `parcours` de la gestion du projet de vie : aucun état ni calcul à l'écran.
 - Les cartes « Mes projets dans ce cycle » et « Dépenses du quotidien » de l'accueil d'Astra restent dans leurs étapes (3 et 2) ; textes `libelle.mpv.quotidien.*` ajustés (8 retirés, 13 ajoutés), style propre de la page (`mpv-quotidien.page.scss`), test de la page sur les réponses réelles du serveur.
 
+## Grand noyau (socle) : Mon projet de vie, étape 5 « Faire grandir mon patrimoine » — 11 décembre 2026
+
+- Objectifs datés (`/mon-projet-de-vie/objectif/echeances`) : copie de l'écran BPM « Patrimoine et objectifs » (`bpm/objectives`) dans `pages/patrimoine/mpv-objectifs-dates.page.*`, réduite au suivi des objectifs datés (recherche, filtres, synthèse, fiches, report d'un an, retrait confirmé, éditeur partagé). L'épargne visée, le patrimoine visé et les hypothèses se règlent sur une seule page, Objectif et projection : chaque geste qui en dépend y mène (adresse métier `/vision/projection`, traduite par `BPM_PAGE_PATH`). La projection suit toujours l'épargne visée par cycle.
+- Deux phrases coupées du gabarit copié deviennent des phrases entières à trous (`libelle.mpv.patrimoine.objectifs-affiches`, `libelle.mpv.patrimoine.objectif-sera-retire`) : le plafond des phrases coupées ne bouge pas (346).
+- Patrimoine et Objectif et projection (copies posées par la fondation) : tests ajoutés (liens du parcours, composition, versements des cycles par ID, essai puis enregistrement séparé de l'épargne visée et du patrimoine visé).
+- Rien de partagé n'est modifié : `bpm/`, `astra/`, la coquille et les autres étapes restent tels quels.
+
+## Grand noyau (socle) : Mon projet de vie, étape 4 « Clôturer le cycle » — 11 décembre 2026
+
+- Les trois pages de l'étape ont leur écran propre dans `web/src/app/mon-projet-de-vie/pages/cloturer/` (lot E), déclaré par `ecran` dans `parcours/cloturer.ts` (la `source` BPM reste pour le nom de la vue et ses données de route).
+- Clôture du cycle (`mpv-cloture.page.*`) : copie de `bpm/life/closing.page.*` ; encadrés, tableau, résolution et fenêtres restent PARTAGÉS avec BPM-Astra. Journal des actions copié (`mpv-cloture-journal.ts`) : ses liens Objectif et Patrimoine mènent à l'interface (plus d'adresse /bpm-astra écrite en dur), « Décisions des projets » mène à Règlements par cycle.
+- Réglages du cycle (`mpv-cycle-reglages.page.*`) : seulement la vue « cycle » des réglages de BPM (jour d'ancrage, date de début, historique des clôtures), sans patrimoine ni postes.
+- Bilans (`mpv-bilans.page.*`) : copie de `bpm/life/bilans.page.*`.
+- Textes : 102 clés `libelle.mpv.cloturer.{cloture,journal,reglages,bilans}.*` avec les termes standard. Les 41 phrases coupées des gabarits copiés sont réécrites en phrases entières à trous, et les textes écrits dans les gabarits (« Déplier », « Sections repliées… ») passent par des clés. Plafond des phrases coupées inchangé (346).
+- Test de la carte des réglages : Bilans a désormais son écran propre ; une page encore sans copie doit montrer un écran partagé avec BPM-Astra.
+
 ## Grand noyau (socle) : le parcours du cycle en cinq étapes — 11 décembre 2026
 
 - La gestion du projet de vie (`GET /api/bpm/life-management`) rend un bloc `parcours` (`api/src/modules/bpm/parcours.mjs`) : les cinq étapes du cycle (préparer, vivre, mener ses projets, clôturer, faire grandir le patrimoine), chacune avec son état (`a-faire`, `a-surveiller`, `a-jour`), sa phrase et son nombre, puis la `prochaine` étape à faire (priorité : clôturer, préparer, vivre, projets, patrimoine ; sinon vivre). Lu tel quel par les écrans : aucun état ni aucune priorité ne se calcule à l'écran. Fondation de la page principale « Mon quotidien » de l'interface Mon projet de vie, utilisable par BPM-Astra.

@@ -26,7 +26,11 @@ test('carte : les pages de Mon projet de vie, nommées par leurs clés de texte,
   assert.equal(accueil.label, 'Mon quotidien', 'le nom vient du catalogue des textes (RJSF TM)');
   assert.equal(accueil.section, 'mon-projet-de-vie');
   assert.equal(accueil.ecran, 'mon-projet-de-vie/pages/quotidien/mpv-quotidien.page.ts', 'un écran propre, copié dans l’interface');
-  assert.equal(page('/mon-projet-de-vie/bilans').ecran, page('/bpm-astra/bilans').ecran, 'un écran métier partagé avec BPM-Astra');
+  assert.equal(page('/mon-projet-de-vie/bilans').ecran, 'mon-projet-de-vie/pages/cloturer/mpv-bilans.page.ts', 'la copie de l’étape remplace l’écran partagé');
+  // Une page qui n'a pas encore sa copie montre l'écran métier partagé avec BPM-Astra.
+  for (const p of carte.pages.filter((x) => x.section === 'mon-projet-de-vie' && !x.ecran?.startsWith('mon-projet-de-vie/'))) {
+    assert.ok(carte.pages.some((x) => x.section !== 'mon-projet-de-vie' && x.ecran === p.ecran), `${p.url} : écran partagé avec BPM-Astra`);
+  }
   assert.equal(page('/mon-projet-de-vie/plafonds/postes').label, 'Postes');
   assert.ok(page('/mon-projet-de-vie/projets/:id'), 'les fiches sont des pages de la carte');
   assert.ok(accueil.reglages.textes.includes('libelle.mpv.quotidien.mon-parcours'), 'les textes de l’écran propre sont reliés à sa page');

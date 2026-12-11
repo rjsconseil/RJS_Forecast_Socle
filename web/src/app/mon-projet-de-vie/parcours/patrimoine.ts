@@ -24,6 +24,10 @@ export const ETAPE_PATRIMOINE: MpvEtape = {
     },
   ],
   fiches: [
-    { slug: 'objectif/echeances', parent: 'objectif', label: 'libelle.mpv.patrimoine.objectifs-dates', aide: 'libelle.mpv.patrimoine.objectifs-dates.aide', source: 'vision', donnees: { projectionBasis: 'savings-goal' } },
+    {
+      slug: 'objectif/echeances', parent: 'objectif', label: 'libelle.mpv.patrimoine.objectifs-dates', aide: 'libelle.mpv.patrimoine.objectifs-dates.aide', source: 'vision',
+      ecran: () => import('../pages/patrimoine/mpv-objectifs-dates.page').then(m => m.MpvObjectifsDatesPage),
+      donnees: { projectionBasis: 'savings-goal' },
+    },
   ],
 };
