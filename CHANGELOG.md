@@ -10,6 +10,21 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Interface ouverte : côté site, celle de la zone de l'adresse, choisie avant chaque page (`plan/interface-du-contenu.ts`) ; chaque appel à l'API porte l'en-tête `x-interface`, et les phrases écrites par le serveur prennent le même fork.
 - Réglages › RJSF TM › Contenus des interfaces (`/bpm-astra/reglages/rjsf-interfaces`) : tout le contenu d'une interface (hérité, réécrit, propre), textes et mots du dictionnaire, « Revenir au standard ». Paramètres `rjsf.interface.<id>.textes` et `rjsf.interface.<id>.mots` (famille Vocabulaire). `GET /api/reglages/textes` rend aussi les forks en vigueur.
 - Contrat du grand noyau mis à jour (types `ContenusDesInterfaces`, `ContenuDUneInterface`, `ReglageDuFork`). Test `api/test/contenus-des-interfaces.test.mjs` : dossiers, fork sans copie du standard, composition par interface, validation.
+## Grand noyau (socle) : Mon projet de vie, étape 5 « Faire grandir mon patrimoine » — 11 décembre 2026
+
+- Objectifs datés (`/mon-projet-de-vie/objectif/echeances`) : copie de l'écran BPM « Patrimoine et objectifs » (`bpm/objectives`) dans `pages/patrimoine/mpv-objectifs-dates.page.*`, réduite au suivi des objectifs datés (recherche, filtres, synthèse, fiches, report d'un an, retrait confirmé, éditeur partagé). L'épargne visée, le patrimoine visé et les hypothèses se règlent sur une seule page, Objectif et projection : chaque geste qui en dépend y mène (adresse métier `/vision/projection`, traduite par `BPM_PAGE_PATH`). La projection suit toujours l'épargne visée par cycle.
+- Deux phrases coupées du gabarit copié deviennent des phrases entières à trous (`libelle.mpv.patrimoine.objectifs-affiches`, `libelle.mpv.patrimoine.objectif-sera-retire`) : le plafond des phrases coupées ne bouge pas (346).
+- Patrimoine et Objectif et projection (copies posées par la fondation) : tests ajoutés (liens du parcours, composition, versements des cycles par ID, essai puis enregistrement séparé de l'épargne visée et du patrimoine visé).
+- Rien de partagé n'est modifié : `bpm/`, `astra/`, la coquille et les autres étapes restent tels quels.
+
+## Grand noyau (socle) : Mon projet de vie, étape 4 « Clôturer le cycle » — 11 décembre 2026
+
+- Les trois pages de l'étape ont leur écran propre dans `web/src/app/mon-projet-de-vie/pages/cloturer/` (lot E), déclaré par `ecran` dans `parcours/cloturer.ts` (la `source` BPM reste pour le nom de la vue et ses données de route).
+- Clôture du cycle (`mpv-cloture.page.*`) : copie de `bpm/life/closing.page.*` ; encadrés, tableau, résolution et fenêtres restent PARTAGÉS avec BPM-Astra. Journal des actions copié (`mpv-cloture-journal.ts`) : ses liens Objectif et Patrimoine mènent à l'interface (plus d'adresse /bpm-astra écrite en dur), « Décisions des projets » mène à Règlements par cycle.
+- Réglages du cycle (`mpv-cycle-reglages.page.*`) : seulement la vue « cycle » des réglages de BPM (jour d'ancrage, date de début, historique des clôtures), sans patrimoine ni postes.
+- Bilans (`mpv-bilans.page.*`) : copie de `bpm/life/bilans.page.*`.
+- Textes : 102 clés `libelle.mpv.cloturer.{cloture,journal,reglages,bilans}.*` avec les termes standard. Les 41 phrases coupées des gabarits copiés sont réécrites en phrases entières à trous, et les textes écrits dans les gabarits (« Déplier », « Sections repliées… ») passent par des clés. Plafond des phrases coupées inchangé (346).
+- Test de la carte des réglages : Bilans a désormais son écran propre ; une page encore sans copie doit montrer un écran partagé avec BPM-Astra.
 
 ## Grand noyau (socle) : le parcours du cycle en cinq étapes — 11 décembre 2026
 
