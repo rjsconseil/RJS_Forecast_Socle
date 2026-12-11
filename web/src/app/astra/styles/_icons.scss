@@ -22,7 +22,8 @@
 [data-astra-icon='calendrier']::before { content: '\e2b8'; }
 [data-astra-icon='projets']::before { content: '\e342'; }
 [data-astra-icon='nouveau']::before { content: '\e086'; }
-[data-astra-icon='financement']::before { content: '\e09b'; }
+// Mon projet de vie : « Règlements par cycle » au menu, avec le pictogramme du financement.
+[data-astra-icon='financement']::before, [data-astra-icon='reglements']::before { content: '\e09b'; }
 [data-astra-icon='taches']::before { content: '\e1cf'; }
 [data-astra-icon='pilotage']::before { content: '\e1bf'; }
 [data-astra-icon='cloture']::before { content: '\e225'; }
@@ -50,7 +51,8 @@
 [data-astra-icon='entree']::before { content: '\e047'; }
 [data-astra-icon='depense']::before { content: '\e051'; }
 [data-astra-icon='maison']::before { content: '\e0f8'; }
-[data-astra-icon='quotidien']::before { content: '\e15e'; }
+// Mon projet de vie : sa page principale (Mon quotidien) au menu, avec le pictogramme du quotidien.
+[data-astra-icon='quotidien']::before, [data-astra-icon='mon-projet-de-vie']::before { content: '\e15e'; }
 [data-astra-icon='reglages']::before { content: '\e244'; }
 [data-astra-icon='recherche']::before { content: '\e154'; }
 [data-astra-icon='menu']::before { content: '\e118'; }

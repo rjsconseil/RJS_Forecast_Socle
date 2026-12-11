@@ -1,0 +1,116 @@
+<div class="astra-page astra-wealth-page">
+  <header class="astra-heading">
+    <div>
+      <h1>{{ 'champ.stockCents' | chiffre }}</h1>
+      <p>{{ 'libelle.astra.astra-wealth.ce-que-vos-cycles-ont-construit-constate' | texte }}</p>
+    </div>
+  </header>
+  <bpm-state [loading]="life.loading() && !life.data()" [error]="life.error()" (retry)="life.reload()" />
+
+  @if (life.data(); as d) {
+    @let p = d.patrimoine;
+    <rjs-page-toolbar [label]="'libelle.astra.astra-wealth.outils-du-patrimoine' | texte" [focus]="p.objectiveCents !== null ? { title: ((p.progressPct ?? 0) | pct) + ' du patrimoine visé', detail: 'Reste ' + (p.remainingCents | cents:'carte') + ' à constituer.', tone: 'info' } : null">
+      <a toolbarPrimary class="btn btn-primary" [routerLink]="url('cloture')" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-wealth.preparer-la-cloture-du-cycle' | texte }}</a>
+      <div toolbarActions>
+        <a class="btn btn-secondary" [routerLink]="url('objectif')" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-wealth.regler-mon-objectif' | texte }}</a>
+      </div>
+    </rjs-page-toolbar>
+    <section class="astra-wealth-hero" aria-labelledby="astra-stock-title">
+      <div class="astra-wealth-now">
+        <h2 id="astra-stock-title" class="astra-cap-kicker">{{ 'bpm.patrimoineDisponible' | chiffre }}</h2>
+        <strong class="astra-cap-figure" [bpmAmount]="p.stockCents">{{ p.stockCents | cents:'carte' }}</strong>
+        @if (p.stockReason) { <p>{{ p.stockReason }}</p> }
+        @if (composition(); as c) {
+          <div class="astra-composition" role="img" [attr.aria-label]="'libelle.astra.astra-wealth.composition-aria' | texte: { depart: p.openingStockCents ?? 0, verse: p.capitalizedCents, preleve: p.wealthChargeCents ?? 0 }">
+            <i class="opening" [style.width.%]="c.opening"></i><i class="capitalized" [style.width.%]="c.capitalized"></i>
+            @if (c.withdrawn > 0) { <i class="withdrawn" [style.width.%]="c.withdrawn"></i> }
+          </div>
+          <dl class="astra-composition-legend">
+            <div><dt><span class="opening" aria-hidden="true"></span>{{ 'libelle.astra.astra-wealth.depart' | texte }} @if (p.openingDate) { {{ 'libelle.commun.au' | texte }} {{ p.openingDate | shortDate }} }</dt><dd>{{ p.openingStockCents | cents }}</dd></div>
+            <div><dt><span class="capitalized" aria-hidden="true"></span>{{ 'libelle.astra.astra-wealth.verse-par' | texte }} {{ 'libelle.astra.astra-wealth.cycles-clotures-nombre' | texte: { nombre: p.capitalizationCount } }}</dt><dd [bpmAmount]="p.capitalizedCents">{{ p.capitalizedCents | signedCents }}</dd></div>
+            @if (p.wealthChargeCents) { <div><dt><span class="withdrawn" aria-hidden="true"></span>{{ 'libelle.astra.astra-wealth.preleve-par-les-projets' | texte }}</dt><dd [bpmAmount]="p.wealthChargeCents" bpmFlow="expense">{{ p.wealthChargeCents | cents }}</dd></div> }
+          </dl>
+        }
+      </div>
+      <div class="astra-wealth-after-block">
+        @if (d.cycle.period && d.cycle.reading !== 'closed') {
+          <span class="astra-cap-kicker">{{ 'libelle.mpv.patrimoine.fin-de-periode' | texte: { periode: d.cycle.period.label } }}</span>
+          <strong class="astra-wealth-after" [bpmAmount]="p.expectedAfterCents">{{ p.expectedAfterCents | cents:'carte' }}</strong>
+          <p>{{ 'libelle.astra.astra-wealth.si-le-cycle-se-termine-comme-prevu' | texte }}{{ d.cycle.flows?.expectedCents | signedCents }}).</p>
+        }
+      </div>
+      <div class="astra-wealth-next">
+        <div class="astra-wealth-target">
+          @if (p.objectiveCents !== null) {
+            <span class="astra-cap-kicker">{{ 'libelle.astra.astra-wealth.vers-le-patrimoine-vise' | texte }} {{ p.objectiveCents | cents:'carte' }}</span>
+            <span class="astra-progress" aria-hidden="true"><i [style.width.%]="p.progressPct ?? 0"></i></span>
+            <p><b>{{ (p.progressPct ?? 0) | pct }}</b> {{ 'libelle.astra.astra-wealth.du-chemin-reste' | texte }} {{ p.remainingCents | cents:'carte' }}</p>
+          } @else {
+            <span class="astra-cap-kicker">{{ 'libelle.astra.astra-wealth.patrimoine-vise' | texte }}</span>
+            <p>{{ 'libelle.astra.astra-wealth.fixez-le-montant-vise-pour-mesurer-le-ch' | texte }}</p>
+          }
+        </div>
+      </div>
+    </section>
+
+    <div class="astra-wealth-grid">
+      <section class="astra-card" aria-labelledby="astra-closures-title">
+        <div class="astra-card-head">
+          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="cloture" aria-hidden="true"></span><h2 id="astra-closures-title">{{ 'libelle.astra.astra-wealth.versements-des-cycles' | texte }}</h2></div>
+          <a class="astra-text-link" [routerLink]="url('bilans')" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-wealth.tous-les-bilans' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
+        </div>
+        @if (closures().length) {
+          <ul class="astra-closure-list">
+            @for (r of closures(); track r.closureId) {
+              <li>
+                <a [routerLink]="url('bilans')" [queryParams]="{ cycle: r.periodKey }">
+                  <span class="astra-closure-name"><strong>@if (r.idCycle) { <span class="astra-closure-id">{{ r.idCycle }}</span> }{{ r.periodLabel }}</strong>
+                    <small>@if (r.targetCents !== null) { {{ r.meetsTarget ? 'Objectif d’épargne tenu' : 'Sous l’objectif' }} ({{ r.targetCents | cents }}) } @else { {{ 'libelle.astra.astra-wealth.cloture-le' | texte }} {{ r.closedAt | shortDate }} }</small>
+                  </span>
+                  <span class="astra-closure-bar" aria-hidden="true"><i [class.loss]="r.resultCents < 0" [style.width.%]="(r.resultCents < 0 ? -r.resultCents : r.resultCents) / maxResult() * 100"></i></span>
+                  <strong class="astra-closure-amount" [bpmAmount]="r.resultCents">{{ r.resultCents | signedCents }}</strong>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="astra-empty">{{ 'libelle.astra.astra-wealth.le-resultat-de-votre-premier-cycle-clotu' | texte }}</p>
+        }
+      </section>
+
+      <div class="astra-stack">
+      <section class="astra-card" aria-labelledby="astra-offcycle-title">
+        <div class="astra-card-head">
+          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="projets" aria-hidden="true"></span><h2 id="astra-offcycle-title">{{ 'libelle.astra.astra-wealth.projets-payes-par-le-patrimoine' | texte }}</h2></div>
+        </div>
+        @if (offCycle().length) {
+          <ul class="astra-project-list">
+            @for (pj of offCycle(); track pj.budgetId) {
+              <li><a [routerLink]="[url('projets'), pj.coreProjectId]" [queryParams]="ctx.carry()">
+                <span><strong>{{ pj.name }}</strong><small>{{ 'libelle.astra.astra-wealth.regle' | texte }} {{ pj.paidCents | cents }} {{ 'libelle.astra.astra-wealth.reste' | texte }} {{ pj.remainingCents | cents }}</small></span>
+                <span data-astra-icon="ouvrir" aria-hidden="true"></span>
+              </a></li>
+            }
+          </ul>
+        } @else {
+          <p class="astra-empty">{{ 'libelle.astra.astra-wealth.tous-vos-projets-sont-payes-par-le-budge' | texte }}</p>
+        }
+        <div class="astra-card-foot">
+          <a class="astra-text-link" [routerLink]="url('projets')" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-wealth.choisir-qui-paie-chaque-projet-depuis-sa' | texte }} <span data-astra-icon="continuer" aria-hidden="true"></span></a>
+        </div>
+      </section>
+      <section class="astra-card" aria-labelledby="astra-marks-title">
+        <div class="astra-card-head"><div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="bilans" aria-hidden="true"></span><h2 id="astra-marks-title">{{ 'libelle.astra.astra-wealth.reperes-des-cycles' | texte }}</h2></div></div>
+        <dl class="astra-marks">
+          <div><dt>{{ 'libelle.astra.astra-wealth.cycles-clotures' | texte }}</dt><dd>{{ d.results.count }}</dd></div>
+          <div><dt>{{ 'libelle.astra.astra-wealth.objectif-depargne-tenu' | texte }}</dt><dd>{{ d.results.metCount }} / {{ d.results.count }}</dd></div>
+          <div><dt>{{ 'libelle.astra.astra-wealth.resultat-moyen' | texte }}</dt><dd [bpmAmount]="d.results.averageCents">{{ d.results.averageCents | signedCents:'carte' }}</dd></div>
+          <div><dt>{{ 'libelle.astra.astra-wealth.meilleur-cycle' | texte }}</dt><dd>{{ d.results.best ? (d.results.best.periodLabel + ' · ' + (d.results.best.resultCents | signedCents:'carte')) : '—' }}</dd></div>
+          <div><dt>{{ 'libelle.astra.astra-wealth.cumul-verse' | texte }}</dt><dd [bpmAmount]="d.results.totalCents">{{ d.results.totalCents | signedCents:'carte' }}</dd></div>
+          <div><dt>{{ 'champ.savingsTargetCents' | chiffre }}</dt><dd>{{ d.results.savingsTargetCents | cents:'carte' }} {{ 'libelle.astra.astra-wealth.cycle' | texte }}</dd></div>
+        </dl>
+      </section>
+      </div>
+    </div>
+  }
+</div>

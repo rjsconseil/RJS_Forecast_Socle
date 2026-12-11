@@ -92,7 +92,18 @@ export class App implements OnInit {
   protected readonly path = computed(() => this.url().split(/[?#]/)[0]);
   /** Où se trouve l'adresse courante dans le plan : zone, section, page. */
   protected location = computed(() => locate(this.url()));
-  protected readonly isAstra = computed(() => this.location().zone?.id === 'bpm-astra');
+  /** L'application de la zone ouverte (sa déclaration) : présentation, marque, accueil. */
+  protected readonly application = computed(() => applicationOf(this.location().zone?.id));
+  /**
+   * Présentation BPM-Astra : BPM-Astra et les interfaces qui la reprennent (Mon projet de vie) ont le menu par groupes,
+   * le groupe Réglages (avec ses Fonctionnalités transverses), les icônes et les styles d'Astra.
+   */
+  protected readonly isAstra = computed(() => this.application()?.presentation === 'astra');
+  /** La marque de l'application dans la coquille (nom, aide) et son accueil. */
+  protected readonly marque = computed(() => {
+    const application = this.application();
+    return application?.marque ? { ...application.marque, lien: application.zone.home ?? '/modules' } : null;
+  });
   /** Réglage du site : le lien du bas du menu latéral. */
   protected readonly reglagesUrl = REGLAGES_URL;
   protected readonly reglagesLabel = REGLAGES_LABEL;

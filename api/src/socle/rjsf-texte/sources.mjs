@@ -124,23 +124,77 @@ export function rangerLaValeur(expression, code = '', cote = 'site') {
   return { source: 'base', formats, detail: r.reason };
 }
 
-/** Les appels d'un texte du catalogue avec des valeurs : gabarits du site et serveur. */
+/** Les clés du catalogue nommées dans une expression : 'clé', ou cond ? 'a' : 'b' (une clé a au moins un point). */
+const clesNommees = (expression) => [...expression.matchAll(/'([\w-]+(?:\.[\w-]+)+)'/g)].map((m) => m[1]);
+
+/** Le texte où seules les chaînes entre apostrophes sont vidées (les valeurs d'attributs entre guillemets restent lisibles). */
+const sansApostrophes = (texte) => texte.replace(/'(?:[^'\\\n]|\\.)*'/g, (s) => `'${' '.repeat(s.length - 2)}'`);
+
+/** La parenthèse ouvrante qui répond à la fermante placée à `fermante` (-1 si aucune). */
+function parentheseOuvrante(blanc, fermante) {
+  for (let i = fermante, p = 0; i >= 0; i -= 1) {
+    if (blanc[i] === ')') p += 1;
+    else if (blanc[i] === '(' && --p === 0) return i;
+  }
+  return -1;
+}
+
+/** La fin du premier argument d'un appel ouvert à `ouvrante` : sa virgule, ou la parenthèse qui ferme l'appel (-1 si aucune). */
+function finDuPremierArgument(blanc, ouvrante) {
+  for (let i = ouvrante + 1, p = 0; i < blanc.length; i += 1) {
+    const c = blanc[i];
+    if ('([{'.includes(c)) p += 1;
+    else if (')]}'.includes(c)) { if (p === 0) return i; p -= 1; } else if (c === ',' && p === 0) return i;
+  }
+  return -1;
+}
+
+/** Les noms sous lesquels un fichier appelle texteDuSite : le sien, et ses alias (`const t = texteDuSite;`, `texteDuSite as t`). */
+const nomsDeTexteDuSite = (code) => ['texteDuSite', ...[...code.matchAll(/\b(?:const|let)\s+([\w$]+)\s*=\s*texteDuSite\s*;|\btexteDuSite\s+as\s+([\w$]+)/g)].map((m) => m[1] ?? m[2])];
+
+/**
+ * Les appels d'un texte du catalogue avec des valeurs : gabarits du site (`'clé' | texte: {…}`, ou une clé choisie
+ * `(cond ? 'a' : 'b') | texte: {…}`), code du site (`texteDuSite('clé', {…})` et ses alias) et serveur.
+ */
 export function appelsDesTextes({ webDir = WEB_DIR, apiDir = API_DIR } = {}) {
   const appels = new Map();
   const noter = (cle, a) => { if (!appels.has(cle)) appels.set(cle, []); appels.get(cle).push(a); };
+  const valeursDe = (objet, code, cote) => entreesDeLObjet(objet).map((x) => ({ ...x, ...rangerLaValeur(x.expression, code, cote) }));
   for (const f of walk(webDir).filter((x) => x.endsWith('.ts') && !x.endsWith('.spec.ts'))) {
     const texte = fs.readFileSync(f, 'utf8');
-    if (!texte.includes('@Component(')) continue;
-    for (const c of componentsOf(f, texte)) {
-      if (!c.template.includes('| texte')) continue;
-      // Ligne dans le fichier du gabarit (templateUrl) ou dans le fichier du composant (gabarit en ligne).
-      const debut = c.templateFile ? 0 : texte.slice(0, texte.indexOf(c.template)).split('\n').length - 1;
-      for (const m of c.template.matchAll(/'([\w.-]+)'\s*\|\s*texte\s*:\s*\{/g)) {
-        const objet = objetA(c.template, m.index + m[0].length - 1);
-        if (!objet) continue;
-        const ligne = debut + c.template.slice(0, m.index).split('\n').length;
-        noter(m[1], { cote: 'site', fichier: rel(c.templateFile ?? f), ligne, composant: c.name, valeurs: entreesDeLObjet(objet).map((x) => ({ ...x, ...rangerLaValeur(x.expression, texte, 'site') })) });
+    if (texte.includes('@Component(')) {
+      for (const c of componentsOf(f, texte)) {
+        if (!c.template.includes('| texte')) continue;
+        // Ligne dans le fichier du gabarit (templateUrl) ou dans le fichier du composant (gabarit en ligne).
+        const debut = c.templateFile ? 0 : texte.slice(0, texte.indexOf(c.template)).split('\n').length - 1;
+        const appel = (cles, index, accolade) => {
+          const objet = objetA(c.template, accolade);
+          if (!objet) return;
+          const ligne = debut + c.template.slice(0, index).split('\n').length;
+          for (const cle of cles) noter(cle, { cote: 'site', fichier: rel(c.templateFile ?? f), ligne, composant: c.name, valeurs: valeursDe(objet, texte, 'site') });
+        };
+        for (const m of c.template.matchAll(/'([\w.-]+)'\s*\|\s*texte\s*:\s*\{/g)) appel([m[1]], m.index, m.index + m[0].length - 1);
+        // Une clé choisie selon l'état : (cond ? 'a' : 'b') | texte: {…} appelle chacune des clés nommées.
+        const blanc = sansApostrophes(c.template);
+        for (const m of blanc.matchAll(/\)\s*\|\s*texte\s*:\s*\{/g)) {
+          const ouvrante = parentheseOuvrante(blanc, m.index);
+          if (ouvrante >= 0) appel(clesNommees(c.template.slice(ouvrante, m.index)), ouvrante, m.index + m[0].length - 1);
+        }
       }
+    }
+    // Le code du site : texteDuSite('clé', {…}), texteDuSite(cond ? 'a' : 'b', {…}) et les alias du fichier.
+    if (!texte.includes('texteDuSite')) continue;
+    const blanc = blankStrings(texte);
+    for (const m of blanc.matchAll(new RegExp(String.raw`(?<![\w$.])(?:${nomsDeTexteDuSite(texte).join('|')})\(`, 'g'))) {
+      const ouvrante = m.index + m[0].length - 1;
+      const fin = finDuPremierArgument(blanc, ouvrante);
+      if (fin < 0 || blanc[fin] !== ',') continue;
+      const accolade = fin + 1 + blanc.slice(fin + 1).search(/\S/);
+      if (blanc[accolade] !== '{') continue;
+      const objet = objetA(texte, accolade);
+      if (!objet) continue;
+      const ligne = texte.slice(0, m.index).split('\n').length;
+      for (const cle of clesNommees(texte.slice(ouvrante + 1, fin))) noter(cle, { cote: 'site', fichier: rel(f), ligne, composant: null, valeurs: valeursDe(objet, texte, 'site') });
     }
   }
   for (const f of walk(apiDir).filter((x) => x.endsWith('.mjs') && !x.includes(`${path.sep}rjsf-texte${path.sep}`))) {
@@ -148,7 +202,7 @@ export function appelsDesTextes({ webDir = WEB_DIR, apiDir = API_DIR } = {}) {
     for (const m of texte.matchAll(/\b(?:texteDuSite|phrase)\(\s*'([\w.-]+)'\s*,\s*\{/g)) {
       const objet = objetA(texte, m.index + m[0].length - 1);
       if (!objet) continue;
-      noter(m[1], { cote: 'serveur', fichier: rel(f), ligne: texte.slice(0, m.index).split('\n').length, composant: null, valeurs: entreesDeLObjet(objet).map((x) => ({ ...x, ...rangerLaValeur(x.expression, texte, 'serveur') })) });
+      noter(m[1], { cote: 'serveur', fichier: rel(f), ligne: texte.slice(0, m.index).split('\n').length, composant: null, valeurs: valeursDe(objet, texte, 'serveur') });
     }
   }
   return appels;

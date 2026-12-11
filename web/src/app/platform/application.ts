@@ -82,6 +82,14 @@ export interface ApplicationDeclaration {
   builtOn?: string;
   /** Teintes de section propres à l'application (sa feuille de style les définit) ; s'ajoutent aux identités communes. */
   tones?: string[];
+  /**
+   * Couche de présentation : `'astra'`, la coquille du site présente la zone comme BPM-Astra (menu latéral par
+   * groupes, groupe Réglages avec ses Fonctionnalités transverses, icônes, marque) et ses styles s'appliquent
+   * (`astra/styles`, attribut `data-presentation` de la coquille). Plusieurs interfaces peuvent la partager.
+   */
+  presentation?: 'astra';
+  /** Nom de l'application dans la coquille (marque du menu latéral, pied de page) : clé du nom et clé de son aide. */
+  marque?: { cle: string; aide: string };
   /** Point d'extension « choisir un profil » : écran affiché par le cadre quand aucun utilisateur n'est choisi dans la zone. */
   profilePicker?: () => Promise<Type<unknown>>;
   /** Les actions rapides propres à l'application, proposées dans la palette de commandes. */

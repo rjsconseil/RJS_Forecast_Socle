@@ -6,6 +6,7 @@ import { CarteDesReglages, FamilleDeLaCarte, PageDeLaCarte } from '../../core/mo
 import { FigureLabelPipe } from '../../core/figure-labels';
 import { TextePipe } from '../../core/textes';
 import { SITE_SECTIONS } from '../../platform/sections';
+import { applicationOf } from '../../platform/applications';
 import { REGLAGES_LABEL, reglagesUrl, type PageReglagesSlug } from '../../platform/reglage-du-site';
 import { confierRail } from './reglages-rail';
 import { adresseOuvrable } from './utilise-sur';
@@ -23,12 +24,12 @@ export const FAMILLES_DE_LA_VUE: readonly { cle: FamilleDeLaCarte; page: PageReg
   { cle: 'parametres', page: 'parametres' },
 ];
 
-/** Ordre des sections dans la vue : celui du menu, puis Réglages. */
-const ORDRE_DES_SECTIONS = ['quotidien', 'projets', 'budget', 'patrimoine', 'cycles', 'reglages'];
+/** Ordre des sections dans la vue : celui du menu, puis les autres interfaces (Mon projet de vie), puis Réglages. */
+const ORDRE_DES_SECTIONS = ['quotidien', 'projets', 'budget', 'patrimoine', 'cycles', 'mon-projet-de-vie', 'reglages'];
 
-/** Nom d'une section de la carte (Réglages compris). */
+/** Nom d'une section de la carte (Réglages compris) ; une interface qui range toutes ses pages ensemble porte son nom. */
 export const nomDeSection = (cle: string | null): string =>
-  cle === 'reglages' ? REGLAGES_LABEL : cle ? SITE_SECTIONS.find((s) => s.key === cle)?.label ?? cle : '—';
+  cle === 'reglages' ? REGLAGES_LABEL : cle ? SITE_SECTIONS.find((s) => s.key === cle)?.label ?? applicationOf(cle)?.zone.label ?? cle : '—';
 
 export { adresseOuvrable };
 

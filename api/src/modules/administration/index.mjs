@@ -18,7 +18,7 @@ import { apparenceOf, choixDApparence, registerApparence } from '../../socle/app
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
 import { registerSeuils, SEUIL_PARAMETERS, seuilsOf, synchroniserSeuils } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
-import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, dictionnaireEnVigueur, reglagesEnVigueur } from '../../socle/rjsf-texte/index.mjs';
+import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, texteDuSite, dictionnaireEnVigueur, reglagesEnVigueur } from '../../socle/rjsf-texte/index.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
 import { droitsEffectifs, TOUTES_LES_FAMILLES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../socle/droits-reglages.mjs';
 import { authorOf, createSnapshot, deleteSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList } from './reglages.mjs';
@@ -399,7 +399,7 @@ export default {
       carteDesReglages() {
         let carte;
         try {
-          carte = carteDesReglages(clesConnues({ parametres: [...parameters.defs.keys()], textes: TEXTES_ORIGINE, trousDe, seuils: SEUIL_PARAMETERS }));
+          carte = carteDesReglages(clesConnues({ parametres: [...parameters.defs.keys()], textes: TEXTES_ORIGINE, trousDe, seuils: SEUIL_PARAMETERS, libelle: (cle) => texteDuSite(cle) }));
         } catch { carte = null; }
         if (!carte) fail('NOT_FOUND', 'Les sources du site ne sont pas sur ce serveur : la carte des réglages ne peut pas les lire.');
         return carte;

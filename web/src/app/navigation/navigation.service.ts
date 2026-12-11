@@ -75,15 +75,29 @@ export class NavigationSystem {
     this.configuration.set(result.parameter.value);
     this.revision = result.parameter.revision;
   }
+  /**
+   * Les entrées du catalogue par clé et par lien (la première l'emporte, comme une recherche dans la liste), construites
+   * une fois : chaque libellé de navigation est relu à chaque rendu.
+   */
+  private index: { byKey: Map<string, NavigationEntry>; byLink: Map<string, NavigationEntry> } | null = null;
+  private entriesIndex() {
+    if (!this.index) {
+      const byKey = new Map<string, NavigationEntry>();
+      const byLink = new Map<string, NavigationEntry>();
+      for (const e of this.catalog.entries) {
+        if (!byKey.has(e.key)) byKey.set(e.key, e);
+        if (!byLink.has(e.link)) byLink.set(e.link, e);
+      }
+      this.index = { byKey, byLink };
+    }
+    return this.index;
+  }
   label(key: string, fallback: string, url: string) {
     const path = key.split(/[?#]/)[0];
-    const modelKey =
-      this.catalog.context(path).page + (key.includes('#') ? '#' + key.split('#')[1] : '');
-    const entry =
-      this.catalog.entries.find((e) => e.key === key) ??
-      this.catalog.entries.find((e) => e.key === path) ??
-      this.catalog.entries.find((e) => e.link === path) ??
-      this.catalog.entries.find((e) => e.key === this.catalog.context(path).page);
+    const page = this.catalog.context(path).page;
+    const modelKey = page + (key.includes('#') ? '#' + key.split('#')[1] : '');
+    const { byKey, byLink } = this.entriesIndex();
+    const entry = byKey.get(key) ?? byKey.get(path) ?? byLink.get(path) ?? byKey.get(page);
     return effectiveLabel(
       this.configuration(),
       this.catalog.context(url),

@@ -29,6 +29,8 @@ changent pas._
 | `quickActions` | | Actions rapides dans la palette de commandes. |
 | `band` | | Une bande d'accueil propre, si besoin. |
 | `templates` | | Modèles d'adresse réglables dans l'atelier de navigation. |
+| `presentation` | | `'astra'` : la coquille présente la zone comme BPM-Astra (menu par groupes, Réglages, icônes et styles `astra/styles`). |
+| `marque` | | Nom de l'application dans la coquille (menu latéral, pied de page) : clé de texte du nom et de son aide. |
 
 ## Ce que la plateforme fournit sans code
 

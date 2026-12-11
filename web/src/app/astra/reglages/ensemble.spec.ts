@@ -53,6 +53,8 @@ describe('Réglages › Vue d’ensemble (règles)', () => {
     expect(nomDeSection('reglages')).toBe('Réglages');
     expect(nomDeSection(null)).toBe('—');
     expect(nomDeSection('inconnue')).toBe('inconnue');
+    // Mon projet de vie range toutes ses pages ensemble : la section porte le nom de l'interface.
+    expect(nomDeSection('mon-projet-de-vie')).toBe('Mon projet de vie');
   });
   it('envoie chaque famille vers une page de Réglages', () => {
     expect(FAMILLES_DE_LA_VUE.map((f) => f.page)).toEqual(['calculs', 'contenus', 'vocabulaire', 'formats', 'formats', 'parametres', 'parametres']);

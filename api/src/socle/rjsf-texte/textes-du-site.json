@@ -26,6 +26,7 @@
     "Textes des écrans : budget, projets et clôture",
     "Textes des écrans : communs",
     "Textes des écrans : gestion des objets",
+    "Textes des écrans : Mon projet de vie",
     "Textes des écrans : navigation"
   ],
   "textes": [
@@ -3582,7 +3583,7 @@
     {
       "cle": "libelle.site.app.sections",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "sections"
+      "texte": "{nombre} {accord:nombre|section|sections}"
     },
     {
       "cle": "libelle.site.app.epingles",
@@ -3763,6 +3764,11 @@
       "cle": "libelle.site.app.bpm-astra-mon-projet-de-vie",
       "famille": "Textes des écrans : autres écrans",
       "texte": "BPM-Astra, mon {terme:TS_ProjetDeVie}"
+    },
+    {
+      "cle": "libelle.site.app.budget-patrimoine-management",
+      "famille": "Textes des écrans : autres écrans",
+      "texte": "Budget/Patrimoine Management"
     },
     {
       "cle": "libelle.site.app.accueil-rjs-forecast-toutes-les-zones",
@@ -16263,6 +16269,626 @@
       "cle": "libelle.site.tasks-board.tableau-des-taches",
       "famille": "Textes des écrans : autres écrans",
       "texte": "Tableau {terme:TS_Tache|des}"
+    },
+    {
+      "cle": "libelle.mpv.marque",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Mon {terme:TS_ProjetDeVie}"
+    },
+    {
+      "cle": "libelle.mpv.marque.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Mon {terme:TS_ProjetDeVie} : revenir à Mon quotidien"
+    },
+    {
+      "cle": "libelle.mpv.zone.sigle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "MPV"
+    },
+    {
+      "cle": "libelle.mpv.zone.surtitre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Interface de BPM-Astra"
+    },
+    {
+      "cle": "libelle.mpv.zone.mission",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Tout {terme:TS_ProjetDeVie|le} en un seul parcours, autour de Mon quotidien : préparer {terme:TS_Cycle|le}, le vivre, mener ses projets, le clôturer et faire grandir son {terme:TS_Patrimoine}."
+    },
+    {
+      "cle": "libelle.mpv.quotidien",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Mon quotidien"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.role",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cycle|le} en cours d’un coup d’œil, et l’étape qui vous attend."
+    },
+    {
+      "cle": "libelle.mpv.quotidien.accueil",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Mon quotidien"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.accueil.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cycle|le} en cours : ce qui est reçu, dépensé et encore à régler, projets compris. Chaque étape du parcours part d’ici et y revient."
+    },
+    {
+      "cle": "libelle.mpv.quotidien.cycle-cloture",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cycle} clôturé"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.jours-restants",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|jour restant|jours restants}"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.cycle-termine",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cycle} terminé"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.preparer-la-cloture",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Préparer {terme:TS_Cloture|le}"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.cloture-du-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cloture} du {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.filtre-tous",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Tous ({nombre})"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.filtre-en-retard",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "En retard ({nombre})"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.pagination",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{debut}–{fin} sur {total} {accord:total|règlement|règlements}"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.pagination-en-retard",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{debut}–{fin} sur {total} {accord:total|règlement en retard|règlements en retard}"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.tous-mes-projets",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Tous mes projets"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.tous-mes-projets-nombre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Tous mes projets ({nombre})"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.demandes-a-examiner",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|demande à examiner|demandes à examiner}"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.ouvrir-le-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ouvrir le projet {nom}"
+    },
+    {
+      "cle": "libelle.mpv.preparer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Préparer {terme:TS_Cycle|le}"
+    },
+    {
+      "cle": "libelle.mpv.preparer.role",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Poser le budget de chaque {terme:TS_Cycle} : les {terme:TS_Echeance|pluriel} récurrentes et les {terme:TS_Plafond|pluriel} des {terme:TS_Poste|pluriel}."
+    },
+    {
+      "cle": "libelle.mpv.preparer.budget",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Budget récurrent"
+    },
+    {
+      "cle": "libelle.mpv.preparer.budget.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les revenus et les charges qui reviennent : ils forment le budget de référence de chaque {terme:TS_Cycle}."
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Plafond|pluriel}"
+    },
+    {
+      "cle": "libelle.mpv.preparer.plafonds.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Tous vos {terme:TS_Poste|pluriel} de {terme:TS_Depense|pluriel} : ceux qui ont {terme:TS_Plafond|un}, ce qu’il leur reste ce {terme:TS_Cycle}, et ceux qui n’en ont pas encore."
+    },
+    {
+      "cle": "libelle.mpv.preparer.postes",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Poste|pluriel}"
+    },
+    {
+      "cle": "libelle.mpv.preparer.postes.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les {terme:TS_Poste|pluriel} de {terme:TS_Depense} et de revenu disponibles ; ajoutez {terme:TS_Poste|un} personnel si besoin."
+    },
+    {
+      "cle": "libelle.mpv.preparer.detail-du-poste",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Détail du {terme:TS_Poste}"
+    },
+    {
+      "cle": "libelle.mpv.preparer.detail-du-poste.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les opérations de ce {terme:TS_Poste} et sa marge disponible : la limite correspond-elle à vos usages ?"
+    },
+    {
+      "cle": "libelle.mpv.vivre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Vivre {terme:TS_Cycle|le}"
+    },
+    {
+      "cle": "libelle.mpv.vivre.role",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Gérer {terme:TS_Cycle|le} au jour le jour : ce qui entre, ce qui sort et ce qui est prévu, projets compris."
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Mouvements"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Le salaire, les {terme:TS_Depense|pluriel} du quotidien et les règlements des projets, rangés sous les mêmes {terme:TS_Poste|pluriel}. Ouvrez une ligne pour la régler ou la corriger."
+    },
+    {
+      "cle": "libelle.mpv.vivre.calendrier",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Calendrier"
+    },
+    {
+      "cle": "libelle.mpv.vivre.calendrier.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Choisissez une date pour voir ensemble les rentrées attendues, les paiements et les {terme:TS_Echeance|pluriel} des projets."
+    },
+    {
+      "cle": "libelle.mpv.projets",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Mener mes projets"
+    },
+    {
+      "cle": "libelle.mpv.projets.role",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Sortir de la routine : créer vos {terme:TS_ProjetDeLaVie|pluriel}, les financer depuis leur fiche, les réaliser."
+    },
+    {
+      "cle": "libelle.mpv.projets.projets",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_ProjetDeLaVie|pluriel}"
+    },
+    {
+      "cle": "libelle.mpv.projets.projets.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Vos projets par état d’avancement. Ouvrez une fiche pour attribuer {terme:TS_Enveloppe|le}, choisir qui la finance et suivre les {terme:TS_Tache|pluriel}."
+    },
+    {
+      "cle": "libelle.mpv.projets.taches",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Tache|pluriel}"
+    },
+    {
+      "cle": "libelle.mpv.projets.taches.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Le travail par statut. Ouvrez {terme:TS_Tache|un} pour vérifier son projet, ses moyens et son avancement."
+    },
+    {
+      "cle": "libelle.mpv.projets.reglements",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Règlements par {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.mpv.projets.reglements.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Projet par projet : le montant attribué, les sommes réglées à chaque {terme:TS_Cycle} et le reste disponible."
+    },
+    {
+      "cle": "libelle.mpv.projets.fiche-du-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Fiche du projet"
+    },
+    {
+      "cle": "libelle.mpv.projets.fiche-du-projet.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "L’état du projet, son {terme:TS_Echeance} et ses moyens. Son budget dit ce qui reste disponible pour les {terme:TS_Tache|pluriel}."
+    },
+    {
+      "cle": "libelle.mpv.projets.budget-du-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Budget du projet"
+    },
+    {
+      "cle": "libelle.mpv.projets.budget-du-projet.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Enveloppe|le} attribuée, les {terme:TS_Part|pluriel} réservées aux {terme:TS_Tache|pluriel} et les {terme:TS_Depense|pluriel} déjà réglées."
+    },
+    {
+      "cle": "libelle.mpv.projets.taches-du-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Tache|pluriel} du projet"
+    },
+    {
+      "cle": "libelle.mpv.projets.taches-du-projet.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Les {terme:TS_Tache|pluriel} du projet, du travail prévu au travail fait, avec leur {terme:TS_Part} du budget."
+    },
+    {
+      "cle": "libelle.mpv.cloturer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Clôturer {terme:TS_Cycle|le}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.role",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Valider tout {terme:TS_Cycle|le} avant de passer au suivant, verser son {terme:TS_Resultat} au {terme:TS_Patrimoine}, puis relire ses {terme:TS_Bilan|pluriel}."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cloture} du {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.cloture.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Le suivi et l’historique de tout ce qui a été fait pour {terme:TS_Cycle|le} : ce qui reste à valider, ce qui se tient, ce qui a été enregistré. La synthèse dit où regarder ; à la fin du dernier jour, {terme:TS_Cloture|le} fige {terme:TS_Cycle|le} et lance le suivant."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages-du-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Réglages du {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.reglages-du-cycle.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_JourDAncrage|le} fixe les bornes de chaque {terme:TS_Cycle} et donc {terme:TS_Resultat|le} calculé."
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Bilan|pluriel}"
+    },
+    {
+      "cle": "libelle.mpv.cloturer.bilans.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Choisissez {terme:TS_Cycle|un} : ses {terme:TS_Entree|pluriel}, ses {terme:TS_Depense|pluriel} et le coût de ses projets. {Terme:TS_Cycle|un} clôturé garde {terme:TS_Resultat|le} versé au {terme:TS_Patrimoine}."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Faire grandir mon {terme:TS_Patrimoine}"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.role",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "La finalité : se fixer un point d’arrivée et faire grandir son {terme:TS_Patrimoine}, {terme:TS_Cycle} après {terme:TS_Cycle}."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.patrimoine",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Patrimoine}"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.patrimoine.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ce que vos {terme:TS_Cycle|pluriel} ont construit, constaté à date."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectif",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Objectif et projection"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectif.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Votre {terme:TS_Cap} d’épargne par {terme:TS_Cycle} et ce qu’il construit, à partir de votre {terme:TS_Patrimoine} d’aujourd’hui."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_ObjectifDate|pluriel}"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Une date et un montant pour chaque objectif de vie. La projection dit s’il sera couvert à temps."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.fin-de-periode",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Nom:bpm.patrimoineFinPeriode} de {periode}"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.atteint-en-dans",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Atteint en {annee}, dans {nombre} {accord:nombre|an|ans}, en euros d’aujourd’hui."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.atteint-en-deja",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Atteint en {annee}, déjà atteint, en euros d’aujourd’hui."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.pas-atteint",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Pas atteint dans l’horizon de {nombre} {accord:nombre|an|ans} : augmentez {terme:TS_EpargneVisee|le} ou l’horizon."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.dans-n-ans",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Dans {nombre} {accord:nombre|an|ans}"
+    },
+    {
+      "cle": "libelle.mpv.cadre.etape-numerotee",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{numero}. {etape}"
+    },
+    {
+      "cle": "libelle.mpv.cadre.continuer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Continuer : {page}"
+    },
+    {
+      "cle": "libelle.mpv.cadre.parcours",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Le parcours de Mon {terme:TS_ProjetDeVie}"
+    },
+    {
+      "cle": "libelle.mpv.cadre.outils-de-la-page",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Outils de la page {page}"
+    },
+    {
+      "cle": "libelle.mpv.cadre.pages-de-l-etape",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Pages de l’étape {etape}"
+    },
+    {
+      "cle": "libelle.mpv.cadre.page-precedente",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Page précédente : {page}"
+    },
+    {
+      "cle": "libelle.mpv.cadre.page-suivante",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Page suivante : {page}"
+    },
+    {
+      "cle": "libelle.mpv.cadre.aller-vers-les-autres-etapes",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aller vers les autres étapes"
+    },
+    {
+      "cle": "libelle.mpv.cadre.cloture-en-cours",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{periode} en {terme:TS_Cloture} · {nombre} {accord:nombre|point ouvert|points ouverts}."
+    },
+    {
+      "cle": "libelle.mpv.cadre.cloture-prete",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{periode} en {terme:TS_Cloture} · prêt à clôturer."
+    },
+    {
+      "cle": "libelle.mpv.cadre.cloture-points-figes",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ses points sont figés : seuls ceux encore ouverts se traitent. {suivant} démarrera {terme:TS_Cloture|au}."
+    },
+    {
+      "cle": "libelle.mpv.cadre.le-cycle-suivant",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Cycle|le} suivant"
+    },
+    {
+      "cle": "libelle.mpv.cadre.point-clos",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "« {point} » est clos à l’instant dans le suivi de {terme:TS_Cloture} · {periode} complété à {pourcentage|pourcentage}."
+    },
+    {
+      "cle": "libelle.mpv.cadre.points-clos",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} points sont clos à l’instant dans le suivi de {terme:TS_Cloture} · {periode} complété à {pourcentage|pourcentage}."
+    },
+    {
+      "cle": "libelle.mpv.cadre.suivi-de-cloture",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Suivi de {terme:TS_Cloture}"
+    },
+    {
+      "cle": "libelle.mpv.cadre.ouvrir-la-liste",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ouvrir la liste"
+    },
+    {
+      "cle": "libelle.mpv.cadre.projet-cree",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Projet « {titre} » créé."
+    },
+    {
+      "cle": "libelle.mpv.cadre.ouvrir-sa-fiche",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ouvrir sa fiche"
+    },
+    {
+      "cle": "libelle.mpv.cadre.creer-depense",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Depense}"
+    },
+    {
+      "cle": "libelle.mpv.cadre.creer-entree",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Entree} d’argent"
+    },
+    {
+      "cle": "libelle.mpv.cadre.creer-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_ProjetDeLaVie}"
+    },
+    {
+      "cle": "libelle.mpv.cadre.creer-tache",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_Tache}"
+    },
+    {
+      "cle": "libelle.mpv.cadre.creer-objectif",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{Terme:TS_ObjectifDate}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.le-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{terme:TS_Cycle|le}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.epargne-du-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Épargne du {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.objectif-a-fixer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Objectif d’épargne à fixer"
+    },
+    {
+      "cle": "libelle.mpv.ponts.objectif-tenu",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Objectif tenu de {objectif|montant-carte}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.sous-l-objectif",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Sous l’objectif de {objectif|montant-carte}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.projets-payes-ce-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Projets payés ce {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.projets-finances",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|projet financé|projets financés}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.pris-sur-le-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Pris sur le {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.regle-en",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Réglé en {periode}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.pris-sur-le-patrimoine",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Pris sur le {terme:TS_Patrimoine}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.projets-hors-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {accord:nombre|projet|projets} hors {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.aucun-projet-hors-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Aucun projet hors {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.solde-prevu-du-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Solde prévu du {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.jours-restants",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{periode} · {nombre} {accord:nombre|jour restant|jours restants}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.reste-sur-les-enveloppes",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Reste sur les {terme:TS_Enveloppe|pluriel}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.projets-de-la-vie",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "{nombre} {terme:TS_ProjetDeLaVie|#nombre}"
+    },
+    {
+      "cle": "libelle.mpv.actions.saisir-une-depense",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Saisir {terme:TS_Depense|un}"
+    },
+    {
+      "cle": "libelle.mpv.actions.saisir-une-entree",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Saisir {terme:TS_Entree|un} d’argent"
+    },
+    {
+      "cle": "libelle.mpv.actions.creer-un-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Créer {terme:TS_ProjetDeLaVie|un}"
+    },
+    {
+      "cle": "libelle.mpv.actions.creer-une-tache",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Créer {terme:TS_Tache|un}"
+    },
+    {
+      "cle": "libelle.mpv.actions.creer-un-objectif-date",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Créer {terme:TS_ObjectifDate|un}"
+    },
+    {
+      "cle": "libelle.mpv.actions.ouvrir-les-taches-du-projet",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ouvrir les {terme:TS_Tache|pluriel} de {nom}"
+    },
+    {
+      "cle": "libelle.mpv.actions.fixer-les-plafonds",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Fixer les {terme:TS_Plafond|pluriel}"
+    },
+    {
+      "cle": "libelle.mpv.actions.ajouter-un-poste",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ajouter {terme:TS_Poste|un} personnel"
+    },
+    {
+      "cle": "libelle.mpv.actions.regler-les-echeances",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Régler les {terme:TS_Echeance|pluriel}"
+    },
+    {
+      "cle": "libelle.mpv.actions.fixer-le-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Fixer {terme:TS_Cycle|le}"
+    },
+    {
+      "cle": "libelle.mpv.actions.cloturer-le-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Clôturer {terme:TS_Cycle|le}"
+    },
+    {
+      "cle": "libelle.mpv.actions.regler-mon-objectif",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Régler mon objectif"
     }
   ]
 }
