@@ -8,6 +8,7 @@
       [attr.data-density]="prefs.density()"
       [attr.data-module]="workspaceIdentity().module"
       [attr.data-application]="location().zone?.numbered ? location().zone!.id : null"
+      [attr.data-presentation]="application()?.presentation ?? null"
       [attr.data-space]="workspaceIdentity().space"
       [attr.data-section-tone]="sectionTone()"
       [attr.data-overview]="isOverview() ? 'true' : null"
@@ -15,8 +16,8 @@
     >
       <aside navigationSurface="primary" class="sidebar" [attr.aria-label]="'libelle.site.app.navigation-de-rjs-forecast' | texte">
         <div class="sidebar-mobile-head">
-          @if (isAstra()) {
-            <a class="astra-mobile-brand" routerLink="/bpm-astra"><span class="astra-mark" aria-hidden="true"></span>{{ 'libelle.site.app.bpm-astra' | texte }}</a>
+          @if (isAstra() && marque(); as m) {
+            <a class="astra-mobile-brand" [routerLink]="m.lien"><span class="astra-mark" aria-hidden="true"></span>{{ m.cle | texte }}</a>
           } @else {
             <a class="mobile-brand" routerLink="/modules" [attr.aria-label]="'libelle.site.app.accueil-rjs-forecast' | texte">{{ 'libelle.site.app.r' | texte }}<span>.</span> <small>{{ 'libelle.site.app.forecast' | texte }}</small></a>
           }
@@ -29,9 +30,9 @@
             @if (isAstra()) { <span data-astra-icon="menu" aria-hidden="true"></span> } @else { <span aria-hidden="true">☰</span> } {{ 'libelle.site.app.menu' | texte }}
           </button>
         </div>
-        @if (isAstra()) {
-          <a class="brand astra-brand" routerLink="/bpm-astra" [attr.aria-label]="'libelle.site.app.bpm-astra-mon-projet-de-vie' | texte">
-            <span class="astra-mark" aria-hidden="true"></span><span>{{ 'libelle.site.app.bpm-astra' | texte }}<small>{{ 'libelle.site.app.rjs-forecast' | texte }}</small></span>
+        @if (isAstra() && marque(); as m) {
+          <a class="brand astra-brand" [routerLink]="m.lien" [attr.aria-label]="m.aide | texte">
+            <span class="astra-mark" aria-hidden="true"></span><span>{{ m.cle | texte }}<small>{{ 'libelle.site.app.rjs-forecast' | texte }}</small></span>
           </a>
         } @else {
         <a class="brand" routerLink="/modules" [attr.aria-label]="'libelle.site.app.accueil-rjs-forecast-toutes-les-zones' | texte"
@@ -64,7 +65,10 @@
                 @for (section of visibleSections(zone); track section.id) {
                   <div class="astra-nav-group" [attr.data-tone]="section.tone">
                     <span class="astra-nav-label">{{ section.label | navigationLabel:("section:" + zone.id + ":" + section.id) }}</span>
-                    @for (page of visiblePages(section); track page.link) {
+                    @let pagesDuGroupe = visiblePages(section);
+                    @for (page of pagesDuGroupe; track page.link; let i = $index) {
+                      <!-- Une section menée en parcours (Mon projet de vie) : le nom de chaque étape avant ses pages. -->
+                      @if (page.step && page.step !== pagesDuGroupe[i - 1]?.step) { <span class="astra-nav-label astra-nav-categorie">{{ page.step }}</span> }
                       <a [routerLink]="page.link" [queryParams]="astraReading()" data-navigation-level="page"
                          [attr.aria-current]="location().page?.link === page.link ? (path() === page.link ? 'page' : 'true') : null">
                         <span [attr.data-astra-icon]="page.link.split('/').at(-1)" aria-hidden="true"></span>
@@ -151,7 +155,7 @@
                   <a data-navigation-level="section" class="section-switch-entry" [attr.data-tone]="zone.tone" [routerLink]="zoneHome(zone)"
                     ><span class="section-mark" aria-hidden="true">{{ zone.acronym }}</span
                     ><span class="section-switch-text"
-                      ><strong>{{ zone.label | navigationLabel:("zone:" + zone.id) }}</strong><small>{{ visibleSections(zone).length }} {{ 'libelle.site.app.sections' | texte }}</small></span
+                      ><strong>{{ zone.label | navigationLabel:("zone:" + zone.id) }}</strong><small>{{ 'libelle.site.app.sections' | texte: { nombre: visibleSections(zone).length } }}</small></span
                     ></a
                   >
                 }
@@ -368,7 +372,7 @@
           <button class="back-to-top" type="button" (click)="backToTop()" [attr.aria-label]="'libelle.site.app.revenir-en-haut-de-la-page' | texte">↑ <span>{{ 'libelle.site.app.haut-de-page' | texte }}</span></button>
         }
         <footer class="main-footer">
-          <span>{{ 'libelle.site.app.rjs-forecast-2' | texte }} {{ isAstra() ? 'BPM-Astra' : 'Budget/Patrimoine Management' }}</span><span>{{ 'libelle.site.app.donnees-locales-montants-en-euros' | texte }}</span>
+          <span>{{ 'libelle.site.app.rjs-forecast-2' | texte }} {{ (marque()?.cle ?? 'libelle.site.app.budget-patrimoine-management') | texte }}</span><span>{{ 'libelle.site.app.donnees-locales-montants-en-euros' | texte }}</span>
         </footer>
       </div>
       <!-- La palette se charge après le premier rendu : elle ne pèse pas sur l'ouverture du site. -->

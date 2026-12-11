@@ -6,10 +6,18 @@ import { APPLICATIONS_INSCRITES } from '../sections/inscriptions';
 
 describe('Navigation system · moteur des modules applicatifs', () => {
   it('BPM-Astra est d’équerre pour un utilisateur connecté comme pour un visiteur', () => {
-    expect(applicationModules()).toEqual(['bpm-astra']);
+    expect(applicationModules()).toEqual(['bpm-astra', 'mon-projet-de-vie']);
     for (const connected of [true, false]) {
       const nav = applicationNavigation('bpm-astra', connected)!;
       expect(auditNavigation(nav), connected ? 'connecté' : 'visiteur').toEqual([]);
+    }
+  });
+  it('Mon projet de vie, interface sœur de BPM-Astra, est d’équerre elle aussi : une seule section, Mon quotidien', () => {
+    for (const connected of [true, false]) {
+      const nav = applicationNavigation('mon-projet-de-vie', connected)!;
+      expect(auditNavigation(nav), connected ? 'connecté' : 'visiteur').toEqual([]);
+      expect(nav.sections.map((s) => s.label)).toEqual(['Mon quotidien']);
+      expect(nav.sections[0].pages[0].link).toBe('/mon-projet-de-vie');
     }
   });
   it('organise les quatre parties numérotées de BPM-Astra', () => {

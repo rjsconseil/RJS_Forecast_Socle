@@ -8,8 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 const app = fileURLToPath(new URL('../../web/src/app/', import.meta.url));
 // Dossier de chaque application ; `builtOn` : l'application dont elle présente les écrans (seule dépendance admise).
-const APPLICATIONS = ['bpm', 'astra'];
-const BUILT_ON = { astra: 'bpm' };
+// Mon projet de vie : une autre interface des écrans et des fonctions de BPM, sœur de BPM-Astra (jamais l'une dans l'autre).
+const APPLICATIONS = ['bpm', 'astra', 'mon-projet-de-vie'];
+const BUILT_ON = { astra: 'bpm', 'mon-projet-de-vie': 'bpm' };
 const REGISTRY = 'platform/applications.ts';
 // Fonctionnalités par section et applications autonomes (`sections/`, `hybrides/`) vivent dans BPM-Astra.
 const HOSTED = { sections: 'astra', hybrides: 'astra' };
@@ -58,6 +59,8 @@ test('isolation : la création d’utilisateur passe par le point d’extension 
 test('isolation : une application ne dépend que de l’application qu’elle déclare présenter (builtOn)', async () => {
   const declared = await readFile(join(app, 'astra/astra.application.ts'), 'utf8');
   assert.match(declared, /builtOn: 'bpm'/, 'BPM-Astra déclare présenter les écrans de BPM');
+  const mpv = await readFile(join(app, 'mon-projet-de-vie/mpv.application.ts'), 'utf8');
+  assert.match(mpv, /builtOn: 'bpm'/, 'Mon projet de vie déclare présenter les écrans de BPM');
   const found = [];
   for (const file of await files(app)) {
     const rel = relative(app, file);

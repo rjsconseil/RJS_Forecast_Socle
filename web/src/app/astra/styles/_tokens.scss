@@ -34,14 +34,16 @@ $part-keys: quotidien, projets, budget, patrimoine, cycles;
 /// Teinte d'une partie : 1 accent, 2 lien, 3 survol, 4 lavis, 5 filet, 6 focus, 7 menu.
 @function part($key, $i) { @return list.nth(map.get($parts, "astra-" + $key), $i); }
 
-/// Portées : l'application, sa zone de contenu, le cadre de partie (astra-part).
-$app: ".app-shell[data-application='bpm-astra']";
-$app-dense: ".app-shell[data-density][data-application='bpm-astra']";
+/// Portées : les interfaces présentées comme BPM-Astra (déclaration `presentation: 'astra'` : BPM-Astra, Mon projet de
+/// vie), leur zone de contenu, leurs cadres de page.
+$app: ".app-shell[data-presentation='astra']";
+$app-dense: ".app-shell[data-density][data-presentation='astra']";
 $main: "#{$app} #main";
-// Le cadre couvre les pages des parties (astra-part), la section Réglages (astra-reglages) et l'ancienne page Réglage du site
-// (astra-reglage, gardée en secours) : même barre de titre,
-// mêmes onglets, même corps. `:is()` garde la spécificité d'un seul élément.
-$frame: "#{$main} :is(astra-part, astra-reglage, astra-reglages)";
+// Les cadres : les pages des parties d'Astra (astra-part), la section Réglages (astra-reglages), l'ancienne page Réglage
+// du site (astra-reglage, gardée en secours) et le cadre du parcours de Mon projet de vie (mpv-cadre) : même barre de
+// titre, mêmes onglets, même corps. `:is()` garde la spécificité d'un seul élément.
+$frame-elements: "astra-part, astra-reglage, astra-reglages, mpv-cadre";
+$frame: "#{$main} :is(#{$frame-elements})";
 /// Teinte grise du Réglage du site (hors des cinq parties) : accent, lien, survol, lavis, filet, focus ; puis en sombre.
 $reglage: (#5d6574, #4a5160, #3d434f, #eff1f4, #d5d9e0, #8a93a3);
 $reglage-dark: (#7d8596, #c5cbd6, #8e96a6, #24272d, #3e434c);

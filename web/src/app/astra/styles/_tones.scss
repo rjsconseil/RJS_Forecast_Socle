@@ -43,8 +43,8 @@
 }
 
 // Les onglets et les ponts suffisent : pas de parcours de bas de page ni de « Poursuivre ».
-#{$app} .main-shell:has(:is(astra-part, astra-reglage, astra-reglages)) {
+#{$app} .main-shell:has(:is(#{$frame-elements})) {
   #main > rjs-journey, > .context-dock { display: none; }
 }
-#{$app} .main-shell #main > :is(astra-part, astra-reglage, astra-reglages) { width: 100%; max-width: none; margin: 0; padding: 0; }
+#{$app} .main-shell #main > :is(#{$frame-elements}) { width: 100%; max-width: none; margin: 0; padding: 0; }
 

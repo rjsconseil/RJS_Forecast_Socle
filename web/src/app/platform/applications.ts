@@ -1,4 +1,5 @@
 import { ASTRA_APPLICATION } from "../astra/astra.application";
+import { MPV_APPLICATION } from "../mon-projet-de-vie/mpv.application";
 /**
  * Les applications du site. Ajouter une application = écrire sa déclaration (`platform/application.ts`)
  * et l'inscrire ici : c'est la seule ligne à toucher hors du dossier de l'application.
@@ -9,7 +10,9 @@ import { APPLICATIONS_INSCRITES } from '../sections/inscriptions';
 import { espacesAutonomes } from './applications-autonomes';
 
 // BPM-Astra est l'application BPM du site : elle présente les écrans métier de `bpm/` (catalogue `bpm.screens.ts`).
-export const APPLICATIONS: ApplicationDeclaration[] = [ASTRA_APPLICATION];
+// Mon projet de vie est une autre interface des mêmes écrans et fonctions, organisée en parcours autour de « Mon quotidien ».
+// La première application reste celle qui s'ouvre par défaut.
+export const APPLICATIONS: ApplicationDeclaration[] = [ASTRA_APPLICATION, MPV_APPLICATION];
 
 export const applicationOf = (id: string | null | undefined): ApplicationDeclaration | null => APPLICATIONS.find((application) => application.id === id) ?? null;
 /** L'écran de création d'utilisateur fourni par une application ; sans lui, la page Utilisateurs mène à l'accueil. */
