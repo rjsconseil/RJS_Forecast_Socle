@@ -9,6 +9,11 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Deux phrases coupées du gabarit copié deviennent des phrases entières à trous (`libelle.mpv.patrimoine.objectifs-affiches`, `libelle.mpv.patrimoine.objectif-sera-retire`) : le plafond des phrases coupées ne bouge pas (346).
 - Patrimoine et Objectif et projection (copies posées par la fondation) : tests ajoutés (liens du parcours, composition, versements des cycles par ID, essai puis enregistrement séparé de l'épargne visée et du patrimoine visé).
 - Rien de partagé n'est modifié : `bpm/`, `astra/`, la coquille et les autres étapes restent tels quels.
+## Grand noyau (socle) : Mon projet de vie, étape 1 « Préparer le cycle » — 11 décembre 2026
+
+- Les quatre pages de l'étape ont leur écran propre, copié de BPM puis réduit au travail de l'étape (`web/src/app/mon-projet-de-vie/pages/preparer/`, branché dans `parcours/preparer.ts` en gardant `source`) : Budget récurrent (la seule vue « Budget type » de la gestion du projet de vie, panneau partagé `bpm/pages/act-budget-type`), Plafonds (copie de `bpm/pages/caps`), Postes (le seul bloc « Postes et revenus » des réglages, sans cycle ni patrimoine, brouillon propre `mpv-postes`) et Détail du poste (copie de `bpm/pages/center`). Lectures et commandes inchangées, partagées avec BPM-Astra.
+- Liens : les écrans gardent les adresses métier traduites par `mpvPagePath`. Le retour du détail d'un poste remonte aux Plafonds de l'interface (ou aux Mouvements, ou à Mon quotidien, selon `?from=`), nommé comme dans le menu.
+- Textes : 8 clés `libelle.mpv.preparer.*` (termes TS_) remplacent les phrases coupées des copies ; aucune phrase coupée ajoutée (plafond 346).
 
 ## Grand noyau (socle) : le site n'embarque que clé → texte — 11 décembre 2026
 
