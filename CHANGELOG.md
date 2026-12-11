@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Mon projet de vie, étape 5 « Faire grandir mon patrimoine » — 11 décembre 2026
+
+- Objectifs datés (`/mon-projet-de-vie/objectif/echeances`) : copie de l'écran BPM « Patrimoine et objectifs » (`bpm/objectives`) dans `pages/patrimoine/mpv-objectifs-dates.page.*`, réduite au suivi des objectifs datés (recherche, filtres, synthèse, fiches, report d'un an, retrait confirmé, éditeur partagé). L'épargne visée, le patrimoine visé et les hypothèses se règlent sur une seule page, Objectif et projection : chaque geste qui en dépend y mène (adresse métier `/vision/projection`, traduite par `BPM_PAGE_PATH`). La projection suit toujours l'épargne visée par cycle.
+- Deux phrases coupées du gabarit copié deviennent des phrases entières à trous (`libelle.mpv.patrimoine.objectifs-affiches`, `libelle.mpv.patrimoine.objectif-sera-retire`) : le plafond des phrases coupées ne bouge pas (346).
+- Patrimoine et Objectif et projection (copies posées par la fondation) : tests ajoutés (liens du parcours, composition, versements des cycles par ID, essai puis enregistrement séparé de l'épargne visée et du patrimoine visé).
+- Rien de partagé n'est modifié : `bpm/`, `astra/`, la coquille et les autres étapes restent tels quels.
+
 ## Grand noyau (socle) : Mon projet de vie, étape 4 « Clôturer le cycle » — 11 décembre 2026
 
 - Les trois pages de l'étape ont leur écran propre dans `web/src/app/mon-projet-de-vie/pages/cloturer/` (lot E), déclaré par `ecran` dans `parcours/cloturer.ts` (la `source` BPM reste pour le nom de la vue et ses données de route).

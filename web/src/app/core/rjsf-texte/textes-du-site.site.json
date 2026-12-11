@@ -3537,6 +3537,8 @@
   "libelle.mpv.patrimoine.atteint-en-deja": "Atteint en {annee}, déjà atteint, en euros d’aujourd’hui.",
   "libelle.mpv.patrimoine.pas-atteint": "Pas atteint dans l’horizon de {nombre} {accord:nombre|an|ans} : augmentez {terme:TS_EpargneVisee|le} ou l’horizon.",
   "libelle.mpv.patrimoine.dans-n-ans": "Dans {nombre} {accord:nombre|an|ans}",
+  "libelle.mpv.patrimoine.objectifs-affiches": "{affiches} / {total} affichés",
+  "libelle.mpv.patrimoine.objectif-sera-retire": "« {nom} » sera retiré des projections et conservé dans l’historique. Aucun paiement n’est modifié.",
   "libelle.mpv.cadre.etape-numerotee": "{numero}. {etape}",
   "libelle.mpv.cadre.continuer": "Continuer : {page}",
   "libelle.mpv.cadre.parcours": "Le parcours de Mon {terme:TS_ProjetDeVie}",
