@@ -15,11 +15,11 @@ export const ETAPE_PREPARER: MpvEtape = {
   pages: [
     { slug: 'budget', label: 'libelle.mpv.preparer.budget', aide: 'libelle.mpv.preparer.budget.aide', source: 'projet-de-vie/budget-type',
       ecran: () => import('../pages/preparer/mpv-budget.page').then(m => m.MpvBudgetPage) },
-    { slug: 'plafonds', label: 'libelle.mpv.preparer.plafonds', aide: 'libelle.mpv.preparer.plafonds.aide', source: 'plafonds',
+    { slug: 'plafonds', label: 'libelle.bpm.caps.plafonds', aide: 'libelle.mpv.preparer.plafonds.aide', source: 'plafonds',
       ecran: () => import('../pages/preparer/mpv-plafonds.page').then(m => m.MpvPlafondsPage) },
   ],
   ecrans: [
-    { slug: 'plafonds/postes', parent: 'plafonds', label: 'libelle.mpv.preparer.postes', aide: 'libelle.mpv.preparer.postes.aide', source: 'app/reglages/postes',
+    { slug: 'plafonds/postes', parent: 'plafonds', label: 'libelle.site.budget-test.postes', aide: 'libelle.mpv.preparer.postes.aide', source: 'app/reglages/postes',
       ecran: () => import('../pages/preparer/mpv-postes.page').then(m => m.MpvPostesPage) },
   ],
   fiches: [

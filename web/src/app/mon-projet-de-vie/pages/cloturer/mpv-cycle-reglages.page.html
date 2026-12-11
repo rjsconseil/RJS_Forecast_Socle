@@ -18,7 +18,7 @@
       [disabled]="cycleSaving() || !cycleDirty()"
       [attr.title]="cycleDirty() ? null : ('libelle.bpm.settings.aucune-modification-a-enregistrer' | texte)"
     >
-      {{ (cycleSaving() ? 'libelle.mpv.cloturer.reglages.enregistrement' : 'libelle.mpv.cloturer.reglages.enregistrer') | texte }}
+      {{ (cycleSaving() ? 'libelle.bpm.tasks.enregistrement' : 'libelle.mpv.cloturer.reglages.enregistrer') | texte }}
     </button>
   </ng-container>
   <ng-container actions>
@@ -51,7 +51,7 @@
       <header class="bc-hero-head">
         <div>
           <p class="bc-kicker">{{ 'libelle.bpm.settings.cycle-budgetaire-mensuel' | texte }}</p>
-          <h2 id="bc-cycle-title">{{ (d.cycle?.state === 'active' ? 'libelle.mpv.cloturer.reglages.cycle-actif' : 'libelle.mpv.cloturer.reglages.cycle-a-configurer') | texte }}</h2>
+          <h2 id="bc-cycle-title">{{ (d.cycle?.state === 'active' ? 'libelle.mpv.cloturer.reglages.cycle-actif' : 'libelle.bpm.onboarding.cycle-a-configurer') | texte }}</h2>
           <p class="bc-subtitle">{{ 'libelle.bpm.settings.chaque-periode-commence-le-jour-d-ancrag' | texte }}</p>
         </div>
         @if (d.cycle?.anchorDay; as day) {
@@ -97,7 +97,7 @@
               <input type="date" [value]="cStart()" (input)="cStart.set($any($event.target).value)" [disabled]="!!closures().length || cycleSaving()" />
             </label>
             <button type="submit" class="btn btn-primary" [disabled]="cycleSaving() || !!closures().length || !cycleDirty()">
-              {{ (cycleSaving() ? 'libelle.mpv.cloturer.reglages.enregistrement' : 'libelle.mpv.cloturer.reglages.enregistrer') | texte }}
+              {{ (cycleSaving() ? 'libelle.bpm.tasks.enregistrement' : 'libelle.mpv.cloturer.reglages.enregistrer') | texte }}
             </button>
           </div>
           @if (cycleError(); as e) {

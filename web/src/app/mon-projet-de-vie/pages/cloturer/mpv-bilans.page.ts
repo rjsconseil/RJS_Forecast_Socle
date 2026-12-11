@@ -116,7 +116,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
 
                 <div class="bl-gauges">
                   <div class="bl-gauge" [attr.data-tone]="v.savingsPct === null ? 'neutral' : v.savingsReached ? 'positive' : 'warning'">
-                    <p><span>{{ 'champ.savingsTargetCents' | chiffre }}</span><strong>{{ v.savingsPct === null ? ('libelle.mpv.cloturer.bilans.sans-objectif' | texte) : (v.savingsPct | pct) }}</strong></p>
+                    <p><span>{{ 'champ.savingsTargetCents' | chiffre }}</span><strong>{{ v.savingsPct === null ? ('libelle.bpm.objectives.sans-objectif' | texte) : (v.savingsPct | pct) }}</strong></p>
                     <div class="bl-bar" aria-hidden="true"><i [style.width.%]="v.savingsBar"></i></div>
                     <small>@if (b.flows.savingsTargetCents) { {{ 'libelle.mpv.cloturer.bilans.pour-vises' | texte: { resultat: (v.result | signedCents), vise: b.flows.savingsTargetCents } }} } @else { {{ 'libelle.bpm.bilans.aucune-epargne-visee-pour-ce-cycle' | texte }} }</small>
                   </div>
@@ -179,7 +179,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
                   <div><dt>{{ 'libelle.bpm.bilans.pris-au-patrimoine' | texte }}</dt><dd [bpmAmount]="(b.patrimoine.withdrawnCents ?? 0)" bpmFlow="expense">{{ (b.patrimoine.withdrawnCents ?? 0) | cents }}</dd></div>
                   <div><dt>{{ 'champ.sharesGrantedCents' | chiffre }}</dt><dd>{{ b.decisions.sharesGranted }}<small>{{ b.decisions.sharesGrantedCents | cents }}@if (b.decisions.sharesRefused) { · {{ 'libelle.bpm.bilans.refusee-s' | texte: { nombre: b.decisions.sharesRefused } }} }</small></dd></div>
                   <div><dt>{{ 'champ.overrunsApprovedCents' | chiffre }}</dt><dd>{{ b.decisions.overrunsApproved }}<small>{{ b.decisions.overrunsApprovedCents | cents }}</small></dd></div>
-                  <div><dt>{{ (b.status === 'closed' ? 'libelle.mpv.cloturer.bilans.echeances-non-reglees' : 'libelle.mpv.cloturer.bilans.echeances-ouvertes') | texte }}</dt><dd>{{ b.status === 'closed' ? b.deadlines.unrealizedCount : b.deadlines.openCount }}</dd></div>
+                  <div><dt>{{ (b.status === 'closed' ? 'libelle.mpv.cloturer.bilans.echeances-non-reglees' : 'libelle.bpm.life-management.echeances-ouvertes') | texte }}</dt><dd>{{ b.status === 'closed' ? b.deadlines.unrealizedCount : b.deadlines.openCount }}</dd></div>
                 </dl>
                 @if (v.paidProjects.length) {
                   <div class="bl-table-wrap" role="region" [attr.aria-label]="'libelle.bpm.bilans.projets-du-cycle' | texte" tabindex="0">
@@ -189,9 +189,9 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
                         @for (p of v.paidProjects; track p.budgetId + ':' + p.fundingSource) {
                           <tr>
                             <th scope="row"><a [routerLink]="['/app/gestion-projet', p.coreProjectId]">{{ p.name }}</a>@if (p.allocatedInPeriod) { <small>{{ 'libelle.bpm.bilans.enveloppe-attribuee-ce-cycle' | texte }}</small> }</th>
-                            <td>{{ (p.fundingSource === 'patrimoine' ? 'libelle.mpv.cloturer.bilans.par-le-patrimoine' : 'libelle.mpv.cloturer.bilans.par-le-cycle') | texte }}</td>
+                            <td>{{ (p.fundingSource === 'patrimoine' ? 'libelle.commun.patrimoine' : 'libelle.bpm.meteo.cycle') | texte }}</td>
                             <td class="num" [bpmAmount]="p.paidCents" bpmFlow="expense">{{ p.paidCents | cents }}</td>
-                            <td class="num">{{ p.allocationCents === null ? ('libelle.mpv.cloturer.bilans.a-attribuer' | texte) : (p.allocationCents | cents) }}</td>
+                            <td class="num">{{ p.allocationCents === null ? ('libelle.bpm.project-parts.a-attribuer' | texte) : (p.allocationCents | cents) }}</td>
                             <td class="num" [bpmAmount]="p.paidToDateCents" bpmFlow="expense">{{ p.paidToDateCents | cents }}</td>
                           </tr>
                         }
@@ -234,7 +234,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
                   @for (p of all().spending; track p.budgetId + ':' + p.fundingSource) {
                     <tr>
                       <th scope="row"><a [routerLink]="['/app/gestion-projet', p.coreProjectId]">{{ p.name }}</a></th>
-                      <td>{{ (p.fundingSource === 'patrimoine' ? 'libelle.mpv.cloturer.bilans.par-le-patrimoine' : 'libelle.mpv.cloturer.bilans.par-le-cycle') | texte }}</td>
+                      <td>{{ (p.fundingSource === 'patrimoine' ? 'libelle.commun.patrimoine' : 'libelle.bpm.meteo.cycle') | texte }}</td>
                       <td>@for (c of p.cycles; track c.periodKey) { <a class="bl-cycle-tag" [attr.data-status]="c.status" [routerLink]="[]" queryParamsHandling="merge" [queryParams]="{ cycle: c.periodKey }">{{ c.label }} · {{ c.paidCents | cents }}</a> }</td>
                       <td class="num" [bpmAmount]="p.closedCents" bpmFlow="expense">{{ p.closedCents | cents }}</td>
                       <td class="num" [bpmAmount]="p.provisionalCents" bpmFlow="expense">{{ p.provisionalCents | cents }}</td>

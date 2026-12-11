@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : les textes de Mon projet de vie rangés dans son fork — 11 décembre 2026
+
+- Les 290 textes propres à Mon projet de vie (`libelle.mpv.*`) quittent le contenu standard pour son fork, `api/src/socle/rjsf-texte/contenus/mon-projet-de-vie/textes-du-site.json` (famille « Textes des écrans : Mon projet de vie »).
+- 39 textes `libelle.mpv.*` qui recopiaient mot pour mot un texte standard (« Mouvements », « Chargement… », « Créer », « Règlements par cycle »…) sont retirés : l'interface emploie la clé standard, et la réécrit au besoin dans son fork (Réglages › RJSF TM › Contenus des interfaces). Le test `contenus-des-interfaces` refuse désormais un texte propre identique à un texte standard.
+- Contrôles (clés employées, carte des réglages, sources du contenu, termes employés) et site (repères des textes, Sources du contenu) lisent tous les textes du site : le standard, puis les textes propres de chaque interface (`TEXTES_DE_TOUT_LE_SITE`).
+
 ## Grand noyau (socle) : un contenu standard et un fork de contenu par interface — 11 décembre 2026
 
 - Le contenu de RJSF TM est rangé par interface : `api/src/socle/rjsf-texte/contenus/standard/` (contenu standard, celui de BPM-Astra : `textes-du-site.json`, `dictionnaire-du-socle.json`, `ambiguites.json`, déplacés sans changement) et un dossier par interface spécifique avec les mêmes fichiers (`contenus/mon-projet-de-vie/`, vide au départ).

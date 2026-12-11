@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { CHAMPS } from '../calc/champs.mjs';
 import { SAISIES } from '../calc/champs-saisis.mjs';
 import { blankStrings, classifyOperand, componentsOf, pipedOperands } from '../calc/controle-ecrans.mjs';
-import { TEXTES_ORIGINE } from './catalogue.mjs';
+import { TEXTES_DE_TOUT_LE_SITE } from './catalogue.mjs';
 import { trousDe } from './moteur.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
@@ -212,7 +212,7 @@ export function appelsDesTextes({ webDir = WEB_DIR, apiDir = API_DIR } = {}) {
  * Les sources de chaque texte du catalogue : ses termes standard, ses accords et, pour chaque valeur, la source et les
  * formats que le code lui donne. Un texte sans trou est statique.
  */
-export function sourcesDesTextes(textes = TEXTES_ORIGINE, appels = appelsDesTextes()) {
+export function sourcesDesTextes(textes = TEXTES_DE_TOUT_LE_SITE, appels = appelsDesTextes()) {
   const lignes = textes.map((t) => {
     const tr = trousDe(t.texte);
     const ap = appels.get(t.cle) ?? [];

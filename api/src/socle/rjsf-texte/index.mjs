@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { fail } from '../errors.mjs';
 import { CLES_RENOMMEES, MOTS_PARAMETER, MOTS_ORIGINE, declarerTermesEmployes, motsComplets } from '../vocabulaire.mjs';
 import { auSingulier, cleEnVigueur, composer, ecrireTerme, nombreDe, REGLAGES_DU_MOTEUR_ORIGINE, trousDe } from './moteur.mjs';
-import { appliquerDictionnaire, appliquerNoms, dictionnaireDeLInterface, dictionnaireEnVigueur, OUTILS, parametreDuNomDe, reglagesEnVigueur, synchroniserTextes, TEXTES_ORIGINE, TEXTES_PARAMETER, texteDuSite } from './catalogue.mjs';
+import { appliquerDictionnaire, appliquerNoms, dictionnaireDeLInterface, dictionnaireEnVigueur, OUTILS, parametreDuNomDe, reglagesEnVigueur, synchroniserTextes, TEXTES_DE_TOUT_LE_SITE, TEXTES_ORIGINE, TEXTES_PARAMETER, texteDuSite } from './catalogue.mjs';
 import { situationsDeclarees } from './situations.mjs';
 
 export * from './catalogue.mjs';
@@ -35,7 +35,7 @@ export function dictionnaireDe(mots) {
 export const DICTIONNAIRE_ORIGINE = dictionnaireDe(MOTS_ORIGINE);
 
 /** Clés des termes que les phrases d'origine du catalogue emploient (ces mots du dictionnaire ne peuvent pas être retirés). */
-export const TERMES_EMPLOYES = new Set(TEXTES_ORIGINE.flatMap((t) => [...trousDe(t.texte).termes]));
+export const TERMES_EMPLOYES = new Set(TEXTES_DE_TOUT_LE_SITE.flatMap((t) => [...trousDe(t.texte).termes]));
 
 appliquerDictionnaire(DICTIONNAIRE_ORIGINE);
 declarerTermesEmployes(() => TERMES_EMPLOYES);

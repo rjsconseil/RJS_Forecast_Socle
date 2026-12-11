@@ -106,6 +106,16 @@ export function validateTextes(v) {
 /** Les textes d'origine de chaque fork : clé → { cle, famille, texte } (ses textes à elle et ceux qu'elle réécrit). */
 const ORIGINE_DES_FORKS = Object.fromEntries(INTERFACES_SPECIFIQUES.map((id) => [id, new Map(FORKS[id].textes.map((x) => [x.cle, x]))]));
 
+/**
+ * Tous les textes d'origine du site : le standard, puis les textes propres de chaque interface spécifique (clés absentes
+ * du standard), avec leur famille et leur interface. Ce que les contrôles (clés employées, carte des réglages, sources
+ * du contenu) doivent connaître.
+ */
+export const TEXTES_DE_TOUT_LE_SITE = Object.freeze([
+  ...TEXTES_ORIGINE,
+  ...INTERFACES_SPECIFIQUES.flatMap((id) => FORKS[id].textes.filter((x) => !ORIGINE.has(x.cle)).map((x) => ({ ...x, interface: id }))),
+]);
+
 /** Le texte d'origine d'une clé dans une interface : celui de son fork, sinon le standard. */
 export const origineDans = (id, cle) => (id ? ORIGINE_DES_FORKS[id]?.get(cle) : undefined) ?? ORIGINE.get(cle) ?? proprietaire(cle)?.origine;
 

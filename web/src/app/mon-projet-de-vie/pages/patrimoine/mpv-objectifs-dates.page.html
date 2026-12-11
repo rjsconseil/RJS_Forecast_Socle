@@ -1,4 +1,4 @@
-<bpm-page [title]="'libelle.mpv.patrimoine.objectifs-dates' | texte" pageClass="bpm-objectives-workspace"
+<bpm-page [title]="'libelle.bpm.objectives.objectifs-dates' | texte" pageClass="bpm-objectives-workspace"
   [lead]="'libelle.mpv.patrimoine.objectifs-dates.aide' | texte"
   [context]="summary.data()?.context" [focus]="pageFocus()" [scope]="pageScope()" [result]="pageResult()" [toolsLabel]="'libelle.bpm.objectives.preparer-mes-objectifs-et-mon-avenir' | texte">
   <button primary class="btn btn-primary" type="button" [disabled]="!profile.data() || removing()" (click)="runPrimary()">{{ primaryLabel() }}</button>

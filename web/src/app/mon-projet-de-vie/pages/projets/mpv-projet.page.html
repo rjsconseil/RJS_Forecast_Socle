@@ -17,7 +17,7 @@
       [focus]="pageFocus()"
       [scope]="toolbarScope()"
       [result]="toolbarResult()"
-      [toolsLabel]="(d.role === 'standard' ? 'libelle.mpv.projets.ouvrir-le-projet' : 'libelle.mpv.projets.ouvrir-le-projet-de-vie') | texte"
+      [toolsLabel]="(d.role === 'standard' ? 'libelle.bpm.tasks.ouvrir-le-projet' : 'libelle.mpv.projets.ouvrir-le-projet-de-vie') | texte"
     >
       <div primary>
         @if (d.role === 'standard' && d.budget) {
@@ -38,9 +38,9 @@
           }
           <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="projectEditor.set(true)">{{ 'libelle.bpm.project.modifier-le-projet' | texte }}</button>
           @if (workspaceKey() === 'project-tasks') {
-            <a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', d.project.project.id, 'budget']" queryParamsHandling="preserve">{{ (b.regime ? 'libelle.mpv.projets.modifier-enveloppe' : 'libelle.mpv.projets.attribuer-enveloppe') | texte }}</a>
+            <a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', d.project.project.id, 'budget']" queryParamsHandling="preserve">{{ (b.regime ? 'libelle.bpm.project-parts.modifier-lenveloppe' : 'libelle.bpm.project-task-panel.attribuer-lenveloppe') | texte }}</a>
           } @else {
-            <button type="button" class="btn btn-secondary" [disabled]="busy()" [attr.aria-expanded]="allocationEditing()" aria-controls="project-envelope-form" (click)="editAllocation()">{{ (b.regime ? 'libelle.mpv.projets.modifier-enveloppe' : 'libelle.mpv.projets.attribuer-enveloppe') | texte }}</button>
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" [attr.aria-expanded]="allocationEditing()" aria-controls="project-envelope-form" (click)="editAllocation()">{{ (b.regime ? 'libelle.bpm.project-parts.modifier-lenveloppe' : 'libelle.bpm.project-task-panel.attribuer-lenveloppe') | texte }}</button>
           }
           @if (d.abandon) {
             <button type="button" class="btn btn-secondary project-abandon-toggle" [disabled]="busy()" [attr.aria-expanded]="abandonOpen()" aria-controls="project-abandon" (click)="abandonOpen.set(!abandonOpen())">{{ 'libelle.bpm.project.abandonner-le-projet' | texte }}</button>
@@ -650,7 +650,7 @@
                               [disabled]="busy()"
                               (click)="showTask(t, 'funding')"
                             >
-                              {{ (tb?.shareCents != null ? 'libelle.mpv.projets.voir-l-accord' : 'libelle.mpv.projets.demander-un-montant') | texte }}
+                              {{ (tb?.shareCents != null ? 'libelle.mpv.projets.voir-l-accord' : 'libelle.bpm.project-task-panel.demander-un-montant') | texte }}
                             </button>
                           } @else {
                             <span class="task-request-pending">{{ 'libelle.bpm.project.demande-en-cours' | texte }}</span>
@@ -667,7 +667,7 @@
                     </article>
                   } @empty {
                     <div class="board-empty">
-                      {{ (query() ? 'libelle.mpv.projets.aucune-tache-correspondante' : 'libelle.mpv.projets.aucune-tache-ici') | texte }}
+                      {{ (query() ? 'libelle.mpv.projets.aucune-tache-correspondante' : 'libelle.bpm.tasks.aucune-tache-ici') | texte }}
                     </div>
                   }
                 </div>

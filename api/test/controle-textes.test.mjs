@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { plafond, plafondCoupures, releveCoupures, releveTextes, textesDuGabarit, verifier } from '../../scripts/controle-textes.mjs';
-import { TEXTES_ORIGINE } from '../src/socle/rjsf-texte/index.mjs';
+import { TEXTES_DE_TOUT_LE_SITE as TEXTES_ORIGINE } from '../src/socle/rjsf-texte/index.mjs';
 import fs from 'node:fs';
 
 test('contrôle des textes : aucun texte visible écrit dans un écran du grand noyau, quelle que soit sa balise', () => {

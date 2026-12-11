@@ -68,7 +68,7 @@ function screen(slug: string, source: string | undefined, ecran: MpvEcranCharge 
   const parent = BPM_SCREEN_ROUTES.find(r => '/' + r.path === workspace?.parent);
   const load = ecran ?? (workspace?.loadComponent ?? route?.loadComponent) as MpvEcranCharge | undefined;
   return {
-    path: mpvUrl(slug).slice(1), providers, pathMatch: 'full', title: t(mpvLibelle(slug)) + ' · ' + t('libelle.mpv.marque'),
+    path: mpvUrl(slug).slice(1), providers, pathMatch: 'full', title: t(mpvLibelle(slug)) + ' · ' + t('libelle.astra.astra-profile.mon-projet-de-vie'),
     loadComponent: frame,
     data: {
       ...parent?.data, ...route?.data,
@@ -97,15 +97,15 @@ function quickActions({ location, reading, tone, connected, objectLabel }: Appli
   const action = (id: string, label: string, slug: string, query: Record<string, string>, hint: string, keywords: string): QuickLink =>
     ({ id, group: 'action', kind: 'action', label: t(label), link: mpvUrl(slug), query: { ...reading, ...query }, carries: !!Object.keys(reading).length, mark: '＋', tone, zone: MPV_ID, hint: t(hint), keywords });
   const actions = [
-    action('mpv-entry:charge', 'libelle.mpv.actions.saisir-une-depense', 'mouvements', { entry: 'new', entryDirection: 'charge' }, 'libelle.mpv.vivre.mouvements', 'opération charge ajouter nouveau'),
-    action('mpv-entry:income', 'libelle.mpv.actions.saisir-une-entree', 'mouvements', { entry: 'new', entryDirection: 'income' }, 'libelle.mpv.vivre.mouvements', 'opération revenu ajouter nouveau'),
-    action('mpv-create:project', 'libelle.mpv.actions.creer-un-projet', 'projets', { editProject: 'new' }, 'libelle.mpv.projets.projets', 'projet nouveau enveloppe'),
-    action('mpv-create:task', 'libelle.mpv.actions.creer-une-tache', 'taches', { editTask: 'new' }, 'libelle.mpv.projets.taches', 'tâche nouvelle'),
-    action('mpv-goal:new', 'libelle.mpv.actions.creer-un-objectif-date', 'objectif', { goal: 'new' }, 'libelle.mpv.patrimoine.objectif', 'objectif date épargne'),
+    action('mpv-entry:charge', 'libelle.mpv.actions.saisir-une-depense', 'mouvements', { entry: 'new', entryDirection: 'charge' }, 'libelle.astra.astra-overview.mouvements', 'opération charge ajouter nouveau'),
+    action('mpv-entry:income', 'libelle.mpv.actions.saisir-une-entree', 'mouvements', { entry: 'new', entryDirection: 'income' }, 'libelle.astra.astra-overview.mouvements', 'opération revenu ajouter nouveau'),
+    action('mpv-create:project', 'libelle.bpm.meteo.creer-un-projet-de-la-vie', 'projets', { editProject: 'new' }, 'libelle.bpm.life-management.projets-de-la-vie', 'projet nouveau enveloppe'),
+    action('mpv-create:task', 'libelle.mpv.actions.creer-une-tache', 'taches', { editTask: 'new' }, 'libelle.site.tasks-board.taches', 'tâche nouvelle'),
+    action('mpv-goal:new', 'libelle.bpm.meteo.creer-un-objectif-date', 'objectif', { goal: 'new' }, 'libelle.astra.astra-goal.objectif-et-projection', 'objectif date épargne'),
   ];
   if (location.object) {
     const name = objectLabel || location.object.fallback;
-    actions.push({ ...action('mpv-object-tasks:' + location.object.id, 'libelle.mpv.actions.ouvrir-les-taches-du-projet', 'taches', { project: location.object.id }, 'libelle.mpv.projets.taches', 'tâches projet'), label: t('libelle.mpv.actions.ouvrir-les-taches-du-projet', { nom: name }), mark: '☑' });
+    actions.push({ ...action('mpv-object-tasks:' + location.object.id, 'libelle.mpv.actions.ouvrir-les-taches-du-projet', 'taches', { project: location.object.id }, 'libelle.site.tasks-board.taches', 'tâches projet'), label: t('libelle.mpv.actions.ouvrir-les-taches-du-projet', { nom: name }), mark: '☑' });
   }
   return actions;
 }
@@ -119,16 +119,16 @@ const actions: TabLink[] = [
   ...saisies(mpvUrl(''), mpvUrl('mouvements')),
   ...saisies(mpvUrl('mouvements')),
   openAction(mpvUrl('budget'), t('libelle.mpv.actions.fixer-les-plafonds'), mpvUrl('plafonds')),
-  openAction(mpvUrl('plafonds'), t('libelle.mpv.actions.ajouter-un-poste'), mpvUrl('plafonds/postes')),
+  openAction(mpvUrl('plafonds'), t('libelle.bpm.settings.ajouter-un-poste-personnel'), mpvUrl('plafonds/postes')),
   openAction(mpvUrl('calendrier'), t('libelle.mpv.actions.regler-les-echeances'), mpvUrl('mouvements')),
-  { tab: mpvUrl('projets'), label: t('libelle.mpv.actions.creer-un-projet'), query: { editProject: 'new' } },
+  { tab: mpvUrl('projets'), label: t('libelle.bpm.meteo.creer-un-projet-de-la-vie'), query: { editProject: 'new' } },
   { tab: mpvUrl('projets'), label: t('libelle.mpv.actions.creer-une-tache'), query: { editTask: 'new' }, link: mpvUrl('taches') },
   { tab: mpvUrl('taches'), label: t('libelle.mpv.actions.creer-une-tache'), query: { editTask: 'new' } },
   openAction(mpvUrl('reglements'), t('libelle.mpv.actions.regler-les-echeances'), mpvUrl('mouvements')),
-  openAction(mpvUrl('cloture'), t('libelle.mpv.actions.fixer-le-cycle'), mpvUrl('cloture/reglages')),
+  openAction(mpvUrl('cloture'), t('libelle.bpm.settings.fixer-le-cycle'), mpvUrl('cloture/reglages')),
   openAction(mpvUrl('bilans'), t('libelle.mpv.actions.cloturer-le-cycle'), mpvUrl('cloture')),
-  openAction(mpvUrl('patrimoine'), t('libelle.mpv.actions.regler-mon-objectif'), mpvUrl('objectif')),
-  { tab: mpvUrl('objectif'), label: t('libelle.mpv.actions.creer-un-objectif-date'), query: { goal: 'new' } },
+  openAction(mpvUrl('patrimoine'), t('libelle.astra.astra-wealth.regler-mon-objectif'), mpvUrl('objectif')),
+  { tab: mpvUrl('objectif'), label: t('libelle.bpm.meteo.creer-un-objectif-date'), query: { goal: 'new' } },
 ];
 
 /** Les sections de contenu des écrans métier, servies à leurs adresses dans l'interface (pages et sous-pages). */
@@ -142,7 +142,7 @@ export const MPV_APPLICATION: ApplicationDeclaration = {
   // Comme BPM-Astra : les écrans métier et les fonctions de BPM sont partagés ; c'est la seule dépendance admise.
   builtOn: 'bpm',
   presentation: 'astra',
-  marque: { cle: 'libelle.mpv.marque', aide: 'libelle.mpv.marque.aide' },
+  marque: { cle: 'libelle.astra.astra-profile.mon-projet-de-vie', aide: 'libelle.mpv.marque.aide' },
   tones: ['astra-quotidien'],
   profilePicker: () => import('./cadre/mpv-profil').then(m => m.MpvProfil),
   quickActions,
@@ -152,7 +152,7 @@ export const MPV_APPLICATION: ApplicationDeclaration = {
     id: MPV_ID,
     kind: 'zone',
     numbered: true,
-    label: t('libelle.mpv.marque'),
+    label: t('libelle.astra.astra-profile.mon-projet-de-vie'),
     acronym: t('libelle.mpv.zone.sigle'),
     eyebrow: t('libelle.mpv.zone.surtitre'),
     mission: t('libelle.mpv.zone.mission'),

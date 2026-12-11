@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TEXTES_D_ORIGINE, texteDuSite } from '../core/textes';
+import { TEXTES_DE_TOUT_LE_SITE as TEXTES_D_ORIGINE, texteDuSite } from '../core/textes';
 import { APPLICATIONS } from '../platform/applications';
 import { auditApplication, checkApplication } from '../platform/install-application';
 import { BPM_SCREEN_ROUTES, BPM_SCREEN_WORKSPACES } from '../bpm/bpm.screens';
