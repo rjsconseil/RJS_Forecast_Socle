@@ -283,3 +283,51 @@ test('sgbd · limitation des essais de connexion commune à tous les serveurs (t
   await one.close();
   await two.close();
 });
+
+test('sgbd · migration des champs métier, compatibilité intermédiaire et écritures après retrait du JSON', { skip }, async () => {
+  await freshBase();
+  const pg = (await import('pg')).default;
+  const { SgbdEngine } = await import('../src/socle/data/engines/sgbd.mjs');
+  const { migratePayloadColumns } = await import('../src/socle/data/engines/pg-payload.mjs');
+  const client = new pg.Client({ connectionString: url });
+  const engine = new SgbdEngine();
+  await client.connect();
+  try {
+    await client.query(`
+      CREATE TABLE "SY_tables" (collection TEXT PRIMARY KEY, table_name TEXT NOT NULL UNIQUE, section TEXT NOT NULL, space TEXT, ord BIGSERIAL);
+      CREATE TABLE "SY_payload_samples" (id TEXT PRIMARY KEY, user_id TEXT, revision BIGINT NOT NULL, data TEXT NOT NULL, ord BIGSERIAL);
+      CREATE TABLE "SY_journal" (seq BIGSERIAL PRIMARY KEY, at TEXT, command TEXT, user_id TEXT, outcome TEXT, data TEXT NOT NULL);
+      INSERT INTO "SY_tables" (collection, table_name, section) VALUES ('payloadSamples', 'SY_payload_samples', 'SY')`);
+    const record = { id: 'source', revision: 2, amount: 1.5, optional: null, nested: { list: [1, null], note: null } };
+    await client.query('INSERT INTO "SY_payload_samples" (id, revision, data) VALUES ($1, $2, $3)', ['source', 5, JSON.stringify(record)]);
+    await client.query('BEGIN');
+    await migratePayloadColumns(client);
+    await client.query('COMMIT');
+    const initial = await client.query('SELECT data, amount, data_revision, revision FROM "SY_payload_samples" WHERE id = $1', ['source']);
+    assert.deepEqual(initial.rows[0], { data: JSON.stringify(record), amount: '1.5', data_revision: '2', revision: '5' });
+    // Un ancien processus a encore pu écrire pendant la période intermédiaire.
+    record.amount = 2.5;
+    record.addedAfterBackfill = true;
+    await client.query('UPDATE "SY_payload_samples" SET data = $1 WHERE id = $2', [JSON.stringify(record), 'source']);
+    await engine.open();
+    assert.deepEqual(await engine.findObject('payloadSamples', 'source'), record);
+    await client.query('UPDATE "SY_payload_samples" SET data_obsolete = $1 WHERE id = $2', ['archive inutilisable par le moteur', 'source']);
+    assert.deepEqual(await engine.findObject('payloadSamples', 'source'), record);
+    const updated = { id: 'source', revision: 3, amount: 'indéterminé', nested: { note: null } };
+    const created = { id: 'new', revision: 1, amount: 9, optional: null, freshField: false };
+    const entry = { at: '2026-01-01', command: 'sample', outcome: 'applied', userId: null };
+    await engine.commit([{
+      key: '', expected: null, revision: 6, updatedAt: entry.at,
+      upserts: [['payloadSamples', 'source', updated, false], ['payloadSamples', 'new', created, true]],
+      journal: [entry],
+    }]);
+    const snapshot = await engine.readPartition('');
+    assert.deepEqual(snapshot.collections.payloadSamples, { source: updated, new: created });
+    assert.deepEqual(snapshot.journal, [entry]);
+    const written = await client.query('SELECT amount, "freshField", data_obsolete FROM "SY_payload_samples" WHERE id = $1', ['new']);
+    assert.deepEqual(written.rows[0], { amount: 9, freshField: false, data_obsolete: null });
+  } finally {
+    await engine.close();
+    await client.end();
+  }
+});

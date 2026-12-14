@@ -76,3 +76,10 @@ Le site : `SOCLE_SITE_HOST` (adresse d'écoute, `127.0.0.1` par défaut), `SOCLE
 - `curl https://forecast.exemple.fr/api/bpm/summary` rend `401`.
 - `curl -X POST -H 'Origin: https://autre.exemple' https://forecast.exemple.fr/api/auth/logout` rend `403`.
 - `curl https://forecast.exemple.fr/api/health` rend `200`.
+
+
+## Migration PostgreSQL vers les colonnes métier
+
+- Le script `node api/scripts/pg-payload-columns.mjs` ajoute et remplit les colonnes à partir des tables historiques. Utiliser `SOCLE_PG_URL` pour cibler explicitement la base voulue. Le moteur historique continue de lire et écrire `data` pendant cette étape.
+- Pour la bascule, faire une sauvegarde et arrêter l’ensemble des API de l’ancienne version. Le premier démarrage de la nouvelle version rattrape les dernières écritures historiques, vérifie les valeurs, transfère les index de recherche et renomme `data` en `data_obsolete` dans une transaction. Redémarrer les autres API avec la même version.
+- `data_obsolete` conserve les valeurs historiques au moment de la bascule. Les écritures ultérieures utilisent les colonnes métier. Les clés qui entrent en collision avec une colonne technique portent un préfixe `data_` et leur nom d’origine est conservé en commentaire. Les scalaires homogènes sont stockés en `text`, `numeric` ou `boolean`. Les structures et champs de types variables utilisent leur propre colonne `jsonb`.

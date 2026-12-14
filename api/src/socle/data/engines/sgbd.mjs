@@ -2,7 +2,7 @@
 // Le moteur d'un site en ligne : plusieurs serveurs sur une même base, une connexion partagée par requête (pool).
 // Même contrat et mêmes garanties que le moteur SQLite (sqlite.mjs), en asynchrone :
 // - une table par collection, rangée par section du site (tables.mjs) : `id`, `user_id` (sa partition), `revision`,
-//   `data` (l'objet en JSON, tel qu'écrit), `ord` (ordre d'écriture) ;
+//   `ord` (ordre d’écriture) et une colonne SQL par champ métier ;
 // - SY_partitions : révision de chaque partition ; une écriture vérifie la révision attendue de chaque partition
 //   qu'elle touche, dans une transaction (UPDATE … WHERE revision = attendue) : écrite ailleurs entre-temps →
 //   PERSISTENCE_CONFLICT, la couche de gestion relit et rejoue ; rien n'est jamais écrasé ;
@@ -10,6 +10,10 @@
 // Connexion : `SOCLE_PG_URL` (ex. postgres://user@host:5432/base) ; pilote `pg`, chargé seulement si ce moteur est choisi.
 import { DomainError } from '../../errors.mjs';
 import { JOURNAL_WINDOW, q, relocationsOf, SECTIONS, SYSTEM_PARTITION, sectionPrefixOfTable, tableOf } from './tables.mjs';
+import {
+  decodePayload, ensurePayloadColumns, lockPayload, lockPayloadSnapshot, lookupExpression, migratePayloadColumns,
+  needsColumns, NULL_FIELDS, payloadProjection, payloadSchemas, payloadWrite, requiredFields, unlockPayloadSnapshot,
+} from './pg-payload.mjs';
 
 const PARTITION_SCALARS = new Set(['revision', 'updatedAt']);
 const conflict = (message, details) => new DomainError('PERSISTENCE_CONFLICT', message, details);
@@ -18,7 +22,7 @@ const userParam = (key) => (key === SYSTEM_PARTITION ? null : key);
 const BASE_SCHEMA = `
   CREATE TABLE IF NOT EXISTS "SY_store" (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS "SY_tables" (collection TEXT PRIMARY KEY, table_name TEXT NOT NULL UNIQUE, section TEXT NOT NULL, space TEXT, ord BIGSERIAL);
-  CREATE TABLE IF NOT EXISTS "SY_journal" (seq BIGSERIAL PRIMARY KEY, at TEXT, command TEXT, user_id TEXT, outcome TEXT, data TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS "SY_journal" (seq BIGSERIAL PRIMARY KEY, at TEXT, command TEXT, user_id TEXT, outcome TEXT, ${q(NULL_FIELDS)} text[] NOT NULL DEFAULT '{}');
   CREATE INDEX IF NOT EXISTS "SY_journal_user" ON "SY_journal" (user_id, seq);
   CREATE TABLE IF NOT EXISTS "SY_throttle" (key TEXT NOT NULL, at BIGINT NOT NULL);
   CREATE INDEX IF NOT EXISTS "SY_throttle_key" ON "SY_throttle" (key, at);
@@ -70,10 +74,26 @@ export class SgbdEngine {
       await this.pool.query(BASE_SCHEMA);
       await this.#loadTables();
       if (relocationsOf(this.tables).length) await this.#relocate();
+      await this.#migratePayloads();
     } catch (err) {
       if (err instanceof DomainError) { await this.close(); throw err; }
       await this.close();
       throw new DomainError('DATA_ENGINE_UNAVAILABLE', `Moteur PostgreSQL injoignable : ${err.message}`, { principle: 'P5', engine: SgbdEngine.id });
+    }
+  }
+
+  async #migratePayloads() {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query("SET LOCAL lock_timeout = '10s'");
+      await migratePayloadColumns(client, { retire: true });
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
     }
   }
 
@@ -117,10 +137,26 @@ export class SgbdEngine {
   async #ensureTable(collection, space) {
     if (this.tables.has(collection)) return this.tables.get(collection);
     const table = tableOf(collection);
-    await this.pool.query(`CREATE TABLE IF NOT EXISTS ${q(table)} (id TEXT PRIMARY KEY, user_id TEXT, revision BIGINT NOT NULL, data TEXT NOT NULL, ord BIGSERIAL);
-      CREATE INDEX IF NOT EXISTS ${q(table + '_user')} ON ${q(table)} (user_id, ord);`);
-    await this.pool.query('INSERT INTO "SY_tables" (collection, table_name, section, space) VALUES ($1, $2, $3, $4) ON CONFLICT (collection) DO NOTHING',
-      [collection, table, sectionPrefixOfTable(table), space ?? null]);
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await lockPayload(client, true);
+      await client.query(`CREATE TABLE IF NOT EXISTS ${q(table)} (id TEXT PRIMARY KEY, user_id TEXT, revision BIGINT NOT NULL, ord BIGSERIAL, ${q(NULL_FIELDS)} text[] NOT NULL DEFAULT '{}');
+        CREATE INDEX IF NOT EXISTS ${q(table + '_user')} ON ${q(table)} (user_id, ord);`);
+      if (collection === 'credentials') {
+        const schema = (await payloadSchemas(client, [table])).get(table);
+        await ensurePayloadColumns(client, table, schema, new Map([['login', 'text']]));
+        await client.query(`CREATE UNIQUE INDEX IF NOT EXISTS ${q(table + '_login')} ON ${q(table)} (${lookupExpression(schema.fields.get('login'))})`);
+      }
+      await client.query('INSERT INTO "SY_tables" (collection, table_name, section, space) VALUES ($1, $2, $3, $4) ON CONFLICT (collection) DO NOTHING',
+        [collection, table, sectionPrefixOfTable(table), space ?? null]);
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
     await this.#loadTables();
     return this.tables.get(collection);
   }
@@ -159,16 +195,22 @@ export class SgbdEngine {
     const collections = Object.fromEntries([...this.tables.keys()].map((c) => [c, {}]));
     const where = user === null ? 'user_id IS NULL' : 'user_id = $1';
     const params = user === null ? [] : [user];
-    const union = [...this.tables].map(([c, t]) => `SELECT ${pgText(c)} AS c, id, data, ord FROM ${q(t)} WHERE ${where}`).join(' UNION ALL ');
+    const tables = new Map(this.tables);
     const client = await this.pool.connect();
-    let rev, objects, journal, scalars;
+    let rev, objects, journal, scalars, schemas, locked;
     try {
+      await lockPayloadSnapshot(client);
+      locked = true;
       await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
       // La révision d'abord : l'instantané est pris à la première requête, toutes les suivantes le voient.
       rev = await client.query('SELECT revision, updated_at, journal_from FROM "SY_partitions" WHERE user_id = $1', [key]);
       if (this.afterRevisionRead) await this.afterRevisionRead(key);
-      objects = union ? await client.query(`SELECT c, id, data FROM (${union}) x ORDER BY c, ord`, params) : { rows: [] };
-      journal = await client.query(`SELECT data FROM (SELECT seq, data FROM "SY_journal" WHERE ${user === null ? 'user_id IS NULL' : 'user_id = $1'}
+      schemas = await payloadSchemas(client, [...tables.values(), 'SY_journal']);
+      const union = [...tables].map(([c, t]) =>
+        `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(schemas.get(t))} FROM ${q(t)} t WHERE ${where}`).join(' UNION ALL ');
+      objects = union ? await client.query(`SELECT c, id, fields, null_fields FROM (${union}) x ORDER BY c, ord`, params) : { rows: [] };
+      journal = await client.query(`SELECT fields, null_fields FROM (
+        SELECT t.seq, ${payloadProjection(schemas.get('SY_journal'))} FROM "SY_journal" t WHERE ${where}
         AND seq > (SELECT COALESCE((SELECT journal_from FROM "SY_partitions" WHERE user_id = ${user === null ? "''" : '$1'}), 0))
         ORDER BY seq DESC LIMIT ${JOURNAL_WINDOW}) j ORDER BY seq`, params);
       scalars = key === SYSTEM_PARTITION ? await client.query('SELECT key, value FROM "SY_store"') : { rows: [] };
@@ -177,35 +219,63 @@ export class SgbdEngine {
       await client.query('ROLLBACK').catch(() => {});
       throw err;
     } finally {
-      client.release();
+      let unlockError;
+      if (locked) await unlockPayloadSnapshot(client).catch((err) => { unlockError = err; });
+      client.release(unlockError);
     }
-    for (const r of objects.rows) (collections[r.c] ??= {})[r.id] = r.data && typeof r.data === 'object' ? r.data : JSON.parse(r.data);
+    for (const r of objects.rows) (collections[r.c] ??= {})[r.id] = decodePayload(r, schemas.get(tables.get(r.c)));
     const sc = {};
     for (const r of scalars.rows) if (!r.key.startsWith('@') && !PARTITION_SCALARS.has(r.key)) sc[r.key] = JSON.parse(r.value);
     const p = rev.rows[0];
-    return { key, revision: p ? Number(p.revision) : null, updatedAt: p?.updated_at ?? null, scalars: sc, collections, journal: journal.rows.map((r) => JSON.parse(r.data)) };
+    return { key, revision: p ? Number(p.revision) : null, updatedAt: p?.updated_at ?? null, scalars: sc, collections, journal: journal.rows.map((r) => decodePayload(r, schemas.get('SY_journal'))) };
+  }
+
+  async #withPayload(table, fn) {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await lockPayload(client);
+      const schema = (await payloadSchemas(client, [table])).get(table);
+      const result = await fn(client, schema);
+      await client.query('COMMIT');
+      return result;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
   }
 
   async findObject(collection, id) {
     const table = this.tables.get(collection);
     if (!table) return null;
-    const { rows } = await this.pool.query(`SELECT data FROM ${q(table)} WHERE id = $1`, [id]);
-    return rows[0] ? JSON.parse(rows[0].data) : null;
+    return this.#withPayload(table, async (client, schema) => {
+      const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${q(table)} t WHERE id = $1`, [id]);
+      return rows[0] ? decodePayload(rows[0], schema) : null;
+    });
   }
 
   async findBy(collection, field, value, { unique = false } = {}) {
     if (!/^[a-zA-Z]+$/.test(field)) throw new Error(`Champ de recherche invalide : ${field}`);
     const table = await this.#ensureTable(collection, null);
-    await this.pool.query(`CREATE ${unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${q(`${table}_${field}`)} ON ${q(table)} (((data::jsonb) ->> '${field}'))`);
-    const { rows } = await this.pool.query(`SELECT data FROM ${q(table)} WHERE (data::jsonb) ->> '${field}' = $1 ORDER BY ord`, [value]);
-    return rows.map((r) => JSON.parse(r.data));
+    return this.#withPayload(table, async (client, schema) => {
+      const column = schema.fields.get(field);
+      if (!column) return [];
+      const expression = lookupExpression(column);
+      await client.query(`CREATE ${unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${q(`${table}_${field}`)} ON ${q(table)} (${expression})`);
+      const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${q(table)} t WHERE ${expression} = $1 ORDER BY ord`, [value]);
+      return rows.map((r) => decodePayload(r, schema));
+    });
   }
 
   async directory() {
     const table = this.tables.get('users');
     if (!table) return [];
-    const { rows } = await this.pool.query(`SELECT data FROM ${q(table)} ORDER BY ord`);
-    return rows.map((r) => JSON.parse(r.data));
+    return this.#withPayload(table, async (client, schema) => {
+      const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${q(table)} t ORDER BY ord`);
+      return rows.map((r) => decodePayload(r, schema));
+    });
   }
 
   async counts() {
@@ -214,12 +284,38 @@ export class SgbdEngine {
     return out;
   }
 
+  async #beginWrite(client, changes) {
+    const objectsByTable = new Map();
+    const add = (table, object) => {
+      if (!objectsByTable.has(table)) objectsByTable.set(table, []);
+      objectsByTable.get(table).push(object);
+    };
+    for (const change of changes) {
+      for (const [collection, , object] of change.upserts ?? []) add(this.tables.get(collection), object);
+      for (const entry of change.journal ?? []) add('SY_journal', entry);
+    }
+    const required = new Map([...objectsByTable].map(([table, objects]) => [table, requiredFields(objects)]));
+    const tables = [...required.keys()];
+    await client.query('BEGIN');
+    await lockPayload(client);
+    let schemas = await payloadSchemas(client, tables);
+    if ([...required].some(([table, fields]) => needsColumns(schemas.get(table), fields))) {
+      // Ne pas convertir un verrou partagé en verrou exclusif : deux serveurs pourraient se bloquer mutuellement.
+      await client.query('ROLLBACK');
+      await client.query('BEGIN');
+      await lockPayload(client, true);
+      schemas = await payloadSchemas(client, tables);
+      for (const [table, fields] of required) await ensurePayloadColumns(client, table, schemas.get(table), fields);
+    }
+    return schemas;
+  }
+
   /** Changements de partitions en une transaction, tout ou rien, révisions attendues vérifiées (voir sqlite.mjs). */
   async commit(changes, catalog) {
     for (const change of changes) for (const [collection] of change.upserts ?? []) await this.#ensureTable(collection, catalog?.spaceOf?.(collection));
     const client = await this.pool.connect();
     try {
-      await client.query('BEGIN');
+      const schemas = await this.#beginWrite(client, changes);
       for (const change of changes) {
         const user = userParam(change.key);
         if (change.expected === null) {
@@ -241,13 +337,16 @@ export class SgbdEngine {
           if (!byTable.has(table)) byTable.set(table, { collection, inserts: [], updates: [], deletes: [] });
           return byTable.get(table);
         };
-        for (const [collection, id, object, isNew] of change.upserts ?? []) group(collection)[isNew ? 'inserts' : 'updates'].push([id, JSON.stringify(object)]);
+        for (const [collection, id, object, isNew] of change.upserts ?? []) group(collection)[isNew ? 'inserts' : 'updates'].push([id, object]);
         for (const [collection, id] of change.deletes ?? []) if (this.tables.get(collection)) group(collection).deletes.push(id);
         for (const [table, g] of byTable) {
           if (g.inserts.length) {
-            const done = await client.query(`INSERT INTO ${q(table)} (id, user_id, revision, data)
-              SELECT v.id, $1, $2, v.data FROM unnest($3::text[], $4::text[]) WITH ORDINALITY AS v(id, data, n) ORDER BY v.n
-              ON CONFLICT (id) DO NOTHING RETURNING id`, [user, change.revision, g.inserts.map((x) => x[0]), g.inserts.map((x) => x[1])]);
+            const fields = payloadWrite(schemas.get(table), g.inserts.map((x) => x[1]));
+            const done = await client.query(`INSERT INTO ${q(table)} (id, user_id, revision, ${fields.names.join(', ')})
+              SELECT v.id, $1, $2, ${fields.select.join(', ')}
+              FROM unnest($3::text[], ARRAY(SELECT jsonb_array_elements($4::jsonb))) WITH ORDINALITY AS v(id, payload, n)
+              CROSS JOIN LATERAL ${fields.record} ORDER BY v.n
+              ON CONFLICT (id) DO NOTHING RETURNING id`, [user, change.revision, g.inserts.map((x) => x[0]), fields.values]);
             if (done.rowCount !== g.inserts.length) {
               const written = new Set(done.rows.map((r) => r.id));
               const id = g.inserts.find((x) => !written.has(x[0]))?.[0];
@@ -255,9 +354,12 @@ export class SgbdEngine {
             }
           }
           if (g.updates.length) {
-            const done = await client.query(`UPDATE ${q(table)} AS t SET revision = $1, data = v.data
-              FROM unnest($2::text[], $3::text[]) AS v(id, data) WHERE t.id = v.id AND t.user_id IS NOT DISTINCT FROM $4 RETURNING t.id`,
-            [change.revision, g.updates.map((x) => x[0]), g.updates.map((x) => x[1]), user]);
+            const fields = payloadWrite(schemas.get(table), g.updates.map((x) => x[1]));
+            const assignments = fields.names.map((name, i) => `${name} = ${fields.select[i]}`);
+            const done = await client.query(`UPDATE ${q(table)} AS t SET revision = $1, ${assignments.join(', ')}
+              FROM unnest($2::text[], ARRAY(SELECT jsonb_array_elements($3::jsonb))) AS v(id, payload)
+              CROSS JOIN LATERAL ${fields.record} WHERE t.id = v.id AND t.user_id IS NOT DISTINCT FROM $4 RETURNING t.id`,
+            [change.revision, g.updates.map((x) => x[0]), fields.values, user]);
             if (done.rowCount !== g.updates.length) {
               const written = new Set(done.rows.map((r) => r.id));
               const id = g.updates.find((x) => !written.has(x[0]))?.[0];
@@ -269,9 +371,12 @@ export class SgbdEngine {
         if (change.journalReset) await client.query('UPDATE "SY_partitions" SET journal_from = (SELECT COALESCE(MAX(seq), 0) FROM "SY_journal") WHERE user_id = $1', [change.key]);
         const journal = change.journal ?? [];
         if (journal.length) {
-          await client.query(`INSERT INTO "SY_journal" (at, command, user_id, outcome, data)
-            SELECT v.at, v.command, $1, v.outcome, v.data FROM unnest($2::text[], $3::text[], $4::text[], $5::text[]) WITH ORDINALITY AS v(at, command, outcome, data, n) ORDER BY v.n`,
-          [user, journal.map((e) => e?.at ?? null), journal.map((e) => e?.command ?? null), journal.map((e) => e?.outcome ?? null), journal.map((e) => JSON.stringify(e))]);
+          const fields = payloadWrite(schemas.get('SY_journal'), journal);
+          await client.query(`INSERT INTO "SY_journal" (at, command, user_id, outcome, ${fields.names.join(', ')})
+            SELECT v.at, v.command, $1, v.outcome, ${fields.select.join(', ')}
+            FROM unnest($2::text[], $3::text[], $4::text[], ARRAY(SELECT jsonb_array_elements($5::jsonb))) WITH ORDINALITY AS v(at, command, outcome, payload, n)
+            CROSS JOIN LATERAL ${fields.record} ORDER BY v.n`,
+          [user, journal.map((e) => e?.at ?? null), journal.map((e) => e?.command ?? null), journal.map((e) => e?.outcome ?? null), fields.values]);
         }
       }
       await client.query('COMMIT');

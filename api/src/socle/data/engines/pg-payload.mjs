@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { q } from './tables.mjs';
 
 export const NULL_FIELDS = '_forecast_json_nulls';
+const RESERVED = new Set([NULL_FIELDS, 'data', 'data_obsolete', 'ctid', 'tableoid', 'xmin', 'cmin', 'xmax', 'cmax']);
 const COMMENT = 'RJS Forecast payload: ';
 const LOCK = "hashtext('RJS Forecast payload columns')";
 const TYPES = { string: 'text', number: 'numeric', boolean: 'boolean' };
@@ -11,6 +12,10 @@ const valueType = (value) => value === null ? null : (TYPES[typeof value] ?? 'js
 
 export const lockPayload = (client, exclusive = false) =>
   client.query(`SELECT pg_advisory_xact_lock${exclusive ? '' : '_shared'}(${LOCK})`);
+
+// Le verrou de session précède l'instantané REPEATABLE READ, y compris si une migration est en cours.
+export const lockPayloadSnapshot = (client) => client.query(`SELECT pg_advisory_lock_shared(${LOCK})`);
+export const unlockPayloadSnapshot = (client) => client.query(`SELECT pg_advisory_unlock_shared(${LOCK})`);
 
 /** Lit le schéma effectif. Aucun cache par processus à invalider quand un autre serveur ajoute un champ. */
 export async function payloadSchemas(client, tables) {
@@ -30,7 +35,7 @@ export async function payloadSchemas(client, tables) {
 }
 
 function columnName(key, names) {
-  if (key && Buffer.byteLength(key) <= 63 && !names.has(key) && key !== NULL_FIELDS) return key;
+  if (key && Buffer.byteLength(key) <= 63 && !names.has(key) && !RESERVED.has(key)) return key;
   const prefixed = 'data_' + key;
   if (Buffer.byteLength(prefixed) <= 63 && !names.has(prefixed)) return prefixed;
   for (let attempt = 0; ; attempt++) {
@@ -122,8 +127,8 @@ export async function migratePayloadColumns(client, { retire = false } = {}) {
     const name = q(table);
     await client.query(`LOCK TABLE ${name} IN ACCESS EXCLUSIVE MODE`);
     const { rows: fields } = await client.query(`
-      SELECT key, array_agg(DISTINCT jsonb_typeof(value)) FILTER (WHERE value <> 'null'::jsonb) AS kinds
-      FROM ${name}, LATERAL jsonb_each(data::jsonb) GROUP BY key ORDER BY key COLLATE "C"`);
+      SELECT field.key, array_agg(DISTINCT jsonb_typeof(field.value)) FILTER (WHERE field.value <> 'null'::jsonb) AS kinds
+      FROM ${name} t, LATERAL jsonb_each(t.data::jsonb) field GROUP BY field.key ORDER BY field.key COLLATE "C"`);
     const required = new Map(fields.map(({ key, kinds }) => [key, kinds?.length === 1 ? (TYPES[kinds[0]] ?? 'jsonb') : 'jsonb']));
     await ensurePayloadColumns(client, table, schema, required);
     await client.query(`ALTER TABLE ${name} ADD COLUMN IF NOT EXISTS ${q(NULL_FIELDS)} text[] NOT NULL DEFAULT '{}'`);
