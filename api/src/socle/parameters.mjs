@@ -2,6 +2,7 @@
 // Chaque module déclare ses paramètres (défaut, type, portée) ; une valeur administrée garde
 // révision et historique. Portée `profil` : la valeur du site, que chaque profil peut remplacer pour lui seul
 // (table REG_profile_parameters, rangée dans la partition du profil). Les invariants (unicité du triplet, références) ne sont jamais des paramètres.
+import { isDeepStrictEqual } from 'node:util';
 import { fail } from './errors.mjs';
 import { parseFormula } from './calc/formula.mjs';
 import { familleDuParametre } from './droits-reglages.mjs';
@@ -95,7 +96,7 @@ export class Parameters {
       return this.effectivePourProfil(tx.draft, key, userId);
     }
     if (value !== null) this.validate(tx.draft, key, value);
-    if (value !== null && JSON.stringify(value) === JSON.stringify(previous)) {
+    if (value !== null && isDeepStrictEqual(value, previous)) {
       tx.unchanged = true;
       return this.effectivePourProfil(tx.draft, key, userId);
     }
@@ -138,7 +139,7 @@ export class Parameters {
       const cible = this.valeurDuProfilA(tx.draft, userId, key, at);
       const now = this.effectivePourProfil(tx.draft, key, userId);
       const actuelle = now.profil?.propre ? now.value : null;
-      if (JSON.stringify(cible) === JSON.stringify(actuelle)) continue;
+      if (isDeepStrictEqual(cible, actuelle)) continue;
       if (cible !== null && !this.#valide(tx.draft, key, cible)) continue;
       this.writeProfil(tx, userId, key, cible, { expectedRevision: now.profil?.revision ?? 0, note: `Retour à l’état du ${at}` });
       restored.push(key);

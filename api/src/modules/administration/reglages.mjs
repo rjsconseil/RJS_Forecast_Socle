@@ -9,13 +9,12 @@
 // - Un point peut aussi garder les préférences du profil qui le prend (paramètres de portée « profil » : formats,
 //   style, page d'accueil). Seul ce profil les retrouve en restaurant ; pour un autre, elles sont laissées de côté.
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { fail } from '../../socle/errors.mjs';
 import { familleDuParametre } from '../../socle/droits-reglages.mjs';
 
 export const SNAPSHOT_PREFIX = 'rst';
 const LABEL_MAX = 120;
-
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Libellé d'un user au moment où il agit (gardé dans l'entrée : un user renommé ne réécrit pas l'histoire). */
 export const authorOf = (stateOf, ctx) => (ctx?.userId ? { id: ctx.userId, label: stateOf(ctx).users?.[ctx.userId]?.label ?? null } : null);
@@ -70,7 +69,7 @@ export function preferencesDiff(parameters, state, snapshot, userId) {
   const now = preferencesOf(parameters, state, userId);
   const changes = [];
   for (const [key, to] of Object.entries(saved.values ?? {})) {
-    if (!parameters.defs.has(key) || same(now[key] ?? null, to ?? null)) continue;
+    if (!parameters.defs.has(key) || isDeepStrictEqual(now[key] ?? null, to ?? null)) continue;
     const p = parameters.effectivePourProfil(state, key, userId);
     changes.push({ key, label: p.label, group: p.group, from: now[key] ?? null, to: to ?? null, revision: p.profil?.revision ?? 0 });
   }
@@ -85,7 +84,7 @@ export function snapshotDiff(parameters, state, snapshot) {
     if (!parameters.defs.has(key)) { ignored.push(key); continue; }
     const now = parameters.effective(state, key);
     const nowDefault = now.origin !== 'administration';
-    if (same(now.value, saved.value) && nowDefault === saved.isDefault) continue;
+    if (isDeepStrictEqual(now.value, saved.value) && nowDefault === saved.isDefault) continue;
     changes.push({ key, label: now.label, group: now.group, from: now.value, to: saved.value, toDefault: saved.isDefault, revision: now.revision });
   }
   return { changes, ignored };

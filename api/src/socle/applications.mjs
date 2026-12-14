@@ -4,6 +4,7 @@
 //   web/src/app/hybrides/<nom>/donnees.json                (application hybride)
 // Le socle en tire les natures d'objets, les tables « AA_ » + préfixe de la section, le catalogue de référence
 // (lignes communes à tous, en lecture seule) et les règles d'instanciation d'un projet en cours.
+import { isDeepStrictEqual } from 'node:util';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { declareApplicationCollection, sectionByKey, SYSTEM_SECTION } from './sections.mjs';
 import { SYSTEM_COLLECTIONS, SYSTEM_LISTS } from './data/schemas.mjs';
@@ -145,7 +146,7 @@ export async function syncCatalogues(socle) {
           const fields = { application: a.application, catalogue: a.catalogue.version, ...structuredClone(line) };
           const old = existing.get(line.code);
           if (!old) socle.om.create(tx, c.nature, fields, { userId: null });
-          else if (Object.entries(fields).some(([k, v]) => JSON.stringify(old[k]) !== JSON.stringify(v))) socle.om.update(tx, old, fields);
+          else if (Object.entries(fields).some(([k, v]) => !isDeepStrictEqual(old[k], v))) socle.om.update(tx, old, fields);
         }
       }
     }

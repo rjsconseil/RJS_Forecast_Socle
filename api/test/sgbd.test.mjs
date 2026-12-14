@@ -331,3 +331,17 @@ test('sgbd · migration des champs métier, compatibilité intermédiaire et éc
     await client.end();
   }
 });
+
+test('sgbd · l’ordre des clés JSONB ne fait pas évoluer le catalogue au redémarrage', { skip }, async () => {
+  await freshBase();
+  const first = await open();
+  const [before] = await first.store.engine.allRevisions();
+  await first.close();
+  const second = await open();
+  try {
+    const [after] = await second.store.engine.allRevisions();
+    assert.deepEqual(after, before);
+  } finally {
+    await second.close();
+  }
+});
