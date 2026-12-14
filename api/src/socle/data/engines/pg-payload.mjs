@@ -1,0 +1,167 @@
+// Les commentaires relient les colonnes SQL aux clés historiques, y compris en cas de collision avec les colonnes techniques.
+import { createHash } from 'node:crypto';
+import { q } from './tables.mjs';
+
+export const NULL_FIELDS = '_forecast_json_nulls';
+const COMMENT = 'RJS Forecast payload: ';
+const LOCK = "hashtext('RJS Forecast payload columns')";
+const TYPES = { string: 'text', number: 'numeric', boolean: 'boolean' };
+const literal = (s) => "E'" + s.replaceAll('\\', '\\\\').replaceAll("'", "''") + "'";
+const valueType = (value) => value === null ? null : (TYPES[typeof value] ?? 'jsonb');
+
+export const lockPayload = (client, exclusive = false) =>
+  client.query(`SELECT pg_advisory_xact_lock${exclusive ? '' : '_shared'}(${LOCK})`);
+
+/** Lit le schéma effectif. Aucun cache par processus à invalider quand un autre serveur ajoute un champ. */
+export async function payloadSchemas(client, tables) {
+  const { rows } = await client.query(`
+    SELECT c.relname AS tbl, a.attname AS col, a.atttypid::regtype::text AS type,
+      col_description(c.oid, a.attnum) AS comment
+    FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
+    WHERE c.relnamespace = current_schema()::regnamespace AND c.relname = ANY($1::text[])
+      AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum`, [tables]);
+  const schemas = new Map(tables.map((table) => [table, { names: new Set(), fields: new Map() }]));
+  for (const { tbl, col, type, comment } of rows) {
+    const schema = schemas.get(tbl);
+    schema.names.add(col);
+    if (comment?.startsWith(COMMENT)) schema.fields.set(comment.slice(COMMENT.length), { col, type });
+  }
+  return schemas;
+}
+
+function columnName(key, names) {
+  if (key && Buffer.byteLength(key) <= 63 && !names.has(key) && key !== NULL_FIELDS) return key;
+  const prefixed = 'data_' + key;
+  if (Buffer.byteLength(prefixed) <= 63 && !names.has(prefixed)) return prefixed;
+  for (let attempt = 0; ; attempt++) {
+    const name = 'data_' + createHash('sha256').update(JSON.stringify([key, attempt])).digest('hex').slice(0, 48);
+    if (!names.has(name)) return name;
+  }
+}
+
+export function requiredFields(objects) {
+  const fields = new Map();
+  for (const object of objects) {
+    for (const [key, value] of Object.entries(object)) {
+      if (value === undefined) continue;
+      const type = valueType(value);
+      const previous = fields.get(key);
+      fields.set(key, previous && type && previous !== type ? 'jsonb' : (previous ?? type));
+    }
+  }
+  return fields;
+}
+
+export function needsColumns(schema, required) {
+  return [...required].some(([key, type]) => {
+    const current = schema.fields.get(key)?.type;
+    return !current || (type && current !== 'jsonb' && type !== current);
+  });
+}
+
+export async function ensurePayloadColumns(client, table, schema, required) {
+  for (const [key, type] of required) {
+    const current = schema.fields.get(key);
+    if (!current) {
+      const col = columnName(key, schema.names);
+      const sqlType = type ?? 'jsonb';
+      await client.query(`ALTER TABLE ${q(table)} ADD COLUMN ${q(col)} ${sqlType}`);
+      await client.query(`COMMENT ON COLUMN ${q(table)}.${q(col)} IS ${literal(COMMENT + key)}`);
+      schema.fields.set(key, { col, type: sqlType });
+      schema.names.add(col);
+    } else if (type && type !== current.type && current.type !== 'jsonb') {
+      await client.query(`ALTER TABLE ${q(table)} ALTER COLUMN ${q(current.col)} TYPE jsonb USING to_jsonb(${q(current.col)})`);
+      current.type = 'jsonb';
+    }
+  }
+}
+
+export function payloadProjection(schema) {
+  const columns = [...schema.fields.values()].map(({ col }) => `t.${q(col)}`).join(', ');
+  const values = columns ? `(SELECT to_jsonb(payload) FROM (SELECT ${columns}) payload)` : "'{}'::jsonb";
+  return `${values} AS fields, t.${q(NULL_FIELDS)} AS null_fields`;
+}
+
+export function decodePayload(row, schema) {
+  const nulls = new Set(row.null_fields);
+  return Object.fromEntries([...schema.fields].flatMap(([key, { col }]) => {
+    const value = row.fields[col];
+    return value !== null ? [[key, value]] : (nulls.has(key) ? [[key, null]] : []);
+  }));
+}
+
+export function payloadWrite(schema, objects) {
+  // L'ordinal d'entrée sert de clé de jointure. Il est distinct de l'identifiant de l'objet et du journal.
+  const columns = [...schema.fields.values()].map(({ col, type }) => ({ col, type }));
+  columns.push({ col: NULL_FIELDS, type: 'text[]' });
+  const records = objects.map((object) => Object.fromEntries([
+    ...[...schema.fields].map(([key, { col }]) => [col, Object.hasOwn(object, key) ? object[key] : undefined]),
+    [NULL_FIELDS, Object.keys(object).filter((key) => object[key] === null)],
+  ]));
+  return {
+    names: columns.map(({ col }) => q(col)),
+    select: columns.map(({ col }) => `p.${q(col)}`),
+    record: `jsonb_to_record(v.payload) AS p(${columns.map(({ col, type }) => `${q(col)} ${type}`).join(', ')})`,
+    values: JSON.stringify(records),
+  };
+}
+
+export const lookupExpression = ({ col, type }) =>
+  type === 'text' ? q(col) : (type === 'jsonb' ? `(${q(col)} #>> '{}')` : `(${q(col)}::text)`);
+
+export async function migratePayloadColumns(client, { retire = false } = {}) {
+  await lockPayload(client, true);
+  const { rows } = await client.query(`
+    SELECT table_name FROM "SY_tables"
+    UNION SELECT 'SY_journal'
+    ORDER BY 1`);
+  const schemas = await payloadSchemas(client, rows.map((r) => r.table_name));
+  const results = [];
+  for (const [table, schema] of schemas) {
+    if (!schema.names.has('data')) continue;
+    const name = q(table);
+    await client.query(`LOCK TABLE ${name} IN ACCESS EXCLUSIVE MODE`);
+    const { rows: fields } = await client.query(`
+      SELECT key, array_agg(DISTINCT jsonb_typeof(value)) FILTER (WHERE value <> 'null'::jsonb) AS kinds
+      FROM ${name}, LATERAL jsonb_each(data::jsonb) GROUP BY key ORDER BY key COLLATE "C"`);
+    const required = new Map(fields.map(({ key, kinds }) => [key, kinds?.length === 1 ? (TYPES[kinds[0]] ?? 'jsonb') : 'jsonb']));
+    await ensurePayloadColumns(client, table, schema, required);
+    await client.query(`ALTER TABLE ${name} ADD COLUMN IF NOT EXISTS ${q(NULL_FIELDS)} text[] NOT NULL DEFAULT '{}'`);
+    const assignments = [...schema.fields].map(([key, { col, type }]) => {
+      const extract = type === 'jsonb'
+        ? `NULLIF(data::jsonb -> ${literal(key)}, 'null'::jsonb)`
+        : `(data::jsonb ->> ${literal(key)})::${type}`;
+      return `${q(col)} = ${extract}`;
+    });
+    const nulls = `ARRAY(SELECT key FROM jsonb_each(data::jsonb) WHERE value = 'null'::jsonb ORDER BY key COLLATE "C")`;
+    const write = await client.query(`UPDATE ${name} SET ${[...assignments, `${q(NULL_FIELDS)} = ${nulls}`].join(', ')}`);
+    const mismatches = [...schema.fields].map(([key, { col }]) =>
+      `to_jsonb(${q(col)}) IS DISTINCT FROM NULLIF(data::jsonb -> ${literal(key)}, 'null'::jsonb)`);
+    const { rows: invalid } = await client.query(`SELECT 1 FROM ${name} WHERE ${[...mismatches, `${q(NULL_FIELDS)} IS DISTINCT FROM ${nulls}`].join(' OR ')} LIMIT 1`);
+    if (invalid.length) throw new Error(`La vérification des champs migrés a échoué dans ${table}`);
+    if (retire) {
+      await moveLookupIndexes(client, table, schema);
+      await client.query(`ALTER TABLE ${name} RENAME COLUMN data TO data_obsolete`);
+      await client.query(`ALTER TABLE ${name} ALTER COLUMN data_obsolete DROP NOT NULL`);
+    }
+    results.push({ table, rows: write.rowCount, fields: required.size });
+  }
+  return results;
+}
+
+async function moveLookupIndexes(client, table, schema) {
+  const { rows } = await client.query(`
+    SELECT i.relname AS name, ix.indisunique AS unique, pg_get_expr(ix.indexprs, ix.indrelid) AS expression
+    FROM pg_index ix JOIN pg_class i ON i.oid = ix.indexrelid
+    JOIN pg_attribute a ON a.attrelid = ix.indrelid AND a.attname = 'data'
+    JOIN pg_depend d ON d.objid = i.oid AND d.refobjid = ix.indrelid AND d.refobjsubid = a.attnum
+    WHERE ix.indrelid = $1::regclass AND d.classid = 'pg_class'::regclass AND d.refclassid = 'pg_class'::regclass
+    GROUP BY i.relname, ix.indisunique, ix.indexprs, ix.indrelid`, [q(table)]);
+  for (const index of rows) {
+    const key = /^\(\(data\)::jsonb ->> '([a-zA-Z]+)'::text\)$/.exec(index.expression)?.[1];
+    if (!key || index.name !== `${table}_${key}`) throw new Error(`Index métier historique à reprendre explicitement : ${index.name}`);
+    await ensurePayloadColumns(client, table, schema, new Map([[key, null]]));
+    await client.query(`DROP INDEX ${q(index.name)}`);
+    await client.query(`CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX ${q(index.name)} ON ${q(table)} (${lookupExpression(schema.fields.get(key))})`);
+  }
+}
