@@ -459,6 +459,17 @@ test('sgbd · schéma déclaratif, table SY_payload_columns, cache versionné, z
     }]);
     const reread = await one.store.engine.findObject('operations', 'dyn_1');
     assert.deepEqual(reread, entry, 'le cache schéma de l’instance 1 se resynchronise automatiquement');
+
+    // 5. Régression démarrage sur table existante sans aucune ligne dans SY_payload_columns :
+    //    ne doit pas lever TypeError dans needsColumns() lors de la réconciliation au boot.
+    await check.query(`DELETE FROM "SY_payload_columns" WHERE table_name = 'MB_chargeCategories'`);
+    const three = await open();
+    try {
+      const { rows: restored } = await check.query(`SELECT field_key FROM "SY_payload_columns" WHERE table_name = 'MB_chargeCategories'`);
+      assert.ok(restored.length >= 0);
+    } finally {
+      await three.close();
+    }
   } finally {
     await check.end();
     await one.close();

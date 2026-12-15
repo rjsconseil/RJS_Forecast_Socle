@@ -264,7 +264,7 @@ export class SgbdEngine {
     // Chemin rapide zéro-verrou sur table existante déjà conforme en colonnes et index.
     if (exists) {
       const cachedSchema = this.#schemas.get(table);
-      const missingCol = declaredCols.size > 0 && needsColumns(cachedSchema, declaredCols);
+      const missingCol = declaredCols.size > 0 && (!cachedSchema || needsColumns(cachedSchema, declaredCols));
       let missingIdx = false;
       if (!missingCol && declaredIdxs.length) {
         const expectedNames = declaredIdxs.map((idx) => `${table}_${idx.field}`);

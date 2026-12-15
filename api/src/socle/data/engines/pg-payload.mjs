@@ -188,6 +188,7 @@ export function requiredFields(objects) {
 }
 
 export function needsColumns(schema, required) {
+  if (!schema) return required.size > 0;
   return [...required].some(([key, type]) => {
     const current = schema.fields.get(key)?.type;
     return !current || (type && current !== 'jsonb' && type !== current);
@@ -228,12 +229,13 @@ export async function ensurePayloadColumns(client, table, schema, required) {
 }
 
 export function payloadProjection(schema) {
-  const columns = [...schema.fields.values()].map(({ col }) => `t.${q(col)}`).join(', ');
+  const columns = schema ? [...schema.fields.values()].map(({ col }) => `t.${q(col)}`).join(', ') : '';
   const values = columns ? `(SELECT to_jsonb(payload) FROM (SELECT ${columns}) payload)` : "'{}'::jsonb";
   return `${values} AS fields, t.${q(NULL_FIELDS)} AS null_fields`;
 }
 
 export function decodePayload(row, schema) {
+  if (!schema) return {};
   const nulls = new Set(row.null_fields);
   return Object.fromEntries([...schema.fields].flatMap(([key, { col }]) => {
     const value = row.fields[col];
