@@ -57,7 +57,9 @@ export async function checkMpv(site, chrome) {
     };
     await verifierMenu('objectif');
     await page.goto(site + base, { waitUntil: 'networkidle' });
-    await verifierMenu();
+    await verifierMenu('');
+    await page.reload({ waitUntil: 'networkidle' });
+    await verifierMenu('');
     const ouvrir = async slug => {
       await menu.locator('a[href="' + chemin(slug) + '"], a[href^="' + chemin(slug) + '?"]').click();
       await page.locator('mpv-' + (slug || 'quotidien')).waitFor({ state: 'attached' });

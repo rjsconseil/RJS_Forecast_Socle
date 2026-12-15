@@ -12,7 +12,7 @@ Mise à jour du 15 décembre 2026. Les changements de navigation concernent `/mo
 | Mes projets | Projets de la vie | | Règlements, fiche, budget et tâches du projet |
 | Cycles | Clôture du cycle | Bilans | Réglages du cycle |
 
-La [déclaration du parcours](../web/src/app/mon-projet-de-vie/mpv-parcours.ts) distingue deux ordres. `MPV_ETAPES` décrit la progression métier du cycle. `MPV_RUBRIQUES` détermine l'ordre du menu, des onglets et des flèches de navigation. À l’arrivée sur Mon quotidien, les sous-pages sont repliées. Un clic sur une page principale ouvre uniquement son groupe. Un lien direct vers une sous-page ouvre son groupe et conserve les icônes. Le Navigation system garde les sous-pages avec leur parent en cas de personnalisation. Chaque route charge son écran dans le cadre de l'interface. Les éditeurs et les services partagés passent par le contrat de BPM.
+La [déclaration du parcours](../web/src/app/mon-projet-de-vie/mpv-parcours.ts) distingue deux ordres. `MPV_ETAPES` décrit la progression métier du cycle. `MPV_RUBRIQUES` détermine l'ordre du menu, des onglets et des flèches de navigation. Dès l’arrivée sur Mon quotidien, Budget récurrent et Mouvements sont dépliés. Un clic sur une page principale ouvre uniquement son groupe. Un lien direct vers une sous-page ouvre son groupe et conserve les icônes. Le Navigation system garde les sous-pages avec leur parent en cas de personnalisation. Chaque route charge son écran dans le cadre de l'interface. Les éditeurs et les services partagés passent par le contrat de BPM.
 
 ## Mouvements
 
