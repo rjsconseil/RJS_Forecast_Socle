@@ -18,52 +18,52 @@
           <span aria-hidden="true">+</span> {{ firstProfile() ? 'Créer le premier utilisateur' : 'Nouvel utilisateur' }}
         </button>
         <a heroActions class="app-hero-action is-secondary" routerLink="/utilisateurs" fragment="us-profiles-title" queryParamsHandling="preserve" (click)="focusList()"
-          >{{ 'libelle.bpm.onboarding.retrouver-un-utilisateur' | texte }}</a
+          >{{ 'libelle.parcours.demarrage.retrouver-un-utilisateur' | texte }}</a
         >
         }
         </ng-container>
       </rjs-app-hero>
 
       <p class="us-note">
-        <strong>{{ 'libelle.bpm.onboarding.inconnu-n-est-pas-0' | texte }}</strong>
-        {{ 'libelle.bpm.onboarding.tout-ce-qui-n-est-pas-connu-aujourd-hui' | texte }}
+        <strong>{{ 'libelle.parcours.demarrage.inconnu-n-est-pas-0' | texte }}</strong>
+        {{ 'libelle.parcours.demarrage.tout-ce-qui-n-est-pas-connu-aujourd-hui' | texte }}
       </p>
 
       @if (loadError()) {
         <div class="us-alert" role="alert">
           <span>{{ loadError() }}</span>
-          <button type="button" [attr.aria-label]="'libelle.bpm.onboarding.masquer-le-message' | texte" (click)="loadError.set(null)">{{ 'libelle.commun.x' | texte }}</button>
+          <button type="button" [attr.aria-label]="'libelle.parcours.demarrage.masquer-le-message' | texte" (click)="loadError.set(null)">{{ 'libelle.commun.x' | texte }}</button>
         </div>
       }
 
       @if (!usersReady()) {
-        <p class="us-empty" role="status">{{ 'libelle.bpm.onboarding.lecture-des-utilisateurs' | texte }}</p>
+        <p class="us-empty" role="status">{{ 'libelle.parcours.demarrage.lecture-des-utilisateurs' | texte }}</p>
       } @else {
       <section #profilesSection class="us-section" aria-labelledby="us-profiles-title">
         @if (!workspace()) {
         <div class="us-section-head">
           <div>
-            <h2 id="us-profiles-title">{{ 'libelle.bpm.onboarding.utilisateurs' | texte }}</h2>
-            <p>{{ 'libelle.bpm.onboarding.chaque-utilisateur-garde-le-meme-identif' | texte }}</p>
+            <h2 id="us-profiles-title">{{ 'libelle.parcours.demarrage.utilisateurs' | texte }}</h2>
+            <p>{{ 'libelle.parcours.demarrage.chaque-utilisateur-garde-le-meme-identif' | texte }}</p>
           </div>
         </div>
 
         <div class="us-filters">
           <label for="us-profile-search"
-            >{{ 'libelle.bpm.onboarding.rechercher-un-utilisateur' | texte }}
+            >{{ 'libelle.parcours.demarrage.rechercher-un-utilisateur' | texte }}
             <input
               #profileSearch
               id="us-profile-search"
               type="search"
-              [placeholder]="'libelle.bpm.onboarding.nom-identifiant-ou-type' | texte"
+              [placeholder]="'libelle.parcours.demarrage.nom-identifiant-ou-type' | texte"
               [value]="profileQuery()"
               (input)="setProfileFilters($any($event.target).value, typeFilter())"
             />
           </label>
           <label for="us-profile-type"
-            >{{ 'libelle.bpm.onboarding.type' | texte }}
+            >{{ 'libelle.parcours.demarrage.type' | texte }}
             <select id="us-profile-type" [value]="typeFilter()" (change)="setProfileFilters(profileQuery(), $any($event.target).value)">
-              <option value="all">{{ 'libelle.bpm.onboarding.tous-les-utilisateurs' | texte }}</option>
+              <option value="all">{{ 'libelle.parcours.demarrage.tous-les-utilisateurs' | texte }}</option>
               @for (t of types(); track t.key) {
                 <option [value]="t.key" [selected]="typeFilter() === t.key">{{ t.label }}</option>
               }
@@ -75,9 +75,9 @@
             </button>
           }
         </div>
-        <p class="filter-summary" role="status">{{ 'libelle.bpm.onboarding.utilisateur-s-affiche-s' | texte: { nombre: filteredUsers().length } }}</p>
+        <p class="filter-summary" role="status">{{ 'libelle.parcours.demarrage.utilisateur-s-affiche-s' | texte: { nombre: filteredUsers().length } }}</p>
         } @else {
-          <h2 id="us-profiles-title">{{ 'libelle.bpm.onboarding.le-profil-et-son-point-de-depart' | texte }}</h2>
+          <h2 id="us-profiles-title">{{ 'libelle.parcours.demarrage.le-profil-et-son-point-de-depart' | texte }}</h2>
         }
 
         <div class="us-split" [class.is-specialized]="!!workspace()">
@@ -90,41 +90,41 @@
                     {{ row.user.label }}
                     <span class="us-chip">{{ row.user.userTypeLabel }}</span>
                     @if (row.current) {
-                      <span class="us-chip is-accent">{{ 'libelle.bpm.onboarding.connecte-ici' | texte }}</span>
+                      <span class="us-chip is-accent">{{ 'libelle.parcours.demarrage.connecte-ici' | texte }}</span>
                     }
                   </strong>
                   <small>#{{ row.user.id }}</small>
                   <span class="us-chips">
                     @if (row.user.bpmCompositionId) {
-                      <span class="us-chip">{{ 'libelle.bpm.onboarding.composition-bpm' | texte }}</span>
+                      <span class="us-chip">{{ 'libelle.parcours.demarrage.composition-bpm' | texte }}</span>
                     } @else {
-                      <span class="us-chip is-muted">{{ 'libelle.bpm.onboarding.sans-composition-bpm' | texte }}</span>
+                      <span class="us-chip is-muted">{{ 'libelle.parcours.demarrage.sans-composition-bpm' | texte }}</span>
                     }
                     @if (row.user.cycleState === 'active') {
-                      <span class="us-chip">{{ 'libelle.bpm.onboarding.cycle-mensuel-actif' | texte }}</span>
+                      <span class="us-chip">{{ 'libelle.parcours.demarrage.cycle-mensuel-actif' | texte }}</span>
                     } @else if (row.user.cycleState === 'to_configure') {
-                      <span class="us-chip is-muted">{{ 'libelle.bpm.onboarding.cycle-a-configurer' | texte }}</span>
+                      <span class="us-chip is-muted">{{ 'libelle.parcours.demarrage.cycle-a-configurer' | texte }}</span>
                     }
                     @if (row.user.entryCount !== undefined) {
-                      <span class="us-chip">{{ 'libelle.bpm.onboarding.operation-s' | texte: { nombre: row.user.entryCount } }}</span>
+                      <span class="us-chip">{{ 'libelle.parcours.demarrage.operation-s' | texte: { nombre: row.user.entryCount } }}</span>
                     }
                   </span>
                 </div>
                 <div class="us-row-actions">
                   @if (row.current) {
-                    <small class="us-hint">{{ 'libelle.bpm.onboarding.utilisateur-actif' | texte }}</small>
+                    <small class="us-hint">{{ 'libelle.parcours.demarrage.utilisateur-actif' | texte }}</small>
                   } @else {
-                    <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="choose(row.user.id)">{{ 'libelle.bpm.onboarding.choisir' | texte }}</button>
+                    <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="choose(row.user.id)">{{ 'libelle.parcours.demarrage.choisir' | texte }}</button>
                   }
                 </div>
               </article>
             } @empty {
               @if (users().length) {
-                <p class="us-empty">{{ 'libelle.bpm.onboarding.aucun-utilisateur-ne-correspond-aux-filt' | texte }}</p>
+                <p class="us-empty">{{ 'libelle.parcours.demarrage.aucun-utilisateur-ne-correspond-aux-filt' | texte }}</p>
               } @else {
                 <div class="us-empty">
-                  <strong>{{ 'libelle.bpm.onboarding.aucun-utilisateur-pour-l-instant' | texte }}</strong>
-                  <span>{{ 'libelle.bpm.onboarding.creez-le-premier-son-budget-projet-de-vi' | texte }}</span>
+                  <strong>{{ 'libelle.parcours.demarrage.aucun-utilisateur-pour-l-instant' | texte }}</strong>
+                  <span>{{ 'libelle.parcours.demarrage.creez-le-premier-son-budget-projet-de-vi' | texte }}</span>
                 </div>
               }
             }
@@ -136,7 +136,7 @@
               <h3 id="us-form-title">{{ startLife() ? 'Votre profil et votre projet de vie' : firstProfile() ? 'Créons votre espace Budget & Patrimoine' : 'Nouvel utilisateur' }}</h3>
 
               @if (accountNeeded()) {
-                <p class="us-hint">{{ 'libelle.bpm.onboarding.connexion-exigee-sur-ce-site-le-nouvel-u' | texte }}</p>
+                <p class="us-hint">{{ 'libelle.parcours.demarrage.connexion-exigee-sur-ce-site-le-nouvel-u' | texte }}</p>
                 <label>
                   {{ 'libelle.commun.adresse-e-mail' | texte }}
                   <span class="field-requirement">{{ 'libelle.commun.obligatoire' | texte }}</span>
@@ -144,7 +144,7 @@
                     type="email"
                     formControlName="email"
                     autocomplete="off"
-                    [placeholder]="'libelle.bpm.onboarding.ex-camille-exemple-fr' | texte"
+                    [placeholder]="'libelle.parcours.demarrage.ex-camille-exemple-fr' | texte"
                     [attr.aria-invalid]="!!err('email')"
                     [attr.aria-describedby]="err('email') ? 'e-email' : null"
                   />
@@ -153,7 +153,7 @@
                   }
                 </label>
                 <label>
-                  {{ 'libelle.bpm.onboarding.mot-de-passe' | texte }}
+                  {{ 'libelle.parcours.demarrage.mot-de-passe' | texte }}
                   <span class="field-requirement">{{ 'libelle.commun.obligatoire' | texte }}</span>
                   <input
                     type="password"
@@ -173,7 +173,7 @@
                   formControlName="label"
                   maxlength="120"
                   autocomplete="nickname"
-                  [placeholder]="'libelle.bpm.onboarding.ex-camille' | texte"
+                  [placeholder]="'libelle.parcours.demarrage.ex-camille' | texte"
                   [attr.aria-invalid]="!!err('label')"
                   [attr.aria-describedby]="err('label') ? 'e-label' : null"
                 />
@@ -182,7 +182,7 @@
                 }
               </label>
               <label>
-                {{ 'libelle.bpm.onboarding.type-dutilisateur' | texte }}
+                {{ 'libelle.parcours.demarrage.type-dutilisateur' | texte }}
                 <select formControlName="userType" [attr.aria-invalid]="!!err('userType')" [attr.aria-describedby]="err('userType') ? 'e-type' : null">
                   @for (t of types(); track t.key) {
                     <option [value]="t.key">{{ t.label }}</option>
@@ -194,7 +194,7 @@
               </label>
 
               <fieldset class="us-fieldset">
-                <legend>{{ 'libelle.bpm.onboarding.votre-patrimoine-de-depart-facultatif' | texte }}</legend>
+                <legend>{{ 'libelle.parcours.demarrage.votre-patrimoine-de-depart-facultatif' | texte }}</legend>
                 <label>
                   {{ 'libelle.commun.stock-d-ouverture' | texte }}
                   <input formControlName="openingStock" inputmode="decimal" required [attr.aria-invalid]="!!err('openingStock')" aria-describedby="h-stock" />
@@ -202,38 +202,38 @@
                     @if (err('openingStock')) {
                       {{ err('openingStock') }}
                     } @else {
-                      {{ 'libelle.bpm.onboarding.point-de-depart-obligatoire' | texte }}
+                      {{ 'libelle.parcours.demarrage.point-de-depart-obligatoire' | texte }}
                     }
                   </small>
                 </label>
                 <label>
-                  {{ 'libelle.bpm.onboarding.a-la-date-du' | texte }}
+                  {{ 'libelle.parcours.demarrage.a-la-date-du' | texte }}
                   <input type="date" formControlName="openingDate" [attr.aria-invalid]="!!err('openingDate')" aria-describedby="h-odate" />
                   <small class="field-hint" id="h-odate" [attr.data-state]="err('openingDate') ? 'error' : null">
                     @if (err('openingDate')) {
                       {{ err('openingDate') }}
                     } @else {
-                      {{ 'libelle.bpm.onboarding.utilisee-si-un-stock-est-saisi-aujourd-h' | texte }}
+                      {{ 'libelle.parcours.demarrage.utilisee-si-un-stock-est-saisi-aujourd-h' | texte }}
                     }
                   </small>
                 </label>
                 <label>
-                  {{ 'libelle.bpm.onboarding.objectif-initial-du-patrimoine' | texte }}
-                  <input formControlName="objective" inputmode="decimal" [placeholder]="'libelle.bpm.onboarding.aucun-objectif' | texte" [attr.aria-invalid]="!!err('objective')" aria-describedby="h-obj" />
+                  {{ 'libelle.parcours.demarrage.objectif-initial-du-patrimoine' | texte }}
+                  <input formControlName="objective" inputmode="decimal" [placeholder]="'libelle.parcours.demarrage.aucun-objectif' | texte" [attr.aria-invalid]="!!err('objective')" aria-describedby="h-obj" />
                   <small class="field-hint" id="h-obj" [attr.data-state]="err('objective') ? 'error' : null">
                     @if (err('objective')) {
                       {{ err('objective') }}
                     } @else {
-                      {{ 'libelle.bpm.onboarding.information-seule-elle-sert-a-mesurer-vo' | texte }}
+                      {{ 'libelle.parcours.demarrage.information-seule-elle-sert-a-mesurer-vo' | texte }}
                     }
                   </small>
                 </label>
               </fieldset>
 
               <fieldset class="us-fieldset">
-                <legend>{{ 'libelle.bpm.onboarding.votre-cycle-mensuel-facultatif' | texte }}</legend>
+                <legend>{{ 'libelle.parcours.demarrage.votre-cycle-mensuel-facultatif' | texte }}</legend>
                 <label>
-                  {{ 'libelle.bpm.onboarding.jour-de-debut-de-periode' | texte }}
+                  {{ 'libelle.parcours.demarrage.jour-de-debut-de-periode' | texte }}
                   <input
                     type="number"
                     min="1"
@@ -241,7 +241,7 @@
                     step="1"
                     inputmode="numeric"
                     formControlName="anchorDay"
-                    [placeholder]="'libelle.bpm.onboarding.a-configurer-plus-tard' | texte"
+                    [placeholder]="'libelle.parcours.demarrage.a-configurer-plus-tard' | texte"
                     [attr.aria-invalid]="!!err('anchorDay')"
                     aria-describedby="h-anchor"
                   />
@@ -249,36 +249,36 @@
                     @if (err('anchorDay')) {
                       {{ err('anchorDay') }}
                     } @else {
-                      {{ 'libelle.bpm.onboarding.de-1-a-28-par-ex-le-jour-ou-arrive-votre' | texte }}
+                      {{ 'libelle.parcours.demarrage.de-1-a-28-par-ex-le-jour-ou-arrive-votre' | texte }}
                     }
                   </small>
                 </label>
                 <label>
-                  {{ 'libelle.bpm.onboarding.premier-cycle-a-partir-du' | texte }}
+                  {{ 'libelle.parcours.demarrage.premier-cycle-a-partir-du' | texte }}
                   <input type="date" formControlName="cycleStartDate" [attr.aria-invalid]="!!err('cycleStartDate')" aria-describedby="h-cstart" />
                   <small class="field-hint" id="h-cstart" [attr.data-state]="err('cycleStartDate') ? 'error' : null">
                     @if (err('cycleStartDate')) {
                       {{ err('cycleStartDate') }}
                     } @else {
-                      {{ 'libelle.bpm.onboarding.vide-a-partir-d-aujourd-hui' | texte }}
+                      {{ 'libelle.parcours.demarrage.vide-a-partir-d-aujourd-hui' | texte }}
                     }
                   </small>
                 </label>
                 @if (!anchorGiven()) {
-                  <small class="us-hint">{{ 'libelle.bpm.onboarding.sans-jour-de-debut-le-cycle-sera-a-confi' | texte }}</small>
+                  <small class="us-hint">{{ 'libelle.parcours.demarrage.sans-jour-de-debut-le-cycle-sera-a-confi' | texte }}</small>
                 }
               </fieldset>
 
-              <p class="us-hint">{{ 'libelle.bpm.onboarding.la-creation-prepare-son-budget-projet-de' | texte }}</p>
+              <p class="us-hint">{{ 'libelle.parcours.demarrage.la-creation-prepare-son-budget-projet-de' | texte }}</p>
 
               @if (saving()) {
-                <p class="form-feedback" data-state="busy" role="status">{{ 'libelle.bpm.onboarding.creation-en-cours' | texte }}</p>
+                <p class="form-feedback" data-state="busy" role="status">{{ 'libelle.parcours.demarrage.creation-en-cours' | texte }}</p>
               } @else if (error()) {
                 <p class="form-feedback" data-state="error" role="alert">{{ error() }}</p>
               } @else if (form.dirty) {
-                <p class="form-feedback" data-state="draft" role="status">{{ 'libelle.bpm.onboarding.saisie-en-cours-rien-n-est-cree-avant-la' | texte }}</p>
+                <p class="form-feedback" data-state="draft" role="status">{{ 'libelle.parcours.demarrage.saisie-en-cours-rien-n-est-cree-avant-la' | texte }}</p>
               } @else {
-                <p class="form-feedback">{{ 'libelle.bpm.onboarding.rien-n-est-cree-avant-la-validation-du-f' | texte }}</p>
+                <p class="form-feedback">{{ 'libelle.parcours.demarrage.rien-n-est-cree-avant-la-validation-du-f' | texte }}</p>
               }
 
               <div class="us-actions">
@@ -296,8 +296,8 @@
       <section class="us-section" aria-labelledby="chain-title">
         <div class="us-section-head">
           <div>
-            <h2 id="chain-title">{{ 'libelle.bpm.onboarding.ce-qui-sera-cree-en-une-seule-ecriture' | texte }}</h2>
-            <p>{{ 'libelle.bpm.onboarding.tout-est-cree-ensemble-ou-rien-jamais-d' | texte }}</p>
+            <h2 id="chain-title">{{ 'libelle.parcours.demarrage.ce-qui-sera-cree-en-une-seule-ecriture' | texte }}</h2>
+            <p>{{ 'libelle.parcours.demarrage.tout-est-cree-ensemble-ou-rien-jamais-d' | texte }}</p>
           </div>
         </div>
         <ol class="us-tree us-chain">
@@ -310,10 +310,10 @@
         </ol>
 
         @if (showForm()) {
-          <h3 class="us-subhead">{{ 'libelle.bpm.onboarding.votre-point-de-depart' | texte }}</h3>
+          <h3 class="us-subhead">{{ 'libelle.parcours.demarrage.votre-point-de-depart' | texte }}</h3>
           <dl class="us-stats" aria-live="polite">
             <div>
-              <dt>{{ 'libelle.bpm.onboarding.stock-d-ouverture' | texte }}</dt>
+              <dt>{{ 'libelle.parcours.demarrage.stock-d-ouverture' | texte }}</dt>
               <dd [class.is-unknown]="recap().stock === null">{{ recap().stockText }}</dd>
             </div>
             <div>
@@ -321,7 +321,7 @@
               <dd>{{ recap().objectiveText }}</dd>
             </div>
             <div>
-              <dt>{{ 'libelle.bpm.onboarding.cycle' | texte }}</dt>
+              <dt>{{ 'libelle.parcours.demarrage.cycle' | texte }}</dt>
               <dd [class.is-unknown]="!anchorGiven()">{{ recap().cycleText }}</dd>
             </div>
           </dl>

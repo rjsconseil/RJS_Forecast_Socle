@@ -32,6 +32,8 @@ export interface AppNavigationPage {
   link: string;
   label: string;
   step?: string;
+  /** Page parente affichée dans le menu, même quand elle est fermée. */
+  menuParent?: string;
   subpages: AppNavigationSubpage[];
 }
 export interface AppNavigationSection {

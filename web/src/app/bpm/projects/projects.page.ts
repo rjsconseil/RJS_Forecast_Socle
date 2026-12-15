@@ -83,7 +83,7 @@ export class BpmProjectsPage implements OnInit {
     await this.run(async () => {
       await this.bpm.allocate(draft.budgetId, draft.amount, draft.revision);
       this.envelopeDraft.set(null);
-    }, texteDuSite('libelle.bpm.projects.enveloppe-enregistree-aucun-debit-du-cycle'));
+    }, texteDuSite('libelle.projets.liste.enveloppe-enregistree-aucun-debit-du-cycle'));
   }
   protected readonly reviewProjects = computed(() => this.visible().filter((p) => p.role === 'standard').sort((a, b) => this.reviewPriority(b) - this.reviewPriority(a)));
   private reviewPriority(p: BpmProjectCard) {
@@ -92,12 +92,12 @@ export class BpmProjectsPage implements OnInit {
       (p.view.time.taskCount === 0 ? 20 : 0);
   }
   protected reviewStep(p: BpmProjectCard): { page: string; label: string } {
-    if (p.budget?.abandoned) return { page: 'budget', label: texteDuSite('libelle.bpm.projects.ouvrir-le-bilan-du-projet') };
+    if (p.budget?.abandoned) return { page: 'budget', label: texteDuSite('libelle.projets.liste.ouvrir-le-bilan-du-projet') };
     if (!p.budget?.regime) return { page: 'budget', label: 'Attribuer l’enveloppe' };
-    if (p.budget.pendingOverrun || (this.data()?.life.taskRequests.some((r) => r.coreProjectId === p.project.id))) return { page: 'budget', label: texteDuSite('libelle.bpm.projects.accorder-ou-refuser-le-financement') };
-    if (p.budget.deficit) return { page: 'budget', label: texteDuSite('libelle.bpm.projects.revoir-le-budget') };
-    if (p.view.column === 'done') return { page: 'budget', label: texteDuSite('libelle.bpm.projects.controler-la-fin-du-projet') };
-    return { page: 'taches', label: p.view.time.taskCount ? texteDuSite('libelle.bpm.projects.poursuivre-les-taches') : texteDuSite('libelle.bpm.projects.preparer-la-premiere-tache') };
+    if (p.budget.pendingOverrun || (this.data()?.life.taskRequests.some((r) => r.coreProjectId === p.project.id))) return { page: 'budget', label: texteDuSite('libelle.projets.liste.accorder-ou-refuser-le-financement') };
+    if (p.budget.deficit) return { page: 'budget', label: texteDuSite('libelle.projets.liste.revoir-le-budget') };
+    if (p.view.column === 'done') return { page: 'budget', label: texteDuSite('libelle.projets.liste.controler-la-fin-du-projet') };
+    return { page: 'taches', label: p.view.time.taskCount ? texteDuSite('libelle.projets.liste.poursuivre-les-taches') : texteDuSite('libelle.projets.liste.preparer-la-premiere-tache') };
   }
   protected readonly coreLinks = inject(BPM_CORE_LINKS);
   private bpm = inject(BpmApi);
@@ -141,10 +141,10 @@ export class BpmProjectsPage implements OnInit {
     const projects = this.data()?.projects ?? [];
     const today = this.data()?.context.calculationDate ?? '';
     return [
-      { key: 'open', label: 'Projets à poursuivre', count: projects.filter(p => !p.budget?.abandoned && p.view.column !== 'done').length, hint: texteDuSite('libelle.bpm.projects.organiser-les-prochaines-taches') },
-      { key: 'unfunded', label: texteDuSite('libelle.bpm.projects.sans-enveloppe'), count: this.unfundedCount(), hint: texteDuSite('libelle.bpm.projects.preparer-leurs-moyens') },
-      { key: 'requests', label: texteDuSite('libelle.bpm.projects.projets-avec-demandes'), count: projects.filter(p => this.hasRequest(p.project.id)).length, hint: texteDuSite('libelle.bpm.projects.accorder-ou-refuser') },
-      { key: 'late', label: texteDuSite('libelle.bpm.projects.echeances-depassees'), count: projects.filter(p => !p.budget?.abandoned && p.view.column !== 'done' && p.project.dueDate && p.project.dueDate < today).length, hint: texteDuSite('libelle.bpm.projects.revoir-les-dates-et-les-taches') },
+      { key: 'open', label: 'Projets à poursuivre', count: projects.filter(p => !p.budget?.abandoned && p.view.column !== 'done').length, hint: texteDuSite('libelle.projets.liste.organiser-les-prochaines-taches') },
+      { key: 'unfunded', label: texteDuSite('libelle.projets.liste.sans-enveloppe'), count: this.unfundedCount(), hint: texteDuSite('libelle.projets.liste.preparer-leurs-moyens') },
+      { key: 'requests', label: texteDuSite('libelle.projets.liste.projets-avec-demandes'), count: projects.filter(p => this.hasRequest(p.project.id)).length, hint: texteDuSite('libelle.projets.liste.accorder-ou-refuser') },
+      { key: 'late', label: texteDuSite('libelle.projets.liste.echeances-depassees'), count: projects.filter(p => !p.budget?.abandoned && p.view.column !== 'done' && p.project.dueDate && p.project.dueDate < today).length, hint: texteDuSite('libelle.projets.liste.revoir-les-dates-et-les-taches') },
     ];
   });
   private hasRequest(projectId: string) { return !!this.data()?.life.taskRequests.some(r => r.coreProjectId === projectId) || !!this.data()?.life.pendingRequests.some(r => r.coreProjectId === projectId); }
@@ -159,7 +159,7 @@ export class BpmProjectsPage implements OnInit {
     const created = !this.editingProject();
     this.projectEditor.set('');
     void this.load();
-    this.notice.set({ text: created ? texteDuSite('libelle.bpm.projects.projet-titre-cree-attribuez-lui-une', { titre: project.title }) : texteDuSite('libelle.bpm.project.projet-enregistre'), error: false });
+    this.notice.set({ text: created ? texteDuSite('libelle.projets.liste.projet-titre-cree-attribuez-lui-une', { titre: project.title }) : texteDuSite('libelle.projets.fiche.projet-enregistre'), error: false });
   }
   private params = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
@@ -174,45 +174,45 @@ export class BpmProjectsPage implements OnInit {
     const data = this.data();
     return !!data && !!(data.life.pendingRequests.length || data.life.billable.length || data.life.taskRequests.length || this.unfundedCount());
   });
-  protected toolbarScope = computed(() => texteDuSite('libelle.bpm.projects.section-tous-les-projets-de-la', { nombre: this.visible().length, nombreB: this.cards().length }));
+  protected toolbarScope = computed(() => texteDuSite('libelle.projets.liste.section-tous-les-projets-de-la', { nombre: this.visible().length, nombreB: this.cards().length }));
   protected pageFocus = computed<BpmPageFocus>(() => {
     const d = this.data();
     if (this.error())
       return {
-        title: texteDuSite('libelle.bpm.projects.les-projets-nont-pas-pu-etre'),
+        title: texteDuSite('libelle.projets.liste.les-projets-nont-pas-pu-etre'),
         detail: this.error()!,
         tone: 'danger',
       };
-    if (!d) return { title: texteDuSite('libelle.bpm.projects.lecture-des-projets-et-de-leur'), tone: 'info' };
+    if (!d) return { title: texteDuSite('libelle.projets.liste.lecture-des-projets-et-de-leur'), tone: 'info' };
     if (d.life.pendingRequests.length)
       return {
-        title: texteDuSite('libelle.bpm.projects.nombre-accord-nombre-autorisation-autorisations-de', { nombre: d.life.pendingRequests.length }),
-        detail: texteDuSite('libelle.bpm.projects.examinez-les-montants-avant-de-poursuivre'),
+        title: texteDuSite('libelle.projets.liste.nombre-accord-nombre-autorisation-autorisations-de', { nombre: d.life.pendingRequests.length }),
+        detail: texteDuSite('libelle.projets.liste.examinez-les-montants-avant-de-poursuivre'),
         tone: 'warning',
       };
     if (d.life.taskRequests.length)
       return {
-        title: texteDuSite('libelle.bpm.projects.nombre-accord-nombre-demande-demandes-de', { nombre: d.life.taskRequests.length }),
+        title: texteDuSite('libelle.projets.liste.nombre-accord-nombre-demande-demandes-de', { nombre: d.life.taskRequests.length }),
         detail:
-          texteDuSite('libelle.bpm.projects.la-gestion-de-projet-permet-daccorder'),
+          texteDuSite('libelle.projets.liste.la-gestion-de-projet-permet-daccorder'),
         tone: 'warning',
       };
     if (this.unfundedCount())
       return {
-        title: texteDuSite('libelle.bpm.projects.nombre-accord-nombre-projet-projets-attendent', { nombre: this.unfundedCount() }),
-        detail: texteDuSite('libelle.bpm.projects.attribuez-un-budget-avant-de-faire'),
+        title: texteDuSite('libelle.projets.liste.nombre-accord-nombre-projet-projets-attendent', { nombre: this.unfundedCount() }),
+        detail: texteDuSite('libelle.projets.liste.attribuez-un-budget-avant-de-faire'),
         tone: 'warning',
       };
     if (!d.projects.length)
       return {
-        title: texteDuSite('libelle.bpm.projects.preparez-votre-premier-projet-de-la'),
+        title: texteDuSite('libelle.projets.liste.preparez-votre-premier-projet-de-la'),
         detail: 'Créez le projet, puis ses tâches ; le budget peut être attribué ensuite.',
         tone: 'info',
       };
     return {
-      title: texteDuSite('libelle.bpm.projects.nombre-accord-nombre-projet-projets-dans', { nombre: this.visible().length, nombreB: d.life.fundedCount }),
+      title: texteDuSite('libelle.projets.liste.nombre-accord-nombre-projet-projets-dans', { nombre: this.visible().length, nombreB: d.life.fundedCount }),
       detail:
-        texteDuSite('libelle.bpm.projects.choisissez-une-priorite-de-suivi-pour'),
+        texteDuSite('libelle.projets.liste.choisissez-une-priorite-de-suivi-pour'),
       tone: 'success',
     };
   });
@@ -223,7 +223,7 @@ export class BpmProjectsPage implements OnInit {
     return d?.projects ?? [];
   });
   protected filterOptions = computed<FilterOption[]>(() => [
-    { value: 'all', label: texteDuSite('libelle.bpm.projects.tous-les-projets-de-la-vie') },
+    { value: 'all', label: texteDuSite('libelle.projets.liste.tous-les-projets-de-la-vie') },
     ...this.cards().map((p) => ({ value: p.project.id, label: p.project.title })),
   ]);
   protected visible = computed(() => {
@@ -295,7 +295,7 @@ export class BpmProjectsPage implements OnInit {
     return `${open} ${open === 1 ? 'tâche' : 'tâches'} à suivre`;
   }
   protected progressTitle(p: BpmProjectCard): string {
-    return texteDuSite('libelle.bpm.projects.nombre-nombre2-taches-terminees-pourcentage', { nombre: p.view.doneCount, nombreB: p.view.time.taskCount, pourcentage: percentText(p.view.completionPercent) });
+    return texteDuSite('libelle.projets.liste.nombre-nombre2-taches-terminees-pourcentage', { nombre: p.view.doneCount, nombreB: p.view.time.taskCount, pourcentage: percentText(p.view.completionPercent) });
   }
 
   private async run<T>(action: () => Promise<T>, success: string | ((result: T) => string)) {
@@ -333,7 +333,7 @@ export class BpmProjectsPage implements OnInit {
   protected bill() {
     return this.run(
       () => this.bpm.billOverruns(),
-      texteDuSite('libelle.bpm.projects.moyens-supplementaires-integres-aux-enveloppes-sans'),
+      texteDuSite('libelle.projets.liste.moyens-supplementaires-integres-aux-enveloppes-sans'),
     );
   }
 
@@ -344,6 +344,6 @@ export class BpmProjectsPage implements OnInit {
     return this.run(async () => {
       await this.bpm.adoptProject({ requestKey: newRequestKey(), coreProjectId: id });
       this.candidate.set('');
-    }, texteDuSite('libelle.bpm.projects.titre-est-maintenant-rattache-au-budget', { titre: title }));
+    }, texteDuSite('libelle.projets.liste.titre-est-maintenant-rattache-au-budget', { titre: title }));
   }
 }

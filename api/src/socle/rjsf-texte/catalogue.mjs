@@ -10,6 +10,7 @@ import { composer, FORMATS_DE_VALEUR, migrerTrous, REGLAGES_DU_MOTEUR_ORIGINE, t
 import { CLES_RENOMMEES } from '../vocabulaire.mjs';
 import { centsInsecables, date, euros, heure, nombre, pourcentage } from '../format-chiffres.mjs';
 import { listeSysteme } from '../listes-systeme.mjs';
+import { relireLibelles } from './cles-historiques.mjs';
 import { FORKS, INTERFACES_SPECIFIQUES, interfaceCourante, parametreDesMots, parametreDesTextes } from './contenus.mjs';
 
 export const TEXTES_PARAMETER = 'vocabulaire.textes';
@@ -151,12 +152,13 @@ export function validateMotsDuFork(id) {
 }
 
 export function registerTextes(parameters) {
-  parameters.register({ key: TEXTES_PARAMETER, type: 'list', default: TEXTES_ORIGINE.map(({ cle, texte }) => ({ cle, texte })), validate: validateTextes,
+  parameters.register({ key: TEXTES_PARAMETER, type: 'list', default: TEXTES_ORIGINE.map(({ cle, texte }) => ({ cle, texte })), validate: validateTextes, readStored: relireLibelles,
     module: 'administration', group: 'Vocabulaire', label: 'Textes de l’interface',
     description: 'Les phrases que le serveur écrit pour les écrans (météo) et les textes d’aide des écrans, réglables avec le vocabulaire du site. Les valeurs entre accolades sont remplies par le site.' });
   for (const id of INTERFACES_SPECIFIQUES) {
     const { label } = FORKS[id];
     parameters.register({ key: parametreDesTextes(id), type: 'list', default: FORKS[id].textes.map(({ cle, texte }) => ({ cle, texte })), validate: validateTextesDuFork(id),
+      readStored: relireLibelles,
       module: 'administration', group: 'Contenus des interfaces', label: `${label} : textes`,
       description: `Le fork des textes de l’interface « ${label} » : ses textes à elle et les textes standard qu’elle réécrit. Tout autre texte suit le standard.` });
     parameters.register({ key: parametreDesMots(id), type: 'list', default: FORKS[id].mots.map((m) => ({ ...m })), validate: validateMotsDuFork(id),
@@ -261,7 +263,9 @@ export function textesEnVigueur(parameters, state) {
 /** Les forks en vigueur, par interface : { id: { textes: clé → texte, mots: clé → { mot, genre?, pluriel? } } }. */
 export function forksEnVigueur(parameters, state) {
   return Object.fromEntries(INTERFACES_SPECIFIQUES.filter((id) => parameters.defs.has(parametreDesTextes(id))).map((id) => [id, {
-    textes: Object.fromEntries(parameters.value(state, parametreDesTextes(id)).map((x) => [x.cle, aJour(x.texte)])),
+    // Une personnalisation antérieure ne connaît pas forcément les nouvelles clés propres à l'interface.
+    textes: Object.fromEntries([...FORKS[id].textes.filter(t => !ORIGINE.has(t.cle)), ...parameters.value(state, parametreDesTextes(id))]
+      .map((x) => [x.cle, aJour(x.texte)])),
     mots: Object.fromEntries(parameters.value(state, parametreDesMots(id)).map((m) => [m.cle, m])),
   }]));
 }

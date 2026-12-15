@@ -93,11 +93,9 @@ export class App implements OnInit {
   protected location = computed(() => locate(this.url()));
   /** L'application de la zone ouverte (sa déclaration) : présentation, marque, accueil. */
   protected readonly application = computed(() => applicationOf(this.location().zone?.id));
-  /**
-   * Présentation BPM-Astra : BPM-Astra et les interfaces qui la reprennent (Mon projet de vie) ont le menu par groupes,
-   * le groupe Réglages (avec ses Fonctionnalités transverses), les icônes et les styles d'Astra.
-   */
-  protected readonly isAstra = computed(() => this.application()?.presentation === 'astra');
+  /** L'interface choisit le niveau de détail du menu. Les droits déterminent les réglages visibles. */
+  protected readonly zoneReglagesEtendue = computed(() => this.application()?.menuReglages !== 'lien');
+  protected readonly presentationForecast = computed(() => this.application()?.presentation === 'forecast' || this.location().zone?.id === 'reglages');
   private readonly navigationSystem = inject(NavigationSystem);
   /**
    * Le menu de l'interface ouverte (BPM-Astra, Mon projet de vie…), demandé au Navigation system : la coquille ne lit
@@ -105,7 +103,7 @@ export class App implements OnInit {
    */
   protected readonly interfaceNavigation = computed(() => {
     const zone = this.location().zone;
-    return zone && this.isAstra() ? this.navigationSystem.navigationOf(zone.id, this.ctx.connected()) : null;
+    return zone && this.application()?.presentation === 'forecast' ? this.navigationSystem.navigationOf(zone.id, this.ctx.connected()) : null;
   });
   /** Les pages secondaires d'une page du menu servi : sans l'entrée de la page elle-même ni modèle d'adresse. */
   protected secondaryOf(page: AppNavigationPage) {
@@ -137,7 +135,7 @@ export class App implements OnInit {
     return o[i].onglet.categorie !== 'pilotage' && (i === 0 || o[i - 1].onglet.categorie !== o[i].onglet.categorie);
   }
   /** La barre de parcours structure les zones du plan ; une application autonome garde sa propre interface, sans elle. */
-  protected readonly showJourney = computed(() => !!this.location().zone && !this.isAstra() && this.location().zone?.id !== ZONE_APPLICATIONS_AUTONOMES);
+  protected readonly showJourney = computed(() => !!this.location().zone && !this.presentationForecast() && this.location().zone?.id !== ZONE_APPLICATIONS_AUTONOMES);
   /** L'écran « choisir un profil » de l'application courante (point d'extension `profilePicker`), chargé à la demande. */
   protected readonly profilePicker = signal<Type<unknown> | null>(null);
   private readonly loadProfilePicker = effect(() => {

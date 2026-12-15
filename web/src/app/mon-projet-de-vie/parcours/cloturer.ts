@@ -2,8 +2,6 @@ import type { MpvEtape } from '../mpv-types';
 
 /**
  * Étape 4 : clôturer le cycle (valider le cycle, verser son résultat au patrimoine, relire les bilans).
- * Fichier du lot E. Pour remplacer un écran partagé par sa copie : ajouter `ecran: () => import('../pages/cloturer/…')`
- * en gardant `source`.
  */
 export const ETAPE_CLOTURER: MpvEtape = {
   cle: 'cloturer',

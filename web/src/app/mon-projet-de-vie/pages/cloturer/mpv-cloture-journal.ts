@@ -39,12 +39,12 @@ import { whenOf } from '../../../bpm/contrat-interface/ecrans';
                     @if (a.detail) { <small>{{ a.detail }}</small> }
                   </div>
                   @if (a.amountCents !== null) { <span class="jn-amount" [bpmAmount]="a.amountCents" [bpmFlow]="a.direction ?? 'charge'">{{ a.amountCents | cents }}</span> }
-                  @if (link(a); as l) { <a class="jn-open" [routerLink]="l.path" [queryParams]="l.query" [attr.aria-label]="'libelle.mpv.cloturer.journal.ouvrir' | texte: { libelle: a.label }">{{ 'libelle.bpm.closing-journal.ouvrir' | texte }}</a> }
+                  @if (link(a); as l) { <a class="jn-open" [routerLink]="l.path" [queryParams]="l.query" [attr.aria-label]="'libelle.mpv.cloturer.journal.ouvrir' | texte: { libelle: a.label }">{{ 'libelle.cycles.journal.ouvrir' | texte }}</a> }
                 </li>
               }
             </ol>
           } @else {
-            <p class="jn-empty">{{ 'libelle.bpm.closing-journal.aucune-action-de-cette-categorie-ce-cycl' | texte }}</p>
+            <p class="jn-empty">{{ 'libelle.cycles.journal.aucune-action-de-cette-categorie-ce-cycl' | texte }}</p>
           }
         </details>
       }
@@ -90,14 +90,14 @@ export class MpvClotureJournal {
     const t = a.target;
     if (!t) return null;
     switch (t.kind) {
-      case 'line': return t.coreProjectId ? { path: `/app/gestion-projet/${t.coreProjectId}`, query: { ligne: t.id } } : { path: '/tableau-de-bord/entrees', query: { ligne: t.id } };
-      case 'recurring': return t.coreProjectId ? { path: `/app/gestion-projet/${t.coreProjectId}`, query: {} } : { path: '/projet-de-vie/budget-type', query: {} };
-      case 'project': return t.coreProjectId ? { path: `/app/gestion-projet/${t.coreProjectId}`, query: {} } : { path: '/projet-de-vie/projets', query: {} };
-      case 'caps': return { path: '/plafonds', query: {} };
+      case 'line': return t.coreProjectId ? { path: `/mon-projet-de-vie/projets/${t.coreProjectId}`, query: { ligne: t.id } } : { path: mpvUrl('mouvements'), query: { ligne: t.id } };
+      case 'recurring': return t.coreProjectId ? { path: `/mon-projet-de-vie/projets/${t.coreProjectId}`, query: {} } : { path: mpvUrl('budget'), query: {} };
+      case 'project': return t.coreProjectId ? { path: `/mon-projet-de-vie/projets/${t.coreProjectId}`, query: {} } : { path: mpvUrl('projets'), query: {} };
+      case 'caps': return { path: mpvUrl('mouvements'), query: { volet: 'plafonds' } };
       case 'goals': return { path: mpvUrl('objectif'), query: {} };
       case 'patrimoine': return { path: mpvUrl('patrimoine'), query: {} };
-      case 'cycle': return { path: '/app/reglages/cycle', query: {} };
-      case 'bilan': return { path: '/projet-de-vie/bilans', query: { period: t.periodKey } };
+      case 'cycle': return { path: mpvUrl('cloture/reglages'), query: {} };
+      case 'bilan': return { path: mpvUrl('bilans'), query: { period: t.periodKey } };
     }
   }
 }

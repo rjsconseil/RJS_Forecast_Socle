@@ -2,6 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Component } from '@angular/core';
 import { routes } from './app.routes';
+import { REGLAGES_PAGES, reglagesUrl } from './platform/reglage-du-site';
+import { pageDeReglagesVisible } from './core/droits-reglages';
+import { locate, PLAN_ZONES } from './plan/site-plan';
 import { RecetteContext } from './core/api.service';
 import { BPM_LEGACY_PATHS } from './bpm/bpm.screens';
 
@@ -85,5 +88,37 @@ describe('routes du site · BPM-Astra par défaut', () => {
 
   it('garde le socle, Object Management et l’Administration distincts de l’espace métier', () => {
     for (const path of ['projects', 'tasks', 'socle/budget', 'socle/patrimoine', 'object-management', 'admin', 'utilisateurs']) expect(find(path), path).toBeTruthy();
+  });
+});
+
+describe('Réglages et RJSF TM · zone transverse', () => {
+  it('protège les pages des deux interfaces sans publier les réglages au portail général', () => {
+    expect(PLAN_ZONES.some(zone => zone.id === 'reglages')).toBe(false);
+    for (const { slug, label } of REGLAGES_PAGES) {
+      const url = reglagesUrl(slug);
+      const page = routes.find(route => route.path === url.slice(1));
+      expect(page?.canActivate).toContain(pageDeReglagesVisible);
+      expect(page?.data?.['reglage']).toBe(slug);
+      expect(locate(url)).toMatchObject({ zone: { id: 'reglages' }, detailLabel: label });
+      expect(locate('/bpm-astra' + url)).toEqual(locate(url));
+    }
+  });
+
+  it('garde les paramètres et l’ancre des anciens liens directs en passant à la zone commune', async () => {
+    const pages = REGLAGES_PAGES.map(({ slug }) => ({ path: reglagesUrl(slug).slice(1), component: Blank }));
+    TestBed.configureTestingModule({ providers: [provideRouter([...pages, ...routes])] });
+    const router = TestBed.inject(Router);
+    const cas = [
+      ['/reglages', '/reglages/ensemble'],
+      ['/bpm-astra/reglages', '/reglages/ensemble'],
+      ['/bpm-astra/reglages/listes', '/reglages/formats'],
+      ['/bpm-astra/reglage-du-site/chiffres', '/reglages/calculs'],
+      ...REGLAGES_PAGES.map(({ slug }) => ['/bpm-astra' + reglagesUrl(slug), reglagesUrl(slug)]),
+    ];
+    const lecture = '?page=%2Fbpm-astra%2Fprojets&cle=libelle.x#titre';
+    for (const [ancien, nouveau] of cas) {
+      await router.navigateByUrl(ancien + lecture);
+      expect(router.url, ancien).toBe(nouveau + lecture);
+    }
   });
 });

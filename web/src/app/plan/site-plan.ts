@@ -12,6 +12,7 @@ import { bandKey, objectKey, planOrder, PORTAL_KEY, sectionKey, zoneKey } from '
 import { PlanTabLink, tabLinksKey, tabLinksOf } from './tab-links';
 import { ApplicationDetail, ApplicationObject, overviewSection, PLAN_ROOT } from '../platform/application';
 import { APPLICATIONS, ESPACES_AUTONOMES } from '../platform/applications';
+import { REDIRECTIONS_REGLAGES, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_ROLE, reglagesUrl } from '../platform/reglage-du-site';
 import { BANDE_APPLICATIONS_AUTONOMES, zoneApplicationsAutonomes } from '../platform/applications-autonomes';
 
 export interface PlanPage {
@@ -33,6 +34,8 @@ export interface PlanPage {
   space?: string;
   /** La phase du parcours que la page représente, affichée sur l'accueil de section. */
   step?: string;
+  /** Page parente affichée dans le menu, même quand elle est fermée. */
+  menuParent?: string;
   /** Nom de la vue principale quand la page a des sous-pages : premier onglet du bandeau. */
   mainLabel?: string;
   /** Profondeur dans le menu latéral (sous-page d'une fiche ouverte). */
@@ -389,7 +392,16 @@ export const PLAN_ZONES: PlanZone[] = [
   },
 ];
 
-export const planZone = (id: string | null | undefined): PlanZone | null => PLAN_ZONES.find((z) => z.id === id) ?? null;
+// La zone technique est connue du plan et du fil d’Ariane. Elle reste hors du portail public,
+// car seul DroitsReglagesService peut déterminer quelles pages proposer au compte courant.
+const zoneReglages: PlanZone = {
+  id: 'reglages', kind: 'zone', label: REGLAGES_LABEL, acronym: 'RG', eyebrow: 'RJS Forecast',
+  mission: REGLAGES_ROLE, home: reglagesUrl('ensemble'), band: 'technical', size: 'medium',
+  tone: 'nav-navy', module: 'configuration', sections: [],
+};
+
+export const planZone = (id: string | null | undefined): PlanZone | null =>
+  id === zoneReglages.id ? zoneReglages : PLAN_ZONES.find((z) => z.id === id) ?? null;
 
 /** Les sections d'une zone visibles pour ce public : `connected` = un user est connecté. */
 export function zoneSections(zone: PlanZone, connected: boolean): PlanSection[] {
@@ -424,6 +436,10 @@ function planPages(section: PlanSection): PlanPage[] {
 /** Les pages de menu d'une section, dans l'ordre réglé : sans les pages seulement repérables. */
 export function menuPages(section: PlanSection): PlanPage[] {
   const pages = orderItems(planPages(section), (page) => page.link, planOrder()[sectionKey(zoneOf(section), section.id)]);
+  // Même après personnalisation, chaque enfant suit sa page et garde son rang parmi ses frères.
+  if (pages.some(page => page.menuParent)) {
+    return pages.filter(page => !page.menuParent).flatMap(page => [page, ...pages.filter(child => child.menuParent === page.link)]);
+  }
   return section.homePage ? pages.sort((a, b) => Number(b.link === section.homePage) - Number(a.link === section.homePage)) : pages;
 }
 /** Une section à plusieurs pages montre ses pages sous son grand bouton. */
@@ -468,6 +484,7 @@ export function portalBands(zones: readonly PlanZone[], bands: readonly PlanBand
 
 /** Pages supplémentaires (détails) rattachées à une page pour le fil d'Ariane et le menu. */
 export const PLAN_DETAILS: (ApplicationDetail & { zone: string })[] = [
+  ...REGLAGES_PAGES.map(({ slug, label }) => ({ pattern: new RegExp('^' + reglagesUrl(slug) + '$'), zone: zoneReglages.id, label })),
   ...APPLICATIONS.flatMap((application) => (application.details ?? []).map((detail) => ({ ...detail, zone: application.id }))),
   { pattern: /^\/projects\/new/, zone: 'noyau', section: 'projets', parent: '/projects', label: 'Nouveau projet' },
   { pattern: /^\/projects\/[^/]+\/edit/, zone: 'noyau', section: 'projets', parent: '/projects', label: 'Modifier le projet' },
@@ -530,7 +547,7 @@ export function locate(url: string): PlanLocation {
   const visited = new Set<string>();
   while (!visited.has(path)) {
     visited.add(path);
-    const target = APPLICATIONS.find(application => application.aliases?.[path])?.aliases?.[path];
+    const target = REDIRECTIONS_REGLAGES[path] ?? APPLICATIONS.find(application => application.aliases?.[path])?.aliases?.[path];
     if (!target) break;
     path = target;
   }

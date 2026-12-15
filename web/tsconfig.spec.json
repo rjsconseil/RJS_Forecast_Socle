@@ -9,6 +9,7 @@
   },
   "include": [
     "src/**/*.d.ts",
+    "src/test-textes.ts",
     "src/**/*.spec.ts"
   ]
 }

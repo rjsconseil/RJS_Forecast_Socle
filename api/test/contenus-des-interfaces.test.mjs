@@ -102,3 +102,21 @@ test('BPM (écrans du standard) : aucun message écrit en dur dans son code (tou
   const trouves = messagesEnDur(bpm).filter((m) => !horsAffichage.test(String(m)));
   assert.deepEqual(trouves, [], 'passer par texteDuSite(clé) : le texte va dans contenus/standard/textes-du-site.json');
 });
+
+test('les libellés renommés conservent les personnalisations du site et de chaque interface sans réécrire les archives', async () => {
+  const { Parameters } = await import('../src/socle/parameters.mjs');
+  const { registerTextes, textesEnVigueur, forksEnVigueur, TEXTES_PARAMETER } = await import('../src/socle/rjsf-texte/catalogue.mjs');
+  const params = new Parameters({});
+  registerTextes(params);
+  const id = 'mon-projet-de-vie';
+  const cle = 'libelle.bpm.expenses.plafond';
+  const etat = { parameters: {
+    [TEXTES_PARAMETER]: { value: [{ cle, texte: 'Limite du site' }] },
+    [parametreDesTextes(id)]: { value: [{ cle, texte: 'Ma limite' }] },
+  } };
+  assert.equal(textesEnVigueur(params, etat)['libelle.budget.mouvements.plafond'], 'Limite du site');
+  const fork = forksEnVigueur(params, etat)[id];
+  assert.equal(fork.textes['libelle.budget.mouvements.plafond'], 'Ma limite');
+  assert.equal(fork.textes['libelle.mpv.menu.quotidien'], 'Quotidien');
+  assert.equal(etat.parameters[TEXTES_PARAMETER].value[0].cle, cle);
+});

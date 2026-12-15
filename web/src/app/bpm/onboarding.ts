@@ -15,12 +15,12 @@ type Field = 'email' | 'password' | 'label' | 'userType' | 'openingStock' | 'ope
 
 /** Ce qui naît en une seule écriture avec le user : son projet de vie et tout ce qui le relie. */
 export const LIFE_PROJECT_CHAIN: { title: string; detail: string }[] = textesALaLecture([
-  { title: 'Utilisateur', detail: 'libelle.bpm.onboarding.votre-profil-et-son-type' },
-  { title: 'libelle.bpm.onboarding.projet-noyau-projet-de-vie', detail: 'libelle.bpm.onboarding.la-racine-de-tous-vos-projets' },
-  { title: 'libelle.bpm.onboarding.budget-projet-de-vie', detail: 'libelle.bpm.onboarding.revenus-et-charges-periode-par-periode' },
-  { title: 'Patrimoine', detail: 'libelle.bpm.onboarding.stock-ouverture-resultats-capitalises-objectif' },
-  { title: 'libelle.bpm.onboarding.composition-bpm', detail: 'libelle.bpm.onboarding.relie-budget-patrimoine-et-projet' },
-  { title: 'libelle.bpm.onboarding.liaison-de-cycle', detail: 'libelle.bpm.onboarding.le-cycle-mensuel-de-vos-periodes' },
+  { title: 'Utilisateur', detail: 'libelle.parcours.demarrage.votre-profil-et-son-type' },
+  { title: 'libelle.parcours.demarrage.projet-noyau-projet-de-vie', detail: 'libelle.parcours.demarrage.la-racine-de-tous-vos-projets' },
+  { title: 'libelle.parcours.demarrage.budget-projet-de-vie', detail: 'libelle.parcours.demarrage.revenus-et-charges-periode-par-periode' },
+  { title: 'Patrimoine', detail: 'libelle.parcours.demarrage.stock-ouverture-resultats-capitalises-objectif' },
+  { title: 'libelle.parcours.demarrage.composition-bpm', detail: 'libelle.parcours.demarrage.relie-budget-patrimoine-et-projet' },
+  { title: 'libelle.parcours.demarrage.liaison-de-cycle', detail: 'libelle.parcours.demarrage.le-cycle-mensuel-de-vos-periodes' },
 ]);
 
 function todayIso(): string {
@@ -99,7 +99,7 @@ export class BpmOnboarding implements OnInit {
   protected heroChips = computed<HeroChip[]>(() => [
     { label: 'Utilisateurs', value: this.usersReady() ? String(this.users().length) : '…' },
     { label: "Types d'utilisateur", value: String(this.types().length) },
-    { label: texteDuSite('libelle.bpm.onboarding.connecte-ici'), value: this.users().find((user) => user.id === this.ctx.userId())?.label ?? 'Aucun' },
+    { label: texteDuSite('libelle.parcours.demarrage.connecte-ici'), value: this.users().find((user) => user.id === this.ctx.userId())?.label ?? 'Aucun' },
   ]);
 
   protected form = new FormGroup({
@@ -125,7 +125,7 @@ export class BpmOnboarding implements OnInit {
     const stockText =
       stock === 'invalid' ? 'Montant à corriger' : stock === null ? 'À renseigner (obligatoire)' : `${euros(stock)} au ${shortDate(v.openingDate || todayIso())}`;
     const objectiveText = objective === 'invalid' ? 'Montant à corriger' : objective === null ? 'Aucun' : euros(objective);
-    const cycleText = day ? texteDuSite('libelle.bpm.onboarding.mensuel-a-partir-du-nombre-de', { nombre: day }) : texteDuSite('libelle.bpm.onboarding.a-configurer-plus-tard');
+    const cycleText = day ? texteDuSite('libelle.parcours.demarrage.mensuel-a-partir-du-nombre-de', { nombre: day }) : texteDuSite('libelle.parcours.demarrage.a-configurer-plus-tard');
     return { stock: stock === 'invalid' ? null : stock, stockText, objectiveText, cycleText };
   });
 
@@ -211,29 +211,29 @@ export class BpmOnboarding implements OnInit {
     const errors: Partial<Record<Field, string>> = {};
     const email = v.email.trim();
     if (this.accountNeeded()) {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = texteDuSite('libelle.bpm.onboarding.une-adresse-e-mail-valide-pour');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = texteDuSite('libelle.parcours.demarrage.une-adresse-e-mail-valide-pour');
       if (v.password.length < 10) errors.password = 'Au moins 10 caractères.';
     }
     const label = v.label.trim();
-    if (!label) errors.label = texteDuSite('libelle.bpm.onboarding.donnez-un-libelle-a-lutilisateur');
-    if (!v.userType) errors.userType = texteDuSite('libelle.bpm.onboarding.choisissez-un-type-utilisateur');
+    if (!label) errors.label = texteDuSite('libelle.parcours.demarrage.donnez-un-libelle-a-lutilisateur');
+    if (!v.userType) errors.userType = texteDuSite('libelle.parcours.demarrage.choisissez-un-type-utilisateur');
     const stock = parseAmount(v.openingStock);
-    if (stock === 'invalid') errors.openingStock = texteDuSite('libelle.bpm.onboarding.montant-invalide-ex-1-250-50');
-    else if (stock === null) errors.openingStock = texteDuSite('libelle.bpm.onboarding.le-point-de-depart-est-obligatoire');
+    if (stock === 'invalid') errors.openingStock = texteDuSite('libelle.parcours.demarrage.montant-invalide-ex-1-250-50');
+    else if (stock === null) errors.openingStock = texteDuSite('libelle.parcours.demarrage.le-point-de-depart-est-obligatoire');
     const objective = parseAmount(v.objective);
-    if (objective === 'invalid') errors.objective = texteDuSite('libelle.bpm.onboarding.montant-invalide-ex-20-000');
-    else if (objective !== null && objective < 0) errors.objective = texteDuSite('libelle.bpm.onboarding.objectif-ne-peut-pas-etre-negatif');
+    if (objective === 'invalid') errors.objective = texteDuSite('libelle.parcours.demarrage.montant-invalide-ex-20-000');
+    else if (objective !== null && objective < 0) errors.objective = texteDuSite('libelle.parcours.demarrage.objectif-ne-peut-pas-etre-negatif');
     const dayRaw = String(v.anchorDay ?? '').trim();
     let anchorDay: number | null = null;
     if (dayRaw) {
       const n = Number(dayRaw);
-      if (!Number.isInteger(n) || n < 1 || n > 28) errors.anchorDay = texteDuSite('libelle.bpm.onboarding.un-jour-entre-1-et-28');
+      if (!Number.isInteger(n) || n < 1 || n > 28) errors.anchorDay = texteDuSite('libelle.parcours.demarrage.un-jour-entre-1-et-28');
       else anchorDay = n;
     }
     this.fieldErrors.set(errors);
     this.error.set(null);
     if (Object.keys(errors).length) {
-      this.error.set(texteDuSite('libelle.bpm.onboarding.quelques-champs-sont-a-corriger'));
+      this.error.set(texteDuSite('libelle.parcours.demarrage.quelques-champs-sont-a-corriger'));
       return;
     }
 
@@ -269,8 +269,8 @@ export class BpmOnboarding implements OnInit {
       await this.router.navigate([this.startLife() ? '/projet-de-vie' : '/app'], {
         state: {
           journeyNotice: cycleReady
-            ? texteDuSite('libelle.bpm.onboarding.utilisateur-libelle-cree-avec-son-projet', { libelle: label })
-            : texteDuSite('libelle.bpm.onboarding.utilisateur-libelle-cree-avec-son-projet-2', { libelle: label }),
+            ? texteDuSite('libelle.parcours.demarrage.utilisateur-libelle-cree-avec-son-projet', { libelle: label })
+            : texteDuSite('libelle.parcours.demarrage.utilisateur-libelle-cree-avec-son-projet-2', { libelle: label }),
         },
       });
     } catch (err) {

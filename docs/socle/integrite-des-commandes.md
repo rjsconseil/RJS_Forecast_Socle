@@ -103,4 +103,4 @@ npm run build && npm run e2e:ci
 | Concurrence, rejeu et échec de calcul à la clôture | [Instantané de clôture](../../api/test/closing-snapshot.test.mjs) |
 | Épargne et objectif de patrimoine | [Commande combinée](../../api/test/vision-atomique.test.mjs), [PostgreSQL](../../api/test/sgbd.test.mjs) |
 | Ordre du journal à la même milliseconde | [Scénario commun aux deux moteurs](../../api/test/helpers/journal-order.mjs) |
-| Saisie du cap, envoi unique et relecture du formulaire | [Tests de la page](../../web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectif.page.spec.ts), [Parcours Chromium](../../e2e/mpv-cap.e2e.mjs) |
+| Saisie du cap, envoi unique et relecture du formulaire | [Tests de la page](../../web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectif.page.spec.ts), [Parcours Chromium](../../e2e/mon-projet-de-vie.e2e.mjs) |

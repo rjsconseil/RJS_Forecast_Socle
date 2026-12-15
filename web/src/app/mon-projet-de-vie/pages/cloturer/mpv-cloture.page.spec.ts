@@ -250,7 +250,7 @@ describe('page Clôture du cycle', () => {
     expect(dom().querySelector('.closing-defer')).toBeNull();
     const where = [...dom().querySelectorAll<HTMLAnchorElement>('.closing-item .closing-where')];
     expect(where.map((a) => a.textContent!.trim())).toEqual(['Régler dans les échéances →', 'Régler dans les échéances →']);
-    expect(where[0].getAttribute('href')).toBe('/projet-de-vie/echeances?ligne=alim');
+    expect(where[0].getAttribute('href')).toBe('/mon-projet-de-vie/mouvements?ligne=alim');
     expect(texts('.closing-mark[data-mark="inherited"]')).toEqual(['Reporté de Octobre 2026']);
     expect(texts('.closing-closed .closing-item strong')).toEqual(['Loyer']);
     expect(dom().querySelector('.closing-closed .closing-mark[data-mark="closed"]')!.textContent).toContain('Clos le 2 nov.');
@@ -364,7 +364,7 @@ describe('page Clôture du cycle', () => {
     expect(line.querySelector('summary')!.textContent!.replace(/\s+/g, ' ')).toContain('3 actions enregistrées depuis le 1 nov.');
     expect(texts('.jn-title strong')).toEqual(['Argent du quotidien', 'Plafonds et postes']);
     expect(texts('.jn-main > span')).toEqual(['Échéance réglée · Alimentation × 2', 'Plafonds des postes fixés · Plafonds des postes']);
-    expect([...dom().querySelectorAll<HTMLAnchorElement>('.jn-open')].map((a) => a.getAttribute('href'))).toEqual(['/tableau-de-bord/entrees?ligne=op_1', '/plafonds']);
+    expect([...dom().querySelectorAll<HTMLAnchorElement>('.jn-open')].map((a) => a.getAttribute('href'))).toEqual(['/mon-projet-de-vie/mouvements?ligne=op_1', '/mon-projet-de-vie/mouvements?volet=plafonds']);
     expect(dom().querySelector('.jn-note')!.textContent).toContain('reconstituées depuis les données');
   });
 

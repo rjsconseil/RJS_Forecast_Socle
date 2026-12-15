@@ -45,8 +45,8 @@ export class BpmCapsPage {
 
   /** Deux groupes : avec plafond, puis sans plafond (chacun annonce son vide). */
   protected readonly groups = computed(() => [
-    { key: 'capped', title: texteDuSite('libelle.bpm.caps.avec-plafond'), rows: this.capped(), empty: texteDuSite('libelle.bpm.caps.aucun-plafond-fixe-pour-linstant-choisissez') },
-    { key: 'free', title: texteDuSite('libelle.bpm.cap-dialog.sans-plafond-2'), rows: this.uncapped(), empty: texteDuSite('libelle.bpm.caps.tous-vos-postes-de-depenses-ont') },
+    { key: 'capped', title: texteDuSite('libelle.budget.plafonds.avec-plafond'), rows: this.capped(), empty: texteDuSite('libelle.budget.plafonds.aucun-plafond-fixe-pour-linstant-choisissez') },
+    { key: 'free', title: texteDuSite('libelle.budget.plafond.sans-plafond-2'), rows: this.uncapped(), empty: texteDuSite('libelle.budget.plafonds.tous-vos-postes-de-depenses-ont') },
   ]);
 
   protected readonly tiles = computed<MetricTile[]>(() => {
@@ -59,14 +59,14 @@ export class BpmCapsPage {
     const capCents = euros(fig('bpm.plafondsTotal'), capped.reduce((t, c) => t + (c.capCents ?? 0), 0));
     const engagedCents = euros(fig('bpm.plafondsEngage'), capped.reduce((t, c) => t + c.engagedCents, 0));
     return [
-      { id: 'capped', label: texteDuSite('libelle.bpm.caps.postes-avec-plafond'), value: `${capped.length} sur ${total}`, note: total - capped.length ? texteDuSite('libelle.bpm.caps.nombre-accord-nombre-poste-postes-sans', { nombre: total - capped.length }) : texteDuSite('libelle.bpm.caps.tous-vos-postes-sont-plafonnes') },
+      { id: 'capped', label: texteDuSite('libelle.budget.plafonds.postes-avec-plafond'), value: `${capped.length} sur ${total}`, note: total - capped.length ? texteDuSite('libelle.budget.plafonds.nombre-accord-nombre-poste-postes-sans', { nombre: total - capped.length }) : texteDuSite('libelle.budget.plafonds.tous-vos-postes-sont-plafonnes') },
       {
-        id: 'over', label: texteDuSite('libelle.bpm.caps.plafonds-depasses'), value: over.length ? String(over.length) : 'Aucun', tone: over.length ? 'danger' : capped.length ? 'success' : null,
-        note: over.length ? over.map((c) => c.label).join(', ') : capped.length ? texteDuSite('libelle.bpm.caps.tous-les-postes-plafonnes-restent-dans') : texteDuSite('libelle.bpm.caps.aucun-plafond-a-surveiller'),
+        id: 'over', label: texteDuSite('libelle.budget.plafonds.plafonds-depasses'), value: over.length ? String(over.length) : 'Aucun', tone: over.length ? 'danger' : capped.length ? 'success' : null,
+        note: over.length ? over.map((c) => c.label).join(', ') : capped.length ? texteDuSite('libelle.budget.plafonds.tous-les-postes-plafonnes-restent-dans') : texteDuSite('libelle.budget.plafonds.aucun-plafond-a-surveiller'),
       },
       {
         id: 'total', label: this.labels.of('bpm.plafondsTotal'), value: capped.length ? cents(capCents) : '—', amountCents: capped.length ? capCents : null,
-        note: capped.length ? `${this.labels.of('bpm.plafondsEngage')} : ${cents(engagedCents)}` : texteDuSite('libelle.bpm.caps.fixez-un-premier-plafond'),
+        note: capped.length ? `${this.labels.of('bpm.plafondsEngage')} : ${cents(engagedCents)}` : texteDuSite('libelle.budget.plafonds.fixez-un-premier-plafond'),
       },
     ];
   });
@@ -76,12 +76,12 @@ export class BpmCapsPage {
     const over = this.over();
     if (over.length) {
       const list = over.map((c) => `${c.label} (+${cents(-(c.marginCents ?? 0))})`).join(', ');
-      return { title: texteDuSite('libelle.bpm.caps.nombre-accord-nombre-plafond-plafonds-accord', { nombre: over.length }), detail: texteDuSite('libelle.bpm.caps.nombre-ouvrez-le-poste-pour-revoir', { nombre: list }), tone: 'danger' };
+      return { title: texteDuSite('libelle.budget.plafonds.nombre-accord-nombre-plafond-plafonds-accord', { nombre: over.length }), detail: texteDuSite('libelle.budget.plafonds.nombre-ouvrez-le-poste-pour-revoir', { nombre: list }), tone: 'danger' };
     }
-    if (!this.capped().length) return { title: texteDuSite('libelle.bpm.caps.aucun-plafond-fixe'), detail: texteDuSite('libelle.bpm.caps.commencez-par-les-postes-ou-vous'), tone: 'info' };
+    if (!this.capped().length) return { title: texteDuSite('libelle.budget.plafonds.aucun-plafond-fixe'), detail: texteDuSite('libelle.budget.plafonds.commencez-par-les-postes-ou-vous'), tone: 'info' };
     const near = this.near();
-    if (near.length) return { title: texteDuSite('libelle.bpm.caps.nombre-accord-nombre-poste-postes-accord', { nombre: near.length }), detail: `${near.map((c) => `${c.label} (reste ${cents(c.marginCents ?? 0)})`).join(', ')}.`, tone: 'info' };
-    return { title: texteDuSite('libelle.bpm.caps.tous-les-postes-plafonnes-sont-dans'), detail: this.uncapped().length ? texteDuSite('libelle.bpm.caps.nombre-accord-nombre-poste-postes-nont', { nombre: this.uncapped().length }) : texteDuSite('libelle.bpm.caps.chaque-poste-de-depenses-a-son'), tone: 'success' };
+    if (near.length) return { title: texteDuSite('libelle.budget.plafonds.nombre-accord-nombre-poste-postes-accord', { nombre: near.length }), detail: `${near.map((c) => `${c.label} (reste ${cents(c.marginCents ?? 0)})`).join(', ')}.`, tone: 'info' };
+    return { title: texteDuSite('libelle.budget.plafonds.tous-les-postes-plafonnes-sont-dans'), detail: this.uncapped().length ? texteDuSite('libelle.budget.plafonds.nombre-accord-nombre-poste-postes-nont', { nombre: this.uncapped().length }) : texteDuSite('libelle.budget.plafonds.chaque-poste-de-depenses-a-son'), tone: 'success' };
   });
 
   protected readonly notice = signal<string | null>(null);
@@ -93,7 +93,7 @@ export class BpmCapsPage {
   protected readonly dialog = signal<{ ref: string | null; choose: boolean } | null>(null);
   /** Ordre du choix : les postes sans plafond d'abord, ceux où l'on dépense le plus en tête. */
   protected readonly chooserCenters = computed(() => [...this.uncapped(), ...this.capped()]);
-  protected readonly primaryLabel = computed(() => (this.uncapped().length ? texteDuSite('libelle.bpm.cap-dialog.fixer-un-plafond') : texteDuSite('libelle.bpm.caps.modifier-un-plafond')));
+  protected readonly primaryLabel = computed(() => (this.uncapped().length ? texteDuSite('libelle.budget.plafond.fixer-un-plafond') : texteDuSite('libelle.budget.plafonds.modifier-un-plafond')));
 
   protected open(ref: string) {
     this.notice.set(null);
@@ -115,8 +115,8 @@ export class BpmCapsPage {
   protected readonly legend = computed(() => (this.d() ? capLevelLegend(this.d()!.levels) : []));
   protected stateText(c: CenterCapRow): string {
     switch (c.level) {
-      case 'over': return texteDuSite('libelle.bpm.caps.depasse-de', { montant: cents(-(c.marginCents ?? 0)) });
-      case 'none': return texteDuSite('libelle.bpm.cap-dialog.sans-plafond-2');
+      case 'over': return texteDuSite('libelle.budget.plafonds.depasse-de', { montant: cents(-(c.marginCents ?? 0)) });
+      case 'none': return texteDuSite('libelle.budget.plafond.sans-plafond-2');
       default: return `Reste ${cents(c.marginCents ?? 0)}`;
     }
   }
@@ -128,7 +128,7 @@ export class BpmCapsPage {
     return c.usedPct === null ? '' : percentText(c.usedPct, 0) + ' du plafond';
   }
   protected spendText(c: CenterCapRow) {
-    if (!c.engagedCents) return texteDuSite('libelle.bpm.caps.aucune-depense-sur-le-cycle');
+    if (!c.engagedCents) return texteDuSite('libelle.budget.plafonds.aucune-depense-sur-le-cycle');
     return c.toPayCents ? `Payé ${cents(c.paidCents)} · à payer ${cents(c.toPayCents)}` : `Payé ${cents(c.paidCents)}`;
   }
   /** Adresse du détail d'un poste (`std:` retiré pour les postes standards). */

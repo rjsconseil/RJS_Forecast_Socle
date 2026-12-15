@@ -161,7 +161,7 @@ export class MpvObjectifPage {
     if (!d || target === null) return null;
     const expected = d.cycle.flows?.expectedCents ?? null;
     const targetCents = Math.round(target * 100);
-    return { period: d.cycle.period?.label ?? texteDuSite('libelle.bpm.life-volets.cycle-en-cours'), expected, targetCents, gap: expected === null ? null : expected - targetCents, daysLeft: d.cycle.days?.left ?? null };
+    return { period: d.cycle.period?.label ?? texteDuSite('libelle.quotidien.vues.cycle-en-cours'), expected, targetCents, gap: expected === null ? null : expected - targetCents, daysLeft: d.cycle.days?.left ?? null };
   });
 
   /** Module « Priorité » : l'essai en cours, sinon ce que le cycle en cours fait de l'objectif. */

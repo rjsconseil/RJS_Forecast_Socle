@@ -6,17 +6,17 @@
   [context]="j()?.context"
   [focus]="focus()"
   [result]="result()"
-  [toolsLabel]="'libelle.bpm.closing.lire-la-cloture' | texte"
+  [toolsLabel]="'libelle.cycles.cloture.lire-la-cloture' | texte"
 >
   @if (j()?.period) {
     <button primary class="btn btn-primary" type="button" [disabled]="!!busy() || read.loading()" (click)="runPrimary()">{{ primaryLabel() }}</button>
   } @else {
-    <a primary class="btn btn-primary" routerLink="/app/reglages/cycle">{{ 'libelle.bpm.closing.regler-le-cycle' | texte }}</a>
+    <a primary class="btn btn-primary" routerLink="/mon-projet-de-vie/cloture/reglages">{{ 'libelle.cycles.cloture.regler-le-cycle' | texte }}</a>
   }
-  <a actions class="bpm-link" routerLink="/projet-de-vie/echeances">{{ 'libelle.bpm.closing.echeances-du-cycle' | texte }}</a>
-  <a actions class="bpm-link" [routerLink]="url('reglements')">{{ 'libelle.bpm.closing.decisions-des-projets' | texte }}</a>
-  <a actions class="bpm-link" routerLink="/projet-de-vie/budget-type">{{ 'libelle.bpm.closing.budget-recurrent-du-cycle-suivant' | texte }}</a>
-  <p tools class="closing-tools-note">{{ 'libelle.bpm.closing.quatre-sections-1-ce-qui-reste-a-valider' | texte }}</p>
+  <a actions class="bpm-link" routerLink="/mon-projet-de-vie/mouvements">{{ 'libelle.cycles.cloture.echeances-du-cycle' | texte }}</a>
+  <a actions class="bpm-link" [routerLink]="url('reglements')">{{ 'libelle.cycles.cloture.decisions-des-projets' | texte }}</a>
+  <a actions class="bpm-link" routerLink="/mon-projet-de-vie/budget">{{ 'libelle.cycles.cloture.budget-recurrent-du-cycle-suivant' | texte }}</a>
+  <p tools class="closing-tools-note">{{ 'libelle.cycles.cloture.quatre-sections-1-ce-qui-reste-a-valider' | texte }}</p>
 
   <div class="closing-page">
     <bpm-state [loading]="read.loading() && !j()" [error]="read.error()" (retry)="read.reload()" />
@@ -29,7 +29,7 @@
         <div class="closing-fold-all">
           <span>{{ (allFolded() ? 'libelle.mpv.cloturer.cloture.sections-repliees' : allOpen() ? 'libelle.mpv.cloturer.cloture.sections-depliees' : 'libelle.mpv.cloturer.cloture.sections-en-partie') | texte }}</span>
           <button type="button" class="register-disclosures" [attr.data-state]="allFolded() ? 'closed' : 'open'" (click)="foldAll(!allFolded())">
-            @if (allFolded()) { <span>{{ 'libelle.bpm.closing.tout-deplier' | texte }}</span><span aria-hidden="true">{{ 'libelle.bpm.closing.tout-replier' | texte }}</span> } @else { <span>{{ 'libelle.bpm.closing.tout-replier' | texte }}</span><span aria-hidden="true">{{ 'libelle.bpm.closing.tout-deplier' | texte }}</span> }
+            @if (allFolded()) { <span>{{ 'libelle.cycles.cloture.tout-deplier' | texte }}</span><span aria-hidden="true">{{ 'libelle.cycles.cloture.tout-replier' | texte }}</span> } @else { <span>{{ 'libelle.cycles.cloture.tout-replier' | texte }}</span><span aria-hidden="true">{{ 'libelle.cycles.cloture.tout-deplier' | texte }}</span> }
           </button>
         </div>
 
@@ -46,7 +46,7 @@
             <button type="button" class="btn btn-secondary small closing-fold" [attr.aria-expanded]="!folded().path" (click)="toggle('path')">{{ (folded().path ? 'libelle.mpv.cloturer.cloture.deplier' : 'libelle.mpv.cloturer.cloture.replier') | texte }}</button>
           </header>
           <bpm-closing-boxes [boxes]="pathBoxes()" />
-          <bpm-closing-table class="closing-table" [columns]="pathColumns()" [caption]="'libelle.bpm.closing.points-par-etape-faits-sur-a-faire' | texte" />
+          <bpm-closing-table class="closing-table" [columns]="pathColumns()" [caption]="'libelle.cycles.cloture.points-par-etape-faits-sur-a-faire' | texte" />
           @if (!folded().path) {
             <ol class="closing-steps">
               @for (c of criteria(); track c.key; let n = $index) {
@@ -59,7 +59,7 @@
                     </div>
                     <span class="closing-step-count">
                       @switch (c.state) {
-                        @case ('none') { {{ 'libelle.bpm.closing.sans-objet-ce-cycle' | texte }} }
+                        @case ('none') { {{ 'libelle.cycles.cloture.sans-objet-ce-cycle' | texte }} }
                         @case ('done') { {{ c.done + ' / ' + c.total }} }
                         @default { {{ c.done + ' / ' + c.total }} }
                       }
@@ -84,7 +84,7 @@
                           }
                           <div class="closing-actions">
                             <!-- Le formulaire qui règle le point, en fenêtre sur cette page, puis le lien vers sa page. -->
-                            @if (fixable(p)) { <button class="closing-fix" type="button" [disabled]="!!busy()" [attr.aria-label]="'libelle.mpv.cloturer.cloture.regler-le-probleme' | texte: { point: p.label }" (click)="fix(p)">{{ 'libelle.bpm.closing.regler-le-probleme' | texte }}</button> }
+                            @if (fixable(p)) { <button class="closing-fix" type="button" [disabled]="!!busy()" [attr.aria-label]="'libelle.mpv.cloturer.cloture.regler-le-probleme' | texte: { point: p.label }" (click)="fix(p)">{{ 'libelle.cycles.cloture.regler-le-probleme' | texte }}</button> }
                             @if (whereTo(p); as w) { <a class="closing-where" [routerLink]="w.path" [queryParams]="w.query">{{ w.label }} →</a> }
                             @if (v.phase === 'to_close') {
                               @if (p.state === 'deferred') {
@@ -95,12 +95,12 @@
                                 }
                                 <span class="closing-defer">
                                   <label>
-                                    <span>{{ 'libelle.bpm.closing.ne-pas-valider-ici-revoir-en' | texte }}</span>
+                                    <span>{{ 'libelle.cycles.cloture.ne-pas-valider-ici-revoir-en' | texte }}</span>
                                     <select #to [attr.aria-label]="'libelle.mpv.cloturer.cloture.ou-revoir' | texte: { point: p.label }" [disabled]="!!busy()">
                                       @for (t of targetsOf(p); track t.key) { <option [value]="t.key">{{ t.label }}</option> }
                                     </select>
                                   </label>
-                                  <button class="btn btn-secondary small closing-carry" type="button" [disabled]="!!busy()" (click)="defer(p, to.value)">{{ 'libelle.bpm.closing.reporter' | texte }}</button>
+                                  <button class="btn btn-secondary small closing-carry" type="button" [disabled]="!!busy()" (click)="defer(p, to.value)">{{ 'libelle.cycles.cloture.reporter' | texte }}</button>
                                 </span>
                               }
                             }
@@ -119,7 +119,7 @@
                   <span>{{ 'libelle.mpv.cloturer.cloture.points-clos' | texte: { nombre: closedPoints().length } }}</span>
                   @if (fresh().size) { <span class="closing-mark" data-mark="fresh">{{ 'libelle.mpv.cloturer.cloture.a-linstant' | texte: { nombre: fresh().size } }}</span> }
                 </summary>
-                <ul class="closing-items is-closed" [attr.aria-label]="'libelle.bpm.closing.points-clos-du-cycle' | texte">
+                <ul class="closing-items is-closed" [attr.aria-label]="'libelle.cycles.cloture.points-clos-du-cycle' | texte">
                   @for (p of closedPoints(); track p.id) {
                     <li class="closing-item" data-state="closed" [class.is-fresh]="isFresh(p)">
                       <div class="closing-item-main">
@@ -127,7 +127,7 @@
                         <small>{{ p.outcomeLabel }}@if (p.detail) { · {{ p.detail }}}</small>
                         <span class="closing-marks">
                           @if (isFresh(p)) {
-                            <span class="closing-mark" data-mark="fresh">{{ 'libelle.bpm.closing.clos-a-linstant' | texte }}</span>
+                            <span class="closing-mark" data-mark="fresh">{{ 'libelle.cycles.cloture.clos-a-linstant' | texte }}</span>
                           } @else if (p.closedOn) {
                             <span class="closing-mark" data-mark="closed">{{ (timeOf(p) ? 'libelle.mpv.cloturer.cloture.clos-le-a' : 'libelle.mpv.cloturer.cloture.clos-le') | texte: { date: p.closedOn, heure: timeOf(p) ?? '' } }}</span>
                           }
@@ -152,14 +152,14 @@
             <header class="closing-section-head">
               <span class="closing-section-n" aria-hidden="true">2</span>
               <div>
-                <h2 id="closing-checks-title">{{ 'libelle.bpm.closing.coherence-du-cycle' | texte }}</h2>
-                @if (!folded().checks) { <p>{{ 'libelle.bpm.closing.avant-de-figer-le-cycle-la-cloture-verif' | texte }}</p> }
+                <h2 id="closing-checks-title">{{ 'libelle.cycles.cloture.coherence-du-cycle' | texte }}</h2>
+                @if (!folded().checks) { <p>{{ 'libelle.cycles.cloture.avant-de-figer-le-cycle-la-cloture-verif' | texte }}</p> }
               </div>
               <span class="closing-section-count">{{ 'libelle.mpv.cloturer.cloture.controles-bons' | texte: { bons: ck.ok, total: ck.total } }}</span>
               <button type="button" class="btn btn-secondary small closing-fold" [attr.aria-expanded]="!folded().checks" (click)="toggle('checks')">{{ (folded().checks ? 'libelle.mpv.cloturer.cloture.deplier' : 'libelle.mpv.cloturer.cloture.replier') | texte }}</button>
             </header>
             <bpm-closing-boxes [boxes]="checkBoxes()" />
-            <bpm-closing-table class="closing-table" [columns]="checkColumns()" [caption]="'libelle.bpm.closing.controles-de-coherence' | texte" />
+            <bpm-closing-table class="closing-table" [columns]="checkColumns()" [caption]="'libelle.cycles.cloture.controles-de-coherence' | texte" />
             @if (!folded().checks) {
               <bpm-closing-resolution [checks]="ck.items" [periodKey]="v.period.key" [baseline]="baseline()" [canFix]="canFixCheck" (go)="goTo($event)" (fix)="fixCheck($event)" />
             }
@@ -174,7 +174,7 @@
               <h2 id="closing-result-title">{{ 'libelle.mpv.cloturer.cloture.resultat-titre' | texte: { cycle: v.period.label } }}</h2>
               <p>{{ (bilan()?.source === 'provisoire' || !bilan() ? 'libelle.mpv.cloturer.cloture.synthese-provisoire' : 'libelle.mpv.cloturer.cloture.synthese-figee') | texte }}</p>
             </div>
-            <a class="bpm-link" routerLink="/projet-de-vie/bilans" [queryParams]="{ period: v.period.key }">{{ 'libelle.bpm.closing.lire-le-bilan-detaille' | texte }}</a>
+            <a class="bpm-link" routerLink="/mon-projet-de-vie/bilans" [queryParams]="{ period: v.period.key }">{{ 'libelle.cycles.cloture.lire-le-bilan-detaille' | texte }}</a>
           </header>
           <bpm-state [loading]="bilanRead.loading() && !bilan()" [error]="bilanRead.error()" (retry)="bilanRead.reload()" />
           @if (verdict(); as h) {
@@ -182,7 +182,7 @@
           }
           <div class="closing-synthesis">
             <div class="closing-synthesis-part">
-              <h3 class="closing-sub">{{ 'libelle.bpm.closing.le-resultat' | texte }}</h3>
+              <h3 class="closing-sub">{{ 'libelle.cycles.cloture.le-resultat' | texte }}</h3>
               <bpm-closing-boxes class="is-money" [boxes]="resultBoxes()" [min]="150" />
               @if (bilan()?.natures; as natures) {
                 @if (natures.length) {
@@ -199,7 +199,7 @@
               <!-- Faits marquants du cycle : un poste au-delà de son plafond est un fait du cycle, ni incohérence ni frein. -->
               @if (bilan()?.caps?.over?.length) {
                 <div class="closing-facts">
-                  <h4>{{ 'libelle.bpm.closing.faits-marquants-du-cycle' | texte }}</h4>
+                  <h4>{{ 'libelle.cycles.cloture.faits-marquants-du-cycle' | texte }}</h4>
                   <ul>
                     @for (o of bilan()!.caps.over; track o.label) {
                       <li>{{ 'libelle.mpv.cloturer.cloture.depassement' | texte: { poste: o.label, depassement: o.overCents, plafond: o.capCents } }}</li>
@@ -223,7 +223,7 @@
             <span class="closing-section-n" aria-hidden="true">4</span>
             <div>
               <h2 id="life-closing-title">{{ 'libelle.mpv.cloturer.cloture.cloturer-et-lancer' | texte: { cycle: v.period.label, suivant: v.next?.label ?? '' } }}</h2>
-              <p>{{ 'libelle.bpm.closing.une-seule-operation-possible-a-100-une-f' | texte }}</p>
+              <p>{{ 'libelle.cycles.cloture.une-seule-operation-possible-a-100-une-f' | texte }}</p>
             </div>
             <!-- « Clôturer le cycle » s'ouvre seulement quand la clôture est débloquée (tous ses critères réunis). -->
             <button type="button" class="btn btn-secondary small closing-fold closing-open-close" [disabled]="!v.canClose" [attr.aria-expanded]="!folded().close" [attr.title]="v.canClose ? null : ('libelle.mpv.cloturer.cloture.se-debloque' | texte)" (click)="toggle('close')">{{ (folded().close ? 'libelle.mpv.cloturer' : 'libelle.mpv.cloturer.cloture.replier') | texte }}</button>
@@ -261,7 +261,7 @@
             </div>
           }
           @if (v.lastClosure; as lc) {
-            <p class="closing-last">{{ (lc.deferredCount ? 'libelle.mpv.cloturer.cloture.derniere-cloture-revus' : 'libelle.mpv.cloturer.cloture.derniere-cloture') | texte: { cycle: lc.periodLabel, resultat: (lc.resultCents | signedCents), nombre: lc.deferredCount } }} <a routerLink="/projet-de-vie/bilans" [queryParams]="{ period: lc.periodKey }">{{ 'libelle.bpm.closing.relire-son-bilan' | texte }}</a></p>
+            <p class="closing-last">{{ (lc.deferredCount ? 'libelle.mpv.cloturer.cloture.derniere-cloture-revus' : 'libelle.mpv.cloturer.cloture.derniere-cloture') | texte: { cycle: lc.periodLabel, resultat: (lc.resultCents | signedCents), nombre: lc.deferredCount } }} <a routerLink="/mon-projet-de-vie/bilans" [queryParams]="{ period: lc.periodKey }">{{ 'libelle.cycles.cloture.relire-son-bilan' | texte }}</a></p>
           }
         </section>
 
@@ -269,9 +269,9 @@
         @if (actions(); as ac) {
           <details class="closing-actions-line">
             <summary>
-              <span class="closing-actions-title">{{ 'libelle.bpm.closing.actions-du-cycle' | texte }}</span>
+              <span class="closing-actions-title">{{ 'libelle.cycles.cloture.actions-du-cycle' | texte }}</span>
               <span class="closing-actions-meta">{{ (ac.lastAt ? 'libelle.mpv.cloturer.cloture.actions-depuis-derniere' : 'libelle.mpv.cloturer.cloture.actions-depuis') | texte: { nombre: ac.total, date: v.period.start, quand: ac.lastAt ? whenOf(ac.lastAt) : '' } }}</span>
-              <small>{{ 'libelle.bpm.closing.consultatif' | texte }}</small>
+              <small>{{ 'libelle.cycles.cloture.consultatif' | texte }}</small>
             </summary>
             <mpv-cloture-journal [actions]="ac" />
           </details>

@@ -19,10 +19,10 @@ import { BlockingPoint, checkBoxes, checkColumns, closeBoxes, closeConditions, c
 import { TextePipe } from '../../core/textes';
 
 const STEP_TEXT: Record<ClosingGroup, string> = textesALaLecture({
-  income: 'libelle.bpm.closing-page.chaque-entree-prevue-du-cycle-est',
-  charges: 'libelle.bpm.closing-page.chaque-charge-prevue-du-cycle-est',
-  projects: 'libelle.bpm.closing-page.les-depenses-et-les-gains-prevus',
-  decisions: 'libelle.bpm.closing-page.les-parts-de-budget-demandees-et',
+  income: 'libelle.cycles.validation.chaque-entree-prevue-du-cycle-est',
+  charges: 'libelle.cycles.validation.chaque-charge-prevue-du-cycle-est',
+  projects: 'libelle.cycles.validation.les-depenses-et-les-gains-prevus',
+  decisions: 'libelle.cycles.validation.les-parts-de-budget-demandees-et',
 });
 /** Un point clos depuis moins de deux minutes est signalé « à l'instant ». */
 const FRESH_MS = 120_000;
@@ -102,10 +102,10 @@ export class BpmClosingPage {
   protected readonly openVerdict = computed(() => {
     const t = this.openTone();
     const urgent = this.urgentCount();
-    if (this.closing()) return texteDuSite('libelle.bpm.closing.en-cloture-chacun-est-a-valider');
-    if (t === 'ok') return texteDuSite('libelle.bpm.closing.tout-est-valide');
-    if (t === 'neutral') return texteDuSite('libelle.bpm.closing.dans-la-normale-aucun-en-retard');
-    const late = this.plural(urgent, texteDuSite('libelle.bpm.closing.en-retard-ou-du-jour'), texteDuSite('libelle.bpm.closing.en-retard-ou-du-jour'));
+    if (this.closing()) return texteDuSite('libelle.cycles.cloture.en-cloture-chacun-est-a-valider');
+    if (t === 'ok') return texteDuSite('libelle.cycles.cloture.tout-est-valide');
+    if (t === 'neutral') return texteDuSite('libelle.cycles.cloture.dans-la-normale-aucun-en-retard');
+    const late = this.plural(urgent, texteDuSite('libelle.cycles.cloture.en-retard-ou-du-jour'), texteDuSite('libelle.cycles.cloture.en-retard-ou-du-jour'));
     return t === 'n2' ? `à surveiller : ${late}` : t === 'n3' ? `à traiter : ${late}` : `inquiétant : ${late}`;
   });
   /** Points bloquants : les contrôles bloquants en échec. */
@@ -133,9 +133,9 @@ export class BpmClosingPage {
   }
   /** La page où le point se traite sur le site (pour qui préfère y faire ses mises à jour). */
   protected whereTo(p: ClosingPoint): { path: string; query: Record<string, string | null>; label: string } | null {
-    if (p.kind === 'decision') return { path: '/projet-de-vie/projets-finances', query: {}, label: texteDuSite('libelle.bpm.closing.accorder-ou-refuser-dans-les-reglements') };
-    if (p.group === 'projects' && p.project) return { path: `/app/gestion-projet/${p.project.coreProjectId}`, query: { ligne: p.lineId }, label: texteDuSite('libelle.bpm.closing.valider-dans-le-projet') };
-    return { path: '/projet-de-vie/echeances', query: { ligne: p.lineId }, label: p.direction === 'income' ? texteDuSite('libelle.bpm.closing.recevoir-dans-les-echeances') : texteDuSite('libelle.bpm.closing.regler-dans-les-echeances') };
+    if (p.kind === 'decision') return { path: '/projet-de-vie/projets-finances', query: {}, label: texteDuSite('libelle.cycles.cloture.accorder-ou-refuser-dans-les-reglements') };
+    if (p.group === 'projects' && p.project) return { path: `/app/gestion-projet/${p.project.coreProjectId}`, query: { ligne: p.lineId }, label: texteDuSite('libelle.cycles.cloture.valider-dans-le-projet') };
+    return { path: '/projet-de-vie/echeances', query: { ligne: p.lineId }, label: p.direction === 'income' ? texteDuSite('libelle.cycles.cloture.recevoir-dans-les-echeances') : texteDuSite('libelle.cycles.cloture.regler-dans-les-echeances') };
   }
   /** Cycles où revoir un point : le suivant pour une décision ; un cycle à venir, au choix, pour une échéance. */
   protected targetsOf(p: ClosingPoint) {
@@ -186,7 +186,7 @@ export class BpmClosingPage {
   /** Le fait qui résume le cycle (excédent ou déficit), en tête de la synthèse ; le détail reste dans le bilan. */
   protected readonly verdict = computed(() => this.bilan()?.highlights[0] ?? null);
   protected natureSummary(natures: Bilan['natures']): string {
-    return texteDuSite('libelle.bpm.closing.depenses-par-nature') + natures.map((n) => `${n.label} ${percentText(n.sharePct ?? 0)}`).join(', ');
+    return texteDuSite('libelle.cycles.cloture.depenses-par-nature') + natures.map((n) => `${n.label} ${percentText(n.sharePct ?? 0)}`).join(', ');
   }
   protected readonly nextBoxes = computed(() => nextBoxes(this.j()));
   protected readonly checkBoxes = computed(() => checkBoxes(this.checks()));
@@ -246,7 +246,7 @@ export class BpmClosingPage {
       untracked(() => {
         this.fresh.update((s) => new Set([...s, ...closed.map((p) => p.id)]));
         if (!this.busy() && !this.notice()) {
-          const what = closed.length === 1 ? texteDuSite('libelle.bpm.closing.libelle-est-clos', { libelle: closed[0].label }) : texteDuSite('libelle.bpm.closing.nombre-points-sont-clos', { nombre: closed.length });
+          const what = closed.length === 1 ? texteDuSite('libelle.cycles.cloture.libelle-est-clos', { libelle: closed[0].label }) : texteDuSite('libelle.cycles.cloture.nombre-points-sont-clos', { nombre: closed.length });
           this.notice.set({ text: `${what} à l’instant · ${j.period!.label} complété à ${j.percent} %.`, tone: 'info' });
         }
       });
@@ -288,7 +288,7 @@ export class BpmClosingPage {
     const j = this.j()!;
     const target = j.targets.find((t) => t.key === toPeriodKey);
     return this.act(p.id, () => this.bpm.closingDecision({ periodKey: j.period!.key, defer: { pointId: p.id, toPeriodKey } }),
-      target ? texteDuSite('libelle.bpm.closing.libelle-nest-pas-valide-dans-libelle2', { libelle: p.label, libelleB: j.period!.label, libelleC: target.label }) : texteDuSite('libelle.bpm.closing.libelle-reste-a-traiter-dans-libelle2', { libelle: p.label, libelleB: j.period!.label }));
+      target ? texteDuSite('libelle.cycles.cloture.libelle-nest-pas-valide-dans-libelle2', { libelle: p.label, libelleB: j.period!.label, libelleC: target.label }) : texteDuSite('libelle.cycles.cloture.libelle-reste-a-traiter-dans-libelle2', { libelle: p.label, libelleB: j.period!.label }));
   }
   protected finalize() {
     const j = this.j();
@@ -297,8 +297,8 @@ export class BpmClosingPage {
     return this.act('finalize', async () => {
       const r = await this.bpm.finalizeClosing({ requestKey: this.closeKey, periodKey: j.period!.key, expectedResultCents: pv.resultCents });
       this.closeKey = newRequestKey('closing');
-      const deferred = r.deferredCount ? ' ' + texteDuSite('libelle.bpm.closing.points-non-valides-se-reverront', { nombre: r.deferredCount }) : '';
-      this.notice.set({ text: texteDuSite('libelle.bpm.closing.libelle-est-cloture-montant-capitalises-dans', { libelle: r.closure.periodLabel, montant: signedCents(Math.round(r.closure.result * 100)), libelleB: j.next!.label, reports: deferred }), tone: 'success' });
+      const deferred = r.deferredCount ? ' ' + texteDuSite('libelle.cycles.cloture.points-non-valides-se-reverront', { nombre: r.deferredCount }) : '';
+      this.notice.set({ text: texteDuSite('libelle.cycles.cloture.libelle-est-cloture-montant-capitalises-dans', { libelle: r.closure.periodLabel, montant: signedCents(Math.round(r.closure.result * 100)), libelleB: j.next!.label, reports: deferred }), tone: 'success' });
     }, null);
   }
   /** Action principale de la barre : clôturer quand tout est prêt, sinon déplier et montrer le premier point à traiter. */
@@ -308,9 +308,9 @@ export class BpmClosingPage {
   }
   protected readonly primaryLabel = computed(() => {
     const j = this.j();
-    if (!j?.period) return texteDuSite('libelle.bpm.closing.regler-le-cycle-2');
+    if (!j?.period) return texteDuSite('libelle.cycles.cloture.regler-le-cycle-2');
     if (j.canClose) return `Clôturer ${j.period.label}`;
-    return j.phase === 'to_close' ? texteDuSite('libelle.bpm.closing.finaliser-les-points-pourcentage', { pourcentage: percentText(j.percent) }) : texteDuSite('libelle.bpm.closing.suivre-les-points-pourcentage', { pourcentage: percentText(j.percent) });
+    return j.phase === 'to_close' ? texteDuSite('libelle.cycles.cloture.finaliser-les-points-pourcentage', { pourcentage: percentText(j.percent) }) : texteDuSite('libelle.cycles.cloture.suivre-les-points-pourcentage', { pourcentage: percentText(j.percent) });
   });
 
   protected openLine(id: string | null) { if (id) this.lineId.set(id); }
@@ -395,15 +395,15 @@ export class BpmClosingPage {
     if (!j?.period) return null;
     const open = this.openPoints().length;
     if (j.phase === 'running') {
-      return { title: texteDuSite('libelle.bpm.closing.points-a-valider', { libelle: j.period.label, nombre: open }), detail: texteDuSite('libelle.bpm.closing.dont-urgents-clore-au-plus-tot', { nombre: this.urgentCount(), date: dateText(j.opensOn!) }), tone: 'info' };
+      return { title: texteDuSite('libelle.cycles.cloture.points-a-valider', { libelle: j.period.label, nombre: open }), detail: texteDuSite('libelle.cycles.cloture.dont-urgents-clore-au-plus-tot', { nombre: this.urgentCount(), date: dateText(j.opensOn!) }), tone: 'info' };
     }
-    if (j.canClose) return { title: texteDuSite('libelle.bpm.closing.libelle-est-pret-a-cloturer', { libelle: j.period.label }), detail: texteDuSite('libelle.bpm.closing.la-cloture-lance-libelle', { libelle: j.next!.label }), tone: 'success' };
+    if (j.canClose) return { title: texteDuSite('libelle.cycles.cloture.libelle-est-pret-a-cloturer', { libelle: j.period.label }), detail: texteDuSite('libelle.cycles.cloture.la-cloture-lance-libelle', { libelle: j.next!.label }), tone: 'success' };
     return { title: `${j.period.label} en clôture : ${percentText(j.percent)}`, detail: `Reste : ${(j.remaining ?? []).join(', ')}.`, tone: 'warning' };
   });
   protected readonly result = computed<BpmPageResult | null>(() => {
     const n = this.notice();
     if (n) return { message: n.text, tone: n.tone };
-    if (this.busy() === 'finalize') return { message: texteDuSite('libelle.bpm.closing.cloture-en-cours-bilan-fige-resultat'), tone: 'info' };
+    if (this.busy() === 'finalize') return { message: texteDuSite('libelle.cycles.cloture.cloture-en-cours-bilan-fige-resultat'), tone: 'info' };
     return null;
   });
 

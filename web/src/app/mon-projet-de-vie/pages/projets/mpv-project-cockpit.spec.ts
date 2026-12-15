@@ -679,7 +679,7 @@ describe('Mon projet de vie · cockpit du projet', () => {
     const back = [...root.querySelectorAll<HTMLAnchorElement>('a')].find((a) =>
       a.textContent?.includes('Échéances à régler dans le projet de vie'),
     )!;
-    expect(back.getAttribute('href')).toBe('/projet-de-vie?period=2026-09#life-due');
+    expect(back.getAttribute('href')).toBe('/mon-projet-de-vie?period=2026-09#life-due');
     expect(page.lifePeriod()).toBe('2026-09');
   });
 });

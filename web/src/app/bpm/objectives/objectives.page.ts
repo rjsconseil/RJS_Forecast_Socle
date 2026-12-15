@@ -73,9 +73,9 @@ export class BpmObjectivesPage {
   protected readonly showsSavingsProjection = computed(() => this.savingsProjection && this.view() === 'projection');
   private readonly legacyView = redirectLegacyView(() => this.view(), 'suivi', { reperes: '/vision/reperes', projection: '/vision/projection' }, () => !!this.workspace());
   protected tabs = [
-    { key: 'suivi', label: texteDuSite('libelle.bpm.objectives.mes-objectifs-dates'), note: texteDuSite('libelle.bpm.objectives.suivre-et-ajuster') },
-    { key: 'reperes', label: texteDuSite('libelle.bpm.objectives.epargne-et-patrimoine-2'), note: texteDuSite('libelle.bpm.objectives.fixer-mes-reperes') },
-    { key: 'projection', label: texteDuSite('libelle.bpm.objectives.projection-et-hypotheses'), note: 'Préparer l’avenir' },
+    { key: 'suivi', label: texteDuSite('libelle.patrimoine.objectifs.mes-objectifs-dates'), note: texteDuSite('libelle.patrimoine.objectifs.suivre-et-ajuster') },
+    { key: 'reperes', label: texteDuSite('libelle.patrimoine.objectifs.epargne-et-patrimoine-2'), note: texteDuSite('libelle.patrimoine.objectifs.fixer-mes-reperes') },
+    { key: 'projection', label: texteDuSite('libelle.patrimoine.objectifs.projection-et-hypotheses'), note: 'Préparer l’avenir' },
   ];
   protected search = bpmQueryState('q', '', { replace: true });
   protected typeFilter = bpmQueryState('type', 'all', { replace: false });
@@ -133,9 +133,9 @@ export class BpmObjectivesPage {
   protected cadence = signal<Exclude<Cadence, 'once'>>('monthly');
   protected contributionLabel = computed(() => {
     const v = this.profile.data()?.principal.vision;
-    if (this.savingsProjection) return v?.savingsTargetCents == null ? 'Objectif d’épargne à définir' : texteDuSite('libelle.bpm.objectives.montant-par-cycle', { montant: cents(v.savingsTargetCents) });
+    if (this.savingsProjection) return v?.savingsTargetCents == null ? 'Objectif d’épargne à définir' : texteDuSite('libelle.patrimoine.objectifs.montant-par-cycle', { montant: cents(v.savingsTargetCents) });
     return !v || v.contributionCents === null
-      ? texteDuSite('libelle.bpm.objectives.moyenne-du-budget-type')
+      ? texteDuSite('libelle.patrimoine.objectifs.moyenne-du-budget-type')
       : `${cents(v.contributionCents)} / ${CADENCES[v.contributionCadence]}`;
   });
   protected adoptSimulation(value: SimulationAdoption) {
@@ -168,7 +168,7 @@ export class BpmObjectivesPage {
     parse: value => value === 'savings' || value === 'wealth' || value === 'projection' ? value : null,
   });
   protected settingChoice = signal<'savings' | 'wealth'>('savings');
-  protected settingTitle = computed(() => this.settingEditor() === 'wealth' ? texteDuSite('libelle.bpm.objectives.preparer-mon-cap-patrimonial') : this.settingEditor() === 'projection' ? texteDuSite('libelle.bpm.objectives.fixer-mon-scenario') : texteDuSite('libelle.bpm.objectives.preparer-mon-epargne-par-periode'));
+  protected settingTitle = computed(() => this.settingEditor() === 'wealth' ? texteDuSite('libelle.patrimoine.objectifs.preparer-mon-cap-patrimonial') : this.settingEditor() === 'projection' ? texteDuSite('libelle.patrimoine.objectifs.fixer-mon-scenario') : texteDuSite('libelle.patrimoine.objectifs.preparer-mon-epargne-par-periode'));
   protected openSetting(setting: 'savings' | 'wealth' | 'projection') {
     if (setting !== 'projection') this.settingChoice.set(setting);
     const view = setting === 'projection' ? 'projection' : 'reperes';
@@ -207,12 +207,12 @@ export class BpmObjectivesPage {
   protected primaryLabel = computed(() => {
     if (this.commandBusy()) return 'Enregistrement…';
     switch (this.primaryKind()) {
-      case 'save': return this.pendingSetting() === 'wealth' ? texteDuSite('libelle.bpm.objectives.enregistrer-le-cap-saisi') : this.pendingSetting() === 'projection' ? texteDuSite('libelle.bpm.objectives.enregistrer-le-scenario-saisi') : texteDuSite('libelle.bpm.objectives.enregistrer-lepargne-saisie');
+      case 'save': return this.pendingSetting() === 'wealth' ? texteDuSite('libelle.patrimoine.objectifs.enregistrer-le-cap-saisi') : this.pendingSetting() === 'projection' ? texteDuSite('libelle.patrimoine.objectifs.enregistrer-le-scenario-saisi') : texteDuSite('libelle.patrimoine.objectifs.enregistrer-lepargne-saisie');
       case 'goal': return `Revoir ${this.priorityGoal()!.goal.label}`;
-      case 'projection': return this.view() === 'projection' ? texteDuSite('libelle.bpm.objectives.fixer-les-hypotheses') : texteDuSite('libelle.bpm.objectives.calculer-la-couverture-des-objectifs');
-      case 'setting': return this.settingChoice() === 'wealth' ? texteDuSite('libelle.bpm.objectives.regler-mon-cap-patrimonial') : texteDuSite('libelle.bpm.objectives.regler-mon-epargne-visee');
-      case 'reset': return texteDuSite('libelle.bpm.objectives.afficher-tous-les-objectifs');
-      default: return texteDuSite('libelle.bpm.objectives.creer-un-objectif-date-2');
+      case 'projection': return this.view() === 'projection' ? texteDuSite('libelle.patrimoine.objectifs.fixer-les-hypotheses') : texteDuSite('libelle.patrimoine.objectifs.calculer-la-couverture-des-objectifs');
+      case 'setting': return this.settingChoice() === 'wealth' ? texteDuSite('libelle.patrimoine.objectifs.regler-mon-cap-patrimonial') : texteDuSite('libelle.patrimoine.objectifs.regler-mon-epargne-visee');
+      case 'reset': return texteDuSite('libelle.patrimoine.objectifs.afficher-tous-les-objectifs');
+      default: return texteDuSite('libelle.patrimoine.objectifs.creer-un-objectif-date-2');
     }
   });
   protected runPrimary() {
@@ -231,52 +231,52 @@ export class BpmObjectivesPage {
   }
   protected pageScope = computed(() => {
     const profile = `${this.summary.data()?.context.user.label ?? 'Profil actif'} · `;
-    if (this.pendingSetting()) return profile + texteDuSite(this.pendingSetting() === 'wealth' ? 'libelle.bpm.objectives.cap-patrimonial-saisie-a-enregistrer' : this.pendingSetting() === 'projection' ? 'libelle.bpm.objectives.hypotheses-saisie-a-enregistrer' : 'libelle.bpm.objectives.epargne-visee-saisie-a-enregistrer');
-    if (this.view() === 'projection') return profile + texteDuSite('libelle.bpm.objectives.simulation-sur-ans', { nombre: this.profile.data()?.principal.vision.horizonYears ?? '—' });
-    if (this.view() === 'reperes') return profile + texteDuSite(this.settingChoice() === 'wealth' ? 'libelle.bpm.objectives.reperes-selection-cap' : 'libelle.bpm.objectives.reperes-selection-epargne');
-    return profile + texteDuSite(this.hasFilters() ? 'libelle.bpm.objectives.selection-filtree-affiches-sur' : 'libelle.bpm.objectives.tous-les-objectifs-affiches-sur', { nombre: this.filteredGoals().length, total: this.goalRows().length }) + (this.priorityGoal() ? texteDuSite('libelle.bpm.objectives.suffixe-priorite', { libelle: this.priorityGoal()!.goal.label }) : '');
+    if (this.pendingSetting()) return profile + texteDuSite(this.pendingSetting() === 'wealth' ? 'libelle.patrimoine.objectifs.cap-patrimonial-saisie-a-enregistrer' : this.pendingSetting() === 'projection' ? 'libelle.patrimoine.objectifs.hypotheses-saisie-a-enregistrer' : 'libelle.patrimoine.objectifs.epargne-visee-saisie-a-enregistrer');
+    if (this.view() === 'projection') return profile + texteDuSite('libelle.patrimoine.objectifs.simulation-sur-ans', { nombre: this.profile.data()?.principal.vision.horizonYears ?? '—' });
+    if (this.view() === 'reperes') return profile + texteDuSite(this.settingChoice() === 'wealth' ? 'libelle.patrimoine.objectifs.reperes-selection-cap' : 'libelle.patrimoine.objectifs.reperes-selection-epargne');
+    return profile + texteDuSite(this.hasFilters() ? 'libelle.patrimoine.objectifs.selection-filtree-affiches-sur' : 'libelle.patrimoine.objectifs.tous-les-objectifs-affiches-sur', { nombre: this.filteredGoals().length, total: this.goalRows().length }) + (this.priorityGoal() ? texteDuSite('libelle.patrimoine.objectifs.suffixe-priorite', { libelle: this.priorityGoal()!.goal.label }) : '');
   });
   protected pageResult = computed<BpmPageResult | null>(() => {
     const error = this.lastWrite() === 'wealth' ? this.wealthError() : this.lastWrite() === 'savings' ? this.savingsError() : this.lastWrite() === 'projection' ? this.hypError() : this.lastWrite() === 'remove' ? this.removeError() : '';
     if (error) return { message: error, tone: 'danger' };
-    if (this.commandBusy()) return { message: texteDuSite('libelle.bpm.objectives.enregistrement-de-votre-modification'), tone: 'info' };
+    if (this.commandBusy()) return { message: texteDuSite('libelle.patrimoine.objectifs.enregistrement-de-votre-modification'), tone: 'info' };
     if (!this.message() || this.pendingSetting()) return null;
-    if (this.profile.loading() || this.goals.loading() || this.projection.loading()) return { message: texteDuSite('libelle.bpm.objectives.message-actualisation-des-resultats', { message: this.message() }), tone: 'info' };
-    if (this.profile.error() || this.projection.error()) return { message: `${this.message()} ` + texteDuSite('libelle.bpm.objectives.resultat-actualise-indisponible', { erreur: (this.profile.error() ?? this.projection.error())!.message }), tone: 'warning' };
+    if (this.profile.loading() || this.goals.loading() || this.projection.loading()) return { message: texteDuSite('libelle.patrimoine.objectifs.message-actualisation-des-resultats', { message: this.message() }), tone: 'info' };
+    if (this.profile.error() || this.projection.error()) return { message: `${this.message()} ` + texteDuSite('libelle.patrimoine.objectifs.resultat-actualise-indisponible', { erreur: (this.profile.error() ?? this.projection.error())!.message }), tone: 'warning' };
     return { message: this.message(), tone: 'success' };
   });
   protected pageFocus = computed<BpmPageFocus | null>(() => {
     const p = this.profile.data();
     if (!p) return null;
-    if (this.pendingSetting()) return { title: this.pendingSetting() === 'projection' ? texteDuSite('libelle.bpm.objectives.vos-hypotheses-modifiees-attendent-leur-enregistrement') : texteDuSite('libelle.bpm.objectives.vous-avez-un-repere-non-enregistre'), detail: this.pendingSetting() === 'projection' ? texteDuSite('libelle.bpm.objectives.enregistrez-vos-hypotheses-pour-recalculer-le') : 'Enregistrez le repère saisi ; les autres réglages sont conservés.', tone: 'warning' };
+    if (this.pendingSetting()) return { title: this.pendingSetting() === 'projection' ? texteDuSite('libelle.patrimoine.objectifs.vos-hypotheses-modifiees-attendent-leur-enregistrement') : texteDuSite('libelle.patrimoine.objectifs.vous-avez-un-repere-non-enregistre'), detail: this.pendingSetting() === 'projection' ? texteDuSite('libelle.patrimoine.objectifs.enregistrez-vos-hypotheses-pour-recalculer-le') : 'Enregistrez le repère saisi ; les autres réglages sont conservés.', tone: 'warning' };
     if (this.view() === 'projection') {
-      if (this.projection.error()) return { title: texteDuSite('libelle.bpm.objectives.la-projection-est-indisponible'), detail: this.projection.error()!.message, tone: 'warning' };
+      if (this.projection.error()) return { title: texteDuSite('libelle.patrimoine.objectifs.la-projection-est-indisponible'), detail: this.projection.error()!.message, tone: 'warning' };
       if (this.showsSavingsProjection()) {
         const forecast = this.projection.data();
         if (!forecast || forecast.status === 'estimate') return null;
         return {
-          title: forecast.hypotheses.contributionCents === null ? 'Objectif d’épargne à définir' : texteDuSite('libelle.bpm.objectives.patrimoine-de-depart-a-renseigner'),
+          title: forecast.hypotheses.contributionCents === null ? 'Objectif d’épargne à définir' : texteDuSite('libelle.patrimoine.objectifs.patrimoine-de-depart-a-renseigner'),
           detail: forecast.reason ?? '',
           tone: 'info',
         };
       }
       return this.coverageAvailable()
-        ? { title: texteDuSite('libelle.bpm.objectives.scenario-calcule-sur-valeur-ans', { valeur: p.principal.vision.horizonYears }), detail: texteDuSite('libelle.bpm.objectives.nombre-accord-nombre-objectif-objectifs-accord', { nombre: this.coveredCount(), nombreB: this.goalRows().length }), tone: 'info' }
-        : { title: texteDuSite('libelle.bpm.objectives.la-couverture-des-objectifs-reste-a'), detail: this.projection.data()?.reason ?? texteDuSite('libelle.bpm.objectives.verifiez-le-patrimoine-initial-et-les'), tone: 'warning' };
+        ? { title: texteDuSite('libelle.patrimoine.objectifs.scenario-calcule-sur-valeur-ans', { valeur: p.principal.vision.horizonYears }), detail: texteDuSite('libelle.patrimoine.objectifs.nombre-accord-nombre-objectif-objectifs-accord', { nombre: this.coveredCount(), nombreB: this.goalRows().length }), tone: 'info' }
+        : { title: texteDuSite('libelle.patrimoine.objectifs.la-couverture-des-objectifs-reste-a'), detail: this.projection.data()?.reason ?? texteDuSite('libelle.patrimoine.objectifs.verifiez-le-patrimoine-initial-et-les'), tone: 'warning' };
     }
     if (this.view() === 'reperes') {
-      if (p.principal.vision.savingsTargetCents === null) return { title: texteDuSite('libelle.bpm.objectives.quelle-epargne-viser-a-chaque-periode'), detail: texteDuSite('libelle.bpm.objectives.fixez-dabord-ce-repere-pour-savoir'), tone: 'info' };
-      if (p.principal.patrimoine.objectiveCents === null) return { title: texteDuSite('libelle.bpm.objectives.votre-cap-patrimonial-reste-a-definir'), detail: texteDuSite('libelle.bpm.objectives.donnez-une-cible-au-stock-que'), tone: 'info' };
-      return { title: texteDuSite('libelle.bpm.objectives.vos-reperes-depargne-et-de-patrimoine'), detail: texteDuSite('libelle.bpm.objectives.vous-pouvez-ajuster-chaque-cible-depuis'), tone: 'success' };
+      if (p.principal.vision.savingsTargetCents === null) return { title: texteDuSite('libelle.patrimoine.objectifs.quelle-epargne-viser-a-chaque-periode'), detail: texteDuSite('libelle.patrimoine.objectifs.fixez-dabord-ce-repere-pour-savoir'), tone: 'info' };
+      if (p.principal.patrimoine.objectiveCents === null) return { title: texteDuSite('libelle.patrimoine.objectifs.votre-cap-patrimonial-reste-a-definir'), detail: texteDuSite('libelle.patrimoine.objectifs.donnez-une-cible-au-stock-que'), tone: 'info' };
+      return { title: texteDuSite('libelle.patrimoine.objectifs.vos-reperes-depargne-et-de-patrimoine'), detail: texteDuSite('libelle.patrimoine.objectifs.vous-pouvez-ajuster-chaque-cible-depuis'), tone: 'success' };
     }
     if (!this.goals.data()) return null;
-    if (!this.goalRows().length) return { title: texteDuSite('libelle.bpm.objectives.preparez-votre-premier-objectif'), detail: texteDuSite('libelle.bpm.objectives.un-montant-et-une-date-suffisent'), tone: 'info' };
-    if (!this.filteredGoals().length && this.hasFilters()) return { title: texteDuSite('libelle.bpm.objectives.aucun-objectif-dans-cette-selection'), detail: texteDuSite('libelle.bpm.objectives.elargissez-les-filtres-pour-retrouver-les'), tone: 'info' };
+    if (!this.goalRows().length) return { title: texteDuSite('libelle.patrimoine.objectifs.preparez-votre-premier-objectif'), detail: texteDuSite('libelle.patrimoine.objectifs.un-montant-et-une-date-suffisent'), tone: 'info' };
+    if (!this.filteredGoals().length && this.hasFilters()) return { title: texteDuSite('libelle.patrimoine.objectifs.aucun-objectif-dans-cette-selection'), detail: texteDuSite('libelle.patrimoine.objectifs.elargissez-les-filtres-pour-retrouver-les'), tone: 'info' };
     const priority = this.priorityGoal();
-    if (priority?.overdue) return { title: texteDuSite('libelle.bpm.objectives.echeance-passee-libelle', { libelle: priority.goal.label }), detail: texteDuSite('libelle.bpm.objectives.verifiez-sa-date-ou-retirez-cette'), tone: 'warning' };
-    if (!this.coverageAvailable()) return { title: texteDuSite('libelle.bpm.objectives.le-financement-de-vos-objectifs-reste'), detail: texteDuSite('libelle.bpm.objectives.completez-le-scenario-pour-comparer-vos'), tone: 'info' };
-    if (priority) return { title: texteDuSite('libelle.bpm.objectives.objectifs-a-examiner', { nombre: this.filteredGoals().filter(goal => goal.overdue || goal.status !== 'funded').length }), detail: texteDuSite('libelle.bpm.objectives.commencez-par-libelle-libelle2', { libelle: priority.goal.label, libelleB: priority.statusLabel.toLowerCase() }), tone: 'warning' };
-    return { title: this.hasFilters() ? texteDuSite('libelle.bpm.objectives.les-objectifs-affiches-sont-couverts-dans') : texteDuSite('libelle.bpm.objectives.tous-vos-objectifs-sont-couverts-dans'), detail: 'Cette estimation prépare vos décisions ; elle ne réserve aucun argent.', tone: 'success' };
+    if (priority?.overdue) return { title: texteDuSite('libelle.patrimoine.objectifs.echeance-passee-libelle', { libelle: priority.goal.label }), detail: texteDuSite('libelle.patrimoine.objectifs.verifiez-sa-date-ou-retirez-cette'), tone: 'warning' };
+    if (!this.coverageAvailable()) return { title: texteDuSite('libelle.patrimoine.objectifs.le-financement-de-vos-objectifs-reste'), detail: texteDuSite('libelle.patrimoine.objectifs.completez-le-scenario-pour-comparer-vos'), tone: 'info' };
+    if (priority) return { title: texteDuSite('libelle.patrimoine.objectifs.objectifs-a-examiner', { nombre: this.filteredGoals().filter(goal => goal.overdue || goal.status !== 'funded').length }), detail: texteDuSite('libelle.patrimoine.objectifs.commencez-par-libelle-libelle2', { libelle: priority.goal.label, libelleB: priority.statusLabel.toLowerCase() }), tone: 'warning' };
+    return { title: this.hasFilters() ? texteDuSite('libelle.patrimoine.objectifs.les-objectifs-affiches-sont-couverts-dans') : texteDuSite('libelle.patrimoine.objectifs.tous-vos-objectifs-sont-couverts-dans'), detail: 'Cette estimation prépare vos décisions ; elle ne réserve aucun argent.', tone: 'success' };
   });
   protected hasFilters = computed(() => !!this.search() || this.typeFilter() !== 'all' || this.statusFilter() !== 'all');
   protected resetFilters() { this.search.set(''); this.typeFilter.set('all'); this.statusFilter.set('all'); }
@@ -284,7 +284,7 @@ export class BpmObjectivesPage {
   protected refreshAll() { this.refresh.bump(); }
   protected goalEffect(goal: LifeGoal) {
     const type = this.profile.data()?.goalTypes.find(t => t.key === goal.type);
-    return type?.consumes === false ? texteDuSite('libelle.bpm.objectives.reserve-une-part-du-capital-dans') : texteDuSite('libelle.bpm.objectives.consomme-du-capital-a-lecheance-dans');
+    return type?.consumes === false ? texteDuSite('libelle.patrimoine.objectifs.reserve-une-part-du-capital-dans') : texteDuSite('libelle.patrimoine.objectifs.consomme-du-capital-a-lecheance-dans');
   }
   protected contributionCadenceLabel = computed(() => {
     const cadence = this.projection.data()?.hypotheses?.cadence;
@@ -296,14 +296,14 @@ export class BpmObjectivesPage {
   protected projectionSeries = computed<ChartSeries[]>(() => [
     {
       key: 'nominal',
-      label: texteDuSite('libelle.bpm.objectives.valeur-nominale'),
+      label: texteDuSite('libelle.patrimoine.objectifs.valeur-nominale'),
       color: 'var(--s-nominal)',
       kind: 'line',
       values: (this.projection.data()?.rows ?? []).map((r) => r.nominalCents),
     },
     {
       key: 'real',
-      label: this.savingsProjection ? texteDuSite('libelle.bpm.objectives.euros-de-depart') : 'Euros d’aujourd’hui',
+      label: this.savingsProjection ? texteDuSite('libelle.patrimoine.objectifs.euros-de-depart') : 'Euros d’aujourd’hui',
       color: 'var(--s-real)',
       kind: 'line',
       dashed: true,
@@ -364,7 +364,7 @@ export class BpmObjectivesPage {
     if (!p || this.wealthBusy()) return;
     const objective = parseAmount(this.wealthTarget());
     if (objective === 'invalid' || (objective !== null && objective < 0))
-      return this.wealthError.set(texteDuSite('libelle.bpm.objectives.saisissez-un-montant-positif-ou-laissez'));
+      return this.wealthError.set(texteDuSite('libelle.patrimoine.objectifs.saisissez-un-montant-positif-ou-laissez'));
     this.wealthBusy.set(true);
     this.wealthError.set('');
     try {
@@ -373,7 +373,7 @@ export class BpmObjectivesPage {
         objective,
       });
       this.wealthDirty.set(false);
-      this.message.set(texteDuSite('libelle.bpm.objectives.cap-patrimonial-enregistre'));
+      this.message.set(texteDuSite('libelle.patrimoine.objectifs.cap-patrimonial-enregistre'));
       if (this.settingEditor() === 'wealth') this.closeSetting();
       this.refresh.bump();
     } catch (e) {
@@ -389,13 +389,13 @@ export class BpmObjectivesPage {
     if (!p || this.savingsBusy()) return;
     const savingsTarget = parseAmount(this.savingsTarget());
     if (savingsTarget === 'invalid' || (savingsTarget !== null && savingsTarget < 0))
-      return this.savingsError.set(texteDuSite('libelle.bpm.objectives.saisissez-un-montant-positif-ou-laissez'));
+      return this.savingsError.set(texteDuSite('libelle.patrimoine.objectifs.saisissez-un-montant-positif-ou-laissez'));
     this.savingsBusy.set(true);
     this.savingsError.set('');
     try {
       await this.bpm.updateVision({ expectedRevision: p.principal.revision, savingsTarget });
       this.savingsDirty.set(false);
-      this.message.set(texteDuSite('libelle.bpm.objectives.epargne-visee-enregistree'));
+      this.message.set(texteDuSite('libelle.patrimoine.objectifs.epargne-visee-enregistree'));
       if (this.settingEditor() === 'savings') this.closeSetting();
       this.refresh.bump();
     } catch (e) {
@@ -439,7 +439,7 @@ export class BpmObjectivesPage {
     this.lastWrite.set(null);
     try {
       await this.bpm.updateGoal(goal.id, { expectedRevision: goal.revision, date });
-      this.message.set(texteDuSite('libelle.bpm.objectives.objectif-libelle-reporte-au-date', { libelle: goal.label, date: shortDate(date) }));
+      this.message.set(texteDuSite('libelle.patrimoine.objectifs.objectif-libelle-reporte-au-date', { libelle: goal.label, date: shortDate(date) }));
       this.refresh.bump();
     } catch (e) {
       this.message.set(toApiError(e).message);
@@ -479,21 +479,21 @@ export class BpmObjectivesPage {
       horizonYears < h.min ||
       horizonYears > h.max
     )
-      return this.hypError.set(texteDuSite('libelle.bpm.objectives.choisissez-un-horizon-de-valeur-a', { valeur: h.min, valeurB: h.max }));
+      return this.hypError.set(texteDuSite('libelle.patrimoine.objectifs.choisissez-un-horizon-de-valeur-a', { valeur: h.min, valeurB: h.max }));
     if (
       annualReturnPct !== null &&
       (!Number.isFinite(annualReturnPct) || annualReturnPct < r.min || annualReturnPct > r.max)
     )
-      return this.hypError.set(texteDuSite('libelle.bpm.objectives.le-rendement-doit-etre-compris-entre', { valeur: signe(r.min), valeurB: signe(r.max) }));
+      return this.hypError.set(texteDuSite('libelle.patrimoine.objectifs.le-rendement-doit-etre-compris-entre', { valeur: signe(r.min), valeurB: signe(r.max) }));
     if (
       inflationPct === null ||
       !Number.isFinite(inflationPct) ||
       inflationPct < inf.min ||
       inflationPct > inf.max
     )
-      return this.hypError.set(texteDuSite('libelle.bpm.objectives.linflation-doit-etre-comprise-entre-valeur', { valeur: signe(inf.min), valeurB: signe(inf.max) }));
+      return this.hypError.set(texteDuSite('libelle.patrimoine.objectifs.linflation-doit-etre-comprise-entre-valeur', { valeur: signe(inf.min), valeurB: signe(inf.max) }));
     if (contribution === 'invalid')
-      return this.hypError.set(texteDuSite('libelle.bpm.objectives.saisissez-un-apport-en-euros-ou'));
+      return this.hypError.set(texteDuSite('libelle.patrimoine.objectifs.saisissez-un-apport-en-euros-ou'));
     this.hypBusy.set(true);
     this.hypError.set('');
     try {
@@ -507,7 +507,7 @@ export class BpmObjectivesPage {
       });
       this.hypDirty.set(false);
       this.hypOpen.set(false);
-      this.message.set(texteDuSite('libelle.bpm.objectives.hypotheses-enregistrees'));
+      this.message.set(texteDuSite('libelle.patrimoine.objectifs.hypotheses-enregistrees'));
       void this.ctx.setQuery({ reglage: null, effort: null }, { replace: true });
       this.refresh.bump();
     } catch (e) {

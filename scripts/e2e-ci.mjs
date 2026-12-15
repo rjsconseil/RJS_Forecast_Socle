@@ -12,7 +12,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { checkMpvCap } from '../e2e/mpv-cap.e2e.mjs';
+import { checkMpv } from '../e2e/mon-projet-de-vie.e2e.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 assert(existsSync(join(root, 'web/dist/web/browser/index.html')), 'Site non construit : lancer d’abord npm run build.');
@@ -72,18 +72,20 @@ try {
   console.log('✓ En-têtes du site (nonce des styles) et refus des écritures d’un autre site');
   const browserEnv = { BPM_BASE_URL: site, CHROME_PATH: chrome };
   // npm run e2e:app -- <clé> : la seule application autonome demandée (E2E_APP), sans les autres parcours du socle.
-  if (process.env.E2E_APP) {
+  if (process.argv.includes('--mpv')) {
+    await checkMpv(site, chrome);
+  } else if (process.env.E2E_APP) {
     await run(`Tests d’interface de l’application ${process.env.E2E_APP}`, ['e2e/astra.e2e.mjs'], browserEnv);
   } else {
     await run('Tests d’interface Astra', ['e2e/astra.e2e.mjs'], browserEnv);
     await run('Parcours de navigation de BPM', ['e2e/bpm-navigation.e2e.mjs'], browserEnv);
     await run('Réglages de la navigation', ['e2e/navigation-system.e2e.mjs'], browserEnv);
-    await checkMpvCap(site, chrome);
+    await checkMpv(site, chrome);
     // Scénario des projets de mai à novembre : sa propre API et son propre site, sur d'autres ports.
     await run('Projets de la vie, de bout en bout', ['e2e/projets.e2e.mjs'], { CHROME_PATH: chrome, E2E_API_PORT: String(await freePort()), E2E_WEB_PORT: String(await freePort()) });
   }
 } catch (err) {
-  console.error(`✖ ${err.message}`);
+  console.error(err.stack ?? err);
   process.exitCode = 1;
 } finally {
   for (const c of children) c.kill('SIGTERM');

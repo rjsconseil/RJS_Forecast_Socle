@@ -22,14 +22,14 @@ export function whenOf(at: string) {
   template: `
     @let ac = actions();
     @if (!ac.source.complete && ac.source.journalFrom) {
-      <p class="jn-note">{{ 'libelle.bpm.closing-journal.avant-le' | texte }} {{ when(ac.source.journalFrom) }}{{ 'libelle.bpm.closing-journal.le-journal-du-site-nest-plus-detaille-le' | texte }}</p>
+      <p class="jn-note">{{ 'libelle.cycles.journal.avant-le' | texte }} {{ when(ac.source.journalFrom) }}{{ 'libelle.cycles.journal.le-journal-du-site-nest-plus-detaille-le' | texte }}</p>
     }
     <div class="jn-categories">
       @for (cat of ac.categories; track cat.key) {
         <details class="jn-category" [attr.data-part]="cat.part">
           <summary>
             <span class="jn-title"><strong>{{ cat.label }}</strong><small>{{ cat.text }}</small></span>
-            <span class="jn-meta"><b>{{ cat.count }} {{ 'libelle.bpm.closing-journal.action' | texte }}{{ cat.count > 1 ? 's' : '' }}</b>@if (cat.lastAt) { <small>{{ 'libelle.bpm.closing-journal.derniere-le' | texte }} {{ when(cat.lastAt) }}</small> }</span>
+            <span class="jn-meta"><b>{{ cat.count }} {{ 'libelle.cycles.journal.action' | texte }}{{ cat.count > 1 ? 's' : '' }}</b>@if (cat.lastAt) { <small>{{ 'libelle.cycles.journal.derniere-le' | texte }} {{ when(cat.lastAt) }}</small> }</span>
           </summary>
           @if (cat.items.length) {
             <ol class="jn-list">
@@ -41,12 +41,12 @@ export function whenOf(at: string) {
                     @if (a.detail) { <small>{{ a.detail }}</small> }
                   </div>
                   @if (a.amountCents !== null) { <span class="jn-amount" [bpmAmount]="a.amountCents" [bpmFlow]="a.direction ?? 'charge'">{{ a.amountCents | cents }}</span> }
-                  @if (link(a); as l) { <a class="jn-open" [routerLink]="l.path" [queryParams]="l.query" [attr.aria-label]="'Ouvrir : ' + a.label">{{ 'libelle.bpm.closing-journal.ouvrir' | texte }}</a> }
+                  @if (link(a); as l) { <a class="jn-open" [routerLink]="l.path" [queryParams]="l.query" [attr.aria-label]="'Ouvrir : ' + a.label">{{ 'libelle.cycles.journal.ouvrir' | texte }}</a> }
                 </li>
               }
             </ol>
           } @else {
-            <p class="jn-empty">{{ 'libelle.bpm.closing-journal.aucune-action-de-cette-categorie-ce-cycl' | texte }}</p>
+            <p class="jn-empty">{{ 'libelle.cycles.journal.aucune-action-de-cette-categorie-ce-cycl' | texte }}</p>
           }
         </details>
       }

@@ -1,5 +1,5 @@
 // Mon quotidien : la grille de la page principale et la liste des étapes du parcours. Le reste (cartes, cycle, règlements)
-// vient de la couche de présentation d'Astra (astra/styles), appliquée par l'attribut data-presentation de la coquille.
+// vient de la couche de présentation commune (presentation/styles), appliquée par l'attribut data-presentation de la coquille.
 .mpv-hub {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.42fr);

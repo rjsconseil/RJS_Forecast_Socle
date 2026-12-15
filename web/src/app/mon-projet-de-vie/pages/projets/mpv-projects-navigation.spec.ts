@@ -62,10 +62,10 @@ describe('Mon projet de vie · page canonique des projets de Mon projet de vie',
     expect(root.querySelectorAll('section.board')).toHaveLength(1);
     expect(root.querySelector('bpm-life-daily')).toBeNull();
     const links = [...root.querySelectorAll('a')].map((link) => link.getAttribute('href'));
-    expect(links).toContain('/projet-de-vie/financement');
-    expect(links).toContain('/app/taches');
-    expect(links).toContain('/app/gestion-projet/p1');
-    expect(links).toContain('/app/gestion-projet/p1/taches');
+    expect(links).toContain('/mon-projet-de-vie/projets');
+    expect(links).toContain('/mon-projet-de-vie/taches');
+    expect(links).toContain('/mon-projet-de-vie/projets/p1');
+    expect(links).toContain('/mon-projet-de-vie/projets/p1/taches');
   });
 
   it('dans le parcours, mène aux pages de Mon projet de vie (aucune adresse BPM ni /bpm-astra)', () => {

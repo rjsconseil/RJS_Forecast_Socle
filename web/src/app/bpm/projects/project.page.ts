@@ -164,8 +164,8 @@ export class BpmProjectPage {
   protected toolbarScope = computed(() => {
     const d = this.data();
     return d?.role === 'standard'
-      ? texteDuSite('libelle.bpm.project.projet-titre-selection-nombre-nombre2-accord', { titre: d.project.project.title, nombre: this.visibleTasks().length, nombreB: d.tasks.length })
-      : texteDuSite('libelle.bpm.project.section-projet-de-vie-et-financement');
+      ? texteDuSite('libelle.projets.fiche.projet-titre-selection-nombre-nombre2-accord', { titre: d.project.project.title, nombre: this.visibleTasks().length, nombreB: d.tasks.length })
+      : texteDuSite('libelle.projets.fiche.section-projet-de-vie-et-financement');
   });
   private hasTaskSelection = computed(() => !!this.query().trim() || this.taskAttention() !== 'all');
   protected flow = this.writes.flow;
@@ -221,7 +221,7 @@ export class BpmProjectPage {
     const d = this.data();
     const description = d?.project.project.description?.trim();
     if (!description)
-      return texteDuSite('libelle.bpm.project.precisez-le-but-de-ce-projet');
+      return texteDuSite('libelle.projets.fiche.precisez-le-but-de-ce-projet');
     return description.length > 240 ? `${description.slice(0, 237).trimEnd()}…` : description;
   });
   protected pendingTaskRequests = computed(() =>
@@ -430,7 +430,7 @@ export class BpmProjectPage {
     this.taskEditorId.set(t.task.id);
   }
   addExpense(taskId: string | null) {
-    if (!taskId) { this.notice.set({ text: texteDuSite('libelle.bpm.project.choisissez-une-tache-pour-saisir-sa'), error: true }); return; }
+    if (!taskId) { this.notice.set({ text: texteDuSite('libelle.projets.fiche.choisissez-une-tache-pour-saisir-sa'), error: true }); return; }
     this.expenseTaskId.set(taskId);
     this.expenseDirection.set('charge');
     this.entryId.set('new');
@@ -493,7 +493,7 @@ export class BpmProjectPage {
   cancelDrag() {
     if (!this.dragActive()) return;
     this.dragCancelled = true;
-    this.notice.set({ text: texteDuSite('libelle.bpm.project.deplacement-annule-la-tache-ne-sera'), error: false });
+    this.notice.set({ text: texteDuSite('libelle.projets.fiche.deplacement-annule-la-tache-ne-sera'), error: false });
   }
   protected started() {
     this.dragCancelled = false;
@@ -635,13 +635,13 @@ export class BpmProjectPage {
   /** La lecture du middleware fait foi, y compris pour un règlement antidaté. */
   protected settlementResult(c: ProjectChargeLine) {
     const read = this.data()?.charges.find((line) => line.id === c.id);
-    const saved = texteDuSite('libelle.bpm.project.reglement-de-libelle-enregistre', { libelle: c.label });
+    const saved = texteDuSite('libelle.projets.fiche.reglement-de-libelle-enregistre', { libelle: c.label });
     if (read?.validated)
-      return texteDuSite('libelle.bpm.project.nombre-il-est-remonte-au-budget', { nombre: saved, date: displayDate(read.realizedDate!) });
+      return texteDuSite('libelle.projets.fiche.nombre-il-est-remonte-au-budget', { nombre: saved, date: displayDate(read.realizedDate!) });
     if (read?.beforeAllocation)
-      return texteDuSite('libelle.bpm.project.nombre-sa-date-reelle-precede-lattribution', { nombre: saved });
+      return texteDuSite('libelle.projets.fiche.nombre-sa-date-reelle-precede-lattribution', { nombre: saved });
     if (read?.settled)
-      return texteDuSite('libelle.bpm.project.nombre-ce-projet-na-pas-denveloppe', { nombre: saved });
+      return texteDuSite('libelle.projets.fiche.nombre-ce-projet-na-pas-denveloppe', { nombre: saved });
     return `${saved} Le projet a été actualisé ; sa date réelle détermine la période du règlement.`;
   }
 
@@ -677,8 +677,8 @@ export class BpmProjectPage {
         this.abandonOpen.set(false);
         this.abandonReason.set('');
         return r.abandonment.releasedCents
-          ? texteDuSite('libelle.bpm.project.projet-abandonne-montant-reviennent-au-budget', { montant: cents(r.abandonment.releasedCents) })
-          : texteDuSite('libelle.bpm.project.projet-abandonne-ses-depenses-reglees-restent');
+          ? texteDuSite('libelle.projets.fiche.projet-abandonne-montant-reviennent-au-budget', { montant: cents(r.abandonment.releasedCents) })
+          : texteDuSite('libelle.projets.fiche.projet-abandonne-ses-depenses-reglees-restent');
       },
     );
   }
@@ -697,7 +697,7 @@ export class BpmProjectPage {
       await this.bpm.allocate(budgetId, amountCents / 100, this.data()!.budget!.revision);
       await this.load();
       this.notice.set({
-        text: texteDuSite('libelle.bpm.project.libelle-enveloppe-ramenee-a-montant', { libelle: label, montant: cents(amountCents) }),
+        text: texteDuSite('libelle.projets.fiche.libelle-enveloppe-ramenee-a-montant', { libelle: label, montant: cents(amountCents) }),
         error: false,
       });
     } catch (err) {
@@ -715,7 +715,7 @@ export class BpmProjectPage {
     const amount = adding ? increased === null ? null : increased / 100 : parseAmount(this.allocation());
     if (amount === null || amount === 'invalid' || amount < 0) {
       this.allocationError.set(
-        adding ? texteDuSite('libelle.bpm.project.indiquez-le-montant-a-ajouter-en') : texteDuSite('libelle.bpm.project.indiquez-le-montant-total-en-euros'),
+        adding ? texteDuSite('libelle.projets.fiche.indiquez-le-montant-a-ajouter-en') : texteDuSite('libelle.projets.fiche.indiquez-le-montant-total-en-euros'),
       );
       return;
     }
@@ -728,12 +728,12 @@ export class BpmProjectPage {
       else await this.bpm.allocate(budgetId, amount, revision);
       this.allocationEditing.set(false);
       await this.load();
-      this.notice.set({ text: adding ? texteDuSite('libelle.bpm.project.moyens-ajoutes-lenveloppe-atteint-montant', { montant: cents(Math.round(amount * 100)) }) : texteDuSite('libelle.bpm.project.enveloppe-budgetaire-enregistree'), error: false });
+      this.notice.set({ text: adding ? texteDuSite('libelle.projets.fiche.moyens-ajoutes-lenveloppe-atteint-montant', { montant: cents(Math.round(amount * 100)) }) : texteDuSite('libelle.projets.fiche.enveloppe-budgetaire-enregistree'), error: false });
     } catch (err) {
       const e = toApiError(err);
       this.allocationError.set(
         e.isConflict
-          ? texteDuSite('libelle.bpm.project.le-budget-a-change-ailleurs-votre')
+          ? texteDuSite('libelle.projets.fiche.le-budget-a-change-ailleurs-votre')
           : e.message,
       );
       await this.load();
@@ -767,7 +767,7 @@ export class BpmProjectPage {
   protected async projectSaved() {
     this.projectEditor.set(false);
     await this.load();
-    this.notice.set({ text: texteDuSite('libelle.bpm.project.projet-enregistre'), error: false });
+    this.notice.set({ text: texteDuSite('libelle.projets.fiche.projet-enregistre'), error: false });
   }
 
   saveReturn(budgetId: string, t: BpmTaskCard, f: HTMLFormControlsCollection, revision: number, draft?: BpmFormDraft) {
@@ -786,7 +786,7 @@ export class BpmProjectPage {
       await this.load();
       this.notice.set({
         text: [
-          texteDuSite('libelle.bpm.project.titre-enregistree-en-libelle', { titre: r.task.title, libelle: TASK_STATUS_LABEL[r.task.status] }),
+          texteDuSite('libelle.projets.fiche.titre-enregistree-en-libelle', { titre: r.task.title, libelle: TASK_STATUS_LABEL[r.task.status] }),
           project ? `Projet : ${project.view.statusLabel}.` : '',
           ...(r.effects ?? []).map((x) => x.message),
         ]
@@ -800,7 +800,7 @@ export class BpmProjectPage {
       await this.load();
       this.notice.set({
         text: e.isConflict
-          ? texteDuSite('libelle.bpm.project.conflit-la-tache-a-change-ailleurs')
+          ? texteDuSite('libelle.projets.fiche.conflit-la-tache-a-change-ailleurs')
           : e.message,
         error: true,
       });
@@ -814,14 +814,14 @@ export class BpmProjectPage {
     if (!t) return;
     return this.run(
       () => this.api.attachTask(t.task.id, this.projectId, t.task.revision),
-      texteDuSite('libelle.bpm.project.titre-rattachee-au-projet', { titre: t.task.title }),
+      texteDuSite('libelle.projets.fiche.titre-rattachee-au-projet', { titre: t.task.title }),
     );
   }
 
   detach(t: BpmTaskCard) {
     return this.run(
       () => this.api.detachTask(t.task.id, t.task.revision),
-      texteDuSite('libelle.bpm.project.titre-detachee-du-projet-elle-reste', { titre: t.task.title }),
+      texteDuSite('libelle.projets.fiche.titre-detachee-du-projet-elle-reste', { titre: t.task.title }),
     );
   }
 
@@ -830,7 +830,7 @@ export class BpmProjectPage {
     const amount = parseAmount(get('amount'));
     const realizedDate = get('date');
     if (amount === null || amount === 'invalid' || amount <= 0 || !realizedDate) {
-      this.notice.set({ text: texteDuSite('libelle.bpm.project.indiquez-la-date-et-le-montant'), error: true });
+      this.notice.set({ text: texteDuSite('libelle.projets.fiche.indiquez-la-date-et-le-montant'), error: true });
       return;
     }
     const requestKey = newRequestKey();
@@ -856,14 +856,14 @@ export class BpmProjectPage {
         this.taskWindow.settling.set(null);
       },
       () => this.settlementResult(c),
-      texteDuSite('libelle.bpm.project.le-reglement-de-libelle', { libelle: c.label }),
+      texteDuSite('libelle.projets.fiche.le-reglement-de-libelle', { libelle: c.label }),
     );
   }
 
   protected bill(budgetId?: string) {
     return this.run(
       () => this.bpm.billOverruns(budgetId),
-      texteDuSite('libelle.bpm.project.moyens-supplementaires-integres-a-lenveloppe-sans'),
+      texteDuSite('libelle.projets.fiche.moyens-supplementaires-integres-a-lenveloppe-sans'),
     );
   }
 

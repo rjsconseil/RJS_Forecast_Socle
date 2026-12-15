@@ -243,11 +243,11 @@ export class BpmVisionObjectives {
     const bad = (field: string, message: string) => this.surplusLocal.set({ field, message });
     if (typeof target !== 'number' || target <= 0) return bad('surplus.target', texteDuSite('libelle.bpm.vision-objectives.montant-positif-en-euros-attendu'));
     if (periods === null || !Number.isInteger(periods) || periods < 1 || periods > 600) return bad('surplus.periods', texteDuSite('libelle.bpm.vision-objectives.nombre-entier-de-periodes-entre-1'));
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(this.sStart())) return bad('surplus.startKey', texteDuSite('libelle.bpm.act-guidance.periode-de-depart-aaaa-mm-attendue'));
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(this.sStart())) return bad('surplus.startKey', texteDuSite('libelle.parcours.aide.periode-de-depart-aaaa-mm-attendue'));
     return this.writeSurplus({ target, periods, startKey: this.sStart() }, 'Objectif d’excédent enregistré ; le stock patrimonial n’est pas modifié.');
   }
   protected clearSurplus() {
-    return this.writeSurplus(null, texteDuSite('libelle.bpm.act-guidance.objectif-dexcedent-retire'));
+    return this.writeSurplus(null, texteDuSite('libelle.parcours.aide.objectif-dexcedent-retire'));
   }
   private async writeSurplus(surplus: { target: number; periods: number; startKey: string } | null, ok: string) {
     const p = this.profile().data();

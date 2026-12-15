@@ -20,14 +20,14 @@ import { mpvPonts } from './mpv-ponts';
 import { MPV_CREATIONS, MpvActions, mpvLienDoubleUnOnglet, type MpvCreation } from './mpv-actions';
 
 /**
- * Cadre commun des pages de Mon projet de vie (copie du cadre de BPM-Astra, réorganisée autour du parcours) :
+ * Cadre commun des pages de Mon projet de vie :
  * - le bandeau du parcours : Mon quotidien, puis les cinq étapes du cycle, l'étape ouverte mise en avant ;
- * - la barre de titre collante : titre, période et ID du cycle, « Nouveau », onglets de l'étape, précédent et suivant
+ * - la barre de titre collante : titre, période et ID du cycle, « Nouveau », onglets de la page, précédent et suivant
  *   qui lisent tout le parcours de bout en bout ;
  * - le panneau d'outils de l'écran et les ponts chiffrés vers les autres étapes ;
  * - les créations en fenêtre, sans quitter la page, confirmées par un message ;
  * - les raccourcis clavier (+ : nouveau, puis la lettre de l'objet ; [ et ] : période).
- * Les styles sont ceux de la couche de présentation d'Astra (même balisage, `astra/styles`).
+ * Les styles sont ceux de la couche de présentation commune (même balisage, `presentation/styles`).
  */
 @Component({
   selector: 'mpv-cadre',
@@ -55,28 +55,28 @@ import { MPV_CREATIONS, MpvActions, mpvLienDoubleUnOnglet, type MpvCreation } fr
       </ol>
     </div>
 
-    <!-- Barre de titre : le titre de la page, ses outils communs, puis les onglets de l'étape. -->
+    <!-- Barre de titre : le titre de la page, ses outils communs, puis les onglets de la page. -->
     <header class="astra-titlebar" role="toolbar" [attr.aria-label]="'libelle.mpv.cadre.outils-de-la-page' | texte: { page: pageTitle() }">
       <div class="astra-titlebar-head">
         @if (titled()) {
           <div class="astra-titlebar-title"><h1>{{ pageTitle() }}</h1>@if (guidance?.lead) { <p>{{ guidance!.lead }}</p> }</div>
         }
         <div class="astra-tools">
-          <div #barSlot class="astra-bar-primary" [attr.aria-label]="'libelle.astra.astra-part.action-principale-de-la-page' | texte"></div>
+          <div #barSlot class="astra-bar-primary" [attr.aria-label]="'libelle.navigation.cadre.action-principale-de-la-page' | texte"></div>
           @if (nav().period && period(); as per) {
-            <div class="astra-period" role="group" [attr.aria-label]="'libelle.astra.astra-part.periode-budgetaire' | texte">
-              <button type="button" class="astra-tool-icon" [disabled]="per.atFirst" (click)="shift(-1)" [title]="'libelle.astra.astra-part.periode-precedente' | texte" [attr.aria-label]="'libelle.astra.astra-part.periode-precedente-2' | texte"><span data-astra-icon="precedent" aria-hidden="true"></span></button>
-              <span class="astra-period-label"><span data-astra-icon="cycle" aria-hidden="true"></span>{{ per.label }}@if (per.idCycle) { <small class="astra-period-id" [title]="'libelle.astra.astra-part.id-cycle' | texte: { idCycle: per.idCycle }" [attr.aria-label]="'libelle.astra.astra-part.id-cycle' | texte: { idCycle: per.idCycle }">{{ per.idCycle }}</small> }</span>
-              <button type="button" class="astra-tool-icon" [disabled]="per.atCurrent" (click)="shift(1)" [title]="'libelle.astra.astra-part.periode-suivante' | texte" [attr.aria-label]="'libelle.astra.astra-part.periode-suivante-2' | texte"><span data-astra-icon="suivant" aria-hidden="true"></span></button>
+            <div class="astra-period" role="group" [attr.aria-label]="'libelle.navigation.cadre.periode-budgetaire' | texte">
+              <button type="button" class="astra-tool-icon" [disabled]="per.atFirst" (click)="shift(-1)" [title]="'libelle.navigation.cadre.periode-precedente' | texte" [attr.aria-label]="'libelle.navigation.cadre.periode-precedente-2' | texte"><span data-astra-icon="precedent" aria-hidden="true"></span></button>
+              <span class="astra-period-label"><span data-astra-icon="cycle" aria-hidden="true"></span>{{ per.label }}@if (per.idCycle) { <small class="astra-period-id" [title]="'libelle.navigation.cadre.id-cycle' | texte: { idCycle: per.idCycle }" [attr.aria-label]="'libelle.navigation.cadre.id-cycle' | texte: { idCycle: per.idCycle }">{{ per.idCycle }}</small> }</span>
+              <button type="button" class="astra-tool-icon" [disabled]="per.atCurrent" (click)="shift(1)" [title]="'libelle.navigation.cadre.periode-suivante' | texte" [attr.aria-label]="'libelle.navigation.cadre.periode-suivante-2' | texte"><span data-astra-icon="suivant" aria-hidden="true"></span></button>
               @if (!per.atCurrent) { <button type="button" class="astra-tool-text" (click)="today()">{{ 'libelle.commun.aujourdhui' | texte }}</button> }
             </div>
           }
           <div class="astra-new">
             <button type="button" class="astra-new-button" aria-haspopup="menu" [attr.aria-expanded]="menu()" (click)="menu.set(!menu()); $event.stopPropagation()">
-              <span data-astra-icon="plus" aria-hidden="true"></span>{{ 'libelle.astra.astra-part.nouveau' | texte }}<kbd aria-hidden="true">+</kbd>
+              <span data-astra-icon="plus" aria-hidden="true"></span>{{ 'libelle.navigation.cadre.nouveau' | texte }}<kbd aria-hidden="true">+</kbd>
             </button>
             @if (menu()) {
-              <ul class="astra-new-menu" role="menu" [attr.aria-label]="'libelle.astra.astra-part.creer' | texte">
+              <ul class="astra-new-menu" role="menu" [attr.aria-label]="'libelle.navigation.cadre.creer' | texte">
                 @for (item of createMenu(); track item.kind) {
                   <li role="none"><button type="button" role="menuitem" [attr.data-to]="item.teinte" (click)="create(item.kind)">
                     <span class="astra-new-icon" [attr.data-astra-icon]="item.icon" aria-hidden="true"></span>{{ item.label | texte }}<kbd aria-hidden="true">{{ item.key }}</kbd>
@@ -85,8 +85,8 @@ import { MPV_CREATIONS, MpvActions, mpvLienDoubleUnOnglet, type MpvCreation } fr
               </ul>
             }
           </div>
-          <button type="button" class="astra-tools-jump" (click)="showTools()" aria-controls="mpv-workspace-tools" [attr.aria-label]="'libelle.astra.astra-part.filtres-et-outils-de-la-page' | texte" [title]="'libelle.astra.astra-part.filtres-et-outils-de-la-page' | texte">
-            <span data-astra-icon="reglages" aria-hidden="true"></span><span>{{ 'libelle.astra.astra-part.outils' | texte }}</span>
+          <button type="button" class="astra-tools-jump" (click)="showTools()" aria-controls="mpv-workspace-tools" [attr.aria-label]="'libelle.navigation.cadre.filtres-et-outils-de-la-page' | texte" [title]="'libelle.navigation.cadre.filtres-et-outils-de-la-page' | texte">
+            <span data-astra-icon="reglages" aria-hidden="true"></span><span>{{ 'libelle.navigation.cadre.outils' | texte }}</span>
           </button>
         </div>
       </div>
@@ -109,7 +109,7 @@ import { MPV_CREATIONS, MpvActions, mpvLienDoubleUnOnglet, type MpvCreation } fr
       <div class="astra-closing-banner" role="status">
         <span data-astra-icon="cycle" aria-hidden="true"></span>
         <p><b>{{ cb.title }}</b> {{ cb.text }}</p>
-        <a [routerLink]="url('cloture')" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-part.finaliser-la-cloture' | texte }}</a>
+        <a [routerLink]="url('cloture')" [queryParams]="ctx.carry()">{{ 'libelle.navigation.cadre.finaliser-la-cloture' | texte }}</a>
       </div>
     }
 
@@ -117,14 +117,14 @@ import { MPV_CREATIONS, MpvActions, mpvLienDoubleUnOnglet, type MpvCreation } fr
       <div class="astra-screen">
         @if (screen(); as s) { <ng-container *ngComponentOutlet="s" /> }
       </div>
-      <aside #toolsRail id="mpv-workspace-tools" class="astra-rail" tabindex="-1" [attr.aria-label]="'libelle.astra.astra-part.commandes-de-la-page-et-liens-vers-les-a' | texte">
+      <aside #toolsRail id="mpv-workspace-tools" class="astra-rail" tabindex="-1" [attr.aria-label]="'libelle.navigation.cadre.commandes-de-la-page-et-liens-vers-les-a' | texte">
         <!-- Boîte à outils : mêmes modules, même ordre, sur toutes les pages ; chacun s'adapte à la page. -->
-        <section class="astra-mod" data-mod="focus" data-empty><h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2><p>{{ 'libelle.astra.astra-part.rien-durgent-sur-cette-page' | texte }}</p></section>
-        <section class="astra-mod" data-mod="act" data-empty><h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2><p>{{ 'libelle.astra.astra-part.les-gestes-se-font-sur-les-lignes-de-la' | texte }}</p></section>
-        <section class="astra-mod" data-mod="refine" data-empty><h2 class="astra-rail-title">{{ 'libelle.astra.astra-part.affiner' | texte }}</h2><p>{{ 'libelle.astra.astra-part.pas-de-filtre-sur-cette-page' | texte }}</p></section>
+        <section class="astra-mod" data-mod="focus" data-empty><h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2><p>{{ 'libelle.navigation.cadre.rien-durgent-sur-cette-page' | texte }}</p></section>
+        <section class="astra-mod" data-mod="act" data-empty><h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2><p>{{ 'libelle.navigation.cadre.les-gestes-se-font-sur-les-lignes-de-la' | texte }}</p></section>
+        <section class="astra-mod" data-mod="refine" data-empty><h2 class="astra-rail-title">{{ 'libelle.navigation.cadre.affiner' | texte }}</h2><p>{{ 'libelle.navigation.cadre.pas-de-filtre-sur-cette-page' | texte }}</p></section>
         <div #slot class="astra-rail-slot"></div>
-        <section class="astra-mod" data-mod="create" [attr.aria-label]="'libelle.astra.astra-part.creer' | texte">
-          <h2 class="astra-rail-title">{{ 'libelle.astra.astra-part.creer' | texte }}</h2>
+        <section class="astra-mod" data-mod="create" [attr.aria-label]="'libelle.navigation.cadre.creer' | texte">
+          <h2 class="astra-rail-title">{{ 'libelle.navigation.cadre.creer' | texte }}</h2>
           <div class="astra-rail-create">
             @for (item of createMenu(); track item.kind) {
               <button type="button" [attr.data-to]="item.teinte" [class.is-own]="item.teinte === e.teinte" (click)="create(item.kind)">
@@ -135,7 +135,7 @@ import { MPV_CREATIONS, MpvActions, mpvLienDoubleUnOnglet, type MpvCreation } fr
         </section>
         @if (bridges().length) {
           <nav class="astra-mod astra-bridges" data-mod="go" [attr.aria-label]="'libelle.mpv.cadre.aller-vers-les-autres-etapes' | texte">
-            <h2 class="astra-rail-title">{{ 'libelle.astra.astra-part.aller-vers' | texte }}</h2>
+            <h2 class="astra-rail-title">{{ 'libelle.navigation.cadre.aller-vers' | texte }}</h2>
             @for (b of bridges(); track b.vers) {
               <a class="astra-bridge" [attr.data-to]="teinteDe(b.vers)" [attr.data-state]="b.state" [routerLink]="url(b.link)" [queryParams]="ctx.carry()">
                 <span class="astra-bridge-part"><span [attr.data-astra-icon]="iconeDe(b.vers)" aria-hidden="true"></span>{{ nomDe(b.vers) }}</span>
@@ -161,7 +161,7 @@ import { MPV_CREATIONS, MpvActions, mpvLienDoubleUnOnglet, type MpvCreation } fr
       <div class="astra-toast" role="status">
         <span data-astra-icon="continuer" aria-hidden="true"></span><span>{{ t.text }}</span>
         @if (t.link) { <a [routerLink]="t.link" [queryParams]="ctx.carry()" (click)="actions.toast.set(null)">{{ t.linkLabel }}</a> }
-        <button type="button" [attr.aria-label]="'libelle.astra.astra-part.fermer-le-message' | texte" (click)="actions.toast.set(null)">{{ 'libelle.commun.x' | texte }}</button>
+        <button type="button" [attr.aria-label]="'libelle.navigation.cadre.fermer-le-message' | texte" (click)="actions.toast.set(null)">{{ 'libelle.commun.x' | texte }}</button>
       </div>
     }
   `,
@@ -179,11 +179,11 @@ export class MpvCadre {
   protected readonly slug = computed(() => String(this.data()['mpvSlug'] ?? ''));
   protected readonly etape = computed(() => mpvEtapeOf(this.slug()));
   protected readonly menuSlug = computed(() => mpvMenuSlug(this.slug()));
-  /** Onglets de l'étape, avec l'identifiant de la fiche ouverte ; précédent et suivant lisent tout le parcours. */
+  /** Onglets de la page, avec l'identifiant de la fiche ouverte ; précédent et suivant lisent tout le parcours. */
   protected readonly nav = computed(() => {
     const { onglets, periode, precedent, suivant } = mpvOngletsDe(this.slug());
     const params = this.ctx.params();
-    const fill = (slug: string) => slug.replace(':id', params.get('id') ?? '').replace(':poste', params.get('poste') ?? '');
+    const fill = (slug: string) => slug.replace(':id', params.get('id') ?? '');
     const lien = (slug: string) => ({ slug, url: mpvUrl(fill(slug)), label: texteDuSite(mpvLibelle(slug)) });
     return {
       tabs: onglets.map(o => ({ ...o, url: mpvUrl(fill(o.slug)), label: texteDuSite(o.label) })),
@@ -291,8 +291,8 @@ export class MpvCadre {
   });
 
   constructor() {
-    const load = this.route.snapshot.data['mpvScreen'] as (() => Promise<Type<unknown>>) | undefined;
-    void load?.().then(type => this.screen.set(type));
+    const load = this.route.snapshot.data['mpvScreen'] as () => Promise<Type<unknown>>;
+    void load().then(type => this.screen.set(type));
     // Le nom de la fiche projet, publié par l'écran à son adresse d'origine, vaut aussi pour l'adresse de l'interface.
     effect(() => {
       const id = this.ctx.params().get('id'), name = this.objectName();

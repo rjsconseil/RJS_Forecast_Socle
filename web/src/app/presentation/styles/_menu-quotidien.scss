@@ -1,0 +1,36 @@
+@use 'tokens' as *;
+
+@media (min-width: 1200px) {
+  #{$app}[data-application='mon-projet-de-vie'] { --sidebar-width: 256px; }
+}
+
+// La hiérarchie reste dépliée sur le bureau et dans le tiroir mobile.
+#{$app}[data-application='mon-projet-de-vie'] .astra-nav:not(.astra-nav-reglages) {
+  gap: 14px;
+  .astra-nav-group {
+    & + .astra-nav-group { border-top: 1px solid var(--sidebar-line); padding-top: 15px; }
+    .astra-nav-label {
+      color: var(--sidebar-ink); font-size: 11px; font-weight: 700;
+      letter-spacing: .04em; padding: 0 10px 5px; gap: 9px;
+    }
+    a {
+      position: relative; color: var(--sidebar-ink); font-size: 14px; font-weight: 680;
+      min-height: 36px; gap: 9px; padding-inline: 10px 5px;
+      [data-astra-icon] { flex: none; }
+      &[aria-current] {
+        background: var(--palette-ardoise-27); box-shadow: none;
+        [data-astra-icon] { color: var(--nav-part); }
+        &::after { content: ''; position: absolute; inset: 7px auto 7px 1px; width: 3px; background: var(--nav-part); }
+      }
+      &.nav-enfant {
+        color: var(--astra-nav-ink); font-weight: 450; font-size: 13px; padding-inline-start: 36px; min-height: 31px;
+        &::before {
+          content: ''; position: absolute; left: 20px; top: calc(50% - 8px);
+          width: 8px; height: 8px; border: solid var(--sidebar-faint); border-width: 0 0 1px 1px; opacity: .6;
+        }
+        &[aria-current] { font-weight: 620; color: var(--sidebar-ink); }
+      }
+      &.nav-enfant + a:not(.nav-enfant) { margin-top: 6px; }
+    }
+  }
+}

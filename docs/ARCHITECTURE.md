@@ -1,5 +1,7 @@
 # RJS Forecast — Architecture du socle et des trois niveaux
 
+[Mon projet de vie, navigation, réglages et plafonds du budget récurrent](MON-PROJET-DE-VIE.md) · 15 décembre 2026.
+
 Référence de conception : *Socle, règles et écrans v0.4* et *J1 v0.2*. Ce document fixe les **contrats
 entre modules** du code. Les questions ouvertes (A, contextes C01‑C18) ne sont pas tranchées ici : quand le
 code a besoin d'un comportement provisoire, il est marqué **[P]** (proposition) et rendu administrable ou
@@ -506,7 +508,7 @@ du site.
 Le menu latéral montre, sous la page ouverte, ses **sous-pages lues dans le plan du site** (`pageChildren`, premier
 niveau seulement, sans fiche d'objet ni adresse à paramètre : `App.subpagesOf`, `web/src/app/app.ts`). Le cadre
 commun n'importe plus rien d'Astra ; les libellés des sous-pages sont ceux des titres de leurs pages
-(`astra.application.ts`). Style : filet et trait de couleur de la section (`astra/styles/_shell.scss`).
+(`astra.application.ts`). Style : filet et trait de couleur de la section (`presentation/styles/_shell.scss`).
 
 ### 16.7 Mesure de charge
 

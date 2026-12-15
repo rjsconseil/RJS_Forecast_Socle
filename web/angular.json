@@ -85,7 +85,7 @@
         },
         "test": {
           "builder": "@angular/build:unit-test",
-          "options": {}
+          "options": { "setupFiles": ["src/test-textes.ts"] }
         }
       }
     }

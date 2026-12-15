@@ -1615,6 +1615,51 @@
       "cle": "libelle.mpv.cloturer.cloture.points-a-valider",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "{cycle} : {nombre} {accord:nombre|point|points} à valider"
+    },
+    {
+      "cle": "libelle.mpv.menu.quotidien",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Quotidien"
+    },
+    {
+      "cle": "libelle.mpv.menu.projets",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Mes projets"
+    },
+    {
+      "cle": "libelle.mpv.menu.cycles",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Cycles"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.volets",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Vues des mouvements"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.postes",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Postes et sources"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.modifier-plafond",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Modifier le plafond de {nom}"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.fixer-plafond",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Fixer un plafond pour {nom}"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.ouvrir-poste",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Voir le détail de {nom}"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.indisponible",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Ce poste de dépenses n’est plus disponible sur ce cycle."
     }
   ]
 }

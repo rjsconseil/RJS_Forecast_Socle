@@ -7,7 +7,7 @@
   [focus]="focus()"
   [scope]="'libelle.mpv.cloturer.reglages.profil-actif' | texte"
   [result]="result()"
-  [toolsLabel]="'libelle.bpm.settings.fixer-le-cycle' | texte"
+  [toolsLabel]="'libelle.budget.parametres.fixer-le-cycle' | texte"
 >
   <ng-container primary>
     <!-- Rien à enregistrer : l'action principale de la page reste à sa place, inactive, avec son nom. -->
@@ -16,25 +16,25 @@
       [attr.form]="cycleDirty() ? 'mpv-cycle-reglages' : null"
       class="app-hero-action"
       [disabled]="cycleSaving() || !cycleDirty()"
-      [attr.title]="cycleDirty() ? null : ('libelle.bpm.settings.aucune-modification-a-enregistrer' | texte)"
+      [attr.title]="cycleDirty() ? null : ('libelle.budget.parametres.aucune-modification-a-enregistrer' | texte)"
     >
-      {{ (cycleSaving() ? 'libelle.bpm.tasks.enregistrement' : 'libelle.mpv.cloturer.reglages.enregistrer') | texte }}
+      {{ (cycleSaving() ? 'libelle.calendrier.taches.enregistrement' : 'libelle.mpv.cloturer.reglages.enregistrer') | texte }}
     </button>
   </ng-container>
   <ng-container actions>
     <button type="button" class="btn btn-secondary" (click)="load(); summary.reload()" [disabled]="loading() || cycleSaving()">
-      {{ 'libelle.bpm.settings.actualiser-les-reglages' | texte }}
+      {{ 'libelle.budget.parametres.actualiser-les-reglages' | texte }}
     </button>
   </ng-container>
-  <nav tools class="page-toolbar-shortcuts" [attr.aria-label]="'libelle.bpm.settings.acces-aux-reglages' | texte">
+  <nav tools class="page-toolbar-shortcuts" [attr.aria-label]="'libelle.budget.parametres.acces-aux-reglages' | texte">
     @if (cycleDirty()) {
       <button type="button" class="btn btn-secondary" (click)="resetCycle()" [disabled]="cycleSaving()">
-        {{ 'libelle.bpm.settings.retablir-le-cycle-enregistre' | texte }}
+        {{ 'libelle.budget.parametres.retablir-le-cycle-enregistre' | texte }}
       </button>
     }
-    <a class="btn btn-secondary" routerLink="/projet-de-vie/cloture" queryParamsHandling="preserve">{{ 'libelle.bpm.settings.ouvrir-les-cycles-a-cloturer' | texte }}</a>
+    <a class="btn btn-secondary" routerLink="/mon-projet-de-vie/cloture" queryParamsHandling="preserve">{{ 'libelle.budget.parametres.ouvrir-les-cycles-a-cloturer' | texte }}</a>
     @if (closures().length) {
-      <a class="btn btn-secondary" [routerLink]="[]" fragment="bc-history-title" queryParamsHandling="preserve">{{ 'libelle.bpm.settings.cloture-s-enregistree-s' | texte: { nombre: closures().length } }}</a>
+      <a class="btn btn-secondary" [routerLink]="[]" fragment="bc-history-title" queryParamsHandling="preserve">{{ 'libelle.budget.parametres.cloture-s-enregistree-s' | texte: { nombre: closures().length } }}</a>
     }
   </nav>
 
@@ -50,14 +50,14 @@
     <section class="bc-hero" data-bpm-frame="form" data-ui-pattern="panel" aria-labelledby="bc-cycle-title">
       <header class="bc-hero-head">
         <div>
-          <p class="bc-kicker">{{ 'libelle.bpm.settings.cycle-budgetaire-mensuel' | texte }}</p>
-          <h2 id="bc-cycle-title">{{ (d.cycle?.state === 'active' ? 'libelle.mpv.cloturer.reglages.cycle-actif' : 'libelle.bpm.onboarding.cycle-a-configurer') | texte }}</h2>
-          <p class="bc-subtitle">{{ 'libelle.bpm.settings.chaque-periode-commence-le-jour-d-ancrag' | texte }}</p>
+          <p class="bc-kicker">{{ 'libelle.budget.parametres.cycle-budgetaire-mensuel' | texte }}</p>
+          <h2 id="bc-cycle-title">{{ (d.cycle?.state === 'active' ? 'libelle.mpv.cloturer.reglages.cycle-actif' : 'libelle.parcours.demarrage.cycle-a-configurer') | texte }}</h2>
+          <p class="bc-subtitle">{{ 'libelle.budget.parametres.chaque-periode-commence-le-jour-d-ancrag' | texte }}</p>
         </div>
         @if (d.cycle?.anchorDay; as day) {
           <div class="bc-countdown">
             <strong>{{ day }}</strong>
-            <span>{{ 'libelle.bpm.settings.jour-d-ancrage' | texte }}</span>
+            <span>{{ 'libelle.budget.parametres.jour-d-ancrage' | texte }}</span>
             @if (d.cycle.startDate) {
               <small>{{ 'libelle.mpv.cloturer.reglages.depuis-le' | texte: { date: d.cycle.startDate } }}</small>
             }
@@ -70,17 +70,17 @@
         </p>
       }
       @if (!d.cycle) {
-        <p class="bc-alert" role="alert">{{ 'libelle.bpm.settings.aucune-liaison-de-cycle-pour-ce-profil-f' | texte }}</p>
+        <p class="bc-alert" role="alert">{{ 'libelle.budget.parametres.aucune-liaison-de-cycle-pour-ce-profil-f' | texte }}</p>
       } @else {
         @if (closures().length) {
           <p class="bc-note bc-note-danger" role="note">
-            {{ 'libelle.bpm.settings.periode-s-deja-close-s-le-jour-d-ancrage' | texte: { nombre: closures().length } }}
+            {{ 'libelle.budget.parametres.periode-s-deja-close-s-le-jour-d-ancrage' | texte: { nombre: closures().length } }}
           </p>
         }
-        <form id="mpv-cycle-reglages" class="bc-form" (submit)="$event.preventDefault(); saveCycle()" novalidate [attr.aria-label]="'libelle.bpm.settings.fixer-le-cycle' | texte">
+        <form id="mpv-cycle-reglages" class="bc-form" (submit)="$event.preventDefault(); saveCycle()" novalidate [attr.aria-label]="'libelle.budget.parametres.fixer-le-cycle' | texte">
           <div class="bc-controls">
             <label>
-              <span>{{ 'libelle.bpm.settings.jour-d-ancrage-2' | texte }} <em>{{ 'libelle.bpm.settings.1-a-28' | texte }}</em></span>
+              <span>{{ 'libelle.budget.parametres.jour-d-ancrage-2' | texte }} <em>{{ 'libelle.budget.parametres.1-a-28' | texte }}</em></span>
               <input
                 type="number"
                 min="1"
@@ -93,11 +93,11 @@
               />
             </label>
             <label>
-              <span>{{ 'libelle.bpm.settings.date-de-debut' | texte }}</span>
+              <span>{{ 'libelle.budget.parametres.date-de-debut' | texte }}</span>
               <input type="date" [value]="cStart()" (input)="cStart.set($any($event.target).value)" [disabled]="!!closures().length || cycleSaving()" />
             </label>
             <button type="submit" class="btn btn-primary" [disabled]="cycleSaving() || !!closures().length || !cycleDirty()">
-              {{ (cycleSaving() ? 'libelle.bpm.tasks.enregistrement' : 'libelle.mpv.cloturer.reglages.enregistrer') | texte }}
+              {{ (cycleSaving() ? 'libelle.calendrier.taches.enregistrement' : 'libelle.mpv.cloturer.reglages.enregistrer') | texte }}
             </button>
           </div>
           @if (cycleError(); as e) {
@@ -109,7 +109,7 @@
             </div>
           }
           @if (cycleSaved()) {
-            <p class="bc-note bc-ok" data-sign="positive" role="status">{{ 'libelle.bpm.settings.cycle-enregistre' | texte }}</p>
+            <p class="bc-note bc-ok" data-sign="positive" role="status">{{ 'libelle.budget.parametres.cycle-enregistre' | texte }}</p>
           }
         </form>
       }
@@ -117,19 +117,19 @@
 
     <!-- 2. Historique des clôtures -->
     <section class="bc-history" data-ui-pattern="panel" aria-labelledby="bc-history-title">
-      <p class="bc-kicker">{{ 'libelle.bpm.settings.historique' | texte }}</p>
-      <h2 id="bc-history-title" class="bc-section-title" data-ui-pattern="section-heading">{{ 'libelle.bpm.settings.clotures-realisees' | texte }}</h2>
-      <p class="bc-note">{{ 'libelle.bpm.settings.a-la-cloture-le-resultat-de-la-periode-e' | texte }}</p>
+      <p class="bc-kicker">{{ 'libelle.budget.parametres.historique' | texte }}</p>
+      <h2 id="bc-history-title" class="bc-section-title" data-ui-pattern="section-heading">{{ 'libelle.budget.parametres.clotures-realisees' | texte }}</h2>
+      <p class="bc-note">{{ 'libelle.budget.parametres.a-la-cloture-le-resultat-de-la-periode-e' | texte }}</p>
       @if (closures().length) {
         <div class="bc-table-wrap">
           <table class="bc-table">
             <thead>
               <tr>
-                <th scope="col">{{ 'libelle.bpm.settings.periode' | texte }}</th>
-                <th scope="col">{{ 'libelle.bpm.settings.vers-le-patrimoine' | texte }}</th>
-                <th scope="col">{{ 'libelle.bpm.settings.formule-appliquee' | texte }}</th>
+                <th scope="col">{{ 'libelle.budget.parametres.periode' | texte }}</th>
+                <th scope="col">{{ 'libelle.budget.parametres.vers-le-patrimoine' | texte }}</th>
+                <th scope="col">{{ 'libelle.budget.parametres.formule-appliquee' | texte }}</th>
                 <th scope="col">{{ 'libelle.commun.etat' | texte }}</th>
-                <th scope="col">{{ 'libelle.bpm.settings.details' | texte }}</th>
+                <th scope="col">{{ 'libelle.budget.parametres.details' | texte }}</th>
               </tr>
             </thead>
             <tbody>
@@ -154,9 +154,9 @@
                   </td>
                   <td class="bc-links-cell">
                     @if (coreLinks) {
-                      <a [routerLink]="['/admin/calculs', c.calculation.metric]">{{ 'libelle.bpm.settings.formule-actuelle' | texte }}</a>
-                      <a [routerLink]="['/object-management']" [queryParams]="{ inspect: c.id }">{{ 'libelle.bpm.settings.inspecter-la-cloture' | texte }}</a>
-                      <a [routerLink]="['/object-management']" [queryParams]="{ inspect: c.capitalizationId }">{{ 'libelle.bpm.settings.capitalisation' | texte }}</a>
+                      <a [routerLink]="['/admin/calculs', c.calculation.metric]">{{ 'libelle.budget.parametres.formule-actuelle' | texte }}</a>
+                      <a [routerLink]="['/object-management']" [queryParams]="{ inspect: c.id }">{{ 'libelle.budget.parametres.inspecter-la-cloture' | texte }}</a>
+                      <a [routerLink]="['/object-management']" [queryParams]="{ inspect: c.capitalizationId }">{{ 'libelle.budget.parametres.capitalisation' | texte }}</a>
                     }
                   </td>
                 </tr>
@@ -165,10 +165,10 @@
           </table>
         </div>
       } @else {
-        <p class="bc-note">{{ 'libelle.bpm.settings.aucune-periode-n-est-encore-cloturee' | texte }}</p>
+        <p class="bc-note">{{ 'libelle.budget.parametres.aucune-periode-n-est-encore-cloturee' | texte }}</p>
       }
     </section>
   } @else if (loading()) {
-    <p class="bc-loading" role="status">{{ 'libelle.bpm.settings.lecture-des-reglages' | texte }}</p>
+    <p class="bc-loading" role="status">{{ 'libelle.budget.parametres.lecture-des-reglages' | texte }}</p>
   }
 </bpm-page>

@@ -1,0 +1,20 @@
+import { inject } from '@angular/core';
+import { Router, type RedirectFunction, type Routes } from '@angular/router';
+import { chargerOriginaux } from '../core/textes';
+import { pageDeReglagesVisible } from '../core/droits-reglages';
+import { REDIRECTIONS_REGLAGES, REGLAGES_LABEL, REGLAGES_PAGES, reglagesUrl } from '../platform/reglage-du-site';
+
+// Garder la page d’origine (?page=), les clés de contenu (?cle=) et les ancres des anciens favoris.
+const redirection = (url: string): RedirectFunction => ({ queryParams, fragment }) =>
+  inject(Router).createUrlTree([url], { queryParams, fragment: fragment ?? undefined });
+
+export const ROUTES_REGLAGES: Routes = [
+  ...REGLAGES_PAGES.map(({ slug, label }) => ({
+    path: reglagesUrl(slug).slice(1), pathMatch: 'full' as const, title: label + ' · ' + REGLAGES_LABEL + ' · RJS Forecast',
+    canActivate: [pageDeReglagesVisible], resolve: { originaux: () => chargerOriginaux() }, data: { reglage: slug },
+    loadComponent: () => import('./pages/reglages-cadre').then(m => m.ReglagesPage),
+  })),
+  ...Object.entries(REDIRECTIONS_REGLAGES).map(([source, url]) => ({
+    path: source.slice(1), pathMatch: 'full' as const, redirectTo: redirection(url),
+  })),
+];

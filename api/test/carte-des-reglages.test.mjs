@@ -12,9 +12,12 @@ const page = (url) => carte.pages.find((p) => p.url === url);
 
 test('carte : chaque page du menu a son écran, nommé comme dans le menu', () => {
   assert.deepEqual(carte.pagesSansEcran, []);
-  for (const url of ['/bpm-astra', '/bpm-astra/mouvements', '/bpm-astra/calendrier', '/bpm-astra/projets', '/bpm-astra/bilans', '/bpm-astra/reglages/formats']) {
+  for (const url of ['/bpm-astra', '/bpm-astra/mouvements', '/bpm-astra/calendrier', '/bpm-astra/projets', '/bpm-astra/bilans', '/reglages/formats']) {
     assert.ok(page(url), `page ${url} absente de la carte`);
   }
+  const reglages = carte.pages.filter((p) => p.section === 'reglages');
+  assert.ok(reglages.every((p) => p.url.startsWith('/reglages/') && p.ecran.startsWith('reglages/pages/')));
+  assert.equal(page('/reglages/textes').label, 'RJSF TM');
   assert.equal(page('/bpm-astra/bilans').label, 'Bilans');
   assert.equal(page('/bpm-astra/bilans').section, 'cycles');
   assert.equal(page('/bpm-astra/plafonds/postes').label, 'Plafonds', 'un écran secondaire porte le nom de sa page');
@@ -27,11 +30,14 @@ test('carte : les pages de Mon projet de vie, nommées par leurs clés de texte,
   assert.equal(accueil.section, 'mon-projet-de-vie');
   assert.equal(accueil.ecran, 'mon-projet-de-vie/pages/quotidien/mpv-quotidien.page.ts', 'un écran propre, copié dans l’interface');
   assert.equal(page('/mon-projet-de-vie/bilans').ecran, 'mon-projet-de-vie/pages/cloturer/mpv-bilans.page.ts', 'la copie de l’étape remplace l’écran partagé');
-  // Une page qui n'a pas encore sa copie montre l'écran métier partagé avec BPM-Astra.
-  for (const p of carte.pages.filter((x) => x.section === 'mon-projet-de-vie' && !x.ecran?.startsWith('mon-projet-de-vie/'))) {
-    assert.ok(carte.pages.some((x) => x.section !== 'mon-projet-de-vie' && x.ecran === p.ecran), `${p.url} : écran partagé avec BPM-Astra`);
+  for (const p of carte.pages.filter(x => x.section === 'mon-projet-de-vie')) {
+    assert.ok(p.ecran?.startsWith('mon-projet-de-vie/pages/'), `${p.url} : écran propre requis`);
+    assert.ok(!p.url.includes('/plafonds'), p.url);
   }
-  assert.equal(page('/mon-projet-de-vie/plafonds/postes').label, 'Postes');
+  const mouvements = page('/mon-projet-de-vie/mouvements');
+  for (const ecran of ['mpv-plafonds.page.ts', 'mpv-postes.page.ts', 'mpv-poste.page.ts']) {
+    assert.ok(mouvements.composants.some((file) => file.endsWith('/' + ecran)), ecran + ' est piloté depuis Mouvements');
+  }
   assert.ok(page('/mon-projet-de-vie/projets/:id'), 'les fiches sont des pages de la carte');
   assert.ok(accueil.reglages.textes.includes('libelle.site.journey.mon-parcours'), 'les textes de l’écran propre sont reliés à sa page');
 });

@@ -5,6 +5,11 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 
 ## Mon projet de vie — 15 décembre 2026
 
+- Le menu regroupe dix entrées sous Quotidien, Mes projets et Cycles. Les écrans et leurs onglets suivent la nouvelle hiérarchie.
+- Le registre, les plafonds, les postes et leurs sources se gèrent dans Mouvements. Une nouvelle charge récurrente initialise le plafond de son poste à hauteur des entrées récurrentes.
+- Réglages et RJSF TM disposent de leur propre zone. La présentation est partagée et le catalogue complet d'origine est chargé à la demande.
+- [Règles de gestion, compatibilité et vérifications](docs/MON-PROJET-DE-VIE.md).
+
 - « Enregistrer ce cap » transmet ensemble les valeurs modifiées. Un horizon fractionnaire ou une valeur hors des limites du site bloque la saisie. Effacer le rendement transmet une valeur nulle.
 - Le parcours Chromium vérifie qu’un clic génère un seul enregistrement et que les trois valeurs du scénario sont restituées après rechargement.
 

@@ -1,0 +1,100 @@
+<bpm-page
+  pageClass="bc-page"
+  [title]="'libelle.site.budget-test.postes' | texte"
+  [lead]="'libelle.mpv.preparer.postes.aide' | texte"
+  [context]="summary.data()?.context"
+  [focus]="focus()"
+  [result]="result()"
+  [toolsLabel]="'libelle.site.budget-test.postes' | texte"
+>
+  <ng-container primary>
+    @if (pendingLabel()) {
+      <button type="submit" form="mpv-center-settings" class="app-hero-action" [disabled]="ccSaving()">
+        {{ ccSaving() ? 'Ajout…' : 'Ajouter « ' + pendingLabel() + ' »' }}
+      </button>
+    } @else {
+      <!-- Rien à enregistrer : l'action principale reste à sa place, inactive, avec son nom. -->
+      <button type="button" class="app-hero-action" disabled [title]="'libelle.budget.parametres.aucune-modification-a-enregistrer' | texte">{{ 'libelle.budget.parametres.ajouter-un-poste-personnel' | texte }}</button>
+    }
+  </ng-container>
+  <ng-container actions>
+    <button type="button" class="btn btn-secondary" (click)="load(); summary.reload()" [disabled]="loading() || ccSaving()">
+      {{ 'libelle.budget.parametres.actualiser-les-reglages' | texte }}
+    </button>
+  </ng-container>
+  <nav tools class="page-toolbar-shortcuts" [attr.aria-label]="'libelle.budget.parametres.acces-aux-reglages' | texte">
+    <a class="btn btn-secondary" [routerLink]="[]" [queryParams]="vue('plafonds')" queryParamsHandling="merge">{{ 'libelle.budget.parametres.fixer-un-plafond-sur-ces-postes' | texte }}</a>
+  </nav>
+
+  @if (loadError()) {
+    <div class="bc-alert bc-inline is-error" role="alert">
+      <span>{{ loadError() }}</span>
+      <button type="button" class="btn btn-secondary" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
+    </div>
+  }
+
+  @if (loaded()) {
+    <section class="bc-centers" data-ui-pattern="panel" aria-labelledby="bc-centers-title">
+      <p class="bc-kicker">{{ 'libelle.commun.budget' | texte }}</p>
+      <h2 id="bc-centers-title" class="bc-section-title" data-ui-pattern="section-heading">
+        {{ 'libelle.budget.parametres.postes-et-sources-de-revenus' | texte }}
+      </h2>
+      <p class="bc-note">
+        {{ 'libelle.budget.parametres.le-catalogue-commun-est-gere-dans-l' | texte }}<a routerLink="/admin">{{ 'libelle.commun.administration' | texte }}</a>{{ 'libelle.budget.parametres.vos-postes-personnels-appartiennent-uniq' | texte }}
+      </p>
+      <div class="bc-table-wrap">
+        <table class="bc-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'libelle.budget.parametres.poste-ou-source' | texte }}</th>
+              <th scope="col">{{ 'libelle.budget.parametres.sens' | texte }}</th>
+              <th scope="col">{{ 'libelle.commun.origine' | texte }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of standardCenters(); track c.ref) {
+              <tr>
+                <th scope="row"><a [routerLink]="[]" [queryParams]="vue('postes', c.ref)" queryParamsHandling="merge" [attr.aria-label]="'libelle.mpv.vivre.mouvements.ouvrir-poste' | texte: { nom: c.label }">{{ c.label }}</a></th>
+                <td [attr.data-sign]="c.direction === 'income' ? 'positive' : 'negative'">{{ c.directionLabel }}</td>
+                <td><span class="bc-state">{{ 'libelle.budget.parametres.standard' | texte }}</span></td>
+              </tr>
+            }
+            @for (c of personalCenters(); track c.ref) {
+              <tr>
+                <th scope="row"><a [routerLink]="[]" [queryParams]="vue('postes', c.ref)" queryParamsHandling="merge" [attr.aria-label]="'libelle.mpv.vivre.mouvements.ouvrir-poste' | texte: { nom: c.label }">{{ c.label }}</a></th>
+                <td [attr.data-sign]="c.direction === 'income' ? 'positive' : 'negative'">{{ c.directionLabel }}</td>
+                <td><span class="bc-state" data-state="open">{{ 'libelle.budget.parametres.personnel' | texte }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (!personalCenters().length) {
+        <p class="bc-note">{{ 'libelle.budget.parametres.aucun-poste-personnel' | texte }}</p>
+      }
+      <form id="mpv-center-settings" class="bc-form" (submit)="$event.preventDefault(); addCenter()" novalidate
+        [attr.aria-label]="'libelle.budget.parametres.ajouter-un-poste-personnel' | texte">
+        <div class="bc-controls">
+          <label>
+            <span>{{ 'libelle.budget.parametres.nouveau-poste-ou-source' | texte }}</span>
+            <input maxlength="120" autocomplete="off" [placeholder]="'libelle.budget.parametres.ex-animaux' | texte"
+              [value]="ccLabel()" (input)="ccLabel.set($any($event.target).value)" />
+          </label>
+          <label>
+            <span>{{ 'libelle.budget.parametres.sens' | texte }}</span>
+            <select [value]="ccDirection()" (change)="ccDirection.set($any($event.target).value)">
+              <option value="charge" [selected]="ccDirection() === 'charge'">{{ 'libelle.budget.parametres.charges' | texte }}</option>
+              <option value="income" [selected]="ccDirection() === 'income'">{{ 'libelle.budget.parametres.revenus' | texte }}</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-secondary" [disabled]="ccSaving()">{{ ccSaving() ? 'Ajout…' : 'Ajouter' }}</button>
+        </div>
+        @if (ccError(); as e) {
+          <p class="bc-alert is-error" role="alert">{{ e.message }}</p>
+        }
+      </form>
+    </section>
+  } @else if (loading()) {
+    <p class="bc-loading" role="status">{{ 'libelle.budget.parametres.lecture-des-reglages' | texte }}</p>
+  }
+</bpm-page>

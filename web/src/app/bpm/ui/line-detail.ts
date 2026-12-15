@@ -67,22 +67,22 @@ interface PendingOverrun {
               <div class="bld-overrun">
                 @if (g.pendingCovers) {
                   <p>
-                    {{ 'libelle.bpm.line-detail.une-demande-de' | texte }} {{ money(po.requestCents ?? 0) }} {{ 'libelle.bpm.line-detail.pour' | texte }} {{ po.taskTitle }} {{ 'libelle.bpm.line-detail.attend-votre-decision-depassement-de-len' | texte }} {{ money(po.amountCents) }}{{ 'libelle.bpm.line-detail.lautoriser-accorde-cette-part-et-couvre' | texte }}
+                    {{ 'libelle.budget.operation.une-demande-de' | texte }} {{ money(po.requestCents ?? 0) }} {{ 'libelle.budget.operation.pour' | texte }} {{ po.taskTitle }} {{ 'libelle.budget.operation.attend-votre-decision-depassement-de-len' | texte }} {{ money(po.amountCents) }}{{ 'libelle.budget.operation.lautoriser-accorde-cette-part-et-couvre' | texte }}
                   </p>
                   <div class="bpm-actions">
                     <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="approvePendingAndSettle(po)">
                       {{ act.approveRequest + act.andSettle }}
                     </button>
-                    <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.bpm.line-detail.garder-la-depense-prevue' | texte }}</button>
+                    <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
                   </div>
                 } @else {
                   <p>
-                    {{ 'libelle.bpm.line-detail.une-demande-de-depassement-de' | texte }} {{ money(po.amountCents) }}{{ po.taskTitle ? ' pour « ' + po.taskTitle + ' »' : '' }}
-                    {{ 'libelle.bpm.line-detail.attend-deja-votre-decision-decidez-la-da' | texte }}
+                    {{ 'libelle.budget.operation.une-demande-de-depassement-de' | texte }} {{ money(po.amountCents) }}{{ po.taskTitle ? ' pour « ' + po.taskTitle + ' »' : '' }}
+                    {{ 'libelle.budget.operation.attend-deja-votre-decision-decidez-la-da' | texte }}
                   </p>
                   <div class="bpm-actions">
-                    <a class="btn btn-primary" routerLink="/projet-de-vie/financement" fragment="project-decisions-title" (click)="followLink()">{{ 'libelle.bpm.line-detail.ouvrir-les-decisions-attendues' | texte }}</a>
-                    <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.bpm.line-detail.garder-la-depense-prevue' | texte }}</button>
+                    <a class="btn btn-primary" routerLink="/projet-de-vie/financement" fragment="project-decisions-title" (click)="followLink()">{{ 'libelle.budget.operation.ouvrir-les-decisions-attendues' | texte }}</a>
+                    <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
                   </div>
                 }
               </div>
@@ -92,17 +92,17 @@ interface PendingOverrun {
                 <p class="bld-notice">{{ n }}</p>
               }
               <p>
-                {{ 'libelle.bpm.line-detail.vous-pilotez-aussi-le-projet-autorisez-c' | texte }} {{ money(g.neededCents) }} {{ 'libelle.bpm.line-detail.pour' | texte }} {{ g.taskTitle }} »
+                {{ 'libelle.budget.operation.vous-pilotez-aussi-le-projet-autorisez-c' | texte }} {{ money(g.neededCents) }} {{ 'libelle.budget.operation.pour' | texte }} {{ g.taskTitle }} »
                 @if (g.grantOverrunCents) {
-                  {{ 'libelle.bpm.line-detail.lenveloppe-na-que' | texte }} {{ money(g.availableCents ?? 0) }} {{ 'libelle.bpm.line-detail.a-repartir' | texte }} {{ money(g.grantOverrunCents) }} {{ 'libelle.bpm.line-detail.seront-autorises-en-depassement' | texte }}
+                  {{ 'libelle.budget.operation.lenveloppe-na-que' | texte }} {{ money(g.availableCents ?? 0) }} {{ 'libelle.budget.operation.a-repartir' | texte }} {{ money(g.grantOverrunCents) }} {{ 'libelle.budget.operation.seront-autorises-en-depassement' | texte }}
                 }
-                {{ 'libelle.bpm.line-detail.et-le-reglement-est-enregistre-dans-la-m' | texte }}
+                {{ 'libelle.budget.operation.et-le-reglement-est-enregistre-dans-la-m' | texte }}
               </p>
               <div class="bpm-actions">
                 <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="grantShareAndSettle(g)">
-                  {{ 'libelle.bpm.line-detail.autoriser-et-regler' | texte }}
+                  {{ 'libelle.budget.operation.autoriser-et-regler' | texte }}
                 </button>
-                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.bpm.line-detail.garder-la-depense-prevue' | texte }}</button>
+                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
               </div>
             </div>
             }
@@ -110,13 +110,13 @@ interface PendingOverrun {
           @if (overrun(); as o) {
             <div class="bld-overrun">
               <p>
-                {{ 'libelle.bpm.line-detail.vous-decidez-pour-le-projet-de-vie-autor' | texte }} {{ money(o.overrunCents) }} {{ 'libelle.bpm.line-detail.et-le-reglement-est-enregistre-aussitot' | texte }}
+                {{ 'libelle.budget.operation.vous-decidez-pour-le-projet-de-vie-autor' | texte }} {{ money(o.overrunCents) }} {{ 'libelle.budget.operation.et-le-reglement-est-enregistre-aussitot' | texte }}
               </p>
               <div class="bpm-actions">
                 <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="authorizeAndSettle()">
                   {{ act.authorize(o.overrunCents) + act.andSettle }}
                 </button>
-                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.bpm.line-detail.garder-la-depense-prevue' | texte }}</button>
+                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
               </div>
             </div>
           }
@@ -127,55 +127,55 @@ interface PendingOverrun {
             <p class="bld-tags">
               <span class="chip" [class]="v.line.status">{{ v.line.statusLabel }}</span>
               @if (v.line.carriedFrom; as cf) {
-                <span class="chip warn" [title]="'libelle.bpm.line-detail.non-validee-dans-un-cycle-cloture-elle-s' | texte">{{ 'libelle.bpm.line-detail.reportee-prevue-le' | texte }} {{ date(cf.date) }}</span>
+                <span class="chip warn" [title]="'libelle.budget.operation.non-validee-dans-un-cycle-cloture-elle-s' | texte">{{ 'libelle.budget.operation.reportee-prevue-le' | texte }} {{ date(cf.date) }}</span>
               }
               @if (!v.line.centerKnown) {
-                <span class="chip warn">{{ 'libelle.bpm.line-detail.centre-a-preciser' | texte }}</span>
+                <span class="chip warn">{{ 'libelle.budget.operation.centre-a-preciser' | texte }}</span>
               }
             </p>
           </header>
           <section>
-            <h3>{{ 'libelle.bpm.line-detail.prevu-et-reel' | texte }}</h3>
+            <h3>{{ 'libelle.budget.operation.prevu-et-reel' | texte }}</h3>
             <dl>
-              <div><dt>{{ 'libelle.bpm.line-detail.budget-projet' | texte }}</dt><dd>{{ v.line.budgetRole === 'life' ? 'Budget du projet de vie' : v.line.budgetName }}</dd></div>
+              <div><dt>{{ 'libelle.budget.operation.budget-projet' | texte }}</dt><dd>{{ v.line.budgetRole === 'life' ? 'Budget du projet de vie' : v.line.budgetName }}</dd></div>
               <div><dt>{{ 'libelle.commun.centre' | texte }}</dt><dd>{{ v.line.costCenterLabel ?? 'À préciser' }}</dd></div>
-              <div><dt>{{ 'libelle.bpm.line-detail.tache' | texte }}</dt><dd>{{ v.line.taskTitle ?? '—' }}</dd></div>
+              <div><dt>{{ 'libelle.budget.operation.tache' | texte }}</dt><dd>{{ v.line.taskTitle ?? '—' }}</dd></div>
               <div><dt>{{ 'libelle.commun.date-prevue' | texte }}</dt><dd>{{ date(v.line.plannedDate) }}</dd></div>
-              @if (v.timing?.plannedPeriod; as p) { <div><dt>{{ 'libelle.bpm.line-detail.cycle-prevu' | texte }}</dt><dd>{{ p.label }}</dd></div> }
-              <div><dt>{{ 'libelle.bpm.line-detail.montant-prevu' | texte }}</dt><dd class="num" [bpmAmount]="v.line.plannedCents" [bpmFlow]="v.line.direction">{{ c(v.line.plannedCents) }}</dd></div>
-              <div><dt>{{ 'libelle.bpm.line-detail.date-du-paiement-recu' | texte }}</dt><dd>{{ v.line.realizedDate ? date(v.line.realizedDate) : '—' }}</dd></div>
-              @if (v.project && v.line.settled && v.line.projectPosting !== 'historical') { <div><dt>{{ 'libelle.bpm.line-detail.imputation-validee' | texte }}</dt><dd>{{ date(v.line.accountingDate ?? v.line.realizedDate) }} · {{ v.line.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle budgétaire' }}</dd></div> }
-              @if (v.timing?.realizedPeriod; as p) { <div><dt>{{ 'libelle.bpm.line-detail.cycle-du-reglement' | texte }}</dt><dd>{{ p.label }}</dd></div> }
-              <div><dt>{{ 'libelle.bpm.line-detail.montant-reel' | texte }}</dt><dd class="num" [bpmAmount]="v.line.realizedCents" [bpmFlow]="v.line.direction">{{ v.line.realizedCents === null ? '—' : c(v.line.realizedCents) }}</dd></div>
-              <div><dt>{{ 'libelle.bpm.line-detail.difference-reel-prevu' | texte }}</dt><dd class="num" [bpmAmount]="v.line.differenceCents" [bpmTone]="v.line.direction === 'charge' && v.line.differenceCents !== null && v.line.differenceCents !== 0 ? v.line.differenceCents > 0 ? 'danger' : 'success' : undefined">{{ v.line.differenceCents === null ? '—' : s(v.line.differenceCents) }}</dd></div>
+              @if (v.timing?.plannedPeriod; as p) { <div><dt>{{ 'libelle.budget.operation.cycle-prevu' | texte }}</dt><dd>{{ p.label }}</dd></div> }
+              <div><dt>{{ 'libelle.budget.operation.montant-prevu' | texte }}</dt><dd class="num" [bpmAmount]="v.line.plannedCents" [bpmFlow]="v.line.direction">{{ c(v.line.plannedCents) }}</dd></div>
+              <div><dt>{{ 'libelle.budget.operation.date-du-paiement-recu' | texte }}</dt><dd>{{ v.line.realizedDate ? date(v.line.realizedDate) : '—' }}</dd></div>
+              @if (v.project && v.line.settled && v.line.projectPosting !== 'historical') { <div><dt>{{ 'libelle.budget.operation.imputation-validee' | texte }}</dt><dd>{{ date(v.line.accountingDate ?? v.line.realizedDate) }} · {{ v.line.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle budgétaire' }}</dd></div> }
+              @if (v.timing?.realizedPeriod; as p) { <div><dt>{{ 'libelle.budget.operation.cycle-du-reglement' | texte }}</dt><dd>{{ p.label }}</dd></div> }
+              <div><dt>{{ 'libelle.budget.operation.montant-reel' | texte }}</dt><dd class="num" [bpmAmount]="v.line.realizedCents" [bpmFlow]="v.line.direction">{{ v.line.realizedCents === null ? '—' : c(v.line.realizedCents) }}</dd></div>
+              <div><dt>{{ 'libelle.budget.operation.difference-reel-prevu' | texte }}</dt><dd class="num" [bpmAmount]="v.line.differenceCents" [bpmTone]="v.line.direction === 'charge' && v.line.differenceCents !== null && v.line.differenceCents !== 0 ? v.line.differenceCents > 0 ? 'danger' : 'success' : undefined">{{ v.line.differenceCents === null ? '—' : s(v.line.differenceCents) }}</dd></div>
             </dl>
           </section>
           @if (v.definition; as def) {
             <section>
-              <h3>{{ 'libelle.bpm.line-detail.definition-recurrente' | texte }}</h3>
+              <h3>{{ 'libelle.budget.operation.definition-recurrente' | texte }}</h3>
               <dl>
-                <div><dt>{{ 'libelle.bpm.line-detail.repetition' | texte }}</dt><dd>{{ def.cadenceLabel }}</dd></div>
-                <div><dt>{{ 'libelle.bpm.line-detail.premiere-echeance' | texte }}</dt><dd>{{ date(def.firstDate) }}</dd></div>
-                <div><dt>{{ 'libelle.bpm.line-detail.derniere-echeance' | texte }}</dt><dd>{{ def.endDate ? date(def.endDate) : 'Sans fin' }}</dd></div>
-                <div><dt>{{ 'libelle.bpm.line-detail.montant-par-echeance' | texte }}</dt><dd class="num" [bpmAmount]="def.amountCents" [bpmFlow]="v.line.direction">{{ c(def.amountCents) }}</dd></div>
+                <div><dt>{{ 'libelle.budget.operation.repetition' | texte }}</dt><dd>{{ def.cadenceLabel }}</dd></div>
+                <div><dt>{{ 'libelle.budget.operation.premiere-echeance' | texte }}</dt><dd>{{ date(def.firstDate) }}</dd></div>
+                <div><dt>{{ 'libelle.budget.operation.derniere-echeance' | texte }}</dt><dd>{{ def.endDate ? date(def.endDate) : 'Sans fin' }}</dd></div>
+                <div><dt>{{ 'libelle.budget.operation.montant-par-echeance' | texte }}</dt><dd class="num" [bpmAmount]="def.amountCents" [bpmFlow]="v.line.direction">{{ c(def.amountCents) }}</dd></div>
               </dl>
             </section>
           }
           @if (v.line.note) {
-            <p><strong>{{ 'libelle.bpm.line-detail.note' | texte }}</strong> {{ v.line.note }}</p>
+            <p><strong>{{ 'libelle.budget.operation.note' | texte }}</strong> {{ v.line.note }}</p>
           }
 
           @if (v.project; as p) {
             <section class="bld-project">
-              <p>{{ v.line.direction === 'income' ? 'Entrée' : 'Dépense' }} {{ 'libelle.bpm.line-detail.du-projet' | texte }} <a [routerLink]="['/app/gestion-projet', p.coreProjectId]" [queryParams]="{ period: v.timing?.realizedPeriod?.key ?? period() }" (click)="followLink()">{{ p.name }}</a>
-              @if (p.taskTitle) { {{ 'libelle.bpm.line-detail.tache-2' | texte }} {{ p.taskTitle }} » }
+              <p>{{ v.line.direction === 'income' ? 'Entrée' : 'Dépense' }} {{ 'libelle.budget.operation.du-projet' | texte }} <a [routerLink]="['/app/gestion-projet', p.coreProjectId]" [queryParams]="{ period: v.timing?.realizedPeriod?.key ?? period() }" (click)="followLink()">{{ p.name }}</a>
+              @if (p.taskTitle) { {{ 'libelle.budget.operation.tache-2' | texte }} {{ p.taskTitle }} » }
               · {{ p.funded ? 'enveloppe attribuée le ' + date(p.allocationDate!) : 'sans enveloppe attribuée' }}</p>
               <p class="bpm-help">{{ inclusionText(v) }}</p>
               @if (!p.funded && p.taskFundingRequired && v.line.direction === 'charge') {
-                <a class="btn btn-primary" [routerLink]="['/app/gestion-projet', p.coreProjectId]" fragment="enveloppe" (click)="followLink()">{{ 'libelle.bpm.line-detail.attribuer-une-enveloppe-au-projet' | texte }}</a>
+                <a class="btn btn-primary" [routerLink]="['/app/gestion-projet', p.coreProjectId]" fragment="enveloppe" (click)="followLink()">{{ 'libelle.budget.operation.attribuer-une-enveloppe-au-projet' | texte }}</a>
               }
               @if (p.inclusion === 'included') {
-                <a class="btn btn-secondary" [routerLink]="p.fundingSource === 'patrimoine' ? '/vision' : '/projet-de-vie/cloture'" [queryParams]="{ period: v.timing?.accountingPeriod?.key ?? period() }" [fragment]="p.fundingSource === 'patrimoine' ? 'wealth-project-flows' : 'cycle-project-flows'" (click)="followLink()">{{ 'libelle.bpm.line-detail.ouvrir-la-prise-en-charge-du-projet-de-v' | texte }}</a>
+                <a class="btn btn-secondary" [routerLink]="p.fundingSource === 'patrimoine' ? '/vision' : '/projet-de-vie/cloture'" [queryParams]="{ period: v.timing?.accountingPeriod?.key ?? period() }" [fragment]="p.fundingSource === 'patrimoine' ? 'wealth-project-flows' : 'cycle-project-flows'" (click)="followLink()">{{ 'libelle.budget.operation.ouvrir-la-prise-en-charge-du-projet-de-v' | texte }}</a>
               }
             </section>
           }
@@ -183,13 +183,13 @@ interface PendingOverrun {
             <section>
               <h3>{{ v.line.direction === 'income' ? 'Marquer reçu' : 'Marquer payé' }}</h3>
               <div class="bld-fields">
-                <label>{{ 'libelle.bpm.line-detail.date-du-paiement-ou-de-la-reception' | texte }}<input type="date" [(ngModel)]="realDate" name="realDate" /></label>
-                <label>{{ 'libelle.bpm.line-detail.montant-reel-2' | texte }}<input inputmode="decimal" [(ngModel)]="realAmount" name="realAmount" /></label>
+                <label>{{ 'libelle.budget.operation.date-du-paiement-ou-de-la-reception' | texte }}<input type="date" [(ngModel)]="realDate" name="realDate" /></label>
+                <label>{{ 'libelle.budget.operation.montant-reel-2' | texte }}<input inputmode="decimal" [(ngModel)]="realAmount" name="realAmount" /></label>
               </div>
               @if (v.project) {
                 <div class="bld-fields">
-                  <label>{{ 'libelle.bpm.line-detail.imputer-ce-flux-a' | texte }}<select name="fundingSource" [(ngModel)]="fundingSource"><option value="">{{ v.project.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle budgétaire' }} {{ 'libelle.bpm.line-detail.choix-du-projet' | texte }}</option><option value="cycle">{{ 'libelle.commun.cycle-budgetaire' | texte }}</option><option value="patrimoine">{{ 'libelle.bpm.line-detail.patrimoine-hors-cycle' | texte }}</option></select></label>
-                  <label>{{ 'libelle.bpm.line-detail.date-de-validation-et-dimputation' | texte }}<input type="date" name="accountingDate" [(ngModel)]="accountingDate" [min]="realDate()" /></label>
+                  <label>{{ 'libelle.budget.operation.imputer-ce-flux-a' | texte }}<select name="fundingSource" [(ngModel)]="fundingSource"><option value="">{{ v.project.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle budgétaire' }} {{ 'libelle.budget.operation.choix-du-projet' | texte }}</option><option value="cycle">{{ 'libelle.commun.cycle-budgetaire' | texte }}</option><option value="patrimoine">{{ 'libelle.budget.operation.patrimoine-hors-cycle' | texte }}</option></select></label>
+                  <label>{{ 'libelle.budget.operation.date-de-validation-et-dimputation' | texte }}<input type="date" name="accountingDate" [(ngModel)]="accountingDate" [min]="realDate()" /></label>
                 </div>
                 <p class="bpm-help">{{ 'aide.ligne.imputation' | texte }}</p>
                 <bpm-posting-impact [source]="fundingSource() || v.project.fundingSource || 'cycle'" [direction]="v.line.direction" [amountCents]="postingAmount(v.line)" [announced]="v.line.plannedDate" [paid]="realDate()" [accounting]="accountingDate()" [anchorDay]="v.context.cycleAnchorDay" [validated]="true" [project]="v.project.name" [task]="v.project.taskTitle ?? ''" />
@@ -205,7 +205,7 @@ interface PendingOverrun {
           }
           @if (v.actions.canCancelSettlement && v.line.operationId) {
             <div class="bpm-actions">
-              <button type="button" class="btn btn-danger" (click)="cancel(v)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.annuler-le-reglement' | texte }}</button>
+              <button type="button" class="btn btn-danger" (click)="cancel(v)" [disabled]="busy()">{{ 'libelle.budget.operation.annuler-le-reglement' | texte }}</button>
             </div>
           } @else if (v.line.settled) {
             <p class="bpm-help">{{ 'aide.ligne.reglementClos' | texte }}</p>
@@ -214,44 +214,44 @@ interface PendingOverrun {
           @if (v.actions.canSkipOccurrence && v.ids.recurrenceId) {
             <div class="bpm-actions">
               @if (confirm() === 'skip') {
-                <p class="bpm-feedback is-warning" role="status">{{ 'libelle.bpm.line-detail.cette-echeance-sortira-des-sommes-et-des' | texte }}</p>
-                <button type="button" class="btn btn-danger" (click)="skipOccurrence(v)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.confirmer-ecarter-cette-echeance' | texte }}</button>
-                <button type="button" class="btn btn-secondary" (click)="confirm.set(null)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.garder-lecheance' | texte }}</button>
+                <p class="bpm-feedback is-warning" role="status">{{ 'libelle.budget.operation.cette-echeance-sortira-des-sommes-et-des' | texte }}</p>
+                <button type="button" class="btn btn-danger" (click)="skipOccurrence(v)" [disabled]="busy()">{{ 'libelle.budget.operation.confirmer-ecarter-cette-echeance' | texte }}</button>
+                <button type="button" class="btn btn-secondary" (click)="confirm.set(null)" [disabled]="busy()">{{ 'libelle.budget.operation.garder-lecheance' | texte }}</button>
               } @else {
-                <button type="button" class="btn btn-secondary" (click)="confirm.set('skip')" [disabled]="busy()">{{ 'libelle.bpm.line-detail.ecarter-cette-echeance-elle-naura-pas-li' | texte }}</button>
+                <button type="button" class="btn btn-secondary" (click)="confirm.set('skip')" [disabled]="busy()">{{ 'libelle.budget.operation.ecarter-cette-echeance-elle-naura-pas-li' | texte }}</button>
               }
             </div>
           }
           @if (v.actions.canDeleteDefinition && v.definition) {
             <div class="bpm-actions">
               @if (confirm() === 'delete') {
-                <p class="bpm-feedback is-warning" role="status">{{ 'libelle.bpm.line-detail.toutes-les-echeances-de' | texte }} {{ v.definition.label }} {{ 'libelle.bpm.line-detail.sortiront-des-sommes-et-des-listes-saisi' | texte }}</p>
-                <button type="button" class="btn btn-danger" (click)="deleteDefinition(v)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.confirmer-la-suppression-de-la-definitio' | texte }}</button>
-                <button type="button" class="btn btn-secondary" (click)="confirm.set(null)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.garder-la-definition' | texte }}</button>
+                <p class="bpm-feedback is-warning" role="status">{{ 'libelle.budget.operation.toutes-les-echeances-de' | texte }} {{ v.definition.label }} {{ 'libelle.budget.operation.sortiront-des-sommes-et-des-listes-saisi' | texte }}</p>
+                <button type="button" class="btn btn-danger" (click)="deleteDefinition(v)" [disabled]="busy()">{{ 'libelle.budget.operation.confirmer-la-suppression-de-la-definitio' | texte }}</button>
+                <button type="button" class="btn btn-secondary" (click)="confirm.set(null)" [disabled]="busy()">{{ 'libelle.budget.operation.garder-la-definition' | texte }}</button>
               } @else {
-                <button type="button" class="btn btn-secondary" (click)="confirm.set('delete')" [disabled]="busy()">{{ 'libelle.bpm.line-detail.supprimer-cette-definition-saisie-par-er' | texte }}</button>
+                <button type="button" class="btn btn-secondary" (click)="confirm.set('delete')" [disabled]="busy()">{{ 'libelle.budget.operation.supprimer-cette-definition-saisie-par-er' | texte }}</button>
               }
             </div>
           }
           @if (v.actions.canCancelEntry && v.line.operationId) {
             <div class="bpm-actions">
               @if (confirmCancelEntry()) {
-                <p class="bpm-feedback is-warning" role="status">{{ 'libelle.bpm.line-detail.la-saisie-sortira-de-tous-les-calculs-do' | texte }}</p>
-                <button type="button" class="btn btn-danger" (click)="cancelEntry(v)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.confirmer-lannulation-de-la-saisie' | texte }}</button>
-                <button type="button" class="btn btn-secondary" (click)="confirmCancelEntry.set(false)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.garder-la-saisie' | texte }}</button>
+                <p class="bpm-feedback is-warning" role="status">{{ 'libelle.budget.operation.la-saisie-sortira-de-tous-les-calculs-do' | texte }}</p>
+                <button type="button" class="btn btn-danger" (click)="cancelEntry(v)" [disabled]="busy()">{{ 'libelle.budget.operation.confirmer-lannulation-de-la-saisie' | texte }}</button>
+                <button type="button" class="btn btn-secondary" (click)="confirmCancelEntry.set(false)" [disabled]="busy()">{{ 'libelle.budget.operation.garder-la-saisie' | texte }}</button>
               } @else {
-                <button type="button" class="btn btn-secondary" (click)="confirmCancelEntry.set(true)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.annuler-cette-saisie-doublon-erreur' | texte }}</button>
+                <button type="button" class="btn btn-secondary" (click)="confirmCancelEntry.set(true)" [disabled]="busy()">{{ 'libelle.budget.operation.annuler-cette-saisie-doublon-erreur' | texte }}</button>
               }
             </div>
           }
 
           <section>
-            <h3>{{ 'libelle.bpm.line-detail.historique-des-reglements' | texte }}</h3>
+            <h3>{{ 'libelle.budget.operation.historique-des-reglements' | texte }}</h3>
             @if (v.settlements.length) {
               <div class="table-scroll">
                 <table class="data-table">
                   <thead>
-                    <tr><th>{{ 'libelle.commun.echeance' | texte }}</th><th>{{ 'libelle.bpm.line-detail.regle-le' | texte }}</th><th class="num">{{ 'libelle.bpm.line-detail.prevu' | texte }}</th><th class="num">{{ 'libelle.bpm.line-detail.reel' | texte }}</th><th></th></tr>
+                    <tr><th>{{ 'libelle.commun.echeance' | texte }}</th><th>{{ 'libelle.budget.operation.regle-le' | texte }}</th><th class="num">{{ 'libelle.budget.operation.prevu' | texte }}</th><th class="num">{{ 'libelle.budget.operation.reel' | texte }}</th><th></th></tr>
                   </thead>
                   <tbody>
                     @for (r of v.settlements; track r.operationId) {
@@ -260,7 +260,7 @@ interface PendingOverrun {
                         <td>{{ date(r.realizedDate) }}</td>
                         <td class="num" [bpmAmount]="r.plannedCents" [bpmFlow]="v.line.direction">{{ c(r.plannedCents) }}</td>
                         <td class="num" [bpmAmount]="r.realizedCents" [bpmFlow]="v.line.direction">{{ c(r.realizedCents) }}</td>
-                        <td>@if (r.outsidePeriod) {<span class="chip">{{ 'libelle.bpm.line-detail.hors-periode' | texte }}</span>}</td>
+                        <td>@if (r.outsidePeriod) {<span class="chip">{{ 'libelle.budget.operation.hors-periode' | texte }}</span>}</td>
                       </tr>
                     }
                   </tbody>
@@ -272,25 +272,25 @@ interface PendingOverrun {
           </section>
           @if (v.skipped?.length) {
             <section>
-              <h3>{{ 'libelle.bpm.line-detail.echeances-ecartees' | texte }}</h3>
+              <h3>{{ 'libelle.budget.operation.echeances-ecartees' | texte }}</h3>
               <ul class="bld-skipped">
                 @for (s of v.skipped; track s.operationId) {
                   <li>
                     <span>{{ date(s.occurrenceDate) }} · {{ c(s.plannedCents) }}@if (s.reason) { · {{ s.reason }} }</span>
-                    <button type="button" class="btn btn-secondary" (click)="restoreOccurrence(v, s)" [disabled]="busy()">{{ 'libelle.bpm.line-detail.retablir' | texte }}</button>
+                    <button type="button" class="btn btn-secondary" (click)="restoreOccurrence(v, s)" [disabled]="busy()">{{ 'libelle.budget.operation.retablir' | texte }}</button>
                   </li>
                 }
               </ul>
             </section>
           }
           <details class="bld-ids">
-            <summary>{{ 'libelle.bpm.line-detail.details-techniques' | texte }}</summary>
+            <summary>{{ 'libelle.budget.operation.details-techniques' | texte }}</summary>
             <dl>
-              <div><dt>{{ 'libelle.bpm.line-detail.ligne' | texte }}</dt><dd>{{ v.ids.lineId }}</dd></div>
-              <div><dt>{{ 'libelle.bpm.line-detail.operation' | texte }}</dt><dd>{{ v.ids.operationId ?? '—' }}</dd></div>
-              <div><dt>{{ 'libelle.bpm.line-detail.definition-recurrente' | texte }}</dt><dd>{{ v.ids.recurrenceId ?? '—' }}</dd></div>
+              <div><dt>{{ 'libelle.budget.operation.ligne' | texte }}</dt><dd>{{ v.ids.lineId }}</dd></div>
+              <div><dt>{{ 'libelle.budget.operation.operation' | texte }}</dt><dd>{{ v.ids.operationId ?? '—' }}</dd></div>
+              <div><dt>{{ 'libelle.budget.operation.definition-recurrente' | texte }}</dt><dd>{{ v.ids.recurrenceId ?? '—' }}</dd></div>
               <div><dt>{{ 'libelle.commun.budget' | texte }}</dt><dd>{{ v.ids.budgetId }}</dd></div>
-              <div><dt>{{ 'libelle.bpm.line-detail.tache' | texte }}</dt><dd>{{ v.ids.taskId ?? '—' }}</dd></div>
+              <div><dt>{{ 'libelle.budget.operation.tache' | texte }}</dt><dd>{{ v.ids.taskId ?? '—' }}</dd></div>
             </dl>
           </details>
         }
@@ -352,9 +352,9 @@ export class BpmLineDetail {
     const out: string[] = [];
     if (!d || v.line.direction !== 'charge') return out;
     const p = v.project;
-    if (p && !p.funded && !p.taskFundingRequired) out.push(texteDuSite('libelle.bpm.line-detail.libelle-na-pas-encore-denveloppe-ce', { libelle: p.name }));
+    if (p && !p.funded && !p.taskFundingRequired) out.push(texteDuSite('libelle.budget.operation.libelle-na-pas-encore-denveloppe-ce', { libelle: p.name }));
     else if (p?.allocationDate && (this.accountingDate() || d) < p.allocationDate)
-      out.push(texteDuSite('libelle.bpm.line-detail.date-dimputation-anterieure-a-lattribution-de', { date: this.date(p.allocationDate) }));
+      out.push(texteDuSite('libelle.budget.operation.date-dimputation-anterieure-a-lattribution-de', { date: this.date(p.allocationDate) }));
     return [...out, ...settleDateWarnings(v.line, d)];
   }
 
@@ -363,11 +363,11 @@ export class BpmLineDetail {
   protected date = shortDate;
   protected inclusionText(v: LineDetail): string {
     switch (v.project?.inclusion) {
-      case 'included': return texteDuSite('libelle.bpm.line-detail.ce-flux-est-comptabilise-une-seule');
-      case 'before-allocation': return texteDuSite('libelle.bpm.line-detail.ce-reglement-precede-lattribution-il-reste');
-      case 'unfunded': return v.project?.taskFundingRequired ? texteDuSite('libelle.bpm.line-detail.attribuez-une-enveloppe-a-ce-projet') : 'Ce projet n’a pas d’enveloppe. Ses règlements restent dans son historique ; attribuer une enveloppe ne reprend pas les paiements antérieurs.';
-      case 'income': return v.line.settled ? texteDuSite('libelle.bpm.line-detail.ce-gain-est-pris-en-compte') : texteDuSite('libelle.bpm.line-detail.vous-pouvez-encaisser-ce-gain-meme');
-      case 'pending': return texteDuSite('libelle.bpm.line-detail.cette-depense-est-prevue-dans-le');
+      case 'included': return texteDuSite('libelle.budget.operation.ce-flux-est-comptabilise-une-seule');
+      case 'before-allocation': return texteDuSite('libelle.budget.operation.ce-reglement-precede-lattribution-il-reste');
+      case 'unfunded': return v.project?.taskFundingRequired ? texteDuSite('libelle.budget.operation.attribuez-une-enveloppe-a-ce-projet') : 'Ce projet n’a pas d’enveloppe. Ses règlements restent dans son historique ; attribuer une enveloppe ne reprend pas les paiements antérieurs.';
+      case 'income': return v.line.settled ? texteDuSite('libelle.budget.operation.ce-gain-est-pris-en-compte') : texteDuSite('libelle.budget.operation.vous-pouvez-encaisser-ce-gain-meme');
+      case 'pending': return texteDuSite('libelle.budget.operation.cette-depense-est-prevue-dans-le');
       default: return '';
     }
   }
@@ -437,21 +437,21 @@ export class BpmLineDetail {
 
   async skipOccurrence(v: LineDetail) {
     await this.correct(async () => {
-      await this.bpm.skipOccurrence(v.ids.recurrenceId!, { requestKey: this.skipKey, occurrenceDate: v.line.occurrenceDate ?? v.line.plannedDate, reason: texteDuSite('libelle.bpm.line-detail.ecartee-depuis-le-detail-de-lecheance') });
+      await this.bpm.skipOccurrence(v.ids.recurrenceId!, { requestKey: this.skipKey, occurrenceDate: v.line.occurrenceDate ?? v.line.plannedDate, reason: texteDuSite('libelle.budget.operation.ecartee-depuis-le-detail-de-lecheance') });
       this.skipKey = newRequestKey('skip');
       this.closed.emit();
     });
   }
   async deleteDefinition(v: LineDetail) {
     await this.correct(async () => {
-      await this.bpm.cancelRecurrence(v.definition!.id, v.definition!.revision, texteDuSite('libelle.bpm.line-detail.supprimee-depuis-le-detail-de-lecheance'));
+      await this.bpm.cancelRecurrence(v.definition!.id, v.definition!.revision, texteDuSite('libelle.budget.operation.supprimee-depuis-le-detail-de-lecheance'));
       this.closed.emit();
     });
   }
   async restoreOccurrence(v: LineDetail, s: NonNullable<LineDetail['skipped']>[number]) {
     await this.correct(async () => {
       await this.bpm.restoreOccurrence(v.ids.recurrenceId!, { occurrenceDate: s.occurrenceDate, expectedRevision: s.revision });
-      this.message.set(texteDuSite('libelle.bpm.line-detail.echeance-du-date-retablie-elle-est', { date: this.date(s.occurrenceDate) }));
+      this.message.set(texteDuSite('libelle.budget.operation.echeance-du-date-retablie-elle-est', { date: this.date(s.occurrenceDate) }));
     });
   }
   private async correct(action: () => Promise<void>) {
@@ -472,7 +472,7 @@ export class BpmLineDetail {
     this.busy.set(true);
     this.actionError.set(null);
     try {
-      await this.bpm.cancelOperation(v.line.operationId!, v.line.revision ?? 0, texteDuSite('libelle.bpm.line-detail.annulee-depuis-le-detail-de-lecheance'));
+      await this.bpm.cancelOperation(v.line.operationId!, v.line.revision ?? 0, texteDuSite('libelle.budget.operation.annulee-depuis-le-detail-de-lecheance'));
       this.refresh.bump();
       this.closed.emit();
     } catch (e) {
@@ -488,7 +488,7 @@ export class BpmLineDetail {
     this.actionError.set(null);
     try {
       await this.bpm.cancelRealization(v.line.operationId!, v.line.revision ?? 0);
-      this.message.set(texteDuSite('libelle.bpm.line-detail.reglement-annule-lecheance-redevient-attendue'));
+      this.message.set(texteDuSite('libelle.budget.operation.reglement-annule-lecheance-redevient-attendue'));
       this.refresh.bump();
     } catch (e) {
       this.actionError.set(toApiError(e));

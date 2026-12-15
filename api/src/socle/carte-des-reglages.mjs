@@ -136,8 +136,7 @@ export function pagesDuSite(routes, libelle = (cle) => cle) {
     }
   }
   // Pages de l'interface Mon projet de vie : une déclaration par étape, lue dans l'ordre du parcours (`numero`). Chaque page,
-  // écran secondaire ou fiche est nommé par une clé de texte ; son écran est sa copie propre (`ecran`), sinon l'écran
-  // métier partagé (`source`).
+  // écran secondaire ou fiche est nommé par une clé de texte et déclare son écran, parfois via un chargeur commun.
   const parcours = path.join(APP_DIR, MPV_CARTE.parcours);
   const etapes = fs.existsSync(parcours) ? fs.readdirSync(parcours).filter((f) => isSource(f)).map((f) => path.join(parcours, f)) : [];
   const rang = (file) => Number(read(file).match(/numero: (\d+)/)?.[1] ?? 99);
@@ -146,19 +145,21 @@ export function pagesDuSite(routes, libelle = (cle) => cle) {
       const slug = objet.match(/slug: '([^']*)'/)[1];
       const cle = objet.match(/label: '([^']+)'/)?.[1] ?? null;
       const source = objet.match(/source: '([^']+)'/)?.[1] ?? null;
-      const ecran = objet.match(/ecran: \(\) => import\('([^']+)'\)/)?.[1];
+      const chargeur = objet.match(/ecran: (\w+)[, }]/)?.[1];
+      const cible = chargeur ? read(file).split('const ' + chargeur + ' = ')[1]?.split(';')[0] : null;
+      const ecran = (cible ? 'ecran: ' + cible : objet).match(/ecran: \(\) => import\('([^']+)'\)/)?.[1];
       pages.push({
         url: MPV_CARTE.base + (slug ? '/' + slug : ''), label: cle ? libelle(cle) : slug, section: MPV_CARTE.section,
-        ecran: ecran ? resolveImport(file, ecran) : (source ? routes.get(source) ?? null : null), source,
+        ecran: ecran ? resolveImport(file, ecran) : null, source,
       });
     }
   }
-  // Pages de la section Réglages : une page par slug, son écran `reglages/<slug>.page.ts`.
+  // Pages de la section Réglages : une page par slug, son écran `reglages/pages/<slug>.page.ts`.
   const reglages = read(path.join(APP_DIR, 'platform/reglage-du-site.ts'));
   const bloc = reglages.match(/export const REGLAGES_PAGES[^=]*=\s*\[([\s\S]*?)\n\];/)?.[1] ?? '';
   for (const m of bloc.matchAll(/\{ slug: '([^']+)', label: '([^']+)'/g)) {
-    const ecran = path.join(APP_DIR, `astra/reglages/${m[1]}.page.ts`);
-    pages.push({ url: '/bpm-astra/reglages/' + m[1], label: m[2], section: 'reglages', ecran: fs.existsSync(ecran) ? ecran : null, source: null });
+    const ecran = path.join(APP_DIR, `reglages/pages/${m[1]}.page.ts`);
+    pages.push({ url: '/reglages/' + m[1], label: m[2], section: 'reglages', ecran: fs.existsSync(ecran) ? ecran : null, source: null });
   }
   for (const p of pages) if (!p.label) p.label = p.parentLabel;
   return pages;

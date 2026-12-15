@@ -6,7 +6,7 @@ const link = (label: string, path: string, period = false, fragment?: string): B
 const register = link('libelle.bpm.compass-model.retrouver-les-flux', '/tableau-de-bord/entrees', true);
 const cycle = link('libelle.bpm.compass-model.suivre-le-cycle', '/projet-de-vie/cloture', true);
 const wealth = link('libelle.bpm.compass-model.suivre-le-patrimoine', '/vision', false, 'wealth-project-flows');
-const projects = link('libelle.bpm.life-volets.ouvrir-les-projets', '/projet-de-vie/projets');
+const projects = link('libelle.quotidien.vues.ouvrir-les-projets', '/projet-de-vie/projets');
 const due = link('libelle.bpm.compass-model.regler-les-echeances', '/projet-de-vie/echeances', true);
 const funding = link('libelle.bpm.compass-model.preparer-les-enveloppes', '/projet-de-vie/financement');
 const forecast = link('libelle.bpm.compass-model.anticiper-les-prochains-cycles', '/meteo/previsions', false, 'bpm-outlook');
@@ -18,7 +18,7 @@ export const BPM_COMPANIONS: Record<string, BpmCompanion> = textesALaLecture({
   '/meteo/gestion-de-projet': companion('Observer', 'libelle.bpm.compass-model.02-projets-et-taches', 'Un projet se prépare par son enveloppe ; ses tâches portent les achats et les gains.', funding, link('libelle.bpm.compass-model.debloquer-les-taches', '/app/taches', false)),
   '/meteo/patrimoine': companion('Observer', 'libelle.bpm.compass-model.03-stock-et-avenir', 'libelle.bpm.compass-model.le-patrimoine-cumule-les-resultats-clos', wealth, forecast),
   '/meteo/previsions': companion('Anticiper', 'libelle.bpm.compass-model.echeances-connues-hypotheses-explicites', 'libelle.bpm.compass-model.les-previsions-utilisent-les-mouvements-annonces', due, link('libelle.bpm.compass-model.replanifier-au-calendrier', '/calendrier-budget')),
-  '/meteo/tendances': companion('Comprendre', 'libelle.bpm.life-volets.historique-des-cycles', 'libelle.bpm.compass-model.comparez-les-resultats-des-cycles-puis', link('libelle.bpm.compass-model.ouvrir-les-bilans', '/projet-de-vie/bilans'), link('libelle.bpm.compass-model.ajuster-le-budget-type', '/projet-de-vie/budget-type')),
+  '/meteo/tendances': companion('Comprendre', 'libelle.quotidien.vues.historique-des-cycles', 'libelle.bpm.compass-model.comparez-les-resultats-des-cycles-puis', link('libelle.bpm.compass-model.ouvrir-les-bilans', '/projet-de-vie/bilans'), link('libelle.bpm.compass-model.ajuster-le-budget-type', '/projet-de-vie/budget-type')),
   '/meteo/lecture': companion('Comprendre', 'libelle.bpm.compass-model.une-regle-pour-toutes-les-sections', 'libelle.bpm.compass-model.chaque-alerte-renvoie-aux-chiffres-et', link('Revenir à la météo', '/meteo'), forecast),
   '/tableau-de-bord': companion('Comprendre', 'libelle.bpm.compass-model.realise-et-prevu-du-cycle-consulte', 'Le réalisé comprend uniquement les flux validés ; les projets restent identifiables dans leur cycle d’imputation.', cycle, forecast),
   '/tableau-de-bord/entrees': companion('Vérifier', 'libelle.bpm.compass-model.flux-du-cycle-consulte', 'libelle.bpm.compass-model.retrouvez-chaque-origine-une-trace-dannonce', cycle, wealth),
@@ -26,7 +26,7 @@ export const BPM_COMPANIONS: Record<string, BpmCompanion> = textesALaLecture({
   '/projet-de-vie/cycle': companion('Suivre', 'libelle.bpm.compass-model.budget-du-cycle-consulte', 'libelle.bpm.compass-model.les-entrees-et-depenses-validees-determinent', due, cycle),
   '/projet-de-vie/charges-indispensables': companion('Régler', 'libelle.bpm.compass-model.depenses-prioritaires', 'libelle.bpm.compass-model.les-retards-et-les-prochaines-echeances', due, link('libelle.bpm.compass-model.ajuster-les-recurrences', '/projet-de-vie/budget-type')),
   '/projet-de-vie/charges-courantes': companion('Ajuster', 'libelle.bpm.compass-model.budget-du-quotidien', 'libelle.bpm.compass-model.le-disponible-tient-compte-des-provisions', link('libelle.bpm.compass-model.consulter-les-plafonds', '/plafonds', true), forecast),
-  '/projet-de-vie/projets-finances': companion('Suivre', 'libelle.bpm.life-management.enveloppes-par-projet', 'libelle.bpm.compass-model.les-montants-regles-depuis-lattribution-et', funding, projects),
+  '/projet-de-vie/projets-finances': companion('Suivre', 'libelle.quotidien.gestion.enveloppes-par-projet', 'libelle.bpm.compass-model.les-montants-regles-depuis-lattribution-et', funding, projects),
   '/projet-de-vie/patrimoine': companion('Construire', 'libelle.bpm.compass-model.stock-et-effet-du-cycle', 'libelle.bpm.compass-model.les-clotures-et-les-mouvements-imputes', link('libelle.bpm.compass-model.consulter-les-bilans', '/projet-de-vie/bilans', true), wealth),
   '/projet-de-vie/echeances': companion('Valider', 'libelle.bpm.compass-model.paiements-et-encaissements-attendus', 'libelle.bpm.compass-model.verifiez-le-montant-la-date-reelle', register, forecast),
   '/projet-de-vie/budget-type': companion('Préparer', 'libelle.bpm.compass-model.recurrences-aucun-paiement-automatique', 'Préparez les revenus et charges réguliers ; chaque échéance reste à valider.', due, link('libelle.bpm.compass-model.fixer-les-plafonds', '/plafonds')),

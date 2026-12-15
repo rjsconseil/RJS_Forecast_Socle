@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api } from '../../../core/api.service';
 import { BpmApi } from '../../../bpm/data/bpm-api.service';
@@ -17,7 +17,17 @@ describe('écran Mouvements (Mon projet de vie, étape Vivre le cycle)', () => {
     harness.detectChanges();
   }
   async function open(url = '/mouvements?period=2026-11', data: Record<string, string> = {}, f = apiFixtures()) {
+    const caps = f.register.caps;
+    const centers = Object.entries(caps.centers).map(([ref, c]) => ({
+      ...f.costCenters.find(item => item.ref === ref), ...c,
+      toPayCents: c.engagedCents - c.paidCents, lineCount: 1,
+    }));
     bpm = {
+      spendingCaps: vi.fn().mockResolvedValue({
+        context: f.register.context, lifeBudget: { revision: 17 }, levels: caps.levels, centers,
+      }),
+      summary: vi.fn().mockResolvedValue({ context: f.register.context }),
+      setCaps: vi.fn().mockResolvedValue({}),
       register: vi.fn().mockResolvedValue(f.register),
       costCenters: vi.fn().mockResolvedValue(f.costCenters),
       line: vi.fn().mockResolvedValue(f.line),
@@ -34,6 +44,54 @@ describe('écran Mouvements (Mon projet de vie, étape Vivre le cycle)', () => {
     await settle();
     return f;
   }
+
+  const click = async (selector: string) => {
+    dom().querySelector<HTMLElement>(selector)!.click();
+    await settle();
+  };
+
+  it('ouvre la jauge du registre sans déplier le groupe, enregistre sur le bon cycle puis relit les mouvements', async () => {
+    await open('/mouvements?period=2026-11&direction=all', { registerScope: 'life-with-projects' });
+    expect(bpm['spendingCaps']).not.toHaveBeenCalled();
+    expect(dom().querySelector('.mpv-cap-trigger[data-poste="std:salaires"]')).toBeNull();
+    const gauge = '.mpv-cap-trigger[data-poste="std:logement"]';
+    const group = dom().querySelector(gauge)!.closest('details')!;
+    const expanded = group.open;
+    await click(gauge + ' bpm-cap-gauge');
+    expect(group.open).toBe(expanded);
+    expect(bpm['spendingCaps']).toHaveBeenCalledExactlyOnceWith('2026-11');
+    const input = dom().querySelector<HTMLInputElement>('bpm-cap-dialog input[name="capAmount"]')!;
+    expect(input.value).toBe('2600');
+    input.value = '2400';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    const save = [...dom().querySelectorAll<HTMLButtonElement>('bpm-cap-dialog button')].find(b => b.textContent?.trim() === 'Enregistrer le plafond')!;
+    save.click();
+    await settle();
+    expect(bpm['setCaps']).toHaveBeenCalledExactlyOnceWith({ expectedRevision: 17, caps: { 'std:logement': 2400 }, merge: true });
+    expect(dom().querySelector('bpm-cap-dialog')).toBeNull();
+    expect(bpm['register']).toHaveBeenCalledTimes(2);
+    await click('.mpv-cap-trigger[data-poste="std:alimentation"]');
+    expect(dom().querySelector('bpm-cap-dialog')!.textContent).toContain('Alimentation');
+  });
+
+  it('ouvre les volets depuis les liens, garde période et filtres et ne charge que le volet actif', async () => {
+    await open('/mouvements?period=2026-11&volet=plafonds&q=loyer&direction=all');
+    expect(dom().querySelector('mpv-plafonds .caps-gauge')).not.toBeNull();
+    expect(bpm['register']).not.toHaveBeenCalled();
+    expect(bpm['costCenters']).not.toHaveBeenCalled();
+    await click('[data-volet="postes"]');
+    expect(dom().querySelector('#mpv-center-settings')).not.toBeNull();
+    expect(dom().querySelector('mpv-plafonds')).toBeNull();
+    expect(bpm['costCenters']).toHaveBeenCalledTimes(1);
+    const detail = dom().querySelector<HTMLAnchorElement>('.bc-table th a')!;
+    const url = TestBed.inject(Router).parseUrl(detail.getAttribute('href')!);
+    expect(url.queryParams).toMatchObject({ period: '2026-11', volet: 'poste', poste: 'std:salaires', origine: 'postes', q: 'loyer' });
+    await click('[data-volet="registre"]');
+    expect(bpm['register']).toHaveBeenCalledWith(expect.objectContaining({ period: '2026-11', q: 'loyer' }));
+    expect(dom().querySelector('mpv-postes')).toBeNull();
+    expect(dom().querySelector('[aria-current="page"][data-volet="registre"]')).not.toBeNull();
+  });
 
   it('lit le registre de la période demandée et range les lignes par poste, avec leurs montants', async () => {
     const f = await open();

@@ -71,7 +71,7 @@ describe('Mon projet de vie › Budget récurrent', () => {
     await harness.navigateByUrl('/mon-projet-de-vie/budget');
     await settle();
     const hrefs = [...dom().querySelectorAll('rjs-page-banner a')].map((a) => a.getAttribute('href'));
-    expect(hrefs).toContain('/mon-projet-de-vie/plafonds');
+    expect(hrefs).toContain('/mon-projet-de-vie/mouvements?volet=plafonds');
     expect(hrefs).toContain('/mon-projet-de-vie/mouvements');
   });
 

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { TEXTES_DE_TOUT_LE_SITE as TEXTES_D_ORIGINE, texteDuSite } from '../core/textes';
 import { APPLICATIONS } from '../platform/applications';
 import { auditApplication, checkApplication } from '../platform/install-application';
-import { BPM_SCREEN_ROUTES, BPM_SCREEN_WORKSPACES } from '../bpm/bpm.screens';
 import {
   MPV_BASE, MPV_ECRANS, MPV_ETAPES, MPV_ETAPES_DU_CYCLE, MPV_FICHES, MPV_ORDRE, MPV_PAGES,
   mpvAide, mpvEtapeOf, mpvLibelle, mpvMenuSlug, mpvNomDEtape, mpvOngletsDe, mpvPagePath, mpvUrl,
@@ -32,21 +31,21 @@ describe('Mon projet de vie · le parcours', () => {
     }
   });
 
-  it('chaque adresse a sa route, servie par le cadre du parcours, avec son écran propre ou l’écran métier partagé', () => {
+  it('chaque adresse a sa route, servie par le cadre du parcours, avec son écran propre', () => {
     for (const d of toutes) {
       const route = routes.find(r => '/' + r.path === mpvUrl(d.slug));
       expect(route, d.slug).toBeTruthy();
       expect(route!.data!['mpvSlug']).toBe(d.slug);
       expect(typeof route!.data!['mpvScreen'], d.slug).toBe('function');
-      // Sans écran propre, l'écran métier partagé : une route de BPM ou une de ses vues (pages secondaires).
-      if (d.source && !d.ecran) expect(BPM_SCREEN_ROUTES.some(r => r.path === d.source) || BPM_SCREEN_WORKSPACES.some(v => v.path === d.source), d.source).toBe(true);
+      expect(route!.data!['mpvScreen']).toBe(d.ecran);
     }
     expect(MPV_ORDRE.length).toBe(toutes.length);
   });
 
-  it('les onglets sont les pages de l’étape ; une fiche ne s’ouvre que depuis une fiche', () => {
-    expect(mpvOngletsDe('plafonds').onglets.map(o => o.slug)).toEqual(['budget', 'plafonds', 'plafonds/postes']);
-    expect(mpvOngletsDe('plafonds/:poste').onglets.map(o => o.slug)).toContain('plafonds/:poste');
+  it('les onglets suivent la page principale sans exposer une fiche hors contexte', () => {
+    expect(mpvOngletsDe('mouvements').onglets.map(o => o.slug)).toEqual(['', 'budget', 'mouvements']);
+    expect(mpvOngletsDe('calendrier').onglets.map(o => o.slug)).toEqual(['calendrier', 'taches']);
+    expect(mpvOngletsDe('projets').onglets.map(o => o.slug)).toEqual(['projets', 'reglements']);
     expect(mpvOngletsDe('projets').onglets.every(o => !o.slug.includes(':'))).toBe(true);
     expect(mpvOngletsDe('projets').onglets.find(o => o.current)?.slug).toBe('projets');
     expect(mpvEtapeOf('projets/:id/budget').cle).toBe('projets');
@@ -56,11 +55,11 @@ describe('Mon projet de vie · le parcours', () => {
   it('précédent et suivant lisent tout le parcours de bout en bout, puis reviennent à Mon quotidien', () => {
     expect(mpvOngletsDe('').suivant).toBe('budget');
     expect(mpvOngletsDe('budget').precedent).toBe('');
-    expect(mpvOngletsDe('plafonds/postes').suivant).toBe('mouvements');
-    expect(mpvOngletsDe('mouvements').precedent).toBe('plafonds/postes');
-    const derniere = MPV_ORDRE.filter(s => !s.includes(':') && mpvEtapeOf(s).cle === 'patrimoine').at(-1)!;
-    expect(mpvOngletsDe(derniere).suivant).toBe('');
-    expect(mpvOngletsDe('').precedent).toBe(derniere);
+    const ordre = MPV_ORDRE.filter(s => !s.includes(':'));
+    for (const [i, slug] of ordre.entries()) {
+      expect(mpvOngletsDe(slug).suivant).toEqual(ordre[(i + 1) % ordre.length]);
+      expect(mpvOngletsDe(slug).precedent).toEqual(ordre.at(i - 1));
+    }
     // Les pages qui lisent la situation à date n'ont pas de choix de période.
     expect(mpvOngletsDe('patrimoine').periode).toBe(false);
     expect(mpvOngletsDe('mouvements').periode).toBe(true);
@@ -84,18 +83,21 @@ describe('Mon projet de vie · la déclaration', () => {
   it('est une interface sœur de BPM-Astra : bâtie sur BPM, même présentation, inscrite après elle', () => {
     expect(APPLICATIONS.map(a => a.id)).toEqual(['bpm-astra', 'mon-projet-de-vie']);
     expect(MPV_APPLICATION.builtOn).toBe('bpm');
-    expect(MPV_APPLICATION.presentation).toBe('astra');
+    expect(MPV_APPLICATION.presentation).toBe('forecast');
     expect(texteDuSite(MPV_APPLICATION.marque!.cle)).toBe('Mon projet de vie');
     expect(MPV_APPLICATION.zone.home).toBe(MPV_BASE);
   });
 
-  it('rassemble toutes ses pages dans la section Mon quotidien, groupées par étape', () => {
-    expect(MPV_APPLICATION.zone.sections).toHaveLength(1);
-    const [section] = MPV_APPLICATION.zone.sections;
-    expect(section.label).toBe('Mon quotidien');
-    expect(section.pages.map(p => p.link)).toEqual(MPV_PAGES.map(p => mpvUrl(p.slug)));
-    expect(section.pages[0].step).toBeUndefined();
-    expect(section.pages.find(p => p.link === mpvUrl('cloture'))?.step).toBe('4. ' + texteDuSite('libelle.mpv.cloturer'));
+  it('expose trois rubriques et cinq sous-pages permanentes, indépendantes des étapes du cycle', () => {
+    const sections = MPV_APPLICATION.zone.sections;
+    expect(sections.map(s => s.label)).toEqual(['Quotidien', 'Mes projets', 'Cycles']);
+    expect(sections.map(s => s.pages.map(p => p.link.slice(MPV_BASE.length)))).toEqual([
+      ['', '/budget', '/mouvements', '/patrimoine', '/objectif', '/calendrier', '/taches'], ['/projets'], ['/cloture', '/bilans'],
+    ]);
+    const pages = sections.flatMap(s => s.pages);
+    expect(pages.filter(p => p.menuParent).map(p => p.menuParent)).toEqual(['', '', 'patrimoine', 'calendrier', 'cloture'].map(mpvUrl));
+    expect(new Set(MPV_ETAPES.flatMap(e => e.pages))).toEqual(new Set(MPV_PAGES));
+    expect(MPV_APPLICATION.routes.filter(r => r.path?.includes('plafonds')).every(r => !!r.redirectTo)).toBe(true);
   });
 
   it('respecte le contrat des applications et les règles de navigation', () => {
@@ -104,9 +106,9 @@ describe('Mon projet de vie · la déclaration', () => {
   });
 
   it('chaque page dit où continuer : la page suivante du parcours', () => {
-    const route = routes.find(r => r.path === 'mon-projet-de-vie/plafonds')!;
+    const route = routes.find(r => r.path === 'mon-projet-de-vie/budget')!;
     const guidance = (route.providers as { provide: unknown; useValue: { nextPath: string; lead: string } }[]).find(p => p.useValue && 'nextPath' in p.useValue)!.useValue;
-    expect(guidance.nextPath).toBe(mpvUrl('plafonds/postes'));
-    expect(guidance.lead).toBe(texteDuSite('libelle.mpv.preparer.plafonds.aide'));
+    expect(guidance.nextPath).toBe(mpvUrl('mouvements'));
+    expect(guidance.lead).toBe(texteDuSite('libelle.mpv.preparer.budget.aide'));
   });
 });

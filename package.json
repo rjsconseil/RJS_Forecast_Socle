@@ -23,6 +23,7 @@
     "e2e:navigation": "node e2e/navigation-system.e2e.mjs",
     "build": "npm --prefix web run build",
     "e2e:astra": "node e2e/astra.e2e.mjs",
+    "e2e:mpv": "node scripts/e2e-ci.mjs --mpv",
     "e2e:ci": "node scripts/e2e-ci.mjs",
     "e2e:app": "node scripts/e2e-app.mjs",
     "styles:audit": "node scripts/styles-audit.mjs",

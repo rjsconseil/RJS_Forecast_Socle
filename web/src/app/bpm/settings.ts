@@ -188,12 +188,12 @@ export class BpmSettings implements OnInit {
 
   protected result = computed<PageResult | null>(() => {
     const error = this.activeError();
-    if (error) return { message: error.message + texteDuSite('libelle.bpm.settings.votre-saisie-est-conservee'), tone: 'danger' };
+    if (error) return { message: error.message + texteDuSite('libelle.budget.parametres.votre-saisie-est-conservee'), tone: 'danger' };
     if (this.saving()) return { message: texteDuSite('libelle.site.workspace-parts.enregistrement-en-cours'), tone: 'info' };
     if (this.activeCycleDirty() || this.activePatDirty() || this.activeCenterLabel()) return null;
     const saved = [
-      this.showCycle() && this.cycleSaved() ? texteDuSite('libelle.bpm.settings.cycle-enregistre-2') : '',
-      this.showPatrimoine() && this.patSaved() ? texteDuSite('libelle.bpm.settings.patrimoine-enregistre-2') : '',
+      this.showCycle() && this.cycleSaved() ? texteDuSite('libelle.budget.parametres.cycle-enregistre-2') : '',
+      this.showPatrimoine() && this.patSaved() ? texteDuSite('libelle.budget.parametres.patrimoine-enregistre-2') : '',
     ].filter(Boolean);
     return saved.length ? { message: saved.join(' '), tone: 'success' } : null;
   });
@@ -205,37 +205,37 @@ export class BpmSettings implements OnInit {
       Number(this.activeCycleDirty()) + Number(this.activePatDirty()) + Number(!!this.activeCenterLabel());
     if (error)
       return {
-        title: texteDuSite('libelle.bpm.settings.un-reglage-demande-votre-attention'),
-        detail: error.message + texteDuSite('libelle.bpm.settings.votre-saisie-est-conservee'),
+        title: texteDuSite('libelle.budget.parametres.un-reglage-demande-votre-attention'),
+        detail: error.message + texteDuSite('libelle.budget.parametres.votre-saisie-est-conservee'),
         tone: 'warning',
       };
     if (count)
       return {
         title: `${count} réglage(s) à enregistrer`,
-        detail: texteDuSite('libelle.bpm.settings.les-commandes-ci-dessus-enregistrent-chaque'),
+        detail: texteDuSite('libelle.budget.parametres.les-commandes-ci-dessus-enregistrent-chaque'),
         tone: 'warning',
       };
     if (this.workspace()?.key === 'settings-centers') return {
-      title: texteDuSite('libelle.bpm.settings.nombre-accord-nombre-poste-postes-accord', { nombre: this.personalCenters().length }),
-      detail: texteDuSite('libelle.bpm.settings.ajoutez-un-poste-de-charge-ou'), tone: 'info',
+      title: texteDuSite('libelle.budget.parametres.nombre-accord-nombre-poste-postes-accord', { nombre: this.personalCenters().length }),
+      detail: texteDuSite('libelle.budget.parametres.ajoutez-un-poste-de-charge-ou'), tone: 'info',
     };
     if (this.showCycle() && d.cycle?.state !== 'active')
       return {
-        title: texteDuSite('libelle.bpm.settings.configurez-votre-cycle-budgetaire'),
-        detail: texteDuSite('libelle.bpm.settings.choisissez-le-jour-dancrage-et-la'),
+        title: texteDuSite('libelle.budget.parametres.configurez-votre-cycle-budgetaire'),
+        detail: texteDuSite('libelle.budget.parametres.choisissez-le-jour-dancrage-et-la'),
         tone: 'info',
       };
     if (this.showPatrimoine() && d.patrimoine.openingStock === null)
       return {
-        title: texteDuSite('libelle.bpm.settings.le-stock-douverture-reste-a-renseigner'),
-        detail: texteDuSite('libelle.bpm.settings.indiquez-votre-point-de-depart-pour'),
+        title: texteDuSite('libelle.budget.parametres.le-stock-douverture-reste-a-renseigner'),
+        detail: texteDuSite('libelle.budget.parametres.indiquez-votre-point-de-depart-pour'),
         tone: 'info',
       };
     return {
-      title: texteDuSite('libelle.bpm.settings.reglages-enregistres'),
-      detail: this.workspace()?.key === 'settings-wealth' ? texteDuSite('libelle.bpm.settings.le-stock-douverture-et-lobjectif-servent') : this.closures().length
-        ? texteDuSite('libelle.bpm.settings.nombre-accord-nombre-periode-periodes-accord', { nombre: this.closures().length })
-        : texteDuSite('libelle.bpm.settings.vous-pouvez-ajuster-le-cycle-le'),
+      title: texteDuSite('libelle.budget.parametres.reglages-enregistres'),
+      detail: this.workspace()?.key === 'settings-wealth' ? texteDuSite('libelle.budget.parametres.le-stock-douverture-et-lobjectif-servent') : this.closures().length
+        ? texteDuSite('libelle.budget.parametres.nombre-accord-nombre-periode-periodes-accord', { nombre: this.closures().length })
+        : texteDuSite('libelle.budget.parametres.vous-pouvez-ajuster-le-cycle-le'),
       tone: 'success',
     };
   });
@@ -309,9 +309,9 @@ export class BpmSettings implements OnInit {
   }
 
   protected cycleMessage(e: ApiError) {
-    if (e.body.code === 'FORBIDDEN_BY_RULE') return texteDuSite('libelle.bpm.settings.modification-refusee-message', { message: e.message });
+    if (e.body.code === 'FORBIDDEN_BY_RULE') return texteDuSite('libelle.budget.parametres.modification-refusee-message', { message: e.message });
     if (e.isConflict)
-      return texteDuSite('libelle.bpm.settings.le-cycle-a-ete-modifie-entre');
+      return texteDuSite('libelle.budget.parametres.le-cycle-a-ete-modifie-entre');
     return e.message;
   }
 
@@ -337,7 +337,7 @@ export class BpmSettings implements OnInit {
     const raw = this.cAnchor().trim();
     const anchorDay = Number(raw);
     if (!raw || !Number.isInteger(anchorDay) || anchorDay < 1 || anchorDay > 28)
-      return this.invalid('cycle', texteDuSite('libelle.bpm.settings.le-jour-ancrage-est-un-entier'), 'anchorDay');
+      return this.invalid('cycle', texteDuSite('libelle.budget.parametres.le-jour-ancrage-est-un-entier'), 'anchorDay');
     this.cycleSaving.set(true);
     this.cycleError.set(null);
     try {
@@ -379,11 +379,11 @@ export class BpmSettings implements OnInit {
     if (stock === 'invalid')
       return this.invalid(
         'pat',
-        texteDuSite('libelle.bpm.settings.stock-ouverture-un-montant-en-euros'),
+        texteDuSite('libelle.budget.parametres.stock-ouverture-un-montant-en-euros'),
         'openingStock',
       );
     if (objective === 'invalid' || (objective !== null && objective < 0))
-      return this.invalid('pat', texteDuSite('libelle.bpm.settings.objectif-un-montant-positif-en-euros'), 'objective');
+      return this.invalid('pat', texteDuSite('libelle.budget.parametres.objectif-un-montant-positif-en-euros'), 'objective');
     this.patSaving.set(true);
     this.patError.set(null);
     try {
@@ -430,7 +430,7 @@ export class BpmSettings implements OnInit {
   async addCenter() {
     if (this.saving()) return;
     const label = this.ccLabel().trim();
-    if (!label) return this.invalid('cc', texteDuSite('libelle.bpm.settings.indiquez-le-nom-du-centre'), 'label');
+    if (!label) return this.invalid('cc', texteDuSite('libelle.budget.parametres.indiquez-le-nom-du-centre'), 'label');
     this.ccSaving.set(true);
     this.ccError.set(null);
     try {

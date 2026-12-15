@@ -3,8 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { applyListes, listeDApplication } from './listes';
 import { ReglagesApplicationsService } from './reglages-applications';
-import { famillesDesApplications, genreDuReglage } from '../astra/reglage-du-site/parametres-du-site';
-import { pageDuReglage } from '../astra/reglages/historique.page';
+import { famillesDesApplications, genreDuReglage } from '../reglages/editeurs/parametres-du-site';
+import { pageDuReglage } from '../reglages/pages/historique.page';
 
 describe('Réglages des applications autonomes', () => {
   it('une liste d’application sert ses valeurs d’origine, puis les libellés et l’ordre réglés', () => {

@@ -25,43 +25,22 @@ export interface MpvPage {
   label: string;
   /** Clé de la phrase d'aide, sous le titre de la page. */
   aide: string;
-  /**
-   * Écran métier PARTAGÉ de BPM (adresse de `bpm/bpm.screens.ts`) : il donne le nom de la vue et ses données de route,
-   * et s'affiche tant que la page n'a pas d'écran propre (`ecran`).
-   */
+  /** Adresse métier pour adapter les liens et les métadonnées du contrat commun. */
   source?: string;
-  /** Écran propre à Mon projet de vie (copie réorganisée) : il remplace l'écran partagé. */
-  ecran?: MpvEcranCharge;
+  /** Chaque route possède son propre écran chargé à la demande. */
+  ecran: MpvEcranCharge;
   /** Données de route propres à la page (lues par l'écran). */
   donnees?: Readonly<Record<string, unknown>>;
 }
 
 /** Un écran secondaire, ouvert depuis une page du menu : il en suit les onglets. */
-export interface MpvEcranSecondaire {
-  slug: string;
-  /** La page du menu dont il dépend. */
+export interface MpvEcranSecondaire extends MpvPage {
   parent: string;
-  /** Clé du libellé. */
-  label: string;
-  /** Clé de la phrase d'aide. */
-  aide: string;
   source: string;
-  ecran?: MpvEcranCharge;
-  donnees?: Readonly<Record<string, unknown>>;
 }
 
-/** Une fiche (« :id », « :poste ») ou un détail : même étape que sa liste. */
-export interface MpvFiche {
-  slug: string;
-  parent: string;
-  /** Clé du libellé. */
-  label: string;
-  /** Clé de la phrase d'aide. */
-  aide: string;
-  source: string;
-  ecran?: MpvEcranCharge;
-  donnees?: Readonly<Record<string, unknown>>;
-}
+/** Une fiche ou un détail suit la page qui l'ouvre. */
+export type MpvFiche = MpvEcranSecondaire;
 
 export interface MpvEtape {
   cle: MpvEtapeCle;

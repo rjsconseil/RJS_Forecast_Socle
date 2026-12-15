@@ -1,12 +1,12 @@
 <div class="astra-page astra-dashboard mpv-quotidien">
   <bpm-state [loading]="life.loading() && !life.data()" [error]="life.error()" (retry)="life.reload()" />
   @if (life.data(); as d) {
-    <rjs-page-toolbar [label]="'libelle.astra.astra-overview.outils-du-cycle' | texte" [focus]="focus()">
+    <rjs-page-toolbar [label]="'libelle.quotidien.apercu.outils-du-cycle' | texte" [focus]="focus()">
       @if (prochaine(); as next) {
         <a toolbarPrimary class="btn btn-primary" [routerLink]="next.lien" [queryParams]="ctx.carry()">{{ 'libelle.mpv.quotidien.y-aller' | texte: { etape: next.nom } }}</a>
       }
       <div toolbarActions>
-        <a class="btn btn-secondary" [routerLink]="url('mouvements')" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-overview.regler-les-echeances' | texte }}</a>
+        <a class="btn btn-secondary" [routerLink]="url('mouvements')" [queryParams]="ctx.carry()">{{ 'libelle.quotidien.apercu.regler-les-echeances' | texte }}</a>
       </div>
     </rjs-page-toolbar>
 
@@ -36,7 +36,7 @@
               <span>{{ d.cycle.reading === 'closed' ? ('libelle.mpv.quotidien.cycle-cloture' | texte) : days.left ? ('libelle.mpv.quotidien.jours-restants' | texte: { nombre: days.left }) : ('libelle.mpv.quotidien.cycle-termine' | texte) }}</span>
             </div>
           } @else {
-            <a [routerLink]="url('cloture/reglages')">{{ 'libelle.astra.astra-overview.configurer-mon-cycle' | texte }} <span data-astra-icon="continuer" aria-hidden="true"></span></a>
+            <a [routerLink]="url('cloture/reglages')">{{ 'libelle.quotidien.apercu.configurer-mon-cycle' | texte }} <span data-astra-icon="continuer" aria-hidden="true"></span></a>
           }
         </div>
       </section>
@@ -88,11 +88,11 @@
       <!-- 4. Les règlements à traiter -->
       <section class="astra-card astra-dues" aria-labelledby="mpv-due-title">
         <div class="astra-card-head">
-          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="echeance" aria-hidden="true"></span><h2 id="mpv-due-title">{{ 'libelle.astra.astra-overview.reglements-a-traiter' | texte }}</h2></div>
-          <a class="astra-text-link" [routerLink]="url('mouvements')" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-overview.toutes-les-echeances' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
+          <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="echeance" aria-hidden="true"></span><h2 id="mpv-due-title">{{ 'libelle.quotidien.apercu.reglements-a-traiter' | texte }}</h2></div>
+          <a class="astra-text-link" [routerLink]="url('mouvements')" [queryParams]="ctx.carry()">{{ 'libelle.quotidien.apercu.toutes-les-echeances' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
         </div>
         @if (dueView().lateOnly || (d.dueSoon.lateCount > 0 && d.dueSoon.lateCount < d.dueSoon.lines.length)) {
-          <div class="astra-due-filters" role="group" [attr.aria-label]="'libelle.astra.astra-overview.filtrer-les-reglements' | texte">
+          <div class="astra-due-filters" role="group" [attr.aria-label]="'libelle.quotidien.apercu.filtrer-les-reglements' | texte">
             <button type="button" [attr.aria-pressed]="!dueView().lateOnly" (click)="showLateOnly(false)">{{ 'libelle.mpv.quotidien.filtre-tous' | texte: { nombre: d.dueSoon.lines.length } }}</button>
             <button type="button" [attr.aria-pressed]="dueView().lateOnly" (click)="showLateOnly(true)">{{ 'libelle.mpv.quotidien.filtre-en-retard' | texte: { nombre: d.dueSoon.lateCount } }}</button>
           </div>

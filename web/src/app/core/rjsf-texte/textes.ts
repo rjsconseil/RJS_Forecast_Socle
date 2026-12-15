@@ -2,7 +2,7 @@ import { Injectable, Pipe, PipeTransform, inject } from '@angular/core';
 import { HttpClient, type HttpInterceptorFn } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 // Clé → texte d'origine, tiré de api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json par « npm run textes:site » (sans les familles).
-import catalogue from './textes-du-site.site.json';
+import catalogue from './textes-initiaux.site.json';
 import dictionnaire from '../../../../../api/src/socle/rjsf-texte/contenus/standard/dictionnaire-du-socle.json';
 import { composer, REGLAGES_DU_MOTEUR_ORIGINE, type FormatDeValeur, type OutilsDuMoteur, type ReglagesDuMoteur, type Termes, type TermeDuDictionnaire } from '../../../../../api/src/socle/rjsf-texte/moteur.mjs';
 import { cents, euros, formatNumber, heure, percentText, shortDate } from '../format';
@@ -17,7 +17,7 @@ import { NOMS_D_ORIGINE } from '../noms-des-chiffres';
  * (api/src/socle/rjsf-texte/moteur.mjs) : valeurs `{nom}`, termes standard du dictionnaire `{terme:TS_Poste|le}`, accords
  * `{accord:nombre|singulier|pluriel}`.
  */
-export const TEXTES_D_ORIGINE: Readonly<Record<string, string>> = Object.freeze({ ...(catalogue.textes as Record<string, string>) });
+export let TEXTES_D_ORIGINE: Readonly<Record<string, string>> = Object.freeze({ ...(catalogue.textes as Record<string, string>) });
 
 /** Anciennes clés des termes (ancienne → nouvelle), après un renommage de clé générique (version majeure). */
 export const CLES_RENOMMEES: Readonly<Record<string, string>> = Object.freeze({ ...((dictionnaire as { clesRenommees?: Record<string, string> }).clesRenommees ?? {}) });
@@ -70,12 +70,12 @@ export interface ContenuDuFork { textes: Record<string, string>; mots: Record<st
 
 type ForksDuSite = Record<string, ContenuDuFork>;
 /** Les forks d'origine, tels que le dépôt les déclare (contenus/<interface>/). */
-export const FORKS_D_ORIGINE: Readonly<ForksDuSite> = Object.freeze({ ...((catalogue as { interfaces?: ForksDuSite }).interfaces ?? {}) });
+export let FORKS_D_ORIGINE: Readonly<ForksDuSite> = Object.freeze({ ...((catalogue as { interfaces?: ForksDuSite }).interfaces ?? {}) });
 
 let forks: ForksDuSite = { ...FORKS_D_ORIGINE };
 
 /** Tous les textes d'origine du site : le standard, puis les textes propres de chaque interface spécifique. */
-export const TEXTES_DE_TOUT_LE_SITE: Readonly<Record<string, string>> = Object.freeze(
+export let TEXTES_DE_TOUT_LE_SITE: Readonly<Record<string, string>> = Object.freeze(
   Object.assign({}, ...Object.values(FORKS_D_ORIGINE).map((f) => f.textes), TEXTES_D_ORIGINE) as Record<string, string>,
 );
 /** L'interface ouverte : son fork s'applique d'abord, puis le standard (null : interface standard). */
@@ -144,12 +144,31 @@ export function appliquerTextes(textes: Record<string, string> | null | undefine
   for (const [cle, texte] of Object.entries(textes ?? {})) if (cle in TEXTES_D_ORIGINE && typeof texte === 'string' && texte.trim()) enVigueur[cle] = texte;
 }
 
+// Les pages ordinaires disposent déjà du contenu complet en vigueur dans la réponse du serveur.
+// Le paquet des originaux n'est demandé qu'en secours ou pour examiner les sources dans Réglages.
+let originaux: Promise<void> | undefined;
+export function chargerOriginaux(): Promise<void> {
+  return originaux ??= import('./textes-du-site.site.json').then(({ default: site }) => {
+    TEXTES_D_ORIGINE = Object.freeze(site.textes);
+    FORKS_D_ORIGINE = Object.freeze(site.interfaces as ForksDuSite);
+    TEXTES_DE_TOUT_LE_SITE = Object.freeze(Object.assign({}, ...Object.values(FORKS_D_ORIGINE).map(f => f.textes), TEXTES_D_ORIGINE));
+    enVigueur = { ...TEXTES_D_ORIGINE, ...enVigueur };
+    for (const [id, fork] of Object.entries(FORKS_D_ORIGINE)) {
+      forks[id] = { textes: { ...fork.textes, ...forks[id]?.textes }, mots: { ...fork.mots, ...forks[id]?.mots } };
+    }
+    cacheDesTermes.clear();
+  });
+}
+
+export function texteBrut(cle: string): string {
+  const fork = interfaceActive ? forks[interfaceActive] : undefined;
+  return fork?.textes[cle] ?? enVigueur[cle] ?? forkProprietaire(cle)?.textes[cle] ?? cle;
+}
+
 /** Un texte de l'interface en vigueur, composé (valeurs, termes du dictionnaire, accords). Une clé inconnue s'affiche telle quelle. */
 export function texteDuSite(cle: string, valeurs: Record<string, string | number | null | undefined> = {}): string {
   // Le fork de l'interface ouverte, puis le standard ; un texte propre à une interface s'écrit avec le fork qui le possède.
-  const fork = interfaceActive ? forks[interfaceActive] : undefined;
-  const brut = fork?.textes[cle] ?? enVigueur[cle] ?? forkProprietaire(cle)?.textes[cle] ?? cle;
-  return composer(brut, valeurs, termesDe(interfaceActive), reglages, OUTILS);
+  return composer(texteBrut(cle), valeurs, termesDe(interfaceActive), reglages, OUTILS);
 }
 
 /** Compose un texte libre avec le dictionnaire et les réglages en vigueur (essai de la page de réglage). */
@@ -170,11 +189,16 @@ export class TextesDuSiteService {
   async load(): Promise<void> {
     try {
       const r = await firstValueFrom(this.http.get<{ textes: Record<string, string>; termes?: Termes; reglages?: ReglagesDuMoteur; interfaces?: ForksDuSite }>('/api/reglages/textes'));
-      appliquerTextes(r.textes);
+      if (Object.keys(r.textes).length < catalogue.nombre || !r.interfaces) {
+        await chargerOriginaux();
+        appliquerTextes(r.textes);
+      } else {
+        enVigueur = { ...TEXTES_D_ORIGINE, ...r.textes };
+      }
       appliquerDictionnaire(r.termes, r.reglages);
       appliquerForks(r.interfaces);
     } catch {
-      /* textes d'origine */
+      await chargerOriginaux();
     }
   }
 }

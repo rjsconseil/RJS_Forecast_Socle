@@ -8,7 +8,7 @@
       [attr.data-density]="prefs.density()"
       [attr.data-module]="workspaceIdentity().module"
       [attr.data-application]="location().zone?.numbered ? location().zone!.id : null"
-      [attr.data-presentation]="application()?.presentation ?? null"
+      [attr.data-presentation]="presentationForecast() ? 'forecast' : null"
       [attr.data-space]="workspaceIdentity().space"
       [attr.data-section-tone]="sectionTone()"
       [attr.data-overview]="isOverview() ? 'true' : null"
@@ -16,21 +16,21 @@
     >
       <aside navigationSurface="primary" class="sidebar" [attr.aria-label]="'libelle.site.app.navigation-de-rjs-forecast' | texte">
         <div class="sidebar-mobile-head">
-          @if (isAstra() && marque(); as m) {
+          @if (presentationForecast() && marque(); as m) {
             <a class="astra-mobile-brand" [routerLink]="m.lien"><span class="astra-mark" aria-hidden="true"></span>{{ m.cle | texte }}</a>
           } @else {
             <a class="mobile-brand" routerLink="/modules" [attr.aria-label]="'libelle.site.app.accueil-rjs-forecast' | texte">{{ 'libelle.site.app.r' | texte }}<span>.</span> <small>{{ 'libelle.site.app.forecast' | texte }}</small></a>
           }
-          @if (!isAstra() && location().zone; as zone) {
+          @if (!presentationForecast() && location().zone; as zone) {
             <span class="mobile-zone" [attr.data-tone]="zone.tone"
               ><span class="zone-mark" aria-hidden="true">{{ zone.acronym }}</span>{{ location().section?.label ?? zone.label }}</span
             >
           }
           <button class="mobile-nav-toggle" type="button" popovertarget="workspace-navigation" aria-controls="workspace-navigation" [attr.aria-expanded]="navigation.opened()">
-            @if (isAstra()) { <span data-astra-icon="menu" aria-hidden="true"></span> } @else { <span aria-hidden="true">☰</span> } {{ 'libelle.site.app.menu' | texte }}
+            @if (presentationForecast()) { <span data-astra-icon="menu" aria-hidden="true"></span> } @else { <span aria-hidden="true">☰</span> } {{ 'libelle.site.app.menu' | texte }}
           </button>
         </div>
-        @if (isAstra() && marque(); as m) {
+        @if (presentationForecast() && marque(); as m) {
           <a class="brand astra-brand" [routerLink]="m.lien" [attr.aria-label]="m.aide | texte">
             <span class="astra-mark" aria-hidden="true"></span><span>{{ m.cle | texte }}<small>{{ 'libelle.site.app.rjs-forecast' | texte }}</small></span>
           </a>
@@ -62,14 +62,15 @@
           @if (location().zone; as zone) {
             @if (interfaceNavigation(); as menu) {
               <!-- Le menu de l'interface ouverte, servi par le Navigation system (navigationOf). -->
-              <nav class="astra-nav" [attr.aria-label]="'libelle.site.app.navigation-bpm-astra' | texte">
+              @let nomMenu = application()?.libelleNavigation;
+              <nav class="astra-nav" [attr.aria-label]="nomMenu ? (nomMenu | texte) : menu.label">
                 @for (section of menu.sections; track section.id) {
                   <div class="astra-nav-group" [attr.data-tone]="section.tone">
                     <span class="astra-nav-label">{{ section.label | navigationLabel:("section:" + menu.module + ":" + section.id) }}</span>
                     @for (page of section.pages; track page.link; let i = $index) {
-                      <!-- Une section menée en parcours (Mon projet de vie) : le nom de chaque étape avant ses pages. -->
+                      <!-- Les éventuelles étapes sont propres à chaque interface. -->
                       @if (page.step && page.step !== section.pages[i - 1]?.step) { <span class="astra-nav-label astra-nav-categorie">{{ page.step }}</span> }
-                      <a [routerLink]="page.link" [queryParams]="astraReading()" data-navigation-level="page"
+                      <a [routerLink]="page.link" [class.nav-enfant]="!!page.menuParent" [queryParams]="astraReading()" data-navigation-level="page"
                          [attr.aria-current]="location().page?.link === page.link ? (path() === page.link ? 'page' : 'true') : null">
                         <span [attr.data-astra-icon]="page.link.split('/').at(-1)" aria-hidden="true"></span>
                         {{ page.label | navigationLabel:page.link }}
@@ -89,7 +90,7 @@
                   </div>
                 }
               </nav>
-            } @else {
+            } @else if (zone.id !== 'reglages') {
             <div class="zone-identity" [attr.data-tone]="zone.tone">
               <a data-navigation-level="section" class="zone-identity-head" [routerLink]="zoneHome(zone)" [attr.title]="zone.mission"
                 ><span class="zone-mark" aria-hidden="true">{{ zone.acronym }}</span
@@ -191,7 +192,7 @@
           <!-- Réglages : la section technique du site entier (calculs, formats, listes, paramètres), isolée sous « Tous les modules ». -->
           @if (!reglagesVisibles().length) {
             <!-- Compte sans droit sur les réglages : la section ne lui est pas proposée. -->
-          } @else if (isAstra()) {
+          } @else if (presentationForecast() && zoneReglagesEtendue()) {
             <nav class="astra-nav astra-nav-reglages" [attr.aria-label]="'libelle.site.app.reglages-du-site' | texte">
               <div class="astra-nav-group" data-tone="astra-reglages">
                 <span class="astra-nav-label">{{ reglagesLabel }}</span>
@@ -283,7 +284,7 @@
         <header class="topbar">
           <button type="button" class="topbar-tool topbar-menu-toggle" (click)="prefs.toggleFocus()" [attr.aria-pressed]="prefs.focus()"
             [attr.aria-label]="prefs.focus() ? 'Afficher le menu' : 'Masquer le menu'" [title]="prefs.focus() ? 'Afficher le menu (M)' : 'Masquer le menu (M)'"
-            >@if (isAstra()) { <span data-astra-icon="panneau" aria-hidden="true"></span> } @else { <span aria-hidden="true">{{ prefs.focus() ? '▤' : '◧' }}</span> }</button
+            >@if (presentationForecast()) { <span data-astra-icon="panneau" aria-hidden="true"></span> } @else { <span aria-hidden="true">{{ prefs.focus() ? '▤' : '◧' }}</span> }</button
           >
           <nav navigationSurface="tertiary" class="topbar-context" [attr.aria-label]="'libelle.site.app.fil-dariane' | texte">
             <span class="topbar-square" aria-hidden="true"></span>
@@ -299,19 +300,19 @@
           </nav>
           <div class="topbar-actions">
             <button type="button" class="topbar-search" (click)="openPalette()" [attr.aria-label]="'libelle.site.app.rechercher-une-page-ou-une-action' | texte" [title]="'libelle.site.app.rechercher-aller-a-k' | texte">
-              @if (isAstra()) { <span data-astra-icon="recherche" aria-hidden="true"></span> } @else { <span aria-hidden="true">⌕</span> }<span class="topbar-search-text">{{ 'libelle.commun.rechercher' | texte }}</span><kbd>⌘K</kbd>
+              @if (presentationForecast()) { <span data-astra-icon="recherche" aria-hidden="true"></span> } @else { <span aria-hidden="true">⌕</span> }<span class="topbar-search-text">{{ 'libelle.commun.rechercher' | texte }}</span><kbd>⌘K</kbd>
             </button>
             @if (location().zone) {
               <button type="button" class="topbar-tool topbar-pin" (click)="togglePin()" [attr.aria-pressed]="isPinned()"
                 [attr.aria-label]="isPinned() ? 'Retirer l’épingle de cette page' : 'Épingler cette page dans le menu'" [title]="isPinned() ? 'Retirer l’épingle (E)' : 'Épingler cette page (E)'"
-                >@if (isAstra()) { <span data-astra-icon="epingle" aria-hidden="true"></span> } @else { <span aria-hidden="true">{{ isPinned() ? '★' : '☆' }}</span> }</button
+                >@if (presentationForecast()) { <span data-astra-icon="epingle" aria-hidden="true"></span> } @else { <span aria-hidden="true">{{ isPinned() ? '★' : '☆' }}</span> }</button
               >
             }
             @if (reglagesDeCettePage(); as page) {
               <!-- Administration : ouvre la Vue d'ensemble de Réglages sur la page affichée et les réglages qui la pilotent. -->
               <a class="topbar-tool topbar-reglages" [routerLink]="reglagesLink('ensemble')" [queryParams]="{ page }"
                 [attr.aria-label]="'libelle.site.app.reglages-de-cette-page' | texte" [title]="'libelle.site.app.reglages-de-cette-page' | texte"
-                >@if (isAstra()) { <span data-astra-icon="parametres" aria-hidden="true"></span> } @else { <span aria-hidden="true">⚙</span> }</a
+                >@if (presentationForecast()) { <span data-astra-icon="parametres" aria-hidden="true"></span> } @else { <span aria-hidden="true">⚙</span> }</a
               >
             }
             <time class="topbar-date" [attr.datetime]="todayIso">{{ todayLabel }}</time>
@@ -334,7 +335,7 @@
           @if (ready()) {
             @if (onLoginPage()) {
               <router-outlet />
-            } @else if (isAstra() && !ctx.connected()) {
+            } @else if (application()?.profilePicker && !ctx.connected()) {
               @if (profilePicker(); as picker) { <ng-container *ngComponentOutlet="picker" /> }
             } @else if (users().length === 0 && needsUser()) {
               <div class="page plan-page">
@@ -348,7 +349,7 @@
               <!-- Le parcours (Retour / Mon parcours / Suivant) structure toutes les zones du plan, pas seulement BPM. -->
               @if (showJourney()) { <rjs-journey /> }
               <router-outlet />
-              @if (isAstra() && ctx.connected()) { <rjs-journey /> }
+              @if (application()?.presentation && ctx.connected()) { <rjs-journey /> }
               @if (reperesDeLaPage(); as page) { <rjs-reperes-des-textes [page]="page" /> }
             }
           } @else if (!error()) {

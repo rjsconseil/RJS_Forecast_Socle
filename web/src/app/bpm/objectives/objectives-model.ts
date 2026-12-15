@@ -11,8 +11,8 @@ export function objectivesView(view: string | null, fragment: string | null): Ob
 }
 
 const LABELS: Record<CoverageStatus, string> = textesALaLecture({
-  funded: 'libelle.bpm.objectives.couvert-dans-le-scenario', partial: 'libelle.bpm.objectives-model.partiellement-couvert', unfunded: 'À financer',
-  outOfHorizon: 'libelle.bpm.objectives.hors-horizon', unknown: 'À calculer',
+  funded: 'libelle.patrimoine.objectifs.couvert-dans-le-scenario', partial: 'libelle.bpm.objectives-model.partiellement-couvert', unfunded: 'À financer',
+  outOfHorizon: 'libelle.patrimoine.objectifs.hors-horizon', unknown: 'À calculer',
 });
 /** Le scénario est une estimation, jamais la preuve d'un financement ou d'une réalisation. */
 export function objectiveRows(goals: LifeGoal[], projection: BpmProjection | null, today: string) {
