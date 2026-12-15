@@ -83,9 +83,12 @@ export class AstraGoalPage {
     return {
       savings, wealth,
       horizon: dans(horizon, b.borneHorizon) ? Math.round(horizon) : num(s.horizon) ?? b.defautHorizon,
-      rate: dans(rate, b.borneRendement) ? rate : num(s.rate),
+      rate: d.rate.trim() === '' ? null : dans(rate, b.borneRendement) ? rate : num(s.rate),
       inflation: dans(inflation, b.borneInflation) ? inflation : num(s.inflation) ?? b.defautInflation,
-      invalid: savings.invalid || wealth.invalid || (d.horizon.trim() !== '' && horizon === null) || (d.rate.trim() !== '' && rate === null),
+      invalid: savings.invalid || wealth.invalid
+        || (d.horizon !== s.horizon && (!dans(horizon, b.borneHorizon) || !Number.isInteger(horizon)))
+        || (d.rate !== s.rate && d.rate.trim() !== '' && !dans(rate, b.borneRendement))
+        || (d.inflation !== s.inflation && !dans(inflation, b.borneInflation)),
     };
   });
 
@@ -191,15 +194,13 @@ export class AstraGoalPage {
     this.busy.set(true);
     this.error.set('');
     try {
-      if (d.savings !== s.savings || d.horizon !== s.horizon || d.rate !== s.rate || d.inflation !== s.inflation) {
-        await this.api.updateVision({
-          expectedRevision: p.principal.revision, savingsTarget: v.savings.value,
-          horizonYears: v.horizon, annualReturnPct: v.rate, inflationPct: v.inflation,
-        });
-      }
-      if (d.wealth !== s.wealth) {
-        await this.api.updatePatrimoine({ expectedRevision: p.principal.patrimoine.revision, objective: v.wealth.value });
-      }
+      await this.api.saveCap(p.principal, {
+        ...(d.savings !== s.savings && { savingsTarget: v.savings.value }),
+        ...(d.wealth !== s.wealth && { objective: v.wealth.value }),
+        ...(d.horizon !== s.horizon && { horizonYears: v.horizon }),
+        ...(d.rate !== s.rate && { annualReturnPct: v.rate }),
+        ...(d.inflation !== s.inflation && { inflationPct: v.inflation }),
+      });
       this.message.set('Votre cap est enregistré : chaque cycle se mesure désormais à cet objectif.');
       this.refresh.bump();
     } catch (e) {

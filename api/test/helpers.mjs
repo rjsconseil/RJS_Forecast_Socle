@@ -102,9 +102,8 @@ export const firstTaskOf = (socle, budgetId) => {
  */
 export async function sansPointDeDepart(socle, ctx) {
   await socle.om.command('essaiAncienCompte', ctx, {}, (tx) => {
-    const p = Object.values(tx.draft.patrimoines).find((x) => x.userId === tx.userId);
-    Object.assign(p, { openingStockCents: null, openingDate: null });
-    tx.updated.push({ kind: 'patrimoine', id: p.id });
+    const [p] = socle.om.by(tx.draft, 'patrimoine', 'userId', tx.userId);
+    socle.om.update(tx, p, { openingStockCents: null, openingDate: null });
     return {};
   });
 }

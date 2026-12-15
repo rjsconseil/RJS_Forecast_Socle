@@ -114,7 +114,11 @@ export function createRegisterReads(socle, h, kit) {
   }
 
   function register(ctx, q = {}) {
-    const b = base(ctx, { periodKey: q.period });
+    return registerOf(base(ctx, { periodKey: q.period }), q);
+  }
+
+  /** Même registre pour la page et le bilan, à partir d'une vue et d'une période déjà fixées. */
+  function registerOf(b, q = {}) {
     const win = windowOf(b, q);
     const dateBasis = oneOf('dateBasis', q.dateBasis, ['planned', 'realized'], 'planned');
     const scope = q.budgetId ? 'budget' : oneOf('scope', q.scope, ['principal', 'consolidated', WITH_PROJECTS], 'principal');
@@ -300,5 +304,5 @@ export function createRegisterReads(socle, h, kit) {
     };
   }
 
-  return { projectFlows, financialOutlook, register, lineDetail };
+  return { projectFlows, financialOutlook, register, registerOf, lineDetail };
 }

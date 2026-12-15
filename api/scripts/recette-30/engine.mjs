@@ -149,9 +149,8 @@ export class Case {
     this.userId = u.userId;
     if (s.openingStock === null) {
       await this.socle.om.command('recetteAncienCompte', this.ctx, {}, (tx) => {
-        const p = Object.values(tx.draft.patrimoines).find((x) => x.userId === tx.userId);
-        Object.assign(p, { openingStockCents: null, openingDate: null });
-        tx.updated.push({ kind: 'patrimoine', id: p.id });
+        const [p] = this.socle.om.by(tx.draft, 'patrimoine', 'userId', tx.userId);
+        this.socle.om.update(tx, p, { openingStockCents: null, openingDate: null });
         return {};
       });
     }

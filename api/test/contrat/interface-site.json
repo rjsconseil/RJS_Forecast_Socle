@@ -1615,6 +1615,7 @@
         "requestTaskBudget: (budgetId: string, taskId: string, input: { requestKey: string; amount: number; note?: string; }) => Promise<{ request: TaskBudgetRequest; }>",
         "restoreOccurrence: (recurrenceId: string, body: { occurrenceDate: string; expectedRevision: number; }) => Promise<{ operation: Operation; }>",
         "resumeProject: (budgetId: string, expectedRevision: number) => Promise<{ detail: BpmProjectDetail; }>",
+        "saveCap: (principal: SetupProfile[\"principal\"], changes: { savingsTarget?: number | null; objective?: number | null; horizonYears?: number; annualReturnPct?: number | null; inflationPct?: number; }) => Promise<void>",
         "setCaps: (body: { expectedRevision: number; caps: Record<string, number | null>; merge?: boolean; }) => Promise<unknown>",
         "setTaskCost: (budgetId: string, body: { expectedRevision: number; mode?: \"time-left\" | \"time-spent\"; hourlyRate?: number | null; essential?: boolean; }) => Promise<BpmProjectDetail>",
         "setTaskReturn: (budgetId: string, taskId: string, body: { label?: string; amount: number | null; cadence?: ReturnCadence; expectedRevision: number; }) => Promise<BpmProjectDetail>",

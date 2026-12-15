@@ -16,6 +16,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, rename, unlink } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { basename, dirname, join } from 'node:path';
+import { journalEntry } from '../journal.mjs';
 import { DomainError } from '../../errors.mjs';
 import { acquireLock, releaseLock } from './lock.mjs';
 import { JsonFilesEngine } from './json-files.mjs';
@@ -132,8 +133,8 @@ function readPartition(db, key) {
     for (const r of rows) objects[r.id] = JSON.parse(r.data);
     collections[collection] = objects;
   }
-  const journal = db.prepare('SELECT data FROM (SELECT seq, data FROM SY_journal WHERE user_id IS ? AND seq > ? ORDER BY seq DESC LIMIT ?) ORDER BY seq')
-    .all(user, rev?.journal_from ?? 0, JOURNAL_WINDOW).map((r) => JSON.parse(r.data));
+  const journal = db.prepare('SELECT seq, data FROM (SELECT seq, data FROM SY_journal WHERE user_id IS ? AND seq > ? ORDER BY seq DESC LIMIT ?) ORDER BY seq')
+    .all(user, rev?.journal_from ?? 0, JOURNAL_WINDOW).map((r) => journalEntry(JSON.parse(r.data), r.seq));
   const scalars = {};
   if (key === SYSTEM_PARTITION) {
     for (const r of db.prepare('SELECT key, value FROM SY_store').all()) {
@@ -189,7 +190,10 @@ function commit(db, changes, catalog) {
       // Journal vidé (remise à zéro) : la vue de la partition repart de maintenant ; l'historique reste en base.
       if (change.journalReset) prepared('UPDATE SY_partitions SET journal_from = (SELECT COALESCE(MAX(seq), 0) FROM SY_journal) WHERE user_id = ?').run(change.key);
       const insert = prepared('INSERT INTO SY_journal (at, command, user_id, outcome, data) VALUES (?, ?, ?, ?, ?)');
-      for (const entry of change.journal ?? []) insert.run(entry?.at ?? null, entry?.command ?? null, user, entry?.outcome ?? null, JSON.stringify(entry));
+      for (const entry of change.journal ?? []) {
+        const { lastInsertRowid } = insert.run(entry?.at ?? null, entry?.command ?? null, user, entry?.outcome ?? null, JSON.stringify(entry));
+        journalEntry(entry, lastInsertRowid);
+      }
     }
     db.exec('COMMIT');
   } catch (err) {

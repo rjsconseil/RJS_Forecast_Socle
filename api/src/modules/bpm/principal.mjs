@@ -12,7 +12,7 @@ import { preparationOf, cycleState, metricContext, closingContract } from './cyc
 
 /** Commandes et lectures de l'ensemble principal ; `kit` : la portée de BPM et ses services assemblés (index.mjs). */
 export function principalCommands(socle, kit) {
-  const { om, parameters, requireComposition, lifeProjects, closureView, figuresFor, evaluateFigure, closingOf, reads, bilans, recordClosure, closing, applyVision } = kit;
+  const { om, parameters, requireComposition, lifeProjects, closureView, figuresFor, evaluateFigure, closingOf, reads, recordClosure, closing, applyVision } = kit;
   return {
     async updateVision(ctx, input = {}) {
       await om.command('updateVision', ctx, input, (tx) => {
@@ -285,16 +285,7 @@ export function principalCommands(socle, kit) {
      * `expectedResultCents` (montant affiché à la confirmation) protège d'une donnée périmée.
      */
     async closePeriod(ctx, input = {}) {
-      // Le bilan du cycle est établi avant l'écriture, avec les données qui produisent le résultat versé ;
-      // une clôture refusée (période non terminée, aperçu périmé…) est signalée par la commande elle-même.
-      let bilan = null;
-      try {
-        const contract = closingContract(socle.stateOf(ctx), om.requireUser(socle.stateOf(ctx), ctx), socle, input.periodKey);
-        bilan = { ...bilans.forClosure(ctx, contract.period, contract.preview.resultCents), recordedAt: today() };
-      } catch (err) {
-        if (!err.code) throw err;
-      }
-      const r = await om.command('closePeriod', ctx, input, (tx) => recordClosure(tx, input, bilan), { creation: true });
+      const r = await om.command('closePeriod', ctx, input, (tx) => recordClosure(tx, input), { creation: true });
       return { replayed: r.replayed, closure: closureView(socle.stateOf(ctx).closures[r.closureId], socle.stateOf(ctx)) };
     },
 

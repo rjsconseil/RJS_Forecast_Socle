@@ -14,8 +14,10 @@ export const PORTEES = ['global', 'profil'];
 export const idDeProfil = (userId, key) => `${userId}~${key}`;
 
 export class Parameters {
+  #socle;
+
   constructor(socle) {
-    this.socle = socle;
+    this.#socle = socle;
     this.defs = new Map();
   }
 
@@ -186,7 +188,7 @@ export class Parameters {
     }
     if (def.min !== undefined && value < def.min) fail('VALIDATION', `Valeur minimale : ${def.min}.`, { key });
     if (def.max !== undefined && value > def.max) fail('VALIDATION', `Valeur maximale : ${def.max}.`, { key });
-    def.validate?.(value, state, this.socle);
+    def.validate?.(value, state, this.#socle);
   }
 
   /** Écrit une valeur administrée (dans une transaction Object Management). */

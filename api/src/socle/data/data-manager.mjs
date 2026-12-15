@@ -13,6 +13,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { rm, unlink, writeFile } from 'node:fs/promises';
 import { DomainError, fail } from '../errors.mjs';
+import { compareJournalEntries } from './journal.mjs';
 import { buildCatalog, SYSTEM_COLLECTIONS } from './schemas.mjs';
 import { JsonFilesEngine } from './engines/json-files.mjs';
 import { readSqliteState, sqlitePathOf, SqliteEngine } from './engines/sqlite.mjs';
@@ -121,16 +122,12 @@ export const touchedIn = (draft, key) => !TOUCHED.has(draft) || TOUCHED.get(draf
 /** La vue publiée d'où part un brouillon (contrôle de sortie d'Object Management). */
 export const baseOf = (draft) => BASES.get(draft) ?? null;
 
-/**
- * Ce qui a bougé dans une collection de brouillon, sans la parcourir : ids apparus, ids disparus.
- * `null` si ce n'est pas une façade de brouillon (collection remplacée en bloc, objet ordinaire).
- */
-export function draftDelta(collection) {
-  const log = collection && LOGS.get(collection);
-  if (!log) return null;
-  const added = [];
-  for (const id of log.local.keys()) if (!own(log.base, id)) added.push(id);
-  return { added, removed: [...log.deleted] };
+/** Changements effectifs de cette tentative, indépendants du découpage en partitions et du moteur physique. */
+function* changedObjects(changes) {
+  for (const { upserts, deletes } of changes) {
+    for (const [collection, id, object] of upserts) yield { collection, id, object };
+    for (const [collection, id] of deletes) yield { collection, id, object: undefined };
+  }
 }
 
 /**
@@ -386,7 +383,7 @@ export class DataManager {
     const stamp = [sys, ...parts].map((p) => `${p.key}:${p.revision}`).join('|');
     if (this.full?.stamp === stamp) return this.full.view;
     const journal = [sys, ...parts].flatMap((p) => p.journal);
-    journal.sort((a, b) => String(a?.at ?? '').localeCompare(String(b?.at ?? '')));
+    journal.sort(compareJournalEntries);
     const view = this.#compose(sys, parts, Object.freeze(journal.slice(-JOURNAL_WINDOW)));
     this.full = { stamp, view };
     return view;
@@ -468,6 +465,8 @@ export class DataManager {
 
   /**
    * Transaction : `fn(draft)` modifie une copie de la vue et renvoie `{ value }` ou `{ unchanged: true, value }`.
+   * Le résultat peut fournir `audit(objects)` : il contrôle les seuls objets réellement modifiés avant l'écriture,
+   * sur le même delta que le stockage. Un échec annule la tentative entière.
    * - `partition: <userId>` : la partition de ce user (écritures permises : la sienne, la partition système et des
    *   partitions nouvelles, pour la création d'un user) ; en série avec les autres écritures de ce user seulement.
    * - `partition: null` : la partition système seule (commandes sans user).
@@ -490,6 +489,7 @@ export class DataManager {
         settle(draft, base);
         if (beforeCommit) beforeCommit(draft);
         const changes = this.#changes(base, draft, all);
+        result?.audit?.(changedObjects(changes));
         if (!changes.length) return result?.value;
         if (!all) await this.#guardForeign(changes, key);
         try {

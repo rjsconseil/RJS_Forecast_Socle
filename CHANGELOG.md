@@ -3,6 +3,17 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Intégrité des commandes et isolation des modules — 15 décembre 2026
+
+- Le registre valide les déclarations avant publication. Les diagnostics suivent les dépendances de chaque module.
+- Object Management vérifie les écritures réellement destinées au stockage et protège les champs techniques.
+- Les deux chemins de clôture recalculent le bilan à chaque tentative. Un calcul en échec laisse le cycle ouvert.
+- Le journal général départage les commandes à la même milliseconde par la séquence SQL sous SQLite et PostgreSQL.
+- L’API de vision accepte une cible patrimoniale facultative. Le service partagé `BpmApi.saveCap` enregistre les changements en une commande.
+- Les tests vérifient les dépendances entre couches, les conflits d’écriture et la relecture après redémarrage. Les essais PostgreSQL utilisent un schéma temporaire dédié.
+
+Voir la [passation technique](docs/socle/integrite-des-commandes.md).
+
 ## Grand noyau (socle) : les messages des écrans BPM passent par le contenu commun — 11 décembre 2026
 
 - Les messages écrits en dur dans le code TypeScript de `web/src/app/bpm/` (notices, titres d'état, compteurs, libellés des tables) passent par une clé du contenu standard : `texteDuSite('libelle.bpm.<fichier>.…')`, famille « Textes des écrans : budget, projets et clôture » (~900 textes). Préalable à la copie de BPM dans Mon projet de vie : la copie arrivera sans aucun texte en dur.

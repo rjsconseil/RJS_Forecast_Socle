@@ -5,6 +5,10 @@
 export const CATEGORIES = { 0: 'technique', 1: 'noyau', 2: 'middleware', 3: 'application' };
 export const SYSTEM_COLLECTIONS = ['creationRequests', 'parameters', 'settingsSnapshots', 'settingsJournal', 'settingsRights', 'profileParameters'];
 export const SYSTEM_LISTS = ['journal', 'migrations'];
+// Noms de la vue logique réservés à la gestion du socle, même sans table métier.
+export const SYSTEM_KEYS = Object.freeze([...SYSTEM_COLLECTIONS, ...SYSTEM_LISTS, 'schemaVersion', 'revision', 'updatedAt']);
+// Identité, version et provenance de chaque objet. Seul Object Management les renseigne.
+export const MANAGED_FIELDS = Object.freeze(['id', 'kind', 'userId', 'revision', 'createdAt', 'updatedAt', 'provenance', 'lastChange']);
 export const SOCLE_SPACE = 'socle';
 
 export function buildCatalog(registry) {

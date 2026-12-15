@@ -203,6 +203,19 @@ export class BpmApi {
   updateVision(body: Record<string, unknown> & { expectedRevision: number }) {
     return this.put<{ revision: number; vision: Vision }>('/api/bpm/vision', body);
   }
+  /** Un clic sur le cap = une seule commande. Les valeurs absentes restent inchangées, null retire la cible. */
+  async saveCap(principal: SetupProfile['principal'], changes: {
+    savingsTarget?: number | null; objective?: number | null; horizonYears?: number;
+    annualReturnPct?: number | null; inflationPct?: number;
+  }): Promise<void> {
+    const { objective, ...vision } = changes;
+    const wealthTarget = objective === undefined ? undefined : { expectedRevision: principal.patrimoine.revision, objective };
+    if (Object.keys(vision).length) {
+      await this.updateVision({ expectedRevision: principal.revision, ...vision, ...(wealthTarget && { wealthTarget }) });
+    } else if (wealthTarget) {
+      await this.updatePatrimoine(wealthTarget);
+    }
+  }
   createGoal(body: { requestKey: string; label: string; type: string; date: string; targetToday: number }) {
     return this.post<{ replayed: boolean; goal: LifeGoal }>('/api/bpm/goals', body);
   }

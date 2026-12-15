@@ -2,7 +2,7 @@
 // Budget « Projet de vie » et à la même racine noyau. Son stock évolue par capitalisations : le
 // résultat signé d'une période close y est transféré une seule fois. Le stock peut être négatif.
 // Ses interfaces sont des interfaces de test.
-import { createObjectives } from './objectives.mjs';
+import { createObjectives, objectiveCents } from './objectives.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { garderFige } from '../../socle/champs-figes.mjs';
 import { check } from '../../socle/object-management/inspect.mjs';
@@ -169,7 +169,7 @@ export default {
           principalBudgetId,
           openingStockCents: money('openingStock', openingStock, { nullable: true, signed: true }),
           openingDate: date('openingDate', openingDate),
-          objectiveCents: money('objective', objective, { nullable: true }),
+          objectiveCents: objectiveCents(objective),
         });
       },
 
@@ -187,14 +187,14 @@ export default {
 
       patchPatrimoine(tx, id, input = {}) {
         const p = om.owned(tx.draft, 'patrimoine', id, tx.userId);
-          const patch = {};
-          if ('openingStock' in input) patch.openingStockCents = money('openingStock', input.openingStock, { nullable: true, signed: true });
-          if ('openingDate' in input) patch.openingDate = date('openingDate', input.openingDate);
-          // Le point de départ est une fondation : posé une fois, seul l'administrateur le corrige (Réglages › Champs saisis).
-          if ('openingStockCents' in patch) garderFige(p, 'openingStockCents', patch.openingStockCents, 'openingStock');
-          if ('openingDate' in patch) garderFige(p, 'openingDate', patch.openingDate, 'openingDate');
-          if ('objective' in input) patch.objectiveCents = money('objective', input.objective, { nullable: true });
-          om.update(tx, p, patch);
+        const patch = {};
+        if ('openingStock' in input) patch.openingStockCents = money('openingStock', input.openingStock, { nullable: true, signed: true });
+        if ('openingDate' in input) patch.openingDate = date('openingDate', input.openingDate);
+        // Le point de départ est une fondation : posé une fois, seul l'administrateur le corrige (Réglages › Champs saisis).
+        if ('openingStockCents' in patch) garderFige(p, 'openingStockCents', patch.openingStockCents, 'openingStock');
+        if ('openingDate' in patch) garderFige(p, 'openingDate', patch.openingDate, 'openingDate');
+        if ('objective' in input) patch.objectiveCents = objectiveCents(input.objective);
+        om.update(tx, p, patch);
         return p;
       },
 

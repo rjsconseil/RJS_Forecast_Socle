@@ -7,12 +7,13 @@
 import { isDeepStrictEqual } from 'node:util';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { declareApplicationCollection, sectionByKey, SYSTEM_SECTION } from './sections.mjs';
-import { SYSTEM_COLLECTIONS, SYSTEM_LISTS } from './data/schemas.mjs';
+import { MANAGED_FIELDS, SYSTEM_KEYS } from './data/schemas.mjs';
 import { declarerListeDApplication } from './listes-systeme.mjs';
 import { declarerCalculDApplication } from './calc/calculs-serveur.mjs';
 import { parseFormula, referencesOf } from './calc/formula.mjs';
 
-const RESERVED = new Set([...SYSTEM_LISTS, ...SYSTEM_COLLECTIONS, 'schemaVersion', 'calculs', 'reglages']);
+const RESERVED = new Set([...SYSTEM_KEYS, 'calculs', 'reglages']);
+const RESERVED_FIELDS = new Set([...MANAGED_FIELDS, 'application', 'requestKey', 'expectedRevision']);
 /** Types des paramètres qu'une application déclare, et leur type de paramètre du socle. */
 export const TYPES_DE_PARAMETRE = Object.freeze({ nombre: 'number', entier: 'integer', texte: 'text', booleen: 'boolean', choix: 'text' });
 const CLE = /^[a-z][A-Za-z0-9]*$/;
@@ -52,6 +53,9 @@ export function normalizeApplication(decl) {
     if (RESERVED.has(name)) bad(app, `le nom de collection ${name} est réservé par le socle.`);
     if (typeof c.nature !== 'string' || !/^[a-z][A-Za-z0-9]*$/.test(c.nature)) bad(app, `nature invalide pour ${name}.`);
     if (typeof c.prefixe !== 'string' || !/^aa[a-z0-9]{2,10}$/.test(c.prefixe)) bad(app, `préfixe d'identifiant invalide pour ${name} (aa + 2 à 10 lettres ou chiffres).`);
+    for (const field of [...Object.keys(c.champs ?? {}), ...Object.keys(c.liens ?? {})]) {
+      if (RESERVED_FIELDS.has(field)) bad(app, `champ réservé par le socle : ${name}.${field}.`);
+    }
     const champs = {};
     for (const [f, def] of Object.entries(c.champs ?? {})) {
       if (!FIELD_TYPES.includes(def?.type)) bad(app, `type inconnu pour ${name}.${f} : ${def?.type}.`);
@@ -60,6 +64,7 @@ export function normalizeApplication(decl) {
     }
     const liens = {};
     for (const [f, l] of Object.entries(c.liens ?? {})) {
+      if (Object.hasOwn(champs, f)) bad(app, `${name}.${f} est déclaré à la fois comme champ et lien.`);
       if (typeof l?.nature !== 'string') bad(app, `lien ${name}.${f} sans nature.`);
       liens[f] = { nature: l.nature, obligatoire: Boolean(l.obligatoire) };
     }

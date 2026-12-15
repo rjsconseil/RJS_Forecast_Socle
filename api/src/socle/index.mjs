@@ -7,7 +7,7 @@ import { ObjectManager } from './object-management/object-manager.mjs';
 import { Inspector } from './object-management/inspect.mjs';
 import { Parameters } from './parameters.mjs';
 import { MetricEngine } from './calc/metrics.mjs';
-import { moduleScope } from './scope.mjs';
+import { installScopes } from './scope.mjs';
 import { PRINCIPLES } from './principles.mjs';
 import { syncCatalogues } from './applications.mjs';
 
@@ -48,11 +48,10 @@ export async function createSocle({ dataFile, modules, faultInjection = false, d
 
   socle.principles = PRINCIPLES;
   // P1 · Sens unique : chaque module travaille dans sa portée, jamais avec le socle entier.
-  socle.scopeOf = (id) => registry.scopes.get(id);
-  for (const m of registry.modules.values()) registry.scopes.set(m.id, moduleScope(socle, m));
-  for (const m of registry.modules.values()) socle.modules[m.id] = inPartition(socle.store, m.setup?.(registry.scopes.get(m.id)) ?? {});
+  socle.scopeOf = installScopes(socle);
+  for (const m of registry.modules.values()) socle.modules[m.id] = inPartition(socle.store, m.setup?.(socle.scopeOf(m.id)) ?? {});
   /** Les routes d'un module, construites dans sa portée. */
-  socle.routesOf = (m) => m.routes?.(registry.scopes.get(m.id)) ?? [];
+  socle.routesOf = (m) => m.routes?.(socle.scopeOf(m.id)) ?? [];
   try {
     await migrate(socle);
     await syncCatalogues(socle);

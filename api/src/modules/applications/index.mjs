@@ -47,11 +47,15 @@ function fieldsOf(col, input = {}, { partial = false } = {}) {
 }
 
 export function createApplicationsModule(declarations = readApplicationData()) {
-  const apps = new Map(declarations.map(normalizeApplication).map((a) => [a.application, a]));
+  const apps = new Map();
   const kinds = {};
   const reads = new Set(['user']);
-  for (const a of apps.values()) {
+  for (const declaration of declarations) {
+    if (apps.has(declaration?.application)) throw new Error(`Application autonome déjà déclarée : ${declaration.application}.`);
+    const a = normalizeApplication(declaration);
+    apps.set(a.application, a);
     for (const c of Object.values(a.collections)) {
+      if (Object.hasOwn(kinds, c.nature)) throw new Error(`Nature déjà déclarée : ${c.nature} (${a.application}).`);
       const references = Object.fromEntries(Object.entries(c.liens).map(([f, l]) => [f, { kind: l.nature, required: l.obligatoire }]));
       kinds[c.nature] = { collection: c.name, prefix: c.prefixe, label: c.libelle, section: a.section, references };
       for (const l of Object.values(c.liens)) reads.add(l.nature);

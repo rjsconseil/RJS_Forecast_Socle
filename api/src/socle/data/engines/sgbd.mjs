@@ -8,6 +8,7 @@
 //   PERSISTENCE_CONFLICT, la couche de gestion relit et rejoue ; rien n'est jamais écrasé ;
 // - une partition se lit en un seul aller-retour (UNION ALL de ses tables).
 // Connexion : `SOCLE_PG_URL` (ex. postgres://user@host:5432/base) ; pilote `pg`, chargé seulement si ce moteur est choisi.
+import { journalEntry } from '../journal.mjs';
 import { DomainError } from '../../errors.mjs';
 import { JOURNAL_WINDOW, q, relocationsOf, SECTIONS, SYSTEM_PARTITION, sectionPrefixOfTable, tableOf } from './tables.mjs';
 import {
@@ -209,7 +210,7 @@ export class SgbdEngine {
       const union = [...tables].map(([c, t]) =>
         `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(schemas.get(t))} FROM ${q(t)} t WHERE ${where}`).join(' UNION ALL ');
       objects = union ? await client.query(`SELECT c, id, fields, null_fields FROM (${union}) x ORDER BY c, ord`, params) : { rows: [] };
-      journal = await client.query(`SELECT fields, null_fields FROM (
+      journal = await client.query(`SELECT seq, fields, null_fields FROM (
         SELECT t.seq, ${payloadProjection(schemas.get('SY_journal'))} FROM "SY_journal" t WHERE ${where}
         AND seq > (SELECT COALESCE((SELECT journal_from FROM "SY_partitions" WHERE user_id = ${user === null ? "''" : '$1'}), 0))
         ORDER BY seq DESC LIMIT ${JOURNAL_WINDOW}) j ORDER BY seq`, params);
@@ -227,7 +228,7 @@ export class SgbdEngine {
     const sc = {};
     for (const r of scalars.rows) if (!r.key.startsWith('@') && !PARTITION_SCALARS.has(r.key)) sc[r.key] = JSON.parse(r.value);
     const p = rev.rows[0];
-    return { key, revision: p ? Number(p.revision) : null, updatedAt: p?.updated_at ?? null, scalars: sc, collections, journal: journal.rows.map((r) => decodePayload(r, schemas.get('SY_journal'))) };
+    return { key, revision: p ? Number(p.revision) : null, updatedAt: p?.updated_at ?? null, scalars: sc, collections, journal: journal.rows.map((r) => journalEntry(decodePayload(r, schemas.get('SY_journal')), r.seq)) };
   }
 
   async #withPayload(table, fn) {
@@ -372,11 +373,14 @@ export class SgbdEngine {
         const journal = change.journal ?? [];
         if (journal.length) {
           const fields = payloadWrite(schemas.get('SY_journal'), journal);
-          await client.query(`INSERT INTO "SY_journal" (at, command, user_id, outcome, ${fields.names.join(', ')})
+          const inserted = await client.query(`INSERT INTO "SY_journal" (at, command, user_id, outcome, ${fields.names.join(', ')})
             SELECT v.at, v.command, $1, v.outcome, ${fields.select.join(', ')}
             FROM unnest($2::text[], $3::text[], $4::text[], ARRAY(SELECT jsonb_array_elements($5::jsonb))) WITH ORDINALITY AS v(at, command, outcome, payload, n)
-            CROSS JOIN LATERAL ${fields.record} ORDER BY v.n`,
+            CROSS JOIN LATERAL ${fields.record} ORDER BY v.n RETURNING seq`,
           [user, journal.map((e) => e?.at ?? null), journal.map((e) => e?.command ?? null), journal.map((e) => e?.outcome ?? null), fields.values]);
+          // Le lot est inséré dans l'ordre de v.n. RETURNING ne garantit pas son ordre de restitution.
+          const sequences = inserted.rows.map((row) => BigInt(row.seq)).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+          journal.forEach((entry, i) => journalEntry(entry, sequences[i]));
         }
       }
       await client.query('COMMIT');

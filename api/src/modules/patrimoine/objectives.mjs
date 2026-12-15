@@ -108,6 +108,8 @@ export function goalProvisions(goals, inflationPct, now) {
     });
 }
 
+export const objectiveCents = (value) => money('objective', value, { nullable: true });
+
 export function createObjectives(socle) {
   const { om } = socle;
   const goalsOf = (state, userId) =>
@@ -133,14 +135,20 @@ export function createObjectives(socle) {
     }),
     patchProjectionSettings(tx, id, input) {
       const p = om.owned(tx.draft, 'patrimoine', id, tx.userId);
-      if (
-        Object.keys(DEFAULT_PROJECTION).some((k) => k in input) ||
-        'contribution' in input
-      ) {
-        om.update(tx, p, {
-          projectionSettings: projectionFields(p.projectionSettings, input),
-        });
+      // Une seule révision du patrimoine, même si le même formulaire change sa cible et ses hypothèses.
+      const patch = {};
+      if ('wealthTarget' in input) {
+        const target = input.wealthTarget;
+        if (!target || typeof target !== 'object' || !Object.hasOwn(target, 'objective')) {
+          fail('VALIDATION', 'Indiquez le patrimoine visé ou null pour le retirer.', { field: 'wealthTarget.objective' });
+        }
+        om.checkRevision(p, expectedRevisionOf(target));
+        patch.objectiveCents = objectiveCents(target.objective);
       }
+      if (Object.keys(DEFAULT_PROJECTION).some((k) => k in input) || 'contribution' in input) {
+        patch.projectionSettings = projectionFields(p.projectionSettings, input);
+      }
+      if (Object.keys(patch).length) om.update(tx, p, patch);
     },
     migrateObjectives(tx, id, legacy) {
       const p = om.owned(tx.draft, 'patrimoine', id, tx.userId);

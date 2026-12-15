@@ -4,14 +4,29 @@
 // Management limité à ses propres natures (P2) et un stockage en lecture seule.
 import { DomainError } from './errors.mjs';
 
-export function moduleScope(socle, mod) {
+// Les modules peuvent consulter le registre des déclarations. Les portées elles-mêmes restent privées.
+const scopesByRegistry = new WeakMap();
+
+export function installScopes(socle) {
+  const { registry } = socle;
+  if (scopesByRegistry.has(registry)) throw new Error('Portées déjà installées.');
+  const scopes = new Map();
+  for (const mod of registry.modules.values()) scopes.set(mod.id, moduleScope(socle, mod));
+  scopesByRegistry.set(registry, scopes);
+  return (id) => scopes.get(id);
+}
+
+function moduleScope(socle, mod) {
   const allowed = new Set([mod.id, ...(mod.dependsOn ?? [])]);
   const refuse = (target) => {
     throw new DomainError('LAYER_VIOLATION', `Sens unique : le module ${mod.id} n'a pas déclaré ${target} dans ses dépendances.`, {
       principle: 'P1', module: mod.id, target, dependsOn: [...allowed].filter((id) => id !== mod.id),
     });
   };
-  const modules = new Proxy(socle.modules, {
+  // Exposer une vue propre au module. Même l'énumération et les descripteurs restent dans sa portée.
+  const services = Object.create(null);
+  for (const id of allowed) Object.defineProperty(services, id, { enumerable: true, get: () => socle.modules[id] });
+  const modules = new Proxy(Object.freeze(services), {
     get(target, prop) {
       if (typeof prop !== 'string' || !socle.registry.modules.has(prop) || allowed.has(prop)) return target[prop];
       return refuse(prop);
@@ -24,24 +39,34 @@ export function moduleScope(socle, mod) {
   const store = Object.freeze({
     /** L'état d'un contexte explicite (voir DataManager.stateOf). */
     stateOf: (ctx) => socle.store.stateOf(ctx),
-    get path() { return socle.store.path; },
-    /** Vue de la partition d'un user (lecture seule) et annuaire des users : ce qui passe à l'échelle. */
-    viewOf: (userId) => socle.store.viewOf(userId),
-    within: (userId, fn) => socle.store.within(userId, fn),
-    directory: () => socle.store.directory(),
-    findBy: (collection, field, value, options) => socle.store.findBy(collection, field, value, options),
-    describe: () => socle.store.describe(),
+    // Seuls les services transverses du niveau 0 ont à changer de partition pour leur travail
+    // (comptes, administration, diagnostic). Les modules métier restent dans le contexte courant.
+    ...(mod.level === 0 && {
+      viewOf: (userId) => socle.store.viewOf(userId),
+      within: (userId, fn) => socle.store.within(userId, fn),
+      directory: () => socle.store.directory(),
+      findBy: (collection, field, value, options) => socle.store.findBy(collection, field, value, options),
+      describe: () => socle.store.describe(),
+    }),
   });
-  return Object.create(socle, {
-    moduleId: { value: mod.id, enumerable: true },
-    modules: { value: modules, enumerable: true },
-    om: { value: socle.om.for(mod.id), enumerable: true },
-    store: { value: store, enumerable: true },
+  return Object.freeze({
+    moduleId: mod.id, modules, om: socle.om.for(mod.id), store, data: store,
+    registry: socle.registry, parameters: socle.parameters, metrics: socle.metrics, lecteurs: socle.lecteurs,
+    inspector: socle.inspector, principles: socle.principles, stateOf: socle.stateOf,
+    get state() { return socle.state; },
+    get config() { return socle.config; },
+    ...(mod.id === 'object-management' && { resetData: socle.resetData }),
   });
 }
 
 /** Rend `fn` exécutée dans la portée de son fournisseur : tout socle reçu en argument est remplacé par cette portée. */
 export function inScope(registry, moduleId, fn) {
   if (typeof fn !== 'function') return fn;
-  return (...args) => fn(...args.map((arg) => (arg && typeof arg === 'object' && arg.registry === registry && arg.modules ? registry.scopes.get(moduleId) ?? arg : arg)));
+  // Les résolveurs peuvent être inscrits avant l'assemblage des services. Résoudre à l'appel.
+  return (...args) => fn(...args.map((arg) => {
+    if (!arg || typeof arg !== 'object' || arg.registry !== registry || !arg.modules) return arg;
+    const scope = scopesByRegistry.get(registry)?.get(moduleId);
+    if (!scope) throw new DomainError('LAYER_VIOLATION', `Portée indisponible pour ${moduleId}.`, { principle: 'P1', module: moduleId });
+    return scope;
+  }));
 }

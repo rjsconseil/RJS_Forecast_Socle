@@ -25,8 +25,8 @@ export function createReads(socle, h) {
 
   // ---------- contexte commun ----------
 
-  function base(ctx, { periodKey } = {}) {
-    const state = socle.stateOf(ctx);
+  // La clôture peut fixer la vue de sa tentative pour toutes les lectures du bilan.
+  function base(ctx, { periodKey } = {}, state = socle.stateOf(ctx)) {
     const { userId, comp, cycle } = h.requireComposition(state, ctx);
     const mctx = h.metricContext(state, userId, { periodKey });
     const cs = h.cycleState(state, cycle);
@@ -155,13 +155,13 @@ export function createReads(socle, h) {
   const { capsBrief, capsRead, capsReview, spendingCaps, capAlertsFor, previewCaps, capTotals } = createCapsReads(socle, h, { budget, base, contextOf, statusOf, decorate, validatedProjectLines });
 
   const kit = { budget, base, contextOf, closedPeriodOf, statusOf, decorate, decorateProjectLine, windowOf, validatedProjectLines, patrimoineProjectLines, paymentTrace, budgetIdsOf, capsBrief, capsRead, summary };
-  const { projectFlows, financialOutlook, register, lineDetail } = createRegisterReads(socle, h, kit);
+  const { projectFlows, financialOutlook, register, registerOf, lineDetail } = createRegisterReads(socle, h, kit);
   const { centers, centerDetail, incomes } = createCenterReads(socle, h, kit);
   const { history, impact, budgetType, recurringAverages, due, visionOf, goalsOf, events, surplusProgress, directives, projection, previewEntry } = createOutlookReads(socle, h, kit);
 
   return {
     summary, register, projectFlows, financialOutlook, lineDetail, centers, centerDetail, spendingCaps, capsReview, capAlertsFor, previewCaps, incomes, history, impact, budgetType, due, events, directives, projection, previewEntry, visionOf, goalsOf, surplusProgress, GOAL_TYPES,
     // Outils partagés avec la gestion du projet de vie (`life.mjs`) et la clôture : même contexte, mêmes états, mêmes lignes.
-    base, contextOf, decorate, decorateProjectLine, validatedProjectLines, patrimoineProjectLines, capsRead, capTotals, recurringAverages,
+    base, contextOf, registerOf, decorate, decorateProjectLine, validatedProjectLines, patrimoineProjectLines, capsRead, capTotals, recurringAverages,
   };
 }

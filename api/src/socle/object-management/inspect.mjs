@@ -14,8 +14,10 @@ export function snapshotIdOf(state) {
 }
 
 export class Inspector {
+  #socle;
+
   constructor(socle) {
-    this.socle = socle;
+    this.#socle = socle;
     this.registry = socle.registry;
   }
 
@@ -36,7 +38,7 @@ export class Inspector {
       }
     }
     for (const m of this.registry.modules.values()) {
-      for (const r of m.debug?.derivedRelations?.(state, this.socle) ?? []) {
+      for (const r of m.debug?.derivedRelations?.(state, this.#socle.scopeOf(m.id)) ?? []) {
         rels.push({ ...r, targetKind: byId.get(r.targetId)?.kind ?? 'absent', derived: true });
       }
     }
@@ -91,7 +93,7 @@ export class Inspector {
     });
 
     for (const m of this.registry.modules.values()) {
-      for (const c of m.checks?.(state, this.socle) ?? []) checks.push({ module: m.id, execution: c.result === 'not-run' ? 'not-run' : 'executed', ids: [], anomalies: [], ...c });
+      for (const c of m.checks?.(state, this.#socle.scopeOf(m.id)) ?? []) checks.push({ module: m.id, execution: c.result === 'not-run' ? 'not-run' : 'executed', ids: [], anomalies: [], ...c });
     }
     return checks;
   }
@@ -129,13 +131,13 @@ export class Inspector {
   }
 
   inspectObject(state, id) {
-    const obj = this.socle.om.find(state, id);
+    const obj = this.#socle.om.find(state, id);
     if (!obj) return null;
     const def = this.registry.kind(obj.kind);
     const rels = this.relations(state);
     const request = Object.values(state.creationRequests).find((r) => r.createdObjects.some((c) => c.id === id));
     const extra = {};
-    for (const m of this.registry.modules.values()) Object.assign(extra, m.debug?.inspect?.(state, obj, this.socle) ?? {});
+    for (const m of this.registry.modules.values()) Object.assign(extra, m.debug?.inspect?.(state, obj, this.#socle.scopeOf(m.id)) ?? {});
     return {
       object: obj,
       nature: { kind: obj.kind, label: def.label, module: def.module, domain: def.domain, level: def.level, levelLabel: LEVELS[def.level] },
@@ -162,7 +164,7 @@ export class Inspector {
     const objects = {};
     for (const def of this.registry.kinds.values()) objects[def.collection] = Object.values(state[def.collection]).filter((o) => inScope(o, scope));
     const views = {};
-    for (const m of this.registry.modules.values()) Object.assign(views, m.debug?.views?.(state, scope, this.socle) ?? {});
+    for (const m of this.registry.modules.values()) Object.assign(views, m.debug?.views?.(state, scope, this.#socle.scopeOf(m.id)) ?? {});
     return {
       schemaVersion: DEBUG_SCHEMA,
       mode: 'executed-from-persistence',
@@ -175,7 +177,7 @@ export class Inspector {
       objects,
       views,
       relations: this.relations(state).filter((r) => inScope(r, scope)),
-      parameters: this.socle.parameters.effectiveList(state),
+      parameters: this.#socle.parameters.effectiveList(state),
       creationReceipts: Object.values(state.creationRequests).filter((r) => inScope(r, scope)),
       journal: state.journal.filter((e) => inScope(e, scope)).slice(-200),
       checks: this.checks(state),

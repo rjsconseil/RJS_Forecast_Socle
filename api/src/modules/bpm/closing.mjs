@@ -92,11 +92,10 @@ const occurrenceIdOf = (o) => (o.recurrenceId ? `${o.recurrenceId}@${o.occurrenc
 
 /**
  * @param h outils du module BPM : requireComposition, compositionOf, cycleOf, cycleState, closuresOf, closingOf,
- *          closingContract, recordClosure, closureView, figuresFor
+ *          recordClosure, closureView, figuresFor
  * @param reads lectures communes (base, contextOf, decorate, decorateProjectLine)
- * @param bilans bilans des cycles (bilan figé à la clôture)
  */
-export function createClosing(socle, h, reads, bilans) {
+export function createClosing(socle, h, reads) {
   const { om } = socle;
   const budget = () => socle.modules.budget;
 
@@ -477,20 +476,13 @@ export function createClosing(socle, h, reads, bilans) {
      * Le verrou tombe avec elle.
      */
     async finalize(ctx, input = {}) {
-      // Le bilan est établi avant l'écriture, avec les données qui produisent le résultat versé (comme `closePeriod`).
-      let bilan = null;
-      try {
-        const contract = h.closingContract(socle.stateOf(ctx), om.requireUser(socle.stateOf(ctx), ctx), input.periodKey);
-        bilan = { ...bilans.forClosure(ctx, contract.period, contract.preview.resultCents), recordedAt: today() };
-      } catch (err) {
-        if (!err.code) throw err;
-      }
       const r = await om.command(
         'finalizeClosing',
         ctx,
         input,
         (tx) => {
-          const j = journeyOf(tx.draft, tx.userId);
+          const finalizedAt = today();
+          const j = journeyOf(tx.before, tx.userId, { now: finalizedAt });
           openOnly(j);
           samePeriod(j, input.periodKey);
           if (j.percent < 100) fail('CLOSING_INCOMPLETE', `Clôture à ${j.percent} % : ${j.remaining.join(', ')}.`, { percent: j.percent, remaining: j.remaining });
@@ -509,9 +501,9 @@ export function createClosing(socle, h, reads, bilans) {
             // Historisation : les actions du cycle et les contrôles, tels qu'au moment de figer le cycle.
             actions: actionsSnapshot(j.actions),
             checks: j.checks.items.map((c) => ({ key: c.key, label: c.label, level: c.level, state: c.state, value: c.value })),
-            finalizedAt: today(),
+            finalizedAt,
           };
-          const out = h.recordClosure(tx, { periodKey: j.period.key, expectedResultCents: input.expectedResultCents }, bilan, { journey });
+          const out = h.recordClosure(tx, { periodKey: j.period.key, expectedResultCents: input.expectedResultCents }, { journey });
           // La clôture est écrite : le cycle suivant est ouvert, les reports entrent au premier jour de leur cycle.
           const lines = deferred.filter((p) => p.kind === 'line');
           for (const p of lines) {

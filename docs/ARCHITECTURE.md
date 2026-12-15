@@ -40,7 +40,8 @@ gestion des projets et la page projet de vie.
 - `clock.mjs` — `today()` : date du jour du socle (`SOCLE_TODAY` en recette).
 - `object-management/object-manager.mjs` — `ObjectManager` (`socle.om`) ; le brouillon `tx.draft` est copié objet par objet, à la lecture (voir §16.3) :
   - `om.command(action, ctx, input, fn, { creation?, anonymous? })` → **seul chemin d'écriture**. Une écriture atomique ; `creation: true` exige `input.requestKey` (idempotence) ; journal automatique.
-  - dans `fn(tx)` : `om.create(tx, kind, fields)`, `om.update(tx, obj, patch)`, `om.checkRevision(obj, n)`, `om.owned(tx.draft, kind, id, tx.userId)`, `om.reference(tx.draft, {field, id, kinds, userId})`. `tx = { draft, userId, command, requestKey, now, created, updated, unchanged, input }`.
+  - dans la fonction synchrone `fn(tx)`, utiliser `om.create(tx, kind, fields)`, `om.update(tx, obj, patch)`, `om.checkRevision(obj, n)`, `om.owned(tx.draft, kind, id, tx.userId)`, `om.reference(tx.draft, {field, id, kinds, userId})`. `tx.before` conserve l’état gelé au début de la tentative. `tx.draft` contient les changements en cours.
+  - `om.completeReference(tx, obj, field, id)` complète une référence vide à la création quand deux objets se désignent mutuellement. Voir [Intégrité des commandes](socle/integrite-des-commandes.md).
   - les références déclarées dans `kinds[k].references` sont contrôlées à chaque `create`/`update` (existence, nature, même user).
 - `object-management/inspect.mjs` — `Inspector` (`socle.inspector`) : inventaire, inspection, relations, contrôles, `exportDebug`, CSV. Les modules contribuent `debug.views`, `debug.csv`, `debug.derivedRelations`, `debug.inspect`, `checks`.
 - `parameters.mjs` — `Parameters` (`socle.parameters`) : paramètres déclarés par les modules, valeur effective (défaut du code / administration), révision, historique.
@@ -240,14 +241,15 @@ conventions : le socle refuse leur contournement et `api/test/principles.test.mj
 
 | | Principe | Règle | Mécanisme | Refus |
 |---|---|---|---|---|
-| P1 | **Sens unique** | La couche du dessous ne connaît pas celle du dessus. Un module ne voit que les modules qu'il déclare (`dependsOn`), de niveau inférieur ou égal ; le dessus enrichit le dessous par extension. | `socle/scope.mjs` : chaque module reçoit une **portée** dans `setup` et `routes` ; `socle.modules.<x>` non déclaré est refusé. Extensions, compositions, résolveurs et migrations s'exécutent dans la portée de leur fournisseur. | `LAYER_VIOLATION` |
-| P2 | **Écriture unique** | Tout objet naît et change par une commande d'Object Management ; seul le module propriétaire d'une nature écrit ses objets. | État publié **gelé** en profondeur ; `om.create/update` réservés au propriétaire (`om.for(module)`) ; contrôle de sortie de transaction (objet apparu sans `om.create` ou disparu) ; pas d'écrivain du stockage dans la portée d'un module. | `WRITE_OUTSIDE_DOMAIN`, `UNTRACKED_WRITE` |
-| P3 | **Façade publique** | Entre modules, on n'importe que `api.mjs`, et seulement d'une dépendance déclarée. | `modules/budget/api.mjs`, `modules/patrimoine/api.mjs` ; test d'architecture sur les imports. | test |
-| P4 | **Lecture déclarée** | Un module ne lit que ses natures et celles qu'il déclare (`reads`), appartenant à ses dépendances. | Contrat `reads` contrôlé par `Registry.register` ; test d'architecture sur les accès `state.<collection>` et `om.get/list/owned`. | erreur d'enregistrement, test |
+| P1 | **Sens unique** | Un module ne voit que ses dépendances déclarées de niveau inférieur ou égal. | Les services, routes, extensions, compositions, diagnostics, résolveurs et migrations utilisent la portée de leur fournisseur. Les services de changement de partition restent au niveau 0. | `LAYER_VIOLATION` |
+| P2 | **Écriture unique** | Le module propriétaire effectue les changements de ses objets dans une commande. | L’état publié est gelé. Object Management compare les changements effectifs à ceux qu’il a autorisés, y compris les champs imbriqués. | `WRITE_OUTSIDE_DOMAIN`, `UNTRACKED_WRITE` |
+| P3 | **Façade publique** | Seul `api.mjs` d’une dépendance déclarée est accessible entre modules. | L’analyse syntaxique vérifie les chemins des imports, des chargements différés et des réexports. | test |
+| P4 | **Lecture déclarée** | Toute lecture d’une nature externe se déclare dans `reads` et suppose une dépendance envers le propriétaire. | Le registre vérifie les déclarations. La façade contrôle `get`, `find`, `list`, `owned` et `by` à l’exécution. Les tests vérifient aussi les accès directs usuels. | refus à l’enregistrement, `LAYER_VIOLATION`, test |
 | P5 | **Données gérées** | Les données passent par un système de gestion à deux étages ; chaque module a son schéma ; l'applicatif est séparé du technique. | `socle/data/` (voir ci-dessous). | `DATA_ENGINE_UNAVAILABLE` |
 
-Conséquences : Budget ne lit plus les données de Patrimoine (extension `rootHolders`, fournie par Patrimoine) ;
-Patrimoine déclare `users` ; BPM n'importe plus les fichiers internes des middlewares et déclare ses douze lectures.
+Budget et Patrimoine dépendent tous les deux de Cycle. Les extensions et la composition BPM assurent les
+échanges entre eux. Le [guide des commandes](socle/integrite-des-commandes.md) suit une sauvegarde du cap et une
+clôture à travers ces couches.
 Les tests qui modifiaient l'état en place passent par la voie d'administration (`socle.store.mutate`, réservée à
 l'assemblage du socle, aux scripts et aux tests ; absente de la portée des modules).
 
@@ -278,8 +280,8 @@ l'assemblage du socle, aux scripts et aux tests ; absente de la portée des modu
   - **Partitions par user** (`DataManager`, depuis le 26 novembre 2026) : chaque user est une partition ; une requête
     ne charge que la sienne et la partition système. Détail au §16.
   - **Copie à la demande, objet par objet** (`DataManager.mutate`) : une transaction ne copie que les objets qu'elle lit,
-    et seuls les objets lus, écrits ou supprimés sont comparés puis réécrits (§16.3). Le contrôle de sortie (P2)
-    lit le carnet du brouillon et ignore les collections jamais touchées.
+    puis `DataManager` calcule les changements (§16.3). Le contrôle de sortie (P2) examine ce que le moteur
+    va réellement écrire. Une collection remplacée en bloc passe elle aussi par ce contrôle.
   - **Outils d'administration** (`socle/store.mjs`, réservés aux scripts) : `readStoredState` (lire l'état de la base, ou d'un
     stockage JSON pas encore repris), `snapshotStore` (copie d'un seul bloc, rouvrable telle quelle comme stockage),
     `removeStore` (effacer la base). Les scripts d'import et de jeux d'essai les utilisent.
@@ -291,10 +293,10 @@ l'assemblage du socle, aux scripts et aux tests ; absente de la portée des modu
 
 ### Limites connues
 
-- `checks` et `debug` des modules reçoivent encore le socle entier (diagnostic en lecture seule).
-- Un champ modifié en place dans une transaction sans `om.update` n'est pas détecté (seules l'apparition et la
-  disparition d'objets le sont).
-- Patrimoine dépend de Budget ; la notion de cycle vit dans Budget.
+- Le contrôle des accès directs aux collections dans le code reste statique. Les accès dynamiques par alias
+  demandent une relecture. La portée aide les développeurs à respecter le contrat au sein d’un même processus.
+- Le contrôle des objets métier s’applique aux commandes. Les migrations, les reprises de données et la remise à
+  zéro de recette disposent de primitives distinctes. Les collections système suivent leurs règles propres.
 - Côté site, la structure de navigation reste déclarée dans des fichiers centraux.
 
 ## 10. Middlewares typés et indépendants (P6) — 16 novembre 2026
@@ -458,8 +460,9 @@ objets. Désormais :
 - à la fin de la transaction, **seuls les objets copiés, écrits ou supprimés** sont comparés à la vue publiée ; seuls
   ceux qui ont changé sont écrits, puis gelés. Les autres objets gardent leur référence d'avant ;
 - `om.list` et `om.by` sur un brouillon **filtrent sur les originaux gelés** et ne copient que les objets retenus ;
-- le contrôle de sortie (P2 : aucun objet apparu sans `om.create`, aucun disparu) lit le carnet au lieu de parcourir
-  la collection ;
+- le gestionnaire conserve une copie de la dernière écriture autorisée par objet. Avant la persistance, il compare
+  cette copie aux modifications effectives et refuse toute suppression ou écriture non suivie. Il ne refait aucun
+  parcours complet de la collection pour ce contrôle.
 - `om.simulate` (aperçu d'une saisie) suit la même copie à la demande, puis rend un brouillon figé que les métriques
   et les index relisent sans recopier.
 
@@ -525,8 +528,8 @@ partition (copie superficielle de la collection publiée écrite, écriture SQLi
 ### 16.8 Limites et suite
 
 - Authentification et moteur PostgreSQL : faits (§17).
-- La vue complète (`fullView`) et les contrôles de l'inspecteur parcourent toutes les partitions : réservés à
-  l'administration et aux scripts.
+- La vue complète (`fullView`) réunit toutes les partitions pour les scripts et l’administration. Les contrôles
+  de clôture s’appliquent à la vue de la tentative dans le contexte de l’utilisateur.
 - Le journal en mémoire est limité aux 2 000 dernières entrées par partition (toute l'histoire reste en base) ; les
   actions du cycle qui le lisent en tiennent compte.
 
@@ -561,9 +564,11 @@ expirés, d'une autre clé ; profil d'un autre inaccessible ; limitation ; déco
 
 ### 17.3 Moteur PostgreSQL (`engines/sgbd.mjs`)
 
-- Une table par collection (mêmes noms, rangés par section), colonnes `id`, `user_id`, `revision`, `data` (JSON tel
-  qu'écrit, relu à l'identique), `ord` (ordre d'écriture) ; `SY_partitions`, `SY_journal`, `SY_store`, `SY_tables`.
-- Une partition se lit en un aller-retour (UNION ALL de ses tables). Une écriture est une transaction qui vérifie la
+- Chaque collection a sa table par section, avec `id`, `user_id`, `revision`, `ord` et ses colonnes métier.
+  Le moteur `pg-payload.mjs` conserve les valeurs structurées en JSONB et distingue les valeurs nulles explicites
+  des clés absentes. La colonne historique `data_obsolete`, si elle existe, reste hors du chemin de lecture courant.
+- Une transaction de lecture en `REPEATABLE READ` réunit révision, schéma, objets et journal. Les objets des
+  différentes tables sont lus ensemble par `UNION ALL`. Une écriture est une transaction qui vérifie la
   révision attendue de chaque partition touchée (`UPDATE … WHERE revision = attendue`) : écrite ailleurs entre-temps →
   relue puis rejouée par la couche de gestion (jusqu'à 12 fois, attente croissante tirée au hasard).
 - Reprise d'une base SQLite : `SOCLE_PG_URL=… node api/scripts/sqlite-to-pg.mjs [base.sqlite]` (base PostgreSQL vide).
@@ -694,6 +699,13 @@ seulement** ; le back office n'est jamais dupliqué. Trois règles :
 BPM-Astra est la vitrine neutre de tout ce que sait faire le back office, sans parti pris d'usage. Si une évolution d'un
 front spécialisé la rend obsolète, c'est que la base allait trop loin dans son rôle : la capacité revient au back office
 (en ajout) et le choix d'usage au front spécialisé.
+
+## 20 ter. De l’écran à la commande (15 décembre 2026)
+
+Le [guide de passation](socle/integrite-des-commandes.md) décrit les contrats, les cas de concurrence et les tests.
+Lorsqu’un même geste modifie le budget et le patrimoine, `BpmApi.saveCap` transmet les champs modifiés en une
+seule requête. BPM orchestre la commande et chaque middleware écrit ses propres objets. Lors d’une clôture,
+le bilan, ses sources, les plafonds et la capitalisation reposent sur la même tentative de transaction.
 
 ## 21. Journal des changements
 

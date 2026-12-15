@@ -25,6 +25,7 @@ export const LEVELS = {
  *   routes(socle) => [[method, path, handler]],
  * }
  */
+import { SYSTEM_KEYS } from './data/schemas.mjs';
 import { inScope } from './scope.mjs';
 import { SECTION_FLOWS, SECTION_LIST, sectionByKey, sectionOfCollection } from './sections.mjs';
 
@@ -34,16 +35,16 @@ export const middlewareRole = (mod) => (mod.level === 2 ? mod.role ?? 'metier' :
 
 export class Registry {
   constructor() {
-    /** P1 : la portée de chaque module, posée par l'assemblage du socle. */
-    this.scopes = new Map();
     this.modules = new Map();
     this.kinds = new Map();
     this.prefixes = new Map();
   }
 
   register(mod) {
+    if (typeof mod.id !== 'string' || !mod.id.trim() || mod.id === '__proto__') throw new Error('Identifiant de module invalide.');
     if (this.modules.has(mod.id)) throw new Error(`Module déjà enregistré : ${mod.id}`);
-    if (mod.role && (mod.level !== 2 || !MIDDLEWARE_ROLES[mod.role])) throw new Error(`Rôle de middleware invalide pour ${mod.id} : ${mod.role}.`);
+    if (!Number.isInteger(mod.level) || !Object.hasOwn(LEVELS, mod.level)) throw new Error(`Niveau invalide pour ${mod.id} : ${mod.level}.`);
+    if (mod.role != null && (mod.level !== 2 || !Object.hasOwn(MIDDLEWARE_ROLES, mod.role))) throw new Error(`Rôle de middleware invalide pour ${mod.id} : ${mod.role}.`);
     for (const dep of mod.dependsOn ?? []) {
       const d = this.modules.get(dep);
       if (!d) throw new Error(`Le module ${mod.id} dépend de ${dep}, absent ou enregistré après lui.`);
@@ -57,25 +58,39 @@ export class Registry {
       if (role && role !== 'metier' && d.level === 2) throw new Error(`Un middleware ${role} (${mod.id}) ne s'appuie que sur le niveau du dessous, pas sur ${dep}.`);
       if (target === 'technique' && mod.level > 2) throw new Error(`Le middleware technique ${dep} sert les middlewares métier, pas l'application ${mod.id}.`);
     }
+    // Valider la déclaration entière avant de publier la moindre nature. Un refus ne laisse
+    // ni préfixe orphelin ni collection attribuée à un module qui n'existe pas.
+    const pending = new Map();
+    const prefixes = new Set(this.prefixes.keys());
+    const collections = new Set([...SYSTEM_KEYS, ...this.collections()]);
     for (const [kind, def] of Object.entries(mod.kinds ?? {})) {
       if (this.kinds.has(kind)) throw new Error(`Nature d'objet déjà déclarée : ${kind}`);
-      if (this.prefixes.has(def.prefix)) throw new Error(`Préfixe d'ID déjà utilisé : ${def.prefix}`);
+      if (!def.prefix || typeof def.prefix !== 'string' || def.prefix.includes('_')) throw new Error(`Préfixe d'ID invalide pour ${kind}.`);
+      if (prefixes.has(def.prefix)) throw new Error(`Préfixe d'ID déjà utilisé : ${def.prefix}`);
+      if (typeof def.collection !== 'string' || !def.collection || collections.has(def.collection)) {
+        throw new Error(`Collection invalide, réservée ou déjà utilisée pour ${kind} : ${def.collection}.`);
+      }
       // Un fait, une section propriétaire : la section d'une nature est celle de sa collection dans le catalogue.
       const section = sectionOfCollection(def.collection);
       if (def.section !== undefined && !sectionByKey(def.section)) throw new Error(`Section inconnue pour la nature ${kind} : ${def.section}`);
       if (def.section !== undefined && def.section !== section) {
         throw new Error(`La nature ${kind} se déclare dans la section ${def.section}, mais sa collection ${def.collection} est rangée dans ${section} (sections.json).`);
       }
-      this.kinds.set(kind, { kind, module: mod.id, level: mod.level, domain: mod.label, references: {}, ...def, section });
-      this.prefixes.set(def.prefix, kind);
+      pending.set(kind, { references: {}, ...def, kind, module: mod.id, level: mod.level, domain: mod.label, section });
+      prefixes.add(def.prefix);
+      collections.add(def.collection);
     }
     // P4 · Lecture déclarée : on ne lit que ses natures et celles de ses dépendances.
     for (const kind of mod.reads ?? []) {
-      const owner = this.kinds.get(kind)?.module;
+      const owner = (pending.get(kind) ?? this.kinds.get(kind))?.module;
       if (!owner) throw new Error(`Lecture déclarée par ${mod.id} sur une nature inconnue : ${kind}`);
       if (owner !== mod.id && !(mod.dependsOn ?? []).includes(owner)) {
         throw new Error(`Lecture interdite : ${mod.id} déclare lire « ${kind} », propriété de ${owner}, dont il ne dépend pas.`);
       }
+    }
+    for (const [kind, def] of pending) {
+      this.kinds.set(kind, def);
+      this.prefixes.set(def.prefix, kind);
     }
     this.modules.set(mod.id, mod);
     return mod;

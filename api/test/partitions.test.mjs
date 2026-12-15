@@ -3,6 +3,7 @@
 // rejouée, et rien n'écrit dans la partition d'un autre user.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { checkJournalOrder } from './helpers/journal-order.mjs';
 import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { camille, key, makeSocle, makeUser, operation, rejects } from './helpers.mjs';
@@ -116,4 +117,9 @@ test('partitions · une base « un seul écrivain » existante est partitionnée
   await operation(reopened, ctx, { direction: 'charge', amount: 4, date: '2026-11-01' });
   assert.equal(count(reopened.state, 'operations'), 2);
   await reopened.close();
+});
+
+test('partitions · à date égale le journal suit la séquence SQL, même après réouverture', async (t) => {
+  const { socle, reload } = await makeSocle();
+  await checkJournalOrder(t, socle, reload);
 });
