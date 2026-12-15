@@ -35,7 +35,7 @@ import { MPV_CREATIONS, MpvActions, mpvLienDoubleUnOnglet, type MpvCreation } fr
   imports: [TextePipe, NgComponentOutlet, RouterLink, CentsPipe, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor],
   providers: [BpmPageContext, MpvActions, { provide: PAGE_TOOLBAR_SLOT, useFactory: () => inject(MpvCadre).slot }],
   host: {
-    '[attr.data-part]': 'etape().teinte', '[attr.data-etape]': 'etape().cle', '[attr.data-titled]': 'titled() || null',
+    'data-interface-frame': '', '[attr.data-part]': 'etape().teinte', '[attr.data-etape]': 'etape().cle', '[attr.data-titled]': 'titled() || null',
     '(document:click)': 'outside($event)', '(calendarlayout)': 'calendarLayout($event)',
   },
   template: `

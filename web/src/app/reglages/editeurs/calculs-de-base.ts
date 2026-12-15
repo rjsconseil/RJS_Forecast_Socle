@@ -6,6 +6,7 @@ import { FigureValuePipe } from '../../core/format';
 import { CalcTrace } from '../../shared/calc-trace';
 import { FigureLabels } from '../../core/figure-labels';
 import { locate } from '../../plan/site-plan';
+import { TargetNavigation } from '../../platform/target';
 import { TextePipe } from '../../core/textes';
 
 /** Nom d'une page du site à partir de son adresse (« /bpm-astra/projets/:id » → « Fiche du projet »). */
@@ -95,7 +96,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
               <ul>
                 @for (u of c.usages; track u.page + u.label) {
                   <li>
-                    @if (link(u.page); as href) { <a [routerLink]="href">{{ name(u.page) }}</a> } @else { {{ name(u.page) }} }
+                    @if (usageLink(u); as dest) { <a [routerLink]="dest.link" [queryParams]="dest.query">{{ name(u.page) }}</a> } @else { {{ name(u.page) }} }
                     <span class="muted">{{ 'libelle.astra.calculs-de-base.sous' | texte }} {{ u.label }} »</span>
                   </li>
                 }
@@ -187,6 +188,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
 export class CalculDeBaseCard {
   private readonly api = inject(Api);
   private readonly figureLabels = inject(FigureLabels);
+  private readonly targets = inject(TargetNavigation);
   readonly calcul = input.required<CalculDeBase>();
   readonly periodKey = input<string | undefined>(undefined);
   readonly open = input(false);
@@ -212,8 +214,14 @@ export class CalculDeBaseCard {
     return !!d && d !== this.calcul().formula;
   });
   protected readonly name = pageName;
-  protected readonly link = pageLink;
   protected readonly occurrences = occurrencesText;
+  protected usageLink(u: CalculDeBase['usages'][number]) {
+    if (u.page.includes(':')) return null;
+    const resolved = u.target ? this.targets.resolve(u.target) : null;
+    if (resolved) return resolved;
+    const href = pageLink(u.page);
+    return href ? { link: href, query: undefined } : null;
+  }
 
   protected goTo(event: Event, key: string) {
     const el = document.getElementById('calcul-' + key);

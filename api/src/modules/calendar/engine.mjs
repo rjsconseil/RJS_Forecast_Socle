@@ -4,6 +4,7 @@
 // quelle nature lire, quel champ sert de date, de titre, de montant, ce qui est terminé, ce qui se répète,
 // quelles entrées montrer au survol et quelle commande de l'API replanifie un repère.
 import { isCalendarDate } from '../../socle/validation.mjs';
+import { interpolateTarget } from '../../../../shared/targets.mjs';
 import { MARKERS, VIEWS, INDICATORS, asList } from './constants.mjs';
 import { dayNumber, alignToDay, repeatDates } from './dates.mjs';
 import { formatsOf } from './config-validation.mjs';
@@ -206,6 +207,7 @@ export function eventsOf(el, reader, { from, to }) {
         amountCents: Number.isInteger(amount) ? amount : null,
         direction,
         link: el.lien ? fill(el.lien, { ...view, id: objectId }, { encode: true }) : null,
+        target: el.cible ? interpolateTarget(el.cible, (t) => fill(t, { ...view, id: objectId })) : null,
         details: (el.survol ?? [])
           .map((entry) => ({ label: entry.libelle, value: evaluate(entry, view, reader, sign).text }))
           .filter((d) => d.value !== null && d.value !== ''),

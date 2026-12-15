@@ -68,4 +68,10 @@ test('prévisions : tâches et fin de cycle dans les 30 jours ; tendances : un c
   assert.equal(sept.weather.key, 'orage');
   assert.equal(trends.rows.find((x) => x.period.key === '2026-11').weather.key, 'soleil');
   assert.equal(trends.rows.find((x) => x.period.key === '2026-10').weather, null, 'un cycle sans mouvement n’a pas de météo');
+  for (const item of forecast.items) assert.ok(item.target && typeof item.target.kind === 'string', `prévision ${item.label} doit porter target`);
+  const full = meteo(s, ctx);
+  for (const sec of full.sections) {
+    assert.ok(sec.target?.kind === 'page' && sec.homeTarget?.kind === 'page');
+    for (const sig of sec.signals) if (sig.link) assert.ok(sig.target && typeof sig.target.kind === 'string', `signal ${sig.key} doit porter target`);
+  }
 });

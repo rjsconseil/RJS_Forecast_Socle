@@ -13,11 +13,11 @@ import { erreurDesJauges, genreDuReglage } from '../editeurs/parametres-du-site'
 import { CalculDeBase } from '../../core/models';
 import { chiffresDesSaisies, saisiesFiltrees } from './calculs-saisis.page';
 import { chiffresDesSources, textesFiltres } from './rjsf-sources.page';
-import { ONGLETS_REGLAGES, ongletsDe, REGLAGES_PAGES, REGLAGES_URL, reglagesUrl } from '../../platform/reglage-du-site';
+import { ONGLETS_REGLAGES, ongletsDe, REGLAGES_PAGES, REGLAGES_URL, reglagesUrl, type PageReglagesSlug } from '../../platform/reglage-du-site';
 import { SITE_SECTIONS } from '../../platform/sections';
 import { ROUTES_REGLAGES } from '../reglages.routes';
 import { locate } from '../../plan/site-plan';
-import { ReglagesPage } from './reglages-cadre';
+import { REGLAGES_LOADERS, ReglagesPage } from './reglages-cadre';
 import { chiffresDesCalculs } from './calculs.page';
 import { chiffresDesFormats, chiffresDesListesSysteme } from './formats.page';
 import { chiffresDesListes } from './listes';
@@ -237,6 +237,7 @@ async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
     rjsfTexte: vi.fn(async () => structuredClone(RJSF)),
     ...autres,
   };
+  const screen = await REGLAGES_LOADERS[reglage as PageReglagesSlug]();
   TestBed.configureTestingModule({
     imports: [ReglagesPage],
     providers: [
@@ -246,7 +247,7 @@ async function ouvrir(reglage: string, autres: Record<string, unknown> = {}) {
       { provide: NumberFormatsService, useValue: { load: vi.fn(async () => null), duSite: vi.fn(async () => null) } },
       { provide: SeuilsService, useValue: seuilsService },
       { provide: ListesSystemeService, useValue: listesService },
-      { provide: ActivatedRoute, useValue: { data: of({ reglage }), snapshot: { data: { reglage } } } },
+      { provide: ActivatedRoute, useValue: { data: of({ reglage, screen }), snapshot: { data: { reglage, screen } } } },
     ],
   });
   const fixture = TestBed.createComponent(ReglagesPage);

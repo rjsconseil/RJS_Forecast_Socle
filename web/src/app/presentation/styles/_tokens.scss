@@ -39,10 +39,9 @@ $part-keys: quotidien, projets, budget, patrimoine, cycles;
 $app: ".app-shell[data-presentation='forecast']";
 $app-dense: ".app-shell[data-density][data-presentation='forecast']";
 $main: "#{$app} #main";
-// Les cadres : les pages des parties d'Astra (astra-part), la section Réglages (astra-reglages), l'ancienne page Réglage
-// du site (astra-reglage, gardée en secours) et le cadre du parcours de Mon projet de vie (mpv-cadre) : même barre de
-// titre, mêmes onglets, même corps. `:is()` garde la spécificité d'un seul élément.
-$frame-elements: "astra-part, astra-reglage, astra-reglages, mpv-cadre";
+// Les cadres d'interface : tout hôte portant l'attribut neutre `data-interface-frame` (BPM-Astra, Réglages, Mon projet de
+// vie, ou toute future interface) partage la même barre de titre, les mêmes onglets et le même corps sans couplage CSS.
+$frame-elements: "[data-interface-frame]";
 $frame: "#{$main} :is(#{$frame-elements})";
 /// Teinte grise du Réglage du site (hors des cinq parties) : accent, lien, survol, lavis, filet, focus ; puis en sombre.
 $reglage: (#5d6574, #4a5160, #3d434f, #eff1f4, #d5d9e0, #8a93a3);

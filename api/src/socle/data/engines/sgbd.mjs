@@ -12,9 +12,11 @@ import { journalEntry } from '../journal.mjs';
 import { DomainError } from '../../errors.mjs';
 import { JOURNAL_WINDOW, q, relocationsOf, SECTIONS, SYSTEM_PARTITION, sectionPrefixOfTable, tableOf } from './tables.mjs';
 import {
-  decodePayload, ensurePayloadColumns, lockPayload, lockPayloadSnapshot, lookupExpression, migratePayloadColumns,
-  needsColumns, NULL_FIELDS, payloadProjection, payloadSchemas, payloadWrite, requiredFields, unlockPayloadSnapshot,
+  bumpSchemaVersion, decodePayload, ensurePayloadColumns, loadCatalogSchemas, lockPayload, lockPayloadSnapshot,
+  lookupExpression, migratePayloadColumns, needsColumns, NULL_FIELDS, PAYLOAD_CATALOG_DDL, payloadProjection,
+  payloadSchemas, payloadWrite, readSchemaVersion, requiredFields, syncPayloadCatalog, unlockPayloadSnapshot,
 } from './pg-payload.mjs';
+import { declaredColumnsOf, declaredIndexesOf, isSystemCatalogCollection } from './pg-schema.mjs';
 
 const PARTITION_SCALARS = new Set(['revision', 'updatedAt']);
 const conflict = (message, details) => new DomainError('PERSISTENCE_CONFLICT', message, details);
@@ -28,6 +30,7 @@ const BASE_SCHEMA = `
   CREATE TABLE IF NOT EXISTS "SY_throttle" (key TEXT NOT NULL, at BIGINT NOT NULL);
   CREATE INDEX IF NOT EXISTS "SY_throttle_key" ON "SY_throttle" (key, at);
   CREATE TABLE IF NOT EXISTS "SY_partitions" (user_id TEXT PRIMARY KEY, revision BIGINT NOT NULL, updated_at TEXT, journal_from BIGINT NOT NULL DEFAULT 0, ord BIGSERIAL);
+  ${PAYLOAD_CATALOG_DDL}
 `;
 
 export class SgbdEngine {
@@ -35,6 +38,15 @@ export class SgbdEngine {
   static label = 'PostgreSQL (serveur de base de données, plusieurs serveurs, partitions par user)';
   static coded = true;
   static sync = false;
+
+  #pg = null;
+  #listener = null;
+  #listenerTimer = null;
+  #closing = false;
+  #changeHandler = null;
+  #notifyChannel = 'rjs_changes';
+  #schemaVersion = 0;
+  #schemas = new Map();
 
   constructor({ url = process.env.SOCLE_PG_URL } = {}) {
     this.url = url;
@@ -70,12 +82,17 @@ export class SgbdEngine {
     } catch {
       throw new DomainError('DATA_ENGINE_UNAVAILABLE', 'Moteur PostgreSQL : le pilote « pg » n’est pas installé (npm install pg).', { principle: 'P5', engine: SgbdEngine.id });
     }
+    this.#pg = pg;
+    this.#closing = false;
     this.pool = new pg.Pool({ connectionString: this.url, max: Number(process.env.SOCLE_PG_POOL) || 10 });
     try {
       await this.pool.query(BASE_SCHEMA);
+      const schema = (await this.pool.query('SELECT current_schema() AS schema')).rows[0]?.schema || 'public';
+      this.#notifyChannel = `rjs_changes_${schema.replace(/[^a-zA-Z0-9_]/g, '_')}`.slice(0, 63);
       await this.#loadTables();
       if (relocationsOf(this.tables).length) await this.#relocate();
       await this.#migratePayloads();
+      await this.#syncAndCacheSchemas();
     } catch (err) {
       if (err instanceof DomainError) { await this.close(); throw err; }
       await this.close();
@@ -96,6 +113,37 @@ export class SgbdEngine {
     } finally {
       client.release();
     }
+  }
+
+  async #syncAndCacheSchemas() {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await lockPayload(client, true);
+      const version = await syncPayloadCatalog(client);
+      const schemas = await loadCatalogSchemas(client);
+      await client.query('COMMIT');
+      this.#schemaVersion = version;
+      this.#schemas = schemas;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  /** Retourne les schémas demandés depuis le cache mémoire si la version SQL n'a pas changé, sinon recharge SY_payload_columns. */
+  async #getSchemas(client, tables) {
+    const version = await readSchemaVersion(client);
+    const missing = tables.some((t) => !this.#schemas.has(t));
+    if (version !== this.#schemaVersion || missing) {
+      const fresh = await loadCatalogSchemas(client);
+      for (const t of tables) if (!fresh.has(t)) fresh.set(t, { names: new Set(), fields: new Map() });
+      this.#schemas = fresh;
+      this.#schemaVersion = version;
+    }
+    return this.#schemas;
   }
 
   async #loadTables() {
@@ -121,6 +169,7 @@ export class SgbdEngine {
         await client.query(`ALTER TABLE ${q(m.from)} RENAME TO ${q(m.to)}`);
         await client.query(`ALTER INDEX IF EXISTS ${q(m.from + '_user')} RENAME TO ${q(m.to + '_user')}`);
         await client.query('UPDATE "SY_tables" SET table_name = $1, section = $2 WHERE collection = $3', [m.to, m.section, m.collection]);
+        await client.query('UPDATE "SY_payload_columns" SET table_name = $1 WHERE table_name = $2', [m.to, m.from]);
         moved.push({ collection: m.collection, from: m.from, to: m.to });
       }
       await client.query('COMMIT');
@@ -134,7 +183,7 @@ export class SgbdEngine {
     await this.#loadTables();
   }
 
-  /** Crée la table d'une collection (hors transaction d'écriture : sans effet si elle existe). */
+  /** Crée la table d'une collection et provisionne ses colonnes/index déclarés une fois pour toutes (DEC-05). */
   async #ensureTable(collection, space) {
     if (this.tables.has(collection)) return this.tables.get(collection);
     const table = tableOf(collection);
@@ -144,14 +193,27 @@ export class SgbdEngine {
       await lockPayload(client, true);
       await client.query(`CREATE TABLE IF NOT EXISTS ${q(table)} (id TEXT PRIMARY KEY, user_id TEXT, revision BIGINT NOT NULL, ord BIGSERIAL, ${q(NULL_FIELDS)} text[] NOT NULL DEFAULT '{}');
         CREATE INDEX IF NOT EXISTS ${q(table + '_user')} ON ${q(table)} (user_id, ord);`);
-      if (collection === 'credentials') {
+      const declaredCols = declaredColumnsOf(collection);
+      const declaredIdxs = declaredIndexesOf(collection);
+      for (const idx of declaredIdxs) if (!declaredCols.has(idx.field)) declaredCols.set(idx.field, idx.type ?? 'text');
+      let changed = false;
+      if (declaredCols.size || declaredIdxs.length) {
         const schema = (await payloadSchemas(client, [table])).get(table);
-        await ensurePayloadColumns(client, table, schema, new Map([['login', 'text']]));
-        await client.query(`CREATE UNIQUE INDEX IF NOT EXISTS ${q(table + '_login')} ON ${q(table)} (${lookupExpression(schema.fields.get('login'))})`);
+        if (await ensurePayloadColumns(client, table, schema, declaredCols)) changed = true;
+        for (const idx of declaredIdxs) {
+          const col = schema.fields.get(idx.field);
+          if (col) await client.query(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${q(`${table}_${idx.field}`)} ON ${q(table)} (${lookupExpression(col)})`);
+        }
       }
+      if (changed) await bumpSchemaVersion(client);
       await client.query('INSERT INTO "SY_tables" (collection, table_name, section, space) VALUES ($1, $2, $3, $4) ON CONFLICT (collection) DO NOTHING',
         [collection, table, sectionPrefixOfTable(table), space ?? null]);
+      const version = await readSchemaVersion(client);
+      const fresh = await loadCatalogSchemas(client);
+      if (!fresh.has(table)) fresh.set(table, { names: new Set(), fields: new Map() });
       await client.query('COMMIT');
+      this.#schemas = fresh;
+      this.#schemaVersion = version;
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
       throw err;
@@ -196,7 +258,8 @@ export class SgbdEngine {
     const collections = Object.fromEntries([...this.tables.keys()].map((c) => [c, {}]));
     const where = user === null ? 'user_id IS NULL' : 'user_id = $1';
     const params = user === null ? [] : [user];
-    const tables = new Map(this.tables);
+    // Les tables catalogue système (catalogue: true) ne portent jamais de lignes user : exclues des lectures user.
+    const tables = new Map([...this.tables].filter(([c]) => user === null || !isSystemCatalogCollection(c)));
     const client = await this.pool.connect();
     let rev, objects, journal, scalars, schemas, locked;
     try {
@@ -206,7 +269,7 @@ export class SgbdEngine {
       // La révision d'abord : l'instantané est pris à la première requête, toutes les suivantes le voient.
       rev = await client.query('SELECT revision, updated_at, journal_from FROM "SY_partitions" WHERE user_id = $1', [key]);
       if (this.afterRevisionRead) await this.afterRevisionRead(key);
-      schemas = await payloadSchemas(client, [...tables.values(), 'SY_journal']);
+      schemas = await this.#getSchemas(client, [...tables.values(), 'SY_journal']);
       const union = [...tables].map(([c, t]) =>
         `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(schemas.get(t))} FROM ${q(t)} t WHERE ${where}`).join(' UNION ALL ');
       objects = union ? await client.query(`SELECT c, id, fields, null_fields FROM (${union}) x ORDER BY c, ord`, params) : { rows: [] };
@@ -236,7 +299,7 @@ export class SgbdEngine {
     try {
       await client.query('BEGIN');
       await lockPayload(client);
-      const schema = (await payloadSchemas(client, [table])).get(table);
+      const schema = (await this.#getSchemas(client, [table])).get(table);
       const result = await fn(client, schema);
       await client.query('COMMIT');
       return result;
@@ -257,14 +320,13 @@ export class SgbdEngine {
     });
   }
 
-  async findBy(collection, field, value, { unique = false } = {}) {
+  async findBy(collection, field, value) {
     if (!/^[a-zA-Z]+$/.test(field)) throw new Error(`Champ de recherche invalide : ${field}`);
     const table = await this.#ensureTable(collection, null);
     return this.#withPayload(table, async (client, schema) => {
       const column = schema.fields.get(field);
       if (!column) return [];
       const expression = lookupExpression(column);
-      await client.query(`CREATE ${unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${q(`${table}_${field}`)} ON ${q(table)} (${expression})`);
       const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${q(table)} t WHERE ${expression} = $1 ORDER BY ord`, [value]);
       return rows.map((r) => decodePayload(r, schema));
     });
@@ -299,25 +361,32 @@ export class SgbdEngine {
     const tables = [...required.keys()];
     await client.query('BEGIN');
     await lockPayload(client);
-    let schemas = await payloadSchemas(client, tables);
+    let schemas = await this.#getSchemas(client, tables);
+    let schemaBumped = null;
     if ([...required].some(([table, fields]) => needsColumns(schemas.get(table), fields))) {
       // Ne pas convertir un verrou partagé en verrou exclusif : deux serveurs pourraient se bloquer mutuellement.
       await client.query('ROLLBACK');
       await client.query('BEGIN');
       await lockPayload(client, true);
       schemas = await payloadSchemas(client, tables);
-      for (const [table, fields] of required) await ensurePayloadColumns(client, table, schemas.get(table), fields);
+      let changed = false;
+      for (const [table, fields] of required) {
+        if (await ensurePayloadColumns(client, table, schemas.get(table), fields)) changed = true;
+      }
+      if (changed) schemaBumped = await bumpSchemaVersion(client);
     }
-    return schemas;
+    return { schemas, schemaBumped };
   }
 
   /** Changements de partitions en une transaction, tout ou rien, révisions attendues vérifiées (voir sqlite.mjs). */
   async commit(changes, catalog) {
-    for (const change of changes) for (const [collection] of change.upserts ?? []) await this.#ensureTable(collection, catalog?.spaceOf?.(collection));
+    // Ordre déterministe des partitions : évite les interblocages (deadlocks) lors de commits multi-partitions.
+    const ordered = [...changes].sort((a, b) => a.key.localeCompare(b.key));
+    for (const change of ordered) for (const [collection] of change.upserts ?? []) await this.#ensureTable(collection, catalog?.spaceOf?.(collection));
     const client = await this.pool.connect();
     try {
-      const schemas = await this.#beginWrite(client, changes);
-      for (const change of changes) {
+      const { schemas, schemaBumped } = await this.#beginWrite(client, ordered);
+      for (const change of ordered) {
         const user = userParam(change.key);
         if (change.expected === null) {
           const done = await client.query('INSERT INTO "SY_partitions" (user_id, revision, updated_at) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO NOTHING', [change.key, change.revision, change.updatedAt]);
@@ -384,17 +453,92 @@ export class SgbdEngine {
         }
       }
       await client.query('COMMIT');
+      if (schemaBumped !== null) {
+        for (const [table, schema] of schemas) this.#schemas.set(table, schema);
+        this.#schemaVersion = schemaBumped;
+      }
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
       if (err instanceof DomainError) throw err;
-      if (err.code === '23505' || err.code === '40001') throw conflict('Écriture refusée par la base (contrainte) : rien n’est écrasé.', { cause: String(err.message) });
+      if (err.code === '23505' || err.code === '40001' || err.code === '40P01') throw conflict('Écriture refusée par la base (contrainte ou concurrence) : rien n’est écrasé.', { cause: String(err.message) });
       throw err;
     } finally {
       client.release();
     }
   }
 
+  /** Publie une annonce de changement aux autres instances connectées à la même base (LISTEN/NOTIFY). */
+  async publishChange(change) {
+    if (!this.pool || this.#closing) return;
+    try {
+      await this.pool.query('SELECT pg_notify($1, $2)', [this.#notifyChannel, JSON.stringify(change)]);
+    } catch {
+      // L'écriture est déjà validée ; ne jamais faire échouer une commande sur la diffusion temps réel.
+    }
+  }
+
+  /** S'abonne aux annonces de changements des autres instances via une connexion dédiée LISTEN. */
+  subscribeChanges(onChange) {
+    this.#changeHandler = onChange;
+    const ready = this.#connectListener(0);
+    const unsubscribe = async () => {
+      if (this.#changeHandler === onChange) this.#changeHandler = null;
+      if (this.#listenerTimer) { clearTimeout(this.#listenerTimer); this.#listenerTimer = null; }
+      if (this.#listener) {
+        const l = this.#listener;
+        this.#listener = null;
+        await l.end().catch(() => {});
+      }
+    };
+    unsubscribe.ready = ready;
+    return unsubscribe;
+  }
+
+  async #connectListener(attempt) {
+    if (this.#closing || !this.#changeHandler || !this.#pg) return;
+    const client = new this.#pg.Client({ connectionString: this.url });
+    this.#listener = client;
+    client.on('notification', (msg) => {
+      if (msg.channel !== this.#notifyChannel || !msg.payload) return;
+      try { this.#changeHandler?.(JSON.parse(msg.payload)); } catch {}
+    });
+    client.on('error', () => this.#scheduleReconnect(client, attempt));
+    client.on('end', () => this.#scheduleReconnect(client, attempt));
+    try {
+      await client.connect();
+      if (this.#closing || this.#listener !== client) {
+        await client.end().catch(() => {});
+        return;
+      }
+      await client.query(`LISTEN ${q(this.#notifyChannel)}`);
+    } catch {
+      this.#scheduleReconnect(client, attempt);
+    }
+  }
+
+  #scheduleReconnect(client, attempt) {
+    if (this.#listener !== client) return;
+    this.#listener = null;
+    client.end().catch(() => {});
+    if (this.#closing || !this.#changeHandler) return;
+    const delay = Math.min(30000, 500 * (2 ** Math.min(attempt, 6)));
+    if (this.#listenerTimer) clearTimeout(this.#listenerTimer);
+    this.#listenerTimer = setTimeout(() => {
+      this.#listenerTimer = null;
+      this.#connectListener(attempt + 1);
+    }, delay);
+    this.#listenerTimer.unref?.();
+  }
+
   async close() {
+    this.#closing = true;
+    this.#changeHandler = null;
+    if (this.#listenerTimer) { clearTimeout(this.#listenerTimer); this.#listenerTimer = null; }
+    if (this.#listener) {
+      const l = this.#listener;
+      this.#listener = null;
+      await l.end().catch(() => {});
+    }
     if (this.pool) {
       await this.pool.end().catch(() => {});
       this.pool = null;

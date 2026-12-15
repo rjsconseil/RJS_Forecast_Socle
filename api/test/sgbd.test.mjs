@@ -330,3 +330,138 @@ test('sgbd · à date égale le journal suit la séquence SQL, même après réo
     return open();
   });
 });
+
+test('sgbd · LISTEN/NOTIFY relaie les annonces SSE entre deux instances HTTP sur la même base', { skip }, async () => {
+  await freshBase();
+  const { createServer } = await import('node:http');
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { createHttpHandler } = await import('../src/http.mjs');
+  const tmpDir = mkdtempSync(join(tmpdir(), 'rjs-sgbd-sse-'));
+  const dataFile = join(tmpDir, 'socle.sqlite');
+  const one = await open();
+  const two = await open();
+  const h1 = createHttpHandler(one, { authMode: 'local', dataFile });
+  const h2 = createHttpHandler(two, { authMode: 'local', dataFile });
+  const s1 = createServer(h1);
+  const s2 = createServer(h2);
+  await Promise.all([
+    new Promise((r) => s1.listen(0, '127.0.0.1', r)),
+    new Promise((r) => s2.listen(0, '127.0.0.1', r)),
+    h1.ready,
+    h2.ready,
+  ]);
+  const base1 = `http://127.0.0.1:${s1.address().port}`;
+  const base2 = `http://127.0.0.1:${s2.address().port}`;
+  const ac = new AbortController();
+  try {
+    const stream = await fetch(`${base2}/api/changes`, { signal: ac.signal });
+    assert.equal(stream.status, 200);
+    const reader = stream.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    const nextEvent = async () => {
+      const deadline = Date.now() + 4000;
+      while (Date.now() < deadline) {
+        const sep = buffer.indexOf('\n\n');
+        if (sep !== -1) {
+          const block = buffer.slice(0, sep);
+          buffer = buffer.slice(sep + 2);
+          return block;
+        }
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+      }
+      throw new Error(`Événement SSE non reçu dans les temps (reçu : ${buffer})`);
+    };
+    const ready = await nextEvent();
+    assert.match(ready, /^event: ready/m);
+
+    const post = await fetch(`${base1}/api/users`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-client-id': 'cli_instance_1' },
+      body: JSON.stringify({ requestKey: 'sse-pg-1', label: 'Relayé', userType: 'individuel', openingStock: 0 }),
+    });
+    assert.equal(post.status, 201);
+    const created = await post.json();
+
+    const changeBlock = await nextEvent();
+    assert.match(changeBlock, /^event: change/m);
+    const dataLine = changeBlock.split('\n').find((l) => l.startsWith('data: '));
+    const payload = JSON.parse(dataLine.slice(6));
+    assert.equal(payload.module, 'users');
+    assert.equal(payload.userId, created.userId);
+    assert.equal(payload.clientId, 'cli_instance_1');
+  } finally {
+    ac.abort();
+    await h1.close();
+    await h2.close();
+    s1.close();
+    s2.close();
+    await one.close();
+    await two.close();
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('sgbd · schéma déclaratif, table SY_payload_columns, cache versionné, zéro DDL dans findBy et exclusion des catalogues (DEC-05)', { skip }, async () => {
+  await freshBase();
+  const one = await open();
+  const two = await open();
+  const pg = (await import('pg')).default;
+  const check = new pg.Client({ connectionString: url });
+  await check.connect();
+  try {
+    // 1. Les index déclarés de SY_credentials existent déjà dès l'ouverture (avant tout findBy)
+    const { rows: idxs } = await check.query(`SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'SY_credentials'`);
+    const idxNames = new Set(idxs.map((r) => r.indexname));
+    assert.ok(idxNames.has('SY_credentials_login'), 'index unique login créé à l’ouverture');
+    assert.ok(idxNames.has('SY_credentials_userId'), 'index userId créé à l’ouverture');
+
+    // 2. SY_payload_columns contient les colonnes déclarées (pas seulement les commentaires)
+    const { rows: meta } = await check.query(`SELECT field_key, column_type FROM "SY_payload_columns" WHERE table_name = 'SY_credentials'`);
+    assert.ok(meta.some((r) => r.field_key === 'login' && r.column_type === 'text'));
+
+    // 3. findBy n'exécute AUCUNE instruction DDL (CREATE INDEX) et readPartition(user) n'interroge ni pg_attribute ni les tables catalogue AA_MP_ref*
+    const { ctx } = await camille(one);
+    await one.store.engine.readPartition(ctx.userId); // chauffe le cache mémoire
+    const seenSql = [];
+    const origConnect = one.store.engine.pool.connect.bind(one.store.engine.pool);
+    one.store.engine.pool.connect = async (...args) => {
+      const client = await origConnect(...args);
+      const origQuery = client.query.bind(client);
+      client.query = (sql, ...rest) => {
+        if (typeof sql === 'string') seenSql.push(sql);
+        return origQuery(sql, ...rest);
+      };
+      return client;
+    };
+    await one.store.engine.findBy('credentials', 'login', 'inexistant@example.org');
+    await one.store.engine.readPartition(ctx.userId);
+    one.store.engine.pool.connect = origConnect;
+
+    assert.ok(!seenSql.some((s) => /CREATE\s+(?:UNIQUE\s+)?INDEX/i.test(s)), 'aucun CREATE INDEX dans findBy()');
+    assert.ok(!seenSql.some((s) => /\bpg_attribute\b/i.test(s)), 'aucune introspection pg_attribute lors d’une lecture sur cache chaud');
+    const unionQuery = seenSql.find((s) => s.includes('UNION ALL'));
+    assert.ok(unionQuery, 'la lecture de partition user utilise UNION ALL');
+    assert.ok(!/AA_MP_ref/i.test(unionQuery), 'les tables catalogue système sont exclues de readPartition(userId)');
+
+    // 4. Invalidation inter-instances : si « two » ajoute un champ, « one » invalide son cache via @payloadSchemaVersion
+    const entry = { id: 'dyn_1', userId: ctx.userId, revision: 1, champInattenduDec05: 'ok' };
+    await two.store.engine.commit([{
+      key: ctx.userId,
+      expected: (await two.store.engine.revisions([ctx.userId])).get(ctx.userId).revision,
+      revision: (await two.store.engine.revisions([ctx.userId])).get(ctx.userId).revision + 1,
+      updatedAt: '2026-11-03T12:00:00Z',
+      upserts: [['operations', 'dyn_1', entry, true]],
+    }]);
+    const reread = await one.store.engine.findObject('operations', 'dyn_1');
+    assert.deepEqual(reread, entry, 'le cache schéma de l’instance 1 se resynchronise automatiquement');
+  } finally {
+    await check.end();
+    await one.close();
+    await two.close();
+  }
+});

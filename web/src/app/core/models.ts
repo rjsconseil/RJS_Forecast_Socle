@@ -540,7 +540,7 @@ export interface CalculDeBase extends Omit<MetricDefinitionRow, 'parameter'> {
   sources?: { cle: string; label: string; references: string[] }[];
   /** Agrégat : le paramètre de choix de la source (null s'il n'y a qu'une source possible). */
   sourceParameter?: { key: string; revision: number; origin: string; updatedAt: string | null; value: string; defaultValue: string } | null;
-  usages: { page: string; label: string }[];
+  usages: { page: string; label: string; target?: import('../platform/target').SemanticTarget | null }[];
   reusedBy: { key: string; label: string }[];
   /** Nom renommable (chiffres de la période) ; null pour un calcul du serveur. */
   labelParameter: { key: string; revision: number; origin: string; updatedAt: string | null } | null;

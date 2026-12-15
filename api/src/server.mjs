@@ -38,7 +38,8 @@ socle.config = { dataFile: DATA_FILE, recetteReset: process.env.J1_ENABLE_RECETT
 
 const authMode = process.env.SOCLE_AUTH || 'local';
 const HOST = process.env.SOCLE_HOST || (authMode === 'required' ? '0.0.0.0' : 'localhost');
-const server = createServer(createHttpHandler(socle, { dataFile: DATA_FILE, authMode }));
+const handler = createHttpHandler(socle, { dataFile: DATA_FILE, authMode });
+const server = createServer(handler);
 const engineId = socle.store.engine.constructor.id;
 const where = engineId === 'sgbd' ? 'base PostgreSQL (SOCLE_PG_URL)' : DATA_FILE;
 server.listen(PORT, HOST, () => {
@@ -53,9 +54,11 @@ async function stop(signal) {
   console.log(`Arrêt demandé (${signal}) : fin des requêtes en cours, puis fermeture de la base.`);
   const force = setTimeout(() => process.exit(1), 10000);
   force.unref();
-  // Les flux de changements (SSE) ne se terminent jamais d'eux-mêmes : fermés au bout de 2 s.
+  // Les flux de changements (SSE) ne se terminent jamais d'eux-mêmes : fermés proprement.
+  void handler.close?.();
   server.closeIdleConnections?.();
   server.close(async () => {
+    await handler.close?.();
     await socle.close();
     process.exit(0);
   });

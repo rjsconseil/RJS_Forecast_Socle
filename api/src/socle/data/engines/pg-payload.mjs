@@ -1,14 +1,30 @@
-// Les commentaires relient les colonnes SQL aux clés historiques, y compris en cas de collision avec les colonnes techniques.
+// Gestion des colonnes métier PostgreSQL (DEC-05) :
+// - source de vérité durable dans la table technique "SY_payload_columns" (table_name, field_key, column_name, column_type) ;
+// - commentaires SQL maintenus en parallèle pour la lisibilité dans DBeaver ;
+// - version de schéma monotone "@payloadSchemaVersion" dans "SY_store" permettant un cache mémoire par instance
+//   sans interroger pg_class/pg_attribute à chaque requête.
 import { createHash } from 'node:crypto';
 import { q } from './tables.mjs';
 
 export const NULL_FIELDS = '_forecast_json_nulls';
+export const PAYLOAD_COLUMNS_TABLE = 'SY_payload_columns';
+export const SCHEMA_VERSION_KEY = '@payloadSchemaVersion';
 const RESERVED = new Set([NULL_FIELDS, 'data', 'data_obsolete', 'ctid', 'tableoid', 'xmin', 'cmin', 'xmax', 'cmax']);
 const COMMENT = 'RJS Forecast payload: ';
 const LOCK = "hashtext('RJS Forecast payload columns')";
 const TYPES = { string: 'text', number: 'numeric', boolean: 'boolean' };
 const literal = (s) => "E'" + s.replaceAll('\\', '\\\\').replaceAll("'", "''") + "'";
 const valueType = (value) => value === null ? null : (TYPES[typeof value] ?? 'jsonb');
+
+export const PAYLOAD_CATALOG_DDL = `
+  CREATE TABLE IF NOT EXISTS "SY_payload_columns" (
+    table_name TEXT NOT NULL,
+    field_key TEXT NOT NULL,
+    column_name TEXT NOT NULL,
+    column_type TEXT NOT NULL,
+    PRIMARY KEY (table_name, field_key)
+  );
+`;
 
 export const lockPayload = (client, exclusive = false) =>
   client.query(`SELECT pg_advisory_xact_lock${exclusive ? '' : '_shared'}(${LOCK})`);
@@ -17,7 +33,77 @@ export const lockPayload = (client, exclusive = false) =>
 export const lockPayloadSnapshot = (client) => client.query(`SELECT pg_advisory_lock_shared(${LOCK})`);
 export const unlockPayloadSnapshot = (client) => client.query(`SELECT pg_advisory_unlock_shared(${LOCK})`);
 
-/** Lit le schéma effectif. Aucun cache par processus à invalider quand un autre serveur ajoute un champ. */
+export async function readSchemaVersion(client) {
+  const { rows } = await client.query('SELECT value FROM "SY_store" WHERE key = $1', [SCHEMA_VERSION_KEY]);
+  return rows[0] ? Number(rows[0].value) : 0;
+}
+
+export async function bumpSchemaVersion(client) {
+  const { rows } = await client.query(
+    `INSERT INTO "SY_store" (key, value) VALUES ($1, '1')
+     ON CONFLICT (key) DO UPDATE SET value = ((("SY_store".value)::bigint) + 1)::text
+     RETURNING value`,
+    [SCHEMA_VERSION_KEY],
+  );
+  return Number(rows[0].value);
+}
+
+/**
+ * Synchronise "SY_payload_columns" depuis les commentaires existants (compatibilité descendante avec les
+ * bases déjà migrées) et initialise "@payloadSchemaVersion" dans "SY_store".
+ */
+export async function syncPayloadCatalog(client) {
+  await client.query(PAYLOAD_CATALOG_DDL);
+  const { rows: tbls } = await client.query(`
+    SELECT table_name FROM "SY_tables"
+    UNION SELECT 'SY_journal'
+    ORDER BY 1`);
+  const tables = tbls.map((r) => r.table_name);
+  if (tables.length) {
+    const physical = await payloadSchemas(client, tables);
+    for (const [table, schema] of physical) {
+      for (const [key, { col, type }] of schema.fields) {
+        await client.query(
+          `INSERT INTO "SY_payload_columns" (table_name, field_key, column_name, column_type)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (table_name, field_key) DO UPDATE SET column_name = excluded.column_name, column_type = excluded.column_type`,
+          [table, key, col, type],
+        );
+      }
+    }
+  }
+  await client.query(
+    `INSERT INTO "SY_store" (key, value) VALUES ($1, '1') ON CONFLICT (key) DO NOTHING`,
+    [SCHEMA_VERSION_KEY],
+  );
+  return readSchemaVersion(client);
+}
+
+/**
+ * Lecture rapide du catalogue depuis "SY_payload_columns" (aucun accès à pg_class / pg_attribute).
+ * Utilisée par le cache mémoire versionné du moteur « sgbd ».
+ */
+export async function loadCatalogSchemas(client, tables = null) {
+  const { rows } = tables
+    ? await client.query(
+      'SELECT table_name, field_key, column_name, column_type FROM "SY_payload_columns" WHERE table_name = ANY($1::text[]) ORDER BY table_name, field_key',
+      [tables],
+    )
+    : await client.query('SELECT table_name, field_key, column_name, column_type FROM "SY_payload_columns" ORDER BY table_name, field_key');
+  const schemas = new Map((tables ?? []).map((table) => [table, { names: new Set(), fields: new Map() }]));
+  for (const { table_name: tbl, field_key: key, column_name: col, column_type: type } of rows) {
+    if (!schemas.has(tbl)) schemas.set(tbl, { names: new Set(), fields: new Map() });
+    const schema = schemas.get(tbl);
+    schema.names.add(col);
+    schema.fields.set(key, { col, type });
+  }
+  return schemas;
+}
+
+/**
+ * Lit le schéma physique effectif (pg_class + pg_attribute + SY_payload_columns / commentaires).
+ * Réservé aux opérations DDL (ouverture, migration, ajout exceptionnel de colonne).
+ */
 export async function payloadSchemas(client, tables) {
   const { rows } = await client.query(`
     SELECT c.relname AS tbl, a.attname AS col, a.atttypid::regtype::text AS type,
@@ -30,6 +116,18 @@ export async function payloadSchemas(client, tables) {
     const schema = schemas.get(tbl);
     schema.names.add(col);
     if (comment?.startsWith(COMMENT)) schema.fields.set(comment.slice(COMMENT.length), { col, type });
+  }
+  const hasCatalog = (await client.query('SELECT to_regclass($1) AS t', [q(PAYLOAD_COLUMNS_TABLE)])).rows[0]?.t;
+  if (hasCatalog) {
+    const { rows: metaRows } = await client.query(
+      'SELECT table_name, field_key, column_name, column_type FROM "SY_payload_columns" WHERE table_name = ANY($1::text[])',
+      [tables],
+    );
+    for (const { table_name: tbl, field_key: key, column_name: col, column_type: type } of metaRows) {
+      const schema = schemas.get(tbl);
+      if (!schema || !schema.names.has(col)) continue;
+      schema.fields.set(key, { col, type });
+    }
   }
   return schemas;
 }
@@ -65,6 +163,7 @@ export function needsColumns(schema, required) {
 }
 
 export async function ensurePayloadColumns(client, table, schema, required) {
+  let changed = false;
   for (const [key, type] of required) {
     const current = schema.fields.get(key);
     if (!current) {
@@ -72,13 +171,28 @@ export async function ensurePayloadColumns(client, table, schema, required) {
       const sqlType = type ?? 'jsonb';
       await client.query(`ALTER TABLE ${q(table)} ADD COLUMN ${q(col)} ${sqlType}`);
       await client.query(`COMMENT ON COLUMN ${q(table)}.${q(col)} IS ${literal(COMMENT + key)}`);
+      await client.query(
+        `INSERT INTO "SY_payload_columns" (table_name, field_key, column_name, column_type)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (table_name, field_key) DO UPDATE SET column_name = excluded.column_name, column_type = excluded.column_type`,
+        [table, key, col, sqlType],
+      );
       schema.fields.set(key, { col, type: sqlType });
       schema.names.add(col);
+      changed = true;
     } else if (type && type !== current.type && current.type !== 'jsonb') {
       await client.query(`ALTER TABLE ${q(table)} ALTER COLUMN ${q(current.col)} TYPE jsonb USING to_jsonb(${q(current.col)})`);
+      await client.query(
+        `INSERT INTO "SY_payload_columns" (table_name, field_key, column_name, column_type)
+         VALUES ($1, $2, $3, 'jsonb')
+         ON CONFLICT (table_name, field_key) DO UPDATE SET column_name = excluded.column_name, column_type = 'jsonb'`,
+        [table, key, current.col],
+      );
       current.type = 'jsonb';
+      changed = true;
     }
   }
+  return changed;
 }
 
 export function payloadProjection(schema) {
@@ -116,12 +230,14 @@ export const lookupExpression = ({ col, type }) =>
 
 export async function migratePayloadColumns(client, { retire = false } = {}) {
   await lockPayload(client, true);
+  await client.query(PAYLOAD_CATALOG_DDL);
   const { rows } = await client.query(`
     SELECT table_name FROM "SY_tables"
     UNION SELECT 'SY_journal'
     ORDER BY 1`);
   const schemas = await payloadSchemas(client, rows.map((r) => r.table_name));
   const results = [];
+  let anyChanged = false;
   for (const [table, schema] of schemas) {
     if (!schema.names.has('data')) continue;
     const name = q(table);
@@ -130,7 +246,7 @@ export async function migratePayloadColumns(client, { retire = false } = {}) {
       SELECT field.key, array_agg(DISTINCT jsonb_typeof(field.value)) FILTER (WHERE field.value <> 'null'::jsonb) AS kinds
       FROM ${name} t, LATERAL jsonb_each(t.data::jsonb) field GROUP BY field.key ORDER BY field.key COLLATE "C"`);
     const required = new Map(fields.map(({ key, kinds }) => [key, kinds?.length === 1 ? (TYPES[kinds[0]] ?? 'jsonb') : 'jsonb']));
-    await ensurePayloadColumns(client, table, schema, required);
+    if (await ensurePayloadColumns(client, table, schema, required)) anyChanged = true;
     await client.query(`ALTER TABLE ${name} ADD COLUMN IF NOT EXISTS ${q(NULL_FIELDS)} text[] NOT NULL DEFAULT '{}'`);
     const assignments = [...schema.fields].map(([key, { col, type }]) => {
       const extract = type === 'jsonb'
@@ -151,6 +267,8 @@ export async function migratePayloadColumns(client, { retire = false } = {}) {
     }
     results.push({ table, rows: write.rowCount, fields: required.size });
   }
+  const hasStore = (await client.query('SELECT to_regclass($1) AS t', [q('SY_store')])).rows[0]?.t;
+  if (anyChanged && hasStore) await bumpSchemaVersion(client);
   return results;
 }
 

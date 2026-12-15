@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CHAMPS } from './champs.mjs';
+import { manifestSection, webAppDir } from '../manifest.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const API_DIR = path.join(root, 'api/src/modules');
@@ -216,9 +217,15 @@ export function titreAvant(src, place) {
 }
 
 /** Les écrans du site qui envoient un champ au serveur : contrôle de formulaire nommé, ou clé d'objet dans un écran qui appelle l'API. */
-export function ecransDeSaisie(champs, webDir = WEB_DIR) {
-  const fichiers = walk(webDir).filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'));
+export function ecransDeSaisie(champs, webDir, { fresh = false } = {}) {
+  if (webDir === undefined) {
+    const fromManifest = manifestSection('saisiesEcrans', { fresh });
+    if (fromManifest) return new Map(champs.map((c) => [c, fromManifest[c] ?? []]));
+  }
+  const dir = webDir ?? webAppDir();
   const out = new Map(champs.map((c) => [c, []]));
+  if (!fs.existsSync(dir)) return out;
+  const fichiers = walk(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'));
   for (const f of fichiers) {
     let src = fs.readFileSync(f, 'utf8');
     if (!/@Component\(/.test(src)) continue;
@@ -230,7 +237,7 @@ export function ecransDeSaisie(champs, webDir = WEB_DIR) {
       const place = src.search(new RegExp(`(?:formControlName|name)="${c}"`));
       const forme = place >= 0;
       const cle = appelleLApi && new RegExp(`[{,\\s]${c}\\s*:(?!:)`).test(src);
-      if (forme || cle) out.get(c).push({ fichier: path.relative(webDir, f).split(path.sep).join('/'), composant: classe, titreCle: forme ? titreAvant(src, place) : null });
+      if (forme || cle) out.get(c).push({ fichier: path.relative(dir, f).split(path.sep).join('/'), composant: classe, titreCle: forme ? titreAvant(src, place) : null });
     }
   }
   return out;

@@ -12,6 +12,7 @@ import type { WorkspaceDestination } from '../plan/page-workspaces';
 import type { QuickLink } from '../plan/quick-nav';
 import type { PlanBand, PlanLocation, PlanPage, PlanSection, PlanZone } from '../plan/site-plan';
 import type { TabLink } from '../plan/tab-links';
+import type { TargetResolver } from './target';
 
 /** Le chemin des accueils génériques : `/zones/<zone>` et `/zones/<zone>/<section>`. */
 export const PLAN_ROOT = 'zones';
@@ -111,6 +112,8 @@ export interface ApplicationDeclaration {
    * sans écrire son adresse en dur.
    */
   sources?: Record<string, (ref: SourceRef) => SourceLink>;
+  /** Traduit une cible sémantique neutre renvoyée par l'API (DEC-03) vers la route propre à cette interface. */
+  resolveTarget?: TargetResolver;
 }
 
 /** L'objet à ouvrir à sa source : son ID, et ce qu'on sait de lui quand l'adresse en dépend (son projet…). */

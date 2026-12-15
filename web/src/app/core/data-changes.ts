@@ -32,6 +32,8 @@ export interface ServerChange {
 @Injectable({ providedIn: 'root' })
 export class DataChanges {
   readonly version = signal(0);
+  /** Version avancée uniquement par les changements venus d'ailleurs (autre onglet, autre appareil, reconnexion). */
+  readonly remoteVersion = signal(0);
   /** Dernière origine d'un changement (adresse écrite ou module annoncé), utile au diagnostic. */
   readonly lastWrite = signal<string | null>(null);
   /** Le flux du serveur est ouvert (les écritures faites ailleurs arrivent sans attendre). */
@@ -52,15 +54,21 @@ export class DataChanges {
     this.version.update((v) => v + 1);
   }
 
+  private bumpRemote(origin: string | null = null) {
+    this.lastWrite.set(origin);
+    this.version.update((v) => v + 1);
+    this.remoteVersion.update((v) => v + 1);
+  }
+
   /** Reçoit une annonce du serveur : une écriture d'un autre onglet (ou d'un autre appareil) relit l'écran. */
   receive(change: ServerChange) {
     if (typeof change.revision === 'number') this.knownRevision = change.revision;
-    if (change.clientId !== CLIENT_ID) this.bump(`flux:${change.module ?? 'serveur'}`);
+    if (change.clientId !== CLIENT_ID) this.bumpRemote(`flux:${change.module ?? 'serveur'}`);
   }
 
   /** Reconnexion : si le stockage a avancé pendant la coupure, l'écran se relit. */
   reconnected(revision: number) {
-    if (this.knownRevision !== null && revision !== this.knownRevision) this.bump('flux:reprise');
+    if (this.knownRevision !== null && revision !== this.knownRevision) this.bumpRemote('flux:reprise');
     this.knownRevision = revision;
   }
 

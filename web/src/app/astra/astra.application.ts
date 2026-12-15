@@ -3,6 +3,7 @@ import { astraGuidance } from './astra-guidance';
 import { inject, type Type } from '@angular/core';
 import { Router, type RedirectFunction, type Route } from '@angular/router';
 import { openAction, type ApplicationActionContext, type ApplicationDeclaration } from '../platform/application';
+import type { ResolvedTarget, SemanticPage, SemanticTarget } from '../platform/target';
 import type { TabLink } from '../plan/tab-links';
 import type { QuickLink } from '../plan/quick-nav';
 import type { PlanSection } from '../plan/site-plan';
@@ -85,6 +86,60 @@ const sourcePaths = new Map<string, string>([
 /** Une ancienne adresse ouvre la page qui fait désormais le travail, en gardant la lecture (période…). */
 const moved = (target: string, extra: Record<string, string> = {}): RedirectFunction => ({ queryParams }) =>
   inject(Router).createUrlTree([target], { queryParams: { ...queryParams, ...extra } });
+
+export function resolveAstraTarget(target: SemanticTarget): ResolvedTarget | null {
+  const pageSlug: Record<SemanticPage, string> = {
+    home: '',
+    mouvements: 'mouvements',
+    echeances: 'mouvements',
+    calendrier: 'calendrier',
+    projets: 'projets',
+    financement: 'projets',
+    taches: 'taches',
+    budget: 'budget',
+    plafonds: 'plafonds',
+    patrimoine: 'patrimoine',
+    objectif: 'objectif',
+    'echeances-objectifs': 'objectif/echeances',
+    cloture: 'cloture',
+    'cloture-reglages': 'cloture/reglages',
+    bilans: 'bilans',
+    meteo: '',
+    'meteo-projet-de-vie': '',
+    'meteo-gestion-de-projet': '',
+    'meteo-patrimoine': '',
+  };
+  switch (target.kind) {
+    case 'page':
+      return { link: astraUrl(pageSlug[target.page]), ...(target.fragment ? { fragment: target.fragment } : {}) };
+    case 'line':
+      return target.coreProjectId
+        ? { link: astraUrl('projets/' + encodeURIComponent(target.coreProjectId) + '/budget'), query: { ligne: target.id } }
+        : { link: astraUrl('mouvements'), query: { ligne: target.id } };
+    case 'project': {
+      if (!target.coreProjectId) return { link: astraUrl('projets') };
+      const tab = target.tab ? '/' + target.tab : '';
+      const query: Record<string, string> = {};
+      if (target.lineId) query['ligne'] = target.lineId;
+      if (target.taskId) query['task'] = target.taskId;
+      return { link: astraUrl('projets/' + encodeURIComponent(target.coreProjectId) + tab), ...(Object.keys(query).length ? { query } : {}) };
+    }
+    case 'task':
+      return target.projectId
+        ? { link: astraUrl('projets/' + encodeURIComponent(target.projectId)), query: { task: target.id } }
+        : { link: astraUrl('taches'), query: { task: target.id } };
+    case 'center':
+      return { link: astraUrl('plafonds/' + encodeURIComponent(target.id)) };
+    case 'decisions':
+      return { link: astraUrl('projets'), ...(target.fragment ? { fragment: target.fragment } : {}) };
+    case 'goal':
+      return { link: astraUrl('objectif/echeances') };
+    case 'core-project':
+      return { link: astraUrl('projets/' + encodeURIComponent(target.id)) };
+    case 'core-tasks':
+      return { link: astraUrl('taches'), ...(target.taskId ? { query: { task: target.taskId } } : {}) };
+  }
+}
 
 export function astraPagePath(path: string): string {
   const exact = sourcePaths.get(path);
@@ -284,6 +339,7 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
     closure: () => ({ link: astraUrl('bilans') }),
     cycleLink: () => ({ link: astraUrl('cloture/reglages') }),
   },
+  resolveTarget: resolveAstraTarget,
   details: [
     { pattern: /^\/bpm-astra\/plafonds\/[^/]+$/, section: sectionOfPage('plafonds'), parent: astraUrl('plafonds'), label: 'Détail du poste' },
     { pattern: /^\/bpm-astra\/objectif\/echeances$/, section: sectionOfPage('objectif'), parent: astraUrl('objectif'), label: 'Objectifs datés' },

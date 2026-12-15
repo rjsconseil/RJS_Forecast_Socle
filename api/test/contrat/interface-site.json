@@ -173,7 +173,7 @@
         "sourceParameter?: { key: string; revision: number; origin: string; updatedAt: string | null; value: string; defaultValue: string; } | null | undefined",
         "sources?: { cle: string; label: string; references: string[]; }[] | undefined",
         "unit: MetricUnit",
-        "usages: { page: string; label: string; }[]"
+        "usages: { page: string; label: string; target?: SemanticTarget | null; }[]"
       ]
     },
     "CalculsDeBase": {
@@ -1687,6 +1687,10 @@
       ],
       "statique": []
     },
+    "BpmCapsController": {
+      "classe": [],
+      "statique": []
+    },
     "BpmClosingBoxes": {
       "classe": [
         "boxes: InputSignal<KeyBox[]>",
@@ -1701,6 +1705,10 @@
         "refs: InputSignal<string[]>",
         "saved: OutputEmitterRef<string>"
       ],
+      "statique": []
+    },
+    "BpmClosingController": {
+      "classe": [],
       "statique": []
     },
     "BpmClosingDecision": {
@@ -1950,6 +1958,38 @@
       ],
       "statique": []
     },
+    "BpmProjectController": {
+      "classe": [
+        "act: { readonly grantShare: (amountCents: number, task: string) => string; readonly authorize: (amountCents: number) => string; readonly approveRequest: \"libelle.bpm.project-funding.autoriser-la-demande\"; readonly refuseRequest: \"libelle.bpm.project-funding.refuser-la-demande\"; readonly releaseShare: \"Rendre à l’enveloppe\"; readonly requestOnly: \"libelle.bpm.project-funding.demander-sans-decider-maintenant\"; readonly andSettle: \" et régler\"; readonly andSave: \" et enregistrer\"; }",
+        "addExpense: (taskId: string | null) => void",
+        "addRefund: (taskId: string) => void",
+        "busy: WritableSignal<boolean>",
+        "cadenceLabel: (c: ReturnCadence) => string",
+        "cadences: { readonly id: ReturnCadence; readonly label: string; }[]",
+        "cancelDrag: () => void",
+        "data: WritableSignal<BpmProjectDetail | null>",
+        "date: (value: string | null | undefined) => string",
+        "decide: (o: ProjectOverrun, decision: \"approve\" | \"refuse\") => Promise<boolean>",
+        "decideRequest: (e: { request: TaskBudgetRequest; decision: \"approve\" | \"refuse\" | \"cancel\"; }) => Promise<boolean>",
+        "detach: (t: BpmTaskCard) => Promise<boolean>",
+        "editAllocation: () => void",
+        "editTask: (t: BpmTaskCard) => void",
+        "load: () => Promise<void>",
+        "notice: WritableSignal<{ text: string; error: boolean; } | null>",
+        "openCharge: (c: ProjectChargeLine) => void",
+        "openTask: Signal<BpmTaskCard | null>",
+        "releaseShare: (budgetId: string, t: BpmTaskCard, revision: number) => Promise<boolean>",
+        "removeReturn: (budgetId: string, t: BpmTaskCard, revision: number) => Promise<boolean>",
+        "requestBudget: (budgetId: string, t: BpmTaskCard, controls: HTMLFormControlsCollection, draft?: BpmFormDraft) => Promise<boolean | undefined>",
+        "saveReturn: (budgetId: string, t: BpmTaskCard, f: HTMLFormControlsCollection, revision: number, draft?: BpmFormDraft) => Promise<void>",
+        "saveShare: (budgetId: string, t: BpmTaskCard, raw: string, revision: number, onSaved?: () => void) => Promise<boolean> | undefined",
+        "settle: (c: ProjectChargeLine, f: HTMLFormControlsCollection, draft?: BpmFormDraft) => Promise<boolean> | undefined",
+        "statusLabel: (s: TaskStatus) => string",
+        "taskWindow: ProjectTaskWindow",
+        "today: string"
+      ],
+      "statique": []
+    },
     "BpmProjectDetail": {
       "type": [
         "abandon?: ProjectAbandonPreview | null | undefined",
@@ -1991,6 +2031,13 @@
       "classe": [
         "data: InputSignal<BpmProjectsOverview | null>",
         "includeLifeProject: InputSignal<boolean>"
+      ],
+      "statique": []
+    },
+    "BpmProjectsController": {
+      "classe": [
+        "load: () => Promise<void>",
+        "ngOnInit: () => void"
       ],
       "statique": []
     },
@@ -2091,6 +2138,18 @@
         "decide: OutputEmitterRef<{ request: TaskBudgetRequest; decision: \"approve\" | \"refuse\" | \"cancel\"; }>",
         "funded: InputSignal<boolean>",
         "requests: InputSignal<TaskBudgetRequest[]>"
+      ],
+      "statique": []
+    },
+    "BpmTasksController": {
+      "classe": [
+        "cancelDrag: () => void",
+        "changeStatus: (t: BpmTaskCard, status: TaskStatus, select?: HTMLSelectElement) => Promise<void>",
+        "dropped: (e: CdkDragDrop<TaskStatus, TaskStatus, BpmTaskCard>) => void",
+        "load: () => Promise<void>",
+        "move: (t: BpmTaskCard, projectId: string, select?: HTMLSelectElement) => Promise<void>",
+        "ngOnInit: () => void",
+        "started: () => void"
       ],
       "statique": []
     },

@@ -4,6 +4,7 @@ api/data/**
 !api/data/**/*.json
 node_modules/
 web/dist/
+api/generated/
 
 # Les sources JSON importées font partie de la sauvegarde complète du site.
 

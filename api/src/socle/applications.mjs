@@ -6,7 +6,9 @@
 // (lignes communes à tous, en lecture seule) et les règles d'instanciation d'un projet en cours.
 import { isDeepStrictEqual } from 'node:util';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { declareApplicationCollection, sectionByKey, SYSTEM_SECTION } from './sections.mjs';
+import { manifestSection, webAppDir } from './manifest.mjs';
 import { MANAGED_FIELDS, SYSTEM_KEYS } from './data/schemas.mjs';
 import { declarerListeDApplication } from './listes-systeme.mjs';
 import { declarerCalculDApplication } from './calc/calculs-serveur.mjs';
@@ -18,19 +20,23 @@ const RESERVED_FIELDS = new Set([...MANAGED_FIELDS, 'application', 'requestKey',
 export const TYPES_DE_PARAMETRE = Object.freeze({ nombre: 'number', entier: 'integer', texte: 'text', booleen: 'boolean', choix: 'text' });
 const CLE = /^[a-z][A-Za-z0-9]*$/;
 
-const ROOT = new URL('../../../web/src/app/', import.meta.url);
 export const FIELD_TYPES = Object.freeze(['texte', 'nombre', 'entier', 'date', 'booleen', 'choix', 'liste', 'json']);
 /** Champs communs acceptés sur toute ligne d'application (en plus des champs déclarés). */
 export const COMMON_FIELDS = Object.freeze({ refCode: { type: 'texte' }, catalogue: { type: 'texte' } });
 
-/** Les déclarations lues sur le disque (une par application qui en a une). */
-export function readApplicationData(root = ROOT) {
+/** Les déclarations lues sur le disque ou depuis le manifeste de build (une par application qui en a une). */
+export function readApplicationData(root, { fresh = false } = {}) {
+  if (root === undefined) {
+    const fromManifest = manifestSection('applications', { fresh });
+    if (fromManifest) return fromManifest;
+  }
+  const effectiveRoot = root ?? pathToFileURL(`${webAppDir()}/`);
   const files = [];
   const scan = (dir, sub) => {
-    const base = new URL(`${dir}/`, root);
+    const base = new URL(`${dir}/`, effectiveRoot);
     if (!existsSync(base)) return;
     for (const e of readdirSync(base, { withFileTypes: true })) {
-      const file = new URL(`${dir}/${e.name}/${sub}donnees.json`, root);
+      const file = new URL(`${dir}/${e.name}/${sub}donnees.json`, effectiveRoot);
       if (e.isDirectory() && existsSync(file)) files.push(file);
     }
   };

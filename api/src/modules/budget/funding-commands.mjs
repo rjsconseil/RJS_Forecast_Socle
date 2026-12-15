@@ -67,7 +67,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
   function noPendingOverrun(state, b) {
     if (!overrunsOf(state, b.id).some((x) => x.status === 'pending')) return;
     const pending = pendingOf(state, fundingFigures(state, b));
-    fail('UNIQUENESS_VIOLATION', `Une demande de dépassement de ${fmt(pending.amountCents)}${pending.taskTitle ? ` pour « ${pending.taskTitle} »` : ''} attend déjà la décision du projet de vie : décidez-la d’abord (Projet de vie › Décisions attendues).`, { budgetId: b.id, pendingOverrun: pending });
+    fail('UNIQUENESS_VIOLATION', `Une demande de dépassement de ${fmt(pending.amountCents)}${pending.taskTitle ? ` pour « ${pending.taskTitle} »` : ''} attend déjà la décision du projet de vie : décidez-la d’abord.`, { budgetId: b.id, pendingOverrun: pending, target: { kind: 'decisions' } });
   }
 
   function newOverrun(tx, b, { taskId, reason, amountCents, note, approve }) {
@@ -135,7 +135,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
       if (after <= fig.ceilingCents) {
         grantRequest(tx, b, x);
       } else {
-        if (fig.pendingOverrun) fail('UNIQUENESS_VIOLATION', `Une demande de dépassement de ${fmt(fig.pendingOverrun.amountCents)}${fig.pendingOverrun.taskTitle ? ` pour « ${fig.pendingOverrun.taskTitle} »` : ''} attend déjà la décision du projet de vie : décidez-la d’abord (Projet de vie › Décisions attendues).`, { pendingOverrun: pendingOf(tx.draft, fig) });
+        if (fig.pendingOverrun) fail('UNIQUENESS_VIOLATION', `Une demande de dépassement de ${fmt(fig.pendingOverrun.amountCents)}${fig.pendingOverrun.taskTitle ? ` pour « ${fig.pendingOverrun.taskTitle} »` : ''} attend déjà la décision du projet de vie : décidez-la d’abord.`, { pendingOverrun: pendingOf(tx.draft, fig), target: { kind: 'decisions' } });
         const overrun = om.create(tx, 'projectOverrun', { budgetId: b.id, taskId: x.taskId, taskBudgetRequestId: x.id, reason: 'ventilation', amountCents: after - fig.ceilingCents, note: x.note, status: 'pending', requestedAt: today(), decidedAt: null, billingDate: null, periodKey: null, billedAt: null });
         om.update(tx, x, { status: 'awaiting-life', overrunId: overrun.id });
       }

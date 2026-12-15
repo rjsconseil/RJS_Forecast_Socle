@@ -31,6 +31,7 @@ function projet(id, libelle, champ, repere, couleur, autreDate) {
     statut: { relies: TACHES_DU_PROJET, vide: 'Aucune tâche' },
     groupe: { champ: 'id', texte: '{title}' },
     lien: '/projects/{id}',
+    cible: { kind: 'core-project', id: '{id}' },
     replanifier: { methode: 'PUT', route: '/api/projects/{id}', champ },
     survol: [
       autreDate,
@@ -56,6 +57,7 @@ function tache(id, libelle, champ, repere, couleur, temps) {
     statut: { champ: 'status', valeurs: STATUTS_TACHE },
     groupe: PROJET_DE_LA_TACHE,
     lien: '/tasks/{id}/edit',
+    cible: { kind: 'core-tasks', taskId: '{id}' },
     replanifier: { methode: 'PUT', route: '/api/tasks/{id}', champ },
     survol: [{ libelle: 'Statut', champ: 'status', valeurs: STATUTS_TACHE }, { libelle: 'Projet', ...PROJET_DE_LA_TACHE }, temps],
   };
@@ -110,6 +112,7 @@ function reglement(id, libelle, sens, couleur, { occurrence }) {
     montant: { champ: MONTANT_LIGNE, sens: { fixe: sens } },
     groupe: GROUPE_BUDGET,
     lien: '/bpm-astra/mouvements?ligne={id}',
+    cible: { kind: 'line', id: '{id}', page: 'mouvements' },
     ...(occurrence ? {} : { replanifier: REPLANIFIER_LIGNE }),
     survol: [
       { libelle: 'Montant', champ: MONTANT_LIGNE, format: 'montantSigne' },
@@ -137,6 +140,7 @@ const REGLEMENT_PROJET = {
   montant: { champ: MONTANT_LIGNE, sens: { champ: 'direction', valeurs: { income: 'entree', charge: 'sortie' } } },
   groupe: { champ: 'coreProjectId', texte: '{projectTitle}' },
   lien: '/bpm-astra/projets/{coreProjectId}/budget?ligne={id}',
+  cible: { kind: 'project', coreProjectId: '{coreProjectId}', tab: 'budget', lineId: '{id}' },
   replanifier: REPLANIFIER_LIGNE,
   survol: [
     { libelle: 'Montant', champ: MONTANT_LIGNE, format: 'montantSigne' },
@@ -164,6 +168,7 @@ function tacheDeProjet(id, libelle, champ, repere, couleur, branche) {
     statut: { champ: 'status', valeurs: STATUTS_TACHE },
     groupe: { champ: 'projectId', texte: '{projectTitle}' },
     lien: '/bpm-astra/projets/{projectId}?task={id}',
+    cible: { kind: 'project', coreProjectId: '{projectId}', taskId: '{id}' },
     replanifier: { methode: 'PUT', route: '/api/tasks/{id}', champ },
     survol: [
       { libelle: 'Projet', champ: 'projectTitle', vide: 'Sans projet' },
@@ -188,6 +193,7 @@ const VERSEMENT = {
   montant: { champ: 'amountCents' },
   groupe: { champ: 'patrimoineId', reference: { nature: 'patrimoine', champ: 'label' } },
   lien: '/bpm-astra/patrimoine',
+  cible: { kind: 'page', page: 'patrimoine' },
   survol: [
     { libelle: 'Montant', champ: 'amountCents', format: 'montant' },
     { libelle: 'Patrimoine', champ: 'patrimoineId', reference: { nature: 'patrimoine', champ: 'label' } },
@@ -235,6 +241,7 @@ export const CALENDAR_BUDGET_PATRIMOINE = {
       urgence: true,
       statut: { texte: 'Clôture à faire' },
       lien: '/bpm-astra/cloture',
+      cible: { kind: 'page', page: 'cloture' },
       survol: [
         { libelle: 'Jour de début des périodes', champ: 'anchorDay', format: 'nombre' },
         { libelle: 'À la clôture', texte: 'Le résultat de la période rejoint le patrimoine.' },
@@ -253,6 +260,7 @@ export const CALENDAR_BUDGET_PATRIMOINE = {
       urgence: true,
       statut: { texte: 'À décider' },
       lien: '/bpm-astra/projets',
+      cible: { kind: 'decisions' },
       survol: [{ libelle: 'Décision', texte: 'Décision de moyens, sans charge sur le cycle ni prélèvement sur le patrimoine.' }],
     },
     VERSEMENT,
@@ -284,6 +292,7 @@ export const CALENDAR_PATRIMOINE = {
       statut: { texte: 'Ouvert' },
       montant: { champ: 'openingStockCents' },
       lien: '/bpm-astra/patrimoine',
+      cible: { kind: 'page', page: 'patrimoine' },
       survol: [
         { libelle: 'Stock d’ouverture', champ: 'openingStockCents', format: 'montant', vide: 'Non renseigné' },
         { libelle: 'Objectif de stock', champ: 'objectiveCents', format: 'montant', vide: 'Non défini' },
@@ -303,6 +312,7 @@ export const CALENDAR_PATRIMOINE = {
       affiche: true,
       statut: { champ: 'type', valeurs: TYPES_OBJECTIF },
       lien: '/bpm-astra/objectif/echeances',
+      cible: { kind: 'goal', id: '{id}' },
       survol: [
         { libelle: 'Type', champ: 'type', valeurs: TYPES_OBJECTIF },
         { libelle: 'Montant visé (valeur du jour)', champ: 'targetTodayCents', format: 'montant' },

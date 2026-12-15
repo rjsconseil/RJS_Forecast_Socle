@@ -10,7 +10,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TargetNavigation } from '../platform/target';
 import { injectPageWorkspace } from '../plan/page-workspace';
 import { injectPlanContext } from '../plan/plan-context';
 import { FormsModule } from '@angular/forms';
@@ -148,7 +149,7 @@ export class CalendarPage {
   protected readonly space = viewChild(CalendarSpaceComponent);
   protected readonly tools = computed(() => this.space()?.toolbarState());
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+  private readonly targets = inject(TargetNavigation);
   protected readonly page = this.route.snapshot.data as CalendarPageData;
   protected readonly compactCalendar = this.page.compactCalendar === true;
   /** Ancre du dépliant « Sources et affichage » : l'agenda y renvoie (`/calendrier-budget#sources-et-affichage`). */
@@ -208,7 +209,7 @@ export class CalendarPage {
   /** Les priorités respectent les sources, le regroupement et la période réellement affichés. */
   protected readonly priorities = computed(() =>
     this.events()
-      .filter((event) => !event.done && !!event.link)
+      .filter((event) => !event.done && (!!event.target || !!event.link))
       .sort(
         (a, b) =>
           Number(b.urgent === 'overdue') - Number(a.urgent === 'overdue') ||
@@ -293,6 +294,6 @@ export class CalendarPage {
     return event.details.map((d) => `${d.label} : ${d.value}`).join(' · ');
   }
   protected open(event: CalendarEvent) {
-    if (event.link) void this.router.navigateByUrl(event.link);
+    if (event.target || event.link) void this.targets.navigate(event.target, event.link);
   }
 }

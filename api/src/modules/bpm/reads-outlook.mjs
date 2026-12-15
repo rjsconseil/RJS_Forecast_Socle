@@ -249,8 +249,8 @@ export function createOutlookReads(socle, h, kit) {
     // Cibles en euros actuels : somme des montants visés, servie même sans projection possible.
     const goalsTargetTodayCents = agregat('patrimoine.ciblesDesObjectifs', goals);
     if (hy.contributionCents === null || hy.ratePct === null) {
-      const reason = hy.contributionCents === null ? 'Fixez votre objectif d’épargne par cycle pour calculer la projection.' : 'Rendement annuel à renseigner (Objectifs et avenir › Hypothèses).';
-      return { context: contextOf(b), hypotheses: hy, status: 'missing-hypothesis', reason, rows: [], goals: [], goalsTargetTodayCents };
+      const reason = hy.contributionCents === null ? 'Fixez votre objectif d’épargne par cycle pour calculer la projection.' : 'Rendement annuel à renseigner dans les hypothèses de projection.';
+      return { context: contextOf(b), hypotheses: hy, status: 'missing-hypothesis', reason, reasonTarget: { kind: 'page', page: 'objectif' }, rows: [], goals: [], goalsTargetTodayCents };
     }
     const extraCents = q.extra !== undefined && q.extra !== '' ? queryMoney('extra', q.extra, { signed: true }) : 0;
     const run = (contribution) => socle.modules.patrimoine.project({ startCents: hy.startCents, startYear, horizonYears: hy.horizonYears, ratePct: hy.ratePct, inflationPct: hy.inflationPct, contributionCents: contribution, perYear: hy.perYear, goals, timeline });

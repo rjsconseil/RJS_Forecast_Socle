@@ -13,7 +13,8 @@ import { catalogueDuSite } from '../src/socle/rjsf-texte/catalogue-du-site.mjs';
 const dossier = (id) => new URL(`../src/socle/rjsf-texte/contenus/${id}/`, import.meta.url);
 
 test('contenus : un dossier standard et un dossier par interface spécifique, mêmes fichiers', () => {
-  for (const f of ['textes-du-site.json', 'dictionnaire-du-socle.json', 'ambiguites.json']) assert.ok(existsSync(new URL(f, dossier('standard'))), `standard/${f}`);
+  for (const f of ['textes-du-site.json', 'ambiguites.json']) assert.ok(existsSync(new URL(f, dossier('standard'))), `standard/${f}`);
+  assert.ok(existsSync(new URL('../../shared/rjsf-texte/dictionnaire-du-socle.json', import.meta.url)), 'shared/rjsf-texte/dictionnaire-du-socle.json');
   assert.ok(INTERFACES_SPECIFIQUES.includes('mon-projet-de-vie'));
   assert.ok(!INTERFACES_SPECIFIQUES.includes('standard'));
   for (const id of INTERFACES_SPECIFIQUES) {

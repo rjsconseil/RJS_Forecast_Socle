@@ -12,9 +12,9 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { Router } from '@angular/router';
 import { RecetteContext, toApiError } from '../core/api.service';
 import { DataChanges } from '../core/data-changes';
+import { TargetNavigation } from '../platform/target';
 import { CalendarComponent } from './calendar.component';
 import { CalendarData, CalendarDisplayChoice, CalendarEvent, CalendarFormat, CalendarPeriod } from './calendar.models';
 import { CalendarService } from './calendar.service';
@@ -95,7 +95,7 @@ export class CalendarSpaceComponent {
   readonly displayedEventsChange = output<CalendarEvent[]>();
 
   private readonly service = inject(CalendarService);
-  private readonly router = inject(Router);
+  private readonly targets = inject(TargetNavigation);
   private readonly context = inject(RecetteContext);
   private readonly changes = inject(DataChanges);
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -229,7 +229,7 @@ export class CalendarSpaceComponent {
 
   protected openEvent(event: CalendarEvent) {
     if (this.openInPlace()) this.opened.emit(event);
-    else if (event.link) void this.router.navigateByUrl(event.link);
+    else if (event.target || event.link) void this.targets.navigate(event.target, event.link);
   }
 
   /** Replanifie par la commande du module propriétaire (version lue), puis relit la période. */

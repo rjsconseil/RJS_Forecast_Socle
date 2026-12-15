@@ -6,8 +6,8 @@ import { Api } from '../../core/api.service';
 import { AuthSession } from '../../core/auth-session';
 import { DroitsReglagesService, familleDuReglage, niveauSurLaPage, pageDeReglagesVisible } from '../../core/droits-reglages';
 import { DroitsDesComptes, DroitsReglages } from '../../core/models';
-import { REGLAGES_PAGES } from '../../platform/reglage-du-site';
-import { ReglagesPage } from './reglages-cadre';
+import { REGLAGES_PAGES, type PageReglagesSlug } from '../../platform/reglage-du-site';
+import { REGLAGES_LOADERS, ReglagesPage } from './reglages-cadre';
 import { chiffresDesDroits, NIVEAUX_LISIBLES, pagesDeLaFamille } from './droits.page';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -34,19 +34,23 @@ function configurer(droits: DroitsReglages, admin: boolean, reglage = 'vocabulai
     administrateur: signal(admin),
     status: signal({ mode: 'required', user: { id: 'usr_c', label: 'Camille' }, account: { email: 'x', role: admin ? 'admin' : 'member' } }),
   };
+  const routeData: Record<string, unknown> = { reglage };
   TestBed.configureTestingModule({
     imports: [ReglagesPage],
     providers: [
       provideRouter([]),
       { provide: Api, useValue: api },
       { provide: AuthSession, useValue: auth },
-      { provide: ActivatedRoute, useValue: { data: of({ reglage }), snapshot: { data: { reglage } } } },
+      { provide: ActivatedRoute, useValue: { data: of(routeData), snapshot: { data: routeData } } },
     ],
   });
   return { api, service: TestBed.inject(DroitsReglagesService) };
 }
 
 async function ouvrir() {
+  const route = TestBed.inject(ActivatedRoute);
+  const slug = (route.snapshot.data['reglage'] ?? 'vocabulaire') as PageReglagesSlug;
+  route.snapshot.data['screen'] = await REGLAGES_LOADERS[slug]();
   const fixture = TestBed.createComponent(ReglagesPage);
   for (let i = 0; i < 3; i++) { fixture.detectChanges(); await flush(); }
   return { fixture, root: fixture.nativeElement as HTMLElement };

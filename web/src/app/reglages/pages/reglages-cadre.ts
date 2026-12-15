@@ -1,45 +1,51 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { ReglagesCadre } from './reglages-rail';
-import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, type Type, viewChild } from '@angular/core';
+import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CATEGORIES_REGLAGES, ongletsDe, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_ROLE, reglagesUrl, type OngletReglagesCle, type PageReglages, type PageReglagesSlug } from '../../platform/reglage-du-site';
-import { ReglagesCalculsPage } from './calculs.page';
-import { ReglagesCalculsChampsPage } from './calculs-champs.page';
-import { ReglagesCalculsEcransPage } from './calculs-ecrans.page';
-import { ReglagesCalculsSaisisPage } from './calculs-saisis.page';
-import { ReglagesFormatsPage } from './formats.page';
-import { ReglagesParametresPage } from './parametres.page';
-import { ReglagesHistoriquePage } from './historique.page';
-import { ReglagesVocabulairePage } from './vocabulaire.page';
-import { ReglagesDroitsPage } from './droits.page';
-import { ReglagesTextesPage } from './textes.page';
-import { ReglagesContenusPage } from './contenus.page';
-import { ReglagesEnsemblePage } from './ensemble.page';
-import { ReglagesRjsfZonesPage } from './rjsf-zones.page';
-import { ReglagesRjsfSourcesPage } from './rjsf-sources.page';
-import { ReglagesRjsfTermesPage } from './rjsf-termes.page';
-import { ReglagesRjsfInterfacesPage } from './rjsf-interfaces.page';
-import { ReglagesRjsfGenerationPage } from './rjsf-generation.page';
-import { ReglagesRjsfDebugPage } from './rjsf-debug.page';
 import { DroitsReglagesService } from '../../core/droits-reglages';
-import { ciblerLeReglageDeLAdresse } from './ciblage';
 import { TextePipe } from '../../core/textes';
+import { ReglagesCadre } from './reglages-rail';
+import { ciblerLeReglageDeLAdresse } from './ciblage';
+
+/** Chargement paresseux des 18 pages de Réglages (DEC-04) : chaque page a son propre chunk JS. */
+export const REGLAGES_LOADERS: Record<PageReglagesSlug, () => Promise<Type<unknown>>> = {
+  ensemble: () => import('./ensemble.page').then((m) => m.ReglagesEnsemblePage),
+  calculs: () => import('./calculs.page').then((m) => m.ReglagesCalculsPage),
+  'calculs-champs': () => import('./calculs-champs.page').then((m) => m.ReglagesCalculsChampsPage),
+  'calculs-saisis': () => import('./calculs-saisis.page').then((m) => m.ReglagesCalculsSaisisPage),
+  'calculs-ecrans': () => import('./calculs-ecrans.page').then((m) => m.ReglagesCalculsEcransPage),
+  formats: () => import('./formats.page').then((m) => m.ReglagesFormatsPage),
+  parametres: () => import('./parametres.page').then((m) => m.ReglagesParametresPage),
+  vocabulaire: () => import('./vocabulaire.page').then((m) => m.ReglagesVocabulairePage),
+  historique: () => import('./historique.page').then((m) => m.ReglagesHistoriquePage),
+  droits: () => import('./droits.page').then((m) => m.ReglagesDroitsPage),
+  textes: () => import('./textes.page').then((m) => m.ReglagesTextesPage),
+  contenus: () => import('./contenus.page').then((m) => m.ReglagesContenusPage),
+  'rjsf-sources': () => import('./rjsf-sources.page').then((m) => m.ReglagesRjsfSourcesPage),
+  'rjsf-zones': () => import('./rjsf-zones.page').then((m) => m.ReglagesRjsfZonesPage),
+  'rjsf-termes': () => import('./rjsf-termes.page').then((m) => m.ReglagesRjsfTermesPage),
+  'rjsf-interfaces': () => import('./rjsf-interfaces.page').then((m) => m.ReglagesRjsfInterfacesPage),
+  'rjsf-generation': () => import('./rjsf-generation.page').then((m) => m.ReglagesRjsfGenerationPage),
+  'rjsf-debug': () => import('./rjsf-debug.page').then((m) => m.ReglagesRjsfDebugPage),
+};
+
+const loadedPages = new Map<PageReglagesSlug, Type<unknown>>();
 
 /**
  * Section technique « Réglages » : le cadre commun de ses pages, au format des pages du site (comme Projets de la vie).
  * - le bandeau de section (identité, rôle, parcours des pages) ;
  * - la barre de titre (titre et phrase de la page, « Site entier », accès aux outils), puis les onglets des pages ;
- * - le corps : l'écran de la page (bande de chiffres puis contenu) et la colonne d'outils à droite, dont les modules
- *   Priorité, Autres actions et Affiner viennent de la page, « Aller vers » du cadre.
+ * - le corps : l'écran de la page chargé à la demande (bande de chiffres puis contenu) et la colonne d'outils à droite,
+ *   dont les modules Priorité, Autres actions et Affiner viennent de la page, « Aller vers » du cadre.
  * La teinte est le gris du Réglage du site ; l'ancienne page Réglage du site, retirée, mène ici.
  */
 @Component({
   selector: 'astra-reglages',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, RouterLink, NgTemplateOutlet, ReglagesCalculsPage, ReglagesCalculsChampsPage, ReglagesCalculsSaisisPage, ReglagesCalculsEcransPage, ReglagesFormatsPage, ReglagesParametresPage, ReglagesVocabulairePage, ReglagesHistoriquePage, ReglagesDroitsPage, ReglagesTextesPage, ReglagesContenusPage, ReglagesEnsemblePage, ReglagesRjsfSourcesPage, ReglagesRjsfZonesPage, ReglagesRjsfTermesPage, ReglagesRjsfInterfacesPage, ReglagesRjsfGenerationPage, ReglagesRjsfDebugPage],
+  imports: [TextePipe, RouterLink, NgComponentOutlet, NgTemplateOutlet],
   providers: [ReglagesCadre],
-  host: { 'data-part': 'reglages', 'data-titled': 'true' },
+  host: { 'data-interface-frame': '', 'data-part': 'reglages', 'data-titled': 'true' },
   template: `
     @let p = page();
     <div class="astra-part-band">
@@ -104,25 +110,8 @@ import { TextePipe } from '../../core/textes';
         }
         <fieldset class="astra-reglages-lecture" [disabled]="lectureSeule()">
           <legend class="astra-visually-hidden">{{ p.label }}</legend>
-          @switch (p.slug) {
-            @case ('ensemble') { <astra-reglages-ensemble /> }
-            @case ('calculs') { <astra-reglages-calculs /> }
-            @case ('calculs-champs') { <astra-reglages-calculs-champs /> }
-            @case ('calculs-saisis') { <astra-reglages-calculs-saisis /> }
-            @case ('calculs-ecrans') { <astra-reglages-calculs-ecrans /> }
-            @case ('formats') { <astra-reglages-formats /> }
-            @case ('parametres') { <astra-reglages-parametres /> }
-            @case ('vocabulaire') { <astra-reglages-vocabulaire /> }
-            @case ('historique') { <astra-reglages-historique /> }
-            @case ('droits') { <astra-reglages-droits /> }
-            @case ('textes') { <astra-reglages-textes /> }
-            @case ('contenus') { <astra-reglages-contenus /> }
-            @case ('rjsf-sources') { <astra-reglages-rjsf-sources /> }
-            @case ('rjsf-zones') { <astra-reglages-rjsf-zones /> }
-            @case ('rjsf-termes') { <astra-reglages-rjsf-termes /> }
-            @case ('rjsf-interfaces') { <astra-reglages-rjsf-interfaces /> }
-            @case ('rjsf-generation') { <astra-reglages-rjsf-generation /> }
-            @case ('rjsf-debug') { <astra-reglages-rjsf-debug /> }
+          @if (screenComponent(); as cmp) {
+            <ng-container *ngComponentOutlet="cmp" />
           }
         </fieldset>
       </div>
@@ -153,6 +142,32 @@ export class ReglagesPage {
   protected readonly onglets = computed(() => ongletsDe(this.visibles()));
   /** La liste verticale des pages d'un onglet, ouverte sous l'onglet survolé ou qui a le focus. */
   protected readonly sousOuvert = signal<{ cle: OngletReglagesCle; top: number; left: number } | null>(null);
+  protected readonly screenComponent = signal<Type<unknown> | null>(null);
+
+  constructor() {
+    let ticket = 0;
+    effect(() => {
+      const slug = this.page().slug;
+      const resolved = this.data()['screen'] as Type<unknown> | undefined;
+      if (resolved) {
+        loadedPages.set(slug, resolved);
+        this.screenComponent.set(resolved);
+        return;
+      }
+      const cached = loadedPages.get(slug);
+      if (cached) {
+        this.screenComponent.set(cached);
+        return;
+      }
+      const current = ++ticket;
+      this.screenComponent.set(null);
+      void REGLAGES_LOADERS[slug]().then((cmp) => {
+        loadedPages.set(slug, cmp);
+        if (current === ticket) this.screenComponent.set(cmp);
+      });
+    });
+  }
+
   protected ouvrirSous(cle: OngletReglagesCle, e: Event) {
     const onglet = e.currentTarget as HTMLElement;
     const r = onglet.getBoundingClientRect();

@@ -23,9 +23,9 @@ import { SAISIES } from '../calc/champs-saisis.mjs';
 import { blankStrings, classifyOperand, componentsOf, pipedOperands } from '../calc/controle-ecrans.mjs';
 import { TEXTES_DE_TOUT_LE_SITE } from './catalogue.mjs';
 import { trousDe } from './moteur.mjs';
+import { manifestSection, webAppDir } from '../manifest.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
-const WEB_DIR = path.join(root, 'web/src/app');
 const API_DIR = path.join(root, 'api/src');
 
 /** Les sources du contenu, dans l'ordre de la page, avec la page de Réglages qui les pilote. */
@@ -156,11 +156,18 @@ const nomsDeTexteDuSite = (code) => ['texteDuSite', ...[...code.matchAll(/\b(?:c
  * Les appels d'un texte du catalogue avec des valeurs : gabarits du site (`'clé' | texte: {…}`, ou une clé choisie
  * `(cond ? 'a' : 'b') | texte: {…}`), code du site (`texteDuSite('clé', {…})` et ses alias) et serveur.
  */
-export function appelsDesTextes({ webDir = WEB_DIR, apiDir = API_DIR } = {}) {
+export function appelsDesTextes({ webDir, apiDir, fresh = false } = {}) {
+  if (webDir === undefined && apiDir === undefined) {
+    const fromManifest = manifestSection('appelsTextes', { fresh });
+    if (fromManifest) return new Map(Object.entries(fromManifest));
+  }
+  const dirWeb = webDir ?? webAppDir();
+  const dirApi = apiDir ?? API_DIR;
+  if (!fs.existsSync(dirWeb)) return null;
   const appels = new Map();
   const noter = (cle, a) => { if (!appels.has(cle)) appels.set(cle, []); appels.get(cle).push(a); };
   const valeursDe = (objet, code, cote) => entreesDeLObjet(objet).map((x) => ({ ...x, ...rangerLaValeur(x.expression, code, cote) }));
-  for (const f of walk(webDir).filter((x) => x.endsWith('.ts') && !x.endsWith('.spec.ts'))) {
+  for (const f of walk(dirWeb).filter((x) => x.endsWith('.ts') && !x.endsWith('.spec.ts'))) {
     const texte = fs.readFileSync(f, 'utf8');
     if (texte.includes('@Component(')) {
       for (const c of componentsOf(f, texte)) {
@@ -197,7 +204,7 @@ export function appelsDesTextes({ webDir = WEB_DIR, apiDir = API_DIR } = {}) {
       for (const cle of clesNommees(texte.slice(ouvrante + 1, fin))) noter(cle, { cote: 'site', fichier: rel(f), ligne, composant: null, valeurs: valeursDe(objet, texte, 'site') });
     }
   }
-  for (const f of walk(apiDir).filter((x) => x.endsWith('.mjs') && !x.includes(`${path.sep}rjsf-texte${path.sep}`))) {
+  for (const f of walk(dirApi).filter((x) => x.endsWith('.mjs') && !x.includes(`${path.sep}rjsf-texte${path.sep}`))) {
     const texte = fs.readFileSync(f, 'utf8');
     for (const m of texte.matchAll(/\b(?:texteDuSite|phrase)\(\s*'([\w.-]+)'\s*,\s*\{/g)) {
       const objet = objetA(texte, m.index + m[0].length - 1);
@@ -213,6 +220,7 @@ export function appelsDesTextes({ webDir = WEB_DIR, apiDir = API_DIR } = {}) {
  * formats que le code lui donne. Un texte sans trou est statique.
  */
 export function sourcesDesTextes(textes = TEXTES_DE_TOUT_LE_SITE, appels = appelsDesTextes()) {
+  if (!appels) return null;
   const lignes = textes.map((t) => {
     const tr = trousDe(t.texte);
     const ap = appels.get(t.cle) ?? [];

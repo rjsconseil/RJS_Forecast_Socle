@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dictionnaireDesChamps } from './champs.mjs';
+import { manifestSection, webAppDir } from '../manifest.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 export const APP_DIR = path.join(root, 'web/src/app');
@@ -204,16 +205,55 @@ export function routeTitles(files) {
 /** Interpolation sans format suivie d'un symbole d'unité écrit dans le gabarit. */
 const UNFORMATTED = /\{\{([^}|]+)\}\}\s*(?:&nbsp;|\u00a0|\u202f)?\s*[%€]/g;
 
+/** Résout un symbole importé (y compris à travers un barrel de ré-exportation) vers son code source. */
+function resolveInheritedCode(file, text, depth = 0) {
+  if (depth > 3) return '';
+  const m = /export\s+(?:abstract\s+)?class\s+\w+\s+extends\s+(\w+)/.exec(text);
+  if (!m) return '';
+  const base = m[1];
+  const findSpec = (src) => {
+    for (const im of src.matchAll(/(?:import|export)\s*\{([^}]+)\}\s*from\s*'([^']+)'/g)) {
+      const names = im[1].split(',').map((s) => s.trim().replace(/^type\s+/, '').split(/\s+as\s+/).pop());
+      if (names.includes(base)) return im[2];
+    }
+    return null;
+  };
+  let curFile = file;
+  let curSrc = text;
+  for (let hop = 0; hop < 3; hop += 1) {
+    const spec = findSpec(curSrc);
+    if (!spec || !spec.startsWith('.')) return '';
+    const raw = path.resolve(path.dirname(curFile), spec);
+    const nextFile = [raw + '.ts', path.join(raw, 'index.ts'), raw].find((c) => c.endsWith('.ts') && fs.existsSync(c));
+    if (!nextFile) return '';
+    const nextSrc = fs.readFileSync(nextFile, 'utf8');
+    if (new RegExp(`export\\s+(?:abstract\\s+)?class\\s+${base}\\b`).test(nextSrc)) {
+      return nextSrc + '\n' + resolveInheritedCode(nextFile, nextSrc, depth + 1);
+    }
+    curFile = nextFile;
+    curSrc = nextSrc;
+  }
+  return '';
+}
+
 /** Le rapport complet : par écran (composant), par champ brut, et les totaux. */
-export function scan(appDir = APP_DIR) {
-  if (!fs.existsSync(appDir)) return null;
-  const files = walk(appDir).filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'));
+export function scan(appDir, { fresh = false } = {}) {
+  if (appDir === undefined) {
+    const fromManifest = manifestSection('controleEcrans', { fresh });
+    if (fromManifest) return fromManifest;
+  }
+  const dir = appDir ?? webAppDir();
+  if (!fs.existsSync(dir)) return null;
+  const files = walk(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'));
   const titles = routeTitles(files);
   const ecrans = [];
   const champs = new Map();
   const components = files.flatMap((file) => {
     const text = fs.readFileSync(file, 'utf8');
-    return text.includes('@Component') ? componentsOf(file, text).map((comp) => ({ ...comp, file, text })) : [];
+    if (!text.includes('@Component')) return [];
+    const inherited = resolveInheritedCode(file, text);
+    const fullText = inherited ? `${text}\n${inherited}` : text;
+    return componentsOf(file, text).map((comp) => ({ ...comp, file, text: fullText }));
   });
   const parents = new Map();
   for (const c of components) for (const child of c.imports) parents.set(child, [...(parents.get(child) ?? []), c.name]);
@@ -244,7 +284,7 @@ export function scan(appDir = APP_DIR) {
         rows.push({ ...c, pipe: null, expression: m[1].trim().replace(/\s+/g, ' ') });
       }
       if (!rows.length) continue;
-      const rel = path.relative(path.join(appDir, '..', '..', '..'), comp.templateFile ?? file).split(path.sep).join('/');
+      const rel = path.relative(path.join(dir, '..', '..', '..'), comp.templateFile ?? file).split(path.sep).join('/');
       const count = (k) => rows.filter((r) => r.kind === k).length;
       const ecran = {
         composant: comp.name,
@@ -275,7 +315,7 @@ export function scan(appDir = APP_DIR) {
   const listeChamps = [...champs.values()]
     .map((c) => ({ champ: c.champ, occurrences: c.occurrences, ecrans: [...c.ecrans].sort() }))
     .sort((a, b) => b.occurrences - a.occurrences || a.champ.localeCompare(b.champ));
-  const dictionnaire = dictionnaireDesChamps(listeChamps, { webDir: appDir });
+  const dictionnaire = dictionnaireDesChamps(listeChamps, { webDir: dir });
   // Chiffres dont la source est nommée : une évaluation du registre, ou un champ du dictionnaire dont la source est connue.
   const nommes = registre + dictionnaire.champs.filter((c) => c.nom && c.nature !== 'inconnue').reduce((n, c) => n + c.occurrences, 0);
   return {

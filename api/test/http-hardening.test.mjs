@@ -129,3 +129,60 @@ test('http · annuaire paginé : une page de users et le total, sans charger les
     await socle.close();
   }
 });
+
+test('http · SSE résiste à un client mort lors de announce() et applique les plafonds par user et global', async () => {
+  const { socle, dataFile } = await makeSocle();
+  const handler = createHttpHandler(socle, { dataFile, authMode: 'local', maxSsePerUser: 2, maxSse: 3 });
+  const server = createServer(handler);
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const aborts = [];
+  const openStream = async (query = '') => {
+    const ac = new AbortController();
+    aborts.push(ac);
+    const res = await fetch(`${base}/api/changes${query}`, { signal: ac.signal });
+    const reader = res.status === 200 ? res.body.getReader() : null;
+    if (reader) await reader.read(); // event: ready
+    return { res, reader, ac };
+  };
+  try {
+    // 1. Socket mort simulé via appel direct au handler
+    let writes = 0;
+    const fakeReq = { method: 'GET', url: '/api/changes', headers: { host: '127.0.0.1' }, on() {} };
+    const fakeRes = {
+      setHeader() {},
+      writeHead() {},
+      write() { writes += 1; if (writes > 1) throw new Error('EPIPE'); },
+      end() {},
+    };
+    await handler(fakeReq, fakeRes);
+    const created = await fetch(`${base}/api/users`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ requestKey: 'sse-dead-1', label: 'Alice', userType: 'individuel', openingStock: 0 }),
+    });
+    assert.equal(created.status, 201, 'une socket SSE morte ne doit jamais faire échouer une écriture en 500');
+    await created.arrayBuffer();
+
+    // 2. Plafond par user (2) : le 3e flux pour usr_a évince le 1er, sans bloquer
+    const s1 = await openStream('?user=usr_a');
+    const s2 = await openStream('?user=usr_a');
+    const s3 = await openStream('?user=usr_a');
+    assert.equal(s3.res.status, 200);
+    const evicted = await s1.reader.read();
+    assert.equal(evicted.done, true, 'le flux le plus ancien du même user est fermé lors du dépassement');
+
+    // 3. Plafond global (3) : 2 flux usr_a + 1 flux usr_b = 3 → le 4e (usr_c) est refusé en 503
+    const s4 = await openStream('?user=usr_b');
+    assert.equal(s4.res.status, 200);
+    const over = await fetch(`${base}/api/changes?user=usr_c`);
+    assert.equal(over.status, 503);
+    assert.equal((await over.json()).error.code, 'TOO_MANY_STREAMS');
+    void s2;
+  } finally {
+    for (const ac of aborts) ac.abort();
+    await handler.close();
+    server.close();
+    await socle.close();
+  }
+});

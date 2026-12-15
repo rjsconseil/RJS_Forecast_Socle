@@ -30,7 +30,7 @@ import { TextePipe } from '../core/textes';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, NgComponentOutlet, RouterLink, CentsPipe, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor],
   providers: [BpmPageContext, AstraActions, { provide: PAGE_TOOLBAR_SLOT, useFactory: () => inject(AstraPartFrame).slot }],
-  host: { '[attr.data-part]': 'part().key', '[attr.data-titled]': 'titled() || null', '(document:click)': 'outside($event)', '(calendarlayout)': 'calendarLayout($event)' },
+  host: { 'data-interface-frame': '', '[attr.data-part]': 'part().key', '[attr.data-titled]': 'titled() || null', '(document:click)': 'outside($event)', '(calendarlayout)': 'calendarLayout($event)' },
   template: `
     @let p = part();
     <div class="astra-part-band">

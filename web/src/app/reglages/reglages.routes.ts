@@ -11,7 +11,12 @@ const redirection = (url: string): RedirectFunction => ({ queryParams, fragment 
 export const ROUTES_REGLAGES: Routes = [
   ...REGLAGES_PAGES.map(({ slug, label }) => ({
     path: reglagesUrl(slug).slice(1), pathMatch: 'full' as const, title: label + ' · ' + REGLAGES_LABEL + ' · RJS Forecast',
-    canActivate: [pageDeReglagesVisible], resolve: { originaux: () => chargerOriginaux() }, data: { reglage: slug },
+    canActivate: [pageDeReglagesVisible],
+    resolve: {
+      originaux: () => chargerOriginaux(),
+      screen: () => import('./pages/reglages-cadre').then((m) => m.REGLAGES_LOADERS[slug]()),
+    },
+    data: { reglage: slug },
     loadComponent: () => import('./pages/reglages-cadre').then(m => m.ReglagesPage),
   })),
   ...Object.entries(REDIRECTIONS_REGLAGES).map(([source, url]) => ({

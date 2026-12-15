@@ -1,6 +1,8 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { ApiError, RecetteContext } from '../../core/api.service';
+import { DataChanges } from '../../core/data-changes';
 import { bpmLoader, BpmRefresh, shiftPeriod } from './page-context';
 
 function deferred<T>() {
@@ -97,5 +99,65 @@ describe('bpmLoader', () => {
     TestBed.inject(RecetteContext).userId.set('usr_autre');
     TestBed.tick();
     expect(fixture.componentInstance.loader.data()).toBeNull();
+  });
+
+  it('recharge automatiquement sur changement distant SSE avec debounce 250ms', async () => {
+    vi.useFakeTimers();
+    try {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [RecetteContext, DataChanges, BpmRefresh] });
+      const fixture = TestBed.createComponent(Host);
+      TestBed.tick();
+      pending['2026-10'].resolve('v1');
+      await settle();
+
+      const changes = TestBed.inject(DataChanges);
+      // Rafale de 3 changements distants → un seul rechargement après 250 ms
+      changes.receive({ revision: 2, userId: 'u1', clientId: 'other-tab', module: 'bpm' });
+      TestBed.tick();
+      changes.receive({ revision: 3, userId: 'u1', clientId: 'other-tab', module: 'bpm' });
+      TestBed.tick();
+      expect(fixture.componentInstance.loader.loading()).toBe(false);
+
+      vi.advanceTimersByTime(250);
+      TestBed.tick();
+      expect(fixture.componentInstance.loader.loading()).toBe(true);
+      pending['2026-10'].resolve('v2-distant');
+      await settle();
+      expect(fixture.componentInstance.loader.data()).toBe('v2-distant');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('diffère le rechargement SSE tant que l’onglet est caché puis recharge au retour', async () => {
+    vi.useFakeTimers();
+    const hiddenSpy = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    try {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [RecetteContext, DataChanges, BpmRefresh] });
+      const fixture = TestBed.createComponent(Host);
+      TestBed.tick();
+      pending['2026-10'].resolve('v1');
+      await settle();
+
+      const changes = TestBed.inject(DataChanges);
+      changes.receive({ revision: 4, userId: 'u1', clientId: 'other-tab', module: 'bpm' });
+      TestBed.tick();
+      vi.advanceTimersByTime(500);
+      TestBed.tick();
+      expect(fixture.componentInstance.loader.loading()).toBe(false);
+
+      hiddenSpy.mockReturnValue(false);
+      document.dispatchEvent(new Event('visibilitychange'));
+      TestBed.tick();
+      expect(fixture.componentInstance.loader.loading()).toBe(true);
+      pending['2026-10'].resolve('v2-visible');
+      await settle();
+      expect(fixture.componentInstance.loader.data()).toBe('v2-visible');
+    } finally {
+      hiddenSpy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

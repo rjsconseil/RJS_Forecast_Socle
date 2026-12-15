@@ -5,7 +5,7 @@
 // - le site lit le même catalogue (copie typée vérifiée par `web/src/app/platform/sections.spec.ts`).
 import { readFileSync } from 'node:fs';
 
-const catalog = JSON.parse(readFileSync(new URL('./sections.json', import.meta.url), 'utf8'));
+const catalog = JSON.parse(readFileSync(new URL('../../../shared/sections.json', import.meta.url), 'utf8'));
 
 /** Les sections, dans l'ordre du site ; `systeme` (le socle commun) en dernier. */
 export const SECTION_LIST = Object.freeze(catalog.sections.map((s) => Object.freeze({ ...s, collections: Object.freeze([...s.collections]) })));

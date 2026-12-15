@@ -16,6 +16,7 @@ import { projectLink } from '../bpm.screens';
 import { bpmLoader, BpmPageContext, BpmPageFrame, BpmState } from '../ui';
 import { listeDuSite } from '../../core/listes';
 import { TextePipe } from '../../core/textes';
+import { TargetNavigation, type ResolvedTarget, type SemanticTarget } from '../../platform/target';
 
 type MeteoView = 'wealth' | 'home' | 'life' | 'projects' | 'forecast' | 'trends' | 'reading';
 
@@ -105,15 +106,15 @@ const SOURCES: { section: string; items: [string, string][] }[] = textesALaLectu
                 <ul class="mt-top">
                   @for (g of clouds(s); track g.key) {
                     <li [attr.data-health]="g.health"><strong>{{ g.label }}</strong><span>{{ g.text }}</span>
-                      @if (g.link) { <a [routerLink]="g.link" [fragment]="g.fragment">{{ g.action }}</a> }
+                      @if (resolve(g.target, g.link); as dest) { <a [routerLink]="dest.link" [queryParams]="dest.query" [fragment]="dest.fragment ?? g.fragment">{{ g.action }}</a> }
                     </li>
                   } @empty {
                     <li data-health="ok"><strong>{{ 'libelle.quotidien.indicateurs.tout-est-en-regle' | texte }}</strong><span>{{ 'libelle.quotidien.indicateurs.aucun-signal-a-surveiller-dans-cette-sec' | texte }}</span></li>
                   }
                 </ul>
                 <footer>
-                  <a class="btn btn-secondary small" [routerLink]="s.link">{{ 'libelle.quotidien.indicateurs.ouvrir-la-meteo-detaillee' | texte }}</a>
-                  <a class="mt-link" [routerLink]="s.home">{{ 'libelle.quotidien.indicateurs.aller-a-la-section' | texte }}</a>
+                  <a class="btn btn-secondary small" [routerLink]="resolve(s.target, s.link)?.link ?? s.link">{{ 'libelle.quotidien.indicateurs.ouvrir-la-meteo-detaillee' | texte }}</a>
+                  <a class="mt-link" [routerLink]="resolve(s.homeTarget, s.home)?.link ?? s.home">{{ 'libelle.quotidien.indicateurs.aller-a-la-section' | texte }}</a>
                 </footer>
               </article>
             }
@@ -150,7 +151,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = textesALaLectu
                   <li [attr.data-health]="g.health">
                     <span class="mt-chip" [attr.data-health]="g.health">{{ g.healthLabel }}</span>
                     <div><strong>{{ g.label }}</strong><span class="mt-figure">{{ g.figure }}</span><p>{{ g.text }}</p></div>
-                    @if (g.link) { <a class="btn btn-secondary small" [routerLink]="g.link" [fragment]="g.fragment">{{ g.action }}</a> }
+                    @if (resolve(g.target, g.link); as dest) { <a class="btn btn-secondary small" [routerLink]="dest.link" [queryParams]="dest.query" [fragment]="dest.fragment ?? g.fragment">{{ g.action }}</a> }
                   </li>
                 }
               </ul>
@@ -169,7 +170,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = textesALaLectu
                   <li [attr.data-health]="g.health">
                     <span class="mt-chip" [attr.data-health]="g.health">{{ g.healthLabel }}</span>
                     <div><strong>{{ g.label }}</strong><span class="mt-figure">{{ g.figure }}</span><p>{{ g.text }}</p></div>
-                    @if (g.link) { <a class="btn btn-secondary small" [routerLink]="g.link" [fragment]="g.fragment">{{ g.action }}</a> }
+                    @if (resolve(g.target, g.link); as dest) { <a class="btn btn-secondary small" [routerLink]="dest.link" [queryParams]="dest.query" [fragment]="dest.fragment ?? g.fragment">{{ g.action }}</a> }
                   </li>
                 }
               </ul>
@@ -203,7 +204,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = textesALaLectu
         @case ('wealth') {
           @if (section('patrimoine'); as s) {
             <section class="mt-detail-head" [attr.data-weather]="s.weather.key" aria-labelledby="mt-wealth-title"><span class="mt-symbol" aria-hidden="true">{{ s.weather.symbol }}</span><div><p class="mt-kick">{{ 'libelle.quotidien.indicateurs.03-patrimoine' | texte }}</p><h2 id="mt-wealth-title">{{ s.weather.label }}</h2><p class="mt-muted">{{ countsText(s.weather.counts) }}</p></div></section>
-            <section class="mt-block" aria-labelledby="mt-wealth-signals"><h2 id="mt-wealth-signals">{{ 'libelle.quotidien.indicateurs.stock-mouvements-et-cap' | texte }}</h2><ul class="mt-signals">@for (g of s.signals; track g.key) { <li [attr.data-health]="g.health"><span class="mt-chip" [attr.data-health]="g.health">{{ g.healthLabel }}</span><div><strong>{{ g.label }}</strong><span class="mt-figure">{{ g.figure }}</span><p>{{ g.text }}</p></div><a class="btn btn-secondary small" [routerLink]="g.link" [fragment]="g.fragment">{{ g.action }}</a></li> }</ul></section>
+            <section class="mt-block" aria-labelledby="mt-wealth-signals"><h2 id="mt-wealth-signals">{{ 'libelle.quotidien.indicateurs.stock-mouvements-et-cap' | texte }}</h2><ul class="mt-signals">@for (g of s.signals; track g.key) { <li [attr.data-health]="g.health"><span class="mt-chip" [attr.data-health]="g.health">{{ g.healthLabel }}</span><div><strong>{{ g.label }}</strong><span class="mt-figure">{{ g.figure }}</span><p>{{ g.text }}</p></div>@if (resolve(g.target, g.link); as dest) { <a class="btn btn-secondary small" [routerLink]="dest.link" [queryParams]="dest.query" [fragment]="dest.fragment ?? g.fragment">{{ g.action }}</a> }</li> }</ul></section>
           }
         }
 
@@ -234,7 +235,7 @@ const SOURCES: { section: string; items: [string, string][] }[] = textesALaLectu
                     <span class="mt-chip" data-health="neutral">{{ kindLabel[x.kind] }}</span>
                     <div><strong>{{ x.label }}</strong>@if (x.detail) { <small>{{ x.detail }}</small> }</div>
                     <span class="num" [bpmAmount]="x.amountCents" [bpmFlow]="x.kind === 'entree' || x.kind === 'depense' ? 'income' : undefined">{{ x.amountCents === null ? '' : (x.amountCents | signedCents) }}</span>
-                    <a [routerLink]="x.link" [queryParams]="x.query">{{ 'libelle.quotidien.indicateurs.ouvrir' | texte }}</a>
+                    @if (resolve(x.target, x.link); as dest) { <a [routerLink]="dest.link" [queryParams]="dest.query ?? x.query" [fragment]="dest.fragment">{{ 'libelle.quotidien.indicateurs.ouvrir' | texte }}</a> }
                   </li>
                 }
               </ol>
@@ -337,7 +338,11 @@ export class BpmMeteoPage {
     ok: texteDuSite('libelle.quotidien.indicateurs.le-signal-est-dans-le-cadre'),
   };
   protected readonly report = bpmLoader(() => 0, () => this.bpm.meteo());
+  private readonly targets = inject(TargetNavigation);
   protected readonly link = projectLink;
+  protected resolve(target: SemanticTarget | null | undefined, fallbackLink: string | null | undefined): ResolvedTarget | null {
+    return this.targets.resolve(target, fallbackLink);
+  }
 
   /** Le numéro de la section dans le menu (01, 02…), qui suit l'ordre réglé. */
   protected markOf(s: MeteoSection): string {

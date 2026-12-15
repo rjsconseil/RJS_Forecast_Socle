@@ -111,5 +111,5 @@ test('horloge commune : phase, période, jours restants et verrou, la même pour
 
 test('le site lit le même catalogue que le socle (aucune copie)', () => {
   const web = readFileSync(new URL('../../web/src/app/platform/sections.ts', import.meta.url), 'utf8');
-  assert.match(web, /from '\.\.\/\.\.\/\.\.\/\.\.\/api\/src\/socle\/sections\.json'/);
+  assert.match(web, /from '\.\.\/\.\.\/\.\.\/\.\.\/shared\/sections\.json'/);
 });

@@ -1,9 +1,9 @@
 /**
  * Catalogue des sections du site (vision « cinq sections autonomes, un seul site », 27/11/2026).
- * Le site lit le MÊME fichier que l'API et la base : `api/src/socle/sections.json`. Une section a une promesse,
+ * Le site lit le MÊME fichier que l'API et la base : `shared/sections.json`. Une section a une promesse,
  * une responsabilité qu'elle est seule à porter, une couleur ; les flux disent ce qu'elle reçoit et ce qu'elle donne.
  */
-import catalog from '../../../../api/src/socle/sections.json';
+import catalog from '../../../../shared/sections.json';
 
 export type SectionKey = 'quotidien' | 'projets' | 'budget' | 'patrimoine' | 'cycles';
 

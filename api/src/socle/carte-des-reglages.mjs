@@ -17,6 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { manifestSection, webAppDir } from './manifest.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 export const APP_DIR = path.join(root, 'web/src/app');
@@ -171,7 +172,7 @@ function composantsImportes(from, spec, names, cache, depth = 0) {
   if (!target || depth > 3) return [];
   if (!cache.has(target)) cache.set(target, read(target));
   const src = cache.get(target);
-  if (/@Component\(/.test(src)) {
+  if (/@(?:Component|Directive)\(/.test(src)) {
     // À travers un index : seulement le fichier qui déclare un des noms importés.
     const declare = (n) => new RegExp(`export\\s+(?:abstract\\s+)?(?:class|const|function)\\s+${n}\\b`).test(src);
     return depth === 0 || !names.length || names.some(declare) ? [target] : [];
@@ -230,8 +231,12 @@ export function reglagesDuFichier(file, cles) {
  * La carte : les pages et leurs réglages, et pour chaque réglage les pages où il agit.
  * @param {{ textes: Set<string>, termesDuTexte: Map<string, string[]>, calculs: Set<string>, parametres: Set<string>, champsDeSeuil: Map<string, string>, libelle?: (cle: string) => string }} cles
  */
-export function carteDesReglages(cles) {
-  const files = walk(APP_DIR).filter(isSource);
+export function carteDesReglages(cles, { fresh = false } = {}) {
+  const fromManifest = manifestSection('carte', { fresh });
+  if (fromManifest) return fromManifest;
+  const appDir = webAppDir();
+  if (!fs.existsSync(appDir)) return null;
+  const files = walk(appDir).filter(isSource);
   const routes = routesDuSite(files);
   const cache = new Map();
   const parFichier = new Map();

@@ -1,5 +1,6 @@
 // Météo BPM (API `GET /api/bpm/meteo`) : l'état des deux sections, les prévisions et les tendances. Montants en centimes.
 import { BpmContextInfo } from './bpm-models';
+import type { SemanticTarget } from '../../platform/target';
 
 export type WeatherKey = 'soleil' | 'eclaircies' | 'nuages' | 'orage';
 export type SignalHealth = 'ok' | 'watch' | 'alert' | 'unknown';
@@ -21,6 +22,7 @@ export interface MeteoSignal {
   figure: string;
   text: string;
   link: string | null;
+  target?: SemanticTarget | null;
   action: string | null;
   fragment?: string;
 }
@@ -44,6 +46,8 @@ export interface MeteoSection {
   label: string;
   link: string;
   home: string;
+  target?: SemanticTarget | null;
+  homeTarget?: SemanticTarget | null;
   weather: WeatherReading;
   signals: MeteoSignal[];
   projects?: MeteoProject[];
@@ -59,6 +63,7 @@ export interface ForecastItem {
   late: boolean;
   link: string;
   query?: Record<string, string>;
+  target?: SemanticTarget | null;
   fundingSource?: 'cycle' | 'patrimoine';
 }
 export interface ForecastHorizon { days: number; incomingCents: number; outgoingCents: number; tasks: number }

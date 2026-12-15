@@ -1,6 +1,7 @@
 // Couche HTTP du socle : expose en JSON les routes déclarées par chaque module, établit l'identité de chaque requête
 // (authentification), la fait travailler dans la partition de son user et annonce les changements aux pages ouvertes.
 // Aucune règle métier ici : les comptes et leurs règles sont dans le module users, les outils dans socle/auth.mjs.
+import { randomUUID } from 'node:crypto';
 import { DomainError, ERROR_HTTP, fail } from './socle/errors.mjs';
 import { familleDeLaRoute, permet } from './socle/droits-reglages.mjs';
 import { dansLInterface } from './socle/rjsf-texte/contenus.mjs';
@@ -66,7 +67,12 @@ export function createRequestGuard({ required, env = process.env } = {}) {
   };
 }
 
-export function createHttpHandler(socle, { dataFile, authMode = process.env.SOCLE_AUTH || 'local' } = {}) {
+export function createHttpHandler(socle, {
+  dataFile,
+  authMode = process.env.SOCLE_AUTH || 'local',
+  maxSse = Number(process.env.SOCLE_MAX_SSE) || 1000,
+  maxSsePerUser = Number(process.env.SOCLE_MAX_SSE_PER_USER) || 10,
+} = {}) {
   if (!AUTH_MODES.includes(authMode)) throw new Error(`SOCLE_AUTH inconnu : ${authMode} (attendu : ${AUTH_MODES.join(', ')})`);
   const required = authMode === 'required';
   const engine = socle.store.engine;
@@ -170,25 +176,68 @@ export function createHttpHandler(socle, { dataFile, authMode = process.env.SOCL
   // ---------- flux des changements ----------
   // Chaque écriture réussie est annoncée aux pages ouvertes de son user (Server-Sent Events) : révision de sa
   // partition, user de la commande et onglet d'origine (`x-client-id`). Une page sans user (administration, mode
-  // local) reçoit toutes les annonces.
+  // local) reçoit toutes les annonces. Sur PostgreSQL, les annonces sont aussi relayées entre instances (LISTEN/NOTIFY).
+  const SERVER_ID = randomUUID();
   const listeners = new Set();
-  function announce(change) {
+  function dispatch(change) {
     const line = `event: change\ndata: ${JSON.stringify(change)}\n\n`;
-    for (const l of listeners) if (!l.userId || !change.userId || l.userId === change.userId) l.res.write(line);
+    for (const l of [...listeners]) {
+      if (l.userId && change.userId && l.userId !== change.userId) continue;
+      try {
+        l.res.write(line);
+      } catch {
+        l.close(false);
+      }
+    }
   }
+  function announce(change) {
+    dispatch(change);
+    if (typeof engine.publishChange === 'function') {
+      void engine.publishChange({ ...change, serverId: SERVER_ID });
+    }
+  }
+  const unsubscribeChanges = typeof engine.subscribeChanges === 'function'
+    ? engine.subscribeChanges((msg) => {
+      if (!msg || msg.serverId === SERVER_ID) return;
+      const { serverId: _ignored, ...change } = msg;
+      dispatch(change);
+    })
+    : null;
   async function openChanges(req, res, url, ctx) {
     const userId = required ? ctx.userId : url.searchParams.get('user') || ctx.userId || null;
     if (required && !userId) {
       res.writeHead(401, { 'content-type': 'application/json; charset=utf-8' });
       return res.end(JSON.stringify({ error: { code: 'AUTH_REQUIRED', message: 'Connexion requise.' } }));
     }
+    const bucketKey = userId ?? '__anon__';
+    if (maxSsePerUser > 0) {
+      const sameUser = [...listeners].filter((l) => l.bucketKey === bucketKey);
+      while (sameUser.length >= maxSsePerUser) sameUser.shift()?.close(true);
+    }
+    if (maxSse > 0 && listeners.size >= maxSse) {
+      res.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      return res.end(JSON.stringify({ error: { code: 'TOO_MANY_STREAMS', message: 'Trop de flux temps réel ouverts.' } }));
+    }
     const revision = userId ? await socle.store.within(userId, () => socle.store.viewOf(userId).revision).catch(() => null) : null;
     res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' });
-    res.write(`event: ready\ndata: ${JSON.stringify({ revision })}\n\n`);
-    const listener = { res, userId };
+    const listener = { res, userId, bucketKey, alive: null, close: () => {} };
+    listener.close = (endSocket) => {
+      if (!listeners.delete(listener)) return;
+      if (listener.alive) { clearInterval(listener.alive); listener.alive = null; }
+      if (endSocket) { try { res.end(); } catch {} }
+    };
     listeners.add(listener);
-    const alive = setInterval(() => res.write(': ok\n\n'), 25000);
-    req.on('close', () => { clearInterval(alive); listeners.delete(listener); });
+    try {
+      res.write(`event: ready\ndata: ${JSON.stringify({ revision })}\n\n`);
+    } catch {
+      listener.close(false);
+      return;
+    }
+    listener.alive = setInterval(() => {
+      try { res.write(': ok\n\n'); } catch { listener.close(false); }
+    }, 25000);
+    listener.alive.unref?.();
+    req.on('close', () => listener.close(false));
   }
 
   async function readBody(req) {
@@ -215,7 +264,7 @@ export function createHttpHandler(socle, { dataFile, authMode = process.env.SOCL
 
   // ---------- requêtes ----------
 
-  return async function handle(req, res) {
+  async function handle(req, res) {
     const url = new URL(req.url, `http://${req.headers.host}`);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
     const send = (status, payload, headers = {}) => {
@@ -292,5 +341,12 @@ export function createHttpHandler(socle, { dataFile, authMode = process.env.SOCL
       console.error(err);
       send(500, { error: { code: 'INTERNAL', message: 'Erreur interne inattendue.' } });
     }
+  }
+
+  handle.ready = unsubscribeChanges?.ready ?? Promise.resolve();
+  handle.close = async () => {
+    for (const l of [...listeners]) l.close(true);
+    await unsubscribeChanges?.();
   };
+  return handle;
 }

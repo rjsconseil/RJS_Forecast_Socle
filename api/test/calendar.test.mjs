@@ -215,5 +215,16 @@ test('calendrier : contrat des commandes et sources validé avant sauvegarde', a
     assert.throws(() => socle.parameters.validate(socle.state, 'calendrier.noyau', { ...original, interaction }), /attendu|interaction/);
   }
   assert.throws(() => socle.parameters.validate(socle.state, 'calendrier.noyau', {...original, elements: original.elements.map(el => ({...el, disponible: 'oui'}))}), /booléen/);
+  assert.throws(() => socle.parameters.validate(socle.state, 'calendrier.noyau', {...original, elements: original.elements.map(el => ({...el, cible: { kind: 'inconnue' }}))}), /cible/);
+  await socle.close();
+});
+
+test('calendrier : chaque événement porte une cible sémantique neutre en plus de link (DEC-03)', async () => {
+  const { socle, ctx, cal } = await setup();
+  const data = cal.read(ctx, 'budgetPatrimoine', WINDOW);
+  assert.ok(data.events.length > 0);
+  for (const e of data.events) {
+    assert.ok(e.target && typeof e.target.kind === 'string', `${e.key} doit exposer target`);
+  }
   await socle.close();
 });

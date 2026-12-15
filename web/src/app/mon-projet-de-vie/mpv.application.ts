@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Router, type RedirectFunction, type Route } from '@angular/router';
 import { openAction, type ApplicationActionContext, type ApplicationDeclaration } from '../platform/application';
+import type { ResolvedTarget, SemanticPage, SemanticTarget } from '../platform/target';
 import type { TabLink } from '../plan/tab-links';
 import type { QuickLink } from '../plan/quick-nav';
 import type { PlanPage, PlanSection } from '../plan/site-plan';
@@ -124,6 +125,62 @@ const contentSections = Object.fromEntries(Object.entries(BPM_SCREEN_SECTIONS)
   .map(([key, sections]): [string, typeof sections] => [key.startsWith('/app/gestion-projet/:id') ? key.replace('/app/gestion-projet/:id', mpvUrl('projets/:id')) : mpvPagePath(key), sections])
   .filter(([link]) => destinations.has(link)));
 
+export function resolveMpvTarget(target: SemanticTarget): ResolvedTarget | null {
+  const pageRoute: Record<SemanticPage, ResolvedTarget> = {
+    home: { link: mpvUrl('') },
+    mouvements: { link: mpvUrl('mouvements') },
+    echeances: { link: mpvUrl('mouvements') },
+    calendrier: { link: mpvUrl('calendrier') },
+    projets: { link: mpvUrl('projets') },
+    financement: { link: mpvUrl('projets') },
+    taches: { link: mpvUrl('taches') },
+    budget: { link: mpvUrl('budget') },
+    plafonds: { link: mpvUrl('mouvements'), query: { volet: 'plafonds' } },
+    patrimoine: { link: mpvUrl('patrimoine') },
+    objectif: { link: mpvUrl('objectif') },
+    'echeances-objectifs': { link: mpvUrl('objectif/echeances') },
+    cloture: { link: mpvUrl('cloture') },
+    'cloture-reglages': { link: mpvUrl('cloture/reglages') },
+    bilans: { link: mpvUrl('bilans') },
+    meteo: { link: mpvUrl('') },
+    'meteo-projet-de-vie': { link: mpvUrl('') },
+    'meteo-gestion-de-projet': { link: mpvUrl('') },
+    'meteo-patrimoine': { link: mpvUrl('') },
+  };
+  switch (target.kind) {
+    case 'page': {
+      const base = pageRoute[target.page];
+      return { ...base, ...(target.fragment ? { fragment: target.fragment } : {}) };
+    }
+    case 'line':
+      return target.coreProjectId
+        ? { link: mpvUrl('projets/' + encodeURIComponent(target.coreProjectId) + '/budget'), query: { ligne: target.id } }
+        : { link: mpvUrl('mouvements'), query: { ligne: target.id } };
+    case 'project': {
+      if (!target.coreProjectId) return { link: mpvUrl('projets') };
+      const tab = target.tab ? '/' + target.tab : '';
+      const query: Record<string, string> = {};
+      if (target.lineId) query['ligne'] = target.lineId;
+      if (target.taskId) query['task'] = target.taskId;
+      return { link: mpvUrl('projets/' + encodeURIComponent(target.coreProjectId) + tab), ...(Object.keys(query).length ? { query } : {}) };
+    }
+    case 'task':
+      return target.projectId
+        ? { link: mpvUrl('projets/' + encodeURIComponent(target.projectId)), query: { task: target.id } }
+        : { link: mpvUrl('taches'), query: { task: target.id } };
+    case 'center':
+      return { link: mpvUrl('mouvements'), query: { volet: 'poste', poste: target.id } };
+    case 'decisions':
+      return { link: mpvUrl('projets'), ...(target.fragment ? { fragment: target.fragment } : {}) };
+    case 'goal':
+      return { link: mpvUrl('objectif/echeances') };
+    case 'core-project':
+      return { link: mpvUrl('projets/' + encodeURIComponent(target.id)) };
+    case 'core-tasks':
+      return { link: mpvUrl('taches'), ...(target.taskId ? { query: { task: target.taskId } } : {}) };
+  }
+}
+
 export const MPV_APPLICATION: ApplicationDeclaration = {
   id: MPV_ID,
   builtOn: 'bpm',
@@ -188,6 +245,7 @@ export const MPV_APPLICATION: ApplicationDeclaration = {
     closure: () => ({ link: mpvUrl('bilans') }),
     cycleLink: () => ({ link: mpvUrl('cloture/reglages') }),
   },
+  resolveTarget: resolveMpvTarget,
   details: MPV_FICHES.filter(f => !f.slug.includes(':id')).map(f => ({
     pattern: new RegExp('^' + mpvUrl(f.slug).replace(/\//g, '\\/').replace(/:[a-z]+/g, '[^/]+') + '$'),
     section: sections.find(s => s.pages.some(p => p.link === mpvUrl(f.parent)))!.id, parent: mpvUrl(f.parent), label: t(f.label),
