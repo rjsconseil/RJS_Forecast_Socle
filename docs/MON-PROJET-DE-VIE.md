@@ -38,6 +38,8 @@ Le [middleware Budget](../api/src/modules/budget/structure.mjs) applique la règ
 
 ## Réglages et présentation
 
+Le menu principal reste au-dessus des réglages et de RJSF TM. Il reprend la dernière interface Forecast ouverte dans l’onglet. Sans historique, il affiche Mon projet de vie.
+
 La zone [Réglages](../web/src/app/reglages/reglages.routes.ts) est servie sous `/reglages`, avec les droits de l'utilisateur. Les liens historiques sous `/bpm-astra/reglages` restent utilisables. La [présentation commune](../web/src/app/presentation/styles) s'applique via `data-presentation="forecast"`. Les classes CSS internes compatibles avec Astra restent utilisables.
 
 Les clés de texte communes aux écrans ont été regroupées par fonction. Les [anciens préfixes](../api/src/socle/rjsf-texte/cles-historiques.mjs) sont convertis à la lecture des personnalisations, sans réécrire leur historique. La clé publique `libelle.bpm.bilans.enveloppe-attribuee` reste stable pour le contrat des enveloppes. Les textes partagés restent dans le standard. Les différences propres à l'interface sont dans le catalogue de Mon projet de vie.

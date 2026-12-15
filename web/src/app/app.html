@@ -8,6 +8,7 @@
       [attr.data-density]="prefs.density()"
       [attr.data-module]="workspaceIdentity().module"
       [attr.data-application]="location().zone?.numbered ? location().zone!.id : null"
+      [attr.data-menu-application]="menuInterface()?.id"
       [attr.data-presentation]="presentationForecast() ? 'forecast' : null"
       [attr.data-space]="workspaceIdentity().space"
       [attr.data-section-tone]="sectionTone()"
@@ -62,7 +63,7 @@
           @if (location().zone; as zone) {
             @if (interfaceNavigation(); as menu) {
               <!-- Le menu de l'interface ouverte, servi par le Navigation system (navigationOf). -->
-              @let nomMenu = application()?.libelleNavigation;
+              @let nomMenu = menuInterface()?.libelleNavigation;
               <nav class="astra-nav" [attr.aria-label]="nomMenu ? (nomMenu | texte) : menu.label">
                 @for (section of menu.sections; track section.id) {
                   <div class="astra-nav-group" [attr.data-tone]="section.tone">

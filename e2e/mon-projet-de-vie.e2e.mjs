@@ -81,6 +81,20 @@ export async function checkMpv(site, chrome) {
         await page.screenshot({ animations: 'disabled', path: process.env.MPV_CAPTURE + '/' + (slug || 'accueil') + '.png' });
       }
     }
+    const acces = page.locator('.astra-nav-reglages a.navigation-settings-link');
+    for (let i = 0; i < 6; i++) {
+      const lien = await acces.nth(i).getAttribute('href');
+      await acces.nth(i).click();
+      await page.waitForURL(site + lien);
+      await acces.nth(i).and(page.locator('[aria-current="page"]')).waitFor();
+      await verifierMenu();
+      assert.equal(await page.locator('.astra-nav:not(.astra-nav-reglages) ~ .astra-nav-reglages').count(), 1);
+    }
+    await page.reload({ waitUntil: 'networkidle' });
+    await verifierMenu();
+    await ouvrir('');
+    await verifierMenu('');
+    console.log('✓ Réglages et RJSF TM · menu principal conservé au-dessus des six accès, rechargement et retour');
     console.log('✓ Mon projet de vie · dix pages, ouverture exclusive du groupe actif et icônes des sous-pages');
     const now = new Date();
     const month = offset => new Date(Date.UTC(now.getFullYear(), now.getMonth() + offset, 1)).toISOString().slice(0, 7);

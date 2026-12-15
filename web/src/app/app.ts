@@ -4,7 +4,7 @@ import { NavigationLabel, NavigationSurfaceDirective } from './navigation/naviga
 import { Journey, JourneyBar } from './plan/journey';
 import { visitLabel } from './plan/journey-model';
 import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, OnInit, signal, Type, untracked, viewChild } from '@angular/core';
-import { applicationOf } from './platform/applications';
+import { applicationOf, settingsMenuApplication } from './platform/applications';
 import { ZONE_APPLICATIONS_AUTONOMES } from './platform/applications-autonomes';
 import { Title } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
@@ -93,6 +93,15 @@ export class App implements OnInit {
   protected location = computed(() => locate(this.url()));
   /** L'application de la zone ouverte (sa déclaration) : présentation, marque, accueil. */
   protected readonly application = computed(() => applicationOf(this.location().zone?.id));
+  // Les réglages restent une zone autonome. Seul le menu reprend l'interface de cet onglet.
+  private readonly previousInterface = signal(this.readMenuInterface());
+  private readMenuInterface() {
+    try { return settingsMenuApplication(sessionStorage.getItem('rjs.menu.interface')); }
+    catch { return settingsMenuApplication(); }
+  }
+  protected readonly menuInterface = computed(() =>
+    this.location().zone?.id === 'reglages' ? this.previousInterface() : this.application()
+  );
   /** L'interface choisit le niveau de détail du menu. Les droits déterminent les réglages visibles. */
   protected readonly zoneReglagesEtendue = computed(() => this.application()?.menuReglages !== 'lien');
   protected readonly presentationForecast = computed(() => this.application()?.presentation === 'forecast' || this.location().zone?.id === 'reglages');
@@ -102,10 +111,10 @@ export class App implements OnInit {
    * pas le plan elle-même. Chaque interface reçoit SA navigation (sections, pages, pages secondaires).
    */
   protected readonly interfaceNavigation = computed(() => {
-    const { zone, page } = this.location();
-    if (!zone || this.application()?.presentation !== 'forecast') return null;
-    const menu = this.navigationSystem.navigationOf(zone.id, this.ctx.connected());
-    return menu && sidebarNavigation(menu, page?.link);
+    const app = this.menuInterface();
+    if (app?.presentation !== 'forecast') return null;
+    const menu = this.navigationSystem.navigationOf(app.id, this.ctx.connected());
+    return menu && sidebarNavigation(menu, this.location().page?.link);
   });
   /** Les pages secondaires d'une page du menu servi : sans l'entrée de la page elle-même ni modèle d'adresse. */
   protected secondaryOf(page: AppNavigationPage) {
@@ -113,7 +122,7 @@ export class App implements OnInit {
   }
   /** La marque de l'application dans la coquille (nom, aide) et son accueil. */
   protected readonly marque = computed(() => {
-    const application = this.application();
+    const application = this.menuInterface();
     return application?.marque ? { ...application.marque, lien: application.zone.home ?? '/modules' } : null;
   });
   /** Réglage du site : le lien du bas du menu latéral. */
@@ -217,6 +226,13 @@ export class App implements OnInit {
   protected readonly appliedStyle = computed(() => styleApplique(this.visualStyle(), this.appareilSombre()));
 
   constructor() {
+    effect(() => {
+      const app = this.application();
+      if (app?.presentation !== 'forecast') return;
+      this.previousInterface.set(app);
+      try { sessionStorage.setItem('rjs.menu.interface', app.id); }
+      catch { /* Sans stockage, le menu reste disponible pendant la navigation. */ }
+    });
     // Droits sur les réglages : relus quand la session ou le profil change (mode local : le profil choisi sur le poste).
     effect(() => {
       this.auth.status();

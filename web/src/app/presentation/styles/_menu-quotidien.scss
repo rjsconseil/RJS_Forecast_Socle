@@ -1,11 +1,11 @@
 @use 'tokens' as *;
 
 @media (min-width: 1200px) {
-  #{$app}[data-application='mon-projet-de-vie'] { --sidebar-width: 256px; }
+  #{$app}[data-menu-application='mon-projet-de-vie'] { --sidebar-width: 256px; }
 }
 
 // Même retrait pour les sous-pages du groupe ouvert sur le bureau et dans le tiroir mobile.
-#{$app}[data-application='mon-projet-de-vie'] .astra-nav:not(.astra-nav-reglages) {
+#{$app}[data-menu-application='mon-projet-de-vie'] .astra-nav:not(.astra-nav-reglages) {
   gap: 14px;
   .astra-nav-group {
     & + .astra-nav-group { border-top: 1px solid var(--sidebar-line); padding-top: 15px; }
