@@ -2,6 +2,7 @@
 // (authentification), la fait travailler dans la partition de son user et annonce les changements aux pages ouvertes.
 // Aucune règle métier ici : les comptes et leurs règles sont dans le module users, les outils dans socle/auth.mjs.
 import { randomUUID } from 'node:crypto';
+import { hostname } from 'node:os';
 import { DomainError, ERROR_HTTP, fail } from './socle/errors.mjs';
 import { logEvent } from './socle/logger.mjs';
 import { familleDeLaRoute, permet } from './socle/droits-reglages.mjs';
@@ -201,6 +202,8 @@ export function createHttpHandler(socle, {
   // partition, user de la commande et onglet d'origine (`x-client-id`). Une page sans user (administration, mode
   // local) reçoit toutes les annonces. Sur PostgreSQL, les annonces sont aussi relayées entre instances (LISTEN/NOTIFY).
   const startedAt = Date.now();
+  const instanceId = process.env.SOCLE_INSTANCE_ID || `${hostname()}:${process.pid}`;
+  let draining = false;
   const runtimeStats = { requests: 0, errors4xx: 0, errors5xx: 0 };
   const SERVER_ID = randomUUID();
   const cleanClientId = (raw) => {
@@ -254,6 +257,10 @@ export function createHttpHandler(socle, {
       res.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
       return res.end(JSON.stringify({ error: { code: 'TOO_MANY_STREAMS', message: 'Trop de flux temps réel ouverts.' } }));
     }
+    // Les flux SSE restent ouverts au-delà du requestTimeout HTTP de Node : désactiver les timeouts socket.
+    req.setTimeout?.(0);
+    res.setTimeout?.(0);
+    req.socket?.setTimeout?.(0);
     res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' });
     const listener = { res, userId, bucketKey, alive: null, close: () => {} };
     listener.close = (endSocket) => {
@@ -319,8 +326,12 @@ export function createHttpHandler(socle, {
         fail('VALIDATION', 'Adresse de requête invalide.');
       }
       // Point de santé (sonde d'un hébergeur ou d'un proxy) : ouvert sans connexion, ne dit rien des données.
+      // Pendant un arrêt progressif (rolling restart), renvoie 503 pour que le répartiteur cesse d'envoyer du trafic.
       if (req.method === 'GET' && url.pathname === '/api/health') {
         const engine = socle.store.engine;
+        if (draining) {
+          return send(503, { status: 'draining', engine: engine.constructor.id, auth: authMode }, { 'x-socle-draining': '1' });
+        }
         try {
           await engine.ping?.();
           return send(200, { status: 'ok', engine: engine.constructor.id, auth: authMode });
@@ -348,7 +359,9 @@ export function createHttpHandler(socle, {
           });
         }
         return send(200, {
-          status: 'ok',
+          status: draining ? 'draining' : 'ok',
+          instanceId,
+          draining,
           engine: engine.constructor.id,
           auth: authMode,
           uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
@@ -437,7 +450,10 @@ export function createHttpHandler(socle, {
   }
 
   handle.ready = unsubscribeChanges?.ready ?? Promise.resolve();
+  handle.setDraining = (value = true) => { draining = Boolean(value); };
+  handle.instanceId = instanceId;
   handle.close = async () => {
+    draining = true;
     for (const l of [...listeners]) l.close(true);
     await unsubscribeChanges?.();
   };

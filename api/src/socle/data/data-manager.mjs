@@ -236,10 +236,19 @@ export class DataManager {
   async load() {
     await this.engine.open();
     try {
-      const meta = await this.engine.meta();
+      let meta = await this.engine.meta();
       if (meta.empty) {
         // Base neuve : la partition système naît avec la version du schéma.
-        await this.engine.commit([{ key: SYSTEM_PARTITION, expected: null, revision: 0, updatedAt: null, scalars: [['schemaVersion', STORE_SCHEMA], ['migrations', []]] }], this.catalog);
+        // Si une autre instance initialise la base au même instant (boot froid multi-instances), relire meta().
+        try {
+          await this.engine.commit([{ key: SYSTEM_PARTITION, expected: null, revision: 0, updatedAt: null, scalars: [['schemaVersion', STORE_SCHEMA], ['migrations', []]] }], this.catalog);
+        } catch (err) {
+          if (!(err instanceof DomainError && err.code === 'PERSISTENCE_CONFLICT')) throw err;
+          meta = await this.engine.meta();
+          if (meta.schemaVersion !== STORE_SCHEMA && !LEGACY_SCHEMAS.includes(meta.schemaVersion)) {
+            throw new Error(`Schéma de persistance inattendu : ${meta.schemaVersion}`);
+          }
+        }
       } else if (meta.schemaVersion !== STORE_SCHEMA && !LEGACY_SCHEMAS.includes(meta.schemaVersion)) {
         throw new Error(`Schéma de persistance inattendu : ${meta.schemaVersion}`);
       }

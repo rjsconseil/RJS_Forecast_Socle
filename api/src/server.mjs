@@ -25,10 +25,11 @@ if (process.env.J1_ENABLE_RECETTE_RESET === '1' && (usesSitePg || usesSiteEngine
   process.exit(1);
 }
 
-const [{ createSocle }, { SOCLE_MODULES }, { createHttpHandler }] = await Promise.all([
+const [{ createSocle }, { SOCLE_MODULES }, { createHttpHandler }, { logEvent }] = await Promise.all([
   import('./socle/index.mjs'),
   import('./modules/index.mjs'),
   import('./http.mjs'),
+  import('./socle/logger.mjs'),
 ]);
 
 const PORT = Number(process.env.J1_API_PORT ?? 3410);
@@ -46,20 +47,30 @@ const authMode = process.env.SOCLE_AUTH || 'local';
 const HOST = process.env.SOCLE_HOST || (authMode === 'required' ? '0.0.0.0' : 'localhost');
 const handler = createHttpHandler(socle, { dataFile: DATA_FILE, authMode });
 const server = createServer(handler);
+// Timeouts compatibles avec les proxys inverses (nginx/Caddy/ALB : keep-alive 60 s) pour éviter les 502 intermittents.
+server.keepAliveTimeout = Number(process.env.SOCLE_KEEP_ALIVE_MS) || 65000;
+server.headersTimeout = Math.max(server.keepAliveTimeout + 1000, Number(process.env.SOCLE_HEADERS_TIMEOUT_MS) || 66000);
+server.requestTimeout = Number(process.env.SOCLE_REQUEST_TIMEOUT_MS) || 60000;
+
 const engineId = socle.store.engine.constructor.id;
 const where = engineId === 'sgbd' ? 'base PostgreSQL (SOCLE_PG_URL)' : DATA_FILE;
 server.listen(PORT, HOST, () => {
-  console.log(`RJS Forecast — socle sur http://${HOST}:${PORT} (données : ${where}, partitions par user, connexion : ${authMode}, moteur : ${engineId}${Object.keys(siteConfig).length ? `, configuration : ${SITE_CONFIG}` : ''})`);
+  logEvent('info', 'server.started', { instanceId: handler.instanceId, host: HOST, port: PORT, authMode, engine: engineId });
+  console.log(`RJS Forecast — socle sur http://${HOST}:${PORT} (instance : ${handler.instanceId}, données : ${where}, partitions par user, connexion : ${authMode}, moteur : ${engineId}${Object.keys(siteConfig).length ? `, configuration : ${SITE_CONFIG}` : ''})`);
   console.log(`Modules : ${socle.registry.describe().map((m) => `${m.id}(N${m.level})`).join(', ')}`);
 });
 
 let stopping = false;
+const DRAIN_MS = Math.max(0, Number(process.env.SOCLE_DRAIN_MS) || 0);
 async function stop(signal) {
   if (stopping) return;
   stopping = true;
-  console.log(`Arrêt demandé (${signal}) : fin des requêtes en cours, puis fermeture de la base.`);
-  const force = setTimeout(() => process.exit(1), 10000);
+  handler.setDraining?.(true);
+  logEvent('info', 'server.stopping', { instanceId: handler.instanceId, signal, drainMs: DRAIN_MS });
+  console.log(`Arrêt demandé (${signal}) : santé passée en draining, fin des requêtes en cours, puis fermeture de la base.`);
+  const force = setTimeout(() => process.exit(1), 10000 + DRAIN_MS);
   force.unref();
+  if (DRAIN_MS > 0) await new Promise((r) => setTimeout(r, DRAIN_MS));
   // Les flux de changements (SSE) ne se terminent jamais d'eux-mêmes : fermés proprement.
   void handler.close?.();
   server.closeIdleConnections?.();
@@ -72,3 +83,10 @@ async function stop(signal) {
 }
 process.on('SIGTERM', () => stop('SIGTERM'));
 process.on('SIGINT', () => stop('SIGINT'));
+process.on('unhandledRejection', (err) => {
+  logEvent('error', 'server.unhandled_rejection', { instanceId: handler.instanceId, message: err?.message ?? String(err) });
+});
+process.on('uncaughtException', (err) => {
+  logEvent('error', 'server.uncaught_exception', { instanceId: handler.instanceId, message: err?.message ?? String(err) });
+  void stop('uncaughtException');
+});

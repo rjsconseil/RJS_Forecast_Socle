@@ -4,13 +4,14 @@ import { readFile, stat } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { brotliCompress, constants as zlibConstants, createBrotliCompress, createGzip, gzip } from 'node:zlib';
+import { promisify } from 'node:util';
 import preview from '../shared/navigation-preview-csp.json' with { type: 'json' };
 
-const dist = resolve(dirname(fileURLToPath(import.meta.url)), '../web/dist/web/browser');
-const apiPort = Number(process.env.J1_API_PORT ?? 3410);
-const port = Number(process.env.SOCLE_SITE_PORT ?? 4300);
-// Le poste seul par défaut ; derrière un proxy d'hébergement (TLS), l'adresse d'écoute se fixe avec SOCLE_SITE_HOST.
-const host = process.env.SOCLE_SITE_HOST || '127.0.0.1';
+const brotliAsync = promisify(brotliCompress);
+const gzipAsync = promisify(gzip);
+
+const DEFAULT_DIST = resolve(dirname(fileURLToPath(import.meta.url)), '../web/dist/web/browser');
 
 /**
  * En-têtes de sécurité des pages du site. Les scripts et feuilles viennent du site seul ; les appels à l'API aussi.
@@ -47,60 +48,212 @@ const types = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon',
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8',
 };
+const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt']);
 
-// Même origine pour le site construit et son API : les liens directs et les formulaires fonctionnent.
-const server = createServer(async (req, res) => {
-  if (req.url.startsWith('/api/')) {
-    // L'API voit l'adresse réelle du client (limitation des essais de connexion) et le protocole d'origine.
+/** Parse `SOCLE_API_UPSTREAMS` (ex. `http://127.0.0.1:3410,http://127.0.0.1:3411`) ou replie sur `J1_API_PORT`. */
+export function parseUpstreams(env = process.env) {
+  const raw = String(env.SOCLE_API_UPSTREAMS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  const list = raw.length ? raw : [`http://127.0.0.1:${Number(env.J1_API_PORT ?? 3410)}`];
+  return list.map((entry) => {
+    const u = new URL(entry.includes('://') ? entry : `http://${entry}`);
+    return {
+      url: u.origin,
+      host: u.hostname,
+      port: Number(u.port) || (u.protocol === 'https:' ? 443 : 80),
+      unhealthyUntil: 0,
+    };
+  });
+}
+
+function preferredEncoding(req) {
+  const accept = String(req.headers['accept-encoding'] ?? '').toLowerCase();
+  if (accept.includes('br')) return 'br';
+  if (accept.includes('gzip')) return 'gzip';
+  return null;
+}
+
+/**
+ * Construit le serveur de production (même origine site + proxy `/api/*` multi-instances, CSP à nonce,
+ * compression statique br/gzip, bascule automatique sur incident upstream et sonde `/healthz`).
+ */
+export function createSiteServer({
+  dist = DEFAULT_DIST,
+  upstreams = parseUpstreams(),
+  proxyTimeoutMs = Number(process.env.SOCLE_PROXY_TIMEOUT_MS) || 30000,
+  unhealthyCooldownMs = Number(process.env.SOCLE_UPSTREAM_COOLDOWN_MS) || 5000,
+} = {}) {
+  const pool = upstreams.map((u) => ({ ...u, unhealthyUntil: 0 }));
+  let cursor = 0;
+  let draining = false;
+
+  function orderUpstreams() {
+    const now = Date.now();
+    const healthy = [];
+    const degraded = [];
+    for (let i = 0; i < pool.length; i += 1) {
+      const idx = (cursor + i) % pool.length;
+      const u = pool[idx];
+      if (u.unhealthyUntil <= now) healthy.push(u);
+      else degraded.push(u);
+    }
+    cursor = (cursor + 1) % pool.length;
+    return healthy.length ? [...healthy, ...degraded] : degraded;
+  }
+
+  function proxyApi(req, res) {
+    const isSse = req.url.startsWith('/api/changes');
+    const isSafe = req.method === 'GET' || req.method === 'HEAD';
+    if (isSse) {
+      req.setTimeout?.(0);
+      res.setTimeout?.(0);
+      req.socket?.setTimeout?.(0);
+    }
     const forwarded = [req.headers['x-forwarded-for'], req.socket.remoteAddress].filter(Boolean).join(', ');
     const headers = { ...req.headers, 'x-forwarded-for': forwarded, 'x-forwarded-proto': req.headers['x-forwarded-proto'] ?? 'http' };
-    const proxy = request({ host: '127.0.0.1', port: apiPort, path: req.url, method: req.method, headers }, upstream => {
-      res.writeHead(upstream.statusCode, upstream.headers);
-      upstream.pipe(res);
-    });
-    proxy.on('error', () => {
-      if (!res.headersSent) {
-        res.writeHead(502, { 'content-type': types['.json'] });
-        res.end(JSON.stringify({ error: { code: 'API_UNAVAILABLE', message: 'Le service local ne répond pas. Réessayez dans un instant.' } }));
-      } else {
-        res.end();
+    const candidates = orderUpstreams();
+    // Pour les méthodes sûres sans corps, on peut rejouer sur l'instance suivante en cas de panne ou de drain.
+    const maxAttempts = isSafe ? candidates.length : 1;
+
+    const attempt = (idx) => {
+      const target = candidates[idx];
+      let settled = false;
+      const proxy = request({ host: target.host, port: target.port, path: req.url, method: req.method, headers }, (upstream) => {
+        // Si une instance répond 503 en drain sur une requête sûre et qu'une autre est disponible, basculer.
+        if (isSafe && upstream.statusCode === 503 && upstream.headers['x-socle-draining'] === '1' && idx + 1 < maxAttempts) {
+          target.unhealthyUntil = Date.now() + unhealthyCooldownMs;
+          upstream.resume();
+          settled = true;
+          attempt(idx + 1);
+          return;
+        }
+        target.unhealthyUntil = 0;
+        settled = true;
+        res.writeHead(upstream.statusCode, upstream.headers);
+        upstream.pipe(res);
+      });
+      if (!isSse && proxyTimeoutMs > 0) {
+        proxy.setTimeout(proxyTimeoutMs, () => proxy.destroy(Object.assign(new Error('UPSTREAM_TIMEOUT'), { code: 'ETIMEDOUT' })));
       }
-    });
-    res.on('close', () => { if (!res.writableEnded) proxy.destroy(); });
-    req.on('aborted', () => proxy.destroy());
-    req.pipe(proxy);
-    return;
+      proxy.on('error', (err) => {
+        if (settled) return;
+        target.unhealthyUntil = Date.now() + unhealthyCooldownMs;
+        if (!res.headersSent && idx + 1 < maxAttempts) {
+          settled = true;
+          attempt(idx + 1);
+          return;
+        }
+        settled = true;
+        if (!res.headersSent) {
+          const timeout = err?.code === 'ETIMEDOUT';
+          res.writeHead(timeout ? 504 : 502, { 'content-type': types['.json'], 'cache-control': 'no-store' });
+          res.end(JSON.stringify({
+            error: {
+              code: timeout ? 'API_TIMEOUT' : 'API_UNAVAILABLE',
+              message: timeout ? 'Le service met trop de temps à répondre.' : 'Le service local ne répond pas. Réessayez dans un instant.',
+            },
+          }));
+        } else {
+          res.end();
+        }
+      });
+      res.on('close', () => { if (!res.writableEnded) proxy.destroy(); });
+      req.on('aborted', () => proxy.destroy());
+      if (isSafe) proxy.end();
+      else req.pipe(proxy);
+    };
+
+    attempt(0);
   }
-  if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405, { allow: 'GET, HEAD' }); res.end(); return; }
-  try {
-    const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    let file = resolve(dist, '.' + path);
-    if (file !== dist && !file.startsWith(dist + sep)) { res.writeHead(403, SITE_HEADERS); res.end(); return; }
-    if (!await stat(file).then(s => s.isFile(), () => false)) {
-      if (extname(path)) { res.writeHead(404); res.end(); return; }
-      file = join(dist, 'index.html');
-    }
-    // HTTPS au proxy : le navigateur ne doit plus jamais revenir en HTTP sur ce nom (HSTS, un an).
-    const hsts = req.headers['x-forwarded-proto'] === 'https' ? { 'strict-transport-security': 'max-age=31536000' } : {};
-    if (file === join(dist, 'index.html')) {
-      // Un nonce neuf à chaque envoi de la page : il n'est jamais mis en cache ni réutilisé.
-      const nonce = randomBytes(16).toString('base64');
-      const page = Buffer.from((await readFile(file, 'utf8')).replaceAll(NONCE_MARK, nonce));
-      res.writeHead(200, { 'content-type': types['.html'], 'content-length': page.length, 'cache-control': 'no-store', ...siteHeaders(nonce), ...hsts });
-      res.end(req.method === 'HEAD' ? undefined : page);
+
+  const server = createServer(async (req, res) => {
+    if (req.url === '/healthz' && (req.method === 'GET' || req.method === 'HEAD')) {
+      const now = Date.now();
+      const healthy = pool.filter((u) => u.unhealthyUntil <= now).length;
+      const body = JSON.stringify({ status: draining ? 'draining' : 'ok', upstreams: pool.length, healthy });
+      res.writeHead(draining ? 503 : 200, { 'content-type': types['.json'], 'cache-control': 'no-store' });
+      res.end(req.method === 'HEAD' ? undefined : body);
       return;
     }
-    const details = await stat(file);
-    res.writeHead(200, {
-      'content-type': types[extname(file)] ?? 'application/octet-stream',
-      'content-length': details.size,
-      'cache-control': /-[A-Z0-9]{8}\./.test(file) ? 'public, max-age=31536000, immutable' : 'no-cache',
-      ...SITE_HEADERS,
-      ...hsts,
+    if (req.url.startsWith('/api/')) {
+      proxyApi(req, res);
+      return;
+    }
+    if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405, { allow: 'GET, HEAD' }); res.end(); return; }
+    try {
+      const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+      let file = resolve(dist, '.' + path);
+      if (file !== dist && !file.startsWith(dist + sep)) { res.writeHead(403, SITE_HEADERS); res.end(); return; }
+      if (!await stat(file).then((s) => s.isFile(), () => false)) {
+        if (extname(path)) { res.writeHead(404); res.end(); return; }
+        file = join(dist, 'index.html');
+      }
+      // HTTPS au proxy : le navigateur ne doit plus jamais revenir en HTTP sur ce nom (HSTS, un an).
+      const hsts = req.headers['x-forwarded-proto'] === 'https' ? { 'strict-transport-security': 'max-age=31536000' } : {};
+      const enc = preferredEncoding(req);
+      if (file === join(dist, 'index.html')) {
+        // Un nonce neuf à chaque envoi de la page : il n'est jamais mis en cache ni réutilisé.
+        const nonce = randomBytes(16).toString('base64');
+        const raw = Buffer.from((await readFile(file, 'utf8')).replaceAll(NONCE_MARK, nonce));
+        let payload = raw;
+        const extra = { vary: 'Accept-Encoding' };
+        if (req.method !== 'HEAD' && enc === 'br') {
+          payload = await brotliAsync(raw, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 } });
+          extra['content-encoding'] = 'br';
+        } else if (req.method !== 'HEAD' && enc === 'gzip') {
+          payload = await gzipAsync(raw);
+          extra['content-encoding'] = 'gzip';
+        }
+        res.writeHead(200, { 'content-type': types['.html'], 'content-length': payload.length, 'cache-control': 'no-store', ...extra, ...siteHeaders(nonce), ...hsts });
+        res.end(req.method === 'HEAD' ? undefined : payload);
+        return;
+      }
+      const details = await stat(file);
+      const ext = extname(file);
+      const baseHeaders = {
+        'content-type': types[ext] ?? 'application/octet-stream',
+        'cache-control': /-[A-Z0-9]{8}\./.test(file) ? 'public, max-age=31536000, immutable' : 'no-cache',
+        ...SITE_HEADERS,
+        ...hsts,
+      };
+      if (req.method !== 'HEAD' && enc && COMPRESSIBLE.has(ext) && details.size >= 1024) {
+        res.writeHead(200, { ...baseHeaders, 'content-encoding': enc, vary: 'Accept-Encoding' });
+        const compressor = enc === 'br'
+          ? createBrotliCompress({ params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 } })
+          : createGzip();
+        createReadStream(file).on('error', () => res.destroy()).pipe(compressor).pipe(res);
+        return;
+      }
+      res.writeHead(200, { ...baseHeaders, 'content-length': details.size, ...(COMPRESSIBLE.has(ext) ? { vary: 'Accept-Encoding' } : {}) });
+      if (req.method === 'HEAD') res.end();
+      else createReadStream(file).on('error', () => res.destroy()).pipe(res);
+    } catch { if (!res.headersSent) res.writeHead(400); res.end(); }
+  });
+
+  // Aligné sur les timeouts des proxys frontaux (60 s) ; SSE géré sans timeout global.
+  server.keepAliveTimeout = Number(process.env.SOCLE_KEEP_ALIVE_MS) || 65000;
+  server.headersTimeout = Math.max(server.keepAliveTimeout + 1000, Number(process.env.SOCLE_HEADERS_TIMEOUT_MS) || 66000);
+  server.requestTimeout = 0;
+  server.setDraining = (value = true) => { draining = Boolean(value); };
+  server.upstreams = pool;
+  return server;
+}
+
+const isMain = process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]);
+if (isMain) {
+  const port = Number(process.env.SOCLE_SITE_PORT ?? 4300);
+  // Le poste seul par défaut ; derrière un proxy d'hébergement (TLS), l'adresse d'écoute se fixe avec SOCLE_SITE_HOST.
+  const host = process.env.SOCLE_SITE_HOST || '127.0.0.1';
+  const upstreams = parseUpstreams();
+  const server = createSiteServer({ upstreams });
+  server.listen(port, host, () => {
+    console.log(`Site de production : http://${host === '127.0.0.1' ? 'localhost' : host}:${port} (API : ${upstreams.map((u) => u.url).join(', ')})`);
+  });
+  for (const signal of ['SIGTERM', 'SIGINT']) {
+    process.on(signal, () => {
+      server.setDraining(true);
+      server.closeIdleConnections?.();
+      server.close(() => process.exit(0));
+      setTimeout(() => process.exit(0), 3000).unref();
     });
-    if (req.method === 'HEAD') res.end();
-    else createReadStream(file).on('error', () => res.destroy()).pipe(res);
-  } catch { if (!res.headersSent) res.writeHead(400); res.end(); }
-});
-server.listen(port, host, () => console.log(`Site de production : http://${host === '127.0.0.1' ? 'localhost' : host}:${port}`));
-for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });
+  }
+}

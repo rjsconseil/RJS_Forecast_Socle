@@ -114,7 +114,7 @@ export class SgbdEngine {
       if (!this.#closing) console.error('[sgbd] Erreur sur connexion inactive du pool PostgreSQL :', err?.message ?? err);
     });
     try {
-      await this.pool.query(BASE_SCHEMA);
+      await this.#ensureBaseSchema();
       const schema = (await this.pool.query('SELECT current_schema() AS schema')).rows[0]?.schema || 'public';
       this.#notifyChannel = `rjs_changes_${schema.replace(/[^a-zA-Z0-9_]/g, '_')}`.slice(0, 63);
       await this.#loadTables();
@@ -125,6 +125,32 @@ export class SgbdEngine {
       if (err instanceof DomainError) { await this.close(); throw err; }
       await this.close();
       throw new DomainError('DATA_ENGINE_UNAVAILABLE', `Moteur PostgreSQL injoignable : ${err.message}`, { principle: 'P5', engine: SgbdEngine.id });
+    }
+  }
+
+  /**
+   * Crée le schéma technique de base une seule fois par schéma PG.
+   * Chemin rapide zéro-verrou sur démarrage chaud ; verrou consultatif en transaction sur démarrage froid
+   * pour éviter toute course PostgreSQL (`23505` sur `pg_type_typname_nsp_index`) quand 2 instances démarrent ensemble.
+   */
+  async #ensureBaseSchema() {
+    const { rows } = await this.pool.query(
+      `SELECT COUNT(*)::int AS n FROM pg_tables WHERE schemaname = current_schema() AND tablename = ANY($1::text[])`,
+      [['SY_store', 'SY_tables', 'SY_journal', 'SY_throttle', 'SY_partitions', 'SY_payload_columns']],
+    );
+    if (rows[0]?.n === 6) return;
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query("SET LOCAL lock_timeout = '10s'");
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('rjs_base_schema_' || current_schema()))");
+      await client.query(BASE_SCHEMA);
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
     }
   }
 
@@ -273,11 +299,11 @@ export class SgbdEngine {
           if (col) await client.query(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${q(`${table}_${idx.field}`)} ON ${q(table)} (${lookupExpression(col)})`);
         }
       }
-      if (changed) await bumpSchemaVersion(client);
       if (!exists) {
         await client.query('INSERT INTO "SY_tables" (collection, table_name, section, space) VALUES ($1, $2, $3, $4) ON CONFLICT (collection) DO NOTHING',
           [collection, table, sectionPrefixOfTable(table), space ?? null]);
       }
+      if (changed || !exists) await bumpSchemaVersion(client);
       const version = await readSchemaVersion(client);
       const fresh = await loadCatalogSchemas(client);
       if (!fresh.has(table)) fresh.set(table, { names: new Set(), fields: new Map() });
@@ -300,11 +326,13 @@ export class SgbdEngine {
   }
 
   async meta() {
-    const [{ rows: version }, { rows: parts }] = await Promise.all([
-      this.pool.query(`SELECT value FROM "SY_store" WHERE key = 'schemaVersion'`),
-      this.pool.query('SELECT 1 FROM "SY_partitions" LIMIT 1'),
-    ]);
-    return { schemaVersion: version[0] ? JSON.parse(version[0].value) : null, empty: !parts.length };
+    const { rows } = await this.pool.query(`
+      SELECT
+        (SELECT value FROM "SY_store" WHERE key = 'schemaVersion') AS version,
+        NOT EXISTS (SELECT 1 FROM "SY_partitions" LIMIT 1) AS empty
+    `);
+    const row = rows[0] ?? { version: null, empty: true };
+    return { schemaVersion: row.version ? JSON.parse(row.version) : null, empty: Boolean(row.empty) };
   }
 
   async revisions(keys) {
@@ -326,13 +354,10 @@ export class SgbdEngine {
    */
   async readPartition(key) {
     const user = userParam(key);
-    const collections = Object.fromEntries([...this.tables.keys()].map((c) => [c, {}]));
     const where = user === null ? 'user_id IS NULL' : 'user_id = $1';
     const params = user === null ? [] : [user];
-    // Les tables catalogue (catalogue: true) et purement système (REG_*) ne portent jamais de lignes user.
-    const tables = new Map([...this.tables].filter(([c]) => user === null || !isSystemOnlyCollection(c)));
     const client = await this.pool.connect();
-    let rev, objects, journal, scalars, schemas, locked;
+    let rev, objects, journal, scalars, schemas, tables, collections, locked;
     try {
       await lockPayloadSnapshot(client);
       locked = true;
@@ -340,7 +365,14 @@ export class SgbdEngine {
       // La révision d'abord : l'instantané est pris à la première requête, toutes les suivantes le voient.
       rev = await client.query('SELECT revision, updated_at, journal_from FROM "SY_partitions" WHERE user_id = $1', [key]);
       if (this.afterRevisionRead) await this.afterRevisionRead(key);
-      schemas = await this.#getSchemas(client, [...tables.values(), 'SY_journal']);
+      // Rafraîchit SY_tables & SY_payload_columns AVANT de construire le UNION ALL afin de voir toute table
+      // créée entre-temps par une autre instance.
+      schemas = await this.#getSchemas(client, [...this.tables.values(), 'SY_journal']);
+      collections = Object.fromEntries([...this.tables.keys()].map((c) => [c, {}]));
+      // Les tables catalogue (catalogue: true) et purement système (REG_*) ne portent jamais de lignes user.
+      tables = new Map([...this.tables].filter(([c]) => user === null || !isSystemOnlyCollection(c)));
+      const missingTables = [...tables.values()].filter((t) => !schemas.has(t));
+      if (missingTables.length) schemas = await this.#getSchemas(client, [...tables.values(), 'SY_journal']);
       const union = [...tables].map(([c, t]) =>
         `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(schemas.get(t))} FROM ${q(t)} t WHERE ${where}`).join(' UNION ALL ');
       objects = union ? await client.query(`SELECT c, id, fields, null_fields FROM (${union}) x ORDER BY c, ord`, params) : { rows: [] };
@@ -383,7 +415,11 @@ export class SgbdEngine {
   }
 
   async findObject(collection, id) {
-    const table = this.tables.get(collection);
+    let table = this.tables.get(collection);
+    if (!table) {
+      await this.#loadTables();
+      table = this.tables.get(collection);
+    }
     if (!table) return null;
     return this.#withPayload(table, async (client, schema) => {
       const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${q(table)} t WHERE id = $1`, [id]);
@@ -404,7 +440,11 @@ export class SgbdEngine {
   }
 
   async directory() {
-    const table = this.tables.get('users');
+    let table = this.tables.get('users');
+    if (!table) {
+      await this.#loadTables();
+      table = this.tables.get('users');
+    }
     if (!table) return [];
     return this.#withPayload(table, async (client, schema) => {
       const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${q(table)} t ORDER BY ord`);
