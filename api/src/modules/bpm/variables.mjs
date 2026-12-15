@@ -17,7 +17,9 @@ function guarded(ctx, read, note) {
 
 function recurring(ctx, socle, direction) {
   return guarded(ctx, () => {
-    const { recs, incomeCents, chargeCents } = socle.modules.bpm.reads.recurringAverages(userCtx(ctx));
+    const { recs, incomeCents, chargeCents } = ctx.budgetId
+      ? socle.modules.budget.recurringAveragesOf(ctx.state, ctx.userId, ctx.budgetId)
+      : socle.modules.bpm.reads.recurringAverages(userCtx(ctx));
     const lines = recs.filter((r) => r.direction === direction);
     return {
       value: euros(direction === 'income' ? incomeCents : chargeCents),

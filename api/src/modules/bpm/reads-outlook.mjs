@@ -82,12 +82,9 @@ export function createOutlookReads(socle, h, kit) {
   /** Opérations récurrentes actives du budget de vie et leurs moyennes mensuelles (source des chiffres du budget récurrent). */
   function recurringAverages(ctx) {
     const b = base(ctx);
-    const now = today();
-    const recs = budget()
-      .recurrences(ctx, { budgetId: b.comp.budgetId })
-      .filter((r) => !r.endDate || r.endDate >= now);
-    const avg = (dir) => sum(recs.filter((r) => r.direction === dir), (r) => monthlyAverageCents(r.amountCents, r.cadence));
-    return { b, recs, incomeCents: avg('income'), chargeCents: avg('charge') };
+    const { recs, incomeCents, chargeCents } = budget().recurringAveragesOf(b.state, b.userId, b.comp.budgetId);
+    const lines = recs.sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((r) => budget().recurrenceView(b.state, r));
+    return { b, recs: lines, incomeCents, chargeCents };
   }
 
   function budgetType(ctx) {

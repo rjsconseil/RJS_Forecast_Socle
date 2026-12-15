@@ -560,7 +560,8 @@ export class BpmActBudgetType {
       if (await this.persistRow(r)) updated++;
       else failed++;
     }
-    for (const n of this.news()) {
+    // Le serveur initialise le plafond des nouvelles charges d'après les entrées déjà enregistrées.
+    for (const n of [...this.newsOf('income'), ...this.newsOf('charge')]) {
       if (await this.persistNew(n)) created++;
       else failed++;
     }

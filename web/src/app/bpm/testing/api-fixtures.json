@@ -15,8 +15,10 @@
      "role": "life",
      "coreProjectId": "prj_003",
      "fundingSource": "cycle",
-     "capsCents": {},
-     "revision": 1
+     "capsCents": {
+      "std:logement": 260000
+     },
+     "revision": 3
     },
     {
      "id": "bud_004",
@@ -135,15 +137,15 @@
   "caps": {
    "centers": {
     "std:logement": {
-     "capCents": null,
+     "capCents": 260000,
      "engagedCents": 106000,
      "paidCents": 0,
      "paidOverCents": 0,
-     "marginCents": null,
-     "usedPct": null,
+     "marginCents": 154000,
+     "usedPct": 40.8,
      "over": false,
      "near": false,
-     "level": "none"
+     "level": "low"
     },
     "std:alimentation": {
      "capCents": null,
@@ -489,8 +491,10 @@
      "role": "life",
      "coreProjectId": "prj_003",
      "fundingSource": "cycle",
-     "capsCents": {},
-     "revision": 1
+     "capsCents": {
+      "std:logement": 260000
+     },
+     "revision": 3
     },
     {
      "id": "bud_004",
@@ -619,8 +623,10 @@
      "role": "life",
      "coreProjectId": "prj_003",
      "fundingSource": "cycle",
-     "capsCents": {},
-     "revision": 1
+     "capsCents": {
+      "std:logement": 260000
+     },
+     "revision": 3
     },
     {
      "id": "bud_004",
@@ -835,8 +841,8 @@
     "dueTodayCount": 0,
     "settledCount": 1,
     "lineCount": 3,
-    "capCents": null,
-    "marginCents": null,
+    "capCents": 260000,
+    "marginCents": 154000,
     "overCount": 0,
     "monthlyAverageCents": 90000,
     "next": {
@@ -862,8 +868,8 @@
       "paidCents": 0,
       "toPayCents": 106000,
       "plannedCents": 106000,
-      "capCents": null,
-      "marginCents": null,
+      "capCents": 260000,
+      "marginCents": 154000,
       "over": false,
       "near": false,
       "lateCount": 1,
@@ -1376,8 +1382,10 @@
      "role": "life",
      "coreProjectId": "prj_003",
      "fundingSource": "cycle",
-     "capsCents": {},
-     "revision": 1
+     "capsCents": {
+      "std:logement": 260000
+     },
+     "revision": 3
     },
     {
      "id": "bud_004",
@@ -1605,8 +1613,10 @@
      "role": "life",
      "coreProjectId": "prj_003",
      "fundingSource": "cycle",
-     "capsCents": {},
-     "revision": 1
+     "capsCents": {
+      "std:logement": 260000
+     },
+     "revision": 3
     },
     {
      "id": "bud_004",
@@ -2086,8 +2096,10 @@
      "role": "life",
      "coreProjectId": "prj_003",
      "fundingSource": "cycle",
-     "capsCents": {},
-     "revision": 1
+     "capsCents": {
+      "std:logement": 260000
+     },
+     "revision": 3
     },
     {
      "id": "bud_004",
@@ -2240,8 +2252,10 @@
      "role": "life",
      "coreProjectId": "prj_003",
      "fundingSource": "cycle",
-     "capsCents": {},
-     "revision": 1
+     "capsCents": {
+      "std:logement": 260000
+     },
+     "revision": 3
     },
     {
      "id": "bud_004",

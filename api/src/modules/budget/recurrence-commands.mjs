@@ -84,7 +84,7 @@ export function recurrenceCommands(socle, kit) {
   }
 
   return {
-    buildRecurrence(tx, input) {
+    buildRecurrence(tx, input, { deferCaps = false } = {}) {
       const budgetId = input.budgetId ?? lifeBudgetOf(tx.draft, tx.userId)?.id;
       if (!budgetId) fail('REFERENCE_NOT_FOUND', 'Aucun Budget « Projet de vie » pour ce user.', { field: 'budgetId' });
       const budget = om.owned(tx.draft, 'budget', budgetId, tx.userId);
@@ -95,7 +95,7 @@ export function recurrenceCommands(socle, kit) {
       if (endDate && endDate < firstDate) fail('VALIDATION', 'La fin ne peut pas précéder la première date.', { field: 'endDate' });
       const cat = categoryFor(tx.draft, tx.userId, input.categoryId, { direction, costCenterRef: input.costCenterRef });
       definitionGuard(tx.draft, { userId: tx.userId, budgetId }, firstDate, endDate, true);
-      return om.create(tx, 'recurrence', {
+      const recurrence = om.create(tx, 'recurrence', {
         budgetId,
         direction,
         label: text('label', input.label, { required: true, max: 200 }),
@@ -110,6 +110,8 @@ export function recurrenceCommands(socle, kit) {
         categoryId: cat?.id ?? null,
         enteredOn: today(),
       });
+      if (!deferCaps) this.initRecurringCaps(tx, budgetId, direction === 'charge' ? [recurrence] : []);
+      return recurrence;
     },
 
     async createRecurrence(ctx, input = {}) {
@@ -117,7 +119,7 @@ export function recurrenceCommands(socle, kit) {
       return { replayed: r.replayed, recurrence: recurrenceView(socle.stateOf(ctx), socle.stateOf(ctx).recurrences[r.recurrenceId]) };
     },
 
-    patchRecurrence(tx, id, input = {}, { budgetId } = {}) {
+    patchRecurrence(tx, id, input = {}, { budgetId, deferCaps = false } = {}) {
         const r = om.owned(tx.draft, 'recurrence', id, tx.userId);
         if (budgetId && r.budgetId !== budgetId) fail('INCOMPATIBLE_REFERENCE', 'Cette récurrence appartient à un autre budget.', { field: 'recurrenceId', budgetId });
         const settlements = om.list(tx.draft, 'operation', (o) => o.recurrenceId === id);
@@ -150,6 +152,7 @@ export function recurrenceCommands(socle, kit) {
         // Échéances déjà réglées à corriger aussi (sur demande) : celles dont le règlement compte dans la fenêtre.
         const settledFix = settledToFix(tx, r, settlements, input, patch);
         om.update(tx, r, patch);
+        if (!deferCaps && r.direction === 'income') this.initRecurringCaps(tx, r.budgetId);
         for (const o of beyond) if (o.status === 'planned') om.update(tx, o, { status: 'cancelled', cancelledFrom: 'planned', cancelReason: 'Après la dernière échéance de la définition', closedAt: tx.now, closedOn: today() });
         for (const [o, p] of settledFix) om.update(tx, o, p);
         for (const o of removed) removeSettlement(tx, o);

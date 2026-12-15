@@ -98,20 +98,23 @@ export function principalCommands(socle, kit) {
           }
           const refOf = (ref) => tempRefs[ref] ?? ref;
 
+          // Le plafond se calcule au terme de la saisie, quel que soit l'ordre des entrées et des charges.
+          const newCharges = [];
           for (const [i, e] of (input.entries ?? []).entries()) {
             const initialTask = mode === 'branch' && out.taskIds?.length ? (e.taskIndex === undefined && out.taskIds.length === 1 ? out.taskIds[0] : Number.isInteger(e.taskIndex) ? out.taskIds[e.taskIndex] : undefined) : undefined;
             const entry = { ...e, taskId: e.taskId ?? initialTask, budgetId, costCenterRef: refOf(e.costCenterRef) };
             if (e.recurrenceId) {
               // Même validation que l'édition directe, sans écrire hors du budget du parcours.
               const fields = Object.fromEntries(['label', 'amount', 'endDate'].filter(k => k in e).map(k => [k, e[k]]));
-              const { recurrence: rec } = budget.patchRecurrence(tx, e.recurrenceId, fields, { budgetId });
+              const { recurrence: rec } = budget.patchRecurrence(tx, e.recurrenceId, fields, { budgetId, deferCaps: true });
               out.updated.push(rec.id);
               continue;
             }
             const cadence = oneOf(`entries[${i}].cadence`, e.cadence, ['once', ...CADENCES], 'once');
             let made;
             try {
-              made = cadence === 'once' ? budget.buildOperation(tx, entry) : budget.buildRecurrence(tx, entry);
+              made = cadence === 'once' ? budget.buildOperation(tx, entry) : budget.buildRecurrence(tx, entry, { deferCaps: true });
+              if (cadence !== 'once' && made.direction === 'charge') newCharges.push(made);
             } catch (err) {
               // Les champs d'erreur désignent la ligne de l'assistant : entries[i].amount, entries[i].date…
               if (err?.details?.field && !String(err.details.field).startsWith('entries[')) err.details = { ...err.details, field: `entries[${i}].${err.details.field}`, entryIndex: i };
@@ -120,6 +123,8 @@ export function principalCommands(socle, kit) {
             out.created.push(made.id);
           }
 
+          if (input.entries?.length) budget.initRecurringCaps(tx, budgetId, newCharges);
+          // La saisie explicite du même lot est prioritaire, y compris le retrait d'un plafond.
           if (input.caps) {
             budget.patchCaps(tx, budgetId, { merge: true, caps: Object.fromEntries(Object.entries(input.caps).map(([ref, amount]) => [refOf(ref), amount])) });
           }

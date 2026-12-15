@@ -14,6 +14,13 @@ import { preparationOf, metricContext, nextCycleLock, lockRefusal } from './cycl
 
 export const bpmExtensions = {
     metricContext,
+    /** Plafond initial des charges récurrentes, sur le total des entrées affiché par le budget récurrent. */
+    recurringIncomeCents(state, budget, socle) {
+      const ctx = metricContext(state, budget.userId, socle);
+      if (ctx.budgetId !== budget.id) return null;
+      const { value } = socle.metrics.evaluate(ctx, 'bpm.entreesType');
+      return value == null ? null : Math.round(value * 100);
+    },
     // Calendrier : règlements, tâches des projets et rendez-vous de décision, fournis comme natures lisibles.
     calendarSources,
     // Projets de la vie : période du cycle fournie au financement du middleware Budget.
