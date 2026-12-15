@@ -88,7 +88,7 @@ describe('Mon projet de vie · la déclaration', () => {
     expect(MPV_APPLICATION.zone.home).toBe(MPV_BASE);
   });
 
-  it('expose trois rubriques et cinq sous-pages permanentes, indépendantes des étapes du cycle', () => {
+  it('expose trois rubriques et cinq sous-pages rattachées, indépendantes des étapes du cycle', () => {
     const sections = MPV_APPLICATION.zone.sections;
     expect(sections.map(s => s.label)).toEqual(['Quotidien', 'Mes projets', 'Cycles']);
     expect(sections.map(s => s.pages.map(p => p.link.slice(MPV_BASE.length)))).toEqual([

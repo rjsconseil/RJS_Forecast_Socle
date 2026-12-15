@@ -4,7 +4,7 @@
   #{$app}[data-application='mon-projet-de-vie'] { --sidebar-width: 256px; }
 }
 
-// La hiérarchie reste dépliée sur le bureau et dans le tiroir mobile.
+// Même retrait pour les sous-pages du groupe ouvert sur le bureau et dans le tiroir mobile.
 #{$app}[data-application='mon-projet-de-vie'] .astra-nav:not(.astra-nav-reglages) {
   gap: 14px;
   .astra-nav-group {

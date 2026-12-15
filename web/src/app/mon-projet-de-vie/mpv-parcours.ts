@@ -24,7 +24,7 @@ export const MPV_ETAPES_DU_CYCLE: readonly MpvEtape[] = MPV_ETAPES.filter(e => e
 export const mpvUrl = (slug: string): string => (slug ? MPV_BASE + '/' + slug : MPV_BASE);
 
 // La navigation regroupe les usages quotidiens. Le bandeau conserve les cinq étapes métier du cycle.
-// Chaque ligne commence par la page principale, suivie de ses raccourcis permanents.
+// Chaque ligne commence par la page principale, suivie de ses sous-pages.
 export const MPV_RUBRIQUES = [
   { id: 'quotidien', label: 'libelle.mpv.menu.quotidien', lignes: [['', 'budget', 'mouvements'], ['patrimoine', 'objectif'], ['calendrier', 'taches']] },
   { id: 'projets', label: 'libelle.mpv.menu.projets', lignes: [['projets']] },

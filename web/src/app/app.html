@@ -70,7 +70,7 @@
                     @for (page of section.pages; track page.link; let i = $index) {
                       <!-- Les éventuelles étapes sont propres à chaque interface. -->
                       @if (page.step && page.step !== section.pages[i - 1]?.step) { <span class="astra-nav-label astra-nav-categorie">{{ page.step }}</span> }
-                      <a [routerLink]="page.link" [class.nav-enfant]="!!page.menuParent" [queryParams]="astraReading()" data-navigation-level="page"
+                      <a [routerLink]="page.link" (click)="menuActivated.set(true)" [class.nav-enfant]="!!page.menuParent" [queryParams]="astraReading()" data-navigation-level="page"
                          [attr.aria-current]="location().page?.link === page.link ? (path() === page.link ? 'page' : 'true') : null">
                         <span [attr.data-astra-icon]="page.link.split('/').at(-1)" aria-hidden="true"></span>
                         {{ page.label | navigationLabel:page.link }}

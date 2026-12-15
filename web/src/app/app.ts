@@ -3,7 +3,7 @@ import { ResponsiveNavigationDirective } from './navigation/responsive-navigatio
 import { NavigationLabel, NavigationSurfaceDirective } from './navigation/navigation-ui';
 import { Journey, JourneyBar } from './plan/journey';
 import { visitLabel } from './plan/journey-model';
-import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, OnInit, signal, Type, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, linkedSignal, OnInit, signal, Type, untracked, viewChild } from '@angular/core';
 import { applicationOf } from './platform/applications';
 import { ZONE_APPLICATIONS_AUTONOMES } from './platform/applications-autonomes';
 import { Title } from '@angular/platform-browser';
@@ -38,7 +38,7 @@ import {
 } from './plan/site-plan';
 import { planOrder } from './plan/plan-order';
 import { NavigationSystem } from './navigation/navigation.service';
-import type { AppNavigationPage } from './navigation/navigation-engine';
+import { sidebarNavigation, type AppNavigationPage } from './navigation/navigation-engine';
 import { CATEGORIES_REGLAGES, ongletsDe, pageAReglerDepuis, REGLAGES_LABEL, REGLAGES_URL, reglagesUrl, type PageReglages } from './platform/reglage-du-site';
 import { DroitsReglagesService } from './core/droits-reglages';
 import { ReperesDesTextes } from './core/reperes-des-textes';
@@ -101,9 +101,17 @@ export class App implements OnInit {
    * Le menu de l'interface ouverte (BPM-Astra, Mon projet de vie…), demandé au Navigation system : la coquille ne lit
    * pas le plan elle-même. Chaque interface reçoit SA navigation (sections, pages, pages secondaires).
    */
+  // L'accueil est déjà actif à l'entrée. Son premier clic peut donc ne déclencher aucune navigation.
+  protected readonly menuActivated = linkedSignal({
+    source: () => this.location().zone?.id,
+    computation: () => false,
+  });
   protected readonly interfaceNavigation = computed(() => {
-    const zone = this.location().zone;
-    return zone && this.application()?.presentation === 'forecast' ? this.navigationSystem.navigationOf(zone.id, this.ctx.connected()) : null;
+    const { zone, page } = this.location();
+    if (!zone || this.application()?.presentation !== 'forecast') return null;
+    const menu = this.navigationSystem.navigationOf(zone.id, this.ctx.connected());
+    const initialHome = page?.link === zone.home && !this.menuActivated();
+    return menu && sidebarNavigation(menu, initialHome ? undefined : page?.link);
   });
   /** Les pages secondaires d'une page du menu servi : sans l'entrée de la page elle-même ni modèle d'adresse. */
   protected secondaryOf(page: AppNavigationPage) {

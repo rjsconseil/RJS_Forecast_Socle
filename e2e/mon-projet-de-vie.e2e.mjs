@@ -48,11 +48,18 @@ export async function checkMpv(site, chrome) {
     const menu = page.locator('.astra-nav:not(.astra-nav-reglages)');
     const slugs = ['', 'budget', 'mouvements', 'patrimoine', 'objectif', 'calendrier', 'taches', 'projets', 'cloture', 'bilans'];
     assert.deepEqual(await menu.locator('.astra-nav-label').allTextContents(), ['Quotidien', 'Mes projets', 'Cycles']);
-    assert.equal(await menu.locator('a.nav-enfant').count(), 5);
-    assert.deepEqual(await menu.locator('a').evaluateAll(links => links.map(a => new URL(a.href).pathname)),
-      slugs.map(s => base + (s ? '/' + s : '')));
+    const groupes = [['', 'budget', 'mouvements'], ['patrimoine', 'objectif'], ['calendrier', 'taches'], ['projets'], ['cloture', 'bilans']];
+    const chemin = slug => base + (slug ? '/' + slug : '');
+    const verifierMenu = async actif => {
+      const visibles = groupes.flatMap(groupe => groupe.includes(actif) ? groupe : groupe.slice(0, 1));
+      assert.deepEqual(await menu.locator('a').evaluateAll(links => links.map(a => new URL(a.href).pathname)), visibles.map(chemin));
+      assert.equal(await menu.locator('a.nav-enfant > [data-astra-icon]:first-child:visible').count(), visibles.length - groupes.length);
+    };
+    await verifierMenu('objectif');
+    await page.goto(site + base, { waitUntil: 'networkidle' });
+    await verifierMenu();
     const ouvrir = async slug => {
-      await menu.locator('a').nth(slugs.indexOf(slug)).click();
+      await menu.locator('a[href="' + chemin(slug) + '"], a[href^="' + chemin(slug) + '?"]').click();
       await page.locator('mpv-' + (slug || 'quotidien')).waitFor({ state: 'attached' });
       await page.waitForLoadState('networkidle');
       assert.equal(await menu.locator('a[aria-current="page"]').count(), 1, slug);
@@ -61,12 +68,13 @@ export async function checkMpv(site, chrome) {
     };
     for (const slug of slugs) {
       await ouvrir(slug);
+      await verifierMenu(slug);
       if (process.env.MPV_CAPTURE && (!slug || slug === 'mouvements')) {
         await page.mouse.move(0, 0);
         await page.screenshot({ animations: 'disabled', path: process.env.MPV_CAPTURE + '/' + (slug || 'accueil') + '.png' });
       }
     }
-    console.log('✓ Mon projet de vie · dix pages dans trois rubriques et cinq sous-pages visibles');
+    console.log('✓ Mon projet de vie · dix pages, ouverture exclusive du groupe actif et icônes des sous-pages');
     const now = new Date();
     const month = offset => new Date(Date.UTC(now.getFullYear(), now.getMonth() + offset, 1)).toISOString().slice(0, 7);
     const ancienne = async (path, volet, periode = month(-1)) => {
