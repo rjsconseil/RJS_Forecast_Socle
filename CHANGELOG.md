@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Mon projet de vie — 15 décembre 2026
+
+- « Enregistrer ce cap » transmet ensemble les valeurs modifiées. Un horizon fractionnaire ou une valeur hors des limites du site bloque la saisie. Effacer le rendement transmet une valeur nulle.
+- Le parcours Chromium vérifie qu’un clic génère un seul enregistrement et que les trois valeurs du scénario sont restituées après rechargement.
+
 ## Intégrité des commandes et isolation des modules — 15 décembre 2026
 
 - Le registre valide les déclarations avant publication. Les diagnostics suivent les dépendances de chaque module.
