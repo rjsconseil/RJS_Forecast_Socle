@@ -51,6 +51,11 @@ export async function checkMpv(site, chrome) {
     const groupes = [['', 'budget', 'mouvements'], ['patrimoine', 'objectif'], ['calendrier', 'taches'], ['projets'], ['cloture', 'bilans']];
     const chemin = slug => base + (slug ? '/' + slug : '');
     const verifierMenu = async actif => {
+      const reglages = page.locator('.astra-nav-reglages a.navigation-settings-link');
+      assert.deepEqual((await reglages.allTextContents()).map(label => label.trim()),
+        ['Vue d’ensemble', 'Calculs', 'Écriture', 'Règles et paramètres', 'Contrôle', 'RJSF TM']);
+      assert.equal(await reglages.locator('[data-astra-icon]:visible').count(), 6);
+      assert.equal(await page.locator('.sidebar a.navigation-settings-link[data-navigation-level="detail"]').count(), 0);
       const visibles = groupes.flatMap(groupe => groupe.includes(actif) ? groupe : groupe.slice(0, 1));
       assert.deepEqual(await menu.locator('a').evaluateAll(links => links.map(a => new URL(a.href).pathname)), visibles.map(chemin));
       assert.equal(await menu.locator('a.nav-enfant > [data-astra-icon]:first-child:visible').count(), visibles.length - groupes.length);

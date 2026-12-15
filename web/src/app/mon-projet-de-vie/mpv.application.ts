@@ -131,7 +131,7 @@ export const MPV_APPLICATION: ApplicationDeclaration = {
   role: 'specifique',
   origine: { interface: 'bpm-astra', commit: '497f8fc4d54b' },
   presentation: 'forecast',
-  menuReglages: 'lien',
+  menuReglages: 'detail',
   marque: { cle: 'libelle.navigation.profil.mon-projet-de-vie', aide: 'libelle.mpv.marque.aide' },
   tones: MPV_RUBRIQUES.map(r => mpvTeinte(r.id)),
   profilePicker: () => import('./cadre/mpv-profil').then(m => m.MpvProfil),
