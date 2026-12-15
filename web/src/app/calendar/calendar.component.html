@@ -39,11 +39,11 @@
                 <small>{{ 'libelle.site.calendar.sources-branchees-format-daffichage-et-b' | texte }}</small>
               </span>
               @if (compact()) {
-                <span class="calendar-settings-period">{{ 'libelle.site.calendar.du' | texte }} {{ date(periodRange().start) }} {{ 'libelle.commun.au' | texte }} {{ date(periodRange().end) }}</span>
+                <span class="calendar-settings-period">{{ 'libelle.site.calendar.du' | texte: { debut: date(periodRange().start), fin: date(periodRange().end) } }}</span>
                 <span class="calendar-settings-event-count">{{ periodEvents().length }} {{ periodEvents().length === 1 ? 'événement' : 'événements' }}</span>
               }
               <span class="calendar-360-timeline-controls">
-                @if (!compact()) { <span class="calendar-360-timeline-count">{{ periodEvents().length }} {{ 'libelle.site.calendar.evenements-affiches' | texte }}</span> }
+                @if (!compact()) { <span class="calendar-360-timeline-count">{{ 'libelle.site.calendar.evenements-affiches' | texte: { nombre: periodEvents().length } }}</span> }
                 <span class="calendar-360-timeline-closed">{{ 'libelle.commun.afficher' | texte }}</span>
                 <span class="calendar-360-timeline-open">{{ 'libelle.site.calendar.masquer' | texte }}</span>
                 <span class="calendar-360-timeline-chevron" aria-hidden="true"></span>
@@ -56,7 +56,7 @@
         }
       } @else if (compact()) {
         <div class="calendar-settings-readonly">
-          <span class="calendar-settings-period">{{ 'libelle.site.calendar.du' | texte }} {{ date(periodRange().start) }} {{ 'libelle.commun.au' | texte }} {{ date(periodRange().end) }}</span>
+          <span class="calendar-settings-period">{{ 'libelle.site.calendar.du' | texte: { debut: date(periodRange().start), fin: date(periodRange().end) } }}</span>
           <span class="calendar-settings-event-count">{{ periodEvents().length }} {{ periodEvents().length === 1 ? 'événement' : 'événements' }}</span>
         </div>
       }
@@ -189,8 +189,8 @@
             }
             @if (showSourceSummary()) {
                 <p class="cal-source-summary" role="status">
-                  {{ visibleSourceCount() }} / {{ elements().length }} {{ 'libelle.site.calendar.sources' | texte }}
-                  {{ periodEvents().length }} {{ 'libelle.site.calendar.evenements-affiches' | texte }}
+                  {{ 'libelle.site.calendar.sources' | texte: { visibles: visibleSourceCount(), total: elements().length } }}
+                  {{ 'libelle.site.calendar.evenements-affiches' | texte: { nombre: periodEvents().length } }}
                 </p>
             }
           </div>
@@ -218,7 +218,7 @@
               [disabled]="!highlights.pinned().size"
               (click)="highlights.clear()"
             >
-              {{ 'libelle.site.calendar.effacer-la-selection' | texte }}{{ highlights.pinned().size }})
+              {{ 'libelle.site.calendar.effacer-la-selection' | texte: { nombre: highlights.pinned().size } }}
             </button>
             <div
               class="calendar-agenda-list"
@@ -301,7 +301,7 @@
               <form class="calendar-plan" (ngSubmit)="planner.save()">
                 <h4>{{ item.title }}</h4>
                 <p class="calendar-plan-note">
-                  {{ element(item)?.label }} {{ 'libelle.site.calendar.actuellement-le' | texte }} {{ date(item.date) }}
+                  {{ 'libelle.site.calendar.actuellement-le' | texte: { element: element(item)?.label ?? '', date: date(item.date) } }}
                 </p>
                 <label class="field"
                   >{{ 'libelle.site.calendar.nouvelle-date' | texte }}<input
@@ -408,7 +408,7 @@
                     <p>{{ 'libelle.site.calendar.aucun-element-pour-cette-rubrique' | texte }}</p>
                   }
                   @if (rows.length > 8) {
-                    <p>+ {{ rows.length - 8 }} {{ 'libelle.site.calendar.autres-reperes' | texte }}</p>
+                    <p>{{ 'libelle.site.calendar.autres-reperes' | texte: { nombre: rows.length - 8 } }}</p>
                   }
                 </div>
               </aside>
@@ -490,7 +490,7 @@
                   @if (expanded) {
                     {{ 'libelle.site.calendar.reduire' | texte }}
                   } @else {
-                    + {{ events.length - perPeek() }} {{ 'libelle.site.calendar.autres' | texte }}
+                    {{ 'libelle.site.calendar.autres' | texte: { nombre: events.length - perPeek() } }}
                   }
                 </button>
               }
@@ -616,7 +616,7 @@
                       @if (visibleYearDay(); as openDay) {
                         @if (openDay.startsWith(yearMonth.key)) {
                           <strong>{{ date(openDay) }}</strong>
-                          <span>{{ (byDay().get(openDay) ?? []).length }} {{ 'libelle.site.calendar.reperes' | texte }}</span>
+                          <span>{{ 'libelle.site.calendar.reperes' | texte: { nombre: (byDay().get(openDay) ?? []).length } }}</span>
                         }
                       }
                     </div>

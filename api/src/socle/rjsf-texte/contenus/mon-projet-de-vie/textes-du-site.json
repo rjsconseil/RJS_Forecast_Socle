@@ -167,11 +167,6 @@
       "texte": "Les opérations de ce {terme:TS_Poste} et sa marge disponible : la limite correspond-elle à vos usages ?"
     },
     {
-      "cle": "libelle.mpv.preparer.budget.a-enregistrer",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "{nombre} {accord:nombre|modification|modifications} à enregistrer."
-    },
-    {
       "cle": "libelle.mpv.preparer.budget.lecture",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "Vous consultez {periode} ({etat}) : les repères montrent cette {terme:TS_Periode}. {Terme:TS_Echeance|les} à régler, les décisions et {terme:TS_Cloture|le} restent celles d’aujourd’hui."
@@ -230,11 +225,6 @@
       "cle": "libelle.mpv.vivre.calendrier.aide",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "Choisissez une date pour voir ensemble les rentrées attendues, les paiements et les {terme:TS_Echeance|pluriel} des projets."
-    },
-    {
-      "cle": "libelle.mpv.vivre.option-projet",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "{nom} ({terme:TS_ProjetDeLaVie})"
     },
     {
       "cle": "libelle.mpv.vivre.du-reglement",
@@ -347,39 +337,9 @@
       "texte": "Les {terme:TS_Tache|pluriel} du projet, du travail prévu au travail fait, avec leur {terme:TS_Part} du budget."
     },
     {
-      "cle": "libelle.mpv.projets.toutes-les-taches",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Toutes {terme:TS_Tache|les} ({nombre})"
-    },
-    {
-      "cle": "libelle.mpv.projets.reinitialiser-la-vue",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Réinitialiser la vue ({nombre})"
-    },
-    {
-      "cle": "libelle.mpv.projets.decisions",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Décisions ({nombre})"
-    },
-    {
-      "cle": "libelle.mpv.projets.abandonner",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Abandonner « {titre} » ?"
-    },
-    {
-      "cle": "libelle.mpv.projets.actualisation-impossible",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Actualisation impossible : {erreur}"
-    },
-    {
       "cle": "libelle.mpv.projets.taches-faites",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "{faites} / {nombre} {terme:TS_Tache|#nombre}"
-    },
-    {
-      "cle": "libelle.mpv.projets.heures",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "{heures} h"
     },
     {
       "cle": "libelle.mpv.projets.heures-prevues",
@@ -392,24 +352,9 @@
       "texte": "/ ≥ {heures} h prévues"
     },
     {
-      "cle": "libelle.mpv.projets.depenses-sans-tache",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "{Terme:TS_Depense|pluriel} sans {terme:TS_Tache} ({nombre})"
-    },
-    {
-      "cle": "libelle.mpv.projets.debut",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Début · {date}"
-    },
-    {
       "cle": "libelle.mpv.projets.debut-a-definir",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "Début · à définir"
-    },
-    {
-      "cle": "libelle.mpv.projets.depenses-de-la-tache",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "{Terme:TS_Depense|pluriel} · {nombre}"
     },
     {
       "cle": "libelle.mpv.projets.heures-sur",
@@ -475,11 +420,6 @@
       "cle": "libelle.mpv.projets.echeance-a-definir",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "{Terme:TS_Echeance} à définir"
-    },
-    {
-      "cle": "libelle.mpv.projets.priorite",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Priorité {priorite}"
     },
     {
       "cle": "libelle.mpv.projets.sans-echeance",

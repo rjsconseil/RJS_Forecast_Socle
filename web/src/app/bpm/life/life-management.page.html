@@ -16,7 +16,7 @@
         } @else if (workspace()?.key === 'life-due') {
           <!-- Un seul élément racine par branche : le bloc entier est projeté dans l'emplacement de l'action principale. -->
           <ng-container ngProjectAs="[primary]">
-            @if (nextDue(); as line) {<button class="btn btn-primary" type="button" (click)="openLine(line.id)">{{ 'libelle.quotidien.gestion.regler' | texte }} {{line.label}}</button>}
+            @if (nextDue(); as line) {<button class="btn btn-primary" type="button" (click)="openLine(line.id)">{{ 'libelle.quotidien.gestion.regler' | texte: { libelle: line.label } }}</button>}
             @else {<button class="btn btn-primary" type="button" [disabled]="!budgets().length" (click)="openEntry()">{{ 'libelle.quotidien.gestion.saisir-une-entree-ou-une-depense' | texte }}</button>}
           </ng-container>
         } @else if (workspace()?.key === 'life-projets') {
@@ -36,7 +36,7 @@
         }
         <div tools class="life-context-tools">
         @if (workspace()?.key === 'life-budget') {
-          @if (budgetType()?.editing()) { <p>{{ budgetType()?.pendingChanges() ?? 0 }} {{ 'libelle.quotidien.gestion.modification-s-a-enregistrer' | texte }}</p> }
+          @if (budgetType()?.editing()) { <p>{{ 'libelle.quotidien.gestion.modification-s-a-enregistrer' | texte: { nombre: budgetType()?.pendingChanges() ?? 0 } }}</p> }
         }
         </div>
       </rjs-page-banner>
@@ -44,7 +44,7 @@
 
       @if (reading() && reading() !== 'current') {
         <p class="life-reading-note" role="status">
-          {{ 'libelle.quotidien.gestion.vous-consultez' | texte }} <strong>{{ data()!.cycle.period!.label }}</strong> ({{ readingText().status.toLowerCase() }}{{ 'libelle.quotidien.gestion.les-reperes-montrent-cette-periode-les-e' | texte }}
+          {{ 'libelle.quotidien.gestion.vous-consultez' | texte }} <strong>{{ data()!.cycle.period!.label }}</strong> {{ 'libelle.quotidien.gestion.les-reperes-montrent-cette-periode-les-e' | texte: { statut: readingText().status.toLowerCase() } }}
           <a [routerLink]="[]" [queryParams]="{ period: null }">{{ 'libelle.quotidien.gestion.revenir-a-la-periode-en-cours' | texte }}</a>
         </p>
       }
@@ -193,7 +193,7 @@
             </p>
             @for (o of d.projects.pendingRequests; track o.id) {
               <bpm-overrun-request [overrun]="o" [busy]="mutationBlocked()" (decide)="decideOverrun(o, $event)" />
-              <p class="bpm-note"><a [routerLink]="['/app/gestion-projet', o.coreProjectId]" [queryParams]="shownKey() ? { lifePeriod: shownKey() } : {}">{{ 'libelle.quotidien.gestion.ouvrir-le-projet' | texte }} {{ o.budgetName }} » →</a></p>
+              <p class="bpm-note"><a [routerLink]="['/app/gestion-projet', o.coreProjectId]" [queryParams]="shownKey() ? { lifePeriod: shownKey() } : {}">{{ 'libelle.quotidien.gestion.ouvrir-le-projet' | texte: { nom: o.budgetName } }}</a></p>
             } @empty {
               <p class="bpm-note">{{ 'libelle.quotidien.gestion.aucune-autorisation-de-depassement-en-at' | texte }}</p>
             }
@@ -201,7 +201,7 @@
               <ul class="life-task-requests">
                 @for (r of d.projects.taskRequests; track r.id) {
                   <li>
-                    {{ 'libelle.quotidien.gestion.part-demandee-pour' | texte }} {{ r.taskTitle }} » ({{ r.budgetName }}) : {{ r.amountCents | cents }}
+                    {{ 'libelle.quotidien.gestion.part-demandee-pour' | texte: { tache: r.taskTitle, projet: r.budgetName, montant: (r.amountCents | cents) } }}
                     @if (r.grantedCents) { <small>· {{ r.grantedCents | cents }} {{ 'libelle.quotidien.gestion.deja-accordes' | texte }}</small> }
                     · <a [routerLink]="['/app/gestion-projet', r.coreProjectId]" [queryParams]="shownKey() ? { lifePeriod: shownKey() } : {}" fragment="requests-title">{{ 'libelle.quotidien.gestion.accorder-ou-refuser-dans-le-projet' | texte }}</a>
                   </li>
@@ -240,7 +240,7 @@
             <button type="button" [attr.aria-pressed]="dueFilter() === 'income'" (click)="dueFilter.set('income')"><span>{{ 'bpm.resteARecevoir' | chiffre }}</span><strong [bpmAmount]="dueStats().incomeCents" bpmFlow="income">{{ dueStats().incomeCents | cents }}</strong><small>{{ 'libelle.quotidien.gestion.entree-s-attendue-s' | texte: { nombre: dueStats().incomeCount } }}</small></button>
             <button type="button" [attr.aria-pressed]="dueFilter() === 'charge'" (click)="dueFilter.set('charge')"><span>{{ 'bpm.resteAPayer' | chiffre }}</span><strong [bpmAmount]="dueStats().chargeCents" bpmFlow="expense">{{ dueStats().chargeCents | cents }}</strong><small>{{ 'libelle.quotidien.gestion.depense-s-prevue-s' | texte: { nombre: dueStats().chargeCount } }}</small></button>
           </div>
-          <div class="life-due-search"><label>{{ 'libelle.quotidien.gestion.retrouver-une-echeance' | texte }}<input type="search" [placeholder]="'libelle.quotidien.gestion.libelle-projet-ou-poste' | texte" [value]="dueSearch()" (input)="dueSearch.set($any($event.target).value)" /></label><p role="status">{{ filteredDue().length }} {{ 'libelle.commun.sur' | texte }} {{ dueQueue().length }} {{ 'libelle.quotidien.gestion.echeances-retards-en-premier' | texte }}</p>@if (dueFilter() !== 'all' || dueSearch()) { <button class="btn btn-secondary small" type="button" (click)="clearDueFilters()">{{ 'libelle.quotidien.gestion.tout-afficher' | texte }}</button> }</div>
+          <div class="life-due-search"><label>{{ 'libelle.quotidien.gestion.retrouver-une-echeance' | texte }}<input type="search" [placeholder]="'libelle.quotidien.gestion.libelle-projet-ou-poste' | texte" [value]="dueSearch()" (input)="dueSearch.set($any($event.target).value)" /></label><p role="status">{{ 'libelle.quotidien.gestion.echeances-retards-en-premier' | texte: { filtrees: filteredDue().length, total: dueQueue().length } }}</p>@if (dueFilter() !== 'all' || dueSearch()) { <button class="btn btn-secondary small" type="button" (click)="clearDueFilters()">{{ 'libelle.quotidien.gestion.tout-afficher' | texte }}</button> }</div>
           <p class="bpm-note">{{ 'libelle.quotidien.gestion.recu-ou-paye-utilise-la-date-du-jour-et' | texte }}</p>
           <ng-container *ngTemplateOutlet="lineTable; context: { $implicit: filteredDue(), empty: dueQueue().length ? 'Aucune échéance ne correspond à ces filtres.' : 'Aucune échéance ouverte dans cette fenêtre.', caption: 'Échéances à régler', nature: true }" />
         </section>
@@ -255,14 +255,14 @@
       @if (x.overCount) { <a routerLink="/plafonds" [queryParams]="{period:period(), show:'over'}">{{ 'libelle.quotidien.gestion.ouvrir-les-plafonds-depasses' | texte }}</a> }
       <div class="bpm-table-wrap" role="region" [attr.aria-label]="x.label + ' par poste'" tabindex="0">
         <table class="bpm-table life-nature-table">
-          <caption class="visually-hidden">{{ x.label }} {{ 'libelle.quotidien.gestion.par-poste' | texte }}</caption>
+          <caption class="visually-hidden">{{ 'libelle.quotidien.gestion.par-poste' | texte: { libelle: x.label } }}</caption>
           <thead>
             <tr><th scope="col">{{ 'libelle.quotidien.gestion.poste' | texte }}</th><th scope="col" class="num">{{ 'libelle.quotidien.gestion.regle' | texte }}</th><th scope="col" class="num">{{ 'libelle.quotidien.gestion.a-payer' | texte }}</th><th scope="col" class="num">{{ 'libelle.quotidien.gestion.plafond' | texte }}</th><th scope="col" class="num">{{ 'libelle.quotidien.gestion.marge' | texte }}</th></tr>
           </thead>
           <tbody>
             @for (r of x.rows; track r.ref) {
               <tr [class.is-over]="r.over">
-                <th><a [routerLink]="['/argent/postes', centerKey(r.ref)]" [queryParams]="{period:period()}">{{ r.label }}</a>@if (r.lateCount) { <small class="life-flag">{{ r.lateCount }} {{ 'libelle.quotidien.gestion.en-retard-2' | texte }}</small> }</th>
+                <th><a [routerLink]="['/argent/postes', centerKey(r.ref)]" [queryParams]="{period:period()}">{{ r.label }}</a>@if (r.lateCount) { <small class="life-flag">{{ 'libelle.quotidien.gestion.en-retard-2' | texte: { nombre: r.lateCount } }}</small> }</th>
                 <td [bpmAmount]="r.paidCents" bpmFlow="expense">{{ r.paidCents | cents }}</td>
                 <td [bpmAmount]="r.toPayCents" bpmFlow="expense">{{ r.toPayCents | cents }}</td>
                 <td [bpmAmount]="r.capCents" bpmTone="info">{{ r.capCents === null ? 'Sans plafond' : (r.capCents | cents) }}</td>
@@ -303,7 +303,7 @@
                 @if (nature) {
                   <td>
                     @if (l.project; as p) {
-                      <a class="text-link" [routerLink]="['/app/gestion-projet', p.coreProjectId]" [queryParams]="shownKey() ? { lifePeriod: shownKey() } : {}" [title]="'Ouvrir le projet ' + p.name">{{ 'libelle.quotidien.gestion.projet' | texte }} {{ p.name }}</a>
+                      <a class="text-link" [routerLink]="['/app/gestion-projet', p.coreProjectId]" [queryParams]="shownKey() ? { lifePeriod: shownKey() } : {}" [title]="'Ouvrir le projet ' + p.name">{{ 'libelle.quotidien.gestion.projet' | texte: { nom: p.name } }}</a>
                       @if (p.taskTitle) { <small class="life-line-task">{{ p.taskTitle }}</small> }
                       @if (!p.funded) { <small class="life-line-task">{{ 'libelle.quotidien.gestion.sans-budget-attribue-hors-budget-de-vie' | texte }}</small> }
                     } @else {

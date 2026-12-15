@@ -146,7 +146,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
               <div class="astra-calcul-head">
                 <div>
                   <h4 class="astra-param-title">{{ titre(p) }}</h4>
-                  <p class="astra-calcul-tech">{{ 'libelle.astra.parametres-du-site.nom-technique' | texte }} {{ p.key }} · {{ p.origin === 'administration' ? 'réglé ici' : 'valeur d’origine' }}</p>
+                  <p class="astra-calcul-tech">{{ 'libelle.astra.parametres-du-site.nom-technique' | texte: { cle: p.key, origine: p.origin === 'administration' ? 'réglé ici' : 'valeur d’origine' } }}</p>
                 </div>
               </div>
               <p class="astra-calcul-desc">{{ description(p) }}</p>
@@ -157,7 +157,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                   <ul class="astra-postes" [attr.aria-label]="'libelle.astra.parametres-du-site.types-dutilisateur' | texte">
                     @for (t of $any(draft()[key]); track t.key; let i = $index) {
                       <li class="astra-param-line">
-                        <label [for]="'type-' + t.key">{{ 'libelle.astra.parametres-du-site.libelle-du-type' | texte }} {{ t.key }}</label>
+                        <label [for]="'type-' + t.key">{{ 'libelle.astra.parametres-du-site.libelle-du-type' | texte: { cle: t.key } }}</label>
                         <input [id]="'type-' + t.key" type="text" maxlength="40" [value]="t.label" (input)="setAt(key, i, 'label', $any($event.target).value)" />
                       </li>
                     }
@@ -176,9 +176,9 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                   <ul class="astra-postes" [attr.aria-label]="'libelle.astra.parametres-du-site.sections-du-tableau-de-bord' | texte">
                     @for (s of sections(); track s.id; let i = $index) {
                       <li class="astra-param-section">
-                        <label [for]="'section-' + s.id">{{ 'libelle.astra.parametres-du-site.titre-de-la-section' | texte }} {{ i + 1 }}</label>
+                        <label [for]="'section-' + s.id">{{ 'libelle.astra.parametres-du-site.titre-de-la-section' | texte: { numero: i + 1 } }}</label>
                         <input [id]="'section-' + s.id" type="text" maxlength="60" [value]="s.title" (input)="setAt(key, i, 'title', $any($event.target).value)" />
-                        <small class="muted">{{ s.metrics.length }} {{ 'libelle.astra.parametres-du-site.chiffres' | texte }} @for (m of s.metrics; track m; let last = $last) { {{ m | chiffre }}@if (!last) {, } }</small>
+                        <small class="muted">{{ 'libelle.astra.parametres-du-site.chiffres' | texte: { nombre: s.metrics.length } }} @for (m of s.metrics; track m; let last = $last) { {{ m | chiffre }}@if (!last) {, } }</small>
                       </li>
                     }
                   </ul>
@@ -246,7 +246,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                       @for (c of p.choices ?? []; track c) { <option [value]="c" [selected]="draft()[key] === c">{{ p.choiceLabels?.[c] ?? c }}</option> }
                     </select>
                   </div>
-                  <small class="muted">{{ 'libelle.astra.parametres-du-site.valeur-dorigine' | texte }} {{ p.choiceLabels?.[$any(p.defaultValue)] ?? p.defaultValue }}{{ 'libelle.astra.parametres-du-site.chaque-profil-peut-choisir-la-sienne-dan' | texte }}</small>
+                  <small class="muted">{{ 'libelle.astra.parametres-du-site.chaque-profil-peut-choisir-la-sienne-dan' | texte: { valeur: $any(p.choiceLabels?.[$any(p.defaultValue)] ?? p.defaultValue ?? '') } }}</small>
                 }
                 @case ('application') {
                   <div class="astra-param-line">
@@ -263,7 +263,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                       <input [id]="'aa-' + key" type="text" maxlength="200" [value]="draft()[key]" (input)="setValue(key, $any($event.target).value)" />
                     }
                   </div>
-                  <small class="muted">{{ 'libelle.astra.parametres-du-site.valeur-dorigine' | texte }} {{ p.defaultValue }} {{ p.unit }}</small>
+                  <small class="muted">{{ 'libelle.astra.parametres-du-site.valeur-dorigine' | texte: { valeur: $any(p.defaultValue ?? ''), unite: p.unit ?? '' } }}</small>
                 }
                 @case ('bornes') {
                   @let b = $any(draft()[key]);
@@ -276,14 +276,14 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                     <span class="astra-param-nombre"><input [id]="'borne-max-' + key" type="number" step="1" [value]="b.max" (input)="setField(key, 'max', +$any($event.target).value)" /> {{ p.unit }}</span>
                   </div>
                   @if (!(b.min < b.max)) { <p class="astra-calcul-error" role="alert">{{ 'libelle.astra.parametres-du-site.le-minimum-doit-etre-inferieur-au-maximu' | texte }}</p> }
-                  <small class="muted">{{ 'libelle.astra.parametres-du-site.dorigine-de' | texte }} {{ $any(p.defaultValue).min }} {{ 'libelle.commun.a' | texte }} {{ $any(p.defaultValue).max }} {{ p.unit }}</small>
+                  <small class="muted">{{ 'libelle.astra.parametres-du-site.dorigine-de' | texte: { min: $any(p.defaultValue).min, max: $any(p.defaultValue).max, unite: p.unit ?? '' } }}</small>
                 }
                 @case ('entier') {
                   <div class="astra-param-line">
                     <label [for]="'seuil-' + key">{{ 'libelle.astra.parametres-du-site.valeur' | texte }}</label>
                     <span class="astra-param-nombre"><input [id]="'seuil-' + key" type="number" [attr.step]="p.type === 'number' ? 'any' : 1" [attr.min]="p.min" [attr.max]="p.max" [value]="draft()[key]" (input)="setValue(key, +$any($event.target).value)" /> {{ p.unit }}</span>
                   </div>
-                  @if (p.min !== null && p.min !== undefined) { <small class="muted">{{ 'libelle.astra.parametres-du-site.de' | texte }} {{ p.min }} {{ 'libelle.commun.a' | texte }} {{ p.max }} {{ p.unit }} {{ 'libelle.astra.parametres-du-site.valeur-dorigine-2' | texte }} {{ p.defaultValue }} {{ p.unit }}</small> }
+                  @if (p.min !== null && p.min !== undefined) { <small class="muted">{{ 'libelle.astra.parametres-du-site.valeur-dorigine-2' | texte: { min: p.min, max: p.max ?? '', valeur: $any(p.defaultValue ?? ''), unite: p.unit ?? '' } }}</small> }
                 }
                 @default {
                   <div class="astra-param-line">
@@ -329,7 +329,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                       <p class="muted">{{ l.raison }}</p>
                     </div>
                   </div>
-                  <p class="astra-param-valeur"><strong>{{ l.min }} {{ 'libelle.commun.a' | texte }} {{ l.max }}</strong> {{ l.unit }}</p>
+                  <p class="astra-param-valeur"><strong>{{ 'libelle.astra.parametres-du-site.plage-bornes' | texte: { min: l.min, max: l.max } }}</strong> {{ l.unit }}</p>
                 </article>
               }
             }

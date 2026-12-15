@@ -200,7 +200,7 @@ Angular 22.2 (100 % standalone, zoneless natif, signaux, TypeScript strict, Vite
 ## 10. Gouvernance automatisée, tests et CI (`.github/workflows/ci.yml`)
 
 - **Mode de la PR (`scripts/mode-pr.mjs`)** : séparation stricte `socle` vs `application` et protection de `bpm/contrat-interface/`.
-- **Contrat figé (`npm run contrat`, `api/scripts/contrat-additif.mjs`)** : photo TypeScript de l'interface du grand noyau / contrat d'interface (membres publics **et `protected`** des contrôleurs partagés : 320 exports), 198 routes API et **10 contrats d'écriture `POST`/`PUT` critiques** (`api/test/contrat/ecritures-api.json` : champs d'entrée acceptés et champs de réponse vérifiés en conditions réelles).
+- **Contrat figé (`npm run contrat`, `api/scripts/contrat-additif.mjs`)** : photo TypeScript de l'interface du grand noyau / contrat d'interface (membres publics **et `protected`** des contrôleurs partagés : 320 exports), 198 routes API et **39 contrats d'écriture `POST`/`PUT` critiques** (`api/test/contrat/ecritures-api.json` : champs d'entrée acceptés et champs de réponse vérifiés en conditions réelles).
 - **Contrôles statiques (`npm run api:check`, `npm run lint`, `controle:*`, `vocabulaire`, `styles:audit`, `styles:extract -- --check`)** : vérification JS/TS sur `api/src` + `shared/`, garde anti-import `web/src/app/ → api/`, 10 ratchets de conformité (calculs écran 0, textes en dur 0, classes mortes 0, carte des réglages suivie à travers `@Component` et `@Directive`).
 - **Tests** : suite Node `npm test` (SQLite + PostgreSQL `sgbd.test.mjs` + boot autonome API sans `web/src/app`), suite Vitest avec plancher de couverture (`coverage-threshold.mjs` : 70/66/62/60 %), jeux d'essai (`npm run seeds:check`), E2E Chromium (`npm run e2e:ci`).
 

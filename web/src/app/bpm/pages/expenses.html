@@ -62,7 +62,7 @@
                 <option value="principal">{{ 'libelle.budget.mouvements.budget-du-projet-de-vie-principal' | texte }}</option>
                 <option value="consolidated">{{ 'libelle.budget.mouvements.tous-les-projets-chaque-budget-une-fois' | texte }}</option>
                 @for (b of budgets(); track b.id) {
-                  @if (b.role === 'standard') { <option [value]="b.id">{{ b.name }} {{ 'libelle.budget.mouvements.projet-de-la-vie' | texte }}</option> }
+                  @if (b.role === 'standard') { <option [value]="b.id">{{ 'libelle.budget.mouvements.projet-de-la-vie' | texte: { nom: b.name } }}</option> }
                 }
               </select>
             </label> }
@@ -96,7 +96,7 @@
               </select>
             </label>
             <label>
-              {{ 'libelle.budget.mouvements.du' | texte }}{{ dateBasis() === 'realized' ? 'règlement' : 'prévision' }})
+              {{ 'libelle.budget.mouvements.du' | texte: { base: dateBasis() === 'realized' ? 'règlement' : 'prévision' } }}
               <input type="date" name="expense-from" [value]="ctx.q('from')()" (change)="setWindow('from', $any($event.target).value)" />
             </label>
             <label>
@@ -124,7 +124,7 @@
               <span class="chip">{{ f.label }} <button type="button" class="x" (click)="ctx.setQuery(clearOne(f.key))" [attr.aria-label]="'Retirer le filtre ' + f.label">✕</button></span>
             }
             @if (showsLifeProjects && search()) {
-              <span class="chip">{{ 'libelle.budget.mouvements.libelle' | texte }} {{ search() }} <button type="button" class="x" (click)="onSearch('')" [attr.aria-label]="'libelle.budget.mouvements.retirer-le-filtre-de-libelle' | texte">✕</button></span>
+              <span class="chip">{{ 'libelle.budget.mouvements.libelle' | texte: { valeur: search() } }} <button type="button" class="x" (click)="onSearch('')" [attr.aria-label]="'libelle.budget.mouvements.retirer-le-filtre-de-libelle' | texte">✕</button></span>
             }
             <button type="button" class="btn btn-secondary" (click)="clearRefine()">{{ 'libelle.budget.mouvements.reinitialiser-les-filtres' | texte }}</button>
           </p>
@@ -150,7 +150,7 @@
                   </select>
                 </label>
               } @else {
-                <span>{{ r.totals.lineCount }} {{ 'libelle.budget.mouvements.flux' | texte }} {{ r.window.from | shortDate }} → {{ r.window.to | shortDate }}</span>
+                <span>{{ 'libelle.budget.mouvements.flux' | texte: { nombre: r.totals.lineCount } }} {{ r.window.from | shortDate }} → {{ r.window.to | shortDate }}</span>
               }
             </div>
             @if (!showsLifeProjects) {
@@ -159,7 +159,7 @@
             <div class="vision-metrics">
               @for (side of flowSides; track side.key) {
                 <article [attr.data-flow]="side.key"><span>{{ showsLifeProjects ? ((side.key === 'income' ? 'bpm.revenus' : 'bpm.charges') | chiffre) : side.label }}</span><strong [bpmAmount]="r.totals.byDirection?.[side.key]?.settledCents" [bpmFlow]="side.key">{{r.totals.byDirection?.[side.key]?.settledCents ?? 0 | cents}}</strong>
-                @if (!showsLifeProjects) { <small>{{side.key === 'income' ? 'reçus' : 'payés'}} {{ 'libelle.budget.mouvements.sur-la-selection' | texte }}</small> }
+                @if (!showsLifeProjects) { <small>{{ 'libelle.budget.mouvements.sur-la-selection' | texte: { etat: side.key === 'income' ? 'reçus' : 'payés' } }}</small> }
                 @if (dateBasis() === 'planned') {<p><span [bpmAmount]="r.totals.byDirection?.[side.key]?.openCents" [bpmFlow]="side.key">{{r.totals.byDirection?.[side.key]?.openCents ?? 0 | cents}}</span> {{side.key === 'income' ? 'à recevoir' : 'à payer'}}</p>}
                 </article>
               }
@@ -215,7 +215,7 @@
               }
             </div>
             <p class="expense-overview-note">
-              {{ r.selection }} {{ 'libelle.budget.mouvements.ligne-s-sur' | texte: { nombre: r.totals.lineCount } }} {{ r.totals.unfilteredCount }}{{ 'libelle.budget.mouvements.du-2' | texte }} {{ r.window.from | shortDate }} {{ 'libelle.commun.au' | texte }} {{ r.window.to | shortDate }} {{ 'libelle.budget.mouvements.inclus' | texte }}
+              {{ r.selection }} {{ 'libelle.budget.mouvements.du-2' | texte: { nombre: r.totals.lineCount, total: r.totals.unfilteredCount, debut: (r.window.from | shortDate), fin: (r.window.to | shortDate) } }}
               @if (dateBasis() === 'planned') { {{ 'libelle.budget.mouvements.les-reglements-affiches-peuvent-avoir-eu' | texte }} }
               @if (r.context.scope === 'principal') {
                 <span>{{ 'libelle.budget.mouvements.pour-les-projets-de-la-vie-seuls-les-reg' | texte }}</span>
@@ -241,7 +241,7 @@
         <!-- Plafonds dépassés sur la période : signalés en rouge, jamais bloquants -->
         @if (overCaps().length) {
           <div class="expense-caps-alert" role="status">
-            <strong>{{ overCaps().length }} {{ 'libelle.budget.mouvements.plafond' | texte }}{{ overCaps().length > 1 ? 's' : '' }} {{ 'libelle.budget.mouvements.depasse' | texte }}{{ overCaps().length > 1 ? 's' : '' }} {{ 'libelle.budget.mouvements.sur-la-periode' | texte }}</strong>
+            <strong>{{ 'libelle.budget.mouvements.sur-la-periode' | texte: { nombre: overCaps().length } }}</strong>
             @for (o of overCaps(); track o.key) {
               <span class="expense-caps-item">{{ o.level }} « {{ o.label }} » <strong [bpmAmount]="o.overCents" bpmTone="danger">+{{ o.overCents | cents }}</strong></span>
             }
@@ -264,7 +264,7 @@
           <div class="expense-note" role="status">
             <strong>{{ 'libelle.budget.mouvements.l-echeance-demandee-ne-figure-pas-dans-c' | texte }}</strong>
             @if (missingLine.data(); as d) {
-              <p>« {{ d.line.label }} {{ 'libelle.budget.mouvements.prevue-le' | texte }} {{ d.line.plannedDate | shortDate }} ({{ d.line.direction === 'income' ? 'entrée' : 'charge' }}, {{ d.line.statusLabel }}).
+              <p>{{ 'libelle.budget.mouvements.prevue-le' | texte: { libelle: d.line.label, date: (d.line.plannedDate | shortDate), sens: d.line.direction === 'income' ? 'entrée' : 'charge', statut: d.line.statusLabel } }}
                 @for (r of missingReasons(); track r) { <br />— {{ r }} }
               </p>
             } @else if (missingLine.error(); as e) {
@@ -302,8 +302,8 @@
               }
             }
           } @else {
-            @if (reg.data(); as r) { <strong>{{ r.totals.lineCount }} {{ dateBasis() === 'realized' ? 'règlement(s)' : 'échéance(s)' }} {{ 'libelle.budget.mouvements.affiche-s' | texte }} {{ dateBasis() === 'realized' ? 'réglé' : 'prévu' }} {{ (dateBasis() === 'realized' ? r.totals.paidCents : r.totals.plannedCents) | cents }}</strong> }
-            <p class="expense-list-help">{{ 'libelle.budget.mouvements.les-totaux-suivent-vos-filtres-et-les-da' | texte }} {{ dateBasis() === 'realized' ? 'réelles de règlement' : 'prévues' }}{{ 'libelle.budget.mouvements.depliez-un-groupe-pour-voir-ses-lignes-p' | texte }}</p>
+            @if (reg.data(); as r) { <strong>{{ 'libelle.budget.mouvements.affiche-s' | texte: { nombre: r.totals.lineCount, nature: dateBasis() === 'realized' ? 'règlement(s)' : 'échéance(s)', etat: dateBasis() === 'realized' ? 'réglé' : 'prévu', montant: ((dateBasis() === 'realized' ? r.totals.paidCents : r.totals.plannedCents) | cents) } }}</strong> }
+            <p class="expense-list-help">{{ 'libelle.budget.mouvements.les-totaux-suivent-vos-filtres-et-les-da' | texte: { dates: dateBasis() === 'realized' ? 'réelles de règlement' : 'prévues' } }}</p>
           }
         </header>
         <bpm-state [loading]="reg.loading() && !reg.data()" [error]="reg.error()" (retry)="reg.reload()" [empty]="!!reg.data() && !reg.data()!.lines.length" [emptyText]="emptyText()">

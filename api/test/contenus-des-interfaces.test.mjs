@@ -110,14 +110,14 @@ test('les libellés renommés conservent les personnalisations du site et de cha
   const params = new Parameters({});
   registerTextes(params);
   const id = 'mon-projet-de-vie';
-  const cle = 'libelle.bpm.expenses.plafond';
+  const cle = 'libelle.bpm.expenses.poste';
   const etat = { parameters: {
-    [TEXTES_PARAMETER]: { value: [{ cle, texte: 'Limite du site' }] },
-    [parametreDesTextes(id)]: { value: [{ cle, texte: 'Ma limite' }] },
+    [TEXTES_PARAMETER]: { value: [{ cle, texte: 'Poste du site' }] },
+    [parametreDesTextes(id)]: { value: [{ cle, texte: 'Mon poste' }] },
   } };
-  assert.equal(textesEnVigueur(params, etat)['libelle.budget.mouvements.plafond'], 'Limite du site');
+  assert.equal(textesEnVigueur(params, etat)['libelle.budget.mouvements.poste'], 'Poste du site');
   const fork = forksEnVigueur(params, etat)[id];
-  assert.equal(fork.textes['libelle.budget.mouvements.plafond'], 'Ma limite');
+  assert.equal(fork.textes['libelle.budget.mouvements.poste'], 'Mon poste');
   assert.equal(fork.textes['libelle.mpv.menu.quotidien'], 'Quotidien');
   assert.equal(etat.parameters[TEXTES_PARAMETER].value[0].cle, cle);
 });

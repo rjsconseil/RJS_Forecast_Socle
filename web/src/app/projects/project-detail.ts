@@ -57,7 +57,7 @@ import { TextePipe } from '../core/textes';
               queryParamsHandling="preserve"
               fragment="project-plan"
               [attr.aria-current]="activeSection() === 'project-plan' ? 'location' : null"
-              ><span>02</span> {{ 'libelle.site.project-detail.le-plan' | texte }} {{ d.tasks.length }} {{ d.tasks.length === 1 ? 'tâche' : 'tâches' }}</a
+              ><span>02</span> {{ 'libelle.site.project-detail.le-plan' | texte: { nombre: d.tasks.length } }}</a
             >
             @if (d.enrichment) {
               <a
@@ -87,7 +87,7 @@ import { TextePipe } from '../core/textes';
             <span class="project-code">{{ d.project.id }}</span>
             <div class="detail-badges">
               <span class="status-pill" [attr.data-status]="d.view.status">{{ d.view.statusLabel }}</span>
-              <span class="priority-pill">{{ 'libelle.commun.priorite' | texte }} {{ priority[d.project.priority].toLowerCase() }}</span>
+              <span class="priority-pill">{{ 'libelle.site.project-detail.priorite-valeur' | texte: { priorite: priority[d.project.priority].toLowerCase() } }}</span>
               @if (d.enrichment) {
                 <span class="priority-pill" [attr.title]="d.enrichment.label">{{ d.enrichment.label }}</span>
               }
@@ -105,9 +105,7 @@ import { TextePipe } from '../core/textes';
               <div>
                 <strong>{{ 'libelle.site.project-detail.progression' | texte }} {{ d.view.completionPercent | pct }}</strong>
                 <span>
-                  {{ d.view.doneCount }} {{ 'libelle.commun.sur' | texte }} {{ d.view.time.taskCount }}
-                  {{ d.view.time.taskCount === 1 ? 'tâche terminée' : 'tâches terminées' }} ·
-                  {{ d.view.time.taskCount - d.view.doneCount }} {{ 'libelle.site.project-detail.a-suivre-non-pondere-par-la-duree' | texte }}
+                  {{ 'libelle.site.project-detail.a-suivre-non-pondere-par-la-duree' | texte: { faites: d.view.doneCount, total: d.view.time.taskCount, reste: d.view.time.taskCount - d.view.doneCount } }}
                 </span>
               </div>
               <div
@@ -281,8 +279,7 @@ import { TextePipe } from '../core/textes';
                       <ul class="detail-branches">
                         @for (b of d.branches; track b.budgetId) {
                           <li>
-                            <a class="text-link" [routerLink]="['/projects', b.coreProjectId]">{{ b.projectTitle }}</a> {{ 'libelle.site.project-detail.budget' | texte }}
-                            {{ b.budgetName }}
+                            <a class="text-link" [routerLink]="['/projects', b.coreProjectId]">{{ b.projectTitle }}</a> {{ 'libelle.site.project-detail.budget' | texte: { nom: b.budgetName } }}
                           </li>
                         }
                       </ul>
@@ -305,8 +302,8 @@ import { TextePipe } from '../core/textes';
           </nav>
 
           <footer class="detail-audit">
-            <span>{{ 'libelle.site.project-detail.cree-le' | texte }} {{ timestamp(d.project.createdAt) }}</span>
-            <span>{{ 'libelle.site.project-detail.mis-a-jour-le' | texte }} {{ timestamp(d.project.updatedAt) }}</span>
+            <span>{{ 'libelle.site.project-detail.cree-le' | texte: { date: timestamp(d.project.createdAt) } }}</span>
+            <span>{{ 'libelle.site.project-detail.mis-a-jour-le' | texte: { date: timestamp(d.project.updatedAt) } }}</span>
           </footer>
         </article>
       } @else {

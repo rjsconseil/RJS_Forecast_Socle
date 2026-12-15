@@ -62,7 +62,7 @@
                 <option value="principal">{{ 'libelle.budget.mouvements.budget-du-projet-de-vie-principal' | texte }}</option>
                 <option value="consolidated">{{ 'libelle.budget.mouvements.tous-les-projets-chaque-budget-une-fois' | texte }}</option>
                 @for (b of budgets(); track b.id) {
-                  @if (b.role === 'standard') { <option [value]="b.id">{{ 'libelle.mpv.vivre.option-projet' | texte: { nom: b.name } }}</option> }
+                  @if (b.role === 'standard') { <option [value]="b.id">{{ 'libelle.budget.mouvements.projet-de-la-vie' | texte: { nom: b.name } }}</option> }
                 }
               </select>
             </label> }

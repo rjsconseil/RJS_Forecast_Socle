@@ -84,7 +84,7 @@
               [value]="taskAttention()"
               (change)="taskAttention.set($any($event.target).value)"
             >
-              <option value="all">{{ 'libelle.projets.fiche.toutes-les-taches' | texte }}{{ d.tasks.length }})</option>
+              <option value="all">{{ 'libelle.projets.fiche.toutes-les-taches' | texte: { nombre: d.tasks.length } }}</option>
               <option value="active">{{ 'libelle.projets.fiche.a-poursuivre' | texte }}</option>
               <option value="blocked">{{ 'libelle.projets.fiche.bloquees' | texte }}</option>
               <option value="late">{{ 'libelle.projets.fiche.echeance-depassee' | texte }}</option>
@@ -142,7 +142,7 @@
               class="btn btn-secondary"
               (click)="query.set(''); taskAttention.set('all')"
             >
-              {{ 'libelle.projets.fiche.reinitialiser-la-vue' | texte }}{{ visibleTasks().length }})
+              {{ 'libelle.projets.fiche.reinitialiser-la-vue' | texte: { nombre: visibleTasks().length } }}
             </button>
           }
           @if (pendingDecisions().length || pendingTaskRequests().length) {
@@ -152,7 +152,7 @@
               [disabled]="busy()"
               (click)="decisionsOpen.set(true)"
             >
-              {{ 'libelle.projets.fiche.decisions' | texte }}{{ pendingDecisions().length + pendingTaskRequests().length }})
+              {{ 'libelle.projets.fiche.decisions' | texte: { nombre: pendingDecisions().length + pendingTaskRequests().length } }}
             </button>
           }
           <a
@@ -201,7 +201,7 @@
 
     @if (abandonOpen() && d.abandon; as a) {
       <section id="project-abandon" class="project-abandon" aria-labelledby="project-abandon-title">
-        <h2 id="project-abandon-title">{{ 'libelle.projets.fiche.abandonner' | texte }} {{ d.project.project.title }} » ?</h2>
+        <h2 id="project-abandon-title">{{ 'libelle.projets.fiche.abandonner' | texte: { titre: d.project.project.title } }}</h2>
         <ul>
           @if (a.allocationBeforeCents !== null) {
             <li><strong [bpmAmount]="a.releasedCents">{{ a.releasedCents | cents }}</strong> {{ 'libelle.projets.fiche.reviennent-au-budget-de-vie-lenveloppe-p' | texte }} {{ a.allocationBeforeCents | cents }} {{ 'libelle.commun.a' | texte }} {{ a.allocationAfterCents | cents }}{{ 'libelle.projets.fiche.ce-qui-a-ete-regle' | texte }}</li>
@@ -270,7 +270,7 @@
     <!-- Le résultat d'une action s'affiche seulement dans la note en haut à droite (toolbarResult), sans bandeau. -->
     @if (error()) {
       <p class="bpm-feedback is-error" role="alert">
-        {{ 'libelle.projets.fiche.actualisation-impossible' | texte }} {{ error() }}
+        {{ 'libelle.projets.fiche.actualisation-impossible' | texte: { erreur: error() ?? '' } }}
         <button class="text-link" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
       </p>
     }
@@ -283,7 +283,7 @@
               <section class="cockpit-progress" aria-labelledby="progress-title">
                 <div class="cockpit-section-heading">
                   <h2 id="progress-title">{{ 'libelle.commun.avancement' | texte }}</h2>
-                  <strong>{{ doneCount() }} / {{ d.tasks.length }} {{ 'libelle.projets.fiche.taches' | texte }}</strong>
+                  <strong>{{ 'libelle.projets.fiche.taches' | texte: { faites: doneCount(), total: d.tasks.length } }}</strong>
                 </div>
                 <div
                   class="cockpit-progress-track"
@@ -299,10 +299,9 @@
                   <div>
                     <dt>{{ 'libelle.projets.fiche.temps-consomme' | texte }}</dt>
                     <dd>
-                      {{ d.project.view.time.spentHoursTotal }} {{ 'libelle.projets.fiche.h' | texte }}
+                      {{ 'libelle.projets.fiche.h' | texte: { heures: d.project.view.time.spentHoursTotal } }}
                       <small
-                        >/ {{ d.project.view.time.plannedIsPartial ? '≥ ' : ''
-                        }}{{ d.project.view.time.plannedHoursKnown }} {{ 'libelle.projets.fiche.h-prevues' | texte }}</small
+                        >{{ 'libelle.projets.fiche.h-prevues' | texte: { prefixe: d.project.view.time.plannedIsPartial ? '≥ ' : '', heures: d.project.view.time.plannedHoursKnown } }}</small
                       >
                     </dd>
                   </div>
@@ -473,7 +472,7 @@
                 </div>
               </details>
               <details [open]="workspaceKey() === 'project-budget'" class="cockpit-disclosure" id="charges-title">
-                <summary>{{ 'libelle.projets.fiche.depenses-sans-tache' | texte }}{{ unassignedCharges().length }})</summary>
+                <summary>{{ 'libelle.projets.fiche.depenses-sans-tache' | texte: { nombre: unassignedCharges().length } }}</summary>
                 <div class="cockpit-disclosure-body">
                   <p class="bpm-note">{{ 'libelle.projets.fiche.historique-des-depenses-non-rattachees-a' | texte }}</p>
                   <bpm-project-charge-list
@@ -584,8 +583,7 @@
                         </p>
                         <div class="task-dates">
                           <span
-                            >{{ 'libelle.projets.fiche.debut' | texte }}
-                            {{ t.task.startDate ? date(t.task.startDate) : 'À définir' }}</span
+                            >{{ 'libelle.projets.fiche.debut' | texte: { date: t.task.startDate ? date(t.task.startDate) : 'À définir' } }}</span
                           ><span
                             class="due-date"
                             [attr.data-urgency]="urgency(t.task.dueDate, t.task.status === 'done')"
@@ -675,7 +673,7 @@
                             [disabled]="busy()"
                             (click)="showTask(t, 'charges')"
                           >
-                            {{ 'libelle.projets.fiche.depenses' | texte }} {{ taskWindow.charges(t.task.id).length }}
+                            {{ 'libelle.projets.fiche.depenses' | texte: { nombre: taskWindow.charges(t.task.id).length } }}
                           </button>
                         </div>
                       </footer>
@@ -839,7 +837,7 @@
   <div class="task-time" [attr.data-tone]="timeTone(t)">
     <div>
       <span>{{ 'libelle.projets.fiche.temps-consomme' | texte }}</span
-      ><strong>{{ t.task.spentHours }} / {{ t.task.plannedHours ?? '—' }} {{ 'libelle.projets.fiche.h' | texte }}</strong>
+      ><strong>{{ t.task.spentHours }} / {{ 'libelle.projets.fiche.h' | texte: { heures: t.task.plannedHours ?? '—' } }}</strong>
     </div>
     <div
       class="task-time-track"

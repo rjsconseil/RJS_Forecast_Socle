@@ -1,6 +1,6 @@
 // Photo exécutable des contrats d'écriture (POST/PUT) de l'API :
-// exécute les 10 routes d'écriture critiques contre un socle éphémère afin de vérifier qu'aucun champ
-// accepté en entrée (`requestFields`) ni aucun champ renvoyé (`responseFields`) n'est retiré ou renommé.
+// exécute les routes d'écriture critiques de tous les modules contre un socle éphémère afin de vérifier
+// qu'aucun champ accepté en entrée (`requestFields`) ni aucun champ renvoyé (`responseFields`) n'est retiré ou renommé.
 import { createServer } from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -29,7 +29,7 @@ async function call(base, method, path, body, cookie) {
   };
 }
 
-/** Exécute les routes POST/PUT critiques et capture `{ status, requestFields, responseFields }`. */
+/** Exécute les routes POST/PUT critiques de l'API et capture `{ status, requestFields, responseFields }`. */
 export async function apiWriteContracts() {
   const dir = await mkdtemp(join(tmpdir(), 'socle-ecritures-'));
   const dataFile = join(dir, 'store.sqlite');
@@ -53,19 +53,32 @@ export async function apiWriteContracts() {
   };
 
   try {
-    // 1. POST /api/auth/register
+    // --- 1. Auth & Users ---
     const regBody = {
       requestKey: 'contrat-reg-1',
       label: 'Contrat Admin',
       userType: 'individuel',
-      openingStock: 1000,
+      openingStock: 10000,
+      anchorDay: 1,
+      cycleStartDate: '2026-10-01',
       email: 'contrat@example.test',
       password: 'PasswordContrat123!',
     };
     const reg = record('POST /api/auth/register', regBody, await call(base, 'POST', '/api/auth/register', regBody));
     const userId = reg.body.userId;
 
-    // Promouvoir en admin pour couvrir aussi PUT /api/navigation/settings et PUT /api/admin/parameters/:key.
+    // Membre secondaire (pour tester les droits de réglages par famille).
+    const memberReg = await call(base, 'POST', '/api/auth/register', {
+      requestKey: 'contrat-reg-2',
+      label: 'Contrat Membre',
+      userType: 'individuel',
+      openingStock: 0,
+      email: 'membre@example.test',
+      password: 'PasswordMembre123!',
+    });
+    const memberId = memberReg.body.userId;
+
+    // Promouvoir en admin pour couvrir aussi les routes d'administration & navigation.
     const [cred] = await socle.store.findBy('credentials', 'login', 'contrat@example.test', { unique: true });
     await socle.store.mutate((draft) => {
       draft.credentials[cred.id].role = 'admin';
@@ -73,45 +86,153 @@ export async function apiWriteContracts() {
       return { value: null };
     }, { partition: userId });
 
-    // 2. POST /api/auth/login
     const loginBody = { email: 'contrat@example.test', password: 'PasswordContrat123!' };
     const login = record('POST /api/auth/login', loginBody, await call(base, 'POST', '/api/auth/login', loginBody));
-    const cookie = login.cookie;
+    let cookie = login.cookie;
 
-    // 3. POST /api/projects
+    // Mise à jour utilisateur
+    const userBefore = await socle.store.within(userId, () => socle.stateOf({ userId }).users[userId]);
+    const updateUserBody = { expectedRevision: userBefore.revision, label: 'Contrat Admin Maj' };
+    record('PUT /api/users/:id', updateUserBody, await call(base, 'PUT', `/api/users/${userId}`, updateUserBody, cookie));
+
+    // --- 2. Core (projets & tâches) ---
     const createPrjBody = { requestKey: 'contrat-prj-1', title: 'Projet Contrat', description: 'Vérification', priority: 'medium', startDate: '2026-11-01', dueDate: '2026-12-01' };
     const createdPrj = record('POST /api/projects', createPrjBody, await call(base, 'POST', '/api/projects', createPrjBody, cookie));
     const projectId = createdPrj.body.project.id;
 
-    // 4. PUT /api/projects/:id
     const updatePrjBody = { expectedRevision: createdPrj.body.project.revision, title: 'Projet Contrat Maj', priority: 'high' };
     record('PUT /api/projects/:id', updatePrjBody, await call(base, 'PUT', `/api/projects/${projectId}`, updatePrjBody, cookie));
 
-    // 5. POST /api/tasks
     const createTaskBody = { requestKey: 'contrat-tsk-1', projectId, title: 'Tâche Contrat', status: 'todo', startDate: '2026-11-05', dueDate: '2026-11-15', plannedHours: 2 };
     const createdTask = record('POST /api/tasks', createTaskBody, await call(base, 'POST', '/api/tasks', createTaskBody, cookie));
     const taskId = createdTask.body.task.id;
 
-    // 6. PUT /api/tasks/:id
     const updateTaskBody = { expectedRevision: createdTask.body.task.revision, status: 'doing', spentHours: 1 };
-    record('PUT /api/tasks/:id', updateTaskBody, await call(base, 'PUT', `/api/tasks/${taskId}`, updateTaskBody, cookie));
+    const updatedTask = record('PUT /api/tasks/:id', updateTaskBody, await call(base, 'PUT', `/api/tasks/${taskId}`, updateTaskBody, cookie));
 
-    // 7. POST /api/bpm/operations
-    const createOpBody = { requestKey: 'contrat-op-1', direction: 'charge', label: 'Courses contrat', amount: 42.5, date: '2026-11-10', costCenterRef: 'std:alimentation', settled: false };
+    const statusTaskBody = { expectedRevision: updatedTask.body.task.revision, status: 'done' };
+    const statusTask = record('POST /api/tasks/:id/status', statusTaskBody, await call(base, 'POST', `/api/tasks/${taskId}/status`, statusTaskBody, cookie));
+
+    const timeTaskBody = { expectedRevision: statusTask.body.task.revision, plannedHours: 3, spentHours: 2.5 };
+    const timeTask = record('POST /api/tasks/:id/time', timeTaskBody, await call(base, 'POST', `/api/tasks/${taskId}/time`, timeTaskBody, cookie));
+
+    const detachBody = { expectedRevision: timeTask.body.task.revision };
+    const detached = record('POST /api/tasks/:id/detach', detachBody, await call(base, 'POST', `/api/tasks/${taskId}/detach`, detachBody, cookie));
+
+    const attachBody = { expectedRevision: detached.body.task.revision, projectId };
+    record('POST /api/tasks/:id/attach', attachBody, await call(base, 'POST', `/api/tasks/${taskId}/attach`, attachBody, cookie));
+
+    // --- 3. BPM (cycle, opérations, postes, plafonds, patrimoine, cap combiné, objectifs, projets de la vie, clôture) ---
+    const comp = await socle.store.within(userId, () => Object.values(socle.stateOf({ userId }).bpmCompositions).find((c) => c.userId === userId));
+    const cycleLink = await socle.store.within(userId, () => Object.values(socle.stateOf({ userId }).cycleLinks).find((c) => c.bpmCompositionId === comp.id));
+    const cycleBody = { expectedRevision: cycleLink.revision, anchorDay: 1, startDate: '2026-10-01' };
+    record('PUT /api/bpm/cycle', cycleBody, await call(base, 'PUT', '/api/bpm/cycle', cycleBody, cookie));
+
+    // Désactiver temporairement le verrou du cycle suivant pour tester les opérations sur la période courante.
+    const lockParam = (await call(base, 'GET', '/api/admin/parameters/bpm.verrouCycleSuivant', undefined, cookie)).body;
+    await call(base, 'PUT', '/api/admin/parameters/bpm.verrouCycleSuivant', { expectedRevision: lockParam.revision, value: false, note: 'Contrat' }, cookie);
+
+    const previewOpBody = { direction: 'charge', label: 'Aperçu', amount: 30, date: '2026-10-12', costCenterRef: 'std:alimentation', settled: false };
+    record('POST /api/bpm/operations/preview', previewOpBody, await call(base, 'POST', '/api/bpm/operations/preview', previewOpBody, cookie));
+
+    const createOpBody = { requestKey: 'contrat-op-1', direction: 'charge', label: 'Courses contrat', amount: 42.5, date: '2026-10-10', costCenterRef: 'std:alimentation', settled: false };
     const createdOp = record('POST /api/bpm/operations', createOpBody, await call(base, 'POST', '/api/bpm/operations', createOpBody, cookie));
     const opId = createdOp.body.operation.id;
 
-    // 8. PUT /api/bpm/operations/:id
-    const updateOpBody = { expectedRevision: createdOp.body.operation.revision, label: 'Courses contrat maj', amount: 45, settled: true, realizedDate: '2026-11-10' };
-    record('PUT /api/bpm/operations/:id', updateOpBody, await call(base, 'PUT', `/api/bpm/operations/${opId}`, updateOpBody, cookie));
+    const updateOpBody = { expectedRevision: createdOp.body.operation.revision, label: 'Courses contrat maj', amount: 45, settled: true, realizedDate: '2026-10-10' };
+    const updatedOp = record('PUT /api/bpm/operations/:id', updateOpBody, await call(base, 'PUT', `/api/bpm/operations/${opId}`, updateOpBody, cookie));
 
-    // 9. PUT /api/navigation/settings
+    const realizeBody = { expectedRevision: updatedOp.body.operation.revision, realizedAmount: 45, realizedDate: '2026-10-10' };
+    const realized = record('POST /api/bpm/operations/:id/realize', realizeBody, await call(base, 'POST', `/api/bpm/operations/${opId}/realize`, realizeBody, cookie));
+
+    const cancelRealizeBody = { expectedRevision: realized.body.operation.revision };
+    const unRealized = record('POST /api/bpm/operations/:id/cancel-realization', cancelRealizeBody, await call(base, 'POST', `/api/bpm/operations/${opId}/cancel-realization`, cancelRealizeBody, cookie));
+
+    await call(base, 'POST', `/api/bpm/operations/${opId}/realize`, { expectedRevision: unRealized.body.operation.revision, realizedAmount: 45, realizedDate: '2026-10-10' }, cookie);
+
+    // Poste personnalisé + plafonds
+    const ccBody = { requestKey: 'contrat-cc-1', label: 'Poste contrat', direction: 'charge' };
+    record('POST /api/bpm/cost-centers', ccBody, await call(base, 'POST', '/api/bpm/cost-centers', ccBody, cookie));
+
+    const capsPreviewBody = { direction: 'charge', cadence: 'once', amount: 50, date: '2026-10-12', costCenterRef: 'std:alimentation' };
+    record('POST /api/bpm/caps/preview', capsPreviewBody, await call(base, 'POST', '/api/bpm/caps/preview', capsPreviewBody, cookie));
+
+    const budgetBefore = await socle.store.within(userId, () => socle.stateOf({ userId }).budgets[comp.budgetId]);
+    const capsBody = { expectedRevision: budgetBefore.revision, caps: { 'std:alimentation': 600 } };
+    record('PUT /api/bpm/caps', capsBody, await call(base, 'PUT', '/api/bpm/caps', capsBody, cookie));
+
+    // Patrimoine & cap combiné (vision)
+    const patBefore = await socle.store.within(userId, () => socle.stateOf({ userId }).patrimoines[comp.patrimoineId]);
+    const patBody = { expectedRevision: patBefore.revision, objective: 25000 };
+    record('PUT /api/bpm/patrimoine', patBody, await call(base, 'PUT', '/api/bpm/patrimoine', patBody, cookie));
+
+    const visionBody = { expectedRevision: comp.revision, savingsTargetPerCycle: 500 };
+    record('PUT /api/bpm/vision', visionBody, await call(base, 'PUT', '/api/bpm/vision', visionBody, cookie));
+
+    // Objectifs datés
+    const createGoalBody = { requestKey: 'contrat-goal-1', label: 'Objectif contrat', type: 'achat', date: '2030-06-01', targetToday: 5000 };
+    const createdGoal = record('POST /api/bpm/goals', createGoalBody, await call(base, 'POST', '/api/bpm/goals', createGoalBody, cookie));
+    const goalId = createdGoal.body.goal.id;
+    const updateGoalBody = { expectedRevision: createdGoal.body.goal.revision, label: 'Objectif contrat maj', targetToday: 5500 };
+    record('PUT /api/bpm/goals/:id', updateGoalBody, await call(base, 'PUT', `/api/bpm/goals/${goalId}`, updateGoalBody, cookie));
+
+    // Projet de la vie + enveloppe
+    const lpBody = { requestKey: 'contrat-lp-1', name: 'Voyage contrat', tasks: [{ title: 'Billets' }] };
+    const createdLp = record('POST /api/bpm/life-projects', lpBody, await call(base, 'POST', '/api/bpm/life-projects', lpBody, cookie));
+    const lpBudgetId = createdLp.body.budgetId ?? createdLp.body.budget?.id;
+    const lpBudget = await socle.store.within(userId, () => socle.stateOf({ userId }).budgets[lpBudgetId]);
+    const allocBody = { expectedRevision: lpBudget.revision, amount: 1500, date: '2026-10-05' };
+    record('PUT /api/bpm/project-budgets/:id/allocation', allocBody, await call(base, 'PUT', `/api/bpm/project-budgets/${lpBudgetId}/allocation`, allocBody, cookie));
+
+    // Clôture de la période 2026-10
+    const closingBody = { periodKey: '2026-10', requestKey: 'contrat-close-2026-10' };
+    record('POST /api/bpm/closing/finalize', closingBody, await call(base, 'POST', '/api/bpm/closing/finalize', closingBody, cookie));
+
+    // --- 4. Calendar ---
+    const calPrefBody = { display: { view: 'month', perCell: 3 } };
+    record('PUT /api/calendar/:id/preferences', calPrefBody, await call(base, 'PUT', '/api/calendar/noyau/preferences', calPrefBody, cookie));
+
+    const calFmtBody = { formats: [{ id: 'perso-compact', label: 'Compact', layout: 'pastille', fields: ['status'], perCell: 2 }] };
+    record('PUT /api/calendar/formats', calFmtBody, await call(base, 'PUT', '/api/calendar/formats', calFmtBody, cookie));
+
+    // --- 5. Navigation ---
     const navBody = { expectedRevision: 0, value: { version: 1, scopes: {} } };
     record('PUT /api/navigation/settings', navBody, await call(base, 'PUT', '/api/navigation/settings', navBody, cookie));
 
-    // 10. PUT /api/admin/parameters/:key
+    // --- 6. Administration & Réglages ---
     const paramBody = { expectedRevision: 0, value: 1, note: 'Contrat additif' };
-    record('PUT /api/admin/parameters/:key', paramBody, await call(base, 'PUT', '/api/admin/parameters/format.pourcentage.decimales', paramBody, cookie));
+    const paramRes = record('PUT /api/admin/parameters/:key', paramBody, await call(base, 'PUT', '/api/admin/parameters/format.pourcentage.decimales', paramBody, cookie));
+
+    const paramResetBody = { expectedRevision: paramRes.body.parameter.revision, note: 'Retour origine' };
+    record('POST /api/admin/parameters/:key/reset', paramResetBody, await call(base, 'POST', '/api/admin/parameters/format.pourcentage.decimales/reset', paramResetBody, cookie));
+
+    const snapBody = { label: 'Point contrat' };
+    record('POST /api/admin/reglages/points', snapBody, await call(base, 'POST', '/api/admin/reglages/points', snapBody, cookie));
+
+    const rightsBody = { expectedRevision: 0, familles: { formats: 'voir' } };
+    record('PUT /api/admin/reglages/droits/:userId', rightsBody, await call(base, 'PUT', `/api/admin/reglages/droits/${memberId}`, rightsBody, cookie));
+
+    const prefBody = { value: '.' };
+    record('PUT /api/reglages/preferences/:key', prefBody, await call(base, 'PUT', '/api/reglages/preferences/format.separateur.decimal', prefBody, cookie));
+
+    const prefResetBody = { at: new Date().toISOString() };
+    record('POST /api/reglages/preferences/restaurer', prefResetBody, await call(base, 'POST', '/api/reglages/preferences/restaurer', prefResetBody, cookie));
+
+    // --- 7. Applications autonomes (PRINCE2) ---
+    const aaList = socle.registry.modules.get('applications')?.applications ?? [];
+    const aaApp = aaList.find((a) => a.regles)?.application ?? aaList[0]?.application;
+    if (aaApp) {
+      const aaInstBody = { declencheur: 'creation_projet', coreProjectId: projectId };
+      record('POST /api/aa/:app/instanciation', aaInstBody, await call(base, 'POST', `/api/aa/${aaApp}/instanciation`, aaInstBody, cookie));
+    }
+
+    // --- 8. Auth credentials & logout (sur session dédiée) ---
+    const credsBody = { email: 'contrat@example.test', currentPassword: 'PasswordContrat123!', password: 'PasswordContrat456!' };
+    const credsRes = record('POST /api/auth/credentials', credsBody, await call(base, 'POST', '/api/auth/credentials', credsBody, cookie));
+    cookie = credsRes.cookie ?? cookie;
+
+    const logoutBody = {};
+    record('POST /api/auth/logout', logoutBody, await call(base, 'POST', '/api/auth/logout', logoutBody, cookie));
 
     return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
   } finally {

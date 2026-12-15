@@ -17,7 +17,7 @@
       <a actions class="bpm-link" [routerLink]="mouvements" [queryParams]="{ volet: 'plafonds', period: ctx.period() }">{{ 'libelle.quotidien.gestion.fixer-mes-plafonds' | texte }}</a>
     </ng-container>
     <div tools class="life-context-tools">
-      @if (budgetType()?.editing()) { <p>{{ 'libelle.mpv.preparer.budget.a-enregistrer' | texte: { nombre: budgetType()?.pendingChanges() ?? 0 } }}</p> }
+      @if (budgetType()?.editing()) { <p>{{ 'libelle.quotidien.gestion.modification-s-a-enregistrer' | texte: { nombre: budgetType()?.pendingChanges() ?? 0 } }}</p> }
     </div>
   </rjs-page-banner>
 

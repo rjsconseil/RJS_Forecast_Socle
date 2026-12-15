@@ -184,7 +184,7 @@
                         </div>
                       }
                       <div class="task-card-meta">
-                        <span>{{ 'libelle.mpv.projets.priorite' | texte: { priorite: priority[p.project.priority].toLowerCase() } }}</span
+                        <span>{{ 'libelle.site.project-detail.priorite-valeur' | texte: { priorite: priority[p.project.priority].toLowerCase() } }}</span
                         ><span
                           class="due-date"
                           [attr.data-urgency]="urgency(p.project.dueDate, done)"

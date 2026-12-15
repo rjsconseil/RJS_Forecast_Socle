@@ -114,7 +114,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
           <div class="astra-kpi astra-kpi-main"><span>{{ 'libelle.astra.historique.changements' | texte }}</span><strong>{{ journal() ? k.changements : '—' }}</strong><small>{{ 'libelle.commun.sur' | texte }} {{ 'libelle.astra.historique.reglage-s' | texte: { nombre: k.reglages } }}</small></div>
         </div>
         <div class="astra-kpi-group">
-          <div class="astra-kpi" [attr.data-state]="k.points ? 'set' : 'warning'"><span>{{ 'libelle.astra.historique.points-de-restauration' | texte }}</span><strong>{{ points() ? k.points : '—' }}</strong><small>{{ 'libelle.commun.dont' | texte }} {{ k.manuels }} {{ 'libelle.astra.historique.pris-a-la-main' | texte }}</small></div>
+          <div class="astra-kpi" [attr.data-state]="k.points ? 'set' : 'warning'"><span>{{ 'libelle.astra.historique.points-de-restauration' | texte }}</span><strong>{{ points() ? k.points : '—' }}</strong><small>{{ 'libelle.astra.historique.pris-a-la-main' | texte: { nombre: k.manuels } }}</small></div>
           <div class="astra-kpi"><span>{{ 'libelle.astra.historique.dernier-changement' | texte }}</span><strong>{{ k.dernierChangement }}</strong><small>{{ k.dernierReglage ?? 'Aucun réglage changé' }}</small></div>
         </div>
       </section>
@@ -142,7 +142,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
               <div class="astra-calcul-head">
                 <div>
                   <h4 class="astra-param-title">{{ p.label }} @if (p.automatic) { <span class="astra-reglage-soon">{{ 'libelle.astra.historique.automatique' | texte }}</span> } @if (p.imported) { <span class="astra-reglage-soon">{{ 'libelle.astra.historique.importe' | texte }}</span> }</h4>
-                  <p class="astra-calcul-tech">{{ date(p.at) }}@if (p.by) { {{ 'libelle.astra.historique.par-2' | texte }} {{ p.by.label ?? 'un utilisateur' }} } · {{ 'libelle.astra.historique.reglage-s-choisis-ici-sur' | texte: { nombre: p.administered } }} {{ p.parameters }}</p>
+                  <p class="astra-calcul-tech">{{ date(p.at) }}@if (p.by) { {{ 'libelle.astra.historique.par-2' | texte: { auteur: p.by.label ?? 'un utilisateur' } }} } · {{ 'libelle.astra.historique.reglage-s-choisis-ici-sur' | texte: { nombre: p.administered } }} {{ p.parameters }}</p>
                 </div>
               </div>
               @if (p.note) { <p class="astra-calcul-desc">{{ p.note }}</p> }
@@ -160,10 +160,10 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
               }
               @if (p.preferences; as pr) {
                 @if (pr.autreProfil) {
-                  <p class="astra-calcul-desc muted">{{ 'libelle.astra.historique.garde-aussi-les-preferences-de' | texte }} {{ pr.profil ?? 'un autre profil' }} {{ 'libelle.astra.historique.elles-ne-changent-que-pour-ce-profil-et' | texte }}</p>
+                  <p class="astra-calcul-desc muted">{{ 'libelle.astra.historique.garde-aussi-les-preferences-de' | texte: { profil: pr.profil ?? 'un autre profil' } }}</p>
                 } @else if (pr.changes.length) {
                   <details class="astra-calcul-where">
-                    <summary>{{ pr.changes.length }} {{ 'libelle.astra.historique.de-tes-preferences-ont-change-depuis-ce' | texte }}</summary>
+                    <summary>{{ 'libelle.astra.historique.de-tes-preferences-ont-change-depuis-ce' | texte: { nombre: pr.changes.length } }}</summary>
                     <ul class="astra-historique-changes">
                       @for (c of pr.changes; track c.key) {
                         <li><b>{{ c.label }}</b> : {{ c.from === null ? 'valeur du site' : valeur(c.from) }} → {{ c.to === null ? 'valeur du site' : valeur(c.to) }}</li>
@@ -217,7 +217,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
             @if (journal(); as j) {
               @if (j.total > j.entries.length) {
                 <p class="astra-historique-plus">
-                  <span class="muted">{{ j.entries.length }} {{ 'libelle.astra.historique.changements-lus-sur' | texte }} {{ j.total }}.</span>
+                  <span class="muted">{{ 'libelle.astra.historique.changements-lus-sur' | texte: { lus: j.entries.length, total: j.total } }}</span>
                   <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="toutLire()">{{ 'libelle.astra.historique.afficher-tout-le-journal' | texte }}</button>
                 </p>
               }
@@ -256,7 +256,7 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
         </select>
         <label for="historique-recherche">{{ 'libelle.commun.chercher' | texte }}</label>
         <input id="historique-recherche" type="search" [placeholder]="'libelle.astra.historique.reglage-note-ou-auteur' | texte" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
-        <small class="muted">{{ lignes().length }} {{ 'libelle.commun.sur' | texte }} {{ journal()?.entries?.length ?? 0 }} {{ 'libelle.astra.historique.changements-affiches' | texte }}</small>
+        <small class="muted">{{ 'libelle.astra.historique.changements-affiches' | texte: { affiches: lignes().length, total: journal()?.entries?.length ?? 0 } }}</small>
       </section>
     </ng-template>
   `,

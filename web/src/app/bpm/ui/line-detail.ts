@@ -67,7 +67,7 @@ interface PendingOverrun {
               <div class="bld-overrun">
                 @if (g.pendingCovers) {
                   <p>
-                    {{ 'libelle.budget.operation.une-demande-de' | texte }} {{ money(po.requestCents ?? 0) }} {{ 'libelle.budget.operation.pour' | texte }} {{ po.taskTitle }} {{ 'libelle.budget.operation.attend-votre-decision-depassement-de-len' | texte }} {{ money(po.amountCents) }}{{ 'libelle.budget.operation.lautoriser-accorde-cette-part-et-couvre' | texte }}
+                    {{ 'libelle.budget.operation.une-demande-de' | texte: { demande: money(po.requestCents ?? 0), tache: po.taskTitle ?? '', depassement: money(po.amountCents) } }}
                   </p>
                   <div class="bpm-actions">
                     <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="approvePendingAndSettle(po)">
@@ -77,8 +77,7 @@ interface PendingOverrun {
                   </div>
                 } @else {
                   <p>
-                    {{ 'libelle.budget.operation.une-demande-de-depassement-de' | texte }} {{ money(po.amountCents) }}{{ po.taskTitle ? ' pour « ' + po.taskTitle + ' »' : '' }}
-                    {{ 'libelle.budget.operation.attend-deja-votre-decision-decidez-la-da' | texte }}
+                    {{ 'libelle.budget.operation.une-demande-de-depassement-de' | texte: { montant: money(po.amountCents), tache: po.taskTitle ? ' pour « ' + po.taskTitle + ' »' : '' } }}
                   </p>
                   <div class="bpm-actions">
                     <a class="btn btn-primary" routerLink="/projet-de-vie/financement" fragment="project-decisions-title" (click)="followLink()">{{ 'libelle.budget.operation.ouvrir-les-decisions-attendues' | texte }}</a>
@@ -92,9 +91,9 @@ interface PendingOverrun {
                 <p class="bld-notice">{{ n }}</p>
               }
               <p>
-                {{ 'libelle.budget.operation.vous-pilotez-aussi-le-projet-autorisez-c' | texte }} {{ money(g.neededCents) }} {{ 'libelle.budget.operation.pour' | texte }} {{ g.taskTitle }} »
+                {{ 'libelle.budget.operation.vous-pilotez-aussi-le-projet-autorisez-c' | texte: { montant: money(g.neededCents), tache: g.taskTitle } }}
                 @if (g.grantOverrunCents) {
-                  {{ 'libelle.budget.operation.lenveloppe-na-que' | texte }} {{ money(g.availableCents ?? 0) }} {{ 'libelle.budget.operation.a-repartir' | texte }} {{ money(g.grantOverrunCents) }} {{ 'libelle.budget.operation.seront-autorises-en-depassement' | texte }}
+                  {{ 'libelle.budget.operation.lenveloppe-na-que' | texte: { disponible: money(g.availableCents ?? 0), depassement: money(g.grantOverrunCents) } }}
                 }
                 {{ 'libelle.budget.operation.et-le-reglement-est-enregistre-dans-la-m' | texte }}
               </p>
@@ -110,7 +109,7 @@ interface PendingOverrun {
           @if (overrun(); as o) {
             <div class="bld-overrun">
               <p>
-                {{ 'libelle.budget.operation.vous-decidez-pour-le-projet-de-vie-autor' | texte }} {{ money(o.overrunCents) }} {{ 'libelle.budget.operation.et-le-reglement-est-enregistre-aussitot' | texte }}
+                {{ 'libelle.budget.operation.vous-decidez-pour-le-projet-de-vie-autor' | texte: { montant: money(o.overrunCents) } }}
               </p>
               <div class="bpm-actions">
                 <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="authorizeAndSettle()">
@@ -127,7 +126,7 @@ interface PendingOverrun {
             <p class="bld-tags">
               <span class="chip" [class]="v.line.status">{{ v.line.statusLabel }}</span>
               @if (v.line.carriedFrom; as cf) {
-                <span class="chip warn" [title]="'libelle.budget.operation.non-validee-dans-un-cycle-cloture-elle-s' | texte">{{ 'libelle.budget.operation.reportee-prevue-le' | texte }} {{ date(cf.date) }}</span>
+                <span class="chip warn" [title]="'libelle.budget.operation.non-validee-dans-un-cycle-cloture-elle-s' | texte">{{ 'libelle.budget.operation.reportee-prevue-le' | texte: { date: date(cf.date) } }}</span>
               }
               @if (!v.line.centerKnown) {
                 <span class="chip warn">{{ 'libelle.budget.operation.centre-a-preciser' | texte }}</span>
@@ -167,8 +166,8 @@ interface PendingOverrun {
 
           @if (v.project; as p) {
             <section class="bld-project">
-              <p>{{ v.line.direction === 'income' ? 'Entrée' : 'Dépense' }} {{ 'libelle.budget.operation.du-projet' | texte }} <a [routerLink]="['/app/gestion-projet', p.coreProjectId]" [queryParams]="{ period: v.timing?.realizedPeriod?.key ?? period() }" (click)="followLink()">{{ p.name }}</a>
-              @if (p.taskTitle) { {{ 'libelle.budget.operation.tache-2' | texte }} {{ p.taskTitle }} » }
+              <p>{{ 'libelle.budget.operation.du-projet' | texte: { sens: v.line.direction === 'income' ? 'Entrée' : 'Dépense' } }} <a [routerLink]="['/app/gestion-projet', p.coreProjectId]" [queryParams]="{ period: v.timing?.realizedPeriod?.key ?? period() }" (click)="followLink()">{{ p.name }}</a>
+              @if (p.taskTitle) { {{ 'libelle.budget.operation.tache-2' | texte: { tache: p.taskTitle } }} }
               · {{ p.funded ? 'enveloppe attribuée le ' + date(p.allocationDate!) : 'sans enveloppe attribuée' }}</p>
               <p class="bpm-help">{{ inclusionText(v) }}</p>
               @if (!p.funded && p.taskFundingRequired && v.line.direction === 'charge') {
@@ -188,7 +187,7 @@ interface PendingOverrun {
               </div>
               @if (v.project) {
                 <div class="bld-fields">
-                  <label>{{ 'libelle.budget.operation.imputer-ce-flux-a' | texte }}<select name="fundingSource" [(ngModel)]="fundingSource"><option value="">{{ v.project.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle budgétaire' }} {{ 'libelle.budget.operation.choix-du-projet' | texte }}</option><option value="cycle">{{ 'libelle.commun.cycle-budgetaire' | texte }}</option><option value="patrimoine">{{ 'libelle.budget.operation.patrimoine-hors-cycle' | texte }}</option></select></label>
+                  <label>{{ 'libelle.budget.operation.imputer-ce-flux-a' | texte }}<select name="fundingSource" [(ngModel)]="fundingSource"><option value="">{{ 'libelle.budget.operation.choix-du-projet' | texte: { source: v.project.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle budgétaire' } }}</option><option value="cycle">{{ 'libelle.commun.cycle-budgetaire' | texte }}</option><option value="patrimoine">{{ 'libelle.budget.operation.patrimoine-hors-cycle' | texte }}</option></select></label>
                   <label>{{ 'libelle.budget.operation.date-de-validation-et-dimputation' | texte }}<input type="date" name="accountingDate" [(ngModel)]="accountingDate" [min]="realDate()" /></label>
                 </div>
                 <p class="bpm-help">{{ 'aide.ligne.imputation' | texte }}</p>
@@ -225,7 +224,7 @@ interface PendingOverrun {
           @if (v.actions.canDeleteDefinition && v.definition) {
             <div class="bpm-actions">
               @if (confirm() === 'delete') {
-                <p class="bpm-feedback is-warning" role="status">{{ 'libelle.budget.operation.toutes-les-echeances-de' | texte }} {{ v.definition.label }} {{ 'libelle.budget.operation.sortiront-des-sommes-et-des-listes-saisi' | texte }}</p>
+                <p class="bpm-feedback is-warning" role="status">{{ 'libelle.budget.operation.toutes-les-echeances-de' | texte: { libelle: v.definition.label } }}</p>
                 <button type="button" class="btn btn-danger" (click)="deleteDefinition(v)" [disabled]="busy()">{{ 'libelle.budget.operation.confirmer-la-suppression-de-la-definitio' | texte }}</button>
                 <button type="button" class="btn btn-secondary" (click)="confirm.set(null)" [disabled]="busy()">{{ 'libelle.budget.operation.garder-la-definition' | texte }}</button>
               } @else {

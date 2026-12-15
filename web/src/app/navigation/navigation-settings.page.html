@@ -32,8 +32,7 @@
   @for (audit of audits(); track audit.app.module) {
     <section class="studio-audit" [class.has-findings]="audit.findings.length" [attr.aria-label]="'libelle.navigation.navigation-settings.controles-du-moteur-de-navigation' | texte">
       <strong>{{ audit.findings.length ? '!' : '✓' }} {{ audit.app.label }}</strong>
-      <span>{{ audit.app.sections.length }} {{ 'libelle.navigation.navigation-settings.sections' | texte }} {{ audit.subpages }} {{ 'libelle.navigation.navigation-settings.sous-pages' | texte }}
-        {{ audit.findings.length ? audit.findings.length + ' point(s) à reprendre' : 'chaque page a son accueil, ses actions et ses sections' }}</span>
+      <span>{{ 'libelle.navigation.navigation-settings.sections' | texte: { sections: audit.app.sections.length, sousPages: audit.subpages, bilan: audit.findings.length ? audit.findings.length + ' point(s) à reprendre' : 'chaque page a son accueil, ses actions et ses sections' } }}</span>
       @for (f of audit.findings; track f.at + f.rule) {
         <small>{{ f.rule }} · {{ f.message }}</small>
       }
@@ -104,7 +103,7 @@
               ><button class="node-select" (click)="selectNode(child)">
                 <small>{{ nodeKind(child) }}</small
                 ><strong>{{ displayNode(child) }}</strong
-                ><span>{{ child.children?.length ?? 0 }} {{ 'libelle.navigation.navigation-settings.element-s' | texte }} {{ child.role }}</span>
+                ><span>{{ 'libelle.navigation.navigation-settings.element-s' | texte: { nombre: child.children?.length ?? 0, role: child.role ?? '' } }}</span>
               </button>
               <div class="node-move">
                 @if (!child.fixed) {
@@ -128,12 +127,7 @@
             <div class="canvas-empty">
               <strong>{{ 'libelle.navigation.navigation-settings.un-point-darrivee-dans-le-parcours' | texte }}</strong>
               <p>
-                {{ 'libelle.navigation.navigation-settings.ce-lien' | texte }}
-                {{
-                  selected().key.includes('#')
-                    ? 'rejoint une section de contenu ou l’accueil de la page'
-                    : 'ouvre sa destination'
-                }}{{ 'libelle.navigation.navigation-settings.personnalisez-son-libelle-et-son-apparen' | texte }}
+                {{ 'libelle.navigation.navigation-settings.ce-lien' | texte: { action: selected().key.includes('#') ? 'rejoint une section de contenu ou l’accueil de la page' : 'ouvre sa destination' } }}
               </p>
             </div>
           }
@@ -141,7 +135,7 @@
       } @else {
         <div class="preview-shell" [class.preview-narrow]="previewNarrow()">
           <header>
-            <span>{{ 'libelle.navigation.navigation-settings.apercu' | texte }} {{ surfaceLabel(surface()) }}</span
+            <span>{{ 'libelle.navigation.navigation-settings.apercu' | texte: { surface: surfaceLabel(surface()) } }}</span
             ><button (click)="previewNarrow.set(!previewNarrow())">
               {{ previewNarrow() ? 'Large' : 'Étroit' }}
             </button>
@@ -154,7 +148,7 @@
             }
           </div>
           <p>
-            {{ 'libelle.navigation.navigation-settings.simulation-du-niveau' | texte }} {{ levelLabel() }} {{ 'libelle.navigation.navigation-settings.les-modifications-restent-en-brouillon-j' | texte }}
+            {{ 'libelle.navigation.navigation-settings.simulation-du-niveau' | texte: { niveau: levelLabel() ?? '' } }}
           </p>
         </div>
       }
@@ -435,8 +429,7 @@
       >
     }
     <p class="scope-note">
-      {{ 'libelle.navigation.navigation-settings.site-bpm-page' | texte }}
-      {{ scopeType() === 'module' ? 'Réglage commun à BPM' : 'Exception pour cette page' }}
+      {{ 'libelle.navigation.navigation-settings.site-bpm-page' | texte: { portee: scopeType() === 'module' ? 'Réglage commun à BPM' : 'Exception pour cette page' } }}
     </p></ng-template
   >
   <ng-template #tree let-parent

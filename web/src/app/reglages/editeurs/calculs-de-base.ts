@@ -70,7 +70,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
         <div>
           <h3 [id]="'calcul-titre-' + c.key">{{ c.label }}</h3>
           <p class="astra-calcul-tech">{{ 'libelle.astra.calculs-de-base.nom-technique' | texte }} <code>{{ c.key }}</code>
-            @if (c.label !== c.defaultLabel) { {{ 'libelle.astra.calculs-de-base.nom-dorigine' | texte }} {{ c.defaultLabel }} » }</p>
+            @if (c.label !== c.defaultLabel) { {{ 'libelle.astra.calculs-de-base.nom-dorigine' | texte: { nom: c.defaultLabel } }} }</p>
         </div>
         <p class="astra-calcul-value" [class.is-unknown]="c.evaluation.value === null">{{ c.evaluation.value | figureValue: c.unit : c.decimals }}</p>
       </header>
@@ -87,17 +87,17 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
       <details class="astra-calcul-where">
         <summary>{{ occurrences(c.occurrences) }}
           @if (c.occurrences) {
-            <span class="muted">· {{ c.usages.length }} {{ c.usages.length > 1 ? 'pages' : 'page' }}{{ 'libelle.astra.calculs-de-base.repris-dans' | texte }} {{ c.reusedBy.length }} {{ c.reusedBy.length > 1 ? 'calculs' : 'calcul' }}</span>
+            <span class="muted">{{ 'libelle.astra.calculs-de-base.repris-dans' | texte: { pages: c.usages.length, calculs: c.reusedBy.length } }}</span>
           }</summary>
         <div class="astra-calcul-uses">
           <div>
             @if (c.usages.length) {
-              <h4>{{ 'libelle.astra.calculs-de-base.affiche-sur' | texte }} {{ c.usages.length }} {{ c.usages.length > 1 ? 'pages' : 'page' }}</h4>
+              <h4>{{ 'libelle.astra.calculs-de-base.affiche-sur' | texte: { nombre: c.usages.length } }}</h4>
               <ul>
                 @for (u of c.usages; track u.page + u.label) {
                   <li>
                     @if (usageLink(u); as dest) { <a [routerLink]="dest.link" [queryParams]="dest.query">{{ name(u.page) }}</a> } @else { {{ name(u.page) }} }
-                    <span class="muted">{{ 'libelle.astra.calculs-de-base.sous' | texte }} {{ u.label }} »</span>
+                    <span class="muted">{{ 'libelle.astra.calculs-de-base.sous' | texte: { libelle: u.label } }}</span>
                   </li>
                 }
               </ul>
@@ -108,7 +108,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
           </div>
           @if (c.reusedBy.length) {
             <div>
-              <h4>{{ 'libelle.astra.calculs-de-base.repris-dans-2' | texte }} {{ c.reusedBy.length }} {{ c.reusedBy.length > 1 ? 'calculs' : 'calcul' }}</h4>
+              <h4>{{ 'libelle.astra.calculs-de-base.repris-dans-2' | texte: { nombre: c.reusedBy.length } }}</h4>
               <ul>
                 @for (r of c.reusedBy; track r.key) {
                   <li><a [href]="'#calcul-' + r.key" (click)="goTo($event, r.key)">{{ r.label }}</a> <code>{{ r.key }}</code></li>
@@ -147,7 +147,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
               <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="resetSource()">{{ 'libelle.astra.calculs-de-base.reprendre-la-source-dorigine' | texte }}</button>
             }
           </form>
-          <p class="muted">{{ 'libelle.astra.calculs-de-base.les-lignes-lues-sont-des' | texte }} {{ c.ligne.objet }} {{ 'libelle.astra.calculs-de-base.chaque-source-en-lit-dautres-valeurs-la' | texte }}</p>
+          <p class="muted">{{ 'libelle.astra.calculs-de-base.les-lignes-lues-sont-des' | texte: { objet: c.ligne.objet ?? '' } }}</p>
         } @else {
           <p class="astra-calcul-regle"><strong>{{ 'libelle.astra.calculs-de-base.source-des-lignes-2' | texte }}</strong> {{ c.ligne.label }} ({{ c.references.join(', ') }})</p>
         }
@@ -330,7 +330,7 @@ export class CalculDeBaseCard {
         </select>
         <label for="calculs-recherche">{{ 'libelle.commun.chercher' | texte }}</label>
         <input id="calculs-recherche" type="search" [placeholder]="'libelle.astra.calculs-de-base.nom-ou-famille' | texte" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
-        @if (data(); as d) { <span class="muted" role="status">{{ compte() }} {{ 'libelle.commun.sur' | texte }} {{ d.calculs.length }} {{ 'libelle.astra.calculs-de-base.calculs' | texte }}</span> }
+        @if (data(); as d) { <span class="muted" role="status">{{ 'libelle.astra.calculs-de-base.calculs' | texte: { compte: compte(), total: d.calculs.length } }}</span> }
       </div>
     </section>
 

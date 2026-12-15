@@ -84,7 +84,7 @@
               [value]="taskAttention()"
               (change)="taskAttention.set($any($event.target).value)"
             >
-              <option value="all">{{ 'libelle.mpv.projets.toutes-les-taches' | texte: { nombre: d.tasks.length } }}</option>
+              <option value="all">{{ 'libelle.projets.fiche.toutes-les-taches' | texte: { nombre: d.tasks.length } }}</option>
               <option value="active">{{ 'libelle.projets.fiche.a-poursuivre' | texte }}</option>
               <option value="blocked">{{ 'libelle.projets.fiche.bloquees' | texte }}</option>
               <option value="late">{{ 'libelle.projets.fiche.echeance-depassee' | texte }}</option>
@@ -142,7 +142,7 @@
               class="btn btn-secondary"
               (click)="query.set(''); taskAttention.set('all')"
             >
-              {{ 'libelle.mpv.projets.reinitialiser-la-vue' | texte: { nombre: visibleTasks().length } }}
+              {{ 'libelle.projets.fiche.reinitialiser-la-vue' | texte: { nombre: visibleTasks().length } }}
             </button>
           }
           @if (pendingDecisions().length || pendingTaskRequests().length) {
@@ -152,7 +152,7 @@
               [disabled]="busy()"
               (click)="decisionsOpen.set(true)"
             >
-              {{ 'libelle.mpv.projets.decisions' | texte: { nombre: pendingDecisions().length + pendingTaskRequests().length } }}
+              {{ 'libelle.projets.fiche.decisions' | texte: { nombre: pendingDecisions().length + pendingTaskRequests().length } }}
             </button>
           }
           <a
@@ -195,7 +195,7 @@
 
     @if (abandonOpen() && d.abandon; as a) {
       <section id="project-abandon" class="project-abandon" aria-labelledby="project-abandon-title">
-        <h2 id="project-abandon-title">{{ 'libelle.mpv.projets.abandonner' | texte: { titre: d.project.project.title } }}</h2>
+        <h2 id="project-abandon-title">{{ 'libelle.projets.fiche.abandonner' | texte: { titre: d.project.project.title } }}</h2>
         <ul>
           @if (a.allocationBeforeCents !== null) {
             <li><strong [bpmAmount]="a.releasedCents">{{ a.releasedCents | cents }}</strong> {{ 'libelle.projets.fiche.reviennent-au-budget-de-vie-lenveloppe-p' | texte }} {{ a.allocationBeforeCents | cents }} {{ 'libelle.commun.a' | texte }} {{ a.allocationAfterCents | cents }}{{ 'libelle.projets.fiche.ce-qui-a-ete-regle' | texte }}</li>
@@ -264,7 +264,7 @@
     <!-- Le résultat d'une action s'affiche seulement dans la note en haut à droite (toolbarResult), sans bandeau. -->
     @if (error()) {
       <p class="bpm-feedback is-error" role="alert">
-        {{ 'libelle.mpv.projets.actualisation-impossible' | texte: { erreur: error() ?? '' } }}
+        {{ 'libelle.projets.fiche.actualisation-impossible' | texte: { erreur: error() ?? '' } }}
         <button class="text-link" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
       </p>
     }
@@ -293,7 +293,7 @@
                   <div>
                     <dt>{{ 'libelle.projets.fiche.temps-consomme' | texte }}</dt>
                     <dd>
-                      {{ 'libelle.mpv.projets.heures' | texte: { heures: d.project.view.time.spentHoursTotal } }}
+                      {{ 'libelle.projets.fiche.h' | texte: { heures: d.project.view.time.spentHoursTotal } }}
                       <small>{{ (d.project.view.time.plannedIsPartial ? 'libelle.mpv.projets.heures-prevues-au-moins' : 'libelle.mpv.projets.heures-prevues') | texte: { heures: d.project.view.time.plannedHoursKnown } }}</small>
                     </dd>
                   </div>
@@ -458,7 +458,7 @@
                 </div>
               </details>
               <details [open]="workspaceKey() === 'project-budget'" class="cockpit-disclosure" id="charges-title">
-                <summary>{{ 'libelle.mpv.projets.depenses-sans-tache' | texte: { nombre: unassignedCharges().length } }}</summary>
+                <summary>{{ 'libelle.projets.fiche.depenses-sans-tache' | texte: { nombre: unassignedCharges().length } }}</summary>
                 <div class="cockpit-disclosure-body">
                   <p class="bpm-note">{{ 'libelle.projets.fiche.historique-des-depenses-non-rattachees-a' | texte }}</p>
                   <bpm-project-charge-list
@@ -569,7 +569,7 @@
                         </p>
                         <div class="task-dates">
                           <span
-                            >{{ (t.task.startDate ? 'libelle.mpv.projets.debut' : 'libelle.mpv.projets.debut-a-definir') | texte: { date: t.task.startDate ? date(t.task.startDate) : '' } }}</span
+                            >{{ (t.task.startDate ? 'libelle.projets.fiche.debut' : 'libelle.mpv.projets.debut-a-definir') | texte: { date: t.task.startDate ? date(t.task.startDate) : '' } }}</span
                           ><span
                             class="due-date"
                             [attr.data-urgency]="urgency(t.task.dueDate, t.task.status === 'done')"
@@ -659,7 +659,7 @@
                             [disabled]="busy()"
                             (click)="showTask(t, 'charges')"
                           >
-                            {{ 'libelle.mpv.projets.depenses-de-la-tache' | texte: { nombre: taskWindow.charges(t.task.id).length } }}
+                            {{ 'libelle.projets.fiche.depenses' | texte: { nombre: taskWindow.charges(t.task.id).length } }}
                           </button>
                         </div>
                       </footer>
