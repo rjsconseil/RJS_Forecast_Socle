@@ -239,7 +239,7 @@
           }
           <bpm-closing-boxes [boxes]="closeBoxes()" />
           @if (!v.canClose) {
-            <p class="closing-final-hint">@if (v.phase === 'running') { {{ 'libelle.mpv.cloturer.cloture.se-debloquera-le' | texte: { date: v.opensOn ?? '' } }} } @else { {{ 'libelle.mpv.cloturer.cloture.encore' | texte: { reste: (v.remaining ?? []).join(', ') } }} }</p>
+            <p class="closing-final-hint">@if (v.phase === 'running') { {{ 'libelle.mpv.cloturer.cloture.se-debloquera-le' | texte: { date: v.opensOn ?? '' } }} } @else { {{ 'libelle.cycles.cloture.encore' | texte: { reste: (v.remaining ?? []).join(', ') } }} }</p>
           }
           @if (!folded().close && v.canClose) {
             <ul class="closing-effects">
@@ -253,7 +253,7 @@
               @if (v.counts?.deferred; as d) {
                 <li>{{ 'libelle.mpv.cloturer.cloture.effet-reportes' | texte: { nombre: d } }}</li>
               }
-              <li>{{ 'libelle.mpv.cloturer.cloture.effet-lance' | texte: { suivant: v.next?.label ?? '' } }}</li>
+              <li>{{ 'libelle.cycles.cloture.est-lance-ses-entrees-souvrent' | texte: { suivant: v.next?.label ?? '' } }}</li>
             </ul>
             <!-- Ce que fera la clôture, puis le geste qui la lance. -->
             <div class="closing-final-actions">

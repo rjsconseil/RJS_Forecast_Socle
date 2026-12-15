@@ -8063,12 +8063,7 @@
     {
       "cle": "libelle.cycles.cloture.resultat-de",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{Terme:TS_Resultat} de"
-    },
-    {
-      "cle": "libelle.cycles.cloture.et-cycle-suivant",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "et {terme:TS_Cycle} suivant"
+      "texte": "{Terme:TS_Resultat} de {periode} et {terme:TS_Cycle} suivant"
     },
     {
       "cle": "libelle.cycles.cloture.synthese",
@@ -8103,22 +8098,12 @@
     {
       "cle": "libelle.cycles.cloture.ce-que",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Ce que"
-    },
-    {
-      "cle": "libelle.cycles.cloture.laisse-a",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "laisse à"
+      "texte": "Ce que {periode} laisse à {suivant}"
     },
     {
       "cle": "libelle.cycles.cloture.cloturer",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Clôturer"
-    },
-    {
-      "cle": "libelle.cycles.cloture.et-lancer",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "et lancer"
+      "texte": "Clôturer {periode} et lancer {suivant}"
     },
     {
       "cle": "libelle.cycles.cloture.une-seule-operation-possible-a-100-une-f",
@@ -8128,32 +8113,12 @@
     {
       "cle": "libelle.cycles.cloture.est-en-cloture-ses-points-sont-figes-auc",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "est en {terme:TS_Cloture} : ses points sont figés, aucune nouvelle prévision n’y entre ({terme:TS_Depense|un} ou {terme:TS_Entree|un} déjà faite se saisit toujours)."
-    },
-    {
-      "cle": "libelle.cycles.cloture.demarrera-a-sa-cloture-aucune-entree-dat",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "démarrera à sa {terme:TS_Cloture} : aucune {terme:TS_Entree} datée du"
-    },
-    {
-      "cle": "libelle.cycles.cloture.ou-apres-nest-possible-avant",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "ou après n’est possible avant."
-    },
-    {
-      "cle": "libelle.cycles.cloture.le",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Le"
+      "texte": "{periode} est en {terme:TS_Cloture} : ses points sont figés, aucune nouvelle prévision n’y entre ({terme:TS_Depense|un} ou {terme:TS_Entree|un} déjà faite se saisit toujours). {suivant} démarrera à sa {terme:TS_Cloture} : aucune {terme:TS_Entree} datée du {date} ou après n’est possible avant."
     },
     {
       "cle": "libelle.cycles.cloture.entrera-en-cloture-ses-points-seront-fig",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "entrera en {terme:TS_Cloture} : ses points seront figés et seuls ceux encore ouverts se traiteront, ici."
-    },
-    {
-      "cle": "libelle.cycles.cloture.attendra-cette-cloture-pour-recevoir-des",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "attendra cette {terme:TS_Cloture} pour recevoir {terme:TS_Entree|des}."
+      "texte": "Le {date}, {periode} entrera en {terme:TS_Cloture} : ses points seront figés et seuls ceux encore ouverts se traiteront, ici. {suivant} attendra cette {terme:TS_Cloture} pour recevoir {terme:TS_Entree|des}."
     },
     {
       "cle": "libelle.cycles.cloture.la-cloture-se-debloquera-le",
@@ -8168,7 +8133,7 @@
     {
       "cle": "libelle.cycles.cloture.encore",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Encore :"
+      "texte": "Encore : {reste}."
     },
     {
       "cle": "libelle.cycles.cloture.la-coherence-du-cycle-est-verifiee-une-d",
@@ -8206,24 +8171,14 @@
       "texte": "à ce jour, est capitalisé une seule fois dans {terme:TS_Patrimoine|le}."
     },
     {
-      "cle": "libelle.cycles.cloture.ici",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "ici"
-    },
-    {
-      "cle": "libelle.cycles.cloture.dans",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "dans"
-    },
-    {
       "cle": "libelle.cycles.cloture.cycle-de-revue-au-premier-jour",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{terme:TS_Cycle} de revue, au premier jour."
+      "texte": "{nombre} {accord:nombre|point non validé|points non validés} ici {accord:nombre|entre|entrent} dans {accord:nombre|son|leur} {terme:TS_Cycle} de revue, au premier jour."
     },
     {
       "cle": "libelle.cycles.cloture.est-lance-ses-entrees-souvrent",
       "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "est lancé : ses {terme:TS_Entree|pluriel} s’ouvrent."
+      "texte": "{suivant} est lancé : ses {terme:TS_Entree|pluriel} s’ouvrent."
     },
     {
       "cle": "libelle.cycles.cloture.derniere-cloture",
@@ -15476,6 +15431,11 @@
       "texte": "Périmètre"
     },
     {
+      "cle": "libelle.object-management.object-management.perimetre-valeur",
+      "famille": "Textes des écrans : gestion des objets",
+      "texte": "Périmètre {perimetre}"
+    },
+    {
       "cle": "libelle.object-management.object-management.tous-les-users",
       "famille": "Textes des écrans : gestion des objets",
       "texte": "Tous les users"
@@ -15493,7 +15453,7 @@
     {
       "cle": "libelle.object-management.object-management.n",
       "famille": "Textes des écrans : gestion des objets",
-      "texte": "N"
+      "texte": "N{niveau}"
     },
     {
       "cle": "libelle.object-management.object-management.objet-s",
@@ -15633,7 +15593,7 @@
     {
       "cle": "libelle.object-management.object-management.instantane",
       "famille": "Textes des écrans : gestion des objets",
-      "texte": "Instantané"
+      "texte": "Instantané {id}"
     },
     {
       "cle": "libelle.object-management.object-management.exports-generes-depuis-l-instantane-cour",
@@ -15658,7 +15618,7 @@
     {
       "cle": "libelle.object-management.object-management.relations-sortantes",
       "famille": "Textes des écrans : gestion des objets",
-      "texte": "Relations sortantes ("
+      "texte": "Relations sortantes ({nombre})"
     },
     {
       "cle": "libelle.object-management.object-management.aucune",
@@ -15668,7 +15628,7 @@
     {
       "cle": "libelle.object-management.object-management.relations-entrantes",
       "famille": "Textes des écrans : gestion des objets",
-      "texte": "Relations entrantes ("
+      "texte": "Relations entrantes ({nombre})"
     },
     {
       "cle": "libelle.object-management.object-management.cle-2",
@@ -15683,22 +15643,22 @@
     {
       "cle": "libelle.object-management.object-management.journal-2",
       "famille": "Textes des écrans : gestion des objets",
-      "texte": "Journal ("
+      "texte": "Journal ({nombre})"
     },
     {
       "cle": "libelle.object-management.object-management.lignes-affichees-sur",
       "famille": "Textes des écrans : gestion des objets",
-      "texte": "lignes affichées sur"
+      "texte": "{affichees} lignes affichées sur {total}."
     },
     {
       "cle": "libelle.object-management.object-management.de-plus",
       "famille": "Textes des écrans : gestion des objets",
-      "texte": "de plus"
+      "texte": "Afficher {nombre} de plus"
     },
     {
       "cle": "libelle.object-management.object-management.tout-afficher",
       "famille": "Textes des écrans : gestion des objets",
-      "texte": "Tout afficher ("
+      "texte": "Tout afficher ({nombre})"
     },
     {
       "cle": "libelle.object-management.object-management.vues-d-object-management",

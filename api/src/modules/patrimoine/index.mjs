@@ -2,6 +2,7 @@
 // Budget « Projet de vie » et à la même racine noyau. Son stock évolue par capitalisations : le
 // résultat signé d'une période close y est transféré une seule fois. Le stock peut être négatif.
 // Ses interfaces sont des interfaces de test.
+import { CALENDAR_PATRIMOINE } from './calendar-default.mjs';
 import { createObjectives, objectiveCents } from './objectives.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { garderFige } from '../../socle/champs-figes.mjs';
@@ -93,6 +94,7 @@ export default {
   ],
 
   extensions: {
+    calendarDefaults: () => ({ patrimoine: { ordre: 30, configuration: CALENDAR_PATRIMOINE } }),
     /** Champs figés (socle/champs-figes.mjs) : le point de départ du patrimoine, montant et date, posé une fois. */
     champsFiges: (socle) => [
       {

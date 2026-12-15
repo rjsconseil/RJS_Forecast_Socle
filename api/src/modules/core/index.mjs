@@ -1,6 +1,7 @@
 // Noyau transverse (niveau 1) : projets et tâches, états dérivés, complétude et temps.
 // Le noyau ignore les niveaux supérieurs : ils l'enrichissent par extensions
 // (`coreProjectContext` pour l'enrichissement et les parcours, `taskContext` pour la qualification).
+import { CALENDAR_NOYAU } from './calendar-default.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { date, dateOrder, expectedRevisionOf, hours, oneOf, pick, text } from '../../socle/validation.mjs';
 import { PRIORITIES, TASK_STATUSES, TASK_STATUS_LABEL, projectView } from './rules.mjs';
@@ -46,6 +47,10 @@ export default {
   kinds: {
     coreProject: { collection: 'coreProjects', prefix: 'prj', label: 'Projet noyau' },
     task: { collection: 'tasks', prefix: 'tsk', label: 'Tâche', references: { projectId: { kind: 'coreProject' } } },
+  },
+
+  extensions: {
+    calendarDefaults: () => ({ noyau: { ordre: 10, configuration: CALENDAR_NOYAU } }),
   },
 
   setup(socle) {

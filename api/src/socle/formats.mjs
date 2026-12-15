@@ -4,6 +4,7 @@
 // saisies, euro arrondi dans les grandes cartes et les projections, pourcentages à une décimale, virgule.
 import { fail } from './errors.mjs';
 import { appliquerFormats } from './format-chiffres.mjs';
+import { currentRuntime } from './runtime-context.mjs';
 
 const DECIMALES = [0, 1, 2].map((n) => ({ value: n, label: String(n) }));
 
@@ -43,19 +44,27 @@ export function registerFormats(parameters) {
 /** Les choix proposés pour un format (préférences des profils), avec un exemple de lecture. */
 export const choixDuFormat = (key) => FORMAT_PARAMETERS.find((d) => d.key === key)?.choix ?? null;
 
-let signature = null;
-/** Aligne les formats du serveur sur les réglages de l'état lu (une comparaison de révisions tant que rien ne change). */
+let fallbackSignature = null;
+/** Aligne les formats du serveur sur les réglages de l'état lu (scopés à l'instance socle active). */
 export function synchroniserFormats(parameters, state) {
   if (!parameters.defs.has(FORMAT_PARAMETERS[0].key)) return;
   const s = FORMAT_PARAMETERS.map((d) => state.parameters?.[d.key]?.revision ?? 0).join('|');
-  if (s === signature) return;
-  signature = s;
+  const rt = currentRuntime();
+  if (rt) {
+    if (s === rt.formatsSig) return;
+    rt.formatsSig = s;
+  } else {
+    if (s === fallbackSignature) return;
+    fallbackSignature = s;
+  }
   appliquerFormats(Object.fromEntries(FORMAT_PARAMETERS.map((d) => [d.field, parameters.value(state, d.key)])));
 }
 
 /** Remet les formats d'origine côté serveur (nouveau socle, tests). */
 export function reinitialiserFormats() {
-  signature = null;
+  const rt = currentRuntime();
+  if (rt) rt.formatsSig = null;
+  else fallbackSignature = null;
   appliquerFormats(null);
 }
 

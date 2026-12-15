@@ -6,6 +6,8 @@
 // Les formats sont une table vivante, alignée sur les réglages à chaque lecture de l'état (`socle.lecteurs`, une
 // comparaison de révisions), comme les listes système. Avant tout réglage, les formats d'origine.
 
+import { currentRuntime } from './runtime-context.mjs';
+
 export const FORMATS_ORIGINE = Object.freeze({
   tableauDecimales: 2,
   carteDecimales: 0,
@@ -18,23 +20,33 @@ export const FORMATS_ORIGINE = Object.freeze({
   heureStyle: 'h',
 });
 
-const formats = { ...FORMATS_ORIGINE };
+const fallbackFormats = { ...FORMATS_ORIGINE };
+const activeFormats = () => {
+  const rt = currentRuntime();
+  if (!rt) return fallbackFormats;
+  return (rt.formats ??= { ...FORMATS_ORIGINE });
+};
 
-/** Les formats en vigueur côté serveur. */
-export const formatsEnVigueur = () => ({ ...formats });
+/** Les formats en vigueur côté serveur (scopés à l'instance socle active via AsyncLocalStorage). */
+export const formatsEnVigueur = () => ({ ...activeFormats() });
 
 /** Remplace les formats en place (champs inconnus ignorés, champs absents remis à l'origine). */
 export function appliquerFormats(next) {
-  for (const k of Object.keys(FORMATS_ORIGINE)) formats[k] = next?.[k] ?? FORMATS_ORIGINE[k];
+  const target = activeFormats();
+  for (const k of Object.keys(FORMATS_ORIGINE)) target[k] = next?.[k] ?? FORMATS_ORIGINE[k];
 }
 
-const decimalesDu = (style) => (style === 'carte' || style === 0 ? formats.carteDecimales : style === undefined || style === 'tableau' || style === 2 ? formats.tableauDecimales : style);
+const decimalesDu = (style) => {
+  const f = activeFormats();
+  return style === 'carte' || style === 0 ? f.carteDecimales : style === undefined || style === 'tableau' || style === 2 ? f.tableauDecimales : style;
+};
 
 /** Nombre selon les formats réglés, de `min` à `max` décimales (`insecable` : espace fine insécable des milliers). */
 export function nombre(value, max = 2, min = 0, insecable = false) {
+  const f = activeFormats();
   const raw = new Intl.NumberFormat('en-US', { minimumFractionDigits: min, maximumFractionDigits: max, useGrouping: true }).format(value);
-  const groupe = formats.separateurMilliers === 'espace' ? (insecable ? '\u202f' : ' ') : formats.separateurMilliers === 'point' ? '.' : '';
-  return raw.replace(/,/g, '\u0000').replace('.', formats.separateurDecimal).replace(/\u0000/g, groupe);
+  const groupe = f.separateurMilliers === 'espace' ? (insecable ? '\u202f' : ' ') : f.separateurMilliers === 'point' ? '.' : '';
+  return raw.replace(/,/g, '\u0000').replace('.', f.separateurDecimal).replace(/\u0000/g, groupe);
 }
 
 /**
@@ -52,7 +64,10 @@ export const centsTexte = (c, style) => euros(c / 100, style);
 export const centsInsecables = (c, style) => euros(c / 100, style, true);
 
 /** Pourcentage → « 20,5 % ». */
-export const pourcentage = (value, decimales) => `${nombre(value, decimales ?? formats.pourcentageDecimales, 0)}${formats.espaceAvantPourcentage ? ' ' : ''}%`;
+export const pourcentage = (value, decimales) => {
+  const f = activeFormats();
+  return `${nombre(value, decimales ?? f.pourcentageDecimales, 0)}${f.espaceAvantPourcentage ? ' ' : ''}%`;
+};
 
 const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -60,9 +75,10 @@ const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juil
 /** « 2026-11-03 » → « 3 nov. 2026 » (court), « 3 novembre 2026 » (long) ou « 03/11/2026 » (numérique). */
 export function date(ymd) {
   if (!ymd) return '';
+  const f = activeFormats();
   const [y, m, d] = String(ymd).slice(0, 10).split('-').map(Number);
-  if (formats.dateStyle === 'numerique') return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
-  return `${d} ${(formats.dateStyle === 'long' ? MOIS_LONGS : MOIS_COURTS)[m - 1]} ${y}`;
+  if (f.dateStyle === 'numerique') return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+  return `${d} ${(f.dateStyle === 'long' ? MOIS_LONGS : MOIS_COURTS)[m - 1]} ${y}`;
 }
 
 /** Montant d'un axe de graphique : « 12,3 k€ », « 1,2 M€ » quand les grands montants sont abrégés, sinon « 12 300 € ». */
@@ -71,12 +87,13 @@ export function heure(at) {
   const t = at instanceof Date ? at : new Date(at);
   if (Number.isNaN(t.getTime())) return '';
   const mm = String(t.getMinutes()).padStart(2, '0');
-  return formats.heureStyle === 'deux-points' ? `${String(t.getHours()).padStart(2, '0')}:${mm}` : `${t.getHours()} h ${mm}`;
+  return activeFormats().heureStyle === 'deux-points' ? `${String(t.getHours()).padStart(2, '0')}:${mm}` : `${t.getHours()} h ${mm}`;
 }
 
 export function eurosAbreges(value) {
+  const f = activeFormats();
   const a = Math.abs(value);
-  if (formats.abregerGrandsMontants && a >= 1e6) return `${nombre(value / 1e6, 1)} M€`;
-  if (formats.abregerGrandsMontants && a >= 1e3) return `${nombre(value / 1e3, 1)} k€`;
+  if (f.abregerGrandsMontants && a >= 1e6) return `${nombre(value / 1e6, 1)} M€`;
+  if (f.abregerGrandsMontants && a >= 1e3) return `${nombre(value / 1e3, 1)} k€`;
   return `${nombre(value, 0, 0)} €`;
 }

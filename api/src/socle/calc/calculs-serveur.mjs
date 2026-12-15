@@ -22,6 +22,7 @@
 import { fail } from '../errors.mjs';
 import { evaluate, parseFormula, referencesOf, substitute } from './formula.mjs';
 import { nombre } from '../format-chiffres.mjs';
+import { currentRuntime } from '../runtime-context.mjs';
 
 export const CALCUL_PARAM_PREFIX = 'calcul.';
 /** Source des lignes d'un agrégat (forme de ligne choisie parmi celles qui lisent le même objet). */
@@ -33,8 +34,9 @@ export const FAMILLES_CALCULS = ['Budget', 'Patrimoine', 'Mes projets', 'Cycle',
 const CALCULS = new Map();
 /** Formes de ligne déclarées, par nom (`cle`). */
 const FORMES = new Map();
-/** Formule en vigueur et son arbre, par clé (tables vivantes). */
+/** Formule en vigueur et son arbre par défaut (hors instance `socle`), surchargés par `currentRuntime().calculs`. */
 const EN_VIGUEUR = new Map();
+const enVigueurDe = (key) => currentRuntime()?.calculs.get(key) ?? EN_VIGUEUR.get(key);
 
 const KEY_RE = /^(?:[a-z]+|aa\.[a-z][a-z0-9-]*)\.[A-Za-z]+$/;
 
@@ -98,7 +100,7 @@ export function sourcesPossibles(key) {
 }
 
 /** La forme en vigueur d'un agrégat (sa source des lignes). */
-export const sourceEnVigueur = (key) => FORMES.get(EN_VIGUEUR.get(key)?.forme ?? definition(key, 'agregat').forme);
+export const sourceEnVigueur = (key) => FORMES.get(enVigueurDe(key)?.forme ?? definition(key, 'agregat').forme);
 
 /**
  * Déclare un agrégat : la somme, sur les lignes lues, de `formule` évaluée sur chaque ligne lue selon `ligne` (une
@@ -140,7 +142,7 @@ function definition(key, sorte) {
 /** Évalue un calcul déclaré sur des valeurs (nombre ou null) ; une entrée absente vaut null. Résultat arrondi. */
 export function calcul(key, valeurs = {}) {
   const d = definition(key, 'formule');
-  const { ast } = EN_VIGUEUR.get(key);
+  const { ast } = enVigueurDe(key);
   const v = evaluate(ast, (name) => {
     const x = valeurs[name];
     return x === undefined || x === null || !Number.isFinite(x) ? null : x;
@@ -151,7 +153,7 @@ export function calcul(key, valeurs = {}) {
 /** Évalue un agrégat déclaré sur des lignes. */
 export function agregat(key, lignes) {
   const d = definition(key, 'agregat');
-  const { ast } = EN_VIGUEUR.get(key);
+  const { ast } = enVigueurDe(key);
   const forme = sourceEnVigueur(key);
   let total = 0;
   for (const l of lignes ?? []) {
@@ -201,7 +203,7 @@ export function registerCalculsServeur(parameters) {
         validate: (value, state) => {
           const f = choix.find((x) => x.cle === value);
           if (!f) fail('VALIDATION', `Source inconnue : ${value}. Sources possibles : ${choix.map((x) => x.cle).join(', ')}.`, { key: sourceKey });
-          const formule = state && parameters.defs.has(CALCUL_PARAM_PREFIX + d.key) ? parameters.value(state, CALCUL_PARAM_PREFIX + d.key) : EN_VIGUEUR.get(d.key).formule;
+          const formule = state && parameters.defs.has(CALCUL_PARAM_PREFIX + d.key) ? parameters.value(state, CALCUL_PARAM_PREFIX + d.key) : enVigueurDe(d.key).formule;
           verifierReferences(formule, f.entrees, ` par la source « ${f.label} » (modifiez d’abord la formule par ligne)`);
         },
       });
@@ -229,14 +231,23 @@ export function registerCalculsServeur(parameters) {
   }
 }
 
-let signature = null;
-/** Aligne les formules en vigueur sur les réglages de l'état lu (sans travail tant qu'aucune révision ne change). */
+let fallbackSignature = null;
+/** Aligne les formules en vigueur sur les réglages de l'état lu (scopées à l'instance `socle` active). */
 export function synchroniserCalculs(parameters, state) {
   const formules = calculsDeclares().filter((d) => parameters.defs.has(CALCUL_PARAM_PREFIX + d.key));
   const rev = (k) => state.parameters?.[k]?.revision ?? 0;
   const s = formules.map((d) => `${d.key}:${rev(CALCUL_PARAM_PREFIX + d.key)}:${rev(CALCUL_SOURCE_PREFIX + d.key)}`).join('|');
-  if (s === signature) return;
-  signature = s;
+  const rt = currentRuntime();
+  let targetMap;
+  if (rt) {
+    if (s === rt.calculsSig) return;
+    rt.calculsSig = s;
+    targetMap = rt.calculs;
+  } else {
+    if (s === fallbackSignature) return;
+    fallbackSignature = s;
+    targetMap = EN_VIGUEUR;
+  }
   for (const d of formules) {
     const formule = parameters.value(state, CALCUL_PARAM_PREFIX + d.key);
     const choisie = d.sorte === 'agregat' && parameters.defs.has(CALCUL_SOURCE_PREFIX + d.key) ? parameters.value(state, CALCUL_SOURCE_PREFIX + d.key) : null;
@@ -245,9 +256,9 @@ export function synchroniserCalculs(parameters, state) {
       const ast = parseFormula(formule);
       // Une formule qui n'emploie pas les valeurs de sa source reprend, avec elle, la règle d'origine.
       if (forme) verifierReferences(formule, FORMES.get(forme).entrees);
-      EN_VIGUEUR.set(d.key, { formule, ast, forme });
+      targetMap.set(d.key, { formule, ast, forme });
     } catch {
-      EN_VIGUEUR.set(d.key, { formule: d.formule, ast: parseFormula(d.formule), ...(d.sorte === 'agregat' ? { forme: d.forme } : {}) });
+      targetMap.set(d.key, { formule: d.formule, ast: parseFormula(d.formule), ...(d.sorte === 'agregat' ? { forme: d.forme } : {}) });
     }
   }
 }
@@ -260,12 +271,18 @@ export function formulesDuSite(parameters, state) {
   synchroniserCalculs(parameters, state);
   return calculsDeclares()
     .filter((d) => d.sorte === 'formule')
-    .map((d) => ({ key: d.key, formule: EN_VIGUEUR.get(d.key).formule, decimales: d.decimales, unite: d.unite, entrees: Object.keys(d.entrees) }));
+    .map((d) => ({ key: d.key, formule: enVigueurDe(d.key).formule, decimales: d.decimales, unite: d.unite, entrees: Object.keys(d.entrees) }));
 }
 
 /** Remet les formules d'origine (nouveau socle, tests). */
 export function reinitialiserCalculs() {
-  signature = null;
+  const rt = currentRuntime();
+  if (rt) {
+    rt.calculsSig = null;
+    rt.calculs.clear();
+    return;
+  }
+  fallbackSignature = null;
   for (const d of CALCULS.values()) EN_VIGUEUR.set(d.key, { formule: d.formule, ast: parseFormula(d.formule), ...(d.sorte === 'agregat' ? { forme: d.forme } : {}) });
 }
 
@@ -277,7 +294,7 @@ const fmt = (v) => (v === null ? 'inconnu' : nombre(v, 2));
  */
 export function exempleDe(key, formule = null) {
   const d = definition(key);
-  const f = formule ?? EN_VIGUEUR.get(key).formule;
+  const f = formule ?? enVigueurDe(key).formule;
   const ast = parseFormula(f);
   if (formule) validateur(d)(formule);
   const entrees = entreesDe(d);

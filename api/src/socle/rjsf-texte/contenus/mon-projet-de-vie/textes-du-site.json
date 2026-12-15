@@ -882,11 +882,6 @@
       "texte": "{Terme:TS_Cloture|le} se débloquera le {date|date}, à la fin du dernier jour {terme:TS_Cycle|du}, une fois toutes ses conditions réunies."
     },
     {
-      "cle": "libelle.mpv.cloturer.cloture.encore",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Encore : {reste}."
-    },
-    {
       "cle": "libelle.mpv.cloturer.cloture.effet-coherence",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "La cohérence {terme:TS_Cycle|du} est vérifiée une dernière fois : {bons} / {total} contrôles bons aujourd’hui."
@@ -930,11 +925,6 @@
       "cle": "libelle.mpv.cloturer.cloture.effet-reportes",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "{nombre} {accord:nombre|point non validé ici entre dans son|points non validés ici entrent dans leur} {terme:TS_Cycle} de revue, au premier jour."
-    },
-    {
-      "cle": "libelle.mpv.cloturer.cloture.effet-lance",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "{suivant} est lancé : ses {terme:TS_Entree|pluriel} s’ouvrent."
     },
     {
       "cle": "libelle.mpv.cloturer.cloture.en-cours",

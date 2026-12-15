@@ -172,7 +172,7 @@
           <header class="closing-section-head">
             <span class="closing-section-n" aria-hidden="true">3</span>
             <div>
-              <h2 id="closing-result-title">{{ 'libelle.cycles.cloture.resultat-de' | texte }} {{ v.period.label }} {{ 'libelle.cycles.cloture.et-cycle-suivant' | texte }}</h2>
+              <h2 id="closing-result-title">{{ 'libelle.cycles.cloture.resultat-de' | texte: { periode: v.period.label } }}</h2>
               <p>{{ 'libelle.cycles.cloture.synthese' | texte }} {{ bilan()?.source === 'provisoire' || !bilan() ? 'provisoire, établie à ce jour et figée à la clôture' : 'figée à la clôture' }}{{ 'libelle.cycles.cloture.le-detail-est-dans-le-bilan' | texte }}</p>
             </div>
             <a class="bpm-link" routerLink="/projet-de-vie/bilans" [queryParams]="{ period: v.period.key }">{{ 'libelle.cycles.cloture.lire-le-bilan-detaille' | texte }}</a>
@@ -211,7 +211,7 @@
             </div>
             @if (v.impacts; as im) {
               <div class="closing-synthesis-part">
-                <h3 class="closing-sub">{{ 'libelle.cycles.cloture.ce-que' | texte }} {{ v.period.label }} {{ 'libelle.cycles.cloture.laisse-a' | texte }} {{ im.next.label }}</h3>
+                <h3 class="closing-sub">{{ 'libelle.cycles.cloture.ce-que' | texte: { periode: v.period.label, suivant: im.next.label } }}</h3>
                 <bpm-closing-boxes class="is-money" [boxes]="nextBoxes()" [min]="150" />
               </div>
             }
@@ -223,24 +223,24 @@
           <header class="closing-section-head">
             <span class="closing-section-n" aria-hidden="true">4</span>
             <div>
-              <h2 id="life-closing-title">{{ 'libelle.cycles.cloture.cloturer' | texte }} {{ v.period.label }} {{ 'libelle.cycles.cloture.et-lancer' | texte }} {{ v.next?.label }}</h2>
+              <h2 id="life-closing-title">{{ 'libelle.cycles.cloture.cloturer' | texte: { periode: v.period.label, suivant: v.next?.label ?? '' } }}</h2>
               <p>{{ 'libelle.cycles.cloture.une-seule-operation-possible-a-100-une-f' | texte }}</p>
             </div>
             <!-- « Clôturer le cycle » s'ouvre seulement quand la clôture est débloquée (tous ses critères réunis). -->
             <button type="button" class="btn btn-secondary small closing-fold closing-open-close" [disabled]="!v.canClose" [attr.aria-expanded]="!folded().close" [attr.title]="v.canClose ? null : 'La clôture se débloque quand toutes ses conditions sont réunies.'" (click)="toggle('close')">{{ folded().close ? 'Clôturer le cycle' : 'Replier' }}</button>
           </header>
           @if (v.closingMode.active && (v.backlog ?? 1) <= 1) {
-            <p class="closing-lock" role="status"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ v.period!.label }} {{ 'libelle.cycles.cloture.est-en-cloture-ses-points-sont-figes-auc' | texte }} {{ v.next?.label }} {{ 'libelle.cycles.cloture.demarrera-a-sa-cloture-aucune-entree-dat' | texte }} {{ v.lock.from! | shortDate }} {{ 'libelle.cycles.cloture.ou-apres-nest-possible-avant' | texte }}</span></p>
+            <p class="closing-lock" role="status"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ 'libelle.cycles.cloture.est-en-cloture-ses-points-sont-figes-auc' | texte: { periode: v.period!.label, suivant: v.next?.label ?? '', date: (v.lock.from! | shortDate) } }}</span></p>
           } @else if (v.closingMode.active) {
             <p class="closing-lock" role="status"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ v.closingMode.message }} {{ v.lock.message }}</span></p>
           } @else if (v.lock.active) {
             <p class="closing-lock" role="status"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ v.lock.message }}</span></p>
           } @else if (v.phase === 'running' && v.lock.enabled && v.next) {
-            <p class="closing-lock is-later"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ 'libelle.cycles.cloture.le' | texte }} {{ v.opensOn! | shortDate }}, {{ v.period!.label }} {{ 'libelle.cycles.cloture.entrera-en-cloture-ses-points-seront-fig' | texte }} {{ v.next.label }} {{ 'libelle.cycles.cloture.attendra-cette-cloture-pour-recevoir-des' | texte }}</span></p>
+            <p class="closing-lock is-later"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ 'libelle.cycles.cloture.entrera-en-cloture-ses-points-seront-fig' | texte: { date: (v.opensOn! | shortDate), periode: v.period!.label, suivant: v.next.label } }}</span></p>
           }
           <bpm-closing-boxes [boxes]="closeBoxes()" />
           @if (!v.canClose) {
-            <p class="closing-final-hint">@if (v.phase === 'running') { {{ 'libelle.cycles.cloture.la-cloture-se-debloquera-le' | texte }} {{ v.opensOn! | shortDate }}{{ 'libelle.cycles.cloture.a-la-fin-du-dernier-jour-du-cycle-une-fo' | texte }} } @else { {{ 'libelle.cycles.cloture.encore' | texte }} {{ (v.remaining ?? []).join(', ') }}. }</p>
+            <p class="closing-final-hint">@if (v.phase === 'running') { {{ 'libelle.cycles.cloture.la-cloture-se-debloquera-le' | texte }} {{ v.opensOn! | shortDate }}{{ 'libelle.cycles.cloture.a-la-fin-du-dernier-jour-du-cycle-une-fo' | texte }} } @else { {{ 'libelle.cycles.cloture.encore' | texte: { reste: (v.remaining ?? []).join(', ') } }} }</p>
           }
           @if (!folded().close && v.canClose) {
             <ul class="closing-effects">
@@ -252,9 +252,9 @@
                 <li>{{ 'libelle.cycles.cloture.le-bilan-est-fige-et-le-resultat-du-cycl' | texte }} <strong [bpmAmount]="v.netCents ?? null">{{ v.netCents === null || v.netCents === undefined ? 'à connaître' : (v.netCents | signedCents) }}</strong> {{ 'libelle.cycles.cloture.a-ce-jour-est-capitalise-une-seule-fois' | texte }}</li>
               }
               @if (v.counts?.deferred; as d) {
-                <li>{{ plural(d, 'point non validé', 'points non validés') }} {{ 'libelle.cycles.cloture.ici' | texte }} {{ d > 1 ? 'entrent' : 'entre' }} {{ 'libelle.cycles.cloture.dans' | texte }} {{ d > 1 ? 'leur' : 'son' }} {{ 'libelle.cycles.cloture.cycle-de-revue-au-premier-jour' | texte }}</li>
+                <li>{{ 'libelle.cycles.cloture.cycle-de-revue-au-premier-jour' | texte: { nombre: d } }}</li>
               }
-              <li>{{ v.next?.label }} {{ 'libelle.cycles.cloture.est-lance-ses-entrees-souvrent' | texte }}</li>
+              <li>{{ 'libelle.cycles.cloture.est-lance-ses-entrees-souvrent' | texte: { suivant: v.next?.label ?? '' } }}</li>
             </ul>
             <!-- Ce que fera la clôture, puis le geste qui la lance. -->
             <div class="closing-final-actions">

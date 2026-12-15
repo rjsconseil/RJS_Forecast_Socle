@@ -1,27 +1,35 @@
-// Calendrier (transverse, niveau 0) : un service autonome, réutilisable par tous les modules (spec v0.4, C12).
+// Calendrier (transverse, niveau 2) : un service autonome, réutilisable par tous les modules (spec v0.4, C12).
 // Un seul code (`engine.mjs`) se comporte selon les paramètres qu'on lui donne : une configuration dit quelles
 // natures d'objets lire, quel champ sert de date, de titre ou de montant, ce qui est terminé, ce qui se répète,
 // quelles entrées montrer au survol, quels indicateurs résumer et quelle commande de l'API replanifie un repère.
-// Les données lues sont celles du user du contexte, en lecture seule. Aucun module n'est modifié pour être
-// affiché : chaque calendrier est un paramètre administrable `calendrier.<id>` (valeurs livrées dans
-// `defaults.mjs`), et une configuration peut aussi être fournie à l'appel (aperçu, autre module).
-// Un module de niveau supérieur peut fournir des natures calculées par l'extension `calendarSources` (sens
-// unique : le calendrier ne dépend d'aucun d'eux) ; la personne peut brancher les sources d'un autre
-// calendrier livré (`sources`), et chaque lecture rend les formats d'affichage proposés.
+// Les données lues sont celles du user du contexte, en lecture seule. Chaque module déclare ses propres calendriers
+// livrés par l'extension `calendarDefaults` et ses natures calculées par l'extension `calendarSources` (sens unique :
+// le calendrier n'a aucune connaissance statique des autres modules).
 import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { date } from '../../socle/validation.mjs';
-import { CALENDAR_BUDGET_PATRIMOINE, CALENDAR_NOYAU, CALENDAR_PATRIMOINE } from './defaults.mjs';
 import { BUILT_IN_FORMATS, addDays, CADENCES, FIELD_TYPES, FORMAT_FIELDS, FORMATS, INDICATORS, LAYOUTS, MARKERS, MAX_PLUGGED, maxWindowDays, TONES, VIEWS, checkProvidedObjects, dayNumber, readCalendar, readerFor, validateConfiguration, validateDisplayPreferences, validateOwnFormats, validateProvidedNature } from './engine.mjs';
 
-/** Calendriers livrés : identifiant → configuration par défaut du paramètre `calendrier.<id>`. */
-const CALENDARS = {
-  noyau: CALENDAR_NOYAU,
-  budgetPatrimoine: CALENDAR_BUDGET_PATRIMOINE,
-  patrimoine: CALENDAR_PATRIMOINE,
-};
-
 const parameterKey = (id) => `calendrier.${id}`;
+
+/**
+ * Calendriers livrés par les modules (extension `calendarDefaults`) : `{ [id]: configuration | { ordre?, configuration } }`.
+ * Triés par `ordre` croissant pour garder un ordre d'affichage stable quel que soit l'ordre d'enregistrement des modules.
+ */
+function declaredCalendars(socle) {
+  const entries = [];
+  const seen = new Set();
+  for (const provide of socle.registry.extensions('calendarDefaults')) {
+    for (const [id, raw] of Object.entries(provide(socle) ?? {})) {
+      if (seen.has(id)) throw new Error(`calendarDefaults.${id} : calendrier déclaré deux fois.`);
+      seen.add(id);
+      const isWrapped = raw && typeof raw === 'object' && 'configuration' in raw;
+      entries.push({ id, ordre: isWrapped ? (raw.ordre ?? 100) : 100, config: isWrapped ? raw.configuration : raw });
+    }
+  }
+  entries.sort((a, b) => a.ordre - b.ordre || a.id.localeCompare(b.id));
+  return Object.fromEntries(entries.map((e) => [e.id, e.config]));
+}
 
 /**
  * Natures fournies par les modules (extension `calendarSources`) : { nature: { label, module, read(ctx, fenêtre) } }.
@@ -39,10 +47,10 @@ function providedSources(socle) {
 }
 
 /** Calendriers dont la page hôte propose les sources (`?offre=a,b`) ; absente : aucune autre source. */
-function offerOf(q) {
+function offerOf(q, calendars) {
   if (q.offre === undefined || q.offre === null || q.offre === '') return [];
   const ids = String(q.offre).split(',').map((x) => x.trim()).filter(Boolean);
-  for (const id of ids) if (!Object.hasOwn(CALENDARS, id)) fail('VALIDATION', `Calendrier proposé inconnu « ${id} ».`, { field: 'offre', calendars: Object.keys(CALENDARS) });
+  for (const id of ids) if (!Object.hasOwn(calendars, id)) fail('VALIDATION', `Calendrier proposé inconnu « ${id} ».`, { field: 'offre', calendars: Object.keys(calendars) });
   return ids;
 }
 
@@ -67,19 +75,22 @@ export default {
     calendarPreference: { collection: 'calendarPreferences', prefix: 'calp', label: 'Préférences de calendrier', references: {} },
   },
 
-  parameters: Object.entries(CALENDARS).map(([id, config]) => ({
-    key: parameterKey(id),
-    label: config.libelle,
-    group: 'Calendrier',
-    type: 'object',
-    description:
-      'Configuration du calendrier : vue d’ouverture (semaine, mois, annee), repères par case et au survol, indicateurs du survol, et éléments affichés. Chaque élément nomme une nature d’objet, son champ date, son titre, sa couleur, ses entrées de survol, et le cas échéant son montant, sa répétition et sa commande de replanification.',
-    default: config,
-    validate: (value, state, socle) => validateConfiguration(value, socle.registry, providedSources(socle)),
-  })),
-
   setup(socle) {
     const { om, registry, parameters } = socle;
+    const calendars = declaredCalendars(socle);
+    for (const [id, config] of Object.entries(calendars)) {
+      parameters.register({
+        key: parameterKey(id),
+        module: 'calendar',
+        label: config.libelle,
+        group: 'Calendrier',
+        type: 'object',
+        description:
+          'Configuration du calendrier : vue d’ouverture (semaine, mois, annee), repères par case et au survol, indicateurs du survol, et éléments affichés. Chaque élément nomme une nature d’objet, son champ date, son titre, sa couleur, ses entrées de survol, et le cas échéant son montant, sa répétition et sa commande de replanification.',
+        default: config,
+        validate: (value, state, s) => validateConfiguration(value, s.registry, providedSources(s)),
+      });
+    }
 
     function windowOf(q) {
       const from = date('from', q.from, { required: true });
@@ -129,13 +140,13 @@ export default {
     }
 
     function calendarParameter(ctx, id) {
-      if (!Object.hasOwn(CALENDARS, id)) fail('NOT_FOUND', 'Calendrier inconnu.', { calendar: id, calendars: Object.keys(CALENDARS) });
+      if (!Object.hasOwn(calendars, id)) fail('NOT_FOUND', 'Calendrier inconnu.', { calendar: id, calendars: Object.keys(calendars) });
       return parameters.effective(socle.stateOf(ctx), parameterKey(id));
     }
 
     return {
       list(ctx) {
-        return Object.keys(CALENDARS).map((id) => {
+        return Object.keys(calendars).map((id) => {
           const p = calendarParameter(ctx, id);
           return { id, label: p.value.libelle, description: p.value.description ?? null, parameter: p.key, revision: p.revision, origin: p.origin };
         });
@@ -154,7 +165,7 @@ export default {
         return {
           calendar: { id, label: p.value.libelle, description: p.value.description ?? null },
           parameter: { key: p.key, revision: p.revision, origin: p.origin },
-          ...run(ctx, p.value, q, { plugged, foreign: foreignOf(ctx, id, offerOf(q)), ownFormats: ownFormatsOf(socle.stateOf(ctx), userId) }),
+          ...run(ctx, p.value, q, { plugged, foreign: foreignOf(ctx, id, offerOf(q, calendars)), ownFormats: ownFormatsOf(socle.stateOf(ctx), userId) }),
           preferences: { display: saved?.display ?? null, revision: saved?.revision ?? null },
         };
       },
@@ -217,7 +228,7 @@ export default {
           formats: FORMATS,
           cadences: CADENCES,
           indicators: Object.entries(INDICATORS).map(([key, v]) => ({ key, ...v })),
-          calendars: Object.keys(CALENDARS).map((id) => ({ id, parameter: parameterKey(id) })),
+          calendars: Object.keys(calendars).map((id) => ({ id, parameter: parameterKey(id) })),
         };
       },
     };

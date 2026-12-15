@@ -57,7 +57,7 @@ Pour supprimer tout import direct `web/ → api/` tout en conservant une source 
 - `data/data-manager.mjs`, `data/schemas.mjs`, `data/engines/{tables,sqlite,sgbd,pg-schema,pg-payload,lock,json-files}.mjs` — persistance P5 partitionnée par user (détail au §9).
 - `object-management/object-manager.mjs` — `om.command(...)` atomique, idempotent (`requestKey` + SHA-256), `tx.before`, `om.completeReference(...)`, audit profond `isDeepStrictEqual` (`UNTRACKED_WRITE`), contrôle runtime P4 des lectures (`get`/`find`/`list`/`owned`/`by`), journalisation et `om.simulate(...)`. Voir `docs/socle/integrite-des-commandes.md`.
 - `object-management/inspect.mjs` — `Inspector` exécuté dans `scopeOf(m.id)`, contrôles `OM-ID-01`, `OM-REF-01`, `OM-REQ-01` + contrôles des modules, export debug (`socle-debug/0.3`), CSV et ZIP (`zipStore`).
-- `parameters.mjs`, `calc/{formula,metrics,calculs-serveur,champs,champs-saisis,controle-ecrans}.mjs`, `carte-des-reglages.mjs`, `rjsf-texte/*`, `droits-reglages.mjs`, `champs-figes.mjs`, `applications.mjs`, `auth.mjs` — pilotage complet des réglages (647 paramètres, 32 métriques, 170 champs nommés, RBAC par famille, RJSF Texte Management par `AsyncLocalStorage`, authentification `scrypt` + HMAC-SHA256).
+- `parameters.mjs`, `runtime-context.mjs`, `calc/{formula,metrics,calculs-serveur,champs,champs-saisis,controle-ecrans}.mjs`, `carte-des-reglages.mjs`, `rjsf-texte/*`, `droits-reglages.mjs`, `champs-figes.mjs`, `applications.mjs`, `auth.mjs` — pilotage complet des réglages (647 paramètres, 32 métriques, 170 champs nommés, RBAC par famille, RJSF Texte Management et tables vivantes `formats`/`seuils`/`listes-systeme`/`calculs-serveur` isolés par instance `socle` via `AsyncLocalStorage`, authentification `scrypt` + HMAC-SHA256).
 
 ---
 
@@ -89,7 +89,7 @@ export default {
 
 ---
 
-## 4. Extensions (17 hooks) et composition (1)
+## 4. Extensions (18 hooks) et composition (1)
 
 Toutes les extensions et la composition sont invoquées via `Registry` dans la portée de leur fournisseur (`inScope`).
 
@@ -111,6 +111,7 @@ Toutes les extensions et la composition sont invoquées via `Registry` dans la p
 | `recurrenceGuard` | `bpm` | `budget` | Bloque les récurrences touchant un cycle verrouillé/en clôture |
 | `settlementGuard` | `budget` (`funding`) | `budget` | Vérifie la part de tâche et l'enveloppe au règlement (`OVERRUN_AUTHORIZATION_REQUIRED`) |
 | `fundingPeriod` | `bpm` | `budget` (`funding`, `project-analysis`) | Donne la période du cycle contenant une date (datation des dépassements et `PRJ-03`) |
+| `calendarDefaults` | `core`, `patrimoine`, `bpm` | `calendar` | Déclare les configurations livrées (`noyau`, `patrimoine`, `budgetPatrimoine`) sans couplage statique de `calendar/` vers les autres modules |
 | `calendarSources` | `bpm` (`calendar-sources`) | `calendar` | Fournit les natures virtuelles `bpmReglement`, `bpmTache`, `bpmRendezVous` |
 
 ---
@@ -199,7 +200,7 @@ Angular 22.2 (100 % standalone, zoneless natif, signaux, TypeScript strict, Vite
 ## 10. Gouvernance automatisée, tests et CI (`.github/workflows/ci.yml`)
 
 - **Mode de la PR (`scripts/mode-pr.mjs`)** : séparation stricte `socle` vs `application` et protection de `bpm/contrat-interface/`.
-- **Contrat figé (`npm run contrat`, `api/scripts/contrat-additif.mjs`)** : photo TypeScript de l'interface du grand noyau / contrat d'interface (membres publics **et `protected`** des contrôleurs partagés : 320 exports) + 198 routes API (aucun retrait de route ni de champ).
+- **Contrat figé (`npm run contrat`, `api/scripts/contrat-additif.mjs`)** : photo TypeScript de l'interface du grand noyau / contrat d'interface (membres publics **et `protected`** des contrôleurs partagés : 320 exports), 198 routes API et **10 contrats d'écriture `POST`/`PUT` critiques** (`api/test/contrat/ecritures-api.json` : champs d'entrée acceptés et champs de réponse vérifiés en conditions réelles).
 - **Contrôles statiques (`npm run api:check`, `npm run lint`, `controle:*`, `vocabulaire`, `styles:audit`, `styles:extract -- --check`)** : vérification JS/TS sur `api/src` + `shared/`, garde anti-import `web/src/app/ → api/`, 10 ratchets de conformité (calculs écran 0, textes en dur 0, classes mortes 0, carte des réglages suivie à travers `@Component` et `@Directive`).
 - **Tests** : suite Node `npm test` (SQLite + PostgreSQL `sgbd.test.mjs` + boot autonome API sans `web/src/app`), suite Vitest avec plancher de couverture (`coverage-threshold.mjs` : 70/66/62/60 %), jeux d'essai (`npm run seeds:check`), E2E Chromium (`npm run e2e:ci`).
 
