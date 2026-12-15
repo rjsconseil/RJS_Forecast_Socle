@@ -28,7 +28,14 @@ export function hasWebSources(dir = webAppDir()) {
   return existsSync(dir);
 }
 
-/** Charge le manifeste pré-calculé s'il est actif et présent sur le disque (mis en cache en RAM). */
+function deepFreeze(value) {
+  if (!value || typeof value !== 'object' || Object.isFrozen(value)) return value;
+  Object.freeze(value);
+  for (const v of Object.values(value)) deepFreeze(v);
+  return value;
+}
+
+/** Charge le manifeste pré-calculé s'il est actif et présent sur le disque (mis en cache gelé en RAM). */
 export function loadManifest({ force = false } = {}) {
   const file = manifestPath();
   const active = force
@@ -42,16 +49,16 @@ export function loadManifest({ force = false } = {}) {
     cachedManifest = null;
     return null;
   }
-  cachedManifest = JSON.parse(readFileSync(file, 'utf8'));
+  cachedManifest = deepFreeze(JSON.parse(readFileSync(file, 'utf8')));
   return cachedManifest;
 }
 
-/** Lit une section du manifeste (clone profond), ou null si absent ou si fresh=true. */
+/** Lit une section du manifeste gelée en lecture seule (zéro clone de 1,9 Mo par requête), ou null si absent ou si fresh=true. */
 export function manifestSection(key, { fresh = false } = {}) {
   if (fresh) return null;
   const manifest = loadManifest();
   if (!manifest || !Object.hasOwn(manifest, key)) return null;
-  return structuredClone(manifest[key]);
+  return manifest[key];
 }
 
 /** Réinitialise le cache en mémoire (utile aux tests). */

@@ -3,12 +3,14 @@
 // Aucune règle métier ici : les comptes et leurs règles sont dans le module users, les outils dans socle/auth.mjs.
 import { randomUUID } from 'node:crypto';
 import { DomainError, ERROR_HTTP, fail } from './socle/errors.mjs';
+import { logEvent } from './socle/logger.mjs';
 import { familleDeLaRoute, permet } from './socle/droits-reglages.mjs';
 import { dansLInterface } from './socle/rjsf-texte/contenus.mjs';
 import { AUTH_MODES, authSecret, clientAddress, cookieOf, createSessions, createThrottle, SESSION_COOKIE } from './socle/auth.mjs';
 
-/** Adresses réservées à l'administration quand la connexion est exigée. */
+/** Adresses réservées à l'administration quand la connexion est exigée (et écriture navigation globale). */
 const ADMIN_PATHS = /^\/api\/(admin|om|_recette)(\/|$)/;
+const isAdminPath = (method, path) => ADMIN_PATHS.test(path) || (method !== 'GET' && path === '/api/navigation/settings');
 /** Taille maximale d'un corps de requête JSON (octets) : 1 Mo par défaut, `SOCLE_BODY_LIMIT` pour la changer. */
 export const BODY_LIMIT = Number(process.env.SOCLE_BODY_LIMIT) || 1024 * 1024;
 /** En-têtes de sécurité de toutes les réponses de l'API (JSON, flux, téléchargements). */
@@ -46,8 +48,11 @@ export function createRequestGuard({ required, env = process.env } = {}) {
   const hosts = listOf(env.SOCLE_ALLOWED_HOSTS);
   const origins = new Set(listOf(env.SOCLE_ALLOWED_ORIGINS));
   return function check(req) {
-    const host = hostnameOf(req.headers.host);
-    if (hosts.length ? !hosts.includes(host) && !LOOPBACK_HOSTS.has(host) : !required && !LOOPBACK_HOSTS.has(host)) {
+    const rawHost = String(req.headers.host ?? '').trim();
+    if (!rawHost) fail('FORBIDDEN', 'En-tête Host manquant.');
+    const host = hostnameOf(rawHost);
+    if (!host || /\s/.test(rawHost)) fail('FORBIDDEN', 'Adresse du site invalide.', { host });
+    if (hosts.length ? !hosts.includes(host) && !LOOPBACK_HOSTS.has(host) : !LOOPBACK_HOSTS.has(host)) {
       fail('FORBIDDEN', 'Adresse du site non reconnue.', { host });
     }
     if (SAFE_METHODS.has(req.method)) return;
@@ -72,12 +77,14 @@ export function createHttpHandler(socle, {
   authMode = process.env.SOCLE_AUTH || 'local',
   maxSse = Number(process.env.SOCLE_MAX_SSE) || 1000,
   maxSsePerUser = Number(process.env.SOCLE_MAX_SSE_PER_USER) || 10,
+  bodyLimit = Number(process.env.SOCLE_BODY_LIMIT) || BODY_LIMIT,
 } = {}) {
   if (!AUTH_MODES.includes(authMode)) throw new Error(`SOCLE_AUTH inconnu : ${authMode} (attendu : ${AUTH_MODES.join(', ')})`);
   const required = authMode === 'required';
   const engine = socle.store.engine;
   const sessions = createSessions({ secret: authSecret(dataFile, { shared: required && !engine.sync }) });
   const throttle = createThrottle(engine.throttleStore ? { store: engine.throttleStore() } : {});
+  const registerThrottle = createThrottle({ maxAttempts: 20, windowMs: 15 * 60 * 1000, ...(engine.throttleStore ? { store: engine.throttleStore() } : {}) });
   const users = socle.modules.users;
   const checkRequest = createRequestGuard({ required });
 
@@ -115,7 +122,7 @@ export function createHttpHandler(socle, {
     if (!required || path.startsWith('/api/auth/') || PUBLIC_PATHS.has(`${method} ${path}`)) return;
     if (!ctx.userId) fail('AUTH_REQUIRED', 'Connexion requise.');
     // Les routes d'une famille de réglages passent : leurs droits (voir / régler) sont vérifiés ensuite.
-    if (ADMIN_PATHS.test(path) && ctx.identity?.role !== 'admin' && !familleDeLaRoute(method, path)) fail('FORBIDDEN', 'Réservé à l’administration.');
+    if (isAdminPath(method, path) && ctx.identity?.role !== 'admin' && !familleDeLaRoute(method, path)) fail('FORBIDDEN', 'Réservé à l’administration.');
     if (method === 'POST' && path === '/api/users') fail('FORBIDDEN', 'La création d’un profil passe par l’inscription.');
   }
 
@@ -137,8 +144,16 @@ export function createHttpHandler(socle, {
       case 'GET /api/auth/status':
         return { payload: await status(ctx.identity?.userId ?? (required ? null : ctx.userId)) };
       case 'POST /api/auth/register': {
-        const result = await users.register(body);
-        return { status: result.replayed ? 200 : 201, payload: { userId: result.userId, replayed: result.replayed }, ...login(result.userId), created: result };
+        const regKeys = [`reg-ip:${clientAddress(req)}`];
+        await registerThrottle.check(regKeys);
+        try {
+          const result = await users.register(body);
+          if (!result.replayed) await registerThrottle.failed(regKeys);
+          return { status: result.replayed ? 200 : 201, payload: { userId: result.userId, replayed: result.replayed }, ...login(result.userId), created: result };
+        } catch (err) {
+          if (err instanceof DomainError) await registerThrottle.failed(regKeys);
+          throw err;
+        }
       }
       case 'POST /api/auth/login': {
         const keys = [`login:${String(body.email ?? '').trim().toLowerCase()}`, `ip:${clientAddress(req)}`];
@@ -165,8 +180,16 @@ export function createHttpHandler(socle, {
         return { payload: { mode: authMode, user: null }, ...logout };
       case 'POST /api/auth/credentials': {
         if (!ctx.userId) fail('AUTH_REQUIRED', 'Connexion requise.');
-        const result = await socle.store.within(ctx.userId, () => users.setCredentials(ctx, body));
-        return { payload: result, ...login(ctx.userId) };
+        const credKeys = [`creds:${ctx.userId}`, `ip:${clientAddress(req)}`];
+        await throttle.check(credKeys);
+        try {
+          const result = await socle.store.within(ctx.userId, () => users.setCredentials(ctx, body));
+          await throttle.succeeded(credKeys.slice(0, 1));
+          return { payload: result, ...login(ctx.userId) };
+        } catch (err) {
+          if (err instanceof DomainError && err.code === 'AUTH_INVALID') await throttle.failed(credKeys);
+          throw err;
+        }
       }
       default:
         return null;
@@ -177,7 +200,13 @@ export function createHttpHandler(socle, {
   // Chaque écriture réussie est annoncée aux pages ouvertes de son user (Server-Sent Events) : révision de sa
   // partition, user de la commande et onglet d'origine (`x-client-id`). Une page sans user (administration, mode
   // local) reçoit toutes les annonces. Sur PostgreSQL, les annonces sont aussi relayées entre instances (LISTEN/NOTIFY).
+  const startedAt = Date.now();
+  const runtimeStats = { requests: 0, errors4xx: 0, errors5xx: 0 };
   const SERVER_ID = randomUUID();
+  const cleanClientId = (raw) => {
+    const s = String(raw ?? '').trim();
+    return s ? s.slice(0, 128) : null;
+  };
   const listeners = new Set();
   function dispatch(change) {
     const line = `event: change\ndata: ${JSON.stringify(change)}\n\n`;
@@ -191,9 +220,10 @@ export function createHttpHandler(socle, {
     }
   }
   function announce(change) {
-    dispatch(change);
+    const payload = { ...change, clientId: cleanClientId(change.clientId) };
+    dispatch(payload);
     if (typeof engine.publishChange === 'function') {
-      void engine.publishChange({ ...change, serverId: SERVER_ID });
+      void engine.publishChange({ ...payload, serverId: SERVER_ID });
     }
   }
   const unsubscribeChanges = typeof engine.subscribeChanges === 'function'
@@ -210,6 +240,12 @@ export function createHttpHandler(socle, {
       return res.end(JSON.stringify({ error: { code: 'AUTH_REQUIRED', message: 'Connexion requise.' } }));
     }
     const bucketKey = userId ?? '__anon__';
+    let closedEarly = false;
+    (req.once ?? req.on)?.call(req, 'close', () => { closedEarly = true; });
+    // Lecture de la révision AVANT la réservation du slot : évite toute course sur maxSse/maxSsePerUser
+    // et toute fuite de listener si le client coupe la connexion pendant l'await (REV-05).
+    const revision = userId ? await socle.store.within(userId, () => socle.store.viewOf(userId).revision).catch(() => null) : null;
+    if (closedEarly || req.destroyed || res.destroyed) return;
     if (maxSsePerUser > 0) {
       const sameUser = [...listeners].filter((l) => l.bucketKey === bucketKey);
       while (sameUser.length >= maxSsePerUser) sameUser.shift()?.close(true);
@@ -218,7 +254,6 @@ export function createHttpHandler(socle, {
       res.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
       return res.end(JSON.stringify({ error: { code: 'TOO_MANY_STREAMS', message: 'Trop de flux temps réel ouverts.' } }));
     }
-    const revision = userId ? await socle.store.within(userId, () => socle.store.viewOf(userId).revision).catch(() => null) : null;
     res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' });
     const listener = { res, userId, bucketKey, alive: null, close: () => {} };
     listener.close = (endSocket) => {
@@ -242,12 +277,12 @@ export function createHttpHandler(socle, {
 
   async function readBody(req) {
     const declared = Number(req.headers['content-length']);
-    if (declared > BODY_LIMIT) tooLarge();
+    if (declared > bodyLimit) tooLarge();
     const chunks = [];
     let size = 0;
     for await (const c of req) {
       size += c.length;
-      if (size > BODY_LIMIT) tooLarge();
+      if (size > bodyLimit) tooLarge();
       chunks.push(c);
     }
     if (!chunks.length) return {};
@@ -259,20 +294,30 @@ export function createHttpHandler(socle, {
   }
 
   function tooLarge() {
-    fail('PAYLOAD_TOO_LARGE', `Requête trop volumineuse : ${Math.round(BODY_LIMIT / 1024)} Ko au plus.`, { limit: BODY_LIMIT });
+    fail('PAYLOAD_TOO_LARGE', `Requête trop volumineuse : ${Math.round(bodyLimit / 1024)} Ko au plus.`, { limit: bodyLimit });
   }
 
   // ---------- requêtes ----------
 
   async function handle(req, res) {
-    const url = new URL(req.url, `http://${req.headers.host}`);
+    runtimeStats.requests += 1;
+    const reqId = String(req.headers['x-request-id'] ?? '').replace(/[^\w.-]/g, '').slice(0, 64) || randomUUID();
+    res.setHeader('x-request-id', reqId);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
     const send = (status, payload, headers = {}) => {
+      if (status >= 500) runtimeStats.errors5xx += 1;
+      else if (status >= 400) runtimeStats.errors4xx += 1;
       res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
       res.end(JSON.stringify(payload));
     };
     try {
       checkRequest(req);
+      let url;
+      try {
+        url = new URL(req.url, `http://${req.headers.host}`);
+      } catch {
+        fail('VALIDATION', 'Adresse de requête invalide.');
+      }
       // Point de santé (sonde d'un hébergeur ou d'un proxy) : ouvert sans connexion, ne dit rien des données.
       if (req.method === 'GET' && url.pathname === '/api/health') {
         const engine = socle.store.engine;
@@ -293,16 +338,39 @@ export function createHttpHandler(socle, {
         if (out.created?.replayed === false) announce({ revision: null, userId: out.created.userId, clientId: req.headers['x-client-id'] || null, module: 'users' });
         return send(out.status ?? 200, out.payload, out.cookie ? { 'set-cookie': out.cookie } : {});
       }
+      // Route d'observabilité opérationnelle réservée à l'administration (REV-11) : pool PG, LISTEN, SSE, LRU, compteurs.
+      if (req.method === 'GET' && url.pathname === '/api/admin/runtime') {
+        guard(req.method, url.pathname, ctxFull);
+        if (ctx.userId) {
+          await socle.store.within(ctx.userId, () => {
+            const account = users.accountOf(ctx.userId);
+            if (account && account.role !== 'admin') fail('FORBIDDEN', 'Réservé à l’administration.');
+          });
+        }
+        return send(200, {
+          status: 'ok',
+          engine: engine.constructor.id,
+          auth: authMode,
+          uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
+          requests: runtimeStats.requests,
+          errors4xx: runtimeStats.errors4xx,
+          errors5xx: runtimeStats.errors5xx,
+          sse: { active: listeners.size, max: maxSse, maxPerUser: maxSsePerUser },
+          store: socle.store.metrics(),
+          pg: typeof engine.poolStats === 'function' ? engine.poolStats() : null,
+        });
+      }
       const match = routes.filter((r) => r.method === req.method).map((r) => ({ r, m: r.re.exec(url.pathname) })).find((x) => x.m);
       if (!match) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });
       guard(req.method, url.pathname, ctxFull);
       // Compte non administrateur : une route de réglages demande son droit sur la famille (voir pour lire, régler pour
       // écrire) ; une autre route d'administration lui est fermée (en mode local, il garde la lecture).
-      if (ADMIN_PATHS.test(url.pathname) && ctx.userId) {
+      let isAdminUser = false;
+      if (isAdminPath(req.method, url.pathname) && ctx.userId) {
         const besoin = familleDeLaRoute(req.method, url.pathname);
         await socle.store.within(ctx.userId, () => {
           const account = users.accountOf(ctx.userId);
-          if (!account || account.role === 'admin') return;
+          if (!account || account.role === 'admin') { isAdminUser = true; return; }
           if (!besoin) {
             if (required || req.method !== 'GET') fail('FORBIDDEN', 'Réservé à l’administration.');
             return;
@@ -317,19 +385,44 @@ export function createHttpHandler(socle, {
       if (required && req.method === 'GET' && url.pathname === '/api/users') {
         return send(200, [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId))].filter(Boolean));
       }
-      const params = Object.fromEntries(match.r.keys.map((k, i) => [k, decodeURIComponent(match.m[i + 1])]));
+      let params;
+      try {
+        params = Object.fromEntries(match.r.keys.map((k, i) => [k, decodeURIComponent(match.m[i + 1])]));
+      } catch {
+        fail('VALIDATION', 'Paramètre d’adresse invalide.');
+      }
       const body = req.method === 'GET' ? {} : await readBody(req);
+      // SEC-07 : un administrateur peut cibler une partition précise via ?userId= sur /api/om/* et /api/admin/journal.
+      let targetUserId = ctx.userId;
+      if (isAdminUser && req.method === 'GET' && (url.pathname.startsWith('/api/om/') || url.pathname === '/api/admin/journal') && url.searchParams.has('userId')) {
+        const requested = url.searchParams.get('userId');
+        if (requested) {
+          const known = (await socle.store.directory()).some((u) => u.id === requested);
+          if (!known) fail('NOT_FOUND', 'Utilisateur inconnu.', { userId: requested });
+          targetUserId = requested;
+        }
+      }
+      const routeCtx = { userId: targetUserId };
+      // SEC-01 : les routes publiques sans user (ex. GET /api/users/types) lisent uniquement la partition système
+      // sans jamais charger toutes les partitions ni désactiver le cache LRU.
+      const systemOnly = !targetUserId && PUBLIC_PATHS.has(`${req.method} ${url.pathname}`);
+      const runInStore = (fn) => (systemOnly ? socle.store.withinSystem(fn) : socle.store.within(targetUserId, fn));
       // La requête travaille dans la partition de son user : l'état lu par les modules est sa vue, revalidée contre la base.
-      const revision = () => (ctx.userId ? socle.store.viewOf(ctx.userId).revision : null);
-      const { result, before, after } = await socle.store.within(ctx.userId, async () => {
+      const revision = () => (targetUserId ? socle.store.viewOf(targetUserId).revision : null);
+      const sysRevision = () => socle.store.viewOf(null).revision;
+      const { result, before, after, sysBefore, sysAfter } = await runInStore(async () => {
         const before = revision();
+        const sysBefore = sysRevision();
         // Le contenu de l'interface qui appelle (en-tête x-interface) : les phrases écrites par le serveur prennent son fork.
-        const result = await dansLInterface(req.headers['x-interface'], () => match.r.handler({ ctx, params, body, query: url.searchParams }));
-        return { result, before, after: revision() };
+        const result = await dansLInterface(req.headers['x-interface'], () => match.r.handler({ ctx: routeCtx, params, body, query: url.searchParams }));
+        return { result, before, after: revision(), sysBefore, sysAfter: sysRevision() };
       });
       const created = !ctx.userId && result?.userId && result?.replayed === false;
-      if (req.method !== 'GET' && (before !== after || created)) {
-        announce({ revision: after, userId: ctx.userId ?? (created ? result.userId : null), clientId: req.headers['x-client-id'] || null, module: match.r.module });
+      const systemChanged = sysBefore !== sysAfter;
+      if (req.method !== 'GET' && (before !== after || systemChanged || created)) {
+        // Une écriture sur SYSTEM_PARTITION (réglages globaux, navigation, textes) est diffusée à tous les flux (userId: null).
+        const announcedUser = systemChanged && before === after ? null : (systemChanged ? null : (ctx.userId ?? (created ? result.userId : null)));
+        announce({ revision: after, userId: announcedUser, clientId: req.headers['x-client-id'] || null, module: match.r.module });
       }
       if (result?.__download) {
         res.writeHead(200, { 'content-type': result.__type, 'content-disposition': `attachment; filename="${result.__download}"`, 'cache-control': 'no-store' });
@@ -338,7 +431,7 @@ export function createHttpHandler(socle, {
       send(req.method === 'POST' && result?.replayed === false ? 201 : 200, result ?? null);
     } catch (err) {
       if (err instanceof DomainError) return send(ERROR_HTTP[err.code] ?? 400, { error: err.toJSON() });
-      console.error(err);
+      logEvent('error', 'http.unhandled_error', { reqId, method: req.method, url: req.url, message: err?.message ?? String(err) });
       send(500, { error: { code: 'INTERNAL', message: 'Erreur interne inattendue.' } });
     }
   }

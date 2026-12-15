@@ -311,10 +311,13 @@ export class ObjectManager {
    * `fn(tx)` renvoie le résultat ; `tx.unchanged = true` évite une écriture inutile.
    */
   async command(action, ctx, input, fn, { creation = false, anonymous = false } = {}) {
+    const key = creation ? input?.requestKey : undefined;
+    const validKey = typeof key === 'string' && key.length >= 8 && key.length <= 200;
+    const { requestKey: _rk, _fault: _f, ...payloadForFp } = input ?? {};
+    const expectedFp = creation && validKey ? fingerprintOf({ command: action, userId: anonymous ? null : (ctx?.userId ?? null), payload: payloadForFp }) : null;
     try {
       // Une clé de demande est unique pour tout le site : son reçu se cherche dans la base, quelle que soit la partition.
-      const key = creation ? input?.requestKey : undefined;
-      const stored = typeof key === 'string' && key.length >= 8 && key.length <= 200 ? await this.store.receipt(key) : null;
+      const stored = validKey ? await this.store.receipt(key) : null;
       return await this.store.mutate(
         (draft) => {
           const tx = transaction(draft, action, input);
@@ -369,6 +372,17 @@ export class ObjectManager {
         { partition: anonymous ? null : ctx?.userId ?? null, beforeCommit: this.#faultHook(input) },
       );
     } catch (err) {
+      // Concurrence sur une même clé d'idempotence (ex. double inscription simultanée) : si l'autre écrivain
+      // vient de committer le reçu dans la base, rejouer proprement son résultat ou signaler le conflit d'empreinte.
+      if (creation && validKey && err instanceof DomainError && err.code === 'PERSISTENCE_CONFLICT') {
+        const after = await this.store.receipt(key);
+        if (after) {
+          if (after.command === action && after.fingerprint === expectedFp) {
+            return { ...after.result, replayed: true };
+          }
+          fail('IDEMPOTENCY_CONFLICT', 'Cette clé de demande a déjà servi pour un autre contenu.', { requestKey: key, command: after.command });
+        }
+      }
       if (err instanceof DomainError) {
         err.action ??= action;
         this.recentErrors.unshift({ at: new Date().toISOString(), command: action, userId: ctx?.userId ?? null, code: err.code, message: err.message });

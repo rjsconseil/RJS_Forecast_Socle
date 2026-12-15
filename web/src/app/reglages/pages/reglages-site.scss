@@ -1,0 +1,268 @@
+// Section Réglages (partie 1 : jetons, cartes, formulaires, éditeurs) · chargée à la demande avec ReglagesPage.
+@use 'sass:list';
+@use '../../presentation/styles/tokens' as *;
+
+#{$main} astra-reglages {
+  --astra-iris: #{list.nth($reglage, 1)};
+  --astra-link: #{list.nth($reglage, 2)};
+  --astra-iris-hover: #{list.nth($reglage, 3)};
+  --astra-wash: #{list.nth($reglage, 4)};
+  --astra-keyline: #{list.nth($reglage, 5)};
+  --app-focus-ring: #{list.nth($reglage, 6)};
+  /* Les jetons de section et des boutons pleins se résolvent ici, sur la page grise : posés plus haut (coquille), ils
+     visaient --astra-iris avant qu'il existe et restaient vides (bouton principal blanc sur fond transparent). */
+  --bpm-section-accent: var(--astra-iris);
+  --bpm-section-deep: var(--astra-link);
+  --bpm-section-soft: var(--astra-wash);
+  --bpm-section-line: var(--astra-keyline);
+  --bpm-link: var(--astra-link);
+  --app-accent: var(--astra-link);
+  --brand-solid: var(--astra-iris);
+  --space-solid: var(--astra-iris);
+  --page-marker: var(--astra-iris);
+  --btn-primary-surface: var(--astra-iris);
+  --btn-primary-hover: var(--astra-iris-hover);
+  --btn-primary-active: var(--astra-link);
+  .astra-tools { justify-content: flex-end; }
+  .astra-reglage-mark {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 999px;
+    color: var(--astra-link); background: var(--bpm-surface); border: 1px solid var(--astra-keyline); font: 600 12px/1.3 var(--font-sans);
+  }
+  .astra-tabs a.is-soon {
+    cursor: default; opacity: .6;
+    &:hover { color: var(--bpm-muted); background: none; }
+    small { margin-left: 2px; padding: 1px 6px; border-radius: 999px; background: var(--bpm-soft); font: 600 10px/1.4 var(--font-sans); text-transform: uppercase; letter-spacing: .04em; }
+  }
+  .astra-reglage-body { grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: var(--a-gap); }
+  .astra-reglage-intro {
+    padding: var(--a-pad-y) var(--a-pad-x); background: var(--bpm-surface); border: 1px solid var(--bpm-line); border-radius: var(--a-radius);
+    h2 { margin: 0 0 6px; font: 650 var(--section-title-size)/1.3 var(--font-sans); color: var(--bpm-text); }
+    p { margin: 0; max-width: 78ch; color: var(--bpm-muted); font-size: 14px; line-height: 1.55; }
+  }
+  .astra-reglage-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--a-gap); margin: 0; padding: 0; list-style: none; }
+  .astra-reglage-card {
+    display: flex; flex-direction: column; gap: 8px; padding: var(--a-pad-y) var(--a-pad-x);
+    background: var(--bpm-surface); border: 1px solid var(--bpm-line); border-radius: var(--a-radius); box-shadow: inset 0 3px 0 var(--astra-keyline);
+    h3 { display: flex; align-items: center; gap: 8px; margin: 0; font: 650 15px/1.3 var(--font-sans); color: var(--bpm-text); }
+    p { flex: 1; margin: 0; color: var(--bpm-muted); font-size: 13px; line-height: 1.5; }
+    a { color: var(--astra-link); font-weight: 600; font-size: 13px; }
+  }
+  .astra-calculs-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    select { min-width: 180px; }
+  }
+  .astra-calculs-index { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0;
+    a { padding: 3px 10px; border: 1px solid var(--bpm-line); border-radius: 999px; background: var(--bpm-surface); color: var(--astra-link); font-size: 12px; font-weight: 600; text-decoration: none; }
+    a:hover { background: var(--astra-wash); }
+  }
+  .astra-calculs-list { display: grid; gap: var(--a-gap); }
+  .astra-calcul {
+    display: grid; gap: 12px; padding: var(--a-pad-y) var(--a-pad-x); scroll-margin-top: 80px;
+    background: var(--bpm-surface); border: 1px solid var(--bpm-line); border-radius: var(--a-radius); box-shadow: inset 0 3px 0 var(--astra-keyline);
+    h4 { margin: 0 0 4px; font: 650 12px/1.4 var(--font-sans); color: var(--bpm-muted); text-transform: uppercase; letter-spacing: .04em; }
+    ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--bpm-text); }
+    a { color: var(--astra-link); font-weight: 600; }
+    code { font-size: 12px; }
+    .muted { color: var(--bpm-muted); }
+    li > .muted, li > code { margin-left: 6px; }
+    details > summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--astra-link); }
+    details[open] > summary { margin-bottom: 10px; }
+  }
+  .astra-calcul-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px;
+    h3 { margin: 0; font: 650 17px/1.3 var(--font-sans); color: var(--bpm-text); }
+  }
+  .astra-calcul-tech { margin: 2px 0 0; color: var(--bpm-muted); font-size: 12px; }
+  .astra-calcul-value { margin: 0; font: 700 20px/1.2 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--bpm-text);
+    &.is-unknown { color: var(--bpm-muted); }
+  }
+  .astra-calcul-desc { margin: 0; max-width: 78ch; color: var(--bpm-muted); font-size: 13px; line-height: 1.5; }
+  .astra-calcul-uses { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .astra-champ-nom { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 2px;
+    input { flex: 1 1 140px; min-width: 0; padding: 4px 6px; font: inherit; font-weight: 650; }
+    .btn { min-height: 0; padding: 2px 8px; font-size: 12px; }
+  }
+  .astra-calcul-rename, .astra-calcul-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    input { flex: 1 1 220px; max-width: 360px; }
+  }
+  .astra-calcul-edit {
+    label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 13px; color: var(--bpm-text); }
+    textarea { width: 100%; font-family: var(--font-mono); font-size: 13px; }
+    p { margin: 6px 0; font-size: 12px; }
+  }
+  .astra-calcul-preview { padding: 8px 10px; border-radius: 8px; background: var(--astra-wash); color: var(--bpm-text); }
+  .astra-calcul-error { margin: 0; color: var(--bpm-danger); font-size: 13px; font-weight: 600; }
+  .astra-formats { max-width: 760px; }
+  .astra-format-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 200px); gap: 4px 12px; align-items: center; font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    small { grid-column: 1 / -1; }
+  }
+  .astra-formats-preview { padding: 10px 12px; border-radius: 8px; background: var(--astra-wash);
+    li { display: flex; justify-content: space-between; gap: 12px; max-width: 420px; }
+    strong { font-variant-numeric: tabular-nums; }
+  }
+  .astra-listes { max-width: 860px;
+    h3 { margin: 8px 0 0; font: 650 15px/1.3 var(--font-sans); color: var(--bpm-text); }
+  }
+  .astra-postes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .astra-poste { display: grid; grid-template-columns: minmax(0, 1fr) 84px 130px 130px 84px; gap: 6px 12px; align-items: center;
+    padding: 6px 0; border-bottom: 1px solid var(--bpm-line); font-size: 13px;
+    input[type='text'] { width: 100%; min-width: 0; }
+    @media (max-width: 640px) { grid-template-columns: minmax(0, 1fr) auto; }
+  }
+  .astra-poste-name { font-weight: 600; color: var(--bpm-text); }
+  .astra-poste-tag { padding: 1px 8px; border-radius: 999px; background: var(--astra-wash); color: var(--bpm-text); font-size: 12px; font-weight: 600;
+    &.is-income { color: var(--astra-link); }
+  }
+  .astra-poste-check { display: inline-flex; align-items: center; gap: 6px; color: var(--bpm-text); }
+  .astra-poste-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    input { flex: 1 1 200px; max-width: 320px; }
+  }
+  .astra-calcul-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+  .astra-calcul-where > summary { cursor: pointer; font-weight: 650; color: var(--bpm-text); }
+  .astra-calcul-where[open] > summary { margin-bottom: 8px; }
+  .astra-param-famille { margin: 12px 0 0; font: 650 12px/1.4 var(--font-sans); color: var(--bpm-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .astra-param { max-width: 860px; }
+  .astra-calcul .astra-param-title { margin: 0; font: 650 16px/1.3 var(--font-sans); color: var(--bpm-text); text-transform: none; letter-spacing: 0; }
+  .astra-param-line { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr); gap: 6px 12px; align-items: center; font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    input, select { width: 100%; max-width: 360px; min-width: 0; }
+    @media (max-width: 640px) { grid-template-columns: minmax(0, 1fr); }
+  }
+  .astra-param-section { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--bpm-line); font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    input { width: 100%; max-width: 360px; min-width: 0; }
+  }
+  .astra-param-elements { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 13px;
+    label { display: inline-flex; align-items: center; gap: 6px; color: var(--bpm-text); }
+  }
+  // Deux colonnes côte à côte dès que la page a la place (Formats et listes, Paramètres du site) : pas de vide à droite.
+  .astra-reglages-page { container: reglages / inline-size; }
+  .astra-reglages-colonnes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a-gap) calc(var(--a-gap) * 1.5); align-items: start; }
+  @container reglages (min-width: 760px) { .astra-reglages-colonnes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .astra-reglages-colonne { display: grid; gap: var(--a-gap); align-content: start; min-width: 0;
+    :is(.astra-formats, .astra-listes, .astra-param) { max-width: none; }
+    .astra-param-famille:first-child { margin-top: 0; }
+  }
+  .astra-reglages-colonne-titre { margin: 0; font: 650 12px/1.4 var(--font-sans); color: var(--bpm-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .astra-param-resume { margin: 0; font-size: 13px; color: var(--bpm-text); }
+  // Seuils et règles : un nombre court suivi de son unité ; chaque niveau de jauge porte sa couleur (jetons --cap-*).
+  .astra-param-nombre { display: inline-flex; align-items: center; gap: 6px; color: var(--bpm-muted);
+    input { width: 88px; max-width: 88px; }
+  }
+  // Vocabulaire : un mot (ou un verbe) par ligne, sa définition dessous, les mots refusés en bas ; la recherche en tête.
+  .astra-vocabulaire-recherche { max-width: 560px; }
+  .astra-vocabulaire { display: grid; gap: 0; margin: 0; padding: 0; background: var(--bpm-surface, var(--white)); border: 1px solid var(--bpm-line); border-radius: 10px; }
+  .astra-vocabulaire-mot { position: relative; display: grid; gap: 2px; padding: 8px 12px; border-bottom: 1px solid var(--bpm-line); font-size: 13px;
+    &.is-editing { background: var(--astra-wash, var(--palette-bleu-97)); gap: 6px; }
+    dd > p { margin: 0; color: var(--bpm-text); line-height: 1.45; padding-right: 64px; }
+    &:last-child { border-bottom: 0; }
+    dt { margin: 0; font: 650 14px/1.3 var(--font-sans); color: var(--bpm-text);
+      input { width: 100%; max-width: 260px; font-weight: 650; }
+    }
+    dd { display: grid; gap: 6px; margin: 0; }
+    textarea { width: 100%; min-width: 0; resize: vertical; font: inherit; }
+    .btn-sm { min-height: 28px; padding: 2px 10px; font-size: 12px; }
+  }
+  .astra-vocabulaire-modifier { position: absolute; top: 6px; right: 8px; padding: 2px 6px; border: 0; background: none; color: var(--astra-link, var(--palette-bleu-53)); font: 600 12px/1.4 var(--font-sans); cursor: pointer;
+    &:hover, &:focus-visible { text-decoration: underline; }
+  }
+  .astra-vocabulaire-refus { color: var(--bpm-muted); font-size: 12px;
+    s { margin-left: 6px; }
+  }
+  // Vocabulaire : genre et pluriel d'un mot (phrases à trous de RJSF Texte Management), et sa clé `{terme:cle}`.
+  .astra-vocabulaire-formes { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--bpm-muted);
+    label { display: inline-flex; align-items: center; gap: 6px; }
+    input { width: 160px; }
+  }
+  .astra-vocabulaire-cle code { font-size: 11px; }
+  // RJSF Texte Management : l'essai d'une phrase à trous, la table des termes, les cas de chaque situation.
+  .astra-rjsf-trous dt code { font-size: 12px; }
+  .astra-rjsf-essai { display: grid; gap: 6px;
+    label { font-size: 12px; color: var(--bpm-muted); }
+    textarea { width: 100%; resize: vertical; font: 12px/1.45 var(--font-mono, monospace); }
+    input { width: 96px; }
+  }
+  .astra-rjsf-rendu { margin: 4px 0 0; padding: 8px 12px; border: 1px solid var(--bpm-line); border-radius: 8px; background: var(--bpm-surface); color: var(--bpm-text); font-size: 14px; line-height: 1.45;
+    span { display: block; font-size: 11px; color: var(--bpm-muted); text-transform: uppercase; letter-spacing: .04em; }
+  }
+  .astra-rjsf-termes { width: 100%; font-size: 13px;
+    code { font-size: 11px; }
+  }
+  .astra-rjsf-ou { margin: 4px 0 6px; font-size: 12px; }
+  .astra-rjsf-cas { display: grid; gap: 6px; margin: 0 0 8px; padding-left: 22px; font-size: 13px;
+    li { line-height: 1.45; }
+    q { display: block; color: var(--bpm-text); }
+    small { margin-right: 8px; }
+  }
+  .astra-rjsf-ton { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--bpm-line); border-radius: 999px; font-size: 11px; color: var(--bpm-muted); }
+  .astra-rjsf-cas li[data-ton='alert'] .astra-rjsf-ton { color: var(--bpm-danger); border-color: currentColor; }
+  .astra-rjsf-quand { color: var(--bpm-muted); }
+  .astra-rjsf-debug-cas { display: grid; gap: 6px; margin: 0 0 8px; padding-left: 18px; font-size: 13px;
+    q, small { display: block; }
+  }
+  .astra-rjsf-en-dur { color: var(--bpm-danger); font-size: 11px; }
+  // Listes système : une liste par ligne (ses libellés à la suite) ; en modification, une valeur par ligne, sa clé fixe et l'ordre.
+  .astra-listes-systeme { display: grid; gap: 8px;
+    h3 { margin: 8px 0 0; font: 650 15px/1.3 var(--font-sans); color: var(--bpm-text); }
+    > p { margin: 0; font-size: 13px; }
+  }
+  .astra-liste-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-right: 64px; color: var(--bpm-text); }
+  .astra-liste-systeme form { display: grid; gap: 8px; }
+  .astra-liste-lue { color: var(--bpm-muted); padding-right: 64px; line-height: 1.45; }
+  .astra-liste-valeurs { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .astra-liste-valeur { display: grid; grid-template-columns: minmax(0, 1fr) 84px auto auto; gap: 6px; align-items: center;
+    input[type='text'] { width: 100%; min-width: 0; }
+    code { font-size: 11px; }
+    .btn { min-height: 28px; padding: 2px 10px; }
+  }
+  .astra-vocabulaire-gestes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .astra-vocabulaire-refuses { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; color: var(--bpm-muted); font-size: 12px;
+    input { width: 100%; min-width: 0; }
+  }
+  .astra-vocabulaire-ajout { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    input { flex: 1 1 160px; min-width: 0; }
+    select { flex: 1 1 200px; min-width: 0; }
+  }
+  .astra-param-niveau { padding: 4px 0 4px 10px; border-left: 4px solid var(--cap-low, var(--palette-vert-25));
+    &[data-level='mid'] { border-left-color: var(--cap-mid, var(--palette-bleu-39)); }
+    &[data-level='high'] { border-left-color: var(--cap-high, var(--palette-jaune-43)); }
+    &[data-level='near'] { border-left-color: var(--cap-near, var(--palette-orange-49)); }
+    &[data-level='over'] { border-left-color: var(--cap-over, var(--palette-rouge-45)); }
+    > span { font-weight: 600; color: var(--bpm-text); }
+  }
+  .astra-param-couleur input[type='color'] { inline-size: 44px; block-size: 30px; padding: 2px; border: 1px solid var(--bpm-line); border-radius: 6px; background: var(--bpm-surface); cursor: pointer; }
+  .astra-palette-famille { border-top: 1px solid var(--bpm-line); padding: 6px 0; }
+  .astra-palette-famille > summary { cursor: pointer; font-weight: 650; }
+  .astra-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; margin: 8px 0 4px; padding: 0; list-style: none; }
+  .astra-palette-couleur { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; font-size: 12.5px; }
+  .astra-palette-couleur input[type='color'] { inline-size: 32px; block-size: 24px; padding: 1px; border: 1px solid var(--bpm-line); border-radius: 5px; background: var(--bpm-surface); cursor: pointer; }
+  .astra-palette-couleur.is-reglee label { font-weight: 700; }
+  .astra-palette-couleur .btn { min-height: 0; padding: 1px 8px; font-size: 11.5px; }
+  // Une colonne étroite : chaque poste sur deux lignes (le libellé, puis son sens, ses profils, la case et le bouton).
+  @container reglages (min-width: 760px) {
+    .astra-reglages-colonne .astra-poste { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 6px 10px;
+      > input[type='text'], > .astra-poste-name { grid-row: 1; grid-column: 1 / 4; }
+      > .btn { grid-row: 1; grid-column: 4; min-height: 32px; padding: 4px 12px; }
+      > .astra-poste-tag { grid-row: 2; grid-column: 1; justify-self: start; }
+      > .muted { grid-row: 2; grid-column: 2; font-size: 12px; }
+      > .astra-poste-check { grid-row: 2; grid-column: 3 / 5; justify-self: end; }
+      > span:empty { display: none; }
+    }
+    .astra-reglages-colonne .astra-param-elements { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0 12px; }
+    .astra-reglages-colonne .astra-param-line { grid-template-columns: minmax(0, 1fr); }
+    .astra-reglages-colonne .astra-param-niveau { grid-template-columns: minmax(0, 1fr) auto; }
+  }
+  .astra-reglage-soon { padding: 1px 7px; border-radius: 999px; background: var(--astra-wash); color: var(--astra-link); font: 600 10px/1.5 var(--font-sans); text-transform: uppercase; letter-spacing: .04em; }
+}
+#{$app}.editorial-style #main astra-reglages {
+  --astra-iris: #{list.nth($reglage-dark, 1)};
+  --astra-link: #{list.nth($reglage-dark, 2)};
+  --astra-iris-hover: #{list.nth($reglage-dark, 3)};
+  --astra-wash: #{list.nth($reglage-dark, 4)};
+  --astra-keyline: #{list.nth($reglage-dark, 5)};
+}
+
+// ---------- Section Réglages : bande de chiffres, colonne d'outils ----------

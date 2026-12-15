@@ -138,10 +138,10 @@ export function appliquerDictionnaire(t: Termes | null | undefined, r?: Reglages
 export const dictionnaireEnVigueur = (): Termes => termes;
 export const reglagesEnVigueur = (): ReglagesDuMoteur => reglages;
 
-/** Remplace les textes en vigueur (les clés inconnues sont ignorées ; une clé absente garde son texte d'origine). */
+/** Remplace les textes en vigueur (toute clé non vide servie par le serveur s'applique même avant chargerOriginaux). */
 export function appliquerTextes(textes: Record<string, string> | null | undefined) {
   enVigueur = { ...TEXTES_D_ORIGINE };
-  for (const [cle, texte] of Object.entries(textes ?? {})) if (cle in TEXTES_D_ORIGINE && typeof texte === 'string' && texte.trim()) enVigueur[cle] = texte;
+  for (const [cle, texte] of Object.entries(textes ?? {})) if (typeof texte === 'string' && texte.trim()) enVigueur[cle] = texte;
 }
 
 // Les pages ordinaires disposent déjà du contenu complet en vigueur dans la réponse du serveur.
@@ -185,18 +185,22 @@ export class TextePipe implements PipeTransform {
 export class TextesDuSiteService {
   private readonly http = inject(HttpClient);
 
+  async apply(r: { textes: Record<string, string>; termes?: Termes; reglages?: ReglagesDuMoteur; interfaces?: ForksDuSite }): Promise<void> {
+    if (Object.keys(r.textes ?? {}).length < catalogue.nombre || !r.interfaces) {
+      await chargerOriginaux();
+      appliquerTextes(r.textes);
+    } else {
+      enVigueur = { ...TEXTES_D_ORIGINE, ...r.textes };
+    }
+    appliquerDictionnaire(r.termes, r.reglages);
+    appliquerForks(r.interfaces);
+  }
+
   /** Lit les textes en vigueur ; sans réponse, les textes d'origine restent en place. */
   async load(): Promise<void> {
     try {
       const r = await firstValueFrom(this.http.get<{ textes: Record<string, string>; termes?: Termes; reglages?: ReglagesDuMoteur; interfaces?: ForksDuSite }>('/api/reglages/textes'));
-      if (Object.keys(r.textes).length < catalogue.nombre || !r.interfaces) {
-        await chargerOriginaux();
-        appliquerTextes(r.textes);
-      } else {
-        enVigueur = { ...TEXTES_D_ORIGINE, ...r.textes };
-      }
-      appliquerDictionnaire(r.termes, r.reglages);
-      appliquerForks(r.interfaces);
+      await this.apply(r);
     } catch {
       await chargerOriginaux();
     }

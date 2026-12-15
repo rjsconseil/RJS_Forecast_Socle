@@ -56,6 +56,13 @@ export class TargetNavigation {
       const home = app.zone.home?.replace(/\/+$/, '');
       if (home && (clean === home || clean.startsWith(home + '/'))) return app.id;
     }
+    // Depuis une section partagée (/reglages/*, /projects/*), suivre l'interface active mémorisée par le menu (REV-06).
+    if (typeof sessionStorage !== 'undefined') {
+      try {
+        const stored = sessionStorage.getItem('rjs.menu.interface');
+        if (stored && APPLICATIONS.some((a) => a.id === stored)) return stored;
+      } catch { /* sessionStorage indisponible */ }
+    }
     return null;
   }
 

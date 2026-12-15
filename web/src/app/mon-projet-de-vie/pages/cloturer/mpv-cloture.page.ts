@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { CentsPipe, SignedCentsPipe, signedCents, PercentPipe } from '../../../core/format';
 import { TextePipe } from '../../../core/textes';
@@ -24,6 +24,7 @@ const STEP_TEXT: Record<ClosingGroup, string> = {
  */
 @Component({
   selector: 'mpv-cloture',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [BpmPageContext],
   imports: [
     TextePipe, BpmPageFrame, BpmState, BpmRouterLink, BpmAmount, BpmLineDetail, BpmEntryFlow,

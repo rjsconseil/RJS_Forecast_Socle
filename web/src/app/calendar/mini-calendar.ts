@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../shared/modal.component';
 import {
@@ -32,6 +32,8 @@ const SECTION: Record<BoardKind, { name: string; plural: string }> = {
   selector: 'rjs-mini-calendar',
   imports: [TextePipe, FormsModule, ModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.None,
+  styleUrl: './styles/site/_grid.scss',
   host: { '[class.is-year]': "view() === 'year'" },
   template: `
     <section class="mini-calendar" [attr.aria-label]="'Calendrier · ' + section().name">

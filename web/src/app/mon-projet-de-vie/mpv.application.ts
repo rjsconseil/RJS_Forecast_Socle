@@ -6,7 +6,7 @@ import type { TabLink } from '../plan/tab-links';
 import type { QuickLink } from '../plan/quick-nav';
 import type { PlanPage, PlanSection } from '../plan/site-plan';
 import { PAGE_GUIDANCE, type PageGuidance } from '../shared/page-guidance';
-import { texteDuSite } from '../core/textes';
+import { texteDuSite, textesALaLecture } from '../core/textes';
 import { BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WORKSPACES } from '../bpm/contrat-interface/declaration';
 import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../bpm/contrat-interface/declaration';
 import { MPV_ECRANS, MPV_FICHES, MPV_ID, MPV_PAGES, MPV_RUBRIQUES, mpvAide, mpvEtapeOf, mpvLibelle, mpvOngletsDe, mpvPagePath, mpvTeinte, mpvUrl } from './mpv-parcours';
@@ -14,34 +14,36 @@ import type { MpvEcranCharge } from './mpv-types';
 
 const t = texteDuSite;
 
-/** Le Navigation system reçoit les pages dans le même ordre que les flèches du cadre. */
-const sections = MPV_RUBRIQUES.map((rubrique, index): PlanSection => {
+/** Le Navigation system reçoit les pages dans le même ordre que les flèches du cadre (résolu à la lecture, REV-07). */
+const sections = textesALaLecture(MPV_RUBRIQUES.map((rubrique, index): PlanSection => {
   const tone = mpvTeinte(rubrique.id);
-  const intention = t(mpvEtapeOf(rubrique.lignes[0][0]).role);
+  const intention = mpvEtapeOf(rubrique.lignes[0][0]).role;
   return {
     id: 'mpv-' + rubrique.id,
     acronym: String(index + 1),
-    label: t(rubrique.label), intention, description: intention, tone,
+    label: rubrique.label, intention, description: intention, tone,
     space: 'bpm-parcours', home: 'direct',
     pages: rubrique.lignes.flatMap(ligne => ligne.map((slug, i): PlanPage => ({
-      id: 'mpv-' + (slug || 'accueil'), label: t(mpvLibelle(slug)), link: mpvUrl(slug),
-      symbol: '◫', tone, description: t(mpvEtapeOf(slug).role), result: t(mpvLibelle(slug)),
+      id: 'mpv-' + (slug || 'accueil'), label: mpvLibelle(slug), link: mpvUrl(slug),
+      symbol: '◫', tone, description: mpvEtapeOf(slug).role, result: mpvLibelle(slug),
       exact: true, ...(i ? { menuParent: mpvUrl(ligne[0]) } : {}),
     }))),
   };
-});
+}));
 
 /** Lecture de chaque page : son titre (le nom de son entrée de menu), sa phrase d'aide et la page qui la suit. */
 function guidance(slug: string): PageGuidance {
   const { suivant } = mpvOngletsDe(slug);
   const label = mpvLibelle(slug), aide = mpvAide(slug);
-  return {
-    ...(slug.includes(':') ? {} : { title: t(label) }),
-    lead: aide ? t(aide) : '',
-    nextLabel: t('libelle.mpv.cadre.continuer', { page: t(mpvLibelle(suivant)) }),
+  const suivantCle = mpvLibelle(suivant);
+  const out = textesALaLecture({
+    ...(slug.includes(':') ? {} : { title: label }),
+    lead: aide || '',
     nextPath: mpvUrl(suivant),
     ...(slug === 'bilans' ? { periodParam: 'cycle' } : {}),
-  };
+  }) as PageGuidance;
+  Object.defineProperty(out, 'nextLabel', { enumerable: true, get: () => t('libelle.mpv.cadre.continuer', { page: t(suivantCle) }) });
+  return out;
 }
 
 const frame = () => import('./cadre/mpv-cadre').then(m => m.MpvCadre);
@@ -65,12 +67,11 @@ function screen(slug: string, source: string | undefined, ecran: MpvEcranCharge,
 }
 
 /** Les écrans secondaires, déclarés comme sous-pages (onglets, fil d'Ariane). */
-const workspaces = MPV_ECRANS.map(e => {
+const workspaces = textesALaLecture(MPV_ECRANS.map(e => {
   const view = BPM_SCREEN_WORKSPACES.find(v => v.path === e.source);
   if (!view) throw new Error('Vue métier BPM introuvable : ' + e.source);
-  const label = t(e.label);
-  return { ...view, title: label, label, path: mpvUrl(e.slug).slice(1), parent: mpvUrl(e.parent), existing: true, menu: false as const };
-});
+  return { ...view, title: e.label, label: e.label, path: mpvUrl(e.slug).slice(1), parent: mpvUrl(e.parent), existing: true, menu: false as const };
+}));
 
 /** Une ancienne adresse de création mène à la page qui porte la saisie, fenêtre ouverte. */
 const ouvrir = (slug: string, extra: Record<string, string>): RedirectFunction => ({ params, queryParams, fragment }) =>
@@ -195,21 +196,21 @@ export const MPV_APPLICATION: ApplicationDeclaration = {
   quickActions,
   actions,
   contentSections,
-  zone: {
+  zone: textesALaLecture({
     id: MPV_ID,
     kind: 'zone',
     numbered: true,
-    label: t('libelle.navigation.profil.mon-projet-de-vie'),
-    acronym: t('libelle.mpv.zone.sigle'),
-    eyebrow: t('libelle.mpv.zone.surtitre'),
-    mission: t('libelle.mpv.zone.mission'),
+    label: 'libelle.navigation.profil.mon-projet-de-vie',
+    acronym: 'libelle.mpv.zone.sigle',
+    eyebrow: 'libelle.mpv.zone.surtitre',
+    mission: 'libelle.mpv.zone.mission',
     home: mpvUrl(''),
     band: 'flagship',
     size: 'feature',
     tone: 'budget',
     module: 'bpm',
     sections,
-  },
+  }),
   routes: [
     // Anciens favoris, y compris les liens vers un poste précis avec un cycle sélectionné.
     { path: mpvUrl('plafonds').slice(1), pathMatch: 'full', redirectTo: ouvrir('mouvements', { volet: 'plafonds' }) },

@@ -186,3 +186,105 @@ test('http · SSE résiste à un client mort lors de announce() et applique les 
     await socle.close();
   }
 });
+
+test('sécurité REV-01/02 · SEC-01 LRU préservé, SEC-02 navigation admin, SEC-03 RBAC historique, SEC-04 XFF hops, SEC-06 idempotence & 400', async () => {
+  const { clientAddress, cookieOf } = await import('../src/socle/auth.mjs');
+  const { familleDeLaRoute } = await import('../src/socle/droits-reglages.mjs');
+  // SEC-04 : double proxy (Caddy/nginx → site-server.mjs → API)
+  const fakeReq = (remote, xff) => ({ socket: { remoteAddress: remote }, headers: { 'x-forwarded-for': xff } });
+  assert.equal(clientAddress(fakeReq('127.0.0.1', '203.0.113.42, 127.0.0.1'), { SOCLE_TRUST_PROXY: '1' }), '203.0.113.42');
+  assert.equal(clientAddress(fakeReq('10.0.0.9', '1.1.1.1, 203.0.113.99, 10.0.0.2'), { SOCLE_TRUST_PROXY: '1', SOCLE_TRUSTED_HOPS: '2' }), '203.0.113.99');
+  assert.equal(cookieOf('rjs_session=%E0%A4%A', 'rjs_session'), null, 'cookie mal encodé ne plante pas');
+
+  // SEC-03 : routes /saisies et /sources recatégorisées
+  assert.deepEqual(familleDeLaRoute('GET', '/api/admin/reglages/saisies'), { famille: 'calculs', niveau: 'voir' });
+  assert.deepEqual(familleDeLaRoute('GET', '/api/admin/reglages/sources'), { famille: 'vocabulaire', niveau: 'voir' });
+
+  const { socle, dataFile } = await makeSocle();
+  const handler = createHttpHandler(socle, { dataFile, authMode: 'required' });
+  const server = createServer(handler);
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const reqJson = async (method, path, body, cookie) => {
+    const res = await fetch(base + path, {
+      method,
+      headers: {
+        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+        ...(cookie ? { cookie } : {}),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    const text = await res.text();
+    return { status: res.status, cookie: res.headers.get('set-cookie')?.split(';')[0] ?? null, body: text ? JSON.parse(text) : null };
+  };
+  try {
+    // SEC-01 : GET /api/users/types (anonyme) ne bascule pas le store en fullMode
+    const types = await reqJson('GET', '/api/users/types');
+    assert.equal(types.status, 200);
+    assert.equal(socle.store.fullMode, false, 'GET /api/users/types ne doit pas désactiver le cache LRU (fullMode)');
+
+    // SEC-06 : rejeu d'inscription avec même requestKey → 200 replayed: true (pas 409 UNIQUENESS_VIOLATION)
+    const regPayload = { requestKey: 'reg-idemp-rev02', label: 'Alice', userType: 'individuel', openingStock: 0, email: 'alice@example.test', password: 'Password1234!' };
+    const r1 = await reqJson('POST', '/api/auth/register', regPayload);
+    assert.equal(r1.status, 201);
+    assert.equal(r1.body.replayed, false);
+    const r2 = await reqJson('POST', '/api/auth/register', regPayload);
+    assert.equal(r2.status, 200, 'rejeu idempotent de register doit renvoyer 200');
+    assert.equal(r2.body.replayed, true);
+    assert.equal(r2.body.userId, r1.body.userId);
+
+    // Promouvoir Alice en admin (dans sa partition, sans déclencher fullMode) et créer Bob (membre)
+    const [aliceCred] = await socle.store.findBy('credentials', 'login', 'alice@example.test', { unique: true });
+    await socle.store.mutate((draft) => { draft.credentials[aliceCred.id].role = 'admin'; draft.credentials[aliceCred.id].revision += 1; return { value: null }; }, { partition: r1.body.userId });
+    const adminLogin = await reqJson('POST', '/api/auth/login', { email: 'alice@example.test', password: 'Password1234!' });
+    const adminCookie = adminLogin.cookie;
+    const bobReg = await reqJson('POST', '/api/auth/register', { requestKey: 'reg-bob-rev02', label: 'Bob', userType: 'individuel', openingStock: 0, email: 'bob@example.test', password: 'Password1234!' });
+    const bobCookie = bobReg.cookie;
+
+    // SEC-02 : PUT /api/navigation/settings refusé au membre, accepté à l'admin
+    const bobNav = await reqJson('PUT', '/api/navigation/settings', { expectedRevision: 0, value: { version: 1, scopes: {} } }, bobCookie);
+    assert.equal(bobNav.status, 403);
+    const adminNav = await reqJson('PUT', '/api/navigation/settings', { expectedRevision: 0, value: { version: 1, scopes: {} } }, adminCookie);
+    assert.equal(adminNav.status, 200);
+
+    // SEC-03 : Bob a uniquement historique: 'regler' → ne peut ni exporter formats, ni importer formats, ni restaurer un point qui change formats
+    const grant = await reqJson('PUT', `/api/admin/reglages/droits/${bobReg.body.userId}`, { familles: { historique: 'regler' }, expectedRevision: 0 }, adminCookie);
+    assert.equal(grant.status, 200);
+    const snap = await reqJson('POST', '/api/admin/reglages/points', { label: 'Point initial' }, adminCookie);
+    assert.equal(snap.status, 200);
+    const fmtChange = await reqJson('PUT', '/api/admin/parameters/format.pourcentage.decimales', { value: 0, expectedRevision: 0 }, adminCookie);
+    assert.equal(fmtChange.status, 200);
+
+    const bobExport = await reqJson('GET', '/api/admin/reglages/export', undefined, bobCookie);
+    assert.equal(bobExport.status, 200);
+    assert.equal('format.pourcentage.decimales' in bobExport.body.values, false, 'export filtré sur les familles visibles');
+
+    const bobImport = await reqJson('POST', '/api/admin/reglages/import', {
+      fichier: { format: 'rjs-forecast-reglages', version: 1, exportedAt: '2026-12-15T00:00:00Z', values: { 'format.pourcentage.decimales': { value: 2, isDefault: true } } },
+    }, bobCookie);
+    assert.equal(bobImport.status, 403, 'import refusé sur une famille non autorisée en écriture');
+
+    const bobRestore = await reqJson('POST', `/api/admin/reglages/points/${snap.body.snapshot.id}/restore`, {}, bobCookie);
+    assert.equal(bobRestore.status, 403, 'restauration refusée quand elle touche une famille non autorisée');
+
+    // SEC-06 : paramètre URL mal encodé → 400 (pas 500)
+    const badPct = await reqJson('GET', '/api/admin/parameters/%E0%A4%A', undefined, adminCookie);
+    assert.equal(badPct.status, 400);
+
+    // REV-11 : /api/admin/runtime réservé à l'admin + /api/reglages/bootstrap ouvert au membre
+    const bobRuntime = await reqJson('GET', '/api/admin/runtime', undefined, bobCookie);
+    assert.equal(bobRuntime.status, 403);
+    const adminRuntime = await reqJson('GET', '/api/admin/runtime', undefined, adminCookie);
+    assert.equal(adminRuntime.status, 200);
+    assert.equal(adminRuntime.body.status, 'ok');
+    assert.equal(adminRuntime.body.store.fullMode, false);
+    assert.ok(adminRuntime.body.requests > 0);
+    const bobBoot = await reqJson('GET', '/api/reglages/bootstrap', undefined, bobCookie);
+    assert.equal(bobBoot.status, 200);
+    assert.ok(bobBoot.body.formats && bobBoot.body.seuils && bobBoot.body.textes);
+  } finally {
+    await handler.close();
+    server.close();
+    await socle.close();
+  }
+});

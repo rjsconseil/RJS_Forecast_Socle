@@ -48,6 +48,38 @@ export async function bumpSchemaVersion(client) {
   return Number(rows[0].value);
 }
 
+export async function hasLegacyDataColumn(client) {
+  const { rows } = await client.query(`
+    SELECT 1
+    FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
+    WHERE c.relnamespace = current_schema()::regnamespace
+      AND c.relname IN (SELECT table_name FROM "SY_tables" UNION SELECT 'SY_journal')
+      AND a.attname = 'data' AND a.attnum > 0 AND NOT a.attisdropped
+    LIMIT 1`);
+  return rows.length > 0;
+}
+
+export async function isCatalogSynced(client) {
+  const hasCatalog = (await client.query('SELECT to_regclass($1) AS t', [q(PAYLOAD_COLUMNS_TABLE)])).rows[0]?.t;
+  if (!hasCatalog) return false;
+  const version = await readSchemaVersion(client);
+  if (version < 1) return false;
+  // Vérifie sans verrou exclusif s'il reste des colonnes commentées absentes de SY_payload_columns.
+  const { rows } = await client.query(`
+    SELECT 1
+    FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
+    WHERE c.relnamespace = current_schema()::regnamespace
+      AND c.relname IN (SELECT table_name FROM "SY_tables" UNION SELECT 'SY_journal')
+      AND a.attnum > 0 AND NOT a.attisdropped
+      AND col_description(c.oid, a.attnum) LIKE 'RJS Forecast payload: %'
+      AND NOT EXISTS (
+        SELECT 1 FROM "SY_payload_columns" pc
+        WHERE pc.table_name = c.relname AND pc.column_name = a.attname
+      )
+    LIMIT 1`);
+  return rows.length === 0;
+}
+
 /**
  * Synchronise "SY_payload_columns" depuis les commentaires existants (compatibilité descendante avec les
  * bases déjà migrées) et initialise "@payloadSchemaVersion" dans "SY_store".

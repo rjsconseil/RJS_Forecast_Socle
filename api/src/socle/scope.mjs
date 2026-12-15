@@ -44,8 +44,10 @@ function moduleScope(socle, mod) {
     ...(mod.level === 0 && {
       viewOf: (userId) => socle.store.viewOf(userId),
       within: (userId, fn) => socle.store.within(userId, fn),
+      withinSystem: (fn) => socle.store.withinSystem(fn),
       directory: () => socle.store.directory(),
       findBy: (collection, field, value, options) => socle.store.findBy(collection, field, value, options),
+      receipt: (requestKey) => socle.store.receipt(requestKey),
       describe: () => socle.store.describe(),
     }),
   });

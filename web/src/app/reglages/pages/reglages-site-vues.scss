@@ -1,0 +1,250 @@
+// Section Réglages (partie 2 : vues calculs, contenus, ensemble, droits) · chargée à la demande avec ReglagesPage.
+@use '../../presentation/styles/tokens' as *;
+
+#{$main} astra-reglages {
+  .astra-tabs a [data-astra-icon] { margin-right: 6px; font-size: 14px; color: var(--astra-iris); }
+  .astra-reglages-page { display: flex; flex-direction: column; gap: var(--a-gap); padding-top: var(--a-start-gap); min-width: 0; }
+  .astra-reglages-page > * { margin: 0; }
+  // Bande de chiffres de la page (comme la synthèse de Projets de la vie) : un groupe principal, puis le détail.
+  .astra-kpis {
+    display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-start;
+    padding: var(--a-pad-y) var(--a-pad-x); border: 1px solid var(--bpm-line); border-radius: var(--a-radius); background: var(--bpm-surface);
+  }
+  .astra-kpi-group { display: flex; flex-wrap: wrap; gap: 12px 24px; flex: 1 1 360px; min-width: 0; }
+  .astra-kpi-group:first-child { flex: 0 1 auto; padding-right: 24px; border-right: 1px solid var(--bpm-line); }
+  .astra-kpi-group > .astra-kpi { flex: 1 1 130px; }
+  .astra-kpi {
+    display: grid; gap: 3px; min-width: 0;
+    > span { color: var(--bpm-muted); font: 600 12.5px/1.35 var(--font-sans); }
+    > strong { color: var(--astra-link); font: 680 22px/1.2 var(--font-sans); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    > small { color: var(--bpm-muted); font-size: 12px; line-height: 1.35; }
+    &[data-state='set'] > strong { color: var(--bpm-text); }
+    &[data-state='warning'] > strong { color: var(--status-warning); }
+  }
+  .astra-kpi-main > strong { font-size: 26px; }
+  .astra-rail {
+    .astra-mod label { font: 600 12px/1.3 var(--font-sans); color: var(--bpm-text); }
+    .astra-mod :is(select, input[type='search']) { width: 100%; min-width: 0; min-height: 34px; padding-block: 4px; font-size: 13px; }
+    .astra-mod .btn { justify-content: center; width: 100%; }
+  }
+  .astra-rail-links {
+    display: grid; gap: 8px; margin: 0; padding: 0; list-style: none;
+    li { display: grid; gap: 1px; }
+    a { color: var(--astra-link); font-weight: 600; font-size: 13px; text-decoration: none; }
+    a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    small { color: var(--bpm-muted); font-size: 12px; line-height: 1.35; }
+  }
+  // Historique : points de restauration et journal des réglages.
+  .astra-historique-points, .astra-historique-journal { display: grid; gap: 12px; min-width: 0; }
+  .astra-historique-new { max-width: 860px; }
+  .astra-historique-prefs { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+  .astra-historique-point[data-auto] { box-shadow: none; }
+  .astra-historique-info { margin: 0; padding: 10px 14px; border-radius: var(--a-radius); background: var(--astra-wash); color: var(--bpm-text); font-size: 13px; }
+  .astra-historique-changes { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: 13px; color: var(--bpm-text); }
+  .astra-historique-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .astra-historique-plus { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+  .astra-historique-scroll { overflow-x: auto; border: 1px solid var(--bpm-line); border-radius: var(--a-radius); background: var(--bpm-surface); }
+  .astra-historique-table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+    th, td { padding: 8px 12px; border-bottom: 1px solid var(--bpm-line); text-align: left; vertical-align: top; }
+    th { color: var(--bpm-muted); font: 600 12px/1.3 var(--font-sans); white-space: nowrap; }
+    td:first-child { white-space: nowrap; color: var(--bpm-muted); }
+    td:nth-child(2) { min-width: 220px; }
+    td:is(:nth-child(3), :nth-child(4)) { max-width: 240px; overflow-wrap: anywhere; }
+    td small { display: block; color: var(--bpm-muted); font-size: 12px; }
+    tbody tr:last-child td { border-bottom: 0; }
+  }
+  // Droits : un compte par ligne, une famille par colonne ; un droit d'administrateur est fixe.
+  .astra-droits-table {
+    th[scope='row'] { white-space: normal; color: var(--bpm-text); font-size: 13px; min-width: 180px; }
+    th[scope='row'] small { display: block; font-weight: 400; }
+    td:first-child { color: var(--bpm-text); }
+    td:nth-child(2) { min-width: 0; }
+    select { min-width: 120px; }
+  }
+  .astra-droit[data-niveau='regler'] { color: var(--bpm-muted); font-size: 12px; font-weight: 600; }
+  // Lecture seule (droit « voir ») : la page se lit, ses commandes sont désactivées.
+  .astra-reglages-lecture { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .astra-reglages-lecture-note { margin: 0 0 12px; padding: 10px 14px; border-radius: var(--a-radius); background: var(--astra-wash); color: var(--bpm-text); font-size: 13px; }
+  // Calculs de base, bas de page : dictionnaire des champs et contrôle des écrans.
+  .astra-controle { display: grid; gap: 12px; min-width: 0; margin-top: 12px; }
+  astra-controle-ecrans { display: grid; gap: 12px; min-width: 0; }
+  .astra-controle-lead { margin: 0; max-width: 860px; color: var(--bpm-muted); font-size: 13px; line-height: 1.5; }
+  .astra-controle-table {
+    td:first-child { white-space: normal; color: var(--bpm-text); min-width: 220px; }
+    td:nth-child(2) { min-width: 0; }
+    td small { overflow-wrap: anywhere; }
+    tr[data-state='warning'] td:first-child { box-shadow: inset 3px 0 0 var(--status-warning); }
+    code { font-size: 12px; overflow-wrap: anywhere; }
+  }
+  // Calculs › Champs saisis : nom et description réglables, valeurs possibles, pages et blocs de saisie.
+  .astra-controle-table.astra-saisies-table {
+    td { vertical-align: top; }
+    td:first-child { min-width: 150px; width: 150px; }
+    td:nth-child(2) { min-width: 210px; }
+    td:nth-child(4) { min-width: 200px; }
+    small { display: block; }
+    .astra-champ-nom input { box-sizing: border-box; width: 100%; min-width: 0; }
+    td:nth-child(4) small { overflow-wrap: anywhere; }
+    .astra-saisie-description { display: grid; gap: 6px; }
+    .astra-saisie-description textarea { box-sizing: border-box; width: 100%; min-height: 64px; padding: 6px 8px; font-size: 13px; line-height: 1.4; resize: vertical; }
+    .astra-saisie-description button { justify-self: start; }
+    .astra-saisie-pages { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .astra-saisie-lien a { color: var(--astra-link); text-decoration: underline; }
+  }
+  // RJSF TM › Sources du contenu : une pastille par source, la chaîne source → réglage → texte → page.
+  .astra-rjsf-source-pastille { display: inline-block; margin: 0 4px 4px 0; padding: 1px 8px; border: 1px solid var(--bpm-line); border-radius: 999px; background: var(--bpm-surface); color: var(--bpm-text); font-size: 12px; font-weight: 600; white-space: nowrap;
+    &[data-source='calcule'], &[data-source='terme'] { color: var(--astra-link); }
+    &[data-source='ecran'] { color: var(--status-warning); }
+  }
+  button.astra-rjsf-source-pastille { cursor: pointer; &[aria-pressed='true'] { border-color: var(--astra-link); background: var(--astra-wash); } }
+  .astra-rjsf-sources-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 8px 0 16px; padding: 0; list-style: none;
+    li { display: grid; gap: 4px; align-content: start; padding: 10px 12px; border: 1px solid var(--bpm-line); border-radius: var(--a-radius); background: var(--bpm-surface); }
+    li.is-active { border-color: var(--astra-link); }
+    small { color: var(--bpm-muted); font-size: 12px; line-height: 1.4; }
+    a { color: var(--astra-link); font-size: 12px; text-decoration: underline; }
+  }
+  .astra-rjsf-sources-table {
+    td { vertical-align: top; }
+    td:first-child small { display: block; max-width: 340px; white-space: normal; }
+    .astra-rjsf-sources-valeurs { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .astra-rjsf-sources-valeurs small { display: block; }
+  }
+  // Plus précis que les tableaux des écrans (en-têtes coupés) : ici les en-têtes sont courts et restent entiers.
+  .astra-reglages-page .astra-controle-table:has(> thead) th { hyphens: none; white-space: nowrap; }
+  // Dictionnaire des champs : la source de chaque chiffre, en pastille (le registre en couleur de lien).
+  .astra-champ-nature { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--astra-wash); color: var(--bpm-text); font-size: 12px; font-weight: 600;
+    &[data-nature='registre'] { color: var(--astra-link); }
+    &[data-nature='inconnue'] { color: var(--status-warning); }
+  }
+  .astra-controle-details {
+    summary { cursor: pointer; color: var(--astra-link); font-weight: 600; white-space: nowrap; }
+    ul { display: grid; gap: 6px; margin: 6px 0 0; padding-left: 16px; }
+  }
+  @media (max-width: 760px) {
+    .astra-kpi-group:first-child { padding-right: 0; padding-bottom: 12px; border-right: 0; border-bottom: 1px solid var(--bpm-line); }
+  }
+
+  // Réglages › Vue d'ensemble : une page du site par ligne, le nombre de réglages par famille ; dépliée, la liste des réglages.
+  // « Utilisé sur » : sous chaque réglage, les pages du site où il agit (carte des réglages).
+  // Dans une ligne en grille (formats), la liste prend toute la largeur.
+  astra-utilise-sur { display: block; grid-column: 1 / -1; }
+  .astra-utilise-sur {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 4px;
+    margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--bpm-muted);
+    a { color: var(--astra-link); }
+  }
+  .astra-utilise-sur-page:not(:nth-last-child(1 of .astra-utilise-sur-page))::after { content: ','; color: var(--bpm-muted); }
+  .astra-utilise-sur-titre { font-weight: 600; color: var(--bpm-text); margin-right: 2px; }
+  .astra-utilise-sur-plus { padding: 0; border: 0; background: none; color: var(--astra-link); font: inherit; text-decoration: underline; cursor: pointer; }
+  // Le réglage visé par l'adresse (?cle=) : mis en évidence le temps de le repérer.
+  [data-reglage].is-cible { outline: 2px solid var(--astra-link); outline-offset: 3px; border-radius: 6px; scroll-margin: 120px; }
+
+  // Calculs : une ligne par calcul ; sa fiche s'ouvre sous la ligne.
+  .astra-calculs-table {
+    table-layout: fixed;
+    width: 100%;
+    margin-bottom: 16px;
+    th, td { text-align: left; }
+    th[scope='row'] { color: var(--bpm-text); font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+    th[scope='row'] small { display: block; font-weight: 400; color: var(--bpm-muted); font-size: 11px; overflow-wrap: anywhere; }
+    thead th:nth-child(2) { width: 120px; }
+    thead th:nth-child(3) { width: 130px; }
+    thead th:nth-child(4), thead th:nth-child(5) { width: 84px; }
+    thead th:nth-child(6) { width: 110px; }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td.is-unknown { color: var(--bpm-muted); }
+    tr.is-open > * { background: var(--astra-wash); }
+    tr.astra-calculs-fiche > td { padding: 8px 4px 16px; background: var(--bpm-surface); }
+    [data-state='warning'] { color: var(--status-warning); }
+  }
+
+  // RJSF TM : explications, étapes, natures de zones, chemin d'une phrase, sous-pages.
+  .astra-rjsf-explication {
+    margin: 0 0 20px; padding: 16px 18px; border: 1px solid var(--bpm-line); border-radius: 12px; background: var(--bpm-surface);
+    h2 { margin-top: 0; }
+    p { margin: 6px 0; line-height: 1.5; }
+  }
+  .astra-rjsf-etapes { display: grid; gap: 8px; margin: 10px 0 0; padding-left: 0; list-style: none; line-height: 1.5;
+    li { padding: 8px 12px; border-left: 3px solid var(--astra-iris); background: var(--astra-wash); border-radius: 0 8px 8px 0; }
+  }
+  .astra-rjsf-natures { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; list-style: none;
+    li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--bpm-line); border-radius: 10px; font-weight: 600; }
+    li p, li small { font-weight: 400; margin: 0; font-size: 13px; line-height: 1.45; }
+  }
+  .astra-rjsf-pages, .astra-rjsf-phrases { display: grid; gap: 4px; margin: 6px 0 10px; padding-left: 18px; }
+  .astra-rjsf-chemin { display: grid; gap: 6px; margin: 12px 0;
+    > div { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: baseline; }
+    dt { font-weight: 650; }
+    dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; overflow-wrap: anywhere; }
+  }
+  .astra-rjsf-sous-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin: 8px 0 0; padding: 0; list-style: none;
+    li { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--bpm-line); border-radius: 10px; }
+    a { font-weight: 650; color: var(--astra-link); }
+  }
+  .astra-rjsf-explication a, .astra-rjsf-etapes a, .astra-rjsf-vers-contenus a, .astra-rjsf-suivre a { color: var(--astra-link); text-decoration: underline; }
+  .astra-rjsf-moteur { max-width: 760px; margin-bottom: 20px; }
+  .astra-rjsf-seuil { margin-left: 6px; font-size: 12px; color: var(--astra-link); }
+
+  .astra-ensemble-section { display: grid; gap: 8px; }
+  .astra-ensemble-table {
+    // Largeurs fixes : la table tient dans la colonne, quelle que soit la longueur des adresses.
+    table-layout: fixed;
+    width: 100%;
+    th[scope='row'] { color: var(--bpm-text); font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+    th.num { width: 62px; padding-inline: 4px; white-space: nowrap; hyphens: none; font-size: 10.5px; letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; }
+    td.num { padding-inline: 4px; }
+    th[scope='row'] small { display: block; font-weight: 400; color: var(--bpm-muted); font-size: 12px; overflow-wrap: anywhere; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.is-open > * { background: var(--astra-wash); }
+  }
+  .astra-ensemble-toggle { padding: 0; border: 0; background: none; color: var(--astra-link); font: 650 13px/1.3 var(--font-sans); text-align: left; cursor: pointer; }
+  .astra-ensemble-detail > td { background: var(--bpm-surface); }
+  /* Page visée depuis le bouton « Réglages de cette page » : bandeau et ligne marquée. */
+  .astra-ensemble-cible { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--bpm-line); border-left: 3px solid var(--astra-link); border-radius: 8px; background: var(--bpm-surface); font-size: 13px; }
+  .astra-ensemble-table tr.is-cible > th { box-shadow: inset 3px 0 0 var(--astra-link); }
+  .astra-ensemble-table tr[data-page] { scroll-margin-top: 170px; }
+  .astra-ensemble-familles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 32px; }
+  .astra-ensemble-famille {
+    min-width: 0;
+    h4 { margin: 0 0 4px; font: 650 13px/1.3 var(--font-sans); color: var(--bpm-text); }
+    ul { display: grid; gap: 2px; margin: 0 0 6px; padding: 0; list-style: none; font-size: 12.5px; }
+    li { display: grid; gap: 0; min-width: 0; overflow-wrap: anywhere; }
+    code { display: block; min-width: 0; color: var(--bpm-muted); font-size: 11px; white-space: normal; overflow-wrap: anywhere; word-break: break-all; }
+  }
+
+  /* Textes des pages : recherche et rangement côte à côte ; chaque page du site avec sa section et son lien. */
+  .astra-contenus-outils { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; margin-bottom: 10px; }
+  .astra-contenus-outils .astra-vocabulaire-recherche { margin: 0; }
+  .astra-contenus-rangement {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding-bottom: 8px; font-size: 13px;
+    > span { color: var(--bpm-muted); font-size: 12px; }
+    label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+  }
+  .astra-contenus-section { margin-left: 8px; color: var(--bpm-muted); font-weight: 500; font-size: 11.5px; letter-spacing: 0; text-transform: none; }
+  .astra-contenus-ouvrir { margin: 4px 0 8px; font-size: 12.5px; a { color: var(--astra-link); text-decoration: underline; text-underline-offset: 2px; } code { margin-left: 8px; color: var(--bpm-muted); font-size: 11px; } }
+  /* Historique : la page du réglage, en lien qui l'ouvre. */
+  .astra-historique-lien { color: var(--astra-link); text-decoration: underline; text-underline-offset: 2px; }
+  /* Droits : les pages qu'ouvre chaque famille. */
+  .astra-droits-familles { margin-top: 18px; }
+  .astra-droits-familles-liste {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px 18px; margin: 0;
+    dt { font-weight: 650; font-size: 13px; }
+    dd { margin: 0; font-size: 12.5px; a { color: var(--astra-link); text-decoration: underline; text-underline-offset: 2px; } }
+  }
+
+  /* Calculs : une seule notion, découpée en parties numérotées (en tête de chaque page de l'onglet). */
+  .astra-calculs-decoupage {
+    margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--bpm-line); border-radius: 10px; background: var(--bpm-surface);
+    ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 14px; margin: 0; padding: 0; list-style: none; }
+    li { display: grid; gap: 2px; padding: 6px 8px; border-radius: 8px; }
+    li.is-current { background: var(--astra-wash); box-shadow: inset 3px 0 0 var(--astra-link); }
+    a { display: inline-flex; align-items: center; gap: 6px; color: var(--bpm-text); font-weight: 650; font-size: 13px; text-decoration: none; }
+    li:not(.is-current) a:hover { text-decoration: underline; }
+    small { color: var(--bpm-muted); font-size: 11.5px; line-height: 1.35; }
+  }
+  .astra-calculs-decoupage-titre { margin: 0 0 6px; color: var(--bpm-muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .astra-calculs-decoupage-num { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--bpm-line); font-size: 11px; }
+  li.is-current .astra-calculs-decoupage-num { background: var(--astra-link); color: var(--bpm-surface); }
+}
+

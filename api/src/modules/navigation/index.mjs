@@ -72,7 +72,7 @@ export function validateNavigation(value) {
   }
 }
 export default {
-  id: 'navigation', label: 'Navigation system', level: 2, role: 'metier', dependsOn: [],
+  id: 'navigation', label: 'Navigation system', level: 2, role: 'transverse', dependsOn: [],
   parameters: [{ key: 'navigation.presentation', label: 'Présentation de la navigation', group: 'Navigation system', type: 'object',
     description: 'Libellés et styles par zone de navigation et niveau, hérités du site, du module puis de la page.',
     default: { version: 1, scopes: {} }, validate: validateNavigation }],

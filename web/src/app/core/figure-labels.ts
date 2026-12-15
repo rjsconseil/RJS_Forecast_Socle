@@ -61,6 +61,14 @@ export class FigureLabels {
     return this.load();
   }
 
+  /** Hydrate directement depuis GET /api/reglages/bootstrap sans second appel réseau. */
+  apply(l: Record<string, string> | null | undefined): void {
+    const merged = { ...LIBELLES_CHIFFRES, ...(l ?? {}) };
+    this.labels.set(merged);
+    appliquerNoms(merged);
+    this.loading = Promise.resolve();
+  }
+
   /** Lit les noms réglés (au démarrage du site, avant le premier affichage). */
   load(): Promise<void> {
     if (!this.loading) {

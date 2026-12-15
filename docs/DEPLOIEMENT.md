@@ -31,6 +31,8 @@ contrôle d'origine de l'API fonctionnent sans réglage CORS.
 | `SOCLE_ALLOWED_HOSTS` | `forecast.exemple.fr` | Noms d'hôte acceptés (contre le « DNS rebinding »). |
 | `SOCLE_ALLOWED_ORIGINS` | (vide) | Autres origines autorisées à écrire, s'il en faut ; la même origine passe toujours. |
 | `SOCLE_TRUST_PROXY` | `1` si le proxy n'est pas sur la même machine | L'adresse du client est lue dans `X-Forwarded-For` (limitation des essais de connexion). |
+| `SOCLE_TRUSTED_HOPS` | `1` (ou `2` derrière proxy frontal + `site-server.mjs`) | Nombre de sauts de proxy de confiance à retirer en fin de `X-Forwarded-For` (les adresses loopback terminales sont aussi ignorées). |
+| `SOCLE_LOG_JSON` | `1` en production | Active la journalisation structurée JSON (`ts`, `level`, `event`, `requestId`, …) sur stdout/stderr. |
 | `SOCLE_HOST` | `127.0.0.1` ou l'adresse privée | Jamais exposé directement : le proxy est devant. |
 | `SOCLE_USE_MANIFEST` | `1` (automatique en `NODE_ENV=production` ou si `web/src/app` est absent) | Sert les applications autonomes et les routes d'introspection depuis `api/generated/socle-manifest.json` généré par `npm run build` / `npm run socle:manifest`. |
 | `SOCLE_MAX_SSE` / `SOCLE_MAX_SSE_PER_USER` | `1000` / `10` (par défaut) | Plafonds de flux temps réel SSE (`/api/changes`) par serveur et par utilisateur. Sur PostgreSQL, les changements sont relayés entre serveurs via `LISTEN`/`NOTIFY`. |
@@ -52,13 +54,13 @@ Le site : `SOCLE_SITE_HOST` (adresse d'écoute, `127.0.0.1` par défaut), `SOCLE
 
 ## 4. Exploitation
 
-- **Santé** : `GET /api/health` rend `200 {"status":"ok"}` si la base répond, `503` sinon. À donner à la sonde du proxy.
+- **Santé & diagnostics** : `GET /api/health` rend `200 {"status":"ok",…}` si la base répond, `503` sinon (à donner à la sonde du proxy). `GET /api/admin/runtime` (réservé administrateur) expose les compteurs HTTP, la taille du cache LRU, les flux SSE actifs et l'état du pool PostgreSQL (`poolStats`).
 - **Arrêt** : `SIGTERM` termine les requêtes en cours (10 s au plus), ferme les flux de changements, puis la base.
-- **Journaux** : sortie standard et erreur, à collecter par le superviseur.
+- **Journaux** : sortie standard et erreur, avec identifiant `x-request-id` par requête (format JSON structuré si `SOCLE_LOG_JSON=1`).
 - **Sécurité des pages** : le site envoie une CSP (scripts, styles, appels et cadres du site seul), `X-Frame-Options`,
   `Referrer-Policy`, `Permissions-Policy`. L'API envoie ses propres en-têtes (voir `api/src/http.mjs`).
   Aucun script en ligne n'est accepté : le seul, celui de l'aperçu de la navigation, est autorisé par son empreinte
-  SHA-256 (`web/src/app/navigation/navigation-preview-csp.json`, lu par `scripts/site-server.mjs`). Si le proxy
+  SHA-256 (`shared/navigation-preview-csp.json`, partagé entre `scripts/site-server.mjs` et Angular). Si le proxy
   d'hébergement pose sa propre CSP, il doit reprendre celle de `site-server.mjs` telle quelle (empreinte comprise),
   sans rajouter `'unsafe-inline'`. Les balises `<style>` n'y passent qu'avec le **nonce de la page** : `site-server.mjs`
   en tire un neuf à chaque envoi de `index.html` (jamais mis en cache), l'écrit dans la CSP (`style-src-elem`) et sur

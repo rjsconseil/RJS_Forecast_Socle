@@ -1,4 +1,4 @@
-import { computed, Directive, HostListener, inject, type OnInit, signal } from '@angular/core';
+import { computed, Directive, effect, HostListener, inject, type OnInit, signal } from '@angular/core';
 import type { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -15,7 +15,7 @@ import {
 import { BpmApi } from '../data/bpm-api.service';
 import type { BpmTaskCard, BpmTasksOverview } from '../data/bpm-projects.models';
 import { BPM_CORE_LINKS } from '../ui/bpm-page-path';
-import { type BpmPageFocus, bpmQueryState } from '../ui';
+import { type BpmPageFocus, BpmRefresh, bpmQueryState } from '../ui';
 
 /**
  * Contrôleur headless du tableau des tâches BPM (DEC-04) : partagé par l'interface standard (BPM-Astra)
@@ -283,20 +283,36 @@ export abstract class BpmTasksController implements OnInit {
     );
   }
 
+  private readonly bpmRefresh = inject(BpmRefresh);
+  private loadSequence = 0;
+
+  constructor() {
+    // Rechargement temps réel (SSE / BpmRefresh) sans double lecture au montage (REV-05).
+    effect(() => {
+      const v = this.bpmRefresh.version();
+      if (v > 0) void this.load();
+    });
+  }
+
   ngOnInit() {
     this.load();
   }
 
   async load() {
+    const sequence = ++this.loadSequence;
     try {
-      this.data.set(await this.bpm.tasksOverview());
+      const next = await this.bpm.tasksOverview();
+      if (sequence !== this.loadSequence) return;
+      this.data.set(next);
       this.loadError.set(null);
     } catch (err) {
-      const message = toApiError(err).message;
-      this.loadError.set(message);
-      this.notice.set({ text: message, error: true });
+      if (sequence === this.loadSequence) {
+        const message = toApiError(err).message;
+        this.loadError.set(message);
+        this.notice.set({ text: message, error: true });
+      }
     } finally {
-      this.loading.set(false);
+      if (sequence === this.loadSequence) this.loading.set(false);
     }
   }
 

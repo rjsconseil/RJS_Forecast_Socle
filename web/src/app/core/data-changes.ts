@@ -1,5 +1,5 @@
 import { HttpContextToken, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
-import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { tap } from 'rxjs';
 import { RecetteContext } from './api.service';
 
@@ -34,6 +34,8 @@ export class DataChanges {
   readonly version = signal(0);
   /** Version avancée uniquement par les changements venus d'ailleurs (autre onglet, autre appareil, reconnexion). */
   readonly remoteVersion = signal(0);
+  /** Version des seules écritures locales de cet onglet (évite les doubles GET sur les composants liés à BpmRefresh). */
+  readonly localVersion = computed(() => this.version() - this.remoteVersion());
   /** Dernière origine d'un changement (adresse écrite ou module annoncé), utile au diagnostic. */
   readonly lastWrite = signal<string | null>(null);
   /** Le flux du serveur est ouvert (les écritures faites ailleurs arrivent sans attendre). */

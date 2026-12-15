@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, type Type, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, type Type, viewChild, ViewEncapsulation } from '@angular/core';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -43,6 +43,8 @@ const loadedPages = new Map<PageReglagesSlug, Type<unknown>>();
 @Component({
   selector: 'astra-reglages',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.None,
+  styleUrls: ['./reglages-site.scss', './reglages-site-vues.scss'],
   imports: [TextePipe, RouterLink, NgComponentOutlet, NgTemplateOutlet],
   providers: [ReglagesCadre],
   host: { 'data-interface-frame': '', 'data-part': 'reglages', 'data-titled': 'true' },

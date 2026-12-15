@@ -9,21 +9,27 @@
 // Arrêt propre (SIGTERM, SIGINT) : plus de nouvelle requête, celles en cours se terminent, puis la base est fermée.
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
-import { createSocle } from './socle/index.mjs';
-import { SOCLE_MODULES } from './modules/index.mjs';
-import { createHttpHandler } from './http.mjs';
 import { loadSiteConfig, SITE_CONFIG } from './config.mjs';
 
-// Configuration du site (api/data/site.env), lue avant tout le reste ; l'environnement l'emporte.
+// Configuration du site (api/data/site.env), lue AVANT tout import métier/socle (REV-04) : les variables
+// SOCLE_MANIFEST_PATH, SOCLE_USE_MANIFEST, SOCLE_BODY_LIMIT, SOCLE_PARTITION_CACHE sont disponibles dès l'init.
 const siteConfig = loadSiteConfig();
 
 // Garde-fou : la réinitialisation de recette efface toutes les données. Elle est refusée quand la base vient de la
-// configuration du site (api/data/site.env) : un test lancé dans le dossier du site réel ne doit jamais l'effacer.
-// Un lanceur de tests pose lui-même son moteur et sa base temporaire (SOCLE_DATA_ENGINE=sqlite + J1_DATA_FILE).
-if (process.env.J1_ENABLE_RECETTE_RESET === '1' && (siteConfig.SOCLE_DATA_ENGINE || siteConfig.SOCLE_PG_URL) && process.env.SOCLE_DATA_ENGINE === siteConfig.SOCLE_DATA_ENGINE) {
+// configuration du site (api/data/site.env) ou pointe vers son URL PostgreSQL : un test lancé dans le dossier du site
+// réel ne doit jamais l'effacer.
+const usesSitePg = Boolean(siteConfig.SOCLE_PG_URL) && (process.env.SOCLE_PG_URL === siteConfig.SOCLE_PG_URL || process.env.SOCLE_DATA_ENGINE === 'sgbd');
+const usesSiteEngine = Boolean(siteConfig.SOCLE_DATA_ENGINE) && process.env.SOCLE_DATA_ENGINE === siteConfig.SOCLE_DATA_ENGINE;
+if (process.env.J1_ENABLE_RECETTE_RESET === '1' && (usesSitePg || usesSiteEngine)) {
   console.error(`\n✖ Réinitialisation de recette refusée : la base vient de ${SITE_CONFIG} (base du site réel).\n  Lancez les tests et les jeux d'essai avec SOCLE_DATA_ENGINE=sqlite et un J1_DATA_FILE temporaire.\n`);
   process.exit(1);
 }
+
+const [{ createSocle }, { SOCLE_MODULES }, { createHttpHandler }] = await Promise.all([
+  import('./socle/index.mjs'),
+  import('./modules/index.mjs'),
+  import('./http.mjs'),
+]);
 
 const PORT = Number(process.env.J1_API_PORT ?? 3410);
 const DATA_FILE = resolve(process.env.J1_DATA_FILE ?? new URL('../data/store.sqlite', import.meta.url).pathname);

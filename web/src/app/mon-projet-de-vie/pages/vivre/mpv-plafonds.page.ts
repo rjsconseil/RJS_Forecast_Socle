@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { CentsPipe } from '../../../core/format';
 import { MetricTilesComponent } from '../../../shared/metric-tiles.component';
@@ -12,6 +12,7 @@ import { vueMouvements } from './mpv-volets';
  */
 @Component({
   selector: 'mpv-plafonds',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [BpmPageContext],
   imports: [TextePipe, BpmPageFrame, BpmState, BpmRouterLink, MetricTilesComponent, BpmCapDialog, CentsPipe],
   styleUrl: './mpv-plafonds.page.scss',

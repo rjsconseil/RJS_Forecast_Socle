@@ -26,6 +26,7 @@
     "GET /api/admin/reglages/saisies",
     "GET /api/admin/reglages/sources",
     "GET /api/reglages/apparence",
+    "GET /api/reglages/bootstrap",
     "GET /api/reglages/calculs",
     "GET /api/reglages/formats",
     "GET /api/reglages/listes",
@@ -209,6 +210,7 @@
     "PUT /api/aa/:app/:collection/:id"
   ],
   "couche HTTP": [
+    "GET /api/admin/runtime",
     "GET /api/auth/status",
     "GET /api/changes",
     "GET /api/health",

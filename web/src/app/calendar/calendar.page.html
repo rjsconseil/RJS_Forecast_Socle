@@ -244,7 +244,7 @@
                           <button
                             type="button"
                             class="task-title-link"
-                            [disabled]="!event.link"
+                            [disabled]="!(event.target || event.link)"
                             (click)="open(event)"
                           >
                             {{ event.title }}

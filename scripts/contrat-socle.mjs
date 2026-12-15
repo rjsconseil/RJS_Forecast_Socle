@@ -33,8 +33,11 @@ export function siteInterface() {
   const flags = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.WriteArrowStyleSignature;
   const text = (type, node) => checker.typeToString(type, node, flags).replace(/import\("[^"]*"\)\./g, '');
   const members = (type, node) => checker.getPropertiesOfType(type)
-    .filter((p) => !(ts.getDeclarationModifierFlagsFromSymbol(p) & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected)) && !p.name.startsWith('#') && !p.name.startsWith('ɵ'))
-    .map((p) => `${p.name}${p.flags & ts.SymbolFlags.Optional ? '?' : ''}: ${text(checker.getTypeOfSymbolAtLocation(p, node), node)}`)
+    .filter((p) => !(ts.getDeclarationModifierFlagsFromSymbol(p) & ts.ModifierFlags.Private) && !p.name.startsWith('#') && !p.name.startsWith('ɵ'))
+    .map((p) => {
+      const isProtected = Boolean(ts.getDeclarationModifierFlagsFromSymbol(p) & ts.ModifierFlags.Protected);
+      return `${isProtected ? 'protected ' : ''}${p.name}${p.flags & ts.SymbolFlags.Optional ? '?' : ''}: ${text(checker.getTypeOfSymbolAtLocation(p, node), node)}`;
+    })
     .sort();
   const out = {};
   for (const [rel, label] of Object.entries(ENTRIES)) {

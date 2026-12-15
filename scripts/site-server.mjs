@@ -4,7 +4,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import preview from '../web/src/app/navigation/navigation-preview-csp.json' with { type: 'json' };
+import preview from '../shared/navigation-preview-csp.json' with { type: 'json' };
 
 const dist = resolve(dirname(fileURLToPath(import.meta.url)), '../web/dist/web/browser');
 const apiPort = Number(process.env.J1_API_PORT ?? 3410);
@@ -44,7 +44,7 @@ const NONCE_MARK = 'RJS_CSP_NONCE';
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon',
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8',
 };
 
@@ -59,9 +59,14 @@ const server = createServer(async (req, res) => {
       upstream.pipe(res);
     });
     proxy.on('error', () => {
-      if (!res.headersSent) res.writeHead(502, { 'content-type': types['.json'] });
-      res.end(JSON.stringify({ error: { code: 'API_UNAVAILABLE', message: 'Le service local ne répond pas. Réessayez dans un instant.' } }));
+      if (!res.headersSent) {
+        res.writeHead(502, { 'content-type': types['.json'] });
+        res.end(JSON.stringify({ error: { code: 'API_UNAVAILABLE', message: 'Le service local ne répond pas. Réessayez dans un instant.' } }));
+      } else {
+        res.end();
+      }
     });
+    res.on('close', () => { if (!res.writableEnded) proxy.destroy(); });
     req.on('aborted', () => proxy.destroy());
     req.pipe(proxy);
     return;

@@ -4,7 +4,7 @@ import { projectBudgetTiles } from './project-budget-tiles';
 import { chargeState, defaultDate, timeTone } from './project-labels';
 import { PageObjectLabels, PageTabsNote } from '../../plan/plan-context';
 import { projectLink } from '../bpm.screens';
-import { BpmPageContext } from '../ui/page-context';
+import { BpmPageContext, BpmRefresh } from '../ui/page-context';
 import { bpmQueryState } from '../ui/query-state';
 import { ProjectTaskWindow } from './project-task-window';
 import type { BpmFormDraft } from '../ui/form-draft';
@@ -497,7 +497,14 @@ export abstract class BpmProjectController {
     ),
   );
 
+  private readonly bpmRefresh = inject(BpmRefresh);
+
   constructor() {
+    // Rechargement temps réel (SSE / BpmRefresh) : aligné avec les autres écrans BPM (REV-05).
+    effect(() => {
+      const v = this.bpmRefresh.version();
+      if (v > 0 && this.projectId) void this.load();
+    });
     // L'avancement des tâches, au bout droit de la barre d'onglets du cadre (fiche et tâches du projet).
     effect(() => {
       const d = this.data();

@@ -12,11 +12,12 @@ import { journalEntry } from '../journal.mjs';
 import { DomainError } from '../../errors.mjs';
 import { JOURNAL_WINDOW, q, relocationsOf, SECTIONS, SYSTEM_PARTITION, sectionPrefixOfTable, tableOf } from './tables.mjs';
 import {
-  bumpSchemaVersion, decodePayload, ensurePayloadColumns, loadCatalogSchemas, lockPayload, lockPayloadSnapshot,
-  lookupExpression, migratePayloadColumns, needsColumns, NULL_FIELDS, PAYLOAD_CATALOG_DDL, payloadProjection,
-  payloadSchemas, payloadWrite, readSchemaVersion, requiredFields, syncPayloadCatalog, unlockPayloadSnapshot,
+  bumpSchemaVersion, decodePayload, ensurePayloadColumns, hasLegacyDataColumn, isCatalogSynced, loadCatalogSchemas,
+  lockPayload, lockPayloadSnapshot, lookupExpression, migratePayloadColumns, needsColumns, NULL_FIELDS,
+  PAYLOAD_CATALOG_DDL, payloadProjection, payloadSchemas, payloadWrite, readSchemaVersion, requiredFields,
+  syncPayloadCatalog, unlockPayloadSnapshot,
 } from './pg-payload.mjs';
-import { declaredColumnsOf, declaredIndexesOf, isSystemCatalogCollection } from './pg-schema.mjs';
+import { declaredColumnsOf, declaredIndexesOf, isSystemOnlyCollection } from './pg-schema.mjs';
 
 const PARTITION_SCALARS = new Set(['revision', 'updatedAt']);
 const conflict = (message, details) => new DomainError('PERSISTENCE_CONFLICT', message, details);
@@ -47,6 +48,21 @@ export class SgbdEngine {
   #notifyChannel = 'rjs_changes';
   #schemaVersion = 0;
   #schemas = new Map();
+  #reconciled = new Set();
+  #poolErrors = 0;
+  #listenConnected = false;
+  #listenAttempt = 0;
+
+  poolStats() {
+    return {
+      total: this.pool?.totalCount ?? 0,
+      idle: this.pool?.idleCount ?? 0,
+      waiting: this.pool?.waitingCount ?? 0,
+      errors: this.#poolErrors,
+      listenConnected: this.#listenConnected,
+      schemaVersion: this.#schemaVersion,
+    };
+  }
 
   constructor({ url = process.env.SOCLE_PG_URL } = {}) {
     this.url = url;
@@ -84,7 +100,19 @@ export class SgbdEngine {
     }
     this.#pg = pg;
     this.#closing = false;
-    this.pool = new pg.Pool({ connectionString: this.url, max: Number(process.env.SOCLE_PG_POOL) || 10 });
+    this.#reconciled.clear();
+    this.pool = new pg.Pool({
+      connectionString: this.url,
+      max: Number(process.env.SOCLE_PG_POOL) || 10,
+      connectionTimeoutMillis: Number(process.env.SOCLE_PG_CONNECT_TIMEOUT_MS) || 10000,
+      idleTimeoutMillis: Number(process.env.SOCLE_PG_IDLE_TIMEOUT_MS) || 30000,
+      statement_timeout: Number(process.env.SOCLE_PG_STATEMENT_TIMEOUT_MS) || 30000,
+    });
+    // Empêche tout crash non géré du processus Node lorsqu'une connexion inactive du pool est coupée par PG/réseau.
+    this.pool.on('error', (err) => {
+      this.#poolErrors += 1;
+      if (!this.#closing) console.error('[sgbd] Erreur sur connexion inactive du pool PostgreSQL :', err?.message ?? err);
+    });
     try {
       await this.pool.query(BASE_SCHEMA);
       const schema = (await this.pool.query('SELECT current_schema() AS schema')).rows[0]?.schema || 'public';
@@ -103,6 +131,8 @@ export class SgbdEngine {
   async #migratePayloads() {
     const client = await this.pool.connect();
     try {
+      // Chemin rapide zéro-verrou : si aucune table n'a de colonne legacy `data`, inutile de poser un verrou global.
+      if (!(await hasLegacyDataColumn(client))) return;
       await client.query('BEGIN');
       await client.query("SET LOCAL lock_timeout = '10s'");
       await migratePayloadColumns(client, { retire: true });
@@ -118,7 +148,16 @@ export class SgbdEngine {
   async #syncAndCacheSchemas() {
     const client = await this.pool.connect();
     try {
+      // Zéro-downtime au redémarrage / scale-out : lecture seule sans verrou exclusif si le catalogue est déjà synchronisé.
+      if (await isCatalogSynced(client)) {
+        const version = await readSchemaVersion(client);
+        const schemas = await loadCatalogSchemas(client);
+        this.#schemaVersion = version;
+        this.#schemas = schemas;
+        return;
+      }
       await client.query('BEGIN');
+      await client.query("SET LOCAL lock_timeout = '10s'");
       await lockPayload(client, true);
       const version = await syncPayloadCatalog(client);
       const schemas = await loadCatalogSchemas(client);
@@ -133,13 +172,17 @@ export class SgbdEngine {
     }
   }
 
-  /** Retourne les schémas demandés depuis le cache mémoire si la version SQL n'a pas changé, sinon recharge SY_payload_columns. */
+  /** Retourne les schémas demandés depuis le cache mémoire si la version SQL n'a pas changé, sinon recharge SY_payload_columns et SY_tables. */
   async #getSchemas(client, tables) {
     const version = await readSchemaVersion(client);
     const missing = tables.some((t) => !this.#schemas.has(t));
     if (version !== this.#schemaVersion || missing) {
       const fresh = await loadCatalogSchemas(client);
       for (const t of tables) if (!fresh.has(t)) fresh.set(t, { names: new Set(), fields: new Map() });
+      if (version !== this.#schemaVersion) {
+        const { rows } = await client.query('SELECT collection, table_name FROM "SY_tables" ORDER BY ord');
+        this.tables = new Map(rows.map((r) => [r.collection, r.table_name]));
+      }
       this.#schemas = fresh;
       this.#schemaVersion = version;
     }
@@ -183,19 +226,44 @@ export class SgbdEngine {
     await this.#loadTables();
   }
 
-  /** Crée la table d'une collection et provisionne ses colonnes/index déclarés une fois pour toutes (DEC-05). */
+  /** Crée ou réconcilie la table d'une collection et provisionne ses colonnes/index déclarés (DEC-05 / REV-03). */
   async #ensureTable(collection, space) {
-    if (this.tables.has(collection)) return this.tables.get(collection);
-    const table = tableOf(collection);
+    if (this.tables.has(collection) && this.#reconciled.has(collection)) return this.tables.get(collection);
+    const exists = this.tables.has(collection);
+    const table = exists ? this.tables.get(collection) : tableOf(collection);
+    const declaredCols = declaredColumnsOf(collection);
+    const declaredIdxs = declaredIndexesOf(collection);
+    for (const idx of declaredIdxs) if (!declaredCols.has(idx.field)) declaredCols.set(idx.field, idx.type ?? 'text');
+
+    // Chemin rapide zéro-verrou sur table existante déjà conforme en colonnes et index.
+    if (exists) {
+      const cachedSchema = this.#schemas.get(table);
+      const missingCol = declaredCols.size > 0 && needsColumns(cachedSchema, declaredCols);
+      let missingIdx = false;
+      if (!missingCol && declaredIdxs.length) {
+        const expectedNames = declaredIdxs.map((idx) => `${table}_${idx.field}`);
+        const { rows } = await this.pool.query(
+          'SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() AND tablename = $1 AND indexname = ANY($2::text[])',
+          [table, expectedNames],
+        );
+        const present = new Set(rows.map((r) => r.indexname));
+        missingIdx = expectedNames.some((n) => !present.has(n));
+      }
+      if (!missingCol && !missingIdx) {
+        this.#reconciled.add(collection);
+        return table;
+      }
+    }
+
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query("SET LOCAL lock_timeout = '10s'");
       await lockPayload(client, true);
-      await client.query(`CREATE TABLE IF NOT EXISTS ${q(table)} (id TEXT PRIMARY KEY, user_id TEXT, revision BIGINT NOT NULL, ord BIGSERIAL, ${q(NULL_FIELDS)} text[] NOT NULL DEFAULT '{}');
-        CREATE INDEX IF NOT EXISTS ${q(table + '_user')} ON ${q(table)} (user_id, ord);`);
-      const declaredCols = declaredColumnsOf(collection);
-      const declaredIdxs = declaredIndexesOf(collection);
-      for (const idx of declaredIdxs) if (!declaredCols.has(idx.field)) declaredCols.set(idx.field, idx.type ?? 'text');
+      if (!exists) {
+        await client.query(`CREATE TABLE IF NOT EXISTS ${q(table)} (id TEXT PRIMARY KEY, user_id TEXT, revision BIGINT NOT NULL, ord BIGSERIAL, ${q(NULL_FIELDS)} text[] NOT NULL DEFAULT '{}');
+          CREATE INDEX IF NOT EXISTS ${q(table + '_user')} ON ${q(table)} (user_id, ord);`);
+      }
       let changed = false;
       if (declaredCols.size || declaredIdxs.length) {
         const schema = (await payloadSchemas(client, [table])).get(table);
@@ -206,21 +274,24 @@ export class SgbdEngine {
         }
       }
       if (changed) await bumpSchemaVersion(client);
-      await client.query('INSERT INTO "SY_tables" (collection, table_name, section, space) VALUES ($1, $2, $3, $4) ON CONFLICT (collection) DO NOTHING',
-        [collection, table, sectionPrefixOfTable(table), space ?? null]);
+      if (!exists) {
+        await client.query('INSERT INTO "SY_tables" (collection, table_name, section, space) VALUES ($1, $2, $3, $4) ON CONFLICT (collection) DO NOTHING',
+          [collection, table, sectionPrefixOfTable(table), space ?? null]);
+      }
       const version = await readSchemaVersion(client);
       const fresh = await loadCatalogSchemas(client);
       if (!fresh.has(table)) fresh.set(table, { names: new Set(), fields: new Map() });
       await client.query('COMMIT');
       this.#schemas = fresh;
       this.#schemaVersion = version;
+      this.#reconciled.add(collection);
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
       throw err;
     } finally {
       client.release();
     }
-    await this.#loadTables();
+    if (!exists) await this.#loadTables();
     return this.tables.get(collection);
   }
 
@@ -258,8 +329,8 @@ export class SgbdEngine {
     const collections = Object.fromEntries([...this.tables.keys()].map((c) => [c, {}]));
     const where = user === null ? 'user_id IS NULL' : 'user_id = $1';
     const params = user === null ? [] : [user];
-    // Les tables catalogue système (catalogue: true) ne portent jamais de lignes user : exclues des lectures user.
-    const tables = new Map([...this.tables].filter(([c]) => user === null || !isSystemCatalogCollection(c)));
+    // Les tables catalogue (catalogue: true) et purement système (REG_*) ne portent jamais de lignes user.
+    const tables = new Map([...this.tables].filter(([c]) => user === null || !isSystemOnlyCollection(c)));
     const client = await this.pool.connect();
     let rev, objects, journal, scalars, schemas, locked;
     try {
@@ -363,19 +434,27 @@ export class SgbdEngine {
     await lockPayload(client);
     let schemas = await this.#getSchemas(client, tables);
     let schemaBumped = null;
+    let fullSchemas = null;
     if ([...required].some(([table, fields]) => needsColumns(schemas.get(table), fields))) {
       // Ne pas convertir un verrou partagé en verrou exclusif : deux serveurs pourraient se bloquer mutuellement.
       await client.query('ROLLBACK');
       await client.query('BEGIN');
+      await client.query("SET LOCAL lock_timeout = '10s'");
       await lockPayload(client, true);
       schemas = await payloadSchemas(client, tables);
       let changed = false;
       for (const [table, fields] of required) {
         if (await ensurePayloadColumns(client, table, schemas.get(table), fields)) changed = true;
       }
-      if (changed) schemaBumped = await bumpSchemaVersion(client);
+      if (changed) {
+        schemaBumped = await bumpSchemaVersion(client);
+        // Recharge tout SY_payload_columns pour éviter qu'une table modifiée entre-temps par une autre instance
+        // ne reste figée sur une ancienne version dans le cache mémoire local (REV-03).
+        fullSchemas = await loadCatalogSchemas(client);
+        for (const [t, s] of schemas) if (!fullSchemas.has(t)) fullSchemas.set(t, s);
+      }
     }
-    return { schemas, schemaBumped };
+    return { schemas, schemaBumped, fullSchemas };
   }
 
   /** Changements de partitions en une transaction, tout ou rien, révisions attendues vérifiées (voir sqlite.mjs). */
@@ -385,7 +464,7 @@ export class SgbdEngine {
     for (const change of ordered) for (const [collection] of change.upserts ?? []) await this.#ensureTable(collection, catalog?.spaceOf?.(collection));
     const client = await this.pool.connect();
     try {
-      const { schemas, schemaBumped } = await this.#beginWrite(client, ordered);
+      const { schemas, schemaBumped, fullSchemas } = await this.#beginWrite(client, ordered);
       for (const change of ordered) {
         const user = userParam(change.key);
         if (change.expected === null) {
@@ -453,8 +532,8 @@ export class SgbdEngine {
         }
       }
       await client.query('COMMIT');
-      if (schemaBumped !== null) {
-        for (const [table, schema] of schemas) this.#schemas.set(table, schema);
+      if (schemaBumped !== null && fullSchemas) {
+        this.#schemas = fullSchemas;
         this.#schemaVersion = schemaBumped;
       }
     } catch (err) {
@@ -471,18 +550,25 @@ export class SgbdEngine {
   async publishChange(change) {
     if (!this.pool || this.#closing) return;
     try {
-      await this.pool.query('SELECT pg_notify($1, $2)', [this.#notifyChannel, JSON.stringify(change)]);
-    } catch {
-      // L'écriture est déjà validée ; ne jamais faire échouer une commande sur la diffusion temps réel.
+      const payload = JSON.stringify(change);
+      // Limite PostgreSQL pg_notify : 8 000 octets. En cas de dépassement exceptionnel, on réduit à l'enveloppe minimale.
+      const safePayload = Buffer.byteLength(payload, 'utf8') <= 7500
+        ? payload
+        : JSON.stringify({ revision: change.revision ?? null, userId: change.userId ?? null, clientId: null, module: change.module ?? null, serverId: change.serverId ?? null });
+      await this.pool.query('SELECT pg_notify($1, $2)', [this.#notifyChannel, safePayload]);
+    } catch (err) {
+      if (!this.#closing) console.error('[sgbd] Échec pg_notify :', err?.message ?? err);
     }
   }
 
   /** S'abonne aux annonces de changements des autres instances via une connexion dédiée LISTEN. */
   subscribeChanges(onChange) {
     this.#changeHandler = onChange;
-    const ready = this.#connectListener(0);
+    this.#listenAttempt = 0;
+    const ready = this.#connectListener(false);
     const unsubscribe = async () => {
       if (this.#changeHandler === onChange) this.#changeHandler = null;
+      this.#listenConnected = false;
       if (this.#listenerTimer) { clearTimeout(this.#listenerTimer); this.#listenerTimer = null; }
       if (this.#listener) {
         const l = this.#listener;
@@ -494,16 +580,21 @@ export class SgbdEngine {
     return unsubscribe;
   }
 
-  async #connectListener(attempt) {
+  async #connectListener(isReconnect) {
     if (this.#closing || !this.#changeHandler || !this.#pg) return;
-    const client = new this.#pg.Client({ connectionString: this.url });
+    const client = new this.#pg.Client({
+      connectionString: this.url,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10000,
+      connectionTimeoutMillis: Number(process.env.SOCLE_PG_CONNECT_TIMEOUT_MS) || 10000,
+    });
     this.#listener = client;
     client.on('notification', (msg) => {
       if (msg.channel !== this.#notifyChannel || !msg.payload) return;
       try { this.#changeHandler?.(JSON.parse(msg.payload)); } catch {}
     });
-    client.on('error', () => this.#scheduleReconnect(client, attempt));
-    client.on('end', () => this.#scheduleReconnect(client, attempt));
+    client.on('error', () => this.#scheduleReconnect(client));
+    client.on('end', () => this.#scheduleReconnect(client));
     try {
       await client.connect();
       if (this.#closing || this.#listener !== client) {
@@ -511,21 +602,30 @@ export class SgbdEngine {
         return;
       }
       await client.query(`LISTEN ${q(this.#notifyChannel)}`);
+      this.#listenConnected = true;
+      this.#listenAttempt = 0;
+      // Après une coupure temporaire du canal LISTEN, notifie les flux SSE locaux pour rattraper tout changement manqué.
+      if (isReconnect) {
+        this.#changeHandler?.({ revision: null, userId: null, clientId: null, module: 'resync', resync: true });
+      }
     } catch {
-      this.#scheduleReconnect(client, attempt);
+      this.#scheduleReconnect(client);
     }
   }
 
-  #scheduleReconnect(client, attempt) {
+  #scheduleReconnect(client) {
     if (this.#listener !== client) return;
     this.#listener = null;
+    this.#listenConnected = false;
     client.end().catch(() => {});
     if (this.#closing || !this.#changeHandler) return;
+    const attempt = this.#listenAttempt;
+    this.#listenAttempt += 1;
     const delay = Math.min(30000, 500 * (2 ** Math.min(attempt, 6)));
     if (this.#listenerTimer) clearTimeout(this.#listenerTimer);
     this.#listenerTimer = setTimeout(() => {
       this.#listenerTimer = null;
-      this.#connectListener(attempt + 1);
+      this.#connectListener(true);
     }, delay);
     this.#listenerTimer.unref?.();
   }
@@ -533,6 +633,7 @@ export class SgbdEngine {
   async close() {
     this.#closing = true;
     this.#changeHandler = null;
+    this.#listenConnected = false;
     if (this.#listenerTimer) { clearTimeout(this.#listenerTimer); this.#listenerTimer = null; }
     if (this.#listener) {
       const l = this.#listener;

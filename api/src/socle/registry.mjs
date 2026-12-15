@@ -76,6 +76,13 @@ export class Registry {
       if (def.section !== undefined && def.section !== section) {
         throw new Error(`La nature ${kind} se déclare dans la section ${def.section}, mais sa collection ${def.collection} est rangée dans ${section} (sections.json).`);
       }
+      // P1 · Sens unique sur les références déclarées : une nature ne référence jamais un niveau supérieur.
+      for (const [refField, ref] of Object.entries(def.references ?? {})) {
+        const target = pending.get(ref?.kind) ?? this.kinds.get(ref?.kind);
+        if (target && target.level > mod.level && target.level !== 0) {
+          throw new Error(`Référence interdite : ${kind}.${refField} (niveau ${mod.level}) ne peut pas référencer ${ref.kind} (niveau ${target.level}).`);
+        }
+      }
       pending.set(kind, { references: {}, ...def, kind, module: mod.id, level: mod.level, domain: mod.label, section });
       prefixes.add(def.prefix);
       collections.add(def.collection);

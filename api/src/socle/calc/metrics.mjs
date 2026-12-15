@@ -96,13 +96,25 @@ export class MetricEngine {
    * Évalue une métrique pour un user et une période.
    * ctx : { state, userId, period: { key, start, end } | null }
    */
+  #astCache = new Map();
+
+  #parseCached(formula) {
+    let ast = this.#astCache.get(formula);
+    if (!ast) {
+      ast = parseFormula(formula);
+      if (this.#astCache.size >= 512) this.#astCache.clear();
+      this.#astCache.set(formula, ast);
+    }
+    return ast;
+  }
+
   evaluate(ctx, key, { formulaOverride } = {}) {
     const memo = (ctx.memo ??= new Map());
     if (!formulaOverride && memo.has(key)) return memo.get(key);
     const def = this.metrics.get(key);
     if (!def) fail('NOT_FOUND', 'Métrique inconnue.', { key });
     const { formula, parameter } = formulaOverride ? { formula: formulaOverride, parameter: { key: METRIC_PARAM_PREFIX + key, revision: null, origin: 'aperçu non enregistré' } } : this.formulaOf(ctx.state, key);
-    const ast = parseFormula(formula);
+    const ast = this.#parseCached(formula);
     const inputs = new Map();
     const resolve = (name) => {
       if (!inputs.has(name)) inputs.set(name, this.#input(ctx, name));

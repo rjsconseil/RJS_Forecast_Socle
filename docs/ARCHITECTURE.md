@@ -1,8 +1,8 @@
 # RJS Forecast — Architecture de référence
 
 > **Périmètre et date de vérification** : 15 décembre 2026, reflétant l'état exact du dépôt `RJS_Forecast_Socle` après
-> intégration de la série `3e0d3bc` (durcissement P1–P4, extraction `reglages/` et `presentation/styles/`) et exécution
-> des décisions d'architecture **DEC-01 à DEC-07** ([`REGISTRE-DECISIONS-ARCHITECTURE.md`](REGISTRE-DECISIONS-ARCHITECTURE.md)).
+> intégration de la série `3e0d3bc`, exécution des décisions **DEC-01 à DEC-07** et remédiation complète **REV-01 à REV-12**
+> ([`REGISTRE-DECISIONS-ARCHITECTURE.md`](REGISTRE-DECISIONS-ARCHITECTURE.md)).
 
 Références historiques de conception : *Socle, règles et écrans v0.4* et *J1 v0.2*. Les comportements provisoires
 marqués **[P]** dans le code sont administrables ou réversibles.
@@ -22,7 +22,7 @@ Le serveur assemble **11 modules** dans l'ordre déclaré par `api/src/modules/i
 | `core` — Noyau transverse | 1 | noyau | `users` | — | `coreProject` (`prj`→`coreProjects`, `MP`), `task` (`tsk`→`tasks`, `MP`) |
 | `cycle` — Cycle et temps | 2 | `technique` | — | — | — *(périodes, cadences, politique de cycle)* |
 | `calendar` — Calendrier paramétrable | 2 | `transverse` | `users` | *(lit les collections par configuration)* | `calendarPreference` (`calp`→`calendarPreferences`, `MQ`) |
-| `navigation` — Navigation system | 2 | `metier` | — | — | — *(paramètre global `navigation.presentation`)* |
+| `navigation` — Navigation system | 2 | `transverse` | — | — | — *(paramètre global `navigation.presentation`)* |
 | `budget` — Budget Management | 2 | `metier` | `users`, `core`, `cycle` | `user`, `coreProject`, `task` | `budget` (`bud`→`budgets`, `MB`), `costCenter` (`cc`→`costCenters`, `MB`), `chargeCategory` (`cat`→`chargeCategories`, `MB`), `operation` (`op`→`operations`, `MQ`), `recurrence` (`rec`→`recurrences`, `MB`), `projectOverrun` (`ovr`→`projectOverruns`, `MP`), `taskBudgetRequest` (`dmt`→`taskBudgetRequests`, `MP`) |
 | `patrimoine` — Patrimoine Management | 2 | `metier` | `users`, `core`, `cycle` | `user` | `patrimoine` (`pat`→`patrimoines`, `PT`), `capitalization` (`cap`→`capitalizations`, `PT`), `lifeGoal` (`obj`→`lifeGoals`, `PT`) |
 | `applications` — Données des applications autonomes | 2 | `transverse` | `users`, `core` | dérivé de `donnees.json` (`user`, `coreProject`) | **18 natures dynamiques** issues de `sections/projets/application/donnees.json` (9 catalogues `mpRef*` + 9 instances `mpDossier`…`mpJournal`, préfixes `aamp*`, tables `AA_MP_*`) |
@@ -31,9 +31,9 @@ Le serveur assemble **11 modules** dans l'ordre déclaré par `api/src/modules/i
 **Règles de niveaux et rôles (contrôlées par `Registry.register`) :**
 - Un module ne dépend que de modules déjà enregistrés de niveau inférieur ou égal (`d.level <= mod.level || d.level === 0`).
 - Au niveau 2 (P6), trois rôles coexistent :
-  - **`metier`** (`budget`, `patrimoine`, `navigation`) : sert les applications ; ne dépend jamais d'un autre middleware `metier`. Deux middlewares métier communiquent par extensions (`lifeAnchor`, `rootHolders`).
+  - **`metier`** (`budget`, `patrimoine`) : sert les applications ; ne dépend jamais d'un autre middleware `metier`. Deux middlewares métier communiquent par extensions (`lifeAnchor`, `rootHolders`).
   - **`technique`** (`cycle`) : sert les middlewares métier uniquement ; ne dépend que du niveau inférieur et ne peut être appelé directement par le niveau 3.
-  - **`transverse`** (`calendar`, `applications`) : sert les middlewares métier et les applications ; ne dépend que du niveau inférieur.
+  - **`transverse`** (`calendar`, `navigation`, `applications`) : sert les middlewares métier et les applications ; ne dépend que du niveau inférieur.
 
 ---
 
@@ -44,10 +44,13 @@ Pour supprimer tout import direct `web/ → api/` tout en conservant une source 
 - `shared/sections.json` — catalogue unique des 7 sections (`MQ`, `MP`, `MB`, `PT`, `CL`, `REG`, `SY`) et des 9 flux inter-sections, lu par l'API (`api/src/socle/sections.mjs`), la base et Angular (`web/src/app/platform/sections.ts`).
 - `shared/rjsf-texte/moteur.mjs` (+ `moteur.d.mts`) et `shared/rjsf-texte/dictionnaire-du-socle.json` — moteur pur de phrases à trous et dictionnaire standard `TS_*`, partagés entre l'API et Angular.
 - `shared/targets.mjs` (+ `targets.d.mts`) — vocabulaire des cibles sémantiques neutres (`SemanticTarget` : `page`, `line`, `project`, `task`, `center`, `decisions`, `goal`, `core-project`, `core-tasks`) renvoyées de manière additive par l'API (`calendar`, `bpm/meteo`, `bpm/metrics`, détails d'erreur) et résolues par chaque interface via `TargetNavigation` (`web/src/app/platform/target.ts`).
+- `shared/calc/formula.mjs` (+ `formula.d.mts`) — parseur et évaluateur pur de formules métier (borné à 4 096 caractères et profondeur 64), partagé entre `api/src/socle/calc/` (avec cache d'AST dans `metrics.mjs`) et Angular (`web/src/app/core/calculs-du-site.ts`).
+- `shared/navigation-preview-csp.json` — empreinte SHA-256 unique du script d'aperçu navigation, consommée par `scripts/site-server.mjs` et Angular sans aucun couplage disque `site-server → web/src/app`.
 
-### Découplage API ↔ sources Angular au build (`manifest.mjs`, DEC-02)
+### Découplage API ↔ sources Angular au build (`manifest.mjs`, DEC-02 & REV-04)
 - `scripts/socle-manifest.mjs` (`npm run socle:manifest`, chaîné dans `npm run build`) génère `api/generated/socle-manifest.json` (non versionné) contenant les applications autonomes (`donnees.json`), la carte des réglages, les écrans de saisie, les appels des textes et le rapport de contrôle des écrans.
-- `api/src/socle/manifest.mjs` résout automatiquement : manifeste en RAM si `SOCLE_USE_MANIFEST=1`, `NODE_ENV=production` ou si `web/src/app` est absent du disque ; sinon scan direct en développement local ; sinon repli propre sans erreur `ENOENT`.
+- `api/src/socle/manifest.mjs` résout automatiquement : manifeste gelé en profondeur en RAM (zéro `structuredClone` par requête) si `SOCLE_USE_MANIFEST=1`, `NODE_ENV=production` ou si `web/src/app` est absent du disque ; sinon scan direct en développement local ; sinon repli propre sans erreur `ENOENT`.
+- `api/src/server.mjs` charge `site.env` avant d'importer dynamiquement les modules ESM (`socle`, `modules`, `http`) afin que toutes les variables d'environnement soient effectives dès le boot.
 
 ### Noyau d'assemblage, Object Management et réglages (`api/src/socle/`)
 - `index.mjs`, `registry.mjs`, `scope.mjs`, `principles.mjs`, `errors.mjs`, `validation.mjs`, `clock.mjs` — assemblage par niveaux, isolation stricte de `scope.mjs` (objet dédié masquant `store`/`data`/`close` aux modules hors niveau 0), `inScope(registry, moduleId, fn)`.
@@ -112,20 +115,20 @@ Toutes les extensions et la composition sont invoquées via `Registry` dans la p
 
 ---
 
-## 5. Services et routes exposés (196 routes)
+## 5. Services et routes exposés (198 routes)
 
 - `users` (`/api/users/*`, 4 routes) : comptes, authentification, annuaire paginé, types.
-- `administration` (`/api/admin/*`, 28 routes ; `/api/reglages/*`, 14 routes) : paramètres, préférences, droits par famille, journal, points de restauration, calculs, contrôle des écrans, champs saisis, sources, carte des réglages, RJSF Texte Management.
-- `object-management` (`/api/om/*`, 9 routes ; `/api/_recette/*`, 2 routes) : inspection, architecture, export debug, recette.
+- `administration` (`/api/admin/*`, 28 routes ; `/api/reglages/*`, 15 routes) : paramètres, bootstrap groupé `GET /api/reglages/bootstrap`, préférences, droits par famille (contrôlés par famille y compris sur `export`/`import`/`restore`), journal, points de restauration (élagage auto `MAX_AUTO_SNAPSHOTS = 30`), calculs, contrôle des écrans, champs saisis, sources, carte des réglages, RJSF Texte Management.
+- `object-management` (`/api/om/*`, 9 routes ; `/api/_recette/*`, 2 routes) : inspection, architecture, export debug, recette (ciblage `?userId=` autorisé aux administrateurs en mode `required`).
 - `core` (`/api/projects/*`, 4 routes ; `/api/tasks/*`, 8 routes) : projets et tâches du noyau.
 - `cycle` (`/api/cycle`, 1 route) : sonde du cycle ; façade pure `cycle/api.mjs`.
 - `calendar` (`/api/calendar/*`, 6 routes) : 3 calendriers paramétrés (`noyau`, `budgetPatrimoine`, `patrimoine`), préférences/formats utilisateur, cibles sémantiques `target` + `link` (DEC-03).
-- `navigation` (`/api/navigation/*`, 3 routes) : réglages de présentation et catalogue des sections.
+- `navigation` (`/api/navigation/*`, 3 routes) : réglages de présentation (`PUT` réservé admin) et catalogue des sections.
 - `budget` (`/api/budget/*`, 17 routes) : opérations, récurrences, postes, plafonds, enveloppes, parts, dépassements, retours.
 - `patrimoine` (`/api/patrimoine*`, 2 routes) : stock, capitalisations, hypothèses de projection, objectifs datés.
 - `applications` (`/api/aa/*`, 7 routes ; `/api/reglages/applications`, 1 route) : CRUD et instanciation des applications autonomes.
 - `bpm` (`/api/bpm/*`, 81 routes) : lectures, projets de la vie, cycle, clôture atomique (bilan figé dans la même tentative), bilans, météo (avec `target`), cap combiné `BpmApi.saveCap`.
-- Couche HTTP (`api/src/http.mjs`, 9 routes) : `/api/health`, `/api/changes` (SSE), `/api/auth/*`, surcharge `GET /api/users`.
+- Couche HTTP (`api/src/http.mjs`, 10 routes) : `/api/health`, `/api/admin/runtime` (diagnostics pool PG, LRU, SSE et compteurs HTTP réservés admin), `/api/changes` (SSE), `/api/auth/*`, surcharge `GET /api/users`.
 
 ---
 
@@ -133,7 +136,7 @@ Toutes les extensions et la composition sont invoquées via `Registry` dans la p
 
 Six principes sont déclarés dans `api/src/socle/principles.mjs` et vérifiés par `api/test/principles.test.mjs`, `api/test/bpm-boundaries.test.mjs` et l'analyseur AST `api/test/helpers/source-dependencies.mjs` :
 
-- **P1 · Sens unique** : `Registry.register` bloque les dépendances ascendantes ; `scope.mjs` construit un objet dédié masquant `store`/`data`/`close` hors niveau 0 ; `inScope` et `Inspector` isolent les extensions et contrôles.
+- **P1 · Sens unique** : `Registry.register` bloque les dépendances et références (`kinds.references`) ascendantes ; `scope.mjs` construit un objet dédié masquant `store`/`data`/`close` hors niveau 0 ; `inScope` et `Inspector` isolent les extensions et contrôles.
 - **P2 · Écriture unique** : état gelé en profondeur ; `om.for(mod.id)` contrôle la propriété ; `tx.before` + `om.completeReference` + audit profond `isDeepStrictEqual` empêchent toute mutation furtive (`UNTRACKED_WRITE`).
 - **P3 · Façade publique** : entre modules, seuls les imports `../<dep>/api.mjs` sont autorisés (contrôle AST récursif incluant `import()` dynamiques et réexports).
 - **P4 · Lecture déclarée** : contrôlée à l'enregistrement ET à l'exécution dans `om.for(mod.id)` sur `get`, `find`, `list`, `owned`, `by`.
@@ -146,7 +149,7 @@ Six principes sont déclarés dans `api/src/socle/principles.mjs` et vérifiés 
 
 ### 7.1 Couche de gestion (`api/src/socle/data/data-manager.mjs`)
 - **Partitionnement par user** : `partitionOf(obj) = obj.userId || ''`. Partition système `''` pour paramètres globaux, réglages et catalogues `AA_*`.
-- **Contexte & cache LRU** : `store.within(userId, fn)` via `AsyncLocalStorage`, cache LRU borné (`SOCLE_PARTITION_CACHE`, 2 000 par défaut), brouillons lazy CoW (`lazyDraft`), files sérialisées par partition, rejeu jusqu'à `MAX_ATTEMPTS = 12` sur `PERSISTENCE_CONFLICT`.
+- **Contexte & cache LRU** : `store.within(userId, fn)` et `store.withinSystem(fn)` (lecture seule de `SYSTEM_PARTITION` sans jamais activer `fullMode` ni charger les partitions utilisateur) via `AsyncLocalStorage`, cache LRU borné (`SOCLE_PARTITION_CACHE`, 2 000 par défaut), brouillons lazy CoW (`lazyDraft`), files sérialisées par partition, rejeu jusqu'à `MAX_ATTEMPTS = 12` sur `PERSISTENCE_CONFLICT`, historique `vocabulaire.textes*` stocké en diff compact (`#compactHistoryDiff`).
 - **Schéma & journal** : `socle-store/0.6`, journal `SY_journal` départagé par séquence SQL (`JOURNAL_WINDOW = 2000` en mémoire).
 
 ### 7.2 Tables préfixées par section (`shared/sections.json`, `engines/tables.mjs`)
@@ -155,23 +158,23 @@ Six principes sont déclarés dans `api/src/socle/principles.mjs` et vérifiés 
 ### 7.3 Moteur SQLite (`engines/sqlite.mjs`, défaut local)
 `node:sqlite` en `WAL`, `synchronous = FULL`, `busy_timeout = 5000`, stockage JSON validé (`CHECK(json_valid(data))`).
 
-### 7.4 Moteur PostgreSQL (`engines/sgbd.mjs`, `engines/pg-schema.mjs`, `engines/pg-payload.mjs`, DEC-01 & DEC-05)
-- **Schéma déclaratif (`pg-schema.mjs`)** : colonnes métier et index de recherche (`SY_credentials_login`, `SY_credentials_userId`, collections et champs `donnees.json`) provisionnés dès l'ouverture / création de table — **aucun `CREATE INDEX` dans `findBy()`**.
-- **Table de métadonnées durable (`SY_payload_columns`)** : enregistre `(table_name, field_key, column_name, column_type)` en parallèle des `COMMENT ON COLUMN` (compatibilité DBeaver et reprise transparente des bases déjà migrées).
-- **Cache schéma mémoire versionné** : clé `@payloadSchemaVersion` dans `SY_store` — zéro introspection `pg_class`/`pg_attribute` sur les lectures/écritures courantes, invalidation automatique inter-instances si une colonne évolue.
-- **Lectures optimisées** : `readPartition()` dans une transaction `REPEATABLE READ READ ONLY` excluant les tables catalogue système (`catalogue: true`, ex. `AA_MP_ref_*`) du `UNION ALL` des partitions utilisateur.
+### 7.4 Moteur PostgreSQL (`engines/sgbd.mjs`, `engines/pg-schema.mjs`, `engines/pg-payload.mjs`, DEC-01, DEC-05 & REV-03)
+- **Schéma déclaratif complet (`pg-schema.mjs`)** : colonnes métier exactes et index de recherche déclarés pour l'ensemble des **22 collections** noyau/middleware/BPM/système ainsi que les collections `donnees.json`, provisionnés dès l'ouverture / création de table — **aucun `CREATE INDEX` dans `findBy()`**.
+- **Démarrage chaud zéro-verrou & résilience pool (`sgbd.mjs`)** : gestionnaire `pool.on('error')`, timeouts (`connectionTimeoutMillis`, `idleTimeoutMillis`, `statement_timeout`), diagnostic `poolStats()`, vérification lecture seule avant tout verrou DDL (zéro verrou exclusif global au boot chaud ; `lock_timeout = '10s'` si DDL requis) et réconciliation des tables/index existants.
+- **Table de métadonnées durable (`SY_payload_columns`)** : enregistre `(table_name, field_key, column_name, column_type)` en parallèle des `COMMENT ON COLUMN`, avec rechargement complet du catalogue avant incrément de `@payloadSchemaVersion` (sans course multi-instances) et rafraîchissement automatique de `this.tables`.
+- **Lectures optimisées** : `readPartition()` dans une transaction `REPEATABLE READ READ ONLY` excluant les tables catalogue (`AA_MP_ref_*`) et les tables purement système (`REG_*`) du `UNION ALL` des partitions utilisateur.
 - **Écritures sûres** : tri déterministe des partitions avant `UPDATE SY_partitions` (prévention des deadlocks) et conversion du code PostgreSQL `40P01` (deadlock) en `PERSISTENCE_CONFLICT` rejouable.
-- **Temps réel multi-serveurs (DEC-01)** : `publishChange()` / `subscribeChanges()` sur canal PostgreSQL `LISTEN`/`NOTIFY` par schéma (connexion `pg.Client` dédiée avec reconnexion exponentielle).
+- **Temps réel multi-serveurs (DEC-01 & REV-03)** : `publishChange()` / `subscribeChanges()` sur canal PostgreSQL `LISTEN`/`NOTIFY` par schéma (connexion `pg.Client` dédiée avec `keepAlive`, reconnexion exponentielle réinitialisée après connexion réussie, notification synthétique `resync` à la reprise et garde de taille payload 7 500 octets).
 
 ---
 
-## 8. Couche HTTP (`api/src/http.mjs`), SSE et déploiement (`scripts/site-server.mjs`)
+## 8. Couche HTTP (`api/src/http.mjs`), SSE, observabilité et déploiement (`scripts/site-server.mjs`)
 
-- **Authentification** : modes `local` (poste de travail) et `required` (en ligne : cookie `rjs_session` `HttpOnly; SameSite=Lax; Secure` ou `Bearer` HMAC-SHA256, `scrypt` + `verifyDecoy`, throttling `SY_throttle`).
-- **Sécurité** : en-têtes stricts, `BODY_LIMIT = 1 Mo`, garde `Host` / `Origin` / `Sec-Fetch-Site` / `Content-Type: application/json`, CSP à nonce cryptographique par requête dans `scripts/site-server.mjs`.
-- **Canal temps réel SSE (`GET /api/changes`, DEC-01)** :
-  - `announce()` durci (`try/catch` par client, retrait automatique des sockets morts et de leurs timers keepalive), plafonds configurables (`SOCLE_MAX_SSE` = 1 000, `SOCLE_MAX_SSE_PER_USER` = 10 avec éviction du flux le plus ancien par utilisateur), relais inter-instances via `LISTEN`/`NOTIFY` sur PostgreSQL (`SERVER_ID` anti-écho).
-  - Côté Angular : `DataChanges.remoteVersion` (incrémenté uniquement sur changement distant ou reprise après coupure, jamais sur écriture locale) est relié à `BpmRefresh` avec debounce `250 ms` et mise en pause tant que l'onglet est caché (`visibilitychange`), propageant les mises à jour à tous les écrans `bpmLoader()`.
+- **Authentification & hardening** : modes `local` et `required` (cookie `rjs_session` `HttpOnly; SameSite=Lax; Secure` ou `Bearer` HMAC-SHA256, `scrypt` + `verifyDecoy`, throttling `SY_throttle` sur `login`, `register` et `credentials`, `clientAddress()` compatible multi-proxy via `SOCLE_TRUSTED_HOPS`, `try/catch` strict sur URL/cookies → `400`, `PUT /api/navigation/settings` admin-only).
+- **Sécurité & observabilité** : en-têtes stricts, `x-request-id` par requête, `BODY_LIMIT = 1 Mo`, garde `Host` / `Origin` / `Sec-Fetch-Site` / `Content-Type: application/json`, CSP à nonce cryptographique par requête dans `scripts/site-server.mjs` (incluant `<style id="couleurs-des-signaux">` et MIME `.webp`), journalisation structurée JSON optionnelle (`api/src/socle/logger.mjs`, `SOCLE_LOG_JSON=1`) et métriques runtime admin (`GET /api/admin/runtime`).
+- **Canal temps réel SSE (`GET /api/changes`, DEC-01 & REV-05)** :
+  - `openChanges()` sans fenêtre de perte de révision, `announce()` durci (`try/catch`, retrait sockets morts), diffusion des écritures `SYSTEM_PARTITION` (`userId: null`) à tous les flux, `x-client-id` borné à 128 caractères, plafonds (`SOCLE_MAX_SSE` = 1 000, `SOCLE_MAX_SSE_PER_USER` = 10), relais inter-instances `LISTEN`/`NOTIFY`.
+  - Côté Angular : `DataChanges` expose `remoteVersion` (changements distants / reprise SSE → `BpmRefresh` avec debounce `250 ms` et `visibilitychange`, branché sur tous les écrans `bpmLoader()` + 3 contrôleurs projets + `registre-projet`) et `localVersion` (écritures locales uniquement → zéro double GET).
 
 ---
 
@@ -182,12 +185,12 @@ Angular 22.2 (100 % standalone, zoneless natif, signaux, TypeScript strict, Vite
 | Dossier | Rôle |
 | --- | --- |
 | `platform/` | Contrats d'application (`application.ts`, `install-application.ts`), `APPLICATIONS` (`applications.ts`), façade `grand-noyau.ts`, `sections.ts` (lit `shared/sections.json`), `target.ts` (`TargetNavigation` & `resolveSemanticTarget`, DEC-03), `source-link.ts`, `reglage-du-site.ts` |
-| `core/` | Client `Api`, `AuthSession`, `RecetteContext`, `DataChanges` (SSE), formats/seuils/listes/calculs/droits/apparence, `rjsf-texte/` (importe `shared/rjsf-texte/moteur.mjs` et `dictionnaire-du-socle.json` — zéro import `web → api`) |
-| `presentation/styles/` | Couche de présentation partagée (`presentation: 'forecast'`), découplée des noms d'interfaces par l'attribut neutre `[data-interface-frame]` (`_tokens.scss`, DEC-04) |
-| `reglages/` | Section technique Réglages (extraite hors d'`astra/`), dont les **18 pages sont chargées paresseusement à la demande** (`REGLAGES_LOADERS` + route resolver `screen`, DEC-04) |
-| `bpm/` | Écrans métier, `BpmApi`, **contrat d'interface** (`bpm/contrat-interface/{declaration,ecrans}.ts`) exposant désormais les **contrôleurs headless réutilisables** (`BpmCapsController`, `BpmTasksController`, `BpmProjectsController`, `BpmClosingController`, `BpmProjectController`, DEC-04), briques UI et fixtures |
+| `core/` | Client `Api`, `AuthSession`, `SiteBootstrapService` (1 GET groupé `/api/reglages/bootstrap`), `RecetteContext`, `DataChanges` (`localVersion` & `remoteVersion`), formats/seuils (avec propagation `CSP_NONCE`)/listes/calculs (importe `shared/calc/formula.mjs`)/droits/apparence, `rjsf-texte/` (importe `shared/rjsf-texte/moteur.mjs` et `dictionnaire-du-socle.json` — zéro import `web → api`) |
+| `presentation/styles/` | Couche de présentation partagée (`presentation: 'forecast'`), découplée des noms d'interfaces par `[data-interface-frame]` (`_tokens.scss`, DEC-04) ; feuilles Réglages et Calendrier chargées paresseusement (−89 Ko sur le CSS global) |
+| `reglages/` | Section technique Réglages (extraite hors d'`astra/`), dont les **18 pages + feuilles SCSS** sont chargées paresseusement à la demande (`REGLAGES_LOADERS` + `chargerOriginaux()` restreint aux 9 routes textes/RJSF) |
+| `bpm/` | Écrans métier, `BpmApi`, **contrat d'interface** (`bpm/contrat-interface/{declaration,ecrans}.ts` + `styles/`) exposant **8 contrôleurs headless réutilisables** (`BpmCapsController`, `BpmTasksController`, `BpmProjectsController`, `BpmClosingController`, `BpmProjectController`, `BpmExpensesController`, `BpmCenterController`, `BpmBilansController`) et 6 feuilles SCSS factorisées |
 | `astra/` | Interface standard **BPM-Astra** (`role: 'standard'`, `resolveTarget: resolveAstraTarget`), 5 parties (`astra-parts.ts`), cadre `AstraPartFrame` (`data-interface-frame`) |
-| `mon-projet-de-vie/` | Interface spécifique **Mon projet de vie** (`role: 'specifique'`, `resolveTarget: resolveMpvTarget`), parcours en 5 étapes, cadre `MpvCadre` (`data-interface-frame`) et pages allégées déléguant leur logique aux contrôleurs headless du contrat d'interface |
+| `mon-projet-de-vie/` | Interface spécifique **Mon projet de vie** (`role: 'specifique'`, `resolveTarget: resolveMpvTarget`), parcours en 5 étapes, `textesALaLecture()`, cadre `MpvCadre` (`data-interface-frame`) et 8 façades `OnPush` déléguant logique et styles au contrat d'interface |
 | `sections/` | 5 applications autonomes (`quotidien`, `projets` PRINCE2 `/mes-projets`, `budget`, `patrimoine`, `cycles`), séparées en `fonctionnalites/` et `application/` |
 | `calendar/`, `plan/`, `navigation/`, `projects/`, `tasks/`, `middleware/`, `object-management/`, `admin/`, `home/`, `shared/` | Services transverses et interfaces du Socle |
 
@@ -196,8 +199,8 @@ Angular 22.2 (100 % standalone, zoneless natif, signaux, TypeScript strict, Vite
 ## 10. Gouvernance automatisée, tests et CI (`.github/workflows/ci.yml`)
 
 - **Mode de la PR (`scripts/mode-pr.mjs`)** : séparation stricte `socle` vs `application` et protection de `bpm/contrat-interface/`.
-- **Contrat figé (`npm run contrat`, `api/scripts/contrat-additif.mjs`)** : photo TypeScript de l'interface du grand noyau / contrat d'interface + 196 routes API (aucun retrait de route ni de champ).
-- **Contrôles statiques (`npm run api:check`, `controle:*`, `vocabulaire`, `styles:audit`, `styles:extract -- --check`)** : vérification JS/TS sur `api/src` + `shared/`, 10 ratchets de conformité (calculs écran 0, textes en dur 0, classes mortes 0, carte des réglages suivie à travers `@Component` et `@Directive`).
+- **Contrat figé (`npm run contrat`, `api/scripts/contrat-additif.mjs`)** : photo TypeScript de l'interface du grand noyau / contrat d'interface (membres publics **et `protected`** des contrôleurs partagés : 320 exports) + 198 routes API (aucun retrait de route ni de champ).
+- **Contrôles statiques (`npm run api:check`, `npm run lint`, `controle:*`, `vocabulaire`, `styles:audit`, `styles:extract -- --check`)** : vérification JS/TS sur `api/src` + `shared/`, garde anti-import `web/src/app/ → api/`, 10 ratchets de conformité (calculs écran 0, textes en dur 0, classes mortes 0, carte des réglages suivie à travers `@Component` et `@Directive`).
 - **Tests** : suite Node `npm test` (SQLite + PostgreSQL `sgbd.test.mjs` + boot autonome API sans `web/src/app`), suite Vitest avec plancher de couverture (`coverage-threshold.mjs` : 70/66/62/60 %), jeux d'essai (`npm run seeds:check`), E2E Chromium (`npm run e2e:ci`).
 
 ---

@@ -1,6 +1,6 @@
-// Schéma PostgreSQL déclaratif (DEC-05) : colonnes métier, index de recherche et collections catalogue
+// Schéma PostgreSQL déclaratif (DEC-05 / REV-03) : colonnes métier, index de recherche et collections système/catalogue
 // connus au démarrage du moteur « sgbd », évitant les DDL à la volée (ALTER TABLE / CREATE INDEX)
-// dans les requêtes utilisateur et excluant les tables catalogue système des lectures de partition user.
+// dans les requêtes utilisateur et excluant les tables catalogue & système des lectures de partition user.
 import { COMMON_FIELDS, readApplicationData } from '../../applications.mjs';
 
 const APP_TYPE_TO_PG = Object.freeze({
@@ -14,34 +14,277 @@ const APP_TYPE_TO_PG = Object.freeze({
   json: 'jsonb',
 });
 
-/** Colonnes connues des collections système critiques (provisionnées dès la création de la table). */
+/** Champs communs Object Management partagés par la quasi-totalité des objets métier. */
+const OM_BASE = {
+  id: 'text',
+  kind: 'text',
+  userId: 'text',
+  revision: 'numeric',
+  createdAt: 'text',
+  updatedAt: 'text',
+  provenance: 'jsonb',
+  lastChange: 'jsonb',
+};
+
+/** Collections purement système (user_id IS NULL) : jamais présentes dans une partition utilisateur. */
+export const PURE_SYSTEM_COLLECTIONS = new Set([
+  'parameters',
+  'settingsSnapshots',
+  'settingsJournal',
+  'settingsRights',
+]);
+
+/**
+ * Colonnes connues des collections système, noyau, middlewares et BPM.
+ * Provisionnées dès la création ou réconciliation de la table (zéro ALTER TABLE / jsonb-sur-null au premier write).
+ */
 const CORE_COLUMNS = Object.freeze({
   credentials: {
-    id: 'text',
-    kind: 'text',
-    userId: 'text',
+    ...OM_BASE,
     login: 'text',
-    email: 'text',
-    passwordHash: 'text',
-    revision: 'numeric',
-    createdAt: 'text',
-    updatedAt: 'text',
+    auth: 'jsonb',
+    role: 'text',
+    sessionsFrom: 'numeric',
+    revokedSessions: 'jsonb',
   },
   users: {
-    id: 'text',
-    kind: 'text',
-    userId: 'text',
+    ...OM_BASE,
     label: 'text',
     userType: 'text',
-    role: 'text',
+    fictitious: 'boolean',
+  },
+  creationRequests: {
+    requestKey: 'text',
+    command: 'text',
+    userId: 'text',
+    fingerprint: 'text',
     status: 'text',
+    createdObjects: 'jsonb',
+    result: 'jsonb',
+    completedAt: 'text',
+  },
+  parameters: {
+    key: 'text',
+    value: 'jsonb',
+    isDefault: 'boolean',
     revision: 'numeric',
-    createdAt: 'text',
     updatedAt: 'text',
+    history: 'jsonb',
+  },
+  settingsSnapshots: {
+    id: 'text',
+    label: 'text',
+    note: 'text',
+    at: 'text',
+    by: 'jsonb',
+    automatic: 'boolean',
+    imported: 'boolean',
+    values: 'jsonb',
+    preferences: 'jsonb',
+  },
+  settingsJournal: {
+    id: 'text',
+    key: 'text',
+    famille: 'text',
+    revision: 'numeric',
+    value: 'jsonb',
+    previous: 'jsonb',
+    at: 'text',
+    note: 'text',
+    by: 'jsonb',
+    restoredFrom: 'text',
+    isDefault: 'boolean',
+    diff: 'boolean',
+  },
+  settingsRights: {
+    id: 'text',
+    membre: 'text',
+    familles: 'jsonb',
+    revision: 'numeric',
+    at: 'text',
+    by: 'jsonb',
+  },
+  coreProjects: {
+    ...OM_BASE,
+    title: 'text',
+    description: 'text',
+    status: 'text',
+    startDate: 'text',
+    endDate: 'text',
+    dueDate: 'text',
+    priority: 'text',
+    tags: 'jsonb',
+  },
+  tasks: {
+    ...OM_BASE,
+    projectId: 'text',
+    title: 'text',
+    description: 'text',
+    status: 'text',
+    dueDate: 'text',
+    completedAt: 'text',
+    priority: 'text',
+    order: 'numeric',
+    estimatedHours: 'numeric',
+    spentHours: 'numeric',
+    tags: 'jsonb',
+  },
+  budgets: {
+    ...OM_BASE,
+    name: 'text',
+    parentBudgetId: 'text',
+    coreProjectId: 'text',
+    status: 'text',
+    allocationCents: 'numeric',
+    allocationDate: 'text',
+    fundingSource: 'text',
+    targetSavingsCents: 'numeric',
+    hourlyRateCents: 'numeric',
+    taskBudgetMode: 'text',
+  },
+  costCenters: {
+    ...OM_BASE,
+    budgetId: 'text',
+    name: 'text',
+    kind: 'text',
+    direction: 'text',
+    capCents: 'numeric',
+    essential: 'boolean',
+    archived: 'boolean',
+    order: 'numeric',
+  },
+  chargeCategories: {
+    ...OM_BASE,
+    name: 'text',
+    direction: 'text',
+    essential: 'boolean',
+    order: 'numeric',
+  },
+  operations: {
+    ...OM_BASE,
+    budgetId: 'text',
+    costCenterId: 'text',
+    recurrenceId: 'text',
+    taskId: 'text',
+    label: 'text',
+    direction: 'text',
+    status: 'text',
+    expectedAmountCents: 'numeric',
+    realizedAmountCents: 'numeric',
+    expectedDate: 'text',
+    realizedDate: 'text',
+    paymentDate: 'text',
+    periodKey: 'text',
+    paidPeriodKey: 'text',
+    announcedPeriodKey: 'text',
+    fundingSource: 'text',
+    note: 'text',
+  },
+  recurrences: {
+    ...OM_BASE,
+    budgetId: 'text',
+    costCenterId: 'text',
+    label: 'text',
+    direction: 'text',
+    amountCents: 'numeric',
+    cadence: 'text',
+    dayOfMonth: 'numeric',
+    startDate: 'text',
+    endDate: 'text',
+    active: 'boolean',
+    essential: 'boolean',
+    note: 'text',
+  },
+  patrimoines: {
+    ...OM_BASE,
+    principalBudgetId: 'text',
+    openingStockCents: 'numeric',
+    openingStockKnown: 'boolean',
+    targetCents: 'numeric',
+    targetDate: 'text',
+    annualYieldPercent: 'numeric',
+    annualInflationPercent: 'numeric',
+    horizonYears: 'numeric',
+  },
+  capitalizations: {
+    ...OM_BASE,
+    patrimoineId: 'text',
+    periodKey: 'text',
+    amountCents: 'numeric',
+    date: 'text',
+    note: 'text',
+  },
+  lifeGoals: {
+    ...OM_BASE,
+    patrimoineId: 'text',
+    title: 'text',
+    targetCents: 'numeric',
+    targetDate: 'text',
+    priority: 'text',
+    status: 'text',
+    note: 'text',
+  },
+  cycles: {
+    ...OM_BASE,
+    cadence: 'text',
+    anchorDay: 'numeric',
+    startDate: 'text',
+    timezone: 'text',
+  },
+  cycleLinks: {
+    ...OM_BASE,
+    cycleId: 'text',
+    budgetId: 'text',
+    patrimoineId: 'text',
+  },
+  closures: {
+    ...OM_BASE,
+    budgetId: 'text',
+    patrimoineId: 'text',
+    periodKey: 'text',
+    closedAt: 'text',
+    resultCents: 'numeric',
+    targetSavingsCents: 'numeric',
+    projectChargesCents: 'numeric',
+    summary: 'jsonb',
+    highlights: 'jsonb',
+  },
+  bpmCompositions: {
+    ...OM_BASE,
+    principalBudgetId: 'text',
+    patrimoineId: 'text',
+    cycleId: 'text',
+    projectLinks: 'jsonb',
+  },
+  projectOverruns: {
+    ...OM_BASE,
+    budgetId: 'text',
+    coreProjectId: 'text',
+    periodKey: 'text',
+    amountCents: 'numeric',
+    status: 'text',
+    reason: 'text',
+    decidedAt: 'text',
+  },
+  taskBudgetRequests: {
+    ...OM_BASE,
+    budgetId: 'text',
+    coreProjectId: 'text',
+    taskId: 'text',
+    amountCents: 'numeric',
+    status: 'text',
+    reason: 'text',
+    decidedAt: 'text',
+  },
+  calendarPreferences: {
+    ...OM_BASE,
+    sources: 'jsonb',
+    view: 'text',
+    filters: 'jsonb',
   },
 });
 
-/** Index de recherche déclarés (créés une seule fois à l'ouverture / création de table, jamais dans findBy). */
+/** Index de recherche déclarés (créés une seule fois à l'ouverture / réconciliation, jamais dans findBy). */
 const CORE_INDEXES = Object.freeze({
   credentials: [
     { field: 'login', type: 'text', unique: true },
@@ -105,6 +348,11 @@ export function declaredIndexesOf(collection) {
 /** Collection de catalogue système (lecture seule, user_id IS NULL) : inutile dans les lectures de partition user. */
 export function isSystemCatalogCollection(collection) {
   return applicationCatalog().catalogs.has(collection);
+}
+
+/** Collection purement système ou catalogue (user_id IS NULL) : exclue du UNION ALL des lectures de partition user. */
+export function isSystemOnlyCollection(collection) {
+  return PURE_SYSTEM_COLLECTIONS.has(collection) || isSystemCatalogCollection(collection);
 }
 
 /** Réinitialise le cache déclaratif (tests uniquement). */

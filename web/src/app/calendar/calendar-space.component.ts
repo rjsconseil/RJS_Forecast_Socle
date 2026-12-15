@@ -39,7 +39,7 @@ import { dateEnClair } from '../core/format';
   // Habillage de la page du calendrier, chargé avec le calendrier plutôt que dans la feuille globale : sans
   // encapsulation, ses sélecteurs restent ceux de la feuille globale (voir calendar-site.scss).
   encapsulation: ViewEncapsulation.None,
-  styleUrls: ['./calendar-site.scss', './calendar-site-controls.scss', './calendar-site-module.scss'],
+  styleUrls: ['./styles/site/_grid.scss', './calendar-site.scss', './calendar-site-controls.scss', './calendar-site-module.scss'],
   template: `
     <rjs-calendar
       [data]="data()"
@@ -107,21 +107,33 @@ export class CalendarSpaceComponent {
   protected readonly feedback = signal('');
   private readonly periodShown = signal<CalendarPeriod | null>(null);
   private request = 0;
+  private pendingVisibilityReload = false;
 
   constructor() {
     // Lecture dès que la période affichée et le calendrier (ou sa configuration) sont connus, puis à chaque
-    // changement : période, profil, sources proposées, ou écriture faite ici ou ailleurs.
+    // changement : période, profil, sources proposées, ou écriture (différée si l'onglet est caché).
     effect(() => {
       const period = this.periodShown();
       this.context.userId();
       this.offer();
       this.changes.version();
       const ready = this.calendar() !== null || this.configuration() !== null;
-      if (period && ready) untracked(() => void this.fetch(period));
+      if (!period || !ready) return;
+      if (typeof document !== 'undefined' && document.hidden) {
+        this.pendingVisibilityReload = true;
+        return;
+      }
+      this.pendingVisibilityReload = false;
+      untracked(() => void this.fetch(period));
     });
-    // Revenir sur l'onglet relit la période : une autre fenêtre a pu changer les données.
+    // Revenir sur l'onglet ne relit la période que si une écriture distante est survenue pendant que l'onglet était caché.
     if (typeof document !== 'undefined') {
-      const visible = () => { if (document.visibilityState === 'visible' && this.period) void this.fetch(this.period); };
+      const visible = () => {
+        if (document.visibilityState === 'visible' && this.pendingVisibilityReload && this.period) {
+          this.pendingVisibilityReload = false;
+          void this.fetch(this.period);
+        }
+      };
       document.addEventListener('visibilitychange', visible);
       inject(DestroyRef).onDestroy(() => {
         document.removeEventListener('visibilitychange', visible);

@@ -270,7 +270,7 @@ export class MpvCadre {
    * que le cycle terminé attend sa clôture, un bandeau l'annonce.
    */
   private readonly changes = inject(DataChanges);
-  private readonly brief = bpmLoader(() => this.changes.version(), () => Promise.resolve().then(() => this.api.closingBrief()).catch(() => null));
+  private readonly brief = bpmLoader(() => this.changes.localVersion(), () => Promise.resolve().then(() => this.api.closingBrief()).catch(() => null));
   protected readonly closingBanner = computed(() => {
     const b = this.brief.data();
     if (!b?.closingMode.active || !b.period || this.menuSlug() === 'cloture') return null;

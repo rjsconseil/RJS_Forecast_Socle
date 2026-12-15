@@ -191,6 +191,30 @@ export class Parameters {
     def.validate?.(value, state, this.#socle);
   }
 
+  /**
+   * Pour les dictionnaires volumineux (`vocabulaire.textes*`, ~450 Ko), l'historique et le journal ne gardent que le
+   * différentiel des clés réellement modifiées, évitant d'enfler SYSTEM_PARTITION de ~1,8 Mo à chaque édition (REV-09).
+   */
+  #compactHistoryDiff(key, previous, value) {
+    if (
+      (key === 'vocabulaire.textes' || key.startsWith('vocabulaire.textes.'))
+      && previous && value && typeof previous === 'object' && typeof value === 'object'
+      && !Array.isArray(previous) && !Array.isArray(value)
+    ) {
+      const prevDiff = {};
+      const nextDiff = {};
+      const keys = new Set([...Object.keys(previous), ...Object.keys(value)]);
+      for (const k of keys) {
+        if (previous[k] !== value[k]) {
+          if (k in previous) prevDiff[k] = previous[k];
+          if (k in value) nextDiff[k] = value[k];
+        }
+      }
+      return { value: nextDiff, previous: prevDiff, diff: true };
+    }
+    return { value, previous, diff: false };
+  }
+
   /** Écrit une valeur administrée (dans une transaction Object Management). */
   write(tx, key, value, { expectedRevision, note, isDefault = false, by = null, restoredFrom = null }) {
     const current = this.effective(tx.draft, key);
@@ -199,7 +223,17 @@ export class Parameters {
     }
     this.validate(tx.draft, key, value);
     const revision = current.revision + 1;
-    const entry = { revision, value, at: tx.now, note: note ?? null, previous: current.value, ...(by ? { by } : {}), ...(restoredFrom ? { restoredFrom } : {}) };
+    const compact = this.#compactHistoryDiff(key, current.value, value);
+    const entry = {
+      revision,
+      value: compact.value,
+      at: tx.now,
+      note: note ?? null,
+      previous: compact.previous,
+      ...(compact.diff ? { diff: true } : {}),
+      ...(by ? { by } : {}),
+      ...(restoredFrom ? { restoredFrom } : {}),
+    };
     tx.draft.parameters[key] = {
       key,
       value,

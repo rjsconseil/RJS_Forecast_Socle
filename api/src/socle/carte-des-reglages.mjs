@@ -22,7 +22,7 @@ import { manifestSection, webAppDir } from './manifest.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 export const APP_DIR = path.join(root, 'web/src/app');
 
-const rel = (file) => path.relative(APP_DIR, file).split(path.sep).join('/');
+const rel = (file) => path.relative(webAppDir(), file).split(path.sep).join('/');
 const read = (file) => fs.readFileSync(file, 'utf8');
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 const isSource = (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts') && !f.endsWith('.d.ts');
@@ -107,7 +107,8 @@ export const MPV_CARTE = Object.freeze({ base: '/mon-projet-de-vie', section: 'm
  * `libelle` : le texte d'une clé du catalogue (les déclarations qui nomment leurs pages par une clé de texte).
  */
 export function pagesDuSite(routes, libelle = (cle) => cle) {
-  const astraFile = path.join(APP_DIR, 'astra/astra-parts.ts');
+  const appDir = webAppDir();
+  const astraFile = path.join(appDir, 'astra/astra-parts.ts');
   const astra = read(astraFile);
   const pages = [];
   const ecranDe = (source, own) => (own ? resolveImport(astraFile, own) : routes.get(source) ?? null);
@@ -129,7 +130,7 @@ export function pagesDuSite(routes, libelle = (cle) => cle) {
     pages.push({ url: '/bpm-astra/' + slug, label, parentLabel: labelOf(parent), section: sectionOf(parent), ecran: routes.get(source) ?? null, source });
   }
   // Pages des applications autonomes inscrites.
-  for (const file of walk(path.join(APP_DIR, 'sections')).filter((f) => f.endsWith('/application/inscription.ts'))) {
+  for (const file of walk(path.join(appDir, 'sections')).filter((f) => f.endsWith('/application/inscription.ts'))) {
     const src = read(file);
     const section = src.match(/section: '(\w+)'/)?.[1] ?? null;
     for (const m of src.matchAll(/\{ slug: '([^']+)', label: '([^']+)', ecran: \(\) => import\('([^']+)'\)/g)) {
@@ -138,7 +139,7 @@ export function pagesDuSite(routes, libelle = (cle) => cle) {
   }
   // Pages de l'interface Mon projet de vie : une déclaration par étape, lue dans l'ordre du parcours (`numero`). Chaque page,
   // écran secondaire ou fiche est nommé par une clé de texte et déclare son écran, parfois via un chargeur commun.
-  const parcours = path.join(APP_DIR, MPV_CARTE.parcours);
+  const parcours = path.join(appDir, MPV_CARTE.parcours);
   const etapes = fs.existsSync(parcours) ? fs.readdirSync(parcours).filter((f) => isSource(f)).map((f) => path.join(parcours, f)) : [];
   const rang = (file) => Number(read(file).match(/numero: (\d+)/)?.[1] ?? 99);
   for (const file of etapes.sort((a, b) => rang(a) - rang(b))) {
@@ -156,10 +157,10 @@ export function pagesDuSite(routes, libelle = (cle) => cle) {
     }
   }
   // Pages de la section Réglages : une page par slug, son écran `reglages/pages/<slug>.page.ts`.
-  const reglages = read(path.join(APP_DIR, 'platform/reglage-du-site.ts'));
+  const reglages = read(path.join(appDir, 'platform/reglage-du-site.ts'));
   const bloc = reglages.match(/export const REGLAGES_PAGES[^=]*=\s*\[([\s\S]*?)\n\];/)?.[1] ?? '';
   for (const m of bloc.matchAll(/\{ slug: '([^']+)', label: '([^']+)'/g)) {
-    const ecran = path.join(APP_DIR, `reglages/pages/${m[1]}.page.ts`);
+    const ecran = path.join(appDir, `reglages/pages/${m[1]}.page.ts`);
     pages.push({ url: '/reglages/' + m[1], label: m[2], section: 'reglages', ecran: fs.existsSync(ecran) ? ecran : null, source: null });
   }
   for (const p of pages) if (!p.label) p.label = p.parentLabel;

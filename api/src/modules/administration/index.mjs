@@ -21,7 +21,7 @@ import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs'
 import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, texteDuSite, dictionnaireEnVigueur, reglagesEnVigueur, forksEnVigueur, contenusDesInterfaces } from '../../socle/rjsf-texte/index.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
 import { droitsEffectifs, TOUTES_LES_FAMILLES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../socle/droits-reglages.mjs';
-import { authorOf, createSnapshot, deleteSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList } from './reglages.mjs';
+import { authorOf, createSnapshot, deleteSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList, staleAutoSnapshotIds } from './reglages.mjs';
 
 /** Une valeur jamais administrée est en révision 0 : 0 est donc une version attendue valide. */
 /** Le profil de la requête : une préférence se règle toujours pour un profil choisi. */
@@ -305,10 +305,11 @@ export default {
           return { droits: tx.draft.settingsRights[userId] };
         }, { anonymous: true });
       },
-      exportSettings: (ctx) => exportSettings(parameters, socle.stateOf(ctx), new Date().toISOString()),
+      exportSettings: (ctx) => exportSettings(parameters, socle.stateOf(ctx), new Date().toISOString(), { droits: droitsDe(ctx) }),
       async importSettings(ctx, input) {
         const by = authorOf(socle.stateOf, ctx);
-        return om.command('importSettings', null, input, (tx) => importSettings(parameters, tx, input, by), { anonymous: true });
+        const droits = droitsDe(ctx);
+        return om.command('importSettings', null, input, (tx) => importSettings(parameters, tx, input, by, { droits }), { anonymous: true });
       },
 
       /** Points de restauration des réglages, du plus récent au plus ancien, avec ce que changerait chacun. */
@@ -323,8 +324,10 @@ export default {
 
       async restoreSettingsSnapshot(ctx, id, input) {
         const by = authorOf(socle.stateOf, ctx);
+        const droits = droitsDe(ctx);
+        const pruneIds = staleAutoSnapshotIds(socle.stateOf(ctx));
         const profil = ctx?.userId ? ctx : null;
-        return om.command('restoreSettingsSnapshot', profil, input, (tx) => restoreSnapshot(parameters, tx, id, by), { anonymous: !profil });
+        return om.command('restoreSettingsSnapshot', profil, input, (tx) => restoreSnapshot(parameters, tx, id, by, { droits, pruneIds }), { anonymous: !profil });
       },
 
       async deleteSettingsSnapshot(ctx, id, input) {
@@ -460,14 +463,31 @@ export default {
         if (!report) fail('NOT_FOUND', 'Les sources du site ne sont pas sur ce serveur : le contrôle des écrans ne peut pas les lire.');
         // Le nom de chaque champ du dictionnaire est réglable : on sert le nom en vigueur et son paramètre.
         const state = socle.stateOf(ctx);
-        for (const c of report.champs ?? []) {
-          if (!Object.hasOwn(CHAMPS, c.champ)) continue;
+        const champs = (report.champs ?? []).map((c) => {
+          if (!Object.hasOwn(CHAMPS, c.champ)) return c;
           const p = parameters.effective(state, CHAMP_LABEL_PREFIX + c.champ);
-          c.nomDOrigine = c.nom;
-          c.nom = p.value;
-          c.labelParameter = { key: p.key, revision: p.revision, origin: p.origin, updatedAt: p.updatedAt };
-        }
-        return report;
+          return {
+            ...c,
+            nomDOrigine: c.nom,
+            nom: p.value,
+            labelParameter: { key: p.key, revision: p.revision, origin: p.origin, updatedAt: p.updatedAt },
+          };
+        });
+        return { ...report, champs };
+      },
+
+      /** Regroupe en une seule lecture les 7 réglages de démarrage du site (formats, apparence, seuils, listes, noms, calculs, textes). */
+      bootstrap(ctx) {
+        const state = socle.stateOf(ctx);
+        return {
+          formats: formatsOf(parameters, state, ctx?.userId ?? null),
+          apparence: apparenceOf(parameters, state, ctx?.userId ?? null),
+          seuils: seuilsOf(parameters, state),
+          listes: listesSystemeOf(parameters, state),
+          nomsDesChiffres: this.metricLabels(ctx),
+          calculs: { calculs: formulesDuSite(parameters, state) },
+          textes: { textes: textesEnVigueur(parameters, state), termes: dictionnaireEnVigueur(), reglages: reglagesEnVigueur(), interfaces: forksEnVigueur(parameters, state) },
+        };
       },
 
       /** Seuils et règles de décision pour tout le site (niveaux des jauges, météo, horizons). Lecture ouverte au site. */
@@ -597,6 +617,8 @@ export default {
       ['GET', '/api/admin/reglages/sources', () => s.sourcesDuContenu()],
       ['GET', '/api/admin/reglages/carte', () => s.carteDesReglages()],
       ['GET', '/api/admin/formats', ({ ctx }) => s.formats(ctx)],
+      // Bootstrap consolidé de démarrage du site (REV-07 : remplace 7 GET bloquants par 1 seul aller-retour).
+      ['GET', '/api/reglages/bootstrap', ({ ctx }) => s.bootstrap(ctx)],
       // Lecture du site (tout profil connecté) : les seuils servent à colorer les jauges de toutes les pages.
       ['GET', '/api/reglages/seuils', ({ ctx }) => s.seuils(ctx)],
       ['GET', '/api/reglages/vocabulaire', ({ ctx }) => s.vocabulaire(ctx)],

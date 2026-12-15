@@ -52,10 +52,12 @@ let signature = null;
 /** Aligne le dictionnaire et les réglages en vigueur sur l'état lu (une comparaison de révisions tant que rien ne change). */
 export function synchroniserRjsfTexte(parameters, state) {
   synchroniserTextes(parameters, state);
-  // Noms réglés des champs, calculs et saisies ({nom:…}) : lus dans l'état courant, à la demande.
+  // Noms réglés des champs, calculs et saisies ({nom:…}) : ne capture que `state.parameters` (jamais la partition
+  // utilisateur complète) pour ne pas retenir de données métier hors du cache LRU (REV-09).
+  const paramsOnly = { parameters: state.parameters };
   appliquerNoms((cle) => {
     const p = parametreDuNomDe(cle);
-    return p && parameters.defs.has(p) ? parameters.value(state, p) : undefined;
+    return p && parameters.defs.has(p) ? parameters.value(paramsOnly, p) : undefined;
   });
   if (!parameters.defs.has(MOTS_PARAMETER) || !parameters.defs.has(ACCORD_ZERO_PARAMETER)) return;
   const s = `${state.parameters?.[MOTS_PARAMETER]?.revision ?? 0}:${state.parameters?.[ACCORD_ZERO_PARAMETER]?.revision ?? 0}`;

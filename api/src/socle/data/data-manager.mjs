@@ -212,14 +212,14 @@ const hasObjects = (o) => { for (const _ in o) return true; return false; };
 const sameJson = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export class DataManager {
-  constructor({ path, registry, engine = DEFAULT_DATA_ENGINE, cacheSize = DEFAULT_PARTITION_CACHE }) {
+  constructor({ path, registry, engine = DEFAULT_DATA_ENGINE, cacheSize } = {}) {
     const Engine = DATA_ENGINES[engine];
     if (!Engine) throw new DomainError('DATA_ENGINE_UNAVAILABLE', `Moteur de stockage inconnu : ${engine}.`, { principle: 'P5', engine, known: Object.keys(DATA_ENGINES) });
     this.path = path;
     this.catalog = buildCatalog(registry);
     this.collections = this.catalog.collections;
     this.engine = new Engine({ path });
-    this.cacheSize = cacheSize;
+    this.cacheSize = Math.max(1, Number(cacheSize ?? (Number(process.env.SOCLE_PARTITION_CACHE) || DEFAULT_PARTITION_CACHE)));
     this.closed = false;
     /** Partitions en mémoire : clé → { key, revision, updatedAt, scalars, collections, journal, view, viewSys }. */
     this.parts = new Map();
@@ -243,7 +243,7 @@ export class DataManager {
       } else if (meta.schemaVersion !== STORE_SCHEMA && !LEGACY_SCHEMAS.includes(meta.schemaVersion)) {
         throw new Error(`Schéma de persistance inattendu : ${meta.schemaVersion}`);
       }
-      await this.engine.ensureTables?.([...SYSTEM_COLLECTIONS, ...this.collections], this.catalog);
+      await this.engine.ensureTables?.([...new Set([...SYSTEM_COLLECTIONS, ...this.collections])], this.catalog);
       this.#store(await this.engine.readPartition(SYSTEM_PARTITION));
     } catch (err) {
       await this.close();
@@ -400,7 +400,9 @@ export class DataManager {
     if (current && (current.userId || null) !== userId) {
       fail('AMBIENT_STATE', 'Le contexte lu n’est pas celui de la requête en cours.', { requestUserId: current.userId || null, userId });
     }
-    return userId ? this.viewOf(userId) : this.fullView();
+    if (userId) return this.viewOf(userId);
+    if (current?.systemOnly) return this.viewOf(null);
+    return this.fullView();
   }
 
   /** Vue complète, hors requête (scripts, tests, outils) ; pendant une requête, l'état se lit par `stateOf(ctx)`. */
@@ -428,6 +430,25 @@ export class DataManager {
     else if (!this.engine.sync || this.fullMode) await this.#refreshAll();
     else await this.#refresh([SYSTEM_PARTITION]);
     return DATA_CONTEXT.run({ userId: userId || null }, fn);
+  }
+
+  /**
+   * Exécute `fn` sur la seule partition système (routes publiques / configuration globale sans user).
+   * Ne charge jamais les partitions utilisateur et ne déclenche pas `fullMode` (préserve le cache LRU).
+   */
+  async withinSystem(fn) {
+    await this.#refresh([SYSTEM_PARTITION]);
+    return DATA_CONTEXT.run({ userId: null, systemOnly: true }, fn);
+  }
+
+  /** Indicateurs opérationnels du gestionnaire de données (observabilité REV-11). */
+  metrics() {
+    return {
+      loadedPartitions: this.parts.size,
+      maxPartitions: this.cacheSize,
+      fullMode: this.fullMode,
+      stats: { ...this.stats },
+    };
   }
 
   /** L'annuaire des users, sans charger leurs partitions. */

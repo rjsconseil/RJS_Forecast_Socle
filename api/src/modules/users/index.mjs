@@ -142,8 +142,14 @@ export default {
        */
       async register(input = {}) {
         const login = normalizeLogin(input.email);
-        const auth = await hashPassword(input.password);
-        if ((await socle.store.findBy('credentials', 'login', login, { unique: true })).length) fail('UNIQUENESS_VIOLATION', 'Un compte existe déjà avec cette adresse e-mail.', { field: 'email' });
+        const key = typeof input?.requestKey === 'string' && input.requestKey.length >= 8 && input.requestKey.length <= 200 ? input.requestKey : null;
+        const existingReceipt = key ? await socle.store.receipt(key) : null;
+        // Rejeu réseau d'une inscription déjà enregistrée : laisser om.command vérifier l'empreinte et rejouer
+        // sans déclencher de faux 409 UNIQUENESS_VIOLATION avant la commande.
+        if (!existingReceipt) {
+          if ((await socle.store.findBy('credentials', 'login', login, { unique: true })).length) fail('UNIQUENESS_VIOLATION', 'Un compte existe déjà avec cette adresse e-mail.', { field: 'email' });
+        }
+        const auth = existingReceipt ? null : await hashPassword(input.password);
         const { email, password, ...rest } = input;
         return om.command('register', null, { ...rest, email: login }, (tx) => {
           const compose = socle.registry.composition('initialUserBundle');

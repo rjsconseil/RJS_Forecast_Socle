@@ -1,4 +1,4 @@
-import { Component, forwardRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, forwardRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { CdkDrag, CdkDragHandle, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
@@ -21,6 +21,7 @@ import { mpvUrl } from '../../mpv-parcours';
  */
 @Component({
   selector: 'mpv-projet',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [BpmPageContext, { provide: PROJECT_PAGE, useExisting: forwardRef(() => MpvProjetPage) }],
   imports: [
     TextePipe, BpmAmount, BpmProjectFlowsPanel, BpmTaskShareDialog,

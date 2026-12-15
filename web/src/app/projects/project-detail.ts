@@ -2,6 +2,7 @@ import { Component, computed, inject, input, OnInit, signal } from '@angular/cor
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, toApiError } from '../core/api.service';
+import { TargetNavigation } from '../platform/target';
 import { COLUMNS, PRIORITY_LABEL, ProjectDetail, TASK_STATUS_LABEL } from '../core/models';
 import { HoursPipe, PlannedTotalPipe, PercentPipe } from '../core/format';
 import { displayDate, displayTimestamp, dueTitle, dueUrgency } from './workspace-parts';
@@ -37,7 +38,7 @@ import { TextePipe } from '../core/textes';
               }
               <!-- Le noyau porte la racine ; l'application qui l'enrichit s'ouvre d'un clic. -->
               @if (d.enrichment; as e) {
-                <a class="text-link" [routerLink]="e.kind === 'life' ? ['/projet-de-vie'] : ['/app/gestion-projet', d.project.id]">{{ 'libelle.site.project-detail.ouvrir-dans-budget-patrimoine' | texte }}</a>
+                <a class="text-link" [routerLink]="enrichmentLink(e.kind, d.project.id)">{{ 'libelle.site.project-detail.ouvrir-dans-budget-patrimoine' | texte }}</a>
               }
             </div>
           }
@@ -326,6 +327,15 @@ export class ProjectDetailPage implements OnInit {
   readonly id = input.required<string>();
   private api = inject(Api);
   private route = inject(ActivatedRoute);
+  private targets = inject(TargetNavigation);
+
+  protected enrichmentLink(kind: string, projectId: string): string {
+    const resolved = this.targets.resolve(
+      kind === 'life' ? { kind: 'page', page: 'home' } : { kind: 'project', coreProjectId: projectId },
+      kind === 'life' ? '/bpm-astra' : `/bpm-astra/projets/${projectId}`,
+    );
+    return resolved?.link ?? (kind === 'life' ? '/bpm-astra' : `/bpm-astra/projets/${projectId}`);
+  }
   protected columns = COLUMNS;
   protected priority = PRIORITY_LABEL;
   protected taskLabel = TASK_STATUS_LABEL;

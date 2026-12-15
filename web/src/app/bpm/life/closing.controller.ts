@@ -36,8 +36,8 @@ export abstract class BpmClosingController {
   private readonly refresh = inject(BpmRefresh);
   private readonly changes = inject(DataChanges);
 
-  /** Relue à chaque écriture, de cette page, d'une autre page ou d'un autre onglet : tout se compte en temps réel. */
-  protected readonly read = bpmLoader(() => this.changes.version(), () => this.bpm.closingJourney());
+  /** Relue à chaque écriture locale (immédiatement) et à chaque annonce SSE distante via BpmRefresh (débouncé + document.hidden). */
+  protected readonly read = bpmLoader(() => this.changes.localVersion(), () => this.bpm.closingJourney());
   protected readonly j = computed<ClosingJourney | null>(() => this.read.data());
   /** Bilan du cycle concerné : provisoire tant qu'il n'est pas clos. */
   protected readonly bilanRead = bpmLoader(() => this.j()?.period?.key ?? null, (key) => (key ? this.bpm.bilan(key) : Promise.resolve(null)));

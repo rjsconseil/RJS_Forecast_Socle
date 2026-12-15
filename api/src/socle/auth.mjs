@@ -138,15 +138,29 @@ export function memoryThrottleStore() {
   };
 }
 
+const isLoopback = (addr) => addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+
 /**
  * Adresse du client : celle de la connexion, ou, derrière un proxy de confiance (serveur du site sur le poste, ou
- * `SOCLE_TRUST_PROXY=1` derrière un proxy d'hébergement), la dernière adresse ajoutée à `X-Forwarded-For`.
+ * `SOCLE_TRUST_PROXY=1` derrière un proxy d'hébergement), l'adresse client extraite de `X-Forwarded-For`.
+ * `SOCLE_TRUSTED_HOPS` (entier >= 1, défaut 1) indique le nombre de proxies de confiance en chaîne (ex. 2 derrière
+ * Caddy/nginx → site-server.mjs → API) ; les sauts loopback locaux ajoutés par site-server.mjs en bout de chaîne
+ * sont également ignorés lorsque plusieurs adresses sont présentes.
  */
 export function clientAddress(req, env = process.env) {
   const remote = String(req.socket?.remoteAddress ?? '');
-  const loopback = remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+  const loopback = isLoopback(remote);
   const forwarded = String(req.headers?.['x-forwarded-for'] ?? '').split(',').map((v) => v.trim()).filter(Boolean);
-  if (forwarded.length && (loopback || env.SOCLE_TRUST_PROXY === '1')) return forwarded[forwarded.length - 1];
+  if (forwarded.length && (loopback || env.SOCLE_TRUST_PROXY === '1')) {
+    const rawHops = Number(env.SOCLE_TRUSTED_HOPS);
+    if (Number.isInteger(rawHops) && rawHops >= 1) {
+      return forwarded[Math.max(0, forwarded.length - rawHops)];
+    }
+    // En double proxy local (Caddy/nginx → site-server.mjs → API), site-server.mjs peut ajouter 127.0.0.1/::1 en fin.
+    let end = forwarded.length - 1;
+    while (end > 0 && isLoopback(forwarded[end])) end -= 1;
+    return forwarded[end];
+  }
   return remote;
 }
 
@@ -154,7 +168,13 @@ export function clientAddress(req, env = process.env) {
 export function cookieOf(header, name) {
   for (const part of String(header ?? '').split(';')) {
     const [k, ...v] = part.trim().split('=');
-    if (k === name) return decodeURIComponent(v.join('='));
+    if (k === name) {
+      try {
+        return decodeURIComponent(v.join('='));
+      } catch {
+        return null;
+      }
+    }
   }
   return null;
 }

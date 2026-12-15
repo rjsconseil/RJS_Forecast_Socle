@@ -1,4 +1,4 @@
-import { computed, Directive, inject, type OnInit, signal } from '@angular/core';
+import { computed, Directive, effect, inject, type OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { texteDuSite } from '../../core/rjsf-texte/textes';
@@ -21,7 +21,7 @@ import type {
   ProjectOverrun,
 } from '../data/bpm-projects.models';
 import { BPM_CORE_LINKS } from '../ui/bpm-page-path';
-import { type BpmPageFocus, bpmQueryState } from '../ui';
+import { type BpmPageFocus, BpmRefresh, bpmQueryState } from '../ui';
 import { ProjectFunding } from '../ui/project-funding';
 
 /**
@@ -233,18 +233,32 @@ export abstract class BpmProjectsController implements OnInit {
     for (const p of this.visible()) groups[p.view.column].push(p);
     return groups;
   });
+  private readonly bpmRefresh = inject(BpmRefresh);
+  private loadSequence = 0;
+
+  constructor() {
+    // Rechargement temps réel (SSE / BpmRefresh) sans double lecture au montage (REV-05).
+    effect(() => {
+      const v = this.bpmRefresh.version();
+      if (v > 0) void this.load();
+    });
+  }
+
   ngOnInit() {
     this.load();
   }
 
   async load() {
+    const sequence = ++this.loadSequence;
     this.error.set(null);
     try {
-      this.data.set(await this.bpm.projectsOverview());
+      const next = await this.bpm.projectsOverview();
+      if (sequence !== this.loadSequence) return;
+      this.data.set(next);
     } catch (err) {
-      this.error.set(toApiError(err).message);
+      if (sequence === this.loadSequence) this.error.set(toApiError(err).message);
     } finally {
-      this.loading.set(false);
+      if (sequence === this.loadSequence) this.loading.set(false);
     }
   }
 

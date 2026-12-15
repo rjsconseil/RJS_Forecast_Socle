@@ -268,7 +268,7 @@
                         </span>
                       </button>
                       <div class="calendar-agenda-actions">
-                        @if (event.link) {
+                        @if (event.target || event.link) {
                           <button class="text-link" type="button" (click)="open.emit(event)">
                             {{ 'libelle.site.calendar.ouvrir' | texte }}
                           </button>
@@ -448,8 +448,8 @@
                     <button
                       type="button"
                       class="calendar-peek-card-title"
-                      [title]="event.link ? 'Ouvrir ' + event.title : event.title"
-                      [disabled]="!event.link"
+                      [title]="event.target || event.link ? 'Ouvrir ' + event.title : event.title"
+                      [disabled]="!(event.target || event.link)"
                       (click)="open.emit(event)"
                     >
                       {{ event.title }}

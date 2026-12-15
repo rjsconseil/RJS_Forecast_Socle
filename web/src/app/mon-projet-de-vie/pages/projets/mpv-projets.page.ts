@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { CentsPipe, percentText } from '../../../core/format';
 import { TextePipe } from '../../../core/textes';
@@ -14,6 +14,7 @@ import {
  */
 @Component({
   selector: 'mpv-projets',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [BpmPageContext],
   imports: [
     TextePipe, BpmAmount,

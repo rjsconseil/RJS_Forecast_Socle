@@ -168,3 +168,16 @@ test('trois étages : les applications restent indépendantes du socle et les un
     import { contexte } from '../../astra/cadre';
   `).errors, []);
 });
+
+test('découplage disque DEC-02 / REV-08 : aucun fichier de web/src/app ne peut importer depuis api/', needsTypeScript, async () => {
+  const violations = [];
+  for (const rel of files) {
+    if (!rel.endsWith('.ts')) continue;
+    const text = await read(rel);
+    const { imports } = sourceDependencies(text, rel);
+    for (const { spec } of imports) {
+      if (spec && /(?:^|\/)api\//.test(spec)) violations.push(`${rel} → ${spec}`);
+    }
+  }
+  assert.deepEqual(violations, [], 'tout code partagé entre web/ et api/ doit vivre dans shared/');
+});

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CdkDrag, CdkDragHandle, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { TASK_STATUS_LABEL, type TaskMutationResult } from '../../../core/models';
@@ -16,6 +16,7 @@ import {
  */
 @Component({
   selector: 'mpv-taches',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [BpmPageContext],
   imports: [
     TextePipe, FigureLabelPipe, BpmAmount,
