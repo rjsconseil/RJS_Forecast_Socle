@@ -314,6 +314,8 @@ export function createClosing(socle, h, reads) {
     });
     const decisions = points.filter((p) => p.kind === 'decision' && p.state !== 'closed');
     const parts = [flows(recurring), flows(planned), flows(nextProjects), flows(intoNext)];
+    const incomeCents = sum(parts, f => f.incomeCents);
+    const chargeCents = sum(parts, f => f.chargeCents);
     const preview = closing?.preview ?? null;
     return {
       next: { key: next.key, label: next.label, start: next.start, end: next.end },
@@ -325,7 +327,8 @@ export function createClosing(socle, h, reads) {
       projects: flows(nextProjects),
       deferred: { ...flows(deferred), intoNext: flows(intoNext), byCycle },
       decisions: { count: decisions.length, points: decisions.map((p) => ({ id: p.id, label: p.label, project: p.project?.name ?? null, plannedCents: p.plannedCents, state: p.state })) },
-      balanceCents: calcul('budget.solde', { entrees: sum(parts, (f) => f.incomeCents), charges: sum(parts, (f) => f.chargeCents) }),
+      incomeCents, chargeCents,
+      balanceCents: calcul('budget.solde', { entrees: incomeCents, charges: chargeCents }),
       opensEntries: phase === 'to_close' && s.lockEnabled,
     };
   }

@@ -477,3 +477,63 @@ test('sgbd · schéma déclaratif, table SY_payload_columns, cache versionné, z
     await two.close();
   }
 });
+
+test('sgbd · vues métier scalaires, concordance avec le moteur, périmètre et changement de révision', { skip }, async () => {
+  await freshBase();
+  const socle = await open();
+  const { screenData } = await import('../src/socle/data/screen-data.mjs');
+  const { engine } = socle.store;
+  try {
+    await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
+    const { ctx } = await camille(socle);
+    const { ctx: other } = await camille(socle, { label: 'Bruno' });
+    await op(socle, other, { direction: 'charge', amount: 77, date: '2026-11-01' });
+    await op(socle, ctx, { direction: 'charge', amount: 12.34, date: '2026-11-01' });
+    await inUser(socle, ctx, () => socle.modules.budget.createRecurrence(ctx, {
+      requestKey: key(), direction: 'income', label: 'Annuel', amount: 1200.06,
+      cadence: 'yearly', firstDate: '2026-11-02', costCenterRef: 'std:salaires',
+    }));
+    const read = () => {
+      const { bpm, core, patrimoine } = socle.modules;
+      return [bpm.reads.budgetType(ctx), bpm.reads.register(ctx, {}), bpm.reads.impact(ctx),
+        bpm.life.lifeManagement(ctx), core.listProjects(ctx), patrimoine.read(ctx), bpm.bilans.detail(ctx, 'current')];
+    };
+    const before = await inUser(socle, ctx, read);
+    const inspect = screens => socle.store.within(ctx.userId, () => screenData(socle.stateOf(ctx)), { screens });
+    const first = await inspect('/api/bpm/register');
+    assert.equal(first.operations.size, 1);
+    assert.equal(first.monthly, undefined);
+    assert.equal([...first.operations.values()][0].displayAmountCents, 1234);
+    const all = await inspect(true);
+    assert.equal(all.operations, first.operations);
+    assert.equal([...all.monthly.values()][0].monthlyAverageCents, 10001);
+    assert.deepEqual(await inUser(socle, ctx, read), before);
+    assert.equal(await engine.readScreens(ctx.userId, -1, '2026-11-03'), null);
+    const { rows } = await engine.pool.query(`SELECT table_name,column_name FROM information_schema.columns
+      WHERE table_schema=current_schema() AND table_name LIKE 'forecast_%' AND data_type IN ('ARRAY','json','jsonb')`);
+    assert.deepEqual(rows, []);
+    await op(socle, ctx, { direction: 'income', amount: 50, date: '2026-11-02' });
+    const next = await inspect('/api/bpm/register');
+    assert.notEqual(next, first);
+    assert.equal(next.operations.size, 2);
+    const commands = socle.modules.bpm.projects;
+    const project = await inUser(socle, ctx, () => commands.createProject(ctx, { requestKey: key(), title: 'Cuisine', description: 'Test SQL', amount: 1200 }));
+    const task = await inUser(socle, ctx, () => commands.createTask(ctx, { requestKey: key(), title: 'Pose', projectId: project.coreProjectId, plannedHours: 6.25 }));
+    await op(socle, ctx, { budgetId: project.budgetId, taskId: task.task.id, direction: 'charge', label: 'Pose', amount: 450, date: '2026-11-03', fund: true });
+    const compare = () => [read(), socle.modules.bpm.projects.overview(ctx), socle.modules.bpm.reads.projectFlows(ctx, { source: 'all' })];
+    const reference = await inUser(socle, ctx, compare);
+    const rows2 = await inspect(true);
+    assert.equal(rows2.projects.get(project.coreProjectId).plannedHundredths, 625);
+    assert.equal(rows2.postingsByBudget.get(project.budgetId)[0].projectMoveCents, 45000);
+    assert.deepEqual(await inUser(socle, ctx, compare), reference);
+  } finally { await socle.close(); }
+});
+
+test('sgbd · aucune conversion silencieuse d’un entier hors plage ou fractionnaire', async () => {
+  const { typedRows } = await import('../src/socle/data/engines/pg-screens.mjs');
+  const convert = amountCents => typedRows({ fields: [{ name: 'amountCents', dataTypeID: 1700 }], rows: [{ id: 'm', amountCents }] }).get('m').amountCents;
+  assert.equal(convert('-1234.00'), -1234);
+  assert.equal(convert(null), null);
+  assert.throws(() => convert('9007199254740993'), RangeError);
+  assert.throws(() => convert('1.00000000000000000001'), RangeError);
+});

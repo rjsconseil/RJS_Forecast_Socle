@@ -8,6 +8,8 @@
 //   PERSISTENCE_CONFLICT, la couche de gestion relit et rejoue ; rien n'est jamais écrasé ;
 // - une partition se lit en un seul aller-retour (UNION ALL de ses tables).
 // Connexion : `SOCLE_PG_URL` (ex. postgres://user@host:5432/base) ; pilote `pg`, chargé seulement si ce moteur est choisi.
+import { restoreScalars } from './pg-scalars.mjs';
+import { installScreens, readScreens, screenNames } from './pg-screens.mjs';
 import { journalEntry } from '../journal.mjs';
 import { DomainError } from '../../errors.mjs';
 import { logEvent } from '../../logger.mjs';
@@ -325,6 +327,11 @@ export class SgbdEngine {
 
   async ensureTables(collections, catalog) {
     for (const c of collections) await this.#ensureTable(c, catalog?.spaceOf?.(c));
+    await restoreScalars(this.pool, this.tables, this.#schemas);
+    if (await installScreens(this.pool, this.tables)) {
+      this.screenNames = screenNames;
+      this.readScreens = (userId, revision, day, names) => readScreens(this.pool, userId, revision, day, names);
+    }
   }
 
   async meta() {

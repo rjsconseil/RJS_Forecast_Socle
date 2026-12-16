@@ -18,11 +18,10 @@ const NOTE_KINDS = new Set(['record', 'milestone']);
 
 /** Les enveloppes attribuées pendant le cycle, en une seule ligne. */
 function allocationNote(b: Bilan) {
-  const given = b.projects.filter((p) => p.allocatedInPeriod);
-  if (!given.length) return [];
-  const total = given.reduce((sum, p) => sum + (p.allocationCents ?? 0), 0);
-  const names = given.slice(0, 3).map((p) => p.name).join(', ') + (given.length > 3 ? ' et ' + (given.length - 3) + ' autre(s)' : '');
-  return [{ kind: 'allocation', tone: 'neutral' as const, title: given.length > 1 ? texteDuSite('libelle.cycles.bilans.nombre-enveloppes-attribuees', { nombre: given.length }) : texteDuSite('libelle.bpm.bilans.enveloppe-attribuee'), text: `${cents(total)} réservés : ${names}.` }];
+  const { allocatedCount, allocatedNames, allocatedCents: total } = b;
+  if (!allocatedCount) return [];
+  const names = (allocatedNames ?? '') + (allocatedCount > 3 ? ' et ' + (allocatedCount - 3) + ' autre(s)' : '');
+  return [{ kind: 'allocation', tone: 'neutral' as const, title: allocatedCount > 1 ? texteDuSite('libelle.cycles.bilans.nombre-enveloppes-attribuees', { nombre: allocatedCount }) : texteDuSite('libelle.bpm.bilans.enveloppe-attribuee'), text: `${cents(total)} réservés : ${names}.` }];
 }
 
 const pct = (part: number | null | undefined, whole: number | null | undefined) =>

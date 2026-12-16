@@ -218,16 +218,17 @@ export abstract class BpmExpensesController {
     const d = this.direction();
     return d === 'income' ? texteDuSite('libelle.budget.mouvements.entrees-par-poste') : d === 'all' ? texteDuSite('libelle.budget.mouvements.echeances-par-poste') : texteDuSite('libelle.budget.mouvements.depenses-par-poste');
   });
-  /** Montant d'une échéance : réel une fois réglée, sinon prévu. */
+  /** Compatibilité avec les interfaces qui héritent encore de ces deux méthodes. */
   protected amountOf(l: RegisterLine) {
-    return l.settled && l.realizedCents !== null ? l.realizedCents : l.plannedCents;
+    return l.displayAmountCents ?? (l.settled ? l.realizedCents ?? l.plannedCents : l.plannedCents);
   }
-  /** Prévu des échéances non réalisées d'un groupe (0 = rien à afficher). */
   protected groupUnrealized(ids: string[]) {
+    const group = this.reg.data()?.groups.find(g => g.lineIds === ids);
+    if (group) return group.unrealizedCents;
     const map = this.byId();
     return ids.reduce((sum, id) => {
-      const l = map.get(id);
-      return l && l.status === 'unrealized' ? sum + l.plannedCents : sum;
+      const line = map.get(id);
+      return line?.status === 'unrealized' ? sum + line.plannedCents : sum;
     }, 0);
   }
 

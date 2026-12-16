@@ -30,7 +30,7 @@ export async function createSocle({ dataFile, modules, faultInjection = false, d
   const origWithin = socle.store.within.bind(socle.store);
   const origWithinSystem = socle.store.withinSystem.bind(socle.store);
   const origMutate = socle.store.mutate.bind(socle.store);
-  socle.store.within = (userId, fn) => runWithRuntime(socle.runtime, () => origWithin(userId, fn));
+  socle.store.within = (userId, fn, options) => runWithRuntime(socle.runtime, () => origWithin(userId, fn, options));
   socle.store.withinSystem = (fn) => runWithRuntime(socle.runtime, () => origWithinSystem(fn));
   socle.store.mutate = (fn, opts) => runWithRuntime(socle.runtime, () => origMutate(fn, opts));
   socle.data = socle.store;

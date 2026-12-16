@@ -59,6 +59,8 @@ export interface RegisterCaps {
 }
 
 export interface SpendingCaps {
+  capCents: number;
+  engagedCents: number;
   context: BpmContextInfo;
   lifeBudget: { budgetId: string; revision: number; capsCents: Record<string, number> };
   centers: CenterCapRow[];

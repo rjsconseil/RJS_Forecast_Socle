@@ -1,3 +1,4 @@
+import { screenData } from '../../socle/data/screen-data.mjs';
 // Budget Management — vues et références partagées par les commandes et les lectures du middleware : Budget de vie,
 // centres de coût, catégories de dépenses, tâche d'une opération, et formes présentées (opération, définition, ligne).
 // Fonctions pures sur l'état lu (vue de la partition du user), sans écriture.
@@ -154,20 +155,22 @@ export function createBudgetViews(socle) {
 
   /** Ligne de `budgetLines` enrichie pour l'affichage (centre, Budget, cadence). */
   const lineView = (state, l) => {
+    const row = screenData(state)?.operations?.get(l.operationId);
     const rec = l.recurrenceId ? state.recurrences[l.recurrenceId] : null;
     return {
       ...l,
-      costCenterRef: l.costCenterId ?? STD + l.standardCostCenter,
-      costCenterLabel: costCenterLabel(state, l),
-      categoryLabel: categoryLabel(state, l),
-      budgetName: state.budgets[l.budgetId]?.name ?? null,
-      budgetRole: state.budgets[l.budgetId]?.role ?? null,
+      label: row?.displayLabel ?? l.label,
+      costCenterRef: row ? row.costCenterRef : l.costCenterId ?? STD + l.standardCostCenter,
+      costCenterLabel: row && l.costCenterId ? row.costCenterLabel : costCenterLabel(state, l),
+      categoryLabel: row ? row.categoryLabel : categoryLabel(state, l),
+      budgetName: row ? row.budgetName : state.budgets[l.budgetId]?.name ?? null,
+      budgetRole: row ? row.role : state.budgets[l.budgetId]?.role ?? null,
       cadence: rec?.cadence ?? 'once',
       cadenceLabel: CADENCE_LABEL[rec?.cadence ?? 'once'],
       firstDate: rec?.firstDate ?? null,
       endDate: rec?.endDate ?? null,
-      taskTitle: l.taskId ? state.tasks[l.taskId]?.title ?? null : null,
-      differenceCents: l.settled ? l.realizedCents - l.plannedCents : null,
+      taskTitle: row ? row.taskTitle : l.taskId ? state.tasks[l.taskId]?.title ?? null : null,
+      differenceCents: row ? row.differenceCents : l.settled ? l.realizedCents - l.plannedCents : null,
     };
   };
 

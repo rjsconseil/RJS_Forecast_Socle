@@ -415,7 +415,7 @@
                       </strong>
                     </span>
                   }
-                  @if (groupUnrealized(g.lineIds); as u) {
+                  @if (g.unrealizedCents; as u) {
                     <span class="expense-unrealized-total">{{ 'budget.nonRealise' | chiffre }} <strong [bpmAmount]="u" bpmTone="info">{{ u | cents }}</strong></span>
                   }
                 </p>
@@ -455,7 +455,7 @@
                         </small>
                       </span>
                       <span class="expense-amount" [attr.data-flow]="l.direction === 'income' ? 'income' : 'expense'">
-                        <strong [bpmAmount]="amountOf(l)" [bpmFlow]="l.direction">{{ amountOf(l) | cents }}</strong>
+                        <strong [bpmAmount]="l.displayAmountCents ?? l.plannedCents" [bpmFlow]="l.direction">{{ (l.displayAmountCents ?? l.plannedCents) | cents }}</strong>
                         @if (l.settled && l.realizedCents !== null && l.realizedCents !== l.plannedCents) { <small>{{ 'libelle.budget.mouvements.montant-prevu' | texte }} {{ l.plannedCents | cents }}</small> }
                       </span>
                       <span class="expense-state" [attr.data-status]="l.status">{{ l.statusLabel }}@if (l.carriedFrom) { <small class="expense-carried" [title]="'Non validée dans un cycle clôturé (prévue le ' + (l.carriedFrom.date | shortDate) + ') : elle se revoit ici.'">{{ 'libelle.budget.mouvements.reportee' | texte }}</small> }</span>

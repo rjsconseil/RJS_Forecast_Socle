@@ -79,12 +79,11 @@ export class BpmLifeManagementPage {
   protected dueQueue = computed(() => [...(this.data()?.dueSoon.lines ?? [])]
     .sort((a, b) => Number(b.status === 'late') - Number(a.status === 'late') || a.plannedDate.localeCompare(b.plannedDate) || a.id.localeCompare(b.id)));
   protected nextDue = computed(() => this.dueQueue()[0] ?? null);
-  protected dueStats = computed(() => this.dueQueue().reduce((s, line) => {
-    if (line.status === 'late') s.late++;
-    if (line.direction === 'income') { s.incomeCount++; s.incomeCents += line.plannedCents; }
-    else { s.chargeCount++; s.chargeCents += line.plannedCents; }
-    return s;
-  }, { late: 0, incomeCount: 0, incomeCents: 0, chargeCount: 0, chargeCents: 0 }));
+  protected dueStats = computed(() => {
+    const due = this.data()?.dueSoon;
+    return { late: due?.lateCount ?? 0, incomeCount: due?.incomeCount ?? 0, chargeCount: due?.chargeCount ?? 0,
+      incomeCents: due?.incomeCents ?? 0, chargeCents: due?.chargeCents ?? 0 };
+  });
   protected filteredDue = computed(() => {
     const filter = this.dueFilter();
     const search = this.dueSearch().trim().toLocaleLowerCase('fr');

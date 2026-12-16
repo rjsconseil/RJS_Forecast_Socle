@@ -1,3 +1,4 @@
+import { screenData } from '../../socle/data/screen-data.mjs';
 // Bilans des cycles budgétaires (docs/LORE-BPM.md) : pour chaque période du cycle, tous les faits
 // (entrées, dépenses par nature, résultat, patrimoine avant et après, projets de la vie, postes,
 // plafonds, échéances, décisions) et les faits marquants qui s'en dégagent.
@@ -314,7 +315,15 @@ export function createBilans(socle, h, reads) {
       // « current » : la période en cours (la plus récente lisible).
       const period = periodKey === 'current' ? periods.find((p) => p.status === 'current') ?? periods.at(-1) : periods.find((p) => p.key === periodKey);
       if (!period) fail('NOT_FOUND', 'Aucun bilan pour cette période.', { periodKey });
-      return { context: reads.contextOf(reads.base(ctx, { periodKey: period.key })), bilan: bilanOf(ctx, period) };
+      const b = reads.base(ctx, { periodKey: period.key });
+      const bilan = bilanOf(ctx, period);
+      const frozen = bilan.source === 'enregistré' && screenData(b.state)?.allocations?.get(bilan.closureId);
+      // Un bilan recalculé ou provisoire reste issu des opérations du moteur du cycle.
+      const given = frozen ? null : bilan.projects.filter(p => p.allocatedInPeriod);
+      const allocatedCount = frozen ? frozen.allocatedCount : given.length;
+      const allocatedCents = frozen ? frozen.allocatedCents : given.reduce((sum, p) => sum + (p.allocationCents ?? 0), 0);
+      const allocatedNames = frozen ? frozen.allocatedNames : given.slice(0, 3).map(p => p.name.trim()).join(', ') || null;
+      return { context: reads.contextOf(b), bilan: { ...bilan, allocatedCount, allocatedCents, allocatedNames } };
     },
   };
 }

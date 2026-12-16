@@ -106,6 +106,7 @@
     "paidCents": 0,
     "toPayCents": 106000,
     "specialCents": 0,
+    "unrealizedCents": 0,
     "lineIds": [
      "rec_006@2026-11-05",
      "op_007"
@@ -118,6 +119,7 @@
     "paidCents": 18000,
     "toPayCents": 0,
     "specialCents": 0,
+    "unrealizedCents": 0,
     "lineIds": [
      "op_008"
     ]
@@ -129,6 +131,7 @@
     "paidCents": 0,
     "toPayCents": 260000,
     "specialCents": 0,
+    "unrealizedCents": 0,
     "lineIds": [
      "rec_009@2026-11-28"
     ]
@@ -249,7 +252,8 @@
     "statusLabel": "À venir",
     "centerKnown": true,
     "nature": "indispensable",
-    "famille": "depense.recurrente.essentielle"
+    "famille": "depense.recurrente.essentielle",
+    "displayAmountCents": 90000
    },
    {
     "id": "op_008",
@@ -290,7 +294,8 @@
     "statusLabel": "Réglé",
     "centerKnown": true,
     "nature": "indispensable",
-    "famille": "depense.ponctuelle.essentielle"
+    "famille": "depense.ponctuelle.essentielle",
+    "displayAmountCents": 18000
    },
    {
     "id": "op_007",
@@ -331,7 +336,8 @@
     "statusLabel": "À venir",
     "centerKnown": true,
     "nature": "indispensable",
-    "famille": "depense.ponctuelle.essentielle"
+    "famille": "depense.ponctuelle.essentielle",
+    "displayAmountCents": 16000
    },
    {
     "id": "rec_009@2026-11-28",
@@ -371,7 +377,8 @@
     "statusLabel": "À venir",
     "centerKnown": true,
     "nature": null,
-    "famille": "revenu.recurrent"
+    "famille": "revenu.recurrent",
+    "displayAmountCents": 260000
    }
   ]
  },
@@ -1254,6 +1261,10 @@
    "weeklyCents": null
   },
   "dueSoon": {
+   "incomeCount": 1,
+   "chargeCount": 2,
+   "incomeCents": 260000,
+   "chargeCents": 180000,
    "from": "2026-10-01",
    "to": "2026-11-10",
    "lines": [
@@ -1788,7 +1799,10 @@
    "status": "closed",
    "source": "enregistré",
    "closureId": "clo_013",
-   "closedAt": "2026-11-20T09:00:00.000Z"
+   "closedAt": "2026-11-20T09:00:00.000Z",
+   "allocatedCount": 1,
+   "allocatedCents": 120000,
+   "allocatedNames": "Cuisine"
   }
  },
  "projectDetail": {
@@ -2630,6 +2644,8 @@
     "count": 0,
     "points": []
    },
+   "incomeCents": 260000,
+   "chargeCents": 106000,
    "balanceCents": 154000,
    "opensEntries": false
   },

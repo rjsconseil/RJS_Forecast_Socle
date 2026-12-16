@@ -477,7 +477,9 @@ export function createHttpHandler(socle, {
       const systemOnly = !targetUserId && PUBLIC_PATHS.has(`${req.method} ${url.pathname}`);
       const runInStore = (fn) => (systemOnly
         ? socle.store.withinSystem(fn)
-        : socle.store.within(targetUserId, fn, { skipRefresh: alreadyRefreshed && req.method === 'GET' && targetUserId === ctx.userId }));
+        : socle.store.within(targetUserId, fn, {
+          screens: req.method === 'GET' && url.pathname,
+          skipRefresh: alreadyRefreshed && req.method === 'GET' && targetUserId === ctx.userId }));
       // La requête travaille dans la partition de son user : l'état lu par les modules est sa vue, revalidée contre la base.
       const revision = () => (targetUserId ? socle.store.viewOf(targetUserId).revision : null);
       const sysRevision = () => socle.store.viewOf(null).revision;

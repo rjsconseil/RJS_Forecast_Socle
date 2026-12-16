@@ -1,3 +1,4 @@
+import { screenData } from '../../socle/data/screen-data.mjs';
 // Gestion du projet de vie : lecture de pilotage du projet unique du user, celui qui englobe tous les autres.
 // Six volets : le cycle en cours (budget de la période cyclique), les charges indispensables, les charges
 // courantes (la vie de tous les jours, hors projet précis), les projets de la vie financés, les résultats des
@@ -48,6 +49,9 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     const pat = state.patrimoines[comp.patrimoineId];
     const v = reads.visionOf(state, comp);
     const closures = h.closuresOf(state, cycle?.id);
+    const data = screenData(state);
+    const totals = data?.cycles?.get(cycle?.id);
+    const gapOf = l => data?.operations?.get(l.operationId)?.differenceCents ?? ((l.realizedCents ?? l.plannedCents) - l.plannedCents);
 
     // ---------- lignes du budget de vie ----------
     const lifeLines = (from, to, by) => budget().budgetLines(state, [comp.budgetId], { from, to, by });
@@ -115,7 +119,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
             incomeCount: incomes.length,
             receivedCount: incomes.filter((l) => l.settled).length,
             // Reçu − prévu sur les entrées du cycle déjà reçues (facture payée en partie, salaire ajusté…).
-            incomeGapCents: sum(incomes.filter((l) => l.settled), (l) => (l.realizedCents ?? l.plannedCents) - l.plannedCents),
+            incomeGapCents: sum(incomes.filter((l) => l.settled), gapOf),
             // Réglé d'avance : prévu dans ce cycle, réglé dans un cycle antérieur (déjà dans son résultat).
             advanceReceivedCents: f('bpm.recuAvance'),
             advanceReceivedCount: incomes.filter((l) => l.settled && l.realizedDate < period.start).length,
@@ -231,7 +235,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
         plannedCents,
         consumedPct: pct(paidCents, plannedCents),
         // Ce qui explique Prévu ≠ Réglé + Reste : montants réglés différents du prévu, règlements d'échéances d'autres cycles.
-        realizationGapCents: sum(plannedLines.filter((l) => l.settled), (l) => (l.realizedCents ?? l.plannedCents) - l.plannedCents),
+        realizationGapCents: sum(plannedLines.filter((l) => l.settled), gapOf),
         otherCyclePaidCents: period ? sum(paidLines.filter((l) => l.plannedDate < period.start || l.plannedDate > period.end), (l) => l.realizedCents) : 0,
         shareOfPaidPct: pct(paidCents, totalPaid),
         lateCents: sum(late, (l) => l.plannedCents),
@@ -242,7 +246,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
         capCents,
         marginCents,
         overCount,
-        monthlyAverageCents: sum(bt.lines.filter((r) => r.direction === 'charge' && essentials.has(r.costCenterRef) === (n === 'indispensable')), (r) => monthlyAverageCents(r.amountCents, r.cadence)),
+        monthlyAverageCents: sum(bt.lines.filter((r) => r.direction === 'charge' && essentials.has(r.costCenterRef) === (n === 'indispensable')), (r) => r.monthlyAverageCents ?? monthlyAverageCents(r.amountCents, r.cadence)),
         next: next ? lineOf(next, essentials) : null,
         rows,
         lines: plannedLines.map((l) => lineOf(l, essentials)),
@@ -360,8 +364,8 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       })
       .reverse();
     const results = rows.map((r) => r.resultCents);
-    const best = rows.length ? rows.reduce((a, r) => (r.resultCents > a.resultCents ? r : a)) : null;
-    const worst = rows.length ? rows.reduce((a, r) => (r.resultCents < a.resultCents ? r : a)) : null;
+    const best = totals ? rows.find(r => r.resultCents === totals.bestCents) : rows.length ? rows.reduce((a, r) => (r.resultCents > a.resultCents ? r : a)) : null;
+    const worst = totals ? rows.find(r => r.resultCents === totals.worstCents) : rows.length ? rows.reduce((a, r) => (r.resultCents < a.resultCents ? r : a)) : null;
     const plan = surplus
       ? (() => {
           const targetToDate = calcul('cycle.objectifADate', { parPeriode: surplus.perPeriodCents, periodesCloses: surplus.closedPeriods });
@@ -388,9 +392,9 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       label: 'Résultats des cycles',
       rows,
       count: rows.length,
-      positiveCount: results.filter((x) => x > 0).length,
-      negativeCount: results.filter((x) => x < 0).length,
-      zeroCount: results.filter((x) => x === 0).length,
+      positiveCount: totals?.positiveCount ?? results.filter((x) => x > 0).length,
+      negativeCount: totals?.negativeCount ?? results.filter((x) => x < 0).length,
+      zeroCount: totals?.zeroCount ?? results.filter((x) => x === 0).length,
       metCount: rows.filter((r) => r.meetsTarget).length,
       totalCents: agregat('cycle.totalDesResultats', results),
       averageCents: calcul('cycle.moyenneDesResultats', { total: agregat('cycle.totalDesResultats', results), cycles: rows.length }),
@@ -439,7 +443,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       remainingCents: pat.objectiveCents === null || pat.objectiveCents === undefined ? null : f('bpm.resteObjectif'),
       openingStockCents: pat.openingStockCents ?? null,
       openingDate: pat.openingDate ?? null,
-      capitalizedCents: sum(closures, (c) => c.resultCents),
+      capitalizedCents: totals?.cumulativeCents ?? sum(closures, (c) => c.resultCents),
       capitalizationCount: closures.length,
       // Ce que les projets financés par le patrimoine ont prélevé (revenus de leurs tâches déduits) : l'entrée
       // `projets.prelevementsCumules` du patrimoine à date, lue telle que la formule l'a employée.
@@ -468,10 +472,16 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       averageNetCents: bt.averageNetCents,
       byNature: { indispensable: indispensable.monthlyAverageCents, courante: courante.monthlyAverageCents },
     };
+    // Le calendrier ajoute des occurrences virtuelles et les projets à la file du budget de vie.
+    const dueLines = [...open.map(l => lineOf(l, essentials)), ...projectOpen];
+    const income = dueLines.filter(l => l.direction === 'income');
+    const chargesDue = dueLines.filter(l => l.direction !== 'income');
     const dueSoon = {
+      incomeCount: income.length, chargeCount: chargesDue.length,
+      incomeCents: sum(income, l => l.plannedCents), chargeCents: sum(chargesDue, l => l.plannedCents),
       from: openFrom,
       to: addDays(now, 7),
-      lines: [...open.map((l) => lineOf(l, essentials)), ...projectOpen].sort((x, y) => x.plannedDate.localeCompare(y.plannedDate) || x.label.localeCompare(y.label)),
+      lines: dueLines.sort((x, y) => x.plannedDate.localeCompare(y.plannedDate) || x.label.localeCompare(y.label)),
       lateCount: open.filter((l) => l.status === 'late').length + projectOpen.filter((l) => l.status === 'late').length,
       projectCount: projectOpen.length,
     };

@@ -125,9 +125,7 @@ export function resultBoxes(b: Bilan | null, j: ClosingJourney | null): KeyBox[]
 export function nextBoxes(j: ClosingJourney | null): KeyBox[] {
   const im = j?.impacts;
   if (!j?.period || !im) return [];
-  const parts = [im.recurring, im.planned, im.projects, im.deferred.intoNext];
-  const income = parts.reduce((t, p) => t + p.incomeCents, 0);
-  const charge = parts.reduce((t, p) => t + p.chargeCents, 0);
+  const { incomeCents: income, chargeCents: charge } = im;
   const balanceTone: AlertTone = im.balanceCents >= 0 ? 'ok' : -im.balanceCents <= income * 0.05 ? 'n3' : 'n4';
   const cap = im.capitalization.resultCents ?? 0;
   const waiting = im.deferred.count + im.decisions.count;

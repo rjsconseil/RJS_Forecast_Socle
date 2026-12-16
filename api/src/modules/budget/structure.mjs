@@ -1,3 +1,4 @@
+import { screenData } from '../../socle/data/screen-data.mjs';
 // Budget Management — structure du budget : plafonds par poste, postes personnels, catégories de dépenses, et lectures
 // d'interface de test (Budgets, postes, définitions).
 import { fail } from '../../socle/errors.mjs';
@@ -18,6 +19,11 @@ export function structureCommands(socle, kit) {
     const now = today();
     const recs = om.by(state, 'recurrence', 'budgetId', budgetId)
       .filter((r) => r.userId === userId && !r.cancelledAt && (!r.endDate || r.endDate >= now));
+    const data = screenData(state);
+    const totals = data?.day === now && data.recurring?.get(budgetId);
+    if (totals && recs.every(r => data.monthly.get(r.id)?.monthlyAverageCents != null)) {
+      return { recs, incomeCents: totals.incomeCents, chargeCents: totals.chargeCents };
+    }
     const avg = (dir) => recs.reduce((total, r) => r.direction === dir ? total + monthlyAverageCents(r.amountCents, r.cadence) : total, 0);
     return { recs, incomeCents: avg('income'), chargeCents: avg('charge') };
   }

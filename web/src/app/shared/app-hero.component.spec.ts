@@ -16,8 +16,8 @@ import { PageHeroDirective } from './page-hero.directive';
       [focus]="{ title: 'Une formule à vérifier' }"
       [result]="{ message: 'Aperçu calculé', tone: 'success' }"
     >
-      <button heroPrimary>Enregistrer</button>
-      <button heroActions>Annuler</button>
+      <button type="button" heroPrimary>Enregistrer</button>
+      <button type="button" heroActions>Annuler</button>
       <label heroTools>Rechercher<input type="search" /></label>
       <nav heroPageTools><a href="#detail">Voir le détail</a></nav>
       <span heroMeta>Profil de test</span>

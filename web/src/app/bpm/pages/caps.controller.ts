@@ -43,10 +43,8 @@ export abstract class BpmCapsController {
     const capped = this.capped();
     const total = this.centers().length;
     const over = this.over();
-    const fig = (k: string) => this.d()?.figures?.[k]?.value;
-    const euros = (v: number | null | undefined, fallback: number) => (v === null || v === undefined ? fallback : Math.round(v * 100));
-    const capCents = euros(fig('bpm.plafondsTotal'), capped.reduce((t, c) => t + (c.capCents ?? 0), 0));
-    const engagedCents = euros(fig('bpm.plafondsEngage'), capped.reduce((t, c) => t + c.engagedCents, 0));
+    const capCents = this.d()?.capCents ?? 0;
+    const engagedCents = this.d()?.engagedCents ?? 0;
     return [
       { id: 'capped', label: texteDuSite('libelle.budget.plafonds.postes-avec-plafond'), value: `${capped.length} sur ${total}`, note: total - capped.length ? texteDuSite('libelle.budget.plafonds.nombre-accord-nombre-poste-postes-sans', { nombre: total - capped.length }) : texteDuSite('libelle.budget.plafonds.tous-vos-postes-sont-plafonnes') },
       {

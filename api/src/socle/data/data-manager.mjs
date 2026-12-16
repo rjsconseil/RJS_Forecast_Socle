@@ -17,6 +17,7 @@ import { compareJournalEntries } from './journal.mjs';
 import { buildCatalog, SYSTEM_COLLECTIONS } from './schemas.mjs';
 import { JsonFilesEngine } from './engines/json-files.mjs';
 import { readSqliteState, sqlitePathOf, SqliteEngine } from './engines/sqlite.mjs';
+import { prepareScreens } from './screen-data.mjs';
 import { SgbdEngine } from './engines/sgbd.mjs';
 import { JOURNAL_WINDOW, partitionOf, SYSTEM_PARTITION } from './engines/tables.mjs';
 
@@ -288,10 +289,13 @@ export class DataManager {
     return DATA_CONTEXT.getStore() !== undefined;
   }
 
-  async within(userId, fn, { skipRefresh = false } = {}) {
+  async within(userId, fn, { skipRefresh = false, screens = false } = {}) {
     if (userId) {
       if (!skipRefresh || !this.parts.has(SYSTEM_PARTITION) || !this.parts.has(userId)) {
         await this.#refresh([SYSTEM_PARTITION, userId]);
+      }
+      if (screens && this.engine.readScreens) {
+        await prepareScreens(this.engine, this.viewOf(userId), userId, this.#part(userId).revision, screens);
       }
       return DATA_CONTEXT.run({ userId }, fn);
     }

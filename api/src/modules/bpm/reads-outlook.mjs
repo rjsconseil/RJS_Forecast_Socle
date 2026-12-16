@@ -1,3 +1,4 @@
+import { screenData } from '../../socle/data/screen-data.mjs';
 // Lectures BPM — historique et impact, budget type, échéances, événements et directives, vision et projection,
 // aperçu d'une saisie (aucune mutation).
 import { fail } from '../../socle/errors.mjs';
@@ -52,13 +53,14 @@ export function createOutlookReads(socle, h, kit) {
     if (!b.period) fail('FORBIDDEN_BY_RULE', 'Cycle à configurer : aucune période à lire.', { field: 'period' });
     const { start, end } = b.period;
     const rows = b.budgets.map((x) => {
-      const real = budget().budgetLines(b.state, [x.id], { from: start, to: end, by: 'realized' });
+      const payment = screenData(b.state)?.payments?.get([b.cycle?.id, x.id, start, end].join('\0'));
+      const real = payment ? null : budget().budgetLines(b.state, [x.id], { from: start, to: end, by: 'realized' });
       const plan = budget().budgetLines(b.state, [x.id], { from: start, to: end, by: 'planned' }).filter((l) => !l.settled);
-      const inc = sum(real.filter((l) => l.direction === 'income'), (l) => l.realizedCents);
-      const chg = sum(real.filter((l) => l.direction === 'charge'), (l) => l.realizedCents);
+      const inc = payment?.receivedCents ?? sum(real.filter((l) => l.direction === 'income'), (l) => l.realizedCents);
+      const chg = payment?.spentCents ?? sum(real.filter((l) => l.direction === 'charge'), (l) => l.realizedCents);
       const toRec = sum(plan.filter((l) => l.direction === 'income'), (l) => l.plannedCents);
       const toPay = sum(plan.filter((l) => l.direction === 'charge'), (l) => l.plannedCents);
-      return { budgetId: x.id, name: x.name, role: x.role, receivedCents: inc, spentCents: chg, netCents: inc - chg, toReceiveCents: toRec, toPayCents: toPay, expectedNetCents: inc - chg + toRec - toPay };
+      return { budgetId: x.id, name: x.name, role: x.role, receivedCents: inc, spentCents: chg, netCents: payment?.netCents ?? (inc - chg), toReceiveCents: toRec, toPayCents: toPay, expectedNetCents: inc - chg + toRec - toPay };
     });
     return {
       context: contextOf(b, 'consolidated'),
@@ -99,7 +101,7 @@ export function createOutlookReads(socle, h, kit) {
       label: 'Moyennes mensuelles des opérations récurrentes actives (une moyenne ne remplace pas les échéances réelles)',
       // Échéances déjà réglées qui comptent dans le cycle en cours (date comptable, à défaut date de règlement) :
       // la page peut proposer de les corriger avec la ligne (`alsoSettled` de la modification).
-      lines: recs.map((r) => ({ ...r, monthlyAverageCents: monthlyAverageCents(r.amountCents, r.cadence), settledInCycle: settledInCycle(b, r) })),
+      lines: recs.map((r) => ({ ...r, monthlyAverageCents: screenData(b.state)?.monthly?.get(r.id)?.monthlyAverageCents ?? monthlyAverageCents(r.amountCents, r.cadence), settledInCycle: settledInCycle(b, r) })),
       averageIncomeCents: income,
       averageChargeCents: charge,
       averageNetCents: centsOf('bpm.soldeType', income - charge),

@@ -36,6 +36,8 @@ const reading = (centers: CenterCapRow[]): SpendingCaps => ({
   },
   lifeBudget: { budgetId: 'bud_vie', revision: 7, capsCents: { 'std:alimentation': 50000, 'std:logement': 120000, 'std:loisirs': 15000 } },
   centers,
+  capCents: centers.reduce((sum, c) => sum + (c.capCents ?? 0), 0),
+  engagedCents: centers.reduce((sum, c) => sum + (c.capCents == null ? 0 : c.engagedCents), 0),
   overCount: centers.filter((c) => c.over).length,
   alerts: [],
   levels: LEVELS,
