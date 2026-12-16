@@ -1,7 +1,6 @@
 import { NavigationSurfaceDirective } from '../navigation/navigation-ui';
 import { Location } from '@angular/common';
-import {
-  Component,
+import { ChangeDetectionStrategy, Component,
   computed,
   Directive,
   effect,
@@ -10,8 +9,7 @@ import {
   input,
   Injectable,
   signal,
-  untracked,
-} from '@angular/core';
+  untracked, } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RecetteContext } from '../core/api.service';
@@ -287,6 +285,7 @@ export class Journey {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'rjs-journey',
   imports: [TextePipe, NavigationSurfaceDirective],
   host: {

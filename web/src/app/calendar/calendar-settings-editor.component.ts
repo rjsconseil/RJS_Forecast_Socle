@@ -1,9 +1,10 @@
-import { Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CalendarInteraction, CalendarFormatField, CalendarLayout } from './calendar.models';
 import { FORMAT_FIELDS, LAYOUTS, LAYOUT_LABELS } from './calendar-formats';
 import { injectCalendarPresentation } from './presentation/calendar-presentation';
 import { TextePipe } from '../core/textes';
+import { inputChecked } from '../shared/dom-events';
 
 interface ConfigFormat {
   id: string;
@@ -39,6 +40,7 @@ const BUILT_IN = [
  * et affichées au départ), formats propres à ce calendrier et format d'ouverture, indicateurs du survol.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'rjs-calendar-settings-editor',
   imports: [TextePipe, FormsModule],
   styles: [`
@@ -68,7 +70,7 @@ const BUILT_IN = [
           </select></label>
           <p>{{ 'libelle.site.calendar-settings-editor.commandes-que-lutilisateur-peut-modifier' | texte }}</p>
           @for (control of controls; track control.key) {
-            <label><input type="checkbox" [checked]="c.interaction?.controls?.[control.key] !== false" [disabled]="c.interaction?.access === 'hidden'" (change)="controlValue(control.key, $any($event.target).checked)" />{{ control.label }}</label>
+            <label><input type="checkbox" [checked]="c.interaction?.controls?.[control.key] !== false" [disabled]="c.interaction?.access === 'hidden'" (change)="controlValue(control.key, inputChecked($event))" />{{ control.label }}</label>
           }
         </fieldset>
         <fieldset><legend>{{ 'libelle.site.calendar-settings-editor.lecture-initiale' | texte }}</legend>
@@ -83,7 +85,7 @@ const BUILT_IN = [
           <label>{{ 'libelle.site.calendar-settings-editor.effets-daffichage' | texte }} <select [attr.aria-label]="'libelle.site.calendar-settings-editor.effets-daffichage-a-louverture' | texte" [ngModel]="c.effet ?? 'standard'" (ngModelChange)="change('effet', $event === 'standard' ? undefined : $event)" [ngModelOptions]="{standalone:true}">
             @for (e of presentation.effects; track e.id) { <option [value]="e.id">{{ e.label }}</option> }
           </select></label>
-          <label><input type="checkbox" [checked]="c.interaction?.includeDone !== false" (change)="interaction('includeDone', $any($event.target).checked)" />{{ 'libelle.site.calendar-settings-editor.inclure-les-elements-termines' | texte }}</label>
+          <label><input type="checkbox" [checked]="c.interaction?.includeDone !== false" (change)="interaction('includeDone', inputChecked($event))" />{{ 'libelle.site.calendar-settings-editor.inclure-les-elements-termines' | texte }}</label>
           <small>{{ 'libelle.site.calendar-settings-editor.lapparence-et-les-effets-restent-definis' | texte }}</small>
         </fieldset>
       </div>
@@ -91,9 +93,9 @@ const BUILT_IN = [
         <p>{{ 'libelle.site.calendar-settings-editor.disponible-lisible-dans-ce-calendrier-br' | texte }}</p>
         @for (source of c.elements; track source.id; let i = $index) {
           <div class="source"><strong>{{source.libelle}}</strong><div class="source-options">
-            <label><input type="checkbox" [attr.aria-label]="source.libelle + ' · Disponible'" [checked]="source.disponible !== false" (change)="sourceValue(i, 'disponible', $any($event.target).checked)" />{{ 'libelle.site.calendar-settings-editor.disponible' | texte }}</label>
-            <label><input type="checkbox" [attr.aria-label]="source.libelle + ' · Branchée au départ'" [checked]="source.branche !== false" [disabled]="source.disponible === false" (change)="sourceValue(i, 'branche', $any($event.target).checked)" />{{ 'libelle.site.calendar-settings-editor.branchee-au-depart' | texte }}</label>
-            <label><input type="checkbox" [attr.aria-label]="source.libelle + ' · Affichée au départ'" [checked]="source.affiche !== false" [disabled]="source.disponible === false || source.branche === false" (change)="sourceValue(i, 'affiche', $any($event.target).checked)" />{{ 'libelle.site.calendar-settings-editor.affichee-au-depart' | texte }}</label>
+            <label><input type="checkbox" [attr.aria-label]="source.libelle + ' · Disponible'" [checked]="source.disponible !== false" (change)="sourceValue(i, 'disponible', inputChecked($event))" />{{ 'libelle.site.calendar-settings-editor.disponible' | texte }}</label>
+            <label><input type="checkbox" [attr.aria-label]="source.libelle + ' · Branchée au départ'" [checked]="source.branche !== false" [disabled]="source.disponible === false" (change)="sourceValue(i, 'branche', inputChecked($event))" />{{ 'libelle.site.calendar-settings-editor.branchee-au-depart' | texte }}</label>
+            <label><input type="checkbox" [attr.aria-label]="source.libelle + ' · Affichée au départ'" [checked]="source.affiche !== false" [disabled]="source.disponible === false || source.branche === false" (change)="sourceValue(i, 'affiche', inputChecked($event))" />{{ 'libelle.site.calendar-settings-editor.affichee-au-depart' | texte }}</label>
           </div></div>
         }
       </fieldset>
@@ -109,7 +111,7 @@ const BUILT_IN = [
             </div>
             <div class="format-fields" role="group" [attr.aria-label]="'Informations du format ' + f.libelle + ', dans l’ordre de sélection'">
               @for (field of fields; track field.key) {
-                <label><input type="checkbox" [checked]="f.champs.includes(field.key)" (change)="formatField(i, field.key, $any($event.target).checked)" />{{ field.label }}@if (f.champs.includes(field.key)) { <small>({{ f.champs.indexOf(field.key) + 1 }})</small> }</label>
+                <label><input type="checkbox" [checked]="f.champs.includes(field.key)" (change)="formatField(i, field.key, inputChecked($event))" />{{ field.label }}@if (f.champs.includes(field.key)) { <small>({{ f.champs.indexOf(field.key) + 1 }})</small> }</label>
               }
             </div>
           </div>
@@ -118,13 +120,14 @@ const BUILT_IN = [
       </fieldset>
       <fieldset><legend>{{ 'libelle.site.calendar-settings-editor.indicateurs-proposes-au-survol' | texte }}</legend>
         <p>{{ 'libelle.site.calendar-settings-editor.entre-un-et-quatre-indicateurs-partages' | texte }}</p>
-        @for (indicator of indicators; track indicator.key) {<label><input type="checkbox" [checked]="(c.indicateurs ?? ['elements','dates','suivi']).includes(indicator.key)" (change)="toggleIndicator(indicator.key, $any($event.target).checked)" />{{indicator.label}}</label>}
+        @for (indicator of indicators; track indicator.key) {<label><input type="checkbox" [checked]="(c.indicateurs ?? ['elements','dates','suivi']).includes(indicator.key)" (change)="toggleIndicator(indicator.key, inputChecked($event))" />{{indicator.label}}</label>}
       </fieldset>
       <p>{{ 'libelle.site.calendar-settings-editor.apres-enregistrement-les-pages-relues-ap' | texte }}</p>
     }
   `,
 })
 export class CalendarSettingsEditorComponent {
+  protected readonly inputChecked = inputChecked;
   readonly value = input.required<string>();
   readonly valueChange = output<string>();
   protected readonly config = computed(() => {

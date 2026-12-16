@@ -23,15 +23,15 @@
     }
     <ng-container *ngTemplateOutlet="views().flows" />
     <p class="task-panel-meta">
-      {{ page.statusLabel(t.task.status) }} {{ 'libelle.bpm.project-task-panel.debut' | texte }}
-      {{ t.task.startDate ? page.date(t.task.startDate) : 'à définir' }} {{ 'libelle.bpm.project-task-panel.echeance' | texte }}
+      {{ page.statusLabel(t.task.status) }} {{ 'libelle.projets.suivi.debut' | texte }}
+      {{ t.task.startDate ? page.date(t.task.startDate) : 'à définir' }} {{ 'libelle.projets.suivi.echeance' | texte }}
       {{ t.task.dueDate ? page.date(t.task.dueDate) : 'à définir' }}
     </p>
-    <div class="task-panel-command-bar" [attr.aria-label]="'libelle.bpm.project-task-panel.commandes-de-la-tache' | texte">
+    <div class="task-panel-command-bar" [attr.aria-label]="'libelle.projets.suivi.commandes-de-la-tache' | texte">
       <ng-container *ngTemplateOutlet="views().status; context: { $implicit: t }" />
-      <button type="button" class="btn btn-secondary" [disabled]="page.busy() || !!b.abandoned" (click)="page.editTask(t)">{{ 'libelle.bpm.project-task-panel.dates-et-temps' | texte }}</button>
-      <button type="button" class="btn btn-primary" [disabled]="page.busy() || !!b.abandoned" (click)="page.addExpense(t.task.id)">{{ 'libelle.bpm.project-task-panel.depense' | texte }}</button>
-      <button type="button" class="btn btn-secondary" [disabled]="page.busy() || !!b.abandoned" (click)="page.addRefund(t.task.id)">{{ 'libelle.bpm.project-task-panel.gain' | texte }}</button>
+      <button type="button" class="btn btn-secondary" [disabled]="page.busy() || !!b.abandoned" (click)="page.editTask(t)">{{ 'libelle.projets.suivi.dates-et-temps' | texte }}</button>
+      <button type="button" class="btn btn-primary" [disabled]="page.busy() || !!b.abandoned" (click)="page.addExpense(t.task.id)">{{ 'libelle.projets.suivi.depense' | texte }}</button>
+      <button type="button" class="btn btn-secondary" [disabled]="page.busy() || !!b.abandoned" (click)="page.addRefund(t.task.id)">{{ 'libelle.projets.suivi.gain' | texte }}</button>
     </div>
     @if (t.task.description) {
       <p class="task-panel-description">{{ t.task.description }}</p>
@@ -40,7 +40,7 @@
     <ng-container *ngTemplateOutlet="views().time; context: { $implicit: t }" />
     @if (tb?.unusedCents; as unused) {
       <p class="task-alert" data-tone="info">
-        {{ 'libelle.bpm.project-task-panel.tache-terminee' | texte }} {{ unused | cents }} {{ 'libelle.bpm.project-task-panel.de-sa-part-nont-pas-servi' | texte }}
+        {{ 'libelle.projets.suivi.tache-terminee' | texte }} {{ unused | cents }} {{ 'libelle.projets.suivi.de-sa-part-nont-pas-servi' | texte }}
         <button
           type="button"
           class="btn btn-secondary"
@@ -52,7 +52,7 @@
       </p>
     }
     <section id="task-panel-funding" class="task-panel-section">
-      <h3>{{ 'libelle.bpm.project-task-panel.part-de-la-tache' | texte }}</h3>
+      <h3>{{ 'libelle.projets.suivi.part-de-la-tache' | texte }}</h3>
       @if (tb?.request; as r) {
         <bpm-task-requests
           [requests]="[r]"
@@ -63,10 +63,10 @@
       } @else if (tb?.shareCents != null) {
         <!-- Une tâche ne reçoit qu'un seul accord : pour en changer, on le supprime puis on en demande un nouveau. -->
         <div class="task-funding-box task-accord" data-accord>
-          <p>{{ 'libelle.bpm.project-task-panel.accord-de' | texte }} <strong>{{ tb!.shareCents! | cents }}</strong>{{ 'libelle.bpm.project-task-panel.une-tache-ne-recoit-quun-seul-accord-pou' | texte }}</p>
+          <p>{{ 'libelle.projets.suivi.accord-de' | texte }} <strong>{{ tb!.shareCents! | cents }}</strong>{{ 'libelle.projets.suivi.une-tache-ne-recoit-quun-seul-accord-pou' | texte }}</p>
           <div class="bpm-actions">
             <button type="button" class="btn btn-secondary" [disabled]="page.busy()"
-              (click)="page.saveShare(b.budgetId, t, '', b.revision)">{{ 'libelle.bpm.project-task-panel.supprimer-laccord' | texte }}</button>
+              (click)="page.saveShare(b.budgetId, t, '', b.revision)">{{ 'libelle.projets.suivi.supprimer-laccord' | texte }}</button>
           </div>
         </div>
       } @else if (page.taskWindow.fundingTask() === t.task.id) {
@@ -80,27 +80,27 @@
           "
         >
           <label
-            >{{ 'libelle.bpm.project-task-panel.part-totale-souhaitee' | texte }}<input
+            >{{ 'libelle.projets.suivi.part-totale-souhaitee' | texte }}<input
               name="amount"
               inputmode="decimal"
               required
               value="" /></label
           ><label
-            >{{ 'libelle.bpm.project-task-panel.motif-facultatif' | texte }}<input
+            >{{ 'libelle.projets.suivi.motif-facultatif' | texte }}<input
               name="note"
               maxlength="1000"
-              [placeholder]="'libelle.bpm.project-task-panel.devis-achat' | texte"
+              [placeholder]="'libelle.projets.suivi.devis-achat' | texte"
           /></label>
           <p>
             @if (b.regime) {
-              {{ 'libelle.bpm.project-task-panel.il-reste' | texte }} {{ b.availableCents | cents }} {{ 'libelle.bpm.project-task-panel.a-repartir-entre-les-taches-du-projet' | texte }}
+              {{ 'libelle.projets.suivi.il-reste' | texte }} {{ b.availableCents | cents }} {{ 'libelle.projets.suivi.a-repartir-entre-les-taches-du-projet' | texte }}
             } @else {
-              {{ 'libelle.bpm.project-task-panel.cette-demande-peut-etre-preparee-avant-l' | texte }}
+              {{ 'libelle.projets.suivi.cette-demande-peut-etre-preparee-avant-l' | texte }}
             }
           </p>
           <div class="bpm-actions">
-            <button class="btn btn-primary" [disabled]="page.busy()">
-              {{ 'libelle.bpm.project-task-panel.envoyer-la-demande' | texte }}
+            <button type="submit" class="btn btn-primary" [disabled]="page.busy()">
+              {{ 'libelle.projets.suivi.envoyer-la-demande' | texte }}
             </button>
             <button
               type="button"
@@ -112,23 +112,23 @@
           </div>
         </form>
       } @else {
-        <button
+        <button type="button"
           class="btn btn-secondary"
           [disabled]="page.busy()"
           (click)="page.taskWindow.fundingTask.set(t.task.id)"
         >
-          {{ 'libelle.bpm.project-task-panel.demander-un-montant' | texte }}
+          {{ 'libelle.projets.suivi.demander-un-montant' | texte }}
         </button>
       }
       @if (!b.regime) {
         <p class="bpm-note">
-          {{ 'libelle.bpm.project-task-panel.vous-pouvez-preparer-une-demande-attribu' | texte }}
-          <button
+          {{ 'libelle.projets.suivi.vous-pouvez-preparer-une-demande-attribu' | texte }}
+          <button type="button"
             class="text-link"
             [disabled]="page.busy()"
             (click)="page.taskWindow.close(); page.editAllocation()"
           >
-            {{ 'libelle.bpm.project-task-panel.attribuer-lenveloppe' | texte }}
+            {{ 'libelle.projets.suivi.attribuer-lenveloppe' | texte }}
           </button>
         </p>
       }
@@ -137,7 +137,7 @@
       }
       @if (b.regime) {
         <details class="task-panel-adjust">
-          <summary>{{ 'libelle.bpm.project-task-panel.modifier-la-part-accordee' | texte }}</summary>
+          <summary>{{ 'libelle.projets.suivi.modifier-la-part-accordee' | texte }}</summary>
           <form
             class="bpm-inline-form"
             (submit)="
@@ -151,41 +151,41 @@
             "
           >
             <label
-              >{{ 'libelle.bpm.project-task-panel.part-accordee' | texte }}<input
+              >{{ 'libelle.projets.suivi.part-accordee' | texte }}<input
                 name="share"
                 inputmode="decimal"
                 [value]="tb?.shareCents === null ? '' : (tb?.shareCents ?? 0) / 100"
             /></label>
-            <button class="btn btn-secondary" [disabled]="page.busy()">
-              {{ 'libelle.bpm.project-task-panel.enregistrer-la-part' | texte }}
+            <button type="submit" class="btn btn-secondary" [disabled]="page.busy()">
+              {{ 'libelle.projets.suivi.enregistrer-la-part' | texte }}
             </button>
           </form>
-          <p class="bpm-note">{{ 'libelle.bpm.project-task-panel.videz-le-champ-pour-retirer-la-part' | texte }}</p>
+          <p class="bpm-note">{{ 'libelle.projets.suivi.videz-le-champ-pour-retirer-la-part' | texte }}</p>
         </details>
       }
     </section>
     <section id="task-panel-charges" class="task-panel-section">
       <header class="task-panel-section-head">
-        <h3>{{ 'libelle.bpm.project-task-panel.depenses-et-gains-de-la-tache' | texte }} {{ page.taskWindow.charges(t.task.id).length }}</h3>
-        <button
+        <h3>{{ 'libelle.projets.suivi.depenses-et-gains-de-la-tache' | texte }} {{ page.taskWindow.charges(t.task.id).length }}</h3>
+        <button type="button"
           class="btn btn-secondary"
           [disabled]="page.busy()"
           (click)="page.addExpense(t.task.id)"
         >
-          {{ 'libelle.bpm.project-task-panel.ajouter-une-depense' | texte }}
+          {{ 'libelle.projets.suivi.ajouter-une-depense' | texte }}
         </button>
-          <button
+          <button type="button"
             class="btn btn-secondary"
             [disabled]="page.busy()"
             (click)="page.addRefund(t.task.id)"
-            [title]="'libelle.bpm.project-task-panel.saisir-un-gain-ou-un-remboursement-depui' | texte"
+            [title]="'libelle.projets.suivi.saisir-un-gain-ou-un-remboursement-depui' | texte"
           >
-            {{ 'libelle.bpm.project-task-panel.saisir-un-gain-remboursement' | texte }}
+            {{ 'libelle.projets.suivi.saisir-un-gain-remboursement' | texte }}
           </button>
       </header>
       @if (t.budget?.paidBeforeCents; as before) {
         <p class="bpm-note">
-          + {{ before | cents }} {{ 'libelle.bpm.project-task-panel.regles-avant-lattribution-de-lenveloppe' | texte }}
+          + {{ before | cents }} {{ 'libelle.projets.suivi.regles-avant-lattribution-de-lenveloppe' | texte }}
         </p>
       }
       <bpm-project-charge-list
@@ -199,7 +199,7 @@
       />
     </section>
     <section class="task-panel-section">
-      <h3>{{ 'libelle.bpm.project-task-panel.retour-au-budget-du-projet-de-vie' | texte }}</h3>
+      <h3>{{ 'libelle.projets.suivi.retour-au-budget-du-projet-de-vie' | texte }}</h3>
       @if (tb?.return; as r) {
         <p>
           {{ r.amountCents | cents }} · {{ page.cadenceLabel(r.cadence) }} ·
@@ -232,14 +232,14 @@
               [value]="'Retour · ' + t.task.title"
           /></label>
           <label
-            >{{ 'libelle.bpm.project-task-panel.montant' | texte }}<input
+            >{{ 'libelle.projets.suivi.montant' | texte }}<input
               name="amount"
               class="bpm-amount-input"
               inputmode="decimal"
               autocomplete="off"
           /></label>
           <label
-            >{{ 'libelle.bpm.project-task-panel.cadence' | texte }}
+            >{{ 'libelle.projets.suivi.cadence' | texte }}
             <select name="cadence">
               @for (c of page.cadences; track c.id) {
                 <option [value]="c.id">{{ c.label }}</option>
@@ -259,26 +259,26 @@
         </form>
       } @else {
         <button type="button" class="text-link" (click)="page.taskWindow.returnEditor.set(t.task.id)">
-          {{ 'libelle.bpm.project-task-panel.prevoir-un-retour' | texte }}
+          {{ 'libelle.projets.suivi.prevoir-un-retour' | texte }}
         </button>
       }
     </section>
     @if (page.taskWindow.history(t.task.id).length) {
       <details class="task-panel-section">
-        <summary>{{ 'libelle.bpm.project-task-panel.historique-des-demandes' | texte }} {{ page.taskWindow.history(t.task.id).length }}</summary>
+        <summary>{{ 'libelle.projets.suivi.historique-des-demandes' | texte }} {{ page.taskWindow.history(t.task.id).length }}</summary>
         <bpm-task-requests [requests]="page.taskWindow.history(t.task.id)" [busy]="page.busy()" />
       </details>
     }
     <div class="bpm-actions task-panel-actions">
-      <button class="btn btn-secondary" [disabled]="page.busy()" (click)="page.editTask(t)">
-        {{ 'libelle.bpm.project-task-panel.modifier-la-tache' | texte }}
+      <button type="button" class="btn btn-secondary" [disabled]="page.busy()" (click)="page.editTask(t)">
+        {{ 'libelle.projets.suivi.modifier-la-tache' | texte }}
       </button>
-      <button
+      <button type="button"
         class="text-link"
         [disabled]="page.busy() || !t.pathways.canChangeProject || !!tb?.request"
         (click)="page.detach(t)"
       >
-        {{ 'libelle.bpm.project-task-panel.detacher-du-projet' | texte }}
+        {{ 'libelle.projets.suivi.detacher-du-projet' | texte }}
       </button>
       <button
         class="btn btn-primary"

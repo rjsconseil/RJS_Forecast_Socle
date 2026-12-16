@@ -11,18 +11,18 @@ type LifeTopic = {
 };
 
 export const LIFE_TOPIC_GROUPS: { label: string; topics: LifeTopic[] }[] = textesALaLecture([
-  { label: 'libelle.bpm.life-volets.budget-du-cycle', topics: [
-    { key: 'cycle', path: 'cycle', label: 'libelle.bpm.life-volets.cycle-en-cours', lead: 'libelle.bpm.life-topics.comparez-les-entrees-recues-les-depenses' },
+  { label: 'libelle.quotidien.vues.budget-du-cycle', topics: [
+    { key: 'cycle', path: 'cycle', label: 'libelle.quotidien.vues.cycle-en-cours', lead: 'libelle.bpm.life-topics.comparez-les-entrees-recues-les-depenses' },
     { key: 'echeances', path: 'echeances', label: 'libelle.bpm.life-topics.prochains-reglements', lead: 'libelle.bpm.life-topics.retrouvez-les-retards-et-les-echeances' },
     { key: 'indispensable', path: 'charges-indispensables', label: 'libelle.bpm.life-topics.charges-indispensables', lead: 'libelle.bpm.life-topics.verifiez-les-depenses-prioritaires-les-dates' },
     { key: 'courante', path: 'charges-courantes', label: 'libelle.bpm.life-topics.charges-courantes', lead: 'libelle.bpm.life-topics.suivez-vos-depenses-du-quotidien-et' },
   ] },
   { label: 'Projets', topics: [
     { key: 'financement', path: 'financement', label: 'libelle.bpm.life-topics.financement-des-projets', lead: 'libelle.bpm.life-topics.attribuez-les-enveloppes-et-decidez-des' },
-    { key: 'projets', path: 'projets-finances', label: 'libelle.bpm.bpm.screens.projets-finances', lead: 'libelle.bpm.bpm.screens.retrouvez-projet-par-projet-le-budget' },
+    { key: 'projets', path: 'projets-finances', label: 'libelle.navigation.ecrans.projets-finances', lead: 'libelle.navigation.ecrans.retrouvez-projet-par-projet-le-budget' },
   ] },
   { label: 'libelle.bpm.life-topics.resultats-et-patrimoine', topics: [
-    { key: 'resultats', path: 'bilans', label: 'libelle.bpm.life-volets.resultats-des-cycles', lead: 'libelle.bpm.life-topics.comparez-les-resultats-des-cycles-a' },
+    { key: 'resultats', path: 'bilans', label: 'libelle.quotidien.vues.resultats-des-cycles', lead: 'libelle.bpm.life-topics.comparez-les-resultats-des-cycles-a' },
     { key: 'patrimoine', path: 'patrimoine', label: 'libelle.bpm.life-topics.patrimoine-accumule', lead: 'libelle.bpm.life-topics.retrouvez-le-stock-enregistre-les-resultats' },
   ] },
 ]);

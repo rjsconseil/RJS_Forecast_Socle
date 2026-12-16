@@ -3,7 +3,7 @@ import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { BpmAmount } from './amount';
 import { BpmDrafts, DraftHandle } from './drafts';
 import { BpmFormActions } from './form-actions';
-import { Component, computed, DestroyRef, effect, inject, input, OnInit, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BpmRouterLink } from './bpm-router-link';
 import { Api, ApiError, toApiError } from '../../core/api.service';
@@ -31,6 +31,7 @@ type CenterOption = { ref: string; label: string; direction: Direction; standard
  * (`.fe-form`, étapes `.fe-section-title`, bascule `.bp-toggle`, `.bp-recurrence-switch`, aperçu `.fe-impact`).
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-operation-editor',
   imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmPostingImpact, BpmFormActions, FormsModule, BpmRouterLink, CentsPipe, BpmModal],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss', '../ref-styles/bpm-flow-editor.component.scss', './operation-editor.scss'],

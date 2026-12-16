@@ -8,7 +8,7 @@ import { fail } from '../../socle/errors.mjs';
 import { COMMON_FIELDS, normalizeApplication, readApplicationData, TYPES_DE_PARAMETRE } from '../../socle/applications.mjs';
 import { calcul } from '../../socle/calc/calculs-serveur.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
-import { expectedRevisionOf } from '../../socle/validation.mjs';
+import { expectedRevisionOf, isCalendarDate } from '../../socle/validation.mjs';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -19,7 +19,7 @@ function checkValue(field, def, v) {
     case 'texte': if (typeof v !== 'string' || v.length > 20000) wrong(); return v.trim();
     case 'nombre': if (typeof v !== 'number' || !Number.isFinite(v)) wrong(); return v;
     case 'entier': if (!Number.isInteger(v)) wrong(); return v;
-    case 'date': if (typeof v !== 'string' || !DATE.test(v)) wrong(); return v;
+    case 'date': if (typeof v !== 'string' || !DATE.test(v) || !isCalendarDate(v)) wrong(); return v;
     case 'booleen': if (typeof v !== 'boolean') wrong(); return v;
     case 'choix': if (!def.valeurs.includes(v)) fail('VALIDATION', `${field} doit valoir : ${def.valeurs.join(', ')}.`, { field }); return v;
     case 'liste': if (!Array.isArray(v) || v.some((x) => typeof x !== 'string')) wrong(); return [...v];
@@ -47,11 +47,15 @@ function fieldsOf(col, input = {}, { partial = false } = {}) {
 }
 
 export function createApplicationsModule(declarations = readApplicationData()) {
-  const apps = new Map(declarations.map(normalizeApplication).map((a) => [a.application, a]));
+  const apps = new Map();
   const kinds = {};
   const reads = new Set(['user']);
-  for (const a of apps.values()) {
+  for (const declaration of declarations) {
+    if (apps.has(declaration?.application)) throw new Error(`Application autonome déjà déclarée : ${declaration.application}.`);
+    const a = normalizeApplication(declaration);
+    apps.set(a.application, a);
     for (const c of Object.values(a.collections)) {
+      if (Object.hasOwn(kinds, c.nature)) throw new Error(`Nature déjà déclarée : ${c.nature} (${a.application}).`);
       const references = Object.fromEntries(Object.entries(c.liens).map(([f, l]) => [f, { kind: l.nature, required: l.obligatoire }]));
       kinds[c.nature] = { collection: c.name, prefix: c.prefixe, label: c.libelle, section: a.section, references };
       for (const l of Object.values(c.liens)) reads.add(l.nature);
@@ -114,7 +118,7 @@ export function createApplicationsModule(declarations = readApplicationData()) {
         for (const f of c.unique) {
           if (row[f] === null) continue;
           if (om.list(state, c.nature, (r) => r.userId === userId && r.id !== row.id && r[f] === row[f]).length) {
-            fail('CONFLICT', `${c.libelle} : il en existe déjà un pour ${f} = ${row[f]}.`, { field: f });
+            fail('UNIQUENESS_VIOLATION', `${c.libelle} : il en existe déjà un pour ${f} = ${row[f]}.`, { field: f });
           }
         }
       };

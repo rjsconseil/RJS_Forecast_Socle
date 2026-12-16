@@ -23,9 +23,10 @@ import { fileURLToPath } from 'node:url';
 import { composer, plurielDe, trousDe } from '../api/src/socle/rjsf-texte/moteur.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
-const DOSSIER = join(ICI, '..', 'api', 'src', 'socle', 'rjsf-texte');
+const ROOT = join(ICI, '..');
+const DOSSIER = join(ROOT, 'api', 'src', 'socle', 'rjsf-texte');
 const CATALOGUE = join(DOSSIER, 'contenus', 'standard', 'textes-du-site.json');
-const DICTIONNAIRE = join(DOSSIER, 'contenus', 'standard', 'dictionnaire-du-socle.json');
+const DICTIONNAIRE = join(ROOT, 'shared', 'rjsf-texte', 'dictionnaire-du-socle.json');
 const AMBIGUITES = join(DOSSIER, 'contenus', 'standard', 'ambiguites.json');
 
 /** Mots qui ont aussi un sens courant hors du socle : chaque emploi est à relire. */

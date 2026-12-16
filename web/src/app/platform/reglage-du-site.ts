@@ -4,7 +4,8 @@ export const REGLAGE_DU_SITE_URL = '/bpm-astra/reglage-du-site';
 // Le Réglage du site devient une section à part entière, bâtie comme les autres (pages, bandeau, colonne d'outils),
 // isolée sous « Tous les modules » dans le menu. Ses tables portent le préfixe REG_ (catalogue `api/src/socle/sections.json`).
 
-export const REGLAGES_URL = '/bpm-astra/reglages';
+export const REGLAGES_URL = '/reglages';
+const ANCIENNE_ZONE_REGLAGES = '/bpm-astra/reglages';
 export const REGLAGES_LABEL = 'Réglages';
 export const REGLAGES_ROLE = 'Le point de contrôle du site entier : ses calculs, leurs formats, ses listes, ses paramètres et son vocabulaire, réglés une fois pour toutes les pages, et les fonctionnalités transverses qui s’en servent.';
 
@@ -115,11 +116,22 @@ export const categorieDe = (page: PageReglages): CategorieReglages => ongletDe(p
 
 export const reglagesUrl = (slug: PageReglagesSlug): string => `${REGLAGES_URL}/${slug}`;
 
+// Les routes et le plan du site partagent la même résolution des anciens favoris, même sans l’application Astra.
+export const REDIRECTIONS_REGLAGES: Readonly<Record<string, string>> = {
+  [REGLAGES_URL]: reglagesUrl('ensemble'),
+  [ANCIENNE_ZONE_REGLAGES]: reglagesUrl('ensemble'),
+  ...Object.fromEntries(REGLAGES_PAGES.map(({ slug }) => [ANCIENNE_ZONE_REGLAGES + '/' + slug, reglagesUrl(slug)])),
+  ...Object.fromEntries([REGLAGES_URL, ANCIENNE_ZONE_REGLAGES].flatMap(zone =>
+    Object.entries(REGLAGES_REDIRECTIONS).map(([ancien, slug]) => [zone + '/' + ancien, reglagesUrl(slug)]))),
+  ...Object.fromEntries(Object.entries(ANCIENNES_ADRESSES_REGLAGE_DU_SITE).map(([ancien, slug]) =>
+    [REGLAGE_DU_SITE_URL + (ancien ? '/' + ancien : ''), reglagesUrl(slug)])),
+};
+
 /**
  * Bouton « Réglages de cette page » : l'adresse de la page affichée, à passer à la Vue d'ensemble (`?page=`). Rien
  * hors d'une page du site, dans Réglages ou l'ancienne page Réglage du site, ou sans accès à la Vue d'ensemble.
  */
 export function pageAReglerDepuis(chemin: string, dansUnePageDuSite: boolean, pagesVisibles: readonly Pick<PageReglages, 'slug'>[]): string | null {
-  if (!dansUnePageDuSite || chemin.startsWith(REGLAGES_URL) || chemin.startsWith(REGLAGE_DU_SITE_URL)) return null;
+  if (!dansUnePageDuSite || chemin.startsWith(REGLAGES_URL) || chemin.startsWith(ANCIENNE_ZONE_REGLAGES) || chemin.startsWith(REGLAGE_DU_SITE_URL)) return null;
   return pagesVisibles.some((p) => p.slug === 'ensemble') ? chemin : null;
 }

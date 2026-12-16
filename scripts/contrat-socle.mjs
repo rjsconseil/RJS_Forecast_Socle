@@ -11,12 +11,18 @@
 //   npm run contrat -- --maj   réécrit la photo après une évolution voulue du socle ; refuse un retrait de route
 //                              (l'API ne fait qu'ajouter : api/scripts/contrat-additif.mjs)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { routesRetirees } from '../api/scripts/contrat-additif.mjs';
+import { contratsEcritureRetires, routesRetirees } from '../api/scripts/contrat-additif.mjs';
+import { apiWriteContracts } from '../api/scripts/ecritures-contrat.mjs';
 import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 
 export const root = resolve(import.meta.dirname, '..');
-export const SNAPSHOTS = { interface: join(root, 'api/test/contrat/interface-site.json'), routes: join(root, 'api/test/contrat/routes-api.json') };
+export const SNAPSHOTS = {
+  interface: join(root, 'api/test/contrat/interface-site.json'),
+  routes: join(root, 'api/test/contrat/routes-api.json'),
+  ecritures: join(root, 'api/test/contrat/ecritures-api.json'),
+};
+export { apiWriteContracts };
 const ENTRIES = { 'platform/grand-noyau.ts': 'Grand noyau', 'astra/cadre.ts': 'Cadre BPM-Astra', 'bpm/contrat-interface/declaration.ts': 'Contrat d’interface : déclaration (interface standard)', 'bpm/contrat-interface/ecrans.ts': 'Contrat d’interface : écrans, lectures et commandes (interface standard)' };
 
 /** Forme de l'interface côté site : { fichier: { export: description } }. Exige les dépendances du site (typescript). */
@@ -33,8 +39,11 @@ export function siteInterface() {
   const flags = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.WriteArrowStyleSignature;
   const text = (type, node) => checker.typeToString(type, node, flags).replace(/import\("[^"]*"\)\./g, '');
   const members = (type, node) => checker.getPropertiesOfType(type)
-    .filter((p) => !(ts.getDeclarationModifierFlagsFromSymbol(p) & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected)) && !p.name.startsWith('#') && !p.name.startsWith('ɵ'))
-    .map((p) => `${p.name}${p.flags & ts.SymbolFlags.Optional ? '?' : ''}: ${text(checker.getTypeOfSymbolAtLocation(p, node), node)}`)
+    .filter((p) => !(ts.getDeclarationModifierFlagsFromSymbol(p) & ts.ModifierFlags.Private) && !p.name.startsWith('#') && !p.name.startsWith('ɵ'))
+    .map((p) => {
+      const isProtected = Boolean(ts.getDeclarationModifierFlagsFromSymbol(p) & ts.ModifierFlags.Protected);
+      return `${isProtected ? 'protected ' : ''}${p.name}${p.flags & ts.SymbolFlags.Optional ? '?' : ''}: ${text(checker.getTypeOfSymbolAtLocation(p, node), node)}`;
+    })
     .sort();
   const out = {};
   for (const [rel, label] of Object.entries(ENTRIES)) {
@@ -116,24 +125,35 @@ export function differences(name, current, saved) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const update = process.argv.includes('--maj');
-  const current = { interface: siteInterface(), routes: await apiRoutes() };
+  const current = { interface: siteInterface(), routes: await apiRoutes(), ecritures: await apiWriteContracts() };
   const retirees = existsSync(SNAPSHOTS.routes) ? routesRetirees(JSON.parse(read(SNAPSHOTS.routes)), current.routes) : [];
   if (retirees.length) {
     console.error(`✗ L'API ne fait qu'ajouter : ${retirees.length} route(s) retirée(s) ou renommée(s) :\n- ${retirees.join('\n- ')}\n\nToutes les interfaces (et l'archive BPM-Astra) parlent au même back office : garder la route, en ajouter une nouvelle à côté.`);
     process.exit(1);
   }
+  const ecrituresRetirees = existsSync(SNAPSHOTS.ecritures) ? contratsEcritureRetires(JSON.parse(read(SNAPSHOTS.ecritures)), current.ecritures) : [];
+  if (ecrituresRetirees.length) {
+    console.error(`✗ L'API ne fait qu'ajouter : ${ecrituresRetirees.length} champ(s) d'écriture (POST/PUT) retiré(s) ou renommé(s) :\n- ${ecrituresRetirees.join('\n- ')}`);
+    process.exit(1);
+  }
   if (update) {
     writeFileSync(SNAPSHOTS.interface, json(current.interface));
     writeFileSync(SNAPSHOTS.routes, json(current.routes));
+    writeFileSync(SNAPSHOTS.ecritures, json(current.ecritures));
     const n = Object.values(current.interface).reduce((s, g) => s + Object.keys(g).length, 0);
     const r = Object.values(current.routes).reduce((s, g) => s + g.length, 0);
-    console.log(`✓ Photo du contrat réécrite : ${n} exports côté site, ${r} routes de l'API (api/test/contrat/). À faire en mode socle seulement.`);
+    const w = Object.keys(current.ecritures).length;
+    console.log(`✓ Photo du contrat réécrite : ${n} exports côté site, ${r} routes de l'API, ${w} contrats d'écriture POST/PUT (api/test/contrat/). À faire en mode socle seulement.`);
   } else {
-    const found = [...differences('Interface du site', current.interface, read(SNAPSHOTS.interface)), ...differences('Routes de l’API', current.routes, read(SNAPSHOTS.routes))];
+    const found = [
+      ...differences('Interface du site', current.interface, read(SNAPSHOTS.interface)),
+      ...differences('Routes de l’API', current.routes, read(SNAPSHOTS.routes)),
+      ...differences('Contrats d’écriture POST/PUT', current.ecritures, read(SNAPSHOTS.ecritures)),
+    ];
     if (found.length) {
       console.error(`✗ Le contrat du grand noyau a changé (${found.length} écart(s)) :\n- ${found.join('\n- ')}\n\nSi c'est voulu, c'est une évolution du socle : PR en mode socle, puis npm run contrat -- --maj.`);
       process.exit(1);
     }
-    console.log('✓ Contrat du grand noyau conforme à la photo (interface du site et routes de l’API).');
+    console.log('✓ Contrat du grand noyau conforme à la photo (interface du site, routes et écritures POST/PUT de l’API).');
   }
 }

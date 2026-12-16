@@ -44,17 +44,17 @@ export class BpmBudgetStateComponent {
     @if (!b.regime) {
       @if (editable()) {
         <button type="button" class="bpm-budget-cta" (click)="envelope.emit()" [attr.aria-label]="'Attribuer une enveloppe au projet « ' + b.name + ' »'">
-          <span>{{ 'libelle.commun.budget' | texte }}</span><strong>{{ 'libelle.bpm.project-parts.a-attribuer' | texte }}</strong>
+          <span>{{ 'libelle.commun.budget' | texte }}</span><strong>{{ 'libelle.projets.enveloppes.a-attribuer' | texte }}</strong>
         </button>
       } @else {
-        <p class="bpm-budget-empty">{{ 'libelle.bpm.project-parts.aucun-montant-attribue-par-le-budget-du' | texte }}</p>
+        <p class="bpm-budget-empty">{{ 'libelle.projets.enveloppes.aucun-montant-attribue-par-le-budget-du' | texte }}</p>
       }
     } @else {
       <div class="bpm-budget" [attr.data-state]="b.state" [class.is-compact]="compact()">
         <div class="bpm-budget-head">
           <span>{{ 'libelle.commun.budget' | texte }}</span>
           @if (editable()) {
-            <button type="button" class="bpm-budget-amount-link" (click)="envelope.emit()" [attr.aria-label]="'Modifier l’enveloppe du projet « ' + b.name + ' »'" [title]="'libelle.bpm.project-parts.modifier-lenveloppe' | texte"><strong [bpmAmount]="b.ceilingCents" bpmTone="info">{{ b.ceilingCents | cents }}</strong></button>
+            <button type="button" class="bpm-budget-amount-link" (click)="envelope.emit()" [attr.aria-label]="'Modifier l’enveloppe du projet « ' + b.name + ' »'" [title]="'libelle.projets.enveloppes.modifier-lenveloppe' | texte"><strong [bpmAmount]="b.ceilingCents" bpmTone="info">{{ b.ceilingCents | cents }}</strong></button>
           } @else {
             <strong [bpmAmount]="b.ceilingCents" bpmTone="info">{{ b.ceilingCents | cents }}</strong>
           }
@@ -62,7 +62,7 @@ export class BpmBudgetStateComponent {
             <bpm-budget-state [state]="b.state" [title]="stateTitle()" />
           }
           @if (b.approvedOverrunCents) {
-            <small class="bpm-budget-over">{{ 'libelle.commun.dont' | texte }} {{ b.approvedOverrunCents | cents }} {{ 'libelle.bpm.project-parts.de-depassement-autorise' | texte }}</small>
+            <small class="bpm-budget-over">{{ 'libelle.commun.dont' | texte }} {{ b.approvedOverrunCents | cents }} {{ 'libelle.projets.enveloppes.de-depassement-autorise' | texte }}</small>
           }
         </div>
         <div class="bpm-budget-track" role="img" [attr.aria-label]="ariaLabel()">
@@ -99,12 +99,12 @@ export class BpmBudgetMeterComponent {
   protected stateTitle = computed(() => {
     const b = this.budget();
     if (b.state === 'deficit') return 'Moyens supplémentaires autorisés ; aucune charge créée par cette décision.';
-    if (b.state === 'at-risk') return texteDuSite('libelle.bpm.project-parts.les-charges-planifiees-du-projet-depassent');
-    return texteDuSite('libelle.bpm.project-parts.depenses-reglees-et-parts-des-taches');
+    if (b.state === 'at-risk') return texteDuSite('libelle.projets.enveloppes.les-charges-planifiees-du-projet-depassent');
+    return texteDuSite('libelle.projets.enveloppes.depenses-reglees-et-parts-des-taches');
   });
   protected sharedPct = computed(() => share(this.budget().sharesCents, this.budget().ceilingCents));
   protected paidPct = computed(() => share(this.budget().paidCents, this.budget().ceilingCents));
-  protected ariaLabel = computed(() => texteDuSite('libelle.bpm.project-parts.ventile-valeur-et-regle-valeur2-du', { valeur: this.sharedPct(), valeurB: this.paidPct() }));
+  protected ariaLabel = computed(() => texteDuSite('libelle.projets.enveloppes.ventile-valeur-et-regle-valeur2-du', { valeur: this.sharedPct(), valeurB: this.paidPct() }));
 }
 
 /** Demande de dépassement en attente : la décision appartient au budget de vie. */
@@ -116,13 +116,13 @@ export class BpmBudgetMeterComponent {
     @let o = overrun();
     <div class="bpm-overrun" role="group" [attr.aria-label]="'Demande de dépassement du projet ' + (o.budgetName ?? '')">
       <p>
-        <strong>{{ 'libelle.bpm.project-parts.demande-au-budget-du-projet-de-vie' | texte }}</strong> · {{ o.budgetName }}@if (o.taskTitle) { · {{ o.taskTitle }} }
+        <strong>{{ 'libelle.projets.enveloppes.demande-au-budget-du-projet-de-vie' | texte }}</strong> · {{ o.budgetName }}@if (o.taskTitle) { · {{ o.taskTitle }} }
       </p>
       <p>
-        {{ o.reasonLabel }} {{ 'libelle.bpm.project-parts.depassement-de' | texte }} <strong [bpmAmount]="o.amountCents" bpmTone="warning">{{ o.amountCents | cents }}</strong>{{ 'libelle.bpm.project-parts.demande-le' | texte }} {{ o.requestedAt | shortDate }}.
+        {{ o.reasonLabel }} {{ 'libelle.projets.enveloppes.depassement-de' | texte }} <strong [bpmAmount]="o.amountCents" bpmTone="warning">{{ o.amountCents | cents }}</strong>{{ 'libelle.projets.enveloppes.demande-le' | texte }} {{ o.requestedAt | shortDate }}.
       </p>
       <p class="bpm-overrun-help">
-        {{ 'libelle.bpm.project-parts.autoriser-ajuste-les-moyens-du-projet-ce' | texte }}
+        {{ 'libelle.projets.enveloppes.autoriser-ajuste-les-moyens-du-projet-ce' | texte }}
       </p>
       <div class="bpm-actions">
         <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="decide.emit('approve')">{{ act.authorize(o.amountCents) }}</button>
@@ -149,29 +149,29 @@ export class BpmOverrunRequestComponent {
         <article class="bpm-request" [attr.data-status]="r.status" [attr.aria-label]="'Demande de ' + r.taskTitle">
           <div>
             <h3>{{ r.taskTitle }}</h3>
-            <p class="bpm-note"><a class="text-link" [routerLink]="['/app/gestion-projet', r.coreProjectId]" fragment="requests-title">{{ r.budgetName }} →</a> {{ 'libelle.bpm.project-parts.demande-le-2' | texte }} {{ r.requestedAt | shortDate }}</p>
+            <p class="bpm-note"><a class="text-link" [routerLink]="['/app/gestion-projet', r.coreProjectId]" fragment="requests-title">{{ r.budgetName }} →</a> {{ 'libelle.projets.enveloppes.demande-le-2' | texte }} {{ r.requestedAt | shortDate }}</p>
             @if (r.note) { <p>{{ r.note }}</p> }
           </div>
-          <dl><div><dt>{{ 'libelle.bpm.project-parts.montant-total-demande' | texte }}</dt><dd [bpmAmount]="r.amountCents" bpmTone="warning">{{ r.amountCents | cents }}</dd></div><div><dt>{{ L.share }}</dt><dd [bpmAmount]="r.grantedCents" bpmTone="info">{{ r.grantedCents | cents }}</dd></div></dl>
+          <dl><div><dt>{{ 'libelle.projets.enveloppes.montant-total-demande' | texte }}</dt><dd [bpmAmount]="r.amountCents" bpmTone="warning">{{ r.amountCents | cents }}</dd></div><div><dt>{{ L.share }}</dt><dd [bpmAmount]="r.grantedCents" bpmTone="info">{{ r.grantedCents | cents }}</dd></div></dl>
           <div>
             <p class="bpm-note" role="status">{{ r.statusLabel }}</p>
             @if (r.status === 'pending') {
               <div class="bpm-actions">
                 <button class="btn btn-primary" type="button" [disabled]="busy() || !funded()" (click)="decide.emit({ request: r, decision: 'approve' })">{{ act.grantShare(r.amountCents, r.taskTitle) }}</button>
                 <button class="btn btn-secondary" type="button" [disabled]="busy()" (click)="decide.emit({ request: r, decision: 'refuse' })">{{ act.refuseRequest }}</button>
-                <button class="text-link" type="button" [disabled]="busy()" (click)="decide.emit({ request: r, decision: 'cancel' })">{{ 'libelle.bpm.project-parts.annuler-la-demande' | texte }}</button>
+                <button class="text-link" type="button" [disabled]="busy()" (click)="decide.emit({ request: r, decision: 'cancel' })">{{ 'libelle.projets.enveloppes.annuler-la-demande' | texte }}</button>
               </div>
               @if (!funded()) {
-                <p class="bpm-note">{{ 'libelle.bpm.project-parts.demande-preparee-attribuez-dabord-une-en' | texte }}</p>
+                <p class="bpm-note">{{ 'libelle.projets.enveloppes.demande-preparee-attribuez-dabord-une-en' | texte }}</p>
               }
             } @else if (r.status === 'awaiting-life') {
-              <p class="bpm-note">{{ 'libelle.bpm.project-parts.la-part-depasse-lenveloppe-le-depassemen' | texte }}</p>
-              <a class="text-link" routerLink="/projet-de-vie" fragment="life-decisions">{{ 'libelle.bpm.project-parts.ouvrir-les-decisions-attendues' | texte }}</a>
-              <button class="text-link" type="button" [disabled]="busy()" (click)="decide.emit({ request: r, decision: 'cancel' })">{{ 'libelle.bpm.project-parts.annuler-la-demande' | texte }}</button>
+              <p class="bpm-note">{{ 'libelle.projets.enveloppes.la-part-depasse-lenveloppe-le-depassemen' | texte }}</p>
+              <a class="text-link" routerLink="/projet-de-vie" fragment="life-decisions">{{ 'libelle.projets.enveloppes.ouvrir-les-decisions-attendues' | texte }}</a>
+              <button class="text-link" type="button" [disabled]="busy()" (click)="decide.emit({ request: r, decision: 'cancel' })">{{ 'libelle.projets.enveloppes.annuler-la-demande' | texte }}</button>
             }
           </div>
         </article>
-      } @empty { <p class="bpm-note">{{ 'libelle.bpm.project-parts.aucune-demande-de-montant' | texte }}</p> }
+      } @empty { <p class="bpm-note">{{ 'libelle.projets.enveloppes.aucune-demande-de-montant' | texte }}</p> }
     </div>
   `,
 })

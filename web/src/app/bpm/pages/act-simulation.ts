@@ -1,6 +1,6 @@
 import { BpmAmount } from '../ui/amount';
 import { texteDuSite } from '../../core/rjsf-texte/textes';
-import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmApi } from '../data/bpm-api.service';
 import { Cadence } from '../data/bpm-models';
@@ -8,6 +8,7 @@ import { CentsPipe, parseAmount, percentText, SignedCentsPipe } from '../../core
 import { bpmLoader, BpmPageContext, BpmSeriesChart, BpmState, ChartSeries } from '../ui';
 import { FigureLabelPipe } from '../../core/figure-labels';
 import { TextePipe } from '../../core/textes';
+import { inputValue } from '../../shared/dom-events';
 
 const CADENCE_TEXT: Record<string, string> = { weekly: 'semaine', monthly: 'mois', yearly: 'année' };
 
@@ -19,6 +20,7 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
  * (`?effort=`). Retenir un scénario préremplit les hypothèses ; seule leur confirmation les enregistre.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-act-simulation',
   imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmRouterLink, BpmState, BpmSeriesChart, CentsPipe, SignedCentsPipe],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss'],
@@ -29,7 +31,7 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
       <form class="sim" (submit)="apply($event)" [attr.aria-label]="'libelle.bpm.act-simulation.simulation-d-un-effort-supplementaire' | texte">
         <label class="bp-sim-label">
           {{ 'libelle.bpm.act-simulation.effort-supplementaire-par-periode' | texte }}
-          <input name="effort" inputmode="decimal" class="num" [value]="draft()" (input)="draft.set($any($event.target).value)" [placeholder]="'libelle.bpm.act-simulation.ex-100' | texte" [attr.aria-invalid]="draftError() ? 'true' : null" aria-describedby="sim-help" />
+          <input name="effort" inputmode="decimal" class="num" [value]="draft()" (input)="draft.set(inputValue($event))" [placeholder]="'libelle.bpm.act-simulation.ex-100' | texte" [attr.aria-invalid]="draftError() ? 'true' : null" aria-describedby="sim-help" />
           @if (draftError()) { <span class="err">{{ draftError() }}</span> }
           <span id="sim-help" class="bpm-help">{{ 'libelle.bpm.act-simulation.periode-rythme-de-l-apport-de-projection' | texte }}{{ cadenceText() ? ' (' + cadenceText() + ')' : '' }}{{ 'libelle.bpm.act-simulation.simulation-sans-ecriture' | texte }}</span>
         </label>
@@ -118,6 +120,7 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
   `,
 })
 export class BpmActSimulation {
+  protected readonly inputValue = inputValue;
   private bpm = inject(BpmApi);
   private ctx = inject(BpmPageContext);
   readonly adoptRequest = output<SimulationAdoption>();

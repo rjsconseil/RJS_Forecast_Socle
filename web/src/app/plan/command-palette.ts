@@ -10,6 +10,7 @@ import { contextActions, contextLinks, QUICK_GROUP_NAMES, QuickGroup, QuickLink,
 import { PinnedPages, ShellPreferences } from './shell-preferences';
 import { locate, planContext } from './site-plan';
 import { TextePipe } from '../core/textes';
+import { inputChecked, inputValue } from '../shared/dom-events';
 
 interface PaletteItem {
   order: number;
@@ -54,6 +55,7 @@ export const SHELL_SHORTCUTS: { keys: string[]; label: string; single?: boolean 
   encapsulation: ViewEncapsulation.None,
   styleUrl: './command-palette.scss',
   template: `
+    <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- clic sur le fond du dialog ; au clavier, Échap ferme le dialog -->
     <dialog #dialog class="quick-palette" [attr.aria-label]="'libelle.site.command-palette.recherche-et-acces-rapides' | texte" (close)="closed()" (click)="backdrop($event)" (keydown)="key($event)">
       @if (opened()) {
         <div class="quick-box">
@@ -72,7 +74,7 @@ export const SHELL_SHORTCUTS: { keys: string[]; label: string; single?: boolean 
               spellcheck="false"
               [placeholder]="'libelle.site.command-palette.aller-a-une-page-une-vue-une-action' | texte"
               [value]="text()"
-              (input)="search($any($event.target).value)"
+              (input)="search(inputValue($event))"
             />
             <button type="button" class="quick-key" (click)="close()" [attr.aria-label]="'libelle.commun.fermer' | texte">{{ 'libelle.site.command-palette.echap' | texte }}</button>
           </header>
@@ -88,8 +90,8 @@ export const SHELL_SHORTCUTS: { keys: string[]; label: string; single?: boolean 
                 }
               </dl>
               <div class="quick-settings">
-                <label><input type="checkbox" [checked]="prefs.singleKeys()" (change)="prefs.setSingleKeys($any($event.target).checked)" /> {{ 'libelle.site.command-palette.raccourcis-a-une-touche-hors-des-champs' | texte }}</label>
-                <label><input type="checkbox" [checked]="prefs.density() === 'compact'" (change)="prefs.setDensity($any($event.target).checked ? 'compact' : 'comfortable')" /> {{ 'libelle.site.command-palette.affichage-dense' | texte }}</label>
+                <label><input type="checkbox" [checked]="prefs.singleKeys()" (change)="prefs.setSingleKeys(inputChecked($event))" /> {{ 'libelle.site.command-palette.raccourcis-a-une-touche-hors-des-champs' | texte }}</label>
+                <label><input type="checkbox" [checked]="prefs.density() === 'compact'" (change)="prefs.setDensity(inputChecked($event) ? 'compact' : 'comfortable')" /> {{ 'libelle.site.command-palette.affichage-dense' | texte }}</label>
               </div>
               <button type="button" class="quick-back" (click)="mode.set('go')"><span aria-hidden="true">←</span> {{ 'libelle.site.command-palette.revenir-aux-acces-rapides' | texte }}</button>
             </section>
@@ -139,6 +141,8 @@ export const SHELL_SHORTCUTS: { keys: string[]; label: string; single?: boolean 
   `,
 })
 export class CommandPalette {
+  protected readonly inputValue = inputValue;
+  protected readonly inputChecked = inputChecked;
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly nav = inject(NavigationSystem);

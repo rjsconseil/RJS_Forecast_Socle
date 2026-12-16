@@ -1,4 +1,4 @@
-import { Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Api, ApiError, RecetteContext, toApiError } from '../core/api.service';
@@ -7,8 +7,10 @@ import { CalcTrace } from '../shared/calc-trace';
 import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { functionDoc } from './metrics';
 import { TextePipe } from '../core/textes';
+import { inputValue } from '../shared/dom-events';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-metric-editor',
   imports: [TextePipe, RouterLink, JsonPipe, CalcTrace, AppHeroComponent],
   // Gabarits de la source : Configuration (cartes, héritage, comparaison d'impact).
@@ -87,7 +89,7 @@ import { TextePipe } from '../core/textes';
               <form class="adm-edit" (submit)="$event.preventDefault(); preview()">
                 <label>
                   <span>{{ 'libelle.commun.formule' | texte }}</span>
-                  <textarea #editor [value]="formula()" (input)="onInput($any($event.target).value)" spellcheck="false" rows="4" aria-describedby="formula-help"></textarea>
+                  <textarea #editor [value]="formula()" (input)="onInput(inputValue($event))" spellcheck="false" rows="4" aria-describedby="formula-help"></textarea>
                   <small class="cfg-hint" id="formula-help">{{ 'libelle.admin.metric-editor.cliquer-une-reference-ou-une-fonction-de' | texte }}</small>
                 </label>
 
@@ -107,7 +109,7 @@ import { TextePipe } from '../core/textes';
                 <div class="adm-row">
                   <label class="adm-field">
                     <span>{{ 'libelle.admin.metric-editor.periode-de-l-apercu' | texte }}</span>
-                    <select [value]="periodKey()" (change)="periodKey.set($any($event.target).value)" [disabled]="!periods().length">
+                    <select [value]="periodKey()" (change)="periodKey.set(inputValue($event))" [disabled]="!periods().length">
                       <option value="">{{ 'libelle.admin.metric-editor.periode-courante' | texte }}</option>
                       @for (p of periods(); track p.key) {
                         <option [value]="p.key">{{ p.label }}{{ p.status ? ' (' + statusLabel(p.status) + ')' : '' }}</option>
@@ -124,7 +126,7 @@ import { TextePipe } from '../core/textes';
 
                 <label>
                   <span>{{ 'libelle.admin.metric-editor.note-de-modification-facultative' | texte }}</span>
-                  <input [value]="note()" (input)="note.set($any($event.target).value)" maxlength="300" />
+                  <input [value]="note()" (input)="note.set(inputValue($event))" maxlength="300" />
                 </label>
                 <div class="cfg-actions">
                   <button class="btn btn-primary" type="button" (click)="save()" [disabled]="busy() || !dirty()">{{ busy() ? 'En cours…' : 'Enregistrer' }}</button>
@@ -191,6 +193,7 @@ import { TextePipe } from '../core/textes';
   `,
 })
 export class MetricEditor {
+  protected readonly inputValue = inputValue;
   readonly key = input.required<string>();
   private api = inject(Api);
   protected ctx = inject(RecetteContext);

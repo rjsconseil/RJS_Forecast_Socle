@@ -32,6 +32,8 @@ export interface AppNavigationPage {
   link: string;
   label: string;
   step?: string;
+  /** Page parente affichée dans le menu, même quand elle est fermée. */
+  menuParent?: string;
   subpages: AppNavigationSubpage[];
 }
 export interface AppNavigationSection {
@@ -46,6 +48,18 @@ export interface AppNavigation {
   module: string;
   label: string;
   sections: AppNavigationSection[];
+}
+
+/** Projection latérale seule. Les onglets et les flèches conservent le parcours complet. */
+export function sidebarNavigation(menu: AppNavigation, current?: string): AppNavigation {
+  return {
+    ...menu,
+    sections: menu.sections.map(section => {
+      const active = section.pages.find(page => page.link === current);
+      const expanded = active?.menuParent ?? active?.link;
+      return { ...section, pages: section.pages.filter(page => !page.menuParent || page.menuParent === expanded) };
+    }),
+  };
 }
 
 export type NavigationRule = 'N2' | 'N3' | 'N4' | 'N5' | 'N6' | 'N9';

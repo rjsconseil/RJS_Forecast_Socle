@@ -205,6 +205,28 @@ describe('budget récurrent · lecture figée, « Modifier », enregistrement pa
     expect(dom.querySelectorAll('input')).toHaveLength(0);
   });
 
+  it('« Enregistrer tout » crée les entrées avant les charges pour calculer les plafonds sur le total du budget', async () => {
+    bpm['costCenters'].mockResolvedValue([
+      { ref: 'std:divers', label: 'Divers', direction: 'charge' },
+      { ref: 'std:salaires', label: 'Salaire', direction: 'income' },
+    ]);
+    const { dom, button, type, settle } = await create();
+    button(dom, 'Modifier').click();
+    await settle();
+    for (const [label, amount] of [['Assurance', '42'], ['Salaire', '2000'], ['Prime', '500']]) {
+      const income = label !== 'Assurance';
+      button(dom, income ? '＋ Entrée récurrente' : '＋ Dépense récurrente').click();
+      await settle();
+      const rows = dom.querySelectorAll<HTMLElement>(income ? '.is-new.bm-income' : '.is-new:not(.bm-income)');
+      const row = rows[rows.length - 1];
+      await type(row.querySelector<HTMLInputElement>('input[placeholder="Nouvelle ligne"]')!, label);
+      await type(row.querySelector<HTMLInputElement>('input.num')!, amount);
+    }
+    button(dom, 'Enregistrer tout').click();
+    for (let i = 0; i < 4; i++) await settle();
+    expect(bpm['createEntry'].mock.calls.map(([entry]) => entry.label)).toEqual(['Salaire', 'Prime', 'Assurance']);
+  });
+
   it('« Annuler les modifications » abandonne les brouillons et refige le budget sans rien écrire', async () => {
     const { dom, button, row, type, settle } = await create();
     button(dom, 'Modifier').click();

@@ -38,7 +38,7 @@ export function applicationNavigation(zoneId: string, connected = true): AppNavi
       mark: sectionMark(zone, section, visible),
       label: section.label,
       tone: section.tone,
-      pages: menuPages(section).map((page) => ({ link: page.link, label: page.label, step: page.step, subpages: subpagesOf(page) })),
+      pages: menuPages(section).map((page) => ({ link: page.link, label: page.label, step: page.step, menuParent: page.menuParent, subpages: subpagesOf(page) })),
     })),
   };
 }

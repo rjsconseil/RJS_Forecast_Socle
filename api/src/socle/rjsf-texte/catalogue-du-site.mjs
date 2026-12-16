@@ -1,11 +1,5 @@
-// Le catalogue des textes tel que le site l'embarque : clé → texte d'origine, sans les familles ni les commentaires
-// (ils ne servent qu'au serveur et à Réglages, qui les lisent dans textes-du-site.json). Le site charge ce fichier dès
-// l'ouverture : chaque écran affiche ses textes au premier rendu. Retirer le nom de famille répété sur chaque texte
-// allège le paquet initial d'environ 230 ko, sans rien changer aux textes.
-//
-// Une seule source : api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json. Le fichier du site en est tiré par
-// `npm run textes:site` (les scripts qui réécrivent le catalogue le régénèrent eux-mêmes) ; le test
-// api/test/catalogue-du-site.test.mjs vérifie qu'il est à jour.
+// Deux projections de la même source. Les déclarations synchrones du plan ont besoin de leurs libellés
+// avant le démarrage d’Angular. Le catalogue complet sert de secours et à l’édition des sources.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,11 +23,32 @@ export function catalogueDuSite(catalogue = JSON.parse(fs.readFileSync(CATALOGUE
   return `${JSON.stringify(site, null, 1)}\n`;
 }
 
-/** Réécrit le fichier du site ; renvoie vrai s'il a changé. */
+export const CATALOGUE_INITIAL = path.join(path.dirname(CATALOGUE_DU_SITE), 'textes-initiaux.site.json');
+
+/** Seules les déclarations chargées avant les pages peuvent consommer un texte avant l'initialisation HTTP. */
+export function catalogueInitial(complet = catalogueDuSite()) {
+  const site = JSON.parse(complet);
+  const racine = path.join(ROOT, 'web/src/app');
+  const cles = new Set();
+  for (const fichier of fs.readdirSync(racine, { recursive: true })) {
+    if (!fichier.endsWith('.ts') || fichier.endsWith('.spec.ts') || /(?:^|[/\\])(pages|testing|ui)[/\\]/.test(fichier)) continue;
+    const code = fs.readFileSync(path.join(racine, fichier), 'utf8').replace(/template:\s*`[^`]*`/g, '');
+    for (const m of code.matchAll(/['"]([a-z]+(?:\.[a-zA-Z0-9-]+)+)['"]/g)) cles.add(m[1]);
+  }
+  const extraire = (textes) => Object.fromEntries(Object.entries(textes).filter(([cle]) => cles.has(cle)));
+  return JSON.stringify({
+    nombre: Object.keys(site.textes).length, textes: extraire(site.textes),
+    interfaces: Object.fromEntries(Object.entries(site.interfaces).map(([id, f]) => [id, { ...f, textes: extraire(f.textes) }])),
+  }, null, 1) + '\n';
+}
+
 export function ecrireCatalogueDuSite(catalogue) {
-  const attendu = catalogueDuSite(catalogue);
-  const actuel = fs.existsSync(CATALOGUE_DU_SITE) ? fs.readFileSync(CATALOGUE_DU_SITE, 'utf8') : '';
-  if (attendu === actuel) return false;
-  fs.writeFileSync(CATALOGUE_DU_SITE, attendu);
-  return true;
+  const complet = catalogueDuSite(catalogue);
+  let change = false;
+  for (const [fichier, attendu] of [[CATALOGUE_DU_SITE, complet], [CATALOGUE_INITIAL, catalogueInitial(complet)]]) {
+    if (fs.existsSync(fichier) && fs.readFileSync(fichier, 'utf8') === attendu) continue;
+    fs.writeFileSync(fichier, attendu);
+    change = true;
+  }
+  return change;
 }

@@ -2,12 +2,20 @@
 // La date du jour est fixée pour que les périodes du cycle soient déterministes
 // (periods.mjs lit SOCLE_TODAY à chaque appel).
 import { mkdtemp } from 'node:fs/promises';
+import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createApplicationsModule } from '../src/modules/applications/index.mjs';
+
+const TEMP_DIRS = new Set();
+process.once('exit', () => {
+  for (const dir of TEMP_DIRS) {
+    try { rmSync(dir, { recursive: true, force: true }); } catch {}
+  }
+});
 
 export const TODAY = '2026-11-03';
 process.env.SOCLE_TODAY = TODAY;
@@ -23,6 +31,7 @@ export const SOCLE_SANS_APPLICATIONS = SOCLE_MODULES.map((m) => (m.id === 'appli
 
 export async function makeSocle({ faultInjection = true, closingLock = false, modules = SOCLE_MODULES } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'socle-test-'));
+  TEMP_DIRS.add(dir);
   const dataFile = join(dir, 'store.json');
   let current = await createSocle({ dataFile, modules, faultInjection });
   if (!closingLock) await current.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests historiques' });
@@ -102,9 +111,8 @@ export const firstTaskOf = (socle, budgetId) => {
  */
 export async function sansPointDeDepart(socle, ctx) {
   await socle.om.command('essaiAncienCompte', ctx, {}, (tx) => {
-    const p = Object.values(tx.draft.patrimoines).find((x) => x.userId === tx.userId);
-    Object.assign(p, { openingStockCents: null, openingDate: null });
-    tx.updated.push({ kind: 'patrimoine', id: p.id });
+    const [p] = socle.om.by(tx.draft, 'patrimoine', 'userId', tx.userId);
+    socle.om.update(tx, p, { openingStockCents: null, openingDate: null });
     return {};
   });
 }

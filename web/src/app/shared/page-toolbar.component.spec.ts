@@ -11,7 +11,7 @@ import { PAGE_TOOLBAR_SLOT, PageToolbar, PageToolbarParts } from './page-toolbar
   imports: [PageToolbar],
   template: `
     <rjs-page-toolbar label="Outils de la page">
-      <button toolbarPrimary>Saisir une dépense</button>
+      <button type="button" toolbarPrimary>Saisir une dépense</button>
       <a toolbarActions href="/projets">Projets</a>
       <label toolbarFilters>Rechercher<input type="search" /></label>
     </rjs-page-toolbar>

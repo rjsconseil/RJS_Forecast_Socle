@@ -9,13 +9,14 @@
 // - Un point peut aussi garder les préférences du profil qui le prend (paramètres de portée « profil » : formats,
 //   style, page d'accueil). Seul ce profil les retrouve en restaurant ; pour un autre, elles sont laissées de côté.
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { fail } from '../../socle/errors.mjs';
-import { familleDuParametre } from '../../socle/droits-reglages.mjs';
+import { familleDuParametre, permet } from '../../socle/droits-reglages.mjs';
 
 export const SNAPSHOT_PREFIX = 'rst';
 const LABEL_MAX = 120;
-
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const MAX_AUTO_SNAPSHOTS = 30;
+const isLargeTextParam = (key) => key === 'vocabulaire.textes' || key.startsWith('vocabulaire.textes.');
 
 /** Libellé d'un user au moment où il agit (gardé dans l'entrée : un user renommé ne réécrit pas l'histoire). */
 export const authorOf = (stateOf, ctx) => (ctx?.userId ? { id: ctx.userId, label: stateOf(ctx).users?.[ctx.userId]?.label ?? null } : null);
@@ -46,9 +47,12 @@ export function settingsJournal(parameters, state, { limit = 200, offset = 0, fa
   return { entries: list.slice(offset, offset + limit), offset, total: list.length, parameters: new Set(list.map((r) => r.key)).size };
 }
 
-/** Photographie des paramètres : valeur, origine et révision de chacun. */
+/** Photographie des paramètres : valeur, origine et révision de chacun (les gros dictionnaires restés par défaut ne sont pas recopiés). */
 function valuesOf(parameters, state) {
-  return Object.fromEntries(parameters.effectiveList(state).map((p) => [p.key, { value: p.value, isDefault: p.origin !== 'administration', revision: p.revision }]));
+  return Object.fromEntries(parameters.effectiveList(state).map((p) => {
+    const isDefault = p.origin !== 'administration';
+    return [p.key, { value: isDefault && isLargeTextParam(p.key) ? null : p.value, isDefault, revision: p.revision }];
+  }));
 }
 
 /** Les préférences propres d'un profil : la valeur de chaque paramètre de portée « profil » (null : celle du site). */
@@ -70,7 +74,7 @@ export function preferencesDiff(parameters, state, snapshot, userId) {
   const now = preferencesOf(parameters, state, userId);
   const changes = [];
   for (const [key, to] of Object.entries(saved.values ?? {})) {
-    if (!parameters.defs.has(key) || same(now[key] ?? null, to ?? null)) continue;
+    if (!parameters.defs.has(key) || isDeepStrictEqual(now[key] ?? null, to ?? null)) continue;
     const p = parameters.effectivePourProfil(state, key, userId);
     changes.push({ key, label: p.label, group: p.group, from: now[key] ?? null, to: to ?? null, revision: p.profil?.revision ?? 0 });
   }
@@ -85,28 +89,32 @@ export function snapshotDiff(parameters, state, snapshot) {
     if (!parameters.defs.has(key)) { ignored.push(key); continue; }
     const now = parameters.effective(state, key);
     const nowDefault = now.origin !== 'administration';
-    if (same(now.value, saved.value) && nowDefault === saved.isDefault) continue;
-    changes.push({ key, label: now.label, group: now.group, from: now.value, to: saved.value, toDefault: saved.isDefault, revision: now.revision });
+    const savedValue = saved.isDefault && saved.value === null && isLargeTextParam(key) ? now.defaultValue : saved.value;
+    if (isDeepStrictEqual(now.value, savedValue) && nowDefault === saved.isDefault) continue;
+    changes.push({ key, label: now.label, group: now.group, from: now.value, to: savedValue, toDefault: saved.isDefault, revision: now.revision });
   }
   return { changes, ignored };
 }
 
-function snapshotRow(parameters, state, s, userId) {
+function snapshotRow(parameters, state, s, userId, { droits = null } = {}) {
   const { changes, ignored } = snapshotDiff(parameters, state, s);
+  const visibleChanges = droits
+    ? changes.filter((c) => droits[familleDuParametre(c.key)] && droits[familleDuParametre(c.key)] !== 'aucun')
+    : changes;
   const prefs = preferencesDiff(parameters, state, s, userId);
   return {
     id: s.id, label: s.label, note: s.note ?? null, at: s.at, by: s.by ?? null, automatic: !!s.automatic, imported: !!s.imported,
     parameters: Object.keys(s.values ?? {}).length, administered: Object.values(s.values ?? {}).filter((v) => !v.isDefault).length,
-    changes, ignored,
+    changes: visibleChanges, ignored,
     preferences: prefs.gardees ? { profil: s.preferences.label ?? null, autreProfil: prefs.autreProfil, propres: Object.values(s.preferences.values ?? {}).filter((v) => v !== null).length, changes: prefs.changes } : null,
   };
 }
 
 /** `userId` : le profil qui lit (ce que la restauration changerait de ses préférences). */
-export function snapshotList(parameters, state, userId = null) {
+export function snapshotList(parameters, state, userId = null, options = {}) {
   return Object.values(state.settingsSnapshots ?? {})
     .sort((a, b) => String(b.at).localeCompare(String(a.at)))
-    .map((s) => snapshotRow(parameters, state, s, userId));
+    .map((s) => snapshotRow(parameters, state, s, userId, options));
 }
 
 function labelOf(input) {
@@ -116,13 +124,25 @@ function labelOf(input) {
   return label;
 }
 
-/** Ajoute un point dans la transaction. Les points restent jusqu'à ce qu'on les supprime (petits : une valeur par paramètre). */
-function addSnapshot(parameters, tx, { label, note = null, by = null, automatic = false, values = null, imported = false, preferencesDe = null }) {
+/** Identifiants des points automatiques les plus anciens à élaguer (lus sur l'état gelé, sans parcourir tx.draft). */
+export function staleAutoSnapshotIds(state, keep = MAX_AUTO_SNAPSHOTS - 1) {
+  return Object.values(state.settingsSnapshots ?? {})
+    .filter((s) => s.automatic)
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)))
+    .slice(keep)
+    .map((s) => s.id);
+}
+
+/** Ajoute un point dans la transaction. Les points automatiques au-delà du plafond sont élagués via `pruneIds`. */
+function addSnapshot(parameters, tx, { label, note = null, by = null, automatic = false, values = null, imported = false, preferencesDe = null, pruneIds = [] }) {
   const id = `${SNAPSHOT_PREFIX}_${randomUUID()}`;
   const preferences = preferencesDe ? { userId: preferencesDe.id, label: preferencesDe.label ?? null, values: preferencesOf(parameters, tx.draft, preferencesDe.id) } : null;
   const snapshot = { id, label, note, at: tx.now, by, automatic, ...(imported ? { imported: true } : {}), values: values ?? valuesOf(parameters, tx.draft), ...(preferences ? { preferences } : {}) };
   tx.draft.settingsSnapshots[id] = snapshot;
   tx.updated.push({ kind: 'settingsSnapshot', id });
+  if (automatic) {
+    for (const staleId of pruneIds) if (staleId !== id) delete tx.draft.settingsSnapshots[staleId];
+  }
   return snapshot;
 }
 
@@ -144,16 +164,24 @@ export function deleteSnapshot(tx, id) {
  * (valeur d'origine du code quand le point l'avait d'origine). Tout ou rien : une valeur refusée par les règles
  * d'aujourd'hui arrête la restauration sans rien écrire.
  */
-export function restoreSnapshot(parameters, tx, id, by) {
+export function restoreSnapshot(parameters, tx, id, by, { droits = null, pruneIds = [] } = {}) {
   const snapshot = tx.draft.settingsSnapshots[id];
   if (!snapshot) fail('NOT_FOUND', 'Point de restauration inconnu.', { id });
   const { changes, ignored } = snapshotDiff(parameters, tx.draft, snapshot);
+  if (droits) {
+    for (const c of changes) {
+      const famille = familleDuParametre(c.key);
+      if (!permet(droits, famille, 'regler')) {
+        fail('FORBIDDEN', `Tu ne peux pas restaurer un réglage de la famille « ${famille} ».`, { key: c.key, famille });
+      }
+    }
+  }
   const prefs = preferencesDiff(parameters, tx.draft, snapshot, by?.id ?? null);
   if (!changes.length && !prefs.changes.length) {
     tx.unchanged = true;
     return { restored: [], preferences: [], preferencesAutreProfil: prefs.autreProfil, ignored, before: null };
   }
-  const before = addSnapshot(parameters, tx, { label: `Avant restauration de « ${snapshot.label} »`, by, automatic: true, preferencesDe: prefs.changes.length ? by : null });
+  const before = addSnapshot(parameters, tx, { label: `Avant restauration de « ${snapshot.label} »`, by, automatic: true, preferencesDe: prefs.changes.length ? by : null, pruneIds });
   const note = `Restauration de « ${snapshot.label} »`;
   for (const c of changes) {
     const current = parameters.effective(tx.draft, c.key);
@@ -168,18 +196,19 @@ export function restoreSnapshot(parameters, tx, id, by) {
 export const EXPORT_FORMAT = 'rjs-forecast-reglages';
 export const EXPORT_VERSION = 1;
 
-/** Les réglages du site dans un fichier : la valeur de chaque paramètre et s'il garde sa valeur d'origine. */
-export function exportSettings(parameters, state, at) {
-  const values = Object.fromEntries(parameters.effectiveList(state).map((p) => [p.key, { value: p.value, isDefault: p.origin !== 'administration' }]));
+/** Les réglages du site dans un fichier : la valeur de chaque paramètre autorisé en lecture et s'il garde son origine. */
+export function exportSettings(parameters, state, at, { droits = null } = {}) {
+  const list = parameters.effectiveList(state).filter((p) => !droits || permet(droits, familleDuParametre(p.key), 'voir'));
+  const values = Object.fromEntries(list.map((p) => [p.key, { value: p.value, isDefault: p.origin !== 'administration' }]));
   return { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: at, parameters: Object.keys(values).length, values };
 }
 
 /**
  * Importe un fichier de réglages comme point de restauration (rien n'est appliqué tout de suite). Chaque valeur est
- * vérifiée par les règles d'aujourd'hui de son paramètre : une seule valeur refusée et rien n'est importé. Les
- * paramètres que le site ne connaît plus sont ignorés et listés.
+ * vérifiée par les règles d'aujourd'hui de son paramètre et par les droits par famille du demandeur : une seule valeur
+ * refusée ou non autorisée et rien n'est importé.
  */
-export function importSettings(parameters, tx, input, by) {
+export function importSettings(parameters, tx, input, by, { droits = null } = {}) {
   const file = input?.fichier;
   if (!file || typeof file !== 'object' || file.format !== EXPORT_FORMAT) fail('VALIDATION', 'Ce fichier n’est pas un export des réglages du site.', { field: 'fichier' });
   if (file.version !== EXPORT_VERSION) fail('VALIDATION', `Version de fichier non prise en charge (${file.version}).`, { field: 'fichier' });
@@ -188,6 +217,12 @@ export function importSettings(parameters, tx, input, by) {
   const ignored = [];
   for (const [key, saved] of Object.entries(file.values)) {
     if (!parameters.defs.has(key)) { ignored.push(key); continue; }
+    if (droits) {
+      const famille = familleDuParametre(key);
+      if (!permet(droits, famille, 'regler')) {
+        fail('FORBIDDEN', `Tu ne peux pas importer un réglage de la famille « ${famille} ».`, { key, famille });
+      }
+    }
     const isDefault = saved?.isDefault === true;
     const current = parameters.effective(tx.draft, key);
     const value = isDefault ? current.defaultValue : saved?.value;

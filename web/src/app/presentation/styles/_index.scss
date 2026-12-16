@@ -1,0 +1,17 @@
+// BPM-Astra · couche de présentation, partie à part entière de l'application (comme astra-parts.ts pour la navigation).
+// L'ordre ci-dessous est l'ordre de la cascade : un fichier plus bas l'emporte à spécificité égale.
+//   1. bpm/ : les écrans métier de BPM que présente Astra (catalogue d'écrans), avec leur habillage :
+//      présentation commune → projets et tâches → système de l'application (+ cycle budgétaire) → finitions → sens des couleurs ;
+//   2. le cadre d'Astra : jetons → pictogrammes → accueil → coquille → teintes → cadre (squelette, barre, panneau)
+//      → écrans métier dans le cadre → pages propres → écrans étroits → Mouvements → fenêtres → alignements → chiffres.
+// Échelle d'espacement et règles de mise en page : voir _tokens.scss et la mémoire « Mise en page Astra ».
+// Avant tout changement : npm run styles:audit, puis node e2e/style-fingerprint.mjs save|compare.
+
+// 1. Coquille Forecast globale (navigation, icônes, teintes de barre latérale).
+// Les 16 feuilles des écrans Forecast (bpm/*, home, frame, toolbar, rail, screens, pages, narrow, movements,
+// dialogs, alignment, metrics) sont chargées paresseusement via `ForecastStylesHost` (`presentation/forecast-styles.ts`)
+// sur les cadres `astra-part` et `mpv-cadre` (Axe 1 — allègement du CSS global).
+@use 'icons';
+@use 'shell';
+@use 'tones';
+@use 'menu-quotidien';

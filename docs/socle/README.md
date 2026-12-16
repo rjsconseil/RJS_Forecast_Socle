@@ -31,7 +31,7 @@ Mes projets en sera la première source). Elle est alors documentée ici avec so
 - [RJSF Texte Management](rjsf-texte-management.md) : le moteur qui écrit les phrases du site (phrases à trous, dictionnaire du socle, accords, situations). Règles pour qui code incluses.
 
 ## Catalogue (à remplir)
-1. Objets et registre des natures
+1. [Objets, registre des natures et intégrité des commandes](integrite-des-commandes.md)
 2. Utilisateurs, contexte et partitions
 3. Cycle : horloge, phases, verrou
 4. Budget de vie : enveloppes, plafonds, échéances
@@ -47,6 +47,7 @@ Mes projets en sera la première source). Elle est alors documentée ici avec so
 ## Ajouts au socle
 | Date | Fonctionnalité | Origine (besoin transverse, ou fondation venue de telle section) | Effet sur les cinq sections | PR |
 |---|---|---|---|---|
+| 15/12/2026 | [Intégrité des commandes](integrite-des-commandes.md) | Sauvegarde du cap, fiabilité des bilans et isolation des extensions | Écritures suivies par propriétaire, sauvegarde commune du budget et du patrimoine, clôture et journal cohérents | Branche locale `codex/forecast-architecture` |
 | 27/11/2026 | Point d'inscription des applications autonomes (pages, gestes, jeux d'essai déclarés dans le dossier de l'application ; registre `web/src/app/sections/inscriptions.ts`) | Besoin transverse : ajouter une page à Mes projets obligeait à modifier le menu du socle | Chaque section (et chaque application hybride) ajoute ses pages après celles du socle dans sa partie de BPM-Astra, sans toucher au socle. Mes projets y inscrit Pilotage ; les quatre autres n'ont encore rien inscrit | PR « Le socle à l'abri » |
 | 27/11/2026 | Contrat figé du grand noyau (photo de l'interface du site et des routes de l'API), mode de chaque PR, poste de travail par application | Mise à l'abri du socle avant le développement des applications autonomes | Aucun effet fonctionnel ; toute évolution du grand noyau passe par une PR en mode socle qui met la photo à jour | PR « Le socle à l'abri » |
 | 27/11/2026 | Espace propre des applications autonomes (inscription `espace` : adresse, titre, écran) et section « Applications autonomes » de la zone Noyau transverse ; base commune des données des applications (déclaration `donnees.json`, tables `AA_` + préfixe de la section, catalogue en lecture seule, instanciation par règles, routes `/api/aa/…`) | Demande de Roosevelt : l'application Mes projets dans l'interface habituelle du site, BPM-Astra intact | Chaque section peut ouvrir son application autonome à sa propre adresse, avec un lien depuis le noyau, et déclarer son modèle de données (tables `AA_<préfixe>_…`, catalogue, règles d'instanciation) sans toucher au socle. Aucune application n'a encore d'espace : la section reste cachée | PR « Espace des applications autonomes » |

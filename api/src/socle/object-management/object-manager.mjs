@@ -2,11 +2,40 @@
 // provenance, reçus de création et journal. Commun aux trois niveaux.
 // Les règles métier restent dans les modules ; ce gestionnaire garantit identités et liens.
 import { createHash, randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { DomainError, fail } from '../errors.mjs';
-import { baseOf, draftDelta, draftOf, filterCollection, readableDraft, touchedIn } from '../data/data-manager.mjs';
+import { baseOf, deepFreeze, draftOf, filterCollection, readableDraft } from '../data/data-manager.mjs';
+import { MANAGED_FIELDS } from '../data/schemas.mjs';
 import { objectsWith } from '../indexes.mjs';
 
 const JOURNAL_LIMIT = 2000;
+
+function untracked(tx, collection, id, reason) {
+  fail('UNTRACKED_WRITE', `Écriture unique : ${reason} dans « ${collection} » (${id}).`, { principle: 'P2', collection, id, command: tx.command });
+}
+
+function checkFields(tx, collection, id, fields) {
+  for (const key of MANAGED_FIELDS) {
+    if (Object.hasOwn(fields, key)) untracked(tx, collection, id, `champ technique « ${key} » réservé à Object Management`);
+  }
+}
+
+// Chaque tentative (y compris après conflit) dispose de sa propre vue de départ gelée.
+function transaction(draft, action, input) {
+  return { draft, before: baseOf(draft), command: action, now: new Date().toISOString(), created: [], updated: [], unchanged: false, input };
+}
+
+// Le gestionnaire peut rejouer la fonction après un conflit. Aucun travail différé ne doit
+// continuer à modifier son brouillon une fois le contrôle des écritures commencé.
+function runSync(fn, tx) {
+  const result = fn(tx);
+  if (typeof result?.then === 'function') {
+    // Une promesse déjà lancée peut aussi échouer. Sa tentative entière est abandonnée.
+    Promise.resolve(result).catch(() => {});
+    fail('VALIDATION', 'Une commande ou simulation doit être synchrone.', { command: tx.command });
+  }
+  return result;
+}
 
 function canonical(value) {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
@@ -23,8 +52,13 @@ function canonical(value) {
 export const fingerprintOf = (payload) => createHash('sha256').update(canonical(payload)).digest('hex');
 
 export class ObjectManager {
+  // Le journal public de tx n'est pas une autorisation d'écrire. Ce registre privé appartient à la tentative.
+  #writes = new WeakMap();
+  #collections;
+
   constructor({ registry, store, faultInjection = false }) {
     this.registry = registry;
+    this.#collections = new Set(registry.collections());
     this.store = store;
     this.faultInjection = faultInjection;
     this.recentErrors = []; // supervision : échecs non persistés (Administration)
@@ -43,35 +77,57 @@ export class ObjectManager {
         fail('WRITE_OUTSIDE_DOMAIN', `Écriture unique : ${moduleId} ne peut pas ${verb} un objet « ${kind} », propriété de ${owner}. Passer par une commande ou un constructeur de ${owner}.`, { principle: 'P2', module: moduleId, kind, owner });
       }
     };
-    return new Proxy(this, {
-      get(target, prop) {
-        if (prop === 'module') return moduleId;
-        if (prop === 'create') return (tx, kind, ...rest) => (owns(kind, 'créer'), target.create(tx, kind, ...rest));
-        if (prop === 'update') return (tx, obj, ...rest) => (owns(obj.kind, 'modifier'), target.update(tx, obj, ...rest));
-        const value = target[prop];
-        return typeof value === 'function' ? value.bind(target) : value;
-      },
-    });
+    // Une façade fermée évite d'exposer le stockage brut et la fabrique de portée par l'intermédiaire d'om.
+    const facade = { module: moduleId };
+    // P4 inclut les natures déterminées à l'exécution (ex. un identifiant donné au formulaire).
+    const mod = this.registry.modules.get(moduleId);
+    const readable = new Set([...Object.keys(mod.kinds ?? {}), ...(mod.reads ?? [])]);
+    for (const name of ['get', 'owned', 'list', 'by']) {
+      facade[name] = (state, kind, ...args) => {
+        if (kind && !readable.has(kind)) {
+          fail('LAYER_VIOLATION', `Lecture interdite : ${moduleId} ne déclare pas « ${kind} ».`, { principle: 'P4', module: moduleId, kind });
+        }
+        return this[name](state, kind, ...args);
+      };
+    }
+    facade.find = (state, id) => {
+      const kind = this.registry.kindOfId(id);
+      return kind ? facade.get(state, kind, id) : null;
+    };
+    for (const name of ['requireUser', 'reference', 'checkRevision', 'simulate', 'command', 'newId']) {
+      facade[name] = this[name].bind(this);
+    }
+    facade.create = (tx, kind, ...rest) => {
+      owns(kind, 'créer');
+      return this.create(tx, kind, ...rest);
+    };
+    facade.update = (tx, obj, ...rest) => {
+      owns(obj.kind, 'modifier');
+      return this.update(tx, obj, ...rest);
+    };
+    facade.completeReference = (tx, obj, field, id) => {
+      owns(obj.kind, 'relier');
+      return this.completeReference(tx, obj, field, id);
+    };
+    if (moduleId === 'administration') facade.recentErrors = this.recentErrors;
+    return Object.freeze(facade);
   }
 
-  /** Contrôle de sortie : tout objet apparu a été créé par `om.create`, et aucun n'a disparu. */
-  #auditDraft(draft, tx) {
-    const before = baseOf(draft) ?? this.store.stateOf(tx);
-    const created = new Set(tx.created.map((c) => c.id));
-    for (const collection of this.registry.collections()) {
-      if (!touchedIn(draft, collection)) continue; // jamais lue ni écrite : inchangée par construction
-      const was = before[collection] ?? {};
-      const now = draft[collection] ?? {};
-      const delta = draftDelta(now);
-      if (delta) {
-        // Lecture sans copie : le brouillon sait ce qui est apparu et disparu, sans parcourir la collection.
-        for (const id of delta.added) if (!created.has(id)) fail('UNTRACKED_WRITE', `Écriture unique : l'objet ${id} est apparu dans « ${collection} » sans passer par om.create.`, { principle: 'P2', collection, id, command: tx.command });
-        for (const id of delta.removed) fail('UNTRACKED_WRITE', `Écriture unique : l'objet ${id} a disparu de « ${collection} ».`, { principle: 'P2', collection, id, command: tx.command });
-        continue;
+  /** Contrôle des seules écritures effectives, y compris quand une collection a été remplacée en bloc. */
+  #audit(tx, objects) {
+    const writes = this.#writes.get(tx);
+    for (const { collection, id, object } of objects) {
+      if (!this.#collections.has(collection)) continue; // reçus, paramètres et autres collections système
+      if (!object) untracked(tx, collection, id, 'suppression interdite');
+      const entry = writes.get(id);
+      if (!entry || entry.collection !== collection || entry.obj !== object) {
+        untracked(tx, collection, id, 'objet ajouté ou modifié sans om.create ou om.update');
       }
-      for (const id in now) if (!(id in was) && !created.has(id)) fail('UNTRACKED_WRITE', `Écriture unique : l'objet ${id} est apparu dans « ${collection} » sans passer par om.create.`, { principle: 'P2', collection, id, command: tx.command });
-      for (const id in was) if (!(id in now)) fail('UNTRACKED_WRITE', `Écriture unique : l'objet ${id} a disparu de « ${collection} ».`, { principle: 'P2', collection, id, command: tx.command });
+      if (!isDeepStrictEqual(entry.snapshot, object)) untracked(tx, collection, id, 'objet modifié hors du gestionnaire');
+      deepFreeze(object);
+      writes.delete(id);
     }
+    for (const [id, { collection }] of writes) untracked(tx, collection, id, 'écriture déclarée mais absente');
   }
 
   // ---------- identité ----------
@@ -155,6 +211,7 @@ export class ObjectManager {
   create(tx, kind, fields, { userId = tx.userId } = {}) {
     const def = this.registry.kind(kind);
     const id = this.newId(kind);
+    checkFields(tx, def.collection, id, fields);
     const at = tx.now;
     const obj = {
       id,
@@ -168,18 +225,42 @@ export class ObjectManager {
     };
     this.#checkDeclaredReferences(tx.draft, def, obj);
     tx.draft[def.collection][id] = obj;
+    this.#writes.get(tx)?.set(id, { collection: def.collection, obj, snapshot: structuredClone(obj), created: true });
     tx.created.push({ kind, id });
     return obj;
+  }
+
+  /** Complète un lien circulaire à la création, une fois les deux objets identifiés. Ils restent en révision 1. */
+  completeReference(tx, obj, field, id) {
+    const def = this.registry.kind(obj.kind);
+    const entry = this.#writes.get(tx)?.get(obj.id);
+    if (!entry?.created || entry.obj !== obj || !isDeepStrictEqual(entry.snapshot, obj) ||
+        !Object.hasOwn(def.references, field) || obj[field] != null || !id) {
+      untracked(tx, def.collection, obj.id, 'référence de création invalide');
+    }
+    this.reference(tx.draft, { field, id, kinds: def.references[field].kind, userId: obj.userId });
+    obj[field] = id;
+    entry.snapshot[field] = id;
   }
 
   /** Modification : l'ID est conservé, la révision avance, la provenance garde la dernière commande. */
   update(tx, obj, patch) {
     const def = this.registry.kind(obj.kind);
+    checkFields(tx, def.collection, obj.id, patch);
+    const writes = this.#writes.get(tx);
+    if (writes) {
+      const prior = writes.get(obj.id);
+      const expected = prior?.snapshot ?? baseOf(tx.draft)[def.collection]?.[obj.id];
+      if (tx.draft[def.collection]?.[obj.id] !== obj || !isDeepStrictEqual(expected, obj)) {
+        untracked(tx, def.collection, obj.id, 'objet détaché ou modifié avant om.update');
+      }
+    }
     Object.assign(obj, patch);
     this.#checkDeclaredReferences(tx.draft, def, obj);
     obj.revision += 1;
     obj.updatedAt = tx.now;
     obj.lastChange = { command: tx.command, at: tx.now };
+    writes?.set(obj.id, { collection: def.collection, obj, snapshot: structuredClone(obj) });
     tx.updated.push({ kind: obj.kind, id: obj.id });
     return obj;
   }
@@ -214,9 +295,10 @@ export class ObjectManager {
    */
   simulate(action, ctx, input, fn) {
     const draft = draftOf(this.store.stateOf(ctx)); // copie à la demande, objet par objet, comme une transaction
-    const tx = { draft, command: action, now: new Date().toISOString(), created: [], updated: [], unchanged: false, input };
+    const tx = transaction(draft, action, input);
     tx.userId = this.requireUser(draft, ctx);
-    const result = fn(tx);
+    this.#writes.set(tx, new Map());
+    const result = runSync(fn, tx);
     return { draft: readableDraft(draft), result };
   }
 
@@ -229,13 +311,16 @@ export class ObjectManager {
    * `fn(tx)` renvoie le résultat ; `tx.unchanged = true` évite une écriture inutile.
    */
   async command(action, ctx, input, fn, { creation = false, anonymous = false } = {}) {
+    const key = creation ? input?.requestKey : undefined;
+    const validKey = typeof key === 'string' && key.length >= 8 && key.length <= 200;
+    const { requestKey: _rk, _fault: _f, ...payloadForFp } = input ?? {};
+    const expectedFp = creation && validKey ? fingerprintOf({ command: action, userId: anonymous ? null : (ctx?.userId ?? null), payload: payloadForFp }) : null;
     try {
       // Une clé de demande est unique pour tout le site : son reçu se cherche dans la base, quelle que soit la partition.
-      const key = creation ? input?.requestKey : undefined;
-      const stored = typeof key === 'string' && key.length >= 8 && key.length <= 200 ? await this.store.receipt(key) : null;
+      const stored = validKey ? await this.store.receipt(key) : null;
       return await this.store.mutate(
         (draft) => {
-          const tx = { draft, command: action, now: new Date().toISOString(), created: [], updated: [], unchanged: false, input };
+          const tx = transaction(draft, action, input);
           tx.userId = anonymous ? null : this.requireUser(draft, ctx);
           let fingerprint;
           if (creation) {
@@ -254,10 +339,20 @@ export class ObjectManager {
               fail('IDEMPOTENCY_CONFLICT', 'Cette clé de demande a déjà servi pour un autre contenu.', { requestKey: key, command: existing.command });
             }
           }
-          const result = fn(tx);
+          this.#writes.set(tx, new Map());
+          const result = runSync(fn, tx);
           if (tx.unchanged) return { unchanged: true, value: { ...result, written: false } };
-          this.#auditDraft(draft, tx);
           if (creation) {
+            // Purge paresseuse des reçus d'idempotence expirés (TTL par défaut 30 j) pour borner la partition.
+            const ttlDays = Number(process.env.SOCLE_RECEIPT_TTL_DAYS ?? 30);
+            if (ttlDays > 0) {
+              const cutoff = Date.parse(tx.now) - ttlDays * 24 * 3600 * 1000;
+              const existingReqs = baseOf(draft)?.creationRequests ?? {};
+              for (const [rk, rec] of Object.entries(existingReqs)) {
+                const ts = Date.parse(rec?.completedAt ?? '');
+                if (Number.isFinite(ts) && ts < cutoff) delete draft.creationRequests[rk];
+              }
+            }
             draft.creationRequests[tx.requestKey] = {
               requestKey: tx.requestKey,
               command: action,
@@ -279,11 +374,25 @@ export class ObjectManager {
             outcome: 'committed',
           });
           if (draft.journal.length > JOURNAL_LIMIT) draft.journal.splice(0, draft.journal.length - JOURNAL_LIMIT);
-          return { value: creation ? { ...result, replayed: false } : { ...result, written: true } };
+          return {
+            value: creation ? { ...result, replayed: false } : { ...result, written: true },
+            audit: (objects) => this.#audit(tx, objects),
+          };
         },
         { partition: anonymous ? null : ctx?.userId ?? null, beforeCommit: this.#faultHook(input) },
       );
     } catch (err) {
+      // Concurrence sur une même clé d'idempotence (ex. double inscription simultanée) : si l'autre écrivain
+      // vient de committer le reçu dans la base, rejouer proprement son résultat ou signaler le conflit d'empreinte.
+      if (creation && validKey && err instanceof DomainError && err.code === 'PERSISTENCE_CONFLICT') {
+        const after = await this.store.receipt(key);
+        if (after) {
+          if (after.command === action && after.fingerprint === expectedFp) {
+            return { ...after.result, replayed: true };
+          }
+          fail('IDEMPOTENCY_CONFLICT', 'Cette clé de demande a déjà servi pour un autre contenu.', { requestKey: key, command: after.command });
+        }
+      }
       if (err instanceof DomainError) {
         err.action ??= action;
         this.recentErrors.unshift({ at: new Date().toISOString(), command: action, userId: ctx?.userId ?? null, code: err.code, message: err.message });

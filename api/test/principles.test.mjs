@@ -3,6 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
+import { posix } from 'node:path';
+import { needsTypeScript, sourceDependencies } from './helpers/source-dependencies.mjs';
 import { makeSocle, camille, key } from './helpers.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { PRINCIPLES } from '../src/socle/principles.mjs';
@@ -11,7 +13,7 @@ const fails = (code) => (error) => error.code === code;
 const byId = Object.fromEntries(SOCLE_MODULES.map((m) => [m.id, m]));
 const sourcesOf = async (id) => {
   const dir = new URL(`../src/modules/${id}/`, import.meta.url);
-  return Promise.all((await readdir(dir)).filter((f) => f.endsWith('.mjs')).map(async (f) => ({ file: `${id}/${f}`, source: await readFile(new URL(f, dir), 'utf8') })));
+  return Promise.all((await readdir(dir, { recursive: true })).filter((f) => f.endsWith('.mjs')).map(async (f) => ({ file: `${id}/${f}`, source: await readFile(new URL(f, dir), 'utf8') })));
 };
 
 test('principes : chacun est nommé, avec sa règle, son mécanisme et son refus', () => {
@@ -23,6 +25,9 @@ test('P1 · Sens unique : un module ne voit que les modules qu’il déclare', a
   const { socle } = await makeSocle();
   for (const mod of SOCLE_MODULES) {
     const scope = socle.scopeOf(mod.id);
+    if (mod.level > 0) {
+      for (const name of ['viewOf', 'within', 'directory', 'findBy', 'path']) assert.equal(scope.store[name], undefined, mod.id);
+    }
     for (const other of SOCLE_MODULES) {
       const allowed = other.id === mod.id || (mod.dependsOn ?? []).includes(other.id);
       if (allowed) assert.ok(scope.modules[other.id] !== undefined, `${mod.id} → ${other.id}`);
@@ -37,16 +42,11 @@ test('P1 · Sens unique : un module ne voit que les modules qu’il déclare', a
   await socle.close();
 });
 
-test('P1 · Sens unique : aucune dépendance déclarée ne monte, et aucun import ne sort des dépendances', async () => {
+test('P1 · Sens unique : aucune dépendance déclarée ne monte', async () => {
   for (const mod of SOCLE_MODULES) {
     for (const dep of mod.dependsOn ?? []) {
       assert.ok(byId[dep], `${mod.id} dépend d’un module inconnu : ${dep}`);
       assert.ok(byId[dep].level <= mod.level, `${mod.id} (N${mod.level}) dépend de ${dep} (N${byId[dep].level})`);
-    }
-    for (const { file, source } of await sourcesOf(mod.id)) {
-      for (const match of source.matchAll(/from\s+'\.\.\/([\w-]+)\//g)) {
-        assert.ok((mod.dependsOn ?? []).includes(match[1]), `${file} importe ${match[1]}, absent des dépendances de ${mod.id}`);
-      }
     }
   }
 });
@@ -87,14 +87,47 @@ test('P2 · Écriture unique : un objet apparu ou disparu sans om.create est ref
   await socle.close();
 });
 
-test('P3 · Façade publique : entre modules, on n’importe que `api.mjs`', async () => {
-  for (const mod of SOCLE_MODULES) {
-    for (const { file, source } of await sourcesOf(mod.id)) {
-      for (const match of source.matchAll(/from\s+'\.\.\/([\w-]+)\/([\w.-]+)'/g)) {
-        assert.equal(match[2], 'api.mjs', `${file} importe le fichier interne ${match[1]}/${match[2]}`);
-      }
+// Résoudre les chemins avant de vérifier les façades, y compris dans les sous-dossiers.
+function importErrors(file, source) {
+  const owner = file.startsWith('modules/') ? file.split('/')[1] : null;
+  const { imports } = sourceDependencies(source, file);
+  const errors = [];
+  for (const { spec, line } of imports) {
+    if (spec === null) { errors.push(`${file}:${line} import calculé`); continue; }
+    if (!spec.startsWith('.')) continue;
+    const path = posix.join(posix.dirname(file), spec.split(/[?#]/)[0]);
+    if (!path.startsWith('modules/')) continue;
+    const target = path.split('/')[1];
+    if (owner === target) continue;
+    if (!owner || !byId[owner]?.dependsOn?.includes(target) || path !== `modules/${target}/api.mjs`) {
+      errors.push(`${file}:${line} → ${spec}`);
     }
   }
+  return errors;
+}
+
+test('P1/P3 · le socle ignore ses modules, un module ne dépend que des façades déclarées', needsTypeScript, async () => {
+  const dir = new URL('../src/', import.meta.url);
+  const errors = [];
+  for (const file of await readdir(dir, { recursive: true })) {
+    if (!file.endsWith('.mjs') || !/^(socle|modules)\//.test(file) || file === 'modules/index.mjs') continue;
+    errors.push(...importErrors(file, await readFile(new URL(file, dir), 'utf8')));
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('P1/P3 · imports indirects, chemins normalisés et réexports', needsTypeScript, () => {
+  const file = 'modules/bpm/lectures/fiche.mjs';
+  assert.deepEqual(importErrors(file, 'export * from "../../budget/api.mjs";'), []);
+  assert.deepEqual(importErrors(file, 'import "./outils.mjs"; // import "../../budget/index.mjs"'), []);
+  for (const text of [
+    'import "../../budget/index.mjs";',
+    'export * from "../../budget/lectures/../index.mjs";',
+    'const a = import("../../budget/prive.mjs");',
+    'const a = import("../../cycle/api.mjs");',
+    'const a = import(cible);',
+  ]) assert.equal(importErrors(file, text).length, 1, text);
+  assert.equal(importErrors('socle/service.mjs', 'import "../modules/bpm/api.mjs";').length, 1);
 });
 
 test('P4 · Lecture déclarée : un module ne lit que ses natures et celles qu’il déclare', async () => {
@@ -105,8 +138,8 @@ test('P4 · Lecture déclarée : un module ne lit que ses natures et celles qu�
     for (const kind of mod.reads ?? []) assert.ok(kindOwner.get(kind) === mod.id || mod.dependsOn.includes(kindOwner.get(kind)), `${mod.id} lit ${kind} hors de ses dépendances`);
     for (const { file, source } of await sourcesOf(mod.id)) {
       const used = new Set();
-      for (const m of source.matchAll(/\b(?:state|draft|s|d|st)\.(\w+)\b/g)) if (kindOfCollection.has(m[1])) used.add(kindOfCollection.get(m[1]));
-      for (const m of source.matchAll(/om\.(?:get|list|owned)\(\s*[\w.]+,\s*'(\w+)'/g)) if (kindOwner.has(m[1])) used.add(m[1]);
+      for (const m of source.matchAll(/\b(?:state|draft|before|s|d|st)(?:\?\.|\.|(?:\?\.)?\[\s*['"])(\w+)\b/g)) if (kindOfCollection.has(m[1])) used.add(kindOfCollection.get(m[1]));
+      for (const m of source.matchAll(/om\.(?:get|list|owned|by)\(\s*[\w.]+,\s*['"](\w+)['"]/g)) if (kindOwner.has(m[1])) used.add(m[1]);
       for (const kind of used) assert.ok(allowed.has(kind), `${file} lit « ${kind} » (${kindOwner.get(kind)}) sans le déclarer dans reads`);
     }
   }
@@ -202,7 +235,7 @@ test('P5 · Données gérées : un stockage JSON d’un seul bloc est repris dan
 test('P6 · Middlewares typés : métier, technique et transverse, chacun à sa place', async () => {
   const { socle } = await makeSocle();
   const roles = Object.fromEntries(socle.registry.describe().filter((m) => m.level === 2).map((m) => [m.id, m.role]));
-  assert.deepEqual(roles, { cycle: 'technique', calendar: 'transverse', navigation: 'metier', budget: 'metier', patrimoine: 'metier', applications: 'transverse' });
+  assert.deepEqual(roles, { cycle: 'technique', calendar: 'transverse', navigation: 'transverse', budget: 'metier', patrimoine: 'metier', applications: 'transverse' });
   // Les middlewares métier sont indépendants : aucun ne dépend d'un autre, ni ne lit ses données.
   const metier = SOCLE_MODULES.filter((m) => m.level === 2 && (m.role ?? 'metier') === 'metier');
   for (const a of metier) for (const b of metier) if (a !== b) {
@@ -287,4 +320,64 @@ test('P5 · Données gérées : copie d’un seul bloc pour les scripts, relisib
   const restored = await createSocle({ dataFile: copy, modules: SOCLE_MODULES });
   assert.equal(JSON.stringify(restored.state), expected, 'la copie se rouvre comme un stockage');
   await restored.close();
+});
+
+
+test('P1 · les diagnostics reçoivent la même portée que les services et les routes', async (t) => {
+  const seen = new Set();
+  const observe = (scope, name) => {
+    assert.equal(scope.moduleId, 'sonde');
+    assert.deepEqual(Object.keys(scope.modules).sort(), ['core', 'sonde']);
+    assert.throws(() => scope.modules.budget, fails('LAYER_VIOLATION'));
+    assert.equal(scope.data.mutate, undefined);
+    seen.add(name);
+  };
+  const probe = {
+    id: 'sonde', level: 3, dependsOn: ['core'],
+    checks(state, scope) { observe(scope, 'checks'); return []; },
+    debug: {
+      derivedRelations(state, scope) { observe(scope, 'relations'); return []; },
+      inspect(state, obj, scope) { observe(scope, 'inspect'); return {}; },
+      views(state, filter, scope) { observe(scope, 'views'); return {}; },
+    },
+  };
+  const { socle } = await makeSocle({ modules: [...SOCLE_MODULES, probe] });
+  t.after(() => socle.close());
+  const { ctx } = await camille(socle);
+  socle.inspector.exportDebug(socle.state);
+  socle.inspector.inspectObject(socle.state, ctx.userId);
+  assert.deepEqual([...seen].sort(), ['checks', 'inspect', 'relations', 'views']);
+});
+
+test('P4 · accès dynamiques dans Object Management réservés aux lectures déclarées', async (t) => {
+  const { socle } = await makeSocle();
+  t.after(() => socle.close());
+  const { ctx, bundle } = await camille(socle);
+  const { om } = socle.scopeOf('budget');
+  const state = socle.stateOf(ctx);
+  assert.equal(om.get(state, 'budget', bundle.budgetId).id, bundle.budgetId);
+  assert.equal(om.find(state, bundle.coreProjectId).kind, 'coreProject');
+  for (const fn of ['list', 'owned', 'get', 'by', 'find']) {
+    assert.throws(() => fn === 'find' ? om.find(state, bundle.patrimoineId) : om[fn](state, 'patrimoine'),
+      (err) => err.code === 'LAYER_VIOLATION' && err.details.principle === 'P4', fn);
+  }
+});
+
+test('registre · admission atomique, identité et propriétaire uniques pour chaque collection', async () => {
+  const { Registry } = await import('../src/socle/registry.mjs');
+  const registry = new Registry();
+  const sample = { collection: 'fiches', prefix: 'fic' };
+  const module = { id: 'exemple', level: 2, kinds: { fiche: sample } };
+  for (const id of [null, '', ' ', '__proto__']) assert.throws(() => registry.register({ ...module, id }), /Identifiant de module/);
+  assert.throws(() => registry.register({ ...module, reads: ['inconnue'] }), /nature inconnue/);
+  assert.throws(() => registry.register({ ...module, kinds: { ...module.kinds, autre: { ...sample, prefix: 'aut' } } }), /Collection/);
+  assert.throws(() => registry.register({ ...module, kinds: { ...module.kinds, autre: { ...sample, collection: 'autres' } } }), /Préfixe/);
+  assert.equal(registry.kindOfId('fic_a'), null);
+  assert.deepEqual(registry.collections(), []);
+  registry.register({ ...module, reads: ['fiche'] });
+  for (const collection of ['fiches', 'journal', 'parameters', 'revision']) {
+    assert.throws(() => registry.register({ id: 'autre', level: 3, kinds: { autre: { collection, prefix: 'aut' } } }), /Collection/);
+  }
+  assert.deepEqual(registry.collections(), ['fiches']);
+  assert.equal(registry.kind('fiche').module, 'exemple');
 });

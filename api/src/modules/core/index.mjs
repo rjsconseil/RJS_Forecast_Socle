@@ -1,6 +1,8 @@
+import { screenData } from '../../socle/data/screen-data.mjs';
 // Noyau transverse (niveau 1) : projets et tâches, états dérivés, complétude et temps.
 // Le noyau ignore les niveaux supérieurs : ils l'enrichissent par extensions
 // (`coreProjectContext` pour l'enrichissement et les parcours, `taskContext` pour la qualification).
+import { CALENDAR_NOYAU } from './calendar-default.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { date, dateOrder, expectedRevisionOf, hours, oneOf, pick, text } from '../../socle/validation.mjs';
 import { PRIORITIES, TASK_STATUSES, TASK_STATUS_LABEL, projectView } from './rules.mjs';
@@ -48,6 +50,10 @@ export default {
     task: { collection: 'tasks', prefix: 'tsk', label: 'Tâche', references: { projectId: { kind: 'coreProject' } } },
   },
 
+  extensions: {
+    calendarDefaults: () => ({ noyau: { ordre: 10, configuration: CALENDAR_NOYAU } }),
+  },
+
   setup(socle) {
     const { om, registry } = socle;
 
@@ -87,14 +93,15 @@ export default {
     function projectSummary(state, projectId) {
       const project = om.get(state, 'coreProject', projectId);
       const { enrichment, pathways } = contextOf(state, projectId);
-      return { project, view: projectView(project, tasksOf(state, projectId)), enrichment, pathways };
+      return { project, view: projectView(project, tasksOf(state, projectId), screenData(state)?.projects?.get(projectId)), enrichment, pathways };
     }
 
     function taskView(state, t) {
-      const project = t.projectId ? om.get(state, 'coreProject', t.projectId) : null;
+      const row = screenData(state)?.tasks?.get(t.id);
+      const projectTitle = row ? row.projectTitle : t.projectId ? om.get(state, 'coreProject', t.projectId).title : null;
       return {
         task: t,
-        projectTitle: project?.title ?? null,
+        projectTitle,
         qualification: qualificationOf(state, t),
         pathways: { canChangeProject: contextOf(state, t.projectId).pathways.tasksCanChangeProject },
       };

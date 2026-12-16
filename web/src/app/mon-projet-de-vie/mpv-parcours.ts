@@ -23,7 +23,16 @@ export const MPV_ETAPES_DU_CYCLE: readonly MpvEtape[] = MPV_ETAPES.filter(e => e
 
 export const mpvUrl = (slug: string): string => (slug ? MPV_BASE + '/' + slug : MPV_BASE);
 
-export const MPV_PAGES: readonly MpvPage[] = MPV_ETAPES.flatMap(e => e.pages);
+// La navigation regroupe les usages quotidiens. Le bandeau conserve les cinq étapes métier du cycle.
+// Chaque ligne commence par la page principale, suivie de ses sous-pages.
+export const MPV_RUBRIQUES = [
+  { id: 'quotidien', label: 'libelle.mpv.menu.quotidien', lignes: [['', 'budget', 'mouvements'], ['patrimoine', 'objectif'], ['calendrier', 'taches']] },
+  { id: 'projets', label: 'libelle.mpv.menu.projets', lignes: [['projets']] },
+  { id: 'cycles', label: 'libelle.mpv.menu.cycles', lignes: [['cloture', 'bilans']] },
+] as const;
+const pages = new Map(MPV_ETAPES.flatMap(e => e.pages).map(p => [p.slug, p]));
+const lignes: readonly (readonly string[])[] = MPV_RUBRIQUES.flatMap(r => [...r.lignes]);
+export const MPV_PAGES: readonly MpvPage[] = lignes.flat().map(slug => pages.get(slug)!);
 export const MPV_ECRANS: readonly MpvEcranSecondaire[] = MPV_ETAPES.flatMap(e => e.ecrans ?? []);
 export const MPV_FICHES: readonly MpvFiche[] = MPV_ETAPES.flatMap(e => e.fiches ?? []);
 
@@ -73,26 +82,14 @@ const A_DATE = /^(objectif|patrimoine|cloture\/reglages|cloture$|calendrier)/;
 
 export interface MpvOnglet { slug: string; label: string; current: boolean }
 
-/** Les onglets d'une étape vus depuis une adresse : une fiche (« :id ») ne s'ouvre que depuis une fiche. */
-function ongletsDEtape(etape: MpvEtape, depuis: string): string[] {
-  const fiche = depuis.includes(':');
-  return MPV_ORDRE.filter(s => mpvEtapeOf(s) === etape && (s === depuis || fiche || !s.includes(':')));
-}
-
-/**
- * Onglets d'une page : les pages de son étape, à la même place sur chacune. Précédent et suivant parcourent l'étape,
- * puis passent à l'étape voisine : on lit ainsi tout le parcours de bout en bout, et après la dernière étape on revient
- * à Mon quotidien.
- */
+/** Onglets de la famille ouverte. Les flèches parcourent le menu et ses détails, sans inventer d'identifiant. */
 export function mpvOngletsDe(slug: string): { onglets: MpvOnglet[]; periode: boolean; precedent: string; suivant: string } {
-  const etape = mpvEtapeOf(slug);
-  const slugs = ongletsDEtape(etape, slug);
-  const at = slugs.indexOf(slug);
-  const rang = MPV_ETAPES.indexOf(etape);
-  const voisine = (d: number) => MPV_ETAPES[(rang + d + MPV_ETAPES.length) % MPV_ETAPES.length];
-  const suivant = slugs[at + 1] ?? voisine(1).pages[0].slug;
-  const precedent = (at > 0 ? slugs[at - 1] : undefined) ?? ongletsDEtape(voisine(-1), '').at(-1)!;
-  return { onglets: slugs.map(s => ({ slug: s, label: mpvLibelle(s), current: s === slug })), periode: !A_DATE.test(slug), precedent, suivant };
+  const famille = lignes.find(ligne => ligne.includes(mpvMenuSlug(slug))) ?? [];
+  const ordre = MPV_ORDRE.filter(s => !s.includes(':') || slug.includes(':'));
+  const rang = ordre.indexOf(slug);
+  const onglets = ordre.filter(s => famille.includes(mpvMenuSlug(s)))
+    .map(s => ({ slug: s, label: mpvLibelle(s), current: s === slug }));
+  return { onglets, periode: !A_DATE.test(slug), precedent: ordre.at(rang - 1)!, suivant: ordre[(rang + 1) % ordre.length] };
 }
 
 /** Teinte d'une étape, au nom du jeu de teintes d'Astra (`astra-<teinte>`). */
@@ -100,14 +97,14 @@ export const mpvTeinte = (teinte: MpvTeinte) => `astra-${teinte}` as const;
 
 /**
  * Traduction des adresses métier de BPM (celles que les écrans écrivent dans leurs liens) vers les adresses de
- * l'interface : les écrans partagés et leurs copies restent dans Mon projet de vie. Fournie aux écrans comme
+ * l'interface. Les nouvelles pages utilisent directement leurs adresses propres. Fourni aux composants comme
  * `BPM_PAGE_PATH`. Une adresse inconnue reste telle quelle.
  */
 const ADRESSES_METIER = new Map<string, string>([
   ...MPV_PAGES.filter(p => p.source).map((p): [string, string] => ['/' + p.source, mpvUrl(p.slug)]),
   ...MPV_ECRANS.map((e): [string, string] => ['/' + e.source, mpvUrl(e.slug)]),
   ...MPV_FICHES.filter(f => !f.slug.includes(':')).map((f): [string, string] => ['/' + f.source, mpvUrl(f.slug)]),
-  // Anciennes adresses de BPM : chacune mène à la page qui fait désormais le travail (mêmes choix que BPM-Astra).
+  // Compatibilité des liens émis par les composants du contrat partagé et les anciens favoris.
   ...([
     ['/projet-de-vie', ''], ['/tableau-de-bord', ''], ['/projet-de-vie/cycle', ''], ['/projet-de-vie/pilotage', ''], ['/piloter', ''],
     ['/app', ''], ['/app/bienvenue', ''], ['/zones/bpm', ''], ['/zones/bpm/ensemble', ''], ['/bpm/espaces', ''], ['/bpm/structure', ''],
@@ -115,7 +112,7 @@ const ADRESSES_METIER = new Map<string, string>([
     ['/vision', 'objectif/echeances'], ['/vision/projection', 'objectif'], ['/vision/reperes', 'objectif'], ['/zones/bpm/vision', 'objectif'],
     ['/projet-de-vie/financement', 'projets'], ['/app/gestion-projet/financement', 'projets'], ['/app/gestion-projet', 'projets'],
     ['/app/gestion-projet/decisions', 'projets'], ['/app/projets', 'projets'], ['/projet-de-la-vie', 'projets'], ['/zones/bpm/projets-vie', 'projets'],
-    ['/zones/bpm/gestion', 'projets'], ['/argent/postes', 'plafonds'], ['/plafonds/reglages', 'plafonds'], ['/plafonds/categories', 'plafonds'],
+    ['/zones/bpm/gestion', 'projets'], ['/plafonds', 'plafonds'], ['/app/reglages/postes', 'plafonds/postes'], ['/argent/postes', 'plafonds'], ['/plafonds/reglages', 'plafonds'], ['/plafonds/categories', 'plafonds'],
     ['/app/projets/suivi', 'reglements'],
     ['/app/gestion-projet/nouveau', 'nouveau'], ['/app/taches/nouvelle', 'taches/nouvelle'], ['/app/taches/rattacher', 'taches/rattacher'],
     ['/projet-de-vie/charges-indispensables', 'mouvements'], ['/projet-de-vie/charges-courantes', 'mouvements'], ['/depenses', 'mouvements'],

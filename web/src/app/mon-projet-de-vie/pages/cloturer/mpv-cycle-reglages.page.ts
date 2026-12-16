@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { ApiError, toApiError } from '../../../core/api.service';
 import { BpmDashboard, Closure } from '../../../core/models';
 import { euros, ShortDatePipe } from '../../../core/format';
@@ -10,6 +10,7 @@ import { BpmAmount } from '../../bpm/contrat-interface/ecrans';
 import { BpmDrafts } from '../../bpm/contrat-interface/ecrans';
 import { BPM_CORE_LINKS } from '../../bpm/contrat-interface/ecrans';
 import { BpmRouterLink } from '../../bpm/contrat-interface/ecrans';
+import { inputValue } from '../../../shared/dom-events';
 
 /**
  * Mon projet de vie, étape 4 « Clôturer le cycle » › Réglages du cycle : copie de la vue « cycle » des réglages de BPM
@@ -18,6 +19,7 @@ import { BpmRouterLink } from '../../bpm/contrat-interface/ecrans';
  * trous (RJSF TM, clés libelle.mpv.cloturer.reglages.…) ; les données et leur enregistrement restent ceux de BPM-Astra.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'mpv-cycle-reglages',
   imports: [TextePipe, BpmAmount, BpmRouterLink, ShortDatePipe, BpmPageFrame],
   templateUrl: './mpv-cycle-reglages.page.html',
@@ -88,6 +90,7 @@ import { BpmRouterLink } from '../../bpm/contrat-interface/ecrans';
   `,
 })
 export class MpvCycleReglagesPage implements OnInit {
+  protected readonly inputValue = inputValue;
   protected readonly coreLinks = inject(BPM_CORE_LINKS);
   private readonly bpmApi = inject(BpmApi);
   /** Contexte du bandeau commun (user, périmètre, période, date de calcul), en lecture seule. */
@@ -123,17 +126,17 @@ export class MpvCycleReglagesPage implements OnInit {
     if (error) return { message: texteDuSite('libelle.mpv.cloturer.reglages.saisie-conservee', { erreur: error.message }), tone: 'danger' };
     if (this.cycleSaving()) return { message: texteDuSite('libelle.site.workspace-parts.enregistrement-en-cours'), tone: 'info' };
     if (this.cycleDirty()) return null;
-    return this.cycleSaved() ? { message: texteDuSite('libelle.bpm.settings.cycle-enregistre'), tone: 'success' } : null;
+    return this.cycleSaved() ? { message: texteDuSite('libelle.budget.parametres.cycle-enregistre'), tone: 'success' } : null;
   });
   protected readonly focus = computed<BpmPageFocus | null>(() => {
     const d = this.dash();
     if (!d) return null;
     const error = this.cycleError();
-    if (error) return { title: texteDuSite('libelle.bpm.settings.un-reglage-demande-votre-attention'), detail: texteDuSite('libelle.mpv.cloturer.reglages.saisie-conservee', { erreur: error.message }), tone: 'warning' };
+    if (error) return { title: texteDuSite('libelle.budget.parametres.un-reglage-demande-votre-attention'), detail: texteDuSite('libelle.mpv.cloturer.reglages.saisie-conservee', { erreur: error.message }), tone: 'warning' };
     if (this.cycleDirty()) return { title: texteDuSite('libelle.mpv.cloturer.reglages.a-enregistrer'), detail: texteDuSite('libelle.mpv.cloturer.reglages.a-enregistrer.detail'), tone: 'warning' };
     if (d.cycle?.state !== 'active') return { title: texteDuSite('libelle.mpv.cloturer.reglages.a-configurer'), detail: texteDuSite('libelle.mpv.cloturer.reglages.a-configurer.detail'), tone: 'info' };
     const closed = this.closures().length;
-    return { title: texteDuSite('libelle.bpm.settings.reglages-enregistres'), detail: texteDuSite(closed ? 'libelle.mpv.cloturer.reglages.fige' : 'libelle.mpv.cloturer.reglages.ajustable', { nombre: closed }), tone: 'success' };
+    return { title: texteDuSite('libelle.budget.parametres.reglages-enregistres'), detail: texteDuSite(closed ? 'libelle.mpv.cloturer.reglages.fige' : 'libelle.mpv.cloturer.reglages.ajustable', { nombre: closed }), tone: 'success' };
   });
 
   protected resetCycle() {

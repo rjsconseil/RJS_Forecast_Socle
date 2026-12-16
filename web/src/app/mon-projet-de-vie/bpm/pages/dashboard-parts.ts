@@ -1,6 +1,6 @@
 import { BpmAmount } from '../ui/amount';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { ApiError } from '../../../core/api.service';
 import { cents, percentText, signedCents, dateEnClair } from '../../../core/format';
@@ -29,6 +29,7 @@ export function shade(token: string, i: number) {
 
 /** État explicite quand la lecture n'a pas de user ou d'ensemble principal prêt (cadre source `.bpm-empty`). */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-setup-needed',
   imports: [TextePipe, BpmRouterLink],
   styleUrls: ['../ref-styles/bpm-pages.scss'],
@@ -66,6 +67,7 @@ export class BpmSetupNeeded {
  * une valeur inconnue n'est pas dessinée. Les valeurs sont reprises en texte sous le graphe.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-dashboard-cap',
   imports: [TextePipe, BpmAmount],
   template: `
@@ -176,6 +178,7 @@ export class BpmDashboardCap {
  * de stock avec la progression et le manque ou le dépassement. Inconnu n'est jamais affiché comme zéro.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-dashboard-wealth',
   imports: [TextePipe, BpmAmount, BpmRouterLink, BpmDashboardCap],
   styleUrl: '../ref-styles/bpm-dashboard-wealth.component.scss',

@@ -8,7 +8,7 @@
 //   src/styles/composants  briques partagées : composants, formulaires, interactions, surfaces, tableaux du noyau ;
 //   src/styles/pages       pages du site hors Astra : accueil, utilisateurs, accompagnement, vue d'ensemble, socle ;
 //   app/calendar/styles/site  la grille du calendrier (le reste se charge avec la page : calendar-site*.scss) ;
-//   app/astra/styles          BPM-Astra : les écrans métier de BPM qu'elle présente, puis son propre cadre.
+//   app/presentation/styles          Présentation Forecast commune aux interfaces et aux réglages.
 // Outils Sass sans sortie (lus avec `@use … as *`) : src/styles/_functions.scss, _contrat-ruptures.scss.
 
 // 1. Fondations et coquille.
@@ -23,8 +23,7 @@
 @use 'composants/workspace';
 @use 'pages/home';
 
-// 2. Calendrier : grille et vues, partagées avec le mini-calendrier (le reste se charge avec CalendarSpace).
-@use './app/calendar/styles/site' as calendar;
+// 2. Calendrier : la grille et l'habillage sont chargés à la demande avec CalendarSpace et MiniCalendarComponent (REV-07).
 
 // 3. Habillages communs du site : adaptations, formulaires, utilisateurs, interactions, zones (menu et portail),
 //    accompagnement, thème de la vue d'ensemble, langage des surfaces.
@@ -53,5 +52,5 @@
 @use 'coquille/levels';
 @use './app/navigation/navigation';
 
-// 6. BPM-Astra (dernière couche) : écrans métier de BPM puis cadre d'Astra, voir app/astra/styles/_index.scss.
-@use './app/astra/styles';
+// 6. Présentation Forecast commune, voir app/presentation/styles/_index.scss.
+@use './app/presentation/styles';

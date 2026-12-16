@@ -6,6 +6,7 @@
 // Les listes que l'on peut allonger (postes standard, indispensables) restent dans Listes du site ; une nouvelle liste
 // de code s'ajoute ici, sans autre écriture.
 import { fail } from './errors.mjs';
+import { currentRuntime } from './runtime-context.mjs';
 
 const v = (cle, libelle) => ({ cle, libelle });
 
@@ -72,8 +73,23 @@ const definition = (key) => {
   return d;
 };
 
-/** Tables vivantes (clé → libellé, dans l'ordre réglé), une par liste : les modules les importent telles quelles. */
+/** Tables vivantes par défaut (fallback hors instance `socle`) et façades Proxy scopées à `currentRuntime()`. */
 const TABLES = new Map(LISTES_SYSTEME.map((l) => [l.key, Object.fromEntries(l.valeurs.map((x) => [x.cle, x.libelle]))]));
+const PROXIES = new Map();
+
+const tableActive = (key) => currentRuntime()?.listes.get(key) ?? TABLES.get(key);
+
+function proxyDe(key) {
+  if (!PROXIES.has(key)) {
+    PROXIES.set(key, new Proxy({}, {
+      get(_t, prop) { return Reflect.get(tableActive(key), prop); },
+      has(_t, prop) { return Reflect.has(tableActive(key), prop); },
+      ownKeys() { return Reflect.ownKeys(tableActive(key)); },
+      getOwnPropertyDescriptor(_t, prop) { return Reflect.getOwnPropertyDescriptor(tableActive(key), prop); },
+    }));
+  }
+  return PROXIES.get(key);
+}
 
 /**
  * Déclare (ou redéclare) la liste d'une application autonome. Sa table vivante est créée aux valeurs d'origine ; le
@@ -85,20 +101,21 @@ export function declarerListeDApplication(def, parameters = null) {
   const d = { key: def.key, famille: def.famille, label: def.label, valeurs: def.valeurs.map((x) => v(x.cle, x.libelle)), application: def.application };
   DES_APPLICATIONS.set(d.key, d);
   if (!TABLES.has(d.key)) TABLES.set(d.key, {});
-  remplir(d.key, d.valeurs);
+  remplirDans(TABLES, d.key, d.valeurs);
   if (parameters && !parameters.defs.has(parametre(d.key))) enregistrer(parameters, d);
   return d;
 }
 
-/** La table vivante d'une liste système : `{ clé: libellé }`, mise à jour en place quand le réglage change. */
+/** La table vivante d'une liste système : `{ clé: libellé }`, scopée à l'instance `socle` active. */
 export function listeSysteme(key) {
   definition(key);
-  return TABLES.get(key);
+  return proxyDe(key);
 }
 
-/** Réécrit une table en place (mêmes objets pour tous les modules), dans l'ordre donné. */
-function remplir(key, valeurs) {
-  const table = TABLES.get(key);
+/** Réécrit une table dans la map cible, dans l'ordre donné. */
+function remplirDans(map, key, valeurs) {
+  let table = map.get(key);
+  if (!table) { table = {}; map.set(key, table); }
   for (const k of Object.keys(table)) delete table[k];
   for (const x of valeurs) table[x.cle] = x.libelle;
 }
@@ -133,24 +150,36 @@ export function registerListesSysteme(parameters) {
   for (const l of toutesLesListes()) enregistrer(parameters, l);
 }
 
-let signature = null;
+let fallbackSignature = null;
 /**
- * Aligne les tables vivantes sur les réglages de l'état lu (appelé à chaque lecture de l'état : une comparaison de
- * révisions, sans recopie tant que rien n'a changé). Avant l'enregistrement des paramètres, les valeurs d'origine.
+ * Aligne les tables vivantes sur les réglages de l'état lu (scopées à l'instance `socle` active).
  */
 export function synchroniserListes(parameters, state) {
   if (!parameters.defs.has(parametre(LISTES_SYSTEME[0].key))) return;
   const listes = toutesLesListes().filter((l) => parameters.defs.has(parametre(l.key)));
   const s = listes.map((l) => `${l.key}:${state.parameters?.[parametre(l.key)]?.revision ?? 0}`).join('|');
-  if (s === signature) return;
-  signature = s;
-  for (const l of listes) remplir(l.key, alignerSurLOrigine(parameters.value(state, parametre(l.key)), l.valeurs));
+  const rt = currentRuntime();
+  if (rt) {
+    if (s === rt.listesSig) return;
+    rt.listesSig = s;
+    for (const l of listes) remplirDans(rt.listes, l.key, alignerSurLOrigine(parameters.value(state, parametre(l.key)), l.valeurs));
+    return;
+  }
+  if (s === fallbackSignature) return;
+  fallbackSignature = s;
+  for (const l of listes) remplirDans(TABLES, l.key, alignerSurLOrigine(parameters.value(state, parametre(l.key)), l.valeurs));
 }
 
 /** Remet les tables d'origine (nouveau socle, tests). */
 export function reinitialiserListes() {
-  signature = null;
-  for (const l of toutesLesListes()) remplir(l.key, l.valeurs);
+  const rt = currentRuntime();
+  if (rt) {
+    rt.listesSig = null;
+    rt.listes.clear();
+    return;
+  }
+  fallbackSignature = null;
+  for (const l of toutesLesListes()) remplirDans(TABLES, l.key, l.valeurs);
 }
 
 /** Les listes système en vigueur, et les paramètres qui les portent (pour la page de réglage et le site). */

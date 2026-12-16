@@ -80,8 +80,21 @@ export function authSecret(dataFile, { shared = false } = {}) {
 }
 
 /** Jetons de session : `<charge>.<signature>`, la charge portant le user, l'émission et l'expiration. */
-export function createSessions({ secret, ttlHours = Number(process.env.SOCLE_SESSION_HOURS) || 24 * 14 }) {
-  const sign = (payload) => b64(createHmac('sha256', secret).update(payload).digest());
+export function createSessions({
+  secret,
+  previousSecret = process.env.SOCLE_AUTH_SECRET_PREVIOUS || null,
+  ttlHours = Number(process.env.SOCLE_SESSION_HOURS) || 24 * 14,
+}) {
+  const signWith = (key, payload) => b64(createHmac('sha256', key).update(payload).digest());
+  const sign = (payload) => signWith(secret, payload);
+  const verifyKeys = [secret, ...(previousSecret && previousSecret.length >= 32 && previousSecret !== secret ? [previousSecret] : [])];
+  const validSig = (payload, signature) => {
+    const given = Buffer.from(signature);
+    return verifyKeys.some((key) => {
+      const expected = Buffer.from(signWith(key, payload));
+      return expected.length === given.length && timingSafeEqual(expected, given);
+    });
+  };
   return {
     ttlSeconds: ttlHours * 3600,
     issue(userId, now = Date.now()) {
@@ -94,9 +107,7 @@ export function createSessions({ secret, ttlHours = Number(process.env.SOCLE_SES
       if (typeof token !== 'string') return null;
       const [payload, signature] = token.split('.');
       if (!payload || !signature) return null;
-      const expected = Buffer.from(sign(payload));
-      const given = Buffer.from(signature);
-      if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+      if (!validSig(payload, signature)) return null;
       try {
         const { u, sid, iat, exp } = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
         return typeof u === 'string' && exp > now ? { userId: u, sessionId: typeof sid === 'string' ? sid : null, issuedAt: iat, expiresAt: exp } : null;
@@ -138,15 +149,29 @@ export function memoryThrottleStore() {
   };
 }
 
+const isLoopback = (addr) => addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+
 /**
  * Adresse du client : celle de la connexion, ou, derrière un proxy de confiance (serveur du site sur le poste, ou
- * `SOCLE_TRUST_PROXY=1` derrière un proxy d'hébergement), la dernière adresse ajoutée à `X-Forwarded-For`.
+ * `SOCLE_TRUST_PROXY=1` derrière un proxy d'hébergement), l'adresse client extraite de `X-Forwarded-For`.
+ * `SOCLE_TRUSTED_HOPS` (entier >= 1, défaut 1) indique le nombre de proxies de confiance en chaîne (ex. 2 derrière
+ * Caddy/nginx → site-server.mjs → API) ; les sauts loopback locaux ajoutés par site-server.mjs en bout de chaîne
+ * sont également ignorés lorsque plusieurs adresses sont présentes.
  */
 export function clientAddress(req, env = process.env) {
   const remote = String(req.socket?.remoteAddress ?? '');
-  const loopback = remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+  const loopback = isLoopback(remote);
   const forwarded = String(req.headers?.['x-forwarded-for'] ?? '').split(',').map((v) => v.trim()).filter(Boolean);
-  if (forwarded.length && (loopback || env.SOCLE_TRUST_PROXY === '1')) return forwarded[forwarded.length - 1];
+  if (forwarded.length && (loopback || env.SOCLE_TRUST_PROXY === '1')) {
+    const rawHops = Number(env.SOCLE_TRUSTED_HOPS);
+    if (Number.isInteger(rawHops) && rawHops >= 1) {
+      return forwarded[Math.max(0, forwarded.length - rawHops)];
+    }
+    // En double proxy local (Caddy/nginx → site-server.mjs → API), site-server.mjs peut ajouter 127.0.0.1/::1 en fin.
+    let end = forwarded.length - 1;
+    while (end > 0 && isLoopback(forwarded[end])) end -= 1;
+    return forwarded[end];
+  }
   return remote;
 }
 
@@ -154,7 +179,13 @@ export function clientAddress(req, env = process.env) {
 export function cookieOf(header, name) {
   for (const part of String(header ?? '').split(';')) {
     const [k, ...v] = part.trim().split('=');
-    if (k === name) return decodeURIComponent(v.join('='));
+    if (k === name) {
+      try {
+        return decodeURIComponent(v.join('='));
+      } catch {
+        return null;
+      }
+    }
   }
   return null;
 }

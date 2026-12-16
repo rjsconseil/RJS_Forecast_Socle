@@ -68,6 +68,7 @@ export function closingChecks(s, t) {
 
   // 2. Données intègres : aucun contrôle du socle en échec sur un objet de ce user.
   let broken = [];
+  let unavailable = false;
   const objectOf = (id) => {
     for (const col of ['operations', 'recurrences', 'budgets', 'projectOverruns', 'taskBudgetRequests', 'lifeGoals', 'patrimoines', 'cycleLinks', 'closures', 'capitalizations', 'bpmCompositions', 'coreProjects', 'tasks']) {
       const o = state[col]?.[id];
@@ -81,7 +82,8 @@ export function closingChecks(s, t) {
       .flatMap((c) => (c.anomalies?.length ? c.anomalies.map((a) => ({ id: a.id, message: a.message ?? c.description })) : (c.ids ?? []).map((id) => ({ id, message: c.description }))))
       .filter((a) => objectOf(a.id));
   } catch {
-    broken = [];
+    // Un échec de l'inspecteur ne vaut jamais validation du contrôle bloquant.
+    unavailable = true;
   }
   const repairTarget = (o) => {
     if (o.kind === 'operation') return lineTarget(o.id, o.budgetId === comp.budgetId ? null : state.budgets[o.budgetId]?.coreProjectId);
@@ -91,24 +93,37 @@ export function closingChecks(s, t) {
   };
   add({
     key: 'integrity', level: 'blocking', label: 'Données intègres',
-    state: broken.length ? 'fail' : 'ok',
-    value: broken.length ? plural(broken.length, 'anomalie') : 'Aucune anomalie',
-    text: broken.length ? 'Des références ou des valeurs ne se tiennent plus : à corriger avant de figer le cycle.' : 'Références et valeurs des objets du cycle cohérentes (contrôles du socle).',
-    resolution: {
-      problem: broken.length ? `${plural(broken.length, 'anomalie', 'anomalies')} dans les données du cycle.` : null,
-      why: 'Une référence cassée (poste, catégorie, projet ou tâche disparus) fausse les sommes et le bilan qui sera figé.',
-      steps: [
-        { text: 'Ouvrez chaque élément concerné et corrigez la référence signalée (poste, catégorie, projet, tâche).' },
-        { text: 'Si l’élément ne s’ouvre pas sur le site, notez son identifiant : il se corrige par l’administration.' },
-        { text: 'Revenez ici : le contrôle se relit à l’instant.' },
-      ],
-      progress: null,
-    },
-    items: broken.slice(0, ITEMS).map((a) => {
-      const o = objectOf(a.id);
-      return { id: a.id, label: a.message, detail: o?.label ?? o?.name ?? a.id, amountCents: null, target: o ? repairTarget(o) : null };
+    ...(unavailable ? {
+      state: 'fail',
+      value: 'Contrôle indisponible',
+      text: 'Impossible de vérifier l’intégrité des données du cycle.',
+      resolution: {
+        problem: 'Le contrôle ne s’est pas terminé.',
+        why: 'La clôture attend la vérification des montants et des références.',
+        steps: [{ text: 'Rechargez la page. Si le problème persiste, signalez-le à l’administration.' }],
+        progress: null,
+      },
+      more: 0,
+    } : {
+      state: broken.length ? 'fail' : 'ok',
+      value: broken.length ? plural(broken.length, 'anomalie') : 'Aucune anomalie',
+      text: broken.length ? 'Des références ou des valeurs ne se tiennent plus : à corriger avant de figer le cycle.' : 'Références et valeurs des objets du cycle cohérentes (contrôles du socle).',
+      resolution: {
+        problem: broken.length ? `${plural(broken.length, 'anomalie', 'anomalies')} dans les données du cycle.` : null,
+        why: 'Une référence cassée (poste, catégorie, projet ou tâche disparus) fausse les sommes et le bilan qui sera figé.',
+        steps: [
+          { text: 'Ouvrez chaque élément concerné et corrigez la référence signalée (poste, catégorie, projet, tâche).' },
+          { text: 'Si l’élément ne s’ouvre pas sur le site, notez son identifiant : il se corrige par l’administration.' },
+          { text: 'Revenez ici : le contrôle se relit à l’instant.' },
+        ],
+        progress: null,
+      },
+      items: broken.slice(0, ITEMS).map((a) => {
+        const o = objectOf(a.id);
+        return { id: a.id, label: a.message, detail: o?.label ?? o?.name ?? a.id, amountCents: null, target: o ? repairTarget(o) : null };
+      }),
+      more: Math.max(0, broken.length - ITEMS),
     }),
-    more: Math.max(0, broken.length - ITEMS),
   });
 
   // 3. Résultat : il se recalcule à l'identique (aperçu de la clôture = solde réalisé du cycle).

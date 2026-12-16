@@ -161,7 +161,7 @@
           }
           @if (!editing() && cadence() === 'once') {
             <label class="bp-check fe-wide"
-              ><input type="checkbox" name="realized" [ngModel]="realized()" (ngModelChange)="setRealized($event)" /> {{ 'libelle.bpm.operation-editor.deja' | texte }} {{ direction() === 'income' ? 'reçue' : 'payée' }}</label
+              ><input type="checkbox" name="realized" [ngModel]="realized()" (ngModelChange)="setRealized($event)" /> {{ 'libelle.bpm.operation-editor.deja' | texte: { etat: direction() === 'income' ? 'reçue' : 'payée' } }}</label
             >
             @if (realized()) {
               <label
@@ -197,15 +197,15 @@
               <div class="fe-impact-grid">
                 <article>
                   <h4>{{ 'bpm.soldeAttendu' | chiffre }}</h4>
-                  <span>{{ 'libelle.bpm.operation-editor.avant' | texte }} {{ sc(p.before.expectedCents) }}</span><strong [bpmAmount]="p.after.expectedCents">{{ sc(p.after.expectedCents) }}</strong><small>{{ 'libelle.bpm.operation-editor.apres-la-saisie' | texte }}</small>
+                  <span>{{ 'libelle.bpm.operation-editor.avant' | texte: { valeur: sc(p.before.expectedCents) } }}</span><strong [bpmAmount]="p.after.expectedCents">{{ sc(p.after.expectedCents) }}</strong><small>{{ 'libelle.bpm.operation-editor.apres-la-saisie' | texte }}</small>
                 </article>
                 <article>
                   <h4>{{ 'bpm.resultatPeriode' | chiffre }}</h4>
-                  <span>{{ 'libelle.bpm.operation-editor.avant' | texte }} {{ sc(p.before.netCents) }}</span><strong [bpmAmount]="p.after.netCents">{{ sc(p.after.netCents) }}</strong><small>{{ 'libelle.bpm.operation-editor.apres-la-saisie' | texte }}</small>
+                  <span>{{ 'libelle.bpm.operation-editor.avant' | texte: { valeur: sc(p.before.netCents) } }}</span><strong [bpmAmount]="p.after.netCents">{{ sc(p.after.netCents) }}</strong><small>{{ 'libelle.bpm.operation-editor.apres-la-saisie' | texte }}</small>
                 </article>
                 <article>
                   <h4>{{ 'bpm.patrimoineDisponible' | chiffre }}</h4>
-                  <span>{{ 'libelle.bpm.operation-editor.avant' | texte }} {{ stock(p.before.stockCents ?? null) }}</span><strong [bpmAmount]="p.after.stockCents">{{ stock(p.after.stockCents ?? null) }}</strong><small>{{ 'libelle.bpm.operation-editor.apres-validation-hors-resultat-du-cycle' | texte }}</small>
+                  <span>{{ 'libelle.bpm.operation-editor.avant' | texte: { valeur: stock(p.before.stockCents ?? null) } }}</span><strong [bpmAmount]="p.after.stockCents">{{ stock(p.after.stockCents ?? null) }}</strong><small>{{ 'libelle.bpm.operation-editor.apres-validation-hors-resultat-du-cycle' | texte }}</small>
                 </article>
               </div>
               @if (p.note) {
@@ -213,7 +213,7 @@
               }
               <p class="fe-impact-rule">{{ 'libelle.bpm.operation-editor.apercu-calcule-sans-aucune-ecriture' | texte }}</p>
             } @else if (previewError()) {
-              <p class="bpm-missing">{{ 'libelle.bpm.operation-editor.apercu-indisponible' | texte }} {{ previewError() }}</p>
+              <p class="bpm-missing">{{ 'libelle.bpm.operation-editor.apercu-indisponible' | texte: { erreur: previewError() ?? '' } }}</p>
             } @else {
               <p class="fe-impact-rule">{{ 'libelle.bpm.operation-editor.renseignez-libelle-montant-et-date-pour' | texte }}</p>
             }
@@ -222,25 +222,25 @@
         @if (capPreview(); as cp) {
           @if (direction() === 'charge') {
             <section class="fe-impact" aria-live="polite" [attr.aria-label]="'libelle.bpm.operation-editor.impact-sur-les-plafonds' | texte">
-              <h3 class="fe-section-title">{{ 'libelle.bpm.operation-editor.plafonds' | texte }} {{ cp.period.label }}</h3>
+              <h3 class="fe-section-title">{{ 'libelle.bpm.operation-editor.plafonds' | texte: { periode: cp.period.label } }}</h3>
               @if (cp.after.center; as row) {
                 @if (row.capCents !== null) {
                   <p [class.bpm-error]="row.over">
-                    <strong>{{ 'libelle.bpm.operation-editor.poste-2' | texte }} {{ row.label }}</strong> :
+                    <strong>{{ 'libelle.bpm.operation-editor.poste-2' | texte: { libelle: row.label } }}</strong> :
                     <span [bpmAmount]="row.engagedCents" [bpmTone]="row.over ? 'danger' : 'info'">{{ row.engagedCents | cents }}</span> {{ 'libelle.bpm.operation-editor.engages-sur' | texte }} <span [bpmAmount]="row.capCents" bpmTone="info">{{ row.capCents | cents }}</span>.
                     {{ row.over ? 'Dépassement' : 'Disponible après cette saisie' }} : <span [bpmAmount]="row.marginCents">{{ abs(row.marginCents ?? 0) | cents }}</span>.
                   </p>
                 }
               }
               @if (cp.alerts.length) {
-                <p class="bpm-error" role="alert">{{ capWarning(cp) }} {{ 'libelle.bpm.operation-editor.la-depense-reste-autorisee-vous-pouvez-m' | texte }}</p>
+                <p class="bpm-error" role="alert">{{ 'libelle.bpm.operation-editor.la-depense-reste-autorisee-vous-pouvez-m' | texte: { alerte: capWarning(cp) } }}</p>
               }
               @if (cp.note) { <p>{{ cp.note }}</p> }
             </section>
           }
         }
         @if (capPreviewError()) {
-          <p class="bpm-error" role="alert">{{ capPreviewError() }} {{ 'libelle.bpm.operation-editor.vous-pouvez-reessayer-ou-enregistrer-san' | texte }}</p>
+          <p class="bpm-error" role="alert">{{ 'libelle.bpm.operation-editor.vous-pouvez-reessayer-ou-enregistrer-san' | texte: { erreur: capPreviewError() ?? '' } }}</p>
         }
         <bpm-form-actions [busy]="busy()"
           [label]="capConfirmation() ? (capPreviewError() ? 'Enregistrer sans vérification' : 'Enregistrer malgré le dépassement') : editing() ? 'Enregistrer les modifications' : realized() ? 'Valider ' + (direction() === 'income' ? 'l’entrée' : 'la dépense') : 'Enregistrer la prévision'"

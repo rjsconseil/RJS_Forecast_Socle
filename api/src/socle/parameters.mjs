@@ -2,6 +2,7 @@
 // Chaque module déclare ses paramètres (défaut, type, portée) ; une valeur administrée garde
 // révision et historique. Portée `profil` : la valeur du site, que chaque profil peut remplacer pour lui seul
 // (table REG_profile_parameters, rangée dans la partition du profil). Les invariants (unicité du triplet, références) ne sont jamais des paramètres.
+import { isDeepStrictEqual } from 'node:util';
 import { fail } from './errors.mjs';
 import { parseFormula } from './calc/formula.mjs';
 import { familleDuParametre } from './droits-reglages.mjs';
@@ -13,8 +14,10 @@ export const PORTEES = ['global', 'profil'];
 export const idDeProfil = (userId, key) => `${userId}~${key}`;
 
 export class Parameters {
+  #socle;
+
   constructor(socle) {
-    this.socle = socle;
+    this.#socle = socle;
     this.defs = new Map();
   }
 
@@ -46,7 +49,7 @@ export class Parameters {
       max: def.max ?? null,
       ...(def.choices ? { choices: def.choices } : {}),
       ...(def.choiceLabels ? { choiceLabels: def.choiceLabels } : {}),
-      value: stored && !stored.isDefault ? stored.value : def.default,
+      value: stored && !stored.isDefault ? (def.readStored?.(stored.value) ?? stored.value) : def.default,
       defaultValue: def.default,
       origin: stored && !stored.isDefault ? 'administration' : 'défaut du code',
       revision: stored?.revision ?? 0,
@@ -95,7 +98,7 @@ export class Parameters {
       return this.effectivePourProfil(tx.draft, key, userId);
     }
     if (value !== null) this.validate(tx.draft, key, value);
-    if (value !== null && JSON.stringify(value) === JSON.stringify(previous)) {
+    if (value !== null && isDeepStrictEqual(value, previous)) {
       tx.unchanged = true;
       return this.effectivePourProfil(tx.draft, key, userId);
     }
@@ -138,7 +141,7 @@ export class Parameters {
       const cible = this.valeurDuProfilA(tx.draft, userId, key, at);
       const now = this.effectivePourProfil(tx.draft, key, userId);
       const actuelle = now.profil?.propre ? now.value : null;
-      if (JSON.stringify(cible) === JSON.stringify(actuelle)) continue;
+      if (isDeepStrictEqual(cible, actuelle)) continue;
       if (cible !== null && !this.#valide(tx.draft, key, cible)) continue;
       this.writeProfil(tx, userId, key, cible, { expectedRevision: now.profil?.revision ?? 0, note: `Retour à l’état du ${at}` });
       restored.push(key);
@@ -185,7 +188,31 @@ export class Parameters {
     }
     if (def.min !== undefined && value < def.min) fail('VALIDATION', `Valeur minimale : ${def.min}.`, { key });
     if (def.max !== undefined && value > def.max) fail('VALIDATION', `Valeur maximale : ${def.max}.`, { key });
-    def.validate?.(value, state, this.socle);
+    def.validate?.(value, state, this.#socle);
+  }
+
+  /**
+   * Pour les dictionnaires volumineux (`vocabulaire.textes*`, ~450 Ko), l'historique et le journal ne gardent que le
+   * différentiel des clés réellement modifiées, évitant d'enfler SYSTEM_PARTITION de ~1,8 Mo à chaque édition (REV-09).
+   */
+  #compactHistoryDiff(key, previous, value) {
+    if (
+      (key === 'vocabulaire.textes' || key.startsWith('vocabulaire.textes.'))
+      && previous && value && typeof previous === 'object' && typeof value === 'object'
+      && !Array.isArray(previous) && !Array.isArray(value)
+    ) {
+      const prevDiff = {};
+      const nextDiff = {};
+      const keys = new Set([...Object.keys(previous), ...Object.keys(value)]);
+      for (const k of keys) {
+        if (previous[k] !== value[k]) {
+          if (k in previous) prevDiff[k] = previous[k];
+          if (k in value) nextDiff[k] = value[k];
+        }
+      }
+      return { value: nextDiff, previous: prevDiff, diff: true };
+    }
+    return { value, previous, diff: false };
   }
 
   /** Écrit une valeur administrée (dans une transaction Object Management). */
@@ -196,7 +223,17 @@ export class Parameters {
     }
     this.validate(tx.draft, key, value);
     const revision = current.revision + 1;
-    const entry = { revision, value, at: tx.now, note: note ?? null, previous: current.value, ...(by ? { by } : {}), ...(restoredFrom ? { restoredFrom } : {}) };
+    const compact = this.#compactHistoryDiff(key, current.value, value);
+    const entry = {
+      revision,
+      value: compact.value,
+      at: tx.now,
+      note: note ?? null,
+      previous: compact.previous,
+      ...(compact.diff ? { diff: true } : {}),
+      ...(by ? { by } : {}),
+      ...(restoredFrom ? { restoredFrom } : {}),
+    };
     tx.draft.parameters[key] = {
       key,
       value,

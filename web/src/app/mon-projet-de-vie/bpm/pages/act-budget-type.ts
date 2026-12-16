@@ -1,6 +1,6 @@
 import { BpmAmount } from '../ui/amount';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
-import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { toApiError } from '../../../core/api.service';
 import { BpmApi } from '../data/bpm-api.service';
 import { Cadence, Direction, Recurrence, SettledInCycle } from '../data/bpm-models';
@@ -12,6 +12,7 @@ import { BpmDrafts } from '../ui/drafts';
 import { localToday, shiftDate } from '../../../calendar/calendar-dates';
 import { listeDuSite } from '../../../core/listes';
 import { TextePipe } from '../../../core/textes';
+import { inputValue, inputChecked } from '../../../shared/dom-events';
 
 type RecCadence = Exclude<Cadence, 'once'>;
 const CADENCE_LABEL = listeDuSite<Cadence>('recurrences.cadence');
@@ -64,6 +65,7 @@ const toCents = (raw: string) => {
  * (« Enregistrer » sur la ligne) ou toutes ensemble (« Enregistrer tout », en bas). Rien n'est écrit avant.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-act-budget-type',
   imports: [TextePipe, BpmAmount, BpmState, MetricTilesComponent, CentsPipe, ShortDatePipe],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-month-type.component.scss'],
@@ -152,11 +154,11 @@ const toCents = (raw: string) => {
                   </div>
                   @for (r of rowsOf(dir); track r.id) {
                     <div class="bm-row" role="row" [class.bm-income]="dir === 'income'" [class.is-dirty]="isDirty(r)">
-                      <div role="cell" data-field="Libellé"><input [value]="r.label" (input)="patch(r.id, { label: $any($event.target).value })" [attr.aria-label]="'Libellé de ' + r.orig.label" maxlength="200" /></div>
+                      <div role="cell" data-field="Libellé"><input [value]="r.label" (input)="patch(r.id, { label: inputValue($event) })" [attr.aria-label]="'Libellé de ' + r.orig.label" maxlength="200" /></div>
                       <div role="cell" class="bm-fixed" data-field="Première date">{{ r.firstDate | shortDate }}</div>
-                      <div role="cell" data-field="Montant par occurrence (€)"><input class="num" inputmode="decimal" [value]="r.amount" (input)="patch(r.id, { amount: $any($event.target).value })" [attr.aria-label]="'Montant de ' + r.orig.label" /></div>
+                      <div role="cell" data-field="Montant par occurrence (€)"><input class="num" inputmode="decimal" [value]="r.amount" (input)="patch(r.id, { amount: inputValue($event) })" [attr.aria-label]="'Montant de ' + r.orig.label" /></div>
                       <div role="cell" data-field="Rythme">
-                        <select [value]="r.cadence" (change)="patch(r.id, { cadence: $any($event.target).value })" [attr.aria-label]="'Rythme de ' + r.orig.label">
+                        <select [value]="r.cadence" (change)="patch(r.id, { cadence: inputValue($event) })" [attr.aria-label]="'Rythme de ' + r.orig.label">
                           @for (c of cadences; track c) { <option [value]="c" [selected]="c === r.cadence">{{ cadenceLabel[c] }}</option> }
                         </select>
                       </div>
@@ -177,7 +179,7 @@ const toCents = (raw: string) => {
                         @if (confirmRemove() === r.id) {
                           <span class="bm-confirm" role="status">{{ removalNotice(r) }}</span>
                           @if (countsInCycle(r) && !(notStartedRow(r) && !r.settled.length)) {
-                            <label class="bt-remove-cycle"><input type="checkbox" [checked]="r.removeFromCycle" (change)="patch(r.id, { removeFromCycle: $any($event.target).checked })" />
+                            <label class="bt-remove-cycle"><input type="checkbox" [checked]="r.removeFromCycle" (change)="patch(r.id, { removeFromCycle: inputChecked($event) })" />
                               {{ 'libelle.bpm.act-budget-type.retirer-aussi-la-ligne-du-cycle-en-cours' | texte }} {{ r.direction === 'income' ? 'reçu' : 'payé' }}</label>
                           }
                           <button type="button" class="btn btn-danger small" (click)="removeLine(r)" [disabled]="removing() === r.id">{{ removing() === r.id ? 'Suppression…' : 'Confirmer la suppression' }}</button>
@@ -192,7 +194,7 @@ const toCents = (raw: string) => {
                         @if (isDirty(r) && settledToFix(r).length) {
                           <span class="bt-settled" role="group" [attr.aria-label]="'Échéance déjà réglée de ' + r.orig.label">
                             <span>{{ settledNotice(r) }}</span>
-                            <label><input type="checkbox" [checked]="r.alsoSettled" (change)="patch(r.id, { alsoSettled: $any($event.target).checked })" />
+                            <label><input type="checkbox" [checked]="r.alsoSettled" (change)="patch(r.id, { alsoSettled: inputChecked($event) })" />
                               {{ 'libelle.bpm.act-budget-type.corriger-aussi-le-montant' | texte }} {{ r.direction === 'income' ? 'reçu' : 'payé' }} {{ 'libelle.bpm.act-budget-type.ce-cycle' | texte }}</label>
                           </span>
                         }
@@ -207,16 +209,16 @@ const toCents = (raw: string) => {
                   }
                   @for (n of newsOf(dir); track n.key) {
                     <div class="bm-row is-new" role="row" [class.bm-income]="dir === 'income'">
-                      <div role="cell" data-field="Libellé"><input [value]="n.label" (input)="patchNew(n.key, { label: $any($event.target).value })" [placeholder]="'libelle.bpm.act-budget-type.nouvelle-ligne' | texte" [attr.aria-label]="'libelle.bpm.act-budget-type.libelle-de-la-nouvelle-ligne' | texte" maxlength="200" /></div>
-                      <div role="cell" data-field="Première date"><input type="date" [value]="n.firstDate" (change)="patchNew(n.key, { firstDate: $any($event.target).value })" [attr.aria-label]="'libelle.bpm.act-budget-type.premiere-date-de-la-nouvelle-ligne' | texte" /></div>
-                      <div role="cell" data-field="Montant par occurrence (€)"><input class="num" inputmode="decimal" [value]="n.amount" (input)="patchNew(n.key, { amount: $any($event.target).value })" [attr.aria-label]="'libelle.bpm.act-budget-type.montant-de-la-nouvelle-ligne' | texte" /></div>
+                      <div role="cell" data-field="Libellé"><input [value]="n.label" (input)="patchNew(n.key, { label: inputValue($event) })" [placeholder]="'libelle.bpm.act-budget-type.nouvelle-ligne' | texte" [attr.aria-label]="'libelle.bpm.act-budget-type.libelle-de-la-nouvelle-ligne' | texte" maxlength="200" /></div>
+                      <div role="cell" data-field="Première date"><input type="date" [value]="n.firstDate" (change)="patchNew(n.key, { firstDate: inputValue($event) })" [attr.aria-label]="'libelle.bpm.act-budget-type.premiere-date-de-la-nouvelle-ligne' | texte" /></div>
+                      <div role="cell" data-field="Montant par occurrence (€)"><input class="num" inputmode="decimal" [value]="n.amount" (input)="patchNew(n.key, { amount: inputValue($event) })" [attr.aria-label]="'libelle.bpm.act-budget-type.montant-de-la-nouvelle-ligne' | texte" /></div>
                       <div role="cell" data-field="Rythme">
-                        <select [value]="n.cadence" (change)="patchNew(n.key, { cadence: $any($event.target).value })" [attr.aria-label]="'libelle.bpm.act-budget-type.rythme-de-la-nouvelle-ligne' | texte">
+                        <select [value]="n.cadence" (change)="patchNew(n.key, { cadence: inputValue($event) })" [attr.aria-label]="'libelle.bpm.act-budget-type.rythme-de-la-nouvelle-ligne' | texte">
                           @for (c of cadences; track c) { <option [value]="c" [selected]="c === n.cadence">{{ cadenceLabel[c] }}</option> }
                         </select>
                       </div>
                       <div role="cell" data-field="Centre">
-                        <select [value]="n.center" (change)="patchNew(n.key, { center: $any($event.target).value })" [attr.aria-label]="'libelle.bpm.act-budget-type.centre-de-la-nouvelle-ligne' | texte">
+                        <select [value]="n.center" (change)="patchNew(n.key, { center: inputValue($event) })" [attr.aria-label]="'libelle.bpm.act-budget-type.centre-de-la-nouvelle-ligne' | texte">
                           @for (c of centersOf(dir); track c.ref) { <option [value]="c.ref" [selected]="c.ref === n.center">{{ c.label }}</option> }
                         </select>
                       </div>
@@ -260,6 +262,8 @@ const toCents = (raw: string) => {
 
 })
 export class BpmActBudgetType {
+  protected readonly inputValue = inputValue;
+  protected readonly inputChecked = inputChecked;
   private bpm = inject(BpmApi);
   private refresh = inject(BpmRefresh);
 
@@ -560,7 +564,8 @@ export class BpmActBudgetType {
       if (await this.persistRow(r)) updated++;
       else failed++;
     }
-    for (const n of this.news()) {
+    // Le serveur initialise le plafond des nouvelles charges d'après les entrées déjà enregistrées.
+    for (const n of [...this.newsOf('income'), ...this.newsOf('charge')]) {
       if (await this.persistNew(n)) created++;
       else failed++;
     }

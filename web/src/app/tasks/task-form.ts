@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Location } from '@angular/common';
@@ -16,6 +16,7 @@ import { TextePipe } from '../core/textes';
  * l'en-tête de page compact.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-task-form',
   imports: [TextePipe, ReactiveFormsModule, FormStatusComponent],
   styleUrl: '../projects/entity-editor.page.scss',

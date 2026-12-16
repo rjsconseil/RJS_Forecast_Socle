@@ -14,13 +14,13 @@ pilotage (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire, 
 | `api/src/socle/rjsf-texte/` | serveur : `index.mjs` (porte d'entrée), `moteur.mjs` (phrases à trous, pur, partagé avec le site), `catalogue.mjs` (textes en vigueur), `situations.mjs` (inventaire et moteur des situations), `contenus.mjs` (contenu standard et forks des interfaces) |
 | `api/src/socle/rjsf-texte/contenus/standard/` | le **contenu standard**, celui de BPM-Astra (interface standard) : `textes-du-site.json` (catalogue), `dictionnaire-du-socle.json` (dictionnaire d'origine), `ambiguites.json` |
 | `api/src/socle/rjsf-texte/contenus/<interface>/` | le **fork** d'une interface spécifique (ex. `mon-projet-de-vie/`), mêmes fichiers : `textes-du-site.json` (ses textes propres et les textes standard qu'elle réécrit), `dictionnaire-du-socle.json` (les termes `TS_` qu'elle écrit autrement) |
-| `web/src/app/core/rjsf-texte/` | site : `index.ts` (porte d'entrée : pipe `texte`, `terme()`, `accord()`), `textes.ts`, `textes-du-site.site.json` (clé → texte, sans les familles : ce que le site embarque, tiré du catalogue par `npm run textes:site`, vérifié par `api/test/catalogue-du-site.test.mjs`) |
-| Réglages › RJSF TM | `/bpm-astra/reglages/textes` : le chemin d'une phrase (clé → texte → trous → phrase écrite → pages), « Suivre une phrase », le moteur (trous, essai en direct, réglages) |
-| Réglages › RJSF TM › Textes et zones | `/bpm-astra/reglages/rjsf-zones` : les zones (familles du catalogue), leur nature (écrans, aides, météo, messages), leurs textes à trous et leurs pages |
-| Réglages › RJSF TM › Dictionnaire et termes | `/bpm-astra/reglages/rjsf-termes` : chaque terme, ses formes, ses phrases et ses pages |
-| Réglages › RJSF TM › Contenus des interfaces | `/bpm-astra/reglages/rjsf-interfaces` : pour chaque interface spécifique, tout le contenu standard (hérité ou réécrit) et ses textes propres, les mots du dictionnaire ; « Revenir au standard » ; paramètres `rjsf.interface.<id>.textes` et `rjsf.interface.<id>.mots` |
-| Réglages › RJSF TM › Génération de texte | `/bpm-astra/reglages/rjsf-generation` : le processus (situation → cas dans l'ordre → ton → phrase → affichage) et les situations inventoriées |
-| Réglages › RJSF TM › Débug | `/bpm-astra/reglages/rjsf-debug` : les emplois de termes à relire (`ambiguites.json`) |
+| `web/src/app/core/rjsf-texte/` | `textes-initiaux.site.json` alimente les déclarations synchrones, puis l’API fournit les textes en vigueur. `textes-du-site.site.json` est chargé à la demande pour les sources et le secours. `npm run textes:site` régénère les deux fichiers. |
+| Réglages › RJSF TM | `/reglages/textes` : le chemin d'une phrase (clé → texte → trous → phrase écrite → pages), « Suivre une phrase », le moteur (trous, essai en direct, réglages) |
+| Réglages › RJSF TM › Textes et zones | `/reglages/rjsf-zones` : les zones (familles du catalogue), leur nature (écrans, aides, météo, messages), leurs textes à trous et leurs pages |
+| Réglages › RJSF TM › Dictionnaire et termes | `/reglages/rjsf-termes` : chaque terme, ses formes, ses phrases et ses pages |
+| Réglages › RJSF TM › Contenus des interfaces | `/reglages/rjsf-interfaces` : pour chaque interface spécifique, tout le contenu standard (hérité ou réécrit) et ses textes propres, les mots du dictionnaire ; « Revenir au standard » ; paramètres `rjsf.interface.<id>.textes` et `rjsf.interface.<id>.mots` |
+| Réglages › RJSF TM › Génération de texte | `/reglages/rjsf-generation` : le processus (situation → cas dans l'ordre → ton → phrase → affichage) et les situations inventoriées |
+| Réglages › RJSF TM › Débug | `/reglages/rjsf-debug` : les emplois de termes à relire (`ambiguites.json`) |
 | API | `GET /api/reglages/textes` (textes, termes, réglages en vigueur, `interfaces` : les forks en vigueur), en-tête `x-interface` (l'interface ouverte : le serveur écrit ses phrases avec son fork), `GET /api/reglages/rjsf-texte` (page) |
 
 ## Contenu standard et forks des interfaces
@@ -130,7 +130,7 @@ champs. Un texte à valeurs qu'aucun appel n'atteint est compté (`valeursSansAp
 - **Un terme employé** par une phrase d'origine peut être renommé, pas retiré.
 - **Clés génériques figées** : un terme garde sa clé (`TS_Poste`) quand on change sa valeur ; un réglage antérieur sans clé la retrouve par son nom, un réglage à l'ancienne clé (`poste`) la suit par `clesRenommees`.
 - Tests : `api/test/rjsf-texte.test.mjs` (moteur, dictionnaire, accords, situations, page), `api/test/controle-textes.test.mjs`,
-  `web/src/app/astra/reglages/reglages.spec.ts` (page).
+  `web/src/app/reglages/pages/reglages.spec.ts` (page).
 
 ## Débug : les emplois à relire
 

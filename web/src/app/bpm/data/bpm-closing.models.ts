@@ -74,6 +74,8 @@ export interface ClosingFlows { count: number; incomeCents: number; chargeCents:
 
 /** Ce que le cycle qui se clôture laisse au suivant (et au-delà pour les points reportés plus loin). */
 export interface ClosingImpacts {
+  incomeCents: number;
+  chargeCents: number;
   next: ClosingPeriod;
   capitalization: { resultCents: number | null; stockBefore: number | null; stockAfter: number | null; date: string; provisional: boolean };
   recurring: ClosingFlows;

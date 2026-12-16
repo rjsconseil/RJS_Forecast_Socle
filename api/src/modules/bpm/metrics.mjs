@@ -3,7 +3,25 @@
 // 1er décembre 2026). Un calcul utilisé plus d'une fois est un « calcul de base » (Réglage du site › Calculs de base).
 export const RESULT_METRIC = 'bpm.resultatPeriode';
 
-export const METRICS = [
+const PAGE_TARGET = {
+  '/bpm-astra': { kind: 'page', page: 'home' },
+  '/bpm-astra/mouvements': { kind: 'page', page: 'mouvements' },
+  '/bpm-astra/calendrier': { kind: 'page', page: 'calendrier' },
+  '/bpm-astra/projets': { kind: 'page', page: 'projets' },
+  '/bpm-astra/projets/:id': { kind: 'page', page: 'projets' },
+  '/bpm-astra/projets/:id/budget': { kind: 'page', page: 'projets' },
+  '/bpm-astra/budget': { kind: 'page', page: 'budget' },
+  '/bpm-astra/plafonds': { kind: 'page', page: 'plafonds' },
+  '/bpm-astra/patrimoine': { kind: 'page', page: 'patrimoine' },
+  '/bpm-astra/objectif': { kind: 'page', page: 'objectif' },
+  '/bpm-astra/objectif/echeances': { kind: 'page', page: 'echeances-objectifs' },
+  '/bpm-astra/cloture': { kind: 'page', page: 'cloture' },
+  '/bpm-astra/cloture/reglages': { kind: 'page', page: 'cloture-reglages' },
+  '/bpm-astra/bilans': { kind: 'page', page: 'bilans' },
+};
+const withTargets = (list) => list.map((m) => (m.usages ? { ...m, usages: m.usages.map((u) => ({ ...u, target: PAGE_TARGET[u.page] ?? null })) } : m));
+
+export const METRICS = withTargets([
   // Synthèse de la période : réalisé (date réelle de règlement) et restant (date prévue, non réglé)
   { key: 'bpm.revenus', label: 'Reçu', unit: 'EUR', group: 'Période', formula: 'budget.revenusRealises + projets.revenusRegles', description: 'Revenus du budget de vie reçus à leur date réelle et revenus des tâches imputés au cycle à leur date de validation.', usages: [{ page: '/bpm-astra', label: 'Reçu' }, { page: '/bpm-astra/mouvements', label: 'Reçu' }, { page: '/bpm-astra/cloture', label: 'Reçu' }, { page: '/bpm-astra/projets/:id', label: 'Entrées prévues du cycle' }] },
   { key: 'bpm.charges', label: 'Dépensé', unit: 'EUR', group: 'Période', formula: 'budget.chargesRealisees + projets.chargesReglees', description: 'Dépenses du budget de vie payées à leur date réelle et dépenses des tâches imputées au cycle à leur date de validation. Les enveloppes et parts ne sont pas des charges.', usages: [{ page: '/bpm-astra', label: 'Dépensé' }, { page: '/bpm-astra/mouvements', label: 'Dépensé' }, { page: '/bpm-astra/cloture', label: 'Dépensé' }, { page: '/bpm-astra/projets/:id', label: 'Dépensé du cycle' }, { page: '/bpm-astra/projets/:id/budget', label: 'Charges directes du projet de vie' }] },
@@ -40,7 +58,7 @@ export const METRICS = [
   { key: 'bpm.prelevementsProjets', label: 'Prélevé par les projets', unit: 'EUR', group: 'Patrimoine', formula: 'projets.prelevementsPatrimoine', description: 'Dépenses de la période des projets de la vie financés par le patrimoine : prélevées sur le patrimoine, hors du cycle.' },
   { key: 'bpm.progressionObjectif', label: "Part du patrimoine visé", unit: '%', decimals: 1, group: 'Patrimoine', formula: 'pourcentage(bpm.patrimoineDisponible, patrimoine.objectif)', description: 'Patrimoine à date rapporté au patrimoine visé (C10 [P]).', usages: [{ page: '/bpm-astra/patrimoine', label: '% du patrimoine visé' }, { page: '/bpm-astra/bilans', label: '% de l’objectif' }] },
   { key: 'bpm.resteObjectif', label: "Reste à constituer", unit: 'EUR', group: 'Patrimoine', formula: 'max(patrimoine.objectif - bpm.patrimoineDisponible, 0)', description: 'Montant restant à constituer, depuis le patrimoine à date, pour atteindre le patrimoine visé.', usages: [{ page: '/bpm-astra/patrimoine', label: 'Reste à constituer' }, { page: '/bpm-astra/patrimoine', label: 'Reste (vers le patrimoine visé)' }] },
-];
+]);
 
 export const DEFAULT_DASHBOARD = [
   { id: 'periode', title: 'Synthèse de la période', metrics: ['bpm.revenus', 'bpm.charges', RESULT_METRIC, 'bpm.soldeAttendu', 'bpm.resteARecevoir', 'bpm.resteAPayer'] },

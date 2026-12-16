@@ -2,6 +2,7 @@
 // d'affichage, entrées, conditions). Aucune lecture de données ici.
 import { fail } from '../../socle/errors.mjs';
 import { isCalendarDate } from '../../socle/validation.mjs';
+import { isValidTargetTemplate } from '../../../../shared/targets.mjs';
 import { TONES, MARKERS, VIEWS, FORMATS, CADENCES, INDICATORS, LAYOUTS, FORMAT_FIELDS, BUILT_IN_FORMATS, FORMAT_ID, MAX_OWN_FORMATS, OWN_FORMAT_ID, isObj, isText, asList } from './constants.mjs';
 
 // ---------- contrat des natures fournies par un module ----------
@@ -45,6 +46,7 @@ export function fieldsUsedBy(el) {
   asList(el.date).forEach(add);
   fromTemplate(el.titre);
   fromTemplate(el.lien);
+  if (isObj(el.cible)) for (const [k, v] of Object.entries(el.cible)) if (k !== 'kind') fromTemplate(v);
   fromCondition(el.filtre);
   fromCondition(el.termine);
   if (el.montant) { asList(el.montant.champ).forEach(add); if (el.montant.sens?.champ) add(el.montant.sens.champ); }
@@ -240,6 +242,7 @@ export function validateConfiguration(config, registry, provided = new Map()) {
     if (el.urgence !== undefined && typeof el.urgence !== 'boolean') fail('VALIDATION', `${at}.urgence : true ou false.`);
     if (el.objet !== undefined && !(Array.isArray(el.objet) && el.objet.length === 2 && el.objet.every(isText))) fail('VALIDATION', `${at}.objet : [singulier, pluriel] est attendu.`);
     if (el.lien !== undefined && (!isText(el.lien) || !el.lien.startsWith('/'))) fail('VALIDATION', `${at}.lien : un chemin du site commençant par « / » est attendu.`);
+    if (el.cible !== undefined && !isValidTargetTemplate(el.cible)) fail('VALIDATION', `${at}.cible : une cible sémantique valide { kind, … } est attendue.`);
     validateCondition(el.filtre, `${at}.filtre`);
     validateCondition(el.termine, `${at}.termine`);
     if (el.statut !== undefined) validateEntry(el.statut, `${at}.statut`, natureOk);

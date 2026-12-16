@@ -98,7 +98,7 @@ describe('vues spécialisées du projet de vie', () => {
       { id: 'income-late', label: 'Salaire', direction: 'income', plannedDate: '2026-11-04', plannedCents: 240000, status: 'late', statusLabel: 'En retard', settled: false },
       { id: 'charge-late', label: 'Loyer', direction: 'charge', plannedDate: '2026-11-02', plannedCents: 78000, status: 'late', statusLabel: 'En retard', settled: false },
     ];
-    bpm.lifeManagement.mockResolvedValue({ ...life, dueSoon: { from: '2026-11-01', to: '2026-11-14', lateCount: 2, lines: dueLines } });
+    bpm.lifeManagement.mockResolvedValue({ ...life, dueSoon: { from: '2026-11-01', to: '2026-11-14', lateCount: 2, incomeCount: 1, incomeCents: 240000, chargeCount: 2, chargeCents: 92500, lines: dueLines } });
     await harness.navigateByUrl('/projet-de-vie/echeances?period=2026-10&due=charge');
     await settle();
     const rows = () => [...dom().querySelectorAll('.life-line-table tbody tr')];

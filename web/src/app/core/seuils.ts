@@ -132,6 +132,10 @@ export function appliquerCouleurs(s: Partial<Seuils> | null | undefined, doc: Do
   if (!el) {
     el = doc.createElement('style');
     el.id = FEUILLE_ID;
+    const nonce = doc.querySelector('app-root[ngCspNonce]')?.getAttribute('ngCspNonce')
+      ?? doc.querySelector('style[nonce]')?.getAttribute('nonce')
+      ?? '';
+    if (nonce) el.setAttribute('nonce', nonce);
     doc.head.appendChild(el);
   }
   el.textContent = css;

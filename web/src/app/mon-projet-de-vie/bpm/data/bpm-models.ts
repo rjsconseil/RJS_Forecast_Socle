@@ -58,6 +58,7 @@ export interface BpmSummary {
 }
 
 export interface RegisterLine {
+  displayAmountCents?: number;
   id: string;
   kind: 'operation' | 'occurrence' | 'projectAllocation' | 'projectOverrun';
   operationId: string | null;
@@ -142,7 +143,7 @@ export interface BpmRegister {
     netSettledCents?: number;
     netPlannedCents?: number;
   };
-  groups: { key: string; label: string; plannedCents: number; paidCents: number; toPayCents: number; specialCents?: number; lineIds: string[] }[];
+  groups: { key: string; label: string; plannedCents: number; paidCents: number; toPayCents: number; specialCents?: number; unrealizedCents: number; lineIds: string[] }[];
   /** État des plafonds de la période (budget du projet de vie, période du cycle) ; null sinon. */
   caps?: RegisterCaps | null;
   lines: RegisterLine[];

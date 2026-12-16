@@ -11,9 +11,12 @@
  * Ajouter une entrée ici, c'est faire évoluer le socle : mode socle, PR à part, non-régression complète.
  */
 
-// Accès à l'API du grand noyau (lectures, commandes, utilisateur courant).
+// Accès à l'API du grand noyau (lectures, commandes, utilisateur courant, changements temps réel).
 export { Api, ApiError, RecetteContext, toApiError, newRequestKey } from '../core/api.service';
 export type { LigneApplication } from '../core/api.service';
+export { DataChanges } from '../core/data-changes';
+// Navigation par cible sémantique multi-interfaces (DEC-03).
+export { TargetNavigation, resolveSemanticTarget, parseFallbackLink } from './target';
 // Modèles des objets du noyau et des middlewares.
 export type * from '../core/models';
 // Mise en forme commune (heures, dates, montants).

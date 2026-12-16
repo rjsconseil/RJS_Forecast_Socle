@@ -1,4 +1,4 @@
-import { Component, computed, effect, ElementRef, HostListener, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostListener, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet, JsonPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -7,6 +7,7 @@ import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { Api, OmCheck, OmDebug, OmInventoryRow, OmKind, OmRelation, toApiError, UserDirectory } from '../core/api.service';
 import { injectPageWorkspace } from '../plan/page-workspace';
 import { TextePipe } from '../core/textes';
+import { inputValue } from '../shared/dom-events';
 
 type Tab = 'inventory' | 'architecture' | 'relations' | 'views' | 'parameters' | 'checks' | 'receipts' | 'journal' | 'exports';
 
@@ -26,6 +27,7 @@ interface Inspection {
 const INSPECTION_KEYS = new Set(['object', 'nature', 'outgoing', 'incoming', 'creationRequest', 'journal']);
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-object-management',
   imports: [TextePipe, JsonPipe, NgTemplateOutlet, RouterLink, AppHeroComponent],
   // Gabarits de la source : Configuration (cartes, pastilles de modules, héritage) et Journal d'activité (tableaux, filtres).
@@ -33,6 +35,7 @@ const INSPECTION_KEYS = new Set(['object', 'nature', 'outgoing', 'incoming', 'cr
   templateUrl: './object-management.html',
 })
 export class ObjectManagement implements OnInit {
+  protected readonly inputValue = inputValue;
   private api = inject(Api);
   private route = inject(ActivatedRoute);
   private router = inject(Router);

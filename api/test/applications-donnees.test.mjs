@@ -158,3 +158,17 @@ test('applications autonomes : des réglages mal déclarés sont refusés au dé
   assert.throws(() => createApplicationsModule([{ ...base, reglages: { calculs: [{ cle: 'c', libelle: 'C', description: 'd', formule: 'a + b', entrees: { a: {} } }] } }]), /entrée inconnue « b »/);
   assert.throws(() => createApplicationsModule([{ ...base, reglages: { parametres: [{ cle: 'x', libelle: 'X', description: 'd', type: 'entier', defaut: 1 }], listes: [{ cle: 'x', libelle: 'X', valeurs: [{ cle: 'a', libelle: 'A' }] }] } }]), /en double/);
 });
+
+test('applications autonomes · une extension ne peut masquer une application, une nature ou un champ géré', () => {
+  const app = (application, name, champs = {}, liens = {}) => ({
+    application, collections: { [name]: { nature: 'objetEssai', prefixe: 'aaxy', champs, liens } },
+  });
+  const first = app('demo', 'objetsEssai');
+  assert.throws(() => createApplicationsModule([first, first]), /Application autonome déjà déclarée/);
+  assert.throws(() => createApplicationsModule([first, app('autre', 'autresObjets')]), /Nature déjà déclarée/);
+  for (const field of ['userId', 'revision', 'id', 'provenance', 'application', 'expectedRevision']) {
+    assert.throws(() => createApplicationsModule([app('demo', 'objetsEssai', { [field]: { type: 'texte' } })]), /champ réservé/);
+  }
+  assert.throws(() => createApplicationsModule([app('demo', 'objetsEssai', {}, { id: { nature: 'task' } })]), /champ réservé/);
+  assert.throws(() => createApplicationsModule([app('demo', 'objetsEssai', { taskId: { type: 'texte' } }, { taskId: { nature: 'task' } })]), /champ et lien/);
+});

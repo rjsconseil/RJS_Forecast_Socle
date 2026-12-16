@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { heure, SignedCentsPipe } from '../../../core/format';
+import { TargetNavigation, type SemanticPage, type SemanticTarget } from '../../../platform/target';
 import { ClosingCheck, ClosingCheckTarget } from '../data/bpm-closing.models';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { AlertTone } from './closing-kit';
@@ -214,10 +215,22 @@ export class BpmClosingResolution {
     const time = this.since();
     return was && time && was.state !== 'ok' ? texteDuSite('libelle.bpm.closing-resolution.resolu-depuis-votre-passage-de-nombre', { nombre: time }) : null;
   }
+  private readonly targets = inject(TargetNavigation);
+
   protected sectionOf(t: ClosingCheckTarget | null | undefined) { return t?.kind === 'section' ? t.id : ''; }
-  /** Où agir sur le site pour une étape ou un élément. */
+  /** Où agir sur le site pour une étape ou un élément (résolu via TargetNavigation sur l'interface active, REV-06). */
   protected link(t: ClosingCheckTarget | null | undefined): { path: string; query: Record<string, string | null> } | null {
-    if (!t) return null;
+    if (!t || t.kind === 'section') return null;
+    const activeApp = this.targets.activeApplicationId();
+    const semantic = activeApp ? toSemanticTarget(t) : null;
+    if (semantic) {
+      const resolved = this.targets.resolve(semantic, null, activeApp);
+      if (resolved) {
+        const query = Object.fromEntries(Object.entries(resolved.query ?? {}).map(([k, v]) => [k, v == null ? null : String(v)]));
+        if (t.kind === 'center' && this.periodKey()) query['period'] = this.periodKey();
+        return { path: resolved.link, query };
+      }
+    }
     switch (t.kind) {
       case 'line':
         if (t.coreProjectId) return { path: `/app/gestion-projet/${t.coreProjectId}`, query: { ligne: t.id } };
@@ -228,6 +241,32 @@ export class BpmClosingResolution {
       case 'page': return { path: PAGES[t.path] ?? '/projet-de-vie/echeances', query: {} };
       default: return null;
     }
+  }
+}
+
+const CLOSING_PAGE_MAP: Record<string, SemanticPage> = {
+  echeances: 'mouvements',
+  mouvements: 'mouvements',
+  plafonds: 'plafonds',
+  'budget-type': 'budget',
+};
+
+function toSemanticTarget(t: ClosingCheckTarget): SemanticTarget | null {
+  switch (t.kind) {
+    case 'line':
+      return t.coreProjectId
+        ? { kind: 'project', coreProjectId: t.coreProjectId, tab: 'budget', lineId: t.id }
+        : { kind: 'line', id: t.id };
+    case 'decisions':
+      return { kind: 'decisions' };
+    case 'center':
+      return { kind: 'center', id: t.ref.replace(/^std:/, '') };
+    case 'project':
+      return t.coreProjectId ? { kind: 'project', coreProjectId: t.coreProjectId } : null;
+    case 'page':
+      return { kind: 'page', page: CLOSING_PAGE_MAP[t.path] ?? 'mouvements' };
+    default:
+      return null;
   }
 }
 

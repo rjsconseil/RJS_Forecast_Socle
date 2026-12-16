@@ -2,6 +2,9 @@
 # Aucune donnée réelle : les tests de l'API travaillent sur des bases temporaires.
 name: Contrôles
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -60,8 +63,8 @@ jobs:
       - run: npm ci
       # Le contrôle statique de l'API utilise le vérificateur TypeScript installé avec le site.
       - run: npm ci --prefix web
-      - name: Tests de l'API
-        run: npm test
+      - name: Tests de l'API (avec couverture)
+        run: npm run test:api:coverage
       - name: Contrôle statique de l'API
         run: npm run api:check
       # Photo de l'interface du grand noyau et des routes de l'API (aussi vérifiée par npm test) : message lisible.
@@ -120,7 +123,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: site
-          path: web/dist/web/browser
+          path: |
+            web/dist/web/browser
+            api/generated/socle-manifest.json
           retention-days: 3
 
   e2e:
@@ -139,9 +144,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: site
-          path: web/dist/web/browser
+          path: .
       - name: Chromium
         run: npx playwright-core install --with-deps chromium
-      # Site servi comme en production, API de recette et base temporaires, jeux d'essai, puis tests d'interface Astra.
-      - name: Tests d'interface
-        run: npm run e2e:ci
+      # Site servi comme en production avec manifeste autonome (SOCLE_USE_MANIFEST=1).
+      - name: Tests d'interface (recette + auth obligatoire)
+        run: npm run e2e:auth && npm run e2e:ci
+        env:
+          SOCLE_USE_MANIFEST: '1'

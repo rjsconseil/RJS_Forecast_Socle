@@ -45,6 +45,7 @@ import {
   reorder,
 } from './navigation-model';
 import { TextePipe } from '../core/textes';
+import { inputChecked } from '../shared/dom-events';
 @Component({
   selector: 'rjs-navigation-settings',
   imports: [TextePipe, 
@@ -62,6 +63,7 @@ import { TextePipe } from '../core/textes';
   templateUrl: './navigation-settings.page.html',
 })
 export class NavigationSettingsPage {
+  protected readonly inputChecked = inputChecked;
   readonly previewPages = computed(() => this.pages().filter((page) => !page.link.includes(':')));
   readonly copiedStyle = signal<NavigationStyle | null>(null);
   copyStyle() {

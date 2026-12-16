@@ -3,6 +3,7 @@ import { astraGuidance } from './astra-guidance';
 import { inject, type Type } from '@angular/core';
 import { Router, type RedirectFunction, type Route } from '@angular/router';
 import { openAction, type ApplicationActionContext, type ApplicationDeclaration } from '../platform/application';
+import type { ResolvedTarget, SemanticPage, SemanticTarget } from '../platform/target';
 import type { TabLink } from '../plan/tab-links';
 import type { QuickLink } from '../plan/quick-nav';
 import type { PlanSection } from '../plan/site-plan';
@@ -10,8 +11,6 @@ import { BPM_LEGACY_PATHS, BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WO
 import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../bpm/ui/bpm-page-path';
 import { ASTRA_DETAILS, ASTRA_PARTS, ASTRA_SECONDARY, astraUrl, type AstraPage } from './astra-parts';
 import { APPLICATIONS_INSCRITES } from '../sections/inscriptions';
-import { ANCIENNES_ADRESSES_REGLAGE_DU_SITE, REGLAGE_DU_SITE_URL, REGLAGES_LABEL, REGLAGES_PAGES, REGLAGES_REDIRECTIONS, REGLAGES_URL } from '../platform/reglage-du-site';
-import { pageDeReglagesVisible } from '../core/droits-reglages';
 
 export const astraGroups = ASTRA_PARTS.map((part) => ({
   label: part.label,
@@ -87,6 +86,60 @@ const sourcePaths = new Map<string, string>([
 /** Une ancienne adresse ouvre la page qui fait désormais le travail, en gardant la lecture (période…). */
 const moved = (target: string, extra: Record<string, string> = {}): RedirectFunction => ({ queryParams }) =>
   inject(Router).createUrlTree([target], { queryParams: { ...queryParams, ...extra } });
+
+export function resolveAstraTarget(target: SemanticTarget): ResolvedTarget | null {
+  const pageSlug: Record<SemanticPage, string> = {
+    home: '',
+    mouvements: 'mouvements',
+    echeances: 'mouvements',
+    calendrier: 'calendrier',
+    projets: 'projets',
+    financement: 'projets',
+    taches: 'taches',
+    budget: 'budget',
+    plafonds: 'plafonds',
+    patrimoine: 'patrimoine',
+    objectif: 'objectif',
+    'echeances-objectifs': 'objectif/echeances',
+    cloture: 'cloture',
+    'cloture-reglages': 'cloture/reglages',
+    bilans: 'bilans',
+    meteo: '',
+    'meteo-projet-de-vie': '',
+    'meteo-gestion-de-projet': '',
+    'meteo-patrimoine': '',
+  };
+  switch (target.kind) {
+    case 'page':
+      return { link: astraUrl(pageSlug[target.page]), ...(target.fragment ? { fragment: target.fragment } : {}) };
+    case 'line':
+      return target.coreProjectId
+        ? { link: astraUrl('projets/' + encodeURIComponent(target.coreProjectId) + '/budget'), query: { ligne: target.id } }
+        : { link: astraUrl('mouvements'), query: { ligne: target.id } };
+    case 'project': {
+      if (!target.coreProjectId) return { link: astraUrl('projets') };
+      const tab = target.tab ? '/' + target.tab : '';
+      const query: Record<string, string> = {};
+      if (target.lineId) query['ligne'] = target.lineId;
+      if (target.taskId) query['task'] = target.taskId;
+      return { link: astraUrl('projets/' + encodeURIComponent(target.coreProjectId) + tab), ...(Object.keys(query).length ? { query } : {}) };
+    }
+    case 'task':
+      return target.projectId
+        ? { link: astraUrl('projets/' + encodeURIComponent(target.projectId)), query: { task: target.id } }
+        : { link: astraUrl('taches'), query: { task: target.id } };
+    case 'center':
+      return { link: astraUrl('plafonds/' + encodeURIComponent(target.id)) };
+    case 'decisions':
+      return { link: astraUrl('projets'), ...(target.fragment ? { fragment: target.fragment } : {}) };
+    case 'goal':
+      return { link: astraUrl('objectif/echeances') };
+    case 'core-project':
+      return { link: astraUrl('projets/' + encodeURIComponent(target.id)) };
+    case 'core-tasks':
+      return { link: astraUrl('taches'), ...(target.taskId ? { query: { task: target.taskId } } : {}) };
+  }
+}
 
 export function astraPagePath(path: string): string {
   const exact = sourcePaths.get(path);
@@ -208,8 +261,8 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
   builtOn: 'bpm',
   // Une teinte par partie : Mon quotidien, Mes projets, Mon budget, Patrimoine, Cycles (styles/_astra-parts.scss).
   tones: ASTRA_PARTS.map(part => part.tone),
-  // La couche de présentation d'Astra (menu par groupes, Réglages, styles astra/styles) et sa marque dans la coquille.
-  presentation: 'astra',
+  presentation: 'forecast',
+  libelleNavigation: 'libelle.site.app.navigation-bpm-astra',
   marque: { cle: 'libelle.site.app.bpm-astra', aide: 'libelle.site.app.bpm-astra-mon-projet-de-vie' },
   profilePicker: () => import('./astra-profile').then((m) => m.AstraProfilePicker),
   // Le visiteur démarre ici son profil et son projet de vie (écran métier BPM servi par Astra).
@@ -233,18 +286,6 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
     sections,
   },
   routes: [
-    // Section technique « Réglages » : une page par réglage, au format des pages du site, sous « Tous les modules » dans le menu.
-    // Chaque page s'ouvre à qui a le droit de la voir (Réglages › Droits) ; la page des droits, à l'administration seule.
-    { path: REGLAGES_URL.slice(1), pathMatch: 'full', redirectTo: REGLAGES_URL.slice(1) + '/ensemble' },
-    ...REGLAGES_PAGES.map(page => ({
-      path: REGLAGES_URL.slice(1) + '/' + page.slug, pathMatch: 'full' as const, title: page.label + ' · ' + REGLAGES_LABEL + ' · BPM-Astra',
-      canActivate: [pageDeReglagesVisible], data: { reglage: page.slug }, loadComponent: () => import('./reglages/reglages-cadre').then(m => m.ReglagesPage),
-    })),
-    ...Object.entries(REGLAGES_REDIRECTIONS).map(([from, to]) => ({ path: REGLAGES_URL.slice(1) + '/' + from, pathMatch: 'full' as const, redirectTo: REGLAGES_URL.slice(1) + '/' + to })),
-    // Ancienne page Réglage du site, retirée : chacune de ses adresses mène à la page de Réglages qui l'a reprise.
-    ...Object.entries(ANCIENNES_ADRESSES_REGLAGE_DU_SITE).map(([from, to]) => ({
-      path: REGLAGE_DU_SITE_URL.slice(1) + (from ? '/' + from : ''), pathMatch: 'full' as const, redirectTo: REGLAGES_URL.slice(1) + '/' + to,
-    })),
     { path: 'bpm-astra/nouveau', pathMatch: 'full', redirectTo: moved(astraUrl('projets'), { editProject: 'new' }) },
     { path: 'bpm-astra/taches/nouvelle', pathMatch: 'full', redirectTo: moved(astraUrl('taches'), { editTask: 'new' }) },
     // Rattacher se fait sur la carte de la tâche : l'ancienne page ouvre le tableau sur les tâches sans projet.
@@ -298,10 +339,9 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
     closure: () => ({ link: astraUrl('bilans') }),
     cycleLink: () => ({ link: astraUrl('cloture/reglages') }),
   },
+  resolveTarget: resolveAstraTarget,
   details: [
     { pattern: /^\/bpm-astra\/plafonds\/[^/]+$/, section: sectionOfPage('plafonds'), parent: astraUrl('plafonds'), label: 'Détail du poste' },
     { pattern: /^\/bpm-astra\/objectif\/echeances$/, section: sectionOfPage('objectif'), parent: astraUrl('objectif'), label: 'Objectifs datés' },
-    // Section Réglages : chaque page porte son nom dans le fil d'Ariane.
-    ...REGLAGES_PAGES.map(page => ({ pattern: new RegExp(`^${REGLAGES_URL.replace(/\//g, '\\/')}\\/${page.slug}$`), label: page.label })),
   ],
 };

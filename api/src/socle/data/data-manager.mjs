@@ -13,9 +13,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { rm, unlink, writeFile } from 'node:fs/promises';
 import { DomainError, fail } from '../errors.mjs';
+import { compareJournalEntries } from './journal.mjs';
 import { buildCatalog, SYSTEM_COLLECTIONS } from './schemas.mjs';
 import { JsonFilesEngine } from './engines/json-files.mjs';
 import { readSqliteState, sqlitePathOf, SqliteEngine } from './engines/sqlite.mjs';
+import { prepareScreens } from './screen-data.mjs';
 import { SgbdEngine } from './engines/sgbd.mjs';
 import { JOURNAL_WINDOW, partitionOf, SYSTEM_PARTITION } from './engines/tables.mjs';
 
@@ -44,190 +46,31 @@ export function emptyState(collections) {
   return state;
 }
 
-/** P2 : l'état publié est gelé en profondeur — aucune écriture hors transaction n'est possible. */
-export function deepFreeze(value) {
-  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const key in value) deepFreeze(value[key]);
-  }
-  return value;
-}
+import {
+  baseOf, changedObjects, deepFreeze, draftOf, filterCollection, isCollection, lazyDraft, LOGS, own, readableDraft, settle, touchedIn,
+} from './lazy-draft.mjs';
+export { baseOf, deepFreeze, draftOf, filterCollection, readableDraft, touchedIn };
 
-/**
- * Brouillons paresseux, copie OBJET PAR OBJET (lecture sans copie).
- * Une collection du brouillon est une façade (Proxy) posée sur la collection publiée, gelée : rien n'est copié tant
- * qu'on ne lit pas un objet ; un objet lu est copié une seule fois (la même copie revient ensuite), un objet écrit ou
- * supprimé est noté. À la fin de la transaction, seuls les objets copiés, écrits ou supprimés sont comparés à la vue
- * publiée : le coût d'une commande suit ce qu'elle touche, plus la taille de la partition.
- * Pour les modules, la façade se comporte comme l'objet ordinaire d'avant (lecture, `in`, `Object.values`, écriture,
- * `delete`) ; les parcours d'Object Management (`list`, `by`) filtrent sur les originaux gelés sans les copier.
- */
-const TOUCHED = new WeakMap();
-const BASES = new WeakMap();
-/** Façade de collection → { base, local: Map(id → copie ou objet écrit), deleted: Set(id) }. */
-const LOGS = new WeakMap();
-const own = (o, id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(o, id);
-
-function draftCollection(base) {
-  const local = new Map();
-  const deleted = new Set();
-  const read = (id) => {
-    if (deleted.has(id)) return undefined;
-    if (local.has(id)) return local.get(id);
-    if (!own(base, id)) return undefined;
-    const copy = structuredClone(base[id]);
-    local.set(id, copy);
-    return copy;
-  };
-  const present = (id) => typeof id === 'string' && !deleted.has(id) && (local.has(id) || own(base, id));
-  const proxy = new Proxy({}, {
-    get(target, id) { return present(id) ? read(id) : Reflect.get(target, id); },
-    set(target, id, value) {
-      if (typeof id !== 'string') return Reflect.set(target, id, value);
-      deleted.delete(id);
-      local.set(id, value);
-      return true;
-    },
-    deleteProperty(target, id) {
-      if (typeof id !== 'string') return Reflect.deleteProperty(target, id);
-      local.delete(id);
-      if (own(base, id)) deleted.add(id);
-      return true;
-    },
-    has(target, id) { return present(id) || Reflect.has(target, id); },
-    ownKeys() {
-      const keys = deleted.size ? Object.keys(base).filter((id) => !deleted.has(id)) : Object.keys(base);
-      for (const id of local.keys()) if (!own(base, id)) keys.push(id);
-      return keys;
-    },
-    getOwnPropertyDescriptor(target, id) {
-      if (!present(id)) return undefined;
-      // Le descripteur ne copie pas (parcours `for…in`, `Object.hasOwn`) ; la lecture de la valeur, elle, copie.
-      return { value: local.has(id) ? local.get(id) : base[id], writable: true, enumerable: true, configurable: true };
-    },
-    defineProperty(target, id, desc) {
-      if (typeof id !== 'string' || !('value' in desc)) return false;
-      deleted.delete(id);
-      local.set(id, desc.value);
-      return true;
-    },
-  });
-  LOGS.set(proxy, { base, local, deleted });
-  return proxy;
-}
-
-/** Une collection de ce brouillon a-t-elle pu changer ? Faux seulement si la transaction ne l'a jamais lue ni écrite. */
-export const touchedIn = (draft, key) => !TOUCHED.has(draft) || TOUCHED.get(draft).has(key);
-/** La vue publiée d'où part un brouillon (contrôle de sortie d'Object Management). */
-export const baseOf = (draft) => BASES.get(draft) ?? null;
-
-/**
- * Ce qui a bougé dans une collection de brouillon, sans la parcourir : ids apparus, ids disparus.
- * `null` si ce n'est pas une façade de brouillon (collection remplacée en bloc, objet ordinaire).
- */
-export function draftDelta(collection) {
-  const log = collection && LOGS.get(collection);
-  if (!log) return null;
-  const added = [];
-  for (const id of log.local.keys()) if (!own(log.base, id)) added.push(id);
-  return { added, removed: [...log.deleted] };
-}
-
-/**
- * Les objets d'une collection qui satisfont `predicate`, dans l'ordre de la collection. Sur une façade de brouillon,
- * le filtre lit les originaux gelés (ou la copie déjà faite) et seuls les objets retenus sont copiés ; ailleurs,
- * simple filtre.
- */
-export function filterCollection(collection, predicate) {
-  const log = collection && LOGS.get(collection);
-  if (!log) return Object.values(collection ?? {}).filter(predicate);
-  const { base, local, deleted } = log;
-  const out = [];
-  for (const id of Object.keys(base)) {
-    if (deleted.has(id)) continue;
-    if (predicate(local.has(id) ? local.get(id) : base[id])) out.push(collection[id]);
-  }
-  for (const [id, value] of local) if (!own(base, id) && predicate(value)) out.push(value);
-  return out;
-}
-
-function lazyDraft(state) {
-  const draft = {};
-  const touched = new Set();
-  TOUCHED.set(draft, touched);
-  BASES.set(draft, state);
-  for (const key of Object.keys(state)) {
-    const value = state[key];
-    if (key === 'journal') { draft.journal = [...(value ?? [])]; continue; } // entrées gelées, liste copiée
-    if (value === null || typeof value !== 'object') { draft[key] = value; continue; }
-    let copy;
-    Object.defineProperty(draft, key, {
-      enumerable: true,
-      configurable: true,
-      get() {
-        if (!touched.has(key)) { touched.add(key); copy = isCollection(value) ? draftCollection(value) : structuredClone(value); }
-        return copy;
-      },
-      set(next) { touched.add(key); copy = next; },
-    });
-  }
-  return draft;
-}
-
-/** Brouillon de simulation : même copie à la demande qu'une transaction, sans écriture. */
-export const draftOf = (state) => lazyDraft(state);
-
-/**
- * Fige un brouillon de simulation pour le relire (métriques, index) : chaque collection touchée devient un objet gelé
- * qui reprend les originaux non copiés et les copies faites, sans rien recopier.
- */
-export function readableDraft(draft) {
-  const state = BASES.get(draft);
-  if (!state) return draft;
-  settle(draft, state);
-  for (const key of Object.keys(draft)) {
-    const log = LOGS.get(draft[key]);
-    if (!log) continue;
-    const out = {};
-    for (const id of Object.keys(log.base)) if (!log.deleted.has(id)) out[id] = log.local.has(id) ? log.local.get(id) : log.base[id];
-    for (const [id, value] of log.local) if (!own(log.base, id)) out[id] = value;
-    draft[key] = Object.freeze(out);
-  }
-  return draft;
-}
-
-/** Fige le brouillon en objet ordinaire : les collections non touchées reprennent l'objet publié (même référence). */
-function settle(draft, state) {
-  const touched = TOUCHED.get(draft);
-  for (const key of Object.keys(draft)) {
-    const desc = Object.getOwnPropertyDescriptor(draft, key);
-    if (!desc.get) continue;
-    const value = touched.has(key) ? draft[key] : state[key];
-    Object.defineProperty(draft, key, { value, enumerable: true, configurable: true, writable: true });
-  }
-  return draft;
-}
-
-const isCollection = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const EMPTY = Object.freeze({});
 /** Une collection a-t-elle au moins un objet ? (sans construire la liste de ses clés) */
 const hasObjects = (o) => { for (const _ in o) return true; return false; };
 const sameJson = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export class DataManager {
-  constructor({ path, registry, engine = DEFAULT_DATA_ENGINE, cacheSize = DEFAULT_PARTITION_CACHE }) {
+  #fullDepth = 0;
+
+  constructor({ path, registry, engine = DEFAULT_DATA_ENGINE, cacheSize } = {}) {
     const Engine = DATA_ENGINES[engine];
     if (!Engine) throw new DomainError('DATA_ENGINE_UNAVAILABLE', `Moteur de stockage inconnu : ${engine}.`, { principle: 'P5', engine, known: Object.keys(DATA_ENGINES) });
     this.path = path;
     this.catalog = buildCatalog(registry);
     this.collections = this.catalog.collections;
     this.engine = new Engine({ path });
-    this.cacheSize = cacheSize;
+    this.cacheSize = Math.max(1, Number(cacheSize ?? (Number(process.env.SOCLE_PARTITION_CACHE) || DEFAULT_PARTITION_CACHE)));
     this.closed = false;
     /** Partitions en mémoire : clé → { key, revision, updatedAt, scalars, collections, journal, view, viewSys }. */
     this.parts = new Map();
     this.keys = null; // toutes les clés de partition, chargées à la première vue complète
-    this.fullMode = false;
     this.full = null;
     this.queues = new Map();
     this.barrier = Promise.resolve();
@@ -239,14 +82,23 @@ export class DataManager {
   async load() {
     await this.engine.open();
     try {
-      const meta = await this.engine.meta();
+      let meta = await this.engine.meta();
       if (meta.empty) {
         // Base neuve : la partition système naît avec la version du schéma.
-        await this.engine.commit([{ key: SYSTEM_PARTITION, expected: null, revision: 0, updatedAt: null, scalars: [['schemaVersion', STORE_SCHEMA], ['migrations', []]] }], this.catalog);
+        // Si une autre instance initialise la base au même instant (boot froid multi-instances), relire meta().
+        try {
+          await this.engine.commit([{ key: SYSTEM_PARTITION, expected: null, revision: 0, updatedAt: null, scalars: [['schemaVersion', STORE_SCHEMA], ['migrations', []]] }], this.catalog);
+        } catch (err) {
+          if (!(err instanceof DomainError && err.code === 'PERSISTENCE_CONFLICT')) throw err;
+          meta = await this.engine.meta();
+          if (meta.schemaVersion !== STORE_SCHEMA && !LEGACY_SCHEMAS.includes(meta.schemaVersion)) {
+            throw new Error(`Schéma de persistance inattendu : ${meta.schemaVersion}`);
+          }
+        }
       } else if (meta.schemaVersion !== STORE_SCHEMA && !LEGACY_SCHEMAS.includes(meta.schemaVersion)) {
         throw new Error(`Schéma de persistance inattendu : ${meta.schemaVersion}`);
       }
-      await this.engine.ensureTables?.([...SYSTEM_COLLECTIONS, ...this.collections], this.catalog);
+      await this.engine.ensureTables?.([...new Set([...SYSTEM_COLLECTIONS, ...this.collections])], this.catalog);
       this.#store(await this.engine.readPartition(SYSTEM_PARTITION));
     } catch (err) {
       await this.close();
@@ -286,9 +138,14 @@ export class DataManager {
     return part;
   }
 
+  /** Vrai tant qu'une lecture globale temporaire est en cours (ne bloque plus définitivement le LRU). */
+  get fullMode() {
+    return this.#fullDepth > 0;
+  }
+
   /** Les partitions les moins récemment utilisées quittent la mémoire (sauf la système, les partitions en écriture, la vue complète). */
   #evict() {
-    if (this.fullMode) return;
+    if (this.#fullDepth > 0) return;
     for (const key of this.parts.keys()) {
       if (this.parts.size <= this.cacheSize) return;
       if (key === SYSTEM_PARTITION || this.queues.has(key)) continue;
@@ -376,20 +233,24 @@ export class DataManager {
 
   /** Vue complète : toutes les partitions réunies (scripts, tests, administration). Ne passe pas à l'échelle. */
   fullView() {
-    this.fullMode = true;
-    if (!this.keys) {
-      if (!this.engine.sync) fail('PARTITION_NOT_LOADED', 'Vue complète non chargée : la lecture passe par une requête (within).');
-      this.keys = new Set([...this.engine.allRevisions().keys()].filter((k) => k !== SYSTEM_PARTITION));
+    this.#fullDepth += 1;
+    try {
+      if (!this.keys) {
+        if (!this.engine.sync) fail('PARTITION_NOT_LOADED', 'Vue complète non chargée : la lecture passe par une requête (within).');
+        this.keys = new Set([...this.engine.allRevisions().keys()].filter((k) => k !== SYSTEM_PARTITION));
+      }
+      const sys = this.#part(SYSTEM_PARTITION);
+      const parts = [...this.keys].map((k) => this.#part(k));
+      const stamp = [sys, ...parts].map((p) => `${p.key}:${p.revision}`).join('|');
+      if (this.full?.stamp === stamp) return this.full.view;
+      const journal = [sys, ...parts].flatMap((p) => p.journal);
+      journal.sort(compareJournalEntries);
+      const view = this.#compose(sys, parts, Object.freeze(journal.slice(-JOURNAL_WINDOW)));
+      this.full = { stamp, view };
+      return view;
+    } finally {
+      this.#fullDepth -= 1;
     }
-    const sys = this.#part(SYSTEM_PARTITION);
-    const parts = [...this.keys].map((k) => this.#part(k));
-    const stamp = [sys, ...parts].map((p) => `${p.key}:${p.revision}`).join('|');
-    if (this.full?.stamp === stamp) return this.full.view;
-    const journal = [sys, ...parts].flatMap((p) => p.journal);
-    journal.sort((a, b) => String(a?.at ?? '').localeCompare(String(b?.at ?? '')));
-    const view = this.#compose(sys, parts, Object.freeze(journal.slice(-JOURNAL_WINDOW)));
-    this.full = { stamp, view };
-    return view;
   }
 
   /**
@@ -403,7 +264,9 @@ export class DataManager {
     if (current && (current.userId || null) !== userId) {
       fail('AMBIENT_STATE', 'Le contexte lu n’est pas celui de la requête en cours.', { requestUserId: current.userId || null, userId });
     }
-    return userId ? this.viewOf(userId) : this.fullView();
+    if (userId) return this.viewOf(userId);
+    if (current?.systemOnly) return this.viewOf(null);
+    return this.fullView();
   }
 
   /** Vue complète, hors requête (scripts, tests, outils) ; pendant une requête, l'état se lit par `stateOf(ctx)`. */
@@ -426,16 +289,54 @@ export class DataManager {
     return DATA_CONTEXT.getStore() !== undefined;
   }
 
-  async within(userId, fn) {
-    if (userId) await this.#refresh([SYSTEM_PARTITION, userId]);
-    else if (!this.engine.sync || this.fullMode) await this.#refreshAll();
-    else await this.#refresh([SYSTEM_PARTITION]);
-    return DATA_CONTEXT.run({ userId: userId || null }, fn);
+  async within(userId, fn, { skipRefresh = false, screens = false } = {}) {
+    if (userId) {
+      if (!skipRefresh || !this.parts.has(SYSTEM_PARTITION) || !this.parts.has(userId)) {
+        await this.#refresh([SYSTEM_PARTITION, userId]);
+      }
+      if (screens && this.engine.readScreens) {
+        await prepareScreens(this.engine, this.viewOf(userId), userId, this.#part(userId).revision, screens);
+      }
+      return DATA_CONTEXT.run({ userId }, fn);
+    }
+    this.#fullDepth += 1;
+    try {
+      if (!this.engine.sync) await this.#refreshAll();
+      else await this.#refresh([SYSTEM_PARTITION]);
+      return await DATA_CONTEXT.run({ userId: null }, fn);
+    } finally {
+      this.#fullDepth -= 1;
+      this.#evict();
+    }
+  }
+
+  /**
+   * Exécute `fn` sur la seule partition système (routes publiques / configuration globale sans user).
+   * Ne charge jamais les partitions utilisateur et ne déclenche pas `fullMode` (préserve le cache LRU).
+   */
+  async withinSystem(fn) {
+    await this.#refresh([SYSTEM_PARTITION]);
+    return DATA_CONTEXT.run({ userId: null, systemOnly: true }, fn);
+  }
+
+  /** Indicateurs opérationnels du gestionnaire de données (observabilité REV-11). */
+  metrics() {
+    return {
+      loadedPartitions: this.parts.size,
+      maxPartitions: this.cacheSize,
+      fullMode: this.fullMode,
+      stats: { ...this.stats },
+    };
   }
 
   /** L'annuaire des users, sans charger leurs partitions. */
   async directory() {
     return deepFreeze(await this.engine.directory());
+  }
+
+  /** Tous les objets d'une seule collection, sans charger les partitions complètes (évite les boucles N+1). */
+  async allOf(collection) {
+    return deepFreeze(await this.engine.findAll(collection));
   }
 
   /** Objets dont un champ vaut une valeur, quelle que soit leur partition (par exemple un identifiant de connexion). */
@@ -468,6 +369,8 @@ export class DataManager {
 
   /**
    * Transaction : `fn(draft)` modifie une copie de la vue et renvoie `{ value }` ou `{ unchanged: true, value }`.
+   * Le résultat peut fournir `audit(objects)` : il contrôle les seuls objets réellement modifiés avant l'écriture,
+   * sur le même delta que le stockage. Un échec annule la tentative entière.
    * - `partition: <userId>` : la partition de ce user (écritures permises : la sienne, la partition système et des
    *   partitions nouvelles, pour la création d'un user) ; en série avec les autres écritures de ce user seulement.
    * - `partition: null` : la partition système seule (commandes sans user).
@@ -490,6 +393,7 @@ export class DataManager {
         settle(draft, base);
         if (beforeCommit) beforeCommit(draft);
         const changes = this.#changes(base, draft, all);
+        result?.audit?.(changedObjects(changes));
         if (!changes.length) return result?.value;
         if (!all) await this.#guardForeign(changes, key);
         try {

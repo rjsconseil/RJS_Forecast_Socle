@@ -59,10 +59,16 @@ export function familleDeLaRoute(method, path) {
   const niveau = lecture ? 'voir' : 'regler';
   let m;
   if (path === '/api/admin/parameters' && lecture) return { famille: '*', niveau: 'voir' };
-  if ((m = /^\/api\/admin\/parameters\/([^/]+)(\/reset)?$/.exec(path))) return { famille: familleDuParametre(decodeURIComponent(m[1])), niveau };
+  if ((m = /^\/api\/admin\/parameters\/([^/]+)(\/reset)?$/.exec(path))) {
+    let key;
+    try { key = decodeURIComponent(m[1]); } catch { fail('VALIDATION', 'Clé de paramètre invalide.'); }
+    return { famille: familleDuParametre(key), niveau };
+  }
   if (path.startsWith('/api/admin/reglages/droits')) return null;
   // Carte des réglages : lue par la Vue d'ensemble, ouverte dès qu'une famille se voit.
   if (path === '/api/admin/reglages/carte' && lecture) return { famille: '*', niveau: 'voir' };
+  if (path === '/api/admin/reglages/saisies' && lecture) return { famille: 'calculs', niveau: 'voir' };
+  if (path === '/api/admin/reglages/sources' && lecture) return { famille: 'vocabulaire', niveau: 'voir' };
   if (path.startsWith('/api/admin/reglages/')) return { famille: 'historique', niveau };
   if (['/api/admin/calculs-de-base', '/api/admin/controle-ecrans', '/api/admin/metric-labels', '/api/admin/metrics'].includes(path) && lecture) return { famille: 'calculs', niveau: 'voir' };
   // Aperçu d'une formule : rien n'est enregistré, la lecture suffit.

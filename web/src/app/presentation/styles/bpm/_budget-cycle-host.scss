@@ -1,0 +1,6 @@
+@use 'sass:meta';
+
+/* Cycle budgétaire BPM extrait de _application.scss pour rester sous le budget anyComponentStyle. */
+.app-shell[data-density][data-application] {
+  @include meta.load-css('budget-cycle');
+}

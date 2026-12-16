@@ -6,6 +6,7 @@ import { CentsPipe } from '../core/format';
 import { DataChanges } from '../core/data-changes';
 import { BpmApi } from '../bpm/data/bpm-api.service';
 import { BpmOperationEditor, BpmPageContext, BpmRefresh, bpmLoader, shiftPeriod } from '../bpm/ui';
+import { BPM_GOAL_CREATOR } from '../bpm/ui/bpm-page-path';
 import { BpmProjectEditor, BpmTaskEditor } from '../bpm/projects/project-editors';
 import { BpmGoalEditor, type GoalTypeOption } from '../bpm/pages/vision-goal-editor';
 import type { Direction } from '../bpm/data/bpm-models';
@@ -17,6 +18,7 @@ import { ASTRA_PARTS, astraMenuSlug, astraPartOf, astraTabsOf, astraUrl } from '
 import { astraBridges } from './astra-bridges';
 import { ASTRA_CREATE_MENU, AstraActions, astraLinkDoublesTab, type AstraCreateKind } from './astra-actions';
 import { TextePipe } from '../core/textes';
+import { ForecastStylesHost } from '../presentation/forecast-styles';
 
 /**
  * Cadre commun des pages d'Astra, comme une application :
@@ -28,10 +30,15 @@ import { TextePipe } from '../core/textes';
 @Component({
   selector: 'astra-part',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, NgComponentOutlet, RouterLink, CentsPipe, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor],
-  providers: [BpmPageContext, AstraActions, { provide: PAGE_TOOLBAR_SLOT, useFactory: () => inject(AstraPartFrame).slot }],
-  host: { '[attr.data-part]': 'part().key', '[attr.data-titled]': 'titled() || null', '(document:click)': 'outside($event)', '(calendarlayout)': 'calendarLayout($event)' },
+  imports: [TextePipe, NgComponentOutlet, RouterLink, CentsPipe, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor, ForecastStylesHost],
+  providers: [
+    BpmPageContext, AstraActions,
+    { provide: PAGE_TOOLBAR_SLOT, useFactory: () => inject(AstraPartFrame).slot },
+    { provide: BPM_GOAL_CREATOR, useFactory: () => { const a = inject(AstraActions); return () => a.create('goal'); } },
+  ],
+  host: { 'data-interface-frame': '', '[attr.data-part]': 'part().key', '[attr.data-titled]': 'titled() || null', '(document:click)': 'outside($event)', '(calendarlayout)': 'calendarLayout($event)' },
   template: `
+    <rjs-forecast-styles />
     @let p = part();
     <div class="astra-part-band">
       <a class="astra-part-id" [routerLink]="partHome()" [queryParams]="ctx.carry()">
@@ -55,21 +62,21 @@ import { TextePipe } from '../core/textes';
           <div class="astra-titlebar-title"><h1>{{ pageTitle() }}</h1>@if (guidance?.lead) { <p>{{ guidance!.lead }}</p> }</div>
         }
         <div class="astra-tools">
-          <div #barSlot class="astra-bar-primary" [attr.aria-label]="'libelle.astra.astra-part.action-principale-de-la-page' | texte"></div>
+          <div #barSlot class="astra-bar-primary" [attr.aria-label]="'libelle.navigation.cadre.action-principale-de-la-page' | texte"></div>
           @if (nav().period && period(); as per) {
-            <div class="astra-period" role="group" [attr.aria-label]="'libelle.astra.astra-part.periode-budgetaire' | texte">
-              <button type="button" class="astra-tool-icon" [disabled]="per.atFirst" (click)="shift(-1)" [title]="'libelle.astra.astra-part.periode-precedente' | texte" [attr.aria-label]="'libelle.astra.astra-part.periode-precedente-2' | texte"><span data-astra-icon="precedent" aria-hidden="true"></span></button>
-              <span class="astra-period-label"><span data-astra-icon="cycle" aria-hidden="true"></span>{{ per.label }}@if (per.idCycle) { <small class="astra-period-id" [title]="'libelle.astra.astra-part.id-cycle' | texte: { idCycle: per.idCycle }" [attr.aria-label]="'libelle.astra.astra-part.id-cycle' | texte: { idCycle: per.idCycle }">{{ per.idCycle }}</small> }</span>
-              <button type="button" class="astra-tool-icon" [disabled]="per.atCurrent" (click)="shift(1)" [title]="'libelle.astra.astra-part.periode-suivante' | texte" [attr.aria-label]="'libelle.astra.astra-part.periode-suivante-2' | texte"><span data-astra-icon="suivant" aria-hidden="true"></span></button>
+            <div class="astra-period" role="group" [attr.aria-label]="'libelle.navigation.cadre.periode-budgetaire' | texte">
+              <button type="button" class="astra-tool-icon" [disabled]="per.atFirst" (click)="shift(-1)" [title]="'libelle.navigation.cadre.periode-precedente' | texte" [attr.aria-label]="'libelle.navigation.cadre.periode-precedente-2' | texte"><span data-astra-icon="precedent" aria-hidden="true"></span></button>
+              <span class="astra-period-label"><span data-astra-icon="cycle" aria-hidden="true"></span>{{ per.label }}@if (per.idCycle) { <small class="astra-period-id" [title]="'libelle.navigation.cadre.id-cycle' | texte: { idCycle: per.idCycle }" [attr.aria-label]="'libelle.navigation.cadre.id-cycle' | texte: { idCycle: per.idCycle }">{{ per.idCycle }}</small> }</span>
+              <button type="button" class="astra-tool-icon" [disabled]="per.atCurrent" (click)="shift(1)" [title]="'libelle.navigation.cadre.periode-suivante' | texte" [attr.aria-label]="'libelle.navigation.cadre.periode-suivante-2' | texte"><span data-astra-icon="suivant" aria-hidden="true"></span></button>
               @if (!per.atCurrent) { <button type="button" class="astra-tool-text" (click)="today()">{{ 'libelle.commun.aujourdhui' | texte }}</button> }
             </div>
           }
           <div class="astra-new">
             <button type="button" class="astra-new-button" aria-haspopup="menu" [attr.aria-expanded]="menu()" (click)="menu.set(!menu()); $event.stopPropagation()">
-              <span data-astra-icon="plus" aria-hidden="true"></span>{{ 'libelle.astra.astra-part.nouveau' | texte }}<kbd aria-hidden="true">+</kbd>
+              <span data-astra-icon="plus" aria-hidden="true"></span>{{ 'libelle.navigation.cadre.nouveau' | texte }}<kbd aria-hidden="true">+</kbd>
             </button>
             @if (menu()) {
-              <ul class="astra-new-menu" role="menu" [attr.aria-label]="'libelle.astra.astra-part.creer' | texte">
+              <ul class="astra-new-menu" role="menu" [attr.aria-label]="'libelle.navigation.cadre.creer' | texte">
                 @for (item of createMenu(); track item.kind) {
                   <li role="none"><button type="button" role="menuitem" [attr.data-to]="item.part" (click)="create(item.kind)">
                     <span class="astra-new-icon" [attr.data-astra-icon]="item.icon" aria-hidden="true"></span>{{ item.label }}<kbd aria-hidden="true">{{ item.key }}</kbd>
@@ -78,8 +85,8 @@ import { TextePipe } from '../core/textes';
               </ul>
             }
           </div>
-          <button type="button" class="astra-tools-jump" (click)="showTools()" aria-controls="astra-workspace-tools" [attr.aria-label]="'libelle.astra.astra-part.filtres-et-outils-de-la-page' | texte" [title]="'libelle.astra.astra-part.filtres-et-outils-de-la-page' | texte">
-            <span data-astra-icon="reglages" aria-hidden="true"></span><span>{{ 'libelle.astra.astra-part.outils' | texte }}</span>
+          <button type="button" class="astra-tools-jump" (click)="showTools()" aria-controls="astra-workspace-tools" [attr.aria-label]="'libelle.navigation.cadre.filtres-et-outils-de-la-page' | texte" [title]="'libelle.navigation.cadre.filtres-et-outils-de-la-page' | texte">
+            <span data-astra-icon="reglages" aria-hidden="true"></span><span>{{ 'libelle.navigation.cadre.outils' | texte }}</span>
           </button>
         </div>
         </div>
@@ -106,7 +113,7 @@ import { TextePipe } from '../core/textes';
       <div class="astra-closing-banner" role="status">
         <span data-astra-icon="cycle" aria-hidden="true"></span>
         <p><b>{{ cb.title }}</b> {{ cb.text }}</p>
-        <a [routerLink]="url('cloture')" [queryParams]="ctx.carry()">{{ 'libelle.astra.astra-part.finaliser-la-cloture' | texte }}</a>
+        <a [routerLink]="url('cloture')" [queryParams]="ctx.carry()">{{ 'libelle.navigation.cadre.finaliser-la-cloture' | texte }}</a>
       </div>
     }
 
@@ -114,14 +121,14 @@ import { TextePipe } from '../core/textes';
       <div class="astra-screen">
         @if (screen(); as s) { <ng-container *ngComponentOutlet="s" /> }
       </div>
-      <aside #toolsRail id="astra-workspace-tools" class="astra-rail" tabindex="-1" [attr.aria-label]="'libelle.astra.astra-part.commandes-de-la-page-et-liens-vers-les-a' | texte">
+      <aside #toolsRail id="astra-workspace-tools" class="astra-rail" tabindex="-1" [attr.aria-label]="'libelle.navigation.cadre.commandes-de-la-page-et-liens-vers-les-a' | texte">
         <!-- Boîte à outils : mêmes modules, même ordre, sur toutes les pages ; chacun s'adapte à la page. -->
-        <section class="astra-mod" data-mod="focus" data-empty><h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2><p>{{ 'libelle.astra.astra-part.rien-durgent-sur-cette-page' | texte }}</p></section>
-        <section class="astra-mod" data-mod="act" data-empty><h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2><p>{{ 'libelle.astra.astra-part.les-gestes-se-font-sur-les-lignes-de-la' | texte }}</p></section>
-        <section class="astra-mod" data-mod="refine" data-empty><h2 class="astra-rail-title">{{ 'libelle.astra.astra-part.affiner' | texte }}</h2><p>{{ 'libelle.astra.astra-part.pas-de-filtre-sur-cette-page' | texte }}</p></section>
+        <section class="astra-mod" data-mod="focus" data-empty><h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2><p>{{ 'libelle.navigation.cadre.rien-durgent-sur-cette-page' | texte }}</p></section>
+        <section class="astra-mod" data-mod="act" data-empty><h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2><p>{{ 'libelle.navigation.cadre.les-gestes-se-font-sur-les-lignes-de-la' | texte }}</p></section>
+        <section class="astra-mod" data-mod="refine" data-empty><h2 class="astra-rail-title">{{ 'libelle.navigation.cadre.affiner' | texte }}</h2><p>{{ 'libelle.navigation.cadre.pas-de-filtre-sur-cette-page' | texte }}</p></section>
         <div #slot class="astra-rail-slot"></div>
-        <section class="astra-mod" data-mod="create" [attr.aria-label]="'libelle.astra.astra-part.creer' | texte">
-          <h2 class="astra-rail-title">{{ 'libelle.astra.astra-part.creer' | texte }}</h2>
+        <section class="astra-mod" data-mod="create" [attr.aria-label]="'libelle.navigation.cadre.creer' | texte">
+          <h2 class="astra-rail-title">{{ 'libelle.navigation.cadre.creer' | texte }}</h2>
           <div class="astra-rail-create">
             @for (item of createMenu(); track item.kind) {
               <button type="button" [attr.data-to]="item.part" [class.is-own]="item.part === p.key" (click)="create(item.kind)">
@@ -131,8 +138,8 @@ import { TextePipe } from '../core/textes';
           </div>
         </section>
       @if (bridges().length) {
-        <nav class="astra-mod astra-bridges" data-mod="go" [attr.aria-label]="'libelle.astra.astra-part.aller-vers-les-autres-parties' | texte">
-          <h2 class="astra-rail-title">{{ 'libelle.astra.astra-part.aller-vers' | texte }}</h2>
+        <nav class="astra-mod astra-bridges" data-mod="go" [attr.aria-label]="'libelle.navigation.cadre.aller-vers-les-autres-parties' | texte">
+          <h2 class="astra-rail-title">{{ 'libelle.navigation.cadre.aller-vers' | texte }}</h2>
           @for (b of bridges(); track b.to) {
             <a class="astra-bridge" [attr.data-to]="b.to" [attr.data-state]="b.state" [routerLink]="url(b.link)" [queryParams]="ctx.carry()">
               <span class="astra-bridge-part"><span [attr.data-astra-icon]="partIcon(b.to)" aria-hidden="true"></span>{{ partLabel(b.to) }}</span>
@@ -158,7 +165,7 @@ import { TextePipe } from '../core/textes';
       <div class="astra-toast" role="status">
         <span data-astra-icon="continuer" aria-hidden="true"></span><span>{{ t.text }}</span>
         @if (t.link) { <a [routerLink]="t.link" [queryParams]="ctx.carry()" (click)="actions.toast.set(null)">{{ t.linkLabel ?? 'Ouvrir' }}</a> }
-        <button type="button" [attr.aria-label]="'libelle.astra.astra-part.fermer-le-message' | texte" (click)="actions.toast.set(null)">{{ 'libelle.commun.x' | texte }}</button>
+        <button type="button" [attr.aria-label]="'libelle.navigation.cadre.fermer-le-message' | texte" (click)="actions.toast.set(null)">{{ 'libelle.commun.x' | texte }}</button>
       </div>
     }
   `,
@@ -273,7 +280,7 @@ export class AstraPartFrame {
    * signalé à l'instant ; tant que le cycle terminé attend sa clôture, un bandeau l'annonce.
    */
   private readonly changes = inject(DataChanges);
-  private readonly brief = bpmLoader(() => this.changes.version(), () => Promise.resolve().then(() => this.api.closingBrief()).catch(() => null));
+  private readonly brief = bpmLoader(() => this.changes.localVersion(), () => Promise.resolve().then(() => this.api.closingBrief()).catch(() => null));
   protected readonly closingBanner = computed(() => {
     const b = this.brief.data();
     if (!b?.closingMode.active || !b.period || this.menuSlug() === 'cloture') return null;

@@ -17,8 +17,8 @@ import { PageHeroDirective } from '../../../shared/page-hero.directive';
     [focus]="{ title: 'Échéance à vérifier', detail: 'Loyer', tone: 'warning' }"
     [result]="{ message: 'Enregistrement vérifié', tone: 'success' }"
   >
-    <button primary>Action prioritaire</button>
-    <button actions (click)="count.set(count() + 1)">Pointer {{ count() }}</button>
+    <button type="button" primary>Action prioritaire</button>
+    <button type="button" actions (click)="count.set(count() + 1)">Pointer {{ count() }}</button>
     <label tools>Recherche<input value="Cuisine" /></label>
     <section>Contenu du parcours</section>
   </bpm-page>`,

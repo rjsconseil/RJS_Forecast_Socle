@@ -1,11 +1,12 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { toApiError } from './api.service';
 import { dateHeure } from './format';
 import { NumberFormatsService } from './number-formats';
 import { ApparenceService } from './apparence';
 import { TextePipe } from './textes';
+import { inputValue } from '../shared/dom-events';
 
 type Valeur = string | number | boolean;
 
@@ -42,6 +43,7 @@ export interface ChangementDePreference {
  * comme elles étaient juste après ce changement.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe],
   selector: 'rjs-preferences-du-profil',
   template: `
@@ -53,7 +55,7 @@ export interface ChangementDePreference {
       @for (p of preferences(); track p.key) {
         <label class="prefs-row">
           <span>{{ p.label }}</span>
-          <select [attr.aria-label]="p.label" [disabled]="busy()" (change)="choisir(p, $any($event.target).value)">
+          <select [attr.aria-label]="p.label" [disabled]="busy()" (change)="choisir(p, inputValue($event))">
             <option value="" [selected]="!p.propre">{{ 'libelle.site.preferences-du-profil.valeur-du-site' | texte }} {{ libelle(p, p.valeurDuSite) }}</option>
             @for (c of p.choix ?? []; track c.label) {
               <option [value]="cle(c.value)" [selected]="p.propre && c.value === p.value">{{ c.label }}</option>
@@ -93,6 +95,7 @@ export interface ChangementDePreference {
   `,
 })
 export class PreferencesDuProfil implements OnInit {
+  protected readonly inputValue = inputValue;
   private readonly http = inject(HttpClient);
   private readonly formats = inject(NumberFormatsService);
   private readonly apparence = inject(ApparenceService);

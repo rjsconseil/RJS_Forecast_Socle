@@ -13,7 +13,7 @@ describe('adaptateur de navigation du socle', () => {
     expect(SITE_NAVIGATION.context('/navigation')).toEqual({ module: 'navigation', page: '/navigation' });
   });
   it('sert à chaque interface SA navigation (navigationOf), celle que la coquille affiche', () => {
-    const interfaces = APPLICATIONS.filter((app) => app.presentation === 'astra').map((app) => app.zone.id);
+    const interfaces = APPLICATIONS.filter((app) => app.presentation === 'forecast').map((app) => app.zone.id);
     expect(interfaces).toContain('bpm-astra');
     expect(interfaces).toContain('mon-projet-de-vie');
     for (const id of interfaces) for (const connected of [true, false]) {

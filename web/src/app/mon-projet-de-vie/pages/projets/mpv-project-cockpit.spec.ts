@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Api, ApiError } from '../../../core/api.service';
 import { BpmApi } from '../../bpm/data/bpm-api.service';
 import { BpmProjectDetail, BpmTaskCard } from '../../bpm/data/bpm-projects.models';
+import { BpmProjectPage } from '../../bpm/contrat-interface/ecrans';
 import { MpvProjetPage } from './mpv-projet.page';
 import { BpmTaskEditor } from '../../bpm/projects/project-editors';
 
@@ -104,10 +106,11 @@ async function setup(render = false, workspaceKey?: string, initialQuery: Record
       },
     ],
   });
-  if (!render) TestBed.overrideComponent(MpvProjetPage, { set: { template: '' } });
+  if (!render) TestBed.overrideComponent(BpmProjectPage, { set: { template: '' } });
   const fixture = TestBed.createComponent(MpvProjetPage);
+  fixture.detectChanges();
   // Exercise user commands through the component; rendering is covered separately below.
-  const page = fixture.componentInstance as any;
+  const page = fixture.debugElement.query(By.directive(BpmProjectPage)).componentInstance as any;
   await page.load();
   return { fixture, page, bpm, api, state, params, query };
 }
@@ -679,7 +682,7 @@ describe('Mon projet de vie · cockpit du projet', () => {
     const back = [...root.querySelectorAll<HTMLAnchorElement>('a')].find((a) =>
       a.textContent?.includes('Échéances à régler dans le projet de vie'),
     )!;
-    expect(back.getAttribute('href')).toBe('/projet-de-vie?period=2026-09#life-due');
+    expect(back.getAttribute('href')).toBe('/mon-projet-de-vie?period=2026-09#life-due');
     expect(page.lifePeriod()).toBe('2026-09');
   });
 });

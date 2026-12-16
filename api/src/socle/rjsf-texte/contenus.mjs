@@ -20,11 +20,15 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const DOSSIER = new URL('./contenus/', import.meta.url);
+const DICTIONNAIRE_PARTAGE = new URL('../../../../shared/rjsf-texte/dictionnaire-du-socle.json', import.meta.url);
 
 /** Le dossier du contenu standard (interface standard : BPM-Astra). */
 export const CONTENU_STANDARD = 'standard';
 
 const lire = (id, fichier) => {
+  if (id === CONTENU_STANDARD && fichier === 'dictionnaire-du-socle.json') {
+    return existsSync(DICTIONNAIRE_PARTAGE) ? JSON.parse(readFileSync(DICTIONNAIRE_PARTAGE, 'utf8')) : null;
+  }
   const url = new URL(`${id}/${fichier}`, DOSSIER);
   return existsSync(url) ? JSON.parse(readFileSync(url, 'utf8')) : null;
 };

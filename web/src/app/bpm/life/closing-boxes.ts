@@ -14,7 +14,7 @@ import { listeDuSite } from '../../core/listes';
 
 /** Libellés courts des étapes, pour le tableau. */
 export const STEP_LABEL = listeDuSite<ClosingGroup>('cloture.etapes');
-const CHECK_STATE: Record<string, string> = textesALaLecture({ ok: 'bon', warn: 'à voir', fail: 'bloque', later: 'libelle.bpm.closing-boxes.apres-le-cycle' });
+const CHECK_STATE: Record<string, string> = textesALaLecture({ ok: 'bon', warn: 'à voir', fail: 'bloque', later: 'libelle.cycles.synthese.apres-le-cycle' });
 
 export const isUrgent = (p: ClosingPoint) => p.status === 'late' || p.status === 'due';
 /** « 1 déc. » */
@@ -55,21 +55,21 @@ export function pathBoxes(x: PathInput): KeyBox[] {
     {
       label: 'Points à valider', value: String(open.length), tone: x.openTone,
       part: open.length ? { value: String(urgent), label: urgent > 1 ? 'urgents' : 'urgent', tone: urgent ? 'n4' : 'ok' } : null,
-      lines: keep([x.openVerdict, upcoming && !x.closing ? texteDuSite('libelle.bpm.closing-boxes.nombre-a-venir-dici-le-valeur', { nombre: upcoming, valeur: shortDay(j.period.end) }) : null]),
+      lines: keep([x.openVerdict, upcoming && !x.closing ? texteDuSite('libelle.cycles.synthese.nombre-a-venir-dici-le-valeur', { nombre: upcoming, valeur: shortDay(j.period.end) }) : null]),
     },
     {
-      label: texteDuSite('libelle.bpm.closing-boxes.points-clos'), value: String(n.closed), tone: n.closed ? 'ok' : 'neutral',
-      part: n.deferred ? { value: String(n.deferred), label: texteDuSite('libelle.bpm.closing-boxes.a-revoir-plus-tard'), tone: 'n1' } : null,
+      label: texteDuSite('libelle.cycles.synthese.points-clos'), value: String(n.closed), tone: n.closed ? 'ok' : 'neutral',
+      part: n.deferred ? { value: String(n.deferred), label: texteDuSite('libelle.cycles.synthese.a-revoir-plus-tard'), tone: 'n1' } : null,
       bar: { pct: j.percent, tone: 'ok' },
       lines: keep([
         `sur ${plural(n.total, 'point')} du cycle, ${j.percent} % traités`,
         last ? `dernier : ${last.label}${last.closedOn ? `, le ${shortDay(last.closedOn)}` : ''}` : null,
-        x.since && x.baselineTime ? texteDuSite('libelle.bpm.closing-boxes.valeur-depuis-votre-passage-de-valeur2', { valeur: x.since, valeurB: x.baselineTime }) : null,
+        x.since && x.baselineTime ? texteDuSite('libelle.cycles.synthese.valeur-depuis-votre-passage-de-valeur2', { valeur: x.since, valeurB: x.baselineTime }) : null,
       ]),
     },
     {
-      label: texteDuSite('libelle.bpm.closing-boxes.points-bloquants'), value: String(blocking.length), tone: blocking.length ? worst(...blocking.map((b) => b.tone)) : 'ok',
-      lines: blocking.length ? blocking.map((b) => `${b.label} : ${b.detail}`) : [texteDuSite('libelle.bpm.closing-boxes.aucun-point-bloquant'), texteDuSite('libelle.bpm.closing-boxes.la-cloture-nattend-que-les-points')],
+      label: texteDuSite('libelle.cycles.synthese.points-bloquants'), value: String(blocking.length), tone: blocking.length ? worst(...blocking.map((b) => b.tone)) : 'ok',
+      lines: blocking.length ? blocking.map((b) => `${b.label} : ${b.detail}`) : [texteDuSite('libelle.cycles.synthese.aucun-point-bloquant'), texteDuSite('libelle.cycles.synthese.la-cloture-nattend-que-les-points')],
     },
   ];
 }
@@ -83,7 +83,7 @@ export function pathColumns(j: ClosingJourney | null, open: ClosingPoint[], clos
       label: STEP_LABEL[c.key],
       value: c.state === 'none' ? '—' : `${c.done} / ${c.total}`,
       tone,
-      sub: c.state === 'none' ? texteDuSite('libelle.bpm.closing-boxes.sans-objet') : urgentHere ? `${urgentHere} en retard` : c.state === 'done' ? 'fait' : c.state === 'later' ? 'à venir' : 'en cours',
+      sub: c.state === 'none' ? texteDuSite('libelle.cycles.synthese.sans-objet') : urgentHere ? `${urgentHere} en retard` : c.state === 'done' ? 'fait' : c.state === 'later' ? 'à venir' : 'en cours',
     };
   });
 }
@@ -113,32 +113,30 @@ export function resultBoxes(b: Bilan | null, j: ClosingJourney | null): KeyBox[]
     : rate === null ? 'neutral' : rate >= 20 ? 'ok' : rate >= 10 ? 'n1' : rate >= 0 ? 'n2' : 'n4';
   return [
     { label: 'Reçu', value: cents(received), tone: 'ok', bar: { pct: (received * 100) / max, tone: 'ok' }, lines: [plural(f.receivedCount ?? 0, 'entrée')] },
-    { label: 'Dépensé', value: cents(spent), tone: spentTone, bar: { pct: (spent * 100) / max, tone: spentTone }, lines: keep([plural(f.paidCount ?? 0, 'paiement'), received ? texteDuSite('libelle.bpm.closing-boxes.pourcentage-des-entrees', { pourcentage: percentText(ratio * 100) }) : null]) },
+    { label: 'Dépensé', value: cents(spent), tone: spentTone, bar: { pct: (spent * 100) / max, tone: spentTone }, lines: keep([plural(f.paidCount ?? 0, 'paiement'), received ? texteDuSite('libelle.cycles.synthese.pourcentage-des-entrees', { pourcentage: percentText(ratio * 100) }) : null]) },
     { label: 'Résultat', value: signedCents(result), tone, lines: [b.source === 'provisoire' ? 'à ce jour, figé à la clôture' : 'figé à la clôture'] },
     {
       label: 'Épargne', value: percentText(rate), tone: savingTone,
       bar: rate === null ? null : { pct: Math.max(0, Math.min(100, rate)), tone: savingTone },
-      lines: [target ? (result >= target ? `objectif ${cents(target)} atteint` : `objectif ${cents(target)} : manque ${cents(target - result)}`) : texteDuSite('libelle.bpm.closing-boxes.des-entrees-conservees')],
+      lines: [target ? (result >= target ? `objectif ${cents(target)} atteint` : `objectif ${cents(target)} : manque ${cents(target - result)}`) : texteDuSite('libelle.cycles.synthese.des-entrees-conservees')],
     },
   ];
 }
 export function nextBoxes(j: ClosingJourney | null): KeyBox[] {
   const im = j?.impacts;
   if (!j?.period || !im) return [];
-  const parts = [im.recurring, im.planned, im.projects, im.deferred.intoNext];
-  const income = parts.reduce((t, p) => t + p.incomeCents, 0);
-  const charge = parts.reduce((t, p) => t + p.chargeCents, 0);
+  const { incomeCents: income, chargeCents: charge } = im;
   const balanceTone: AlertTone = im.balanceCents >= 0 ? 'ok' : -im.balanceCents <= income * 0.05 ? 'n3' : 'n4';
   const cap = im.capitalization.resultCents ?? 0;
   const waiting = im.deferred.count + im.decisions.count;
   return [
-    { label: texteDuSite('libelle.bpm.closing-boxes.solde-prevu-de-libelle', { libelle: im.next.label }), value: signedCents(im.balanceCents), tone: balanceTone, lines: [`entrées ${cents(income)} · charges ${cents(charge)}`, im.opensEntries ? texteDuSite('libelle.bpm.closing-boxes.entrees-rouvertes-par-la-cloture') : texteDuSite('libelle.bpm.closing-boxes.entrees-ouvertes-a-la-cloture-de', { libelle: j.period.label })] },
+    { label: texteDuSite('libelle.cycles.synthese.solde-prevu-de-libelle', { libelle: im.next.label }), value: signedCents(im.balanceCents), tone: balanceTone, lines: [`entrées ${cents(income)} · charges ${cents(charge)}`, im.opensEntries ? texteDuSite('libelle.cycles.synthese.entrees-rouvertes-par-la-cloture') : texteDuSite('libelle.cycles.synthese.entrees-ouvertes-a-la-cloture-de', { libelle: j.period.label })] },
     {
-      label: texteDuSite('libelle.bpm.closing-boxes.verse-au-patrimoine'), value: signedCents(cap), tone: cap >= 0 ? 'ok' : 'n4',
+      label: texteDuSite('libelle.cycles.synthese.verse-au-patrimoine'), value: signedCents(cap), tone: cap >= 0 ? 'ok' : 'n4',
       lines: keep([im.capitalization.provisional ? 'à ce jour, versé à la clôture' : `au ${shortDay(im.capitalization.date)}`, im.capitalization.stockBefore !== null && im.capitalization.stockAfter !== null ? `stock ${cents(im.capitalization.stockBefore * 100)} → ${cents(im.capitalization.stockAfter * 100)}` : null]),
     },
-    { label: texteDuSite('libelle.bpm.closing-boxes.budget-recurrent'), value: plural(im.recurring.count, 'échéance'), tone: 'n1', lines: [`entrées ${cents(im.recurring.incomeCents)}`, `charges ${cents(im.recurring.chargeCents)}`] },
-    { label: texteDuSite('libelle.bpm.closing-boxes.reports-et-decisions'), value: String(waiting), tone: waiting ? 'n2' : 'ok', lines: [plural(im.deferred.count, texteDuSite('libelle.bpm.closing-boxes.point-reporte'), texteDuSite('libelle.bpm.closing-boxes.points-reportes')), plural(im.decisions.count, texteDuSite('libelle.bpm.closing-boxes.decision-en-attente'), texteDuSite('libelle.bpm.closing-boxes.decisions-en-attente'))] },
+    { label: texteDuSite('libelle.cycles.synthese.budget-recurrent'), value: plural(im.recurring.count, 'échéance'), tone: 'n1', lines: [`entrées ${cents(im.recurring.incomeCents)}`, `charges ${cents(im.recurring.chargeCents)}`] },
+    { label: texteDuSite('libelle.cycles.synthese.reports-et-decisions'), value: String(waiting), tone: waiting ? 'n2' : 'ok', lines: [plural(im.deferred.count, texteDuSite('libelle.cycles.synthese.point-reporte'), texteDuSite('libelle.cycles.synthese.points-reportes')), plural(im.decisions.count, texteDuSite('libelle.cycles.synthese.decision-en-attente'), texteDuSite('libelle.cycles.synthese.decisions-en-attente'))] },
   ];
 }
 
@@ -148,11 +146,11 @@ export function checkBoxes(c: ClosingChecks | null | undefined): KeyBox[] {
   const toSee = c.items.filter((x) => x.level !== 'blocking' && x.state === 'warn');
   const blocking = c.items.filter((x) => x.level === 'blocking' && (x.state === 'fail' || x.state === 'warn'));
   return [
-    { label: texteDuSite('libelle.bpm.closing-boxes.controles-bons'), value: `${c.ok} / ${c.total}`, tone: c.ok === c.total ? 'ok' : 'neutral', bar: { pct: (c.ok * 100) / Math.max(1, c.total), tone: 'ok' }, lines: [c.later ? texteDuSite('libelle.bpm.closing-boxes.controles-apres-le-dernier-jour', { nombre: c.later }) : texteDuSite('libelle.bpm.closing-boxes.tous-verifiables-aujourdhui')] },
+    { label: texteDuSite('libelle.cycles.synthese.controles-bons'), value: `${c.ok} / ${c.total}`, tone: c.ok === c.total ? 'ok' : 'neutral', bar: { pct: (c.ok * 100) / Math.max(1, c.total), tone: 'ok' }, lines: [c.later ? texteDuSite('libelle.cycles.synthese.controles-apres-le-dernier-jour', { nombre: c.later }) : texteDuSite('libelle.cycles.synthese.tous-verifiables-aujourdhui')] },
     { label: 'À voir', value: String(toSee.length), tone: toSee.length ? worst(...toSee.map(checkTone)) : 'ok', lines: toSee.length ? toSee.map((x) => `${x.label} : ${x.value}`) : ['Rien à voir'] },
     {
       label: 'Bloquants', value: String(blocking.length), tone: blocking.length ? worst(...blocking.map(checkTone)) : 'ok',
-      lines: blocking.length ? blocking.map((x) => `${x.label} : ${x.value}${x.state === 'warn' ? ' (bloquera la clôture)' : ''}`) : [texteDuSite('libelle.bpm.closing-boxes.aucun-bloquant-rien-narrete-la-cloture')],
+      lines: blocking.length ? blocking.map((x) => `${x.label} : ${x.value}${x.state === 'warn' ? ' (bloquera la clôture)' : ''}`) : [texteDuSite('libelle.cycles.synthese.aucun-bloquant-rien-narrete-la-cloture')],
     },
   ];
 }
@@ -181,16 +179,16 @@ export function closeBoxes(j: ClosingJourney | null, conditions: CloseCondition[
   const pv = j.closing?.preview ?? null;
   const tone = closeTone(j, conditions);
   const state: KeyBox = j.canClose
-    ? { label: texteDuSite('libelle.bpm.closing-boxes.etat-de-la-cloture'), value: 'Prête', tone: 'ok', bar: { pct: 100, tone: 'ok' }, lines: [texteDuSite('libelle.bpm.closing-boxes.tout-est-traite-et-coherent')] }
+    ? { label: texteDuSite('libelle.cycles.synthese.etat-de-la-cloture'), value: 'Prête', tone: 'ok', bar: { pct: 100, tone: 'ok' }, lines: [texteDuSite('libelle.cycles.synthese.tout-est-traite-et-coherent')] }
     : j.phase === 'to_close'
-      ? { label: texteDuSite('libelle.bpm.closing-boxes.etat-de-la-cloture'), value: percentText(j.percent), tone, bar: { pct: j.percent, tone }, lines: [texteDuSite('libelle.bpm.closing-boxes.en-cloture-a-finaliser-sur-cette')] }
-      : { label: texteDuSite('libelle.bpm.closing-boxes.etat-de-la-cloture'), value: `Le ${shortDay(j.opensOn!)}`, tone: 'n1', bar: { pct: j.percent, tone: 'n1' }, lines: [texteDuSite('libelle.bpm.closing-boxes.dans-jours-a-la-fin-du-dernier-jour', { nombre: j.days?.left ?? 0 }), texteDuSite('libelle.bpm.closing-boxes.cycle-complete-a-pourcentage', { pourcentage: percentText(j.percent) })] };
+      ? { label: texteDuSite('libelle.cycles.synthese.etat-de-la-cloture'), value: percentText(j.percent), tone, bar: { pct: j.percent, tone }, lines: [texteDuSite('libelle.cycles.synthese.en-cloture-a-finaliser-sur-cette')] }
+      : { label: texteDuSite('libelle.cycles.synthese.etat-de-la-cloture'), value: `Le ${shortDay(j.opensOn!)}`, tone: 'n1', bar: { pct: j.percent, tone: 'n1' }, lines: [texteDuSite('libelle.cycles.synthese.dans-jours-a-la-fin-du-dernier-jour', { nombre: j.days?.left ?? 0 }), texteDuSite('libelle.cycles.synthese.cycle-complete-a-pourcentage', { pourcentage: percentText(j.percent) })] };
   return [
     state,
-    { label: texteDuSite('libelle.bpm.closing-boxes.conditions-restantes'), value: String(conditions.length), tone: conditions.length ? worst(...conditions.map((x) => x.tone)) : 'ok', lines: conditions.length ? conditions.map((x) => x.label) : [texteDuSite('libelle.bpm.closing-boxes.toutes-les-conditions-sont-remplies')] },
+    { label: texteDuSite('libelle.cycles.synthese.conditions-restantes'), value: String(conditions.length), tone: conditions.length ? worst(...conditions.map((x) => x.tone)) : 'ok', lines: conditions.length ? conditions.map((x) => x.label) : [texteDuSite('libelle.cycles.synthese.toutes-les-conditions-sont-remplies')] },
     {
-      label: texteDuSite('libelle.bpm.closing-boxes.ce-qui-sera-fige'), value: a ? plural(a.total, 'action') : '—', tone: 'n1',
-      lines: keep([c ? texteDuSite('libelle.bpm.closing-boxes.controles-le-bilan-et-le-resultat', { nombre: c.total, montant: signed(pv?.resultCents ?? j.netCents) }) : texteDuSite('libelle.bpm.closing-boxes.les-controles-le-bilan-et-le-resultat', { montant: signed(pv?.resultCents ?? j.netCents) }), j.lastClosure ? texteDuSite('libelle.bpm.closing-boxes.derniere-cloture-libelle-montant', { libelle: j.lastClosure.periodLabel, montant: signed(j.lastClosure.resultCents) }) : null]),
+      label: texteDuSite('libelle.cycles.synthese.ce-qui-sera-fige'), value: a ? plural(a.total, 'action') : '—', tone: 'n1',
+      lines: keep([c ? texteDuSite('libelle.cycles.synthese.controles-le-bilan-et-le-resultat', { nombre: c.total, montant: signed(pv?.resultCents ?? j.netCents) }) : texteDuSite('libelle.cycles.synthese.les-controles-le-bilan-et-le-resultat', { montant: signed(pv?.resultCents ?? j.netCents) }), j.lastClosure ? texteDuSite('libelle.cycles.synthese.derniere-cloture-libelle-montant', { libelle: j.lastClosure.periodLabel, montant: signed(j.lastClosure.resultCents) }) : null]),
     },
   ];
 }

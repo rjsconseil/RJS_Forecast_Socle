@@ -1,3 +1,4 @@
+import { screenData } from '../../socle/data/screen-data.mjs';
 // Lectures BPM — historique et impact, budget type, échéances, événements et directives, vision et projection,
 // aperçu d'une saisie (aucune mutation).
 import { fail } from '../../socle/errors.mjs';
@@ -52,13 +53,14 @@ export function createOutlookReads(socle, h, kit) {
     if (!b.period) fail('FORBIDDEN_BY_RULE', 'Cycle à configurer : aucune période à lire.', { field: 'period' });
     const { start, end } = b.period;
     const rows = b.budgets.map((x) => {
-      const real = budget().budgetLines(b.state, [x.id], { from: start, to: end, by: 'realized' });
+      const payment = screenData(b.state)?.payments?.get([b.cycle?.id, x.id, start, end].join('\0'));
+      const real = payment ? null : budget().budgetLines(b.state, [x.id], { from: start, to: end, by: 'realized' });
       const plan = budget().budgetLines(b.state, [x.id], { from: start, to: end, by: 'planned' }).filter((l) => !l.settled);
-      const inc = sum(real.filter((l) => l.direction === 'income'), (l) => l.realizedCents);
-      const chg = sum(real.filter((l) => l.direction === 'charge'), (l) => l.realizedCents);
+      const inc = payment?.receivedCents ?? sum(real.filter((l) => l.direction === 'income'), (l) => l.realizedCents);
+      const chg = payment?.spentCents ?? sum(real.filter((l) => l.direction === 'charge'), (l) => l.realizedCents);
       const toRec = sum(plan.filter((l) => l.direction === 'income'), (l) => l.plannedCents);
       const toPay = sum(plan.filter((l) => l.direction === 'charge'), (l) => l.plannedCents);
-      return { budgetId: x.id, name: x.name, role: x.role, receivedCents: inc, spentCents: chg, netCents: inc - chg, toReceiveCents: toRec, toPayCents: toPay, expectedNetCents: inc - chg + toRec - toPay };
+      return { budgetId: x.id, name: x.name, role: x.role, receivedCents: inc, spentCents: chg, netCents: payment?.netCents ?? (inc - chg), toReceiveCents: toRec, toPayCents: toPay, expectedNetCents: inc - chg + toRec - toPay };
     });
     return {
       context: contextOf(b, 'consolidated'),
@@ -82,12 +84,9 @@ export function createOutlookReads(socle, h, kit) {
   /** Opérations récurrentes actives du budget de vie et leurs moyennes mensuelles (source des chiffres du budget récurrent). */
   function recurringAverages(ctx) {
     const b = base(ctx);
-    const now = today();
-    const recs = budget()
-      .recurrences(ctx, { budgetId: b.comp.budgetId })
-      .filter((r) => !r.endDate || r.endDate >= now);
-    const avg = (dir) => sum(recs.filter((r) => r.direction === dir), (r) => monthlyAverageCents(r.amountCents, r.cadence));
-    return { b, recs, incomeCents: avg('income'), chargeCents: avg('charge') };
+    const { recs, incomeCents, chargeCents } = budget().recurringAveragesOf(b.state, b.userId, b.comp.budgetId);
+    const lines = recs.sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((r) => budget().recurrenceView(b.state, r));
+    return { b, recs: lines, incomeCents, chargeCents };
   }
 
   function budgetType(ctx) {
@@ -102,7 +101,7 @@ export function createOutlookReads(socle, h, kit) {
       label: 'Moyennes mensuelles des opérations récurrentes actives (une moyenne ne remplace pas les échéances réelles)',
       // Échéances déjà réglées qui comptent dans le cycle en cours (date comptable, à défaut date de règlement) :
       // la page peut proposer de les corriger avec la ligne (`alsoSettled` de la modification).
-      lines: recs.map((r) => ({ ...r, monthlyAverageCents: monthlyAverageCents(r.amountCents, r.cadence), settledInCycle: settledInCycle(b, r) })),
+      lines: recs.map((r) => ({ ...r, monthlyAverageCents: screenData(b.state)?.monthly?.get(r.id)?.monthlyAverageCents ?? monthlyAverageCents(r.amountCents, r.cadence), settledInCycle: settledInCycle(b, r) })),
       averageIncomeCents: income,
       averageChargeCents: charge,
       averageNetCents: centsOf('bpm.soldeType', income - charge),
@@ -252,8 +251,8 @@ export function createOutlookReads(socle, h, kit) {
     // Cibles en euros actuels : somme des montants visés, servie même sans projection possible.
     const goalsTargetTodayCents = agregat('patrimoine.ciblesDesObjectifs', goals);
     if (hy.contributionCents === null || hy.ratePct === null) {
-      const reason = hy.contributionCents === null ? 'Fixez votre objectif d’épargne par cycle pour calculer la projection.' : 'Rendement annuel à renseigner (Objectifs et avenir › Hypothèses).';
-      return { context: contextOf(b), hypotheses: hy, status: 'missing-hypothesis', reason, rows: [], goals: [], goalsTargetTodayCents };
+      const reason = hy.contributionCents === null ? 'Fixez votre objectif d’épargne par cycle pour calculer la projection.' : 'Rendement annuel à renseigner dans les hypothèses de projection.';
+      return { context: contextOf(b), hypotheses: hy, status: 'missing-hypothesis', reason, reasonTarget: { kind: 'page', page: 'objectif' }, rows: [], goals: [], goalsTargetTodayCents };
     }
     const extraCents = q.extra !== undefined && q.extra !== '' ? queryMoney('extra', q.extra, { signed: true }) : 0;
     const run = (contribution) => socle.modules.patrimoine.project({ startCents: hy.startCents, startYear, horizonYears: hy.horizonYears, ratePct: hy.ratePct, inflationPct: hy.inflationPct, contributionCents: contribution, perYear: hy.perYear, goals, timeline });

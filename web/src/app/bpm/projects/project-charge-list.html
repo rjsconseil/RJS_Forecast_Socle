@@ -71,7 +71,7 @@
                 required
                 [value]="(c.plannedCents / 100).toString().replace('.', ',')"
             /></label>
-            <button class="btn btn-primary" [disabled]="busy()">{{ 'libelle.bpm.project-charge-list.valider-le-reglement' | texte }}</button
+            <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'libelle.bpm.project-charge-list.valider-le-reglement' | texte }}</button
             ><button
               type="button"
               class="text-link"

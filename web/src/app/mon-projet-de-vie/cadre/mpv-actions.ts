@@ -12,8 +12,8 @@ export interface MpvToast { text: string; link?: string; linkLabel?: string }
 export const MPV_CREATIONS: readonly { kind: MpvCreation; label: string; icon: string; key: string; teinte: MpvTeinte }[] = [
   { kind: 'charge', label: 'libelle.astra.listes-standard.depense', icon: 'depense', key: 'D', teinte: 'quotidien' },
   { kind: 'income', label: 'libelle.mpv.cadre.creer-entree', icon: 'entree', key: 'E', teinte: 'quotidien' },
-  { kind: 'project', label: 'libelle.bpm.life-funding.projet-de-la-vie', icon: 'projets', key: 'P', teinte: 'projets' },
-  { kind: 'task', label: 'libelle.bpm.line-detail.tache', icon: 'taches', key: 'T', teinte: 'projets' },
+  { kind: 'project', label: 'libelle.budget.financement.projet-de-la-vie', icon: 'projets', key: 'P', teinte: 'projets' },
+  { kind: 'task', label: 'libelle.budget.operation.tache', icon: 'taches', key: 'T', teinte: 'projets' },
   { kind: 'goal', label: 'libelle.mpv.cadre.creer-objectif', icon: 'objectifs', key: 'O', teinte: 'patrimoine' },
 ];
 

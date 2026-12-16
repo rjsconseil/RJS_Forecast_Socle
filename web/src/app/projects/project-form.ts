@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -17,6 +17,7 @@ import { TextePipe } from '../core/textes';
  * précédée de l'en-tête de page compact de la fiche projet.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-project-form',
   imports: [TextePipe, ReactiveFormsModule, RouterLink, FormStatusComponent, AppHeroComponent],
   styleUrl: './entity-editor.page.scss',

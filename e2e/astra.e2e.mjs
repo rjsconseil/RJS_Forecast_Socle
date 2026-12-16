@@ -148,11 +148,11 @@ try {
     check(JSON.stringify(reglagesLabels) === JSON.stringify(['Vue d’ensemble', 'Calculs', 'Écriture', 'Règles et paramètres', 'Contrôle', 'RJSF TM']), `Menu latéral : section Réglages « ${reglagesLabels.join(', ')} »`);
     // On entre par la Vue d'ensemble : la carte des pages du site et de leurs réglages.
     await reglages.first().click();
-    await page.waitForURL('**/bpm-astra/reglages/ensemble');
+    await page.waitForURL('**/reglages/ensemble');
     await page.locator('astra-reglages-ensemble .astra-ensemble-table tbody tr').first().waitFor();
     check(await page.locator('astra-reglages-ensemble .astra-ensemble-section').count() >= 5, 'Vue d’ensemble : pages du site par section absentes');
     await reglages.nth(1).click();
-    await page.waitForURL('**/bpm-astra/reglages/calculs');
+    await page.waitForURL('**/reglages/calculs');
     await page.locator('astra-reglages h1').waitFor();
     check(await page.locator('astra-reglages h1').textContent() === 'Formules', 'Réglages : titre de la page absent');
     check(await page.locator('astra-reglages .astra-part-band').count() === 1, 'Réglages : bandeau de section absent');
@@ -168,11 +168,11 @@ try {
     check(await page.locator('astra-reglages .astra-calculs-decoupage li').count() === 4, 'Calculs : la bande des parties est absente');
     // L'ancienne page Réglage du site est retirée : son adresse mène à la page de Réglages qui l'a reprise.
     await page.goto(base + '/bpm-astra/reglage-du-site/calculs', { waitUntil: 'networkidle' });
-    await page.waitForURL('**/bpm-astra/reglages/calculs');
+    await page.waitForURL('**/reglages/calculs');
     check(await page.locator('astra-reglage').count() === 0, 'Ancienne page Réglage du site : encore servie');
     // Formats et listes : une page, deux colonnes côte à côte ; l'ancienne adresse des listes y mène.
     await page.goto(base + '/bpm-astra/reglages/listes', { waitUntil: 'networkidle' });
-    await page.waitForURL('**/bpm-astra/reglages/formats');
+    await page.waitForURL('**/reglages/formats');
     await page.locator('astra-reglages-formats astra-listes-standard .astra-poste').first().waitFor();
     const cols = await page.locator('astra-reglages-formats .astra-reglages-colonne').evaluateAll(els => els.map(e => e.getBoundingClientRect()));
     check(cols.length === 2 && Math.abs(cols[0].top - cols[1].top) < 2 && cols[1].left > cols[0].right, 'Formats et listes : les deux colonnes ne sont pas côte à côte');

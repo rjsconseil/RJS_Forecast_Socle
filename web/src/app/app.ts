@@ -4,7 +4,7 @@ import { NavigationLabel, NavigationSurfaceDirective } from './navigation/naviga
 import { Journey, JourneyBar } from './plan/journey';
 import { visitLabel } from './plan/journey-model';
 import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, OnInit, signal, Type, untracked, viewChild } from '@angular/core';
-import { applicationOf } from './platform/applications';
+import { applicationOf, settingsMenuApplication } from './platform/applications';
 import { ZONE_APPLICATIONS_AUTONOMES } from './platform/applications-autonomes';
 import { Title } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
@@ -38,13 +38,14 @@ import {
 } from './plan/site-plan';
 import { planOrder } from './plan/plan-order';
 import { NavigationSystem } from './navigation/navigation.service';
-import type { AppNavigationPage } from './navigation/navigation-engine';
+import { sidebarNavigation, type AppNavigationPage } from './navigation/navigation-engine';
 import { CATEGORIES_REGLAGES, ongletsDe, pageAReglerDepuis, REGLAGES_LABEL, REGLAGES_URL, reglagesUrl, type PageReglages } from './platform/reglage-du-site';
 import { DroitsReglagesService } from './core/droits-reglages';
 import { ReperesDesTextes } from './core/reperes-des-textes';
 import { ApparenceService, appareilEnModeSombre, styleApplique, StyleDInterface, STYLES_D_INTERFACE } from './core/apparence';
 import { dateEnClair } from './core/format';
 import { TextePipe } from './core/textes';
+import { inputValue } from './shared/dom-events';
 
 /**
  * Coquille du site de référence (`app.ts` de rjsconseil/rjs-forecast, `_shell.scss`, `_zones.scss`) :
@@ -59,6 +60,7 @@ import { TextePipe } from './core/textes';
   templateUrl: './app.html',
 })
 export class App implements OnInit {
+  protected readonly inputValue = inputValue;
   private readonly journey = inject(Journey);
   protected ctx = inject(RecetteContext);
   private directory = inject(UserDirectory);
@@ -93,19 +95,28 @@ export class App implements OnInit {
   protected location = computed(() => locate(this.url()));
   /** L'application de la zone ouverte (sa déclaration) : présentation, marque, accueil. */
   protected readonly application = computed(() => applicationOf(this.location().zone?.id));
-  /**
-   * Présentation BPM-Astra : BPM-Astra et les interfaces qui la reprennent (Mon projet de vie) ont le menu par groupes,
-   * le groupe Réglages (avec ses Fonctionnalités transverses), les icônes et les styles d'Astra.
-   */
-  protected readonly isAstra = computed(() => this.application()?.presentation === 'astra');
+  // Les réglages restent une zone autonome. Seul le menu reprend l'interface de cet onglet.
+  private readonly previousInterface = signal(this.readMenuInterface());
+  private readMenuInterface() {
+    try { return settingsMenuApplication(sessionStorage.getItem('rjs.menu.interface')); }
+    catch { return settingsMenuApplication(); }
+  }
+  protected readonly menuInterface = computed(() =>
+    this.location().zone?.id === 'reglages' ? this.previousInterface() : this.application()
+  );
+  /** L'interface choisit le niveau de détail du menu. Les droits déterminent les réglages visibles. */
+  protected readonly zoneReglagesEtendue = computed(() => this.application()?.menuReglages !== 'lien');
+  protected readonly presentationForecast = computed(() => this.application()?.presentation === 'forecast' || this.location().zone?.id === 'reglages');
   private readonly navigationSystem = inject(NavigationSystem);
   /**
    * Le menu de l'interface ouverte (BPM-Astra, Mon projet de vie…), demandé au Navigation system : la coquille ne lit
    * pas le plan elle-même. Chaque interface reçoit SA navigation (sections, pages, pages secondaires).
    */
   protected readonly interfaceNavigation = computed(() => {
-    const zone = this.location().zone;
-    return zone && this.isAstra() ? this.navigationSystem.navigationOf(zone.id, this.ctx.connected()) : null;
+    const app = this.menuInterface();
+    if (app?.presentation !== 'forecast') return null;
+    const menu = this.navigationSystem.navigationOf(app.id, this.ctx.connected());
+    return menu && sidebarNavigation(menu, this.location().page?.link);
   });
   /** Les pages secondaires d'une page du menu servi : sans l'entrée de la page elle-même ni modèle d'adresse. */
   protected secondaryOf(page: AppNavigationPage) {
@@ -113,7 +124,7 @@ export class App implements OnInit {
   }
   /** La marque de l'application dans la coquille (nom, aide) et son accueil. */
   protected readonly marque = computed(() => {
-    const application = this.application();
+    const application = this.menuInterface();
     return application?.marque ? { ...application.marque, lien: application.zone.home ?? '/modules' } : null;
   });
   /** Réglage du site : le lien du bas du menu latéral. */
@@ -137,13 +148,15 @@ export class App implements OnInit {
     return o[i].onglet.categorie !== 'pilotage' && (i === 0 || o[i - 1].onglet.categorie !== o[i].onglet.categorie);
   }
   /** La barre de parcours structure les zones du plan ; une application autonome garde sa propre interface, sans elle. */
-  protected readonly showJourney = computed(() => !!this.location().zone && !this.isAstra() && this.location().zone?.id !== ZONE_APPLICATIONS_AUTONOMES);
+  protected readonly showJourney = computed(() => !!this.location().zone && !this.presentationForecast() && this.location().zone?.id !== ZONE_APPLICATIONS_AUTONOMES);
   /** L'écran « choisir un profil » de l'application courante (point d'extension `profilePicker`), chargé à la demande. */
   protected readonly profilePicker = signal<Type<unknown> | null>(null);
-  private readonly loadProfilePicker = effect(() => {
+  private readonly loadProfilePicker = effect((onCleanup) => {
     const load = applicationOf(this.location().zone?.id)?.profilePicker;
-    if (!load) { this.profilePicker.set(null); return; }
-    void load().then((component) => this.profilePicker.set(component));
+    if (!load) { untracked(() => this.profilePicker.set(null)); return; }
+    let cancelled = false;
+    onCleanup(() => { cancelled = true; });
+    void load().then((component) => { if (!cancelled) this.profilePicker.set(component); });
   });
   protected readonly astraReading = computed(() => {
     const { period } = workspaceContextQuery(this.url());
@@ -217,16 +230,25 @@ export class App implements OnInit {
   protected readonly appliedStyle = computed(() => styleApplique(this.visualStyle(), this.appareilSombre()));
 
   constructor() {
+    effect(() => {
+      const app = this.application();
+      if (app?.presentation !== 'forecast') return;
+      this.previousInterface.set(app);
+      try { sessionStorage.setItem('rjs.menu.interface', app.id); }
+      catch { /* Sans stockage, le menu reste disponible pendant la navigation. */ }
+    });
     // Droits sur les réglages : relus quand la session ou le profil change (mode local : le profil choisi sur le poste).
     effect(() => {
       this.auth.status();
       this.ctx.userId();
       void untracked(() => this.droitsReglages.charger(true));
     });
-    // Style de l'interface et page d'accueil : relus pour le profil actif.
+    // Style de l'interface et page d'accueil : relus quand session/profil change (déjà chargés par SiteBootstrapService au boot).
+    let apparenceInitial = true;
     effect(() => {
       this.auth.status();
       this.ctx.userId();
+      if (apparenceInitial) { apparenceInitial = false; return; }
       void untracked(() => this.apparence.load());
     });
     // L'ordre des liens réglé dans Navigation system vaut pour toutes les listes que le plan projette.
@@ -334,7 +356,7 @@ export class App implements OnInit {
 
   async ngOnInit() {
     // Connexion exigée et aucune session : seule la page de connexion s'affiche, l'annuaire attend la connexion.
-    await this.auth.refresh();
+    if (!this.auth.status()) await this.auth.refresh();
     if (this.auth.required() && !this.auth.signedIn()) { this.ready.set(true); return; }
     try {
       const users = await this.directory.refresh();

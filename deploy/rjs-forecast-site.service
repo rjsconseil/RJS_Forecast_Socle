@@ -1,0 +1,23 @@
+# Unité systemd pour le serveur web + proxy multi-upstreams (scripts/site-server.mjs)
+[Unit]
+Description=RJS Forecast Site & API Proxy
+After=network-online.target rjs-forecast-api@3410.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=rjs
+Group=rjs
+WorkingDirectory=/opt/rjs-forecast
+EnvironmentFile=/opt/rjs-forecast/api/data/site.env
+Environment=SOCLE_DRAIN_MS=3000
+ExecStart=/usr/bin/node /opt/rjs-forecast/scripts/site-server.mjs
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

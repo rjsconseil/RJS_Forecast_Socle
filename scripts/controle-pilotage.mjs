@@ -24,8 +24,8 @@ function clesDesFamilles(src) {
 
 /** Les règles de rangement du site, lues dans son code : préfixes, ensembles de clés, page d'arrivée. */
 export function reglesDuSite() {
-  const historique = read('web/src/app/astra/reglages/historique.page.ts');
-  const parametres = read('web/src/app/astra/reglage-du-site/parametres-du-site.ts');
+  const historique = read('web/src/app/reglages/pages/historique.page.ts');
+  const parametres = read('web/src/app/reglages/editeurs/parametres-du-site.ts');
   const liste = (name, src) => quoted(src.match(new RegExp(`const ${name} = new Set\\(\\[([^\\]]*)\\]`))?.[1] ?? '');
   const sets = {
     LISTES: new Set(liste('LISTES', historique)),

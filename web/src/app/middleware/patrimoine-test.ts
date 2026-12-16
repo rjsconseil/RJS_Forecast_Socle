@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Api, ApiError, RecetteContext, toApiError } from '../core/api.service';
@@ -9,9 +9,11 @@ import { MetricTile, MetricTilesComponent } from '../shared/metric-tiles.compone
 import { injectPageWorkspace } from '../plan/page-workspace';
 import { FigureLabelPipe } from '../core/figure-labels';
 import { TextePipe } from '../core/textes';
+import { inputValue } from '../shared/dom-events';
 
 /** Interface de test du niveau 2 (Patrimoine Management) : lecture brute et mise à jour du Patrimoine. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-patrimoine-test',
   imports: [TextePipe, FigureLabelPipe, JsonPipe, RouterLink, EurosPipe, AppHeroComponent, MetricTilesComponent],
   styleUrl: './patrimoine-test.scss',
@@ -107,17 +109,17 @@ import { TextePipe } from '../core/textes';
               <form class="management-form" (submit)="$event.preventDefault(); save(d)" [attr.aria-busy]="busy()">
                 <label>
                   {{ 'libelle.commun.stock-d-ouverture' | texte }}
-                  <input [value]="openingStock()" (input)="openingStock.set($any($event.target).value)" inputmode="decimal" [placeholder]="'libelle.site.patrimoine-test.vide-inconnu-null' | texte" />
+                  <input [value]="openingStock()" (input)="openingStock.set(inputValue($event))" inputmode="decimal" [placeholder]="'libelle.site.patrimoine-test.vide-inconnu-null' | texte" />
                   <small class="psy-hint">{{ 'libelle.site.patrimoine-test.signe-vide-envoie' | texte }} <code>null</code> {{ 'libelle.site.patrimoine-test.inconnu-distinct-de-0' | texte }}</small>
                 </label>
                 <label>
                   {{ 'libelle.site.patrimoine-test.date-d-ouverture' | texte }}
-                  <input type="date" [value]="openingDate()" (input)="openingDate.set($any($event.target).value)" />
+                  <input type="date" [value]="openingDate()" (input)="openingDate.set(inputValue($event))" />
                   <small class="psy-hint">{{ 'libelle.site.patrimoine-test.vide-envoie' | texte }} <code>null</code>.</small>
                 </label>
                 <label>
                   {{ 'libelle.site.patrimoine-test.objectif-facultatif' | texte }}
-                  <input [value]="objective()" (input)="objective.set($any($event.target).value)" inputmode="decimal" [placeholder]="'libelle.site.patrimoine-test.vide-inconnu-null' | texte" />
+                  <input [value]="objective()" (input)="objective.set(inputValue($event))" inputmode="decimal" [placeholder]="'libelle.site.patrimoine-test.vide-inconnu-null' | texte" />
                   <small class="psy-hint">{{ 'libelle.site.patrimoine-test.vide-envoie' | texte }} <code>null</code>.</small>
                 </label>
                 @if (saveError(); as e) {
@@ -189,6 +191,7 @@ import { TextePipe } from '../core/textes';
   `,
 })
 export class PatrimoineTest {
+  protected readonly inputValue = inputValue;
   private api = inject(Api);
   protected ctx = inject(RecetteContext);
   protected workspace = injectPageWorkspace();

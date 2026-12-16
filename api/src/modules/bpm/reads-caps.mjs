@@ -123,6 +123,10 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     const b = base(ctx, { periodKey: q.period });
     const life = b.state.budgets[b.comp.budgetId];
     const { centers, overCount, alerts } = b.period ? capsRead(b) : { centers: [], overCount: 0, alerts: [] };
+    const capped = centers.filter(c => c.capCents != null);
+    const figures = b.period ? h.figuresFor(b.state, b.userId, ['bpm.plafondsTotal', 'bpm.plafondsEngage'], { periodKey: b.period.key }).figures : {};
+    const total = (key, field) => figures[key]?.value == null
+      ? capped.reduce((sum, c) => sum + c[field], 0) : Math.round(figures[key].value * 100);
     return {
       context: contextOf(b),
       lifeBudget: { budgetId: life.id, revision: life.revision, capsCents: life.capsCents ?? {} },
@@ -132,7 +136,9 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
       // Seuils des niveaux de consommation (Budget, seule source) : la fenêtre du plafond colore avec eux.
       levels: jaugesOf(socle, b.state),
       // Totaux des postes plafonnés, servis par le moteur (Réglage du site › Calculs de base).
-      figures: b.period ? h.figuresFor(b.state, b.userId, ['bpm.plafondsTotal', 'bpm.plafondsEngage'], { periodKey: b.period.key }).figures : {},
+      figures,
+      capCents: total('bpm.plafondsTotal', 'capCents'),
+      engagedCents: total('bpm.plafondsEngage', 'engagedCents'),
     };
   }
 

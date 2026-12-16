@@ -4,6 +4,7 @@ import { inject } from '@angular/core';
 import { ResolveFn, Router, Routes } from '@angular/router';
 import { loadCalendarPage } from './calendar/calendar.route';
 import { planTitle } from './plan/site-plan';
+import { ROUTES_REGLAGES } from './reglages/reglages.routes';
 import { PAGE_WORKSPACES } from './plan/page-workspaces';
 import { APPLICATIONS, defaultApplicationHome, ESPACES_AUTONOMES, loadUserCreation } from './platform/applications';
 import { routesAutonomes } from './platform/applications-autonomes';
@@ -74,6 +75,7 @@ const mainRoutes: Routes = [
   { path: 'socle/patrimoine', title: 'Patrimoine (test) — Middleware', loadComponent: () => import('./middleware/patrimoine-test').then((m) => m.PatrimoineTest) },
 
   // ---------- Socle : transverse ----------
+  ...ROUTES_REGLAGES,
   { path: 'object-management', title: 'Object Management — Socle', loadComponent: () => import('./object-management/object-management').then((m) => m.ObjectManagement) },
   { path: 'admin', title: 'Administration — Socle', loadComponent: () => import('./admin/admin').then((m) => m.AdminPage) },
   { path: 'admin/calculs', title: 'Calculs — Administration', loadComponent: () => import('./admin/metrics').then((m) => m.AdminMetrics) },

@@ -1,7 +1,7 @@
 import { FigureLabelPipe } from '../../core/figure-labels';
 import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { BpmAmount } from '../ui/amount';
-import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiError, toApiError } from '../../core/api.service';
@@ -12,6 +12,7 @@ import { BpmDrafts } from '../ui/drafts';
 import { BpmProgress, BpmRefresh, BpmState, Loader } from '../ui';
 import { calcul } from '../../core/calculs-du-site';
 import { TextePipe } from '../../core/textes';
+import { detailsOpen } from '../../shared/dom-events';
 
 /** Nombre saisi (virgule acceptée) : null si vide, NaN si invalide. */
 export function num(raw: string): number | null {
@@ -26,6 +27,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
  * (stock enregistré face à l'objectif de stock). Deux cibles distinctes, jamais additionnées.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-vision-objectives',
   imports: [TextePipe, FigureLabelPipe, BpmAmount, FormsModule, RouterLink, BpmState, BpmProgress, CentsPipe, SignedCentsPipe, PercentPipe],
   host: { class: 'is-compact' },
@@ -74,7 +76,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
       } @else if (directives().data()) {
         <p class="objectives-callout">{{ 'libelle.bpm.vision-objectives.aucun-objectif-dexcedent-budgetaire-defi' | texte }}</p>
       }
-      <details class="objectives-settings" [open]="surplusOpen()" (toggle)="surplusOpen.set($any($event.target).open)">
+      <details class="objectives-settings" [open]="surplusOpen()" (toggle)="surplusOpen.set(detailsOpen($event))">
         <summary>{{ surplus() ? 'Modifier l’objectif d’excédent' : 'Fixer un objectif d’excédent' }}</summary>
         @if (surplusError(); as e) {
           <p class="bpm-error" role="alert">{{ e.message }} {{ 'libelle.commun.votre-saisie-est-conservee' | texte }}</p>
@@ -170,6 +172,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
   `,
 })
 export class BpmVisionObjectives {
+  protected readonly detailsOpen = detailsOpen;
   private readonly bpm = inject(BpmApi);
   private readonly refresh = inject(BpmRefresh);
 
@@ -243,11 +246,11 @@ export class BpmVisionObjectives {
     const bad = (field: string, message: string) => this.surplusLocal.set({ field, message });
     if (typeof target !== 'number' || target <= 0) return bad('surplus.target', texteDuSite('libelle.bpm.vision-objectives.montant-positif-en-euros-attendu'));
     if (periods === null || !Number.isInteger(periods) || periods < 1 || periods > 600) return bad('surplus.periods', texteDuSite('libelle.bpm.vision-objectives.nombre-entier-de-periodes-entre-1'));
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(this.sStart())) return bad('surplus.startKey', texteDuSite('libelle.bpm.act-guidance.periode-de-depart-aaaa-mm-attendue'));
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(this.sStart())) return bad('surplus.startKey', texteDuSite('libelle.parcours.aide.periode-de-depart-aaaa-mm-attendue'));
     return this.writeSurplus({ target, periods, startKey: this.sStart() }, 'Objectif d’excédent enregistré ; le stock patrimonial n’est pas modifié.');
   }
   protected clearSurplus() {
-    return this.writeSurplus(null, texteDuSite('libelle.bpm.act-guidance.objectif-dexcedent-retire'));
+    return this.writeSurplus(null, texteDuSite('libelle.parcours.aide.objectif-dexcedent-retire'));
   }
   private async writeSurplus(surplus: { target: number; periods: number; startKey: string } | null, ok: string) {
     const p = this.profile().data();

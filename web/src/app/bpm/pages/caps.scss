@@ -94,6 +94,11 @@
 .caps-name small { color: var(--cp-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 .caps-meter { grid-area: meter; display: grid; gap: 6px; }
+.caps-gauge {
+  display: grid; gap: var(--ecart-6); min-width: 0; text-align: start;
+  border: 0; padding: 0; cursor: pointer; background: transparent; font: inherit;
+}
+.caps-gauge:hover .caps-cap-link { color: var(--cp-accent); text-decoration-style: solid; }
 .caps-bar { position: relative; display: block; width: 100%; height: 8px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--cp-level) 15%, transparent); }
 .caps-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--cp-level); transition: width .35s cubic-bezier(.22, 1, .36, 1), background-color .2s ease; }
 .caps-meter-text { color: var(--cp-muted); font-size: 12.5px; line-height: 1.4; font-variant-numeric: tabular-nums; }
@@ -125,7 +130,7 @@
 .caps-set:hover { color: var(--white); background: var(--cp-accent); border-color: var(--cp-accent); }
 .caps-edit { color: var(--ink, var(--palette-ardoise-15)); background: transparent; border: 1px solid var(--cp-line); }
 .caps-edit:hover { border-color: color-mix(in srgb, var(--cp-accent) 55%, var(--cp-line)); color: var(--cp-accent); }
-:is(.caps-set, .caps-edit, .caps-cap-link, .caps-name a):focus-visible { outline: 2px solid var(--app-focus-ring, var(--cp-accent)); outline-offset: 2px; }
+:is(.caps-set, .caps-edit, .caps-cap-link, .caps-gauge, .caps-name a):focus-visible { outline: 2px solid var(--app-focus-ring, var(--cp-accent)); outline-offset: 2px; }
 
 // ---------- largeur réduite ----------
 @container caps-board (max-width: 760px) {

@@ -1,12 +1,52 @@
-import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, convertToParamMap, Params, Router } from '@angular/router';
 import { ApiError, RecetteContext, toApiError } from '../../core/api.service';
+import { DataChanges } from '../../core/data-changes';
 
-/** Version des lectures BPM : incrémentée après chaque écriture réussie pour recharger les pages affectées. */
+const REMOTE_REFRESH_DEBOUNCE_MS = 250;
+
+/** Version des lectures BPM : incrémentée après chaque écriture locale ou changement distant reçu par SSE. */
 @Injectable({ providedIn: 'root' })
 export class BpmRefresh {
   readonly version = signal(0);
+  private readonly changes = inject(DataChanges, { optional: true });
+  private pendingRemote = false;
+  private remoteTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    if (this.changes) {
+      effect(() => {
+        const remote = this.changes!.remoteVersion();
+        if (remote === 0) return;
+        untracked(() => this.scheduleRemoteRefresh());
+      });
+      const onVisible = () => {
+        if (typeof document !== 'undefined' && !document.hidden && this.pendingRemote) {
+          this.pendingRemote = false;
+          this.bump();
+        }
+      };
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
+      inject(DestroyRef).onDestroy(() => {
+        if (this.remoteTimer !== null) clearTimeout(this.remoteTimer);
+        if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
+      });
+    }
+  }
+
+  private scheduleRemoteRefresh() {
+    if (typeof document !== 'undefined' && document.hidden) {
+      this.pendingRemote = true;
+      return;
+    }
+    if (this.remoteTimer !== null) clearTimeout(this.remoteTimer);
+    this.remoteTimer = setTimeout(() => {
+      this.remoteTimer = null;
+      this.bump();
+    }, REMOTE_REFRESH_DEBOUNCE_MS);
+  }
+
   bump() {
     this.version.update((v) => v + 1);
   }

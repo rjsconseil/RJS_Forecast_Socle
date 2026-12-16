@@ -3,6 +3,7 @@
 // périmètre, période début incluse / fin exclue, date de calcul, révision du stockage).
 // Les sommes passent par `budgetLines` (middleware Budget) ou par les métriques administrées :
 // un même montant n'est jamais recalculé avec une autre formule. Aucune lecture n'écrit.
+import { screenData } from '../../socle/data/screen-data.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { date } from '../../socle/validation.mjs';
 import { addDays, today, periodContaining } from '../budget/api.mjs';
@@ -25,8 +26,8 @@ export function createReads(socle, h) {
 
   // ---------- contexte commun ----------
 
-  function base(ctx, { periodKey } = {}) {
-    const state = socle.stateOf(ctx);
+  // La clôture peut fixer la vue de sa tentative pour toutes les lectures du bilan.
+  function base(ctx, { periodKey } = {}, state = socle.stateOf(ctx)) {
     const { userId, comp, cycle } = h.requireComposition(state, ctx);
     const mctx = h.metricContext(state, userId, { periodKey });
     const cs = h.cycleState(state, cycle);
@@ -105,14 +106,21 @@ export function createReads(socle, h) {
   /** Les montants du cycle suivent l'imputation validée ; la date bancaire reste visible. */
   function projectLinesOf(source) {
     return (b, { from, to, by }) => linkedProjectBudgets(b.state, b.comp.budgetId).flatMap(sb => {
-      const operations = Object.values(b.state.operations).filter(o => isValidatedMove(o, sb) && projectFundingSource(o, sb) === source &&
-        (by === 'planned' ? o.date : projectAccountingDate(o)) >= from && (by === 'planned' ? o.date : projectAccountingDate(o)) <= to);
+      const data = screenData(b.state);
+      const valid = data?.postingsByBudget
+        ? (data.postingsByBudget.get(sb.id) ?? []).filter(row => row.effectiveFundingSource === source).map(row => b.state.operations[row.id])
+        : Object.values(b.state.operations).filter(o => isValidatedMove(o, sb) && projectFundingSource(o, sb) === source);
+      const accounting = o => data?.postings?.get(o.id)?.effectiveAccountingDate ?? projectAccountingDate(o);
+      const operations = valid.filter(o => {
+        const date = by === 'planned' ? o.date : accounting(o);
+        return date >= from && date <= to;
+      });
       if (!operations.length) return [];
       const ids = new Set(operations.map(o => o.id));
       const dates = operations.map(o => o.date).sort();
       return budget().budgetLines(b.state, [sb.id], { from: dates[0], to: dates.at(-1), by: 'planned' })
         .filter(l => ids.has(l.operationId))
-        .map(l => ({ ...l, accountingDate: projectAccountingDate(b.state.operations[l.operationId]), fundingSource: source }));
+        .map(l => ({ ...l, accountingDate: accounting(b.state.operations[l.operationId]), fundingSource: source }));
     });
   }
   const validatedProjectLines = projectLinesOf('cycle');
@@ -155,13 +163,13 @@ export function createReads(socle, h) {
   const { capsBrief, capsRead, capsReview, spendingCaps, capAlertsFor, previewCaps, capTotals } = createCapsReads(socle, h, { budget, base, contextOf, statusOf, decorate, validatedProjectLines });
 
   const kit = { budget, base, contextOf, closedPeriodOf, statusOf, decorate, decorateProjectLine, windowOf, validatedProjectLines, patrimoineProjectLines, paymentTrace, budgetIdsOf, capsBrief, capsRead, summary };
-  const { projectFlows, financialOutlook, register, lineDetail } = createRegisterReads(socle, h, kit);
+  const { projectFlows, financialOutlook, register, registerOf, lineDetail } = createRegisterReads(socle, h, kit);
   const { centers, centerDetail, incomes } = createCenterReads(socle, h, kit);
   const { history, impact, budgetType, recurringAverages, due, visionOf, goalsOf, events, surplusProgress, directives, projection, previewEntry } = createOutlookReads(socle, h, kit);
 
   return {
     summary, register, projectFlows, financialOutlook, lineDetail, centers, centerDetail, spendingCaps, capsReview, capAlertsFor, previewCaps, incomes, history, impact, budgetType, due, events, directives, projection, previewEntry, visionOf, goalsOf, surplusProgress, GOAL_TYPES,
     // Outils partagés avec la gestion du projet de vie (`life.mjs`) et la clôture : même contexte, mêmes états, mêmes lignes.
-    base, contextOf, decorate, decorateProjectLine, validatedProjectLines, patrimoineProjectLines, capsRead, capTotals, recurringAverages,
+    base, contextOf, registerOf, decorate, decorateProjectLine, validatedProjectLines, patrimoineProjectLines, capsRead, capTotals, recurringAverages,
   };
 }

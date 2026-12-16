@@ -60,17 +60,17 @@ export function completionPercent(statuses) {
 const toCents = (h) => Math.round(h * 100);
 const fromCents = (c) => c / 100;
 
-export function timeAggregates(tasks) {
-  let plannedCents = 0;
-  let estimated = 0;
-  for (const t of tasks) {
+export function timeAggregates(tasks, totals) {
+  let plannedCents = totals?.plannedHundredths ?? 0;
+  let estimated = totals?.estimatedTaskCount ?? 0;
+  if (!totals) for (const t of tasks) {
     if (t.plannedHours !== null && t.plannedHours !== undefined) {
       plannedCents += toCents(t.plannedHours);
       estimated += 1;
     }
   }
   const spentCents = agregat('projets.heuresPassees', tasks);
-  const total = tasks.length;
+  const total = totals?.taskCount ?? tasks.length;
   return {
     taskCount: total,
     estimatedTaskCount: estimated,
@@ -100,7 +100,7 @@ export function explainProjectStatus(statuses, status) {
 }
 
 /** Projection complète d'un projet depuis ses tâches réelles. */
-export function projectView(project, tasks) {
+export function projectView(project, tasks, totals) {
   const statuses = tasks.map((t) => t.status);
   const status = deriveProjectStatus(statuses);
   const countsByStatus = Object.fromEntries(TASK_STATUSES.map((s) => [s, statuses.filter((x) => x === s).length]));
@@ -115,6 +115,6 @@ export function projectView(project, tasks) {
     countsByStatus,
     doneCount: countsByStatus.done,
     completionPercent: completionPercent(statuses),
-    time: timeAggregates(tasks),
+    time: timeAggregates(tasks, totals),
   };
 }

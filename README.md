@@ -1,31 +1,30 @@
-# RJS Forecast — socle et application Budget/Patrimoine
+# RJS Forecast — socle et applications multi-interfaces
 
-Socle à trois niveaux (noyau, middlewares, application) plus des modules transverses, exposé par une API
-Node sans dépendance et un site Angular. Le contrat détaillé entre modules est dans
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) ; ce fichier en donne la vue d'ensemble et le mode d'emploi.
-Les données sont **partitionnées par utilisateur** : une requête ne charge que les données de son utilisateur, et
-les écritures de deux utilisateurs se font en parallèle (`docs/ARCHITECTURE.md`, §16).
+Plateforme à trois niveaux (**N0 socle transverse**, **N1 noyau**, **N2 middlewares**, **N3 applications**) exposée par une API Node 22 (unique dépendance runtime : `pg`), un noyau partagé (`shared/`), et un site Angular 22 zoneless multi-interfaces (**BPM-Astra**, **Mon projet de vie**, **Réglages**, **Calendrier**, **Applications autonomes**). Le contrat détaillé est dans [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) et le guide d'exploitation dans [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md).
 
-## Lancer
+Les données sont **partitionnées par utilisateur** : en local sur **SQLite** (`SOCLE_DATA_ENGINE=sqlite`), en production multi-instances sur **PostgreSQL 16** (`SOCLE_DATA_ENGINE=sgbd`) avec colonnes métier déclaratives (`pg-schema.mjs`), diffusion temps réel SSE + `LISTEN`/`NOTIFY`, et proxy multi-upstreams (`scripts/site-server.mjs`).
+
+## Lancer & vérifier
 
 ```bash
-npm install --prefix web
-npm start          # API (http://localhost:3410) et site (http://localhost:4300) ensemble ; Ctrl+C arrête les deux
-npm run api        # API locale http://localhost:3410
-npm run api:recette # la même, avec la réinitialisation de recette (jeux d’essai)
-npm run seed       # jeux d'essai via les contrats HTTP réels (API lancée, voir plus bas)
-npm run seed:projets   # foyer d'essai : 10 projets de la vie sur 6 mois clos et le mois en cours (API arrêtée)
-npm run e2e:projets    # bout en bout dans un navigateur (après npm run build ; API et ports temporaires)
-npm run e2e:bpm        # parcours BPM dans Astra : anciennes adresses, brouillons dans l'historique (site lancé)
-npm run e2e:navigation # réglages de la navigation, réglages d'origine rétablis à la fin (site lancé)
-npm run e2e:ci         # tous les e2e sur une base temporaire, comme en CI (après npm run build)
-npm run import:rjs-forecast -- --remplacer   # données du site de référence voisin, ../RJS_Forecast (API arrêtée, voir plus bas)
-npm run web        # site Angular http://localhost:4300 (proxy /api → 3410)
-npm test           # tests node:test (api/test/*.test.mjs) sur persistance réelle
-npm --prefix web test -- --watch=false   # tests unitaires du site (Vitest)
-npm --prefix web run lint   # lint du site : TypeScript et gabarits Angular (en CI ; typage strict imposé au build)
-npm run build      # build de production du site
+npm install && npm install --prefix web
+npm start                   # API (http://localhost:3410) et site (http://localhost:4300) ; Ctrl+C arrête les deux
+npm run api                 # API locale http://localhost:3410
+npm run api:recette         # API avec réinitialisation de recette (jeux d'essai)
+npm run build               # build de production Angular + manifeste autonome (api/generated/socle-manifest.json)
+npm test                    # tests API (node:test, 516+ SQLite + 15 PG si SOCLE_PG_URL définie)
+npm run test:api:coverage   # tests API avec mesure de couverture intégrée Node
+npm run test:web            # tests unitaires Angular (Vitest) + planchers de couverture v8
+npm run lint                # lint TypeScript et gabarits Angular
+npm run check               # chaîne locale complète (api:check, contrat, cliquets CI, styles, tests API)
+npm run e2e:ci              # suite E2E Chromium complète sur base temporaire (après npm run build)
+npm run deploy:check        # contrôle pré-déploiement (variables, TLS PG, manifeste, en-têtes live)
 ```
+
+### Déploiement production & PostgreSQL local
+
+- **PostgreSQL de test local** : `docker compose -f docker-compose.test.yml up -d --wait` puis `SOCLE_PG_URL=postgres://rjs:rjs@localhost:5544/socle_test node --test api/test/sgbd.test.mjs api/test/multi-instance.test.mjs`.
+- **Conteneur & exploitation** : [`Dockerfile`](Dockerfile) multi-étapes (non-root), modèles [`deploy/site.env.example`](deploy/site.env.example), unités systemd [`deploy/rjs-forecast-api@.service`](deploy/rjs-forecast-api@.service) & [`deploy/rjs-forecast-site.service`](deploy/rjs-forecast-site.service), proxys [`deploy/Caddyfile`](deploy/Caddyfile) & [`deploy/nginx.conf`](deploy/nginx.conf), scripts [`deploy/backup-pg.sh`](deploy/backup-pg.sh) & [`deploy/restore-pg.sh`](deploy/restore-pg.sh), métriques Prometheus `GET /metrics` et propagation W3C `traceparent`.
 
 Variables d'environnement de l'API :
 
@@ -417,5 +416,4 @@ mensuelle et annuelle partagent un cadre carré ; le panneau d’événements pr
 défile indépendamment. Les commandes principales sont regroupées à droite avec des boutons de 48 px.
 Sur petit écran, le panneau passe sous le calendrier et la grille peut défiler horizontalement.
 
-Les fichiers JSON de `api/data/` et les sources JSON importées sont versionnés avec le site.
-Les verrous temporaires, les dépendances, les fichiers de compilation et `.DS_Store` restent exclus.
+Seuls les jeux de référence explicitement autorisés (`api/data/imports/`, `api/data/recettes/*.json`) sont versionnés ; les bases locales (`*.sqlite`), sauvegardes (`store.before-*.json`), configurations (`site.env`), verrous, dépendances et fichiers de compilation restent exclus.

@@ -1,7 +1,7 @@
 import { BpmDrafts, DraftHandle } from '../ui/drafts';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { BpmFormActions } from '../ui/form-actions';
-import { Component, DestroyRef, inject, input, OnInit, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 import { Api, newRequestKey, toApiError } from '../../../core/api.service';
@@ -13,6 +13,7 @@ import { BpmModal } from '../ui/modal';
 import { TextePipe } from '../../../core/textes';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-project-editor',
   imports: [TextePipe, BpmFormActions, FormsModule, BpmModal, NgTemplateOutlet],
   template: `
@@ -231,6 +232,7 @@ export interface TaskProjectOption {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-task-editor',
   imports: [TextePipe, BpmFormActions, FormsModule, BpmModal, NgTemplateOutlet],
   template: `

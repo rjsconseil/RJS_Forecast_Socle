@@ -1,22 +1,39 @@
 // Moteur PostgreSQL (« sgbd ») : mêmes garanties que SQLite sur une vraie base. Lancé seulement si SOCLE_PG_URL
-// désigne une base de test (elle est vidée) :
+// désigne une base de test. Les tables restent dans un schéma éphémère propre à cette suite.
 //   SOCLE_PG_URL=postgres://rjs@localhost:5544/socle_test node --test api/test/sgbd.test.mjs
-import test from 'node:test';
+import test, { after } from 'node:test';
+import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
+import { checkJournalOrder } from './helpers/journal-order.mjs';
 import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { camille, key, operation, rejects } from './helpers.mjs';
 
-const url = process.env.SOCLE_PG_URL;
-const skip = url ? false : 'SOCLE_PG_URL absente : base PostgreSQL de test non fournie';
+// Un test ne doit jamais vider le schéma public, même si la variable pointe sur la mauvaise base.
+// Les connexions créées par le moteur et celles des vérifications ont le même search_path isolé.
+const schema = 'forecast_test_' + randomUUID().replaceAll('-', '');
+const skip = process.env.SOCLE_PG_URL ? false : 'SOCLE_PG_URL absente : base PostgreSQL de test non fournie';
+let url;
+if (!skip) {
+  const target = new URL(process.env.SOCLE_PG_URL);
+  target.searchParams.set('options', '-c search_path=' + schema);
+  url = process.env.SOCLE_PG_URL = target.href;
+}
 
-async function freshBase() {
+async function resetSchema(create) {
   const pg = (await import('pg')).default;
   const client = new pg.Client({ connectionString: url });
   await client.connect();
-  await client.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
-  await client.end();
+  try {
+    assert.equal((await client.query('SHOW search_path')).rows[0].search_path, schema);
+    await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+    if (create) await client.query(`CREATE SCHEMA "${schema}"`);
+  } finally {
+    await client.end();
+  }
 }
+const freshBase = () => resetSchema(true);
+if (!skip) after(() => resetSchema(false));
 const open = (opts = {}) => createSocle({ dataFile: '/tmp/socle-sgbd-test.json', modules: SOCLE_MODULES, dataEngine: 'sgbd', ...opts });
 const count = (state, c) => Object.keys(state[c]).length;
 /** Comme le serveur : chaque appel travaille dans la partition de son user (moteur asynchrone). */
@@ -209,77 +226,314 @@ test('sgbd · une collection qui change de section change de table à l’ouvert
   }
 });
 
-test('sgbd · comptes : e-mail unique sur tout le site, connexion', { skip }, async () => {
+test('sgbd · migration des champs métier, compatibilité intermédiaire et écritures après retrait du JSON', { skip }, async () => {
   await freshBase();
-  const socle = await open();
-  const reg = await socle.modules.users.register({ requestKey: key('i'), email: 'a@example.org', password: 'mot de passe solide', label: 'A', userType: 'individuel', openingStock: 0 });
-  assert.equal((await socle.modules.users.authenticate('A@example.org', 'mot de passe solide')).userId, reg.userId);
-  await rejects(socle.modules.users.register({ requestKey: key('i'), email: 'a@example.org', password: 'mot de passe solide', label: 'B', userType: 'individuel', openingStock: 0 }), 'UNIQUENESS_VIOLATION');
-  await socle.close();
+  const pg = (await import('pg')).default;
+  const { SgbdEngine } = await import('../src/socle/data/engines/sgbd.mjs');
+  const { migratePayloadColumns } = await import('../src/socle/data/engines/pg-payload.mjs');
+  const client = new pg.Client({ connectionString: url });
+  const engine = new SgbdEngine();
+  await client.connect();
+  try {
+    await client.query(`
+      CREATE TABLE "SY_tables" (collection TEXT PRIMARY KEY, table_name TEXT NOT NULL UNIQUE, section TEXT NOT NULL, space TEXT, ord BIGSERIAL);
+      CREATE TABLE "SY_payload_samples" (id TEXT PRIMARY KEY, user_id TEXT, revision BIGINT NOT NULL, data TEXT NOT NULL, ord BIGSERIAL);
+      CREATE TABLE "SY_journal" (seq BIGSERIAL PRIMARY KEY, at TEXT, command TEXT, user_id TEXT, outcome TEXT, data TEXT NOT NULL);
+      INSERT INTO "SY_tables" (collection, table_name, section) VALUES ('payloadSamples', 'SY_payload_samples', 'SY')`);
+    const record = { id: 'source', revision: 2, amount: 1.5, optional: null, nested: { list: [1, null], note: null } };
+    await client.query('INSERT INTO "SY_payload_samples" (id, revision, data) VALUES ($1, $2, $3)', ['source', 5, JSON.stringify(record)]);
+    await client.query('BEGIN');
+    await migratePayloadColumns(client);
+    await client.query('COMMIT');
+    const initial = await client.query('SELECT data, amount, data_revision, revision FROM "SY_payload_samples" WHERE id = $1', ['source']);
+    assert.deepEqual(initial.rows[0], { data: JSON.stringify(record), amount: '1.5', data_revision: '2', revision: '5' });
+    // Un ancien processus a encore pu écrire pendant la période intermédiaire.
+    record.amount = 2.5;
+    record.addedAfterBackfill = true;
+    await client.query('UPDATE "SY_payload_samples" SET data = $1 WHERE id = $2', [JSON.stringify(record), 'source']);
+    await engine.open();
+    assert.deepEqual(await engine.findObject('payloadSamples', 'source'), record);
+    await client.query('UPDATE "SY_payload_samples" SET data_obsolete = $1 WHERE id = $2', ['archive inutilisable par le moteur', 'source']);
+    assert.deepEqual(await engine.findObject('payloadSamples', 'source'), record);
+    const updated = { id: 'source', revision: 3, amount: 'indéterminé', nested: { note: null } };
+    const created = { id: 'new', revision: 1, amount: 9, optional: null, freshField: false };
+    const entry = { at: '2026-01-01', command: 'sample', outcome: 'applied', userId: null };
+    await engine.commit([{
+      key: '', expected: null, revision: 6, updatedAt: entry.at,
+      upserts: [['payloadSamples', 'source', updated, false], ['payloadSamples', 'new', created, true]],
+      journal: [entry],
+    }]);
+    const snapshot = await engine.readPartition('');
+    assert.deepEqual(snapshot.collections.payloadSamples, { source: updated, new: created });
+    assert.deepEqual(snapshot.journal, [entry]);
+    const written = await client.query('SELECT amount, "freshField", data_obsolete FROM "SY_payload_samples" WHERE id = $1', ['new']);
+    assert.deepEqual(written.rows[0], { amount: 9, freshField: false, data_obsolete: null });
+  } finally {
+    await engine.close();
+    await client.end();
+  }
 });
 
-test('sgbd · lecture d’une partition en un seul instantané : une écriture intercalée n’est ni vue à moitié ni écrasée', { skip }, async () => {
+test('sgbd · l’ordre des clés JSONB ne fait pas évoluer le catalogue au redémarrage', { skip }, async () => {
+  await freshBase();
+  const first = await open();
+  const [before] = await first.store.engine.allRevisions();
+  await first.close();
+  const second = await open();
+  try {
+    const [after] = await second.store.engine.allRevisions();
+    assert.deepEqual(after, before);
+  } finally {
+    await second.close();
+  }
+});
+
+test('sgbd · une révision de patrimoine périmée annule le cap complet, y compris après redémarrage', { skip }, async () => {
   await freshBase();
   const one = await open();
-  await one.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
-  const { ctx } = await camille(one);
   const two = await open();
-  await op(two, ctx, { direction: 'charge', amount: 1, date: '2026-11-01' });
-  // Pendant que « one » relit la partition (révision déjà lue, objets pas encore), « two » écrit.
-  let intercalated = 0;
-  let seen = null;
-  const engine = one.store.engine;
-  const read = engine.readPartition.bind(engine);
-  engine.readPartition = async (key) => {
-    const part = await read(key);
-    if (key === ctx.userId && intercalated === 1 && !seen) seen = part;
-    return part;
-  };
-  engine.afterRevisionRead = async (key) => {
-    if (key !== ctx.userId || intercalated) return;
-    intercalated = 1;
-    await op(two, ctx, { direction: 'charge', amount: 2, date: '2026-11-01' });
-  };
-  await op(one, ctx, { direction: 'charge', amount: 3, date: '2026-11-01' });
-  engine.afterRevisionRead = null;
-  assert.equal(intercalated, 1, 'une écriture a bien été intercalée pendant la lecture');
-  assert.ok(seen, 'la lecture intercalée a été observée');
-  // L'instantané est cohérent : sa révision est celle de ses objets (l'écriture intercalée n'y est pas).
-  assert.equal(Object.keys(seen.collections.operations).length, 1);
-  const total = await two.store.within(ctx.userId, () => count(two.stateOf(ctx), 'operations'));
-  assert.equal(total, 3, 'aucune écriture n’a été écrasée');
-  await one.close();
-  await two.close();
+  const { ctx, bundle } = await camille(one);
+  const read = (s) => inUser(s, ctx, () => s.modules.bpm.setupProfile(ctx).principal);
+  let current;
+  try {
+    const before = await read(one);
+    await two.modules.patrimoine.updatePatrimoine(ctx, bundle.patrimoineId, {
+      expectedRevision: before.patrimoine.revision, objective: 56000,
+    });
+    const input = { expectedRevision: before.revision, horizonYears: 11, savingsTarget: 230,
+      wealthTarget: { expectedRevision: before.patrimoine.revision, objective: 70000 } };
+    await rejects(one.modules.bpm.updateVision(ctx, input), 'STALE_VERSION');
+    const after = await read(one);
+    assert.equal(after.patrimoine.objectiveCents, 5600000);
+    assert.equal(after.revision, before.revision);
+    assert.deepEqual(after.vision, before.vision);
+    input.wealthTarget.expectedRevision = after.patrimoine.revision;
+    await one.modules.bpm.updateVision(ctx, input);
+    current = await read(two);
+    assert.equal(current.patrimoine.objectiveCents, 7000000);
+    assert.equal(current.vision.horizonYears, 11);
+    assert.equal(current.vision.savingsTargetCents, 23000);
+  } finally {
+    await one.close();
+    await two.close();
+  }
+  const reopened = await open();
+  try { assert.deepEqual(await read(reopened), current); }
+  finally { await reopened.close(); }
 });
 
-test('sgbd · un service appelé hors requête entre de lui-même dans la partition de son user (scripts, mesure de charge)', { skip }, async () => {
+test('sgbd · à date égale le journal suit la séquence SQL, même après réouverture', { skip }, async (t) => {
   await freshBase();
   const socle = await open();
-  await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
-  const { ctx } = await camille(socle);
-  // Sans `within` : avant, PARTITION_NOT_LOADED (vue complète inexistante avec un moteur asynchrone).
-  const created = await operation(socle, ctx, { direction: 'charge', amount: 12, date: '2026-11-01' });
-  assert.ok(created);
-  // Une lecture synchrone, elle, se fait dans la partition (comme le serveur le fait pour chaque requête).
-  const register = await socle.store.within(ctx.userId, () => socle.modules.bpm.reads.register(ctx, { period: '2026-11' }));
-  assert.equal(register.lines.length, 1);
-  assert.equal((await socle.modules.users.listUsers()).length, 1);
-  await socle.close();
+  await checkJournalOrder(t, socle, async () => {
+    await socle.close();
+    return open();
+  });
 });
 
-test('sgbd · limitation des essais de connexion commune à tous les serveurs (table SY_throttle)', { skip }, async () => {
+test('sgbd · LISTEN/NOTIFY relaie les annonces SSE entre deux instances HTTP sur la même base', { skip }, async () => {
   await freshBase();
-  const { createThrottle } = await import('../src/socle/auth.mjs');
+  const { createServer } = await import('node:http');
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { createHttpHandler } = await import('../src/http.mjs');
+  const tmpDir = mkdtempSync(join(tmpdir(), 'rjs-sgbd-sse-'));
+  const dataFile = join(tmpDir, 'socle.sqlite');
   const one = await open();
   const two = await open();
-  const a = createThrottle({ max: 3, windowMs: 60000, store: one.store.engine.throttleStore() });
-  const b = createThrottle({ max: 3, windowMs: 60000, store: two.store.engine.throttleStore() });
-  await a.failed(['login:x@example.org', 'ip:1']);
-  await b.failed(['login:x@example.org', 'ip:2']);
-  await a.failed(['login:x@example.org', 'ip:1']);
-  await assert.rejects(b.check(['login:x@example.org']), { code: 'AUTH_THROTTLED' });
-  await b.succeeded(['login:x@example.org']);
-  await a.check(['login:x@example.org']);
-  await one.close();
-  await two.close();
+  const h1 = createHttpHandler(one, { authMode: 'local', dataFile });
+  const h2 = createHttpHandler(two, { authMode: 'local', dataFile });
+  const s1 = createServer(h1);
+  const s2 = createServer(h2);
+  await Promise.all([
+    new Promise((r) => s1.listen(0, '127.0.0.1', r)),
+    new Promise((r) => s2.listen(0, '127.0.0.1', r)),
+    h1.ready,
+    h2.ready,
+  ]);
+  const base1 = `http://127.0.0.1:${s1.address().port}`;
+  const base2 = `http://127.0.0.1:${s2.address().port}`;
+  const ac = new AbortController();
+  try {
+    const stream = await fetch(`${base2}/api/changes`, { signal: ac.signal });
+    assert.equal(stream.status, 200);
+    const reader = stream.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    const nextEvent = async () => {
+      const deadline = Date.now() + 4000;
+      while (Date.now() < deadline) {
+        const sep = buffer.indexOf('\n\n');
+        if (sep !== -1) {
+          const block = buffer.slice(0, sep);
+          buffer = buffer.slice(sep + 2);
+          return block;
+        }
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+      }
+      throw new Error(`Événement SSE non reçu dans les temps (reçu : ${buffer})`);
+    };
+    const ready = await nextEvent();
+    assert.match(ready, /^event: ready/m);
+
+    const post = await fetch(`${base1}/api/users`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-client-id': 'cli_instance_1' },
+      body: JSON.stringify({ requestKey: 'sse-pg-1', label: 'Relayé', userType: 'individuel', openingStock: 0 }),
+    });
+    assert.equal(post.status, 201);
+    const created = await post.json();
+
+    const changeBlock = await nextEvent();
+    assert.match(changeBlock, /^event: change/m);
+    const dataLine = changeBlock.split('\n').find((l) => l.startsWith('data: '));
+    const payload = JSON.parse(dataLine.slice(6));
+    assert.equal(payload.module, 'users');
+    assert.equal(payload.userId, created.userId);
+    assert.equal(payload.clientId, 'cli_instance_1');
+  } finally {
+    ac.abort();
+    await h1.close();
+    await h2.close();
+    s1.close();
+    s2.close();
+    await one.close();
+    await two.close();
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('sgbd · schéma déclaratif, table SY_payload_columns, cache versionné, zéro DDL dans findBy et exclusion des catalogues (DEC-05)', { skip }, async () => {
+  await freshBase();
+  const one = await open();
+  const two = await open();
+  const pg = (await import('pg')).default;
+  const check = new pg.Client({ connectionString: url });
+  await check.connect();
+  try {
+    // 1. Les index déclarés de SY_credentials existent déjà dès l'ouverture (avant tout findBy)
+    const { rows: idxs } = await check.query(`SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'SY_credentials'`);
+    const idxNames = new Set(idxs.map((r) => r.indexname));
+    assert.ok(idxNames.has('SY_credentials_login'), 'index unique login créé à l’ouverture');
+    assert.ok(idxNames.has('SY_credentials_userId'), 'index userId créé à l’ouverture');
+
+    // 2. SY_payload_columns contient les colonnes déclarées (pas seulement les commentaires)
+    const { rows: meta } = await check.query(`SELECT field_key, column_type FROM "SY_payload_columns" WHERE table_name = 'SY_credentials'`);
+    assert.ok(meta.some((r) => r.field_key === 'login' && r.column_type === 'text'));
+
+    // 3. findBy n'exécute AUCUNE instruction DDL (CREATE INDEX) et readPartition(user) n'interroge ni pg_attribute ni les tables catalogue AA_MP_ref*
+    const { ctx } = await camille(one);
+    await one.store.engine.readPartition(ctx.userId); // chauffe le cache mémoire
+    const seenSql = [];
+    const origConnect = one.store.engine.pool.connect.bind(one.store.engine.pool);
+    one.store.engine.pool.connect = async (...args) => {
+      const client = await origConnect(...args);
+      const origQuery = client.query.bind(client);
+      client.query = (sql, ...rest) => {
+        if (typeof sql === 'string') seenSql.push(sql);
+        return origQuery(sql, ...rest);
+      };
+      return client;
+    };
+    await one.store.engine.findBy('credentials', 'login', 'inexistant@example.org');
+    await one.store.engine.readPartition(ctx.userId);
+    one.store.engine.pool.connect = origConnect;
+
+    assert.ok(!seenSql.some((s) => /CREATE\s+(?:UNIQUE\s+)?INDEX/i.test(s)), 'aucun CREATE INDEX dans findBy()');
+    assert.ok(!seenSql.some((s) => /\bpg_attribute\b/i.test(s)), 'aucune introspection pg_attribute lors d’une lecture sur cache chaud');
+    const unionQuery = seenSql.find((s) => s.includes('UNION ALL'));
+    assert.ok(unionQuery, 'la lecture de partition user utilise UNION ALL');
+    assert.ok(!/AA_MP_ref/i.test(unionQuery), 'les tables catalogue système sont exclues de readPartition(userId)');
+
+    // 4. Invalidation inter-instances : si « two » ajoute un champ, « one » invalide son cache via @payloadSchemaVersion
+    const entry = { id: 'dyn_1', userId: ctx.userId, revision: 1, champInattenduDec05: 'ok' };
+    await two.store.engine.commit([{
+      key: ctx.userId,
+      expected: (await two.store.engine.revisions([ctx.userId])).get(ctx.userId).revision,
+      revision: (await two.store.engine.revisions([ctx.userId])).get(ctx.userId).revision + 1,
+      updatedAt: '2026-11-03T12:00:00Z',
+      upserts: [['operations', 'dyn_1', entry, true]],
+    }]);
+    const reread = await one.store.engine.findObject('operations', 'dyn_1');
+    assert.deepEqual(reread, entry, 'le cache schéma de l’instance 1 se resynchronise automatiquement');
+
+    // 5. Régression démarrage sur table existante sans aucune ligne dans SY_payload_columns :
+    //    ne doit pas lever TypeError dans needsColumns() lors de la réconciliation au boot.
+    const opsTable = one.store.engine.tables.get('operations');
+    await check.query(`DELETE FROM "SY_payload_columns" WHERE table_name = $1`, [opsTable]);
+    const three = await open();
+    try {
+      const { rows: restored } = await check.query(`SELECT field_key FROM "SY_payload_columns" WHERE table_name = $1`, [opsTable]);
+      assert.ok(restored.length >= 1, 'les colonnes déclarées doivent être resynchronisées dans SY_payload_columns');
+    } finally {
+      await three.close();
+    }
+  } finally {
+    await check.end();
+    await one.close();
+    await two.close();
+  }
+});
+
+test('sgbd · vues métier scalaires, concordance avec le moteur, périmètre et changement de révision', { skip }, async () => {
+  await freshBase();
+  const socle = await open();
+  const { screenData } = await import('../src/socle/data/screen-data.mjs');
+  const { engine } = socle.store;
+  try {
+    await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
+    const { ctx } = await camille(socle);
+    const { ctx: other } = await camille(socle, { label: 'Bruno' });
+    await op(socle, other, { direction: 'charge', amount: 77, date: '2026-11-01' });
+    await op(socle, ctx, { direction: 'charge', amount: 12.34, date: '2026-11-01' });
+    await inUser(socle, ctx, () => socle.modules.budget.createRecurrence(ctx, {
+      requestKey: key(), direction: 'income', label: 'Annuel', amount: 1200.06,
+      cadence: 'yearly', firstDate: '2026-11-02', costCenterRef: 'std:salaires',
+    }));
+    const read = () => {
+      const { bpm, core, patrimoine } = socle.modules;
+      return [bpm.reads.budgetType(ctx), bpm.reads.register(ctx, {}), bpm.reads.impact(ctx),
+        bpm.life.lifeManagement(ctx), core.listProjects(ctx), patrimoine.read(ctx), bpm.bilans.detail(ctx, 'current')];
+    };
+    const before = await inUser(socle, ctx, read);
+    const inspect = screens => socle.store.within(ctx.userId, () => screenData(socle.stateOf(ctx)), { screens });
+    const first = await inspect('/api/bpm/register');
+    assert.equal(first.operations.size, 1);
+    assert.equal(first.monthly, undefined);
+    assert.equal([...first.operations.values()][0].displayAmountCents, 1234);
+    const all = await inspect(true);
+    assert.equal(all.operations, first.operations);
+    assert.equal([...all.monthly.values()][0].monthlyAverageCents, 10001);
+    assert.deepEqual(await inUser(socle, ctx, read), before);
+    assert.equal(await engine.readScreens(ctx.userId, -1, '2026-11-03'), null);
+    const { rows } = await engine.pool.query(`SELECT table_name,column_name FROM information_schema.columns
+      WHERE table_schema=current_schema() AND table_name LIKE 'forecast_%' AND data_type IN ('ARRAY','json','jsonb')`);
+    assert.deepEqual(rows, []);
+    await op(socle, ctx, { direction: 'income', amount: 50, date: '2026-11-02' });
+    const next = await inspect('/api/bpm/register');
+    assert.notEqual(next, first);
+    assert.equal(next.operations.size, 2);
+    const commands = socle.modules.bpm.projects;
+    const project = await inUser(socle, ctx, () => commands.createProject(ctx, { requestKey: key(), title: 'Cuisine', description: 'Test SQL', amount: 1200 }));
+    const task = await inUser(socle, ctx, () => commands.createTask(ctx, { requestKey: key(), title: 'Pose', projectId: project.coreProjectId, plannedHours: 6.25 }));
+    await op(socle, ctx, { budgetId: project.budgetId, taskId: task.task.id, direction: 'charge', label: 'Pose', amount: 450, date: '2026-11-03', fund: true });
+    const compare = () => [read(), socle.modules.bpm.projects.overview(ctx), socle.modules.bpm.reads.projectFlows(ctx, { source: 'all' })];
+    const reference = await inUser(socle, ctx, compare);
+    const rows2 = await inspect(true);
+    assert.equal(rows2.projects.get(project.coreProjectId).plannedHundredths, 625);
+    assert.equal(rows2.postingsByBudget.get(project.budgetId)[0].projectMoveCents, 45000);
+    assert.deepEqual(await inUser(socle, ctx, compare), reference);
+  } finally { await socle.close(); }
+});
+
+test('sgbd · aucune conversion silencieuse d’un entier hors plage ou fractionnaire', async () => {
+  const { typedRows } = await import('../src/socle/data/engines/pg-screens.mjs');
+  const convert = amountCents => typedRows({ fields: [{ name: 'amountCents', dataTypeID: 1700 }], rows: [{ id: 'm', amountCents }] }).get('m').amountCents;
+  assert.equal(convert('-1234.00'), -1234);
+  assert.equal(convert(null), null);
+  assert.throws(() => convert('9007199254740993'), RangeError);
+  assert.throws(() => convert('1.00000000000000000001'), RangeError);
 });

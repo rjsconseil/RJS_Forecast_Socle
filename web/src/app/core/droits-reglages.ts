@@ -83,5 +83,5 @@ export const pageDeReglagesVisible: CanActivateFn = async (route: ActivatedRoute
   const slug = route.data['reglage'] as PageReglagesSlug;
   if (service.niveau(slug) !== 'aucun') return true;
   const premiere = service.pagesVisibles()[0];
-  return router.createUrlTree([premiere ? reglagesUrl(premiere.slug) : '/bpm-astra']);
+  return router.createUrlTree([premiere ? reglagesUrl(premiere.slug) : '/modules']);
 };

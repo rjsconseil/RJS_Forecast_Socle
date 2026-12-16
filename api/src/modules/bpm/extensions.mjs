@@ -5,6 +5,7 @@ import { ensureCyclePeriods } from './cycle-ids.mjs';
 import { cycleFields, assertOpenDates } from '../budget/api.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { money } from '../../socle/validation.mjs';
+import { CALENDAR_BUDGET_PATRIMOINE } from './calendar-default.mjs';
 import { calendarSources } from './calendar-sources.mjs';
 import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
 import { projectExtensions } from './projects.mjs';
@@ -14,7 +15,15 @@ import { preparationOf, metricContext, nextCycleLock, lockRefusal } from './cycl
 
 export const bpmExtensions = {
     metricContext,
-    // Calendrier : règlements, tâches des projets et rendez-vous de décision, fournis comme natures lisibles.
+    /** Plafond initial des charges récurrentes, sur le total des entrées affiché par le budget récurrent. */
+    recurringIncomeCents(state, budget, socle) {
+      const ctx = metricContext(state, budget.userId, socle);
+      if (ctx.budgetId !== budget.id) return null;
+      const { value } = socle.metrics.evaluate(ctx, 'bpm.entreesType');
+      return value == null ? null : Math.round(value * 100);
+    },
+    // Calendrier : configuration livrée + règlements, tâches des projets et rendez-vous de décision (sens unique P1).
+    calendarDefaults: () => ({ budgetPatrimoine: { ordre: 20, configuration: CALENDAR_BUDGET_PATRIMOINE } }),
     calendarSources,
     // Projets de la vie : période du cycle fournie au financement du middleware Budget.
     ...projectExtensions,
@@ -62,7 +71,21 @@ export const bpmExtensions = {
     operationGuard(state, { userId, budgetId, dates, independentIncome, opens = [], carried = false }, socle) {
       const comp = compositionOf(state, userId);
       const cycle = comp ? cycleOf(state, comp.id) : null;
-      assertOpenDates({ budget: state.budgets[budgetId], principalBudgetId: comp?.budgetId, closures: closuresOf(state, cycle?.id), dates, independentIncome });
+      const budget = state.budgets[budgetId];
+      const principalBudgetId = comp?.budgetId;
+      const funded = budget?.parentBudgetId === principalBudgetId
+        && Number.isInteger(budget.allocationCents)
+        && typeof budget.allocationDate === 'string';
+      const linkedIncome = Boolean(independentIncome && budget?.parentBudgetId === principalBudgetId);
+      const guarded = Boolean(principalBudgetId && (principalBudgetId === budget?.id || funded || linkedIncome));
+      if (guarded) {
+        assertOpenDates({
+          closures: closuresOf(state, cycle?.id),
+          dates,
+          sinceDate: funded && !linkedIncome ? budget.allocationDate : null,
+          subjectLabel: principalBudgetId === budget.id ? 'opération refusée' : `mouvement du projet « ${budget.name} » refusé`,
+        });
+      }
       const lock = nextCycleLock(state, socle, userId, budgetId);
       const locked = lock && dates.find((d) => d >= lock.from);
       if (locked && !carried) lockRefusal(lock, locked);

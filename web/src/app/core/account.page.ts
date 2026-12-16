@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { RecetteContext } from './api.service';
@@ -13,6 +13,7 @@ import { TextePipe } from './textes';
  * passe actuel est demandé) ou on se déconnecte partout.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'rjs-account-page',
   imports: [TextePipe, FormsModule, PreferencesDuProfil],
   template: `

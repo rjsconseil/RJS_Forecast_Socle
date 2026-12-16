@@ -28,6 +28,7 @@ export const NATURES = {
   inconnue: 'Source introuvable',
 };
 
+/** @param {string} nom @param {keyof typeof NATURES | null} [nature] */
 const n = (nom, nature = null) => ({ nom, nature });
 
 /** Le nom de chaque champ affiché ; la nature n'est déclarée que pour une valeur saisie, figée à la clôture ou choisie par l'écran. */
@@ -240,7 +241,7 @@ export function valeurJusquALaVirgule(texte) {
 export function definitionsDe(champs, dirs, ext) {
   const wanted = new Set(champs);
   const out = new Map(champs.map((c) => [c, []]));
-  const files = dirs.flatMap(walk).filter((f) => f.endsWith(ext) && !f.endsWith('.spec.ts') && !f.endsWith('champs.mjs') && !f.endsWith('controle-ecrans.mjs'));
+  const files = dirs.filter((d) => fs.existsSync(d)).flatMap(walk).filter((f) => f.endsWith(ext) && !f.endsWith('.spec.ts') && !f.endsWith('champs.mjs') && !f.endsWith('controle-ecrans.mjs'));
   const re = /(?:^|[\s{,(])([A-Za-z_$][\w$]*)\s*(?::(?!:)|=(?![=>]))\s*/g;
   for (const file of files) {
     const lines = fs.readFileSync(file, 'utf8').split('\n');

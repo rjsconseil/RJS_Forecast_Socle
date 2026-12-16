@@ -24,3 +24,27 @@ export function champsRetires(avant, maintenant) {
   const apres = cheminsDesChamps(maintenant);
   return [...cheminsDesChamps(avant)].filter((p) => !apres.has(p)).sort();
 }
+
+/**
+ * Contrôle additif des contrats d'écriture (POST/PUT) : repère tout champ retiré dans les corps acceptés
+ * (`requestFields`) ou dans les réponses renvoyées (`responseFields`) par rapport à la photo figée.
+ */
+export function contratsEcritureRetires(avant, maintenant) {
+  const retires = [];
+  for (const [route, specAvant] of Object.entries(avant ?? {})) {
+    const specApres = maintenant?.[route];
+    if (!specApres) {
+      retires.push(`${route} (route retirée)`);
+      continue;
+    }
+    const reqApres = new Set(specApres.requestFields ?? []);
+    for (const f of specAvant.requestFields ?? []) {
+      if (!reqApres.has(f)) retires.push(`${route} [request] : ${f}`);
+    }
+    const resApres = new Set(specApres.responseFields ?? []);
+    for (const f of specAvant.responseFields ?? []) {
+      if (!resApres.has(f)) retires.push(`${route} [response] : ${f}`);
+    }
+  }
+  return retires.sort();
+}

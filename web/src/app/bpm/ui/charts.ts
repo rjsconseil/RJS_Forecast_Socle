@@ -1,6 +1,6 @@
 import { amountSemantics, BpmAmount, BpmAmountFlow } from './amount';
 import { texteDuSite } from '../../core/rjsf-texte/textes';
-import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { cents, eurosAbreges, formatNumber, percentText, signedCents } from '../../core/format';
 import { listeDuSite } from '../../core/listes';
 import { TextePipe } from '../../core/textes';
@@ -53,6 +53,7 @@ function niceTicks(min: number, max: number, count = 4) {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-series-chart',
   imports: [TextePipe, BpmAmount],
   template: `
@@ -304,6 +305,7 @@ export interface ShareItem {
  * représente une valeur négative ou inconnue ; une base nulle ne produit aucune part.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-share-chart',
   imports: [TextePipe, BpmAmount],
   template: `
@@ -429,6 +431,7 @@ export interface CapRow {
 
 /** Plafonds et marges : payé, restant prévu, plafond facultatif et dépassement par centre. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-cap-chart',
   imports: [TextePipe, BpmAmount],
   template: `
@@ -491,6 +494,7 @@ export class BpmCapChart {
 
 /** Progression vers une cible (montant) ou temps écoulé (pourcentage) : deux mesures distinctes. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-progress',
   template: `
     <div class="progress">

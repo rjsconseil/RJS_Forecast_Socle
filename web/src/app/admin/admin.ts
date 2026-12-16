@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CalendarSettingsEditorComponent } from '../calendar/calendar-settings-editor.component';
 import { JsonPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -7,6 +7,7 @@ import { EffectiveParameter, JournalEntry, ModuleDescription, RecentError } from
 import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { injectPageWorkspace } from '../plan/page-workspace';
 import { TextePipe } from '../core/textes';
+import { inputValue, inputChecked } from '../shared/dom-events';
 
 type Tab = 'modules' | 'parameters' | 'metrics' | 'journal' | 'errors';
 
@@ -14,6 +15,7 @@ type Tab = 'modules' | 'parameters' | 'metrics' | 'journal' | 'errors';
 const OBJECT_ID = /^[a-z]{2,4}_[0-9a-f]{8}-/;
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-admin',
   imports: [TextePipe, RouterLink, JsonPipe, AppHeroComponent, CalendarSettingsEditorComponent],
   // Gabarits de la source : Configuration (cartes, réglages, pastilles de modules) et Journal d'activité (tableaux).
@@ -21,6 +23,8 @@ const OBJECT_ID = /^[a-z]{2,4}_[0-9a-f]{8}-/;
   templateUrl: './admin.html',
 })
 export class AdminPage implements OnInit {
+  protected readonly inputValue = inputValue;
+  protected readonly inputChecked = inputChecked;
   private api = inject(Api);
   private directory = inject(UserDirectory);
   protected workspace = injectPageWorkspace();

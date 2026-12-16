@@ -21,6 +21,7 @@ import { workspaceContextQuery } from './page-workspace';
 import { PlanTab } from './site-plan';
 import { PlanTabLink } from './tab-links';
 import { TextePipe } from '../core/textes';
+import { inputValue } from '../shared/dom-events';
 
 /**
  * Les onglets du bandeau : la vue principale de la page et ses sous-pages, avec les libellés du
@@ -35,6 +36,7 @@ import { TextePipe } from '../core/textes';
     @if (tabs().length) {
       <nav navigationSurface="secondary" class="page-tabs" [attr.aria-label]="label()">
         @for (tab of tabs(); track tab.link; let first = $first) {
+          <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- survol seulement ; au clavier, le lien et le bouton de l'onglet portent le focus -->
           <span
             class="page-tab-group"
             (mouseenter)="hover(tab, first, $event)"
@@ -66,6 +68,7 @@ import { TextePipe } from '../core/textes';
               >
                 <span aria-hidden="true">▾</span>
               </button>
+              <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- le menu s'ouvre au clavier par son bouton ; ce gestionnaire ne fait que déplacer le focus dans le menu -->
               <div
                 navigationSurface="actions"
                 class="page-tab-menu"
@@ -138,7 +141,7 @@ import { TextePipe } from '../core/textes';
           @if (guided && b.entries.length > 1) {
             <label class="guided-section-picker">
               <span>{{ 'libelle.site.page-tabs.dans-cette-page' | texte }}</span>
-              <select (change)="jump($any($event.target).value)">
+              <select (change)="jump(inputValue($event))">
                 @for (entry of b.entries; track entry.id; let i = $index) {
                   <option [value]="entry.id" [selected]="i === b.index">{{ entry.label }}</option>
                 }
@@ -169,6 +172,7 @@ import { TextePipe } from '../core/textes';
   styles: PAGE_TABS_STYLES,
 })
 export class PageTabs {
+  protected readonly inputValue = inputValue;
   protected readonly guided = inject(PAGE_GUIDANCE, { optional: true });
   readonly tabs = input.required<PlanTab[]>();
   readonly url = input.required<string>();

@@ -3,12 +3,35 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-## Grand noyau (socle) : Mon projet de vie a sa propre copie de BPM, BPM-Astra devient l'archive — 11 décembre 2026
+## Grand noyau (socle) : Mon projet de vie a sa propre copie de BPM, BPM-Astra devient l'archive — 16 décembre 2026
 
-- `web/src/app/bpm/` est copié dans `web/src/app/mon-projet-de-vie/bpm/` (connexion au back office, écrans, modèles, tests). Les pages, le cadre et la déclaration de Mon projet de vie n'importent plus que cette copie : ni `bpm/`, ni `astra/`. Origine notée : `origine: { interface: 'bpm-astra', commit: '7f80f4490916' }`.
-- Le seul lien entre les fronts est l'API HTTP, qui ne fait qu'ajouter. Le test `application-isolation` le vérifie : une interface spécifique ne lit que sa propre copie.
-- BPM-Astra est l'archive : elle reste dans le site telle quelle, mais elle n'est plus testée. Les tests du site excluent `bpm/**/*.spec.ts` et `astra/*.spec.ts` (Réglages, transverse, restent testés), et la couverture exclut ces dossiers. L'e2e ne lance plus `astra.e2e` ni `bpm-navigation.e2e`. Le scénario des projets de la vie parcourt `/mon-projet-de-vie` (le hub Mon quotidien remplace l'accueil d'Astra).
-- `docs/ARCHITECTURE.md` § 20 bis : « Mon projet de vie, premier front spécialisé ».
+- Réunit les travaux locaux du 14 au 16 décembre et la copie de BPM (PR #167).
+- `web/src/app/bpm/` est copié dans `web/src/app/mon-projet-de-vie/bpm/` (connexion au back office, écrans, modèles, tests). Les pages, le cadre et la déclaration de Mon projet de vie n'importent plus que cette copie : ni `bpm/`, ni `astra/`. Origine notée : `origine: { interface: 'bpm-astra', commit: '4780bd1983d2' }`.
+- Le seul lien entre les fronts est l'API HTTP, qui ne fait qu'ajouter. Le test `application-isolation` le vérifie : une interface spécifique ne lit que sa propre copie (imports, feuilles de style et gabarits), et seule sa copie `bpm/` parle HTTP.
+- BPM-Astra est l'archive : elle reste dans le site telle quelle, mais elle n'est plus testée. Les tests du site excluent `bpm/**/*.spec.ts` et `astra/*.spec.ts` (Réglages, transverse, restent testés), et la couverture exclut ces dossiers. L'e2e ne lance plus `astra.e2e` ni `bpm-navigation.e2e`. Le scénario des projets de la vie parcourt `/mon-projet-de-vie`.
+- `docs/ARCHITECTURE.md` § 9 : « Fronts spécialisés » et « Mon projet de vie, premier front spécialisé ».
+- `npm run mode` ne garde plus la règle « seule l'interface standard fait évoluer `bpm/contrat-interface/` » : le contrat est l'API HTTP. Le rafraîchissement du registre des projets (Mes projets) suit dans une PR de section à part.
+
+## Mon projet de vie — 15 décembre 2026
+
+- Le menu regroupe dix entrées sous Quotidien, Mes projets et Cycles. Les écrans et leurs onglets suivent la nouvelle hiérarchie.
+- Le registre, les plafonds, les postes et leurs sources se gèrent dans Mouvements. Une nouvelle charge récurrente initialise le plafond de son poste à hauteur des entrées récurrentes.
+- Réglages et RJSF TM disposent de leur propre zone. La présentation est partagée et le catalogue complet d'origine est chargé à la demande.
+- [Règles de gestion, compatibilité et vérifications](docs/MON-PROJET-DE-VIE.md).
+
+- « Enregistrer ce cap » transmet ensemble les valeurs modifiées. Un horizon fractionnaire ou une valeur hors des limites du site bloque la saisie. Effacer le rendement transmet une valeur nulle.
+- Le parcours Chromium vérifie qu’un clic génère un seul enregistrement et que les trois valeurs du scénario sont restituées après rechargement.
+
+## Intégrité des commandes et isolation des modules — 15 décembre 2026
+
+- Le registre valide les déclarations avant publication. Les diagnostics suivent les dépendances de chaque module.
+- Object Management vérifie les écritures réellement destinées au stockage et protège les champs techniques.
+- Les deux chemins de clôture recalculent le bilan à chaque tentative. Un calcul en échec laisse le cycle ouvert.
+- Le journal général départage les commandes à la même milliseconde par la séquence SQL sous SQLite et PostgreSQL.
+- L’API de vision accepte une cible patrimoniale facultative. Le service partagé `BpmApi.saveCap` enregistre les changements en une commande.
+- Les tests vérifient les dépendances entre couches, les conflits d’écriture et la relecture après redémarrage. Les essais PostgreSQL utilisent un schéma temporaire dédié.
+
+Voir la [passation technique](docs/socle/integrite-des-commandes.md).
 
 ## Grand noyau (socle) : les messages des écrans BPM passent par le contenu commun — 11 décembre 2026
 

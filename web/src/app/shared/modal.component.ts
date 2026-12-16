@@ -13,7 +13,8 @@ import { TextePipe } from '../core/textes';
   imports: [TextePipe],
   selector: 'rjs-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<dialog
+  template: `<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- clic sur le fond du dialog ; au clavier, Échap ferme le dialog -->
+  <dialog
     #dialog
     class="modal"
     [class.bulk-import-modal]="wide()"

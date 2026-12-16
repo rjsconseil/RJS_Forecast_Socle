@@ -22,6 +22,9 @@ export interface BilanProject {
 }
 
 export interface Bilan {
+  allocatedCount: number;
+  allocatedNames: string | null;
+  allocatedCents: number;
   version: number;
   period: BilanPeriod;
   status: BilanStatus;

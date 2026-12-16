@@ -11,7 +11,10 @@ module.exports = tseslint.config(
     files: ['src/**/*.ts'],
     extends: [...tseslint.configs.recommended, ...angular.configs.tsRecommended],
     processor: angular.processInlineTemplates,
-    rules: { '@typescript-eslint/no-unused-vars': unused },
+    rules: {
+      '@typescript-eslint/no-unused-vars': unused,
+      '@angular-eslint/prefer-on-push-component-change-detection': 'error',
+    },
   },
   {
     // Les tests construisent des doublures partielles des services : `any` y reste admis.
@@ -20,7 +23,17 @@ module.exports = tseslint.config(
   },
   {
     files: ['src/**/*.html'],
-    extends: [...angular.configs.templateRecommended],
-    rules: { '@angular-eslint/template/eqeqeq': ['error', { allowNullOrUndefined: true }] },
+    extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
+    rules: {
+      '@angular-eslint/template/eqeqeq': ['error', { allowNullOrUndefined: true }],
+      '@angular-eslint/template/button-has-type': 'error',
+      // Les fenêtres (<dialog>) choisissent leur premier champ par `autofocus`, comme le prévoit le HTML (WHATWG).
+      '@angular-eslint/template/no-autofocus': 'off',
+    },
+  },
+  {
+    // Le champ du registre est dans son label, choisi par @switch : la règle ne lit pas les blocs de contrôle.
+    files: ['src/app/sections/projets/application/registre-projet.html'],
+    rules: { '@angular-eslint/template/label-has-associated-control': 'off' },
   },
 );

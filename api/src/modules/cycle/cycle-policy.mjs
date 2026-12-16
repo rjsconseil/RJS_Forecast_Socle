@@ -1,5 +1,4 @@
-// Politique de période du middleware Budget. BPM fournit le contexte du cycle
-// et conserve seulement les reçus de coordination Budget ↔ Patrimoine.
+// Politique temporelle générique des cycles (niveau 2, middleware technique — agnostique du schéma métier Budget).
 import { fail } from '../../socle/errors.mjs';
 import { date, integer } from '../../socle/validation.mjs';
 import { today } from './periods.mjs';
@@ -45,33 +44,31 @@ export function assertCycleChange(
   }
 }
 
+/**
+ * Vérifie qu'aucune date de `dates` ne tombe dans une période close (`closures`).
+ * `sinceDate` (optionnel) ignore les dates antérieures à une date d'entrée en vigueur ;
+ * `subjectLabel` (optionnel) qualifie le refus dans le message d'erreur `PERIOD_CLOSED`.
+ */
 export function assertOpenDates({
-  budget,
-  principalBudgetId,
   closures,
   dates,
-  independentIncome = false,
+  sinceDate = null,
+  subjectLabel = 'opération refusée',
 }) {
-  const funded =
-    budget?.parentBudgetId === principalBudgetId &&
-    Number.isInteger(budget.allocationCents) &&
-    typeof budget.allocationDate === 'string';
-  const linkedIncome = independentIncome && budget?.parentBudgetId === principalBudgetId;
-  if (!principalBudgetId || (principalBudgetId !== budget?.id && !funded && !linkedIncome))
-    return;
   for (const c of closures) {
     const d = dates.find(
       (x) =>
         x >= c.periodStart &&
         x <= c.periodEnd &&
-        (linkedIncome || !funded || x >= budget.allocationDate),
+        (!sinceDate || x >= sinceDate),
     );
-    if (d)
+    if (d) {
       fail(
         'PERIOD_CLOSED',
-        `La période ${c.periodLabel} est close : ${principalBudgetId === budget.id ? 'opération refusée' : `mouvement du projet « ${budget.name} » refusé`} (${d}). Datez-le dans une période ouverte.`,
+        `La période ${c.periodLabel} est close : ${subjectLabel} (${d}). Datez-le dans une période ouverte.`,
         { periodKey: c.periodKey, closureId: c.id, date: d },
       );
+    }
   }
 }
 

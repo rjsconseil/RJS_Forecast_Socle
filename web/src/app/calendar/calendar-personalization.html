@@ -148,7 +148,7 @@
           @for (p of cal.appearance.parameters(); track p.key) {
             <label class="cal-look-param">
               <span>{{ p.label }} <output>{{ p.value }} {{ p.unit }}</output></span>
-              <input type="range" [min]="p.min" [max]="p.max" [step]="p.step" [value]="p.value" [attr.aria-label]="p.label" (input)="cal.appearance.setParam(p.key, +$any($event.target).value)" />
+              <input type="range" [min]="p.min" [max]="p.max" [step]="p.step" [value]="p.value" [attr.aria-label]="p.label" (input)="cal.appearance.setParam(p.key, +inputValue($event))" />
             </label>
           }
           <button type="button" class="text-link" (click)="cal.appearance.resetParams()">{{ 'libelle.site.calendar-personalization.retablir-les-reglages-de-leffet' | texte }}</button>
@@ -157,7 +157,7 @@
     </fieldset>
     <fieldset class="cal-reading" [disabled]="!cal.controlAllowed('completed')">
       <legend>{{ 'libelle.site.calendar-personalization.lecture' | texte }}</legend>
-      <label class="cal-choice"><input type="checkbox" [checked]="cal.includeDone()" (change)="cal.setIncludeDone($any($event.target).checked)" /><span>{{ 'libelle.site.calendar-personalization.inclure-les-elements-termines-ou-regles' | texte }}</span></label>
+      <label class="cal-choice"><input type="checkbox" [checked]="cal.includeDone()" (change)="cal.setIncludeDone(inputChecked($event))" /><span>{{ 'libelle.site.calendar-personalization.inclure-les-elements-termines-ou-regles' | texte }}</span></label>
     </fieldset>
     <fieldset [disabled]="!cal.controlAllowed('indicators')">
       <legend>{{ 'libelle.site.calendar-personalization.bilan-au-survol-dun-jour' | texte }}</legend>

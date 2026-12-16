@@ -1,6 +1,6 @@
 import { BpmAmount } from '../ui/amount';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { ApiError, toApiError } from '../../../core/api.service';
@@ -16,17 +16,18 @@ import { TextePipe } from '../../../core/textes';
  * « Non calculable » avec sa raison, jamais un zéro.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-act-directives',
   imports: [TextePipe, BpmAmount, BpmRouterLink, BpmState, ShortDatePipe],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss'],
   template: `
     <section class="bv-card bp-directives" [attr.data-state]="state()" aria-labelledby="bp-dir-title" data-ui-pattern="panel">
-      <h2 id="bp-dir-title">{{ 'libelle.bpm.act-guidance.directives-de-la-periode' | texte }}</h2>
-      <p>{{ 'libelle.bpm.act-guidance.epargne-necessaire-provisions-plafond-di' | texte }}</p>
+      <h2 id="bp-dir-title">{{ 'libelle.parcours.aide.directives-de-la-periode' | texte }}</h2>
+      <p>{{ 'libelle.parcours.aide.epargne-necessaire-provisions-plafond-di' | texte }}</p>
       <bpm-state [loading]="dir.loading() && !dir.data()" [error]="dir.error()" (retry)="dir.reload()" />
       @if (dir.data(); as d) {
         @if (d.context.period; as p) {
-          <p class="bp-dir-status">{{ 'libelle.commun.periode' | texte }} {{ p.label }}{{ 'libelle.bpm.act-guidance.du' | texte }} {{ p.start | shortDate }} {{ 'libelle.commun.au' | texte }} {{ p.end | shortDate }} {{ 'libelle.bpm.act-guidance.inclus-calcul-au' | texte }} {{ d.context.calculationDate | shortDate }}.</p>
+          <p class="bp-dir-status">{{ 'libelle.commun.periode' | texte }} {{ p.label }}{{ 'libelle.parcours.aide.du' | texte }} {{ p.start | shortDate }} {{ 'libelle.commun.au' | texte }} {{ p.end | shortDate }} {{ 'libelle.parcours.aide.inclus-calcul-au' | texte }} {{ d.context.calculationDate | shortDate }}.</p>
         }
         <ol class="bp-dir-list">
           @for (i of d.items; track i.key; let n = $index) {
@@ -34,23 +35,23 @@ import { TextePipe } from '../../../core/textes';
               <span aria-hidden="true">{{ marks[n] ?? n + 1 }}</span>{{ i.label }} :
               @if (i.valueCents !== null) {
                 <strong [bpmAmount]="i.valueCents" [bpmTone]="i.key === 'available' || i.key === 'weekly' ? (i.valueCents < 0 ? 'danger' : i.valueCents > 0 ? 'success' : 'info') : 'info'">{{ value(i.key, i.valueCents) }}</strong>
-                @if (i.computable) { <span class="chip estimate">{{ 'libelle.bpm.act-guidance.indicatif' | texte }}</span> }
+                @if (i.computable) { <span class="chip estimate">{{ 'libelle.parcours.aide.indicatif' | texte }}</span> }
               } @else {
-                <strong>{{ 'libelle.bpm.act-guidance.non-calculable' | texte }}</strong> <span>{{ i.reason }}</span>
+                <strong>{{ 'libelle.parcours.aide.non-calculable' | texte }}</strong> <span>{{ i.reason }}</span>
               }
             </li>
           }
         </ol>
         <div class="bp-dir-explain">
           <details class="bpm-limited">
-            <summary>{{ 'libelle.bpm.act-guidance.hypotheses-de-chaque-directive' | texte }}</summary>
+            <summary>{{ 'libelle.parcours.aide.hypotheses-de-chaque-directive' | texte }}</summary>
             <dl class="bpm-recap">
               @for (i of d.items; track i.key) {
                 <div class="bpm-recap-wide">
                   <dt>{{ i.label }}</dt>
                   <dd>
                     @for (a of i.assumptions; track a) { <span class="bpm-help">{{ a }}</span><br /> } @empty { <span class="bpm-help">—</span> }
-                    @if (!i.computable) { <span class="bpm-help">{{ 'libelle.bpm.act-guidance.non-calculable-2' | texte }} {{ i.reason }}</span> }
+                    @if (!i.computable) { <span class="bpm-help">{{ 'libelle.parcours.aide.non-calculable-2' | texte }} {{ i.reason }}</span> }
                   </dd>
                 </div>
               }
@@ -58,7 +59,7 @@ import { TextePipe } from '../../../core/textes';
           </details>
         </div>
         <p class="bpm-help">
-          {{ 'aide.directives.indications' | texte }} (<a routerLink="/vision">{{ 'libelle.bpm.act-guidance.patrimoine-et-objectifs' | texte }}</a>) ; {{ 'aide.directives.plafond' | texte }} <a routerLink="/plafonds">{{ 'libelle.bpm.act-guidance.plafonds' | texte }}</a>.
+          {{ 'aide.directives.indications' | texte }} (<a routerLink="/vision">{{ 'libelle.parcours.aide.patrimoine-et-objectifs' | texte }}</a>) ; {{ 'aide.directives.plafond' | texte }} <a routerLink="/plafonds">{{ 'libelle.parcours.aide.plafonds' | texte }}</a>.
         </p>
       }
     </section>
@@ -89,73 +90,74 @@ export class BpmActDirectives {
  * modifie pas le stock du Patrimoine ; la progression suit les résultats des périodes closes.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-act-surplus',
   imports: [TextePipe, BpmAmount, FormsModule, BpmState, BpmProgress, CentsPipe],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss', '../ref-styles/bpm-pilot-charts.scss'],
   template: `
     <section class="bv-card" aria-labelledby="bp-target-title" data-ui-pattern="panel">
-      <h2 id="bp-target-title">{{ 'libelle.bpm.act-guidance.objectif-dexcedent' | texte }}</h2>
-      <p>{{ 'libelle.bpm.act-guidance.montant-cible-nombre-de-periodes-et-peri' | texte }}</p>
+      <h2 id="bp-target-title">{{ 'libelle.parcours.aide.objectif-dexcedent' | texte }}</h2>
+      <p>{{ 'libelle.parcours.aide.montant-cible-nombre-de-periodes-et-peri' | texte }}</p>
       <bpm-state [loading]="(profile.loading() && !profile.data()) || (dir.loading() && !dir.data())" [error]="profile.error() ?? dir.error()" (retry)="profile.reload(); dir.reload()" />
       @if (dir.data(); as d) {
         @if (d.surplus; as s) {
           <dl class="bp-target-facts">
             <div>
-              <dt>{{ 'libelle.bpm.act-guidance.excedent-cumule-vise' | texte }}</dt>
-              <dd><strong [bpmAmount]="s.targetCents" bpmTone="info">{{ s.targetCents | cents }}</strong><span>{{ 'libelle.bpm.act-guidance.periode-s-depuis' | texte: { nombre: s.periods } }} {{ s.startKey }}</span></dd>
+              <dt>{{ 'libelle.parcours.aide.excedent-cumule-vise' | texte }}</dt>
+              <dd><strong [bpmAmount]="s.targetCents" bpmTone="info">{{ s.targetCents | cents }}</strong><span>{{ 'libelle.parcours.aide.periode-s-depuis' | texte: { nombre: s.periods } }} {{ s.startKey }}</span></dd>
             </div>
             <div>
-              <dt>{{ 'libelle.bpm.act-guidance.excedent-par-periode' | texte }}</dt>
-              <dd><strong [bpmAmount]="s.perPeriodCents" bpmTone="info">{{ s.perPeriodCents | cents }}</strong><span>{{ 'libelle.bpm.act-guidance.par-periode' | texte }}</span></dd>
+              <dt>{{ 'libelle.parcours.aide.excedent-par-periode' | texte }}</dt>
+              <dd><strong [bpmAmount]="s.perPeriodCents" bpmTone="info">{{ s.perPeriodCents | cents }}</strong><span>{{ 'libelle.parcours.aide.par-periode' | texte }}</span></dd>
             </div>
           </dl>
-          <bpm-progress [label]="'libelle.bpm.act-guidance.excedent-cumule-vers-la-cible' | texte" [value]="s.cumulatedCents" [target]="s.targetCents"
+          <bpm-progress [label]="'libelle.parcours.aide.excedent-cumule-vers-la-cible' | texte" [value]="s.cumulatedCents" [target]="s.targetCents"
             [detail]="s.closedPeriods + ' période(s) close(s) depuis ' + s.startKey + ' sur ' + s.periods + ' prévue(s) · ' + fmt(s.perPeriodCents) + ' par période'" />
-          <p class="bpm-help">{{ 'libelle.bpm.act-guidance.seuls-les-resultats-enregistres-des-peri' | texte }} {{ s.startKey }} {{ 'libelle.bpm.act-guidance.sont-cumules-un-resultat-negatif-reduit' | texte }}</p>
+          <p class="bpm-help">{{ 'libelle.parcours.aide.seuls-les-resultats-enregistres-des-peri' | texte }} {{ s.startKey }} {{ 'libelle.parcours.aide.sont-cumules-un-resultat-negatif-reduit' | texte }}</p>
         } @else {
-          <p class="bv-empty">{{ 'libelle.bpm.act-guidance.aucun-objectif-d-excedent-enregistre' | texte }}</p>
+          <p class="bv-empty">{{ 'libelle.parcours.aide.aucun-objectif-d-excedent-enregistre' | texte }}</p>
         }
       }
       @if (profile.data()) {
-        <form class="bv-form" (ngSubmit)="save()" novalidate [attr.aria-label]="'libelle.bpm.act-guidance.objectif-d-excedent-budgetaire' | texte">
+        <form class="bv-form" (ngSubmit)="save()" novalidate [attr.aria-label]="'libelle.parcours.aide.objectif-d-excedent-budgetaire' | texte">
           @if (error(); as e) {
             <div [class.bpm-error]="!e.isConflict" [class.bpm-missing]="e.isConflict" role="alert">
               {{ e.message }}
               <p>{{ e.isConflict ? 'La vision a changé entre-temps : votre saisie est conservée ; rechargez puis réenregistrez.' : 'Rien n’a été enregistré ; votre saisie est conservée.' }}</p>
-              @if (e.isConflict) { <button type="button" class="btn btn-secondary small" (click)="profile.reload()">{{ 'libelle.bpm.act-guidance.relire-la-version-enregistree' | texte }}</button> }
+              @if (e.isConflict) { <button type="button" class="btn btn-secondary small" (click)="profile.reload()">{{ 'libelle.parcours.aide.relire-la-version-enregistree' | texte }}</button> }
             </div>
           }
           @if (message()) { <p class="bv-saved" role="status">{{ message() }}</p> }
           <div class="bv-fields">
             <label>
-              {{ 'libelle.bpm.act-guidance.montant-cible' | texte }}
+              {{ 'libelle.parcours.aide.montant-cible' | texte }}
               <input name="target" inputmode="decimal" class="num" [(ngModel)]="target" (ngModelChange)="dirty.set(true)" [attr.aria-invalid]="fieldErr('surplus.target') ? 'true' : null" />
               @if (fieldErr('surplus.target')) { <span class="err">{{ fieldErr('surplus.target') }}</span> }
             </label>
             <label>
-              {{ 'libelle.bpm.act-guidance.nombre-de-periodes' | texte }}
+              {{ 'libelle.parcours.aide.nombre-de-periodes' | texte }}
               <input name="periods" type="number" min="1" max="600" step="1" class="num" [(ngModel)]="periods" (ngModelChange)="dirty.set(true)" [attr.aria-invalid]="fieldErr('surplus.periods') ? 'true' : null" />
               @if (fieldErr('surplus.periods')) { <span class="err">{{ fieldErr('surplus.periods') }}</span> }
             </label>
             <label>
-              {{ 'libelle.bpm.act-guidance.periode-de-depart' | texte }}
+              {{ 'libelle.parcours.aide.periode-de-depart' | texte }}
               <input name="startKey" type="month" [(ngModel)]="startKey" (ngModelChange)="dirty.set(true)" [attr.aria-invalid]="fieldErr('surplus.startKey') ? 'true' : null" />
               @if (fieldErr('surplus.startKey')) { <span class="err">{{ fieldErr('surplus.startKey') }}</span> }
             </label>
           </div>
           @if (perPeriod() !== null) {
-            <p>{{ 'libelle.bpm.act-guidance.soit' | texte }} <strong class="num" [bpmAmount]="perPeriod()" bpmTone="info">{{ perPeriod()! | cents }}</strong> {{ 'libelle.bpm.act-guidance.d-excedent-par-periode-arrondi-au-centim' | texte }}</p>
+            <p>{{ 'libelle.parcours.aide.soit' | texte }} <strong class="num" [bpmAmount]="perPeriod()" bpmTone="info">{{ perPeriod()! | cents }}</strong> {{ 'libelle.parcours.aide.d-excedent-par-periode-arrondi-au-centim' | texte }}</p>
           }
           <p class="bpm-help">{{ 'aide.directives.objectif' | texte }}</p>
           <div class="bpm-actions">
             <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Enregistrement…' : 'Enregistrer l’objectif' }}</button>
             @if (hasSurplus()) {
               @if (!confirmRemove()) {
-                <button type="button" class="btn btn-secondary" (click)="confirmRemove.set(true)">{{ 'libelle.bpm.act-guidance.retirer-l-objectif' | texte }}</button>
+                <button type="button" class="btn btn-secondary" (click)="confirmRemove.set(true)">{{ 'libelle.parcours.aide.retirer-l-objectif' | texte }}</button>
               } @else {
                 <span class="bpm-help">{{ 'aide.directives.retirerObjectif' | texte }}</span>
-                <button type="button" class="btn btn-secondary danger small" (click)="remove()" [disabled]="busy()">{{ 'libelle.bpm.act-guidance.confirmer-le-retrait' | texte }}</button>
-                <button type="button" class="btn btn-secondary small" (click)="confirmRemove.set(false)">{{ 'libelle.bpm.act-guidance.garder' | texte }}</button>
+                <button type="button" class="btn btn-secondary danger small" (click)="remove()" [disabled]="busy()">{{ 'libelle.parcours.aide.confirmer-le-retrait' | texte }}</button>
+                <button type="button" class="btn btn-secondary small" (click)="confirmRemove.set(false)">{{ 'libelle.parcours.aide.garder' | texte }}</button>
               }
             }
           </div>
@@ -216,14 +218,14 @@ export class BpmActSurplus {
     if (!p || this.busy()) return;
     const target = parseAmount(this.target());
     const periods = Number(this.periods());
-    if (typeof target !== 'number' || target <= 0) return this.fail(texteDuSite('libelle.bpm.act-guidance.montant-cible-positif-attendu'), 'surplus.target');
-    if (!Number.isInteger(periods) || periods < 1 || periods > 600) return this.fail(texteDuSite('libelle.bpm.act-guidance.nombre-entier-de-periodes-entre-1'), 'surplus.periods');
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(this.startKey())) return this.fail(texteDuSite('libelle.bpm.act-guidance.periode-de-depart-aaaa-mm-attendue'), 'surplus.startKey');
-    await this.write({ target, periods, startKey: this.startKey() }, texteDuSite('libelle.bpm.act-guidance.objectif-dexcedent-enregistre-le-stock-du'));
+    if (typeof target !== 'number' || target <= 0) return this.fail(texteDuSite('libelle.parcours.aide.montant-cible-positif-attendu'), 'surplus.target');
+    if (!Number.isInteger(periods) || periods < 1 || periods > 600) return this.fail(texteDuSite('libelle.parcours.aide.nombre-entier-de-periodes-entre-1'), 'surplus.periods');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(this.startKey())) return this.fail(texteDuSite('libelle.parcours.aide.periode-de-depart-aaaa-mm-attendue'), 'surplus.startKey');
+    await this.write({ target, periods, startKey: this.startKey() }, texteDuSite('libelle.parcours.aide.objectif-dexcedent-enregistre-le-stock-du'));
   }
 
   async remove() {
-    await this.write(null, texteDuSite('libelle.bpm.act-guidance.objectif-dexcedent-retire'));
+    await this.write(null, texteDuSite('libelle.parcours.aide.objectif-dexcedent-retire'));
     this.confirmRemove.set(false);
   }
 

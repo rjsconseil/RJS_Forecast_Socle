@@ -1,7 +1,7 @@
 import { BpmDrafts, DraftHandle } from '../ui/drafts';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { BpmFormActions } from '../ui/form-actions';
-import { Component, computed, DestroyRef, inject, input, OnInit, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiError, toApiError } from '../../../core/api.service';
 import { BpmApi } from '../data/bpm-api.service';
@@ -24,6 +24,7 @@ export interface GoalTypeOption {
  * Budget, ni tâche, ni paiement. En cas d'erreur, la saisie est conservée.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-goal-editor',
   imports: [TextePipe, BpmFormActions, FormsModule, BpmModal],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss'],

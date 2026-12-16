@@ -15,8 +15,10 @@
      "role": "life",
      "coreProjectId": "prj_003",
      "fundingSource": "cycle",
-     "capsCents": {},
-     "revision": 1
+     "capsCents": {
+      "std:logement": 260000
+     },
+     "revision": 3
     },
     {
      "id": "bud_004",
@@ -104,6 +106,7 @@
     "paidCents": 0,
     "toPayCents": 106000,
     "specialCents": 0,
+    "unrealizedCents": 0,
     "lineIds": [
      "rec_006@2026-11-05",
      "op_007"
@@ -116,6 +119,7 @@
     "paidCents": 18000,
     "toPayCents": 0,
     "specialCents": 0,
+    "unrealizedCents": 0,
     "lineIds": [
      "op_008"
     ]
@@ -127,6 +131,7 @@
     "paidCents": 0,
     "toPayCents": 260000,
     "specialCents": 0,
+    "unrealizedCents": 0,
     "lineIds": [
      "rec_009@2026-11-28"
     ]
@@ -135,15 +140,15 @@
   "caps": {
    "centers": {
     "std:logement": {
-     "capCents": null,
+     "capCents": 260000,
      "engagedCents": 106000,
      "paidCents": 0,
      "paidOverCents": 0,
-     "marginCents": null,
-     "usedPct": null,
+     "marginCents": 154000,
+     "usedPct": 40.8,
      "over": false,
      "near": false,
-     "level": "none"
+     "level": "low"
     },
     "std:alimentation": {
      "capCents": null,
@@ -247,7 +252,8 @@
     "statusLabel": "À venir",
     "centerKnown": true,
     "nature": "indispensable",
-    "famille": "depense.recurrente.essentielle"
+    "famille": "depense.recurrente.essentielle",
+    "displayAmountCents": 90000
    },
    {
     "id": "op_008",
@@ -288,7 +294,8 @@
     "statusLabel": "Réglé",
     "centerKnown": true,
     "nature": "indispensable",
-    "famille": "depense.ponctuelle.essentielle"
+    "famille": "depense.ponctuelle.essentielle",
+    "displayAmountCents": 18000
    },
    {
     "id": "op_007",
@@ -329,7 +336,8 @@
     "statusLabel": "À venir",
     "centerKnown": true,
     "nature": "indispensable",
-    "famille": "depense.ponctuelle.essentielle"
+    "famille": "depense.ponctuelle.essentielle",
+    "displayAmountCents": 16000
    },
    {
     "id": "rec_009@2026-11-28",
@@ -369,7 +377,8 @@
     "statusLabel": "À venir",
     "centerKnown": true,
     "nature": null,
-    "famille": "revenu.recurrent"
+    "famille": "revenu.recurrent",
+    "displayAmountCents": 260000
    }
   ]
  },
@@ -489,8 +498,10 @@
      "role": "life",
      "coreProjectId": "prj_003",
      "fundingSource": "cycle",
-     "capsCents": {},
-     "revision": 1
+     "capsCents": {
+      "std:logement": 260000
+     },
+     "revision": 3
     },
     {
      "id": "bud_004",
@@ -619,8 +630,10 @@
      "role": "life",
      "coreProjectId": "prj_003",
      "fundingSource": "cycle",
-     "capsCents": {},
-     "revision": 1
+     "capsCents": {
+      "std:logement": 260000
+     },
+     "revision": 3
     },
     {
      "id": "bud_004",
@@ -835,8 +848,8 @@
     "dueTodayCount": 0,
     "settledCount": 1,
     "lineCount": 3,
-    "capCents": null,
-    "marginCents": null,
+    "capCents": 260000,
+    "marginCents": 154000,
     "overCount": 0,
     "monthlyAverageCents": 90000,
     "next": {
@@ -862,8 +875,8 @@
       "paidCents": 0,
       "toPayCents": 106000,
       "plannedCents": 106000,
-      "capCents": null,
-      "marginCents": null,
+      "capCents": 260000,
+      "marginCents": 154000,
       "over": false,
       "near": false,
       "lateCount": 1,
@@ -1248,6 +1261,10 @@
    "weeklyCents": null
   },
   "dueSoon": {
+   "incomeCount": 1,
+   "chargeCount": 2,
+   "incomeCents": 260000,
+   "chargeCents": 180000,
    "from": "2026-10-01",
    "to": "2026-11-10",
    "lines": [
@@ -1376,8 +1393,10 @@
      "role": "life",
      "coreProjectId": "prj_003",
      "fundingSource": "cycle",
-     "capsCents": {},
-     "revision": 1
+     "capsCents": {
+      "std:logement": 260000
+     },
+     "revision": 3
     },
     {
      "id": "bud_004",
@@ -1605,8 +1624,10 @@
      "role": "life",
      "coreProjectId": "prj_003",
      "fundingSource": "cycle",
-     "capsCents": {},
-     "revision": 1
+     "capsCents": {
+      "std:logement": 260000
+     },
+     "revision": 3
     },
     {
      "id": "bud_004",
@@ -1778,7 +1799,10 @@
    "status": "closed",
    "source": "enregistré",
    "closureId": "clo_013",
-   "closedAt": "2026-11-20T09:00:00.000Z"
+   "closedAt": "2026-11-20T09:00:00.000Z",
+   "allocatedCount": 1,
+   "allocatedCents": 120000,
+   "allocatedNames": "Cuisine"
   }
  },
  "projectDetail": {
@@ -2086,8 +2110,10 @@
      "role": "life",
      "coreProjectId": "prj_003",
      "fundingSource": "cycle",
-     "capsCents": {},
-     "revision": 1
+     "capsCents": {
+      "std:logement": 260000
+     },
+     "revision": 3
     },
     {
      "id": "bud_004",
@@ -2240,8 +2266,10 @@
      "role": "life",
      "coreProjectId": "prj_003",
      "fundingSource": "cycle",
-     "capsCents": {},
-     "revision": 1
+     "capsCents": {
+      "std:logement": 260000
+     },
+     "revision": 3
     },
     {
      "id": "bud_004",
@@ -2616,6 +2644,8 @@
     "count": 0,
     "points": []
    },
+   "incomeCents": 260000,
+   "chargeCents": 106000,
    "balanceCents": 154000,
    "opensEntries": false
   },

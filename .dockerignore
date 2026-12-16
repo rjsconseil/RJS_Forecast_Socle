@@ -1,0 +1,16 @@
+.git
+.github
+.claude
+.trash
+node_modules
+web/node_modules
+web/.angular
+web/coverage
+web/dist
+api/data/*.sqlite*
+api/data/*.json
+api/data/site.env
+api/data/store.archives
+output
+*.log
+.DS_Store

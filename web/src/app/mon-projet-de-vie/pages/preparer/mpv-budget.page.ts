@@ -1,4 +1,5 @@
-import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { mpvUrl } from '../../mpv-parcours';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -18,13 +19,15 @@ import { BpmRouterLink } from '../../bpm/contrat-interface/ecrans';
  * garde ses lectures et ses commandes. Les autres vues de la gestion du projet de vie vivent dans leurs propres étapes.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'mpv-budget',
   providers: [BpmPageContext],
-  styleUrl: '../../bpm/life/life-management.page.scss',
+  styleUrl: '../../bpm/contrat-interface/styles/life-management-page.scss',
   imports: [TextePipe, BpmPageBanner, BpmRouterLink, BpmActBudgetType],
   templateUrl: './mpv-budget.page.html',
 })
 export class MpvBudgetPage {
+  protected readonly mouvements = mpvUrl('mouvements');
   protected readonly ctx = inject(BpmPageContext);
   private readonly bpm = inject(BpmApi);
   private readonly route = inject(ActivatedRoute);
@@ -48,23 +51,23 @@ export class MpvBudgetPage {
   });
   protected readonly pageResult = computed<BpmPageResult | null>(() => {
     const budget = this.budgetType();
-    if (budget?.saving()) return { message: texteDuSite('libelle.bpm.life-management.enregistrement-du-budget-type'), tone: 'info' };
-    if (budget?.feedback()) return { message: budget.feedback()!, tone: budget.feedback()!.includes(texteDuSite('libelle.bpm.life-management.non-enregistree')) ? 'warning' : 'success' };
-    if (this.error()) return { message: texteDuSite('libelle.bpm.life-management.lecture-non-actualisee', { erreur: this.error() }), tone: 'danger' };
+    if (budget?.saving()) return { message: texteDuSite('libelle.quotidien.gestion.enregistrement-du-budget-type'), tone: 'info' };
+    if (budget?.feedback()) return { message: budget.feedback()!, tone: budget.feedback()!.includes(texteDuSite('libelle.quotidien.gestion.non-enregistree')) ? 'warning' : 'success' };
+    if (this.error()) return { message: texteDuSite('libelle.quotidien.gestion.lecture-non-actualisee', { erreur: this.error() }), tone: 'danger' };
     return null;
   });
   protected readonly pageFocus = computed<BpmPageFocus | null>(() => {
     if (!this.data()) return null;
     const budget = this.budgetType();
     return {
-      title: budget?.pendingChanges() ? texteDuSite('libelle.mpv.preparer.budget.nombre-modification-du-budget-type', { nombre: budget.pendingChanges() }) : budget?.editing() ? texteDuSite('libelle.bpm.life-management.budget-recurrent-en-modification') : texteDuSite('libelle.bpm.life-management.budget-recurrent-fige'),
+      title: budget?.pendingChanges() ? texteDuSite('libelle.mpv.preparer.budget.nombre-modification-du-budget-type', { nombre: budget.pendingChanges() }) : budget?.editing() ? texteDuSite('libelle.quotidien.gestion.budget-recurrent-en-modification') : texteDuSite('libelle.quotidien.gestion.budget-recurrent-fige'),
       detail: budget?.editing()
-        ? texteDuSite('libelle.bpm.life-management.enregistrez-chaque-ligne-avec-son-bouton')
+        ? texteDuSite('libelle.quotidien.gestion.enregistrez-chaque-ligne-avec-son-bouton')
         : 'Les lignes sont celles enregistrées. « Modifier » ouvre l’édition ; rien ne change avant l’enregistrement.',
       tone: budget?.pendingChanges() ? 'warning' : 'info',
     };
   });
-  protected readonly priorityLabel = computed(() => this.budgetType()?.pendingChanges() ? texteDuSite('libelle.mpv.preparer.budget.enregistrer-tout-nombre-modification', { nombre: this.budgetType()!.pendingChanges() }) : texteDuSite('libelle.bpm.life-management.ajouter-une-depense-recurrente'));
+  protected readonly priorityLabel = computed(() => this.budgetType()?.pendingChanges() ? texteDuSite('libelle.mpv.preparer.budget.enregistrer-tout-nombre-modification', { nombre: this.budgetType()!.pendingChanges() }) : texteDuSite('libelle.quotidien.gestion.ajouter-une-depense-recurrente'));
   protected runPriority() {
     const budget = this.budgetType();
     if (budget?.pendingChanges()) void budget.saveAll();

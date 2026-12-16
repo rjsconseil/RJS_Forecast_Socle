@@ -47,7 +47,7 @@
             <p class="cfg-hint">{{ 'libelle.admin.admin.architecture-a-trois-niveaux-un-module-n' | texte }}</p>
             @for (lvl of modulesByLevel(); track lvl.level) {
               <section class="cfg-panel" data-ui-pattern="panel" [attr.aria-labelledby]="'adm-level-' + lvl.level">
-                <span class="cfg-number">{{ 'libelle.commun.niveau' | texte }} {{ lvl.level }} · {{ 'libelle.admin.admin.module-s' | texte: { nombre: lvl.modules.length } }}</span>
+                <span class="cfg-number">{{ 'libelle.admin.admin.niveau-modules' | texte: { niveau: lvl.level, nombre: lvl.modules.length } }}</span>
                 <h2 [id]="'adm-level-' + lvl.level">{{ lvl.label }}</h2>
                 <div class="audit-table-wrap" role="region" tabindex="0" [attr.aria-label]="'Modules — ' + lvl.label">
                   <table>
@@ -109,7 +109,7 @@
                         <p class="cfg-setting-help"><strong>{{ 'libelle.commun.sources-et-affichage' | texte }}</strong> {{ 'libelle.admin.admin.sources-disponibles-lecture-initiale-et' | texte }}</p>
                       } @else { <pre class="adm-value">{{ display(p.value) }}</pre> }
                       <p class="cfg-setting-meta">
-                        <code>{{ p.key }}</code> · {{ p.origin }} {{ 'libelle.commun.revision' | texte }} {{ p.revision }} · {{ p.type }}{{ p.unit ? ' · ' + p.unit : '' }} {{ 'libelle.admin.admin.module-2' | texte }} {{ p.module }}
+                        <code>{{ p.key }}</code> {{ 'libelle.admin.admin.module-2' | texte: { origine: p.origin, revision: p.revision, type: p.type + (p.unit ? ' · ' + p.unit : ''), module: p.module } }}
                       </p>
 
                       @if (editKey() === p.key) {
@@ -117,14 +117,14 @@
                           @switch (p.type) {
                             @case ('boolean') {
                               <label class="cfg-setting-check">
-                                <input type="checkbox" [checked]="draftBool()" (change)="draftBool.set($any($event.target).checked)" />
-                                <span>{{ 'libelle.admin.admin.valeur' | texte }} {{ draftBool() ? 'vrai' : 'faux' }}</span>
+                                <input type="checkbox" [checked]="draftBool()" (change)="draftBool.set(inputChecked($event))" />
+                                <span>{{ 'libelle.admin.admin.valeur' | texte: { valeur: draftBool() ? 'vrai' : 'faux' } }}</span>
                               </label>
                             }
                             @case ('list') {
                               <label>
                                 <span>{{ 'libelle.admin.admin.valeur-json-liste' | texte }}</span>
-                                <textarea [value]="draft()" (input)="draft.set($any($event.target).value)" spellcheck="false" rows="10"></textarea>
+                                <textarea [value]="draft()" (input)="draft.set(inputValue($event))" spellcheck="false" rows="10"></textarea>
                               </label>
                             }
                             @case ('object') {
@@ -133,26 +133,26 @@
                               } @else {
                               <label>
                                 <span>{{ 'libelle.admin.admin.valeur-json-objet' | texte }}</span>
-                                <textarea [value]="draft()" (input)="draft.set($any($event.target).value)" spellcheck="false" rows="18"></textarea>
+                                <textarea [value]="draft()" (input)="draft.set(inputValue($event))" spellcheck="false" rows="18"></textarea>
                               </label>
                               }
                             }
                             @case ('text') {
                               <label>
                                 <span>{{ 'libelle.admin.admin.valeur-texte' | texte }}</span>
-                                <input [value]="draft()" (input)="draft.set($any($event.target).value)" />
+                                <input [value]="draft()" (input)="draft.set(inputValue($event))" />
                               </label>
                             }
                             @default {
                               <label>
-                                <span>{{ 'libelle.admin.admin.valeur-2' | texte }}{{ p.type === 'integer' ? 'entier' : 'nombre' }})</span>
-                                <input [value]="draft()" (input)="draft.set($any($event.target).value)" inputmode="decimal" />
+                                <span>{{ 'libelle.admin.admin.valeur-2' | texte: { type: p.type === 'integer' ? 'entier' : 'nombre' } }}</span>
+                                <input [value]="draft()" (input)="draft.set(inputValue($event))" inputmode="decimal" />
                               </label>
                             }
                           }
                           <label>
                             <span>{{ 'libelle.admin.admin.note-de-modification-facultative' | texte }}</span>
-                            <input [value]="note()" (input)="note.set($any($event.target).value)" maxlength="300" />
+                            <input [value]="note()" (input)="note.set(inputValue($event))" maxlength="300" />
                           </label>
                           @if (editError(); as e) {
                             <div class="cfg-error" role="alert">
@@ -187,11 +187,11 @@
 
                       @if (p.history.length) {
                         <details class="adm-history">
-                          <summary>{{ 'libelle.admin.admin.historique' | texte }}{{ p.history.length }})</summary>
+                          <summary>{{ 'libelle.admin.admin.historique' | texte: { nombre: p.history.length } }}</summary>
                           <ol reversed>
                             @for (h of p.history.slice().reverse(); track h.revision) {
                               <li>
-                                <strong>{{ 'libelle.admin.admin.revision' | texte }} {{ h.revision }}</strong> · {{ h.at }}{{ h.note ? ' · ' + h.note : '' }}<br />
+                                <strong>{{ 'libelle.admin.admin.revision' | texte: { revision: h.revision } }}</strong> · {{ h.at }}{{ h.note ? ' · ' + h.note : '' }}<br />
                                 <code>{{ h.previous | json }}</code> → <code>{{ h.value | json }}</code>
                               </li>
                             }

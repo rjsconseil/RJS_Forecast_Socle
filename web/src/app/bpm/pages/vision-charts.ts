@@ -1,6 +1,6 @@
 import { BpmAmount } from '../ui/amount';
 import { texteDuSite } from '../../core/rjsf-texte/textes';
-import { Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { CoverageStatus, GoalCoverage, GoalType, LifeGoal } from '../data/bpm-models';
 import { ShortDatePipe, cents, percentText } from '../../core/format';
 import { listeDuSite } from '../../core/listes';
@@ -26,6 +26,7 @@ export interface GoalRow {
  * non calculable n'a pas de jauge : son statut l'explique.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-goal-coverage',
   imports: [TextePipe, BpmAmount, ShortDatePipe],
   styleUrls: ['../ref-styles/bpm-vision.page.scss'],

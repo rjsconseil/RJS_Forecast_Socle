@@ -8,6 +8,7 @@ import { capEuroText, capInput, CapLevel, capLevel, CapLevelThresholds } from '.
 import { BpmModal } from './modal';
 import { FigureLabelPipe } from '../../core/figure-labels';
 import { TextePipe } from '../../core/textes';
+import { inputValue } from '../../shared/dom-events';
 
 /** Poste proposé dans la fenêtre : son nom et ce qu'il engage sur le cycle lu. */
 export type CapDialogCenter = Pick<CenterCapRow, 'ref' | 'label' | 'paidCents' | 'toPayCents' | 'engagedCents' | 'capCents'>;
@@ -45,8 +46,8 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
     <bpm-modal [open]="true" [headed]="true" [title]="title()" [busy]="busy()" (closed)="closed.emit()">
       <form class="cd-form" (submit)="$event.preventDefault(); save()" novalidate>
         @if (choose()) {
-          <label class="cd-field">{{ 'libelle.bpm.cap-dialog.poste-de-depense' | texte }}
-            <select [value]="ref()" (change)="pick($any($event.target).value)">
+          <label class="cd-field">{{ 'libelle.budget.plafond.poste-de-depense' | texte }}
+            <select [value]="ref()" (change)="pick(inputValue($event))">
               @for (c of centers(); track c.ref) { <option [value]="c.ref" [selected]="c.ref === ref()">{{ c.label }}{{ c.capCents === null ? '' : ' · plafond ' + money(c.capCents) }}</option> }
             </select>
           </label>
@@ -55,7 +56,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
           <dl class="cd-figures" [attr.aria-label]="'Dépenses du poste · ' + periodLabel()">
             <div><dt>{{ 'champ.paidCents' | chiffre }}</dt><dd>{{ c.paidCents | cents }}</dd></div>
             <div><dt>{{ 'champ.toPayCents' | chiffre }}</dt><dd>{{ c.toPayCents | cents }}</dd></div>
-            <div><dt>{{ 'libelle.bpm.cap-dialog.consomme' | texte }} {{ periodLabel() }}</dt><dd>{{ c.engagedCents | cents }}</dd></div>
+            <div><dt>{{ 'libelle.budget.plafond.consomme' | texte }} {{ periodLabel() }}</dt><dd>{{ c.engagedCents | cents }}</dd></div>
           </dl>
 
           <div class="cd-gauge" [attr.data-state]="gaugeState()" [attr.data-level]="level()">
@@ -64,7 +65,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
               <span class="cd-pin" [style.left]="at(usedPos())"></span>
             </div>
             <input class="cd-range" type="range" name="capSlider" [min]="step()" [max]="capMax()" [step]="step()" [value]="capSlider()"
-              [style.--cd-track]="capTrack()" (input)="slideCap(+$any($event.target).value)" (change)="release(+$any($event.target).value)"
+              [style.--cd-track]="capTrack()" (input)="slideCap(+inputValue($event))" (change)="release(+inputValue($event))"
               [attr.aria-label]="'libelle.commun.plafond-du-poste' | texte" [attr.aria-valuetext]="sliderText()" />
             <div class="cd-marks cd-marks-cap" aria-hidden="true">
               <span class="cd-pin" [style.left]="at(capPos())"></span>
@@ -73,8 +74,8 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
           </div>
         }
 
-        <label class="cd-field">{{ 'libelle.bpm.cap-dialog.plafond-par-cycle' | texte }}
-          <input name="capAmount" inputmode="decimal" autocomplete="off" [placeholder]="'libelle.bpm.cap-dialog.sans-plafond' | texte" [value]="amount()" (input)="type($any($event.target).value)" />
+        <label class="cd-field">{{ 'libelle.budget.plafond.plafond-par-cycle' | texte }}
+          <input name="capAmount" inputmode="decimal" autocomplete="off" [placeholder]="'libelle.budget.plafond.sans-plafond' | texte" [value]="amount()" (input)="type(inputValue($event))" />
         </label>
 
         @if (delta(); as d) {
@@ -88,11 +89,11 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
             {{ amountValid() ? 'Sans plafond : aucune alerte sur ce poste.' : 'Saisissez un montant positif, par exemple 250 ou 120,50.' }}
           </p>
         }
-        <p class="cd-help">{{ 'libelle.bpm.cap-dialog.le-plafond-vaut-pour-chaque-cycle-il-vou' | texte }}</p>
+        <p class="cd-help">{{ 'libelle.budget.plafond.le-plafond-vaut-pour-chaque-cycle-il-vou' | texte }}</p>
         @if (error()) { <p class="cd-error" role="alert">{{ error() }}</p> }
         <div class="cd-actions">
           @if (center()?.capCents !== null && center()?.capCents !== undefined) {
-            <button type="button" class="btn btn-secondary cd-remove" [disabled]="busy()" (click)="save(null)">{{ 'libelle.bpm.cap-dialog.retirer-le-plafond' | texte }}</button>
+            <button type="button" class="btn btn-secondary cd-remove" [disabled]="busy()" (click)="save(null)">{{ 'libelle.budget.plafond.retirer-le-plafond' | texte }}</button>
           }
           <span class="cd-spacer"></span>
           <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="closed.emit()">{{ 'libelle.commun.annuler' | texte }}</button>
@@ -168,6 +169,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
   `,
 })
 export class BpmCapDialog {
+  protected readonly inputValue = inputValue;
   private readonly bpm = inject(BpmApi);
   /** Postes proposés (au moins celui à régler). */
   readonly centers = input.required<CapDialogCenter[]>();
@@ -263,7 +265,7 @@ export class BpmCapDialog {
   protected readonly sliderText = computed(() => {
     const cap = this.capCents();
     const d = this.delta();
-    if (cap === null || !d) return texteDuSite('libelle.bpm.cap-dialog.sans-plafond-2');
+    if (cap === null || !d) return texteDuSite('libelle.budget.plafond.sans-plafond-2');
     return `Plafond ${cents(cap)}, consommé ${cents(this.engaged())}, ${d.over ? 'dépassement ' : 'reste '}${cents(d.cents)}`;
   });
 
@@ -286,8 +288,8 @@ export class BpmCapDialog {
 
   protected readonly title = computed(() => {
     const c = this.center();
-    if (this.choose() && !c) return texteDuSite('libelle.bpm.cap-dialog.fixer-un-plafond');
-    return c?.capCents === null || c?.capCents === undefined ? texteDuSite('libelle.bpm.cap-dialog.fixer-un-plafond', { libelle: c?.label ?? '' }) : texteDuSite('libelle.bpm.cap-dialog.plafond-du-poste-libelle', { libelle: c.label });
+    return c ? texteDuSite('libelle.budget.plafond.plafond-du-poste-libelle', { libelle: c.label })
+      : texteDuSite('libelle.budget.plafond.fixer-un-plafond');
   });
 
   protected pick(ref: string) {
@@ -300,15 +302,15 @@ export class BpmCapDialog {
     const c = this.center();
     if (!c || this.busy()) return;
     const cap = value === null ? null : capInput(value);
-    if (cap === undefined) return this.error.set(texteDuSite('libelle.bpm.cap-dialog.montant-positif-attendu-ou-vide-pour'));
+    if (cap === undefined) return this.error.set(texteDuSite('libelle.budget.plafond.montant-positif-attendu-ou-vide-pour'));
     this.busy.set(true);
     this.error.set(null);
     try {
       await this.bpm.setCaps({ expectedRevision: this.revision(), caps: { [c.ref]: cap }, merge: true });
-      this.saved.emit(cap === null ? texteDuSite('libelle.bpm.cap-dialog.plafond-du-poste-libelle-retire', { libelle: c.label }) : texteDuSite('libelle.bpm.cap-dialog.plafond-du-poste-libelle-montant-par', { libelle: c.label, montant: cents(Math.round(cap * 100)) }));
+      this.saved.emit(cap === null ? texteDuSite('libelle.budget.plafond.plafond-du-poste-libelle-retire', { libelle: c.label }) : texteDuSite('libelle.budget.plafond.plafond-du-poste-libelle-montant-par', { libelle: c.label, montant: cents(Math.round(cap * 100)) }));
     } catch (e) {
       const err = toApiError(e);
-      this.error.set(err.isConflict ? texteDuSite('libelle.bpm.cap-dialog.les-plafonds-ont-change-entre-temps') : err.message);
+      this.error.set(err.isConflict ? texteDuSite('libelle.budget.plafond.les-plafonds-ont-change-entre-temps') : err.message);
     } finally {
       this.busy.set(false);
     }

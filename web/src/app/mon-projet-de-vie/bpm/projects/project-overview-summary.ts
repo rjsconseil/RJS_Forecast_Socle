@@ -1,5 +1,5 @@
 import { BpmAmount } from '../ui/amount';
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { BpmProjectsOverview } from '../data/bpm-projects.models';
 import { COLUMNS, TaskStatus } from '../../../core/models';
 import { CentsPipe, PercentPipe } from '../../../core/format';
@@ -10,6 +10,7 @@ import { TextePipe } from '../../../core/textes';
 
 /** Même synthèse pour le tableau et la gestion, sur tous les projets du périmètre. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-project-overview-summary',
   imports: [TextePipe, BpmAmount, CentsPipe, FigureLabelPipe, PercentPipe],
   styleUrl: './projects.page.scss',

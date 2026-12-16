@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api } from '../../../core/api.service';
-import { BpmApi } from '../../bpm/data/bpm-api.service';
+import { BpmApi } from '../../bpm/contrat-interface/ecrans';
 import { apiFixtures } from '../../bpm/testing/api-fixtures';
 import { MpvObjectifPage } from './mpv-objectif.page';
 
@@ -43,7 +43,7 @@ describe('Mon projet de vie · Objectif et projection', () => {
     };
     TestBed.configureTestingModule({ providers: [
       provideRouter([{ path: 'mon-projet-de-vie/objectif', component: MpvObjectifPage }]),
-      { provide: Api, useValue: {} }, { provide: BpmApi, useValue: bpm },
+      { provide: Api, useValue: {} }, { provide: BpmApi, useValue: { ...bpm, saveCap: BpmApi.prototype.saveCap } },
     ] });
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/mon-projet-de-vie/objectif');
@@ -76,5 +76,39 @@ describe('Mon projet de vie · Objectif et projection', () => {
     await enregistrer();
     expect(bpm['updatePatrimoine']).toHaveBeenCalledWith({ expectedRevision: 4, objective: 60000 });
     expect(bpm['updateVision']).not.toHaveBeenCalled();
+  });
+
+  it('soumet ensemble les deux versions et seulement les champs modifiés', async () => {
+    await change('astra-wealth', '61 000');
+    await change('astra-savings', '0');
+    await enregistrer();
+    expect(bpm['updateVision']).toHaveBeenCalledExactlyOnceWith({
+      expectedRevision: 9, savingsTarget: 0, wealthTarget: { expectedRevision: 4, objective: 61000 },
+    });
+    expect(bpm['updatePatrimoine']).not.toHaveBeenCalled();
+  });
+
+  it('bloque un horizon invalide et garde le brouillon après un refus du serveur', async () => {
+    await change('astra-wealth', '');
+    const horizon = dom().querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
+    const saisir = async (value: string) => {
+      horizon.value = value;
+      horizon.dispatchEvent(new Event('change'));
+      await settle();
+    };
+    await saisir('3,5');
+    await enregistrer();
+    expect(bpm['updateVision']).not.toHaveBeenCalled();
+    expect(bpm['updatePatrimoine']).not.toHaveBeenCalled();
+    await saisir('12');
+    bpm['updateVision'].mockRejectedValueOnce(new Error('Version modifiée'));
+    await enregistrer();
+    expect(bpm['updateVision']).toHaveBeenCalledExactlyOnceWith({
+      expectedRevision: 9, horizonYears: 12, wealthTarget: { expectedRevision: 4, objective: null },
+    });
+    expect(bpm['updatePatrimoine']).not.toHaveBeenCalled();
+    expect(dom().querySelector<HTMLInputElement>('#astra-wealth')!.value).toBe('');
+    expect(horizon.value).toBe('12');
+    expect(dom().textContent).toContain('Enregistrer ce cap');
   });
 });

@@ -2,7 +2,7 @@ import { defaultApplicationHome } from '../platform/applications';
 import { DOCUMENT } from '@angular/common';
 import { previewFonts } from './navigation-preview-fonts';
 import { staticNavigationPreview } from './navigation-static-preview';
-import { Component, CSP_NONCE, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CSP_NONCE, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
 import { NavigationConfiguration } from './navigation-model';
@@ -17,6 +17,7 @@ const VIEWPORT_PRESETS = [
 ] as const;
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'rjs-navigation-live-preview',
   imports: [TextePipe, FormsModule],
   template: `

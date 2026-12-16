@@ -12,6 +12,7 @@ import type { WorkspaceDestination } from '../plan/page-workspaces';
 import type { QuickLink } from '../plan/quick-nav';
 import type { PlanBand, PlanLocation, PlanPage, PlanSection, PlanZone } from '../plan/site-plan';
 import type { TabLink } from '../plan/tab-links';
+import type { TargetResolver } from './target';
 
 /** Le chemin des accueils génériques : `/zones/<zone>` et `/zones/<zone>/<section>`. */
 export const PLAN_ROOT = 'zones';
@@ -82,12 +83,11 @@ export interface ApplicationDeclaration {
   builtOn?: string;
   /** Teintes de section propres à l'application (sa feuille de style les définit) ; s'ajoutent aux identités communes. */
   tones?: string[];
-  /**
-   * Couche de présentation : `'astra'`, la coquille du site présente la zone comme BPM-Astra (menu latéral par
-   * groupes, groupe Réglages avec ses Fonctionnalités transverses, icônes, marque) et ses styles s'appliquent
-   * (`astra/styles`, attribut `data-presentation` de la coquille). Plusieurs interfaces peuvent la partager.
-   */
-  presentation?: 'astra';
+  /** Présentation partagée par les interfaces et la zone Réglages (presentation/styles). */
+  presentation?: 'forecast';
+  /** Par défaut, le menu porte le nom de la zone et déroule les réglages autorisés. */
+  libelleNavigation?: string;
+  menuReglages?: 'lien' | 'detail';
   /**
    * Rôle de l'interface. `'standard'` : l'interface standard du site (une seule, BPM-Astra) ; elle seule fait évoluer le
    * contrat d'interface (`bpm/contrat-interface.ts`), la façon standard d'utiliser le back office. `'specifique'` : une
@@ -112,6 +112,8 @@ export interface ApplicationDeclaration {
    * sans écrire son adresse en dur.
    */
   sources?: Record<string, (ref: SourceRef) => SourceLink>;
+  /** Traduit une cible sémantique neutre renvoyée par l'API (DEC-03) vers la route propre à cette interface. */
+  resolveTarget?: TargetResolver;
 }
 
 /** L'objet à ouvrir à sa source : son ID, et ce qu'on sait de lui quand l'adresse en dépend (son projet…). */

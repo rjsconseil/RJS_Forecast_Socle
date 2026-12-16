@@ -55,14 +55,17 @@ export class ApparenceService {
     await this.load();
   }
 
+  apply(r: Partial<Apparence> | null | undefined): void {
+    this.style.set(estStyle(r?.style) ? r.style : null);
+    this.accueil.set(typeof r?.accueil === 'string' ? r.accueil : null);
+  }
+
   async load(): Promise<void> {
     try {
       const r = await firstValueFrom(this.http.get<Partial<Apparence>>('/api/reglages/apparence'));
-      this.style.set(estStyle(r?.style) ? r.style : null);
-      this.accueil.set(typeof r?.accueil === 'string' ? r.accueil : null);
+      this.apply(r);
     } catch {
-      this.style.set(null);
-      this.accueil.set(null);
+      this.apply(null);
     }
   }
 }

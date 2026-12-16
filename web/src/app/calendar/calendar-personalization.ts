@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, InjectionToken } from '@ang
 import { FormsModule } from '@angular/forms';
 import type { CalendarComponent } from './calendar.component';
 import { TextePipe } from '../core/textes';
+import { inputValue, inputChecked } from '../shared/dom-events';
 
 /** Le calendrier qui porte l'encadré : il se fournit lui-même, l'encadré lit son état et appelle ses gestes publics. */
 export const CALENDAR = new InjectionToken<CalendarComponent>('Calendrier');
@@ -21,5 +22,7 @@ export const CALENDAR = new InjectionToken<CalendarComponent>('Calendrier');
   styleUrl: './calendar-personalization.host.scss',
 })
 export class CalendarPersonalization {
+  protected readonly inputValue = inputValue;
+  protected readonly inputChecked = inputChecked;
   protected readonly cal = inject(CALENDAR);
 }

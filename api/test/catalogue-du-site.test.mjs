@@ -3,9 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { CATALOGUE, CATALOGUE_DU_SITE, catalogueDuSite } from '../src/socle/rjsf-texte/catalogue-du-site.mjs';
+import { CATALOGUE, CATALOGUE_DU_SITE, CATALOGUE_INITIAL, catalogueInitial, catalogueDuSite } from '../src/socle/rjsf-texte/catalogue-du-site.mjs';
 
 test('catalogue des textes du site : à jour avec textes-du-site.json', () => {
+  assert.equal(fs.readFileSync(CATALOGUE_INITIAL, 'utf8'), catalogueInitial());
   assert.equal(fs.readFileSync(CATALOGUE_DU_SITE, 'utf8'), catalogueDuSite(), 'catalogue changé : lancer « npm run textes:site »');
 });
 

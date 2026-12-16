@@ -7,15 +7,17 @@ import { ObjectManager } from './object-management/object-manager.mjs';
 import { Inspector } from './object-management/inspect.mjs';
 import { Parameters } from './parameters.mjs';
 import { MetricEngine } from './calc/metrics.mjs';
-import { moduleScope } from './scope.mjs';
+import { installScopes } from './scope.mjs';
 import { PRINCIPLES } from './principles.mjs';
 import { syncCatalogues } from './applications.mjs';
+import { createRuntimeContext, releaseRuntime, runWithRuntime } from './runtime-context.mjs';
 
 export async function createSocle({ dataFile, modules, faultInjection = false, dataEngine = process.env.SOCLE_DATA_ENGINE || undefined, partitionCache }) {
   const registry = new Registry();
   for (const m of modules) registry.register(m);
 
-  const socle = { registry, modules: {} };
+  const socle = { registry, modules: {}, runtime: createRuntimeContext() };
+  socle.withRuntime = (fn) => runWithRuntime(socle.runtime, fn);
   socle.parameters = new Parameters(socle);
   socle.metrics = new MetricEngine(socle);
   for (const p of registry.collect('parameters')) socle.parameters.register(p);
@@ -25,6 +27,12 @@ export async function createSocle({ dataFile, modules, faultInjection = false, d
   // P5 · Données gérées : la couche de gestion, au-dessus du moteur de stockage choisi.
   // Données partitionnées par user : une requête ne charge que la partition de son user (voir data-manager.mjs).
   socle.store = await new DataManager({ path: dataFile, registry, engine: dataEngine, cacheSize: partitionCache }).load();
+  const origWithin = socle.store.within.bind(socle.store);
+  const origWithinSystem = socle.store.withinSystem.bind(socle.store);
+  const origMutate = socle.store.mutate.bind(socle.store);
+  socle.store.within = (userId, fn, options) => runWithRuntime(socle.runtime, () => origWithin(userId, fn, options));
+  socle.store.withinSystem = (fn) => runWithRuntime(socle.runtime, () => origWithinSystem(fn));
+  socle.store.mutate = (fn, opts) => runWithRuntime(socle.runtime, () => origMutate(fn, opts));
   socle.data = socle.store;
   socle.om = new ObjectManager({ registry, store: socle.store, faultInjection });
   socle.inspector = new Inspector(socle);
@@ -34,11 +42,14 @@ export async function createSocle({ dataFile, modules, faultInjection = false, d
   socle.lecteurs = [];
   socle.stateOf = (ctx) => {
     const state = socle.store.stateOf(ctx);
-    for (const lire of socle.lecteurs) lire(state);
+    runWithRuntime(socle.runtime, () => { for (const lire of socle.lecteurs) lire(state); });
     return state;
   };
   Object.defineProperty(socle, 'state', { get: () => socle.store.state });
-  socle.close = () => socle.store.close();
+  socle.close = async () => {
+    releaseRuntime(socle.runtime);
+    return socle.store.close();
+  };
   /** Remise à zéro de recette : primitive d'administration du socle, hors des commandes métier. */
   socle.resetData = () => socle.store.mutate((draft) => {
     for (const k of Object.keys(draft)) delete draft[k];
@@ -48,11 +59,13 @@ export async function createSocle({ dataFile, modules, faultInjection = false, d
 
   socle.principles = PRINCIPLES;
   // P1 · Sens unique : chaque module travaille dans sa portée, jamais avec le socle entier.
-  socle.scopeOf = (id) => registry.scopes.get(id);
-  for (const m of registry.modules.values()) registry.scopes.set(m.id, moduleScope(socle, m));
-  for (const m of registry.modules.values()) socle.modules[m.id] = inPartition(socle.store, m.setup?.(registry.scopes.get(m.id)) ?? {});
+  socle.scopeOf = installScopes(socle);
+  for (const m of registry.modules.values()) {
+    const built = runWithRuntime(socle.runtime, () => m.setup?.(socle.scopeOf(m.id)) ?? {});
+    socle.modules[m.id] = inPartition(socle.store, built, socle.runtime);
+  }
   /** Les routes d'un module, construites dans sa portée. */
-  socle.routesOf = (m) => m.routes?.(registry.scopes.get(m.id)) ?? [];
+  socle.routesOf = (m) => runWithRuntime(socle.runtime, () => m.routes?.(socle.scopeOf(m.id)) ?? []);
   try {
     await migrate(socle);
     await syncCatalogues(socle);
@@ -72,8 +85,9 @@ export async function createSocle({ dataFile, modules, faultInjection = false, d
  * Avec SQLite (synchrone), rien ne change : les services restent appelables tels quels.
  * Faiblesse n° 4 du rapport « architecture et faiblesses » : la vue n'est plus « ambiante » hors requête.
  */
-export function inPartition(store, services) {
-  if (store.engine.sync) return services;
+export function inPartition(store, services, runtime = null) {
+  const needsPartition = !store.engine.sync;
+  if (!needsPartition && !runtime) return services;
   const cache = new WeakMap();
   const wrap = (target) => {
     if (!target || typeof target !== 'object' || Array.isArray(target) || Object.getPrototypeOf(target) !== Object.prototype) return target;
@@ -82,11 +96,19 @@ export function inPartition(store, services) {
       get(obj, prop, receiver) {
         const value = Reflect.get(obj, prop, receiver);
         if (typeof value === 'function') {
-          if (value.constructor?.name !== 'AsyncFunction') return value;
-          return function partitioned(...args) {
-            if (store.inContext()) return value.apply(this === proxy ? obj : this, args);
-            const userId = typeof args[0]?.userId === 'string' ? args[0].userId : null;
-            return store.within(userId, () => value.apply(this === proxy ? obj : this, args));
+          if (needsPartition && value.constructor?.name === 'AsyncFunction') {
+            return function partitioned(...args) {
+              const run = () => {
+                if (store.inContext()) return value.apply(this === proxy ? obj : this, args);
+                const userId = typeof args[0]?.userId === 'string' ? args[0].userId : null;
+                return store.within(userId, () => value.apply(this === proxy ? obj : this, args));
+              };
+              return runtime ? runWithRuntime(runtime, run) : run();
+            };
+          }
+          if (!runtime) return value;
+          return function scoped(...args) {
+            return runWithRuntime(runtime, () => value.apply(this === proxy ? obj : this, args));
           };
         }
         return wrap(value);

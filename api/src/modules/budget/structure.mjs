@@ -1,13 +1,64 @@
+import { screenData } from '../../socle/data/screen-data.mjs';
 // Budget Management — structure du budget : plafonds par poste, postes personnels, catégories de dépenses, et lectures
 // d'interface de test (Budgets, postes, définitions).
 import { fail } from '../../socle/errors.mjs';
+import { today } from '../../socle/clock.mjs';
 import { expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
+import { STD } from './lines.mjs';
+import { monthlyAverageCents } from './recurrence.mjs';
 import { DIRECTIONS } from './views.mjs';
+
+const centerRef = (r) => r.costCenterId ?? STD + r.standardCostCenter;
 
 /** Commandes du middleware Budget ; `kit` : sa portée, ses vues et ses gardes (assemblés dans index.mjs). */
 export function structureCommands(socle, kit) {
   const { om, costCentersOf, categoriesOf, uniqueCategoryLabel, categoryView, operationsOf, budgetView, recurrenceView } = kit;
+
+  /** Même assiette pour l'écran et pour une écriture en cours, sans recompter les règlements des échéances. */
+  function recurringAveragesOf(state, userId, budgetId) {
+    const now = today();
+    const recs = om.by(state, 'recurrence', 'budgetId', budgetId)
+      .filter((r) => r.userId === userId && !r.cancelledAt && (!r.endDate || r.endDate >= now));
+    const data = screenData(state);
+    const totals = data?.day === now && data.recurring?.get(budgetId);
+    if (totals && recs.every(r => data.monthly.get(r.id)?.monthlyAverageCents != null)) {
+      return { recs, incomeCents: totals.incomeCents, chargeCents: totals.chargeCents };
+    }
+    const avg = (dir) => recs.reduce((total, r) => r.direction === dir ? total + monthlyAverageCents(r.amountCents, r.cadence) : total, 0);
+    return { recs, incomeCents: avg('income'), chargeCents: avg('charge') };
+  }
+
   return {
+    recurringAveragesOf,
+
+    /**
+     * Un plafond partagé par poste, fixé une seule fois à la création de la charge. S'il n'y a pas encore
+     * d'entrées, seuls les nouveaux postes concernés attendent le premier montant positif. Un poste laissé
+     * sans plafond par l'utilisateur garde son choix, y compris à l'ajout d'une autre charge.
+     */
+    initRecurringCaps(tx, budgetId, newCharges = []) {
+      const b = om.owned(tx.draft, 'budget', budgetId, tx.userId);
+      if (b.role !== 'life') return;
+      const pending = new Set(b.pendingCapRefs ?? []);
+      for (const charge of newCharges) {
+        const ref = centerRef(charge);
+        if (b.capsCents?.[ref] == null && !b.removedCapRefs?.includes(ref)) pending.add(ref);
+      }
+      if (!pending.size) return;
+      const { recs, incomeCents } = recurringAveragesOf(tx.draft, tx.userId, budgetId);
+      const active = new Set(recs.filter((r) => r.direction === 'charge').map(centerRef));
+      const refs = [...pending].filter((ref) => active.has(ref));
+      // L'application peut régler la formule des entrées types du mois.
+      const total = socle.registry.extensions('recurringIncomeCents')[0]?.(tx.draft, b, socle) ?? incomeCents;
+      if (total > 0 && refs.length) {
+        const capsCents = { ...b.capsCents };
+        for (const ref of refs) capsCents[ref] ??= total;
+        om.update(tx, b, { capsCents, ...(b.pendingCapRefs?.length ? { pendingCapRefs: [] } : {}) });
+      } else if (refs.length !== (b.pendingCapRefs?.length ?? 0) || refs.some((ref, i) => ref !== b.pendingCapRefs[i])) {
+        om.update(tx, b, { pendingCapRefs: refs });
+      }
+    },
+
     patchCaps(tx, budgetId, input = {}) {
         const b = om.owned(tx.draft, 'budget', budgetId, tx.userId);
         // `merge` : seuls les centres fournis changent (null retire leur plafond) ; sinon la liste remplace tout.
@@ -20,7 +71,22 @@ export function structureCommands(socle, kit) {
           if (!costCentersOf(tx.draft, tx.userId).some((c) => c.ref === ref && c.direction === 'charge')) fail('REFERENCE_NOT_FOUND', 'Plafond sur un centre de charges inconnu.', { field: `caps.${ref}` });
           caps[ref] = money(`caps.${ref}`, amount, { positive: true });
         }
-        om.update(tx, b, { capsCents: caps });
+        const removed = new Set(b.removedCapRefs ?? []);
+        const pending = new Set(b.pendingCapRefs ?? []);
+        for (const ref of [...Object.keys(b.capsCents ?? {}), ...pending]) {
+          if (ref in caps || (input.merge && !Object.hasOwn(input.caps ?? {}, ref))) continue;
+          pending.delete(ref);
+          removed.add(ref);
+        }
+        for (const ref of Object.keys(caps)) {
+          pending.delete(ref);
+          removed.delete(ref);
+        }
+        om.update(tx, b, {
+          capsCents: caps,
+          ...(b.pendingCapRefs?.length ? { pendingCapRefs: [...pending] } : {}),
+          ...(removed.size || b.removedCapRefs?.length ? { removedCapRefs: [...removed] } : {}),
+        });
         return b;
     },
 

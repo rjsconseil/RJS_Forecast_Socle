@@ -1,0 +1,20 @@
+# Base PostgreSQL 16 éphémère pour lancer les tests PG en local sans toucher une base existante :
+#   docker compose -f docker-compose.test.yml up -d --wait
+#   SOCLE_PG_URL=postgres://rjs:rjs@localhost:5544/socle_test node --test api/test/sgbd.test.mjs api/test/multi-instance.test.mjs
+#   docker compose -f docker-compose.test.yml down -v
+services:
+  postgres-test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rjs
+      POSTGRES_PASSWORD: rjs
+      POSTGRES_DB: socle_test
+    ports:
+      - "127.0.0.1:5544:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rjs -d socle_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15

@@ -16,9 +16,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CLE_GENERIQUE, cleEnVigueur, cleGenerique, migrerTrous } from '../api/src/socle/rjsf-texte/moteur.mjs';
 
-const DOSSIER = join(dirname(fileURLToPath(import.meta.url)), '..', 'api', 'src', 'socle', 'rjsf-texte');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const DOSSIER = join(ROOT, 'api', 'src', 'socle', 'rjsf-texte');
 const FICHIERS = {
-  dictionnaire: join(DOSSIER, 'contenus', 'standard', 'dictionnaire-du-socle.json'),
+  dictionnaire: join(ROOT, 'shared', 'rjsf-texte', 'dictionnaire-du-socle.json'),
   catalogue: join(DOSSIER, 'contenus', 'standard', 'textes-du-site.json'),
   ambiguites: join(DOSSIER, 'contenus', 'standard', 'ambiguites.json'),
 };

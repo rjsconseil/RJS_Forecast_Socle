@@ -13,7 +13,8 @@ import { catalogueDuSite } from '../src/socle/rjsf-texte/catalogue-du-site.mjs';
 const dossier = (id) => new URL(`../src/socle/rjsf-texte/contenus/${id}/`, import.meta.url);
 
 test('contenus : un dossier standard et un dossier par interface spécifique, mêmes fichiers', () => {
-  for (const f of ['textes-du-site.json', 'dictionnaire-du-socle.json', 'ambiguites.json']) assert.ok(existsSync(new URL(f, dossier('standard'))), `standard/${f}`);
+  for (const f of ['textes-du-site.json', 'ambiguites.json']) assert.ok(existsSync(new URL(f, dossier('standard'))), `standard/${f}`);
+  assert.ok(existsSync(new URL('../../shared/rjsf-texte/dictionnaire-du-socle.json', import.meta.url)), 'shared/rjsf-texte/dictionnaire-du-socle.json');
   assert.ok(INTERFACES_SPECIFIQUES.includes('mon-projet-de-vie'));
   assert.ok(!INTERFACES_SPECIFIQUES.includes('standard'));
   for (const id of INTERFACES_SPECIFIQUES) {
@@ -101,4 +102,22 @@ test('BPM (écrans du standard) : aucun message écrit en dur dans son code (tou
   const horsAffichage = /\/(projects\/project-page-host|ui\/bpm-page-path|ui\/lexicon)\.ts:/;
   const trouves = messagesEnDur(bpm).filter((m) => !horsAffichage.test(String(m)));
   assert.deepEqual(trouves, [], 'passer par texteDuSite(clé) : le texte va dans contenus/standard/textes-du-site.json');
+});
+
+test('les libellés renommés conservent les personnalisations du site et de chaque interface sans réécrire les archives', async () => {
+  const { Parameters } = await import('../src/socle/parameters.mjs');
+  const { registerTextes, textesEnVigueur, forksEnVigueur, TEXTES_PARAMETER } = await import('../src/socle/rjsf-texte/catalogue.mjs');
+  const params = new Parameters({});
+  registerTextes(params);
+  const id = 'mon-projet-de-vie';
+  const cle = 'libelle.bpm.expenses.poste';
+  const etat = { parameters: {
+    [TEXTES_PARAMETER]: { value: [{ cle, texte: 'Poste du site' }] },
+    [parametreDesTextes(id)]: { value: [{ cle, texte: 'Mon poste' }] },
+  } };
+  assert.equal(textesEnVigueur(params, etat)['libelle.budget.mouvements.poste'], 'Poste du site');
+  const fork = forksEnVigueur(params, etat)[id];
+  assert.equal(fork.textes['libelle.budget.mouvements.poste'], 'Mon poste');
+  assert.equal(fork.textes['libelle.mpv.menu.quotidien'], 'Quotidien');
+  assert.equal(etat.parameters[TEXTES_PARAMETER].value[0].cle, cle);
 });

@@ -1,4 +1,5 @@
 import { CalendarView } from './calendar-dates';
+import type { SemanticTarget } from '../platform/target';
 
 /**
  * Contrat du service Calendrier (API `/api/calendar`). Le site ne connaît aucune donnée métier : il présente
@@ -79,6 +80,7 @@ export interface CalendarEvent {
   amountCents: number | null;
   direction: CalendarDirection | null;
   link: string | null;
+  target?: SemanticTarget | null;
   /** Entrées de survol paramétrées, déjà mises en forme. */
   details: CalendarDetail[];
   reschedule: { method: 'PUT' | 'POST'; url: string; field: string } | null;

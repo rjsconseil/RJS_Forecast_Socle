@@ -22,6 +22,72 @@ async function setCenterCaps(socle, ctx, capsInput) {
   await route(socle, 'PUT', '/api/bpm/caps')({ ctx, body: { requestKey: key('caps'), expectedRevision: life.revision, caps: capsInput } });
 }
 
+const income = (amount, cadence = 'monthly') => ({ direction: 'income', label: 'Salaire', costCenterRef: 'std:salaires', amount, cadence, firstDate: TODAY });
+const charge = (ref) => ({ direction: 'charge', label: 'Abonnement', costCenterRef: ref, amount: 20, cadence: 'monthly', firstDate: TODAY });
+
+test('plafond initial : somme mensuelle des entrées récurrentes du budget, sans les règlements ni les opérations ponctuelles', async () => {
+  const { socle } = await makeSocle();
+  const { ctx } = await camille(socle);
+  const b = B(socle);
+  const { recurrence } = await b.createRecurrence(ctx, { requestKey: key(), ...income(2000) });
+  await b.settleOccurrence(ctx, recurrence.id, { requestKey: key(), occurrenceDate: TODAY, realizedDate: TODAY, realizedAmount: 2050 });
+  await b.createRecurrence(ctx, { requestKey: key(), ...income(100, 'weekly') });
+  await b.createRecurrence(ctx, { requestKey: key(), ...income(1200, 'yearly') });
+  await b.createRecurrence(ctx, { requestKey: key(), ...income(800), firstDate: '2026-09-01', endDate: '2026-10-01' });
+  await operation(socle, ctx, { direction: 'income', amount: 500, date: TODAY });
+  await operation(socle, ctx, { direction: 'charge', amount: 25, date: TODAY });
+  assert.deepEqual(caps(socle, ctx).lifeBudget.capsCents, {});
+
+  const body = { requestKey: key(), ...charge('std:loisirs') };
+  const create = route(socle, 'POST', '/api/bpm/operations');
+  await create({ ctx, body });
+  const life = caps(socle, ctx).lifeBudget;
+  assert.deepEqual(life.capsCents, { 'std:loisirs': 253333 });
+  assert.equal(life.capsCents['std:loisirs'], socle.modules.bpm.reads.budgetType(ctx).averageIncomeCents);
+  await create({ ctx, body });
+  await b.createRecurrence(ctx, { requestKey: key(), ...income(200) });
+  await b.createRecurrence(ctx, { requestKey: key(), ...charge('std:loisirs') });
+  assert.deepEqual(caps(socle, ctx).lifeBudget, life, 'une seule initialisation par poste, sans recalcul ultérieur');
+});
+
+test('plafond initial : un poste en attente de revenus survit au redémarrage, un choix manuel ou un retrait est conservé', async () => {
+  const { socle, reload } = await makeSocle();
+  const { ctx } = await camille(socle);
+  for (const ref of ['std:logement', 'std:transport', 'std:divers']) {
+    await B(socle).createRecurrence(ctx, { requestKey: key(), ...charge(ref) });
+  }
+  assert.deepEqual(caps(socle, ctx).lifeBudget.capsCents, {});
+  const { recurrence } = await B(socle).createRecurrence(ctx, { requestKey: key(), ...charge('std:loisirs') });
+  await B(socle).cancelRecurrence(ctx, recurrence.id, { requestKey: key(), expectedRevision: recurrence.revision });
+  const life = caps(socle, ctx).lifeBudget;
+  await B(socle).setCaps(ctx, life.budgetId, { expectedRevision: life.revision, merge: true, caps: { 'std:transport': 75, 'std:divers': null } });
+  const next = await reload();
+  await B(next).createRecurrence(ctx, { requestKey: key(), ...income(2450) });
+  assert.deepEqual(caps(next, ctx).lifeBudget.capsCents, { 'std:logement': 245000, 'std:transport': 7500 });
+  await setCenterCaps(next, ctx, { 'std:logement': null, 'std:transport': 75 });
+  for (const ref of ['std:logement', 'std:transport', 'std:divers']) {
+    await B(next).createRecurrence(ctx, { requestKey: key(), ...charge(ref) });
+  }
+  assert.deepEqual(caps(next, ctx).lifeBudget.capsCents, { 'std:transport': 7500 });
+});
+
+test('assistant : plafond sur toutes les entrées du lot, formule du site, postes personnels et choix explicites respectés', async () => {
+  const { socle } = await makeSocle();
+  const { ctx } = await camille(socle);
+  await socle.modules.administration.setParameter('metric.bpm.entreesType', { value: 'budget.entreesMensuelles - 100', expectedRevision: 0 });
+  const { recurrence } = await B(socle).createRecurrence(ctx, { requestKey: key(), ...income(500) });
+  const setup = {
+    mode: 'principal', requestKey: key(),
+    customCenters: [{ tempRef: 'velo', label: 'Vélo', direction: 'charge' }],
+    entries: [charge('new:velo'), income(1400), charge('std:logement'), charge('std:sante'), { recurrenceId: recurrence.id, amount: 600 }, income(1200, 'yearly')],
+    caps: { 'std:logement': 800, 'std:sante': null },
+  };
+  await socle.modules.bpm.setupProject(ctx, setup);
+  const velo = B(socle).costCenters(ctx).find((c) => c.label === 'Vélo');
+  assert.deepEqual(caps(socle, ctx).lifeBudget.capsCents, { [velo.ref]: 200000, 'std:logement': 80000 });
+  assert.equal(socle.modules.bpm.reads.budgetType(ctx).averageIncomeCents, 200000);
+});
+
 test('catégories : rangées dans un centre de charges, uniques par centre, retirables sans toucher aux dépenses', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await camille(socle);

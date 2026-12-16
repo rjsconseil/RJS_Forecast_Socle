@@ -79,6 +79,7 @@ const journey = (over: Partial<ClosingJourney> = {}): ClosingJourney => ({
   canClose: false,
   remaining: ['1 charge à régler ou décider', '1 décision à prendre ou reporter'],
   impacts: {
+    incomeCents: 200000, chargeCents: 90000,
     next: { key: '2026-12', label: 'Décembre 2026', start: '2026-12-01', end: '2026-12-31' },
     capitalization: { resultCents: 130000, stockBefore: 1000, stockAfter: 2300, date: '2026-11-30', provisional: false },
     recurring: { count: 6, incomeCents: 200000, chargeCents: 90000 },
@@ -250,7 +251,7 @@ describe('page Clôture du cycle', () => {
     expect(dom().querySelector('.closing-defer')).toBeNull();
     const where = [...dom().querySelectorAll<HTMLAnchorElement>('.closing-item .closing-where')];
     expect(where.map((a) => a.textContent!.trim())).toEqual(['Régler dans les échéances →', 'Régler dans les échéances →']);
-    expect(where[0].getAttribute('href')).toBe('/projet-de-vie/echeances?ligne=alim');
+    expect(where[0].getAttribute('href')).toBe('/mon-projet-de-vie/mouvements?ligne=alim');
     expect(texts('.closing-mark[data-mark="inherited"]')).toEqual(['Reporté de Octobre 2026']);
     expect(texts('.closing-closed .closing-item strong')).toEqual(['Loyer']);
     expect(dom().querySelector('.closing-closed .closing-mark[data-mark="closed"]')!.textContent).toContain('Clos le 2 nov.');
@@ -321,9 +322,9 @@ describe('page Clôture du cycle', () => {
     expect(texts('.rs-problem')).toEqual(['2 points restent ouverts.', '1 poste dépasse son plafond.']);
     expect(texts('.rs-steps .rs-text', cards[0])).toEqual(['Validez chaque point ouvert dans « À valider ».', 'Réglez les échéances du cycle.']);
     expect(texts('.rs-go', cards[0])).toEqual(['Voir sur cette page →', 'Y aller →']);
-    expect(cards[0].querySelector<HTMLAnchorElement>('a.rs-go')!.getAttribute('href')).toBe('/projet-de-vie/echeances');
-    expect(cards[0].querySelector<HTMLAnchorElement>('.rs-items a')!.getAttribute('href')).toBe('/projet-de-vie/echeances?ligne=alim');
-    expect(cards[1].querySelector<HTMLAnchorElement>('.rs-items a')!.getAttribute('href')).toBe('/argent/postes/alimentation?period=2026-11');
+    expect(cards[0].querySelector<HTMLAnchorElement>('a.rs-go')!.getAttribute('href')).toBe('/mon-projet-de-vie/mouvements');
+    expect(cards[0].querySelector<HTMLAnchorElement>('.rs-items a')!.getAttribute('href')).toBe('/mon-projet-de-vie/mouvements?ligne=alim');
+    expect(cards[1].querySelector<HTMLAnchorElement>('.rs-items a')!.getAttribute('href')).toBe('/mon-projet-de-vie/plafonds/alimentation?period=2026-11');
     // Depuis le passage de 14 h 32 : un poste revenu sous son plafond, un point de plus de fait, Loyer clos.
     expect(texts('.rs-delta')).toEqual(['Avancée depuis votre passage de 14 h 32 : 1 de plus, encore 2 avant que ce contrôle soit bon.', '1 élément résolu depuis votre passage de 14 h 32 : il en reste 1.']);
     expect(texts('.closing-path .kb-box:nth-child(2) small')).toContain('+1 depuis votre passage de 14 h 32');
@@ -364,7 +365,7 @@ describe('page Clôture du cycle', () => {
     expect(line.querySelector('summary')!.textContent!.replace(/\s+/g, ' ')).toContain('3 actions enregistrées depuis le 1 nov.');
     expect(texts('.jn-title strong')).toEqual(['Argent du quotidien', 'Plafonds et postes']);
     expect(texts('.jn-main > span')).toEqual(['Échéance réglée · Alimentation × 2', 'Plafonds des postes fixés · Plafonds des postes']);
-    expect([...dom().querySelectorAll<HTMLAnchorElement>('.jn-open')].map((a) => a.getAttribute('href'))).toEqual(['/tableau-de-bord/entrees?ligne=op_1', '/plafonds']);
+    expect([...dom().querySelectorAll<HTMLAnchorElement>('.jn-open')].map((a) => a.getAttribute('href'))).toEqual(['/mon-projet-de-vie/mouvements?ligne=op_1', '/mon-projet-de-vie/mouvements?volet=plafonds']);
     expect(dom().querySelector('.jn-note')!.textContent).toContain('reconstituées depuis les données');
   });
 

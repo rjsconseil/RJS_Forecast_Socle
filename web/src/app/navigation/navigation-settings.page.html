@@ -9,8 +9,8 @@
       <span [class.pending]="dirty()">{{
         dirty() ? '● Modifications non publiées' : '● À jour'
       }}</span
-      ><button (click)="undo()" [disabled]="!history().length || busy()">{{ 'libelle.navigation.navigation-settings.annuler' | texte }}</button
-      ><button
+      ><button type="button" (click)="undo()" [disabled]="!history().length || busy()">{{ 'libelle.navigation.navigation-settings.annuler' | texte }}</button
+      ><button type="button"
         class="publish"
         (click)="save()"
         [disabled]="!dirty() || busy() || !nav.ready() || validationErrors().length > 0"
@@ -32,8 +32,7 @@
   @for (audit of audits(); track audit.app.module) {
     <section class="studio-audit" [class.has-findings]="audit.findings.length" [attr.aria-label]="'libelle.navigation.navigation-settings.controles-du-moteur-de-navigation' | texte">
       <strong>{{ audit.findings.length ? '!' : '✓' }} {{ audit.app.label }}</strong>
-      <span>{{ audit.app.sections.length }} {{ 'libelle.navigation.navigation-settings.sections' | texte }} {{ audit.subpages }} {{ 'libelle.navigation.navigation-settings.sous-pages' | texte }}
-        {{ audit.findings.length ? audit.findings.length + ' point(s) à reprendre' : 'chaque page a son accueil, ses actions et ses sections' }}</span>
+      <span>{{ 'libelle.navigation.navigation-settings.sections' | texte: { sections: audit.app.sections.length, sousPages: audit.subpages, bilan: audit.findings.length ? audit.findings.length + ' point(s) à reprendre' : 'chaque page a son accueil, ses actions et ses sections' } }}</span>
       @for (f of audit.findings; track f.at + f.rule) {
         <small>{{ f.rule }} · {{ f.message }}</small>
       }
@@ -53,8 +52,8 @@
         (ngModelChange)="search.set($event)"
       />
       <div class="tree-tools">
-        <button (click)="expandAll(true)">{{ 'libelle.navigation.navigation-settings.tout-replier' | texte }}</button
-        ><button (click)="expandAll(false)">{{ 'libelle.navigation.navigation-settings.tout-deplier' | texte }}</button>
+        <button type="button" (click)="expandAll(true)">{{ 'libelle.navigation.navigation-settings.tout-replier' | texte }}</button
+        ><button type="button" (click)="expandAll(false)">{{ 'libelle.navigation.navigation-settings.tout-deplier' | texte }}</button>
       </div>
       @for (root of parts(); track root.key) {
         <ng-container *ngTemplateOutlet="tree; context: { $implicit: root }" />
@@ -67,9 +66,9 @@
           <h2>{{ selected().label }}</h2>
         </div>
         <div>
-          <button [attr.aria-pressed]="canvasMode() === 'map'" (click)="canvasMode.set('map')">
+          <button type="button" [attr.aria-pressed]="canvasMode() === 'map'" (click)="canvasMode.set('map')">
             {{ 'libelle.navigation.navigation-settings.structure' | texte }}</button
-          ><button
+          ><button type="button"
             [attr.aria-pressed]="canvasMode() === 'preview'"
             (click)="canvasMode.set('preview')"
           >
@@ -101,20 +100,20 @@
           @for (child of children(selected()); track child.key; let index = $index) {
             <article cdkDrag [cdkDragDisabled]="!!child.fixed || !!search()" class="canvas-node">
               <span class="node-grip" cdkDragHandle>{{ child.fixed ? '⌂' : '⠿' }}</span
-              ><button class="node-select" (click)="selectNode(child)">
+              ><button type="button" class="node-select" (click)="selectNode(child)">
                 <small>{{ nodeKind(child) }}</small
                 ><strong>{{ displayNode(child) }}</strong
-                ><span>{{ child.children?.length ?? 0 }} {{ 'libelle.navigation.navigation-settings.element-s' | texte }} {{ child.role }}</span>
+                ><span>{{ 'libelle.navigation.navigation-settings.element-s' | texte: { nombre: child.children?.length ?? 0, role: child.role ?? '' } }}</span>
               </button>
               <div class="node-move">
                 @if (!child.fixed) {
-                  <button
+                  <button type="button"
                     (click)="step(selected(), child, index, -1)"
                     [disabled]="index === 0 || !!search()"
                     [attr.aria-label]="'libelle.navigation.navigation-settings.monter' | texte"
                   >
                     ↑</button
-                  ><button
+                  ><button type="button"
                     (click)="step(selected(), child, index, 1)"
                     [disabled]="index >= movable(selected()) - 1 || !!search()"
                     [attr.aria-label]="'libelle.navigation.navigation-settings.descendre' | texte"
@@ -128,12 +127,7 @@
             <div class="canvas-empty">
               <strong>{{ 'libelle.navigation.navigation-settings.un-point-darrivee-dans-le-parcours' | texte }}</strong>
               <p>
-                {{ 'libelle.navigation.navigation-settings.ce-lien' | texte }}
-                {{
-                  selected().key.includes('#')
-                    ? 'rejoint une section de contenu ou l’accueil de la page'
-                    : 'ouvre sa destination'
-                }}{{ 'libelle.navigation.navigation-settings.personnalisez-son-libelle-et-son-apparen' | texte }}
+                {{ 'libelle.navigation.navigation-settings.ce-lien' | texte: { action: selected().key.includes('#') ? 'rejoint une section de contenu ou l’accueil de la page' : 'ouvre sa destination' } }}
               </p>
             </div>
           }
@@ -141,20 +135,20 @@
       } @else {
         <div class="preview-shell" [class.preview-narrow]="previewNarrow()">
           <header>
-            <span>{{ 'libelle.navigation.navigation-settings.apercu' | texte }} {{ surfaceLabel(surface()) }}</span
-            ><button (click)="previewNarrow.set(!previewNarrow())">
+            <span>{{ 'libelle.navigation.navigation-settings.apercu' | texte: { surface: surfaceLabel(surface()) } }}</span
+            ><button type="button" (click)="previewNarrow.set(!previewNarrow())">
               {{ previewNarrow() ? 'Large' : 'Étroit' }}
             </button>
           </header>
           <div class="preview-items" [class.horizontal]="surface() === 'secondary'">
             @for (state of previewStates; track state.key) {
-              <button [ngStyle]="sampleStyle(state.key)">
+              <button type="submit" [ngStyle]="sampleStyle(state.key)">
                 {{ displayNode(selected()) }}<small>{{ state.label }}</small>
               </button>
             }
           </div>
           <p>
-            {{ 'libelle.navigation.navigation-settings.simulation-du-niveau' | texte }} {{ levelLabel() }} {{ 'libelle.navigation.navigation-settings.les-modifications-restent-en-brouillon-j' | texte }}
+            {{ 'libelle.navigation.navigation-settings.simulation-du-niveau' | texte: { niveau: levelLabel() ?? '' } }}
           </p>
         </div>
       }
@@ -179,8 +173,8 @@
           </article>
         }
         <div class="review-actions">
-          <button (click)="exportBpm()">{{ 'libelle.navigation.navigation-settings.exporter-le-brouillon-json' | texte }}</button
-          ><button (click)="discard()" [disabled]="!dirty() || busy()">
+          <button type="button" (click)="exportBpm()">{{ 'libelle.navigation.navigation-settings.exporter-le-brouillon-json' | texte }}</button
+          ><button type="button" (click)="discard()" [disabled]="!dirty() || busy()">
             {{ 'libelle.navigation.navigation-settings.abandonner-les-modifications' | texte }}
           </button>
         </div>
@@ -193,7 +187,7 @@
       </header>
       <nav class="inspector-tabs">
         @for (tab of propertyTabs; track tab.key) {
-          <button
+          <button type="button"
             [attr.aria-pressed]="propertyTab() === tab.key"
             (click)="
               propertyTab.set(tab.key); tab.key === 'style' ? canvasMode.set('preview') : null
@@ -221,7 +215,7 @@
           <h3>{{ 'libelle.navigation.navigation-settings.present-dans' | texte }}</h3>
           <div class="surface-chips">
             @for (zone of selected().surfaces; track zone) {
-              <button
+              <button type="button"
                 (click)="chooseSurface(zone); propertyTab.set('style'); canvasMode.set('preview')"
               >
                 {{ surfaceLabel(zone) }} ↗
@@ -229,7 +223,7 @@
             }
           </div>
           <h3>{{ 'libelle.navigation.navigation-settings.heritage' | texte }}</h3>
-          <ng-container *ngTemplateOutlet="scopeEditor" /><button
+          <ng-container *ngTemplateOutlet="scopeEditor" /><button type="button"
             class="text-button"
             (click)="setLabel(selected().key, '')"
           >
@@ -269,7 +263,7 @@
               <input
                 type="checkbox"
                 [checked]="selected().surfaces.includes(zone.id)"
-                (change)="setSurface(zone.id, $any($event.target).checked)"
+                (change)="setSurface(zone.id, inputChecked($event))"
               />
               {{ zone.label }}
             </label>
@@ -299,13 +293,13 @@
             </select></label
           ><ng-container *ngTemplateOutlet="scopeEditor" />
           <div class="preset-row">
-            <button (click)="preset('compact')">{{ 'libelle.navigation.navigation-settings.compact' | texte }}</button
-            ><button (click)="preset('comfortable')">{{ 'libelle.navigation.navigation-settings.confort' | texte }}</button
-            ><button (click)="preset('contrast')">{{ 'libelle.navigation.navigation-settings.contraste' | texte }}</button>
+            <button type="button" (click)="preset('compact')">{{ 'libelle.navigation.navigation-settings.compact' | texte }}</button
+            ><button type="button" (click)="preset('comfortable')">{{ 'libelle.navigation.navigation-settings.confort' | texte }}</button
+            ><button type="button" (click)="preset('contrast')">{{ 'libelle.navigation.navigation-settings.contraste' | texte }}</button>
           </div>
           <div class="style-transfer">
-            <button (click)="copyStyle()">{{ 'libelle.navigation.navigation-settings.copier-ce-style' | texte }}</button
-            ><button (click)="pasteStyle()" [disabled]="!copiedStyle()">{{ 'libelle.navigation.navigation-settings.coller-le-style' | texte }}</button>
+            <button type="button" (click)="copyStyle()">{{ 'libelle.navigation.navigation-settings.copier-ce-style' | texte }}</button
+            ><button type="button" (click)="pasteStyle()" [disabled]="!copiedStyle()">{{ 'libelle.navigation.navigation-settings.coller-le-style' | texte }}</button>
           </div>
           <p class="inspector-help">
             {{ 'libelle.navigation.navigation-settings.le-style-concerne-ce-niveau-dans-la-zone' | texte }}
@@ -349,8 +343,8 @@
             }
           </details>
           <div class="style-transfer">
-            <button (click)="resetLevel()">{{ 'libelle.navigation.navigation-settings.heriter-pour-ce-niveau' | texte }}</button
-            ><button (click)="resetSurface()">{{ 'libelle.navigation.navigation-settings.heriter-pour-toute-la-zone' | texte }}</button>
+            <button type="button" (click)="resetLevel()">{{ 'libelle.navigation.navigation-settings.heriter-pour-ce-niveau' | texte }}</button
+            ><button type="button" (click)="resetSurface()">{{ 'libelle.navigation.navigation-settings.heriter-pour-toute-la-zone' | texte }}</button>
           </div>
         }
         @if (propertyTab() === 'behavior') {
@@ -435,8 +429,7 @@
       >
     }
     <p class="scope-note">
-      {{ 'libelle.navigation.navigation-settings.site-bpm-page' | texte }}
-      {{ scopeType() === 'module' ? 'Réglage commun à BPM' : 'Exception pour cette page' }}
+      {{ 'libelle.navigation.navigation-settings.site-bpm-page' | texte: { portee: scopeType() === 'module' ? 'Réglage commun à BPM' : 'Exception pour cette page' } }}
     </p></ng-template
   >
   <ng-template #tree let-parent
@@ -457,7 +450,7 @@
             } @else {
               <span class="tree-leaf">·</span>
             }
-            <button class="tree-label" (click)="selectNode(node)">
+            <button type="button" class="tree-label" (click)="selectNode(node)">
               <span>{{ displayNode(node) }}</span
               ><small>{{ nodeKind(node) }}</small>
             </button>

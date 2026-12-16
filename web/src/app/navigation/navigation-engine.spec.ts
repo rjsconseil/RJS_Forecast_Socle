@@ -12,11 +12,11 @@ describe('Navigation system · moteur des modules applicatifs', () => {
       expect(auditNavigation(nav), connected ? 'connecté' : 'visiteur').toEqual([]);
     }
   });
-  it('Mon projet de vie, interface sœur de BPM-Astra, est d’équerre elle aussi : une seule section, Mon quotidien', () => {
+  it('Mon projet de vie, interface sœur de BPM-Astra, est d’équerre elle aussi : trois rubriques', () => {
     for (const connected of [true, false]) {
       const nav = applicationNavigation('mon-projet-de-vie', connected)!;
       expect(auditNavigation(nav), connected ? 'connecté' : 'visiteur').toEqual([]);
-      expect(nav.sections.map((s) => s.label)).toEqual(['Mon quotidien']);
+      expect(nav.sections.map((s) => s.label)).toEqual(['Quotidien', 'Mes projets', 'Cycles']);
       expect(nav.sections[0].pages[0].link).toBe('/mon-projet-de-vie');
     }
   });

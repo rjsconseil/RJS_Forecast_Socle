@@ -17,11 +17,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { manifestSection, webAppDir } from './manifest.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 export const APP_DIR = path.join(root, 'web/src/app');
 
-const rel = (file) => path.relative(APP_DIR, file).split(path.sep).join('/');
+const rel = (file) => path.relative(webAppDir(), file).split(path.sep).join('/');
 const read = (file) => fs.readFileSync(file, 'utf8');
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 const isSource = (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts') && !f.endsWith('.d.ts');
@@ -106,7 +107,8 @@ export const MPV_CARTE = Object.freeze({ base: '/mon-projet-de-vie', section: 'm
  * `libelle` : le texte d'une clé du catalogue (les déclarations qui nomment leurs pages par une clé de texte).
  */
 export function pagesDuSite(routes, libelle = (cle) => cle) {
-  const astraFile = path.join(APP_DIR, 'astra/astra-parts.ts');
+  const appDir = webAppDir();
+  const astraFile = path.join(appDir, 'astra/astra-parts.ts');
   const astra = read(astraFile);
   const pages = [];
   const ecranDe = (source, own) => (own ? resolveImport(astraFile, own) : routes.get(source) ?? null);
@@ -128,7 +130,7 @@ export function pagesDuSite(routes, libelle = (cle) => cle) {
     pages.push({ url: '/bpm-astra/' + slug, label, parentLabel: labelOf(parent), section: sectionOf(parent), ecran: routes.get(source) ?? null, source });
   }
   // Pages des applications autonomes inscrites.
-  for (const file of walk(path.join(APP_DIR, 'sections')).filter((f) => f.endsWith('/application/inscription.ts'))) {
+  for (const file of walk(path.join(appDir, 'sections')).filter((f) => f.endsWith('/application/inscription.ts'))) {
     const src = read(file);
     const section = src.match(/section: '(\w+)'/)?.[1] ?? null;
     for (const m of src.matchAll(/\{ slug: '([^']+)', label: '([^']+)', ecran: \(\) => import\('([^']+)'\)/g)) {
@@ -136,9 +138,8 @@ export function pagesDuSite(routes, libelle = (cle) => cle) {
     }
   }
   // Pages de l'interface Mon projet de vie : une déclaration par étape, lue dans l'ordre du parcours (`numero`). Chaque page,
-  // écran secondaire ou fiche est nommé par une clé de texte ; son écran est sa copie propre (`ecran`), sinon l'écran
-  // métier partagé (`source`).
-  const parcours = path.join(APP_DIR, MPV_CARTE.parcours);
+  // écran secondaire ou fiche est nommé par une clé de texte et déclare son écran, parfois via un chargeur commun.
+  const parcours = path.join(appDir, MPV_CARTE.parcours);
   const etapes = fs.existsSync(parcours) ? fs.readdirSync(parcours).filter((f) => isSource(f)).map((f) => path.join(parcours, f)) : [];
   const rang = (file) => Number(read(file).match(/numero: (\d+)/)?.[1] ?? 99);
   for (const file of etapes.sort((a, b) => rang(a) - rang(b))) {
@@ -146,19 +147,21 @@ export function pagesDuSite(routes, libelle = (cle) => cle) {
       const slug = objet.match(/slug: '([^']*)'/)[1];
       const cle = objet.match(/label: '([^']+)'/)?.[1] ?? null;
       const source = objet.match(/source: '([^']+)'/)?.[1] ?? null;
-      const ecran = objet.match(/ecran: \(\) => import\('([^']+)'\)/)?.[1];
+      const chargeur = objet.match(/ecran: (\w+)[, }]/)?.[1];
+      const cible = chargeur ? read(file).split('const ' + chargeur + ' = ')[1]?.split(';')[0] : null;
+      const ecran = (cible ? 'ecran: ' + cible : objet).match(/ecran: \(\) => import\('([^']+)'\)/)?.[1];
       pages.push({
         url: MPV_CARTE.base + (slug ? '/' + slug : ''), label: cle ? libelle(cle) : slug, section: MPV_CARTE.section,
-        ecran: ecran ? resolveImport(file, ecran) : (source ? routes.get(source) ?? null : null), source,
+        ecran: ecran ? resolveImport(file, ecran) : null, source,
       });
     }
   }
-  // Pages de la section Réglages : une page par slug, son écran `reglages/<slug>.page.ts`.
-  const reglages = read(path.join(APP_DIR, 'platform/reglage-du-site.ts'));
+  // Pages de la section Réglages : une page par slug, son écran `reglages/pages/<slug>.page.ts`.
+  const reglages = read(path.join(appDir, 'platform/reglage-du-site.ts'));
   const bloc = reglages.match(/export const REGLAGES_PAGES[^=]*=\s*\[([\s\S]*?)\n\];/)?.[1] ?? '';
   for (const m of bloc.matchAll(/\{ slug: '([^']+)', label: '([^']+)'/g)) {
-    const ecran = path.join(APP_DIR, `astra/reglages/${m[1]}.page.ts`);
-    pages.push({ url: '/bpm-astra/reglages/' + m[1], label: m[2], section: 'reglages', ecran: fs.existsSync(ecran) ? ecran : null, source: null });
+    const ecran = path.join(appDir, `reglages/pages/${m[1]}.page.ts`);
+    pages.push({ url: '/reglages/' + m[1], label: m[2], section: 'reglages', ecran: fs.existsSync(ecran) ? ecran : null, source: null });
   }
   for (const p of pages) if (!p.label) p.label = p.parentLabel;
   return pages;
@@ -170,7 +173,7 @@ function composantsImportes(from, spec, names, cache, depth = 0) {
   if (!target || depth > 3) return [];
   if (!cache.has(target)) cache.set(target, read(target));
   const src = cache.get(target);
-  if (/@Component\(/.test(src)) {
+  if (/@(?:Component|Directive)\(/.test(src)) {
     // À travers un index : seulement le fichier qui déclare un des noms importés.
     const declare = (n) => new RegExp(`export\\s+(?:abstract\\s+)?(?:class|const|function)\\s+${n}\\b`).test(src);
     return depth === 0 || !names.length || names.some(declare) ? [target] : [];
@@ -229,8 +232,12 @@ export function reglagesDuFichier(file, cles) {
  * La carte : les pages et leurs réglages, et pour chaque réglage les pages où il agit.
  * @param {{ textes: Set<string>, termesDuTexte: Map<string, string[]>, calculs: Set<string>, parametres: Set<string>, champsDeSeuil: Map<string, string>, libelle?: (cle: string) => string }} cles
  */
-export function carteDesReglages(cles) {
-  const files = walk(APP_DIR).filter(isSource);
+export function carteDesReglages(cles, { fresh = false } = {}) {
+  const fromManifest = manifestSection('carte', { fresh });
+  if (fromManifest) return fromManifest;
+  const appDir = webAppDir();
+  if (!fs.existsSync(appDir)) return null;
+  const files = walk(appDir).filter(isSource);
   const routes = routesDuSite(files);
   const cache = new Map();
   const parFichier = new Map();

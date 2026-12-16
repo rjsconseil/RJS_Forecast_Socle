@@ -2,7 +2,6 @@ import type { MpvEtape } from '../mpv-types';
 
 /**
  * Page principale : Mon quotidien. Tout le parcours en part et y revient.
- * Fichier du lot A (« Mon quotidien », la page principale du parcours).
  */
 export const ETAPE_QUOTIDIEN: MpvEtape = {
   cle: 'quotidien',

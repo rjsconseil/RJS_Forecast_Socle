@@ -1,4 +1,5 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { mpvUrl } from '../../mpv-parcours';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -10,7 +11,6 @@ import { BpmApi } from '../../bpm/contrat-interface/ecrans';
 import type { LifeGoal } from '../../bpm/contrat-interface/ecrans';
 import { BpmPageContext, BpmPageFocus, BpmPageFrame, BpmPageResult, BpmRefresh, BpmState, bpmLoader } from '../../bpm/contrat-interface/ecrans';
 import { BpmAmount } from '../../bpm/contrat-interface/ecrans';
-import { BPM_PAGE_PATH } from '../../bpm/contrat-interface/ecrans';
 import { BpmRouterLink } from '../../bpm/contrat-interface/ecrans';
 import { BpmModal } from '../../bpm/contrat-interface/ecrans';
 import { bpmQueryState } from '../../bpm/contrat-interface/ecrans';
@@ -21,9 +21,10 @@ import { normalizedSearch, objectiveRows } from '../../bpm/contrat-interface/ecr
  * Objectifs datés (étape 5 du parcours) : copie de l'écran BPM « Patrimoine et objectifs » (`bpm/objectives`),
  * réduite au suivi des objectifs datés. Les repères d'épargne, le patrimoine visé et les hypothèses de la
  * projection se règlent sur « Objectif et projection » : chaque geste qui en dépend y mène (adresse métier
- * `/vision/projection`, traduite par `BPM_PAGE_PATH`). La projection suit toujours l'épargne visée par cycle.
+ * `/mon-projet-de-vie/objectif`). La projection suit toujours l'épargne visée par cycle.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'mpv-objectifs-dates',
   providers: [BpmPageContext],
   imports: [TextePipe, FigureLabelPipe, BpmAmount, FormsModule, BpmRouterLink, BpmPageFrame, CentsPipe, ShortDatePipe, PercentPipe,
@@ -32,7 +33,6 @@ import { normalizedSearch, objectiveRows } from '../../bpm/contrat-interface/ecr
   templateUrl: './mpv-objectifs-dates.page.html',
 })
 export class MpvObjectifsDatesPage {
-  private readonly modulePath = inject(BPM_PAGE_PATH);
   private readonly ctx = inject(BpmPageContext);
   private readonly bpm = inject(BpmApi);
   private readonly refresh = inject(BpmRefresh);
@@ -97,9 +97,9 @@ export class MpvObjectifsDatesPage {
     if (this.removing()) return 'Enregistrement…';
     switch (this.primaryKind()) {
       case 'goal': return `Revoir ${this.priorityGoal()!.goal.label}`;
-      case 'projection': return texteDuSite('libelle.bpm.objectives.calculer-la-couverture-des-objectifs');
-      case 'reset': return texteDuSite('libelle.bpm.objectives.afficher-tous-les-objectifs');
-      default: return texteDuSite('libelle.bpm.objectives.creer-un-objectif-date-2');
+      case 'projection': return texteDuSite('libelle.patrimoine.objectifs.calculer-la-couverture-des-objectifs');
+      case 'reset': return texteDuSite('libelle.patrimoine.objectifs.afficher-tous-les-objectifs');
+      default: return texteDuSite('libelle.patrimoine.objectifs.creer-un-objectif-date-2');
     }
   });
   protected runPrimary() {
@@ -111,27 +111,27 @@ export class MpvObjectifsDatesPage {
     }
   }
   /** Épargne visée, patrimoine visé, horizon et rendement : une seule page les règle, Objectif et projection. */
-  protected openObjectif() { void this.router.navigate([this.modulePath('/vision/projection')], { queryParams: this.periodOnly() }); }
+  protected openObjectif() { void this.router.navigate([mpvUrl('objectif')], { queryParams: this.periodOnly() }); }
   private periodOnly() { const period = this.ctx.query().get('period'); return period ? { period } : {}; }
 
   protected pageScope = computed(() => `${this.summary.data()?.context.user.label ?? 'Profil actif'} · ${this.hasFilters() ? 'Sélection filtrée' : 'Tous les objectifs'} · ${this.filteredGoals().length} affiché(s) sur ${this.goalRows().length}${this.priorityGoal() ? ` · priorité : ${this.priorityGoal()!.goal.label}` : ''}`);
   protected pageResult = computed<BpmPageResult | null>(() => {
     if (this.removeError()) return { message: this.removeError(), tone: 'danger' };
-    if (this.removing()) return { message: texteDuSite('libelle.bpm.objectives.enregistrement-de-votre-modification'), tone: 'info' };
+    if (this.removing()) return { message: texteDuSite('libelle.patrimoine.objectifs.enregistrement-de-votre-modification'), tone: 'info' };
     if (!this.message()) return null;
-    if (this.goals.loading() || this.projection.loading()) return { message: texteDuSite('libelle.bpm.objectives.message-actualisation-des-resultats', { message: this.message() }), tone: 'info' };
+    if (this.goals.loading() || this.projection.loading()) return { message: texteDuSite('libelle.patrimoine.objectifs.message-actualisation-des-resultats', { message: this.message() }), tone: 'info' };
     if (this.projection.error()) return { message: texteDuSite('libelle.mpv.patrimoine.objectifs-dates.message-le-resultat-actualise-reste-indisponible', { message: this.message(), message2: this.projection.error()!.message }), tone: 'warning' };
     return { message: this.message(), tone: 'success' };
   });
   protected pageFocus = computed<BpmPageFocus | null>(() => {
     if (!this.profile.data() || !this.goals.data()) return null;
-    if (!this.goalRows().length) return { title: texteDuSite('libelle.bpm.objectives.preparez-votre-premier-objectif'), detail: texteDuSite('libelle.bpm.objectives.un-montant-et-une-date-suffisent'), tone: 'info' };
-    if (!this.filteredGoals().length && this.hasFilters()) return { title: texteDuSite('libelle.bpm.objectives.aucun-objectif-dans-cette-selection'), detail: texteDuSite('libelle.bpm.objectives.elargissez-les-filtres-pour-retrouver-les'), tone: 'info' };
+    if (!this.goalRows().length) return { title: texteDuSite('libelle.patrimoine.objectifs.preparez-votre-premier-objectif'), detail: texteDuSite('libelle.patrimoine.objectifs.un-montant-et-une-date-suffisent'), tone: 'info' };
+    if (!this.filteredGoals().length && this.hasFilters()) return { title: texteDuSite('libelle.patrimoine.objectifs.aucun-objectif-dans-cette-selection'), detail: texteDuSite('libelle.patrimoine.objectifs.elargissez-les-filtres-pour-retrouver-les'), tone: 'info' };
     const priority = this.priorityGoal();
-    if (priority?.overdue) return { title: texteDuSite('libelle.bpm.objectives.echeance-passee-libelle', { libelle: priority.goal.label }), detail: texteDuSite('libelle.bpm.objectives.verifiez-sa-date-ou-retirez-cette'), tone: 'warning' };
-    if (!this.coverageAvailable()) return { title: texteDuSite('libelle.bpm.objectives.le-financement-de-vos-objectifs-reste'), detail: texteDuSite('libelle.bpm.objectives.completez-le-scenario-pour-comparer-vos'), tone: 'info' };
-    if (priority) return { title: texteDuSite('libelle.bpm.objectives.objectifs-a-examiner', { nombre: this.filteredGoals().filter(goal => goal.overdue || goal.status !== 'funded').length }), detail: texteDuSite('libelle.mpv.patrimoine.objectifs-dates.commencez-par-libelle-statut', { libelle: priority.goal.label, statut: priority.statusLabel.toLowerCase() }), tone: 'warning' };
-    return { title: this.hasFilters() ? texteDuSite('libelle.bpm.objectives.les-objectifs-affiches-sont-couverts-dans') : texteDuSite('libelle.bpm.objectives.tous-vos-objectifs-sont-couverts-dans'), detail: 'Cette estimation prépare vos décisions ; elle ne réserve aucun argent.', tone: 'success' };
+    if (priority?.overdue) return { title: texteDuSite('libelle.patrimoine.objectifs.echeance-passee-libelle', { libelle: priority.goal.label }), detail: texteDuSite('libelle.patrimoine.objectifs.verifiez-sa-date-ou-retirez-cette'), tone: 'warning' };
+    if (!this.coverageAvailable()) return { title: texteDuSite('libelle.patrimoine.objectifs.le-financement-de-vos-objectifs-reste'), detail: texteDuSite('libelle.patrimoine.objectifs.completez-le-scenario-pour-comparer-vos'), tone: 'info' };
+    if (priority) return { title: texteDuSite('libelle.patrimoine.objectifs.objectifs-a-examiner', { nombre: this.filteredGoals().filter(goal => goal.overdue || goal.status !== 'funded').length }), detail: texteDuSite('libelle.mpv.patrimoine.objectifs-dates.commencez-par-libelle-statut', { libelle: priority.goal.label, statut: priority.statusLabel.toLowerCase() }), tone: 'warning' };
+    return { title: this.hasFilters() ? texteDuSite('libelle.patrimoine.objectifs.les-objectifs-affiches-sont-couverts-dans') : texteDuSite('libelle.patrimoine.objectifs.tous-vos-objectifs-sont-couverts-dans'), detail: 'Cette estimation prépare vos décisions ; elle ne réserve aucun argent.', tone: 'success' };
   });
 
   private lastUser = this.user();
@@ -151,7 +151,7 @@ export class MpvObjectifsDatesPage {
   protected refreshAll() { this.refresh.bump(); }
   protected goalEffect(goal: LifeGoal) {
     const type = this.profile.data()?.goalTypes.find(t => t.key === goal.type);
-    return type?.consumes === false ? texteDuSite('libelle.bpm.objectives.reserve-une-part-du-capital-dans') : texteDuSite('libelle.bpm.objectives.consomme-du-capital-a-lecheance-dans');
+    return type?.consumes === false ? texteDuSite('libelle.patrimoine.objectifs.reserve-une-part-du-capital-dans') : texteDuSite('libelle.patrimoine.objectifs.consomme-du-capital-a-lecheance-dans');
   }
   protected goalSaved(text: string) {
     this.closeGoal();
@@ -184,7 +184,7 @@ export class MpvObjectifsDatesPage {
     this.postponing.set(goal.id);
     try {
       await this.bpm.updateGoal(goal.id, { expectedRevision: goal.revision, date });
-      this.message.set(texteDuSite('libelle.bpm.objectives.objectif-libelle-reporte-au-date', { libelle: goal.label, date: shortDate(date) }));
+      this.message.set(texteDuSite('libelle.patrimoine.objectifs.objectif-libelle-reporte-au-date', { libelle: goal.label, date: shortDate(date) }));
       this.refresh.bump();
     } catch (e) {
       this.message.set(toApiError(e).message);

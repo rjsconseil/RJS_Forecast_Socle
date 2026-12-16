@@ -1,8 +1,10 @@
+import { screenData } from '../../socle/data/screen-data.mjs';
 // Patrimoine Management (niveau 2, middleware). Un Patrimoine unique par user (PAT-01), relié au
 // Budget « Projet de vie » et à la même racine noyau. Son stock évolue par capitalisations : le
 // résultat signé d'une période close y est transféré une seule fois. Le stock peut être négatif.
 // Ses interfaces sont des interfaces de test.
-import { createObjectives } from './objectives.mjs';
+import { CALENDAR_PATRIMOINE } from './calendar-default.mjs';
+import { createObjectives, objectiveCents } from './objectives.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { garderFige } from '../../socle/champs-figes.mjs';
 import { check } from '../../socle/object-management/inspect.mjs';
@@ -69,7 +71,7 @@ export default {
         if (!p) return { value: null, note: 'Aucun Patrimoine dans le contexte' };
         const caps = capitalizationsOf(ctx.state, socle, p.id, ctx.asOf);
         return {
-          value: caps.reduce((s, c) => s + c.amountCents, 0) / 100,
+          value: (screenData(ctx.state)?.running?.get(caps.at(-1)?.id)?.cumulativeCents ?? caps.reduce((s, c) => s + c.amountCents, 0)) / 100,
           sources: caps.map((c) => ({ id: c.id, kind: 'capitalization', label: c.label, amount: toEuros(c.amountCents), date: c.date })),
           note: caps.length ? null : 'Aucune période close',
         };
@@ -93,6 +95,7 @@ export default {
   ],
 
   extensions: {
+    calendarDefaults: () => ({ patrimoine: { ordre: 30, configuration: CALENDAR_PATRIMOINE } }),
     /** Champs figés (socle/champs-figes.mjs) : le point de départ du patrimoine, montant et date, posé une fois. */
     champsFiges: (socle) => [
       {
@@ -142,7 +145,7 @@ export default {
 
     const view = (state, p) => {
       const caps = capitalizationsOf(state, socle, p.id);
-      const capitalizedCents = caps.reduce((s, c) => s + c.amountCents, 0);
+      const capitalizedCents = screenData(state)?.wealth?.get(p.id)?.capitalizedCents ?? caps.reduce((s, c) => s + c.amountCents, 0);
       return {
         patrimoine: { ...p, openingStock: toEuros(p.openingStockCents), objective: toEuros(p.objectiveCents) },
         capitalizations: caps.map((c) => ({ ...c, amount: toEuros(c.amountCents) })),
@@ -169,7 +172,7 @@ export default {
           principalBudgetId,
           openingStockCents: money('openingStock', openingStock, { nullable: true, signed: true }),
           openingDate: date('openingDate', openingDate),
-          objectiveCents: money('objective', objective, { nullable: true }),
+          objectiveCents: objectiveCents(objective),
         });
       },
 
@@ -187,14 +190,14 @@ export default {
 
       patchPatrimoine(tx, id, input = {}) {
         const p = om.owned(tx.draft, 'patrimoine', id, tx.userId);
-          const patch = {};
-          if ('openingStock' in input) patch.openingStockCents = money('openingStock', input.openingStock, { nullable: true, signed: true });
-          if ('openingDate' in input) patch.openingDate = date('openingDate', input.openingDate);
-          // Le point de départ est une fondation : posé une fois, seul l'administrateur le corrige (Réglages › Champs saisis).
-          if ('openingStockCents' in patch) garderFige(p, 'openingStockCents', patch.openingStockCents, 'openingStock');
-          if ('openingDate' in patch) garderFige(p, 'openingDate', patch.openingDate, 'openingDate');
-          if ('objective' in input) patch.objectiveCents = money('objective', input.objective, { nullable: true });
-          om.update(tx, p, patch);
+        const patch = {};
+        if ('openingStock' in input) patch.openingStockCents = money('openingStock', input.openingStock, { nullable: true, signed: true });
+        if ('openingDate' in input) patch.openingDate = date('openingDate', input.openingDate);
+        // Le point de départ est une fondation : posé une fois, seul l'administrateur le corrige (Réglages › Champs saisis).
+        if ('openingStockCents' in patch) garderFige(p, 'openingStockCents', patch.openingStockCents, 'openingStock');
+        if ('openingDate' in patch) garderFige(p, 'openingDate', patch.openingDate, 'openingDate');
+        if ('objective' in input) patch.objectiveCents = objectiveCents(input.objective);
+        om.update(tx, p, patch);
         return p;
       },
 

@@ -1,3 +1,4 @@
+import { screenData } from '../../socle/data/screen-data.mjs';
 // Projets de la vie dans l'application BPM (niveau 3) : lectures de présentation (fiches, synthèses, contrôles de fin
 // de cycle), composition des créations et enchaînement des commandes. Les règles et commandes du financement
 // (enveloppe, parts des tâches, retours, demandes, dépassements, facturation) sont celles du middleware Budget
@@ -199,11 +200,18 @@ export function lifeFunding(state, children, cs, { limit = 12 } = {}) {
   const rows = children.map((c) => {
     const b = state.budgets[c.budgetId];
     const byPeriod = Object.fromEntries(periods.map((p) => [p.key, 0]));
-    for (const o of objectsWith(state.operations, 'budgetId', b?.id)) {
-      if (!isValidatedMove(o, b)) continue;
-      if (projectFundingSource(o, b) !== 'cycle') continue;
-      const k = keyOf(projectAccountingDate(o));
-      if (k) byPeriod[k] += projectMoveCents(o, b);
+    const postings = screenData(state)?.postingsByBudget;
+    if (postings) {
+      for (const row of postings.get(c.budgetId) ?? []) {
+        const k = keyOf(row.effectiveAccountingDate);
+        if (k && row.effectiveFundingSource === 'cycle') byPeriod[k] += row.projectMoveCents;
+      }
+    } else {
+      for (const o of objectsWith(state.operations, 'budgetId', b?.id)) {
+        if (!isValidatedMove(o, b) || projectFundingSource(o, b) !== 'cycle') continue;
+        const k = keyOf(projectAccountingDate(o));
+        if (k) byPeriod[k] += projectMoveCents(o, b);
+      }
     }
     const overruns = overrunsOf(state, c.budgetId)
       .filter((x) => x.status !== 'refused')
@@ -220,7 +228,7 @@ export function lifeFunding(state, children, cs, { limit = 12 } = {}) {
       allocationPeriodKey: keyOf(c.allocationDate),
       approvedOverrunCents: c.approvedOverrunCents,
       billedOverrunCents: c.billedOverrunCents,
-      pendingOverrunCents: sum(overruns.filter((x) => x.status === 'pending'), (x) => x.amountCents),
+      pendingOverrunCents: screenData(state)?.overruns?.get(c.budgetId)?.pendingOverrunCents ?? sum(overruns.filter((x) => x.status === 'pending'), (x) => x.amountCents),
       paidCents: c.regime ? c.paidCents : 0,
       remainingCents: c.remainingCents,
       byPeriod,

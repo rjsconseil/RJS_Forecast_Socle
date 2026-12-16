@@ -1,4 +1,4 @@
-import csp from './navigation-preview-csp.json';
+import csp from '../../../../shared/navigation-preview-csp.json';
 
 /**
  * Script de l'aperçu de la navigation (cadre isolé `sandbox="allow-scripts"`, document `srcdoc`).

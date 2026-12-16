@@ -4,6 +4,7 @@
 // Les valeurs d'origine sont celles que le code utilisait jusque-là (plafonds 50 / 75 / 90 %, orage à 2 alertes,
 // prévisions à 30 jours, objectifs à 365 jours, retard à 25 points, épargne atteinte à 100 %).
 import { fail } from './errors.mjs';
+import { currentRuntime } from './runtime-context.mjs';
 
 export const JAUGES_PARAMETER = 'seuil.jauges';
 
@@ -162,14 +163,16 @@ export function seuilsOf(parameters, state) {
   };
 }
 
-// ---------- table vivante (code sans accès aux paramètres) ----------
+// ---------- table vivante (code sans accès aux paramètres, scopée à l'instance socle active) ----------
 
-const EN_VIGUEUR = new Map();
-let signature = null;
+const FALLBACK_EN_VIGUEUR = new Map();
+let fallbackSignature = null;
+const activeSeuils = () => currentRuntime()?.seuils ?? FALLBACK_EN_VIGUEUR;
 
 /** La valeur en vigueur d'un seuil, pour le code qui n'a pas les paramètres sous la main (alignée à chaque lecture). */
 export function seuilEnVigueur(field) {
-  if (EN_VIGUEUR.has(field)) return EN_VIGUEUR.get(field);
+  const map = activeSeuils();
+  if (map.has(field)) return map.get(field);
   const def = SEUIL_PARAMETERS.find((d) => d.field === field);
   if (!def) throw new Error(`Seuil inconnu : ${field}`);
   return def.default;
@@ -179,15 +182,28 @@ export function seuilEnVigueur(field) {
 export function synchroniserSeuils(parameters, state) {
   const defs = SEUIL_PARAMETERS.filter((d) => parameters.defs.has(d.key));
   const s = defs.map((d) => `${d.key}:${state.parameters?.[d.key]?.revision ?? 0}`).join('|');
-  if (s === signature) return;
-  signature = s;
-  for (const d of defs) EN_VIGUEUR.set(d.field, parameters.value(state, d.key));
+  const rt = currentRuntime();
+  if (rt) {
+    if (s === rt.seuilsSig) return;
+    rt.seuilsSig = s;
+    for (const d of defs) rt.seuils.set(d.field, parameters.value(state, d.key));
+    return;
+  }
+  if (s === fallbackSignature) return;
+  fallbackSignature = s;
+  for (const d of defs) FALLBACK_EN_VIGUEUR.set(d.field, parameters.value(state, d.key));
 }
 
 /** Remet les valeurs d'origine (nouveau socle, tests). */
 export function reinitialiserSeuils() {
-  signature = null;
-  EN_VIGUEUR.clear();
+  const rt = currentRuntime();
+  if (rt) {
+    rt.seuilsSig = null;
+    rt.seuils.clear();
+    return;
+  }
+  fallbackSignature = null;
+  FALLBACK_EN_VIGUEUR.clear();
 }
 
 /** Contrôle une saisie en % (ou en années) contre ses bornes réglées : `{ min, max }`. */

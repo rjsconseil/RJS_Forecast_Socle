@@ -1,4 +1,4 @@
-import { effect, inject, signal, Signal } from '@angular/core';
+import { inject, linkedSignal, Signal } from '@angular/core';
 import { BpmPageContext } from './page-context';
 
 /** Même contrat qu'un signal de formulaire, avec l'URL comme source pour les retours et reprises. */
@@ -20,8 +20,7 @@ export function bpmQueryState<T = string>(
   const context = options.context ?? inject(BpmPageContext);
   const parse = (raw: string | null): T =>
     raw === null ? fallback : options.parse ? options.parse(raw) : (raw as T);
-  const value = signal(parse(context.query().get(name)));
-  effect(() => value.set(parse(context.query().get(name))));
+  const value = linkedSignal(() => parse(context.query().get(name)));
   const set = (next: T) => {
     value.set(next);
     void context.setQuery(

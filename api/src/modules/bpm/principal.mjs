@@ -12,7 +12,7 @@ import { preparationOf, cycleState, metricContext, closingContract } from './cyc
 
 /** Commandes et lectures de l'ensemble principal ; `kit` : la portée de BPM et ses services assemblés (index.mjs). */
 export function principalCommands(socle, kit) {
-  const { om, parameters, requireComposition, lifeProjects, closureView, figuresFor, evaluateFigure, closingOf, reads, bilans, recordClosure, closing, applyVision } = kit;
+  const { om, parameters, requireComposition, lifeProjects, closureView, figuresFor, evaluateFigure, closingOf, reads, recordClosure, closing, applyVision } = kit;
   return {
     async updateVision(ctx, input = {}) {
       await om.command('updateVision', ctx, input, (tx) => {
@@ -98,20 +98,23 @@ export function principalCommands(socle, kit) {
           }
           const refOf = (ref) => tempRefs[ref] ?? ref;
 
+          // Le plafond se calcule au terme de la saisie, quel que soit l'ordre des entrées et des charges.
+          const newCharges = [];
           for (const [i, e] of (input.entries ?? []).entries()) {
             const initialTask = mode === 'branch' && out.taskIds?.length ? (e.taskIndex === undefined && out.taskIds.length === 1 ? out.taskIds[0] : Number.isInteger(e.taskIndex) ? out.taskIds[e.taskIndex] : undefined) : undefined;
             const entry = { ...e, taskId: e.taskId ?? initialTask, budgetId, costCenterRef: refOf(e.costCenterRef) };
             if (e.recurrenceId) {
               // Même validation que l'édition directe, sans écrire hors du budget du parcours.
               const fields = Object.fromEntries(['label', 'amount', 'endDate'].filter(k => k in e).map(k => [k, e[k]]));
-              const { recurrence: rec } = budget.patchRecurrence(tx, e.recurrenceId, fields, { budgetId });
+              const { recurrence: rec } = budget.patchRecurrence(tx, e.recurrenceId, fields, { budgetId, deferCaps: true });
               out.updated.push(rec.id);
               continue;
             }
             const cadence = oneOf(`entries[${i}].cadence`, e.cadence, ['once', ...CADENCES], 'once');
             let made;
             try {
-              made = cadence === 'once' ? budget.buildOperation(tx, entry) : budget.buildRecurrence(tx, entry);
+              made = cadence === 'once' ? budget.buildOperation(tx, entry) : budget.buildRecurrence(tx, entry, { deferCaps: true });
+              if (cadence !== 'once' && made.direction === 'charge') newCharges.push(made);
             } catch (err) {
               // Les champs d'erreur désignent la ligne de l'assistant : entries[i].amount, entries[i].date…
               if (err?.details?.field && !String(err.details.field).startsWith('entries[')) err.details = { ...err.details, field: `entries[${i}].${err.details.field}`, entryIndex: i };
@@ -120,6 +123,8 @@ export function principalCommands(socle, kit) {
             out.created.push(made.id);
           }
 
+          if (input.entries?.length) budget.initRecurringCaps(tx, budgetId, newCharges);
+          // La saisie explicite du même lot est prioritaire, y compris le retrait d'un plafond.
           if (input.caps) {
             budget.patchCaps(tx, budgetId, { merge: true, caps: Object.fromEntries(Object.entries(input.caps).map(([ref, amount]) => [refOf(ref), amount])) });
           }
@@ -285,16 +290,7 @@ export function principalCommands(socle, kit) {
      * `expectedResultCents` (montant affiché à la confirmation) protège d'une donnée périmée.
      */
     async closePeriod(ctx, input = {}) {
-      // Le bilan du cycle est établi avant l'écriture, avec les données qui produisent le résultat versé ;
-      // une clôture refusée (période non terminée, aperçu périmé…) est signalée par la commande elle-même.
-      let bilan = null;
-      try {
-        const contract = closingContract(socle.stateOf(ctx), om.requireUser(socle.stateOf(ctx), ctx), socle, input.periodKey);
-        bilan = { ...bilans.forClosure(ctx, contract.period, contract.preview.resultCents), recordedAt: today() };
-      } catch (err) {
-        if (!err.code) throw err;
-      }
-      const r = await om.command('closePeriod', ctx, input, (tx) => recordClosure(tx, input, bilan), { creation: true });
+      const r = await om.command('closePeriod', ctx, input, (tx) => recordClosure(tx, input), { creation: true });
       return { replayed: r.replayed, closure: closureView(socle.stateOf(ctx).closures[r.closureId], socle.stateOf(ctx)) };
     },
 

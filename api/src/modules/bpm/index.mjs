@@ -190,15 +190,19 @@ export default {
 
     /**
      * Écriture de la clôture d'une période (dans une commande) : clôture avec l'instantané des chiffres et le bilan,
-     * capitalisation unique du résultat. `extra` complète la clôture (ex. le parcours suivi par la page).
+     * capitalisation unique du résultat. `journey` garde le parcours suivi sur la page, s'il existe.
      */
-    function recordClosure(tx, input, bilan, extra = {}) {
-      const { comp, cycle, period, mctx, result, preview } = closingContract(tx.draft, tx.userId, socle, input.periodKey);
+    function recordClosure(tx, input, { journey } = {}) {
+      // Chaque tentative relit sa vue gelée avant la première écriture. Deux soldes égaux peuvent
+      // provenir de mouvements différents, donc aucun bilan ne survit à un conflit de révision.
+      const { comp, cycle, period, mctx, result, preview } = closingContract(tx.before, tx.userId, socle, input.periodKey);
       const resultCents = preview.resultCents;
       // Le montant confirmé doit être celui qui sera capitalisé : sinon relecture demandée (C02).
       if (input.expectedResultCents !== undefined && input.expectedResultCents !== resultCents) {
         fail('CLOSING_PREVIEW_STALE', 'Les données ont changé depuis l’aperçu : relire le montant avant de confirmer.', { expectedResultCents: input.expectedResultCents, preview });
       }
+      const figures = metrics.evaluateMany(mctx, [...metrics.metrics.keys()]);
+      const bilan = { ...bilans.forClosure(tx, period, resultCents, figures), recordedAt: journey?.finalizedAt ?? today() };
       const sourceOperationIds = [...new Set(collectSources(result.inputs).filter((s) => s.kind === 'operation').map((s) => s.id))];
       // Le cycle clos et celui que sa clôture lance sont enregistrés avec leur ID_CYCLE (CL_cycles).
       ensureCyclePeriods(tx, socle, cycle, { upToIndex: period.index + 1 });
@@ -216,16 +220,16 @@ export default {
         budgetBalanceAfterCents: 0,
         calculation: { metric: RESULT_METRIC, formula: result.formula, parameter: result.parameter, explanation: result.explanation, inputs: result.inputs.map((i) => ({ name: i.name, label: i.label, value: i.value })) },
         // Instantané de tous les chiffres de la période à la clôture (C01) : formules, révisions, valeurs, sources.
-        figures: metrics.evaluateMany(mctx, [...metrics.metrics.keys()]),
+        figures,
         stockBeforeCents: preview.stockBefore === null ? null : Math.round(preview.stockBefore * 100),
         sourceOperationIds,
         // Plafonds des postes figés à la clôture : les dépassements du cycle ne bougent plus si un plafond change ensuite.
-        capsCents: { ...(tx.draft.budgets[comp.budgetId].capsCents ?? {}) },
+        capsCents: { ...(tx.before.budgets[comp.budgetId].capsCents ?? {}) },
         // Épargne visée figée à la clôture : le cycle se juge partout sur elle, même si elle change ensuite.
-        savingsTargetCents: socle.modules.budget.objectivesOf(tx.draft, comp.budgetId).savingsTargetCents ?? null,
+        savingsTargetCents: bilan.flows.savingsTargetCents,
         // Bilan du cycle (faits et faits marquants), figé à la clôture.
-        bilan: bilan && bilan.period.key === period.key && bilan.patrimoine.capitalizedCents === resultCents ? bilan : null,
-        ...extra,
+        bilan,
+        ...(journey ? { journey } : {}),
       });
       const cap = socle.modules.patrimoine.buildCapitalization(tx, {
         patrimoineId: comp.patrimoineId,
@@ -234,7 +238,7 @@ export default {
         label: `Résultat ${period.label}`,
         source: { kind: 'closure', id: closure.id },
       });
-      closure.capitalizationId = cap.id;
+      om.completeReference(tx, closure, 'capitalizationId', cap.id);
       return { closureId: closure.id, capitalizationId: cap.id };
     }
 
@@ -244,10 +248,8 @@ export default {
       {
         requireComposition, compositionOf, cycleOf, closuresOf, closingOf, figuresFor, recordClosure, closureView,
         cycleState: (state, cycle) => cycleState(state, cycle),
-        closingContract: (state, userId, periodKey) => closingContract(state, userId, socle, periodKey),
       },
       reads,
-      bilans,
     );
 
     // Météo BPM : l'état des deux sections, les prévisions et les tendances, lus dans les lectures ci-dessus (voir meteo.mjs).

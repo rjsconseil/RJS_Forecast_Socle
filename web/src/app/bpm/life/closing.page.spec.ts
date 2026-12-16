@@ -79,6 +79,7 @@ const journey = (over: Partial<ClosingJourney> = {}): ClosingJourney => ({
   canClose: false,
   remaining: ['1 charge à régler ou décider', '1 décision à prendre ou reporter'],
   impacts: {
+    incomeCents: 200000, chargeCents: 90000,
     next: { key: '2026-12', label: 'Décembre 2026', start: '2026-12-01', end: '2026-12-31' },
     capitalization: { resultCents: 130000, stockBefore: 1000, stockAfter: 2300, date: '2026-11-30', provisional: false },
     recurring: { count: 6, incomeCents: 200000, chargeCents: 90000 },

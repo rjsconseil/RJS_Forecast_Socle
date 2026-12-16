@@ -1,25 +1,27 @@
 import { BpmAmount } from '../ui/amount';
-import { texteDuSite, textesALaLecture } from '../../core/rjsf-texte/textes';
-import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { textesALaLecture, texteDuSite } from '../../core/rjsf-texte/textes';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { Router, type ParamMap } from '@angular/router';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { publishObjectLabel } from '../../plan/plan-context';
-import { BpmApi } from '../data/bpm-api.service';
-import { EntryInput, RegisterLine } from '../data/bpm-models';
-import { cents, CentsPipe, percentText, ShortDatePipe } from '../../core/format';
-import { MetricTile, MetricTilesComponent } from '../../shared/metric-tiles.component';
-import { BpmCapChart, BpmCapGauge, BpmLineDetail, bpmLoader, BpmEntryFlow, BpmPageContext, BpmPageFrame, BpmPageFocus, nextOpenLine, BpmState, CapRow, BpmQuickSettle } from '../ui';
+import { CentsPipe, ShortDatePipe } from '../../core/format';
+import { MetricTilesComponent } from '../../shared/metric-tiles.component';
+import { BpmCapChart, BpmCapGauge, BpmLineDetail, BpmEntryFlow, BpmPageContext, BpmPageFrame, BpmState, BpmQuickSettle } from '../ui';
 import { BpmCapDialog } from '../ui/cap-dialog';
 import { TextePipe } from '../../core/textes';
+import type { RegisterLine } from '../data/bpm-models';
+import { BpmCenterController } from './center.controller';
+
+export interface CenterBackLink { label: string; link: string; query?: Record<string, string>; direct?: boolean }
 
 /** Page d'où l'on vient (`?from=`) : le lien du bandeau remonte vers elle, nommée comme dans le menu. */
 const ORIGINS: Record<string, { label: string; link: string }> = textesALaLecture({
-  'tableau-de-bord': { label: 'libelle.bpm.life-volets.tableau-de-bord', link: '/tableau-de-bord' },
-  piloter: { label: 'libelle.bpm.life-volets.tableau-de-bord', link: '/tableau-de-bord' },
-  depenses: { label: 'libelle.bpm.bpm.screens.registre-de-flux', link: '/depenses/registre' },
-  entrees: { label: 'libelle.bpm.bpm.screens.registre-de-flux', link: '/tableau-de-bord/entrees' },
-  'projet-de-vie': { label: 'libelle.bpm.center.gestion-du-projet-de-vie', link: '/projet-de-vie' },
-  plafonds: { label: 'Plafonds', link: '/plafonds' },
+  'tableau-de-bord': { label: 'libelle.quotidien.vues.tableau-de-bord', link: '/tableau-de-bord' },
+  piloter: { label: 'libelle.quotidien.vues.tableau-de-bord', link: '/tableau-de-bord' },
+  depenses: { label: 'libelle.navigation.ecrans.registre-de-flux', link: '/depenses/registre' },
+  entrees: { label: 'libelle.navigation.ecrans.registre-de-flux', link: '/tableau-de-bord/entrees' },
+  'projet-de-vie': { label: 'libelle.budget.poste.gestion-du-projet-de-vie', link: '/projet-de-vie' },
+  plafonds: { label: 'libelle.budget.plafonds.plafonds', link: '/plafonds' },
 });
 
 /**
@@ -30,21 +32,22 @@ const ORIGINS: Record<string, { label: string; link: string }> = textesALaLectur
  */
 @Component({
   selector: 'bpm-page-center',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, BpmAmount, BpmQuickSettle, BpmRouterLink, BpmPageFrame, BpmState, BpmCapChart, BpmCapGauge, BpmCapDialog, BpmLineDetail, BpmEntryFlow, MetricTilesComponent, CentsPipe, ShortDatePipe],
   providers: [BpmPageContext],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-money.scss', '../ref-styles/bpm-money-detail.page.scss', './bpm-money-page.scss'],
   template: `
     <bpm-page
-      [back]="{ label: origin().label, link: origin().link, query: ctx.carry(), direct: true }"
+      [back]="backLink()"
       [title]="title()"
       pageClass="bpm-money bpm-money-detail"
-      [lead]="lead()" [focus]="pageFocus()" [result]="capNotice() ? { message: capNotice()!.text, tone: capNotice()!.error ? 'danger' : 'success' } : message() ? { message: message()!, tone: 'success' } : null" [toolsLabel]="'libelle.bpm.center.ouvrir-le-poste' | texte"
+      [lead]="lead()" [focus]="pageFocus()" [result]="capNotice() ? { message: capNotice()!.text, tone: capNotice()!.error ? 'danger' : 'success' } : message() ? { message: message()!, tone: 'success' } : null" [toolsLabel]="'libelle.budget.poste.ouvrir-le-poste' | texte"
       [context]="read.data()?.context"
       [periodKey]="ctx.period()"
       [periodNav]="true"
       (periodChange)="ctx.setQuery({ period: $event })"
     >
-      @if (nextLine(); as line) { <button primary type="button" class="app-hero-action" (click)="reviewNext()">{{ 'libelle.bpm.center.verifier' | texte }} {{ isIncome() ? 'la réception' : 'le règlement' }} · {{ line.label }}</button> }
+      @if (nextLine(); as line) { <button primary type="button" class="app-hero-action" (click)="reviewNext()">{{ (isIncome() ? 'libelle.budget.poste.v2.verifier-reception' : 'libelle.budget.poste.v2.verifier-reglement') | texte: { nom: line.label } }}</button> }
       <button actions type="button" class="btn btn-secondary" (click)="openCreate()" [disabled]="!read.data()">＋ {{ isIncome() ? 'Saisir une entrée dans ce poste' : 'Saisir une dépense dans ce poste' }}</button>
       @if (!isIncome() && read.data()?.cap; as m) {
         <button actions type="button" class="btn btn-secondary" (click)="capOpen.set(true)">{{ m.capCents === null ? 'Fixer un plafond' : 'Modifier le plafond' }}</button>
@@ -54,14 +57,15 @@ const ORIGINS: Record<string, { label: string; link: string }> = textesALaLectur
         <bpm-state [loading]="read.loading() && !read.data()" [error]="read.error()" (retry)="read.reload()" />
 
         @if (read.data(); as d) {
-          <section data-bpm-frame="metrics" [attr.aria-label]="'libelle.bpm.center.chiffres-de-la-ligne' | texte">
-            <rjs-metric-tiles variant="instrument" [label]="'libelle.bpm.center.chiffres-de-la-ligne' | texte" [tiles]="tiles()" />
+          <section data-bpm-frame="metrics" [attr.aria-label]="'libelle.budget.poste.chiffres-de-la-ligne' | texte">
+            <rjs-metric-tiles variant="instrument" [label]="'libelle.budget.poste.chiffres-de-la-ligne' | texte" [tiles]="tiles()" />
           </section>
 
           @if (message()) {
             <p class="bmd-message" role="status">{{ message() }} <button type="button" class="bmd-precise-open" (click)="message.set(null)">{{ 'libelle.commun.fermer' | texte }}</button></p>
           }
           <p class="bmd-note-banner">
+            @if (clickableCap()) { <strong>{{ d.center.label }}</strong> }
             <span class="chip">{{ d.center.directionLabel }}</span>
             <span class="chip">{{ d.center.standard ? 'Poste standard' : 'Poste personnel' }}</span>
             {{ d.basis.label }}
@@ -71,15 +75,30 @@ const ORIGINS: Record<string, { label: string; link: string }> = textesALaLectur
           @if (!isIncome()) {
             <section class="bm-statement bmd-caps" aria-labelledby="bmd-cap-title" data-ui-pattern="panel" data-bpm-frame="chart">
               <header class="bmd-caps-head">
-                <h2 id="bmd-cap-title">{{ 'libelle.bpm.center.plafond-et-marge' | texte }}</h2>
+                <h2 id="bmd-cap-title">{{ 'libelle.budget.poste.plafond-et-marge' | texte }}</h2>
                 @if (d.cap; as m) {
-                  <bpm-cap-gauge [measure]="m" />
+                  @if (clickableCap()) {
+                    <button type="button" class="bmd-cap-trigger" aria-haspopup="dialog" (click)="capOpen.set(true)"
+                      [attr.aria-label]="(m.capCents === null ? 'libelle.budget.mouvements.fixer-plafond' : 'libelle.budget.mouvements.modifier-plafond') | texte: { nom: d.center.label }">
+                      @if (m.capCents === null) {
+                        {{ 'libelle.budget.plafonds.fixer-un-plafond' | texte }}
+                      } @else {
+                        <bpm-cap-gauge [measure]="m" />
+                      }
+                    </button>
+                  } @else {
+                    <bpm-cap-gauge [measure]="m" />
+                  }
                 }
               </header>
               <bpm-cap-chart [rows]="capRows()" />
 
               <p class="bpm-help">{{ 'aide.poste.engage' | texte }}</p>
-              <p class="bpm-help"><a routerLink="/plafonds" [queryParams]="ctx.carry()">{{ 'libelle.bpm.center.les-plafonds-de-tous-les-postes' | texte }}</a></p>
+              @if (plafondsQuery(); as pq) {
+                <p class="bpm-help"><a [routerLink]="[]" [queryParams]="pq" queryParamsHandling="merge">{{ 'libelle.budget.poste.les-plafonds-de-tous-les-postes' | texte }}</a></p>
+              } @else {
+                <p class="bpm-help"><a routerLink="/plafonds" [queryParams]="ctx.carry()">{{ 'libelle.budget.poste.les-plafonds-de-tous-les-postes' | texte }}</a></p>
+              }
             </section>
           }
 
@@ -87,7 +106,7 @@ const ORIGINS: Record<string, { label: string; link: string }> = textesALaLectur
             <h2 id="bmd-entries-title">{{ isIncome() ? 'Reçus dans la période' : 'Paiements de la période' }} <span class="bmd-count">({{ settled().length }})</span></h2>
             @if (!settled().length) {
               <p class="bm-empty">
-                {{ 'libelle.bpm.center.aucun-montant-reel-sur-cette-periode' | texte }}
+                {{ 'libelle.budget.poste.aucun-montant-reel-sur-cette-periode' | texte }}
                 @if (!d.lines.length) {
                   <button type="button" class="bmd-precise-open" (click)="openCreate()">{{ isIncome() ? 'Ajouter une entrée' : 'Ajouter une charge' }}</button>
                 }
@@ -100,13 +119,13 @@ const ORIGINS: Record<string, { label: string; link: string }> = textesALaLectur
                       <time [attr.datetime]="l.realizedDate ?? l.plannedDate">{{ (l.realizedDate ?? l.plannedDate) | shortDate }}</time>
                       <span class="bmd-entry-title">
                         <strong>{{ l.label }}</strong>
-                        <small>{{ l.budgetRole === 'life' ? 'Budget du projet de vie' : l.budgetName }} {{ 'libelle.bpm.center.prevue-le' | texte }} {{ l.plannedDate | shortDate }}@if (l.cadence !== 'once') { · {{ l.cadenceLabel }} } {{ 'libelle.commun.prevu' | texte }} <span [bpmAmount]="l.plannedCents" [bpmFlow]="l.direction">{{ l.plannedCents | cents }}</span></small>
+                        <small>{{ 'libelle.budget.poste.v2.ligne-prevue' | texte: { budget: budgetOf(l), date: l.plannedDate, rythme: rythmeOf(l) } }} <span [bpmAmount]="l.plannedCents" [bpmFlow]="l.direction">{{ l.plannedCents | cents }}</span></small>
                       </span>
                       <span class="bmd-entry-amount" [bpmAmount]="l.realizedCents" [bpmFlow]="l.direction">{{ l.realizedCents === null ? '—' : (l.realizedCents | cents) }}</span>
-                      <a class="bmd-precise-open" [routerLink]="[]" [queryParams]="lineQuery(l)" queryParamsHandling="merge" [attr.aria-label]="'Ouvrir le détail : ' + l.label">{{ 'libelle.bpm.center.ouvrir-le-detail' | texte }}</a>
+                      <a class="bmd-precise-open" [routerLink]="[]" [queryParams]="lineQuery(l)" queryParamsHandling="merge" [attr.aria-label]="'Ouvrir le détail : ' + l.label">{{ 'libelle.budget.poste.ouvrir-le-detail' | texte }}</a>
                     </div>
                     @if (l.note) {
-                      <p class="bmd-entry-note"><span>{{ 'libelle.bpm.center.note' | texte }}</span> {{ l.note }}</p>
+                      <p class="bmd-entry-note"><span>{{ 'libelle.budget.poste.note' | texte }}</span> {{ l.note }}</p>
                     }
                   </li>
                 }
@@ -116,9 +135,9 @@ const ORIGINS: Record<string, { label: string; link: string }> = textesALaLectur
 
           @if (open().length) {
             <section class="bm-statement" aria-labelledby="bmd-pending-title" data-ui-pattern="panel">
-              <h2 id="bmd-pending-title">{{ isIncome() ? 'Encore attendu' : 'Encore prévu' }} {{ 'libelle.bpm.center.dici-la-fin-de-la-periode' | texte }} <span class="bmd-count">({{ open().length }})</span></h2>
+              <h2 id="bmd-pending-title">{{ (isIncome() ? 'libelle.budget.poste.v2.encore-attendu' : 'libelle.budget.poste.v2.encore-prevu') | texte }} <span class="bmd-count">({{ open().length }})</span></h2>
               <p class="bpm-help">
-                {{ 'libelle.bpm.center.echeance-s-restant-prevu' | texte: { nombre: open().length } }} <span [bpmAmount]="d.center.remainingCents" [bpmFlow]="isIncome() ? 'income' : 'charge'">{{ d.center.remainingCents | cents }}</span>{{ 'libelle.bpm.center.ces-echeances-suivent-leur-date-prevue-l' | texte }}
+                {{ 'libelle.budget.poste.echeance-s-restant-prevu' | texte: { nombre: open().length } }} <span [bpmAmount]="d.center.remainingCents" [bpmFlow]="isIncome() ? 'income' : 'charge'">{{ d.center.remainingCents | cents }}</span>{{ 'libelle.budget.poste.ces-echeances-suivent-leur-date-prevue-l' | texte }}
               </p>
               <ul class="bmd-rest-lines">
                 @for (l of open(); track l.id) {
@@ -135,7 +154,7 @@ const ORIGINS: Record<string, { label: string; link: string }> = textesALaLectur
                     <span class="bmd-pending-end">
                       <span [bpmAmount]="l.plannedCents" [bpmFlow]="l.direction">{{ l.plannedCents | cents }}</span>
                       <bpm-quick-settle [line]="l" (detail)="ctx.setQuery(lineQuery(l))" />
-                      <a class="bmd-precise-open" [routerLink]="[]" [queryParams]="lineQuery(l)" queryParamsHandling="merge" [attr.aria-label]="'Ouvrir le détail : ' + l.label">{{ 'libelle.bpm.center.ouvrir-le-detail' | texte }}</a>
+                      <a class="bmd-precise-open" [routerLink]="[]" [queryParams]="lineQuery(l)" queryParamsHandling="merge" [attr.aria-label]="'Ouvrir le détail : ' + l.label">{{ 'libelle.budget.poste.ouvrir-le-detail' | texte }}</a>
                     </span>
                   </li>
                 }
@@ -145,21 +164,25 @@ const ORIGINS: Record<string, { label: string; link: string }> = textesALaLectur
 
           @if (unrealized().length) {
             <section class="bm-statement" aria-labelledby="bmd-unrealized-title" data-ui-pattern="panel">
-              <h2 id="bmd-unrealized-title">{{ 'libelle.bpm.center.non-realisees-a-la-cloture' | texte }} <span class="bmd-count">({{ unrealized().length }})</span></h2>
+              <h2 id="bmd-unrealized-title">{{ 'libelle.budget.poste.non-realisees-a-la-cloture' | texte }} <span class="bmd-count">({{ unrealized().length }})</span></h2>
               <p class="bpm-help">{{ 'aide.poste.echeancesClose' | texte }}</p>
               <ul class="bmd-rest-lines">
                 @for (l of unrealized(); track l.id) {
-                  <li><span>{{ l.plannedDate | shortDate }} · {{ l.label }}<small>{{ l.statusLabel }}</small></span><span class="bmd-pending-end"><span [bpmAmount]="l.plannedCents" [bpmFlow]="l.direction">{{ l.plannedCents | cents }}</span><a class="bmd-precise-open" [routerLink]="[]" [queryParams]="lineQuery(l)" queryParamsHandling="merge" [attr.aria-label]="'Ouvrir le détail : ' + l.label">{{ 'libelle.bpm.center.ouvrir-le-detail' | texte }}</a></span></li>
+                  <li><span>{{ l.plannedDate | shortDate }} · {{ l.label }}<small>{{ l.statusLabel }}</small></span><span class="bmd-pending-end"><span [bpmAmount]="l.plannedCents" [bpmFlow]="l.direction">{{ l.plannedCents | cents }}</span><a class="bmd-precise-open" [routerLink]="[]" [queryParams]="lineQuery(l)" queryParamsHandling="merge" [attr.aria-label]="'Ouvrir le détail : ' + l.label">{{ 'libelle.budget.poste.ouvrir-le-detail' | texte }}</a></span></li>
                 }
               </ul>
             </section>
           }
 
           <details class="bpm-disclosure bm-statement" aria-labelledby="bmd-precise-title" data-ui-pattern="panel">
-            <summary><h2 id="bmd-precise-title">{{ 'libelle.bpm.center.preciser-le-poste-ou-la-note-d-une-opera' | texte }}</h2></summary>
+            <summary><h2 id="bmd-precise-title">{{ 'libelle.budget.poste.preciser-le-poste-ou-la-note-d-une-opera' | texte }}</h2></summary>
             <div class="bpm-disclosure-body">
               <p class="bpm-help">{{ 'aide.poste.modifier' | texte }}</p>
-              <p class="bpm-help">{{ 'aide.poste.sansPoste' | texte }} <a routerLink="/depenses/registre" [queryParams]="noneQuery()">{{ 'libelle.bpm.center.poste-a-preciser' | texte }}</a>.</p>
+              @if (plafondsQuery()) {
+                <p class="bpm-help">{{ 'aide.poste.sansPoste' | texte }} <a [routerLink]="[]" [queryParams]="noneQuery()">{{ 'libelle.budget.poste.poste-a-preciser' | texte }}</a>.</p>
+              } @else {
+                <p class="bpm-help">{{ 'aide.poste.sansPoste' | texte }} <a routerLink="/depenses/registre" [queryParams]="noneQuery()">{{ 'libelle.budget.poste.poste-a-preciser' | texte }}</a>.</p>
+              }
             </div>
           </details>
         }
@@ -182,149 +205,41 @@ const ORIGINS: Record<string, { label: string; link: string }> = textesALaLectur
     .bmd-caps { display: grid; gap: var(--ecart-12); }
     .bmd-caps-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ecart-8); }
     .bmd-caps-head h2 { margin: 0; }
+    .bmd-cap-trigger {
+      cursor: pointer; color: var(--astra-iris, var(--app-accent)); background: transparent;
+      font: inherit; border: 0; border-radius: var(--radius-sm); padding: var(--ecart-6);
+    }
+    .bmd-cap-trigger:hover, .bmd-cap-trigger:focus-visible { background: var(--soft); outline: 1px solid currentColor; }
   `,
 })
-export class BpmCenterPage {
-  private bpm = inject(BpmApi);
-  protected ctx = inject(BpmPageContext);
+export class BpmCenterPage extends BpmCenterController {
+  readonly refFromQuery = input(false);
+  readonly voletOrigin = input<((query: ParamMap) => CenterBackLink) | null>(null);
+  readonly plafondsQuery = input<Record<string, string | null> | null>(null);
+  readonly clickableCap = input(false);
+  readonly titleFallbackKey = input<string | null>(null);
+  readonly leadFallbackKey = input<string | null>(null);
 
-  /** Référence du centre (`std:<clé>` ou ID de centre personnel), décodée par le routeur. */
-  protected ref = computed(() => this.ctx.params().get('poste') ?? '');
-  protected read = bpmLoader(
-    () => ({ ref: this.ref(), period: this.ctx.period() }),
-    (k) => this.bpm.center(k.ref, k.period),
-  );
+  protected readonly ref = computed(() => this.refFromQuery() ? this.ctx.q('poste')() : (this.ctx.params().get('poste') ?? ''));
+  protected override defaultTitleKey() { return this.titleFallbackKey() ?? super.defaultTitleKey(); }
+  protected override defaultLeadKey() { return this.leadFallbackKey() ?? super.defaultLeadKey(); }
+  protected budgetOf(l: RegisterLine) {
+    return l.budgetRole === 'life' ? texteDuSite('libelle.budget.poste.v2.budget-du-projet-de-vie') : (l.budgetName ?? '');
+  }
+  protected rythmeOf(l: RegisterLine) {
+    return l.cadence !== 'once' ? ' · ' + l.cadenceLabel : '';
+  }
 
-  /** Le cadre (fil d'Ariane, menu, historique) nomme le poste ouvert au lieu de « Détail d’un poste ». */
   private readonly router = inject(Router);
   private readonly framed = publishObjectLabel(
-    () => (this.ref() ? this.router.createUrlTree(['/argent/postes', this.ref()]).toString() : null),
+    () => (!this.refFromQuery() && this.ref() ? this.router.createUrlTree(['/argent/postes', this.ref()]).toString() : null),
     () => { const c = this.read.data()?.center; return c ? (c.direction === 'income' ? `Source ${c.label}` : `Poste ${c.label}`) : null; },
   );
-
-  protected isIncome = computed(() => this.read.data()?.center.direction === 'income');
-  /** Titre source « Le poste {name} » ; une source d'entrées garde son nom de source. */
-  protected title = computed(() => {
-    const c = this.read.data()?.center;
-    if (!c) return texteDuSite('libelle.bpm.bpm.screens.detail-du-poste');
-    return c.direction === 'income' ? `La source ${c.label}` : `Le poste ${c.label}`;
-  });
-  protected settled = computed(() => [...(this.read.data()?.settledLines ?? [])].sort((a, b) => (a.realizedDate ?? '').localeCompare(b.realizedDate ?? '') || a.label.localeCompare(b.label)));
-  protected open = computed(() => this.read.data()?.pendingLines ?? []);
-  protected unrealized = computed(() => this.read.data()?.unrealizedLines ?? []);
-  /** Phrase du bandeau (source `lead-poste`) : le réglé et le nombre de montants réels. */
-  protected lead = computed(() => {
-    const c = this.read.data()?.center;
-    if (!c) return texteDuSite('libelle.bpm.center.lecture-du-releve');
-    return texteDuSite(this.isIncome() ? 'libelle.bpm.center.recus-sur-la-periode' : 'libelle.bpm.center.payes-sur-la-periode', { montant: cents(c.paidCents), nombre: this.settled().length });
-  });
-  protected nextLine = computed(() => nextOpenLine(this.open()));
-  protected pageFocus = computed<BpmPageFocus | null>(() => {
-    const d = this.read.data();
-    if (!d) return null;
-    if (d.cap?.over) return { title: texteDuSite('libelle.bpm.center.plafond-depasse-de', { montant: cents(-(d.cap.marginCents ?? 0)) }), detail: texteDuSite('libelle.bpm.center.relisez-les-echeances-de-ce-poste'), tone: 'danger' };
-    const line = this.nextLine();
-    return { title: line ? texteDuSite('libelle.bpm.center.nombre-accord-nombre-echeance-echeances-a', { nombre: this.open().length }) : texteDuSite('libelle.bpm.center.aucune-echeance-ouverte-sur-ce-poste'), detail: line ? `${line.label} · ${cents(line.plannedCents)} · ${line.statusLabel}.` : texteDuSite('libelle.bpm.center.ajoutez-un-flux-dans-ce-poste'), tone: line?.status === 'late' ? 'danger' : line?.status === 'due' ? 'warning' : 'info' };
-  });
-  protected reviewNext() {
-    const line = this.nextLine();
-    if (line) void this.ctx.setQuery(this.lineQuery(line));
-  }
-
   protected origin = computed(() => ORIGINS[this.ctx.q('from')()] ?? ORIGINS['tableau-de-bord']);
-  protected shareTitle = computed(() => (this.read.data()?.basis.kind === 'received' ? texteDuSite('libelle.bpm.center.part-des-entrees') : texteDuSite('libelle.bpm.center.part-des-depenses')));
-  protected capRows = computed<CapRow[]>(() => {
-    const c = this.read.data()?.center;
-    return c ? [{ key: c.ref, label: c.label, paidCents: c.paidCents, remainingCents: c.remainingCents, capCents: c.capCents }] : [];
+  protected backLink = computed<CenterBackLink>(() => {
+    const custom = this.voletOrigin();
+    if (custom) return custom(this.ctx.query());
+    const o = this.origin();
+    return { label: o.label, link: o.link, query: this.ctx.carry(), direct: true };
   });
-
-  // ---------- plafond du poste (jamais bloquant), réglé dans sa fenêtre ----------
-
-  protected capOpen = signal(false);
-  protected capNotice = signal<{ text: string; error: boolean } | null>(null);
-  protected onCapSaved(text: string) {
-    this.capOpen.set(false);
-    this.capNotice.set({ text, error: false });
-    this.ctx.refresh.bump();
-  }
-
-  /** Tuiles source : payé, encore prévu, montants, part, plafond du poste (marge en note). Inconnu n'est jamais zéro. */
-  protected tiles = computed<MetricTile[]>(() => {
-    const d = this.read.data();
-    if (!d) return [];
-    const c = d.center;
-    const income = this.isIncome();
-    const tiles: MetricTile[] = [
-      { id: 'total', label: income ? 'Reçu' : 'Payé', value: cents(c.paidCents), amountCents: c.paidCents, symbol: income ? 'income' : 'expense', tone: income ? 'success' : 'danger', emphasis: true, note: texteDuSite('libelle.bpm.center.selon-la-date-reelle-de-reglement') },
-      { id: 'planned', label: income ? texteDuSite('libelle.bpm.center.encore-attendu') : texteDuSite('libelle.bpm.center.encore-prevu'), value: cents(c.remainingCents), amountCents: c.remainingCents, symbol: income ? 'income' : 'expense', note: texteDuSite('libelle.bpm.center.echeances-de-la-periode-non-reglees') },
-      { id: 'count', label: income ? 'Réceptions' : 'Paiements', value: String(this.settled().length), note: texteDuSite('libelle.bpm.center.reglements-dont-la-date-reelle-appartient') },
-    ];
-    const basisText = income ? texteDuSite('libelle.bpm.center.part-des-entrees-recues') : d.basis.kind === 'received' ? texteDuSite('libelle.bpm.center.sur-100-recus-dans-la-periode') : texteDuSite('libelle.bpm.center.sur-100-depenses-dans-la-periode');
-    tiles.push({
-      id: 'share',
-      label: income ? texteDuSite('libelle.bpm.center.part-des-entrees') : this.shareTitle(),
-      value: c.sharePct === null ? texteDuSite('libelle.bpm.act-guidance.non-calculable') : percentText(c.sharePct),
-      note:
-        c.sharePct === null
-          ? texteDuSite('libelle.bpm.center.base-nulle-aucune-part-nest-calculee')
-          : `${basisText} (base ${cents(d.basis.baseCents)}). Les entrées servent de base lorsqu'elles sont positives et couvrent les dépenses ; sinon les dépenses.`,
-    });
-    if (!income) {
-      const margin = c.marginCents;
-      tiles.push({
-        id: 'limit',
-        label: texteDuSite('libelle.bpm.center.plafond-du-poste'),
-        value: c.capCents === null ? texteDuSite('libelle.bpm.center.aucun-plafond') : cents(c.capCents),
-        amountCents: c.capCents,
-        tone: margin !== null && margin < 0 ? 'danger' : null,
-        note:
-          c.capCents === null
-            ? texteDuSite('libelle.bpm.center.facultatif-fixer-un-plafond-dans-les')
-            : margin === null
-              ? texteDuSite('libelle.bpm.center.marge-non-calculable')
-              : margin < 0
-                ? texteDuSite('libelle.bpm.center.depasse-de-montant-avec-le-prevu', { montant: cents(-margin) })
-                : texteDuSite('libelle.bpm.center.reste-montant-avec-le-prevu-plafond', { montant: cents(margin) }),
-      });
-    }
-    return tiles;
-  });
-
-  protected registerQuery = computed(() => ({ ...this.ctx.carry(), center: this.read.data()?.center.ref ?? this.ref(), ...(this.isIncome() ? { direction: 'income' } : {}) }));
-  protected noneQuery = computed(() => ({ ...this.ctx.carry(), center: '__none__', direction: 'all' }));
-
-  // ---------- détail d'une ligne (même convention d'URL que le registre) ----------
-
-  protected selectedId = computed(() => this.ctx.q('occurrence')() || this.ctx.q('operation')() || null);
-  protected isSelected = (l: RegisterLine) => {
-    const id = this.selectedId();
-    return !!id && (l.id === id || l.occurrenceKey === id || l.operationId === id);
-  };
-  protected lineQuery(l: RegisterLine) {
-    return { operation: l.operationId ?? (l.occurrenceKey ? null : l.id), occurrence: l.occurrenceKey ?? null };
-  }
-  protected closeDetail() {
-    this.ctx.setQuery({ operation: null, occurrence: null }, { replace: true });
-  }
-
-  // ---------- éditeur partagé ----------
-
-  protected message = signal<string | null>(null);
-  protected defaults = computed<Partial<EntryInput>>(() => {
-    const c = this.read.data()?.center;
-    return c ? { costCenterRef: c.ref, direction: c.direction } : {};
-  });
-  protected openCreate() {
-    void this.ctx.setQuery({ entry: 'new' });
-  }
-  protected openEdit(l: RegisterLine) {
-    void this.ctx.setQuery({ entry: l.id });
-  }
-  protected closeEditor() {
-    void this.ctx.setQuery({ entry: null }, { replace: true });
-  }
-  protected onSaved(msg: string) {
-    this.message.set(msg);
-    this.closeEditor();
-  }
 }

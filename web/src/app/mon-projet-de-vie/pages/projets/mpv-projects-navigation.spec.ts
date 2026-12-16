@@ -9,6 +9,7 @@ import { ProjectFunding } from '../../bpm/ui/project-funding';
 import { BpmProjectEditor, BpmTaskEditor } from '../../bpm/projects/project-editors';
 import { BPM_PAGE_PATH } from '../../bpm/ui/bpm-page-path';
 import { mpvPagePath } from '../../mpv-parcours';
+import { BpmProjectsPage } from '../../bpm/contrat-interface/ecrans';
 import { MpvProjetsPage } from './mpv-projets.page';
 
 function setup(query: Record<string, string> = {}, parcours = false) {
@@ -48,7 +49,8 @@ function setup(query: Record<string, string> = {}, parcours = false) {
     } },
   ] });
   const fixture = TestBed.createComponent(MpvProjetsPage);
-  const page = fixture.componentInstance as any;
+  fixture.detectChanges();
+  const page = fixture.debugElement.query(By.directive(BpmProjectsPage)).componentInstance as any;
   page.data.set(structuredClone(state));
   page.loading.set(false);
   return { fixture, page, bpm, params };
@@ -62,10 +64,10 @@ describe('Mon projet de vie · page canonique des projets de Mon projet de vie',
     expect(root.querySelectorAll('section.board')).toHaveLength(1);
     expect(root.querySelector('bpm-life-daily')).toBeNull();
     const links = [...root.querySelectorAll('a')].map((link) => link.getAttribute('href'));
-    expect(links).toContain('/projet-de-vie/financement');
-    expect(links).toContain('/app/taches');
-    expect(links).toContain('/app/gestion-projet/p1');
-    expect(links).toContain('/app/gestion-projet/p1/taches');
+    expect(links).toContain('/mon-projet-de-vie/projets');
+    expect(links).toContain('/mon-projet-de-vie/taches');
+    expect(links).toContain('/mon-projet-de-vie/projets/p1');
+    expect(links).toContain('/mon-projet-de-vie/projets/p1/taches');
   });
 
   it('dans le parcours, mène aux pages de Mon projet de vie (aucune adresse BPM ni /bpm-astra)', () => {

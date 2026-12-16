@@ -1,0 +1,141 @@
+// Section Réglages (partie 1 : jetons, cartes, formulaires, éditeurs) · chargée à la demande avec ReglagesPage.
+@use 'sass:list';
+@use '../../presentation/styles/tokens' as *;
+
+#{$main} astra-reglages {
+  --astra-iris: #{list.nth($reglage, 1)};
+  --astra-link: #{list.nth($reglage, 2)};
+  --astra-iris-hover: #{list.nth($reglage, 3)};
+  --astra-wash: #{list.nth($reglage, 4)};
+  --astra-keyline: #{list.nth($reglage, 5)};
+  --app-focus-ring: #{list.nth($reglage, 6)};
+  /* Les jetons de section et des boutons pleins se résolvent ici, sur la page grise : posés plus haut (coquille), ils
+     visaient --astra-iris avant qu'il existe et restaient vides (bouton principal blanc sur fond transparent). */
+  --bpm-section-accent: var(--astra-iris);
+  --bpm-section-deep: var(--astra-link);
+  --bpm-section-soft: var(--astra-wash);
+  --bpm-section-line: var(--astra-keyline);
+  --bpm-link: var(--astra-link);
+  --app-accent: var(--astra-link);
+  --brand-solid: var(--astra-iris);
+  --space-solid: var(--astra-iris);
+  --page-marker: var(--astra-iris);
+  --btn-primary-surface: var(--astra-iris);
+  --btn-primary-hover: var(--astra-iris-hover);
+  --btn-primary-active: var(--astra-link);
+  .astra-tools { justify-content: flex-end; }
+  .astra-reglage-mark {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 999px;
+    color: var(--astra-link); background: var(--bpm-surface); border: 1px solid var(--astra-keyline); font: 600 12px/1.3 var(--font-sans);
+  }
+  .astra-tabs a.is-soon {
+    cursor: default; opacity: .6;
+    &:hover { color: var(--bpm-muted); background: none; }
+    small { margin-left: 2px; padding: 1px 6px; border-radius: 999px; background: var(--bpm-soft); font: 600 10px/1.4 var(--font-sans); text-transform: uppercase; letter-spacing: .04em; }
+  }
+  .astra-reglage-body { grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: var(--a-gap); }
+  .astra-reglage-intro {
+    padding: var(--a-pad-y) var(--a-pad-x); background: var(--bpm-surface); border: 1px solid var(--bpm-line); border-radius: var(--a-radius);
+    h2 { margin: 0 0 6px; font: 650 var(--section-title-size)/1.3 var(--font-sans); color: var(--bpm-text); }
+    p { margin: 0; max-width: 78ch; color: var(--bpm-muted); font-size: 14px; line-height: 1.55; }
+  }
+  .astra-reglage-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--a-gap); margin: 0; padding: 0; list-style: none; }
+  .astra-reglage-card {
+    display: flex; flex-direction: column; gap: 8px; padding: var(--a-pad-y) var(--a-pad-x);
+    background: var(--bpm-surface); border: 1px solid var(--bpm-line); border-radius: var(--a-radius); box-shadow: inset 0 3px 0 var(--astra-keyline);
+    h3 { display: flex; align-items: center; gap: 8px; margin: 0; font: 650 15px/1.3 var(--font-sans); color: var(--bpm-text); }
+    p { flex: 1; margin: 0; color: var(--bpm-muted); font-size: 13px; line-height: 1.5; }
+    a { color: var(--astra-link); font-weight: 600; font-size: 13px; }
+  }
+  .astra-calculs-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    select { min-width: 180px; }
+  }
+  .astra-calculs-index { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0;
+    a { padding: 3px 10px; border: 1px solid var(--bpm-line); border-radius: 999px; background: var(--bpm-surface); color: var(--astra-link); font-size: 12px; font-weight: 600; text-decoration: none; }
+    a:hover { background: var(--astra-wash); }
+  }
+  .astra-calculs-list { display: grid; gap: var(--a-gap); }
+  .astra-calcul {
+    display: grid; gap: 12px; padding: var(--a-pad-y) var(--a-pad-x); scroll-margin-top: 80px;
+    background: var(--bpm-surface); border: 1px solid var(--bpm-line); border-radius: var(--a-radius); box-shadow: inset 0 3px 0 var(--astra-keyline);
+    h4 { margin: 0 0 4px; font: 650 12px/1.4 var(--font-sans); color: var(--bpm-muted); text-transform: uppercase; letter-spacing: .04em; }
+    ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--bpm-text); }
+    a { color: var(--astra-link); font-weight: 600; }
+    code { font-size: 12px; }
+    .muted { color: var(--bpm-muted); }
+    li > .muted, li > code { margin-left: 6px; }
+    details > summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--astra-link); }
+    details[open] > summary { margin-bottom: 10px; }
+  }
+  .astra-calcul-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px;
+    h3 { margin: 0; font: 650 17px/1.3 var(--font-sans); color: var(--bpm-text); }
+  }
+  .astra-calcul-tech { margin: 2px 0 0; color: var(--bpm-muted); font-size: 12px; }
+  .astra-calcul-value { margin: 0; font: 700 20px/1.2 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--bpm-text);
+    &.is-unknown { color: var(--bpm-muted); }
+  }
+  .astra-calcul-desc { margin: 0; max-width: 78ch; color: var(--bpm-muted); font-size: 13px; line-height: 1.5; }
+  .astra-calcul-uses { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .astra-champ-nom { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 2px;
+    input { flex: 1 1 140px; min-width: 0; padding: 4px 6px; font: inherit; font-weight: 650; }
+    .btn { min-height: 0; padding: 2px 8px; font-size: 12px; }
+  }
+  .astra-calcul-rename, .astra-calcul-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    input { flex: 1 1 220px; max-width: 360px; }
+  }
+  .astra-calcul-edit {
+    label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 13px; color: var(--bpm-text); }
+    textarea { width: 100%; font-family: var(--font-mono); font-size: 13px; }
+    p { margin: 6px 0; font-size: 12px; }
+  }
+  .astra-calcul-preview { padding: 8px 10px; border-radius: 8px; background: var(--astra-wash); color: var(--bpm-text); }
+  .astra-calcul-error { margin: 0; color: var(--bpm-danger); font-size: 13px; font-weight: 600; }
+  .astra-formats { max-width: 760px; }
+  .astra-format-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 200px); gap: 4px 12px; align-items: center; font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    small { grid-column: 1 / -1; }
+  }
+  .astra-formats-preview { padding: 10px 12px; border-radius: 8px; background: var(--astra-wash);
+    li { display: flex; justify-content: space-between; gap: 12px; max-width: 420px; }
+    strong { font-variant-numeric: tabular-nums; }
+  }
+  .astra-listes { max-width: 860px;
+    h3 { margin: 8px 0 0; font: 650 15px/1.3 var(--font-sans); color: var(--bpm-text); }
+  }
+  .astra-postes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .astra-poste { display: grid; grid-template-columns: minmax(0, 1fr) 84px 130px 130px 84px; gap: 6px 12px; align-items: center;
+    padding: 6px 0; border-bottom: 1px solid var(--bpm-line); font-size: 13px;
+    input[type='text'] { width: 100%; min-width: 0; }
+    @media (max-width: 640px) { grid-template-columns: minmax(0, 1fr) auto; }
+  }
+  .astra-poste-name { font-weight: 600; color: var(--bpm-text); }
+  .astra-poste-tag { padding: 1px 8px; border-radius: 999px; background: var(--astra-wash); color: var(--bpm-text); font-size: 12px; font-weight: 600;
+    &.is-income { color: var(--astra-link); }
+  }
+  .astra-poste-check { display: inline-flex; align-items: center; gap: 6px; color: var(--bpm-text); }
+  .astra-poste-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    input { flex: 1 1 200px; max-width: 320px; }
+  }
+  .astra-calcul-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+  .astra-calcul-where > summary { cursor: pointer; font-weight: 650; color: var(--bpm-text); }
+  .astra-calcul-where[open] > summary { margin-bottom: 8px; }
+  .astra-param-famille { margin: 12px 0 0; font: 650 12px/1.4 var(--font-sans); color: var(--bpm-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .astra-param { max-width: 860px; }
+  .astra-calcul .astra-param-title { margin: 0; font: 650 16px/1.3 var(--font-sans); color: var(--bpm-text); text-transform: none; letter-spacing: 0; }
+  .astra-param-line { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr); gap: 6px 12px; align-items: center; font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    input, select { width: 100%; max-width: 360px; min-width: 0; }
+    @media (max-width: 640px) { grid-template-columns: minmax(0, 1fr); }
+  }
+  .astra-param-section { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--bpm-line); font-size: 13px;
+    label { font-weight: 600; color: var(--bpm-text); }
+    input { width: 100%; max-width: 360px; min-width: 0; }
+  }
+  .astra-param-elements { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 13px;
+    label { display: inline-flex; align-items: center; gap: 6px; color: var(--bpm-text); }
+  }
+  // Deux colonnes côte à côte dès que la page a la place (Formats et listes, Paramètres du site) : pas de vide à droite.
+}
