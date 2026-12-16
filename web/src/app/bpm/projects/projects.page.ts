@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CentsPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { BpmAmount } from '../ui/amount';
@@ -16,6 +16,7 @@ import { BpmProjectsController } from './projects.controller';
  * Projets de la vie (BPM-Astra) : délègue toute la logique au contrôleur headless `BpmProjectsController`.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-bpm-projects',
   providers: [BpmPageContext],
   imports: [

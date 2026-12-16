@@ -1,6 +1,6 @@
 import { BpmAmount } from '../ui/amount';
 import { texteDuSite } from '../../core/rjsf-texte/textes';
-import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { toApiError } from '../../core/api.service';
 import { BpmApi } from '../data/bpm-api.service';
 import { Cadence, Direction, Recurrence, SettledInCycle } from '../data/bpm-models';
@@ -64,6 +64,7 @@ const toCents = (raw: string) => {
  * (« Enregistrer » sur la ligne) ou toutes ensemble (« Enregistrer tout », en bas). Rien n'est écrit avant.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-act-budget-type',
   imports: [TextePipe, BpmAmount, BpmState, MetricTilesComponent, CentsPipe, ShortDatePipe],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-month-type.component.scss'],

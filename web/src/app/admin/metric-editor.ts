@@ -1,4 +1,4 @@
-import { Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Api, ApiError, RecetteContext, toApiError } from '../core/api.service';
@@ -9,6 +9,7 @@ import { functionDoc } from './metrics';
 import { TextePipe } from '../core/textes';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-metric-editor',
   imports: [TextePipe, RouterLink, JsonPipe, CalcTrace, AppHeroComponent],
   // Gabarits de la source : Configuration (cartes, héritage, comparaison d'impact).

@@ -288,9 +288,11 @@ export class DataManager {
     return DATA_CONTEXT.getStore() !== undefined;
   }
 
-  async within(userId, fn) {
+  async within(userId, fn, { skipRefresh = false } = {}) {
     if (userId) {
-      await this.#refresh([SYSTEM_PARTITION, userId]);
+      if (!skipRefresh || !this.parts.has(SYSTEM_PARTITION) || !this.parts.has(userId)) {
+        await this.#refresh([SYSTEM_PARTITION, userId]);
+      }
       return DATA_CONTEXT.run({ userId }, fn);
     }
     this.#fullDepth += 1;

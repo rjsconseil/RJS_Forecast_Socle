@@ -35,7 +35,8 @@ export async function generateSocleManifest(outPath = DEFAULT_MANIFEST_PATH) {
       }),
       { fresh: true },
     );
-    const champs = [...new Set(relevesDesSaisies().map((r) => r.champ))];
+    const relevesSaisies = relevesDesSaisies(undefined, { fresh: true });
+    const champs = [...new Set(relevesSaisies.map((r) => r.champ))];
     const saisiesEcrans = Object.fromEntries(ecransDeSaisie(champs, undefined, { fresh: true }));
     const appelsTextes = Object.fromEntries(appelsDesTextes({ fresh: true }) ?? new Map());
     const controleEcrans = scanEcrans(undefined, { fresh: true });
@@ -45,6 +46,7 @@ export async function generateSocleManifest(outPath = DEFAULT_MANIFEST_PATH) {
       generatedAt: new Date().toISOString(),
       applications,
       carte,
+      relevesSaisies,
       saisiesEcrans,
       appelsTextes,
       controleEcrans,

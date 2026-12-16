@@ -1,6 +1,6 @@
 import { BpmAmount } from './amount';
 import { texteDuSite } from '../../core/rjsf-texte/textes';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { BpmRouterLink } from './bpm-router-link';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -50,6 +50,7 @@ interface PendingOverrun {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-line-detail',
   imports: [TextePipe, BpmAmount, BpmPostingImpact, FormsModule, BpmState, BpmModal, BpmRouterLink],
   styleUrls: ['../ref-styles/bpm-context.scss', '../ref-styles/bpm-pages.scss', './line-detail.scss'],

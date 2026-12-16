@@ -1,4 +1,4 @@
-import { Component, forwardRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, forwardRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { CdkDrag, CdkDragHandle, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { CentsPipe, PercentPipe, ShortDatePipe } from '../../core/format';
@@ -26,6 +26,7 @@ import { BpmProjectTaskPanel } from './project-task-panel';
  * Fiche BPM d'un projet de la vie (BPM-Astra) : délègue toute la logique au contrôleur headless `BpmProjectController`.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-bpm-project',
   providers: [BpmPageContext, { provide: PROJECT_PAGE, useExisting: forwardRef(() => BpmProjectPage) }],
   imports: [

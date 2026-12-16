@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, toApiError } from '../core/api.service';
 import { FormulaReference, MetricCatalog, MetricDefinitionRow } from '../core/models';
@@ -22,6 +22,7 @@ export function functionDoc(name: string) {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-admin-metrics',
   imports: [TextePipe, RouterLink, AppHeroComponent],
   // Gabarits de la source : Configuration (cartes) et Journal d'activité (tableaux).

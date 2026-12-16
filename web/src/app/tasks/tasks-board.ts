@@ -1,6 +1,6 @@
 import { injectPageWorkspace } from '../plan/page-workspace';
 import { PageHeroDirective } from '../shared/page-hero.directive';
-import { Component, computed, HostListener, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, HostListener, inject, OnInit, signal } from '@angular/core';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDragStart, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -25,6 +25,7 @@ import { TextePipe } from '../core/textes';
  * Filtres gardés dans l'URL : `project` (identifiant, ou `unassigned` pour les tâches sans projet) et `q`.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-tasks-board',
   imports: [TextePipe, PageHeroDirective, RouterLink, HoursPipe, CdkDropListGroup, CdkDropList, CdkDrag, CdkDragHandle, ItemSummaryComponent, ItemBoardToolsComponent],
   template: `

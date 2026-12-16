@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, toApiError } from '../core/api.service';
@@ -16,6 +16,7 @@ import { publishObjectLabel } from '../plan/plan-context';
 import { FigureLabelPipe } from '../core/figure-labels';
 import { TextePipe } from '../core/textes';
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-project-detail',
   imports: [TextePipe, FigureLabelPipe, RouterLink, HoursPipe, PlannedTotalPipe, PercentPipe],
   template: `

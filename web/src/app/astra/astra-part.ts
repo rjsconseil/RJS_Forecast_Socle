@@ -17,6 +17,7 @@ import { ASTRA_PARTS, astraMenuSlug, astraPartOf, astraTabsOf, astraUrl } from '
 import { astraBridges } from './astra-bridges';
 import { ASTRA_CREATE_MENU, AstraActions, astraLinkDoublesTab, type AstraCreateKind } from './astra-actions';
 import { TextePipe } from '../core/textes';
+import { ForecastStylesHost } from '../presentation/forecast-styles';
 
 /**
  * Cadre commun des pages d'Astra, comme une application :
@@ -28,10 +29,11 @@ import { TextePipe } from '../core/textes';
 @Component({
   selector: 'astra-part',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, NgComponentOutlet, RouterLink, CentsPipe, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor],
+  imports: [TextePipe, NgComponentOutlet, RouterLink, CentsPipe, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor, ForecastStylesHost],
   providers: [BpmPageContext, AstraActions, { provide: PAGE_TOOLBAR_SLOT, useFactory: () => inject(AstraPartFrame).slot }],
   host: { 'data-interface-frame': '', '[attr.data-part]': 'part().key', '[attr.data-titled]': 'titled() || null', '(document:click)': 'outside($event)', '(calendarlayout)': 'calendarLayout($event)' },
   template: `
+    <rjs-forecast-styles />
     @let p = part();
     <div class="astra-part-band">
       <a class="astra-part-id" [routerLink]="partHome()" [queryParams]="ctx.carry()">

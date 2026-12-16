@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { BpmPageContext, BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
 import { TextePipe } from '../../../core/textes';
 import { MpvPlafondsPage } from './mpv-plafonds.page';
@@ -9,6 +9,7 @@ import { VOLETS, vueMouvements } from './mpv-volets';
 
 /** Une seule route. Seul le volet affiché demande ses données et porte ses commandes. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'mpv-mouvements',
   providers: [BpmPageContext],
   imports: [TextePipe, BpmRouterLink, MpvRegistre, MpvPlafondsPage, MpvPostesPage, MpvPostePage],

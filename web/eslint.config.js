@@ -11,7 +11,10 @@ module.exports = tseslint.config(
     files: ['src/**/*.ts'],
     extends: [...tseslint.configs.recommended, ...angular.configs.tsRecommended],
     processor: angular.processInlineTemplates,
-    rules: { '@typescript-eslint/no-unused-vars': unused },
+    rules: {
+      '@typescript-eslint/no-unused-vars': unused,
+      '@angular-eslint/prefer-on-push-component-change-detection': 'error',
+    },
   },
   {
     // Les tests construisent des doublures partielles des services : `any` y reste admis.

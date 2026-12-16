@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { toApiError } from './api.service';
 import { dateHeure } from './format';
@@ -42,6 +42,7 @@ export interface ChangementDePreference {
  * comme elles étaient juste après ce changement.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe],
   selector: 'rjs-preferences-du-profil',
   template: `

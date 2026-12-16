@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Api, ApiError, newRequestKey, RecetteContext, toApiError } from '../core/api.service';
@@ -20,6 +20,7 @@ interface OperationForm {
 
 /** Interface de test du niveau 2 (Budget Management) : lecture brute et commandes du middleware. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-budget-test',
   imports: [TextePipe, JsonPipe, RouterLink, EurosPipe, AppHeroComponent],
   styleUrl: './budget-test.scss',

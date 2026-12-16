@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, afterNextRender, Component, computed, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
 import { texteDuSite, textesALaLecture } from '../core/rjsf-texte/textes';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -39,6 +39,7 @@ function todayIso(): string {
  * Habillage : partiel global `_utilisateurs.scss` (portée `.us-page`).
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-bpm-onboarding',
   imports: [TextePipe, ReactiveFormsModule, RouterLink, AppHeroComponent],
   styleUrl: './onboarding.scss',

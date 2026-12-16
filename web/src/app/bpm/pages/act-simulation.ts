@@ -1,6 +1,6 @@
 import { BpmAmount } from '../ui/amount';
 import { texteDuSite } from '../../core/rjsf-texte/textes';
-import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmApi } from '../data/bpm-api.service';
 import { Cadence } from '../data/bpm-models';
@@ -19,6 +19,7 @@ export interface SimulationAdoption { contributionCents: number; cadence: Exclud
  * (`?effort=`). Retenir un scénario préremplit les hypothèses ; seule leur confirmation les enregistre.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-act-simulation',
   imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmRouterLink, BpmState, BpmSeriesChart, CentsPipe, SignedCentsPipe],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss'],

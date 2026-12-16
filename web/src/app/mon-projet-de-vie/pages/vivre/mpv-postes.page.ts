@@ -1,5 +1,5 @@
 import { vueMouvements } from './mpv-volets';
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { ApiError, newRequestKey, toApiError } from '../../../core/api.service';
 import { CostCenter, Direction } from '../../../core/models';
@@ -16,6 +16,7 @@ import { BpmDrafts } from '../../../bpm/contrat-interface/ecrans';
  * La liste des postes (standard puis personnels) et l'ajout d'un poste personnel ; mêmes lectures et commandes que BPM.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'mpv-postes',
   imports: [TextePipe, BpmRouterLink, BpmPageFrame],
   templateUrl: './mpv-postes.page.html',

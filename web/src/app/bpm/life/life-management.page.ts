@@ -7,7 +7,7 @@ import { injectPageWorkspace } from '../../plan/page-workspace';
 import { BpmLifeTopicSummary } from './life-topic-summary';
 import { LIFE_TOPICS } from './life-topics';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { BpmRouterLink } from '../ui/bpm-router-link';
@@ -26,6 +26,7 @@ import { lifeVolet } from './life-volets';
 import { TextePipe } from '../../core/textes';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-bpm-life-management',
   providers: [BpmPageContext],
   styleUrls: ['../projects/projects.page.scss', './life-management.page.scss', './life-cockpit.scss'],

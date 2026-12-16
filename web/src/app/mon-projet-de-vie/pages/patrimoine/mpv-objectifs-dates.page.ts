@@ -1,5 +1,5 @@
 import { mpvUrl } from '../../mpv-parcours';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -24,6 +24,7 @@ import { normalizedSearch, objectiveRows } from '../../../bpm/contrat-interface/
  * `/mon-projet-de-vie/objectif`). La projection suit toujours l'épargne visée par cycle.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'mpv-objectifs-dates',
   providers: [BpmPageContext],
   imports: [TextePipe, FigureLabelPipe, BpmAmount, FormsModule, BpmRouterLink, BpmPageFrame, CentsPipe, ShortDatePipe, PercentPipe,

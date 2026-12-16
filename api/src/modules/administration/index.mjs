@@ -2,9 +2,6 @@
 // journal des écritures et supervision des erreurs. Les invariants ne sont jamais des paramètres.
 import { fail } from '../../socle/errors.mjs';
 import { scan as scanEcrans } from '../../socle/calc/controle-ecrans.mjs';
-import { carteDesReglages, clesConnues } from '../../socle/carte-des-reglages.mjs';
-import { TEXTES_DE_TOUT_LE_SITE } from '../../socle/rjsf-texte/catalogue.mjs';
-import { trousDe } from '../../socle/rjsf-texte/moteur.mjs';
 import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../socle/calc/formula.mjs';
 import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../socle/calc/metrics.mjs';
 import '../../socle/calc/catalogue/index.mjs';
@@ -12,16 +9,16 @@ import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../socle/calc/champs.mjs';
 import { registreDesSaisies } from '../../socle/calc/champs-saisis.mjs';
 import { champFigeDe, champsFigesDe, patchDeCorrection, vueDuChampFige } from '../../socle/champs-figes.mjs';
 import { expectedRevisionOf, text } from '../../socle/validation.mjs';
-import { sourcesDesTextes } from '../../socle/rjsf-texte/sources.mjs';
 import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, sourceEnVigueur, sourcesPossibles, synchroniserCalculs } from '../../socle/calc/calculs-serveur.mjs';
 import { apparenceOf, choixDApparence, registerApparence } from '../../socle/apparence.mjs';
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../socle/formats.mjs';
-import { registerSeuils, SEUIL_PARAMETERS, seuilsOf, synchroniserSeuils } from '../../socle/seuils.mjs';
+import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../socle/seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs';
-import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, texteDuSite, dictionnaireEnVigueur, reglagesEnVigueur, forksEnVigueur, contenusDesInterfaces } from '../../socle/rjsf-texte/index.mjs';
+import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, dictionnaireEnVigueur, reglagesEnVigueur, forksEnVigueur, contenusDesInterfaces } from '../../socle/rjsf-texte/index.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
 import { droitsEffectifs, TOUTES_LES_FAMILLES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../socle/droits-reglages.mjs';
 import { authorOf, createSnapshot, deleteSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList, staleAutoSnapshotIds } from './reglages.mjs';
+import { createIntrospection } from './introspection.mjs';
 
 /** Une valeur jamais administrée est en révision 0 : 0 est donc une version attendue valide. */
 /** Le profil de la requête : une préférence se règle toujours pour un profil choisi. */
@@ -31,9 +28,6 @@ function profilDe(ctx) {
 }
 
 /** Libellé d'une valeur de préférence (null : la valeur du site). */
-/** Saisies nommables par un trou {nom:saisie.<champ>} de RJSF TM : clé → paramètre de leur nom (rempli à l’enregistrement). */
-let nomsDesSaisies = new Map();
-
 const choixDe = (key) => choixDuFormat(key) ?? choixDApparence(key);
 const libelleDeChoix = (key, v) => (v === null || v === undefined ? 'Valeur du site' : choixDe(key)?.find((c) => c.value === v)?.label ?? String(v));
 
@@ -88,7 +82,7 @@ export default {
     const saisies = registreDesSaisies();
     // RJSF TM : un trou {nom:<clé>} lit le nom réglé d'une métrique, d'un calcul du serveur, d'un champ (champ.<champ>)
     // ou d'une saisie (saisie.<champ>) ; mêmes clés que le pipe `chiffre` du site (GET /api/reglages/noms-des-chiffres).
-    nomsDesSaisies = new Map(saisies.filter((e) => e.nomDOrigine).map((e) => ['saisie.' + e.champ, e.labelKey]));
+    const nomsDesSaisies = new Map(saisies.filter((e) => e.nomDOrigine).map((e) => ['saisie.' + e.champ, e.labelKey]));
     declarerNoms((cle) => {
       if (nomsDesSaisies.has(cle)) return nomsDesSaisies.get(cle);
       const p = 'metric-label.' + cle;
@@ -405,82 +399,7 @@ export default {
         }));
       },
 
-      carteDesReglages() {
-        let carte;
-        try {
-          carte = carteDesReglages(clesConnues({ parametres: [...parameters.defs.keys()], textes: TEXTES_DE_TOUT_LE_SITE, trousDe, seuils: SEUIL_PARAMETERS, libelle: (cle) => texteDuSite(cle) }));
-        } catch { carte = null; }
-        if (!carte) fail('NOT_FOUND', 'Les sources du site ne sont pas sur ce serveur : la carte des réglages ne peut pas les lire.');
-        return carte;
-      },
-      /** Champs saisis : chaque entrée demandée à l'utilisateur, son nom et sa description réglables, ses valeurs possibles et ses pages. */
-      /**
-       * Sources du contenu (Réglages › RJSF TM › Sources du contenu) : pour chaque texte à trous, la source de chaque
-       * morceau (terme standard, valeur saisie, lue, calculée, comptée par l'écran, format, accord) et ses pages.
-       */
-      sourcesDuContenu() {
-        let r;
-        try { r = sourcesDesTextes(); } catch { r = null; }
-        if (!r) fail('NOT_FOUND', 'Les sources du site ne sont pas sur ce serveur : les sources du contenu ne peuvent pas être lues.');
-        let carte = null;
-        try { carte = this.carteDesReglages(); } catch { carte = null; }
-        const pagesDuTexte = carte?.reglages?.textes ?? {};
-        return {
-          sources: r.sources,
-          totaux: r.totaux,
-          // Les textes statiques sont comptés, pas listés : ils se règlent dans Textes des pages.
-          textes: r.textes.filter((t) => !t.sources.includes('statique')).map((t) => ({ ...t, pages: pagesDuTexte[t.cle] ?? [] })),
-        };
-      },
-      champsSaisis(ctx) {
-        const state = socle.stateOf(ctx);
-        const reglage = (key) => {
-          if (!parameters.defs.has(key)) return null;
-          const p = parameters.effective(state, key);
-          return { key: p.key, value: p.value, revision: p.revision, origin: p.origin, updatedAt: p.updatedAt };
-        };
-        let carte = null;
-        try { carte = this.carteDesReglages(); } catch { carte = null; }
-        const pagesDe = (fichier) => (carte?.pages ?? []).filter((p) => p.composants?.includes(fichier)).map((p) => ({ url: p.url, label: p.label, section: p.section }));
-        const champs = registreDesSaisies().map((e) => {
-          const label = reglage(e.labelKey);
-          const description = reglage(e.descriptionKey);
-          return {
-            ...e,
-            nom: label?.value ?? e.nomDOrigine,
-            description: description?.value ?? e.descriptionDOrigine,
-            labelParameter: label, descriptionParameter: description,
-            ecrans: e.ecrans.map((x) => ({ ...x, pages: pagesDe(x.fichier) })),
-          };
-        });
-        const pages = new Set(champs.flatMap((c) => c.ecrans.flatMap((x) => x.pages.map((p) => p.url))));
-        return {
-          champs,
-          totaux: {
-            champs: champs.length,
-            reliesAuxCalculs: champs.filter((c) => c.champDuDictionnaire).length,
-            sansEcran: champs.filter((c) => !c.ecrans.length).length,
-            pages: pages.size,
-          },
-        };
-      },
-      controleEcrans(ctx) {
-        const report = scanEcrans();
-        if (!report) fail('NOT_FOUND', 'Les sources du site ne sont pas sur ce serveur : le contrôle des écrans ne peut pas les lire.');
-        // Le nom de chaque champ du dictionnaire est réglable : on sert le nom en vigueur et son paramètre.
-        const state = socle.stateOf(ctx);
-        const champs = (report.champs ?? []).map((c) => {
-          if (!Object.hasOwn(CHAMPS, c.champ)) return c;
-          const p = parameters.effective(state, CHAMP_LABEL_PREFIX + c.champ);
-          return {
-            ...c,
-            nomDOrigine: c.nom,
-            nom: p.value,
-            labelParameter: { key: p.key, revision: p.revision, origin: p.origin, updatedAt: p.updatedAt },
-          };
-        });
-        return { ...report, champs };
-      },
+      ...createIntrospection(socle),
 
       /** Regroupe en une seule lecture les 7 réglages de démarrage du site (formats, apparence, seuils, listes, noms, calculs, textes). */
       bootstrap(ctx) {

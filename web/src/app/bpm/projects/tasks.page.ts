@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CdkDrag, CdkDragHandle, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { CentsPipe } from '../../core/format';
 import { ItemSummaryComponent } from '../../projects/workspace-parts';
@@ -15,6 +15,7 @@ import { BpmTasksController } from './tasks.controller';
  * Tâches des projets de la vie (BPM-Astra) : délègue toute la logique au contrôleur headless `BpmTasksController`.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-bpm-tasks',
   providers: [BpmPageContext],
   imports: [

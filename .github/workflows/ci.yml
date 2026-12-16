@@ -148,7 +148,7 @@ jobs:
       - name: Chromium
         run: npx playwright-core install --with-deps chromium
       # Site servi comme en production avec manifeste autonome (SOCLE_USE_MANIFEST=1).
-      - name: Tests d'interface
-        run: npm run e2e:ci
+      - name: Tests d'interface (recette + auth obligatoire)
+        run: npm run e2e:auth && npm run e2e:ci
         env:
           SOCLE_USE_MANIFEST: '1'

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { textesALaLecture } from '../../core/rjsf-texte/textes';
 import { CentsPipe, ShortDatePipe, SignedCentsPipe, PercentPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
@@ -23,6 +23,7 @@ const STEP_TEXT: Record<ClosingGroup, string> = textesALaLecture({
  * Clôture du cycle (BPM-Astra) : délègue toute la logique au contrôleur headless `BpmClosingController`.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-bpm-closing-page',
   providers: [BpmPageContext],
   imports: [

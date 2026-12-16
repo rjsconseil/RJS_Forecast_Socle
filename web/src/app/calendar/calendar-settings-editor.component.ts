@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CalendarInteraction, CalendarFormatField, CalendarLayout } from './calendar.models';
 import { FORMAT_FIELDS, LAYOUTS, LAYOUT_LABELS } from './calendar-formats';
@@ -39,6 +39,7 @@ const BUILT_IN = [
  * et affichées au départ), formats propres à ce calendrier et format d'ouverture, indicateurs du survol.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'rjs-calendar-settings-editor',
   imports: [TextePipe, FormsModule],
   styles: [`

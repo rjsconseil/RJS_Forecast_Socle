@@ -1,4 +1,4 @@
-import { Injectable, Pipe, PipeTransform, inject } from '@angular/core';
+import { Injectable, Pipe, PipeTransform, inject, signal } from '@angular/core';
 import { HttpClient, type HttpInterceptorFn } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 // Clé → texte d'origine, tiré de api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json par « npm run textes:site » (sans les familles).
@@ -82,9 +82,16 @@ export let TEXTES_DE_TOUT_LE_SITE: Readonly<Record<string, string>> = Object.fre
 let interfaceActive: string | null = null;
 const cacheDesTermes = new Map<string, { base: Termes; termes: Termes }>();
 
+/** Signal de version des textes/forks/dictionnaire : rend réactifs les `computed()` lisant `texteDuSite()`. */
+export const versionDesTextes = signal(0);
+const toucherVersionTextes = () => versionDesTextes.update((n) => n + 1);
+
 /** L'interface dont le contenu s'applique (une interface sans fork, comme BPM-Astra : le standard). */
 export function choisirInterface(id: string | null | undefined) {
-  interfaceActive = id && Object.hasOwn(forks, id) ? id : null;
+  const next = id && Object.hasOwn(forks, id) ? id : null;
+  if (next === interfaceActive) return;
+  interfaceActive = next;
+  toucherVersionTextes();
 }
 export const interfaceEnCours = (): string | null => interfaceActive;
 
@@ -102,6 +109,7 @@ export const interfaceInterceptor: HttpInterceptorFn = (req, next) =>
 export function appliquerForks(lus: ForksDuSite | null | undefined) {
   forks = { ...FORKS_D_ORIGINE, ...(lus ?? {}) };
   cacheDesTermes.clear();
+  toucherVersionTextes();
 }
 
 /** Le fork qui possède un texte absent du standard (texte propre à une interface). */
@@ -134,6 +142,7 @@ export function appliquerDictionnaire(t: Termes | null | undefined, r?: Reglages
   termes = t && Object.keys(t).length ? t : DICTIONNAIRE_D_ORIGINE;
   cacheDesTermes.clear();
   reglages = r?.accordZero === 'pluriel' || r?.accordZero === 'singulier' ? r : REGLAGES_DU_MOTEUR_ORIGINE;
+  toucherVersionTextes();
 }
 export const dictionnaireEnVigueur = (): Termes => termes;
 export const reglagesEnVigueur = (): ReglagesDuMoteur => reglages;
@@ -142,6 +151,7 @@ export const reglagesEnVigueur = (): ReglagesDuMoteur => reglages;
 export function appliquerTextes(textes: Record<string, string> | null | undefined) {
   enVigueur = { ...TEXTES_D_ORIGINE };
   for (const [cle, texte] of Object.entries(textes ?? {})) if (typeof texte === 'string' && texte.trim()) enVigueur[cle] = texte;
+  toucherVersionTextes();
 }
 
 // Les pages ordinaires disposent déjà du contenu complet en vigueur dans la réponse du serveur.
@@ -157,10 +167,12 @@ export function chargerOriginaux(): Promise<void> {
       forks[id] = { textes: { ...fork.textes, ...forks[id]?.textes }, mots: { ...fork.mots, ...forks[id]?.mots } };
     }
     cacheDesTermes.clear();
+    toucherVersionTextes();
   });
 }
 
 export function texteBrut(cle: string): string {
+  versionDesTextes();
   const fork = interfaceActive ? forks[interfaceActive] : undefined;
   return fork?.textes[cle] ?? enVigueur[cle] ?? forkProprietaire(cle)?.textes[cle] ?? cle;
 }

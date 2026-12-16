@@ -9,7 +9,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { BpmPageContext } from '../ui/page-context';
 import { BpmDrafts } from '../ui/drafts';
 import { bpmQueryState } from '../ui/query-state';
-import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BPM_PAGE_PATH } from '../ui/bpm-page-path';
@@ -34,6 +34,7 @@ const CADENCES = { weekly: 'semaine', monthly: 'mois', yearly: 'an' };
 
 /** Objectifs du projet de vie : réglages existants réunis, sans créer de flux financier. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-objectives-page',
   providers: [BpmPageContext],
   imports: [TextePipe, BpmAmount, FigureLabelPipe, BpmFinancialOutlookPanel, BpmProjectFlowsPanel,

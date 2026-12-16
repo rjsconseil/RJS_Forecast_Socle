@@ -1,6 +1,6 @@
 import { injectPageWorkspace } from '../plan/page-workspace';
 import { PageHeroDirective } from '../shared/page-hero.directive';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Api, toApiError } from '../core/api.service';
@@ -29,6 +29,7 @@ import { TextePipe } from '../core/textes';
  * entre ses bornes sont affichés et comptés ; il ne réécrit aucune date.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-projects-board',
   imports: [TextePipe, FigureLabelPipe, PageHeroDirective, RouterLink, HoursPipe, PlannedTotalPipe, ItemSummaryComponent, ItemBoardToolsComponent, MiniCalendarComponent, PercentPipe],
   template: `

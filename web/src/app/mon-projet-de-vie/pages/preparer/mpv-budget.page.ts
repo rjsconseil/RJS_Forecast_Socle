@@ -1,5 +1,5 @@
 import { mpvUrl } from '../../mpv-parcours';
-import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -19,6 +19,7 @@ import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
  * garde ses lectures et ses commandes. Les autres vues de la gestion du projet de vie vivent dans leurs propres étapes.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'mpv-budget',
   providers: [BpmPageContext],
   styleUrl: '../../../bpm/contrat-interface/styles/life-management-page.scss',

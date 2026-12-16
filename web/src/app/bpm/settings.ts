@@ -2,7 +2,7 @@ import { injectPageWorkspace } from '../plan/page-workspace';
 import { texteDuSite } from '../core/rjsf-texte/textes';
 import { BpmDrafts } from './ui/drafts';
 import { BPM_CORE_LINKS } from './ui/bpm-page-path';
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { BpmRouterLink } from './ui/bpm-router-link';
 import { ApiError, newRequestKey, toApiError } from '../core/api.service';
 import { BpmDashboard, Closure, CostCenter, Direction } from '../core/models';
@@ -21,6 +21,7 @@ const amountInput = (n: number | null) => (n === null ? '' : String(n).replace('
  * en valeur (total, repères, formulaire), clôtures réalisées en tableau, centres de coût et accès aux formules.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-bpm-settings',
   imports: [TextePipe, BpmAmount, BpmRouterLink, ShortDatePipe, CentsPipe, BpmPageFrame],
   templateUrl: './settings.html',

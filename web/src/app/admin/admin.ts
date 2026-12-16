@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CalendarSettingsEditorComponent } from '../calendar/calendar-settings-editor.component';
 import { JsonPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -14,6 +14,7 @@ type Tab = 'modules' | 'parameters' | 'metrics' | 'journal' | 'errors';
 const OBJECT_ID = /^[a-z]{2,4}_[0-9a-f]{8}-/;
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-admin',
   imports: [TextePipe, RouterLink, JsonPipe, AppHeroComponent, CalendarSettingsEditorComponent],
   // Gabarits de la source : Configuration (cartes, réglages, pastilles de modules) et Journal d'activité (tableaux).

@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { ApiError, toApiError } from '../../../core/api.service';
 import { BpmDashboard, Closure } from '../../../core/models';
 import { euros, ShortDatePipe } from '../../../core/format';
@@ -18,6 +18,7 @@ import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
  * trous (RJSF TM, clés libelle.mpv.cloturer.reglages.…) ; les données et leur enregistrement restent ceux de BPM-Astra.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'mpv-cycle-reglages',
   imports: [TextePipe, BpmAmount, BpmRouterLink, ShortDatePipe, BpmPageFrame],
   templateUrl: './mpv-cycle-reglages.page.html',

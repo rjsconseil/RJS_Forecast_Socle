@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { newRequestKey, UserDirectory } from './api.service';
@@ -8,6 +8,7 @@ import { TextePipe } from './textes';
 
 /** Connexion et inscription (connexion exigée). Le mot de passe ne quitte le navigateur que vers l'API, jamais stocké. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'rjs-login-page',
   imports: [TextePipe, FormsModule],
   template: `

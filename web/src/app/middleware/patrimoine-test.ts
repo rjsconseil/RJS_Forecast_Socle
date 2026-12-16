@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Api, ApiError, RecetteContext, toApiError } from '../core/api.service';
@@ -12,6 +12,7 @@ import { TextePipe } from '../core/textes';
 
 /** Interface de test du niveau 2 (Patrimoine Management) : lecture brute et mise à jour du Patrimoine. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-patrimoine-test',
   imports: [TextePipe, FigureLabelPipe, JsonPipe, RouterLink, EurosPipe, AppHeroComponent, MetricTilesComponent],
   styleUrl: './patrimoine-test.scss',

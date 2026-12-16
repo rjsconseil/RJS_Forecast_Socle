@@ -1,7 +1,7 @@
 import { FigureLabelPipe } from '../../core/figure-labels';
 import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { BpmAmount } from '../ui/amount';
-import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiError, toApiError } from '../../core/api.service';
@@ -26,6 +26,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
  * (stock enregistré face à l'objectif de stock). Deux cibles distinctes, jamais additionnées.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-vision-objectives',
   imports: [TextePipe, FigureLabelPipe, BpmAmount, FormsModule, RouterLink, BpmState, BpmProgress, CentsPipe, SignedCentsPipe, PercentPipe],
   host: { class: 'is-compact' },

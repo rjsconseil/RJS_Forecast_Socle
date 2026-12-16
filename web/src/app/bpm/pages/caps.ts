@@ -1,4 +1,4 @@
-import { Component, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { CentsPipe } from '../../core/format';
 import { MetricTilesComponent } from '../../shared/metric-tiles.component';
 import { BpmPageContext, BpmPageFrame, BpmState } from '../ui';
@@ -13,6 +13,7 @@ import { BpmCapsController } from './caps.controller';
  * Le plafond se règle dans une fenêtre ouverte depuis le poste ; il ne bloque jamais une dépense.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-bpm-caps-page',
   providers: [BpmPageContext],
   imports: [TextePipe, BpmPageFrame, BpmState, BpmRouterLink, MetricTilesComponent, BpmCapDialog, CentsPipe],

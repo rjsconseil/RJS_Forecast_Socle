@@ -181,3 +181,19 @@ test('découplage disque DEC-02 / REV-08 : aucun fichier de web/src/app ne peut 
   }
   assert.deepEqual(violations, [], 'tout code partagé entre web/ et api/ doit vivre dans shared/');
 });
+
+test('contrat d’interface SCSS : mon-projet-de-vie ne peut importer une feuille bpm/ hors contrat-interface/styles/', async () => {
+  const violations = [];
+  for (const rel of files) {
+    if (!rel.startsWith('mon-projet-de-vie/') || !rel.endsWith('.ts')) continue;
+    const text = await read(rel);
+    for (const m of text.matchAll(/styleUrls?\s*:\s*(\[[\s\S]*?\]|'[^']*'|"[^"]*")/g)) {
+      for (const p of m[1].matchAll(/['"]([^'"]+\.scss)['"]/g)) {
+        if (p[1].includes('/bpm/') && !p[1].includes('/bpm/contrat-interface/styles/')) {
+          violations.push(`${rel} → ${p[1]}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(violations, [], 'toute feuille BPM partagée avec une interface passe par bpm/contrat-interface/styles/');
+});

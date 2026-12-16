@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output } from '@angular/core';
 import { BpmApi } from '../data/bpm-api.service';
 import { BpmBudgetRef, EntryInput } from '../data/bpm-models';
 import { BpmModal } from './modal';
@@ -9,6 +9,7 @@ import { TextePipe } from '../../core/textes';
 
 /** L'ouverture de l'éditeur fait partie du parcours : une adresse suffit pour le reprendre. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-entry-flow',
   imports: [TextePipe, BpmOperationEditor, BpmState, BpmModal],
   template: `

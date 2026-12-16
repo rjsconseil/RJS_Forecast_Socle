@@ -173,8 +173,12 @@ function constantesDuServeur(fichiers) {
   return out;
 }
 
-/** Chaque appel d'un contrôle d'entrée par un module du serveur. */
-export function relevesDesSaisies(apiDir = API_DIR) {
+/** Chaque appel d'un contrôle d'entrée par un module du serveur (lu depuis le manifeste en production). */
+export function relevesDesSaisies(apiDir = API_DIR, { fresh = false } = {}) {
+  if (!fresh && apiDir === API_DIR) {
+    const precomputed = manifestSection('relevesSaisies');
+    if (Array.isArray(precomputed)) return precomputed;
+  }
   const fichiers = walk(apiDir).filter((f) => f.endsWith('.mjs'));
   const constantes = constantesDuServeur(fichiers);
   const releves = [];

@@ -382,7 +382,9 @@ export function createHttpHandler(socle, {
       // Route d'observabilité opérationnelle réservée à l'administration (REV-11) : pool PG, LISTEN, SSE, LRU, compteurs.
       if (req.method === 'GET' && url.pathname === '/api/admin/runtime') {
         guard(req.method, url.pathname, ctxFull);
-        if (ctx.userId) {
+        if (ctxFull.identity) {
+          if (ctxFull.identity.role !== 'admin') fail('FORBIDDEN', 'Réservé à l’administration.');
+        } else if (ctx.userId) {
           await socle.store.within(ctx.userId, () => {
             const account = users.accountOf(ctx.userId);
             if (account && account.role !== 'admin') fail('FORBIDDEN', 'Réservé à l’administration.');
@@ -431,8 +433,9 @@ export function createHttpHandler(socle, {
       guard(req.method, url.pathname, ctxFull);
       // Compte non administrateur : une route de réglages demande son droit sur la famille (voir pour lire, régler pour
       // écrire) ; une autre route d'administration lui est fermée (en mode local, il garde la lecture).
-      let isAdminUser = false;
-      if (isAdminPath(req.method, url.pathname) && ctx.userId) {
+      let isAdminUser = ctxFull.identity?.role === 'admin';
+      const alreadyRefreshed = Boolean(ctxFull.identity);
+      if (isAdminPath(req.method, url.pathname) && ctx.userId && !isAdminUser) {
         const besoin = familleDeLaRoute(req.method, url.pathname);
         await socle.store.within(ctx.userId, () => {
           const account = users.accountOf(ctx.userId);
@@ -445,11 +448,11 @@ export function createHttpHandler(socle, {
           if (!permet(droits, besoin.famille, besoin.niveau)) {
             fail('FORBIDDEN', besoin.niveau === 'voir' ? 'Tu n’as pas accès à ces réglages.' : 'Tu peux voir ces réglages, pas les modifier.', { famille: besoin.famille, niveau: besoin.niveau });
           }
-        });
+        }, { skipRefresh: alreadyRefreshed });
       }
       // Connexion exigée : l'annuaire ne montre que son propre profil.
       if (required && req.method === 'GET' && url.pathname === '/api/users') {
-        return send(200, [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId))].filter(Boolean));
+        return send(200, [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId), { skipRefresh: alreadyRefreshed })].filter(Boolean));
       }
       let params;
       try {
@@ -472,7 +475,9 @@ export function createHttpHandler(socle, {
       // SEC-01 : les routes publiques sans user (ex. GET /api/users/types) lisent uniquement la partition système
       // sans jamais charger toutes les partitions ni désactiver le cache LRU.
       const systemOnly = !targetUserId && PUBLIC_PATHS.has(`${req.method} ${url.pathname}`);
-      const runInStore = (fn) => (systemOnly ? socle.store.withinSystem(fn) : socle.store.within(targetUserId, fn));
+      const runInStore = (fn) => (systemOnly
+        ? socle.store.withinSystem(fn)
+        : socle.store.within(targetUserId, fn, { skipRefresh: alreadyRefreshed && req.method === 'GET' && targetUserId === ctx.userId }));
       // La requête travaille dans la partition de son user : l'état lu par les modules est sa vue, revalidée contre la base.
       const revision = () => (targetUserId ? socle.store.viewOf(targetUserId).revision : null);
       const sysRevision = () => socle.store.viewOf(null).revision;
@@ -487,7 +492,7 @@ export function createHttpHandler(socle, {
       const systemChanged = sysBefore !== sysAfter;
       if (req.method !== 'GET' && (before !== after || systemChanged || created)) {
         // Une écriture sur SYSTEM_PARTITION (réglages globaux, navigation, textes) est diffusée à tous les flux (userId: null).
-        const announcedUser = systemChanged && before === after ? null : (systemChanged ? null : (ctx.userId ?? (created ? result.userId : null)));
+        const announcedUser = systemChanged ? null : (ctx.userId ?? (created ? result.userId : null));
         announce({ revision: after, userId: announcedUser, clientId: req.headers['x-client-id'] || null, module: match.r.module });
       }
       if (result?.__download) {

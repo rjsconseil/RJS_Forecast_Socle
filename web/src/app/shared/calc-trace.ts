@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FigureEvaluation, FigureInput, FigureSource, MetricParameterRef } from '../core/models';
 import { dateHeure, EurosPipe, FigureValuePipe, ShortDatePipe, shortId } from '../core/format';
@@ -164,6 +164,7 @@ const NODE_CSS = `
 // ---------------------------------------------------------------------------
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'li[appCalcInput]',
   imports: [TextePipe, RouterLink, EurosPipe, FigureValuePipe, ShortDatePipe, CalcInputNode],
   host: { class: 'ct-node', '[class.is-unknown]': 'node().value === null', '[class.is-metric]': "node().type === 'metric'", '[class.compact]': 'compact()' },
@@ -285,6 +286,7 @@ export class CalcInputNode {
  * Réutilisé par l'éditeur de formule de l'Administration (contrat : `figure`, `compact`).
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-calc-trace',
   imports: [TextePipe, RouterLink, FigureValuePipe, ShortDatePipe, CalcInputNode],
   host: { class: 'calc-trace', '[class.compact]': 'compact()' },

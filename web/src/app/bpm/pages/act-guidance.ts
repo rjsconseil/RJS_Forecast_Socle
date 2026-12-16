@@ -1,6 +1,6 @@
 import { BpmAmount } from '../ui/amount';
 import { texteDuSite } from '../../core/rjsf-texte/textes';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { ApiError, toApiError } from '../../core/api.service';
@@ -16,6 +16,7 @@ import { TextePipe } from '../../core/textes';
  * « Non calculable » avec sa raison, jamais un zéro.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-act-directives',
   imports: [TextePipe, BpmAmount, BpmRouterLink, BpmState, ShortDatePipe],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss'],
@@ -89,6 +90,7 @@ export class BpmActDirectives {
  * modifie pas le stock du Patrimoine ; la progression suit les résultats des périodes closes.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-act-surplus',
   imports: [TextePipe, BpmAmount, FormsModule, BpmState, BpmProgress, CentsPipe],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss', '../ref-styles/bpm-pilot-charts.scss'],

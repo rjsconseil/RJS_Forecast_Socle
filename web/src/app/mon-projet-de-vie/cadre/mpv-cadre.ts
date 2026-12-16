@@ -18,6 +18,7 @@ import { MPV_ETAPES, MPV_ETAPES_DU_CYCLE, mpvEtape, mpvEtapeOf, mpvLibelle, mpvM
 import type { MpvEtapeCle } from '../mpv-types';
 import { mpvPonts } from './mpv-ponts';
 import { MPV_CREATIONS, MpvActions, mpvLienDoubleUnOnglet, type MpvCreation } from './mpv-actions';
+import { ForecastStylesHost } from '../../presentation/forecast-styles';
 
 /**
  * Cadre commun des pages de Mon projet de vie :
@@ -32,13 +33,14 @@ import { MPV_CREATIONS, MpvActions, mpvLienDoubleUnOnglet, type MpvCreation } fr
 @Component({
   selector: 'mpv-cadre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, NgComponentOutlet, RouterLink, CentsPipe, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor],
+  imports: [TextePipe, NgComponentOutlet, RouterLink, CentsPipe, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor, ForecastStylesHost],
   providers: [BpmPageContext, MpvActions, { provide: PAGE_TOOLBAR_SLOT, useFactory: () => inject(MpvCadre).slot }],
   host: {
     'data-interface-frame': '', '[attr.data-part]': 'etape().teinte', '[attr.data-etape]': 'etape().cle', '[attr.data-titled]': 'titled() || null',
     '(document:click)': 'outside($event)', '(calendarlayout)': 'calendarLayout($event)',
   },
   template: `
+    <rjs-forecast-styles />
     @let e = etape();
     <div class="astra-part-band mpv-parcours">
       <a class="astra-part-id" [routerLink]="url('')" [queryParams]="ctx.carry()">
