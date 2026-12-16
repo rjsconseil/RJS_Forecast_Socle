@@ -5,6 +5,7 @@
 // aussi porter des termes du dictionnaire du socle (`{terme:TS_Poste}`) et des accords au nombre (moteur.mjs).
 // Table vivante, comme les listes système : alignée sur le réglage à chaque lecture de l'état.
 import { readFileSync } from 'node:fs';
+import { currentRuntime } from '../runtime-context.mjs';
 import { fail } from '../errors.mjs';
 import { composer, FORMATS_DE_VALEUR, migrerTrous, REGLAGES_DU_MOTEUR_ORIGINE, trousDe } from './moteur.mjs';
 import { CLES_RENOMMEES } from '../vocabulaire.mjs';
@@ -68,7 +69,7 @@ const ORIGINE = new Map(TEXTES_ORIGINE.map((x) => [x.cle, x]));
 
 /** Vérifie un texte réglé contre son texte d'origine : valeurs, termes, formes, formats, noms et listes. */
 function verifierUnTexte(x, origine) {
-  const connus = new Set(Object.keys(TERMES));
+  const connus = new Set(Object.keys(termesActuels()));
   const admises = valeursDe(origine);
   const trous = trousDe(aJour(x.texte));
   for (const n of trous.valeurs) {
@@ -144,7 +145,7 @@ export function validateTextesDuFork(id) {
 export function validateMotsDuFork(id) {
   return (v) => {
     const ok = Array.isArray(v)
-      && v.every((m) => m && typeof m === 'object' && Object.hasOwn(TERMES, m.cle) && typeof m.mot === 'string' && m.mot.trim() && m.mot.length <= 60
+      && v.every((m) => m && typeof m === 'object' && Object.hasOwn(termesActuels(), m.cle) && typeof m.mot === 'string' && m.mot.trim() && m.mot.length <= 60
         && (m.genre === undefined || m.genre === 'm' || m.genre === 'f') && (m.pluriel === undefined || (typeof m.pluriel === 'string' && m.pluriel.length <= 60)))
       && new Set(v.map((m) => m.cle)).size === v.length;
     if (!ok) fail('VALIDATION', `Dictionnaire de « ${FORKS[id].label} » : des termes du dictionnaire standard (TS_…), une fois chacun, avec un mot de 60 caractères au plus et un genre m ou f.`, { field: 'value' });
@@ -168,48 +169,59 @@ export function registerTextes(parameters) {
   reinitialiserTextes();
 }
 
-const EN_VIGUEUR = new Map();
-let signature = null;
-/** Le dictionnaire du socle en vigueur (clé → { mot, pluriel, genre }) et les réglages du moteur, tenus par index.mjs. */
-let TERMES = {};
-let REGLAGES = REGLAGES_DU_MOTEUR_ORIGINE;
+const FALLBACK_RT = {
+  enVigueur: new Map(),
+  textesSig: null,
+  termes: {},
+  reglages: REGLAGES_DU_MOTEUR_ORIGINE,
+  forksEnVigueur: new Map(),
+  signaturesDesForks: new Map(),
+  rjsfSig: null,
+};
+const rt = () => currentRuntime()?.rjsfTexte ?? FALLBACK_RT;
+const termesActuels = () => rt().termes ?? FALLBACK_RT.termes;
+const reglagesActuels = () => rt().reglages ?? FALLBACK_RT.reglages;
 
 /** Remplace le dictionnaire et les réglages du moteur en vigueur (lecture de l'état, ou origine). */
 export function appliquerDictionnaire(termes, reglages = REGLAGES_DU_MOTEUR_ORIGINE) {
-  TERMES = termes;
-  REGLAGES = reglages;
+  const s = rt();
+  s.termes = termes;
+  s.reglages = reglages;
+  if (s === FALLBACK_RT) {
+    FALLBACK_RT.termes = termes;
+    FALLBACK_RT.reglages = reglages;
+  }
 }
-export const dictionnaireEnVigueur = () => TERMES;
+export const dictionnaireEnVigueur = () => termesActuels();
 /** Le dictionnaire de l'interface en cours : le standard, ou le fork de l'interface par-dessus le standard. */
-export const dictionnaireDeLInterface = () => { const id = interfaceCourante(); return id ? termesDuFork(forkEnVigueur(id)) : TERMES; };
-export const reglagesEnVigueur = () => REGLAGES;
+export const dictionnaireDeLInterface = () => { const id = interfaceCourante(); return id ? termesDuFork(forkEnVigueur(id)) : termesActuels(); };
+export const reglagesEnVigueur = () => reglagesActuels();
 
 /** Un texte de l'interface en vigueur, composé : valeurs, termes du dictionnaire et accords (une valeur absente reste écrite telle quelle). */
 export function texteDuSite(cle, valeurs = {}) {
   const id = interfaceCourante();
   const fork = id ? forkEnVigueur(id) : null;
   // Le fork de l'interface en cours, puis le standard ; un texte propre à une autre interface s'écrit avec le fork qui le possède.
-  const brut = fork?.textes.get(cle) ?? EN_VIGUEUR.get(cle) ?? (proprietaire(cle) ? forkEnVigueur(proprietaire(cle).id).textes.get(cle) : undefined) ?? origineDans(id, cle)?.texte;
+  const brut = fork?.textes.get(cle) ?? rt().enVigueur.get(cle) ?? (proprietaire(cle) ? forkEnVigueur(proprietaire(cle).id).textes.get(cle) : undefined) ?? origineDans(id, cle)?.texte;
   if (brut === undefined) throw new Error(`Texte de l’interface inconnu : ${cle}`);
-  return composer(brut, valeurs, fork ? termesDuFork(fork) : TERMES, REGLAGES, OUTILS);
+  return composer(brut, valeurs, fork ? termesDuFork(fork) : termesActuels(), reglagesActuels(), OUTILS);
 }
 
 /** Les différences en vigueur de chaque fork : textes (clé → texte) et mots (clé → { mot, genre?, pluriel? }). */
-const FORKS_EN_VIGUEUR = new Map();
-const signaturesDesForks = new Map();
 const forkDe = (textes, mots) => ({ textes: new Map(textes.map((x) => [x.cle, aJour(x.texte)])), mots: new Map(mots.map((m) => [m.cle, m])), cache: null });
-const forkEnVigueur = (id) => FORKS_EN_VIGUEUR.get(id) ?? forkDe(FORKS[id].textes, FORKS[id].mots);
+const forkEnVigueur = (id) => rt().forksEnVigueur.get(id) ?? forkDe(FORKS[id].textes, FORKS[id].mots);
 
 /** Un terme réécrit par un fork : son mot, son genre (sinon celui du standard), son pluriel s'il en donne un. */
 export const termeDuFork = (standard, m) => ({ mot: m.mot, genre: m.genre ?? standard?.genre ?? 'm', ...(m.pluriel ? { pluriel: m.pluriel } : {}) });
 
 /** Le dictionnaire d'un fork : le standard en vigueur, ses termes réécrits par-dessus (recalculé quand le standard change). */
 function termesDuFork(fork) {
-  if (!fork.mots.size) return TERMES;
-  if (fork.cache?.base !== TERMES) {
-    const termes = { ...TERMES };
-    for (const [cle, m] of fork.mots) if (Object.hasOwn(TERMES, cle)) termes[cle] = termeDuFork(TERMES[cle], m);
-    fork.cache = { base: TERMES, termes };
+  const curTermes = termesActuels();
+  if (!fork.mots.size) return curTermes;
+  if (fork.cache?.base !== curTermes) {
+    const termes = { ...curTermes };
+    for (const [cle, m] of fork.mots) if (Object.hasOwn(curTermes, cle)) termes[cle] = termeDuFork(curTermes[cle], m);
+    fork.cache = { base: curTermes, termes };
   }
   return fork.cache.termes;
 }
@@ -217,26 +229,28 @@ function termesDuFork(fork) {
 /** Aligne la table vivante sur le réglage de l'état lu (une comparaison de révision tant que rien ne change). */
 export function synchroniserTextes(parameters, state) {
   if (!parameters.defs.has(TEXTES_PARAMETER)) return;
+  const store = rt();
   const s = String(state.parameters?.[TEXTES_PARAMETER]?.revision ?? 0);
-  if (s !== signature) {
-    signature = s;
-    EN_VIGUEUR.clear();
-    for (const x of parameters.value(state, TEXTES_PARAMETER)) EN_VIGUEUR.set(x.cle, aJour(x.texte));
+  if (s !== store.textesSig) {
+    store.textesSig = s;
+    store.enVigueur.clear();
+    for (const x of parameters.value(state, TEXTES_PARAMETER)) store.enVigueur.set(x.cle, aJour(x.texte));
   }
   for (const id of INTERFACES_SPECIFIQUES) {
     if (!parameters.defs.has(parametreDesTextes(id))) continue;
     const sf = `${state.parameters?.[parametreDesTextes(id)]?.revision ?? 0}:${state.parameters?.[parametreDesMots(id)]?.revision ?? 0}`;
-    if (signaturesDesForks.get(id) === sf) continue;
-    signaturesDesForks.set(id, sf);
-    FORKS_EN_VIGUEUR.set(id, forkDe(parameters.value(state, parametreDesTextes(id)), parameters.value(state, parametreDesMots(id))));
+    if (store.signaturesDesForks.get(id) === sf) continue;
+    store.signaturesDesForks.set(id, sf);
+    store.forksEnVigueur.set(id, forkDe(parameters.value(state, parametreDesTextes(id)), parameters.value(state, parametreDesMots(id))));
   }
 }
 
 export function reinitialiserTextes() {
-  signature = null;
-  EN_VIGUEUR.clear();
-  signaturesDesForks.clear();
-  FORKS_EN_VIGUEUR.clear();
+  const store = rt();
+  store.textesSig = null;
+  store.enVigueur.clear();
+  store.signaturesDesForks.clear();
+  store.forksEnVigueur.clear();
 }
 
 /** Les textes en vigueur, avec leur famille, leur texte d'origine et leurs valeurs (pour la page de réglage). */

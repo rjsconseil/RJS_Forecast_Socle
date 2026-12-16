@@ -7,6 +7,7 @@ import { DroitsReglagesService } from '../../core/droits-reglages';
 import { TextePipe } from '../../core/textes';
 import { ReglagesCadre } from './reglages-rail';
 import { ciblerLeReglageDeLAdresse } from './ciblage';
+import { ForecastStylesHost } from '../../presentation/forecast-styles';
 
 /** Chargement paresseux des 18 pages de Réglages (DEC-04) : chaque page a son propre chunk JS. */
 export const REGLAGES_LOADERS: Record<PageReglagesSlug, () => Promise<Type<unknown>>> = {
@@ -45,10 +46,11 @@ const loadedPages = new Map<PageReglagesSlug, Type<unknown>>();
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrls: ['./reglages-site.scss', './reglages-site-vues.scss'],
-  imports: [TextePipe, RouterLink, NgComponentOutlet, NgTemplateOutlet],
+  imports: [TextePipe, RouterLink, NgComponentOutlet, NgTemplateOutlet, ForecastStylesHost],
   providers: [ReglagesCadre],
   host: { 'data-interface-frame': '', 'data-part': 'reglages', 'data-titled': 'true' },
   template: `
+    <rjs-forecast-styles />
     @let p = page();
     <div class="astra-part-band">
       <a class="astra-part-id" [routerLink]="home()">

@@ -13,7 +13,9 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
   styleUrls: [
     './styles/bpm/_presentation.scss',
     './styles/bpm/_projects.scss',
+    './styles/bpm/_budget-cycle-host.scss',
     './styles/bpm/_application.scss',
+    './styles/bpm/_application-surfaces.scss',
     './styles/bpm/_finitions.scss',
     './styles/bpm/_semantics.scss',
     './styles/_home.scss',
@@ -22,6 +24,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
     './styles/_rail.scss',
     './styles/_screens.scss',
     './styles/_pages.scss',
+    './styles/_pages-wealth.scss',
     './styles/_narrow.scss',
     './styles/_movements.scss',
     './styles/_dialogs.scss',

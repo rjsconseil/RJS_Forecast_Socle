@@ -8,6 +8,7 @@
 //   accord(nombre, sing, plur)    le singulier ou le pluriel selon le nombre (règle du zéro réglable)
 //   situation(cle, contexte)      la phrase du premier cas d'une situation déclarée qui s'applique (situations.mjs)
 import { readFileSync } from 'node:fs';
+import { currentRuntime } from '../runtime-context.mjs';
 import { fail } from '../errors.mjs';
 import { CLES_RENOMMEES, MOTS_PARAMETER, MOTS_ORIGINE, declarerTermesEmployes, motsComplets } from '../vocabulaire.mjs';
 import { auSingulier, cleEnVigueur, composer, ecrireTerme, nombreDe, REGLAGES_DU_MOTEUR_ORIGINE, trousDe } from './moteur.mjs';
@@ -48,7 +49,17 @@ export function registerRjsfTexte(parameters) {
     validate: (v) => { if (!ACCORDS_ZERO.some((c) => c.value === v)) fail('VALIDATION', 'Accord du zéro : singulier ou pluriel.', { field: 'value' }); } });
 }
 
-let signature = null;
+let fallbackSignature = null;
+const getSig = () => {
+  const r = currentRuntime()?.rjsfTexte;
+  return r ? r.rjsfSig : fallbackSignature;
+};
+const setSig = (v) => {
+  const r = currentRuntime()?.rjsfTexte;
+  if (r) r.rjsfSig = v;
+  else fallbackSignature = v;
+};
+
 /** Aligne le dictionnaire et les réglages en vigueur sur l'état lu (une comparaison de révisions tant que rien ne change). */
 export function synchroniserRjsfTexte(parameters, state) {
   synchroniserTextes(parameters, state);
@@ -61,13 +72,13 @@ export function synchroniserRjsfTexte(parameters, state) {
   });
   if (!parameters.defs.has(MOTS_PARAMETER) || !parameters.defs.has(ACCORD_ZERO_PARAMETER)) return;
   const s = `${state.parameters?.[MOTS_PARAMETER]?.revision ?? 0}:${state.parameters?.[ACCORD_ZERO_PARAMETER]?.revision ?? 0}`;
-  if (s === signature) return;
-  signature = s;
+  if (s === getSig()) return;
+  setSig(s);
   appliquerDictionnaire(dictionnaireDe(parameters.value(state, MOTS_PARAMETER)), { accordZero: parameters.value(state, ACCORD_ZERO_PARAMETER) });
 }
 
 export function reinitialiserRjsfTexte() {
-  signature = null;
+  setSig(null);
   appliquerDictionnaire(DICTIONNAIRE_ORIGINE);
   appliquerNoms(null);
 }

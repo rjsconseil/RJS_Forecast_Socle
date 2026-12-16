@@ -1,0 +1,104 @@
+// BPM-Astra · pages Patrimoine et Règlements (extrait de _pages.scss pour le budget anyComponentStyle)
+@use 'sass:list';
+@use 'sass:map';
+@use 'tokens' as *;
+
+#{$frame} {
+  // Patrimoine : en-tête en trois colonnes égales, puis trois cartes qui descendent jusqu'en bas de l'écran.
+  .astra-wealth-hero {
+    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; overflow: hidden;
+    border: 1px solid var(--astra-keyline); border-radius: var(--a-radius);
+    background: linear-gradient(160deg, var(--astra-wash), var(--bpm-surface) 75%);
+    p { margin-top: 6px; color: var(--bpm-muted); font-size: 13px; line-height: 1.5; b { color: var(--bpm-text); } }
+  }
+  .astra-wealth-now, .astra-wealth-after-block, .astra-wealth-target { min-width: 0; padding: var(--a-pad-y) var(--a-pad-x); }
+  .astra-wealth-after-block { display: flex; flex-direction: column; gap: 4px; border-left: 1px solid var(--astra-keyline); }
+  .astra-wealth-next { display: contents; }
+  .astra-wealth-target { margin: 0; border-left: 1px solid var(--astra-keyline); }
+  .astra-wealth-now .astra-cap-figure { font-size: clamp(22px, 1.8vw, 28px); }
+  .astra-wealth-after { display: block; margin-top: 4px; font: 640 20px/1.2 var(--font-sans); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .astra-composition {
+    position: relative; display: flex; height: 10px; margin-top: 14px; overflow: hidden; border-radius: 8px; background: var(--bpm-soft);
+    i { display: block; height: 100%; }
+    .opening { background: color-mix(in srgb, var(--astra-iris) 45%, var(--bpm-surface)); }
+    .capitalized { background: var(--astra-iris); }
+    // Prélevé par les projets (et cycles négatifs) : la part reprise, hachurée depuis la droite.
+    .withdrawn { position: absolute; top: 0; right: 0; background: repeating-linear-gradient(135deg, var(--bpm-soft) 0 4px, var(--bpm-surface) 4px 8px); }
+  }
+  .astra-composition-legend {
+    display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 10px 0 0;
+    dt { display: flex; align-items: center; gap: 7px; color: var(--bpm-muted); font-size: 12px; }
+    dt span { width: 10px; height: 10px; border-radius: 3px; }
+    dt .opening { background: color-mix(in srgb, var(--astra-iris) 45%, var(--bpm-surface)); }
+    dt .capitalized { background: var(--astra-iris); }
+    dt .withdrawn { background: repeating-linear-gradient(135deg, var(--bpm-muted) 0 2px, var(--bpm-surface) 2px 4px); border: 1px solid var(--bpm-line); }
+    dd { margin: 3px 0 0; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  }
+  .astra-progress { display: block; height: 8px; margin-top: 10px; overflow: hidden; border-radius: 8px; background: var(--bpm-soft); i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--astra-iris), var(--palette-orange-54)); } }
+  .astra-wealth-grid { flex: 1; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--a-gap); align-items: stretch; }
+  .astra-wealth-grid > * { min-height: 0; }
+  .astra-wealth-grid .astra-stack { display: contents; }
+  .astra-closure-list {
+    li { border-top: 1px solid var(--bpm-line); }
+    a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(60px, 140px) auto; align-items: center; gap: 14px; padding: 10px 0; color: var(--bpm-text); }
+    a:hover strong:first-child { color: var(--astra-link); text-decoration: underline; text-underline-offset: 3px; }
+    small { display: block; margin-top: 3px; color: var(--bpm-muted); font-size: 12px; }
+  }
+  .astra-closure-name strong { font-size: 14px; font-weight: 630; text-transform: capitalize; }
+  .astra-closure-bar { display: block; height: 8px; border-radius: 6px; background: var(--bpm-soft); overflow: hidden; i { display: block; height: 100%; background: var(--status-success); } .loss { background: var(--status-danger); } }
+  .astra-closure-amount { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+  // ---------- Règlements par cycle : bande de chiffres, deux tableaux projets × cycles ----------
+  .astra-reglements-page > .astra-reglements-note { flex: 0 0 auto; }
+  .astra-reglements-nombre { display: inline-flex; align-items: center; gap: 8px; font: 600 12.5px/1.3 var(--font-sans); color: var(--bpm-muted); }
+  .astra-reglements-nombre select { min-height: 34px; padding-block: 4px; font-size: 13px; }
+  .astra-reglements-raison { margin: 0; padding: 12px 16px; border-radius: var(--a-radius); background: var(--astra-wash); color: var(--bpm-text); }
+  .astra-reglements-kpis {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px 24px;
+    padding: var(--a-pad-y) var(--a-pad-x); border: 1px solid var(--bpm-line); border-radius: var(--a-radius); background: var(--bpm-surface);
+  }
+  .astra-reglements-kpi {
+    display: grid; gap: 3px; min-width: 0;
+    > span { color: var(--bpm-muted); font: 600 12.5px/1.35 var(--font-sans); }
+    > strong { color: var(--bpm-text); font: 680 24px/1.2 var(--font-sans); font-variant-numeric: tabular-nums; }
+    > small { color: var(--bpm-muted); font-size: 12px; line-height: 1.35; }
+    &[data-state='warning'] > small { color: var(--status-warning); font-weight: 600; }
+  }
+  .astra-reglements-source { gap: 12px; }
+  .astra-reglements-source-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    h2 { margin: 0; font: 680 17px/1.3 var(--font-sans); color: var(--bpm-text); }
+    p { margin: 4px 0 0; max-width: 72ch; color: var(--bpm-muted); font-size: 13px; line-height: 1.45; }
+  }
+  .astra-reglements-badge {
+    flex: none; padding: 3px 10px; border-radius: 999px; font: 600 12px/1.4 var(--font-sans);
+    background: var(--astra-wash); color: var(--astra-link);
+  }
+  .astra-reglements-source[data-source='patrimoine'] .astra-reglements-badge { background: color-mix(in srgb, var(--astra-iris) 14%, transparent); }
+  .astra-reglements-scroll { overflow-x: auto; border: 1px solid var(--bpm-line); border-radius: var(--a-radius); }
+  .astra-reglements-table {
+    width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums;
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--bpm-line); text-align: left; vertical-align: middle; white-space: nowrap; }
+    .num { text-align: right; }
+    thead th { background: var(--bpm-surface-muted, color-mix(in srgb, var(--bpm-line) 25%, transparent)); color: var(--bpm-muted); font: 650 12px/1.3 var(--font-sans); }
+    thead th span { display: block; color: var(--bpm-text); }
+    thead th small { display: block; font-weight: 500; }
+    tbody th { font-weight: 600; }
+    tbody th a { color: var(--astra-link); text-decoration: none; }
+    tbody th a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    [data-etat='en-cours'] { background: color-mix(in srgb, var(--astra-iris) 8%, transparent); }
+    td[data-etat='prevu'] { font-style: italic; color: var(--bpm-muted); }
+    [data-negatif] { color: var(--status-danger); font-weight: 600; }
+    tbody tr:last-child :is(th, td) { border-bottom: 0; }
+    tfoot :is(th, td) { border-top: 1px solid var(--astra-keyline); border-bottom: 0; font-weight: 680; }
+  }
+  .astra-reglements-alerte {
+    margin-left: 8px; padding: 1px 8px; border-radius: 999px; font: 600 11.5px/1.4 var(--font-sans);
+    background: color-mix(in srgb, var(--status-warning) 16%, transparent); color: var(--status-warning);
+  }
+  .astra-reglements-vide { margin: 0; color: var(--bpm-muted); font-size: 13px; }
+  .astra-closure-id { margin-right: 8px; color: var(--astra-link); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .astra-reglements-note { color: var(--bpm-muted); font-size: 12.5px; line-height: 1.45; }
+}
+
+

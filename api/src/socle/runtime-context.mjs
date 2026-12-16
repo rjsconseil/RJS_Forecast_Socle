@@ -17,6 +17,15 @@ export function createRuntimeContext() {
     listesSig: null,
     calculs: new Map(),
     calculsSig: null,
+    rjsfTexte: {
+      enVigueur: new Map(),
+      textesSig: null,
+      termes: null,
+      reglages: null,
+      forksEnVigueur: new Map(),
+      signaturesDesForks: new Map(),
+      rjsfSig: null,
+    },
   };
 }
 

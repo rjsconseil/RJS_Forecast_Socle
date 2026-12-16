@@ -1,3 +1,4 @@
+import { inputChecked, inputValue } from '../../shared/dom-events';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Api, toApiError } from '../../core/api.service';
@@ -80,7 +81,7 @@ export function verbesFiltres(verbes: VerbeDuSite[], recherche: string) {
 
       <div class="astra-param-line astra-vocabulaire-recherche">
         <label for="vocabulaire-recherche">{{ 'libelle.astra.vocabulaire.chercher-un-mot' | texte }}</label>
-        <input id="vocabulaire-recherche" type="search" [placeholder]="'libelle.astra.vocabulaire.poste-enveloppe-regler' | texte" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        <input id="vocabulaire-recherche" type="search" [placeholder]="'libelle.astra.vocabulaire.poste-enveloppe-regler' | texte" [value]="recherche()" (input)="recherche.set(inputValue($event))" />
       </div>
       @if (error()) { <p class="astra-calcul-error" role="alert">{{ error() }}</p> }
       @if (!vocabulaire() && !error()) { <p class="muted" role="status">{{ 'libelle.astra.vocabulaire.chargement-du-vocabulaire' | texte }}</p> }
@@ -89,21 +90,21 @@ export function verbesFiltres(verbes: VerbeDuSite[], recherche: string) {
       <ng-template #motTpl let-x>
         <div class="astra-vocabulaire-mot" [attr.data-mot]="x.m.mot" [attr.data-reglage]="x.m.cle" [class.is-editing]="edite() === 'm' + x.index">
           @if (edite() === 'm' + x.index) {
-            <dt><input type="text" maxlength="60" [attr.aria-label]="'Mot ' + x.m.mot" [value]="x.m.mot" (input)="setMot(x.index, 'mot', $any($event.target).value)" /></dt>
+            <dt><input type="text" maxlength="60" [attr.aria-label]="'Mot ' + x.m.mot" [value]="x.m.mot" (input)="setMot(x.index, 'mot', inputValue($event))" /></dt>
             <dd>
-              <textarea rows="3" maxlength="400" [attr.aria-label]="'Définition de ' + x.m.mot" (input)="setMot(x.index, 'definition', $any($event.target).value)">{{ x.m.definition }}</textarea>
+              <textarea rows="3" maxlength="400" [attr.aria-label]="'Définition de ' + x.m.mot" (input)="setMot(x.index, 'definition', inputValue($event))">{{ x.m.definition }}</textarea>
               <label class="astra-vocabulaire-refuses">{{ 'libelle.astra.vocabulaire.mots-refuses' | texte }}
-                <input type="text" [value]="x.m.refuses.join(', ')" [placeholder]="'libelle.astra.vocabulaire.aucun' | texte" (change)="setMot(x.index, 'refuses', listeSaisie($any($event.target).value))" />
+                <input type="text" [value]="x.m.refuses.join(', ')" [placeholder]="'libelle.astra.vocabulaire.aucun' | texte" (change)="setMot(x.index, 'refuses', listeSaisie(inputValue($event)))" />
               </label>
               <span class="astra-vocabulaire-formes">
                 <label>{{ 'libelle.astra.vocabulaire.genre' | texte }}
-                  <select (change)="setMot(x.index, 'genre', $any($event.target).value)">
+                  <select (change)="setMot(x.index, 'genre', inputValue($event))">
                     <option value="m" [selected]="x.m.genre !== 'f'">{{ 'libelle.astra.vocabulaire.masculin' | texte }}</option>
                     <option value="f" [selected]="x.m.genre === 'f'">{{ 'libelle.astra.vocabulaire.feminin' | texte }}</option>
                   </select>
                 </label>
                 <label>{{ 'libelle.astra.vocabulaire.pluriel' | texte }}
-                  <input type="text" maxlength="60" [value]="x.m.pluriel ?? ''" [placeholder]="'libelle.astra.vocabulaire.regle-generale' | texte" (input)="setMot(x.index, 'pluriel', $any($event.target).value)" />
+                  <input type="text" maxlength="60" [value]="x.m.pluriel ?? ''" [placeholder]="'libelle.astra.vocabulaire.regle-generale' | texte" (input)="setMot(x.index, 'pluriel', inputValue($event))" />
                 </label>
               </span>
               <span class="astra-vocabulaire-gestes">
@@ -145,8 +146,8 @@ export function verbesFiltres(verbes: VerbeDuSite[], recherche: string) {
           }
           <div class="astra-vocabulaire-ajout">
             <label for="nouveau-mot">{{ 'libelle.astra.vocabulaire.nouveau-mot' | texte }}</label>
-            <input id="nouveau-mot" type="text" maxlength="60" [value]="nouveauMot()" (input)="nouveauMot.set($any($event.target).value)" />
-            <select [attr.aria-label]="'libelle.astra.vocabulaire.famille-du-nouveau-mot' | texte" (change)="nouvelleFamille.set($any($event.target).value)">
+            <input id="nouveau-mot" type="text" maxlength="60" [value]="nouveauMot()" (input)="nouveauMot.set(inputValue($event))" />
+            <select [attr.aria-label]="'libelle.astra.vocabulaire.famille-du-nouveau-mot' | texte" (change)="nouvelleFamille.set(inputValue($event))">
               @for (fam of v.familles; track fam) { <option [value]="fam" [selected]="fam === nouvelleFamille()">{{ fam }}</option> }
             </select>
             <button type="button" class="btn btn-secondary" [disabled]="!nouveauMot().trim()" (click)="ajouterMot()">{{ 'libelle.astra.vocabulaire.creer-le-mot' | texte }}</button>
@@ -166,9 +167,9 @@ export function verbesFiltres(verbes: VerbeDuSite[], recherche: string) {
                 <dt>{{ x.v.verbe }}</dt>
                 @if (edite() === 'v' + x.index) {
                   <dd>
-                    <textarea rows="2" maxlength="300" [attr.aria-label]="'Sens de ' + x.v.verbe" (input)="setVerbe(x.index, 'sens', $any($event.target).value)">{{ x.v.sens }}</textarea>
+                    <textarea rows="2" maxlength="300" [attr.aria-label]="'Sens de ' + x.v.verbe" (input)="setVerbe(x.index, 'sens', inputValue($event))">{{ x.v.sens }}</textarea>
                     <label class="astra-vocabulaire-refuses">{{ 'libelle.astra.vocabulaire.verbes-ecartes' | texte }}
-                      <input type="text" [value]="x.v.ecartes.join(', ')" [placeholder]="'libelle.astra.vocabulaire.aucun' | texte" (change)="setVerbe(x.index, 'ecartes', listeSaisie($any($event.target).value))" />
+                      <input type="text" [value]="x.v.ecartes.join(', ')" [placeholder]="'libelle.astra.vocabulaire.aucun' | texte" (change)="setVerbe(x.index, 'ecartes', listeSaisie(inputValue($event)))" />
                     </label>
                     <span class="astra-vocabulaire-gestes"><button type="button" class="btn btn-secondary btn-sm" (click)="edite.set(null)">{{ 'libelle.commun.fermer' | texte }}</button></span>
                   </dd>
@@ -213,6 +214,8 @@ export function verbesFiltres(verbes: VerbeDuSite[], recherche: string) {
   `,
 })
 export class ReglagesVocabulairePage implements OnInit {
+  protected readonly inputValue = inputValue;
+  protected readonly inputChecked = inputChecked;
   private readonly api = inject(Api);
   private readonly textesDuSite = inject(TextesDuSiteService);
   protected readonly motsKey = MOTS_KEY;

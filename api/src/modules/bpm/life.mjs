@@ -13,66 +13,14 @@ import { centerRefOf, essentialRefsOf, ESSENTIALS_PARAMETER, NATURE_LABEL, natur
 import { addDays, today } from '../budget/api.mjs';
 import { frozenSavingsTargetOf } from './composition.mjs';
 import { cents, sum } from './format.mjs';
-import { listeSysteme } from '../../socle/listes-systeme.mjs';
-import { centsInsecables } from '../../socle/format-chiffres.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
 import { parcoursOf } from './parcours.mjs';
-
-const RESULT = 'bpm.resultatPeriode';
-const KEYS = [
-  'bpm.revenus', 'bpm.charges', 'bpm.chargesProjets', 'bpm.revenusProjets', RESULT, 'bpm.resteARecevoir', 'bpm.resteAPayer', 'bpm.soldeAttendu', 'bpm.resultatPrevu',
-  'bpm.recuAvance', 'bpm.payeAvance', 'bpm.soldeAvecAvances', 'bpm.revenusPrevus',
-  'bpm.tauxEpargne', 'bpm.consommationCharges', 'bpm.patrimoineConstitue', 'bpm.patrimoineDisponible', 'bpm.patrimoineFinPeriode', 'bpm.progressionObjectif', 'bpm.resteObjectif',
-];
-const OPEN = ['late', 'due', 'pending'];
-const eur = (c) => centsInsecables(c);
-const signed = (c) => (c > 0 ? '+' : '') + eur(c);
-/** Libellés des états d'un signal : liste système réglable, la même pour le projet de vie et la météo. */
-export const HEALTH_LABEL = listeSysteme('signaux.sante');
-/**
- * Un solde prévu sous le budget initial n'alerte qu'au-delà d'une tolérance [P] : 2 % des revenus prévus, 10 € au moins.
- * Les petits écarts de réalisation (courses à 94 € au lieu de 85 €) ne changent pas l'état du cycle.
- */
-const INITIAL_GAP_PCT = 2;
-const INITIAL_GAP_MIN_CENTS = 1000;
-export const SURPLUS_USE_NOTE = 'L’usage de l’excédent capitalisé (placements, affectations) relève d’un module à venir : cette page constate ce qui s’accumule et pilote ce qui l’alimente.';
-
-const days = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
-const pct = (part, whole) => (whole > 0 && part !== null ? Math.round((part / whole) * 1000) / 10 : null);
-const pad = (n) => String(n).padStart(2, '0');
-const addMonthsKey = (key, n) => {
-  const [y, m] = key.split('-').map(Number);
-  const i = y * 12 + (m - 1) + n;
-  return `${Math.floor(i / 12)}-${pad((i % 12) + 1)}`;
-};
-const health = (state, alert = null) => ({ health: state, healthLabel: HEALTH_LABEL[state], alert });
-
-/** Ligne réduite pour l'affichage (le détail complet se lit par `/api/bpm/lines/:id`). */
-const lineOf = (l, essentials) => ({
-  id: l.id,
-  label: l.label,
-  direction: l.direction,
-  nature: natureOf(l, essentials),
-  plannedDate: l.plannedDate,
-  plannedCents: l.plannedCents,
-  realizedDate: l.realizedDate ?? null,
-  realizedCents: l.realizedCents ?? null,
-  settled: !!l.settled,
-  status: l.status,
-  statusLabel: l.statusLabel,
-  costCenterRef: centerRefOf(l),
-  costCenterLabel: l.costCenterLabel ?? null,
-  cadenceLabel: l.cadenceLabel ?? null,
-});
-
-/**
- * @param h       helpers du module BPM : figuresFor, closuresOf, closingOf
- * @param reads   lectures communes (`reads.mjs`) : base, contextOf, decorate, budgetType, directives, visionOf, surplusProgress
- * @param projects lectures des projets de la vie (`projects.mjs`) : overview
- */
-/** Éléments du calendrier Budget/Patrimoine qui portent des règlements à faire. */
-const DUE_ELEMENTS = new Set(['revenu', 'revenu-recurrent', 'depense', 'depense-recurrente', 'reglement-projet']);
+import {
+  addMonthsKey, days, DUE_ELEMENTS, eur, health, HEALTH_LABEL, INITIAL_GAP_MIN_CENTS, INITIAL_GAP_PCT,
+  KEYS, lineOf, OPEN, pct, RESULT, signed, SURPLUS_USE_NOTE,
+} from './life-helpers.mjs';
+export { HEALTH_LABEL, SURPLUS_USE_NOTE };
 
 export function createLife(socle, h, reads, projects, calendar = () => socle.modules.calendar) {
   const budget = () => socle.modules.budget;

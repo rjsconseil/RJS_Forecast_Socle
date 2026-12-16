@@ -1,3 +1,4 @@
+import { inputChecked, inputValue } from '../../shared/dom-events';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, toApiError } from '../../core/api.service';
@@ -158,7 +159,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                     @for (t of $any(draft()[key]); track t.key; let i = $index) {
                       <li class="astra-param-line">
                         <label [for]="'type-' + t.key">{{ 'libelle.astra.parametres-du-site.libelle-du-type' | texte: { cle: t.key } }}</label>
-                        <input [id]="'type-' + t.key" type="text" maxlength="40" [value]="t.label" (input)="setAt(key, i, 'label', $any($event.target).value)" />
+                        <input [id]="'type-' + t.key" type="text" maxlength="40" [value]="t.label" (input)="setAt(key, i, 'label', inputValue($event))" />
                       </li>
                     }
                   </ul>
@@ -166,7 +167,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 @case ('bpm.verrouCycleSuivant') {
                   <div class="astra-param-line">
                     <label for="verrou">{{ 'libelle.astra.parametres-du-site.verrou-actif' | texte }}</label>
-                    <select id="verrou" (change)="setValue(key, $any($event.target).value === 'oui')">
+                    <select id="verrou" (change)="setValue(key, inputValue($event) === 'oui')">
                       <option value="oui" [selected]="!!draft()[key]">{{ 'libelle.astra.parametres-du-site.oui-le-cycle-suivant-attend-la-cloture' | texte }}</option>
                       <option value="non" [selected]="!draft()[key]">{{ 'libelle.astra.parametres-du-site.non-les-saisies-restent-libres' | texte }}</option>
                     </select>
@@ -177,7 +178,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                     @for (s of sections(); track s.id; let i = $index) {
                       <li class="astra-param-section">
                         <label [for]="'section-' + s.id">{{ 'libelle.astra.parametres-du-site.titre-de-la-section' | texte: { numero: i + 1 } }}</label>
-                        <input [id]="'section-' + s.id" type="text" maxlength="60" [value]="s.title" (input)="setAt(key, i, 'title', $any($event.target).value)" />
+                        <input [id]="'section-' + s.id" type="text" maxlength="60" [value]="s.title" (input)="setAt(key, i, 'title', inputValue($event))" />
                         <small class="muted">{{ 'libelle.astra.parametres-du-site.chiffres' | texte: { nombre: s.metrics.length } }} @for (m of s.metrics; track m; let last = $last) { {{ m | chiffre }}@if (!last) {, } }</small>
                       </li>
                     }
@@ -195,7 +196,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                     @for (n of niveaux; track n.champ) {
                       <li class="astra-param-line astra-param-niveau" [attr.data-level]="n.couleur">
                         <label [for]="'jauge-' + n.champ">{{ n.libelle }}</label>
-                        <span class="astra-param-nombre"><input [id]="'jauge-' + n.champ" type="number" min="1" max="100" step="1" [value]="j[n.champ]" (input)="setField(key, n.champ, +$any($event.target).value)" /> %</span>
+                        <span class="astra-param-nombre"><input [id]="'jauge-' + n.champ" type="number" min="1" max="100" step="1" [value]="j[n.champ]" (input)="setField(key, n.champ, +inputValue($event))" /> %</span>
                       </li>
                     }
                     <li class="astra-param-line astra-param-niveau" data-level="over"><span>{{ 'libelle.astra.parametres-du-site.rouge' | texte }}</span><small class="muted">{{ 'libelle.astra.parametres-du-site.au-dela-de-100-depassement' | texte }}</small></li>
@@ -210,7 +211,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                       <li class="astra-param-line astra-param-niveau astra-param-couleur" [attr.data-signal]="s.champ" [style.border-left-color]="c[s.champ] || s.origine">
                         <label [for]="'couleur-' + s.champ">{{ s.libelle }}</label>
                         <span class="astra-param-nombre">
-                          <input [id]="'couleur-' + s.champ" type="color" [value]="c[s.champ] || s.origine" (input)="setField(key, s.champ, $any($event.target).value)" />
+                          <input [id]="'couleur-' + s.champ" type="color" [value]="c[s.champ] || s.origine" (input)="setField(key, s.champ, inputValue($event))" />
                           @if (c[s.champ]) {
                             <button type="button" class="btn btn-secondary" (click)="setField(key, s.champ, '')">{{ 'libelle.astra.parametres-du-site.couleur-dorigine' | texte }}</button>
                           } @else { <small class="muted">{{ 'libelle.astra.parametres-du-site.dorigine' | texte }}</small> }
@@ -228,7 +229,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                       <ul class="astra-palette" [attr.aria-label]="'Palette du site : ' + f.famille">
                         @for (c of f.couleurs; track c.nom) {
                           <li class="astra-palette-couleur" [attr.data-jeton]="c.nom" [class.is-reglee]="!!pal[c.nom]">
-                            <input type="color" [id]="'palette-' + c.nom" [value]="(pal[c.nom] || c.hex).slice(0, 7)" (input)="setField(key, c.nom, couleur(c, $any($event.target).value))" />
+                            <input type="color" [id]="'palette-' + c.nom" [value]="(pal[c.nom] || c.hex).slice(0, 7)" (input)="setField(key, c.nom, couleur(c, inputValue($event)))" />
                             <label [for]="'palette-' + c.nom">{{ nomCourt(c) }}@if (c.alpha) { <small class="muted"> {{ 'libelle.astra.parametres-du-site.transparente' | texte }}</small> }</label>
                             @if (pal[c.nom]) {
                               <button type="button" class="btn btn-secondary" [attr.aria-label]="'Couleur d’origine pour ' + nomCourt(c)" (click)="sansCouleur(key, c.nom)">{{ 'libelle.commun.origine' | texte }}</button>
@@ -242,7 +243,7 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 @case ('choix') {
                   <div class="astra-param-line">
                     <label [for]="'choix-' + key">{{ 'libelle.astra.parametres-du-site.valeur-du-site' | texte }}</label>
-                    <select [id]="'choix-' + key" (change)="setValue(key, $any($event.target).value)">
+                    <select [id]="'choix-' + key" (change)="setValue(key, inputValue($event))">
                       @for (c of p.choices ?? []; track c) { <option [value]="c" [selected]="draft()[key] === c">{{ p.choiceLabels?.[c] ?? c }}</option> }
                     </select>
                   </div>
@@ -252,15 +253,15 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                   <div class="astra-param-line">
                     <label [for]="'aa-' + key">{{ 'libelle.astra.parametres-du-site.valeur' | texte }}</label>
                     @if (p.type === 'boolean') {
-                      <input [id]="'aa-' + key" type="checkbox" [checked]="draft()[key]" (change)="setValue(key, $any($event.target).checked)" />
+                      <input [id]="'aa-' + key" type="checkbox" [checked]="draft()[key]" (change)="setValue(key, inputChecked($event))" />
                     } @else if (p.choices?.length) {
-                      <select [id]="'aa-' + key" (change)="setValue(key, $any($event.target).value)">
+                      <select [id]="'aa-' + key" (change)="setValue(key, inputValue($event))">
                         @for (c of p.choices; track c) { <option [value]="c" [selected]="draft()[key] === c">{{ c }}</option> }
                       </select>
                     } @else if (p.type === 'number' || p.type === 'integer') {
-                      <span class="astra-param-nombre"><input [id]="'aa-' + key" type="number" [attr.step]="p.type === 'integer' ? 1 : 'any'" [attr.min]="p.min" [attr.max]="p.max" [value]="draft()[key]" (input)="setValue(key, +$any($event.target).value)" /> {{ p.unit }}</span>
+                      <span class="astra-param-nombre"><input [id]="'aa-' + key" type="number" [attr.step]="p.type === 'integer' ? 1 : 'any'" [attr.min]="p.min" [attr.max]="p.max" [value]="draft()[key]" (input)="setValue(key, +inputValue($event))" /> {{ p.unit }}</span>
                     } @else {
-                      <input [id]="'aa-' + key" type="text" maxlength="200" [value]="draft()[key]" (input)="setValue(key, $any($event.target).value)" />
+                      <input [id]="'aa-' + key" type="text" maxlength="200" [value]="draft()[key]" (input)="setValue(key, inputValue($event))" />
                     }
                   </div>
                   <small class="muted">{{ 'libelle.astra.parametres-du-site.valeur-dorigine' | texte: { valeur: $any(p.defaultValue ?? ''), unite: p.unit ?? '' } }}</small>
@@ -269,11 +270,11 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                   @let b = $any(draft()[key]);
                   <div class="astra-param-line">
                     <label [for]="'borne-min-' + key">{{ 'libelle.astra.parametres-du-site.de' | texte }}</label>
-                    <span class="astra-param-nombre"><input [id]="'borne-min-' + key" type="number" step="1" [value]="b.min" (input)="setField(key, 'min', +$any($event.target).value)" /> {{ p.unit }}</span>
+                    <span class="astra-param-nombre"><input [id]="'borne-min-' + key" type="number" step="1" [value]="b.min" (input)="setField(key, 'min', +inputValue($event))" /> {{ p.unit }}</span>
                   </div>
                   <div class="astra-param-line">
                     <label [for]="'borne-max-' + key">{{ 'libelle.astra.parametres-du-site.a' | texte }}</label>
-                    <span class="astra-param-nombre"><input [id]="'borne-max-' + key" type="number" step="1" [value]="b.max" (input)="setField(key, 'max', +$any($event.target).value)" /> {{ p.unit }}</span>
+                    <span class="astra-param-nombre"><input [id]="'borne-max-' + key" type="number" step="1" [value]="b.max" (input)="setField(key, 'max', +inputValue($event))" /> {{ p.unit }}</span>
                   </div>
                   @if (!(b.min < b.max)) { <p class="astra-calcul-error" role="alert">{{ 'libelle.astra.parametres-du-site.le-minimum-doit-etre-inferieur-au-maximu' | texte }}</p> }
                   <small class="muted">{{ 'libelle.astra.parametres-du-site.dorigine-de' | texte: { min: $any(p.defaultValue).min, max: $any(p.defaultValue).max, unite: p.unit ?? '' } }}</small>
@@ -281,20 +282,20 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                 @case ('entier') {
                   <div class="astra-param-line">
                     <label [for]="'seuil-' + key">{{ 'libelle.astra.parametres-du-site.valeur' | texte }}</label>
-                    <span class="astra-param-nombre"><input [id]="'seuil-' + key" type="number" [attr.step]="p.type === 'number' ? 'any' : 1" [attr.min]="p.min" [attr.max]="p.max" [value]="draft()[key]" (input)="setValue(key, +$any($event.target).value)" /> {{ p.unit }}</span>
+                    <span class="astra-param-nombre"><input [id]="'seuil-' + key" type="number" [attr.step]="p.type === 'number' ? 'any' : 1" [attr.min]="p.min" [attr.max]="p.max" [value]="draft()[key]" (input)="setValue(key, +inputValue($event))" /> {{ p.unit }}</span>
                   </div>
                   @if (p.min !== null && p.min !== undefined) { <small class="muted">{{ 'libelle.astra.parametres-du-site.valeur-dorigine-2' | texte: { min: p.min, max: p.max ?? '', valeur: $any(p.defaultValue ?? ''), unite: p.unit ?? '' } }}</small> }
                 }
                 @default {
                   <div class="astra-param-line">
                     <label [for]="'vue-' + key">{{ 'libelle.astra.parametres-du-site.vue-douverture' | texte }}</label>
-                    <select [id]="'vue-' + key" (change)="setField(key, 'vue', $any($event.target).value)">
+                    <select [id]="'vue-' + key" (change)="setField(key, 'vue', inputValue($event))">
                       @for (v of vues; track v.value) { <option [value]="v.value" [selected]="v.value === (calendar(key).vue ?? 'mois')">{{ v.label }}</option> }
                     </select>
                   </div>
                   <ul class="astra-param-elements" [attr.aria-label]="'libelle.astra.parametres-du-site.elements-affiches' | texte">
                     @for (e of calendar(key).elements ?? []; track e.id; let i = $index) {
-                      <li><label><input type="checkbox" [checked]="e.affiche !== false" (change)="setElement(key, i, $any($event.target).checked)" /> {{ e.libelle }}</label></li>
+                      <li><label><input type="checkbox" [checked]="e.affiche !== false" (change)="setElement(key, i, inputChecked($event))" /> {{ e.libelle }}</label></li>
                     }
                   </ul>
                 }
@@ -340,6 +341,8 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
   `,
 })
 export class ParametresDuSiteSettings implements OnInit {
+  protected readonly inputValue = inputValue;
+  protected readonly inputChecked = inputChecked;
   /** Faux dans la section Réglages : le titre et la phrase d'entrée sont portés par la barre de titre de la page. */
   readonly intro = input(true);
   /** Émis après chaque enregistrement réussi (la page de la section relit sa bande de chiffres). */
