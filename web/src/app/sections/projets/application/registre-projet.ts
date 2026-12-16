@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { Api, toApiError, type LigneApplication } from '../../../platform/grand-noyau';
+import { Api, DataChanges, toApiError, type LigneApplication } from '../../../platform/grand-noyau';
 import { APPLICATION } from '../fonctionnalites/dossiers';
 import { erreurRegistre, saisieRegistre, valeurLisible, VALEURS, type ChampRegistre, type Registre } from '../fonctionnalites/registres';
 import { PRINCE2_LIVRABLES } from '../fonctionnalites/prince2';
@@ -16,6 +16,8 @@ import { PRINCE2_LIVRABLES } from '../fonctionnalites/prince2';
 })
 export class ProjetsRegistre {
   private readonly api = inject(Api);
+  private readonly changes = inject(DataChanges, { optional: true });
+  private loadSequence = 0;
   readonly registre = input.required<Registre>();
   readonly projets = input.required<{ id: string; title: string }[]>();
 
@@ -36,18 +38,24 @@ export class ProjetsRegistre {
       const list = this.projets();
       if (!list.some((p) => p.id === this.projetId())) this.projetId.set(list[0]?.id ?? '');
     });
-    effect(() => { void this.charger(this.registre().collection, this.projetId()); });
+    effect(() => {
+      this.changes?.remoteVersion();
+      void this.charger(this.registre().collection, this.projetId());
+    });
   }
 
   private async charger(collection: string, projectId: string) {
+    const seq = ++this.loadSequence;
     if (!projectId) { this.lignes.set([]); return; }
     this.chargement.set(true);
     try {
-      this.lignes.set((await this.api.aaList(APPLICATION, collection, { projectId })).items);
+      const res = await this.api.aaList(APPLICATION, collection, { projectId });
+      if (seq !== this.loadSequence) return;
+      this.lignes.set(res.items);
     } catch (err) {
-      this.failure.set(toApiError(err).message);
+      if (seq === this.loadSequence) this.failure.set(toApiError(err).message);
     } finally {
-      this.chargement.set(false);
+      if (seq === this.loadSequence) this.chargement.set(false);
     }
   }
 
