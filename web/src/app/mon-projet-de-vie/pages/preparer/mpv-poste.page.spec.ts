@@ -2,9 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { RegisterLine } from '../../../bpm/data/bpm-models';
-import { BPM_PAGE_PATH } from '../../../bpm/ui/bpm-page-path';
+import { BpmApi } from '../../bpm/data/bpm-api.service';
+import { RegisterLine } from '../../bpm/data/bpm-models';
+import { BPM_PAGE_PATH } from '../../bpm/ui/bpm-page-path';
 import { mpvPagePath } from '../../mpv-parcours';
 import { MpvPostePage } from './mpv-poste.page';
 

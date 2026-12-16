@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { Api, ApiError } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { BpmProjectDetail, BpmTaskCard, TaskBudgetRequest } from '../../../bpm/data/bpm-projects.models';
+import { BpmApi } from '../../bpm/data/bpm-api.service';
+import { BpmProjectDetail, BpmTaskCard, TaskBudgetRequest } from '../../bpm/data/bpm-projects.models';
 import { MpvProjetPage } from './mpv-projet.page';
 
 const task = {

@@ -4,12 +4,12 @@ import { cents, CentsPipe, percentText, ShortDatePipe } from '../../../core/form
 import { TextePipe, texteDuSite } from '../../../core/textes';
 import { publishObjectLabel } from '../../../plan/plan-context';
 import { MetricTile, MetricTilesComponent } from '../../../shared/metric-tiles.component';
-import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
-import { EntryInput, RegisterLine } from '../../../bpm/contrat-interface/ecrans';
-import { BpmCapChart, BpmCapGauge, BpmLineDetail, bpmLoader, BpmEntryFlow, BpmPageContext, BpmPageFrame, BpmPageFocus, nextOpenLine, BpmState, CapRow, BpmQuickSettle } from '../../../bpm/contrat-interface/ecrans';
-import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
-import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
-import { BpmCapDialog } from '../../../bpm/contrat-interface/ecrans';
+import { BpmApi } from '../../bpm/contrat-interface/ecrans';
+import { EntryInput, RegisterLine } from '../../bpm/contrat-interface/ecrans';
+import { BpmCapChart, BpmCapGauge, BpmLineDetail, bpmLoader, BpmEntryFlow, BpmPageContext, BpmPageFrame, BpmPageFocus, nextOpenLine, BpmState, CapRow, BpmQuickSettle } from '../../bpm/contrat-interface/ecrans';
+import { BpmAmount } from '../../bpm/contrat-interface/ecrans';
+import { BpmRouterLink } from '../../bpm/contrat-interface/ecrans';
+import { BpmCapDialog } from '../../bpm/contrat-interface/ecrans';
 import { mpvLibelle, mpvUrl } from '../../mpv-parcours';
 
 /**
@@ -36,7 +36,7 @@ const ORIGINES: Record<string, string> = {
   selector: 'mpv-poste',
   imports: [TextePipe, BpmAmount, BpmQuickSettle, BpmRouterLink, BpmPageFrame, BpmState, BpmCapChart, BpmCapGauge, BpmCapDialog, BpmLineDetail, BpmEntryFlow, MetricTilesComponent, CentsPipe, ShortDatePipe],
   providers: [BpmPageContext],
-  styleUrls: ['../../../bpm/ref-styles/bpm-pages.scss', '../../../bpm/ref-styles/bpm-money.scss', '../../../bpm/ref-styles/bpm-money-detail.page.scss', '../../../bpm/pages/bpm-money-page.scss'],
+  styleUrls: ['../../bpm/ref-styles/bpm-pages.scss', '../../bpm/ref-styles/bpm-money.scss', '../../bpm/ref-styles/bpm-money-detail.page.scss', '../../bpm/pages/bpm-money-page.scss'],
   template: `
     <bpm-page
       [back]="{ label: origin().label, link: origin().link, query: ctx.carry(), direct: true }"

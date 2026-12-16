@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api, RecetteContext } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import type { BpmReglementsParCycle } from '../../../bpm/data/bpm-flow.models';
+import { BpmApi } from '../../bpm/data/bpm-api.service';
+import type { BpmReglementsParCycle } from '../../bpm/data/bpm-flow.models';
 import { MpvReglementsPage } from './mpv-reglements.page';
 
 const cycle = (key: string, idCycle: string, etat: 'clos' | 'a-cloturer' | 'en-cours' | 'prevu') => ({ key, idCycle, label: key, start: key + '-01', end: key + '-28', status: etat, etat });

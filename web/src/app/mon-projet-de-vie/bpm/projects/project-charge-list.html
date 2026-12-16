@@ -1,0 +1,90 @@
+<div class="task-charge-list">
+  @for (c of charges(); track c.id) {
+    <article class="task-charge" [id]="'charge-' + c.id" tabindex="-1">
+      <div class="task-charge-heading">
+        <button
+          type="button"
+          class="text-link"
+          [disabled]="busy()"
+          (click)="open.emit(c)"
+          [attr.aria-label]="'Ouvrir la dépense ' + c.label"
+        >
+          {{ c.label }}
+        </button>
+        <span
+          class="bpm-charge-state"
+          [attr.data-state]="c.validated ? 'validated' : 'planned'"
+          >{{ chargeState(c) }}</span
+        >
+      </div>
+      <dl>
+        <div>
+          <dt>{{ 'libelle.bpm.project-charge-list.prevu-le' | texte }} {{ c.plannedDate | shortDate }}</dt>
+          <dd [bpmAmount]="c.plannedCents" [bpmFlow]="c.direction">{{ c.plannedCents | cents }}</dd>
+        </div>
+        @if (c.settled) {
+          <div>
+            <dt>{{ c.refund ? 'Reçu' : 'Réglé' }} {{ 'libelle.commun.le' | texte }} {{ c.realizedDate | shortDate }}</dt>
+            <dd [bpmAmount]="c.realizedCents" [bpmFlow]="c.direction">{{ c.realizedCents | cents }}</dd>
+          </div>
+        }
+      </dl>
+      <small>{{ c.cadenceLabel }}</small>
+      @if (c.refund) {
+        <p class="bpm-note">
+          {{ 'libelle.bpm.project-charge-list.le-gain-recu-augmente-les-entrees-du-cyc' | texte }}
+        </p>
+      } @else if (c.beforeAllocation) {
+        <p class="bpm-note">
+          {{ 'libelle.bpm.project-charge-list.la-date-reelle-precede-lenveloppe-ce-reg' | texte }}
+        </p>
+      } @else if (c.settled && !c.validated) {
+        <p class="bpm-note">
+          {{ 'libelle.bpm.project-charge-list.projet-sans-enveloppe-ce-reglement-reste' | texte }}
+        </p>
+      } @else if (!c.settled) {
+        <p class="bpm-note">
+          {{ 'libelle.bpm.project-charge-list.le-flux-est-impute-au-cycle-ou-au-patrim' | texte }}
+        </p>
+      }
+      <div class="task-charge-actions">
+        <button type="button" class="text-link" [disabled]="busy()" (click)="open.emit(c)">{{ 'libelle.bpm.project-charge-list.detail-et-modification' | texte }}</button>
+        @if (!c.settled && settlingId() !== c.id) {
+          <button type="button" class="text-link" [disabled]="busy()" (click)="open.emit(c)">{{ 'libelle.bpm.project-charge-list.valider-le-reglement' | texte }}</button>
+        }
+      </div>
+      @if (!c.settled) {
+        @if (settlingId() === c.id) {
+          <form [bpmFormDraft]="'settlement:' + c.id" #settlementDraft="bpmFormDraft" (submit)="$event.preventDefault(); settle.emit({ charge: c, fields: $any($event.target).elements, draft: settlementDraft })">
+            <label
+              >{{ 'libelle.bpm.project-charge-list.date-reelle' | texte }}<input
+                name="date"
+                type="date"
+                required
+                [max]="today()"
+                [value]="defaultDate(c)"
+            /></label>
+            <label
+              >{{ 'libelle.bpm.project-charge-list.montant-regle' | texte }}<input
+                name="amount"
+                inputmode="decimal"
+                required
+                [value]="(c.plannedCents / 100).toString().replace('.', ',')"
+            /></label>
+            <button class="btn btn-primary" [disabled]="busy()">{{ 'libelle.bpm.project-charge-list.valider-le-reglement' | texte }}</button
+            ><button
+              type="button"
+              class="text-link"
+              [disabled]="busy()"
+              (click)="settlementDraft.clear(); cancelSettle.emit()"
+            >
+              {{ 'libelle.commun.annuler' | texte }}
+            </button>
+          </form>
+        }
+      }
+    </article>
+  } @empty {
+    <p class="bpm-note">{{ 'libelle.bpm.project-charge-list.aucune-depense-sur-les-douze-derniers-et' | texte }}</p>
+  }
+</div>

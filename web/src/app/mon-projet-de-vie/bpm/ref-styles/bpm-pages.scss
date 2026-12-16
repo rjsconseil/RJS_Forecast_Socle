@@ -1,0 +1,118 @@
+@use 'functions' as *;
+@use 'contrat-ruptures' as *;
+
+/*
+ * Budget/Patrimoine Management : un assistant et un parcours. Peu de choix à
+ * l'écran, de gros boutons, des étapes accomplies, à faire ou verrouillées.
+ */
+.bpm-page {
+  display: grid;
+  gap: var(--ecart-24);
+}
+.bpm-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: scaled(var(--fs-md));
+  line-height: var(--lh-normal);
+}
+.bpm-error,
+.bpm-missing {
+  margin: 0;
+  padding: var(--ecart-12) var(--ecart-16);
+  border-radius: var(--rayon-8);
+  font-size: scaled(var(--fs-sm));
+}
+.bpm-error {
+  border: var(--trait-1) solid var(--status-danger);
+  color: var(--status-danger);
+  background: var(--status-danger-surface);
+}
+.bpm-missing {
+  border: var(--trait-1) dashed var(--status-warning);
+  color: var(--ink);
+  background: var(--status-warning-surface);
+}
+.bpm-card {
+  display: grid;
+  gap: var(--ecart-16);
+  padding: var(--ecart-28);
+}
+.bpm-card h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: scaled(var(--fs-2xl));
+  line-height: var(--lh-snug);
+}
+
+/* Les étapes de l'assistant */
+
+/* Champs et choix au doigt */
+.bpm-recap {
+  display: grid;
+  grid-template-columns: repeat(var(--colonnes-2), minmax(0, var(--fr-1)));
+  gap: var(--ecart-10);
+  margin: 0;
+}
+.bpm-recap > div {
+  display: grid;
+  gap: var(--ecart-4);
+  padding: var(--ecart-12) var(--ecart-16);
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--rayon-10);
+  background: var(--soft);
+}
+.bpm-recap dt {
+  color: var(--muted);
+  font-size: scaled(var(--fs-xs));
+  font-weight: var(--fw-bold);
+  text-transform: uppercase;
+}
+.bpm-recap dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: scaled(var(--fs-lg));
+  font-weight: var(--fw-bold);
+}
+.bpm-recap-wide {
+  grid-column: 1 / -1;
+}
+.bpm-limited summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--dim-48);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.bpm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ecart-12);
+}
+.bpm-actions .btn {
+  min-height: var(--dim-56);
+  font-size: scaled(var(--fs-lg));
+}
+.bpm-empty {
+  justify-items: start;
+}
+
+/* Le parcours d'un projet */
+
+@media (max-width: $rupture-640) {
+  .bpm-card {
+    padding: var(--ecart-16);
+  }
+  .bpm-recap {
+    grid-template-columns: minmax(0, var(--fr-1));
+  }
+}
+
+/* Raccourcis internes de Piloter la période : des pastilles, pas une ligne de liens collés. */
+
+/* Le rythme de la période, à droite du bandeau : le temps écoulé face au plafond dépensé. */
+
+/* Le réel face au prévu, fenêtre par fenêtre : une colonne par semaine, mois ou année. */
+
+/* Annuler le dernier geste depuis la confirmation de Piloter la période. */
+
+/* La liste de gestion des objectifs, dans la zone Agir. */

@@ -85,7 +85,9 @@
         },
         "test": {
           "builder": "@angular/build:unit-test",
-          "options": {}
+          "options": {
+            "exclude": ["src/app/bpm/**/*.spec.ts", "src/app/astra/*.spec.ts"]
+          }
         }
       }
     }

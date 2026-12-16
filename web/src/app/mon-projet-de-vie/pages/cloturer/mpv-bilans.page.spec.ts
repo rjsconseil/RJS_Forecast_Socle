@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { apiFixtures } from '../../../bpm/testing/api-fixtures';
+import { BpmApi } from '../../bpm/data/bpm-api.service';
+import { apiFixtures } from '../../bpm/testing/api-fixtures';
 import { MpvBilansPage } from './mpv-bilans.page';
 
 /** Écran Bilans des cycles, sur les réponses de la vraie API (profil de recette : août et septembre clos). */

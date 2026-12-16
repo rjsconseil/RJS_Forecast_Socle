@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Mon projet de vie a sa propre copie de BPM, BPM-Astra devient l'archive — 11 décembre 2026
+
+- `web/src/app/bpm/` est copié dans `web/src/app/mon-projet-de-vie/bpm/` (connexion au back office, écrans, modèles, tests). Les pages, le cadre et la déclaration de Mon projet de vie n'importent plus que cette copie : ni `bpm/`, ni `astra/`. Origine notée : `origine: { interface: 'bpm-astra', commit: '7f80f4490916' }`.
+- Le seul lien entre les fronts est l'API HTTP, qui ne fait qu'ajouter. Le test `application-isolation` le vérifie : une interface spécifique ne lit que sa propre copie.
+- BPM-Astra est l'archive : elle reste dans le site telle quelle, mais elle n'est plus testée. Les tests du site excluent `bpm/**/*.spec.ts` et `astra/*.spec.ts` (Réglages, transverse, restent testés), et la couverture exclut ces dossiers. L'e2e ne lance plus `astra.e2e` ni `bpm-navigation.e2e`. Le scénario des projets de la vie parcourt `/mon-projet-de-vie` (le hub Mon quotidien remplace l'accueil d'Astra).
+- `docs/ARCHITECTURE.md` § 20 bis : « Mon projet de vie, premier front spécialisé ».
+
 ## Grand noyau (socle) : les messages des écrans BPM passent par le contenu commun — 11 décembre 2026
 
 - Les messages écrits en dur dans le code TypeScript de `web/src/app/bpm/` (notices, titres d'état, compteurs, libellés des tables) passent par une clé du contenu standard : `texteDuSite('libelle.bpm.<fichier>.…')`, famille « Textes des écrans : budget, projets et clôture » (~900 textes). Préalable à la copie de BPM dans Mon projet de vie : la copie arrivera sans aucun texte en dur.

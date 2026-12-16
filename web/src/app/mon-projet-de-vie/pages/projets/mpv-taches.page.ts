@@ -1,9 +1,9 @@
-import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
+import { BpmAmount } from '../../bpm/contrat-interface/ecrans';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
-import { BPM_CORE_LINKS } from '../../../bpm/contrat-interface/ecrans';
-import { BpmCompass } from '../../../bpm/contrat-interface/ecrans';
-import { BpmPageBanner, BpmPageContext, BpmPageFocus, bpmQueryState } from '../../../bpm/contrat-interface/ecrans';
-import { BpmTaskEditor } from '../../../bpm/contrat-interface/ecrans';
+import { BPM_CORE_LINKS } from '../../bpm/contrat-interface/ecrans';
+import { BpmCompass } from '../../bpm/contrat-interface/ecrans';
+import { BpmPageBanner, BpmPageContext, BpmPageFocus, bpmQueryState } from '../../bpm/contrat-interface/ecrans';
+import { BpmTaskEditor } from '../../bpm/contrat-interface/ecrans';
 import { Component, computed, HostListener, inject, OnInit, signal } from '@angular/core';
 import {
   CdkDrag,
@@ -14,10 +14,10 @@ import {
 } from '@angular/cdk/drag-drop';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
+import { BpmRouterLink } from '../../bpm/contrat-interface/ecrans';
 import { Api, newRequestKey, toApiError } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
-import { BpmTaskCard, BpmTasksOverview } from '../../../bpm/contrat-interface/ecrans';
+import { BpmApi } from '../../bpm/contrat-interface/ecrans';
+import { BpmTaskCard, BpmTasksOverview } from '../../bpm/contrat-interface/ecrans';
 import { COLUMNS, TASK_STATUS_LABEL, TaskMutationResult, TaskStatus } from '../../../core/models';
 import { CentsPipe } from '../../../core/format';
 import {
