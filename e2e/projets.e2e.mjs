@@ -55,8 +55,8 @@ for (let i = 0; i < 100; i++) {
   if (await fetch(`${BASE}/api/health`).then((r) => r.ok, () => false)) break;
   await new Promise((r) => setTimeout(r, 100));
 }
-/** Les écrans de BPM, présentés par Astra. */
-const astra = (slug = '') => '/bpm-astra' + (slug ? '/' + slug : '');
+/** Les écrans de Mon projet de vie (BPM-Astra est une archive : elle n'est plus testée). */
+const astra = (slug = '') => '/mon-projet-de-vie' + (slug ? '/' + slug : '');
 
 // ---------- navigateur ----------
 const browser = await playwright.chromium.launch({ executablePath: CHROME, headless: true });
@@ -277,11 +277,13 @@ try {
   const show = (name, ok, detail) => shows.push({ name, ok, detail });
   const cur = UNTIL.slice(0, 7);
   const l = r.ledger[cur];
+  // Mon quotidien : le hub du parcours mène à chaque étape (les chiffres du cycle se lisent sur Mouvements, plus bas).
   await open(astra());
   await page.waitForTimeout(500);
-  const dash = await text();
-  show(`Accueil ${cur} : reçu ${fmt(l.income)}`, has(dash, l.income), '');
-  show(`Accueil ${cur} : dépensé ${fmt(l.lifeCharges + l.projectCharges)} (budget de vie + projets validés)`, has(dash, l.lifeCharges + l.projectCharges), '');
+  const etapes = ['budget', 'mouvements', 'projets', 'cloture', 'patrimoine'];
+  const manquent = [];
+  for (const e of etapes) if (!(await page.locator(`a[href^="/mon-projet-de-vie/${e}"]`).count())) manquent.push(e);
+  show('Mon quotidien : le parcours mène aux 5 étapes (préparer, vivre, projets, clôturer, patrimoine)', manquent.length === 0, manquent.join(', '));
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'e2e-tableau-de-bord.png'), fullPage: true });
   await open(astra('projets'));
   const red = (await page.locator('.task-card[data-budget-state=deficit] h4').allInnerTexts()).map((s) => s.trim()).sort();

@@ -2,9 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api, RecetteContext } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import type { BpmLifeManagement } from '../../../bpm/data/bpm-life.models';
-import { apiFixtures } from '../../../bpm/testing/api-fixtures';
+import { BpmApi } from '../../bpm/data/bpm-api.service';
+import type { BpmLifeManagement } from '../../bpm/data/bpm-life.models';
+import { apiFixtures } from '../../bpm/testing/api-fixtures';
 import { MpvQuotidienPage } from './mpv-quotidien.page';
 
 // Réponse réelle du serveur (profil de recette) : le parcours, les chiffres et les règlements tels qu'ils arrivent.

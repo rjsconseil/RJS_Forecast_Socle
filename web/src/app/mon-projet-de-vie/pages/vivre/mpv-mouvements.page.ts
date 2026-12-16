@@ -2,16 +2,16 @@ import { FigureLabelPipe } from '../../../core/figure-labels';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { injectPageWorkspace } from '../../../plan/page-workspace';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
+import { BpmRouterLink } from '../../bpm/contrat-interface/ecrans';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Api } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
-import { BpmRegister, CHARGE_NATURE_LABEL, ChargeNature, Direction, EntryInput, LineStatus, RegisterLine, RegisterQuery, RegisterScope } from '../../../bpm/contrat-interface/ecrans';
+import { BpmApi } from '../../bpm/contrat-interface/ecrans';
+import { BpmRegister, CHARGE_NATURE_LABEL, ChargeNature, Direction, EntryInput, LineStatus, RegisterLine, RegisterQuery, RegisterScope } from '../../bpm/contrat-interface/ecrans';
 import { SignedCentsPipe, cents, CentsPipe, ShortDatePipe, shortDate, tone } from '../../../core/format';
-import { BpmCapGauge, BpmLineDetail, bpmLoader, BpmEntryFlow, BpmPageContext, BpmPageFrame, BpmPageFocus, nextOpenLine, BpmState, overCapsOf, BpmQuickSettle } from '../../../bpm/contrat-interface/ecrans';
-import { settlementOutsideWindow } from '../../../bpm/contrat-interface/ecrans';
-import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
+import { BpmCapGauge, BpmLineDetail, bpmLoader, BpmEntryFlow, BpmPageContext, BpmPageFrame, BpmPageFocus, nextOpenLine, BpmState, overCapsOf, BpmQuickSettle } from '../../bpm/contrat-interface/ecrans';
+import { settlementOutsideWindow } from '../../bpm/contrat-interface/ecrans';
+import { BpmAmount } from '../../bpm/contrat-interface/ecrans';
 import { listeDuSite } from '../../../core/listes';
 import { TextePipe } from '../../../core/textes';
 
@@ -31,7 +31,7 @@ type GroupFlowSummary = { plannedCents: number; settledCents: number | null; ope
   selector: 'mpv-mouvements',
   imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmQuickSettle, FormsModule, BpmRouterLink, BpmPageFrame, BpmState, BpmLineDetail, BpmEntryFlow, BpmCapGauge, SignedCentsPipe, CentsPipe, ShortDatePipe],
   providers: [BpmPageContext],
-  styleUrls: ['../../../bpm/ref-styles/bpm-pages.scss', '../../../bpm/ref-styles/bpm-money.scss', '../../../bpm/ref-styles/bpm-expenses.page.scss', '../../../bpm/pages/bpm-money-page.scss', '../../../bpm/pages/vision-workspace.scss'],
+  styleUrls: ['../../bpm/ref-styles/bpm-pages.scss', '../../bpm/ref-styles/bpm-money.scss', '../../bpm/ref-styles/bpm-expenses.page.scss', '../../bpm/pages/bpm-money-page.scss', '../../bpm/pages/vision-workspace.scss'],
   templateUrl: './mpv-mouvements.page.html',
   styles: `
     :host { display: block; }

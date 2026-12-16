@@ -695,6 +695,14 @@ BPM-Astra est la vitrine neutre de tout ce que sait faire le back office, sans p
 front spécialisé la rend obsolète, c'est que la base allait trop loin dans son rôle : la capacité revient au back office
 (en ajout) et le choix d'usage au front spécialisé.
 
+**Mon projet de vie, premier front spécialisé.** Sa copie de BPM vit dans `web/src/app/mon-projet-de-vie/bpm/` :
+connexion au back office (`data/`, `BpmApi`), écrans, modèles et leurs tests. Ses pages (`pages/<étape>/`), son cadre
+(`cadre/`) et sa déclaration n'importent que cette copie, jamais `bpm/` ni `astra/`
+(`api/test/application-isolation.test.mjs`). Son seul lien avec les autres fronts est l'API HTTP, qui ne fait qu'ajouter.
+Le contenu (textes, dictionnaire), les Réglages et RJSF TM restent des fonctions transverses partagées. Les tests du
+site excluent `bpm/` et les pages d'`astra/` (hors `astra/reglages`, transverse) ; l'e2e des projets de la vie parcourt
+`/mon-projet-de-vie`.
+
 ## 21. Journal des changements
 
 Le détail daté des PR (intégration continue, corrections des rapports successifs, retrait du centre de commande,

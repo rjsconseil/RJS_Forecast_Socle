@@ -6,14 +6,14 @@ import type { QuickLink } from '../plan/quick-nav';
 import type { PlanPage, PlanSection } from '../plan/site-plan';
 import { PAGE_GUIDANCE, type PageGuidance } from '../shared/page-guidance';
 import { texteDuSite } from '../core/textes';
-import { BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WORKSPACES } from '../bpm/contrat-interface/declaration';
-import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../bpm/contrat-interface/declaration';
+import { BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WORKSPACES } from './bpm/contrat-interface/declaration';
+import { BPM_CORE_LINKS, BPM_PAGE_PATH } from './bpm/contrat-interface/declaration';
 import { MPV_ECRANS, MPV_FICHES, MPV_ID, MPV_PAGES, mpvAide, mpvEtapeOf, mpvLibelle, mpvNomDEtape, mpvOngletsDe, mpvPagePath, mpvUrl } from './mpv-parcours';
 import type { MpvEcranCharge } from './mpv-types';
 
 /**
- * Mon projet de vie : une interface de BPM-Astra, bâtie comme elle sur les écrans et les fonctions de BPM (`bpm/`), qui
- * restent partagés. Toutes les pages sont rassemblées dans une seule section, « Mon quotidien », et suivent un parcours
+ * Mon projet de vie : interface spécialisée, avec sa propre copie de BPM (`./bpm/` : connexion au back office et
+ * écrans, copiés de BPM-Astra au commit noté dans `origine`), qu'elle fait évoluer seule. Toutes les pages sont rassemblées dans une seule section, « Mon quotidien », et suivent un parcours
  * de bout en bout autour de la page principale. Les pages de Réglages et les Fonctionnalités transverses ne sont pas
  * recréées : le menu latéral y mène (coquille du site, présentation `astra`).
  */
@@ -143,7 +143,7 @@ export const MPV_APPLICATION: ApplicationDeclaration = {
   builtOn: 'bpm',
   // Une interface spécifique : elle n'atteint le back office que par le contrat d'interface de l'interface standard.
   role: 'specifique',
-  origine: { interface: 'bpm-astra', commit: '497f8fc4d54b' },
+  origine: { interface: 'bpm-astra', commit: '7f80f4490916' },
   presentation: 'astra',
   marque: { cle: 'libelle.astra.astra-profile.mon-projet-de-vie', aide: 'libelle.mpv.marque.aide' },
   tones: ['astra-quotidien'],

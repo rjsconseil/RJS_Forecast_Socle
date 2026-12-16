@@ -1,18 +1,18 @@
-import { BpmTaskShareDialog } from '../../../bpm/contrat-interface/ecrans';
+import { BpmTaskShareDialog } from '../../bpm/contrat-interface/ecrans';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
-import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
-import { BpmProjectFlowsPanel } from '../../../bpm/contrat-interface/ecrans';
-import { BpmCompass } from '../../../bpm/contrat-interface/ecrans';
+import { BpmAmount } from '../../bpm/contrat-interface/ecrans';
+import { BpmProjectFlowsPanel } from '../../bpm/contrat-interface/ecrans';
+import { BpmCompass } from '../../bpm/contrat-interface/ecrans';
 import { injectPageWorkspace } from '../../../plan/page-workspace';
-import { projectBudgetTiles } from '../../../bpm/contrat-interface/ecrans';
-import { chargeState, defaultDate, timeTone } from '../../../bpm/contrat-interface/ecrans';
+import { projectBudgetTiles } from '../../bpm/contrat-interface/ecrans';
+import { chargeState, defaultDate, timeTone } from '../../bpm/contrat-interface/ecrans';
 import { PageObjectLabels, PageTabsNote } from '../../../plan/plan-context';
-import { projectLink } from '../../../bpm/contrat-interface/ecrans';
-import { BpmPageContext } from '../../../bpm/contrat-interface/ecrans';
-import { bpmQueryState } from '../../../bpm/contrat-interface/ecrans';
-import { ProjectTaskWindow } from '../../../bpm/contrat-interface/ecrans';
-import type { BpmFormDraft } from '../../../bpm/contrat-interface/ecrans';
-import { BpmPageBanner, BpmPageFocus } from '../../../bpm/contrat-interface/ecrans';
+import { projectLink } from '../../bpm/contrat-interface/ecrans';
+import { BpmPageContext } from '../../bpm/contrat-interface/ecrans';
+import { bpmQueryState } from '../../bpm/contrat-interface/ecrans';
+import { ProjectTaskWindow } from '../../bpm/contrat-interface/ecrans';
+import type { BpmFormDraft } from '../../bpm/contrat-interface/ecrans';
+import { BpmPageBanner, BpmPageFocus } from '../../bpm/contrat-interface/ecrans';
 import {
   afterNextRender,
   Component,
@@ -28,12 +28,12 @@ import {
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../../../bpm/contrat-interface/ecrans';
-import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
+import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../../bpm/contrat-interface/ecrans';
+import { BpmRouterLink } from '../../bpm/contrat-interface/ecrans';
 import { listeDuSite } from '../../../core/listes';
 import { Api, newRequestKey, toApiError } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
-import { BpmBudgetRef, RegisterLine } from '../../../bpm/contrat-interface/ecrans';
+import { BpmApi } from '../../bpm/contrat-interface/ecrans';
+import { BpmBudgetRef, RegisterLine } from '../../bpm/contrat-interface/ecrans';
 import {
   BpmProjectDetail,
   BpmTaskCard,
@@ -43,19 +43,19 @@ import {
   ProjectOverrun,
   ReturnCadence,
   TaskBudgetRequest,
-} from '../../../bpm/contrat-interface/ecrans';
+} from '../../bpm/contrat-interface/ecrans';
 import { COLUMNS, TASK_STATUS_LABEL, TaskStatus } from '../../../core/models';
 import { cents, CentsPipe, parseAmount, ShortDatePipe, PercentPipe, percentText, enCentimes } from '../../../core/format';
-import { FUNDING, FUNDING_ACTIONS, ProjectFunding } from '../../../bpm/contrat-interface/ecrans';
-import { BpmEntryFlow } from '../../../bpm/contrat-interface/ecrans';
-import { BpmLineDetail } from '../../../bpm/contrat-interface/ecrans';
-import { BpmOverflowDirective } from '../../../bpm/contrat-interface/ecrans';
-import { BpmModal } from '../../../bpm/contrat-interface/ecrans';
-import { BpmLifeProjectCockpit } from '../../../bpm/contrat-interface/ecrans';
-import { BpmProjectChargeList } from '../../../bpm/contrat-interface/ecrans';
-import { PROJECT_PAGE } from '../../../bpm/contrat-interface/ecrans';
-import { BpmProjectTaskPanel } from '../../../bpm/contrat-interface/ecrans';
-import { BpmOverrunRequestComponent, BpmTaskRequestsComponent } from '../../../bpm/contrat-interface/ecrans';
+import { FUNDING, FUNDING_ACTIONS, ProjectFunding } from '../../bpm/contrat-interface/ecrans';
+import { BpmEntryFlow } from '../../bpm/contrat-interface/ecrans';
+import { BpmLineDetail } from '../../bpm/contrat-interface/ecrans';
+import { BpmOverflowDirective } from '../../bpm/contrat-interface/ecrans';
+import { BpmModal } from '../../bpm/contrat-interface/ecrans';
+import { BpmLifeProjectCockpit } from '../../bpm/contrat-interface/ecrans';
+import { BpmProjectChargeList } from '../../bpm/contrat-interface/ecrans';
+import { PROJECT_PAGE } from '../../bpm/contrat-interface/ecrans';
+import { BpmProjectTaskPanel } from '../../bpm/contrat-interface/ecrans';
+import { BpmOverrunRequestComponent, BpmTaskRequestsComponent } from '../../bpm/contrat-interface/ecrans';
 import {
   CdkDrag,
   CdkDragDrop,
@@ -65,10 +65,10 @@ import {
 } from '@angular/cdk/drag-drop';
 import { MetricTile } from '../../../shared/metric-tiles.component';
 import { displayDate, dueUrgency, dueTitle, normalizeSearch } from '../../../projects/workspace-parts';
-import { BpmProjectEditor, BpmTaskEditor } from '../../../bpm/contrat-interface/ecrans';
-import { ProjectWriteFlow, Write } from '../../../bpm/contrat-interface/ecrans';
-import { ProjectTaskFunding } from '../../../bpm/contrat-interface/ecrans';
-import { ProjectFocusInput, projectNextActionLabel, projectPageFocus } from '../../../bpm/contrat-interface/ecrans';
+import { BpmProjectEditor, BpmTaskEditor } from '../../bpm/contrat-interface/ecrans';
+import { ProjectWriteFlow, Write } from '../../bpm/contrat-interface/ecrans';
+import { ProjectTaskFunding } from '../../bpm/contrat-interface/ecrans';
+import { ProjectFocusInput, projectNextActionLabel, projectPageFocus } from '../../bpm/contrat-interface/ecrans';
 import { calcul } from '../../../core/calculs-du-site';
 import { TextePipe } from '../../../core/textes';
 

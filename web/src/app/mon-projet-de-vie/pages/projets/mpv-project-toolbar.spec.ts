@@ -3,8 +3,8 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Api } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { BpmTaskCard, BpmTasksOverview } from '../../../bpm/data/bpm-projects.models';
+import { BpmApi } from '../../bpm/data/bpm-api.service';
+import { BpmTaskCard, BpmTasksOverview } from '../../bpm/data/bpm-projects.models';
 import { MpvTachesPage } from './mpv-taches.page';
 
 const task = (

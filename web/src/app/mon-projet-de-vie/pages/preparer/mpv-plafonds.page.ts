@@ -3,11 +3,11 @@ import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { cents, CentsPipe, percentText } from '../../../core/format';
 import { MetricTile, MetricTilesComponent } from '../../../shared/metric-tiles.component';
 import { FigureLabels } from '../../../core/figure-labels';
-import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
-import { CenterCapRow } from '../../../bpm/contrat-interface/ecrans';
-import { bpmLoader, BpmPageContext, BpmPageFocus, BpmPageFrame, BpmPageResult, BpmState, capLevelLegend } from '../../../bpm/contrat-interface/ecrans';
-import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
-import { BpmCapDialog } from '../../../bpm/contrat-interface/ecrans';
+import { BpmApi } from '../../bpm/contrat-interface/ecrans';
+import { CenterCapRow } from '../../bpm/contrat-interface/ecrans';
+import { bpmLoader, BpmPageContext, BpmPageFocus, BpmPageFrame, BpmPageResult, BpmState, capLevelLegend } from '../../bpm/contrat-interface/ecrans';
+import { BpmRouterLink } from '../../bpm/contrat-interface/ecrans';
+import { BpmCapDialog } from '../../bpm/contrat-interface/ecrans';
 import { TextePipe } from '../../../core/textes';
 
 /** Postes plafonnés : les dépassements d'abord (les plus lourds), puis les plus consommés. */

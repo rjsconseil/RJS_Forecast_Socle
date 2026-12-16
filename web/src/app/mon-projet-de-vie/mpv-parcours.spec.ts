@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TEXTES_DE_TOUT_LE_SITE as TEXTES_D_ORIGINE, texteDuSite } from '../core/textes';
 import { APPLICATIONS } from '../platform/applications';
 import { auditApplication, checkApplication } from '../platform/install-application';
-import { BPM_SCREEN_ROUTES, BPM_SCREEN_WORKSPACES } from '../bpm/bpm.screens';
+import { BPM_SCREEN_ROUTES, BPM_SCREEN_WORKSPACES } from './bpm/bpm.screens';
 import {
   MPV_BASE, MPV_ECRANS, MPV_ETAPES, MPV_ETAPES_DU_CYCLE, MPV_FICHES, MPV_ORDRE, MPV_PAGES,
   mpvAide, mpvEtapeOf, mpvLibelle, mpvMenuSlug, mpvNomDEtape, mpvOngletsDe, mpvPagePath, mpvUrl,
