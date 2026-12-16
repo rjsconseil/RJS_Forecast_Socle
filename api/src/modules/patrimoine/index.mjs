@@ -1,4 +1,4 @@
-import { screenData } from '../../socle/data/screen-data.mjs';
+import { patrimoineLectures } from './lectures.mjs';
 // Patrimoine Management (niveau 2, middleware). Un Patrimoine unique par user (PAT-01), relié au
 // Budget « Projet de vie » et à la même racine noyau. Son stock évolue par capitalisations : le
 // résultat signé d'une période close y est transféré une seule fois. Le stock peut être négatif.
@@ -23,6 +23,8 @@ function capitalizationsOf(state, socle, patrimoineId, asOf) {
 
 export default {
   id: 'patrimoine',
+  // Lectures nommées : règle et calcul de secours de chaque lot préparé par la base (socle/data/lectures.mjs).
+  lectures: patrimoineLectures,
   label: 'Patrimoine Management',
   level: 2,
   role: 'metier',
@@ -71,7 +73,7 @@ export default {
         if (!p) return { value: null, note: 'Aucun Patrimoine dans le contexte' };
         const caps = capitalizationsOf(ctx.state, socle, p.id, ctx.asOf);
         return {
-          value: (screenData(ctx.state)?.running?.get(caps.at(-1)?.id)?.cumulativeCents ?? caps.reduce((s, c) => s + c.amountCents, 0)) / 100,
+          value: (socle.lecture(ctx.state, 'running').get(caps.at(-1)?.id)?.cumulativeCents ?? 0) / 100,
           sources: caps.map((c) => ({ id: c.id, kind: 'capitalization', label: c.label, amount: toEuros(c.amountCents), date: c.date })),
           note: caps.length ? null : 'Aucune période close',
         };
@@ -145,7 +147,7 @@ export default {
 
     const view = (state, p) => {
       const caps = capitalizationsOf(state, socle, p.id);
-      const capitalizedCents = screenData(state)?.wealth?.get(p.id)?.capitalizedCents ?? caps.reduce((s, c) => s + c.amountCents, 0);
+      const capitalizedCents = socle.lecture(state, 'wealth').get(p.id)?.capitalizedCents ?? 0;
       return {
         patrimoine: { ...p, openingStock: toEuros(p.openingStockCents), objective: toEuros(p.objectiveCents) },
         capitalizations: caps.map((c) => ({ ...c, amount: toEuros(c.amountCents) })),

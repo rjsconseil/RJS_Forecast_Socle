@@ -8,6 +8,7 @@ import { Inspector } from './object-management/inspect.mjs';
 import { Parameters } from './parameters.mjs';
 import { MetricEngine } from './calc/metrics.mjs';
 import { installScopes } from './scope.mjs';
+import { createLectures } from './data/lectures.mjs';
 import { PRINCIPLES } from './principles.mjs';
 import { syncCatalogues } from './applications.mjs';
 import { createRuntimeContext, releaseRuntime, runWithRuntime } from './runtime-context.mjs';
@@ -40,6 +41,11 @@ export async function createSocle({ dataFile, modules, faultInjection = false, d
   // `socle.state` reste la vue complète des scripts et des tests, refusée pendant une requête.
   // Lecteurs de l'état : un module y inscrit ce qui doit suivre les réglages lus (ex. les listes système).
   socle.lecteurs = [];
+  // Lectures nommées : chaque module déclare les siennes (règle + calcul de secours) ; la base prépare leurs lots.
+  const lectures = createLectures(registry.collect('lectures'));
+  socle.lecture = lectures.lecture;
+  socle.lectures = lectures.catalogue;
+  socle.store.lotsDe = lectures.lotsDe;
   socle.stateOf = (ctx) => {
     const state = socle.store.stateOf(ctx);
     runWithRuntime(socle.runtime, () => { for (const lire of socle.lecteurs) lire(state); });

@@ -1,4 +1,4 @@
-import { screenData } from '../../socle/data/screen-data.mjs';
+import { coreLectures } from './lectures.mjs';
 // Noyau transverse (niveau 1) : projets et tâches, états dérivés, complétude et temps.
 // Le noyau ignore les niveaux supérieurs : ils l'enrichissent par extensions
 // (`coreProjectContext` pour l'enrichissement et les parcours, `taskContext` pour la qualification).
@@ -42,6 +42,8 @@ function taskFields(input) {
 
 export default {
   id: 'core',
+  // Lectures nommées : règle et calcul de secours de chaque lot préparé par la base (socle/data/lectures.mjs).
+  lectures: coreLectures,
   label: 'Noyau transverse',
   level: 1,
   dependsOn: ['users'],
@@ -93,11 +95,11 @@ export default {
     function projectSummary(state, projectId) {
       const project = om.get(state, 'coreProject', projectId);
       const { enrichment, pathways } = contextOf(state, projectId);
-      return { project, view: projectView(project, tasksOf(state, projectId), screenData(state)?.projects?.get(projectId)), enrichment, pathways };
+      return { project, view: projectView(project, tasksOf(state, projectId), socle.lecture(state, 'projects').get(projectId)), enrichment, pathways };
     }
 
     function taskView(state, t) {
-      const row = screenData(state)?.tasks?.get(t.id);
+      const row = socle.lecture(state, 'tasks').get(t.id);
       const projectTitle = row ? row.projectTitle : t.projectId ? om.get(state, 'coreProject', t.projectId).title : null;
       return {
         task: t,

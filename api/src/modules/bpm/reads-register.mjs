@@ -1,10 +1,9 @@
-import { screenData } from '../../socle/data/screen-data.mjs';
 // Lectures BPM — registre des flux : lignes du cycle, flux des projets, perspectives financières, détail d'une ligne.
 import { fail } from '../../socle/errors.mjs';
 import { date, oneOf } from '../../socle/validation.mjs';
 import { parseOccurrenceKey } from '../budget/api.mjs';
 import { addDays, today, periodContaining, periodByIndex } from '../budget/api.mjs';
-import { linkedProjectBudgets, isValidatedMove, projectAccountingDate, projectFundingSource } from '../budget/api.mjs';
+import { linkedProjectBudgets, isValidatedMove, projectFundingSource } from '../budget/api.mjs';
 import { essentialRefsOf, NATURES, NATURE_LABEL, natureOf } from './natures.mjs';
 import { FAMILLES, FAMILLE_LABEL, familleOf } from './familles.mjs';
 import { RESULT, NATURE_ORDER, WITH_PROJECTS } from './reads-shared.mjs';
@@ -31,10 +30,8 @@ export function createRegisterReads(socle, h, kit) {
     const matches = (s) => source === 'all' || s === source;
     const rows = [], pending = [], paymentTraces = [], announcementTrace = [];
     for (const pb of linkedProjectBudgets(b.state, b.comp.budgetId).filter(x => !q.projectId || x.coreProjectId === q.projectId)) {
-      const data = screenData(b.state);
-      const operations = data?.postingsByBudget
-        ? (data.postingsByBudget.get(pb.id) ?? []).filter(row => matches(row.effectiveFundingSource)).map(row => b.state.operations[row.id])
-        : Object.values(b.state.operations).filter(o => isValidatedMove(o, pb) && matches(projectFundingSource(o, pb)));
+      const postings = socle.lecture(b.state, 'postings');
+      const operations = postings.par('budgetId', pb.id).filter(row => matches(row.effectiveFundingSource)).map(row => b.state.operations[row.id]);
       const dates = operations.map(o => o.date).sort();
       const selected = new Map(operations.map(o => [o.id, o]));
       const decorateProject = (line) => ({ ...decorateProjectLine(b, line), projectCharge: true });
@@ -42,7 +39,7 @@ export function createRegisterReads(socle, h, kit) {
         for (const raw of budget().budgetLines(b.state, [pb.id], { from: dates[0], to: dates.at(-1), by: 'planned' })) {
           const op = selected.get(raw.operationId);
           if (!op) continue;
-          const accountingDate = data?.postings?.get(op.id)?.effectiveAccountingDate ?? projectAccountingDate(op);
+          const accountingDate = postings.get(op.id).effectiveAccountingDate;
           const line = { ...decorateProject(raw), accountingDate };
           if ((source !== 'cycle' || b.period) && (!from || accountingDate >= from) && accountingDate <= (source === 'cycle' ? b.period?.end ?? to : to)) rows.push(line);
           else if (source === 'cycle' && b.period) {
@@ -164,14 +161,14 @@ export function createRegisterReads(socle, h, kit) {
       date: (l) => [selectedDate(l), selectedDate(l)],
       none: () => ['all', 'Toutes les lignes'],
     }[groupBy];
-    const operations = screenData(b.state)?.operations;
+    const operations = socle.lecture(b.state, 'operations');
     const groups = new Map();
     for (const l of lines) {
       const [k, label] = keyOf(l);
       if (!groups.has(k)) groups.set(k, { key: k, label, plannedCents: 0, paidCents: 0, toPayCents: 0, specialCents: 0, unrealizedCents: 0, lineIds: [] });
       const g = groups.get(k);
       g.lineIds.push(l.id);
-      const row = operations?.get(l.operationId);
+      const row = operations.get(l.operationId);
       l.displayAmountCents = row?.displayAmountCents ?? (l.settled ? l.realizedCents ?? l.plannedCents : l.plannedCents);
       if (l.status === 'unrealized') g.unrealizedCents += l.plannedCents;
       // Charges spéciales des projets : présentées, jamais totalisées (comptées à la validation de leurs dépenses).

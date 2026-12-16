@@ -1,4 +1,3 @@
-import { screenData } from '../../socle/data/screen-data.mjs';
 // Projets de la vie dans l'application BPM (niveau 3) : lectures de présentation (fiches, synthèses, contrôles de fin
 // de cycle), composition des créations et enchaînement des commandes. Les règles et commandes du financement
 // (enveloppe, parts des tâches, retours, demandes, dépassements, facturation) sont celles du middleware Budget
@@ -15,13 +14,12 @@ import { fail } from '../../socle/errors.mjs';
 import { money, text } from '../../socle/validation.mjs';
 import { CADENCE_LABEL } from '../budget/api.mjs';
 import {
-  abandonPlan, abandonPreview, fmt, fundingFigures, inRegime, isAbandoned, isValidatedMove, projectMoveCents, openRequest, OVERRUN_STATUS, overrunsOf, overrunView, requestsOf, requestView, standardOfProject, sum, taskFunding,
+  abandonPlan, abandonPreview, fmt, fundingFigures, inRegime, isAbandoned, isValidatedMove, openRequest, OVERRUN_STATUS, overrunsOf, overrunView, requestsOf, requestView, standardOfProject, sum, taskFunding,
 } from '../budget/api.mjs';
 import { addDays, periodByIndex, periodContaining, today } from '../budget/api.mjs';
 
 export { inRegime, isValidatedCharge, isValidatedRefund, isValidatedMove, projectMoveCents, OVERRUN_REASONS, OVERRUN_STATUS, countsInCycle, drawsOnPatrimoine, fundingSourceOf } from '../budget/api.mjs';
-import { countsInCycle, drawsOnPatrimoine, projectAccountingDate, projectFundingSource } from '../budget/api.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
+import { countsInCycle, drawsOnPatrimoine } from '../budget/api.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
 
@@ -187,7 +185,8 @@ export function lifeChecks(state, fig, { toCloseCount = 0, now = today() } = {})
  * Financement des projets fils par le budget de vie, cycle par cycle [P] : enveloppe attribuée (et sa période),
  * dépassements par période de décision, charges validées remontées au budget de vie par période.
  */
-export function lifeFunding(state, children, cs, { limit = 12 } = {}) {
+/** `lecture` : la lecture nommée du socle (socle.lecture), pour les imputations et les dépassements préparés en base. */
+export function lifeFunding(state, children, cs, { limit = 12, lecture } = {}) {
   if (!cs) return { periods: [], rows: [], totals: { byPeriod: {}, paidCents: 0, allocatedCents: 0, approvedOverrunCents: 0, billedOverrunCents: 0, overrunCents: 0 } };
   const from = Math.max(cs.first.index, cs.current.index - limit + 1);
   const periods = [];
@@ -200,18 +199,9 @@ export function lifeFunding(state, children, cs, { limit = 12 } = {}) {
   const rows = children.map((c) => {
     const b = state.budgets[c.budgetId];
     const byPeriod = Object.fromEntries(periods.map((p) => [p.key, 0]));
-    const postings = screenData(state)?.postingsByBudget;
-    if (postings) {
-      for (const row of postings.get(c.budgetId) ?? []) {
-        const k = keyOf(row.effectiveAccountingDate);
-        if (k && row.effectiveFundingSource === 'cycle') byPeriod[k] += row.projectMoveCents;
-      }
-    } else {
-      for (const o of objectsWith(state.operations, 'budgetId', b?.id)) {
-        if (!isValidatedMove(o, b) || projectFundingSource(o, b) !== 'cycle') continue;
-        const k = keyOf(projectAccountingDate(o));
-        if (k) byPeriod[k] += projectMoveCents(o, b);
-      }
+    for (const row of lecture(state, 'postings').par('budgetId', b?.id)) {
+      const k = keyOf(row.effectiveAccountingDate);
+      if (k && row.effectiveFundingSource === 'cycle') byPeriod[k] += row.projectMoveCents;
     }
     const overruns = overrunsOf(state, c.budgetId)
       .filter((x) => x.status !== 'refused')
@@ -228,7 +218,7 @@ export function lifeFunding(state, children, cs, { limit = 12 } = {}) {
       allocationPeriodKey: keyOf(c.allocationDate),
       approvedOverrunCents: c.approvedOverrunCents,
       billedOverrunCents: c.billedOverrunCents,
-      pendingOverrunCents: screenData(state)?.overruns?.get(c.budgetId)?.pendingOverrunCents ?? sum(overruns.filter((x) => x.status === 'pending'), (x) => x.amountCents),
+      pendingOverrunCents: lecture(state, 'overruns').get(c.budgetId)?.pendingOverrunCents ?? 0,
       paidCents: c.regime ? c.paidCents : 0,
       remainingCents: c.remainingCents,
       byPeriod,
@@ -345,7 +335,7 @@ export function createProjects(socle, h) {
     const children = standards.map((b) => projectBudget(state, b, now));
     const overruns = standards.flatMap((b) => overrunsOf(state, b.id));
     const requests = standards.flatMap((b) => requestsOf(state, b.id).filter((x) => x.status === 'awaiting-life'));
-    const fig = lifeProjectBudget(state, comp, { figures, period: cs?.current ?? null, children, overruns, requests, funding: lifeFunding(state, children, cs), now });
+    const fig = lifeProjectBudget(state, comp, { figures, period: cs?.current ?? null, children, overruns, requests, funding: lifeFunding(state, children, cs, { lecture: socle.lecture }), now });
     return { fig, cs };
   }
 

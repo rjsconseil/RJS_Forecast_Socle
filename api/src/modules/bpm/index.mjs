@@ -3,6 +3,7 @@
 // clôtures, parcours métier. Chaque chiffre présenté est une métrique dont la formule est
 // administrée (`metric.<clé>`) et dont l'explication remonte jusqu'aux objets sources.
 import { BPM_VARIABLES } from './variables.mjs';
+import { bpmLectures } from './lectures.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { today } from '../budget/api.mjs';
 import { createReads } from './reads.mjs';
@@ -27,6 +28,8 @@ import { bpmInspection } from './inspection.mjs';
 
 export default {
   id: 'bpm',
+  // Lectures nommées : règle et calcul de secours de chaque lot préparé par la base (socle/data/lectures.mjs).
+  lectures: bpmLectures,
   label: 'Budget/Patrimoine Management',
   level: 3,
   dependsOn: ['users', 'core', 'budget', 'patrimoine', 'calendar'],

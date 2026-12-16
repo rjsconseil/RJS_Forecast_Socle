@@ -1,4 +1,3 @@
-import { screenData } from '../../socle/data/screen-data.mjs';
 // Bilans des cycles budgétaires (docs/LORE-BPM.md) : pour chaque période du cycle, tous les faits
 // (entrées, dépenses par nature, résultat, patrimoine avant et après, projets de la vie, postes,
 // plafonds, échéances, décisions) et les faits marquants qui s'en dégagent.
@@ -317,7 +316,7 @@ export function createBilans(socle, h, reads) {
       if (!period) fail('NOT_FOUND', 'Aucun bilan pour cette période.', { periodKey });
       const b = reads.base(ctx, { periodKey: period.key });
       const bilan = bilanOf(ctx, period);
-      const frozen = bilan.source === 'enregistré' && screenData(b.state)?.allocations?.get(bilan.closureId);
+      const frozen = bilan.source === 'enregistré' && socle.lecture(b.state, 'allocations').get(bilan.closureId);
       // Un bilan recalculé ou provisoire reste issu des opérations du moteur du cycle.
       const given = frozen ? null : bilan.projects.filter(p => p.allocatedInPeriod);
       const allocatedCount = frozen ? frozen.allocatedCount : given.length;

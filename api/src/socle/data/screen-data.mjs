@@ -1,32 +1,16 @@
-// Aucune donnée calculée dans les objets persistés. Une vue immuable change à chaque révision.
+// Lots préparés par la base pour une vue publiée. Aucune donnée calculée dans les objets persistés.
+// Une vue immuable change à chaque révision. Les modules ne lisent jamais ces lots ici : ils passent par
+// `socle.lecture(state, nom)` (lectures.mjs), qui prend le lot préparé ou son calcul de secours.
 import { today } from '../clock.mjs';
 const snapshots = new WeakMap();
 export const screenData = state => snapshots.get(state)?.data;
 
-function batches(path) {
-  if (path === true) return null;
-  const [, , module, page] = path.split('/');
-  if (module === 'projects' || module === 'tasks') return ['projects', 'tasks'];
-  if (module === 'patrimoine') return ['wealth', 'running'];
-  if (module !== 'bpm') return [];
-  switch (page) {
-    case 'budget-type': case 'recurrences': return ['monthly'];
-    case 'register': case 'lines': case 'centers': case 'incomes': case 'due':
-    case 'project-flows': case 'spending-caps': case 'caps-review': return ['operations', 'postings'];
-    case 'projects': case 'life-projects': case 'tasks': return ['projects', 'tasks', 'overruns', 'operations', 'postings'];
-    case 'bilans': return ['allocations', 'running', 'operations', 'postings'];
-    case 'impact': return ['payments'];
-    case 'projection': case 'history': case 'financial-outlook':
-    case 'summary': case 'closing': case 'closures': case 'dashboard': case 'figures':
-      return ['monthly', 'running', 'operations', 'postings'];
-    case 'life-management': return ['monthly', 'operations', 'cycles', 'running', 'overruns', 'projects', 'postings'];
-    default: return [];
-  }
-}
-
-export async function prepareScreens(engine, state, userId, revision, path) {
+/**
+ * Prépare en base les lots demandés (`null` : tous), pour la révision lue. Les lots d'une requête sont ceux des
+ * lectures nommées qui déclarent sa page (voir lectures.mjs) : rien n'est déduit ici de l'adresse.
+ */
+export async function prepareScreens(engine, state, userId, revision, requested) {
   if (!engine.readScreens || revision == null) return;
-  const requested = batches(path);
   if (requested?.length === 0) return;
   const day = today();
   let entry = snapshots.get(state);

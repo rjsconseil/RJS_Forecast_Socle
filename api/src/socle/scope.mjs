@@ -52,8 +52,14 @@ function moduleScope(socle, mod) {
       describe: () => socle.store.describe(),
     }),
   });
+  // Une lecture nommée se lit dans le module qui la déclare ou dans l'une de ses dépendances (sens unique).
+  const lecture = (state, nom) => {
+    const owner = socle.lectures.get(nom)?.module;
+    if (owner && !allowed.has(owner)) refuse(owner);
+    return socle.lecture(state, nom);
+  };
   return Object.freeze({
-    moduleId: mod.id, modules, om: socle.om.for(mod.id), store, data: store,
+    moduleId: mod.id, lecture, modules, om: socle.om.for(mod.id), store, data: store,
     registry: socle.registry, parameters: socle.parameters, metrics: socle.metrics, lecteurs: socle.lecteurs,
     inspector: socle.inspector, principles: socle.principles, stateOf: socle.stateOf,
     get state() { return socle.state; },

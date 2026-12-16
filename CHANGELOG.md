@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : lectures nommées, un seul point d'accès aux données préparées par la base — 17 décembre 2026
+
+- Nouveau `socle.lecture(state, nom)` (`api/src/socle/data/lectures.mjs`) : `.get(clé)`, `.par(champ, valeur)`, `.toutes()`. Il rend le lot préparé par PostgreSQL pour la révision lue, sinon son calcul de secours. Les modules ne lisent plus `screenData` ni ses dérivés (`postingsByBudget`, `recurring`).
+- Chaque module déclare ses lectures dans `modules/<module>/lectures.mjs` (Budget : `operations`, `postings`, `monthly`, `overruns` ; Projets : `projects`, `tasks` ; Patrimoine : `wealth`, `running` ; BPM : `cycles`, `allocations`, `payments`), avec les pages qui en ont besoin. Les lots d'une requête ne sont plus déduits de l'adresse dans `screen-data.mjs`.
+- Les 12 endroits qui faisaient « lot SQL, sinon le même calcul refait sur place » passent par la lecture nommée. Seules les lignes virtuelles (échéances pas encore enregistrées) gardent leur calcul sur la ligne.
+- Sens unique : un module ne lit que ses lectures et celles de ses dépendances (`LAYER_VIOLATION` sinon).
+- Test `sgbd · lectures nommées` : sur la recette BPM complète, chaque lot SQL rend exactement les lignes de son calcul de secours (11 lectures, 257 lignes). Plafond de typage du socle : 129 → 123.
+- [Revue du modèle relationnel](docs/FORECAST-SQL.md#étendre-les-lectures) : première des cinq PR du plan.
+
 ## Mes projets (section) : le registre du projet se recharge quand les données changent — 16 décembre 2026
 
 - Le registre (risques, problèmes, décisions…) suit `DataChanges.remoteVersion()` : une écriture faite ailleurs le recharge. Une réponse arrivée en retard n'écrase plus une lecture plus récente. Repris des travaux locaux du Mac (14–16/12).

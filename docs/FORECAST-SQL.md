@@ -30,11 +30,29 @@ quand le champ technique id est déjà occupé et que le métier utilise data_id
 Les [relations](../api/src/socle/data/engines/sql/01-relations.sql) et les
 [calculs](../api/src/socle/data/engines/sql/02-calculs.sql) forment le socle.
 Les [vues des dossiers](../api/src/socle/data/engines/sql/04-application-projets.sql)
-s'installent si les tables correspondantes sont présentes. Les
-[requêtes des écrans](../api/src/socle/data/engines/sql/03-lectures.sql)
-sélectionnent seulement les champs nécessaires. Chaque en-tête SQL désigne un lot.
-Ajouter ce lot aux routes concernées dans screen-data.mjs et tester aussi la lecture
-sans PostgreSQL. Une vue peut servir au diagnostic sans être chargée par le site.
+s'installent si les tables correspondantes sont présentes. Une vue peut servir au
+diagnostic sans être chargée par le site.
+
+Le site lit les données préparées par la base d'une seule façon : les **lectures nommées**
+([lectures.mjs](../api/src/socle/data/lectures.mjs)). Une lecture se déclare une fois, dans le
+fichier `lectures.mjs` du module qui en possède les règles (`modules/<module>/lectures.mjs`) :
+son nom, sa clé, les pages de l'API qui en ont besoin et son calcul de secours en JavaScript.
+Son lot SQL porte le même nom dans les [requêtes des écrans](../api/src/socle/data/engines/sql/03-lectures.sql)
+et ne sélectionne que les champs nécessaires.
+
+```js
+socle.lecture(state, 'operations').get(operationId);   // une ligne
+socle.lecture(state, 'postings').par('budgetId', id);  // les lignes dont un champ vaut une valeur
+socle.lecture(state, 'monthly').toutes();              // toutes les lignes (Map clé → ligne)
+```
+
+La lecture rend le lot préparé par PostgreSQL pour la révision lue ; sinon (SQLite, brouillon
+d'une commande, autre révision) son calcul de secours. Les deux rendent les mêmes lignes : le test
+`sgbd · lectures nommées` les compare une à une sur la recette BPM complète. Un module ne lit
+que ses lectures et celles des modules dont il dépend. Il ne lit jamais `screenData`.
+
+Ajouter une lecture : écrire son lot SQL, la déclarer dans le module (avec ses pages et son calcul
+de secours), puis lancer le test de concordance sur une base PostgreSQL de test.
 
 Le pilote conserve les noms et les valeurs nulles. Les champs numériques sélectionnés
 dans ces lots sont des entiers en centimes, centièmes d'heure ou unités. Une fraction

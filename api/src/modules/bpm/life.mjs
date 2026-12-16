@@ -1,4 +1,3 @@
-import { screenData } from '../../socle/data/screen-data.mjs';
 // Gestion du projet de vie : lecture de pilotage du projet unique du user, celui qui englobe tous les autres.
 // Six volets : le cycle en cours (budget de la période cyclique), les charges indispensables, les charges
 // courantes (la vie de tous les jours, hors projet précis), les projets de la vie financés, les résultats des
@@ -49,9 +48,10 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     const pat = state.patrimoines[comp.patrimoineId];
     const v = reads.visionOf(state, comp);
     const closures = h.closuresOf(state, cycle?.id);
-    const data = screenData(state);
-    const totals = data?.cycles?.get(cycle?.id);
-    const gapOf = l => data?.operations?.get(l.operationId)?.differenceCents ?? ((l.realizedCents ?? l.plannedCents) - l.plannedCents);
+    const totals = socle.lecture(state, 'cycles').get(cycle?.id);
+    const operationRows = socle.lecture(state, 'operations');
+    // Une ligne virtuelle (échéance pas encore enregistrée) n'a pas de mouvement : son écart se lit sur la ligne.
+    const gapOf = l => operationRows.get(l.operationId)?.differenceCents ?? ((l.realizedCents ?? l.plannedCents) - l.plannedCents);
 
     // ---------- lignes du budget de vie ----------
     const lifeLines = (from, to, by) => budget().budgetLines(state, [comp.budgetId], { from, to, by });
