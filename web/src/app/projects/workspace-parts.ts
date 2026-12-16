@@ -5,6 +5,7 @@ import { COLUMNS, TaskStatus } from '../core/models';
 import { dateHeure, PercentPipe, shortDate } from '../core/format';
 import { FigureLabelPipe } from '../core/figure-labels';
 import { TextePipe } from '../core/textes';
+import { inputValue } from '../shared/dom-events';
 
 /**
  * Pièces de présentation des espaces Projets et Tâches, reprises de la référence
@@ -105,6 +106,7 @@ export function normalizeSearch(text: string): string {
   `,
 })
 export class ItemSummaryComponent {
+  protected readonly inputValue = inputValue;
   readonly kind = input.required<BoardKind>();
   readonly remaining = input(0);
   readonly counts = input<Partial<Record<TaskStatus, number>>>({});
@@ -119,7 +121,7 @@ export class ItemSummaryComponent {
   template: `
     <label class="project-select">
       {{ label() }}
-      <select (change)="value.set($any($event.target).value)">
+      <select (change)="value.set(inputValue($event))">
         @for (option of options(); track option.value) {
           <option [value]="option.value" [selected]="option.value === value()">{{ option.label }}</option>
         }
@@ -128,6 +130,7 @@ export class ItemSummaryComponent {
   `,
 })
 export class ProjectFilterComponent {
+  protected readonly inputValue = inputValue;
   readonly kind = input.required<BoardKind>();
   readonly options = input<FilterOption[]>([]);
   readonly value = model('all');
@@ -148,7 +151,7 @@ export class ProjectFilterComponent {
         @if (showFilter()) { <rjs-project-filter [kind]="kind()" [options]="filterOptions()" [(value)]="filter" /> }
         <label class="board-search">
           {{ 'libelle.site.workspace-parts.rechercher-dans-les' | texte }} {{ section().plural }}
-          <input type="search" [placeholder]="'libelle.site.workspace-parts.nom-description-ou-reference' | texte" [value]="search()" (input)="search.set($any($event.target).value)" />
+          <input type="search" [placeholder]="'libelle.site.workspace-parts.nom-description-ou-reference' | texte" [value]="search()" (input)="search.set(inputValue($event))" />
         </label>
         @if (search()) {
           <button class="btn btn-secondary" type="button" (click)="search.set('')">{{ 'libelle.site.workspace-parts.effacer-la-recherche' | texte }}</button>
@@ -159,6 +162,7 @@ export class ProjectFilterComponent {
   `,
 })
 export class ItemBoardToolsComponent {
+  protected readonly inputValue = inputValue;
   readonly kind = input.required<BoardKind>();
   readonly filterOptions = input<FilterOption[]>([]);
   readonly showFilter = input(true);
@@ -196,6 +200,7 @@ export class ItemBoardToolsComponent {
   `,
 })
 export class FormStatusComponent {
+  protected readonly inputValue = inputValue;
   readonly busy = input(false);
   readonly dirty = input<boolean | null>(false);
   readonly touched = input<boolean | null>(false);

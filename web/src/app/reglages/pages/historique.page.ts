@@ -13,6 +13,7 @@ import { dateHeure } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { RouterLink } from '@angular/router';
 import { reglagesUrl, type PageReglagesSlug } from '../../platform/reglage-du-site';
+import { inputValue, inputChecked } from '../../shared/dom-events';
 
 /** Page de la section Réglages où se règle un paramètre, d'après sa clé. */
 export type PageDuReglage = 'calculs' | 'formats' | 'listes' | 'parametres' | 'vocabulaire' | 'textes' | 'autres';
@@ -127,10 +128,10 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
         <form class="astra-calcul astra-historique-new" (submit)="$event.preventDefault(); creer()">
           <div class="astra-param-line">
             <label for="point-nom">{{ 'libelle.astra.historique.nom-du-point' | texte }}</label>
-            <input #nom id="point-nom" type="text" maxlength="120" [placeholder]="'libelle.astra.historique.ex-reglages-valides-de-decembre' | texte" [value]="nomPoint()" (input)="nomPoint.set($any($event.target).value)" />
+            <input #nom id="point-nom" type="text" maxlength="120" [placeholder]="'libelle.astra.historique.ex-reglages-valides-de-decembre' | texte" [value]="nomPoint()" (input)="nomPoint.set(inputValue($event))" />
           </div>
           <p class="astra-calcul-desc">{{ 'libelle.astra.historique.le-point-garde-la-valeur-de-chaque-regla' | texte }}</p>
-          <label class="astra-historique-prefs"><input type="checkbox" [checked]="avecPreferences()" (change)="avecPreferences.set($any($event.target).checked)" />
+          <label class="astra-historique-prefs"><input type="checkbox" [checked]="avecPreferences()" (change)="avecPreferences.set(inputChecked($event))" />
             {{ 'libelle.astra.historique.garder-aussi-mes-preferences-formats-heu' | texte }}</label>
           <div><button type="submit" class="btn btn-primary" [disabled]="busy() || !nomPoint().trim()">{{ 'libelle.astra.historique.creer-le-point' | texte }}</button></div>
         </form>
@@ -250,18 +251,20 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
       <section class="astra-mod" data-mod="refine">
         <h2 class="astra-rail-title">{{ 'libelle.astra.historique.affiner-le-journal' | texte }}</h2>
         <label for="historique-page">{{ 'libelle.astra.historique.page' | texte }}</label>
-        <select id="historique-page" (change)="page.set($any($event.target).value)">
+        <select id="historique-page" (change)="page.set(inputValue($event))">
           <option value="" [selected]="page() === ''">{{ 'libelle.astra.historique.toutes-les-pages' | texte }}</option>
           @for (p of pages; track p.key) { <option [value]="p.key" [selected]="page() === p.key">{{ p.label }}</option> }
         </select>
         <label for="historique-recherche">{{ 'libelle.commun.chercher' | texte }}</label>
-        <input id="historique-recherche" type="search" [placeholder]="'libelle.astra.historique.reglage-note-ou-auteur' | texte" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        <input id="historique-recherche" type="search" [placeholder]="'libelle.astra.historique.reglage-note-ou-auteur' | texte" [value]="recherche()" (input)="recherche.set(inputValue($event))" />
         <small class="muted">{{ 'libelle.astra.historique.changements-affiches' | texte: { affiches: lignes().length, total: journal()?.entries?.length ?? 0 } }}</small>
       </section>
     </ng-template>
   `,
 })
 export class ReglagesHistoriquePage implements OnInit {
+  protected readonly inputValue = inputValue;
+  protected readonly inputChecked = inputChecked;
   private readonly api = inject(Api);
   protected readonly journal = signal<SettingsJournal | null>(null);
   protected readonly points = signal<SettingsSnapshot[] | null>(null);

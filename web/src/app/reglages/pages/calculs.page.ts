@@ -7,6 +7,7 @@ import { CalculsDecoupage } from './calculs-decoupage';
 import { confierRail } from './reglages-rail';
 import { cleDeLAdresse } from './ciblage';
 import { TextePipe } from '../../core/textes';
+import { inputValue } from '../../shared/dom-events';
 
 /** Chiffres de la bande d'en-tête des calculs de base. */
 export function chiffresDesCalculs(d: CalculsDeBase | null) {
@@ -121,22 +122,23 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
       <section class="astra-mod" data-mod="refine">
         <h2 class="astra-rail-title">{{ 'libelle.astra.calculs.affiner' | texte }}</h2>
         <label for="calculs-periode">{{ 'libelle.commun.periode' | texte }}</label>
-        <select id="calculs-periode" (change)="choosePeriod($any($event.target).value)">
+        <select id="calculs-periode" (change)="choosePeriod(inputValue($event))">
           @if (!periods().length) { <option value="">{{ data()?.period?.label ?? 'Période en cours' }}</option> }
           @for (p of periods(); track p.key) { <option [value]="p.key" [selected]="p.key === periodKey()">{{ p.label }}</option> }
         </select>
         <label for="calculs-filtre">{{ 'libelle.commun.afficher' | texte }}</label>
-        <select id="calculs-filtre" (change)="filtre.set($any($event.target).value)">
+        <select id="calculs-filtre" (change)="filtre.set(inputValue($event))">
           @for (f of filtres; track f.value) { <option [value]="f.value" [selected]="f.value === filtre()">{{ f.label }}</option> }
         </select>
         <label for="calculs-recherche">{{ 'libelle.commun.chercher' | texte }}</label>
-        <input id="calculs-recherche" type="search" [placeholder]="'libelle.astra.calculs.nom-famille-champ-ou-ecran' | texte" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        <input id="calculs-recherche" type="search" [placeholder]="'libelle.astra.calculs.nom-famille-champ-ou-ecran' | texte" [value]="recherche()" (input)="recherche.set(inputValue($event))" />
         @if (data(); as d) { <p role="status">{{ compte() }} {{ 'libelle.commun.sur' | texte }} {{ d.calculs.length }} {{ 'libelle.astra.calculs.calculs-affiches' | texte }}</p> }
       </section>
     </ng-template>
   `,
 })
 export class ReglagesCalculsPage implements OnInit {
+  protected readonly inputValue = inputValue;
   private readonly api = inject(Api);
   protected readonly filtres = FILTRES_CALCULS;
   protected readonly data = signal<CalculsDeBase | null>(null);

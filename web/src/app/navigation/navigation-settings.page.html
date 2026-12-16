@@ -263,7 +263,7 @@
               <input
                 type="checkbox"
                 [checked]="selected().surfaces.includes(zone.id)"
-                (change)="setSurface(zone.id, $any($event.target).checked)"
+                (change)="setSurface(zone.id, inputChecked($event))"
               />
               {{ zone.label }}
             </label>

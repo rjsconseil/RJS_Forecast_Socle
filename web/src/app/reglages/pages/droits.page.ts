@@ -7,6 +7,7 @@ import { dateLisible } from './historique.page';
 import { TextePipe } from '../../core/textes';
 import { RouterLink } from '@angular/router';
 import { REGLAGES_PAGES, reglagesUrl, type PageReglages } from '../../platform/reglage-du-site';
+import { inputValue } from '../../shared/dom-events';
 
 /** Nom d'un niveau de droit, en clair. */
 export const NIVEAUX_LISIBLES: Record<NiveauReglages, string> = { aucun: 'Aucun accès', voir: 'Voir', regler: 'Régler' };
@@ -83,7 +84,7 @@ export function chiffresDesDroits(d: DroitsDesComptes | null) {
                       @if (c.role === 'admin') {
                         <span class="astra-droit" data-niveau="regler">{{ lisible.regler }}</span>
                       } @else {
-                        <select [attr.aria-label]="'Droit de ' + c.label + ' sur ' + f.label" [value]="valeur(c, f.key)" (change)="changer(c, f.key, $any($event.target).value)">
+                        <select [attr.aria-label]="'Droit de ' + c.label + ' sur ' + f.label" [value]="valeur(c, f.key)" (change)="changer(c, f.key, inputValue($event))">
                           @for (n of d.niveaux; track n) { <option [value]="n" [selected]="valeur(c, f.key) === n">{{ lisible[n] }}</option> }
                         </select>
                       }
@@ -132,6 +133,7 @@ export function chiffresDesDroits(d: DroitsDesComptes | null) {
   `,
 })
 export class ReglagesDroitsPage implements OnInit {
+  protected readonly inputValue = inputValue;
   private readonly api = inject(Api);
   private readonly droitsService = inject(DroitsReglagesService);
   protected readonly lisible = NIVEAUX_LISIBLES;

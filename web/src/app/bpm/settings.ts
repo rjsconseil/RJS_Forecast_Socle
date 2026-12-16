@@ -12,6 +12,7 @@ import { BpmPageFocus, BpmPageFrame, bpmLoader } from './ui';
 import { PageResult } from '../shared/page-toolbar.component';
 import { BpmAmount } from './ui/amount';
 import { TextePipe } from '../core/textes';
+import { inputValue } from '../shared/dom-events';
 
 const amountInput = (n: number | null) => (n === null ? '' : String(n).replace('.', ','));
 
@@ -105,6 +106,7 @@ const amountInput = (n: number | null) => (n === null ? '' : String(n).replace('
   `,
 })
 export class BpmSettings implements OnInit {
+  protected readonly inputValue = inputValue;
   protected workspace = injectPageWorkspace();
   protected showCycle = computed(() => !this.workspace() || this.workspace()?.key === 'settings-cycle');
   protected showPatrimoine = computed(() => !this.workspace() || this.workspace()?.key === 'settings-wealth');

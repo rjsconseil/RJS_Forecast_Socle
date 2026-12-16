@@ -205,7 +205,7 @@
                     step="1"
                     inputmode="numeric"
                     [value]="cAnchor()"
-                    (input)="cAnchor.set($any($event.target).value)"
+                    (input)="cAnchor.set(inputValue($event))"
                     [disabled]="!!closures().length || cycleSaving()"
                   />
                 </label>
@@ -214,7 +214,7 @@
                   <input
                     type="date"
                     [value]="cStart()"
-                    (input)="cStart.set($any($event.target).value)"
+                    (input)="cStart.set(inputValue($event))"
                     [disabled]="!!closures().length || cycleSaving()"
                   />
                 </label>
@@ -316,7 +316,7 @@
                   autocomplete="off"
                   [placeholder]="'libelle.budget.parametres.inconnu' | texte"
                   [value]="pStock()"
-                  (input)="pStock.set($any($event.target).value)"
+                  (input)="pStock.set(inputValue($event))"
                 />
               </label>
               <label>
@@ -324,7 +324,7 @@
                 <input
                   type="date"
                   [value]="pDate()"
-                  (input)="pDate.set($any($event.target).value)"
+                  (input)="pDate.set(inputValue($event))"
                 />
               </label>
               <label>
@@ -334,7 +334,7 @@
                   autocomplete="off"
                   [placeholder]="'libelle.budget.parametres.aucun-objectif' | texte"
                   [value]="pObjective()"
-                  (input)="pObjective.set($any($event.target).value)"
+                  (input)="pObjective.set(inputValue($event))"
                 />
               </label>
             </div>
@@ -514,14 +514,14 @@
                   autocomplete="off"
                   [placeholder]="'libelle.budget.parametres.ex-animaux' | texte"
                   [value]="ccLabel()"
-                  (input)="ccLabel.set($any($event.target).value)"
+                  (input)="ccLabel.set(inputValue($event))"
                 />
               </label>
               <label>
                 <span>{{ 'libelle.budget.parametres.sens' | texte }}</span>
                 <select
                   [value]="ccDirection()"
-                  (change)="ccDirection.set($any($event.target).value)"
+                  (change)="ccDirection.set(inputValue($event))"
                 >
                   <option value="charge" [selected]="ccDirection() === 'charge'">{{ 'libelle.budget.parametres.charges' | texte }}</option>
                   <option value="income" [selected]="ccDirection() === 'income'">{{ 'libelle.budget.parametres.revenus' | texte }}</option>

@@ -3,6 +3,7 @@ import { Api, toApiError } from '../../core/api.service';
 import { ListesSystemeResponse, ListesSystemeService, ValeurDeListe } from '../../core/listes';
 import { TextePipe } from '../../core/textes';
 import { UtiliseSur } from '../pages/utilise-sur';
+import { inputValue } from '../../shared/dom-events';
 
 type ListeLue = ListesSystemeResponse['listes'][number];
 
@@ -59,7 +60,7 @@ export function parFamille(listes: ListeLue[]): { famille: string; listes: Liste
                       @for (x of brouillon(); track x.cle; let i = $index, first = $first, last = $last) {
                         <li class="astra-liste-valeur">
                           <label class="visually-hidden" [for]="'liste-' + l.key + '-' + x.cle">{{ 'libelle.astra.listes-systeme.libelle-de-la-valeur' | texte }} {{ x.cle }}</label>
-                          <input [id]="'liste-' + l.key + '-' + x.cle" type="text" maxlength="80" [value]="x.libelle" (input)="renommer(i, $any($event.target).value)" />
+                          <input [id]="'liste-' + l.key + '-' + x.cle" type="text" maxlength="80" [value]="x.libelle" (input)="renommer(i, inputValue($event))" />
                           <code class="muted" [title]="'libelle.astra.listes-systeme.valeur-fixe-lue-par-le-code' | texte">{{ x.cle }}</code>
                           <button type="button" class="btn btn-secondary" [disabled]="first" [attr.aria-label]="'Monter ' + x.libelle" (click)="monter(i, -1)">↑</button>
                           <button type="button" class="btn btn-secondary" [disabled]="last" [attr.aria-label]="'Descendre ' + x.libelle" (click)="monter(i, 1)">↓</button>
@@ -92,6 +93,7 @@ export function parFamille(listes: ListeLue[]): { famille: string; listes: Liste
   `,
 })
 export class ListesSystemeSettings implements OnInit {
+  protected readonly inputValue = inputValue;
   /** Émis après chaque enregistrement réussi (la page relit sa bande de chiffres). */
   readonly saved = output<void>();
   private readonly api = inject(Api);

@@ -24,6 +24,7 @@ import { BpmFragmentNavigation } from '../ui/fragment-navigation';
 import { BpmLifeFundingComponent } from './life-funding';
 import { lifeVolet } from './life-volets';
 import { TextePipe } from '../../core/textes';
+import { inputValue } from '../../shared/dom-events';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +35,7 @@ import { TextePipe } from '../../core/textes';
   templateUrl: './life-management.page.html',
 })
 export class BpmLifeManagementPage {
+  protected readonly inputValue = inputValue;
   protected ctx = inject(BpmPageContext);
   private bpm = inject(BpmApi);
   private funding = inject(ProjectFunding);

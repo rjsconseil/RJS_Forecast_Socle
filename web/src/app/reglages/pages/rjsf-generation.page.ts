@@ -5,6 +5,7 @@ import { TextePipe } from '../../core/rjsf-texte';
 import { reglagesUrl } from '../../platform/reglage-du-site';
 import { confierRail } from './reglages-rail';
 import { RjsfTexteDonnees } from './rjsf-donnees';
+import { inputValue, inputChecked } from '../../shared/dom-events';
 
 /** Chiffres de la bande d'en-tête de la génération de texte. */
 export function chiffresDeLaGeneration(d: RjsfTexte | null) {
@@ -99,11 +100,11 @@ export function situationsParFamille(situations: readonly SituationDeclaree[], f
       <section class="astra-mod" data-mod="refine">
         <h2 class="astra-rail-title">{{ 'libelle.astra.calculs.affiner' | texte }}</h2>
         <label for="generation-famille">{{ 'libelle.astra.rjsf-tm.famille-de-situations' | texte }}</label>
-        <select id="generation-famille" (change)="famille.set($any($event.target).value)">
+        <select id="generation-famille" (change)="famille.set(inputValue($event))">
           <option value="" [selected]="!famille()">{{ 'libelle.astra.rjsf-tm.toutes-les-familles' | texte }}</option>
           @for (f of familles(); track f) { <option [value]="f" [selected]="famille() === f">{{ f }}</option> }
         </select>
-        <label class="astra-poste-check"><input id="generation-en-dur" type="checkbox" [checked]="enDur()" (change)="enDur.set($any($event.target).checked)" /> {{ 'libelle.astra.rjsf-tm.seulement-en-dur' | texte }}</label>
+        <label class="astra-poste-check"><input id="generation-en-dur" type="checkbox" [checked]="enDur()" (change)="enDur.set(inputChecked($event))" /> {{ 'libelle.astra.rjsf-tm.seulement-en-dur' | texte }}</label>
       </section>
       <section class="astra-mod" data-mod="act">
         <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
@@ -113,6 +114,8 @@ export function situationsParFamille(situations: readonly SituationDeclaree[], f
   `,
 })
 export class ReglagesRjsfGenerationPage implements OnInit {
+  protected readonly inputValue = inputValue;
+  protected readonly inputChecked = inputChecked;
   protected readonly donnees = inject(RjsfTexteDonnees);
   protected readonly contenusUrl = reglagesUrl('contenus');
   protected readonly parametresUrl = reglagesUrl('parametres');

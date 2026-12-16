@@ -117,14 +117,14 @@
                           @switch (p.type) {
                             @case ('boolean') {
                               <label class="cfg-setting-check">
-                                <input type="checkbox" [checked]="draftBool()" (change)="draftBool.set($any($event.target).checked)" />
+                                <input type="checkbox" [checked]="draftBool()" (change)="draftBool.set(inputChecked($event))" />
                                 <span>{{ 'libelle.admin.admin.valeur' | texte: { valeur: draftBool() ? 'vrai' : 'faux' } }}</span>
                               </label>
                             }
                             @case ('list') {
                               <label>
                                 <span>{{ 'libelle.admin.admin.valeur-json-liste' | texte }}</span>
-                                <textarea [value]="draft()" (input)="draft.set($any($event.target).value)" spellcheck="false" rows="10"></textarea>
+                                <textarea [value]="draft()" (input)="draft.set(inputValue($event))" spellcheck="false" rows="10"></textarea>
                               </label>
                             }
                             @case ('object') {
@@ -133,26 +133,26 @@
                               } @else {
                               <label>
                                 <span>{{ 'libelle.admin.admin.valeur-json-objet' | texte }}</span>
-                                <textarea [value]="draft()" (input)="draft.set($any($event.target).value)" spellcheck="false" rows="18"></textarea>
+                                <textarea [value]="draft()" (input)="draft.set(inputValue($event))" spellcheck="false" rows="18"></textarea>
                               </label>
                               }
                             }
                             @case ('text') {
                               <label>
                                 <span>{{ 'libelle.admin.admin.valeur-texte' | texte }}</span>
-                                <input [value]="draft()" (input)="draft.set($any($event.target).value)" />
+                                <input [value]="draft()" (input)="draft.set(inputValue($event))" />
                               </label>
                             }
                             @default {
                               <label>
                                 <span>{{ 'libelle.admin.admin.valeur-2' | texte: { type: p.type === 'integer' ? 'entier' : 'nombre' } }}</span>
-                                <input [value]="draft()" (input)="draft.set($any($event.target).value)" inputmode="decimal" />
+                                <input [value]="draft()" (input)="draft.set(inputValue($event))" inputmode="decimal" />
                               </label>
                             }
                           }
                           <label>
                             <span>{{ 'libelle.admin.admin.note-de-modification-facultative' | texte }}</span>
-                            <input [value]="note()" (input)="note.set($any($event.target).value)" maxlength="300" />
+                            <input [value]="note()" (input)="note.set(inputValue($event))" maxlength="300" />
                           </label>
                           @if (editError(); as e) {
                             <div class="cfg-error" role="alert">

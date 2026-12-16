@@ -7,6 +7,7 @@ import { EurosPipe, parseAmount } from '../core/format';
 import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { injectPageWorkspace } from '../plan/page-workspace';
 import { TextePipe } from '../core/textes';
+import { inputValue } from '../shared/dom-events';
 
 interface OperationForm {
   budgetId: string;
@@ -49,7 +50,7 @@ interface OperationForm {
         }
         @if (workspace()?.key === 'budget-operations') {
           <label heroTools class="adm-hero-field">{{ 'libelle.commun.budget' | texte }}
-            <select [value]="selectedId() ?? ''" (change)="select($any($event.target).value); patch({ budgetId: $any($event.target).value })">
+            <select [value]="selectedId() ?? ''" (change)="select(inputValue($event)); patch({ budgetId: inputValue($event) })">
               @for (b of budgets(); track b.id) { <option [value]="b.id" [selected]="selectedId() === b.id">{{ b.name }} · {{ b.role }}</option> }
             </select>
           </label>
@@ -201,8 +202,8 @@ interface OperationForm {
                     </small>
                     @if (o.status === 'planned' && realizingId() === o.id) {
                       <form class="budget-form-inline budget-test-realize" (submit)="$event.preventDefault(); realize(o)" [attr.aria-busy]="busy()">
-                        <label>{{ 'libelle.site.budget-test.montant-realise' | texte }}<input [value]="realizedAmount()" (input)="realizedAmount.set($any($event.target).value)" inputmode="decimal" [placeholder]="'' + o.amount" /></label>
-                        <label>{{ 'libelle.site.budget-test.date-realisee' | texte }}<input type="date" [value]="realizedDate()" (input)="realizedDate.set($any($event.target).value)" /></label>
+                        <label>{{ 'libelle.site.budget-test.montant-realise' | texte }}<input [value]="realizedAmount()" (input)="realizedAmount.set(inputValue($event))" inputmode="decimal" [placeholder]="'' + o.amount" /></label>
+                        <label>{{ 'libelle.site.budget-test.date-realisee' | texte }}<input type="date" [value]="realizedDate()" (input)="realizedDate.set(inputValue($event))" /></label>
                         <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ 'libelle.site.budget-test.realiser' | texte }}</button>
                         <button class="btn btn-secondary" type="button" (click)="realizingId.set(null)">{{ 'libelle.commun.annuler' | texte }}</button>
                       </form>
@@ -237,7 +238,7 @@ interface OperationForm {
                 <div class="bw-manager-config-grid">
                   <label class="bw-manager-config-wide">
                     <span>{{ 'libelle.site.budget-test.budget-budgetid' | texte }}</span>
-                    <select [value]="form().budgetId" (change)="patch({ budgetId: $any($event.target).value })">
+                    <select [value]="form().budgetId" (change)="patch({ budgetId: inputValue($event) })">
                       @for (b of budgets(); track b.id) {
                         <option [value]="b.id" [selected]="form().budgetId === b.id">{{ b.name }} · {{ b.role }} · {{ b.id }}</option>
                       }
@@ -245,33 +246,33 @@ interface OperationForm {
                   </label>
                   <label>
                     <span>{{ 'libelle.site.budget-test.sens-direction' | texte }}</span>
-                    <select [value]="form().direction" (change)="patch({ direction: $any($event.target).value, costCenterRef: '' })">
+                    <select [value]="form().direction" (change)="patch({ direction: inputValue($event), costCenterRef: '' })">
                       <option value="charge">{{ 'libelle.site.budget-test.charge' | texte }}</option>
                       <option value="income">{{ 'libelle.site.budget-test.income' | texte }}</option>
                     </select>
                   </label>
                   <label>
                     <span>{{ 'libelle.commun.statut' | texte }}</span>
-                    <select [value]="form().status" (change)="patch({ status: $any($event.target).value })">
+                    <select [value]="form().status" (change)="patch({ status: inputValue($event) })">
                       <option value="planned">{{ 'libelle.site.budget-test.planned' | texte }}</option>
                       <option value="realized">{{ 'libelle.site.budget-test.realized' | texte }}</option>
                     </select>
                   </label>
                   <label class="bw-manager-config-wide">
                     <span>{{ 'libelle.commun.libelle' | texte }}</span>
-                    <input [value]="form().label" (input)="patch({ label: $any($event.target).value })" maxlength="200" />
+                    <input [value]="form().label" (input)="patch({ label: inputValue($event) })" maxlength="200" />
                   </label>
                   <label>
                     <span>{{ 'libelle.site.budget-test.montant' | texte }}</span>
-                    <input [value]="form().amount" (input)="patch({ amount: $any($event.target).value })" inputmode="decimal" />
+                    <input [value]="form().amount" (input)="patch({ amount: inputValue($event) })" inputmode="decimal" />
                   </label>
                   <label>
                     <span>{{ 'libelle.site.budget-test.date' | texte }}</span>
-                    <input type="date" [value]="form().date" (input)="patch({ date: $any($event.target).value })" />
+                    <input type="date" [value]="form().date" (input)="patch({ date: inputValue($event) })" />
                   </label>
                   <label class="bw-manager-config-wide">
                     <span>{{ 'libelle.site.budget-test.poste-costcenterref' | texte }}</span>
-                    <select [value]="form().costCenterRef" (change)="patch({ costCenterRef: $any($event.target).value })">
+                    <select [value]="form().costCenterRef" (change)="patch({ costCenterRef: inputValue($event) })">
                       <option value="">{{ 'libelle.site.budget-test.choisir' | texte }}</option>
                       @for (c of centersForDirection(); track c.ref) {
                         <option [value]="c.ref">{{ c.label }} · {{ c.ref }}</option>
@@ -330,6 +331,7 @@ interface OperationForm {
   `,
 })
 export class BudgetTest {
+  protected readonly inputValue = inputValue;
   private api = inject(Api);
   private route = inject(ActivatedRoute);
   private router = inject(Router);

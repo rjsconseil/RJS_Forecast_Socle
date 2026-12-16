@@ -4,6 +4,7 @@ import { ContenuDUneInterface, TermeEnVigueur, TexteDeLInterface } from '../../c
 import { MotDuFork, TextePipe, TextesDuSiteService } from '../../core/rjsf-texte';
 import { confierRail } from './reglages-rail';
 import { RjsfTexteDonnees } from './rjsf-donnees';
+import { inputValue, inputChecked } from '../../shared/dom-events';
 
 /** Où en est un contenu dans le fork : il suit le standard, il le réécrit, ou il est propre à l'interface. */
 export type EtatDansLeFork = 'herite' | 'reecrit' | 'propre';
@@ -123,7 +124,7 @@ export function filtrer<T extends { cle: string; etat: EtatDansLeFork }>(lignes:
                 <tr [attr.data-reglage]="l.cle" [attr.data-etat]="l.etat">
                   <th scope="row"><code>{{ l.cle }}</code><br /><small class="muted">{{ l.famille }}</small></th>
                   <td>
-                    <textarea rows="2" [attr.aria-label]="l.cle" [value]="l.texte" [disabled]="busy()" (change)="setTexte(l, $any($event.target).value)"></textarea>
+                    <textarea rows="2" [attr.aria-label]="l.cle" [value]="l.texte" [disabled]="busy()" (change)="setTexte(l, inputValue($event))"></textarea>
                     @if (l.etat === 'reecrit') { <small class="muted">{{ 'libelle.astra.rjsf-interfaces.standard' | texte: { texte: l.standard ?? '' } }}</small> }
                   </td>
                   <td>
@@ -150,10 +151,10 @@ export function filtrer<T extends { cle: string; etat: EtatDansLeFork }>(lignes:
                 <tr [attr.data-reglage]="m.cle" [attr.data-etat]="m.etat">
                   <th scope="row"><code>{{ m.cle }}</code></th>
                   <td>
-                    <input type="text" [attr.aria-label]="m.cle" [value]="m.mot.mot" [disabled]="busy()" (change)="setMot(m, { mot: $any($event.target).value, genre: m.mot.genre, pluriel: m.mot.pluriel })" />
+                    <input type="text" [attr.aria-label]="m.cle" [value]="m.mot.mot" [disabled]="busy()" (change)="setMot(m, { mot: inputValue($event), genre: m.mot.genre, pluriel: m.mot.pluriel })" />
                     @if (m.etat === 'reecrit') { <small class="muted">{{ 'libelle.astra.rjsf-interfaces.standard' | texte: { texte: m.standard.mot } }}</small> }
                   </td>
-                  <td><input type="text" [attr.aria-label]="m.cle + ' pluriel'" [value]="m.mot.pluriel ?? ''" [disabled]="busy()" (change)="setMot(m, { mot: m.mot.mot, genre: m.mot.genre, pluriel: $any($event.target).value || undefined })" /></td>
+                  <td><input type="text" [attr.aria-label]="m.cle + ' pluriel'" [value]="m.mot.pluriel ?? ''" [disabled]="busy()" (change)="setMot(m, { mot: m.mot.mot, genre: m.mot.genre, pluriel: inputValue($event) || undefined })" /></td>
                   <td>
                     {{ etatLibelle(m.etat) | texte }}
                     @if (m.etat === 'reecrit') { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="revenirMot(m.cle)">{{ 'libelle.astra.rjsf-interfaces.revenir-au-standard' | texte }}</button> }
@@ -171,15 +172,15 @@ export function filtrer<T extends { cle: string; etat: EtatDansLeFork }>(lignes:
         <h2 class="astra-rail-title">{{ 'libelle.astra.calculs.affiner' | texte }}</h2>
         @if (interfaces().length > 1) {
           <label for="interfaces-choix">{{ 'libelle.astra.rjsf-interfaces.interface' | texte }}</label>
-          <select id="interfaces-choix" (change)="choisir($any($event.target).value)">
+          <select id="interfaces-choix" (change)="choisir(inputValue($event))">
             @for (x of interfaces(); track x.id) { <option [value]="x.id" [selected]="x.id === interfaceId()">{{ x.label }}</option> }
           </select>
         } @else if (interface(); as x) {
           <p><b>{{ 'libelle.astra.rjsf-interfaces.interface' | texte }}</b> {{ x.label }}</p>
         }
         <label for="interfaces-recherche">{{ 'libelle.astra.rjsf-interfaces.chercher' | texte }}</label>
-        <input id="interfaces-recherche" type="search" [value]="recherche()" (input)="chercher($any($event.target).value)" />
-        <label><input type="checkbox" [checked]="differences()" (change)="seulementLesDifferences($any($event.target).checked)" /> {{ 'libelle.astra.rjsf-interfaces.seulement-les-differences' | texte }}</label>
+        <input id="interfaces-recherche" type="search" [value]="recherche()" (input)="chercher(inputValue($event))" />
+        <label><input type="checkbox" [checked]="differences()" (change)="seulementLesDifferences(inputChecked($event))" /> {{ 'libelle.astra.rjsf-interfaces.seulement-les-differences' | texte }}</label>
       </section>
       <section class="astra-mod" data-mod="act">
         <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
@@ -190,6 +191,8 @@ export function filtrer<T extends { cle: string; etat: EtatDansLeFork }>(lignes:
   `,
 })
 export class ReglagesRjsfInterfacesPage implements OnInit {
+  protected readonly inputValue = inputValue;
+  protected readonly inputChecked = inputChecked;
   protected readonly donnees = inject(RjsfTexteDonnees);
   private readonly api = inject(Api);
   private readonly textesDuSite = inject(TextesDuSiteService);

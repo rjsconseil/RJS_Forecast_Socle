@@ -8,6 +8,7 @@ import { reglagesUrl } from '../../platform/reglage-du-site';
 import { CalculsDecoupage } from './calculs-decoupage';
 import { confierRail } from './reglages-rail';
 import { adresseOuvrable } from './utilise-sur';
+import { inputValue } from '../../shared/dom-events';
 
 const plie = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -182,12 +183,13 @@ export function chiffresDesSaisies(s: ChampsSaisis | null, regles: number) {
       <section class="astra-mod" data-mod="refine">
         <h2 class="astra-rail-title">{{ 'libelle.astra.calculs.affiner' | texte }}</h2>
         <label for="saisies-recherche">{{ 'libelle.commun.chercher' | texte }}</label>
-        <input id="saisies-recherche" type="search" [placeholder]="'libelle.astra.calculs-saisis.nom-champ-ou-page' | texte" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        <input id="saisies-recherche" type="search" [placeholder]="'libelle.astra.calculs-saisis.nom-champ-ou-page' | texte" [value]="recherche()" (input)="recherche.set(inputValue($event))" />
       </section>
     </ng-template>
   `,
 })
 export class ReglagesCalculsSaisisPage implements OnInit {
+  protected readonly inputValue = inputValue;
   private readonly api = inject(Api);
   private readonly figureLabels = inject(FigureLabels);
   protected readonly saisies = signal<ChampsSaisis | null>(null);

@@ -57,12 +57,12 @@
               type="search"
               [placeholder]="'libelle.parcours.demarrage.nom-identifiant-ou-type' | texte"
               [value]="profileQuery()"
-              (input)="setProfileFilters($any($event.target).value, typeFilter())"
+              (input)="setProfileFilters(inputValue($event), typeFilter())"
             />
           </label>
           <label for="us-profile-type"
             >{{ 'libelle.parcours.demarrage.type' | texte }}
-            <select id="us-profile-type" [value]="typeFilter()" (change)="setProfileFilters(profileQuery(), $any($event.target).value)">
+            <select id="us-profile-type" [value]="typeFilter()" (change)="setProfileFilters(profileQuery(), inputValue($event))">
               <option value="all">{{ 'libelle.parcours.demarrage.tous-les-utilisateurs' | texte }}</option>
               @for (t of types(); track t.key) {
                 <option [value]="t.key" [selected]="typeFilter() === t.key">{{ t.label }}</option>

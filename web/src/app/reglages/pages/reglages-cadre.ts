@@ -45,7 +45,7 @@ const loadedPages = new Map<PageReglagesSlug, Type<unknown>>();
   selector: 'astra-reglages',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  styleUrls: ['./reglages-site.scss', './reglages-site-vues.scss'],
+  styleUrls: ['./reglages-site.scss', './reglages-site-editeurs.scss', './reglages-site-vues.scss', './reglages-site-calculs.scss'],
   imports: [TextePipe, RouterLink, NgComponentOutlet, NgTemplateOutlet, ForecastStylesHost],
   providers: [ReglagesCadre],
   host: { 'data-interface-frame': '', 'data-part': 'reglages', 'data-titled': 'true' },

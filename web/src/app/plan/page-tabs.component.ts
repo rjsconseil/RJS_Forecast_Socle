@@ -21,6 +21,7 @@ import { workspaceContextQuery } from './page-workspace';
 import { PlanTab } from './site-plan';
 import { PlanTabLink } from './tab-links';
 import { TextePipe } from '../core/textes';
+import { inputValue } from '../shared/dom-events';
 
 /**
  * Les onglets du bandeau : la vue principale de la page et ses sous-pages, avec les libellés du
@@ -138,7 +139,7 @@ import { TextePipe } from '../core/textes';
           @if (guided && b.entries.length > 1) {
             <label class="guided-section-picker">
               <span>{{ 'libelle.site.page-tabs.dans-cette-page' | texte }}</span>
-              <select (change)="jump($any($event.target).value)">
+              <select (change)="jump(inputValue($event))">
                 @for (entry of b.entries; track entry.id; let i = $index) {
                   <option [value]="entry.id" [selected]="i === b.index">{{ entry.label }}</option>
                 }
@@ -169,6 +170,7 @@ import { TextePipe } from '../core/textes';
   styles: PAGE_TABS_STYLES,
 })
 export class PageTabs {
+  protected readonly inputValue = inputValue;
   protected readonly guided = inject(PAGE_GUIDANCE, { optional: true });
   readonly tabs = input.required<PlanTab[]>();
   readonly url = input.required<string>();

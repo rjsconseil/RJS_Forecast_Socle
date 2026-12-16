@@ -17,6 +17,7 @@ import {
   normalizeSearch,
 } from '../projects/workspace-parts';
 import { TextePipe } from '../core/textes';
+import { inputValue } from '../shared/dom-events';
 
 /**
  * Tâches du noyau sur le gabarit de la référence (`section-home.page.ts` en mode tâche, `item-board`).
@@ -196,7 +197,7 @@ import { TextePipe } from '../core/textes';
                       </div>
                       <label class="status-change"
                         >{{ 'libelle.site.tasks-board.deplacer-vers' | texte }}
-                        <select [disabled]="pending().has(t.task.id)" (change)="changeStatus(t, $any($event.target).value)">
+                        <select [disabled]="pending().has(t.task.id)" (change)="changeStatus(t, inputValue($event))">
                           @for (c of columns; track c.id) {
                             <option [value]="c.id" [selected]="c.id === t.task.status">{{ c.label }}</option>
                           }
@@ -225,6 +226,7 @@ import { TextePipe } from '../core/textes';
   `,
 })
 export class TasksBoard implements OnInit {
+  protected readonly inputValue = inputValue;
   protected readonly workspace = injectPageWorkspace();
   private api = inject(Api);
   protected columns = COLUMNS;

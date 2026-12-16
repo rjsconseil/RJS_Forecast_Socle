@@ -249,7 +249,7 @@
             <summary><span aria-hidden="true">⚙</span> {{ 'libelle.site.app.utilisateur-et-affichage' | texte }}</summary>
             <label class="appearance-picker">
               <span>{{ 'libelle.site.app.utilisateur-actif' | texte }}</span>
-              <select [attr.aria-label]="'libelle.site.app.utilisateur-actif' | texte" (change)="choose($any($event.target).value)" [disabled]="!users().length">
+              <select [attr.aria-label]="'libelle.site.app.utilisateur-actif' | texte" (change)="choose(inputValue($event))" [disabled]="!users().length">
                 <option value="" [selected]="!ctx.connected()">{{ 'libelle.site.app.non-connecte' | texte }}</option>
                 @for (u of users(); track u.id) {
                   <option [value]="u.id" [selected]="u.id === ctx.userId()">{{ u.label }} · {{ u.userTypeLabel }}</option>
@@ -267,7 +267,7 @@
             </label>
             <label class="appearance-picker">
               <span>{{ 'libelle.site.app.densite-de-laffichage' | texte }}</span>
-              <select [attr.aria-label]="'libelle.site.app.densite-de-laffichage' | texte" [value]="prefs.density()" (change)="prefs.setDensity($any($event.target).value === 'compact' ? 'compact' : 'comfortable')">
+              <select [attr.aria-label]="'libelle.site.app.densite-de-laffichage' | texte" [value]="prefs.density()" (change)="prefs.setDensity(inputValue($event) === 'compact' ? 'compact' : 'comfortable')">
                 <option value="comfortable">{{ 'libelle.site.app.confortable' | texte }}</option>
                 <option value="compact">{{ 'libelle.site.app.dense' | texte }}</option>
               </select>

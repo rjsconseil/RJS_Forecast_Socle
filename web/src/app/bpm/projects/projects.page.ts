@@ -11,6 +11,7 @@ import { BpmProjectEditor, BpmTaskEditor } from './project-editors';
 import { BpmProjectOverviewSummaryComponent } from './project-overview-summary';
 import { BpmBudgetMeterComponent, BpmOverrunRequestComponent } from './project-parts';
 import { BpmProjectsController } from './projects.controller';
+import { inputValue } from '../../shared/dom-events';
 
 /**
  * Projets de la vie (BPM-Astra) : délègue toute la logique au contrôleur headless `BpmProjectsController`.
@@ -28,4 +29,5 @@ import { BpmProjectsController } from './projects.controller';
   styleUrls: ['./projects.page.scss', './projects-cockpit.scss'],
   templateUrl: './projects.page.html',
 })
-export class BpmProjectsPage extends BpmProjectsController {}
+export class BpmProjectsPage extends BpmProjectsController {
+  protected readonly inputValue = inputValue;}

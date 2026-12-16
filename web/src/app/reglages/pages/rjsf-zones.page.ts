@@ -7,6 +7,7 @@ import { reglagesUrl } from '../../platform/reglage-du-site';
 import { confierRail } from './reglages-rail';
 import { NATURES_DE_ZONE, NatureDeZone, RjsfTexteDonnees, ZoneDeTexte, zonesDuSite } from './rjsf-donnees';
 import { adresseOuvrable } from './utilise-sur';
+import { inputValue } from '../../shared/dom-events';
 
 /** Nom de chaque nature de zone (les mêmes clés sont écrites dans le gabarit). */
 const NOMS_DES_NATURES: Record<NatureDeZone, string> = {
@@ -137,12 +138,12 @@ export function parNature(zones: readonly ZoneDeTexte[]) {
       <section class="astra-mod" data-mod="refine">
         <h2 class="astra-rail-title">{{ 'libelle.astra.calculs.affiner' | texte }}</h2>
         <label for="zones-nature">{{ 'libelle.astra.rjsf-tm.nature' | texte }}</label>
-        <select id="zones-nature" (change)="nature.set($any($event.target).value)">
+        <select id="zones-nature" (change)="nature.set(inputValue($event))">
           <option value="" [selected]="!nature()">{{ 'libelle.astra.rjsf-tm.toutes-les-natures' | texte }}</option>
           @for (n of natures(); track n.nature) { <option [value]="n.nature" [selected]="nature() === n.nature">{{ nomDeNature(n.nature) }}</option> }
         </select>
         <label for="zones-recherche">{{ 'libelle.astra.rjsf-tm.chercher-une-zone' | texte }}</label>
-        <input id="zones-recherche" type="search" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        <input id="zones-recherche" type="search" [value]="recherche()" (input)="recherche.set(inputValue($event))" />
       </section>
       <section class="astra-mod" data-mod="act">
         <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
@@ -152,6 +153,7 @@ export function parNature(zones: readonly ZoneDeTexte[]) {
   `,
 })
 export class ReglagesRjsfZonesPage implements OnInit {
+  protected readonly inputValue = inputValue;
   protected readonly donnees = inject(RjsfTexteDonnees);
   private readonly carte = inject(CarteDesReglagesService);
   protected readonly contenusUrl = reglagesUrl('contenus');

@@ -14,7 +14,7 @@
         <p>{{ 'libelle.navigation.profil.choisissez-le-profil-dont-vous-souhaitez' | texte }}</p>
         <form (submit)="$event.preventDefault(); openProfile()">
           <label [attr.for]="idPrefix()">{{ 'libelle.navigation.profil.profil-utilisateur' | texte }}</label>
-          <select [id]="idPrefix()" required [value]="selectedProfile()" (change)="selectedProfile.set($any($event.target).value)">
+          <select [id]="idPrefix()" required [value]="selectedProfile()" (change)="selectedProfile.set(inputValue($event))">
             <option value="">{{ 'libelle.navigation.profil.choisir-un-profil' | texte }}</option>
             @for (profile of profiles(); track profile.id) {
               <option [value]="profile.id">{{ profile.label }} · {{ profile.userTypeLabel }}</option>

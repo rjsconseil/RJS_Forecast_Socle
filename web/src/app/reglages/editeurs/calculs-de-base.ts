@@ -8,6 +8,7 @@ import { FigureLabels } from '../../core/figure-labels';
 import { locate } from '../../plan/site-plan';
 import { TargetNavigation } from '../../platform/target';
 import { TextePipe } from '../../core/textes';
+import { inputValue } from '../../shared/dom-events';
 
 /** Nom d'une page du site à partir de son adresse (« /bpm-astra/projets/:id » → « Fiche du projet »). */
 export function pageName(page: string): string {
@@ -122,7 +123,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
       @if (c.labelParameter) {
       <form class="astra-calcul-rename" (submit)="rename($event)">
         <label [for]="'calcul-nom-' + c.key">{{ 'libelle.astra.calculs-de-base.nom-du-calcul' | texte }}</label>
-        <input [id]="'calcul-nom-' + c.key" type="text" maxlength="80" [value]="c.label" (input)="labelDraft.set($any($event.target).value)" />
+        <input [id]="'calcul-nom-' + c.key" type="text" maxlength="80" [value]="c.label" (input)="labelDraft.set(inputValue($event))" />
         <button type="submit" class="btn btn-secondary" [disabled]="busy() || !labelChanged()">{{ 'libelle.astra.calculs-de-base.renommer' | texte }}</button>
         @if (c.label !== c.defaultLabel) {
           <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="resetLabel()">{{ 'libelle.astra.calculs-de-base.reprendre-le-nom-dorigine' | texte }}</button>
@@ -137,7 +138,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
         @if (c.sourceParameter; as sp) {
           <form class="astra-calcul-rename" (submit)="saveSource($event)">
             <label [for]="'calcul-source-' + c.key">{{ 'libelle.astra.calculs-de-base.source-des-lignes' | texte }}</label>
-            <select [id]="'calcul-source-' + c.key" (change)="sourceDraft.set($any($event.target).value)">
+            <select [id]="'calcul-source-' + c.key" (change)="sourceDraft.set(inputValue($event))">
               @for (s of c.sources ?? []; track s.cle) {
                 <option [value]="s.cle" [selected]="(sourceDraft() ?? sp.value) === s.cle">{{ s.label }} ({{ s.references.join(', ') }})</option>
               }
@@ -161,7 +162,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
       <details class="astra-calcul-edit">
         <summary>{{ 'libelle.astra.calculs-de-base.modifier-le-calcul' | texte }}</summary>
         <label [for]="'calcul-formule-' + c.key">{{ 'libelle.commun.formule' | texte }}</label>
-        <textarea [id]="'calcul-formule-' + c.key" rows="2" spellcheck="false" [value]="c.formula" (input)="formulaDraft.set($any($event.target).value); preview.set(null)"></textarea>
+        <textarea [id]="'calcul-formule-' + c.key" rows="2" spellcheck="false" [value]="c.formula" (input)="formulaDraft.set(inputValue($event)); preview.set(null)"></textarea>
         @if (c.sorte === 'agregat') {
           <p class="muted">{{ 'libelle.astra.calculs-de-base.cette-formule-est-calculee-sur-chaque-li' | texte }} <code>si(estRegle, montantRegle, 0)</code>{{ 'libelle.astra.calculs-de-base.le-changement-vaut-pour-toutes-les-pages' | texte }}</p>
         } @else {
@@ -186,6 +187,7 @@ export function familles(calculs: CalculDeBase[], recherche: string, filtre: Fil
   `,
 })
 export class CalculDeBaseCard {
+  protected readonly inputValue = inputValue;
   private readonly api = inject(Api);
   private readonly figureLabels = inject(FigureLabels);
   private readonly targets = inject(TargetNavigation);
@@ -320,16 +322,16 @@ export class CalculDeBaseCard {
       <p>{{ 'libelle.astra.calculs-de-base.tous-les-calculs-du-site-ranges-par-fami' | texte }}</p>
       <div class="astra-calculs-tools">
         <label for="calculs-periode">{{ 'libelle.commun.periode' | texte }}</label>
-        <select id="calculs-periode" (change)="choosePeriod($any($event.target).value)">
+        <select id="calculs-periode" (change)="choosePeriod(inputValue($event))">
           @if (!periods().length) { <option value="">{{ data()?.period?.label ?? 'Période en cours' }}</option> }
           @for (p of periods(); track p.key) { <option [value]="p.key" [selected]="p.key === periodKey()">{{ p.label }}</option> }
         </select>
         <label for="calculs-filtre">{{ 'libelle.commun.afficher' | texte }}</label>
-        <select id="calculs-filtre" (change)="filtre.set($any($event.target).value)">
+        <select id="calculs-filtre" (change)="filtre.set(inputValue($event))">
           @for (f of filtres; track f.value) { <option [value]="f.value" [selected]="f.value === filtre()">{{ f.label }}</option> }
         </select>
         <label for="calculs-recherche">{{ 'libelle.commun.chercher' | texte }}</label>
-        <input id="calculs-recherche" type="search" [placeholder]="'libelle.astra.calculs-de-base.nom-ou-famille' | texte" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        <input id="calculs-recherche" type="search" [placeholder]="'libelle.astra.calculs-de-base.nom-ou-famille' | texte" [value]="recherche()" (input)="recherche.set(inputValue($event))" />
         @if (data(); as d) { <span class="muted" role="status">{{ 'libelle.astra.calculs-de-base.calculs' | texte: { compte: compte(), total: d.calculs.length } }}</span> }
       </div>
     </section>
@@ -356,6 +358,7 @@ export class CalculDeBaseCard {
   `,
 })
 export class CalculsDeBaseList implements OnInit {
+  protected readonly inputValue = inputValue;
   private readonly api = inject(Api);
   protected readonly filtres = FILTRES_CALCULS;
   protected readonly data = signal<CalculsDeBase | null>(null);

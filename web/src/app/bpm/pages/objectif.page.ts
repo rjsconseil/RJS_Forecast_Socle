@@ -10,6 +10,7 @@ import { PageToolbar, type PageFocus } from '../../shared/page-toolbar.component
 import { FigureLabelPipe } from '../../core/figure-labels';
 import { seuils } from '../../core/seuils';
 import { TextePipe, texteDuSite } from '../../core/textes';
+import { inputValue } from '../../shared/dom-events';
 
 interface Draft { savings: string; wealth: string; horizon: string; rate: string; inflation: string }
 
@@ -41,6 +42,7 @@ const compact = (c: number) => eurosAbreges(c / 100);
   templateUrl: './objectif.page.html',
 })
 export class BpmObjectifPage {
+  protected readonly inputValue = inputValue;
   protected readonly ctx = inject(BpmPageContext);
   private readonly api = inject(BpmApi);
   private readonly refresh = inject(BpmRefresh);

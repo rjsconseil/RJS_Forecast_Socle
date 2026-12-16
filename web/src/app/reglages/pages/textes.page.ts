@@ -8,6 +8,7 @@ import { REGLAGES_PAGES, reglagesUrl } from '../../platform/reglage-du-site';
 import { UtiliseSur } from './utilise-sur';
 import { cheminDeLaPhrase, RjsfTexteDonnees, textesCherches, VALEUR_D_EXEMPLE } from './rjsf-donnees';
 import { CarteDesReglagesService } from '../../core/carte-des-reglages';
+import { inputValue } from '../../shared/dom-events';
 
 export const TEXTES_KEY = 'vocabulaire.textes';
 /** Phrase d'essai proposée à l'ouverture : un accord, un terme accordé et un terme avec son article. */
@@ -99,7 +100,7 @@ export function chiffresDuTexte(d: RjsfTexte | null) {
         <h2 id="rjsf-suivre" class="astra-reglages-colonne-titre">{{ 'libelle.astra.rjsf-tm.suivre-une-phrase' | texte }}</h2>
         <div class="astra-param-line">
           <label for="rjsf-suivre-recherche">{{ 'libelle.astra.rjsf-tm.cle-ou-texte' | texte }}</label>
-          <input id="rjsf-suivre-recherche" type="search" [value]="suivie()" (input)="suivie.set($any($event.target).value)" />
+          <input id="rjsf-suivre-recherche" type="search" [value]="suivie()" (input)="suivie.set(inputValue($event))" />
         </div>
         @let trouves = cherches();
         @if (suivie() && !trouves.length) { <p class="muted">{{ 'libelle.astra.rjsf-tm.aucun-texte' | texte }}</p> }
@@ -143,9 +144,9 @@ export function chiffresDuTexte(d: RjsfTexte | null) {
           <h3 class="astra-param-famille">{{ 'libelle.astra.rjsf-texte.essayer-une-phrase' | texte }}</h3>
           <div class="astra-rjsf-essai">
             <label for="rjsf-essai">{{ 'libelle.astra.rjsf-texte.phrase-a-trous' | texte }}</label>
-            <textarea id="rjsf-essai" rows="3" maxlength="800" (input)="essai.set($any($event.target).value)">{{ essai() }}</textarea>
+            <textarea id="rjsf-essai" rows="3" maxlength="800" (input)="essai.set(inputValue($event))">{{ essai() }}</textarea>
             <label for="rjsf-nombre">{{ 'libelle.astra.rjsf-texte.valeur-du-trou-nombre' | texte }}</label>
-            <input id="rjsf-nombre" type="number" [value]="nombre()" (input)="nombre.set(+$any($event.target).value || 0)" />
+            <input id="rjsf-nombre" type="number" [value]="nombre()" (input)="nombre.set(+inputValue($event) || 0)" />
             <p class="astra-rjsf-rendu" role="status" aria-live="polite"><span>{{ 'libelle.astra.rjsf-texte.le-site-ecrit' | texte }}</span> {{ rendu() }}</p>
           </div>
 
@@ -153,7 +154,7 @@ export function chiffresDuTexte(d: RjsfTexte | null) {
           @for (r of d.reglages; track r.key) {
             <div class="astra-param-line">
               <label [for]="'rjsf-' + r.key">{{ r.label }}</label>
-              <select [id]="'rjsf-' + r.key" (change)="setReglage(r.key, $any($event.target).value)">
+              <select [id]="'rjsf-' + r.key" (change)="setReglage(r.key, inputValue($event))">
                 @for (c of r.choices ?? []; track c) { <option [value]="c" [selected]="c === valeurDuReglage(r.key)">{{ r.choiceLabels?.[c] ?? c }}</option> }
               </select>
               @if (r.description) { <small class="muted">{{ r.description }}</small> }
@@ -200,6 +201,7 @@ export function chiffresDuTexte(d: RjsfTexte | null) {
   `,
 })
 export class ReglagesTextesPage implements OnInit {
+  protected readonly inputValue = inputValue;
   private readonly api = inject(Api);
   private readonly textesDuSite = inject(TextesDuSiteService);
   protected readonly textesKey = TEXTES_KEY;

@@ -10,7 +10,7 @@
       >
         <label heroTools class="adm-hero-field"
           >{{ 'libelle.object-management.object-management.perimetre' | texte }}
-          <select [value]="scope()" (change)="setScope($any($event.target).value)">
+          <select [value]="scope()" (change)="setScope(inputValue($event))">
             <option value="all">{{ 'libelle.object-management.object-management.tous-les-users' | texte }}</option>
             @for (u of users(); track u.id) {
               <option [value]="u.id" [selected]="u.id === scope()">{{ u.label }} · {{ u.id.slice(0, 12) }}…</option>
@@ -55,11 +55,11 @@
                 <div class="audit-filters">
                   <label for="om-search"
                     >{{ 'libelle.commun.rechercher' | texte }}
-                    <input id="om-search" type="search" [placeholder]="'libelle.object-management.object-management.rechercher-un-id-ou-un-libelle' | texte" [value]="q()" (input)="q.set($any($event.target).value); loadInventory()" />
+                    <input id="om-search" type="search" [placeholder]="'libelle.object-management.object-management.rechercher-un-id-ou-un-libelle' | texte" [value]="q()" (input)="q.set(inputValue($event)); loadInventory()" />
                   </label>
                   <label for="om-kind"
                     >{{ 'libelle.object-management.object-management.nature' | texte }}
-                    <select id="om-kind" [value]="kind()" (change)="kind.set($any($event.target).value); loadInventory()">
+                    <select id="om-kind" [value]="kind()" (change)="kind.set(inputValue($event)); loadInventory()">
                       <option value="">{{ 'libelle.object-management.object-management.toutes-natures' | texte }}</option>
                       @for (k of kinds(); track k.kind) {
                         <option [value]="k.kind">{{ 'libelle.object-management.object-management.n' | texte: { niveau: k.level } }} · {{ k.label }} ({{ k.prefix }})</option>

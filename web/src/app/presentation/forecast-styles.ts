@@ -13,6 +13,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
   styleUrls: [
     './styles/bpm/_presentation.scss',
     './styles/bpm/_projects.scss',
+    './styles/bpm/_projects-detail.scss',
     './styles/bpm/_budget-cycle-host.scss',
     './styles/bpm/_application.scss',
     './styles/bpm/_application-surfaces.scss',

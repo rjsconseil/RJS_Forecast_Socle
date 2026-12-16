@@ -28,6 +28,7 @@ export const NATURES = {
   inconnue: 'Source introuvable',
 };
 
+/** @param {string} nom @param {keyof typeof NATURES | null} [nature] */
 const n = (nom, nature = null) => ({ nom, nature });
 
 /** Le nom de chaque champ affiché ; la nature n'est déclarée que pour une valeur saisie, figée à la clôture ou choisie par l'écran. */

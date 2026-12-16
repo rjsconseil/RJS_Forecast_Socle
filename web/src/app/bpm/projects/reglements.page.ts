@@ -6,6 +6,7 @@ import type { ReglementsCycle } from '../data/bpm-flow.models';
 import { BpmPageContext, BpmState, bpmLoader } from '../ui';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { PageToolbar } from '../../shared/page-toolbar.component';
+import { inputValue } from '../../shared/dom-events';
 
 /** Nombres de cycles proposés (le serveur borne de 1 à 12). */
 const NOMBRES_DE_CYCLES = [3, 6, 12] as const;
@@ -24,6 +25,7 @@ const NOMBRES_DE_CYCLES = [3, 6, 12] as const;
   styleUrl: './reglements.page.scss',
 })
 export class BpmReglementsPage {
+  protected readonly inputValue = inputValue;
   protected readonly ctx = inject(BpmPageContext);
   private readonly api = inject(BpmApi);
   protected readonly nombres = NOMBRES_DE_CYCLES;

@@ -10,6 +10,7 @@ import { bpmLoader } from './page-context';
 import { BpmState } from './state';
 import { BpmLineDetail } from './line-detail';
 import { TextePipe } from '../../core/textes';
+import { inputValue } from '../../shared/dom-events';
 
 /** Même lecture des origines sur le cycle, le patrimoine et la fiche d'un projet. */
 @Component({
@@ -29,7 +30,7 @@ import { TextePipe } from '../../core/textes';
         <dl class="flow-totals"><div><dt>{{ 'libelle.projets.flux.depenses-validees' | texte }}</dt><dd [bpmAmount]="d.totals.paidCents" bpmFlow="charge">{{ d.totals.paidCents | cents }}</dd></div><div><dt>{{ 'libelle.projets.flux.gains-et-remboursements' | texte }}</dt><dd [bpmAmount]="d.totals.receivedCents" bpmFlow="income">{{ d.totals.receivedCents | cents }}</dd></div><div [class.negative]="d.totals.netCents < 0"><dt>{{ source() === 'patrimoine' ? 'Effet net sur le stock' : source() === 'cycle' ? 'Effet net sur le résultat' : 'Effet net des flux' }}</dt><dd [bpmAmount]="d.totals.netCents">{{ d.totals.netCents | signedCents }}</dd></div></dl>
         @if (source() === 'all') { <div class="flow-destinations"><a routerLink="/projet-de-vie/cloture">{{ 'libelle.projets.flux.cycles' | texte }} <span [bpmAmount]="d.bySource.cycle.netCents">{{ d.bySource.cycle.netCents | signedCents }}</span></a><a routerLink="/vision" fragment="wealth-project-flows">{{ 'libelle.projets.flux.patrimoine' | texte }} <span [bpmAmount]="d.bySource.patrimoine.netCents">{{ d.bySource.patrimoine.netCents | signedCents }}</span></a></div> }
         @if (d.projects.length > 1 && !projectId()) {
-          <label class="flow-filter">{{ 'libelle.projets.flux.projet-a-examiner' | texte }} <select [value]="selectedProject()" (change)="selectedProject.set($any($event.target).value)"><option value="">{{ 'libelle.projets.flux.tous-les-projets' | texte }}</option>@for (p of d.projects; track p.id) { <option [value]="p.id">{{ p.name }}</option> }</select><small>{{ 'libelle.projets.flux.les-trois-chiffres-ci-dessus-portent-sur' | texte }}</small></label>
+          <label class="flow-filter">{{ 'libelle.projets.flux.projet-a-examiner' | texte }} <select [value]="selectedProject()" (change)="selectedProject.set(inputValue($event))"><option value="">{{ 'libelle.projets.flux.tous-les-projets' | texte }}</option>@for (p of d.projects; track p.id) { <option [value]="p.id">{{ p.name }}</option> }</select><small>{{ 'libelle.projets.flux.les-trois-chiffres-ci-dessus-portent-sur' | texte }}</small></label>
         }
         <div class="flow-origins">
           @for (p of visibleProjects(); track p.id) {
@@ -55,6 +56,7 @@ import { TextePipe } from '../../core/textes';
   `,
 })
 export class BpmProjectFlowsPanel {
+  protected readonly inputValue = inputValue;
   readonly source = input<'cycle' | 'patrimoine' | 'all'>('cycle');
   readonly period = input<string | undefined>(undefined);
   readonly projectId = input<string | undefined>(undefined);

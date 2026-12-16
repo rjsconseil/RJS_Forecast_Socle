@@ -45,6 +45,7 @@ import { ReperesDesTextes } from './core/reperes-des-textes';
 import { ApparenceService, appareilEnModeSombre, styleApplique, StyleDInterface, STYLES_D_INTERFACE } from './core/apparence';
 import { dateEnClair } from './core/format';
 import { TextePipe } from './core/textes';
+import { inputValue } from './shared/dom-events';
 
 /**
  * Coquille du site de référence (`app.ts` de rjsconseil/rjs-forecast, `_shell.scss`, `_zones.scss`) :
@@ -59,6 +60,7 @@ import { TextePipe } from './core/textes';
   templateUrl: './app.html',
 })
 export class App implements OnInit {
+  protected readonly inputValue = inputValue;
   private readonly journey = inject(Journey);
   protected ctx = inject(RecetteContext);
   private directory = inject(UserDirectory);

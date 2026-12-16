@@ -69,7 +69,7 @@
                 [attr.aria-label]="'libelle.projets.fiche.rechercher-une-tache' | texte"
                 [placeholder]="'libelle.projets.fiche.titre-description' | texte"
                 [value]="query()"
-                (input)="query.set($any($event.target).value)"
+                (input)="query.set(inputValue($event))"
               />
               @if (query()) {
                 <button type="button" [attr.aria-label]="'libelle.projets.fiche.effacer-la-recherche' | texte" (click)="query.set('')">
@@ -82,7 +82,7 @@
             >{{ 'libelle.projets.fiche.priorite-de-suivi' | texte }}
             <select
               [value]="taskAttention()"
-              (change)="taskAttention.set($any($event.target).value)"
+              (change)="taskAttention.set(inputValue($event))"
             >
               <option value="all">{{ 'libelle.projets.fiche.toutes-les-taches' | texte: { nombre: d.tasks.length } }}</option>
               <option value="active">{{ 'libelle.projets.fiche.a-poursuivre' | texte }}</option>
@@ -209,7 +209,7 @@
           }
           <li>{{ 'libelle.projets.fiche.les' | texte }} {{ a.paidCents | cents }} {{ 'libelle.projets.fiche.deja-regles-restent-dans-lhistorique-du' | texte }}</li>
         </ul>
-        <label>{{ 'libelle.projets.fiche.raison-facultatif' | texte }}<input type="text" maxlength="200" [placeholder]="'libelle.projets.fiche.ex-demenagement-projet-reporte' | texte" [value]="abandonReason()" (input)="abandonReason.set($any($event.target).value)" /></label>
+        <label>{{ 'libelle.projets.fiche.raison-facultatif' | texte }}<input type="text" maxlength="200" [placeholder]="'libelle.projets.fiche.ex-demenagement-projet-reporte' | texte" [value]="abandonReason()" (input)="abandonReason.set(inputValue($event))" /></label>
         <p class="bpm-help">{{ 'aide.projet.pause' | texte }}</p>
         <div class="bpm-actions">
           <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="abandonProject()">{{ 'libelle.projets.fiche.confirmer-labandon' | texte }}</button>
@@ -330,7 +330,7 @@
               >
                 @if (b.regime) {
                   <label for="project-envelope-mode">{{ 'libelle.projets.fiche.ajustement' | texte }}</label>
-                  <select id="project-envelope-mode" [value]="allocationMode()" [disabled]="busy()" (change)="setAllocationMode($any($event.target).value)">
+                  <select id="project-envelope-mode" [value]="allocationMode()" [disabled]="busy()" (change)="setAllocationMode(inputValue($event))">
                     <option value="total">{{ 'libelle.projets.fiche.fixer-le-montant-total' | texte }}</option>
                     <option value="add">{{ 'libelle.projets.fiche.ajouter-des-moyens' | texte }}</option>
                   </select>
@@ -342,14 +342,14 @@
                   autocomplete="off"
                   [value]="allocation()"
                   [disabled]="busy()"
-                  (input)="allocation.set($any($event.target).value)"
+                  (input)="allocation.set(inputValue($event))"
                   aria-describedby="envelope-help"
                 />
                 @if (allocationMode() === 'add' && increasedEnvelope() !== null) {
                   <p>{{ 'libelle.projets.fiche.nouveau-total' | texte }} <strong>{{ increasedEnvelope() | cents }}</strong></p>
                 }
                 <label for="project-envelope-source">{{ 'libelle.commun.enveloppe-financee-par' | texte }}</label>
-                <select id="project-envelope-source" [value]="allocationSource()" [disabled]="busy() || b.fundingSourceLocked" (change)="allocationSource.set($any($event.target).value)">
+                <select id="project-envelope-source" [value]="allocationSource()" [disabled]="busy() || b.fundingSourceLocked" (change)="allocationSource.set(inputValue($event))">
                   <option value="cycle">{{ 'libelle.commun.le-budget-du-quotidien-cycle-en-cours' | texte }}</option>
                   <option value="patrimoine">{{ 'libelle.commun.le-patrimoine-hors-cycle' | texte }}</option>
                 </select>

@@ -10,6 +10,7 @@ import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
 import { BpmPageFocus, BpmPageFrame, bpmLoader } from '../../../bpm/contrat-interface/ecrans';
 import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
 import { BpmDrafts } from '../../../bpm/contrat-interface/ecrans';
+import { inputValue } from '../../../shared/dom-events';
 
 /**
  * Mouvements › Postes et sources. Le catalogue reste indépendant du cycle.
@@ -37,6 +38,7 @@ import { BpmDrafts } from '../../../bpm/contrat-interface/ecrans';
   `,
 })
 export class MpvPostesPage implements OnInit {
+  protected readonly inputValue = inputValue;
   protected readonly vue = vueMouvements;
   protected readonly workspace = injectPageWorkspace();
   private readonly bpmApi = inject(BpmApi);

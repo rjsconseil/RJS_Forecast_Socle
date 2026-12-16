@@ -12,6 +12,7 @@ import { confierRail } from './reglages-rail';
 import { adresseOuvrable } from './utilise-sur';
 import { CarteDesReglagesService, pageDeLAdresse } from '../../core/carte-des-reglages';
 import { cleDeLAdresse } from './ciblage';
+import { inputValue } from '../../shared/dom-events';
 
 /** Familles de la carte, dans l'ordre des colonnes, et la page de Réglages où chacune se règle. */
 export const FAMILLES_DE_LA_VUE: readonly { cle: FamilleDeLaCarte; page: PageReglagesSlug }[] = [
@@ -180,12 +181,12 @@ export function chiffresDeLaVue(carte: CarteDesReglages | null) {
       <section class="astra-mod" data-mod="refine" [attr.aria-label]="'libelle.astra.ensemble.affiner' | texte">
         <h2 class="astra-rail-title">{{ 'libelle.astra.ensemble.affiner' | texte }}</h2>
         <label for="ensemble-section">{{ 'libelle.astra.ensemble.section' | texte }}</label>
-        <select id="ensemble-section" (change)="section.set($any($event.target).value)">
+        <select id="ensemble-section" (change)="section.set(inputValue($event))">
           <option value="" [selected]="!section()">{{ 'libelle.astra.ensemble.toutes-les-sections' | texte }}</option>
           @for (s of sections(); track s) { <option [value]="s" [selected]="section() === s">{{ nomDeSection(s) }}</option> }
         </select>
         <label for="ensemble-recherche">{{ 'libelle.astra.ensemble.chercher-une-page' | texte }}</label>
-        <input id="ensemble-recherche" type="search" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        <input id="ensemble-recherche" type="search" [value]="recherche()" (input)="recherche.set(inputValue($event))" />
       </section>
       @if (carte()?.composantsHorsPages?.length) {
         <section class="astra-mod" data-mod="other" [attr.aria-label]="'libelle.astra.ensemble.ecrans-hors-pages' | texte">
@@ -197,6 +198,7 @@ export function chiffresDeLaVue(carte: CarteDesReglages | null) {
   `,
 })
 export class ReglagesEnsemblePage implements OnInit {
+  protected readonly inputValue = inputValue;
   private readonly service = inject(CarteDesReglagesService);
   protected readonly carte = this.service.carte;
   protected readonly error = signal<string | null>(null);

@@ -12,6 +12,7 @@ import { BpmDrafts } from '../ui/drafts';
 import { BpmProgress, BpmRefresh, BpmState, Loader } from '../ui';
 import { calcul } from '../../core/calculs-du-site';
 import { TextePipe } from '../../core/textes';
+import { detailsOpen } from '../../shared/dom-events';
 
 /** Nombre saisi (virgule acceptée) : null si vide, NaN si invalide. */
 export function num(raw: string): number | null {
@@ -75,7 +76,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
       } @else if (directives().data()) {
         <p class="objectives-callout">{{ 'libelle.bpm.vision-objectives.aucun-objectif-dexcedent-budgetaire-defi' | texte }}</p>
       }
-      <details class="objectives-settings" [open]="surplusOpen()" (toggle)="surplusOpen.set($any($event.target).open)">
+      <details class="objectives-settings" [open]="surplusOpen()" (toggle)="surplusOpen.set(detailsOpen($event))">
         <summary>{{ surplus() ? 'Modifier l’objectif d’excédent' : 'Fixer un objectif d’excédent' }}</summary>
         @if (surplusError(); as e) {
           <p class="bpm-error" role="alert">{{ e.message }} {{ 'libelle.commun.votre-saisie-est-conservee' | texte }}</p>
@@ -171,6 +172,7 @@ export const euroText = (c: number | null) => (c === null ? '' : String(c / 100)
   `,
 })
 export class BpmVisionObjectives {
+  protected readonly detailsOpen = detailsOpen;
   private readonly bpm = inject(BpmApi);
   private readonly refresh = inject(BpmRefresh);
 

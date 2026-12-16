@@ -24,9 +24,9 @@
       <div toolbarFilters class="astra-cap-refine">
         <p>{{ 'libelle.patrimoine.projection.hypotheses-de-la-projection' | texte }}</p>
         <div class="astra-cap-fields">
-            <label>{{ 'libelle.patrimoine.projection.rendement-annuel' | texte }}<span class="astra-cap-input small"><input inputmode="decimal" [value]="draft().rate" (change)="set('rate', $any($event.target).value)" /><span aria-hidden="true">%</span></span></label>
-            <label>{{ 'libelle.patrimoine.projection.inflation-annuelle' | texte }}<span class="astra-cap-input small"><input inputmode="decimal" [value]="draft().inflation" (change)="set('inflation', $any($event.target).value)" /><span aria-hidden="true">%</span></span></label>
-            <label>{{ 'libelle.commun.horizon' | texte }}<span class="astra-cap-input small"><input inputmode="numeric" [value]="draft().horizon" (change)="set('horizon', $any($event.target).value)" /><span aria-hidden="true">{{ 'libelle.patrimoine.projection.ans' | texte }}</span></span></label>
+            <label>{{ 'libelle.patrimoine.projection.rendement-annuel' | texte }}<span class="astra-cap-input small"><input inputmode="decimal" [value]="draft().rate" (change)="set('rate', inputValue($event))" /><span aria-hidden="true">%</span></span></label>
+            <label>{{ 'libelle.patrimoine.projection.inflation-annuelle' | texte }}<span class="astra-cap-input small"><input inputmode="decimal" [value]="draft().inflation" (change)="set('inflation', inputValue($event))" /><span aria-hidden="true">%</span></span></label>
+            <label>{{ 'libelle.commun.horizon' | texte }}<span class="astra-cap-input small"><input inputmode="numeric" [value]="draft().horizon" (change)="set('horizon', inputValue($event))" /><span aria-hidden="true">{{ 'libelle.patrimoine.projection.ans' | texte }}</span></span></label>
           </div>
       </div>
     </rjs-page-toolbar>
@@ -42,7 +42,7 @@
       <div class="astra-cap-target">
         <label class="astra-cap-kicker" for="astra-wealth">{{ 'libelle.patrimoine.projection.point-d-arrivee' | texte }}</label>
         <div class="astra-cap-input" [class.is-invalid]="parsed().wealth.invalid">
-          <input id="astra-wealth" inputmode="decimal" autocomplete="off" [value]="draft().wealth" (change)="set('wealth', $any($event.target).value)" [placeholder]="'libelle.patrimoine.projection.facultatif' | texte" aria-describedby="astra-wealth-help" />
+          <input id="astra-wealth" inputmode="decimal" autocomplete="off" [value]="draft().wealth" (change)="set('wealth', inputValue($event))" [placeholder]="'libelle.patrimoine.projection.facultatif' | texte" aria-describedby="astra-wealth-help" />
           <span aria-hidden="true">€</span>
         </div>
         <p id="astra-wealth-help">
@@ -59,7 +59,7 @@
       <div class="astra-cap-goal">
         <label class="astra-cap-kicker" for="astra-savings">{{ 'libelle.patrimoine.projection.epargne-visee-par-cycle' | texte }}</label>
         <div class="astra-cap-input" [class.is-invalid]="parsed().savings.invalid">
-          <input id="astra-savings" inputmode="decimal" autocomplete="off" [value]="draft().savings" (change)="set('savings', $any($event.target).value)" placeholder="0" aria-describedby="astra-savings-help" />
+          <input id="astra-savings" inputmode="decimal" autocomplete="off" [value]="draft().savings" (change)="set('savings', inputValue($event))" placeholder="0" aria-describedby="astra-savings-help" />
           <span aria-hidden="true">€</span>
         </div>
         <p id="astra-savings-help">{{ (parsed().savings.invalid ? 'libelle.patrimoine.projection.saisissez-un-montant-positif' : 'libelle.patrimoine.projection.apport-de-la-projection') | texte }}</p>
@@ -120,7 +120,7 @@
         @if (cursor(); as row) {
           <div class="astra-projection-reader">
             <label for="astra-year">{{ 'libelle.commun.annee' | texte }}</label>
-            <input id="astra-year" type="range" min="0" [max]="(pr?.rows?.length ?? 1) - 1" [value]="year()" (input)="pickYear($any($event.target).value)" [attr.aria-valuetext]="row.year + ' : ' + (row.nominalCents | cents:'carte')" />
+            <input id="astra-year" type="range" min="0" [max]="(pr?.rows?.length ?? 1) - 1" [value]="year()" (input)="pickYear(inputValue($event))" [attr.aria-valuetext]="row.year + ' : ' + (row.nominalCents | cents:'carte')" />
             <dl>
               <div><dt>{{ row.year }}</dt><dd>@if (row.n === 0) { {{ 'libelle.patrimoine.projection.depart-court' | texte }} } @else { {{ 'libelle.patrimoine.projection.dans-n-ans' | texte: { nombre: row.n } }} }</dd></div>
               <div><dt>{{ 'libelle.patrimoine.projection.en-euros-courants' | texte }}</dt><dd>{{ row.nominalCents | cents:'carte' }}</dd></div>

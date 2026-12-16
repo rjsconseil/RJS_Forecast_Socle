@@ -6,6 +6,7 @@ import { TextePipe } from '../../core/textes';
 import { confierRail } from './reglages-rail';
 import { CalculsDecoupage } from './calculs-decoupage';
 import { ReglagesControleEcrans } from './controle-ecrans';
+import { inputValue } from '../../shared/dom-events';
 
 /** Réglages › Calculs › Contrôle des écrans : écran par écran, d'où viennent les chiffres affichés. */
 @Component({
@@ -37,12 +38,13 @@ import { ReglagesControleEcrans } from './controle-ecrans';
       <section class="astra-mod" data-mod="refine">
         <h2 class="astra-rail-title">{{ 'libelle.astra.calculs.affiner' | texte }}</h2>
         <label for="ecrans-recherche">{{ 'libelle.commun.chercher' | texte }}</label>
-        <input id="ecrans-recherche" type="search" [placeholder]="'libelle.astra.calculs-ecrans.nom-de-lecran' | texte" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        <input id="ecrans-recherche" type="search" [placeholder]="'libelle.astra.calculs-ecrans.nom-de-lecran' | texte" [value]="recherche()" (input)="recherche.set(inputValue($event))" />
       </section>
     </ng-template>
   `,
 })
 export class ReglagesCalculsEcransPage implements OnInit {
+  protected readonly inputValue = inputValue;
   private readonly api = inject(Api);
   protected readonly controle = signal<ControleEcrans | null>(null);
   protected readonly erreur = signal<string | null>(null);

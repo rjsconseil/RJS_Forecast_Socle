@@ -33,7 +33,7 @@ const SECTION: Record<BoardKind, { name: string; plural: string }> = {
   imports: [TextePipe, FormsModule, ModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  styleUrl: './styles/site/_grid.scss',
+  styleUrls: ['./styles/site/_grid.scss', './styles/site/_grid-views.scss'],
   host: { '[class.is-year]': "view() === 'year'" },
   template: `
     <section class="mini-calendar" [attr.aria-label]="'Calendrier · ' + section().name">

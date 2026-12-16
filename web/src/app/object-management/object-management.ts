@@ -7,6 +7,7 @@ import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { Api, OmCheck, OmDebug, OmInventoryRow, OmKind, OmRelation, toApiError, UserDirectory } from '../core/api.service';
 import { injectPageWorkspace } from '../plan/page-workspace';
 import { TextePipe } from '../core/textes';
+import { inputValue } from '../shared/dom-events';
 
 type Tab = 'inventory' | 'architecture' | 'relations' | 'views' | 'parameters' | 'checks' | 'receipts' | 'journal' | 'exports';
 
@@ -34,6 +35,7 @@ const INSPECTION_KEYS = new Set(['object', 'nature', 'outgoing', 'incoming', 'cr
   templateUrl: './object-management.html',
 })
 export class ObjectManagement implements OnInit {
+  protected readonly inputValue = inputValue;
   private api = inject(Api);
   private route = inject(ActivatedRoute);
   private router = inject(Router);

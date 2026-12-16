@@ -41,7 +41,7 @@
               <select
                 [value]="candidate()"
                 [disabled]="busy() || !data()?.candidates?.length"
-                (change)="candidate.set($any($event.target).value)"
+                (change)="candidate.set(inputValue($event))"
               >
                 <option value="">
                   {{ (loading() ? 'libelle.commun.chargement' : data()?.candidates?.length ? 'libelle.projets.commun.choisir-un-projet' : 'libelle.projets.commun.aucun-projet-a-budgeter') | texte }}

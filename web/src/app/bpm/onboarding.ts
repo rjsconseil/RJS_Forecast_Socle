@@ -10,6 +10,7 @@ import { euros, parseAmount, shortDate } from '../core/format';
 import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { injectPageWorkspace } from '../plan/page-workspace';
 import { TextePipe } from '../core/textes';
+import { inputValue } from '../shared/dom-events';
 
 type Field = 'email' | 'password' | 'label' | 'userType' | 'openingStock' | 'openingDate' | 'objective' | 'anchorDay' | 'cycleStartDate';
 
@@ -46,6 +47,7 @@ function todayIso(): string {
   templateUrl: './onboarding.html',
 })
 export class BpmOnboarding implements OnInit {
+  protected readonly inputValue = inputValue;
   private api = inject(Api);
   private router = inject(Router);
   private route = inject(ActivatedRoute);

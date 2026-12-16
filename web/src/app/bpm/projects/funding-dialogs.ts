@@ -8,6 +8,7 @@ import { BpmModal } from '../ui/modal';
 import { FigureLabelPipe } from '../../core/figure-labels';
 import { calcul } from '../../core/calculs-du-site';
 import { TextePipe } from '../../core/textes';
+import { inputValue } from '../../shared/dom-events';
 
 // Fenêtres de financement ouvertes depuis le chiffre lui-même : le montant d'une enveloppe (ou « À attribuer »)
 // et la part d'une tâche (ou « À demander »). Les règles restent dans le middleware Budget ; ces fenêtres
@@ -54,11 +55,11 @@ const FORM_STYLES = `
           </div>
         }
         <label class="fd-field">{{ mode() === 'add' ? 'Montant à ajouter (€)' : 'Montant de l’enveloppe (€)' }}
-          <input inputmode="decimal" autocomplete="off" [value]="amount()" (input)="amount.set($any($event.target).value)" autofocus />
+          <input inputmode="decimal" autocomplete="off" [value]="amount()" (input)="amount.set(inputValue($event))" autofocus />
         </label>
         @if (mode() === 'add' && total() !== null) { <p class="fd-help">{{ 'libelle.bpm.funding-dialogs.nouveau-total' | texte }} <strong>{{ total() | cents }}</strong></p> }
         <label class="fd-field">{{ 'libelle.commun.enveloppe-financee-par' | texte }}
-          <select [value]="source()" [disabled]="!!b.fundingSourceLocked" (change)="source.set($any($event.target).value)">
+          <select [value]="source()" [disabled]="!!b.fundingSourceLocked" (change)="source.set(inputValue($event))">
             <option value="cycle">{{ 'libelle.commun.le-budget-du-quotidien-cycle-en-cours' | texte }}</option>
             <option value="patrimoine">{{ 'libelle.commun.le-patrimoine-hors-cycle' | texte }}</option>
           </select>
@@ -78,6 +79,7 @@ const FORM_STYLES = `
   `,
 })
 export class BpmEnvelopeDialog implements OnInit {
+  protected readonly inputValue = inputValue;
   private readonly bpm = inject(BpmApi);
   readonly budget = input.required<ProjectBudget>();
   readonly closed = output<void>();
@@ -145,7 +147,7 @@ export class BpmEnvelopeDialog implements OnInit {
           <p class="fd-warning" role="status">{{ 'libelle.bpm.funding-dialogs.ce-projet-na-pas-encore-denveloppe-toute' | texte }}</p>
         }
         <label class="fd-field">{{ 'libelle.bpm.funding-dialogs.part-accordee-a-la-tache' | texte }}
-          <input inputmode="decimal" autocomplete="off" [value]="amount()" (input)="amount.set($any($event.target).value)" autofocus />
+          <input inputmode="decimal" autocomplete="off" [value]="amount()" (input)="amount.set(inputValue($event))" autofocus />
         </label>
         @if (currentCents() !== null) { <p class="fd-help">{{ 'libelle.bpm.funding-dialogs.part-actuelle' | texte }} {{ currentCents() | cents }}{{ 'libelle.bpm.funding-dialogs.laissez-vide-pour-retirer-la-part' | texte }}</p> }
         @if (overrunCents() > 0) {
@@ -163,6 +165,7 @@ export class BpmEnvelopeDialog implements OnInit {
   `,
 })
 export class BpmTaskShareDialog implements OnInit {
+  protected readonly inputValue = inputValue;
   private readonly bpm = inject(BpmApi);
   readonly budget = input.required<ProjectBudget>();
   readonly task = input.required<BpmTaskCard>();

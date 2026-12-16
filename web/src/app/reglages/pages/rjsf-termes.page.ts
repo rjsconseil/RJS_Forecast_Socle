@@ -8,6 +8,7 @@ import { cleDeLAdresse } from './ciblage';
 import { confierRail } from './reglages-rail';
 import { cheminDeLaPhrase, phrasesDuTerme, RjsfTexteDonnees } from './rjsf-donnees';
 import { UtiliseSur } from './utilise-sur';
+import { inputValue } from '../../shared/dom-events';
 
 /** Nombre de phrases montrées pour un terme avant « Voir les N ». */
 export const PHRASES_MONTREES = 8;
@@ -99,7 +100,7 @@ export function chiffresDesTermes(d: RjsfTexte | null) {
       <section class="astra-mod" data-mod="refine">
         <h2 class="astra-rail-title">{{ 'libelle.astra.calculs.affiner' | texte }}</h2>
         <label for="termes-recherche">{{ 'libelle.astra.rjsf-tm.chercher-un-terme' | texte }}</label>
-        <input id="termes-recherche" type="search" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        <input id="termes-recherche" type="search" [value]="recherche()" (input)="recherche.set(inputValue($event))" />
       </section>
       <section class="astra-mod" data-mod="act">
         <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
@@ -109,6 +110,7 @@ export function chiffresDesTermes(d: RjsfTexte | null) {
   `,
 })
 export class ReglagesRjsfTermesPage implements OnInit {
+  protected readonly inputValue = inputValue;
   protected readonly donnees = inject(RjsfTexteDonnees);
   private readonly carte = inject(CarteDesReglagesService);
   protected readonly vocabulaireUrl = reglagesUrl('vocabulaire');

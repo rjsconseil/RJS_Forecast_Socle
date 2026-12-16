@@ -88,13 +88,13 @@
                 step="1"
                 inputmode="numeric"
                 [value]="cAnchor()"
-                (input)="cAnchor.set($any($event.target).value)"
+                (input)="cAnchor.set(inputValue($event))"
                 [disabled]="!!closures().length || cycleSaving()"
               />
             </label>
             <label>
               <span>{{ 'libelle.budget.parametres.date-de-debut' | texte }}</span>
-              <input type="date" [value]="cStart()" (input)="cStart.set($any($event.target).value)" [disabled]="!!closures().length || cycleSaving()" />
+              <input type="date" [value]="cStart()" (input)="cStart.set(inputValue($event))" [disabled]="!!closures().length || cycleSaving()" />
             </label>
             <button type="submit" class="btn btn-primary" [disabled]="cycleSaving() || !!closures().length || !cycleDirty()">
               {{ (cycleSaving() ? 'libelle.calendrier.taches.enregistrement' : 'libelle.mpv.cloturer.reglages.enregistrer') | texte }}

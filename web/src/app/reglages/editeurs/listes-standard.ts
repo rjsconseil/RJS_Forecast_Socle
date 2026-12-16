@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, ou
 import { Api, toApiError } from '../../core/api.service';
 import { CostCenter, EffectiveParameter } from '../../core/models';
 import { TextePipe } from '../../core/textes';
+import { inputValue, inputChecked } from '../../shared/dom-events';
 
 /** Un poste standard tel que le grand noyau le garde (paramètre `budget.centresStandards`). */
 export interface PosteStandard {
@@ -76,11 +77,11 @@ const SENS: Record<PosteStandard['direction'], string> = { income: 'Entrée', ch
           @for (p of postes(); track p.key; let i = $index) {
             <li class="astra-poste">
               <label class="visually-hidden" [for]="'poste-' + p.key">{{ 'libelle.astra.listes-standard.libelle-du-poste' | texte }} {{ p.label }}</label>
-              <input [id]="'poste-' + p.key" type="text" maxlength="80" [value]="p.label" (input)="rename(i, $any($event.target).value)" />
+              <input [id]="'poste-' + p.key" type="text" maxlength="80" [value]="p.label" (input)="rename(i, inputValue($event))" />
               <span class="astra-poste-tag" [class.is-income]="p.direction === 'income'">{{ sens[p.direction] }}</span>
               <span class="muted">{{ p.userTypes?.length ? 'Profils ' + typesText(p.userTypes) : 'Tous les profils' }}</span>
               @if (p.direction === 'charge') {
-                <label class="astra-poste-check"><input type="checkbox" [checked]="isEssential('std:' + p.key)" (change)="toggle('std:' + p.key, $any($event.target).checked)" /> {{ 'libelle.astra.listes-standard.indispensable' | texte }}</label>
+                <label class="astra-poste-check"><input type="checkbox" [checked]="isEssential('std:' + p.key)" (change)="toggle('std:' + p.key, inputChecked($event))" /> {{ 'libelle.astra.listes-standard.indispensable' | texte }}</label>
               } @else { <span></span> }
               <button type="button" class="btn btn-secondary" [attr.aria-label]="'Retirer le poste ' + p.label" (click)="remove(i)">{{ 'libelle.commun.retirer' | texte }}</button>
             </li>
@@ -89,8 +90,8 @@ const SENS: Record<PosteStandard['direction'], string> = { income: 'Entrée', ch
 
         <div class="astra-poste-add">
           <label for="poste-nouveau">{{ 'libelle.astra.listes-standard.nouveau-poste' | texte }}</label>
-          <input id="poste-nouveau" type="text" maxlength="80" [placeholder]="'libelle.astra.listes-standard.ex-frais-de-garde' | texte" [value]="newLabel()" (input)="newLabel.set($any($event.target).value)" />
-          <select [attr.aria-label]="'libelle.astra.listes-standard.sens-du-nouveau-poste' | texte" (change)="newDirection.set($any($event.target).value)">
+          <input id="poste-nouveau" type="text" maxlength="80" [placeholder]="'libelle.astra.listes-standard.ex-frais-de-garde' | texte" [value]="newLabel()" (input)="newLabel.set(inputValue($event))" />
+          <select [attr.aria-label]="'libelle.astra.listes-standard.sens-du-nouveau-poste' | texte" (change)="newDirection.set(inputValue($event))">
             <option value="charge" [selected]="newDirection() === 'charge'">{{ 'libelle.astra.listes-standard.depense' | texte }}</option><option value="income" [selected]="newDirection() === 'income'">{{ 'libelle.astra.listes-standard.entree' | texte }}</option>
           </select>
           <button type="button" class="btn btn-secondary" [disabled]="!newLabel().trim()" (click)="add()">{{ 'libelle.astra.listes-standard.ajouter' | texte }}</button>
@@ -108,7 +109,7 @@ const SENS: Record<PosteStandard['direction'], string> = { income: 'Entrée', ch
                 <span class="astra-poste-tag" [class.is-income]="c.direction === 'income'">{{ sens[c.direction] }}</span>
                 <span class="muted">{{ 'libelle.astra.listes-standard.ce-profil' | texte }}</span>
                 @if (c.direction === 'charge') {
-                  <label class="astra-poste-check"><input type="checkbox" [checked]="isEssential(c.ref)" (change)="toggle(c.ref, $any($event.target).checked)" /> {{ 'libelle.astra.listes-standard.indispensable' | texte }}</label>
+                  <label class="astra-poste-check"><input type="checkbox" [checked]="isEssential(c.ref)" (change)="toggle(c.ref, inputChecked($event))" /> {{ 'libelle.astra.listes-standard.indispensable' | texte }}</label>
                 } @else { <span></span> }
                 <span></span>
               </li>
@@ -130,6 +131,8 @@ const SENS: Record<PosteStandard['direction'], string> = { income: 'Entrée', ch
   `,
 })
 export class ListesStandardSettings implements OnInit {
+  protected readonly inputValue = inputValue;
+  protected readonly inputChecked = inputChecked;
   /** Faux dans la section Réglages : le titre et la phrase d'entrée sont portés par la barre de titre de la page. */
   readonly intro = input(true);
   /** Émis après chaque enregistrement réussi (la page de la section relit sa bande de chiffres). */

@@ -6,6 +6,7 @@ import { TextePipe } from '../../core/textes';
 import { confierRail } from './reglages-rail';
 import { CalculsDecoupage } from './calculs-decoupage';
 import { ReglagesDictionnaireDesChamps } from './controle-ecrans';
+import { inputValue } from '../../shared/dom-events';
 
 /** Chiffres de la bande d'en-tête des champs calculés. */
 export function chiffresDesChamps(c: ControleEcrans | null) {
@@ -50,12 +51,13 @@ export function chiffresDesChamps(c: ControleEcrans | null) {
       <section class="astra-mod" data-mod="refine">
         <h2 class="astra-rail-title">{{ 'libelle.astra.calculs.affiner' | texte }}</h2>
         <label for="champs-recherche">{{ 'libelle.commun.chercher' | texte }}</label>
-        <input id="champs-recherche" type="search" [placeholder]="'libelle.astra.calculs-champs.nom-champ-ou-ecran' | texte" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        <input id="champs-recherche" type="search" [placeholder]="'libelle.astra.calculs-champs.nom-champ-ou-ecran' | texte" [value]="recherche()" (input)="recherche.set(inputValue($event))" />
       </section>
     </ng-template>
   `,
 })
 export class ReglagesCalculsChampsPage implements OnInit {
+  protected readonly inputValue = inputValue;
   private readonly api = inject(Api);
   protected readonly controle = signal<ControleEcrans | null>(null);
   protected readonly erreur = signal<string | null>(null);

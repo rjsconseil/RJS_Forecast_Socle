@@ -8,6 +8,7 @@ import { capEuroText, capInput, CapLevel, capLevel, CapLevelThresholds } from '.
 import { BpmModal } from './modal';
 import { FigureLabelPipe } from '../../core/figure-labels';
 import { TextePipe } from '../../core/textes';
+import { inputValue } from '../../shared/dom-events';
 
 /** Poste proposé dans la fenêtre : son nom et ce qu'il engage sur le cycle lu. */
 export type CapDialogCenter = Pick<CenterCapRow, 'ref' | 'label' | 'paidCents' | 'toPayCents' | 'engagedCents' | 'capCents'>;
@@ -46,7 +47,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
       <form class="cd-form" (submit)="$event.preventDefault(); save()" novalidate>
         @if (choose()) {
           <label class="cd-field">{{ 'libelle.budget.plafond.poste-de-depense' | texte }}
-            <select [value]="ref()" (change)="pick($any($event.target).value)">
+            <select [value]="ref()" (change)="pick(inputValue($event))">
               @for (c of centers(); track c.ref) { <option [value]="c.ref" [selected]="c.ref === ref()">{{ c.label }}{{ c.capCents === null ? '' : ' · plafond ' + money(c.capCents) }}</option> }
             </select>
           </label>
@@ -64,7 +65,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
               <span class="cd-pin" [style.left]="at(usedPos())"></span>
             </div>
             <input class="cd-range" type="range" name="capSlider" [min]="step()" [max]="capMax()" [step]="step()" [value]="capSlider()"
-              [style.--cd-track]="capTrack()" (input)="slideCap(+$any($event.target).value)" (change)="release(+$any($event.target).value)"
+              [style.--cd-track]="capTrack()" (input)="slideCap(+inputValue($event))" (change)="release(+inputValue($event))"
               [attr.aria-label]="'libelle.commun.plafond-du-poste' | texte" [attr.aria-valuetext]="sliderText()" />
             <div class="cd-marks cd-marks-cap" aria-hidden="true">
               <span class="cd-pin" [style.left]="at(capPos())"></span>
@@ -74,7 +75,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
         }
 
         <label class="cd-field">{{ 'libelle.budget.plafond.plafond-par-cycle' | texte }}
-          <input name="capAmount" inputmode="decimal" autocomplete="off" [placeholder]="'libelle.budget.plafond.sans-plafond' | texte" [value]="amount()" (input)="type($any($event.target).value)" />
+          <input name="capAmount" inputmode="decimal" autocomplete="off" [placeholder]="'libelle.budget.plafond.sans-plafond' | texte" [value]="amount()" (input)="type(inputValue($event))" />
         </label>
 
         @if (delta(); as d) {
@@ -168,6 +169,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
   `,
 })
 export class BpmCapDialog {
+  protected readonly inputValue = inputValue;
   private readonly bpm = inject(BpmApi);
   /** Postes proposés (au moins celui à régler). */
   readonly centers = input.required<CapDialogCenter[]>();

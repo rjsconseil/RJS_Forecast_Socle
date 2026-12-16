@@ -43,7 +43,7 @@
         @if (!showsLifeProjects) {
           <label class="expense-search">
             {{ direction() === 'income' ? 'Rechercher une entrée' : direction() === 'all' ? 'Rechercher une échéance' : 'Rechercher une dépense' }}
-            <input type="search" name="expense-search" [value]="search()" (input)="onSearch($any($event.target).value)" [placeholder]="'libelle.budget.mouvements.libelle-note-ou-poste' | texte" aria-describedby="search-help" />
+            <input type="search" name="expense-search" [value]="search()" (input)="onSearch(inputValue($event))" [placeholder]="'libelle.budget.mouvements.libelle-note-ou-poste' | texte" aria-describedby="search-help" />
           </label>
         }
         <div class="expense-direction">
@@ -54,7 +54,7 @@
             <button type="button" [attr.aria-pressed]="direction() === 'all'" (click)="setDirection('all')">{{ 'libelle.budget.mouvements.tout' | texte }}</button>
           </span>
         </div>
-        <details id="refine-panel" class="expense-advanced-filters" [open]="refineOpen()" (toggle)="refineOpen.set($any($event.target).open)">
+        <details id="refine-panel" class="expense-advanced-filters" [open]="refineOpen()" (toggle)="refineOpen.set(detailsOpen($event))">
           <summary>
             {{ 'libelle.budget.mouvements.affiner-la-liste' | texte }}
             @if (activeRefine().length) { <span>{{ 'libelle.budget.mouvements.filtre-s-actif-s' | texte: { nombre: activeRefine().length } }}</span> }
@@ -101,11 +101,11 @@
             </label>
             <label>
               {{ (dateBasis() === 'realized' ? 'libelle.budget.mouvements.du-reglement' : 'libelle.budget.mouvements.du-prevision') | texte }}
-              <input type="date" name="expense-from" [value]="ctx.q('from')()" (change)="setWindow('from', $any($event.target).value)" />
+              <input type="date" name="expense-from" [value]="ctx.q('from')()" (change)="setWindow('from', inputValue($event))" />
             </label>
             <label>
               {{ 'libelle.budget.mouvements.au-inclus' | texte }}
-              <input type="date" name="expense-to" [value]="ctx.q('to')()" (change)="setWindow('to', $any($event.target).value)" />
+              <input type="date" name="expense-to" [value]="ctx.q('to')()" (change)="setWindow('to', inputValue($event))" />
             </label>
           </div>
           @if (windowError()) { <p class="bpm-error" role="alert">{{ windowError() }}</p> }

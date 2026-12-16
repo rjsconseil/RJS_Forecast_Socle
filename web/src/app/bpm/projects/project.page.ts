@@ -1,3 +1,4 @@
+import { inputValue } from '../../shared/dom-events';
 import { ChangeDetectionStrategy, Component, forwardRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { CdkDrag, CdkDragHandle, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
@@ -39,4 +40,6 @@ import { BpmProjectTaskPanel } from './project-task-panel';
   templateUrl: './project.page.html',
   styleUrls: ['./projects.page.scss', './project.page.scss', './project-task-status.scss'],
 })
-export class BpmProjectPage extends BpmProjectController {}
+export class BpmProjectPage extends BpmProjectController {
+  protected readonly inputValue = inputValue;
+}

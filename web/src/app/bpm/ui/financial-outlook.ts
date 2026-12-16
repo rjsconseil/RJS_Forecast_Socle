@@ -7,6 +7,7 @@ import { BpmApi } from '../data/bpm-api.service';
 import { bpmLoader } from './page-context';
 import { BpmState } from './state';
 import { TextePipe } from '../../core/textes';
+import { inputValue } from '../../shared/dom-events';
 
 @Component({
   selector: 'bpm-financial-outlook',
@@ -15,7 +16,7 @@ import { TextePipe } from '../../core/textes';
   styleUrl: './financial-outlook.scss',
   template: `
     <section class="outlook" [id]="anchor()" [attr.aria-labelledby]="anchor() + '-title'">
-      <header><div><span class="eyebrow">{{ 'libelle.bpm.financial-outlook.realise-annonce-prevision' | texte }}</span><h2 [id]="anchor() + '-title'">{{ 'libelle.bpm.financial-outlook.ce-qui-reste-apres-vos-depenses-prevues' | texte }}</h2><p>{{ 'libelle.bpm.financial-outlook.le-quotidien-et-les-taches-de-projets-su' | texte }}</p></div><label>{{ 'libelle.commun.horizon' | texte }}<select [value]="horizon()" (change)="horizon.set(+$any($event.target).value)"><option value="3">{{ 'libelle.bpm.financial-outlook.3-cycles' | texte }}</option><option value="6">{{ 'libelle.bpm.financial-outlook.6-cycles' | texte }}</option><option value="12">{{ 'libelle.bpm.financial-outlook.12-cycles' | texte }}</option></select></label></header>
+      <header><div><span class="eyebrow">{{ 'libelle.bpm.financial-outlook.realise-annonce-prevision' | texte }}</span><h2 [id]="anchor() + '-title'">{{ 'libelle.bpm.financial-outlook.ce-qui-reste-apres-vos-depenses-prevues' | texte }}</h2><p>{{ 'libelle.bpm.financial-outlook.le-quotidien-et-les-taches-de-projets-su' | texte }}</p></div><label>{{ 'libelle.commun.horizon' | texte }}<select [value]="horizon()" (change)="horizon.set(+inputValue($event))"><option value="3">{{ 'libelle.bpm.financial-outlook.3-cycles' | texte }}</option><option value="6">{{ 'libelle.bpm.financial-outlook.6-cycles' | texte }}</option><option value="12">{{ 'libelle.bpm.financial-outlook.12-cycles' | texte }}</option></select></label></header>
       <bpm-state [loading]="report.loading()" [error]="report.error()" (retry)="report.reload()" />
       @if (report.data(); as d) {
         <dl class="outlook-overview"><div><dt>{{ 'bpm.patrimoineDisponible' | chiffre }}</dt><dd [bpmAmount]="d.stockCents">{{ d.stockCents | signedCents }}</dd><small>{{ 'libelle.bpm.financial-outlook.validations-deja-prises-en-compte' | texte }}</small></div><div><dt>{{ 'libelle.bpm.financial-outlook.resultat-prevu-du-cycle-courant' | texte }}</dt><dd [bpmAmount]="d.cycles[0]?.expectedCents">{{ d.cycles[0]?.expectedCents ?? null | signedCents }}</dd><small>{{ 'libelle.bpm.financial-outlook.achats-et-gains-de-taches-annonces-inclu' | texte }}</small></div><div><dt>{{ 'libelle.bpm.financial-outlook.patrimoine-estime-apres' | texte }} {{ d.cycles.length }} {{ 'libelle.bpm.financial-outlook.cycles' | texte }}</dt><dd [bpmAmount]="lastStock()">{{ lastStock() | signedCents }}</dd><small>{{ 'libelle.bpm.financial-outlook.apres-clotures-et-mouvements-directs-pre' | texte }}</small></div></dl>
@@ -36,6 +37,7 @@ import { TextePipe } from '../../core/textes';
   `,
 })
 export class BpmFinancialOutlookPanel {
+  protected readonly inputValue = inputValue;
   readonly anchor = input('bpm-outlook');
   protected readonly horizon = signal(3);
   private readonly api = inject(BpmApi);

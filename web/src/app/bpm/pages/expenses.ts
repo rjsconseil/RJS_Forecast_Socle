@@ -8,6 +8,7 @@ import { BpmCapDialog } from '../ui/cap-dialog';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmCapGauge, BpmEntryFlow, BpmLineDetail, bpmLoader, BpmPageContext, BpmPageFrame, BpmQuickSettle, BpmState } from '../ui';
 import { BpmExpensesController } from './expenses.controller';
+import { inputValue, detailsOpen } from '../../shared/dom-events';
 
 /**
  * Dépenses de la période : registre sélectionné par date prévue, totaux qui suivent les filtres,
@@ -44,6 +45,8 @@ import { BpmExpensesController } from './expenses.controller';
   `,
 })
 export class BpmExpensesPage extends BpmExpensesController {
+  protected readonly inputValue = inputValue;
+  protected readonly detailsOpen = detailsOpen;
   /** Ouvre la fenêtre de plafond rapide au clic sur la jauge d'un poste (interfaces à volets). */
   readonly quickCap = input(false);
   /** Paramètres de requête pour ouvrir le volet Plafonds dans la même page (sinon lien vers `/plafonds`). */

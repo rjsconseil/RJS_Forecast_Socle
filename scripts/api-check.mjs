@@ -17,6 +17,8 @@ const RULES = {
   TS6133: 'déclaré mais jamais lu', TS6192: 'importation inutilisée', TS6198: 'éléments déstructurés inutilisés',
 };
 const NODE_GLOBALS = /Cannot find name '(process|Buffer)'/;
+const SOCLE_TYPE_RULES = ['TS2339', 'TS2345'];
+const SOCLE_TYPE_CEILING = 129;
 const allFiles = [...files(join(root, 'api/src')), ...files(join(root, 'shared'))];
 let output = '';
 try {
@@ -25,10 +27,16 @@ try {
 } catch (err) {
   output = String(err.stdout ?? '');
 }
-const found = output.split('\n').filter((line) => Object.keys(RULES).some((code) => line.includes(`error ${code}:`)) && !NODE_GLOBALS.test(line));
+const lines = output.split('\n');
+const found = lines.filter((line) => Object.keys(RULES).some((code) => line.includes(`error ${code}:`)) && !NODE_GLOBALS.test(line));
+const socleTypeErrors = lines.filter((line) => line.startsWith('api/src/socle/') && SOCLE_TYPE_RULES.some((code) => line.includes(`error ${code}:`)));
 const count = allFiles.length;
 if (found.length) {
   console.error(`✗ ${found.length} écart(s) dans ${count} fichiers de l'API et shared :\n- ${found.join('\n- ')}`);
   process.exit(1);
 }
-console.log(`✓ API + shared : ${count} fichiers, aucun nom inconnu, aucune importation ni variable inutilisée.`);
+if (socleTypeErrors.length > SOCLE_TYPE_CEILING) {
+  console.error(`✗ Régression de typage dans api/src/socle/ (${socleTypeErrors.length} > plafond ${SOCLE_TYPE_CEILING}) :\n- ${socleTypeErrors.slice(0, 10).join('\n- ')}`);
+  process.exit(1);
+}
+console.log(`✓ API + shared : ${count} fichiers, aucun nom inconnu, aucune importation ni variable inutilisée (socle TS2339/TS2345 : ${socleTypeErrors.length}/${SOCLE_TYPE_CEILING}).`);

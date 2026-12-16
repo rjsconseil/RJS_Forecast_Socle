@@ -39,7 +39,7 @@ import { dateEnClair } from '../core/format';
   // Habillage de la page du calendrier, chargé avec le calendrier plutôt que dans la feuille globale : sans
   // encapsulation, ses sélecteurs restent ceux de la feuille globale (voir calendar-site.scss).
   encapsulation: ViewEncapsulation.None,
-  styleUrls: ['./styles/site/_grid.scss', './calendar-site.scss', './calendar-site-controls.scss', './calendar-site-module.scss'],
+  styleUrls: ['./styles/site/_grid.scss', './styles/site/_grid-views.scss', './calendar-site.scss', './calendar-site-controls.scss', './calendar-site-module.scss'],
   template: `
     <rjs-calendar
       [data]="data()"

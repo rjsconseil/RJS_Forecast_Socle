@@ -23,7 +23,7 @@ module.exports = tseslint.config(
   },
   {
     files: ['src/**/*.html'],
-    extends: [...angular.configs.templateRecommended],
+    extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
     rules: {
       '@angular-eslint/template/eqeqeq': ['error', { allowNullOrUndefined: true }],
       '@angular-eslint/template/button-has-type': 'error',

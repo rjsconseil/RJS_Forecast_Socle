@@ -39,7 +39,7 @@
               [value]="filter()"
               (change)="
                 setFilter({
-                  project: $any($event.target).value === 'all' ? null : $any($event.target).value,
+                  project: inputValue($event) === 'all' ? null : inputValue($event),
                 })
               "
             >
@@ -54,7 +54,7 @@
               [value]="attention()"
               (change)="
                 setFilter({
-                  attention: $any($event.target).value === 'all' ? null : $any($event.target).value,
+                  attention: inputValue($event) === 'all' ? null : inputValue($event),
                 })
               "
             >
@@ -71,7 +71,7 @@
               type="search"
               [placeholder]="'libelle.calendrier.taches.titre-ou-description' | texte"
               [value]="query()"
-              (input)="setFilter({ q: $any($event.target).value || null })"
+              (input)="setFilter({ q: inputValue($event) || null })"
           /></label>
           @if (query() || filter() !== 'all' || attention() !== 'all') {
             <button
@@ -235,7 +235,7 @@
                         >{{ 'libelle.calendrier.taches.deplacer-vers' | texte }}
                         <select
                           [disabled]="pending().has(t.task.id)"
-                          (change)="changeStatus(t, $any($event.target).value, $any($event.target))"
+                          (change)="changeStatus(t, inputValue($event), $any($event.target))"
                         >
                           @for (c of columns; track c.id) {
                             <option [value]="c.id" [selected]="c.id === t.task.status">
@@ -247,7 +247,7 @@
                       @if (isAttachable(t)) {
                         <label class="status-change task-attach"
                           >{{ 'libelle.calendrier.taches.rattacher-a' | texte }}
-                          <select [disabled]="pending().has(t.task.id) || !standardProjects().length" (change)="move(t, $any($event.target).value, $any($event.target))">
+                          <select [disabled]="pending().has(t.task.id) || !standardProjects().length" (change)="move(t, inputValue($event), $any($event.target))">
                             <option value="" selected>{{ (standardProjects().length ? 'libelle.projets.commun.choisir-un-projet' : 'libelle.projets.commun.aucun-projet-de-la-vie') | texte }}</option>
                             @for (p of standardProjects(); track p.projectId) { <option [value]="p.projectId">{{ p.title }}</option> }
                           </select>
@@ -259,7 +259,7 @@
                           <span class="visually-hidden">{{ 'libelle.projets.commun.projet-de' | texte: { titre: t.task.title } }}</span>
                           <select
                             [disabled]="pending().has(t.task.id)"
-                            (change)="move(t, $any($event.target).value, $any($event.target))"
+                            (change)="move(t, inputValue($event), $any($event.target))"
                           >
                             @for (p of destinations(t); track p.projectId) {
                               <option

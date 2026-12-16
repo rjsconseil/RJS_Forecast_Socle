@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { RouterLink } from '@angular/router';
 import { RecetteContext, UserDirectory } from '../../core/api.service';
 import { TextePipe } from '../../core/textes';
+import { inputValue } from '../../shared/dom-events';
 
 @Component({
   selector: 'bpm-profile-picker',
@@ -10,6 +11,7 @@ import { TextePipe } from '../../core/textes';
   templateUrl: './profile-picker.html',
 })
 export class BpmProfilePicker {
+  protected readonly inputValue = inputValue;
   readonly idPrefix = input('astra-profile');
   private readonly user = inject(RecetteContext);
   protected readonly profiles = inject(UserDirectory).users;

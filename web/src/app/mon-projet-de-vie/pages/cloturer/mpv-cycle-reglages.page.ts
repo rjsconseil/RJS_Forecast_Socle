@@ -10,6 +10,7 @@ import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
 import { BpmDrafts } from '../../../bpm/contrat-interface/ecrans';
 import { BPM_CORE_LINKS } from '../../../bpm/contrat-interface/ecrans';
 import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
+import { inputValue } from '../../../shared/dom-events';
 
 /**
  * Mon projet de vie, étape 4 « Clôturer le cycle » › Réglages du cycle : copie de la vue « cycle » des réglages de BPM
@@ -89,6 +90,7 @@ import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
   `,
 })
 export class MpvCycleReglagesPage implements OnInit {
+  protected readonly inputValue = inputValue;
   protected readonly coreLinks = inject(BPM_CORE_LINKS);
   private readonly bpmApi = inject(BpmApi);
   /** Contexte du bandeau commun (user, périmètre, période, date de calcul), en lecture seule. */

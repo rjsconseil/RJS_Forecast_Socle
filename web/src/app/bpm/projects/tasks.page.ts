@@ -10,6 +10,7 @@ import { BpmPageBanner, BpmPageContext } from '../ui';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmTaskEditor } from './project-editors';
 import { BpmTasksController } from './tasks.controller';
+import { inputValue } from '../../shared/dom-events';
 
 /**
  * Tâches des projets de la vie (BPM-Astra) : délègue toute la logique au contrôleur headless `BpmTasksController`.
@@ -26,4 +27,5 @@ import { BpmTasksController } from './tasks.controller';
   styleUrl: './projects.page.scss',
   templateUrl: './tasks.page.html',
 })
-export class BpmTasksPage extends BpmTasksController {}
+export class BpmTasksPage extends BpmTasksController {
+  protected readonly inputValue = inputValue;}

@@ -9,6 +9,7 @@ import { cleDeLAdresse } from './ciblage';
 import { adresseOuvrable, UtiliseSur } from './utilise-sur';
 import { nomDeSection } from './ensemble.page';
 import { reglagesUrl } from '../../platform/reglage-du-site';
+import { inputValue, detailsOpen } from '../../shared/dom-events';
 
 const plie = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
@@ -113,7 +114,7 @@ export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterf
         <div class="astra-contenus-outils">
           <div class="astra-param-line astra-vocabulaire-recherche">
             <label for="contenus-recherche">{{ 'libelle.astra.rjsf-texte.chercher-un-texte' | texte }}</label>
-            <input id="contenus-recherche" type="search" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+            <input id="contenus-recherche" type="search" [value]="recherche()" (input)="recherche.set(inputValue($event))" />
           </div>
           <div class="astra-contenus-rangement" role="radiogroup" aria-labelledby="contenus-ranger-par">
             <span id="contenus-ranger-par">{{ 'libelle.astra.contenus.ranger-par' | texte }}</span>
@@ -123,7 +124,7 @@ export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterf
         </div>
         @if (rangement() === 'page' && !carte()) { <p class="muted" role="status">{{ 'libelle.astra.contenus.carte-en-lecture' | texte }}</p> }
         @for (b of groupes(); track b.id) {
-          <details class="astra-textes-famille" [attr.data-bloc]="b.id" [open]="!!recherche() || ouverts().has(b.id)" (toggle)="basculer(b.id, $any($event.target).open)">
+          <details class="astra-textes-famille" [attr.data-bloc]="b.id" [open]="!!recherche() || ouverts().has(b.id)" (toggle)="basculer(b.id, detailsOpen($event))">
             <summary>
               <h3 class="astra-param-famille">{{ b.titre }} <small class="muted">{{ b.contenus.length }}</small>@if (b.section) { <small class="astra-contenus-section">{{ b.section }}</small> }</h3>
             </summary>
@@ -134,7 +135,7 @@ export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterf
                   <div class="astra-vocabulaire-mot" [attr.data-texte]="x.cle" [attr.data-reglage]="x.cle">
                     <dt>{{ x.cle }}</dt>
                     <dd>
-                      <textarea rows="2" maxlength="800" [attr.aria-label]="'Texte ' + x.cle" [value]="x.texte" (input)="setTexte(x.cle, $any($event.target).value)"></textarea>
+                      <textarea rows="2" maxlength="800" [attr.aria-label]="'Texte ' + x.cle" [value]="x.texte" (input)="setTexte(x.cle, inputValue($event))"></textarea>
                       @if (x.texte !== x.origine) { <small class="astra-vocabulaire-refus">{{ 'libelle.astra.vocabulaire.a-lorigine' | texte }} {{ x.origine }}</small> }
                       @if (x.valeurs.length) { <small class="muted">{{ 'libelle.astra.vocabulaire.valeurs' | texte }} @for (n of x.valeurs; track n) { <code>{{ '{' + n + '}' }}</code> }</small> }
                       @if (x.termes?.length) { <small class="muted">{{ 'libelle.astra.rjsf-texte.termes' | texte }} @for (n of x.termes; track n) { <code>{{ '{terme:' + n + '}' }}</code> }</small> }
@@ -165,6 +166,8 @@ export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterf
   `,
 })
 export class ReglagesContenusPage implements OnInit {
+  protected readonly inputValue = inputValue;
+  protected readonly detailsOpen = detailsOpen;
   private readonly api = inject(Api);
   private readonly textesDuSite = inject(TextesDuSiteService);
   private readonly carteService = inject(CarteDesReglagesService);

@@ -4,6 +4,7 @@ import { applyFormats, cents, currentFormats, eurosAbreges, FORMATS_ORIGINE, heu
 import { FormatsResponse, NumberFormatsService } from '../../core/number-formats';
 import { TextePipe } from '../../core/textes';
 import { UtiliseSur } from '../pages/utilise-sur';
+import { inputValue } from '../../shared/dom-events';
 
 /** Exemples montrés dans l'aperçu, rendus avec des formats donnés (puis les formats en place sont rétablis). */
 export function exemples(f: NumberFormats) {
@@ -71,7 +72,7 @@ export const CHOICES: Record<keyof NumberFormats, readonly Choice[]> = {
             <label [for]="'format-' + r.field">{{ r.label }}</label>
             <!-- Chaque choix porte [selected] : le select affiche toujours la valeur en place (un [value] posé sur le
                  select avant ses options montrait le premier choix, et le bouton d'enregistrement n'apparaissait pas). -->
-            <select [id]="'format-' + r.field" (change)="choose(r.field, +$any($event.target).value)">
+            <select [id]="'format-' + r.field" (change)="choose(r.field, +inputValue($event))">
               @for (c of choices(r.field); track $index) {
                 <option [value]="$index" [selected]="c.value === draft()[r.field]">{{ c.label }}</option>
               }
@@ -96,6 +97,7 @@ export const CHOICES: Record<keyof NumberFormats, readonly Choice[]> = {
   `,
 })
 export class FormatsSettings implements OnInit {
+  protected readonly inputValue = inputValue;
   /** Faux dans la section Réglages : le titre et la phrase d'entrée sont portés par la barre de titre de la page. */
   readonly intro = input(true);
   private readonly api = inject(Api);

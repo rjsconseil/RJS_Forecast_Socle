@@ -7,6 +7,7 @@ import { PageReglagesSlug, REGLAGES_PAGES, reglagesUrl } from '../../platform/re
 import { confierRail } from './reglages-rail';
 import { cleDeLAdresse } from './ciblage';
 import { UtiliseSur } from './utilise-sur';
+import { inputValue } from '../../shared/dom-events';
 
 const plie = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -134,9 +135,9 @@ const nomDeLaPage = (slug: string) => REGLAGES_PAGES.find((p) => p.slug === slug
       <section class="astra-mod" data-mod="refine">
         <h2 class="astra-rail-title">{{ 'libelle.astra.calculs.affiner' | texte }}</h2>
         <label for="sources-recherche">{{ 'libelle.commun.chercher' | texte }}</label>
-        <input id="sources-recherche" type="search" [placeholder]="'libelle.astra.rjsf-sources.cle-texte-ou-expression' | texte" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        <input id="sources-recherche" type="search" [placeholder]="'libelle.astra.rjsf-sources.cle-texte-ou-expression' | texte" [value]="recherche()" (input)="recherche.set(inputValue($event))" />
         <label for="sources-filtre">{{ 'libelle.astra.rjsf-sources.source' | texte }}</label>
-        <select id="sources-filtre" (change)="filtre.set($any($event.target).value)">
+        <select id="sources-filtre" (change)="filtre.set(inputValue($event))">
           <option value="" [selected]="!filtre()">{{ 'libelle.astra.rjsf-sources.toutes' | texte }}</option>
           @for (x of sources()?.sources ?? []; track x.cle) { <option [value]="x.cle" [selected]="filtre() === x.cle">{{ x.label }}</option> }
         </select>
@@ -145,6 +146,7 @@ const nomDeLaPage = (slug: string) => REGLAGES_PAGES.find((p) => p.slug === slug
   `,
 })
 export class ReglagesRjsfSourcesPage implements OnInit {
+  protected readonly inputValue = inputValue;
   private readonly api = inject(Api);
   protected readonly sources = signal<SourcesDuContenu | null>(null);
   protected readonly erreur = signal<string | null>(null);
