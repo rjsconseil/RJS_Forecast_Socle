@@ -3,6 +3,10 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Mes projets (section) : le registre du projet se recharge quand les données changent — 16 décembre 2026
+
+- Le registre (risques, problèmes, décisions…) suit `DataChanges.remoteVersion()` : une écriture faite ailleurs le recharge. Une réponse arrivée en retard n'écrase plus une lecture plus récente. Repris des travaux locaux du Mac (14–16/12).
+
 ## Grand noyau (socle) : Mon projet de vie a sa propre copie de BPM, BPM-Astra devient l'archive — 16 décembre 2026
 
 - Réunit les travaux locaux du 14 au 16 décembre et la copie de BPM (PR #167).
