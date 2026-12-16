@@ -3,7 +3,7 @@
     <div class="empty-state" role="alert">
       <h2>{{ 'libelle.commun.projet-indisponible' | texte }}</h2>
       <p>{{ error() }}</p>
-      <button class="btn btn-secondary" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button
+      <button type="button" class="btn btn-secondary" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button
       ><a routerLink="/projet-de-vie/projets">{{ 'libelle.projets.fiche.projets-et-financement' | texte }}</a>
     </div>
   } @else if (!data()) {
@@ -271,7 +271,7 @@
     @if (error()) {
       <p class="bpm-feedback is-error" role="alert">
         {{ 'libelle.projets.fiche.actualisation-impossible' | texte: { erreur: error() ?? '' } }}
-        <button class="text-link" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
+        <button type="button" class="text-link" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
       </p>
     }
     @if (d.role === 'standard' && d.budget; as b) {
@@ -515,7 +515,7 @@
             <div class="project-first-task">
               <h3>{{ 'libelle.projets.fiche.la-premiere-etape-de-votre-projet' | texte }}</h3>
               <p>{{ 'libelle.projets.fiche.creez-une-tache-estimez-son-temps-puis-d' | texte }}</p>
-              <button class="btn btn-primary" [disabled]="busy()" (click)="createTask()">
+              <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="createTask()">
                 {{ 'libelle.projets.fiche.creer-la-premiere-tache' | texte }}
               </button>
             </div>
@@ -570,7 +570,7 @@
                             [title]="'libelle.commun.glisser-pour-changer-de-statut' | texte"
                             aria-hidden="true"
                             >⠿</span
-                          ><button
+                          ><button type="button"
                             class="task-title-link"
                             [disabled]="busy()"
                             (click)="showTask(t)"
@@ -658,7 +658,7 @@
                         <ng-container *ngTemplateOutlet="taskStatusButtons; context: { $implicit: t }" />
                         <div class="task-card-actions">
                           @if (!tb?.request) {
-                            <button
+                            <button type="button"
                               class="text-link"
                               [disabled]="busy()"
                               (click)="showTask(t, 'funding')"
@@ -668,7 +668,7 @@
                           } @else {
                             <span class="task-request-pending">{{ 'libelle.projets.fiche.demande-en-cours' | texte }}</span>
                           }
-                          <button
+                          <button type="button"
                             class="text-link"
                             [disabled]="busy()"
                             (click)="showTask(t, 'charges')"

@@ -212,7 +212,7 @@ export async function apiWriteContracts() {
     const rightsBody = { expectedRevision: 0, familles: { formats: 'voir' } };
     record('PUT /api/admin/reglages/droits/:userId', rightsBody, await call(base, 'PUT', `/api/admin/reglages/droits/${memberId}`, rightsBody, cookie));
 
-    const prefBody = { value: '.' };
+    const prefBody = { value: '.', expectedRevision: 0 };
     record('PUT /api/reglages/preferences/:key', prefBody, await call(base, 'PUT', '/api/reglages/preferences/format.separateur.decimal', prefBody, cookie));
 
     const prefResetBody = { at: new Date().toISOString() };

@@ -1,0 +1,11 @@
+# Exemple Caddy (TLS automatique) devant scripts/site-server.mjs (port 4300).
+# Caddy transmet X-Forwarded-For / X-Forwarded-Proto, préserve les nonces CSP de site-server.mjs
+# et ne tamponne pas les flux Server-Sent Events (/api/changes).
+
+votre-domaine.fr {
+    reverse_proxy 127.0.0.1:4300 {
+        flush_interval -1
+        header_up Host {host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}

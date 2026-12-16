@@ -149,10 +149,12 @@ export class App implements OnInit {
   protected readonly showJourney = computed(() => !!this.location().zone && !this.presentationForecast() && this.location().zone?.id !== ZONE_APPLICATIONS_AUTONOMES);
   /** L'écran « choisir un profil » de l'application courante (point d'extension `profilePicker`), chargé à la demande. */
   protected readonly profilePicker = signal<Type<unknown> | null>(null);
-  private readonly loadProfilePicker = effect(() => {
+  private readonly loadProfilePicker = effect((onCleanup) => {
     const load = applicationOf(this.location().zone?.id)?.profilePicker;
-    if (!load) { this.profilePicker.set(null); return; }
-    void load().then((component) => this.profilePicker.set(component));
+    if (!load) { untracked(() => this.profilePicker.set(null)); return; }
+    let cancelled = false;
+    onCleanup(() => { cancelled = true; });
+    void load().then((component) => { if (!cancelled) this.profilePicker.set(component); });
   });
   protected readonly astraReading = computed(() => {
     const { period } = workspaceContextQuery(this.url());
@@ -239,10 +241,12 @@ export class App implements OnInit {
       this.ctx.userId();
       void untracked(() => this.droitsReglages.charger(true));
     });
-    // Style de l'interface et page d'accueil : relus pour le profil actif.
+    // Style de l'interface et page d'accueil : relus quand session/profil change (déjà chargés par SiteBootstrapService au boot).
+    let apparenceInitial = true;
     effect(() => {
       this.auth.status();
       this.ctx.userId();
+      if (apparenceInitial) { apparenceInitial = false; return; }
       void untracked(() => this.apparence.load());
     });
     // L'ordre des liens réglé dans Navigation system vaut pour toutes les listes que le plan projette.
@@ -350,7 +354,7 @@ export class App implements OnInit {
 
   async ngOnInit() {
     // Connexion exigée et aucune session : seule la page de connexion s'affiche, l'annuaire attend la connexion.
-    await this.auth.refresh();
+    if (!this.auth.status()) await this.auth.refresh();
     if (this.auth.required() && !this.auth.signedIn()) { this.ready.set(true); return; }
     try {
       const users = await this.directory.refresh();

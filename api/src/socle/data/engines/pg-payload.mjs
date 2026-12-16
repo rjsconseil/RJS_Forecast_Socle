@@ -11,7 +11,7 @@ export const PAYLOAD_COLUMNS_TABLE = 'SY_payload_columns';
 export const SCHEMA_VERSION_KEY = '@payloadSchemaVersion';
 const RESERVED = new Set([NULL_FIELDS, 'data', 'data_obsolete', 'ctid', 'tableoid', 'xmin', 'cmin', 'xmax', 'cmax']);
 const COMMENT = 'RJS Forecast payload: ';
-const LOCK = "hashtext('RJS Forecast payload columns')";
+const LOCK = "hashtext(current_schema() || ':RJS Forecast payload columns')";
 const TYPES = { string: 'text', number: 'numeric', boolean: 'boolean' };
 const literal = (s) => "E'" + s.replaceAll('\\', '\\\\').replaceAll("'", "''") + "'";
 const valueType = (value) => value === null ? null : (TYPES[typeof value] ?? 'jsonb');

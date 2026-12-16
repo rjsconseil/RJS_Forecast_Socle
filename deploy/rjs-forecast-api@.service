@@ -1,0 +1,29 @@
+# Unité systemd multi-instances pour l'API RJS Forecast :
+#   sudo cp deploy/rjs-forecast-api@.service /etc/systemd/system/
+#   sudo systemctl enable --now rjs-forecast-api@3410 rjs-forecast-api@3411
+[Unit]
+Description=RJS Forecast API (instance port %i)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=rjs
+Group=rjs
+WorkingDirectory=/opt/rjs-forecast
+EnvironmentFile=/opt/rjs-forecast/api/data/site.env
+Environment=J1_API_PORT=%i
+Environment=SOCLE_INSTANCE_ID=api-%i
+Environment=SOCLE_DRAIN_MS=5000
+ExecStart=/usr/bin/node /opt/rjs-forecast/api/src/server.mjs
+Restart=on-failure
+RestartSec=3
+KillMode=mixed
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/rjs-forecast/api/data
+
+[Install]
+WantedBy=multi-user.target

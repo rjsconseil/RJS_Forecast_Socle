@@ -29,7 +29,7 @@ import { vueMouvements } from './mpv-volets';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmQuickSettle, FormsModule, BpmRouterLink, BpmPageFrame, BpmState, BpmLineDetail, BpmEntryFlow, BpmCapGauge, BpmCapDialog, SignedCentsPipe, CentsPipe, ShortDatePipe],
   providers: [BpmPageContext],
-  styleUrls: ['../../../bpm/ref-styles/bpm-pages.scss', '../../../bpm/ref-styles/bpm-money.scss', '../../../bpm/ref-styles/bpm-expenses.page.scss', '../../../bpm/pages/bpm-money-page.scss', '../../../bpm/pages/vision-workspace.scss'],
+  styleUrl: '../../../bpm/contrat-interface/styles/expenses-page.scss',
   templateUrl: './mpv-registre.html',
   styles: `
     :host { display: block; }

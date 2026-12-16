@@ -1,7 +1,11 @@
-# Données JSON du site conservées avec la version de référence ; verrous et fichiers temporaires exclus.
+# Données locales du site exclues par défaut ; seuls les jeux de référence explicitement autorisés sont versionnés.
 api/data/**
-!api/data/**/
-!api/data/**/*.json
+!api/data/imports/
+!api/data/imports/**/*.json
+!api/data/recettes/
+!api/data/recettes/*.json
+api/data/store.before-*.json
+api/data/recettes/parcours/
 node_modules/
 web/dist/
 api/generated/

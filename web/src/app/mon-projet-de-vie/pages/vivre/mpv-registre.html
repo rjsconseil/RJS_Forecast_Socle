@@ -169,10 +169,10 @@
             </div>
             @if (dateBasis() === 'planned' && r.totals.unrealizedCents) {<p><strong [bpmAmount]="r.totals.unrealizedCents" bpmTone="info">{{r.totals.unrealizedCents | cents}}</strong> {{ 'libelle.budget.mouvements.decheances-non-realisees-a-la-cloture-mo' | texte }}</p>}
             <div class="vision-actions" [attr.aria-label]="'libelle.budget.mouvements.lectures-rapides-du-registre' | texte">
-              <button class="btn btn-secondary" [attr.aria-pressed]="direction() === 'all'" (click)="setDirection('all')">{{ 'libelle.budget.mouvements.tous-les-flux' | texte }}</button>
-              <button class="btn btn-secondary" [attr.aria-pressed]="direction() === 'income'" (click)="setDirection('income')">{{ 'libelle.budget.mouvements.entrees' | texte }}</button>
-              <button class="btn btn-secondary" [attr.aria-pressed]="direction() === 'charge'" (click)="setDirection('charge')">{{ 'libelle.budget.mouvements.depenses' | texte }}</button>
-              <button class="btn btn-secondary" (click)="ctx.setQuery({status:'late',dateBasis:'planned'})">{{ 'libelle.budget.mouvements.retards' | texte }}</button>
+              <button type="button" class="btn btn-secondary" [attr.aria-pressed]="direction() === 'all'" (click)="setDirection('all')">{{ 'libelle.budget.mouvements.tous-les-flux' | texte }}</button>
+              <button type="button" class="btn btn-secondary" [attr.aria-pressed]="direction() === 'income'" (click)="setDirection('income')">{{ 'libelle.budget.mouvements.entrees' | texte }}</button>
+              <button type="button" class="btn btn-secondary" [attr.aria-pressed]="direction() === 'charge'" (click)="setDirection('charge')">{{ 'libelle.budget.mouvements.depenses' | texte }}</button>
+              <button type="button" class="btn btn-secondary" (click)="ctx.setQuery({status:'late',dateBasis:'planned'})">{{ 'libelle.budget.mouvements.retards' | texte }}</button>
             </div>
           </section>
         }

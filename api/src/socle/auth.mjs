@@ -80,8 +80,21 @@ export function authSecret(dataFile, { shared = false } = {}) {
 }
 
 /** Jetons de session : `<charge>.<signature>`, la charge portant le user, l'émission et l'expiration. */
-export function createSessions({ secret, ttlHours = Number(process.env.SOCLE_SESSION_HOURS) || 24 * 14 }) {
-  const sign = (payload) => b64(createHmac('sha256', secret).update(payload).digest());
+export function createSessions({
+  secret,
+  previousSecret = process.env.SOCLE_AUTH_SECRET_PREVIOUS || null,
+  ttlHours = Number(process.env.SOCLE_SESSION_HOURS) || 24 * 14,
+}) {
+  const signWith = (key, payload) => b64(createHmac('sha256', key).update(payload).digest());
+  const sign = (payload) => signWith(secret, payload);
+  const verifyKeys = [secret, ...(previousSecret && previousSecret.length >= 32 && previousSecret !== secret ? [previousSecret] : [])];
+  const validSig = (payload, signature) => {
+    const given = Buffer.from(signature);
+    return verifyKeys.some((key) => {
+      const expected = Buffer.from(signWith(key, payload));
+      return expected.length === given.length && timingSafeEqual(expected, given);
+    });
+  };
   return {
     ttlSeconds: ttlHours * 3600,
     issue(userId, now = Date.now()) {
@@ -94,9 +107,7 @@ export function createSessions({ secret, ttlHours = Number(process.env.SOCLE_SES
       if (typeof token !== 'string') return null;
       const [payload, signature] = token.split('.');
       if (!payload || !signature) return null;
-      const expected = Buffer.from(sign(payload));
-      const given = Buffer.from(signature);
-      if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+      if (!validSig(payload, signature)) return null;
       try {
         const { u, sid, iat, exp } = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
         return typeof u === 'string' && exp > now ? { userId: u, sessionId: typeof sid === 'string' ? sid : null, issuedAt: iat, expiresAt: exp } : null;

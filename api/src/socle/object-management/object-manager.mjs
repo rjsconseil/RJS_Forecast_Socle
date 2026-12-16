@@ -343,6 +343,16 @@ export class ObjectManager {
           const result = runSync(fn, tx);
           if (tx.unchanged) return { unchanged: true, value: { ...result, written: false } };
           if (creation) {
+            // Purge paresseuse des reçus d'idempotence expirés (TTL par défaut 30 j) pour borner la partition.
+            const ttlDays = Number(process.env.SOCLE_RECEIPT_TTL_DAYS ?? 30);
+            if (ttlDays > 0) {
+              const cutoff = Date.parse(tx.now) - ttlDays * 24 * 3600 * 1000;
+              const existingReqs = baseOf(draft)?.creationRequests ?? {};
+              for (const [rk, rec] of Object.entries(existingReqs)) {
+                const ts = Date.parse(rec?.completedAt ?? '');
+                if (Number.isFinite(ts) && ts < cutoff) delete draft.creationRequests[rk];
+              }
+            }
             draft.creationRequests[tx.requestKey] = {
               requestKey: tx.requestKey,
               command: action,

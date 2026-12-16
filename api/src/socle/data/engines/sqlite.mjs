@@ -296,17 +296,22 @@ export class SqliteEngine {
    * Le champ est indexé à la première recherche ; `unique` : la base refuse deux objets de même valeur.
    */
   findBy(collection, field, value, { unique = false } = {}) {
-    if (!/^[a-zA-Z]+$/.test(field)) throw new Error(`Champ de recherche invalide : ${field}`);
+    if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(field)) throw new Error(`Champ de recherche invalide : ${field}`);
     const tables = tablesOf(this.db);
     const table = ensureTable(this.db, tables, collection, null);
     this.db.exec(`CREATE ${unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${q(`${table}_${field}`)} ON ${q(table)} (json_extract(data, '$.${field}'))`);
     return this.db.prepare(`SELECT data FROM ${q(table)} WHERE json_extract(data, '$.${field}') = ?`).all(value).map((r) => JSON.parse(r.data));
   }
 
+  /** Tous les objets d'une seule collection, sans charger les partitions complètes. */
+  findAll(collection) {
+    const table = tablesOf(this.db).get(collection);
+    return table ? this.db.prepare(`SELECT data FROM ${q(table)} ORDER BY rowid`).all().map((r) => JSON.parse(r.data)) : [];
+  }
+
   /** L'annuaire des users, sans charger leurs partitions. */
   directory() {
-    const table = tablesOf(this.db).get('users');
-    return table ? this.db.prepare(`SELECT data FROM ${q(table)} ORDER BY rowid`).all().map((r) => JSON.parse(r.data)) : [];
+    return this.findAll('users');
   }
 
   counts() {

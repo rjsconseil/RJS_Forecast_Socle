@@ -268,22 +268,24 @@ export default {
       /** Mes droits sur les réglages (le site s'en sert pour proposer les pages et passer en lecture seule). */
       mesDroits: (ctx) => ({ familles: TOUTES_LES_FAMILLES, niveaux: NIVEAUX_REGLAGES, droits: droitsDe(ctx) }),
 
-      /** Les comptes du site et leurs droits sur chaque famille de réglages (administration seule). */
+      /** Les comptes du site et leurs droits sur chaque famille de réglages (administration seule — 0 boucle N+1). */
       async droitsDesComptes() {
-        const compteDe = socle.registry.extensions('compteDuUser')[0];
+        const [users, creds, rightsState] = await Promise.all([
+          socle.store.directory(),
+          socle.store.allOf('credentials'),
+          socle.store.withinSystem(() => socle.stateOf(null)),
+        ]);
+        const userById = new Map(users.map((u) => [u.id, u]));
         const comptes = [];
-        for (const u of await socle.store.directory()) {
-          const row = await socle.store.within(u.id, () => {
-            const account = compteDe ? compteDe(u.id, socle) : null;
-            if (!account) return null;
-            const state = socle.stateOf({ userId: u.id });
-            const ligne = state.settingsRights?.[u.id] ?? null;
-            return {
-              userId: u.id, label: account.label ?? u.id, role: account.role,
-              droits: droitsEffectifs(state, { userId: u.id, role: account.role }), revision: ligne?.revision ?? 0, updatedAt: ligne?.at ?? null, by: ligne?.by ?? null,
-            };
+        for (const c of creds) {
+          const u = userById.get(c.userId);
+          if (!u) continue;
+          const role = c.role ?? 'member';
+          const ligne = rightsState.settingsRights?.[u.id] ?? null;
+          comptes.push({
+            userId: u.id, label: u.label ?? u.id, role,
+            droits: droitsEffectifs(rightsState, { userId: u.id, role }), revision: ligne?.revision ?? 0, updatedAt: ligne?.at ?? null, by: ligne?.by ?? null,
           });
-          if (row) comptes.push(row);
         }
         comptes.sort((a, b) => String(a.label).localeCompare(String(b.label), 'fr'));
         return { familles: TOUTES_LES_FAMILLES, niveaux: NIVEAUX_REGLAGES, comptes };
@@ -313,7 +315,7 @@ export default {
       },
 
       /** Points de restauration des réglages, du plus récent au plus ancien, avec ce que changerait chacun. */
-      settingsSnapshots: (ctx) => ({ snapshots: snapshotList(parameters, socle.stateOf(ctx), ctx?.userId ?? null) }),
+      settingsSnapshots: (ctx) => ({ snapshots: snapshotList(parameters, socle.stateOf(ctx), ctx?.userId ?? null, { droits: droitsDe(ctx) }) }),
 
       async createSettingsSnapshot(ctx, input) {
         const by = authorOf(socle.stateOf, ctx);
@@ -355,18 +357,22 @@ export default {
        */
       async champsFiges() {
         const decls = champsFigesDe(socle);
-        const compteDe = socle.registry.extensions('compteDuUser')[0];
+        const collections = [...new Set(decls.map((d) => socle.registry.kind(d.kind).collection))];
+        const [users, ...loaded] = await Promise.all([
+          socle.store.directory(),
+          ...collections.map((c) => socle.store.allOf(c)),
+        ]);
+        const pseudoState = {};
+        collections.forEach((c, idx) => {
+          pseudoState[c] = Object.fromEntries(loaded[idx].map((row) => [row.id, row]));
+        });
         const parChamp = new Map(decls.map((d) => [d.champ, []]));
-        for (const u of await socle.store.directory()) {
-          await socle.store.within(u.id, () => {
-            const state = socle.stateOf({ userId: u.id });
-            const account = compteDe ? compteDe(u.id, socle) : null;
-            const label = account?.label ?? u.label ?? u.id;
-            for (const d of decls) {
-              const record = d.enregistrementDe(state, u.id, socle);
-              if (record) parChamp.get(d.champ).push({ userId: u.id, label, ...vueDuChampFige(d, record) });
-            }
-          });
+        for (const u of users) {
+          const label = u.label ?? u.id;
+          for (const d of decls) {
+            const record = d.enregistrementDe(pseudoState, u.id, socle);
+            if (record) parChamp.get(d.champ).push({ userId: u.id, label, ...vueDuChampFige(d, record) });
+          }
         }
         return {
           champs: decls.map((d) => ({
@@ -520,7 +526,7 @@ export default {
         const userId = profilDe(ctx);
         parameters.definition(key);
         return om.command('setProfileParameter', ctx, input, (tx) => ({
-          preference: vuePreference(parameters.writeProfil(tx, userId, key, input?.value ?? null, { expectedRevision: Number(input?.expectedRevision ?? 0) })),
+          preference: vuePreference(parameters.writeProfil(tx, userId, key, input?.value ?? null, { expectedRevision: parameterRevisionOf(input) })),
         }));
       },
 

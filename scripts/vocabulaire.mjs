@@ -12,6 +12,12 @@ import { MOTS_ORIGINE, VERBES_ORIGINE } from '../api/src/socle/vocabulaire.mjs';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
 const ROOTS = ['web/src/app', 'api/src/modules'];
+const CATALOGUES_TEXTES = [
+  'api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json',
+  'api/src/socle/rjsf-texte/contenus/mon-projet-de-vie/textes-du-site.json',
+];
+// Plafond cliquet sur les verbes écartés historiques présents dans les catalogues JSON (ne peut que baisser).
+export const VERBES_CATALOGUE_PLAFOND = 30;
 
 const sources = async (dir) => (await Promise.all((await readdir(dir)).map(async (name) => {
   const path = join(dir, name);
@@ -53,15 +59,34 @@ export async function releveVocabulaire({ mots = MOTS_ORIGINE, verbes = VERBES_O
       });
     }
   }
-  return { refuses: refuses.length, ecartes: ecartes.length, trouves };
+  const verbesCatalogue = [];
+  const verbeDebutRe = ecartes.length ? new RegExp(`^(?:＋\\s*)?(${ecartes.map((e) => escape(e.ecarte)).join('|')})(?![\\p{L}])`, 'u') : null;
+  for (const relFile of CATALOGUES_TEXTES) {
+    const raw = await readFile(join(repo, relFile), 'utf8');
+    const json = JSON.parse(raw);
+    const entries = json.textes ?? json;
+    for (const [cle, val] of Object.entries(entries)) {
+      const txt = typeof val === 'string' ? val : val?.texte;
+      if (typeof txt !== 'string') continue;
+      for (const m of motRe ? txt.matchAll(motRe) : []) {
+        const r = refuses.find((x) => new RegExp(`^${pluriel(x.refuse)}$`, 'iu').test(m[1]));
+        trouves.push({ ou: `${relFile}#${cle}`, genre: 'mot refusé', texte: m[1], aLaPlace: r?.mot ?? '' });
+      }
+      const vm = verbeDebutRe?.exec(txt);
+      if (vm) {
+        verbesCatalogue.push({ ou: `${relFile}#${cle}`, genre: 'verbe écarté (catalogue)', texte: vm[1], aLaPlace: ecartes.find((x) => x.ecarte === vm[1])?.verbe ?? '' });
+      }
+    }
+  }
+  return { refuses: refuses.length, ecartes: ecartes.length, trouves, verbesCatalogue };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const r = await releveVocabulaire();
   for (const t of r.trouves) console.log(`${t.ou}  ${t.genre} « ${t.texte} » → ${t.aLaPlace}`);
-  console.log(`Vocabulaire : ${r.refuses} mot(s) refusé(s) et ${r.ecartes} verbe(s) écarté(s) cherchés, ${r.trouves.length} trouvé(s).`);
-  if (process.argv.includes('--verifier') && r.trouves.length) {
-    console.error('✗ Le site emploie des mots refusés ou des verbes écartés : remplace-les par le mot du site (Réglages › Vocabulaire).');
+  console.log(`Vocabulaire : ${r.refuses} mot(s) refusé(s) et ${r.ecartes} verbe(s) écarté(s) cherchés, ${r.trouves.length} trouvé(s) (+ ${r.verbesCatalogue.length}/${VERBES_CATALOGUE_PLAFOND} verbe(s) écarté(s) dans les catalogues JSON).`);
+  if (process.argv.includes('--verifier') && (r.trouves.length || r.verbesCatalogue.length > VERBES_CATALOGUE_PLAFOND)) {
+    console.error('✗ Le site emploie des mots refusés ou dépasse le plafond de verbes écartés : remplace-les par le mot du site (Réglages › Vocabulaire).');
     process.exit(1);
   }
 }

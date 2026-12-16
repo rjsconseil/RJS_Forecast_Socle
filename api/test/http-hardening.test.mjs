@@ -233,6 +233,11 @@ test('sécurité REV-01/02 · SEC-01 LRU préservé, SEC-02 navigation admin, SE
     assert.equal(r2.body.replayed, true);
     assert.equal(r2.body.userId, r1.body.userId);
 
+    // BUG-01 : un rejeu d'inscription avec un mauvais mot de passe est refusé (401, pas de cookie de session)
+    const r2Wrong = await reqJson('POST', '/api/auth/register', { ...regPayload, password: 'WrongPassword999!' });
+    assert.equal(r2Wrong.status, 401, 'rejeu register avec mauvais mot de passe doit renvoyer 401');
+    assert.equal(r2Wrong.cookie, null, 'aucun cookie de session ne doit être émis sur rejeu invalide');
+
     // Promouvoir Alice en admin (dans sa partition, sans déclencher fullMode) et créer Bob (membre)
     const [aliceCred] = await socle.store.findBy('credentials', 'login', 'alice@example.test', { unique: true });
     await socle.store.mutate((draft) => { draft.credentials[aliceCred.id].role = 'admin'; draft.credentials[aliceCred.id].revision += 1; return { value: null }; }, { partition: r1.body.userId });
@@ -266,6 +271,22 @@ test('sécurité REV-01/02 · SEC-01 LRU préservé, SEC-02 navigation admin, SE
 
     const bobRestore = await reqJson('POST', `/api/admin/reglages/points/${snap.body.snapshot.id}/restore`, {}, bobCookie);
     assert.equal(bobRestore.status, 403, 'restauration refusée quand elle touche une famille non autorisée');
+
+    // snapshotList filtré par droits : Bob ne voit pas les changements de la famille formats
+    const bobSnaps = await reqJson('GET', '/api/admin/reglages/points', undefined, bobCookie);
+    assert.equal(bobSnaps.status, 200);
+    const bobSnapEntry = bobSnaps.body.snapshots.find((s) => s.id === snap.body.snapshot.id);
+    assert.equal(bobSnapEntry.changes.some((c) => c.key === 'format.pourcentage.decimales'), false, 'snapshotList ne doit pas fuiter les familles interdites');
+
+    // BUG-02 : /api/om/debug et /api/om/objects/:id ne doivent jamais exposer credentials.auth (hash/salt scrypt)
+    const omDebug = await reqJson('GET', '/api/om/debug', undefined, adminCookie);
+    assert.equal(omDebug.status, 200);
+    const leakedCred = (omDebug.body.objects?.credentials ?? []).find((c) => c.auth?.hash || c.auth?.salt);
+    assert.equal(leakedCred, undefined, '/api/om/debug ne doit jamais exposer hash/salt scrypt');
+    const omObj = await reqJson('GET', `/api/om/objects/${aliceCred.id}`, undefined, adminCookie);
+    assert.equal(omObj.status, 200);
+    assert.equal(omObj.body.object?.auth?.redacted, true);
+    assert.equal(omObj.body.object?.auth?.hash, undefined);
 
     // SEC-06 : paramètre URL mal encodé → 400 (pas 500)
     const badPct = await reqJson('GET', '/api/admin/parameters/%E0%A4%A', undefined, adminCookie);

@@ -96,22 +96,25 @@ export function snapshotDiff(parameters, state, snapshot) {
   return { changes, ignored };
 }
 
-function snapshotRow(parameters, state, s, userId) {
+function snapshotRow(parameters, state, s, userId, { droits = null } = {}) {
   const { changes, ignored } = snapshotDiff(parameters, state, s);
+  const visibleChanges = droits
+    ? changes.filter((c) => droits[familleDuParametre(c.key)] && droits[familleDuParametre(c.key)] !== 'aucun')
+    : changes;
   const prefs = preferencesDiff(parameters, state, s, userId);
   return {
     id: s.id, label: s.label, note: s.note ?? null, at: s.at, by: s.by ?? null, automatic: !!s.automatic, imported: !!s.imported,
     parameters: Object.keys(s.values ?? {}).length, administered: Object.values(s.values ?? {}).filter((v) => !v.isDefault).length,
-    changes, ignored,
+    changes: visibleChanges, ignored,
     preferences: prefs.gardees ? { profil: s.preferences.label ?? null, autreProfil: prefs.autreProfil, propres: Object.values(s.preferences.values ?? {}).filter((v) => v !== null).length, changes: prefs.changes } : null,
   };
 }
 
 /** `userId` : le profil qui lit (ce que la restauration changerait de ses préférences). */
-export function snapshotList(parameters, state, userId = null) {
+export function snapshotList(parameters, state, userId = null, options = {}) {
   return Object.values(state.settingsSnapshots ?? {})
     .sort((a, b) => String(b.at).localeCompare(String(a.at)))
-    .map((s) => snapshotRow(parameters, state, s, userId));
+    .map((s) => snapshotRow(parameters, state, s, userId, options));
 }
 
 function labelOf(input) {

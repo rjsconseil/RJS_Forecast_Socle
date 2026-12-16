@@ -81,10 +81,31 @@ export function createSiteServer({
   upstreams = parseUpstreams(),
   proxyTimeoutMs = Number(process.env.SOCLE_PROXY_TIMEOUT_MS) || 30000,
   unhealthyCooldownMs = Number(process.env.SOCLE_UPSTREAM_COOLDOWN_MS) || 5000,
+  healthPollMs = Number(process.env.SOCLE_HEALTH_POLL_MS ?? 2000),
 } = {}) {
   const pool = upstreams.map((u) => ({ ...u, unhealthyUntil: 0 }));
   let cursor = 0;
   let draining = false;
+
+  // Sondage proactif /api/health en multi-instances : détecte 503 x-socle-draining avant toute coupure TCP.
+  let pollTimer = null;
+  if (pool.length > 1 && healthPollMs > 0) {
+    const probe = (target) => {
+      const req = request({ host: target.host, port: target.port, path: '/api/health', method: 'GET', timeout: 1500 }, (res) => {
+        res.resume();
+        if (res.statusCode === 503 || res.headers['x-socle-draining'] === '1') {
+          target.unhealthyUntil = Date.now() + Math.max(unhealthyCooldownMs, healthPollMs * 2);
+        } else if (res.statusCode === 200) {
+          target.unhealthyUntil = 0;
+        }
+      });
+      req.on('timeout', () => req.destroy());
+      req.on('error', () => { target.unhealthyUntil = Date.now() + Math.max(unhealthyCooldownMs, healthPollMs * 2); });
+      req.end();
+    };
+    pollTimer = setInterval(() => { for (const u of pool) probe(u); }, healthPollMs);
+    pollTimer.unref?.();
+  }
 
   function orderUpstreams() {
     const now = Date.now();
@@ -165,12 +186,24 @@ export function createSiteServer({
     attempt(0);
   }
 
+  let cachedIndexHtml = null;
+  let cachedIndexMtime = -1;
+  async function loadIndexHtml(file) {
+    const info = await stat(file);
+    if (cachedIndexHtml === null || info.mtimeMs !== cachedIndexMtime) {
+      cachedIndexHtml = await readFile(file, 'utf8');
+      cachedIndexMtime = info.mtimeMs;
+    }
+    return cachedIndexHtml;
+  }
+
   const server = createServer(async (req, res) => {
     if (req.url === '/healthz' && (req.method === 'GET' || req.method === 'HEAD')) {
       const now = Date.now();
       const healthy = pool.filter((u) => u.unhealthyUntil <= now).length;
-      const body = JSON.stringify({ status: draining ? 'draining' : 'ok', upstreams: pool.length, healthy });
-      res.writeHead(draining ? 503 : 200, { 'content-type': types['.json'], 'cache-control': 'no-store' });
+      const ok = !draining && healthy > 0;
+      const body = JSON.stringify({ status: draining ? 'draining' : (healthy > 0 ? 'ok' : 'degraded'), upstreams: pool.length, healthy });
+      res.writeHead(ok ? 200 : 503, { 'content-type': types['.json'], 'cache-control': 'no-store' });
       res.end(req.method === 'HEAD' ? undefined : body);
       return;
     }
@@ -178,13 +211,13 @@ export function createSiteServer({
       proxyApi(req, res);
       return;
     }
-    if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405, { allow: 'GET, HEAD' }); res.end(); return; }
+    if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405, { allow: 'GET, HEAD', ...SITE_HEADERS }); res.end(); return; }
     try {
       const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
       let file = resolve(dist, '.' + path);
       if (file !== dist && !file.startsWith(dist + sep)) { res.writeHead(403, SITE_HEADERS); res.end(); return; }
       if (!await stat(file).then((s) => s.isFile(), () => false)) {
-        if (extname(path)) { res.writeHead(404); res.end(); return; }
+        if (extname(path)) { res.writeHead(404, SITE_HEADERS); res.end(); return; }
         file = join(dist, 'index.html');
       }
       // HTTPS au proxy : le navigateur ne doit plus jamais revenir en HTTP sur ce nom (HSTS, un an).
@@ -193,7 +226,7 @@ export function createSiteServer({
       if (file === join(dist, 'index.html')) {
         // Un nonce neuf à chaque envoi de la page : il n'est jamais mis en cache ni réutilisé.
         const nonce = randomBytes(16).toString('base64');
-        const raw = Buffer.from((await readFile(file, 'utf8')).replaceAll(NONCE_MARK, nonce));
+        const raw = Buffer.from((await loadIndexHtml(file)).replaceAll(NONCE_MARK, nonce));
         let payload = raw;
         const extra = { vary: 'Accept-Encoding' };
         if (req.method !== 'HEAD' && enc === 'br') {
@@ -211,7 +244,8 @@ export function createSiteServer({
       const ext = extname(file);
       const baseHeaders = {
         'content-type': types[ext] ?? 'application/octet-stream',
-        'cache-control': /-[A-Z0-9]{8}\./.test(file) ? 'public, max-age=31536000, immutable' : 'no-cache',
+        // Angular 22 produit des empreintes base64url (majuscules, minuscules, chiffres, _ et -).
+        'cache-control': /-[A-Za-z0-9_-]{8}\./.test(file) ? 'public, max-age=31536000, immutable' : 'no-cache',
         ...SITE_HEADERS,
         ...hsts,
       };
@@ -226,7 +260,7 @@ export function createSiteServer({
       res.writeHead(200, { ...baseHeaders, 'content-length': details.size, ...(COMPRESSIBLE.has(ext) ? { vary: 'Accept-Encoding' } : {}) });
       if (req.method === 'HEAD') res.end();
       else createReadStream(file).on('error', () => res.destroy()).pipe(res);
-    } catch { if (!res.headersSent) res.writeHead(400); res.end(); }
+    } catch { if (!res.headersSent) res.writeHead(400, SITE_HEADERS); res.end(); }
   });
 
   // Aligné sur les timeouts des proxys frontaux (60 s) ; SSE géré sans timeout global.
@@ -235,6 +269,7 @@ export function createSiteServer({
   server.requestTimeout = 0;
   server.setDraining = (value = true) => { draining = Boolean(value); };
   server.upstreams = pool;
+  server.on('close', () => { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } });
   return server;
 }
 
@@ -248,12 +283,15 @@ if (isMain) {
   server.listen(port, host, () => {
     console.log(`Site de production : http://${host === '127.0.0.1' ? 'localhost' : host}:${port} (API : ${upstreams.map((u) => u.url).join(', ')})`);
   });
+  const drainMs = Math.max(0, Number(process.env.SOCLE_DRAIN_MS ?? 0));
   for (const signal of ['SIGTERM', 'SIGINT']) {
     process.on(signal, () => {
       server.setDraining(true);
-      server.closeIdleConnections?.();
-      server.close(() => process.exit(0));
-      setTimeout(() => process.exit(0), 3000).unref();
+      setTimeout(() => {
+        server.closeIdleConnections?.();
+        server.close(() => process.exit(0));
+        setTimeout(() => process.exit(0), 10000).unref();
+      }, drainMs).unref();
     });
   }
 }

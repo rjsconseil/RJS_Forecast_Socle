@@ -2,9 +2,15 @@
 // l'administration quand la connexion est exigée (SOCLE_AUTH=required). Outil d'exploitation, hors du site.
 //   node api/scripts/make-admin.mjs <email> [--retirer]
 import { resolve } from 'node:path';
-import { createSocle } from '../src/socle/index.mjs';
-import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { normalizeLogin } from '../src/socle/auth.mjs';
+import { loadSiteConfig } from '../src/config.mjs';
+
+loadSiteConfig();
+
+const [{ createSocle }, { SOCLE_MODULES }, { normalizeLogin }] = await Promise.all([
+  import('../src/socle/index.mjs'),
+  import('../src/modules/index.mjs'),
+  import('../src/socle/auth.mjs'),
+]);
 
 const [email, flag] = process.argv.slice(2);
 const dataFile = resolve(process.env.J1_DATA_FILE ?? new URL('../data/store.sqlite', import.meta.url).pathname);
@@ -21,7 +27,7 @@ try {
     current.updatedAt = new Date().toISOString();
     current.lastChange = { command: 'make-admin', at: current.updatedAt };
     return { value: null };
-  });
+  }, { partition: c.userId });
   console.log(`${login} : rôle ${role}.`);
 } finally {
   await socle.close();

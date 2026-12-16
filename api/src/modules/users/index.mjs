@@ -144,19 +144,28 @@ export default {
         const login = normalizeLogin(input.email);
         const key = typeof input?.requestKey === 'string' && input.requestKey.length >= 8 && input.requestKey.length <= 200 ? input.requestKey : null;
         const existingReceipt = key ? await socle.store.receipt(key) : null;
-        // Rejeu réseau d'une inscription déjà enregistrée : laisser om.command vérifier l'empreinte et rejouer
-        // sans déclencher de faux 409 UNIQUENESS_VIOLATION avant la commande.
-        if (!existingReceipt) {
+        // Rejeu réseau d'une inscription déjà enregistrée : vérifier impérativement le mot de passe actuel
+        // avant de laisser om.command rejouer le reçu, afin d'interdire tout contournement d'authentification.
+        let freshReplay = false;
+        if (existingReceipt) {
+          const [cred] = await socle.store.findBy('credentials', 'login', login, { unique: true });
+          if (!cred || !(await verifyPassword(input.password, cred.auth))) {
+            fail('AUTH_INVALID', 'Identifiants invalides pour ce rejeu d’inscription.');
+          }
+          const completedAt = Date.parse(existingReceipt.completedAt ?? '');
+          freshReplay = Number.isFinite(completedAt) && (Date.now() - completedAt) <= 5 * 60 * 1000;
+        } else {
           if ((await socle.store.findBy('credentials', 'login', login, { unique: true })).length) fail('UNIQUENESS_VIOLATION', 'Un compte existe déjà avec cette adresse e-mail.', { field: 'email' });
         }
         const auth = existingReceipt ? null : await hashPassword(input.password);
         const { email, password, ...rest } = input;
-        return om.command('register', null, { ...rest, email: login }, (tx) => {
+        const res = await om.command('register', null, { ...rest, email: login }, (tx) => {
           const compose = socle.registry.composition('initialUserBundle');
           const result = compose ? compose(tx, rest, socle) : { userId: buildUser(tx, rest).id };
           om.create(tx, 'credential', { login, auth, role: 'member', sessionsFrom: 0 }, { userId: result.userId });
           return result;
         }, { creation: true, anonymous: true });
+        return res.replayed ? { ...res, freshReplay } : res;
       },
 
       /** Donne (ou change) l'adresse et le mot de passe d'un user existant ; le mot de passe actuel est exigé s'il y en a un. */
@@ -225,8 +234,9 @@ export default {
        * L'annuaire : chaque user résumé dans la vue de sa propre partition (aucune vue complète). Chaque résumé charge
        * une partition : `{ offset, limit }` n'en charge qu'une page (l'annuaire lui-même se lit sans les charger).
        */
-      async listUsers({ offset = 0, limit = Infinity } = {}) {
-        const users = [...(await socle.store.directory())].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(offset, offset + limit);
+      async listUsers({ offset = 0, limit = Infinity, directory = null } = {}) {
+        const all = directory ?? (await socle.store.directory());
+        const users = [...all].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(offset, offset + limit);
         const out = [];
         // Chaque user dans sa propre partition, chargée et revalidée (moteurs asynchrones compris).
         for (const u of users) out.push(await socle.store.within(u.id, () => summary(socle.store.viewOf(u.id), u)));
@@ -245,8 +255,8 @@ export default {
         if (!query?.has('limit')) return s.listUsers();
         const limit = Math.min(Math.max(Number(query.get('limit')) || 50, 1), 500);
         const offset = Math.max(Number(query.get('offset')) || 0, 0);
-        const total = (await socle.store.directory()).length;
-        return { users: await s.listUsers({ offset, limit }), total, offset, limit };
+        const directory = await socle.store.directory();
+        return { users: await s.listUsers({ offset, limit, directory }), total: directory.length, offset, limit };
       }],
       ['GET', '/api/users/types', ({ ctx }) => s.types(ctx)],
       ['POST', '/api/users', ({ body }) => s.createUser(body)],

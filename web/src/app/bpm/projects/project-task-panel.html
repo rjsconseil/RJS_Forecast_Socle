@@ -99,7 +99,7 @@
             }
           </p>
           <div class="bpm-actions">
-            <button class="btn btn-primary" [disabled]="page.busy()">
+            <button type="submit" class="btn btn-primary" [disabled]="page.busy()">
               {{ 'libelle.projets.suivi.envoyer-la-demande' | texte }}
             </button>
             <button
@@ -112,7 +112,7 @@
           </div>
         </form>
       } @else {
-        <button
+        <button type="button"
           class="btn btn-secondary"
           [disabled]="page.busy()"
           (click)="page.taskWindow.fundingTask.set(t.task.id)"
@@ -123,7 +123,7 @@
       @if (!b.regime) {
         <p class="bpm-note">
           {{ 'libelle.projets.suivi.vous-pouvez-preparer-une-demande-attribu' | texte }}
-          <button
+          <button type="button"
             class="text-link"
             [disabled]="page.busy()"
             (click)="page.taskWindow.close(); page.editAllocation()"
@@ -156,7 +156,7 @@
                 inputmode="decimal"
                 [value]="tb?.shareCents === null ? '' : (tb?.shareCents ?? 0) / 100"
             /></label>
-            <button class="btn btn-secondary" [disabled]="page.busy()">
+            <button type="submit" class="btn btn-secondary" [disabled]="page.busy()">
               {{ 'libelle.projets.suivi.enregistrer-la-part' | texte }}
             </button>
           </form>
@@ -167,14 +167,14 @@
     <section id="task-panel-charges" class="task-panel-section">
       <header class="task-panel-section-head">
         <h3>{{ 'libelle.projets.suivi.depenses-et-gains-de-la-tache' | texte }} {{ page.taskWindow.charges(t.task.id).length }}</h3>
-        <button
+        <button type="button"
           class="btn btn-secondary"
           [disabled]="page.busy()"
           (click)="page.addExpense(t.task.id)"
         >
           {{ 'libelle.projets.suivi.ajouter-une-depense' | texte }}
         </button>
-          <button
+          <button type="button"
             class="btn btn-secondary"
             [disabled]="page.busy()"
             (click)="page.addRefund(t.task.id)"
@@ -270,10 +270,10 @@
       </details>
     }
     <div class="bpm-actions task-panel-actions">
-      <button class="btn btn-secondary" [disabled]="page.busy()" (click)="page.editTask(t)">
+      <button type="button" class="btn btn-secondary" [disabled]="page.busy()" (click)="page.editTask(t)">
         {{ 'libelle.projets.suivi.modifier-la-tache' | texte }}
       </button>
-      <button
+      <button type="button"
         class="text-link"
         [disabled]="page.busy() || !t.pathways.canChangeProject || !!tb?.request"
         (click)="page.detach(t)"

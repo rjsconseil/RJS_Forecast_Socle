@@ -130,6 +130,16 @@ export class Inspector {
       });
   }
 
+  #redact(obj) {
+    if (!obj || typeof obj !== 'object') return obj;
+    const def = this.registry.kinds.get(obj.kind);
+    if (typeof def?.redact === 'function') return def.redact(obj);
+    if (obj.kind === 'credential') {
+      return { ...obj, auth: obj.auth ? { redacted: true, algo: obj.auth.algo ?? 'scrypt' } : null };
+    }
+    return obj;
+  }
+
   inspectObject(state, id) {
     const obj = this.#socle.om.find(state, id);
     if (!obj) return null;
@@ -139,7 +149,7 @@ export class Inspector {
     const extra = {};
     for (const m of this.registry.modules.values()) Object.assign(extra, m.debug?.inspect?.(state, obj, this.#socle.scopeOf(m.id)) ?? {});
     return {
-      object: obj,
+      object: this.#redact(obj),
       nature: { kind: obj.kind, label: def.label, module: def.module, domain: def.domain, level: def.level, levelLabel: LEVELS[def.level] },
       outgoing: rels.filter((r) => r.sourceId === id),
       incoming: rels.filter((r) => r.targetId === id),
@@ -162,7 +172,7 @@ export class Inspector {
 
   exportDebug(state, scope = 'all', { generatedAt = new Date().toISOString() } = {}) {
     const objects = {};
-    for (const def of this.registry.kinds.values()) objects[def.collection] = Object.values(state[def.collection]).filter((o) => inScope(o, scope));
+    for (const def of this.registry.kinds.values()) objects[def.collection] = Object.values(state[def.collection]).filter((o) => inScope(o, scope)).map((o) => this.#redact(o));
     const views = {};
     for (const m of this.registry.modules.values()) Object.assign(views, m.debug?.views?.(state, scope, this.#socle.scopeOf(m.id)) ?? {});
     return {

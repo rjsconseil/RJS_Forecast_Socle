@@ -46,6 +46,7 @@ function moduleScope(socle, mod) {
       within: (userId, fn) => socle.store.within(userId, fn),
       withinSystem: (fn) => socle.store.withinSystem(fn),
       directory: () => socle.store.directory(),
+      allOf: (collection) => socle.store.allOf(collection),
       findBy: (collection, field, value, options) => socle.store.findBy(collection, field, value, options),
       receipt: (requestKey) => socle.store.receipt(requestKey),
       describe: () => socle.store.describe(),

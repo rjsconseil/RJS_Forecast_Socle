@@ -21,6 +21,9 @@ module.exports = tseslint.config(
   {
     files: ['src/**/*.html'],
     extends: [...angular.configs.templateRecommended],
-    rules: { '@angular-eslint/template/eqeqeq': ['error', { allowNullOrUndefined: true }] },
+    rules: {
+      '@angular-eslint/template/eqeqeq': ['error', { allowNullOrUndefined: true }],
+      '@angular-eslint/template/button-has-type': 'error',
+    },
   },
 );

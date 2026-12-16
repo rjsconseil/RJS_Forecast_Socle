@@ -48,6 +48,7 @@ export const ERROR_HTTP = {
   AUTH_THROTTLED: 429,
   FORBIDDEN: 403,
   WRITE_OUTSIDE_PARTITION: 500,
+  PARTITION_NOT_LOADED: 500,
 };
 
 export class DomainError extends Error {

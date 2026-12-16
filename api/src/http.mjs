@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
 import { DomainError, ERROR_HTTP, fail } from './socle/errors.mjs';
 import { logEvent } from './socle/logger.mjs';
+import { createMetricsCollector, resolveTrace } from './socle/metrics-prometheus.mjs';
 import { familleDeLaRoute, permet } from './socle/droits-reglages.mjs';
 import { dansLInterface } from './socle/rjsf-texte/contenus.mjs';
 import { AUTH_MODES, authSecret, clientAddress, cookieOf, createSessions, createThrottle, SESSION_COOKIE } from './socle/auth.mjs';
@@ -85,7 +86,7 @@ export function createHttpHandler(socle, {
   const engine = socle.store.engine;
   const sessions = createSessions({ secret: authSecret(dataFile, { shared: required && !engine.sync }) });
   const throttle = createThrottle(engine.throttleStore ? { store: engine.throttleStore() } : {});
-  const registerThrottle = createThrottle({ maxAttempts: 20, windowMs: 15 * 60 * 1000, ...(engine.throttleStore ? { store: engine.throttleStore() } : {}) });
+  const registerThrottle = createThrottle({ max: 20, windowMs: 15 * 60 * 1000, ...(engine.throttleStore ? { store: engine.throttleStore() } : {}) });
   const users = socle.modules.users;
   const checkRequest = createRequestGuard({ required });
 
@@ -149,8 +150,9 @@ export function createHttpHandler(socle, {
         await registerThrottle.check(regKeys);
         try {
           const result = await users.register(body);
-          if (!result.replayed) await registerThrottle.failed(regKeys);
-          return { status: result.replayed ? 200 : 201, payload: { userId: result.userId, replayed: result.replayed }, ...login(result.userId), created: result };
+          await registerThrottle.failed(regKeys);
+          const session = (!result.replayed || result.freshReplay) ? login(result.userId) : {};
+          return { status: result.replayed ? 200 : 201, payload: { userId: result.userId, replayed: result.replayed }, ...session, created: result };
         } catch (err) {
           if (err instanceof DomainError) await registerThrottle.failed(regKeys);
           throw err;
@@ -172,12 +174,16 @@ export function createHttpHandler(socle, {
       case 'POST /api/auth/logout': {
         // Se déconnecter : le jeton de CET appareil est révoqué (refusé même s'il a été copié), pas seulement le cookie.
         const id = ctx.identity;
-        if (id?.sessionId) await socle.store.within(id.userId, () => users.revokeSession({ userId: id.userId }, id.sessionId, id.expiresAt));
+        if (id?.sessionId) {
+          await socle.store.within(id.userId, () => users.revokeSession({ userId: id.userId }, id.sessionId, id.expiresAt));
+          closeSseFor({ sessionId: id.sessionId });
+        }
         return { payload: { mode: authMode, user: null }, ...logout };
       }
       case 'POST /api/auth/logout-all':
         if (!ctx.userId) fail('AUTH_REQUIRED', 'Connexion requise.');
         await socle.store.within(ctx.userId, () => users.revokeSessions(ctx));
+        closeSseFor({ userId: ctx.userId });
         return { payload: { mode: authMode, user: null }, ...logout };
       case 'POST /api/auth/credentials': {
         if (!ctx.userId) fail('AUTH_REQUIRED', 'Connexion requise.');
@@ -205,12 +211,18 @@ export function createHttpHandler(socle, {
   const instanceId = process.env.SOCLE_INSTANCE_ID || `${hostname()}:${process.pid}`;
   let draining = false;
   const runtimeStats = { requests: 0, errors4xx: 0, errors5xx: 0 };
+  const promMetrics = createMetricsCollector();
   const SERVER_ID = randomUUID();
   const cleanClientId = (raw) => {
     const s = String(raw ?? '').trim();
     return s ? s.slice(0, 128) : null;
   };
   const listeners = new Set();
+  function closeSseFor({ userId = null, sessionId = null } = {}) {
+    for (const l of [...listeners]) {
+      if ((sessionId && l.sessionId === sessionId) || (userId && l.userId === userId)) l.close(true);
+    }
+  }
   function dispatch(change) {
     const line = `event: change\ndata: ${JSON.stringify(change)}\n\n`;
     for (const l of [...listeners]) {
@@ -239,6 +251,7 @@ export function createHttpHandler(socle, {
   async function openChanges(req, res, url, ctx) {
     const userId = required ? ctx.userId : url.searchParams.get('user') || ctx.userId || null;
     if (required && !userId) {
+      runtimeStats.errors4xx += 1;
       res.writeHead(401, { 'content-type': 'application/json; charset=utf-8' });
       return res.end(JSON.stringify({ error: { code: 'AUTH_REQUIRED', message: 'Connexion requise.' } }));
     }
@@ -254,6 +267,7 @@ export function createHttpHandler(socle, {
       while (sameUser.length >= maxSsePerUser) sameUser.shift()?.close(true);
     }
     if (maxSse > 0 && listeners.size >= maxSse) {
+      runtimeStats.errors5xx += 1;
       res.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
       return res.end(JSON.stringify({ error: { code: 'TOO_MANY_STREAMS', message: 'Trop de flux temps réel ouverts.' } }));
     }
@@ -262,7 +276,12 @@ export function createHttpHandler(socle, {
     res.setTimeout?.(0);
     req.socket?.setTimeout?.(0);
     res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' });
-    const listener = { res, userId, bucketKey, alive: null, close: () => {} };
+    const listener = {
+      res, userId, bucketKey,
+      sessionId: ctx.identity?.sessionId ?? null,
+      expiresAt: ctx.identity?.expiresAt ?? null,
+      alive: null, close: () => {},
+    };
     listener.close = (endSocket) => {
       if (!listeners.delete(listener)) return;
       if (listener.alive) { clearInterval(listener.alive); listener.alive = null; }
@@ -276,6 +295,7 @@ export function createHttpHandler(socle, {
       return;
     }
     listener.alive = setInterval(() => {
+      if (listener.expiresAt && Date.now() >= listener.expiresAt) { listener.close(true); return; }
       try { res.write(': ok\n\n'); } catch { listener.close(false); }
     }, 25000);
     listener.alive.unref?.();
@@ -307,13 +327,23 @@ export function createHttpHandler(socle, {
   // ---------- requêtes ----------
 
   async function handle(req, res) {
+    const reqStart = Date.now();
     runtimeStats.requests += 1;
     const reqId = String(req.headers['x-request-id'] ?? '').replace(/[^\w.-]/g, '').slice(0, 64) || randomUUID();
+    const trace = resolveTrace(req.headers.traceparent);
     res.setHeader('x-request-id', reqId);
+    res.setHeader('traceparent', trace.traceparent);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
     const send = (status, payload, headers = {}) => {
+      const durationMs = Date.now() - reqStart;
+      promMetrics.observe(durationMs);
       if (status >= 500) runtimeStats.errors5xx += 1;
       else if (status >= 400) runtimeStats.errors4xx += 1;
+      if (req.url !== '/api/health' && req.url !== '/metrics' && (status >= 500 || process.env.SOCLE_LOG_JSON === '1' || process.env.SOCLE_LOG === '1')) {
+        logEvent(status >= 500 ? 'error' : (status >= 400 ? 'warn' : 'info'), 'http.request', {
+          instanceId, reqId, traceId: trace.traceId, method: req.method, path: req.url?.split('?')[0], status, durationMs,
+        });
+      }
       res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
       res.end(JSON.stringify(payload));
     };
@@ -372,6 +402,29 @@ export function createHttpHandler(socle, {
           store: socle.store.metrics(),
           pg: typeof engine.poolStats === 'function' ? engine.poolStats() : null,
         });
+      }
+      // Exposition Prometheus (`GET /metrics`) : autorisée par jeton Bearer SOCLE_METRICS_TOKEN, ou par session admin.
+      if (req.method === 'GET' && url.pathname === '/metrics') {
+        const expectedToken = process.env.SOCLE_METRICS_TOKEN;
+        const bearer = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
+        const tokenOk = Boolean(expectedToken && bearer && bearer === expectedToken);
+        if (!tokenOk) {
+          if (required && (!ctxFull.identity || ctxFull.identity.role !== 'admin')) {
+            return send(ctxFull.identity ? 403 : 401, { error: { code: ctxFull.identity ? 'FORBIDDEN' : 'AUTH_REQUIRED', message: 'Accès métriques réservé.' } });
+          }
+        }
+        const body = promMetrics.format({
+          instanceId,
+          draining,
+          startedAt,
+          runtimeStats,
+          sseActive: listeners.size,
+          store: socle.store.metrics(),
+          pg: typeof engine.poolStats === 'function' ? engine.poolStats() : null,
+        });
+        res.writeHead(200, { 'content-type': 'text/plain; version=0.0.4; charset=utf-8', 'cache-control': 'no-store' });
+        res.end(body);
+        return;
       }
       const match = routes.filter((r) => r.method === req.method).map((r) => ({ r, m: r.re.exec(url.pathname) })).find((x) => x.m);
       if (!match) return send(404, { error: { code: 'NOT_FOUND', message: 'Route inconnue.' } });

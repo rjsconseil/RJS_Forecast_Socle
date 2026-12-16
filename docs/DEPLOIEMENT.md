@@ -100,3 +100,16 @@ Le site (`scripts/site-server.mjs`) :
 - Le script `node api/scripts/pg-payload-columns.mjs` ajoute et remplit les colonnes à partir des tables historiques. Utiliser `SOCLE_PG_URL` pour cibler explicitement la base voulue. Le moteur historique continue de lire et écrire `data` pendant cette étape.
 - Pour la bascule, faire une sauvegarde et arrêter l’ensemble des API de l’ancienne version. Le premier démarrage de la nouvelle version rattrape les dernières écritures historiques, vérifie les valeurs, transfère les index de recherche et renomme `data` en `data_obsolete` dans une transaction. Redémarrer les autres API avec la même version.
 - `data_obsolete` conserve les valeurs historiques au moment de la bascule. Les écritures ultérieures utilisent les colonnes métier. Les clés qui entrent en collision avec une colonne technique portent un préfixe `data_` et leur nom d’origine est conservé en commentaire. Les scalaires homogènes sont stockés en `text`, `numeric` ou `boolean`. Les structures et champs de types variables utilisent leur propre colonne `jsonb`.
+- Toutes les collections du socle et des applications autonomes sont déclarées dans `api/src/socle/data/engines/pg-schema.mjs` et contrôlées en CI par `api/test/pg-schema-sync.test.mjs` (garantie zéro `ALTER TABLE` runtime sous verrou exclusif lors des écritures).
+
+## Artefacts de production, sauvegardes et observabilité
+
+- **Conteneurisation** : `Dockerfile` multi-étapes (Node 22 Alpine, utilisateur non-root `node`, `SOCLE_USE_MANIFEST=1`, `HEALTHCHECK` sur `/api/health`) et `.dockerignore`. Base PostgreSQL 16 jetable pour les tests locaux : `docker-compose.test.yml`.
+- **Déploiement systemd & proxy inverse** : modèles prêts à l’emploi dans `deploy/` (`site.env.example`, `rjs-forecast-api@.service`, `rjs-forecast-site.service`, `Caddyfile`, `nginx.conf` avec `X-Accel-Buffering: no` sur `/api/changes`).
+- **Sauvegarde & restauration PostgreSQL** :
+  - Sauvegarde compressée + empreinte SHA-256 + rétention : `SOCLE_PG_URL=postgres://... BACKUP_DIR=/var/backups/rjs-forecast ./deploy/backup-pg.sh`.
+  - Restauration vérifiée (transaction unique + contrôle `SY_tables`/`SY_partitions`) : `TARGET_PG_URL=postgres://... ./deploy/restore-pg.sh <fichier.dump>`.
+- **Rotation de secret sans déconnexion** : renseigner l’ancien secret dans `SOCLE_AUTH_SECRET_PREVIOUS` et le nouveau dans `SOCLE_AUTH_SECRET` sur toutes les instances ; les jetons existants restent vérifiés pendant la transition, puis retirer `SOCLE_AUTH_SECRET_PREVIOUS` après expiration du TTL de session.
+- **Observabilité & métriques** :
+  - Journaux JSON structurés (`SOCLE_LOG_JSON=1`, `SOCLE_LOG_LEVEL=info|warn|error`, rédaction automatique des champs sensibles) corrélés par `x-request-id` et W3C `traceparent`.
+  - Exposition Prometheus `GET /metrics` (compteurs HTTP, histogramme de latence, SSE actifs, cache LRU, pool PG et état `LISTEN`), protégée par session admin ou jeton Bearer `SOCLE_METRICS_TOKEN`.

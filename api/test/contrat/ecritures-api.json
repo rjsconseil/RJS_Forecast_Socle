@@ -4625,6 +4625,7 @@
   "PUT /api/reglages/preferences/:key": {
     "status": 200,
     "requestFields": [
+      "expectedRevision",
       "value"
     ],
     "responseFields": [

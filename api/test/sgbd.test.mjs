@@ -462,11 +462,12 @@ test('sgbd · schéma déclaratif, table SY_payload_columns, cache versionné, z
 
     // 5. Régression démarrage sur table existante sans aucune ligne dans SY_payload_columns :
     //    ne doit pas lever TypeError dans needsColumns() lors de la réconciliation au boot.
-    await check.query(`DELETE FROM "SY_payload_columns" WHERE table_name = 'MB_chargeCategories'`);
+    const opsTable = one.store.engine.tables.get('operations');
+    await check.query(`DELETE FROM "SY_payload_columns" WHERE table_name = $1`, [opsTable]);
     const three = await open();
     try {
-      const { rows: restored } = await check.query(`SELECT field_key FROM "SY_payload_columns" WHERE table_name = 'MB_chargeCategories'`);
-      assert.ok(restored.length >= 0);
+      const { rows: restored } = await check.query(`SELECT field_key FROM "SY_payload_columns" WHERE table_name = $1`, [opsTable]);
+      assert.ok(restored.length >= 1, 'les colonnes déclarées doivent être resynchronisées dans SY_payload_columns');
     } finally {
       await three.close();
     }

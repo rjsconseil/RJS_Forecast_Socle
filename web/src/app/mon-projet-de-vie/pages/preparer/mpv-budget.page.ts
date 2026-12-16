@@ -21,7 +21,7 @@ import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
 @Component({
   selector: 'mpv-budget',
   providers: [BpmPageContext],
-  styleUrl: '../../../bpm/life/life-management.page.scss',
+  styleUrl: '../../../bpm/contrat-interface/styles/life-management-page.scss',
   imports: [TextePipe, BpmPageBanner, BpmRouterLink, BpmActBudgetType],
   templateUrl: './mpv-budget.page.html',
 })

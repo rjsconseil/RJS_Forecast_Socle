@@ -15,7 +15,7 @@ import { mpvUrl } from '../../mpv-parcours';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, BpmAmount, BpmQuickSettle, BpmRouterLink, BpmPageFrame, BpmState, BpmCapChart, BpmCapGauge, BpmCapDialog, BpmLineDetail, BpmEntryFlow, MetricTilesComponent, CentsPipe, ShortDatePipe],
   providers: [BpmPageContext],
-  styleUrls: ['../../../bpm/ref-styles/bpm-pages.scss', '../../../bpm/ref-styles/bpm-money.scss', '../../../bpm/ref-styles/bpm-money-detail.page.scss', '../../../bpm/pages/bpm-money-page.scss'],
+  styleUrl: '../../../bpm/contrat-interface/styles/money-detail-page.scss',
   template: `
     <bpm-page
       [back]="origin()"

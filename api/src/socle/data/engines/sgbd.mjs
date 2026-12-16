@@ -10,6 +10,7 @@
 // Connexion : `SOCLE_PG_URL` (ex. postgres://user@host:5432/base) ; pilote `pg`, chargé seulement si ce moteur est choisi.
 import { journalEntry } from '../journal.mjs';
 import { DomainError } from '../../errors.mjs';
+import { logEvent } from '../../logger.mjs';
 import { JOURNAL_WINDOW, q, relocationsOf, SECTIONS, SYSTEM_PARTITION, sectionPrefixOfTable, tableOf } from './tables.mjs';
 import {
   bumpSchemaVersion, decodePayload, ensurePayloadColumns, hasLegacyDataColumn, isCatalogSynced, loadCatalogSchemas,
@@ -30,6 +31,7 @@ const BASE_SCHEMA = `
   CREATE INDEX IF NOT EXISTS "SY_journal_user" ON "SY_journal" (user_id, seq);
   CREATE TABLE IF NOT EXISTS "SY_throttle" (key TEXT NOT NULL, at BIGINT NOT NULL);
   CREATE INDEX IF NOT EXISTS "SY_throttle_key" ON "SY_throttle" (key, at);
+  CREATE INDEX IF NOT EXISTS "SY_throttle_at" ON "SY_throttle" (at);
   CREATE TABLE IF NOT EXISTS "SY_partitions" (user_id TEXT PRIMARY KEY, revision BIGINT NOT NULL, updated_at TEXT, journal_from BIGINT NOT NULL DEFAULT 0, ord BIGSERIAL);
   ${PAYLOAD_CATALOG_DDL}
 `;
@@ -111,7 +113,7 @@ export class SgbdEngine {
     // Empêche tout crash non géré du processus Node lorsqu'une connexion inactive du pool est coupée par PG/réseau.
     this.pool.on('error', (err) => {
       this.#poolErrors += 1;
-      if (!this.#closing) console.error('[sgbd] Erreur sur connexion inactive du pool PostgreSQL :', err?.message ?? err);
+      if (!this.#closing) logEvent('error', 'pg.pool.error', { message: err?.message ?? String(err) });
     });
     try {
       await this.#ensureBaseSchema();
@@ -230,7 +232,7 @@ export class SgbdEngine {
     const moved = [];
     try {
       await client.query('BEGIN');
-      await client.query("SELECT pg_advisory_xact_lock(hashtext('SY_tables'))");
+      await client.query("SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':SY_tables'))");
       const { rows } = await client.query('SELECT collection, table_name FROM "SY_tables" ORDER BY ord');
       for (const m of relocationsOf(new Map(rows.map((r) => [r.collection, r.table_name])))) {
         const { rows: found } = await client.query('SELECT to_regclass($1) AS t', [q(m.to)]);
@@ -428,7 +430,7 @@ export class SgbdEngine {
   }
 
   async findBy(collection, field, value) {
-    if (!/^[a-zA-Z]+$/.test(field)) throw new Error(`Champ de recherche invalide : ${field}`);
+    if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(field)) throw new Error(`Champ de recherche invalide : ${field}`);
     const table = await this.#ensureTable(collection, null);
     return this.#withPayload(table, async (client, schema) => {
       const column = schema.fields.get(field);
@@ -439,11 +441,12 @@ export class SgbdEngine {
     });
   }
 
-  async directory() {
-    let table = this.tables.get('users');
+  /** Lit tous les objets d'une seule collection (évite les boucles N+1 de partitions complètes). */
+  async findAll(collection) {
+    let table = this.tables.get(collection);
     if (!table) {
       await this.#loadTables();
-      table = this.tables.get('users');
+      table = this.tables.get(collection);
     }
     if (!table) return [];
     return this.#withPayload(table, async (client, schema) => {
@@ -452,10 +455,18 @@ export class SgbdEngine {
     });
   }
 
+  async directory() {
+    return this.findAll('users');
+  }
+
   async counts() {
-    const out = {};
-    for (const [c, t] of this.tables) out[c] = Number((await this.pool.query(`SELECT COUNT(*) AS n FROM ${q(t)}`)).rows[0].n);
-    return out;
+    const entries = [...this.tables.entries()];
+    if (!entries.length) return {};
+    const sql = entries
+      .map(([c, t]) => `SELECT '${c.replaceAll("'", "''")}'::text AS c, COUNT(*)::bigint AS n FROM ${q(t)}`)
+      .join(' UNION ALL ');
+    const { rows } = await this.pool.query(sql);
+    return Object.fromEntries(rows.map((r) => [r.c, Number(r.n)]));
   }
 
   async #beginWrite(client, changes) {
@@ -597,7 +608,7 @@ export class SgbdEngine {
         : JSON.stringify({ revision: change.revision ?? null, userId: change.userId ?? null, clientId: null, module: change.module ?? null, serverId: change.serverId ?? null });
       await this.pool.query('SELECT pg_notify($1, $2)', [this.#notifyChannel, safePayload]);
     } catch (err) {
-      if (!this.#closing) console.error('[sgbd] Échec pg_notify :', err?.message ?? err);
+      if (!this.#closing) logEvent('warn', 'pg.notify.error', { channel: this.#notifyChannel, message: err?.message ?? String(err) });
     }
   }
 

@@ -56,8 +56,10 @@ const engineId = socle.store.engine.constructor.id;
 const where = engineId === 'sgbd' ? 'base PostgreSQL (SOCLE_PG_URL)' : DATA_FILE;
 server.listen(PORT, HOST, () => {
   logEvent('info', 'server.started', { instanceId: handler.instanceId, host: HOST, port: PORT, authMode, engine: engineId });
-  console.log(`RJS Forecast — socle sur http://${HOST}:${PORT} (instance : ${handler.instanceId}, données : ${where}, partitions par user, connexion : ${authMode}, moteur : ${engineId}${Object.keys(siteConfig).length ? `, configuration : ${SITE_CONFIG}` : ''})`);
-  console.log(`Modules : ${socle.registry.describe().map((m) => `${m.id}(N${m.level})`).join(', ')}`);
+  if (process.env.SOCLE_LOG_JSON !== '1') {
+    console.log(`RJS Forecast — socle sur http://${HOST}:${PORT} (instance : ${handler.instanceId}, données : ${where}, partitions par user, connexion : ${authMode}, moteur : ${engineId}${Object.keys(siteConfig).length ? `, configuration : ${SITE_CONFIG}` : ''})`);
+    console.log(`Modules : ${socle.registry.describe().map((m) => `${m.id}(N${m.level})`).join(', ')}`);
+  }
 });
 
 let stopping = false;
@@ -67,19 +69,20 @@ async function stop(signal) {
   stopping = true;
   handler.setDraining?.(true);
   logEvent('info', 'server.stopping', { instanceId: handler.instanceId, signal, drainMs: DRAIN_MS });
-  console.log(`Arrêt demandé (${signal}) : santé passée en draining, fin des requêtes en cours, puis fermeture de la base.`);
+  if (process.env.SOCLE_LOG_JSON !== '1') {
+    console.log(`Arrêt demandé (${signal}) : santé passée en draining, fin des requêtes en cours, puis fermeture de la base.`);
+  }
   const force = setTimeout(() => process.exit(1), 10000 + DRAIN_MS);
   force.unref();
   if (DRAIN_MS > 0) await new Promise((r) => setTimeout(r, DRAIN_MS));
-  // Les flux de changements (SSE) ne se terminent jamais d'eux-mêmes : fermés proprement.
-  void handler.close?.();
+  // Les flux de changements (SSE) ne se terminent jamais d'eux-mêmes : fermés proprement avant server.close().
+  await handler.close?.();
   server.closeIdleConnections?.();
   server.close(async () => {
-    await handler.close?.();
     await socle.close();
     process.exit(0);
   });
-  setTimeout(() => server.closeAllConnections?.(), 2000).unref();
+  setTimeout(() => server.closeAllConnections?.(), 8000).unref();
 }
 process.on('SIGTERM', () => stop('SIGTERM'));
 process.on('SIGINT', () => stop('SIGINT'));
