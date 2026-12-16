@@ -75,6 +75,8 @@ export class DataManager {
     this.queues = new Map();
     this.barrier = Promise.resolve();
     this.stats = { loads: 0, commits: 0, retries: 0, evictions: 0 };
+    /** Lots à préparer en base pour une adresse d'API (posé par le socle d'après les lectures nommées). */
+    this.lotsDe = /** @type {null | ((path: string | true) => string[] | null)} */ (null);
   }
 
   // ---------- ouverture ----------
@@ -294,8 +296,8 @@ export class DataManager {
       if (!skipRefresh || !this.parts.has(SYSTEM_PARTITION) || !this.parts.has(userId)) {
         await this.#refresh([SYSTEM_PARTITION, userId]);
       }
-      if (screens && this.engine.readScreens) {
-        await prepareScreens(this.engine, this.viewOf(userId), userId, this.#part(userId).revision, screens);
+      if (screens && this.engine.readScreens && this.lotsDe) {
+        await prepareScreens(this.engine, this.viewOf(userId), userId, this.#part(userId).revision, this.lotsDe(screens));
       }
       return DATA_CONTEXT.run({ userId }, fn);
     }

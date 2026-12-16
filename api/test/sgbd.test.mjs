@@ -524,7 +524,7 @@ test('sgbd · vues métier scalaires, concordance avec le moteur, périmètre et
     const reference = await inUser(socle, ctx, compare);
     const rows2 = await inspect(true);
     assert.equal(rows2.projects.get(project.coreProjectId).plannedHundredths, 625);
-    assert.equal(rows2.postingsByBudget.get(project.budgetId)[0].projectMoveCents, 45000);
+    assert.equal([...rows2.postings.values()].find((r) => r.budgetId === project.budgetId).projectMoveCents, 45000);
     assert.deepEqual(await inUser(socle, ctx, compare), reference);
   } finally { await socle.close(); }
 });
@@ -536,4 +536,43 @@ test('sgbd · aucune conversion silencieuse d’un entier hors plage ou fraction
   assert.equal(convert(null), null);
   assert.throws(() => convert('9007199254740993'), RangeError);
   assert.throws(() => convert('1.00000000000000000001'), RangeError);
+});
+
+test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de son calcul de secours', { skip, timeout: 600000 }, async () => {
+  await freshBase();
+  const socle = await open();
+  const { screenData } = await import('../src/socle/data/screen-data.mjs');
+  const { runBpmFunctionalScenarios } = await import('../scripts/bpm-functional-scenarios.mjs');
+  try {
+    // Le catalogue et les lots SQL se correspondent un pour un.
+    assert.deepEqual([...socle.lectures.keys()].sort(), [...socle.store.engine.screenNames].sort());
+    await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
+    const report = await runBpmFunctionalScenarios(socle, { until: '2026-11-06', prefix: 'CONCORDANCE' });
+    assert.ok(report.profiles.length > 0);
+    let compared = 0;
+    const sizes = {};
+    for (const user of await socle.modules.users.listUsers()) {
+      const ctx = { userId: user.id };
+      await socle.store.within(user.id, () => {
+        const state = socle.stateOf(ctx);
+        const prepared = screenData(state);
+        for (const [nom, d] of socle.lectures) {
+          const enBase = prepared?.[nom];
+          assert.ok(enBase, `lot ${nom} non préparé par la base`);
+          const secours = new Map();
+          for (const cle of d.cles(state)) {
+            const ligne = d.ligne(state, cle, prepared.day);
+            if (ligne) secours.set(cle, ligne);
+          }
+          assert.deepEqual([...secours.keys()].sort(), [...enBase.keys()].sort(), `${nom} : mêmes clés (${user.label})`);
+          for (const [cle, ligne] of enBase) assert.deepEqual(secours.get(cle), ligne, `${nom} · ${cle} (${user.label})`);
+          compared += enBase.size;
+          sizes[nom] = (sizes[nom] ?? 0) + enBase.size;
+          assert.equal(socle.lecture(state, nom).enBase, true);
+        }
+      }, { screens: true });
+    }
+    assert.ok(compared > 100, `trop peu de lignes comparées : ${compared}`);
+    for (const nom of socle.lectures.keys()) assert.ok(sizes[nom] > 0, `aucune ligne comparée pour ${nom}`);
+  } finally { await socle.close(); }
 });

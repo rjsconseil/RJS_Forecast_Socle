@@ -3,6 +3,7 @@
 // Il fournit les variables sources des calculs ; il ne présente aucun chiffre lui-même.
 // Ses interfaces sont des interfaces de test : la création métier passe par le niveau applicatif.
 import { projectVariables, fundingChecks } from './project-analysis.mjs';
+import { budgetLectures } from './lectures.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { check } from '../../socle/object-management/inspect.mjs';
 import { integer, money, oneOf, text } from '../../socle/validation.mjs';
@@ -42,6 +43,8 @@ const DEFAULT_STANDARD_CENTERS = [
 
 export default {
   id: 'budget',
+  // Lectures nommées : règle et calcul de secours de chaque lot préparé par la base (socle/data/lectures.mjs).
+  lectures: budgetLectures,
   label: 'Budget Management',
   level: 2,
   role: 'metier',

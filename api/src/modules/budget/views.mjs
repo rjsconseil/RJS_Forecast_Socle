@@ -1,4 +1,3 @@
-import { screenData } from '../../socle/data/screen-data.mjs';
 // Budget Management — vues et références partagées par les commandes et les lectures du middleware : Budget de vie,
 // centres de coût, catégories de dépenses, tâche d'une opération, et formes présentées (opération, définition, ligne).
 // Fonctions pures sur l'état lu (vue de la partition du user), sans écriture.
@@ -155,7 +154,7 @@ export function createBudgetViews(socle) {
 
   /** Ligne de `budgetLines` enrichie pour l'affichage (centre, Budget, cadence). */
   const lineView = (state, l) => {
-    const row = screenData(state)?.operations?.get(l.operationId);
+    const row = socle.lecture(state, 'operations').get(l.operationId);
     const rec = l.recurrenceId ? state.recurrences[l.recurrenceId] : null;
     return {
       ...l,

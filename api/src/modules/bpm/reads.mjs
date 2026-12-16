@@ -3,7 +3,6 @@
 // périmètre, période début incluse / fin exclue, date de calcul, révision du stockage).
 // Les sommes passent par `budgetLines` (middleware Budget) ou par les métriques administrées :
 // un même montant n'est jamais recalculé avec une autre formule. Aucune lecture n'écrit.
-import { screenData } from '../../socle/data/screen-data.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { date } from '../../socle/validation.mjs';
 import { addDays, today, periodContaining } from '../budget/api.mjs';
@@ -106,11 +105,9 @@ export function createReads(socle, h) {
   /** Les montants du cycle suivent l'imputation validée ; la date bancaire reste visible. */
   function projectLinesOf(source) {
     return (b, { from, to, by }) => linkedProjectBudgets(b.state, b.comp.budgetId).flatMap(sb => {
-      const data = screenData(b.state);
-      const valid = data?.postingsByBudget
-        ? (data.postingsByBudget.get(sb.id) ?? []).filter(row => row.effectiveFundingSource === source).map(row => b.state.operations[row.id])
-        : Object.values(b.state.operations).filter(o => isValidatedMove(o, sb) && projectFundingSource(o, sb) === source);
-      const accounting = o => data?.postings?.get(o.id)?.effectiveAccountingDate ?? projectAccountingDate(o);
+      const postings = socle.lecture(b.state, 'postings');
+      const valid = postings.par('budgetId', sb.id).filter(row => row.effectiveFundingSource === source).map(row => b.state.operations[row.id]);
+      const accounting = o => postings.get(o.id).effectiveAccountingDate;
       const operations = valid.filter(o => {
         const date = by === 'planned' ? o.date : accounting(o);
         return date >= from && date <= to;

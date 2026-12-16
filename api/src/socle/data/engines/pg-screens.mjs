@@ -77,14 +77,6 @@ export async function readScreens(pool, userId, revision, day, names = screenNam
         if (!names.includes(name)) continue;
         result[name] = typedRows(await client.query(statement, name === 'monthly' ? [userId, day] : [userId]));
       }
-      if (result.postings) {
-        result.postingsByBudget = new Map();
-        for (const row of result.postings.values()) {
-          if (!result.postingsByBudget.has(row.budgetId)) result.postingsByBudget.set(row.budgetId, []);
-          result.postingsByBudget.get(row.budgetId).push(row);
-        }
-      }
-      if (result.monthly) result.recurring = new Map([...result.monthly.values()].map(row => [row.budgetId, row]));
     }
     await client.query('COMMIT');
     return same.rowCount ? result : null;
