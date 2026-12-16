@@ -4,11 +4,11 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Api, ApiError } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { BpmProjectDetail, BpmTaskCard } from '../../../bpm/data/bpm-projects.models';
-import { BpmProjectPage } from '../../../bpm/contrat-interface/ecrans';
+import { BpmApi } from '../../bpm/data/bpm-api.service';
+import { BpmProjectDetail, BpmTaskCard } from '../../bpm/data/bpm-projects.models';
+import { BpmProjectPage } from '../../bpm/contrat-interface/ecrans';
 import { MpvProjetPage } from './mpv-projet.page';
-import { BpmTaskEditor } from '../../../bpm/projects/project-editors';
+import { BpmTaskEditor } from '../../bpm/projects/project-editors';
 
 const task = (id: string, title: string, status = 'todo') =>
   ({

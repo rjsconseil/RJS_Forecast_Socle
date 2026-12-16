@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : Mon projet de vie a sa propre copie de BPM, BPM-Astra devient l'archive — 16 décembre 2026
+
+- Réunit les travaux locaux du 14 au 16 décembre et la copie de BPM (PR #167).
+- `web/src/app/bpm/` est copié dans `web/src/app/mon-projet-de-vie/bpm/` (connexion au back office, écrans, modèles, tests). Les pages, le cadre et la déclaration de Mon projet de vie n'importent plus que cette copie : ni `bpm/`, ni `astra/`. Origine notée : `origine: { interface: 'bpm-astra', commit: '4780bd1983d2' }`.
+- Le seul lien entre les fronts est l'API HTTP, qui ne fait qu'ajouter. Le test `application-isolation` le vérifie : une interface spécifique ne lit que sa propre copie (imports, feuilles de style et gabarits), et seule sa copie `bpm/` parle HTTP.
+- BPM-Astra est l'archive : elle reste dans le site telle quelle, mais elle n'est plus testée. Les tests du site excluent `bpm/**/*.spec.ts` et `astra/*.spec.ts` (Réglages, transverse, restent testés), et la couverture exclut ces dossiers. L'e2e ne lance plus `astra.e2e` ni `bpm-navigation.e2e`. Le scénario des projets de la vie parcourt `/mon-projet-de-vie`.
+- `docs/ARCHITECTURE.md` § 20 bis : « Mon projet de vie, premier front spécialisé ».
+
 ## Mon projet de vie — 15 décembre 2026
 
 - Le menu regroupe dix entrées sous Quotidien, Mes projets et Cycles. Les écrans et leurs onglets suivent la nouvelle hiérarchie.

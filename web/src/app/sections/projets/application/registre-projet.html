@@ -28,6 +28,7 @@
     @if (saisie()) {
       <form class="mp-panel mp-registre-form" (submit)="$event.preventDefault(); ajouter($any($event.target))">
         @for (c of champsSaisis(); track c.id) {
+          <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- le champ est dans le label, choisi par @switch (non lu par la règle) -->
           <label [class.wide]="c.id === 'contenu' || c.id === 'reponse' || c.id === 'decision'">{{ c.label }}@if (c.obligatoire) {<span aria-hidden="true"> *</span>}
             @switch (c.type) {
               @case ('choix') {

@@ -36,6 +36,7 @@ import { inputValue } from '../shared/dom-events';
     @if (tabs().length) {
       <nav navigationSurface="secondary" class="page-tabs" [attr.aria-label]="label()">
         @for (tab of tabs(); track tab.link; let first = $first) {
+          <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- survol seulement ; au clavier, le lien et le bouton de l'onglet portent le focus -->
           <span
             class="page-tab-group"
             (mouseenter)="hover(tab, first, $event)"
@@ -67,6 +68,7 @@ import { inputValue } from '../shared/dom-events';
               >
                 <span aria-hidden="true">▾</span>
               </button>
+              <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- le menu s'ouvre au clavier par son bouton ; ce gestionnaire ne fait que déplacer le focus dans le menu -->
               <div
                 navigationSurface="actions"
                 class="page-tab-menu"

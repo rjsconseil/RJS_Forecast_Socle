@@ -55,6 +55,7 @@ export const SHELL_SHORTCUTS: { keys: string[]; label: string; single?: boolean 
   encapsulation: ViewEncapsulation.None,
   styleUrl: './command-palette.scss',
   template: `
+    <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- clic sur le fond du dialog ; au clavier, Échap ferme le dialog -->
     <dialog #dialog class="quick-palette" [attr.aria-label]="'libelle.site.command-palette.recherche-et-acces-rapides' | texte" (close)="closed()" (click)="backdrop($event)" (keydown)="key($event)">
       @if (opened()) {
         <div class="quick-box">

@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api, RecetteContext } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { BPM_PAGE_PATH } from '../../../bpm/ui/bpm-page-path';
+import { BpmApi } from '../../bpm/data/bpm-api.service';
+import { BPM_PAGE_PATH } from '../../bpm/ui/bpm-page-path';
 import { mpvPagePath } from '../../mpv-parcours';
 import { MpvPostesPage } from './mpv-postes.page';
 

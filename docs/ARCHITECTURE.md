@@ -189,11 +189,26 @@ Angular 22.2 (100 % standalone, zoneless natif, signaux, TypeScript strict, Vite
 | `core/` | Client `Api`, `AuthSession`, `SiteBootstrapService` (1 GET groupé `/api/reglages/bootstrap`), `RecetteContext`, `DataChanges` (`localVersion` & `remoteVersion`), formats/seuils (avec propagation `CSP_NONCE`)/listes/calculs (importe `shared/calc/formula.mjs`)/droits/apparence, `rjsf-texte/` (importe `shared/rjsf-texte/moteur.mjs` et `dictionnaire-du-socle.json` — zéro import `web → api`) |
 | `presentation/styles/` | Couche de présentation partagée (`presentation: 'forecast'`), découplée des noms d'interfaces par `[data-interface-frame]` (`_tokens.scss`, DEC-04) ; feuilles Réglages et Calendrier chargées paresseusement (−89 Ko sur le CSS global) |
 | `reglages/` | Section technique Réglages (extraite hors d'`astra/`), dont les **18 pages + feuilles SCSS** sont chargées paresseusement à la demande (`REGLAGES_LOADERS` + `chargerOriginaux()` restreint aux 9 routes textes/RJSF) |
-| `bpm/` | Écrans métier, `BpmApi`, **contrat d'interface** (`bpm/contrat-interface/{declaration,ecrans}.ts` + `styles/`) exposant **8 contrôleurs headless réutilisables** (`BpmCapsController`, `BpmTasksController`, `BpmProjectsController`, `BpmClosingController`, `BpmProjectController`, `BpmExpensesController`, `BpmCenterController`, `BpmBilansController`) et 6 feuilles SCSS factorisées |
+| `bpm/` | **Archive BPM-Astra** (plus testée, doit seulement compiler) : écrans métier, `BpmApi`, **contrat d'interface** (`bpm/contrat-interface/{declaration,ecrans}.ts` + `styles/`) exposant **8 contrôleurs headless réutilisables** (`BpmCapsController`, `BpmTasksController`, `BpmProjectsController`, `BpmClosingController`, `BpmProjectController`, `BpmExpensesController`, `BpmCenterController`, `BpmBilansController`) et 6 feuilles SCSS factorisées |
 | `astra/` | Interface standard **BPM-Astra** (`role: 'standard'`, `resolveTarget: resolveAstraTarget`), 5 parties (`astra-parts.ts`), cadre `AstraPartFrame` (`data-interface-frame`) |
-| `mon-projet-de-vie/` | Interface spécifique **Mon projet de vie** (`role: 'specifique'`, `resolveTarget: resolveMpvTarget`), parcours en 5 étapes, `textesALaLecture()`, cadre `MpvCadre` (`data-interface-frame`) et 8 façades `OnPush` déléguant logique et styles au contrat d'interface |
+| `mon-projet-de-vie/` | Interface spécifique **Mon projet de vie** (`role: 'specifique'`, `origine: { interface: 'bpm-astra', commit }`, `resolveTarget: resolveMpvTarget`), parcours en 5 étapes, `textesALaLecture()`, cadre `MpvCadre` (`data-interface-frame`) et 8 façades `OnPush` déléguant logique et styles au contrat d'interface de **sa propre copie** `mon-projet-de-vie/bpm/` |
 | `sections/` | 5 applications autonomes (`quotidien`, `projets` PRINCE2 `/mes-projets`, `budget`, `patrimoine`, `cycles`), séparées en `fonctionnalites/` et `application/` |
 | `calendar/`, `plan/`, `navigation/`, `projects/`, `tasks/`, `middleware/`, `object-management/`, `admin/`, `home/`, `shared/` | Services transverses et interfaces du Socle |
+
+
+**Fronts spécialisés (Roosevelt, 11/12).** BPM-Astra (`astra/` + `bpm/`) est l'archive de la base : consultable, plus
+testée, on en repart pour un nouveau front. Chaque front copie la connexion au back office et les écrans, puis se
+spécialise en **retirant pour préciser, au niveau de l'interface seulement** ; le back office n'est jamais dupliqué.
+Trois règles : (1) **l'API HTTP ne fait qu'ajouter** (`npm run contrat` et `npm run fixtures:web` refusent un retrait,
+`api/scripts/contrat-additif.mjs`) ; (2) **l'archive n'est plus testée** (les tests du site excluent `bpm/**/*.spec.ts`
+et `astra/*.spec.ts`, l'e2e ne lance plus `astra.e2e` ni `bpm-navigation.e2e`) ; (3) **chaque copie note son origine**
+(`origine: { interface, commit }`), et `git diff <commit> -- web/src/app/<interface>` montre sa spécialisation.
+
+**Mon projet de vie, premier front spécialisé.** Sa copie de BPM vit dans `web/src/app/mon-projet-de-vie/bpm/` :
+connexion au back office (`data/`, `BpmApi`), écrans, contrat d'interface, modèles et leurs tests. Ses pages, son cadre et
+sa déclaration n'importent que cette copie, jamais `bpm/` ni `astra/`, et seule cette copie parle HTTP
+(`api/test/application-isolation.test.mjs`). Le contenu (textes, dictionnaire), les Réglages et RJSF TM restent des
+fonctions transverses partagées.
 
 ---
 

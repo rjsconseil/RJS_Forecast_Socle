@@ -646,6 +646,7 @@
                       @let dayEvents = byDay().get(day) ?? [];
                       @let shown =
                         view() === 'week' ? dayEvents : dayEvents.slice(0, perCell());
+                      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- épingler l'aperçu du jour à la souris ; au clavier, le jour s'ouvre au focus de ses boutons -->
                       <section
                         class="calendar-day"
                         [style.--cal-i]="di"

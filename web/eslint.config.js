@@ -27,6 +27,8 @@ module.exports = tseslint.config(
     rules: {
       '@angular-eslint/template/eqeqeq': ['error', { allowNullOrUndefined: true }],
       '@angular-eslint/template/button-has-type': 'error',
+      // Les fenêtres (<dialog>) choisissent leur premier champ par `autofocus`, comme le prévoit le HTML (WHATWG).
+      '@angular-eslint/template/no-autofocus': 'off',
     },
   },
 );

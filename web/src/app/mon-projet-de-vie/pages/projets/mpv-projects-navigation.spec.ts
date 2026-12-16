@@ -4,12 +4,12 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Api } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { ProjectFunding } from '../../../bpm/ui/project-funding';
-import { BpmProjectEditor, BpmTaskEditor } from '../../../bpm/projects/project-editors';
-import { BPM_PAGE_PATH } from '../../../bpm/ui/bpm-page-path';
+import { BpmApi } from '../../bpm/data/bpm-api.service';
+import { ProjectFunding } from '../../bpm/ui/project-funding';
+import { BpmProjectEditor, BpmTaskEditor } from '../../bpm/projects/project-editors';
+import { BPM_PAGE_PATH } from '../../bpm/ui/bpm-page-path';
 import { mpvPagePath } from '../../mpv-parcours';
-import { BpmProjectsPage } from '../../../bpm/contrat-interface/ecrans';
+import { BpmProjectsPage } from '../../bpm/contrat-interface/ecrans';
 import { MpvProjetsPage } from './mpv-projets.page';
 
 function setup(query: Record<string, string> = {}, parcours = false) {

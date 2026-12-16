@@ -1,6 +1,6 @@
 // Tests d'interface en intégration continue (et dans le cloud) : le site construit, servi comme en production
 // (scripts/site-server.mjs, avec ses en-têtes de sécurité et sa CSP), une API de recette et une base temporaires,
-// les jeux d'essai, puis les tests d'interface dans Chromium : Astra, parcours de navigation de BPM, réglages de la
+// les jeux d'essai, puis les tests d'interface dans Chromium : réglages de la
 // navigation, cap de Mon projet de vie et scénario des projets de la vie de bout en bout.
 //   npm run build && npm run e2e:ci
 // Navigateur : CHROME_PATH, sinon celui de playwright-core (`npx playwright-core install chromium`).
@@ -77,8 +77,7 @@ try {
   } else if (process.env.E2E_APP) {
     await run(`Tests d’interface de l’application ${process.env.E2E_APP}`, ['e2e/astra.e2e.mjs'], browserEnv);
   } else {
-    await run('Tests d’interface Astra', ['e2e/astra.e2e.mjs'], browserEnv);
-    await run('Parcours de navigation de BPM', ['e2e/bpm-navigation.e2e.mjs'], browserEnv);
+    // BPM-Astra est une archive (docs/ARCHITECTURE.md § 9, fronts spécialisés) : ses parcours (astra.e2e, bpm-navigation.e2e) ne tournent plus.
     await run('Réglages de la navigation', ['e2e/navigation-system.e2e.mjs'], browserEnv);
     await checkMpv(site, chrome);
     // Scénario des projets de mai à novembre : sa propre API et son propre site, sur d'autres ports.

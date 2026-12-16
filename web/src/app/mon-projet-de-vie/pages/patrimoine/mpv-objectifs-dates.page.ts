@@ -7,15 +7,15 @@ import { RecetteContext, toApiError } from '../../../core/api.service';
 import { CentsPipe, PercentPipe, ShortDatePipe, shortDate } from '../../../core/format';
 import { FigureLabelPipe } from '../../../core/figure-labels';
 import { TextePipe } from '../../../core/textes';
-import { BpmApi } from '../../../bpm/contrat-interface/ecrans';
-import type { LifeGoal } from '../../../bpm/contrat-interface/ecrans';
-import { BpmPageContext, BpmPageFocus, BpmPageFrame, BpmPageResult, BpmRefresh, BpmState, bpmLoader } from '../../../bpm/contrat-interface/ecrans';
-import { BpmAmount } from '../../../bpm/contrat-interface/ecrans';
-import { BpmRouterLink } from '../../../bpm/contrat-interface/ecrans';
-import { BpmModal } from '../../../bpm/contrat-interface/ecrans';
-import { bpmQueryState } from '../../../bpm/contrat-interface/ecrans';
-import { BpmGoalEditor } from '../../../bpm/contrat-interface/ecrans';
-import { normalizedSearch, objectiveRows } from '../../../bpm/contrat-interface/ecrans';
+import { BpmApi } from '../../bpm/contrat-interface/ecrans';
+import type { LifeGoal } from '../../bpm/contrat-interface/ecrans';
+import { BpmPageContext, BpmPageFocus, BpmPageFrame, BpmPageResult, BpmRefresh, BpmState, bpmLoader } from '../../bpm/contrat-interface/ecrans';
+import { BpmAmount } from '../../bpm/contrat-interface/ecrans';
+import { BpmRouterLink } from '../../bpm/contrat-interface/ecrans';
+import { BpmModal } from '../../bpm/contrat-interface/ecrans';
+import { bpmQueryState } from '../../bpm/contrat-interface/ecrans';
+import { BpmGoalEditor } from '../../bpm/contrat-interface/ecrans';
+import { normalizedSearch, objectiveRows } from '../../bpm/contrat-interface/ecrans';
 
 /**
  * Objectifs datés (étape 5 du parcours) : copie de l'écran BPM « Patrimoine et objectifs » (`bpm/objectives`),

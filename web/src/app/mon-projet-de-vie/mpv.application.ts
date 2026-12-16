@@ -7,8 +7,8 @@ import type { QuickLink } from '../plan/quick-nav';
 import type { PlanPage, PlanSection } from '../plan/site-plan';
 import { PAGE_GUIDANCE, type PageGuidance } from '../shared/page-guidance';
 import { texteDuSite, textesALaLecture } from '../core/textes';
-import { BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WORKSPACES } from '../bpm/contrat-interface/declaration';
-import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../bpm/contrat-interface/declaration';
+import { BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WORKSPACES } from './bpm/contrat-interface/declaration';
+import { BPM_CORE_LINKS, BPM_PAGE_PATH } from './bpm/contrat-interface/declaration';
 import { MPV_ECRANS, MPV_FICHES, MPV_ID, MPV_PAGES, MPV_RUBRIQUES, mpvAide, mpvEtapeOf, mpvLibelle, mpvOngletsDe, mpvPagePath, mpvTeinte, mpvUrl } from './mpv-parcours';
 import type { MpvEcranCharge } from './mpv-types';
 
@@ -185,9 +185,10 @@ export function resolveMpvTarget(target: SemanticTarget): ResolvedTarget | null 
 export const MPV_APPLICATION: ApplicationDeclaration = {
   id: MPV_ID,
   builtOn: 'bpm',
-  // Une interface spécifique : elle n'atteint le back office que par le contrat d'interface de l'interface standard.
+  // Interface spécifique, avec sa propre copie de BPM (`./bpm/` : connexion au back office et écrans), copiée de
+  // BPM-Astra au commit noté ici ; elle n'atteint le back office que par l'API HTTP (/api/…), qui ne fait qu'ajouter.
   role: 'specifique',
-  origine: { interface: 'bpm-astra', commit: '497f8fc4d54b' },
+  origine: { interface: 'bpm-astra', commit: '4780bd1983d2' },
   presentation: 'forecast',
   menuReglages: 'detail',
   marque: { cle: 'libelle.navigation.profil.mon-projet-de-vie', aide: 'libelle.mpv.marque.aide' },

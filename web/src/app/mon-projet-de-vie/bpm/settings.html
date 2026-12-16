@@ -1,0 +1,556 @@
+    <bpm-page
+      pageClass="bc-page"
+      [title]="'libelle.budget.parametres.cycle-et-reglages' | texte"
+      [lead]="'libelle.budget.parametres.reglez-votre-cycle-budgetaire-le-montant' | texte"
+      [context]="summary.data()?.context"
+      [focus]="focus()"
+      [scope]="workspace() ? 'Profil actif · ' + workspace()!.title : 'Profil actif · cycle, patrimoine et postes'"
+      [result]="result()"
+      [toolsLabel]="'libelle.budget.parametres.fixer-le-cycle-et-le-patrimoine' | texte"
+    >
+      <ng-container primary>
+        @if (activeCycleDirty()) {
+          <button
+            type="submit"
+            form="bpm-cycle-settings"
+            class="app-hero-action"
+            [disabled]="saving()"
+          >
+            {{ cycleSaving() ? 'Enregistrement…' : 'Enregistrer le cycle' }}
+          </button>
+        } @else if (activePatDirty()) {
+          <button
+            type="submit"
+            form="bpm-wealth-settings"
+            class="app-hero-action"
+            [disabled]="saving()"
+          >
+            {{ patSaving() ? 'Enregistrement…' : 'Enregistrer le patrimoine' }}
+          </button>
+        } @else if (activeCenterLabel()) {
+          <button
+            type="submit"
+            form="bpm-center-settings"
+            class="app-hero-action"
+            [disabled]="saving()"
+          >
+            {{ ccSaving() ? 'Ajout…' : 'Ajouter « ' + activeCenterLabel() + ' »' }}
+          </button>
+        } @else {
+          <!-- Rien à enregistrer : l'action principale de la page reste à sa place, inactive, avec son nom. -->
+          <button type="button" class="app-hero-action" disabled [title]="'libelle.budget.parametres.aucune-modification-a-enregistrer' | texte">
+            {{ showCycle() ? 'Enregistrer le cycle' : showPatrimoine() ? 'Enregistrer le patrimoine' : 'Ajouter un poste' }}
+          </button>
+        }
+      </ng-container>
+      <ng-container actions>
+        <button type="button" class="btn btn-secondary" (click)="load(); summary.reload()" [disabled]="loading() || saving()">
+          {{ 'libelle.budget.parametres.actualiser-les-reglages' | texte }}
+        </button>
+        @if (activeCycleDirty() && activePatDirty()) {
+          <button
+            type="submit"
+            form="bpm-wealth-settings"
+            class="btn btn-secondary"
+            [disabled]="saving()"
+          >
+            {{ 'libelle.budget.parametres.enregistrer-le-patrimoine' | texte }}
+          </button>
+        }
+        @if ((activeCycleDirty() || activePatDirty()) && activeCenterLabel()) {
+          <button
+            type="submit"
+            form="bpm-center-settings"
+            class="btn btn-secondary"
+            [disabled]="saving()"
+          >
+            {{ 'libelle.budget.parametres.ajouter' | texte }} {{ activeCenterLabel() }} »
+          </button>
+        }
+      </ng-container>
+      <nav tools class="page-toolbar-shortcuts" [attr.aria-label]="'libelle.budget.parametres.acces-aux-reglages' | texte">
+        @if (activeCycleDirty()) {
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="resetCycle()"
+            [disabled]="saving()"
+          >
+            {{ 'libelle.budget.parametres.retablir-le-cycle-enregistre' | texte }}
+          </button>
+        }
+        @if (activePatDirty()) {
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="resetPatrimoine()"
+            [disabled]="saving()"
+          >
+            {{ 'libelle.budget.parametres.retablir-le-patrimoine-enregistre' | texte }}
+          </button>
+        }
+        @if (!workspace()) {
+        <!-- Les vues Cycle, Patrimoine et Postes sont les onglets du bandeau ; seul l'historique se rejoint ici. -->
+        @if (closures().length) {
+          <a class="btn btn-secondary" [routerLink]="[]" fragment="bc-history-title" queryParamsHandling="preserve">{{ 'libelle.budget.parametres.cloture-s-realisee-s' | texte: { nombre: closures().length } }}</a>
+        }
+        } @else if (workspace()?.key === 'settings-cycle') {
+          <a class="btn btn-secondary" routerLink="/projet-de-vie/cloture" queryParamsHandling="preserve">{{ 'libelle.budget.parametres.ouvrir-les-cycles-a-cloturer' | texte }}</a>
+          @if (closures().length) { <a class="btn btn-secondary" [routerLink]="[]" fragment="bc-history-title" queryParamsHandling="preserve">{{ 'libelle.budget.parametres.cloture-s-enregistree-s' | texte: { nombre: closures().length } }}</a> }
+        } @else if (workspace()?.key === 'settings-wealth') {
+          <a class="btn btn-secondary" routerLink="/vision/reperes" queryParamsHandling="preserve">{{ 'libelle.budget.parametres.preparer-mon-epargne-et-mon-cap' | texte }}</a>
+        } @else {
+          <a class="btn btn-secondary" routerLink="/plafonds" queryParamsHandling="preserve">{{ 'libelle.budget.parametres.fixer-un-plafond-sur-ces-postes' | texte }}</a>
+        }
+      </nav>
+
+      @if (loadError()) {
+        <div class="bc-alert bc-inline is-error" role="alert">
+          <span>{{ loadError() }}</span>
+          <button type="button" class="btn btn-secondary" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
+        </div>
+      }
+
+      @if (dash(); as d) {
+        @if (!workspace() && d.cycle?.state !== 'active') {
+          <!-- État vide de la référence : expliquer le cycle avant de le configurer. -->
+          <section class="bc-empty" data-ui-pattern="panel" aria-labelledby="bc-empty-title">
+            <p class="bc-kicker">{{ 'libelle.commun.cycle-budgetaire' | texte }}</p>
+            <h2 id="bc-empty-title">
+              {{ 'libelle.budget.parametres.un-budget-qui-repart-de-zero-un-patrimoi' | texte }}
+            </h2>
+            <p>
+              {{ 'libelle.budget.parametres.choisissez-le-jour-d-ancrage-de-votre-cy' | texte }}
+            </p>
+            <ol class="bc-steps">
+              <li>
+                <span class="bc-step-mark" aria-hidden="true">01</span><strong>{{ 'libelle.budget.parametres.la-periode' | texte }}</strong
+                ><span>{{ 'libelle.budget.parametres.les-entrees-et-sorties-de-la-periode-for' | texte }}</span>
+              </li>
+              <li>
+                <span class="bc-step-mark" aria-hidden="true">02</span><strong>{{ 'libelle.budget.parametres.la-cloture' | texte }}</strong
+                ><span
+                  >{{ 'libelle.budget.parametres.la-periode-se-cloture-une-seule-fois-sa' | texte }}</span
+                >
+              </li>
+              <li>
+                <span class="bc-step-mark" aria-hidden="true">03</span><strong>{{ 'libelle.budget.parametres.le-patrimoine' | texte }}</strong
+                ><span
+                  >{{ 'libelle.budget.parametres.un-excedent-l-augmente-un-deficit-le-dim' | texte }}</span
+                >
+              </li>
+            </ol>
+          </section>
+        }
+
+        @if (showCycle()) {
+        <!-- 1. Le cycle -->
+        <section
+          class="bc-hero"
+          data-bpm-frame="form"
+          data-ui-pattern="panel"
+          aria-labelledby="bc-cycle-title"
+        >
+          <header class="bc-hero-head">
+            <div>
+              <p class="bc-kicker">{{ 'libelle.budget.parametres.cycle-budgetaire-mensuel' | texte }}</p>
+              <h2 id="bc-cycle-title">
+                {{ d.cycle?.state === 'active' ? 'Cycle actif' : 'Cycle à configurer' }}
+              </h2>
+              <p class="bc-subtitle">
+                {{ 'libelle.budget.parametres.chaque-periode-commence-le-jour-d-ancrag' | texte }}
+              </p>
+            </div>
+            @if (d.cycle?.anchorDay; as day) {
+              <div class="bc-countdown">
+                <strong>{{ day }}</strong>
+                <span>{{ 'libelle.budget.parametres.jour-d-ancrage' | texte }}</span>
+                @if (d.cycle.startDate) {
+                  <small>{{ 'libelle.budget.parametres.depuis-le' | texte }} {{ d.cycle.startDate | shortDate }}</small>
+                }
+              </div>
+            }
+          </header>
+          @if (d.cycle) {
+            <p>
+              <span
+                class="bc-state"
+                [attr.data-state]="d.cycle.state === 'active' ? 'closed' : 'forecast'"
+                >{{ d.cycle.state === 'active' ? 'Actif' : 'À configurer' }}</span
+              >
+            </p>
+          }
+          @if (!d.cycle) {
+            <p class="bc-alert" role="alert">{{ 'libelle.budget.parametres.aucune-liaison-de-cycle-pour-ce-profil-f' | texte }}</p>
+          } @else {
+            @if (closures().length) {
+              <p class="bc-note bc-note-danger" role="note">
+                {{ 'libelle.budget.parametres.periode-s-deja-close-s-le-jour-d-ancrage' | texte: { nombre: closures().length } }}
+              </p>
+            }
+            <form
+              id="bpm-cycle-settings"
+              class="bc-form"
+              (submit)="$event.preventDefault(); saveCycle()"
+              novalidate
+              [attr.aria-label]="'libelle.budget.parametres.fixer-le-cycle' | texte"
+            >
+              <div class="bc-controls">
+                <label>
+                  <span>{{ 'libelle.budget.parametres.jour-d-ancrage-2' | texte }} <em>{{ 'libelle.budget.parametres.1-a-28' | texte }}</em></span>
+                  <input
+                    type="number"
+                    min="1"
+                    max="28"
+                    step="1"
+                    inputmode="numeric"
+                    [value]="cAnchor()"
+                    (input)="cAnchor.set(inputValue($event))"
+                    [disabled]="!!closures().length || cycleSaving()"
+                  />
+                </label>
+                <label>
+                  <span>{{ 'libelle.budget.parametres.date-de-debut' | texte }}</span>
+                  <input
+                    type="date"
+                    [value]="cStart()"
+                    (input)="cStart.set(inputValue($event))"
+                    [disabled]="!!closures().length || cycleSaving()"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  class="btn btn-primary"
+                  [disabled]="saving() || !!closures().length || !cycleDirty()"
+                >
+                  {{ cycleSaving() ? 'Enregistrement…' : 'Enregistrer le cycle' }}
+                </button>
+              </div>
+              @if (cycleError(); as e) {
+                <div class="bc-alert" role="alert">
+                  <p>{{ cycleMessage(e) }}</p>
+                  @if (e.isConflict) {
+                    <button type="button" class="btn btn-secondary" (click)="reloadCycle()">
+                      {{ 'libelle.commun.relire-la-version-actuelle' | texte }}
+                    </button>
+                  }
+                </div>
+              }
+              @if (cycleSaved()) {
+                <p class="bc-note bc-ok" data-sign="positive" role="status">{{ 'libelle.budget.parametres.cycle-enregistre' | texte }}</p>
+              }
+            </form>
+          }
+        </section>
+
+        }
+        @if (showPatrimoine()) {
+        <!-- 2. Le patrimoine : point de départ -->
+        <section class="bc-wealth" data-ui-pattern="panel" aria-labelledby="bc-wealth-title">
+          <div
+            class="bc-wealth-main"
+            [attr.data-sign]="
+              d.patrimoine.openingStock === null ? 'unknown' : sign(d.patrimoine.openingStock)
+            "
+          >
+            <p class="bc-kicker">{{ 'libelle.commun.patrimoine' | texte }}</p>
+            <h2 id="bc-wealth-title">{{ 'libelle.budget.parametres.stock-d-ouverture' | texte }}</h2>
+            <strong class="bc-wealth-total" [bpmAmount]="d.patrimoine.openingStock">{{
+              d.patrimoine.openingStock === null
+                ? 'Inconnu'
+                : signedEuros(d.patrimoine.openingStock)
+            }}</strong>
+            @if (d.patrimoine.openingStock === null) {
+              <p class="bc-note">
+                {{ 'libelle.budget.parametres.le-stock-n-est-pas-connu-les-chiffres-qu' | texte }}
+              </p>
+            } @else if (d.patrimoine.openingStock < 0) {
+              <p class="bc-note bc-note-danger">{{ 'libelle.budget.parametres.le-stock-d-ouverture-est-negatif' | texte }}</p>
+            }
+          </div>
+          <dl class="bc-wealth-parts">
+            <div>
+              <dt>{{ 'libelle.budget.parametres.date-d-ouverture' | texte }}</dt>
+              <dd>
+                {{
+                  d.patrimoine.openingDate
+                    ? (d.patrimoine.openingDate | shortDate)
+                    : 'Non renseignée'
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'libelle.commun.objectif' | texte }}</dt>
+              <dd [bpmAmount]="d.patrimoine.objective" bpmTone="info">
+                {{
+                  d.patrimoine.objective === null ? 'Aucun objectif' : euros(d.patrimoine.objective)
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'libelle.budget.parametres.derniere-cloture' | texte }}</dt>
+              <dd [bpmAmount]="closures().length ? closures()[0].result : null" [attr.data-sign]="closures().length ? sign(closures()[0].result) : null">
+                {{ closures().length ? signedEuros(closures()[0].result) : 'Aucune clôture' }}
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'libelle.budget.parametres.periodes-closes' | texte }}</dt>
+              <dd>{{ closures().length }}</dd>
+            </div>
+          </dl>
+          <form
+            id="bpm-wealth-settings"
+            class="bc-form bc-wealth-form"
+            (submit)="$event.preventDefault(); savePatrimoine()"
+            novalidate
+            [attr.aria-label]="'libelle.budget.parametres.modifier-le-point-de-depart-du-patrimoin' | texte"
+          >
+            <p class="bc-note">
+              {{ 'libelle.budget.parametres.le-stock-d-ouverture-est-votre-point-de' | texte }}
+            </p>
+            <div class="bc-controls">
+              <label>
+                <span>{{ 'libelle.commun.stock-d-ouverture' | texte }}</span>
+                <input
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [placeholder]="'libelle.budget.parametres.inconnu' | texte"
+                  [value]="pStock()"
+                  (input)="pStock.set(inputValue($event))"
+                />
+              </label>
+              <label>
+                <span>{{ 'libelle.budget.parametres.date-d-ouverture' | texte }}</span>
+                <input
+                  type="date"
+                  [value]="pDate()"
+                  (input)="pDate.set(inputValue($event))"
+                />
+              </label>
+              <label>
+                <span>{{ 'libelle.budget.parametres.objectif' | texte }} <em>{{ 'libelle.budget.parametres.facultatif' | texte }}</em></span>
+                <input
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [placeholder]="'libelle.budget.parametres.aucun-objectif' | texte"
+                  [value]="pObjective()"
+                  (input)="pObjective.set(inputValue($event))"
+                />
+              </label>
+            </div>
+            @if (patError(); as e) {
+              <div class="bc-alert" role="alert">
+                @if (e.isConflict) {
+                  <p><strong>{{ 'libelle.budget.parametres.le-patrimoine-a-ete-modifie-entre-temps' | texte }}</strong></p>
+                  <p>
+                    {{ 'libelle.commun.votre-saisie-est-conservee-vous-pouvez-r' | texte }}
+                  </p>
+                  <div class="bc-actions">
+                    <button type="button" class="btn btn-secondary" (click)="reloadPatrimoine()">
+                      {{ 'libelle.commun.relire-la-version-actuelle' | texte }}
+                    </button>
+                    <button type="button" class="btn btn-secondary" (click)="rebasePatrimoine()">
+                      {{ 'libelle.commun.reappliquer-ma-saisie' | texte }}
+                    </button>
+                  </div>
+                } @else {
+                  <p>{{ e.message }}</p>
+                }
+              </div>
+            }
+            @if (patSaved()) {
+              <p class="bc-note bc-ok" data-sign="positive" role="status">{{ 'libelle.budget.parametres.patrimoine-enregistre' | texte }}</p>
+            }
+            <div class="bc-actions">
+              <button type="submit" class="btn btn-primary" [disabled]="patSaving()">
+                {{ patSaving() ? 'Enregistrement…' : 'Enregistrer le patrimoine' }}
+              </button>
+              @if (coreLinks) {
+              <a
+                class="bpm-link"
+                [routerLink]="['/object-management']"
+                [queryParams]="{ inspect: d.patrimoine.id }"
+                >{{ 'libelle.budget.parametres.inspecter' | texte }}</a
+              >
+              }
+            </div>
+          </form>
+        </section>
+
+        }
+        @if (showCycle()) {
+        <!-- 3. Historique des clôtures -->
+        <section class="bc-history" data-ui-pattern="panel" aria-labelledby="bc-history-title">
+          <p class="bc-kicker">{{ 'libelle.budget.parametres.historique' | texte }}</p>
+          <h2 id="bc-history-title" class="bc-section-title" data-ui-pattern="section-heading">
+            {{ 'libelle.budget.parametres.clotures-realisees' | texte }}
+          </h2>
+          <p class="bc-note">
+            {{ 'libelle.budget.parametres.a-la-cloture-le-resultat-de-la-periode-e' | texte }}
+          </p>
+          @if (closures().length) {
+            <div class="bc-table-wrap">
+              <table class="bc-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'libelle.budget.parametres.periode' | texte }}</th>
+                    <th scope="col">{{ 'libelle.budget.parametres.vers-le-patrimoine' | texte }}</th>
+                    <th scope="col">{{ 'libelle.budget.parametres.formule-appliquee' | texte }}</th>
+                    <th scope="col">{{ 'libelle.commun.etat' | texte }}</th>
+                    <th scope="col">{{ 'libelle.budget.parametres.details' | texte }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of closures(); track c.id) {
+                    <tr>
+                      <th scope="row">
+                        {{ c.periodLabel }}
+                        <small
+                          >{{ c.periodStart | shortDate }} → {{ c.periodEnd | shortDate }}</small
+                        >
+                      </th>
+                      <td [attr.data-sign]="sign(c.result)">
+                        <strong [bpmAmount]="c.result">{{ signedEuros(c.result) }}</strong>
+                      </td>
+                      <td class="bc-formula">
+                        <code>{{ c.calculation.formula }}</code>
+                        @if (c.calculation.explanation) {
+                          <small>= {{ c.calculation.explanation }}</small>
+                        }
+                        <small
+                          >{{ c.calculation.parameter.key }} {{ 'libelle.commun.revision' | texte }}
+                          {{ c.calculation.parameter.revision ?? '—' }} ({{
+                            c.calculation.parameter.origin
+                          }}{{ 'libelle.budget.parametres.close-le' | texte }} {{ c.createdAt.slice(0, 10) | shortDate }}</small
+                        >
+                      </td>
+                      <td>
+                        <span class="bc-state" data-state="closed"
+                          >{{ 'libelle.budget.parametres.budget-remis-a' | texte }} {{ c.budgetBalanceAfterCents | cents }}</span
+                        >
+                      </td>
+                      <td class="bc-links-cell">
+                        @if (coreLinks) {
+                        <a [routerLink]="['/admin/calculs', c.calculation.metric]"
+                          >{{ 'libelle.budget.parametres.formule-actuelle' | texte }}</a
+                        >
+                        <a [routerLink]="['/object-management']" [queryParams]="{ inspect: c.id }"
+                          >{{ 'libelle.budget.parametres.inspecter-la-cloture' | texte }}</a
+                        >
+                        <a
+                          [routerLink]="['/object-management']"
+                          [queryParams]="{ inspect: c.capitalizationId }"
+                          >{{ 'libelle.budget.parametres.capitalisation' | texte }}</a
+                        >
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="bc-note">{{ 'libelle.budget.parametres.aucune-periode-n-est-encore-cloturee' | texte }}</p>
+          }
+        </section>
+
+        }
+        @if (showCenters()) {
+        <!-- 4. Centres de coût -->
+        <section class="bc-centers" data-ui-pattern="panel" aria-labelledby="bc-centers-title">
+          <p class="bc-kicker">{{ 'libelle.commun.budget' | texte }}</p>
+          <h2 id="bc-centers-title" class="bc-section-title" data-ui-pattern="section-heading">
+            {{ 'libelle.budget.parametres.postes-et-sources-de-revenus' | texte }}
+          </h2>
+          <p class="bc-note">
+            {{ 'libelle.budget.parametres.le-catalogue-commun-est-gere-dans-l' | texte }}<a routerLink="/admin">{{ 'libelle.commun.administration' | texte }}</a>{{ 'libelle.budget.parametres.vos-postes-personnels-appartiennent-uniq' | texte }}
+          </p>
+          <div class="bc-table-wrap">
+            <table class="bc-table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'libelle.budget.parametres.poste-ou-source' | texte }}</th>
+                  <th scope="col">{{ 'libelle.budget.parametres.sens' | texte }}</th>
+                  <th scope="col">{{ 'libelle.commun.origine' | texte }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of standardCenters(); track c.ref) {
+                  <tr>
+                    <th scope="row">{{ c.label }}</th>
+                    <td [attr.data-sign]="c.direction === 'income' ? 'positive' : 'negative'">
+                      {{ c.directionLabel }}
+                    </td>
+                    <td><span class="bc-state">{{ 'libelle.budget.parametres.standard' | texte }}</span></td>
+                  </tr>
+                }
+                @for (c of personalCenters(); track c.ref) {
+                  <tr>
+                    <th scope="row">{{ c.label }}</th>
+                    <td [attr.data-sign]="c.direction === 'income' ? 'positive' : 'negative'">
+                      {{ c.directionLabel }}
+                    </td>
+                    <td><span class="bc-state" data-state="open">{{ 'libelle.budget.parametres.personnel' | texte }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (!personalCenters().length) {
+            <p class="bc-note">{{ 'libelle.budget.parametres.aucun-poste-personnel' | texte }}</p>
+          }
+          <form
+            id="bpm-center-settings"
+            class="bc-form"
+            (submit)="$event.preventDefault(); addCenter()"
+            novalidate
+            [attr.aria-label]="'libelle.budget.parametres.ajouter-un-poste-personnel' | texte"
+          >
+            <div class="bc-controls">
+              <label>
+                <span>{{ 'libelle.budget.parametres.nouveau-poste-ou-source' | texte }}</span>
+                <input
+                  maxlength="120"
+                  autocomplete="off"
+                  [placeholder]="'libelle.budget.parametres.ex-animaux' | texte"
+                  [value]="ccLabel()"
+                  (input)="ccLabel.set(inputValue($event))"
+                />
+              </label>
+              <label>
+                <span>{{ 'libelle.budget.parametres.sens' | texte }}</span>
+                <select
+                  [value]="ccDirection()"
+                  (change)="ccDirection.set(inputValue($event))"
+                >
+                  <option value="charge" [selected]="ccDirection() === 'charge'">{{ 'libelle.budget.parametres.charges' | texte }}</option>
+                  <option value="income" [selected]="ccDirection() === 'income'">{{ 'libelle.budget.parametres.revenus' | texte }}</option>
+                </select>
+              </label>
+              <button type="submit" class="btn btn-secondary" [disabled]="ccSaving()">
+                {{ ccSaving() ? 'Ajout…' : 'Ajouter' }}
+              </button>
+            </div>
+            @if (ccError(); as e) {
+              <p class="bc-alert is-error" role="alert">{{ e.message }}</p>
+            }
+          </form>
+        </section>
+
+        }
+        @if (!workspace()) {
+        <!-- 5. Calculs -->
+        <p class="bc-note">
+          {{ 'libelle.budget.parametres.les-formules-de-tous-les-chiffres-sont-p' | texte }}
+        </p>
+        <div class="bc-actions">
+          <a class="btn btn-primary" routerLink="/depenses/registre">{{ 'libelle.budget.parametres.ouvrir-les-depenses' | texte }}</a>
+          <button type="button" class="btn btn-secondary" (click)="load()" [disabled]="loading()">
+            {{ 'libelle.budget.parametres.actualiser' | texte }}
+          </button>
+        </div>
+        }
+      } @else if (loading()) {
+        <p class="bc-loading" role="status">{{ 'libelle.budget.parametres.lecture-des-reglages' | texte }}</p>
+      }
+    </bpm-page>

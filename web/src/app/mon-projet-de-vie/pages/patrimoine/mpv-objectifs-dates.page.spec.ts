@@ -3,8 +3,8 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Component } from '@angular/core';
 import { Api } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { BPM_PAGE_PATH } from '../../../bpm/ui/bpm-page-path';
+import { BpmApi } from '../../bpm/data/bpm-api.service';
+import { BPM_PAGE_PATH } from '../../bpm/ui/bpm-page-path';
 import { mpvPagePath } from '../../mpv-parcours';
 import { MpvObjectifsDatesPage } from './mpv-objectifs-dates.page';
 

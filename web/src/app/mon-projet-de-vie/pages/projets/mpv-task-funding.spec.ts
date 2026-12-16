@@ -3,9 +3,9 @@ import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { Api, ApiError } from '../../../core/api.service';
-import { BpmApi } from '../../../bpm/data/bpm-api.service';
-import { BpmProjectDetail, BpmTaskCard, TaskBudgetRequest } from '../../../bpm/data/bpm-projects.models';
-import { BpmProjectPage } from '../../../bpm/contrat-interface/ecrans';
+import { BpmApi } from '../../bpm/data/bpm-api.service';
+import { BpmProjectDetail, BpmTaskCard, TaskBudgetRequest } from '../../bpm/data/bpm-projects.models';
+import { BpmProjectPage } from '../../bpm/contrat-interface/ecrans';
 import { MpvProjetPage } from './mpv-projet.page';
 
 const task = {

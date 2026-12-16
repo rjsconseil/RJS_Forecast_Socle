@@ -1,4 +1,4 @@
-// Frontières du site (docs/ARCHITECTURE.md §19 et 20 bis). Une même règle pour les imports, les réexports
+// Frontières du site (docs/ARCHITECTURE.md § 9). Une même règle pour les imports, les réexports
 // et les chargements différés. Le compilateur du site lit le code sans l'exécuter.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +15,6 @@ const files = (await readdir(app, { recursive: true, withFileTypes: true }))
 const read = (rel) => readFile(join(app, rel), 'utf8');
 const APPLICATIONS = ['bpm', 'astra', ...INTERFACES_SPECIFIQUES];
 const REGISTRY = 'platform/applications.ts';
-const CONTRAT = new Set(['bpm/contrat-interface/declaration.ts', 'bpm/contrat-interface/ecrans.ts']);
 const GRAND_NOYAU = 'platform/grand-noyau.ts';
 const CADRE = 'astra/cadre.ts';
 const REGISTRE = 'sections/inscriptions.ts';
@@ -46,8 +45,8 @@ function allowed(rel, target) {
   if (own && (target.startsWith('../') || target.startsWith('/'))) return false;
   if (!other || own === other) return true;
   if (rel === REGISTRY) return target.endsWith('.application.ts');
-  if (other !== 'bpm') return false;
-  return own === 'astra' || (INTERFACES_SPECIFIQUES.includes(own) && CONTRAT.has(target));
+  // Une interface spécifique a sa propre copie de BPM (<id>/bpm/) : elle ne lit ni bpm/ ni astra/ (archive BPM-Astra).
+  return other === 'bpm' && own === 'astra';
 }
 
 // Les interfaces spécifiques passent par BpmApi, les sections par le grand noyau. Pas de transport parallèle.
@@ -66,7 +65,9 @@ function directHttp(source) {
 function inspect(rel, text) {
   const { imports, sourceFile } = sourceDependencies(text, rel);
   const errors = [], registrations = [];
-  const guarded = hosted(rel) || INTERFACES_SPECIFIQUES.includes(applicationOf(rel));
+  // La copie de la connexion au back office (<id>/bpm/) est le seul endroit d'une interface spécifique qui parle HTTP.
+  const own = applicationOf(rel);
+  const guarded = hosted(rel) || (INTERFACES_SPECIFIQUES.includes(own) && !rel.startsWith(own + '/bpm/'));
   if (guarded && directHttp(sourceFile)) errors.push(`${rel} : accès réseau direct`);
   if (FONCTIONNALITES.test(rel)) {
     for (const stmt of sourceFile.statements) {
@@ -116,11 +117,12 @@ test('isolation : la création d’utilisateur passe par le point d’extension 
 test('contrat d’interface : chaque interface se déclare et présente les écrans de BPM', async () => {
   assert.ok(INTERFACES_SPECIFIQUES.length > 0);
   for (const id of ['astra', ...INTERFACES_SPECIFIQUES]) {
-    const declaration = files.filter((f) => applicationOf(f) === id && f.endsWith('.application.ts'));
+    const declaration = files.filter((f) => applicationOf(f) === id && f.endsWith('.application.ts') && !f.startsWith(id + '/bpm/'));
     assert.equal(declaration.length, 1, `${id} : une déclaration d’application`);
     const text = await read(declaration[0]);
     assert.match(text, id === 'astra' ? /role: 'standard'/ : /role: 'specifique'/, id);
     assert.match(text, /builtOn: 'bpm'/, id);
+    if (id !== 'astra') assert.match(text, /origine: \{ interface: 'bpm-astra', commit: '[0-9a-f]{7,40}' \}/, `${id} note l’origine de sa copie`);
   }
 });
 
@@ -133,8 +135,8 @@ test('isolation : les imports indirects passent par les mêmes contrôles que le
   const rel = 'mon-projet-de-vie/page.ts';
   for (const source of [
     "import '../astra/cadre';",
-    'export * from "../bpm/contrat-interface/../data/bpm-api.service";',
-    'export type { X } from "../bpm/contrat-interface/interne";',
+    'export * from "../bpm/contrat-interface/declaration";',
+    'export type { X } from "../bpm/contrat-interface/ecrans";',
     'type X = import("../bpm/data/model").X;',
     'const page = () => import( /* tardif */ `../astra/page`);',
     "const page = () => import('../' + chemin);",
@@ -145,7 +147,7 @@ test('isolation : les imports indirects passent par les mêmes contrôles que le
   assert.deepEqual(inspect(rel, `
     // import '../astra/cadre';
     const exemple = "import('../bpm/data/model')";
-    export type { LifeGoal } from '../bpm/contrat-interface/ecrans';
+    export type { LifeGoal } from './bpm/contrat-interface/ecrans';
     const page = () => import('./pages/accueil');
   `).errors, []);
 });
@@ -182,18 +184,19 @@ test('découplage disque DEC-02 / REV-08 : aucun fichier de web/src/app ne peut 
   assert.deepEqual(violations, [], 'tout code partagé entre web/ et api/ doit vivre dans shared/');
 });
 
-test('contrat d’interface SCSS : mon-projet-de-vie ne peut importer une feuille bpm/ hors contrat-interface/styles/', async () => {
+test('feuilles de style : une interface spécifique ne lit aucune feuille de bpm/ ni d’astra/, seulement sa copie', async () => {
   const violations = [];
   for (const rel of files) {
-    if (!rel.startsWith('mon-projet-de-vie/') || !rel.endsWith('.ts')) continue;
+    const own = applicationOf(rel);
+    if (!INTERFACES_SPECIFIQUES.includes(own) || !/\.(ts|scss)$/.test(rel)) continue;
     const text = await read(rel);
-    for (const m of text.matchAll(/styleUrls?\s*:\s*(\[[\s\S]*?\]|'[^']*'|"[^"]*")/g)) {
-      for (const p of m[1].matchAll(/['"]([^'"]+\.scss)['"]/g)) {
-        if (p[1].includes('/bpm/') && !p[1].includes('/bpm/contrat-interface/styles/')) {
-          violations.push(`${rel} → ${p[1]}`);
-        }
-      }
+    const specs = rel.endsWith('.ts')
+      ? [...text.matchAll(/(?:styleUrls?|templateUrl)\s*:\s*(\[[\s\S]*?\]|'[^']*'|"[^"]*")/g)].flatMap((m) => [...m[1].matchAll(/['"]([^'"]+)['"]/g)].map((p) => p[1]))
+      : [...text.matchAll(/@(?:use|import|forward)\s+['"]([^'"]+)['"]/g)].map((m) => m[1]);
+    for (const spec of specs.filter((x) => x.startsWith('.'))) {
+      const target = posix.join(posix.dirname(rel), spec);
+      if (['bpm', 'astra'].includes(applicationOf(target))) violations.push(`${rel} → ${spec}`);
     }
   }
-  assert.deepEqual(violations, [], 'toute feuille BPM partagée avec une interface passe par bpm/contrat-interface/styles/');
+  assert.deepEqual(violations, [], 'une interface spécifique emploie sa propre copie (web/src/app/<id>/bpm/)');
 });
