@@ -9,7 +9,8 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - `web/src/app/bpm/` est copié dans `web/src/app/mon-projet-de-vie/bpm/` (connexion au back office, écrans, modèles, tests). Les pages, le cadre et la déclaration de Mon projet de vie n'importent plus que cette copie : ni `bpm/`, ni `astra/`. Origine notée : `origine: { interface: 'bpm-astra', commit: '4780bd1983d2' }`.
 - Le seul lien entre les fronts est l'API HTTP, qui ne fait qu'ajouter. Le test `application-isolation` le vérifie : une interface spécifique ne lit que sa propre copie (imports, feuilles de style et gabarits), et seule sa copie `bpm/` parle HTTP.
 - BPM-Astra est l'archive : elle reste dans le site telle quelle, mais elle n'est plus testée. Les tests du site excluent `bpm/**/*.spec.ts` et `astra/*.spec.ts` (Réglages, transverse, restent testés), et la couverture exclut ces dossiers. L'e2e ne lance plus `astra.e2e` ni `bpm-navigation.e2e`. Le scénario des projets de la vie parcourt `/mon-projet-de-vie`.
-- `docs/ARCHITECTURE.md` § 20 bis : « Mon projet de vie, premier front spécialisé ».
+- `docs/ARCHITECTURE.md` § 9 : « Fronts spécialisés » et « Mon projet de vie, premier front spécialisé ».
+- `npm run mode` ne garde plus la règle « seule l'interface standard fait évoluer `bpm/contrat-interface/` » : le contrat est l'API HTTP. Le rafraîchissement du registre des projets (Mes projets) suit dans une PR de section à part.
 
 ## Mon projet de vie — 15 décembre 2026
 

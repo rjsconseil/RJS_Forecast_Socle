@@ -31,4 +31,9 @@ module.exports = tseslint.config(
       '@angular-eslint/template/no-autofocus': 'off',
     },
   },
+  {
+    // Le champ du registre est dans son label, choisi par @switch : la règle ne lit pas les blocs de contrôle.
+    files: ['src/app/sections/projets/application/registre-projet.html'],
+    rules: { '@angular-eslint/template/label-has-associated-control': 'off' },
+  },
 );
