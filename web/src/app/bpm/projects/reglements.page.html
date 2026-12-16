@@ -9,7 +9,7 @@
 
   @if (lecture.data(); as d) {
     <rjs-page-toolbar [label]="'libelle.projets.reglements.outils' | texte">
-      <a toolbarPrimary class="btn btn-primary" routerLink="/bpm-astra/mouvements" [queryParams]="ctx.carry()">{{ 'libelle.projets.reglements.regler-une-echeance' | texte }}</a>
+      <a toolbarPrimary class="btn btn-primary" routerLink="/depenses" [queryParams]="ctx.carry()">{{ 'libelle.projets.reglements.regler-une-echeance' | texte }}</a>
       <label toolbarActions class="astra-reglements-nombre">
         <span>{{ 'libelle.projets.reglements.cycles-affiches' | texte }}</span>
         <select [value]="nombre()" (change)="choisir($any($event.target).value)">
@@ -80,7 +80,7 @@
                   @for (p of s.projets; track p.budgetId) {
                     <tr [attr.data-depassement]="p.depassement ? '' : null">
                       <th scope="row">
-                        <a [routerLink]="['/bpm-astra/projets', p.coreProjectId]" [queryParams]="ctx.carry()">{{ p.name }}</a>
+                        <a [routerLink]="['/app/gestion-projet', p.coreProjectId]" [queryParams]="ctx.carry()">{{ p.name }}</a>
                         @if (p.depassement) { <span class="astra-reglements-alerte">{{ 'libelle.projets.reglements.badge-depassement' | texte }}</span> }
                       </th>
                       <td class="num">@if (p.allocationCents !== null) { {{ p.allocationCents | cents }} } @else { — }</td>

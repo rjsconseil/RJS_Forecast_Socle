@@ -1,6 +1,6 @@
 <bpm-page
-  [title]="'libelle.cycles.cloture.cloture-du-cycle' | texte"
-  [lead]="'libelle.cycles.cloture.le-suivi-et-lhistorique-de-tout-ce-qui-a' | texte"
+  [title]="titleKey() | texte"
+  [lead]="leadKey() | texte"
   pageClass="bpm-closing-page"
   [context]="j()?.context"
   [focus]="focus()"
@@ -26,7 +26,7 @@
         <!-- Un seul bouton, comme sur Mouvements : « Tout déplier » (vert) quand tout est replié, « Tout replier » (rouge) sinon.
              Les deux libellés occupent la même case : le bouton garde sa taille et sa place. -->
         <div class="closing-fold-all">
-          <span>{{ allFolded() ? 'Sections repliées : les chiffres clés de chacune, le détail se déplie.' : allOpen() ? 'Sections dépliées.' : 'Certaines sections sont dépliées.' }}</span>
+          <span>{{ (allFolded() ? 'libelle.cycles.cloture.v2.sections-repliees' : allOpen() ? 'libelle.cycles.cloture.v2.sections-depliees' : 'libelle.cycles.cloture.v2.sections-en-partie') | texte }}</span>
           <button type="button" class="register-disclosures" [attr.data-state]="allFolded() ? 'closed' : 'open'" (click)="foldAll(!allFolded())">
             @if (allFolded()) { <span>{{ 'libelle.cycles.cloture.tout-deplier' | texte }}</span><span aria-hidden="true">{{ 'libelle.cycles.cloture.tout-replier' | texte }}</span> } @else { <span>{{ 'libelle.cycles.cloture.tout-replier' | texte }}</span><span aria-hidden="true">{{ 'libelle.cycles.cloture.tout-deplier' | texte }}</span> }
           </button>
@@ -37,14 +37,12 @@
           <header class="closing-section-head">
             <span class="closing-section-n" aria-hidden="true">1</span>
             <div>
-              <h2 id="closing-path-title">{{ v.phase === 'to_close' ? 'Finaliser les points ouverts' : 'À valider avant la clôture' }}</h2>
+              <h2 id="closing-path-title">{{ (v.phase === 'to_close' ? 'libelle.cycles.cloture.v2.finaliser' : 'libelle.cycles.cloture.v2.a-valider') | texte }}</h2>
               @if (!folded().path) {
-                <p>{{ v.phase === 'to_close'
-                  ? 'Validez chaque point ouvert, ou décidez qu’un point non bloquant ne sera pas validé dans ' + v.period.label + ' : il y garde sa marque et se revoit dans le cycle choisi.'
-                  : 'Les points ouverts, par étape : chacun se traite là où il vit, et passe ici en « clos » à l’instant. Plus ils sont clos tôt, moins il reste à revoir à la clôture.' }}</p>
+                <p>{{ (v.phase === 'to_close' ? 'libelle.cycles.cloture.v2.finaliser.aide' : 'libelle.cycles.cloture.v2.a-valider.aide') | texte: { cycle: v.period.label } }}</p>
               }
             </div>
-            <button type="button" class="btn btn-secondary small closing-fold" [attr.aria-expanded]="!folded().path" (click)="toggle('path')">{{ folded().path ? 'Déplier' : 'Replier' }}</button>
+            <button type="button" class="btn btn-secondary small closing-fold" [attr.aria-expanded]="!folded().path" (click)="toggle('path')">{{ (folded().path ? 'libelle.cycles.cloture.v2.deplier' : 'libelle.cycles.cloture.v2.replier') | texte }}</button>
           </header>
           <bpm-closing-boxes [boxes]="pathBoxes()" />
           <bpm-closing-table class="closing-table" [columns]="pathColumns()" [caption]="'libelle.cycles.cloture.points-par-etape-faits-sur-a-faire' | texte" />
@@ -56,7 +54,7 @@
                     <span class="closing-step-mark" aria-hidden="true">{{ c.state === 'done' ? '' : n + 1 }}</span>
                     <div class="closing-step-title">
                       <h3>{{ c.label }}</h3>
-                      <p>{{ stepText[c.key] }}</p>
+                      <p>{{ stepText[c.key] | texte }}</p>
                     </div>
                     <span class="closing-step-count">
                       @switch (c.state) {
@@ -68,16 +66,16 @@
                   </div>
 
                   @if (pending(c.key).length) {
-                    <ul class="closing-items" [attr.aria-label]="c.label + ' : points ouverts'">
+                    <ul class="closing-items" [attr.aria-label]="'libelle.cycles.cloture.v2.points-ouverts' | texte: { etape: c.label }">
                       @for (p of pending(c.key); track p.id) {
                         <li class="closing-item" [attr.data-status]="p.status" [attr.data-state]="p.state">
                           <div class="closing-item-main">
                             <strong>{{ p.label }}</strong>
-                            <small><span class="closing-item-status">{{ p.statusLabel }}</span>@if (p.plannedDate) { · {{ p.kind === 'decision' ? 'demandée' : 'prévue' }} {{ 'libelle.commun.le' | texte }} {{ p.plannedDate | shortDate }}}@if (p.detail) { · {{ p.detail }}}</small>
+                            <small><span class="closing-item-status">{{ p.statusLabel }}</span>@if (p.plannedDate) { · {{ (p.kind === 'decision' ? 'libelle.cycles.cloture.v2.demandee-le' : 'libelle.cycles.cloture.v2.prevue-le') | texte: { date: p.plannedDate } }}}@if (p.detail) { · {{ p.detail }}}</small>
                             <span class="closing-marks">
-                              @if (p.state === 'deferred') { <span class="closing-mark" data-mark="deferred">{{ 'libelle.cycles.cloture.non-valide-ici-a-revoir-en' | texte }} {{ p.deferTo!.label }}</span> }
-                              @if (p.inheritedFrom; as h) { <span class="closing-mark" data-mark="inherited">{{ h.label ? 'Reporté de ' + h.label : 'En attente depuis le ' + (h.date! | shortDate) }}</span> }
-                              @if (p.openedOn) { <span class="closing-mark">{{ 'libelle.cycles.cloture.ouvert-le' | texte }} {{ p.openedOn | shortDate }}</span> }
+                              @if (p.state === 'deferred') { <span class="closing-mark" data-mark="deferred">{{ 'libelle.cycles.cloture.v2.a-revoir-en' | texte: { cycle: p.deferTo!.label } }}</span> }
+                              @if (p.inheritedFrom; as h) { <span class="closing-mark" data-mark="inherited">{{ (h.label ? 'libelle.cycles.cloture.v2.reporte-de' : 'libelle.cycles.cloture.v2.en-attente-depuis') | texte: { cycle: h.label ?? '', date: h.date ?? '' } }}</span> }
+                              @if (p.openedOn) { <span class="closing-mark">{{ 'libelle.cycles.cloture.v2.ouvert-le' | texte: { date: p.openedOn } }}</span> }
                             </span>
                           </div>
                           @if (p.plannedCents !== undefined) {
@@ -85,19 +83,19 @@
                           }
                           <div class="closing-actions">
                             <!-- Le formulaire qui règle le point, en fenêtre sur cette page, puis le lien vers sa page. -->
-                            @if (fixable(p)) { <button class="closing-fix" type="button" [disabled]="!!busy()" [attr.aria-label]="'Régler le problème : ' + p.label" (click)="fix(p)">{{ 'libelle.cycles.cloture.regler-le-probleme' | texte }}</button> }
+                            @if (fixable(p)) { <button class="closing-fix" type="button" [disabled]="!!busy()" [attr.aria-label]="'libelle.cycles.cloture.v2.regler-le-probleme' | texte: { point: p.label }" (click)="fix(p)">{{ 'libelle.cycles.cloture.regler-le-probleme' | texte }}</button> }
                             @if (whereTo(p); as w) { <a class="closing-where" [routerLink]="w.path" [queryParams]="w.query">{{ w.label }} →</a> }
                             @if (v.phase === 'to_close') {
                               @if (p.state === 'deferred') {
-                                <button class="text-link" type="button" [disabled]="!!busy()" (click)="defer(p, null)">{{ 'libelle.cycles.cloture.le-garder-dans' | texte }} {{ v.period.label }}</button>
+                                <button class="text-link" type="button" [disabled]="!!busy()" (click)="defer(p, null)">{{ 'libelle.cycles.cloture.v2.le-garder-dans' | texte: { cycle: v.period.label } }}</button>
                               } @else {
                                 @if (p.kind === 'line' && p.group !== 'projects' && p.plannedDate && p.plannedDate <= today()) {
-                                  <button class="btn btn-secondary small" type="button" [disabled]="!!busy()" (click)="settle(p)">{{ p.direction === 'income' ? 'Reçue' : 'Payée' }} {{ 'libelle.commun.le' | texte }} {{ p.plannedDate | shortDate }}</button>
+                                  <button class="btn btn-secondary small" type="button" [disabled]="!!busy()" (click)="settle(p)">{{ (p.direction === 'income' ? 'libelle.cycles.cloture.v2.recue-le' : 'libelle.cycles.cloture.v2.payee-le') | texte: { date: p.plannedDate } }}</button>
                                 }
                                 <span class="closing-defer">
                                   <label>
                                     <span>{{ 'libelle.cycles.cloture.ne-pas-valider-ici-revoir-en' | texte }}</span>
-                                    <select #to [attr.aria-label]="'Cycle où revoir « ' + p.label + ' »'" [disabled]="!!busy()">
+                                    <select #to [attr.aria-label]="'libelle.cycles.cloture.v2.ou-revoir' | texte: { point: p.label }" [disabled]="!!busy()">
                                       @for (t of targetsOf(p); track t.key) { <option [value]="t.key">{{ t.label }}</option> }
                                     </select>
                                   </label>
@@ -117,8 +115,8 @@
             @if (closedPoints().length) {
               <details class="closing-closed" [open]="v.phase === 'running'">
                 <summary>
-                  <span>{{ plural(closedPoints().length, 'point clos', 'points clos') }}{{ 'libelle.cycles.cloture.les-plus-recents-dabord' | texte }}</span>
-                  @if (fresh().size) { <span class="closing-mark" data-mark="fresh">{{ fresh().size }} {{ 'libelle.cycles.cloture.a-linstant' | texte }}</span> }
+                  <span>{{ 'libelle.cycles.cloture.v2.points-clos' | texte: { nombre: closedPoints().length } }}</span>
+                  @if (fresh().size) { <span class="closing-mark" data-mark="fresh">{{ 'libelle.cycles.cloture.v2.a-linstant' | texte: { nombre: fresh().size } }}</span> }
                 </summary>
                 <ul class="closing-items is-closed" [attr.aria-label]="'libelle.cycles.cloture.points-clos-du-cycle' | texte">
                   @for (p of closedPoints(); track p.id) {
@@ -130,10 +128,10 @@
                           @if (isFresh(p)) {
                             <span class="closing-mark" data-mark="fresh">{{ 'libelle.cycles.cloture.clos-a-linstant' | texte }}</span>
                           } @else if (p.closedOn) {
-                            <span class="closing-mark" data-mark="closed">{{ 'libelle.cycles.cloture.clos-le' | texte }} {{ p.closedOn | shortDate }}@if (timeOf(p); as t) { {{ 'libelle.commun.a' | texte }} {{ t }}}</span>
+                            <span class="closing-mark" data-mark="closed">{{ (timeOf(p) ? 'libelle.cycles.cloture.v2.clos-le-a' : 'libelle.cycles.cloture.v2.clos-le') | texte: { date: p.closedOn, heure: timeOf(p) ?? '' } }}</span>
                           }
-                          @if (p.openedOn) { <span class="closing-mark">{{ 'libelle.cycles.cloture.ouvert-le' | texte }} {{ p.openedOn | shortDate }}</span> }
-                          @if (p.inheritedFrom?.label) { <span class="closing-mark" data-mark="inherited">{{ 'libelle.cycles.cloture.reporte-de' | texte }} {{ p.inheritedFrom!.label }}</span> }
+                          @if (p.openedOn) { <span class="closing-mark">{{ 'libelle.cycles.cloture.v2.ouvert-le' | texte: { date: p.openedOn } }}</span> }
+                          @if (p.inheritedFrom?.label) { <span class="closing-mark" data-mark="inherited">{{ 'libelle.cycles.cloture.v2.reporte-de' | texte: { cycle: p.inheritedFrom!.label } }}</span> }
                         </span>
                       </div>
                       @if (p.plannedCents !== undefined) {
@@ -156,8 +154,8 @@
                 <h2 id="closing-checks-title">{{ 'libelle.cycles.cloture.coherence-du-cycle' | texte }}</h2>
                 @if (!folded().checks) { <p>{{ 'libelle.cycles.cloture.avant-de-figer-le-cycle-la-cloture-verif' | texte }}</p> }
               </div>
-              <span class="closing-section-count">{{ ck.ok }} / {{ ck.total }} {{ 'libelle.cycles.cloture.bons' | texte }}</span>
-              <button type="button" class="btn btn-secondary small closing-fold" [attr.aria-expanded]="!folded().checks" (click)="toggle('checks')">{{ folded().checks ? 'Déplier' : 'Replier' }}</button>
+              <span class="closing-section-count">{{ 'libelle.cycles.cloture.v2.controles-bons' | texte: { bons: ck.ok, total: ck.total } }}</span>
+              <button type="button" class="btn btn-secondary small closing-fold" [attr.aria-expanded]="!folded().checks" (click)="toggle('checks')">{{ (folded().checks ? 'libelle.cycles.cloture.v2.deplier' : 'libelle.cycles.cloture.v2.replier') | texte }}</button>
             </header>
             <bpm-closing-boxes [boxes]="checkBoxes()" />
             <bpm-closing-table class="closing-table" [columns]="checkColumns()" [caption]="'libelle.cycles.cloture.controles-de-coherence' | texte" />
@@ -172,8 +170,8 @@
           <header class="closing-section-head">
             <span class="closing-section-n" aria-hidden="true">3</span>
             <div>
-              <h2 id="closing-result-title">{{ 'libelle.cycles.cloture.resultat-de' | texte: { periode: v.period.label } }}</h2>
-              <p>{{ 'libelle.cycles.cloture.synthese' | texte }} {{ bilan()?.source === 'provisoire' || !bilan() ? 'provisoire, établie à ce jour et figée à la clôture' : 'figée à la clôture' }}{{ 'libelle.cycles.cloture.le-detail-est-dans-le-bilan' | texte }}</p>
+              <h2 id="closing-result-title">{{ 'libelle.cycles.cloture.v2.resultat-titre' | texte: { cycle: v.period.label } }}</h2>
+              <p>{{ (bilan()?.source === 'provisoire' || !bilan() ? 'libelle.cycles.cloture.v2.synthese-provisoire' : 'libelle.cycles.cloture.v2.synthese-figee') | texte }}</p>
             </div>
             <a class="bpm-link" routerLink="/projet-de-vie/bilans" [queryParams]="{ period: v.period.key }">{{ 'libelle.cycles.cloture.lire-le-bilan-detaille' | texte }}</a>
           </header>
@@ -203,7 +201,7 @@
                   <h4>{{ 'libelle.cycles.cloture.faits-marquants-du-cycle' | texte }}</h4>
                   <ul>
                     @for (o of bilan()!.caps.over; track o.label) {
-                      <li>{{ 'libelle.cycles.cloture.poste' | texte }} {{ o.label }} {{ 'libelle.cycles.cloture.en-depassement-de' | texte }} <strong>{{ o.overCents | cents }}</strong> {{ 'libelle.cycles.cloture.plafond' | texte }} {{ o.capCents | cents }}</li>
+                      <li>{{ 'libelle.cycles.cloture.v2.depassement' | texte: { poste: o.label, depassement: o.overCents, plafond: o.capCents } }}</li>
                     }
                   </ul>
                 </div>
@@ -211,7 +209,7 @@
             </div>
             @if (v.impacts; as im) {
               <div class="closing-synthesis-part">
-                <h3 class="closing-sub">{{ 'libelle.cycles.cloture.ce-que' | texte: { periode: v.period.label, suivant: im.next.label } }}</h3>
+                <h3 class="closing-sub">{{ 'libelle.cycles.cloture.v2.laisse-a' | texte: { cycle: v.period.label, suivant: im.next.label } }}</h3>
                 <bpm-closing-boxes class="is-money" [boxes]="nextBoxes()" [min]="150" />
               </div>
             }
@@ -223,46 +221,46 @@
           <header class="closing-section-head">
             <span class="closing-section-n" aria-hidden="true">4</span>
             <div>
-              <h2 id="life-closing-title">{{ 'libelle.cycles.cloture.cloturer' | texte: { periode: v.period.label, suivant: v.next?.label ?? '' } }}</h2>
+              <h2 id="life-closing-title">{{ 'libelle.cycles.cloture.v2.cloturer-et-lancer' | texte: { cycle: v.period.label, suivant: v.next?.label ?? '' } }}</h2>
               <p>{{ 'libelle.cycles.cloture.une-seule-operation-possible-a-100-une-f' | texte }}</p>
             </div>
             <!-- « Clôturer le cycle » s'ouvre seulement quand la clôture est débloquée (tous ses critères réunis). -->
-            <button type="button" class="btn btn-secondary small closing-fold closing-open-close" [disabled]="!v.canClose" [attr.aria-expanded]="!folded().close" [attr.title]="v.canClose ? null : 'La clôture se débloque quand toutes ses conditions sont réunies.'" (click)="toggle('close')">{{ folded().close ? 'Clôturer le cycle' : 'Replier' }}</button>
+            <button type="button" class="btn btn-secondary small closing-fold closing-open-close" [disabled]="!v.canClose" [attr.aria-expanded]="!folded().close" [attr.title]="v.canClose ? null : ('libelle.cycles.cloture.v2.se-debloque' | texte)" (click)="toggle('close')">{{ (folded().close ? 'libelle.cycles.cloture.v2.cloturer-le-cycle' : 'libelle.cycles.cloture.v2.replier') | texte }}</button>
           </header>
           @if (v.closingMode.active && (v.backlog ?? 1) <= 1) {
-            <p class="closing-lock" role="status"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ 'libelle.cycles.cloture.est-en-cloture-ses-points-sont-figes-auc' | texte: { periode: v.period!.label, suivant: v.next?.label ?? '', date: (v.lock.from! | shortDate) } }}</span></p>
+            <p class="closing-lock" role="status"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ 'libelle.cycles.cloture.v2.en-cloture' | texte: { cycle: v.period!.label, suivant: v.next?.label ?? '', date: v.lock.from ?? '' } }}</span></p>
           } @else if (v.closingMode.active) {
             <p class="closing-lock" role="status"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ v.closingMode.message }} {{ v.lock.message }}</span></p>
           } @else if (v.lock.active) {
             <p class="closing-lock" role="status"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ v.lock.message }}</span></p>
           } @else if (v.phase === 'running' && v.lock.enabled && v.next) {
-            <p class="closing-lock is-later"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ 'libelle.cycles.cloture.entrera-en-cloture-ses-points-seront-fig' | texte: { date: (v.opensOn! | shortDate), periode: v.period!.label, suivant: v.next.label } }}</span></p>
+            <p class="closing-lock is-later"><span class="closing-lock-icon" data-astra-icon="cloture" aria-hidden="true"></span><span>{{ 'libelle.cycles.cloture.v2.entrera-en-cloture' | texte: { date: v.opensOn ?? '', cycle: v.period!.label, suivant: v.next.label } }}</span></p>
           }
           <bpm-closing-boxes [boxes]="closeBoxes()" />
           @if (!v.canClose) {
-            <p class="closing-final-hint">@if (v.phase === 'running') { {{ 'libelle.cycles.cloture.la-cloture-se-debloquera-le' | texte }} {{ v.opensOn! | shortDate }}{{ 'libelle.cycles.cloture.a-la-fin-du-dernier-jour-du-cycle-une-fo' | texte }} } @else { {{ 'libelle.cycles.cloture.encore' | texte: { reste: (v.remaining ?? []).join(', ') } }} }</p>
+            <p class="closing-final-hint">@if (v.phase === 'running') { {{ 'libelle.cycles.cloture.v2.se-debloquera-le' | texte: { date: v.opensOn ?? '' } }} } @else { {{ 'libelle.cycles.cloture.encore' | texte: { reste: (v.remaining ?? []).join(', ') } }} }</p>
           }
           @if (!folded().close && v.canClose) {
             <ul class="closing-effects">
-              <li>{{ 'libelle.cycles.cloture.la-coherence-du-cycle-est-verifiee-une-d' | texte }} {{ checks() ? checks()!.ok + ' / ' + checks()!.total + ' contrôles bons aujourd’hui' : 'contrôles à lire' }}@if (checks()?.blocking?.length) {{{ 'libelle.cycles.cloture.bloquant' | texte }} {{ checks()!.blocking.join(', ') }}}.</li>
-              <li>{{ actions() ? 'Les ' + plural(actions()!.total, 'action', 'actions') : 'Les actions' }} {{ 'libelle.cycles.cloture.du-cycle-sont-figees-dans-son-historique' | texte }}</li>
+              <li>{{ (!checks() ? 'libelle.cycles.cloture.v2.effet-coherence-a-lire' : checks()!.blocking.length ? 'libelle.cycles.cloture.v2.effet-coherence-bloquant' : 'libelle.cycles.cloture.v2.effet-coherence') | texte: { bons: checks()?.ok ?? 0, total: checks()?.total ?? 0, bloquant: checks()?.blocking?.join(', ') ?? '' } }}</li>
+              <li>{{ (actions() ? 'libelle.cycles.cloture.v2.effet-actions' : 'libelle.cycles.cloture.v2.effet-actions-sans-nombre') | texte: { nombre: actions()?.total ?? 0 } }}</li>
               @if (preview(); as pv) {
-                <li>{{ 'libelle.cycles.cloture.le-bilan-est-fige-et-le-resultat' | texte }} <strong [bpmAmount]="pv.resultCents">{{ pv.resultCents | signedCents }}</strong> {{ 'libelle.cycles.cloture.est-capitalise-une-seule-fois-dans-le-pa' | texte }} {{ pv.capitalizationDate | shortDate }}.</li>
+                <li>{{ 'libelle.cycles.cloture.v2.effet-bilan-date' | texte: { resultat: (pv.resultCents | signedCents), date: pv.capitalizationDate } }}</li>
               } @else {
-                <li>{{ 'libelle.cycles.cloture.le-bilan-est-fige-et-le-resultat-du-cycl' | texte }} <strong [bpmAmount]="v.netCents ?? null">{{ v.netCents === null || v.netCents === undefined ? 'à connaître' : (v.netCents | signedCents) }}</strong> {{ 'libelle.cycles.cloture.a-ce-jour-est-capitalise-une-seule-fois' | texte }}</li>
+                <li>{{ (v.netCents === null || v.netCents === undefined ? 'libelle.cycles.cloture.v2.effet-bilan-a-connaitre' : 'libelle.cycles.cloture.v2.effet-bilan') | texte: { resultat: ((v.netCents ?? 0) | signedCents) } }}</li>
               }
               @if (v.counts?.deferred; as d) {
-                <li>{{ 'libelle.cycles.cloture.cycle-de-revue-au-premier-jour' | texte: { nombre: d } }}</li>
+                <li>{{ 'libelle.cycles.cloture.v2.effet-reportes' | texte: { nombre: d } }}</li>
               }
               <li>{{ 'libelle.cycles.cloture.est-lance-ses-entrees-souvrent' | texte: { suivant: v.next?.label ?? '' } }}</li>
             </ul>
             <!-- Ce que fera la clôture, puis le geste qui la lance. -->
             <div class="closing-final-actions">
-              <button class="btn btn-primary" type="button" [disabled]="!!busy()" (click)="finalize()">{{ busy() === 'finalize' ? 'Clôture en cours…' : 'Clôturer ' + v.period.label + ' et lancer ' + v.next?.label }}</button>
+              <button class="btn btn-primary" type="button" [disabled]="!!busy()" (click)="finalize()">{{ (busy() === 'finalize' ? 'libelle.cycles.cloture.v2.en-cours' : 'libelle.cycles.cloture.v2.cloturer-et-lancer') | texte: { cycle: v.period.label, suivant: v.next?.label ?? '' } }}</button>
             </div>
           }
           @if (v.lastClosure; as lc) {
-            <p class="closing-last">{{ 'libelle.cycles.cloture.derniere-cloture' | texte }} {{ lc.periodLabel }}, {{ lc.resultCents | signedCents }} {{ 'libelle.cycles.cloture.capitalises' | texte }}@if (lc.deferredCount) {, {{ plural(lc.deferredCount, 'point revu', 'points revus') }} {{ 'libelle.cycles.cloture.plus-tard' | texte }}}. <a routerLink="/projet-de-vie/bilans" [queryParams]="{ period: lc.periodKey }">{{ 'libelle.cycles.cloture.relire-son-bilan' | texte }}</a></p>
+            <p class="closing-last">{{ (lc.deferredCount ? 'libelle.cycles.cloture.v2.derniere-cloture-revus' : 'libelle.cycles.cloture.v2.derniere-cloture') | texte: { cycle: lc.periodLabel, resultat: (lc.resultCents | signedCents), nombre: lc.deferredCount } }} <a routerLink="/projet-de-vie/bilans" [queryParams]="{ period: lc.periodKey }">{{ 'libelle.cycles.cloture.relire-son-bilan' | texte }}</a></p>
           }
         </section>
 
@@ -271,10 +269,10 @@
           <details class="closing-actions-line">
             <summary>
               <span class="closing-actions-title">{{ 'libelle.cycles.cloture.actions-du-cycle' | texte }}</span>
-              <span class="closing-actions-meta">{{ plural(ac.total, 'action enregistrée', 'actions enregistrées') }} {{ 'libelle.cycles.cloture.depuis-le' | texte }} {{ v.period.start | shortDate }}@if (ac.lastAt) { {{ 'libelle.cycles.cloture.derniere-le' | texte }} {{ whenOf(ac.lastAt) }}}</span>
+              <span class="closing-actions-meta">{{ (ac.lastAt ? 'libelle.cycles.cloture.v2.actions-depuis-derniere' : 'libelle.cycles.cloture.v2.actions-depuis') | texte: { nombre: ac.total, date: v.period.start, quand: ac.lastAt ? whenOf(ac.lastAt) : '' } }}</span>
               <small>{{ 'libelle.cycles.cloture.consultatif' | texte }}</small>
             </summary>
-            <bpm-closing-journal [actions]="ac" />
+            <bpm-closing-journal [actions]="ac" [capsTarget]="capsTarget()" />
           </details>
         }
       }

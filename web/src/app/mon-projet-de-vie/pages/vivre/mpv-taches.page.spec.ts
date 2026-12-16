@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Api } from '../../../core/api.service';
 import { BpmApi } from '../../../bpm/data/bpm-api.service';
 import { BpmTaskCard, BpmTasksOverview } from '../../../bpm/data/bpm-projects.models';
+import { BpmTasksPage } from '../../../bpm/contrat-interface/ecrans';
 import { MpvTachesPage } from './mpv-taches.page';
 
 const task = (
@@ -59,9 +61,11 @@ function setup(query: Record<string, string> = {}, render = false) {
       },
     ],
   });
-  if (!render) TestBed.overrideComponent(MpvTachesPage, { set: { template: '' } });
+  if (!render) TestBed.overrideComponent(BpmTasksPage, { set: { template: '' } });
   const fixture = TestBed.createComponent(MpvTachesPage);
-  const page = fixture.componentInstance as any;
+  fixture.detectChanges();
+  bpm.tasksOverview.mockClear();
+  const page = fixture.debugElement.query(By.directive(BpmTasksPage)).componentInstance as any;
   page.data.set(state);
   return { fixture, page, api, bpm, params, state };
 }

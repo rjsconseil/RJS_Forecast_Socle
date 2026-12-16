@@ -22,14 +22,14 @@ export function whenOf(at: string) {
   template: `
     @let ac = actions();
     @if (!ac.source.complete && ac.source.journalFrom) {
-      <p class="jn-note">{{ 'libelle.cycles.journal.avant-le' | texte }} {{ when(ac.source.journalFrom) }}{{ 'libelle.cycles.journal.le-journal-du-site-nest-plus-detaille-le' | texte }}</p>
+      <p class="jn-note">{{ 'libelle.cycles.journal.v2.avant-le' | texte: { quand: when(ac.source.journalFrom) } }}</p>
     }
     <div class="jn-categories">
       @for (cat of ac.categories; track cat.key) {
         <details class="jn-category" [attr.data-part]="cat.part">
           <summary>
             <span class="jn-title"><strong>{{ cat.label }}</strong><small>{{ cat.text }}</small></span>
-            <span class="jn-meta"><b>{{ cat.count }} {{ 'libelle.cycles.journal.action' | texte }}{{ cat.count > 1 ? 's' : '' }}</b>@if (cat.lastAt) { <small>{{ 'libelle.cycles.journal.derniere-le' | texte }} {{ when(cat.lastAt) }}</small> }</span>
+            <span class="jn-meta"><b>{{ 'libelle.cycles.journal.v2.actions' | texte: { nombre: cat.count } }}</b>@if (cat.lastAt) { <small>{{ 'libelle.cycles.journal.v2.derniere-le' | texte: { quand: when(cat.lastAt) } }}</small> }</span>
           </summary>
           @if (cat.items.length) {
             <ol class="jn-list">
@@ -37,11 +37,11 @@ export function whenOf(at: string) {
                 <li class="jn-action" [attr.data-effect]="a.effect">
                   <time [attr.datetime]="a.at">{{ when(a.at) }}</time>
                   <div class="jn-main">
-                    <span><strong>{{ a.verb }}</strong> · {{ a.label }}@if (a.count > 1) {&ngsp;<span class="jn-count">{{ 'libelle.commun.x' | texte }} {{ a.count }}</span>}</span>
+                    <span><strong>{{ a.verb }}</strong> · {{ a.label }}@if (a.count > 1) {&ngsp;<span class="jn-count">{{ 'libelle.cycles.journal.v2.fois' | texte: { nombre: a.count } }}</span>}</span>
                     @if (a.detail) { <small>{{ a.detail }}</small> }
                   </div>
                   @if (a.amountCents !== null) { <span class="jn-amount" [bpmAmount]="a.amountCents" [bpmFlow]="a.direction ?? 'charge'">{{ a.amountCents | cents }}</span> }
-                  @if (link(a); as l) { <a class="jn-open" [routerLink]="l.path" [queryParams]="l.query" [attr.aria-label]="'Ouvrir : ' + a.label">{{ 'libelle.cycles.journal.ouvrir' | texte }}</a> }
+                  @if (link(a); as l) { <a class="jn-open" [routerLink]="l.path" [queryParams]="l.query" [attr.aria-label]="'libelle.cycles.journal.v2.ouvrir' | texte: { libelle: a.label }">{{ 'libelle.cycles.journal.ouvrir' | texte }}</a> }
                 </li>
               }
             </ol>
@@ -85,6 +85,7 @@ export function whenOf(at: string) {
 })
 export class BpmClosingJournal {
   readonly actions = input.required<ClosingActions>();
+  readonly capsTarget = input<{ path: string; query: Record<string, string | null> } | null>(null);
   protected readonly when = whenOf;
 
   /** Où retrouver l'objet d'une action. */
@@ -95,9 +96,9 @@ export class BpmClosingJournal {
       case 'line': return t.coreProjectId ? { path: `/app/gestion-projet/${t.coreProjectId}`, query: { ligne: t.id } } : { path: '/tableau-de-bord/entrees', query: { ligne: t.id } };
       case 'recurring': return t.coreProjectId ? { path: `/app/gestion-projet/${t.coreProjectId}`, query: {} } : { path: '/projet-de-vie/budget-type', query: {} };
       case 'project': return t.coreProjectId ? { path: `/app/gestion-projet/${t.coreProjectId}`, query: {} } : { path: '/projet-de-vie/projets', query: {} };
-      case 'caps': return { path: '/plafonds', query: {} };
-      case 'goals': return { path: '/bpm-astra/objectif', query: {} };
-      case 'patrimoine': return { path: '/bpm-astra/patrimoine', query: {} };
+      case 'caps': return this.capsTarget() ?? { path: '/plafonds', query: {} };
+      case 'goals': return { path: '/vision/projection', query: {} };
+      case 'patrimoine': return { path: '/projet-de-vie/patrimoine', query: {} };
       case 'cycle': return { path: '/app/reglages/cycle', query: {} };
       case 'bilan': return { path: '/projet-de-vie/bilans', query: { period: t.periodKey } };
     }

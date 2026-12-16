@@ -1,5 +1,5 @@
 {
- "nombre": 4203,
+ "nombre": 4299,
  "textes": {
   "libelle.patrimoine.projection.objectif-et-projection": "Objectif et projection",
   "libelle.navigation.profil.mon-projet-de-vie": "Mon {terme:TS_ProjetDeVie}",
@@ -21,6 +21,9 @@
   "libelle.patrimoine.situation.ce-que-vos-cycles-ont-construit-constate": "Ce que vos {terme:TS_Cycle|pluriel} ont construit, constaté à date.",
   "libelle.patrimoine.situation.regler-mon-objectif": "Régler mon objectif",
   "libelle.astra.listes-standard.depense": "{Terme:TS_Depense}",
+  "libelle.cycles.bilans.chaque-cycle-laisse-son-bilan-son-result": "Chaque {terme:TS_Cycle} laisse son {terme:TS_Bilan} : son {terme:TS_Resultat}, ses {terme:TS_Depense|pluriel}, ses projets et ce qu’il a versé {terme:TS_Patrimoine|au}.",
+  "libelle.cycles.cloture.cloture-du-cycle": "{Terme:TS_Cloture} {terme:TS_Cycle|du}",
+  "libelle.cycles.cloture.le-suivi-et-lhistorique-de-tout-ce-qui-a": "Le suivi et l’historique de tout ce qui a été fait sur Astra pour {terme:TS_Cycle|le} : ce qui reste à valider, ce qu’il rapporte, ce qui se tient ; à la fin du dernier jour, {terme:TS_Cloture|le} qui fige {terme:TS_Cycle|le} et lance le suivant.",
   "libelle.bpm.life-cycle-summary.jours-restants": "Jours restants",
   "libelle.quotidien.indicateurs.creer-un-projet-de-la-vie": "Créer {terme:TS_ProjetDeLaVie|un}",
   "libelle.quotidien.indicateurs.creer-un-objectif-date": "Créer {terme:TS_ObjectifDate|un}",

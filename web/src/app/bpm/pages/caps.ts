@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { CentsPipe } from '../../core/format';
 import { MetricTilesComponent } from '../../shared/metric-tiles.component';
 import { BpmPageContext, BpmPageFrame, BpmState } from '../ui';
@@ -21,6 +21,14 @@ import { BpmCapsController } from './caps.controller';
   templateUrl: './caps.html',
 })
 export class BpmCapsPage extends BpmCapsController {
+  readonly leadKey = input('libelle.budget.plafonds.vos-postes-de-depenses-et-leur-plafond-p');
+  /** Paramètres de requête pour ouvrir le volet Postes dans la même page (sinon `/app/reglages/postes`). */
+  readonly postesQuery = input<Record<string, string | null> | null>(null);
+  /** Paramètres de requête pour ouvrir le volet d'un poste dans la même page (sinon `/argent/postes/:ref`). */
+  readonly posteVolet = input<((ref: string) => Record<string, string | null>) | null>(null);
+  /** Rend toute la jauge cliquable pour ouvrir la fenêtre de plafond (vue intégrée en volet). */
+  readonly clickableGauge = input(false);
+
   /** Adresse du détail d'un poste (`std:` retiré pour les postes standards). */
   protected detailLink(ref: string) {
     return '/argent/postes/' + ref.replace(/^std:/, '');

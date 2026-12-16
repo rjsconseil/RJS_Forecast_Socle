@@ -1,12 +1,20 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { FigureLabelPipe } from '../../core/figure-labels';
 import { CentsPipe, PercentPipe, ShortDatePipe, SignedCentsPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { injectPageWorkspace } from '../../plan/page-workspace';
+import type { BilanSource } from '../data/bpm-bilans.models';
 import { BpmPageContext, BpmPageFrame, BpmState } from '../ui';
 import { BpmAmount } from '../ui/amount';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmBilansController } from './bilans.controller';
+
+/** Clés des textes (fork de Mon projet de vie), écrites à l’affichage. */
+const MPV_SOURCE_HINT: Record<BilanSource, string> = {
+  enregistré: 'libelle.cycles.lecture.bilan-fige-a-la-cloture',
+  recalculé: 'libelle.cycles.lecture.clos-avant-les-bilans-recalcule-avec',
+  provisoire: 'libelle.cycles.lecture.bilan-provisoire-fige-a-la-cloture',
+};
 
 /**
  * Bilans des cycles budgétaires (docs/LORE-BPM.md). Lecture seule, en quatre temps :
@@ -24,13 +32,13 @@ import { BpmBilansController } from './bilans.controller';
   styleUrl: './bilans.page.scss',
   template: `
     <bpm-page
-      [title]="workspace()?.title ?? 'Bilans des cycles'"
+      [title]="titleKey() ? (titleKey()! | texte) : (workspace()?.title ?? 'Bilans des cycles')"
       pageClass="bpm-bilans"
-      [lead]="'libelle.cycles.bilans.chaque-cycle-laisse-son-bilan-son-result' | texte"
+      [lead]="leadKey() | texte"
       [context]="list.data()?.context"
     >
       @if (current(); as c) {
-        <a primary class="btn btn-primary" [routerLink]="[]" queryParamsHandling="merge" [queryParams]="{ cycle: c.period.key }" [attr.aria-label]="'Lire le bilan en cours · ' + c.period.label">{{ 'libelle.cycles.bilans.lire-le-bilan-en-cours' | texte }}</a>
+        <a primary class="btn btn-primary" [routerLink]="[]" queryParamsHandling="merge" [queryParams]="{ cycle: c.period.key }" [attr.aria-label]="'libelle.cycles.bilans.v2.lire-en-cours' | texte: { cycle: c.period.label }">{{ 'libelle.cycles.bilans.lire-le-bilan-en-cours' | texte }}</a>
       }
       <a actions class="btn btn-secondary" routerLink="/projet-de-vie/cloture">{{ 'libelle.cycles.bilans.cloturer-un-cycle' | texte }}</a>
 
@@ -40,7 +48,7 @@ import { BpmBilansController } from './bilans.controller';
           <!-- L'historique : choisit le cycle lu, du plus récent au plus ancien. -->
           <nav class="bl-history" aria-labelledby="bl-history-title">
             <h2 id="bl-history-title">{{ 'libelle.cycles.bilans.historique-des-cycles' | texte }}</h2>
-            <p class="bl-muted">{{ 'libelle.cycles.bilans.cycle-s-clos' | texte: { nombre: l.totals.closedCount } }} {{ l.totals.capitalizedCents | signedCents }} {{ 'libelle.cycles.bilans.verses' | texte }}</p>
+            <p class="bl-muted">{{ 'libelle.cycles.bilans.v2.cycles-clos-verses' | texte: { nombre: l.totals.closedCount, montant: (l.totals.capitalizedCents | signedCents) } }}</p>
             <ol>
               @for (s of l.bilans; track s.period.key) {
                 <li>
@@ -49,7 +57,7 @@ import { BpmBilansController } from './bilans.controller';
                     <span class="bl-history-figures">
                       <span [attr.data-sign]="(s.resultCents ?? 0) < 0 ? 'negative' : 'positive'" [bpmAmount]="s.resultCents">{{ s.resultCents | signedCents }}</span>
                       @if (closures().get(s.period.key); as row) {
-                        @if (row.meetsTarget !== null) { <small [attr.data-ok]="row.meetsTarget">{{ row.meetsTarget ? 'Objectif atteint' : 'Sous l’objectif' }}</small> }
+                        @if (row.meetsTarget !== null) { <small [attr.data-ok]="row.meetsTarget">{{ (row.meetsTarget ? 'libelle.quotidien.vues.objectif-atteint' : 'libelle.patrimoine.situation.sous-lobjectif') | texte }}</small> }
                       }
                     </span>
                   </a>
@@ -70,8 +78,8 @@ import { BpmBilansController } from './bilans.controller';
                 <header class="bl-result-head">
                   <div>
                     <p class="bl-kick"><span class="bl-chip" [attr.data-status]="b.status">{{ statusLabel[b.status] }}</span> {{ b.period.start | shortDate }} → {{ b.period.end | shortDate }}</p>
-                    <h2 id="bl-detail-title">{{ 'libelle.cycles.bilans.bilan' | texte }} {{ b.period.label }}</h2>
-                    <p class="bl-muted">{{ sourceHint[b.source] }}@if (b.closedAt) { {{ 'libelle.cycles.bilans.clos-le' | texte }} {{ b.closedAt.slice(0, 10) | shortDate }}. }</p>
+                    <h2 id="bl-detail-title">{{ 'libelle.cycles.bilans.v2.titre' | texte: { cycle: b.period.label } }}</h2>
+                    <p class="bl-muted">{{ sourceHint[b.source] | texte }}@if (b.closedAt) { {{ 'libelle.cycles.bilans.v2.clos-le' | texte: { date: b.closedAt.slice(0, 10) } }} }</p>
                   </div>
                   <a class="btn btn-secondary small" routerLink="/tableau-de-bord" [queryParams]="{ period: b.period.key }">{{ 'libelle.cycles.bilans.ouvrir-la-periode' | texte }}</a>
                 </header>
@@ -82,22 +90,22 @@ import { BpmBilansController } from './bilans.controller';
                   <div><span>{{ 'bpm.charges' | chiffre }}</span><strong [bpmAmount]="b.flows.spentCents" bpmFlow="expense">{{ b.flows.spentCents | cents }}</strong><small>{{ 'libelle.cycles.bilans.reglement-s' | texte: { nombre: b.flows.paidCount } }}</small></div>
                   <b aria-hidden="true">=</b>
                   <div class="is-result" [attr.data-sign]="(v.result ?? 0) < 0 ? 'negative' : 'positive'">
-                    <span>{{ b.status === 'closed' ? 'Résultat versé au patrimoine' : ('bpm.resultatPeriode' | chiffre) }}</span>
+                    <span>{{ b.status === 'closed' ? ('libelle.cycles.bilans.v2.resultat-verse' | texte) : ('bpm.resultatPeriode' | chiffre) }}</span>
                     <strong [bpmAmount]="v.result">{{ v.result | signedCents }}</strong>
-                    <small>{{ b.flows.savingsRatePct | pct }} {{ 'libelle.cycles.bilans.des-entrees-conservees' | texte }}</small>
+                    <small>{{ 'libelle.cycles.bilans.v2.entrees-conservees' | texte: { taux: (b.flows.savingsRatePct | pct) } }}</small>
                   </div>
                 </div>
 
                 <div class="bl-gauges">
                   <div class="bl-gauge" [attr.data-tone]="v.savingsPct === null ? 'neutral' : v.savingsReached ? 'positive' : 'warning'">
-                    <p><span>{{ 'champ.savingsTargetCents' | chiffre }}</span><strong>{{ v.savingsPct === null ? 'Sans objectif' : (v.savingsPct | pct) }}</strong></p>
+                    <p><span>{{ 'champ.savingsTargetCents' | chiffre }}</span><strong>{{ v.savingsPct === null ? ('libelle.patrimoine.objectifs.sans-objectif' | texte) : (v.savingsPct | pct) }}</strong></p>
                     <div class="bl-bar" aria-hidden="true"><i [style.width.%]="v.savingsBar"></i></div>
-                    <small>@if (b.flows.savingsTargetCents) { {{ v.result | signedCents }} {{ 'libelle.cycles.bilans.pour' | texte }} {{ b.flows.savingsTargetCents | cents }} {{ 'libelle.cycles.bilans.vises' | texte }} } @else { {{ 'libelle.cycles.bilans.aucune-epargne-visee-pour-ce-cycle' | texte }} }</small>
+                    <small>@if (b.flows.savingsTargetCents) { {{ 'libelle.cycles.bilans.v2.pour-vises' | texte: { resultat: (v.result | signedCents), vise: b.flows.savingsTargetCents } }} } @else { {{ 'libelle.cycles.bilans.aucune-epargne-visee-pour-ce-cycle' | texte }} }</small>
                   </div>
                   <div class="bl-gauge" data-tone="patrimoine">
                     <p><span>{{ 'champ.stockCents' | chiffre }}</span><strong>{{ b.patrimoine.stockBeforeCents | cents }} → {{ b.patrimoine.stockAfterCents | cents }}</strong></p>
                     <div class="bl-bar" aria-hidden="true"><i class="is-before" [style.width.%]="v.wealthBefore"></i><i [style.width.%]="v.wealthGain"></i></div>
-                    <small>@if (b.patrimoine.objectiveCents) { {{ (b.patrimoine.progressBeforePct ?? 0) | pct }} → {{ b.patrimoine.progressAfterPct | pct }} {{ 'libelle.cycles.bilans.de-lobjectif-de' | texte }} {{ b.patrimoine.objectiveCents | cents }} } @else { {{ 'libelle.cycles.bilans.aucun-objectif-de-patrimoine-fixe' | texte }} }</small>
+                    <small>@if (b.patrimoine.objectiveCents) { {{ 'libelle.cycles.bilans.v2.de-l-objectif' | texte: { avant: ((b.patrimoine.progressBeforePct ?? 0) | pct), apres: (b.patrimoine.progressAfterPct | pct), objectif: b.patrimoine.objectiveCents } }} } @else { {{ 'libelle.cycles.bilans.aucun-objectif-de-patrimoine-fixe' | texte }} }</small>
                   </div>
                 </div>
 
@@ -112,7 +120,7 @@ import { BpmBilansController } from './bilans.controller';
               <section class="bl-block" aria-labelledby="bl-spending-title">
                 <header class="bl-block-head">
                   <h3 id="bl-spending-title">{{ 'libelle.cycles.bilans.depenses-du-cycle' | texte }}</h3>
-                  @if (b.biggest; as g) { <p class="bl-muted">{{ 'libelle.cycles.bilans.plus-grosse' | texte }} {{ g.label }} · <strong [bpmAmount]="g.cents" bpmFlow="expense">{{ g.cents | cents }}</strong></p> }
+                  @if (b.biggest; as g) { <p class="bl-muted">{{ 'libelle.cycles.bilans.v2.plus-grosse' | texte: { poste: g.label, montant: g.cents } }}</p> }
                 </header>
                 <div class="bl-duo">
                   <div>
@@ -132,11 +140,11 @@ import { BpmBilansController } from './bilans.controller';
                       @for (c of v.centers; track c.ref) {
                         <li [class.is-over]="c.over">
                           <span>{{ c.label }}</span><strong [bpmAmount]="c.paidCents" bpmFlow="expense">{{ c.paidCents | cents }}</strong>
-                          @if (c.over; as o) { <small class="bl-over">{{ 'libelle.cycles.bilans.en-depassement-de' | texte }} {{ o.overCents | cents }} {{ 'libelle.cycles.bilans.plafond' | texte }} {{ o.capCents | cents }}</small> }
+                          @if (c.over; as o) { <small class="bl-over">{{ 'libelle.cycles.bilans.v2.en-depassement' | texte: { depassement: o.overCents, plafond: o.capCents } }}</small> }
                         </li>
                       } @empty { <li class="bl-muted">{{ 'libelle.cycles.bilans.aucune-depense-reglee' | texte }}</li> }
                     </ul>
-                    @for (o of v.otherCaps; track o.label) { <p class="bl-over">{{ o.level }} « {{ o.label }} {{ 'libelle.cycles.bilans.en-depassement-de-2' | texte }} {{ o.overCents | cents }} {{ 'libelle.cycles.bilans.plafond' | texte }} {{ o.capCents | cents }}.</p> }
+                    @for (o of v.otherCaps; track o.label) { <p class="bl-over">{{ 'libelle.cycles.bilans.v2.depassement' | texte: { niveau: o.level, poste: o.label, depassement: o.overCents, plafond: o.capCents } }}</p> }
                     @if (!b.caps.overCount) { <p class="bl-muted">{{ 'libelle.cycles.bilans.aucun-poste-en-depassement-de-son-plafon' | texte }}</p> }
                   </div>
                 </div>
@@ -153,7 +161,7 @@ import { BpmBilansController } from './bilans.controller';
                   <div><dt>{{ 'libelle.cycles.bilans.pris-au-patrimoine' | texte }}</dt><dd [bpmAmount]="(b.patrimoine.withdrawnCents ?? 0)" bpmFlow="expense">{{ (b.patrimoine.withdrawnCents ?? 0) | cents }}</dd></div>
                   <div><dt>{{ 'champ.sharesGrantedCents' | chiffre }}</dt><dd>{{ b.decisions.sharesGranted }}<small>{{ b.decisions.sharesGrantedCents | cents }}@if (b.decisions.sharesRefused) { · {{ 'libelle.cycles.bilans.refusee-s' | texte: { nombre: b.decisions.sharesRefused } }} }</small></dd></div>
                   <div><dt>{{ 'champ.overrunsApprovedCents' | chiffre }}</dt><dd>{{ b.decisions.overrunsApproved }}<small>{{ b.decisions.overrunsApprovedCents | cents }}</small></dd></div>
-                  <div><dt>{{ b.status === 'closed' ? 'Échéances non réglées' : 'Échéances ouvertes' }}</dt><dd>{{ b.status === 'closed' ? b.deadlines.unrealizedCount : b.deadlines.openCount }}</dd></div>
+                  <div><dt>{{ (b.status === 'closed' ? 'libelle.cycles.bilans.v2.echeances-non-reglees' : 'libelle.quotidien.gestion.echeances-ouvertes') | texte }}</dt><dd>{{ b.status === 'closed' ? b.deadlines.unrealizedCount : b.deadlines.openCount }}</dd></div>
                 </dl>
                 @if (v.paidProjects.length) {
                   <div class="bl-table-wrap" role="region" [attr.aria-label]="'libelle.cycles.bilans.projets-du-cycle' | texte" tabindex="0">
@@ -163,9 +171,9 @@ import { BpmBilansController } from './bilans.controller';
                         @for (p of v.paidProjects; track p.budgetId + ':' + p.fundingSource) {
                           <tr>
                             <th scope="row"><a [routerLink]="['/app/gestion-projet', p.coreProjectId]">{{ p.name }}</a>@if (p.allocatedInPeriod) { <small>{{ 'libelle.cycles.bilans.enveloppe-attribuee-ce-cycle' | texte }}</small> }</th>
-                            <td>{{ p.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle' }}</td>
+                            <td>{{ (p.fundingSource === 'patrimoine' ? 'libelle.commun.patrimoine' : 'libelle.quotidien.indicateurs.cycle') | texte }}</td>
                             <td class="num" [bpmAmount]="p.paidCents" bpmFlow="expense">{{ p.paidCents | cents }}</td>
-                            <td class="num">{{ p.allocationCents === null ? 'À attribuer' : (p.allocationCents | cents) }}</td>
+                            <td class="num">{{ p.allocationCents === null ? ('libelle.projets.enveloppes.a-attribuer' | texte) : (p.allocationCents | cents) }}</td>
                             <td class="num" [bpmAmount]="p.paidToDateCents" bpmFlow="expense">{{ p.paidToDateCents | cents }}</td>
                           </tr>
                         }
@@ -177,7 +185,7 @@ import { BpmBilansController } from './bilans.controller';
                 }
                 @if (v.traces.length) {
                   <details class="bl-traces">
-                    <summary>{{ 'libelle.cycles.bilans.mouvements-imputes-a-un-autre-cycle' | texte }}{{ v.traces.length }}{{ 'libelle.cycles.bilans.sans-effet-sur-ce-bilan' | texte }}</summary>
+                    <summary>{{ 'libelle.cycles.bilans.v2.autre-cycle' | texte: { nombre: v.traces.length } }}</summary>
                     <ul>@for (t of v.traces; track t.id) { <li><span>{{ t.text }}</span><strong>{{ t.cents | cents }}</strong></li> }</ul>
                   </details>
                 }
@@ -208,7 +216,7 @@ import { BpmBilansController } from './bilans.controller';
                   @for (p of all().spending; track p.budgetId + ':' + p.fundingSource) {
                     <tr>
                       <th scope="row"><a [routerLink]="['/app/gestion-projet', p.coreProjectId]">{{ p.name }}</a></th>
-                      <td>{{ p.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle' }}</td>
+                      <td>{{ (p.fundingSource === 'patrimoine' ? 'libelle.commun.patrimoine' : 'libelle.quotidien.indicateurs.cycle') | texte }}</td>
                       <td>@for (c of p.cycles; track c.periodKey) { <a class="bl-cycle-tag" [attr.data-status]="c.status" [routerLink]="[]" queryParamsHandling="merge" [queryParams]="{ cycle: c.periodKey }">{{ c.label }} · {{ c.paidCents | cents }}</a> }</td>
                       <td class="num" [bpmAmount]="p.closedCents" bpmFlow="expense">{{ p.closedCents | cents }}</td>
                       <td class="num" [bpmAmount]="p.provisionalCents" bpmFlow="expense">{{ p.provisionalCents | cents }}</td>
@@ -219,7 +227,7 @@ import { BpmBilansController } from './bilans.controller';
             </div>
           }
           @if (all().idle; as idle) {
-            <p class="bl-muted">{{ all().spending.length ? 'Les ' + idle + ' autres projets' : 'Les ' + idle + ' projets de la vie' }} {{ 'libelle.cycles.bilans.nont-encore-regle-aucune-depense' | texte }}</p>
+            <p class="bl-muted">{{ (all().spending.length ? 'libelle.cycles.bilans.v2.autres-projets-sans-depense' : 'libelle.cycles.bilans.v2.projets-sans-depense') | texte: { nombre: idle } }}</p>
           }
         </section>
       }
@@ -227,5 +235,8 @@ import { BpmBilansController } from './bilans.controller';
   `,
 })
 export class BpmBilansPage extends BpmBilansController {
+  readonly titleKey = input<string | null>(null);
+  readonly leadKey = input('libelle.cycles.bilans.chaque-cycle-laisse-son-bilan-son-result');
   protected readonly workspace = injectPageWorkspace();
+  protected override readonly sourceHint = MPV_SOURCE_HINT;
 }

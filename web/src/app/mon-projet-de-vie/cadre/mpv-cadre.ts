@@ -6,7 +6,7 @@ import { CentsPipe } from '../../core/format';
 import { DataChanges } from '../../core/data-changes';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import { BpmApi } from '../../bpm/contrat-interface/ecrans';
-import { BpmOperationEditor, BpmPageContext, BpmRefresh, bpmLoader, shiftPeriod } from '../../bpm/contrat-interface/ecrans';
+import { BPM_GOAL_CREATOR, BpmOperationEditor, BpmPageContext, BpmRefresh, bpmLoader, shiftPeriod } from '../../bpm/contrat-interface/ecrans';
 import { BpmProjectEditor, BpmTaskEditor } from '../../bpm/contrat-interface/ecrans';
 import { BpmGoalEditor, type GoalTypeOption } from '../../bpm/contrat-interface/ecrans';
 import type { Direction } from '../../bpm/contrat-interface/ecrans';
@@ -34,7 +34,11 @@ import { ForecastStylesHost } from '../../presentation/forecast-styles';
   selector: 'mpv-cadre',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, NgComponentOutlet, RouterLink, CentsPipe, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor, ForecastStylesHost],
-  providers: [BpmPageContext, MpvActions, { provide: PAGE_TOOLBAR_SLOT, useFactory: () => inject(MpvCadre).slot }],
+  providers: [
+    BpmPageContext, MpvActions,
+    { provide: PAGE_TOOLBAR_SLOT, useFactory: () => inject(MpvCadre).slot },
+    { provide: BPM_GOAL_CREATOR, useFactory: () => { const a = inject(MpvActions); return () => a.create('goal'); } },
+  ],
   host: {
     'data-interface-frame': '', '[attr.data-part]': 'etape().teinte', '[attr.data-etape]': 'etape().cle', '[attr.data-titled]': 'titled() || null',
     '(document:click)': 'outside($event)', '(calendarlayout)': 'calendarLayout($event)',

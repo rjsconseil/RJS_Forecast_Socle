@@ -54,14 +54,14 @@
           <tbody>
             @for (c of standardCenters(); track c.ref) {
               <tr>
-                <th scope="row"><a [routerLink]="[]" [queryParams]="vue('postes', c.ref)" queryParamsHandling="merge" [attr.aria-label]="'libelle.mpv.vivre.mouvements.ouvrir-poste' | texte: { nom: c.label }">{{ c.label }}</a></th>
+                <th scope="row"><a [routerLink]="[]" [queryParams]="vue('postes', c.ref)" queryParamsHandling="merge" [attr.aria-label]="'libelle.budget.mouvements.ouvrir-poste' | texte: { nom: c.label }">{{ c.label }}</a></th>
                 <td [attr.data-sign]="c.direction === 'income' ? 'positive' : 'negative'">{{ c.directionLabel }}</td>
                 <td><span class="bc-state">{{ 'libelle.budget.parametres.standard' | texte }}</span></td>
               </tr>
             }
             @for (c of personalCenters(); track c.ref) {
               <tr>
-                <th scope="row"><a [routerLink]="[]" [queryParams]="vue('postes', c.ref)" queryParamsHandling="merge" [attr.aria-label]="'libelle.mpv.vivre.mouvements.ouvrir-poste' | texte: { nom: c.label }">{{ c.label }}</a></th>
+                <th scope="row"><a [routerLink]="[]" [queryParams]="vue('postes', c.ref)" queryParamsHandling="merge" [attr.aria-label]="'libelle.budget.mouvements.ouvrir-poste' | texte: { nom: c.label }">{{ c.label }}</a></th>
                 <td [attr.data-sign]="c.direction === 'income' ? 'positive' : 'negative'">{{ c.directionLabel }}</td>
                 <td><span class="bc-state" data-state="open">{{ 'libelle.budget.parametres.personnel' | texte }}</span></td>
               </tr>

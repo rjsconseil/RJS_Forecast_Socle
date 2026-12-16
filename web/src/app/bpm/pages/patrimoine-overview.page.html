@@ -9,10 +9,10 @@
 
   @if (life.data(); as d) {
     @let p = d.patrimoine;
-    <rjs-page-toolbar [label]="'libelle.patrimoine.situation.outils-du-patrimoine' | texte" [focus]="p.objectiveCents !== null ? { title: ((p.progressPct ?? 0) | pct) + ' du patrimoine visé', detail: 'Reste ' + (p.remainingCents | cents:'carte') + ' à constituer.', tone: 'info' } : null">
-      <a toolbarPrimary class="btn btn-primary" [routerLink]="url('cloture')" [queryParams]="ctx.carry()">{{ 'libelle.patrimoine.situation.preparer-la-cloture-du-cycle' | texte }}</a>
+    <rjs-page-toolbar [label]="'libelle.patrimoine.situation.outils-du-patrimoine' | texte" [focus]="focus()">
+      <a toolbarPrimary class="btn btn-primary" routerLink="/projet-de-vie/cloture" [queryParams]="ctx.carry()">{{ 'libelle.patrimoine.situation.preparer-la-cloture-du-cycle' | texte }}</a>
       <div toolbarActions>
-        <a class="btn btn-secondary" [routerLink]="url('objectif')" [queryParams]="ctx.carry()">{{ 'libelle.patrimoine.situation.regler-mon-objectif' | texte }}</a>
+        <a class="btn btn-secondary" routerLink="/vision/projection" [queryParams]="ctx.carry()">{{ 'libelle.patrimoine.situation.regler-mon-objectif' | texte }}</a>
       </div>
     </rjs-page-toolbar>
     <section class="astra-wealth-hero" aria-labelledby="astra-stock-title">
@@ -34,7 +34,7 @@
       </div>
       <div class="astra-wealth-after-block">
         @if (d.cycle.period && d.cycle.reading !== 'closed') {
-          <span class="astra-cap-kicker">{{ 'libelle.mpv.patrimoine.fin-de-periode' | texte: { periode: d.cycle.period.label } }}</span>
+          <span class="astra-cap-kicker">{{ 'libelle.patrimoine.situation.fin-de-periode' | texte: { periode: d.cycle.period.label } }}</span>
           <strong class="astra-wealth-after" [bpmAmount]="p.expectedAfterCents">{{ p.expectedAfterCents | cents:'carte' }}</strong>
           <p>{{ 'libelle.patrimoine.situation.si-le-cycle-se-termine-comme-prevu' | texte }}{{ d.cycle.flows?.expectedCents | signedCents }}).</p>
         }
@@ -57,15 +57,15 @@
       <section class="astra-card" aria-labelledby="astra-closures-title">
         <div class="astra-card-head">
           <div class="astra-card-title"><span class="astra-tile-icon" data-astra-icon="cloture" aria-hidden="true"></span><h2 id="astra-closures-title">{{ 'libelle.patrimoine.situation.versements-des-cycles' | texte }}</h2></div>
-          <a class="astra-text-link" [routerLink]="url('bilans')" [queryParams]="ctx.carry()">{{ 'libelle.patrimoine.situation.tous-les-bilans' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
+          <a class="astra-text-link" routerLink="/projet-de-vie/bilans" [queryParams]="ctx.carry()">{{ 'libelle.patrimoine.situation.tous-les-bilans' | texte }} <span data-astra-icon="ouvrir" aria-hidden="true"></span></a>
         </div>
         @if (closures().length) {
           <ul class="astra-closure-list">
             @for (r of closures(); track r.closureId) {
               <li>
-                <a [routerLink]="url('bilans')" [queryParams]="{ cycle: r.periodKey }">
+                <a routerLink="/projet-de-vie/bilans" [queryParams]="{ cycle: r.periodKey }">
                   <span class="astra-closure-name"><strong>@if (r.idCycle) { <span class="astra-closure-id">{{ r.idCycle }}</span> }{{ r.periodLabel }}</strong>
-                    <small>@if (r.targetCents !== null) { {{ r.meetsTarget ? 'Objectif d’épargne tenu' : 'Sous l’objectif' }} ({{ r.targetCents | cents }}) } @else { {{ 'libelle.patrimoine.situation.cloture-le' | texte }} {{ r.closedAt | shortDate }} }</small>
+                    <small>@if (r.targetCents !== null) { {{ (r.meetsTarget ? 'libelle.patrimoine.situation.objectif-depargne-tenu' : 'libelle.patrimoine.situation.sous-lobjectif') | texte }} ({{ r.targetCents | cents }}) } @else { {{ 'libelle.patrimoine.situation.cloture-le' | texte }} {{ r.closedAt | shortDate }} }</small>
                   </span>
                   <span class="astra-closure-bar" aria-hidden="true"><i [class.loss]="r.resultCents < 0" [style.width.%]="(r.resultCents < 0 ? -r.resultCents : r.resultCents) / maxResult() * 100"></i></span>
                   <strong class="astra-closure-amount" [bpmAmount]="r.resultCents">{{ r.resultCents | signedCents }}</strong>
@@ -86,7 +86,7 @@
         @if (offCycle().length) {
           <ul class="astra-project-list">
             @for (pj of offCycle(); track pj.budgetId) {
-              <li><a [routerLink]="[url('projets'), pj.coreProjectId]" [queryParams]="ctx.carry()">
+              <li><a [routerLink]="['/app/gestion-projet', pj.coreProjectId]" [queryParams]="ctx.carry()">
                 <span><strong>{{ pj.name }}</strong><small>{{ 'libelle.patrimoine.situation.regle' | texte }} {{ pj.paidCents | cents }} {{ 'libelle.patrimoine.situation.reste' | texte }} {{ pj.remainingCents | cents }}</small></span>
                 <span data-astra-icon="ouvrir" aria-hidden="true"></span>
               </a></li>
@@ -96,7 +96,7 @@
           <p class="astra-empty">{{ 'libelle.patrimoine.situation.tous-vos-projets-sont-payes-par-le-budge' | texte }}</p>
         }
         <div class="astra-card-foot">
-          <a class="astra-text-link" [routerLink]="url('projets')" [queryParams]="ctx.carry()">{{ 'libelle.patrimoine.situation.choisir-qui-paie-chaque-projet-depuis-sa' | texte }} <span data-astra-icon="continuer" aria-hidden="true"></span></a>
+          <a class="astra-text-link" routerLink="/app/gestion-projet" [queryParams]="ctx.carry()">{{ 'libelle.patrimoine.situation.choisir-qui-paie-chaque-projet-depuis-sa' | texte }} <span data-astra-icon="continuer" aria-hidden="true"></span></a>
         </div>
       </section>
       <section class="astra-card" aria-labelledby="astra-marks-title">

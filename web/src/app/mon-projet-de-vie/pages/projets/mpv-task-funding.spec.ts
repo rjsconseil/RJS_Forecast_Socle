@@ -1,9 +1,11 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { Api, ApiError } from '../../../core/api.service';
 import { BpmApi } from '../../../bpm/data/bpm-api.service';
 import { BpmProjectDetail, BpmTaskCard, TaskBudgetRequest } from '../../../bpm/data/bpm-projects.models';
+import { BpmProjectPage } from '../../../bpm/contrat-interface/ecrans';
 import { MpvProjetPage } from './mpv-projet.page';
 
 const task = {
@@ -68,8 +70,10 @@ describe('Mon projet de vie · clés des demandes de montant depuis la fiche pro
         },
       ],
     });
-    TestBed.overrideComponent(MpvProjetPage, { set: { template: '' } });
-    const page = TestBed.createComponent(MpvProjetPage).componentInstance as unknown as {
+    TestBed.overrideComponent(BpmProjectPage, { set: { template: '' } });
+    const f1 = TestBed.createComponent(MpvProjetPage);
+    f1.detectChanges();
+    const page = f1.debugElement.query(By.directive(BpmProjectPage)).componentInstance as unknown as {
       requestBudget(
         budgetId: string,
         task: BpmTaskCard,
@@ -112,9 +116,10 @@ describe('Mon projet de vie · clés des demandes de montant depuis la fiche pro
         },
       ],
     });
-    TestBed.overrideComponent(MpvProjetPage, { set: { template: '' } });
+    TestBed.overrideComponent(BpmProjectPage, { set: { template: '' } });
     const f = TestBed.createComponent(MpvProjetPage);
-    const page = f.componentInstance as unknown as {
+    f.detectChanges();
+    const page = f.debugElement.query(By.directive(BpmProjectPage)).componentInstance as unknown as {
       requestBudget(
         budgetId: string,
         task: BpmTaskCard,

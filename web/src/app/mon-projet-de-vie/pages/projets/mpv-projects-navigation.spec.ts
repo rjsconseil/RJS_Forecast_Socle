@@ -9,6 +9,7 @@ import { ProjectFunding } from '../../../bpm/ui/project-funding';
 import { BpmProjectEditor, BpmTaskEditor } from '../../../bpm/projects/project-editors';
 import { BPM_PAGE_PATH } from '../../../bpm/ui/bpm-page-path';
 import { mpvPagePath } from '../../mpv-parcours';
+import { BpmProjectsPage } from '../../../bpm/contrat-interface/ecrans';
 import { MpvProjetsPage } from './mpv-projets.page';
 
 function setup(query: Record<string, string> = {}, parcours = false) {
@@ -48,7 +49,8 @@ function setup(query: Record<string, string> = {}, parcours = false) {
     } },
   ] });
   const fixture = TestBed.createComponent(MpvProjetsPage);
-  const page = fixture.componentInstance as any;
+  fixture.detectChanges();
+  const page = fixture.debugElement.query(By.directive(BpmProjectsPage)).componentInstance as any;
   page.data.set(structuredClone(state));
   page.loading.set(false);
   return { fixture, page, bpm, params };

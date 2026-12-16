@@ -1,7 +1,7 @@
     <div class="page page-wide landing-page section-home bpm-projects bpm-tasks-page">
       <rjs-page-banner
         class="life-projects-banner"
-        [title]="projectFilterLabel() ? 'Tâches de « ' + projectFilterLabel() + ' »' : 'Tâches par statut'"
+        [title]="(projectFilterLabel() ? 'libelle.projets.commun.taches-de' : 'libelle.projets.liste.taches-par-statut') | texte: { titre: projectFilterLabel() ?? '' }"
         [lead]="'libelle.calendrier.taches.vision-taches-toutes-les-taches-de-votre' | texte"
         [focus]="pageFocus()"
         [scope]="toolbarScope()"
@@ -11,9 +11,9 @@
         <div primary>
           @if (nextTask(); as next) {
             @if (next.kind === 'funding') {
-              <a class="btn btn-primary" [routerLink]="['/app/gestion-projet', next.task.task.projectId]" [queryParams]="{ task: next.task.task.id }">{{ 'libelle.calendrier.taches.ouvrir-le-financement' | texte }} {{ next.task.task.title }}</a>
+              <a class="btn btn-primary" [routerLink]="['/app/gestion-projet', next.task.task.projectId]" [queryParams]="{ task: next.task.task.id }">{{ 'libelle.projets.commun.ouvrir-le-financement' | texte: { titre: next.task.task.title } }}</a>
             } @else {
-              <button type="button" class="btn btn-primary" (click)="openEditor(next.task)">{{ next.kind === 'blocked' ? 'Revoir une tâche bloquée' : next.kind === 'late' ? 'Revoir une tâche en retard' : 'Poursuivre la tâche' }} · {{ next.task.task.title }}</button>
+              <button type="button" class="btn btn-primary" (click)="openEditor(next.task)">{{ (next.kind === 'blocked' ? 'libelle.projets.commun.revoir-tache-bloquee' : next.kind === 'late' ? 'libelle.projets.commun.revoir-tache-en-retard' : 'libelle.projets.commun.poursuivre-la-tache') | texte: { titre: next.task.task.title } }}</button>
             }
           } @else {
             <button type="button" class="btn btn-primary" [disabled]="!data()" (click)="openEditor()">{{ 'libelle.calendrier.taches.creer-une-tache' | texte }}</button>
@@ -79,12 +79,12 @@
               class="btn btn-secondary"
               (click)="setFilter({ project: null, q: null, attention: null })"
             >
-              {{ 'libelle.calendrier.taches.reinitialiser-la-vue' | texte }}{{ visible().length }})
+              {{ 'libelle.projets.fiche.reinitialiser-la-vue' | texte: { nombre: visible().length } }}
             </button>
           }
         </div>
       </rjs-page-banner>
-      <bpm-compass />
+      @if (coreLinks) { <bpm-compass /> }
       <rjs-item-summary
         kind="task"
         [remaining]="remaining()"
@@ -104,15 +104,15 @@
         } @else {
           @if (query().trim()) {
             <p class="board-result-count" role="status">
-              {{ 'libelle.commun.resultat-s-pour' | texte: { nombre: visible().length } }} {{ query().trim() }} {{ 'libelle.commun.dans-le-filtre-courant' | texte }}
+              {{ 'libelle.projets.commun.resultats-de-recherche' | texte: { nombre: visible().length, recherche: query().trim() } }}
             </p>
           }
           <form class="task-capture" (submit)="$event.preventDefault(); capture(captureInput)" [attr.aria-label]="'libelle.calendrier.taches.noter-une-tache' | texte">
             <label for="task-capture-title" class="visually-hidden">{{ 'libelle.calendrier.taches.une-tache-a-laquelle-vous-pensez' | texte }}</label>
             <input id="task-capture-title" #captureInput name="title" maxlength="200" autocomplete="off"
-              [placeholder]="captureProjectTitle() ? 'Une tâche pour « ' + captureProjectTitle() + ' »… (Entrée)' : 'Une tâche à laquelle vous pensez, sans projet pour l’instant… (Entrée)'" />
-            <button type="submit" class="btn btn-primary" [disabled]="capturing()">{{ capturing() ? '…' : 'Créer' }}</button>
-            <span class="task-capture-hint">{{ captureProjectTitle() ? 'Créée dans ce projet, en « À faire ».' : 'Créée en « À faire », sans projet : rattachez-la quand vous saurez où elle va.' }}</span>
+              [placeholder]="(captureProjectTitle() ? 'libelle.projets.commun.saisie-tache-projet' : 'libelle.projets.commun.saisie-tache-libre') | texte: { titre: captureProjectTitle() ?? '' }" />
+            <button type="submit" class="btn btn-primary" [disabled]="capturing()">{{ capturing() ? '…' : ('libelle.navigation.cadre.creer' | texte) }}</button>
+            <span class="task-capture-hint">{{ (captureProjectTitle() ? 'libelle.projets.commun.creee-dans-ce-projet' : 'libelle.projets.commun.creee-sans-projet') | texte }}</span>
           </form>
           <p class="board-move-help" id="bpm-tasks-move-help">
             {{ 'libelle.calendrier.taches.glissez-une-tache-par-sa-poignee-ou-util' | texte }}
@@ -208,20 +208,19 @@
                           }
                           @if (b.return; as r) {
                             <span [attr.title]="r.label"
-                              >{{ 'libelle.commun.retour' | texte }} {{ r.amountCents | cents }} ·
-                              {{ r.entryId ? 'enregistré' : 'à la complétion' }}</span
+                              >{{ (r.entryId ? 'libelle.projets.commun.retour-enregistre' : 'libelle.projets.commun.retour-a-la-completion') | texte: { montant: r.amountCents } }}</span
                             >
                           }
                         </div>
                       }
                       <div class="task-card-meta">
                         @if (isAttachable(t)) {
-                          <span class="task-card-badge is-loose" [title]="'libelle.calendrier.taches.pas-encore-rattachee-a-un-projet-de-la-v' | texte">{{ t.projectTitle ?? 'Sans projet' }}</span>
+                          <span class="task-card-badge is-loose" [title]="'libelle.calendrier.taches.pas-encore-rattachee-a-un-projet-de-la-v' | texte">{{ t.projectTitle ?? ('libelle.site.tasks-board.sans-projet' | texte) }}</span>
                         } @else {
                           <a
                             class="task-card-badge"
                             [routerLink]="['/app/gestion-projet', t.task.projectId]"
-                            [attr.title]="'Projet ' + t.projectTitle"
+                            [attr.title]="'libelle.projets.commun.projet-titre' | texte: { titre: t.projectTitle ?? '' }"
                             >{{ t.projectTitle }} ↗</a
                           >
                         }
@@ -229,7 +228,7 @@
                           class="due-date"
                           [attr.data-urgency]="urgency(t.task.dueDate, done)"
                           [attr.title]="dueTitle(t.task.dueDate, done)"
-                          >{{ t.task.dueDate ? date(t.task.dueDate) : 'Sans échéance' }}</span
+                          >{{ t.task.dueDate ? date(t.task.dueDate) : ('libelle.projets.commun.sans-echeance' | texte) }}</span
                         >
                       </div>
                       <label class="status-change"
@@ -249,7 +248,7 @@
                         <label class="status-change task-attach"
                           >{{ 'libelle.calendrier.taches.rattacher-a' | texte }}
                           <select [disabled]="pending().has(t.task.id) || !standardProjects().length" (change)="move(t, $any($event.target).value, $any($event.target))">
-                            <option value="" selected>{{ standardProjects().length ? 'Choisir un projet…' : 'Aucun projet de la vie' }}</option>
+                            <option value="" selected>{{ (standardProjects().length ? 'libelle.projets.commun.choisir-un-projet' : 'libelle.projets.commun.aucun-projet-de-la-vie') | texte }}</option>
                             @for (p of standardProjects(); track p.projectId) { <option [value]="p.projectId">{{ p.title }}</option> }
                           </select>
                         </label>
@@ -257,7 +256,7 @@
                       <details class="bpm-card-move">
                         <summary>{{ 'libelle.calendrier.taches.changer-de-projet' | texte }}</summary>
                         <label>
-                          <span class="visually-hidden">{{ 'libelle.calendrier.taches.projet-de' | texte }} {{ t.task.title }}</span>
+                          <span class="visually-hidden">{{ 'libelle.projets.commun.projet-de' | texte: { titre: t.task.title } }}</span>
                           <select
                             [disabled]="pending().has(t.task.id)"
                             (change)="move(t, $any($event.target).value, $any($event.target))"

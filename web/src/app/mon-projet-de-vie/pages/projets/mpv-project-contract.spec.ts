@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { Api } from '../../../core/api.service';
 import { BpmApi } from '../../../bpm/data/bpm-api.service';
 import { BpmProjectDetail } from '../../../bpm/data/bpm-projects.models';
 import { apiFixtures } from '../../../bpm/testing/api-fixtures';
+import { BpmProjectPage } from '../../../bpm/contrat-interface/ecrans';
 import { MpvProjetPage } from './mpv-projet.page';
 import { PageTabsNote } from '../../../plan/plan-context';
 import { percentText } from '../../../core/format';
@@ -40,9 +42,11 @@ describe('Mon projet de vie · fiche du projet · contrat de l’API', () => {
       ],
     });
     const fixture = TestBed.createComponent(MpvProjetPage);
-    await (fixture.componentInstance as unknown as { load(): Promise<void> }).load();
+    fixture.detectChanges();
+    const inner = fixture.debugElement.query(By.directive(BpmProjectPage)).componentInstance as unknown as { load(): Promise<void>; notice: { set(v: { text: string; error: boolean } | null): void } };
+    await inner.load();
     for (let i = 0; i < 3; i++) { fixture.detectChanges(); await fixture.whenStable(); }
-    return { root: fixture.nativeElement as HTMLElement, detail, bpm, id, fixture, page: fixture.componentInstance as unknown as { notice: { set(v: { text: string; error: boolean } | null): void } } };
+    return { root: fixture.nativeElement as HTMLElement, detail, bpm, id, fixture, page: inner };
   }
 
   it('lit la fiche par l’identifiant du projet noyau et en affiche le titre, l’enveloppe et chaque tâche', async () => {

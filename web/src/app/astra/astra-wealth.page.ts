@@ -1,45 +1,13 @@
-import { FigureLabelPipe } from '../core/figure-labels';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { CentsPipe, ShortDatePipe, SignedCentsPipe, PercentPipe } from '../core/format';
-import { BpmApi } from '../bpm/data/bpm-api.service';
-import { BpmPageContext, BpmState, bpmLoader } from '../bpm/ui';
-import { BpmAmount } from '../bpm/ui/amount';
-import { PageToolbar } from '../shared/page-toolbar.component';
-import { TextePipe } from '../core/textes';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { BpmPatrimoineOverviewPage } from '../bpm/pages/patrimoine-overview.page';
+import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../bpm/ui/bpm-page-path';
+import { astraPagePath } from './astra.application';
 
-/**
- * Patrimoine : la situation à date et ce qui la compose (départ, versements des cycles clôturés,
- * projets payés hors cycle). Le cap et la projection sont sur Objectif et projection.
- */
 @Component({
   selector: 'astra-wealth',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FigureLabelPipe, RouterLink, PageToolbar, BpmState, BpmAmount, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
-  providers: [BpmPageContext],
-  templateUrl: './astra-wealth.page.html',
+  imports: [BpmPatrimoineOverviewPage],
+  providers: [{ provide: BPM_PAGE_PATH, useValue: astraPagePath }, { provide: BPM_CORE_LINKS, useValue: false }],
+  template: `<bpm-patrimoine-overview />`,
 })
-export class AstraWealthPage {
-  protected readonly ctx = inject(BpmPageContext);
-  private readonly api = inject(BpmApi);
-  protected readonly life = bpmLoader(this.ctx.period, period => this.api.lifeManagement(period));
-
-  /**
-   * Barre de composition du patrimoine à date : le départ et les versements positifs des cycles remplissent la barre ;
-   * ce que les projets ont prélevé (et les cycles négatifs) en reprend une part, hachurée, depuis la droite.
-   */
-  protected readonly composition = computed(() => {
-    const p = this.life.data()?.patrimoine;
-    if (!p || p.stockCents === null) return null;
-    const opening = Math.max(0, p.openingStockCents ?? 0);
-    const versements = Math.max(0, p.capitalizedCents);
-    const entres = opening + versements;
-    if (entres <= 0) return null;
-    const sortis = Math.max(0, p.wealthChargeCents ?? 0) + Math.max(0, -p.capitalizedCents);
-    return { opening: opening / entres * 100, capitalized: versements / entres * 100, withdrawn: Math.min(100, sortis / entres * 100) };
-  });
-
-  protected readonly closures = computed(() => [...(this.life.data()?.results.rows ?? [])].reverse());
-  protected readonly maxResult = computed(() => Math.max(1, ...this.closures().map(r => Math.abs(r.resultCents))));
-  protected readonly offCycle = computed(() => (this.life.data()?.projects.projects ?? []).filter(p => p.fundingSource === 'patrimoine'));
-}
+export class AstraWealthPage {}

@@ -1,6 +1,6 @@
 <bpm-page
   [title]="'libelle.budget.plafonds.plafonds' | texte"
-  [lead]="'libelle.budget.plafonds.vos-postes-de-depenses-et-leur-plafond-p' | texte"
+  [lead]="leadKey() | texte"
   pageClass="bpm-caps-page"
   [context]="d()?.context"
   [periodNav]="true"
@@ -9,7 +9,11 @@
   [toolsLabel]="'libelle.budget.plafonds.lire-les-plafonds' | texte"
 >
   <button primary class="btn btn-primary" type="button" [disabled]="!centers().length" (click)="openChooser()">{{ primaryLabel() }}</button>
-  <a actions class="btn btn-secondary" routerLink="/app/reglages/postes" [queryParams]="ctx.carry()">{{ 'libelle.budget.plafonds.ajouter-un-poste-de-depenses' | texte }}</a>
+  @if (postesQuery(); as q) {
+    <a actions class="btn btn-secondary" [routerLink]="[]" [queryParams]="q" queryParamsHandling="merge">{{ 'libelle.budget.plafonds.ajouter-un-poste-de-depenses' | texte }}</a>
+  } @else {
+    <a actions class="btn btn-secondary" routerLink="/app/reglages/postes" [queryParams]="ctx.carry()">{{ 'libelle.budget.plafonds.ajouter-un-poste-de-depenses' | texte }}</a>
+  }
   <p tools class="caps-tools-note">{{ 'libelle.budget.plafonds.consomme-paye-a-payer-sur-le-cycle-un-po' | texte }}</p>
 
   <div class="caps-page">
@@ -29,7 +33,7 @@
           <header class="caps-board-head">
             <div>
               <h2 id="caps-board-title">{{ 'libelle.budget.plafonds.postes-de-depenses' | texte }}</h2>
-              <p>{{ periodLabel() }} · {{ centers().length }} {{ 'libelle.budget.plafonds.postes-consomme-paye-a-payer' | texte }}</p>
+              <p>{{ 'libelle.budget.plafonds.v2.compte' | texte: { periode: periodLabel(), nombre: centers().length } }}</p>
             </div>
             <ul class="caps-legend" [attr.aria-label]="'libelle.budget.plafonds.couleur-selon-la-part-du-plafond-consomm' | texte">
               @for (l of legend(); track l.level) { <li [attr.data-level]="l.level">{{ l.label }}</li> }
@@ -47,21 +51,37 @@
                   @for (c of group.rows; track c.ref) {
                     <li class="caps-row" [attr.data-level]="c.level">
                       <div class="caps-name">
-                        <a [routerLink]="detailLink(c.ref)" [queryParams]="detailQuery()" [attr.aria-label]="'Ouvrir le poste ' + c.label">{{ c.label }}</a>
+                        @if (posteVolet(); as pv) {
+                          <a [routerLink]="[]" [queryParams]="pv(c.ref)" queryParamsHandling="merge" [attr.aria-label]="'libelle.budget.mouvements.ouvrir-poste' | texte: { nom: c.label }">{{ c.label }}</a>
+                        } @else {
+                          <a [routerLink]="detailLink(c.ref)" [queryParams]="detailQuery()" [attr.aria-label]="'libelle.budget.mouvements.ouvrir-poste' | texte: { nom: c.label }">{{ c.label }}</a>
+                        }
                         <small>{{ spendText(c) }}</small>
                       </div>
 
                       <div class="caps-meter">
                         @if (c.capCents !== null) {
-                          <span class="caps-bar" role="meter" aria-valuemin="0" [attr.aria-valuemax]="c.capCents" [attr.aria-valuenow]="c.engagedCents"
-                            [attr.aria-label]="c.label + ' : ' + (c.engagedCents | cents) + ' consommés sur ' + (c.capCents | cents)">
-                            <span class="caps-bar-fill" [style.width.%]="fill(c)"></span>
-                          </span>
-                          <span class="caps-meter-text">
-                            <strong>{{ c.engagedCents | cents }}</strong> {{ 'libelle.budget.plafonds.consommes-sur' | texte }}
-                            <button type="button" class="caps-cap-link" (click)="open(c.ref)" [attr.aria-label]="'Modifier le plafond de ' + c.label + ' : ' + (c.capCents | cents)">{{ c.capCents | cents }}</button>
-                            <em>{{ usedText(c) }}</em>
-                          </span>
+                          @if (clickableGauge()) {
+                            <button type="button" class="caps-gauge" (click)="open(c.ref)" aria-haspopup="dialog"
+                              [attr.aria-label]="('libelle.budget.mouvements.modifier-plafond' | texte: { nom: c.label }) + ' · ' + (c.engagedCents | cents) + ' ' + ('libelle.budget.plafonds.consommes-sur' | texte) + ' ' + (c.capCents | cents)">
+                              <span class="caps-bar"><span class="caps-bar-fill" [style.width.%]="fill(c)"></span></span>
+                              <span class="caps-meter-text">
+                                <strong>{{ c.engagedCents | cents }}</strong> {{ 'libelle.budget.plafonds.consommes-sur' | texte }}
+                                <span class="caps-cap-link">{{ c.capCents | cents }}</span>
+                                <em>{{ usedText(c) }}</em>
+                              </span>
+                            </button>
+                          } @else {
+                            <span class="caps-bar" role="meter" aria-valuemin="0" [attr.aria-valuemax]="c.capCents" [attr.aria-valuenow]="c.engagedCents"
+                              [attr.aria-label]="c.label + ' : ' + (c.engagedCents | cents) + ' consommés sur ' + (c.capCents | cents)">
+                              <span class="caps-bar-fill" [style.width.%]="fill(c)"></span>
+                            </span>
+                            <span class="caps-meter-text">
+                              <strong>{{ c.engagedCents | cents }}</strong> {{ 'libelle.budget.plafonds.consommes-sur' | texte }}
+                              <button type="button" class="caps-cap-link" (click)="open(c.ref)" [attr.aria-label]="'Modifier le plafond de ' + c.label + ' : ' + (c.capCents | cents)">{{ c.capCents | cents }}</button>
+                              <em>{{ usedText(c) }}</em>
+                            </span>
+                          }
                         } @else {
                           <span class="caps-meter-text"><strong>{{ c.engagedCents | cents }}</strong> {{ 'libelle.budget.plafonds.consommes-aucun-plafond' | texte }}</span>
                         }
@@ -71,9 +91,9 @@
 
                       <div class="caps-action">
                         @if (c.capCents === null) {
-                          <button type="button" class="caps-set" (click)="open(c.ref)" [attr.aria-label]="'Fixer un plafond pour ' + c.label">{{ 'libelle.budget.plafonds.fixer-un-plafond' | texte }}</button>
+                          <button type="button" class="caps-set" (click)="open(c.ref)" [attr.aria-label]="'libelle.budget.mouvements.fixer-plafond' | texte: { nom: c.label }">{{ 'libelle.budget.plafonds.fixer-un-plafond' | texte }}</button>
                         } @else {
-                          <button type="button" class="caps-edit" (click)="open(c.ref)" [attr.aria-label]="'Modifier le plafond de ' + c.label">{{ 'libelle.commun.modifier' | texte }}</button>
+                          <button type="button" class="caps-edit" (click)="open(c.ref)" [attr.aria-label]="'libelle.budget.mouvements.modifier-plafond' | texte: { nom: c.label }">{{ 'libelle.commun.modifier' | texte }}</button>
                         }
                       </div>
                     </li>

@@ -321,9 +321,9 @@ describe('page Clôture du cycle', () => {
     expect(texts('.rs-problem')).toEqual(['2 points restent ouverts.', '1 poste dépasse son plafond.']);
     expect(texts('.rs-steps .rs-text', cards[0])).toEqual(['Validez chaque point ouvert dans « À valider ».', 'Réglez les échéances du cycle.']);
     expect(texts('.rs-go', cards[0])).toEqual(['Voir sur cette page →', 'Y aller →']);
-    expect(cards[0].querySelector<HTMLAnchorElement>('a.rs-go')!.getAttribute('href')).toBe('/projet-de-vie/echeances');
-    expect(cards[0].querySelector<HTMLAnchorElement>('.rs-items a')!.getAttribute('href')).toBe('/projet-de-vie/echeances?ligne=alim');
-    expect(cards[1].querySelector<HTMLAnchorElement>('.rs-items a')!.getAttribute('href')).toBe('/argent/postes/alimentation?period=2026-11');
+    expect(cards[0].querySelector<HTMLAnchorElement>('a.rs-go')!.getAttribute('href')).toBe('/mon-projet-de-vie/mouvements');
+    expect(cards[0].querySelector<HTMLAnchorElement>('.rs-items a')!.getAttribute('href')).toBe('/mon-projet-de-vie/mouvements?ligne=alim');
+    expect(cards[1].querySelector<HTMLAnchorElement>('.rs-items a')!.getAttribute('href')).toBe('/mon-projet-de-vie/plafonds/alimentation?period=2026-11');
     // Depuis le passage de 14 h 32 : un poste revenu sous son plafond, un point de plus de fait, Loyer clos.
     expect(texts('.rs-delta')).toEqual(['Avancée depuis votre passage de 14 h 32 : 1 de plus, encore 2 avant que ce contrôle soit bon.', '1 élément résolu depuis votre passage de 14 h 32 : il en reste 1.']);
     expect(texts('.closing-path .kb-box:nth-child(2) small')).toContain('+1 depuis votre passage de 14 h 32');

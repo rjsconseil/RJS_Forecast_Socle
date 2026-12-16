@@ -6,6 +6,7 @@ import { CentsPipe } from '../core/format';
 import { DataChanges } from '../core/data-changes';
 import { BpmApi } from '../bpm/data/bpm-api.service';
 import { BpmOperationEditor, BpmPageContext, BpmRefresh, bpmLoader, shiftPeriod } from '../bpm/ui';
+import { BPM_GOAL_CREATOR } from '../bpm/ui/bpm-page-path';
 import { BpmProjectEditor, BpmTaskEditor } from '../bpm/projects/project-editors';
 import { BpmGoalEditor, type GoalTypeOption } from '../bpm/pages/vision-goal-editor';
 import type { Direction } from '../bpm/data/bpm-models';
@@ -30,7 +31,11 @@ import { ForecastStylesHost } from '../presentation/forecast-styles';
   selector: 'astra-part',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, NgComponentOutlet, RouterLink, CentsPipe, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor, ForecastStylesHost],
-  providers: [BpmPageContext, AstraActions, { provide: PAGE_TOOLBAR_SLOT, useFactory: () => inject(AstraPartFrame).slot }],
+  providers: [
+    BpmPageContext, AstraActions,
+    { provide: PAGE_TOOLBAR_SLOT, useFactory: () => inject(AstraPartFrame).slot },
+    { provide: BPM_GOAL_CREATOR, useFactory: () => { const a = inject(AstraActions); return () => a.create('goal'); } },
+  ],
   host: { 'data-interface-frame': '', '[attr.data-part]': 'part().key', '[attr.data-titled]': 'titled() || null', '(document:click)': 'outside($event)', '(calendarlayout)': 'calendarLayout($event)' },
   template: `
     <rjs-forecast-styles />

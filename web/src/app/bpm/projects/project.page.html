@@ -17,7 +17,7 @@
       [focus]="pageFocus()"
       [scope]="toolbarScope()"
       [result]="toolbarResult()"
-      [toolsLabel]="d.role === 'standard' ? 'Ouvrir le projet' : 'Ouvrir le projet de vie'"
+      [toolsLabel]="(d.role === 'standard' ? 'libelle.calendrier.taches.ouvrir-le-projet' : 'libelle.projets.commun.ouvrir-le-projet-de-vie') | texte"
     >
       <div primary>
         @if (d.role === 'standard' && d.budget) {
@@ -38,9 +38,9 @@
           }
           <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="projectEditor.set(true)">{{ 'libelle.projets.fiche.modifier-le-projet' | texte }}</button>
           @if (workspaceKey() === 'project-tasks') {
-            <a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', d.project.project.id, 'budget']" queryParamsHandling="preserve">{{ b.regime ? 'Modifier l’enveloppe' : 'Attribuer l’enveloppe' }}</a>
+            <a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', d.project.project.id, 'budget']" queryParamsHandling="preserve">{{ (b.regime ? 'libelle.projets.enveloppes.modifier-lenveloppe' : 'libelle.projets.suivi.attribuer-lenveloppe') | texte }}</a>
           } @else {
-            <button type="button" class="btn btn-secondary" [disabled]="busy()" [attr.aria-expanded]="allocationEditing()" aria-controls="project-envelope-form" (click)="editAllocation()">{{ b.regime ? 'Modifier l’enveloppe' : 'Attribuer l’enveloppe' }}</button>
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" [attr.aria-expanded]="allocationEditing()" aria-controls="project-envelope-form" (click)="editAllocation()">{{ (b.regime ? 'libelle.projets.enveloppes.modifier-lenveloppe' : 'libelle.projets.suivi.attribuer-lenveloppe') | texte }}</button>
           }
           @if (d.abandon) {
             <button type="button" class="btn btn-secondary project-abandon-toggle" [disabled]="busy()" [attr.aria-expanded]="abandonOpen()" aria-controls="project-abandon" (click)="abandonOpen.set(!abandonOpen())">{{ 'libelle.projets.fiche.abandonner-le-projet' | texte }}</button>
@@ -50,7 +50,7 @@
           @if (pendingDecisions().length) {
             <a class="btn btn-secondary" routerLink="/projet-de-vie" [queryParams]="lifePeriod() ? { period: lifePeriod() } : {}">{{ 'libelle.projets.fiche.ouvrir-le-projet-de-vie' | texte }}</a>
           }
-          <a class="btn btn-secondary" routerLink="/projet-de-vie/projets" [queryParams]="d.life?.taskRequests?.length ? { decisions: 'tasks' } : {}">{{ d.life?.taskRequests?.length ? 'Accorder ou refuser les montants des tâches' : 'Ouvrir les projets avec enveloppe' }}</a>
+          <a class="btn btn-secondary" routerLink="/projet-de-vie/projets" [queryParams]="d.life?.taskRequests?.length ? { decisions: 'tasks' } : {}">{{ (d.life?.taskRequests?.length ? 'libelle.projets.commun.accorder-ou-refuser' : 'libelle.projets.commun.projets-avec-enveloppe') | texte }}</a>
         }
         <!-- Chaque projet BPM est une racine du noyau : sa fiche noyau (dates, tâches, état dérivé) reste à un clic. -->
         @if (d.role === 'standard' && d.budget; as b) {
@@ -160,12 +160,7 @@
             routerLink="/projet-de-vie"
             [queryParams]="lifePeriod() ? { period: lifePeriod() } : {}"
             [fragment]="b.toPayCents ? 'life-due' : 'life-funding'"
-            >{{
-              b.toPayCents
-                ? 'Échéances à régler dans le projet de vie'
-                : 'Financement par le projet de vie'
-            }}
-            →</a
+            >{{ (b.toPayCents ? 'libelle.projets.commun.echeances-a-regler' : 'libelle.projets.commun.financement-par-le-projet-de-vie') | texte }}</a
           >
         } @else if (d.life; as life) {
           <span
@@ -197,7 +192,7 @@
         }
       </div>
     </rjs-page-banner>
-      <bpm-compass />
+      @if (coreLinks) { <bpm-compass /> }
 
     @if (abandonOpen() && d.abandon; as a) {
       <section id="project-abandon" class="project-abandon" aria-labelledby="project-abandon-title">
@@ -283,7 +278,7 @@
               <section class="cockpit-progress" aria-labelledby="progress-title">
                 <div class="cockpit-section-heading">
                   <h2 id="progress-title">{{ 'libelle.commun.avancement' | texte }}</h2>
-                  <strong>{{ 'libelle.projets.fiche.taches' | texte: { faites: doneCount(), total: d.tasks.length } }}</strong>
+                  <strong>{{ 'libelle.projets.commun.taches-faites' | texte: { faites: doneCount(), nombre: d.tasks.length } }}</strong>
                 </div>
                 <div
                   class="cockpit-progress-track"
@@ -300,18 +295,16 @@
                     <dt>{{ 'libelle.projets.fiche.temps-consomme' | texte }}</dt>
                     <dd>
                       {{ 'libelle.projets.fiche.h' | texte: { heures: d.project.view.time.spentHoursTotal } }}
-                      <small
-                        >{{ 'libelle.projets.fiche.h-prevues' | texte: { prefixe: d.project.view.time.plannedIsPartial ? '≥ ' : '', heures: d.project.view.time.plannedHoursKnown } }}</small
-                      >
+                      <small>{{ (d.project.view.time.plannedIsPartial ? 'libelle.projets.commun.heures-prevues-au-moins' : 'libelle.projets.commun.heures-prevues') | texte: { heures: d.project.view.time.plannedHoursKnown } }}</small>
                     </dd>
                   </div>
                   <div>
                     <dt>{{ 'libelle.commun.debut' | texte }}</dt>
-                    <dd>{{ (d.project.project.startDate | shortDate) || 'À définir' }}</dd>
+                    <dd>{{ (d.project.project.startDate | shortDate) || ('libelle.projets.commun.a-definir' | texte) }}</dd>
                   </div>
                   <div>
                     <dt>{{ 'libelle.commun.echeance' | texte }}</dt>
-                    <dd>{{ (d.project.project.dueDate | shortDate) || 'À définir' }}</dd>
+                    <dd>{{ (d.project.project.dueDate | shortDate) || ('libelle.projets.commun.a-definir' | texte) }}</dd>
                   </div>
                 </dl>
               </section>
@@ -342,7 +335,7 @@
                     <option value="add">{{ 'libelle.projets.fiche.ajouter-des-moyens' | texte }}</option>
                   </select>
                 }
-                <label for="project-envelope">{{ allocationMode() === 'add' ? 'Montant à ajouter (€)' : 'Montant de l’enveloppe (€)' }}</label>
+                <label for="project-envelope">{{ (allocationMode() === 'add' ? 'libelle.projets.commun.montant-a-ajouter' : 'libelle.projets.commun.montant-enveloppe') | texte }}</label>
                 <input
                   id="project-envelope"
                   inputmode="decimal"
@@ -432,13 +425,7 @@
                               <td class="num" [bpmAmount]="o.amountCents" bpmTone="warning">{{ o.amountCents | cents }}</td>
                               <td>{{ o.statusLabel }}</td>
                               <td>
-                                {{
-                                  o.billedAt
-                                    ? 'Régularisé le '
-                                    : o.billingDate
-                                      ? 'Repère du cycle : '
-                                      : ''
-                                }}{{ o.billedAt ?? o.billingDate | shortDate }}
+                                {{ (o.billedAt ? 'libelle.projets.commun.regularise-le' : o.billingDate ? 'libelle.projets.commun.repere-du-cycle' : 'libelle.projets.commun.date-seule') | texte: { date: (o.billedAt ?? o.billingDate | shortDate) } }}
                               </td>
                             </tr>
                           }
@@ -579,16 +566,16 @@
                           </button>
                         </h4>
                         <p class="task-card-description" [title]="t.task.description">
-                          {{ t.task.description || 'Aucune description renseignée.' }}
+                          {{ t.task.description || ('libelle.projets.commun.aucune-description' | texte) }}
                         </p>
                         <div class="task-dates">
                           <span
-                            >{{ 'libelle.projets.fiche.debut' | texte: { date: t.task.startDate ? date(t.task.startDate) : 'À définir' } }}</span
+                            >{{ (t.task.startDate ? 'libelle.projets.fiche.debut' : 'libelle.projets.commun.debut-a-definir') | texte: { date: t.task.startDate ? date(t.task.startDate) : '' } }}</span
                           ><span
                             class="due-date"
                             [attr.data-urgency]="urgency(t.task.dueDate, t.task.status === 'done')"
                             [title]="dueTitle(t.task.dueDate, t.task.status === 'done')"
-                            >{{ t.task.dueDate ? date(t.task.dueDate) : 'Sans échéance' }}</span
+                            >{{ t.task.dueDate ? date(t.task.dueDate) : ('libelle.projets.commun.sans-echeance' | texte) }}</span
                           >
                         </div>
                         <ng-container *ngTemplateOutlet="taskMoney; context: { $implicit: t }" />
@@ -663,7 +650,7 @@
                               [disabled]="busy()"
                               (click)="showTask(t, 'funding')"
                             >
-                              {{ tb?.shareCents != null ? 'Voir l’accord' : 'Demander un montant' }}
+                              {{ (tb?.shareCents != null ? 'libelle.projets.commun.voir-l-accord' : 'libelle.projets.suivi.demander-un-montant') | texte }}
                             </button>
                           } @else {
                             <span class="task-request-pending">{{ 'libelle.projets.fiche.demande-en-cours' | texte }}</span>
@@ -680,7 +667,7 @@
                     </article>
                   } @empty {
                     <div class="board-empty">
-                      {{ query() ? 'Aucune tâche correspondante' : 'Aucune tâche ici' }}
+                      {{ (query() ? 'libelle.projets.commun.aucune-tache-correspondante' : 'libelle.calendrier.taches.aucune-tache-ici') | texte }}
                     </div>
                   }
                 </div>
@@ -708,7 +695,7 @@
   }
 </div>
 <ng-template #taskStatusButtons let-t>
-  <div class="task-status-buttons" role="group" [attr.aria-label]="'Statut de ' + t.task.title">
+  <div class="task-status-buttons" role="group" [attr.aria-label]="'libelle.projets.commun.statut-de' | texte: { titre: t.task.title }">
     @for (col of columns; track col.id) {
       <button type="button" [attr.data-status]="col.id" [attr.aria-pressed]="t.task.status === col.id" [disabled]="busy() || !!error() || !!data()?.budget?.abandoned" (click)="changeStatus(t, col.id)"><span aria-hidden="true">{{ col.id === 'done' ? '✓' : col.id === 'blocked' ? 'Ⅱ' : col.id === 'doing' ? '▶' : '○' }}</span>{{ col.label }}</button>
     }
@@ -803,7 +790,7 @@
         @if (data()?.budget && !data()?.budget?.abandoned) {
           <!-- La part se décide depuis le chiffre : « À demander » ou le montant ouvrent la fenêtre de part. -->
           <button type="button" class="task-share-link" [class.is-missing]="tb?.shareCents == null" (click)="shareFor.set(t)"
-                  [attr.aria-label]="(tb?.shareCents == null ? 'Demander une part pour « ' : 'Modifier la part de « ') + t.task.title + ' »'">{{ tb?.shareCents == null ? L.noShare : (tb?.shareCents ?? null | cents) }}</button>
+                  [attr.aria-label]="(tb?.shareCents == null ? 'libelle.projets.commun.demander-une-part' : 'libelle.projets.commun.modifier-la-part') | texte: { titre: t.task.title }">{{ tb?.shareCents == null ? L.noShare : (tb?.shareCents ?? null | cents) }}</button>
         } @else {
           {{ tb?.shareCents === null ? L.noShare : (tb?.shareCents ?? null | cents) }}
         }
@@ -818,7 +805,7 @@
           <!-- Le taux horaire se définit seulement dans la fenêtre du projet (création ou modification). -->
           <button type="button" class="money-rest-fix" (click)="projectEditor.set(true)" [title]="'libelle.projets.fiche.le-taux-horaire-se-definit-dans-modifier' | texte">{{ 'libelle.projets.fiche.taux-horaire-a-fixer' | texte }}</button>
         } @else {
-          {{ spent ? (rest | cents) : tb?.shareCents == null ? 'Non attribué' : rest === null ? 'Temps à renseigner' : (rest | cents) }}
+          {{ spent ? (rest | cents) : tb?.shareCents == null ? ('libelle.projets.commun.non-attribue' | texte) : rest === null ? ('libelle.projets.commun.temps-a-renseigner' | texte) : (rest | cents) }}
         }
       </dd>
     </div>
@@ -837,7 +824,7 @@
   <div class="task-time" [attr.data-tone]="timeTone(t)">
     <div>
       <span>{{ 'libelle.projets.fiche.temps-consomme' | texte }}</span
-      ><strong>{{ t.task.spentHours }} / {{ 'libelle.projets.fiche.h' | texte: { heures: t.task.plannedHours ?? '—' } }}</strong>
+      ><strong>{{ 'libelle.projets.commun.heures-sur' | texte: { faites: t.task.spentHours, prevues: t.task.plannedHours ?? '—' } }}</strong>
     </div>
     <div
       class="task-time-track"
@@ -845,7 +832,7 @@
       [attr.aria-label]="'libelle.projets.fiche.temps-consomme' | texte"
       [attr.aria-valuenow]="timeWidth(t)"
       [attr.aria-valuetext]="
-        tb?.timeConsumptionPercent === null ? 'Temps à estimer' : (tb?.timeConsumptionPercent | pct)
+        tb?.timeConsumptionPercent === null ? ('libelle.projets.commun.temps-a-estimer' | texte) : (tb?.timeConsumptionPercent | pct)
       "
       aria-valuemin="0"
       aria-valuemax="100"
@@ -853,13 +840,8 @@
       <span [style.width.%]="timeWidth(t)"></span>
     </div>
     <p>
-      {{
-        tb?.timeConsumptionPercent === null
-          ? 'Temps prévu à renseigner'
-          : tb?.timeConsumptionPercent + ' % du temps prévu'
-      }}
-      {{ 'libelle.projets.fiche.budget-consomme-au-temps-effectif' | texte }}
-      {{ tb?.timeConsumedCents === null ? 'À estimer' : (tb?.timeConsumedCents ?? null | cents) }}
+      {{ (tb?.timeConsumptionPercent === null ? 'libelle.projets.commun.temps-prevu-a-renseigner' : 'libelle.projets.commun.temps-prevu-consomme') | texte: { pourcentage: tb?.timeConsumptionPercent } }}
+      {{ (tb?.timeConsumedCents === null ? 'libelle.projets.commun.budget-au-temps-a-estimer' : 'libelle.projets.commun.budget-au-temps') | texte: { montant: tb?.timeConsumedCents } }}
     </p>
     <p class="bpm-note">{{ 'libelle.projets.fiche.le-temps-effectif-retient-le-plus-eleve' | texte }}</p>
   </div>

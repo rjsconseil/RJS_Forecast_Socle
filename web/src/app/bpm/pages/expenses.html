@@ -19,7 +19,11 @@
         <button actions type="button" class="btn btn-secondary" (click)="clearAll()">{{ showsLifeProjects ? 'Réinitialiser la sélection' : 'Effacer les filtres et la recherche' }}</button>
       }
       @if (overCaps().length) {
-        <a actions class="bpm-link" routerLink="/plafonds" [queryParams]="ctx.carry()">{{ 'libelle.budget.mouvements.revoir' | texte }} {{ 'libelle.budget.mouvements.plafond-s-depasse-s' | texte: { nombre: overCaps().length } }}</a>
+        @if (capsQuery(); as q) {
+          <a actions class="bpm-link" [routerLink]="[]" [queryParams]="q" queryParamsHandling="merge">{{ 'libelle.budget.mouvements.revoir' | texte }} {{ 'libelle.budget.mouvements.plafond-s-depasse-s' | texte: { nombre: overCaps().length } }}</a>
+        } @else {
+          <a actions class="bpm-link" routerLink="/plafonds" [queryParams]="ctx.carry()">{{ 'libelle.budget.mouvements.revoir' | texte }} {{ 'libelle.budget.mouvements.plafond-s-depasse-s' | texte: { nombre: overCaps().length } }}</a>
+        }
       }
 
       <section tools class="expense-filters page-toolbar-search" [attr.role]="showsLifeProjects ? null : 'search'" [attr.aria-label]="showsLifeProjects ? 'Affiner les mouvements' : 'Rechercher et affiner la liste'">
@@ -96,7 +100,7 @@
               </select>
             </label>
             <label>
-              {{ 'libelle.budget.mouvements.du' | texte: { base: dateBasis() === 'realized' ? 'règlement' : 'prévision' } }}
+              {{ (dateBasis() === 'realized' ? 'libelle.budget.mouvements.du-reglement' : 'libelle.budget.mouvements.du-prevision') | texte }}
               <input type="date" name="expense-from" [value]="ctx.q('from')()" (change)="setWindow('from', $any($event.target).value)" />
             </label>
             <label>
@@ -124,7 +128,7 @@
               <span class="chip">{{ f.label }} <button type="button" class="x" (click)="ctx.setQuery(clearOne(f.key))" [attr.aria-label]="'Retirer le filtre ' + f.label">✕</button></span>
             }
             @if (showsLifeProjects && search()) {
-              <span class="chip">{{ 'libelle.budget.mouvements.libelle' | texte: { valeur: search() } }} <button type="button" class="x" (click)="onSearch('')" [attr.aria-label]="'libelle.budget.mouvements.retirer-le-filtre-de-libelle' | texte">✕</button></span>
+              <span class="chip">{{ 'libelle.budget.mouvements.filtre-libelle' | texte: { recherche: search() } }} <button type="button" class="x" (click)="onSearch('')" [attr.aria-label]="'libelle.budget.mouvements.retirer-le-filtre-de-libelle' | texte">✕</button></span>
             }
             <button type="button" class="btn btn-secondary" (click)="clearRefine()">{{ 'libelle.budget.mouvements.reinitialiser-les-filtres' | texte }}</button>
           </p>
@@ -150,7 +154,7 @@
                   </select>
                 </label>
               } @else {
-                <span>{{ 'libelle.budget.mouvements.flux' | texte: { nombre: r.totals.lineCount } }} {{ r.window.from | shortDate }} → {{ r.window.to | shortDate }}</span>
+                <span>{{ 'libelle.budget.mouvements.flux-fenetre' | texte: { nombre: r.totals.lineCount, du: date(r.window.from), au: date(r.window.to) } }}</span>
               }
             </div>
             @if (!showsLifeProjects) {
@@ -159,7 +163,7 @@
             <div class="vision-metrics">
               @for (side of flowSides; track side.key) {
                 <article [attr.data-flow]="side.key"><span>{{ showsLifeProjects ? ((side.key === 'income' ? 'bpm.revenus' : 'bpm.charges') | chiffre) : side.label }}</span><strong [bpmAmount]="r.totals.byDirection?.[side.key]?.settledCents" [bpmFlow]="side.key">{{r.totals.byDirection?.[side.key]?.settledCents ?? 0 | cents}}</strong>
-                @if (!showsLifeProjects) { <small>{{ 'libelle.budget.mouvements.sur-la-selection' | texte: { etat: side.key === 'income' ? 'reçus' : 'payés' } }}</small> }
+                @if (!showsLifeProjects) { <small>{{ (side.key === 'income' ? 'libelle.budget.mouvements.recus-selection' : 'libelle.budget.mouvements.payes-selection') | texte }}</small> }
                 @if (dateBasis() === 'planned') {<p><span [bpmAmount]="r.totals.byDirection?.[side.key]?.openCents" [bpmFlow]="side.key">{{r.totals.byDirection?.[side.key]?.openCents ?? 0 | cents}}</span> {{side.key === 'income' ? 'à recevoir' : 'à payer'}}</p>}
                 </article>
               }
@@ -215,7 +219,7 @@
               }
             </div>
             <p class="expense-overview-note">
-              {{ r.selection }} {{ 'libelle.budget.mouvements.du-2' | texte: { nombre: r.totals.lineCount, total: r.totals.unfilteredCount, debut: (r.window.from | shortDate), fin: (r.window.to | shortDate) } }}
+              {{ 'libelle.budget.mouvements.note-selection' | texte: { selection: r.selection, nombre: r.totals.lineCount, total: r.totals.unfilteredCount, du: date(r.window.from), au: date(r.window.to) } }}
               @if (dateBasis() === 'planned') { {{ 'libelle.budget.mouvements.les-reglements-affiches-peuvent-avoir-eu' | texte }} }
               @if (r.context.scope === 'principal') {
                 <span>{{ 'libelle.budget.mouvements.pour-les-projets-de-la-vie-seuls-les-reg' | texte }}</span>
@@ -241,11 +245,15 @@
         <!-- Plafonds dépassés sur la période : signalés en rouge, jamais bloquants -->
         @if (overCaps().length) {
           <div class="expense-caps-alert" role="status">
-            <strong>{{ 'libelle.budget.mouvements.sur-la-periode' | texte: { nombre: overCaps().length } }}</strong>
+            <strong>{{ 'libelle.budget.mouvements.plafonds-depasses' | texte: { nombre: overCaps().length } }}</strong>
             @for (o of overCaps(); track o.key) {
               <span class="expense-caps-item">{{ o.level }} « {{ o.label }} » <strong [bpmAmount]="o.overCents" bpmTone="danger">+{{ o.overCents | cents }}</strong></span>
             }
-            <a routerLink="/plafonds" [queryParams]="ctx.carry()">{{ 'libelle.budget.mouvements.ouvrir-les-plafonds' | texte }}</a>
+            @if (capsQuery(); as q) {
+              <a [routerLink]="[]" [queryParams]="q" queryParamsHandling="merge">{{ 'libelle.budget.mouvements.ouvrir-les-plafonds' | texte }}</a>
+            } @else {
+              <a routerLink="/plafonds" [queryParams]="ctx.carry()">{{ 'libelle.budget.mouvements.ouvrir-les-plafonds' | texte }}</a>
+            }
           </div>
         }
 
@@ -264,7 +272,7 @@
           <div class="expense-note" role="status">
             <strong>{{ 'libelle.budget.mouvements.l-echeance-demandee-ne-figure-pas-dans-c' | texte }}</strong>
             @if (missingLine.data(); as d) {
-              <p>{{ 'libelle.budget.mouvements.prevue-le' | texte: { libelle: d.line.label, date: (d.line.plannedDate | shortDate), sens: d.line.direction === 'income' ? 'entrée' : 'charge', statut: d.line.statusLabel } }}
+              <p>{{ (d.line.direction === 'income' ? 'libelle.budget.mouvements.entree-absente' : 'libelle.budget.mouvements.charge-absente') | texte: { libelle: d.line.label, date: date(d.line.plannedDate), etat: d.line.statusLabel } }}
                 @for (r of missingReasons(); track r) { <br />— {{ r }} }
               </p>
             } @else if (missingLine.error(); as e) {
@@ -302,8 +310,8 @@
               }
             }
           } @else {
-            @if (reg.data(); as r) { <strong>{{ 'libelle.budget.mouvements.affiche-s' | texte: { nombre: r.totals.lineCount, nature: dateBasis() === 'realized' ? 'règlement(s)' : 'échéance(s)', etat: dateBasis() === 'realized' ? 'réglé' : 'prévu', montant: ((dateBasis() === 'realized' ? r.totals.paidCents : r.totals.plannedCents) | cents) } }}</strong> }
-            <p class="expense-list-help">{{ 'libelle.budget.mouvements.les-totaux-suivent-vos-filtres-et-les-da' | texte: { dates: dateBasis() === 'realized' ? 'réelles de règlement' : 'prévues' } }}</p>
+            @if (reg.data(); as r) { <strong>{{ (dateBasis() === 'realized' ? 'libelle.budget.mouvements.reglements-affiches' : 'libelle.budget.mouvements.echeances-affichees') | texte: { nombre: r.totals.lineCount, montant: fmt(dateBasis() === 'realized' ? r.totals.paidCents : r.totals.plannedCents) } }}</strong> }
+            <p class="expense-list-help">{{ (dateBasis() === 'realized' ? 'libelle.budget.mouvements.aide-liste-reglees' : 'libelle.budget.mouvements.aide-liste-prevues') | texte }}</p>
           }
         </header>
         <bpm-state [loading]="reg.loading() && !reg.data()" [error]="reg.error()" (retry)="reg.reload()" [empty]="!!reg.data() && !reg.data()!.lines.length" [emptyText]="emptyText()">
@@ -320,7 +328,14 @@
               <summary class="expense-center-heading" data-ui-pattern="section-heading" [attr.aria-labelledby]="'expenses-' + $index">
                 <div class="expense-center-name">
                   <h2 [id]="'expenses-' + $index">
-                    @if (groupBy() === 'center' && g.key && !isNoneGroup(g.key) && g.key !== 'projects' && r.context.scope === 'principal' && !customWindow()) {
+                    @if (centerVolet(); as cv) {
+                      @if (groupBy() === 'center' && g.key && !isNoneGroup(g.key) && g.key !== 'projects' && !customWindow()) {
+                        <a [routerLink]="[]" [queryParams]="cv(g.key)" queryParamsHandling="merge"
+                          [attr.aria-label]="'libelle.budget.mouvements.ouvrir-poste' | texte: { nom: g.label }">{{ g.label }}</a>
+                      } @else {
+                        {{ groupBy() === 'date' ? (g.label | shortDate) : g.label }}
+                      }
+                    } @else if (groupBy() === 'center' && g.key && !isNoneGroup(g.key) && g.key !== 'projects' && r.context.scope === 'principal' && !customWindow()) {
                       <a [routerLink]="['/argent/postes', g.key]" [queryParams]="centerQuery()" [attr.aria-label]="'Détail du poste ' + g.label">{{ g.label }}</a>
                     } @else {
                       {{ groupBy() === 'date' ? (g.label | shortDate) : g.label }}
@@ -333,7 +348,25 @@
                 </div>
                 <!-- Plafond du poste : à droite, entre les montants et le total, pour garder la même hauteur de bande. -->
                 <div class="expense-center-cap">
-                  @if (groupCap(g.key); as m) {
+                  @if (quickCap()) {
+                    @if (groupBy() === 'center' && direction() !== 'income' && !customWindow() && r.caps?.centers?.[g.key]; as m) {
+                      <button class="mpv-cap-trigger" type="button" [attr.data-poste]="g.key" aria-haspopup="dialog"
+                        [disabled]="capRef() === g.key && caps.loading()" (click)="openCap($event, g.key)"
+                        [attr.aria-label]="(m.capCents === null ? 'libelle.budget.mouvements.fixer-plafond' : 'libelle.budget.mouvements.modifier-plafond') | texte: { nom: g.label }">
+                        @if (m.capCents !== null) {
+                          <bpm-cap-gauge [measure]="m" [label]="'libelle.commun.plafond-du-poste' | texte" />
+                        } @else {
+                          <small>{{ 'libelle.budget.plafonds.fixer-un-plafond' | texte }}</small>
+                        }
+                      </button>
+                      @if (capRef() === g.key && (caps.loading() || caps.error() || !capRow())) {
+                        <bpm-state [loading]="caps.loading()" [error]="caps.error()" (retry)="caps.reload()" />
+                        @if (!caps.loading() && !caps.error()) {
+                          <small role="alert">{{ 'libelle.budget.mouvements.indisponible' | texte }}</small>
+                        }
+                      }
+                    }
+                  } @else if (groupCap(g.key); as m) {
                     <bpm-cap-gauge [measure]="m" [label]="'libelle.commun.plafond-du-poste' | texte" />
                   }
                 </div>
@@ -442,4 +475,12 @@
 
     <bpm-entry-flow [budgets]="budgets()" [defaults]="createDefaults()" (saved)="onSaved($event)" /> @if (selectedId() && !ctx.q('entry')()) {
       <bpm-line-detail [lineId]="selectedId()!" [period]="ctx.period()" (closed)="closeDetail()" (edit)="openEdit($event)" />
+    }
+
+    @if (quickCap() && capRef() && !caps.loading() && !caps.error() && capRow(); as row) {
+      @if (caps.data(); as d) {
+        <bpm-cap-dialog [centers]="[row]" [initialRef]="row.ref" [revision]="d.lifeBudget.revision"
+          [levels]="d.levels" [periodLabel]="d.context.period?.label ?? ''"
+          (closed)="capRef.set(null)" (saved)="capSaved($event)" />
+      }
     }

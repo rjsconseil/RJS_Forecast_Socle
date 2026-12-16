@@ -3991,34 +3991,9 @@
       "texte": "{Terme:TS_Patrimoine} visé"
     },
     {
-      "cle": "libelle.patrimoine.projection.atteint-en",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Atteint en"
-    },
-    {
-      "cle": "libelle.patrimoine.projection.en-euros-daujourdhui-2",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": ", en euros d’aujourd’hui."
-    },
-    {
-      "cle": "libelle.patrimoine.projection.pas-atteint-dans-lhorizon-de",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Pas atteint dans l’horizon de"
-    },
-    {
-      "cle": "libelle.patrimoine.projection.ans-augmentez-lepargne-visee-ou-lhorizon",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "ans : augmentez {terme:TS_EpargneVisee|le} ou l’horizon."
-    },
-    {
       "cle": "libelle.patrimoine.projection.en-euros-daujourdhui-il-dit-quand-votre",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "En euros d’aujourd’hui. Il dit quand votre épargne vous y mène."
-    },
-    {
-      "cle": "libelle.patrimoine.projection.dans",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Dans"
     },
     {
       "cle": "libelle.patrimoine.projection.soit",
@@ -4514,11 +4489,6 @@
       "cle": "libelle.patrimoine.situation.verse-par",
       "famille": "Textes des écrans : Astra et Réglages",
       "texte": "Versé par"
-    },
-    {
-      "cle": "libelle.patrimoine.situation.de",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "de"
     },
     {
       "cle": "libelle.patrimoine.situation.si-le-cycle-se-termine-comme-prevu",
@@ -7676,29 +7646,9 @@
       "texte": "Clôturer {terme:TS_Cycle|un}"
     },
     {
-      "cle": "libelle.cycles.bilans.cycle-s-clos",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{nombre} {accord:nombre|cycle clos ·|cycles clos ·}"
-    },
-    {
-      "cle": "libelle.cycles.bilans.verses",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "versés"
-    },
-    {
       "cle": "libelle.cycles.bilans.aucun-cycle-encore-fixez-lancrage-du-cyc",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Aucun {terme:TS_Cycle} encore : fixez l’ancrage {terme:TS_Cycle|du} pour commencer."
-    },
-    {
-      "cle": "libelle.cycles.bilans.bilan",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{Terme:TS_Bilan} ·"
-    },
-    {
-      "cle": "libelle.cycles.bilans.clos-le",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Clos le"
     },
     {
       "cle": "libelle.cycles.bilans.ouvrir-la-periode",
@@ -7716,29 +7666,9 @@
       "texte": "{nombre} {accord:nombre|règlement|règlements}"
     },
     {
-      "cle": "libelle.cycles.bilans.des-entrees-conservees",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{terme:TS_Entree|des} conservées"
-    },
-    {
-      "cle": "libelle.cycles.bilans.pour",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "pour"
-    },
-    {
-      "cle": "libelle.cycles.bilans.vises",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "visés"
-    },
-    {
       "cle": "libelle.cycles.bilans.aucune-epargne-visee-pour-ce-cycle",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Aucune {terme:TS_EpargneVisee} pour ce {terme:TS_Cycle}"
-    },
-    {
-      "cle": "libelle.cycles.bilans.de-lobjectif-de",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "de l’objectif de"
     },
     {
       "cle": "libelle.cycles.bilans.aucun-objectif-de-patrimoine-fixe",
@@ -7746,29 +7676,9 @@
       "texte": "Aucun objectif {terme:TS_Patrimoine|de} fixé"
     },
     {
-      "cle": "libelle.cycles.bilans.plus-grosse",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Plus grosse :"
-    },
-    {
-      "cle": "libelle.cycles.bilans.en-depassement-de",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "En {terme:TS_Depassement} de"
-    },
-    {
-      "cle": "libelle.cycles.bilans.plafond",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "· {terme:TS_Plafond}"
-    },
-    {
       "cle": "libelle.cycles.bilans.aucune-depense-reglee",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Aucune {terme:TS_Depense} réglée."
-    },
-    {
-      "cle": "libelle.cycles.bilans.en-depassement-de-2",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "» en {terme:TS_Depassement} de"
     },
     {
       "cle": "libelle.cycles.bilans.aucun-poste-en-depassement-de-son-plafon",
@@ -7806,16 +7716,6 @@
       "texte": "Aucun projet n’a réglé {terme:TS_Depense|de} pendant ce {terme:TS_Cycle}."
     },
     {
-      "cle": "libelle.cycles.bilans.mouvements-imputes-a-un-autre-cycle",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Mouvements imputés à un autre {terme:TS_Cycle} ("
-    },
-    {
-      "cle": "libelle.cycles.bilans.sans-effet-sur-ce-bilan",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": ") · sans effet sur ce {terme:TS_Bilan}"
-    },
-    {
       "cle": "libelle.cycles.bilans.ce-que-les-cycles-ont-verse-au-patrimoin",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Ce que {terme:TS_Cycle|les} ont versé {terme:TS_Patrimoine|au} et ce que chaque projet leur a coûté."
@@ -7851,11 +7751,6 @@
       "texte": "sur {terme:TS_Patrimoine|le}"
     },
     {
-      "cle": "libelle.cycles.bilans.nont-encore-regle-aucune-depense",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "n’ont encore réglé aucune {terme:TS_Depense}."
-    },
-    {
       "cle": "libelle.cycles.bilans.a-retenir",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "À retenir"
@@ -7884,26 +7779,6 @@
       "cle": "libelle.commun.plafond-du-poste",
       "famille": "Textes des écrans : communs",
       "texte": "{Terme:TS_Plafond} {terme:TS_Poste|du}"
-    },
-    {
-      "cle": "libelle.cycles.journal.avant-le",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Avant le"
-    },
-    {
-      "cle": "libelle.cycles.journal.le-journal-du-site-nest-plus-detaille-le",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": ", le journal du site n’est plus détaillé : les actions de ce début {terme:TS_Cycle|de} sont reconstituées depuis les données (création et dernière modification de chaque objet)."
-    },
-    {
-      "cle": "libelle.cycles.journal.action",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "action"
-    },
-    {
-      "cle": "libelle.cycles.journal.derniere-le",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "dernière le"
     },
     {
       "cle": "libelle.cycles.journal.ouvrir",
@@ -7991,34 +7866,9 @@
       "texte": "Sans objet ce {terme:TS_Cycle}"
     },
     {
-      "cle": "libelle.cycles.cloture.non-valide-ici-a-revoir-en",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Non validé ici · à revoir en"
-    },
-    {
-      "cle": "libelle.cycles.cloture.ouvert-le",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Ouvert le"
-    },
-    {
-      "cle": "libelle.cycles.cloture.le-garder-dans",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Le garder dans"
-    },
-    {
       "cle": "libelle.cycles.cloture.ne-pas-valider-ici-revoir-en",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Ne pas valider ici, revoir en"
-    },
-    {
-      "cle": "libelle.cycles.cloture.les-plus-recents-dabord",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": ", les plus récents d’abord"
-    },
-    {
-      "cle": "libelle.cycles.cloture.a-linstant",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "à l’instant"
     },
     {
       "cle": "libelle.cycles.cloture.clos-a-linstant",
@@ -8026,39 +7876,9 @@
       "texte": "Clos à l’instant"
     },
     {
-      "cle": "libelle.cycles.cloture.clos-le",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Clos le"
-    },
-    {
-      "cle": "libelle.cycles.cloture.reporte-de",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Reporté de"
-    },
-    {
       "cle": "libelle.cycles.cloture.avant-de-figer-le-cycle-la-cloture-verif",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Avant de figer {terme:TS_Cycle|le}, {terme:TS_Cloture|le} vérifie que tout ce qui a été fait se tient. Pour chaque incohérence : ce qui ne va pas, comment la résoudre, et, à votre retour, ce que votre action a changé."
-    },
-    {
-      "cle": "libelle.cycles.cloture.bons",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "bons"
-    },
-    {
-      "cle": "libelle.cycles.cloture.resultat-de",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{Terme:TS_Resultat} de {periode} et {terme:TS_Cycle} suivant"
-    },
-    {
-      "cle": "libelle.cycles.cloture.synthese",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Synthèse"
-    },
-    {
-      "cle": "libelle.cycles.cloture.le-detail-est-dans-le-bilan",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": ". Le détail est dans {terme:TS_Bilan|le}."
     },
     {
       "cle": "libelle.cycles.cloture.lire-le-bilan-detaille",
@@ -8066,54 +7886,9 @@
       "texte": "Lire {terme:TS_Bilan|le} détaillé →"
     },
     {
-      "cle": "libelle.cycles.cloture.poste",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{Terme:TS_Poste} «"
-    },
-    {
-      "cle": "libelle.cycles.cloture.en-depassement-de",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "» en {terme:TS_Depassement} de"
-    },
-    {
-      "cle": "libelle.cycles.cloture.plafond",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "· {terme:TS_Plafond}"
-    },
-    {
-      "cle": "libelle.cycles.cloture.ce-que",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Ce que {periode} laisse à {suivant}"
-    },
-    {
-      "cle": "libelle.cycles.cloture.cloturer",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Clôturer {periode} et lancer {suivant}"
-    },
-    {
       "cle": "libelle.cycles.cloture.une-seule-operation-possible-a-100-une-f",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Une seule opération, possible à 100 % une fois {terme:TS_Cycle|le} terminé, et seulement si tout se tient."
-    },
-    {
-      "cle": "libelle.cycles.cloture.est-en-cloture-ses-points-sont-figes-auc",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{periode} est en {terme:TS_Cloture} : ses points sont figés, aucune nouvelle prévision n’y entre ({terme:TS_Depense|un} ou {terme:TS_Entree|un} déjà faite se saisit toujours). {suivant} démarrera à sa {terme:TS_Cloture} : aucune {terme:TS_Entree} datée du {date} ou après n’est possible avant."
-    },
-    {
-      "cle": "libelle.cycles.cloture.entrera-en-cloture-ses-points-seront-fig",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Le {date}, {periode} entrera en {terme:TS_Cloture} : ses points seront figés et seuls ceux encore ouverts se traiteront, ici. {suivant} attendra cette {terme:TS_Cloture} pour recevoir {terme:TS_Entree|des}."
-    },
-    {
-      "cle": "libelle.cycles.cloture.la-cloture-se-debloquera-le",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{Terme:TS_Cloture|le} se débloquera le"
-    },
-    {
-      "cle": "libelle.cycles.cloture.a-la-fin-du-dernier-jour-du-cycle-une-fo",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": ", à la fin du dernier jour {terme:TS_Cycle|du}, une fois toutes ses conditions réunies."
     },
     {
       "cle": "libelle.cycles.cloture.encore",
@@ -8121,64 +7896,9 @@
       "texte": "Encore : {reste}."
     },
     {
-      "cle": "libelle.cycles.cloture.la-coherence-du-cycle-est-verifiee-une-d",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "La cohérence {terme:TS_Cycle|du} est vérifiée une dernière fois :"
-    },
-    {
-      "cle": "libelle.cycles.cloture.bloquant",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": ", bloquant :"
-    },
-    {
-      "cle": "libelle.cycles.cloture.du-cycle-sont-figees-dans-son-historique",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{terme:TS_Cycle|du} sont figées dans son historique, avec les contrôles et la marque de chaque point non validé ici."
-    },
-    {
-      "cle": "libelle.cycles.cloture.le-bilan-est-fige-et-le-resultat",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{Terme:TS_Bilan|le} est figé et {terme:TS_Resultat|le}"
-    },
-    {
-      "cle": "libelle.cycles.cloture.est-capitalise-une-seule-fois-dans-le-pa",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "est capitalisé une seule fois dans {terme:TS_Patrimoine|le}, au"
-    },
-    {
-      "cle": "libelle.cycles.cloture.le-bilan-est-fige-et-le-resultat-du-cycl",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{Terme:TS_Bilan|le} est figé et {terme:TS_Resultat|le} {terme:TS_Cycle|du},"
-    },
-    {
-      "cle": "libelle.cycles.cloture.a-ce-jour-est-capitalise-une-seule-fois",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "à ce jour, est capitalisé une seule fois dans {terme:TS_Patrimoine|le}."
-    },
-    {
-      "cle": "libelle.cycles.cloture.cycle-de-revue-au-premier-jour",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{nombre} {accord:nombre|point non validé|points non validés} ici {accord:nombre|entre|entrent} dans {accord:nombre|son|leur} {terme:TS_Cycle} de revue, au premier jour."
-    },
-    {
       "cle": "libelle.cycles.cloture.est-lance-ses-entrees-souvrent",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "{suivant} est lancé : ses {terme:TS_Entree|pluriel} s’ouvrent."
-    },
-    {
-      "cle": "libelle.cycles.cloture.derniere-cloture",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Dernière {terme:TS_Cloture} :"
-    },
-    {
-      "cle": "libelle.cycles.cloture.capitalises",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "capitalisés"
-    },
-    {
-      "cle": "libelle.cycles.cloture.plus-tard",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "plus tard"
     },
     {
       "cle": "libelle.cycles.cloture.relire-son-bilan",
@@ -8189,16 +7909,6 @@
       "cle": "libelle.cycles.cloture.actions-du-cycle",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Actions {terme:TS_Cycle|du}"
-    },
-    {
-      "cle": "libelle.cycles.cloture.depuis-le",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "depuis le"
-    },
-    {
-      "cle": "libelle.cycles.cloture.derniere-le",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "· dernière le"
     },
     {
       "cle": "libelle.cycles.cloture.consultatif",
@@ -10236,11 +9946,6 @@
       "texte": "Régler {terme:TS_Cycle|le}"
     },
     {
-      "cle": "libelle.budget.plafonds.postes-consomme-paye-a-payer",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{terme:TS_Poste|pluriel} · consommé = payé + à payer"
-    },
-    {
       "cle": "libelle.budget.plafonds.sans-plafond",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Sans {terme:TS_Plafond}"
@@ -10281,11 +9986,6 @@
       "texte": "{Terme:TS_Plafond|pluriel} {terme:TS_Cycle|du}"
     },
     {
-      "cle": "libelle.budget.poste.verifier",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Vérifier"
-    },
-    {
       "cle": "libelle.budget.poste.les-plafonds-de-tous-les-postes",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "{Terme:TS_Plafond|les} de tous {terme:TS_Poste|les} →"
@@ -10294,11 +9994,6 @@
       "cle": "libelle.budget.poste.aucun-montant-reel-sur-cette-periode",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Aucun montant réel sur cette {terme:TS_Periode}."
-    },
-    {
-      "cle": "libelle.budget.poste.prevue-le",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "· prévue le"
     },
     {
       "cle": "libelle.commun.prevu",
@@ -10314,11 +10009,6 @@
       "cle": "libelle.budget.poste.note",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Note ·"
-    },
-    {
-      "cle": "libelle.budget.poste.dici-la-fin-de-la-periode",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "d’ici la fin {terme:TS_Periode|du}"
     },
     {
       "cle": "libelle.budget.poste.echeance-s-restant-prevu",
@@ -10581,11 +10271,6 @@
       "texte": "{Terme:TS_Tache} du projet"
     },
     {
-      "cle": "libelle.budget.mouvements.du",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Du ({base})"
-    },
-    {
       "cle": "libelle.budget.mouvements.au-inclus",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Au (inclus)"
@@ -10594,11 +10279,6 @@
       "cle": "libelle.budget.mouvements.la-recherche-est-conservee-a-l-ouverture",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "La recherche est conservée à l'ouverture d'une ligne et dans le lien."
-    },
-    {
-      "cle": "libelle.budget.mouvements.libelle",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Libellé : {valeur}"
     },
     {
       "cle": "libelle.budget.mouvements.mouvements-affiches",
@@ -10621,16 +10301,6 @@
       "texte": "Tous les budgets"
     },
     {
-      "cle": "libelle.budget.mouvements.flux",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{nombre} flux ·"
-    },
-    {
-      "cle": "libelle.budget.mouvements.sur-la-selection",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{etat} · sur la sélection"
-    },
-    {
       "cle": "libelle.budget.mouvements.entrees-sorties-ce-nest-pas-le-solde-ban",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "{Terme:TS_Entree|pluriel} − sorties · ce n’est pas le solde bancaire"
@@ -10644,11 +10314,6 @@
       "cle": "libelle.budget.mouvements.echeance-s-affichee-s-sur",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "{nombre} {accord:nombre|échéance affichée sur|échéances affichées sur}"
-    },
-    {
-      "cle": "libelle.budget.mouvements.du-2",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{nombre} {accord:nombre|ligne sur|lignes sur} {total}, du {debut} au {fin} inclus."
     },
     {
       "cle": "libelle.budget.mouvements.les-reglements-affiches-peuvent-avoir-eu",
@@ -10686,11 +10351,6 @@
       "texte": "· imputé le"
     },
     {
-      "cle": "libelle.budget.mouvements.sur-la-periode",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{nombre} {accord:nombre|{terme:TS_Plafond} dépassé|{terme:TS_Plafond|pluriel} dépassés} sur {terme:TS_Periode|le} :"
-    },
-    {
       "cle": "libelle.budget.mouvements.ouvrir-les-plafonds",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Ouvrir {terme:TS_Plafond|les} →"
@@ -10721,11 +10381,6 @@
       "texte": "{Terme:TS_Echeance|le} demandée ne figure pas dans cet intervalle ou dans ces filtres."
     },
     {
-      "cle": "libelle.budget.mouvements.prevue-le",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "« {libelle} », prévue le {date} ({sens}, {statut})."
-    },
-    {
       "cle": "libelle.budget.mouvements.le-detail-reste-ouvert-vous-pouvez-reini",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Le détail reste ouvert ; vous pouvez réinitialiser les filtres ou changer {terme:TS_Periode|de} :"
@@ -10744,16 +10399,6 @@
       "cle": "libelle.budget.mouvements.tout-replier",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Tout replier"
-    },
-    {
-      "cle": "libelle.budget.mouvements.affiche-s",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{nombre} {nature} {accord:nombre|affiché|affichés} · {etat} {montant}"
-    },
-    {
-      "cle": "libelle.budget.mouvements.les-totaux-suivent-vos-filtres-et-les-da",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Les totaux suivent vos filtres et les dates {dates}. Dépliez un groupe pour voir ses lignes, puis ouvrez une ligne pour consulter son détail et les actions disponibles."
     },
     {
       "cle": "libelle.budget.mouvements.en-depassement-de",
@@ -11861,11 +11506,6 @@
       "texte": "Actualisation impossible : {erreur}"
     },
     {
-      "cle": "libelle.projets.fiche.taches",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{faites} / {total} {terme:TS_Tache|pluriel}"
-    },
-    {
       "cle": "libelle.projets.fiche.temps-consomme",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Temps consommé"
@@ -11874,11 +11514,6 @@
       "cle": "libelle.projets.fiche.h",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "{heures} h"
-    },
-    {
-      "cle": "libelle.projets.fiche.h-prevues",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "/ {prefixe}{heures} h prévues"
     },
     {
       "cle": "libelle.projets.fiche.ajustement",
@@ -12036,11 +11671,6 @@
       "texte": "{Terme:TS_Depense|pluriel} nettes validées"
     },
     {
-      "cle": "libelle.projets.fiche.budget-consomme-au-temps-effectif",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "· Budget consommé au temps effectif :"
-    },
-    {
       "cle": "libelle.projets.fiche.le-temps-effectif-retient-le-plus-eleve",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Le temps effectif retient le plus élevé du temps saisi et de l’équivalent temps des achats validés. Ils ne sont pas additionnés ; le reste peut être négatif."
@@ -12156,11 +11786,6 @@
       "texte": "Projet à budgéter"
     },
     {
-      "cle": "libelle.projets.liste.tache-2",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{terme:TS_Tache}"
-    },
-    {
       "cle": "libelle.projets.liste.les-autorisations-ajustent-les-moyens-de",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Les autorisations ajustent les moyens des projets sans créer de charge supplémentaire. {Terme:TS_Depense|les} et gains validés depuis {terme:TS_Tache|les} portent seuls l’imputation financière."
@@ -12184,11 +11809,6 @@
       "cle": "libelle.commun.dans-le-filtre-courant",
       "famille": "Textes des écrans : communs",
       "texte": "» dans le filtre courant."
-    },
-    {
-      "cle": "libelle.projets.liste.taches",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "{terme:TS_Tache|pluriel}"
     },
     {
       "cle": "libelle.projets.liste.aucun-projet-de-la-vie-dans-cette-select",
@@ -12281,11 +11901,6 @@
       "texte": "Organiser {terme:TS_ProjetDeLaVie|les}"
     },
     {
-      "cle": "libelle.calendrier.taches.ouvrir-le-financement",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Ouvrir le financement ·"
-    },
-    {
       "cle": "libelle.calendrier.taches.ouvrir-le-projet",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Ouvrir le projet"
@@ -12331,11 +11946,6 @@
       "texte": "Rechercher {terme:TS_Tache|un}"
     },
     {
-      "cle": "libelle.calendrier.taches.reinitialiser-la-vue",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Réinitialiser la vue ("
-    },
-    {
       "cle": "libelle.calendrier.taches.une-tache-a-laquelle-vous-pensez",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "{Terme:TS_Tache|un} à laquelle vous pensez"
@@ -12379,11 +11989,6 @@
       "cle": "libelle.calendrier.taches.changer-de-projet",
       "famille": "Textes des écrans : budget, projets et clôture",
       "texte": "Changer de projet"
-    },
-    {
-      "cle": "libelle.calendrier.taches.projet-de",
-      "famille": "Textes des écrans : budget, projets et clôture",
-      "texte": "Projet de"
     },
     {
       "cle": "libelle.calendrier.taches.sans-projet-detacher",
@@ -21044,6 +20649,881 @@
       "cle": "libelle.site.project-detail.priorite-valeur",
       "famille": "Textes des écrans : autres écrans",
       "texte": "Priorité {priorite}"
+    },
+    {
+      "cle": "libelle.patrimoine.situation.fin-de-periode",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "{Nom:bpm.patrimoineFinPeriode} de {periode}"
+    },
+    {
+      "cle": "libelle.patrimoine.situation.part-du-patrimoine-vise",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "{part} du patrimoine visé"
+    },
+    {
+      "cle": "libelle.patrimoine.situation.reste-a-constituer",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Reste {reste} à constituer."
+    },
+    {
+      "cle": "libelle.patrimoine.situation.sous-lobjectif",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Sous l’objectif"
+    },
+    {
+      "cle": "libelle.patrimoine.projection.atteint-en-dans",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Atteint en {annee}, dans {nombre} {accord:nombre|an|ans}, en euros d’aujourd’hui."
+    },
+    {
+      "cle": "libelle.patrimoine.projection.atteint-en-deja",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Atteint en {annee}, déjà atteint, en euros d’aujourd’hui."
+    },
+    {
+      "cle": "libelle.patrimoine.projection.pas-atteint",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Pas atteint dans l’horizon de {nombre} {accord:nombre|an|ans} : augmentez {terme:TS_EpargneVisee|le} ou l’horizon."
+    },
+    {
+      "cle": "libelle.patrimoine.projection.dans-n-ans",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Dans {nombre} {accord:nombre|an|ans}"
+    },
+    {
+      "cle": "libelle.patrimoine.projection.enregistrer-ce-cap",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Enregistrer ce cap"
+    },
+    {
+      "cle": "libelle.patrimoine.projection.saisissez-un-montant-positif",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Saisissez un montant positif."
+    },
+    {
+      "cle": "libelle.patrimoine.projection.apport-de-la-projection",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Ce que chaque cycle doit laisser de côté. C’est l’apport de la projection."
+    },
+    {
+      "cle": "libelle.patrimoine.projection.essai-en-cours",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Essai en cours"
+    },
+    {
+      "cle": "libelle.patrimoine.projection.essai-en-cours-detail",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "La projection montre vos nouveaux montants ; rien n’est encore enregistré."
+    },
+    {
+      "cle": "libelle.patrimoine.projection.periode-objectif-tenu",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "{periode} : objectif tenu"
+    },
+    {
+      "cle": "libelle.patrimoine.projection.solde-prevu-pour-vises",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Solde prévu {prevu} pour {vise} visés."
+    },
+    {
+      "cle": "libelle.patrimoine.projection.periode-il-manque",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "{periode} : il manque {manque}"
+    },
+    {
+      "cle": "libelle.patrimoine.projection.le-solde-prevu-ne-couvre-pas",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Le solde prévu ne couvre pas l’épargne visée."
+    },
+    {
+      "cle": "libelle.patrimoine.projection.corrigez-les-montants-et-les-pourcentages",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Corrigez les montants et les pourcentages signalés avant d’enregistrer."
+    },
+    {
+      "cle": "libelle.patrimoine.projection.votre-cap-est-enregistre-chaque-cycle",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Votre cap est enregistré : chaque cycle se mesure désormais à cet objectif."
+    },
+    {
+      "cle": "libelle.patrimoine.projection.couvert",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Couvert"
+    },
+    {
+      "cle": "libelle.patrimoine.projection.en-partie-couvert",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "En partie couvert"
+    },
+    {
+      "cle": "libelle.patrimoine.projection.non-couvert",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Non couvert"
+    },
+    {
+      "cle": "libelle.patrimoine.projection.au-dela-de-lhorizon",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Au-delà de l’horizon"
+    },
+    {
+      "cle": "libelle.patrimoine.projection.a-estimer",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "À estimer"
+    },
+    {
+      "cle": "libelle.patrimoine.projection.projection-sur-aria",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Projection sur {nombre} {accord:nombre|an|ans}, de {depart} à {arrivee}"
+    },
+    {
+      "cle": "libelle.patrimoine.projection.depart-court",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Départ"
+    },
+    {
+      "cle": "libelle.projets.commun.a-definir",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "À définir"
+    },
+    {
+      "cle": "libelle.projets.commun.accorder-ou-refuser",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Accorder ou refuser les montants des {terme:TS_Tache|pluriel}"
+    },
+    {
+      "cle": "libelle.projets.commun.aucun-projet-a-budgeter",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Aucun projet à budgéter"
+    },
+    {
+      "cle": "libelle.projets.commun.aucun-projet-de-la-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Aucun {terme:TS_ProjetDeLaVie}"
+    },
+    {
+      "cle": "libelle.projets.commun.aucune-description",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Aucune description renseignée."
+    },
+    {
+      "cle": "libelle.projets.commun.aucune-tache-correspondante",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Aucune {terme:TS_Tache} correspondante"
+    },
+    {
+      "cle": "libelle.projets.commun.budget-au-temps",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Budget consommé au temps effectif : {montant|montant}."
+    },
+    {
+      "cle": "libelle.projets.commun.budget-au-temps-a-estimer",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Budget consommé au temps effectif : à estimer."
+    },
+    {
+      "cle": "libelle.projets.commun.choisir-un-projet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Choisir un projet…"
+    },
+    {
+      "cle": "libelle.projets.commun.creee-dans-ce-projet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Créée dans ce projet, en « À faire »."
+    },
+    {
+      "cle": "libelle.projets.commun.creee-sans-projet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Créée en « À faire », sans projet : rattachez-la quand vous saurez où elle va."
+    },
+    {
+      "cle": "libelle.projets.commun.creer-une-tache-pour",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Créer {terme:TS_Tache|un} pour {titre}"
+    },
+    {
+      "cle": "libelle.projets.commun.date-seule",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{date}"
+    },
+    {
+      "cle": "libelle.projets.commun.debut-a-definir",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Début · à définir"
+    },
+    {
+      "cle": "libelle.projets.commun.demander-une-part",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Demander {terme:TS_Part|un} pour « {titre} »"
+    },
+    {
+      "cle": "libelle.projets.commun.echeance-a-definir",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Echeance} à définir"
+    },
+    {
+      "cle": "libelle.projets.commun.echeance-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Echeance} · {date}"
+    },
+    {
+      "cle": "libelle.projets.commun.echeances-a-regler",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Echeance|pluriel} à régler dans le projet de vie →"
+    },
+    {
+      "cle": "libelle.projets.commun.financement-par-le-projet-de-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Financement par le projet de vie →"
+    },
+    {
+      "cle": "libelle.projets.commun.heures-prevues",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "/ {heures} h prévues"
+    },
+    {
+      "cle": "libelle.projets.commun.heures-prevues-au-moins",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "/ ≥ {heures} h prévues"
+    },
+    {
+      "cle": "libelle.projets.commun.heures-sur",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{faites} / {prevues} h"
+    },
+    {
+      "cle": "libelle.projets.commun.modifier-la-part",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Modifier {terme:TS_Part|le} de « {titre} »"
+    },
+    {
+      "cle": "libelle.projets.commun.modifier-le-projet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Modifier le projet {titre}"
+    },
+    {
+      "cle": "libelle.projets.commun.montant-a-ajouter",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Montant à ajouter (€)"
+    },
+    {
+      "cle": "libelle.projets.commun.montant-enveloppe",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Montant de {terme:TS_Enveloppe|le} (€)"
+    },
+    {
+      "cle": "libelle.projets.commun.non-attribue",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Non attribué"
+    },
+    {
+      "cle": "libelle.projets.commun.ouvrir-le-financement",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ouvrir le financement · {titre}"
+    },
+    {
+      "cle": "libelle.projets.commun.ouvrir-le-projet-de-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ouvrir le projet de vie"
+    },
+    {
+      "cle": "libelle.projets.commun.ouvrir-les-taches-du-projet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ouvrir les {terme:TS_Tache|pluriel} du projet {titre}"
+    },
+    {
+      "cle": "libelle.projets.commun.poursuivre-la-tache",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Poursuivre {terme:TS_Tache|le} · {titre}"
+    },
+    {
+      "cle": "libelle.projets.commun.projet-de",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Projet de {titre}"
+    },
+    {
+      "cle": "libelle.projets.commun.projet-et-taches",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{titre} ({nombre} {terme:TS_Tache|#nombre})"
+    },
+    {
+      "cle": "libelle.projets.commun.projet-titre",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Projet {titre}"
+    },
+    {
+      "cle": "libelle.projets.commun.projets-avec-enveloppe",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ouvrir les projets avec {terme:TS_Enveloppe}"
+    },
+    {
+      "cle": "libelle.projets.commun.regularise-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Régularisé le {date}"
+    },
+    {
+      "cle": "libelle.projets.commun.repere-du-cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Repère {terme:TS_Cycle|du} : {date}"
+    },
+    {
+      "cle": "libelle.projets.commun.resultats-de-recherche",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{nombre} {accord:nombre|résultat|résultats} pour « {recherche} » dans le filtre courant."
+    },
+    {
+      "cle": "libelle.projets.commun.retour-a-la-completion",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Retour {montant|montant} · à la complétion"
+    },
+    {
+      "cle": "libelle.projets.commun.retour-enregistre",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Retour {montant|montant} · enregistré"
+    },
+    {
+      "cle": "libelle.projets.commun.revoir-tache-bloquee",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Revoir {terme:TS_Tache|un} bloquée · {titre}"
+    },
+    {
+      "cle": "libelle.projets.commun.revoir-tache-en-retard",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Revoir {terme:TS_Tache|un} en retard · {titre}"
+    },
+    {
+      "cle": "libelle.projets.commun.saisie-tache-libre",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Tache|un} à laquelle vous pensez, sans projet pour l’instant… (Entrée)"
+    },
+    {
+      "cle": "libelle.projets.commun.saisie-tache-projet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Tache|un} pour « {titre} »… (Entrée)"
+    },
+    {
+      "cle": "libelle.projets.commun.sans-echeance",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Sans {terme:TS_Echeance}"
+    },
+    {
+      "cle": "libelle.projets.commun.statut-de",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Statut de {titre}"
+    },
+    {
+      "cle": "libelle.projets.commun.taches-de",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Tache|pluriel} de « {titre} »"
+    },
+    {
+      "cle": "libelle.projets.commun.taches-faites",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{faites} / {nombre} {terme:TS_Tache|#nombre}"
+    },
+    {
+      "cle": "libelle.projets.commun.temps-a-estimer",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Temps à estimer"
+    },
+    {
+      "cle": "libelle.projets.commun.temps-a-renseigner",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Temps à renseigner"
+    },
+    {
+      "cle": "libelle.projets.commun.temps-prevu-a-renseigner",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Temps prévu à renseigner."
+    },
+    {
+      "cle": "libelle.projets.commun.temps-prevu-consomme",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{pourcentage|pourcentage} du temps prévu."
+    },
+    {
+      "cle": "libelle.projets.commun.voir-l-accord",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Voir l’accord"
+    },
+    {
+      "cle": "libelle.budget.mouvements.aide-liste-prevues",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Les totaux suivent vos filtres et les dates prévues. Dépliez un groupe pour voir ses lignes, puis ouvrez une ligne pour consulter son détail et les actions disponibles."
+    },
+    {
+      "cle": "libelle.budget.mouvements.aide-liste-reglees",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Les totaux suivent vos filtres et les dates réelles de règlement. Dépliez un groupe pour voir ses lignes, puis ouvrez une ligne pour consulter son détail et les actions disponibles."
+    },
+    {
+      "cle": "libelle.budget.mouvements.charge-absente",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "« {libelle} », prévue le {date} (charge, {etat})."
+    },
+    {
+      "cle": "libelle.budget.mouvements.du-prevision",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Du (prévision)"
+    },
+    {
+      "cle": "libelle.budget.mouvements.du-reglement",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Du (règlement)"
+    },
+    {
+      "cle": "libelle.budget.mouvements.echeances-affichees",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{nombre} {terme:TS_Echeance|#nombre} {accord:nombre|affichée|affichées} · prévu {montant}"
+    },
+    {
+      "cle": "libelle.budget.mouvements.entree-absente",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "« {libelle} », prévue le {date} ({terme:TS_Entree}, {etat})."
+    },
+    {
+      "cle": "libelle.budget.mouvements.filtre-libelle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Libellé : {recherche}"
+    },
+    {
+      "cle": "libelle.budget.mouvements.flux-fenetre",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{nombre} flux · {du} → {au}"
+    },
+    {
+      "cle": "libelle.budget.mouvements.fixer-plafond",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Fixer un plafond pour {nom}"
+    },
+    {
+      "cle": "libelle.budget.mouvements.indisponible",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ce poste de dépenses n’est plus disponible sur ce cycle."
+    },
+    {
+      "cle": "libelle.budget.mouvements.modifier-plafond",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Modifier le plafond de {nom}"
+    },
+    {
+      "cle": "libelle.budget.mouvements.ouvrir-poste",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Voir le détail de {nom}"
+    },
+    {
+      "cle": "libelle.budget.mouvements.note-selection",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{selection} {nombre} {accord:nombre|ligne sur|lignes sur} {total}, du {du} au {au} inclus."
+    },
+    {
+      "cle": "libelle.budget.mouvements.payes-selection",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "payés · sur la sélection"
+    },
+    {
+      "cle": "libelle.budget.mouvements.plafonds-depasses",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{nombre} {terme:TS_Plafond|#nombre} {accord:nombre|dépassé|dépassés} sur {terme:TS_Periode|le} :"
+    },
+    {
+      "cle": "libelle.budget.mouvements.recus-selection",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "reçus · sur la sélection"
+    },
+    {
+      "cle": "libelle.budget.mouvements.reglements-affiches",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{nombre} {accord:nombre|règlement affiché|règlements affichés} · réglé {montant}"
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.autre-cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Mouvements imputés à un autre {terme:TS_Cycle} ({nombre}) · sans effet sur ce {terme:TS_Bilan}"
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.autres-projets-sans-depense",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Les {nombre} autres projets n’ont encore réglé aucune {terme:TS_Depense}."
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.clos-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Clos le {date|date}."
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.cycles-clos-verses",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{nombre} {accord:nombre|cycle clos|cycles clos} · {montant} versés"
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.de-l-objectif",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{avant} → {apres} de l’objectif de {objectif|montant}"
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.depassement",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{niveau} « {poste} » en {terme:TS_Depassement} de {depassement|montant} · {terme:TS_Plafond} {plafond|montant}."
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.echeances-non-reglees",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Echeance|pluriel} non réglées"
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.en-depassement",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "En {terme:TS_Depassement} de {depassement|montant} · {terme:TS_Plafond} {plafond|montant}"
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.entrees-conservees",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{taux} {terme:TS_Entree|des} conservées"
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.lire-en-cours",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Lire {terme:TS_Bilan|le} en cours · {cycle}"
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.plus-grosse",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Plus grosse : {poste} · {montant|montant}"
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.pour-vises",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{resultat} pour {vise|montant} visés"
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.projets-sans-depense",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Les {nombre} projets de la vie n’ont encore réglé aucune {terme:TS_Depense}."
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.resultat-verse",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Resultat} versé {terme:TS_Patrimoine|au}"
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.titre",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Bilan} · {cycle}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.a-linstant",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{nombre} à l’instant"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.a-revoir-en",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Non validé ici · à revoir en {cycle}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.a-valider",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "À valider avant {terme:TS_Cloture|le}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.a-valider.aide",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Les points ouverts, par étape : chacun se traite là où il vit, et passe ici en « clos » à l’instant. Plus ils sont clos tôt, moins il reste à revoir à {terme:TS_Cloture|le}."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.actions-depuis",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{nombre} {accord:nombre|action enregistrée|actions enregistrées} depuis le {date|date}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.actions-depuis-derniere",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{nombre} {accord:nombre|action enregistrée|actions enregistrées} depuis le {date|date} · dernière le {quand}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.clos-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Clos le {date|date}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.clos-le-a",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Clos le {date|date} à {heure}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.cloturer-et-lancer",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Clôturer {cycle} et lancer {suivant}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.controles-bons",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{bons} / {total} bons"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.demandee-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "demandée le {date|date}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.depassement",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Poste} « {poste} » en {terme:TS_Depassement} de {depassement|montant} · {terme:TS_Plafond} {plafond|montant}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.deplier",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Déplier"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.derniere-cloture",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Dernière {terme:TS_Cloture} : {cycle}, {resultat} capitalisés."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.derniere-cloture-revus",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Dernière {terme:TS_Cloture} : {cycle}, {resultat} capitalisés, {nombre} {accord:nombre|point revu|points revus} plus tard."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.effet-actions",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{nombre} {accord:nombre|action|actions} {terme:TS_Cycle|du} {accord:nombre|est figée|sont figées} dans son historique, avec les contrôles et la marque de chaque point non validé ici."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.effet-actions-sans-nombre",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Les actions {terme:TS_Cycle|du} sont figées dans son historique, avec les contrôles et la marque de chaque point non validé ici."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.effet-bilan",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Bilan|le} est figé et {terme:TS_Resultat|le} {terme:TS_Cycle|du}, {resultat} à ce jour, est capitalisé une seule fois dans {terme:TS_Patrimoine|le}."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.effet-bilan-a-connaitre",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Bilan|le} est figé et {terme:TS_Resultat|le} {terme:TS_Cycle|du}, encore à connaître, est capitalisé une seule fois dans {terme:TS_Patrimoine|le}."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.effet-bilan-date",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Bilan|le} est figé et {terme:TS_Resultat|le} {resultat} est capitalisé une seule fois dans {terme:TS_Patrimoine|le}, au {date|date}."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.effet-coherence",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "La cohérence {terme:TS_Cycle|du} est vérifiée une dernière fois : {bons} / {total} contrôles bons aujourd’hui."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.effet-coherence-a-lire",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "La cohérence {terme:TS_Cycle|du} est vérifiée une dernière fois : contrôles à lire."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.effet-coherence-bloquant",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "La cohérence {terme:TS_Cycle|du} est vérifiée une dernière fois : {bons} / {total} contrôles bons aujourd’hui, bloquant : {bloquant}."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.effet-reportes",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{nombre} {accord:nombre|point non validé ici entre dans son|points non validés ici entrent dans leur} {terme:TS_Cycle} de revue, au premier jour."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.en-attente-depuis",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "En attente depuis le {date|date}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.en-cloture",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{cycle} est en {terme:TS_Cloture} : ses points sont figés, aucune nouvelle prévision n’y entre ({terme:TS_Depense|un} ou {terme:TS_Entree|un} déjà faite se saisit toujours). {suivant} démarrera à sa {terme:TS_Cloture} : aucune {terme:TS_Entree} datée du {date|date} ou après n’est possible avant."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.en-cours",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Cloture} en cours…"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.entrera-en-cloture",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Le {date|date}, {cycle} entrera en {terme:TS_Cloture} : ses points seront figés et seuls ceux encore ouverts se traiteront, ici. {suivant} attendra cette {terme:TS_Cloture} pour recevoir {terme:TS_Entree|des}."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.finaliser",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Finaliser les points ouverts"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.finaliser.aide",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Validez chaque point ouvert, ou décidez qu’un point non bloquant ne sera pas validé dans {cycle} : il y garde sa marque et se revoit dans {terme:TS_Cycle|le} choisi."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.laisse-a",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ce que {cycle} laisse à {suivant}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.le-garder-dans",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Le garder dans {cycle}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.ou-revoir",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Cycle} où revoir « {point} »"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.ouvert-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ouvert le {date|date}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.payee-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Payée le {date|date}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.points-clos",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{nombre} {accord:nombre|point clos|points clos}, les plus récents d’abord"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.points-ouverts",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{etape} : points ouverts"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.prevue-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "prévue le {date|date}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.recue-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Reçue le {date|date}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.regler-le-probleme",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Régler le problème : {point}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.replier",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Replier"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.reporte-de",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Reporté de {cycle}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.resultat-titre",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Resultat} de {cycle} et {terme:TS_Cycle} suivant"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.se-debloque",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Cloture|le} se débloque quand toutes ses conditions sont réunies."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.se-debloquera-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Cloture|le} se débloquera le {date|date}, à la fin du dernier jour {terme:TS_Cycle|du}, une fois toutes ses conditions réunies."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.sections-depliees",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Sections dépliées."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.sections-en-partie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Certaines sections sont dépliées."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.sections-repliees",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Sections repliées : les chiffres clés de chacune, le détail se déplie."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.synthese-figee",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Synthèse figée à {terme:TS_Cloture|le}. Le détail est dans {terme:TS_Bilan|le}."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.synthese-provisoire",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Synthèse provisoire, établie à ce jour et figée à {terme:TS_Cloture|le}. Le détail est dans {terme:TS_Bilan|le}."
+    },
+    {
+      "cle": "libelle.cycles.journal.v2.actions",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{nombre} {accord:nombre|action|actions}"
+    },
+    {
+      "cle": "libelle.cycles.journal.v2.avant-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Avant le {quand}, le journal du site n’est plus détaillé : les actions de ce début {terme:TS_Cycle|de} sont reconstituées depuis les données (création et dernière modification de chaque objet)."
+    },
+    {
+      "cle": "libelle.cycles.journal.v2.derniere-le",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "dernière le {quand}"
+    },
+    {
+      "cle": "libelle.cycles.journal.v2.fois",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "× {nombre}"
+    },
+    {
+      "cle": "libelle.cycles.journal.v2.ouvrir",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ouvrir : {libelle}"
+    },
+    {
+      "cle": "libelle.budget.plafonds.v2.compte",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{periode} · {nombre} {terme:TS_Poste|#nombre} · consommé = payé + à payer"
+    },
+    {
+      "cle": "libelle.budget.poste.v2.budget-du-projet-de-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Budget du projet de vie"
+    },
+    {
+      "cle": "libelle.budget.poste.v2.encore-attendu",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Encore attendu d’ici la fin {terme:TS_Periode|du}"
+    },
+    {
+      "cle": "libelle.budget.poste.v2.encore-prevu",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Encore prévu d’ici la fin {terme:TS_Periode|du}"
+    },
+    {
+      "cle": "libelle.budget.poste.v2.ligne-prevue",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{budget} · prévue le {date|date}{rythme} · prévu"
+    },
+    {
+      "cle": "libelle.budget.poste.v2.verifier-reception",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Vérifier la réception · {nom}"
+    },
+    {
+      "cle": "libelle.budget.poste.v2.verifier-reglement",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Vérifier le règlement · {nom}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.cloturer-le-cycle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Clôturer le cycle"
     }
   ]
 }
