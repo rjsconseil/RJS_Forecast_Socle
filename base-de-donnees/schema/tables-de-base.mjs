@@ -22,6 +22,11 @@ CREATE TABLE "PARAM_objets_sql" (nom text NOT NULL, sorte text NOT NULL, fichier
   "installeLe" timestamptz NOT NULL, PRIMARY KEY (sorte, nom));
 CREATE TABLE "PARAM_lectures" (nom text PRIMARY KEY, procedure text, parametres text NOT NULL, texte text NOT NULL,
   version text NOT NULL, "installeLe" timestamptz NOT NULL);
+CREATE TABLE "PARAM_formules" (cle text NOT NULL, formule text NOT NULL, "sql" text NOT NULL,
+  origine boolean NOT NULL DEFAULT false, sorte text NOT NULL, decimales integer, entrees text[] NOT NULL,
+  PRIMARY KEY (cle, formule));
+CREATE TABLE "PARAM_reglages" (cle text PRIMARY KEY, type text NOT NULL, portee text NOT NULL, origine jsonb);
+CREATE UNIQUE INDEX "PARAM_formules_origine" ON "PARAM_formules" (cle) WHERE origine;
 `;
 
 /** Colonnes techniques de chaque table de collection (les colonnes métier viennent après, une par champ déclaré). */

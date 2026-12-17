@@ -12,7 +12,7 @@ import pg from 'pg';
 import { q } from '../../api/src/socle/data/engines/tables.mjs';
 
 const NON_REPRISES = new Set(['PARAM_tables', 'PARAM_colonnes', 'PARAM_objets_sql', 'PARAM_lectures', 'PARAM_limites',
-  'PARAM_empreintes', 'PARAM_lancements']);
+  'PARAM_empreintes', 'PARAM_lancements', 'PARAM_formules', 'PARAM_reglages']);
 const CLES_DE_L_INSTALLATEUR = ['@installation', '@payloadSchemaVersion'];
 const PAQUET = 2000;
 

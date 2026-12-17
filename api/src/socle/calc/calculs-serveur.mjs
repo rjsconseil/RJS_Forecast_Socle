@@ -23,6 +23,7 @@ import { fail } from '../errors.mjs';
 import { evaluate, parseFormula, referencesOf, substitute } from './formula.mjs';
 import { nombre } from '../format-chiffres.mjs';
 import { currentRuntime } from '../runtime-context.mjs';
+import { versSql } from '../../../../shared/calc/formula-sql.mjs';
 
 export const CALCUL_PARAM_PREFIX = 'calcul.';
 /** Source des lignes d'un agrégat (forme de ligne choisie parmi celles qui lisent le même objet). */
@@ -308,4 +309,49 @@ export function exempleDe(key, formule = null) {
   return { key, label: d.label, unit: d.unite, decimals: decimales, description: d.description, module: 'administration', value, status: value === null ? 'unavailable' : 'ok',
     unavailableReason: value === null ? 'Calcul impossible sur l’exemple.' : null, formula: f,
     parameter: formule ? { key: CALCUL_PARAM_PREFIX + key, revision: null, origin: 'aperçu non enregistré', updatedAt: null, isDefault: false } : { key: CALCUL_PARAM_PREFIX + key, revision: 0, origin: 'défaut du code', updatedAt: null, isDefault: true }, explanation: `${ligne}${substitute(ast, valeurOf, fmt)} = ${fmt(value)}`, inputs, period: null };
+}
+
+// ---------- Formules en base ----------
+// Les procédures de calcul en base appliquent les formules en vigueur, traduites en SQL (shared/calc/formula-sql.mjs).
+// Catalogue PARAM_formules (installé par base-de-donnees/) : une ligne par (calcul, texte de formule) avec sa
+// traduction ; `origine` marque la formule du code. La formule en vigueur se lit en base : celle réglée dans
+// REG_parameters (`calcul.<clé>`, hors défaut), sinon l'origine (outils."FUNC_formule"). Le site écrit les
+// traductions : celles d'origine à l'ouverture, celle d'une formule réglée dans la transaction qui l'enregistre.
+
+const INSERER_FORMULE = `INSERT INTO "PARAM_formules" (cle, formule, "sql", origine, sorte, decimales, entrees)
+  VALUES ($1::text, $2::text, $3::text, $4::boolean, $5::text, $6::integer, $7::text[])
+  ON CONFLICT (cle, formule) DO UPDATE SET "sql" = excluded."sql", origine = excluded.origine OR "PARAM_formules".origine,
+    sorte = excluded.sorte, decimales = excluded.decimales, entrees = excluded.entrees`;
+
+function ligneDeFormule(d, formule, origine) {
+  const entrees = Object.keys(d.sorte === 'agregat' ? sourceEnVigueur(d.key).entrees : d.entrees);
+  return { text: INSERER_FORMULE, values: [d.key, formule, versSql(parseFormula(formule)), origine, d.sorte, d.decimales ?? null, entrees] };
+}
+
+/**
+ * À l'ouverture : les traductions des formules d'origine (l'ancienne origine d'un calcul cesse de l'être) et celles
+ * des formules réglées `reglees` [[clé, formule]] (après une réinstallation, le catalogue repart des réglages).
+ */
+export function requetesDesFormulesDOrigine(reglees = []) {
+  const requetes = [
+    { text: 'UPDATE "PARAM_formules" SET origine = false WHERE origine', values: [] },
+    ...calculsDeclares().map((d) => ligneDeFormule(d, d.formule, true)),
+  ];
+  for (const [cle, formule] of reglees) {
+    const d = CALCULS.get(cle);
+    if (!d || typeof formule !== 'string') continue;
+    try { requetes.push(ligneDeFormule(d, formule, false)); } catch { /* formule devenue invalide : l'origine s'applique */ }
+  }
+  return requetes;
+}
+
+/** Écriture dérivée (sgbd.ecrituresDerivees) : une formule réglée s'enregistre avec sa traduction SQL. */
+export function requetesDesFormulesReglees(change) {
+  const requetes = [];
+  for (const [collection, id, objet] of change.upserts ?? []) {
+    if (collection !== 'parameters' || !id.startsWith(CALCUL_PARAM_PREFIX) || objet?.isDefault) continue;
+    const d = CALCULS.get(id.slice(CALCUL_PARAM_PREFIX.length));
+    if (d && typeof objet.value === 'string') requetes.push(ligneDeFormule(d, objet.value, false));
+  }
+  return requetes;
 }

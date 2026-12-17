@@ -145,7 +145,7 @@ const OBJETS = new URL('../objets/', import.meta.url);
 const sql = (nom) => readFileSync(new URL(nom + '.sql', OBJETS), 'utf8');
 // Filtres et règles (fonctions SQL), relations, calculs, contrôles puis échéances : les vues s'appuient sur les
 // filtres et les règles. Les procédures de calcul (08) viennent en dernier : elles s'appuient sur tout le reste.
-export const FICHIERS = ['00-filtres', '00-regles', '01-relations', '02-calculs', '05-controles', '06-echeances', '07-cycles', '08-procedures'];
+export const FICHIERS = ['00-filtres', '00-regles', '01-relations', '02-calculs', '05-controles', '06-echeances', '07-cycles', '08-procedures', '09-reglages'];
 // Extension installée seulement quand les tables de l'application autonome Mes projets existent.
 const EXTENSION = '04-application-projets';
 
@@ -181,7 +181,7 @@ export function objetsSql(fichiers = [...FICHIERS, EXTENSION]) {
 /** Un script ne s'installe que si toutes les tables qu'il lit existent (tables du plan ou créées par les objets). */
 function fichiersInstallables(tables) {
   const base = FICHIERS.map(sql).join('\n');
-  const disponibles = new Set([...tables,
+  const disponibles = new Set([...tables, ...Array.from(TABLES_DE_BASE.matchAll(/CREATE TABLE "(\w+)"/g), (m) => m[1]),
     ...Array.from(base.matchAll(/CREATE (?:TABLE IF NOT EXISTS|OR REPLACE (?:FUNCTION|VIEW|PROCEDURE)) (?:outils\.)?"(\w+)"/g), (m) => m[1])]);
   const lisible = (script) => [...script.matchAll(/(?:FROM|JOIN|INTO) "(\w+)"/g)].every((m) => disponibles.has(m[1]));
   // Un site sans les modules dont les objets lisent les tables (ex. sans BPM) : aucun objet, aucune lecture nommée.

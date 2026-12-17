@@ -67,6 +67,23 @@ COMMIT;
 3. **Traces** : `PARAM_empreintes` (dernières entrées et entrées du résultat enregistré, par procédure et profil) et
    `PARAM_lancements` (chaque lancement : paramètres, mode, empreinte, issue, durée, lignes).
 
+## Réglages et formules dans une procédure
+
+Une procédure ne reçoit pas les réglages du site du JavaScript : elle les lit en base, typés
+([09-reglages.sql](../base-de-donnees/objets/09-reglages.sql)).
+
+- **Réglages** : `outils."FUNC_reglage_entier"(clé, profil)`, `_nombre`, `_texte`, `_booleen` (et `outils."FUNC_reglage"`
+  en jsonb) : la valeur du profil (portée profil), sinon celle du site (`REG_parameters`), sinon l'origine du code, que le
+  site écrit à l'ouverture dans `PARAM_reglages`. Le type est forcé à la lecture : pas de contrôle de type en JavaScript.
+- **Formules de Réglages** (calculs du serveur, `calcul.<clé>`) : `outils."FUNC_formule_appliquee"(clé, noms, expressions)`
+  rend la formule en vigueur en SQL, chaque valeur nommée remplacée par une expression (colonne, paramètre) ; la
+  procédure l'exécute UNE fois sur toutes ses lignes (`EXECUTE format(…)`). `outils."FUNC_calcul"(clé, noms, valeurs)`
+  calcule une valeur seule (arrondi comme le site, `outils."FUNC_arrondi"`). Les traductions SQL sont dans
+  `PARAM_formules` : celles d'origine, écrites à l'ouverture, et celle d'une formule réglée, écrite dans la transaction
+  qui l'enregistre. Même résultat qu'en JavaScript (test de concordance sur toutes les formules).
+- La formule en vigueur (`outils."FUNC_formule_sql"`) et les réglages lus entrent dans les entrées de l'empreinte : un
+  réglage changé invalide le résultat enregistré.
+
 ## Ajouter une procédure
 
 Dans [08-procedures.sql](../base-de-donnees/objets/08-procedures.sql), sous sa section :

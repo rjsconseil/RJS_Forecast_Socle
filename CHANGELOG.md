@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : réglages et formules de Réglages lus en base — 17 décembre 2026
+
+- Fondation du programme « zéro calcul métier en JavaScript » : les procédures de calcul en base lisent elles-mêmes les réglages et appliquent les formules réglables de Réglages, avec le même résultat que le JavaScript.
+- Formules : `shared/calc/formula-sql.mjs` traduit une formule (langage de `formula.mjs`) en expression SQL numeric, mêmes règles (valeur inconnue qui se propage, division par zéro inconnue, comparaisons à 1 ou 0, arrondi comme `Math.round`). Catalogue `PARAM_formules` (table de base) : traductions d'origine écrites par le site à l'ouverture, celle d'une formule réglée dans la transaction qui l'enregistre (écritures dérivées du moteur `sgbd`). Fonctions `outils."FUNC_formule_sql"`, `"FUNC_formule_appliquee"`, `"FUNC_calcul"`, `"FUNC_arrondi"` (base-de-donnees/objets/09-reglages.sql).
+- Réglages : `PARAM_reglages` (origines des réglages simples, écrites à l'ouverture) ; `outils."FUNC_reglage"` et ses versions typées `_entier`, `_nombre`, `_texte`, `_booleen` (valeur du profil, sinon du site, sinon d'origine), type forcé à la lecture.
+- Tests : concordance JavaScript ↔ SQL sur les 99 formules déclarées (valeurs d'exemple, inconnues, zéros, tirages, cas limites) ; formule réglée et remise à l'origine ; réglages du site et du profil.
+- Copie de la base de Roosevelt (réinstaller puis recharger) : 24 vues identiques (lignes et valeurs), tables identiques ; 107 formules et 459 réglages écrits à l'ouverture. Relevés : `revue-modele/releves-reglages-en-base.md`.
+
 ## Grand noyau (socle) : garde-fou « aucun calcul métier en JavaScript » — 17 décembre 2026
 
 - Demande de Roosevelt : zéro calcul métier en JavaScript, famille par famille. `npm run controle:calculs-js` lit l'arbre syntaxique du code du site (`api/src`) et compte, par famille (budget, financement, cycle, calendrier, patrimoine, noyau, BPM, formules de Réglages), les fonctions qui calculent encore : opérations sur des valeurs, cumuls, arrondis, totaux, calculs de dates. Les fichiers techniques (validation, formats, HTTP, sécurité, supervision, outils de contrôle) sont comptés à part.
