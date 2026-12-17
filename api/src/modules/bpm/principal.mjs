@@ -8,10 +8,12 @@ import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
 import { ensureCyclePeriods } from './cycle-ids.mjs';
 import { GOAL_TYPES } from '../patrimoine/api.mjs';
 import { today } from '../budget/api.mjs';
-import { preparationOf, cycleState, metricContext, closingContract } from './cycle-state.mjs';
+import { preparationOf, cycleState as cycleStateCalcule, metricContext, closingContract } from './cycle-state.mjs';
 
 /** Commandes et lectures de l'ensemble principal ; `kit` : la portée de BPM et ses services assemblés (index.mjs). */
 export function principalCommands(socle, kit) {
+  // État du cycle : identifiants et ouverture des périodes lus dans la lecture `periodes` quand la base l'a préparée.
+  const cycleState = (state, cycle) => cycleStateCalcule(state, cycle, undefined, { periodes: socle.lecture(state, 'periodes') });
   const { om, parameters, requireComposition, lifeProjects, closureView, figuresFor, evaluateFigure, closingOf, reads, recordClosure, closing, applyVision } = kit;
   return {
     async updateVision(ctx, input = {}) {

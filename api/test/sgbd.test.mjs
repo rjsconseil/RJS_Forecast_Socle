@@ -663,7 +663,8 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
     const fonctions = (await pool.query(`SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
       WHERE n.nspname=current_schema() AND proname LIKE 'forecast\\_%' AND provolatile='i'`)).rows.map((r) => r.proname).sort();
     const filtres = await import('../src/socle/data/filtres.mjs');
-    assert.deepEqual(fonctions, [...Object.keys(filtres), 'forecast_cout_projet', 'forecast_date_imputation', 'forecast_ecart',
+    assert.deepEqual(fonctions, [...Object.keys(filtres), 'forecast_cout_projet', 'forecast_cycle_actif', 'forecast_date_imputation', 'forecast_ecart',
+      'forecast_id_cycle', 'forecast_periode_cle', 'forecast_periode_debut', 'forecast_periode_fin', 'forecast_periode_rang',
       'forecast_fenetre_debut', 'forecast_fenetre_fin', 'forecast_mois_ecoules', 'forecast_montant_affiche', 'forecast_moyenne_mensuelle', 'forecast_occurrences', 'forecast_ref_poste',
       'forecast_source_financement', 'forecast_tresorerie'].sort());
 
@@ -752,6 +753,27 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
         to_char(forecast_fenetre_fin($1::date),'YYYY-MM-DD') AS fin`, [jour]);
       assert.deepEqual(f, fenetreEcheances(jour), jour);
     }
+
+    // Périodes des cycles : rang, bornes, clé et identifiant calculés par la base comme par modules/cycle/periods.mjs,
+    // pour chaque jour d'ancrage (1 à 28), fins de mois, 29 février et changements d'année compris.
+    const { periodContaining, cycleIdOf } = await import('../src/modules/cycle/periods.mjs');
+    const jours = ['2024-02-28', '2024-02-29', '2024-03-01', '2025-12-31', '2026-01-01', '2026-01-27', '2026-11-28', '2026-12-17', '2028-02-29', '1999-12-31'];
+    const premiers = ['2024-01-15', '2026-11-28', '1999-06-01'];
+    let periodes = 0;
+    for (let ancrage = 1; ancrage <= 28; ancrage++) {
+      const { rows } = await pool.query(`SELECT j, p, to_char(forecast_periode_debut(r,$2::integer),'YYYY-MM-DD') AS debut,
+          to_char(forecast_periode_fin(r,$2::integer),'YYYY-MM-DD') AS fin, forecast_periode_cle(r) AS cle,
+          array(SELECT forecast_id_cycle(r, forecast_periode_rang(x::date,$2::integer)) FROM unnest($3::text[]) x) AS ids
+        FROM unnest($1::text[]) WITH ORDINALITY AS t(j, p), LATERAL (SELECT forecast_periode_rang(j::date,$2::integer) AS r) rr ORDER BY p`,
+      [jours, ancrage, premiers]);
+      for (const row of rows) {
+        const attendu = periodContaining(row.j, ancrage);
+        assert.deepEqual({ debut: row.debut, fin: row.fin, cle: row.cle }, { debut: attendu.start, fin: attendu.end, cle: attendu.key }, `${row.j} ancrage ${ancrage}`);
+        assert.deepEqual(row.ids, premiers.map((d) => cycleIdOf(attendu, periodContaining(d, ancrage).index)), `identifiants ${row.j} ancrage ${ancrage}`);
+        periodes += 1;
+      }
+    }
+    assert.equal(periodes, 28 * jours.length);
 
     // Les écrans lisent les échéances préparées par la base : budgetLines rend les mêmes lignes, dans le même ordre,
     // que le calcul en JavaScript, dans la fenêtre comme hors fenêtre (où il calcule lui-même).

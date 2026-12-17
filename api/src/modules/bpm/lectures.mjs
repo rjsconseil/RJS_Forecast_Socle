@@ -2,9 +2,17 @@
 // (socle/data/engines/sql/03-lectures.sql), avec leur calcul de secours identique.
 import { objets, sansEspacesDeBord, somme } from '../../socle/data/lectures-regles.mjs';
 import { forecast_dans_periode, forecast_mouvement_regle } from '../../socle/data/filtres.mjs';
+import { cycleBounds, cycleIdOf, periodByIndex, periodByKey } from '../budget/api.mjs';
 
 /** Clé d'une ligne de règlements : un budget dans une période d'un cycle. */
 export const clePaiements = (cycleLinkId, budgetId, periodStart, periodEnd) => [cycleLinkId, budgetId, periodStart, periodEnd].join('\0');
+
+/** Clé d'une période de cycle dans la lecture `periodes`. */
+export const clePeriode = (cycleLinkId, periodKey) => `${cycleLinkId}@${periodKey}`;
+
+/** Période enregistrée (CL_cycles) d'un cycle, par clé de période. */
+const periodeEnregistree = (state, link, periodKey) => objets(state.cycles)
+  .find((c) => c.userId === link.userId && c.cycleLinkId === link.id && c.periodKey === periodKey);
 
 export const bpmLectures = [
   {
@@ -72,6 +80,34 @@ export const bpmLectures = [
       const total = (direction) => somme(paid.filter((o) => o.direction === direction).map((o) => o.realizedAmountCents)) ?? 0;
       const signed = paid.map((o) => (o.realizedAmountCents == null ? null : o.direction === 'income' ? o.realizedAmountCents : o.direction === 'charge' ? -o.realizedAmountCents : null));
       return { cycleLinkId: cycle.cycleLinkId ?? null, budgetId: b.id, periodStart, periodEnd, receivedCents: total('income'), spentCents: total('charge'), netCents: somme(signed) ?? 0 };
+    },
+  },
+  {
+    // Une période d'un cycle actif, de la première à celle du jour de la lecture : identifiant (celui enregistré à
+    // l'ouverture, sinon celui qu'elle recevra), enregistrée ou non, courante ou non.
+    nom: 'periodes',
+    cle: 'id',
+    pages: ['/api/bpm'],
+    cles(state, jour) {
+      const cles = [];
+      for (const link of objets(state.cycleLinks)) {
+        const b = link.userId == null ? null : cycleBounds(link, jour);
+        if (!b) continue;
+        for (let i = b.first.index; i <= b.current.index; i++) cles.push(clePeriode(link.id, periodByIndex(i, link.anchorDay).key));
+      }
+      return cles;
+    },
+    ligne(state, id, jour) {
+      const at = id.lastIndexOf('@');
+      const link = at > 0 ? state.cycleLinks?.[id.slice(0, at)] : null;
+      const b = link && link.userId != null ? cycleBounds(link, jour) : null;
+      const p = b ? periodByKey(id.slice(at + 1), link.anchorDay) : null;
+      if (!p || p.index < b.first.index || p.index > b.current.index) return undefined;
+      const rec = periodeEnregistree(state, link, p.key);
+      return {
+        id, cycleLinkId: link.id, periodKey: p.key, periodStart: p.start, periodEnd: p.end, rank: p.index - b.first.index + 1,
+        idCycle: rec?.idCycle ?? cycleIdOf(p, b.first.index), opened: Boolean(rec), current: p.index === b.current.index,
+      };
     },
   },
 ];

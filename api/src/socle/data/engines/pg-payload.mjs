@@ -17,7 +17,7 @@ const TYPES = { string: 'text', number: 'numeric', boolean: 'boolean' };
 const literal = (s) => "E'" + s.replaceAll('\\', '\\\\').replaceAll("'", "''") + "'";
 const valueType = (value) => value === null ? null : (TYPES[typeof value] ?? 'jsonb');
 // Type métier → type des valeurs JSON dont il précise le sens (une date reste écrite en texte par le code).
-const PRECISE = Object.freeze({ date: 'text', timestamptz: 'text', bigint: 'numeric' });
+const PRECISE = Object.freeze({ date: 'text', timestamptz: 'text', bigint: 'numeric', integer: 'numeric' });
 /** Une colonne de type `current` accepte des valeurs de type `wanted` sans conversion. */
 export const compatible = (current, wanted) => !wanted || current === wanted || current === 'jsonb'
   || PRECISE[wanted] === current || PRECISE[current] === wanted;
@@ -183,7 +183,7 @@ function columnName(key, names) {
   }
 }
 
-/** Champs des objets et leur type de colonne ; avec `table`, le type métier (date, timestamptz, bigint). */
+/** Champs des objets et leur type de colonne ; avec `table`, le type métier (date, timestamptz, bigint, integer). */
 export function requiredFields(objects, table = null) {
   const fields = new Map();
   for (const object of objects) {
@@ -446,9 +446,10 @@ const CONVERSIONS = Object.freeze({
   date: (c) => `${c} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' AND pg_input_is_valid(${c}, 'date')`,
   timestamptz: (c) => `${c} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$' AND pg_input_is_valid(${c}, 'timestamptz')`,
   bigint: (c) => `${c} = trunc(${c}) AND ${c} BETWEEN -9223372036854775808 AND 9223372036854775807`,
+  integer: (c) => `${c} = trunc(${c}) AND ${c} BETWEEN -2147483648 AND 2147483647`,
 });
 
-/** Colonnes encore en text / numeric dont le type métier est date, timestamptz ou bigint (`[{ table, field, col, from, to }]`). */
+/** Colonnes encore en text / numeric dont le type métier est date, timestamptz, bigint ou integer (`[{ table, field, col, from, to }]`). */
 export function columnsToType(schemas) {
   const out = [];
   for (const [table, schema] of schemas) {
@@ -461,7 +462,7 @@ export function columnsToType(schemas) {
 }
 
 /**
- * Donne à chaque colonne son type métier (date, timestamptz, bigint), sous le verrou exclusif du catalogue.
+ * Donne à chaque colonne son type métier (date, timestamptz, bigint, integer), sous le verrou exclusif du catalogue.
  * Chaque valeur est d'abord contrôlée : une seule valeur qui ne se convertit pas sans perte arrête la conversion
  * avec la liste des colonnes à corriger. Les vues forecast_* (qui dépendent des colonnes) sont supprimées et
  * réinstallées ensuite par le moteur ; les garanties de l'ancien type sont remplacées par celles du nouveau.

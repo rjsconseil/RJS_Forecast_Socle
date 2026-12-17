@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 const sql = name => readFileSync(new URL('./sql/' + name + '.sql', import.meta.url), 'utf8');
 // Filtres et règles (fonctions SQL), relations, calculs, contrôles puis échéances : les vues s'appuient sur les
 // filtres et les règles.
-const base = ['00-filtres', '00-regles', '01-relations', '02-calculs', '05-controles', '06-echeances'].map(sql).join('\n');
+const base = ['00-filtres', '00-regles', '01-relations', '02-calculs', '05-controles', '06-echeances', '07-cycles'].map(sql).join('\n');
 // Une lecture par bloc « -- lecture <nom> » ; l'en-tête du fichier (avant la première lecture) n'est que commentaire.
 const queries = sql('03-lectures').split(/^-- lecture (\w+)\s*$/m).slice(1).reduce((all, part, i, parts) =>
   i % 2 ? all : [...all, [part, parts[i + 1].trim()]], []);
@@ -44,7 +44,9 @@ export async function installScreens(pool, tables) {
 
 // Le pilote retourne int8 et numeric comme chaînes. Les requêtes ne sélectionnent que
 // des entiers (centimes, centièmes d'heure, décomptes), du texte, des booléens, des jours et des horodatages.
+// Clé d'une ligne lue : son champ `id` quand la lecture en a un, sinon la clé composée des règlements par période.
 function rowKey(row) {
+  if (row.id !== undefined) return row.id;
   if (row.periodStart !== undefined) return [row.cycleLinkId, row.budgetId, row.periodStart, row.periodEnd].join('\0');
   return row.id ?? row.cycleLinkId ?? row.budgetId;
 }

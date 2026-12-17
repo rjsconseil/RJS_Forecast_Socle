@@ -21,7 +21,7 @@ import { essentialsParameter } from './natures.mjs';
 import { createProjects } from './projects.mjs';
 import { createReglementsParCycle } from './reglements-par-cycle.mjs';
 import { awaitingClosure, createClosing, LOCK_PARAMETER } from './closing.mjs';
-import { preparationOf, cycleState, metricContext, closingContract, legacyResultFigure, collectSources } from './cycle-state.mjs';
+import { preparationOf, cycleState as cycleStateCalcule, metricContext, closingContract, legacyResultFigure, collectSources } from './cycle-state.mjs';
 import { bpmCompositions, bpmExtensions } from './extensions.mjs';
 import { principalCommands } from './principal.mjs';
 import { bpmInspection } from './inspection.mjs';
@@ -97,6 +97,8 @@ export default {
 
   setup(socle) {
     const { om, metrics, parameters } = socle;
+    // État du cycle : identifiants et ouverture des périodes lus dans la lecture `periodes` quand la base l'a préparée.
+    const cycleState = (state, cycle, now) => cycleStateCalcule(state, cycle, now, { periodes: socle.lecture(state, 'periodes') });
 
     function requireComposition(state, ctx) {
       const userId = om.requireUser(state, ctx);
