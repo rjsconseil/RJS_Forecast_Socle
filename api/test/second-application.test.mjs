@@ -56,7 +56,7 @@ test('deuxième application · serveur : un module de niveau 3 se branche à cô
   assert.deepEqual([schema.name, schema.space, schema.collections.map((collection) => collection.name)], ['application.sante', 'application.sante', ['healthRecords']]);
   const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(dataFile.replace(/\.json$/, '.sqlite'));
-  const spaces = db.prepare('SELECT collection, table_name, space FROM SY_tables').all();
+  const spaces = db.prepare('SELECT collection, table_name, space FROM PARAM_tables').all();
   db.close();
   assert.ok(spaces.some((t) => t.space === 'application.bpm'));
   assert.deepEqual(spaces.filter((t) => t.space === 'application.sante').map((t) => [t.collection, t.table_name]), [['healthRecords', 'SY_health_records']], 'hors des cinq sections du site : table système');

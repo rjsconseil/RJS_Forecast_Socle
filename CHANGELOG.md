@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : domaine PARAM_ pour la technique du site — 17 décembre 2026
+
+- Les tables techniques passent de SY_ à PARAM_ : `PARAM_store`, `PARAM_tables`, `PARAM_journal`, `PARAM_limites` (ex-SY_throttle), `PARAM_partitions`, `PARAM_colonnes` (ex-SY_payload_columns). SY_ ne garde que les comptes, REG_ les réglages. À l'ouverture, une base aux anciens noms est renommée (tables, index, séquences, catalogue des colonnes), rien n'est copié ni effacé, dans les deux moteurs (`tables-techniques.mjs`).
+- Nouveaux catalogues : `PARAM_objets_sql` (vues, fonctions, procédures, tables et index installés, avec leur fichier et la version du code) et `PARAM_lectures` (lectures nommées, procédure appelée, paramètres, texte SQL).
+- Copie de la base réelle : les 6 tables gardent leurs lignes et leurs valeurs (empreintes md5 identiques, sauf les 7 lignes du catalogue des colonnes qui nomment désormais PARAM_journal) ; 13 lectures d'écran identiques ; 73 objets SQL et 13 lectures catalogués.
+
 ## Grand noyau (socle) : procédures de calcul en base, au mécanisme commun — 17 décembre 2026
 
 - Règle de Roosevelt : tout calcul en base est une procédure préfixée par sa section, appelée `(profil, jour, mode, input_…, resultat, issue, empreinte)`. Le mode vaut `entrees` (entrées seulement), `total` (entrées puis traitement) ou `enregistrer`. Les fonctions ne servent que de compléments.

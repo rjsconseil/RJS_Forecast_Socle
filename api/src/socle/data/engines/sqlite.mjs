@@ -1,9 +1,9 @@
 // P5 · Données gérées — couche de STOCKAGE, moteur « sqlite » (SQLite intégré à Node), données PARTITIONNÉES PAR USER.
 // Une base, un fichier (`<base>.sqlite`). Chaque collection est une table rangée par section du site (voir tables.mjs) :
 // `id` clé de l'objet, `user_id` (sa partition), `revision` de la partition à sa dernière écriture, `data` (objet complet
-// en JSON). Le journal (SY_journal) ne fait que s'allonger ; une partition n'en garde en mémoire que la fin.
+// en JSON). Le journal (PARAM_journal) ne fait que s'allonger ; une partition n'en garde en mémoire que la fin.
 //
-// Partitions : chaque user est une partition (ses objets, son journal, sa révision dans SY_partitions) ; la partition
+// Partitions : chaque user est une partition (ses objets, son journal, sa révision dans PARAM_partitions) ; la partition
 // système (clé '') porte les paramètres, les valeurs simples du socle et les objets sans user. Une écriture est une
 // transaction qui ne touche que les partitions concernées et vérifie leur révision : si une autre instance a écrit
 // entre-temps la même partition, l'écriture est refusée (PERSISTENCE_CONFLICT) et la couche de gestion la rejoue sur
@@ -20,31 +20,41 @@ import { journalEntry } from '../journal.mjs';
 import { DomainError } from '../../errors.mjs';
 import { acquireLock, releaseLock } from './lock.mjs';
 import { JsonFilesEngine } from './json-files.mjs';
+import { renommerTablesTechniquesSqlite } from './tables-techniques.mjs';
 import { JOURNAL_WINDOW, partitionOf, q, relocationsOf, SECTIONS, SYSTEM_PARTITION, sectionPrefixOfTable, tableOf } from './tables.mjs';
 
 /** La base d'un stockage : `store.json` (nom historique) ou `store.sqlite` désignent `store.sqlite`. */
 export const sqlitePathOf = (path) => (path.endsWith('.json') ? path.slice(0, -5) + '.sqlite' : path);
 const jsonPathOf = (dbPath) => dbPath.replace(/\.sqlite$/, '') + '.json';
-/** Valeurs simples gérées par partition, jamais rangées dans SY_store comme valeurs du socle. */
+/** Valeurs simples gérées par partition, jamais rangées dans PARAM_store comme valeurs du socle. */
 const PARTITION_SCALARS = new Set(['revision', 'updatedAt']);
 const userParam = (key) => (key === SYSTEM_PARTITION ? null : key);
 
 const BASE_SCHEMA = `
-  CREATE TABLE IF NOT EXISTS SY_store (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS SY_tables (collection TEXT PRIMARY KEY, table_name TEXT NOT NULL UNIQUE, section TEXT NOT NULL, space TEXT);
-  CREATE TABLE IF NOT EXISTS SY_journal (
+  CREATE TABLE IF NOT EXISTS PARAM_store (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS PARAM_tables (collection TEXT PRIMARY KEY, table_name TEXT NOT NULL UNIQUE, section TEXT NOT NULL, space TEXT);
+  CREATE TABLE IF NOT EXISTS PARAM_journal (
     seq INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, command TEXT, user_id TEXT, outcome TEXT,
     data TEXT NOT NULL CHECK (json_valid(data))
   );
-  CREATE INDEX IF NOT EXISTS SY_journal_at ON SY_journal (at);
-  CREATE INDEX IF NOT EXISTS SY_journal_user ON SY_journal (user_id, seq);
-  CREATE TABLE IF NOT EXISTS SY_partitions (user_id TEXT PRIMARY KEY, revision INTEGER NOT NULL, updated_at TEXT, journal_from INTEGER NOT NULL DEFAULT 0);
+  CREATE INDEX IF NOT EXISTS PARAM_journal_at ON PARAM_journal (at);
+  CREATE INDEX IF NOT EXISTS PARAM_journal_user ON PARAM_journal (user_id, seq);
+  CREATE TABLE IF NOT EXISTS PARAM_partitions (user_id TEXT PRIMARY KEY, revision INTEGER NOT NULL, updated_at TEXT, journal_from INTEGER NOT NULL DEFAULT 0);
 `;
 
 function connect(file) {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA busy_timeout = 5000;');
-  db.exec(BASE_SCHEMA);
+  // Tables techniques encore sous leur ancien nom (SY_…) : renommées en PARAM_… avant de créer le schéma de base.
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    renommerTablesTechniquesSqlite(db);
+    db.exec(BASE_SCHEMA);
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
   return db;
 }
 
@@ -52,7 +62,7 @@ const conflict = (message, details) => new DomainError('PERSISTENCE_CONFLICT', m
 
 /** Les tables connues de la base : collection → table. */
 function tablesOf(db) {
-  return new Map(db.prepare('SELECT collection, table_name FROM SY_tables ORDER BY rowid').all().map((t) => [t.collection, t.table_name]));
+  return new Map(db.prepare('SELECT collection, table_name FROM PARAM_tables ORDER BY rowid').all().map((t) => [t.collection, t.table_name]));
 }
 
 function ensureTable(db, tables, collection, space) {
@@ -62,7 +72,7 @@ function ensureTable(db, tables, collection, space) {
   db.exec(`CREATE TABLE IF NOT EXISTS ${q(table)} (
     id TEXT PRIMARY KEY, user_id TEXT, revision INTEGER NOT NULL, data TEXT NOT NULL CHECK (json_valid(data)));
     CREATE INDEX IF NOT EXISTS ${q(table + '_user')} ON ${q(table)} (user_id);`);
-  db.prepare('INSERT INTO SY_tables (collection, table_name, section, space) VALUES (?, ?, ?, ?) ON CONFLICT(collection) DO NOTHING')
+  db.prepare('INSERT INTO PARAM_tables (collection, table_name, section, space) VALUES (?, ?, ?, ?) ON CONFLICT(collection) DO NOTHING')
     .run(collection, table, sectionPrefixOfTable(table), space ?? null);
   tables.set(collection, table);
   return table;
@@ -73,18 +83,18 @@ function ensureTable(db, tables, collection, space) {
  * partition partant de la dernière révision globale. Rien d'autre ne change : les objets portaient déjà leur user.
  */
 function upgrade(db) {
-  if (db.prepare('SELECT 1 FROM SY_partitions LIMIT 1').get()) return null;
-  const row = db.prepare("SELECT value FROM SY_store WHERE key = 'revision'").get();
+  if (db.prepare('SELECT 1 FROM PARAM_partitions LIMIT 1').get()) return null;
+  const row = db.prepare("SELECT value FROM PARAM_store WHERE key = 'revision'").get();
   if (!row) return null; // base neuve
   const revision = Number(JSON.parse(row.value)) || 0;
-  const at = db.prepare("SELECT value FROM SY_store WHERE key = 'updatedAt'").get();
+  const at = db.prepare("SELECT value FROM PARAM_store WHERE key = 'updatedAt'").get();
   const updatedAt = at ? JSON.parse(at.value) : null;
   const users = new Set();
   for (const table of tablesOf(db).values()) {
     for (const r of db.prepare(`SELECT DISTINCT user_id FROM ${q(table)} WHERE user_id IS NOT NULL`).all()) users.add(r.user_id);
   }
   // La révision globale passe à la partition système ; chaque partition de user repart de 0 (la vue complète garde la révision).
-  const insert = db.prepare('INSERT INTO SY_partitions (user_id, revision, updated_at) VALUES (?, ?, ?)');
+  const insert = db.prepare('INSERT INTO PARAM_partitions (user_id, revision, updated_at) VALUES (?, ?, ?)');
   db.exec('BEGIN IMMEDIATE');
   try {
     insert.run(SYSTEM_PARTITION, revision, updatedAt);
@@ -98,7 +108,7 @@ function upgrade(db) {
 }
 
 /**
- * Collections qui ont changé de section : leur table est renommée (ex. SY_parameters → REG_parameters) et SY_tables
+ * Collections qui ont changé de section : leur table est renommée (ex. SY_parameters → REG_parameters) et PARAM_tables
  * suit, dans une seule transaction. Rien n'est copié ni effacé ; une table d'arrivée déjà présente arrête tout.
  */
 function relocate(db) {
@@ -112,7 +122,7 @@ function relocate(db) {
       db.exec(`ALTER TABLE ${q(m.from)} RENAME TO ${q(m.to)};
         DROP INDEX IF EXISTS ${q(m.from + '_user')};
         CREATE INDEX IF NOT EXISTS ${q(m.to + '_user')} ON ${q(m.to)} (user_id);`);
-      db.prepare('UPDATE SY_tables SET table_name = ?, section = ? WHERE collection = ?').run(m.to, m.section, m.collection);
+      db.prepare('UPDATE PARAM_tables SET table_name = ?, section = ? WHERE collection = ?').run(m.to, m.section, m.collection);
     }
     db.exec('COMMIT');
   } catch (err) {
@@ -124,7 +134,7 @@ function relocate(db) {
 
 /** Lecture d'une partition : ses objets, la fin de son journal, sa révision ; les valeurs du socle pour la partition système. */
 function readPartition(db, key) {
-  const rev = db.prepare('SELECT revision, updated_at, journal_from FROM SY_partitions WHERE user_id = ?').get(key);
+  const rev = db.prepare('SELECT revision, updated_at, journal_from FROM PARAM_partitions WHERE user_id = ?').get(key);
   const user = userParam(key);
   const collections = {};
   for (const [collection, table] of tablesOf(db)) {
@@ -133,11 +143,11 @@ function readPartition(db, key) {
     for (const r of rows) objects[r.id] = JSON.parse(r.data);
     collections[collection] = objects;
   }
-  const journal = db.prepare('SELECT seq, data FROM (SELECT seq, data FROM SY_journal WHERE user_id IS ? AND seq > ? ORDER BY seq DESC LIMIT ?) ORDER BY seq')
+  const journal = db.prepare('SELECT seq, data FROM (SELECT seq, data FROM PARAM_journal WHERE user_id IS ? AND seq > ? ORDER BY seq DESC LIMIT ?) ORDER BY seq')
     .all(user, rev?.journal_from ?? 0, JOURNAL_WINDOW).map((r) => journalEntry(JSON.parse(r.data), r.seq));
   const scalars = {};
   if (key === SYSTEM_PARTITION) {
-    for (const r of db.prepare('SELECT key, value FROM SY_store').all()) {
+    for (const r of db.prepare('SELECT key, value FROM PARAM_store').all()) {
       if (r.key.startsWith('@') || PARTITION_SCALARS.has(r.key)) continue;
       scalars[r.key] = JSON.parse(r.value);
     }
@@ -159,17 +169,17 @@ function commit(db, changes, catalog) {
     for (const change of changes) {
       const user = userParam(change.key);
       if (change.expected === null) {
-        const exists = prepared('SELECT revision FROM SY_partitions WHERE user_id = ?').get(change.key);
+        const exists = prepared('SELECT revision FROM PARAM_partitions WHERE user_id = ?').get(change.key);
         if (exists) throw conflict('Une partition nouvelle existe déjà : écriture refusée.', { partition: change.key });
-        prepared('INSERT INTO SY_partitions (user_id, revision, updated_at) VALUES (?, ?, ?)').run(change.key, change.revision, change.updatedAt);
+        prepared('INSERT INTO PARAM_partitions (user_id, revision, updated_at) VALUES (?, ?, ?)').run(change.key, change.revision, change.updatedAt);
       } else {
-        const done = prepared('UPDATE SY_partitions SET revision = ?, updated_at = ? WHERE user_id = ? AND revision = ?')
+        const done = prepared('UPDATE PARAM_partitions SET revision = ?, updated_at = ? WHERE user_id = ? AND revision = ?')
           .run(change.revision, change.updatedAt, change.key, change.expected);
         if (Number(done.changes) !== 1) throw conflict('La partition a été modifiée par un autre écrivain : écriture refusée, rien n’est écrasé.', { partition: change.key });
       }
       for (const [k, value] of change.scalars ?? []) {
-        if (value === undefined) prepared('DELETE FROM SY_store WHERE key = ?').run(k);
-        else prepared('INSERT INTO SY_store (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, JSON.stringify(value));
+        if (value === undefined) prepared('DELETE FROM PARAM_store WHERE key = ?').run(k);
+        else prepared('INSERT INTO PARAM_store (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, JSON.stringify(value));
       }
       for (const [collection, id, object, isNew] of change.upserts ?? []) {
         const table = ensureTable(db, tables, collection, catalog?.spaceOf?.(collection));
@@ -188,8 +198,8 @@ function commit(db, changes, catalog) {
         if (table) prepared(`DELETE FROM ${q(table)} WHERE id = ? AND user_id IS ?`).run(id, user);
       }
       // Journal vidé (remise à zéro) : la vue de la partition repart de maintenant ; l'historique reste en base.
-      if (change.journalReset) prepared('UPDATE SY_partitions SET journal_from = (SELECT COALESCE(MAX(seq), 0) FROM SY_journal) WHERE user_id = ?').run(change.key);
-      const insert = prepared('INSERT INTO SY_journal (at, command, user_id, outcome, data) VALUES (?, ?, ?, ?, ?)');
+      if (change.journalReset) prepared('UPDATE PARAM_partitions SET journal_from = (SELECT COALESCE(MAX(seq), 0) FROM PARAM_journal) WHERE user_id = ?').run(change.key);
+      const insert = prepared('INSERT INTO PARAM_journal (at, command, user_id, outcome, data) VALUES (?, ?, ?, ?, ?)');
       for (const entry of change.journal ?? []) {
         const { lastInsertRowid } = insert.run(entry?.at ?? null, entry?.command ?? null, user, entry?.outcome ?? null, JSON.stringify(entry));
         journalEntry(entry, lastInsertRowid);
@@ -206,15 +216,15 @@ function commit(db, changes, catalog) {
 
 /** L'état complet (administration, reprise, vérifications) : valeurs du socle, tous les objets dans l'ordre d'écriture, fin du journal. */
 function readAll(db) {
-  const parts = db.prepare('SELECT user_id, revision, updated_at FROM SY_partitions').all();
+  const parts = db.prepare('SELECT user_id, revision, updated_at FROM PARAM_partitions').all();
   if (!parts.length) return null;
-  const scalars = new Map(db.prepare('SELECT key, value FROM SY_store').all().map((r) => [r.key, JSON.parse(r.value)]));
+  const scalars = new Map(db.prepare('SELECT key, value FROM PARAM_store').all().map((r) => [r.key, JSON.parse(r.value)]));
   const state = { schemaVersion: scalars.get('schemaVersion') ?? null, revision: parts.reduce((n, p) => n + p.revision, 0), updatedAt: parts.map((p) => p.updated_at).filter(Boolean).sort().at(-1) ?? null };
   for (const [key, value] of scalars) {
     if (key.startsWith('@') || PARTITION_SCALARS.has(key) || key === 'schemaVersion') continue;
     state[key] = value;
   }
-  state.journal = db.prepare(`SELECT data FROM (SELECT j.seq, j.data FROM SY_journal j JOIN SY_partitions p ON p.user_id = COALESCE(j.user_id, '')
+  state.journal = db.prepare(`SELECT data FROM (SELECT j.seq, j.data FROM PARAM_journal j JOIN PARAM_partitions p ON p.user_id = COALESCE(j.user_id, '')
     WHERE j.seq > p.journal_from ORDER BY j.seq DESC LIMIT ?) ORDER BY seq`).all(JOURNAL_WINDOW).map((r) => JSON.parse(r.data));
   for (const [collection, table] of tablesOf(db)) {
     const objects = {};
@@ -266,19 +276,19 @@ export class SqliteEngine {
 
   /** Version du schéma logique enregistrée ; `null` pour une base vide. */
   meta() {
-    const row = this.db.prepare("SELECT value FROM SY_store WHERE key = 'schemaVersion'").get();
-    const empty = !this.db.prepare('SELECT 1 FROM SY_partitions LIMIT 1').get();
+    const row = this.db.prepare("SELECT value FROM PARAM_store WHERE key = 'schemaVersion'").get();
+    const empty = !this.db.prepare('SELECT 1 FROM PARAM_partitions LIMIT 1').get();
     return { schemaVersion: row ? JSON.parse(row.value) : null, empty };
   }
 
   /** Révision de chaque partition demandée (absente = `null`). */
   revisions(keys) {
-    const stmt = this.db.prepare('SELECT revision, updated_at FROM SY_partitions WHERE user_id = ?');
+    const stmt = this.db.prepare('SELECT revision, updated_at FROM PARAM_partitions WHERE user_id = ?');
     return new Map(keys.map((key) => { const r = stmt.get(key); return [key, r ? { revision: r.revision, updatedAt: r.updated_at } : null]; }));
   }
   /** Toutes les partitions et leur révision (administration, vue complète). */
   allRevisions() {
-    return new Map(this.db.prepare('SELECT user_id, revision, updated_at FROM SY_partitions ORDER BY rowid').all()
+    return new Map(this.db.prepare('SELECT user_id, revision, updated_at FROM PARAM_partitions ORDER BY rowid').all()
       .map((r) => [r.user_id, { revision: r.revision, updatedAt: r.updated_at }]));
   }
   readPartition(key) { return readPartition(this.db, key); }
@@ -337,13 +347,13 @@ export class SqliteEngine {
 
   describe() {
     const tables = this.db ? Object.fromEntries(tablesOf(this.db)) : {};
-    const partitions = this.db ? this.db.prepare("SELECT COUNT(*) AS n FROM SY_partitions WHERE user_id <> ''").get().n : 0;
+    const partitions = this.db ? this.db.prepare("SELECT COUNT(*) AS n FROM PARAM_partitions WHERE user_id <> ''").get().n : 0;
     return {
       id: SqliteEngine.id, label: SqliteEngine.label, coded: true,
       file: basename(this.dbPath),
       partitions,
       sections: Object.fromEntries(Object.entries(SECTIONS).map(([prefix, s]) => [prefix, s.label])),
-      files: { base: basename(this.dbPath), journal: 'SY_journal', partitions: 'SY_partitions', ...tables },
+      files: { base: basename(this.dbPath), journal: 'PARAM_journal', partitions: 'PARAM_partitions', ...tables },
       ...(this.imported ? { importedFromJson: this.imported } : {}),
       ...(this.upgraded ? { partitionedAt: this.upgraded } : {}),
       ...(this.relocated ? { relocated: this.relocated } : {}),

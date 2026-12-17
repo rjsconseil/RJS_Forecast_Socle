@@ -354,7 +354,7 @@ test('C11 partition modifiée par un autre écrivain : relue puis écriture rejo
   const row = foreign.prepare('SELECT data FROM SY_users WHERE id = ?').get(ctx.userId);
   const user = { ...JSON.parse(row.data), label: 'Modifié ailleurs' };
   foreign.prepare('UPDATE SY_users SET data = ? WHERE id = ?').run(JSON.stringify(user), ctx.userId);
-  foreign.prepare('UPDATE SY_partitions SET revision = revision + 1 WHERE user_id = ?').run(ctx.userId);
+  foreign.prepare('UPDATE PARAM_partitions SET revision = revision + 1 WHERE user_id = ?').run(ctx.userId);
   await operation(socle, ctx, { direction: 'charge', amount: 1, date: '2026-11-01' });
   assert.equal(JSON.parse(foreign.prepare('SELECT data FROM SY_users WHERE id = ?').get(ctx.userId).data).label, 'Modifié ailleurs');
   assert.equal(foreign.prepare("SELECT count(*) n FROM MQ_operations WHERE user_id = ?").get(ctx.userId).n, 1);

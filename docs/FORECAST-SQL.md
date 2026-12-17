@@ -133,6 +133,20 @@ Les écrans du cycle (tableau de bord, historique des périodes, horloge du cycl
 lisent l'identifiant et l'ouverture des périodes par la lecture nommée `periodes`. Le test de concordance compare
 les fonctions au calcul JS pour les 28 jours d'ancrage (fins de mois, 29 février, changements d'année).
 
+## Domaine PARAM_ : le site lui-même
+
+Les tables techniques, que personne ne règle à la main, portent le préfixe `PARAM_` (SY_ ne garde que les comptes,
+REG_ les réglages) : `PARAM_tables` (tables par section), `PARAM_colonnes` (champs → colonnes), `PARAM_store`
+(versions et migrations), `PARAM_partitions`, `PARAM_journal` (journal des commandes), `PARAM_limites` (limites de
+débit), `PARAM_objets_sql` (vues, fonctions, procédures, tables et index installés par les fichiers SQL, avec leur
+fichier et la version du code), `PARAM_lectures` (lectures nommées : procédure, paramètres, texte),
+`PARAM_empreintes` et `PARAM_lancements` (procédures). Une ancienne base est renommée à l'ouverture
+([tables-techniques.mjs](../api/src/socle/data/engines/tables-techniques.mjs)).
+
+```sql
+SELECT sorte, nom, fichier FROM "PARAM_objets_sql" ORDER BY fichier, sorte, nom;
+```
+
 ## Procédures de calcul
 
 Tout calcul en base est une procédure de section (`CL_periodes`, `CL_lot`…) au mécanisme commun : récupération des

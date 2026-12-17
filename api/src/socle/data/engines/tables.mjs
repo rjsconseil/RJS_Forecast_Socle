@@ -3,7 +3,7 @@ import { applicationSectionOf, SECTION_LIST, sectionByKey } from '../../sections
 // P5 · Données gérées — rangement des collections en tables, commun aux moteurs SQL (SQLite, PostgreSQL).
 // Les tables sont rangées à l'image des cinq sections du site, par préfixe :
 //   MQ_ Mon quotidien · MP_ Mes projets · MB_ Mon budget · PT_ Patrimoine · CL_ Cycles · REG_ Réglages (section technique)
-//   · SY_ système (socle).
+//   · SY_ système (socle : comptes) · PARAM_ technique du site (catalogues, journal, partitions : tables-techniques.mjs).
 // Les tables propres à une application autonome prennent en plus « AA_ » devant le préfixe de sa section
 // (AA_MP_ pour l'application Mes projets, AA_SY_ pour un système autonome), déclarées par l'application (applications.mjs).
 
@@ -26,12 +26,12 @@ export const tableOf = (collection) => {
   const app = applicationSectionOf(collection);
   return app ? tableName(sectionByKey(app).prefix, collection, { application: true }) : tableName(SECTION_OF.get(collection) ?? 'SY', collection);
 };
-/** Préfixe de section d'une table (« AA_MP_plan_items » → « MP », « REG_journal » → « REG »), tel que l'enregistre SY_tables. */
+/** Préfixe de section d'une table (« AA_MP_plan_items » → « MP », « REG_journal » → « REG »), tel que l'enregistre PARAM_tables. */
 export const sectionPrefixOfTable = (table) => (table.startsWith(`${APPLICATION_PREFIX}_`) ? table.slice(APPLICATION_PREFIX.length + 1) : table).split('_')[0];
 /**
- * Tables à déplacer : une collection enregistrée dans SY_tables sous un autre nom que celui que lui donne aujourd'hui le
+ * Tables à déplacer : une collection enregistrée dans PARAM_tables sous un autre nom que celui que lui donne aujourd'hui le
  * catalogue des sections (elle a changé de section, ex. `parameters` de SY_ vers REG_). Les moteurs SQL renomment la
- * table à l'ouverture (rien n'est copié ni effacé) et mettent SY_tables à jour, dans une seule transaction.
+ * table à l'ouverture (rien n'est copié ni effacé) et mettent PARAM_tables à jour, dans une seule transaction.
  * @param {Map<string, string>} registered collection → table enregistrée
  * @returns {{ collection: string, from: string, to: string, section: string }[]}
  */

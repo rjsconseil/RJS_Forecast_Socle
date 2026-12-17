@@ -1,14 +1,14 @@
 // Gestion des colonnes métier PostgreSQL (DEC-05) :
-// - source de vérité durable dans la table technique "SY_payload_columns" (table_name, field_key, column_name, column_type) ;
+// - source de vérité durable dans la table technique "PARAM_colonnes" (table_name, field_key, column_name, column_type) ;
 // - commentaires SQL maintenus en parallèle pour la lisibilité dans DBeaver ;
-// - version de schéma monotone "@payloadSchemaVersion" dans "SY_store" permettant un cache mémoire par instance
+// - version de schéma monotone "@payloadSchemaVersion" dans "PARAM_store" permettant un cache mémoire par instance
 //   sans interroger pg_class/pg_attribute à chaque requête.
 import { createHash } from 'node:crypto';
 import { q } from './tables.mjs';
 import { typeMetier } from './pg-schema.mjs';
 
 export const NULL_FIELDS = '_forecast_json_nulls';
-export const PAYLOAD_COLUMNS_TABLE = 'SY_payload_columns';
+export const PAYLOAD_COLUMNS_TABLE = 'PARAM_colonnes';
 export const SCHEMA_VERSION_KEY = '@payloadSchemaVersion';
 const RESERVED = new Set([NULL_FIELDS, 'data', 'ctid', 'tableoid', 'xmin', 'cmin', 'xmax', 'cmax']);
 const COMMENT = 'RJS Forecast payload: ';
@@ -26,7 +26,7 @@ const ISO_UTC = `'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'`;
 const columnValue = (expr, type) => type === 'timestamptz' ? `to_char(${expr} AT TIME ZONE 'UTC', ${ISO_UTC})` : expr;
 
 export const PAYLOAD_CATALOG_DDL = `
-  CREATE TABLE IF NOT EXISTS "SY_payload_columns" (
+  CREATE TABLE IF NOT EXISTS "PARAM_colonnes" (
     table_name TEXT NOT NULL,
     field_key TEXT NOT NULL,
     column_name TEXT NOT NULL,
@@ -43,14 +43,14 @@ export const lockPayloadSnapshot = (client) => client.query(`SELECT pg_advisory_
 export const unlockPayloadSnapshot = (client) => client.query(`SELECT pg_advisory_unlock_shared(${LOCK})`);
 
 export async function readSchemaVersion(client) {
-  const { rows } = await client.query('SELECT value FROM "SY_store" WHERE key = $1', [SCHEMA_VERSION_KEY]);
+  const { rows } = await client.query('SELECT value FROM "PARAM_store" WHERE key = $1', [SCHEMA_VERSION_KEY]);
   return rows[0] ? Number(rows[0].value) : 0;
 }
 
 export async function bumpSchemaVersion(client) {
   const { rows } = await client.query(
-    `INSERT INTO "SY_store" (key, value) VALUES ($1, '1')
-     ON CONFLICT (key) DO UPDATE SET value = ((("SY_store".value)::bigint) + 1)::text
+    `INSERT INTO "PARAM_store" (key, value) VALUES ($1, '1')
+     ON CONFLICT (key) DO UPDATE SET value = ((("PARAM_store".value)::bigint) + 1)::text
      RETURNING value`,
     [SCHEMA_VERSION_KEY],
   );
@@ -62,7 +62,7 @@ export async function hasLegacyDataColumn(client) {
     SELECT 1
     FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
     WHERE c.relnamespace = current_schema()::regnamespace
-      AND c.relname IN (SELECT table_name FROM "SY_tables" UNION SELECT 'SY_journal')
+      AND c.relname IN (SELECT table_name FROM "PARAM_tables" UNION SELECT 'PARAM_journal')
       AND a.attname = 'data' AND a.attnum > 0 AND NOT a.attisdropped
     LIMIT 1`);
   return rows.length > 0;
@@ -73,16 +73,16 @@ export async function isCatalogSynced(client) {
   if (!hasCatalog) return false;
   const version = await readSchemaVersion(client);
   if (version < 1) return false;
-  // Vérifie sans verrou exclusif s'il reste des colonnes commentées absentes de SY_payload_columns.
+  // Vérifie sans verrou exclusif s'il reste des colonnes commentées absentes de PARAM_colonnes.
   const { rows } = await client.query(`
     SELECT 1
     FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
     WHERE c.relnamespace = current_schema()::regnamespace
-      AND c.relname IN (SELECT table_name FROM "SY_tables" UNION SELECT 'SY_journal')
+      AND c.relname IN (SELECT table_name FROM "PARAM_tables" UNION SELECT 'PARAM_journal')
       AND a.attnum > 0 AND NOT a.attisdropped
       AND col_description(c.oid, a.attnum) LIKE 'RJS Forecast payload: %'
       AND NOT EXISTS (
-        SELECT 1 FROM "SY_payload_columns" pc
+        SELECT 1 FROM "PARAM_colonnes" pc
         WHERE pc.table_name = c.relname AND pc.column_name = a.attname
       )
     LIMIT 1`);
@@ -90,14 +90,14 @@ export async function isCatalogSynced(client) {
 }
 
 /**
- * Synchronise "SY_payload_columns" depuis les commentaires existants (compatibilité descendante avec les
- * bases déjà migrées) et initialise "@payloadSchemaVersion" dans "SY_store".
+ * Synchronise "PARAM_colonnes" depuis les commentaires existants (compatibilité descendante avec les
+ * bases déjà migrées) et initialise "@payloadSchemaVersion" dans "PARAM_store".
  */
 export async function syncPayloadCatalog(client) {
   await client.query(PAYLOAD_CATALOG_DDL);
   const { rows: tbls } = await client.query(`
-    SELECT table_name FROM "SY_tables"
-    UNION SELECT 'SY_journal'
+    SELECT table_name FROM "PARAM_tables"
+    UNION SELECT 'PARAM_journal'
     ORDER BY 1`);
   const tables = tbls.map((r) => r.table_name);
   if (tables.length) {
@@ -105,7 +105,7 @@ export async function syncPayloadCatalog(client) {
     for (const [table, schema] of physical) {
       for (const [key, { col, type }] of schema.fields) {
         await client.query(
-          `INSERT INTO "SY_payload_columns" (table_name, field_key, column_name, column_type)
+          `INSERT INTO "PARAM_colonnes" (table_name, field_key, column_name, column_type)
            VALUES ($1, $2, $3, $4)
            ON CONFLICT (table_name, field_key) DO UPDATE SET column_name = excluded.column_name, column_type = excluded.column_type`,
           [table, key, col, type],
@@ -114,23 +114,23 @@ export async function syncPayloadCatalog(client) {
     }
   }
   await client.query(
-    `INSERT INTO "SY_store" (key, value) VALUES ($1, '1') ON CONFLICT (key) DO NOTHING`,
+    `INSERT INTO "PARAM_store" (key, value) VALUES ($1, '1') ON CONFLICT (key) DO NOTHING`,
     [SCHEMA_VERSION_KEY],
   );
   return readSchemaVersion(client);
 }
 
 /**
- * Lecture rapide du catalogue depuis "SY_payload_columns" (aucun accès à pg_class / pg_attribute).
+ * Lecture rapide du catalogue depuis "PARAM_colonnes" (aucun accès à pg_class / pg_attribute).
  * Utilisée par le cache mémoire versionné du moteur « sgbd ».
  */
 export async function loadCatalogSchemas(client, tables = null) {
   const { rows } = tables
     ? await client.query(
-      'SELECT table_name, field_key, column_name, column_type FROM "SY_payload_columns" WHERE table_name = ANY($1::text[]) ORDER BY table_name, field_key',
+      'SELECT table_name, field_key, column_name, column_type FROM "PARAM_colonnes" WHERE table_name = ANY($1::text[]) ORDER BY table_name, field_key',
       [tables],
     )
-    : await client.query('SELECT table_name, field_key, column_name, column_type FROM "SY_payload_columns" ORDER BY table_name, field_key');
+    : await client.query('SELECT table_name, field_key, column_name, column_type FROM "PARAM_colonnes" ORDER BY table_name, field_key');
   const schemas = new Map((tables ?? []).map((table) => [table, { names: new Set(), fields: new Map() }]));
   for (const { table_name: tbl, field_key: key, column_name: col, column_type: type } of rows) {
     if (!schemas.has(tbl)) schemas.set(tbl, { names: new Set(), fields: new Map() });
@@ -142,7 +142,7 @@ export async function loadCatalogSchemas(client, tables = null) {
 }
 
 /**
- * Lit le schéma physique effectif (pg_class + pg_attribute + SY_payload_columns / commentaires).
+ * Lit le schéma physique effectif (pg_class + pg_attribute + PARAM_colonnes / commentaires).
  * Réservé aux opérations DDL (ouverture, migration, ajout exceptionnel de colonne).
  */
 export async function payloadSchemas(client, tables) {
@@ -161,7 +161,7 @@ export async function payloadSchemas(client, tables) {
   const hasCatalog = (await client.query('SELECT to_regclass($1) AS t', [q(PAYLOAD_COLUMNS_TABLE)])).rows[0]?.t;
   if (hasCatalog) {
     const { rows: metaRows } = await client.query(
-      'SELECT table_name, field_key, column_name, column_type FROM "SY_payload_columns" WHERE table_name = ANY($1::text[])',
+      'SELECT table_name, field_key, column_name, column_type FROM "PARAM_colonnes" WHERE table_name = ANY($1::text[])',
       [tables],
     );
     for (const { table_name: tbl, field_key: key, column_name: col, column_type: type } of metaRows) {
@@ -216,7 +216,7 @@ export async function ensurePayloadColumns(client, table, schema, required) {
       await client.query(`ALTER TABLE ${q(table)} ADD COLUMN ${q(col)} ${sqlType}`);
       await client.query(`COMMENT ON COLUMN ${q(table)}.${q(col)} IS ${literal(COMMENT + key)}`);
       await client.query(
-        `INSERT INTO "SY_payload_columns" (table_name, field_key, column_name, column_type)
+        `INSERT INTO "PARAM_colonnes" (table_name, field_key, column_name, column_type)
          VALUES ($1, $2, $3, $4)
          ON CONFLICT (table_name, field_key) DO UPDATE SET column_name = excluded.column_name, column_type = excluded.column_type`,
         [table, key, col, sqlType],
@@ -229,7 +229,7 @@ export async function ensurePayloadColumns(client, table, schema, required) {
       await dropColumnChecks(client, table, current.col);
       await client.query(`ALTER TABLE ${q(table)} ALTER COLUMN ${q(current.col)} TYPE jsonb USING to_jsonb(${columnValue(q(current.col), current.type)})`);
       await client.query(
-        `INSERT INTO "SY_payload_columns" (table_name, field_key, column_name, column_type)
+        `INSERT INTO "PARAM_colonnes" (table_name, field_key, column_name, column_type)
          VALUES ($1, $2, $3, 'jsonb')
          ON CONFLICT (table_name, field_key) DO UPDATE SET column_name = excluded.column_name, column_type = 'jsonb'`,
         [table, key, current.col],
@@ -281,8 +281,8 @@ export async function migratePayloadColumns(client, { retire = false } = {}) {
   await lockPayload(client, true);
   await client.query(PAYLOAD_CATALOG_DDL);
   const { rows } = await client.query(`
-    SELECT table_name FROM "SY_tables"
-    UNION SELECT 'SY_journal'
+    SELECT table_name FROM "PARAM_tables"
+    UNION SELECT 'PARAM_journal'
     ORDER BY 1`);
   const schemas = await payloadSchemas(client, rows.map((r) => r.table_name));
   const results = [];
@@ -316,7 +316,7 @@ export async function migratePayloadColumns(client, { retire = false } = {}) {
     }
     results.push({ table, rows: write.rowCount, fields: required.size });
   }
-  const hasStore = (await client.query('SELECT to_regclass($1) AS t', [q('SY_store')])).rows[0]?.t;
+  const hasStore = (await client.query('SELECT to_regclass($1) AS t', [q('PARAM_store')])).rows[0]?.t;
   if (anyChanged && hasStore) await bumpSchemaVersion(client);
   return results;
 }
@@ -402,7 +402,7 @@ export async function retiredColumns(client, retires) {
   if (!hasCatalog) return [];
   const { rows } = await client.query(`
     SELECT p.table_name AS table, p.field_key AS field, p.column_name AS col
-    FROM "SY_payload_columns" p
+    FROM "PARAM_colonnes" p
     JOIN unnest($1::text[], $2::text[]) w(table_name, field_key) USING (table_name, field_key)
     JOIN pg_attribute a ON a.attrelid = to_regclass(quote_ident(p.table_name)) AND a.attname = p.column_name
       AND a.attnum > 0 AND NOT a.attisdropped
@@ -423,11 +423,11 @@ export async function retirerChampsVides(client, retires) {
     if (dropped) {
       await client.query(`UPDATE ${name} SET ${q(NULL_FIELDS)} = array_remove(${q(NULL_FIELDS)}, $1) WHERE $1 = ANY(${q(NULL_FIELDS)})`, [field]);
       await client.query(`ALTER TABLE ${name} DROP COLUMN ${q(col)}`);
-      await client.query('DELETE FROM "SY_payload_columns" WHERE table_name = $1 AND field_key = $2', [table, field]);
+      await client.query('DELETE FROM "PARAM_colonnes" WHERE table_name = $1 AND field_key = $2', [table, field]);
     }
     results.push({ table, field, dropped, valeurs });
   }
-  const hasStore = (await client.query('SELECT to_regclass($1) AS t', [q('SY_store')])).rows[0]?.t;
+  const hasStore = (await client.query('SELECT to_regclass($1) AS t', [q('PARAM_store')])).rows[0]?.t;
   if (results.some((r) => r.dropped) && hasStore) await bumpSchemaVersion(client);
   return results;
 }
@@ -486,7 +486,7 @@ export async function typerColonnes(client) {
     for (const t of cols) await dropColumnChecks(client, table, t.col);
     await client.query(`ALTER TABLE ${q(table)} ${cols.map((t) => `ALTER COLUMN ${q(t.col)} TYPE ${t.to} USING ${q(t.col)}::${t.to}`).join(', ')}`);
     for (const t of cols) {
-      await client.query('UPDATE "SY_payload_columns" SET column_type = $3 WHERE table_name = $1 AND field_key = $2', [table, t.field, t.to]);
+      await client.query('UPDATE "PARAM_colonnes" SET column_type = $3 WHERE table_name = $1 AND field_key = $2', [table, t.field, t.to]);
     }
   }
   await bumpSchemaVersion(client);

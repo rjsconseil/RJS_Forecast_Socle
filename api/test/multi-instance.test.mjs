@@ -256,7 +256,7 @@ test('multi-instances · boot froid simultané, découverte tables, auth/révoca
     assert.equal((await apiJson(addrA.base, '/api/auth/logout', { method: 'POST', cookie: login2.cookie })).status, 200);
     assert.equal((await apiJson(addrB.base, '/api/projects', { cookie: login2.cookie })).status, 401);
 
-    // 5b. Throttling partagé en PostgreSQL (SY_throttle) : 4 échecs sur A + 4 échecs sur B → 9e bloqué (429) sur A.
+    // 5b. Throttling partagé en PostgreSQL (PARAM_limites) : 4 échecs sur A + 4 échecs sur B → 9e bloqué (429) sur A.
     for (let i = 0; i < 4; i += 1) {
       assert.equal((await apiJson(addrA.base, '/api/auth/login', {
         method: 'POST',

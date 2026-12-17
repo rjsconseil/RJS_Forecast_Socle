@@ -165,7 +165,7 @@ test('P5 · Données gérées : un schéma par module, une base SQLite rangée p
   for (const name of ['technique.socle', 'technique.users', 'noyau.core', 'middleware.budget', 'middleware.patrimoine']) assert.equal(schema(name).space, 'socle', name);
   // Une table par collection, préfixée par la section du site qui la porte ; l'espace de stockage reste noté.
   const db = new DatabaseSync(dataFile.replace(/\.json$/, '.sqlite'));
-  const tables = Object.fromEntries(db.prepare('SELECT collection, table_name, section, space FROM SY_tables').all().map((t) => [t.collection, [t.table_name, t.section, t.space]]));
+  const tables = Object.fromEntries(db.prepare('SELECT collection, table_name, section, space FROM PARAM_tables').all().map((t) => [t.collection, [t.table_name, t.section, t.space]]));
   assert.deepEqual(tables.operations, ['MQ_operations', 'MQ', 'socle']);
   assert.deepEqual(tables.tasks, ['MP_tasks', 'MP', 'socle']);
   assert.deepEqual(tables.recurrences, ['MB_recurrences', 'MB', 'socle']);
@@ -176,12 +176,12 @@ test('P5 · Données gérées : un schéma par module, une base SQLite rangée p
   assert.equal(row.user_id, ctx.userId);
   assert.equal(JSON.parse(row.data).id, bundle.bpmCompositionId);
   // Une écriture n'écrit que les objets qu'elle change ; le journal ne fait que s'allonger.
-  const journal = db.prepare('SELECT count(*) n FROM SY_journal').get().n;
+  const journal = db.prepare('SELECT count(*) n FROM PARAM_journal').get().n;
   await socle.modules.budget.createOperation(ctx, { requestKey: key(), direction: 'charge', label: 'Courses', amount: 12, date: '2026-11-02', costCenterRef: 'std:alimentation' });
   assert.equal(db.prepare('SELECT revision FROM CL_bpm_compositions WHERE id = ?').get(bundle.bpmCompositionId).revision, row.revision);
   // La ligne porte la révision de sa partition (celle du user), pas celle de toute la base.
-  assert.equal(db.prepare("SELECT revision FROM MQ_operations WHERE json_extract(data, '$.label') = 'Courses'").get().revision, db.prepare('SELECT revision FROM SY_partitions WHERE user_id = ?').get(ctx.userId).revision);
-  assert.equal(db.prepare('SELECT count(*) n FROM SY_journal').get().n, journal + 1);
+  assert.equal(db.prepare("SELECT revision FROM MQ_operations WHERE json_extract(data, '$.label') = 'Courses'").get().revision, db.prepare('SELECT revision FROM PARAM_partitions WHERE user_id = ?').get(ctx.userId).revision);
+  assert.equal(db.prepare('SELECT count(*) n FROM PARAM_journal').get().n, journal + 1);
   db.close();
   // Rechargement : l'état logique est reconstitué à l'identique.
   const before = JSON.stringify(socle.state);
