@@ -28,17 +28,6 @@ export const tableOf = (collection) => {
 };
 /** Préfixe de section d'une table (« AA_MP_plan_items » → « MP », « REG_journal » → « REG »), tel que l'enregistre PARAM_tables. */
 export const sectionPrefixOfTable = (table) => (table.startsWith(`${APPLICATION_PREFIX}_`) ? table.slice(APPLICATION_PREFIX.length + 1) : table).split('_')[0];
-/**
- * Tables à déplacer : une collection enregistrée dans PARAM_tables sous un autre nom que celui que lui donne aujourd'hui le
- * catalogue des sections (elle a changé de section, ex. `parameters` de SY_ vers REG_). Les moteurs SQL renomment la
- * table à l'ouverture (rien n'est copié ni effacé) et mettent PARAM_tables à jour, dans une seule transaction.
- * @param {Map<string, string>} registered collection → table enregistrée
- * @returns {{ collection: string, from: string, to: string, section: string }[]}
- */
-export const relocationsOf = (registered) => [...registered]
-  .map(([collection, from]) => ({ collection, from, to: tableOf(collection) }))
-  .filter((m) => m.from !== m.to)
-  .map((m) => ({ ...m, section: sectionPrefixOfTable(m.to) }));
 /** Nom SQL entre guillemets. */
 export const q = (name) => `"${String(name).replace(/"/g, '""')}"`;
 

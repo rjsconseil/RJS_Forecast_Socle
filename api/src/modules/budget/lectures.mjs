@@ -1,5 +1,5 @@
 // Lectures nommées du middleware Budget (voir socle/data/lectures.mjs). Chacune a son lot SQL du même nom dans
-// socle/data/engines/sql/03-lectures.sql. Les lignes sont calculées par la base, jamais en JavaScript.
+// base-de-donnees/objets/03-lectures.sql. Les lignes sont calculées par la base, jamais en JavaScript.
 import { occurrenceKey } from './recurrence.mjs';
 import { memo } from '../../socle/indexes.mjs';
 
@@ -19,7 +19,7 @@ function decalerAnnees(jour, annees) {
   return `${String(an).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(Math.min(d, fin)).padStart(2, '0')}`;
 }
 
-/** Fenêtre des échéances préparées par la base autour du jour de lecture (forecast_fenetre_debut / _fin en SQL). */
+/** Fenêtre des échéances préparées par la base autour du jour de lecture (FUNC_MB_fenetre_debut / _fin en SQL). */
 export const fenetreEcheances = (jour) => ({ debut: decalerAnnees(jour, -3), fin: decalerAnnees(jour, 3) });
 
 /** Occurrences déjà devenues un mouvement (quel que soit son statut), par clé `<récurrence>@<date>`. */

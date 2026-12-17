@@ -43,7 +43,8 @@ test('BPM : création atomique et idempotente du couple projet/budget, sans cré
   const before = socle.state.revision;
   const [p, repeated] = await Promise.all([projects(socle).createProject(ctx, input), projects(socle).createProject(ctx, input)]);
   assert.equal(p.coreProjectId, repeated.coreProjectId);
-  assert.equal(repeated.replayed, true);
+  // Les deux appels partent ensemble : l'un crée, l'autre rejoue, dans un ordre que la base décide.
+  assert.deepEqual([p.replayed, repeated.replayed].sort(), [false, true]);
   assert.equal(socle.state.revision, before + 1);
   assert.equal(p.detail.budget.regime, false);
   assert.equal(p.detail.tasks.length, 0, 'le projet peut être préparé avant ses tâches');

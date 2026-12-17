@@ -1,8 +1,10 @@
-// Schéma PostgreSQL déclaratif (DEC-05 / REV-03) : colonnes métier, index de recherche et collections système/catalogue
-// connus au démarrage du moteur « sgbd », évitant les DDL à la volée (ALTER TABLE / CREATE INDEX)
-// dans les requêtes utilisateur et excluant les tables catalogue & système des lectures de partition user.
-import { COMMON_FIELDS, readApplicationData } from '../../applications.mjs';
-import { q, tableOf } from './tables.mjs';
+// CODE D'INSTALLATION DE LA BASE — déclaration du schéma : pour chaque collection, ses colonnes métier et leur type,
+// ses index de recherche, ses garanties (CHECK) et si elle est purement système. L'installateur
+// (../installation/installer.mjs) crée tout cela dans une base neuve ; le site (api/) ne fait jamais de DDL : il lit
+// le catalogue installé (PARAM_tables, PARAM_colonnes) et refuse une table ou une colonne qui n'y est pas.
+// Les collections des applications autonomes (tables AA_) viennent de leurs fichiers donnees.json.
+import { COMMON_FIELDS, readApplicationData } from '../../api/src/socle/applications.mjs';
+import { q, tableOf } from '../../api/src/socle/data/engines/tables.mjs';
 
 const APP_TYPE_TO_PG = Object.freeze({
   texte: 'text',
@@ -16,7 +18,7 @@ const APP_TYPE_TO_PG = Object.freeze({
 });
 
 /** Champs communs Object Management partagés par la quasi-totalité des objets métier. */
-const OM_BASE = {
+export const OM_BASE = {
   id: 'text',
   kind: 'text',
   userId: 'text',
@@ -37,7 +39,7 @@ export const PURE_SYSTEM_COLLECTIONS = new Set([
 
 /**
  * Colonnes connues des collections système, noyau, middlewares et BPM.
- * Provisionnées dès la création ou réconciliation de la table (zéro ALTER TABLE / jsonb-sur-null au premier write).
+ * Créées par l’installateur avec la table : le site n’ajoute jamais de colonne.
  */
 const CORE_COLUMNS = Object.freeze({
   credentials: {
@@ -142,6 +144,9 @@ const CORE_COLUMNS = Object.freeze({
   },
   budgets: {
     ...OM_BASE,
+    abandonment: 'jsonb',
+    pendingCapRefs: 'jsonb',
+    removedCapRefs: 'jsonb',
     role: 'text',
     name: 'text',
     parentBudgetId: 'text',
@@ -224,6 +229,8 @@ const CORE_COLUMNS = Object.freeze({
   },
   recurrences: {
     ...OM_BASE,
+    plannedFundingSource: 'text',
+    cancelReason: 'text',
     budgetId: 'text',
     direction: 'text',
     label: 'text',
@@ -244,6 +251,7 @@ const CORE_COLUMNS = Object.freeze({
   },
   patrimoines: {
     ...OM_BASE,
+    corrections: 'jsonb',
     label: 'text',
     principalBudgetId: 'text',
     coreProjectId: 'text',
@@ -410,7 +418,7 @@ const CORE_INDEXES = Object.freeze({
 });
 
 /**
- * Index des liens : (user_id, champ), dans l'ordre des jointures des vues forecast_* et des
+ * Index des liens : (user_id, champ), dans l'ordre des jointures des vues VIEW_* et des
  * contrôles de liens cassés. Un lien relie toujours deux objets du même utilisateur.
  */
 function liens(parCollection) {
@@ -422,7 +430,7 @@ function liens(parCollection) {
  * Garanties de la base (contrôles CHECK) sur les collections du grand noyau. Une règle = une contrainte
  * `g_<table>_<champ>_<sorte>`, posée NOT VALID puis validée quand les données existantes la respectent :
  * les nouvelles écritures sont contrôlées tout de suite, les anciennes lignes fautives restent visibles
- * dans `forecast_garanties` sans bloquer le démarrage. Les listes reprennent celles du code (test
+ * dans `VIEW_PARAM_garanties` sans bloquer le rechargement. Les listes reprennent celles du code (test
  * « garanties » : même contenu que DIRECTIONS, TASK_STATUSES, CADENCES, FUNDING_SOURCES…).
  */
 export const LISTES_GARANTIES = Object.freeze({
@@ -513,13 +521,23 @@ export function declaredChecksOf(collection, table, fields) {
 }
 
 let cachedApps = null;
+let sourceApps = null;
+
+/**
+ * Applications autonomes dont les collections s'installent : les déclarations du module « applications » installé
+ * (une base d'essai peut en installer d'autres que celles du site) ; `null` : celles du site (donnees.json).
+ */
+export function utiliserApplications(declarations = null) {
+  sourceApps = declarations;
+  cachedApps = null;
+}
 
 function applicationCatalog() {
   if (cachedApps) return cachedApps;
   const columns = new Map();
   const indexes = new Map();
   const catalogs = new Set();
-  for (const decl of readApplicationData()) {
+  for (const decl of sourceApps ?? readApplicationData()) {
     for (const [name, c] of Object.entries(decl.collections ?? {})) {
       const cols = new Map([
         ['id', 'text'],
@@ -546,15 +564,6 @@ function applicationCatalog() {
   cachedApps = { columns, indexes, catalogs };
   return cachedApps;
 }
-
-/**
- * Champs retirés du modèle : doublons jamais écrits par le code (le champ retenu est entre parenthèses).
- * Le moteur PostgreSQL supprime leur colonne au démarrage quand elle est vide ; sinon il la garde et la signale.
- */
-export const CHAMPS_RETIRES = Object.freeze({
-  tasks: ['estimatedHours'], // (plannedHours)
-  recurrences: ['frequency', 'active'], // (cadence, cancelledAt / endDate)
-});
 
 /** Colonnes métier déclarées pour une collection (Map<fieldKey, pgType>). */
 export function declaredColumnsOf(collection) {
@@ -586,7 +595,14 @@ export function isSystemOnlyCollection(collection) {
   return PURE_SYSTEM_COLLECTIONS.has(collection) || isSystemCatalogCollection(collection);
 }
 
-/** Réinitialise le cache déclaratif (tests uniquement). */
-export function resetDeclaredSchemaCache() {
-  cachedApps = null;
-}
+
+/** Champs des entrées du journal des commandes (PARAM_journal), après ses colonnes techniques. */
+export const COLONNES_DU_JOURNAL = Object.freeze({
+  at: 'timestamptz',
+  command: 'text',
+  outcome: 'text',
+  created: 'jsonb',
+  updated: 'jsonb',
+  requestKey: 'text',
+  userId: 'text',
+});

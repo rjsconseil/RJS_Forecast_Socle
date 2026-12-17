@@ -1,0 +1,52 @@
+# Base de données : code d'installation
+
+Ce dossier contient **tout ce qui met en place la base PostgreSQL du site**, et rien d'autre. C'est le code
+d'installation de la plateforme, à part du code du site (`api/`, `web/`), qui ne fait qu'utiliser la base installée.
+
+La base elle-même (les tables, les données, les objets en service) n'est que **l'implémentation** de ce dossier : on
+peut toujours la reconstruire avec ces scripts, puis y recharger les données.
+
+| Dossier | Contenu |
+|---|---|
+| `objets/` | Les objets stockés en base : fonctions `FUNC_`, vues `VIEW_`, procédures `PROC_`, déclencheurs `TRIG_`, boîte à outils `outils."FUNC_…"`, et les lectures nommées (`03-lectures.sql`). |
+| `schema/` | La déclaration du schéma : tables techniques `PARAM_`, et pour chaque collection du site ses colonnes typées, ses index, ses garanties (CHECK). |
+| `installation/` | L'installateur (une transaction, tout ou rien), le rechargement des données d'une ancienne base, la version de l'installation, les bases d'essai. |
+| `scripts/` | Les commandes `npm run base:…`. |
+| `sauvegardes/` | Les sauvegardes des données (`pg_dump`). **Hors Git** : elles restent sur le poste. |
+
+## Règles
+
+1. **Le site ne fait aucune DDL.** Il ne crée ni table, ni colonne, ni vue, ni fonction. À l'ouverture, il vérifie que
+   la base a été installée par les scripts de ce dossier (version de l'installation) et refuse sinon, avec la commande
+   à lancer. Une collection ou un champ qui n'a pas sa table ou sa colonne est refusé. Garde-fou CI :
+   `npm run controle:procedures -- --verifier` (aucune DDL dans `api/src`, noms des objets).
+2. **Quand la base change** (nouvel objet, nouvelle colonne, objet modifié) : on modifie ce dossier, puis on
+   **réinstalle et on recharge** (pas de script de montée de version). Toute l'installation est retestée à chaque
+   fois : chaque test, jeu d'essai et e2e installe sa propre base d'essai avec ces mêmes scripts.
+3. **Noms** : chaque objet porte sa sorte puis sa section (`PROC_CL_periodes`, `FUNC_MB_moyenne_mensuelle`,
+   `VIEW_PARAM_garanties`, `TRIG_PRE_…`, `TRIG_AFT_…`, `TRIG_UPD_…`). Voir [docs/PROCEDURES.md](../docs/PROCEDURES.md).
+
+## Commandes
+
+L'adresse de la base vient de `--url`, sinon de `SOCLE_PG_URL`, sinon de `api/data/site.env`.
+
+```sh
+npm run base:installer        # installe une base vide
+npm run base:verifier         # base installée par les scripts à jour ? tables, colonnes, garanties, objets, liens
+npm run base:sauvegarder      # pg_dump dans base-de-donnees/sauvegardes/
+npm run base:mettre-a-jour    # le site arrêté : sauvegarde, base neuve installée, données rechargées, vérifiées, échange
+```
+
+`base:mettre-a-jour` :
+
+1. refuse si une autre connexion est ouverte sur la base (le site doit être arrêté) ;
+2. sauvegarde la base (`sauvegardes/<base>-avant-mise-a-jour-<date>.sql`) ;
+3. crée `<base>_neuve`, l'installe avec les scripts à jour et y recharge, **dans la même transaction**, les données
+   de l'ancienne : chaque table de collection, les partitions, le journal des commandes et les valeurs du site.
+   Une colonne qui disparaît et qui porte une valeur **arrête tout** ; chaque table est comparée ligne à ligne après
+   la copie (nombre de lignes et empreinte de toutes les valeurs). Les résultats des procédures sont recalculés ;
+4. vérifie la base neuve, puis échange les noms : la neuve prend le nom de l'ancienne, l'ancienne est **gardée** sous
+   `<base>_avant_<date>`. Rien n'est supprimé. `--sans-bascule` s'arrête avant l'échange.
+
+Une table de l'ancienne base qu'aucune collection ne déclare n'est pas reprise : elle est signalée et reste dans
+l'ancienne base et dans la sauvegarde.

@@ -2,7 +2,7 @@
 //
 // Une lecture nommée est déclarée une fois, par le module qui en possède les règles (champ `lectures` du module) :
 //   { nom, cle, pages }
-// - `nom` : son nom, qui est aussi celui de son lot SQL (en-tête `-- lecture <nom>` de engines/sql/03-lectures.sql) ;
+// - `nom` : son nom, qui est aussi celui de son lot SQL (en-tête `-- lecture <nom>` de base-de-donnees/objets/03-lectures.sql) ;
 // - `cle` : le champ qui identifie une ligne (une ligne par clé) ;
 // - `pages` : les adresses de l'API (GET) qui en ont besoin (« /api/bpm/register » couvre aussi ses sous-adresses).
 //

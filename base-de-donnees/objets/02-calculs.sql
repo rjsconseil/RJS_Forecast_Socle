@@ -3,22 +3,22 @@
 
 -- Flux du jour. Les paiements réels d'un budget, regroupés par jour de règlement et par poste : nombre de
 -- paiements, dépenses, entrées et solde. Paiements bancaires seulement ; les échéances attendues des récurrences
--- sont calculées par forecast_echeances (06-echeances.sql).
-CREATE OR REPLACE VIEW forecast_flux_jour AS
-SELECT o.user_id,o."budgetId",o."realizedDate",forecast_ref_poste(o."costCenterId",o."standardCostCenter") AS "costCenterRef",
+-- sont calculées par "FUNC_MB_echeances" (06-echeances.sql).
+CREATE OR REPLACE VIEW "VIEW_MQ_flux_jour" AS
+SELECT o.user_id,o."budgetId",o."realizedDate","FUNC_MB_ref_poste"(o."costCenterId",o."standardCostCenter") AS "costCenterRef",
        count(*) AS payments,
        coalesce(sum(o."realizedAmountCents") FILTER (WHERE o.direction='charge'),0) AS expense_cents,
        coalesce(sum(o."realizedAmountCents") FILTER (WHERE o.direction='income'),0) AS income_cents,
-       sum(forecast_tresorerie(o.status,o.direction,o."realizedAmountCents")) AS net_cents
+       sum("FUNC_MQ_tresorerie"(o.status,o.direction,o."realizedAmountCents")) AS net_cents
 FROM "MQ_operations" o
-WHERE forecast_mouvement_regle(o.status)
+WHERE "FUNC_MQ_mouvement_regle"(o.status)
 GROUP BY 1,2,3,4;
 
 -- Projets. Un projet et ses tâches : nombre de tâches, tâches estimées, tâches terminées, heures prévues et passées
 -- (en centièmes d'heure). Un projet sans tâche reste listé avec des totaux à zéro.
-CREATE OR REPLACE VIEW forecast_projets AS
+CREATE OR REPLACE VIEW "VIEW_MP_projets" AS
 SELECT p.user_id,p.id,p.title,count(t.id) AS "taskCount",count(t."plannedHours") AS "estimatedTaskCount",
-       count(t.id) FILTER (WHERE forecast_tache_terminee(t.status)) AS done,
+       count(t.id) FILTER (WHERE "FUNC_MP_tache_terminee"(t.status)) AS done,
        coalesce(sum(round(t."plannedHours"*100)),0) AS "plannedHundredths",
        coalesce(sum(round(t."spentHours"*100)),0) AS "spentHundredths"
 FROM "MP_core_projects" p
@@ -27,14 +27,14 @@ GROUP BY p.user_id,p.id,p.title;
 
 -- Capitalisations. Chaque versement au patrimoine, avec le cumul des versements de ce patrimoine jusqu'à lui
 -- (par date, puis ordre d'écriture, puis identifiant).
-CREATE OR REPLACE VIEW forecast_capitalisations AS
+CREATE OR REPLACE VIEW "VIEW_PT_capitalisations" AS
 SELECT k.user_id,k.id,k."patrimoineId",k.date,k."amountCents",k."periodKey",
        sum(k."amountCents") OVER (PARTITION BY k.user_id,k."patrimoineId" ORDER BY k.date,k.ord,k.id) AS "cumulativeCents"
 FROM "PT_capitalizations" k;
 
 -- Patrimoine. Un patrimoine et l'ensemble de ses versements : stock de départ, total versé, stock courant.
 -- Un patrimoine sans versement reste listé (total versé à zéro).
-CREATE OR REPLACE VIEW forecast_patrimoine AS
+CREATE OR REPLACE VIEW "VIEW_PT_patrimoine" AS
 SELECT p.user_id,p.id,p.label,p."coreProjectId",p."principalBudgetId",p."openingStockCents",
        coalesce(sum(k."amountCents"),0) AS "capitalizedCents",
        p."openingStockCents"+coalesce(sum(k."amountCents"),0) AS stock_cents
@@ -45,16 +45,16 @@ GROUP BY p.user_id,p.id,p.label,p."coreProjectId",p."principalBudgetId",p."openi
 -- Objectifs datés. Un objectif se mesure au stock courant du patrimoine qu'il vise (écart restant) et peut être
 -- rattaché à un projet de la vie (pour en afficher le titre). Tout objectif reste listé, même sans patrimoine
 -- ni projet.
-CREATE OR REPLACE VIEW forecast_objectifs AS
+CREATE OR REPLACE VIEW "VIEW_PT_objectifs" AS
 SELECT g.user_id,g.id,g."patrimoineId",g.title,g."targetDate",g."targetCents",g.removed,
        p.stock_cents,g."targetCents"-p.stock_cents AS "differenceCents",pr.title AS "projectTitle",g.status
 FROM "PT_life_goals" g
-LEFT JOIN forecast_patrimoine p ON (p.user_id,p.id)=(g.user_id,g."patrimoineId")
+LEFT JOIN "VIEW_PT_patrimoine" p ON (p.user_id,p.id)=(g.user_id,g."patrimoineId")
 LEFT JOIN "MP_core_projects" pr ON (pr.user_id,pr.id)=(g.user_id,g."coreProjectId");
 
 -- Bilans. Les clôtures d'une même liaison de cycle : nombre de périodes closes, cumul des résultats, nombre de
 -- résultats positifs, négatifs et nuls, pire et meilleur résultat.
-CREATE OR REPLACE VIEW forecast_bilans AS
+CREATE OR REPLACE VIEW "VIEW_CL_bilans" AS
 SELECT c.user_id,c."cycleLinkId",count(*) AS periods,count(*) FILTER (WHERE c."resultCents"=0) AS "zeroCount",
        sum(c."resultCents") AS "cumulativeCents",
        count(*) FILTER (WHERE c."resultCents"<0) AS "negativeCount",count(*) FILTER (WHERE c."resultCents">0) AS "positiveCount",
@@ -65,7 +65,7 @@ GROUP BY 1,2;
 -- Plafonds. Un budget fixe un plafond par poste (carte capsCents : référence du poste → montant). Le poste peut
 -- être une fiche personnelle (on en affiche le nom) ou un poste standard « std:… » sans fiche : le plafond reste
 -- listé dans les deux cas.
-CREATE OR REPLACE VIEW forecast_plafonds AS
+CREATE OR REPLACE VIEW "VIEW_MB_plafonds" AS
 SELECT b.user_id,b.id AS "budgetId",k.key AS "costCenterRef",c.label AS "costCenterLabel",k.value::bigint AS "capCents"
 FROM "MB_budgets" b
 CROSS JOIN LATERAL jsonb_each_text(b."capsCents") k
@@ -74,7 +74,7 @@ LEFT JOIN "MB_cost_centers" c ON (c.user_id,c.id)=(b.user_id,k.key);
 -- Parts de tâches. Le budget d'un projet accorde une part à certaines de ses tâches (carte taskSharesCents :
 -- tâche → montant). On affiche le titre de la tâche quand elle appartient bien au projet du budget ; la part reste
 -- listée sinon.
-CREATE OR REPLACE VIEW forecast_parts AS
+CREATE OR REPLACE VIEW "VIEW_MB_parts" AS
 SELECT b.user_id,b.id AS "budgetId",b."coreProjectId",k.key AS "taskId",t.title,k.value::bigint AS "shareCents"
 FROM "MB_budgets" b
 CROSS JOIN LATERAL jsonb_each_text(b."taskSharesCents") k
@@ -82,23 +82,23 @@ LEFT JOIN "MP_tasks" t ON (t.user_id,t.id)=(b.user_id,k.key) AND t."projectId"=b
 
 -- Dépassements. Un budget et les dépassements demandés sur lui, totalisés selon leur avancement : en attente de
 -- décision, accordés pas encore facturés, facturés. Un budget sans dépassement reste listé avec des zéros.
-CREATE OR REPLACE VIEW forecast_depassements AS
+CREATE OR REPLACE VIEW "VIEW_MP_depassements" AS
 SELECT b.user_id,b.id AS "budgetId",b."coreProjectId",b."projectTitle",b."allocationCents",
-       coalesce(sum(o."amountCents") FILTER (WHERE forecast_depassement_en_attente(o.status)),0) AS "pendingOverrunCents",
-       coalesce(sum(o."amountCents") FILTER (WHERE forecast_depassement_accorde(o.status)),0) AS "approvedUnbilledCents",
-       coalesce(sum(o."amountCents") FILTER (WHERE forecast_depassement_facture(o.status)),0) AS "billedOverrunCents"
-FROM forecast_budgets b
+       coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_MP_depassement_en_attente"(o.status)),0) AS "pendingOverrunCents",
+       coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_MP_depassement_accorde"(o.status)),0) AS "approvedUnbilledCents",
+       coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_MP_depassement_facture"(o.status)),0) AS "billedOverrunCents"
+FROM "VIEW_MB_budgets" b
 LEFT JOIN "MP_project_overruns" o ON (o.user_id,o."budgetId")=(b.user_id,b.id)
 GROUP BY b.user_id,b.id,b."coreProjectId",b."projectTitle",b."allocationCents";
 
 -- Calendrier. Tout ce qui est daté pour l'utilisateur, sur un même format : les mouvements qui comptent (à leur
 -- date prévue), les tâches à échéance et les objectifs datés visibles. Trois listes mises bout à bout, sans lien
 -- entre elles.
-CREATE OR REPLACE VIEW forecast_calendrier AS
+CREATE OR REPLACE VIEW "VIEW_MQ_calendrier" AS
 SELECT o.user_id,o.id,'operation'::text AS kind,o.date,o.label,o.status,o."budgetId",o."taskId",
-       forecast_montant_affiche(o.status,o."realizedAmountCents",o."amountCents") AS "displayAmountCents"
+       "FUNC_MQ_montant_affiche"(o.status,o."realizedAmountCents",o."amountCents") AS "displayAmountCents"
 FROM "MQ_operations" o
-WHERE forecast_mouvement_compte(o.status)
+WHERE "FUNC_MQ_mouvement_compte"(o.status)
 UNION ALL
 SELECT t.user_id,t.id,'task',t."dueDate",t.title,t.status,NULL::text,t.id,NULL::bigint
 FROM "MP_tasks" t
@@ -106,34 +106,34 @@ WHERE t."dueDate" IS NOT NULL
 UNION ALL
 SELECT g.user_id,g.id,'goal',g."targetDate",g.title,g.status,NULL::text,NULL::text,g."targetCents"
 FROM "PT_life_goals" g
-WHERE g."targetDate" IS NOT NULL AND forecast_objectif_visible(g.removed);
+WHERE g."targetDate" IS NOT NULL AND "FUNC_PT_objectif_visible"(g.removed);
 
 -- Flux du cycle. Chaque période de cycle croisée avec chaque budget du même utilisateur (jointure interne : une
 -- ligne n'a de sens qu'avec les deux), puis les flux du jour de ce budget tombés dans la période : reçu, dépensé,
 -- solde. Une période sans paiement reste listée avec des zéros. L'imputation d'un projet peut tomber dans un
--- autre cycle : elle est lue dans forecast_imputations.
-CREATE OR REPLACE VIEW forecast_flux_cycle AS
+-- autre cycle : elle est lue dans "VIEW_MP_imputations".
+CREATE OR REPLACE VIEW "VIEW_CL_flux_cycle" AS
 SELECT c.user_id,c.id AS "cycleId",c."cycleLinkId",c."periodKey",c."periodStart",c."periodEnd",b.id AS "budgetId",
        coalesce(sum(d.income_cents),0) AS "receivedCents",coalesce(sum(d.expense_cents),0) AS "spentCents",
        coalesce(sum(d.net_cents),0) AS "netCents"
 FROM "CL_cycles" c
 JOIN "MB_budgets" b ON b.user_id=c.user_id
-LEFT JOIN forecast_flux_jour d ON (d.user_id,d."budgetId")=(b.user_id,b.id)
- AND forecast_dans_periode(d."realizedDate",c."periodStart",c."periodEnd")
+LEFT JOIN "VIEW_MQ_flux_jour" d ON (d.user_id,d."budgetId")=(b.user_id,b.id)
+ AND outils."FUNC_dans_periode"(d."realizedDate",c."periodStart",c."periodEnd")
 GROUP BY c.user_id,c.id,c."cycleLinkId",c."periodKey",c."periodStart",c."periodEnd",b.id;
 
 -- Imputations des projets. Un mouvement validé d'un projet de la vie (réglé sur le budget du projet, après
 -- l'attribution de son enveloppe) : il n'existe qu'avec son budget, d'où la jointure interne. On en tire la date
 -- d'imputation, la source de financement (cycle ou patrimoine) et le coût signé (dépense positive, remboursement
 -- négatif).
-CREATE OR REPLACE VIEW forecast_imputations AS
+CREATE OR REPLACE VIEW "VIEW_MP_imputations" AS
 SELECT o.user_id,o.id,o."budgetId",b."parentBudgetId",b."coreProjectId",o."taskId",
-       o."realizedDate",o."accountingDate",forecast_date_imputation(o."accountingDate",o."realizedDate") AS "effectiveAccountingDate",
+       o."realizedDate",o."accountingDate","FUNC_MQ_date_imputation"(o."accountingDate",o."realizedDate") AS "effectiveAccountingDate",
        o."fundingSource",o."plannedFundingSource",b."fundingSource" AS "budgetFundingSource",
-       forecast_source_financement(o."fundingSource",o."plannedFundingSource",b."fundingSource") AS "effectiveFundingSource",
+       "FUNC_MP_source_financement"(o."fundingSource",o."plannedFundingSource",b."fundingSource") AS "effectiveFundingSource",
        o.direction,o."realizedAmountCents",
-       forecast_cout_projet(o.direction,o."realizedAmountCents") AS "projectMoveCents"
+       "FUNC_MP_cout_projet"(o.direction,o."realizedAmountCents") AS "projectMoveCents"
 FROM "MQ_operations" o
 JOIN "MB_budgets" b ON (b.user_id,b.id)=(o.user_id,o."budgetId")
-WHERE forecast_mouvement_valide_projet(o.status,b.role,o.direction,o."accountingDate",o."realizedDate",
+WHERE "FUNC_MP_mouvement_valide"(o.status,b.role,o.direction,o."accountingDate",o."realizedDate",
                                        b."allocationCents",b."allocationDate",o."independentIncome");

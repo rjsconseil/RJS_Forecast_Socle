@@ -42,6 +42,7 @@ export const ERROR_HTTP = {
   // Lecture d'état sans contexte explicite pendant une requête, ou avec le contexte d'un autre user.
   AMBIENT_STATE: 500,
   DATA_ENGINE_UNAVAILABLE: 503,
+  BASE_NON_INSTALLEE: 503,
   // Authentification (socle/auth.mjs) : connexion requise, identifiants refusés, trop d'essais, droit manquant.
   AUTH_REQUIRED: 401,
   AUTH_INVALID: 401,

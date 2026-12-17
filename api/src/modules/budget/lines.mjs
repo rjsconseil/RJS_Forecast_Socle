@@ -67,7 +67,7 @@ export const lineOfOccurrence = (r, date) => ({
  * attendues non encore matérialisées), `by: 'realized'` par date réelle de règlement.
  * Une occurrence réglée est une opération : elle ne figure jamais deux fois.
  * `echeances` : la lecture nommée du même nom (socle.lecture). Quand la base l'a préparée et que la fenêtre y tient,
- * les dates des occurrences attendues viennent de PostgreSQL (forecast_echeances) ; sinon elles sont calculées ici.
+ * les dates des occurrences attendues viennent de PostgreSQL (FUNC_MB_echeances) ; sinon elles sont calculées ici.
  */
 export function budgetLines(state, budgetIds, { from, to, by = 'planned', echeances = null }) {
   const ids = [...new Set(budgetIds)];

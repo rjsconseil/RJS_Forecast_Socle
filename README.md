@@ -2,7 +2,7 @@
 
 Plateforme à trois niveaux (**N0 socle transverse**, **N1 noyau**, **N2 middlewares**, **N3 applications**) exposée par une API Node 22 (unique dépendance runtime : `pg`), un noyau partagé (`shared/`), et un site Angular 22 zoneless multi-interfaces (**BPM-Astra**, **Mon projet de vie**, **Réglages**, **Calendrier**, **Applications autonomes**). Le contrat détaillé est dans [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) et le guide d'exploitation dans [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md).
 
-Les données sont **partitionnées par utilisateur** dans **PostgreSQL 16**, seul moteur du socle (en local comme en production multi-instances), avec colonnes métier déclaratives (`pg-schema.mjs`), traitements en base (`api/src/socle/data/engines/sql/`), diffusion temps réel SSE + `LISTEN`/`NOTIFY`, et proxy multi-upstreams (`scripts/site-server.mjs`).
+Les données sont **partitionnées par utilisateur** dans **PostgreSQL 16**, seul moteur du socle (en local comme en production multi-instances), avec colonnes métier déclaratives (`base-de-donnees/schema/declarations.mjs`), traitements en base (`base-de-donnees/objets/`), diffusion temps réel SSE + `LISTEN`/`NOTIFY`, et proxy multi-upstreams (`scripts/site-server.mjs`).
 
 ## Lancer & vérifier
 

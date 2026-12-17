@@ -1,12 +1,13 @@
 // Garde-fou CI PostgreSQL (DEC-05 / Palier 2) : garantit que toutes les collections produites par le site
-// ont leurs colonnes déclarées dans `api/src/socle/data/engines/pg-schema.mjs` (zéro ALTER TABLE à chaud).
+// ont leurs colonnes déclarées dans `base-de-donnees/schema/declarations.mjs` (le site ne crée jamais de colonne :
+// un champ non déclaré serait refusé à l'écriture).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { socleEssai } from './helpers.mjs';
 import { createHttpHandler } from '../src/http.mjs';
-import { declaredColumnsOf } from '../src/socle/data/engines/pg-schema.mjs';
-import { needsColumns, requiredFields } from '../src/socle/data/engines/pg-payload.mjs';
+import { declaredColumnsOf } from '../../base-de-donnees/schema/declarations.mjs';
+import { missingColumns, requiredFields } from '../src/socle/data/engines/pg-payload.mjs';
 
 test('pg-schema : zéro colonne manquante ou type incompatible sur les collections créées par les flux critiques', async () => {
   const socle = await socleEssai();
@@ -70,7 +71,7 @@ test('pg-schema : zéro colonne manquante ou type incompatible sur les collectio
       await call('POST', `/api/patrimoine/${patId}/goals`, { requestKey: 'sync-goal-1', title: 'Objectif Sync', targetCents: 200000, targetDate: '2027-12-31' }, cookie);
     }
 
-    // 3. Vérifier chaque collection populée contre pg-schema.mjs
+    // 3. Vérifier chaque collection populée contre la déclaration du schéma
     const state = await socle.store.within(null, () => socle.stateOf(null));
     const drifts = [];
     for (const collection of socle.store.collections) {
@@ -82,7 +83,7 @@ test('pg-schema : zéro colonne manquante ou type incompatible sur les collectio
         fields: new Map([...declared].map(([k, type]) => [k, { col: k, type }])),
       };
       const req = requiredFields(objects);
-      if (needsColumns(schema, req)) {
+      if (missingColumns(schema, req).length) {
         const missing = [...req.entries()].filter(([k, t]) => {
           const cur = declared.get(k);
           return !cur || (t && cur !== 'jsonb' && cur !== t);
@@ -90,7 +91,7 @@ test('pg-schema : zéro colonne manquante ou type incompatible sur les collectio
         drifts.push(`${collection}: ${missing.map(([k, t]) => `${k}(obs=${t ?? 'jsonb'}, decl=${declared.get(k) ?? 'ABSENT'})`).join(', ')}`);
       }
     }
-    assert.deepEqual(drifts, [], `Dérive pg-schema.mjs détectée (déclencherait ALTER TABLE en prod) :\n${drifts.join('\n')}`);
+    assert.deepEqual(drifts, [], `Dérive de la déclaration du schéma (écriture refusée en production) :\n${drifts.join('\n')}`);
   } finally {
     await handler.close();
     server.close();

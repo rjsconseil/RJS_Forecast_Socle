@@ -21,3 +21,7 @@ api/data/store.archives/
 .trash/
 output/
 * 2.*
+
+# Sauvegardes des données de la base (pg_dump) : restent sur le poste, jamais versionnées.
+base-de-donnees/sauvegardes/*
+!base-de-donnees/sauvegardes/.gitkeep

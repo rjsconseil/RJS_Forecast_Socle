@@ -1,14 +1,15 @@
-// P5 · Données gérées — BASES D'ESSAI : un schéma PostgreSQL jetable pour les tests, les jeux d'essai, les e2e et
+// CODE D'INSTALLATION DE LA BASE — BASES D'ESSAI : un schéma PostgreSQL jetable pour les tests, les jeux d'essai, les e2e et
 // les contrôles qui ouvrent un socle. Jamais la base du site réel (incident du 28/11/2026).
 //
 // Adresse : `SOCLE_PG_URL_ESSAIS`, sinon `SOCLE_PG_URL` posée par l'appelant (la CI fournit une base de test).
 // Chaque base d'essai est un schéma neuf `essai_<hasard>` de cette base, désigné par le `search_path` de l'adresse
-// rendue ; `supprimer()` l'efface, et tous ceux de ce processus sont effacés à sa sortie.
+// rendue, INSTALLÉ par l'installateur de la base (installer.mjs) comme une base réelle : chaque test
+// rejoue donc toute l'installation. `supprimer()` l'efface, et tous ceux de ce processus sont effacés à sa sortie.
 // Refus : si l'adresse désigne la même base (hôte, port, nom) que la configuration du site (api/data/site.env).
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 
-const SITE_ENV = new URL('../../../data/site.env', import.meta.url).pathname;
+const SITE_ENV = new URL('../../api/data/site.env', import.meta.url).pathname;
 
 /** Hôte, port et nom de base d'une adresse PostgreSQL (sans utilisateur, mot de passe ni options). */
 export function memeBase(a, b) {
@@ -66,10 +67,12 @@ function nettoyerALaSortie() {
 }
 
 /**
- * Ouvre un schéma d'essai neuf.
+ * Ouvre un schéma d'essai neuf et l'installe pour les modules donnés (par défaut tous ceux du site), ou pour une
+ * liste explicite de collections. `installer: false` : schéma laissé vide (essais de l'installateur lui-même).
+ * @param {{ modules?: object[], collections?: string[], installer?: boolean }} [options]
  * @returns {Promise<{ url: string, schema: string, supprimer: () => Promise<void> }>}
  */
-export async function ouvrirBaseEssai() {
+export async function ouvrirBaseEssai({ modules, collections, installer = true } = {}) {
   const base = adresseDesEssais();
   const schema = 'essai_' + randomUUID().replaceAll('-', '');
   const racine = new URL(base);
@@ -87,6 +90,10 @@ export async function ouvrirBaseEssai() {
   };
   OUVERTS.add(essai);
   nettoyerALaSortie();
+  if (installer) {
+    const { installer: installerBase } = await import('./installer.mjs');
+    await installerBase(essai.url, { modules, collections });
+  }
   return essai;
 }
 

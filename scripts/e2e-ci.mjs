@@ -1,6 +1,6 @@
 // Tests d'interface en intégration continue (et dans le cloud) : le site construit, servi comme en production
 // (scripts/site-server.mjs, avec ses en-têtes de sécurité et sa CSP), une API de recette sur une base d'essai
-// PostgreSQL jetable (SOCLE_PG_URL_ESSAIS, voir api/src/socle/data/base-essai.mjs),
+// PostgreSQL jetable (SOCLE_PG_URL_ESSAIS, voir base-de-donnees/installation/base-essai.mjs),
 // les jeux d'essai, puis les tests d'interface dans Chromium : réglages de la
 // navigation, cap de Mon projet de vie et scénario des projets de la vie de bout en bout.
 //   npm run build && npm run e2e:ci
@@ -14,7 +14,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { checkMpv } from '../e2e/mon-projet-de-vie.e2e.mjs';
-import { ouvrirBaseEssai } from '../api/src/socle/data/base-essai.mjs';
+import { ouvrirBaseEssai } from '../base-de-donnees/installation/base-essai.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 assert(existsSync(join(root, 'web/dist/web/browser/index.html')), 'Site non construit : lancer d’abord npm run build.');

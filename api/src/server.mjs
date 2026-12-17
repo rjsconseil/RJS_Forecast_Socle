@@ -9,7 +9,7 @@
 // Arrêt propre (SIGTERM, SIGINT) : plus de nouvelle requête, celles en cours se terminent, puis la base est fermée.
 import { createServer } from 'node:http';
 import { loadSiteConfig, SITE_CONFIG } from './config.mjs';
-import { memeBase } from './socle/data/base-essai.mjs';
+import { memeBase } from '../../base-de-donnees/installation/base-essai.mjs';
 
 // Configuration du site (api/data/site.env), lue AVANT tout import métier/socle (REV-04) : les variables
 // SOCLE_MANIFEST_PATH, SOCLE_USE_MANIFEST, SOCLE_BODY_LIMIT, SOCLE_PARTITION_CACHE sont disponibles dès l'init.
@@ -18,7 +18,7 @@ const siteConfig = loadSiteConfig();
 // Garde-fou : la réinitialisation de recette efface toutes les données. Elle est refusée quand la base est celle du
 // site (même hôte, port et nom que SOCLE_PG_URL de api/data/site.env) : un test ne doit jamais l'effacer.
 if (process.env.J1_ENABLE_RECETTE_RESET === '1' && (!process.env.SOCLE_PG_URL || memeBase(process.env.SOCLE_PG_URL, siteConfig.SOCLE_PG_URL))) {
-  console.error(`\n✖ Réinitialisation de recette refusée : la base est celle du site réel (${SITE_CONFIG}) ou n'est pas précisée.\n  Lancez les tests et les jeux d'essai sur une base d'essai (SOCLE_PG_URL_ESSAIS, voir api/src/socle/data/base-essai.mjs).\n`);
+  console.error(`\n✖ Réinitialisation de recette refusée : la base est celle du site réel (${SITE_CONFIG}) ou n'est pas précisée.\n  Lancez les tests et les jeux d'essai sur une base d'essai (SOCLE_PG_URL_ESSAIS, voir base-de-donnees/installation/base-essai.mjs).\n`);
   process.exit(1);
 }
 

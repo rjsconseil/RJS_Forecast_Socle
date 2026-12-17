@@ -177,11 +177,9 @@ test('assistant BPM : plafonds invalides et modification de récurrence hors bud
 });
 
 test('Budget et Patrimoine fonctionnent sans charger le module BPM', async () => {
-  const { ouvrirBaseEssai } = await import('../src/socle/data/base-essai.mjs');
-  const socle = await createSocle({
-    pgUrl: (await ouvrirBaseEssai()).url,
-    modules: SOCLE_MODULES.filter((m) => m.id !== 'bpm'),
-  });
+  const { ouvrirBaseEssai } = await import('../../base-de-donnees/installation/base-essai.mjs');
+  const modules = SOCLE_MODULES.filter((m) => m.id !== 'bpm');
+  const socle = await createSocle({ pgUrl: (await ouvrirBaseEssai({ modules })).url, modules });
   try {
     const user = await socle.modules.users.createUser({
       requestKey: key(),

@@ -1,5 +1,5 @@
 // Contrôle des jeux d'essai : les quatre scripts tournent de bout en bout sur des bases d'essai PostgreSQL jetables
-// (SOCLE_PG_URL_ESSAIS, voir api/src/socle/data/base-essai.mjs), comme en recette.
+// (SOCLE_PG_URL_ESSAIS, voir base-de-donnees/installation/base-essai.mjs), comme en recette.
 //   npm run seeds:check
 // 1. API de recette sur un port et une base d'essai : `seed` (contrats HTTP réels), puis `seed:plafonds` deux fois
 //    (la seconde doit conserver le jeu) ; le verrou du cycle suivant doit être actif à la fin (règle de production).
@@ -10,7 +10,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { ouvrirBaseEssai } from '../api/src/socle/data/base-essai.mjs';
+import { ouvrirBaseEssai } from '../base-de-donnees/installation/base-essai.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 // Les jeux d'essai datent leurs saisies du jour réel : aucune date de recette héritée.

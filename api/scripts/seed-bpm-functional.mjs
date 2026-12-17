@@ -3,7 +3,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { createSocle } from "../src/socle/index.mjs";
-import { ouvrirBaseEssai, reprendreBaseEssai } from "../src/socle/data/base-essai.mjs";
+import { ouvrirBaseEssai, reprendreBaseEssai } from "../../base-de-donnees/installation/base-essai.mjs";
 import { SOCLE_MODULES } from "../src/modules/index.mjs";
 import { runBpmFunctionalScenarios } from "./bpm-functional-scenarios.mjs";
 

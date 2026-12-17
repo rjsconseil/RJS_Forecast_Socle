@@ -1,0 +1,29 @@
+// CODE D'INSTALLATION DE LA BASE — tables techniques du domaine PARAM_ : magasin des valeurs du site, catalogue des
+// tables et des colonnes, partitions (une par profil), journal des commandes, limites de débit, catalogues des objets
+// SQL et des lectures nommées. Le site les lit et les écrit ; il ne les crée jamais.
+import { NULL_FIELDS } from '../../api/src/socle/data/engines/pg-payload.mjs';
+import { q } from '../../api/src/socle/data/engines/tables.mjs';
+
+export const TABLES_DE_BASE = `
+CREATE TABLE "PARAM_store" (key text PRIMARY KEY, value text NOT NULL);
+CREATE TABLE "PARAM_tables" (collection text PRIMARY KEY, table_name text NOT NULL UNIQUE, section text NOT NULL, space text,
+  systeme boolean NOT NULL DEFAULT false, ord bigserial);
+CREATE TABLE "PARAM_journal" (seq bigserial PRIMARY KEY, at text, command text, user_id text, outcome text,
+  ${q(NULL_FIELDS)} text[] NOT NULL DEFAULT '{}');
+CREATE INDEX "PARAM_journal_user" ON "PARAM_journal" (user_id, seq);
+CREATE TABLE "PARAM_limites" (id bigserial PRIMARY KEY, key text NOT NULL, at bigint NOT NULL);
+CREATE INDEX "PARAM_limites_key" ON "PARAM_limites" (key, at);
+CREATE INDEX "PARAM_limites_at" ON "PARAM_limites" (at);
+CREATE TABLE "PARAM_partitions" (user_id text PRIMARY KEY, revision bigint NOT NULL, updated_at text,
+  journal_from bigint NOT NULL DEFAULT 0, ord bigserial);
+CREATE TABLE "PARAM_colonnes" (table_name text NOT NULL, field_key text NOT NULL, column_name text NOT NULL,
+  column_type text NOT NULL, PRIMARY KEY (table_name, field_key));
+CREATE TABLE "PARAM_objets_sql" (nom text NOT NULL, sorte text NOT NULL, fichier text NOT NULL, version text NOT NULL,
+  "installeLe" timestamptz NOT NULL, PRIMARY KEY (sorte, nom));
+CREATE TABLE "PARAM_lectures" (nom text PRIMARY KEY, procedure text, parametres text NOT NULL, texte text NOT NULL,
+  version text NOT NULL, "installeLe" timestamptz NOT NULL);
+`;
+
+/** Colonnes techniques de chaque table de collection (les colonnes métier viennent après, une par champ déclaré). */
+export const COLONNES_TECHNIQUES = ['id', 'user_id', 'revision', 'ord', NULL_FIELDS];
+export const COLONNES_TECHNIQUES_DU_JOURNAL = ['seq', 'at', 'command', 'user_id', 'outcome', NULL_FIELDS];
