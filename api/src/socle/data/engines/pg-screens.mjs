@@ -6,12 +6,49 @@ const sql = name => readFileSync(new URL('./sql/' + name + '.sql', import.meta.u
 // Filtres et règles (fonctions SQL), relations, calculs, contrôles puis échéances : les vues s'appuient sur les
 // filtres et les règles.
 // Les procédures de calcul (08) viennent en dernier : elles s'appuient sur tout le reste et sur la boîte à outils.
-const base = ['00-filtres', '00-regles', '01-relations', '02-calculs', '05-controles', '06-echeances', '07-cycles', '08-procedures'].map(sql).join('\n');
+const FICHIERS = ['00-filtres', '00-regles', '01-relations', '02-calculs', '05-controles', '06-echeances', '07-cycles', '08-procedures'];
+const base = FICHIERS.map(sql).join('\n');
 // Une lecture par bloc « -- lecture <nom> » ; l'en-tête du fichier (avant la première lecture) n'est que commentaire.
 const queries = sql('03-lectures').split(/^-- lecture (\w+)\s*$/m).slice(1).reduce((all, part, i, parts) =>
   i % 2 ? all : [...all, [part, parts[i + 1].trim()]], []);
 const extension = sql('04-application-projets');
 export const screenNames = queries.map(([name]) => name);
+
+/**
+ * Catalogue des objets SQL installés (PARAM_objets_sql) : une ligne par vue, fonction, procédure, table et index que
+ * créent les fichiers SQL, avec son fichier. Tiré des fichiers eux-mêmes.
+ */
+export function objetsSql(fichiers = [...FICHIERS, '04-application-projets']) {
+  const sortes = { VIEW: 'vue', FUNCTION: 'fonction', PROCEDURE: 'procedure', TABLE: 'table', INDEX: 'index' };
+  const objets = [];
+  for (const fichier of fichiers) {
+    const texte = sql(fichier);
+    const re = /CREATE (?:OR REPLACE |)(VIEW|FUNCTION|PROCEDURE|TABLE IF NOT EXISTS|INDEX IF NOT EXISTS) ((?:outils\.)?"?\w+"?)/g;
+    for (const [, sorte, nom] of texte.matchAll(re)) {
+      objets.push({ nom: nom.replace(/"/g, ''), sorte: sortes[sorte.split(' ')[0]], fichier: `${fichier}.sql` });
+    }
+  }
+  return [...new Map(objets.map((o) => [`${o.sorte}:${o.nom}`, o])).values()];
+}
+
+/** Catalogue des lectures nommées (PARAM_lectures) : nom, procédure appelée, paramètres passés, texte SQL. */
+export function lecturesSql() {
+  return queries.map(([nom, statement]) => ({
+    nom,
+    procedure: statement.match(/^CALL\s+"?(\w+)"?/im)?.[1] ?? null,
+    parametres: /\$3\b/.test(statement) ? 'profil text, jour date, mode text' : /\$2\b/.test(statement) ? 'profil text, jour date' : 'profil text',
+    texte: statement,
+  }));
+}
+
+/** Tables des deux catalogues, créées avec le schéma des vues. */
+const CATALOGUES_DDL = `
+CREATE TABLE IF NOT EXISTS "PARAM_objets_sql" (
+  nom text NOT NULL, sorte text NOT NULL, fichier text NOT NULL, version text NOT NULL, "installeLe" timestamptz NOT NULL,
+  PRIMARY KEY (sorte, nom));
+CREATE TABLE IF NOT EXISTS "PARAM_lectures" (
+  nom text PRIMARY KEY, procedure text, parametres text NOT NULL, texte text NOT NULL, version text NOT NULL,
+  "installeLe" timestamptz NOT NULL);`;
 
 // Chaque schéma (y compris une recette isolée) possède ses vues. Aucun DDL sur les lectures HTTP.
 export async function installScreens(pool, tables) {
@@ -43,12 +80,27 @@ ${scripts}`;
       SELECT count(*)::int AS n FROM pg_class c JOIN pg_namespace s ON s.oid=c.relnamespace
       WHERE s.nspname=current_schema() AND c.relkind='v' AND c.relname=ANY($1)
         AND obj_description(c.oid,'pg_class')=$2`, [views, version]);
-    if (rows[0].n !== views.length) {
+    const { rows: [catalogue] } = await client.query(`SELECT to_regclass('"PARAM_objets_sql"') IS NOT NULL AS present`);
+    const catalogueAJour = catalogue.present
+      && (await client.query('SELECT 1 FROM "PARAM_objets_sql" WHERE version = $1 LIMIT 1', [version])).rowCount > 0;
+    if (rows[0].n !== views.length || !catalogueAJour) {
       // Une vue dont les colonnes changent de type ne peut pas être remplacée : on repart de zéro.
       await client.query(`DROP VIEW IF EXISTS ${views.join(', ')} CASCADE`);
       for (const routine of routines) await client.query(`DROP ${routine} CASCADE`);
       await client.query(ddl);
       for (const view of views) await client.query(`COMMENT ON VIEW ${view} IS '${version}'`);
+      // Catalogues de ce qui est installé : objets SQL et lectures nommées, à la version du code.
+      await client.query(CATALOGUES_DDL);
+      await client.query('DELETE FROM "PARAM_objets_sql"');
+      const objets = objetsSql(supported(extension) ? undefined : FICHIERS);
+      await client.query(`INSERT INTO "PARAM_objets_sql" (nom, sorte, fichier, version, "installeLe")
+        SELECT o.nom, o.sorte, o.fichier, $2::text, now() FROM jsonb_to_recordset($1::jsonb) AS o(nom text, sorte text, fichier text)`,
+      [JSON.stringify(objets), version]);
+      await client.query('DELETE FROM "PARAM_lectures"');
+      await client.query(`INSERT INTO "PARAM_lectures" (nom, procedure, parametres, texte, version, "installeLe")
+        SELECT l.nom, l.procedure, l.parametres, l.texte, $2::text, now()
+        FROM jsonb_to_recordset($1::jsonb) AS l(nom text, procedure text, parametres text, texte text)`,
+      [JSON.stringify(lecturesSql()), version]);
     }
     await client.query('COMMIT');
     return true;
@@ -129,7 +181,7 @@ export async function readScreens(pool, userId, revision, day, names = screenNam
   const lancements = [];
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
-    const same = await client.query('SELECT 1 FROM "SY_partitions" WHERE user_id=$1 AND revision=$2', [userId, revision]);
+    const same = await client.query('SELECT 1 FROM "PARAM_partitions" WHERE user_id=$1 AND revision=$2', [userId, revision]);
     const result = {};
     if (same.rowCount) {
       for (const [name, statement] of queries) {

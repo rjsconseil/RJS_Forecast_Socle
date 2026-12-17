@@ -151,10 +151,10 @@ Six principes sont déclarés dans `api/src/socle/principles.mjs` et vérifiés 
 ### 7.1 Couche de gestion (`api/src/socle/data/data-manager.mjs`)
 - **Partitionnement par user** : `partitionOf(obj) = obj.userId || ''`. Partition système `''` pour paramètres globaux, réglages et catalogues `AA_*`.
 - **Contexte & cache LRU** : `store.within(userId, fn)` et `store.withinSystem(fn)` (lecture seule de `SYSTEM_PARTITION` sans jamais activer `fullMode` ni charger les partitions utilisateur) via `AsyncLocalStorage`, cache LRU borné (`SOCLE_PARTITION_CACHE`, 2 000 par défaut), brouillons lazy CoW (`lazyDraft`), files sérialisées par partition, rejeu jusqu'à `MAX_ATTEMPTS = 12` sur `PERSISTENCE_CONFLICT`, historique `vocabulaire.textes*` stocké en diff compact (`#compactHistoryDiff`).
-- **Schéma & journal** : `socle-store/0.6`, journal `SY_journal` départagé par séquence SQL (`JOURNAL_WINDOW = 2000` en mémoire).
+- **Schéma & journal** : `socle-store/0.6`, journal `PARAM_journal` départagé par séquence SQL (`JOURNAL_WINDOW = 2000` en mémoire).
 
 ### 7.2 Tables préfixées par section (`shared/sections.json`, `engines/tables.mjs`)
-`MQ_` (Mon quotidien), `MP_` (Mes projets), `MB_` (Mon budget), `PT_` (Patrimoine), `CL_` (Cycles), `REG_` (Réglages), `SY_` (Système + tables techniques `SY_store`, `SY_tables`, `SY_partitions`, `SY_journal`, `SY_throttle`, `SY_payload_columns`), `AA_<SEC>_` (Applications autonomes, ex. 18 tables `AA_MP_*` PRINCE2).
+`MQ_` (Mon quotidien), `MP_` (Mes projets), `MB_` (Mon budget), `PT_` (Patrimoine), `CL_` (Cycles), `REG_` (Réglages), `SY_` (Système + tables techniques `PARAM_store`, `PARAM_tables`, `PARAM_partitions`, `PARAM_journal`, `PARAM_limites`, `PARAM_colonnes`), `AA_<SEC>_` (Applications autonomes, ex. 18 tables `AA_MP_*` PRINCE2).
 
 ### 7.3 Moteur SQLite (`engines/sqlite.mjs`, défaut local)
 `node:sqlite` en `WAL`, `synchronous = FULL`, `busy_timeout = 5000`, stockage JSON validé (`CHECK(json_valid(data))`).
@@ -162,16 +162,16 @@ Six principes sont déclarés dans `api/src/socle/principles.mjs` et vérifiés 
 ### 7.4 Moteur PostgreSQL (`engines/sgbd.mjs`, `engines/pg-schema.mjs`, `engines/pg-payload.mjs`, DEC-01, DEC-05 & REV-03)
 - **Schéma déclaratif complet (`pg-schema.mjs`)** : colonnes métier exactes et index de recherche déclarés pour l'ensemble des **22 collections** noyau/middleware/BPM/système ainsi que les collections `donnees.json`, provisionnés dès l'ouverture / création de table — **aucun `CREATE INDEX` dans `findBy()`**.
 - **Démarrage chaud zéro-verrou & résilience pool (`sgbd.mjs`)** : gestionnaire `pool.on('error')`, timeouts (`connectionTimeoutMillis`, `idleTimeoutMillis`, `statement_timeout`), diagnostic `poolStats()`, vérification lecture seule avant tout verrou DDL (zéro verrou exclusif global au boot chaud ; `lock_timeout = '10s'` si DDL requis) et réconciliation des tables/index existants.
-- **Table de métadonnées durable (`SY_payload_columns`)** : enregistre `(table_name, field_key, column_name, column_type)` en parallèle des `COMMENT ON COLUMN`, avec rechargement complet du catalogue avant incrément de `@payloadSchemaVersion` (sans course multi-instances) et rafraîchissement automatique de `this.tables`.
+- **Table de métadonnées durable (`PARAM_colonnes`)** : enregistre `(table_name, field_key, column_name, column_type)` en parallèle des `COMMENT ON COLUMN`, avec rechargement complet du catalogue avant incrément de `@payloadSchemaVersion` (sans course multi-instances) et rafraîchissement automatique de `this.tables`.
 - **Lectures optimisées** : `readPartition()` dans une transaction `REPEATABLE READ READ ONLY` excluant les tables catalogue (`AA_MP_ref_*`) et les tables purement système (`REG_*`) du `UNION ALL` des partitions utilisateur.
-- **Écritures sûres** : tri déterministe des partitions avant `UPDATE SY_partitions` (prévention des deadlocks) et conversion du code PostgreSQL `40P01` (deadlock) en `PERSISTENCE_CONFLICT` rejouable.
+- **Écritures sûres** : tri déterministe des partitions avant `UPDATE PARAM_partitions` (prévention des deadlocks) et conversion du code PostgreSQL `40P01` (deadlock) en `PERSISTENCE_CONFLICT` rejouable.
 - **Temps réel multi-serveurs (DEC-01 & REV-03)** : `publishChange()` / `subscribeChanges()` sur canal PostgreSQL `LISTEN`/`NOTIFY` par schéma (connexion `pg.Client` dédiée avec `keepAlive`, reconnexion exponentielle réinitialisée après connexion réussie, notification synthétique `resync` à la reprise et garde de taille payload 7 500 octets).
 
 ---
 
 ## 8. Couche HTTP (`api/src/http.mjs`), SSE, observabilité et déploiement (`scripts/site-server.mjs`)
 
-- **Authentification & hardening** : modes `local` et `required` (cookie `rjs_session` `HttpOnly; SameSite=Lax; Secure` ou `Bearer` HMAC-SHA256, `scrypt` + `verifyDecoy`, throttling `SY_throttle` sur `login`, `register` et `credentials`, `clientAddress()` compatible multi-proxy via `SOCLE_TRUSTED_HOPS`, `try/catch` strict sur URL/cookies → `400`, `PUT /api/navigation/settings` admin-only).
+- **Authentification & hardening** : modes `local` et `required` (cookie `rjs_session` `HttpOnly; SameSite=Lax; Secure` ou `Bearer` HMAC-SHA256, `scrypt` + `verifyDecoy`, throttling `PARAM_limites` sur `login`, `register` et `credentials`, `clientAddress()` compatible multi-proxy via `SOCLE_TRUSTED_HOPS`, `try/catch` strict sur URL/cookies → `400`, `PUT /api/navigation/settings` admin-only).
 - **Sécurité & observabilité** : en-têtes stricts, `x-request-id` par requête, `BODY_LIMIT = 1 Mo`, garde `Host` / `Origin` / `Sec-Fetch-Site` / `Content-Type: application/json`, CSP à nonce cryptographique par requête dans `scripts/site-server.mjs` (incluant `<style id="couleurs-des-signaux">` et MIME `.webp`), journalisation structurée JSON optionnelle (`api/src/socle/logger.mjs`, `SOCLE_LOG_JSON=1`) et métriques runtime admin (`GET /api/admin/runtime`).
 - **Canal temps réel SSE (`GET /api/changes`, DEC-01 & REV-05)** :
   - `openChanges()` sans fenêtre de perte de révision, `announce()` durci (`try/catch`, retrait sockets morts), diffusion des écritures `SYSTEM_PARTITION` (`userId: null`) à tous les flux, `x-client-id` borné à 128 caractères, plafonds (`SOCLE_MAX_SSE` = 1 000, `SOCLE_MAX_SSE_PER_USER` = 10), relais inter-instances `LISTEN`/`NOTIFY`.

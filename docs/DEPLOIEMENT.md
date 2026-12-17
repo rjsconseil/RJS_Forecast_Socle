@@ -16,7 +16,7 @@ navigateur ──HTTPS──▶ proxy d'hébergement (TLS : Caddy, nginx, héber
                           └──▶ server.mjs #2 (port 3411, SOCLE_INSTANCE_ID=api-2)
                                        │
                                        ▼
-                                 PostgreSQL (SOCLE_PG_URL, LISTEN/NOTIFY + SY_throttle)
+                                 PostgreSQL (SOCLE_PG_URL, LISTEN/NOTIFY + PARAM_limites)
 ```
 
 Le site et l'API sont servis sous **la même origine** : le cookie de session (`HttpOnly`, `SameSite=Lax`) et le
@@ -82,7 +82,7 @@ Le site (`scripts/site-server.mjs`) :
   `style` restent permis (`style-src-attr`). Derrière un proxy HTTPS (`X-Forwarded-Proto: https`), le site envoie
   aussi `Strict-Transport-Security` (un an).
 - **Connexion** : 8 échecs par identifiant ou par adresse en 15 minutes bloquent les essais suivants ; avec PostgreSQL,
-  les compteurs sont dans la base (`SY_throttle`), communs à tous les serveurs. « Se déconnecter » révoque le jeton de
+  les compteurs sont dans la base (`PARAM_limites`), communs à tous les serveurs. « Se déconnecter » révoque le jeton de
   l'appareil ; « se déconnecter partout » révoque tous les jetons du compte.
 
 ## 5. Vérifications avant ouverture
@@ -108,7 +108,7 @@ Le site (`scripts/site-server.mjs`) :
 - **Déploiement systemd & proxy inverse** : modèles prêts à l’emploi dans `deploy/` (`site.env.example`, `rjs-forecast-api@.service`, `rjs-forecast-site.service`, `Caddyfile`, `nginx.conf` avec `X-Accel-Buffering: no` sur `/api/changes`).
 - **Sauvegarde & restauration PostgreSQL** :
   - Sauvegarde compressée + empreinte SHA-256 + rétention : `SOCLE_PG_URL=postgres://... BACKUP_DIR=/var/backups/rjs-forecast ./deploy/backup-pg.sh`.
-  - Restauration vérifiée (transaction unique + contrôle `SY_tables`/`SY_partitions`) : `TARGET_PG_URL=postgres://... ./deploy/restore-pg.sh <fichier.dump>`.
+  - Restauration vérifiée (transaction unique + contrôle `PARAM_tables`/`PARAM_partitions`) : `TARGET_PG_URL=postgres://... ./deploy/restore-pg.sh <fichier.dump>`.
 - **Rotation de secret sans déconnexion** : renseigner l’ancien secret dans `SOCLE_AUTH_SECRET_PREVIOUS` et le nouveau dans `SOCLE_AUTH_SECRET` sur toutes les instances ; les jetons existants restent vérifiés pendant la transition, puis retirer `SOCLE_AUTH_SECRET_PREVIOUS` après expiration du TTL de session.
 - **Observabilité & métriques** :
   - Journaux JSON structurés (`SOCLE_LOG_JSON=1`, `SOCLE_LOG_LEVEL=info|warn|error`, rédaction automatique des champs sensibles) corrélés par `x-request-id` et W3C `traceparent`.

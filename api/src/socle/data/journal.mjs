@@ -1,4 +1,4 @@
-// SY_journal.seq est commun aux partitions. Le conserver hors du contenu évite d'ajouter un champ
+// PARAM_journal.seq est commun aux partitions. Le conserver hors du contenu évite d'ajouter un champ
 // aux objets, aux exports et à l'API. Une entrée évincée du cache libère aussi son numéro.
 const sequences = new WeakMap();
 

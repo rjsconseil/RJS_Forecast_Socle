@@ -107,9 +107,9 @@ test('partitions · une base « un seul écrivain » existante est partitionnée
   await operation(socle, ctx, { direction: 'charge', amount: 3, date: '2026-11-01' });
   const before = JSON.stringify({ users: socle.state.users, operations: socle.state.operations });
   await socle.close();
-  // Retour à l'ancienne disposition : plus de table des partitions, révision globale dans SY_store.
+  // Retour à l'ancienne disposition : plus de table des partitions, révision globale dans PARAM_store.
   const db = new DatabaseSync(dataFile.replace(/\.json$/, '.sqlite'));
-  db.exec("INSERT INTO SY_store (key, value) VALUES ('revision', '42') ON CONFLICT(key) DO UPDATE SET value = '42'; DROP TABLE SY_partitions;");
+  db.exec("INSERT INTO PARAM_store (key, value) VALUES ('revision', '42') ON CONFLICT(key) DO UPDATE SET value = '42'; DROP TABLE PARAM_partitions;");
   db.close();
   const reopened = await createSocle({ dataFile, modules: SOCLE_MODULES });
   assert.equal(JSON.stringify({ users: reopened.state.users, operations: reopened.state.operations }), before);

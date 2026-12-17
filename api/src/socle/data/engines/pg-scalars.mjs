@@ -35,7 +35,7 @@ export async function restoreScalars(pool, tables, schemas) {
           WHERE ${q(col)} IS NOT NULL AND jsonb_typeof(${q(col)}) <> $1 LIMIT 1`, [kinds[type]]);
         if (check.rowCount) throw new Error(`Type hétérogène : ${table}.${col}, conversion annulée`);
         clauses.push(`ALTER COLUMN ${q(col)} TYPE ${type} USING (${q(col)} #>> '{}')::${type}`);
-        await client.query('UPDATE "SY_payload_columns" SET column_type=$3 WHERE table_name=$1 AND column_name=$2', [table, col, type]);
+        await client.query('UPDATE "PARAM_colonnes" SET column_type=$3 WHERE table_name=$1 AND column_name=$2', [table, col, type]);
       }
       await client.query(`ALTER TABLE ${q(table)} ${clauses.join(', ')}`);
     }

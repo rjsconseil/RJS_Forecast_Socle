@@ -181,7 +181,7 @@ test('sgbd · un service appelé hors requête entre de lui-même dans la partit
   await socle.close();
 });
 
-test('sgbd · limitation des essais de connexion commune à tous les serveurs (table SY_throttle)', { skip }, async () => {
+test('sgbd · limitation des essais de connexion commune à tous les serveurs (table PARAM_limites)', { skip }, async () => {
   await freshBase();
   const { createThrottle } = await import('../src/socle/auth.mjs');
   const one = await open();
@@ -208,14 +208,14 @@ test('sgbd · une collection qui change de section change de table à l’ouvert
   const client = new pg.Client({ connectionString: url });
   await client.connect();
   await client.query(`ALTER TABLE "REG_parameters" RENAME TO "SY_parameters"; ALTER INDEX "REG_parameters_user" RENAME TO "SY_parameters_user";
-    UPDATE "SY_tables" SET table_name = 'SY_parameters', section = 'SY' WHERE collection = 'parameters'`);
+    UPDATE "PARAM_tables" SET table_name = 'SY_parameters', section = 'SY' WHERE collection = 'parameters'`);
   // Deux serveurs ouvrent la base en même temps : un seul déplace, l'autre ne trouve plus rien à faire.
   const [one, two] = await Promise.all([open(), open()]);
   try {
     for (const s of [one, two]) {
       assert.equal(await s.store.within('', () => s.parameters.value(s.stateOf(null), 'format.pourcentage.decimales')), 0);
     }
-    const { rows } = await client.query(`SELECT table_name, section FROM "SY_tables" WHERE collection = 'parameters'`);
+    const { rows } = await client.query(`SELECT table_name, section FROM "PARAM_tables" WHERE collection = 'parameters'`);
     assert.deepEqual(rows.map((r) => ({ ...r })), [{ table_name: 'REG_parameters', section: 'REG' }]);
     const { rows: names } = await client.query(`SELECT to_regclass('"SY_parameters"')::text AS old, to_regclass('"REG_parameters"')::text AS new, to_regclass('"REG_parameters_user"')::text AS idx`);
     assert.deepEqual({ ...names[0] }, { old: null, new: '"REG_parameters"', idx: '"REG_parameters_user"' });
@@ -236,10 +236,10 @@ test('sgbd · migration des champs métier, compatibilité intermédiaire et éc
   await client.connect();
   try {
     await client.query(`
-      CREATE TABLE "SY_tables" (collection TEXT PRIMARY KEY, table_name TEXT NOT NULL UNIQUE, section TEXT NOT NULL, space TEXT, ord BIGSERIAL);
+      CREATE TABLE "PARAM_tables" (collection TEXT PRIMARY KEY, table_name TEXT NOT NULL UNIQUE, section TEXT NOT NULL, space TEXT, ord BIGSERIAL);
       CREATE TABLE "SY_payload_samples" (id TEXT PRIMARY KEY, user_id TEXT, revision BIGINT NOT NULL, data TEXT NOT NULL, ord BIGSERIAL);
-      CREATE TABLE "SY_journal" (seq BIGSERIAL PRIMARY KEY, at TEXT, command TEXT, user_id TEXT, outcome TEXT, data TEXT NOT NULL);
-      INSERT INTO "SY_tables" (collection, table_name, section) VALUES ('payloadSamples', 'SY_payload_samples', 'SY')`);
+      CREATE TABLE "PARAM_journal" (seq BIGSERIAL PRIMARY KEY, at TEXT, command TEXT, user_id TEXT, outcome TEXT, data TEXT NOT NULL);
+      INSERT INTO "PARAM_tables" (collection, table_name, section) VALUES ('payloadSamples', 'SY_payload_samples', 'SY')`);
     const record = { id: 'source', revision: 2, amount: 1.5, optional: null, nested: { list: [1, null], note: null } };
     await client.query('INSERT INTO "SY_payload_samples" (id, revision, data) VALUES ($1, $2, $3)', ['source', 5, JSON.stringify(record)]);
     await client.query('BEGIN');
@@ -255,7 +255,7 @@ test('sgbd · migration des champs métier, compatibilité intermédiaire et éc
     assert.deepEqual(await engine.findObject('payloadSamples', 'source'), record);
     // Le JSON historique est supprimé dès la bascule (plus d'archive data_obsolete).
     const archives = await client.query(`SELECT column_name FROM information_schema.columns
-      WHERE table_schema = current_schema() AND table_name IN ('SY_payload_samples', 'SY_journal') AND column_name IN ('data', 'data_obsolete')`);
+      WHERE table_schema = current_schema() AND table_name IN ('SY_payload_samples', 'PARAM_journal') AND column_name IN ('data', 'data_obsolete')`);
     assert.deepEqual(archives.rows, []);
     const updated = { id: 'source', revision: 3, amount: 'indéterminé', nested: { note: null } };
     const created = { id: 'new', revision: 1, amount: 9, optional: null, freshField: false };
@@ -284,18 +284,18 @@ test('sgbd · data_obsolete et champs retirés supprimés seulement quand les co
   await client.connect();
   try {
     await client.query(`
-      CREATE TABLE "SY_tables" (collection TEXT PRIMARY KEY, table_name TEXT NOT NULL UNIQUE, section TEXT NOT NULL, space TEXT, ord BIGSERIAL);
-      CREATE TABLE "SY_journal" (seq BIGSERIAL PRIMARY KEY, at TEXT, command TEXT, user_id TEXT, outcome TEXT, data TEXT NOT NULL);
+      CREATE TABLE "PARAM_tables" (collection TEXT PRIMARY KEY, table_name TEXT NOT NULL UNIQUE, section TEXT NOT NULL, space TEXT, ord BIGSERIAL);
+      CREATE TABLE "PARAM_journal" (seq BIGSERIAL PRIMARY KEY, at TEXT, command TEXT, user_id TEXT, outcome TEXT, data TEXT NOT NULL);
       CREATE TABLE "SY_ok" (id TEXT PRIMARY KEY, data TEXT NOT NULL, ord BIGSERIAL);
       CREATE TABLE "SY_perdu" (id TEXT PRIMARY KEY, data TEXT NOT NULL, ord BIGSERIAL);
-      INSERT INTO "SY_tables" (collection, table_name, section) VALUES ('ok', 'SY_ok', 'SY'), ('perdu', 'SY_perdu', 'SY')`);
+      INSERT INTO "PARAM_tables" (collection, table_name, section) VALUES ('ok', 'SY_ok', 'SY'), ('perdu', 'SY_perdu', 'SY')`);
     await client.query('INSERT INTO "SY_ok" (id, data) VALUES ($1, $2), ($3, $4)', [
       'a', JSON.stringify({ id: 'a', revision: 1, label: 'A', ancien: null }), 'b', JSON.stringify({ id: 'b', revision: 1, label: 'B' })]);
     await client.query('INSERT INTO "SY_perdu" (id, data) VALUES ($1, $2)', ['x', JSON.stringify({ id: 'x', revision: 1, label: 'X', ancien: 'valeur' })]);
     // Ancienne bascule : data renommée en data_obsolete et gardée.
     await client.query('BEGIN');
     await migratePayloadColumns(client);
-    for (const t of ['SY_ok', 'SY_perdu', 'SY_journal']) {
+    for (const t of ['SY_ok', 'SY_perdu', 'PARAM_journal']) {
       await client.query(`ALTER TABLE "${t}" RENAME COLUMN data TO data_obsolete`);
       await client.query(`ALTER TABLE "${t}" ALTER COLUMN data_obsolete DROP NOT NULL`);
     }
@@ -309,7 +309,7 @@ test('sgbd · data_obsolete et champs retirés supprimés seulement quand les co
     await client.query('COMMIT');
     const by = Object.fromEntries(results.map((r) => [r.table, r]));
     assert.equal(by.SY_ok.dropped, true);
-    assert.equal(by.SY_journal.dropped, true);
+    assert.equal(by.PARAM_journal.dropped, true);
     assert.deepEqual({ dropped: by.SY_perdu.dropped, differs: by.SY_perdu.differs }, { dropped: false, differs: 1 });
     const { rows } = await client.query(`SELECT table_name FROM information_schema.columns
       WHERE table_schema = current_schema() AND column_name = 'data_obsolete' ORDER BY 1`);
@@ -463,7 +463,7 @@ test('sgbd · LISTEN/NOTIFY relaie les annonces SSE entre deux instances HTTP su
   }
 });
 
-test('sgbd · schéma déclaratif, table SY_payload_columns, cache versionné, zéro DDL dans findBy et exclusion des catalogues (DEC-05)', { skip }, async () => {
+test('sgbd · schéma déclaratif, table PARAM_colonnes, cache versionné, zéro DDL dans findBy et exclusion des catalogues (DEC-05)', { skip }, async () => {
   await freshBase();
   const one = await open();
   const two = await open();
@@ -477,8 +477,8 @@ test('sgbd · schéma déclaratif, table SY_payload_columns, cache versionné, z
     assert.ok(idxNames.has('SY_credentials_login'), 'index unique login créé à l’ouverture');
     assert.ok(idxNames.has('SY_credentials_userId'), 'index userId créé à l’ouverture');
 
-    // 2. SY_payload_columns contient les colonnes déclarées (pas seulement les commentaires)
-    const { rows: meta } = await check.query(`SELECT field_key, column_type FROM "SY_payload_columns" WHERE table_name = 'SY_credentials'`);
+    // 2. PARAM_colonnes contient les colonnes déclarées (pas seulement les commentaires)
+    const { rows: meta } = await check.query(`SELECT field_key, column_type FROM "PARAM_colonnes" WHERE table_name = 'SY_credentials'`);
     assert.ok(meta.some((r) => r.field_key === 'login' && r.column_type === 'text'));
 
     // 3. findBy n'exécute AUCUNE instruction DDL (CREATE INDEX) et readPartition(user) n'interroge ni pg_attribute ni les tables catalogue AA_MP_ref*
@@ -517,14 +517,14 @@ test('sgbd · schéma déclaratif, table SY_payload_columns, cache versionné, z
     const reread = await one.store.engine.findObject('operations', 'dyn_1');
     assert.deepEqual(reread, entry, 'le cache schéma de l’instance 1 se resynchronise automatiquement');
 
-    // 5. Régression démarrage sur table existante sans aucune ligne dans SY_payload_columns :
+    // 5. Régression démarrage sur table existante sans aucune ligne dans PARAM_colonnes :
     //    ne doit pas lever TypeError dans needsColumns() lors de la réconciliation au boot.
     const opsTable = one.store.engine.tables.get('operations');
-    await check.query(`DELETE FROM "SY_payload_columns" WHERE table_name = $1`, [opsTable]);
+    await check.query(`DELETE FROM "PARAM_colonnes" WHERE table_name = $1`, [opsTable]);
     const three = await open();
     try {
-      const { rows: restored } = await check.query(`SELECT field_key FROM "SY_payload_columns" WHERE table_name = $1`, [opsTable]);
-      assert.ok(restored.length >= 1, 'les colonnes déclarées doivent être resynchronisées dans SY_payload_columns');
+      const { rows: restored } = await check.query(`SELECT field_key FROM "PARAM_colonnes" WHERE table_name = $1`, [opsTable]);
+      assert.ok(restored.length >= 1, 'les colonnes déclarées doivent être resynchronisées dans PARAM_colonnes');
     } finally {
       await three.close();
     }
@@ -829,7 +829,7 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
       const profil = profils[0].user_id;
       await pool.query('DELETE FROM "PARAM_empreintes" WHERE user_id=$1', [profil]);
       await pool.query('DELETE FROM "PARAM_lancements"');
-      const { rows: [{ revision }] } = await pool.query('SELECT revision FROM "SY_partitions" WHERE user_id=$1', [profil]);
+      const { rows: [{ revision }] } = await pool.query('SELECT revision FROM "PARAM_partitions" WHERE user_id=$1', [profil]);
       const engine = socle.store.engine;
       const premier = await engine.readScreens(profil, Number(revision), '2026-11-06', ['periodes']);
       await Promise.allSettled([...enArrierePlan]);
@@ -894,4 +894,47 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
         (err) => ['22007', '22008'].includes(err.code), jour);
     }
   } finally { await socle.close(); }
+});
+
+test('sgbd · tables techniques : une base aux anciens noms SY_ retrouve ses tables en PARAM_, et les catalogues du SQL installé', { skip }, async () => {
+  await freshBase();
+  const socle = await open();
+  await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
+  await camille(socle);
+  await socle.close();
+  const { RENOMMAGES } = await import('../src/socle/data/engines/tables-techniques.mjs');
+  const pg = (await import('pg')).default;
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    const compte = async (t) => (await client.query(`SELECT count(*)::int AS n FROM "${t}"`)).rows[0].n;
+    const avant = { journal: await compte('PARAM_journal'), partitions: await compte('PARAM_partitions'), colonnes: await compte('PARAM_colonnes') };
+    // État d'avant le 17/12/2026 : tables, index et séquences sous l'ancien nom, catalogue des colonnes compris.
+    await client.query(`UPDATE "PARAM_colonnes" SET table_name = 'SY_journal' WHERE table_name = 'PARAM_journal'`);
+    for (const [ancien, nouveau] of Object.entries(RENOMMAGES)) {
+      const { rows: lies } = await client.query(`
+        SELECT c.relname, c.relkind FROM pg_class c JOIN pg_index i ON i.indexrelid = c.oid WHERE i.indrelid = $1::regclass
+        UNION ALL SELECT s.relname, s.relkind FROM pg_class s JOIN pg_depend d ON d.objid = s.oid AND d.deptype = 'a'
+        WHERE s.relkind = 'S' AND d.refobjid = $1::regclass`, [`"${nouveau}"`]);
+      await client.query(`ALTER TABLE "${nouveau}" RENAME TO "${ancien}"`);
+      for (const { relname, relkind } of lies) {
+        if (relname.startsWith(nouveau)) await client.query(`ALTER ${relkind === 'S' ? 'SEQUENCE' : 'INDEX'} "${relname}" RENAME TO "${ancien}${relname.slice(nouveau.length)}"`);
+      }
+    }
+    const again = await open();
+    try {
+      const users = await again.modules.users.listUsers();
+      assert.deepEqual(users.map((u) => u.label), ['Camille']);
+    } finally { await again.close(); }
+    const { rows: restes } = await client.query(`SELECT relname FROM pg_class WHERE relnamespace = current_schema()::regnamespace
+      AND relname ~ '^SY_(store|tables|journal|throttle|partitions|payload_columns)'`);
+    assert.deepEqual(restes, [], 'plus aucune table, index ou séquence technique sous son ancien nom');
+    assert.deepEqual({ journal: await compte('PARAM_journal'), partitions: await compte('PARAM_partitions'), colonnes: await compte('PARAM_colonnes') }, avant);
+    assert.equal((await client.query(`SELECT count(*)::int AS n FROM "PARAM_colonnes" WHERE table_name = 'SY_journal'`)).rows[0].n, 0);
+    // Catalogues : ce qui est installé, à la version du code.
+    const { rows: objets } = await client.query(`SELECT sorte, count(*)::int AS n FROM "PARAM_objets_sql" GROUP BY 1 ORDER BY 1`);
+    assert.ok(objets.find((o) => o.sorte === 'vue')?.n >= 24 && objets.find((o) => o.sorte === 'procedure')?.n >= 2, JSON.stringify(objets));
+    const { rows: lectures } = await client.query(`SELECT nom, procedure FROM "PARAM_lectures" WHERE nom = 'periodes'`);
+    assert.deepEqual(lectures, [{ nom: 'periodes', procedure: 'CL_periodes' }]);
+  } finally { await client.end(); }
 });

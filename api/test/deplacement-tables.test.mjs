@@ -1,4 +1,4 @@
-// Une collection qui change de section change de table : à l'ouverture, le moteur renomme sa table et met SY_tables à
+// Une collection qui change de section change de table : à l'ouverture, le moteur renomme sa table et met PARAM_tables à
 // jour, sans rien copier ni effacer (ex. `parameters` : SY_parameters → REG_parameters, section technique Réglages).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ function asBefore(file) {
   const db = new DatabaseSync(file);
   db.exec(`ALTER TABLE REG_parameters RENAME TO SY_parameters;
     DROP INDEX IF EXISTS REG_parameters_user; CREATE INDEX SY_parameters_user ON SY_parameters (user_id);
-    UPDATE SY_tables SET table_name = 'SY_parameters', section = 'SY' WHERE collection = 'parameters';`);
+    UPDATE PARAM_tables SET table_name = 'SY_parameters', section = 'SY' WHERE collection = 'parameters';`);
   db.close();
 }
 const KEY = 'format.pourcentage.decimales';
@@ -20,7 +20,7 @@ const tablesIn = (file) => {
   const db = new DatabaseSync(file);
   try {
     return {
-      registry: { ...db.prepare("SELECT table_name, section FROM SY_tables WHERE collection = 'parameters'").get() },
+      registry: { ...db.prepare("SELECT table_name, section FROM PARAM_tables WHERE collection = 'parameters'").get() },
       names: db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('SY_parameters', 'REG_parameters')").all().map((r) => r.name).sort(),
       rows: Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('SY_parameters', 'REG_parameters')").all()
         .map((r) => [r.name, db.prepare(`SELECT COUNT(*) AS n FROM "${r.name}"`).get().n])),
