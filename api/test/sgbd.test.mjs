@@ -529,6 +529,32 @@ test('sgbd · vues métier scalaires, concordance avec le moteur, périmètre et
   } finally { await socle.close(); }
 });
 
+test('sgbd · une garantie que des données anciennes ne respectent pas reste NOT VALID, sans bloquer l’ouverture', { skip }, async () => {
+  await freshBase();
+  let socle = await open();
+  await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
+  const { ctx } = await camille(socle);
+  await op(socle, ctx, { direction: 'charge', amount: 12, date: '2026-11-01' });
+  await socle.close();
+  const pg = (await import('pg')).default;
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    await client.query('ALTER TABLE "MQ_operations" DROP CONSTRAINT "g_MQ_operations_direction_liste"');
+    await client.query(`UPDATE "MQ_operations" SET direction='ancienne'`);
+    socle = await open();
+    const { rows } = await client.query(`SELECT validee FROM forecast_garanties WHERE garantie='g_MQ_operations_direction_liste'`);
+    assert.deepEqual(rows, [{ validee: false }]);
+    // Les écritures suivantes sont contrôlées quand même, et l'erreur remonte comme une validation.
+    await assert.rejects(client.query(`INSERT INTO "MQ_operations" (id, user_id, revision, direction) VALUES ('x', 'u', 1, 'autre')`), { code: '23514' });
+    await socle.close();
+    await client.query(`UPDATE "MQ_operations" SET direction='charge'`);
+    socle = await open();
+    const after = await client.query(`SELECT validee FROM forecast_garanties WHERE garantie='g_MQ_operations_direction_liste'`);
+    assert.deepEqual(after.rows, [{ validee: true }]);
+  } finally { await socle.close(); await client.end(); }
+});
+
 test('sgbd · aucune conversion silencieuse d’un entier hors plage ou fractionnaire', async () => {
   const { typedRows } = await import('../src/socle/data/engines/pg-screens.mjs');
   const convert = amountCents => typedRows({ fields: [{ name: 'amountCents', dataTypeID: 1700 }], rows: [{ id: 'm', amountCents }] }).get('m').amountCents;
@@ -594,5 +620,16 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
       const { rows } = await client.query('SELECT collection, champ, cible FROM forecast_orphelins');
       assert.deepEqual(rows, [{ collection: 'operations', champ: 'budgetId', cible: 'bud_disparu' }]);
     } finally { await client.query('ROLLBACK'); client.release(); }
+
+    // Garanties : toutes posées et validées sur des données produites par l'application ; une valeur hors règle est refusée.
+    const garanties = (await pool.query('SELECT * FROM forecast_garanties')).rows;
+    assert.ok(garanties.length > 40, `trop peu de garanties : ${garanties.length}`);
+    assert.deepEqual(garanties.filter((g) => !g.validee), []);
+    for (const [sql, garantie] of [
+      [`UPDATE "MQ_operations" SET direction='autre' WHERE id=(SELECT id FROM "MQ_operations" LIMIT 1)`, 'g_MQ_operations_direction_liste'],
+      [`UPDATE "MQ_operations" SET date='17/12/2026' WHERE id=(SELECT id FROM "MQ_operations" LIMIT 1)`, 'g_MQ_operations_date_date'],
+      [`UPDATE "MQ_operations" SET "amountCents"=-1 WHERE id=(SELECT id FROM "MQ_operations" LIMIT 1)`, 'g_MQ_operations_amountCents_positif'],
+      [`UPDATE "MQ_operations" SET "amountCents"=10.5 WHERE id=(SELECT id FROM "MQ_operations" LIMIT 1)`, 'g_MQ_operations_amountCents_entier'],
+    ]) await assert.rejects(pool.query(sql), (err) => err.code === '23514' && err.constraint === garantie, garantie);
   } finally { await socle.close(); }
 });

@@ -23,6 +23,9 @@ FROM forecast_clotures WHERE user_id=:profil ORDER BY "periodStart" DESC;
 -- Une référence facultative vide n'est pas une anomalie : elle n'apparaît pas ici.
 SELECT collection,champ,id,cible FROM forecast_orphelins WHERE user_id=:profil ORDER BY collection,champ,id;
 
+-- Garanties de la base : validee = false signale des lignes anciennes hors règle (voir la règle à côté).
+SELECT "table",garantie,validee,regle FROM forecast_garanties ORDER BY validee,"table",garantie;
+
 -- Dictionnaire des vues actuellement installées.
 SELECT table_name,column_name,data_type,ordinal_position
 FROM information_schema.columns

@@ -2,6 +2,7 @@
 // connus au démarrage du moteur « sgbd », évitant les DDL à la volée (ALTER TABLE / CREATE INDEX)
 // dans les requêtes utilisateur et excluant les tables catalogue & système des lectures de partition user.
 import { COMMON_FIELDS, readApplicationData } from '../../applications.mjs';
+import { q } from './tables.mjs';
 
 const APP_TYPE_TO_PG = Object.freeze({
   texte: 'text',
@@ -366,6 +367,62 @@ const CORE_INDEXES = Object.freeze({
 function liens(parCollection) {
   return Object.fromEntries(Object.entries(parCollection).map(([collection, champs]) =>
     [collection, champs.map((field) => ({ field, type: 'text', unique: false, parUtilisateur: true }))]));
+}
+
+/**
+ * Garanties de la base (contrôles CHECK) sur les collections du grand noyau. Une règle = une contrainte
+ * `g_<table>_<champ>_<sorte>`, posée NOT VALID puis validée quand les données existantes la respectent :
+ * les nouvelles écritures sont contrôlées tout de suite, les anciennes lignes fautives restent visibles
+ * dans `forecast_garanties` sans bloquer le démarrage. Les listes reprennent celles du code (test
+ * « garanties » : même contenu que DIRECTIONS, TASK_STATUSES, CADENCES, FUNDING_SOURCES…).
+ */
+export const LISTES_GARANTIES = Object.freeze({
+  sens: ['income', 'charge'],
+  statutMouvement: ['planned', 'realized', 'cancelled'],
+  statutTache: ['todo', 'blocked', 'doing', 'done'],
+  cadence: ['weekly', 'monthly', 'yearly'],
+  source: ['cycle', 'patrimoine'],
+  roleBudget: ['life', 'standard'],
+  statutDepassement: ['pending', 'approved', 'refused', 'billed', 'cancelled'],
+  statutDemande: ['pending', 'awaiting-life', 'approved', 'refused', 'cancelled'],
+});
+const L = LISTES_GARANTIES;
+const CORE_GARANTIES = Object.freeze({
+  operations: { liste: { direction: L.sens, status: L.statutMouvement, fundingSource: L.source, plannedFundingSource: L.source },
+    positif: ['amountCents', 'realizedAmountCents'] },
+  recurrences: { liste: { direction: L.sens, cadence: L.cadence }, positif: ['amountCents'] },
+  costCenters: { liste: { direction: L.sens } },
+  chargeCategories: { liste: { direction: L.sens } },
+  tasks: { liste: { status: L.statutTache }, positif: ['plannedHours', 'spentHours'] },
+  budgets: { liste: { role: L.roleBudget, fundingSource: L.source }, positif: ['allocationCents', 'hourlyRateCents'] },
+  projectOverruns: { liste: { status: L.statutDepassement }, positif: ['amountCents'] },
+  taskBudgetRequests: { liste: { status: L.statutDemande }, positif: ['amountCents'] },
+});
+/** Champs de date du grand noyau : « AAAA-MM-JJ » (les horodatages finissent par At et ne sont pas concernés). */
+const estChampDate = (champ) => champ === 'date' || /Date$/.test(champ) || champ === 'periodStart' || champ === 'periodEnd';
+const sqlTexte = (v) => `'${String(v).replace(/'/g, "''")}'`;
+
+/**
+ * Contrôles CHECK attendus pour une table, d'après ses colonnes présentes (`fields` : clé → { col, type }).
+ * Sur toutes les collections du grand noyau : montants en centimes entiers, dates « AAAA-MM-JJ » ;
+ * plus les listes fermées et les montants positifs de CORE_GARANTIES. Une colonne absente ou d'un autre
+ * type (jsonb pour des valeurs mêlées) n'a pas de contrôle.
+ */
+export function declaredChecksOf(collection, table, fields) {
+  if (!Object.hasOwn(CORE_COLUMNS, collection) || PURE_SYSTEM_COLLECTIONS.has(collection)) return [];
+  const checks = [];
+  const add = (champ, sorte, type, condition) => {
+    const col = fields.get(champ);
+    if (col?.type === type) checks.push({ name: `g_${table}_${champ}_${sorte}`, champ, sorte, condition: condition(q(col.col)) });
+  };
+  for (const champ of fields.keys()) {
+    if (/Cents$/.test(champ)) add(champ, 'entier', 'numeric', (c) => `${c} = trunc(${c})`);
+    if (estChampDate(champ)) add(champ, 'date', 'text', (c) => `${c} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`);
+  }
+  const regles = CORE_GARANTIES[collection] ?? {};
+  for (const [champ, valeurs] of Object.entries(regles.liste ?? {})) add(champ, 'liste', 'text', (c) => `${c} IN (${valeurs.map(sqlTexte).join(', ')})`);
+  for (const champ of regles.positif ?? []) add(champ, 'positif', 'numeric', (c) => `${c} >= 0`);
+  return checks;
 }
 
 let cachedApps = null;

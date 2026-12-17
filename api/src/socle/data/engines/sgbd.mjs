@@ -11,7 +11,7 @@
 import { restoreScalars } from './pg-scalars.mjs';
 import { installScreens, readScreens, screenNames } from './pg-screens.mjs';
 import { journalEntry } from '../journal.mjs';
-import { DomainError } from '../../errors.mjs';
+import { DomainError, fail } from '../../errors.mjs';
 import { logEvent } from '../../logger.mjs';
 import { JOURNAL_WINDOW, q, relocationsOf, SECTIONS, SYSTEM_PARTITION, sectionPrefixOfTable, tableOf } from './tables.mjs';
 import {
@@ -20,7 +20,7 @@ import {
   PAYLOAD_CATALOG_DDL, payloadProjection, payloadSchemas, payloadWrite, readSchemaVersion, requiredFields,
   syncPayloadCatalog, unlockPayloadSnapshot,
 } from './pg-payload.mjs';
-import { declaredColumnsOf, declaredIndexesOf, isSystemOnlyCollection } from './pg-schema.mjs';
+import { declaredChecksOf, declaredColumnsOf, declaredIndexesOf, isSystemOnlyCollection } from './pg-schema.mjs';
 
 const PARTITION_SCALARS = new Set(['revision', 'updatedAt']);
 const conflict = (message, details) => new DomainError('PERSISTENCE_CONFLICT', message, details);
@@ -256,6 +256,39 @@ export class SgbdEngine {
     await this.#loadTables();
   }
 
+  /**
+   * Garanties (CHECK) à poser ou à valider sur une table : celles qui manquent, plus celles restées NOT VALID
+   * (données anciennes fautives), qu'on retente à chaque ouverture. Vide quand tout est en place et validé.
+   */
+  async #checksToApply(db, collection, table, schema) {
+    const expected = schema ? declaredChecksOf(collection, table, schema.fields) : [];
+    if (!expected.length) return [];
+    const { rows } = await db.query(`SELECT conname, convalidated FROM pg_constraint
+      WHERE contype = 'c' AND conrelid = (quote_ident(current_schema()) || '.' || quote_ident($1))::regclass`, [table]);
+    const state = new Map(rows.map((r) => [r.conname, r.convalidated]));
+    return expected.filter((c) => state.get(c.name) !== true).map((c) => ({ ...c, present: state.has(c.name) }));
+  }
+
+  /**
+   * Pose chaque garantie NOT VALID (les écritures suivantes sont contrôlées), puis tente de la valider sur les
+   * lignes existantes. Une donnée ancienne fautive laisse la garantie NOT VALID, visible dans forecast_garanties,
+   * sans bloquer l'ouverture.
+   */
+  async #applyChecks(client, collection, table) {
+    const schema = (await payloadSchemas(client, [table])).get(table);
+    for (const check of await this.#checksToApply(client, collection, table, schema)) {
+      if (!check.present) await client.query(`ALTER TABLE ${q(table)} ADD CONSTRAINT ${q(check.name)} CHECK (${check.condition}) NOT VALID`);
+      await client.query('SAVEPOINT garantie');
+      try {
+        await client.query(`ALTER TABLE ${q(table)} VALIDATE CONSTRAINT ${q(check.name)}`);
+        await client.query('RELEASE SAVEPOINT garantie');
+      } catch (err) {
+        if (err.code !== '23514') throw err;
+        await client.query('ROLLBACK TO SAVEPOINT garantie');
+      }
+    }
+  }
+
   /** Crée ou réconcilie la table d'une collection et provisionne ses colonnes/index déclarés (DEC-05 / REV-03). */
   async #ensureTable(collection, space) {
     if (this.tables.has(collection) && this.#reconciled.has(collection)) return this.tables.get(collection);
@@ -279,7 +312,8 @@ export class SgbdEngine {
         const present = new Set(rows.map((r) => r.indexname));
         missingIdx = expectedNames.some((n) => !present.has(n));
       }
-      if (!missingCol && !missingIdx) {
+      const missingCheck = !missingCol && !missingIdx && await this.#checksToApply(this.pool, collection, table, cachedSchema);
+      if (!missingCol && !missingIdx && !missingCheck) {
         this.#reconciled.add(collection);
         return table;
       }
@@ -303,6 +337,7 @@ export class SgbdEngine {
           if (col) await client.query(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${q(`${table}_${idx.field}`)} ON ${q(table)} (${idx.parUtilisateur ? 'user_id, ' : ''}${lookupExpression(col)})`);
         }
       }
+      await this.#applyChecks(client, collection, table);
       if (!exists) {
         await client.query('INSERT INTO "SY_tables" (collection, table_name, section, space) VALUES ($1, $2, $3, $4) ON CONFLICT (collection) DO NOTHING',
           [collection, table, sectionPrefixOfTable(table), space ?? null]);
@@ -597,6 +632,7 @@ export class SgbdEngine {
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
       if (err instanceof DomainError) throw err;
+      if (err.code === '23514') fail('VALIDATION', 'Écriture refusée par une garantie de la base : valeur hors des règles du modèle.', { constraint: err.constraint });
       if (err.code === '23505' || err.code === '40001' || err.code === '40P01') throw conflict('Écriture refusée par la base (contrainte ou concurrence) : rien n’est écrasé.', { cause: String(err.message) });
       throw err;
     } finally {
