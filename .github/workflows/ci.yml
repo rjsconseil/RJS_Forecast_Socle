@@ -81,6 +81,9 @@ jobs:
       # Chiffres calculés à l'écran (hors registre) : le rapport doit être à jour et leur nombre ne peut que baisser.
       - name: Contrôle des calculs à l'écran
         run: npm run controle:calculs -- --verifier
+      # Aucun calcul métier en JavaScript : par famille, le nombre de fonctions qui calculent encore ne peut que baisser.
+      - name: Calculs métier en JavaScript (plafond par famille, objectif 0)
+        run: npm run controle:calculs-js -- --verifier
       # Standard d'accès aux données : les modules lisent par Object Management, les index du socle ou socle.lecture.
       - name: Accès aux données (aucun parcours direct de l'état au-delà du plafond)
         run: npm run controle:acces -- --verifier
