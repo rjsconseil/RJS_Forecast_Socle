@@ -3,6 +3,10 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : test « Projets de la vie » stabilisé — 17 décembre 2026
+
+- `e2e/projets.e2e.mjs` jugeait parfois un règlement « non enregistré » alors que l'API l'avait écrit : « réseau au repos » arrivait avant l'écriture. Le test attend désormais (5 s au plus) que l'API voie la ligne réglée avant de juger. Constaté aussi sur `main` (1 lancement sur 4) ; avec la correction, les lancements passent.
+
 ## Grand noyau (socle) : réglages et formules de Réglages lus en base — 17 décembre 2026
 
 - Fondation du programme « zéro calcul métier en JavaScript » : les procédures de calcul en base lisent elles-mêmes les réglages et appliquent les formules réglables de Réglages, avec le même résultat que le JavaScript.

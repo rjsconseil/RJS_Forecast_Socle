@@ -206,6 +206,9 @@ const ui = {
       gestures.ui += 1;
     }
     gestures.ui += 1;
+    // L'écriture part après le clic : « réseau au repos » peut arriver avant elle. On attend que l'API voie la ligne
+    // réglée (5 s au plus) avant de juger, sinon un règlement bien écrit serait compté comme non enregistré.
+    for (let i = 0; i < 50 && !(await isSettled()); i += 1) await page.waitForTimeout(100);
     const after = await http.projectDetail(prj);
     const settledLine = (await http.call('GET', `/api/bpm/lines/${opId}`)).line;
     return { saved: settledLine.settled, overrunCents: approved(after) - before };
