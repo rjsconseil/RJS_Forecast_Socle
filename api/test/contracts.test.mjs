@@ -229,7 +229,7 @@ test('aperçu d’une saisie : avant/après du solde attendu et du stock estimé
   const { ctx } = await camille(socle);
   await operation(socle, ctx, { direction: 'income', amount: 1000, date: '2026-11-01' });
   const rev = socle.state.revision;
-  const p = reads(socle).previewEntry(ctx, { direction: 'charge', amount: 50, cadence: 'weekly', firstDate: '2026-11-02', costCenterRef: 'std:divers' });
+  const p = await reads(socle).previewEntry(ctx, { direction: 'charge', amount: 50, cadence: 'weekly', firstDate: '2026-11-02', costCenterRef: 'std:divers' });
   assert.deepEqual([p.before.expectedCents, p.after.expectedCents, p.before.stockEstimateCents, p.after.stockEstimateCents, p.mutation], [100000, 75000, 1300000, 1275000, false]);
   await rejects(async () => reads(socle).previewEntry(ctx, { direction: 'charge', amount: 50, date: '2026-02-30' }), 'VALIDATION');
   assert.equal(socle.state.revision, rev);
@@ -248,7 +248,7 @@ test('aperçu d’une saisie : même effet que l’écriture, y compris dans un 
   ];
   for (const entry of entries) {
     const rev = socle.state.revision;
-    const p = reads(socle).previewEntry(ctx, entry);
+    const p = await reads(socle).previewEntry(ctx, entry);
     assert.equal(socle.state.revision, rev, 'aperçu sans écriture');
     await socle.modules.budget.createEntry(ctx, { requestKey: key(), ...entry });
     const f = reads(socle).summary(ctx).figures;

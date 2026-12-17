@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : chiffres toujours calculés par la base, jumeaux JavaScript supprimés — 17 décembre 2026
+
+- Demande de Roosevelt : les calculs passent par la base, donc le JavaScript qui refaisait le même calcul et les filtres JS jumeaux des filtres SQL sont supprimés. Retirés : les calculs « sur brouillon » des 13 lectures nommées (`cles`/`ligne` des `lectures.mjs` de budget, bpm, core et patrimoine), `socle/data/filtres.mjs` et `socle/data/lectures-regles.mjs`.
+- Après chaque écriture, la base relit les lots des profils écrits dans la même transaction, avant le COMMIT, et la vue publiée les reçoit (`sgbd.commit({ lots })`). Hors GET, toutes les lectures du profil sont préparées.
+- Une commande qui lit un chiffre sur son brouillon déjà modifié : la base écrit le brouillon dans une transaction annulée (ROLLBACK), relit ses lots, puis la commande est recalculée avec eux et les mêmes identifiants (`rejeu-ids.mjs`). Les aperçus (`om.simulate`, aperçu d'une saisie, aperçu des plafonds) passent par la même écriture annulée (`store.apercu`) et deviennent asynchrones.
+- Vue complète (administration, exports, scripts) : les lots de chaque user sont réunis. Un lot absent est une erreur explicite (`LOTS_ABSENTS`), il n'y a plus de calcul de secours. Les tâches d'arrière-plan des procédures passent l'une après l'autre (une connexion).
+- Copie de la base réelle : 11 856 valeurs identiques entre main et cette PR (14 écrans, aperçu d'une saisie, aperçu des plafonds, deux écritures puis les mêmes écrans) ; seuls les horodatages de création diffèrent. Le SQL ne change pas (commentaires seulement).
+- Reste en JavaScript, pour une prochaine étape : les dates d'échéance hors de la fenêtre de ±3 ans (`occurrenceDates`) et les périodes de cycle calculées hors de la lecture `periodes` (`cycle/periods.mjs`).
+
 ## Grand noyau (socle) : PostgreSQL, seul moteur de données — 17 décembre 2026
 
 - Décision de Roosevelt : à partir de ce point, PostgreSQL est le seul moteur, sur le poste comme en ligne. Retirés : le moteur SQLite (`engines/sqlite.mjs`), le moteur de fichiers JSON (`engines/json-files.mjs`) et son verrou (`lock.mjs`), la reprise SQLite → PostgreSQL (`sqlite-to-pg.mjs`), l'import historique du site de référence (`import-rjs-forecast.mjs`, fait le 4 novembre, il écrivait dans le fichier JSON), les réglages `SOCLE_DATA_ENGINE` et `J1_DATA_FILE`.

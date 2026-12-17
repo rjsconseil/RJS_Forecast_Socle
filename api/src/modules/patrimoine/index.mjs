@@ -24,7 +24,7 @@ function capitalizationsOf(state, socle, patrimoineId, asOf) {
 
 export default {
   id: 'patrimoine',
-  // Lectures nommées : règle et calcul sur brouillon de chaque lot préparé par la base (socle/data/lectures.mjs).
+  // Lectures nommées : chaque lot calculé par la base, déclaré ici (socle/data/lectures.mjs).
   lectures: patrimoineLectures,
   label: 'Patrimoine Management',
   level: 2,

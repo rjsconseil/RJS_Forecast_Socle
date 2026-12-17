@@ -1,7 +1,7 @@
 -- Cycles : périodes et identifiants calculés par la base. Une période commence le jour d'ancrage (1 à 28) d'un mois
 -- et finit la veille du même jour le mois suivant ; son rang est le nombre de mois depuis l'an 0 du mois où elle
--- commence, sa clé ce mois (AAAA-MM). Le calcul sur brouillon est modules/cycle/periods.mjs (mêmes règles) ; le test de
--- concordance compare les deux.
+-- commence, sa clé ce mois (AAAA-MM). Les écrans lisent les périodes par la lecture `periodes` ; cycle/periods.mjs garde
+-- les mêmes règles pour les services qui calculent une période hors de cette lecture (test de concordance).
 
 -- Rang de la période qui contient un jour.
 CREATE OR REPLACE FUNCTION forecast_periode_rang(jour date, ancrage integer) RETURNS integer

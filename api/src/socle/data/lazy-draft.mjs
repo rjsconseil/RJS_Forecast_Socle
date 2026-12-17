@@ -64,6 +64,28 @@ function draftCollection(base) {
   return proxy;
 }
 
+/**
+ * Le brouillon diffère-t-il déjà de la vue d'où il part ? Seules les collections lues ou écrites sont comparées,
+ * objet copié par objet copié (une lecture copie sans modifier) ; `same` compare deux valeurs JSON.
+ */
+export function brouillonModifie(draft, same) {
+  const state = BASES.get(draft);
+  if (!state) return false;
+  if ((draft.journal ?? []).length !== (state.journal ?? []).length) return true;
+  for (const key of Object.keys(draft)) {
+    const desc = Object.getOwnPropertyDescriptor(draft, key);
+    if (desc.get) {
+      if (!TOUCHED.get(draft).has(key)) continue;
+    } else if (key === 'journal') continue;
+    const value = draft[key];
+    const log = LOGS.get(value);
+    if (!log) { if (!same(value, state[key])) return true; continue; }
+    if (log.base !== state[key] || log.deleted.size) return true;
+    for (const [id, next] of log.local) if (!own(log.base, id) || !same(next, log.base[id])) return true;
+  }
+  return false;
+}
+
 /** Une collection de ce brouillon a-t-elle pu changer ? Faux seulement si la transaction ne l'a jamais lue ni écrite. */
 export const touchedIn = (draft, key) => !TOUCHED.has(draft) || TOUCHED.get(draft).has(key);
 /** La vue publiée d'où part un brouillon (contrôle de sortie d'Object Management). */

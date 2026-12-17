@@ -278,11 +278,11 @@ export function createOutlookReads(socle, h, kit) {
   // ---------- aperçu d'une saisie (aucune mutation) ----------
 
   /** Même constructeur Budget que l'écriture, sur une copie de l'état, puis mêmes métriques que la synthèse (audit ARCH-01). */
-  function previewEntry(ctx, input = {}) {
+  async function previewEntry(ctx, input = {}) {
     let b = base(ctx);
     const cadence = oneOf('cadence', input.cadence, ['once', ...CADENCES], 'once');
     const entry = { ...input, label: input.label || 'Aperçu', budgetId: input.budgetId || b.comp.budgetId };
-    const { draft } = om.simulate('previewEntry', ctx, entry, (tx) => (cadence === 'once' ? budget().buildOperation(tx, entry) : budget().buildRecurrence(tx, entry)));
+    const { draft } = await om.simulate('previewEntry', ctx, entry, (tx) => (cadence === 'once' ? budget().buildOperation(tx, entry) : budget().buildRecurrence(tx, entry)));
     const project = b.state.budgets[entry.budgetId];
     const source = project?.role === 'standard' ? projectFundingSource(entry, project) : 'cycle';
     const accountingDate = input.accountingDate || input.realizedDate || input.date || input.firstDate;

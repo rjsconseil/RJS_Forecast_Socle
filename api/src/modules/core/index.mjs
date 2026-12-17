@@ -43,7 +43,7 @@ function taskFields(input) {
 
 export default {
   id: 'core',
-  // Lectures nommées : règle et calcul sur brouillon de chaque lot préparé par la base (socle/data/lectures.mjs).
+  // Lectures nommées : chaque lot calculé par la base, déclaré ici (socle/data/lectures.mjs).
   lectures: coreLectures,
   label: 'Noyau transverse',
   level: 1,

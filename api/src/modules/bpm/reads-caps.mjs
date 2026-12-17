@@ -156,8 +156,11 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     return report.alerts.filter((a) => a.ref === costCenterRef);
   }
 
-  /** Simulation en mémoire : mêmes lignes Budget et mêmes plafonds, aucune écriture ni ID créé. */
-  function previewCaps(ctx, input = {}) {
+  /**
+   * Aperçu : mêmes lignes Budget et mêmes plafonds, la saisie écrite puis annulée en base (les lots de l'état simulé
+   * sont relus par la base) ; rien n'est enregistré.
+   */
+  async function previewCaps(ctx, input = {}) {
     const b = base(ctx);
     if (!b.cs) fail('FORBIDDEN_BY_RULE', 'Configurez le cycle avant de consulter les plafonds.');
     const direction = oneOf('direction', input.direction, ['income', 'charge']);
@@ -172,7 +175,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     const amountCents = money('amount', input.amount, { positive: true });
     const d = date(recurring ? 'firstDate' : 'date', recurring ? input.firstDate : input.date, { required: true });
     const item = {
-      ...recurrence, ...original, id: original?.id ?? '__preview__', userId: b.userId, budgetId,
+      ...recurrence, ...original, id: original?.id ?? om.newId(kind), userId: b.userId, budgetId,
       direction, label: input.label || 'Aperçu', amountCents,
       costCenterId: ref.startsWith('std:') ? null : ref,
       standardCostCenter: ref.startsWith('std:') ? ref.slice(4) : null,
@@ -196,7 +199,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     const effectiveDate = recurring ? (d > b.cs.current.start ? d : b.cs.current.start) : item.accountingDate ?? item.realizedDate ?? d;
     const period = periodContaining(effectiveDate, b.cycle.anchorDay);
     const table = recurring ? 'recurrences' : 'operations';
-    const state = { ...b.state, [table]: { ...b.state[table], [item.id]: item } };
+    const { draft: state } = await om.simulate('previewCaps', ctx, input, (tx) => { tx.draft[table][item.id] = item; });
     const before = capsRead({ ...b, period });
     const relevant = (r) => ({ center: r.centers.find((c) => c.ref === ref) ?? null });
     if (budgetId !== b.comp.budgetId && projectFundingSource(item, b.state.budgets[budgetId]) === 'patrimoine') return { mutation: false, period, before: relevant(before), after: relevant(before), alerts: [], note: 'Ce flux sera imputé au patrimoine après validation, hors plafonds du cycle.' };

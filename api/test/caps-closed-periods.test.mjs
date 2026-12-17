@@ -133,7 +133,7 @@ test("règlement tardif après clôture : les plafonds consomment uniquement la 
     realizedDate: TODAY,
   };
   const before = JSON.stringify(socle.state);
-  const preview = reads.previewCaps(ctx, input);
+  const preview = await reads.previewCaps(ctx, input);
   assert.equal(preview.period.key, "2026-11");
   assert.deepEqual(
     [
@@ -173,7 +173,7 @@ test("aperçus de plafonds sur période close : ni le budget principal ni la bra
   });
   const snapshot = JSON.stringify(socle.state);
   for (const budgetId of [undefined, project.budgetId]) {
-    const preview = socle.modules.bpm.reads.previewCaps(ctx, {
+    const preview = await socle.modules.bpm.reads.previewCaps(ctx, {
       budgetId,
       direction: "charge",
       amount: 15,

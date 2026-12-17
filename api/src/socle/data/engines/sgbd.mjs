@@ -9,7 +9,7 @@
 // - une partition se lit en un seul aller-retour (UNION ALL de ses tables).
 // Connexion : `SOCLE_PG_URL` (ex. postgres://user@host:5432/base), ou l'adresse d'une base d'essai (base-essai.mjs).
 import { restoreScalars } from './pg-scalars.mjs';
-import { enArrierePlan, installScreens, readScreens, screenNames } from './pg-screens.mjs';
+import { apresLecture, enArrierePlan, installScreens, lireLots, readScreens, screenNames } from './pg-screens.mjs';
 import { renommerTablesTechniquesPg } from './tables-techniques.mjs';
 import { journalEntry } from '../journal.mjs';
 import { DomainError, fail } from '../../errors.mjs';
@@ -600,8 +600,16 @@ export class SgbdEngine {
     return { schemas, schemaBumped, fullSchemas };
   }
 
-  /** Changements de partitions en une transaction, tout ou rien, révisions attendues vérifiées. */
-  async commit(changes, catalog) {
+  /**
+   * Changements de partitions en une transaction, tout ou rien, révisions attendues vérifiées.
+   * `lots` (un jour) : APRÈS les écritures et AVANT le COMMIT, la base relit dans la même transaction les lots de
+   * chaque profil écrit (lectures nommées : vues et procédures de calcul). Ce sont les chiffres de l'état écrit,
+   * calculés par la base : la vue publiée après l'écriture les reçoit, sans calcul en JavaScript.
+   * `apercu: true` : même écriture, mêmes lots relus, puis ROLLBACK — rien n'est enregistré (aperçu d'une saisie,
+   * chiffres d'un brouillon de commande). Rend `{ lots: Map<profil, lots> }`.
+   * @param {{ lots?: string, apercu?: boolean }} [options]
+   */
+  async commit(changes, catalog, { lots, apercu = false } = {}) {
     // Ordre déterministe des partitions : évite les interblocages (deadlocks) lors de commits multi-partitions.
     const ordered = [...changes].sort((a, b) => a.key.localeCompare(b.key));
     for (const change of ordered) for (const [collection] of change.upserts ?? []) await this.#ensureTable(collection, catalog?.spaceOf?.(collection));
@@ -671,14 +679,31 @@ export class SgbdEngine {
           [user, journal.map((e) => e?.at ?? null), journal.map((e) => e?.command ?? null), journal.map((e) => e?.outcome ?? null), fields.values]);
           // Le lot est inséré dans l'ordre de v.n. RETURNING ne garantit pas son ordre de restitution.
           const sequences = inserted.rows.map((row) => BigInt(row.seq)).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
-          journal.forEach((entry, i) => journalEntry(entry, sequences[i]));
+          if (!apercu) journal.forEach((entry, i) => journalEntry(entry, sequences[i]));
         }
       }
+      // Après écriture : les lots des profils écrits, relus dans la transaction (voir l'en-tête).
+      const relus = new Map();
+      const lancements = [];
+      if (lots && this.readScreens) {
+        for (const change of ordered) {
+          if (change.key === SYSTEM_PARTITION) continue;
+          const lu = await lireLots(client, change.key, lots, this.screenNames);
+          relus.set(change.key, lu.lots);
+          for (const l of lu.lancements) lancements.push([change.key, l]);
+        }
+      }
+      if (apercu) {
+        await client.query('ROLLBACK');
+        return { lots: relus };
+      }
       await client.query('COMMIT');
+      for (const [userId, l] of lancements) apresLecture(this.pool, userId, lots, [l]);
       if (schemaBumped !== null && fullSchemas) {
         this.#schemas = fullSchemas;
         this.#schemaVersion = schemaBumped;
       }
+      return { lots: relus };
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
       if (err instanceof DomainError) throw err;

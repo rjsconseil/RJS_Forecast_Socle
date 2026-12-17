@@ -1,7 +1,7 @@
 -- Lectures nommées : une requête par lecture, sous l'en-tête « -- lecture <nom> ». Le moteur les exécute pour un
 -- profil ($1 = user_id, texte) et un jour ($2 = jour de la lecture, date), dans une même photo de la base. Chaque
--- lecture liste ses champs (jamais de SELECT *) et a son calcul sur brouillon du même nom dans le lectures.mjs de
--- son module. Les filtres viennent de 00-filtres.sql.
+-- lecture liste ses champs (jamais de SELECT *) et est déclarée (nom, clé, pages) dans le lectures.mjs de son module,
+-- sans calcul JavaScript. Les filtres viennent de 00-filtres.sql.
 
 -- lecture monthly
 -- Budget type : chaque récurrence active au jour de la lecture, avec sa moyenne mensuelle et les totaux mensuels

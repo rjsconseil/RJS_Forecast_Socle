@@ -158,10 +158,13 @@ async function lireProcedure(client, statement, params) {
 /**
  * Après la réponse à l'écran : une procédure qui a recalculé enregistre ses entrées et son résultat (mode
  * 'enregistrer', sur sa propre connexion), et chaque lancement est noté dans le journal PARAM_lancements.
+ * Les tâches d'arrière-plan d'un même pool passent l'une après l'autre : une seule connexion leur est consacrée.
  */
-function apresLecture(pool, userId, day, lancements) {
+const fileDuPool = new WeakMap();
+export function apresLecture(pool, userId, day, lancements) {
   if (!lancements.length) return;
-  const tache = (async () => {
+  const precedente = fileDuPool.get(pool) ?? Promise.resolve();
+  const tache = precedente.then(async () => {
     for (const l of lancements) {
       try {
         if (l.issue === 'recalcule') await pool.query(l.statement, [userId, day, 'enregistrer']);
@@ -171,37 +174,46 @@ function apresLecture(pool, userId, day, lancements) {
         logEvent('warn', 'procedure.enregistrement', { procedure: l.procedure, message: error.message });
       }
     }
-  })();
+  });
+  fileDuPool.set(pool, tache);
   enArrierePlan.add(tache);
   tache.finally(() => enArrierePlan.delete(tache));
 }
 
 export async function readScreens(pool, userId, revision, day, names = screenNames) {
   const client = await pool.connect();
-  const lancements = [];
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const same = await client.query('SELECT 1 FROM "PARAM_partitions" WHERE user_id=$1 AND revision=$2', [userId, revision]);
-    const result = {};
-    if (same.rowCount) {
-      for (const [name, statement] of queries) {
-        if (!names.includes(name)) continue;
-        // $1 = profil ; $2 = jour de la lecture ; $3 = mode de lancement d'une procédure ('total').
-        const params = /\$3\b/.test(statement) ? [userId, day, 'total'] : /\$2\b/.test(statement) ? [userId, day] : [userId];
-        if (/^CALL\b/im.test(statement)) {
-          const lu = await lireProcedure(client, statement, params);
-          result[name] = typedRows(lu.lignes);
-          lancements.push({ procedure: statement.match(/CALL\s+"?(\w+)"?/i)[1], statement, issue: lu.issue, empreinte: lu.empreinte, dureeMs: lu.dureeMs, lignes: lu.lignes.rowCount });
-        } else {
-          result[name] = typedRows(await client.query(statement, params));
-        }
-      }
-    }
+    const lu = same.rowCount ? await lireLots(client, userId, day, names) : null;
     await client.query('COMMIT');
-    if (same.rowCount) apresLecture(pool, userId, day, lancements);
-    return same.rowCount ? result : null;
+    if (lu) apresLecture(pool, userId, day, lu.lancements);
+    return lu ? lu.lots : null;
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
   } finally { client.release(); }
+}
+
+/**
+ * Les lots demandés d'un profil, lus sur une connexion déjà en transaction : celle d'une lecture d'écran
+ * (readScreens) ou celle d'une écriture, juste après ses changements (lots relus avant le COMMIT, voir sgbd.commit).
+ * Rend les lots et les lancements de procédures à noter après coup (apresLecture).
+ */
+export async function lireLots(client, userId, day, names = screenNames) {
+  const lots = {};
+  const lancements = [];
+  for (const [name, statement] of queries) {
+    if (!names.includes(name)) continue;
+    // $1 = profil ; $2 = jour de la lecture ; $3 = mode de lancement d'une procédure ('total').
+    const params = /\$3\b/.test(statement) ? [userId, day, 'total'] : /\$2\b/.test(statement) ? [userId, day] : [userId];
+    if (/^CALL\b/im.test(statement)) {
+      const lu = await lireProcedure(client, statement, params);
+      lots[name] = typedRows(lu.lignes);
+      lancements.push({ procedure: statement.match(/CALL\s+"?(\w+)"?/i)[1], statement, issue: lu.issue, empreinte: lu.empreinte, dureeMs: lu.dureeMs, lignes: lu.lignes.rowCount });
+    } else {
+      lots[name] = typedRows(await client.query(statement, params));
+    }
+  }
+  return { lots, lancements };
 }
