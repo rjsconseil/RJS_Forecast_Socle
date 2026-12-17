@@ -14,7 +14,8 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { DomainError, fail } from '../errors.mjs';
 import { compareJournalEntries } from './journal.mjs';
 import { buildCatalog, SYSTEM_COLLECTIONS } from './schemas.mjs';
-import { prepareScreens } from './screen-data.mjs';
+import { attacherLots, enregistrerBrouillon, prepareScreens, reprendreLots, screenData } from './screen-data.mjs';
+import { today } from '../clock.mjs';
 import { SgbdEngine } from './engines/sgbd.mjs';
 import { JOURNAL_WINDOW, partitionOf, SYSTEM_PARTITION } from './engines/tables.mjs';
 
@@ -41,14 +42,28 @@ export function emptyState(collections) {
 }
 
 import {
-  baseOf, changedObjects, deepFreeze, draftOf, filterCollection, isCollection, lazyDraft, LOGS, own, readableDraft, settle, touchedIn,
+  baseOf, brouillonModifie, changedObjects, deepFreeze, draftOf, filterCollection, isCollection, lazyDraft, LOGS, own, readableDraft, settle, touchedIn,
 } from './lazy-draft.mjs';
+import { avecIdentifiants } from './rejeu-ids.mjs';
 export { baseOf, deepFreeze, draftOf, filterCollection, readableDraft, touchedIn };
 
 const EMPTY = Object.freeze({});
 /** Une collection a-t-elle au moins un objet ? (sans construire la liste de ses clés) */
 const hasObjects = (o) => { for (const _ in o) return true; return false; };
 const sameJson = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+/** Vue complète : les lots de la vue, remplacés ligne à ligne par ceux relus pour les users écrits. */
+function reunirRelus(base, relus) {
+  if (!base) return undefined;
+  const out = { ...base };
+  for (const lots of relus.values()) {
+    for (const [nom, lignes] of Object.entries(lots)) {
+      if (!(lignes instanceof Map)) continue;
+      out[nom] = new Map([...(out[nom] ?? []), ...lignes]);
+    }
+  }
+  return out;
+}
 
 export class DataManager {
   #fullDepth = 0;
@@ -66,7 +81,7 @@ export class DataManager {
     this.full = null;
     this.queues = new Map();
     this.barrier = Promise.resolve();
-    this.stats = { loads: 0, commits: 0, retries: 0, evictions: 0 };
+    this.stats = { loads: 0, commits: 0, retries: 0, evictions: 0, apercus: 0 };
     /** Lots à préparer en base pour une adresse d'API (posé par le socle d'après les lectures nommées). */
     this.lotsDe = /** @type {null | ((path: string | true) => string[] | null)} */ (null);
   }
@@ -189,6 +204,13 @@ export class DataManager {
       if (cached && cached.revision === stored.revision) continue;
       this.#storeIfNewer(await this.engine.readPartition(key));
     }
+    // Vue complète (administration, exports, scripts) : chaque user a les lots de la base pour sa vue.
+    if (this.engine.readScreens) {
+      for (const key of this.keys) {
+        const part = this.parts.get(key);
+        if (part) await prepareScreens(this.engine, this.viewOf(key), key, part.revision, null);
+      }
+    }
   }
 
   // ---------- vues ----------
@@ -219,7 +241,10 @@ export class DataManager {
     }
     const part = this.#part(userId);
     if (part.view && part.viewSys === sys.revision) return part.view;
+    const precedente = part.view;
     part.view = this.#compose(sys, [part], part.journal);
+    // Même révision du user (seule la partition système a changé) : ses lots de la base valent toujours.
+    if (precedente) reprendreLots(precedente, part.view);
     part.viewSys = sys.revision;
     return part.view;
   }
@@ -232,15 +257,38 @@ export class DataManager {
       const sys = this.#part(SYSTEM_PARTITION);
       const parts = [...this.keys].map((k) => this.#part(k));
       const stamp = [sys, ...parts].map((p) => `${p.key}:${p.revision}`).join('|');
-      if (this.full?.stamp === stamp) return this.full.view;
+      if (this.full?.stamp === stamp) {
+        if (!screenData(this.full.view)) this.#reunirLots(this.full.view);
+        return this.full.view;
+      }
       const journal = [sys, ...parts].flatMap((p) => p.journal);
       journal.sort(compareJournalEntries);
       const view = this.#compose(sys, parts, Object.freeze(journal.slice(-JOURNAL_WINDOW)));
       this.full = { stamp, view };
+      this.#reunirLots(view);
       return view;
     } finally {
       this.#fullDepth -= 1;
     }
+  }
+
+  /**
+   * Les lots de la vue complète : ceux des vues de chaque user, réunis (les clés des lots sont des identifiants,
+   * uniques sur tout le site). Rien n'est attaché tant qu'un user n'a pas les siens.
+   */
+  #reunirLots(view) {
+    if (!this.engine.readScreens) return;
+    const parUser = [...this.keys].map((k) => screenData(this.viewOf(k)));
+    if (parUser.some((lots) => !lots)) return;
+    const jour = parUser[0]?.day ?? today();
+    if (parUser.some((lots) => lots.day !== jour)) return;
+    const reunis = {};
+    for (const nom of this.engine.screenNames) {
+      const lignes = new Map();
+      for (const lots of parUser) for (const [cle, ligne] of lots[nom] ?? []) lignes.set(cle, ligne);
+      reunis[nom] = lignes;
+    }
+    attacherLots(view, jour, reunis);
   }
 
   /**
@@ -284,8 +332,10 @@ export class DataManager {
       if (!skipRefresh || !this.parts.has(SYSTEM_PARTITION) || !this.parts.has(userId)) {
         await this.#refresh([SYSTEM_PARTITION, userId]);
       }
-      if (screens && this.engine.readScreens && this.lotsDe) {
-        await prepareScreens(this.engine, this.viewOf(userId), userId, this.#part(userId).revision, this.lotsDe(screens));
+      // Les lots de la base pour la vue lue : ceux des pages déclarées pour une lecture d'écran (GET), tous sinon
+      // (commande, appel interne) — les modules ne calculent alors rien en JavaScript sur une vue publiée.
+      if (this.engine.readScreens && this.lotsDe && this.parts.has(userId)) {
+        await prepareScreens(this.engine, this.viewOf(userId), userId, this.#part(userId).revision, screens ? this.lotsDe(screens) : null);
       }
       return DATA_CONTEXT.run({ userId }, fn);
     }
@@ -376,17 +426,29 @@ export class DataManager {
         if (all) await this.#refreshAll();
         else await this.#refresh(key === SYSTEM_PARTITION ? [SYSTEM_PARTITION] : [SYSTEM_PARTITION, key]);
         const base = all ? this.fullView() : this.viewOf(key === SYSTEM_PARTITION ? null : key);
-        const draft = lazyDraft(base);
-        const result = fn(draft);
-        if (result?.unchanged) return result.value;
-        settle(draft, base);
-        if (beforeCommit) beforeCommit(draft);
-        const changes = this.#changes(base, draft, all);
+        await this.#lotsDeLaVue(key, base);
+        const jour = today();
+        let passe = this.#passe(base, fn, all, { notes: new Map() });
+        if (passe.result?.unchanged) return passe.result.value;
+        if (beforeCommit) beforeCommit(passe.draft);
+        let changes = this.#changes(base, passe.draft, all);
+        // Un chiffre lu sur le brouillon déjà modifié : la base relit ses lots pour cet état (transaction annulée),
+        // puis la commande est recalculée avec eux, mêmes identifiants (rejeu-ids.mjs).
+        if (passe.relire && changes.length) {
+          const { lots } = await this.#apercuDe(changes, jour);
+          passe = this.#passe(base, fn, all, { rejoue: passe.notes, relus: all ? reunirRelus(screenData(base), lots) : lots.get(key) });
+          if (passe.result?.unchanged) return passe.result.value;
+          if (beforeCommit) beforeCommit(passe.draft);
+          changes = this.#changes(base, passe.draft, all);
+        }
+        const { result } = passe;
         result?.audit?.(changedObjects(changes));
         if (!changes.length) return result?.value;
         if (!all) await this.#guardForeign(changes, key);
+        // Après écriture, la base relit dans la même transaction les lots des profils écrits (lectures nommées).
+        let ecrit;
         try {
-          await this.engine.commit(changes, this.catalog);
+          ecrit = await this.engine.commit(changes, this.catalog, { lots: jour });
         } catch (err) {
           if (err instanceof DomainError && err.code === 'PERSISTENCE_CONFLICT' && attempt < MAX_ATTEMPTS) { this.stats.retries += 1; await backoff(attempt); continue; }
           if (err instanceof DomainError) throw err;
@@ -394,10 +456,71 @@ export class DataManager {
         }
         this.stats.commits += 1;
         this.#apply(changes);
+        for (const [userId, lots] of ecrit?.lots ?? []) if (this.parts.has(userId)) attacherLots(this.viewOf(userId), jour, lots);
         return result?.value;
       }
     };
     return all ? this.#enqueueAll(run) : this.#enqueue(key, run);
+  }
+
+  /**
+   * Une passe d'écriture : `fn` sur un brouillon neuf. Les lectures nommées faites sur ce brouillon prennent les lots
+   * de la vue tant qu'il n'est pas modifié ; modifié, elles prennent les lots relus par la base (`relus`) ou, à la
+   * première passe, signalent qu'une relecture est nécessaire (`relire`).
+   */
+  #passe(base, fn, all, { notes = null, rejoue = null, relus = null }) {
+    const draft = lazyDraft(base);
+    const passe = { draft, notes, relire: false, result: /** @type {any} */ (undefined) };
+    enregistrerBrouillon(draft, () => {
+      if (!brouillonModifie(draft, sameJson)) return screenData(base);
+      if (relus) return relus;
+      passe.relire = true;
+      return screenData(base);
+    });
+    passe.result = avecIdentifiants({ notes, rejoue }, () => fn(draft));
+    if (!passe.result?.unchanged) settle(draft, base);
+    return passe;
+  }
+
+  /** La vue d'un user relue (redémarrage, écriture d'une autre instance) reçoit ses lots avant qu'une commande la lise. */
+  async #lotsDeLaVue(key, base) {
+    if (!key || key === SYSTEM_PARTITION || !this.engine.readScreens || !this.parts.has(key)) return;
+    await prepareScreens(this.engine, base, key, this.#part(key).revision, null);
+  }
+
+  /** Les lots que la base calcule pour des changements, sans rien enregistrer (écriture puis ROLLBACK). */
+  async #apercuDe(changes, jour) {
+    this.stats.apercus += 1;
+    try {
+      return await this.engine.commit(changes, this.catalog, { lots: jour, apercu: true });
+    } catch (err) {
+      if (err instanceof DomainError) throw err;
+      throw new DomainError('PERSISTENCE_UNAVAILABLE', "L'aperçu n'a pas pu être calculé par la base.", { cause: String(err.message) });
+    }
+  }
+
+  /**
+   * Aperçu d'une saisie pour le user `userId` : `fn(draft)` comme une commande, puis la base relit ses lots pour
+   * l'état simulé (écriture annulée). Renvoie `{ draft, result }` : l'état simulé, figé et lisible par les mêmes
+   * lectures nommées, et le résultat de `fn`. Rien n'est enregistré.
+   */
+  apercu(userId, fn) {
+    const key = userId || SYSTEM_PARTITION;
+    return this.#enqueue(key, async () => {
+      await this.#refresh(userId ? [SYSTEM_PARTITION, userId] : [SYSTEM_PARTITION]);
+      const base = this.viewOf(userId || null);
+      await this.#lotsDeLaVue(key, base);
+      const jour = today();
+      let passe = this.#passe(base, fn, false, { notes: new Map() });
+      const changes = this.#changes(base, passe.draft, false);
+      if (!changes.length) return { draft: readableDraft(passe.draft), result: passe.result };
+      const { lots } = await this.#apercuDe(changes, jour);
+      const relus = lots.get(key) ?? screenData(base);
+      passe = this.#passe(base, fn, false, { rejoue: passe.notes, relus });
+      const draft = readableDraft(passe.draft);
+      attacherLots(draft, jour, relus);
+      return { draft, result: passe.result };
+    });
   }
 
   /** Les changements d'un brouillon, rangés par partition, avec la révision attendue de chacune. */

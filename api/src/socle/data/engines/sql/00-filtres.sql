@@ -1,7 +1,6 @@
 -- Filtres standard : chaque condition métier qui choisit des lignes est écrite UNE fois ici, sous un nom.
 -- Les vues, les lectures nommées et les fonctions l'appellent par ce nom : changer un filtre ici change
--- toutes les requêtes qui l'emploient. Le calcul sur brouillon (JS) a les mêmes filtres, sous les mêmes noms,
--- dans socle/data/filtres.mjs ; le test de concordance vérifie qu'ils répondent pareil.
+-- toutes les requêtes qui l'emploient. Ils ne sont écrits qu'ici : aucun filtre jumeau en JavaScript.
 -- Fonctions SQL IMMUTABLE d'une seule expression : PostgreSQL les recopie dans la requête (aucun coût d'appel,
 -- les index restent utilisables). Chaque filtre répond vrai ou faux, jamais null : une valeur absente ne passe pas.
 -- Types : un jour est une date, un statut ou un sens un texte.

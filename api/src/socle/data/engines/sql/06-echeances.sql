@@ -1,7 +1,7 @@
 -- Échéances : les dates à venir calculées par la base. Une récurrence (loyer, salaire…) produit des occurrences
--- attendues ; une occurrence devient un mouvement au moment de son règlement. Le calcul sur brouillon est
--- modules/budget/recurrence.mjs (occurrenceDates) et modules/budget/lines.mjs (budgetLines, par date prévue) ;
--- le test de concordance vérifie l'égalité, date par date.
+-- attendues ; une occurrence devient un mouvement au moment de son règlement. Les écrans les lisent par la lecture
+-- `echeances` ; budget/recurrence.mjs (occurrenceDates) garde les mêmes règles pour une période demandée hors de la
+-- fenêtre (test de concordance, date par date).
 
 -- Nombre de mois du calendrier entre deux jours (janvier → mars = 2), sans tenir compte du jour dans le mois.
 CREATE OR REPLACE FUNCTION forecast_mois_ecoules(depuis date, jusqua date) RETURNS integer
@@ -10,7 +10,7 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
         + extract(month FROM jusqua) - extract(month FROM depuis))::integer $$;
 
 -- Fenêtre des échéances préparées par la base pour un jour de lecture : trois ans avant, trois ans après. Un écran
--- qui demande une période hors de cette fenêtre les calcule lui-même (calcul sur brouillon, même résultat).
+-- qui demande une période hors de cette fenêtre les calcule lui-même (occurrenceDates, même résultat).
 CREATE OR REPLACE FUNCTION forecast_fenetre_debut(jour date) RETURNS date
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT (jour - interval '3 years')::date $$;
 CREATE OR REPLACE FUNCTION forecast_fenetre_fin(jour date) RETURNS date

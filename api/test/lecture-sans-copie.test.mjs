@@ -135,7 +135,7 @@ test('aperçu (simulate) : relu par les métriques sans toucher la vue publiée'
   const { socle, ctx } = await withOperations(2);
   const om = socle.scopeOf('budget').om;
   const published = socle.state.operations;
-  const { draft } = om.simulate('aperçu', ctx, {}, (tx) => {
+  const { draft } = await om.simulate('aperçu', ctx, {}, (tx) => {
     const { id, kind, userId, revision, createdAt, updatedAt, provenance, lastChange, ...fields } = Object.values(published)[0];
     return om.create(tx, 'operation', { ...fields, label: 'Simulée' });
   });

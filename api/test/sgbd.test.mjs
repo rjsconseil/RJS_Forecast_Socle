@@ -550,7 +550,8 @@ test('sgbd · vues métier scalaires, concordance avec le moteur, périmètre et
     const inspect = screens => socle.store.within(ctx.userId, () => screenData(socle.stateOf(ctx)), { screens });
     const first = await inspect('/api/bpm/register');
     assert.equal(first.operations.size, 1);
-    assert.equal(first.monthly, undefined);
+    // Les lots relus par la base juste après la dernière écriture sont déjà là, pas seulement ceux de la page.
+    assert.equal([...first.monthly.values()][0].monthlyAverageCents, 10001);
     assert.equal([...first.operations.values()][0].displayAmountCents, 1234);
     const all = await inspect(true);
     assert.equal(all.operations, first.operations);
@@ -612,7 +613,7 @@ test('sgbd · aucune conversion silencieuse d’un entier hors plage ou fraction
   assert.throws(() => convert('1.00000000000000000001'), RangeError);
 });
 
-test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de son calcul sur brouillon', { timeout: 600000 }, async () => {
+test('sgbd · lectures nommées : chaque lot est calculé par la base, règles et filtres en base', { timeout: 600000 }, async () => {
   await freshBase();
   const socle = await open();
   const { screenData } = await import('../src/socle/data/screen-data.mjs');
@@ -630,19 +631,14 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
       await socle.store.within(user.id, () => {
         const state = socle.stateOf(ctx);
         const prepared = screenData(state);
-        for (const [nom, d] of socle.lectures) {
+        for (const nom of socle.lectures.keys()) {
           const enBase = prepared?.[nom];
           assert.ok(enBase, `lot ${nom} non préparé par la base`);
-          const secours = new Map();
-          for (const cle of d.cles(state, prepared.day)) {
-            const ligne = d.ligne(state, cle, prepared.day);
-            if (ligne) secours.set(cle, ligne);
-          }
-          assert.deepEqual([...secours.keys()].sort(), [...enBase.keys()].sort(), `${nom} : mêmes clés (${user.label})`);
-          for (const [cle, ligne] of enBase) assert.deepEqual(secours.get(cle), ligne, `${nom} · ${cle} (${user.label})`);
+          // Une seule source : la lecture rend les lignes du lot, sans calcul JavaScript.
+          const lu = socle.lecture(state, nom);
+          assert.equal(lu.toutes(), enBase, `${nom} (${user.label})`);
           compared += enBase.size;
           sizes[nom] = (sizes[nom] ?? 0) + enBase.size;
-          assert.equal(socle.lecture(state, nom).enBase, true);
         }
       }, { screens: true });
     }
@@ -653,39 +649,15 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
     const { pool } = socle.store.engine;
     const fonctions = (await pool.query(`SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
       WHERE n.nspname=current_schema() AND proname LIKE 'forecast\\_%' AND provolatile='i'`)).rows.map((r) => r.proname).sort();
-    const filtres = await import('../src/socle/data/filtres.mjs');
-    assert.deepEqual(fonctions, [...Object.keys(filtres), 'forecast_cout_projet', 'forecast_cycle_actif', 'forecast_date_imputation', 'forecast_ecart',
+    // Les filtres standard sont écrits une seule fois, dans sql/00-filtres.sql.
+    const { readFile } = await import('node:fs/promises');
+    const filtresSql = await readFile(new URL('../src/socle/data/engines/sql/00-filtres.sql', import.meta.url), 'utf8');
+    const filtres = [...filtresSql.matchAll(/CREATE OR REPLACE FUNCTION (forecast_\w+)\(/g)].map((m) => m[1]);
+    assert.ok(filtres.length >= 13, `filtres standard introuvables : ${filtres.length}`);
+    assert.deepEqual(fonctions, [...filtres, 'forecast_cout_projet', 'forecast_cycle_actif', 'forecast_date_imputation', 'forecast_ecart',
       'forecast_id_cycle', 'forecast_periode_cle', 'forecast_periode_debut', 'forecast_periode_fin', 'forecast_periode_rang',
       'forecast_fenetre_debut', 'forecast_fenetre_fin', 'forecast_mois_ecoules', 'forecast_montant_affiche', 'forecast_moyenne_mensuelle', 'forecast_occurrences', 'forecast_ref_poste',
       'forecast_source_financement', 'forecast_tresorerie'].sort());
-
-    // Filtres standard : chaque fonction SQL et son équivalent JS (même nom) répondent pareil, valeurs absentes comprises.
-    const valeurs = {
-      text: [null, 'cancelled', 'realized', 'planned', 'standard', 'life', 'done', 'todo', 'pending', 'approved', 'billed', 'income', 'charge'],
-      date: [null, '2026-02-28', '2026-03-01', '2026-03-31'],
-      bigint: [null, 0, 120000],
-      boolean: [null, true, false],
-    };
-    const signatures = (await pool.query(`SELECT proname, pg_get_function_identity_arguments(p.oid) AS args,
-      array(SELECT format_type(t, NULL) FROM unnest(p.proargtypes) t) AS types
-      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname=current_schema() AND proname=ANY($1)`,
-    [Object.keys(filtres)])).rows;
-    assert.equal(signatures.length, Object.keys(filtres).length);
-    let cas = 0;
-    for (const { proname, types } of signatures) {
-      // Toutes les combinaisons pour les filtres courts ; un échantillon régulier pour le filtre à huit arguments.
-      let combinaisons = [[]];
-      for (const t of types) combinaisons = combinaisons.flatMap((c) => valeurs[t].map((v) => [...c, v]));
-      const pas = Math.ceil(combinaisons.length / 3000);
-      combinaisons = combinaisons.filter((_, i) => i % pas === 0);
-      const appel = `SELECT ${proname}(${types.map((t, i) => `$${i + 1}::${t}`).join(',')}) AS r`;
-      for (const args of combinaisons) {
-        const { rows: [{ r }] } = await pool.query(appel, args.map((v) => (v === null ? null : String(v))));
-        assert.equal(r, filtres[proname](...args), `${proname}(${args.join(', ')})`);
-        cas += 1;
-      }
-    }
-    assert.ok(cas > 1000, `trop peu de cas de filtres comparés : ${cas}`);
 
     // Occurrences des récurrences : la fonction SQL rend les mêmes dates que occurrenceDates, fins de mois,
     // 29 février, fin de récurrence et fenêtres avant la première date compris.
@@ -839,7 +811,6 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
     for (const user of await socle.modules.users.listUsers()) {
       await socle.store.within(user.id, () => {
         const state = socle.stateOf({ userId: user.id });
-        assert.equal(socle.lecture(state, 'echeances').enBase, true);
         const budgets = Object.values(state.budgets).filter((b) => b.userId === user.id).map((b) => b.id);
         for (const [from, to] of [['2026-10-01', '2026-11-30'], ['2024-11-06', '2027-11-05'], ['2020-01-01', '2030-12-31']]) {
           const parBase = socle.modules.budget.budgetLines(state, budgets, { from, to, by: 'planned' });

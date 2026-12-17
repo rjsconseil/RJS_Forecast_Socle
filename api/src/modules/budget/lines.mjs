@@ -86,7 +86,7 @@ export function budgetLines(state, budgetIds, { from, to, by = 'planned', echean
     if (d && d >= from && d <= to) out.push(lineOfOperation(o));
   }
   if (by === 'planned') {
-    const fenetre = echeances?.enBase ? fenetreEcheances(echeances.jour) : null;
+    const fenetre = echeances ? fenetreEcheances(echeances.jour) : null;
     const enBase = fenetre && from >= fenetre.debut && to <= fenetre.fin;
     for (const r of ofBudgets(state.recurrences ?? {})) {
       if (r.cancelledAt) continue;

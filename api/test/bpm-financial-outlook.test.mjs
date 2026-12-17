@@ -32,7 +32,7 @@ test('projets : cycle annoncé et cycle payé gardent la trace ; seul le cycle i
 test('aperçu : patrimoine immédiatement débité, cycle inchangé, aucune écriture', async t => {
   const { s, ctx, input, reads, create } = await fixture(t, 'patrimoine');
   const revision = s.state.revision;
-  const preview = reads.previewEntry(ctx, input);
+  const preview = await reads.previewEntry(ctx, input);
   assert.equal(preview.source, 'patrimoine');
   assert.equal(preview.after.netCents, preview.before.netCents);
   assert.equal(preview.after.stockCents, preview.before.stockCents - 10000);
@@ -45,7 +45,7 @@ test('aperçu : patrimoine immédiatement débité, cycle inchangé, aucune écr
 
 test('aperçu : le cycle d’imputation est celui de la validation, pas celui de l’ouverture du formulaire', async t => {
   const { ctx, input, reads } = await fixture(t);
-  const preview = reads.previewEntry(ctx, { ...input, accountingDate: '2026-10-22' });
+  const preview = await reads.previewEntry(ctx, { ...input, accountingDate: '2026-10-22' });
   assert.equal(preview.context.period.key, '2026-10');
   assert.equal(preview.after.netCents, preview.before.netCents - 10000);
 });

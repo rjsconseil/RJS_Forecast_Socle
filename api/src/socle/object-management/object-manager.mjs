@@ -4,7 +4,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { DomainError, fail } from '../errors.mjs';
-import { baseOf, deepFreeze, draftOf, filterCollection, readableDraft } from '../data/data-manager.mjs';
+import { baseOf, deepFreeze, filterCollection } from '../data/data-manager.mjs';
+import { identifiant } from '../data/rejeu-ids.mjs';
 import { MANAGED_FIELDS } from '../data/schemas.mjs';
 import { objectsWith } from '../indexes.mjs';
 
@@ -133,7 +134,7 @@ export class ObjectManager {
   // ---------- identité ----------
 
   newId(kind) {
-    return `${this.registry.kind(kind).prefix}_${randomUUID()}`;
+    return identifiant(kind, () => `${this.registry.kind(kind).prefix}_${randomUUID()}`);
   }
 
   // ---------- lecture ----------
@@ -291,15 +292,16 @@ export class ObjectManager {
 
   /**
    * Exécute `fn(tx)` sur une copie de l'état : mêmes constructeurs et mêmes refus qu'une commande,
-   * sans écriture, journal ni clé de demande. Renvoie l'état simulé pour le lire avec les mêmes métriques.
+   * sans écriture, journal ni clé de demande. Renvoie (promesse) l'état simulé pour le lire avec les mêmes métriques :
+   * la base relit ses lots pour cet état dans une transaction annulée (`store.apercu`).
    */
   simulate(action, ctx, input, fn) {
-    const draft = draftOf(this.store.stateOf(ctx)); // copie à la demande, objet par objet, comme une transaction
-    const tx = transaction(draft, action, input);
-    tx.userId = this.requireUser(draft, ctx);
-    this.#writes.set(tx, new Map());
-    const result = runSync(fn, tx);
-    return { draft: readableDraft(draft), result };
+    return this.store.apercu(ctx?.userId ?? null, (draft) => {
+      const tx = transaction(draft, action, input);
+      tx.userId = this.requireUser(draft, ctx);
+      this.#writes.set(tx, new Map());
+      return runSync(fn, tx);
+    });
   }
 
   // ---------- commandes ----------

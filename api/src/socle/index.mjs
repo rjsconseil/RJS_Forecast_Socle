@@ -47,7 +47,7 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
   // `socle.state` reste la vue complète des scripts et des tests, refusée pendant une requête.
   // Lecteurs de l'état : un module y inscrit ce qui doit suivre les réglages lus (ex. les listes système).
   socle.lecteurs = [];
-  // Lectures nommées : chaque module déclare les siennes (règle + calcul sur brouillon) ; la base prépare leurs lots.
+  // Lectures nommées : chaque module déclare les siennes (nom, clé, pages) ; la base calcule leurs lots.
   const lectures = createLectures(registry.collect('lectures'));
   socle.lecture = lectures.lecture;
   socle.lectures = lectures.catalogue;

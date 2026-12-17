@@ -79,9 +79,8 @@ les fonctions l'appellent par ce nom : changer un filtre à cet endroit change t
 | `forecast_objectif_visible(retire)` | l'objectif n'est pas retiré |
 
 Un filtre répond toujours vrai ou faux (une valeur absente ne passe pas). PostgreSQL recopie ces
-fonctions dans la requête : les index restent utilisés. Le calcul sur brouillon a les mêmes filtres,
-sous les mêmes noms, dans [filtres.mjs](../api/src/socle/data/filtres.mjs) ; le test de concordance
-compare les deux écritures sur toutes les combinaisons de valeurs.
+fonctions dans la requête : les index restent utilisés. Ils n'existent qu'ici : aucun filtre jumeau
+en JavaScript.
 
 Chaque vue et chaque lecture commence par un bloc de commentaire qui dit, au niveau fonctionnel,
 pourquoi ces données sont reliées. Jointure ouverte (`LEFT JOIN`) quand la ligne de départ doit rester
@@ -130,8 +129,7 @@ FROM forecast_periodes('usr_…', current_date) ORDER BY rank;
 ```
 
 Les écrans du cycle (tableau de bord, historique des périodes, horloge du cycle, clôture, bilans, règlements)
-lisent l'identifiant et l'ouverture des périodes par la lecture nommée `periodes`. Le test de concordance compare
-les fonctions au calcul JS pour les 28 jours d'ancrage (fins de mois, 29 février, changements d'année).
+lisent l'identifiant et l'ouverture des périodes par la lecture nommée `periodes`.
 
 ## Domaine PARAM_ : le site lui-même
 
@@ -166,8 +164,7 @@ montant affiché, écart, effet sur la trésorerie, coût pour un projet, moyenn
 source de financement et référence du poste. Ces fonctions `IMMUTABLE` d'une seule
 expression sont recopiées par PostgreSQL dans la requête : elles ne coûtent rien à
 l'exécution. On les appelle aussi dans DBeaver, par exemple
-`SELECT forecast_moyenne_mensuelle(5200, 'weekly')`. Le calcul sur brouillon applique
-les mêmes règles en JS ; le test de concordance vérifie qu'ils rendent les mêmes lignes.
+`SELECT forecast_moyenne_mensuelle(5200, 'weekly')`. Ces règles ne sont écrites qu'en SQL.
 
 Les liens entre objets sont indexés sur `(user_id, champ)`, dans l'ordre des jointures des
 vues (déclarés dans `CORE_INDEXES` de `pg-schema.mjs`, créés à l'ouverture du moteur).
@@ -199,7 +196,7 @@ diagnostic sans être chargée par le site.
 Le site lit les données préparées par la base d'une seule façon : les **lectures nommées**
 ([lectures.mjs](../api/src/socle/data/lectures.mjs)). Une lecture se déclare une fois, dans le
 fichier `lectures.mjs` du module qui en possède les règles (`modules/<module>/lectures.mjs`) :
-son nom, sa clé, les pages de l'API qui en ont besoin et son calcul sur brouillon en JavaScript.
+son nom, sa clé et les pages de l'API qui en ont besoin. Elle n'a aucun calcul en JavaScript.
 Son lot SQL porte le même nom, sous l'en-tête `-- lecture <nom>`, dans les
 [requêtes des écrans](../api/src/socle/data/engines/sql/03-lectures.sql) ; il liste ses champs (jamais de
 `SELECT *`) et type ses paramètres (`$1::text` pour le profil, `$2::date` pour le jour de la lecture).
@@ -210,13 +207,19 @@ socle.lecture(state, 'postings').par('budgetId', id);  // les lignes dont un cha
 socle.lecture(state, 'monthly').toutes();              // toutes les lignes (Map clé → ligne)
 ```
 
-La lecture rend le lot préparé par PostgreSQL pour la révision lue ; sinon (brouillon
-d'une commande, autre révision) son calcul sur brouillon. Les deux rendent les mêmes lignes : le test
-`sgbd · lectures nommées` les compare une à une sur la recette BPM complète. Un module ne lit
-que ses lectures et celles des modules dont il dépend. Il ne lit jamais `screenData`.
+La lecture rend toujours un lot calculé par PostgreSQL, jamais un calcul JavaScript :
 
-Ajouter une lecture : écrire son lot SQL, la déclarer dans le module (avec ses pages et son calcul
-sur brouillon), puis lancer le test de concordance sur une base PostgreSQL de test.
+- vue publiée : lot préparé à la lecture (GET), ou relu dans la transaction qui a écrit la vue (avant le COMMIT) ;
+- commande : tant que son brouillon n'est pas modifié, les lots de la vue ; modifié, la base écrit le brouillon dans
+  une transaction annulée (ROLLBACK), relit ses lots, et la commande est recalculée avec eux (mêmes identifiants) ;
+- aperçu d'une saisie (`store.apercu`, `om.simulate`) : même écriture annulée, lots de l'état simulé ;
+- vue complète (administration, exports) : lots de chaque user réunis.
+
+Un lot absent est une erreur explicite (`LOTS_ABSENTS`). Un module ne lit que ses lectures et celles des modules
+dont il dépend. Il ne lit jamais `screenData`.
+
+Ajouter une lecture : écrire son lot SQL, la déclarer dans le module (nom, clé, pages), puis joindre les relevés
+de la copie (lignes, valeurs, EXPLAIN ANALYZE).
 
 Le pilote conserve les noms et les valeurs nulles. Les champs numériques sélectionnés
 dans ces lots sont des entiers en centimes, centièmes d'heure ou unités. Une fraction

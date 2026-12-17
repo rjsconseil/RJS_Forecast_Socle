@@ -49,6 +49,8 @@ export const ERROR_HTTP = {
   FORBIDDEN: 403,
   WRITE_OUTSIDE_PARTITION: 500,
   PARTITION_NOT_LOADED: 500,
+  // Lecture nommée sans lot calculé par la base pour cet état (aucun calcul de secours en JavaScript).
+  LOTS_ABSENTS: 500,
 };
 
 export class DomainError extends Error {

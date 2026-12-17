@@ -28,7 +28,7 @@ import { bpmInspection } from './inspection.mjs';
 
 export default {
   id: 'bpm',
-  // Lectures nommées : règle et calcul sur brouillon de chaque lot préparé par la base (socle/data/lectures.mjs).
+  // Lectures nommées : chaque lot calculé par la base, déclaré ici (socle/data/lectures.mjs).
   lectures: bpmLectures,
   label: 'Budget/Patrimoine Management',
   level: 3,

@@ -1,9 +1,16 @@
 // Lots préparés par la base pour une vue publiée. Aucune donnée calculée dans les objets persistés.
 // Une vue immuable change à chaque révision. Les modules ne lisent jamais ces lots ici : ils passent par
-// `socle.lecture(state, nom)` (lectures.mjs), qui prend le lot préparé ou son calcul sur brouillon.
+// `socle.lecture(state, nom)` (lectures.mjs).
 import { today } from '../clock.mjs';
 const snapshots = new WeakMap();
 export const screenData = state => snapshots.get(state)?.data;
+
+/** Lots d'un brouillon de transaction : fournis par le gestionnaire de données qui l'a ouvert (data-manager.mjs). */
+const brouillons = new WeakMap();
+export function enregistrerBrouillon(draft, lots) { brouillons.set(draft, lots); }
+
+/** Les lots calculés par la base pour un état : vue publiée (ou aperçu), sinon brouillon en cours. */
+export const lotsDe = state => (state ? screenData(state) ?? brouillons.get(state)?.() : undefined);
 
 /**
  * Prépare en base les lots demandés (`null` : tous), pour la révision lue. Les lots d'une requête sont ceux des
@@ -28,4 +35,24 @@ export async function prepareScreens(engine, state, userId, revision, requested)
     for (const name of missing) entry.pending.set(name, ready);
   }
   await Promise.all(new Set(names.map(name => entry.pending.get(name)).filter(Boolean)));
+}
+
+/**
+ * Attache à une vue publiée les lots relus par la base dans la transaction qui l'a écrite (sgbd.commit) : ils
+ * valent pour cette révision et ce jour, sans nouvelle lecture.
+ */
+export function attacherLots(state, day, data) {
+  if (!state || !data) return;
+  let entry = snapshots.get(state);
+  if (entry?.day !== day) {
+    entry = { day, data: { day }, pending: new Map() };
+    snapshots.set(state, entry);
+  }
+  Object.assign(entry.data, data);
+}
+
+/** Une vue recomposée pour la même révision du user (partition système changée) garde les lots de la précédente. */
+export function reprendreLots(precedente, vue) {
+  const entry = snapshots.get(precedente);
+  if (entry && !snapshots.has(vue)) snapshots.set(vue, entry);
 }

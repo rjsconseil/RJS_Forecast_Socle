@@ -121,6 +121,6 @@ test('P2 · un traitement asynchrone ne peut pas continuer une écriture après 
     obj.name = 'Après';
   };
   await assert.rejects(budget.command('différé', ctx, {}, differe), /synchrone/);
-  assert.throws(() => budget.simulate('différé', ctx, {}, differe), /synchrone/);
+  await assert.rejects(() => budget.simulate('différé', ctx, {}, differe), /synchrone/);
   assert.equal(socle.stateOf(ctx), before);
 });

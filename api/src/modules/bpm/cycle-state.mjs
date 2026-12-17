@@ -55,7 +55,7 @@ export function cycleState(state, cycle, now = today(), { periodes = null } = {}
   // ID_CYCLE : celui enregistré à l'ouverture (CL_cycles), sinon le même, calculé, tant que le cycle n'est pas enregistré.
   // Quand la base a préparé la lecture `periodes`, l'identifiant et l'ouverture viennent d'elle (forecast_periodes) ;
   // une période hors de la lecture (après la courante) garde le calcul.
-  const enBase = periodes?.enBase ? periodes : null;
+  const enBase = periodes;
   const decorate = (p) => {
     const c = byKey.get(p.key);
     const lue = enBase?.get(clePeriode(cycle.id, p.key));
