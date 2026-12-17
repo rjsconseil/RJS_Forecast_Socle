@@ -14,6 +14,10 @@ const output = `${res.stdout ?? ''}\n${res.stderr ?? ''}`;
 const summaryMatch = /all files\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)/.exec(output);
 const tail = output.split('\n').slice(-25).join('\n');
 process.stdout.write(`${tail}\n`);
+// Tests en échec : leur nom et leur erreur, sinon la CI ne montre que la fin du rapport de couverture.
+const lignes = output.split('\n');
+const echecs = lignes.flatMap((l, i) => (/^\s*not ok /.test(l) && !/# SKIP|# TODO/.test(l) ? [lignes.slice(i, i + 25).join('\n')] : []));
+if (echecs.length) process.stdout.write(`\n✗ Tests en échec :\n${echecs.join('\n---\n')}\n`);
 
 if (res.status !== 0) process.exit(res.status ?? 1);
 if (!summaryMatch) {
