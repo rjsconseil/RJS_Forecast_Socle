@@ -7,6 +7,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 
 - Vrais types PostgreSQL pour chaque champ (`typeMetier` dans `pg-schema.mjs`) : `date` pour les jours, `timestamptz` pour les horodatages, `bigint` pour les centimes et les révisions. Les fonctions de date s'appliquent directement en SQL ; une date inexistante ou des centimes non entiers sont refusés (`VALIDATION`). Le moteur relit les jours en `AAAA-MM-JJ` et les horodatages au format ISO de JavaScript.
 - Conversion au démarrage d'une base existante, après contrôle de chaque valeur (arrêt nommant les colonnes en cas de perte possible) ; les vues sont réinstallées, les fonctions de règles passent en `date` / `bigint`, les garanties « date » et « entier » sont remplacées par le type lui-même.
+- Une clé primaire sur chaque table : le compteur anti-tentatives `SY_throttle` reçoit un identifiant technique (les 52 autres tables en avaient déjà une).
 - Toutes les colonnes réellement portées par les objets sont déclarées avec leur type (opérations, cycles, postes, catégories, patrimoines, objectifs, clôtures…), même celles qui ne sont pas encore lues.
 
 - PostgreSQL : au démarrage, la colonne `data_obsolete` (JSON gardé lors de la bascule vers les colonnes métier) est supprimée de chaque table, après contrôle : chaque clé a sa colonne, et chaque ligne a la même valeur en colonne ou une révision plus récente. Une table qui ne passe pas le contrôle garde son archive et est signalée (`pg.data_obsolete.gardee`).
