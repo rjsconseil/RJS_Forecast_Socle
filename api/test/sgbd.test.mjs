@@ -574,5 +574,25 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
     }
     assert.ok(compared > 100, `trop peu de lignes comparées : ${compared}`);
     for (const nom of socle.lectures.keys()) assert.ok(sizes[nom] > 0, `aucune ligne comparée pour ${nom}`);
+
+    // Règles en base : une fonction par règle, recopiée dans les vues ; liens indexés par utilisateur.
+    const { pool } = socle.store.engine;
+    const fonctions = (await pool.query(`SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+      WHERE n.nspname=current_schema() AND proname LIKE 'forecast\\_%' AND provolatile='i'`)).rows.map((r) => r.proname).sort();
+    assert.deepEqual(fonctions, ['forecast_cout_projet', 'forecast_date_imputation', 'forecast_ecart', 'forecast_montant_affiche',
+      'forecast_moyenne_mensuelle', 'forecast_ref_poste', 'forecast_source_financement', 'forecast_tresorerie']);
+    const index = (await pool.query(`SELECT indexname, indexdef FROM pg_indexes WHERE schemaname=current_schema()
+      AND tablename='MQ_operations' AND indexname='MQ_operations_budgetId'`)).rows[0];
+    assert.match(index?.indexdef ?? '', /\(user_id, "budgetId"\)/);
+
+    // Des parcours complets ne laissent aucun lien cassé ; un lien cassé à la main est relevé.
+    assert.deepEqual((await pool.query('SELECT * FROM forecast_orphelins')).rows, []);
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`UPDATE "MQ_operations" SET "budgetId"='bud_disparu' WHERE id=(SELECT id FROM "MQ_operations" LIMIT 1)`);
+      const { rows } = await client.query('SELECT collection, champ, cible FROM forecast_orphelins');
+      assert.deepEqual(rows, [{ collection: 'operations', champ: 'budgetId', cible: 'bud_disparu' }]);
+    } finally { await client.query('ROLLBACK'); client.release(); }
   } finally { await socle.close(); }
 });

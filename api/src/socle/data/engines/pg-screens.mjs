@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const sql = name => readFileSync(new URL('./sql/' + name + '.sql', import.meta.url), 'utf8');
-const base = sql('01-relations') + '\n' + sql('02-calculs');
+// Règles (fonctions SQL), relations, calculs puis contrôles : les vues s'appuient sur les règles.
+const base = ['00-regles', '01-relations', '02-calculs', '05-controles'].map(sql).join('\n');
 const queries = sql('03-lectures').trim().split(/\r?\n(?=-- )/).map(block => {
   const [name, ...lines] = block.split('\n');
   return [name.slice(3).trim(), lines.join('\n')];

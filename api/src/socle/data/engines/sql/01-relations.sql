@@ -17,15 +17,14 @@ FROM "MP_tasks" t LEFT JOIN "MP_core_projects" p ON (p.user_id,p.id)=(t.user_id,
 CREATE OR REPLACE VIEW forecast_mouvements AS
 SELECT o.user_id,o.id,o."budgetId",b.name AS "budgetName",b.role,b."coreProjectId",b."projectTitle",
        o."recurrenceId",r.label AS recurring_label,o."occurrenceDate",o.label,o.direction,o.status,
-       o.date,o."realizedDate",o."accountingDate",coalesce(o."accountingDate",o."realizedDate") AS "effectiveAccountingDate",o."amountCents",o."realizedAmountCents",
-       CASE WHEN o.status='realized' THEN o."realizedAmountCents"-o."amountCents" END AS "differenceCents",
-       CASE WHEN o.status='realized' THEN CASE o.direction WHEN 'income' THEN o."realizedAmountCents"
-            WHEN 'charge' THEN -o."realizedAmountCents" END END AS "signedPaidCents",
+       o.date,o."realizedDate",o."accountingDate",forecast_date_imputation(o."accountingDate",o."realizedDate") AS "effectiveAccountingDate",o."amountCents",o."realizedAmountCents",
+       forecast_ecart(o.status,o."realizedAmountCents",o."amountCents") AS "differenceCents",
+       forecast_tresorerie(o.status,o.direction,o."realizedAmountCents") AS "signedPaidCents",
        o."costCenterId",o."standardCostCenter",cc.label AS "costCenterLabel",
        o."categoryId",cat.label AS "categoryLabel",o."taskId",t.title AS "taskTitle",
-       coalesce(o."costCenterId",'std:'||o."standardCostCenter") AS "costCenterRef",
+       forecast_ref_poste(o."costCenterId",o."standardCostCenter") AS "costCenterRef",
        btrim(o.label) AS "displayLabel",
-       CASE WHEN o.status='realized' THEN coalesce(o."realizedAmountCents",o."amountCents") ELSE o."amountCents" END AS "displayAmountCents",
+       forecast_montant_affiche(o.status,o."realizedAmountCents",o."amountCents") AS "displayAmountCents",
        concat_ws(' · ',nullif(btrim(b."projectTitle"),''),nullif(btrim(t.title),'')) AS "projectTaskLabel"
 FROM "MQ_operations" o
 LEFT JOIN forecast_budgets b ON (b.user_id,b.id)=(o.user_id,o."budgetId")
@@ -38,7 +37,7 @@ CREATE OR REPLACE VIEW forecast_recurrences AS
 SELECT r.user_id,r.id,r."budgetId",b.name AS "budgetName",r.label,r.direction,r."firstDate",r."endDate",
        r."cancelledAt",r.cadence,r."amountCents",r."costCenterId",r."standardCostCenter",
        cc.label AS "costCenterLabel",cat.label AS "categoryLabel",t.title AS "taskTitle",
-       round(r."amountCents" * CASE r.cadence WHEN 'monthly' THEN 12 WHEN 'weekly' THEN 52 WHEN 'yearly' THEN 1 END / 12) AS "monthlyAverageCents"
+       forecast_moyenne_mensuelle(r."amountCents",r.cadence) AS "monthlyAverageCents"
 FROM "MB_recurrences" r
 LEFT JOIN "MB_budgets" b ON (b.user_id,b.id)=(r.user_id,r."budgetId")
 LEFT JOIN "MB_cost_centers" cc ON (cc.user_id,cc.id)=(r.user_id,r."costCenterId")
