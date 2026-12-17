@@ -40,6 +40,22 @@ les mêmes règles en JS ; le test de concordance vérifie qu'ils rendent les m�
 Les liens entre objets sont indexés sur `(user_id, champ)`, dans l'ordre des jointures des
 vues (déclarés dans `CORE_INDEXES` de `pg-schema.mjs`, créés à l'ouverture du moteur).
 
+## Garanties en base
+
+Le moteur pose des contrôles `CHECK` sur les collections du grand noyau (`declaredChecksOf` dans
+`pg-schema.mjs`), nommés `g_<table>_<champ>_<sorte>` :
+
+- `entier` : tout montant en centimes (`…Cents`) est un nombre entier ;
+- `date` : `date`, `…Date`, `periodStart` et `periodEnd` sont au format `AAAA-MM-JJ` ;
+- `liste` : sens, statuts, cadence, source de financement et rôle du budget ne prennent que les valeurs du code
+  (le test `garanties` vérifie qu'elles sont identiques) ;
+- `positif` : montants des mouvements, récurrences, demandes, dépassements, budgets attribués et heures des tâches.
+
+Chaque garantie est posée `NOT VALID`, puis validée si les lignes existantes la respectent. Sinon elle reste
+`NOT VALID` : les nouvelles écritures sont contrôlées, l'ouverture n'est pas bloquée, et la vue
+`forecast_garanties` la montre avec `validee = false` jusqu'à correction (elle est retentée à chaque démarrage).
+Une écriture refusée remonte comme une erreur de validation.
+
 ## Étendre les lectures
 
 Les [relations](../api/src/socle/data/engines/sql/01-relations.sql) et les

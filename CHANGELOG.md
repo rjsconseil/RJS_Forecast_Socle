@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : garanties en base (contrôles CHECK) — 17 décembre 2026
+
+- Le moteur PostgreSQL pose des contrôles `CHECK` sur les collections du grand noyau : centimes entiers, dates `AAAA-MM-JJ`, listes fermées (sens, statuts des mouvements, tâches, dépassements et demandes, cadence, source de financement, rôle du budget) et montants positifs. 72 garanties sur une base réelle.
+- Chaque garantie est posée `NOT VALID` puis validée si les données existantes la respectent ; sinon elle reste visible dans la nouvelle vue `forecast_garanties` (`validee = false`), sans bloquer le démarrage, et elle est retentée à chaque ouverture.
+- Une écriture refusée par une garantie remonte comme une erreur `VALIDATION`.
+- Tests : `garanties` (listes de la base = listes du code), `sgbd` (toutes validées après la recette, valeurs hors règle refusées, garantie NOT VALID sur données anciennes puis validée après correction). Essai sur une copie de la base réelle : 72 garanties validées, 0 lien cassé.
+
 ## Grand noyau (socle) : règles de gestion dans la base, liens indexés et contrôle des liens cassés — 17 décembre 2026
 
 - Nouveau `00-regles.sql` : 8 fonctions SQL (`forecast_date_imputation`, `forecast_montant_affiche`, `forecast_ecart`, `forecast_tresorerie`, `forecast_cout_projet`, `forecast_moyenne_mensuelle`, `forecast_source_financement`, `forecast_ref_poste`). Les vues `forecast_mouvements`, `forecast_recurrences` et `forecast_imputations` s'appuient dessus au lieu de répéter leurs `CASE`. Mêmes colonnes, mêmes valeurs.

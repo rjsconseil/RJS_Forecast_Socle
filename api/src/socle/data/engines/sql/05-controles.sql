@@ -55,3 +55,10 @@ SELECT d.user_id,'taskBudgetRequests','budgetId',d.id,d."budgetId" FROM "MP_task
 UNION ALL
 SELECT d.user_id,'taskBudgetRequests','taskId',d.id,d."taskId" FROM "MP_task_budget_requests" d WHERE d."taskId" IS NOT NULL
  AND NOT EXISTS (SELECT 1 FROM "MP_tasks" x WHERE (x.user_id,x.id)=(d.user_id,d."taskId"));
+
+-- Garanties posées par le moteur (contraintes CHECK g_<table>_<champ>_<sorte>). validee = false : des lignes
+-- anciennes ne respectent pas la règle ; les nouvelles écritures sont contrôlées quand même.
+CREATE OR REPLACE VIEW forecast_garanties AS
+SELECT t.relname::text AS "table",c.conname::text AS garantie,c.convalidated AS validee,pg_get_constraintdef(c.oid) AS regle
+FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace
+WHERE n.nspname=current_schema() AND c.contype='c' AND c.conname LIKE 'g\_%';
