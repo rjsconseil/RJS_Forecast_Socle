@@ -12,7 +12,7 @@ Actualiser le schéma public, développer Vues et ouvrir [les contrôles](FORECA
 Saisir l'identifiant du profil dans le paramètre `:profil`. Les vues sont multi-profils.
 Une jointure métier inclut toujours user_id en plus de la clé de l'objet.
 Le rôle SQL de consultation doit être autorisé à lire les profils consultés.
-Le [dictionnaire](FORECAST-CHAMPS.csv) recense le schéma vérifié le 16 décembre 2026,
+Le [dictionnaire](FORECAST-CHAMPS.csv) recense le schéma vérifié le 17 décembre 2026,
 sans valeurs utilisateur. La clé de stockage historique peut différer du nom physique
 quand le champ technique id est déjà occupé et que le métier utilise data_id.
 
@@ -35,6 +35,26 @@ ou par une lecture nommée (`socle.lecture`). `npm run controle:acces` compte le
 (`scripts/controle-acces-plafond.json`), qu'on abaisse avec `-- --abaisser` à chaque migration.
 Un parcours complet passe par `tous(state.<collection>)` : liste partagée et figée, à copier avant de la trier
 (`[...tous(c)].sort(...)`). Plafond actuel : 0 parcours direct.
+
+## Types des champs
+
+Chaque colonne a son vrai type PostgreSQL, choisi une seule fois par `typeMetier` dans
+[pg-schema.mjs](../api/src/socle/data/engines/pg-schema.mjs) :
+
+- `date` pour un jour : `date`, `…Date`, `periodStart`, `periodEnd`, `…On`, et les « …At » du budget qui portent
+  un jour (`JOURS_EN_AT` : demandes et dépassements `requestedAt`, `decidedAt`, `billedAt`, `cancelledAt`,
+  récurrences `cancelledAt`, budgets `abandonedAt`) ;
+- `timestamptz` pour un horodatage (les autres `…At`, `at`) ;
+- `bigint` pour un montant en centimes (`…Cents`) et une révision ;
+- le type des valeurs pour le reste (`text`, `numeric`, `boolean`, `jsonb`).
+
+Les fonctions de date de PostgreSQL s'appliquent donc directement (`+ interval '1 month'`, `date_trunc`,
+`generate_series`, `BETWEEN`, `current_date - "dueDate"`). Une date qui n'existe pas (`2026-02-30`) ou des
+centimes non entiers sont refusés par la base (`VALIDATION`). Le moteur relit un jour sous la forme
+`AAAA-MM-JJ` et un horodatage au format ISO de JavaScript (UTC), comme le code les écrit.
+Au démarrage, une colonne encore en `text` / `numeric` est convertie après contrôle de chaque valeur
+(aucune perte possible, sinon la conversion s'arrête et nomme les colonnes à corriger) ; les vues sont
+réinstallées. Toutes les colonnes qui ont du sens pour un objet sont déclarées, même inutilisées.
 
 ## Règles en base
 
@@ -110,7 +130,8 @@ et les révisions incompatibles. Les règles configurables restent dans le moteu
 
 Au démarrage, pg-scalars.mjs contrôle le type des valeurs avant conversion des
 scalaires historiques puis met à jour le catalogue dans la même transaction.
-Les documents composites, configurations et archives data_obsolete sont conservés.
+Les documents composites et configurations sont conservés ; l'archive data_obsolete est
+supprimée une fois vérifiée contre les colonnes métier (gardée et signalée sinon).
 Les 22 vues exposent uniquement des colonnes simples. pg-screens.mjs installe les
 vues dans une transaction distincte et vérifie leur version au démarrage.
 

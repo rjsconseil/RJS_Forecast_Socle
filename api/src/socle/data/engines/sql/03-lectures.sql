@@ -3,7 +3,7 @@ SELECT id,"budgetId","monthlyAverageCents",
        coalesce(sum("monthlyAverageCents") FILTER (WHERE direction='income') OVER w,0) AS "incomeCents",
        coalesce(sum("monthlyAverageCents") FILTER (WHERE direction='charge') OVER w,0) AS "chargeCents"
 FROM forecast_recurrences
-WHERE user_id=$1 AND nullif("cancelledAt",'') IS NULL AND (nullif("endDate",'') IS NULL OR "endDate">=$2)
+WHERE user_id=$1 AND "cancelledAt" IS NULL AND ("endDate" IS NULL OR "endDate">=$2::date)
 WINDOW w AS (PARTITION BY "budgetId");
 
 -- projects

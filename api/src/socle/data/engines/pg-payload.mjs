@@ -5,16 +5,25 @@
 //   sans interroger pg_class/pg_attribute à chaque requête.
 import { createHash } from 'node:crypto';
 import { q } from './tables.mjs';
+import { typeMetier } from './pg-schema.mjs';
 
 export const NULL_FIELDS = '_forecast_json_nulls';
 export const PAYLOAD_COLUMNS_TABLE = 'SY_payload_columns';
 export const SCHEMA_VERSION_KEY = '@payloadSchemaVersion';
-const RESERVED = new Set([NULL_FIELDS, 'data', 'data_obsolete', 'ctid', 'tableoid', 'xmin', 'cmin', 'xmax', 'cmax']);
+const RESERVED = new Set([NULL_FIELDS, 'data', 'ctid', 'tableoid', 'xmin', 'cmin', 'xmax', 'cmax']);
 const COMMENT = 'RJS Forecast payload: ';
 const LOCK = "hashtext(current_schema() || ':RJS Forecast payload columns')";
 const TYPES = { string: 'text', number: 'numeric', boolean: 'boolean' };
 const literal = (s) => "E'" + s.replaceAll('\\', '\\\\').replaceAll("'", "''") + "'";
 const valueType = (value) => value === null ? null : (TYPES[typeof value] ?? 'jsonb');
+// Type métier → type des valeurs JSON dont il précise le sens (une date reste écrite en texte par le code).
+const PRECISE = Object.freeze({ date: 'text', timestamptz: 'text', bigint: 'numeric' });
+/** Une colonne de type `current` accepte des valeurs de type `wanted` sans conversion. */
+export const compatible = (current, wanted) => !wanted || current === wanted || current === 'jsonb'
+  || PRECISE[wanted] === current || PRECISE[current] === wanted;
+const ISO_UTC = `'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'`;
+/** Valeur d'une colonne telle que le code l'a écrite : un horodatage revient au format ISO de JavaScript (UTC). */
+const columnValue = (expr, type) => type === 'timestamptz' ? `to_char(${expr} AT TIME ZONE 'UTC', ${ISO_UTC})` : expr;
 
 export const PAYLOAD_CATALOG_DDL = `
   CREATE TABLE IF NOT EXISTS "SY_payload_columns" (
@@ -174,7 +183,8 @@ function columnName(key, names) {
   }
 }
 
-export function requiredFields(objects) {
+/** Champs des objets et leur type de colonne ; avec `table`, le type métier (date, timestamptz, bigint). */
+export function requiredFields(objects, table = null) {
   const fields = new Map();
   for (const object of objects) {
     for (const [key, value] of Object.entries(object)) {
@@ -184,6 +194,7 @@ export function requiredFields(objects) {
       fields.set(key, previous && type && previous !== type ? 'jsonb' : (previous ?? type));
     }
   }
+  if (table) for (const [key, type] of fields) if (type) fields.set(key, typeMetier(table, key, type));
   return fields;
 }
 
@@ -191,7 +202,7 @@ export function needsColumns(schema, required) {
   if (!schema) return required.size > 0;
   return [...required].some(([key, type]) => {
     const current = schema.fields.get(key)?.type;
-    return !current || (type && current !== 'jsonb' && type !== current);
+    return !current || !compatible(current, type);
   });
 }
 
@@ -213,8 +224,10 @@ export async function ensurePayloadColumns(client, table, schema, required) {
       schema.fields.set(key, { col, type: sqlType });
       schema.names.add(col);
       changed = true;
-    } else if (type && type !== current.type && current.type !== 'jsonb') {
-      await client.query(`ALTER TABLE ${q(table)} ALTER COLUMN ${q(current.col)} TYPE jsonb USING to_jsonb(${q(current.col)})`);
+    } else if (!compatible(current.type, type)) {
+      // Valeurs de types mêlés : la colonne passe en jsonb (sans les garanties propres à son ancien type).
+      await dropColumnChecks(client, table, current.col);
+      await client.query(`ALTER TABLE ${q(table)} ALTER COLUMN ${q(current.col)} TYPE jsonb USING to_jsonb(${columnValue(q(current.col), current.type)})`);
       await client.query(
         `INSERT INTO "SY_payload_columns" (table_name, field_key, column_name, column_type)
          VALUES ($1, $2, $3, 'jsonb')
@@ -229,7 +242,9 @@ export async function ensurePayloadColumns(client, table, schema, required) {
 }
 
 export function payloadProjection(schema) {
-  const columns = schema ? [...schema.fields.values()].map(({ col }) => `t.${q(col)}`).join(', ') : '';
+  const columns = schema
+    ? [...schema.fields.values()].map(({ col, type }) => `${columnValue(`t.${q(col)}`, type)} AS ${q(col)}`).join(', ')
+    : '';
   const values = columns ? `(SELECT to_jsonb(payload) FROM (SELECT ${columns}) payload)` : "'{}'::jsonb";
   return `${values} AS fields, t.${q(NULL_FIELDS)} AS null_fields`;
 }
@@ -260,7 +275,7 @@ export function payloadWrite(schema, objects) {
 }
 
 export const lookupExpression = ({ col, type }) =>
-  type === 'text' ? q(col) : (type === 'jsonb' ? `(${q(col)} #>> '{}')` : `(${q(col)}::text)`);
+  type === 'text' ? q(col) : (type === 'jsonb' ? `(${q(col)} #>> '{}')` : `(${columnValue(q(col), type)}::text)`);
 
 export async function migratePayloadColumns(client, { retire = false } = {}) {
   await lockPayload(client, true);
@@ -296,8 +311,8 @@ export async function migratePayloadColumns(client, { retire = false } = {}) {
     if (invalid.length) throw new Error(`La vérification des champs migrés a échoué dans ${table}`);
     if (retire) {
       await moveLookupIndexes(client, table, schema);
-      await client.query(`ALTER TABLE ${name} RENAME COLUMN data TO data_obsolete`);
-      await client.query(`ALTER TABLE ${name} ALTER COLUMN data_obsolete DROP NOT NULL`);
+      // Toutes les valeurs viennent d'être vérifiées dans les colonnes métier : le JSON historique est supprimé.
+      await client.query(`ALTER TABLE ${name} DROP COLUMN data`);
     }
     results.push({ table, rows: write.rowCount, fields: required.size });
   }
@@ -321,4 +336,158 @@ async function moveLookupIndexes(client, table, schema) {
     await client.query(`DROP INDEX ${q(index.name)}`);
     await client.query(`CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX ${q(index.name)} ON ${q(table)} (${lookupExpression(schema.fields.get(key))})`);
   }
+}
+
+const OBSOLETE = 'data_obsolete';
+
+/** Tables qui gardent encore l'archive `data_obsolete` des premières bascules. */
+export async function obsoleteTables(client) {
+  const { rows } = await client.query(`
+    SELECT c.relname AS table_name
+    FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
+    WHERE c.relnamespace = current_schema()::regnamespace AND c.relkind = 'r'
+      AND a.attname = $1 AND a.attnum > 0 AND NOT a.attisdropped
+    ORDER BY 1`, [OBSOLETE]);
+  return rows.map((r) => r.table_name);
+}
+
+/**
+ * Supprime l'archive `data_obsolete` table par table, seulement si tout ce qu'elle contient est repris par les
+ * colonnes métier : chaque clé a sa colonne, et chaque ligne a la même valeur en colonne ou une révision plus récente
+ * (ligne réécrite depuis la bascule). Une table qui ne passe pas ce contrôle garde son archive et est signalée.
+ */
+export async function retirerDataObsolete(client) {
+  const tables = await obsoleteTables(client);
+  if (!tables.length) return [];
+  const schemas = await payloadSchemas(client, tables);
+  const results = [];
+  for (const [table, schema] of schemas) {
+    const name = q(table);
+    const archive = q(OBSOLETE);
+    const { rows: [{ invalid }] } = await client.query(`
+      SELECT count(*)::int AS invalid FROM ${name}
+      WHERE ${archive} IS NOT NULL AND CASE WHEN pg_input_is_valid(${archive}::text, 'jsonb')
+        THEN jsonb_typeof(${archive}::text::jsonb) <> 'object' ELSE true END`);
+    let missing = [];
+    let differs = 0;
+    if (invalid === 0) {
+      const { rows: keys } = await client.query(`
+        SELECT DISTINCT k.key FROM ${name} t, LATERAL jsonb_object_keys(t.${archive}::text::jsonb) k(key)
+        WHERE t.${archive} IS NOT NULL`);
+      missing = keys.map((r) => r.key).filter((key) => !schema.fields.has(key));
+    }
+    const revision = schema.fields.get('revision');
+    if (invalid === 0 && !missing.length) {
+      const mismatches = [...schema.fields].map(([key, { col }]) =>
+        `(${archive}::text::jsonb ? ${literal(key)} AND to_jsonb(${q(col)}) IS DISTINCT FROM NULLIF(${archive}::text::jsonb -> ${literal(key)}, 'null'::jsonb))`);
+      const newer = revision
+        ? `(${q(revision.col)})::numeric > (${archive}::text::jsonb ->> 'revision')::numeric`
+        : 'false';
+      ({ rows: [{ differs }] } = await client.query(`
+        SELECT count(*)::int AS differs FROM ${name}
+        WHERE ${archive} IS NOT NULL AND (${mismatches.join(' OR ') || 'false'}) AND NOT coalesce(${newer}, false)`));
+    }
+    const dropped = !missing.length && invalid === 0 && differs === 0;
+    if (dropped) await client.query(`ALTER TABLE ${name} DROP COLUMN ${q(OBSOLETE)}`);
+    results.push({ table, dropped, missing, invalid, differs });
+  }
+  return results;
+}
+
+/** Champs retirés encore présents dans le catalogue des colonnes métier (`[{ table, field, col }]`). */
+export async function retiredColumns(client, retires) {
+  const wanted = Object.entries(retires).flatMap(([table, fields]) => fields.map((field) => [table, field]));
+  if (!wanted.length) return [];
+  const hasCatalog = (await client.query('SELECT to_regclass($1) AS t', [q(PAYLOAD_COLUMNS_TABLE)])).rows[0]?.t;
+  if (!hasCatalog) return [];
+  const { rows } = await client.query(`
+    SELECT p.table_name AS table, p.field_key AS field, p.column_name AS col
+    FROM "SY_payload_columns" p
+    JOIN unnest($1::text[], $2::text[]) w(table_name, field_key) USING (table_name, field_key)
+    JOIN pg_attribute a ON a.attrelid = to_regclass(quote_ident(p.table_name)) AND a.attname = p.column_name
+      AND a.attnum > 0 AND NOT a.attisdropped
+    ORDER BY 1, 2`, [wanted.map(([t]) => t), wanted.map(([, f]) => f)]);
+  return rows;
+}
+
+/**
+ * Supprime la colonne d'un champ retiré du modèle quand aucune ligne n'y a de valeur (la marque « null explicite »
+ * est retirée avec elle) ; une colonne qui porte encore des valeurs est gardée et signalée.
+ */
+export async function retirerChampsVides(client, retires) {
+  const results = [];
+  for (const { table, field, col } of await retiredColumns(client, retires)) {
+    const name = q(table);
+    const { rows: [{ valeurs }] } = await client.query(`SELECT count(${q(col)})::int AS valeurs FROM ${name}`);
+    const dropped = valeurs === 0;
+    if (dropped) {
+      await client.query(`UPDATE ${name} SET ${q(NULL_FIELDS)} = array_remove(${q(NULL_FIELDS)}, $1) WHERE $1 = ANY(${q(NULL_FIELDS)})`, [field]);
+      await client.query(`ALTER TABLE ${name} DROP COLUMN ${q(col)}`);
+      await client.query('DELETE FROM "SY_payload_columns" WHERE table_name = $1 AND field_key = $2', [table, field]);
+    }
+    results.push({ table, field, dropped, valeurs });
+  }
+  const hasStore = (await client.query('SELECT to_regclass($1) AS t', [q('SY_store')])).rows[0]?.t;
+  if (results.some((r) => r.dropped) && hasStore) await bumpSchemaVersion(client);
+  return results;
+}
+
+/** Supprime les garanties (CHECK g_…) posées sur une colonne avant d'en changer le type ; le moteur repose celles du nouveau type. */
+async function dropColumnChecks(client, table, col) {
+  const { rows } = await client.query(`
+    SELECT c.conname FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)
+    WHERE c.contype = 'c' AND c.conrelid = to_regclass(quote_ident(current_schema()) || '.' || quote_ident($1))
+      AND a.attname = $2 AND c.conname LIKE 'g\\_%'`, [table, col]);
+  for (const { conname } of rows) await client.query(`ALTER TABLE ${q(table)} DROP CONSTRAINT ${q(conname)}`);
+}
+
+// Valeurs qu'un type métier accepte sans perte (un horodatage doit revenir identique au format ISO de JavaScript).
+const CONVERSIONS = Object.freeze({
+  date: (c) => `${c} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' AND pg_input_is_valid(${c}, 'date')`,
+  timestamptz: (c) => `${c} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$' AND pg_input_is_valid(${c}, 'timestamptz')`,
+  bigint: (c) => `${c} = trunc(${c}) AND ${c} BETWEEN -9223372036854775808 AND 9223372036854775807`,
+});
+
+/** Colonnes encore en text / numeric dont le type métier est date, timestamptz ou bigint (`[{ table, field, col, from, to }]`). */
+export function columnsToType(schemas) {
+  const out = [];
+  for (const [table, schema] of schemas) {
+    for (const [field, { col, type }] of schema.fields) {
+      const to = typeMetier(table, field, type);
+      if (to !== type && PRECISE[to] === type) out.push({ table, field, col, from: type, to });
+    }
+  }
+  return out;
+}
+
+/**
+ * Donne à chaque colonne son type métier (date, timestamptz, bigint), sous le verrou exclusif du catalogue.
+ * Chaque valeur est d'abord contrôlée : une seule valeur qui ne se convertit pas sans perte arrête la conversion
+ * avec la liste des colonnes à corriger. Les vues forecast_* (qui dépendent des colonnes) sont supprimées et
+ * réinstallées ensuite par le moteur ; les garanties de l'ancien type sont remplacées par celles du nouveau.
+ */
+export async function typerColonnes(client) {
+  const todo = columnsToType(await loadCatalogSchemas(client));
+  if (!todo.length) return [];
+  const invalid = [];
+  for (const t of todo) {
+    const { rows: [{ n }] } = await client.query(`SELECT count(*)::int AS n FROM ${q(t.table)}
+      WHERE ${q(t.col)} IS NOT NULL AND NOT (${CONVERSIONS[t.to](q(t.col))})`);
+    if (n) invalid.push(`${t.table}.${t.field} (${n} valeur(s) non ${t.to})`);
+  }
+  if (invalid.length) throw new Error(`Conversion des types impossible sans perte : ${invalid.join(', ')}`);
+  const { rows: views } = await client.query(`SELECT c.relname FROM pg_class c
+    WHERE c.relnamespace = current_schema()::regnamespace AND c.relkind = 'v' AND c.relname LIKE 'forecast\\_%'`);
+  if (views.length) await client.query(`DROP VIEW IF EXISTS ${views.map((v) => q(v.relname)).join(', ')} CASCADE`);
+  const byTable = new Map();
+  for (const t of todo) byTable.set(t.table, [...(byTable.get(t.table) ?? []), t]);
+  for (const [table, cols] of byTable) {
+    for (const t of cols) await dropColumnChecks(client, table, t.col);
+    await client.query(`ALTER TABLE ${q(table)} ${cols.map((t) => `ALTER COLUMN ${q(t.col)} TYPE ${t.to} USING ${q(t.col)}::${t.to}`).join(', ')}`);
+    for (const t of cols) {
+      await client.query('UPDATE "SY_payload_columns" SET column_type = $3 WHERE table_name = $1 AND field_key = $2', [table, t.field, t.to]);
+    }
+  }
+  await bumpSchemaVersion(client);
+  return todo;
 }

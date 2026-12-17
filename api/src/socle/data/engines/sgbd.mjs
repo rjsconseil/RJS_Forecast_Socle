@@ -17,10 +17,11 @@ import { JOURNAL_WINDOW, q, relocationsOf, SECTIONS, SYSTEM_PARTITION, sectionPr
 import {
   bumpSchemaVersion, decodePayload, ensurePayloadColumns, hasLegacyDataColumn, isCatalogSynced, loadCatalogSchemas,
   lockPayload, lockPayloadSnapshot, lookupExpression, migratePayloadColumns, needsColumns, NULL_FIELDS,
+  columnsToType, obsoleteTables, retiredColumns, retirerChampsVides, retirerDataObsolete, typerColonnes,
   PAYLOAD_CATALOG_DDL, payloadProjection, payloadSchemas, payloadWrite, readSchemaVersion, requiredFields,
   syncPayloadCatalog, unlockPayloadSnapshot,
 } from './pg-payload.mjs';
-import { declaredChecksOf, declaredColumnsOf, declaredIndexesOf, isSystemOnlyCollection } from './pg-schema.mjs';
+import { CHAMPS_RETIRES, declaredChecksOf, declaredColumnsOf, declaredIndexesOf, isSystemOnlyCollection } from './pg-schema.mjs';
 
 const PARTITION_SCALARS = new Set(['revision', 'updatedAt']);
 const conflict = (message, details) => new DomainError('PERSISTENCE_CONFLICT', message, details);
@@ -31,12 +32,40 @@ const BASE_SCHEMA = `
   CREATE TABLE IF NOT EXISTS "SY_tables" (collection TEXT PRIMARY KEY, table_name TEXT NOT NULL UNIQUE, section TEXT NOT NULL, space TEXT, ord BIGSERIAL);
   CREATE TABLE IF NOT EXISTS "SY_journal" (seq BIGSERIAL PRIMARY KEY, at TEXT, command TEXT, user_id TEXT, outcome TEXT, ${q(NULL_FIELDS)} text[] NOT NULL DEFAULT '{}');
   CREATE INDEX IF NOT EXISTS "SY_journal_user" ON "SY_journal" (user_id, seq);
-  CREATE TABLE IF NOT EXISTS "SY_throttle" (key TEXT NOT NULL, at BIGINT NOT NULL);
+  CREATE TABLE IF NOT EXISTS "SY_throttle" (id BIGSERIAL PRIMARY KEY, key TEXT NOT NULL, at BIGINT NOT NULL);
   CREATE INDEX IF NOT EXISTS "SY_throttle_key" ON "SY_throttle" (key, at);
   CREATE INDEX IF NOT EXISTS "SY_throttle_at" ON "SY_throttle" (at);
   CREATE TABLE IF NOT EXISTS "SY_partitions" (user_id TEXT PRIMARY KEY, revision BIGINT NOT NULL, updated_at TEXT, journal_from BIGINT NOT NULL DEFAULT 0, ord BIGSERIAL);
   ${PAYLOAD_CATALOG_DDL}
 `;
+
+const TYPE_ERRORS = new Set(['22007', '22008', '22P02', '22003']);
+
+/**
+ * Lecture des types métier : un jour (date) reste la chaîne « AAAA-MM-JJ » (jamais un objet Date, sans décalage de
+ * fuseau) ; un horodatage (timestamptz) revient au format ISO de JavaScript. Les autres types gardent l'analyse du pilote.
+ */
+function typeParsers(pg) {
+  const horodatage = pg.types.getTypeParser(1184);
+  return {
+    getTypeParser(oid, format) {
+      if (oid === 1082) return (value) => value;
+      if (oid === 1184) return (value) => horodatage(value).toISOString();
+      return pg.types.getTypeParser(oid, format);
+    },
+  };
+}
+
+/** Tables du schéma sans clé primaire (aucune ne doit l'être). */
+async function tablesSansClePrimaire(client) {
+  const { rows } = await client.query(`SELECT c.relname AS table_name,
+      EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'id' AND NOT a.attisdropped) AS a_id
+    FROM pg_class c
+    WHERE c.relnamespace = current_schema()::regnamespace AND c.relkind = 'r'
+      AND NOT EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = c.oid AND k.contype = 'p')
+    ORDER BY 1`);
+  return rows.map((r) => ({ table: r.table_name, aId: r.a_id }));
+}
 
 export class SgbdEngine {
   static id = 'sgbd';
@@ -107,6 +136,7 @@ export class SgbdEngine {
     this.#reconciled.clear();
     this.pool = new pg.Pool({
       connectionString: this.url,
+      types: typeParsers(pg),
       max: Number(process.env.SOCLE_PG_POOL) || 10,
       connectionTimeoutMillis: Number(process.env.SOCLE_PG_CONNECT_TIMEOUT_MS) || 10000,
       idleTimeoutMillis: Number(process.env.SOCLE_PG_IDLE_TIMEOUT_MS) || 30000,
@@ -162,10 +192,29 @@ export class SgbdEngine {
     const client = await this.pool.connect();
     try {
       // Chemin rapide zéro-verrou : si aucune table n'a de colonne legacy `data`, inutile de poser un verrou global.
-      if (!(await hasLegacyDataColumn(client))) return;
+      const legacy = await hasLegacyDataColumn(client);
+      const retires = Object.fromEntries(Object.entries(CHAMPS_RETIRES).map(([collection, fields]) => [tableOf(collection), fields]));
+      const sansCle = await tablesSansClePrimaire(client);
+      if (!legacy && !(await obsoleteTables(client)).length && !(await retiredColumns(client, retires)).length
+        && !columnsToType(await loadCatalogSchemas(client)).length && !sansCle.length) return;
       await client.query('BEGIN');
       await client.query("SET LOCAL lock_timeout = '10s'");
-      await migratePayloadColumns(client, { retire: true });
+      if (legacy) await migratePayloadColumns(client, { retire: true });
+      // Archive des premières bascules : supprimée table par table une fois vérifiée contre les colonnes métier.
+      for (const r of await retirerDataObsolete(client)) {
+        logEvent(r.dropped ? 'info' : 'warn', r.dropped ? 'pg.data_obsolete.supprimee' : 'pg.data_obsolete.gardee', r);
+      }
+      // Doublons retirés du modèle : colonne supprimée quand elle est vide.
+      for (const r of await retirerChampsVides(client, retires)) {
+        logEvent(r.dropped ? 'info' : 'warn', r.dropped ? 'pg.champ_retire.supprime' : 'pg.champ_retire.garde', r);
+      }
+      // Une clé primaire sur chaque table : identifiant technique pour les tables qui n'en ont pas (compteurs).
+      for (const { table, aId } of sansCle) {
+        await client.query(aId ? `ALTER TABLE ${q(table)} ADD PRIMARY KEY (id)` : `ALTER TABLE ${q(table)} ADD COLUMN id BIGSERIAL PRIMARY KEY`);
+      }
+      // Types métier : jours en date, horodatages en timestamptz, centimes et révisions en bigint.
+      const types = await typerColonnes(client);
+      if (types.length) logEvent('info', 'pg.types.convertis', { colonnes: types.length });
       await client.query('COMMIT');
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
@@ -521,7 +570,7 @@ export class SgbdEngine {
       for (const [collection, , object] of change.upserts ?? []) add(this.tables.get(collection), object);
       for (const entry of change.journal ?? []) add('SY_journal', entry);
     }
-    const required = new Map([...objectsByTable].map(([table, objects]) => [table, requiredFields(objects)]));
+    const required = new Map([...objectsByTable].map(([table, objects]) => [table, requiredFields(objects, table)]));
     const tables = [...required.keys()];
     await client.query('BEGIN');
     await lockPayload(client);
@@ -633,6 +682,8 @@ export class SgbdEngine {
       await client.query('ROLLBACK').catch(() => {});
       if (err instanceof DomainError) throw err;
       if (err.code === '23514') fail('VALIDATION', 'Écriture refusée par une garantie de la base : valeur hors des règles du modèle.', { constraint: err.constraint });
+      // Valeur qui ne correspond pas au type de sa colonne : date inexistante, horodatage illisible, centimes non entiers…
+      if (TYPE_ERRORS.has(err.code)) fail('VALIDATION', 'Écriture refusée par la base : valeur qui ne correspond pas au type du champ.', { cause: String(err.message) });
       if (err.code === '23505' || err.code === '40001' || err.code === '40P01') throw conflict('Écriture refusée par la base (contrainte ou concurrence) : rien n’est écrasé.', { cause: String(err.message) });
       throw err;
     } finally {
