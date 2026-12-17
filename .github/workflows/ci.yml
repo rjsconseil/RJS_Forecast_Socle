@@ -54,7 +54,7 @@ jobs:
       SOCLE_PG_URL_ESSAIS: postgres://rjs:rjs@localhost:5432/socle_test
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -122,7 +122,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -165,7 +165,7 @@ jobs:
       SOCLE_PG_URL_ESSAIS: postgres://rjs:rjs@localhost:5432/socle_test
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
