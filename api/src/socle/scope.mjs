@@ -60,7 +60,7 @@ function moduleScope(socle, mod) {
   };
   return Object.freeze({
     moduleId: mod.id, lecture, modules, om: socle.om.for(mod.id), store, data: store,
-    registry: socle.registry, parameters: socle.parameters, metrics: socle.metrics, lecteurs: socle.lecteurs,
+    registry: socle.registry, parameters: socle.parameters, metrics: socle.metrics, lecteurs: socle.lecteurs, aLOuverture: socle.aLOuverture,
     inspector: socle.inspector, principles: socle.principles, stateOf: socle.stateOf,
     get state() { return socle.state; },
     get config() { return socle.config; },

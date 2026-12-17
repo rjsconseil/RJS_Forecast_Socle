@@ -12,12 +12,16 @@ import { createLectures } from './data/lectures.mjs';
 import { PRINCIPLES } from './principles.mjs';
 import { syncCatalogues } from './applications.mjs';
 import { createRuntimeContext, releaseRuntime, runWithRuntime } from './runtime-context.mjs';
+import { requetesDesFormulesDOrigine, requetesDesFormulesReglees } from './calc/calculs-serveur.mjs';
 
 /**
  * `pgUrl` : adresse de la base PostgreSQL (par défaut `SOCLE_PG_URL`) ; une base d'essai pour les tests (base-de-donnees/installation/base-essai.mjs).
  * `sansBase` : le socle assemblé (modules, paramètres, routes) sans ouvrir la base, pour les scripts qui ne lisent que
  * ses déclarations (manifeste, contrat, carte des réglages, pilotage). Aucune donnée ne s'y lit ni ne s'y écrit.
  */
+/** Types de réglages dont l'origine est écrite en base (valeurs simples) ; listes et objets restent au site. */
+const TYPES_LUS_EN_BASE = ['integer', 'number', 'boolean', 'text'];
+
 export async function createSocle({ pgUrl, modules, faultInjection = false, partitionCache, sansBase = false }) {
   const registry = new Registry();
   for (const m of modules) registry.register(m);
@@ -47,6 +51,29 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
   // `socle.state` reste la vue complète des scripts et des tests, refusée pendant une requête.
   // Lecteurs de l'état : un module y inscrit ce qui doit suivre les réglages lus (ex. les listes système).
   socle.lecteurs = [];
+  // À l'ouverture : ce qu'un module doit écrire dans la base installée avant de servir (catalogues tenus par le site).
+  socle.aLOuverture = [];
+  // Formules de Réglages en base (PARAM_formules) : une formule réglée s'enregistre avec sa traduction SQL, dans la
+  // même transaction ; à l'ouverture, les traductions d'origine et celles des formules réglées (après réinstallation).
+  socle.store.engine.ecrituresDerivees.push(requetesDesFormulesReglees);
+  socle.aLOuverture.push(async () => {
+    const { engine } = socle.store;
+    const table = engine.tables.get('parameters');
+    // Formules réglées par l'administrateur : paramètres calcul.<clé> hors défaut (valeur jsonb texte).
+    const { rows } = table ? await engine.pool.query(`SELECT key, value #>> '{}' AS formule FROM "${table}"
+      WHERE key LIKE 'calcul.%' AND NOT "isDefault"`) : { rows: [] };
+    await engine.enUneTransaction(requetesDesFormulesDOrigine(rows.map((r) => [r.key.slice('calcul.'.length), r.formule])));
+  });
+  // Réglages lus en base (outils."FUNC_reglage_…") : valeurs d'origine des réglages simples, réécrites à l'ouverture.
+  socle.aLOuverture.push(() => {
+    const simples = [...socle.parameters.defs.values()].filter((d) => TYPES_LUS_EN_BASE.includes(d.type));
+    return socle.store.engine.enUneTransaction([
+      { text: 'DELETE FROM "PARAM_reglages"', values: [] },
+      { text: `INSERT INTO "PARAM_reglages" (cle, type, portee, origine)
+        SELECT r.cle, r.type, r.portee, r.origine FROM jsonb_to_recordset($1::jsonb) AS r(cle text, type text, portee text, origine jsonb)`,
+      values: [JSON.stringify(simples.map((d) => ({ cle: d.key, type: d.type, portee: d.scope, origine: d.default ?? null })))] },
+    ]);
+  });
   // Lectures nommées : chaque module déclare les siennes (nom, clé, pages) ; la base calcule leurs lots.
   const lectures = createLectures(registry.collect('lectures'));
   socle.lecture = lectures.lecture;
@@ -85,6 +112,7 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
   try {
     await migrate(socle);
     await syncCatalogues(socle);
+    for (const ouvrir of socle.aLOuverture) await runWithRuntime(socle.runtime, ouvrir);
   } catch (err) {
     await socle.close();
     throw err;

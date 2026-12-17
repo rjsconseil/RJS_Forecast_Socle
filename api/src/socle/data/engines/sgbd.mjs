@@ -76,6 +76,25 @@ export class SgbdEngine {
     this.tables = new Map();
     /** Tests seulement : appelé entre la lecture de la révision et celle des objets d'une partition. */
     this.afterRevisionRead = /** @type {null | ((key: string) => Promise<void>)} */ (null);
+    /**
+     * Écritures dérivées : pour chaque partition écrite, une fonction rend des requêtes à jouer DANS la même
+     * transaction, après ses écritures (ex. la traduction SQL d'une formule de Réglages, voir calculs-serveur.mjs).
+     * @type {Array<(change: object) => Array<{ text: string, values: unknown[] }>>}
+     */
+    this.ecrituresDerivees = [];
+  }
+
+  /** Requêtes jouées ensemble, tout ou rien (catalogues que le site tient à jour à l'ouverture). */
+  async enUneTransaction(requetes) {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      for (const { text, values } of requetes) await client.query(text, values);
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally { client.release(); }
   }
 
   /** Compteurs d'échecs de connexion partagés par tous les serveurs (voir createThrottle, socle/auth.mjs). */
@@ -374,6 +393,9 @@ export class SgbdEngine {
             }
           }
           if (g.deletes.length) await client.query(`DELETE FROM ${q(table)} WHERE id = ANY($1::text[]) AND user_id IS NOT DISTINCT FROM $2`, [g.deletes, user]);
+        }
+        for (const derivee of this.ecrituresDerivees) {
+          for (const { text, values } of derivee(change)) await client.query(text, values);
         }
         if (change.journalReset) await client.query('UPDATE "PARAM_partitions" SET journal_from = (SELECT COALESCE(MAX(seq), 0) FROM "PARAM_journal") WHERE user_id = $1', [change.key]);
         const journal = change.journal ?? [];
