@@ -4,7 +4,7 @@ import { bumpSchemaVersion, loadCatalogSchemas, lockPayload } from './pg-payload
 import { declaredColumnsOf } from './pg-schema.mjs';
 import { q } from './tables.mjs';
 
-const kinds = { numeric: 'number', text: 'string', boolean: 'boolean' };
+const kinds = { numeric: 'number', bigint: 'number', text: 'string', date: 'string', timestamptz: 'string', boolean: 'boolean' };
 function candidates(tables, schemas) {
   const result = [];
   for (const [collection, table] of tables) {

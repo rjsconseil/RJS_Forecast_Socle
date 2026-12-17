@@ -64,7 +64,7 @@ LEFT JOIN "PT_capitalizations" k ON (k.user_id,k.id)=(c.user_id,c."capitalizatio
 CROSS JOIN LATERAL (
   SELECT count(*) AS "allocatedCount",string_agg(btrim(name),', ' ORDER BY pos) FILTER (WHERE pos<=3) AS "allocatedNames",
          coalesce(sum(amount),0) AS "allocatedCents"
-  FROM (SELECT x->>'name' AS name,(x->>'allocationCents')::numeric AS amount,row_number() OVER (ORDER BY n) AS pos
+  FROM (SELECT x->>'name' AS name,(x->>'allocationCents')::bigint AS amount,row_number() OVER (ORDER BY n) AS pos
         FROM jsonb_array_elements(CASE WHEN jsonb_typeof(c.bilan->'projects')='array' THEN c.bilan->'projects' END)
              WITH ORDINALITY AS details(x,n)
         WHERE x->>'allocatedInPeriod'='true') AS given

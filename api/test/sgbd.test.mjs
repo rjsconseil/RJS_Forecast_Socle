@@ -253,11 +253,13 @@ test('sgbd · migration des champs métier, compatibilité intermédiaire et éc
     await client.query('UPDATE "SY_payload_samples" SET data = $1 WHERE id = $2', [JSON.stringify(record), 'source']);
     await engine.open();
     assert.deepEqual(await engine.findObject('payloadSamples', 'source'), record);
-    await client.query('UPDATE "SY_payload_samples" SET data_obsolete = $1 WHERE id = $2', ['archive inutilisable par le moteur', 'source']);
-    assert.deepEqual(await engine.findObject('payloadSamples', 'source'), record);
+    // Le JSON historique est supprimé dès la bascule (plus d'archive data_obsolete).
+    const archives = await client.query(`SELECT column_name FROM information_schema.columns
+      WHERE table_schema = current_schema() AND table_name IN ('SY_payload_samples', 'SY_journal') AND column_name IN ('data', 'data_obsolete')`);
+    assert.deepEqual(archives.rows, []);
     const updated = { id: 'source', revision: 3, amount: 'indéterminé', nested: { note: null } };
     const created = { id: 'new', revision: 1, amount: 9, optional: null, freshField: false };
-    const entry = { at: '2026-01-01', command: 'sample', outcome: 'applied', userId: null };
+    const entry = { at: '2026-01-01T08:30:00.000Z', command: 'sample', outcome: 'applied', userId: null };
     await engine.commit([{
       key: '', expected: null, revision: 6, updatedAt: entry.at,
       upserts: [['payloadSamples', 'source', updated, false], ['payloadSamples', 'new', created, true]],
@@ -266,10 +268,65 @@ test('sgbd · migration des champs métier, compatibilité intermédiaire et éc
     const snapshot = await engine.readPartition('');
     assert.deepEqual(snapshot.collections.payloadSamples, { source: updated, new: created });
     assert.deepEqual(snapshot.journal, [entry]);
-    const written = await client.query('SELECT amount, "freshField", data_obsolete FROM "SY_payload_samples" WHERE id = $1', ['new']);
-    assert.deepEqual(written.rows[0], { amount: 9, freshField: false, data_obsolete: null });
+    const written = await client.query('SELECT amount, "freshField" FROM "SY_payload_samples" WHERE id = $1', ['new']);
+    assert.deepEqual(written.rows[0], { amount: 9, freshField: false });
   } finally {
     await engine.close();
+    await client.end();
+  }
+});
+
+test('sgbd · data_obsolete et champs retirés supprimés seulement quand les colonnes reprennent tout', { skip }, async () => {
+  await freshBase();
+  const pg = (await import('pg')).default;
+  const { migratePayloadColumns, retirerChampsVides, retirerDataObsolete } = await import('../src/socle/data/engines/pg-payload.mjs');
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    await client.query(`
+      CREATE TABLE "SY_tables" (collection TEXT PRIMARY KEY, table_name TEXT NOT NULL UNIQUE, section TEXT NOT NULL, space TEXT, ord BIGSERIAL);
+      CREATE TABLE "SY_journal" (seq BIGSERIAL PRIMARY KEY, at TEXT, command TEXT, user_id TEXT, outcome TEXT, data TEXT NOT NULL);
+      CREATE TABLE "SY_ok" (id TEXT PRIMARY KEY, data TEXT NOT NULL, ord BIGSERIAL);
+      CREATE TABLE "SY_perdu" (id TEXT PRIMARY KEY, data TEXT NOT NULL, ord BIGSERIAL);
+      INSERT INTO "SY_tables" (collection, table_name, section) VALUES ('ok', 'SY_ok', 'SY'), ('perdu', 'SY_perdu', 'SY')`);
+    await client.query('INSERT INTO "SY_ok" (id, data) VALUES ($1, $2), ($3, $4)', [
+      'a', JSON.stringify({ id: 'a', revision: 1, label: 'A', ancien: null }), 'b', JSON.stringify({ id: 'b', revision: 1, label: 'B' })]);
+    await client.query('INSERT INTO "SY_perdu" (id, data) VALUES ($1, $2)', ['x', JSON.stringify({ id: 'x', revision: 1, label: 'X', ancien: 'valeur' })]);
+    // Ancienne bascule : data renommée en data_obsolete et gardée.
+    await client.query('BEGIN');
+    await migratePayloadColumns(client);
+    for (const t of ['SY_ok', 'SY_perdu', 'SY_journal']) {
+      await client.query(`ALTER TABLE "${t}" RENAME COLUMN data TO data_obsolete`);
+      await client.query(`ALTER TABLE "${t}" ALTER COLUMN data_obsolete DROP NOT NULL`);
+    }
+    await client.query('COMMIT');
+    // Ligne réécrite depuis : la colonne a une révision plus récente, l'archive est simplement ancienne.
+    await client.query(`UPDATE "SY_ok" SET label = 'A bis', revision = 2 WHERE id = 'a'`);
+    // Valeur perdue : l'archive dit autre chose que la colonne, à la même révision.
+    await client.query(`UPDATE "SY_perdu" SET label = 'autre' WHERE id = 'x'`);
+    await client.query('BEGIN');
+    const results = await retirerDataObsolete(client);
+    await client.query('COMMIT');
+    const by = Object.fromEntries(results.map((r) => [r.table, r]));
+    assert.equal(by.SY_ok.dropped, true);
+    assert.equal(by.SY_journal.dropped, true);
+    assert.deepEqual({ dropped: by.SY_perdu.dropped, differs: by.SY_perdu.differs }, { dropped: false, differs: 1 });
+    const { rows } = await client.query(`SELECT table_name FROM information_schema.columns
+      WHERE table_schema = current_schema() AND column_name = 'data_obsolete' ORDER BY 1`);
+    assert.deepEqual(rows.map((r) => r.table_name), ['SY_perdu']);
+    // Champ retiré du modèle : colonne vide supprimée (avec sa marque de null), colonne encore remplie gardée.
+    await client.query('BEGIN');
+    const champs = await retirerChampsVides(client, { SY_ok: ['ancien'], SY_perdu: ['ancien'] });
+    await client.query('COMMIT');
+    assert.deepEqual(champs.map(({ table, dropped, valeurs }) => ({ table, dropped, valeurs })),
+      [{ table: 'SY_ok', dropped: true, valeurs: 0 }, { table: 'SY_perdu', dropped: false, valeurs: 1 }]);
+    const reste = await client.query(`SELECT table_name FROM information_schema.columns
+      WHERE table_schema = current_schema() AND column_name = 'ancien' ORDER BY 1`);
+    assert.deepEqual(reste.rows.map((r) => r.table_name), ['SY_perdu']);
+    const marques = await client.query(`SELECT count(*)::int n FROM "SY_ok" WHERE 'ancien' = ANY(_forecast_json_nulls)`);
+    assert.equal(marques.rows[0].n, 0);
+    assert.deepEqual((await retirerChampsVides(client, { SY_ok: ['ancien'] })), []);
+  } finally {
     await client.end();
   }
 });
@@ -612,7 +669,7 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
     assert.match(index?.indexdef ?? '', /\(user_id, "budgetId"\)/);
 
     // Des parcours complets ne laissent aucun lien cassé ; un lien cassé à la main est relevé.
-    assert.deepEqual((await pool.query('SELECT * FROM forecast_orphelins')).rows, []);
+    assert.deepEqual((await pool.query('SELECT user_id, collection, champ, id, cible FROM forecast_orphelins')).rows, []);
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -622,14 +679,25 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
     } finally { await client.query('ROLLBACK'); client.release(); }
 
     // Garanties : toutes posées et validées sur des données produites par l'application ; une valeur hors règle est refusée.
-    const garanties = (await pool.query('SELECT * FROM forecast_garanties')).rows;
-    assert.ok(garanties.length > 40, `trop peu de garanties : ${garanties.length}`);
+    const garanties = (await pool.query('SELECT "table", garantie, validee, regle FROM forecast_garanties')).rows;
+    assert.ok(garanties.length > 15, `trop peu de garanties : ${garanties.length}`);
     assert.deepEqual(garanties.filter((g) => !g.validee), []);
     for (const [sql, garantie] of [
       [`UPDATE "MQ_operations" SET direction='autre' WHERE id=(SELECT id FROM "MQ_operations" LIMIT 1)`, 'g_MQ_operations_direction_liste'],
-      [`UPDATE "MQ_operations" SET date='17/12/2026' WHERE id=(SELECT id FROM "MQ_operations" LIMIT 1)`, 'g_MQ_operations_date_date'],
       [`UPDATE "MQ_operations" SET "amountCents"=-1 WHERE id=(SELECT id FROM "MQ_operations" LIMIT 1)`, 'g_MQ_operations_amountCents_positif'],
-      [`UPDATE "MQ_operations" SET "amountCents"=10.5 WHERE id=(SELECT id FROM "MQ_operations" LIMIT 1)`, 'g_MQ_operations_amountCents_entier'],
     ]) await assert.rejects(pool.query(sql), (err) => err.code === '23514' && err.constraint === garantie, garantie);
+    // Types métier : jours en date, horodatages en timestamptz, centimes et révisions en bigint.
+    const types = Object.fromEntries((await pool.query(`SELECT column_name, data_type FROM information_schema.columns
+      WHERE table_schema = current_schema() AND table_name = 'MQ_operations'
+        AND column_name IN ('date', 'realizedDate', 'closedOn', 'createdAt', 'closedAt', 'amountCents', 'revision')`)).rows
+      .map((r) => [r.column_name, r.data_type]));
+    assert.deepEqual(types, {
+      date: 'date', realizedDate: 'date', closedOn: 'date', createdAt: 'timestamp with time zone',
+      closedAt: 'timestamp with time zone', amountCents: 'bigint', revision: 'bigint',
+    });
+    for (const jour of ['2026-02-30', '17/12/2026']) {
+      await assert.rejects(pool.query(`UPDATE "MQ_operations" SET date=$1 WHERE id=(SELECT id FROM "MQ_operations" LIMIT 1)`, [jour]),
+        (err) => ['22007', '22008'].includes(err.code), jour);
+    }
   } finally { await socle.close(); }
 });

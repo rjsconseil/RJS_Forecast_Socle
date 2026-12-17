@@ -2,14 +2,14 @@
 // connus au démarrage du moteur « sgbd », évitant les DDL à la volée (ALTER TABLE / CREATE INDEX)
 // dans les requêtes utilisateur et excluant les tables catalogue & système des lectures de partition user.
 import { COMMON_FIELDS, readApplicationData } from '../../applications.mjs';
-import { q } from './tables.mjs';
+import { q, tableOf } from './tables.mjs';
 
 const APP_TYPE_TO_PG = Object.freeze({
   texte: 'text',
-  date: 'text',
+  date: 'date',
   choix: 'text',
   nombre: 'numeric',
-  entier: 'numeric',
+  entier: 'bigint',
   booleen: 'boolean',
   liste: 'jsonb',
   json: 'jsonb',
@@ -20,9 +20,9 @@ const OM_BASE = {
   id: 'text',
   kind: 'text',
   userId: 'text',
-  revision: 'numeric',
-  createdAt: 'text',
-  updatedAt: 'text',
+  revision: 'bigint',
+  createdAt: 'timestamptz',
+  updatedAt: 'timestamptz',
   provenance: 'jsonb',
   lastChange: 'jsonb',
 };
@@ -62,21 +62,21 @@ const CORE_COLUMNS = Object.freeze({
     status: 'text',
     createdObjects: 'jsonb',
     result: 'jsonb',
-    completedAt: 'text',
+    completedAt: 'timestamptz',
   },
   parameters: {
     key: 'text',
     value: 'jsonb',
     isDefault: 'boolean',
-    revision: 'numeric',
-    updatedAt: 'text',
+    revision: 'bigint',
+    updatedAt: 'timestamptz',
     history: 'jsonb',
   },
   settingsSnapshots: {
     id: 'text',
     label: 'text',
     note: 'text',
-    at: 'text',
+    at: 'timestamptz',
     by: 'jsonb',
     automatic: 'boolean',
     imported: 'boolean',
@@ -87,10 +87,10 @@ const CORE_COLUMNS = Object.freeze({
     id: 'text',
     key: 'text',
     famille: 'text',
-    revision: 'numeric',
+    revision: 'bigint',
     value: 'jsonb',
     previous: 'jsonb',
-    at: 'text',
+    at: 'timestamptz',
     note: 'text',
     by: 'jsonb',
     restoredFrom: 'text',
@@ -101,8 +101,8 @@ const CORE_COLUMNS = Object.freeze({
     id: 'text',
     membre: 'text',
     familles: 'jsonb',
-    revision: 'numeric',
-    at: 'text',
+    revision: 'bigint',
+    at: 'timestamptz',
     by: 'jsonb',
   },
   profileParameters: {
@@ -110,8 +110,8 @@ const CORE_COLUMNS = Object.freeze({
     userId: 'text',
     key: 'text',
     value: 'jsonb',
-    revision: 'numeric',
-    updatedAt: 'text',
+    revision: 'bigint',
+    updatedAt: 'timestamptz',
     history: 'jsonb',
   },
   coreProjects: {
@@ -119,9 +119,9 @@ const CORE_COLUMNS = Object.freeze({
     title: 'text',
     description: 'text',
     status: 'text',
-    startDate: 'text',
-    endDate: 'text',
-    dueDate: 'text',
+    startDate: 'date',
+    endDate: 'date',
+    dueDate: 'date',
     priority: 'text',
     tags: 'jsonb',
   },
@@ -131,13 +131,12 @@ const CORE_COLUMNS = Object.freeze({
     title: 'text',
     description: 'text',
     status: 'text',
-    dueDate: 'text',
-    completedAt: 'text',
+    dueDate: 'date',
+    completedAt: 'timestamptz',
     priority: 'text',
     order: 'numeric',
-    estimatedHours: 'numeric',
     plannedHours: 'numeric',
-    startDate: 'text',
+    startDate: 'date',
     spentHours: 'numeric',
     tags: 'jsonb',
   },
@@ -150,96 +149,121 @@ const CORE_COLUMNS = Object.freeze({
     capsCents: 'jsonb',
     status: 'text',
     essential: 'boolean',
-    allocationCents: 'numeric',
-    allocationDate: 'text',
+    allocationCents: 'bigint',
+    allocationDate: 'date',
     fundingSource: 'text',
-    targetSavingsCents: 'numeric',
-    hourlyRateCents: 'numeric',
+    targetSavingsCents: 'bigint',
+    hourlyRateCents: 'bigint',
     taskCostMode: 'text',
     taskSharesCents: 'jsonb',
     taskBudgetMode: 'text',
     projectFunding: 'jsonb',
-    abandonedAt: 'text',
+    abandonedAt: 'date',
     abandonReason: 'text',
+    objectives: 'jsonb',
+    taskFundingRequired: 'boolean',
+    taskReturns: 'jsonb',
   },
   costCenters: {
     ...OM_BASE,
     label: 'text',
     direction: 'text',
     archived: 'boolean',
+    budgetId: 'text',
+    name: 'text',
+    capCents: 'bigint',
+    essential: 'boolean',
+    order: 'numeric',
   },
   chargeCategories: {
     ...OM_BASE,
     label: 'text',
     costCenterRef: 'text',
-    capCents: 'numeric',
+    capCents: 'bigint',
     archived: 'boolean',
+    name: 'text',
+    direction: 'text',
+    essential: 'boolean',
+    order: 'numeric',
   },
   operations: {
     ...OM_BASE,
     budgetId: 'text',
     direction: 'text',
     label: 'text',
-    amountCents: 'numeric',
-    date: 'text',
+    amountCents: 'bigint',
+    date: 'date',
     status: 'text',
-    realizedAmountCents: 'numeric',
-    realizedDate: 'text',
+    realizedAmountCents: 'bigint',
+    realizedDate: 'date',
     cancelledFrom: 'text',
     cancelReason: 'text',
-    closedAt: 'text',
-    closedOn: 'text',
+    closedAt: 'timestamptz',
+    closedOn: 'date',
     carriedTo: 'jsonb',
     carriedFrom: 'jsonb',
-    accountingDate: 'text',
+    accountingDate: 'date',
     independentIncome: 'boolean',
     plannedFundingSource: 'text',
     recurrenceId: 'text',
-    occurrenceDate: 'text',
+    occurrenceDate: 'date',
     taskId: 'text',
     standardCostCenter: 'text',
     costCenterId: 'text',
     categoryId: 'text',
     fundingSource: 'text',
     note: 'text',
+    expectedAmountCents: 'bigint',
+    expectedDate: 'date',
+    paymentDate: 'date',
+    periodKey: 'text',
+    paidPeriodKey: 'text',
+    announcedPeriodKey: 'text',
+    enteredOn: 'date',
+    entryStatus: 'text',
   },
   recurrences: {
     ...OM_BASE,
     budgetId: 'text',
     direction: 'text',
     label: 'text',
-    amountCents: 'numeric',
-    frequency: 'text',
+    amountCents: 'bigint',
     cadence: 'text',
-    cancelledAt: 'text',
-    firstDate: 'text',
-    endDate: 'text',
-    enteredOn: 'text',
-    active: 'boolean',
+    cancelledAt: 'date',
+    firstDate: 'date',
+    endDate: 'date',
+    enteredOn: 'date',
     taskId: 'text',
     standardCostCenter: 'text',
     costCenterId: 'text',
     categoryId: 'text',
     note: 'text',
+    dayOfMonth: 'numeric',
+    startDate: 'date',
+    essential: 'boolean',
   },
   patrimoines: {
     ...OM_BASE,
     label: 'text',
     principalBudgetId: 'text',
     coreProjectId: 'text',
-    openingStockCents: 'numeric',
-    openingDate: 'text',
-    objectiveCents: 'numeric',
+    openingStockCents: 'bigint',
+    openingDate: 'date',
+    objectiveCents: 'bigint',
     annualYieldPercent: 'numeric',
     annualInflationPercent: 'numeric',
     horizonYears: 'numeric',
+    openingStockKnown: 'boolean',
+    targetCents: 'bigint',
+    targetDate: 'date',
+    projectionSettings: 'jsonb',
   },
   capitalizations: {
     ...OM_BASE,
     patrimoineId: 'text',
     label: 'text',
-    amountCents: 'numeric',
-    date: 'text',
+    amountCents: 'bigint',
+    date: 'date',
     source: 'jsonb',
     periodKey: 'text',
     note: 'text',
@@ -249,32 +273,43 @@ const CORE_COLUMNS = Object.freeze({
     patrimoineId: 'text',
     coreProjectId: 'text',
     title: 'text',
-    targetCents: 'numeric',
-    targetDate: 'text',
+    targetCents: 'bigint',
+    targetDate: 'date',
     priority: 'text',
     status: 'text',
     removed: 'boolean',
     note: 'text',
+    label: 'text',
+    targetTodayCents: 'bigint',
+    type: 'text',
+    date: 'date',
   },
   cycles: {
     ...OM_BASE,
     cycleLinkId: 'text',
     idCycle: 'text',
     periodKey: 'text',
-    periodStart: 'text',
-    periodEnd: 'text',
+    periodStart: 'date',
+    periodEnd: 'date',
     rank: 'numeric',
-    openedAt: 'text',
-    closedAt: 'text',
+    openedAt: 'timestamptz',
+    closedAt: 'timestamptz',
+    cadence: 'text',
+    anchorDay: 'numeric',
+    startDate: 'date',
+    timezone: 'text',
   },
   cycleLinks: {
     ...OM_BASE,
     bpmCompositionId: 'text',
     frequency: 'text',
     anchorDay: 'numeric',
-    startDate: 'text',
+    startDate: 'date',
     state: 'text',
     closingPlan: 'jsonb',
+    cycleId: 'text',
+    budgetId: 'text',
+    patrimoineId: 'text',
   },
   closures: {
     ...OM_BASE,
@@ -285,18 +320,23 @@ const CORE_COLUMNS = Object.freeze({
     capitalizationId: 'text',
     periodKey: 'text',
     periodLabel: 'text',
-    periodStart: 'text',
-    periodEnd: 'text',
-    closedAt: 'text',
-    resultCents: 'numeric',
-    budgetBalanceAfterCents: 'numeric',
-    stockBeforeCents: 'numeric',
+    periodStart: 'date',
+    periodEnd: 'date',
+    closedAt: 'timestamptz',
+    resultCents: 'bigint',
+    budgetBalanceAfterCents: 'bigint',
+    stockBeforeCents: 'bigint',
     capsCents: 'jsonb',
-    savingsTargetCents: 'numeric',
+    savingsTargetCents: 'bigint',
     sourceOperationIds: 'jsonb',
     calculation: 'jsonb',
     figures: 'jsonb',
     bilan: 'jsonb',
+    journey: 'jsonb',
+    targetSavingsCents: 'bigint',
+    projectChargesCents: 'bigint',
+    summary: 'jsonb',
+    highlights: 'jsonb',
   },
   bpmCompositions: {
     ...OM_BASE,
@@ -304,6 +344,9 @@ const CORE_COLUMNS = Object.freeze({
     budgetId: 'text',
     patrimoineId: 'text',
     coreProjectId: 'text',
+    principalBudgetId: 'text',
+    cycleId: 'text',
+    projectLinks: 'jsonb',
   },
   projectOverruns: {
     ...OM_BASE,
@@ -311,25 +354,28 @@ const CORE_COLUMNS = Object.freeze({
     taskId: 'text',
     taskBudgetRequestId: 'text',
     periodKey: 'text',
-    amountCents: 'numeric',
+    amountCents: 'bigint',
     status: 'text',
     reason: 'text',
     note: 'text',
-    requestedAt: 'text',
-    decidedAt: 'text',
-    billingDate: 'text',
-    billedAt: 'text',
+    requestedAt: 'date',
+    decidedAt: 'date',
+    billingDate: 'date',
+    billedAt: 'date',
+    coreProjectId: 'text',
   },
   taskBudgetRequests: {
     ...OM_BASE,
     budgetId: 'text',
     taskId: 'text',
     overrunId: 'text',
-    amountCents: 'numeric',
+    amountCents: 'bigint',
     status: 'text',
     note: 'text',
-    requestedAt: 'text',
-    decidedAt: 'text',
+    requestedAt: 'date',
+    decidedAt: 'date',
+    coreProjectId: 'text',
+    reason: 'text',
   },
   calendarPreferences: {
     ...OM_BASE,
@@ -337,6 +383,9 @@ const CORE_COLUMNS = Object.freeze({
     display: 'jsonb',
     plugged: 'jsonb',
     formats: 'jsonb',
+    sources: 'jsonb',
+    view: 'text',
+    filters: 'jsonb',
   },
 });
 
@@ -398,15 +447,46 @@ const CORE_GARANTIES = Object.freeze({
   projectOverruns: { liste: { status: L.statutDepassement }, positif: ['amountCents'] },
   taskBudgetRequests: { liste: { status: L.statutDemande }, positif: ['amountCents'] },
 });
-/** Champs de date du grand noyau : « AAAA-MM-JJ » (les horodatages finissent par At et ne sont pas concernés). */
-const estChampDate = (champ) => champ === 'date' || /Date$/.test(champ) || champ === 'periodStart' || champ === 'periodEnd';
+/**
+ * Champs « …At » qui portent un jour (AAAA-MM-JJ, écrits avec today()) et non un horodatage : décisions,
+ * facturations et annulations du budget.
+ */
+const JOURS_EN_AT = Object.freeze({
+  projectOverruns: ['requestedAt', 'decidedAt', 'billedAt', 'cancelledAt'],
+  taskBudgetRequests: ['requestedAt', 'decidedAt'],
+  recurrences: ['cancelledAt'],
+  budgets: ['abandonedAt'],
+});
+let joursEnAtParTable = null;
+const joursEnAt = (table) => {
+  joursEnAtParTable ??= new Map(Object.entries(JOURS_EN_AT).map(([collection, champs]) => [tableOf(collection), new Set(champs)]));
+  return joursEnAtParTable.get(table);
+};
+
+/** Champ qui porte un jour : date, …Date, periodStart / periodEnd, …On, et les « …At » de JOURS_EN_AT. */
+const estChampDate = (champ, table = null) => champ === 'date' || /Date$/.test(champ) || champ === 'periodStart'
+  || champ === 'periodEnd' || /[a-z]On$/.test(champ) || Boolean(table && joursEnAt(table)?.has(champ));
+
+/**
+ * Type PostgreSQL d'un champ métier, d'après son nom et le type de ses valeurs JSON : `date` pour un jour,
+ * `timestamptz` pour un horodatage (…At, at), `bigint` pour un montant en centimes ou une révision. Les autres
+ * champs gardent le type de leurs valeurs (text, numeric, boolean, jsonb).
+ */
+export function typeMetier(table, champ, type) {
+  if (type === 'text') {
+    if (estChampDate(champ, table)) return 'date';
+    if (/At$/.test(champ) || champ === 'at') return 'timestamptz';
+  }
+  if (type === 'numeric' && (/Cents$/.test(champ) || champ === 'revision')) return 'bigint';
+  return type;
+}
 const sqlTexte = (v) => `'${String(v).replace(/'/g, "''")}'`;
 
 /**
  * Contrôles CHECK attendus pour une table, d'après ses colonnes présentes (`fields` : clé → { col, type }).
- * Sur toutes les collections du grand noyau : montants en centimes entiers, dates « AAAA-MM-JJ » ;
- * plus les listes fermées et les montants positifs de CORE_GARANTIES. Une colonne absente ou d'un autre
- * type (jsonb pour des valeurs mêlées) n'a pas de contrôle.
+ * Les colonnes typées (date, bigint) sont garanties par leur type ; une colonne restée en text / numeric garde
+ * les contrôles « date AAAA-MM-JJ » et « centimes entiers ». Plus les listes fermées et les montants positifs de
+ * CORE_GARANTIES. Une colonne absente ou en jsonb (valeurs mêlées) n'a pas de contrôle.
  */
 export function declaredChecksOf(collection, table, fields) {
   if (!Object.hasOwn(CORE_COLUMNS, collection) || PURE_SYSTEM_COLLECTIONS.has(collection)) return [];
@@ -417,11 +497,14 @@ export function declaredChecksOf(collection, table, fields) {
   };
   for (const champ of fields.keys()) {
     if (/Cents$/.test(champ)) add(champ, 'entier', 'numeric', (c) => `${c} = trunc(${c})`);
-    if (estChampDate(champ)) add(champ, 'date', 'text', (c) => `${c} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`);
+    if (estChampDate(champ, table)) add(champ, 'date', 'text', (c) => `${c} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`);
   }
   const regles = CORE_GARANTIES[collection] ?? {};
   for (const [champ, valeurs] of Object.entries(regles.liste ?? {})) add(champ, 'liste', 'text', (c) => `${c} IN (${valeurs.map(sqlTexte).join(', ')})`);
-  for (const champ of regles.positif ?? []) add(champ, 'positif', 'numeric', (c) => `${c} >= 0`);
+  for (const champ of regles.positif ?? []) {
+    add(champ, 'positif', 'numeric', (c) => `${c} >= 0`);
+    add(champ, 'positif', 'bigint', (c) => `${c} >= 0`);
+  }
   return checks;
 }
 
@@ -439,9 +522,9 @@ function applicationCatalog() {
         ['kind', 'text'],
         ['userId', 'text'],
         ['application', 'text'],
-        ['revision', 'numeric'],
-        ['createdAt', 'text'],
-        ['updatedAt', 'text'],
+        ['revision', 'bigint'],
+        ['createdAt', 'timestamptz'],
+        ['updatedAt', 'timestamptz'],
         ['provenance', 'jsonb'],
         ['lastChange', 'jsonb'],
       ]);
@@ -459,6 +542,15 @@ function applicationCatalog() {
   cachedApps = { columns, indexes, catalogs };
   return cachedApps;
 }
+
+/**
+ * Champs retirés du modèle : doublons jamais écrits par le code (le champ retenu est entre parenthèses).
+ * Le moteur PostgreSQL supprime leur colonne au démarrage quand elle est vide ; sinon il la garde et la signale.
+ */
+export const CHAMPS_RETIRES = Object.freeze({
+  tasks: ['estimatedHours'], // (plannedHours)
+  recurrences: ['frequency', 'active'], // (cadence, cancelledAt / endDate)
+});
 
 /** Colonnes métier déclarées pour une collection (Map<fieldKey, pgType>). */
 export function declaredColumnsOf(collection) {

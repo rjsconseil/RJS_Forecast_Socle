@@ -29,6 +29,8 @@ export async function installScreens(pool, tables) {
       WHERE s.nspname=current_schema() AND c.relkind='v' AND c.relname=ANY($1)
         AND obj_description(c.oid,'pg_class')=$2`, [views, version]);
     if (rows[0].n !== views.length) {
+      // Une vue dont les colonnes changent de type ne peut pas être remplacée : on repart de zéro.
+      await client.query(`DROP VIEW IF EXISTS ${views.join(', ')} CASCADE`);
       await client.query(ddl);
       for (const view of views) await client.query(`COMMENT ON VIEW ${view} IS '${version}'`);
     }
@@ -41,7 +43,7 @@ export async function installScreens(pool, tables) {
 }
 
 // Le pilote retourne int8 et numeric comme chaînes. Les requêtes ne sélectionnent que
-// des entiers (centimes, centièmes d'heure, décomptes), du texte et des booléens.
+// des entiers (centimes, centièmes d'heure, décomptes), du texte, des booléens, des jours et des horodatages.
 function rowKey(row) {
   if (row.periodStart !== undefined) return [row.cycleLinkId, row.budgetId, row.periodStart, row.periodEnd].join('\0');
   return row.id ?? row.cycleLinkId ?? row.budgetId;
@@ -49,7 +51,8 @@ function rowKey(row) {
 
 export function typedRows({ rows, fields }) {
   for (const { name, dataTypeID } of fields) {
-    if ([25, 1043, 1042, 16].includes(dataTypeID)) continue;
+    // Texte, booléen, jour (« AAAA-MM-JJ ») et horodatage ISO : déjà des chaînes ou des booléens.
+    if ([25, 1043, 1042, 16, 1082, 1184].includes(dataTypeID)) continue;
     if (![20, 23, 1700].includes(dataTypeID)) throw new TypeError('Type SQL inattendu pour ' + name);
     for (const row of rows) {
       if (row[name] === null) continue;

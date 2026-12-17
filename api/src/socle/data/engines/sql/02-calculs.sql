@@ -41,12 +41,12 @@ FROM "CL_closures" GROUP BY 1,2;
 
 -- Une ligne par plafond, y compris pour un poste standard sans fiche personnelle.
 CREATE OR REPLACE VIEW forecast_plafonds AS
-SELECT b.user_id,b.id AS "budgetId",k.key AS "costCenterRef",c.label AS "costCenterLabel",k.value::numeric AS "capCents"
+SELECT b.user_id,b.id AS "budgetId",k.key AS "costCenterRef",c.label AS "costCenterLabel",k.value::bigint AS "capCents"
 FROM "MB_budgets" b CROSS JOIN LATERAL jsonb_each_text(b."capsCents") k
 LEFT JOIN "MB_cost_centers" c ON (c.user_id,c.id)=(b.user_id,k.key);
 
 CREATE OR REPLACE VIEW forecast_parts AS
-SELECT b.user_id,b.id AS "budgetId",b."coreProjectId",k.key AS "taskId",t.title,k.value::numeric AS "shareCents"
+SELECT b.user_id,b.id AS "budgetId",b."coreProjectId",k.key AS "taskId",t.title,k.value::bigint AS "shareCents"
 FROM "MB_budgets" b CROSS JOIN LATERAL jsonb_each_text(b."taskSharesCents") k
 LEFT JOIN "MP_tasks" t ON (t.user_id,t.id)=(b.user_id,k.key) AND t."projectId"=b."coreProjectId";
 
@@ -62,7 +62,7 @@ CREATE OR REPLACE VIEW forecast_calendrier AS
 SELECT user_id,id,'operation'::text AS kind,date,label,status,"budgetId","taskId","displayAmountCents"
 FROM forecast_mouvements WHERE status <> 'cancelled'
 UNION ALL
-SELECT user_id,id,'task',"dueDate",title,status,NULL::text,id,NULL::numeric FROM forecast_taches WHERE "dueDate" IS NOT NULL
+SELECT user_id,id,'task',"dueDate",title,status,NULL::text,id,NULL::bigint FROM forecast_taches WHERE "dueDate" IS NOT NULL
 UNION ALL
 SELECT user_id,id,'goal',"targetDate",title,status,NULL::text,NULL::text,"targetCents"
 FROM forecast_objectifs WHERE "targetDate" IS NOT NULL AND removed IS NOT TRUE;

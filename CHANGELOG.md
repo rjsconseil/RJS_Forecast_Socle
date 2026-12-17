@@ -3,6 +3,17 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : vrais types en base, archive data_obsolete et doublons supprimés — 17 décembre 2026
+
+- Vrais types PostgreSQL pour chaque champ (`typeMetier` dans `pg-schema.mjs`) : `date` pour les jours, `timestamptz` pour les horodatages, `bigint` pour les centimes et les révisions. Les fonctions de date s'appliquent directement en SQL ; une date inexistante ou des centimes non entiers sont refusés (`VALIDATION`). Le moteur relit les jours en `AAAA-MM-JJ` et les horodatages au format ISO de JavaScript.
+- Conversion au démarrage d'une base existante, après contrôle de chaque valeur (arrêt nommant les colonnes en cas de perte possible) ; les vues sont réinstallées, les fonctions de règles passent en `date` / `bigint`, les garanties « date » et « entier » sont remplacées par le type lui-même.
+- Une clé primaire sur chaque table : le compteur anti-tentatives `SY_throttle` reçoit un identifiant technique (les 52 autres tables en avaient déjà une).
+- Toutes les colonnes réellement portées par les objets sont déclarées avec leur type (opérations, cycles, postes, catégories, patrimoines, objectifs, clôtures…), même celles qui ne sont pas encore lues.
+- PostgreSQL : au démarrage, la colonne `data_obsolete` (JSON gardé lors de la bascule vers les colonnes métier) est supprimée de chaque table, après contrôle : chaque clé a sa colonne, et chaque ligne a la même valeur en colonne ou une révision plus récente. Une table qui ne passe pas le contrôle garde son archive et est signalée (`pg.data_obsolete.gardee`).
+- Une base encore au format historique (`data`) passe directement aux colonnes métier : `data` est supprimée après vérification, sans archive.
+- Doublons retirés du modèle (`CHAMPS_RETIRES` dans `pg-schema.mjs`), jamais écrits par le code : `estimatedHours` des tâches (on garde `plannedHours`), `frequency` et `active` des récurrences (on garde `cadence`, `cancelledAt` et `endDate`). Leur colonne est supprimée au démarrage si elle est vide, gardée et signalée sinon (`pg.champ_retire.garde`).
+- Essai sur une copie de la base réelle : 194 colonnes converties (2 513 valeurs relues identiques), 44 archives et 3 colonnes de doublons supprimées, 22 garanties validées (les autres sont portées par les types), 0 lien cassé, 24 vues réinstallées.
+
 ## Grand noyau (socle) : plus aucun parcours direct de l'état dans les modules — 17 décembre 2026
 
 - Nouveau `tous(collection)` dans `socle/indexes.mjs` : tous les objets d'une collection, dans l'ordre, mémorisés tant que la partition ne change pas (liste partagée et figée).
