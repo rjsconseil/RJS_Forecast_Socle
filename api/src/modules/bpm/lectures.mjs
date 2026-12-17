@@ -1,6 +1,7 @@
 // Lectures nommées de BPM (voir socle/data/lectures.mjs) : lots SQL `cycles`, `allocations` et `payments`
 // (socle/data/engines/sql/03-lectures.sql), avec leur calcul de secours identique.
 import { objets, sansEspacesDeBord, somme } from '../../socle/data/lectures-regles.mjs';
+import { forecast_dans_periode, forecast_mouvement_regle } from '../../socle/data/filtres.mjs';
 
 /** Clé d'une ligne de règlements : un budget dans une période d'un cycle. */
 export const clePaiements = (cycleLinkId, budgetId, periodStart, periodEnd) => [cycleLinkId, budgetId, periodStart, periodEnd].join('\0');
@@ -66,8 +67,8 @@ export const bpmLectures = [
       const cycle = objets(state.cycles).find((c) => String(c.cycleLinkId) === cycleLinkId && c.periodStart === periodStart && c.periodEnd === periodEnd);
       const b = state.budgets?.[budgetId];
       if (!cycle || !b || b.userId == null || b.userId !== cycle.userId) return undefined;
-      const paid = objets(state.operations).filter((o) => o.status === 'realized' && o.budgetId === b.id && o.userId === b.userId
-        && o.realizedDate != null && o.realizedDate >= periodStart && o.realizedDate <= periodEnd);
+      const paid = objets(state.operations).filter((o) => forecast_mouvement_regle(o.status) && o.budgetId === b.id && o.userId === b.userId
+        && forecast_dans_periode(o.realizedDate, periodStart, periodEnd));
       const total = (direction) => somme(paid.filter((o) => o.direction === direction).map((o) => o.realizedAmountCents)) ?? 0;
       const signed = paid.map((o) => (o.realizedAmountCents == null ? null : o.direction === 'income' ? o.realizedAmountCents : o.direction === 'charge' ? -o.realizedAmountCents : null));
       return { cycleLinkId: cycle.cycleLinkId ?? null, budgetId: b.id, periodStart, periodEnd, receivedCents: total('income'), spentCents: total('charge'), netCents: somme(signed) ?? 0 };

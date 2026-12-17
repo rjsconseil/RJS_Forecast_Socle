@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const sql = name => readFileSync(new URL('./sql/' + name + '.sql', import.meta.url), 'utf8');
-// Règles (fonctions SQL), relations, calculs puis contrôles : les vues s'appuient sur les règles.
-const base = ['00-regles', '01-relations', '02-calculs', '05-controles'].map(sql).join('\n');
-const queries = sql('03-lectures').trim().split(/\r?\n(?=-- )/).map(block => {
-  const [name, ...lines] = block.split('\n');
-  return [name.slice(3).trim(), lines.join('\n')];
-});
+// Filtres et règles (fonctions SQL), relations, calculs, contrôles puis échéances : les vues s'appuient sur les
+// filtres et les règles.
+const base = ['00-filtres', '00-regles', '01-relations', '02-calculs', '05-controles', '06-echeances'].map(sql).join('\n');
+// Une lecture par bloc « -- lecture <nom> » ; l'en-tête du fichier (avant la première lecture) n'est que commentaire.
+const queries = sql('03-lectures').split(/^-- lecture (\w+)\s*$/m).slice(1).reduce((all, part, i, parts) =>
+  i % 2 ? all : [...all, [part, parts[i + 1].trim()]], []);
 const extension = sql('04-application-projets');
 export const screenNames = queries.map(([name]) => name);
 
@@ -79,7 +79,8 @@ export async function readScreens(pool, userId, revision, day, names = screenNam
     if (same.rowCount) {
       for (const [name, statement] of queries) {
         if (!names.includes(name)) continue;
-        result[name] = typedRows(await client.query(statement, name === 'monthly' ? [userId, day] : [userId]));
+        // $1 = profil ; $2 = jour de la lecture, pour les lectures qui en dépendent.
+        result[name] = typedRows(await client.query(statement, /\$2\b/.test(statement) ? [userId, day] : [userId]));
       }
     }
     await client.query('COMMIT');

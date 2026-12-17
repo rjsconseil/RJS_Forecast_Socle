@@ -662,8 +662,88 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
     const { pool } = socle.store.engine;
     const fonctions = (await pool.query(`SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
       WHERE n.nspname=current_schema() AND proname LIKE 'forecast\\_%' AND provolatile='i'`)).rows.map((r) => r.proname).sort();
-    assert.deepEqual(fonctions, ['forecast_cout_projet', 'forecast_date_imputation', 'forecast_ecart', 'forecast_montant_affiche',
-      'forecast_moyenne_mensuelle', 'forecast_ref_poste', 'forecast_source_financement', 'forecast_tresorerie']);
+    const filtres = await import('../src/socle/data/filtres.mjs');
+    assert.deepEqual(fonctions, [...Object.keys(filtres), 'forecast_cout_projet', 'forecast_date_imputation', 'forecast_ecart',
+      'forecast_mois_ecoules', 'forecast_montant_affiche', 'forecast_moyenne_mensuelle', 'forecast_occurrences', 'forecast_ref_poste',
+      'forecast_source_financement', 'forecast_tresorerie'].sort());
+
+    // Filtres standard : chaque fonction SQL et son équivalent JS (même nom) répondent pareil, valeurs absentes comprises.
+    const valeurs = {
+      text: [null, 'cancelled', 'realized', 'planned', 'standard', 'life', 'done', 'todo', 'pending', 'approved', 'billed', 'income', 'charge'],
+      date: [null, '2026-02-28', '2026-03-01', '2026-03-31'],
+      bigint: [null, 0, 120000],
+      boolean: [null, true, false],
+    };
+    const signatures = (await pool.query(`SELECT proname, pg_get_function_identity_arguments(p.oid) AS args,
+      array(SELECT format_type(t, NULL) FROM unnest(p.proargtypes) t) AS types
+      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname=current_schema() AND proname=ANY($1)`,
+    [Object.keys(filtres)])).rows;
+    assert.equal(signatures.length, Object.keys(filtres).length);
+    let cas = 0;
+    for (const { proname, types } of signatures) {
+      // Toutes les combinaisons pour les filtres courts ; un échantillon régulier pour le filtre à huit arguments.
+      let combinaisons = [[]];
+      for (const t of types) combinaisons = combinaisons.flatMap((c) => valeurs[t].map((v) => [...c, v]));
+      const pas = Math.ceil(combinaisons.length / 3000);
+      combinaisons = combinaisons.filter((_, i) => i % pas === 0);
+      const appel = `SELECT ${proname}(${types.map((t, i) => `$${i + 1}::${t}`).join(',')}) AS r`;
+      for (const args of combinaisons) {
+        const { rows: [{ r }] } = await pool.query(appel, args.map((v) => (v === null ? null : String(v))));
+        assert.equal(r, filtres[proname](...args), `${proname}(${args.join(', ')})`);
+        cas += 1;
+      }
+    }
+    assert.ok(cas > 1000, `trop peu de cas de filtres comparés : ${cas}`);
+
+    // Occurrences des récurrences : la fonction SQL rend les mêmes dates que occurrenceDates, fins de mois,
+    // 29 février, fin de récurrence et fenêtres avant la première date compris.
+    const { occurrenceDates } = await import('../src/modules/budget/recurrence.mjs');
+    const premieres = ['2024-01-31', '2024-02-29', '2026-01-30', '2026-03-15', '2025-12-31', '2026-11-02'];
+    const fenetres = [['2024-01-01', '2024-12-31'], ['2026-02-01', '2026-02-28'], ['2025-06-15', '2027-06-14'], ['2023-01-01', '2023-12-31'],
+      ['2026-11-01', '2026-11-30'], ['2028-02-01', '2028-03-31']];
+    let dates = 0;
+    for (const cadence of ['weekly', 'monthly', 'yearly', 'autre']) {
+      for (const firstDate of premieres) {
+        for (const endDate of [null, '2026-06-30', '2028-02-29']) {
+          for (const [from, to] of fenetres) {
+            const attendu = occurrenceDates({ cadence, firstDate, endDate }, from, to);
+            const { rows } = await pool.query(`SELECT to_char(d,'YYYY-MM-DD') AS d FROM forecast_occurrences($1::date,$2::text,$3::date,$4::date,$5::date) d`,
+              [firstDate, cadence, endDate, from, to]);
+            assert.deepEqual(rows.map((r) => r.d), attendu, `${cadence} ${firstDate} → ${endDate} sur ${from}..${to}`);
+            dates += attendu.length;
+          }
+        }
+      }
+    }
+    assert.ok(dates > 1000, `trop peu d'occurrences comparées : ${dates}`);
+
+    // Échéances par date prévue : forecast_echeances rend les lignes de budgetLines (mouvements et occurrences attendues).
+    const { budgetLines } = await import('../src/modules/budget/lines.mjs');
+    let echeances = 0;
+    for (const user of await socle.modules.users.listUsers()) {
+      await socle.store.within(user.id, async () => {
+        const state = socle.stateOf({ userId: user.id });
+        const budgets = Object.values(state.budgets).filter((b) => b.userId === user.id).map((b) => b.id);
+        for (const [from, to] of [['2026-10-01', '2026-11-30'], ['2026-11-06', '2027-11-05'], ['2025-01-01', '2026-10-31']]) {
+          const js = budgetLines(state, budgets, { from, to }).map((l) => ({
+            id: l.id, kind: l.kind, operationId: l.operationId, recurrenceId: l.recurrenceId, occurrenceDate: l.occurrenceDate ?? null,
+            budgetId: l.budgetId, direction: l.direction, label: l.label, plannedDate: l.plannedDate, plannedCents: l.plannedCents ?? null,
+            realizedDate: l.realizedDate ?? null, realizedCents: l.realizedCents ?? null, accountingDate: l.accountingDate ?? null,
+            settled: l.settled, costCenterId: l.costCenterId ?? null, standardCostCenter: l.standardCostCenter ?? null,
+            categoryId: l.categoryId, taskId: l.taskId, depassee: !l.settled && l.plannedDate < '2026-11-06',
+          }));
+          const { rows } = await pool.query(`SELECT id,kind,"operationId","recurrenceId","occurrenceDate","budgetId",direction,label,
+            "plannedDate","plannedCents","realizedDate","realizedCents","accountingDate",settled,"costCenterId","standardCostCenter",
+            "categoryId","taskId",depassee FROM forecast_echeances($1::text,$2::date,$3::date,$4::date)`, [user.id, from, to, '2026-11-06']);
+          const sql = rows.map((r) => ({ ...r, plannedCents: r.plannedCents === null ? null : Number(r.plannedCents),
+            realizedCents: r.realizedCents === null ? null : Number(r.realizedCents) }));
+          const parId = (lignes) => new Map(lignes.map((l) => [l.id, l]));
+          assert.deepEqual(parId(sql), parId(js), `échéances ${from}..${to} (${user.label})`);
+          echeances += js.length;
+        }
+      }, { screens: true });
+    }
+    assert.ok(echeances > 50, `trop peu d'échéances comparées : ${echeances}`);
     const index = (await pool.query(`SELECT indexname, indexdef FROM pg_indexes WHERE schemaname=current_schema()
       AND tablename='MQ_operations' AND indexname='MQ_operations_budgetId'`)).rows[0];
     assert.match(index?.indexdef ?? '', /\(user_id, "budgetId"\)/);

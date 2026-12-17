@@ -2,7 +2,9 @@
 // socle/data/engines/sql/03-lectures.sql ; le calcul de secours ci-dessous rend exactement les mêmes lignes.
 import { arrondi, lie, objets, sansEspacesDeBord, somme } from '../../socle/data/lectures-regles.mjs';
 import { PER_YEAR } from './recurrence.mjs';
-import { isValidatedMove, projectAccountingDate, projectFundingSource, projectMoveCents } from './funding-rules.mjs';
+import { projectAccountingDate, projectFundingSource, projectMoveCents } from './funding-rules.mjs';
+import { forecast_depassement_en_attente, forecast_mouvement_compte, forecast_mouvement_regle, forecast_mouvement_valide_projet,
+  forecast_recurrence_active } from '../../socle/data/filtres.mjs';
 
 const PAGES_MOUVEMENTS = ['/api/bpm/register', '/api/bpm/lines', '/api/bpm/centers', '/api/bpm/incomes', '/api/bpm/due',
   '/api/bpm/project-flows', '/api/bpm/spending-caps', '/api/bpm/caps-review'];
@@ -12,8 +14,8 @@ const PAGES_CYCLE = ['/api/bpm/projection', '/api/bpm/history', '/api/bpm/financ
 const PAGES_BILANS = ['/api/bpm/bilans'];
 const PAGES_PILOTAGE = ['/api/bpm/life-management'];
 
-/** Récurrence encore active au jour donné (ni annulée ni terminée). */
-const active = (r, jour) => !r.cancelledAt && (!r.endDate || r.endDate >= jour);
+/** Récurrence encore active au jour donné (filtre standard forecast_recurrence_active). */
+const active = (r, jour) => forecast_recurrence_active(r.cancelledAt, r.endDate, jour);
 
 export const budgetLectures = [
   {
@@ -21,12 +23,12 @@ export const budgetLectures = [
     nom: 'operations',
     cle: 'id',
     pages: [...PAGES_MOUVEMENTS, ...PAGES_PROJETS, ...PAGES_BILANS, ...PAGES_CYCLE, ...PAGES_PILOTAGE],
-    cles: (state) => objets(state.operations).filter((o) => o.status != null && o.status !== 'cancelled').map((o) => o.id),
+    cles: (state) => objets(state.operations).filter((o) => forecast_mouvement_compte(o.status)).map((o) => o.id),
     ligne(state, id) {
       const o = state.operations?.[id];
-      if (!o || o.status == null || o.status === 'cancelled') return undefined;
+      if (!o || !forecast_mouvement_compte(o.status)) return undefined;
       const b = lie(state.budgets, o.budgetId, o.userId);
-      const realized = o.status === 'realized';
+      const realized = forecast_mouvement_regle(o.status);
       return {
         id: o.id,
         displayLabel: sansEspacesDeBord(o.label),
@@ -51,7 +53,8 @@ export const budgetLectures = [
     ligne(state, id) {
       const o = state.operations?.[id];
       const b = o && lie(state.budgets, o.budgetId, o.userId);
-      if (!b || b.role !== 'standard' || !isValidatedMove(o, b)) return undefined;
+      if (!b || !forecast_mouvement_valide_projet(o.status, b.role, o.direction, o.accountingDate, o.realizedDate,
+        b.allocationCents, b.allocationDate, o.independentIncome)) return undefined;
       return {
         id: o.id,
         budgetId: o.budgetId,
@@ -85,7 +88,7 @@ export const budgetLectures = [
     ligne(state, budgetId) {
       const b = state.budgets?.[budgetId];
       if (!b) return undefined;
-      const pending = objets(state.projectOverruns).filter((x) => x.budgetId === b.id && x.userId === b.userId && x.status === 'pending');
+      const pending = objets(state.projectOverruns).filter((x) => x.budgetId === b.id && x.userId === b.userId && forecast_depassement_en_attente(x.status));
       return { budgetId: b.id, pendingOverrunCents: somme(pending.map((x) => x.amountCents)) ?? 0 };
     },
   },

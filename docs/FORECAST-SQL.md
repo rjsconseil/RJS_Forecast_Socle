@@ -56,6 +56,53 @@ Au démarrage, une colonne encore en `text` / `numeric` est convertie après con
 (aucune perte possible, sinon la conversion s'arrête et nomme les colonnes à corriger) ; les vues sont
 réinstallées. Toutes les colonnes qui ont du sens pour un objet sont déclarées, même inutilisées.
 
+## Filtres standard
+
+Chaque condition métier qui choisit des lignes est écrite une seule fois, sous un nom, dans
+[00-filtres.sql](../api/src/socle/data/engines/sql/00-filtres.sql). Les vues, les lectures nommées et
+les fonctions l'appellent par ce nom : changer un filtre à cet endroit change toutes les requêtes.
+
+| Filtre | Vrai quand |
+| --- | --- |
+| `forecast_mouvement_compte(statut)` | le mouvement n'est pas annulé |
+| `forecast_mouvement_regle(statut)` | le mouvement est réglé |
+| `forecast_budget_de_projet(role)` | le budget est celui d'un projet de la vie |
+| `forecast_dans_periode(jour, debut, fin)` | le jour est dans la période, bornes incluses |
+| `forecast_recurrence_annulee(annulee)` | la récurrence est annulée |
+| `forecast_recurrence_active(annulee, fin, jour)` | la récurrence n'est ni annulée ni terminée au jour donné |
+| `forecast_echeance_depassee(echeance, jour)` | l'échéance est passée au jour donné |
+| `forecast_mouvement_valide_projet(…)` | le mouvement est validé pour son projet de la vie (réglé, après l'attribution de l'enveloppe, ou gain indépendant) |
+| `forecast_tache_terminee(statut)` | la tâche est terminée |
+| `forecast_depassement_en_attente / _accorde / _facture(statut)` | le dépassement est à cet état |
+| `forecast_objectif_visible(retire)` | l'objectif n'est pas retiré |
+
+Un filtre répond toujours vrai ou faux (une valeur absente ne passe pas). PostgreSQL recopie ces
+fonctions dans la requête : les index restent utilisés. Le calcul de secours a les mêmes filtres,
+sous les mêmes noms, dans [filtres.mjs](../api/src/socle/data/filtres.mjs) ; le test de concordance
+compare les deux écritures sur toutes les combinaisons de valeurs.
+
+Chaque vue et chaque lecture commence par un bloc de commentaire qui dit, au niveau fonctionnel,
+pourquoi ces données sont reliées. Jointure ouverte (`LEFT JOIN`) quand la ligne de départ doit rester
+même sans correspondance ; jointure interne quand la ligne n'a de sens qu'avec les deux côtés. Une vue lit
+directement les tables quand elle n'a besoin d'aucun libellé (flux du jour, calendrier).
+
+## Échéances en base
+
+[06-echeances.sql](../api/src/socle/data/engines/sql/06-echeances.sql) calcule les dates à venir :
+
+- `forecast_occurrences(premiere, cadence, fin, debut, jusqua)` : les occurrences d'une récurrence dans une
+  fenêtre (hebdomadaire tous les 7 jours ; mensuelle et annuelle au même jour du mois, ramené au dernier jour
+  quand il n'existe pas) ;
+- `forecast_echeances(profil, debut, jusqua, aujourdhui)` : les échéances d'un profil par date prévue, mouvements
+  et occurrences attendues pas encore réglées, avec la marque « dépassée ».
+
+```sql
+SELECT "plannedDate", label, "plannedCents", depassee
+FROM forecast_echeances('usr_…', '2026-12-01', '2027-11-30', current_date) ORDER BY 1;
+```
+
+Le test de concordance compare ces dates à celles du calcul JS (`occurrenceDates`, `budgetLines`).
+
 ## Règles en base
 
 Chaque règle de gestion répétée par les vues est une fonction SQL unique, définie dans
@@ -98,8 +145,9 @@ Le site lit les données préparées par la base d'une seule façon : les **lect
 ([lectures.mjs](../api/src/socle/data/lectures.mjs)). Une lecture se déclare une fois, dans le
 fichier `lectures.mjs` du module qui en possède les règles (`modules/<module>/lectures.mjs`) :
 son nom, sa clé, les pages de l'API qui en ont besoin et son calcul de secours en JavaScript.
-Son lot SQL porte le même nom dans les [requêtes des écrans](../api/src/socle/data/engines/sql/03-lectures.sql)
-et ne sélectionne que les champs nécessaires.
+Son lot SQL porte le même nom, sous l'en-tête `-- lecture <nom>`, dans les
+[requêtes des écrans](../api/src/socle/data/engines/sql/03-lectures.sql) ; il liste ses champs (jamais de
+`SELECT *`) et type ses paramètres (`$1::text` pour le profil, `$2::date` pour le jour de la lecture).
 
 ```js
 socle.lecture(state, 'operations').get(operationId);   // une ligne

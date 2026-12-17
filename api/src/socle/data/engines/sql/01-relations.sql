@@ -1,4 +1,10 @@
--- Chaque vue conserve user_id et la granularité de la table de départ.
+-- Vues de relations : une ligne par objet de la table de départ, complétée par les noms des objets qu'il désigne.
+-- Chaque vue conserve user_id et la granularité de la table de départ. Les liens se font toujours dans le même
+-- profil (user_id des deux côtés). Les filtres et règles viennent de 00-filtres.sql et 00-regles.sql.
+
+-- Budgets. Un budget de projet de la vie est rattaché à son projet (pour en afficher le titre) et au budget de vie
+-- qui le finance (son parent). Le budget de vie, lui, n'a ni projet ni parent : il doit rester dans la liste,
+-- d'où des jointures ouvertes.
 CREATE OR REPLACE VIEW forecast_budgets AS
 SELECT b.user_id,b.id,b.name,b.role,b.status,b."coreProjectId",p.title AS "projectTitle",
        b."parentBudgetId",parent.name AS parent_name,b."fundingSource",b."allocationDate",
@@ -7,13 +13,19 @@ FROM "MB_budgets" b
 LEFT JOIN "MP_core_projects" p ON (p.user_id,p.id)=(b.user_id,b."coreProjectId")
 LEFT JOIN "MB_budgets" parent ON (parent.user_id,parent.id)=(b.user_id,b."parentBudgetId");
 
+-- Tâches. Une tâche est rattachée à son projet pour en afficher le titre et calculer le reste à faire.
+-- Toute tâche reste listée, même si son projet n'est plus lisible (le contrôle forecast_orphelins le signale).
 CREATE OR REPLACE VIEW forecast_taches AS
 SELECT t.user_id,t.id,t.title,t.status,t."projectId",p.title AS "projectTitle",
        t."startDate",t."dueDate",t."completedAt",t."plannedHours",t."spentHours",
        t."plannedHours"-coalesce(t."spentHours",0) AS remaining_hours
-FROM "MP_tasks" t LEFT JOIN "MP_core_projects" p ON (p.user_id,p.id)=(t.user_id,t."projectId");
+FROM "MP_tasks" t
+LEFT JOIN "MP_core_projects" p ON (p.user_id,p.id)=(t.user_id,t."projectId");
 
--- Les identifiants facultatifs sont des colonnes texte, y compris sur les anciennes bases.
+-- Mouvements. Un mouvement (prévu, réglé ou annulé) appartient à un budget et peut venir d'une récurrence, être
+-- classé dans un poste et une catégorie, et servir une tâche. Ces liens donnent les libellés à l'écran (budget,
+-- projet, récurrence, poste, catégorie, tâche) ; ils sont facultatifs, le mouvement reste listé sans eux.
+-- La récurrence n'est reprise que si elle porte sur le même budget que le mouvement.
 CREATE OR REPLACE VIEW forecast_mouvements AS
 SELECT o.user_id,o.id,o."budgetId",b.name AS "budgetName",b.role,b."coreProjectId",b."projectTitle",
        o."recurrenceId",r.label AS recurring_label,o."occurrenceDate",o.label,o.direction,o.status,
@@ -33,6 +45,9 @@ LEFT JOIN "MB_cost_centers" cc ON (cc.user_id,cc.id)=(o.user_id,o."costCenterId"
 LEFT JOIN "MB_charge_categories" cat ON (cat.user_id,cat.id)=(o.user_id,o."categoryId")
 LEFT JOIN "MP_tasks" t ON (t.user_id,t.id)=(o.user_id,o."taskId");
 
+-- Récurrences. Une récurrence (loyer, salaire…) appartient à un budget, peut être classée dans un poste et une
+-- catégorie et servir une tâche : ces liens donnent ses libellés. Toute récurrence reste listée, liée ou non.
+-- La moyenne mensuelle ramène chaque cadence à un mois.
 CREATE OR REPLACE VIEW forecast_recurrences AS
 SELECT r.user_id,r.id,r."budgetId",b.name AS "budgetName",r.label,r.direction,r."firstDate",r."endDate",
        r."cancelledAt",r.cadence,r."amountCents",r."costCenterId",r."standardCostCenter",
@@ -44,6 +59,10 @@ LEFT JOIN "MB_cost_centers" cc ON (cc.user_id,cc.id)=(r.user_id,r."costCenterId"
 LEFT JOIN "MB_charge_categories" cat ON (cat.user_id,cat.id)=(r.user_id,r."categoryId")
 LEFT JOIN "MP_tasks" t ON (t.user_id,t.id)=(r.user_id,r."taskId");
 
+-- Cycles. Une période de cycle appartient à une liaison de cycle, elle-même rattachée à la composition BPM de
+-- l'utilisateur, qui désigne le projet de vie, le budget de vie et le patrimoine suivis par ce cycle. On remonte
+-- cette chaîne pour afficher le nom du budget et du patrimoine. Une période reste listée même si la chaîne est
+-- incomplète (cycle ouvert avant la composition, par exemple).
 CREATE OR REPLACE VIEW forecast_cycles AS
 SELECT c.user_id,c.id,c."cycleLinkId",c."idCycle",c."periodKey",c."periodStart",c."periodEnd",
        c."openedAt",c."closedAt",l."bpmCompositionId",m."coreProjectId",m."budgetId",m."patrimoineId",
@@ -54,6 +73,10 @@ LEFT JOIN "CL_bpm_compositions" m ON (m.user_id,m.id)=(l.user_id,l."bpmCompositi
 LEFT JOIN "MB_budgets" b ON (b.user_id,b.id)=(m.user_id,m."budgetId")
 LEFT JOIN "PT_patrimoines" p ON (p.user_id,p.id)=(m.user_id,m."patrimoineId");
 
+-- Clôtures. Une clôture verse le résultat du cycle au patrimoine par une capitalisation : on la rapproche de
+-- cette capitalisation (même patrimoine) pour vérifier que le montant versé égale le résultat. Une clôture sans
+-- versement (résultat nul, ancienne clôture) reste listée. Les projets dotés pendant la période sont lus dans le
+-- bilan enregistré à la clôture (nombre, montant total, trois premiers noms).
 CREATE OR REPLACE VIEW forecast_clotures AS
 SELECT c.user_id,c.id,c."cycleLinkId",c."periodKey",c."periodStart",c."periodEnd",c."budgetId",
        c."patrimoineId",c."resultCents",c."capitalizationId",k."amountCents" AS transferred_cents,
@@ -70,6 +93,9 @@ CROSS JOIN LATERAL (
         WHERE x->>'allocatedInPeriod'='true') AS given
 ) AS allocation;
 
+-- Demandes de budget d'une tâche. Une demande porte sur le budget d'un projet et une tâche ; quand elle dépasse
+-- l'enveloppe, elle a ouvert un dépassement (sur le même budget), dont on montre l'état et le montant. Toute
+-- demande reste listée, avec ou sans dépassement.
 CREATE OR REPLACE VIEW forecast_demandes AS
 SELECT d.user_id,d.id,d."budgetId",b."projectTitle",d."taskId",t.title AS "taskTitle",d.status,
        d."amountCents",d."requestedAt",d."decidedAt",o.id AS overrun_id,o.status AS overrun_status,o."amountCents" AS overrun_cents

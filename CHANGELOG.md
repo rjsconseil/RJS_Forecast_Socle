@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : filtres standard et échéances en base — 17 décembre 2026
+
+- Nouveau `sql/00-filtres.sql` : chaque condition qui choisit des lignes (mouvement qui compte, réglé, budget de projet, dans la période, récurrence annulée ou active, échéance dépassée, mouvement validé d'un projet, tâche terminée, états d'un dépassement, objectif visible) est une fonction SQL nommée, écrite une fois et appelée par toutes les vues et lectures. Le calcul de secours a les mêmes filtres sous les mêmes noms (`socle/data/filtres.mjs`) ; le test de concordance compare les deux sur toutes les combinaisons utiles.
+- Vues et lectures réécrites : un bloc de commentaire fonctionnel au-dessus de chacune, champs listés, paramètres typés (`$1::text`, `$2::date`), en-tête `-- lecture <nom>`. Jointures revues une à une : ouvertes là où la ligne de départ doit rester sans correspondance, internes là où la ligne n'a de sens qu'avec les deux côtés. Flux du jour et calendrier lisent directement les tables (2 à 3 fois plus rapides sur la copie).
+- Nouveau `sql/06-echeances.sql` : `forecast_occurrences` (dates d'une récurrence dans une fenêtre, fins de mois et 29 février compris) et `forecast_echeances` (échéances d'un profil par date prévue, mouvements et occurrences attendues, marque « dépassée »), identiques au calcul JS (`occurrenceDates`, `budgetLines`).
+- Copie de la base réelle : 24 vues, mêmes lignes et mêmes valeurs avant/après (empreinte identique), 0 lien cassé, 22 garanties validées.
+
 ## Grand noyau (socle) : vrais types en base, archive data_obsolete et doublons supprimés — 17 décembre 2026
 
 - Vrais types PostgreSQL pour chaque champ (`typeMetier` dans `pg-schema.mjs`) : `date` pour les jours, `timestamptz` pour les horodatages, `bigint` pour les centimes et les révisions. Les fonctions de date s'appliquent directement en SQL ; une date inexistante ou des centimes non entiers sont refusés (`VALIDATION`). Le moteur relit les jours en `AAAA-MM-JJ` et les horodatages au format ISO de JavaScript.
