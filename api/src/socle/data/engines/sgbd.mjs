@@ -1,13 +1,13 @@
 // P5 · Données gérées — couche de STOCKAGE, moteur « sgbd » : PostgreSQL, données PARTITIONNÉES PAR USER.
 // Le moteur d'un site en ligne : plusieurs serveurs sur une même base, une connexion partagée par requête (pool).
-// Même contrat et mêmes garanties que le moteur SQLite (sqlite.mjs), en asynchrone :
+// Le seul moteur du socle. Ses garanties :
 // - une table par collection, rangée par section du site (tables.mjs) : `id`, `user_id` (sa partition), `revision`,
 //   `ord` (ordre d’écriture) et une colonne SQL par champ métier ;
 // - PARAM_partitions : révision de chaque partition ; une écriture vérifie la révision attendue de chaque partition
 //   qu'elle touche, dans une transaction (UPDATE … WHERE revision = attendue) : écrite ailleurs entre-temps →
 //   PERSISTENCE_CONFLICT, la couche de gestion relit et rejoue ; rien n'est jamais écrasé ;
 // - une partition se lit en un seul aller-retour (UNION ALL de ses tables).
-// Connexion : `SOCLE_PG_URL` (ex. postgres://user@host:5432/base) ; pilote `pg`, chargé seulement si ce moteur est choisi.
+// Connexion : `SOCLE_PG_URL` (ex. postgres://user@host:5432/base), ou l'adresse d'une base d'essai (base-essai.mjs).
 import { restoreScalars } from './pg-scalars.mjs';
 import { enArrierePlan, installScreens, readScreens, screenNames } from './pg-screens.mjs';
 import { renommerTablesTechniquesPg } from './tables-techniques.mjs';
@@ -72,7 +72,6 @@ export class SgbdEngine {
   static id = 'sgbd';
   static label = 'PostgreSQL (serveur de base de données, plusieurs serveurs, partitions par user)';
   static coded = true;
-  static sync = false;
 
   #pg = null;
   #listener = null;
@@ -106,8 +105,6 @@ export class SgbdEngine {
     /** Tests seulement : appelé entre la lecture de la révision et celle des objets d'une partition. */
     this.afterRevisionRead = /** @type {null | ((key: string) => Promise<void>)} */ (null);
   }
-
-  get sync() { return false; }
 
   /** Compteurs d'échecs de connexion partagés par tous les serveurs (voir createThrottle, socle/auth.mjs). */
   throttleStore() {
@@ -603,7 +600,7 @@ export class SgbdEngine {
     return { schemas, schemaBumped, fullSchemas };
   }
 
-  /** Changements de partitions en une transaction, tout ou rien, révisions attendues vérifiées (voir sqlite.mjs). */
+  /** Changements de partitions en une transaction, tout ou rien, révisions attendues vérifiées. */
   async commit(changes, catalog) {
     // Ordre déterministe des partitions : évite les interblocages (deadlocks) lors de commits multi-partitions.
     const ordered = [...changes].sort((a, b) => a.key.localeCompare(b.key));

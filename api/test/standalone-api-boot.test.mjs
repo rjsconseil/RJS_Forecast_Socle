@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createServer } from 'node:http';
-import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { socleEssai } from './helpers.mjs';
 import { createApplicationsModule } from '../src/modules/applications/index.mjs';
 import { createHttpHandler } from '../src/http.mjs';
 import { resetManifestCache } from '../src/socle/manifest.mjs';
@@ -28,10 +28,9 @@ test('standalone API · démarre avec le manifeste quand web/src/app est absent 
     delete process.env.SOCLE_USE_MANIFEST;
     resetManifestCache();
 
-    const dataFile = path.join(dir, 'store.sqlite');
     const modules = SOCLE_MODULES.map((m) => (m.id === 'applications' ? createApplicationsModule() : m));
-    const socle = await createSocle({ dataFile, modules });
-    const handler = createHttpHandler(socle, { dataFile, authMode: 'local' });
+    const socle = await socleEssai({ modules });
+    const handler = createHttpHandler(socle, { authMode: 'local' });
     const server = createServer(handler);
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     const base = `http://127.0.0.1:${server.address().port}`;
@@ -61,7 +60,7 @@ test('standalone API · démarre avec le manifeste quand web/src/app est absent 
     // Sans manifeste ET sans web/src/app : aucun crash ENOENT au boot
     process.env.SOCLE_MANIFEST_PATH = path.join(dir, 'manifest-absent.json');
     resetManifestCache();
-    const fallbackSocle = await createSocle({ dataFile: path.join(dir, 'store2.sqlite'), modules: SOCLE_MODULES });
+    const fallbackSocle = await socleEssai();
     await fallbackSocle.close();
   } finally {
     if (prevManifest === undefined) delete process.env.SOCLE_MANIFEST_PATH; else process.env.SOCLE_MANIFEST_PATH = prevManifest;

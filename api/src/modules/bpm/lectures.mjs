@@ -1,5 +1,5 @@
 // Lectures nommées de BPM (voir socle/data/lectures.mjs) : lots SQL `cycles`, `allocations` et `payments`
-// (socle/data/engines/sql/03-lectures.sql), avec leur calcul de secours identique.
+// (socle/data/engines/sql/03-lectures.sql), avec leur calcul sur brouillon identique.
 import { objets, sansEspacesDeBord, somme } from '../../socle/data/lectures-regles.mjs';
 import { forecast_dans_periode, forecast_mouvement_regle } from '../../socle/data/filtres.mjs';
 import { cycleBounds, cycleIdOf, periodByIndex, periodByKey } from '../budget/api.mjs';

@@ -1,6 +1,6 @@
 import { applicationSectionOf, SECTION_LIST, sectionByKey } from '../../sections.mjs';
 
-// P5 · Données gérées — rangement des collections en tables, commun aux moteurs SQL (SQLite, PostgreSQL).
+// P5 · Données gérées — rangement des collections en tables, dans PostgreSQL.
 // Les tables sont rangées à l'image des cinq sections du site, par préfixe :
 //   MQ_ Mon quotidien · MP_ Mes projets · MB_ Mon budget · PT_ Patrimoine · CL_ Cycles · REG_ Réglages (section technique)
 //   · SY_ système (socle : comptes) · PARAM_ technique du site (catalogues, journal, partitions : tables-techniques.mjs).

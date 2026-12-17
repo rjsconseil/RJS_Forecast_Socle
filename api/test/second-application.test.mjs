@@ -3,12 +3,11 @@
 // seule déclaration d'application (web/src/app/platform/application.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { camille, key } from './helpers.mjs';
+import { ouvrirBaseEssai } from '../src/socle/data/base-essai.mjs';
+import { camille, key, sqlEssai, vue } from './helpers.mjs';
 
 const fails = (code) => (error) => error.code === code;
 
@@ -33,9 +32,9 @@ const santeModule = {
 };
 
 test('deuxième application · serveur : un module de niveau 3 se branche à côté de BPM par sa déclaration', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'socle-app2-'));
-  const dataFile = join(dir, 'store.json');
-  const socle = await createSocle({ dataFile, modules: [...SOCLE_MODULES, santeModule] });
+  const { url: pgUrl } = await ouvrirBaseEssai();
+  const socle = await createSocle({ pgUrl, modules: [...SOCLE_MODULES, santeModule] });
+  await vue(socle);
   const { ctx, bundle } = await camille(socle);
 
   // Ses objets naissent par le chemin d'écriture commun, chez leur propriétaire.
@@ -54,10 +53,7 @@ test('deuxième application · serveur : un module de niveau 3 se branche à cô
   // Ses données ont leur propre schéma et leur propre espace de stockage, à côté de celui de BPM.
   const schema = (await socle.data.describe()).schemas.find((entry) => entry.module === 'sante');
   assert.deepEqual([schema.name, schema.space, schema.collections.map((collection) => collection.name)], ['application.sante', 'application.sante', ['healthRecords']]);
-  const { DatabaseSync } = await import('node:sqlite');
-  const db = new DatabaseSync(dataFile.replace(/\.json$/, '.sqlite'));
-  const spaces = db.prepare('SELECT collection, table_name, space FROM PARAM_tables').all();
-  db.close();
+  const spaces = await sqlEssai(pgUrl, 'SELECT collection, table_name, space FROM "PARAM_tables"');
   assert.ok(spaces.some((t) => t.space === 'application.bpm'));
   assert.deepEqual(spaces.filter((t) => t.space === 'application.sante').map((t) => [t.collection, t.table_name]), [['healthRecords', 'SY_health_records']], 'hors des cinq sections du site : table système');
 

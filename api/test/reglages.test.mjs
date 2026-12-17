@@ -2,8 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tableOf } from '../src/socle/data/engines/tables.mjs';
-import { DatabaseSync } from 'node:sqlite';
-import { camille, makeSocle, rejects } from './helpers.mjs';
+import { camille, makeSocle, rejects, sqlEssai } from './helpers.mjs';
 import { droitsEffectifs, FAMILLES_APPLICATIONS, familleDeLaRoute, familleDuParametre, permet, TOUTES_LES_FAMILLES, validerDroits } from '../src/socle/droits-reglages.mjs';
 
 const PCT = 'format.pourcentage.decimales';
@@ -81,7 +80,7 @@ test('point de restauration : photographier, changer, restaurer (tout ou rien), 
 });
 
 test('restauration tout ou rien : une valeur refusée par les règles d’aujourd’hui n’écrit rien', async () => {
-  const { socle: first, dataFile, reload } = await makeSocle();
+  const { socle: first, pgUrl, reload } = await makeSocle();
   const { ctx } = await camille(first);
   let admin = first.modules.administration;
   const { snapshot } = await admin.createSettingsSnapshot(ctx, { label: 'Point' });
@@ -90,12 +89,9 @@ test('restauration tout ou rien : une valeur refusée par les règles d’aujour
   // Point abîmé dans la base : une valeur hors bornes pour TABLE.
   const socleBefore = await reload();
   await socleBefore.close();
-  const db = new DatabaseSync(dataFile.replace(/\.json$/, '.sqlite'));
-  const row = db.prepare('SELECT data FROM REG_settings_snapshots WHERE id = ?').get(snapshot.id);
-  const data = JSON.parse(row.data);
-  data.values[TABLE] = { value: 9, isDefault: false, revision: 1 };
-  db.prepare('UPDATE REG_settings_snapshots SET data = ? WHERE id = ?').run(JSON.stringify(data), snapshot.id);
-  db.close();
+  const [row] = await sqlEssai(pgUrl, 'SELECT "values" FROM "REG_settings_snapshots" WHERE id = $1', [snapshot.id]);
+  const values = { ...row.values, [TABLE]: { value: 9, isDefault: false, revision: 1 } };
+  await sqlEssai(pgUrl, 'UPDATE "REG_settings_snapshots" SET "values" = $1::jsonb WHERE id = $2', [JSON.stringify(values), snapshot.id]);
   const socle = await reload();
   admin = socle.modules.administration;
   await rejects(admin.restoreSettingsSnapshot(ctx, snapshot.id, {}), 'VALIDATION');
@@ -202,14 +198,13 @@ test('familles des réglages : une famille par application autonome, qui suit Pa
 });
 
 test('journal des réglages : une ligne par changement dans REG_settings_journal, gardée après rechargement, sans doublon avec l’historique', async () => {
-  const { socle: first, dataFile, reload } = await makeSocle();
+  const { socle: first, pgUrl, reload } = await makeSocle();
   const { ctx } = await camille(first);
   await first.modules.administration.setParameter(PCT, { value: 0, expectedRevision: 0, note: 'Entiers' }, ctx);
   const socle = await reload();
   await socle.close();
-  const db = new DatabaseSync(dataFile.replace(/\.json$/, '.sqlite'));
-  const rows = db.prepare('SELECT id, data FROM REG_settings_journal').all().map((r) => ({ id: r.id, ...JSON.parse(r.data) }));
-  db.close();
+  const rows = (await sqlEssai(pgUrl, 'SELECT id, famille, note, user_id, "by" FROM "REG_settings_journal"'))
+    .map((r) => ({ id: r.id, famille: r.famille, note: r.note, userId: r.user_id ?? undefined, by: r.by }));
   const mine = rows.find((r) => r.id === `${PCT}#1`);
   assert.ok(mine, 'ligne écrite');
   assert.equal(mine.famille, 'formats');

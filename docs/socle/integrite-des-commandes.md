@@ -66,7 +66,7 @@ Supposons que deux mouvements de 120 € de sens opposés arrivent pendant une c
 
 Le contrôle des écritures compare les objets destinés au moteur à une copie de la dernière version autorisée pour chaque objet écrit. Son coût dépend notamment de la taille des objets modifiés. Il réutilise la liste des changements calculée par `DataManager`. Les collections système, scripts d’administration et migrations ont leurs propres règles.
 
-Le journal général départage les dates identiques par la séquence existante de `PARAM_journal` sur SQLite et PostgreSQL. Ce numéro technique reste interne. La garantie couvre la réouverture d’une même base. Un import dans une autre base peut réattribuer les numéros.
+Le journal général départage les dates identiques par la séquence existante de `PARAM_journal` dans PostgreSQL. Ce numéro technique reste interne. La garantie couvre la réouverture d’une même base. Un import dans une autre base peut réattribuer les numéros.
 
 Les contrôles de dépendances préviennent les erreurs d’intégration dans du code de confiance. Les tests analysent les imports, réexports et chargements différés. Les lectures directes par des alias calculés nécessitent aussi une revue humaine.
 

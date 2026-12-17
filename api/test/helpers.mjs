@@ -1,28 +1,20 @@
-// Outils de test : un socle complet (tous les modules) sur un fichier JSON temporaire réel.
+// Outils de test : un socle complet (tous les modules) sur une base d'essai PostgreSQL (schéma jetable).
 // La date du jour est fixée pour que les périodes du cycle soient déterministes
 // (periods.mjs lit SOCLE_TODAY à chaque appel).
-import { mkdtemp } from 'node:fs/promises';
-import { rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createSocle } from '../src/socle/index.mjs';
+import { ouvrirBaseEssai } from '../src/socle/data/base-essai.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createApplicationsModule } from '../src/modules/applications/index.mjs';
 
-const TEMP_DIRS = new Set();
-process.once('exit', () => {
-  for (const dir of TEMP_DIRS) {
-    try { rmSync(dir, { recursive: true, force: true }); } catch {}
-  }
-});
-
 export const TODAY = '2026-11-03';
+// Connexion exigée (base partagée) : le secret commun des jetons est fixé pour les tests.
+process.env.SOCLE_AUTH_SECRET ??= 'secret-des-tests-'.padEnd(48, 'x');
 process.env.SOCLE_TODAY = TODAY;
 
 /**
- * Socle neuf sur un fichier temporaire ; `reload()` relit le même fichier (redémarrage) :
- * l'instance précédente est fermée d'abord, car le stockage n'admet qu'un écrivain (C11).
+ * Socle neuf sur une base d'essai ; `reload()` rouvre la même base (redémarrage) : l'instance précédente est fermée
+ * d'abord. `pgUrl` : l'adresse de cette base, pour ouvrir une seconde instance (C11).
  * `closingLock` : les tests historiques saisissent des cycles passés sans les clôturer ; le verrou du cycle suivant
  * (paramètre `bpm.verrouCycleSuivant`, actif par défaut dans l'application) n'y est donc actif que sur demande.
  */
@@ -30,17 +22,40 @@ process.env.SOCLE_TODAY = TODAY;
 export const SOCLE_SANS_APPLICATIONS = SOCLE_MODULES.map((m) => (m.id === 'applications' ? createApplicationsModule([]) : m));
 
 export async function makeSocle({ faultInjection = true, closingLock = false, modules = SOCLE_MODULES } = {}) {
-  const dir = await mkdtemp(join(tmpdir(), 'socle-test-'));
-  TEMP_DIRS.add(dir);
-  const dataFile = join(dir, 'store.json');
-  let current = await createSocle({ dataFile, modules, faultInjection });
+  const { url: pgUrl } = await ouvrirBaseEssai();
+  let current = await createSocle({ pgUrl, modules, faultInjection });
+  await vue(current);
   if (!closingLock) await current.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests historiques' });
   const reload = async (opts = {}) => {
     await current.close();
-    current = await createSocle({ dataFile, modules, faultInjection, ...opts });
+    current = await createSocle({ pgUrl, modules, faultInjection, ...opts });
+    await vue(current);
     return current;
   };
-  return { socle: current, dataFile, reload };
+  return { socle: current, pgUrl, reload };
+}
+
+/** Une requête SQL sur une base d'essai (vérifications des tests) : renvoie ses lignes. */
+export async function sqlEssai(pgUrl, text, params = []) {
+  const pg = (await import('pg')).default;
+  const client = new pg.Client({ connectionString: pgUrl });
+  await client.connect();
+  try {
+    return (await client.query(text, params)).rows;
+  } finally {
+    await client.end();
+  }
+}
+
+/** La vue complète (toutes les partitions), chargée depuis la base : hors requête, elle se lit par `within(null)`. */
+export const vue = (socle) => socle.store.within(null, () => socle.stateOf(null));
+
+/** Socle neuf sur une base d'essai, sans réglage de test (modules au choix). */
+export async function socleEssai({ modules = SOCLE_MODULES, ...opts } = {}) {
+  const { url: pgUrl } = await ouvrirBaseEssai();
+  const socle = await createSocle({ pgUrl, modules, ...opts });
+  await vue(socle);
+  return socle;
 }
 
 /** Exécute `fn` avec une autre date du jour (SOCLE_TODAY), puis rétablit la date de test. */

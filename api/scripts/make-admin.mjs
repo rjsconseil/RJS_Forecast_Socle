@@ -1,7 +1,7 @@
 // Donne (ou retire) le rôle d'administration à un compte, par son adresse e-mail : seul un administrateur ouvre
-// l'administration quand la connexion est exigée (SOCLE_AUTH=required). Outil d'exploitation, hors du site.
+// l'administration quand la connexion est exigée (SOCLE_AUTH=required). Outil d'exploitation, hors du site, sur la base
+// PostgreSQL du site (SOCLE_PG_URL, lue dans api/data/site.env).
 //   node api/scripts/make-admin.mjs <email> [--retirer]
-import { resolve } from 'node:path';
 import { loadSiteConfig } from '../src/config.mjs';
 
 loadSiteConfig();
@@ -13,8 +13,8 @@ const [{ createSocle }, { SOCLE_MODULES }, { normalizeLogin }] = await Promise.a
 ]);
 
 const [email, flag] = process.argv.slice(2);
-const dataFile = resolve(process.env.J1_DATA_FILE ?? new URL('../data/store.sqlite', import.meta.url).pathname);
-const socle = await createSocle({ dataFile, modules: SOCLE_MODULES });
+if (!process.env.SOCLE_PG_URL) throw new Error('SOCLE_PG_URL manque (api/data/site.env).');
+const socle = await createSocle({ pgUrl: process.env.SOCLE_PG_URL, modules: SOCLE_MODULES });
 try {
   const login = normalizeLogin(email);
   const [c] = await socle.store.findBy('credentials', 'login', login, { unique: true });

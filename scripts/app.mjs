@@ -1,4 +1,5 @@
-// Poste de travail d'une application autonome : le site complet, sur une base temporaire remplie des jeux d'essai
+// Poste de travail d'une application autonome : le site complet, sur une base d'essai PostgreSQL jetable
+// (SOCLE_PG_URL_ESSAIS, voir api/src/socle/data/base-essai.mjs) remplie des jeux d'essai
 // (le jeu commun, puis ceux que l'application déclare dans son inscription). Tes vraies données ne sont jamais lues
 // ni écrites ; la base temporaire disparaît à l'arrêt (Ctrl+C).
 //
@@ -17,6 +18,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inscriptionOf, root } from './inscriptions.mjs';
+import { ouvrirBaseEssai } from '../api/src/socle/data/base-essai.mjs';
 
 const app = await inscriptionOf(process.argv[2]);
 const ng = join(root, 'web/node_modules/@angular/cli/bin/ng.js');
@@ -37,8 +39,9 @@ const apiPort = await portFrom(3510, process.env.APP_API_PORT);
 const webPort = await portFrom(4500, process.env.APP_WEB_PORT);
 
 const dir = await mkdtemp(join(tmpdir(), `socle-app-${app.cle}-`));
-const dataFile = join(dir, 'essai.sqlite');
-const apiEnv = { ...process.env, J1_API_PORT: String(apiPort), J1_DATA_FILE: dataFile, J1_ENABLE_RECETTE_RESET: '1', SOCLE_DATA_ENGINE: 'sqlite', SOCLE_PG_URL: '' };
+let essai;
+try { essai = await ouvrirBaseEssai(); } catch (err) { stop(err.message); }
+const apiEnv = { ...process.env, J1_API_PORT: String(apiPort), J1_ENABLE_RECETTE_RESET: '1', SOCLE_PG_URL: essai.url };
 const children = [];
 let stopping = false;
 const prefix = (name, child) => {
@@ -70,20 +73,21 @@ async function shutdown(code = 0) {
   for (const c of children) if (c.exitCode === null) c.kill('SIGTERM');
   await new Promise((r) => setTimeout(r, 600));
   await rm(dir, { recursive: true, force: true });
+  await essai.supprimer().catch(() => {});
   process.exit(code);
 }
 process.on('SIGINT', () => shutdown(0));
 process.on('SIGTERM', () => shutdown(0));
 
 try {
-  console.log(`Application « ${app.cle} » (${app.dossier}) sur une base temporaire : ${dataFile}`);
+  console.log(`Application « ${app.cle} » (${app.dossier}) sur la base d'essai ${essai.schema}`);
   // 1. Jeu commun, par les contrats HTTP (API de recette), puis les jeux de l'application, API arrêtée (un seul écrivain).
   let api = start('api', ['api/src/server.mjs']);
   await waitFor(`http://localhost:${apiPort}/api/health`);
   await run('Jeu d’essai commun', ['api/scripts/seed.mjs'], { ...apiEnv, J1_API_URL: `http://localhost:${apiPort}` });
   if (app.essais?.length) {
     await new Promise((r) => { api.once('exit', r); api.kill('SIGTERM'); });
-    for (const essai of app.essais) await run(`Jeu d’essai ${essai}`, [essai, '--data', dataFile]);
+    for (const jeu of app.essais) await run(`Jeu d’essai ${jeu}`, [jeu, '--base', apiEnv.SOCLE_PG_URL]);
   }
   // 2. Le poste de travail : l'API qui redémarre quand api/src change, le site qui se recharge seul.
   api = start('api', ['--watch-path=' + join(root, 'api/src'), '--watch-preserve-output', 'api/src/server.mjs']);

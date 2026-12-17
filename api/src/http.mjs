@@ -75,7 +75,6 @@ export function createRequestGuard({ required, env = process.env } = {}) {
 }
 
 export function createHttpHandler(socle, {
-  dataFile,
   authMode = process.env.SOCLE_AUTH || 'local',
   maxSse = Number(process.env.SOCLE_MAX_SSE) || 1000,
   maxSsePerUser = Number(process.env.SOCLE_MAX_SSE_PER_USER) || 10,
@@ -84,7 +83,7 @@ export function createHttpHandler(socle, {
   if (!AUTH_MODES.includes(authMode)) throw new Error(`SOCLE_AUTH inconnu : ${authMode} (attendu : ${AUTH_MODES.join(', ')})`);
   const required = authMode === 'required';
   const engine = socle.store.engine;
-  const sessions = createSessions({ secret: authSecret(dataFile, { shared: required && !engine.sync }) });
+  const sessions = createSessions({ secret: authSecret({ shared: required }) });
   const throttle = createThrottle(engine.throttleStore ? { store: engine.throttleStore() } : {});
   const registerThrottle = createThrottle({ max: 20, windowMs: 15 * 60 * 1000, ...(engine.throttleStore ? { store: engine.throttleStore() } : {}) });
   const users = socle.modules.users;

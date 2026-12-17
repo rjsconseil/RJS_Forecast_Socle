@@ -1,8 +1,9 @@
-// API arrêtée : ajoute les cas à la base existante et garde les autres profils intacts.
+// Recette BPM sur une base d'essai (jamais celle du site) : SOCLE_PG_URL_ESSAIS=postgres://… npm run seed:bpm-functional
+// Le jeu s'écrit dans un schéma d'essai neuf, gardé à la fin (son nom est affiché), sauf --jetable.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { createSocle } from "../src/socle/index.mjs";
-import { sqlitePathOf } from "../src/socle/data/engines/sqlite.mjs";
+import { ouvrirBaseEssai, reprendreBaseEssai } from "../src/socle/data/base-essai.mjs";
 import { SOCLE_MODULES } from "../src/modules/index.mjs";
 import { runBpmFunctionalScenarios } from "./bpm-functional-scenarios.mjs";
 
@@ -10,9 +11,6 @@ const arg = (key, fallback) => {
   const i = process.argv.indexOf(`--${key}`);
   return i < 0 ? fallback : process.argv[i + 1];
 };
-const dataFile = resolve(
-  arg("data", process.env.J1_DATA_FILE ?? "api/data/store.sqlite"),
-);
 const until = arg("until", "2026-11-06");
 if (until !== "2026-11-06")
   throw new Error(
@@ -24,28 +22,17 @@ const suffix =
 const output = resolve(
   arg("report", `api/data/recettes/bpm-functional-${until}${suffix}.json`),
 );
-if (output === dataFile)
-  throw new Error(
-    "Le rapport doit être un fichier différent de la base du site.",
-  );
+const essai = arg("base") ? reprendreBaseEssai(arg("base")) : await ouvrirBaseEssai();
 let socle;
 try {
-  // Sauvegarde de la base réelle (le fichier SQLite, `store.json` n'étant plus qu'un nom historique).
-  const original = await readFile(sqlitePathOf(dataFile)).catch((e) => {
-    if (e.code !== "ENOENT") throw e;
-    return null;
-  });
-  socle = await createSocle({ dataFile, modules: SOCLE_MODULES });
-  const backup = `/tmp/rjs-bpm-avant-recette-${Date.now()}.sqlite`;
-  if (original) await writeFile(backup, original, { flag: "wx" });
+  socle = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES });
+  const backup = null;
+  console.log(`Base d'essai : schéma ${essai.schema}`);
   // La recette saisit des cycles passés sans les clôturer : le verrou du cycle suivant est levé le temps des saisies,
   // puis remis à sa valeur d'avant (la base garde les règles de production).
-  if (!socle.store.engine.sync)
-    throw new Error(
-      "La recette BPM rejoue ses scénarios dans le processus, sur la base SQLite du poste (SOCLE_DATA_ENGINE=sqlite).",
-    );
   const admin = socle.modules.administration;
-  const lockBefore = admin.parameter(null, "bpm.verrouCycleSuivant");
+  const verrou = () => socle.store.within(null, () => admin.parameter(null, "bpm.verrouCycleSuivant"));
+  const lockBefore = await verrou();
   if (lockBefore.value !== false)
     await admin.setParameter("bpm.verrouCycleSuivant", {
       value: false,
@@ -57,7 +44,7 @@ try {
     report = await runBpmFunctionalScenarios(socle, { until, prefix });
   } finally {
     if (lockBefore.value !== false) {
-      const lock = admin.parameter(null, "bpm.verrouCycleSuivant");
+      const lock = await verrou();
       await admin.setParameter("bpm.verrouCycleSuivant", {
         value: lockBefore.value,
         expectedRevision: lock.revision ?? 0,
@@ -132,4 +119,5 @@ try {
   }
 } finally {
   await socle?.close();
+  if (process.argv.includes("--jetable")) await essai.supprimer();
 }

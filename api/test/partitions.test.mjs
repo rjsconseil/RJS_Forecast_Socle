@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { checkJournalOrder } from './helpers/journal-order.mjs';
 import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { camille, key, makeSocle, makeUser, operation, rejects } from './helpers.mjs';
+import { camille, key, makeSocle, makeUser, operation, rejects, vue } from './helpers.mjs';
 
 const count = (state, collection) => Object.keys(state[collection]).length;
 
@@ -50,12 +50,12 @@ test('partitions · écritures en parallèle de plusieurs users, toutes gardées
 });
 
 test('partitions · cache borné : les partitions les moins utilisées quittent la mémoire, rien n’est perdu', async () => {
-  const { socle, dataFile } = await makeSocle();
+  const { socle, pgUrl } = await makeSocle();
   const users = [];
   for (let i = 0; i < 5; i += 1) users.push(await makeUser(socle, { label: `U${i}` }));
   for (const { ctx } of users) await operation(socle, ctx, { direction: 'income', amount: 100, date: '2026-11-01' });
   await socle.close();
-  const small = await createSocle({ dataFile, modules: SOCLE_MODULES, partitionCache: 2 });
+  const small = await createSocle({ pgUrl, modules: SOCLE_MODULES, partitionCache: 2 });
   for (const { ctx } of users) {
     await small.store.within(ctx.userId, async () => {
       await operation(small, ctx, { direction: 'charge', amount: 5, date: '2026-11-02' });
@@ -65,15 +65,16 @@ test('partitions · cache borné : les partitions les moins utilisées quittent 
   }
   assert.ok(small.store.stats.evictions >= 3);
   await small.close();
-  const check = await createSocle({ dataFile, modules: SOCLE_MODULES });
+  const check = await createSocle({ pgUrl, modules: SOCLE_MODULES });
+  await vue(check);
   assert.equal(count(check.state, 'operations'), 10);
   await check.close();
 });
 
 test('partitions · deux instances : chaque requête revalide sa partition et voit les écritures de l’autre', async () => {
-  const { socle, dataFile } = await makeSocle();
+  const { socle, pgUrl } = await makeSocle();
   const { ctx } = await camille(socle);
-  const other = await createSocle({ dataFile, modules: SOCLE_MODULES });
+  const other = await createSocle({ pgUrl, modules: SOCLE_MODULES });
   await other.store.within(ctx.userId, () => count(other.stateOf(ctx), 'operations')); // partition en cache dans l'autre instance
   await operation(socle, ctx, { direction: 'charge', amount: 7, date: '2026-11-01' });
   const seen = await other.store.within(ctx.userId, () => count(other.stateOf(ctx), 'operations'));
@@ -98,25 +99,6 @@ test('partitions · rien n’écrit dans la partition d’un autre user ; une cl
   await socle.modules.budget.createOperation(a, { requestKey, direction: 'charge', label: 'A', amount: 1, date: '2026-11-01', status: 'realized', costCenterRef: 'std:divers', budgetId: bundle.budgetId });
   await rejects(socle.modules.budget.createOperation(b, { requestKey, direction: 'charge', label: 'B', amount: 2, date: '2026-11-01', status: 'realized', costCenterRef: 'std:divers' }), 'IDEMPOTENCY_CONFLICT');
   await socle.close();
-});
-
-test('partitions · une base « un seul écrivain » existante est partitionnée au premier démarrage, sans changer ses données', async () => {
-  const { DatabaseSync } = await import('node:sqlite');
-  const { socle, dataFile } = await makeSocle();
-  const { ctx } = await camille(socle);
-  await operation(socle, ctx, { direction: 'charge', amount: 3, date: '2026-11-01' });
-  const before = JSON.stringify({ users: socle.state.users, operations: socle.state.operations });
-  await socle.close();
-  // Retour à l'ancienne disposition : plus de table des partitions, révision globale dans PARAM_store.
-  const db = new DatabaseSync(dataFile.replace(/\.json$/, '.sqlite'));
-  db.exec("INSERT INTO PARAM_store (key, value) VALUES ('revision', '42') ON CONFLICT(key) DO UPDATE SET value = '42'; DROP TABLE PARAM_partitions;");
-  db.close();
-  const reopened = await createSocle({ dataFile, modules: SOCLE_MODULES });
-  assert.equal(JSON.stringify({ users: reopened.state.users, operations: reopened.state.operations }), before);
-  assert.equal((await reopened.store.describe()).engine.partitionedAt.partitions, 2);
-  await operation(reopened, ctx, { direction: 'charge', amount: 4, date: '2026-11-01' });
-  assert.equal(count(reopened.state, 'operations'), 2);
-  await reopened.close();
 });
 
 test('partitions · à date égale le journal suit la séquence SQL, même après réouverture', async (t) => {

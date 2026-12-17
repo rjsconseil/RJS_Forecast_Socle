@@ -54,7 +54,7 @@ Pour supprimer tout import direct `web/ → api/` tout en conservant une source 
 
 ### Noyau d'assemblage, Object Management et réglages (`api/src/socle/`)
 - `index.mjs`, `registry.mjs`, `scope.mjs`, `principles.mjs`, `errors.mjs`, `validation.mjs`, `clock.mjs` — assemblage par niveaux, isolation stricte de `scope.mjs` (objet dédié masquant `store`/`data`/`close` aux modules hors niveau 0), `inScope(registry, moduleId, fn)`.
-- `data/data-manager.mjs`, `data/schemas.mjs`, `data/engines/{tables,sqlite,sgbd,pg-schema,pg-payload,lock,json-files}.mjs` — persistance P5 partitionnée par user (détail au §9).
+- `data/data-manager.mjs`, `data/schemas.mjs`, `data/engines/{tables,sgbd,pg-schema,pg-payload}.mjs` — persistance P5 partitionnée par user dans PostgreSQL, seul moteur (détail au §7) ; `data/base-essai.mjs` — bases d'essai jetables des tests.
 - `object-management/object-manager.mjs` — `om.command(...)` atomique, idempotent (`requestKey` + SHA-256), `tx.before`, `om.completeReference(...)`, audit profond `isDeepStrictEqual` (`UNTRACKED_WRITE`), contrôle runtime P4 des lectures (`get`/`find`/`list`/`owned`/`by`), journalisation et `om.simulate(...)`. Voir `docs/socle/integrite-des-commandes.md`.
 - `object-management/inspect.mjs` — `Inspector` exécuté dans `scopeOf(m.id)`, contrôles `OM-ID-01`, `OM-REF-01`, `OM-REQ-01` + contrôles des modules, export debug (`socle-debug/0.3`), CSV et ZIP (`zipStore`).
 - `parameters.mjs`, `runtime-context.mjs`, `calc/{formula,metrics,calculs-serveur,champs,champs-saisis,controle-ecrans}.mjs`, `carte-des-reglages.mjs`, `rjsf-texte/*`, `droits-reglages.mjs`, `champs-figes.mjs`, `applications.mjs`, `auth.mjs` — pilotage complet des réglages (647 paramètres, 32 métriques, 170 champs nommés, RBAC par famille, RJSF Texte Management et tables vivantes `formats`/`seuils`/`listes-systeme`/`calculs-serveur` isolés par instance `socle` via `AsyncLocalStorage`, authentification `scrypt` + HMAC-SHA256).
@@ -141,7 +141,7 @@ Six principes sont déclarés dans `api/src/socle/principles.mjs` et vérifiés 
 - **P2 · Écriture unique** : état gelé en profondeur ; `om.for(mod.id)` contrôle la propriété ; `tx.before` + `om.completeReference` + audit profond `isDeepStrictEqual` empêchent toute mutation furtive (`UNTRACKED_WRITE`).
 - **P3 · Façade publique** : entre modules, seuls les imports `../<dep>/api.mjs` sont autorisés (contrôle AST récursif incluant `import()` dynamiques et réexports).
 - **P4 · Lecture déclarée** : contrôlée à l'enregistrement ET à l'exécution dans `om.for(mod.id)` sur `get`, `find`, `list`, `owned`, `by`.
-- **P5 · Données gérées** : `DataManager` sépare gestion (partitions, révisions, brouillons lazy CoW, rejeux) et moteurs (`sqlite`, `sgbd`).
+- **P5 · Données gérées** : `DataManager` sépare gestion (partitions, révisions, brouillons lazy CoW, rejeux) et moteur PostgreSQL (`sgbd`, le seul depuis le 17/12/2026).
 - **P6 · Middlewares typés** : rôles `metier`, `technique`, `transverse` vérifiés à l'enregistrement.
 
 ---
@@ -156,8 +156,8 @@ Six principes sont déclarés dans `api/src/socle/principles.mjs` et vérifiés 
 ### 7.2 Tables préfixées par section (`shared/sections.json`, `engines/tables.mjs`)
 `MQ_` (Mon quotidien), `MP_` (Mes projets), `MB_` (Mon budget), `PT_` (Patrimoine), `CL_` (Cycles), `REG_` (Réglages), `SY_` (Système + tables techniques `PARAM_store`, `PARAM_tables`, `PARAM_partitions`, `PARAM_journal`, `PARAM_limites`, `PARAM_colonnes`), `AA_<SEC>_` (Applications autonomes, ex. 18 tables `AA_MP_*` PRINCE2).
 
-### 7.3 Moteur SQLite (`engines/sqlite.mjs`, défaut local)
-`node:sqlite` en `WAL`, `synchronous = FULL`, `busy_timeout = 5000`, stockage JSON validé (`CHECK(json_valid(data))`).
+### 7.3 Bases d'essai (`data/base-essai.mjs`)
+PostgreSQL est le seul moteur (en local comme en ligne ; SQLite et les fichiers JSON ont été retirés le 17/12/2026). Tests, jeux d'essai, e2e, contrôles et poste de travail d'application ouvrent chacun un schéma jetable `essai_<hasard>` dans la base de test `SOCLE_PG_URL_ESSAIS` (désigné par le `search_path` de l'adresse), effacé à la fin ; la base du site (`api/data/site.env`) est toujours refusée, comme la remise à zéro de recette sur elle. Les scripts qui n'ont besoin que de l'assemblage (manifeste, contrat, carte, pilotage) appellent `createSocle({ sansBase: true })`, sans base.
 
 ### 7.4 Moteur PostgreSQL (`engines/sgbd.mjs`, `engines/pg-schema.mjs`, `engines/pg-payload.mjs`, DEC-01, DEC-05 & REV-03)
 - **Schéma déclaratif complet (`pg-schema.mjs`)** : colonnes métier exactes et index de recherche déclarés pour l'ensemble des **22 collections** noyau/middleware/BPM/système ainsi que les collections `donnees.json`, provisionnés dès l'ouverture / création de table — **aucun `CREATE INDEX` dans `findBy()`**.
@@ -217,7 +217,7 @@ fonctions transverses partagées.
 - **Mode de la PR (`scripts/mode-pr.mjs`)** : séparation stricte `socle` vs `application` et protection de `bpm/contrat-interface/`.
 - **Contrat figé (`npm run contrat`, `api/scripts/contrat-additif.mjs`)** : photo TypeScript de l'interface du grand noyau / contrat d'interface (membres publics **et `protected`** des contrôleurs partagés : 320 exports), 198 routes API et **39 contrats d'écriture `POST`/`PUT` critiques** (`api/test/contrat/ecritures-api.json` : champs d'entrée acceptés et champs de réponse vérifiés en conditions réelles).
 - **Contrôles statiques (`npm run api:check`, `npm run lint`, `controle:*`, `vocabulaire`, `styles:audit`, `styles:extract -- --check`)** : vérification JS/TS sur `api/src` + `shared/`, garde anti-import `web/src/app/ → api/`, 10 ratchets de conformité (calculs écran 0, textes en dur 0, classes mortes 0, carte des réglages suivie à travers `@Component` et `@Directive`).
-- **Tests** : suite Node `npm test` (SQLite + PostgreSQL `sgbd.test.mjs` + boot autonome API sans `web/src/app`), suite Vitest avec plancher de couverture (`coverage-threshold.mjs` : 70/66/62/60 %), jeux d'essai (`npm run seeds:check`), E2E Chromium (`npm run e2e:ci`).
+- **Tests** : suite Node `npm test` sur bases d'essai PostgreSQL (`SOCLE_PG_URL_ESSAIS`, dont boot autonome API sans `web/src/app`), suite Vitest avec plancher de couverture (`coverage-threshold.mjs` : 70/66/62/60 %), jeux d'essai (`npm run seeds:check`), E2E Chromium (`npm run e2e:ci`).
 
 ---
 
