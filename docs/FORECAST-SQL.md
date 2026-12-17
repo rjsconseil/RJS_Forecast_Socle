@@ -103,6 +103,12 @@ FROM forecast_echeances('usr_…', '2026-12-01', '2027-11-30', current_date) ORD
 
 Le test de concordance compare ces dates à celles du calcul JS (`occurrenceDates`, `budgetLines`).
 
+Les écrans lisent ces échéances par la lecture nommée `echeances` : les occurrences attendues de la fenêtre
+`forecast_fenetre_debut(jour)` → `forecast_fenetre_fin(jour)` (trois ans avant et après le jour de lecture).
+`budgetLines` (lignes de budget par date prévue, utilisées par les mouvements, le calendrier, la projection, la
+clôture, les plafonds…) prend ses occurrences dans ce lot quand la base l'a préparé et que la période demandée y
+tient ; sinon (SQLite, brouillon d'une commande, période plus large) il les calcule lui-même, avec le même résultat.
+
 ## Règles en base
 
 Chaque règle de gestion répétée par les vues est une fonction SQL unique, définie dans

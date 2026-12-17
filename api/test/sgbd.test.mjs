@@ -643,7 +643,7 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
           const enBase = prepared?.[nom];
           assert.ok(enBase, `lot ${nom} non préparé par la base`);
           const secours = new Map();
-          for (const cle of d.cles(state)) {
+          for (const cle of d.cles(state, prepared.day)) {
             const ligne = d.ligne(state, cle, prepared.day);
             if (ligne) secours.set(cle, ligne);
           }
@@ -664,7 +664,7 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
       WHERE n.nspname=current_schema() AND proname LIKE 'forecast\\_%' AND provolatile='i'`)).rows.map((r) => r.proname).sort();
     const filtres = await import('../src/socle/data/filtres.mjs');
     assert.deepEqual(fonctions, [...Object.keys(filtres), 'forecast_cout_projet', 'forecast_date_imputation', 'forecast_ecart',
-      'forecast_mois_ecoules', 'forecast_montant_affiche', 'forecast_moyenne_mensuelle', 'forecast_occurrences', 'forecast_ref_poste',
+      'forecast_fenetre_debut', 'forecast_fenetre_fin', 'forecast_mois_ecoules', 'forecast_montant_affiche', 'forecast_moyenne_mensuelle', 'forecast_occurrences', 'forecast_ref_poste',
       'forecast_source_financement', 'forecast_tresorerie'].sort());
 
     // Filtres standard : chaque fonction SQL et son équivalent JS (même nom) répondent pareil, valeurs absentes comprises.
@@ -744,6 +744,31 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
       }, { screens: true });
     }
     assert.ok(echeances > 50, `trop peu d'échéances comparées : ${echeances}`);
+
+    // Fenêtre des échéances préparées : mêmes bornes en SQL et en JS (29 février compris).
+    const { fenetreEcheances } = await import('../src/modules/budget/lectures.mjs');
+    for (const jour of ['2026-11-06', '2028-02-29', '2027-01-01']) {
+      const { rows: [f] } = await pool.query(`SELECT to_char(forecast_fenetre_debut($1::date),'YYYY-MM-DD') AS debut,
+        to_char(forecast_fenetre_fin($1::date),'YYYY-MM-DD') AS fin`, [jour]);
+      assert.deepEqual(f, fenetreEcheances(jour), jour);
+    }
+
+    // Les écrans lisent les échéances préparées par la base : budgetLines rend les mêmes lignes, dans le même ordre,
+    // que le calcul en JavaScript, dans la fenêtre comme hors fenêtre (où il calcule lui-même).
+    let lignesEcrans = 0;
+    for (const user of await socle.modules.users.listUsers()) {
+      await socle.store.within(user.id, () => {
+        const state = socle.stateOf({ userId: user.id });
+        assert.equal(socle.lecture(state, 'echeances').enBase, true);
+        const budgets = Object.values(state.budgets).filter((b) => b.userId === user.id).map((b) => b.id);
+        for (const [from, to] of [['2026-10-01', '2026-11-30'], ['2024-11-06', '2027-11-05'], ['2020-01-01', '2030-12-31']]) {
+          const parBase = socle.modules.budget.budgetLines(state, budgets, { from, to, by: 'planned' });
+          assert.deepEqual(parBase, budgetLines(state, budgets, { from, to, by: 'planned' }), `budgetLines ${from}..${to} (${user.label})`);
+          lignesEcrans += parBase.length;
+        }
+      }, { screens: true });
+    }
+    assert.ok(lignesEcrans > 100, `trop peu de lignes d'écran comparées : ${lignesEcrans}`);
     const index = (await pool.query(`SELECT indexname, indexdef FROM pg_indexes WHERE schemaname=current_schema()
       AND tablename='MQ_operations' AND indexname='MQ_operations_budgetId'`)).rows[0];
     assert.match(index?.indexdef ?? '', /\(user_id, "budgetId"\)/);

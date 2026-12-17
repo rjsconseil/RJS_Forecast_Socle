@@ -1,7 +1,7 @@
 // P5 · Données gérées — LECTURES NOMMÉES : le seul point d'accès aux données préparées par la base.
 //
 // Une lecture nommée est déclarée une fois, par le module qui en possède les règles (champ `lectures` du module) :
-//   { nom, cle, pages, cles(state), ligne(state, cle, jour) }
+//   { nom, cle, pages, cles(state, jour), ligne(state, cle, jour) }
 // - `nom` : son nom, qui est aussi celui de son lot SQL (en-tête `-- lecture <nom>` de engines/sql/03-lectures.sql) ;
 // - `cle` : le champ qui identifie une ligne (une ligne par clé) ;
 // - `pages` : les adresses de l'API qui en ont besoin (« /api/bpm/register » couvre aussi ses sous-adresses) ;
@@ -57,7 +57,7 @@ export function createLectures(declarations) {
   /** Lignes de secours d'une lecture : toutes, calculées en JavaScript sur l'état. */
   const secours = (d, state, jour) => memoire(state, d.nom, jour, () => {
     const lignes = new Map();
-    for (const cle of d.cles(state)) {
+    for (const cle of d.cles(state, jour)) {
       const ligne = d.ligne(state, cle, jour);
       if (ligne) lignes.set(cle, ligne);
     }
@@ -74,6 +74,8 @@ export function createLectures(declarations) {
     const groupes = new Map();
     return Object.freeze({
       nom,
+      /** Jour de la lecture (celui des lots préparés par la base, sinon aujourd'hui). */
+      jour,
       /** Vrai quand la base a préparé ce lot pour cette révision (sinon : calcul de secours). */
       enBase: Boolean(base),
       get(cle) {
