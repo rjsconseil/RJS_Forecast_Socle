@@ -1,4 +1,5 @@
 import { patrimoineLectures } from './lectures.mjs';
+import { objectsWith } from '../../socle/indexes.mjs';
 // Patrimoine Management (niveau 2, middleware). Un Patrimoine unique par user (PAT-01), relié au
 // Budget « Projet de vie » et à la même racine noyau. Son stock évolue par capitalisations : le
 // résultat signé d'une période close y est transféré une seule fois. Le stock peut être négatif.
@@ -225,7 +226,7 @@ export default {
   checks(state, socle) {
     const out = [];
     for (const u of Object.values(state.users)) {
-      const pats = Object.values(state.patrimoines).filter((p) => p.userId === u.id);
+      const pats = objectsWith(state.patrimoines, 'userId', u.id);
       const p = pats[0];
       const anchor = p ? socle.registry.extensions('lifeAnchor').map((find) => find(state, u.id, socle)).find(Boolean) : null;
       const shared = !p || (anchor?.id === p.principalBudgetId && anchor.coreProjectId === p.coreProjectId);

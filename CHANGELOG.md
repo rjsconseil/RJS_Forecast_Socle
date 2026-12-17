@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : standard d'accès dans les modules et garde-fou controle:acces — 17 décembre 2026
+
+- Nouveau `npm run controle:acces` (CI et `npm run check`) : compte, dans `api/src/modules`, les parcours directs de l'état (`Object.values(state.<collection>)`) et les accès indexés directs (`tx.draft.<collection>[id]`). Plafonds dans `scripts/controle-acces-plafond.json`, qui ne peuvent que baisser.
+- 26 parcours sur 73 remplacés par l'index mémorisé du socle (`objectsWith`) : composition, liaison et clôtures de cycle, préparation BPM, projets de la vie d'un budget, demandes et dépassements d'un budget, tâches d'un projet, patrimoines d'un utilisateur. Même ordre, mêmes objets ; l'index n'est recalculé que quand la partition change. Plafonds : 47 parcours, 147 accès indexés.
+
 ## Grand noyau (socle) : garanties en base (contrôles CHECK) — 17 décembre 2026
 
 - Le moteur PostgreSQL pose des contrôles `CHECK` sur les collections du grand noyau : centimes entiers, dates `AAAA-MM-JJ`, listes fermées (sens, statuts des mouvements, tâches, dépassements et demandes, cadence, source de financement, rôle du budget) et montants positifs. 72 garanties sur une base réelle.

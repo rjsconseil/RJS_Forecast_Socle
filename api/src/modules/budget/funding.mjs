@@ -96,7 +96,7 @@ export function abandonPlan(state, b, now = today()) {
       .filter(([, cents]) => cents > 0),
   );
   const plannedIds = objectsWith(state.operations, 'budgetId', b.id).filter((o) => o.status === 'planned').map((o) => o.id);
-  const recurrenceIds = Object.values(state.recurrences ?? {}).filter((r) => r.budgetId === b.id && !r.cancelledAt && (!r.endDate || r.endDate >= now)).map((r) => r.id);
+  const recurrenceIds = objectsWith(state.recurrences, 'budgetId', b.id).filter((r) => !r.cancelledAt && (!r.endDate || r.endDate >= now)).map((r) => r.id);
   const requestIds = requestsOf(state, b.id).filter(openRequest).map((x) => x.id);
   const pendingOverrunIds = overruns.filter((x) => x.status === 'pending').map((x) => x.id);
   return {

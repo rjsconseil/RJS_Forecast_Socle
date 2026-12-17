@@ -55,13 +55,13 @@ export const projectFundingSource = (o, b) => {
 export const projectAccountingDate = (o) => o.accountingDate ?? o.realizedDate;
 export const countsInCycle = (b) => inRegime(b) && fundingSourceOf(b) === 'cycle';
 export const drawsOnPatrimoine = (b) => inRegime(b) && fundingSourceOf(b) === 'patrimoine';
-export const standardOfProject = (state, coreProjectId) => Object.values(state.budgets).find((b) => b.role === 'standard' && b.coreProjectId === coreProjectId) ?? null;
-export const linkedProjectBudgets = (state, lifeBudgetId) => Object.values(state.budgets).filter((b) =>
-  b.role === 'standard' && b.parentBudgetId === lifeBudgetId && b.userId === state.budgets[lifeBudgetId]?.userId);
+export const standardOfProject = (state, coreProjectId) => objectsWith(state.budgets, 'coreProjectId', coreProjectId).find((b) => b.role === 'standard') ?? null;
+export const linkedProjectBudgets = (state, lifeBudgetId) => objectsWith(state.budgets, 'parentBudgetId', lifeBudgetId).filter((b) =>
+  b.role === 'standard' && b.userId === state.budgets[lifeBudgetId]?.userId);
 export const sharesOf = (b) => b.taskSharesCents ?? {};
 export const returnsOf = (b) => b.taskReturns ?? {};
-export const overrunsOf = (state, budgetId) => Object.values(state.projectOverruns ?? {}).filter((x) => x.budgetId === budgetId);
-export const requestsOf = (state, budgetId) => Object.values(state.taskBudgetRequests ?? {}).filter((x) => x.budgetId === budgetId);
+export const overrunsOf = (state, budgetId) => objectsWith(state.projectOverruns, 'budgetId', budgetId);
+export const requestsOf = (state, budgetId) => objectsWith(state.taskBudgetRequests, 'budgetId', budgetId);
 export const openRequest = (x) => ['pending', 'awaiting-life'].includes(x.status);
 export const REQUEST_STATUS = listeSysteme('demandes.statut');
 

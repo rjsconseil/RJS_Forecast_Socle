@@ -1,6 +1,7 @@
 // BPM — état du cycle et préparation d'un user : périodes et clôtures, contexte des métriques, verrou du cycle
 // suivant, contrat de clôture, chiffres d'une clôture enregistrée. Fonctions pures sur l'état lu.
 import { assertClosable } from '../budget/api.mjs';
+import { objectsWith } from '../../socle/indexes.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { closuresOf, compositionOf, cycleOf, cyclePeriodsOf } from './composition.mjs';
 import { RESULT_METRIC } from './metrics.mjs';
@@ -18,10 +19,10 @@ import { cycleBounds, cycleIdOf, dayBefore, indexOfKey, periodByIndex, periodByK
  * un Patrimoine, une composition et une liaison de cycle. Rien n'est créé pendant un diagnostic.
  */
 export function preparationOf(state, userId) {
-  const lifes = Object.values(state.budgets).filter((b) => b.userId === userId && b.role === 'life');
-  const pats = Object.values(state.patrimoines).filter((p) => p.userId === userId);
-  const comps = Object.values(state.bpmCompositions).filter((c) => c.userId === userId);
-  const cycles = comps.length === 1 ? Object.values(state.cycleLinks).filter((c) => c.bpmCompositionId === comps[0].id) : [];
+  const lifes = objectsWith(state.budgets, 'userId', userId).filter((b) => b.role === 'life');
+  const pats = objectsWith(state.patrimoines, 'userId', userId);
+  const comps = objectsWith(state.bpmCompositions, 'userId', userId);
+  const cycles = comps.length === 1 ? objectsWith(state.cycleLinks, 'bpmCompositionId', comps[0].id) : [];
   const parts = [
     ['lifeBudget', 'Budget « Projet de vie »', lifes],
     ['patrimoine', 'Patrimoine', pats],

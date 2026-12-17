@@ -61,9 +61,7 @@ export function projectChecks(
   // Projet terminé : l'enveloppe non dépensée n'a plus de tâche à financer ; l'ajuster la rend au budget de vie.
   // Montant conseillé = plus petite enveloppe que allocate() accepte (réglé, parts, dépassements facturés).
   const allDone = (() => {
-    const ts = Object.values(state.tasks).filter(
-      (t) => t.projectId === b.coreProjectId,
-    );
+    const ts = objectsWith(state.tasks, 'projectId', b.coreProjectId);
     return ts.length > 0 && ts.every((t) => t.status === 'done');
   })();
   const keepCents = Math.max(

@@ -26,6 +26,14 @@ quand le champ technique id est déjà occupé et que le métier utilise data_id
 | Quelle trace dans le patrimoine ? | forecast_clotures, forecast_capitalisations, forecast_bilans | Le résultat moins la capitalisation donne transfer_gap_cents. Le cumul suit les capitalisations. Le bilan statistique porte sur le lien de cycle. |
 | Un lien pointe-t-il dans le vide ? | forecast_orphelins | Un lien cassé : collection, champ, identifiant de l'objet et identifiant visé introuvable chez le même utilisateur. Aucune ligne = modèle sain. |
 
+## Standard d'accès dans les modules
+
+Un module lit une collection par Object Management (`om.get`, `om.owned`, `om.list`, `om.by`), par les index
+mémorisés du socle (`objectsWith`, `indexBy` de `socle/indexes.mjs`, recalculés seulement quand la partition change)
+ou par une lecture nommée (`socle.lecture`). `npm run controle:acces` compte les accès directs restants
+(`Object.values(state.<collection>)`, `tx.draft.<collection>[id]`) ; la CI refuse tout dépassement du plafond
+(`scripts/controle-acces-plafond.json`), qu'on abaisse avec `-- --abaisser` à chaque migration.
+
 ## Règles en base
 
 Chaque règle de gestion répétée par les vues est une fonction SQL unique, définie dans
