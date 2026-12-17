@@ -5,7 +5,7 @@
 -- Budgets. Un budget de projet de la vie est rattaché à son projet (pour en afficher le titre) et au budget de vie
 -- qui le finance (son parent). Le budget de vie, lui, n'a ni projet ni parent : il doit rester dans la liste,
 -- d'où des jointures ouvertes.
-CREATE OR REPLACE VIEW forecast_budgets AS
+CREATE OR REPLACE VIEW "VIEW_MB_budgets" AS
 SELECT b.user_id,b.id,b.name,b.role,b.status,b."coreProjectId",p.title AS "projectTitle",
        b."parentBudgetId",parent.name AS parent_name,b."fundingSource",b."allocationDate",
        b."allocationCents",b."hourlyRateCents"
@@ -14,8 +14,8 @@ LEFT JOIN "MP_core_projects" p ON (p.user_id,p.id)=(b.user_id,b."coreProjectId")
 LEFT JOIN "MB_budgets" parent ON (parent.user_id,parent.id)=(b.user_id,b."parentBudgetId");
 
 -- Tâches. Une tâche est rattachée à son projet pour en afficher le titre et calculer le reste à faire.
--- Toute tâche reste listée, même si son projet n'est plus lisible (le contrôle forecast_orphelins le signale).
-CREATE OR REPLACE VIEW forecast_taches AS
+-- Toute tâche reste listée, même si son projet n'est plus lisible (le contrôle "VIEW_PARAM_orphelins" le signale).
+CREATE OR REPLACE VIEW "VIEW_MP_taches" AS
 SELECT t.user_id,t.id,t.title,t.status,t."projectId",p.title AS "projectTitle",
        t."startDate",t."dueDate",t."completedAt",t."plannedHours",t."spentHours",
        t."plannedHours"-coalesce(t."spentHours",0) AS remaining_hours
@@ -26,20 +26,20 @@ LEFT JOIN "MP_core_projects" p ON (p.user_id,p.id)=(t.user_id,t."projectId");
 -- classé dans un poste et une catégorie, et servir une tâche. Ces liens donnent les libellés à l'écran (budget,
 -- projet, récurrence, poste, catégorie, tâche) ; ils sont facultatifs, le mouvement reste listé sans eux.
 -- La récurrence n'est reprise que si elle porte sur le même budget que le mouvement.
-CREATE OR REPLACE VIEW forecast_mouvements AS
+CREATE OR REPLACE VIEW "VIEW_MQ_mouvements" AS
 SELECT o.user_id,o.id,o."budgetId",b.name AS "budgetName",b.role,b."coreProjectId",b."projectTitle",
        o."recurrenceId",r.label AS recurring_label,o."occurrenceDate",o.label,o.direction,o.status,
-       o.date,o."realizedDate",o."accountingDate",forecast_date_imputation(o."accountingDate",o."realizedDate") AS "effectiveAccountingDate",o."amountCents",o."realizedAmountCents",
-       forecast_ecart(o.status,o."realizedAmountCents",o."amountCents") AS "differenceCents",
-       forecast_tresorerie(o.status,o.direction,o."realizedAmountCents") AS "signedPaidCents",
+       o.date,o."realizedDate",o."accountingDate","FUNC_MQ_date_imputation"(o."accountingDate",o."realizedDate") AS "effectiveAccountingDate",o."amountCents",o."realizedAmountCents",
+       "FUNC_MQ_ecart"(o.status,o."realizedAmountCents",o."amountCents") AS "differenceCents",
+       "FUNC_MQ_tresorerie"(o.status,o.direction,o."realizedAmountCents") AS "signedPaidCents",
        o."costCenterId",o."standardCostCenter",cc.label AS "costCenterLabel",
        o."categoryId",cat.label AS "categoryLabel",o."taskId",t.title AS "taskTitle",
-       forecast_ref_poste(o."costCenterId",o."standardCostCenter") AS "costCenterRef",
+       "FUNC_MB_ref_poste"(o."costCenterId",o."standardCostCenter") AS "costCenterRef",
        btrim(o.label) AS "displayLabel",
-       forecast_montant_affiche(o.status,o."realizedAmountCents",o."amountCents") AS "displayAmountCents",
+       "FUNC_MQ_montant_affiche"(o.status,o."realizedAmountCents",o."amountCents") AS "displayAmountCents",
        concat_ws(' · ',nullif(btrim(b."projectTitle"),''),nullif(btrim(t.title),'')) AS "projectTaskLabel"
 FROM "MQ_operations" o
-LEFT JOIN forecast_budgets b ON (b.user_id,b.id)=(o.user_id,o."budgetId")
+LEFT JOIN "VIEW_MB_budgets" b ON (b.user_id,b.id)=(o.user_id,o."budgetId")
 LEFT JOIN "MB_recurrences" r ON (r.user_id,r.id)=(o.user_id,o."recurrenceId") AND r."budgetId"=o."budgetId"
 LEFT JOIN "MB_cost_centers" cc ON (cc.user_id,cc.id)=(o.user_id,o."costCenterId")
 LEFT JOIN "MB_charge_categories" cat ON (cat.user_id,cat.id)=(o.user_id,o."categoryId")
@@ -48,11 +48,11 @@ LEFT JOIN "MP_tasks" t ON (t.user_id,t.id)=(o.user_id,o."taskId");
 -- Récurrences. Une récurrence (loyer, salaire…) appartient à un budget, peut être classée dans un poste et une
 -- catégorie et servir une tâche : ces liens donnent ses libellés. Toute récurrence reste listée, liée ou non.
 -- La moyenne mensuelle ramène chaque cadence à un mois.
-CREATE OR REPLACE VIEW forecast_recurrences AS
+CREATE OR REPLACE VIEW "VIEW_MB_recurrences" AS
 SELECT r.user_id,r.id,r."budgetId",b.name AS "budgetName",r.label,r.direction,r."firstDate",r."endDate",
        r."cancelledAt",r.cadence,r."amountCents",r."costCenterId",r."standardCostCenter",
        cc.label AS "costCenterLabel",cat.label AS "categoryLabel",t.title AS "taskTitle",
-       forecast_moyenne_mensuelle(r."amountCents",r.cadence) AS "monthlyAverageCents"
+       "FUNC_MB_moyenne_mensuelle"(r."amountCents",r.cadence) AS "monthlyAverageCents"
 FROM "MB_recurrences" r
 LEFT JOIN "MB_budgets" b ON (b.user_id,b.id)=(r.user_id,r."budgetId")
 LEFT JOIN "MB_cost_centers" cc ON (cc.user_id,cc.id)=(r.user_id,r."costCenterId")
@@ -63,7 +63,7 @@ LEFT JOIN "MP_tasks" t ON (t.user_id,t.id)=(r.user_id,r."taskId");
 -- l'utilisateur, qui désigne le projet de vie, le budget de vie et le patrimoine suivis par ce cycle. On remonte
 -- cette chaîne pour afficher le nom du budget et du patrimoine. Une période reste listée même si la chaîne est
 -- incomplète (cycle ouvert avant la composition, par exemple).
-CREATE OR REPLACE VIEW forecast_cycles AS
+CREATE OR REPLACE VIEW "VIEW_CL_cycles" AS
 SELECT c.user_id,c.id,c."cycleLinkId",c."idCycle",c."periodKey",c."periodStart",c."periodEnd",
        c."openedAt",c."closedAt",l."bpmCompositionId",m."coreProjectId",m."budgetId",m."patrimoineId",
        b.name AS "budgetName",p.label AS wealth_label
@@ -77,7 +77,7 @@ LEFT JOIN "PT_patrimoines" p ON (p.user_id,p.id)=(m.user_id,m."patrimoineId");
 -- cette capitalisation (même patrimoine) pour vérifier que le montant versé égale le résultat. Une clôture sans
 -- versement (résultat nul, ancienne clôture) reste listée. Les projets dotés pendant la période sont lus dans le
 -- bilan enregistré à la clôture (nombre, montant total, trois premiers noms).
-CREATE OR REPLACE VIEW forecast_clotures AS
+CREATE OR REPLACE VIEW "VIEW_CL_clotures" AS
 SELECT c.user_id,c.id,c."cycleLinkId",c."periodKey",c."periodStart",c."periodEnd",c."budgetId",
        c."patrimoineId",c."resultCents",c."capitalizationId",k."amountCents" AS transferred_cents,
        c."resultCents"-k."amountCents" AS transfer_gap_cents,
@@ -96,10 +96,10 @@ CROSS JOIN LATERAL (
 -- Demandes de budget d'une tâche. Une demande porte sur le budget d'un projet et une tâche ; quand elle dépasse
 -- l'enveloppe, elle a ouvert un dépassement (sur le même budget), dont on montre l'état et le montant. Toute
 -- demande reste listée, avec ou sans dépassement.
-CREATE OR REPLACE VIEW forecast_demandes AS
+CREATE OR REPLACE VIEW "VIEW_MP_demandes" AS
 SELECT d.user_id,d.id,d."budgetId",b."projectTitle",d."taskId",t.title AS "taskTitle",d.status,
        d."amountCents",d."requestedAt",d."decidedAt",o.id AS overrun_id,o.status AS overrun_status,o."amountCents" AS overrun_cents
 FROM "MP_task_budget_requests" d
-LEFT JOIN forecast_budgets b ON (b.user_id,b.id)=(d.user_id,d."budgetId")
+LEFT JOIN "VIEW_MB_budgets" b ON (b.user_id,b.id)=(d.user_id,d."budgetId")
 LEFT JOIN "MP_tasks" t ON (t.user_id,t.id)=(d.user_id,d."taskId")
 LEFT JOIN "MP_project_overruns" o ON (o.user_id,o.id)=(d.user_id,d."overrunId") AND o."budgetId"=d."budgetId";

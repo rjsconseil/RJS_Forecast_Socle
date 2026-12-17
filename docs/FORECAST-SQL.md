@@ -18,13 +18,13 @@ quand le champ technique id est déjà occupé et que le métier utilise data_id
 
 | Question | Point de contrôle | Unité de lecture |
 |---|---|---|
-| Quel montant apparaît sur la ligne ? | forecast_mouvements | Un mouvement. displayAmountCents prend le réalisé si disponible sur une ligne réalisée, sinon le prévu. differenceCents vaut réalisé moins prévu sur une ligne réalisée. |
-| D'où vient le libellé ? | forecast_mouvements | label reste brut, displayLabel retire les espaces de bord, projectTaskLabel assemble les titres disponibles. |
-| Quel budget récurrent ? | forecast_recurrences | Une récurrence. La moyenne mensuelle est arrondie par ligne avant cumul. Le lot monthly applique la date de référence. |
-| Quel flux dans le cycle ? | forecast_flux_cycle, forecast_imputations | Les encaissements et dépenses suivent realizedDate. Pour l'imputation, effectiveAccountingDate privilégie accountingDate. |
-| Quel financement des projets ? | forecast_projets, forecast_taches, forecast_depassements | Les tâches sont agrégées par projet et les dépassements par budget avant rapprochement. |
-| Quelle trace dans le patrimoine ? | forecast_clotures, forecast_capitalisations, forecast_bilans | Le résultat moins la capitalisation donne transfer_gap_cents. Le cumul suit les capitalisations. Le bilan statistique porte sur le lien de cycle. |
-| Un lien pointe-t-il dans le vide ? | forecast_orphelins | Un lien cassé : collection, champ, identifiant de l'objet et identifiant visé introuvable chez le même utilisateur. Aucune ligne = modèle sain. |
+| Quel montant apparaît sur la ligne ? | "VIEW_MQ_mouvements" | Un mouvement. displayAmountCents prend le réalisé si disponible sur une ligne réalisée, sinon le prévu. differenceCents vaut réalisé moins prévu sur une ligne réalisée. |
+| D'où vient le libellé ? | "VIEW_MQ_mouvements" | label reste brut, displayLabel retire les espaces de bord, projectTaskLabel assemble les titres disponibles. |
+| Quel budget récurrent ? | "VIEW_MB_recurrences" | Une récurrence. La moyenne mensuelle est arrondie par ligne avant cumul. Le lot monthly applique la date de référence. |
+| Quel flux dans le cycle ? | "VIEW_CL_flux_cycle", "VIEW_MP_imputations" | Les encaissements et dépenses suivent realizedDate. Pour l'imputation, effectiveAccountingDate privilégie accountingDate. |
+| Quel financement des projets ? | "VIEW_MP_projets", "VIEW_MP_taches", "VIEW_MP_depassements" | Les tâches sont agrégées par projet et les dépassements par budget avant rapprochement. |
+| Quelle trace dans le patrimoine ? | "VIEW_CL_clotures", "VIEW_PT_capitalisations", "VIEW_CL_bilans" | Le résultat moins la capitalisation donne transfer_gap_cents. Le cumul suit les capitalisations. Le bilan statistique porte sur le lien de cycle. |
+| Un lien pointe-t-il dans le vide ? | "VIEW_PARAM_orphelins" | Un lien cassé : collection, champ, identifiant de l'objet et identifiant visé introuvable chez le même utilisateur. Aucune ligne = modèle sain. |
 
 ## Standard d'accès dans les modules
 
@@ -39,7 +39,7 @@ Un parcours complet passe par `tous(state.<collection>)` : liste partagée et fi
 ## Types des champs
 
 Chaque colonne a son vrai type PostgreSQL, choisi une seule fois par `typeMetier` dans
-[pg-schema.mjs](../api/src/socle/data/engines/pg-schema.mjs) :
+[declarations.mjs](../base-de-donnees/schema/declarations.mjs) :
 
 - `date` pour un jour : `date`, `…Date`, `periodStart`, `periodEnd`, `…On`, et les « …At » du budget qui portent
   un jour (`JOURS_EN_AT` : demandes et dépassements `requestedAt`, `decidedAt`, `billedAt`, `cancelledAt`,
@@ -61,22 +61,22 @@ réinstallées. Toutes les colonnes qui ont du sens pour un objet sont déclaré
 ## Filtres standard
 
 Chaque condition métier qui choisit des lignes est écrite une seule fois, sous un nom, dans
-[00-filtres.sql](../api/src/socle/data/engines/sql/00-filtres.sql). Les vues, les lectures nommées et
+[00-filtres.sql](../base-de-donnees/objets/00-filtres.sql). Les vues, les lectures nommées et
 les fonctions l'appellent par ce nom : changer un filtre à cet endroit change toutes les requêtes.
 
 | Filtre | Vrai quand |
 | --- | --- |
-| `forecast_mouvement_compte(statut)` | le mouvement n'est pas annulé |
-| `forecast_mouvement_regle(statut)` | le mouvement est réglé |
-| `forecast_budget_de_projet(role)` | le budget est celui d'un projet de la vie |
-| `forecast_dans_periode(jour, debut, fin)` | le jour est dans la période, bornes incluses |
-| `forecast_recurrence_annulee(annulee)` | la récurrence est annulée |
-| `forecast_recurrence_active(annulee, fin, jour)` | la récurrence n'est ni annulée ni terminée au jour donné |
-| `forecast_echeance_depassee(echeance, jour)` | l'échéance est passée au jour donné |
-| `forecast_mouvement_valide_projet(…)` | le mouvement est validé pour son projet de la vie (réglé, après l'attribution de l'enveloppe, ou gain indépendant) |
-| `forecast_tache_terminee(statut)` | la tâche est terminée |
-| `forecast_depassement_en_attente / _accorde / _facture(statut)` | le dépassement est à cet état |
-| `forecast_objectif_visible(retire)` | l'objectif n'est pas retiré |
+| `"FUNC_MQ_mouvement_compte"(statut)` | le mouvement n'est pas annulé |
+| `"FUNC_MQ_mouvement_regle"(statut)` | le mouvement est réglé |
+| `"FUNC_MB_budget_de_projet"(role)` | le budget est celui d'un projet de la vie |
+| `outils."FUNC_dans_periode"(jour, debut, fin)` | le jour est dans la période, bornes incluses |
+| `"FUNC_MB_recurrence_annulee"(annulee)` | la récurrence est annulée |
+| `"FUNC_MB_recurrence_active"(annulee, fin, jour)` | la récurrence n'est ni annulée ni terminée au jour donné |
+| `"FUNC_MB_echeance_depassee"(echeance, jour)` | l'échéance est passée au jour donné |
+| `"FUNC_MP_mouvement_valide"(…)` | le mouvement est validé pour son projet de la vie (réglé, après l'attribution de l'enveloppe, ou gain indépendant) |
+| `"FUNC_MP_tache_terminee"(statut)` | la tâche est terminée |
+| `"FUNC_MP_depassement_en_attente" / _accorde / _facture(statut)` | le dépassement est à cet état |
+| `"FUNC_PT_objectif_visible"(retire)` | l'objectif n'est pas retiré |
 
 Un filtre répond toujours vrai ou faux (une valeur absente ne passe pas). PostgreSQL recopie ces
 fonctions dans la requête : les index restent utilisés. Ils n'existent qu'ici : aucun filtre jumeau
@@ -89,43 +89,43 @@ directement les tables quand elle n'a besoin d'aucun libellé (flux du jour, cal
 
 ## Échéances en base
 
-[06-echeances.sql](../api/src/socle/data/engines/sql/06-echeances.sql) calcule les dates à venir :
+[06-echeances.sql](../base-de-donnees/objets/06-echeances.sql) calcule les dates à venir :
 
-- `forecast_occurrences(premiere, cadence, fin, debut, jusqua)` : les occurrences d'une récurrence dans une
+- `"FUNC_MB_occurrences"(premiere, cadence, fin, debut, jusqua)` : les occurrences d'une récurrence dans une
   fenêtre (hebdomadaire tous les 7 jours ; mensuelle et annuelle au même jour du mois, ramené au dernier jour
   quand il n'existe pas) ;
-- `forecast_echeances(profil, debut, jusqua, aujourdhui)` : les échéances d'un profil par date prévue, mouvements
+- `"FUNC_MB_echeances"(profil, debut, jusqua, aujourdhui)` : les échéances d'un profil par date prévue, mouvements
   et occurrences attendues pas encore réglées, avec la marque « dépassée ».
 
 ```sql
 SELECT "plannedDate", label, "plannedCents", depassee
-FROM forecast_echeances('usr_…', '2026-12-01', '2027-11-30', current_date) ORDER BY 1;
+FROM "FUNC_MB_echeances"('usr_…', '2026-12-01', '2027-11-30', current_date) ORDER BY 1;
 ```
 
 Le test de concordance compare ces dates à celles du calcul JS (`occurrenceDates`, `budgetLines`).
 
 Les écrans lisent ces échéances par la lecture nommée `echeances` : les occurrences attendues de la fenêtre
-`forecast_fenetre_debut(jour)` → `forecast_fenetre_fin(jour)` (trois ans avant et après le jour de lecture).
+`"FUNC_MB_fenetre_debut"(jour)` → `"FUNC_MB_fenetre_fin"(jour)` (trois ans avant et après le jour de lecture).
 `budgetLines` (lignes de budget par date prévue, utilisées par les mouvements, le calendrier, la projection, la
 clôture, les plafonds…) prend ses occurrences dans ce lot quand la base l'a préparé et que la période demandée y
 tient ; sinon (brouillon d'une commande, période plus large) il les calcule lui-même, avec le même résultat.
 
 ## Cycles en base
 
-[07-cycles.sql](../api/src/socle/data/engines/sql/07-cycles.sql) calcule les périodes des cycles, avec les mêmes
+[07-cycles.sql](../base-de-donnees/objets/07-cycles.sql) calcule les périodes des cycles, avec les mêmes
 règles que [periods.mjs](../api/src/modules/cycle/periods.mjs) : une période commence le jour d'ancrage (1 à 28)
 d'un mois et finit la veille du même jour le mois suivant.
 
-- `forecast_periode_rang(jour, ancrage)` : rang de la période qui contient un jour (mois depuis l'an 0) ;
-- `forecast_periode_debut(rang, ancrage)`, `forecast_periode_fin(rang, ancrage)`, `forecast_periode_cle(rang)`
+- `"FUNC_CL_periode_rang"(jour, ancrage)` : rang de la période qui contient un jour (mois depuis l'an 0) ;
+- `"FUNC_CL_periode_debut"(rang, ancrage)`, `"FUNC_CL_periode_fin"(rang, ancrage)`, `"FUNC_CL_periode_cle"(rang)`
   (AAAA-MM) ;
-- `forecast_id_cycle(rang, premier_rang)` : identifiant MMMAA_NNNNN (NOV26_00001) ;
-- `forecast_periodes(profil, jour)` : une ligne par période de chaque cycle actif, de la première à celle du jour,
+- `"FUNC_CL_id_cycle"(rang, premier_rang)` : identifiant MMMAA_NNNNN (NOV26_00001) ;
+- `"FUNC_CL_periodes"(profil, jour)` : une ligne par période de chaque cycle actif, de la première à celle du jour,
   avec son identifiant (celui enregistré dans `CL_cycles`, sinon celui qu'elle recevra) et si elle est ouverte.
 
 ```sql
 SELECT "periodKey", "periodStart", "periodEnd", "idCycle", opened, "current"
-FROM forecast_periodes('usr_…', current_date) ORDER BY rank;
+FROM "FUNC_CL_periodes"('usr_…', current_date) ORDER BY rank;
 ```
 
 Les écrans du cycle (tableau de bord, historique des périodes, horloge du cycle, clôture, bilans, règlements)
@@ -159,20 +159,20 @@ SELECT procedure, issue, "lanceLe", "dureeMs", lignes FROM "PARAM_lancements" OR
 ## Règles en base
 
 Chaque règle de gestion répétée par les vues est une fonction SQL unique, définie dans
-[00-regles.sql](../api/src/socle/data/engines/sql/00-regles.sql) : date d'imputation,
+[00-regles.sql](../base-de-donnees/objets/00-regles.sql) : date d'imputation,
 montant affiché, écart, effet sur la trésorerie, coût pour un projet, moyenne mensuelle,
 source de financement et référence du poste. Ces fonctions `IMMUTABLE` d'une seule
 expression sont recopiées par PostgreSQL dans la requête : elles ne coûtent rien à
 l'exécution. On les appelle aussi dans DBeaver, par exemple
-`SELECT forecast_moyenne_mensuelle(5200, 'weekly')`. Ces règles ne sont écrites qu'en SQL.
+`SELECT "FUNC_MB_moyenne_mensuelle"(5200, 'weekly')`. Ces règles ne sont écrites qu'en SQL.
 
 Les liens entre objets sont indexés sur `(user_id, champ)`, dans l'ordre des jointures des
-vues (déclarés dans `CORE_INDEXES` de `pg-schema.mjs`, créés à l'ouverture du moteur).
+vues (déclarés dans `CORE_INDEXES` de `base-de-donnees/schema/declarations.mjs`, créés par l’installateur).
 
 ## Garanties en base
 
 Le moteur pose des contrôles `CHECK` sur les collections du grand noyau (`declaredChecksOf` dans
-`pg-schema.mjs`), nommés `g_<table>_<champ>_<sorte>` :
+`base-de-donnees/schema/declarations.mjs`), nommés `g_<table>_<champ>_<sorte>` :
 
 - `entier` : tout montant en centimes (`…Cents`) est un nombre entier ;
 - `date` : `date`, `…Date`, `periodStart` et `periodEnd` sont au format `AAAA-MM-JJ` ;
@@ -182,14 +182,14 @@ Le moteur pose des contrôles `CHECK` sur les collections du grand noyau (`decla
 
 Chaque garantie est posée `NOT VALID`, puis validée si les lignes existantes la respectent. Sinon elle reste
 `NOT VALID` : les nouvelles écritures sont contrôlées, l'ouverture n'est pas bloquée, et la vue
-`forecast_garanties` la montre avec `validee = false` jusqu'à correction (elle est retentée à chaque démarrage).
+`"VIEW_PARAM_garanties"` la montre avec `validee = false` jusqu'à correction (elle est retentée à chaque démarrage).
 Une écriture refusée remonte comme une erreur de validation.
 
 ## Étendre les lectures
 
-Les [relations](../api/src/socle/data/engines/sql/01-relations.sql) et les
-[calculs](../api/src/socle/data/engines/sql/02-calculs.sql) forment le socle.
-Les [vues des dossiers](../api/src/socle/data/engines/sql/04-application-projets.sql)
+Les [relations](../base-de-donnees/objets/01-relations.sql) et les
+[calculs](../base-de-donnees/objets/02-calculs.sql) forment le socle.
+Les [vues des dossiers](../base-de-donnees/objets/04-application-projets.sql)
 s'installent si les tables correspondantes sont présentes. Une vue peut servir au
 diagnostic sans être chargée par le site.
 
@@ -198,7 +198,7 @@ Le site lit les données préparées par la base d'une seule façon : les **lect
 fichier `lectures.mjs` du module qui en possède les règles (`modules/<module>/lectures.mjs`) :
 son nom, sa clé et les pages de l'API qui en ont besoin. Elle n'a aucun calcul en JavaScript.
 Son lot SQL porte le même nom, sous l'en-tête `-- lecture <nom>`, dans les
-[requêtes des écrans](../api/src/socle/data/engines/sql/03-lectures.sql) ; il liste ses champs (jamais de
+[requêtes des écrans](../base-de-donnees/objets/03-lectures.sql) ; il liste ses champs (jamais de
 `SELECT *`) et type ses paramètres (`$1::text` pour le profil, `$2::date` pour le jour de la lecture).
 
 ```js

@@ -95,12 +95,11 @@ Le site (`scripts/site-server.mjs`) :
 - `curl https://forecast.exemple.fr/api/health` rend `200`.
 
 
-## Migration PostgreSQL vers les colonnes métier
+## Installation et mise à jour de la base
 
-- Le script `node api/scripts/pg-payload-columns.mjs` ajoute et remplit les colonnes à partir des tables historiques. Utiliser `SOCLE_PG_URL` pour cibler explicitement la base voulue. Le moteur historique continue de lire et écrire `data` pendant cette étape.
-- Pour la bascule, faire une sauvegarde et arrêter l’ensemble des API de l’ancienne version. Le premier démarrage de la nouvelle version rattrape les dernières écritures historiques, vérifie les valeurs, transfère les index de recherche et supprime `data` dans une transaction. Redémarrer les autres API avec la même version.
-- Les bases déjà basculées gardaient une archive `data_obsolete` : au démarrage, elle est supprimée table par table quand chaque clé a sa colonne et que chaque ligne a la même valeur en colonne ou une révision plus récente ; sinon elle est gardée et signalée (`pg.data_obsolete.gardee` dans le journal). Faire une sauvegarde (`pg_dump`) avant la mise à jour. Les écritures utilisent les colonnes métier. Les clés qui entrent en collision avec une colonne technique portent un préfixe `data_` et leur nom d’origine est conservé en commentaire. Les scalaires homogènes sont stockés avec leur type métier : `date` pour un jour, `timestamptz` pour un horodatage, `bigint` pour des centimes ou une révision, sinon `text`, `numeric` ou `boolean` (voir FORECAST-SQL.md, « Types des champs ») ; une base existante est convertie au premier démarrage, après contrôle de chaque valeur. Les structures et champs de types variables utilisent leur propre colonne `jsonb`.
-- Toutes les collections du socle et des applications autonomes sont déclarées dans `api/src/socle/data/engines/pg-schema.mjs` et contrôlées en CI par `api/test/pg-schema-sync.test.mjs` (garantie zéro `ALTER TABLE` runtime sous verrou exclusif lors des écritures).
+- Tout ce qui met en place la base est dans `base-de-donnees/` (voir [son README](../base-de-donnees/README.md)). Le site ne fait aucune DDL : il refuse de démarrer sur une base qui n'a pas été installée par les scripts du dépôt (erreur `BASE_NON_INSTALLEE`, avec la commande à lancer).
+- Base neuve : `npm run base:installer`. Base existante, quand la base change : arrêter toutes les API, `npm run base:mettre-a-jour` (sauvegarde `pg_dump`, base neuve installée par les scripts à jour, données rechargées et comparées ligne à ligne, échange des noms ; l'ancienne base est gardée sous `<base>_avant_<date>`), puis redémarrer les API.
+- Les colonnes métier sont typées (`date`, `timestamptz`, `bigint`, `integer`, sinon `text`, `numeric`, `boolean`, `jsonb` ; voir FORECAST-SQL.md). Toutes les collections du socle et des applications autonomes sont déclarées dans `base-de-donnees/schema/declarations.mjs` ; `api/test/pg-schema-sync.test.mjs` vérifie en CI que les flux critiques n'écrivent aucun champ non déclaré.
 
 ## Artefacts de production, sauvegardes et observabilité
 

@@ -9,76 +9,76 @@
 SELECT id,"budgetId","monthlyAverageCents",
        coalesce(sum("monthlyAverageCents") FILTER (WHERE direction='income') OVER w,0) AS "incomeCents",
        coalesce(sum("monthlyAverageCents") FILTER (WHERE direction='charge') OVER w,0) AS "chargeCents"
-FROM forecast_recurrences
-WHERE user_id=$1::text AND forecast_recurrence_active("cancelledAt","endDate",$2::date)
+FROM "VIEW_MB_recurrences"
+WHERE user_id=$1::text AND "FUNC_MB_recurrence_active"("cancelledAt","endDate",$2::date)
 WINDOW w AS (PARTITION BY "budgetId");
 
 -- lecture projects
 -- Projets : pour chaque projet, nombre de tâches, tâches estimées et heures prévues.
 SELECT id,"estimatedTaskCount","plannedHundredths","taskCount"
-FROM forecast_projets
+FROM "VIEW_MP_projets"
 WHERE user_id=$1::text;
 
 -- lecture wealth
 -- Patrimoine : total versé à chaque patrimoine.
 SELECT id,"capitalizedCents"
-FROM forecast_patrimoine
+FROM "VIEW_PT_patrimoine"
 WHERE user_id=$1::text;
 
 -- lecture running
 -- Patrimoine : cumul des versements jusqu'à chaque capitalisation.
 SELECT id,"cumulativeCents"
-FROM forecast_capitalisations
+FROM "VIEW_PT_capitalisations"
 WHERE user_id=$1::text;
 
 -- lecture cycles
 -- Bilans : statistiques des clôtures de chaque liaison de cycle.
 SELECT "cycleLinkId","cumulativeCents","negativeCount","positiveCount","zeroCount","worstCents","bestCents"
-FROM forecast_bilans
+FROM "VIEW_CL_bilans"
 WHERE user_id=$1::text;
 
 -- lecture allocations
 -- Bilans : projets dotés pendant la période de chaque clôture.
 SELECT id,"allocatedCents","allocatedCount","allocatedNames"
-FROM forecast_clotures
+FROM "VIEW_CL_clotures"
 WHERE user_id=$1::text;
 
 -- lecture operations
 -- Mouvements : chaque mouvement qui compte, prêt à afficher (libellé, montant, écart, poste, budget, tâche).
 SELECT id,"displayLabel","displayAmountCents","costCenterLabel","categoryLabel","effectiveAccountingDate",
        "differenceCents","budgetName",role,"taskTitle","costCenterRef"
-FROM forecast_mouvements
-WHERE user_id=$1::text AND forecast_mouvement_compte(status);
+FROM "VIEW_MQ_mouvements"
+WHERE user_id=$1::text AND "FUNC_MQ_mouvement_compte"(status);
 
 -- lecture tasks
 -- Tâches : le projet de chaque tâche et son titre.
 SELECT id,"projectId","projectTitle"
-FROM forecast_taches
+FROM "VIEW_MP_taches"
 WHERE user_id=$1::text;
 
 -- lecture overruns
 -- Projets : dépassements en attente de décision, par budget.
 SELECT "budgetId","pendingOverrunCents"
-FROM forecast_depassements
+FROM "VIEW_MP_depassements"
 WHERE user_id=$1::text;
 
 -- lecture payments
 -- Règlements par cycle : reçu, dépensé et solde de chaque budget dans chaque période de cycle.
 SELECT "cycleLinkId","budgetId","periodStart","periodEnd","receivedCents","spentCents","netCents"
-FROM forecast_flux_cycle
+FROM "VIEW_CL_flux_cycle"
 WHERE user_id=$1::text;
 
 -- lecture postings
 -- Projets : chaque mouvement validé d'un projet de la vie (date d'imputation, source, coût signé).
 SELECT id,"budgetId","effectiveAccountingDate","effectiveFundingSource","projectMoveCents"
-FROM forecast_imputations
+FROM "VIEW_MP_imputations"
 WHERE user_id=$1::text;
 
 -- lecture echeances
 -- Échéances : les occurrences attendues des récurrences, pas encore devenues un mouvement, dans la fenêtre préparée
 -- autour du jour de la lecture. Les écrans en tirent les lignes de budget par date prévue (budgetLines).
 SELECT id,"recurrenceId","budgetId","occurrenceDate"
-FROM forecast_echeances($1::text,forecast_fenetre_debut($2::date),forecast_fenetre_fin($2::date),$2::date)
+FROM "FUNC_MB_echeances"($1::text,"FUNC_MB_fenetre_debut"($2::date),"FUNC_MB_fenetre_fin"($2::date),$2::date)
 WHERE kind='occurrence'
 ORDER BY "recurrenceId","occurrenceDate";
 
@@ -86,4 +86,4 @@ ORDER BY "recurrenceId","occurrenceDate";
 -- Périodes des cycles : une ligne par période de chaque cycle actif, de la première à celle du jour de la lecture,
 -- avec son identifiant (MMMAA_NNNNN) et si elle est déjà enregistrée (ouverte). Procédure CL_periodes (08-procedures.sql) :
 -- résultat enregistré si les entrées n'ont pas changé, sinon calcul direct puis enregistrement en arrière-plan.
-CALL "CL_periodes"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+CALL "PROC_CL_periodes"($1::text,$2::date,$3::text,NULL,NULL,NULL);

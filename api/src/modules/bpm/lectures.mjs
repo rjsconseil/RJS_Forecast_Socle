@@ -1,5 +1,5 @@
 // Lectures nommées de BPM (voir socle/data/lectures.mjs) : lots SQL `cycles`, `allocations` et `payments`
-// et `periodes` (socle/data/engines/sql/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
+// et `periodes` (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
 
 /** Clé d'une ligne de règlements : un budget dans une période d'un cycle. */
 export const clePaiements = (cycleLinkId, budgetId, periodStart, periodEnd) => [cycleLinkId, budgetId, periodStart, periodEnd].join('\0');

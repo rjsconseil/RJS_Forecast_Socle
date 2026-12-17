@@ -3,7 +3,7 @@
 // (periods.mjs lit SOCLE_TODAY à chaque appel).
 import { randomUUID } from 'node:crypto';
 import { createSocle } from '../src/socle/index.mjs';
-import { ouvrirBaseEssai } from '../src/socle/data/base-essai.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createApplicationsModule } from '../src/modules/applications/index.mjs';
 
@@ -22,7 +22,7 @@ process.env.SOCLE_TODAY = TODAY;
 export const SOCLE_SANS_APPLICATIONS = SOCLE_MODULES.map((m) => (m.id === 'applications' ? createApplicationsModule([]) : m));
 
 export async function makeSocle({ faultInjection = true, closingLock = false, modules = SOCLE_MODULES } = {}) {
-  const { url: pgUrl } = await ouvrirBaseEssai();
+  const { url: pgUrl } = await ouvrirBaseEssai({ modules });
   let current = await createSocle({ pgUrl, modules, faultInjection });
   await vue(current);
   if (!closingLock) await current.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests historiques' });
@@ -52,7 +52,7 @@ export const vue = (socle) => socle.store.within(null, () => socle.stateOf(null)
 
 /** Socle neuf sur une base d'essai, sans réglage de test (modules au choix). */
 export async function socleEssai({ modules = SOCLE_MODULES, ...opts } = {}) {
-  const { url: pgUrl } = await ouvrirBaseEssai();
+  const { url: pgUrl } = await ouvrirBaseEssai({ modules });
   const socle = await createSocle({ pgUrl, modules, ...opts });
   await vue(socle);
   return socle;

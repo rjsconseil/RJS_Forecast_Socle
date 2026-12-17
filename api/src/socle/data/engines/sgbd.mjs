@@ -7,38 +7,23 @@
 //   qu'elle touche, dans une transaction (UPDATE … WHERE revision = attendue) : écrite ailleurs entre-temps →
 //   PERSISTENCE_CONFLICT, la couche de gestion relit et rejoue ; rien n'est jamais écrasé ;
 // - une partition se lit en un seul aller-retour (UNION ALL de ses tables).
-// Connexion : `SOCLE_PG_URL` (ex. postgres://user@host:5432/base), ou l'adresse d'une base d'essai (base-essai.mjs).
-import { restoreScalars } from './pg-scalars.mjs';
-import { apresLecture, enArrierePlan, installScreens, lireLots, readScreens, screenNames } from './pg-screens.mjs';
-import { renommerTablesTechniquesPg } from './tables-techniques.mjs';
+// - le site ne fait AUCUNE DDL : la base est mise en place par son installateur (base-de-donnees/, npm run
+//   base:installer / base:mettre-a-jour). À l'ouverture, le moteur vérifie que la base a été installée par les scripts
+//   du dépôt (version de l'installation), puis lit les catalogues installés (tables, colonnes, lectures nommées) ;
+//   une collection ou un champ absent de ces catalogues est une erreur, jamais une table ou une colonne créée à la volée.
+// Connexion : `SOCLE_PG_URL` (ex. postgres://user@host:5432/base), ou l'adresse d'une base d'essai (base-de-donnees/installation/base-essai.mjs).
+import { CLE_VERSION, versionInstallation } from '../../../../../base-de-donnees/installation/version.mjs';
+import { apresLecture, enArrierePlan, lireLots, readScreens } from './pg-screens.mjs';
 import { journalEntry } from '../journal.mjs';
 import { DomainError, fail } from '../../errors.mjs';
 import { logEvent } from '../../logger.mjs';
-import { JOURNAL_WINDOW, q, relocationsOf, SECTIONS, SYSTEM_PARTITION, sectionPrefixOfTable, tableOf } from './tables.mjs';
-import {
-  bumpSchemaVersion, decodePayload, ensurePayloadColumns, hasLegacyDataColumn, isCatalogSynced, loadCatalogSchemas,
-  lockPayload, lockPayloadSnapshot, lookupExpression, migratePayloadColumns, needsColumns, NULL_FIELDS,
-  columnsToType, obsoleteTables, retiredColumns, retirerChampsVides, retirerDataObsolete, typerColonnes,
-  PAYLOAD_CATALOG_DDL, payloadProjection, payloadSchemas, payloadWrite, readSchemaVersion, requiredFields,
-  syncPayloadCatalog, unlockPayloadSnapshot,
-} from './pg-payload.mjs';
-import { CHAMPS_RETIRES, declaredChecksOf, declaredColumnsOf, declaredIndexesOf, isSystemOnlyCollection } from './pg-schema.mjs';
+import { JOURNAL_WINDOW, q, SECTIONS, SYSTEM_PARTITION } from './tables.mjs';
+import { decodePayload, loadCatalogSchemas, lookupExpression, missingColumns, payloadProjection, payloadWrite, requiredFields } from './pg-payload.mjs';
 
 const PARTITION_SCALARS = new Set(['revision', 'updatedAt']);
 const conflict = (message, details) => new DomainError('PERSISTENCE_CONFLICT', message, details);
 const userParam = (key) => (key === SYSTEM_PARTITION ? null : key);
-
-const BASE_SCHEMA = `
-  CREATE TABLE IF NOT EXISTS "PARAM_store" (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS "PARAM_tables" (collection TEXT PRIMARY KEY, table_name TEXT NOT NULL UNIQUE, section TEXT NOT NULL, space TEXT, ord BIGSERIAL);
-  CREATE TABLE IF NOT EXISTS "PARAM_journal" (seq BIGSERIAL PRIMARY KEY, at TEXT, command TEXT, user_id TEXT, outcome TEXT, ${q(NULL_FIELDS)} text[] NOT NULL DEFAULT '{}');
-  CREATE INDEX IF NOT EXISTS "PARAM_journal_user" ON "PARAM_journal" (user_id, seq);
-  CREATE TABLE IF NOT EXISTS "PARAM_limites" (id BIGSERIAL PRIMARY KEY, key TEXT NOT NULL, at BIGINT NOT NULL);
-  CREATE INDEX IF NOT EXISTS "PARAM_limites_key" ON "PARAM_limites" (key, at);
-  CREATE INDEX IF NOT EXISTS "PARAM_limites_at" ON "PARAM_limites" (at);
-  CREATE TABLE IF NOT EXISTS "PARAM_partitions" (user_id TEXT PRIMARY KEY, revision BIGINT NOT NULL, updated_at TEXT, journal_from BIGINT NOT NULL DEFAULT 0, ord BIGSERIAL);
-  ${PAYLOAD_CATALOG_DDL}
-`;
+const nonInstallee = (message, details) => new DomainError('BASE_NON_INSTALLEE', message, { principle: 'P5', ...details });
 
 const TYPE_ERRORS = new Set(['22007', '22008', '22P02', '22003']);
 
@@ -57,17 +42,6 @@ function typeParsers(pg) {
   };
 }
 
-/** Tables du schéma sans clé primaire (aucune ne doit l'être). */
-async function tablesSansClePrimaire(client) {
-  const { rows } = await client.query(`SELECT c.relname AS table_name,
-      EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'id' AND NOT a.attisdropped) AS a_id
-    FROM pg_class c
-    WHERE c.relnamespace = current_schema()::regnamespace AND c.relkind = 'r'
-      AND NOT EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = c.oid AND k.contype = 'p')
-    ORDER BY 1`);
-  return rows.map((r) => ({ table: r.table_name, aId: r.a_id }));
-}
-
 export class SgbdEngine {
   static id = 'sgbd';
   static label = 'PostgreSQL (serveur de base de données, plusieurs serveurs, partitions par user)';
@@ -79,9 +53,9 @@ export class SgbdEngine {
   #closing = false;
   #changeHandler = null;
   #notifyChannel = 'rjs_changes';
-  #schemaVersion = 0;
   #schemas = new Map();
-  #reconciled = new Set();
+  #systeme = new Set();
+  #lectures = [];
   #poolErrors = 0;
   #listenConnected = false;
   #listenAttempt = 0;
@@ -93,7 +67,6 @@ export class SgbdEngine {
       waiting: this.pool?.waitingCount ?? 0,
       errors: this.#poolErrors,
       listenConnected: this.#listenConnected,
-      schemaVersion: this.#schemaVersion,
     };
   }
 
@@ -101,7 +74,6 @@ export class SgbdEngine {
     this.url = url;
     this.pool = null;
     this.tables = new Map();
-    this.relocated = null;
     /** Tests seulement : appelé entre la lecture de la révision et celle des objets d'une partition. */
     this.afterRevisionRead = /** @type {null | ((key: string) => Promise<void>)} */ (null);
   }
@@ -131,7 +103,6 @@ export class SgbdEngine {
     }
     this.#pg = pg;
     this.#closing = false;
-    this.#reconciled.clear();
     this.pool = new pg.Pool({
       connectionString: this.url,
       types: typeParsers(pg),
@@ -146,13 +117,14 @@ export class SgbdEngine {
       if (!this.#closing) logEvent('error', 'pg.pool.error', { message: err?.message ?? String(err) });
     });
     try {
-      await this.#ensureBaseSchema();
+      await this.#verifierInstallation();
       const schema = (await this.pool.query('SELECT current_schema() AS schema')).rows[0]?.schema || 'public';
       this.#notifyChannel = `rjs_changes_${schema.replace(/[^a-zA-Z0-9_]/g, '_')}`.slice(0, 63);
-      await this.#loadTables();
-      if (relocationsOf(this.tables).length) await this.#relocate();
-      await this.#migratePayloads();
-      await this.#syncAndCacheSchemas();
+      const { rows } = await this.pool.query('SELECT collection, table_name, systeme FROM "PARAM_tables" ORDER BY ord');
+      this.tables = new Map(rows.map((r) => [r.collection, r.table_name]));
+      this.#systeme = new Set(rows.filter((r) => r.systeme).map((r) => r.collection));
+      this.#schemas = await loadCatalogSchemas(this.pool);
+      this.#lectures = (await this.pool.query('SELECT nom, texte FROM "PARAM_lectures" ORDER BY nom')).rows.map((r) => [r.nom, r.texte]);
     } catch (err) {
       if (err instanceof DomainError) { await this.close(); throw err; }
       await this.close();
@@ -161,261 +133,38 @@ export class SgbdEngine {
   }
 
   /**
-   * Crée le schéma technique de base une seule fois par schéma PG.
-   * Chemin rapide zéro-verrou sur démarrage chaud ; verrou consultatif en transaction sur démarrage froid
-   * pour éviter toute course PostgreSQL (`23505` sur `pg_type_typname_nsp_index`) quand 2 instances démarrent ensemble.
+   * La base a-t-elle été installée par les scripts du dépôt ? Sinon, rien n'est lu ni écrit : message qui dit quoi
+   * lancer (installer une base vide, ou mettre à jour une base existante en la réinstallant puis en la rechargeant).
    */
-  async #ensureBaseSchema() {
-    const { rows } = await this.pool.query(
-      `SELECT COUNT(*)::int AS n FROM pg_tables WHERE schemaname = current_schema() AND tablename = ANY($1::text[])`,
-      [['PARAM_store', 'PARAM_tables', 'PARAM_journal', 'PARAM_limites', 'PARAM_partitions', 'PARAM_colonnes']],
-    );
-    if (rows[0]?.n === 6) return;
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query("SET LOCAL lock_timeout = '10s'");
-      await client.query("SELECT pg_advisory_xact_lock(hashtext('rjs_base_schema_' || current_schema()))");
-      // Tables techniques encore sous leur ancien nom (SY_…) : renommées en PARAM_… avant de créer le schéma de base.
-      const renommees = await renommerTablesTechniquesPg(client);
-      if (renommees.length) logEvent('info', 'pg.tables_techniques.renommees', { tables: renommees });
-      await client.query(BASE_SCHEMA);
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw err;
-    } finally {
-      client.release();
+  async #verifierInstallation() {
+    const { rows: [base] } = await this.pool.query(`SELECT to_regclass('"PARAM_store"') IS NOT NULL AS installee`);
+    if (!base.installee) {
+      throw nonInstallee('Base non installée : lancer « npm run base:installer » (base vide), ou « npm run base:mettre-a-jour » pour une base d’avant l’installateur.');
+    }
+    const { rows: [v] } = await this.pool.query('SELECT value FROM "PARAM_store" WHERE key = $1', [CLE_VERSION]);
+    const installee = v ? JSON.parse(v.value) : null;
+    if (installee !== versionInstallation()) {
+      throw nonInstallee('Base installée par d’autres scripts que ceux du dépôt : lancer « npm run base:mettre-a-jour » (sauvegarde, réinstallation, rechargement des données).',
+        { installee, attendue: versionInstallation() });
     }
   }
 
-  async #migratePayloads() {
-    const client = await this.pool.connect();
-    try {
-      // Chemin rapide zéro-verrou : si aucune table n'a de colonne legacy `data`, inutile de poser un verrou global.
-      const legacy = await hasLegacyDataColumn(client);
-      const retires = Object.fromEntries(Object.entries(CHAMPS_RETIRES).map(([collection, fields]) => [tableOf(collection), fields]));
-      const sansCle = await tablesSansClePrimaire(client);
-      if (!legacy && !(await obsoleteTables(client)).length && !(await retiredColumns(client, retires)).length
-        && !columnsToType(await loadCatalogSchemas(client)).length && !sansCle.length) return;
-      await client.query('BEGIN');
-      await client.query("SET LOCAL lock_timeout = '10s'");
-      if (legacy) await migratePayloadColumns(client, { retire: true });
-      // Archive des premières bascules : supprimée table par table une fois vérifiée contre les colonnes métier.
-      for (const r of await retirerDataObsolete(client)) {
-        logEvent(r.dropped ? 'info' : 'warn', r.dropped ? 'pg.data_obsolete.supprimee' : 'pg.data_obsolete.gardee', r);
-      }
-      // Doublons retirés du modèle : colonne supprimée quand elle est vide.
-      for (const r of await retirerChampsVides(client, retires)) {
-        logEvent(r.dropped ? 'info' : 'warn', r.dropped ? 'pg.champ_retire.supprime' : 'pg.champ_retire.garde', r);
-      }
-      // Une clé primaire sur chaque table : identifiant technique pour les tables qui n'en ont pas (compteurs).
-      for (const { table, aId } of sansCle) {
-        await client.query(aId ? `ALTER TABLE ${q(table)} ADD PRIMARY KEY (id)` : `ALTER TABLE ${q(table)} ADD COLUMN id BIGSERIAL PRIMARY KEY`);
-      }
-      // Types métier : jours en date, horodatages en timestamptz, centimes et révisions en bigint.
-      const types = await typerColonnes(client);
-      if (types.length) logEvent('info', 'pg.types.convertis', { colonnes: types.length });
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw err;
-    } finally {
-      client.release();
+  /** Table installée d'une collection ; une collection que l'installateur n'a pas créée est une erreur. */
+  #tableDe(collection) {
+    const table = this.tables.get(collection);
+    if (!table) throw nonInstallee(`La collection « ${collection} » n’a pas de table dans la base installée : la déclarer dans le schéma (base-de-donnees/schema) et mettre la base à jour.`, { collection });
+    return table;
+  }
+
+  /** Vérifie que chaque collection du site a sa table ; active les lectures nommées installées. */
+  async ensureTables(collections) {
+    const manquantes = collections.filter((c) => !this.tables.has(c));
+    if (manquantes.length) {
+      throw nonInstallee(`Collections sans table dans la base installée : ${manquantes.join(', ')}. Mettre la base à jour (npm run base:mettre-a-jour).`, { collections: manquantes });
     }
-  }
-
-  async #syncAndCacheSchemas() {
-    const client = await this.pool.connect();
-    try {
-      // Zéro-downtime au redémarrage / scale-out : lecture seule sans verrou exclusif si le catalogue est déjà synchronisé.
-      if (await isCatalogSynced(client)) {
-        const version = await readSchemaVersion(client);
-        const schemas = await loadCatalogSchemas(client);
-        this.#schemaVersion = version;
-        this.#schemas = schemas;
-        return;
-      }
-      await client.query('BEGIN');
-      await client.query("SET LOCAL lock_timeout = '10s'");
-      await lockPayload(client, true);
-      const version = await syncPayloadCatalog(client);
-      const schemas = await loadCatalogSchemas(client);
-      await client.query('COMMIT');
-      this.#schemaVersion = version;
-      this.#schemas = schemas;
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw err;
-    } finally {
-      client.release();
-    }
-  }
-
-  /** Retourne les schémas demandés depuis le cache mémoire si la version SQL n'a pas changé, sinon recharge PARAM_colonnes et PARAM_tables. */
-  async #getSchemas(client, tables) {
-    const version = await readSchemaVersion(client);
-    const missing = tables.some((t) => !this.#schemas.has(t));
-    if (version !== this.#schemaVersion || missing) {
-      const fresh = await loadCatalogSchemas(client);
-      for (const t of tables) if (!fresh.has(t)) fresh.set(t, { names: new Set(), fields: new Map() });
-      if (version !== this.#schemaVersion) {
-        const { rows } = await client.query('SELECT collection, table_name FROM "PARAM_tables" ORDER BY ord');
-        this.tables = new Map(rows.map((r) => [r.collection, r.table_name]));
-      }
-      this.#schemas = fresh;
-      this.#schemaVersion = version;
-    }
-    return this.#schemas;
-  }
-
-  async #loadTables() {
-    const { rows } = await this.pool.query('SELECT collection, table_name FROM "PARAM_tables" ORDER BY ord');
-    this.tables = new Map(rows.map((r) => [r.collection, r.table_name]));
-  }
-
-  /**
-   * Collections qui ont changé de section : table renommée (ex. SY_parameters → REG_parameters) et PARAM_tables mis à jour,
-   * dans une transaction sous verrou (plusieurs serveurs peuvent ouvrir la base en même temps : le second ne trouve
-   * plus rien à déplacer). Rien n'est copié ni effacé ; une table d'arrivée déjà présente arrête tout.
-   */
-  async #relocate() {
-    const client = await this.pool.connect();
-    const moved = [];
-    try {
-      await client.query('BEGIN');
-      await client.query("SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':PARAM_tables'))");
-      const { rows } = await client.query('SELECT collection, table_name FROM "PARAM_tables" ORDER BY ord');
-      for (const m of relocationsOf(new Map(rows.map((r) => [r.collection, r.table_name])))) {
-        const { rows: found } = await client.query('SELECT to_regclass($1) AS t', [q(m.to)]);
-        if (found[0].t) throw new DomainError('PERSISTENCE_UNAVAILABLE', `Déplacement de « ${m.collection} » : la table ${m.to} existe déjà. Rien n'a été déplacé.`, m);
-        await client.query(`ALTER TABLE ${q(m.from)} RENAME TO ${q(m.to)}`);
-        await client.query(`ALTER INDEX IF EXISTS ${q(m.from + '_user')} RENAME TO ${q(m.to + '_user')}`);
-        await client.query('UPDATE "PARAM_tables" SET table_name = $1, section = $2 WHERE collection = $3', [m.to, m.section, m.collection]);
-        await client.query('UPDATE "PARAM_colonnes" SET table_name = $1 WHERE table_name = $2', [m.to, m.from]);
-        moved.push({ collection: m.collection, from: m.from, to: m.to });
-      }
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw err;
-    } finally {
-      client.release();
-    }
-    if (moved.length) this.relocated = { at: new Date().toISOString(), tables: moved };
-    await this.#loadTables();
-  }
-
-  /**
-   * Garanties (CHECK) à poser ou à valider sur une table : celles qui manquent, plus celles restées NOT VALID
-   * (données anciennes fautives), qu'on retente à chaque ouverture. Vide quand tout est en place et validé.
-   */
-  async #checksToApply(db, collection, table, schema) {
-    const expected = schema ? declaredChecksOf(collection, table, schema.fields) : [];
-    if (!expected.length) return [];
-    const { rows } = await db.query(`SELECT conname, convalidated FROM pg_constraint
-      WHERE contype = 'c' AND conrelid = (quote_ident(current_schema()) || '.' || quote_ident($1))::regclass`, [table]);
-    const state = new Map(rows.map((r) => [r.conname, r.convalidated]));
-    return expected.filter((c) => state.get(c.name) !== true).map((c) => ({ ...c, present: state.has(c.name) }));
-  }
-
-  /**
-   * Pose chaque garantie NOT VALID (les écritures suivantes sont contrôlées), puis tente de la valider sur les
-   * lignes existantes. Une donnée ancienne fautive laisse la garantie NOT VALID, visible dans forecast_garanties,
-   * sans bloquer l'ouverture.
-   */
-  async #applyChecks(client, collection, table) {
-    const schema = (await payloadSchemas(client, [table])).get(table);
-    for (const check of await this.#checksToApply(client, collection, table, schema)) {
-      if (!check.present) await client.query(`ALTER TABLE ${q(table)} ADD CONSTRAINT ${q(check.name)} CHECK (${check.condition}) NOT VALID`);
-      await client.query('SAVEPOINT garantie');
-      try {
-        await client.query(`ALTER TABLE ${q(table)} VALIDATE CONSTRAINT ${q(check.name)}`);
-        await client.query('RELEASE SAVEPOINT garantie');
-      } catch (err) {
-        if (err.code !== '23514') throw err;
-        await client.query('ROLLBACK TO SAVEPOINT garantie');
-      }
-    }
-  }
-
-  /** Crée ou réconcilie la table d'une collection et provisionne ses colonnes/index déclarés (DEC-05 / REV-03). */
-  async #ensureTable(collection, space) {
-    if (this.tables.has(collection) && this.#reconciled.has(collection)) return this.tables.get(collection);
-    const exists = this.tables.has(collection);
-    const table = exists ? this.tables.get(collection) : tableOf(collection);
-    const declaredCols = declaredColumnsOf(collection);
-    const declaredIdxs = declaredIndexesOf(collection);
-    for (const idx of declaredIdxs) if (!declaredCols.has(idx.field)) declaredCols.set(idx.field, idx.type ?? 'text');
-
-    // Chemin rapide zéro-verrou sur table existante déjà conforme en colonnes et index.
-    if (exists) {
-      const cachedSchema = this.#schemas.get(table);
-      const missingCol = declaredCols.size > 0 && (!cachedSchema || needsColumns(cachedSchema, declaredCols));
-      let missingIdx = false;
-      if (!missingCol && declaredIdxs.length) {
-        const expectedNames = declaredIdxs.map((idx) => `${table}_${idx.field}`);
-        const { rows } = await this.pool.query(
-          'SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() AND tablename = $1 AND indexname = ANY($2::text[])',
-          [table, expectedNames],
-        );
-        const present = new Set(rows.map((r) => r.indexname));
-        missingIdx = expectedNames.some((n) => !present.has(n));
-      }
-      const missingCheck = !missingCol && !missingIdx && await this.#checksToApply(this.pool, collection, table, cachedSchema);
-      if (!missingCol && !missingIdx && !missingCheck) {
-        this.#reconciled.add(collection);
-        return table;
-      }
-    }
-
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query("SET LOCAL lock_timeout = '10s'");
-      await lockPayload(client, true);
-      if (!exists) {
-        await client.query(`CREATE TABLE IF NOT EXISTS ${q(table)} (id TEXT PRIMARY KEY, user_id TEXT, revision BIGINT NOT NULL, ord BIGSERIAL, ${q(NULL_FIELDS)} text[] NOT NULL DEFAULT '{}');
-          CREATE INDEX IF NOT EXISTS ${q(table + '_user')} ON ${q(table)} (user_id, ord);`);
-      }
-      let changed = false;
-      if (declaredCols.size || declaredIdxs.length) {
-        const schema = (await payloadSchemas(client, [table])).get(table);
-        if (await ensurePayloadColumns(client, table, schema, declaredCols)) changed = true;
-        for (const idx of declaredIdxs) {
-          const col = schema.fields.get(idx.field);
-          if (col) await client.query(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${q(`${table}_${idx.field}`)} ON ${q(table)} (${idx.parUtilisateur ? 'user_id, ' : ''}${lookupExpression(col)})`);
-        }
-      }
-      await this.#applyChecks(client, collection, table);
-      if (!exists) {
-        await client.query('INSERT INTO "PARAM_tables" (collection, table_name, section, space) VALUES ($1, $2, $3, $4) ON CONFLICT (collection) DO NOTHING',
-          [collection, table, sectionPrefixOfTable(table), space ?? null]);
-      }
-      if (changed || !exists) await bumpSchemaVersion(client);
-      const version = await readSchemaVersion(client);
-      const fresh = await loadCatalogSchemas(client);
-      if (!fresh.has(table)) fresh.set(table, { names: new Set(), fields: new Map() });
-      await client.query('COMMIT');
-      this.#schemas = fresh;
-      this.#schemaVersion = version;
-      this.#reconciled.add(collection);
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw err;
-    } finally {
-      client.release();
-    }
-    if (!exists) await this.#loadTables();
-    return this.tables.get(collection);
-  }
-
-  async ensureTables(collections, catalog) {
-    for (const c of collections) await this.#ensureTable(c, catalog?.spaceOf?.(c));
-    await restoreScalars(this.pool, this.tables, this.#schemas);
-    if (await installScreens(this.pool, this.tables)) {
-      this.screenNames = screenNames;
-      this.readScreens = (userId, revision, day, names) => readScreens(this.pool, userId, revision, day, names);
+    if (this.#lectures.length) {
+      this.screenNames = this.#lectures.map(([nom]) => nom);
+      this.readScreens = (userId, revision, day, names) => readScreens(this.pool, this.#lectures, userId, revision, day, names);
     }
   }
 
@@ -451,22 +200,16 @@ export class SgbdEngine {
     const where = user === null ? 'user_id IS NULL' : 'user_id = $1';
     const params = user === null ? [] : [user];
     const client = await this.pool.connect();
-    let rev, objects, journal, scalars, schemas, tables, collections, locked;
+    const schemas = this.#schemas;
+    let rev, objects, journal, scalars, tables, collections;
     try {
-      await lockPayloadSnapshot(client);
-      locked = true;
       await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
       // La révision d'abord : l'instantané est pris à la première requête, toutes les suivantes le voient.
       rev = await client.query('SELECT revision, updated_at, journal_from FROM "PARAM_partitions" WHERE user_id = $1', [key]);
       if (this.afterRevisionRead) await this.afterRevisionRead(key);
-      // Rafraîchit PARAM_tables & PARAM_colonnes AVANT de construire le UNION ALL afin de voir toute table
-      // créée entre-temps par une autre instance.
-      schemas = await this.#getSchemas(client, [...this.tables.values(), 'PARAM_journal']);
       collections = Object.fromEntries([...this.tables.keys()].map((c) => [c, {}]));
       // Les tables catalogue (catalogue: true) et purement système (REG_*) ne portent jamais de lignes user.
-      tables = new Map([...this.tables].filter(([c]) => user === null || !isSystemOnlyCollection(c)));
-      const missingTables = [...tables.values()].filter((t) => !schemas.has(t));
-      if (missingTables.length) schemas = await this.#getSchemas(client, [...tables.values(), 'PARAM_journal']);
+      tables = new Map([...this.tables].filter(([c]) => user === null || !this.#systeme.has(c)));
       const union = [...tables].map(([c, t]) =>
         `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(schemas.get(t))} FROM ${q(t)} t WHERE ${where}`).join(' UNION ALL ');
       objects = union ? await client.query(`SELECT c, id, fields, null_fields FROM (${union}) x ORDER BY c, ord`, params) : { rows: [] };
@@ -480,9 +223,7 @@ export class SgbdEngine {
       await client.query('ROLLBACK').catch(() => {});
       throw err;
     } finally {
-      let unlockError;
-      if (locked) await unlockPayloadSnapshot(client).catch((err) => { unlockError = err; });
-      client.release(unlockError);
+      client.release();
     }
     for (const r of objects.rows) (collections[r.c] ??= {})[r.id] = decodePayload(r, schemas.get(tables.get(r.c)));
     const sc = {};
@@ -494,27 +235,14 @@ export class SgbdEngine {
   async #withPayload(table, fn) {
     const client = await this.pool.connect();
     try {
-      await client.query('BEGIN');
-      await lockPayload(client);
-      const schema = (await this.#getSchemas(client, [table])).get(table);
-      const result = await fn(client, schema);
-      await client.query('COMMIT');
-      return result;
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw err;
+      return await fn(client, this.#schemas.get(table));
     } finally {
       client.release();
     }
   }
 
   async findObject(collection, id) {
-    let table = this.tables.get(collection);
-    if (!table) {
-      await this.#loadTables();
-      table = this.tables.get(collection);
-    }
-    if (!table) return null;
+    const table = this.#tableDe(collection);
     return this.#withPayload(table, async (client, schema) => {
       const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${q(table)} t WHERE id = $1`, [id]);
       return rows[0] ? decodePayload(rows[0], schema) : null;
@@ -523,7 +251,7 @@ export class SgbdEngine {
 
   async findBy(collection, field, value) {
     if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(field)) throw new Error(`Champ de recherche invalide : ${field}`);
-    const table = await this.#ensureTable(collection, null);
+    const table = this.#tableDe(collection);
     return this.#withPayload(table, async (client, schema) => {
       const column = schema.fields.get(field);
       if (!column) return [];
@@ -535,12 +263,7 @@ export class SgbdEngine {
 
   /** Lit tous les objets d'une seule collection (évite les boucles N+1 de partitions complètes). */
   async findAll(collection) {
-    let table = this.tables.get(collection);
-    if (!table) {
-      await this.#loadTables();
-      table = this.tables.get(collection);
-    }
-    if (!table) return [];
+    const table = this.#tableDe(collection);
     return this.#withPayload(table, async (client, schema) => {
       const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${q(table)} t ORDER BY ord`);
       return rows.map((r) => decodePayload(r, schema));
@@ -561,6 +284,10 @@ export class SgbdEngine {
     return Object.fromEntries(rows.map((r) => [r.c, Number(r.n)]));
   }
 
+  /**
+   * Ouvre la transaction d'écriture. Chaque champ écrit doit avoir sa colonne installée (catalogue PARAM_colonnes) :
+   * sinon l'écriture est refusée avant d'avoir rien touché (le site ne crée jamais de colonne).
+   */
   async #beginWrite(client, changes) {
     const objectsByTable = new Map();
     const add = (table, object) => {
@@ -568,36 +295,17 @@ export class SgbdEngine {
       objectsByTable.get(table).push(object);
     };
     for (const change of changes) {
-      for (const [collection, , object] of change.upserts ?? []) add(this.tables.get(collection), object);
+      for (const [collection, , object] of change.upserts ?? []) add(this.#tableDe(collection), object);
       for (const entry of change.journal ?? []) add('PARAM_journal', entry);
     }
-    const required = new Map([...objectsByTable].map(([table, objects]) => [table, requiredFields(objects, table)]));
-    const tables = [...required.keys()];
-    await client.query('BEGIN');
-    await lockPayload(client);
-    let schemas = await this.#getSchemas(client, tables);
-    let schemaBumped = null;
-    let fullSchemas = null;
-    if ([...required].some(([table, fields]) => needsColumns(schemas.get(table), fields))) {
-      // Ne pas convertir un verrou partagé en verrou exclusif : deux serveurs pourraient se bloquer mutuellement.
-      await client.query('ROLLBACK');
-      await client.query('BEGIN');
-      await client.query("SET LOCAL lock_timeout = '10s'");
-      await lockPayload(client, true);
-      schemas = await payloadSchemas(client, tables);
-      let changed = false;
-      for (const [table, fields] of required) {
-        if (await ensurePayloadColumns(client, table, schemas.get(table), fields)) changed = true;
-      }
-      if (changed) {
-        schemaBumped = await bumpSchemaVersion(client);
-        // Recharge tout PARAM_colonnes pour éviter qu'une table modifiée entre-temps par une autre instance
-        // ne reste figée sur une ancienne version dans le cache mémoire local (REV-03).
-        fullSchemas = await loadCatalogSchemas(client);
-        for (const [t, s] of schemas) if (!fullSchemas.has(t)) fullSchemas.set(t, s);
+    for (const [table, objects] of objectsByTable) {
+      const manquants = missingColumns(this.#schemas.get(table), requiredFields(objects));
+      if (manquants.length) {
+        throw nonInstallee(`Champs sans colonne dans la base installée (${table}) : ${manquants.map((m) => m.champ).join(', ')}. Les déclarer dans le schéma (base-de-donnees/schema) et mettre la base à jour.`, { table, champs: manquants });
       }
     }
-    return { schemas, schemaBumped, fullSchemas };
+    await client.query('BEGIN');
+    return { schemas: this.#schemas };
   }
 
   /**
@@ -612,10 +320,9 @@ export class SgbdEngine {
   async commit(changes, catalog, { lots, apercu = false } = {}) {
     // Ordre déterministe des partitions : évite les interblocages (deadlocks) lors de commits multi-partitions.
     const ordered = [...changes].sort((a, b) => a.key.localeCompare(b.key));
-    for (const change of ordered) for (const [collection] of change.upserts ?? []) await this.#ensureTable(collection, catalog?.spaceOf?.(collection));
     const client = await this.pool.connect();
     try {
-      const { schemas, schemaBumped, fullSchemas } = await this.#beginWrite(client, ordered);
+      const { schemas } = await this.#beginWrite(client, ordered);
       for (const change of ordered) {
         const user = userParam(change.key);
         if (change.expected === null) {
@@ -688,7 +395,7 @@ export class SgbdEngine {
       if (lots && this.readScreens) {
         for (const change of ordered) {
           if (change.key === SYSTEM_PARTITION) continue;
-          const lu = await lireLots(client, change.key, lots, this.screenNames);
+          const lu = await lireLots(client, this.#lectures, change.key, lots, this.screenNames);
           relus.set(change.key, lu.lots);
           for (const l of lu.lancements) lancements.push([change.key, l]);
         }
@@ -699,10 +406,6 @@ export class SgbdEngine {
       }
       await client.query('COMMIT');
       for (const [userId, l] of lancements) apresLecture(this.pool, userId, lots, [l]);
-      if (schemaBumped !== null && fullSchemas) {
-        this.#schemas = fullSchemas;
-        this.#schemaVersion = schemaBumped;
-      }
       return { lots: relus };
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
@@ -825,7 +528,6 @@ export class SgbdEngine {
       url: this.url ? this.url.replace(/\/\/[^@/]*@/, '//***@') : null,
       sections: Object.fromEntries(Object.entries(SECTIONS).map(([prefix, s]) => [prefix, s.label])),
       files: Object.fromEntries(this.tables),
-      ...(this.relocated ? { relocated: this.relocated } : {}),
     };
   }
 }

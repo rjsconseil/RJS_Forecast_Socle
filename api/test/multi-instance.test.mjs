@@ -10,12 +10,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { createSocle } from '../src/socle/index.mjs';
-import { adresseDesEssais } from '../src/socle/data/base-essai.mjs';
+import { adresseDesEssais } from '../../base-de-donnees/installation/base-essai.mjs';
+import { installer } from '../../base-de-donnees/installation/installer.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createHttpHandler } from '../src/http.mjs';
 import { createSiteServer, parseUpstreams } from '../../scripts/site-server.mjs';
 
-const schema = 'forecast_multi_' + randomUUID().replaceAll('-', '');
+const schema = 'essai_multi_' + randomUUID().replaceAll('-', '');
 const SHARED_SECRET = 'multi-instance-test-secret-0123456789abcdef';
 const target = new URL(adresseDesEssais());
 target.searchParams.set('options', '-c search_path=' + schema);
@@ -127,8 +128,9 @@ async function openSse(base, { cookie } = {}) {
   };
 }
 
-test('multi-instances · boot froid simultané, découverte tables, auth/révocation/throttle partagés, concurrence, SSE et bascule site-server', async () => {
+test('multi-instances · boot simultané sur une base installée, auth/révocation/throttle partagés, concurrence, SSE et bascule site-server', async () => {
   await resetSchema(true);
+  await installer(url);
   const prevSecret = process.env.SOCLE_AUTH_SECRET;
   const prevInstance = process.env.SOCLE_INSTANCE_ID;
   const prevTrust = process.env.SOCLE_TRUST_PROXY;

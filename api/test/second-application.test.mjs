@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { ouvrirBaseEssai } from '../src/socle/data/base-essai.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
 import { camille, key, sqlEssai, vue } from './helpers.mjs';
 
 const fails = (code) => (error) => error.code === code;
@@ -18,7 +18,7 @@ const santeModule = {
   level: 3,
   dependsOn: ['users', 'core'],
   reads: ['user'],
-  kinds: { healthRecord: { collection: 'healthRecords', prefix: 'dos', label: 'Dossier médical' } },
+  kinds: { healthRecord: { collection: 'healthRecords', prefix: 'dos', label: 'Dossier médical', colonnes: { label: 'text' } } },
   setup(socle) {
     const om = socle.om;
     return {
@@ -32,8 +32,9 @@ const santeModule = {
 };
 
 test('deuxième application · serveur : un module de niveau 3 se branche à côté de BPM par sa déclaration', async () => {
-  const { url: pgUrl } = await ouvrirBaseEssai();
-  const socle = await createSocle({ pgUrl, modules: [...SOCLE_MODULES, santeModule] });
+  const modules = [...SOCLE_MODULES, santeModule];
+  const { url: pgUrl } = await ouvrirBaseEssai({ modules });
+  const socle = await createSocle({ pgUrl, modules });
   await vue(socle);
   const { ctx, bundle } = await camille(socle);
 

@@ -1,5 +1,5 @@
 // Lectures nommées du noyau Projets (voir socle/data/lectures.mjs) : lots SQL `projects` et `tasks`
-// (socle/data/engines/sql/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
+// (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
 
 const PAGES = ['/api/projects', '/api/tasks', '/api/bpm/projects', '/api/bpm/life-projects', '/api/bpm/tasks'];
 

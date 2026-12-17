@@ -7,7 +7,7 @@
 // Le jeu s'écrit dans un schéma d'essai neuf, gardé à la fin (son adresse est affichée), sauf --jetable ;
 // --base <adresse> écrit dans un schéma d'essai déjà ouvert (celui d'une API de recette arrêtée).
 import { createSocle } from '../src/socle/index.mjs';
-import { ouvrirBaseEssai, reprendreBaseEssai } from '../src/socle/data/base-essai.mjs';
+import { ouvrirBaseEssai, reprendreBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { runProjectScenarios } from './project-scenarios.mjs';
 

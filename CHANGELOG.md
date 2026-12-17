@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : installation de la base à part, noms des objets par sorte et section — 17 décembre 2026
+
+- Demande de Roosevelt : tout ce qui installe et met en place la base (objets SQL, déclaration du schéma, installateur, sauvegardes) quitte le code du site et vit dans le dossier racine `base-de-donnees/` : `objets/` (les 10 fichiers SQL), `schema/` (tables et colonnes déclarées), `installation/` (installateur, rechargement, version, bases d'essai), `scripts/base.mjs`, `sauvegardes/` (hors Git). Voir `base-de-donnees/README.md`.
+- Le site (`api/`) ne fait plus aucune DDL : il vérifie à l'ouverture que la base a été installée par les scripts à jour (empreinte de `base-de-donnees/` dans `PARAM_store`), sinon il refuse de démarrer (`BASE_NON_INSTALLEE`). Une écriture avec un champ sans colonne installée est refusée. Garde-fou : `npm run controle:procedures` compte les DDL du site (0).
+- Mise à jour d'une base existante = réinstaller puis recharger (choix de Roosevelt) : `npm run base:mettre-a-jour` sauvegarde la base, en installe une neuve avec les scripts à jour, y recharge les données table par table (lignes + md5 comparés), vérifie, puis échange les deux bases ; l'ancienne est gardée sous `<nom>_avant_<date>`. Autres commandes : `base:installer`, `base:sauvegarder`, `base:verifier`.
+- Les tests, jeux d'essai et e2e travaillent sur des bases installées par les mêmes scripts ; la CI installe en plus une base vide de bout en bout et la vérifie.
+- Règle de nommage des objets en base : la sorte, puis la section — `PROC_<SEC>_…`, `FUNC_<SEC>_…`, `VIEW_<SEC>_…`, `TRIG_PRE_/TRIG_AFT_/TRIG_UPD_<SEC>_…` ; boîte à outils `outils."FUNC_…"`. Les 73 objets `forecast_*` / `CL_*` sont renommés (ex. `forecast_mouvements` → `VIEW_MQ_mouvements`, `CL_periodes` → `PROC_CL_periodes`). Inscrite dans CLAUDE.md, docs/PROCEDURES.md et vérifiée par `controle:procedures`.
+- Copie de la base réelle : 24 vues avec les mêmes lignes et les mêmes valeurs, toutes les tables rechargées à l'identique, 11 856 valeurs d'écrans identiques (hors horodatages des écritures du relevé). Les tables d'essai `SY_essai_*` ne sont pas reprises (elles restent dans l'ancienne base et la sauvegarde).
+- Corrigé au passage : l'aperçu des plafonds pour le règlement d'une échéance ne recopie plus les champs propres de la récurrence (cadence, première et dernière date) dans l'opération.
+
 ## Grand noyau (socle) : chiffres toujours calculés par la base, jumeaux JavaScript supprimés — 17 décembre 2026
 
 - Demande de Roosevelt : les calculs passent par la base, donc le JavaScript qui refaisait le même calcul et les filtres JS jumeaux des filtres SQL sont supprimés. Retirés : les calculs « sur brouillon » des 13 lectures nommées (`cles`/`ligne` des `lectures.mjs` de budget, bpm, core et patrimoine), `socle/data/filtres.mjs` et `socle/data/lectures-regles.mjs`.

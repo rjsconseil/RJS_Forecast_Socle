@@ -8,7 +8,7 @@ import { createSocle } from '../api/src/socle/index.mjs';
 import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
 import { createHttpHandler } from '../api/src/http.mjs';
 import { createSiteServer } from '../scripts/site-server.mjs';
-import { ouvrirBaseEssai } from '../api/src/socle/data/base-essai.mjs';
+import { ouvrirBaseEssai } from '../base-de-donnees/installation/base-essai.mjs';
 
 process.env.SOCLE_USE_MANIFEST = '1';
 process.env.SOCLE_AUTH_SECRET = 'e2e-auth-required-secret-minimum-32-chars-ok';

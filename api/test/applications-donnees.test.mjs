@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSocle } from '../src/socle/index.mjs';
-import { ouvrirBaseEssai } from '../src/socle/data/base-essai.mjs';
+import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createApplicationsModule } from '../src/modules/applications/index.mjs';
 import { tableOf } from '../src/socle/data/engines/tables.mjs';
@@ -41,7 +41,7 @@ const ESSAI = {
 
 async function socleEssai() {
   const modules = [...SOCLE_MODULES.filter((m) => m.id !== 'applications'), createApplicationsModule([ESSAI])];
-  const socle = await createSocle({ pgUrl: (await ouvrirBaseEssai()).url, modules });
+  const socle = await createSocle({ pgUrl: (await ouvrirBaseEssai({ modules })).url, modules });
   await vue(socle);
   return socle;
 }

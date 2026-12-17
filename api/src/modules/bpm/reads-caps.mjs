@@ -184,11 +184,15 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
       accountingDate: input.accountingDate ?? original?.accountingDate,
     };
     if (recurring) Object.assign(item, { cadence, firstDate: d, endDate: date('endDate', input.endDate) });
-    else Object.assign(item, {
-      date: d, status: original?.status ?? input.status ?? 'planned',
-      realizedDate: original?.realizedDate ?? (input.status === 'realized' ? date('realizedDate', input.realizedDate ?? d, { required: true }) : null),
-      realizedAmountCents: original?.realizedAmountCents ?? (input.status === 'realized' ? money('realizedAmount', input.realizedAmount ?? input.amount, { positive: true }) : null),
-    });
+    else {
+      // Règlement d'une échéance : l'opération reprend la définition sans ses champs propres de récurrence.
+      for (const champ of ['cadence', 'firstDate', 'endDate', 'cancelledAt']) delete item[champ];
+      Object.assign(item, {
+        date: d, status: original?.status ?? input.status ?? 'planned',
+        realizedDate: original?.realizedDate ?? (input.status === 'realized' ? date('realizedDate', input.realizedDate ?? d, { required: true }) : null),
+        realizedAmountCents: original?.realizedAmountCents ?? (input.status === 'realized' ? money('realizedAmount', input.realizedAmount ?? input.amount, { positive: true }) : null),
+      });
+    }
     if (input.settle) {
       item.status = 'realized';
       item.realizedDate = date('realizedDate', input.realizedDate ?? d, { required: true });

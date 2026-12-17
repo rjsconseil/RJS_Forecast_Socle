@@ -1,6 +1,6 @@
 # Intégration continue : à chaque push et à chaque PR, les mêmes contrôles qu'en local.
 # Aucune donnée réelle : tests, jeux d'essai et e2e travaillent sur des bases d'essai PostgreSQL jetables
-# (un schéma essai_… par socle ouvert, dans la base de test SOCLE_PG_URL_ESSAIS ; api/src/socle/data/base-essai.mjs).
+# (un schéma essai_… par socle ouvert, dans la base de test SOCLE_PG_URL_ESSAIS ; base-de-donnees/installation/base-essai.mjs).
 name: Contrôles
 
 permissions:
@@ -64,6 +64,13 @@ jobs:
       - run: npm ci
       # Le contrôle statique de l'API utilise le vérificateur TypeScript installé avec le site.
       - run: npm ci --prefix web
+      # Code d'installation de la base : une base vide est installée de bout en bout par les scripts, puis vérifiée
+      # (tables, colonnes, garanties validées, objets SQL, version). Les tests réinstallent aussi chaque base d'essai.
+      - name: Installation complète de la base (base-de-donnees/)
+        run: |
+          PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -c 'CREATE DATABASE socle_installation'
+          npm run base:installer -- --url postgres://rjs:rjs@localhost:5432/socle_installation
+          npm run base:verifier -- --url postgres://rjs:rjs@localhost:5432/socle_installation
       - name: Tests de l'API (avec couverture)
         run: npm run test:api:coverage
       - name: Contrôle statique de l'API
