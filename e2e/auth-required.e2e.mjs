@@ -2,22 +2,20 @@
 // vérifie redirection /connexion, refus 401 anonyme, inscription/connexion, accès protégé, déconnexion.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { existsSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { createSocle } from '../api/src/socle/index.mjs';
 import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
 import { createHttpHandler } from '../api/src/http.mjs';
 import { createSiteServer } from '../scripts/site-server.mjs';
+import { ouvrirBaseEssai } from '../api/src/socle/data/base-essai.mjs';
 
 process.env.SOCLE_USE_MANIFEST = '1';
 process.env.SOCLE_AUTH_SECRET = 'e2e-auth-required-secret-minimum-32-chars-ok';
 
-const dir = mkdtempSync(join(tmpdir(), 'e2e-auth-req-'));
-const dataFile = join(dir, 'auth.sqlite');
-const socle = await createSocle({ dataFile, modules: SOCLE_MODULES, engine: 'sqlite' });
-const handler = createHttpHandler(socle, { dataFile, authMode: 'required' });
+const essai = await ouvrirBaseEssai();
+const socle = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES });
+const handler = createHttpHandler(socle, { authMode: 'required' });
 const apiServer = createServer(handler);
 await new Promise((r) => apiServer.listen(0, '127.0.0.1', r));
 const apiPort = apiServer.address().port;
@@ -82,5 +80,5 @@ try {
   await handler.close();
   await new Promise((r) => apiServer.close(r));
   await socle.close();
-  rmSync(dir, { recursive: true, force: true });
+  await essai.supprimer();
 }

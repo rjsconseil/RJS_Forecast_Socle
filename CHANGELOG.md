@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : PostgreSQL, seul moteur de données — 17 décembre 2026
+
+- Décision de Roosevelt : à partir de ce point, PostgreSQL est le seul moteur, sur le poste comme en ligne. Retirés : le moteur SQLite (`engines/sqlite.mjs`), le moteur de fichiers JSON (`engines/json-files.mjs`) et son verrou (`lock.mjs`), la reprise SQLite → PostgreSQL (`sqlite-to-pg.mjs`), l'import historique du site de référence (`import-rjs-forecast.mjs`, fait le 4 novembre, il écrivait dans le fichier JSON), les réglages `SOCLE_DATA_ENGINE` et `J1_DATA_FILE`.
+- Bases d'essai (`api/src/socle/data/base-essai.mjs`) : tests, jeux d'essai, e2e, recette 30 cas, mesure de charge et poste de travail d'application ouvrent chacun un schéma jetable `essai_…` dans la base de test `SOCLE_PG_URL_ESSAIS`, effacé à la fin. La base du site (`api/data/site.env`) est toujours refusée, comme la remise à zéro de recette sur elle. Les scripts d'assemblage (manifeste, contrat, carte, pilotage) n'ouvrent plus de base (`createSocle({ sansBase: true })`).
+- Gardés : les calculs JS des lectures nommées, renommés « calculs sur brouillon » (ex-« calculs de secours ») : ils servent au brouillon d'une commande, que la base n'a pas encore vu. Les commentaires SQL qui les nomment changent, d'où une réinstallation des vues au premier démarrage (sans effet sur les données).
+- Connexion exigée : `SOCLE_AUTH_SECRET` est obligatoire (avant : seulement avec PostgreSQL) ; en mode local, un secret tiré au hasard à chaque démarrage remplace le fichier de secret posé à côté des données.
+- Tests propres à SQLite ou aux fichiers JSON retirés (un seul écrivain SQLite, migrations depuis les fichiers 0.2 et 0.5, import JSON, instantané de fichier) ; ceux qui valaient pour les deux moteurs tournent sur PostgreSQL (écrivain étranger, révisions par opération, rechargement à l'identique). CI : PostgreSQL pour l'API et pour les tests d'interface.
+
 ## Grand noyau (socle) : domaine PARAM_ pour la technique du site — 17 décembre 2026
 
 - Les tables techniques passent de SY_ à PARAM_ : `PARAM_store`, `PARAM_tables`, `PARAM_journal`, `PARAM_limites` (ex-SY_throttle), `PARAM_partitions`, `PARAM_colonnes` (ex-SY_payload_columns). SY_ ne garde que les comptes, REG_ les réglages. À l'ouverture, une base aux anciens noms est renommée (tables, index, séquences, catalogue des colonnes), rien n'est copié ni effacé, dans les deux moteurs (`tables-techniques.mjs`).

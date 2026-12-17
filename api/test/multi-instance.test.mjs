@@ -1,6 +1,6 @@
 // Plateforme multi-instances de production : 2 serveurs API HTTP + 1 base PostgreSQL partagée + site-server.mjs
-// en répartition de charge et bascule sur panne/drain. Lancé quand SOCLE_PG_URL est fourni (schéma éphémère isolé).
-//   SOCLE_PG_URL=postgres://... node --test api/test/multi-instance.test.mjs
+// en répartition de charge et bascule sur panne/drain. Sur une base de test (schéma éphémère isolé).
+//   SOCLE_PG_URL_ESSAIS=postgres://... node --test api/test/multi-instance.test.mjs
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -10,19 +10,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { createSocle } from '../src/socle/index.mjs';
+import { adresseDesEssais } from '../src/socle/data/base-essai.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createHttpHandler } from '../src/http.mjs';
 import { createSiteServer, parseUpstreams } from '../../scripts/site-server.mjs';
 
 const schema = 'forecast_multi_' + randomUUID().replaceAll('-', '');
-const skip = process.env.SOCLE_PG_URL ? false : 'SOCLE_PG_URL absente : base PostgreSQL de test non fournie';
 const SHARED_SECRET = 'multi-instance-test-secret-0123456789abcdef';
-let url;
-if (!skip) {
-  const target = new URL(process.env.SOCLE_PG_URL);
-  target.searchParams.set('options', '-c search_path=' + schema);
-  url = process.env.SOCLE_PG_URL = target.href;
-}
+const target = new URL(adresseDesEssais());
+target.searchParams.set('options', '-c search_path=' + schema);
+const url = target.href;
 
 async function resetSchema(create) {
   const pg = (await import('pg')).default;
@@ -36,7 +33,7 @@ async function resetSchema(create) {
     await client.end();
   }
 }
-if (!skip) after(() => resetSchema(false));
+after(() => resetSchema(false));
 
 async function listen(server) {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -130,7 +127,7 @@ async function openSse(base, { cookie } = {}) {
   };
 }
 
-test('multi-instances · boot froid simultané, découverte tables, auth/révocation/throttle partagés, concurrence, SSE et bascule site-server', { skip }, async () => {
+test('multi-instances · boot froid simultané, découverte tables, auth/révocation/throttle partagés, concurrence, SSE et bascule site-server', async () => {
   await resetSchema(true);
   const prevSecret = process.env.SOCLE_AUTH_SECRET;
   const prevInstance = process.env.SOCLE_INSTANCE_ID;
@@ -150,14 +147,14 @@ test('multi-instances · boot froid simultané, découverte tables, auth/révoca
   try {
     // 1. Démarrage froid SIMULTANÉ des 2 instances sur un schéma PG vierge (zéro erreur 23505 / DDL).
     [socleA, socleB] = await Promise.all([
-      createSocle({ dataFile: '/tmp/socle-multi-a.json', modules: SOCLE_MODULES, dataEngine: 'sgbd' }),
-      createSocle({ dataFile: '/tmp/socle-multi-b.json', modules: SOCLE_MODULES, dataEngine: 'sgbd' }),
+      createSocle({ pgUrl: url, modules: SOCLE_MODULES }),
+      createSocle({ pgUrl: url, modules: SOCLE_MODULES }),
     ]);
 
     process.env.SOCLE_INSTANCE_ID = 'api-instance-A';
-    handlerA = createHttpHandler(socleA, { dataFile: '/tmp/socle-multi-a.json', authMode: 'required' });
+    handlerA = createHttpHandler(socleA, { authMode: 'required' });
     process.env.SOCLE_INSTANCE_ID = 'api-instance-B';
-    handlerB = createHttpHandler(socleB, { dataFile: '/tmp/socle-multi-b.json', authMode: 'required' });
+    handlerB = createHttpHandler(socleB, { authMode: 'required' });
     await Promise.all([handlerA.ready, handlerB.ready]);
 
     srvA = createServer(handlerA);

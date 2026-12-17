@@ -59,7 +59,7 @@ Dans [08-procedures.sql](../api/src/socle/data/engines/sql/08-procedures.sql), s
 3. procédure sur le modèle de `CL_periodes` (outils.mode_valide, empreinte, resultat_a_jour, verrou, noter_resultat) ;
 4. l'ajouter au lot `<SEC>_lot` ;
 5. lecture nommée `CALL "<SEC>_<traitement>"($1::text,$2::date,$3::text,NULL,NULL,NULL);` dans 03-lectures.sql, avec
-   son calcul de secours JS du même nom (SQLite, brouillons) ;
+   son calcul sur brouillon JS du même nom (brouillon d'une commande, que la base n'a pas encore vu) ;
 6. test de concordance et relevés sur la copie (lignes, valeurs, EXPLAIN ANALYZE).
 
 Quand un calcul existant (vue ou lecture en `SELECT`) passe en procédure, `npm run controle:procedures -- --abaisser`

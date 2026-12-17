@@ -2,10 +2,8 @@
 // exécute les routes d'écriture critiques de tous les modules contre un socle éphémère afin de vérifier
 // qu'aucun champ accepté en entrée (`requestFields`) ni aucun champ renvoyé (`responseFields`) n'est retiré ou renommé.
 import { createServer } from 'node:http';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { createSocle } from '../src/socle/index.mjs';
+import { ouvrirBaseEssai } from '../src/socle/data/base-essai.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createHttpHandler } from '../src/http.mjs';
 import { cheminsDesChamps } from './contrat-additif.mjs';
@@ -31,10 +29,11 @@ async function call(base, method, path, body, cookie) {
 
 /** Exécute les routes POST/PUT critiques de l'API et capture `{ status, requestFields, responseFields }`. */
 export async function apiWriteContracts() {
-  const dir = await mkdtemp(join(tmpdir(), 'socle-ecritures-'));
-  const dataFile = join(dir, 'store.sqlite');
-  const socle = await createSocle({ dataFile, modules: SOCLE_MODULES, dataEngine: 'sqlite' });
-  const handler = createHttpHandler(socle, { dataFile, authMode: 'required' });
+  const essai = await ouvrirBaseEssai();
+  const socle = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES });
+  // Connexion exigée : un secret de jetons propre à cette photo s'il n'y en a pas.
+  process.env.SOCLE_AUTH_SECRET ??= 'secret-de-la-photo-des-ecritures-'.padEnd(48, 'x');
+  const handler = createHttpHandler(socle, { authMode: 'required' });
   const server = createServer(handler);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -241,6 +240,6 @@ export async function apiWriteContracts() {
     server.closeAllConnections?.();
     await new Promise((r) => server.close(r));
     await socle.close();
-    await rm(dir, { recursive: true, force: true });
+    await essai.supprimer();
   }
 }

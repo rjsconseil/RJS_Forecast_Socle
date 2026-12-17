@@ -20,7 +20,6 @@ export interface SessionOptions {
 }
 
 export interface HttpHandlerOptions {
-  dataFile?: string;
   authMode?: 'local' | 'required';
   maxSse?: number;
   maxSsePerUser?: number;

@@ -1,5 +1,5 @@
 // Lectures nommées du noyau Projets (voir socle/data/lectures.mjs) : lots SQL `projects` et `tasks`
-// (socle/data/engines/sql/03-lectures.sql), avec leur calcul de secours identique.
+// (socle/data/engines/sql/03-lectures.sql), avec leur calcul sur brouillon identique.
 import { arrondi, lie, objets, somme } from '../../socle/data/lectures-regles.mjs';
 
 const PAGES = ['/api/projects', '/api/tasks', '/api/bpm/projects', '/api/bpm/life-projects', '/api/bpm/tasks'];

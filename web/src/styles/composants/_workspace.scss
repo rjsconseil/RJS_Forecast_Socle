@@ -936,13 +936,6 @@
   margin: var(--ecart-6) 0;
   font-size: scaled(var(--fs-md));
 }
-.import-action {
-  color: var(--green);
-  font-size: scaled(var(--fs-lg));
-}
-.import-separator {
-  padding: 0 var(--ecart-8);
-}
 
 @media (max-width: $rupture-1200) {
   .board {

@@ -1,5 +1,6 @@
 # Intégration continue : à chaque push et à chaque PR, les mêmes contrôles qu'en local.
-# Aucune donnée réelle : les tests de l'API travaillent sur des bases temporaires.
+# Aucune donnée réelle : tests, jeux d'essai et e2e travaillent sur des bases d'essai PostgreSQL jetables
+# (un schéma essai_… par socle ouvert, dans la base de test SOCLE_PG_URL_ESSAIS ; api/src/socle/data/base-essai.mjs).
 name: Contrôles
 
 permissions:
@@ -36,8 +37,8 @@ jobs:
   api:
     name: API (tests, contrôle statique)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # Base PostgreSQL jetable : les tests du moteur « sgbd » ne tournent que si SOCLE_PG_URL est fournie.
+    timeout-minutes: 25
+    # PostgreSQL, seul moteur du socle : base de test qui reçoit les schémas d'essai.
     services:
       postgres:
         image: postgres:16
@@ -50,7 +51,7 @@ jobs:
           --health-cmd "pg_isready -U rjs -d socle_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      SOCLE_PG_URL: postgres://rjs:rjs@localhost:5432/socle_test
+      SOCLE_PG_URL_ESSAIS: postgres://rjs:rjs@localhost:5432/socle_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -101,7 +102,7 @@ jobs:
         run: npm run styles:audit
       - name: Feuilles tirées des hôtes à jour
         run: npm run styles:extract -- --check
-      # Les quatre jeux d'essai, de bout en bout, sur des bases temporaires (API de recette lancée par le script).
+      # Les quatre jeux d'essai, de bout en bout, sur des bases d'essai (API de recette lancée par le script).
       - name: Jeux d'essai
         run: npm run seeds:check
 
@@ -139,6 +140,19 @@ jobs:
     needs: web
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: rjs
+          POSTGRES_PASSWORD: rjs
+          POSTGRES_DB: socle_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U rjs -d socle_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SOCLE_PG_URL_ESSAIS: postgres://rjs:rjs@localhost:5432/socle_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

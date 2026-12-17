@@ -2,7 +2,7 @@
 
 Plateforme à trois niveaux (**N0 socle transverse**, **N1 noyau**, **N2 middlewares**, **N3 applications**) exposée par une API Node 22 (unique dépendance runtime : `pg`), un noyau partagé (`shared/`), et un site Angular 22 zoneless multi-interfaces (**BPM-Astra**, **Mon projet de vie**, **Réglages**, **Calendrier**, **Applications autonomes**). Le contrat détaillé est dans [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) et le guide d'exploitation dans [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md).
 
-Les données sont **partitionnées par utilisateur** : en local sur **SQLite** (`SOCLE_DATA_ENGINE=sqlite`), en production multi-instances sur **PostgreSQL 16** (`SOCLE_DATA_ENGINE=sgbd`) avec colonnes métier déclaratives (`pg-schema.mjs`), diffusion temps réel SSE + `LISTEN`/`NOTIFY`, et proxy multi-upstreams (`scripts/site-server.mjs`).
+Les données sont **partitionnées par utilisateur** dans **PostgreSQL 16**, seul moteur du socle (en local comme en production multi-instances), avec colonnes métier déclaratives (`pg-schema.mjs`), traitements en base (`api/src/socle/data/engines/sql/`), diffusion temps réel SSE + `LISTEN`/`NOTIFY`, et proxy multi-upstreams (`scripts/site-server.mjs`).
 
 ## Lancer & vérifier
 
@@ -12,18 +12,18 @@ npm start                   # API (http://localhost:3410) et site (http://localh
 npm run api                 # API locale http://localhost:3410
 npm run api:recette         # API avec réinitialisation de recette (jeux d'essai)
 npm run build               # build de production Angular + manifeste autonome (api/generated/socle-manifest.json)
-npm test                    # tests API (node:test, 516+ SQLite + 15 PG si SOCLE_PG_URL définie)
+npm test                    # tests API (node:test) sur des bases d'essai PostgreSQL jetables (SOCLE_PG_URL_ESSAIS)
 npm run test:api:coverage   # tests API avec mesure de couverture intégrée Node
 npm run test:web            # tests unitaires Angular (Vitest) + planchers de couverture v8
 npm run lint                # lint TypeScript et gabarits Angular
 npm run check               # chaîne locale complète (api:check, contrat, cliquets CI, styles, tests API)
-npm run e2e:ci              # suite E2E Chromium complète sur base temporaire (après npm run build)
+npm run e2e:ci              # suite E2E Chromium complète sur une base d'essai jetable (après npm run build)
 npm run deploy:check        # contrôle pré-déploiement (variables, TLS PG, manifeste, en-têtes live)
 ```
 
 ### Déploiement production & PostgreSQL local
 
-- **PostgreSQL de test local** : `docker compose -f docker-compose.test.yml up -d --wait` puis `SOCLE_PG_URL=postgres://rjs:rjs@localhost:5544/socle_test node --test api/test/sgbd.test.mjs api/test/multi-instance.test.mjs`.
+- **Bases d'essai** : tests, jeux d'essai, e2e et poste de travail d'application ouvrent chacun un schéma PostgreSQL jetable (`essai_…`) dans la base désignée par `SOCLE_PG_URL_ESSAIS` (voir `api/src/socle/data/base-essai.mjs`) ; la base du site (`api/data/site.env`) est toujours refusée. En local : `docker compose -f docker-compose.test.yml up -d --wait` puis `SOCLE_PG_URL_ESSAIS=postgres://rjs:rjs@localhost:5544/socle_test npm test`.
 - **Conteneur & exploitation** : [`Dockerfile`](Dockerfile) multi-étapes (non-root), modèles [`deploy/site.env.example`](deploy/site.env.example), unités systemd [`deploy/rjs-forecast-api@.service`](deploy/rjs-forecast-api@.service) & [`deploy/rjs-forecast-site.service`](deploy/rjs-forecast-site.service), proxys [`deploy/Caddyfile`](deploy/Caddyfile) & [`deploy/nginx.conf`](deploy/nginx.conf), scripts [`deploy/backup-pg.sh`](deploy/backup-pg.sh) & [`deploy/restore-pg.sh`](deploy/restore-pg.sh), métriques Prometheus `GET /metrics` et propagation W3C `traceparent`.
 
 Variables d'environnement de l'API :
@@ -31,12 +31,13 @@ Variables d'environnement de l'API :
 | Variable | Rôle |
 |---|---|
 | `J1_API_PORT` | Port de l'API (défaut `3410`). Lu aussi par `npm run seed`. |
-| `J1_DATA_FILE` | Base SQLite de persistance (défaut `api/data/store.sqlite`). |
+| `SOCLE_PG_URL` | Adresse de la base PostgreSQL du site (obligatoire ; lue dans `api/data/site.env`). |
+| `SOCLE_PG_URL_ESSAIS` | Base PostgreSQL de test qui accueille les schémas d'essai jetables (tests, jeux d'essai, e2e). Jamais celle du site. |
 | `J1_ENABLE_RECETTE_RESET=1` | Active `POST /api/_recette/reset` (utilisé par le seed). `npm run api:recette` l’active (`npm run api` ne l’active plus). |
 | `J1_ENABLE_FAULT_INJECTION=1` | Accepte `_fault: "before-commit"` pour simuler une interruption avant écriture. |
 | `SOCLE_TODAY=AAAA-MM-JJ` | Fixe la date du jour du socle (périodes, période courante, dates par défaut). Utile en recette ; les tests la fixent à `2026-11-03`. Le seed, lui, calcule ses dates à partir de la date réelle : ne pas lancer l'API avec `SOCLE_TODAY` avant `npm run seed`. |
 
-Exemple d'API privée pour des essais : `SOCLE_TODAY=2026-11-03 J1_API_PORT=3501 J1_DATA_FILE=/tmp/essai.json J1_ENABLE_RECETTE_RESET=1 node api/src/server.mjs`.
+Exemple d'API privée pour des essais : `npm run app -- <application>` (poste de travail sur une base d'essai jetable remplie des jeux d'essai).
 
 ## Architecture : trois niveaux et des modules transverses
 
@@ -287,8 +288,8 @@ validées), reçu et dépensé du mois en cours, état, budget, dépassements et
 - **Jeu d'essai** : API arrêtée, `npm run seed:projets` ajoute le foyer « TEST PROJETS · Famille Laurent » au stockage
   (autre nom : `-- --nom "…"`), joué jusqu'à aujourd'hui, après sauvegarde du stockage.
 - **Tests node** : `api/test/projects-cycles.test.mjs` (jusqu'au 30 novembre 2026, puis arrêt au 4 novembre).
-- **Bout en bout** : `npm run build`, puis `npm run e2e:projets`. Le test démarre sa propre API de recette (stockage et
-  ports temporaires : les données du poste ne sont jamais touchées) et le site construit, puis rejoue le scénario de
+- **Bout en bout** : `npm run build`, puis `npm run e2e:projets`. Le test démarre sa propre API de recette (ports et
+  base d'essai jetable : les données du poste ne sont jamais touchées) et le site construit, puis rejoue le scénario de
   mai au 30 novembre 2026 dans un vrai navigateur : création des projets et des tâches dans les formulaires du noyau,
   financement, montant attribué, parts, demandes de dépassement et décisions du budget de vie, validation des
   règlements, retours, glisser-déposer des tâches, facturation de fin de cycle ; la vie courante du budget et les
@@ -297,28 +298,6 @@ validées), reçu et dépensé du mois en cours, état, budget, dépassements et
   projets en rouge, panneau du budget de vie, charges spéciales de Dépenses) sont comparés aux attendus.
   Options : `-- --jusqu-au AAAA-MM-JJ`, `-- --captures <dossier>`. Prérequis : Playwright et Chromium
   (`npm i -D playwright && npx playwright install chromium`).
-
-## Données du site de référence (`npm run import:rjs-forecast`)
-
-Importe les users du site de référence ([`rjsconseil/rjs-forecast`](https://github.com/rjsconseil/rjs-forecast))
-avec leurs projets et tâches, Budgets, Patrimoines, opérations, récurrences, règlements, objectifs et périodes
-closes, par les règles du socle : chaque objet reçoit un identifiant du socle et garde son ID d'origine dans
-`importRef` ; les clôtures sont rejouées par `closePeriod` et comparées au résultat enregistré par la référence.
-L'API doit être arrêtée (un seul écrivain) :
-
-```bash
-npm run import:rjs-forecast -- --remplacer
-```
-
-- source : le dossier `site/data` de la référence. Sans `--source <dossier>` (chemin relatif au dossier du
-  socle), l'import lit les fichiers copiés dans `api/sources/rjs-forecast/`, sinon ceux du site de référence
-  voisin, `../RJS_Forecast/site/data`. Ces données ne sont pas versionnées ici : ce dépôt est public, celui de la
-  référence privé ;
-- `--remplacer` : repart des seules données de la référence ; l'ancien stockage est d'abord sauvegardé
-  (`api/data/store.before-rjs-forecast-<date>.json`). Sans cette option, les données sont ajoutées au stockage
-  existant et un second import est refusé ;
-- rapport et données sans équivalent dans le socle (idées non décidées, actifs et allocations du patrimoine,
-  versements entre entités, factures…) : `api/data/imports/rjs-forecast/` (`rapport.json`, `hors-contrat.json`).
 
 ## Tests
 
@@ -348,7 +327,7 @@ npm run import:rjs-forecast -- --remplacer
   (`npm run fixtures:web` pour les refaire).
 
 `npm run api:check` contrôle le code de l'API (aucun nom inconnu, aucune importation ni variable inutilisée) ;
-`node api/scripts/bench-noyau.mjs [users] [opérations]` mesure la charge du noyau sur une base temporaire
+`node api/scripts/bench-noyau.mjs [users] [opérations]` mesure la charge du noyau sur une base d'essai
 (voir `docs/ARCHITECTURE.md`, §16).
 
 `npm --prefix web test -- --watch=false` lance les tests unitaires du site (routes et redirections, lectures
@@ -394,8 +373,8 @@ conserve le jeu déjà présent et les modifications qui lui auraient été appo
 
 Le jeu comprend 11 charges (dont deux récurrences), 7 catégories, 400 € de marge sur les
 centres non dépassés, 65 € à compenser sans double comptage et un solde prévu de −35 €.
-Les données sont conservées dans la base SQLite `api/data/store.sqlite` ; la sauvegarde complète du site doit
-inclure ce fichier. Les tests automatisés utilisent des stockages temporaires distincts.
+Les données sont conservées dans la base PostgreSQL du site (`SOCLE_PG_URL`) ; la sauvegarde complète du site est
+un `pg_dump` de cette base. Les tests automatisés utilisent des bases d'essai jetables distinctes.
 
 ### Présentation et navigation du module BPM
 
@@ -416,4 +395,4 @@ mensuelle et annuelle partagent un cadre carré ; le panneau d’événements pr
 défile indépendamment. Les commandes principales sont regroupées à droite avec des boutons de 48 px.
 Sur petit écran, le panneau passe sous le calendrier et la grille peut défiler horizontalement.
 
-Seuls les jeux de référence explicitement autorisés (`api/data/imports/`, `api/data/recettes/*.json`) sont versionnés ; les bases locales (`*.sqlite`), sauvegardes (`store.before-*.json`), configurations (`site.env`), verrous, dépendances et fichiers de compilation restent exclus.
+Seuls les jeux de référence explicitement autorisés (`api/data/imports/`, `api/data/recettes/*.json`) sont versionnés ; les sauvegardes (`output/sauvegardes/*.sql`), configurations (`site.env`), verrous, dépendances et fichiers de compilation restent exclus.

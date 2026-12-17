@@ -9,8 +9,8 @@ import { authSecret, clientAddress, createSessions, createThrottle, hashPassword
 import { key, makeSocle } from './helpers.mjs';
 
 async function serve(authMode) {
-  const { socle, dataFile } = await makeSocle();
-  const server = createServer(createHttpHandler(socle, { dataFile, authMode }));
+  const { socle } = await makeSocle();
+  const server = createServer(createHttpHandler(socle, { authMode }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   /** Un navigateur minimal : garde son cookie de session. */
@@ -190,11 +190,11 @@ test('auth · secret des jetons : exigé avec une base partagée, assez long', (
   const saved = process.env.SOCLE_AUTH_SECRET;
   try {
     delete process.env.SOCLE_AUTH_SECRET;
-    assert.throws(() => authSecret('/tmp/x.sqlite', { shared: true }), /SOCLE_AUTH_SECRET/);
+    assert.throws(() => authSecret({ shared: true }), /SOCLE_AUTH_SECRET/);
     process.env.SOCLE_AUTH_SECRET = 'court';
-    assert.throws(() => authSecret('/tmp/x.sqlite'), /trop court/);
+    assert.throws(() => authSecret(), /trop court/);
     process.env.SOCLE_AUTH_SECRET = 'x'.repeat(40);
-    assert.equal(authSecret('/tmp/x.sqlite', { shared: true }), 'x'.repeat(40));
+    assert.equal(authSecret({ shared: true }), 'x'.repeat(40));
   } finally {
     if (saved === undefined) delete process.env.SOCLE_AUTH_SECRET;
     else process.env.SOCLE_AUTH_SECRET = saved;

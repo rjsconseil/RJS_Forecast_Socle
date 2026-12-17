@@ -5,7 +5,7 @@
 //   npm run controle:acces                 résumé par module et liste des accès directs
 //   npm run controle:acces -- --verifier   échoue si un compte dépasse son plafond (il ne peut que baisser)
 //   npm run controle:acces -- --abaisser   abaisse les plafonds au compte actuel (PR en mode socle)
-// Les déclarations de lectures (modules/<module>/lectures.mjs) sont le calcul de secours du standard : non comptées.
+// Les déclarations de lectures (modules/<module>/lectures.mjs) sont le calcul sur brouillon du standard : non comptées.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

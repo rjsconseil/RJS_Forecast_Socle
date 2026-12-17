@@ -1,6 +1,6 @@
-// Moteur PostgreSQL (« sgbd ») : mêmes garanties que SQLite sur une vraie base. Lancé seulement si SOCLE_PG_URL
-// désigne une base de test. Les tables restent dans un schéma éphémère propre à cette suite.
-//   SOCLE_PG_URL=postgres://rjs@localhost:5544/socle_test node --test api/test/sgbd.test.mjs
+// Moteur PostgreSQL (« sgbd ») : ses garanties sur une vraie base de test (SOCLE_PG_URL_ESSAIS ou SOCLE_PG_URL,
+// jamais celle du site). Les tables restent dans un schéma éphémère propre à cette suite.
+//   SOCLE_PG_URL_ESSAIS=postgres://rjs@localhost:5544/socle_test node --test api/test/sgbd.test.mjs
 import test, { after } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -8,17 +8,14 @@ import { checkJournalOrder } from './helpers/journal-order.mjs';
 import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { camille, key, operation, rejects } from './helpers.mjs';
+import { adresseDesEssais } from '../src/socle/data/base-essai.mjs';
 
 // Un test ne doit jamais vider le schéma public, même si la variable pointe sur la mauvaise base.
 // Les connexions créées par le moteur et celles des vérifications ont le même search_path isolé.
 const schema = 'forecast_test_' + randomUUID().replaceAll('-', '');
-const skip = process.env.SOCLE_PG_URL ? false : 'SOCLE_PG_URL absente : base PostgreSQL de test non fournie';
-let url;
-if (!skip) {
-  const target = new URL(process.env.SOCLE_PG_URL);
-  target.searchParams.set('options', '-c search_path=' + schema);
-  url = process.env.SOCLE_PG_URL = target.href;
-}
+const target = new URL(adresseDesEssais());
+target.searchParams.set('options', '-c search_path=' + schema);
+const url = target.href;
 
 async function resetSchema(create) {
   const pg = (await import('pg')).default;
@@ -33,14 +30,14 @@ async function resetSchema(create) {
   }
 }
 const freshBase = () => resetSchema(true);
-if (!skip) after(() => resetSchema(false));
-const open = (opts = {}) => createSocle({ dataFile: '/tmp/socle-sgbd-test.json', modules: SOCLE_MODULES, dataEngine: 'sgbd', ...opts });
+after(() => resetSchema(false));
+const open = (opts = {}) => createSocle({ pgUrl: url, modules: SOCLE_MODULES, ...opts });
 const count = (state, c) => Object.keys(state[c]).length;
 /** Comme le serveur : chaque appel travaille dans la partition de son user (moteur asynchrone). */
 const inUser = (socle, ctx, fn) => socle.store.within(ctx.userId, fn);
 const op = (socle, ctx, input) => inUser(socle, ctx, () => operation(socle, ctx, input));
 
-test('sgbd · inscription, écritures et lectures par partition, relecture après redémarrage', { skip }, async () => {
+test('sgbd · inscription, écritures et lectures par partition, relecture après redémarrage', async () => {
   await freshBase();
   const socle = await open();
   await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
@@ -67,7 +64,7 @@ test('sgbd · inscription, écritures et lectures par partition, relecture aprè
   await again.close();
 });
 
-test('sgbd · deux serveurs sur la même base : écritures concurrentes sur la même partition, toutes gardées', { skip }, async () => {
+test('sgbd · deux serveurs sur la même base : écritures concurrentes sur la même partition, toutes gardées', async () => {
   await freshBase();
   const one = await open();
   await one.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
@@ -84,7 +81,7 @@ test('sgbd · deux serveurs sur la même base : écritures concurrentes sur la m
   await two.close();
 });
 
-test('sgbd · comptes : e-mail unique sur tout le site, connexion', { skip }, async () => {
+test('sgbd · comptes : e-mail unique sur tout le site, connexion', async () => {
   await freshBase();
   const socle = await open();
   const reg = await socle.modules.users.register({ requestKey: key('i'), email: 'a@example.org', password: 'mot de passe solide', label: 'A', userType: 'individuel', openingStock: 0 });
@@ -93,7 +90,7 @@ test('sgbd · comptes : e-mail unique sur tout le site, connexion', { skip }, as
   await socle.close();
 });
 
-test('sgbd · lecture d’une partition en un seul instantané : une écriture intercalée n’est ni vue à moitié ni écrasée', { skip }, async () => {
+test('sgbd · lecture d’une partition en un seul instantané : une écriture intercalée n’est ni vue à moitié ni écrasée', async () => {
   await freshBase();
   const one = await open();
   await one.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
@@ -127,7 +124,7 @@ test('sgbd · lecture d’une partition en un seul instantané : une écriture i
   await two.close();
 });
 
-test('sgbd · une relecture lente ne remplace pas en mémoire une écriture faite depuis par la même instance', { skip }, async () => {
+test('sgbd · une relecture lente ne remplace pas en mémoire une écriture faite depuis par la même instance', async () => {
   await freshBase();
   const one = await open();
   await one.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
@@ -166,7 +163,7 @@ test('sgbd · une relecture lente ne remplace pas en mémoire une écriture fait
   await two.close();
 });
 
-test('sgbd · un service appelé hors requête entre de lui-même dans la partition de son user (scripts, mesure de charge)', { skip }, async () => {
+test('sgbd · un service appelé hors requête entre de lui-même dans la partition de son user (scripts, mesure de charge)', async () => {
   await freshBase();
   const socle = await open();
   await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
@@ -181,7 +178,7 @@ test('sgbd · un service appelé hors requête entre de lui-même dans la partit
   await socle.close();
 });
 
-test('sgbd · limitation des essais de connexion commune à tous les serveurs (table PARAM_limites)', { skip }, async () => {
+test('sgbd · limitation des essais de connexion commune à tous les serveurs (table PARAM_limites)', async () => {
   await freshBase();
   const { createThrottle } = await import('../src/socle/auth.mjs');
   const one = await open();
@@ -198,7 +195,7 @@ test('sgbd · limitation des essais de connexion commune à tous les serveurs (t
   await two.close();
 });
 
-test('sgbd · une collection qui change de section change de table à l’ouverture (SY_parameters → REG_parameters), valeurs gardées', { skip }, async () => {
+test('sgbd · une collection qui change de section change de table à l’ouverture (SY_parameters → REG_parameters), valeurs gardées', async () => {
   await freshBase();
   const first = await open();
   await first.modules.administration.setParameter('format.pourcentage.decimales', { value: 0, expectedRevision: 0, note: 'Essai' });
@@ -226,13 +223,13 @@ test('sgbd · une collection qui change de section change de table à l’ouvert
   }
 });
 
-test('sgbd · migration des champs métier, compatibilité intermédiaire et écritures après retrait du JSON', { skip }, async () => {
+test('sgbd · migration des champs métier, compatibilité intermédiaire et écritures après retrait du JSON', async () => {
   await freshBase();
   const pg = (await import('pg')).default;
   const { SgbdEngine } = await import('../src/socle/data/engines/sgbd.mjs');
   const { migratePayloadColumns } = await import('../src/socle/data/engines/pg-payload.mjs');
   const client = new pg.Client({ connectionString: url });
-  const engine = new SgbdEngine();
+  const engine = new SgbdEngine({ url });
   await client.connect();
   try {
     await client.query(`
@@ -276,7 +273,7 @@ test('sgbd · migration des champs métier, compatibilité intermédiaire et éc
   }
 });
 
-test('sgbd · data_obsolete et champs retirés supprimés seulement quand les colonnes reprennent tout', { skip }, async () => {
+test('sgbd · data_obsolete et champs retirés supprimés seulement quand les colonnes reprennent tout', async () => {
   await freshBase();
   const pg = (await import('pg')).default;
   const { migratePayloadColumns, retirerChampsVides, retirerDataObsolete } = await import('../src/socle/data/engines/pg-payload.mjs');
@@ -331,7 +328,7 @@ test('sgbd · data_obsolete et champs retirés supprimés seulement quand les co
   }
 });
 
-test('sgbd · l’ordre des clés JSONB ne fait pas évoluer le catalogue au redémarrage', { skip }, async () => {
+test('sgbd · l’ordre des clés JSONB ne fait pas évoluer le catalogue au redémarrage', async () => {
   await freshBase();
   const first = await open();
   const [before] = await first.store.engine.allRevisions();
@@ -345,7 +342,7 @@ test('sgbd · l’ordre des clés JSONB ne fait pas évoluer le catalogue au red
   }
 });
 
-test('sgbd · une révision de patrimoine périmée annule le cap complet, y compris après redémarrage', { skip }, async () => {
+test('sgbd · une révision de patrimoine périmée annule le cap complet, y compris après redémarrage', async () => {
   await freshBase();
   const one = await open();
   const two = await open();
@@ -379,7 +376,7 @@ test('sgbd · une révision de patrimoine périmée annule le cap complet, y com
   finally { await reopened.close(); }
 });
 
-test('sgbd · à date égale le journal suit la séquence SQL, même après réouverture', { skip }, async (t) => {
+test('sgbd · à date égale le journal suit la séquence SQL, même après réouverture', async (t) => {
   await freshBase();
   const socle = await open();
   await checkJournalOrder(t, socle, async () => {
@@ -388,19 +385,14 @@ test('sgbd · à date égale le journal suit la séquence SQL, même après réo
   });
 });
 
-test('sgbd · LISTEN/NOTIFY relaie les annonces SSE entre deux instances HTTP sur la même base', { skip }, async () => {
+test('sgbd · LISTEN/NOTIFY relaie les annonces SSE entre deux instances HTTP sur la même base', async () => {
   await freshBase();
   const { createServer } = await import('node:http');
-  const { mkdtempSync, rmSync } = await import('node:fs');
-  const { tmpdir } = await import('node:os');
-  const { join } = await import('node:path');
   const { createHttpHandler } = await import('../src/http.mjs');
-  const tmpDir = mkdtempSync(join(tmpdir(), 'rjs-sgbd-sse-'));
-  const dataFile = join(tmpDir, 'socle.sqlite');
   const one = await open();
   const two = await open();
-  const h1 = createHttpHandler(one, { authMode: 'local', dataFile });
-  const h2 = createHttpHandler(two, { authMode: 'local', dataFile });
+  const h1 = createHttpHandler(one, { authMode: 'local' });
+  const h2 = createHttpHandler(two, { authMode: 'local' });
   const s1 = createServer(h1);
   const s2 = createServer(h2);
   await Promise.all([
@@ -459,11 +451,10 @@ test('sgbd · LISTEN/NOTIFY relaie les annonces SSE entre deux instances HTTP su
     s2.close();
     await one.close();
     await two.close();
-    rmSync(tmpDir, { recursive: true, force: true });
   }
 });
 
-test('sgbd · schéma déclaratif, table PARAM_colonnes, cache versionné, zéro DDL dans findBy et exclusion des catalogues (DEC-05)', { skip }, async () => {
+test('sgbd · schéma déclaratif, table PARAM_colonnes, cache versionné, zéro DDL dans findBy et exclusion des catalogues (DEC-05)', async () => {
   await freshBase();
   const one = await open();
   const two = await open();
@@ -535,7 +526,7 @@ test('sgbd · schéma déclaratif, table PARAM_colonnes, cache versionné, zéro
   }
 });
 
-test('sgbd · vues métier scalaires, concordance avec le moteur, périmètre et changement de révision', { skip }, async () => {
+test('sgbd · vues métier scalaires, concordance avec le moteur, périmètre et changement de révision', async () => {
   await freshBase();
   const socle = await open();
   const { screenData } = await import('../src/socle/data/screen-data.mjs');
@@ -586,7 +577,7 @@ test('sgbd · vues métier scalaires, concordance avec le moteur, périmètre et
   } finally { await socle.close(); }
 });
 
-test('sgbd · une garantie que des données anciennes ne respectent pas reste NOT VALID, sans bloquer l’ouverture', { skip }, async () => {
+test('sgbd · une garantie que des données anciennes ne respectent pas reste NOT VALID, sans bloquer l’ouverture', async () => {
   await freshBase();
   let socle = await open();
   await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
@@ -621,7 +612,7 @@ test('sgbd · aucune conversion silencieuse d’un entier hors plage ou fraction
   assert.throws(() => convert('1.00000000000000000001'), RangeError);
 });
 
-test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de son calcul de secours', { skip, timeout: 600000 }, async () => {
+test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de son calcul sur brouillon', { timeout: 600000 }, async () => {
   await freshBase();
   const socle = await open();
   const { screenData } = await import('../src/socle/data/screen-data.mjs');
@@ -896,7 +887,7 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
   } finally { await socle.close(); }
 });
 
-test('sgbd · tables techniques : une base aux anciens noms SY_ retrouve ses tables en PARAM_, et les catalogues du SQL installé', { skip }, async () => {
+test('sgbd · tables techniques : une base aux anciens noms SY_ retrouve ses tables en PARAM_, et les catalogues du SQL installé', async () => {
   await freshBase();
   const socle = await open();
   await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });

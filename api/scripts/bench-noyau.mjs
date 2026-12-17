@@ -1,7 +1,5 @@
-// Mesure de charge du noyau partitionné (aucune donnée réelle touchée : base temporaire).
-//   node api/scripts/bench-noyau.mjs [users=200] [opsParUser=200]
-//   Sur PostgreSQL (base de test VIDE, elle reçoit les users de la mesure) :
-//   SOCLE_DATA_ENGINE=sgbd SOCLE_PG_URL=postgres://… node api/scripts/bench-noyau.mjs 20 20
+// Mesure de charge du noyau partitionné, sur une base d'essai PostgreSQL jetable (aucune donnée réelle touchée).
+//   SOCLE_PG_URL_ESSAIS=postgres://… node api/scripts/bench-noyau.mjs [users=200] [opsParUser=200]
 // Mesure : écritures en série sur une grosse partition, écritures en parallèle sur plusieurs partitions, lecture d'une
 // page (registre) dans la partition d'un user, mémoire et partitions en cache.
 import { performance } from 'node:perf_hooks';
@@ -17,7 +15,7 @@ const op = (socle, ctx, i, day = '2026-11-02') => socle.modules.budget.createOpe
   status: i % 3 ? 'realized' : 'planned', costCenterRef: i % 7 === 0 ? 'std:salaires' : 'std:alimentation',
 });
 
-const { socle, dataFile } = await makeSocle();
+const { socle, pgUrl } = await makeSocle();
 console.log(`Moteur : ${socle.store.engine.constructor.id}`);
 const users = [];
 let t = performance.now();
@@ -34,7 +32,7 @@ console.log(`${total} écritures (${batch} users en parallèle) : ${ms(elapsed)}
 await socle.close();
 
 // Une instance neuve, cache borné : chaque requête ne charge que la partition de son user.
-const server = await createSocle({ dataFile, modules: SOCLE_MODULES, partitionCache: 100 });
+const server = await createSocle({ pgUrl, modules: SOCLE_MODULES, partitionCache: 100 });
 const heavy = users[0];
 for (let k = 0; k < 2000; k += 1) await op(server, heavy, k, '2026-11-0' + (1 + (k % 3)));
 t = performance.now();

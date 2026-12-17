@@ -10,13 +10,13 @@ const count = (s, collection) => Object.keys(s.state[collection]).length;
 
 for (const command of ['closePeriod', 'finalizeClosing']) {
   test(`${command} · une écriture concurrente à solde identique renouvelle le bilan et les sources`, async (t) => {
-    const { socle: s, dataFile } = await makeSocle();
+    const { socle: s, pgUrl } = await makeSocle();
     t.after(() => s.close());
     const { ctx } = await camille(s);
-    const other = await createSocle({ dataFile, modules: SOCLE_MODULES });
+    const other = await createSocle({ pgUrl, modules: SOCLE_MODULES });
     t.after(() => other.close());
 
-    // Intercaler une vraie écriture entre calcul et commit. SQLite refuse la révision périmée.
+    // Intercaler une vraie écriture entre calcul et commit. La base refuse la révision périmée.
     const engine = s.store.engine;
     const commit = engine.commit.bind(engine);
     t.mock.method(engine, 'commit', async (...args) => {

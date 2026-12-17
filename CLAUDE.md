@@ -2,7 +2,8 @@
 
 - Langue : français ; tutoyer Roosevelt.
 - Annoncer le mode (socle ou section) avant chaque fonctionnalité ; jamais les deux dans une PR (voir docs/sections/).
-- Ne jamais lancer de tests, e2e ou seeds contre la vraie base PostgreSQL de Roosevelt : toujours une copie isolée.
+- PostgreSQL est le seul moteur. Ne jamais lancer de tests, e2e ou seeds contre la vraie base PostgreSQL de Roosevelt :
+  ils ouvrent des bases d'essai jetables dans `SOCLE_PG_URL_ESSAIS` (base de test, voir `api/src/socle/data/base-essai.mjs`).
 - SQL : jamais de `SELECT *`, paramètres typés (`$2::date`), filtres standard de `sql/00-filtres.sql`, `LEFT JOIN`
   seulement pour garder des lignes sans correspondance, un bloc de commentaire fonctionnel au-dessus de chaque requête,
   clé primaire sur chaque table, vrais types (date, timestamptz, bigint, integer).

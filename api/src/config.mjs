@@ -1,6 +1,6 @@
 // Configuration du site : `api/data/site.env` (hors du dépôt, à côté des données), lignes `CLÉ=valeur`, lue au
 // démarrage de l'API. Une variable d'environnement déjà posée l'emporte sur le fichier. Clés utiles :
-//   SOCLE_DATA_ENGINE=sqlite|sgbd   SOCLE_PG_URL=postgres://…   SOCLE_AUTH=local|required   SOCLE_AUTH_SECRET=…
+//   SOCLE_PG_URL=postgres://…   SOCLE_AUTH=local|required   SOCLE_AUTH_SECRET=…
 import { existsSync, readFileSync } from 'node:fs';
 
 export const SITE_CONFIG = new URL('../data/site.env', import.meta.url).pathname;

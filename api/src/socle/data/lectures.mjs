@@ -5,11 +5,11 @@
 // - `nom` : son nom, qui est aussi celui de son lot SQL (en-tête `-- lecture <nom>` de engines/sql/03-lectures.sql) ;
 // - `cle` : le champ qui identifie une ligne (une ligne par clé) ;
 // - `pages` : les adresses de l'API qui en ont besoin (« /api/bpm/register » couvre aussi ses sous-adresses) ;
-// - `cles` et `ligne` : le calcul de secours, en JavaScript, sur l'état du contexte. Il sert quand la base n'a pas
-//   préparé le lot (moteur SQLite, brouillon d'une commande, révision différente). Il rend les mêmes champs, les mêmes
+// - `cles` et `ligne` : le calcul sur brouillon, en JavaScript, sur l'état du contexte. Il sert quand la base n'a pas
+//   préparé le lot : brouillon d'une commande (pas encore enregistré), révision différente, lecture hors page. Il rend les mêmes champs, les mêmes
 //   valeurs et les mêmes nulls que la requête SQL : un test de concordance le vérifie sur PostgreSQL.
 //
-// Un module lit toujours de la même façon, quel que soit le moteur :
+// Un module lit toujours de la même façon, que le lot vienne de la base ou du brouillon :
 //   socle.lecture(state, 'operations').get(operationId)     une ligne, ou undefined si la clé n'existe pas
 //   socle.lecture(state, 'postings').par('budgetId', id)    les lignes dont un champ vaut une valeur
 //   socle.lecture(state, 'monthly').toutes()                toutes les lignes (Map clé → ligne)
@@ -17,13 +17,13 @@ import { today } from '../clock.mjs';
 import { screenData } from './screen-data.mjs';
 
 const VIDE = Object.freeze([]);
-/** Lignes de secours mémorisées par vue publiée (gelée) ; un brouillon est recalculé à chaque appel. */
-const SECOURS = new WeakMap();
+/** Lignes calculées en JS mémorisées par vue publiée (gelée) ; un brouillon est recalculé à chaque appel. */
+const CALCULS_JS = new WeakMap();
 
 function memoire(state, nom, jour, calcul) {
   if (!state || !Object.isFrozen(state)) return calcul();
-  let parVue = SECOURS.get(state);
-  if (!parVue) SECOURS.set(state, (parVue = new Map()));
+  let parVue = CALCULS_JS.get(state);
+  if (!parVue) CALCULS_JS.set(state, (parVue = new Map()));
   const cle = `${nom}\0${jour}`;
   if (!parVue.has(cle)) parVue.set(cle, calcul());
   return parVue.get(cle);
@@ -54,8 +54,8 @@ export function createLectures(declarations) {
     catalogue.set(d.nom, Object.freeze({ ...d, pages: Object.freeze([...(d.pages ?? [])]) }));
   }
 
-  /** Lignes de secours d'une lecture : toutes, calculées en JavaScript sur l'état. */
-  const secours = (d, state, jour) => memoire(state, d.nom, jour, () => {
+  /** Lignes calculées en JS d'une lecture : toutes, calculées en JavaScript sur l'état. */
+  const calculJs = (d, state, jour) => memoire(state, d.nom, jour, () => {
     const lignes = new Map();
     for (const cle of d.cles(state, jour)) {
       const ligne = d.ligne(state, cle, jour);
@@ -70,20 +70,20 @@ export function createLectures(declarations) {
     const prepare = screenData(state);
     const jour = prepare?.day ?? today();
     const base = prepare?.[nom];
-    const toutes = () => base ?? secours(d, state, jour);
+    const toutes = () => base ?? calculJs(d, state, jour);
     const groupes = new Map();
     return Object.freeze({
       nom,
       /** Jour de la lecture (celui des lots préparés par la base, sinon aujourd'hui). */
       jour,
-      /** Vrai quand la base a préparé ce lot pour cette révision (sinon : calcul de secours). */
+      /** Vrai quand la base a préparé ce lot pour cette révision (sinon : calcul sur brouillon). */
       enBase: Boolean(base),
       get(cle) {
         if (cle === undefined || cle === null) return undefined;
         if (base) return base.get(cle);
         // Brouillon : une seule ligne calculée, sans parcourir toute la collection.
         if (!Object.isFrozen(state)) return d.ligne(state, cle, jour) ?? undefined;
-        return secours(d, state, jour).get(cle);
+        return calculJs(d, state, jour).get(cle);
       },
       toutes,
       par(champ, valeur) {

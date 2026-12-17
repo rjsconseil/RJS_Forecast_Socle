@@ -1,7 +1,7 @@
 // Domaine PARAM_ : les tables techniques du site lui-même (catalogue des tables et des colonnes, versions, partitions,
 // journal des commandes, limites de débit), que personne ne règle à la main. Elles s'appelaient SY_… jusqu'au
 // 17/12/2026 ; SY_ ne garde que les comptes (utilisateurs, identifiants, demandes de création) et REG_ les réglages.
-// À l'ouverture, les deux moteurs renomment une table encore sous son ancien nom (rien n'est copié ni effacé), avec ses
+// À l'ouverture, le moteur renomme une table encore sous son ancien nom (rien n'est copié ni effacé), avec ses
 // index et ses séquences, dans la transaction qui crée le schéma de base.
 
 /** Ancien nom → nouveau nom des tables techniques. */
@@ -42,24 +42,6 @@ export async function renommerTablesTechniquesPg(client) {
   }
   if (faits.includes('SY_journal') && (await client.query("SELECT to_regclass('\"PARAM_colonnes\"') AS t")).rows[0].t) {
     await client.query(`UPDATE "PARAM_colonnes" SET table_name = 'PARAM_journal' WHERE table_name = 'SY_journal'`);
-  }
-  return faits;
-}
-
-/**
- * SQLite : même renommage. SQLite ne renomme pas un index : les anciens sont supprimés et le schéma de base les recrée
- * sous leur nouveau nom.
- * @returns {string[]} les tables renommées
- */
-export function renommerTablesTechniquesSqlite(db) {
-  const faits = [];
-  const existe = (nom) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(nom));
-  for (const [ancien, nouveau] of Object.entries(RENOMMAGES)) {
-    if (!existe(ancien) || existe(nouveau)) continue;
-    const index = db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL").all(ancien);
-    for (const { name } of index) db.exec(`DROP INDEX IF EXISTS ${q(name)}`);
-    db.exec(`ALTER TABLE ${q(ancien)} RENAME TO ${q(nouveau)}`);
-    faits.push(ancien);
   }
   return faits;
 }

@@ -1,5 +1,5 @@
 // Lectures nommées de Patrimoine (voir socle/data/lectures.mjs) : lots SQL `wealth` et `running`
-// (socle/data/engines/sql/03-lectures.sql), avec leur calcul de secours identique.
+// (socle/data/engines/sql/03-lectures.sql), avec leur calcul sur brouillon identique.
 import { objets, somme } from '../../socle/data/lectures-regles.mjs';
 import { memo } from '../../socle/indexes.mjs';
 

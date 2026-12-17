@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, writeFile, readdir } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { makeSocle, camille, key, firstTaskOf } from './helpers.mjs';
 import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
@@ -176,70 +176,10 @@ test('assistant BPM : plafonds invalides et modification de récurrence hors bud
   }
 });
 
-test('migration 0.5 → 0.6 : mêmes objectifs, mêmes projections, références explicites et reprise idempotente', async () => {
-  const { socle, dataFile, reload } = await makeSocle();
-  const { ctx } = await camille(socle);
-  const bpm = socle.modules.bpm;
-  const comp = bpm.compositionOf(socle.state, ctx.userId);
-  await bpm.updateVision(ctx, {
-    expectedRevision: comp.revision,
-    annualReturnPct: 2,
-    inflationPct: 1,
-    contribution: 50,
-    savingsTarget: 100,
-  });
-  const { goal } = await bpm.createGoal(ctx, {
-    requestKey: key(),
-    label: 'Réserve',
-    type: 'securite',
-    date: '2027-05-01',
-    targetToday: 3000,
-  });
-  const before = bpm.reads.projection(ctx);
-  const vision = bpm.setupProfile(ctx).principal.vision;
-  const state = structuredClone(socle.state);
-  await socle.close();
-  state.schemaVersion = 'socle-store/0.5';
-  state.bpmCompositions[comp.id].vision = vision;
-  delete state.budgets[comp.budgetId].objectives;
-  delete state.patrimoines[comp.patrimoineId].projectionSettings;
-  delete state.lifeGoals[goal.id].coreProjectId;
-  delete state.lifeGoals[goal.id].patrimoineId;
-  await writeFile(dataFile, JSON.stringify(state));
-  const upgraded = await createSocle({ dataFile, modules: SOCLE_MODULES });
-  const after = upgraded.modules.bpm.reads.projection(ctx);
-  assert.deepEqual(after.rows, before.rows);
-  assert.deepEqual(after.goals, before.goals);
-  assert.deepEqual(
-    upgraded.modules.bpm.setupProfile(ctx).principal.vision,
-    vision,
-  );
-  assert.equal(
-    upgraded.state.lifeGoals[goal.id].coreProjectId,
-    comp.coreProjectId,
-  );
-  assert.equal(
-    upgraded.state.lifeGoals[goal.id].patrimoineId,
-    comp.patrimoineId,
-  );
-  assert.equal(upgraded.state.bpmCompositions[comp.id].vision, undefined);
-  const migrated = JSON.stringify(upgraded.state);
-  await upgraded.close();
-  const reopened = await createSocle({ dataFile, modules: SOCLE_MODULES });
-  try {
-    assert.equal(JSON.stringify(reopened.state), migrated);
-  } finally {
-    await reopened.close();
-  }
-});
-
 test('Budget et Patrimoine fonctionnent sans charger le module BPM', async () => {
-  const { mkdtemp } = await import('node:fs/promises');
-  const { tmpdir } = await import('node:os');
-  const { join } = await import('node:path');
-  const dir = await mkdtemp(join(tmpdir(), 'middleware-autonomie-'));
+  const { ouvrirBaseEssai } = await import('../src/socle/data/base-essai.mjs');
   const socle = await createSocle({
-    dataFile: join(dir, 'store.json'),
+    pgUrl: (await ouvrirBaseEssai()).url,
     modules: SOCLE_MODULES.filter((m) => m.id !== 'bpm'),
   });
   try {

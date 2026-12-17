@@ -1,4 +1,4 @@
-// Filtres standard du calcul de secours : les mêmes que engines/sql/00-filtres.sql, sous les mêmes noms, pour que
+// Filtres standard du calcul sur brouillon : les mêmes que engines/sql/00-filtres.sql, sous les mêmes noms, pour que
 // les lectures nommées choisissent les mêmes lignes avec ou sans PostgreSQL. Changer un filtre, c'est changer les
 // deux écritures ; le test de concordance (sgbd.test.mjs) les compare sur toutes les combinaisons utiles.
 // Comme en SQL, chaque filtre répond vrai ou faux et une valeur absente ne passe pas. Un jour est une chaîne

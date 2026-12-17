@@ -74,12 +74,9 @@ export function siteInterface() {
 
 /** Routes de l'API : celles des modules (déclarées), puis celles de la couche HTTP (santé, flux, connexion). */
 export async function apiRoutes() {
-  const { mkdtemp, rm } = await import('node:fs/promises');
-  const { tmpdir } = await import('node:os');
   const { createSocle } = await import('../api/src/socle/index.mjs');
   const { SOCLE_MODULES } = await import('../api/src/modules/index.mjs');
-  const dir = await mkdtemp(join(tmpdir(), 'socle-contrat-'));
-  const socle = await createSocle({ dataFile: join(dir, 'store.json'), modules: SOCLE_MODULES });
+  const socle = await createSocle({ modules: SOCLE_MODULES, sansBase: true });
   try {
     const routes = {};
     for (const m of socle.registry.modules.values()) {
@@ -94,7 +91,6 @@ export async function apiRoutes() {
     return routes;
   } finally {
     await socle.close();
-    await rm(dir, { recursive: true, force: true });
   }
 }
 

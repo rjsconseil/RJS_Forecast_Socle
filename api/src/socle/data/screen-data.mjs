@@ -1,6 +1,6 @@
 // Lots préparés par la base pour une vue publiée. Aucune donnée calculée dans les objets persistés.
 // Une vue immuable change à chaque révision. Les modules ne lisent jamais ces lots ici : ils passent par
-// `socle.lecture(state, nom)` (lectures.mjs), qui prend le lot préparé ou son calcul de secours.
+// `socle.lecture(state, nom)` (lectures.mjs), qui prend le lot préparé ou son calcul sur brouillon.
 import { today } from '../clock.mjs';
 const snapshots = new WeakMap();
 export const screenData = state => snapshots.get(state)?.data;

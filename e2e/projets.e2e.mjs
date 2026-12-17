@@ -8,7 +8,8 @@
 //
 // Prérequis : `npm run build` (site construit) ; Chromium du poste ou de `npx playwright-core install chromium`
 // (CHROME_PATH pour un autre). Usage : `npm run e2e:projets [-- --jusqu-au 2026-11-30]`. Les écrans BPM sont ceux d'Astra.
-// Tout tourne sur des ports et un stockage temporaires : les données du poste ne sont jamais touchées.
+// Tout tourne sur des ports temporaires et une base d'essai PostgreSQL jetable (SOCLE_PG_URL_ESSAIS) : les données
+// du poste ne sont jamais touchées.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -16,6 +17,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { httpDriver, runScenario } from '../api/scripts/project-scenarios.mjs';
+import { ouvrirBaseEssai } from '../api/src/socle/data/base-essai.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const API_PORT = Number(process.env.E2E_API_PORT ?? 3491);
@@ -39,10 +41,11 @@ if (!existsSync(join(ROOT, 'web/dist/web/browser/index.html'))) {
 
 // ---------- API de recette et site construit (servi comme en production), sur des ports temporaires ----------
 const dir = await mkdtemp(join(tmpdir(), 'rjs-e2e-'));
+const essai = await ouvrirBaseEssai();
 const env = { ...process.env, J1_API_PORT: String(API_PORT) };
 delete env.SOCLE_TODAY;
 const api = spawn(process.execPath, [join(ROOT, 'api/src/server.mjs')], {
-  env: { ...env, J1_DATA_FILE: join(dir, 'store.sqlite'), J1_ENABLE_RECETTE_RESET: '1', SOCLE_DATA_ENGINE: 'sqlite', SOCLE_PG_URL: '', SOCLE_AUTH: 'local', SOCLE_HOST: '127.0.0.1' },
+  env: { ...env, J1_ENABLE_RECETTE_RESET: '1', SOCLE_PG_URL: essai.url, SOCLE_AUTH: 'local', SOCLE_HOST: '127.0.0.1' },
   stdio: ['ignore', 'ignore', 'pipe'],
 });
 api.stderr.on('data', (c) => { if (!/ExperimentalWarning|trace-warnings/.test(String(c))) process.stderr.write(`[api] ${c}`); });
@@ -330,4 +333,5 @@ try {
   api.kill('SIGTERM');
   await new Promise((r) => setTimeout(r, 300));
   await rm(dir, { recursive: true, force: true });
+  await essai.supprimer();
 }

@@ -1,5 +1,6 @@
 // Tests d'interface en intégration continue (et dans le cloud) : le site construit, servi comme en production
-// (scripts/site-server.mjs, avec ses en-têtes de sécurité et sa CSP), une API de recette et une base temporaires,
+// (scripts/site-server.mjs, avec ses en-têtes de sécurité et sa CSP), une API de recette sur une base d'essai
+// PostgreSQL jetable (SOCLE_PG_URL_ESSAIS, voir api/src/socle/data/base-essai.mjs),
 // les jeux d'essai, puis les tests d'interface dans Chromium : réglages de la
 // navigation, cap de Mon projet de vie et scénario des projets de la vie de bout en bout.
 //   npm run build && npm run e2e:ci
@@ -13,6 +14,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { checkMpv } from '../e2e/mon-projet-de-vie.e2e.mjs';
+import { ouvrirBaseEssai } from '../api/src/socle/data/base-essai.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 assert(existsSync(join(root, 'web/dist/web/browser/index.html')), 'Site non construit : lancer d’abord npm run build.');
@@ -22,6 +24,7 @@ const chrome = process.env.CHROME_PATH ?? ['/opt/pw-browsers/chromium', '/Applic
 assert(chrome && existsSync(chrome), 'Navigateur introuvable : CHROME_PATH, ou npx playwright-core install chromium.');
 
 const dir = await mkdtemp(join(tmpdir(), 'socle-e2e-'));
+const essai = await ouvrirBaseEssai();
 const freePort = () => new Promise((res) => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => res(port)); }); });
 const children = [];
 const start = (args, env) => {
@@ -45,7 +48,7 @@ async function waitFor(url, ms = 20000) {
 try {
   const apiPort = await freePort();
   const sitePort = await freePort();
-  const apiEnv = { J1_API_PORT: String(apiPort), J1_DATA_FILE: join(dir, 'e2e.sqlite'), J1_ENABLE_RECETTE_RESET: '1', SOCLE_DATA_ENGINE: 'sqlite', SOCLE_PG_URL: '', SOCLE_AUTH: 'local', SOCLE_HOST: '127.0.0.1' };
+  const apiEnv = { J1_API_PORT: String(apiPort), J1_ENABLE_RECETTE_RESET: '1', SOCLE_PG_URL: essai.url, SOCLE_AUTH: 'local', SOCLE_HOST: '127.0.0.1' };
   let api = start(['api/src/server.mjs'], apiEnv);
   start(['scripts/site-server.mjs'], { J1_API_PORT: String(apiPort), SOCLE_SITE_PORT: String(sitePort), SOCLE_SITE_HOST: '127.0.0.1' });
   // Adresses en IPv4 explicite : sur les machines de CI, « localhost » peut désigner ::1, où rien n'écoute.
@@ -54,7 +57,7 @@ try {
   await run('Jeux d’essai', ['api/scripts/seed.mjs'], { J1_API_URL: `http://127.0.0.1:${apiPort}` });
   // Puis le foyer des projets de la vie (dix projets financés), écrit API arrêtée (un seul écrivain).
   await new Promise((r) => { api.once('exit', r); api.kill('SIGTERM'); });
-  await run('Jeu d’essai des projets', ['api/scripts/seed-projets.mjs', '--data', join(dir, 'e2e.sqlite')]);
+  await run('Jeu d’essai des projets', ['api/scripts/seed-projets.mjs', '--base', essai.url]);
   api = start(['api/src/server.mjs'], apiEnv);
   await waitFor(`${site}/api/health`);
   // Le site envoie ses en-têtes de sécurité, et l'API refuse une écriture venue d'un autre site à travers le proxy.
@@ -90,4 +93,5 @@ try {
   for (const c of children) c.kill('SIGTERM');
   await new Promise((r) => setTimeout(r, 500));
   await rm(dir, { recursive: true, force: true });
+  await essai.supprimer();
 }

@@ -4,7 +4,6 @@
 //   npm run controle:carte -- --verifier   échoue si une page n'a pas d'écran
 //   npm run controle:carte -- --json       la carte entière
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,13 +14,11 @@ export async function carteDuDepot() {
   const { TEXTES_DE_TOUT_LE_SITE, texteDuSite } = await import('../api/src/socle/rjsf-texte/index.mjs');
   const { trousDe } = await import('../api/src/socle/rjsf-texte/moteur.mjs');
   const { SEUIL_PARAMETERS } = await import('../api/src/socle/seuils.mjs');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'carte-'));
-  const socle = await createSocle({ dataFile: path.join(dir, 'store.sqlite'), modules: SOCLE_MODULES });
+  const socle = await createSocle({ modules: SOCLE_MODULES, sansBase: true });
   try {
     return carteDesReglages(clesConnues({ parametres: [...socle.parameters.defs.keys()], textes: TEXTES_DE_TOUT_LE_SITE, trousDe, seuils: SEUIL_PARAMETERS, libelle: (cle) => texteDuSite(cle) }));
   } finally {
     await socle.close();
-    fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 

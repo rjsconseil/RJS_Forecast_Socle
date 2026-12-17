@@ -2,14 +2,12 @@
 // liens contrôlés vers le noyau, cloisonnement par user, instanciation idempotente (docs/ARCHITECTURE.md §20.2).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { createSocle } from '../src/socle/index.mjs';
+import { ouvrirBaseEssai } from '../src/socle/data/base-essai.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createApplicationsModule } from '../src/modules/applications/index.mjs';
 import { tableOf } from '../src/socle/data/engines/tables.mjs';
-import { key, makeUser } from './helpers.mjs';
+import { key, makeUser, vue } from './helpers.mjs';
 
 const ESSAI = {
   application: 'essai', section: 'projets', libelle: 'Application d’essai',
@@ -42,9 +40,10 @@ const ESSAI = {
 };
 
 async function socleEssai() {
-  const dir = await mkdtemp(join(tmpdir(), 'socle-aa-'));
   const modules = [...SOCLE_MODULES.filter((m) => m.id !== 'applications'), createApplicationsModule([ESSAI])];
-  return createSocle({ dataFile: join(dir, 'store.json'), modules });
+  const socle = await createSocle({ pgUrl: (await ouvrirBaseEssai()).url, modules });
+  await vue(socle);
+  return socle;
 }
 
 test('applications autonomes : tables AA_ + préfixe de la section, catalogue commun en lecture seule', async () => {

@@ -1,7 +1,7 @@
 -- Règles de gestion partagées par les vues. Une règle = une fonction SQL, écrite une seule fois.
 -- Elles s'appuient sur les filtres standard (00-filtres.sql).
 -- Fonctions SQL IMMUTABLE d'une seule expression : PostgreSQL les recopie dans la requête (aucun coût d'appel).
--- Le calcul de secours (SQLite) applique les mêmes règles en JS ; le test de concordance vérifie l'égalité.
+-- Le calcul sur brouillon (JS) applique les mêmes règles en JS ; le test de concordance vérifie l'égalité.
 -- Types : un jour est une date, un montant en centimes un bigint.
 
 -- Anciennes signatures (jours en texte, montants en numeric), remplacées par les versions typées.

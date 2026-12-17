@@ -5,7 +5,6 @@
 //
 //   npm run socle:manifest
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createSocle } from '../api/src/socle/index.mjs';
@@ -22,8 +21,7 @@ import { DEFAULT_MANIFEST_PATH } from '../api/src/socle/manifest.mjs';
 
 export async function generateSocleManifest(outPath = DEFAULT_MANIFEST_PATH) {
   const applications = readApplicationData(undefined, { fresh: true });
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'socle-manifest-'));
-  const socle = await createSocle({ dataFile: path.join(dir, 'store.sqlite'), modules: SOCLE_MODULES });
+  const socle = await createSocle({ modules: SOCLE_MODULES, sansBase: true });
   try {
     const carte = carteDesReglages(
       clesConnues({
@@ -56,7 +54,6 @@ export async function generateSocleManifest(outPath = DEFAULT_MANIFEST_PATH) {
     return manifest;
   } finally {
     await socle.close();
-    fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 

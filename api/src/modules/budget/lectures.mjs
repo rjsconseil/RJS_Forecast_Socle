@@ -1,5 +1,5 @@
 // Lectures nommées du middleware Budget (voir socle/data/lectures.mjs). Chacune a son lot SQL du même nom dans
-// socle/data/engines/sql/03-lectures.sql ; le calcul de secours ci-dessous rend exactement les mêmes lignes.
+// socle/data/engines/sql/03-lectures.sql ; le calcul sur brouillon ci-dessous rend exactement les mêmes lignes.
 import { arrondi, lie, objets, sansEspacesDeBord, somme } from '../../socle/data/lectures-regles.mjs';
 import { PER_YEAR, occurrenceDates, occurrenceKey, parseOccurrenceKey } from './recurrence.mjs';
 import { memo } from '../../socle/indexes.mjs';

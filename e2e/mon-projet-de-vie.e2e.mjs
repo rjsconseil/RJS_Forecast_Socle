@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 
 export async function checkMpv(site, chrome) {
   const health = await fetch(site + '/api/health').then((r) => r.json());
-  assert.equal(health.engine, 'sqlite');
+  assert.equal(health.engine, 'sgbd');
   assert.equal(health.auth, 'local');
   const users = await fetch(site + '/api/users').then((r) => r.json());
   const camille = users.find((u) => u.label === 'Camille Martin');

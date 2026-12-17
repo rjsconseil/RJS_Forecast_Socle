@@ -6,7 +6,6 @@
 //   npm run controle:pilotage                 relevé par page
 //   npm run controle:pilotage -- --verifier   échoue si un paramètre n'a pas de page, de nom ou de description
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -46,8 +45,7 @@ export function reglesDuSite() {
 export async function relevePilotage() {
   const { createSocle } = await import('../api/src/socle/index.mjs');
   const { SOCLE_MODULES } = await import('../api/src/modules/index.mjs');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilotage-'));
-  const socle = await createSocle({ dataFile: path.join(dir, 'store.sqlite'), modules: SOCLE_MODULES });
+  const socle = await createSocle({ modules: SOCLE_MODULES, sansBase: true });
   try {
     const pageOf = reglesDuSite();
     const params = [...socle.parameters.defs.values()].map((d) => ({ key: d.key, page: pageOf(d.key), label: d.label ?? '', description: d.description ?? '' }));
@@ -62,7 +60,6 @@ export async function relevePilotage() {
     };
   } finally {
     await socle.close();
-    fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 

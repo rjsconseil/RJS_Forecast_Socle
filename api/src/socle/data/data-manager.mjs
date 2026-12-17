@@ -11,12 +11,9 @@
 // partition du user de la requête en cours (contexte asynchrone posé par `within`). Hors requête (scripts, tests,
 // administration), l'état est la vue complète, réunion de toutes les partitions.
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { rm, unlink, writeFile } from 'node:fs/promises';
 import { DomainError, fail } from '../errors.mjs';
 import { compareJournalEntries } from './journal.mjs';
 import { buildCatalog, SYSTEM_COLLECTIONS } from './schemas.mjs';
-import { JsonFilesEngine } from './engines/json-files.mjs';
-import { readSqliteState, sqlitePathOf, SqliteEngine } from './engines/sqlite.mjs';
 import { prepareScreens } from './screen-data.mjs';
 import { SgbdEngine } from './engines/sgbd.mjs';
 import { JOURNAL_WINDOW, partitionOf, SYSTEM_PARTITION } from './engines/tables.mjs';
@@ -25,9 +22,6 @@ export const STORE_SCHEMA = 'socle-store/0.6';
 /** Schémas antérieurs acceptés : ils sont migrés explicitement par les migrations déclarées des modules. */
 export const LEGACY_SCHEMAS = ['j1-store/0.2', 'socle-store/0.3', 'socle-store/0.4', 'socle-store/0.5'];
 
-/** Les moteurs de stockage connus ; `coded: false` = contrat posé, implémentation à venir. */
-export const DATA_ENGINES = { [SqliteEngine.id]: SqliteEngine, [SgbdEngine.id]: SgbdEngine };
-export const DEFAULT_DATA_ENGINE = SqliteEngine.id;
 /** Partitions gardées en mémoire au plus (les moins récemment utilisées quittent le cache). */
 export const DEFAULT_PARTITION_CACHE = Number(process.env.SOCLE_PARTITION_CACHE) || 2000;
 /** Écritures rejouées au plus sur une partition modifiée entre-temps par une autre instance. */
@@ -59,13 +53,11 @@ const sameJson = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 export class DataManager {
   #fullDepth = 0;
 
-  constructor({ path, registry, engine = DEFAULT_DATA_ENGINE, cacheSize } = {}) {
-    const Engine = DATA_ENGINES[engine];
-    if (!Engine) throw new DomainError('DATA_ENGINE_UNAVAILABLE', `Moteur de stockage inconnu : ${engine}.`, { principle: 'P5', engine, known: Object.keys(DATA_ENGINES) });
-    this.path = path;
+  /** `url` : adresse de la base PostgreSQL (par défaut `SOCLE_PG_URL`). */
+  constructor({ url, registry, cacheSize } = {}) {
     this.catalog = buildCatalog(registry);
     this.collections = this.catalog.collections;
-    this.engine = new Engine({ path });
+    this.engine = new SgbdEngine({ url });
     this.cacheSize = Math.max(1, Number(cacheSize ?? (Number(process.env.SOCLE_PARTITION_CACHE) || DEFAULT_PARTITION_CACHE)));
     this.closed = false;
     /** Partitions en mémoire : clé → { key, revision, updatedAt, scalars, collections, journal, view, viewSys }. */
@@ -156,15 +148,14 @@ export class DataManager {
     }
   }
 
-  /** La partition en mémoire, lue à la demande si le moteur lit sans attendre (SQLite). */
+  /** La partition en mémoire : elle a été chargée par une requête (`within`), sinon erreur explicite. */
   #part(key) {
     let part = this.parts.get(key);
     if (part) {
       if (key !== SYSTEM_PARTITION) { this.parts.delete(key); this.parts.set(key, part); } // plus récemment utilisée
       return part;
     }
-    if (!this.engine.sync) fail('PARTITION_NOT_LOADED', `Partition ${key || 'système'} non chargée : la lecture passe par une requête (within).`, { partition: key });
-    return this.#store(this.engine.readPartition(key));
+    fail('PARTITION_NOT_LOADED', `Partition ${key || 'système'} non chargée : la lecture passe par une requête (within).`, { partition: key });
   }
 
   /** Relit les partitions dont la révision enregistrée a changé (écrites par une autre instance). */
@@ -237,10 +228,7 @@ export class DataManager {
   fullView() {
     this.#fullDepth += 1;
     try {
-      if (!this.keys) {
-        if (!this.engine.sync) fail('PARTITION_NOT_LOADED', 'Vue complète non chargée : la lecture passe par une requête (within).');
-        this.keys = new Set([...this.engine.allRevisions().keys()].filter((k) => k !== SYSTEM_PARTITION));
-      }
+      if (!this.keys) fail('PARTITION_NOT_LOADED', 'Vue complète non chargée : la lecture passe par une requête (within).');
       const sys = this.#part(SYSTEM_PARTITION);
       const parts = [...this.keys].map((k) => this.#part(k));
       const stamp = [sys, ...parts].map((p) => `${p.key}:${p.revision}`).join('|');
@@ -303,8 +291,7 @@ export class DataManager {
     }
     this.#fullDepth += 1;
     try {
-      if (!this.engine.sync) await this.#refreshAll();
-      else await this.#refresh([SYSTEM_PARTITION]);
+      await this.#refreshAll();
       return await DATA_CONTEXT.run({ userId: null }, fn);
     } finally {
       this.#fullDepth -= 1;
@@ -513,7 +500,6 @@ export class DataManager {
       principle: 'P5',
       schemaVersion: sys?.scalars.schemaVersion ?? null,
       engine: this.engine.describe(),
-      engines: Object.values(DATA_ENGINES).map((E) => ({ id: E.id, label: E.label, coded: E.coded, active: E.id === this.engine.constructor.id })),
       partitions: { cached: this.parts.size, cacheSize: this.cacheSize, ...this.stats },
       spaces: this.catalog.spaces,
       schemas: this.catalog.schemas.map((schema) => ({
@@ -522,25 +508,4 @@ export class DataManager {
       })),
     };
   }
-}
-
-// ---------- Outils d'administration (scripts, jamais les modules) ----------
-/** L'état logique enregistré : la base SQLite, sinon un stockage JSON pas encore repris ou une copie d'un bloc ; `null` s'il n'existe pas. */
-export async function readStoredState(path) {
-  return readSqliteState(path) ?? new JsonFilesEngine({ path: path.endsWith('.sqlite') ? path.replace(/\.sqlite$/, '.json') : path }).read();
-}
-/** Copie d'un seul bloc de l'état enregistré : relisible telle quelle comme fichier principal (reprise d'un bloc). */
-export async function snapshotStore(path, target) {
-  const state = await readStoredState(path);
-  if (!state) return null;
-  await writeFile(target, JSON.stringify(state));
-  return target;
-}
-/** Efface un stockage : la base (et ses fichiers de journalisation), un éventuel stockage JSON pas encore repris (les archives sont conservées). */
-export async function removeStore(path) {
-  const db = sqlitePathOf(path);
-  for (const file of [db, db + '-wal', db + '-shm', db + '.lock']) await unlink(file).catch((err) => { if (err.code !== 'ENOENT') throw err; });
-  if (path.endsWith('.sqlite')) path = path.replace(/\.sqlite$/, '.json');
-  await unlink(path).catch((err) => { if (err.code !== 'ENOENT') throw err; });
-  await rm(path.replace(/\.json$/, '') + '.donnees', { recursive: true, force: true });
 }

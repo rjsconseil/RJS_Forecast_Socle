@@ -4,11 +4,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFile, readFile, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { at, camille, key, makeSocle, makeUser, operation, rejects, sansPointDeDepart } from './helpers.mjs';
+import { at, camille, key, makeSocle, makeUser, operation, rejects, sansPointDeDepart, sqlEssai, vue } from './helpers.mjs';
 
 const RESULT = 'bpm.resultatPeriode';
 const close = (socle, ctx, periodKey, extra = {}) => socle.modules.bpm.closePeriod(ctx, { requestKey: key('clo'), periodKey, ...extra });
@@ -194,14 +193,15 @@ test('C05 références invalides : IDs et messages séparés, ligne de la tâche
 // ---------- C06 : exactement un de chaque, préparation explicite ----------
 
 test('C06 user créé sans BPM puis BPM activé : diagnostic précis, aucune initialisation à la lecture, préparation explicite', async () => {
-  const { socle, dataFile } = await makeSocle();
+  const { socle, pgUrl } = await makeSocle();
   await socle.close();
   const coreOnly = SOCLE_MODULES.filter((m) => !['budget', 'patrimoine', 'bpm'].includes(m.id));
-  const s1 = await createSocle({ dataFile, modules: coreOnly });
+  const s1 = await createSocle({ pgUrl, modules: coreOnly });
   const { userId } = await s1.modules.users.createUser({ requestKey: key('u'), label: 'Socle seul' });
   await s1.close();
 
-  const s2 = await createSocle({ dataFile, modules: SOCLE_MODULES });
+  const s2 = await createSocle({ pgUrl, modules: SOCLE_MODULES });
+  await vue(s2);
   const ctx = { userId };
   const rev = s2.state.revision;
   const bpm01 = s2.inspector.checks(s2.state).find((c) => c.rule === 'BPM-01');
@@ -313,9 +313,9 @@ test('C10 cycle de janvier 2026 lu en janvier 2078 : période courante en 2078, 
 // ---------- C11 : un seul écrivain, aucun écrasement silencieux ----------
 
 test('C11 deux instances sur la même base : chacune écrit, rien n’est perdu ni écrasé (partitions par user)', async () => {
-  const { socle, dataFile } = await makeSocle();
+  const { socle, pgUrl } = await makeSocle();
   const { ctx } = await camille(socle);
-  const second = await createSocle({ dataFile, modules: SOCLE_MODULES });
+  const second = await createSocle({ pgUrl, modules: SOCLE_MODULES });
   // Les deux instances écrivent la même partition en alternance : chacune relit ce que l'autre a écrit avant d'écrire.
   for (let i = 0; i < 5; i += 1) {
     await operation(socle, ctx, { direction: 'charge', amount: 10 + i, date: '2026-11-01' });
@@ -328,8 +328,8 @@ test('C11 deux instances sur la même base : chacune écrit, rien n’est perdu 
   ]);
   await second.close();
   await socle.close();
-  const reopened = await createSocle({ dataFile, modules: SOCLE_MODULES });
-  assert.equal(Object.keys(reopened.state.operations).length, 20);
+  const reopened = await createSocle({ pgUrl, modules: SOCLE_MODULES });
+  assert.equal(Object.keys((await vue(reopened)).operations).length, 20);
   await reopened.close();
 });
 
@@ -347,47 +347,16 @@ test('C11 écritures concurrentes dans une instance : toutes sérialisées, aucu
 });
 
 test('C11 partition modifiée par un autre écrivain : relue puis écriture rejouée, rien n’est écrasé', async () => {
-  const { DatabaseSync } = await import('node:sqlite');
-  const { socle, dataFile } = await makeSocle();
+  const { socle, pgUrl } = await makeSocle();
   const { ctx } = await camille(socle);
-  const foreign = new DatabaseSync(dataFile.replace(/\.json$/, '.sqlite'));
-  const row = foreign.prepare('SELECT data FROM SY_users WHERE id = ?').get(ctx.userId);
-  const user = { ...JSON.parse(row.data), label: 'Modifié ailleurs' };
-  foreign.prepare('UPDATE SY_users SET data = ? WHERE id = ?').run(JSON.stringify(user), ctx.userId);
-  foreign.prepare('UPDATE PARAM_partitions SET revision = revision + 1 WHERE user_id = ?').run(ctx.userId);
+  // Un autre écrivain change le user et la révision de sa partition, directement dans la base.
+  await sqlEssai(pgUrl, 'UPDATE "SY_users" SET label = $1 WHERE id = $2', ['Modifié ailleurs', ctx.userId]);
+  await sqlEssai(pgUrl, 'UPDATE "PARAM_partitions" SET revision = revision + 1 WHERE user_id = $1', [ctx.userId]);
   await operation(socle, ctx, { direction: 'charge', amount: 1, date: '2026-11-01' });
-  assert.equal(JSON.parse(foreign.prepare('SELECT data FROM SY_users WHERE id = ?').get(ctx.userId).data).label, 'Modifié ailleurs');
-  assert.equal(foreign.prepare("SELECT count(*) n FROM MQ_operations WHERE user_id = ?").get(ctx.userId).n, 1);
-  foreign.close();
+  assert.equal((await sqlEssai(pgUrl, 'SELECT label FROM "SY_users" WHERE id = $1', [ctx.userId]))[0].label, 'Modifié ailleurs');
+  assert.equal((await sqlEssai(pgUrl, 'SELECT count(*)::int AS n FROM "MQ_operations" WHERE user_id = $1', [ctx.userId]))[0].n, 1);
   await socle.close();
 });
 
 // ---------- migration explicite des données existantes ----------
 
-test('migration j1-store/0.2 → socle-store/0.6 : IDs conservés, changements enregistrés, rejouable', async () => {
-  const { removeStore } = await import('../src/socle/store.mjs');
-  const { socle, dataFile } = await makeSocle();
-  await socle.close();
-  await removeStore(dataFile);
-  // Un ancien stockage JSON : repris dans la base au premier démarrage, puis migré.
-  await copyFile(new URL('./fixtures/j1-store-0.2.json', import.meta.url), dataFile);
-  const legacy = JSON.parse(await readFile(dataFile, 'utf8'));
-  const legacyIds = ['users', 'coreProjects', 'tasks', 'budgets', 'patrimoines', 'bpmCompositions'].flatMap((c) => Object.keys(legacy[c]));
-
-  const s1 = await createSocle({ dataFile, modules: SOCLE_MODULES });
-  assert.equal(s1.state.schemaVersion, 'socle-store/0.6');
-  for (const id of legacyIds) assert.ok(s1.om.find(s1.state, id), id);
-  const m = s1.state.migrations.at(-1);
-  assert.equal(m.from, 'j1-store/0.2');
-  assert.deepEqual(m.steps.map((s) => s.id).sort(), ['bpm-composition-et-cycle', 'bpm-domaines-middleware', 'bpm-vision', 'budget-recurrences-et-plafonds', 'patrimoine-champs-stock', 'users-type-par-defaut']);
-  for (const u of Object.values(s1.state.users)) assert.ok(u.userType);
-  const checks = s1.inspector.checks(s1.state);
-  assert.equal(checks.find((c) => c.rule === 'OM-REF-01').result, 'passed', JSON.stringify(checks.find((c) => c.rule === 'OM-REF-01').anomalies));
-  assert.ok(checks.filter((c) => c.rule === 'BPM-01').every((c) => c.result === 'passed'));
-  const rev = s1.state.revision;
-  await s1.close();
-  const s2 = await createSocle({ dataFile, modules: SOCLE_MODULES });
-  assert.equal(s2.state.revision, rev, 'aucune seconde migration');
-  assert.equal(s2.state.migrations.length, 1);
-  await s2.close();
-});

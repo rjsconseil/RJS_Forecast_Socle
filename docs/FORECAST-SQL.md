@@ -79,7 +79,7 @@ les fonctions l'appellent par ce nom : changer un filtre à cet endroit change t
 | `forecast_objectif_visible(retire)` | l'objectif n'est pas retiré |
 
 Un filtre répond toujours vrai ou faux (une valeur absente ne passe pas). PostgreSQL recopie ces
-fonctions dans la requête : les index restent utilisés. Le calcul de secours a les mêmes filtres,
+fonctions dans la requête : les index restent utilisés. Le calcul sur brouillon a les mêmes filtres,
 sous les mêmes noms, dans [filtres.mjs](../api/src/socle/data/filtres.mjs) ; le test de concordance
 compare les deux écritures sur toutes les combinaisons de valeurs.
 
@@ -109,7 +109,7 @@ Les écrans lisent ces échéances par la lecture nommée `echeances` : les occu
 `forecast_fenetre_debut(jour)` → `forecast_fenetre_fin(jour)` (trois ans avant et après le jour de lecture).
 `budgetLines` (lignes de budget par date prévue, utilisées par les mouvements, le calendrier, la projection, la
 clôture, les plafonds…) prend ses occurrences dans ce lot quand la base l'a préparé et que la période demandée y
-tient ; sinon (SQLite, brouillon d'une commande, période plus large) il les calcule lui-même, avec le même résultat.
+tient ; sinon (brouillon d'une commande, période plus large) il les calcule lui-même, avec le même résultat.
 
 ## Cycles en base
 
@@ -166,7 +166,7 @@ montant affiché, écart, effet sur la trésorerie, coût pour un projet, moyenn
 source de financement et référence du poste. Ces fonctions `IMMUTABLE` d'une seule
 expression sont recopiées par PostgreSQL dans la requête : elles ne coûtent rien à
 l'exécution. On les appelle aussi dans DBeaver, par exemple
-`SELECT forecast_moyenne_mensuelle(5200, 'weekly')`. Le calcul de secours (SQLite) applique
+`SELECT forecast_moyenne_mensuelle(5200, 'weekly')`. Le calcul sur brouillon applique
 les mêmes règles en JS ; le test de concordance vérifie qu'ils rendent les mêmes lignes.
 
 Les liens entre objets sont indexés sur `(user_id, champ)`, dans l'ordre des jointures des
@@ -199,7 +199,7 @@ diagnostic sans être chargée par le site.
 Le site lit les données préparées par la base d'une seule façon : les **lectures nommées**
 ([lectures.mjs](../api/src/socle/data/lectures.mjs)). Une lecture se déclare une fois, dans le
 fichier `lectures.mjs` du module qui en possède les règles (`modules/<module>/lectures.mjs`) :
-son nom, sa clé, les pages de l'API qui en ont besoin et son calcul de secours en JavaScript.
+son nom, sa clé, les pages de l'API qui en ont besoin et son calcul sur brouillon en JavaScript.
 Son lot SQL porte le même nom, sous l'en-tête `-- lecture <nom>`, dans les
 [requêtes des écrans](../api/src/socle/data/engines/sql/03-lectures.sql) ; il liste ses champs (jamais de
 `SELECT *`) et type ses paramètres (`$1::text` pour le profil, `$2::date` pour le jour de la lecture).
@@ -210,13 +210,13 @@ socle.lecture(state, 'postings').par('budgetId', id);  // les lignes dont un cha
 socle.lecture(state, 'monthly').toutes();              // toutes les lignes (Map clé → ligne)
 ```
 
-La lecture rend le lot préparé par PostgreSQL pour la révision lue ; sinon (SQLite, brouillon
-d'une commande, autre révision) son calcul de secours. Les deux rendent les mêmes lignes : le test
+La lecture rend le lot préparé par PostgreSQL pour la révision lue ; sinon (brouillon
+d'une commande, autre révision) son calcul sur brouillon. Les deux rendent les mêmes lignes : le test
 `sgbd · lectures nommées` les compare une à une sur la recette BPM complète. Un module ne lit
 que ses lectures et celles des modules dont il dépend. Il ne lit jamais `screenData`.
 
 Ajouter une lecture : écrire son lot SQL, la déclarer dans le module (avec ses pages et son calcul
-de secours), puis lancer le test de concordance sur une base PostgreSQL de test.
+sur brouillon), puis lancer le test de concordance sur une base PostgreSQL de test.
 
 Le pilote conserve les noms et les valeurs nulles. Les champs numériques sélectionnés
 dans ces lots sont des entiers en centimes, centièmes d'heure ou unités. Une fraction
@@ -226,8 +226,8 @@ décimaux non entiers doit définir sa précision et son mode de transport.
 
 Les lots sont lus en transaction à instantané stable, pour une révision du profil.
 L'API conserve l'état du socle et réutilise les lots par état et journée. Les calculs
-de secours restent nécessaires pour SQLite, les brouillons, les lignes virtuelles
-et les révisions incompatibles. Les règles configurables restent dans le moteur.
+sur brouillon restent nécessaires pour les brouillons d'une commande, les lignes
+virtuelles et les révisions incompatibles. Les règles configurables restent dans le moteur.
 
 ## Migration locale
 

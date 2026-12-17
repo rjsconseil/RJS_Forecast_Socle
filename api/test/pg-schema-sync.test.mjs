@@ -3,20 +3,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { createSocle } from '../src/socle/index.mjs';
-import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { socleEssai } from './helpers.mjs';
 import { createHttpHandler } from '../src/http.mjs';
 import { declaredColumnsOf } from '../src/socle/data/engines/pg-schema.mjs';
 import { needsColumns, requiredFields } from '../src/socle/data/engines/pg-payload.mjs';
 
 test('pg-schema : zéro colonne manquante ou type incompatible sur les collections créées par les flux critiques', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'pg-schema-sync-'));
-  const dataFile = join(dir, 'sync.sqlite');
-  const socle = await createSocle({ dataFile, modules: SOCLE_MODULES, engine: 'sqlite' });
-  const handler = createHttpHandler(socle, { dataFile, authMode: 'required' });
+  const socle = await socleEssai();
+  const handler = createHttpHandler(socle, { authMode: 'required' });
   const server = createServer(handler);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -77,7 +71,7 @@ test('pg-schema : zéro colonne manquante ou type incompatible sur les collectio
     }
 
     // 3. Vérifier chaque collection populée contre pg-schema.mjs
-    const state = socle.state;
+    const state = await socle.store.within(null, () => socle.stateOf(null));
     const drifts = [];
     for (const collection of socle.store.collections) {
       const objects = Object.values(state[collection] ?? {});
@@ -101,6 +95,5 @@ test('pg-schema : zéro colonne manquante ou type incompatible sur les collectio
     await handler.close();
     server.close();
     await socle.close();
-    rmSync(dir, { recursive: true, force: true });
   }
 });

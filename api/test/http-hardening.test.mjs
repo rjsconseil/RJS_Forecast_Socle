@@ -6,8 +6,8 @@ import { BODY_LIMIT, createHttpHandler, SECURITY_HEADERS } from '../src/http.mjs
 import { makeSocle } from './helpers.mjs';
 
 async function serve() {
-  const { socle, dataFile } = await makeSocle();
-  const server = createServer(createHttpHandler(socle, { dataFile, authMode: 'local' }));
+  const { socle, pgUrl } = await makeSocle();
+  const server = createServer(createHttpHandler(socle, { authMode: 'local' }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   return { base, close: async () => { server.close(); await socle.close(); } };
@@ -43,9 +43,9 @@ test('http · un corps au-delà de la limite est refusé (413) sans être lu en 
 
 // Faiblesse n° 1 du rapport « architecture et faiblesses » : une page d'un autre site ne doit rien pouvoir écrire.
 async function serveRecette(authMode = 'local') {
-  const { socle, dataFile } = await makeSocle();
+  const { socle, pgUrl } = await makeSocle();
   socle.config = { recetteReset: true };
-  const server = createServer(createHttpHandler(socle, { dataFile, authMode }));
+  const server = createServer(createHttpHandler(socle, { authMode }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   return { base: `http://127.0.0.1:${port}`, port, socle, close: async () => { server.close(); await socle.close(); } };
@@ -100,13 +100,13 @@ test('http · mode local : un nom d’hôte étranger (DNS rebinding) est refus�
 });
 
 test('http · point de santé ouvert sans connexion, sans aucune donnée', async () => {
-  const { socle, dataFile } = await makeSocle();
-  const server = createServer(createHttpHandler(socle, { dataFile, authMode: 'required' }));
+  const { socle, pgUrl } = await makeSocle();
+  const server = createServer(createHttpHandler(socle, { authMode: 'required' }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   try {
     const res = await fetch(`http://127.0.0.1:${server.address().port}/api/health`);
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { status: 'ok', engine: 'sqlite', auth: 'required' });
+    assert.deepEqual(await res.json(), { status: 'ok', engine: 'sgbd', auth: 'required' });
   } finally {
     server.close();
     await socle.close();
@@ -114,10 +114,10 @@ test('http · point de santé ouvert sans connexion, sans aucune donnée', async
 });
 
 test('http · annuaire paginé : une page de users et le total, sans charger les autres partitions', async () => {
-  const { socle, dataFile } = await makeSocle();
+  const { socle, pgUrl } = await makeSocle();
   const { camille } = await import('./helpers.mjs');
   for (let i = 0; i < 5; i += 1) await camille(socle, { label: `User ${i}` });
-  const server = createServer(createHttpHandler(socle, { dataFile, authMode: 'local' }));
+  const server = createServer(createHttpHandler(socle, { authMode: 'local' }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   try {
     const base = `http://127.0.0.1:${server.address().port}`;
@@ -131,8 +131,8 @@ test('http · annuaire paginé : une page de users et le total, sans charger les
 });
 
 test('http · SSE résiste à un client mort lors de announce() et applique les plafonds par user et global', async () => {
-  const { socle, dataFile } = await makeSocle();
-  const handler = createHttpHandler(socle, { dataFile, authMode: 'local', maxSsePerUser: 2, maxSse: 3 });
+  const { socle, pgUrl } = await makeSocle();
+  const handler = createHttpHandler(socle, { authMode: 'local', maxSsePerUser: 2, maxSse: 3 });
   const server = createServer(handler);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -200,8 +200,8 @@ test('sécurité REV-01/02 · SEC-01 LRU préservé, SEC-02 navigation admin, SE
   assert.deepEqual(familleDeLaRoute('GET', '/api/admin/reglages/saisies'), { famille: 'calculs', niveau: 'voir' });
   assert.deepEqual(familleDeLaRoute('GET', '/api/admin/reglages/sources'), { famille: 'vocabulaire', niveau: 'voir' });
 
-  const { socle, dataFile } = await makeSocle();
-  const handler = createHttpHandler(socle, { dataFile, authMode: 'required' });
+  const { socle, pgUrl } = await makeSocle();
+  const handler = createHttpHandler(socle, { authMode: 'required' });
   const server = createServer(handler);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;

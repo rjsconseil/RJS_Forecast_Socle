@@ -13,7 +13,12 @@ import { PRINCIPLES } from './principles.mjs';
 import { syncCatalogues } from './applications.mjs';
 import { createRuntimeContext, releaseRuntime, runWithRuntime } from './runtime-context.mjs';
 
-export async function createSocle({ dataFile, modules, faultInjection = false, dataEngine = process.env.SOCLE_DATA_ENGINE || undefined, partitionCache }) {
+/**
+ * `pgUrl` : adresse de la base PostgreSQL (par défaut `SOCLE_PG_URL`) ; une base d'essai pour les tests (base-essai.mjs).
+ * `sansBase` : le socle assemblé (modules, paramètres, routes) sans ouvrir la base, pour les scripts qui ne lisent que
+ * ses déclarations (manifeste, contrat, carte des réglages, pilotage). Aucune donnée ne s'y lit ni ne s'y écrit.
+ */
+export async function createSocle({ pgUrl, modules, faultInjection = false, partitionCache, sansBase = false }) {
   const registry = new Registry();
   for (const m of modules) registry.register(m);
 
@@ -25,9 +30,10 @@ export async function createSocle({ dataFile, modules, faultInjection = false, d
   for (const v of registry.collect('variables')) socle.metrics.registerVariable(v);
   for (const m of registry.collect('metrics')) socle.metrics.registerMetric(m);
 
-  // P5 · Données gérées : la couche de gestion, au-dessus du moteur de stockage choisi.
+  // P5 · Données gérées : la couche de gestion, au-dessus de PostgreSQL.
   // Données partitionnées par user : une requête ne charge que la partition de son user (voir data-manager.mjs).
-  socle.store = await new DataManager({ path: dataFile, registry, engine: dataEngine, cacheSize: partitionCache }).load();
+  const store = new DataManager({ url: pgUrl, registry, cacheSize: partitionCache });
+  socle.store = sansBase ? store : await store.load();
   const origWithin = socle.store.within.bind(socle.store);
   const origWithinSystem = socle.store.withinSystem.bind(socle.store);
   const origMutate = socle.store.mutate.bind(socle.store);
@@ -41,7 +47,7 @@ export async function createSocle({ dataFile, modules, faultInjection = false, d
   // `socle.state` reste la vue complète des scripts et des tests, refusée pendant une requête.
   // Lecteurs de l'état : un module y inscrit ce qui doit suivre les réglages lus (ex. les listes système).
   socle.lecteurs = [];
-  // Lectures nommées : chaque module déclare les siennes (règle + calcul de secours) ; la base prépare leurs lots.
+  // Lectures nommées : chaque module déclare les siennes (règle + calcul sur brouillon) ; la base prépare leurs lots.
   const lectures = createLectures(registry.collect('lectures'));
   socle.lecture = lectures.lecture;
   socle.lectures = lectures.catalogue;
@@ -72,6 +78,10 @@ export async function createSocle({ dataFile, modules, faultInjection = false, d
   }
   /** Les routes d'un module, construites dans sa portée. */
   socle.routesOf = (m) => runWithRuntime(socle.runtime, () => m.routes?.(socle.scopeOf(m.id)) ?? []);
+  if (sansBase) {
+    socle.close = async () => releaseRuntime(socle.runtime);
+    return socle;
+  }
   try {
     await migrate(socle);
     await syncCatalogues(socle);
@@ -83,17 +93,22 @@ export async function createSocle({ dataFile, modules, faultInjection = false, d
 }
 
 /**
- * Services d'un module appelés hors requête (scripts, mesure de charge, tests) : avec un moteur asynchrone
- * (PostgreSQL), l'état n'existe que dans le contexte d'une requête. Un service ASYNCHRONE (commande, lecture qui
+ * Services d'un module appelés hors requête (scripts, mesure de charge, tests) : l'état n'existe que dans le
+ * contexte d'une requête. Un service ASYNCHRONE (commande, lecture qui
  * attend la base) appelé hors contexte y entre donc de lui-même, dans la partition du user de son premier argument
- * (`ctx.userId`), sinon dans la vue complète (administration). Un service synchrone ne peut pas attendre la base : hors
+ * (`ctx.userId`, ou de son dernier argument quand le contexte vient après la clé et l'entrée), sinon dans la vue complète (administration). Un service synchrone ne peut pas attendre la base : hors
  * requête, il se lit dans `socle.store.within(userId, () => …)` (sinon PARTITION_NOT_LOADED, message explicite).
- * Avec SQLite (synchrone), rien ne change : les services restent appelables tels quels.
  * Faiblesse n° 4 du rapport « architecture et faiblesses » : la vue n'est plus « ambiante » hors requête.
  */
+/** Le user du contexte d'un appel : son premier argument (`ctx`), sinon son dernier (`service(cle, entree, ctx)`). */
+function contexteDesArguments(args) {
+  if (typeof args[0]?.userId === 'string') return args[0].userId;
+  const dernier = args.at(-1);
+  return args.length > 1 && typeof dernier?.userId === 'string' ? dernier.userId : null;
+}
+
 export function inPartition(store, services, runtime = null) {
-  const needsPartition = !store.engine.sync;
-  if (!needsPartition && !runtime) return services;
+  const needsPartition = true;
   const cache = new WeakMap();
   const wrap = (target) => {
     if (!target || typeof target !== 'object' || Array.isArray(target) || Object.getPrototypeOf(target) !== Object.prototype) return target;
@@ -106,7 +121,7 @@ export function inPartition(store, services, runtime = null) {
             return function partitioned(...args) {
               const run = () => {
                 if (store.inContext()) return value.apply(this === proxy ? obj : this, args);
-                const userId = typeof args[0]?.userId === 'string' ? args[0].userId : null;
+                const userId = contexteDesArguments(args);
                 return store.within(userId, () => value.apply(this === proxy ? obj : this, args));
               };
               return runtime ? runWithRuntime(runtime, run) : run();

@@ -1,4 +1,4 @@
-// Petites règles communes aux calculs de secours des lectures nommées (voir lectures.mjs) : elles reproduisent en
+// Petites règles communes aux calculs sur brouillon des lectures nommées (voir lectures.mjs) : elles reproduisent en
 // JavaScript le comportement de PostgreSQL pour les jointures, les arrondis et les textes.
 
 /** Objet lié par une jointure `(user_id, id)` : même profil exigé, comme dans les vues SQL. */

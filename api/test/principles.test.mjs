@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { posix } from 'node:path';
 import { needsTypeScript, sourceDependencies } from './helpers/source-dependencies.mjs';
-import { makeSocle, camille, key } from './helpers.mjs';
+import { makeSocle, camille, key, sqlEssai, vue } from './helpers.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { PRINCIPLES } from '../src/socle/principles.mjs';
 
@@ -153,84 +153,48 @@ test('P4 · Lecture déclarée : le registre refuse une lecture hors dépendance
   registry.register({ id: 'c', level: 3, dependsOn: ['a'], reads: ['chose'] });
 });
 
-test('P5 · Données gérées : un schéma par module, une base SQLite rangée par section du site', async () => {
-  const { DatabaseSync } = await import('node:sqlite');
-  const { socle, dataFile, reload } = await makeSocle();
+test('P5 · Données gérées : un schéma par module, une base PostgreSQL rangée par section du site', async () => {
+  const { socle, pgUrl, reload } = await makeSocle();
   const { ctx, bundle } = await camille(socle);
   const described = await socle.data.describe();
   assert.deepEqual(described.spaces, ['socle', 'application.bpm']);
-  assert.deepEqual(described.engines.map((e) => [e.id, e.coded, e.active]), [['sqlite', true, true], ['sgbd', true, false]]);
+  assert.equal(described.engine.id, 'sgbd');
   const schema = (name) => described.schemas.find((s) => s.name === name);
   assert.equal(schema('application.bpm').space, 'application.bpm');
   for (const name of ['technique.socle', 'technique.users', 'noyau.core', 'middleware.budget', 'middleware.patrimoine']) assert.equal(schema(name).space, 'socle', name);
   // Une table par collection, préfixée par la section du site qui la porte ; l'espace de stockage reste noté.
-  const db = new DatabaseSync(dataFile.replace(/\.json$/, '.sqlite'));
-  const tables = Object.fromEntries(db.prepare('SELECT collection, table_name, section, space FROM PARAM_tables').all().map((t) => [t.collection, [t.table_name, t.section, t.space]]));
+  const tables = Object.fromEntries((await sqlEssai(pgUrl, 'SELECT collection, table_name, section, space FROM "PARAM_tables"')).map((t) => [t.collection, [t.table_name, t.section, t.space]]));
   assert.deepEqual(tables.operations, ['MQ_operations', 'MQ', 'socle']);
   assert.deepEqual(tables.tasks, ['MP_tasks', 'MP', 'socle']);
   assert.deepEqual(tables.recurrences, ['MB_recurrences', 'MB', 'socle']);
   assert.deepEqual(tables.patrimoines, ['PT_patrimoines', 'PT', 'socle']);
   assert.deepEqual(tables.bpmCompositions, ['CL_bpm_compositions', 'CL', 'application.bpm']);
   assert.deepEqual(tables.users, ['SY_users', 'SY', 'socle']);
-  const row = db.prepare('SELECT user_id, revision, data FROM CL_bpm_compositions WHERE id = ?').get(bundle.bpmCompositionId);
+  const [row] = await sqlEssai(pgUrl, 'SELECT user_id, revision FROM "CL_bpm_compositions" WHERE id = $1', [bundle.bpmCompositionId]);
   assert.equal(row.user_id, ctx.userId);
-  assert.equal(JSON.parse(row.data).id, bundle.bpmCompositionId);
   // Une écriture n'écrit que les objets qu'elle change ; le journal ne fait que s'allonger.
-  const journal = db.prepare('SELECT count(*) n FROM PARAM_journal').get().n;
+  const journal = (await sqlEssai(pgUrl, 'SELECT count(*)::int AS n FROM "PARAM_journal"'))[0].n;
   await socle.modules.budget.createOperation(ctx, { requestKey: key(), direction: 'charge', label: 'Courses', amount: 12, date: '2026-11-02', costCenterRef: 'std:alimentation' });
-  assert.equal(db.prepare('SELECT revision FROM CL_bpm_compositions WHERE id = ?').get(bundle.bpmCompositionId).revision, row.revision);
+  assert.equal((await sqlEssai(pgUrl, 'SELECT revision FROM "CL_bpm_compositions" WHERE id = $1', [bundle.bpmCompositionId]))[0].revision, row.revision);
   // La ligne porte la révision de sa partition (celle du user), pas celle de toute la base.
-  assert.equal(db.prepare("SELECT revision FROM MQ_operations WHERE json_extract(data, '$.label') = 'Courses'").get().revision, db.prepare('SELECT revision FROM PARAM_partitions WHERE user_id = ?').get(ctx.userId).revision);
-  assert.equal(db.prepare('SELECT count(*) n FROM PARAM_journal').get().n, journal + 1);
-  db.close();
+  const [op] = await sqlEssai(pgUrl, `SELECT o.revision AS ligne, p.revision AS partition FROM "MQ_operations" o JOIN "PARAM_partitions" p ON p.user_id = o.user_id WHERE o.label = 'Courses'`);
+  assert.equal(String(op.ligne), String(op.partition));
+  assert.equal((await sqlEssai(pgUrl, 'SELECT count(*)::int AS n FROM "PARAM_journal"'))[0].n, journal + 1);
   // Rechargement : l'état logique est reconstitué à l'identique.
-  const before = JSON.stringify(socle.state);
+  const before = structuredClone(await vue(socle));
   const again = await reload();
-  assert.equal(JSON.stringify(again.state), before);
+  assert.deepEqual(structuredClone(await vue(again)), before);
   await again.close();
 });
-test('P5 · Données gérées : le moteur se choisit ; SQLite par défaut, PostgreSQL exige son adresse (SOCLE_PG_URL)', async () => {
+test('P5 · Données gérées : PostgreSQL exige son adresse (SOCLE_PG_URL)', async () => {
   const { createSocle } = await import('../src/socle/index.mjs');
-  const { mkdtemp } = await import('node:fs/promises');
-  const { tmpdir } = await import('node:os');
-  const { join } = await import('node:path');
-  const dir = await mkdtemp(join(tmpdir(), 'socle-engine-'));
   const pgUrl = process.env.SOCLE_PG_URL;
-  delete process.env.SOCLE_PG_URL; // l'intégration continue fournit une base : ce contrôle porte sur son absence
+  delete process.env.SOCLE_PG_URL;
   try {
-    await assert.rejects(createSocle({ dataFile: join(dir, 'a.json'), modules: SOCLE_MODULES, dataEngine: 'sgbd' }), fails('DATA_ENGINE_UNAVAILABLE'));
+    await assert.rejects(createSocle({ modules: SOCLE_MODULES }), fails('DATA_ENGINE_UNAVAILABLE'));
   } finally {
     if (pgUrl !== undefined) process.env.SOCLE_PG_URL = pgUrl;
   }
-  await assert.rejects(createSocle({ dataFile: join(dir, 'b.json'), modules: SOCLE_MODULES, dataEngine: 'inconnu' }), fails('DATA_ENGINE_UNAVAILABLE'));
-  await assert.rejects(createSocle({ dataFile: join(dir, 'c.json'), modules: SOCLE_MODULES, dataEngine: 'json-fichiers' }), fails('DATA_ENGINE_UNAVAILABLE'), 'les fichiers JSON ne sont plus un moteur');
-  const socle = await createSocle({ dataFile: join(dir, 'd.json'), modules: SOCLE_MODULES });
-  assert.equal((await socle.data.describe()).engine.id, 'sqlite');
-  await socle.close();
-});
-test('P5 · Données gérées : un stockage JSON d’un seul bloc est repris dans la base au premier démarrage, puis archivé', async () => {
-  const { writeFile: write, access, readdir: list } = await import('node:fs/promises');
-  const { dirname, join } = await import('node:path');
-  const { createSocle } = await import('../src/socle/index.mjs');
-  const { removeStore } = await import('../src/socle/store.mjs');
-  const { socle, dataFile } = await makeSocle();
-  const { ctx, bundle } = await camille(socle);
-  const monolithic = JSON.stringify(socle.state);
-  await socle.close();
-  await removeStore(dataFile);
-  await write(dataFile, monolithic);
-  const reopened = await createSocle({ dataFile, modules: SOCLE_MODULES });
-  assert.equal(JSON.stringify(reopened.state), monolithic, 'reprise à l’identique');
-  assert.equal((await reopened.data.describe()).engine.importedFromJson.revision, JSON.parse(monolithic).revision);
-  await access(dataFile.replace(/\.json$/, '.sqlite'));
-  await assert.rejects(access(dataFile), 'le fichier JSON quitte sa place');
-  const archives = join(dirname(dataFile), 'store.archives');
-  const [copy] = await list(archives);
-  assert.match(copy, /^json-avant-sqlite-/);
-  assert.deepEqual(await list(join(archives, copy)), ['store.json']);
-  await reopened.modules.budget.createOperation(ctx, { requestKey: key(), direction: 'charge', label: 'Courses', amount: 12, date: '2026-11-02', costCenterRef: 'std:alimentation' });
-  assert.ok(reopened.state.bpmCompositions[bundle.bpmCompositionId]);
-  await reopened.close();
 });
 test('P6 · Middlewares typés : métier, technique et transverse, chacun à sa place', async () => {
   const { socle } = await makeSocle();
@@ -261,37 +225,6 @@ test('P6 · Middlewares typés : le registre refuse les dépendances hors rôle'
   ok.register({ id: 'app', level: 3, dependsOn: ['m1', 'm2', 'x1'] });
 });
 
-test('P5 · Données gérées : un stockage JSON « un fichier par espace » est repris, ses fichiers archivés ensemble', async () => {
-  const { writeFile: write, readdir: list, access } = await import('node:fs/promises');
-  const { dirname, join, basename } = await import('node:path');
-  const { createSocle } = await import('../src/socle/index.mjs');
-  const { removeStore } = await import('../src/socle/store.mjs');
-  const { socle, dataFile } = await makeSocle();
-  const { ctx, bundle } = await camille(socle);
-  const state = JSON.parse(JSON.stringify(socle.state));
-  await socle.close();
-  await removeStore(dataFile);
-  const appKeys = ['bpmCompositions', 'cycleLinks', 'closures'];
-  const spaceFile = basename(dataFile).replace(/\.json$/, '') + '.application.bpm.r1-abcdef.json';
-  await write(join(dirname(dataFile), spaceFile), JSON.stringify({ space: 'application.bpm', revision: state.revision, collections: Object.fromEntries(appKeys.map((k) => [k, state[k]])) }));
-  const main = Object.fromEntries(Object.entries(state).filter(([k]) => !appKeys.includes(k)));
-  main.storage = { engine: 'json-fichiers', layout: 1, spaces: { 'application.bpm': { file: spaceFile, revision: state.revision } } };
-  await write(dataFile, JSON.stringify(main));
-  const reopened = await createSocle({ dataFile, modules: SOCLE_MODULES });
-  assert.deepEqual(Object.keys(reopened.state).sort(), Object.keys(state).sort());
-  for (const k of Object.keys(state)) assert.equal(JSON.stringify(reopened.state[k]), JSON.stringify(state[k]), k);
-  await assert.rejects(access(join(dirname(dataFile), spaceFile)), 'le fichier d’espace part aux archives');
-  const archives = join(dirname(dataFile), 'store.archives');
-  const [copy] = await list(archives);
-  assert.deepEqual((await list(join(archives, copy))).sort(), [basename(dataFile), spaceFile].sort());
-  await reopened.modules.budget.createOperation(ctx, { requestKey: key(), direction: 'charge', label: 'Courses', amount: 12, date: '2026-11-02', costCenterRef: 'std:alimentation' });
-  const final = JSON.stringify(reopened.state);
-  await reopened.close();
-  const again = await createSocle({ dataFile, modules: SOCLE_MODULES });
-  assert.equal(JSON.stringify(again.state), final, 'rechargement à l’identique depuis la base');
-  assert.ok(again.state.bpmCompositions[bundle.bpmCompositionId]);
-  await again.close();
-});
 test('P5 · Données gérées : une transaction ne copie que les collections qu’elle touche', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await camille(socle);
@@ -303,25 +236,6 @@ test('P5 · Données gérées : une transaction ne copie que les collections qu�
   assert.throws(() => { socle.state.operations.x = 1; }, TypeError, 'l’état publié reste gelé');
   assert.ok(Object.isFrozen(users));
 });
-
-test('P5 · Données gérées : copie d’un seul bloc pour les scripts, relisible telle quelle, et effacement propre', async () => {
-  const { access } = await import('node:fs/promises');
-  const { createSocle, } = await import('../src/socle/index.mjs');
-  const { snapshotStore, removeStore, readStoredState } = await import('../src/socle/store.mjs');
-  const { socle, dataFile } = await makeSocle();
-  await camille(socle);
-  const expected = JSON.stringify(socle.state);
-  await socle.close();
-  const copy = dataFile.replace(/\.json$/, '.copie.json');
-  await snapshotStore(dataFile, copy);
-  assert.equal(JSON.stringify(await readStoredState(copy)), expected, 'la copie porte tout l’état');
-  await removeStore(dataFile);
-  await assert.rejects(access(dataFile.replace(/\.json$/, '.sqlite')), 'la base est effacée');
-  const restored = await createSocle({ dataFile: copy, modules: SOCLE_MODULES });
-  assert.equal(JSON.stringify(restored.state), expected, 'la copie se rouvre comme un stockage');
-  await restored.close();
-});
-
 
 test('P1 · les diagnostics reçoivent la même portée que les services et les routes', async (t) => {
   const seen = new Set();

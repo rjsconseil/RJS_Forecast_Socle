@@ -7,8 +7,6 @@
 //   (choix du profil sur le poste, comme avant) ;
 // - `required` (site en ligne) : seul un jeton valide donne un user ; l'en-tête est ignoré.
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
 import { promisify } from 'node:util';
 import { fail } from './errors.mjs';
 
@@ -60,23 +58,18 @@ export const verifyDecoy = async (password) => {
 };
 
 /**
- * Secret de signature des jetons : `SOCLE_AUTH_SECRET` (obligatoire dès que plusieurs serveurs tournent), sinon un
- * secret tiré au hasard et gardé à côté de la base (`<base>.auth-secret`, lisible du seul propriétaire).
+ * Secret de signature des jetons : `SOCLE_AUTH_SECRET`, exigé en connexion exigée (la base est partagée par tous les
+ * serveurs). Sur le poste (connexion locale), un secret tiré au hasard pour la durée du processus.
  */
-export function authSecret(dataFile, { shared = false } = {}) {
+export function authSecret({ shared = false } = {}) {
   if (process.env.SOCLE_AUTH_SECRET) {
     if (process.env.SOCLE_AUTH_SECRET.length < 32) throw new Error('SOCLE_AUTH_SECRET trop court : 32 caractères au moins (par exemple `openssl rand -base64 32`).');
     return process.env.SOCLE_AUTH_SECRET;
   }
-  // Plusieurs serveurs sur une même base (PostgreSQL) : un secret tiré par serveur ferait refuser à chacun les jetons
-  // des autres. Le secret commun est donc exigé, au démarrage.
-  if (shared) throw new Error('Connexion exigée avec une base partagée (PostgreSQL) : fixer SOCLE_AUTH_SECRET, le même pour tous les serveurs.');
-  const file = `${dataFile.replace(/\.(json|sqlite)$/, '')}.auth-secret`;
-  if (existsSync(file)) return readFileSync(file, 'utf8').trim();
-  mkdirSync(dirname(file), { recursive: true });
-  const secret = b64(randomBytes(32));
-  writeFileSync(file, secret + '\n', { mode: 0o600 });
-  return secret;
+  // Plusieurs serveurs sur une même base : un secret tiré par serveur ferait refuser à chacun les jetons des autres.
+  // Le secret commun est donc exigé, au démarrage.
+  if (shared) throw new Error('Connexion exigée : fixer SOCLE_AUTH_SECRET, le même pour tous les serveurs.');
+  return b64(randomBytes(32));
 }
 
 /** Jetons de session : `<charge>.<signature>`, la charge portant le user, l'émission et l'expiration. */
@@ -120,8 +113,8 @@ export function createSessions({
 
 /**
  * Limitation des essais de connexion : au plus `max` échecs par clé (identifiant, adresse) sur une fenêtre glissante.
- * Les compteurs vivent dans `store` : la mémoire du serveur par défaut (un seul serveur, SQLite), ou la base partagée
- * (PostgreSQL : `engine.throttle…`) pour que plusieurs serveurs comptent ensemble. Les entrées échues sont purgées.
+ * Les compteurs vivent dans `store` : la mémoire du serveur par défaut (un seul serveur), ou la base partagée
+ * (`engine.throttle…`) pour que plusieurs serveurs comptent ensemble. Les entrées échues sont purgées.
  */
 export function createThrottle({ max = 8, windowMs = 15 * 60 * 1000, store = memoryThrottleStore() } = {}) {
   return {

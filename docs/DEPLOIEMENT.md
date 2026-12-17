@@ -2,7 +2,8 @@
 
 Ce guide décrit la mise en ligne du socle : l'API (`api/src/server.mjs`), le site construit (`scripts/site-server.mjs`)
 et une base PostgreSQL, derrière un proxy d'hébergement qui porte le HTTPS. Sur le poste de travail, rien de cela n'est
-nécessaire : `npm start` suffit (mode local, SQLite, écoute sur le poste seul).
+nécessaire : `npm start` suffit (mode local, base PostgreSQL du poste, écoute sur le poste seul). PostgreSQL est le seul
+moteur, sur le poste comme en ligne.
 
 ## 1. Schéma
 
@@ -27,9 +28,8 @@ contrôle d'origine de l'API fonctionnent sans réglage CORS.
 | Variable | Valeur en ligne | Pourquoi |
 |---|---|---|
 | `SOCLE_AUTH` | `required` | Seul un jeton signé donne un user ; l'en-tête `x-user-id` est ignoré. |
-| `SOCLE_DATA_ENGINE` | `sgbd` | PostgreSQL : plusieurs serveurs sur une même base. |
-| `SOCLE_PG_URL` | `postgres://…` | Adresse de la base (`SOCLE_PG_POOL` : connexions par serveur, 10 par défaut). |
-| `SOCLE_AUTH_SECRET` | 32 caractères au moins, **le même pour tous les serveurs** (`openssl rand -base64 32`) | Signature des jetons. Exigé au démarrage en `required` + `sgbd`. |
+| `SOCLE_PG_URL` | `postgres://…` | Adresse de la base, obligatoire (`SOCLE_PG_POOL` : connexions par serveur, 10 par défaut). Plusieurs serveurs partagent la même base. |
+| `SOCLE_AUTH_SECRET` | 32 caractères au moins, **le même pour tous les serveurs** (`openssl rand -base64 32`) | Signature des jetons. Exigé au démarrage en `required`. |
 | `SOCLE_COOKIE_SECURE` | `1` | Cookie de session envoyé en HTTPS seulement (déduit aussi de `X-Forwarded-Proto: https`). |
 | `SOCLE_ALLOWED_HOSTS` | `forecast.exemple.fr` | Noms d'hôte acceptés (contre le « DNS rebinding »). |
 | `SOCLE_ALLOWED_ORIGINS` | (vide) | Autres origines autorisées à écrire, s'il en faut ; la même origine passe toujours. |
@@ -52,7 +52,7 @@ Le site (`scripts/site-server.mjs`) :
 ## 3. Étapes
 
 1. Créer la base PostgreSQL (16 ou plus) et un rôle dédié. Les tables se créent au premier démarrage.
-2. Reprendre une base SQLite du poste, si besoin : `node api/scripts/sqlite-to-pg.mjs` (voir son en-tête).
+2. Reprendre la base du poste, si besoin : `pg_dump` sur le poste, `psql` (ou `pg_restore`) sur le serveur.
 3. Construire le site : `npm ci && npm ci --prefix web && npm run build`.
 4. Lancer l'API (un ou plusieurs processus) et `node scripts/site-server.mjs` avec les variables ci-dessus, sous un
    superviseur (systemd, conteneur) qui redémarre en cas d'arrêt.
