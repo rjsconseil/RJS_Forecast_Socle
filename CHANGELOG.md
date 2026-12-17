@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : les écrans lisent les échéances calculées par la base — 17 décembre 2026
+
+- Nouvelle lecture nommée `echeances` : les occurrences attendues des récurrences, pas encore devenues un mouvement, calculées par `forecast_echeances` sur une fenêtre de trois ans avant et après le jour de lecture (`forecast_fenetre_debut` / `forecast_fenetre_fin`). Calcul de secours du même nom dans `modules/budget/lectures.mjs`.
+- `budgetLines` du service Budget (mouvements, calendrier, projection, clôture, plafonds, projets, pilotage) prend ses occurrences dans ce lot quand la base l'a préparé et que la période y tient ; sinon il les calcule comme avant. Une lecture nommée connaît désormais son jour (`jour`), et le calcul de secours le reçoit (`cles(state, jour)`).
+- Copie de la base réelle : neuf lectures d'écran (budget type, mouvements, impact, pilotage, projets, patrimoine, bilans, projets de la vie, flux) rendent un JSON identique avant et après ; 360 occurrences préparées en 1 ms.
+
 ## Grand noyau (socle) : filtres standard et échéances en base — 17 décembre 2026
 
 - Nouveau `sql/00-filtres.sql` : chaque condition qui choisit des lignes (mouvement qui compte, réglé, budget de projet, dans la période, récurrence annulée ou active, échéance dépassée, mouvement validé d'un projet, tâche terminée, états d'un dépassement, objectif visible) est une fonction SQL nommée, écrite une fois et appelée par toutes les vues et lectures. Le calcul de secours a les mêmes filtres sous les mêmes noms (`socle/data/filtres.mjs`) ; le test de concordance compare les deux sur toutes les combinaisons utiles.

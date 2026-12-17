@@ -1,7 +1,8 @@
 // Lignes de Budget : opérations et occurrences ramenées à une même forme datée, sommes de période et rapport
 // des plafonds. Fonctions pures sur l'état, sans écriture ; Budget et ses lecteurs les partagent.
 import { occurrenceDates, occurrenceKey } from './recurrence.mjs';
-import { indexBy, memo, positions } from '../../socle/indexes.mjs';
+import { fenetreEcheances, occurrencesReglees } from './lectures.mjs';
+import { indexBy, positions } from '../../socle/indexes.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
 export const STD = 'std:';
@@ -65,8 +66,10 @@ export const lineOfOccurrence = (r, date) => ({
  * toutes les sommes : `by: 'planned'` sélectionne par date prévue (opérations et occurrences
  * attendues non encore matérialisées), `by: 'realized'` par date réelle de règlement.
  * Une occurrence réglée est une opération : elle ne figure jamais deux fois.
+ * `echeances` : la lecture nommée du même nom (socle.lecture). Quand la base l'a préparée et que la fenêtre y tient,
+ * les dates des occurrences attendues viennent de PostgreSQL (forecast_echeances) ; sinon elles sont calculées ici.
  */
-export function budgetLines(state, budgetIds, { from, to, by = 'planned' }) {
+export function budgetLines(state, budgetIds, { from, to, by = 'planned', echeances = null }) {
   const ids = [...new Set(budgetIds)];
   const out = [];
   // Index mémorisés par version de partition : opérations et définitions par Budget, occurrences déjà réglées.
@@ -76,20 +79,22 @@ export function budgetLines(state, budgetIds, { from, to, by = 'planned' }) {
     if (ids.length > 1) { const at = positions(collection); list.sort((a, b) => at.get(a.id) - at.get(b.id)); }
     return list;
   };
-  const materialized = memo(state.operations, 'materialized-occurrences', (ops) => {
-    const keys = new Set();
-    for (const o of Object.values(ops)) if (o.recurrenceId) keys.add(occurrenceKey(o.recurrenceId, o.occurrenceDate));
-    return keys;
-  });
+  const materialized = occurrencesReglees(state);
   for (const o of ofBudgets(state.operations)) {
     if (o.status === 'cancelled') continue;
     const d = by === 'planned' ? o.date : o.status === 'realized' ? o.realizedDate : null;
     if (d && d >= from && d <= to) out.push(lineOfOperation(o));
   }
   if (by === 'planned') {
+    const fenetre = echeances?.enBase ? fenetreEcheances(echeances.jour) : null;
+    const enBase = fenetre && from >= fenetre.debut && to <= fenetre.fin;
     for (const r of ofBudgets(state.recurrences ?? {})) {
       if (r.cancelledAt) continue;
-      for (const d of occurrenceDates(r, from, to)) if (!materialized.has(occurrenceKey(r.id, d))) out.push(lineOfOccurrence(r, d));
+      if (enBase) {
+        for (const x of echeances.par('recurrenceId', r.id)) if (x.occurrenceDate >= from && x.occurrenceDate <= to) out.push(lineOfOccurrence(r, x.occurrenceDate));
+      } else {
+        for (const d of occurrenceDates(r, from, to)) if (!materialized.has(occurrenceKey(r.id, d))) out.push(lineOfOccurrence(r, d));
+      }
     }
   }
   const dateOf = (l) => (by === 'planned' ? l.plannedDate : l.realizedDate);

@@ -197,7 +197,8 @@ export default {
       DIRECTIONS,
       /** Financement des projets de la vie : règles et commandes (enveloppe, parts, retours, demandes, dépassements). */
       funding,
-      budgetLines,
+      /** Lignes de budget d'une fenêtre ; par date prévue, les occurrences attendues viennent de la base quand elle les a préparées. */
+      budgetLines: (state, budgetIds, options) => budgetLines(state, budgetIds, { ...options, echeances: socle.lecture(state, 'echeances') }),
       lineView,
       recurrenceView,
       lifeBudgetOf,

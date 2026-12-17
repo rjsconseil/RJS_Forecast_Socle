@@ -73,3 +73,11 @@ WHERE user_id=$1::text;
 SELECT id,"budgetId","effectiveAccountingDate","effectiveFundingSource","projectMoveCents"
 FROM forecast_imputations
 WHERE user_id=$1::text;
+
+-- lecture echeances
+-- Échéances : les occurrences attendues des récurrences, pas encore devenues un mouvement, dans la fenêtre préparée
+-- autour du jour de la lecture. Les écrans en tirent les lignes de budget par date prévue (budgetLines).
+SELECT id,"recurrenceId","budgetId","occurrenceDate"
+FROM forecast_echeances($1::text,forecast_fenetre_debut($2::date),forecast_fenetre_fin($2::date),$2::date)
+WHERE kind='occurrence'
+ORDER BY "recurrenceId","occurrenceDate";

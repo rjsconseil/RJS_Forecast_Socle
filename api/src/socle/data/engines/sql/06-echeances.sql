@@ -9,6 +9,13 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
   SELECT ((extract(year FROM jusqua) - extract(year FROM depuis)) * 12
         + extract(month FROM jusqua) - extract(month FROM depuis))::integer $$;
 
+-- Fenêtre des échéances préparées par la base pour un jour de lecture : trois ans avant, trois ans après. Un écran
+-- qui demande une période hors de cette fenêtre les calcule lui-même (calcul de secours, même résultat).
+CREATE OR REPLACE FUNCTION forecast_fenetre_debut(jour date) RETURNS date
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT (jour - interval '3 years')::date $$;
+CREATE OR REPLACE FUNCTION forecast_fenetre_fin(jour date) RETURNS date
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT (jour + interval '3 years')::date $$;
+
 -- Occurrences d'une récurrence comprises dans la fenêtre [debut, jusqua] et avant sa fin éventuelle.
 -- Hebdomadaire : tous les 7 jours depuis la première date. Mensuelle (et toute autre cadence) et annuelle : le même
 -- jour du mois que la première date, ramené au dernier jour du mois quand il n'existe pas (31 → 30, 29 février →
