@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : garde-fou « aucun calcul métier en JavaScript » — 17 décembre 2026
+
+- Demande de Roosevelt : zéro calcul métier en JavaScript, famille par famille. `npm run controle:calculs-js` lit l'arbre syntaxique du code du site (`api/src`) et compte, par famille (budget, financement, cycle, calendrier, patrimoine, noyau, BPM, formules de Réglages), les fonctions qui calculent encore : opérations sur des valeurs, cumuls, arrondis, totaux, calculs de dates. Les fichiers techniques (validation, formats, HTTP, sécurité, supervision, outils de contrôle) sont comptés à part.
+- Règle de Roosevelt : une fonction JavaScript pure et performante (dates, conversions, arrondis, petites formules à partir de ses seuls paramètres) reste en JavaScript ; seules les fonctions qui calculent à partir des données (état, brouillon, collections, lectures) doivent passer en base. Relevé de départ (types déduits par TypeScript : une concaténation de textes, un tri ou l’appel d’une fonction pure ne sont pas des calculs ; totaux et formules réglables appliqués aux données en sont) : 91 fonctions sur les données (71 fonctions pures gardées) et 70 contrôles de type (à remplacer par un type forcé dans le SQL qui renvoie la donnée). Plafond par famille dans `scripts/controle-calculs-js-plafond.json`, vérifié en CI et par `npm run check` : il ne peut que baisser (`-- --abaisser`), jusqu'à 0.
+
 ## Grand noyau (socle) : installation de la base à part, noms des objets par sorte et section — 17 décembre 2026
 
 - Demande de Roosevelt : tout ce qui installe et met en place la base (objets SQL, déclaration du schéma, installateur, sauvegardes) quitte le code du site et vit dans le dossier racine `base-de-donnees/` : `objets/` (les 10 fichiers SQL), `schema/` (tables et colonnes déclarées), `installation/` (installateur, rechargement, version, bases d'essai), `scripts/base.mjs`, `sauvegardes/` (hors Git). Voir `base-de-donnees/README.md`.

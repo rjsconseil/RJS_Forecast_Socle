@@ -23,7 +23,7 @@
     "test:api:coverage": "node scripts/api-coverage-threshold.mjs",
     "test:web": "npm --prefix web run test:coverage",
     "test:all": "npm test && npm run test:web",
-    "check": "npm run api:check && npm run contrat && npm run vocabulaire -- --verifier && npm run controle:acces -- --verifier && npm run controle:procedures -- --verifier && npm run controle:calculs -- --verifier && npm run controle:textes -- --verifier && npm run styles:audit && npm test",
+    "check": "npm run api:check && npm run contrat && npm run vocabulaire -- --verifier && npm run controle:acces -- --verifier && npm run controle:procedures -- --verifier && npm run controle:calculs -- --verifier && npm run controle:calculs-js -- --verifier && npm run controle:textes -- --verifier && npm run styles:audit && npm test",
     "test:app": "node scripts/test-app.mjs",
     "e2e:projets": "node e2e/projets.e2e.mjs",
     "e2e:bpm": "node e2e/bpm-navigation.e2e.mjs",
@@ -59,7 +59,8 @@
     "seeds:check": "node scripts/seeds-check.mjs",
     "deploy:check": "node scripts/deploy-check.mjs",
     "rjsf:renommer-cle": "node scripts/rjsf-renommer-cle.mjs",
-    "rjsf:termes": "node scripts/rjsf-termes.mjs"
+    "rjsf:termes": "node scripts/rjsf-termes.mjs",
+    "controle:calculs-js": "node scripts/controle-calculs-js.mjs"
   },
   "engines": {
     "node": ">=22"
