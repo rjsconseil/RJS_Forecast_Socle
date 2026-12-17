@@ -1,14 +1,14 @@
 // BPM — contrôles d'intégrité de l'application (préparation, liens de composition, clôtures) et vues de diagnostic
 // d'Object Management. Lus par l'inspecteur sur l'état qu'on lui donne (une partition ou la vue complète).
 import { check } from '../../socle/object-management/inspect.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
+import { objectsWith, tous } from '../../socle/indexes.mjs';
 import { compositionOf, cycleOf } from './composition.mjs';
 import { preparationOf } from './cycle-state.mjs';
 
 export const bpmInspection = {
   checks(state) {
     const out = [];
-    for (const u of Object.values(state.users)) {
+    for (const u of tous(state.users)) {
       const prep = preparationOf(state, u.id);
       const missing = prep.missing.map((m) => ({ id: u.id, kind: 'user', field: m.code, targetId: null, problem: 'missing-required', message: `${m.label} manquant` }));
       const dups = prep.duplicates.map((d) => ({ id: u.id, kind: 'user', field: d.code, targetId: d.ids.join('|'), problem: 'duplicate', message: `${d.ids.length} × ${d.label} (attendu : exactement un)` }));
@@ -22,7 +22,7 @@ export const bpmInspection = {
         preparation: prep.status,
       });
     }
-    for (const b of Object.values(state.budgets).filter((x) => x.role === 'standard')) {
+    for (const b of tous(state.budgets).filter((x) => x.role === 'standard')) {
       const comp = compositionOf(state, b.userId);
       const parent = state.budgets[b.parentBudgetId];
       const linked = comp && parent?.id === comp.budgetId && parent.userId === b.userId && b.coreProjectId !== comp.coreProjectId;
@@ -31,12 +31,12 @@ export const bpmInspection = {
       const n = objectsWith(state.tasks, 'projectId', b.coreProjectId).length;
       if (!n) out.push(check('A-PARC-01', 'pathway', 'bpm', `Projet de la vie ${b.name} sans tâche`, 'au moins une tâche dans le parcours métier', '0 tâche', 'warning', [b.id]));
     }
-    const lifeRoots = new Set(Object.values(state.budgets).filter((b) => b.role === 'life').map((b) => b.coreProjectId));
-    for (const t of Object.values(state.tasks)) {
+    const lifeRoots = new Set(tous(state.budgets).filter((b) => b.role === 'life').map((b) => b.coreProjectId));
+    for (const t of tous(state.tasks)) {
       if (lifeRoots.has(t.projectId)) out.push(check('P-IHM-01', 'pathway', 'bpm', 'Tâche reliée directement à la racine principale', 'création métier via un projet de la vie', `tâche ${t.title}`, 'warning', [t.id, t.projectId]));
     }
     const keys = new Set();
-    for (const c of Object.values(state.closures)) {
+    for (const c of tous(state.closures)) {
       const cap = state.capitalizations[c.capitalizationId];
       const unique = !keys.has(`${c.cycleLinkId}/${c.periodKey}`);
       keys.add(`${c.cycleLinkId}/${c.periodKey}`);
@@ -52,7 +52,7 @@ export const bpmInspection = {
     views(state, scope) {
       const inScope = (o) => scope === 'all' || o.userId === scope;
       return {
-        assemblages: Object.values(state.bpmCompositions)
+        assemblages: tous(state.bpmCompositions)
           .filter(inScope)
           .map((a) => {
             const b = state.budgets[a.budgetId];
@@ -72,7 +72,7 @@ export const bpmInspection = {
               lifeProjectBudgetIds: objectsWith(state.budgets, 'parentBudgetId', b?.id).map((x) => x.id),
             };
           }),
-        clotures: Object.values(state.closures)
+        clotures: tous(state.closures)
           .filter(inScope)
           .map((c) => ({ closureId: c.id, userId: c.userId, periodKey: c.periodKey, periodStart: c.periodStart, periodEnd: c.periodEnd, result: c.resultCents / 100, formula: c.calculation.formula, parameterRevision: c.calculation.parameter?.revision ?? null, capitalizationId: c.capitalizationId, sourceOperationIds: c.sourceOperationIds })),
       };
@@ -83,14 +83,14 @@ export const bpmInspection = {
     },
     derivedRelations(state, socle) {
       const rels = [];
-      for (const t of Object.values(state.tasks)) {
+      for (const t of tous(state.tasks)) {
         const q = socle.modules.core.qualificationOf(state, t);
         if (q.budgetIdDerived) rels.push({ sourceId: t.id, sourceKind: 'task', relation: 'budgetIdDerived (via racine)', targetId: q.budgetIdDerived, userId: t.userId });
       }
-      for (const c of Object.values(state.capitalizations)) {
+      for (const c of tous(state.capitalizations)) {
         if (c.source?.id) rels.push({ sourceId: c.id, sourceKind: 'capitalization', relation: `source (${c.source.kind})`, targetId: c.source.id, userId: c.userId });
       }
-      for (const c of Object.values(state.closures)) {
+      for (const c of tous(state.closures)) {
         for (const id of c.sourceOperationIds) rels.push({ sourceId: c.id, sourceKind: 'closure', relation: 'opération source du résultat', targetId: id, userId: c.userId });
       }
       return rels;

@@ -3,6 +3,7 @@
 // Il fournit les variables sources des calculs ; il ne présente aucun chiffre lui-même.
 // Ses interfaces sont des interfaces de test : la création métier passe par le niveau applicatif.
 import { projectVariables, fundingChecks } from './project-analysis.mjs';
+import { tous } from '../../socle/indexes.mjs';
 import { budgetLectures } from './lectures.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { check } from '../../socle/object-management/inspect.mjs';
@@ -95,14 +96,14 @@ export default {
       description: 'Opérations : champs récurrence, occurrence, note et tâche ajoutés vides ; Budgets : plafonds par centre vides. Aucun montant ni date modifié.',
       apply(draft, tx) {
         const changes = [];
-        for (const o of Object.values(draft.operations)) {
+        for (const o of tous(draft.operations)) {
           if (!('recurrenceId' in o)) {
             Object.assign(o, { recurrenceId: null, occurrenceDate: null, note: null, taskId: null });
             tx.updated.push({ kind: 'operation', id: o.id });
             changes.push(`${o.id} : ponctuelle (aucune récurrence)`);
           }
         }
-        for (const b of Object.values(draft.budgets)) {
+        for (const b of tous(draft.budgets)) {
           if (!('capsCents' in b)) {
             b.capsCents = {};
             tx.updated.push({ kind: 'budget', id: b.id });
@@ -267,8 +268,8 @@ export default {
 
   checks(state, socle) {
     const out = [];
-    const budgets = Object.values(state.budgets);
-    for (const u of Object.values(state.users)) {
+    const budgets = tous(state.budgets);
+    for (const u of tous(state.users)) {
       const lives = budgets.filter((b) => b.userId === u.id && b.role === 'life');
       out.push(check('VIE-01', 'integrity', 'budget', `Budget « Projet de vie » unique pour ${u.label}`, '≤ 1', `${lives.length}`, lives.length <= 1 ? 'passed' : 'failed', lives.map((b) => b.id)));
     }
@@ -279,16 +280,16 @@ export default {
       out.push(check('BUD-BR-01', 'integrity', 'budget', `Budget standard ${b.name} : père « Projet de vie », racine propre`, 'père = Budget « Projet de vie » du même user ; racine non partagée', `père ${parent ? parent.role : 'absent'} ; racine ${shared ? 'partagée' : 'propre'}`, ok ? 'passed' : 'failed', [b.id, b.coreProjectId, b.parentBudgetId]));
     }
     const stdKeys = new Set(socle.parameters.value(state, 'budget.centresStandards').map((c) => c.key));
-    const orphans = Object.values(state.operations).filter((o) => o.standardCostCenter && !stdKeys.has(o.standardCostCenter));
+    const orphans = tous(state.operations).filter((o) => o.standardCostCenter && !stdKeys.has(o.standardCostCenter));
     out.push(check('BUD-CC-01', 'pathway', 'budget', 'Les opérations désignent un centre standard encore paramétré', '0 centre retiré', `${orphans.length} opération(s)`, orphans.length ? 'warning' : 'passed', orphans.map((o) => o.id)));
     // Catégories de dépenses : rangées dans un centre de charges du user ; une dépense catégorisée est une charge
     // du même user, dans le centre de sa catégorie (le plafond n'est jamais bloquant, la cohérence l'est).
-    const centerRefs = new Map(Object.values(state.users).map((u) => [u.id, new Set(socle.modules.budget.costCentersOf(state, u.id).filter((c) => c.direction === 'charge').map((c) => c.ref))]));
-    const categories = Object.values(state.chargeCategories ?? {});
+    const centerRefs = new Map(tous(state.users).map((u) => [u.id, new Set(socle.modules.budget.costCentersOf(state, u.id).filter((c) => c.direction === 'charge').map((c) => c.ref))]));
+    const categories = tous(state.chargeCategories);
     const badCategories = categories.filter((k) => !centerRefs.get(k.userId)?.has(k.costCenterRef));
     out.push(check('BUD-CAT-01', 'integrity', 'budget', 'Chaque catégorie de dépense est rangée dans un centre de charges de son user', '0 catégorie hors centre', `${badCategories.length} catégorie(s)`, badCategories.length ? 'warning' : 'passed', badCategories.map((k) => k.id)));
     const refOf = (o) => o.costCenterId ?? STD + o.standardCostCenter;
-    const entries = [...Object.values(state.operations), ...Object.values(state.recurrences ?? {})].filter((o) => o.categoryId);
+    const entries = [...tous(state.operations), ...tous(state.recurrences)].filter((o) => o.categoryId);
     const badEntries = entries.filter((o) => {
       const k = state.chargeCategories?.[o.categoryId];
       return !k || k.userId !== o.userId || o.direction !== 'charge' || k.costCenterRef !== refOf(o);
@@ -309,16 +310,16 @@ export default {
       const inScope = (o) => scope === 'all' || o.userId === scope;
       const b = socle.modules.budget;
       return {
-        budgets: Object.values(state.budgets)
+        budgets: tous(state.budgets)
           .filter(inScope)
           .map((x) => ({ budgetId: x.id, name: x.name, role: x.role, userId: x.userId, coreProjectId: x.coreProjectId, parentBudgetId: x.parentBudgetId })),
-        categories: Object.values(state.chargeCategories ?? {})
+        categories: tous(state.chargeCategories)
           .filter(inScope)
           .map((k) => ({ categoryId: k.id, userId: k.userId, label: k.label, costCenterRef: k.costCenterRef, cap: k.capCents === null || k.capCents === undefined ? null : k.capCents / 100, archived: !!k.archived })),
-        recurrences: Object.values(state.recurrences)
+        recurrences: tous(state.recurrences)
           .filter(inScope)
-          .map((r) => ({ recurrenceId: r.id, userId: r.userId, budgetId: r.budgetId, direction: r.direction, label: r.label, amount: r.amountCents / 100, cadence: r.cadence, firstDate: r.firstDate, endDate: r.endDate, costCenterRef: r.costCenterId ?? STD + r.standardCostCenter, categoryId: r.categoryId ?? null, settlementCount: Object.values(state.operations).filter((o) => o.recurrenceId === r.id).length })),
-        operations: Object.values(state.operations)
+          .map((r) => ({ recurrenceId: r.id, userId: r.userId, budgetId: r.budgetId, direction: r.direction, label: r.label, amount: r.amountCents / 100, cadence: r.cadence, firstDate: r.firstDate, endDate: r.endDate, costCenterRef: r.costCenterId ?? STD + r.standardCostCenter, categoryId: r.categoryId ?? null, settlementCount: tous(state.operations).filter((o) => o.recurrenceId === r.id).length })),
+        operations: tous(state.operations)
           .filter(inScope)
           .map((o) => {
             const v = b.operationView(state, o);

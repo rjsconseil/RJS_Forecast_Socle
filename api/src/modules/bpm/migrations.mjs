@@ -1,5 +1,6 @@
 // Migrations des données BPM, de la plus ancienne à la plus récente. Aucun montant ni identifiant n'est changé.
 import { cycleFields } from '../budget/api.mjs';
+import { tous } from '../../socle/indexes.mjs';
 import { cycleOf } from './composition.mjs';
 
 export const BPM_MIGRATIONS = [
@@ -8,7 +9,7 @@ export const BPM_MIGRATIONS = [
       id: 'bpm-vision',
       description: 'Hypothèses de projection ajoutées vides à chaque composition (rendement à renseigner) ; aucun objectif créé.',
       apply(draft, tx) {
-        return Object.values(draft.bpmCompositions)
+        return tous(draft.bpmCompositions)
           .filter((c) => !('vision' in c))
           .map((c) => {
             c.vision = null;
@@ -23,7 +24,7 @@ export const BPM_MIGRATIONS = [
       description: 'Composition BPM reliée à sa racine noyau ; liaison de cycle « à configurer » créée si absente (aucune période inventée).',
       apply(draft, tx, socle) {
         const changes = [];
-        for (const c of Object.values(draft.bpmCompositions)) {
+        for (const c of tous(draft.bpmCompositions)) {
           if (!c.coreProjectId) {
             c.coreProjectId = draft.budgets[c.budgetId]?.coreProjectId ?? null;
             c.label ??= `BPM de ${draft.users[c.userId]?.label ?? c.userId}`;
@@ -44,7 +45,7 @@ export const BPM_MIGRATIONS = [
       description: 'Transfert des objectifs aux middlewares et rattachement des objectifs patrimoniaux à leur racine noyau, sans changer les IDs ni les montants.',
       apply(draft, tx, socle) {
         const changes = [];
-        for (const comp of Object.values(draft.bpmCompositions)) {
+        for (const comp of tous(draft.bpmCompositions)) {
           tx.userId = comp.userId;
           socle.modules.budget.migrateObjectives(tx, comp.budgetId, comp.vision);
           socle.modules.patrimoine.migrateObjectives(tx, comp.patrimoineId, comp.vision);

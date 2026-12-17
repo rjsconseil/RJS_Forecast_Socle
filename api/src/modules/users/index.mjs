@@ -2,6 +2,7 @@
 // conditionne notamment les centres de coût standards du Budget. Sa création déclenche la
 // composition initiale enregistrée par le niveau applicatif (BPM) : tout ou rien.
 import { fail } from '../../socle/errors.mjs';
+import { tous } from '../../socle/indexes.mjs';
 import { expectedRevisionOf, text } from '../../socle/validation.mjs';
 import { hashPassword, normalizeLogin, verifyDecoy, verifyPassword } from '../../socle/auth.mjs';
 
@@ -56,7 +57,7 @@ export default {
       description: "[P] Les users créés avant les types reçoivent le premier type déclaré (individuel).",
       apply(draft, tx, socle) {
         const fallback = userTypesOf(socle, draft)[0]?.key ?? 'individuel';
-        return Object.values(draft.users)
+        return tous(draft.users)
           .filter((u) => !u.userType)
           .map((u) => {
             u.userType = fallback;

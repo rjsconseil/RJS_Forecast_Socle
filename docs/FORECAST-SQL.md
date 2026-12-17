@@ -29,10 +29,12 @@ quand le champ technique id est déjà occupé et que le métier utilise data_id
 ## Standard d'accès dans les modules
 
 Un module lit une collection par Object Management (`om.get`, `om.owned`, `om.list`, `om.by`), par les index
-mémorisés du socle (`objectsWith`, `indexBy` de `socle/indexes.mjs`, recalculés seulement quand la partition change)
+mémorisés du socle (`objectsWith`, `indexBy`, `tous` de `socle/indexes.mjs`, recalculés seulement quand la partition change)
 ou par une lecture nommée (`socle.lecture`). `npm run controle:acces` compte les accès directs restants
 (`Object.values(state.<collection>)`, `tx.draft.<collection>[id]`) ; la CI refuse tout dépassement du plafond
 (`scripts/controle-acces-plafond.json`), qu'on abaisse avec `-- --abaisser` à chaque migration.
+Un parcours complet passe par `tous(state.<collection>)` : liste partagée et figée, à copier avant de la trier
+(`[...tous(c)].sort(...)`). Plafond actuel : 0 parcours direct.
 
 ## Règles en base
 

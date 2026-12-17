@@ -10,7 +10,7 @@
 // L'attribution des enveloppes et des parts réserve des moyens sans opération financière.
 // Seuls les flux des tâches validés sont imputés au cycle ou au patrimoine, selon chaque opération.
 import { projectChecks, periodPaidCents } from '../budget/api.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
+import { objectsWith, tous } from '../../socle/indexes.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { money, text } from '../../socle/validation.mjs';
 import { CADENCE_LABEL } from '../budget/api.mjs';
@@ -173,7 +173,7 @@ export function lifeChecks(state, fig, { toCloseCount = 0, now = today() } = {})
       : { code: 'shares', level: 'ok', taskId: null, message: texteDuSite('message.controle.enveloppes.attribuees', { projets: life.fundedCount > 1 ? `${life.fundedCount} projets` : `${life.fundedCount} projet`, montant: fmt(fig.sharesCents) }) },
   );
   if (fig.pendingOverrun) out.push({ code: 'overrun-pending', level: 'warning', taskId: null, message: texteDuSite('message.controle.depassement.aDecider', { montant: fmt(fig.pendingOverrun.amountCents), projet: state.budgets[fig.pendingOverrun.budgetId]?.name ?? '' }) });
-  const billable = Object.values(state.projectOverruns ?? {}).filter((x) => x.status === 'approved' && life.children.some((c) => c.budgetId === x.budgetId) && (!x.billingDate || x.billingDate <= now));
+  const billable = tous(state.projectOverruns).filter((x) => x.status === 'approved' && life.children.some((c) => c.budgetId === x.budgetId) && (!x.billingDate || x.billingDate <= now));
   if (billable.length) out.push({ code: 'overrun-billable', level: 'warning', taskId: null, message: texteDuSite('message.controle.depassement.aFacturer', { montant: fmt(sum(billable, (x) => x.amountCents)) }) });
   for (const c of life.children.filter((x) => x.regime && x.paidCents > x.ceilingCents)) {
     out.push({ code: 'task-paid', level: 'warning', taskId: null, message: texteDuSite('message.controle.enveloppe.depassee', { projet: c.name, regle: fmt(c.paidCents), enveloppe: fmt(c.ceilingCents) }) });
@@ -348,7 +348,7 @@ export function createProjects(socle, h) {
     const { userId, comp } = h.requireComposition(state, ctx);
     const now = today();
     const { standards, projectIds } = budgetedProjects(state, comp);
-    const roots = new Set([...Object.values(state.budgets).map((b) => b.coreProjectId), ...Object.values(state.patrimoines ?? {}).map((p) => p.coreProjectId)]);
+    const roots = new Set([...tous(state.budgets).map((b) => b.coreProjectId), ...tous(state.patrimoines).map((p) => p.coreProjectId)]);
     return {
       context: contextOf(state, userId, comp),
       lifeProject: projectCard(state, comp.coreProjectId, 'life', lifeFigures(state, comp, standards, now).fig),

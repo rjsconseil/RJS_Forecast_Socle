@@ -32,3 +32,9 @@ export const objectsWith = (collection, field, value) => indexBy(collection, fie
 
 /** Rang de chaque objet dans sa collection (pour réunir plusieurs listes d'index dans l'ordre d'origine). */
 export const positions = (collection) => memo(collection, 'positions', (c) => new Map(Object.keys(c).map((id, i) => [id, i])));
+
+/**
+ * Tous les objets d'une collection, dans l'ordre de la collection (standard d'accès des parcours complets).
+ * Mémorisé sur une collection gelée : la liste est partagée et figée, on ne la trie jamais sur place ([...tous(c)].sort).
+ */
+export const tous = (collection) => memo(collection, 'tous', (c) => Object.freeze(Object.values(c)));

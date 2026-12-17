@@ -28,7 +28,7 @@ import { addDays, linkedProjectBudgets, OVERRUN_REASONS, periodByIndex, periodBy
 import { actionsSnapshot, cycleActions } from './cycle-actions.mjs';
 import { closingChecks } from './closing-checks.mjs';
 import { frDate, cents, sum, plural } from './format.mjs';
-import { objectsWith, positions } from '../../socle/indexes.mjs';
+import { objectsWith, positions, tous } from '../../socle/indexes.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 import { seuilEnVigueur } from '../../socle/seuils.mjs';
 import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
@@ -261,8 +261,8 @@ export function createClosing(socle, h, reads) {
         deferTo: deferKey ? targetOf(deferKey) : null,
       });
     };
-    for (const x of Object.values(state.projectOverruns ?? {})) decision(x, 'overrun');
-    for (const x of Object.values(state.taskBudgetRequests ?? {})) if (!x.overrunId) decision(x, 'request');
+    for (const x of tous(state.projectOverruns)) decision(x, 'overrun');
+    for (const x of tous(state.taskBudgetRequests)) if (!x.overrunId) decision(x, 'request');
 
     const rank = { open: 0, deferred: 1, later: 2, closed: 3 };
     return points.sort((a, z) => rank[a.state] - rank[z.state] || (a.plannedDate ?? '9').localeCompare(z.plannedDate ?? '9') || a.label.localeCompare(z.label, 'fr'));

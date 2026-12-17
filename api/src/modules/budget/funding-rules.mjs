@@ -3,7 +3,7 @@
 import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { CADENCES, occurrenceDates } from './recurrence.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
+import { objectsWith, tous } from '../../socle/indexes.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { centsTexte, date } from '../../socle/format-chiffres.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
@@ -108,7 +108,7 @@ export function chargeItems(state, b, now) {
       else items.push({ taskId: o.taskId ?? null, cents: o.realizedAmountCents, paid: true });
     } else items.push({ taskId: o.taskId ?? null, cents: o.amountCents, paid: false });
   }
-  for (const r of Object.values(state.recurrences ?? {})) {
+  for (const r of tous(state.recurrences)) {
     if (r.budgetId !== b.id || r.direction !== 'charge' || r.cancelledAt) continue;
     const start = from && from > r.firstDate ? from : r.firstDate;
     for (const d of occurrenceDates(r, start, r.endDate ?? horizon)) {
