@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : cycles calculés par la base et vrais entiers — 17 décembre 2026
+
+- Nouveau fichier `07-cycles.sql` : rang, bornes, clé et identifiant (MMMAA_NNNNN) d'une période de cycle, et `forecast_periodes(profil, jour)` qui liste les périodes de chaque cycle actif jusqu'au jour donné. Mêmes règles que `cycle/periods.mjs`, vérifiées par un test de concordance sur les 28 jours d'ancrage.
+- Nouvelle lecture nommée `periodes` (calcul de secours du même nom) : l'état du cycle de BPM (`cycleState`) y prend l'identifiant et l'ouverture des périodes quand la base l'a préparée.
+- Vrais entiers : `anchorDay`, `dayOfMonth`, `rank`, `order` et `horizonYears` passent en `integer` (conversion au démarrage après contrôle de chaque valeur). Une ligne lue par la base est rangée par son champ `id` quand elle en a un.
+- Copie de la base réelle : 24 vues, mêmes lignes et mêmes empreintes avant et après ; 12 lectures d'écran (dont tableau de bord, historique des périodes et horloge du cycle) rendent un JSON identique ; `forecast_periodes` rend NOV26_00001 et DEC26_00002 comme `CL_cycles`.
+
 ## Grand noyau (socle) : les écrans lisent les échéances calculées par la base — 17 décembre 2026
 
 - Nouvelle lecture nommée `echeances` : les occurrences attendues des récurrences, pas encore devenues un mouvement, calculées par `forecast_echeances` sur une fenêtre de trois ans avant et après le jour de lecture (`forecast_fenetre_debut` / `forecast_fenetre_fin`). Calcul de secours du même nom dans `modules/budget/lectures.mjs`.

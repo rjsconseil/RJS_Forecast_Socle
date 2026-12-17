@@ -6,6 +6,7 @@ import { fail } from '../../socle/errors.mjs';
 import { closuresOf, compositionOf, cycleOf, cyclePeriodsOf } from './composition.mjs';
 import { RESULT_METRIC } from './metrics.mjs';
 import { awaitingClosure, LOCK_PARAMETER, lockMessage } from './closing.mjs';
+import { clePeriode } from './lectures.mjs';
 import { cycleBounds, cycleIdOf, dayBefore, indexOfKey, periodByIndex, periodByKey, periodsPage, today } from '../budget/api.mjs';
 
 
@@ -45,15 +46,20 @@ export const periodStatus = (p, now, closure) => (closure ? 'closed' : p.end < n
  * État du cycle sans énumération (C10) : bornes, clôtures par clé, première période ouverte
  * (les clôtures sont séquentielles : celle qui suit la dernière close).
  */
-export function cycleState(state, cycle, now = today()) {
+export function cycleState(state, cycle, now = today(), { periodes = null } = {}) {
   const bounds = cycleBounds(cycle, now);
   if (!bounds) return null;
   const closures = closuresOf(state, cycle.id);
   const byKey = new Map(closures.map((c) => [c.periodKey, c]));
   const opened = cyclePeriodsOf(state, cycle.id);
   // ID_CYCLE : celui enregistré à l'ouverture (CL_cycles), sinon le même, calculé, tant que le cycle n'est pas enregistré.
+  // Quand la base a préparé la lecture `periodes`, l'identifiant et l'ouverture viennent d'elle (forecast_periodes) ;
+  // une période hors de la lecture (après la courante) garde le calcul.
+  const enBase = periodes?.enBase ? periodes : null;
   const decorate = (p) => {
     const c = byKey.get(p.key);
+    const lue = enBase?.get(clePeriode(cycle.id, p.key));
+    if (lue) return { ...p, status: periodStatus(p, now, c), closureId: c?.id ?? null, idCycle: lue.idCycle, opened: lue.opened };
     const rec = opened.get(p.key);
     return { ...p, status: periodStatus(p, now, c), closureId: c?.id ?? null, idCycle: rec?.idCycle ?? cycleIdOf(p, bounds.first.index), opened: !!rec };
   };

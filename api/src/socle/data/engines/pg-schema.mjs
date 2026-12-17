@@ -134,7 +134,7 @@ const CORE_COLUMNS = Object.freeze({
     dueDate: 'date',
     completedAt: 'timestamptz',
     priority: 'text',
-    order: 'numeric',
+    order: 'integer',
     plannedHours: 'numeric',
     startDate: 'date',
     spentHours: 'numeric',
@@ -173,7 +173,7 @@ const CORE_COLUMNS = Object.freeze({
     name: 'text',
     capCents: 'bigint',
     essential: 'boolean',
-    order: 'numeric',
+    order: 'integer',
   },
   chargeCategories: {
     ...OM_BASE,
@@ -184,7 +184,7 @@ const CORE_COLUMNS = Object.freeze({
     name: 'text',
     direction: 'text',
     essential: 'boolean',
-    order: 'numeric',
+    order: 'integer',
   },
   operations: {
     ...OM_BASE,
@@ -238,7 +238,7 @@ const CORE_COLUMNS = Object.freeze({
     costCenterId: 'text',
     categoryId: 'text',
     note: 'text',
-    dayOfMonth: 'numeric',
+    dayOfMonth: 'integer',
     startDate: 'date',
     essential: 'boolean',
   },
@@ -252,7 +252,7 @@ const CORE_COLUMNS = Object.freeze({
     objectiveCents: 'bigint',
     annualYieldPercent: 'numeric',
     annualInflationPercent: 'numeric',
-    horizonYears: 'numeric',
+    horizonYears: 'integer',
     openingStockKnown: 'boolean',
     targetCents: 'bigint',
     targetDate: 'date',
@@ -291,11 +291,11 @@ const CORE_COLUMNS = Object.freeze({
     periodKey: 'text',
     periodStart: 'date',
     periodEnd: 'date',
-    rank: 'numeric',
+    rank: 'integer',
     openedAt: 'timestamptz',
     closedAt: 'timestamptz',
     cadence: 'text',
-    anchorDay: 'numeric',
+    anchorDay: 'integer',
     startDate: 'date',
     timezone: 'text',
   },
@@ -303,7 +303,7 @@ const CORE_COLUMNS = Object.freeze({
     ...OM_BASE,
     bpmCompositionId: 'text',
     frequency: 'text',
-    anchorDay: 'numeric',
+    anchorDay: 'integer',
     startDate: 'date',
     state: 'text',
     closingPlan: 'jsonb',
@@ -472,12 +472,16 @@ const estChampDate = (champ, table = null) => champ === 'date' || /Date$/.test(c
  * `timestamptz` pour un horodatage (…At, at), `bigint` pour un montant en centimes ou une révision. Les autres
  * champs gardent le type de leurs valeurs (text, numeric, boolean, jsonb).
  */
+/** Champs qui comptent des unités entières (jour du mois, rang, ordre d'affichage, années) : type integer. */
+const CHAMPS_ENTIERS = new Set(['anchorDay', 'dayOfMonth', 'rank', 'order', 'horizonYears']);
+
 export function typeMetier(table, champ, type) {
   if (type === 'text') {
     if (estChampDate(champ, table)) return 'date';
     if (/At$/.test(champ) || champ === 'at') return 'timestamptz';
   }
   if (type === 'numeric' && (/Cents$/.test(champ) || champ === 'revision')) return 'bigint';
+  if (type === 'numeric' && CHAMPS_ENTIERS.has(champ)) return 'integer';
   return type;
 }
 const sqlTexte = (v) => `'${String(v).replace(/'/g, "''")}'`;

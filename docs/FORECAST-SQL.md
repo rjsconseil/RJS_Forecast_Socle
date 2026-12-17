@@ -46,6 +46,8 @@ Chaque colonne a son vrai type PostgreSQL, choisi une seule fois par `typeMetier
   récurrences `cancelledAt`, budgets `abandonedAt`) ;
 - `timestamptz` pour un horodatage (les autres `…At`, `at`) ;
 - `bigint` pour un montant en centimes (`…Cents`) et une révision ;
+- `integer` pour un nombre entier de petite taille (`CHAMPS_ENTIERS` : jour d'ancrage `anchorDay`, jour du mois
+  `dayOfMonth`, rang `rank`, ordre `order`, horizon `horizonYears`) ;
 - le type des valeurs pour le reste (`text`, `numeric`, `boolean`, `jsonb`).
 
 Les fonctions de date de PostgreSQL s'appliquent donc directement (`+ interval '1 month'`, `date_trunc`,
@@ -108,6 +110,28 @@ Les écrans lisent ces échéances par la lecture nommée `echeances` : les occu
 `budgetLines` (lignes de budget par date prévue, utilisées par les mouvements, le calendrier, la projection, la
 clôture, les plafonds…) prend ses occurrences dans ce lot quand la base l'a préparé et que la période demandée y
 tient ; sinon (SQLite, brouillon d'une commande, période plus large) il les calcule lui-même, avec le même résultat.
+
+## Cycles en base
+
+[07-cycles.sql](../api/src/socle/data/engines/sql/07-cycles.sql) calcule les périodes des cycles, avec les mêmes
+règles que [periods.mjs](../api/src/modules/cycle/periods.mjs) : une période commence le jour d'ancrage (1 à 28)
+d'un mois et finit la veille du même jour le mois suivant.
+
+- `forecast_periode_rang(jour, ancrage)` : rang de la période qui contient un jour (mois depuis l'an 0) ;
+- `forecast_periode_debut(rang, ancrage)`, `forecast_periode_fin(rang, ancrage)`, `forecast_periode_cle(rang)`
+  (AAAA-MM) ;
+- `forecast_id_cycle(rang, premier_rang)` : identifiant MMMAA_NNNNN (NOV26_00001) ;
+- `forecast_periodes(profil, jour)` : une ligne par période de chaque cycle actif, de la première à celle du jour,
+  avec son identifiant (celui enregistré dans `CL_cycles`, sinon celui qu'elle recevra) et si elle est ouverte.
+
+```sql
+SELECT "periodKey", "periodStart", "periodEnd", "idCycle", opened, "current"
+FROM forecast_periodes('usr_…', current_date) ORDER BY rank;
+```
+
+Les écrans du cycle (tableau de bord, historique des périodes, horloge du cycle, clôture, bilans, règlements)
+lisent l'identifiant et l'ouverture des périodes par la lecture nommée `periodes`. Le test de concordance compare
+les fonctions au calcul JS pour les 28 jours d'ancrage (fins de mois, 29 février, changements d'année).
 
 ## Règles en base
 
