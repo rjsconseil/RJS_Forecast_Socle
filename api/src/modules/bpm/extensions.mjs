@@ -2,6 +2,7 @@
 // contexte des métriques, sources du calendrier, parcours sur les projets noyau, gardes du cycle sur les écritures du
 // Budget, résumé d'un user ; et la composition initiale d'un user (user → projet noyau → Budget → Patrimoine → BPM).
 import { ensureCyclePeriods } from './cycle-ids.mjs';
+import { objectsWith } from '../../socle/indexes.mjs';
 import { cycleFields, assertOpenDates } from '../budget/api.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { money } from '../../socle/validation.mjs';
@@ -32,7 +33,7 @@ export const bpmExtensions = {
     coreProjectContext(state, projectId, socle, acc) {
       const kind = acc.enrichment?.kind;
       if (kind === 'life') {
-        const comp = Object.values(state.bpmCompositions).find((c) => c.coreProjectId === projectId);
+        const comp = objectsWith(state.bpmCompositions, 'coreProjectId', projectId)[0];
         return {
           enrichment: { bpmCompositionId: comp?.id ?? null },
           pathways: { canAddTask: false, isTaskDestination: false, tasksCanChangeProject: false, note: 'Racine principale consultable : le travail passe par un projet de la vie. Aucune création métier directe de tâche.' },
@@ -40,7 +41,7 @@ export const bpmExtensions = {
       }
       if (kind === 'standard') {
         const budget = state.budgets[acc.enrichment.budgetId];
-        const comp = Object.values(state.bpmCompositions).find(c => c.budgetId === budget?.parentBudgetId && c.userId === budget?.userId);
+        const comp = objectsWith(state.bpmCompositions, 'budgetId', budget?.parentBudgetId).find((c) => c.userId === budget?.userId);
         return {
           enrichment: { bpmCompositionId: comp?.id ?? null, lifeProjectId: comp?.coreProjectId ?? null, patrimoineId: comp?.patrimoineId ?? null },
           pathways: {

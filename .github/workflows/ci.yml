@@ -73,6 +73,9 @@ jobs:
       # Chiffres calculés à l'écran (hors registre) : le rapport doit être à jour et leur nombre ne peut que baisser.
       - name: Contrôle des calculs à l'écran
         run: npm run controle:calculs -- --verifier
+      # Standard d'accès aux données : les modules lisent par Object Management, les index du socle ou socle.lecture.
+      - name: Accès aux données (aucun parcours direct de l'état au-delà du plafond)
+        run: npm run controle:acces -- --verifier
       - name: Vocabulaire du site (mots refusés, verbes écartés)
         run: npm run vocabulaire -- --verifier
       - name: Formats des chiffres (aucune écriture hors des formats réglés au-delà du plafond)

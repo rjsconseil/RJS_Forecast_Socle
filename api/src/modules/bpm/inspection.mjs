@@ -1,6 +1,7 @@
 // BPM — contrôles d'intégrité de l'application (préparation, liens de composition, clôtures) et vues de diagnostic
 // d'Object Management. Lus par l'inspecteur sur l'état qu'on lui donne (une partition ou la vue complète).
 import { check } from '../../socle/object-management/inspect.mjs';
+import { objectsWith } from '../../socle/indexes.mjs';
 import { compositionOf, cycleOf } from './composition.mjs';
 import { preparationOf } from './cycle-state.mjs';
 
@@ -27,7 +28,7 @@ export const bpmInspection = {
       const linked = comp && parent?.id === comp.budgetId && parent.userId === b.userId && b.coreProjectId !== comp.coreProjectId;
       out.push(check('BPM-02', 'integrity', 'bpm', `Projet ${b.name} dans la composition du projet de vie`, 'racine propre, budget père de la composition, même user', linked ? 'relié' : 'liaison incohérente', linked ? 'passed' : 'failed', [b.id, b.coreProjectId, comp?.id].filter(Boolean)));
 
-      const n = Object.values(state.tasks).filter((t) => t.projectId === b.coreProjectId).length;
+      const n = objectsWith(state.tasks, 'projectId', b.coreProjectId).length;
       if (!n) out.push(check('A-PARC-01', 'pathway', 'bpm', `Projet de la vie ${b.name} sans tâche`, 'au moins une tâche dans le parcours métier', '0 tâche', 'warning', [b.id]));
     }
     const lifeRoots = new Set(Object.values(state.budgets).filter((b) => b.role === 'life').map((b) => b.coreProjectId));
@@ -68,7 +69,7 @@ export const bpmInspection = {
               coreProjectShared: !!b && !!p && b.coreProjectId === p.coreProjectId,
               cycleLinkId: cycle?.id ?? null,
               cycleState: cycle?.state ?? null,
-              lifeProjectBudgetIds: Object.values(state.budgets).filter((x) => x.parentBudgetId === b?.id).map((x) => x.id),
+              lifeProjectBudgetIds: objectsWith(state.budgets, 'parentBudgetId', b?.id).map((x) => x.id),
             };
           }),
         clotures: Object.values(state.closures)

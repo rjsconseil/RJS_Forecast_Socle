@@ -8,6 +8,7 @@
 // que chaque projet a coûté au cycle, donc au patrimoine qui reçoit son résultat.
 // Aucune lecture n'écrit ; aucun montant n'est recalculé avec une autre formule que celles du registre.
 import { fail } from '../../socle/errors.mjs';
+import { objectsWith } from '../../socle/indexes.mjs';
 import { NATURES, NATURE_LABEL } from './natures.mjs';
 import { cents, sum } from './format.mjs';
 import { frozenSavingsTargetOf } from './composition.mjs';
@@ -63,7 +64,7 @@ export function createBilans(socle, h, reads) {
     // Projets financés par le patrimoine : leurs dépenses sont prélevées sur le patrimoine, hors du cycle.
     const drawn = reads.patrimoineProjectLines(b, { from: period.start, to: period.end, by: 'realized' }).filter((l) => l.settled);
     const drawnToDate = reads.patrimoineProjectLines(b, { from: '0001-01-01', to: period.end, by: 'realized' }).filter((l) => l.settled);
-    const standards = Object.values(state.budgets).filter((x) => x.userId === userId && x.role === 'standard');
+    const standards = objectsWith(state.budgets, 'userId', userId).filter((x) => x.role === 'standard');
     const projects = standards
       .flatMap(pb => ['cycle', 'patrimoine'].map(source => {
         const ls = (source === 'patrimoine' ? drawn : realized.filter(l => l.projectCharge)).filter(l => l.budgetId === pb.id);

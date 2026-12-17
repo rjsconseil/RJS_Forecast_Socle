@@ -10,6 +10,7 @@
 // L'attribution des enveloppes et des parts réserve des moyens sans opération financière.
 // Seuls les flux des tâches validés sont imputés au cycle ou au patrimoine, selon chaque opération.
 import { projectChecks, periodPaidCents } from '../budget/api.mjs';
+import { objectsWith } from '../../socle/indexes.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { money, text } from '../../socle/validation.mjs';
 import { CADENCE_LABEL } from '../budget/api.mjs';
@@ -23,8 +24,8 @@ import { countsInCycle, drawsOnPatrimoine } from '../budget/api.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
 
-const compositionOf = (state, userId) => Object.values(state.bpmCompositions ?? {}).find((c) => c.userId === userId) ?? null;
-const cycleOf = (state, compositionId) => Object.values(state.cycleLinks ?? {}).find((c) => c.bpmCompositionId === compositionId) ?? null;
+const compositionOf = (state, userId) => objectsWith(state.bpmCompositions, 'userId', userId)[0] ?? null;
+const cycleOf = (state, compositionId) => objectsWith(state.cycleLinks, 'bpmCompositionId', compositionId)[0] ?? null;
 
 /** Chiffres d'un projet standard : ceux du financement (middleware Budget), plus le réglé de la période du cycle. */
 export function projectBudget(state, b, now = today()) {
@@ -244,10 +245,10 @@ export function lifeFunding(state, children, cs, { limit = 12, lecture } = {}) {
 
 /** Projets standards du budget de vie auxquels un montant est attribué (régime des charges de projet). */
 /** Projets financés par le cycle : leurs dépenses validées comptent dans le cycle où elles sont réglées. */
-export const cycleStandardsOf = (state, lifeBudgetId) => Object.values(state.budgets).filter((b) => b.parentBudgetId === lifeBudgetId && countsInCycle(b));
+export const cycleStandardsOf = (state, lifeBudgetId) => objectsWith(state.budgets, 'parentBudgetId', lifeBudgetId).filter(countsInCycle);
 /** Projets financés par le patrimoine : leurs dépenses validées sont prélevées sur le patrimoine, hors cycle. */
-export const patrimoineStandardsOf = (state, lifeBudgetId) => Object.values(state.budgets).filter((b) => b.parentBudgetId === lifeBudgetId && drawsOnPatrimoine(b));
-export const fundedStandardsOf = (state, lifeBudgetId) => Object.values(state.budgets).filter((b) => b.parentBudgetId === lifeBudgetId && inRegime(b));
+export const patrimoineStandardsOf = (state, lifeBudgetId) => objectsWith(state.budgets, 'parentBudgetId', lifeBudgetId).filter(drawsOnPatrimoine);
+export const fundedStandardsOf = (state, lifeBudgetId) => objectsWith(state.budgets, 'parentBudgetId', lifeBudgetId).filter(inRegime);
 
 /** Compatibilité de lecture : les réservations n'apparaissent plus parmi les flux. */
 export function specialProjectLines() { return []; }
@@ -357,7 +358,7 @@ export function createProjects(socle, h) {
       candidates: om
         .list(state, 'coreProject', (p) => p.userId === userId && !roots.has(p.id) && !projectIds.has(p.id))
         .sort((a, b) => a.title.localeCompare(b.title, 'fr'))
-        .map((p) => ({ projectId: p.id, title: p.title, taskCount: Object.values(state.tasks).filter((t) => t.projectId === p.id).length })),
+        .map((p) => ({ projectId: p.id, title: p.title, taskCount: objectsWith(state.tasks, 'projectId', p.id).length })),
     };
   }
 
