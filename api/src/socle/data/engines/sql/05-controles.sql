@@ -1,0 +1,57 @@
+-- Liens cassés : un identifiant renseigné qui ne désigne aucun objet du même utilisateur.
+-- Une ligne par lien cassé (aucune ligne = modèle sain). Lecture seule, sans effet sur les écrans.
+CREATE OR REPLACE VIEW forecast_orphelins AS
+SELECT o.user_id,'operations'::text AS collection,'budgetId'::text AS champ,o.id,o."budgetId" AS cible
+FROM "MQ_operations" o WHERE o."budgetId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "MB_budgets" x WHERE (x.user_id,x.id)=(o.user_id,o."budgetId"))
+UNION ALL
+SELECT o.user_id,'operations','taskId',o.id,o."taskId" FROM "MQ_operations" o WHERE o."taskId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "MP_tasks" x WHERE (x.user_id,x.id)=(o.user_id,o."taskId"))
+UNION ALL
+SELECT o.user_id,'operations','recurrenceId',o.id,o."recurrenceId" FROM "MQ_operations" o WHERE o."recurrenceId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "MB_recurrences" x WHERE (x.user_id,x.id)=(o.user_id,o."recurrenceId"))
+UNION ALL
+SELECT o.user_id,'operations','costCenterId',o.id,o."costCenterId" FROM "MQ_operations" o WHERE o."costCenterId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "MB_cost_centers" x WHERE (x.user_id,x.id)=(o.user_id,o."costCenterId"))
+UNION ALL
+SELECT o.user_id,'operations','categoryId',o.id,o."categoryId" FROM "MQ_operations" o WHERE o."categoryId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "MB_charge_categories" x WHERE (x.user_id,x.id)=(o.user_id,o."categoryId"))
+UNION ALL
+SELECT r.user_id,'recurrences','budgetId',r.id,r."budgetId" FROM "MB_recurrences" r WHERE r."budgetId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "MB_budgets" x WHERE (x.user_id,x.id)=(r.user_id,r."budgetId"))
+UNION ALL
+SELECT t.user_id,'tasks','projectId',t.id,t."projectId" FROM "MP_tasks" t WHERE t."projectId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "MP_core_projects" x WHERE (x.user_id,x.id)=(t.user_id,t."projectId"))
+UNION ALL
+SELECT b.user_id,'budgets','coreProjectId',b.id,b."coreProjectId" FROM "MB_budgets" b WHERE b."coreProjectId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "MP_core_projects" x WHERE (x.user_id,x.id)=(b.user_id,b."coreProjectId"))
+UNION ALL
+SELECT b.user_id,'budgets','parentBudgetId',b.id,b."parentBudgetId" FROM "MB_budgets" b WHERE b."parentBudgetId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "MB_budgets" x WHERE (x.user_id,x.id)=(b.user_id,b."parentBudgetId"))
+UNION ALL
+SELECT k.user_id,'capitalizations','patrimoineId',k.id,k."patrimoineId" FROM "PT_capitalizations" k WHERE k."patrimoineId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "PT_patrimoines" x WHERE (x.user_id,x.id)=(k.user_id,k."patrimoineId"))
+UNION ALL
+SELECT g.user_id,'lifeGoals','patrimoineId',g.id,g."patrimoineId" FROM "PT_life_goals" g WHERE g."patrimoineId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "PT_patrimoines" x WHERE (x.user_id,x.id)=(g.user_id,g."patrimoineId"))
+UNION ALL
+SELECT c.user_id,'cycles','cycleLinkId',c.id,c."cycleLinkId" FROM "CL_cycles" c WHERE c."cycleLinkId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "CL_cycle_links" x WHERE (x.user_id,x.id)=(c.user_id,c."cycleLinkId"))
+UNION ALL
+SELECT c.user_id,'closures','cycleLinkId',c.id,c."cycleLinkId" FROM "CL_closures" c WHERE c."cycleLinkId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "CL_cycle_links" x WHERE (x.user_id,x.id)=(c.user_id,c."cycleLinkId"))
+UNION ALL
+SELECT c.user_id,'closures','budgetId',c.id,c."budgetId" FROM "CL_closures" c WHERE c."budgetId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "MB_budgets" x WHERE (x.user_id,x.id)=(c.user_id,c."budgetId"))
+UNION ALL
+SELECT c.user_id,'closures','patrimoineId',c.id,c."patrimoineId" FROM "CL_closures" c WHERE c."patrimoineId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "PT_patrimoines" x WHERE (x.user_id,x.id)=(c.user_id,c."patrimoineId"))
+UNION ALL
+SELECT d.user_id,'projectOverruns','budgetId',d.id,d."budgetId" FROM "MP_project_overruns" d WHERE d."budgetId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "MB_budgets" x WHERE (x.user_id,x.id)=(d.user_id,d."budgetId"))
+UNION ALL
+SELECT d.user_id,'taskBudgetRequests','budgetId',d.id,d."budgetId" FROM "MP_task_budget_requests" d WHERE d."budgetId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "MB_budgets" x WHERE (x.user_id,x.id)=(d.user_id,d."budgetId"))
+UNION ALL
+SELECT d.user_id,'taskBudgetRequests','taskId',d.id,d."taskId" FROM "MP_task_budget_requests" d WHERE d."taskId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "MP_tasks" x WHERE (x.user_id,x.id)=(d.user_id,d."taskId"));

@@ -80,14 +80,12 @@ GROUP BY c.user_id,c.id,c."cycleLinkId",c."periodKey",c."periodStart",c."periodE
 -- Une ligne par mouvement de projet validé. Signe positif pour le coût et négatif pour le remboursement.
 CREATE OR REPLACE VIEW forecast_imputations AS
 SELECT o.user_id,o.id,o."budgetId",b."parentBudgetId",b."coreProjectId",o."taskId",
-       o."realizedDate",o."accountingDate",coalesce(o."accountingDate",o."realizedDate") AS "effectiveAccountingDate",
+       o."realizedDate",o."accountingDate",forecast_date_imputation(o."accountingDate",o."realizedDate") AS "effectiveAccountingDate",
        o."fundingSource",o."plannedFundingSource",b."fundingSource" AS "budgetFundingSource",
-       CASE WHEN coalesce(o."fundingSource",o."plannedFundingSource") IN ('cycle','patrimoine')
-            THEN coalesce(o."fundingSource",o."plannedFundingSource")
-            WHEN b."fundingSource"='patrimoine' THEN 'patrimoine' ELSE 'cycle' END AS "effectiveFundingSource",
+       forecast_source_financement(o."fundingSource",o."plannedFundingSource",b."fundingSource") AS "effectiveFundingSource",
        o.direction,o."realizedAmountCents",
-       CASE WHEN o.direction='income' THEN -o."realizedAmountCents" ELSE o."realizedAmountCents" END AS "projectMoveCents"
+       forecast_cout_projet(o.direction,o."realizedAmountCents") AS "projectMoveCents"
 FROM "MQ_operations" o JOIN "MB_budgets" b ON (b.user_id,b.id)=(o.user_id,o."budgetId")
 WHERE b.role='standard' AND o.status='realized'
- AND ((b."allocationCents" IS NOT NULL AND coalesce(o."accountingDate",o."realizedDate") >= b."allocationDate")
+ AND ((b."allocationCents" IS NOT NULL AND forecast_date_imputation(o."accountingDate",o."realizedDate") >= b."allocationDate")
    OR (o.direction='income' AND o."independentIncome" IS TRUE));

@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : règles de gestion dans la base, liens indexés et contrôle des liens cassés — 17 décembre 2026
+
+- Nouveau `00-regles.sql` : 8 fonctions SQL (`forecast_date_imputation`, `forecast_montant_affiche`, `forecast_ecart`, `forecast_tresorerie`, `forecast_cout_projet`, `forecast_moyenne_mensuelle`, `forecast_source_financement`, `forecast_ref_poste`). Les vues `forecast_mouvements`, `forecast_recurrences` et `forecast_imputations` s'appuient dessus au lieu de répéter leurs `CASE`. Mêmes colonnes, mêmes valeurs.
+- Index `(user_id, champ)` sur les 16 liens joints par les vues (mouvements, récurrences, tâches, budgets, capitalisations, objectifs, cycles, clôtures, dépassements, demandes), créés à l'ouverture du moteur.
+- Nouvelle vue `forecast_orphelins` : chaque lien renseigné qui ne désigne aucun objet du même utilisateur. Le test `sgbd · lectures nommées` vérifie qu'une recette BPM complète n'en laisse aucun et qu'un lien cassé est relevé.
+
 ## Grand noyau (socle) : lectures nommées, un seul point d'accès aux données préparées par la base — 17 décembre 2026
 
 - Nouveau `socle.lecture(state, nom)` (`api/src/socle/data/lectures.mjs`) : `.get(clé)`, `.par(champ, valeur)`, `.toutes()`. Il rend le lot préparé par PostgreSQL pour la révision lue, sinon son calcul de secours. Les modules ne lisent plus `screenData` ni ses dérivés (`postingsByBudget`, `recurring`).

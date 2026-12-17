@@ -19,13 +19,9 @@ SELECT id,"periodKey","budgetId","patrimoineId","resultCents","capitalizationId"
        transferred_cents,transfer_gap_cents,"allocatedCents","allocatedCount","allocatedNames"
 FROM forecast_clotures WHERE user_id=:profil ORDER BY "periodStart" DESC;
 
--- Rattachements à examiner. Une référence facultative absente n'est pas une anomalie.
-SELECT m.id,m."budgetId",m."taskId"
-FROM forecast_mouvements m
-LEFT JOIN forecast_budgets b ON (b.user_id,b.id)=(m.user_id,m."budgetId")
-LEFT JOIN forecast_taches t ON (t.user_id,t.id)=(m.user_id,m."taskId")
-WHERE m.user_id=:profil AND ((m."budgetId" IS NOT NULL AND b.id IS NULL)
-                         OR (m."taskId" IS NOT NULL AND t.id IS NULL));
+-- Liens cassés sur tout le modèle : un identifiant renseigné qui ne désigne aucun objet du profil.
+-- Une référence facultative vide n'est pas une anomalie : elle n'apparaît pas ici.
+SELECT collection,champ,id,cible FROM forecast_orphelins WHERE user_id=:profil ORDER BY collection,champ,id;
 
 -- Dictionnaire des vues actuellement installées.
 SELECT table_name,column_name,data_type,ordinal_position

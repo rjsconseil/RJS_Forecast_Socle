@@ -300,7 +300,7 @@ export class SgbdEngine {
         if (await ensurePayloadColumns(client, table, schema, declaredCols)) changed = true;
         for (const idx of declaredIdxs) {
           const col = schema.fields.get(idx.field);
-          if (col) await client.query(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${q(`${table}_${idx.field}`)} ON ${q(table)} (${lookupExpression(col)})`);
+          if (col) await client.query(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${q(`${table}_${idx.field}`)} ON ${q(table)} (${idx.parUtilisateur ? 'user_id, ' : ''}${lookupExpression(col)})`);
         }
       }
       if (!exists) {

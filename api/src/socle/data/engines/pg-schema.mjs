@@ -345,7 +345,28 @@ const CORE_INDEXES = Object.freeze({
     { field: 'login', type: 'text', unique: true },
     { field: 'userId', type: 'text', unique: false },
   ],
+  ...liens({
+    operations: ['budgetId', 'taskId', 'recurrenceId', 'costCenterId', 'categoryId'],
+    recurrences: ['budgetId'],
+    tasks: ['projectId'],
+    budgets: ['coreProjectId', 'parentBudgetId'],
+    capitalizations: ['patrimoineId'],
+    lifeGoals: ['patrimoineId'],
+    cycles: ['cycleLinkId'],
+    closures: ['cycleLinkId'],
+    projectOverruns: ['budgetId'],
+    taskBudgetRequests: ['budgetId', 'taskId'],
+  }),
 });
+
+/**
+ * Index des liens : (user_id, champ), dans l'ordre des jointures des vues forecast_* et des
+ * contrôles de liens cassés. Un lien relie toujours deux objets du même utilisateur.
+ */
+function liens(parCollection) {
+  return Object.fromEntries(Object.entries(parCollection).map(([collection, champs]) =>
+    [collection, champs.map((field) => ({ field, type: 'text', unique: false, parUtilisateur: true }))]));
+}
 
 let cachedApps = null;
 
@@ -393,7 +414,7 @@ export function declaredColumnsOf(collection) {
   return cols;
 }
 
-/** Index de recherche déclarés pour une collection (`[{ field, type, unique }]`). */
+/** Index de recherche déclarés pour une collection (`[{ field, type, unique, parUtilisateur? }]`). */
 export function declaredIndexesOf(collection) {
   const list = [];
   if (Object.hasOwn(CORE_INDEXES, collection)) list.push(...CORE_INDEXES[collection]);

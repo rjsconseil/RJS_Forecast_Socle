@@ -24,6 +24,21 @@ quand le champ technique id est déjà occupé et que le métier utilise data_id
 | Quel flux dans le cycle ? | forecast_flux_cycle, forecast_imputations | Les encaissements et dépenses suivent realizedDate. Pour l'imputation, effectiveAccountingDate privilégie accountingDate. |
 | Quel financement des projets ? | forecast_projets, forecast_taches, forecast_depassements | Les tâches sont agrégées par projet et les dépassements par budget avant rapprochement. |
 | Quelle trace dans le patrimoine ? | forecast_clotures, forecast_capitalisations, forecast_bilans | Le résultat moins la capitalisation donne transfer_gap_cents. Le cumul suit les capitalisations. Le bilan statistique porte sur le lien de cycle. |
+| Un lien pointe-t-il dans le vide ? | forecast_orphelins | Un lien cassé : collection, champ, identifiant de l'objet et identifiant visé introuvable chez le même utilisateur. Aucune ligne = modèle sain. |
+
+## Règles en base
+
+Chaque règle de gestion répétée par les vues est une fonction SQL unique, définie dans
+[00-regles.sql](../api/src/socle/data/engines/sql/00-regles.sql) : date d'imputation,
+montant affiché, écart, effet sur la trésorerie, coût pour un projet, moyenne mensuelle,
+source de financement et référence du poste. Ces fonctions `IMMUTABLE` d'une seule
+expression sont recopiées par PostgreSQL dans la requête : elles ne coûtent rien à
+l'exécution. On les appelle aussi dans DBeaver, par exemple
+`SELECT forecast_moyenne_mensuelle(5200, 'weekly')`. Le calcul de secours (SQLite) applique
+les mêmes règles en JS ; le test de concordance vérifie qu'ils rendent les mêmes lignes.
+
+Les liens entre objets sont indexés sur `(user_id, champ)`, dans l'ordre des jointures des
+vues (déclarés dans `CORE_INDEXES` de `pg-schema.mjs`, créés à l'ouverture du moteur).
 
 ## Étendre les lectures
 
