@@ -9,7 +9,7 @@
 // - une partition se lit en un seul aller-retour (UNION ALL de ses tables).
 // Connexion : `SOCLE_PG_URL` (ex. postgres://user@host:5432/base) ; pilote `pg`, chargé seulement si ce moteur est choisi.
 import { restoreScalars } from './pg-scalars.mjs';
-import { installScreens, readScreens, screenNames } from './pg-screens.mjs';
+import { enArrierePlan, installScreens, readScreens, screenNames } from './pg-screens.mjs';
 import { journalEntry } from '../journal.mjs';
 import { DomainError, fail } from '../../errors.mjs';
 import { logEvent } from '../../logger.mjs';
@@ -786,6 +786,8 @@ export class SgbdEngine {
       await l.end().catch(() => {});
     }
     if (this.pool) {
+      // Enregistrements des procédures lancés après une lecture : terminés avant de fermer la connexion.
+      await Promise.allSettled([...enArrierePlan]);
       await this.pool.end().catch(() => {});
       this.pool = null;
     }

@@ -84,8 +84,6 @@ ORDER BY "recurrenceId","occurrenceDate";
 
 -- lecture periodes
 -- Périodes des cycles : une ligne par période de chaque cycle actif, de la première à celle du jour de la lecture,
--- avec son identifiant (MMMAA_NNNNN) et si elle est déjà enregistrée (ouverte). Les écrans du cycle en tirent
--- l'identifiant et l'état d'ouverture des périodes au lieu de les recalculer.
-SELECT "cycleLinkId" || '@' || "periodKey" AS id,"cycleLinkId","periodKey","periodStart","periodEnd",rank,"idCycle",opened,"current"
-FROM forecast_periodes($1::text,$2::date)
-ORDER BY "cycleLinkId",rank;
+-- avec son identifiant (MMMAA_NNNNN) et si elle est déjà enregistrée (ouverte). Procédure CL_periodes (08-procedures.sql) :
+-- résultat enregistré si les entrées n'ont pas changé, sinon calcul direct puis enregistrement en arrière-plan.
+CALL "CL_periodes"($1::text,$2::date,$3::text,NULL,NULL,NULL);

@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : procédures de calcul en base, au mécanisme commun — 17 décembre 2026
+
+- Règle de Roosevelt : tout calcul en base est une procédure préfixée par sa section, appelée `(profil, jour, mode, input_…, resultat, issue, empreinte)`. Le mode vaut `entrees` (entrées seulement), `total` (entrées puis traitement) ou `enregistrer`. Les fonctions ne servent que de compléments.
+- Nouveau fichier `08-procedures.sql` : boîte à outils commune (schéma `outils` : empreinte avec la version du code, résultat à jour, verrou, notes, journal), tables `PARAM_empreintes` et `PARAM_lancements`, première procédure `CL_periodes` (entrées `CL_ent_periodes`, résultat `CL_res_periodes`) et lot `CL_lot`.
+- Une lecture nommée peut appeler une procédure : si les entrées n'ont pas changé, l'écran reçoit le résultat enregistré ; sinon il reçoit le calcul tout de suite et le site l'enregistre en arrière-plan. La lecture `periodes` passe par `CL_periodes`.
+- Garde-fou `npm run controle:procedures` (CI et `npm run check`) : forme des procédures, boîte à outils, tables d'entrées et de résultats, lot par section ; les vues de calcul (24) et les lectures en SELECT (12) ne peuvent que diminuer. Règles du dépôt dans `CLAUDE.md`, marche à suivre dans `docs/PROCEDURES.md`.
+
 ## Grand noyau (socle) : cycles calculés par la base et vrais entiers — 17 décembre 2026
 
 - Nouveau fichier `07-cycles.sql` : rang, bornes, clé et identifiant (MMMAA_NNNNN) d'une période de cycle, et `forecast_periodes(profil, jour)` qui liste les périodes de chaque cycle actif jusqu'au jour donné. Mêmes règles que `cycle/periods.mjs`, vérifiées par un test de concordance sur les 28 jours d'ancrage.

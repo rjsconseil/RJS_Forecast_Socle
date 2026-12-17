@@ -775,6 +775,73 @@ test('sgbd · lectures nommées : chaque lot SQL rend exactement les lignes de s
     }
     assert.equal(periodes, 28 * jours.length);
 
+    // Procédures de calcul (08-procedures.sql) : entrées, empreinte, résultat enregistré réutilisé tant que les entrées
+    // et les paramètres ne changent pas, recalcul sinon ; enregistrement en arrière-plan après une lecture d'écran.
+    {
+      const appel = async (profil, jour, mode) => {
+        const c = await pool.connect();
+        try {
+          await c.query('BEGIN');
+          const { rows: [s] } = await c.query('CALL "CL_periodes"($1::text,$2::date,$3::text,NULL,NULL,NULL)', [profil, jour, mode]);
+          const lignes = (await c.query(`FETCH ALL FROM "${s.resultat}"`)).rows;
+          await c.query('COMMIT');
+          return { issue: s.issue, empreinte: s.empreinte, lignes: lignes.map((l) => JSON.stringify(l)).sort() };
+        } catch (error) {
+          await c.query('ROLLBACK');
+          throw error;
+        } finally { c.release(); }
+      };
+      const { rows: profils } = await pool.query(`SELECT DISTINCT user_id FROM "CL_cycle_links" WHERE state='active' ORDER BY 1 LIMIT 2`);
+      assert.ok(profils.length > 0);
+      for (const { user_id: profil } of profils) {
+        await pool.query('DELETE FROM "PARAM_empreintes" WHERE user_id=$1', [profil]);
+        const calcule = await appel(profil, '2026-11-06', 'total');
+        assert.equal(calcule.issue, 'recalcule');
+        assert.ok(calcule.lignes.length > 0);
+        const enregistre = await appel(profil, '2026-11-06', 'enregistrer');
+        assert.equal(enregistre.issue, 'enregistre');
+        assert.deepEqual(enregistre.lignes, calcule.lignes, 'le résultat enregistré est celui du calcul');
+        const reutilise = await appel(profil, '2026-11-06', 'total');
+        assert.equal(reutilise.issue, 'reutilise');
+        assert.equal(reutilise.empreinte, calcule.empreinte);
+        assert.deepEqual(reutilise.lignes, calcule.lignes, 'la table de résultats rend les mêmes lignes');
+        assert.equal((await appel(profil, '2026-11-06', 'enregistrer')).issue, 'deja_enregistre');
+        // Un autre jour (paramètre) ou une entrée changée : nouvelle empreinte, recalcul.
+        assert.equal((await appel(profil, '2026-12-17', 'total')).issue, 'recalcule');
+        const entrees = await appel(profil, '2026-11-06', 'entrees');
+        assert.equal(entrees.issue, 'entrees');
+        assert.equal(entrees.empreinte, calcule.empreinte);
+        const { rows: [n] } = await pool.query('SELECT count(*)::int AS n FROM "CL_ent_periodes" WHERE user_id=$1', [profil]);
+        assert.equal(n.n, entrees.lignes.length, 'les entrées sont enregistrées');
+        const client = await pool.connect();
+        try {
+          await client.query('BEGIN');
+          await client.query(`UPDATE "CL_cycles" SET "idCycle"='XXX99_00001' WHERE user_id=$1 AND "periodKey"=(SELECT min("periodKey") FROM "CL_cycles" WHERE user_id=$1)`, [profil]);
+          const { rows: [s] } = await client.query('CALL "CL_periodes"($1::text,$2::date,$3::text,NULL,NULL,NULL)', [profil, '2026-11-06', 'total']);
+          assert.equal(s.issue, 'recalcule', 'une entrée changée invalide le résultat enregistré');
+          await client.query('ROLLBACK');
+        } finally { client.release(); }
+      }
+      await assert.rejects(appel(profils[0].user_id, '2026-11-06', 'nimporte'), /Mode de lancement inconnu/);
+
+      // Lecture d'écran : la première recalcule et enregistre en arrière-plan, la suivante réutilise.
+      const { enArrierePlan } = await import('../src/socle/data/engines/pg-screens.mjs');
+      const profil = profils[0].user_id;
+      await pool.query('DELETE FROM "PARAM_empreintes" WHERE user_id=$1', [profil]);
+      await pool.query('DELETE FROM "PARAM_lancements"');
+      const { rows: [{ revision }] } = await pool.query('SELECT revision FROM "SY_partitions" WHERE user_id=$1', [profil]);
+      const engine = socle.store.engine;
+      const premier = await engine.readScreens(profil, Number(revision), '2026-11-06', ['periodes']);
+      await Promise.allSettled([...enArrierePlan]);
+      const second = await engine.readScreens(profil, Number(revision), '2026-11-06', ['periodes']);
+      await Promise.allSettled([...enArrierePlan]);
+      assert.deepEqual([...second.periodes], [...premier.periodes]);
+      const { rows: journal } = await pool.query('SELECT procedure, issue FROM "PARAM_lancements" ORDER BY id');
+      assert.deepEqual(journal, [{ procedure: 'CL_periodes', issue: 'recalcule' }, { procedure: 'CL_periodes', issue: 'reutilise' }]);
+      const { rows: lot } = await pool.query('CALL "CL_lot"($1::text,$2::date,$3::text)', [profil, '2026-11-06', 'total']);
+      assert.ok(Array.isArray(lot));
+    }
+
     // Les écrans lisent les échéances préparées par la base : budgetLines rend les mêmes lignes, dans le même ordre,
     // que le calcul en JavaScript, dans la fenêtre comme hors fenêtre (où il calcule lui-même).
     let lignesEcrans = 0;

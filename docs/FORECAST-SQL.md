@@ -133,6 +133,17 @@ Les écrans du cycle (tableau de bord, historique des périodes, horloge du cycl
 lisent l'identifiant et l'ouverture des périodes par la lecture nommée `periodes`. Le test de concordance compare
 les fonctions au calcul JS pour les 28 jours d'ancrage (fins de mois, 29 février, changements d'année).
 
+## Procédures de calcul
+
+Tout calcul en base est une procédure de section (`CL_periodes`, `CL_lot`…) au mécanisme commun : récupération des
+entrées, empreinte, résultat enregistré réutilisé tant que les entrées ne changent pas, enregistrement en
+arrière-plan sinon. Boîte à outils commune : schéma `outils`. Traces : `PARAM_empreintes`, `PARAM_lancements`.
+Détail et marche à suivre : [PROCEDURES.md](PROCEDURES.md).
+
+```sql
+SELECT procedure, issue, "lanceLe", "dureeMs", lignes FROM "PARAM_lancements" ORDER BY id DESC LIMIT 20;
+```
+
 ## Règles en base
 
 Chaque règle de gestion répétée par les vues est une fonction SQL unique, définie dans

@@ -76,6 +76,9 @@ jobs:
       # Standard d'accès aux données : les modules lisent par Object Management, les index du socle ou socle.lecture.
       - name: Accès aux données (aucun parcours direct de l'état au-delà du plafond)
         run: npm run controle:acces -- --verifier
+      # Calculs en base : procédures de section au mécanisme commun (entrées, empreinte, résultat enregistré).
+      - name: Procédures de calcul (mécanisme commun, plafonds des vues et lectures en SELECT)
+        run: npm run controle:procedures -- --verifier
       - name: Vocabulaire du site (mots refusés, verbes écartés)
         run: npm run vocabulaire -- --verifier
       - name: Formats des chiffres (aucune écriture hors des formats réglés au-delà du plafond)
