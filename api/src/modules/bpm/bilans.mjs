@@ -8,7 +8,7 @@
 // que chaque projet a coûté au cycle, donc au patrimoine qui reçoit son résultat.
 // Aucune lecture n'écrit ; aucun montant n'est recalculé avec une autre formule que celles du registre.
 import { fail } from '../../socle/errors.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
+import { objectsWith, tous } from '../../socle/indexes.mjs';
 import { NATURES, NATURE_LABEL } from './natures.mjs';
 import { cents, sum } from './format.mjs';
 import { frozenSavingsTargetOf } from './composition.mjs';
@@ -121,8 +121,8 @@ export function createBilans(socle, h, reads) {
 
     // Décisions de financement prises pendant la période.
     const mine = new Set(standards.map((x) => x.id));
-    const requests = Object.values(state.taskBudgetRequests ?? {}).filter((r) => mine.has(r.budgetId) && within(r.decidedAt, period));
-    const overruns = Object.values(state.projectOverruns ?? {}).filter((o) => mine.has(o.budgetId));
+    const requests = tous(state.taskBudgetRequests).filter((r) => mine.has(r.budgetId) && within(r.decidedAt, period));
+    const overruns = tous(state.projectOverruns).filter((o) => mine.has(o.budgetId));
     // Une tâche n'a qu'un accord : on compte chaque tâche accordée dans la période une seule fois, pour la part qu'elle
     // garde aujourd'hui (même montant que Projets de la vie). Un accord supprimé depuis ne compte plus.
     const granted = new Map();

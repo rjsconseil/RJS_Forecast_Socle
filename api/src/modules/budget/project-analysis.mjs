@@ -1,6 +1,6 @@
 import { check } from '../../socle/object-management/inspect.mjs';
 import { today } from '../../socle/clock.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
+import { objectsWith, tous } from '../../socle/indexes.mjs';
 // Contrôles financiers des projets. Le contexte de période est fourni par l'appelant ;
 // ce middleware ne dépend d'aucune composition ni d'aucun service BPM.
 import {
@@ -263,7 +263,7 @@ export function fundingChecks(state, periodOf = () => null) {
   const out = [];
   // Projets de la vie financés par le budget de vie (C05, règles du 4 novembre 2026 [P]).
   const now = today();
-  for (const b of Object.values(state.budgets).filter(inRegime)) {
+  for (const b of tous(state.budgets).filter(inRegime)) {
     const fig = fundingFigures(state, b, now);
     out.push(
       check(
@@ -277,7 +277,7 @@ export function fundingChecks(state, periodOf = () => null) {
         [b.id],
       ),
     );
-    const late = Object.values(state.projectOverruns ?? {}).filter(
+    const late = tous(state.projectOverruns).filter(
       (x) =>
         x.budgetId === b.id &&
         x.status === 'approved' &&

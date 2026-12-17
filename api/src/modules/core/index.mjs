@@ -1,4 +1,5 @@
 import { coreLectures } from './lectures.mjs';
+import { tous } from '../../socle/indexes.mjs';
 // Noyau transverse (niveau 1) : projets et tâches, états dérivés, complétude et temps.
 // Le noyau ignore les niveaux supérieurs : ils l'enrichissent par extensions
 // (`coreProjectContext` pour l'enrichissement et les parcours, `taskContext` pour la qualification).
@@ -266,7 +267,7 @@ export default {
       const core = socle.modules.core;
       const inScope = (o) => scope === 'all' || o.userId === scope;
       return {
-        tachesProjets: Object.values(state.tasks)
+        tachesProjets: tous(state.tasks)
           .filter(inScope)
           .map((t) => {
             const q = core.qualificationOf(state, t);
@@ -284,7 +285,7 @@ export default {
               qualification: q.label,
             };
           }),
-        projets: Object.values(state.coreProjects)
+        projets: tous(state.coreProjects)
           .filter(inScope)
           .map((p) => {
             const s = core.projectSummary(state, p.id);

@@ -9,6 +9,7 @@
 // - Un point peut aussi garder les préférences du profil qui le prend (paramètres de portée « profil » : formats,
 //   style, page d'accueil). Seul ce profil les retrouve en restaurant ; pour un autre, elles sont laissées de côté.
 import { randomUUID } from 'node:crypto';
+import { tous } from '../../socle/indexes.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { fail } from '../../socle/errors.mjs';
 import { familleDuParametre, permet } from '../../socle/droits-reglages.mjs';
@@ -38,7 +39,7 @@ export function settingsJournal(parameters, state, { limit = 200, offset = 0, fa
       by: h.by ?? null, restoredFrom: h.restoredFrom ?? null, isDefault: h.isDefault ?? h.note === 'Retour au défaut du code',
     };
   };
-  for (const j of Object.values(state.settingsJournal ?? {})) rows.set(`${j.key}#${j.revision}`, row(j.key, j));
+  for (const j of tous(state.settingsJournal)) rows.set(`${j.key}#${j.revision}`, row(j.key, j));
   for (const p of parameters.effectiveList(state)) {
     for (const h of p.history) if (!rows.has(`${p.key}#${h.revision}`)) rows.set(`${p.key}#${h.revision}`, row(p.key, h));
   }
@@ -112,7 +113,7 @@ function snapshotRow(parameters, state, s, userId, { droits = null } = {}) {
 
 /** `userId` : le profil qui lit (ce que la restauration changerait de ses préférences). */
 export function snapshotList(parameters, state, userId = null, options = {}) {
-  return Object.values(state.settingsSnapshots ?? {})
+  return [...tous(state.settingsSnapshots)]
     .sort((a, b) => String(b.at).localeCompare(String(a.at)))
     .map((s) => snapshotRow(parameters, state, s, userId, options));
 }
@@ -126,7 +127,7 @@ function labelOf(input) {
 
 /** Identifiants des points automatiques les plus anciens à élaguer (lus sur l'état gelé, sans parcourir tx.draft). */
 export function staleAutoSnapshotIds(state, keep = MAX_AUTO_SNAPSHOTS - 1) {
-  return Object.values(state.settingsSnapshots ?? {})
+  return tous(state.settingsSnapshots)
     .filter((s) => s.automatic)
     .sort((a, b) => String(b.at).localeCompare(String(a.at)))
     .slice(keep)

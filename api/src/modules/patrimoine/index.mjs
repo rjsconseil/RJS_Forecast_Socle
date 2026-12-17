@@ -1,5 +1,5 @@
 import { patrimoineLectures } from './lectures.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
+import { objectsWith, tous } from '../../socle/indexes.mjs';
 // Patrimoine Management (niveau 2, middleware). Un Patrimoine unique par user (PAT-01), relié au
 // Budget « Projet de vie » et à la même racine noyau. Son stock évolue par capitalisations : le
 // résultat signé d'une période close y est transféré une seule fois. Le stock peut être négatif.
@@ -131,7 +131,7 @@ export default {
       id: 'patrimoine-champs-stock',
       description: "Stock d'ouverture, date et objectif ajoutés comme inconnus (null) : aucune valeur n'est inventée.",
       apply(draft, tx) {
-        return Object.values(draft.patrimoines)
+        return tous(draft.patrimoines)
           .filter((p) => !('openingStockCents' in p))
           .map((p) => {
             Object.assign(p, { label: p.label ?? 'Patrimoine', openingStockCents: null, openingDate: null, objectiveCents: null });
@@ -225,14 +225,14 @@ export default {
 
   checks(state, socle) {
     const out = [];
-    for (const u of Object.values(state.users)) {
+    for (const u of tous(state.users)) {
       const pats = objectsWith(state.patrimoines, 'userId', u.id);
       const p = pats[0];
       const anchor = p ? socle.registry.extensions('lifeAnchor').map((find) => find(state, u.id, socle)).find(Boolean) : null;
       const shared = !p || (anchor?.id === p.principalBudgetId && anchor.coreProjectId === p.coreProjectId);
       out.push(check('PAT-01', 'integrity', 'patrimoine', `Patrimoine unique pour ${u.label}, racine partagée avec le Budget « Projet de vie »`, '≤ 1 Patrimoine ; racine commune', `${pats.length} Patrimoine ; racine ${p ? (shared ? 'commune' : 'différente') : 'sans objet'}`, pats.length <= 1 && shared ? 'passed' : 'failed', pats.map((x) => x.id)));
     }
-    for (const g of Object.values(state.lifeGoals ?? {})) {
+    for (const g of tous(state.lifeGoals)) {
       const p = state.patrimoines[g.patrimoineId];
       const linked = p && p.userId === g.userId && p.coreProjectId === g.coreProjectId;
       out.push(check('PAT-OBJ-01', 'integrity', 'patrimoine', `Objectif ${g.label} relié au patrimoine et à sa racine noyau`, 'même user et même racine', linked ? 'relié' : 'liaison incohérente', linked ? 'passed' : 'failed', [g.id, g.patrimoineId, g.coreProjectId].filter(Boolean)));
@@ -244,7 +244,7 @@ export default {
     views(state, scope) {
       const inScope = (o) => scope === 'all' || o.userId === scope;
       return {
-        capitalisations: Object.values(state.capitalizations)
+        capitalisations: tous(state.capitalizations)
           .filter(inScope)
           .map((c) => ({ capitalizationId: c.id, userId: c.userId, patrimoineId: c.patrimoineId, amount: c.amountCents / 100, date: c.date, label: c.label, sourceId: c.source?.id ?? null })),
       };

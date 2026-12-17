@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : plus aucun parcours direct de l'état dans les modules — 17 décembre 2026
+
+- Nouveau `tous(collection)` dans `socle/indexes.mjs` : tous les objets d'une collection, dans l'ordre, mémorisés tant que la partition ne change pas (liste partagée et figée).
+- Les 47 parcours directs restants (contrôles d'inspection, exports, migrations, journal et points de restauration des réglages, clôture, bilans, dépassements) passent par `tous`. Mêmes objets, même ordre. Plafond `controle:acces` : 0 parcours (147 accès indexés restent pour la vague suivante).
+
 ## Grand noyau (socle) : standard d'accès dans les modules et garde-fou controle:acces — 17 décembre 2026
 
 - Nouveau `npm run controle:acces` (CI et `npm run check`) : compte, dans `api/src/modules`, les parcours directs de l'état (`Object.values(state.<collection>)`) et les accès indexés directs (`tx.draft.<collection>[id]`). Plafonds dans `scripts/controle-acces-plafond.json`, qui ne peuvent que baisser.
