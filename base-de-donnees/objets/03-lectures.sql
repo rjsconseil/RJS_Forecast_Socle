@@ -190,3 +190,8 @@ CALL "PROC_MP_vie_synthese"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- Financement des projets de la vie par période du cycle, et total de chaque période.
 -- Procédure MP_vie_financement (15-projets-finances.sql).
 CALL "PROC_MP_vie_financement"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+
+-- lecture reglementsCycles
+-- Règlements des projets de la vie par source de financement et par période du cycle (« budget|source|période »).
+-- Procédure MP_reglements_cycles (18-reglements-cycles.sql).
+CALL "PROC_MP_reglements_cycles"($1::text,$2::date,$3::text,NULL,NULL,NULL);

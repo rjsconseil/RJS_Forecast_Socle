@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : fin de la famille BPM, règlements par cycle calculés par la base — 18 décembre 2026
+
+- Programme « zéro calcul métier en JavaScript », famille **BPM**, partie 7f : garde-fou bpm 8 → 0 (total 9 → 1 : reste
+  l'horizon de la météo, gardé en JavaScript).
+- `18-reglements-cycles.sql` : `FUNC_MP_reglements_cycles` / `PROC_MP_reglements_cycles` (réglé de chaque projet par
+  source de financement et par période du cycle), lecture `reglementsCycles`, appelée par `PROC_MP_lot`.
+- Registre, flux des projets, perspectives financières, actions du cycle et attendu après clôture : les totaux des
+  lignes déjà lues deviennent des fonctions pures (`totauxDuRegistre`, `groupesDuRegistre`, `totauxDesFlux`,
+  `cycleDeTresorerie`, `resumeDesActions`, `regrouperLesActions`, `attenduApresCloture`…).
+
 ## Grand noyau (socle) : perspectives du budget calculées par la base — 18 décembre 2026
 
 - Programme « zéro calcul métier en JavaScript », famille **BPM**, partie 7e : les perspectives

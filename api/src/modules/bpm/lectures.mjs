@@ -1,5 +1,5 @@
 // Lectures nommées de BPM (voir socle/data/lectures.mjs) : lots SQL `cycles`, `allocations`, `payments`, `periodes`
-// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`), ceux de la clôture (`cloturePoints`, `cloture`, `clotureImpacts`), ceux du projet de vie (`vieCycle`, `vieNatures`, `vieATraiter`, `vieResultats`, `vieProjets`), ceux des projets financés par le budget de vie (`vieSynthese`, `vieFinancement`), ceux des postes et plafonds (`postes`, `postesTotaux`), ceux des perspectives (`impactBudgets`, `perspectives`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
+// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`), ceux de la clôture (`cloturePoints`, `cloture`, `clotureImpacts`), ceux du projet de vie (`vieCycle`, `vieNatures`, `vieATraiter`, `vieResultats`, `vieProjets`), ceux des projets financés par le budget de vie (`vieSynthese`, `vieFinancement`, `reglementsCycles`), ceux des postes et plafonds (`postes`, `postesTotaux`), ceux des perspectives (`impactBudgets`, `perspectives`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
 
 /** Clé d'une ligne de règlements : un budget dans une période d'un cycle. */
 export const clePaiements = (cycleLinkId, budgetId, periodStart, periodEnd) => [cycleLinkId, budgetId, periodStart, periodEnd].join('\0');
@@ -124,6 +124,13 @@ export const bpmLectures = [
     nom: 'vieFinancement',
     cle: 'id',
     pages: ['/api/bpm', '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/admin', '/api/om'],
+  },
+  {
+    // Règlements des projets par source de financement et par période du cycle (« budget|source|période »).
+    // Lue par la page Règlements par cycle.
+    nom: 'reglementsCycles',
+    cle: 'id',
+    pages: ['/api/bpm'],
   },
   {
     // Postes du budget de vie par période (« période|poste|sens ») : payé, reste à payer, plafonds, marges, part.
