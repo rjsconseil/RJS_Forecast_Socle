@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ApiError } from '../../../core/api.service';
-import { BpmApi } from '../data/bpm-api.service';
-import { RegisterLine } from '../data/bpm-models';
+import { BpmApi, RegisterLine } from '../../../platform/connexion';
 import { Settlement } from './settlement';
 
 describe('règlement partagé (ligne rapide et fiche détaillée)', () => {

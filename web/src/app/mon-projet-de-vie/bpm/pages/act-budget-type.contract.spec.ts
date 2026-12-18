@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { BpmApi } from '../data/bpm-api.service';
+import { BpmApi } from '../../../platform/connexion';
 import { apiFixtures } from '../testing/api-fixtures';
 import { BpmActBudgetType } from './act-budget-type';
 

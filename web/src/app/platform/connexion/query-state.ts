@@ -1,5 +1,5 @@
 import { inject, linkedSignal, Signal } from '@angular/core';
-import { BpmPageContext } from './page-context';
+import { BpmPageContext } from '../page-context';
 
 /** Même contrat qu'un signal de formulaire, avec l'URL comme source pour les retours et reprises. */
 export function bpmQueryState<T = string>(

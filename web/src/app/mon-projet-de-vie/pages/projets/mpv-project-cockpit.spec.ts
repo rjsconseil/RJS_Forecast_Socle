@@ -4,8 +4,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Api, ApiError } from '../../../core/api.service';
-import { BpmApi } from '../../bpm/data/bpm-api.service';
-import { BpmProjectDetail, BpmTaskCard } from '../../bpm/data/bpm-projects.models';
+import { BpmApi, BpmProjectDetail, BpmTaskCard } from '../../../platform/connexion';
 import { BpmProjectPage } from '../../bpm/contrat-interface/composants';
 import { MpvProjetPage } from './mpv-projet.page';
 import { BpmTaskEditor } from '../../bpm/projects/project-editors';

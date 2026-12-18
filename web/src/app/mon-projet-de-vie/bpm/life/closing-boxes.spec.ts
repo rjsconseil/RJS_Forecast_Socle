@@ -1,5 +1,4 @@
-import { Bilan } from '../data/bpm-bilans.models';
-import { ClosingChecks, ClosingJourney, ClosingPoint } from '../data/bpm-closing.models';
+import { Bilan, ClosingChecks, ClosingJourney, ClosingPoint } from '../../../platform/connexion';
 import { checkBoxes, closeConditions, closeTone, pathColumns, plural, resultTone } from './closing-boxes';
 
 // Les chiffres clés de la clôture se calculent sans page : seuils d'alerte et libellés, vérifiés directement.

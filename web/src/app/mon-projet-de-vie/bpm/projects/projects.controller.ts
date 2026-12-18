@@ -13,13 +13,8 @@ import {
   type FilterOption,
   normalizeSearch,
 } from '../../../projects/workspace-parts';
-import { BpmApi } from '../data/bpm-api.service';
-import type {
-  BpmProjectCard,
-  BpmProjectsOverview,
-  ProjectBudget,
-  ProjectOverrun,
-} from '../data/bpm-projects.models';
+import { BpmApi } from '../../../platform/connexion';
+import type { BpmProjectCard, BpmProjectsOverview, ProjectBudget, ProjectOverrun } from '../../../platform/connexion';
 import { BPM_CORE_LINKS } from '../ui/bpm-page-path';
 import { type BpmPageFocus, BpmRefresh, bpmQueryState } from '../ui';
 import { ProjectFunding } from '../ui/project-funding';

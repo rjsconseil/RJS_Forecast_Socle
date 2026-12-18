@@ -1,4 +1,4 @@
-import { BpmBudgetRef, BpmContextInfo, RegisterLine } from './bpm-models';
+import { BpmBudgetRef, BpmContextInfo, RegisterLine } from './models';
 
 export interface ProjectFlowTotals {
   paidCents: number; receivedCents: number; netCents: number; count: number;

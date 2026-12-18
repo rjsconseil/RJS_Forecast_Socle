@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { CentsPipe, SignedCentsPipe, PercentPipe } from '../../../core/format';
 import { TextePipe } from '../../../core/textes';
-import type { ClosingGroup } from '../data/bpm-closing.models';
+import type { ClosingGroup } from '../../../platform/connexion';
 import { BpmAmount } from '../ui/amount';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmEntryFlow, BpmLineDetail, BpmPageContext, BpmPageFrame, BpmState } from '../ui';

@@ -2,9 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { BpmApi } from '../data/bpm-api.service';
+import { BpmApi, LineDetail } from '../../../platform/connexion';
 import { ApiError } from '../../../core/api.service';
-import { LineDetail } from '../data/bpm-models';
 import { BpmLineDetail } from './line-detail';
 
 @Component({

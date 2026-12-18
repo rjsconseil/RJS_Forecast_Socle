@@ -3,8 +3,7 @@
 import { newRequestKey } from '../../../core/api.service';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { parseAmount } from '../../../core/format';
-import { BpmApi } from '../data/bpm-api.service';
-import { BpmTaskCard, ReturnCadence, TaskBudgetRequest } from '../data/bpm-projects.models';
+import { BpmApi, BpmTaskCard, ReturnCadence, TaskBudgetRequest } from '../../../platform/connexion';
 import { BpmFormDraft } from '../ui/form-draft';
 import { ProjectFunding } from '../ui/project-funding';
 import { ProjectWriteFlow } from './project-write-flow';

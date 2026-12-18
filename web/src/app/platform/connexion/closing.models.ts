@@ -1,9 +1,9 @@
 // Parcours de clôture d'un cycle (API `GET /api/bpm/closing`, `GET /api/bpm/closing/brief`,
 // `POST /api/bpm/closing/decisions`, `POST /api/bpm/closing/finalize`). Montants en centimes ; le serveur calcule la
 // phase, les points à suivre, la complétude, le mode clôture et les impacts sur le cycle suivant.
-import { Closure } from '../../../core/models';
-import { BpmContextInfo } from './bpm-models';
-import { LifeClosingPreview } from './bpm-life.models';
+import { Closure } from '../../core/models';
+import { BpmContextInfo } from './models';
+import { LifeClosingPreview } from './life.models';
 
 /** running : le cycle court (suivi des points) ; to_close : son dernier jour est passé, le cycle est en clôture. */
 export type ClosingPhase = 'to_configure' | 'running' | 'to_close';

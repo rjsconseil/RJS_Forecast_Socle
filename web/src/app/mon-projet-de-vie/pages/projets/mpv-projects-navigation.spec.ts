@@ -4,7 +4,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Api } from '../../../core/api.service';
-import { BpmApi } from '../../bpm/data/bpm-api.service';
+import { BpmApi } from '../../../platform/connexion';
 import { ProjectFunding } from '../../bpm/ui/project-funding';
 import { BpmProjectEditor, BpmTaskEditor } from '../../bpm/projects/project-editors';
 import { BPM_PAGE_PATH } from '../../bpm/ui/bpm-page-path';

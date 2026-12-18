@@ -3,6 +3,10 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — connecteur partagé (3c)
+
+- La connexion MPV, les modèles et les brouillons vivent dans `platform/connexion`. Les tests API vérifient les verbes et les chemins publiés. Les tests Angular vérifient le contrat d’erreur commun dans les deux sens.
+
 ## Socle — élagage de la copie MPV (3b)
 
 - Suppression de 16 composants sans consommateur. Le catalogue conserve ses métadonnées et chaque destination native fait l’objet d’un test de chargement. Voir [l’audit](docs/MPV-AUDIT-COMPOSANTS.md).

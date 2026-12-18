@@ -1,12 +1,10 @@
-import { BpmDrafts, DraftHandle } from '../ui/drafts';
+import { BpmDrafts, DraftHandle, BpmApi, BpmTaskCard, FundingSource } from '../../../platform/connexion';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { BpmFormActions } from '../ui/form-actions';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 import { Api, newRequestKey, toApiError } from '../../../core/api.service';
-import { BpmApi } from '../data/bpm-api.service';
-import { BpmTaskCard, FundingSource } from '../data/bpm-projects.models';
 import { CoreProject, COLUMNS, Priority, TaskStatus } from '../../../core/models';
 import { parseAmount } from '../../../core/format';
 import { BpmModal } from '../ui/modal';

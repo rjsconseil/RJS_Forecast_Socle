@@ -3,7 +3,7 @@ import { FigureLabelPipe } from '../../../core/figure-labels';
 import { CentsPipe, PercentPipe, ShortDatePipe, SignedCentsPipe } from '../../../core/format';
 import { TextePipe } from '../../../core/textes';
 import { injectPageWorkspace } from '../../../plan/page-workspace';
-import type { BilanSource } from '../data/bpm-bilans.models';
+import type { BilanSource } from '../../../platform/connexion';
 import { BpmPageContext, BpmPageFrame, BpmState } from '../ui';
 import { BpmAmount } from '../ui/amount';
 import { BpmRouterLink } from '../ui/bpm-router-link';

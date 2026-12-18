@@ -1,4 +1,4 @@
-import { RegisterLine } from '../data/bpm-models';
+import { RegisterLine } from '../../../platform/connexion';
 
 /** Repère d'affichage seulement : les montants et leur rattachement viennent des lectures métier. */
 export function settlementOutsideWindow(

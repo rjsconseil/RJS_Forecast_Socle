@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
-import { BpmApi } from '../data/bpm-api.service';
-import { BpmTaskCard, FundingSource, ProjectBudget } from '../data/bpm-projects.models';
+import { BpmApi, BpmTaskCard, FundingSource, ProjectBudget } from '../../../platform/connexion';
 import { cents, CentsPipe, parseAmount, enCentimes } from '../../../core/format';
 import { toApiError } from '../../../core/api.service';
 import { BpmModal } from '../ui/modal';

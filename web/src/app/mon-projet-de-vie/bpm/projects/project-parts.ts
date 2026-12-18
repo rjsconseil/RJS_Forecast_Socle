@@ -1,7 +1,7 @@
 import { BpmAmount } from '../ui/amount';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { BUDGET_STATE_LABEL, ProjectBudget, ProjectBudgetState, ProjectOverrun, TaskBudgetRequest } from '../data/bpm-projects.models';
+import { BUDGET_STATE_LABEL, ProjectBudget, ProjectBudgetState, ProjectOverrun, TaskBudgetRequest } from '../../../platform/connexion';
 import { CentsPipe, ShortDatePipe } from '../../../core/format';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { FUNDING, FUNDING_ACTIONS } from '../ui/project-funding';

@@ -12,8 +12,8 @@ import {
   type FilterOption,
   normalizeSearch,
 } from '../../../projects/workspace-parts';
-import { BpmApi } from '../data/bpm-api.service';
-import type { BpmTaskCard, BpmTasksOverview } from '../data/bpm-projects.models';
+import { BpmApi } from '../../../platform/connexion';
+import type { BpmTaskCard, BpmTasksOverview } from '../../../platform/connexion';
 import { BPM_CORE_LINKS } from '../ui/bpm-page-path';
 import { type BpmPageFocus, BpmRefresh, bpmQueryState } from '../ui';
 

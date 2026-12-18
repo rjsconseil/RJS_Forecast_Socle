@@ -3,8 +3,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Api, ApiError } from '../../../core/api.service';
-import { BpmApi } from '../data/bpm-api.service';
-import { BpmProjectDetail, BpmTaskCard } from '../data/bpm-projects.models';
+import { BpmApi, BpmProjectDetail, BpmTaskCard } from '../../../platform/connexion';
 import { BpmProjectPage } from './project.page';
 import { BpmTaskEditor } from './project-editors';
 

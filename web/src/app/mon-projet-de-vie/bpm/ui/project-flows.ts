@@ -4,9 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { Router } from '@angular/router';
 import { BpmRouterLink } from './bpm-router-link';
 import { CentsPipe, shortDate, SignedCentsPipe, ShortDatePipe } from '../../../core/format';
-import { BpmApi } from '../data/bpm-api.service';
-import { RegisterLine } from '../data/bpm-models';
-import { bpmLoader } from './page-context';
+import { BpmApi, RegisterLine, bpmLoader } from '../../../platform/connexion';
 import { BpmState } from './state';
 import { BpmLineDetail } from './line-detail';
 import { TextePipe } from '../../../core/textes';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LifeFunding, LifeFundingRow } from '../data/bpm-projects.models';
+import { LifeFunding, LifeFundingRow } from '../../../platform/connexion';
 import { fundingMarks, fundingPeriodWindow } from './life-funding';
 
 const row = (o: Partial<LifeFundingRow> = {}): LifeFundingRow => ({

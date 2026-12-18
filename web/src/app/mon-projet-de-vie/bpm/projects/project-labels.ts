@@ -1,5 +1,5 @@
 // Libellés et tons de la fiche projet : fonctions pures, sans état de page.
-import type { BpmTaskCard, ProjectChargeLine } from '../data/bpm-projects.models';
+import type { BpmTaskCard, ProjectChargeLine } from '../../../platform/connexion';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 
 const today = () => new Date().toISOString().slice(0, 10);

@@ -1,8 +1,7 @@
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { BpmApi } from '../data/bpm-api.service';
-import { BpmTaskCard, ProjectBudget } from '../data/bpm-projects.models';
+import { BpmApi, BpmTaskCard, ProjectBudget } from '../../../platform/connexion';
 import { BpmBudgetMeterComponent } from './project-parts';
 import { BpmEnvelopeDialog, BpmTaskShareDialog } from './funding-dialogs';
 

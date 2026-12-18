@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { BpmApi } from '../../bpm/data/bpm-api.service';
-import { CenterCapRow, SpendingCaps } from '../../bpm/data/bpm-caps.models';
+import { BpmApi, CenterCapRow, SpendingCaps } from '../../../platform/connexion';
 import { MpvPlafondsPage } from './mpv-plafonds.page';
 import { capLevel } from '../../bpm/ui/caps';
 

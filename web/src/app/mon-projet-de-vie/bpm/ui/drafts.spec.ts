@@ -1,7 +1,7 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { RecetteContext } from '../../../core/api.service';
-import { BpmDrafts } from './drafts';
+import { BpmDrafts } from '../../../platform/connexion';
 
 @Component({ template: '' })
 class Form {

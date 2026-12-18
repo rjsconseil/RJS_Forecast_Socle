@@ -1,7 +1,7 @@
-import { RegisterLine } from './bpm-models';
-import { textesALaLecture } from '../../../core/rjsf-texte/textes';
-import { ProjectSummary, TaskView } from '../../../core/models';
-import { listeDuSite } from '../../../core/listes';
+import { RegisterLine } from './models';
+import { textesALaLecture } from '../../core/rjsf-texte/textes';
+import { ProjectSummary, TaskView } from '../../core/models';
+import { listeDuSite } from '../../core/listes';
 
 /**
  * Projets de la vie dans BPM (contrats de `api/src/modules/bpm/projects.mjs`). Les projets et les tâches sont ceux

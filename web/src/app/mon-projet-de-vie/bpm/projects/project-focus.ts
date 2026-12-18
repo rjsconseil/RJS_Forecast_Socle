@@ -3,7 +3,7 @@
 import { cents, shortDate } from '../../../core/format';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { BpmPageFocus } from '../ui';
-import { BpmProjectDetail, BpmTaskCard, ProjectChargeLine } from '../data/bpm-projects.models';
+import { BpmProjectDetail, BpmTaskCard, ProjectChargeLine } from '../../../platform/connexion';
 import { displayDate } from '../../../projects/workspace-parts';
 
 export interface ProjectFocusInput {

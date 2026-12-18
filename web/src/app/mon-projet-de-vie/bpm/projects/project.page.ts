@@ -11,7 +11,7 @@ import { BpmLineDetail } from '../ui/line-detail';
 import { BpmModal } from '../ui/modal';
 import { BpmOverflowDirective } from '../ui/overflow';
 import { BpmPageBanner } from '../ui';
-import { BpmPageContext } from '../ui/page-context';
+import { BpmPageContext } from '../../../platform/connexion';
 import { BpmProjectFlowsPanel } from '../ui/project-flows';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmTaskShareDialog } from './funding-dialogs';

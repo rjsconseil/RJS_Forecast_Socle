@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { ApiError, toApiError } from '../../../core/api.service';
-import { BpmApi } from '../data/bpm-api.service';
-import { RegisterLine } from '../data/bpm-models';
+import { BpmApi, RegisterLine } from '../../../platform/connexion';
 import { Settlement } from './settlement';
 import { TextePipe } from '../../../core/textes';
 
