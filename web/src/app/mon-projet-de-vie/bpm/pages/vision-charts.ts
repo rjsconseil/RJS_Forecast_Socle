@@ -1,7 +1,7 @@
 import { BpmAmount } from '../ui/amount';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { CoverageStatus, GoalCoverage, GoalType, LifeGoal } from '../data/bpm-models';
+import { CoverageStatus, GoalCoverage, GoalType, LifeGoal } from '../../../platform/connexion';
 import { ShortDatePipe, cents, percentText } from '../../../core/format';
 import { listeDuSite } from '../../../core/listes';
 import { TextePipe } from '../../../core/textes';

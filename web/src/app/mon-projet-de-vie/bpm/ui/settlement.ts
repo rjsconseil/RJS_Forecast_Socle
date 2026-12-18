@@ -1,12 +1,10 @@
 import { computed, inject, signal } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { ApiError, toApiError } from '../../../core/api.service';
-import { BpmApi } from '../data/bpm-api.service';
-import { RegisterLine } from '../data/bpm-models';
+import { BpmApi, RegisterLine, BpmRefresh, newRequestKey } from '../../../platform/connexion';
 import { parseAmount, shortDate } from '../../../core/format';
 import { localToday } from '../../../calendar/calendar-dates';
 import { capAlertText, withCapAlerts } from './caps';
-import { BpmRefresh, newRequestKey } from './page-context';
 
 /** Avertissement propre à la ligne : une date réelle très antérieure à la date prévue est rarement voulue. */
 export function settleDateWarnings(line: RegisterLine, realDate: string): string[] {

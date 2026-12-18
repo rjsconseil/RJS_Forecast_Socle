@@ -1,5 +1,6 @@
 // Composants partagés des pages BPM.
-export * from './page-context';
+export { BpmPageContext, BpmRefresh, bpmLoader, newRequestKey, type Loader, bpmQueryState } from '../../../platform/connexion';
+export { shiftPeriod } from '../../../shared/page-banner.component';
 export * from './page-frame';
 export * from './state';
 export * from './charts';
@@ -12,7 +13,6 @@ export * from './overflow';
 
 export * from './entry-flow';
 export * from './form-actions';
-export * from './query-state';
 
 export * from './page-banner';
 export * from './page-focus';

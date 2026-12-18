@@ -1,8 +1,8 @@
-import type { CapLevelThresholds, CenterCapRow, RegisterCaps } from './bpm-caps.models';
+import type { CapLevelThresholds, CenterCapRow, RegisterCaps } from './caps.models';
 // Contrats de lecture BPM (API `/api/bpm/*`). Tous les montants `…Cents` sont des centimes entiers ;
 // `null` est une valeur inconnue, jamais zéro. Chaque lecture porte son contexte commun.
-import { Period } from '../../../core/models';
-import { listeDuSite } from '../../../core/listes';
+import { Period } from '../../core/models';
+import { listeDuSite } from '../../core/listes';
 
 export type Direction = 'income' | 'charge';
 export type Cadence = 'once' | 'weekly' | 'monthly' | 'yearly';

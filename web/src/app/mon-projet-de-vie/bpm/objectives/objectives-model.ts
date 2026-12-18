@@ -1,4 +1,4 @@
-import { BpmProjection, CoverageStatus, LifeGoal } from '../data/bpm-models';
+import { BpmProjection, CoverageStatus, LifeGoal } from '../../../platform/connexion';
 import { textesALaLecture } from '../../../core/rjsf-texte/textes';
 
 export type ObjectivesView = 'suivi' | 'reperes' | 'projection';

@@ -1,6 +1,6 @@
 // Météo BPM (API `GET /api/bpm/meteo`) : l'état des deux sections, les prévisions et les tendances. Montants en centimes.
-import { BpmContextInfo } from './bpm-models';
-import type { SemanticTarget } from '../../../platform/target';
+import { BpmContextInfo } from './models';
+import type { SemanticTarget } from '../target';
 
 export type WeatherKey = 'soleil' | 'eclaircies' | 'nuages' | 'orage';
 export type SignalHealth = 'ok' | 'watch' | 'alert' | 'unknown';

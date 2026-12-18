@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { cents, CentsPipe, eurosAbreges, ShortDatePipe, parseAmount, PercentPipe } from '../../../core/format';
 import { toApiError } from '../../../core/api.service';
-import { BpmApi } from '../data/bpm-api.service';
-import type { SetupProfile } from '../data/bpm-models';
+import { BpmApi } from '../../../platform/connexion';
+import type { SetupProfile } from '../../../platform/connexion';
 import { BpmPageContext, BpmRefresh, BpmState, bpmLoader } from '../ui';
 import { BPM_GOAL_CREATOR } from '../ui/bpm-page-path';
 import { BpmRouterLink } from '../ui/bpm-router-link';

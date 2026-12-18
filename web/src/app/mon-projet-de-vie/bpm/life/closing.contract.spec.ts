@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { BpmApi } from '../data/bpm-api.service';
-import { ClosingJourney } from '../data/bpm-closing.models';
+import { BpmApi, ClosingJourney } from '../../../platform/connexion';
 import { apiFixtures } from '../testing/api-fixtures';
 import { STEP_LABEL } from './closing-boxes';
 import { BpmClosingPage } from './closing.page';

@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api, RecetteContext } from '../../../core/api.service';
-import { BpmApi } from '../../bpm/data/bpm-api.service';
-import type { BpmLifeManagement } from '../../bpm/data/bpm-life.models';
+import { BpmApi } from '../../../platform/connexion';
+import type { BpmLifeManagement } from '../../../platform/connexion';
 import { apiFixtures } from '../../bpm/testing/api-fixtures';
 import { MpvQuotidienPage } from './mpv-quotidien.page';
 

@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { BpmApi } from '../data/bpm-api.service';
-import { ClosingActions, ClosingChecks, ClosingJourney, ClosingPoint } from '../data/bpm-closing.models';
+import { BpmApi, ClosingActions, ClosingChecks, ClosingJourney, ClosingPoint } from '../../../platform/connexion';
 import { BpmClosingPage } from './closing.page';
 
 /** Un point du cycle tel que le rend le serveur. */

@@ -1,4 +1,4 @@
-import { RegisterLine } from '../data/bpm-models';
+import { RegisterLine } from '../../../platform/connexion';
 
 /** Échéance à relire : retard, aujourd'hui, puis prochaine date. Aucune écriture implicite. */
 export function nextOpenLine(lines: readonly RegisterLine[]): RegisterLine | null {

@@ -1,5 +1,5 @@
 import { afterEveryRender, DestroyRef, Directive, ElementRef, inject, input } from '@angular/core';
-import { BpmDrafts, DraftHandle } from './drafts';
+import { BpmDrafts, DraftHandle } from '../../../platform/connexion';
 
 /** Brouillon des petits formulaires natifs : même reprise que les éditeurs, par profil et objet. */
 @Directive({

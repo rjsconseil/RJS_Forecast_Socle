@@ -1,6 +1,6 @@
 import { BpmAmount } from '../ui/amount';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { BpmProjectsOverview } from '../data/bpm-projects.models';
+import { BpmProjectsOverview } from '../../../platform/connexion';
 import { COLUMNS, TaskStatus } from '../../../core/models';
 import { CentsPipe, PercentPipe } from '../../../core/format';
 import { FUNDING } from '../ui/project-funding';

@@ -3,8 +3,8 @@ import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { cents, percentText } from '../../../core/format';
 import type { MetricTile } from '../../../shared/metric-tiles.component';
 import { FigureLabels } from '../../../core/figure-labels';
-import { BpmApi } from '../data/bpm-api.service';
-import type { CenterCapRow } from '../data/bpm-caps.models';
+import { BpmApi } from '../../../platform/connexion';
+import type { CenterCapRow } from '../../../platform/connexion';
 import { bpmLoader, BpmPageContext, type BpmPageFocus, type BpmPageResult, capLevelLegend } from '../ui';
 
 /** Postes plafonnés : les dépassements d'abord (les plus lourds), puis les plus consommés. */

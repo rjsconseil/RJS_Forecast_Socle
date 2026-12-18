@@ -2,9 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { BpmBudgetRef } from '../data/bpm-models';
+import { BpmBudgetRef, BpmRefresh } from '../../../platform/connexion';
 import { BpmOperationEditor } from './operation-editor';
-import { BpmRefresh } from './page-context';
 
 const capPreview = { mutation: false, period: { key: '2026-11', label: 'Novembre 2026' }, before: { center: null }, after: { center: null }, alerts: [], note: null };
 

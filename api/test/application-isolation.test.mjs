@@ -69,9 +69,9 @@ function directHttp(source) {
 function inspect(rel, text) {
   const { imports, sourceFile } = sourceDependencies(text, rel);
   const errors = [], registrations = [];
-  // La copie de la connexion au back office (<id>/bpm/) est le seul endroit d'une interface spécifique qui parle HTTP.
+  // Dans MPV, même les briques de présentation passent par le connecteur de la plateforme.
   const own = applicationOf(rel);
-  const guarded = hosted(rel) || (INTERFACES_SPECIFIQUES.includes(own) && !rel.startsWith(own + '/bpm/'));
+  const guarded = hosted(rel) || own === 'mon-projet-de-vie' || (INTERFACES_SPECIFIQUES.includes(own) && !rel.startsWith(own + '/bpm/'));
   if (guarded && directHttp(sourceFile)) errors.push(`${rel} : accès réseau direct`);
   if (FONCTIONNALITES.test(rel)) {
     for (const stmt of sourceFile.statements) {
@@ -179,6 +179,7 @@ test('isolation : les imports indirects passent par les mêmes contrôles que le
 
 test('trois étages : les applications restent indépendantes du socle et les unes des autres', needsTypeScript, () => {
   const checks = [
+    ['mon-projet-de-vie/bpm/pages/test.ts', "import { HttpClient } from '@angular/common/http';"],
     [CADRE, "export * from '../astra/cadre';"],
     ['sections/budget/application/page.ts', "import '../../../astra/astra-parts';"],
     ['sections/budget/fonctionnalites/calcul.ts', "import '../../../platform/cadre';"],

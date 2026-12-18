@@ -1,11 +1,9 @@
-import { BpmDrafts, DraftHandle } from '../ui/drafts';
+import { BpmDrafts, DraftHandle, BpmApi, GoalType, LifeGoal } from '../../../platform/connexion';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { BpmFormActions } from '../ui/form-actions';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiError, toApiError } from '../../../core/api.service';
-import { BpmApi } from '../data/bpm-api.service';
-import { GoalType, LifeGoal } from '../data/bpm-models';
 import { parseAmount } from '../../../core/format';
 import { BpmModal } from '../ui/modal';
 import { BpmRefresh, newRequestKey } from '../ui';

@@ -2,8 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSign
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { toApiError } from '../../../core/api.service';
 import { cents, CentsPipe, percentText, enCentimes } from '../../../core/format';
-import { BpmApi } from '../data/bpm-api.service';
-import { CenterCapRow } from '../data/bpm-caps.models';
+import { BpmApi, CenterCapRow } from '../../../platform/connexion';
 import { capEuroText, capInput, CapLevel, capLevel, CapLevelThresholds } from './caps';
 import { BpmModal } from './modal';
 import { FigureLabelPipe } from '../../../core/figure-labels';

@@ -9,7 +9,7 @@ import { MetricTilesComponent } from '../../../shared/metric-tiles.component';
 import { BpmCapChart, BpmCapGauge, BpmLineDetail, BpmEntryFlow, BpmPageContext, BpmPageFrame, BpmState, BpmQuickSettle } from '../ui';
 import { BpmCapDialog } from '../ui/cap-dialog';
 import { TextePipe } from '../../../core/textes';
-import type { RegisterLine } from '../data/bpm-models';
+import type { RegisterLine } from '../../../platform/connexion';
 import { BpmCenterController } from './center.controller';
 
 export interface CenterBackLink { label: string; link: string; query?: Record<string, string>; direct?: boolean }

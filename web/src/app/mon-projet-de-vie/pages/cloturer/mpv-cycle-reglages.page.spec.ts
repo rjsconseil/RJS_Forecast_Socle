@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api, ApiError, RecetteContext } from '../../../core/api.service';
-import { BpmApi } from '../../bpm/data/bpm-api.service';
+import { BpmApi } from '../../../platform/connexion';
 import { MpvCycleReglagesPage } from './mpv-cycle-reglages.page';
 
 const initial = () => ({

@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output } from '@angular/core';
-import { BpmApi } from '../data/bpm-api.service';
-import { BpmBudgetRef, EntryInput } from '../data/bpm-models';
+import { BpmApi, BpmBudgetRef, EntryInput, BpmPageContext, bpmLoader } from '../../../platform/connexion';
 import { BpmModal } from './modal';
 import { BpmOperationEditor } from './operation-editor';
-import { BpmPageContext, bpmLoader } from './page-context';
 import { BpmState } from './state';
 import { TextePipe } from '../../../core/textes';
 

@@ -3,7 +3,7 @@
 import { signal } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { toApiError } from '../../../core/api.service';
-import { OverrunRefusal, ProjectOverrun } from '../data/bpm-projects.models';
+import { OverrunRefusal, ProjectOverrun } from '../../../platform/connexion';
 import { FUNDING_RESULTS, ProjectFunding } from '../ui/project-funding';
 
 /** Action refusée faute de budget, en attente de la décision du budget de vie. */

@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CentsPipe } from '../../../core/format';
 import { TextePipe } from '../../../core/textes';
-import { BpmApi } from '../data/bpm-api.service';
-import type { ReglementsCycle } from '../data/bpm-flow.models';
+import { BpmApi } from '../../../platform/connexion';
+import type { ReglementsCycle } from '../../../platform/connexion';
 import { BpmPageContext, BpmState, bpmLoader } from '../ui';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { PageToolbar } from '../../../shared/page-toolbar.component';

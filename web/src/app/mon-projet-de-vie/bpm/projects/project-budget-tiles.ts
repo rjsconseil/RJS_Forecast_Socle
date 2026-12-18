@@ -3,7 +3,7 @@ import { cents } from '../../../core/format';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { displayDate } from '../../../projects/workspace-parts';
 import type { MetricTile } from '../../../shared/metric-tiles.component';
-import type { BpmProjectDetail } from '../data/bpm-projects.models';
+import type { BpmProjectDetail } from '../../../platform/connexion';
 import { FUNDING } from '../ui/project-funding';
 
 export function projectBudgetTiles(b: NonNullable<BpmProjectDetail['budget']>): MetricTile[] {

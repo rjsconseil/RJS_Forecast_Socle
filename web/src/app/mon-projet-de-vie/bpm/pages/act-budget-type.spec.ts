@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { BpmApi } from '../data/bpm-api.service';
+import { BpmApi, Recurrence } from '../../../platform/connexion';
 import { ApiError } from '../../../core/api.service';
-import { Recurrence } from '../data/bpm-models';
 import { BpmActBudgetType } from './act-budget-type';
 import { localToday, shiftDate } from '../../../calendar/calendar-dates';
 

@@ -1,8 +1,8 @@
-import { CapPreview } from './bpm-caps.models';
+import { CapPreview } from './caps.models';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { toApiError } from '../../../core/api.service';
+import { toApiError } from '../../core/api.service';
 import {
   BpmBudgetType,
   BpmCenterDetail,
@@ -26,15 +26,15 @@ import {
   SetupProfile,
   SetupResult,
   Vision,
-} from './bpm-models';
-import { BpmLifeManagement } from './bpm-life.models';
-import { BpmBilanDetail, BpmBilans } from './bpm-bilans.models';
-import { ClosingBrief, ClosingDecision, ClosingFinalized, ClosingJourney } from './bpm-closing.models';
-import { BpmMeteo } from './bpm-meteo.models';
-import { BpmFinancialOutlook, BpmProjectFlows, BpmReglementsParCycle } from './bpm-flow.models';
-import { CapAlert, CapsReview, SpendingCaps } from './bpm-caps.models';
-import { BpmDashboard, Closure, CostCenter, FigureEvaluation, LifeProject, Operation, PatrimoineRead } from '../../../core/models';
-import { BpmProjectDetail, BpmProjectInput, BpmProjectsOverview, BpmTaskInput, BpmTasksOverview, CycleCheck, ProjectAbandonPreview, ProjectOverrun, ReturnCadence, TaskBudgetRequest } from './bpm-projects.models';
+} from './models';
+import { BpmLifeManagement } from './life.models';
+import { BpmBilanDetail, BpmBilans } from './bilans.models';
+import { ClosingBrief, ClosingDecision, ClosingFinalized, ClosingJourney } from './closing.models';
+import { BpmMeteo } from './meteo.models';
+import { BpmFinancialOutlook, BpmProjectFlows, BpmReglementsParCycle } from './flow.models';
+import { CapAlert, CapsReview, SpendingCaps } from './caps.models';
+import { BpmDashboard, Closure, CostCenter, FigureEvaluation, LifeProject, Operation, PatrimoineRead } from '../../core/models';
+import { BpmProjectDetail, BpmProjectInput, BpmProjectsOverview, BpmTaskInput, BpmTasksOverview, CycleCheck, ProjectAbandonPreview, ProjectOverrun, ReturnCadence, TaskBudgetRequest } from './projects.models';
 
 type Query = Record<string, string | number | null | undefined>;
 
@@ -257,7 +257,7 @@ export class BpmApi {
     return this.post<{ replayed: boolean; coreProjectId: string; budgetId: string; detail: BpmProjectDetail }>('/api/bpm/projects', input);
   }
   createTask(input: BpmTaskInput) {
-    return this.post<import('../../../core/models').TaskMutationResult>('/api/bpm/tasks', input);
+    return this.post<import('../../core/models').TaskMutationResult>('/api/bpm/tasks', input);
   }
   requestTaskBudget(budgetId: string, taskId: string, input: { requestKey: string; amount: number; note?: string }) {
     return this.post<{ request: TaskBudgetRequest }>(`/api/bpm/project-budgets/${encodeURIComponent(budgetId)}/requests/${encodeURIComponent(taskId)}`, input);

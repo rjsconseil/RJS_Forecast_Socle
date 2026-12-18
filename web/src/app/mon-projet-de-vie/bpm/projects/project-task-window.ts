@@ -3,8 +3,7 @@
 // pour que l'arrière, l'avant et le rechargement rouvrent la même fenêtre. Sorti de project.page.ts (rapport v6) :
 // la page garde les écritures, cette classe garde l'état et ses lectures.
 import { computed, Signal } from '@angular/core';
-import { BpmProjectDetail, BpmTaskCard } from '../data/bpm-projects.models';
-import { bpmQueryState } from '../ui/query-state';
+import { BpmProjectDetail, BpmTaskCard, bpmQueryState } from '../../../platform/connexion';
 
 export interface TaskWindowSources {
   data: Signal<BpmProjectDetail | null>;

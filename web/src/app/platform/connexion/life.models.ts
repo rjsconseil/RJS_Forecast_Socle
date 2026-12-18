@@ -1,7 +1,7 @@
 // Gestion du projet de vie (GET /api/bpm/life-management) : lecture de pilotage du projet unique du user.
 // Montants en centimes (`…Cents`) ; null = inconnu ou non calculable.
-import { BpmContextInfo, ChargeNature } from './bpm-models';
-import { FundingSource, LifeFunding, ProjectOverrun } from './bpm-projects.models';
+import { BpmContextInfo, ChargeNature } from './models';
+import { FundingSource, LifeFunding, ProjectOverrun } from './projects.models';
 
 export type LifeHealth = 'ok' | 'watch' | 'alert' | 'unknown';
 export type LifeVoletKey = 'cycle' | 'indispensable' | 'courante' | 'projets' | 'resultats' | 'patrimoine';

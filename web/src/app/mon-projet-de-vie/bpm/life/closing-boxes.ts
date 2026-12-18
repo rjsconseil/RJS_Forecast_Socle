@@ -1,7 +1,6 @@
 import { cents, formatNumber, signedCents, percentText, dateEnClair } from '../../../core/format';
 import { texteDuSite, textesALaLecture } from '../../../core/rjsf-texte/textes';
-import { Bilan } from '../data/bpm-bilans.models';
-import { ClosingChecks, ClosingGroup, ClosingJourney, ClosingPoint } from '../data/bpm-closing.models';
+import { Bilan, ClosingChecks, ClosingGroup, ClosingJourney, ClosingPoint } from '../../../platform/connexion';
 import { AlertTone, KeyBox, KeyColumn, worst } from './closing-kit';
 import { checkTone } from './closing-resolution';
 import { epargneAtteinte, toneDeConsommation } from '../../../core/seuils';
