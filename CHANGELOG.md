@@ -3,6 +3,10 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Applications autonomes — migration du cadre (E9, 2b)
+
+- Les cinq sections et le registre passent par `platform/cadre`. La palette de Mon projet de vie ouvre Mes projets (PRINCE2) sur `/mes-projets`.
+
 ## Socle — cadre des applications autonomes (E9, 2a)
 
 - Le contexte, les lectures et les inscriptions passent dans `platform/cadre`. Les anciens imports restent compatibles.

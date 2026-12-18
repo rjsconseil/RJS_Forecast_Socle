@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Api, CentsPipe, ShortDatePipe, FigureLabelPipe, ReglagesApplicationsService } from '../../../platform/grand-noyau';
-import { bpmLoader } from '../../../astra/cadre';
+import { bpmLoader } from '../../../platform/cadre';
 import { avecReste, entreePatrimoine, PATRIMOINE_D_ORIGINE } from '../fonctionnalites/entree';
 
 /**

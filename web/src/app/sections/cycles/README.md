@@ -16,7 +16,7 @@ Fiche de la section : `docs/sections/cycles.md` ; plan et règles : `docs/sectio
 | Dossier ou fichier | Étage | Contenu |
 |---|---|---|
 | `fonctionnalites/entree.ts` | Fonctionnalités Mes cycles | L'entrée de l'application, calculée sans écran à partir des lectures du grand noyau |
-| `application/inscription.ts` | Application autonome | Inscription : espace propre `/mes-cycles` (pas encore de page dans BPM-Astra) |
+| `application/inscription.ts` | Application autonome | Inscription : espace propre `/mes-cycles` (espace autonome uniquement) |
 | `application/accueil.page.ts` | Application autonome | Accueil : vision, entrée lue par le grand noyau, sortie à définir |
 
 Dossier de travail : `~/Developer/RJS_Forecast_Travail/app-cycles`. Poste de travail : `npm run app -- cycles`,

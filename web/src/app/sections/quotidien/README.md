@@ -16,7 +16,7 @@ Fiche de la section : `docs/sections/quotidien.md` ; plan et règles : `docs/sec
 | Dossier ou fichier | Étage | Contenu |
 |---|---|---|
 | `fonctionnalites/entree.ts` | Fonctionnalités Mon quotidien | L'entrée de l'application, calculée sans écran à partir des lectures du grand noyau |
-| `application/inscription.ts` | Application autonome | Inscription : espace propre `/mon-quotidien` (pas encore de page dans BPM-Astra) |
+| `application/inscription.ts` | Application autonome | Inscription : espace propre `/mon-quotidien` (espace autonome uniquement) |
 | `application/accueil.page.ts` | Application autonome | Accueil : vision, entrée lue par le grand noyau, sortie à définir |
 
 Dossier de travail : `~/Developer/RJS_Forecast_Travail/app-quotidien`. Poste de travail : `npm run app -- quotidien`,

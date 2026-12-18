@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { Api, RecetteContext, type ProjectSummary, type TaskView } from '../../../platform/grand-noyau';
+import { applicationUrl } from '../../../platform/cadre';
 import { ProjetsPilotagePage } from './pilotage.page';
 
 const at = '2026-11-01T00:00:00Z';
@@ -49,7 +50,7 @@ describe('Mes projets · page Pilotage', () => {
   it('portefeuille, tableau puis changement d’état par la commande du noyau', async () => {
     const { f, api, el } = await render([project('prj_1', 'Lancement', ['doing', 'todo'], '2099-01-01')], [task('tsk_1', 'prj_1', 'doing', null), task('tsk_2', 'prj_1', 'todo', '2000-01-01')]);
     expect(el.querySelector('.pilotage-table tbody th a')?.textContent).toBe('Lancement');
-    expect(el.querySelector('.pilotage-table tbody th a')?.getAttribute('href')).toBe('/bpm-astra/projets/prj_1');
+    expect(el.querySelector('.pilotage-table tbody th a')?.getAttribute('href')).toBe(applicationUrl('projets/prj_1'));
     expect(el.querySelector('.pilotage-health')?.textContent).toBe('En retard');
     expect([...el.querySelectorAll('.section-home-indicators b')].map((b) => b.textContent)).toContain('1');
 

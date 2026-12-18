@@ -3,7 +3,7 @@ import type { Health } from '../fonctionnalites/portfolio';
 
 /**
  * Libellés anglais de l'application autonome Mes projets (PRINCE2 est né en anglais). Les fonctionnalités partagées avec
- * la page Pilotage de BPM-Astra gardent leurs libellés français ; l'application lit leurs codes et les nomme ici.
+ * la page Pilotage du site gardent leurs libellés français ; l'application lit leurs codes et les nomme ici.
  */
 const v = (cle: string, libelle: string): ValeurDeListe => ({ cle, libelle });
 /** Valeurs d'origine des listes anglaises de l'application (listes du donnees.json, vérifiées par un test). */
