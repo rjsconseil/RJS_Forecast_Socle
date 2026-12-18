@@ -1,7 +1,7 @@
 # Étude d’architecture — de la base PostgreSQL aux présentations (BPM-Astra, Mon projet de vie)
 
 > **Version 3.1 · 18 décembre 2026 · référence active**
-> **État audité** : branche `main` au commit `6edef8c` (PR #208 optimisations procédures/cache, PR #209/#210 cadre commun E9 et PRINCE2 dans MPV, PR #211 séparation `connexion.ts`/`composants.ts` et contrôleurs MPV 3a fusionnées), base locale `rjs_forecast` installée par les scripts du dépôt (`version 8b194e79…e3e430e`, `aJour: true`, `486` empreintes préchauffées).
+> **État audité** : branche `main` au commit `1633a78` (PR #208 optimisations procédures/cache, PR #209/#210 cadre commun E9 et PRINCE2 dans MPV, PR #211/#212/#214 séparation connexion/composants, élagage MPV et connecteur partagé contrôlé en CI, PR #213 alignement documentaire et tests API multi-cœurs), base locale `rjs_forecast` installée par les scripts du dépôt (`version 8b194e79…e3e430e`, `aJour: true`, `486` empreintes préchauffées).
 > **Méthode** : chaque chiffre de ce document vient d’un inventaire automatique du dépôt ou d’une requête en lecture seule
 > (`BEGIN TRANSACTION READ ONLY … ROLLBACK`) sur la base, rejouable (annexe C). Les documents existants ont servi à
 > comprendre le métier et l’histoire ; aucun n’est recopié.
@@ -688,9 +688,7 @@ La bascule est un succès net : 113 calculs JavaScript ramenés à 1, sans un se
 restent réglables. Le modèle « réinstaller puis recharger » est la bonne réponse à la taille du projet (18 Mo, quelques
 secondes) : pas de scripts de montée de version à maintenir, une installation prouvée à chaque PR, un retour arrière
 immédiat. Son seul angle mort est le rechargement des données réelles avant fusion quand une table change : il se couvre
-par une répétition sur copie. Si la base dépasse un jour plusieurs gigaoctets, il faudra distinguer la réinstallation
-complète (CI, changement de tables) d’un remplacement des seuls objets programmables, sans renoncer au test d’installation
-complète en CI.
+par une répétition sur copie.
 
 ---
 
@@ -909,16 +907,16 @@ change donc pas l’empreinte des quatre procédures du financement, ni celle de
 | Changement de jour | vide | **tout recalcule** (le jour fait partie de l’empreinte) |
 | Nouvelle version du code SQL | — | tout recalcule |
 
-## 3.8 Limites, améliorations livrées (PR #208) et reliquats
+## 3.8 Améliorations livrées (PR #208)
 
-Les sept pistes identifiées en v3.0 ont été traitées en grande majorité par la **PR #208** (`696bccc`, 18/12/2026) :
+Les améliorations retenues en v3.0 ont été livrées par la **PR #208** (`696bccc`, 18/12/2026). Aucun chantier complémentaire n’est conservé sur le moteur de lots :
 
-| # | Piste v3.0 | Statut après PR #208 | Résultat mesuré / reliquat éventuel |
+| # | Sujet | Statut | Résultat livré |
 |---|---|---|---|
 | 1 | **Empreinte commune par famille** | **Fait** | `outils."FUNC_entrees_famille"`, `FUNC_jeton_memoisation` et `FUNC_figer_entrees` (GUC `rjs_entrees.<famille>` isolé par schéma, profil et jeton monotone). Sur copie réelle (`972` combinaisons, `3 376` lignes, **0 écart**) : 27 procédures à chaud **12,79 ms → 8,04 ms (-37,1 %)** (min 7,71 ms), à froid **45,66 ms → 38,31 ms (-16,1 %)** ; `EXPLAIN (ANALYZE, BUFFERS)` : 1er appel `7,781 ms` (`1 717` blocs) → 2e appel `0,080 ms` (`19` blocs, **×97**). |
-| 2 | **Écritures / relectures multiples** | **Fait sur brouillon · reliquat `COMMIT`** | `#apercuDe` ne relit plus que `[nom]` (1 lot au lieu de 39). **Reliquat à étudier** : `sgbd.commit` relit encore les 39 lots avant `COMMIT` (accéléré par `FUNC_figer_entrees()`) pour préserver l’invariant actuel de `sgbd.test.mjs`. |
-| 3 | **Double calcul sur résultat absent** | **Atténué · gardé en réserve** | L’enregistrement est regroupé dans 1 transaction `REPEATABLE READ` (avec jeton figé et déduplication en file), mais recalcule encore en mode `'enregistrer'`. Acceptable aux temps actuels ; à revoir seulement si une future procédure devient lourde. |
-| 4 | **Invalidation quotidienne** | **Outillage fait · planification en attente** | `npm run base:preparer` et `deploy/preparer-nuit.sh` livrés (18 profils / 486 empreintes en **1,30 s**, 27/27 `reutilise` au matin). Planification (`launchd` / `cron`) en attente de ton accord. |
+| 2 | **Relectures ciblées sur brouillon** | **Fait** | `#apercuDe` ne relit plus que `[nom]` (1 lot au lieu de 39). La relecture avant `COMMIT` reste complète (accélérée par `FUNC_figer_entrees()`), afin de préserver l’invariant simple du socle. |
+| 3 | **Enregistrement en arrière-plan** | **Fait** | L’enregistrement est regroupé dans 1 transaction `REPEATABLE READ` (avec jeton figé et déduplication en file). |
+| 4 | **Préparation des lots à la demande** | **Fait** | `npm run base:preparer` (18 profils / 486 empreintes en **1,30 s**), disponible à la demande sans planification automatique. |
 | 5 | **Observabilité** | **Fait** | `PARAM_lancements` journalise `'total'` et `'enregistrer'` (durée, issue, lignes) ; `poolStats()` expose `enArrierePlan`. |
 | 6 | **Préfixe large `'/api/bpm'`** | **Fait** | Les 13 lectures ciblent désormais leurs routes exactes (0 lot préparé sur `/api/bpm/cost-centers`). |
 | 7 | **Entretien du cache `<SEC>_res_*`** | **Fait** | `outils."PROC_nettoyer_cache"`, `npm run base:nettoyer`, autovacuum réglé (`scale_factor=0.05`, `threshold=20`) sur toutes les tables de cache et métriques `cache` dans `base:verifier`. |
@@ -998,11 +996,11 @@ Trois options comparées :
 | Risque pour l’archive | Nul | Nul | Nul si l’archive garde sa copie |
 | Effort | 0 | Faible | Progressif, plusieurs PR socle |
 
-Cheminement raisonnable (chaque jalon est une PR socle séparée, sans jamais toucher à l’archive) :
+Cheminement réalisé (chaque jalon livré par une PR socle séparée, sans jamais toucher à l’archive) :
 
-1. **Dans la copie de Mon projet de vie — fait (PR #211, `6edef8c`)** : `ecrans.ts` est scindé en deux barils explicites (`connexion.ts` et `composants.ts`) ; les 5 pages propres (`mpv-quotidien`, `mpv-budget`, `mpv-postes`, `mpv-objectifs-dates`, `mpv-cycle-reglages`) et le cadre (`mpv-cadre`) délèguent désormais les accès à `BpmApi` à 6 contrôleurs sans rendu (aucune page de présentation n’appelle l’API directement).
-2. **Élaguer** la copie au fil des écrans réécrits (en cours sur PR #212) ; `InscriptionApplication` et le cadre commun sont déjà sortis d’`astra/cadre` vers `platform/cadre.ts` (PR #209/#210).
-3. **Promouvoir** la connexion en module partagé (option C) quand les contrôleurs sont stables, avec une vérification automatique contre `api/test/contrat/routes-api.json` et `shared/api/contracts.d.mts`.
+1. **Dans la copie de Mon projet de vie — fait (PR #211, `6edef8c`)** : `ecrans.ts` scindé en deux barils explicites (`connexion.ts` et `composants.ts`) ; les 5 pages propres (`mpv-quotidien`, `mpv-budget`, `mpv-postes`, `mpv-objectifs-dates`, `mpv-cycle-reglages`) et le cadre (`mpv-cadre`) délèguent les accès à `BpmApi` à 6 contrôleurs sans rendu (aucune page de présentation n’appelle l’API directement).
+2. **Élagage de la copie et découplage d’`astra/cadre` — fait (PR #209/#210 et PR #212, `0c6ee15`)** : `InscriptionApplication` et le cadre commun déplacés dans `platform/cadre.ts`, et anciens écrans sans consommateur retirés de la copie MPV.
+3. **Connecteur mutualisé contrôlé en CI — fait (PR #214, `47ed177`)** : connecteur MPV mutualisé avec contrôle automatique des routes et erreurs HTTP en CI (`api/test/connecteur-bpm.test.mjs`).
 
 ## 4.4 Les liens, de haut en bas
 

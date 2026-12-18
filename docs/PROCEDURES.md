@@ -70,9 +70,9 @@ COMMIT;
      (`outils."FUNC_verrou"`) qui évite un double enregistrement.
 3. **Traces et entretien** : `PARAM_empreintes` (dernières entrées et entrées du résultat enregistré, par procédure et
    profil) et `PARAM_lancements` (chaque lancement `'total'` et `'enregistrer'` : paramètres, mode, empreinte, issue,
-   durée, lignes). Les commandes `npm run base:preparer` (`deploy/preparer-nuit.sh`) et `npm run base:nettoyer`
-   (`outils."PROC_nettoyer_cache"`) permettent respectivement de préchauffer les lots de section à chaud avant le
-   changement de jour et de purger l'historique de `PARAM_lancements` ainsi que les caches orphelins.
+   durée, lignes). Les commandes `npm run base:preparer` et `npm run base:nettoyer`
+   (`outils."PROC_nettoyer_cache"`) permettent respectivement de préchauffer les lots de section à la demande et de
+   purger l'historique de `PARAM_lancements` ainsi que les caches orphelins.
 
 ## Réglages et formules dans une procédure
 
