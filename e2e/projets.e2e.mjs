@@ -163,10 +163,17 @@ const ui = {
     await panel.getByRole('button', { name: 'Enregistrer la part' }).click();
     await settled();
     gestures.ui += 1;
-    const overrunCents = await overrunFlow(prj, decision);
     // Autorisée, la part est rejouée après la décision : « réseau au repos » peut arriver entre les deux écritures.
     // On attend que l'API voie la part (5 s au plus) avant de juger, sinon une part bien écrite serait comptée absente.
     const enregistree = (d) => d.budget.shares[prj.tasks[task]] === Math.round(amount * 100);
+    // Comme pour un règlement, on attend l'une des deux issues (encart de dépassement affiché, ou part enregistrée) :
+    // overrunFlow lit l'encart par isVisible(), qui n'attend pas, et une part en dépassement passait alors pour
+    // écrite sans dépassement (ni demande ni refus).
+    const encart = page.locator('section.bpm-overrun', { hasText: 'Budget du projet dépassé' });
+    for (let i = 0; i < 50 && !(await encart.isVisible().catch(() => false)) && !enregistree(await http.projectDetail(prj)); i += 1) {
+      await page.waitForTimeout(100);
+    }
+    const overrunCents = await overrunFlow(prj, decision);
     let d = await http.projectDetail(prj);
     for (let i = 0; i < 50 && overrunCents && decision === 'approve' && !enregistree(d); i += 1) {
       await page.waitForTimeout(100);
