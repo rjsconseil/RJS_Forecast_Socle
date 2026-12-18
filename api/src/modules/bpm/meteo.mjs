@@ -12,6 +12,13 @@ import { centsInsecables } from '../../socle/format-chiffres.mjs';
 import { agregat } from '../../socle/calc/catalogue/index.mjs';
 import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
 
+/** Montant signé d'un flux : une entrée en positif, une dépense en négatif. */
+const fluxSigne = (entree, c) => (c === null ? null : entree ? c : -c);
+/** Patrimoine après les achats et gains annoncés (null si le patrimoine est inconnu). */
+const patrimoineApres = (stock, aRecevoir, aRegler) => (stock === null ? null : stock + aRecevoir - aRegler);
+/** Ce qui reste à constituer vers le cap patrimonial (jamais négatif). */
+const resteVersLeCap = (cap, stock) => Math.max(0, cap - stock);
+
 /** Noms des temps : liste système « Temps de la météo » (Réglages › Formats et listes), lus à chaque emploi. */
 const TEMPS = listeSysteme('meteo.temps');
 const temps = (key, symbol, rank) => ({ key, get label() { return TEMPS[key]; }, symbol, rank });
@@ -116,12 +123,11 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
   function wealthSignals(ctx, l) {
     const w = l.patrimoine;
     const movements = reads.projectFlows(ctx, { source: 'patrimoine' });
-    const netPending = movements.totals.pendingReceivedCents - movements.totals.pendingPaidCents;
-    const after = w.stockCents === null ? null : w.stockCents + netPending;
+    const after = patrimoineApres(w.stockCents, movements.totals.pendingReceivedCents, movements.totals.pendingPaidCents);
     return [
       signal('stock', 'Patrimoine à date', w.stockCents === null ? 'unknown' : w.stockCents < 0 ? 'watch' : 'ok', eur(w.stockCents), texteDuSite('meteo.patrimoine.stock'), '/vision', 'Ouvrir le patrimoine', { target: { kind: 'page', page: 'patrimoine' } }),
       signal('mouvements', 'Achats et gains annoncés', after === null ? 'unknown' : after < 0 ? 'alert' : movements.pending.length ? 'watch' : 'ok', `${eur(movements.totals.pendingPaidCents)} à régler`, texteDuSite('meteo.patrimoine.mouvements', { aRecevoir: eur(movements.totals.pendingReceivedCents), apres: eur(after) }), '/vision', 'Ouvrir les projets sur le patrimoine', { fragment: 'wealth-project-flows', target: { kind: 'page', page: 'patrimoine', fragment: 'wealth-project-flows' } }),
-      signal('cap', 'Cap patrimonial', w.objectiveCents == null ? 'unknown' : 'ok', w.objectiveCents == null ? 'À fixer' : eur(w.objectiveCents), w.objectiveCents == null ? texteDuSite('meteo.cap.aFixer') : w.stockCents === null ? texteDuSite('meteo.cap.stockInconnu') : texteDuSite('meteo.cap.reste', { reste: eur(Math.max(0, w.objectiveCents - w.stockCents)) }), '/vision/reperes', 'Fixer le cap patrimonial', { target: { kind: 'page', page: 'objectif' } }),
+      signal('cap', 'Cap patrimonial', w.objectiveCents == null ? 'unknown' : 'ok', w.objectiveCents == null ? 'À fixer' : eur(w.objectiveCents), w.objectiveCents == null ? texteDuSite('meteo.cap.aFixer') : w.stockCents === null ? texteDuSite('meteo.cap.stockInconnu') : texteDuSite('meteo.cap.reste', { reste: eur(resteVersLeCap(w.objectiveCents, w.stockCents)) }), '/vision/reperes', 'Fixer le cap patrimonial', { target: { kind: 'page', page: 'objectif' } }),
     ];
   }
 
@@ -168,7 +174,8 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
     const deficits = list.filter((x) => x.budget?.deficit);
     const overruns = list.filter((x) => x.budget?.pendingOverrun);
     const unfunded = list.filter((x) => x.budget?.allocationCents === null || x.budget?.allocationCents === undefined);
-    const decisions = (ov.life?.pendingRequests?.length ?? 0) + (ov.life?.taskRequests?.length ?? 0);
+    const funded = list.filter((x) => x.budget?.allocationCents !== null && x.budget?.allocationCents !== undefined);
+    const decisions = [...(ov.life?.pendingRequests ?? []), ...(ov.life?.taskRequests ?? [])].length;
     const late = open.filter((t) => t.task.dueDate && t.task.dueDate < now);
     const week = open.filter((t) => t.task.dueDate && t.task.dueDate >= now && t.task.dueDate <= addDays(now, 7));
     const blocked = open.filter((t) => t.task.status === 'blocked');
@@ -179,7 +186,7 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
 
     const signals = [
       signal('enveloppes', 'Enveloppes des projets', deficits.length ? 'alert' : overruns.length ? 'watch' : unfunded.length ? 'unknown' : 'ok',
-        `${list.length - unfunded.length} sur ${list.length} financé(s)`,
+        `${funded.length} sur ${list.length} financé(s)`,
         deficits.length ? `${plural(deficits.length, 'projet')} au-delà de l’enveloppe : ${deficits.map((x) => x.project.title).join(', ')}.`
           : overruns.length ? `${plural(overruns.length, 'dépassement')} en attente de décision.`
             : unfunded.length ? `${plural(unfunded.length, 'projet')} sans enveloppe : ${unfunded.map((x) => x.project.title).join(', ')}.` : 'Chaque projet tient dans son enveloppe.',
@@ -231,7 +238,7 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
         const incoming = e.direction === 'entree';
         items.push({ id: e.objectId, date: e.date, kind: incoming ? 'entree' : 'depense', label: e.title,
           detail: project ? detailOf(e, 'Projet', 'Tâche', 'Financement') : (detailOf(e, 'Poste') ?? detailOf(e, 'Centre de coût')), // vocabulaire: ancien libellé (calendrier réglé avant le 3/12/2026)
-          amountCents: e.amountCents === null ? null : incoming ? e.amountCents : -e.amountCents, late, link, query, target,
+          amountCents: fluxSigne(incoming, e.amountCents), late, link, query, target,
           fundingSource: project && detailOf(e, 'Financement') === 'Patrimoine' ? 'patrimoine' : 'cycle' });
       } else if (genre === 'tache') {
         items.push({ date: e.date, kind: 'tache', label: e.title, detail: e.groupLabel ? `Projet « ${e.groupLabel} »` : null, amountCents: null, late, link, query, target });

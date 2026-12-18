@@ -3,7 +3,7 @@
 // plafond change après la clôture (plafonds figés dans la clôture, `closure.capsCents`).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { at, key, makeSocle, makeUser } from './helpers.mjs';
+import { at, key, makeSocle, makeUser, vue } from './helpers.mjs';
 
 async function setup() {
   const { socle } = await makeSocle({ closingLock: true });
@@ -36,6 +36,7 @@ test('mouvements : le poste porte son dépassement payé du cycle', async () => 
 test('clôture : le dépassement est un fait marquant (bilan), ni contrôle ni frein, puis figé', async () => {
   const t = await setup();
   await at('2026-12-02', async () => {
+    await vue(t.socle); // lots de la clôture relus au jour donné
     let j = t.bpm.closingJourney(t.ctx);
     assert.equal(j.checks.items.find((c) => c.key === 'caps'), undefined, 'un dépassement n’est pas une incohérence');
     assert.deepEqual(j.checks.blocking, []);

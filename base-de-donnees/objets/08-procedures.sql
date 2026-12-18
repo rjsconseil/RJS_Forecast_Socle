@@ -208,4 +208,8 @@ BEGIN
   CALL "PROC_CL_bilans_postes"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_CL_bilans_totaux"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_CL_bilans_registre"(profil, jour, mode, r, i, e); CLOSE r;
+  -- Clôture du cycle (13-cloture.sql).
+  CALL "PROC_CL_cloture_points"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_CL_cloture"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_CL_cloture_impacts"(profil, jour, mode, r, i, e); CLOSE r;
 END $$;

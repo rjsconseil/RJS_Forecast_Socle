@@ -3,7 +3,7 @@
 // le cycle choisi avec leur marque, impacts sur le cycle suivant, clôture à 100 % qui lance le cycle suivant.
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { TODAY, at, key, makeSocle, makeUser } from './helpers.mjs';
+import { TODAY, at, key, makeSocle, makeUser, vue } from './helpers.mjs';
 
 const rejects = (promise, code) => assert.rejects(promise, (err) => {
   assert.equal(err.code, code, err.message);
@@ -120,6 +120,7 @@ test('actions du cycle (classées, avec leur contexte) et contrôles de cohéren
 
   // En clôture, un point encore ouvert devient bloquant.
   await at('2026-12-02', async () => {
+    await vue(t.socle); // lots de la clôture relus au jour donné
     const c = t.bpm.closingJourney(t.ctx);
     assert.equal(c.checks.items.find((x) => x.key === 'points').state, 'fail');
     assert.deepEqual(c.checks.blocking, ['Points du cycle traités']);
@@ -130,6 +131,7 @@ test('actions du cycle (classées, avec leur contexte) et contrôles de cohéren
 test('fin du dernier jour : mode clôture (points figés) et cycle suivant verrouillé', async () => {
   const t = await setup({ closingLock: true });
   await at('2026-12-02', async () => {
+    await vue(t.socle); // lots de la clôture relus au jour donné
     const j = t.bpm.closingJourney(t.ctx);
     assert.equal(j.phase, 'to_close');
     assert.equal(j.lock.active, true);
@@ -296,6 +298,7 @@ test('projets et décisions : flux à valider, décision prise à l’instant, d
 test('verrou désactivé (paramètre) : ni mode clôture ni cycle suivant verrouillé', async () => {
   const t = await setup();
   await at('2026-12-02', async () => {
+    await vue(t.socle); // lots de la clôture relus au jour donné
     const j = t.bpm.closingJourney(t.ctx);
     assert.equal(j.phase, 'to_close');
     assert.equal(j.lock.enabled, false);

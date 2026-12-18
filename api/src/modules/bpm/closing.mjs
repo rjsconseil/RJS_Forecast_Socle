@@ -24,27 +24,16 @@
 // contrôle bloquant en échec ; elle fige les actions et les contrôles du cycle dans sa clôture (historisation).
 import { fail } from '../../socle/errors.mjs';
 import { text } from '../../socle/validation.mjs';
-import { addDays, linkedProjectBudgets, OVERRUN_REASONS, periodByIndex, periodByKey, projectFundingSource, today } from '../budget/api.mjs';
+import { addDays, linkedProjectBudgets, OVERRUN_REASONS, periodByKey, today } from '../budget/api.mjs';
 import { actionsSnapshot, cycleActions } from './cycle-actions.mjs';
 import { closingChecks } from './closing-checks.mjs';
-import { frDate, cents, sum, plural } from './format.mjs';
-import { objectsWith, positions, tous } from '../../socle/indexes.mjs';
-import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
-import { seuilEnVigueur } from '../../socle/seuils.mjs';
+import { frDate, cents, plural } from './format.mjs';
 import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
 
 export const LOCK_PARAMETER = 'bpm.verrouCycleSuivant';
 const RESULT = 'bpm.resultatPeriode';
-/** Un point se reporte au plus sur les N cycles suivants (Réglages › Bornes de saisie : 24 d'origine, deux ans). */
-const deferHorizon = () => seuilEnVigueur('reportCycles');
-const days = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
 /** Jour local d'un horodatage. */
 const dayOf = (iso) => (iso ? new Date(iso).toLocaleDateString('sv-SE') : null);
-const flows = (ls) => ({
-  count: ls.length,
-  incomeCents: agregat('budget.entreesDesLignes', ls),
-  chargeCents: agregat('budget.chargesDesLignes', ls),
-});
 
 /**
  * Cycle qui attend sa clôture [P] : la première période non close est terminée. Elle est en clôture (ses points
@@ -78,8 +67,6 @@ const DECIDED = {
   request: { approved: 'Accordée', refused: 'Refusée', cancelled: 'Annulée' },
 };
 
-/** Une saisie ponctuelle ouvre un point si elle a été prévue (repli sur son historique pour les données anciennes). */
-const wasPlanned = (o) => (o.entryStatus ? o.entryStatus === 'planned' : o.status !== 'realized' || !!o.carriedFrom || !!o.closedAt || o.lastChange?.command === 'realizeOperation');
 /**
  * Moment où un point s'est clos (règlement, écart) : `closedAt` (heure) et `closedOn` (jour du socle) posés à
  * l'écriture ; repli sur l'historique pour les données anciennes.
@@ -108,30 +95,28 @@ export function createClosing(socle, h, reads) {
     return { defer };
   };
 
-  const fundedBudgets = (state, lifeBudgetId) =>
-    linkedProjectBudgets(state, lifeBudgetId).filter((x) => Number.isInteger(x.allocationCents) && typeof x.allocationDate === 'string');
   const projectOf = (state, budgetId) => {
     const pb = state.budgets[budgetId];
     return pb?.role === 'standard' ? { budgetId: pb.id, coreProjectId: pb.coreProjectId, name: state.coreProjects[pb.coreProjectId]?.title ?? pb.name } : null;
   };
 
-  /** Points du cycle : échéances prévues (vie, projets financés par le cycle), écartées, décisions, compte. */
-  function pointsOf(b, { phase, period, next, plan, targets }) {
+  /**
+   * Points du cycle, lus dans la base (lecture `cloturePoints`, procédure PROC_CL_cloture_points) : la base choisit
+   * les points (échéances prévues du budget de vie et des projets financés par le cycle, échéances écartées,
+   * décisions), leur état et leur report ; le site les présente (libellés, dates d'ouverture et de clôture).
+   */
+  function pointsOf(b, { period, targets, rows }) {
     const { state, comp, cycle } = b;
     const window = { from: period.start, to: period.end, by: 'planned' };
     const labelOf = (key) => (key ? periodByKey(key, cycle.anchorDay)?.label ?? key : null);
     const targetOf = (key) => targets.find((t) => t.key === key) ?? (key ? { key, label: labelOf(key), start: periodByKey(key, cycle.anchorDay)?.start ?? null } : null);
-    // Un report ne vaut que vers un cycle encore à venir : s'il vise un cycle terminé depuis (clôture tardive), il
-    // tombe et le point redevient ouvert, pour être revu vers un cycle ouvert.
-    const deferOf = (id) => (targets.some((t) => t.key === plan.defer[id]) ? plan.defer[id] : null);
     const openedOf = (d) => (d && d > period.start ? d : period.start);
     const inheritedOf = (o) => (o?.carriedFrom ? { periodKey: o.carriedFrom.periodKey ?? null, label: labelOf(o.carriedFrom.periodKey), date: o.carriedFrom.date ?? null } : null);
 
-    const linePoint = (l, group) => {
+    const linePoint = (l, group, r) => {
       const o = l.operationId ? state.operations[l.operationId] : null;
       const rec = l.recurrenceId ? state.recurrences[l.recurrenceId] : null;
       const id = l.occurrenceKey ?? l.id;
-      const deferKey = deferOf(id);
       const closedAt = l.settled && o ? settledAt(o) : null;
       const project = group === 'projects' ? l.project ?? null : null;
       const validated = group === 'projects' ? 'Validé' : l.direction === 'income' ? 'Reçue' : 'Payée';
@@ -158,37 +143,23 @@ export function createClosing(socle, h, reads) {
         project,
         status: l.status,
         statusLabel: l.statusLabel,
-        state: l.settled ? 'closed' : deferKey ? 'deferred' : 'open',
+        state: r.state,
         openedOn: openedOf(enteredOf(o && !o.recurrenceId ? o : rec ?? o)),
         closedAt,
         closedOn: l.settled ? o?.closedOn ?? dayOf(closedAt) ?? l.realizedDate : null,
         outcome: l.settled ? 'settled' : null,
         outcomeLabel: l.settled ? `${validated} le ${frDate(l.realizedDate)}` : null,
         inheritedFrom: inheritedOf(o),
-        deferTo: !l.settled && deferKey ? targetOf(deferKey) : null,
+        deferTo: r.deferTo ? targetOf(r.deferTo) : null,
       };
     };
-    const isPoint = (l) => l.kind === 'occurrence' || !!l.recurrenceId || wasPlanned(state.operations[l.operationId]);
-
-    const life = budget().budgetLines(state, [comp.budgetId], window).filter(isPoint).map((l) => reads.decorate(b, l));
-    const funded = fundedBudgets(state, comp.budgetId);
-    const projects = funded.length
-      ? budget().budgetLines(state, funded.map((x) => x.id), window).filter(isPoint).map((l) => reads.decorateProjectLine(b, l)).filter((l) => l.fundingSource !== 'patrimoine')
-      : [];
-    const points = [...life.map((l) => linePoint(l, l.direction === 'income' ? 'income' : 'charges')), ...projects.map((l) => linePoint(l, 'projects'))];
-
     // Échéances écartées (ou prévisions annulées) dans le cycle : des points clos, avec leur heure.
-    const scope = new Set([comp.budgetId, ...funded.map((x) => x.id)]);
-    const order = positions(state.operations);
-    const inScope = [...scope].flatMap((id) => objectsWith(state.operations, 'budgetId', id)).sort((a, b) => order.get(a.id) - order.get(b.id));
-    for (const o of inScope) {
-      if (o.status !== 'cancelled' || o.cancelledFrom !== 'planned' || o.carriedTo || /^Reportée/.test(o.cancelReason ?? '')) continue;
-      if (o.date < period.start || o.date > period.end) continue;
+    function skippedPoint(r) {
+      const o = state.operations[r.operationId];
       const project = o.budgetId === comp.budgetId ? null : projectOf(state, o.budgetId);
-      if (project && projectFundingSource(o, state.budgets[o.budgetId]) === 'patrimoine') continue;
       const view = budget().lineView(state, { id: o.id, budgetId: o.budgetId, recurrenceId: o.recurrenceId ?? null, costCenterId: o.costCenterId, standardCostCenter: o.standardCostCenter, categoryId: o.categoryId ?? null, taskId: o.taskId ?? null, settled: false });
       const at = skippedAt(o);
-      points.push({
+      return {
         id: occurrenceIdOf(o),
         lineId: o.id,
         kind: 'line',
@@ -219,21 +190,19 @@ export function createClosing(socle, h, reads) {
         outcomeLabel: `${o.recurrenceId ? 'Écartée' : 'Annulée'} le ${frDate(o.closedOn ?? dayOf(at) ?? o.date)}${o.cancelReason ? ` · ${o.cancelReason}` : ''}`,
         inheritedFrom: inheritedOf(o),
         deferTo: null,
-      });
+      };
     }
 
     // Décisions de financement des projets : en attente (ouvertes, même héritées), ou prises pendant le cycle.
-    const projectIds = new Set(linkedProjectBudgets(state, comp.budgetId).map((x) => x.id));
-    const decision = (x, kind) => {
-      if (!projectIds.has(x.budgetId) || !x.requestedAt || x.requestedAt > period.end) return;
+    function decisionPoint(r) {
+      const kind = r.decisionKind;
+      const x = (kind === 'overrun' ? state.projectOverruns : state.taskBudgetRequests)[r.decisionId];
       const pending = x.status === 'pending';
-      const decidedHere = !pending && !!x.decidedAt && x.decidedAt >= period.start && x.decidedAt <= period.end;
-      if (!pending && !decidedHere) return;
-      const id = `${kind}:${x.id}`;
-      const deferKey = pending ? deferOf(id) : null;
+      const decidedHere = !pending;
+      const id = r.id;
       const task = x.taskId ? state.tasks[x.taskId]?.title ?? null : null;
       const project = projectOf(state, x.budgetId);
-      points.push({
+      return {
         id,
         lineId: null,
         kind: 'decision',
@@ -251,84 +220,87 @@ export function createClosing(socle, h, reads) {
         project,
         status: pending ? 'awaiting' : x.status,
         statusLabel: pending ? (kind === 'overrun' ? 'Décision du budget de vie attendue' : 'À valider par le projet') : DECIDED[kind][x.status] ?? x.status,
-        state: pending ? (deferKey ? 'deferred' : 'open') : 'closed',
+        state: r.state,
         openedOn: x.requestedAt > period.start ? x.requestedAt : period.start,
         closedAt: null,
         closedOn: decidedHere ? x.decidedAt : null,
         outcome: decidedHere ? x.status : null,
         outcomeLabel: decidedHere ? `${DECIDED[kind][x.status] ?? x.status} le ${frDate(x.decidedAt)}` : null,
         inheritedFrom: x.requestedAt < period.start ? { periodKey: null, label: null, date: x.requestedAt } : null,
-        deferTo: deferKey ? targetOf(deferKey) : null,
-      });
-    };
-    for (const x of tous(state.projectOverruns)) decision(x, 'overrun');
-    for (const x of tous(state.taskBudgetRequests)) if (!x.overrunId) decision(x, 'request');
+        deferTo: r.deferTo ? targetOf(r.deferTo) : null,
+      };
+    }
 
-    const rank = { open: 0, deferred: 1, later: 2, closed: 3 };
-    return points.sort((a, z) => rank[a.state] - rank[z.state] || (a.plannedDate ?? '9').localeCompare(z.plannedDate ?? '9') || a.label.localeCompare(z.label, 'fr'));
+    // Présentation des échéances prévues : leur vue de ligne (poste, cadence, statut), par identifiant de point.
+    const lineRows = rows.filter((r) => r.kind === 'line' && r.status !== 'skipped');
+    const budgetIds = [...new Set(lineRows.map((r) => r.budgetId))];
+    const views = new Map();
+    if (budgetIds.includes(comp.budgetId)) for (const l of budget().budgetLines(state, [comp.budgetId], window)) views.set(l.occurrenceKey ?? l.id, reads.decorate(b, l));
+    const projectIds = budgetIds.filter((id) => id !== comp.budgetId);
+    if (projectIds.length) for (const l of budget().budgetLines(state, projectIds, window)) views.set(l.occurrenceKey ?? l.id, reads.decorateProjectLine(b, l));
+    const points = rows.map((r) => (r.kind === 'decision' ? decisionPoint(r) : r.status === 'skipped' ? skippedPoint(r) : linePoint(views.get(r.id), r.groupe, r)));
+
+    return points;
   }
 
-  /** Phase, période, points et compteurs du cycle concerné, lus sur un état (stockage ou brouillon d'écriture). */
+  /**
+   * Phase, période, points et comptes du cycle concerné, lus dans la base (lectures `cloture` et `cloturePoints`)
+   * pour un état (vue publiée ou brouillon d'écriture).
+   */
   function pointsState(state, userId) {
     const comp = h.compositionOf(state, userId);
     const cycle = comp ? h.cycleOf(state, comp.id) : null;
     const cs = cycle ? h.cycleState(state, cycle) : null;
     const lockEnabled = socle.parameters.value(state, LOCK_PARAMETER) !== false;
-    if (!cs) return { comp, cycle, cs, lockEnabled, phase: 'to_configure', period: null };
-    const phase = cs.firstOpen.status === 'ended' ? 'to_close' : 'running';
-    const period = phase === 'to_close' ? cs.firstOpen : cs.current;
-    const next = periodByIndex(period.index + 1, cycle.anchorDay);
-    // Cycles où un point peut se revoir : ceux qui ne sont pas encore terminés. Quand plusieurs cycles terminés
-    // attendent leur clôture, le cycle suivant est lui-même en clôture (ses points sont figés) : rien n'y entre.
-    const first = Math.max(period.index + 1, cs.current.index);
-    const targets = Array.from({ length: deferHorizon() }, (_, i) => periodByIndex(first + i, cycle.anchorDay)).map((p) => ({ key: p.key, label: p.label, start: p.start }));
+    const row = cs ? socle.lecture(state, 'cloture').get(cycle.id) : null;
+    if (!row) return { comp, cycle, cs, lockEnabled, phase: 'to_configure', period: null };
+    const { phase } = row;
+    const period = cs.find(row.periodKey);
+    const next = periodByKey(row.nextKey, cycle.anchorDay);
+    // Cycles où un point peut se revoir : ceux qui ne sont pas encore terminés (la base en donne les clés).
+    const targets = row.reportCles.map((key) => periodByKey(key, cycle.anchorDay)).map((p) => ({ key: p.key, label: p.label, start: p.start }));
     const b = { state, userId, comp, cycle, cs };
     // Les décisions de clôture (reports) ne valent qu'une fois le cycle terminé.
     const plan = phase === 'to_close' ? planOf(cycle, period.key, next.key) : { defer: {} };
     const netCents = cents(h.figuresFor(state, userId, [RESULT], { periodKey: period.key }).figures[RESULT]?.value);
-    const points = pointsOf(b, { phase, period, next, plan, targets });
-    const count = (s) => points.filter((p) => p.state === s).length;
-    const counts = { total: points.length, open: count('open'), closed: count('closed'), deferred: count('deferred'), later: count('later'), inherited: points.filter((p) => p.inheritedFrom).length };
-    const done = counts.closed + counts.deferred;
-    const percent = counts.total ? Math.floor((done * 100) / counts.total) : 100;
-    return { comp, cycle, cs, b, lockEnabled, phase, period, next, targets, plan, netCents, points, counts, done, percent };
+    const rows = socle.lecture(state, 'cloturePoints').par('cycleLinkId', cycle.id);
+    const points = pointsOf(b, { period, targets, rows });
+    const rank = { open: 0, deferred: 1, later: 2, closed: 3 };
+    points.sort((a, z) => rank[a.state] - rank[z.state] || (a.plannedDate ?? '9').localeCompare(z.plannedDate ?? '9') || a.label.localeCompare(z.label, 'fr'));
+    const counts = { total: row.total, open: row.ouverts, closed: row.clos, deferred: row.reportes, later: 0, inherited: row.herites };
+    return { comp, cycle, cs, b, row, rows: new Map(rows.map((r) => [r.id, r])), lockEnabled, phase, period, next, targets, plan, netCents, points, counts, done: row.traites, percent: row.pourcent };
   }
 
-  /** Ce que le cycle qui se clôture laisse au cycle suivant (et au-delà, pour les points reportés plus loin). */
+  /**
+   * Ce que le cycle qui se clôture laisse au cycle suivant (et au-delà, pour les points reportés plus loin) : nombres,
+   * entrées, charges et solde lus dans la base (lecture `clotureImpacts`) ; les listes de points viennent des points.
+   */
   function impactsOf(s, closing) {
-    const { state, comp } = s.b;
-    const { next, points, phase } = s;
-    const win = { from: next.start, to: next.end, by: 'planned' };
-    const nextLife = budget().budgetLines(state, [comp.budgetId], win).filter((l) => !l.settled);
-    const recurring = nextLife.filter((l) => l.kind === 'occurrence' || l.recurrenceId);
-    const planned = nextLife.filter((l) => !(l.kind === 'occurrence' || l.recurrenceId));
-    const funded = fundedBudgets(state, comp.budgetId);
-    const nextProjects = funded.length
-      ? budget().budgetLines(state, funded.map((x) => x.id), win).filter((l) => !l.settled).map((l) => reads.decorateProjectLine(s.b, l)).filter((l) => l.fundingSource !== 'patrimoine')
-      : [];
+    const { next, points, phase, cycle } = s;
+    const impacts = socle.lecture(s.b.state, 'clotureImpacts').par('cycleLinkId', cycle.id);
+    const part = (sorte, cle = '') => impacts.find((x) => x.sorte === sorte && x.cle === cle);
+    const flows = (x) => ({ count: x?.nombre ?? 0, incomeCents: x?.incomeCents ?? 0, chargeCents: x?.chargeCents ?? 0 });
+    const total = part('total');
     const deferred = points.filter((p) => p.state === 'deferred' && p.kind === 'line');
-    const intoNext = deferred.filter((p) => p.deferTo?.key === next.key);
-    const byCycle = [...new Set(deferred.map((p) => p.deferTo.key))].sort().map((key) => {
+    const byCycle = impacts.filter((x) => x.sorte === 'cycle').map((x) => x.cle).sort().map((key) => {
       const ps = deferred.filter((p) => p.deferTo.key === key);
-      return { key, label: ps[0].deferTo.label, start: ps[0].deferTo.start, ...flows(ps), points: ps.map((p) => ({ id: p.id, label: p.label, group: p.group, direction: p.direction, plannedCents: p.plannedCents, project: p.project?.name ?? null })) };
+      return { key, label: ps[0].deferTo.label, start: ps[0].deferTo.start, ...flows(part('cycle', key)), points: ps.map((p) => ({ id: p.id, label: p.label, group: p.group, direction: p.direction, plannedCents: p.plannedCents, project: p.project?.name ?? null })) };
     });
     const decisions = points.filter((p) => p.kind === 'decision' && p.state !== 'closed');
-    const parts = [flows(recurring), flows(planned), flows(nextProjects), flows(intoNext)];
-    const incomeCents = sum(parts, f => f.incomeCents);
-    const chargeCents = sum(parts, f => f.chargeCents);
     const preview = closing?.preview ?? null;
     return {
       next: { key: next.key, label: next.label, start: next.start, end: next.end },
       capitalization: preview
         ? { resultCents: preview.resultCents, stockBefore: preview.stockBefore, stockAfter: preview.stockAfter, date: preview.capitalizationDate, provisional: false }
         : { resultCents: s.netCents, stockBefore: null, stockAfter: null, date: s.period.end, provisional: true },
-      recurring: flows(recurring),
-      planned: flows(planned),
-      projects: flows(nextProjects),
-      deferred: { ...flows(deferred), intoNext: flows(intoNext), byCycle },
+      recurring: flows(part('recurring')),
+      planned: flows(part('planned')),
+      projects: flows(part('projects')),
+      deferred: { ...flows(part('deferred')), intoNext: flows(part('intoNext')), byCycle },
       decisions: { count: decisions.length, points: decisions.map((p) => ({ id: p.id, label: p.label, project: p.project?.name ?? null, plannedCents: p.plannedCents, state: p.state })) },
-      incomeCents, chargeCents,
-      balanceCents: calcul('budget.solde', { entrees: incomeCents, charges: chargeCents }),
+      incomeCents: total?.incomeCents ?? 0,
+      chargeCents: total?.chargeCents ?? 0,
+      balanceCents: total?.balanceCents ?? 0,
       opensEntries: phase === 'to_close' && s.lockEnabled,
     };
   }
@@ -337,7 +309,7 @@ export function createClosing(socle, h, reads) {
    * Complétude, points, aperçu de la clôture, impacts, actions du cycle et contrôles de cohérence.
    * `full: false` : sans les actions ni les contrôles (décisions de clôture, qui n'en ont pas besoin).
    */
-  function journeyOf(state, userId, { now = today(), full = true } = {}) {
+  function journeyOf(state, userId, { full = true } = {}) {
     const s = pointsState(state, userId);
     if (s.phase === 'to_configure') {
       return { phase: 'to_configure', period: null, next: null, percent: 0, done: 0, total: 0, counts: null, criteria: [], points: [], targets: [], lock: { enabled: s.lockEnabled, active: false, from: null, message: null }, closingMode: { active: false, message: null }, canClose: false, closing: null, impacts: null, actions: null, checks: null };
@@ -346,7 +318,7 @@ export function createClosing(socle, h, reads) {
     const criteria = GROUPS.map((g) => {
       const its = points.filter((p) => p.group === g.key);
       const open = its.filter((p) => p.state === 'open' || p.state === 'later');
-      const done = its.length - open.length;
+      const done = s.row[`${g.key}Faits`];
       // Pendant le cycle, un point est « à faire maintenant » s'il est en retard ou du jour ; les autres attendent leur date.
       const now_ = phase === 'to_close' || open.some((p) => p.state === 'open' && (p.kind === 'decision' || p.status === 'late' || p.status === 'due'));
       return {
@@ -360,8 +332,6 @@ export function createClosing(socle, h, reads) {
     });
     const closing = phase === 'to_close' ? h.closingOf(state, userId, period, cs) : null;
     const lock = s.lockEnabled ? awaitingClosure(cs) : null;
-    const total_ = days(period.start, period.end) + 1;
-    const elapsed = Math.min(Math.max(days(period.start, now) + 1, 0), total_);
     const last = h.closuresOf(state, cycle.id).at(-1);
     // Ce qui a été fait (actions du cycle) et ce qui se tient (contrôles), lus sur le même état.
     const actions = full
@@ -374,8 +344,8 @@ export function createClosing(socle, h, reads) {
       period: { key: period.key, label: period.label, start: period.start, end: period.end, status: period.status },
       next: { key: next.key, label: next.label, start: next.start, end: next.end },
       opensOn: addDays(period.end, 1),
-      days: { total: total_, elapsed, left: total_ - elapsed },
-      backlog: Math.max(0, cs.current.index - cs.firstOpen.index),
+      days: { total: s.row.joursTotal, elapsed: s.row.joursEcoules, left: s.row.joursRestants },
+      backlog: s.row.retard,
       lock: { enabled: s.lockEnabled, active: !!lock, from: lock?.from ?? null, message: lock ? lockMessage(lock) : null },
       closingMode: { active: phase === 'to_close' && !!lock, message: lock ? closingModeMessage(lock) : null },
       percent: s.percent,

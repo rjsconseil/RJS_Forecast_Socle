@@ -17,13 +17,17 @@ const RANK = { fail: 0, warn: 1, later: 2, ok: 3 };
 const flowOf = (direction, c) => (c === null || c === undefined ? null : direction === 'income' ? c : -c);
 const LEVEL = { blocking: 0, warning: 1, info: 2 };
 const ITEMS = 12;
+/** Éléments au-delà de ceux listés dans un contrôle. */
+const surplus = (n) => Math.max(0, n - ITEMS);
+/** Écart signé entre deux résultats (affichage). */
+const gapOf = (a, b) => (a ?? 0) - (b ?? 0);
 
 /**
  * @param s état du parcours : phase, period, points, counts, netCents, closing (aperçu), b (lecture)
  * @param t outils : budget (module), reads (decorate), inspector (contrôles du socle)
  */
 export function closingChecks(s, t) {
-  const { phase, period, points, counts } = s;
+  const { phase, period, points, counts, row, rows } = s;
   const { state, userId, comp } = s.b;
   const closingNow = phase === 'to_close';
   const checks = [];
@@ -34,7 +38,7 @@ export function closingChecks(s, t) {
   // 1. Points du cycle : chacun clos, ou reporté par décision.
   const open = points.filter((p) => p.state === 'open');
   const pointsTotal = counts.total;
-  const pointsDone = counts.closed + counts.deferred;
+  const pointsDone = s.done;
   add({
     key: 'points', level: 'blocking', label: 'Points du cycle traités',
     state: open.length ? (closingNow ? 'fail' : 'warn') : 'ok',
@@ -62,7 +66,7 @@ export function closingChecks(s, t) {
       id: p.id, label: p.label, detail: [p.statusLabel, p.detail].filter(Boolean).join(' · '), amountCents: flowOf(p.direction, p.plannedCents),
       target: p.kind === 'decision' ? { kind: 'decisions' } : lineTarget(p.lineId, p.project?.coreProjectId, 'echeances'),
     })),
-    more: Math.max(0, open.length - ITEMS),
+    more: surplus(open.length),
     target: 'closing-path-title',
   });
 
@@ -122,7 +126,7 @@ export function closingChecks(s, t) {
         const o = objectOf(a.id);
         return { id: a.id, label: a.message, detail: o?.label ?? o?.name ?? a.id, amountCents: null, target: o ? repairTarget(o) : null };
       }),
-      more: Math.max(0, broken.length - ITEMS),
+      more: surplus(broken.length),
     }),
   });
 
@@ -135,7 +139,7 @@ export function closingChecks(s, t) {
     value: s.netCents === null ? '—' : signed(s.netCents),
     text: same ? 'Entrées reçues moins sorties payées : le résultat versé au patrimoine sera celui-ci.' : `Écart entre le solde réalisé (${signed(s.netCents)}) et le résultat à capitaliser (${signed(preview.resultCents)}) : relisez les règlements.`,
     resolution: {
-      problem: same ? null : `Écart de ${signed((preview?.resultCents ?? 0) - (s.netCents ?? 0))} entre le solde réalisé et le résultat à capitaliser.`,
+      problem: same ? null : `Écart de ${signed(gapOf(preview?.resultCents, s.netCents))} entre le solde réalisé et le résultat à capitaliser.`,
       why: 'Le résultat versé au patrimoine doit être celui qui se lit dans le cycle, au centime près.',
       steps: [
         { text: 'Relisez les règlements du cycle (montants, dates réelles) dans Mouvements.', target: { kind: 'page', path: 'mouvements' } },
@@ -157,7 +161,7 @@ export function closingChecks(s, t) {
   add({
     key: 'centers', level: 'warning', label: 'Mouvements rattachés à un poste',
     state: unknown.length ? 'warn' : 'ok',
-    value: unknown.length ? `${unknown.length} sans poste` : 'Tous rattachés',
+    value: unknown.length ? `${row.mouvementsSansPoste} sans poste` : 'Tous rattachés',
     text: unknown.length ? 'Sans poste, un mouvement échappe aux plafonds et au bilan par nature : précisez-le.' : 'Chaque mouvement du cycle compte dans son poste, ses plafonds et sa nature.',
     resolution: {
       problem: unknown.length ? `${plural(unknown.length, 'mouvement n’a', 'mouvements n’ont')} pas de poste (ou un poste retiré).` : null,
@@ -166,10 +170,10 @@ export function closingChecks(s, t) {
         { text: 'Ouvrez chaque mouvement concerné, puis « Modifier » : choisissez son poste.' },
         { text: 'Revenez ici : le contrôle compte ceux qui restent.' },
       ],
-      progress: { done: lines.length - unknown.length, total: lines.length },
+      progress: { done: row.mouvementsRattaches, total: row.mouvements },
     },
     items: unknown.slice(0, ITEMS).map((l) => ({ id: l.id, label: l.label, detail: l.costCenterLabel ?? 'Poste à préciser', amountCents: flowOf(l.direction, l.realizedCents ?? l.plannedCents), target: lineTarget(l.id, null) })),
-    more: Math.max(0, unknown.length - ITEMS),
+    more: surplus(unknown.length),
   });
 
   // Les dépassements de plafond ne sont pas des contrôles : ce sont des faits marquants du cycle (bilan, page de
@@ -177,8 +181,10 @@ export function closingChecks(s, t) {
 
   // 5. Règlements différents du prévu, et règlements faits après le dernier jour (pour information).
   const settled = points.filter((p) => p.kind === 'line' && p.state === 'closed' && p.outcome === 'settled');
-  const differ = settled.filter((p) => p.realizedCents !== null && p.realizedCents !== undefined && p.realizedCents !== p.plannedCents);
-  const gap = differ.reduce((g, p) => g + (p.direction === 'income' ? p.realizedCents - p.plannedCents : p.plannedCents - p.realizedCents), 0);
+  // Écart de chaque règlement au prévu, et leur somme : calculés par la base (effet sur le résultat).
+  const gapCents = (p) => rows.get(p.id)?.ecartCents ?? null;
+  const differ = settled.filter((p) => gapCents(p) !== null);
+  const gap = row.ecartsCents;
   add({
     key: 'variances', level: 'info', label: 'Règlements conformes au prévu',
     state: differ.length ? 'warn' : 'ok',
@@ -193,10 +199,10 @@ export function closingChecks(s, t) {
       ],
       progress: null,
     },
-    items: differ.slice(0, ITEMS).map((p) => ({ id: p.id, label: p.label, detail: `prévu ${fmt(p.plannedCents)}, réglé ${fmt(p.realizedCents)}`, amountCents: p.direction === 'income' ? p.realizedCents - p.plannedCents : p.plannedCents - p.realizedCents, target: lineTarget(p.lineId, p.project?.coreProjectId) })),
-    more: Math.max(0, differ.length - ITEMS),
+    items: differ.slice(0, ITEMS).map((p) => ({ id: p.id, label: p.label, detail: `prévu ${fmt(p.plannedCents)}, réglé ${fmt(p.realizedCents)}`, amountCents: gapCents(p), target: lineTarget(p.lineId, p.project?.coreProjectId) })),
+    more: surplus(differ.length),
   });
-  const late = settled.filter((p) => p.realizedDate && p.realizedDate > period.end);
+  const late = settled.filter((p) => rows.get(p.id)?.apresFin);
   add({
     key: 'late', level: 'info', label: 'Règlements dans le cycle',
     state: late.length ? 'warn' : 'ok',
@@ -212,7 +218,7 @@ export function closingChecks(s, t) {
       progress: null,
     },
     items: late.slice(0, ITEMS).map((p) => ({ id: p.id, label: p.label, detail: `réglée le ${frDate(p.realizedDate)}`, amountCents: flowOf(p.direction, p.realizedCents), target: lineTarget(p.lineId, p.project?.coreProjectId) })),
-    more: Math.max(0, late.length - ITEMS),
+    more: surplus(late.length),
   });
 
   checks.sort((a, z) => LEVEL[a.level] - LEVEL[z.level] || RANK[a.state] - RANK[z.state]);
