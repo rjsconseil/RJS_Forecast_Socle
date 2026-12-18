@@ -90,6 +90,13 @@ export function oneOf(field, value, allowed, fallback) {
   return value;
 }
 
+/** Saisie oui / non : un booléen, ou la valeur par défaut quand rien n'est donné. */
+export function booleen(field, value, { fallback = false, message = 'Choisissez oui ou non.' } = {}) {
+  if (value === undefined || value === null) return fallback;
+  if (typeof value !== 'boolean') fail('VALIDATION', message, { field });
+  return value;
+}
+
 export function expectedRevisionOf(input) {
   const r = input?.expectedRevision;
   if (!Number.isInteger(r) || r < 1) fail('VALIDATION', 'La version attendue (expectedRevision) est requise.', { field: 'expectedRevision' });

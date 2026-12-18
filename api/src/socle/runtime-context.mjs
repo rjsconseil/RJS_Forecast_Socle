@@ -26,6 +26,8 @@ export function createRuntimeContext() {
       signaturesDesForks: new Map(),
       rjsfSig: null,
     },
+    /** Lecture nommée de l'instance (socle.lecture), posée à l'ouverture : les règles pures la lisent sans recevoir le socle. */
+    lecture: null,
   };
 }
 

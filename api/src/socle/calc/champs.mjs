@@ -13,6 +13,7 @@ import { calculsDeclares } from './catalogue/index.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const API_DIRS = ['api/src/modules', 'api/src/socle'].map((d) => path.join(root, d));
 const WEB_DIR = path.join(root, 'web/src/app');
+const SQL_DIR = path.join(root, 'base-de-donnees/objets');
 
 /** Nom affiché d'un champ : paramètre administré `metric-label.champ.<champ>` (pipe `chiffre` : clé `champ.<champ>`). */
 export const CHAMP_LABEL_PREFIX = 'metric-label.champ.';
@@ -270,12 +271,17 @@ export function calculsCites(definitions) {
   return [...keys].sort();
 }
 
-/** Champ servi → calculs du serveur qui le déclarent parmi leurs champs et que le code appelle par leur nom. */
-export function champsDesCalculsAppeles(apiDirs = API_DIRS) {
-  const sources = apiDirs.flatMap(walk).filter((f) => f.endsWith('.mjs') && !f.includes(`${path.sep}catalogue${path.sep}`)).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+/**
+ * Champ servi → calculs du serveur qui le déclarent parmi leurs champs et que le code appelle par leur nom : en
+ * JavaScript (calcul('…'), agregat('…')) ou dans une procédure de la base (outils."FUNC_formule_appliquee"('…', …),
+ * outils."FUNC_formule_arrondie"('…', …), base-de-donnees/objets).
+ */
+export function champsDesCalculsAppeles(apiDirs = API_DIRS, sqlDir = SQL_DIR) {
+  const sources = apiDirs.flatMap(walk).filter((f) => f.endsWith('.mjs') && !f.includes(`${path.sep}catalogue${path.sep}`)).map((f) => fs.readFileSync(f, 'utf8')).join('\n')
+    + (fs.existsSync(sqlDir) ? fs.readdirSync(sqlDir).filter((f) => f.endsWith('.sql')).map((f) => fs.readFileSync(path.join(sqlDir, f), 'utf8')).join('\n') : '');
   const out = new Map();
   for (const d of calculsDeclares()) {
-    if (!new RegExp(`\\b(?:calcul|agregat)\\(\\s*['"]${d.key.replace('.', '\\.')}['"]`).test(sources)) continue;
+    if (!new RegExp(`(?:\\b(?:calcul|agregat)\\(|"FUNC_formule_(?:appliquee|arrondie)"\\()\\s*['"]${d.key.replace('.', '\\.')}['"]`).test(sources)) continue;
     for (const ch of d.champs) out.set(ch, [...(out.get(ch) ?? []), d.key]);
   }
   return out;

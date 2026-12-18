@@ -52,6 +52,22 @@ const EMPTY = Object.freeze({});
 const hasObjects = (o) => { for (const _ in o) return true; return false; };
 const sameJson = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
+/**
+ * Lecture nommée faite sur un brouillon déjà modifié, à un point de la commande où la base n'a pas encore calculé les
+ * lots : la passe s'arrête, la base les calcule pour l'état du brouillon à ce point (écriture annulée), puis la
+ * commande est rejouée depuis le début avec eux. Jamais visible hors du gestionnaire de données.
+ */
+class RelectureNecessaire extends Error {
+  constructor(changes) {
+    super('Lots à relire par la base pour ce point de la commande.');
+    this.changes = changes;
+  }
+}
+/** Au plus autant de points de relecture par commande. */
+const MAX_RELECTURES = 24;
+/** Signature d'un état de brouillon (ses changements, sans l'horodatage de l'écriture). */
+const signatureDe = (changes) => JSON.stringify(changes.map((c) => [c.key, c.scalars, c.upserts, c.deletes, c.journal, c.journalReset ?? false]));
+
 /** Vue complète : les lots de la vue, remplacés ligne à ligne par ceux relus pour les users écrits. */
 function reunirRelus(base, relus) {
   if (!base) return undefined;
@@ -428,19 +444,12 @@ export class DataManager {
         const base = all ? this.fullView() : this.viewOf(key === SYSTEM_PARTITION ? null : key);
         await this.#lotsDeLaVue(key, base);
         const jour = today();
-        let passe = this.#passe(base, fn, all, { notes: new Map() });
+        // Un chiffre lu sur le brouillon déjà modifié : la base relit ses lots pour l'état du brouillon à ce point
+        // (transaction annulée), puis la commande est rejouée avec eux, mêmes identifiants (rejeu-ids.mjs).
+        const passe = await this.#passesJusquAuBout(key, base, fn, all, jour);
         if (passe.result?.unchanged) return passe.result.value;
         if (beforeCommit) beforeCommit(passe.draft);
-        let changes = this.#changes(base, passe.draft, all);
-        // Un chiffre lu sur le brouillon déjà modifié : la base relit ses lots pour cet état (transaction annulée),
-        // puis la commande est recalculée avec eux, mêmes identifiants (rejeu-ids.mjs).
-        if (passe.relire && changes.length) {
-          const { lots } = await this.#apercuDe(changes, jour);
-          passe = this.#passe(base, fn, all, { rejoue: passe.notes, relus: all ? reunirRelus(screenData(base), lots) : lots.get(key) });
-          if (passe.result?.unchanged) return passe.result.value;
-          if (beforeCommit) beforeCommit(passe.draft);
-          changes = this.#changes(base, passe.draft, all);
-        }
+        const changes = this.#changes(base, passe.draft, all);
         const { result } = passe;
         result?.audit?.(changedObjects(changes));
         if (!changes.length) return result?.value;
@@ -465,20 +474,47 @@ export class DataManager {
 
   /**
    * Une passe d'écriture : `fn` sur un brouillon neuf. Les lectures nommées faites sur ce brouillon prennent les lots
-   * de la vue tant qu'il n'est pas modifié ; modifié, elles prennent les lots relus par la base (`relus`) ou, à la
-   * première passe, signalent qu'une relecture est nécessaire (`relire`).
+   * de la vue tant qu'il n'est pas modifié ; modifié, elles prennent les lots calculés par la base pour l'état du
+   * brouillon à ce point de la commande (`points`, dans l'ordre où la commande les rencontre). Un point pas encore
+   * calculé arrête la passe (`besoin` : les changements à faire relire par la base).
    */
-  #passe(base, fn, all, { notes = null, rejoue = null, relus = null }) {
+  #passe(base, fn, all, { notes = null, rejoue = null, points = [] }) {
     const draft = lazyDraft(base);
-    const passe = { draft, notes, relire: false, result: /** @type {any} */ (undefined) };
+    const passe = { draft, notes, besoin: null, result: /** @type {any} */ (undefined) };
+    let rang = -1;
+    let signature = null;
     enregistrerBrouillon(draft, () => {
       if (!brouillonModifie(draft, sameJson)) return screenData(base);
-      if (relus) return relus;
-      passe.relire = true;
-      return screenData(base);
+      const changes = this.#changes(base, draft, all);
+      const sig = signatureDe(changes);
+      if (sig !== signature) { signature = sig; rang += 1; }
+      if (rang < points.length) return points[rang];
+      // Noté sur la passe avant de lever : une commande qui rattrape l'erreur (contrôle facultatif) n'en perd pas le besoin.
+      passe.besoin ??= changes;
+      throw new RelectureNecessaire(changes);
     });
-    passe.result = avecIdentifiants({ notes, rejoue }, () => fn(draft));
+    try {
+      passe.result = avecIdentifiants({ notes, rejoue }, () => fn(draft));
+    } catch (err) {
+      if (!(err instanceof RelectureNecessaire)) throw err;
+      passe.besoin ??= err.changes;
+      return passe;
+    }
+    if (passe.besoin) return passe;
     if (!passe.result?.unchanged) settle(draft, base);
+    return passe;
+  }
+
+  /** Passes successives d'une commande, jusqu'à ce que chaque lecture sur le brouillon modifié ait ses lots relus. */
+  async #passesJusquAuBout(key, base, fn, all, jour) {
+    const points = [];
+    let passe = this.#passe(base, fn, all, { notes: new Map(), points });
+    while (passe.besoin) {
+      if (points.length >= MAX_RELECTURES) throw new DomainError('PERSISTENCE_UNAVAILABLE', 'Trop de relectures pour une seule écriture.', { relectures: points.length });
+      const { lots } = await this.#apercuDe(passe.besoin, jour);
+      points.push(all ? reunirRelus(screenData(base), lots) : lots.get(key) ?? screenData(base));
+      passe = this.#passe(base, fn, all, { notes: new Map(), rejoue: passe.notes, points });
+    }
     return passe;
   }
 
@@ -511,14 +547,12 @@ export class DataManager {
       const base = this.viewOf(userId || null);
       await this.#lotsDeLaVue(key, base);
       const jour = today();
-      let passe = this.#passe(base, fn, false, { notes: new Map() });
+      const passe = await this.#passesJusquAuBout(key, base, fn, false, jour);
       const changes = this.#changes(base, passe.draft, false);
       if (!changes.length) return { draft: readableDraft(passe.draft), result: passe.result };
       const { lots } = await this.#apercuDe(changes, jour);
-      const relus = lots.get(key) ?? screenData(base);
-      passe = this.#passe(base, fn, false, { rejoue: passe.notes, relus });
       const draft = readableDraft(passe.draft);
-      attacherLots(draft, jour, relus);
+      attacherLots(draft, jour, lots.get(key) ?? screenData(base));
       return { draft, result: passe.result };
     });
   }

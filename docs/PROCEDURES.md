@@ -86,7 +86,9 @@ Une procédure ne reçoit pas les réglages du site du JavaScript : elle les lit
 
 ## Ajouter une procédure
 
-Dans [08-procedures.sql](../base-de-donnees/objets/08-procedures.sql), sous sa section :
+Dans [08-procedures.sql](../base-de-donnees/objets/08-procedures.sql), sous sa section, ou dans un fichier propre
+à une famille de calculs quand il est gros (par exemple [10-financement.sql](../base-de-donnees/objets/10-financement.sql),
+ajouté à la liste `FICHIERS` de l'installateur) :
 
 1. tables `<SEC>_ent_<traitement>` et `<SEC>_res_<traitement>` (clé primaire, toutes les colonnes typées) ;
 2. fonction `FUNC_<SEC>_<traitement>_entrees(profil)` (ordre fixe) ;
@@ -95,7 +97,9 @@ Dans [08-procedures.sql](../base-de-donnees/objets/08-procedures.sql), sous sa s
 4. l'ajouter au lot `PROC_<SEC>_lot` ;
 5. lecture nommée `CALL "PROC_<SEC>_<traitement>"($1::text,$2::date,$3::text,NULL,NULL,NULL);` dans 03-lectures.sql,
    déclarée dans le module (nom, clé, pages) ; aucun calcul JavaScript : un brouillon de commande modifié et un
-   aperçu sont relus par la base dans une écriture annulée ;
+   aperçu sont relus par la base dans une écriture annulée, au point de la commande où le chiffre est lu (la commande
+   est rejouée avec ces lots, mêmes identifiants) ; une règle lit une lecture sans recevoir le socle par
+   `lectureEnVigueur(state, nom)` ;
 6. relevés sur la copie (lignes, valeurs, EXPLAIN ANALYZE) ;
 7. la base change : réinstaller puis recharger (voir [base-de-donnees/README.md](../base-de-donnees/README.md)), et
    retester toute l'installation (les tests installent chacun leur base avec les mêmes scripts).
