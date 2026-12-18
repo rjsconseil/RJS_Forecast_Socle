@@ -1,3 +1,4 @@
+import type { InscriptionApplication } from './inscription';
 import type { Type } from '@angular/core';
 import type { PlanBand, PlanPage, PlanSection, PlanZone } from '../plan/site-plan';
 
@@ -7,14 +8,11 @@ import type { PlanBand, PlanPage, PlanSection, PlanZone } from '../plan/site-pla
  * l'accueil des modules (/modules), une entrée des zones principales et une section par application.
  * Fonctions pures, vérifiées par applications-autonomes.spec.ts.
  */
-/** Ce que le site lit d'une inscription : sa clé et son espace (forme décrite par `EspaceInscrit` dans astra/inscription.ts). */
-export interface InscriptionAvecEspace {
-  cle: string;
-  espace?: { chemin: string; titre: string; description: string; resultat: string; symbole?: string; ecran: () => Promise<Type<unknown>> };
-}
+export type InscriptionAvecEspace = Pick<InscriptionApplication, 'cle' | 'espace' | 'raccourciMpv'>;
 
 export interface EspaceAutonome {
   cle: string;
+  raccourciMpv?: string;
   chemin: string;
   titre: string;
   description: string;
@@ -24,7 +22,7 @@ export interface EspaceAutonome {
 }
 
 export const espacesAutonomes = (inscriptions: readonly InscriptionAvecEspace[]): EspaceAutonome[] =>
-  inscriptions.filter((app) => app.espace).map((app) => ({ cle: app.cle, symbole: '◫', ...app.espace!, chemin: app.espace!.chemin.replace(/^\/+|\/+$/g, '') }));
+  inscriptions.filter((app) => app.espace).map((app) => ({ cle: app.cle, raccourciMpv: app.raccourciMpv, symbole: '◫', ...app.espace!, chemin: app.espace!.chemin.replace(/^\/+|\/+$/g, '') }));
 
 /** La route de chaque espace : une adresse par application ; elle navigue en interne par ses paramètres (`?theme=`…). */
 export const routesAutonomes = (espaces: readonly EspaceAutonome[]) => espaces.map((e) => (

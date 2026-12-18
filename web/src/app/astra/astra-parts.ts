@@ -195,7 +195,8 @@ export function astraTabsOf(slug: string): { tabs: AstraTab[]; period: boolean }
   return { tabs, period: !AT_DATE.test(slug) };
 }
 
-export const astraUrl = (slug: string) => slug ? '/bpm-astra/' + slug : '/bpm-astra';
+import { applicationUrl as astraUrl } from '../platform/cadre';
+export { astraUrl };
 
 const parentOf = new Map<string, string>([
   ...ASTRA_SECONDARY.map(([slug, parent]): [string, string] => [slug, parent]),

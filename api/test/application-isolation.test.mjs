@@ -16,8 +16,12 @@ const read = (rel) => readFile(join(app, rel), 'utf8');
 const APPLICATIONS = ['bpm', 'astra', ...INTERFACES_SPECIFIQUES];
 const REGISTRY = 'platform/applications.ts';
 const GRAND_NOYAU = 'platform/grand-noyau.ts';
-const CADRE = 'astra/cadre.ts';
 const REGISTRE = 'sections/inscriptions.ts';
+const CADRE = 'platform/cadre.ts';
+// La bascule du registre en 2b ferme simultanément l'ancien accès pour toutes les applications.
+const ancienRegistre = ts && sourceDependencies(await read(REGISTRE), REGISTRE)
+  .imports.some(({ spec }) => spec === '../astra/cadre');
+const cadreAutorise = (target) => target === CADRE || (ancienRegistre && target === 'astra/cadre.ts');
 const FONCTIONNALITES = /^sections\/[^/]+\/fonctionnalites\//;
 const APP_ROOT = (rel) => rel.match(/^(sections\/[^/]+\/application|hybrides\/[^/]+)\//)?.[1] ?? null;
 const INSCRIPTION = (rel) => /^(sections\/[^/]+\/application|hybrides\/[^/]+)\/inscription\.ts$/.test(rel);
@@ -37,10 +41,10 @@ function targetOf(rel, spec) {
 /** La cible est déjà normalisée. Un écran ne peut pas contourner son contrat par un autre point d'entrée. */
 function allowed(rel, target) {
   const own = applicationOf(rel), other = applicationOf(target);
-  if (rel === REGISTRE) return target === CADRE || INSCRIPTION(target);
+  if (rel === REGISTRE) return cadreAutorise(target) || INSCRIPTION(target);
   if (FONCTIONNALITES.test(rel)) return target === GRAND_NOYAU || FONCTIONNALITES.test(target);
   const root = APP_ROOT(rel);
-  if (root) return target.startsWith(root + '/') || target === GRAND_NOYAU || target === CADRE || FONCTIONNALITES.test(target);
+  if (root) return target.startsWith(root + '/') || target === GRAND_NOYAU || cadreAutorise(target) || FONCTIONNALITES.test(target);
   if (hosted(target)) return target === REGISTRE && (own === 'astra' || rel === REGISTRY);
   if (own && (target.startsWith('../') || target.startsWith('/'))) return false;
   if (!other || own === other) return true;
@@ -85,17 +89,21 @@ function inspect(rel, text) {
     if (INSCRIPTION(rel) && !typeOnly && !dynamic) errors.push(`${at} : seuls les types et les écrans différés sont admis`);
     if (rel === REGISTRE && target && INSCRIPTION(target) && !typeOnly && !dynamic) registrations.push(target);
   }
-  return { errors, registrations };
+  return { errors, registrations, archive: imports.some(({ spec }) => spec && targetOf(rel, spec) === 'astra/cadre.ts') };
 }
 
 test('isolation : le code commun, les interfaces et les trois étages du site respectent leurs points d’entrée', needsTypeScript, async () => {
   const errors = [], registrations = [];
+  const legacy = [];
   for (const rel of files.filter((f) => f.endsWith('.ts'))) {
     const result = inspect(rel, await read(rel));
+    if (hosted(rel) && result.archive) legacy.push(rel);
     errors.push(...result.errors);
     registrations.push(...result.registrations);
   }
   assert.deepEqual(errors, []);
+  // Une régression isolée du registre ne doit pas réactiver la compatibilité après 2b.
+  assert.equal(legacy.length, ancienRegistre ? 12 : 0, legacy.join(', '));
   assert.deepEqual(registrations.sort(), files.filter(INSCRIPTION), 'chaque application autonome a une ligne dans le registre');
 });
 
@@ -154,6 +162,9 @@ test('isolation : les imports indirects passent par les mêmes contrôles que le
 
 test('trois étages : les applications restent indépendantes du socle et les unes des autres', needsTypeScript, () => {
   const checks = [
+    [CADRE, "export * from '../astra/cadre';"],
+    ['sections/budget/application/page.ts', "import '../../../astra/astra-parts';"],
+    ['sections/budget/fonctionnalites/calcul.ts', "import '../../../platform/cadre';"],
     ['core/lecture.ts', "import '../sections/inscriptions';"],
     [REGISTRY, "import '../astra/page';"],
     ['astra/cadre.ts', "export * from '../sections/projets/application/page';"],
@@ -167,7 +178,7 @@ test('trois étages : les applications restent indépendantes du socle et les un
   assert.deepEqual(inspect('hybrides/dossier/page.ts', `
     import { Api } from '../../platform/grand-noyau';
     import { calcul } from '../../sections/budget/fonctionnalites/calcul';
-    import { contexte } from '../../astra/cadre';
+    import { contexte } from '../../platform/cadre';
   `).errors, []);
 });
 
