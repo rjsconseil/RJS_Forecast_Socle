@@ -81,6 +81,26 @@ export function integer(field, value, { min, max, nullable = false } = {}) {
   return value;
 }
 
+/** Pourcentage saisi (virgule acceptée), borné ; null permis si `nullable`. */
+export function percent(
+  field,
+  value,
+  { min = -100, max = 100, nullable = false } = {},
+) {
+  if (value === null || value === undefined || value === '') {
+    if (nullable) return null;
+    fail('VALIDATION', `Le champ ${field} est obligatoire.`, { field });
+  }
+  const n = typeof value === 'string' ? Number(value.replace(',', '.')) : value;
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < min || n > max)
+    fail(
+      'VALIDATION',
+      `Le champ ${field} doit être un pourcentage entre ${min} et ${max}.`,
+      { field },
+    );
+  return n;
+}
+
 export function oneOf(field, value, allowed, fallback) {
   if (value === undefined || value === null) {
     if (fallback === undefined) fail('VALIDATION', `Le champ ${field} est obligatoire.`, { field, allowed });

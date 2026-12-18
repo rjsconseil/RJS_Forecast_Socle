@@ -9,9 +9,9 @@ import { createObjectives, objectiveCents } from './objectives.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { garderFige } from '../../socle/champs-figes.mjs';
 import { check } from '../../socle/object-management/inspect.mjs';
-import { date, expectedRevisionOf, money, text } from '../../socle/validation.mjs';
+import { date, expectedRevisionOf, integer, money, text } from '../../socle/validation.mjs';
 
-const toEuros = (cents) => (cents === null || cents === undefined ? null : cents / 100);
+import { euros as toEuros } from '../../socle/clock.mjs';
 
 const patrimoineOfCtx = (ctx, socle) => (ctx.patrimoineId ? socle.om.get(ctx.state, 'patrimoine', ctx.patrimoineId) : null);
 
@@ -74,7 +74,7 @@ export default {
         if (!p) return { value: null, note: 'Aucun Patrimoine dans le contexte' };
         const caps = capitalizationsOf(ctx.state, socle, p.id, ctx.asOf);
         return {
-          value: (socle.lecture(ctx.state, 'running').get(caps.at(-1)?.id)?.cumulativeCents ?? 0) / 100,
+          value: toEuros(socle.lecture(ctx.state, 'running').get(caps.at(-1)?.id)?.cumulativeCents ?? 0),
           sources: caps.map((c) => ({ id: c.id, kind: 'capitalization', label: c.label, amount: toEuros(c.amountCents), date: c.date })),
           note: caps.length ? null : 'Aucune période close',
         };
@@ -153,7 +153,7 @@ export default {
         patrimoine: { ...p, openingStock: toEuros(p.openingStockCents), objective: toEuros(p.objectiveCents) },
         capitalizations: caps.map((c) => ({ ...c, amount: toEuros(c.amountCents) })),
         // Lecture brute de test ; les chiffres présentés à l'utilisateur passent par les métriques BPM.
-        raw: { openingStock: toEuros(p.openingStockCents), capitalized: capitalizedCents / 100 },
+        raw: { openingStock: toEuros(p.openingStockCents), capitalized: toEuros(capitalizedCents) },
       };
     };
 
@@ -182,7 +182,7 @@ export default {
       /** Capitalisation d'un résultat signé (peut être nul ou négatif) ; `source` désigne l'objet d'origine. */
       buildCapitalization(tx, { patrimoineId, amountCents, date: on, label, source }) {
         om.owned(tx.draft, 'patrimoine', patrimoineId, tx.userId);
-        if (!Number.isInteger(amountCents)) fail('VALIDATION', 'Montant de capitalisation invalide.');
+        integer('amountCents', amountCents);
         return om.create(tx, 'capitalization', { patrimoineId, amountCents, date: date('date', on, { required: true }), label: text('label', label, { required: true }), source });
       },
 
@@ -246,7 +246,7 @@ export default {
       return {
         capitalisations: tous(state.capitalizations)
           .filter(inScope)
-          .map((c) => ({ capitalizationId: c.id, userId: c.userId, patrimoineId: c.patrimoineId, amount: c.amountCents / 100, date: c.date, label: c.label, sourceId: c.source?.id ?? null })),
+          .map((c) => ({ capitalizationId: c.id, userId: c.userId, patrimoineId: c.patrimoineId, amount: toEuros(c.amountCents), date: c.date, label: c.label, sourceId: c.source?.id ?? null })),
       };
     },
     csv: {
