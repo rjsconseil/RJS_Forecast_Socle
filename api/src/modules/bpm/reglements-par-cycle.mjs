@@ -5,7 +5,7 @@
 // - financé par le PATRIMOINE : le règlement réduit le patrimoine à date dès sa validation, hors résultat du cycle.
 // Les postes du quotidien n'y figurent jamais : ils sont toujours portés par le budget du cycle.
 // Aucune lecture n'écrit ; les montants viennent des mêmes règles que les bilans (règlements validés, date comptable).
-import { fail } from '../../socle/errors.mjs';
+import { entierDAdresse } from '../../socle/validation.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
 import { agregat } from '../../socle/calc/catalogue/index.mjs';
 import { isValidatedMove, periodByIndex, projectAccountingDate, projectFundingSource, projectMoveCents, sum } from '../budget/api.mjs';
@@ -22,8 +22,7 @@ const CYCLES_MAX = 12;
  */
 export function createReglementsParCycle(socle, h, reads, projects) {
   return function reglementsParCycle(ctx, q = {}) {
-    const n = q.cycles === undefined || q.cycles === null || q.cycles === '' ? CYCLES_PAR_DEFAUT : Number(q.cycles);
-    if (!Number.isInteger(n) || n < 1 || n > CYCLES_MAX) fail('VALIDATION', `Choisissez entre 1 et ${CYCLES_MAX} cycles.`, { field: 'cycles' });
+    const n = entierDAdresse('cycles', q.cycles, { defaut: CYCLES_PAR_DEFAUT, min: 1, max: CYCLES_MAX, message: `Choisissez entre 1 et ${CYCLES_MAX} cycles.` });
     const state = socle.stateOf(ctx);
     const { cycle } = h.requireComposition(state, ctx);
     const cs = cycle ? h.cycleState(state, cycle) : null;

@@ -6,6 +6,8 @@ import { BPM_VARIABLES } from './variables.mjs';
 import { bpmLectures } from './lectures.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { today } from '../budget/api.mjs';
+import { joursRestants } from '../../socle/clock.mjs';
+import { cents, euros } from './format.mjs';
 import { createReads } from './reads.mjs';
 import { createLife } from './life.mjs';
 import { createBilans } from './bilans.mjs';
@@ -124,7 +126,7 @@ export default {
     /** Vue d'une clôture ; son ID_CYCLE est celui qu'elle a gardé, sinon celui du cycle enregistré (clôture antérieure à l'ID). */
     function closureView(c, state = null) {
       const idCycle = c.idCycle ?? (state ? cyclePeriodsOf(state, c.cycleLinkId).get(c.periodKey)?.idCycle : null) ?? null;
-      return { ...c, idCycle, result: c.resultCents / 100 };
+      return { ...c, idCycle, result: euros(c.resultCents) };
     }
 
     /**
@@ -226,7 +228,7 @@ export default {
         calculation: { metric: RESULT_METRIC, formula: result.formula, parameter: result.parameter, explanation: result.explanation, inputs: result.inputs.map((i) => ({ name: i.name, label: i.label, value: i.value })) },
         // Instantané de tous les chiffres de la période à la clôture (C01) : formules, révisions, valeurs, sources.
         figures,
-        stockBeforeCents: preview.stockBefore === null ? null : Math.round(preview.stockBefore * 100),
+        stockBeforeCents: cents(preview.stockBefore),
         sourceOperationIds,
         // Plafonds des postes figés à la clôture : les dépassements du cycle ne bougent plus si un plafond change ensuite.
         capsCents: { ...(tx.before.budgets[comp.budgetId].capsCents ?? {}) },
@@ -287,7 +289,7 @@ export default {
       const lockEnabled = parameters.value(state, LOCK_PARAMETER) !== false;
       const view = (p) => ({ key: p.key, idCycle: p.idCycle, label: p.label, start: p.start, end: p.end, status: p.status, opened: p.opened });
       const current = view(cs.current);
-      const daysLeft = Math.max(0, Math.round((Date.parse(cs.current.end) - Date.parse(today())) / 86400000) + 1);
+      const daysLeft = joursRestants(cs.current.end, today());
       return {
         phase: pending ? 'to_close' : 'running',
         period: pending ? view(cs.firstOpen) : current,

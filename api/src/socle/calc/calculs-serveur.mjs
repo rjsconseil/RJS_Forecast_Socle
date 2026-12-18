@@ -20,6 +20,7 @@
 // Tables vivantes, comme les listes système : les formules en vigueur sont relues quand le réglage change (une
 // comparaison de révisions à chaque lecture de l'état), donc aucun état à passer au code qui calcule.
 import { fail } from '../errors.mjs';
+import { nombreDeLigne, nombreOuNull } from '../validation.mjs';
 import { evaluate, parseFormula, referencesOf, substitute } from './formula.mjs';
 import { nombre } from '../format-chiffres.mjs';
 import { currentRuntime } from '../runtime-context.mjs';
@@ -124,8 +125,6 @@ export function declarerAgregat(def) {
   return d;
 }
 
-const nombreDeLigne = (x) => (typeof x === 'boolean' ? (x ? 1 : 0) : x === undefined || x === null || !Number.isFinite(x) ? null : x);
-
 /** `n` null : pas d'arrondi (taux, indices). */
 const arrondir = (x, n) => {
   if (n === null) return x;
@@ -144,10 +143,7 @@ function definition(key, sorte) {
 export function calcul(key, valeurs = {}) {
   const d = definition(key, 'formule');
   const { ast } = enVigueurDe(key);
-  const v = evaluate(ast, (name) => {
-    const x = valeurs[name];
-    return x === undefined || x === null || !Number.isFinite(x) ? null : x;
-  });
+  const v = evaluate(ast, (name) => nombreOuNull(valeurs[name]));
   return v === null ? null : arrondir(v, d.decimales);
 }
 

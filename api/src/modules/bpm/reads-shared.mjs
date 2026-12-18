@@ -1,5 +1,5 @@
 // Lectures BPM — constantes et conversions communes aux lectures (périmètres, statuts, natures, montants d'adresse).
-import { money } from '../../socle/validation.mjs';
+import { money, nombreSaisi } from '../../socle/validation.mjs';
 import { NATURES } from './natures.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 
@@ -18,4 +18,4 @@ export const SCOPE_LABELS = {
 export const sign = (direction) => (direction === 'income' ? 1 : -1);
 
 /** Montant venant d'une adresse (texte « 12,50 » ou « 12.50 ») : converti à la frontière, puis validé en centimes. */
-export const queryMoney = (field, value, opts) => money(field, typeof value === 'string' && value.trim() !== '' ? Number(value.replace(',', '.').replace(/\s/g, '')) : value, opts);
+export const queryMoney = (field, value, opts) => money(field, nombreSaisi(value), opts);

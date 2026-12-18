@@ -171,7 +171,7 @@ export function cycleActions(state, userId, period, x) {
           return { label: 'Plafonds des postes', detail: `${caps.length} poste${caps.length > 1 ? 's' : ''} plafonné${caps.length > 1 ? 's' : ''}${caps.length ? ` · ${fmt(caps.reduce((t, c) => t + c, 0))} au total` : ''}`, amountCents: null, direction: null, effect: 'setting', target: { kind: 'caps' } };
         }
         const name = projectName(o.id) ?? o.name;
-        const allocated = Number.isInteger(o.allocationCents) ? `enveloppe ${fmt(o.allocationCents)} attribuée le ${frDate(o.allocationDate)}` : 'sans enveloppe';
+        const allocated = o.allocationCents != null ? `enveloppe ${fmt(o.allocationCents)} attribuée le ${frDate(o.allocationDate)}` : 'sans enveloppe';
         return { label: name, detail: [allocated, o.fundingSource === 'patrimoine' ? 'financé par le patrimoine' : 'financé par le cycle', o.abandonedAt ? 'abandonné' : null].filter(Boolean).join(' · '), amountCents: o.allocationCents ?? null, direction: 'charge', effect: 'setting', target: { kind: 'project', coreProjectId: o.coreProjectId } };
       }
       case 'taskBudgetRequest':

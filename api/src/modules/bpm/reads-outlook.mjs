@@ -1,7 +1,8 @@
 // Lectures BPM — historique et impact, budget type, échéances, événements et directives, vision et projection,
 // aperçu d'une saisie (aucune mutation).
 import { fail } from '../../socle/errors.mjs';
-import { isCalendarDate, oneOf } from '../../socle/validation.mjs';
+import { entierBorne, entierBorneArrondi, isCalendarDate, nombreDAdresse, oneOf } from '../../socle/validation.mjs';
+import { anneeDe } from '../../socle/clock.mjs';
 import { CADENCES, PER_YEAR, monthlyAverageCents } from '../budget/api.mjs';
 import { addDays, today, periodContaining, periodByIndex } from '../budget/api.mjs';
 import { percent } from '../patrimoine/api.mjs';
@@ -23,7 +24,7 @@ export function createOutlookReads(socle, h, kit) {
   function history(ctx, { before, limit = 6 } = {}) {
     const b = base(ctx);
     if (!b.cs) return { context: contextOf(b), rows: [], total: 0, nextBefore: null };
-    const page = b.cs.page({ before: before === undefined || before === null || before === '' ? undefined : Number(before), limit: Math.min(Math.max(Number(limit) || 6, 1), 120) });
+    const page = b.cs.page({ before: nombreDAdresse(before, undefined), limit: entierBorne(limit, 6, 1, 120) });
     const rows = page.periods.map((p) => {
       const { figures } = h.figuresFor(b.state, b.userId, ['bpm.revenus', 'bpm.charges', RESULT, 'bpm.patrimoineFinPeriode', 'bpm.soldeAttendu'], { periodKey: p.key });
       const c = p.closureId ? b.state.closures[p.closureId] : null;
@@ -200,7 +201,7 @@ export function createOutlookReads(socle, h, kit) {
     const first = Math.max(startingPeriod.index, b.cs?.first.index ?? startingPeriod.index);
     const checkpoints = [startDate];
     for (let year = 1; year <= horizonYears; year++) {
-      const ymd = `${Number(startDate.slice(0, 4)) + year}${startDate.slice(4)}`;
+      const ymd = `${anneeDe(startDate) + year}${startDate.slice(4)}`;
       checkpoints.push(last ? periodByIndex(startingPeriod.index + 12 * year, anchor).end
         : isCalendarDate(ymd) ? ymd : ymd.slice(0, -2) + '28');
     }
@@ -221,9 +222,7 @@ export function createOutlookReads(socle, h, kit) {
 
   function hypotheses(b, q = {}) {
     const v = visionOf(b.state, b.comp);
-    const horizon = Number(q.horizon);
-    const horizonYears = q.horizon !== undefined && q.horizon !== '' && Number.isFinite(horizon)
-      ? Math.min(Math.max(Math.round(horizon), seuilEnVigueur('borneHorizon').min), seuilEnVigueur('borneHorizon').max) : v.horizonYears;
+    const horizonYears = entierBorneArrondi(q.horizon, v.horizonYears, seuilEnVigueur('borneHorizon').min, seuilEnVigueur('borneHorizon').max);
     const ratePct = q.rate !== undefined && q.rate !== '' ? percent('rate', q.rate, seuilEnVigueur('borneRendement')) : v.annualReturnPct;
     const inflationPct = q.inflation !== undefined && q.inflation !== '' ? percent('inflation', q.inflation, seuilEnVigueur('borneInflation')) : v.inflationPct;
     if (q.basis === 'savings-goal') return savingsProjection(b, v, { horizonYears, ratePct, inflationPct });
@@ -247,7 +246,7 @@ export function createOutlookReads(socle, h, kit) {
     const b = base(ctx);
     const { timeline, ...hy } = hypotheses(b, q);
     const goals = goalsOf(b.state, b.userId).map((g) => ({ id: g.id, label: g.label, type: g.type, date: g.date, targetTodayCents: g.targetTodayCents }));
-    const startYear = Number((hy.startDate ?? today()).slice(0, 4));
+    const startYear = anneeDe(hy.startDate ?? today());
     // Cibles en euros actuels : somme des montants visés, servie même sans projection possible.
     const goalsTargetTodayCents = agregat('patrimoine.ciblesDesObjectifs', goals);
     if (hy.contributionCents === null || hy.ratePct === null) {
