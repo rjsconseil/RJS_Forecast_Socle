@@ -21,12 +21,14 @@ export async function prepareScreens(engine, state, userId, revision, requested)
   if (requested?.length === 0) return;
   const day = today();
   let entry = snapshots.get(state);
-  if (entry?.day !== day) {
+  // Lots périmés (réglages changés depuis) : ceux que la vue avait sont relus avec ceux demandés.
+  const perimes = entry?.day === day && entry.perime ? Object.keys(entry.data).filter((k) => k !== 'day') : [];
+  if (entry?.day !== day || entry?.perime) {
     entry = { day, data: { day }, pending: new Map() };
     snapshots.set(state, entry);
   }
   // Plusieurs écrans peuvent charger simultanément le même lot.
-  const names = requested ?? engine.screenNames;
+  const names = requested ? [...new Set([...requested, ...perimes])] : engine.screenNames;
   const missing = names.filter(name => !entry.data[name] && !entry.pending.has(name));
   if (missing.length) {
     const ready = engine.readScreens(userId, revision, day, missing)
@@ -52,7 +54,7 @@ export function attacherLots(state, day, data) {
 }
 
 /** Une vue recomposée pour la même révision du user (partition système changée) garde les lots de la précédente. */
-export function reprendreLots(precedente, vue) {
+export function reprendreLots(precedente, vue, { perimes = false } = {}) {
   const entry = snapshots.get(precedente);
-  if (entry && !snapshots.has(vue)) snapshots.set(vue, entry);
+  if (entry && !snapshots.has(vue)) snapshots.set(vue, perimes ? { ...entry, perime: true } : entry);
 }

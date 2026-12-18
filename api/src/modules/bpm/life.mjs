@@ -6,7 +6,7 @@
 // lignes du registre (`budgetLines`) : Σ dépensé des natures + charges des projets = « Dépensé » (`bpm.charges`),
 // Σ « à payer » des natures = « À payer » (`bpm.resteAPayer`).
 // L'usage de l'excédent capitalisé (placements, affectations) n'est pas géré ici : il relève d'un module à venir.
-import { linkedProjectBudgets, monthlyAverageCents } from '../budget/api.mjs';
+import { linkedProjectBudgets } from '../budget/api.mjs';
 import { isNearCap } from '../budget/api.mjs';
 import { jaugesOf, seuilOf } from '../../socle/seuils.mjs';
 import { centerRefOf, essentialRefsOf, ESSENTIALS_PARAMETER, NATURE_LABEL, natureOf } from './natures.mjs';
@@ -17,8 +17,8 @@ import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
 import { parcoursOf } from './parcours.mjs';
 import {
-  addMonthsKey, days, DUE_ELEMENTS, eur, health, HEALTH_LABEL, INITIAL_GAP_MIN_CENTS, INITIAL_GAP_PCT,
-  KEYS, lineOf, OPEN, pct, RESULT, signed, SURPLUS_USE_NOTE,
+  addMonthsKey, DUE_ELEMENTS, eur, health, HEALTH_LABEL, INITIAL_GAP_MIN_CENTS, INITIAL_GAP_PCT,
+  joursDeLaPeriode, KEYS, lineOf, OPEN, pct, RESULT, signed, SURPLUS_USE_NOTE,
 } from './life-helpers.mjs';
 export { HEALTH_LABEL, SURPLUS_USE_NOTE };
 
@@ -34,9 +34,6 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     const { state, userId, comp, cycle, cs, period } = b;
     const now = today();
     const isCurrent = !!period && !!cs && period.key === cs.current.key;
-    // Échéances ouvertes qui concernent la période lue : la période courante reprend aussi les retards
-    // des périodes non closes qui la précèdent ; une autre période ne lit que ses propres dates.
-    const inReading = (l) => !!period && l.plannedDate <= period.end && (isCurrent || l.plannedDate >= period.start);
     const essentials = essentialRefsOf(socle, state);
     const jauges = jaugesOf(socle, state);
     // Un cycle atteint son épargne visée à partir de la part réglée (Réglages › Seuils et règles, 100 % d'origine).
@@ -49,14 +46,15 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     const v = reads.visionOf(state, comp);
     const closures = h.closuresOf(state, cycle?.id);
     const totals = socle.lecture(state, 'cycles').get(cycle?.id);
-    const operationRows = socle.lecture(state, 'operations');
-    // Une ligne virtuelle (échéance pas encore enregistrée) n'a pas de mouvement : son écart se lit sur la ligne.
-    const gapOf = l => operationRows.get(l.operationId)?.differenceCents ?? ((l.realizedCents ?? l.plannedCents) - l.plannedCents);
+    // Chiffres de la page calculés par la base (14-projet-de-vie.sql) : cycle de la période lue, charges par nature
+    // et par poste, échéances à traiter.
+    const cy = period ? socle.lecture(state, 'vieCycle').get(period.key) ?? null : null;
+    const natures = socle.lecture(state, 'vieNatures');
+    const aTraiter = socle.lecture(state, 'vieATraiter').get('a-traiter') ?? null;
 
     // ---------- lignes du budget de vie ----------
     const lifeLines = (from, to, by) => budget().budgetLines(state, [comp.budgetId], { from, to, by });
     const planned = period ? lifeLines(period.start, period.end, 'planned').map((l) => reads.decorate(b, l)) : [];
-    const realized = period ? lifeLines(period.start, period.end, 'realized') : [];
     // Échéances ouvertes : en retard depuis la première période non close, et celles des 7 prochains jours.
     const openFrom = cs ? (cs.firstOpen.start < now ? cs.firstOpen.start : now) : now;
     // Le calendrier dit quels règlements tombent dans la fenêtre (seule source des dates) ; BPM les décore.
@@ -84,12 +82,9 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     const expected = f('bpm.soldeAttendu');
     const initialBudgetCents = f('bpm.resultatPrevu');
     const incomes = planned.filter((l) => l.direction === 'income');
-    const lateIncome = open.filter((l) => inReading(l) && l.direction === 'income' && l.status === 'late');
     const closure = period ? closures.find((c) => c.periodKey === period.key) ?? null : null;
     const unrealized = planned.filter((l) => !l.settled && l.status === 'unrealized');
-    const toCloseCount = cs ? Math.max(0, cs.current.index - cs.firstOpen.index) : 0;
-    const total = period ? days(period.start, period.end) + 1 : null;
-    const elapsed = period ? Math.min(Math.max(days(period.start, now) + 1, 0), total) : null;
+    const toCloseCount = cs ? cy?.toCloseCount ?? 0 : 0;
     const cycleBlock = {
       key: 'cycle',
       label: !period || isCurrent ? 'Cycle en cours' : closure ? 'Cycle clôturé' : period.status === 'ended' ? 'Cycle terminé' : 'Cycle consulté',
@@ -99,7 +94,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       anchorDay: cycle?.anchorDay ?? null,
       startDate: cycle?.startDate ?? null,
       period: period ? { key: period.key, label: period.label, start: period.start, end: period.end, status: period.status } : null,
-      days: period ? { total, elapsed, left: total - elapsed, elapsedPct: pct(elapsed, total) } : null,
+      days: period ? joursDeLaPeriode(period.start, period.end, now) : null,
       closedCount: closures.length,
       toCloseCount,
       flows: period
@@ -116,22 +111,22 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
             consumptionPct: figures['bpm.consommationCharges']?.value ?? null,
             projectsPaidCents: f('bpm.chargesProjets'),
             projectsIncomeCents: f('bpm.revenusProjets'),
-            incomeCount: incomes.length,
-            receivedCount: incomes.filter((l) => l.settled).length,
+            incomeCount: cy?.incomeCount ?? 0,
+            receivedCount: cy?.receivedCount ?? 0,
             // Reçu − prévu sur les entrées du cycle déjà reçues (facture payée en partie, salaire ajusté…).
-            incomeGapCents: sum(incomes.filter((l) => l.settled), gapOf),
+            incomeGapCents: cy?.incomeGapCents ?? 0,
             // Réglé d'avance : prévu dans ce cycle, réglé dans un cycle antérieur (déjà dans son résultat).
             advanceReceivedCents: f('bpm.recuAvance'),
-            advanceReceivedCount: incomes.filter((l) => l.settled && l.realizedDate < period.start).length,
+            advanceReceivedCount: cy?.advanceReceivedCount ?? 0,
             advancePaidCents: f('bpm.payeAvance'),
             balancedCents: f('bpm.soldeAvecAvances'),
             // Restées sans règlement à la clôture : hors du résultat capitalisé, un règlement tardif compte à sa date réelle.
-            unrealizedIncomeCents: sum(unrealized.filter((l) => l.direction === 'income'), (l) => l.plannedCents),
-            unrealizedIncomeCount: unrealized.filter((l) => l.direction === 'income').length,
-            unrealizedChargeCents: sum(unrealized.filter((l) => l.direction === 'charge'), (l) => l.plannedCents),
-            unrealizedChargeCount: unrealized.filter((l) => l.direction === 'charge').length,
-            lateIncomeCents: sum(lateIncome, (l) => l.plannedCents),
-            lateIncomeCount: lateIncome.length,
+            unrealizedIncomeCents: cy?.unrealizedIncomeCents ?? 0,
+            unrealizedIncomeCount: cy?.unrealizedIncomeCount ?? 0,
+            unrealizedChargeCents: cy?.unrealizedChargeCents ?? 0,
+            unrealizedChargeCount: cy?.unrealizedChargeCount ?? 0,
+            lateIncomeCents: cy?.lateIncomeCents ?? 0,
+            lateIncomeCount: cy?.lateIncomeCount ?? 0,
             nextIncome: (() => {
               const n = incomes.filter((l) => ['due', 'pending'].includes(l.status)).sort((x, y) => x.plannedDate.localeCompare(y.plannedDate))[0];
               return n ? lineOf(n, essentials) : null;
@@ -149,12 +144,10 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       if (adv > 0) return health('alert', texteDuSite('message.sante.solde.negatifAvance', { avance: adv }));
       return health('alert', texteDuSite('message.sante.solde.negatif'));
     }
-    function unrealizedText(ls) {
-      const inc = ls.filter((l) => l.direction === 'income');
-      const chg = ls.filter((l) => l.direction === 'charge');
+    function unrealizedText() {
       const parts = [
-        inc.length ? `${inc.length} entrée(s) jamais reçue(s) (${eur(sum(inc, (l) => l.plannedCents))})` : null,
-        chg.length ? `${chg.length} charge(s) jamais réglée(s) (${eur(sum(chg, (l) => l.plannedCents))})` : null,
+        cy.unrealizedIncomeCount ? `${cy.unrealizedIncomeCount} entrée(s) jamais reçue(s) (${eur(cy.unrealizedIncomeCents)})` : null,
+        cy.unrealizedChargeCount ? `${cy.unrealizedChargeCount} charge(s) jamais réglée(s) (${eur(cy.unrealizedChargeCents)})` : null,
       ].filter(Boolean);
       return `Cycle clôturé avec ${parts.join(' et ')} : hors de son résultat. Un règlement tardif comptera à sa date réelle, depuis « Échéances à traiter ».`;
     }
@@ -166,12 +159,12 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
           ? closure.resultCents < 0
             ? health('watch', texteDuSite('message.sante.cycle.negatif'))
             : unrealized.length
-              ? health('watch', unrealizedText(unrealized))
+              ? health('watch', unrealizedText())
               : health('ok')
           : expected !== null && expected < 0
           ? advanceExplains(expected)
-          : lateIncome.length
-            ? health('watch', texteDuSite('message.sante.entrees.retard', { nombre: lateIncome.length }))
+          : cy?.lateIncomeCount
+            ? health('watch', texteDuSite('message.sante.entrees.retard', { nombre: cy.lateIncomeCount }))
             : !isCurrent && period.status === 'ended'
               ? health('watch', texteDuSite('message.sante.periode.aCloturer'))
               : expected !== null && initialBudgetCents !== null && initialBudgetCents - expected > Math.max(INITIAL_GAP_MIN_CENTS, Math.round(((f('bpm.revenusPrevus') ?? 0) * INITIAL_GAP_PCT) / 100))
@@ -181,7 +174,6 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
 
     // ---------- volets 2 et 3 : charges indispensables et courantes ----------
     const chargeCenters = budget().costCentersOf(state, userId).filter((c) => c.direction === 'charge');
-    const caps = state.budgets[comp.budgetId].capsCents ?? {};
     const bt = reads.budgetType(ctx);
     const directives = Object.fromEntries(reads.directives(ctx).items.map((i) => [i.key, i]));
     const totalPaid = f('bpm.charges');
@@ -189,64 +181,58 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     function natureBlock(n) {
       const isN = (l) => l.direction === 'charge' && natureOf(l, essentials) === n;
       const centers = chargeCenters.filter((c) => essentials.has(c.ref) === (n === 'indispensable'));
-      const paidLines = realized.filter(isN);
       const plannedLines = planned.filter(isN);
       const openLines = plannedLines.filter((l) => OPEN.includes(l.status));
-      const late = open.filter((l) => inReading(l) && isN(l) && l.status === 'late');
-      const due = open.filter((l) => inReading(l) && isN(l) && l.status === 'due');
-      const refs = [...new Set([...centers.map((c) => c.ref), ...paidLines.map(centerRefOf), ...plannedLines.map(centerRefOf)])];
+      // Chiffres de la nature et de ses postes : calculés par la base, présentés ici dans l'ordre des postes.
+      const t = period ? natures.get(`${period.key}|${n}|`) ?? null : null;
+      const parPoste = new Map((period ? natures.par('periodKey', period.key) : []).filter((r) => r.nature === n && r.ref !== null).map((r) => [r.ref, r]));
+      const refs = [...new Set([...centers.map((c) => c.ref), ...plannedLines.map(centerRefOf), ...parPoste.keys()])];
       const rows = refs
+        .filter((ref) => parPoste.has(ref))
         .map((ref) => {
+          const r = parPoste.get(ref);
           const c = chargeCenters.find((x) => x.ref === ref);
-          const of = (ls) => ls.filter((l) => centerRefOf(l) === ref);
-          const paidCents = sum(of(paidLines), (l) => l.realizedCents);
-          const toPayCents = sum(of(openLines), (l) => l.plannedCents);
-          const capCents = caps[ref] ?? null;
           return {
             ref,
             label: c?.label ?? `${ref.replace(/^std:/, '')} (retiré)`,
-            paidCents,
-            toPayCents,
-            plannedCents: sum(of(plannedLines), (l) => l.plannedCents),
-            capCents,
-            marginCents: capCents === null ? null : capCents - paidCents - toPayCents,
-            over: capCents !== null && paidCents + toPayCents > capCents,
-            near: isNearCap(capCents, paidCents + toPayCents, jauges),
-            lateCount: of(late).length,
-            lineCount: of(plannedLines).length,
+            paidCents: r.paidCents,
+            toPayCents: r.toPayCents,
+            plannedCents: r.plannedCents,
+            capCents: r.capCents,
+            marginCents: r.marginCents,
+            over: r.over,
+            near: isNearCap(r.capCents, r.engagedCents, jauges),
+            lateCount: r.lateCount,
+            lineCount: r.lineCount,
           };
-        })
-        .filter((r) => r.paidCents || r.toPayCents || r.plannedCents || r.capCents !== null);
-      const capped = rows.filter((r) => r.capCents !== null);
-      const capCents = capped.length ? sum(capped, (r) => r.capCents) : null;
-      const marginCents = capped.length ? sum(capped, (r) => r.marginCents) : null;
-      const overCount = capped.filter((r) => r.over).length;
-      const nearCap = capped.some((r) => r.near);
+        });
+      const overCount = t?.overCount ?? 0;
+      const nearCap = rows.some((r) => r.capCents !== null && r.near);
       const overText = (kind) => `${overCount} poste(s) ${kind} au-delà de leur plafond${isCurrent ? '' : ' sur cette période'}.`;
-      const paidCents = sum(paidLines, (l) => l.realizedCents);
-      const plannedCents = sum(plannedLines, (l) => l.plannedCents);
+      const paidCents = t?.paidCents ?? 0;
+      const plannedCents = t?.plannedCents ?? 0;
       const next = openLines.filter((l) => ['due', 'pending'].includes(l.status)).sort((x, y) => x.plannedDate.localeCompare(y.plannedDate))[0] ?? null;
       const block = {
         key: n,
         label: NATURE_LABEL[n],
         centers: centers.map((c) => ({ ref: c.ref, label: c.label })),
         paidCents,
-        toPayCents: sum(openLines, (l) => l.plannedCents),
+        toPayCents: t?.toPayCents ?? 0,
         plannedCents,
         consumedPct: pct(paidCents, plannedCents),
         // Ce qui explique Prévu ≠ Réglé + Reste : montants réglés différents du prévu, règlements d'échéances d'autres cycles.
-        realizationGapCents: sum(plannedLines.filter((l) => l.settled), gapOf),
-        otherCyclePaidCents: period ? sum(paidLines.filter((l) => l.plannedDate < period.start || l.plannedDate > period.end), (l) => l.realizedCents) : 0,
+        realizationGapCents: t?.realizationGapCents ?? 0,
+        otherCyclePaidCents: t?.otherCyclePaidCents ?? 0,
         shareOfPaidPct: pct(paidCents, totalPaid),
-        lateCents: sum(late, (l) => l.plannedCents),
-        lateCount: late.length,
-        dueTodayCount: due.length,
-        settledCount: plannedLines.filter((l) => l.settled).length,
-        lineCount: plannedLines.length,
-        capCents,
-        marginCents,
+        lateCents: t?.lateCents ?? 0,
+        lateCount: t?.lateCount ?? 0,
+        dueTodayCount: t?.dueTodayCount ?? 0,
+        settledCount: t?.settledCount ?? 0,
+        lineCount: t?.lineCount ?? 0,
+        capCents: t?.capCents ?? null,
+        marginCents: t?.marginCents ?? null,
         overCount,
-        monthlyAverageCents: sum(bt.lines.filter((r) => r.direction === 'charge' && essentials.has(r.costCenterRef) === (n === 'indispensable')), (r) => r.monthlyAverageCents ?? monthlyAverageCents(r.amountCents, r.cadence)),
+        monthlyAverageCents: natures.get(`moyenne|${n}`)?.monthlyAverageCents ?? 0,
         next: next ? lineOf(next, essentials) : null,
         rows,
         lines: plannedLines.map((l) => lineOf(l, essentials)),
@@ -255,12 +241,12 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       if (n === 'indispensable') {
         return {
           ...block,
-          ...(late.length
-            ? health('alert', texteDuSite('message.sante.indispensables.retard', { nombre: late.length }))
+          ...(block.lateCount
+            ? health('alert', texteDuSite('message.sante.indispensables.retard', { nombre: block.lateCount }))
             : overCount
               ? health('alert', overText('indispensable(s)'))
-              : due.length || nearCap
-                ? health('watch', due.length ? texteDuSite('message.sante.indispensables.aujourdhui', { nombre: due.length }) : texteDuSite('message.sante.indispensables.plafond'))
+              : block.dueTodayCount || nearCap
+                ? health('watch', block.dueTodayCount ? texteDuSite('message.sante.indispensables.aujourdhui', { nombre: block.dueTodayCount }) : texteDuSite('message.sante.indispensables.plafond'))
                 : !plannedLines.length && !paidCents
                   ? health('unknown', 'Aucune charge indispensable prévue : complétez le budget type (loyer, courses, transport…).')
                   : health('ok')),
@@ -276,8 +262,8 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
         weeklyCents: isCurrent ? directives.weekly?.valueCents ?? null : null,
         ...(overCount
           ? health('alert', overText('courant(s)'))
-          : late.length
-            ? health('watch', texteDuSite('message.sante.courantes.retard', { nombre: late.length }))
+          : block.lateCount
+            ? health('watch', texteDuSite('message.sante.courantes.retard', { nombre: block.lateCount }))
             : available?.valueCents !== null && available?.valueCents !== undefined && available.valueCents < 0
               ? health('watch', texteDuSite('message.sante.courantes.disponible'))
               : nearCap
@@ -462,8 +448,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     };
 
     const volets = [cycleBlock, indispensable, courante, projectsBlock, resultsBlock, patrimoineBlock];
-    const counts = { ok: 0, watch: 0, alert: 0, unknown: 0 };
-    for (const x of volets) counts[x.health] += 1;
+    const counts = Object.fromEntries(['ok', 'watch', 'alert', 'unknown'].map((k) => [k, volets.filter((x) => x.health === k).length]));
 
     const budgetTypeBlock = {
       empty: bt.empty,
@@ -474,16 +459,14 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     };
     // Le calendrier ajoute des occurrences virtuelles et les projets à la file du budget de vie.
     const dueLines = [...open.map(l => lineOf(l, essentials)), ...projectOpen];
-    const income = dueLines.filter(l => l.direction === 'income');
-    const chargesDue = dueLines.filter(l => l.direction !== 'income');
     const dueSoon = {
-      incomeCount: income.length, chargeCount: chargesDue.length,
-      incomeCents: sum(income, l => l.plannedCents), chargeCents: sum(chargesDue, l => l.plannedCents),
+      incomeCount: aTraiter?.incomeCount ?? 0, chargeCount: aTraiter?.chargeCount ?? 0,
+      incomeCents: aTraiter?.incomeCents ?? 0, chargeCents: aTraiter?.chargeCents ?? 0,
       from: openFrom,
       to: addDays(now, 7),
       lines: dueLines.sort((x, y) => x.plannedDate.localeCompare(y.plannedDate) || x.label.localeCompare(y.label)),
-      lateCount: open.filter((l) => l.status === 'late').length + projectOpen.filter((l) => l.status === 'late').length,
-      projectCount: projectOpen.length,
+      lateCount: aTraiter?.lateCount ?? 0,
+      projectCount: aTraiter?.projectCount ?? 0,
     };
 
     return {

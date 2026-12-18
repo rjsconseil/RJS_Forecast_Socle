@@ -1,7 +1,7 @@
 // Le parcours du cycle (bloc `parcours` de la gestion du projet de vie) : cinq étapes, leur état, la prochaine à faire.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { at, camille, makeSocle } from './helpers.mjs';
+import { at, camille, makeSocle, vue } from './helpers.mjs';
 import { texteDuSite } from '../src/socle/rjsf-texte/index.mjs';
 import { ETAPES_DU_PARCOURS, PRIORITE_DU_PARCOURS, parcoursOf } from '../src/modules/bpm/parcours.mjs';
 
@@ -83,6 +83,7 @@ test('parcours : lu dans la gestion du projet de vie, le seuil réglé dans Rég
   if (jours <= 15) assert.equal(etatDe(life().parcours, 'cloturer').etat, 'a-surveiller', 'fin du cycle dans le seuil réglé');
   // Un cycle terminé non clôturé passe la clôture en tête.
   await at('2027-01-15', async () => {
+    await vue(s);
     const q = s.modules.bpm.life.lifeManagement(ctx).parcours;
     assert.equal(etatDe(q, 'cloturer').etat, 'a-faire');
     assert.equal(q.prochaine, 'cloturer');

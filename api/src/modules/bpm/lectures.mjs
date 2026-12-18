@@ -1,5 +1,5 @@
 // Lectures nommées de BPM (voir socle/data/lectures.mjs) : lots SQL `cycles`, `allocations`, `payments`, `periodes`
-// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`), ceux de la clôture (`cloturePoints`, `cloture`, `clotureImpacts`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
+// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`), ceux de la clôture (`cloturePoints`, `cloture`, `clotureImpacts`), ceux du projet de vie (`vieCycle`, `vieNatures`, `vieATraiter`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
 
 /** Clé d'une ligne de règlements : un budget dans une période d'un cycle. */
 export const clePaiements = (cycleLinkId, budgetId, periodStart, periodEnd) => [cycleLinkId, budgetId, periodStart, periodEnd].join('\0');
@@ -81,5 +81,23 @@ export const bpmLectures = [
     nom: 'clotureImpacts',
     cle: 'id',
     pages: ['/api/bpm/closing'],
+  },
+  {
+    // Une période lisible du projet de vie : entrées prévues et reçues, échéances non réalisées, entrées en retard.
+    nom: 'vieCycle',
+    cle: 'id',
+    pages: ['/api/bpm/life-management', '/api/bpm/meteo'],
+  },
+  {
+    // Charges indispensables et courantes d'une période (« période|nature|poste », poste vide = total de la nature).
+    nom: 'vieNatures',
+    cle: 'id',
+    pages: ['/api/bpm/life-management', '/api/bpm/meteo'],
+  },
+  {
+    // Échéances à traiter du budget de vie et des projets qu'il finance, au jour de la lecture.
+    nom: 'vieATraiter',
+    cle: 'id',
+    pages: ['/api/bpm/life-management', '/api/bpm/meteo'],
   },
 ];

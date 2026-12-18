@@ -259,8 +259,10 @@ export class DataManager {
     if (part.view && part.viewSys === sys.revision) return part.view;
     const precedente = part.view;
     part.view = this.#compose(sys, [part], part.journal);
-    // Même révision du user (seule la partition système a changé) : ses lots de la base valent toujours.
-    if (precedente) reprendreLots(precedente, part.view);
+    // Même révision du user (seule la partition système a changé) : ses lots de la base valent toujours, sauf si les
+    // réglages ont changé — les procédures les lisent (postes standard, charges indispensables, seuils, formules) :
+    // ils sont alors repris comme périmés, et la prochaine préparation des écrans les relit.
+    if (precedente) reprendreLots(precedente, part.view, { perimes: precedente.parameters !== part.view.parameters });
     part.viewSys = sys.revision;
     return part.view;
   }

@@ -21,6 +21,12 @@ export const DUE_ELEMENTS = new Set(['revenu', 'revenu-recurrent', 'depense', 'd
 
 export const days = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
 export const pct = (part, whole) => (whole > 0 && part !== null ? Math.round((part / whole) * 1000) / 10 : null);
+/** Jours d'une période au jour donné : total, écoulés (bornés à la période), restants, part écoulée. */
+export function joursDeLaPeriode(debut, fin, jour) {
+  const total = days(debut, fin) + 1;
+  const elapsed = Math.min(Math.max(days(debut, jour) + 1, 0), total);
+  return { total, elapsed, left: total - elapsed, elapsedPct: pct(elapsed, total) };
+}
 export const pad = (n) => String(n).padStart(2, '0');
 export const addMonthsKey = (key, n) => {
   const [y, m] = key.split('-').map(Number);
