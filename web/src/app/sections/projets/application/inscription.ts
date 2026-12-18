@@ -1,7 +1,7 @@
-import type { InscriptionApplication } from '../../../astra/cadre';
+import type { InscriptionApplication } from '../../../platform/cadre';
 
 /**
- * Inscription de l'application autonome Mes projets dans BPM-Astra : ses pages (après les pages du socle, l'entrée de
+ * Inscription de l'application autonome Mes projets dans le site : ses pages (après les pages du socle, l'entrée de
  * la section reste « Projets de la vie »), ses gestes et son jeu d'essai. Ajouter une page ici suffit : le menu, les
  * onglets, la palette et les tests d'interface la reprennent.
  */
@@ -15,8 +15,8 @@ export const INSCRIPTION: InscriptionApplication = {
     { page: 'pilotage', label: 'Créer un projet de la vie', query: { editProject: 'new' }, vers: 'projets' },
     { page: 'pilotage', label: 'Créer une tâche', query: { editTask: 'new' }, vers: 'taches' },
   ],
-  // L'application autonome Mes projets (PRINCE2) dans son propre espace, hors de BPM-Astra : /mes-projets, avec un lien
-  // dans la section « Applications autonomes » de la zone Noyau transverse. Son modèle de données : donnees.json.
+  // Une seule route pour la zone autonome et la palette de Mon projet de vie.
+  raccourciMpv: 'Mes projets (PRINCE2)',
   espace: {
     chemin: 'mes-projets',
     titre: 'My Projects',

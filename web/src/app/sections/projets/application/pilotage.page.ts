@@ -4,7 +4,7 @@ import {
   Api, PercentPipe, ReglagesApplicationsService, toApiError, hours, shortDate, SectionHome,
   type TaskStatus, type TaskView, type SectionAlone, type SectionIndicator, type SectionKey, sourceLink,
 } from '../../../platform/grand-noyau';
-import { BpmPageContext, BpmRefresh, bpmLoader, astraSectionHome, astraUrl } from '../../../astra/cadre';
+import { BpmPageContext, BpmRefresh, bpmLoader, sectionHome, applicationUrl } from '../../../platform/cadre';
 import {
   BOARD_COLUMNS, board, entreesDesEcarts, localToday, PILOTAGE_D_ORIGINE, portfolio, PRIORITY_LABEL, timeline, totals, type Health, type ReglagesDuPilotage,
 } from '../fonctionnalites/portfolio';
@@ -42,9 +42,9 @@ export class ProjetsPilotagePage {
   protected readonly priorityLabel = PRIORITY_LABEL;
   protected readonly hours = hours;
   protected readonly shortDate = shortDate;
-  protected readonly sectionLink = (key: SectionKey) => astraSectionHome(key);
-  protected readonly newProject = { link: astraUrl('projets'), query: { editProject: 'new' } };
-  protected readonly newTask = { link: astraUrl('taches'), query: { editTask: 'new' } };
+  protected readonly sectionLink = (key: SectionKey) => sectionHome(key);
+  protected readonly newProject = { link: applicationUrl('projets'), query: { editProject: 'new' } };
+  protected readonly newTask = { link: applicationUrl('taches'), query: { editTask: 'new' } };
 
   protected readonly data = bpmLoader(() => 0, async () => {
     const [projects, tasks] = await Promise.all([this.api.projects(), this.api.tasks()]);
@@ -116,8 +116,8 @@ export class ProjetsPilotagePage {
   protected setSearch(q: string) { this.ctx.setQuery({ q: q || null }, { replace: true }); }
   protected toggleLate() { this.ctx.setQuery({ retard: this.onlyLate() ? null : '1' }); }
 
-  protected projectLink(id: string) { return sourceLink('coreProject', id)?.link ?? astraUrl('projets'); }
-  protected taskLink(t: TaskView) { return sourceLink('task', { id: t.task.id, projectId: t.task.projectId })?.link ?? astraUrl('taches'); }
+  protected projectLink(id: string) { return sourceLink('coreProject', id)?.link ?? applicationUrl('projets'); }
+  protected taskLink(t: TaskView) { return sourceLink('task', { id: t.task.id, projectId: t.task.projectId })?.link ?? applicationUrl('taches'); }
   protected healthTone(h: Health) { return h === 'late' ? 'danger' : h === 'watch' ? 'warning' : h === 'done' || h === 'ok' ? 'success' : 'neutral'; }
   protected neighbours(status: TaskStatus) { return BOARD_COLUMNS.filter((c) => c.id !== status); }
 

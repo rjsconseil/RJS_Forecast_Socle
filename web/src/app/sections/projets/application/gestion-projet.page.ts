@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, toApiError, type Priority } from '../../../platform/grand-noyau';
-import { BpmPageContext, BpmRefresh, bpmLoader } from '../../../astra/cadre';
+import { BpmPageContext, BpmRefresh, bpmLoader } from '../../../platform/cadre';
 import { isWorkProject } from '../fonctionnalites/portfolio';
 import { PRIORITY } from './libelles';
 import { commandeProjet, commandeTache, erreurSaisie } from '../fonctionnalites/gestion';

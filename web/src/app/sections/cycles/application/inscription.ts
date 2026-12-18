@@ -1,7 +1,7 @@
-import type { InscriptionApplication } from '../../../astra/cadre';
+import type { InscriptionApplication } from '../../../platform/cadre';
 
 /**
- * Inscription de l'application autonome Mes cycles (squelette). Pas encore de page dans BPM-Astra : l'application
+ * Inscription de l'application autonome Mes cycles (squelette). Pas encore de page dans le site : l'application
  * vit dans son espace propre (/mes-cycles), avec un lien dans la zone « Applications autonomes ». Ajouter une page ou
  * un geste ici suffit : le menu, les onglets, la palette et les tests d'interface la reprennent.
  */
