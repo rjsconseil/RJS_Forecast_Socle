@@ -5,6 +5,7 @@ import { objectsWith } from '../../socle/indexes.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { closuresOf, compositionOf, cycleOf, cyclePeriodsOf } from './composition.mjs';
 import { RESULT_METRIC } from './metrics.mjs';
+import { cents, euros, stockApres } from './format.mjs';
 import { awaitingClosure, LOCK_PARAMETER, lockMessage } from './closing.mjs';
 import { clePeriode } from './lectures.mjs';
 import { cycleBounds, cycleIdOf, dayBefore, periodAfterKey, periodByKey, periodsPage, today } from '../budget/api.mjs';
@@ -128,7 +129,7 @@ export function closingContract(state, userId, socle, periodKey) {
   const mctx = metricContext(state, userId, socle, { periodKey: period.key });
   const result = socle.metrics.evaluate(mctx, RESULT_METRIC);
   if (result.value === null) fail('FORBIDDEN_BY_RULE', `Résultat inconnu : ${result.unavailableReason}`, { metric: RESULT_METRIC });
-  const resultCents = Math.round(result.value * 100);
+  const resultCents = cents(result.value);
   const stockBefore = socle.metrics.evaluate(mctx, 'bpm.patrimoineConstitue').value;
   return {
     comp,
@@ -141,12 +142,12 @@ export function closingContract(state, userId, socle, periodKey) {
       periodLabel: period.label,
       capitalizationDate: period.end,
       resultCents,
-      result: resultCents / 100,
+      result: euros(resultCents),
       formula: result.formula,
       parameter: result.parameter,
       explanation: result.explanation,
       stockBefore,
-      stockAfter: stockBefore === null ? null : Math.round(stockBefore * 100 + resultCents) / 100,
+      stockAfter: stockApres(stockBefore, resultCents),
       conditions: ['Période terminée', 'Périodes précédentes closes', 'Résultat connu', 'Capitalisation unique, même si le résultat est nul ou négatif'],
     },
   };

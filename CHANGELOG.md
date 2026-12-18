@@ -3,6 +3,24 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : clôture du cycle et météo calculées par la base — 18 décembre 2026
+
+- Programme « zéro calcul métier en JavaScript », famille **Cycle**, seconde partie (clôture et météo) :
+  `base-de-donnees/objets/13-cloture.sql` choisit les points du cycle à clore (échéances prévues du budget de vie et des
+  projets financés par le cycle, échéances écartées, décisions de financement), leur état, leur report et leur écart au
+  prévu ; il compte les points par état et par groupe, la part traitée, les règlements différents du prévu ou faits
+  après le dernier jour, les mouvements sans poste, les jours de la période et les cycles de report ; il calcule ce que
+  la clôture laisse au cycle suivant (échéances récurrentes, ponctuelles, des projets, points reportés, total et solde
+  selon les formules de Réglages). Trois procédures au mécanisme commun (`PROC_CL_cloture_points`, `PROC_CL_cloture`,
+  `PROC_CL_cloture_impacts`, ajoutées à `PROC_CL_lot`), lectures nommées `cloturePoints`, `cloture`, `clotureImpacts`.
+- La page « Clôture du cycle » présente ces lignes (libellés, dates d'ouverture et de clôture, explications) sans rien
+  choisir, compter ni additionner ; les décisions de report et la finalisation lisent les mêmes lignes (brouillon relu
+  par la base). Le contrat de clôture et la météo passent par des fonctions pures (centimes, stock après versement,
+  flux signés, reste vers le cap).
+- Calculs JavaScript : cycle 9 → 1 (total 60 → 52) ; contrôles de type du cycle 1 → 0 (total 57 → 56). Reste pour la
+  famille Cycle : les horizons des prévisions de la météo, qui additionnent les évènements du moteur de calendrier
+  (PR 6, famille Calendrier).
+
 ## Grand noyau (socle) : bilans des cycles et périodes calculés par la base — 18 décembre 2026
 
 - Programme « zéro calcul métier en JavaScript », famille **Cycle**, première partie (périodes et bilans) :

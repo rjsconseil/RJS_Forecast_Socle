@@ -1,5 +1,5 @@
 // Lectures nommées de BPM (voir socle/data/lectures.mjs) : lots SQL `cycles`, `allocations`, `payments`, `periodes`
-// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
+// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`), ceux de la clôture (`cloturePoints`, `cloture`, `clotureImpacts`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
 
 /** Clé d'une ligne de règlements : un budget dans une période d'un cycle. */
 export const clePaiements = (cycleLinkId, budgetId, periodStart, periodEnd) => [cycleLinkId, budgetId, periodStart, periodEnd].join('\0');
@@ -63,5 +63,23 @@ export const bpmLectures = [
     nom: 'bilansRegistre',
     cle: 'id',
     pages: ['/api/bpm/bilans', '/api/bpm/meteo'],
+  },
+  {
+    // Un point du cycle à clore : échéance prévue, échéance écartée ou décision de financement, son état, son report.
+    nom: 'cloturePoints',
+    cle: 'id',
+    pages: ['/api/bpm/closing'],
+  },
+  {
+    // Une liaison de cycle : comptes de la clôture (points, écarts, mouvements sans poste, jours, cycles de report).
+    nom: 'cloture',
+    cle: 'id',
+    pages: ['/api/bpm/closing'],
+  },
+  {
+    // Une partie de ce que la clôture laisse au cycle suivant (« sorte|clé »), et le total avec son solde.
+    nom: 'clotureImpacts',
+    cle: 'id',
+    pages: ['/api/bpm/closing'],
   },
 ];

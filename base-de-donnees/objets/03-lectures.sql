@@ -128,3 +128,18 @@ CALL "PROC_CL_bilans_totaux"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- lecture bilansRegistre
 -- Réglé de chaque projet sur les cycles clos et ouverts des bilans. Procédure CL_bilans_registre (12-bilans.sql).
 CALL "PROC_CL_bilans_registre"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+
+-- lecture cloturePoints
+-- Points du cycle à clore (échéances prévues du budget de vie et des projets financés par le cycle, échéances
+-- écartées, décisions de financement), leur état et leur report. Procédure CL_cloture_points (13-cloture.sql).
+CALL "PROC_CL_cloture_points"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+
+-- lecture cloture
+-- Comptes de la clôture par cycle : phase, points par état et par groupe, part traitée, écarts, mouvements sans
+-- poste, jours de la période, cycles de report. Procédure CL_cloture (13-cloture.sql).
+CALL "PROC_CL_cloture"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+
+-- lecture clotureImpacts
+-- Ce que la clôture laisse au cycle suivant : échéances, points reportés, total et solde. Procédure
+-- CL_cloture_impacts (13-cloture.sql).
+CALL "PROC_CL_cloture_impacts"($1::text,$2::date,$3::text,NULL,NULL,NULL);
