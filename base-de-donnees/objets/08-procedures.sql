@@ -212,4 +212,8 @@ BEGIN
   CALL "PROC_CL_cloture_points"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_CL_cloture"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_CL_cloture_impacts"(profil, jour, mode, r, i, e); CLOSE r;
+  -- Projet de vie (14-projet-de-vie.sql).
+  CALL "PROC_CL_vie_cycle"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_CL_vie_natures"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_CL_vie_a_traiter"(profil, jour, mode, r, i, e); CLOSE r;
 END $$;

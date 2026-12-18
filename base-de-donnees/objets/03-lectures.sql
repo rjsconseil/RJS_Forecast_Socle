@@ -143,3 +143,17 @@ CALL "PROC_CL_cloture"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- Ce que la clôture laisse au cycle suivant : échéances, points reportés, total et solde. Procédure
 -- CL_cloture_impacts (13-cloture.sql).
 CALL "PROC_CL_cloture_impacts"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+
+-- lecture vieCycle
+-- Cycle en cours de la page projet de vie, par période lisible : entrées prévues, reçues, reçues d'avance, écart des
+-- reçues, échéances non réalisées, entrées en retard, périodes à clore. Procédure CL_vie_cycle (14-projet-de-vie.sql).
+CALL "PROC_CL_vie_cycle"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+
+-- lecture vieNatures
+-- Charges indispensables et courantes par période, nature et poste, avec le total de chaque nature. Procédure
+-- CL_vie_natures (14-projet-de-vie.sql).
+CALL "PROC_CL_vie_natures"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+
+-- lecture vieATraiter
+-- Échéances à traiter du budget de vie et des projets qu'il finance. Procédure CL_vie_a_traiter (14-projet-de-vie.sql).
+CALL "PROC_CL_vie_a_traiter"($1::text,$2::date,$3::text,NULL,NULL,NULL);

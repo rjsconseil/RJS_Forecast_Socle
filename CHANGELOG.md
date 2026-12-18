@@ -3,6 +3,20 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : page projet de vie calculée par la base (cycle, charges, échéances) — 18 décembre 2026
+
+- Programme « zéro calcul métier en JavaScript », famille **BPM**, partie 7b : `base-de-donnees/objets/14-projet-de-vie.sql`
+  calcule le cycle de chaque période lisible (entrées prévues, reçues, d'avance, écart des reçues, échéances non
+  réalisées, entrées en retard, périodes à clore), les charges indispensables et courantes par poste (réglé, reste,
+  prévu, plafond, marge, dépassement, retards) avec le total de chaque nature et sa moyenne mensuelle, et les
+  échéances à traiter. Procédures `PROC_CL_vie_cycle`, `PROC_CL_vie_natures`, `PROC_CL_vie_a_traiter` (dans
+  `PROC_CL_lot`), lectures `vieCycle`, `vieNatures`, `vieATraiter`. `life.mjs` présente ces lignes.
+- Les jours de la période passent par la fonction pure `joursDeLaPeriode`.
+- Correction : quand seule la partition système change, les lots de la base d'un compte ne sont plus repris si les
+  réglages ont changé (les procédures les lisent) ; un réglage modifié est donc pris en compte à la lecture suivante.
+- Calculs JavaScript : bpm 34 → 31 (total 35 → 32) ; `lifeManagement` 37 → 24, `natureBlock`, `gapOf`,
+  `unrealizedText` retirés. Copie de la base : 56 693 valeurs, 0 écart.
+
 ## Grand noyau (socle) : contrôles de type et petites conversions du BPM hors JavaScript métier — 18 décembre 2026
 
 - Programme « zéro calcul métier en JavaScript », famille **BPM**, première partie (PR 7a) : les contrôles de type

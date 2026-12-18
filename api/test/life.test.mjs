@@ -172,6 +172,8 @@ test('nature des charges : registre filtré et regroupé par nature, paramètre 
   await rejects(admin.setParameter('bpm.chargesIndispensables', { value: ['std:salaires'], expectedRevision: 0 }), 'VALIDATION');
   await rejects(admin.setParameter('bpm.chargesIndispensables', { value: ['std:inconnu'], expectedRevision: 0 }), 'VALIDATION');
   await admin.setParameter('bpm.chargesIndispensables', { value: [...DEFAULT_ESSENTIALS, 'std:loisirs'], expectedRevision: 0 });
+  // Un réglage change les entrées des lots du projet de vie : la page relue les recalcule.
+  await socle.store.within(ctx.userId, () => null);
   const m = life(socle, ctx);
   assert.deepEqual([m.natures.indispensable.paidCents, m.natures.courante.paidCents], [95000, 0]);
   assert.ok(m.essentials.labels.includes('Loisirs'));
