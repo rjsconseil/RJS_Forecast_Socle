@@ -88,7 +88,7 @@ Une procédure ne reçoit pas les réglages du site du JavaScript : elle les lit
 
 Dans [08-procedures.sql](../base-de-donnees/objets/08-procedures.sql), sous sa section, ou dans un fichier propre
 à une famille de calculs quand il est gros (par exemple [10-financement.sql](../base-de-donnees/objets/10-financement.sql) ou
-[11-budget.sql](../base-de-donnees/objets/11-budget.sql) ou [12-bilans.sql](../base-de-donnees/objets/12-bilans.sql) ou [13-cloture.sql](../base-de-donnees/objets/13-cloture.sql) ou [14-projet-de-vie.sql](../base-de-donnees/objets/14-projet-de-vie.sql) ou [15-projets-finances.sql](../base-de-donnees/objets/15-projets-finances.sql) ou [16-postes.sql](../base-de-donnees/objets/16-postes.sql), ajouté à la liste `FICHIERS` de
+[11-budget.sql](../base-de-donnees/objets/11-budget.sql) ou [12-bilans.sql](../base-de-donnees/objets/12-bilans.sql) ou [13-cloture.sql](../base-de-donnees/objets/13-cloture.sql) ou [14-projet-de-vie.sql](../base-de-donnees/objets/14-projet-de-vie.sql) ou [15-projets-finances.sql](../base-de-donnees/objets/15-projets-finances.sql) ou [16-postes.sql](../base-de-donnees/objets/16-postes.sql) ou [17-perspectives.sql](../base-de-donnees/objets/17-perspectives.sql) ou [18-reglements-cycles.sql](../base-de-donnees/objets/18-reglements-cycles.sql), ajouté à la liste `FICHIERS` de
 l'installateur) :
 
 1. tables `<SEC>_ent_<traitement>` et `<SEC>_res_<traitement>` (clé primaire, toutes les colonnes typées) ;

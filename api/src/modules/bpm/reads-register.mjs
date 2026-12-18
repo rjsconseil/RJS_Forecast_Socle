@@ -9,6 +9,84 @@ import { FAMILLES, FAMILLE_LABEL, familleOf } from './familles.mjs';
 import { RESULT, NATURE_ORDER, WITH_PROJECTS } from './reads-shared.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
+// ---------- fonctions pures : totaux et assemblages des lignes déjà lues (échéances et figures viennent de la base) ----------
+
+/** Totaux de flux affichés : réglé, reçu, net, et ce qui reste prévu. */
+export function totauxDesFlux(lines, planned = []) {
+  const paidCents = agregat('budget.paye', lines);
+  const receivedCents = agregat('budget.recu', lines);
+  return { paidCents, receivedCents, netCents: calcul('budget.solde', { entrees: receivedCents, charges: paidCents }), count: lines.length,
+    pendingPaidCents: agregat('budget.chargesDesLignes', planned), pendingReceivedCents: agregat('budget.entreesDesLignes', planned), pendingCount: planned.length };
+}
+
+/** Résultats en attente de clôture et patrimoine de départ de la projection. */
+export function departDeTresorerie(stockCents, waiting) {
+  const waitingCents = waiting.some(w => w.resultCents === null) ? null : agregat('cycle.enAttenteDeCloture', waiting);
+  return { waitingCents, stock: calcul('cycle.patrimoineDeDepart', { patrimoine: stockCents, enAttente: waitingCents }) };
+}
+
+/** Un cycle de la projection de trésorerie, à partir de ses échéances (vie, projets sur le cycle, projets sur le patrimoine). */
+export function cycleDeTresorerie({ stock, actualCents, planned, projects, wealth }) {
+  const lifeIncomeCents = agregat('budget.entreesDesLignes', planned), lifeChargeCents = agregat('budget.chargesDesLignes', planned);
+  const projectIncomeCents = agregat('budget.entreesDesLignes', projects), projectChargeCents = agregat('budget.chargesDesLignes', projects);
+  const wealthIncomeCents = agregat('budget.entreesDesLignes', wealth), wealthChargeCents = agregat('budget.chargesDesLignes', wealth);
+  const expectedCents = calcul('cycle.soldeAttenduDuCycle', { realise: actualCents, entreesVie: lifeIncomeCents, chargesVie: lifeChargeCents, entreesProjets: projectIncomeCents, chargesProjets: projectChargeCents });
+  const stockAfterCents = calcul('cycle.patrimoineApresCycle', { avant: stock, attendu: expectedCents, entreesPatrimoine: wealthIncomeCents, chargesPatrimoine: wealthChargeCents });
+  return { actualCents, lifeIncomeCents, lifeChargeCents, projectIncomeCents, projectChargeCents, wealthIncomeCents, wealthChargeCents, expectedCents, stockBeforeCents: stock, stockAfterCents };
+}
+
+/** Part d'un projet dans un cycle de la projection : prévu sur le cycle et sur le patrimoine. */
+export const partDuProjet = (projects, wealth, budgetId) => ({
+  cycleCents: agregat('budget.soldePrevu', projects.filter(l => l.budgetId === budgetId)),
+  patrimoineCents: agregat('budget.soldePrevu', wealth.filter(l => l.budgetId === budgetId)),
+});
+
+/** Groupes du registre : lignes affichées rangées par clé, avec leurs sommes (charges spéciales présentées à part). */
+export function groupesDuRegistre(lines, keyOf, montantAffiche) {
+  const groups = new Map();
+  for (const l of lines) {
+    const [k, label] = keyOf(l);
+    if (!groups.has(k)) groups.set(k, { key: k, label, plannedCents: 0, paidCents: 0, toPayCents: 0, specialCents: 0, unrealizedCents: 0, lineIds: [] });
+    const g = groups.get(k);
+    g.lineIds.push(l.id);
+    l.displayAmountCents = montantAffiche(l);
+    if (l.status === 'unrealized') g.unrealizedCents += l.plannedCents;
+    // Charges spéciales des projets : présentées, jamais totalisées (comptées à la validation de leurs dépenses).
+    if (l.special) {
+      g.specialCents += l.plannedCents;
+      continue;
+    }
+    g.plannedCents += l.plannedCents;
+    g.paidCents += l.settled ? l.realizedCents : 0;
+    g.toPayCents += ['late', 'due', 'pending'].includes(l.status) ? l.plannedCents : 0;
+  }
+  return [...groups.values()];
+}
+
+/** Totaux du registre : ils suivent les filtres (lignes affichées), entrées et charges séparées. */
+export function totauxDuRegistre(lines, unfilteredCount) {
+  const counted = lines.filter((l) => !l.special);
+  return {
+    followsFilters: true,
+    paidCents: agregat('budget.regle', counted),
+    toPayCents: agregat('budget.ouvert', counted),
+    unrealizedCents: agregat('budget.nonRealise', counted),
+    plannedCents: agregat('budget.prevu', counted),
+    specialCents: agregat('budget.exceptionnel', lines),
+    // Vue « Tout » : entrées et charges séparées, et net signé (reçu − payé ; prévu entrées − prévu charges).
+    byDirection: Object.fromEntries(
+      ['income', 'charge'].map((d) => {
+        const ls = counted.filter((l) => l.direction === d);
+        return [d, { settledCents: agregat('budget.regle', ls), openCents: agregat('budget.ouvert', ls), plannedCents: agregat('budget.prevu', ls), lineCount: ls.length }];
+      }),
+    ),
+    netSettledCents: agregat('budget.soldeRegle', counted),
+    netPlannedCents: agregat('budget.soldePrevu', counted),
+    lineCount: lines.length,
+    unfilteredCount,
+  };
+}
+
 /** `h` : outils du module BPM ; `kit` : contexte commun des lectures (reads.mjs). */
 export function createRegisterReads(socle, h, kit) {
   const { om } = socle;
@@ -60,12 +138,7 @@ export function createRegisterReads(socle, h, kit) {
     }
     rows.sort((x, y) => y.accountingDate.localeCompare(x.accountingDate) || x.label.localeCompare(y.label));
     pending.sort((x, y) => x.plannedDate.localeCompare(y.plannedDate) || x.label.localeCompare(y.label));
-    const totalsOf = (lines, planned = []) => {
-      const paidCents = agregat('budget.paye', lines);
-      const receivedCents = agregat('budget.recu', lines);
-      return { paidCents, receivedCents, netCents: calcul('budget.solde', { entrees: receivedCents, charges: paidCents }), count: lines.length,
-        pendingPaidCents: agregat('budget.chargesDesLignes', planned), pendingReceivedCents: agregat('budget.entreesDesLignes', planned), pendingCount: planned.length };
-    };
+    const totalsOf = totauxDesFlux;
     const ids = [...new Set([...rows, ...pending].map(l => l.budgetId))];
     return { context: contextOf(b), source, from, to: source === 'cycle' ? b.period?.end ?? to : to, pendingUntil: until,
       totals: totalsOf(rows, pending),
@@ -92,23 +165,18 @@ export function createRegisterReads(socle, h, kit) {
       const result = summary(ctx, { periodKey: p.key }).figures[RESULT].valueCents;
       waiting.push({ period: p, resultCents: result });
     }
-    const waitingCents = waiting.some(w => w.resultCents === null) ? null : agregat('cycle.enAttenteDeCloture', waiting);
-    let stock = calcul('cycle.patrimoineDeDepart', { patrimoine: stockCents, enAttente: waitingCents });
+    const depart = departDeTresorerie(stockCents, waiting);
+    const waitingCents = depart.waitingCents;
+    let stock = depart.stock;
     const cycles = periods.map((p, index) => {
       const planned = budget().budgetLines(b.state, [b.comp.budgetId], { from: p.start, to: p.end, by: 'planned' }).filter(l => !l.settled);
       const projects = movements.pending.filter(l => l.fundingSource === 'cycle' && l.plannedDate >= p.start && l.plannedDate <= p.end);
       const wealth = movements.pending.filter(l => l.fundingSource === 'patrimoine' && (index === 0 || l.plannedDate >= p.start) && l.plannedDate <= p.end);
       const actualCents = index === 0 ? summary(ctx).figures[RESULT].valueCents : 0;
-      const lifeIncomeCents = agregat('budget.entreesDesLignes', planned), lifeChargeCents = agregat('budget.chargesDesLignes', planned);
-      const projectIncomeCents = agregat('budget.entreesDesLignes', projects), projectChargeCents = agregat('budget.chargesDesLignes', projects);
-      const wealthIncomeCents = agregat('budget.entreesDesLignes', wealth), wealthChargeCents = agregat('budget.chargesDesLignes', wealth);
-      const expectedCents = calcul('cycle.soldeAttenduDuCycle', { realise: actualCents, entreesVie: lifeIncomeCents, chargesVie: lifeChargeCents, entreesProjets: projectIncomeCents, chargesProjets: projectChargeCents });
-      const stockBeforeCents = stock;
-      stock = calcul('cycle.patrimoineApresCycle', { avant: stock, attendu: expectedCents, entreesPatrimoine: wealthIncomeCents, chargesPatrimoine: wealthChargeCents });
-      return { period: p, actualCents, lifeIncomeCents, lifeChargeCents, projectIncomeCents, projectChargeCents, wealthIncomeCents, wealthChargeCents, expectedCents, stockBeforeCents, stockAfterCents: stock,
-        projects: movements.projects.filter(x => [...projects, ...wealth].some(l => l.budgetId === x.id)).map(x => ({ projectId: x.coreProjectId, name: x.name,
-          cycleCents: agregat('budget.soldePrevu', projects.filter(l => l.budgetId === x.id)),
-          patrimoineCents: agregat('budget.soldePrevu', wealth.filter(l => l.budgetId === x.id)) })) };
+      const c = cycleDeTresorerie({ stock, actualCents, planned, projects, wealth });
+      stock = c.stockAfterCents;
+      return { period: p, ...c,
+        projects: movements.projects.filter(x => [...projects, ...wealth].some(l => l.budgetId === x.id)).map(x => ({ projectId: x.coreProjectId, name: x.name, ...partDuProjet(projects, wealth, x.id) })) };
     });
     return { context: contextOf(b), stockCents, waitingCents, waiting, cycles, pending: movements.pending, reason: null };
   }
@@ -161,32 +229,14 @@ export function createRegisterReads(socle, h, kit) {
       none: () => ['all', 'Toutes les lignes'],
     }[groupBy];
     const operations = socle.lecture(b.state, 'operations');
-    const groups = new Map();
-    for (const l of lines) {
-      const [k, label] = keyOf(l);
-      if (!groups.has(k)) groups.set(k, { key: k, label, plannedCents: 0, paidCents: 0, toPayCents: 0, specialCents: 0, unrealizedCents: 0, lineIds: [] });
-      const g = groups.get(k);
-      g.lineIds.push(l.id);
-      const row = operations.get(l.operationId);
-      l.displayAmountCents = row?.displayAmountCents ?? (l.settled ? l.realizedCents ?? l.plannedCents : l.plannedCents);
-      if (l.status === 'unrealized') g.unrealizedCents += l.plannedCents;
-      // Charges spéciales des projets : présentées, jamais totalisées (comptées à la validation de leurs dépenses).
-      if (l.special) {
-        g.specialCents += l.plannedCents;
-        continue;
-      }
-      g.plannedCents += l.plannedCents;
-      g.paidCents += l.settled ? l.realizedCents : 0;
-      g.toPayCents += ['late', 'due', 'pending'].includes(l.status) ? l.plannedCents : 0;
-    }
-    const counted = lines.filter((l) => !l.special);
+    const affiche = (l) => operations.get(l.operationId)?.displayAmountCents ?? (l.settled ? l.realizedCents ?? l.plannedCents : l.plannedCents);
+    const ordered = groupesDuRegistre(lines, keyOf, affiche);
     // Plafonds de la période : état de chaque poste. Même périmètre que les plafonds (budget de vie et charges validées
     // des projets), donc lu aussi dans la vue « avec les projets » de Mouvements (BPM-Astra).
     const caps = (principal || scope === WITH_PROJECTS) && win.kind === 'period' ? capsBrief(capsRead(b)) : null;
     const context = contextOf(b, scope);
     if (scope === 'budget') context.scopeLabel = b.budgets.find(x => x.id === q.budgetId).name;
     if (scope === WITH_PROJECTS) context.budgets = b.budgets.filter(x => ids.includes(x.id));
-    const ordered = [...groups.values()];
     return {
       context,
       window: win,
@@ -199,25 +249,7 @@ export function createRegisterReads(socle, h, kit) {
         ? 'Les flux des tâches sont sélectionnés par leur date d’imputation au cycle ; la date du paiement reste visible. Les autres flux suivent leur date réelle.'
         : 'Les lignes sont sélectionnées par leur date prévue ; le réalisé des synthèses suit l’imputation validée des tâches et la date réelle des autres flux.',
       filters: { q: q.q ?? null, direction: q.direction ?? null, nature, famille, status: q.status ?? null, center: q.center ?? null, taskId: q.taskId ?? null, budgetId: q.budgetId ?? null, groupBy, dateBasis },
-      totals: {
-        followsFilters: true,
-        paidCents: agregat('budget.regle', counted),
-        toPayCents: agregat('budget.ouvert', counted),
-        unrealizedCents: agregat('budget.nonRealise', counted),
-        plannedCents: agregat('budget.prevu', counted),
-        specialCents: agregat('budget.exceptionnel', lines),
-        // Vue « Tout » : entrées et charges séparées, et net signé (reçu − payé ; prévu entrées − prévu charges).
-        byDirection: Object.fromEntries(
-          ['income', 'charge'].map((d) => {
-            const ls = counted.filter((l) => l.direction === d);
-            return [d, { settledCents: agregat('budget.regle', ls), openCents: agregat('budget.ouvert', ls), plannedCents: agregat('budget.prevu', ls), lineCount: ls.length }];
-          }),
-        ),
-        netSettledCents: agregat('budget.soldeRegle', counted),
-        netPlannedCents: agregat('budget.soldePrevu', counted),
-        lineCount: lines.length,
-        unfilteredCount: all.length,
-      },
+      totals: totauxDuRegistre(lines, all.length),
       // Par nature : entrées, puis indispensables, courantes et projets.
       // Par case : dans l'ordre de la liste (revenus, puis les 4 familles de dépenses).
       groups: groupBy === 'nature' ? ordered.sort((x, y) => NATURE_ORDER.indexOf(x.key) - NATURE_ORDER.indexOf(y.key))

@@ -33,7 +33,7 @@ WHERE user_id=$1::text;
 
 -- lecture cycles
 -- Bilans : statistiques des clôtures de chaque liaison de cycle.
-SELECT "cycleLinkId","cumulativeCents","negativeCount","positiveCount","zeroCount","worstCents","bestCents"
+SELECT "cycleLinkId","cumulativeCents","negativeCount","positiveCount","zeroCount","worstCents","bestCents","averageCents"
 FROM "VIEW_CL_bilans"
 WHERE user_id=$1::text;
 
@@ -121,6 +121,14 @@ CALL "PROC_MB_postes"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- Totaux des postes de chaque période lisible : base des parts, reste, sommes par sens, postes plafonnés.
 -- Procédure MB_postes_totaux (16-postes.sql).
 CALL "PROC_MB_postes_totaux"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture impactBudgets
+-- Impact de chaque budget du profil dans chaque période lisible du cycle actif : reçu, dépensé, solde, à recevoir,
+-- à payer, solde attendu. Procédure MB_impact (17-perspectives.sql).
+CALL "PROC_MB_impact"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture perspectives
+-- Perspectives du budget de vie : postes plafonnés et somme des plafonds, échéances à régler (solde, non réalisées).
+-- Procédure MB_perspectives (17-perspectives.sql).
+CALL "PROC_MB_perspectives"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- lecture bilans
 -- Bilans des cycles : une ligne par période dont le bilan est calculé (flux, natures, échéances, décisions, plus grosse
 -- dépense, plafonds dépassés, projets dotés, autres cycles clos). Procédure CL_bilans (12-bilans.sql).
@@ -182,3 +190,8 @@ CALL "PROC_MP_vie_synthese"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- Financement des projets de la vie par période du cycle, et total de chaque période.
 -- Procédure MP_vie_financement (15-projets-finances.sql).
 CALL "PROC_MP_vie_financement"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+
+-- lecture reglementsCycles
+-- Règlements des projets de la vie par source de financement et par période du cycle (« budget|source|période »).
+-- Procédure MP_reglements_cycles (18-reglements-cycles.sql).
+CALL "PROC_MP_reglements_cycles"($1::text,$2::date,$3::text,NULL,NULL,NULL);

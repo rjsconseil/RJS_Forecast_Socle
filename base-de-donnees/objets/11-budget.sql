@@ -389,4 +389,6 @@ BEGIN
   CALL "PROC_MB_progression_excedent"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_MB_postes"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_MB_postes_totaux"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_MB_impact"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_MB_perspectives"(profil, jour, mode, r, i, e); CLOSE r;
 END $$;

@@ -168,7 +168,7 @@ export function cycleActions(state, userId, period, x) {
       case 'budget': {
         if (o.role === 'life') {
           const caps = Object.values(o.capsCents ?? {});
-          return { label: 'Plafonds des postes', detail: `${caps.length} poste${caps.length > 1 ? 's' : ''} plafonné${caps.length > 1 ? 's' : ''}${caps.length ? ` · ${fmt(caps.reduce((t, c) => t + c, 0))} au total` : ''}`, amountCents: null, direction: null, effect: 'setting', target: { kind: 'caps' } };
+          return { label: 'Plafonds des postes', detail: `${caps.length} poste${caps.length > 1 ? 's' : ''} plafonné${caps.length > 1 ? 's' : ''}${caps.length ? ` · ${fmt(totalDesPlafonds(caps))} au total` : ''}`, amountCents: null, direction: null, effect: 'setting', target: { kind: 'caps' } };
         }
         const name = projectName(o.id) ?? o.name;
         const allocated = o.allocationCents != null ? `enveloppe ${fmt(o.allocationCents)} attribuée le ${frDate(o.allocationDate)}` : 'sans enveloppe';
@@ -244,10 +244,14 @@ export function cycleActions(state, userId, period, x) {
   }
 
   // Une action par commande, objet et jour : les répétitions (plafonds réglés plusieurs fois) se comptent.
+  const items = regrouperLesActions(raw.map(actionOf).filter(Boolean));
+  return resumeDesActions(items, journalFrom, complete);
+}
+
+/** Une action par commande, objet et jour : les répétitions (plafonds réglés plusieurs fois) se comptent. */
+export function regrouperLesActions(actions) {
   const grouped = new Map();
-  for (const r of raw) {
-    const a = actionOf(r);
-    if (!a) continue;
+  for (const a of actions) {
     const key = `${a.command}|${a.objectId}|${dayOf(a.at)}`;
     const g = grouped.get(key);
     if (g) {
@@ -256,7 +260,14 @@ export function cycleActions(state, userId, period, x) {
       else g.firstAt = a.at < g.firstAt ? a.at : g.firstAt;
     } else grouped.set(key, { ...a, count: 1, firstAt: a.at });
   }
-  const items = [...grouped.values()].sort((a, z) => z.at.localeCompare(a.at));
+  return [...grouped.values()].sort((a, z) => z.at.localeCompare(a.at));
+}
+
+/** Total des plafonds d'un réglage de plafonds (montants du réglage tels que journalisés). */
+export const totalDesPlafonds = (caps) => sum(caps, (c) => c);
+
+/** Résumé des actions affichées : nombre par catégorie, montant réalisé, premières et dernières dates. */
+export function resumeDesActions(items, journalFrom, complete) {
   const categories = ACTION_CATEGORIES.map((c) => {
     const its = items.filter((i) => i.category === c.key);
     return {

@@ -1,5 +1,5 @@
 // Lectures nommées de BPM (voir socle/data/lectures.mjs) : lots SQL `cycles`, `allocations`, `payments`, `periodes`
-// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`), ceux de la clôture (`cloturePoints`, `cloture`, `clotureImpacts`), ceux du projet de vie (`vieCycle`, `vieNatures`, `vieATraiter`, `vieResultats`, `vieProjets`), ceux des projets financés par le budget de vie (`vieSynthese`, `vieFinancement`), ceux des postes et plafonds (`postes`, `postesTotaux`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
+// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`), ceux de la clôture (`cloturePoints`, `cloture`, `clotureImpacts`), ceux du projet de vie (`vieCycle`, `vieNatures`, `vieATraiter`, `vieResultats`, `vieProjets`), ceux des projets financés par le budget de vie (`vieSynthese`, `vieFinancement`, `reglementsCycles`), ceux des postes et plafonds (`postes`, `postesTotaux`), ceux des perspectives (`impactBudgets`, `perspectives`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
 
 /** Clé d'une ligne de règlements : un budget dans une période d'un cycle. */
 export const clePaiements = (cycleLinkId, budgetId, periodStart, periodEnd) => [cycleLinkId, budgetId, periodStart, periodEnd].join('\0');
@@ -12,7 +12,7 @@ export const bpmLectures = [
     // Une liaison de cycle : le bilan statistique de ses clôtures (cumul, compte des résultats, extrêmes).
     nom: 'cycles',
     cle: 'cycleLinkId',
-    pages: ['/api/bpm/life-management'],
+    pages: ['/api/bpm/life-management', '/api/bpm/projection'],
   },
   {
     // Une clôture : les projets dotés dans la période, d'après son bilan enregistré (nombre, montant, trois premiers noms).
@@ -126,6 +126,13 @@ export const bpmLectures = [
     pages: ['/api/bpm', '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/admin', '/api/om'],
   },
   {
+    // Règlements des projets par source de financement et par période du cycle (« budget|source|période »).
+    // Lue par la page Règlements par cycle.
+    nom: 'reglementsCycles',
+    cle: 'id',
+    pages: ['/api/bpm'],
+  },
+  {
     // Postes du budget de vie par période (« période|poste|sens ») : payé, reste à payer, plafonds, marges, part.
     // Lue par les pages Postes, Entrées, Plafonds et par les chiffres des plafonds (bpm.plafondsTotal, bpm.plafondsEngage).
     nom: 'postes',
@@ -138,7 +145,22 @@ export const bpmLectures = [
     cle: 'id',
     pages: ['/api/bpm', '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/admin', '/api/om'],
   },
+  {
+    // Impact de chaque budget par période (« période|budget ») : reçu, dépensé, solde, à recevoir, à payer, attendu.
+    nom: 'impactBudgets',
+    cle: 'id',
+    pages: ['/api/bpm'],
+  },
+  {
+    // Perspectives du budget de vie (id = budget de vie) : somme des plafonds, échéances à régler, cibles des objectifs.
+    nom: 'perspectives',
+    cle: 'id',
+    pages: ['/api/bpm'],
+  },
 ];
+
+/** Clé d'une ligne de la lecture `impactBudgets` : la période et le budget. */
+export const cleImpact = (periodKey, budgetId) => `${periodKey}|${budgetId}`;
 
 /** Clé d'une ligne de la lecture `postes` : la période, le poste et son sens. */
 export const clePoste = (periodKey, ref, direction) => `${periodKey}|${ref}|${direction}`;

@@ -6,13 +6,55 @@
 // Les postes du quotidien n'y figurent jamais : ils sont toujours portés par le budget du cycle.
 // Aucune lecture n'écrit ; les montants viennent des mêmes règles que les bilans (règlements validés, date comptable).
 import { entierDAdresse } from '../../socle/validation.mjs';
-import { objectsWith } from '../../socle/indexes.mjs';
 import { agregat } from '../../socle/calc/catalogue/index.mjs';
-import { isValidatedMove, periodByIndex, projectAccountingDate, projectFundingSource, projectMoveCents, sum } from '../budget/api.mjs';
+import { periodByIndex, sum } from '../budget/api.mjs';
 
 export const SOURCES_DE_FINANCEMENT = ['cycle', 'patrimoine'];
 const CYCLES_PAR_DEFAUT = 3;
 const CYCLES_MAX = 12;
+
+// ---------- fonctions pures : totaux des lignes affichées (les règlements viennent de la base) ----------
+
+/** Rangs des cycles affichés : les n derniers jusqu'au cycle en cours (jamais avant le premier), puis le suivant. */
+export function rangsAffiches(premier, enCours, n) {
+  const rangs = [];
+  for (let i = Math.max(premier, enCours - n + 1); i <= enCours; i++) rangs.push(i);
+  return { rangs, suivant: enCours + 1, colonneEnCours: rangs.length - 1 };
+}
+
+/** Charges prévues d'une liste d'échéances. */
+export const chargesPrevues = (lignes) => agregat('budget.chargesDesLignes', lignes);
+
+/** Réglé sur l'ensemble des cycles affichés d'une ligne. */
+export const regleSurLesCycles = (colonnes) => sum(colonnes, (c) => c.paidCents ?? 0);
+
+/** Totaux d'une source de financement : somme des lignes affichées, colonne par colonne. */
+export function totalDe(rows, cycles, prochain) {
+  return {
+    allocationCents: agregat('projets.sommeDesEnveloppes', rows),
+    paidCents: sum(rows, (r) => r.paidCents),
+    remainingCents: sum(rows, (r) => r.remainingCents ?? 0),
+    colonnes: [
+      ...cycles.map((c, i) => ({ key: c.key, etat: c.etat, paidCents: sum(rows, (r) => r.colonnes[i].paidCents) })),
+      { key: prochain.key, etat: prochain.etat, pendingPaidCents: sum(rows, (r) => r.colonnes.at(-1).pendingPaidCents) },
+    ],
+  };
+}
+
+/** Totaux de la page : projets, enveloppes, reste, réglé au cycle en cours par source, dépassements. */
+export function totauxDesReglements(sources, enCours) {
+  const lignes = sources.flatMap((s) => s.projets);
+  const regleEnCours = (s) => sources.find((x) => x.source === s).totaux.colonnes[enCours].paidCents;
+  return {
+    projectCount: new Set(lignes.map((r) => r.budgetId)).size,
+    allocationCents: agregat('projets.sommeDesEnveloppes', lignes),
+    remainingCents: sum(lignes, (r) => r.remainingCents ?? 0),
+    // Réglé au cycle en cours : sur le budget (compte dans le résultat du cycle) ou prélevé sur le patrimoine.
+    periodPaidCents: regleEnCours('cycle'),
+    wealthChargeCents: regleEnCours('patrimoine'),
+    depassementCents: sum(lignes.filter((r) => r.depassement), (r) => -r.remainingCents),
+  };
+}
 
 /**
  * @param socle    socle complet
@@ -31,36 +73,31 @@ export function createReglementsParCycle(socle, h, reads, projects) {
 
     // Les n derniers cycles jusqu'au cycle en cours (jamais avant le premier), puis le cycle suivant (prévu).
     const vue = (p, etat) => ({ key: p.key, idCycle: p.idCycle, label: p.label, start: p.start, end: p.end, status: p.status, etat });
-    const cycles = [];
-    for (let i = Math.max(cs.first.index, cs.current.index - n + 1); i <= cs.current.index; i++) {
+    const affiches = rangsAffiches(cs.first.index, cs.current.index, n);
+    const cycles = affiches.rangs.map((i) => {
       const p = cs.decorate(periodByIndex(i, cycle.anchorDay));
-      cycles.push(vue(p, i === cs.current.index ? 'en-cours' : p.status === 'closed' ? 'clos' : 'a-cloturer'));
-    }
-    const prochain = vue(cs.decorate(periodByIndex(cs.current.index + 1, cycle.anchorDay)), 'prevu');
-    const cleDe = (ymd) => cycles.find((p) => ymd >= p.start && ymd <= p.end)?.key ?? null;
+      return vue(p, i === cs.current.index ? 'en-cours' : p.status === 'closed' ? 'clos' : 'a-cloturer');
+    });
+    const prochain = vue(cs.decorate(periodByIndex(affiches.suivant, cycle.anchorDay)), 'prevu');
     // Échéances des projets pas encore réglées, prévues au cycle suivant.
     const aVenir = reads.projectFlows(ctx, { source: 'all', until: prochain.end }).pending
       .filter((l) => l.direction === 'charge' && l.plannedDate >= prochain.start && l.plannedDate <= prochain.end);
 
+    const reglements = socle.lecture(state, 'reglementsCycles');
     const ov = projects.overview(ctx);
     const lignes = Object.fromEntries(SOURCES_DE_FINANCEMENT.map((s) => [s, []]));
     for (const p of ov.projects) {
       const fig = p.budget;
       const b = state.budgets[fig.budgetId];
       if (!b) continue;
-      // Règlements validés du projet, rangés par source puis par cycle (date comptable), en lignes réglées.
-      const reglements = Object.fromEntries(SOURCES_DE_FINANCEMENT.map((s) => [s, Object.fromEntries(cycles.map((c) => [c.key, []]))]));
-      for (const o of objectsWith(state.operations, 'budgetId', b.id)) {
-        if (!isValidatedMove(o, b)) continue;
-        const k = cleDe(projectAccountingDate(o));
-        if (k) reglements[projectFundingSource(o, b)][k].push({ direction: 'charge', realizedCents: projectMoveCents(o, b) });
-      }
+      // Règlements validés du projet par source et par cycle (date d'imputation) : calculés par la base.
+      const regle = (s, k) => reglements.get(`${b.id}|${s}|${k}`)?.paidCents ?? 0;
       const source = fig.fundingSource ?? 'cycle';
       for (const s of SOURCES_DE_FINANCEMENT) {
         const prevu = aVenir.filter((l) => l.budgetId === b.id && l.fundingSource === s);
         const colonnes = [
-          ...cycles.map((c) => ({ key: c.key, etat: c.etat, paidCents: agregat('projets.depenseNette', reglements[s][c.key]) })),
-          { key: prochain.key, etat: prochain.etat, pendingPaidCents: agregat('budget.chargesDesLignes', prevu) },
+          ...cycles.map((c) => ({ key: c.key, etat: c.etat, paidCents: regle(s, c.key) })),
+          { key: prochain.key, etat: prochain.etat, pendingPaidCents: chargesPrevues(prevu) },
         ];
         const actif = colonnes.some((c) => (c.paidCents ?? c.pendingPaidCents) !== 0);
         if (s !== source && !actif) continue;
@@ -72,7 +109,7 @@ export function createReglementsParCycle(socle, h, reads, projects) {
           fundingSource: s,
           // L'enveloppe, le réglé et le reste du projet se lisent sur la ligne de sa source de financement.
           allocationCents: principale ? fig.allocationCents ?? null : null,
-          paidCents: principale ? fig.paidCents ?? 0 : agregat('projets.depenseNette', Object.values(reglements[s]).flat()),
+          paidCents: principale ? fig.paidCents ?? 0 : regleSurLesCycles(colonnes.slice(0, -1)),
           remainingCents: principale ? fig.remainingCents ?? null : null,
           depassement: principale && fig.remainingCents !== null && fig.remainingCents !== undefined && fig.remainingCents < 0,
           colonnes,
@@ -80,31 +117,11 @@ export function createReglementsParCycle(socle, h, reads, projects) {
       }
     }
 
-    const totalDe = (rows) => ({
-      allocationCents: agregat('projets.sommeDesEnveloppes', rows),
-      paidCents: sum(rows, (r) => r.paidCents),
-      remainingCents: sum(rows, (r) => r.remainingCents ?? 0),
-      colonnes: [
-        ...cycles.map((c, i) => ({ key: c.key, etat: c.etat, paidCents: sum(rows, (r) => r.colonnes[i].paidCents) })),
-        { key: prochain.key, etat: prochain.etat, pendingPaidCents: sum(rows, (r) => r.colonnes.at(-1).pendingPaidCents) },
-      ],
-    });
     const sources = SOURCES_DE_FINANCEMENT.map((s) => {
       const rows = lignes[s].sort((x, y) => x.name.localeCompare(y.name, 'fr'));
-      return { source: s, projets: rows, totaux: totalDe(rows) };
+      return { source: s, projets: rows, totaux: totalDe(rows, cycles, prochain) };
     });
-    const tous = sources.flatMap((s) => s.projets);
-    const enCours = cycles.length - 1;
-    const regleEnCours = (s) => sources.find((x) => x.source === s).totaux.colonnes[enCours].paidCents;
-    const totaux = {
-      projectCount: new Set(tous.map((r) => r.budgetId)).size,
-      allocationCents: agregat('projets.sommeDesEnveloppes', tous),
-      remainingCents: sum(tous, (r) => r.remainingCents ?? 0),
-      // Réglé au cycle en cours : sur le budget (compte dans le résultat du cycle) ou prélevé sur le patrimoine.
-      periodPaidCents: regleEnCours('cycle'),
-      wealthChargeCents: regleEnCours('patrimoine'),
-      depassementCents: sum(tous.filter((r) => r.depassement), (r) => -r.remainingCents),
-    };
+    const totaux = totauxDesReglements(sources, affiches.colonneEnCours);
     return { context, cycles, prochain, sources, totaux, reason: null };
   };
 }

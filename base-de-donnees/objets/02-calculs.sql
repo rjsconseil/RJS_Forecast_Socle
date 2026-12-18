@@ -53,12 +53,13 @@ LEFT JOIN "VIEW_PT_patrimoine" p ON (p.user_id,p.id)=(g.user_id,g."patrimoineId"
 LEFT JOIN "MP_core_projects" pr ON (pr.user_id,pr.id)=(g.user_id,g."coreProjectId");
 
 -- Bilans. Les clôtures d'une même liaison de cycle : nombre de périodes closes, cumul des résultats, nombre de
--- résultats positifs, négatifs et nuls, pire et meilleur résultat.
+-- résultats positifs, négatifs et nuls, pire et meilleur résultat, résultat moyen (arrondi au centime, demi vers le haut).
 CREATE OR REPLACE VIEW "VIEW_CL_bilans" AS
 SELECT c.user_id,c."cycleLinkId",count(*) AS periods,count(*) FILTER (WHERE c."resultCents"=0) AS "zeroCount",
        sum(c."resultCents") AS "cumulativeCents",
        count(*) FILTER (WHERE c."resultCents"<0) AS "negativeCount",count(*) FILTER (WHERE c."resultCents">0) AS "positiveCount",
-       min(c."resultCents") AS "worstCents",max(c."resultCents") AS "bestCents"
+       min(c."resultCents") AS "worstCents",max(c."resultCents") AS "bestCents",
+       floor(avg(c."resultCents")+0.5)::bigint AS "averageCents"
 FROM "CL_closures" c
 GROUP BY 1,2;
 

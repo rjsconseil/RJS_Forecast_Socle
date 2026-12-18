@@ -21,6 +21,9 @@ import {
 } from './life-helpers.mjs';
 export { HEALTH_LABEL, SURPLUS_USE_NOTE };
 
+
+/** Attendu après la clôture : patrimoine à date plus solde attendu, deux chiffres déjà lus (figés à la clôture). */
+export const attenduApresCloture = (stock, attendu) => calcul('patrimoine.attenduApresCloture', { stock, attendu });
 export function createLife(socle, h, reads, projects, calendar = () => socle.modules.calendar) {
   const budget = () => socle.modules.budget;
 
@@ -404,7 +407,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       afterCents: after,
       // Deux chiffres enregistrés à la clôture pour une période close (stock et solde attendu) : la somme suit ces
       // valeurs figées, elle reste au moteur des chiffres jusqu'à ce que les chiffres enregistrés passent en base.
-      expectedAfterCents: calcul('patrimoine.attenduApresCloture', { stock, attendu: expected }),
+      expectedAfterCents: attenduApresCloture(stock, expected),
       objectiveCents: pat.objectiveCents ?? null,
       progressPct: figures['bpm.progressionObjectif']?.value ?? null,
       remainingCents: pat.objectiveCents === null || pat.objectiveCents === undefined ? null : f('bpm.resteObjectif'),
