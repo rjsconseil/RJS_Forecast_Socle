@@ -62,12 +62,16 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
     // Formules réglées par l'administrateur : paramètres calcul.<clé> hors défaut (valeur jsonb texte).
     const { rows } = table ? await engine.pool.query(`SELECT key, value #>> '{}' AS formule FROM "${table}"
       WHERE key LIKE 'calcul.%' AND NOT "isDefault"`) : { rows: [] };
-    await engine.enUneTransaction(requetesDesFormulesDOrigine(rows.map((r) => [r.key.slice('calcul.'.length), r.formule])));
+    await engine.enUneTransaction([
+      { text: `SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':param_formules'))`, values: [] },
+      ...requetesDesFormulesDOrigine(rows.map((r) => [r.key.slice('calcul.'.length), r.formule])),
+    ]);
   });
   // Réglages lus en base (outils."FUNC_reglage_…") : valeurs d'origine des réglages simples, réécrites à l'ouverture.
   socle.aLOuverture.push(() => {
     const simples = [...socle.parameters.defs.values()].filter((d) => TYPES_LUS_EN_BASE.includes(d.type));
     return socle.store.engine.enUneTransaction([
+      { text: `SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':param_reglages'))`, values: [] },
       { text: 'DELETE FROM "PARAM_reglages"', values: [] },
       { text: `INSERT INTO "PARAM_reglages" (cle, type, portee, origine)
         SELECT r.cle, r.type, r.portee, r.origine FROM jsonb_to_recordset($1::jsonb) AS r(cle text, type text, portee text, origine jsonb)`,

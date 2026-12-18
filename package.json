@@ -21,7 +21,7 @@
     "seed:plafonds": "node api/scripts/seed-plafonds.mjs",
     "seed:projets": "node api/scripts/seed-projets.mjs",
     "seed:bpm-functional": "node api/scripts/seed-bpm-functional.mjs",
-    "test": "node --test 'api/test/*.test.mjs'",
+    "test": "node scripts/test-api.mjs",
     "test:api:coverage": "node scripts/api-coverage-threshold.mjs",
     "test:web": "npm --prefix web run test:coverage",
     "test:all": "npm test && npm run test:web",
