@@ -6,6 +6,7 @@ import { objectsWith } from '../../socle/indexes.mjs';
 import { cycleFields, assertOpenDates } from '../budget/api.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { money } from '../../socle/validation.mjs';
+import { cents } from './format.mjs';
 import { CALENDAR_BUDGET_PATRIMOINE } from './calendar-default.mjs';
 import { calendarSources } from './calendar-sources.mjs';
 import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
@@ -21,7 +22,7 @@ export const bpmExtensions = {
       const ctx = metricContext(state, budget.userId, socle);
       if (ctx.budgetId !== budget.id) return null;
       const { value } = socle.metrics.evaluate(ctx, 'bpm.entreesType');
-      return value == null ? null : Math.round(value * 100);
+      return cents(value);
     },
     // Calendrier : configuration livrée + règlements, tâches des projets et rendez-vous de décision (sens unique P1).
     calendarDefaults: () => ({ budgetPatrimoine: { ordre: 20, configuration: CALENDAR_BUDGET_PATRIMOINE } }),
@@ -75,8 +76,8 @@ export const bpmExtensions = {
       const budget = state.budgets[budgetId];
       const principalBudgetId = comp?.budgetId;
       const funded = budget?.parentBudgetId === principalBudgetId
-        && Number.isInteger(budget.allocationCents)
-        && typeof budget.allocationDate === 'string';
+        && budget.allocationCents != null
+        && budget.allocationDate != null;
       const linkedIncome = Boolean(independentIncome && budget?.parentBudgetId === principalBudgetId);
       const guarded = Boolean(principalBudgetId && (principalBudgetId === budget?.id || funded || linkedIncome));
       if (guarded) {
@@ -108,7 +109,7 @@ export const bpmExtensions = {
     userSummary(state, user) {
       const comp = compositionOf(state, user.id);
       // Nombre d'entrées budgétaires (opérations et définitions récurrentes) : le site ouvre par défaut sur un user qui en a.
-      const entryCount = [state.operations, state.recurrences ?? {}].reduce((n, c) => n + Object.values(c).filter((o) => o.userId === user.id).length, 0);
+      const entryCount = objectsWith(state.operations, 'userId', user.id).length + objectsWith(state.recurrences ?? {}, 'userId', user.id).length;
       return { bpmCompositionId: comp?.id ?? null, principalBudgetId: comp?.budgetId ?? null, cycleState: comp ? cycleOf(state, comp.id)?.state ?? null : null, bpmPreparation: preparationOf(state, user.id).status, entryCount };
     },
 };

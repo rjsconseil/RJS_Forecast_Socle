@@ -4,6 +4,7 @@ import { check } from '../../socle/object-management/inspect.mjs';
 import { objectsWith, tous } from '../../socle/indexes.mjs';
 import { compositionOf, cycleOf } from './composition.mjs';
 import { preparationOf } from './cycle-state.mjs';
+import { euros } from './format.mjs';
 
 export const bpmInspection = {
   checks(state) {
@@ -74,7 +75,7 @@ export const bpmInspection = {
           }),
         clotures: tous(state.closures)
           .filter(inScope)
-          .map((c) => ({ closureId: c.id, userId: c.userId, periodKey: c.periodKey, periodStart: c.periodStart, periodEnd: c.periodEnd, result: c.resultCents / 100, formula: c.calculation.formula, parameterRevision: c.calculation.parameter?.revision ?? null, capitalizationId: c.capitalizationId, sourceOperationIds: c.sourceOperationIds })),
+          .map((c) => ({ closureId: c.id, userId: c.userId, periodKey: c.periodKey, periodStart: c.periodStart, periodEnd: c.periodEnd, result: euros(c.resultCents), formula: c.calculation.formula, parameterRevision: c.calculation.parameter?.revision ?? null, capitalizationId: c.capitalizationId, sourceOperationIds: c.sourceOperationIds })),
       };
     },
     csv: {

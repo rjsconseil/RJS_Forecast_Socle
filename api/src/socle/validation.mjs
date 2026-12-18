@@ -113,6 +113,31 @@ export function oneOf(field, value, allowed, fallback) {
 /** Nombre lu dans un paramètre d'adresse (texte) : sa valeur, NaN s'il n'en est pas un, `fallback` s'il est absent. */
 export const nombreDAdresse = (value, fallback) => (value === null || value === undefined || value === '' ? fallback : Number(value));
 
+/** Entier lu dans une adresse, ramené entre `min` et `max` ; `defaut` s'il est absent ou nul. */
+export const entierBorne = (value, defaut, min, max) => Math.min(Math.max(Number(value) || defaut, min), max);
+
+/** Nombre lu dans une adresse, arrondi puis ramené entre `min` et `max` ; `defaut` s'il est absent ou n'est pas un nombre. */
+export function entierBorneArrondi(value, defaut, min, max) {
+  const n = nombreDAdresse(value, NaN);
+  return Number.isFinite(n) ? Math.min(Math.max(Math.round(n), min), max) : defaut;
+}
+
+/** Entier lu dans une adresse : `defaut` s'il est absent, erreur de saisie (`message`) s'il n'est pas un entier entre `min` et `max`. */
+export function entierDAdresse(field, value, { defaut, min, max, message }) {
+  const n = nombreDAdresse(value, defaut);
+  if (!Number.isInteger(n) || n < min || n > max) fail('VALIDATION', message, { field });
+  return n;
+}
+
+/** Montant saisi en texte (« 12,50 », « 1 200.5 ») : converti en nombre ; toute autre valeur est rendue telle quelle. */
+export const nombreSaisi = (value) => (typeof value === 'string' && value.trim() !== '' ? Number(value.replace(',', '.').replace(/\s/g, '')) : value);
+
+/** Valeur numérique ou null (absente, NaN, infinie). */
+export const nombreOuNull = (x) => (x === undefined || x === null || !Number.isFinite(x) ? null : x);
+
+/** Valeur d'une ligne de calcul : un booléen compte 1 ou 0, sinon nombre ou null. */
+export const nombreDeLigne = (x) => (typeof x === 'boolean' ? (x ? 1 : 0) : nombreOuNull(x));
+
 /** Saisie oui / non : un booléen, ou la valeur par défaut quand rien n'est donné. */
 /** Entier strictement positif (valeur facultative d'un paramètre interne) : vrai seulement pour un tel nombre. */
 export const entierPositif = (value) => Number.isInteger(value) && value > 0;

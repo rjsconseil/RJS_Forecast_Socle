@@ -1,6 +1,6 @@
 // Lectures BPM — registre des flux : lignes du cycle, flux des projets, perspectives financières, détail d'une ligne.
 import { fail } from '../../socle/errors.mjs';
-import { date, oneOf } from '../../socle/validation.mjs';
+import { date, entierDAdresse, oneOf } from '../../socle/validation.mjs';
 import { parseOccurrenceKey } from '../budget/api.mjs';
 import { addDays, today, periodContaining, periodByIndex } from '../budget/api.mjs';
 import { linkedProjectBudgets, isValidatedMove, projectFundingSource } from '../budget/api.mjs';
@@ -80,8 +80,7 @@ export function createRegisterReads(socle, h, kit) {
    */
   function financialOutlook(ctx, q = {}) {
     const b = base(ctx);
-    const horizon = Number(q.horizon ?? 3);
-    if (!Number.isInteger(horizon) || horizon < 1 || horizon > 12) fail('VALIDATION', 'Choisissez entre 1 et 12 cycles.', { field: 'horizon' });
+    const horizon = entierDAdresse('horizon', q.horizon, { defaut: 3, min: 1, max: 12, message: 'Choisissez entre 1 et 12 cycles.' });
     const stockCents = summary(ctx).figures['bpm.patrimoineDisponible'].valueCents;
     if (!b.cs) return { context: contextOf(b), stockCents, waitingCents: 0, waiting: [], cycles: [], pending: [], reason: 'Fixez l’ancrage du cycle pour projeter les budgets. Le patrimoine reste disponible sans cycle.' };
     const current = b.cs.current;
@@ -233,7 +232,7 @@ export function createRegisterReads(socle, h, kit) {
   function projectOfLine(state, view) {
     const pb = state.budgets[view.budgetId];
     if (pb?.role !== 'standard') return null;
-    const funded = Number.isInteger(pb.allocationCents) && typeof pb.allocationDate === 'string';
+    const funded = pb.allocationCents != null && pb.allocationDate != null;
     const operation = view.operationId ? state.operations[view.operationId] : null;
     const inclusion = view.direction === 'income' && (!view.settled || operation && isValidatedMove(operation, pb))
       ? 'income' : !funded ? 'unfunded' : !view.settled ? 'pending' : operation && isValidatedMove(operation, pb) ? 'included' : 'before-allocation';
@@ -276,7 +275,7 @@ export function createRegisterReads(socle, h, kit) {
     // l'attribution d'un projet financé. Un règlement antérieur reste hors de cette enveloppe.
     const pb = state.budgets[view.budgetId];
     const independentIncome = line.operationId && state.operations[line.operationId]?.independentIncome;
-    const protectedClosure = (ymd) => ymd && (view.budgetId === b.comp.budgetId || independentIncome || Number.isInteger(pb?.allocationCents) && pb?.allocationDate && ymd >= pb.allocationDate) ? closedPeriodOf(state, b.cycle, ymd) : null;
+    const protectedClosure = (ymd) => ymd && (view.budgetId === b.comp.budgetId || independentIncome || pb?.allocationCents != null && pb?.allocationDate && ymd >= pb.allocationDate) ? closedPeriodOf(state, b.cycle, ymd) : null;
     const editClosure = pb?.role === 'standard' ? protectedClosure(view.accountingDate ?? view.realizedDate) : protectedClosure(view.plannedDate) ?? protectedClosure(view.realizedDate);
     const canEdit = view.kind === 'occurrence' || !editClosure;
     const timingPeriod = (ymd) => {
@@ -295,7 +294,7 @@ export function createRegisterReads(socle, h, kit) {
       project: projectOfLine(state, view),
       timing: { plannedPeriod: timingPeriod(view.plannedDate), realizedPeriod: timingPeriod(view.realizedDate), accountingPeriod: timingPeriod(view.accountingDate ?? view.realizedDate) },
       actions: {
-        canSettle: !view.settled && !(view.direction === 'charge' && pb?.taskFundingRequired && !Number.isInteger(pb.allocationCents)),
+        canSettle: !view.settled && !(view.direction === 'charge' && pb?.taskFundingRequired && pb.allocationCents == null),
         canCancelSettlement: view.settled && !protectedClosure(view.accountingDate ?? view.realizedDate),
         canEdit,
         // Doublon ou erreur de saisie : une opération ponctuelle s'annule tant que ses dates ne sont pas closes.

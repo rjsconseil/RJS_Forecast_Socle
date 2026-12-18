@@ -2,7 +2,8 @@
 // (périodes, configuration, clôture comptable), projets de la vie de l'ensemble.
 import { cycleFields, assertCycleChange } from '../budget/api.mjs';
 import { fail } from '../../socle/errors.mjs';
-import { expectedRevisionOf, oneOf, text } from '../../socle/validation.mjs';
+import { entierBorne, expectedRevisionOf, nombreDAdresse, oneOf, text } from '../../socle/validation.mjs';
+import { euros } from './format.mjs';
 import { CADENCES } from '../budget/api.mjs';
 import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
 import { ensureCyclePeriods } from './cycle-ids.mjs';
@@ -103,7 +104,7 @@ export function principalCommands(socle, kit) {
           // Le plafond se calcule au terme de la saisie, quel que soit l'ordre des entrées et des charges.
           const newCharges = [];
           for (const [i, e] of (input.entries ?? []).entries()) {
-            const initialTask = mode === 'branch' && out.taskIds?.length ? (e.taskIndex === undefined && out.taskIds.length === 1 ? out.taskIds[0] : Number.isInteger(e.taskIndex) ? out.taskIds[e.taskIndex] : undefined) : undefined;
+            const initialTask = mode === 'branch' && out.taskIds?.length ? (e.taskIndex === undefined && out.taskIds.length === 1 ? out.taskIds[0] : out.taskIds[e.taskIndex]) : undefined;
             const entry = { ...e, taskId: e.taskId ?? initialTask, budgetId, costCenterRef: refOf(e.costCenterRef) };
             if (e.recurrenceId) {
               // Même validation que l'édition directe, sans écrire hors du budget du parcours.
@@ -197,7 +198,7 @@ export function principalCommands(socle, kit) {
         comparison,
         operations: period ? socle.modules.budget.operationsOf(state, comp.budgetId, { from: period.start, to: period.end }) : [],
         lifeProjects: lifeProjects(state, comp),
-        patrimoine: { id: pat.id, revision: pat.revision, openingStock: pat.openingStockCents === null ? null : pat.openingStockCents / 100, openingDate: pat.openingDate, objective: pat.objectiveCents === null ? null : pat.objectiveCents / 100 },
+        patrimoine: { id: pat.id, revision: pat.revision, openingStock: euros(pat.openingStockCents), openingDate: pat.openingDate, objective: euros(pat.objectiveCents) },
       };
     },
 
@@ -207,7 +208,7 @@ export function principalCommands(socle, kit) {
       const { cycle } = requireComposition(state, ctx);
       const cs = cycleState(state, cycle);
       if (!cs) return { periods: [], total: 0, nextBefore: null };
-      return cs.page({ before: before === undefined ? undefined : Number(before), limit: Math.min(Math.max(Number(limit) || 24, 1), 240) });
+      return cs.page({ before: nombreDAdresse(before, undefined), limit: entierBorne(limit, 24, 1, 240) });
     },
 
     /** Aperçu de clôture (C02) : même contrat que la commande. */

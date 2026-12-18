@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : contrôles de type et petites conversions du BPM hors JavaScript métier — 18 décembre 2026
+
+- Programme « zéro calcul métier en JavaScript », famille **BPM**, première partie (PR 7a) : les contrôles de type
+  restants passent par la validation commune (`socle/validation.mjs` : `entierBorne`, `entierBorneArrondi`,
+  `entierDAdresse`, `nombreSaisi`, `nombreOuNull`, `nombreDeLigne`) ; une enveloppe attribuée se lit sur la colonne
+  typée (`allocationCents` non nul), plus par `Number.isInteger`.
+- Petites conversions : centimes ↔ euros par `cents` / `euros`, jours restants du cycle par la fonction pure
+  `joursRestants` (`socle/clock.mjs`), année d'une date par `anneeDe`.
+- Calculs JavaScript : bpm 44 → 34 (total 45 → 35) ; contrôles de type bpm 20 → 0, réglages 3 → 0 (total 23 → 0).
+
 ## Grand noyau (socle) : patrimoine sans calcul métier en JavaScript, calendrier hors programme — 18 décembre 2026
 
 - Programme « zéro calcul métier en JavaScript », famille **Patrimoine** : les conversions centimes → euros passent par

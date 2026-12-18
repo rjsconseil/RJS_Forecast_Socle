@@ -76,7 +76,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       .filter((l) => OPEN.includes(l.status))
       .map((l) => {
         const pb = state.budgets[l.budgetId];
-        const funded = Number.isInteger(pb?.allocationCents) && typeof pb?.allocationDate === 'string';
+        const funded = pb?.allocationCents != null && pb?.allocationDate != null;
         return { ...lineOf(l, essentials), nature: null, project: { ...l.project, funded, taskTitle: l.taskTitle ?? null } };
       });
 
