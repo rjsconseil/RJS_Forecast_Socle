@@ -109,7 +109,8 @@ CALL "PROC_MP_financement_reglements"($1::text,$2::date,$3::text,NULL,NULL,NULL)
 -- prélevé sur le patrimoine, réglé d'un projet. Procédure MB_sommes_periodes (11-budget.sql).
 CALL "PROC_MB_sommes_periodes"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- lecture progressionExcedent
--- Objectif d'excédent d'un budget de vie, par cycle : cumul des résultats clos, provision par période, progression.
+-- Objectif d'excédent d'un budget de vie, par cycle : cumul des résultats clos, provision par période, progression,
+-- plan (objectif à date, écart, reste à constituer, requis par période, période de fin).
 -- Procédure MB_progression_excedent (11-budget.sql).
 CALL "PROC_MB_progression_excedent"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- lecture bilans
@@ -157,3 +158,11 @@ CALL "PROC_CL_vie_natures"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- lecture vieATraiter
 -- Échéances à traiter du budget de vie et des projets qu'il finance. Procédure CL_vie_a_traiter (14-projet-de-vie.sql).
 CALL "PROC_CL_vie_a_traiter"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture vieResultats
+-- Résultats des cycles : épargne visée et atteinte de chaque clôture, nombre, total et moyenne par liaison de cycle.
+-- Procédure CL_vie_resultats (14-projet-de-vie.sql).
+CALL "PROC_CL_vie_resultats"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture vieProjets
+-- Projets financés par le budget de vie : réglé par période et par projet, pris sur le patrimoine.
+-- Procédure CL_vie_projets (14-projet-de-vie.sql).
+CALL "PROC_CL_vie_projets"($1::text,$2::date,$3::text,NULL,NULL,NULL);

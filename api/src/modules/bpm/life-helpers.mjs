@@ -8,6 +8,7 @@ export const KEYS = [
   'bpm.revenus', 'bpm.charges', 'bpm.chargesProjets', 'bpm.revenusProjets', RESULT, 'bpm.resteARecevoir', 'bpm.resteAPayer', 'bpm.soldeAttendu', 'bpm.resultatPrevu',
   'bpm.recuAvance', 'bpm.payeAvance', 'bpm.soldeAvecAvances', 'bpm.revenusPrevus',
   'bpm.tauxEpargne', 'bpm.consommationCharges', 'bpm.patrimoineConstitue', 'bpm.patrimoineDisponible', 'bpm.patrimoineFinPeriode', 'bpm.progressionObjectif', 'bpm.resteObjectif',
+  'bpm.ecartResultat',
 ];
 export const OPEN = ['late', 'due', 'pending'];
 export const eur = (c) => centsInsecables(c);
@@ -33,6 +34,17 @@ export const addMonthsKey = (key, n) => {
   const i = y * 12 + (m - 1) + n;
   return `${Math.floor(i / 12)}-${pad((i % 12) + 1)}`;
 };
+/** Un résultat atteint l'épargne visée à partir de la part réglée (`atteinte`, en %, Réglages › Seuils et règles). */
+export const atteint = (resultatCents, cibleCents, atteinte) => resultatCents * 100 >= cibleCents * atteinte;
+/**
+ * Manque du solde attendu sur le budget initial quand il dépasse le seuil de vigilance (au moins INITIAL_GAP_MIN_CENTS,
+ * ou INITIAL_GAP_PCT % des revenus prévus) ; null sinon. `ecartCents` = solde attendu − budget initial.
+ */
+export function manqueSurLeBudgetInitial(ecartCents, revenusPrevusCents) {
+  if (ecartCents === null) return null;
+  const seuil = Math.max(INITIAL_GAP_MIN_CENTS, Math.round(((revenusPrevusCents ?? 0) * INITIAL_GAP_PCT) / 100));
+  return -ecartCents > seuil ? -ecartCents : null;
+}
 export const health = (state, alert = null) => ({ health: state, healthLabel: HEALTH_LABEL[state], alert });
 
 /** Ligne réduite pour l'affichage (le détail complet se lit par `/api/bpm/lines/:id`). */

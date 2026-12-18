@@ -3,6 +3,26 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : résultats des cycles, plan d'excédent et projets financés calculés par la base — 18 décembre 2026
+
+- Programme « zéro calcul métier en JavaScript », famille **BPM**, partie 7b bis : la page projet de vie ne calcule
+  plus rien elle-même (24 calculs → 1).
+- `14-projet-de-vie.sql` : `FUNC_CL_vie_resultats` / `PROC_CL_vie_resultats` (épargne visée de chaque clôture — objectif
+  d'excédent, sinon épargne figée à la clôture ou dans son bilan, sinon celle du budget —, atteinte selon
+  `seuil.epargne.atteinte`, nombre, atteints, total et moyenne par liaison) et `FUNC_CL_vie_projets` /
+  `PROC_CL_vie_projets` (réglé de chaque projet par période, pris sur le patrimoine). Lectures `vieResultats`,
+  `vieProjets`, lancées par `PROC_CL_lot`.
+- `11-budget.sql` : `FUNC_MB_progression_excedent` rend aussi le plan de l'objectif d'excédent (objectif à date, écart,
+  en avance, cycles restants, reste à constituer, requis par période, période de fin, atteint) avec les formules de
+  Réglages ; la page des directives garde sa forme.
+- L'écart au budget initial lit la métrique `bpm.ecartResultat` (même formule, enregistrée à chaque clôture) ; le
+  calcul en double `cycle.ecartAuBudgetInitial` est retiré du catalogue. Le seuil « solde sous le budget initial » et
+  l'atteinte du cycle en cours passent par deux fonctions pures (`manqueSurLeBudgetInitial`, `atteint`).
+- Reste 1 calcul : « attendu après la clôture » additionne deux chiffres figés à la clôture d'une période close ; il
+  passera en base avec les chiffres enregistrés des clôtures.
+- Relevés sur la copie : 56 693 valeurs, 0 écart (et 56 791 avec un objectif d'excédent ajouté) ;
+  `/mnt/project-files/revue-modele/releves-resultats-cycles-en-base.md`. Garde-fou : bpm 31 → 30.
+
 ## Grand noyau (socle) : page projet de vie calculée par la base (cycle, charges, échéances) — 18 décembre 2026
 
 - Programme « zéro calcul métier en JavaScript », famille **BPM**, partie 7b : `base-de-donnees/objets/14-projet-de-vie.sql`

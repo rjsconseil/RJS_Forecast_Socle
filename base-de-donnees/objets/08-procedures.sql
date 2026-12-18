@@ -216,4 +216,6 @@ BEGIN
   CALL "PROC_CL_vie_cycle"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_CL_vie_natures"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_CL_vie_a_traiter"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_CL_vie_resultats"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_CL_vie_projets"(profil, jour, mode, r, i, e); CLOSE r;
 END $$;

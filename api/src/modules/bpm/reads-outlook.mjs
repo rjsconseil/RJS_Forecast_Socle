@@ -174,7 +174,8 @@ export function createOutlookReads(socle, h, kit) {
         item('available', 'Disponible sur la période', available, expected === null ? 'Solde attendu inconnu' : 'Épargne nécessaire inconnue', ['Disponible = solde attendu − épargne nécessaire − provisions']),
         item('weekly', 'Montant indicatif par semaine', calcul('cycle.disponibleParSemaine', { disponible: available, semaines: weeks }), 'Disponible non calculable', [`${weeks ?? '?'} semaine(s) restantes dans la période`]),
       ],
-      surplus,
+      // Le plan de l'objectif d'excédent est lu par la page projet de vie ; la page des directives garde sa forme.
+      surplus: surplus && Object.fromEntries(Object.entries(surplus).filter(([k]) => k !== 'plan')),
     };
   }
 
