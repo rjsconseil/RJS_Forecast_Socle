@@ -224,7 +224,3 @@ Il s'agit des fonctions JavaScript qui faisaient un calcul métier sur les donn�
 
 **Contrôle de chaque bascule :** à chaque PR, les mêmes écrans sur la copie de ta base et sur un foyer d'essai, à 2
 dates, avant et après. Résultat : **0 écart**. Les relevés sont dans `revue-modele/releves-*.md`.
-
-## 8. Prochaine étape opérationnelle (planification nocturne)
-
-L'outillage de préparation nocturne et de nettoyage est livré par la PR #208 (`npm run base:preparer`, `npm run base:nettoyer`, script `deploy/preparer-nuit.sh`, ~1,30 s pour 18 profils / 486 empreintes). Son inscription en tâche planifiée (`launchd` sur le Mac ou `cron`/timer sur serveur) reste en attente de ton accord.
