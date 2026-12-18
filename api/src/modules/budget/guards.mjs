@@ -55,7 +55,9 @@ export function createBudgetGuards(socle, funding) {
 
   /**
    * Garde des niveaux supérieurs sur la validation d'un règlement (opération réglée, réalisation,
-   * règlement d'une occurrence) : par exemple le dépassement du budget attribué à un projet.
+   * règlement d'une occurrence) : par exemple le dépassement du budget attribué à un projet. Elle est appelée juste
+   * après l'écriture du règlement dans le brouillon : `input.reglementId` désigne l'opération écrite, dont la base relit
+   * les chiffres avec ce règlement (`operationId` reste l'opération qui existait avant la commande, ou null).
    */
   function settlementGuard(tx, input, fund) {
     // Règlement financé : la part et le dépassement nécessaires sont accordés dans la même écriture.

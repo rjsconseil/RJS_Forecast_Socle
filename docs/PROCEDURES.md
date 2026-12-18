@@ -87,8 +87,8 @@ Une procédure ne reçoit pas les réglages du site du JavaScript : elle les lit
 ## Ajouter une procédure
 
 Dans [08-procedures.sql](../base-de-donnees/objets/08-procedures.sql), sous sa section, ou dans un fichier propre
-à une famille de calculs quand il est gros (par exemple [10-financement.sql](../base-de-donnees/objets/10-financement.sql),
-ajouté à la liste `FICHIERS` de l'installateur) :
+à une famille de calculs quand il est gros (par exemple [10-financement.sql](../base-de-donnees/objets/10-financement.sql) ou
+[11-budget.sql](../base-de-donnees/objets/11-budget.sql), ajouté à la liste `FICHIERS` de l'installateur) :
 
 1. tables `<SEC>_ent_<traitement>` et `<SEC>_res_<traitement>` (clé primaire, toutes les colonnes typées) ;
 2. fonction `FUNC_<SEC>_<traitement>_entrees(profil)` (ordre fixe) ;

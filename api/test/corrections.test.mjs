@@ -291,7 +291,8 @@ test('C09 dates civiles strictes (31 février refusé, années bissextiles), err
 test('C10 cycle de janvier 2026 lu en janvier 2078 : période courante en 2078, historique paginé', async () => {
   const { socle } = await makeSocle();
   const { ctx } = await makeUser(socle, { anchorDay: 1, cycleStartDate: '2026-01-01' });
-  await at('2078-01-15', async () => {
+  // Lu en 2078 : la vue du user est relue à cette date (lots calculés par la base pour ce jour).
+  await at('2078-01-15', () => socle.store.within(ctx.userId, () => {
     const d = socle.modules.bpm.dashboard(ctx);
     assert.equal(d.period.key, '2078-01');
     assert.equal(d.cycle.periodsTotal, 625);
@@ -307,7 +308,7 @@ test('C10 cycle de janvier 2026 lu en janvier 2078 : période courante en 2078, 
     assert.deepEqual([keys[0], keys.at(-1)], ['2078-01', '2026-01']);
     assert.equal(new Set(keys).size, 625);
     assert.equal(value(socle, ctx, 'bpm.revenus', '2050-06'), 0);
-  });
+  }, { screens: true }));
 });
 
 // ---------- C11 : un seul écrivain, aucun écrasement silencieux ----------

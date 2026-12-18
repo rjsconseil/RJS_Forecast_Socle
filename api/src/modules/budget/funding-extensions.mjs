@@ -5,9 +5,8 @@ import { today } from '../../socle/clock.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
 import { CADENCE_LABEL } from './recurrence.mjs';
 import { toEuros } from './views.mjs';
-import { fmt, inRegime, standardOfProject, sharesOf, returnsOf, requestsOf, openRequest, isAbandoned, abandonedRefusal, isValidatedCharge, fundingFigures } from './funding-rules.mjs';
+import { fmt, inRegime, standardOfProject, sharesOf, returnsOf, requestsOf, openRequest, isAbandoned, abandonedRefusal, fundingFigures, reglementDe } from './funding-rules.mjs';
 import { pendingFor } from './funding.mjs';
-import { calcul } from '../../socle/calc/catalogue/index.mjs';
 
 /** Crée le revenu de retour d'une tâche dans le budget de vie (ponctuel ou récurrent), dans la transaction. */
 export function triggerReturn(tx, socle, b, task, ret) {
@@ -67,39 +66,40 @@ export const fundingExtensions = {
     return [triggerReturn(tx, socle, b, task, ret)];
   },
 
-  /** Valider un règlement qui ferait dépasser le budget du projet exige l'autorisation du budget de vie. */
-  settlementGuard(state, { budgetId, direction, amountCents, realizedDate, accountingDate, authorizeTaskOverrun = false, taskId, operationId, recurrenceId, occurrenceDate }) {
+  /**
+   * Valider un règlement qui ferait dépasser la part de sa tâche ou le budget du projet exige une part suffisante, ou
+   * l'autorisation du budget de vie. La garde est appelée juste après l'écriture du règlement dans le brouillon
+   * (`reglementId`) : ses chiffres avec ce règlement sont relus par la base (lecture `financementReglements`).
+   */
+  settlementGuard(state, { budgetId, direction, amountCents, realizedDate, accountingDate, authorizeTaskOverrun = false, taskId, operationId, reglementId, recurrenceId, occurrenceDate }) {
     const b = state.budgets[budgetId];
-    const previous = operationId ? state.operations[operationId] : null;
-    const previousPaid = previous && isValidatedCharge(previous, b) ? previous.realizedAmountCents : 0;
     // Une validation antérieure à la première attribution reste dans l'historique, hors enveloppe.
     if (inRegime(b) && (accountingDate ?? realizedDate) < b.allocationDate) return;
     if (direction === 'charge' && b?.taskFundingRequired) {
       if (!inRegime(b)) fail('FORBIDDEN_BY_RULE', `Attribuez d’abord une enveloppe au projet « ${b.name} » : ses dépenses se règlent sur les parts de ses tâches.`, { field: 'budgetId', budgetId });
       if (!taskId || state.tasks[taskId]?.projectId !== b.coreProjectId) fail('FORBIDDEN_BY_RULE', `Reliez cette dépense à une tâche du projet « ${b.name} » avant de la régler : chaque règlement consomme la part d’une tâche.`, { field: 'taskId', budgetId });
-      const sfig = fundingFigures(state, b);
-      const taskPaid = (sfig.byTask[taskId]?.paidCents ?? 0) - (previous?.taskId === taskId ? previousPaid : 0);
+    }
+    if (direction !== 'charge' || !inRegime(b)) return;
+    const r = reglementDe(state, reglementId);
+    if (b.taskFundingRequired) {
       const share = sharesOf(b)[taskId] ?? null;
-      if (!(share > 0) || (taskPaid + amountCents > share && !authorizeTaskOverrun)) {
+      if (!(share > 0) || (r.overShareCents > 0 && !authorizeTaskOverrun)) {
         const title = state.tasks[taskId]?.title ?? 'la tâche';
-        const needed = taskPaid + amountCents;
+        const needed = r.taskPaidCents;
         fail(
           'FORBIDDEN_BY_RULE',
           share === null
             ? `« ${title} » n’a pas encore de part de l’enveloppe : accordez-lui au moins ${fmt(needed)} pour régler cette dépense.`
-            : `« ${title} » : part de ${fmt(share)}, déjà ${fmt(taskPaid)} réglés ; ce règlement de ${fmt(amountCents)} la dépasserait de ${fmt(needed - share)}. Portez sa part à ${fmt(needed)} pour le régler.`,
-          { reason: 'task-share', field: 'taskId', budgetId, budgetRevision: b.revision, taskId, taskTitle: title, shareCents: share, paidCents: taskPaid, amountCents, neededCents: needed, availableCents: sfig.availableCents, grantOverrunCents: calcul('projets.depassementDeLAccord', { besoin: needed, part: share, disponible: sfig.availableCents }), ...pendingFor(state, sfig, taskId, needed) },
+            : `« ${title} » : part de ${fmt(share)}, déjà ${fmt(r.taskPaidOthersCents)} réglés ; ce règlement de ${fmt(amountCents)} la dépasserait de ${fmt(r.overShareCents)}. Portez sa part à ${fmt(needed)} pour le régler.`,
+          { reason: 'task-share', field: 'taskId', budgetId, budgetRevision: b.revision, taskId, taskTitle: title, shareCents: share, paidCents: r.taskPaidOthersCents, amountCents, neededCents: needed, availableCents: r.availableCents, grantOverrunCents: r.grantOverrunCents, ...pendingFor(state, fundingFigures(state, b), taskId, needed) },
         );
       }
     }
-    if (direction !== 'charge' || !inRegime(b) || (accountingDate ?? realizedDate) < b.allocationDate) return;
-    const fig = fundingFigures(state, b);
-    const after = fig.paidCents - previousPaid + amountCents;
-    if (after <= fig.ceilingCents) return;
+    if (!(r.overCeilingCents > 0)) return;
     fail(
       'OVERRUN_AUTHORIZATION_REQUIRED',
-      `Ce règlement porterait les dépenses réglées du projet « ${b.name} » à ${fmt(after)}, au-delà de son enveloppe (${fmt(fig.ceilingCents)}) : le projet de vie doit autoriser un dépassement de ${fmt(after - fig.ceilingCents)}.`,
-      { reason: 'reglement', budgetId, taskId: taskId ?? null, overrunCents: after - fig.ceilingCents, paidCents: fig.paidCents, ceilingCents: fig.ceilingCents, amountCents, operationId: operationId ?? null, recurrenceId: recurrenceId ?? null, occurrenceDate: occurrenceDate ?? null },
+      `Ce règlement porterait les dépenses réglées du projet « ${b.name} » à ${fmt(r.projectPaidCents)}, au-delà de son enveloppe (${fmt(r.ceilingCents)}) : le projet de vie doit autoriser un dépassement de ${fmt(r.overCeilingCents)}.`,
+      { reason: 'reglement', budgetId, taskId: taskId ?? null, overrunCents: r.overCeilingCents, paidCents: r.projectPaidOthersCents, ceilingCents: r.ceilingCents, amountCents, operationId: operationId ?? null, recurrenceId: recurrenceId ?? null, occurrenceDate: occurrenceDate ?? null },
     );
   },
 };

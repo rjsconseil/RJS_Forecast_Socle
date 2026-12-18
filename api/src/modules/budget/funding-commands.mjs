@@ -3,7 +3,7 @@
 import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
-import { fmt, RETURN_CADENCES, TASK_COST_MODES, inRegime, FUNDING_SOURCES, fundingSourceOf, sharesOf, returnsOf, essentielDe, overrunsOf, overrunView, requestsOf, openRequest, isAbandoned, abandonedRefusal, requestView, isValidatedCharge, fundingFigures } from './funding-rules.mjs';
+import { fmt, RETURN_CADENCES, TASK_COST_MODES, inRegime, FUNDING_SOURCES, fundingSourceOf, sharesOf, returnsOf, essentielDe, overrunsOf, overrunView, requestsOf, openRequest, isAbandoned, abandonedRefusal, requestView, fundingFigures, reglementDe } from './funding-rules.mjs';
 import { taskFunding, pendingOf } from './funding.mjs';
 import { createProjectCommands } from './funding-project.mjs';
 import { triggerReturn } from './funding-extensions.mjs';
@@ -311,31 +311,28 @@ export function createFunding(socle, { lifeBudgetOf }) {
 
 
   /**
-   * Règlement financé (`fund: true` sur un règlement) : le user pilote le projet et le projet de vie. Avant la garde du
-   * règlement, dans la même écriture, la part de la tâche est portée au nécessaire (projet en mode strict) et le
-   * dépassement de l'enveloppe éventuel est autorisé. La garde `settlementGuard` s'applique ensuite telle quelle.
+   * Règlement financé (`fund: true` sur un règlement) : le user pilote le projet et le projet de vie. Juste après
+   * l'écriture du règlement dans le brouillon (`reglementId`) et avant sa garde, la part de la tâche est portée au
+   * nécessaire (projet en mode strict) et le dépassement de l'enveloppe éventuel est autorisé. Les montants sont relus
+   * par la base (lectures `financementReglements` et `financement`), avec ce règlement. La garde `settlementGuard`
+   * s'applique ensuite telle quelle.
    */
-  function fundSettlement(tx, { budgetId, direction, amountCents, realizedDate, accountingDate, taskId, operationId }) {
-    const current = () => tx.draft.budgets[budgetId];
+  function fundSettlement(tx, { budgetId, direction, realizedDate, accountingDate, taskId, reglementId }) {
+    const current = () => om.get(tx.draft, 'budget', budgetId);
     let b = current();
     if (direction !== 'charge' || b?.role !== 'standard' || !inRegime(b) || (accountingDate ?? realizedDate) < b.allocationDate) return;
     standardOf(tx.draft, tx.userId, budgetId);
-    const previous = operationId ? tx.draft.operations[operationId] : null;
-    const previousPaid = previous && isValidatedCharge(previous, b) ? previous.realizedAmountCents : 0;
     // Autoriser un achat au-delà de sa part n'augmente jamais cette part : le négatif doit rester visible.
     if (b.taskFundingRequired && !(sharesOf(b)[taskId] > 0) && taskId && tx.draft.tasks[taskId]?.projectId === b.coreProjectId) {
       // Une décision explicite groupée peut réserver une part initiale avant le règlement, sans effet comptable propre.
-      const fig = fundingFigures(tx.draft, b);
-      const needed = Math.max(amountCents, (fig.byTask[taskId]?.paidCents ?? 0) - (previous?.taskId === taskId ? previousPaid : 0) + amountCents);
-      const sharesAfter = fig.sharesCents - (sharesOf(b)[taskId] ?? 0) + needed;
-      if (sharesAfter > fig.ceilingCents) newOverrun(tx, b, { taskId, reason: 'ventilation', amountCents: sharesAfter - fig.ceilingCents, note: 'Part initiale réservée lors de la validation du règlement.', approve: true });
+      om.update(tx, b, { taskSharesCents: { ...sharesOf(b), [taskId]: reglementDe(tx.draft, reglementId).neededShareCents } });
       b = current();
-      om.update(tx, b, { taskSharesCents: { ...sharesOf(b), [taskId]: needed } });
+      const depasse = fundingFigures(tx.draft, b).guards.sharesOverCeilingCents;
+      if (depasse > 0) newOverrun(tx, b, { taskId, reason: 'ventilation', amountCents: depasse, note: 'Part initiale réservée lors de la validation du règlement.', approve: true });
       b = current();
     }
-    const fig = fundingFigures(tx.draft, b);
-    const after = fig.paidCents - previousPaid + amountCents;
-    if (after > fig.ceilingCents) newOverrun(tx, b, { taskId: taskId ?? null, reason: 'reglement', amountCents: after - fig.ceilingCents, note: 'Règlement au-delà de l’enveloppe, autorisé en le validant.', approve: true });
+    const depasse = fundingFigures(tx.draft, b).guards.paidOverCeilingCents;
+    if (depasse > 0) newOverrun(tx, b, { taskId: taskId ?? null, reason: 'reglement', amountCents: depasse, note: 'Règlement au-delà de l’enveloppe, autorisé en le validant.', approve: true });
   }
 
   /**

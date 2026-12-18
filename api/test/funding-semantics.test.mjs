@@ -40,21 +40,29 @@ test('source et date comptables : le flux prime, données historiques lisibles s
   assert.equal(projectAccountingDate({ realizedDate:'2026-10-30' }), '2026-10-30');
 });
 
-test('prélèvements cumulés du patrimoine : immédiats sans cycle, revenus déduits et date de lecture respectée', () => {
-  const resolve = projectVariables.find(v => v.name === 'projets.prelevementsCumules').resolve;
-  const b = { id:'b', role:'standard', parentBudgetId:'life', allocationCents:100000, allocationDate:'2026-10-01', fundingSource:'cycle' };
-  const op = (id, direction, amount, date, source='patrimoine') => ({ id, budgetId:'b', direction, realizedAmountCents:amount, realizedDate:date, accountingDate:date, status:'realized', fundingSource:source });
-  const state = {budgets:{b},operations:{
-    old:op('old','charge',20000,'2026-10-10'),
-    charge:op('charge','charge',30000,'2026-11-03'),
-    income:op('income','income',5000,'2026-11-03'),
-    cycle:op('cycle','charge',90000,'2026-11-03','cycle'),
-    future:op('future','charge',10000,'2026-12-01'),
-  }};
-  const ctx={state,budgetId:'life'};
-  assert.equal(resolve(ctx).value,450,'la validation du jour affecte immédiatement le patrimoine sans période');
-  assert.equal(resolve({...ctx,period:{end:'2026-10-31'}}).value,200,'une lecture historique garde sa borne de date');
-  assert.deepEqual(resolve(ctx).sources.map(s=>s.id),['old','charge','income']);
+test('prélèvements cumulés du patrimoine : immédiats sans cycle, revenus déduits et date de lecture respectée', async () => {
+  // Sommes calculées par la base (lecture sommesPeriodes) ; la liste des mouvements reste le détail du chiffre.
+  const { socle: s } = await makeSocle();
+  const { ctx } = await camille(s);
+  const p = await at('2026-10-01', () => s.modules.bpm.projects.createProject(ctx, { requestKey: key(), title: 'Maison', amount: 1000, fundingSource: 'patrimoine' }));
+  const t = await s.modules.bpm.projects.createTask(ctx, { requestKey: key(), title: 'Toiture', projectId: p.coreProjectId });
+  const op = (label, direction, amount, date, fundingSource = 'patrimoine') => at(date, () => s.modules.budget.createOperation(ctx, { requestKey: key(), budgetId: p.budgetId, taskId: t.task.id, direction, label, amount, date, status: 'realized', fundingSource, costCenterRef: direction === 'income' ? 'std:salaires' : 'std:logement', fund: true }));
+  const ids = [
+    (await op('Ancienne', 'charge', 200, '2026-10-10')).operation.id,
+    (await op('Charge', 'charge', 300, TODAY)).operation.id,
+    (await op('Remboursement', 'income', 50, TODAY)).operation.id,
+  ];
+  await op('Au cycle', 'charge', 900, TODAY, 'cycle');
+  const lire = (period) => s.store.within(ctx.userId, () => s.withRuntime(() => {
+    const st = s.stateOf(ctx);
+    const life = Object.values(st.budgets).find((b) => b.id === st.budgets[p.budgetId].parentBudgetId);
+    return projectVariables.find((v) => v.name === 'projets.prelevementsCumules').resolve({ state: st, budgetId: life.id, period });
+  }));
+  const jour = await lire(null);
+  assert.equal(jour.value, 450, 'la validation du jour affecte immédiatement le patrimoine sans période');
+  assert.deepEqual(jour.sources.map((x) => x.id), ids);
+  assert.equal((await lire({ start: '2026-10-01', end: '2026-10-31' })).value, 200, 'une lecture historique garde sa borne de date');
+  await s.close();
 });
 
 test('réservations : enveloppe, parts et autorisations ne produisent ni flux, ni charge, ni prélèvement', async () => {

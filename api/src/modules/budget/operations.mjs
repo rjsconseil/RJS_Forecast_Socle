@@ -48,8 +48,10 @@ export function operationCommands(socle, kit) {
         enteredOn: today(),
       };
       guard(tx.draft, { ...fields, userId: tx.userId }, status === 'realized' && budget.role === 'standard' ? settlementDates(tx.draft, budgetId, fields) : [opDate, realizedDate].filter(Boolean), status === 'planned' ? [opDate] : []);
-      if (status === 'realized') settlementGuard(tx, { userId: tx.userId, budgetId, direction, amountCents: realizedAmountCents, realizedDate, accountingDate: fields.accountingDate, fundingSource: fields.fundingSource, taskId: fields.taskId, operationId: null }, input.fund);
-      return om.create(tx, 'operation', fields);
+      const created = om.create(tx, 'operation', fields);
+      // Gardes du règlement après son écriture : la base relit les chiffres du projet avec ce règlement.
+      if (status === 'realized') settlementGuard(tx, { userId: tx.userId, budgetId, direction, amountCents: realizedAmountCents, realizedDate, accountingDate: fields.accountingDate, fundingSource: fields.fundingSource, taskId: fields.taskId, operationId: null, reglementId: created.id }, input.fund);
+      return om.get(tx.draft, 'operation', created.id);
     },
 
     async createOperation(ctx, input = {}) {
@@ -84,10 +86,11 @@ export function operationCommands(socle, kit) {
           ? settlementDates(tx.draft, o.budgetId, o) : [o.date, o.accountingDate ?? o.realizedDate, patch.date].filter(Boolean);
         guard(tx.draft, { ...o, independentIncome: o.independentIncome || patch.independentIncome }, dates, o.status === 'planned' && patch.date !== o.date ? [patch.date] : []);
         // Changer la tâche ou le sens d'une charge déjà réglée ne contourne pas le financement de la tâche.
-        if (o.status === 'realized' && (patch.direction !== o.direction || patch.taskId !== undefined && patch.taskId !== o.taskId)) {
-          settlementGuard(tx, { userId: o.userId, budgetId: o.budgetId, direction: patch.direction, amountCents: o.realizedAmountCents, realizedDate: o.realizedDate, accountingDate: o.accountingDate, fundingSource: o.fundingSource, taskId: patch.taskId !== undefined ? patch.taskId : o.taskId, operationId: o.id }, input.fund);
-        }
+        const regarder = o.status === 'realized' && (patch.direction !== o.direction || patch.taskId !== undefined && patch.taskId !== o.taskId);
         om.update(tx, o, patch);
+        if (regarder) {
+          settlementGuard(tx, { userId: o.userId, budgetId: o.budgetId, direction: patch.direction, amountCents: o.realizedAmountCents, realizedDate: o.realizedDate, accountingDate: o.accountingDate, fundingSource: o.fundingSource, taskId: patch.taskId !== undefined ? patch.taskId : o.taskId, operationId: o.id, reglementId: o.id }, input.fund);
+        }
         return { operationId: id };
       });
       return { operation: operationView(socle.stateOf(ctx), socle.stateOf(ctx).operations[id]) };
@@ -111,8 +114,8 @@ export function operationCommands(socle, kit) {
         if (postsProjectIncome(tx.draft, o.budgetId, o.direction)) patch.independentIncome = true;
         taskFor(tx.draft, tx.userId, tx.draft.budgets[o.budgetId], o.taskId);
         guard(tx.draft, { ...o, ...patch }, settlementDates(tx.draft, o.budgetId, patch));
-        settlementGuard(tx, { userId: o.userId, budgetId: o.budgetId, direction: o.direction, amountCents: patch.realizedAmountCents, realizedDate: patch.realizedDate, accountingDate: patch.accountingDate, fundingSource: patch.fundingSource, taskId: o.taskId ?? null, operationId: o.id }, input.fund);
         om.update(tx, o, patch);
+        settlementGuard(tx, { userId: o.userId, budgetId: o.budgetId, direction: o.direction, amountCents: patch.realizedAmountCents, realizedDate: patch.realizedDate, accountingDate: patch.accountingDate, fundingSource: patch.fundingSource, taskId: o.taskId ?? null, operationId: o.id, reglementId: o.id }, input.fund);
         return { operationId: id };
       });
       return { operation: operationView(socle.stateOf(ctx), socle.stateOf(ctx).operations[id]) };

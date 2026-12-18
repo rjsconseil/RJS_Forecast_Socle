@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : sommes du budget et contrôles de règlement calculés par la base — 18 décembre 2026
+
+- Programme « zéro calcul métier en JavaScript », famille **Budget** : `base-de-donnees/objets/11-budget.sql` calcule, pour chaque budget et chaque période de cycle (jusqu'à la fin de la fenêtre des échéances, jour + 3 ans, pour les périodes à venir), les entrées et charges réglées, prévues, restantes et réglées d'avance, les flux des projets imputés au cycle, le prélevé sur le patrimoine, le réglé d'un projet et ses mouvements sans tâche (`PROC_MB_sommes_periodes`, lecture `sommesPeriodes`), et la progression de l'objectif d'excédent (`PROC_MB_progression_excedent`, lecture `progressionExcedent`) ; lot de section `PROC_MB_lot`.
+- Contrôles d'un règlement (`settlementGuard`, `fundSettlement`) : ils s'appliquent désormais **juste après l'écriture du règlement** dans le brouillon ; la base relit les chiffres du projet avec ce règlement (`PROC_MP_financement_reglements`, lecture `financementReglements` : réglé de la tâche et du projet, part nécessaire, dépassements). Le financement rend aussi l'écart plafond − parts, ce qu'il faut garder ou rendre à l'abandon et « toutes les tâches terminées ».
+- Calculs JavaScript : budget 9 → 0, financement 2 → 0 (total 80 → 69) ; contrôles de type du budget 2 → 0 (total 67 → 65). Accès directs à l'état 144 → 140.
+- Seule différence de détail : pour un règlement **déjà validé** que l'on revalide (tâche ou sens changé), le « déjà réglé » montré dans le message de dépassement exclut maintenant ce règlement ; pour un nouveau règlement rien ne change.
+- `FUNC_MB_sommes_periodes` tourne sans compilation JIT (elle coûtait ~100 ms pour ~6 ms de calcul). Les périodes de `PROC_CL_periodes` sont rendues dans un ordre fixe.
+- Test d'interface « Projets de la vie » : après « autoriser le dépassement », la part est rejouée par une seconde écriture ; le test attend (5 s au plus) que l'API la voie avant de juger. Depuis la PR du financement (commandes relues par la base, un peu plus longues), il la lisait parfois trop tôt : l'interface de main était en échec.
+- Copie de la base de Roosevelt : 728 valeurs (chiffres BPM de chaque période, registre, fiche du projet, contrôles) identiques avant/après, 24 vues identiques ; relevés dans `revue-modele/releves-budget-en-base.md`.
+
 ## Grand noyau (socle) : financement des projets calculé par la base — 17 décembre 2026
 
 - Programme « zéro calcul métier en JavaScript », famille **Financement** : les chiffres de l'enveloppe d'un projet de la vie (plafond, parts, engagé, réglé, reste, dépassements, état, déficit), ceux de chaque tâche (part, consommé, reste selon le temps ou les achats, part inutilisée) et le plan d'abandon d'un projet sont calculés par la base : procédures `PROC_MP_financement`, `PROC_MP_financement_taches`, `PROC_MP_financement_abandon` et lot `PROC_MP_lot` (`base-de-donnees/objets/10-financement.sql`), formules réglables de Réglages appliquées en SQL.

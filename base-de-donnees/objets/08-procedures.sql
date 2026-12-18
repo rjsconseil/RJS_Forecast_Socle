@@ -164,12 +164,12 @@ BEGIN
   IF mode = 'total' THEN
     IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
       OPEN resultat FOR SELECT r.id, r."cycleLinkId", r."periodKey", r."periodStart", r."periodEnd", r.rank, r."idCycle", r.opened, r."current"
-                        FROM "CL_res_periodes" r WHERE r.user_id = profil;
+                        FROM "CL_res_periodes" r WHERE r.user_id = profil ORDER BY r.id;
       issue := 'reutilise';
     ELSE
       OPEN resultat FOR SELECT p."cycleLinkId" || '@' || p."periodKey" AS id, p."cycleLinkId", p."periodKey", p."periodStart",
                                p."periodEnd", p.rank, p."idCycle", p.opened, p."current"
-                        FROM "FUNC_CL_periodes"(profil, jour) p;
+                        FROM "FUNC_CL_periodes"(profil, jour) p ORDER BY 1;
       issue := 'recalcule';
     END IF;
     RETURN;
@@ -193,7 +193,7 @@ BEGIN
     issue := 'enregistre';
   END IF;
   OPEN resultat FOR SELECT r.id, r."cycleLinkId", r."periodKey", r."periodStart", r."periodEnd", r.rank, r."idCycle", r.opened, r."current"
-                    FROM "CL_res_periodes" r WHERE r.user_id = profil;
+                    FROM "CL_res_periodes" r WHERE r.user_id = profil ORDER BY r.id;
 END $$;
 
 -- Lot complet de la section Cycles : chaque procédure de la section, dans le mode demandé.

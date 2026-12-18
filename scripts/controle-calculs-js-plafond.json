@@ -1,6 +1,6 @@
 {
-  "budget": 9,
-  "financement": 2,
+  "budget": 0,
+  "financement": 0,
   "cycle": 18,
   "calendrier": 3,
   "patrimoine": 4,
@@ -8,7 +8,7 @@
   "bpm": 44,
   "reglages": 0,
   "types": {
-    "budget": 2,
+    "budget": 0,
     "financement": 0,
     "cycle": 9,
     "calendrier": 22,

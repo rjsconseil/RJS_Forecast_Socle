@@ -75,9 +75,6 @@ export function recurrenceCommands(socle, kit) {
       }
       if (!Object.keys(p).length) continue;
       guard(tx.draft, o, settlementDates(tx.draft, o.budgetId, o));
-      if ('realizedAmountCents' in p) {
-        settlementGuard(tx, { userId: o.userId, budgetId: o.budgetId, direction: o.direction, amountCents: p.realizedAmountCents, realizedDate: o.realizedDate, accountingDate: o.accountingDate, fundingSource: o.fundingSource, taskId: o.taskId ?? null, operationId: o.id, recurrenceId: r.id, occurrenceDate: o.occurrenceDate }, input.fund);
-      }
       out.push([o, p]);
     }
     return out;
@@ -155,6 +152,10 @@ export function recurrenceCommands(socle, kit) {
         if (!deferCaps && r.direction === 'income') this.initRecurringCaps(tx, r.budgetId);
         for (const o of beyond) if (o.status === 'planned') om.update(tx, o, { status: 'cancelled', cancelledFrom: 'planned', cancelReason: 'Après la dernière échéance de la définition', closedAt: tx.now, closedOn: today() });
         for (const [o, p] of settledFix) om.update(tx, o, p);
+        // Gardes des règlements corrigés, après leur écriture : la base relit les chiffres du projet avec eux.
+        for (const [o, p] of settledFix) {
+          if ('realizedAmountCents' in p) settlementGuard(tx, { userId: o.userId, budgetId: o.budgetId, direction: o.direction, amountCents: p.realizedAmountCents, realizedDate: o.realizedDate, accountingDate: o.accountingDate, fundingSource: o.fundingSource, taskId: o.taskId ?? null, operationId: o.id, reglementId: o.id, recurrenceId: r.id, occurrenceDate: o.occurrenceDate }, input.fund);
+        }
         for (const o of removed) removeSettlement(tx, o);
         if (input.removeIn != null) dropOccurrencesIn(tx, tx.draft.recurrences[r.id], windowOption(input, 'removeIn'));
         return {
@@ -211,9 +212,11 @@ export function recurrenceCommands(socle, kit) {
           if (postsProjectIncome(tx.draft, rec.budgetId, direction)) accounting.independentIncome = true;
           taskFor(tx.draft, tx.userId, tx.draft.budgets[rec.budgetId], taskId);
           guard(tx.draft, { ...rec, ...accounting }, settlementDates(tx.draft, rec.budgetId, { realizedDate, ...accounting }));
-          settlementGuard(tx, { userId: rec.userId, budgetId: rec.budgetId, direction, amountCents: realizedAmountCents, realizedDate, ...accounting, taskId, operationId: existing?.id ?? null, recurrenceId: rec.id, occurrenceDate }, input.fund);
+          // Gardes du règlement après son écriture : la base relit les chiffres du projet avec ce règlement.
+          const garder = (reglementId) => settlementGuard(tx, { userId: rec.userId, budgetId: rec.budgetId, direction, amountCents: realizedAmountCents, realizedDate, ...accounting, taskId, operationId: existing?.id ?? null, reglementId, recurrenceId: rec.id, occurrenceDate }, input.fund);
           if (existing) {
             om.update(tx, existing, { status: 'realized', realizedAmountCents, realizedDate, closedAt: tx.now, closedOn: today(), ...accounting });
+            garder(existing.id);
             return { operationId: existing.id };
           }
           const op = om.create(tx, 'operation', {
@@ -235,6 +238,7 @@ export function recurrenceCommands(socle, kit) {
             costCenterId: rec.costCenterId,
             categoryId: rec.categoryId ?? null,
           });
+          garder(op.id);
           return { operationId: op.id };
         },
         { creation: true },

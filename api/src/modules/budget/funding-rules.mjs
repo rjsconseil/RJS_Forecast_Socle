@@ -153,8 +153,8 @@ export function fundingFigures(state, b) {
     taskCost: taskCostOf(b),
     life: null,
   };
-  // Gardes des commandes (calculées par la base) : dépassements du plafond, enveloppes minimales, après facturation et
-  // après abandon. Hors des réponses de l'API (propriété non énumérable).
+  // Gardes des commandes et contrôles du projet (calculés par la base) : dépassements du plafond, enveloppes minimales,
+  // après facturation et après abandon, enveloppe à garder. Hors des réponses de l'API (propriété non énumérable).
   Object.defineProperty(fig, 'guards', {
     value: Object.freeze({
       sharesOverCeilingCents: f.sharesOverCeilingCents,
@@ -164,9 +164,24 @@ export function fundingFigures(state, b) {
       allocationAfterBillingCents: f.allocationAfterBillingCents,
       allocationAfterAbandonCents: f.allocationAfterAbandonCents,
       releasedByAbandonCents: f.releasedByAbandonCents,
+      // Contrôles du projet : enveloppe non répartie, enveloppe à garder, reste rendable, tâches toutes terminées.
+      gapCents: f.gapCents,
+      keepCents: f.keepCents,
+      giveBackCents: f.giveBackCents,
+      allTasksDone: f.allTasksDone,
     }),
   });
   return fig;
+}
+
+/**
+ * Un règlement validé sur l'enveloppe d'un projet, relu par la base juste après son écriture (lecture
+ * `financementReglements`) : réglé de sa tâche avec et sans lui, part nécessaire, dépassements de la part et du plafond.
+ */
+export function reglementDe(state, operationId) {
+  const r = lectureEnVigueur(state, 'financementReglements').get(operationId);
+  if (!r) throw new DomainError('LOTS_ABSENTS', `Le règlement ${operationId} n'a pas été relu par la base pour cet état.`, { lecture: 'financementReglements', operationId });
+  return r;
 }
 
 /** Modes de calcul du budget restant d'une tâche : selon le temps restant (par défaut) ou selon le temps consommé. */

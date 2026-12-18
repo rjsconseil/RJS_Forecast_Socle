@@ -2,6 +2,8 @@
 // base-de-donnees/objets/03-lectures.sql. Les lignes sont calculées par la base, jamais en JavaScript.
 import { occurrenceKey } from './recurrence.mjs';
 import { memo } from '../../socle/indexes.mjs';
+import { lectureEnVigueur } from '../../socle/data/lectures.mjs';
+import { DomainError } from '../../socle/errors.mjs';
 
 const PAGES_MOUVEMENTS = ['/api/bpm/register', '/api/bpm/lines', '/api/bpm/centers', '/api/bpm/incomes', '/api/bpm/due',
   '/api/bpm/project-flows', '/api/bpm/spending-caps', '/api/bpm/caps-review'];
@@ -88,4 +90,37 @@ export const budgetLectures = [
     cle: 'id',
     pages: PAGES_FINANCEMENT,
   },
+  {
+    // Un règlement validé sur une enveloppe : son poids sur sa tâche et son projet (PROC_MP_financement_reglements).
+    // Lu par les gardes d'un règlement, juste après son écriture : aucune page ne l'affiche.
+    nom: 'financementReglements',
+    cle: 'id',
+    pages: [],
+  },
+  {
+    // Sommes d'un budget sur une période de cycle (PROC_MB_sommes_periodes) : clé `<budget>|<début>|<fin>`.
+    nom: 'sommesPeriodes',
+    cle: 'id',
+    pages: PAGES_FINANCEMENT,
+  },
+  {
+    // Objectif d'excédent d'un budget de vie, par cycle (PROC_MB_progression_excedent) : clé `<budget>|<cycle>`.
+    nom: 'progressionExcedent',
+    cle: 'id',
+    pages: ['/api/bpm'],
+  },
 ];
+
+/** Clé d'une ligne de `sommesPeriodes` : le budget et la période (sans période : jusqu'au jour de la lecture). */
+export const cleSommes = (budgetId, period, jour) => `${budgetId}|${period?.start ?? ''}|${period?.end ?? jour}`;
+
+/**
+ * Sommes d'un budget sur une période de cycle (sans période : jusqu'au jour des lots), calculées par la base (lecture
+ * `sommesPeriodes`, procédure PROC_MB_sommes_periodes).
+ */
+export function sommesDe(state, budgetId, period) {
+  const lecture = lectureEnVigueur(state, 'sommesPeriodes');
+  const ligne = lecture.get(cleSommes(budgetId, period, lecture.jour));
+  if (!ligne) throw new DomainError('LOTS_ABSENTS', `Les sommes du budget ${budgetId} n'ont pas été calculées par la base pour cette période.`, { lecture: 'sommesPeriodes', budgetId, periodStart: period?.start ?? null });
+  return ligne;
+}

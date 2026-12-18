@@ -42,9 +42,9 @@ export function taskFunding(state, fig, taskId) {
     paidBeforeCents: t.paidBeforeCents,
     unusedCents: t.unusedCents,
   };
-  // Gardes des commandes : demande ouverte de la tâche et ce qu'elle porterait au-delà du plafond du projet (hors des
-  // réponses de l'API).
-  for (const k of ['requestCents', 'requestOverCeilingCents', 'requestTopUpOverCeilingCents']) Object.defineProperty(figures, k, { value: t[k] });
+  // Gardes des commandes : demande ouverte de la tâche et ce qu'elle porterait au-delà du plafond du projet ; part pas
+  // encore planifiée en charges (hors des réponses de l'API).
+  for (const k of ['requestCents', 'requestOverCeilingCents', 'requestTopUpOverCeilingCents', 'notPlannedCents']) Object.defineProperty(figures, k, { value: t[k] });
   return figures;
 }
 

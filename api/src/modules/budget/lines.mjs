@@ -1,7 +1,7 @@
 // Lignes de Budget : opérations et occurrences ramenées à une même forme datée, sommes de période et rapport
 // des plafonds. Fonctions pures sur l'état, sans écriture ; Budget et ses lecteurs les partagent.
 import { occurrenceDates, occurrenceKey } from './recurrence.mjs';
-import { fenetreEcheances, occurrencesReglees } from './lectures.mjs';
+import { fenetreEcheances, occurrencesReglees, sommesDe } from './lectures.mjs';
 import { indexBy, positions } from '../../socle/indexes.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 
@@ -208,9 +208,10 @@ export function periodSum(ctx, socle, { direction, realized, remaining = false, 
   const lines = budgetLines(ctx.state, [ctx.budgetId], { from: start, to: end, by: realized ? 'realized' : 'planned' }).filter(
     (l) => l.direction === direction && (!remaining || !l.settled) && (!advance || (l.settled && l.realizedDate < start)),
   );
-  const cents = lines.reduce((s, l) => s + (realized || advance ? l.realizedCents : l.plannedCents), 0);
+  // La somme vient de la base (lecture `sommesPeriodes`) ; les lignes servent de détail.
+  const colonne = `${direction}${realized ? 'Realized' : advance ? 'Advance' : remaining ? 'Remaining' : 'Planned'}Cents`;
   return {
-    value: cents / 100,
+    value: toEuros(sommesDe(ctx.state, ctx.budgetId, ctx.period)[colonne]),
     sources: lines.map((l) => sourceOf(l, realized || advance)),
     note: lines.length ? null : advance ? 'Rien de réglé d’avance pour la période' : remaining ? 'Rien en attente sur la période' : `Aucune opération ${realized ? 'réalisée' : 'prévue'} sur la période`,
   };
