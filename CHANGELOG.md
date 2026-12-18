@@ -3,6 +3,10 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — élagage de la copie MPV (3b)
+
+- Suppression de 16 composants sans consommateur. Le catalogue conserve ses métadonnées et chaque destination native fait l’objet d’un test de chargement. Voir [l’audit](docs/MPV-AUDIT-COMPOSANTS.md).
+
 ## Socle — séparation de la présentation MPV (3a)
 
 - Deux points d’entrée explicites, connexion et composants. Les cinq pages natives et le cadre délèguent les accès à BpmApi à des contrôleurs sans rendu.

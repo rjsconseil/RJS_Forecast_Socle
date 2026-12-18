@@ -1,3 +1,4 @@
+import { reflectComponentType } from '@angular/core';
 import { describe, expect, it } from 'vitest';
 import { TEXTES_DE_TOUT_LE_SITE as TEXTES_D_ORIGINE, texteDuSite } from '../core/textes';
 import { APPLICATIONS } from '../platform/applications';
@@ -12,6 +13,13 @@ const toutes = [...MPV_PAGES, ...MPV_ECRANS, ...MPV_FICHES];
 const routes = MPV_APPLICATION.routes.filter(r => !r.redirectTo);
 
 describe('Mon projet de vie · le parcours', () => {
+  for (const destination of toutes) {
+    it('charge le composant du parcours ' + mpvUrl(destination.slug), async () => {
+      const component = await destination.ecran();
+      expect(reflectComponentType(component)?.isStandalone).toBe(true);
+    });
+  }
+
   it('part de Mon quotidien, puis suit les cinq étapes du cycle, numérotées dans l’ordre', () => {
     expect(MPV_ETAPES.map(e => e.cle)).toEqual(['quotidien', 'preparer', 'vivre', 'projets', 'cloturer', 'patrimoine']);
     expect(MPV_ETAPES.map(e => e.numero)).toEqual([0, 1, 2, 3, 4, 5]);
