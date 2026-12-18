@@ -202,4 +202,10 @@ LANGUAGE plpgsql AS $$
 DECLARE r refcursor; i text; e text;
 BEGIN
   CALL "PROC_CL_periodes"(profil, jour, mode, r, i, e); CLOSE r;
+  -- Bilans (12-bilans.sql).
+  CALL "PROC_CL_bilans"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_CL_bilans_projets"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_CL_bilans_postes"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_CL_bilans_totaux"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_CL_bilans_registre"(profil, jour, mode, r, i, e); CLOSE r;
 END $$;

@@ -57,9 +57,22 @@ export const CYCLE_ID_PATTERN = /^(JAN|FEV|MAR|AVR|MAI|JUN|JUL|AOU|SEP|OCT|NOV|D
 /** Rang d'une période dans le cycle (1 pour la première période). */
 export const cycleRankOf = (period, firstIndex) => period.index - firstIndex + 1;
 
+/** Période d'un rang du cycle (1 pour la première période). */
+export const periodOfRank = (firstIndex, rank, anchorDay) => periodByIndex(firstIndex + rank - 1, anchorDay);
+
+/** Période qui suit celle d'une clé (YYYY-MM). */
+export const periodAfterKey = (key, anchorDay) => periodByIndex(indexOfKey(key) + 1, anchorDay);
+
+/** Périodes d'un index à un autre (inclus), dans l'ordre. */
+export function periodsBetween(fromIndex, toIndex, anchorDay) {
+  const out = [];
+  for (let index = fromIndex; index <= toIndex; index++) out.push(periodByIndex(index, anchorDay));
+  return out;
+}
+
 export function cycleIdOf(period, firstIndex) {
   const rank = cycleRankOf(period, firstIndex);
-  if (!Number.isInteger(rank) || rank < 1) return null;
+  if (!(rank >= 1)) return null;
   const [y, m] = period.start.split('-').map(Number);
   return `${CYCLE_MONTH_CODES[m - 1]}${String(y % 100).padStart(2, '0')}_${String(rank).padStart(5, '0')}`;
 }
@@ -84,7 +97,7 @@ export function cycleBounds(cycle, now = today()) {
   if (cycle?.state !== 'active') return null;
   const first = periodContaining(cycle.startDate, cycle.anchorDay);
   const current = now < cycle.startDate ? first : periodContaining(now, cycle.anchorDay);
-  return { first, current, count: current.index - first.index + 1 };
+  return { first, current, count: cycleRankOf(current, first.index) };
 }
 
 /** Une page de l'historique, du plus récent au plus ancien : `limit` périodes avant l'index `before` (exclu). */

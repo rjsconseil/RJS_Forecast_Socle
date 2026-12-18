@@ -88,10 +88,13 @@ Une procédure ne reçoit pas les réglages du site du JavaScript : elle les lit
 
 Dans [08-procedures.sql](../base-de-donnees/objets/08-procedures.sql), sous sa section, ou dans un fichier propre
 à une famille de calculs quand il est gros (par exemple [10-financement.sql](../base-de-donnees/objets/10-financement.sql) ou
-[11-budget.sql](../base-de-donnees/objets/11-budget.sql), ajouté à la liste `FICHIERS` de l'installateur) :
+[11-budget.sql](../base-de-donnees/objets/11-budget.sql) ou [12-bilans.sql](../base-de-donnees/objets/12-bilans.sql), ajouté à la liste `FICHIERS` de
+l'installateur) :
 
 1. tables `<SEC>_ent_<traitement>` et `<SEC>_res_<traitement>` (clé primaire, toutes les colonnes typées) ;
-2. fonction `FUNC_<SEC>_<traitement>_entrees(profil)` (ordre fixe) ;
+2. fonction `FUNC_<SEC>_<traitement>_entrees(profil)` (ordre fixe) ; quand plusieurs procédures lisent les mêmes
+   entrées, une fonction commune au nom distinct (ex. `FUNC_CL_bilans_entrees_communes`), que chaque
+   `FUNC_<SEC>_<traitement>_entrees` relit (jamais une fonction qui s'appelle elle-même) ;
 3. procédure `PROC_<SEC>_<traitement>` sur le modèle de `PROC_CL_periodes` (outils."FUNC_mode_valide", "FUNC_empreinte",
    "FUNC_resultat_a_jour", "FUNC_verrou", "PROC_noter_resultat") ;
 4. l'ajouter au lot `PROC_<SEC>_lot` ;
@@ -99,7 +102,8 @@ Dans [08-procedures.sql](../base-de-donnees/objets/08-procedures.sql), sous sa s
    déclarée dans le module (nom, clé, pages) ; aucun calcul JavaScript : un brouillon de commande modifié et un
    aperçu sont relus par la base dans une écriture annulée, au point de la commande où le chiffre est lu (la commande
    est rejouée avec ces lots, mêmes identifiants) ; une règle lit une lecture sans recevoir le socle par
-   `lectureEnVigueur(state, nom)` ;
+   `lectureEnVigueur(state, nom)` ; colonnes lisibles par le site : entiers, décimaux, texte, liste de textes
+   (`text[]`), booléen, jour, horodatage ;
 6. relevés sur la copie (lignes, valeurs, EXPLAIN ANALYZE) ;
 7. la base change : réinstaller puis recharger (voir [base-de-donnees/README.md](../base-de-donnees/README.md)), et
    retester toute l'installation (les tests installent chacun leur base avec les mêmes scripts).

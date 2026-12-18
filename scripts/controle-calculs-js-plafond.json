@@ -1,7 +1,7 @@
 {
   "budget": 0,
   "financement": 0,
-  "cycle": 18,
+  "cycle": 9,
   "calendrier": 3,
   "patrimoine": 4,
   "noyau": 0,
@@ -10,7 +10,7 @@
   "types": {
     "budget": 0,
     "financement": 0,
-    "cycle": 9,
+    "cycle": 1,
     "calendrier": 22,
     "patrimoine": 11,
     "noyau": 0,

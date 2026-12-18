@@ -7,7 +7,7 @@ import { closuresOf, compositionOf, cycleOf, cyclePeriodsOf } from './compositio
 import { RESULT_METRIC } from './metrics.mjs';
 import { awaitingClosure, LOCK_PARAMETER, lockMessage } from './closing.mjs';
 import { clePeriode } from './lectures.mjs';
-import { cycleBounds, cycleIdOf, dayBefore, indexOfKey, periodByIndex, periodByKey, periodsPage, today } from '../budget/api.mjs';
+import { cycleBounds, cycleIdOf, dayBefore, periodAfterKey, periodByKey, periodsPage, today } from '../budget/api.mjs';
 
 
 /**
@@ -64,7 +64,7 @@ export function cycleState(state, cycle, now = today(), { periodes = null } = {}
     return { ...p, status: periodStatus(p, now, c), closureId: c?.id ?? null, idCycle: rec?.idCycle ?? cycleIdOf(p, bounds.first.index), opened: !!rec };
   };
   const last = closures.at(-1);
-  const firstOpen = decorate(last ? periodByIndex(indexOfKey(last.periodKey) + 1, cycle.anchorDay) : bounds.first);
+  const firstOpen = decorate(last ? periodAfterKey(last.periodKey, cycle.anchorDay) : bounds.first);
   return {
     ...bounds,
     current: decorate(bounds.current),

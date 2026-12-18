@@ -90,6 +90,9 @@ export function oneOf(field, value, allowed, fallback) {
   return value;
 }
 
+/** Nombre lu dans un paramètre d'adresse (texte) : sa valeur, NaN s'il n'en est pas un, `fallback` s'il est absent. */
+export const nombreDAdresse = (value, fallback) => (value === null || value === undefined || value === '' ? fallback : Number(value));
+
 /** Saisie oui / non : un booléen, ou la valeur par défaut quand rien n'est donné. */
 /** Entier strictement positif (valeur facultative d'un paramètre interne) : vrai seulement pour un tel nombre. */
 export const entierPositif = (value) => Number.isInteger(value) && value > 0;

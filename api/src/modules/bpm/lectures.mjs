@@ -1,5 +1,5 @@
-// Lectures nommées de BPM (voir socle/data/lectures.mjs) : lots SQL `cycles`, `allocations` et `payments`
-// et `periodes` (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
+// Lectures nommées de BPM (voir socle/data/lectures.mjs) : lots SQL `cycles`, `allocations`, `payments`, `periodes`
+// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
 
 /** Clé d'une ligne de règlements : un budget dans une période d'un cycle. */
 export const clePaiements = (cycleLinkId, budgetId, periodStart, periodEnd) => [cycleLinkId, budgetId, periodStart, periodEnd].join('\0');
@@ -32,5 +32,36 @@ export const bpmLectures = [
     nom: 'periodes',
     cle: 'id',
     pages: ['/api/bpm'],
+  },
+  {
+    // Une période du cycle dont le bilan est calculé (pas enregistré à la clôture) : flux, natures, échéances,
+    // décisions, plus grosse dépense, plafonds dépassés, projets dotés, résultats des autres cycles clos.
+    nom: 'bilans',
+    cle: 'id',
+    pages: ['/api/bpm/bilans', '/api/bpm/meteo'],
+  },
+  {
+    // Un projet de la vie dans le bilan d'une période, par source de financement (période|rang).
+    nom: 'bilansProjets',
+    cle: 'id',
+    pages: ['/api/bpm/bilans', '/api/bpm/meteo'],
+  },
+  {
+    // Un poste dans le bilan d'une période : plus dépensés, postes des projets, dépassements (période|sorte|rang).
+    nom: 'bilansPostes',
+    cle: 'id',
+    pages: ['/api/bpm/bilans', '/api/bpm/meteo'],
+  },
+  {
+    // Une liaison de cycle : totaux des bilans et tendance des résultats des cycles clos.
+    nom: 'bilansTotaux',
+    cle: 'id',
+    pages: ['/api/bpm/bilans', '/api/bpm/meteo'],
+  },
+  {
+    // Un projet de la vie : ce qu'il a réglé sur les cycles clos et sur les cycles ouverts des bilans.
+    nom: 'bilansRegistre',
+    cle: 'id',
+    pages: ['/api/bpm/bilans', '/api/bpm/meteo'],
   },
 ];
