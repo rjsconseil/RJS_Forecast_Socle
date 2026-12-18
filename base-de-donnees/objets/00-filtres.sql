@@ -43,6 +43,15 @@ RETURNS boolean LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
      AND (coalesce(sens IN ('charge', 'income') AND enveloppe IS NOT NULL AND coalesce(comptable, realisee) >= attribution, false)
           OR (coalesce(sens = 'income', false) AND gain_independant IS TRUE)) $$;
 
+-- Projet de la vie « en régime » : un budget de projet qui a reçu une enveloppe (montant et date d'attribution).
+CREATE OR REPLACE FUNCTION "FUNC_MP_projet_en_regime"(role text, enveloppe bigint, attribution date) RETURNS boolean
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT "FUNC_MB_budget_de_projet"(role) AND enveloppe IS NOT NULL AND attribution IS NOT NULL $$;
+
+-- Demande de part d'une tâche encore ouverte : en attente du projet ou du budget de vie.
+CREATE OR REPLACE FUNCTION "FUNC_MP_demande_ouverte"(statut text) RETURNS boolean
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT coalesce(statut IN ('pending', 'awaiting-life'), false) $$;
+
 -- Tâche terminée.
 CREATE OR REPLACE FUNCTION "FUNC_MP_tache_terminee"(statut text) RETURNS boolean
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT coalesce(statut = 'done', false) $$;

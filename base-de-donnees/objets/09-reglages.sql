@@ -54,11 +54,12 @@ BEGIN
   RETURN v_sql;
 END $$;
 
--- Arrondi d'un résultat comme le site (Math.round : une moitié vers le haut) ; décimales inconnues : pas d'arrondi.
+-- Arrondi d'un résultat comme le site (Math.round : une moitié vers le haut), écrit avec ses seules décimales ;
+-- décimales inconnues : pas d'arrondi.
 CREATE OR REPLACE FUNCTION outils."FUNC_arrondi"(x numeric, decimales integer) RETURNS numeric
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
   SELECT CASE WHEN decimales IS NULL THEN x
-    ELSE floor(x * power(10::numeric, decimales) + 0.5) / power(10::numeric, decimales) END $$;
+    ELSE round(floor(x * power(10::numeric, decimales) + 0.5) / power(10::numeric, decimales), decimales) END $$;
 
 -- Formule en vigueur appliquée à des expressions SQL : chaque repère {nom} devient l'expression de même rang dans
 -- p_expressions (une colonne, un paramètre $n…) ; un nom sans expression vaut une valeur inconnue (NULL).
@@ -88,3 +89,14 @@ BEGIN
   RETURN outils."FUNC_arrondi"(v_resultat,
     (SELECT f.decimales FROM "PARAM_formules" f WHERE f.cle = p_cle AND f.origine));
 END $$;
+
+-- Décimales d'arrondi d'un calcul (celles de son origine : 0 pour des centimes).
+CREATE OR REPLACE FUNCTION outils."FUNC_formule_decimales"(p_cle text) RETURNS integer
+LANGUAGE sql STABLE AS $$ SELECT f.decimales FROM "PARAM_formules" f WHERE f.cle = p_cle AND f.origine $$;
+
+-- Formule en vigueur appliquée à des expressions SQL puis arrondie comme le site : le texte SQL d'un calcul() à placer
+-- dans une requête (procédures). Un agrégat s'écrit outils."FUNC_arrondi"(coalesce(sum(<formule appliquée>), 0), décimales).
+CREATE OR REPLACE FUNCTION outils."FUNC_formule_arrondie"(p_cle text, p_noms text[], p_expressions text[])
+RETURNS text LANGUAGE sql STABLE AS $$
+  SELECT 'outils."FUNC_arrondi"(' || outils."FUNC_formule_appliquee"(p_cle, p_noms, p_expressions) || ', '
+         || coalesce(outils."FUNC_formule_decimales"(p_cle)::text, 'NULL') || ')' $$;

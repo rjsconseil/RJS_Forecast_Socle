@@ -4,6 +4,7 @@ import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
 import { CADENCE_LABEL } from './recurrence.mjs';
+import { toEuros } from './views.mjs';
 import { fmt, inRegime, standardOfProject, sharesOf, returnsOf, requestsOf, openRequest, isAbandoned, abandonedRefusal, isValidatedCharge, fundingFigures } from './funding-rules.mjs';
 import { pendingFor } from './funding.mjs';
 import { calcul } from '../../socle/calc/catalogue/index.mjs';
@@ -19,7 +20,7 @@ export function triggerReturn(tx, socle, b, task, ret) {
     budgetId: b.parentBudgetId,
     direction: 'income',
     label: ret.label,
-    amount: ret.amountCents / 100,
+    amount: toEuros(ret.amountCents),
     costCenterRef: center.ref,
     note: `Retour du projet « ${b.name} » à la complétion de « ${task.title} ».`,
   };

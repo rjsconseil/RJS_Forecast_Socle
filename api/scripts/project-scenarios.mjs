@@ -124,7 +124,8 @@ export function serviceDriver(socle) {
     projectDetail: (prj) => P.projectDetail(ctx, prj.projectId),
     operations: () => Object.values(socle.state.operations).filter((o) => o.userId === ctx.userId),
     recurrences: () => budget.recurrences(ctx),
-    checks: () => socle.inspector.checks(socle.state),
+    // Contrôles dans la vue du user (lots du financement calculés par la base), comme GET /api/om/checks.
+    checks: () => socle.store.within(ctx.userId, () => socle.inspector.checks(socle.stateOf(ctx))),
   };
 }
 

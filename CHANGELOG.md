@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : financement des projets calculé par la base — 17 décembre 2026
+
+- Programme « zéro calcul métier en JavaScript », famille **Financement** : les chiffres de l'enveloppe d'un projet de la vie (plafond, parts, engagé, réglé, reste, dépassements, état, déficit), ceux de chaque tâche (part, consommé, reste selon le temps ou les achats, part inutilisée) et le plan d'abandon d'un projet sont calculés par la base : procédures `PROC_MP_financement`, `PROC_MP_financement_taches`, `PROC_MP_financement_abandon` et lot `PROC_MP_lot` (`base-de-donnees/objets/10-financement.sql`), formules réglables de Réglages appliquées en SQL.
+- Les commandes (enveloppe, part d'une tâche, dépassement, facturation, abandon) lisent les chiffres relus par la base **au point de la commande** : un brouillon modifié est écrit puis annulé pour que la base calcule ses lots, et la commande est rejouée avec eux (mêmes identifiants). Les garde-fous des commandes (parts au-delà du plafond, enveloppe minimale) sont des colonnes calculées par la base.
+- Calculs JavaScript du financement : 13 → 2 fonctions (`fundSettlement` et `settlementGuard` restent jusqu'à la PR Budget, qui porte l'écriture des mouvements) ; contrôles de type 3 → 0. Accès directs à l'état 147 → 144.
+- Contrôles d'intégrité : le contrôle « parts dans le budget autorisé » se fait dans la vue d'un user ; sur la vue complète il est noté « non exécuté ».
+- Copie de la base de Roosevelt : 461 valeurs de financement identiques avant/après, 24 vues identiques ; relevés dans `revue-modele/releves-financement-en-base.md`.
+
 ## Grand noyau (socle) : test « Projets de la vie » stabilisé — 17 décembre 2026
 
 - `e2e/projets.e2e.mjs` jugeait parfois un règlement « non enregistré » alors que l'API l'avait écrit : « réseau au repos » arrivait avant l'écriture. Le test attend désormais (5 s au plus) que l'API voie la ligne réglée avant de juger. Constaté aussi sur `main` (1 lancement sur 4) ; avec la correction, les lancements passent.

@@ -6,7 +6,7 @@ import { today } from '../../socle/clock.mjs';
 import { expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
 import { occurrenceDates } from './recurrence.mjs';
 import { fmt, frDate, OVERRUN_REASONS, inRegime, returnsOf, isAbandoned, overrunView, fundingFigures } from './funding-rules.mjs';
-import { abandonPlan, abandonPreview } from './funding.mjs';
+import { abandonPlan, abandonPreview, taskFunding } from './funding.mjs';
 
 /** @param helpers gardes et écritures partagées avec `createFunding` */
 export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf, approval, grantRequest, newOverrun, noPendingOverrun }) {
@@ -59,14 +59,15 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
         taskOf(tx.draft, tx.userId, b, request.taskId);
         if (decision === 'refuse') om.update(tx, request, { status: 'refused', decidedAt: now });
         else {
+          // Chiffres relus par la base avec le dépassement autorisé : la demande tient-elle sous le nouveau plafond ?
           const fig = fundingFigures(tx.draft, b);
-          const after = fig.sharesCents + Math.max(0, request.amountCents - (fig.shares[request.taskId] ?? 0));
-          if (after <= fig.ceilingCents) grantRequest(tx, b, request);
+          const over = taskFunding(tx.draft, fig, request.taskId).requestTopUpOverCeilingCents;
+          if (over <= 0) grantRequest(tx, b, request);
           // Si la ventilation a changé entre-temps, la demande reste visible et doit être réexaminée.
           else {
             om.update(tx, request, { status: 'pending', overrunId: null });
             const title = tx.draft.tasks[request.taskId]?.title ?? 'la tâche';
-            notice = `Dépassement de ${fmt(x.amountCents)} autorisé : l’enveloppe passe à ${fmt(fig.ceilingCents)}. Mais les parts ont changé depuis la demande : accorder ${fmt(request.amountCents)} à « ${title} » demanderait encore ${fmt(after - fig.ceilingCents)}. La demande revient au projet pour être réexaminée.`;
+            notice = `Dépassement de ${fmt(x.amountCents)} autorisé : l’enveloppe passe à ${fmt(fig.ceilingCents)}. Mais les parts ont changé depuis la demande : accorder ${fmt(request.amountCents)} à « ${title} » demanderait encore ${fmt(over)}. La demande revient au projet pour être réexaminée.`;
           }
         }
       }
@@ -92,12 +93,13 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
         const next = due.map((x) => x.billingDate).filter(Boolean).sort()[0];
         fail('FORBIDDEN_BY_RULE', next ? `Les dépassements autorisés seront facturables à la fin du cycle, le ${frDate(next)} : rien à facturer avant.` : 'Aucun dépassement autorisé à facturer.', { nextBillingDate: next ?? null });
       }
-      for (const x of billable) {
-        const b = tx.draft.budgets[x.budgetId];
-        om.update(tx, b, { allocationCents: b.allocationCents + x.amountCents });
-        om.update(tx, x, { status: 'billed', billedAt: now });
-        touched.add(b.id);
+      // Enveloppe de chaque projet augmentée de ses dépassements facturables : calculée par la base (financement).
+      const enveloppes = new Map([...new Set(billable.map((x) => x.budgetId))].map((id) => [id, fundingFigures(tx.draft, om.get(tx.draft, 'budget', id)).guards.allocationAfterBillingCents]));
+      for (const [id, allocationCents] of enveloppes) {
+        om.update(tx, om.get(tx.draft, 'budget', id), { allocationCents });
+        touched.add(id);
       }
+      for (const x of billable) om.update(tx, x, { status: 'billed', billedAt: now });
       return { billed: billable.map((x) => x.id) };
     });
     return { budgetIds: [...touched] };

@@ -1,5 +1,6 @@
 import { check } from '../../socle/object-management/inspect.mjs';
 import { today } from '../../socle/clock.mjs';
+import { DomainError } from '../../socle/errors.mjs';
 import { objectsWith, tous } from '../../socle/indexes.mjs';
 // Contrôles financiers des projets. Le contexte de période est fourni par l'appelant ;
 // ce middleware ne dépend d'aucune composition ni d'aucun service BPM.
@@ -264,7 +265,16 @@ export function fundingChecks(state, periodOf = () => null) {
   // Projets de la vie financés par le budget de vie (C05, règles du 4 novembre 2026 [P]).
   const now = today();
   for (const b of tous(state.budgets).filter(inRegime)) {
-    const fig = fundingFigures(state, b, now);
+    let fig;
+    try {
+      fig = fundingFigures(state, b, now);
+    } catch (err) {
+      // Vue complète (tous les users) : les chiffres du financement sont calculés par la base user par user.
+      if (!(err instanceof DomainError) || err.code !== 'LOTS_ABSENTS') throw err;
+      out.push({ ...check('PRJ-01', 'integrity', 'budget', `Projet ${b.name} : parts des tâches dans le budget autorisé`,
+        'somme des parts ≤ budget attribué + dépassements autorisés', 'contrôle fait dans la vue du user (chiffres calculés par la base)', 'not-run', [b.id]), execution: 'not-run' });
+      continue;
+    }
     out.push(
       check(
         'PRJ-01',

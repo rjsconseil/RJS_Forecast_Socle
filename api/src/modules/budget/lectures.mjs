@@ -33,6 +33,12 @@ export const occurrencesReglees = (state) => memo(state.operations, 'materialize
 const PAGES_ECHEANCES = [...PAGES_MOUVEMENTS, ...PAGES_PROJETS, ...PAGES_BILANS, ...PAGES_CYCLE, ...PAGES_PILOTAGE,
   '/api/bpm/impact', '/api/bpm/budget-type', '/api/bpm/recurrences'];
 
+/**
+ * Pages qui lisent le financement des projets (fiches, synthèses, pilotage, contrôles, Mes projets) : toute l'API des
+ * applications. Les chiffres sont gardés en base (procédures MP_financement*), relus seulement quand leurs entrées changent.
+ */
+const PAGES_FINANCEMENT = ['/api/bpm', '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/admin', '/api/om'];
+
 export const budgetLectures = [
   {
     // Un mouvement non annulé, prêt à afficher : libellé, montant affiché, écart, poste, budget, tâche.
@@ -63,5 +69,23 @@ export const budgetLectures = [
     nom: 'echeances',
     cle: 'id',
     pages: PAGES_ECHEANCES,
+  },
+  {
+    // Financement d'un projet standard : enveloppe, dépassements, parts, engagé, réglé, reste, état (PROC_MP_financement).
+    nom: 'financement',
+    cle: 'id',
+    pages: PAGES_FINANCEMENT,
+  },
+  {
+    // Financement d'une tâche d'un projet standard : part, engagé, réglé, budget restant, temps (PROC_MP_financement_taches).
+    nom: 'financementTaches',
+    cle: 'id',
+    pages: PAGES_FINANCEMENT,
+  },
+  {
+    // Abandon d'un projet : sort de chaque dépassement accordé (PROC_MP_financement_abandon).
+    nom: 'financementAbandon',
+    cle: 'id',
+    pages: PAGES_FINANCEMENT,
   },
 ];

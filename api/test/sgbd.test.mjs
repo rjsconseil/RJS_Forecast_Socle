@@ -10,6 +10,7 @@ import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { camille, key, operation, rejects } from './helpers.mjs';
 import { adresseDesEssais } from '../../base-de-donnees/installation/base-essai.mjs';
 import { installer } from '../../base-de-donnees/installation/installer.mjs';
+import { enArrierePlan } from '../src/socle/data/engines/pg-screens.mjs';
 
 // Un test ne doit jamais vider le schéma public, même si la variable pointe sur la mauvaise base.
 // Les connexions créées par le moteur et celles des vérifications ont le même search_path isolé.
@@ -343,6 +344,8 @@ test('sgbd · schéma installé, table PARAM_colonnes, zéro DDL, champ non inst
     // 3. findBy n'exécute AUCUNE instruction DDL (CREATE INDEX) et readPartition(user) n'interroge ni pg_attribute ni les tables catalogue AA_MP_ref*
     const { ctx } = await camille(one);
     await one.store.engine.readPartition(ctx.userId); // chauffe le cache mémoire
+    // Les procédures qui ont recalculé enregistrent leur résultat en arrière-plan : on attend la fin avant d'espionner.
+    await Promise.allSettled([...enArrierePlan]);
     const seenSql = [];
     const origConnect = one.store.engine.pool.connect.bind(one.store.engine.pool);
     one.store.engine.pool.connect = async (...args) => {

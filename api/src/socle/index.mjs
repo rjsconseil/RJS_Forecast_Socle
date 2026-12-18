@@ -77,6 +77,7 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
   // Lectures nommées : chaque module déclare les siennes (nom, clé, pages) ; la base calcule leurs lots.
   const lectures = createLectures(registry.collect('lectures'));
   socle.lecture = lectures.lecture;
+  socle.runtime.lecture = lectures.lecture;
   socle.lectures = lectures.catalogue;
   socle.store.lotsDe = lectures.lotsDe;
   socle.stateOf = (ctx) => {

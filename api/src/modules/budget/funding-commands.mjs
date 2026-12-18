@@ -3,11 +3,10 @@
 import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
-import { fmt, sum, RETURN_CADENCES, TASK_COST_MODES, inRegime, FUNDING_SOURCES, fundingSourceOf, sharesOf, returnsOf, essentielDe, overrunsOf, requestsOf, openRequest, isAbandoned, abandonedRefusal, requestView, isValidatedCharge, fundingFigures } from './funding-rules.mjs';
+import { fmt, RETURN_CADENCES, TASK_COST_MODES, inRegime, FUNDING_SOURCES, fundingSourceOf, sharesOf, returnsOf, essentielDe, overrunsOf, overrunView, requestsOf, openRequest, isAbandoned, abandonedRefusal, requestView, isValidatedCharge, fundingFigures } from './funding-rules.mjs';
 import { taskFunding, pendingOf } from './funding.mjs';
 import { createProjectCommands } from './funding-project.mjs';
 import { triggerReturn } from './funding-extensions.mjs';
-import { calcul } from '../../socle/calc/catalogue/index.mjs';
 
 /**
  * Commandes du financement des projets. Elles écrivent par Object Management et rendent l'essentiel (identifiants,
@@ -43,9 +42,10 @@ export function createFunding(socle, { lifeBudgetOf }) {
     return null;
   }
 
-  function overrunRefusal(b, fig, sharesAfter, taskId) {
-    const over = calcul('projets.depassementDeLaVentilation', { partsApres: sharesAfter, plafond: fig.ceilingCents });
-    fail('OVERRUN_AUTHORIZATION_REQUIRED', `Cette part porterait la ventilation du projet « ${b.name} » à ${fmt(sharesAfter)}, au-delà de son enveloppe (${fmt(fig.ceilingCents)}) : le projet de vie doit autoriser un dépassement de ${fmt(over)}.`, {
+  /** `fig` : chiffres avant la nouvelle part ; `apres` : chiffres relus par la base avec la nouvelle part. */
+  function overrunRefusal(b, fig, apres, taskId) {
+    const over = apres.guards.sharesOverCeilingCents;
+    fail('OVERRUN_AUTHORIZATION_REQUIRED', `Cette part porterait la ventilation du projet « ${b.name} » à ${fmt(apres.sharesCents)}, au-delà de son enveloppe (${fmt(apres.ceilingCents)}) : le projet de vie doit autoriser un dépassement de ${fmt(over)}.`, {
       reason: 'ventilation',
       budgetId: b.id,
       taskId,
@@ -65,8 +65,9 @@ export function createFunding(socle, { lifeBudgetOf }) {
 
   /** Une seule demande de dépassement en attente par projet. */
   function noPendingOverrun(state, b) {
-    if (!overrunsOf(state, b.id).some((x) => x.status === 'pending')) return;
-    const pending = pendingOf(state, fundingFigures(state, b));
+    const x = overrunsOf(state, b.id).find((o) => o.status === 'pending');
+    if (!x) return;
+    const pending = pendingOf(state, { pendingOverrun: overrunView(state, x) });
     fail('UNIQUENESS_VIOLATION', `Une demande de dépassement de ${fmt(pending.amountCents)}${pending.taskTitle ? ` pour « ${pending.taskTitle} »` : ''} attend déjà la décision du projet de vie : décidez-la d’abord.`, { budgetId: b.id, pendingOverrun: pending, target: { kind: 'decisions' } });
   }
 
@@ -131,12 +132,13 @@ export function createFunding(socle, { lifeBudgetOf }) {
       om.checkRevision(b, expectedRevisionOf({ expectedRevision: input.expectedBudgetRevision }));
       if (!inRegime(b)) fail('FORBIDDEN_BY_RULE', 'Attribuez d’abord une enveloppe au projet : les parts des tâches s’y répartissent.');
       const fig = fundingFigures(tx.draft, b);
-      const after = fig.sharesCents - (fig.shares[x.taskId] ?? 0) + x.amountCents;
-      if (after <= fig.ceilingCents) {
+      // Parts après accord de la demande, au-delà du plafond : calculé par la base (financementTaches).
+      const over = taskFunding(tx.draft, fig, x.taskId).requestOverCeilingCents;
+      if (over <= 0) {
         grantRequest(tx, b, x);
       } else {
         if (fig.pendingOverrun) fail('UNIQUENESS_VIOLATION', `Une demande de dépassement de ${fmt(fig.pendingOverrun.amountCents)}${fig.pendingOverrun.taskTitle ? ` pour « ${fig.pendingOverrun.taskTitle} »` : ''} attend déjà la décision du projet de vie : décidez-la d’abord.`, { pendingOverrun: pendingOf(tx.draft, fig), target: { kind: 'decisions' } });
-        const overrun = om.create(tx, 'projectOverrun', { budgetId: b.id, taskId: x.taskId, taskBudgetRequestId: x.id, reason: 'ventilation', amountCents: after - fig.ceilingCents, note: x.note, status: 'pending', requestedAt: today(), decidedAt: null, billingDate: null, periodKey: null, billedAt: null });
+        const overrun = om.create(tx, 'projectOverrun', { budgetId: b.id, taskId: x.taskId, taskBudgetRequestId: x.id, reason: 'ventilation', amountCents: over, note: x.note, status: 'pending', requestedAt: today(), decidedAt: null, billingDate: null, periodKey: null, billedAt: null });
         om.update(tx, x, { status: 'awaiting-life', overrunId: overrun.id });
       }
       return { requestId: id };
@@ -170,13 +172,16 @@ export function createFunding(socle, { lifeBudgetOf }) {
       if (fig.regime) {
         const billed = fig.billedOverrunCents;
         if (cents < billed) fail('FORBIDDEN_BY_RULE', `L’enveloppe ne peut pas descendre sous les dépassements déjà facturés (${fmt(billed)}).`, { field: 'amount' });
-        if (cents + fig.approvedOverrunCents < fig.sharesCents) fail('FORBIDDEN_BY_RULE', `Les parts des tâches (${fmt(fig.sharesCents)}) dépassent ${fmt(cents + fig.approvedOverrunCents)} : réduisez d’abord des parts, ou gardez une enveloppe d’au moins ${fmt(fig.sharesCents - fig.approvedOverrunCents)}.`, { field: 'amount', sharesCents: fig.sharesCents });
-        if (cents + fig.approvedOverrunCents < fig.paidCents) fail('FORBIDDEN_BY_RULE', `Les dépenses déjà réglées sur l’enveloppe (${fmt(fig.paidCents)}) dépassent ${fmt(cents + fig.approvedOverrunCents)} : gardez une enveloppe d’au moins ${fmt(fig.paidCents - fig.approvedOverrunCents)}.`, { field: 'amount', paidCents: fig.paidCents });
-        if (cents === b.allocationCents && source === fundingSourceOf(b)) {
+        const inchangee = cents === b.allocationCents && source === fundingSourceOf(b);
+        if (!inchangee) om.update(tx, b, { allocationCents: cents, fundingSource: source });
+        // Chiffres avec la nouvelle enveloppe, relus par la base : son plafond doit couvrir les parts et le réglé.
+        const apres = inchangee ? fig : fundingFigures(tx.draft, om.get(tx.draft, 'budget', budgetId));
+        if (apres.guards.sharesOverCeilingCents > 0) fail('FORBIDDEN_BY_RULE', `Les parts des tâches (${fmt(apres.sharesCents)}) dépassent ${fmt(apres.ceilingCents)} : réduisez d’abord des parts, ou gardez une enveloppe d’au moins ${fmt(apres.guards.minAllocationForSharesCents)}.`, { field: 'amount', sharesCents: apres.sharesCents });
+        if (apres.guards.paidOverCeilingCents > 0) fail('FORBIDDEN_BY_RULE', `Les dépenses déjà réglées sur l’enveloppe (${fmt(apres.paidCents)}) dépassent ${fmt(apres.ceilingCents)} : gardez une enveloppe d’au moins ${fmt(apres.guards.minAllocationForPaidCents)}.`, { field: 'amount', paidCents: apres.paidCents });
+        if (inchangee) {
           tx.unchanged = true;
           return {};
         }
-        om.update(tx, b, { allocationCents: cents, fundingSource: source });
       } else {
         if (cents === 0) fail('FORBIDDEN_BY_RULE', `Une enveloppe de 0 € ne permettrait de régler aucune dépense du projet « ${b.name} » : indiquez le montant prévu, ou laissez le projet sans enveloppe tant qu’il n’a rien à payer.`, { field: 'amount' });
         om.update(tx, b, { allocationCents: cents, allocationDate: today(), taskSharesCents: sharesOf(b), taskReturns: returnsOf(b), fundingSource: source });
@@ -208,14 +213,15 @@ export function createFunding(socle, { lifeBudgetOf }) {
         return {};
       }
       const fig = fundingFigures(tx.draft, b);
-      const after = sum(Object.values(shares));
       if ((cents ?? 0) < (fig.byTask[taskId]?.paidCents ?? 0)) fail('FORBIDDEN_BY_RULE', 'La part ne peut pas être inférieure aux dépenses déjà réglées de la tâche.', { field: 'amount' });
-      if (cents !== null && after > fig.ceilingCents && after > fig.sharesCents) {
-        if (input.authorizeOverrun !== true) overrunRefusal(b, fig, after, taskId);
-        overrunCents = after - fig.ceilingCents;
+      om.update(tx, b, { taskSharesCents: shares });
+      // Parts relues par la base avec la nouvelle part : au-delà du plafond, et en hausse, il faut un dépassement.
+      const apres = fundingFigures(tx.draft, om.get(tx.draft, 'budget', budgetId));
+      if (cents !== null && apres.guards.sharesOverCeilingCents > 0 && apres.sharesCents > fig.sharesCents) {
+        if (input.authorizeOverrun !== true) overrunRefusal(b, fig, apres, taskId);
+        overrunCents = apres.guards.sharesOverCeilingCents;
         newOverrun(tx, b, { taskId, reason: 'ventilation', amountCents: overrunCents, note: text('note', input.note, { max: 1000 }) || `Part de « ${t.title} » portée à ${fmt(cents)}.`, approve: true });
       }
-      om.update(tx, b, { taskSharesCents: shares });
       return { budgetId };
     });
     return { budgetId, overrunCents };

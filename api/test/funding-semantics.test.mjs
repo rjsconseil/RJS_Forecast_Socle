@@ -4,20 +4,32 @@ import { at, camille, key, makeSocle, TODAY } from './helpers.mjs';
 import { fundingFigures, taskFunding, projectFundingSource, projectAccountingDate } from '../src/modules/budget/api.mjs';
 import { projectVariables } from '../src/modules/budget/project-analysis.mjs';
 
-const taskFigures = (hours, paidCents = 0, share = 10000) => {
-  const state = { tasks: { t: { plannedHours: 10, spentHours: hours, status: 'doing' } } };
-  const fig = { shares: { t: share }, byTask: { t: { paidCents, engagedCents: paidCents } } };
-  return taskFunding(state, fig, 't');
-};
+// Chiffres d'une tâche calculés par la base (lecture financementTaches) : part de 100 €, 10 h prévues.
+async function taskFigures(cases) {
+  const { socle: s } = await makeSocle();
+  const { ctx } = await camille(s);
+  const out = [];
+  for (const [hours, paidCents = 0, share = 10000] of cases) {
+    const p = await s.modules.bpm.projects.createProject(ctx, { requestKey: key(), title: `Cuisine ${out.length}`, amount: 500 });
+    const t = await s.modules.bpm.projects.createTask(ctx, { requestKey: key(), title: 'Pose', projectId: p.coreProjectId, plannedHours: 10 });
+    await s.modules.bpm.projects.setTaskShare(ctx, p.budgetId, t.task.id, { amount: share / 100, expectedRevision: s.state.budgets[p.budgetId].revision });
+    await s.modules.core.updateTask(ctx, t.task.id, { expectedRevision: s.state.tasks[t.task.id].revision, spentHours: hours });
+    if (paidCents) await s.modules.budget.createOperation(ctx, { requestKey: key(), budgetId: p.budgetId, taskId: t.task.id, direction: 'charge', label: 'Achat', amount: paidCents / 100, date: TODAY, status: 'realized', costCenterRef: 'std:logement', fund: true });
+    out.push(await s.store.within(ctx.userId, () => s.withRuntime(() => {
+      const st = s.stateOf(ctx);
+      return taskFunding(st, fundingFigures(st, st.budgets[p.budgetId]), t.task.id);
+    })));
+  }
+  await s.close();
+  return out;
+}
 
-test('reste de tâche : seul le temps compte, les achats restent une information à part', () => {
-  assert.deepEqual([taskFigures(4).remainingCents, taskFigures(4).cashRemainingCents], [6000,10000]);
-  const purchased = taskFigures(4, 6000);
+test('reste de tâche : seul le temps compte, les achats restent une information à part', async () => {
+  const [base, purchased, latePurchase, over, late] = await taskFigures([[4], [4, 6000], [12, 6000], [2, 12500], [12.5]]);
+  assert.deepEqual([base.remainingCents, base.cashRemainingCents], [6000,10000]);
   assert.deepEqual([purchased.timeConsumptionPercent, purchased.purchaseEquivalentHours, purchased.remainingCents, purchased.cashRemainingCents], [40,6,6000,4000]);
-  assert.equal(taskFigures(12, 6000).remainingCents, -2000);
-  const over = taskFigures(2, 12500);
+  assert.equal(latePurchase.remainingCents, -2000);
   assert.deepEqual([over.timeRemainingPct, over.remainingCents, over.over, over.cashRemainingCents], [80,8000,true,-2500]);
-  const late = taskFigures(12.5);
   assert.deepEqual([late.timeRemainingPct, late.remainingCents, late.over], [-25,-2500,true]);
 });
 

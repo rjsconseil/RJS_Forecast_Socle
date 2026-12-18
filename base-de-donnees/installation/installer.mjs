@@ -145,7 +145,7 @@ const OBJETS = new URL('../objets/', import.meta.url);
 const sql = (nom) => readFileSync(new URL(nom + '.sql', OBJETS), 'utf8');
 // Filtres et règles (fonctions SQL), relations, calculs, contrôles puis échéances : les vues s'appuient sur les
 // filtres et les règles. Les procédures de calcul (08) viennent en dernier : elles s'appuient sur tout le reste.
-export const FICHIERS = ['00-filtres', '00-regles', '01-relations', '02-calculs', '05-controles', '06-echeances', '07-cycles', '08-procedures', '09-reglages'];
+export const FICHIERS = ['00-filtres', '00-regles', '01-relations', '02-calculs', '05-controles', '06-echeances', '07-cycles', '08-procedures', '09-reglages', '10-financement'];
 // Extension installée seulement quand les tables de l'application autonome Mes projets existent.
 const EXTENSION = '04-application-projets';
 

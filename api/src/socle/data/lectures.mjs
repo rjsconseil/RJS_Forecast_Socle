@@ -18,6 +18,7 @@
 //   socle.lecture(state, 'monthly').toutes()                toutes les lignes (Map clé → ligne)
 import { DomainError } from '../errors.mjs';
 import { lotsDe as lotsDeLEtat } from './screen-data.mjs';
+import { currentRuntime } from '../runtime-context.mjs';
 
 const VIDE = Object.freeze([]);
 
@@ -78,4 +79,14 @@ export function createLectures(declarations) {
   }
 
   return { lecture, lotsDe, catalogue };
+}
+
+/**
+ * La lecture nommée du socle en cours, pour les règles qui ne reçoivent que l'état (ex. financement des projets) :
+ * même chose que `socle.lecture(state, nom)`.
+ */
+export function lectureEnVigueur(state, nom) {
+  const lire = currentRuntime()?.lecture;
+  if (!lire) throw new Error(`Lecture ${nom} hors du contexte d'un socle.`);
+  return lire(state, nom);
 }
