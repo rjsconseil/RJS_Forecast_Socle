@@ -1,13 +1,18 @@
 // Plancher de couverture de tests de l'API (Axe 5) : exécute `node --test --experimental-test-coverage`
 // et échoue si la couverture globale descend sous les planchers fixés.
 import { spawnSync } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 
 const FLOORS = { lines: 90, branches: 84, functions: 88 };
+// Borne la concurrence sur postes multi-cœurs (PostgreSQL max_connections = 100) sans ralentir la CI (2–4 cœurs).
+const concurrency = Math.max(1, Number(process.env.SOCLE_TEST_CONCURRENCY) || Math.min(availableParallelism(), 6));
+const env = { ...process.env };
+if (!env.SOCLE_PG_POOL) env.SOCLE_PG_POOL = '4';
 
 const res = spawnSync(
   process.execPath,
-  ['--test', '--experimental-test-coverage', 'api/test/*.test.mjs'],
-  { encoding: 'utf8', env: process.env, maxBuffer: 50 * 1024 * 1024 },
+  ['--test', `--test-concurrency=${concurrency}`, '--experimental-test-coverage', 'api/test/*.test.mjs'],
+  { encoding: 'utf8', env, maxBuffer: 50 * 1024 * 1024 },
 );
 
 const output = `${res.stdout ?? ''}\n${res.stderr ?? ''}`;

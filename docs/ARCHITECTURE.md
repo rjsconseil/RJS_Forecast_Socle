@@ -1,8 +1,12 @@
 # RJS Forecast — Architecture de référence
 
-> **Périmètre et date de vérification** : 15 décembre 2026, reflétant l'état exact du dépôt `RJS_Forecast_Socle` après
-> intégration de la série `3e0d3bc`, exécution des décisions **DEC-01 à DEC-07** et remédiation complète **REV-01 à REV-12**
-> ([`REGISTRE-DECISIONS-ARCHITECTURE.md`](REGISTRE-DECISIONS-ARCHITECTURE.md)).
+> **Périmètre et date de vérification** : 18 décembre 2026, reflétant l'état exact du dépôt `RJS_Forecast_Socle` après
+> intégration de la série `3e0d3bc`, des décisions **DEC-01 à DEC-07**, de la remédiation **REV-01 à REV-12**
+> ([`REGISTRE-DECISIONS-ARCHITECTURE.md`](REGISTRE-DECISIONS-ARCHITECTURE.md)), de la bascule des calculs métier en
+> base PostgreSQL (PR #180 à #207, [`PROCEDURES.md`](PROCEDURES.md), [`bascule-des-calculs-en-base.md`](bascule-des-calculs-en-base.md)),
+> des optimisations des procédures et du cache (PR #208), du cadre commun des applications autonomes (PR #209 et #210)
+> et de la séparation connexion/contrôleurs/présentation de Mon projet de vie (PR #211).
+> Voir l'étude complète de bout en bout dans [`ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md`](ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md).
 
 Références historiques de conception : *Socle, règles et écrans v0.4* et *J1 v0.2*. Les comportements provisoires
 marqués **[P]** dans le code sont administrables ou réversibles.
@@ -57,7 +61,7 @@ Pour supprimer tout import direct `web/ → api/` tout en conservant une source 
 - `data/data-manager.mjs`, `data/schemas.mjs`, `data/engines/{tables,sgbd,pg-payload,pg-screens}.mjs` (la mise en place de la base est dans `base-de-donnees/`) — persistance P5 partitionnée par user dans PostgreSQL, seul moteur (détail au §7) ; `data/base-essai.mjs` — bases d'essai jetables des tests.
 - `object-management/object-manager.mjs` — `om.command(...)` atomique, idempotent (`requestKey` + SHA-256), `tx.before`, `om.completeReference(...)`, audit profond `isDeepStrictEqual` (`UNTRACKED_WRITE`), contrôle runtime P4 des lectures (`get`/`find`/`list`/`owned`/`by`), journalisation et `om.simulate(...)`. Voir `docs/socle/integrite-des-commandes.md`.
 - `object-management/inspect.mjs` — `Inspector` exécuté dans `scopeOf(m.id)`, contrôles `OM-ID-01`, `OM-REF-01`, `OM-REQ-01` + contrôles des modules, export debug (`socle-debug/0.3`), CSV et ZIP (`zipStore`).
-- `parameters.mjs`, `runtime-context.mjs`, `calc/{formula,metrics,calculs-serveur,champs,champs-saisis,controle-ecrans}.mjs`, `carte-des-reglages.mjs`, `rjsf-texte/*`, `droits-reglages.mjs`, `champs-figes.mjs`, `applications.mjs`, `auth.mjs` — pilotage complet des réglages (647 paramètres, 32 métriques, 170 champs nommés, RBAC par famille, RJSF Texte Management et tables vivantes `formats`/`seuils`/`listes-systeme`/`calculs-serveur` isolés par instance `socle` via `AsyncLocalStorage`, authentification `scrypt` + HMAC-SHA256).
+- `parameters.mjs`, `runtime-context.mjs`, `calc/{formula,metrics,calculs-serveur,champs,champs-saisis,controle-ecrans}.mjs`, `carte-des-reglages.mjs`, `rjsf-texte/*`, `droits-reglages.mjs`, `champs-figes.mjs`, `applications.mjs`, `auth.mjs` — pilotage complet des réglages (649 paramètres, 36 métriques, 23 variables, 169 champs nommés, RBAC par famille, RJSF Texte Management et tables vivantes `formats`/`seuils`/`listes-systeme`/`calculs-serveur` isolés par instance `socle` via `AsyncLocalStorage`, authentification `scrypt` + HMAC-SHA256).
 
 ---
 
@@ -159,11 +163,12 @@ Six principes sont déclarés dans `api/src/socle/principles.mjs` et vérifiés 
 ### 7.3 Bases d'essai (`base-de-donnees/installation/base-essai.mjs`, installées par l'installateur de la base)
 PostgreSQL est le seul moteur (en local comme en ligne ; SQLite et les fichiers JSON ont été retirés le 17/12/2026). Tests, jeux d'essai, e2e, contrôles et poste de travail d'application ouvrent chacun un schéma jetable `essai_<hasard>` dans la base de test `SOCLE_PG_URL_ESSAIS` (désigné par le `search_path` de l'adresse), effacé à la fin ; la base du site (`api/data/site.env`) est toujours refusée, comme la remise à zéro de recette sur elle. Les scripts qui n'ont besoin que de l'assemblage (manifeste, contrat, carte, pilotage) appellent `createSocle({ sansBase: true })`, sans base.
 
-### 7.4 Moteur PostgreSQL (`engines/sgbd.mjs`, `engines/pg-payload.mjs`, DEC-01, DEC-05 & REV-03)
-- **Installation à part (17/12/2026)** : le moteur ne fait aucune DDL. La base est installée par `base-de-donnees/` (déclaration du schéma, objets SQL, installateur) ; à l'ouverture, le moteur vérifie la version de l'installation et lit les catalogues installés (`PARAM_tables`, `PARAM_colonnes`, `PARAM_lectures`). Les paragraphes ci-dessous qui parlent de colonnes créées ou de catalogue resynchronisé au démarrage décrivent l'état d'avant.
-- **Schéma déclaratif complet (`base-de-donnees/schema/declarations.mjs`)** : colonnes métier exactes et index de recherche déclarés pour l'ensemble des **22 collections** noyau/middleware/BPM/système ainsi que les collections `donnees.json`, provisionnés dès l'ouverture / création de table — **aucun `CREATE INDEX` dans `findBy()`**.
-- **Démarrage chaud zéro-verrou & résilience pool (`sgbd.mjs`)** : gestionnaire `pool.on('error')`, timeouts (`connectionTimeoutMillis`, `idleTimeoutMillis`, `statement_timeout`), diagnostic `poolStats()`, vérification lecture seule avant tout verrou DDL (zéro verrou exclusif global au boot chaud ; `lock_timeout = '10s'` si DDL requis) et réconciliation des tables/index existants.
-- **Table de métadonnées durable (`PARAM_colonnes`)** : enregistre `(table_name, field_key, column_name, column_type)` en parallèle des `COMMENT ON COLUMN`, avec rechargement complet du catalogue avant incrément de `@payloadSchemaVersion` (sans course multi-instances) et rafraîchissement automatique de `this.tables`.
+### 7.4 Moteur PostgreSQL (`engines/sgbd.mjs`, `engines/pg-payload.mjs`, `engines/pg-screens.mjs`, DEC-01, DEC-05 & REV-03)
+- **Installation à part (PR #193, 17/12/2026)** : le moteur ne fait **aucune DDL**. La base est installée de bout en bout par `base-de-donnees/` (déclaration du schéma, objets SQL, installateur, rechargement, préparation nocturne `base:preparer` et nettoyage du cache `base:nettoyer`) ; à l'ouverture, le moteur vérifie la version d'installation (`@installation` dans `PARAM_store`) et lit les catalogues installés (`PARAM_tables`, `PARAM_colonnes`, `PARAM_lectures`).
+- **Schéma déclaratif complet (`base-de-donnees/schema/declarations.mjs`)** : colonnes métier typées, index et 22 garanties `CHECK` déclarés pour l'ensemble des **43 collections** inscrites dans `PARAM_tables` (noyau, middlewares, BPM, système, réglages et les 18 collections `donnees.json` des applications autonomes) — **aucun `CREATE INDEX` dans `findBy()`**.
+- **Procédures à empreinte et lectures nommées (`base-de-donnees/objets/`, `pg-screens.mjs`)** : 238 objets SQL catalogués (34 procédures, 123 fonctions déclarées + `outils."FUNC_version_code"()`, 24 vues, 56 tables d'entrées/résultats et de suivi), 39 lectures nommées (27 `CALL`, 12 `SELECT`), deux étages de cache (lots en mémoire par révision + tables `<SEC>_res_*` / `PARAM_empreintes`), mémoïsation transactionnelle des empreintes par famille (`outils."FUNC_entrees_famille"`), enregistrement en arrière-plan groupé/dédupliqué en `REPEATABLE READ` et journalisation complète (`'total'` + `'enregistrer'`) dans `PARAM_lancements`. Voir [`PROCEDURES.md`](PROCEDURES.md).
+- **Résilience pool (`sgbd.mjs`)** : gestionnaire `pool.on('error')`, timeouts (`connectionTimeoutMillis`, `idleTimeoutMillis`, `statement_timeout`), diagnostic `poolStats()` (incluant `enArrierePlan`).
+- **Table de métadonnées durable (`PARAM_colonnes`)** : enregistre `(table_name, field_key, column_name, column_type)` (755 colonnes) en parallèle des `COMMENT ON COLUMN`, relu à l'ouverture sans aucun verrou DDL.
 - **Lectures optimisées** : `readPartition()` dans une transaction `REPEATABLE READ READ ONLY` excluant les tables catalogue (`AA_MP_ref_*`) et les tables purement système (`REG_*`) du `UNION ALL` des partitions utilisateur.
 - **Écritures sûres** : tri déterministe des partitions avant `UPDATE PARAM_partitions` (prévention des deadlocks) et conversion du code PostgreSQL `40P01` (deadlock) en `PERSISTENCE_CONFLICT` rejouable.
 - **Temps réel multi-serveurs (DEC-01 & REV-03)** : `publishChange()` / `subscribeChanges()` sur canal PostgreSQL `LISTEN`/`NOTIFY` par schéma (connexion `pg.Client` dédiée avec `keepAlive`, reconnexion exponentielle réinitialisée après connexion réussie, notification synthétique `resync` à la reprise et garde de taille payload 7 500 octets).
@@ -186,14 +191,14 @@ Angular 22.2 (100 % standalone, zoneless natif, signaux, TypeScript strict, Vite
 
 | Dossier | Rôle |
 | --- | --- |
-| `platform/` | Contrats d'application (`application.ts`, `install-application.ts`), `APPLICATIONS` (`applications.ts`), façade `grand-noyau.ts`, `sections.ts` (lit `shared/sections.json`), `target.ts` (`TargetNavigation` & `resolveSemanticTarget`, DEC-03), `source-link.ts`, `reglage-du-site.ts` |
+| `platform/` | Contrats d'application (`application.ts`, `install-application.ts`), `APPLICATIONS` (`applications.ts`), façade `grand-noyau.ts`, cadre commun des applications autonomes (`cadre.ts`, `inscription.ts`, `page-context.ts`, PR #209), `sections.ts` (lit `shared/sections.json`), `target.ts` (`TargetNavigation` & `resolveSemanticTarget`, DEC-03), `source-link.ts`, `reglage-du-site.ts` |
 | `core/` | Client `Api`, `AuthSession`, `SiteBootstrapService` (1 GET groupé `/api/reglages/bootstrap`), `RecetteContext`, `DataChanges` (`localVersion` & `remoteVersion`), formats/seuils (avec propagation `CSP_NONCE`)/listes/calculs (importe `shared/calc/formula.mjs`)/droits/apparence, `rjsf-texte/` (importe `shared/rjsf-texte/moteur.mjs` et `dictionnaire-du-socle.json` — zéro import `web → api`) |
 | `presentation/styles/` | Couche de présentation partagée (`presentation: 'forecast'`), découplée des noms d'interfaces par `[data-interface-frame]` (`_tokens.scss`, DEC-04) ; feuilles Réglages et Calendrier chargées paresseusement (−89 Ko sur le CSS global) |
 | `reglages/` | Section technique Réglages (extraite hors d'`astra/`), dont les **18 pages + feuilles SCSS** sont chargées paresseusement à la demande (`REGLAGES_LOADERS` + `chargerOriginaux()` restreint aux 9 routes textes/RJSF) |
 | `bpm/` | **Archive BPM-Astra** (plus testée, doit seulement compiler) : écrans métier, `BpmApi`, **contrat d'interface** (`bpm/contrat-interface/{declaration,ecrans}.ts` + `styles/`) exposant **8 contrôleurs headless réutilisables** (`BpmCapsController`, `BpmTasksController`, `BpmProjectsController`, `BpmClosingController`, `BpmProjectController`, `BpmExpensesController`, `BpmCenterController`, `BpmBilansController`) et 6 feuilles SCSS factorisées |
 | `astra/` | Interface standard **BPM-Astra** (`role: 'standard'`, `resolveTarget: resolveAstraTarget`), 5 parties (`astra-parts.ts`), cadre `AstraPartFrame` (`data-interface-frame`) |
-| `mon-projet-de-vie/` | Interface spécifique **Mon projet de vie** (`role: 'specifique'`, `origine: { interface: 'bpm-astra', commit }`, `resolveTarget: resolveMpvTarget`), parcours en 5 étapes, `textesALaLecture()`, cadre `MpvCadre` (`data-interface-frame`) et 8 façades `OnPush` déléguant logique et styles au contrat d'interface de **sa propre copie** `mon-projet-de-vie/bpm/` |
-| `sections/` | 5 applications autonomes (`quotidien`, `projets` PRINCE2 `/mes-projets`, `budget`, `patrimoine`, `cycles`), séparées en `fonctionnalites/` et `application/` |
+| `mon-projet-de-vie/` | Interface spécifique **Mon projet de vie** (`role: 'specifique'`, `origine: { interface: 'bpm-astra', commit }`, `resolveTarget: resolveMpvTarget`), parcours en 5 étapes, `textesALaLecture()`, cadre `MpvCadre` (`data-interface-frame` + `mpv-cadre.controller.ts`) et `pages/` structuré en 12 façades minces, 2 compositions de volets (`mpv-mouvements`/`mpv-volets`) et 5 pages natives (`mpv-quotidien`, `mpv-budget`, `mpv-postes`, `mpv-objectifs-dates`, `mpv-cycle-reglages`) déléguant l'accès à `BpmApi` à leurs contrôleurs sans rendu via les deux barils `mon-projet-de-vie/bpm/contrat-interface/{connexion,composants}.ts` (PR #211) |
+| `sections/` | 5 applications autonomes (`quotidien`, `projets` PRINCE2 `/mes-projets` inscrit dans la palette MPV, `budget`, `patrimoine`, `cycles`), séparées en `fonctionnalites/` et `application/`, rattachées au cadre commun `platform/cadre` (PR #209/#210) |
 | `calendar/`, `plan/`, `navigation/`, `projects/`, `tasks/`, `middleware/`, `object-management/`, `admin/`, `home/`, `shared/` | Services transverses et interfaces du Socle |
 
 
@@ -216,7 +221,7 @@ fonctions transverses partagées.
 ## 10. Gouvernance automatisée, tests et CI (`.github/workflows/ci.yml`)
 
 - **Mode de la PR (`scripts/mode-pr.mjs`)** : séparation stricte `socle` vs `application` et protection de `bpm/contrat-interface/`.
-- **Contrat figé (`npm run contrat`, `api/scripts/contrat-additif.mjs`)** : photo TypeScript de l'interface du grand noyau / contrat d'interface (membres publics **et `protected`** des contrôleurs partagés : 320 exports), 198 routes API et **39 contrats d'écriture `POST`/`PUT` critiques** (`api/test/contrat/ecritures-api.json` : champs d'entrée acceptés et champs de réponse vérifiés en conditions réelles).
+- **Contrat figé (`npm run contrat`, `api/scripts/contrat-additif.mjs`)** : photo TypeScript de l'interface du grand noyau / cadre autonome / contrat d'interface (membres publics **et `protected`** des contrôleurs partagés : **343 exports** dans `api/test/contrat/interface-site.json` = 165 + 9 + 9 + 6 + 154), 198 routes API et **39 contrats d'écriture `POST`/`PUT` critiques** (`api/test/contrat/ecritures-api.json` : champs d'entrée acceptés et champs de réponse vérifiés en conditions réelles).
 - **Contrôles statiques (`npm run api:check`, `npm run lint`, `controle:*`, `vocabulaire`, `styles:audit`, `styles:extract -- --check`)** : vérification JS/TS sur `api/src` + `shared/`, garde anti-import `web/src/app/ → api/`, 10 ratchets de conformité (calculs écran 0, textes en dur 0, classes mortes 0, carte des réglages suivie à travers `@Component` et `@Directive`).
 - **Tests** : suite Node `npm test` sur bases d'essai PostgreSQL (`SOCLE_PG_URL_ESSAIS`, dont boot autonome API sans `web/src/app`), suite Vitest avec plancher de couverture (`coverage-threshold.mjs` : 70/66/62/60 %), jeux d'essai (`npm run seeds:check`), E2E Chromium (`npm run e2e:ci`).
 
@@ -224,6 +229,9 @@ fonctions transverses partagées.
 
 ## 11. Documents complémentaires
 
+- [`ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md`](ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md) — étude d'architecture complète (v3.1) de la base PostgreSQL aux présentations, mesures et protocole de livraison.
+- [`PROCEDURES.md`](PROCEDURES.md) — règles et mécanisme commun des procédures de calcul en base.
+- [`bascule-des-calculs-en-base.md`](bascule-des-calculs-en-base.md) — bilan de la bascule des calculs métier en base (PR #180 à #208).
 - [`REGISTRE-DECISIONS-ARCHITECTURE.md`](REGISTRE-DECISIONS-ARCHITECTURE.md) — registre complet des décisions tranchées (`DEC-01` à `DEC-07`) et pistes d'évolution P0/P1/P2.
 - [`DEPLOIEMENT.md`](DEPLOIEMENT.md) — mise en ligne, variables d'environnement, manifeste de build, SSE et exploitation.
 - [`PASSATION-POSTGRESQL-COLONNES-METIER.md`](PASSATION-POSTGRESQL-COLONNES-METIER.md) — passation de la migration PostgreSQL.

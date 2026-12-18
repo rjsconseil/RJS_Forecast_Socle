@@ -1,0 +1,17 @@
+// Lanceur des tests de l'API : borne la concurrence sur les postes très multi-cœurs (ex. 18 cœurs sur Mac pour un
+// PostgreSQL à max_connections = 100) afin d'éviter la saturation des connexions, sans ralentir la CI (2–4 cœurs).
+import { spawnSync } from 'node:child_process';
+import { availableParallelism } from 'node:os';
+
+const concurrency = Math.max(1, Number(process.env.SOCLE_TEST_CONCURRENCY) || Math.min(availableParallelism(), 6));
+const env = { ...process.env };
+if (!env.SOCLE_PG_POOL) env.SOCLE_PG_POOL = '4';
+
+const extra = process.argv.slice(2);
+const targets = extra.length ? extra : ['api/test/*.test.mjs'];
+const res = spawnSync(
+  process.execPath,
+  ['--test', `--test-concurrency=${concurrency}`, ...targets],
+  { stdio: 'inherit', env },
+);
+process.exit(res.status ?? 1);
