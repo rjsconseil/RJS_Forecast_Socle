@@ -39,6 +39,16 @@ const HEALTH_LABEL = listeSysteme('signaux.sante');
 
 const eur = (c) => (c === null || c === undefined ? '—' : centsInsecables(c));
 
+/**
+ * La météo d'un cycle d'après son bilan : orage si déficitaire, nuages à l'équilibre, éclaircies sous l'épargne visée
+ * (seuil epargneAtteinte, en %), soleil au-delà ; aucune pour un cycle sans entrée ni dépense.
+ */
+function meteoDuCycle({ receivedCents, spentCents, resultCents }, vise, seuil) {
+  if (!receivedCents && !spentCents) return null;
+  const r = resultCents ?? 0;
+  return r < 0 ? 'orage' : r === 0 ? 'nuages' : vise !== null && r * 100 < vise * seuil ? 'eclaircies' : 'soleil';
+}
+
 /** La météo d'un ensemble de signaux, d'après la règle (`orage` : nombre d'alertes qui fait l'orage). */
 export function weatherOf(signals, orage = METEO_SEUILS.meteoOrage) {
   const count = (h) => signals.filter((s) => s.health === h).length;
@@ -260,24 +270,18 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
     const list = bilans.list(ctx);
     const target = l.results.savingsTargetCents ?? null;
     const rows = list.bilans.map((b) => {
-      const quiet = !b.receivedCents && !b.spentCents;
-      const r = b.resultCents ?? 0;
       // Chaque cycle se juge sur son épargne visée (figée à la clôture pour un cycle clos).
-      const t = b.savingsTargetCents !== undefined ? b.savingsTargetCents : target;
-      const key = quiet ? null : r < 0 ? 'orage' : r === 0 ? 'nuages' : t !== null && r * 100 < t * s.epargneAtteinte ? 'eclaircies' : 'soleil';
+      const key = meteoDuCycle(b, b.savingsTargetCents !== undefined ? b.savingsTargetCents : target, s.epargneAtteinte);
       return {
         period: b.period, status: b.status, source: b.source, receivedCents: b.receivedCents, spentCents: b.spentCents, resultCents: b.resultCents,
         projectsCents: b.projectsCents, withdrawnCents: b.withdrawnCents, stockAfterCents: b.stockAfterCents,
         weather: key ? WEATHERS[key] : null, headline: b.highlights[0]?.title ?? null,
       };
     });
-    const closed = rows.filter((x) => x.status === 'closed' && x.weather);
-    const last = closed.slice(0, 3).map((x) => x.resultCents ?? 0);
-    const prev = closed.slice(3, 6).map((x) => x.resultCents ?? 0);
-    const avg = (xs) => (xs.length ? Math.round(xs.reduce((s, x) => s + x, 0) / xs.length) : null);
-    const direction = last.length && prev.length ? (avg(last) > avg(prev) ? 'hausse' : avg(last) < avg(prev) ? 'baisse' : 'stable') : null;
     const tally = Object.fromEntries(Object.keys(WEATHERS).map((k) => [k, rows.filter((x) => x.weather?.key === k).length]));
-    return { savingsTargetCents: target, rows, tally, direction, recentAverageCents: avg(last), previousAverageCents: avg(prev), totals: list.totals };
+    // Moyennes des trois derniers résultats des cycles clos qui ont eu des flux, et des trois précédents : base.
+    const { recentAverageCents, previousAverageCents, direction } = bilans.tendance(ctx);
+    return { savingsTargetCents: target, rows, tally, direction, recentAverageCents, previousAverageCents, totals: list.totals };
   }
 
   /** La météo complète : les deux sections, la météo d'ensemble, les prévisions et les tendances. */

@@ -5,7 +5,7 @@ import { logEvent } from '../../logger.mjs';
 
 // Le pilote retourne int8, numeric et double precision comme chaînes. Les requêtes ne sélectionnent que des entiers
 // (centimes, décomptes : int8 ou numeric, exacts, sinon erreur), des décimaux arrondis par la base (pourcentages,
-// heures : double precision, lus tels quels), du texte, des booléens, des jours et des horodatages.
+// heures : double precision, lus tels quels), du texte, des listes de textes, des booléens, des jours et des horodatages.
 // Clé d'une ligne lue : son champ `id` quand la lecture en a un, sinon la clé composée des règlements par période.
 function rowKey(row) {
   if (row.id !== undefined) return row.id;
@@ -15,8 +15,9 @@ function rowKey(row) {
 
 export function typedRows({ rows, fields }) {
   for (const { name, dataTypeID } of fields) {
-    // Texte, booléen, jour (« AAAA-MM-JJ ») et horodatage ISO : déjà des chaînes ou des booléens.
-    if ([25, 1043, 1042, 16, 1082, 1184].includes(dataTypeID)) continue;
+    // Texte, booléen, jour (« AAAA-MM-JJ ») et horodatage ISO : déjà des chaînes ou des booléens ; liste de textes
+    // (text[]) : déjà un tableau de chaînes.
+    if ([25, 1043, 1042, 16, 1082, 1184, 1009].includes(dataTypeID)) continue;
     // Flottant (double precision) : la valeur calculée et arrondie par la base (pourcentages, heures), telle quelle.
     if ([700, 701].includes(dataTypeID)) {
       for (const row of rows) if (row[name] !== null) row[name] = Number(row[name]);

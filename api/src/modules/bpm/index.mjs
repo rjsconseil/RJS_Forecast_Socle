@@ -191,7 +191,7 @@ export default {
     const life = createLife(socle, { figuresFor, closuresOf, closingOf }, reads, projects);
 
     // Bilans des cycles : tous les faits de chaque période et ses faits marquants (voir bilans.mjs).
-    const bilans = createBilans(socle, { requireComposition, cycleState, figuresFor, closuresOf }, reads);
+    const bilans = createBilans(socle, { requireComposition, cycleState, figuresFor }, reads);
 
     /**
      * Écriture de la clôture d'une période (dans une commande) : clôture avec l'instantané des chiffres et le bilan,

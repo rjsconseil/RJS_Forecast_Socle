@@ -20,7 +20,7 @@ import { requetesDesFormulesDOrigine, requetesDesFormulesReglees } from './calc/
  * ses déclarations (manifeste, contrat, carte des réglages, pilotage). Aucune donnée ne s'y lit ni ne s'y écrit.
  */
 /** Types de réglages dont l'origine est écrite en base (valeurs simples) ; listes et objets restent au site. */
-const TYPES_LUS_EN_BASE = ['integer', 'number', 'boolean', 'text'];
+const TYPES_LUS_EN_BASE = ['integer', 'number', 'boolean', 'text', 'list'];
 
 export async function createSocle({ pgUrl, modules, faultInjection = false, partitionCache, sansBase = false }) {
   const registry = new Registry();

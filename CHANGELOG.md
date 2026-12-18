@@ -3,6 +3,27 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : bilans des cycles et périodes calculés par la base — 18 décembre 2026
+
+- Programme « zéro calcul métier en JavaScript », famille **Cycle**, première partie (périodes et bilans) :
+  `base-de-donnees/objets/12-bilans.sql` calcule chaque bilan de cycle qui n'est pas enregistré à la clôture (flux,
+  dépenses par nature, projets de la vie par source de financement, postes qui ont le plus dépensé, postes des projets,
+  plafonds dépassés, échéances non réalisées et ouvertes, plus grosse dépense, décisions de financement, projets dotés,
+  résultats des autres cycles clos), les totaux des bilans, le réglé de chaque projet sur les cycles clos et ouverts et
+  la tendance des résultats de la météo. Cinq procédures au mécanisme commun (`PROC_CL_bilans`, `_projets`, `_postes`,
+  `_totaux`, `_registre`, ajoutées à `PROC_CL_lot`), lectures nommées `bilans`, `bilansProjets`, `bilansPostes`,
+  `bilansTotaux`, `bilansRegistre`. Deux fonctions communes de la section Budget, `FUNC_MB_lignes_reglees` et
+  `FUNC_MB_lignes_prevues`, rendent les lignes du registre (poste, nature, statut) ; elles serviront aux familles suivantes.
+- Le site compose les bilans et leurs faits marquants à partir de ces lignes et des métriques administrées du cycle ;
+  il n'additionne plus rien. Les formules de Réglages (patrimoine.*, projets.*, budget.*) sont appliquées en base.
+- Périodes du cycle : bornes, période suivante et numéros des cycles enregistrés passent par des fonctions pures
+  (`periodOfRank`, `periodAfterKey`, `periodsBetween`) ; l'interface d'essai du middleware Cycle valide ses entrées avec
+  les validations communes (`isCalendarDate`, `entierPositif`, `nombreDAdresse`).
+- Réglages de type liste (postes standard, charges indispensables) lisibles en SQL (`outils."FUNC_reglage"`) ; les
+  lectures nommées acceptent les colonnes `text[]`.
+- Calculs JavaScript : cycle 18 → 9 (total 69 → 60) ; contrôles de type du cycle 9 → 1 (total 65 → 57). Accès directs
+  à l'état 140 → 138. Restent pour la famille Cycle : clôture et météo (PR 5b).
+
 ## Grand noyau (socle) : sommes du budget et contrôles de règlement calculés par la base — 18 décembre 2026
 
 - Programme « zéro calcul métier en JavaScript », famille **Budget** : `base-de-donnees/objets/11-budget.sql` calcule, pour chaque budget et chaque période de cycle (jusqu'à la fin de la fenêtre des échéances, jour + 3 ans, pour les périodes à venir), les entrées et charges réglées, prévues, restantes et réglées d'avance, les flux des projets imputés au cycle, le prélevé sur le patrimoine, le réglé d'un projet et ses mouvements sans tâche (`PROC_MB_sommes_periodes`, lecture `sommesPeriodes`), et la progression de l'objectif d'excédent (`PROC_MB_progression_excedent`, lecture `progressionExcedent`) ; lot de section `PROC_MB_lot`.

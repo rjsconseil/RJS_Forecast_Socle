@@ -112,3 +112,19 @@ CALL "PROC_MB_sommes_periodes"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- Objectif d'excédent d'un budget de vie, par cycle : cumul des résultats clos, provision par période, progression.
 -- Procédure MB_progression_excedent (11-budget.sql).
 CALL "PROC_MB_progression_excedent"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture bilans
+-- Bilans des cycles : une ligne par période dont le bilan est calculé (flux, natures, échéances, décisions, plus grosse
+-- dépense, plafonds dépassés, projets dotés, autres cycles clos). Procédure CL_bilans (12-bilans.sql).
+CALL "PROC_CL_bilans"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture bilansProjets
+-- Projets de la vie de chaque bilan, par source de financement. Procédure CL_bilans_projets (12-bilans.sql).
+CALL "PROC_CL_bilans_projets"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture bilansPostes
+-- Postes de chaque bilan : plus dépensés, postes des projets, dépassements. Procédure CL_bilans_postes (12-bilans.sql).
+CALL "PROC_CL_bilans_postes"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture bilansTotaux
+-- Totaux des bilans d'un cycle et tendance des résultats des cycles clos. Procédure CL_bilans_totaux (12-bilans.sql).
+CALL "PROC_CL_bilans_totaux"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture bilansRegistre
+-- Réglé de chaque projet sur les cycles clos et ouverts des bilans. Procédure CL_bilans_registre (12-bilans.sql).
+CALL "PROC_CL_bilans_registre"($1::text,$2::date,$3::text,NULL,NULL,NULL);

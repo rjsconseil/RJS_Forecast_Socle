@@ -6,17 +6,17 @@
 // - La période en cours ou terminée non close est un bilan provisoire (source « provisoire »).
 // Les dépenses des projets de la vie comptent dans le cycle où elles sont réglées : chaque bilan dit ce
 // que chaque projet a coûté au cycle, donc au patrimoine qui reçoit son résultat.
-// Aucune lecture n'écrit ; aucun montant n'est recalculé avec une autre formule que celles du registre.
-import { fail } from '../../socle/errors.mjs';
-import { objectsWith, tous } from '../../socle/indexes.mjs';
+// Aucune lecture n'écrit. Tous les chiffres des bilans sont calculés par la base (procédures PROC_CL_bilans,
+// PROC_CL_bilans_projets, PROC_CL_bilans_postes, PROC_CL_bilans_totaux, PROC_CL_bilans_registre, voir
+// base-de-donnees/objets/12-bilans.sql), lus par les lectures nommées `bilans`, `bilansProjets`, `bilansPostes`,
+// `bilansTotaux` et `bilansRegistre`. Le site compose les faits et leurs textes à partir de ces lignes et des
+// métriques administrées du cycle (Réglages › Calculs de base).
+import { DomainError, fail } from '../../socle/errors.mjs';
 import { NATURES, NATURE_LABEL } from './natures.mjs';
-import { cents, sum } from './format.mjs';
+import { cents } from './format.mjs';
 import { frozenSavingsTargetOf } from './composition.mjs';
 import { centsInsecables, nombre } from '../../socle/format-chiffres.mjs';
-import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
-
-/** Totaux des bilans, avec ce que les projets ont retenu du patrimoine (cycles clos + prélevé hors cycle). */
-const totauxDesBilans = (t) => ({ ...t, projectsRetainedCents: calcul('patrimoine.retenuParLesProjets', { projetsClos: t.projectsClosedCents, preleve: t.withdrawnCents }) });
+import { calcul } from '../../socle/calc/catalogue/index.mjs';
 
 export const BILAN_VERSION = 1;
 const RESULT = 'bpm.resultatPeriode';
@@ -26,26 +26,54 @@ const MAX_PERIODS = 36;
 const pct = (part, whole) => (whole ? Math.round((part / whole) * 1000) / 10 : null);
 const eur = (c) => (c === null || c === undefined ? 'inconnu' : centsInsecables(c));
 const signed = (c) => (c > 0 ? '+' : c < 0 ? '−' : '') + eur(Math.abs(c ?? 0));
-const num = (v) => nombre(Number(v), 3);
-const within = (d, p) => !!d && d >= p.start && d <= p.end;
+const num = (v) => nombre(v, 3);
+/** Ordre des lignes d'une lecture : leur rang calculé par la base. */
+const parRang = (x, y) => x.rang - y.rang;
+/** Ce qu'il a manqué pour atteindre l'épargne visée. */
+const manque = (vise, resultat) => vise - resultat;
+
+/**
+ * Patrimoine d'un bilan, d'après les chiffres administrés du cycle : stock après la période (formule
+ * patrimoine.stockApres) et progression vers l'objectif avant et après (formule patrimoine.progression).
+ */
+function patrimoineDuBilan({ stockBeforeCents, capitalizedCents, flowCents, objectiveCents, projectsCents, withdrawnCents }) {
+  const stockAfterCents = calcul('patrimoine.stockApres', { stockAvant: stockBeforeCents, resultat: flowCents, preleve: withdrawnCents });
+  return {
+    stockBeforeCents,
+    capitalizedCents,
+    stockAfterCents,
+    objectiveCents,
+    progressBeforePct: calcul('patrimoine.progression', { stock: stockBeforeCents ?? 0, objectif: objectiveCents }),
+    progressAfterPct: calcul('patrimoine.progression', { stock: stockAfterCents, objectif: objectiveCents }),
+    // Sans les projets de la vie du cycle, le résultat versé aurait été plus élevé de ce montant.
+    projectsCents,
+    // Dépenses des projets hors cycle, prélevées directement sur le patrimoine pendant la période.
+    withdrawnCents,
+  };
+}
+
+/** La ligne d'une lecture des bilans, ou l'erreur explicite d'un lot que la base n'a pas calculé. */
+function ligneDe(lecture, cle, nom) {
+  const ligne = lecture.get(cle);
+  if (!ligne) throw new DomainError('LOTS_ABSENTS', `Le bilan ${cle} n'a pas été calculé par la base pour cet état.`, { lecture: nom, cle });
+  return ligne;
+}
 
 /**
  * @param socle socle complet
- * @param h     outils du module BPM : requireComposition, cycleState, figuresFor, closuresOf
- * @param reads lectures communes (registre, plafonds, lignes des projets)
+ * @param h     outils du module BPM : requireComposition, cycleState, figuresFor
+ * @param reads lectures communes (registre, contexte)
  */
 export function createBilans(socle, h, reads) {
-  /** Tous les faits d'une période, lus avec les mêmes règles que le registre et les chiffres administrés. */
+  /** Tous les faits d'une période : chiffres calculés par la base, métriques administrées du cycle. */
   function build(ctx, period, snapshot) {
     const key = period.key;
     const b = reads.base(ctx, { periodKey: key }, snapshot?.state);
-    const { state, userId, comp, cycle } = b;
+    const { state, userId, comp } = b;
+    const row = ligneDe(socle.lecture(state, 'bilans'), key, 'bilans');
     const register = reads.registerOf(b, { dateBasis: 'realized', groupBy: 'none' });
-    const realized = register.lines.filter((l) => !l.special);
-    const planned = reads.registerOf(b, { dateBasis: 'planned', groupBy: 'none' }).lines.filter((l) => !l.special);
     const figures = snapshot?.figures ?? h.figuresFor(state, userId, FIGURES, { periodKey: key }).figures;
     const fig = (k) => cents(figures[k]?.value);
-    const charges = realized.filter((l) => l.direction === 'charge' && l.settled);
     const spentCents = fig('bpm.charges');
     const receivedCents = fig('bpm.revenus');
     const resultCents = fig(RESULT);
@@ -53,111 +81,41 @@ export function createBilans(socle, h, reads) {
     const closure = snapshot ? { id: null, resultCents: snapshot.resultCents } : period.closureId ? state.closures[period.closureId] : null;
 
     // Dépenses par nature : indispensables, courantes, projets de la vie.
-    const natures = NATURES.map((n) => {
-      const ls = charges.filter((l) => l.nature === n);
-      const paidCents = sum(ls, (l) => l.realizedCents);
-      return { key: n, label: NATURE_LABEL[n], paidCents, count: ls.length, sharePct: pct(paidCents, spentCents) };
-    });
+    const natures = NATURES.map((n) => ({ key: n, label: NATURE_LABEL[n], paidCents: row[`${n}PaidCents`], count: row[`${n}Count`], sharePct: pct(row[`${n}PaidCents`], spentCents) }));
 
-    // Projets de la vie : ce que chacun a coûté au cycle, son enveloppe et son cumul depuis l'attribution.
-    const toDate = reads.validatedProjectLines(b, { from: '0001-01-01', to: period.end, by: 'realized' });
-    // Projets financés par le patrimoine : leurs dépenses sont prélevées sur le patrimoine, hors du cycle.
-    const drawn = reads.patrimoineProjectLines(b, { from: period.start, to: period.end, by: 'realized' }).filter((l) => l.settled);
-    const drawnToDate = reads.patrimoineProjectLines(b, { from: '0001-01-01', to: period.end, by: 'realized' }).filter((l) => l.settled);
-    const standards = objectsWith(state.budgets, 'userId', userId).filter((x) => x.role === 'standard');
-    const projects = standards
-      .flatMap(pb => ['cycle', 'patrimoine'].map(source => {
-        const ls = (source === 'patrimoine' ? drawn : realized.filter(l => l.projectCharge)).filter(l => l.budgetId === pb.id);
-        const core = state.coreProjects[pb.coreProjectId];
-        return {
-          fundingSource: source,
-          budgetId: pb.id,
-          coreProjectId: pb.coreProjectId,
-          name: core?.title ?? pb.name,
-          paidCents: agregat('projets.depenseNette', ls),
-          paymentCount: ls.length,
-          allocationCents: Number.isInteger(pb.allocationCents) ? pb.allocationCents : null,
-          allocationDate: pb.allocationDate ?? null,
-          allocatedInPeriod: source === (pb.fundingSource ?? 'cycle') && within(pb.allocationDate, period),
-          paidToDateCents: agregat('projets.depenseNette', (source === 'patrimoine' ? drawnToDate : toDate).filter((l) => l.budgetId === pb.id)),
-        };
-      }))
-      .filter((p) => p.paidCents !== 0 || p.allocatedInPeriod)
-      .sort((x, y) => y.paidCents - x.paidCents);
-    // Retenu sur le résultat du cycle (projets du cycle) ; prélevé directement sur le patrimoine (projets hors cycle).
-    const projectsCents = agregat('patrimoine.retenuParLeCycle', projects);
-    const withdrawnCents = agregat('patrimoine.preleveHorsCycle', projects);
+    // Projets de la vie : ce que chacun a coûté au cycle (ou prélevé sur le patrimoine), son enveloppe, son cumul.
+    const projects = [...socle.lecture(state, 'bilansProjets').par('periodKey', key)]
+      .filter((p) => !p.recorded)
+      .sort(parRang)
+      .map((p) => ({
+        fundingSource: p.fundingSource,
+        budgetId: p.budgetId,
+        coreProjectId: p.coreProjectId,
+        name: p.name,
+        paidCents: p.paidCents,
+        paymentCount: p.paymentCount,
+        allocationCents: p.allocationCents,
+        allocationDate: p.allocationDate,
+        allocatedInPeriod: p.allocatedInPeriod,
+        paidToDateCents: p.paidToDateCents,
+      }));
 
-    // Postes : les cinq qui ont le plus dépensé (hors projets), puis les plafonds dépassés.
-    const byCenter = new Map();
-    for (const l of charges.filter((x) => !x.projectCharge)) {
-      const k = l.costCenterRef ?? 'autre';
-      const c = byCenter.get(k) ?? { ref: k, label: l.costCenterLabel ?? 'Poste à préciser', paidCents: 0 };
-      c.paidCents += l.realizedCents;
-      byCenter.set(k, c);
-    }
-    const centers = [...byCenter.values()].sort((x, y) => y.paidCents - x.paidCents).slice(0, 5);
-    // Les dépenses des projets portent aussi un poste : elles comptent dans ses plafonds comme les autres.
-    const byProjectCenter = new Map();
-    for (const l of charges.filter((x) => x.projectCharge)) {
-      const k = l.costCenterRef ?? 'autre';
-      const c = byProjectCenter.get(k) ?? { ref: k, label: l.costCenterLabel ?? 'Poste à préciser', paidCents: 0, projects: [] };
-      c.paidCents += l.realizedCents;
-      if (l.budgetName && !c.projects.includes(l.budgetName)) c.projects.push(l.budgetName);
-      byProjectCenter.set(k, c);
-    }
-    const projectCenters = [...byProjectCenter.values()].sort((x, y) => y.paidCents - x.paidCents);
-    const caps = reads.capsRead(b);
-    // Postes en dépassement : dépenses payées au-delà du plafond du cycle (plafonds figés à la clôture pour un cycle clos).
-    const over = caps.centers
-      .filter((r) => r.paidOverCents > 0)
-      .map((r) => ({ level: 'Poste', ref: r.ref, label: r.label, capCents: r.capCents, paidCents: r.paidCents, overCents: r.paidOverCents }))
-      .sort((x, y) => y.overCents - x.overCents);
-
-    // Échéances : ce qui n'a jamais été réglé (période close) ou reste ouvert (période en cours).
-    const unrealized = planned.filter((l) => l.status === 'unrealized');
-    const open = planned.filter((l) => ['late', 'due', 'pending'].includes(l.status));
-    const biggest = charges.filter((l) => l.realizedCents > 0).sort((x, y) => y.realizedCents - x.realizedCents)[0] ?? null;
-
-    // Décisions de financement prises pendant la période.
-    const mine = new Set(standards.map((x) => x.id));
-    const requests = tous(state.taskBudgetRequests).filter((r) => mine.has(r.budgetId) && within(r.decidedAt, period));
-    const overruns = tous(state.projectOverruns).filter((o) => mine.has(o.budgetId));
-    // Une tâche n'a qu'un accord : on compte chaque tâche accordée dans la période une seule fois, pour la part qu'elle
-    // garde aujourd'hui (même montant que Projets de la vie). Un accord supprimé depuis ne compte plus.
-    const granted = new Map();
-    for (const r of requests.filter((x) => x.status === 'approved')) {
-      const share = state.budgets[r.budgetId]?.taskSharesCents?.[r.taskId];
-      if (share !== undefined && share !== null) granted.set(`${r.budgetId}:${r.taskId}`, share);
-    }
-    const decisions = {
-      sharesGranted: granted.size,
-      sharesGrantedCents: agregat('projets.parts', [...granted.values()]),
-      sharesRefused: requests.filter((r) => r.status === 'refused').length,
-      overrunsApproved: overruns.filter((o) => ['approved', 'billed'].includes(o.status) && within(o.decidedAt, period)).length,
-      overrunsApprovedCents: sum(overruns.filter((o) => ['approved', 'billed'].includes(o.status) && within(o.decidedAt, period)), (o) => o.amountCents),
-      overrunsBilledCents: sum(overruns.filter((o) => o.status === 'billed' && within(o.billedAt, period)), (o) => o.amountCents),
-    };
+    // Postes : les cinq qui ont le plus dépensé (hors projets), ceux des projets, puis les plafonds dépassés.
+    const postes = [...socle.lecture(state, 'bilansPostes').par('periodKey', key)].sort(parRang);
+    const centers = postes.filter((c) => c.sorte === 'vie').map((c) => ({ ref: c.ref, label: c.label, paidCents: c.paidCents }));
+    const projectCenters = postes.filter((c) => c.sorte === 'projet').map((c) => ({ ref: c.ref, label: c.label, paidCents: c.paidCents, projects: c.projects }));
+    const over = postes.filter((c) => c.sorte === 'depassement').map((c) => ({ level: 'Poste', ref: c.ref, label: c.label, capCents: c.capCents, paidCents: c.paidCents, overCents: c.overCents }));
 
     // Patrimoine : stock avant la période, résultat versé (ou prévu), stock après, objectif.
     const pat = state.patrimoines[comp.patrimoineId];
-    const stockBeforeCents = closure?.stockBeforeCents ?? fig('bpm.patrimoineConstitue');
-    const capitalizedCents = closure ? closure.resultCents : null;
-    const flowCents = closure ? closure.resultCents : resultCents;
-    const stockAfterCents = calcul('patrimoine.stockApres', { stockAvant: stockBeforeCents, resultat: flowCents, preleve: withdrawnCents });
-    const objectiveCents = pat?.objectiveCents ?? null;
-    const patrimoine = {
-      stockBeforeCents,
-      capitalizedCents,
-      stockAfterCents,
-      objectiveCents,
-      progressBeforePct: calcul('patrimoine.progression', { stock: stockBeforeCents ?? 0, objectif: objectiveCents }),
-      progressAfterPct: calcul('patrimoine.progression', { stock: stockAfterCents, objectif: objectiveCents }),
-      // Sans les projets de la vie du cycle, le résultat versé aurait été plus élevé de ce montant.
-      projectsCents,
-      // Dépenses des projets hors cycle, prélevées directement sur le patrimoine pendant la période.
-      withdrawnCents,
-    };
+    const patrimoine = patrimoineDuBilan({
+      stockBeforeCents: closure?.stockBeforeCents ?? fig('bpm.patrimoineConstitue'),
+      capitalizedCents: closure ? closure.resultCents : null,
+      flowCents: closure ? closure.resultCents : resultCents,
+      objectiveCents: pat?.objectiveCents ?? null,
+      projectsCents: row.projectsCents,
+      withdrawnCents: row.withdrawnCents,
+    });
     // Cycle clos : l'épargne visée figée à sa clôture ; sinon celle en vigueur.
     const frozenTarget = frozenSavingsTargetOf(closure);
     const savingsTargetCents = frozenTarget !== undefined ? frozenTarget : socle.modules.budget.objectivesOf(state, comp.budgetId).savingsTargetCents ?? null;
@@ -172,8 +130,8 @@ export function createBilans(socle, h, reads) {
         savingsRatePct: figures['bpm.tauxEpargne']?.value ?? null,
         plannedResultCents: fig('bpm.resultatPrevu'),
         savingsTargetCents,
-        receivedCount: realized.filter((l) => l.direction === 'income' && l.settled).length,
-        paidCount: charges.length,
+        receivedCount: row.receivedCount,
+        paidCount: row.paidCount,
       },
       natures,
       projects,
@@ -182,23 +140,31 @@ export function createBilans(socle, h, reads) {
       announcementTrace: register.announcementTrace ?? [],
       centers,
       projectCenters,
-      caps: { overCount: over.length, overCents: sum(over, (o) => o.overCents), over },
+      caps: { overCount: row.capsOverCount, overCents: row.capsOverCents, over },
       deadlines: {
-        unrealizedCount: unrealized.length,
-        unrealizedCents: agregat('budget.nonRealiseSigne', unrealized),
-        openCount: open.length,
-        openCents: agregat('budget.ouvertSigne', open),
+        unrealizedCount: row.unrealizedCount,
+        unrealizedCents: row.unrealizedCents,
+        openCount: row.openCount,
+        openCents: row.openCents,
       },
-      biggest: biggest ? { label: biggest.label, cents: biggest.realizedCents, date: biggest.realizedDate, project: biggest.projectCharge ? biggest.budgetName : null } : null,
-      decisions,
+      biggest: row.biggestLabel !== null ? { label: row.biggestLabel, cents: row.biggestCents, date: row.biggestDate, project: row.biggestProject } : null,
+      decisions: {
+        sharesGranted: row.sharesGranted,
+        sharesGrantedCents: row.sharesGrantedCents,
+        sharesRefused: row.sharesRefused,
+        overrunsApproved: row.overrunsApproved,
+        overrunsApprovedCents: row.overrunsApprovedCents,
+        overrunsBilledCents: row.overrunsBilledCents,
+      },
       patrimoine,
     };
-    const closed = h.closuresOf(state, cycle?.id);
-    return { ...facts, highlights: highlightsOf(facts, { closed, closure, status: period.status }) };
+    // Résultats des autres cycles clos : leur nombre, le meilleur et le plus faible (record du cycle).
+    const autres = { count: row.otherClosedCount, best: row.otherBestCents, worst: row.otherWorstCents, total: row.closedCount };
+    return { ...facts, highlights: highlightsOf(facts, { autres, closure, status: period.status }) };
   }
 
   /** Les faits marquants : ce qu'un regard rapide doit retenir du cycle, du plus important au moins important. */
-  function highlightsOf(f, { closed, closure, status }) {
+  function highlightsOf(f, { autres, closure, status }) {
     const out = [];
     const add = (kind, tone, title, text) => out.push({ kind, tone, title, text });
     const r = closure ? closure.resultCents : f.flows.resultCents;
@@ -208,14 +174,13 @@ export function createBilans(socle, h, reads) {
       else if (r < 0) add('result', 'negative', final ? 'Cycle déficitaire' : 'Cycle déficitaire à ce jour', `${signed(r)} ${final ? 'retirés' : 'à retirer'} du patrimoine : les dépenses ont dépassé les entrées.`);
       else add('result', 'neutral', 'Cycle à l’équilibre', 'Les entrées ont couvert exactement les dépenses : le patrimoine ne bouge pas.');
     }
-    const others = closed.filter((c) => !closure || c.id !== closure.id).map((c) => c.resultCents);
-    if (final && others.length >= 2) {
-      if (closure.resultCents > Math.max(...others)) add('record', 'positive', 'Meilleur résultat', `Le meilleur résultat de tous vos cycles clos (${others.length + 1}).`);
-      if (closure.resultCents < Math.min(...others)) add('record', 'warning', 'Résultat le plus faible', `Le plus faible résultat de tous vos cycles clos (${others.length + 1}).`);
+    if (final && autres.count >= 2) {
+      if (closure.resultCents > autres.best) add('record', 'positive', 'Meilleur résultat', `Le meilleur résultat de tous vos cycles clos (${autres.total}).`);
+      if (closure.resultCents < autres.worst) add('record', 'warning', 'Résultat le plus faible', `Le plus faible résultat de tous vos cycles clos (${autres.total}).`);
     }
     if (f.flows.savingsTargetCents && r !== null) {
       if (r >= f.flows.savingsTargetCents) add('savings', 'positive', 'Épargne visée atteinte', `${eur(r)} pour ${eur(f.flows.savingsTargetCents)} visés.`);
-      else add('savings', 'warning', 'Épargne visée manquée', `Il a manqué ${eur(f.flows.savingsTargetCents - r)} pour atteindre les ${eur(f.flows.savingsTargetCents)} visés.`);
+      else add('savings', 'warning', 'Épargne visée manquée', `Il a manqué ${eur(manque(f.flows.savingsTargetCents, r))} pour atteindre les ${eur(f.flows.savingsTargetCents)} visés.`);
     }
     if (f.paymentTrace?.length) add('payment-trace', 'neutral', 'Paiements imputés à un autre cycle', f.paymentTrace.map(l => `${l.label} : ${eur(l.realizedCents)}, paiement le ${l.realizedDate}, imputation le ${l.accountingDate}`).join(' ; ') + '. Ces notifications ne sont pas comptées une seconde fois dans ce cycle.');
     const p = f.patrimoine;
@@ -284,29 +249,49 @@ export function createBilans(socle, h, reads) {
 
     /** Tous les bilans, du plus récent au plus ancien, et ce que chaque projet a coûté à chaque cycle. */
     list(ctx) {
+      const b = reads.base(ctx);
       const bilans = periodsOf(ctx).map((p) => bilanOf(ctx, p)).sort((x, y) => y.period.start.localeCompare(x.period.start));
-      const closed = bilans.filter((x) => x.status === 'closed');
-      const ledger = new Map();
+      // Les cycles où chaque projet a réglé quelque chose, du plus récent au plus ancien.
+      const cycles = new Map();
       for (const x of bilans) {
         for (const p of x.projects) {
-          const row = ledger.get(p.budgetId) ?? { budgetId: p.budgetId, coreProjectId: p.coreProjectId, name: p.name, fundingSource: p.fundingSource ?? 'cycle', allocationCents: p.allocationCents, cycles: [] };
-          if (p.paidCents) row.cycles.push({ periodKey: x.period.key, label: x.period.label, paidCents: p.paidCents, status: x.status });
-          ledger.set(p.budgetId, row);
+          if (!cycles.has(p.budgetId)) cycles.set(p.budgetId, []);
+          if (p.paidCents) cycles.get(p.budgetId).push({ periodKey: x.period.key, label: x.period.label, paidCents: p.paidCents, status: x.status });
         }
       }
+      // Totaux des bilans et réglé de chaque projet sur les cycles clos et ouverts : calculés par la base.
+      const t = b.cycle ? socle.lecture(b.state, 'bilansTotaux').get(b.cycle.id) : undefined;
+      const registre = [...socle.lecture(b.state, 'bilansRegistre').toutes().values()].sort(parRang);
       return {
-        context: reads.contextOf(reads.base(ctx)),
+        context: reads.contextOf(b),
         bilans: bilans.map(summaryOf),
-        totals: totauxDesBilans({
-          closedCount: closed.length,
-          capitalizedCents: agregat('patrimoine.verseDesCyclesClos', closed),
+        totals: {
+          closedCount: t?.closedCount ?? 0,
+          capitalizedCents: t?.capitalizedCents ?? 0,
           // Les dépenses des projets déjà passées par des cycles clos : ce qu'elles ont retenu du patrimoine.
-          projectsClosedCents: agregat('patrimoine.projetsDesCyclesClos', closed),
+          projectsClosedCents: t?.projectsClosedCents ?? 0,
           // Les dépenses des projets hors cycle, prélevées sur le patrimoine (toutes périodes lues).
-          withdrawnCents: agregat('patrimoine.preleveDesBilans', bilans),
-        }),
-        projects: [...ledger.values()].map((r) => ({ ...r, closedCents: agregat('projets.regleDesCyclesClos', r.cycles), provisionalCents: agregat('projets.regleDesCyclesOuverts', r.cycles) })).filter((r) => r.cycles.length || r.allocationCents !== null).sort((x, y) => y.closedCents + y.provisionalCents - (x.closedCents + x.provisionalCents)),
+          withdrawnCents: t?.withdrawnCents ?? 0,
+          projectsRetainedCents: t?.projectsRetainedCents ?? 0,
+        },
+        projects: registre.map((r) => ({
+          budgetId: r.budgetId,
+          coreProjectId: r.coreProjectId,
+          name: r.name,
+          fundingSource: r.fundingSource,
+          allocationCents: r.allocationCents,
+          cycles: cycles.get(r.budgetId) ?? [],
+          closedCents: r.closedCents,
+          provisionalCents: r.provisionalCents,
+        })),
       };
+    },
+
+    /** Tendance des résultats des cycles clos (météo) : moyennes des trois derniers et des trois précédents, base. */
+    tendance(ctx) {
+      const b = reads.base(ctx);
+      const t = b.cycle ? socle.lecture(b.state, 'bilansTotaux').get(b.cycle.id) : undefined;
+      return { recentAverageCents: t?.recentAverageCents ?? null, previousAverageCents: t?.previousAverageCents ?? null, direction: t?.direction ?? null };
     },
 
     /** Le bilan complet d'une période du cycle. */
@@ -318,12 +303,9 @@ export function createBilans(socle, h, reads) {
       const b = reads.base(ctx, { periodKey: period.key });
       const bilan = bilanOf(ctx, period);
       const frozen = bilan.source === 'enregistré' && socle.lecture(b.state, 'allocations').get(bilan.closureId);
-      // Un bilan recalculé ou provisoire reste issu des opérations du moteur du cycle.
-      const given = frozen ? null : bilan.projects.filter(p => p.allocatedInPeriod);
-      const allocatedCount = frozen ? frozen.allocatedCount : given.length;
-      const allocatedCents = frozen ? frozen.allocatedCents : given.reduce((sum, p) => sum + (p.allocationCents ?? 0), 0);
-      const allocatedNames = frozen ? frozen.allocatedNames : given.slice(0, 3).map(p => p.name.trim()).join(', ') || null;
-      return { context: reads.contextOf(b), bilan: { ...bilan, allocatedCount, allocatedCents, allocatedNames } };
+      // Un bilan recalculé ou provisoire : projets dotés dans la période, comptés par la base (lecture bilans).
+      const dotes = frozen || ligneDe(socle.lecture(b.state, 'bilans'), period.key, 'bilans');
+      return { context: reads.contextOf(b), bilan: { ...bilan, allocatedCount: dotes.allocatedCount, allocatedCents: dotes.allocatedCents, allocatedNames: dotes.allocatedNames } };
     },
   };
 }
