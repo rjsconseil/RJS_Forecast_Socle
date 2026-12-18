@@ -2,17 +2,66 @@
 // aperçu d'une saisie (aucune mutation).
 import { fail } from '../../socle/errors.mjs';
 import { entierBorne, entierBorneArrondi, isCalendarDate, nombreDAdresse, oneOf } from '../../socle/validation.mjs';
-import { anneeDe } from '../../socle/clock.mjs';
+import { anneeDe, joursRestants } from '../../socle/clock.mjs';
 import { CADENCES, PER_YEAR, monthlyAverageCents } from '../budget/api.mjs';
 import { addDays, today, periodContaining, periodByIndex } from '../budget/api.mjs';
 import { percent } from '../patrimoine/api.mjs';
 import { projectFundingSource } from '../budget/api.mjs';
-import { cents, sum } from './format.mjs';
+import { cents, euros } from './format.mjs';
 import { RESULT, queryMoney } from './reads-shared.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 import { seuilEnVigueur } from '../../socle/seuils.mjs';
 import { idCycleOf } from './cycle-ids.mjs';
-import { clePaiements } from './lectures.mjs';
+import { cleImpact } from './lectures.mjs';
+
+/**
+ * Repères de dépense de la période (directives) à partir de chiffres déjà connus : provisions des objectifs datés
+ * (cycle.provisionsDesObjectifs), disponible (cycle.disponibleDeLaPeriode) et montant par semaine sur les semaines
+ * qui restent jusqu'à la fin de la période (cycle.disponibleParSemaine).
+ */
+export function reperesDeDepense({ attendu, epargneVisee, objectifs, fin, jour }) {
+  const provisions = agregat('cycle.provisionsDesObjectifs', objectifs);
+  const disponible = calcul('cycle.disponibleDeLaPeriode', { attendu, epargne: epargneVisee, provisions });
+  const semaines = fin ? Math.max(1, Math.ceil(Math.max(1, joursRestants(fin, jour)) / 7)) : null;
+  return { provisions, disponible, semaines, parSemaine: calcul('cycle.disponibleParSemaine', { disponible, semaines }) };
+}
+
+/**
+ * Jalons d'une projection de l'épargne (dates seules) : un point par an depuis la date de départ (fin du cycle de la
+ * même rang douze périodes plus tard quand un cycle est clos, sinon même jour l'année suivante, 28 si le jour manque),
+ * et la fin de chaque période du cycle entre le départ et le dernier jalon.
+ */
+export function jalonsDeProjection({ startDate, anchor, horizonYears, depuisUnCycleClos, premierIndex }) {
+  const startingPeriod = periodContaining(startDate, anchor);
+  const first = Math.max(startingPeriod.index, premierIndex ?? startingPeriod.index);
+  const checkpoints = [startDate];
+  for (let year = 1; year <= horizonYears; year++) {
+    const ymd = `${anneeDe(startDate) + year}${startDate.slice(4)}`;
+    checkpoints.push(depuisUnCycleClos ? periodByIndex(startingPeriod.index + 12 * year, anchor).end
+      : isCalendarDate(ymd) ? ymd : ymd.slice(0, -2) + '28');
+  }
+  const cycleEnds = [];
+  for (let index = first; ; index++) {
+    const { end } = periodByIndex(index, anchor);
+    if (end > checkpoints.at(-1)) break;
+    if (end > startDate) cycleEnds.push(end);
+  }
+  return { startDate, cycleEnds, checkpoints };
+}
+
+/** Période qui suit celle d'une date, dans un cycle d'ancrage donné. */
+export const periodeSuivante = (ymd, anchor) => periodByIndex(periodContaining(ymd, anchor).index + 1, anchor);
+
+/** Apport proposé et écarts année par année entre une projection et sa projection de référence. */
+export const apportPropose = (apportCents, extraCents) => (apportCents ?? 0) + extraCents;
+export const ecartsDeProjection = (rows, reference) =>
+  rows.map((r, i) => ({ year: r.year, nominalCents: r.nominalCents - reference[i].nominalCents, realCents: r.realCents - reference[i].realCents }));
+
+/** Solde moyen du budget type quand le moteur ne le donne pas : entrées moins charges moyennes (budget.solde). */
+export const soldeMoyen = (entreesCents, chargesCents) => calcul('budget.solde', { entrees: entreesCents, charges: chargesCents });
+
+/** Estimation du patrimoine après la période : stock à date plus solde attendu (inconnue si l'un manque). */
+export const estimationDuStock = (stockCents, attenduCents) => (stockCents === null || attenduCents === null ? null : stockCents + attenduCents);
 
 /** `h` : outils du module BPM ; `kit` : contexte commun des lectures (reads.mjs). */
 export function createOutlookReads(socle, h, kit) {
@@ -52,16 +101,12 @@ export function createOutlookReads(socle, h, kit) {
   function impact(ctx, { period } = {}) {
     const b = base(ctx, { periodKey: period });
     if (!b.period) fail('FORBIDDEN_BY_RULE', 'Cycle à configurer : aucune période à lire.', { field: 'period' });
-    const { start, end } = b.period;
+    // Sommes de chaque budget dans la période : calculées par la base (lecture `impactBudgets`).
+    const lecture = socle.lecture(b.state, 'impactBudgets');
     const rows = b.budgets.map((x) => {
-      const payment = socle.lecture(b.state, 'payments').get(clePaiements(b.cycle?.id, x.id, start, end));
-      const real = payment ? null : budget().budgetLines(b.state, [x.id], { from: start, to: end, by: 'realized' });
-      const plan = budget().budgetLines(b.state, [x.id], { from: start, to: end, by: 'planned' }).filter((l) => !l.settled);
-      const inc = payment?.receivedCents ?? sum(real.filter((l) => l.direction === 'income'), (l) => l.realizedCents);
-      const chg = payment?.spentCents ?? sum(real.filter((l) => l.direction === 'charge'), (l) => l.realizedCents);
-      const toRec = sum(plan.filter((l) => l.direction === 'income'), (l) => l.plannedCents);
-      const toPay = sum(plan.filter((l) => l.direction === 'charge'), (l) => l.plannedCents);
-      return { budgetId: x.id, name: x.name, role: x.role, receivedCents: inc, spentCents: chg, netCents: payment?.netCents ?? (inc - chg), toReceiveCents: toRec, toPayCents: toPay, expectedNetCents: inc - chg + toRec - toPay };
+      const r = lecture.get(cleImpact(b.period.key, x.id));
+      if (!r) fail('LOTS_ABSENTS', `L'impact du budget ${x.id} n'a pas été calculé par la base pour la période ${b.period.key}.`, { lecture: 'impactBudgets' });
+      return { budgetId: x.id, name: x.name, role: x.role, receivedCents: r.receivedCents, spentCents: r.spentCents, netCents: r.netCents, toReceiveCents: r.toReceiveCents, toPayCents: r.toPayCents, expectedNetCents: r.expectedNetCents };
     });
     return {
       context: contextOf(b, 'consolidated'),
@@ -94,7 +139,7 @@ export function createOutlookReads(socle, h, kit) {
     const { b, recs, incomeCents, chargeCents } = recurringAverages(ctx);
     // Les trois chiffres passent par le moteur (Réglage du site › Calculs de base) : même valeur, formule réglable.
     const f = h.figuresFor(b.state, b.userId, ['bpm.entreesType', 'bpm.chargesType', 'bpm.soldeType'], {}).figures;
-    const centsOf = (k, fallback) => (f[k]?.value === null || f[k]?.value === undefined ? fallback : Math.round(f[k].value * 100));
+    const centsOf = (k, fallback) => (f[k]?.value === null || f[k]?.value === undefined ? fallback : cents(f[k].value));
     const income = centsOf('bpm.entreesType', incomeCents);
     const charge = centsOf('bpm.chargesType', chargeCents);
     return {
@@ -105,7 +150,7 @@ export function createOutlookReads(socle, h, kit) {
       lines: recs.map((r) => ({ ...r, monthlyAverageCents: socle.lecture(b.state, 'monthly').get(r.id)?.monthlyAverageCents ?? monthlyAverageCents(r.amountCents, r.cadence), settledInCycle: settledInCycle(b, r) })),
       averageIncomeCents: income,
       averageChargeCents: charge,
-      averageNetCents: centsOf('bpm.soldeType', income - charge),
+      averageNetCents: centsOf('bpm.soldeType', soldeMoyen(income, charge)),
       empty: recs.length === 0,
     };
   }
@@ -121,14 +166,15 @@ export function createOutlookReads(socle, h, kit) {
       .budgetLines(b.state, b.budgets.map((x) => x.id), { from: from < addDays(now, -730) ? addDays(now, -730) : from, to: now, by: 'planned' })
       .filter((l) => !l.settled)
       .map((l) => decorate(b, l));
-    const pending = lines.filter((l) => l.status !== 'unrealized');
-    const unrealized = lines.filter((l) => l.status === 'unrealized');
+    // Solde à traiter et échéances non réalisées : calculés par la base (lecture `perspectives`).
+    const p = socle.lecture(b.state, 'perspectives').get(b.comp.budgetId);
+    if (!p) fail('LOTS_ABSENTS', 'Les échéances à régler n\'ont pas été calculées par la base.', { lecture: 'perspectives' });
     return {
       context: contextOf(b, 'consolidated'),
       lines,
-      totalCents: agregat('budget.soldePrevu', pending),
-      unrealizedCount: unrealized.length,
-      unrealizedNetCents: agregat('budget.nonRealiseSigne', unrealized),
+      totalCents: p.dueTotalCents,
+      unrealizedCount: p.dueUnrealizedCount,
+      unrealizedNetCents: p.dueUnrealizedNetCents,
     };
   }
 
@@ -156,23 +202,20 @@ export function createOutlookReads(socle, h, kit) {
     const v = visionOf(b.state, b.comp);
     const ev = events(ctx);
     const surplus = surplusProgress(b, v);
-    const caps = Object.values(b.state.budgets[b.comp.budgetId].capsCents ?? {});
+    // Somme des plafonds du budget de vie : calculée par la base (lecture `perspectives`).
+    const p = socle.lecture(b.state, 'perspectives').get(b.comp.budgetId);
     const expected = s.figures['bpm.soldeAttendu'].valueCents;
     const savings = surplus ? surplus.perPeriodCents : v.savingsTargetCents;
-    const provisions = agregat('cycle.provisionsDesObjectifs', ev.rows);
-    const available = calcul('cycle.disponibleDeLaPeriode', { attendu: expected, epargne: savings, provisions });
-    const end = s.context.period?.end;
-    const daysLeft = end ? Math.max(1, Math.round((Date.parse(end) - Date.parse(today())) / 86400000) + 1) : null;
-    const weeks = daysLeft ? Math.max(1, Math.ceil(daysLeft / 7)) : null;
+    const { provisions, disponible: available, semaines: weeks, parSemaine } = reperesDeDepense({ attendu: expected, epargneVisee: savings, objectifs: ev.rows, fin: s.context.period?.end, jour: today() });
     const item = (key, label, value, reason, assumptions) => ({ key, label, valueCents: value, computable: value !== null, reason: value === null ? reason : null, assumptions });
     return {
       context: s.context,
       items: [
-        item('savings', 'Épargne nécessaire par période', savings ?? null, 'Aucun objectif d’excédent ni épargne visée renseignés', surplus ? [`Objectif d’excédent ${surplus.targetCents / 100} € sur ${surplus.periods} périodes`] : ['Épargne visée saisie']),
+        item('savings', 'Épargne nécessaire par période', savings ?? null, 'Aucun objectif d’excédent ni épargne visée renseignés', surplus ? [`Objectif d’excédent ${euros(surplus.targetCents)} € sur ${surplus.periods} périodes`] : ['Épargne visée saisie']),
         item('provisions', 'Provisions indicatives par période', provisions, null, ev.assumptions),
-        item('cap', 'Plafond de dépenses (somme des plafonds)', caps.length ? agregat('cycle.sommeDesPlafonds', caps) : null, 'Aucun plafond par centre renseigné', ['Plafonds facultatifs par centre']),
+        item('cap', 'Plafond de dépenses (somme des plafonds)', p?.capsSumCents ?? null, 'Aucun plafond par centre renseigné', ['Plafonds facultatifs par centre']),
         item('available', 'Disponible sur la période', available, expected === null ? 'Solde attendu inconnu' : 'Épargne nécessaire inconnue', ['Disponible = solde attendu − épargne nécessaire − provisions']),
-        item('weekly', 'Montant indicatif par semaine', calcul('cycle.disponibleParSemaine', { disponible: available, semaines: weeks }), 'Disponible non calculable', [`${weeks ?? '?'} semaine(s) restantes dans la période`]),
+        item('weekly', 'Montant indicatif par semaine', parSemaine, 'Disponible non calculable', [`${weeks ?? '?'} semaine(s) restantes dans la période`]),
       ],
       // Le plan de l'objectif d'excédent est lu par la page projet de vie ; la page des directives garde sa forme.
       surplus: surplus && Object.fromEntries(Object.entries(surplus).filter(([k]) => k !== 'plan')),
@@ -189,7 +232,7 @@ export function createOutlookReads(socle, h, kit) {
     const anchor = b.cycle?.anchorDay ?? 1;
     // Le cycle d'où part la projection : celui qui suit le dernier cycle clos (sinon le premier). Son point de départ est
     // le chiffre « Point de départ du cycle » (bpm.patrimoineConstitue), le même que partout ailleurs.
-    const startPeriod = last ? periodByIndex(periodContaining(last.periodStart, anchor).index + 1, anchor) : b.cs?.first ?? null;
+    const startPeriod = last ? periodeSuivante(last.periodStart, anchor) : b.cs?.first ?? null;
     const startIdCycle = startPeriod && b.cycle ? idCycleOf(b.state, b.cycle, startPeriod) : null;
     if (last) {
       const next = startPeriod && b.cs?.find(startPeriod.key);
@@ -198,26 +241,13 @@ export function createOutlookReads(socle, h, kit) {
       startCents = departure !== null ? cents(departure) : last.bilan?.patrimoine?.stockAfterCents ??
         cents(metrics.evaluate({ ...accounting, asOf: startDate }, 'bpm.patrimoineDisponible').value);
     }
-    const startingPeriod = periodContaining(startDate, anchor);
-    const first = Math.max(startingPeriod.index, b.cs?.first.index ?? startingPeriod.index);
-    const checkpoints = [startDate];
-    for (let year = 1; year <= horizonYears; year++) {
-      const ymd = `${anneeDe(startDate) + year}${startDate.slice(4)}`;
-      checkpoints.push(last ? periodByIndex(startingPeriod.index + 12 * year, anchor).end
-        : isCalendarDate(ymd) ? ymd : ymd.slice(0, -2) + '28');
-    }
-    const cycleEnds = [];
-    for (let index = first; ; index++) {
-      const { end } = periodByIndex(index, anchor);
-      if (end > checkpoints.at(-1)) break;
-      if (end > startDate) cycleEnds.push(end);
-    }
+    const timeline = jalonsDeProjection({ startDate, anchor, horizonYears, depuisUnCycleClos: !!last, premierIndex: b.cs?.first.index });
     return {
       basis: 'savings-goal', horizonYears, ratePct: ratePct ?? 0, inflationPct, inflationSource: v.inflationSource,
       contributionCents: v.savingsTargetCents, contributionSource: 'Objectif d’épargne', cadence: 'monthly', perYear: 12,
       startCents, startDate, startPeriodKey: last?.periodKey ?? null, startIdCycle,
       stockReason: startCents === null ? 'Patrimoine de départ à renseigner.' : null,
-      timeline: { startDate, cycleEnds, checkpoints },
+      timeline,
     };
   }
 
@@ -249,24 +279,26 @@ export function createOutlookReads(socle, h, kit) {
     const goals = goalsOf(b.state, b.userId).map((g) => ({ id: g.id, label: g.label, type: g.type, date: g.date, targetTodayCents: g.targetTodayCents }));
     const startYear = anneeDe(hy.startDate ?? today());
     // Cibles en euros actuels : somme des montants visés, servie même sans projection possible.
-    const goalsTargetTodayCents = agregat('patrimoine.ciblesDesObjectifs', goals);
+    // (calculée par la base : lecture `perspectives`).
+    const goalsTargetTodayCents = socle.lecture(b.state, 'perspectives').get(b.comp.budgetId)?.goalsTargetTodayCents ?? 0;
     if (hy.contributionCents === null || hy.ratePct === null) {
       const reason = hy.contributionCents === null ? 'Fixez votre objectif d’épargne par cycle pour calculer la projection.' : 'Rendement annuel à renseigner dans les hypothèses de projection.';
       return { context: contextOf(b), hypotheses: hy, status: 'missing-hypothesis', reason, reasonTarget: { kind: 'page', page: 'objectif' }, rows: [], goals: [], goalsTargetTodayCents };
     }
     const extraCents = q.extra !== undefined && q.extra !== '' ? queryMoney('extra', q.extra, { signed: true }) : 0;
     const run = (contribution) => socle.modules.patrimoine.project({ startCents: hy.startCents, startYear, horizonYears: hy.horizonYears, ratePct: hy.ratePct, inflationPct: hy.inflationPct, contributionCents: contribution, perYear: hy.perYear, goals, timeline });
-    const result = run(hy.contributionCents + extraCents);
-    const out = { context: contextOf(b), hypotheses: { ...hy, extraCents, proposedContributionCents: (hy.contributionCents ?? 0) + extraCents }, label: 'Estimation', ...result, goalsTargetTodayCents };
+    const result = run(apportPropose(hy.contributionCents, extraCents));
+    const out = { context: contextOf(b), hypotheses: { ...hy, extraCents, proposedContributionCents: apportPropose(hy.contributionCents, extraCents) }, label: 'Estimation', ...result, goalsTargetTodayCents };
     if (extraCents) {
       const baseline = run(hy.contributionCents);
       out.baseline = { rows: baseline.rows, keyFigures: baseline.keyFigures };
-      out.difference = result.rows.map((r, i) => ({ year: r.year, nominalCents: r.nominalCents - baseline.rows[i].nominalCents, realCents: r.realCents - baseline.rows[i].realCents }));
+      out.difference = ecartsDeProjection(result.rows, baseline.rows);
     }
     // Comparaison des apports : moyenne réelle des clôtures (≥ 2), mêmes autres hypothèses.
     const closures = h.closuresOf(b.state, b.cycle?.id);
     if (closures.length >= 2 && hy.contributionSource !== 'Moyenne réelle des clôtures') {
-      const avg = Math.round(sum(closures, (c) => c.resultCents) / closures.length);
+      // Résultat moyen des clôtures du cycle : calculé par la base (lecture `cycles`).
+      const avg = socle.lecture(b.state, 'cycles').get(b.cycle.id)?.averageCents ?? null;
       const alt = timeline ? run(avg) : socle.modules.patrimoine.project({ startCents: hy.startCents, startYear, horizonYears: hy.horizonYears, ratePct: hy.ratePct, inflationPct: hy.inflationPct, contributionCents: avg, perYear: 12, goals });
       out.comparison = { label: 'Apport fondé sur la moyenne réelle des clôtures', contributionCents: avg, closures: closures.length, rows: alt.rows, keyFigures: alt.keyFigures };
     } else {
@@ -296,7 +328,7 @@ export function createOutlookReads(socle, h, kit) {
     const read = (state) => {
       const { figures } = h.figuresFor(state, b.userId, keys, { periodKey: b.period?.key });
       const [expectedCents, netCents, stock] = keys.map((k) => cents(figures[k].value));
-      return { netCents, expectedCents, stockCents: stock, stockEstimateCents: stock === null || expectedCents === null ? null : stock + expectedCents };
+      return { netCents, expectedCents, stockCents: stock, stockEstimateCents: estimationDuStock(stock, expectedCents) };
     };
     const before = read(b.state);
     return {

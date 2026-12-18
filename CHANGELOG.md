@@ -3,6 +3,20 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : perspectives du budget calculées par la base — 18 décembre 2026
+
+- Programme « zéro calcul métier en JavaScript », famille **BPM**, partie 7e : les perspectives
+  (`bpm/reads-outlook.mjs` : impact par budget, échéances, repères de dépense, budget type, projection) ne calculent
+  plus rien sur les données elles-mêmes (garde-fou bpm 16 → 8).
+- `17-perspectives.sql` : `FUNC_MB_impact` / `PROC_MB_impact` (par période et par budget : reçu, dépensé, net, à
+  recevoir, à payer, net attendu) et `FUNC_MB_perspectives` / `PROC_MB_perspectives` (somme des plafonds du budget de
+  vie, solde prévu des échéances, non réalisé, cibles des objectifs datés). Lectures `impactBudgets` et `perspectives`,
+  appelées par `PROC_MB_lot`. La vue des bilans donne aussi la moyenne des résultats des cycles clos (`averageCents`,
+  lecture `cycles`).
+- Repères de dépense, jalons de la projection, apport proposé, écarts et estimation du stock deviennent des fonctions
+  pures.
+- Relevés sur la copie de la base et sur un foyer d'essai (2 dates, 0 écart) : `releves-perspectives-en-base.md`.
+
 ## Grand noyau (socle) : postes et plafonds du budget de vie calculés par la base — 18 décembre 2026
 
 - Programme « zéro calcul métier en JavaScript », famille **BPM**, partie 7d : les pages Postes, Entrées, détail d'un
