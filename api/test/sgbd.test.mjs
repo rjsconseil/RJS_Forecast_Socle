@@ -10,6 +10,7 @@ import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { camille, key, operation, rejects } from './helpers.mjs';
 import { adresseDesEssais } from '../../base-de-donnees/installation/base-essai.mjs';
 import { installer } from '../../base-de-donnees/installation/installer.mjs';
+import { nettoyerCache, preparer } from '../../base-de-donnees/installation/preparer.mjs';
 import { enArrierePlan } from '../src/socle/data/engines/pg-screens.mjs';
 
 // Un test ne doit jamais vider le schéma public, même si la variable pointe sur la mauvaise base.
@@ -645,10 +646,89 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       const second = await engine.readScreens(profil, Number(revision), '2026-11-06', ['periodes']);
       await Promise.allSettled([...enArrierePlan]);
       assert.deepEqual([...second.periodes], [...premier.periodes]);
-      const { rows: journal } = await pool.query('SELECT procedure, issue FROM "PARAM_lancements" ORDER BY id');
-      assert.deepEqual(journal, [{ procedure: 'PROC_CL_periodes', issue: 'recalcule' }, { procedure: 'PROC_CL_periodes', issue: 'reutilise' }]);
+      const { rows: journal } = await pool.query('SELECT procedure, mode, issue, "dureeMs" IS NOT NULL AS avec_duree FROM "PARAM_lancements" ORDER BY id');
+      assert.deepEqual(journal, [
+        { procedure: 'PROC_CL_periodes', mode: 'total', issue: 'recalcule', avec_duree: true },
+        { procedure: 'PROC_CL_periodes', mode: 'enregistrer', issue: 'enregistre', avec_duree: true },
+        { procedure: 'PROC_CL_periodes', mode: 'total', issue: 'reutilise', avec_duree: true },
+      ]);
+      assert.equal(typeof engine.poolStats().enArrierePlan, 'number');
       const { rows: lot } = await pool.query('CALL "PROC_CL_lot"($1::text,$2::date,$3::text)', [profil, '2026-11-06', 'total']);
       assert.ok(Array.isArray(lot));
+
+      // Évolution 1 : mémoïsation des empreintes de famille — active en READ ONLY, inactive en écriture libre, et
+      // isolée par jeton de lot entre deux appels séparés par un UPDATE dans une même transaction.
+      const cMemo = await pool.connect();
+      try {
+        await cMemo.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+        const rFin = (await cMemo.query('CALL "PROC_MP_financement"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
+        await cMemo.query(`CLOSE "${rFin.resultat}"`);
+        const guc = (await cMemo.query(`SELECT current_setting('rjs_entrees.financement', true) AS v`)).rows[0].v;
+        assert.match(guc ?? '', /\|ro\|[0-9a-f]{32}$/, `GUC mémoïsé attendu en READ ONLY : ${guc}`);
+        const rTaches = (await cMemo.query('CALL "PROC_MP_financement_taches"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
+        await cMemo.query(`CLOSE "${rTaches.resultat}"`);
+        assert.equal(rTaches.empreinte, rFin.empreinte, 'même famille financement : empreinte partagée identique');
+        await cMemo.query('COMMIT');
+
+        await cMemo.query('BEGIN');
+        assert.equal((await cMemo.query('SELECT outils."FUNC_jeton_memoisation"() AS j')).rows[0].j, null);
+        const sAvant = (await cMemo.query('CALL "PROC_MB_sommes_periodes"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
+        await cMemo.query(`CLOSE "${sAvant.resultat}"`);
+        assert.equal((await cMemo.query(`SELECT coalesce(current_setting('rjs_entrees.sommes', true), '') AS v`)).rows[0].v, '');
+        // Lot 1 (jeton lot:1), puis UPDATE intercalé, puis Lot 2 (jeton lot:2) : l'empreinte doit changer.
+        await cMemo.query('CALL "PROC_CL_lot"($1::text, $2::date, $3::text)', [profil, '2026-11-06', 'total']);
+        const guc1 = (await cMemo.query(`SELECT current_setting('rjs_entrees.sommes', true) AS v`)).rows[0].v;
+        assert.match(guc1 ?? '', /\|lot:1\|/);
+        await cMemo.query(`UPDATE "MQ_operations" SET "amountCents" = "amountCents" + 1 WHERE id = (SELECT id FROM "MQ_operations" WHERE user_id = $1 LIMIT 1)`, [profil]);
+        const sApresLibre = (await cMemo.query('CALL "PROC_MB_sommes_periodes"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
+        await cMemo.query(`CLOSE "${sApresLibre.resultat}"`);
+        assert.notEqual(sApresLibre.empreinte, sAvant.empreinte, 'en écriture libre, un UPDATE change tout de suite l’empreinte');
+        await cMemo.query('CALL "PROC_CL_lot"($1::text, $2::date, $3::text)', [profil, '2026-11-06', 'total']);
+        const guc2 = (await cMemo.query(`SELECT current_setting('rjs_entrees.sommes', true) AS v`)).rows[0].v;
+        assert.match(guc2 ?? '', /\|lot:2\|/);
+        assert.notEqual(guc2.slice(-32), guc1.slice(-32), 'le second lot dans la même transaction repart avec un jeton neuf');
+        await cMemo.query('ROLLBACK');
+      } finally { cMemo.release(); }
+
+      // Évolution 2 : relectures ciblées sur brouillon (1 lot lu au lieu des 39).
+      if (socle.store.stats.relecturesBrouillon > 0) {
+        assert.ok(
+          socle.store.stats.lotsRelusBrouillon <= socle.store.stats.relecturesBrouillon * 2,
+          `relectures brouillon ciblées attendues (${socle.store.stats.lotsRelusBrouillon} lots pour ${socle.store.stats.relecturesBrouillon} relectures)`,
+        );
+      }
+
+      // Évolution 4 : préparation de nuit (base:preparer) — chauffe les 27 procédures pour une date donnée afin que
+      // la première lecture d'écran du matin réutilise 27/27 sans recalculer.
+      await Promise.allSettled([...enArrierePlan]);
+      await pool.query('DELETE FROM "PARAM_empreintes"');
+      await pool.query('DELETE FROM "PARAM_lancements"');
+      const prep = await preparer(url, { jour: '2026-12-20' });
+      assert.ok(prep.profils >= 2);
+      assert.equal(prep.empreintes, prep.profils * 27);
+      const { rows: [{ revision: revPrep }] } = await pool.query('SELECT revision FROM "PARAM_partitions" WHERE user_id=$1', [profil]);
+      await engine.readScreens(profil, Number(revPrep), '2026-12-20', null);
+      await Promise.allSettled([...enArrierePlan]);
+      const { rows: matinal } = await pool.query('SELECT procedure, mode, issue FROM "PARAM_lancements" ORDER BY id');
+      assert.equal(matinal.length, 27);
+      assert.ok(matinal.every((r) => r.mode === 'total' && r.issue === 'reutilise'), 'après preparer(), 27/27 réutilisées sans recalcul');
+
+      // Évolution 7 : nettoyage périodique du cache (journal + lignes orphelines d'un profil supprimé).
+      await pool.query(`INSERT INTO "PARAM_empreintes" (procedure, user_id, parametres, "empreinteEntrees", "empreinteResultat", lignes)
+        VALUES ('PROC_CL_periodes', 'user_fantome', 'jour=2026-12-20', 'a', 'a', 0)`);
+      await pool.query(`INSERT INTO "CL_res_periodes" (user_id, id, "cycleLinkId", "periodKey", "periodStart", "periodEnd", rank, opened, "current")
+        VALUES ('user_fantome', 'fantome@2026-12', 'fantome', '2026-12', '2026-12-01', '2026-12-31', 0, true, true)`);
+      const net = await nettoyerCache(url, { retentionJours: 0 });
+      assert.ok(net.lancementsSupprimes >= 27, `journal purgé : ${net.lancementsSupprimes}`);
+      assert.ok(net.orphelinsSupprimes >= 2, `orphelins purgés : ${net.orphelinsSupprimes}`);
+      const { rows: [restEmp] } = await pool.query('SELECT count(*)::int AS n FROM "PARAM_empreintes"');
+      assert.equal(restEmp.n, prep.profils * 27, 'les profils actifs gardent leurs empreintes');
+
+      // Évolution 6 : préfixes resserrés — les écrans sans procédure ne déclenchent plus les 13 lots BPM.
+      assert.deepEqual(socle.store.lotsDe('/api/bpm/cost-centers'), []);
+      assert.ok(socle.store.lotsDe('/api/bpm/setup').length <= 3, `setup lots : ${socle.store.lotsDe('/api/bpm/setup')}`);
+      assert.ok(!socle.store.lotsDe('/api/bpm/register').includes('financementAbandon'));
+      assert.ok(socle.store.lotsDe('/api/bpm/projects').includes('financementAbandon'));
     }
 
     // Les écrans lisent les échéances préparées par la base : budgetLines rend les mêmes lignes, dans le même ordre,

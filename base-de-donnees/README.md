@@ -32,9 +32,11 @@ L'adresse de la base vient de `--url`, sinon de `SOCLE_PG_URL`, sinon de `api/da
 
 ```sh
 npm run base:installer        # installe une base vide
-npm run base:verifier         # base installée par les scripts à jour ? tables, colonnes, garanties, objets, liens
+npm run base:verifier         # base installée par les scripts à jour ? tables, colonnes, garanties, objets, liens, cache
 npm run base:sauvegarder      # pg_dump dans base-de-donnees/sauvegardes/
 npm run base:mettre-a-jour    # le site arrêté : sauvegarde, base neuve installée, données rechargées, vérifiées, échange
+npm run base:preparer         # prépare à chaud les 3 lots (CL, MB, MP) pour le jour courant ou --jour AAAA-MM-JJ
+npm run base:nettoyer         # purge PARAM_lancements (> --retention-jours 30) et lignes de cache orphelines
 ```
 
 `base:mettre-a-jour` :

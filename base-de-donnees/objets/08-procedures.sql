@@ -28,6 +28,64 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT coalesce(mode IN ('entrees', '
 CREATE OR REPLACE FUNCTION outils."FUNC_peut_ecrire"() RETURNS boolean
 LANGUAGE sql STABLE AS $$ SELECT current_setting('transaction_read_only') = 'off' $$;
 
+-- Jeton de mémoïsation des entrées de famille dans la transaction en cours, ou NULL si la mémoïsation est inactive :
+--   - 'ro' dans une transaction en lecture seule (REPEATABLE READ READ ONLY des écrans) ;
+--   - le jeton posé par `outils."FUNC_figer_entrees"()` (ou 'on') pendant un lot figé sans écriture métier intercalée
+--     (relecture avant COMMIT, PROC_<SEC>_lot, enregistrement groupé en REPEATABLE READ).
+-- Chaque nouveau lot figé dans une même transaction reçoit un jeton neuf : un UPDATE intercalé entre deux lots ne
+-- lit jamais une empreinte périmée.
+CREATE OR REPLACE FUNCTION outils."FUNC_jeton_memoisation"() RETURNS text
+LANGUAGE sql STABLE AS $$
+  SELECT CASE
+    WHEN NOT outils."FUNC_peut_ecrire"() THEN 'ro'
+    WHEN coalesce(current_setting('rjs.entrees_figees', true), '') NOT IN ('', 'off')
+      THEN current_setting('rjs.entrees_figees', true)
+    ELSE NULL
+  END $$;
+
+-- Ouvre un lot figé (si aucun lot englobant n'est déjà ouvert) en posant un jeton unique dans la transaction ; rend
+-- la valeur antérieure de `rjs.entrees_figees` à restaurer en sortie de lot.
+CREATE OR REPLACE FUNCTION outils."FUNC_figer_entrees"() RETURNS text
+LANGUAGE plpgsql VOLATILE AS $$
+DECLARE
+  avant constant text := coalesce(current_setting('rjs.entrees_figees', true), '');
+  seq bigint;
+BEGIN
+  IF avant IN ('', 'off') THEN
+    seq := coalesce(nullif(current_setting('rjs.entrees_seq', true), ''), '0')::bigint + 1;
+    PERFORM set_config('rjs.entrees_seq', seq::text, true);
+    PERFORM set_config('rjs.entrees_figees', 'lot:' || seq::text, true);
+  END IF;
+  RETURN avant;
+END $$;
+
+-- Agrégat md5 des entrées communes d'une famille, mémoïsé le temps du lot figé (clé locale `rjs_entrees.<famille>`,
+-- isolée par schéma courant, profil et jeton de lot). Évite de recalculer 2 à 5 fois les mêmes entrées communes dans
+-- une même lecture d'écran ou un même lot.
+CREATE OR REPLACE FUNCTION outils."FUNC_entrees_famille"(famille text, profil text, calcul text) RETURNS text
+LANGUAGE plpgsql VOLATILE AS $$
+DECLARE
+  cle constant text := 'rjs_entrees.' || famille;
+  jeton constant text := outils."FUNC_jeton_memoisation"();
+  entete text;
+  memo text;
+  valeur text;
+BEGIN
+  IF jeton IS NOT NULL THEN
+    entete := current_schema() || '|' || coalesce(profil, '') || '|' || jeton || '|';
+    memo := current_setting(cle, true);
+    IF memo IS NOT NULL AND left(memo, length(entete)) = entete THEN
+      RETURN substr(memo, length(entete) + 1);
+    END IF;
+  END IF;
+  EXECUTE calcul INTO valeur USING profil;
+  valeur := coalesce(valeur, '');
+  IF jeton IS NOT NULL THEN
+    PERFORM set_config(cle, entete || valeur, true);
+  END IF;
+  RETURN valeur;
+END $$;
+
 -- Empreintes enregistrées : celle des dernières entrées enregistrées et celle des entrées du résultat enregistré.
 CREATE TABLE IF NOT EXISTS "PARAM_empreintes" (
   procedure text NOT NULL,
@@ -89,6 +147,36 @@ CREATE OR REPLACE PROCEDURE outils."PROC_journaliser"(nom text, profil text, mod
 LANGUAGE sql AS $$
   INSERT INTO "PARAM_lancements" (procedure, user_id, mode, parametres, empreinte, issue, "dureeMs", lignes)
   VALUES (nom, profil, mode, params, empreinte, issue, duree, nb) $$;
+
+-- Nettoyage périodique du cache des procédures : supprime les entrées du journal `PARAM_lancements` plus anciennes que
+-- `retention_jours` (si >= 0) ainsi que les lignes orphelines (profils disparus de `SY_users`) dans `PARAM_empreintes`
+-- et dans toutes les tables `<SEC>_ent_*` et `<SEC>_res_*` du schéma courant.
+CREATE OR REPLACE PROCEDURE outils."PROC_nettoyer_cache"(retention_jours integer DEFAULT 30,
+  INOUT lancements_supprimes bigint DEFAULT 0, INOUT orphelins_supprimes bigint DEFAULT 0)
+LANGUAGE plpgsql AS $$
+DECLARE
+  r record;
+  n bigint;
+BEGIN
+  lancements_supprimes := 0;
+  orphelins_supprimes := 0;
+  IF retention_jours IS NOT NULL AND retention_jours >= 0 THEN
+    DELETE FROM "PARAM_lancements" WHERE "lanceLe" < now() - make_interval(days => retention_jours);
+    GET DIAGNOSTICS lancements_supprimes = ROW_COUNT;
+  END IF;
+  DELETE FROM "PARAM_empreintes" e WHERE NOT EXISTS (SELECT 1 FROM "SY_users" u WHERE u.id = e.user_id);
+  GET DIAGNOSTICS n = ROW_COUNT;
+  orphelins_supprimes := orphelins_supprimes + n;
+  FOR r IN
+    SELECT tablename FROM pg_tables
+    WHERE schemaname = current_schema() AND tablename ~ '^[A-Z]+_(ent|res)_'
+    ORDER BY tablename
+  LOOP
+    EXECUTE format('DELETE FROM %I t WHERE NOT EXISTS (SELECT 1 FROM "SY_users" u WHERE u.id = t.user_id)', r.tablename);
+    GET DIAGNOSTICS n = ROW_COUNT;
+    orphelins_supprimes := orphelins_supprimes + n;
+  END LOOP;
+END $$;
 
 -- ===================================================================================================================
 -- Section Cycles (CL_)
@@ -199,7 +287,9 @@ END $$;
 -- Lot complet de la section Cycles : chaque procédure de la section, dans le mode demandé.
 CREATE OR REPLACE PROCEDURE "PROC_CL_lot"(profil text, jour date, mode text)
 LANGUAGE plpgsql AS $$
-DECLARE r refcursor; i text; e text;
+DECLARE
+  r refcursor; i text; e text;
+  fige_avant constant text := outils."FUNC_figer_entrees"();
 BEGIN
   CALL "PROC_CL_periodes"(profil, jour, mode, r, i, e); CLOSE r;
   -- Bilans (12-bilans.sql).
@@ -218,4 +308,5 @@ BEGIN
   CALL "PROC_CL_vie_a_traiter"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_CL_vie_resultats"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_CL_vie_projets"(profil, jour, mode, r, i, e); CLOSE r;
+  PERFORM set_config('rjs.entrees_figees', fige_avant, true);
 END $$;

@@ -469,8 +469,9 @@ DECLARE
 BEGIN
   IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
 
-  -- Partie 1 : récupération des données d'entrée.
-  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e.sorte, e.id) FROM "FUNC_MP_financement_entrees"(profil) e));
+  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `financement` mémoïsé en transaction).
+  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('financement', profil,
+    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MP_financement_entrees"($1) e$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN
       PERFORM outils."FUNC_verrou"(nom, profil);
@@ -563,8 +564,9 @@ DECLARE
 BEGIN
   IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
 
-  -- Partie 1 : récupération des données d'entrée.
-  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e.sorte, e.id) FROM "FUNC_MP_financement_taches_entrees"(profil) e));
+  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `financement` mémoïsé en transaction).
+  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('financement', profil,
+    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MP_financement_entrees"($1) e$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN
       PERFORM outils."FUNC_verrou"(nom, profil);
@@ -650,8 +652,9 @@ DECLARE
 BEGIN
   IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
 
-  -- Partie 1 : récupération des données d'entrée.
-  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e.sorte, e.id) FROM "FUNC_MP_financement_abandon_entrees"(profil) e));
+  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `financement` mémoïsé en transaction).
+  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('financement', profil,
+    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MP_financement_entrees"($1) e$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN
       PERFORM outils."FUNC_verrou"(nom, profil);
@@ -710,8 +713,9 @@ DECLARE
 BEGIN
   IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
 
-  -- Partie 1 : récupération des données d'entrée.
-  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e.sorte, e.id) FROM "FUNC_MP_financement_reglements_entrees"(profil) e));
+  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `financement` mémoïsé en transaction).
+  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('financement', profil,
+    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MP_financement_entrees"($1) e$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN
       PERFORM outils."FUNC_verrou"(nom, profil);
@@ -772,7 +776,9 @@ END $$;
 -- Lot complet de la section Projets : chaque procédure de la section, dans le mode demandé.
 CREATE OR REPLACE PROCEDURE "PROC_MP_lot"(profil text, jour date, mode text)
 LANGUAGE plpgsql AS $$
-DECLARE r refcursor; i text; e text;
+DECLARE
+  r refcursor; i text; e text;
+  fige_avant constant text := outils."FUNC_figer_entrees"();
 BEGIN
   CALL "PROC_MP_financement"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_MP_financement_taches"(profil, jour, mode, r, i, e); CLOSE r;
@@ -781,4 +787,5 @@ BEGIN
   CALL "PROC_MP_vie_synthese"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_MP_vie_financement"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_MP_reglements_cycles"(profil, jour, mode, r, i, e); CLOSE r;
+  PERFORM set_config('rjs.entrees_figees', fige_avant, true);
 END $$;

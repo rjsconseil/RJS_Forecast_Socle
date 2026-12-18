@@ -9,8 +9,8 @@ export const screenData = state => snapshots.get(state)?.data;
 const brouillons = new WeakMap();
 export function enregistrerBrouillon(draft, lots) { brouillons.set(draft, lots); }
 
-/** Les lots calculés par la base pour un état : vue publiée (ou aperçu), sinon brouillon en cours. */
-export const lotsDe = state => (state ? screenData(state) ?? brouillons.get(state)?.() : undefined);
+/** Les lots calculés par la base pour un état : vue publiée (ou aperçu), sinon brouillon en cours (`nom` optionnel). */
+export const lotsDe = (state, nom = null) => (state ? screenData(state) ?? brouillons.get(state)?.(nom) : undefined);
 
 /**
  * Prépare en base les lots demandés (`null` : tous), pour la révision lue. Les lots d'une requête sont ceux des

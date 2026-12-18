@@ -67,6 +67,7 @@ export class SgbdEngine {
       waiting: this.pool?.waitingCount ?? 0,
       errors: this.#poolErrors,
       listenConnected: this.#listenConnected,
+      enArrierePlan: enArrierePlan.size,
     };
   }
 
@@ -333,10 +334,13 @@ export class SgbdEngine {
    * chaque profil écrit (lectures nommées : vues et procédures de calcul). Ce sont les chiffres de l'état écrit,
    * calculés par la base : la vue publiée après l'écriture les reçoit, sans calcul en JavaScript.
    * `apercu: true` : même écriture, mêmes lots relus, puis ROLLBACK — rien n'est enregistré (aperçu d'une saisie,
-   * chiffres d'un brouillon de commande). Rend `{ lots: Map<profil, lots> }`.
-   * @param {{ lots?: string, apercu?: boolean }} [options]
+   * chiffres d'un brouillon de commande). `noms` restreint les lectures exécutées (ex. un seul lot demandé pendant
+   * un brouillon au lieu des 39). Rend `{ lots: Map<profil, lots> }`.
+   * @param {any[]} changes
+   * @param {any} catalog
+   * @param {{ lots?: string, apercu?: boolean, noms?: string[] | null }} [options]
    */
-  async commit(changes, catalog, { lots, apercu = false } = {}) {
+  async commit(changes, catalog, { lots, apercu = false, noms = null } = {}) {
     // Ordre déterministe des partitions : évite les interblocages (deadlocks) lors de commits multi-partitions.
     const ordered = [...changes].sort((a, b) => a.key.localeCompare(b.key));
     const client = await this.pool.connect();
@@ -413,13 +417,14 @@ export class SgbdEngine {
       }
       // Après écriture : les lots des profils écrits, relus dans la transaction (voir l'en-tête).
       const relus = new Map();
-      const lancements = [];
+      const lancementsParUser = new Map();
+      const aLire = noms ?? this.screenNames;
       if (lots && this.readScreens) {
         for (const change of ordered) {
           if (change.key === SYSTEM_PARTITION) continue;
-          const lu = await lireLots(client, this.#lectures, change.key, lots, this.screenNames);
+          const lu = await lireLots(client, this.#lectures, change.key, lots, aLire);
           relus.set(change.key, lu.lots);
-          for (const l of lu.lancements) lancements.push([change.key, l]);
+          if (lu.lancements.length) lancementsParUser.set(change.key, lu.lancements);
         }
       }
       if (apercu) {
@@ -427,7 +432,7 @@ export class SgbdEngine {
         return { lots: relus };
       }
       await client.query('COMMIT');
-      for (const [userId, l] of lancements) apresLecture(this.pool, userId, lots, [l]);
+      for (const [userId, lancements] of lancementsParUser) apresLecture(this.pool, userId, lots, lancements);
       return { lots: relus };
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});

@@ -3,6 +3,32 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : optimisations des procédures, lots, observabilité et cache — 18 décembre 2026
+
+- **Empreinte commune mémoïsée par famille** (`08-procedures.sql`, `10-financement.sql` à `17-perspectives.sql`) :
+  `outils."FUNC_entrees_famille"`, `outils."FUNC_jeton_memoisation"` et `outils."FUNC_figer_entrees"` mémorisent
+  l'agrégat md5 des entrées communes dans un GUC transactionnel `rjs_entrees.<famille>` (isolé par schéma, profil et
+  jeton de lot) en lecture seule et dans les lots figés (`PROC_{CL,MB,MP}_lot`, relecture avant `COMMIT`, enregistrement
+  groupé), sans jamais mémoïser en transaction d'écriture libre. Sur la copie réelle de la base (972 combinaisons,
+  3 376 lignes, 0 écart) : 27 procédures à chaud **12,79 ms → 8,04 ms (-37,1 %)**, à froid **45,66 ms → 38,31 ms (-16,1 %)** ;
+  `EXPLAIN (ANALYZE, BUFFERS)` : 1er appel `7,78 ms` (`1 717` blocs) → 2e appel `0,08 ms` (`19` blocs).
+- **Relectures ciblées sur brouillon** (`data-manager.mjs`, `screen-data.mjs`, `lectures.mjs`, `sgbd.mjs`) :
+  `#apercuDe` ne relit plus que le lot demandé `[nom]` au lieu des 39 lors d'un aperçu de brouillon (`stats.relecturesBrouillon`
+  et `stats.lotsRelusBrouillon`).
+- **Enregistrement en arrière-plan groupé et dédupliqué** (`pg-screens.mjs`, `sgbd.mjs`) : les lancements d'un même
+  profil après écriture ou lecture sont regroupés en une seule transaction `REPEATABLE READ` (avec jeton figé) et
+  dédupliqués par `(userId, day, procedure, empreinte)`.
+- **Préparation de nuit** (`base-de-donnees/installation/preparer.mjs`, `npm run base:preparer`, `deploy/preparer-nuit.sh`) :
+  exécute `PROC_{CL,MB,MP}_lot` en mode `'enregistrer'` à chaud pour pré-remplir les tables de résultats avant le
+  changement de jour (1,31 s pour 18 profils / 486 empreintes ; 27/27 réutilisées dès la première lecture du matin).
+- **Observabilité complète** (`pg-screens.mjs`, `sgbd.mjs`) : `PARAM_lancements` trace désormais aussi le mode
+  `'enregistrer'` (durée, issue, lignes), et `poolStats()` expose `enArrierePlan`.
+- **Préfixes de pages resserrés** (`bpm/lectures.mjs`, `budget/lectures.mjs`) : remplacement du préfixe large `/api/bpm`
+  sur les 13 lectures concernées par les routes exactes qui les consomment (0 lot sur `/api/bpm/cost-centers`).
+- **Maintenance du cache** (`outils."PROC_nettoyer_cache"`, `npm run base:nettoyer`, autovacuum dédié dans `installer.mjs`,
+  métriques `cache` dans `base:verifier`) : purge du journal `PARAM_lancements` au-delà de la rétention et suppression
+  des lignes orphelines dans `PARAM_empreintes` et `<SEC>_{ent,res}_*`.
+
 ## Grand noyau (socle) : fin de la famille BPM, règlements par cycle calculés par la base — 18 décembre 2026
 
 - Programme « zéro calcul métier en JavaScript », famille **BPM**, partie 7f : garde-fou bpm 8 → 0 (total 9 → 1 : reste

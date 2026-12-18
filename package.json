@@ -15,6 +15,8 @@
     "base:mettre-a-jour": "node base-de-donnees/scripts/base.mjs mettre-a-jour",
     "base:sauvegarder": "node base-de-donnees/scripts/base.mjs sauvegarder",
     "base:verifier": "node base-de-donnees/scripts/base.mjs verifier",
+    "base:preparer": "node base-de-donnees/scripts/base.mjs preparer",
+    "base:nettoyer": "node base-de-donnees/scripts/base.mjs nettoyer",
     "seed": "node api/scripts/seed.mjs",
     "seed:plafonds": "node api/scripts/seed-plafonds.mjs",
     "seed:projets": "node api/scripts/seed-projets.mjs",

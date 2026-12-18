@@ -7,6 +7,31 @@ export const clePaiements = (cycleLinkId, budgetId, periodStart, periodEnd) => [
 /** Clé d'une période de cycle dans la lecture `periodes`. */
 export const clePeriode = (cycleLinkId, periodKey) => `${cycleLinkId}@${periodKey}`;
 
+/** Routes BPM qui lisent l'état du cycle (toutes sauf les listes sans cycle : cost-centers, goals, recurrences). */
+const PAGES_PERIODES = [
+  '/api/bpm/cycle/clock', '/api/bpm/dashboard', '/api/bpm/figures', '/api/bpm/summary', '/api/bpm/register',
+  '/api/bpm/project-flows', '/api/bpm/reglements-par-cycle', '/api/bpm/financial-outlook', '/api/bpm/lines',
+  '/api/bpm/centers', '/api/bpm/incomes', '/api/bpm/history', '/api/bpm/impact', '/api/bpm/budget-type',
+  '/api/bpm/due', '/api/bpm/events', '/api/bpm/directives', '/api/bpm/projection', '/api/bpm/life-management',
+  '/api/bpm/setup', '/api/bpm/spending-caps', '/api/bpm/caps-review', '/api/bpm/periods', '/api/bpm/closures',
+  '/api/bpm/preparation', '/api/bpm/bilans', '/api/bpm/meteo', '/api/bpm/closing', '/api/bpm/life-projects',
+  '/api/bpm/projects', '/api/bpm/tasks', '/api/calendar', '/api/admin/metrics', '/api/admin/calculs-de-base',
+];
+
+/** Routes qui lisent la synthèse ou l'historique financé des projets de la vie (pages projets, pilotage, calendrier, métriques). */
+const PAGES_VIE_PROJETS = [
+  '/api/bpm/projects', '/api/bpm/life-projects', '/api/bpm/tasks', '/api/bpm/reglements-par-cycle',
+  '/api/bpm/life-management', '/api/bpm/meteo', '/api/bpm/figures', '/api/bpm/dashboard', '/api/bpm/summary',
+  '/api/calendar', '/api/admin/metrics', '/api/admin/calculs-de-base',
+];
+
+/** Routes qui lisent les postes et plafonds du budget de vie (postes, entrées, plafonds, métriques `bpm.plafonds*`). */
+const PAGES_POSTES = [
+  '/api/bpm/centers', '/api/bpm/incomes', '/api/bpm/spending-caps', '/api/bpm/caps-review',
+  '/api/bpm/figures', '/api/bpm/dashboard', '/api/bpm/summary', '/api/bpm/directives', '/api/bpm/financial-outlook',
+  '/api/bpm/life-management', '/api/bpm/meteo', '/api/admin/metrics', '/api/admin/calculs-de-base',
+];
+
 export const bpmLectures = [
   {
     // Une liaison de cycle : le bilan statistique de ses clôtures (cumul, compte des résultats, extrêmes).
@@ -31,7 +56,7 @@ export const bpmLectures = [
     // l'ouverture, sinon celui qu'elle recevra), enregistrée ou non, courante ou non.
     nom: 'periodes',
     cle: 'id',
-    pages: ['/api/bpm'],
+    pages: PAGES_PERIODES,
   },
   {
     // Une période du cycle dont le bilan est calculé (pas enregistré à la clôture) : flux, natures, échéances,
@@ -117,45 +142,45 @@ export const bpmLectures = [
     // facturable, demandes en attente. Lue partout où paraît le budget du projet de vie.
     nom: 'vieSynthese',
     cle: 'id',
-    pages: ['/api/bpm', '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/admin', '/api/om'],
+    pages: PAGES_VIE_PROJETS,
   },
   {
     // Financement des projets par période du cycle (« budget|période », total : « total|période »).
     nom: 'vieFinancement',
     cle: 'id',
-    pages: ['/api/bpm', '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/admin', '/api/om'],
+    pages: PAGES_VIE_PROJETS,
   },
   {
     // Règlements des projets par source de financement et par période du cycle (« budget|source|période »).
     // Lue par la page Règlements par cycle.
     nom: 'reglementsCycles',
     cle: 'id',
-    pages: ['/api/bpm'],
+    pages: ['/api/bpm/reglements-par-cycle'],
   },
   {
     // Postes du budget de vie par période (« période|poste|sens ») : payé, reste à payer, plafonds, marges, part.
     // Lue par les pages Postes, Entrées, Plafonds et par les chiffres des plafonds (bpm.plafondsTotal, bpm.plafondsEngage).
     nom: 'postes',
     cle: 'id',
-    pages: ['/api/bpm', '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/admin', '/api/om'],
+    pages: PAGES_POSTES,
   },
   {
     // Totaux des postes par période (id = période) : base des parts, reste, sommes par sens, postes plafonnés.
     nom: 'postesTotaux',
     cle: 'id',
-    pages: ['/api/bpm', '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/admin', '/api/om'],
+    pages: PAGES_POSTES,
   },
   {
     // Impact de chaque budget par période (« période|budget ») : reçu, dépensé, solde, à recevoir, à payer, attendu.
     nom: 'impactBudgets',
     cle: 'id',
-    pages: ['/api/bpm'],
+    pages: ['/api/bpm/impact'],
   },
   {
     // Perspectives du budget de vie (id = budget de vie) : somme des plafonds, échéances à régler, cibles des objectifs.
     nom: 'perspectives',
     cle: 'id',
-    pages: ['/api/bpm'],
+    pages: ['/api/bpm/due', '/api/bpm/directives', '/api/bpm/projection', '/api/bpm/life-management', '/api/bpm/meteo'],
   },
 ];
 

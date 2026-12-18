@@ -36,10 +36,23 @@ const PAGES_ECHEANCES = [...PAGES_MOUVEMENTS, ...PAGES_PROJETS, ...PAGES_BILANS,
   '/api/bpm/impact', '/api/bpm/budget-type', '/api/bpm/recurrences'];
 
 /**
- * Pages qui lisent le financement des projets (fiches, synthèses, pilotage, contrôles, Mes projets) : toute l'API des
- * applications. Les chiffres sont gardés en base (procédures MP_financement*), relus seulement quand leurs entrées changent.
+ * Pages qui lisent le financement des projets (fiches, synthèses, pilotage, contrôles, Mes projets, calendrier,
+ * métriques) : routes ciblées au lieu du préfixe large `/api/bpm`, afin d'éviter de préparer ces lots sur les routes
+ * légères (setup, cost-centers, cycle/clock, goals, recurrences…).
  */
-const PAGES_FINANCEMENT = ['/api/bpm', '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/admin', '/api/om'];
+const PAGES_FINANCEMENT = [
+  ...PAGES_PROJETS, ...PAGES_PILOTAGE, ...PAGES_BILANS, ...PAGES_CYCLE,
+  '/api/bpm/register', '/api/bpm/lines', '/api/bpm/due', '/api/bpm/project-flows', '/api/bpm/reglements-par-cycle',
+  '/api/bpm/directives', '/api/bpm/meteo',
+  '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/calendar',
+  '/api/admin/metrics', '/api/admin/calculs-de-base',
+];
+
+/** Pages qui lisent les sommes de période (métriques bpm.*, cycle, bilans, projets, pilotage, calendrier). */
+const PAGES_SOMMES = [
+  ...PAGES_FINANCEMENT, '/api/bpm/centers', '/api/bpm/incomes', '/api/bpm/spending-caps', '/api/bpm/caps-review',
+  '/api/bpm/impact', '/api/bpm/events',
+];
 
 export const budgetLectures = [
   {
@@ -86,9 +99,10 @@ export const budgetLectures = [
   },
   {
     // Abandon d'un projet : sort de chaque dépassement accordé (PROC_MP_financement_abandon).
+    // Lu uniquement sur la fiche projet (`GET /api/bpm/projects/:id`) et lors de la commande d'abandon.
     nom: 'financementAbandon',
     cle: 'id',
-    pages: PAGES_FINANCEMENT,
+    pages: ['/api/bpm/projects'],
   },
   {
     // Un règlement validé sur une enveloppe : son poids sur sa tâche et son projet (PROC_MP_financement_reglements).
@@ -101,13 +115,13 @@ export const budgetLectures = [
     // Sommes d'un budget sur une période de cycle (PROC_MB_sommes_periodes) : clé `<budget>|<début>|<fin>`.
     nom: 'sommesPeriodes',
     cle: 'id',
-    pages: PAGES_FINANCEMENT,
+    pages: PAGES_SOMMES,
   },
   {
     // Objectif d'excédent d'un budget de vie, par cycle (PROC_MB_progression_excedent) : clé `<budget>|<cycle>`.
     nom: 'progressionExcedent',
     cle: 'id',
-    pages: ['/api/bpm'],
+    pages: ['/api/bpm/directives', '/api/bpm/life-management', '/api/bpm/meteo'],
   },
 ];
 

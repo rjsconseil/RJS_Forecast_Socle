@@ -201,6 +201,13 @@ export async function installerObjets(client, tables, version) {
   await client.query(`CREATE SCHEMA IF NOT EXISTS outils;
 CREATE OR REPLACE FUNCTION outils."FUNC_version_code"() RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT ${litteral(version)}::text $$;
 ${fichiers.map(sql).join('\n')}`);
+  // Tables de cache à fort renouvellement (DELETE + INSERT) : autovacuum plus fréquent pour contenir le gonflement MVCC.
+  const { rows: tablesCache } = await client.query(`SELECT tablename FROM pg_tables
+    WHERE schemaname = current_schema() AND (tablename ~ '^[A-Z]+_(ent|res)_' OR tablename = 'PARAM_empreintes')
+    ORDER BY tablename`);
+  for (const { tablename } of tablesCache) {
+    await client.query(`ALTER TABLE ${q(tablename)} SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20)`);
+  }
   await client.query(`INSERT INTO "PARAM_objets_sql" (nom, sorte, fichier, version, "installeLe")
     SELECT o.nom, o.sorte, o.fichier, $2::text, now() FROM jsonb_to_recordset($1::jsonb) AS o(nom text, sorte text, fichier text)`,
   [JSON.stringify(objetsSql(fichiers)), version]);
