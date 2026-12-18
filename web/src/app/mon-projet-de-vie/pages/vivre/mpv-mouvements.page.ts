@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { BpmPageContext, BpmRouterLink } from '../../bpm/contrat-interface/ecrans';
+import { BpmPageContext } from '../../bpm/contrat-interface/connexion';
+import { BpmRouterLink } from '../../bpm/contrat-interface/composants';
 import { TextePipe } from '../../../core/textes';
 import { MpvPlafondsPage } from './mpv-plafonds.page';
 import { MpvPostePage } from './mpv-poste.page';

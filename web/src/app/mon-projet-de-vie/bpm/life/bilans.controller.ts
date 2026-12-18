@@ -29,7 +29,7 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
 
 /**
  * Contrôleur headless des bilans des cycles (REV-10) : partagé par l'interface standard (BPM-Astra)
- * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/ecrans.ts`.
+ * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
  */
 @Directive()
 export abstract class BpmBilansController {

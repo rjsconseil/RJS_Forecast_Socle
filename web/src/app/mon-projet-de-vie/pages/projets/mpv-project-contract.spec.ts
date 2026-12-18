@@ -6,7 +6,7 @@ import { Api } from '../../../core/api.service';
 import { BpmApi } from '../../bpm/data/bpm-api.service';
 import { BpmProjectDetail } from '../../bpm/data/bpm-projects.models';
 import { apiFixtures } from '../../bpm/testing/api-fixtures';
-import { BpmProjectPage } from '../../bpm/contrat-interface/ecrans';
+import { BpmProjectPage } from '../../bpm/contrat-interface/composants';
 import { MpvProjetPage } from './mpv-projet.page';
 import { PageTabsNote } from '../../../plan/plan-context';
 import { percentText } from '../../../core/format';

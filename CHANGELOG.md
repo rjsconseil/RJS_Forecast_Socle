@@ -3,6 +3,10 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — séparation de la présentation MPV (3a)
+
+- Deux points d’entrée explicites, connexion et composants. Les cinq pages natives et le cadre délèguent les accès à BpmApi à des contrôleurs sans rendu.
+
 ## Applications autonomes — migration du cadre (E9, 2b)
 
 - Les cinq sections et le registre passent par `platform/cadre`. La palette de Mon projet de vie ouvre Mes projets (PRINCE2) sur `/mes-projets`.

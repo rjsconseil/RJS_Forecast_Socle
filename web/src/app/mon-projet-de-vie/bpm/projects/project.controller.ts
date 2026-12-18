@@ -59,7 +59,7 @@ const RETURN_CADENCES: { readonly id: ReturnCadence; readonly label: string }[] 
 
 /**
  * Contrôleur headless de la fiche projet BPM (DEC-04) : partagé par l'interface standard (BPM-Astra)
- * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/ecrans.ts`.
+ * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
  */
 @Directive()
 export abstract class BpmProjectController {

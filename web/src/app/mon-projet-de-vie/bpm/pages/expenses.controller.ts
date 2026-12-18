@@ -19,7 +19,7 @@ type GroupFlowSummary = { plannedCents: number; settledCents: number | null; ope
 
 /**
  * Contrôleur headless du registre des dépenses/mouvements (REV-10) : partagé par l'interface standard
- * (BPM-Astra) et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/ecrans.ts`.
+ * (BPM-Astra) et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
  */
 @Directive()
 export abstract class BpmExpensesController {

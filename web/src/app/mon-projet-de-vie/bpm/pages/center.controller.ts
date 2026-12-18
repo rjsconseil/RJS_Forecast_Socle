@@ -8,7 +8,7 @@ import { bpmLoader, BpmPageContext, type BpmPageFocus, type CapRow, nextOpenLine
 
 /**
  * Contrôleur headless du détail d'un poste / source d'entrées (REV-10) : partagé par l'interface standard
- * (BPM-Astra) et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/ecrans.ts`.
+ * (BPM-Astra) et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
  */
 @Directive()
 export abstract class BpmCenterController {

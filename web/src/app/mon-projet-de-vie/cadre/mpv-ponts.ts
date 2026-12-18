@@ -1,4 +1,4 @@
-import type { BpmLifeManagement } from '../bpm/contrat-interface/ecrans';
+import type { BpmLifeManagement } from '../bpm/contrat-interface/connexion';
 import { texteDuSite } from '../../core/textes';
 import type { MpvEtapeCle } from '../mpv-types';
 
