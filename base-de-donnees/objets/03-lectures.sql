@@ -113,6 +113,14 @@ CALL "PROC_MB_sommes_periodes"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- plan (objectif à date, écart, reste à constituer, requis par période, période de fin).
 -- Procédure MB_progression_excedent (11-budget.sql).
 CALL "PROC_MB_progression_excedent"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture postes
+-- Postes du budget de vie de chaque période lisible du cycle (payé, reste à payer, non réalisé, prévu, plafonds,
+-- marges, part du poste), postes retirés compris. Procédure MB_postes (16-postes.sql).
+CALL "PROC_MB_postes"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture postesTotaux
+-- Totaux des postes de chaque période lisible : base des parts, reste, sommes par sens, postes plafonnés.
+-- Procédure MB_postes_totaux (16-postes.sql).
+CALL "PROC_MB_postes_totaux"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- lecture bilans
 -- Bilans des cycles : une ligne par période dont le bilan est calculé (flux, natures, échéances, décisions, plus grosse
 -- dépense, plafonds dépassés, projets dotés, autres cycles clos). Procédure CL_bilans (12-bilans.sql).

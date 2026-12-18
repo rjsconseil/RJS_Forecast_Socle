@@ -2,12 +2,52 @@
 // aperçu avant écriture. Mêmes lignes que le registre (budgetLines, dépenses validées des tâches) ; aucune lecture n'écrit.
 // BPM ne lit pas les catégories de dépense du middleware Budget (abandonnées le 22 nov. 2026, à reprendre quand cette
 // classification sera mûre) : leurs données restent conservées, mais aucun plafond ni aucune alerte ne les compte.
-import { fail } from '../../socle/errors.mjs';
+import { DomainError, fail } from '../../socle/errors.mjs';
 import { date, money, oneOf } from '../../socle/validation.mjs';
 import { CADENCES, PER_YEAR, monthlyAverageCents, occurrenceDates, periodContaining, projectFundingSource, today } from '../budget/api.mjs';
 import { cents } from './format.mjs';
 import { jaugesOf } from '../../socle/seuils.mjs';
+import { clePoste } from './lectures.mjs';
 
+/** Mois entiers écoulés entre deux dates (AAAA-MM-JJ), jamais négatif. */
+export function moisEcoules(from, to) {
+  const [fy, fm, fd] = from.split('-').map(Number);
+  const [ty, tm, td] = to.split('-').map(Number);
+  return Math.max(0, (ty - fy) * 12 + (tm - fm) - (td < fd ? 1 : 0));
+}
+
+/**
+ * Faits d'une charge tirés de sa définition récurrente seule : rang de l'échéance depuis la première date, montant par
+ * an et moyenne mensuelle (conversions selon la cadence). Sans définition récurrente : rien.
+ */
+export function faitsDeRecurrence(rec, dateDeLaLigne) {
+  if (!rec) return { rank: null, perYearCents: null, monthlyCents: null };
+  return {
+    rank: occurrenceDates(rec, rec.firstDate, dateDeLaLigne).length,
+    perYearCents: rec.amountCents * PER_YEAR[rec.cadence],
+    monthlyCents: monthlyAverageCents(rec.amountCents, rec.cadence),
+  };
+}
+
+/**
+ * Postes du budget de vie d'une période lue, calculés par la base (lecture `postes`, procédure PROC_MB_postes) :
+ * ceux d'un sens, dans l'ordre des postes (standards, puis ceux du profil, puis les postes retirés).
+ */
+export function postesDe(socle, b, direction) {
+  const lignes = socle.lecture(b.state, 'postes').par('periodKey', b.period.key).filter((r) => r.direction === direction);
+  if (!lignes.length) throw new DomainError('LOTS_ABSENTS', `Les postes de la période ${b.period.key} n'ont pas été calculés par la base.`, { lecture: 'postes', periodKey: b.period.key });
+  return lignes.sort((x, y) => x.ordre - y.ordre);
+}
+
+/** Un poste d'une période lue (lecture `postes`), ou null. */
+export const posteDe = (socle, b, ref, direction) => socle.lecture(b.state, 'postes').get(clePoste(b.period.key, ref, direction)) ?? null;
+
+/** Totaux des postes d'une période lue, calculés par la base (lecture `postesTotaux`, procédure PROC_MB_postes_totaux). */
+export function totauxDe(socle, b) {
+  const t = socle.lecture(b.state, 'postesTotaux').get(b.period.key);
+  if (!t) throw new DomainError('LOTS_ABSENTS', `Les totaux des postes de la période ${b.period.key} n'ont pas été calculés par la base.`, { lecture: 'postesTotaux', periodKey: b.period.key });
+  return t;
+}
 
 /** @param tools les lectures communes de reads.mjs dont les plafonds ont besoin. */
 export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, decorate, validatedProjectLines }) {
@@ -47,13 +87,6 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     });
   }
 
-  /** Mois entiers écoulés entre deux dates (AAAA-MM-JJ), jamais négatif. */
-  const monthsBetween = (from, to) => {
-    const [fy, fm, fd] = from.split('-').map(Number);
-    const [ty, tm, td] = to.split('-').map(Number);
-    return Math.max(0, (ty - fy) * 12 + (tm - fm) - (td < fd ? 1 : 0));
-  };
-
   /**
    * Revue des plafonds de la période : chaque poste avec son plafond, et les charges qui,
    * ensemble, forment son engagé (même calcul que les alertes). Chaque charge porte sa récurrence et son
@@ -83,20 +116,17 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
           engagedDate: c.engagedDate,
           engagedAs: c.engagedAs,
           origin,
-          sinceMonths: monthsBetween(origin, now < origin ? origin : now),
+          sinceMonths: moisEcoules(origin, now < origin ? origin : now),
           newThisPeriod: origin >= start && origin <= end,
-          rank: rec ? occurrenceDates(rec, rec.firstDate, l.occurrenceDate ?? l.plannedDate).length : null,
-          perYearCents: rec ? rec.amountCents * PER_YEAR[rec.cadence] : null,
-          monthlyCents: rec ? monthlyAverageCents(rec.amountCents, rec.cadence) : null,
+          ...faitsDeRecurrence(rec, l.occurrenceDate ?? l.plannedDate),
         });
       }
       return l.id;
     };
     const row = ({ lines, ...r }) => ({ ...r, chargeIds: lines.sort((x, y) => y.engagedCents - x.engagedCents).map(chargeOf) });
     const centers = report.centers.map(row);
-    // À compenser sur les autres postes : la somme des dépassements des postes plafonnés.
-    const toCompensateCents = centers.reduce((t, c) => t + (c.over ? -c.marginCents : 0), 0);
-    const capped = centers.filter((r) => r.capCents !== null);
+    // Postes plafonnés, dépassements à compenser et marge restante : totaux de la période calculés par la base.
+    const t = totauxDe(socle, b);
     const { figures } = h.figuresFor(b.state, b.userId, ['bpm.soldeAttendu', 'bpm.resultatPrevu'], { periodKey: b.period.key });
     return {
       context: contextOf(b),
@@ -104,11 +134,12 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
       centers,
       charges: Object.fromEntries(charges),
       totals: {
-        cappedCount: capped.length,
+        cappedCount: t.cappedCount,
         overCount: report.overCount,
-        toCompensateCents,
+        // À compenser sur les autres postes : la somme des dépassements des postes plafonnés.
+        toCompensateCents: t.toCompensateCents,
         // Marge restante sous les plafonds respectés.
-        headroomCents: centers.filter((c) => c.capCents !== null && !c.over).reduce((t, c) => t + c.marginCents, 0),
+        headroomCents: t.headroomCents,
         expectedCents: cents(figures['bpm.soldeAttendu'].value),
         initialCents: cents(figures['bpm.resultatPrevu'].value),
         // Lecture d'une période terminée ou close : un bilan, plus un budget à piloter (messages au passé, aucun nouvel achat).
@@ -123,10 +154,10 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     const b = base(ctx, { periodKey: q.period });
     const life = b.state.budgets[b.comp.budgetId];
     const { centers, overCount, alerts } = b.period ? capsRead(b) : { centers: [], overCount: 0, alerts: [] };
-    const capped = centers.filter(c => c.capCents != null);
     const figures = b.period ? h.figuresFor(b.state, b.userId, ['bpm.plafondsTotal', 'bpm.plafondsEngage'], { periodKey: b.period.key }).figures : {};
-    const total = (key, field) => figures[key]?.value == null
-      ? capped.reduce((sum, c) => sum + c[field], 0) : Math.round(figures[key].value * 100);
+    // Sans chiffre du moteur : les totaux des postes plafonnés de la période (base), aucun sans période.
+    const t = b.period ? totauxDe(socle, b) : { capTotalCents: 0, engagedTotalCents: 0 };
+    const total = (key, field) => (figures[key]?.value == null ? t[field] : cents(figures[key].value));
     return {
       context: contextOf(b),
       lifeBudget: { budgetId: life.id, revision: life.revision, capsCents: life.capsCents ?? {} },
@@ -137,8 +168,8 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
       levels: jaugesOf(socle, b.state),
       // Totaux des postes plafonnés, servis par le moteur (Réglage du site › Calculs de base).
       figures,
-      capCents: total('bpm.plafondsTotal', 'capCents'),
-      engagedCents: total('bpm.plafondsEngage', 'engagedCents'),
+      capCents: total('bpm.plafondsTotal', 'capTotalCents'),
+      engagedCents: total('bpm.plafondsEngage', 'engagedTotalCents'),
     };
   }
 
@@ -233,11 +264,12 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     const b = base(ctx, { periodKey: q.period });
     if (!b.period) return null;
     const capped = capsRead(b).centers.filter((c) => c.capCents !== null && c.capCents !== undefined);
+    const t = totauxDe(socle, b);
     return {
       period: b.period,
       capped: capped.map((c) => ({ ref: c.ref, label: c.label, capCents: c.capCents, engagedCents: c.engagedCents })),
-      capCents: capped.reduce((t, c) => t + c.capCents, 0),
-      engagedCents: capped.reduce((t, c) => t + c.engagedCents, 0),
+      capCents: t.capTotalCents,
+      engagedCents: t.engagedTotalCents,
     };
   }
 

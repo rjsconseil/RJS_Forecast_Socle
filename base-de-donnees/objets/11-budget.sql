@@ -387,4 +387,6 @@ DECLARE r refcursor; i text; e text;
 BEGIN
   CALL "PROC_MB_sommes_periodes"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_MB_progression_excedent"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_MB_postes"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_MB_postes_totaux"(profil, jour, mode, r, i, e); CLOSE r;
 END $$;

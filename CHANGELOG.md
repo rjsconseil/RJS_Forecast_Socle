@@ -3,6 +3,19 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : postes et plafonds du budget de vie calculés par la base — 18 décembre 2026
+
+- Programme « zéro calcul métier en JavaScript », famille **BPM**, partie 7d : les pages Postes, Entrées, détail d'un
+  poste, Plafonds et revue des plafonds ne calculent plus rien elles-mêmes (garde-fou bpm 25 → 16).
+- `16-postes.sql` : `FUNC_MB_postes` / `PROC_MB_postes` (chaque poste de chaque période lisible : payé, reste à payer,
+  non réalisé, prévu, engagé, plafond du budget et plafond de la période — figé par la clôture —, marges, consommation,
+  part du poste ; postes retirés encore portés par une ligne) et `FUNC_MB_postes_totaux` / `PROC_MB_postes_totaux`
+  (base des parts, reste non dépensé et sa part, sommes par sens, postes plafonnés, à compenser, marge restante).
+  Lectures `postes` et `postesTotaux`, appelées par `PROC_MB_lot`.
+- Les faits d'une charge récurrente (rang, montant par an, moyenne mensuelle) et les mois écoulés deviennent des
+  fonctions pures (`faitsDeRecurrence`, `moisEcoules`).
+- Relevés sur la copie de la base et sur un foyer d'essai (2 dates, 0 écart) : `releves-postes-en-base.md`.
+
 ## Grand noyau (socle) : synthèse et financement des projets de la vie calculés par la base — 18 décembre 2026
 
 - Programme « zéro calcul métier en JavaScript », famille **BPM**, partie 7c : la page des projets (`bpm/projects.mjs`)

@@ -1,5 +1,5 @@
 // Lectures nommées de BPM (voir socle/data/lectures.mjs) : lots SQL `cycles`, `allocations`, `payments`, `periodes`
-// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`), ceux de la clôture (`cloturePoints`, `cloture`, `clotureImpacts`), ceux du projet de vie (`vieCycle`, `vieNatures`, `vieATraiter`, `vieResultats`, `vieProjets`), ceux des projets financés par le budget de vie (`vieSynthese`, `vieFinancement`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
+// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`), ceux de la clôture (`cloturePoints`, `cloture`, `clotureImpacts`), ceux du projet de vie (`vieCycle`, `vieNatures`, `vieATraiter`, `vieResultats`, `vieProjets`), ceux des projets financés par le budget de vie (`vieSynthese`, `vieFinancement`), ceux des postes et plafonds (`postes`, `postesTotaux`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
 
 /** Clé d'une ligne de règlements : un budget dans une période d'un cycle. */
 export const clePaiements = (cycleLinkId, budgetId, periodStart, periodEnd) => [cycleLinkId, budgetId, periodStart, periodEnd].join('\0');
@@ -125,4 +125,20 @@ export const bpmLectures = [
     cle: 'id',
     pages: ['/api/bpm', '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/admin', '/api/om'],
   },
+  {
+    // Postes du budget de vie par période (« période|poste|sens ») : payé, reste à payer, plafonds, marges, part.
+    // Lue par les pages Postes, Entrées, Plafonds et par les chiffres des plafonds (bpm.plafondsTotal, bpm.plafondsEngage).
+    nom: 'postes',
+    cle: 'id',
+    pages: ['/api/bpm', '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/admin', '/api/om'],
+  },
+  {
+    // Totaux des postes par période (id = période) : base des parts, reste, sommes par sens, postes plafonnés.
+    nom: 'postesTotaux',
+    cle: 'id',
+    pages: ['/api/bpm', '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/admin', '/api/om'],
+  },
 ];
+
+/** Clé d'une ligne de la lecture `postes` : la période, le poste et son sens. */
+export const clePoste = (periodKey, ref, direction) => `${periodKey}|${ref}|${direction}`;
