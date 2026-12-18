@@ -9,6 +9,7 @@
 //   rendement réel           = (1 + rendement / 100) / (1 + inflation / 100) − 1
 // Montants en centimes entiers ; arrondi au centime à chaque année.
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
+import { anneeDe } from '../../socle/clock.mjs';
 
 export const GOAL_TYPES = {
   etudes: { label: 'Études', consumes: true },
@@ -55,7 +56,7 @@ export function project({ startCents, startYear, horizonYears, ratePct, inflatio
       const type = GOAL_TYPES[g.type] ?? GOAL_TYPES.autre;
       if (type.consumes) capital -= covered;
       else if (covered > 0) reservations.push({ goalId: g.id, cents: covered });
-      results.set(g.id, { goalId: g.id, label: g.label, type: g.type, typeLabel: type.label, consumes: type.consumes, date: g.date, year: Number(g.date.slice(0, 4)), targetTodayCents: g.targetTodayCents, nominalTargetCents: nominalTarget, coveredCents: covered, status: statusOf(covered, nominalTarget) });
+      results.set(g.id, { goalId: g.id, label: g.label, type: g.type, typeLabel: type.label, consumes: type.consumes, date: g.date, year: anneeDe(g.date), targetTodayCents: g.targetTodayCents, nominalTargetCents: nominalTarget, coveredCents: covered, status: statusOf(covered, nominalTarget) });
     }
   };
   /** Un déficit ultérieur remet en cause les réservations, de la plus récente à la plus ancienne. */
@@ -93,16 +94,16 @@ export function project({ startCents, startYear, horizonYears, ratePct, inflatio
       if (contributions.has(date)) capital += contributionCents;
       applyGoals(due.get(date) ?? []);
       recheckReservations();
-      if (checkpointsByDate.has(date)) rows.push({ ...rowOf(Number(date.slice(0, 4)), checkpointsByDate.get(date), capital, index, reservations), date });
+      if (checkpointsByDate.has(date)) rows.push({ ...rowOf(anneeDe(date), checkpointsByDate.get(date), capital, index, reservations), date });
       previous = date;
     }
   } else {
-    applyGoals(sorted.filter(g => Number(g.date.slice(0, 4)) === startYear));
+    applyGoals(sorted.filter(g => anneeDe(g.date) === startYear));
     rows.push(rowOf(startYear, 0, capital, index, reservations));
     for (let n = 1; n <= horizonYears; n++) {
       index = calcul('patrimoine.indicePrix', { indice: index, inflation: inflationPct, annees: 1 });
       capital = calcul('patrimoine.capitalApresRendement', { capital, taux: ratePct, annees: 1 }) + annualContribution;
-      applyGoals(sorted.filter(g => Number(g.date.slice(0, 4)) === startYear + n));
+      applyGoals(sorted.filter(g => anneeDe(g.date) === startYear + n));
       recheckReservations();
       rows.push(rowOf(startYear + n, n, capital, index, reservations));
     }
@@ -136,7 +137,7 @@ const outOfHorizonResult = (g) => ({ goalId: g.id, label: g.label, type: g.type,
 
 function goalsOutOfReach(goals, startYear, horizonYears) {
   return goals.map((g) => {
-    const y = Number(g.date.slice(0, 4));
+    const y = anneeDe(g.date);
     return y > startYear + horizonYears || y < startYear ? { ...outOfHorizonResult(g), coveragePct: null } : { ...outOfHorizonResult(g), status: 'unknown', coveragePct: null };
   });
 }

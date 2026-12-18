@@ -6,8 +6,10 @@ import {
   integer,
   money,
   oneOf,
+  percent,
   text,
 } from '../../socle/validation.mjs';
+import { anneeDe, euros } from '../../socle/clock.mjs';
 import { CADENCES } from '../cycle/api.mjs';
 import { GOAL_TYPES, project } from './projection.mjs';
 import { calcul } from '../../socle/calc/catalogue/index.mjs';
@@ -21,24 +23,6 @@ export const DEFAULT_PROJECTION = {
   contributionCents: null,
   contributionCadence: 'monthly',
 };
-export function percent(
-  field,
-  value,
-  { min = -100, max = 100, nullable = false } = {},
-) {
-  if (value === null || value === undefined || value === '') {
-    if (nullable) return null;
-    fail('VALIDATION', `Le champ ${field} est obligatoire.`, { field });
-  }
-  const n = typeof value === 'string' ? Number(value.replace(',', '.')) : value;
-  if (typeof n !== 'number' || !Number.isFinite(n) || n < min || n > max)
-    fail(
-      'VALIDATION',
-      `Le champ ${field} doit être un pourcentage entre ${min} et ${max}.`,
-      { field },
-    );
-  return n;
-}
 
 function projectionFields(current, input = {}) {
   const v = { ...DEFAULT_PROJECTION, ...(current ?? {}) };
@@ -91,7 +75,7 @@ export function goalProvisions(goals, inflationPct, now) {
   return goals
     .filter((g) => g.date > now)
     .map((g) => {
-      const years = Number(g.date.slice(0, 4)) - Number(now.slice(0, 4));
+      const years = anneeDe(g.date) - anneeDe(now);
       const futureCents = calcul('patrimoine.coutFutur', { objectif: g.targetTodayCents, inflation: inflationPct, annees: years });
       const periods = monthsUntil(now, g.date);
       return {
@@ -203,7 +187,7 @@ export function createObjectives(socle) {
           label: g.label,
           type: g.type,
           date: g.date,
-          targetToday: g.targetTodayCents / 100,
+          targetToday: euros(g.targetTodayCents),
           ...input,
         }),
       );

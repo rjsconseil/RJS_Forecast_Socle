@@ -3,6 +3,18 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : patrimoine sans calcul métier en JavaScript, calendrier hors programme — 18 décembre 2026
+
+- Programme « zéro calcul métier en JavaScript », famille **Patrimoine** : les conversions centimes → euros passent par
+  la fonction pure `euros` (`socle/clock.mjs`), l'année d'une date par `anneeDe`, le pourcentage saisi par la
+  validation commune `percent` (`socle/validation.mjs`), le montant d'une capitalisation par `integer`. Les chiffres du
+  patrimoine viennent des lectures `wealth` et `running` (base) ; la projection reste une simulation pure (formules de
+  Réglages).
+- Garde-fou `controle:calculs-js` : le calendrier est un module d'affichage des flux (décision du 18/12) ; il sort du
+  programme et se compte à part (« affichage »), sans plafond.
+- Calculs JavaScript : patrimoine 4 → 0 (total 52 → 45, calendrier 3 sorti) ; contrôles de type du patrimoine 11 → 0
+  (total 56 → 23, calendrier 22 sorti).
+
 ## Grand noyau (socle) : clôture du cycle et météo calculées par la base — 18 décembre 2026
 
 - Programme « zéro calcul métier en JavaScript », famille **Cycle**, seconde partie (clôture et météo) :

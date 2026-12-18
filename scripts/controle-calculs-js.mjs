@@ -31,7 +31,8 @@ export const FAMILLES = [
   ['financement', /^modules\/budget\/funding/],
   ['budget', /^modules\/budget\//],
   ['cycle', /^modules\/(cycle\/|bpm\/(closing|bilans|meteo|cycle-state|cycle-ids|parcours|composition))/],
-  ['calendrier', /^modules\/calendar\//],
+  // Le calendrier est un module d'affichage des flux (Roosevelt, 18/12) : hors du programme, compté à part.
+  ['affichage', /^modules\/calendar\//],
   ['patrimoine', /^modules\/patrimoine\//],
   ['noyau', /^modules\/core\//],
   ['bpm', /^modules\/bpm\//],
@@ -125,7 +126,7 @@ export function scan() {
     };
     visiter(src, []);
     const fam = familleDe(fichier);
-    if (fam !== 'technique') {
+    if (fam !== 'technique' && fam !== 'affichage') {
       const voirType = (n) => {
         let type = false;
         if (ts.isCallExpression(n)) {
@@ -144,7 +145,7 @@ export function scan() {
     }
   }
   const liste = [...fonctions.values()].map((f) => ({
-    ...f, metier: f.famille, famille: f.famille !== 'technique' && !f.donnees ? 'pure' : f.famille, lignes: [...f.lignes].sort((a, b) => a - b),
+    ...f, metier: f.famille, famille: !['technique', 'affichage'].includes(f.famille) && !f.donnees ? 'pure' : f.famille, lignes: [...f.lignes].sort((a, b) => a - b),
   }))
     .sort((a, b) => a.famille.localeCompare(b.famille) || a.fichier.localeCompare(b.fichier) || a.fonction.localeCompare(b.fonction));
   const parFamille = {};
@@ -159,7 +160,7 @@ export function scan() {
 }
 
 const plafonds = () => (fs.existsSync(CEILING_PATH) ? JSON.parse(fs.readFileSync(CEILING_PATH, 'utf8')) : {});
-export const METIER = ['budget', 'financement', 'cycle', 'calendrier', 'patrimoine', 'noyau', 'bpm', 'reglages'];
+export const METIER = ['budget', 'financement', 'cycle', 'patrimoine', 'noyau', 'bpm', 'reglages'];
 
 export function verify(rapport = scan()) {
   const max = plafonds();
@@ -187,11 +188,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   }
   const total = METIER.reduce((s, f) => s + (rapport.parFamille[f]?.fonctions ?? 0), 0);
   console.log(`Calculs métier sur les données en JavaScript : ${total} fonctions. ` + METIER.map((f) => `${f} ${rapport.parFamille[f]?.fonctions ?? 0}`).join(', ')
-    + ` (gardées en JavaScript : ${rapport.parFamille.pure?.fonctions ?? 0} fonctions pures, ${rapport.parFamille.technique?.fonctions ?? 0} techniques).`);
+    + ` (gardées en JavaScript : ${rapport.parFamille.pure?.fonctions ?? 0} fonctions pures, ${rapport.parFamille.technique?.fonctions ?? 0} techniques, ${rapport.parFamille.affichage?.fonctions ?? 0} du calendrier, module d'affichage hors programme).`);
   const totalTypes = METIER.reduce((s, f) => s + (rapport.typesParFamille[f] ?? 0), 0);
   console.log(`Contrôles de type en JavaScript (familles métier) : ${totalTypes}. ` + METIER.map((f) => `${f} ${rapport.typesParFamille[f] ?? 0}`).join(', ') + '.');
   if (args.includes('--liste')) for (const t of rapport.types) console.log(`  type:${t.famille.padEnd(11)} ${t.fichier}:${t.ligne} ${t.texte}`);
-  if (args.includes('--liste')) for (const f of rapport.fonctions) if (f.famille !== 'technique') console.log(`  ${(f.famille === 'pure' ? 'pure:' + f.metier : f.famille).padEnd(16)} ${f.fichier}:${f.lignes[0]} ${f.fonction} (${f.calculs})`);
+  if (args.includes('--liste')) for (const f of rapport.fonctions) if (!['technique', 'affichage'].includes(f.famille)) console.log(`  ${(f.famille === 'pure' ? 'pure:' + f.metier : f.famille).padEnd(16)} ${f.fichier}:${f.lignes[0]} ${f.fonction} (${f.calculs})`);
   if (args.includes('--verifier')) {
     const { problems } = verify(rapport);
     for (const p of problems) console.error(`✗ ${p}`);
