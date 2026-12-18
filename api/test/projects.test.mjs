@@ -3,7 +3,7 @@
 // revenus à la complétion d'une tâche, charges de projet comptées dans le budget de vie à leur validation.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { at, camille, key, makeSocle, makeUser, rejects, throwsCode, TODAY } from './helpers.mjs';
+import { at, camille, key, makeSocle, makeUser, rejects, throwsCode, TODAY, vue } from './helpers.mjs';
 
 const P = (socle) => socle.modules.bpm.projects;
 const value = (socle, ctx, k, periodKey) => socle.modules.bpm.figure(ctx, k, { periodKey }).value;
@@ -146,7 +146,8 @@ test('fin de cycle : le dépassement autorisé est facturé au budget de vie, le
   assert.equal(line, undefined, 'autoriser des moyens ne crée aucune dépense');
 
   await at('2026-12-01', async () => {
-    assert.ok(socle.inspector.checks(socle.state).some((c) => c.rule === 'PRJ-02'), 'à facturer : signalé');
+    // Contrôles sur la vue complète relue à cette date (lots calculés par la base pour ce jour).
+    assert.ok(socle.inspector.checks(await vue(socle)).some((c) => c.rule === 'PRJ-02'), 'à facturer : signalé');
     const r = await P(socle).billOverruns(ctx, {});
     assert.equal(r.projects.length, 1);
     assert.deepEqual([r.projects[0].allocationCents, r.projects[0].billedOverrunCents], [125000, 25000]);

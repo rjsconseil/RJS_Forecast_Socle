@@ -2,7 +2,7 @@
 // docs/COMPTABILITE-PROJET-DE-VIE.md : une dépense validée est comptée une seule fois, au cycle ou au patrimoine.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { at, camille, key, makeSocle, operation, rejects } from './helpers.mjs';
+import { at, camille, key, makeSocle, operation, rejects, vue } from './helpers.mjs';
 
 const P = (s) => s.modules.bpm.projects;
 const B = (s) => s.modules.budget;
@@ -16,6 +16,8 @@ async function fixture(fundingSource) {
   const p = await at('2026-09-05', () => P(s).createProject(ctx, { requestKey: key(), title: 'Maison', amount: 5000, fundingSource }));
   const t = await P(s).createTask(ctx, { requestKey: key(), title: 'Toiture', projectId: p.coreProjectId });
   await at('2026-09-20', () => B(s).createOperation(ctx, { requestKey: key(), budgetId: p.budgetId, taskId: t.task.id, direction: 'charge', label: 'Toiture', amount: 450, date: '2026-09-20', status: 'realized', costCenterRef: 'std:logement', fund: true }));
+  // Lectures à la date du test : la base relit les lots de la vue pour ce jour (les saisies ci-dessus étaient datées).
+  await vue(s);
   return { s, ctx, p };
 }
 

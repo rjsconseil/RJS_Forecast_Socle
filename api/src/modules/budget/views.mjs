@@ -169,7 +169,8 @@ export function createBudgetViews(socle) {
       firstDate: rec?.firstDate ?? null,
       endDate: rec?.endDate ?? null,
       taskTitle: row ? row.taskTitle : l.taskId ? state.tasks[l.taskId]?.title ?? null : null,
-      differenceCents: row ? row.differenceCents : l.settled ? l.realizedCents - l.plannedCents : null,
+      // Écart réel − prévu d'un mouvement réglé, calculé par la base ; une occurrence attendue n'en a pas.
+      differenceCents: row ? row.differenceCents : null,
     };
   };
 

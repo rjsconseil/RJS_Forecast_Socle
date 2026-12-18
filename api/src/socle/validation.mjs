@@ -91,6 +91,9 @@ export function oneOf(field, value, allowed, fallback) {
 }
 
 /** Saisie oui / non : un booléen, ou la valeur par défaut quand rien n'est donné. */
+/** Entier strictement positif (valeur facultative d'un paramètre interne) : vrai seulement pour un tel nombre. */
+export const entierPositif = (value) => Number.isInteger(value) && value > 0;
+
 export function booleen(field, value, { fallback = false, message = 'Choisissez oui ou non.' } = {}) {
   if (value === undefined || value === null) return fallback;
   if (typeof value !== 'boolean') fail('VALIDATION', message, { field });

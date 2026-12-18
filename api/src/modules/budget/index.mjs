@@ -7,19 +7,18 @@ import { tous } from '../../socle/indexes.mjs';
 import { budgetLectures } from './lectures.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { check } from '../../socle/object-management/inspect.mjs';
-import { integer, money, oneOf, text } from '../../socle/validation.mjs';
+import { entierPositif, integer, money, oneOf, text } from '../../socle/validation.mjs';
 import { TASK_COST_MODES, essentielDe } from './funding-rules.mjs';
 import { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, isNearCap, NEAR_CAP_USED_PCT, periodSum, STD } from './lines.mjs';
 export { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, isNearCap, NEAR_CAP_USED_PCT };
 import { createFunding } from './funding-commands.mjs';
 import { fundingExtensions } from './funding-extensions.mjs';
 
-import { createBudgetViews, DIRECTIONS } from './views.mjs';
+import { createBudgetViews, DIRECTIONS, toEuros } from './views.mjs';
 import { createBudgetGuards } from './guards.mjs';
 import { operationCommands } from './operations.mjs';
 import { recurrenceCommands } from './recurrence-commands.mjs';
 import { structureCommands } from './structure.mjs';
-import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
 import { limiteDeStructure } from '../../socle/seuils.mjs';
 
 /** Limite de structure (montrée dans Réglages) : nombre de périodes d'un objectif de surplus. */
@@ -215,12 +214,13 @@ export default {
         const fields = Object.fromEntries(['savingsTargetCents', 'surplus'].filter(k => k in legacy).map(k => [k, legacy[k]]));
         if (Object.keys(fields).length) om.update(tx, b, { objectives: { ...fields, ...(b.objectives ?? {}) } });
       },
-      surplusProgress(closures, target) {
+      /** Objectif d'excédent d'un budget de vie sur un cycle : cumul, provision et progression calculés par la base. */
+      surplusProgress(state, budgetId, cycleLinkId) {
+        const target = this.objectivesOf(state, budgetId).surplus;
         if (!target) return null;
-        const selected = closures.filter(c => c.periodKey >= target.startKey);
-        const cumulatedCents = agregat('budget.cumulResultats', selected);
-        return { ...target, perPeriodCents: calcul('budget.provisionParPeriode', { objectif: target.targetCents, periodes: target.periods }), cumulatedCents,
-          closedPeriods: selected.length, progressPct: calcul('budget.progressionExcedent', { cumul: cumulatedCents, objectif: target.targetCents }) };
+        const p = socle.lecture(state, 'progressionExcedent').get(`${budgetId}|${cycleLinkId ?? ''}`);
+        if (!p) fail('LOTS_ABSENTS', `La progression de l'objectif d'excédent du budget ${budgetId} n'a pas été calculée par la base.`, { lecture: 'progressionExcedent', budgetId });
+        return { ...target, perPeriodCents: p.perPeriodCents, cumulatedCents: p.cumulatedCents, closedPeriods: p.closedPeriods, progressPct: p.progressPct };
       },
       objectivesOf: (state, id) => ({ savingsTargetCents: null, surplus: null, ...(state.budgets[id]?.objectives ?? {}) }),
       patchObjectives(tx, id, input) {
@@ -257,7 +257,7 @@ export default {
         if (om.list(tx.draft, 'budget', (b) => b.coreProjectId === coreProjectId).length) {
           fail('UNIQUENESS_VIOLATION', 'Ce projet noyau sert déjà de racine à un Budget.', { coreProjectId });
         }
-        return om.create(tx, 'budget', { role: 'standard', name: text('name', name, { required: true, max: 200 }), coreProjectId, parentBudgetId, capsCents: {}, ...(Number.isInteger(hourlyRateCents) && hourlyRateCents > 0 ? { hourlyRateCents } : {}), ...(mode ? { taskCostMode: mode } : {}), ...(essentielDe(essential) ? { essential: true } : {}) });
+        return om.create(tx, 'budget', { role: 'standard', name: text('name', name, { required: true, max: 200 }), coreProjectId, parentBudgetId, capsCents: {}, ...(entierPositif(hourlyRateCents) ? { hourlyRateCents } : {}), ...(mode ? { taskCostMode: mode } : {}), ...(essentielDe(essential) ? { essential: true } : {}) });
       },
 
       // ---------- commandes (par sujet) ----------
@@ -316,10 +316,10 @@ export default {
           .map((x) => ({ budgetId: x.id, name: x.name, role: x.role, userId: x.userId, coreProjectId: x.coreProjectId, parentBudgetId: x.parentBudgetId })),
         categories: tous(state.chargeCategories)
           .filter(inScope)
-          .map((k) => ({ categoryId: k.id, userId: k.userId, label: k.label, costCenterRef: k.costCenterRef, cap: k.capCents === null || k.capCents === undefined ? null : k.capCents / 100, archived: !!k.archived })),
+          .map((k) => ({ categoryId: k.id, userId: k.userId, label: k.label, costCenterRef: k.costCenterRef, cap: toEuros(k.capCents), archived: !!k.archived })),
         recurrences: tous(state.recurrences)
           .filter(inScope)
-          .map((r) => ({ recurrenceId: r.id, userId: r.userId, budgetId: r.budgetId, direction: r.direction, label: r.label, amount: r.amountCents / 100, cadence: r.cadence, firstDate: r.firstDate, endDate: r.endDate, costCenterRef: r.costCenterId ?? STD + r.standardCostCenter, categoryId: r.categoryId ?? null, settlementCount: tous(state.operations).filter((o) => o.recurrenceId === r.id).length })),
+          .map((r) => ({ recurrenceId: r.id, userId: r.userId, budgetId: r.budgetId, direction: r.direction, label: r.label, amount: toEuros(r.amountCents), cadence: r.cadence, firstDate: r.firstDate, endDate: r.endDate, costCenterRef: r.costCenterId ?? STD + r.standardCostCenter, categoryId: r.categoryId ?? null, settlementCount: tous(state.operations).filter((o) => o.recurrenceId === r.id).length })),
         operations: tous(state.operations)
           .filter(inScope)
           .map((o) => {

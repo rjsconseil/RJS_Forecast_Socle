@@ -100,3 +100,15 @@ CALL "PROC_MP_financement_taches"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- Abandon d'un projet : pour chaque dépassement accordé, gardé, réduit ou annulé. Procédure MP_financement_abandon
 -- (10-financement.sql).
 CALL "PROC_MP_financement_abandon"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture financementReglements
+-- Règlements validés des projets : pour chaque charge réglée sur une enveloppe, son poids sur sa tâche et son projet
+-- (gardes d'un règlement, lues juste après son écriture). Procédure MP_financement_reglements (10-financement.sql).
+CALL "PROC_MP_financement_reglements"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture sommesPeriodes
+-- Sommes des budgets par période de cycle (et jusqu'au jour) : réglé, prévu, restant, d'avance, flux des projets,
+-- prélevé sur le patrimoine, réglé d'un projet. Procédure MB_sommes_periodes (11-budget.sql).
+CALL "PROC_MB_sommes_periodes"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture progressionExcedent
+-- Objectif d'excédent d'un budget de vie, par cycle : cumul des résultats clos, provision par période, progression.
+-- Procédure MB_progression_excedent (11-budget.sql).
+CALL "PROC_MB_progression_excedent"($1::text,$2::date,$3::text,NULL,NULL,NULL);

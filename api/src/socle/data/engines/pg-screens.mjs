@@ -60,13 +60,33 @@ async function lireProcedure(client, statement, params) {
  * Les tâches d'arrière-plan d'un même pool passent l'une après l'autre : une seule connexion leur est consacrée.
  */
 const fileDuPool = new WeakMap();
+
+/**
+ * Mode 'enregistrer' dans UNE photo de la base (REPEATABLE READ) : l'empreinte des entrées et le résultat enregistré
+ * sont lus dans le même état. En READ COMMITTED, chaque requête de la procédure voit le dernier état validé : une
+ * écriture validée entre la lecture des entrées et le calcul du résultat rangeait un résultat sous l'empreinte d'un
+ * autre état, réutilisé ensuite à tort quand cet état revenait (ex. tâche terminée, rouverte, puis terminée).
+ */
+async function enregistrer(pool, statement, params) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+    await client.query(statement, params);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 export function apresLecture(pool, userId, day, lancements) {
   if (!lancements.length) return;
   const precedente = fileDuPool.get(pool) ?? Promise.resolve();
   const tache = precedente.then(async () => {
     for (const l of lancements) {
       try {
-        if (l.issue === 'recalcule') await pool.query(l.statement, [userId, day, 'enregistrer']);
+        if (l.issue === 'recalcule') await enregistrer(pool, l.statement, [userId, day, 'enregistrer']);
         await pool.query('CALL outils."PROC_journaliser"($1,$2,$3,$4,$5,$6,$7,$8)',
           [l.procedure, userId, 'total', `jour=${day}`, l.empreinte, l.issue, l.dureeMs.toFixed(3), l.lignes]);
       } catch (error) {

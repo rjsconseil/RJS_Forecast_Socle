@@ -146,7 +146,7 @@ export function createOutlookReads(socle, h, kit) {
 
   function surplusProgress(b, v) {
     if (!v.surplus) return null;
-    return socle.modules.budget.surplusProgress(h.closuresOf(b.state, b.cycle?.id), v.surplus);
+    return socle.modules.budget.surplusProgress(b.state, b.comp.budgetId, b.cycle?.id);
   }
 
   function directives(ctx) {

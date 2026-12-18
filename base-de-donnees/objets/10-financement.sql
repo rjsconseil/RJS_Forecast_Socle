@@ -1,8 +1,9 @@
 -- Financement des projets de la vie (section Projets, MP_) : les chiffres d'un projet standard sont calculés par la
--- base. Trois procédures, une par fonctionnalité de page, au mécanisme commun (08-procedures.sql) :
+-- base. Quatre procédures, une par fonctionnalité de page, au mécanisme commun (08-procedures.sql) :
 --   PROC_MP_financement          une ligne par projet : enveloppe, dépassements, parts, engagé, réglé, reste, état ;
 --   PROC_MP_financement_taches   une ligne par tâche d'un projet : part, engagé, réglé, budget restant, temps ;
---   PROC_MP_financement_abandon  une ligne par dépassement autorisé : gardé, réduit ou annulé si le projet est abandonné.
+--   PROC_MP_financement_abandon  une ligne par dépassement autorisé : gardé, réduit ou annulé si le projet est abandonné ;
+--   PROC_MP_financement_reglements  une ligne par règlement validé : son poids sur sa tâche et son projet (gardes).
 -- Les formules réglables (Réglages › Calculs de base, projets.*) sont appliquées en SQL (outils."FUNC_formule_arrondie") ;
 -- l'horizon des récurrences sans fin vient du réglage seuil.horizon.engage. Le site lit ces lignes par les lectures
 -- `financement`, `financementTaches` et `financementAbandon` : il ne recalcule rien.
@@ -18,7 +19,8 @@
 -- l'attribution reste dans l'historique du projet (« avant »), hors enveloppe. Le mouvement n'a de sens qu'avec son
 -- budget de projet, d'où les jointures internes.
 CREATE OR REPLACE FUNCTION "FUNC_MP_financement_lignes"(profil text, jour date)
-RETURNS TABLE ("budgetId" text, "taskId" text, cents bigint, paid boolean, before boolean, unbounded boolean)
+RETURNS TABLE ("budgetId" text, "taskId" text, cents bigint, paid boolean, before boolean, unbounded boolean,
+               "operationId" text)
 LANGUAGE sql STABLE AS $$
   WITH b AS (
     SELECT b.user_id, b.id, b.role, b."allocationCents", b."allocationDate",
@@ -34,7 +36,7 @@ LANGUAGE sql STABLE AS $$
                                     AND NOT coalesce("FUNC_MQ_date_imputation"(o."accountingDate", o."realizedDate") < b.depuis, false)),
          o.direction = 'charge' AND "FUNC_MQ_mouvement_regle"(o.status)
            AND coalesce("FUNC_MQ_date_imputation"(o."accountingDate", o."realizedDate") < b.depuis, false),
-         false
+         false, o.id
   FROM "MQ_operations" o
   JOIN b ON (b.user_id, b.id) = (o.user_id, o."budgetId")
   WHERE o.status <> 'cancelled'
@@ -43,7 +45,7 @@ LANGUAGE sql STABLE AS $$
              AND "FUNC_MP_mouvement_valide"(o.status, b.role, o.direction, o."accountingDate", o."realizedDate",
                                             b."allocationCents", b."allocationDate", false)))
   UNION ALL
-  SELECT r."budgetId", r."taskId", r."amountCents", false, false, r."endDate" IS NULL
+  SELECT r."budgetId", r."taskId", r."amountCents", false, false, r."endDate" IS NULL, NULL::text
   FROM "MB_recurrences" r
   JOIN b ON (b.user_id, b.id) = (r.user_id, r."budgetId")
   CROSS JOIN LATERAL "FUNC_MB_occurrences"(r."firstDate", r.cadence, r."endDate", greatest(r."firstDate", b.depuis),
@@ -57,7 +59,9 @@ LANGUAGE sql STABLE AS $$
 -- tâches (carte taskSharesCents) et aux demandes de part encore ouvertes : un projet sans rien de tout cela reste
 -- listé avec des zéros, d'où les jointures ouvertes. Colonnes pour les gardes des commandes : ce qui dépasse le
 -- plafond (parts, réglé), l'enveloppe minimale, l'enveloppe après facturation ; et pour l'abandon : l'enveloppe ramenée
--- au réglé, le besoin couvert par les dépassements gardés, ce qui revient au budget de vie.
+-- au réglé, le besoin couvert par les dépassements gardés, ce qui revient au budget de vie ; et pour les contrôles du
+-- projet : l'enveloppe non répartie, l'enveloppe à garder (réglé, parts, facturé), ce qu'un projet terminé peut rendre
+-- au budget de vie, et si toutes ses tâches sont terminées.
 CREATE OR REPLACE FUNCTION "FUNC_MP_financement"(profil text, jour date)
 RETURNS TABLE (id text, "fundingSource" text, "fundingSourceLocked" boolean, regime boolean, "allocationCents" bigint,
                "allocationDate" date, "initialAllocationCents" bigint, "approvedOverrunCents" bigint,
@@ -67,7 +71,8 @@ RETURNS TABLE (id text, "fundingSource" text, "fundingSourceLocked" boolean, reg
                "unsharedChargesCents" bigint, state text, deficit boolean, "nextBillingDate" date,
                "sharesOverCeilingCents" bigint, "paidOverCeilingCents" bigint, "minAllocationForSharesCents" bigint,
                "minAllocationForPaidCents" bigint, "allocationAfterBillingCents" bigint,
-               "allocationAfterAbandonCents" bigint, "abandonNeedCents" bigint, "releasedByAbandonCents" bigint)
+               "allocationAfterAbandonCents" bigint, "abandonNeedCents" bigint, "releasedByAbandonCents" bigint,
+               "gapCents" bigint, "keepCents" bigint, "giveBackCents" bigint, "allTasksDone" boolean)
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
   depassement constant text[] := ARRAY['montant', 'estAccorde', 'estFacture'];
@@ -76,7 +81,7 @@ DECLARE
 BEGIN
   RETURN QUERY EXECUTE format($q$
     WITH b AS (
-      SELECT b.id, b."allocationCents", b."allocationDate", b."fundingSource", b."taskSharesCents",
+      SELECT b.id, b."allocationCents", b."allocationDate", b."fundingSource", b."taskSharesCents", b."coreProjectId",
              "FUNC_MP_projet_en_regime"(b.role, b."allocationCents", b."allocationDate") AS regime
       FROM "MB_budgets" b
       WHERE b.user_id = $1 AND "FUNC_MB_budget_de_projet"(b.role)
@@ -137,6 +142,12 @@ BEGIN
       LEFT JOIN p ON p.id = b.id
       LEFT JOIN r ON r."budgetId" = b.id
     ),
+    -- Tâches du projet : toutes terminées (au moins une) ?
+    tt AS (
+      SELECT b.id, bool_and("FUNC_MP_tache_terminee"(m.status)) AS finies
+      FROM b JOIN "MP_tasks" m ON m.user_id = $1 AND m."projectId" = b."coreProjectId"
+      GROUP BY b.id
+    ),
     -- Plafond = enveloppe + dépassements accordés (projets.plafond) ; enveloppe ramenée au réglé si abandon
     -- (projets.enveloppeApresAbandon).
     g AS (
@@ -165,8 +176,13 @@ BEGIN
            h.regime AND h.accordes > 0, h.prochaine,
            CASE WHEN h.regime THEN h.parts - h.plafond END, CASE WHEN h.regime THEN h.paye - h.plafond END,
            h.parts - h.accordes, h.paye - h.accordes, h.enveloppe_brute + h.facturable,
-           h.apres_abandon, CASE WHEN h.regime THEN h.besoin END, (%10$s)::bigint
+           h.apres_abandon, CASE WHEN h.regime THEN h.besoin END, (%10$s)::bigint,
+           CASE WHEN h.regime THEN h.plafond - h.parts END,
+           greatest(h.paye - h.accordes, h.parts - h.accordes, h.factures, 0)::bigint,
+           coalesce(h.enveloppe_brute - greatest(h.paye - h.accordes, h.parts - h.accordes, h.factures, 0), 0)::bigint,
+           coalesce(tt.finies, false)
     FROM h
+    LEFT JOIN tt ON tt.id = h.id
     ORDER BY h.id
   $q$,
     outils."FUNC_formule_appliquee"('projets.depassementsAccordes', depassement, depassement_sql),
@@ -189,7 +205,7 @@ END $$;
 -- charge ou une demande ouverte sur son budget. On y relie ses charges (engagé, réglé, avant l'attribution), sa part,
 -- sa demande ouverte et ses heures ; une tâche sans charge reste listée, d'où les jointures ouvertes. Budget restant
 -- selon le temps restant (projets.resteSelonLeTemps) ou selon le temps consommé (projets.coutDuTempsPasse), au choix
--- du projet ; colonnes des gardes : ce qu'une demande ouverte porterait au-delà du plafond.
+-- du projet ; colonnes des gardes : ce qu'une demande ouverte porterait au-delà du plafond ; part pas encore planifiée.
 CREATE OR REPLACE FUNCTION "FUNC_MP_financement_taches"(profil text, jour date)
 RETURNS TABLE (id text, "budgetId" text, "taskId" text, "shareCents" bigint, "engagedCents" bigint, "paidCents" bigint,
                "openCents" bigint, unbounded boolean, "paidBeforeCents" bigint, "restMode" text, "restCents" bigint,
@@ -198,7 +214,7 @@ RETURNS TABLE (id text, "budgetId" text, "taskId" text, "shareCents" bigint, "en
                "purchaseConsumptionPercent" double precision, "purchaseEquivalentHours" double precision,
                "cashRemainingCents" bigint, "remainingCents" bigint, over boolean, "unusedCents" bigint,
                "requestCents" bigint, "requestOverCeilingCents" bigint, "requestTopUpOverCeilingCents" bigint,
-               "hasCharges" boolean, "hasPaidBefore" boolean)
+               "hasCharges" boolean, "hasPaidBefore" boolean, "notPlannedCents" bigint)
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
   heures constant text[] := ARRAY['heuresPrevues', 'heuresPassees'];
@@ -263,7 +279,7 @@ BEGIN
            y.tresorerie, y.reste, coalesce(y.reste < 0, false) OR coalesce(y.paye > y.part, false), y.inutilise,
            y.demande, y.parts - coalesce(y.part, 0) + y.demande - y.plafond,
            CASE WHEN y.demande IS NOT NULL THEN y.parts + greatest(0, y.demande - coalesce(y.part, 0)) - y.plafond END,
-           y.avec_charges, y.avec_avant
+           y.avec_charges, y.avec_avant, (y.part - y.engage)::bigint
     FROM y
     ORDER BY 1
   $q$,
@@ -298,6 +314,46 @@ LANGUAGE sql STABLE AS $$
     WHERE o.user_id = profil AND "FUNC_MP_depassement_accorde"(o.status)
   ) z
   ORDER BY z."budgetId", z.rang $$;
+
+
+-- Règlements validés d'un projet, un par mouvement : chaque charge réglée sur l'enveloppe (depuis l'attribution), avec
+-- ce qu'elle pèse sur sa tâche et sur son projet. Sert aux gardes d'un règlement, lues juste après son écriture dans le
+-- brouillon : réglé de la tâche avec et sans ce règlement, part nécessaire, dépassement de la part et de l'accord
+-- (projets.depassementDeLAccord), réglé du projet avec et sans ce règlement et dépassement du plafond. Le règlement n'a
+-- de sens qu'avec les chiffres de son projet en régime et son mouvement de charge, d'où les jointures internes.
+CREATE OR REPLACE FUNCTION "FUNC_MP_financement_reglements"(profil text, jour date)
+RETURNS TABLE (id text, "budgetId" text, "taskId" text, "amountCents" bigint, "taskPaidCents" bigint,
+               "taskPaidOthersCents" bigint, "neededShareCents" bigint, "shareCents" bigint, "overShareCents" bigint,
+               "grantOverrunCents" bigint, "availableCents" bigint, "projectPaidCents" bigint,
+               "projectPaidOthersCents" bigint, "ceilingCents" bigint, "overCeilingCents" bigint)
+LANGUAGE plpgsql STABLE AS $$
+BEGIN
+  RETURN QUERY EXECUTE format($q$
+    WITH l AS (
+      SELECT l."operationId", l."budgetId", l."taskId", l.cents,
+             sum(l.cents) OVER (PARTITION BY l."budgetId", l."taskId") AS tache
+      FROM "FUNC_MP_financement_lignes"($1, $2) l
+      WHERE l.paid AND NOT l.before AND l."operationId" IS NOT NULL
+    ),
+    x AS (
+      SELECT l."operationId" AS id, l."budgetId", l."taskId", l.cents AS montant, l.tache::bigint AS tache,
+             (b."taskSharesCents" ->> l."taskId")::bigint AS part, f."availableCents" AS disponible,
+             f."paidCents" AS paye, f."ceilingCents" AS plafond
+      FROM l
+      JOIN "MQ_operations" o ON (o.user_id, o.id) = ($1, l."operationId") AND o.direction = 'charge'
+      JOIN "MB_budgets" b ON (b.user_id, b.id) = ($1, l."budgetId")
+      JOIN "FUNC_MP_financement"($1, $2) f ON f.id = l."budgetId" AND f.regime
+    )
+    SELECT x.id, x."budgetId", x."taskId", x.montant, x.tache, (x.tache - x.montant)::bigint,
+           greatest(x.montant, x.tache)::bigint, x.part, (x.tache - x.part)::bigint, (%1$s)::bigint, x.disponible,
+           x.paye, (x.paye - x.montant)::bigint, x.plafond, (x.paye - x.plafond)::bigint
+    FROM x
+    ORDER BY x.id
+  $q$,
+    outils."FUNC_formule_arrondie"('projets.depassementDeLAccord', ARRAY['besoin', 'part', 'disponible'],
+                                   ARRAY['x.tache', 'x.part', 'x.disponible']))
+  USING profil, jour;
+END $$;
 
 -- ===================================================================================================================
 -- Procédures (mécanisme commun, voir 08-procedures.sql)
@@ -339,7 +395,8 @@ LANGUAGE sql STABLE AS $$
                       'projets.complementDemande', 'projets.plafond', 'projets.enveloppeApresAbandon',
                       'projets.libereParAbandon', 'projets.resteSelonLeTemps', 'projets.coutDuTempsPasse',
                       'projets.tempsRestant', 'projets.tempsConsomme', 'projets.consommationAchats',
-                      'projets.tresorerieRestante', 'projets.partInutilisee', 'projets.valeurDuTempsConsomme']) AS k(cle)
+                      'projets.tresorerieRestante', 'projets.partInutilisee', 'projets.valeurDuTempsConsomme',
+                      'projets.depassementDeLAccord']) AS k(cle)
     UNION ALL
     SELECT 'reglage', 'seuil.horizon.engage', outils."FUNC_reglage_entier"('seuil.horizon.engage')::text
   ) x
@@ -353,12 +410,18 @@ CREATE OR REPLACE FUNCTION "FUNC_MP_financement_abandon_entrees"(profil text)
 RETURNS TABLE (sorte text, id text, valeurs text)
 LANGUAGE sql STABLE AS $$ SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MP_financement_entrees"(profil) e $$;
 
--- Tables des entrées enregistrées (même forme pour les trois procédures).
+CREATE OR REPLACE FUNCTION "FUNC_MP_financement_reglements_entrees"(profil text)
+RETURNS TABLE (sorte text, id text, valeurs text)
+LANGUAGE sql STABLE AS $$ SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MP_financement_entrees"(profil) e $$;
+
+-- Tables des entrées enregistrées (même forme pour les quatre procédures).
 CREATE TABLE IF NOT EXISTS "MP_ent_financement" (
   user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
 CREATE TABLE IF NOT EXISTS "MP_ent_financement_taches" (
   user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
 CREATE TABLE IF NOT EXISTS "MP_ent_financement_abandon" (
+  user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
+CREATE TABLE IF NOT EXISTS "MP_ent_financement_reglements" (
   user_id text NOT NULL, sorte text NOT NULL, id text NOT NULL, valeurs text, PRIMARY KEY (user_id, sorte, id));
 
 -- Résultats enregistrés : mêmes colonnes que les fonctions de calcul.
@@ -366,24 +429,34 @@ CREATE TABLE IF NOT EXISTS "MP_res_financement" (
   user_id text NOT NULL, id text NOT NULL, "fundingSource" text, "fundingSourceLocked" boolean, regime boolean,
   "allocationCents" bigint, "allocationDate" date, "initialAllocationCents" bigint, "approvedOverrunCents" bigint,
   "billedOverrunCents" bigint, "ceilingCents" bigint, "sharesCents" bigint, "availableCents" bigint,
-  "engagedCents" bigint, "paidCents" bigint, "remainingCents" bigint, "toPayCents" bigint, "uncommittedCents" bigint,
-  "pendingRequestsCents" bigint, "paidBeforeAllocationCents" bigint, "unsharedChargesCents" bigint, state text,
-  deficit boolean, "nextBillingDate" date, "sharesOverCeilingCents" bigint, "paidOverCeilingCents" bigint,
-  "minAllocationForSharesCents" bigint, "minAllocationForPaidCents" bigint, "allocationAfterBillingCents" bigint,
-  "allocationAfterAbandonCents" bigint, "abandonNeedCents" bigint, "releasedByAbandonCents" bigint,
+  "engagedCents" bigint, "paidCents" bigint, "remainingCents" bigint, "toPayCents" bigint,
+  "uncommittedCents" bigint, "pendingRequestsCents" bigint, "paidBeforeAllocationCents" bigint,
+  "unsharedChargesCents" bigint, state text, deficit boolean, "nextBillingDate" date,
+  "sharesOverCeilingCents" bigint, "paidOverCeilingCents" bigint, "minAllocationForSharesCents" bigint,
+  "minAllocationForPaidCents" bigint, "allocationAfterBillingCents" bigint, "allocationAfterAbandonCents" bigint,
+  "abandonNeedCents" bigint, "releasedByAbandonCents" bigint, "gapCents" bigint, "keepCents" bigint,
+  "giveBackCents" bigint, "allTasksDone" boolean,
   PRIMARY KEY (user_id, id));
 CREATE TABLE IF NOT EXISTS "MP_res_financement_taches" (
-  user_id text NOT NULL, id text NOT NULL, "budgetId" text, "taskId" text, "shareCents" bigint, "engagedCents" bigint,
-  "paidCents" bigint, "openCents" bigint, unbounded boolean, "paidBeforeCents" bigint, "restMode" text,
-  "restCents" bigint, "spentCostCents" bigint, "timeRemainingPct" double precision, "timeRemainingCents" bigint,
-  "timeConsumptionPercent" double precision, "timeConsumedCents" bigint, "workConsumptionPercent" double precision,
-  "purchaseConsumptionPercent" double precision, "purchaseEquivalentHours" double precision, "cashRemainingCents" bigint,
-  "remainingCents" bigint, over boolean, "unusedCents" bigint, "requestCents" bigint,
-  "requestOverCeilingCents" bigint, "requestTopUpOverCeilingCents" bigint, "hasCharges" boolean,
-  "hasPaidBefore" boolean, PRIMARY KEY (user_id, id));
+  user_id text NOT NULL, id text NOT NULL, "budgetId" text, "taskId" text, "shareCents" bigint,
+  "engagedCents" bigint, "paidCents" bigint, "openCents" bigint, unbounded boolean, "paidBeforeCents" bigint,
+  "restMode" text, "restCents" bigint, "spentCostCents" bigint, "timeRemainingPct" double precision,
+  "timeRemainingCents" bigint, "timeConsumptionPercent" double precision, "timeConsumedCents" bigint,
+  "workConsumptionPercent" double precision, "purchaseConsumptionPercent" double precision,
+  "purchaseEquivalentHours" double precision, "cashRemainingCents" bigint, "remainingCents" bigint, over boolean,
+  "unusedCents" bigint, "requestCents" bigint, "requestOverCeilingCents" bigint,
+  "requestTopUpOverCeilingCents" bigint, "hasCharges" boolean, "hasPaidBefore" boolean, "notPlannedCents" bigint,
+  PRIMARY KEY (user_id, id));
 CREATE TABLE IF NOT EXISTS "MP_res_financement_abandon" (
   user_id text NOT NULL, id text NOT NULL, "budgetId" text, kept boolean, trimmed boolean, cancelled boolean,
-  "keptCents" bigint, PRIMARY KEY (user_id, id));
+  "keptCents" bigint,
+  PRIMARY KEY (user_id, id));
+CREATE TABLE IF NOT EXISTS "MP_res_financement_reglements" (
+  user_id text NOT NULL, id text NOT NULL, "budgetId" text, "taskId" text, "amountCents" bigint,
+  "taskPaidCents" bigint, "taskPaidOthersCents" bigint, "neededShareCents" bigint, "shareCents" bigint,
+  "overShareCents" bigint, "grantOverrunCents" bigint, "availableCents" bigint, "projectPaidCents" bigint,
+  "projectPaidOthersCents" bigint, "ceilingCents" bigint, "overCeilingCents" bigint,
+  PRIMARY KEY (user_id, id));
 
 -- Chiffres des projets d'un profil au jour donné (calcul : "FUNC_MP_financement").
 CREATE OR REPLACE PROCEDURE "PROC_MP_financement"(profil text, jour date, mode text,
@@ -414,23 +487,25 @@ BEGIN
   -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
   IF mode = 'total' THEN
     IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."fundingSource", r."fundingSourceLocked", r.regime, r."allocationCents",
-        r."allocationDate", r."initialAllocationCents", r."approvedOverrunCents", r."billedOverrunCents", r."ceilingCents",
-        r."sharesCents", r."availableCents", r."engagedCents", r."paidCents", r."remainingCents", r."toPayCents",
-        r."uncommittedCents", r."pendingRequestsCents", r."paidBeforeAllocationCents", r."unsharedChargesCents", r.state,
-        r.deficit, r."nextBillingDate", r."sharesOverCeilingCents", r."paidOverCeilingCents",
-        r."minAllocationForSharesCents", r."minAllocationForPaidCents", r."allocationAfterBillingCents",
-        r."allocationAfterAbandonCents", r."abandonNeedCents", r."releasedByAbandonCents"
+      OPEN resultat FOR SELECT r.id, r."fundingSource", r."fundingSourceLocked", r.regime, r."allocationCents", r."allocationDate",
+        r."initialAllocationCents", r."approvedOverrunCents", r."billedOverrunCents", r."ceilingCents",
+        r."sharesCents", r."availableCents", r."engagedCents", r."paidCents", r."remainingCents",
+        r."toPayCents", r."uncommittedCents", r."pendingRequestsCents", r."paidBeforeAllocationCents",
+        r."unsharedChargesCents", r.state, r.deficit, r."nextBillingDate", r."sharesOverCeilingCents",
+        r."paidOverCeilingCents", r."minAllocationForSharesCents", r."minAllocationForPaidCents",
+        r."allocationAfterBillingCents", r."allocationAfterAbandonCents", r."abandonNeedCents",
+        r."releasedByAbandonCents", r."gapCents", r."keepCents", r."giveBackCents", r."allTasksDone"
         FROM "MP_res_financement" r WHERE r.user_id = profil;
       issue := 'reutilise';
     ELSE
-      OPEN resultat FOR SELECT f.id, f."fundingSource", f."fundingSourceLocked", f.regime, f."allocationCents",
-        f."allocationDate", f."initialAllocationCents", f."approvedOverrunCents", f."billedOverrunCents", f."ceilingCents",
-        f."sharesCents", f."availableCents", f."engagedCents", f."paidCents", f."remainingCents", f."toPayCents",
-        f."uncommittedCents", f."pendingRequestsCents", f."paidBeforeAllocationCents", f."unsharedChargesCents", f.state,
-        f.deficit, f."nextBillingDate", f."sharesOverCeilingCents", f."paidOverCeilingCents",
-        f."minAllocationForSharesCents", f."minAllocationForPaidCents", f."allocationAfterBillingCents",
-        f."allocationAfterAbandonCents", f."abandonNeedCents", f."releasedByAbandonCents"
+      OPEN resultat FOR SELECT f.id, f."fundingSource", f."fundingSourceLocked", f.regime, f."allocationCents", f."allocationDate",
+        f."initialAllocationCents", f."approvedOverrunCents", f."billedOverrunCents", f."ceilingCents",
+        f."sharesCents", f."availableCents", f."engagedCents", f."paidCents", f."remainingCents",
+        f."toPayCents", f."uncommittedCents", f."pendingRequestsCents", f."paidBeforeAllocationCents",
+        f."unsharedChargesCents", f.state, f.deficit, f."nextBillingDate", f."sharesOverCeilingCents",
+        f."paidOverCeilingCents", f."minAllocationForSharesCents", f."minAllocationForPaidCents",
+        f."allocationAfterBillingCents", f."allocationAfterAbandonCents", f."abandonNeedCents",
+        f."releasedByAbandonCents", f."gapCents", f."keepCents", f."giveBackCents", f."allTasksDone"
         FROM "FUNC_MP_financement"(profil, jour) f;
       issue := 'recalcule';
     END IF;
@@ -446,31 +521,34 @@ BEGIN
     INSERT INTO "MP_ent_financement" (user_id, sorte, id, valeurs)
     SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MP_financement_entrees"(profil) e;
     DELETE FROM "MP_res_financement" WHERE user_id = profil;
-    INSERT INTO "MP_res_financement" (user_id, id, "fundingSource", "fundingSourceLocked", regime, "allocationCents",
-      "allocationDate", "initialAllocationCents", "approvedOverrunCents", "billedOverrunCents", "ceilingCents",
-      "sharesCents", "availableCents", "engagedCents", "paidCents", "remainingCents", "toPayCents", "uncommittedCents",
-      "pendingRequestsCents", "paidBeforeAllocationCents", "unsharedChargesCents", state, deficit, "nextBillingDate",
-      "sharesOverCeilingCents", "paidOverCeilingCents", "minAllocationForSharesCents", "minAllocationForPaidCents",
-      "allocationAfterBillingCents", "allocationAfterAbandonCents", "abandonNeedCents", "releasedByAbandonCents")
+    INSERT INTO "MP_res_financement" (user_id, id, "fundingSource", "fundingSourceLocked", regime, "allocationCents", "allocationDate",
+      "initialAllocationCents", "approvedOverrunCents", "billedOverrunCents", "ceilingCents", "sharesCents",
+      "availableCents", "engagedCents", "paidCents", "remainingCents", "toPayCents", "uncommittedCents",
+      "pendingRequestsCents", "paidBeforeAllocationCents", "unsharedChargesCents", state, deficit,
+      "nextBillingDate", "sharesOverCeilingCents", "paidOverCeilingCents", "minAllocationForSharesCents",
+      "minAllocationForPaidCents", "allocationAfterBillingCents", "allocationAfterAbandonCents",
+      "abandonNeedCents", "releasedByAbandonCents", "gapCents", "keepCents", "giveBackCents", "allTasksDone")
     SELECT profil, f.id, f."fundingSource", f."fundingSourceLocked", f.regime, f."allocationCents", f."allocationDate",
-      f."initialAllocationCents", f."approvedOverrunCents", f."billedOverrunCents", f."ceilingCents", f."sharesCents",
-      f."availableCents", f."engagedCents", f."paidCents", f."remainingCents", f."toPayCents", f."uncommittedCents",
-      f."pendingRequestsCents", f."paidBeforeAllocationCents", f."unsharedChargesCents", f.state, f.deficit,
-      f."nextBillingDate", f."sharesOverCeilingCents", f."paidOverCeilingCents", f."minAllocationForSharesCents",
-      f."minAllocationForPaidCents", f."allocationAfterBillingCents", f."allocationAfterAbandonCents",
-      f."abandonNeedCents", f."releasedByAbandonCents"
+      f."initialAllocationCents", f."approvedOverrunCents", f."billedOverrunCents", f."ceilingCents",
+      f."sharesCents", f."availableCents", f."engagedCents", f."paidCents", f."remainingCents", f."toPayCents",
+      f."uncommittedCents", f."pendingRequestsCents", f."paidBeforeAllocationCents", f."unsharedChargesCents",
+      f.state, f.deficit, f."nextBillingDate", f."sharesOverCeilingCents", f."paidOverCeilingCents",
+      f."minAllocationForSharesCents", f."minAllocationForPaidCents", f."allocationAfterBillingCents",
+      f."allocationAfterAbandonCents", f."abandonNeedCents", f."releasedByAbandonCents", f."gapCents",
+      f."keepCents", f."giveBackCents", f."allTasksDone"
     FROM "FUNC_MP_financement"(profil, jour) f;
     GET DIAGNOSTICS nb = ROW_COUNT;
     CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
     issue := 'enregistre';
   END IF;
-  OPEN resultat FOR SELECT r.id, r."fundingSource", r."fundingSourceLocked", r.regime, r."allocationCents",
-    r."allocationDate", r."initialAllocationCents", r."approvedOverrunCents", r."billedOverrunCents", r."ceilingCents",
+  OPEN resultat FOR SELECT r.id, r."fundingSource", r."fundingSourceLocked", r.regime, r."allocationCents", r."allocationDate",
+    r."initialAllocationCents", r."approvedOverrunCents", r."billedOverrunCents", r."ceilingCents",
     r."sharesCents", r."availableCents", r."engagedCents", r."paidCents", r."remainingCents", r."toPayCents",
-    r."uncommittedCents", r."pendingRequestsCents", r."paidBeforeAllocationCents", r."unsharedChargesCents", r.state,
-    r.deficit, r."nextBillingDate", r."sharesOverCeilingCents", r."paidOverCeilingCents",
+    r."uncommittedCents", r."pendingRequestsCents", r."paidBeforeAllocationCents", r."unsharedChargesCents",
+    r.state, r.deficit, r."nextBillingDate", r."sharesOverCeilingCents", r."paidOverCeilingCents",
     r."minAllocationForSharesCents", r."minAllocationForPaidCents", r."allocationAfterBillingCents",
-    r."allocationAfterAbandonCents", r."abandonNeedCents", r."releasedByAbandonCents"
+    r."allocationAfterAbandonCents", r."abandonNeedCents", r."releasedByAbandonCents", r."gapCents",
+    r."keepCents", r."giveBackCents", r."allTasksDone"
     FROM "MP_res_financement" r WHERE r.user_id = profil;
 END $$;
 
@@ -500,31 +578,33 @@ BEGIN
     RETURN;
   END IF;
 
-  -- Partie 2 : traitement.
+  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
   IF mode = 'total' THEN
     IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."budgetId", r."taskId", r."shareCents", r."engagedCents", r."paidCents",
-        r."openCents", r.unbounded, r."paidBeforeCents", r."restMode", r."restCents", r."spentCostCents",
+      OPEN resultat FOR SELECT r.id, r."budgetId", r."taskId", r."shareCents", r."engagedCents", r."paidCents", r."openCents",
+        r.unbounded, r."paidBeforeCents", r."restMode", r."restCents", r."spentCostCents",
         r."timeRemainingPct", r."timeRemainingCents", r."timeConsumptionPercent", r."timeConsumedCents",
-        r."workConsumptionPercent", r."purchaseConsumptionPercent", r."purchaseEquivalentHours", r."cashRemainingCents",
-        r."remainingCents", r.over, r."unusedCents", r."requestCents", r."requestOverCeilingCents",
-        r."requestTopUpOverCeilingCents", r."hasCharges", r."hasPaidBefore"
+        r."workConsumptionPercent", r."purchaseConsumptionPercent", r."purchaseEquivalentHours",
+        r."cashRemainingCents", r."remainingCents", r.over, r."unusedCents", r."requestCents",
+        r."requestOverCeilingCents", r."requestTopUpOverCeilingCents", r."hasCharges", r."hasPaidBefore",
+        r."notPlannedCents"
         FROM "MP_res_financement_taches" r WHERE r.user_id = profil;
       issue := 'reutilise';
     ELSE
-      OPEN resultat FOR SELECT f.id, f."budgetId", f."taskId", f."shareCents", f."engagedCents", f."paidCents",
-        f."openCents", f.unbounded, f."paidBeforeCents", f."restMode", f."restCents", f."spentCostCents",
+      OPEN resultat FOR SELECT f.id, f."budgetId", f."taskId", f."shareCents", f."engagedCents", f."paidCents", f."openCents",
+        f.unbounded, f."paidBeforeCents", f."restMode", f."restCents", f."spentCostCents",
         f."timeRemainingPct", f."timeRemainingCents", f."timeConsumptionPercent", f."timeConsumedCents",
-        f."workConsumptionPercent", f."purchaseConsumptionPercent", f."purchaseEquivalentHours", f."cashRemainingCents",
-        f."remainingCents", f.over, f."unusedCents", f."requestCents", f."requestOverCeilingCents",
-        f."requestTopUpOverCeilingCents", f."hasCharges", f."hasPaidBefore"
+        f."workConsumptionPercent", f."purchaseConsumptionPercent", f."purchaseEquivalentHours",
+        f."cashRemainingCents", f."remainingCents", f.over, f."unusedCents", f."requestCents",
+        f."requestOverCeilingCents", f."requestTopUpOverCeilingCents", f."hasCharges", f."hasPaidBefore",
+        f."notPlannedCents"
         FROM "FUNC_MP_financement_taches"(profil, jour) f;
       issue := 'recalcule';
     END IF;
     RETURN;
   END IF;
 
-  -- Mode 'enregistrer'.
+  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
   PERFORM outils."FUNC_verrou"(nom, profil);
   IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
     issue := 'deja_enregistre';
@@ -533,28 +613,29 @@ BEGIN
     INSERT INTO "MP_ent_financement_taches" (user_id, sorte, id, valeurs)
     SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MP_financement_taches_entrees"(profil) e;
     DELETE FROM "MP_res_financement_taches" WHERE user_id = profil;
-    INSERT INTO "MP_res_financement_taches" (user_id, id, "budgetId", "taskId", "shareCents", "engagedCents", "paidCents",
-      "openCents", unbounded, "paidBeforeCents", "restMode", "restCents", "spentCostCents", "timeRemainingPct",
-      "timeRemainingCents", "timeConsumptionPercent", "timeConsumedCents", "workConsumptionPercent",
-      "purchaseConsumptionPercent", "purchaseEquivalentHours", "cashRemainingCents", "remainingCents", over,
-      "unusedCents", "requestCents", "requestOverCeilingCents", "requestTopUpOverCeilingCents", "hasCharges", "hasPaidBefore")
+    INSERT INTO "MP_res_financement_taches" (user_id, id, "budgetId", "taskId", "shareCents", "engagedCents", "paidCents", "openCents", unbounded,
+      "paidBeforeCents", "restMode", "restCents", "spentCostCents", "timeRemainingPct", "timeRemainingCents",
+      "timeConsumptionPercent", "timeConsumedCents", "workConsumptionPercent", "purchaseConsumptionPercent",
+      "purchaseEquivalentHours", "cashRemainingCents", "remainingCents", over, "unusedCents", "requestCents",
+      "requestOverCeilingCents", "requestTopUpOverCeilingCents", "hasCharges", "hasPaidBefore",
+      "notPlannedCents")
     SELECT profil, f.id, f."budgetId", f."taskId", f."shareCents", f."engagedCents", f."paidCents", f."openCents",
       f.unbounded, f."paidBeforeCents", f."restMode", f."restCents", f."spentCostCents", f."timeRemainingPct",
       f."timeRemainingCents", f."timeConsumptionPercent", f."timeConsumedCents", f."workConsumptionPercent",
-      f."purchaseConsumptionPercent", f."purchaseEquivalentHours", f."cashRemainingCents", f."remainingCents", f.over,
-      f."unusedCents", f."requestCents", f."requestOverCeilingCents", f."requestTopUpOverCeilingCents", f."hasCharges",
-      f."hasPaidBefore"
+      f."purchaseConsumptionPercent", f."purchaseEquivalentHours", f."cashRemainingCents", f."remainingCents",
+      f.over, f."unusedCents", f."requestCents", f."requestOverCeilingCents", f."requestTopUpOverCeilingCents",
+      f."hasCharges", f."hasPaidBefore", f."notPlannedCents"
     FROM "FUNC_MP_financement_taches"(profil, jour) f;
     GET DIAGNOSTICS nb = ROW_COUNT;
     CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
     issue := 'enregistre';
   END IF;
-  OPEN resultat FOR SELECT r.id, r."budgetId", r."taskId", r."shareCents", r."engagedCents", r."paidCents",
-    r."openCents", r.unbounded, r."paidBeforeCents", r."restMode", r."restCents", r."spentCostCents",
-    r."timeRemainingPct", r."timeRemainingCents", r."timeConsumptionPercent", r."timeConsumedCents",
-    r."workConsumptionPercent", r."purchaseConsumptionPercent", r."purchaseEquivalentHours", r."cashRemainingCents",
-    r."remainingCents", r.over, r."unusedCents", r."requestCents", r."requestOverCeilingCents",
-    r."requestTopUpOverCeilingCents", r."hasCharges", r."hasPaidBefore"
+  OPEN resultat FOR SELECT r.id, r."budgetId", r."taskId", r."shareCents", r."engagedCents", r."paidCents", r."openCents",
+    r.unbounded, r."paidBeforeCents", r."restMode", r."restCents", r."spentCostCents", r."timeRemainingPct",
+    r."timeRemainingCents", r."timeConsumptionPercent", r."timeConsumedCents", r."workConsumptionPercent",
+    r."purchaseConsumptionPercent", r."purchaseEquivalentHours", r."cashRemainingCents", r."remainingCents",
+    r.over, r."unusedCents", r."requestCents", r."requestOverCeilingCents", r."requestTopUpOverCeilingCents",
+    r."hasCharges", r."hasPaidBefore", r."notPlannedCents"
     FROM "MP_res_financement_taches" r WHERE r.user_id = profil;
 END $$;
 
@@ -584,21 +665,21 @@ BEGIN
     RETURN;
   END IF;
 
-  -- Partie 2 : traitement.
+  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
   IF mode = 'total' THEN
     IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
       OPEN resultat FOR SELECT r.id, r."budgetId", r.kept, r.trimmed, r.cancelled, r."keptCents"
-                        FROM "MP_res_financement_abandon" r WHERE r.user_id = profil;
+        FROM "MP_res_financement_abandon" r WHERE r.user_id = profil;
       issue := 'reutilise';
     ELSE
       OPEN resultat FOR SELECT f.id, f."budgetId", f.kept, f.trimmed, f.cancelled, f."keptCents"
-                        FROM "FUNC_MP_financement_abandon"(profil, jour) f;
+        FROM "FUNC_MP_financement_abandon"(profil, jour) f;
       issue := 'recalcule';
     END IF;
     RETURN;
   END IF;
 
-  -- Mode 'enregistrer'.
+  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
   PERFORM outils."FUNC_verrou"(nom, profil);
   IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
     issue := 'deja_enregistre';
@@ -615,7 +696,77 @@ BEGIN
     issue := 'enregistre';
   END IF;
   OPEN resultat FOR SELECT r.id, r."budgetId", r.kept, r.trimmed, r.cancelled, r."keptCents"
-                    FROM "MP_res_financement_abandon" r WHERE r.user_id = profil;
+    FROM "MP_res_financement_abandon" r WHERE r.user_id = profil;
+END $$;
+
+-- Règlements validés des projets d'un profil au jour donné, pour les gardes d'un règlement (calcul : "FUNC_MP_financement_reglements").
+CREATE OR REPLACE PROCEDURE "PROC_MP_financement_reglements"(profil text, jour date, mode text,
+  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
+LANGUAGE plpgsql AS $$
+DECLARE
+  nom constant text := 'PROC_MP_financement_reglements';
+  params constant text := format('jour=%s', jour);
+  nb integer;
+BEGIN
+  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
+
+  -- Partie 1 : récupération des données d'entrée.
+  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e.sorte, e.id) FROM "FUNC_MP_financement_reglements_entrees"(profil) e));
+  IF mode = 'entrees' THEN
+    IF outils."FUNC_peut_ecrire"() THEN
+      PERFORM outils."FUNC_verrou"(nom, profil);
+      DELETE FROM "MP_ent_financement_reglements" WHERE user_id = profil;
+      INSERT INTO "MP_ent_financement_reglements" (user_id, sorte, id, valeurs)
+      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MP_financement_reglements_entrees"(profil) e;
+      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
+    END IF;
+    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MP_financement_reglements_entrees"(profil) e;
+    issue := 'entrees';
+    RETURN;
+  END IF;
+
+  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
+  IF mode = 'total' THEN
+    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
+      OPEN resultat FOR SELECT r.id, r."budgetId", r."taskId", r."amountCents", r."taskPaidCents", r."taskPaidOthersCents",
+        r."neededShareCents", r."shareCents", r."overShareCents", r."grantOverrunCents", r."availableCents",
+        r."projectPaidCents", r."projectPaidOthersCents", r."ceilingCents", r."overCeilingCents"
+        FROM "MP_res_financement_reglements" r WHERE r.user_id = profil;
+      issue := 'reutilise';
+    ELSE
+      OPEN resultat FOR SELECT f.id, f."budgetId", f."taskId", f."amountCents", f."taskPaidCents", f."taskPaidOthersCents",
+        f."neededShareCents", f."shareCents", f."overShareCents", f."grantOverrunCents", f."availableCents",
+        f."projectPaidCents", f."projectPaidOthersCents", f."ceilingCents", f."overCeilingCents"
+        FROM "FUNC_MP_financement_reglements"(profil, jour) f;
+      issue := 'recalcule';
+    END IF;
+    RETURN;
+  END IF;
+
+  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
+  PERFORM outils."FUNC_verrou"(nom, profil);
+  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
+    issue := 'deja_enregistre';
+  ELSE
+    DELETE FROM "MP_ent_financement_reglements" WHERE user_id = profil;
+    INSERT INTO "MP_ent_financement_reglements" (user_id, sorte, id, valeurs)
+    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MP_financement_reglements_entrees"(profil) e;
+    DELETE FROM "MP_res_financement_reglements" WHERE user_id = profil;
+    INSERT INTO "MP_res_financement_reglements" (user_id, id, "budgetId", "taskId", "amountCents", "taskPaidCents", "taskPaidOthersCents", "neededShareCents",
+      "shareCents", "overShareCents", "grantOverrunCents", "availableCents", "projectPaidCents",
+      "projectPaidOthersCents", "ceilingCents", "overCeilingCents")
+    SELECT profil, f.id, f."budgetId", f."taskId", f."amountCents", f."taskPaidCents", f."taskPaidOthersCents",
+      f."neededShareCents", f."shareCents", f."overShareCents", f."grantOverrunCents", f."availableCents",
+      f."projectPaidCents", f."projectPaidOthersCents", f."ceilingCents", f."overCeilingCents"
+    FROM "FUNC_MP_financement_reglements"(profil, jour) f;
+    GET DIAGNOSTICS nb = ROW_COUNT;
+    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
+    issue := 'enregistre';
+  END IF;
+  OPEN resultat FOR SELECT r.id, r."budgetId", r."taskId", r."amountCents", r."taskPaidCents", r."taskPaidOthersCents",
+    r."neededShareCents", r."shareCents", r."overShareCents", r."grantOverrunCents", r."availableCents",
+    r."projectPaidCents", r."projectPaidOthersCents", r."ceilingCents", r."overCeilingCents"
+    FROM "MP_res_financement_reglements" r WHERE r.user_id = profil;
 END $$;
 
 -- Lot complet de la section Projets : chaque procédure de la section, dans le mode demandé.
@@ -626,4 +777,5 @@ BEGIN
   CALL "PROC_MP_financement"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_MP_financement_taches"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_MP_financement_abandon"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_MP_financement_reglements"(profil, jour, mode, r, i, e); CLOSE r;
 END $$;

@@ -459,6 +459,13 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
     await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
     const report = await runBpmFunctionalScenarios(socle, { until: '2026-11-06', prefix: 'CONCORDANCE' });
     assert.ok(report.profiles.length > 0);
+    // Un objectif d'excédent, pour que la lecture progressionExcedent ait des lignes à comparer.
+    const premier = (await socle.modules.users.listUsers()).at(-1);
+    const avecObjectif = { userId: premier.id };
+    const composition = await socle.store.within(premier.id, () => Object.values(socle.stateOf(avecObjectif).bpmCompositions).find((c) => c.userId === premier.id));
+    await socle.modules.bpm.updateVision(avecObjectif, { expectedRevision: composition.revision, surplus: { target: 1200, periods: 12, startKey: '2026-08' } });
+    const { enArrierePlan: enCours } = await import('../src/socle/data/engines/pg-screens.mjs');
+    await Promise.allSettled([...enCours]);
     let compared = 0;
     const sizes = {};
     for (const user of await socle.modules.users.listUsers()) {
@@ -627,6 +634,8 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       // Lecture d'écran : la première recalcule et enregistre en arrière-plan, la suivante réutilise.
       const { enArrierePlan } = await import('../src/socle/data/engines/pg-screens.mjs');
       const profil = profils[0].user_id;
+      // Écritures d'arrière-plan des lectures précédentes terminées avant de repartir d'un journal vide.
+      await Promise.allSettled([...enArrierePlan]);
       await pool.query('DELETE FROM "PARAM_empreintes" WHERE user_id=$1', [profil]);
       await pool.query('DELETE FROM "PARAM_lancements"');
       const { rows: [{ revision }] } = await pool.query('SELECT revision FROM "PARAM_partitions" WHERE user_id=$1', [profil]);

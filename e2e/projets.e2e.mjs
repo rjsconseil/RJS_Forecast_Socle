@@ -164,8 +164,15 @@ const ui = {
     await settled();
     gestures.ui += 1;
     const overrunCents = await overrunFlow(prj, decision);
-    const d = await http.projectDetail(prj);
-    return { saved: d.budget.shares[prj.tasks[task]] === Math.round(amount * 100), overrunCents };
+    // Autorisée, la part est rejouée après la décision : « réseau au repos » peut arriver entre les deux écritures.
+    // On attend que l'API voie la part (5 s au plus) avant de juger, sinon une part bien écrite serait comptée absente.
+    const enregistree = (d) => d.budget.shares[prj.tasks[task]] === Math.round(amount * 100);
+    let d = await http.projectDetail(prj);
+    for (let i = 0; i < 50 && overrunCents && decision === 'approve' && !enregistree(d); i += 1) {
+      await page.waitForTimeout(100);
+      d = await http.projectDetail(prj);
+    }
+    return { saved: enregistree(d), overrunCents };
   },
   async setReturn(prj, task, { label, amount, cadence }) {
     const panel = await taskPanel(prj, task);

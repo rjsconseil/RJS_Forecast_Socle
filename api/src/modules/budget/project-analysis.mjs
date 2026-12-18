@@ -1,7 +1,9 @@
 import { check } from '../../socle/object-management/inspect.mjs';
 import { today } from '../../socle/clock.mjs';
 import { DomainError } from '../../socle/errors.mjs';
-import { objectsWith, tous } from '../../socle/indexes.mjs';
+import { tous } from '../../socle/indexes.mjs';
+import { sommesDe } from './lectures.mjs';
+import { toEuros } from './views.mjs';
 // Contrôles financiers des projets. Le contexte de période est fourni par l'appelant ;
 // ce middleware ne dépend d'aucune composition ni d'aucun service BPM.
 import {
@@ -11,21 +13,11 @@ import {
   inRegime, linkedProjectBudgets, projectFundingSource, projectAccountingDate,
   isValidatedMove,
   projectMoveCents,
-  sum,
   taskFunding,
 } from './funding.mjs';
-export const periodPaidCents = (state, budget, period) =>
-  period
-    ? sum(
-        objectsWith(state.operations, 'budgetId', budget?.id).filter(
-          (o) =>
-            isValidatedMove(o, budget) &&
-            projectAccountingDate(o) >= period.start &&
-            projectAccountingDate(o) <= period.end,
-        ),
-        (o) => projectMoveCents(o, budget),
-      )
-    : null;
+
+/** Réglé d'un projet sur une période (remboursements déduits), calculé par la base. */
+export const periodPaidCents = (state, budget, period) => (period ? sommesDe(state, budget.id, period).projectPaidCents : null);
 
 export function projectChecks(
   state,
@@ -35,7 +27,7 @@ export function projectChecks(
 ) {
   if (!fig.regime) return [];
   const out = [];
-  const gap = fig.ceilingCents - fig.sharesCents;
+  const { gapCents: gap, keepCents, giveBackCents, allTasksDone: allDone } = fig.guards;
   out.push({
     code: 'paid-ceiling',
     level: fig.paidCents <= fig.ceilingCents ? 'ok' : 'warning',
@@ -43,37 +35,17 @@ export function projectChecks(
     message: `Réglé sur l’enveloppe depuis son attribution : ${fmt(fig.paidCents)} sur ${fmt(fig.ceilingCents)} (enveloppe et dépassements autorisés)${fig.paidBeforeAllocationCents ? ` ; ${fmt(fig.paidBeforeAllocationCents)} réglés avant, hors enveloppe` : ''}.`,
   });
   if (period) {
-    const charges = objectsWith(state.operations, 'budgetId', b?.id).filter(
-      (o) =>
-        isValidatedMove(o, b) &&
-        projectAccountingDate(o) >= period.start &&
-        projectAccountingDate(o) <= period.end,
-    );
-    const unlinked = charges.filter(
-      (o) => !o.taskId || state.tasks[o.taskId]?.projectId !== b.coreProjectId,
-    );
+    // Réglé du projet dans le cycle et mouvements sans tâche du projet : sommes calculées par la base.
+    const p = sommesDe(state, b.id, period);
     out.push({
       code: 'period-reconciliation',
-      level: unlinked.length ? 'warning' : 'ok',
+      level: p.unlinkedCount ? 'warning' : 'ok',
       taskId: null,
-      message: `Cycle du ${frDate(period.start)} au ${frDate(period.end)} : ${fmt(sum(charges, (o) => projectMoveCents(o, b)))} remontés au budget du projet de vie (remboursements déduits) ; ${unlinked.length ? `${fmt(sum(unlinked, (o) => Math.abs(projectMoveCents(o, b))))} sans tâche du projet, à rapprocher` : 'toutes les charges sont reliées aux tâches du projet'}.`,
+      message: `Cycle du ${frDate(period.start)} au ${frDate(period.end)} : ${fmt(p.projectPaidCents)} remontés au budget du projet de vie (remboursements déduits) ; ${p.unlinkedCount ? `${fmt(p.unlinkedCents)} sans tâche du projet, à rapprocher` : 'toutes les charges sont reliées aux tâches du projet'}.`,
     });
   }
   // Projet terminé : l'enveloppe non dépensée n'a plus de tâche à financer ; l'ajuster la rend au budget de vie.
-  // Montant conseillé = plus petite enveloppe que allocate() accepte (réglé, parts, dépassements facturés).
-  const allDone = (() => {
-    const ts = objectsWith(state.tasks, 'projectId', b.coreProjectId);
-    return ts.length > 0 && ts.every((t) => t.status === 'done');
-  })();
-  const keepCents = Math.max(
-    fig.paidCents - fig.approvedOverrunCents,
-    fig.sharesCents - fig.approvedOverrunCents,
-    fig.billedOverrunCents ?? 0,
-    0,
-  );
-  const giveBackCents = Number.isInteger(b.allocationCents)
-    ? b.allocationCents - keepCents
-    : 0;
+  // Montant conseillé (calculé par la base) = plus petite enveloppe que allocate() accepte (réglé, parts, facturé).
   out.push(
     gap > 0 && allDone && fig.toPayCents === 0 && giveBackCents > 0
       ? {
@@ -102,7 +74,7 @@ export function projectChecks(
             message:
               gap > 0
                 ? `${fmt(gap)} de l’enveloppe ne sont encore répartis sur aucune tâche (parts : ${fmt(fig.sharesCents)} sur ${fmt(fig.ceilingCents)}).`
-                : `Les parts des tâches (${fmt(fig.sharesCents)}) dépassent l’enveloppe (${fmt(fig.ceilingCents)}) de ${fmt(-gap)}.`,
+                : `Les parts des tâches (${fmt(fig.sharesCents)}) dépassent l’enveloppe (${fmt(fig.ceilingCents)}) de ${fmt(fig.guards.sharesOverCeilingCents)}.`,
           },
   );
   for (const [taskId, share] of Object.entries(fig.shares)) {
@@ -160,7 +132,7 @@ export function projectChecks(
         code: 'engaged',
         level: 'info',
         taskId,
-        message: `« ${title} » : ${fmt(share - s.engagedCents)} de sa part ne sont pas encore planifiés en charges.`,
+        message: `« ${title} » : ${fmt(taskFunding(state, fig, taskId).notPlannedCents)} de sa part ne sont pas encore planifiés en charges.`,
       });
     else
       out.push({
@@ -189,16 +161,19 @@ export function projectChecks(
   return out;
 }
 
-/** Mouvements validés des projets financés par le patrimoine, dans une fenêtre de dates réelles. */
-function patrimoineMoves(ctx, from, to) {
+/**
+ * Mouvements validés des projets financés par le patrimoine, dans une fenêtre de dates réelles. La somme vient de la
+ * base (`sommesPeriodes`, colonne `champ`) ; la liste des mouvements sert de détail.
+ */
+function patrimoineMoves(ctx, from, to, champ) {
   const lines = [];
   for (const b of linkedProjectBudgets(ctx.state, ctx.budgetId))
     for (const o of Object.values(ctx.state.operations))
       if (isValidatedMove(o, b) && projectFundingSource(o, b) === 'patrimoine' && (!from || projectAccountingDate(o) >= from) && projectAccountingDate(o) <= to) lines.push({ o, b });
   lines.sort((x, y) => projectAccountingDate(x.o).localeCompare(projectAccountingDate(y.o)));
   return {
-    value: sum(lines, (l) => projectMoveCents(l.o, l.b)) / 100,
-    sources: lines.map(({ o, b }) => ({ id: o.id, kind: 'operation', label: `${o.label} · ${b.name}${o.direction === 'income' ? ' (remboursement)' : ''}`, amount: projectMoveCents(o, b) / 100, date: projectAccountingDate(o), status: 'realized' })),
+    value: toEuros(sommesDe(ctx.state, ctx.budgetId, ctx.period)[champ]),
+    sources: lines.map(({ o, b }) => ({ id: o.id, kind: 'operation', label: `${o.label} · ${b.name}${o.direction === 'income' ? ' (remboursement)' : ''}`, amount: toEuros(projectMoveCents(o, b)), date: projectAccountingDate(o), status: 'realized' })),
     note: lines.length ? null : 'Aucune dépense de projet financé par le patrimoine',
   };
 }
@@ -215,9 +190,10 @@ function cycleMoves(ctx, direction) {
     }
   }
   lines.sort((x, y) => projectAccountingDate(x.o).localeCompare(projectAccountingDate(y.o)));
+  const s = sommesDe(ctx.state, ctx.budgetId, ctx.period);
   return {
-    value: sum(lines, ({o}) => o.realizedAmountCents) / 100,
-    sources: lines.map(({o,b}) => ({ id: o.id, kind: 'operation', label: o.label + ' · ' + b.name, amount: o.realizedAmountCents / 100, date: projectAccountingDate(o), status: 'realized' })),
+    value: toEuros(direction === 'income' ? s.projectIncomesCents : s.projectChargesCents),
+    sources: lines.map(({o,b}) => ({ id: o.id, kind: 'operation', label: o.label + ' · ' + b.name, amount: toEuros(o.realizedAmountCents), date: projectAccountingDate(o), status: 'realized' })),
     note: lines.length ? null : 'Aucun flux de projet validé dans la période',
   };
 }
@@ -228,7 +204,7 @@ export const projectVariables = [
     description: 'Dépenses nettes validées des tâches imputées au patrimoine jusqu’à la date de lecture ; disponible même sans cycle configuré.',
     resolve(ctx) {
       if (!ctx.budgetId) return { value: null, sources: [], note: 'Aucun Budget dans le contexte' };
-      return patrimoineMoves(ctx, null, ctx.period?.end ?? today());
+      return patrimoineMoves(ctx, null, ctx.period?.end ?? today(), 'patrimoineDrawnToEndCents');
     },
   },
   {
@@ -237,7 +213,7 @@ export const projectVariables = [
     resolve(ctx) {
       if (!ctx.budgetId) return { value: null, sources: [], note: 'Aucun Budget dans le contexte' };
       if (!ctx.period) return { value: null, sources: [], note: 'Aucune période : cycle à configurer' };
-      return patrimoineMoves(ctx, ctx.period.start, ctx.period.end);
+      return patrimoineMoves(ctx, ctx.period.start, ctx.period.end, 'patrimoineDrawnCents');
     },
   },
   {
@@ -245,7 +221,7 @@ export const projectVariables = [
     description: 'Dépenses nettes validées des tâches imputées au patrimoine avant la période.',
     resolve(ctx) {
       if (!ctx.budgetId) return { value: null, sources: [], note: 'Aucun Budget dans le contexte' };
-      return patrimoineMoves(ctx, null, ctx.asOf);
+      return patrimoineMoves(ctx, null, ctx.asOf, 'patrimoineDrawnBeforeCents');
     },
   },
   {
@@ -282,7 +258,7 @@ export function fundingChecks(state, periodOf = () => null) {
         'budget',
         `Projet ${b.name} : parts des tâches dans le budget autorisé`,
         'somme des parts ≤ budget attribué + dépassements autorisés',
-        `${fig.sharesCents / 100} € sur ${fig.ceilingCents / 100} €`,
+        `${toEuros(fig.sharesCents)} € sur ${toEuros(fig.ceilingCents)} €`,
         fig.sharesCents <= fig.ceilingCents ? 'passed' : 'failed',
         [b.id],
       ),
