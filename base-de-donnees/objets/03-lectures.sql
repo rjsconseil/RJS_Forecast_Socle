@@ -166,3 +166,11 @@ CALL "PROC_CL_vie_resultats"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- Projets financés par le budget de vie : réglé par période et par projet, pris sur le patrimoine.
 -- Procédure CL_vie_projets (14-projet-de-vie.sql).
 CALL "PROC_CL_vie_projets"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture vieSynthese
+-- Synthèse des projets de la vie de chaque budget de vie : enveloppes, réglé, dépassements, parts, disponible, reste,
+-- réglé de la période, facturable, demandes en attente. Procédure MP_vie_synthese (15-projets-finances.sql).
+CALL "PROC_MP_vie_synthese"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+-- lecture vieFinancement
+-- Financement des projets de la vie par période du cycle, et total de chaque période.
+-- Procédure MP_vie_financement (15-projets-finances.sql).
+CALL "PROC_MP_vie_financement"($1::text,$2::date,$3::text,NULL,NULL,NULL);

@@ -1,5 +1,5 @@
 // Lectures nommées de BPM (voir socle/data/lectures.mjs) : lots SQL `cycles`, `allocations`, `payments`, `periodes`
-// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`), ceux de la clôture (`cloturePoints`, `cloture`, `clotureImpacts`), ceux du projet de vie (`vieCycle`, `vieNatures`, `vieATraiter`, `vieResultats`, `vieProjets`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
+// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`), ceux de la clôture (`cloturePoints`, `cloture`, `clotureImpacts`), ceux du projet de vie (`vieCycle`, `vieNatures`, `vieATraiter`, `vieResultats`, `vieProjets`), ceux des projets financés par le budget de vie (`vieSynthese`, `vieFinancement`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
 
 /** Clé d'une ligne de règlements : un budget dans une période d'un cycle. */
 export const clePaiements = (cycleLinkId, budgetId, periodStart, periodEnd) => [cycleLinkId, budgetId, periodStart, periodEnd].join('\0');
@@ -111,5 +111,18 @@ export const bpmLectures = [
     nom: 'vieProjets',
     cle: 'id',
     pages: ['/api/bpm/life-management', '/api/bpm/meteo'],
+  },
+  {
+    // Synthèse des projets de la vie d'un budget de vie (id = budget de vie) : enveloppes, réglé, dépassements, parts,
+    // facturable, demandes en attente. Lue partout où paraît le budget du projet de vie.
+    nom: 'vieSynthese',
+    cle: 'id',
+    pages: ['/api/bpm', '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/admin', '/api/om'],
+  },
+  {
+    // Financement des projets par période du cycle (« budget|période », total : « total|période »).
+    nom: 'vieFinancement',
+    cle: 'id',
+    pages: ['/api/bpm', '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/admin', '/api/om'],
   },
 ];

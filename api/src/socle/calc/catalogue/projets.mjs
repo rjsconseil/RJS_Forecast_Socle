@@ -35,12 +35,6 @@ declarerAgregat({ key: 'projets.demandesEnAttente', famille: F, label: 'Demandes
 declarerCalcul({ key: 'projets.complementDemande', famille: F, label: 'Complément demandé', champs: ['pendingRequestsCents'],
   description: 'Ce qu’une demande de part ajoute à la part déjà accordée (zéro si elle ne l’augmente pas).',
   entrees: { demande: e('Part demandée', 600), part: e('Part accordée', 450) }, formule: 'max(0, demande - siInconnu(part, 0))' });
-declarerCalcul({ key: 'projets.horsParts', famille: F, label: 'Charges hors parts', champs: ['unsharedChargesCents'],
-  description: 'Dépenses réglées qui ne viennent pas des tâches des projets de la vie.',
-  entrees: { paye: e('Dépensé', 2100), payeProjets: e('Réglé par les tâches', 350) }, formule: 'paye - payeProjets' });
-declarerCalcul({ key: 'projets.engageDuBudgetDeVie', famille: F, label: 'Engagé du budget de vie', champs: ['engagedCents'],
-  description: 'Charges prévues du budget de vie et dépenses validées des tâches imputées au cycle.',
-  entrees: { chargesPrevues: e('Charges prévues', 1900), payeProjets: e('Réglé par les tâches', 350) }, formule: 'siInconnu(chargesPrevues, 0) + payeProjets' });
 declarerCalcul({ key: 'projets.depassementDeLAccord', famille: F, label: 'Dépassement de l’accord', champs: ['grantOverrunCents'],
   description: 'Ce qu’il faudrait accorder en plus de la part et du disponible de l’enveloppe pour régler une dépense.',
   entrees: { besoin: e('Besoin', 700), part: e('Part', 450), disponible: e('Disponible', 100) }, formule: 'max(0, besoin - siInconnu(part, 0) - disponible)' });
