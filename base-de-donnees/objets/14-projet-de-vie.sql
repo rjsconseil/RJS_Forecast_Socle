@@ -521,8 +521,9 @@ DECLARE
 BEGIN
   IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
 
-  -- Partie 1 : récupération des données d'entrée.
-  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e.sorte, e.id) FROM "FUNC_CL_vie_cycle_entrees"(profil) e));
+  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `vie` mémoïsé en transaction).
+  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('vie', profil,
+    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_vie_entrees_communes"($1) e$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN
       PERFORM outils."FUNC_verrou"(nom, profil);
@@ -591,8 +592,9 @@ DECLARE
 BEGIN
   IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
 
-  -- Partie 1 : récupération des données d'entrée.
-  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e.sorte, e.id) FROM "FUNC_CL_vie_natures_entrees"(profil) e));
+  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `vie` mémoïsé en transaction).
+  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('vie', profil,
+    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_vie_entrees_communes"($1) e$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN
       PERFORM outils."FUNC_verrou"(nom, profil);
@@ -664,8 +666,9 @@ DECLARE
 BEGIN
   IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
 
-  -- Partie 1 : récupération des données d'entrée.
-  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e.sorte, e.id) FROM "FUNC_CL_vie_a_traiter_entrees"(profil) e));
+  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `vie` mémoïsé en transaction).
+  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('vie', profil,
+    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_vie_entrees_communes"($1) e$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN
       PERFORM outils."FUNC_verrou"(nom, profil);
@@ -727,8 +730,29 @@ DECLARE
 BEGIN
   IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
 
-  -- Partie 1 : récupération des données d'entrée.
-  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e.sorte, e.id) FROM "FUNC_CL_vie_resultats_entrees"(profil) e));
+  -- Partie 1 : récupération des données d'entrée (réutilise l'agrégat mémoïsé de la famille `sommes` + complément propre).
+  empreinte := outils."FUNC_empreinte"(params,
+    outils."FUNC_entrees_famille"('sommes', profil,
+      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_sommes_entrees"($1) e$e$)
+    || '|' ||
+    outils."FUNC_entrees_famille"('vie_resultats', profil,
+      $e$SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.sorte, x.id), '')) FROM (
+        SELECT 'budget' AS sorte, b.id, row(b.role, b.objectives)::text AS valeurs FROM "MB_budgets" b WHERE b.user_id = $1
+        UNION ALL
+        SELECT 'liaison', l.id, row(l."bpmCompositionId")::text FROM "CL_cycle_links" l WHERE l.user_id = $1
+        UNION ALL
+        SELECT 'composition', m.id, row(m."budgetId")::text FROM "CL_bpm_compositions" m WHERE m.user_id = $1
+        UNION ALL
+        SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."resultCents", k."savingsTargetCents",
+                                    'savingsTargetCents' = ANY (k._forecast_json_nulls), k.bilan -> 'flows' -> 'savingsTargetCents',
+                                    k.bilan -> 'flows' ? 'savingsTargetCents')::text
+        FROM "CL_closures" k WHERE k.user_id = $1
+        UNION ALL
+        SELECT 'reglage', 'seuil.epargne.atteinte', outils."FUNC_reglage_entier"('seuil.epargne.atteinte', $1)::text
+        UNION ALL
+        SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
+        FROM unnest(ARRAY['cycle.totalDesResultats', 'cycle.moyenneDesResultats']) AS f(cle)
+      ) x$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN
       PERFORM outils."FUNC_verrou"(nom, profil);
@@ -792,8 +816,21 @@ DECLARE
 BEGIN
   IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
 
-  -- Partie 1 : récupération des données d'entrée.
-  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e.sorte, e.id) FROM "FUNC_CL_vie_projets_entrees"(profil) e));
+  -- Partie 1 : récupération des données d'entrée (réutilise `vie` + `financement` mémoïsés + complément propre).
+  empreinte := outils."FUNC_empreinte"(params,
+    outils."FUNC_entrees_famille"('vie', profil,
+      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_vie_entrees_communes"($1) e$e$)
+    || '|' ||
+    outils."FUNC_entrees_famille"('financement', profil,
+      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MP_financement_entrees"($1) e$e$)
+    || '|' ||
+    outils."FUNC_entrees_famille"('vie_projets_delta', profil,
+      $e$SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.sorte, x.id), '')) FROM (
+        SELECT 'imputation' AS sorte, i.id, row(i."budgetId", i."parentBudgetId", i."effectiveFundingSource", i."effectiveAccountingDate")::text AS valeurs
+        FROM "VIEW_MP_imputations" i WHERE i.user_id = $1
+        UNION ALL
+        SELECT 'formule', 'projets.regleHorsCycle', outils."FUNC_formule_sql"('projets.regleHorsCycle')
+      ) x$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN
       PERFORM outils."FUNC_verrou"(nom, profil);

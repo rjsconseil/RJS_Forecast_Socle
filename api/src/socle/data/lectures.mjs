@@ -47,7 +47,7 @@ export function createLectures(declarations) {
 
   function lecture(state, nom) {
     if (!catalogue.has(nom)) throw new Error(`Lecture nommée inconnue : ${nom}`);
-    const lots = lotsDeLEtat(state);
+    const lots = lotsDeLEtat(state, nom);
     const lignes = lots?.[nom];
     if (!lignes) {
       throw new DomainError('LOTS_ABSENTS', `Le lot ${nom} n'a pas été calculé par la base pour cet état.`, { lecture: nom });

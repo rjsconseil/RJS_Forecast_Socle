@@ -57,10 +57,13 @@ async function lireProcedure(client, statement, params) {
 
 /**
  * Après la réponse à l'écran : une procédure qui a recalculé enregistre ses entrées et son résultat (mode
- * 'enregistrer', sur sa propre connexion), et chaque lancement est noté dans le journal PARAM_lancements.
- * Les tâches d'arrière-plan d'un même pool passent l'une après l'autre : une seule connexion leur est consacrée.
+ * 'enregistrer', sur sa propre connexion), et chaque lancement (mode 'total' et mode 'enregistrer') est noté dans le
+ * journal PARAM_lancements. Les tâches d'arrière-plan d'un même pool passent l'une après l'autre (une seule connexion
+ * dédiée), les enregistrements d'un même lot partagent UNE transaction REPEATABLE READ (et les empreintes de famille
+ * mémoïsées), et une même `(userId, day, procedure, empreinte)` déjà en file n'est jamais enregistrée deux fois.
  */
 const fileDuPool = new WeakMap();
+const enAttenteParPool = new WeakMap();
 
 /**
  * Mode 'enregistrer' dans UNE photo de la base (REPEATABLE READ) : l'empreinte des entrées et le résultat enregistré
@@ -68,12 +71,27 @@ const fileDuPool = new WeakMap();
  * écriture validée entre la lecture des entrées et le calcul du résultat rangeait un résultat sous l'empreinte d'un
  * autre état, réutilisé ensuite à tort quand cet état revenait (ex. tâche terminée, rouverte, puis terminée).
  */
-async function enregistrer(pool, statement, params) {
+async function enregistrerLot(pool, userId, day, aEnregistrer) {
   const client = await pool.connect();
+  const traces = [];
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
-    await client.query(statement, params);
+    await client.query('SELECT outils."FUNC_figer_entrees"()');
+    for (const l of aEnregistrer) {
+      const debut = performance.now();
+      const { rows: [sortie] } = await client.query(l.statement, [userId, day, 'enregistrer']);
+      if (sortie?.resultat) await client.query(`CLOSE "${String(sortie.resultat).replace(/"/g, '""')}"`);
+      const dureeMs = performance.now() - debut;
+      traces.push({
+        procedure: l.procedure,
+        empreinte: sortie?.empreinte ?? l.empreinte,
+        issue: sortie?.issue ?? 'enregistre',
+        dureeMs,
+        lignes: l.lignes,
+      });
+    }
     await client.query('COMMIT');
+    return traces;
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     throw error;
@@ -81,17 +99,55 @@ async function enregistrer(pool, statement, params) {
     client.release();
   }
 }
+
 export function apresLecture(pool, userId, day, lancements) {
   if (!lancements.length) return;
+  let enAttente = enAttenteParPool.get(pool);
+  if (!enAttente) { enAttente = new Set(); enAttenteParPool.set(pool, enAttente); }
+  const aEnregistrer = [];
+  const clesRetenues = [];
+  for (const l of lancements) {
+    if (l.issue !== 'recalcule') continue;
+    const cle = `${userId}\0${day}\0${l.procedure}\0${l.empreinte ?? ''}`;
+    if (enAttente.has(cle)) continue;
+    enAttente.add(cle);
+    clesRetenues.push(cle);
+    aEnregistrer.push(l);
+  }
   const precedente = fileDuPool.get(pool) ?? Promise.resolve();
   const tache = precedente.then(async () => {
+    let tracesEnregistrement = [];
+    if (aEnregistrer.length) {
+      try {
+        tracesEnregistrement = await enregistrerLot(pool, userId, day, aEnregistrer);
+      } catch (error) {
+        // Repli procédure par procédure si le lot entier a échoué (ex. concurrence ponctuelle).
+        for (const l of aEnregistrer) {
+          try {
+            tracesEnregistrement.push(...await enregistrerLot(pool, userId, day, [l]));
+          } catch (err) {
+            logEvent('warn', 'procedure.enregistrement', { procedure: l.procedure, message: err.message });
+          }
+        }
+        if (!tracesEnregistrement.length) logEvent('warn', 'procedure.enregistrement', { message: error.message });
+      } finally {
+        for (const cle of clesRetenues) enAttente.delete(cle);
+      }
+    }
     for (const l of lancements) {
       try {
-        if (l.issue === 'recalcule') await enregistrer(pool, l.statement, [userId, day, 'enregistrer']);
         await pool.query('CALL outils."PROC_journaliser"($1,$2,$3,$4,$5,$6,$7,$8)',
           [l.procedure, userId, 'total', `jour=${day}`, l.empreinte, l.issue, l.dureeMs.toFixed(3), l.lignes]);
       } catch (error) {
-        logEvent('warn', 'procedure.enregistrement', { procedure: l.procedure, message: error.message });
+        logEvent('warn', 'procedure.journal', { procedure: l.procedure, message: error.message });
+      }
+    }
+    for (const t of tracesEnregistrement) {
+      try {
+        await pool.query('CALL outils."PROC_journaliser"($1,$2,$3,$4,$5,$6,$7,$8)',
+          [t.procedure, userId, 'enregistrer', `jour=${day}`, t.empreinte, t.issue, t.dureeMs.toFixed(3), t.lignes]);
+      } catch (error) {
+        logEvent('warn', 'procedure.journal', { procedure: t.procedure, message: error.message });
       }
     }
   });
@@ -124,8 +180,17 @@ export async function readScreens(pool, lectures, userId, revision, day, names) 
 export async function lireLots(client, lectures, userId, day, names) {
   const lots = {};
   const lancements = [];
-  for (const [name, statement] of lectures) {
-    if (names && !names.includes(name)) continue;
+  const aLire = names ? lectures.filter(([name]) => names.includes(name)) : lectures;
+  if (!aLire.length) return { lots, lancements };
+  const nbAppels = aLire.filter(([, s]) => /^CALL\b/im.test(s)).length;
+  // Dans une transaction d'écriture (relecture avant COMMIT), figer la mémoïsation des entrées de famille pendant ce
+  // lot de lectures pures : aucune table métier ne change entre deux appels de la boucle.
+  let figeAvant = null;
+  if (nbAppels > 1) {
+    const { rows: [r] } = await client.query(`SELECT CASE WHEN current_setting('transaction_read_only') = 'off' THEN outils."FUNC_figer_entrees"() ELSE NULL END AS avant`);
+    if (r.avant !== null) figeAvant = r.avant;
+  }
+  for (const [name, statement] of aLire) {
     // $1 = profil ; $2 = jour de la lecture ; $3 = mode de lancement d'une procédure ('total').
     const params = /\$3\b/.test(statement) ? [userId, day, 'total'] : /\$2\b/.test(statement) ? [userId, day] : [userId];
     if (/^CALL\b/im.test(statement)) {
@@ -135,6 +200,9 @@ export async function lireLots(client, lectures, userId, day, names) {
     } else {
       lots[name] = typedRows(await client.query(statement, params));
     }
+  }
+  if (figeAvant !== null) {
+    await client.query(`SELECT set_config('rjs.entrees_figees', $1, true)`, [figeAvant]);
   }
   return { lots, lancements };
 }

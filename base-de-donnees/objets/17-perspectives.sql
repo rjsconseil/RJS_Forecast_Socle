@@ -185,8 +185,9 @@ DECLARE
 BEGIN
   IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
 
-  -- Partie 1 : récupération des données d'entrée.
-  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e.sorte, e.id) FROM "FUNC_MB_impact_entrees"(profil) e));
+  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `perspectives` mémoïsé en transaction).
+  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('perspectives', profil,
+    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_perspectives_entrees_communes"($1) e$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN
       PERFORM outils."FUNC_verrou"(nom, profil);
@@ -250,8 +251,9 @@ DECLARE
 BEGIN
   IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
 
-  -- Partie 1 : récupération des données d'entrée.
-  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e.sorte, e.id) FROM "FUNC_MB_perspectives_entrees"(profil) e));
+  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `perspectives` mémoïsé en transaction).
+  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('perspectives', profil,
+    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_perspectives_entrees_communes"($1) e$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN
       PERFORM outils."FUNC_verrou"(nom, profil);

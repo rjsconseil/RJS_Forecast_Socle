@@ -58,9 +58,11 @@ const sameJson = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
  * commande est rejouée depuis le début avec eux. Jamais visible hors du gestionnaire de données.
  */
 class RelectureNecessaire extends Error {
-  constructor(changes) {
+  constructor(changes, nom = null, rang = 0) {
     super('Lots à relire par la base pour ce point de la commande.');
     this.changes = changes;
+    this.nom = nom;
+    this.rang = rang;
   }
 }
 /** Au plus autant de points de relecture par commande. */
@@ -97,7 +99,7 @@ export class DataManager {
     this.full = null;
     this.queues = new Map();
     this.barrier = Promise.resolve();
-    this.stats = { loads: 0, commits: 0, retries: 0, evictions: 0, apercus: 0 };
+    this.stats = { loads: 0, commits: 0, retries: 0, evictions: 0, apercus: 0, relecturesBrouillon: 0, lotsRelusBrouillon: 0 };
     /** Lots à préparer en base pour une adresse d'API (posé par le socle d'après les lectures nommées). */
     this.lotsDe = /** @type {null | ((path: string | true) => string[] | null)} */ (null);
   }
@@ -485,21 +487,22 @@ export class DataManager {
     const passe = { draft, notes, besoin: null, result: /** @type {any} */ (undefined) };
     let rang = -1;
     let signature = null;
-    enregistrerBrouillon(draft, () => {
+    enregistrerBrouillon(draft, (nom = null) => {
       if (!brouillonModifie(draft, sameJson)) return screenData(base);
       const changes = this.#changes(base, draft, all);
       const sig = signatureDe(changes);
       if (sig !== signature) { signature = sig; rang += 1; }
-      if (rang < points.length) return points[rang];
+      const point = points[rang];
+      if (point && (!nom || point[nom])) return point;
       // Noté sur la passe avant de lever : une commande qui rattrape l'erreur (contrôle facultatif) n'en perd pas le besoin.
-      passe.besoin ??= changes;
-      throw new RelectureNecessaire(changes);
+      passe.besoin ??= { changes, nom, rang };
+      throw new RelectureNecessaire(changes, nom, rang);
     });
     try {
       passe.result = avecIdentifiants({ notes, rejoue }, () => fn(draft));
     } catch (err) {
       if (!(err instanceof RelectureNecessaire)) throw err;
-      passe.besoin ??= err.changes;
+      passe.besoin ??= { changes: err.changes, nom: err.nom, rang: err.rang };
       return passe;
     }
     if (passe.besoin) return passe;
@@ -510,11 +513,22 @@ export class DataManager {
   /** Passes successives d'une commande, jusqu'à ce que chaque lecture sur le brouillon modifié ait ses lots relus. */
   async #passesJusquAuBout(key, base, fn, all, jour) {
     const points = [];
+    let relectures = 0;
     let passe = this.#passe(base, fn, all, { notes: new Map(), points });
     while (passe.besoin) {
-      if (points.length >= MAX_RELECTURES) throw new DomainError('PERSISTENCE_UNAVAILABLE', 'Trop de relectures pour une seule écriture.', { relectures: points.length });
-      const { lots } = await this.#apercuDe(passe.besoin, jour);
-      points.push(all ? reunirRelus(screenData(base), lots) : lots.get(key) ?? screenData(base));
+      if (relectures >= MAX_RELECTURES) throw new DomainError('PERSISTENCE_UNAVAILABLE', 'Trop de relectures pour une seule écriture.', { relectures });
+      relectures += 1;
+      const { changes, nom, rang } = passe.besoin;
+      const noms = !all && nom ? [nom] : null;
+      const { lots } = await this.#apercuDe(changes, jour, noms);
+      this.stats.relecturesBrouillon += 1;
+      this.stats.lotsRelusBrouillon += noms ? noms.length : (this.engine.screenNames?.length ?? 0);
+      if (all) {
+        points[rang] = reunirRelus(screenData(base), lots);
+      } else {
+        const relus = lots.get(key) ?? {};
+        points[rang] = { ...(points[rang] ?? { day: jour }), ...relus };
+      }
       passe = this.#passe(base, fn, all, { notes: new Map(), rejoue: passe.notes, points });
     }
     return passe;
@@ -526,11 +540,16 @@ export class DataManager {
     await prepareScreens(this.engine, base, key, this.#part(key).revision, null);
   }
 
-  /** Les lots que la base calcule pour des changements, sans rien enregistrer (écriture puis ROLLBACK). */
-  async #apercuDe(changes, jour) {
+  /**
+   * Les lots que la base calcule pour des changements, sans rien enregistrer (écriture puis ROLLBACK).
+   * @param {any[]} changes
+   * @param {string} jour
+   * @param {string[] | null} [noms]
+   */
+  async #apercuDe(changes, jour, noms = null) {
     this.stats.apercus += 1;
     try {
-      return await this.engine.commit(changes, this.catalog, { lots: jour, apercu: true });
+      return await this.engine.commit(changes, this.catalog, { lots: jour, apercu: true, noms });
     } catch (err) {
       if (err instanceof DomainError) throw err;
       throw new DomainError('PERSISTENCE_UNAVAILABLE', "L'aperçu n'a pas pu être calculé par la base.", { cause: String(err.message) });

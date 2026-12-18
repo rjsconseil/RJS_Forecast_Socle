@@ -209,8 +209,26 @@ DECLARE
 BEGIN
   IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
 
-  -- Partie 1 : récupération des données d'entrée.
-  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e.sorte, e.id) FROM "FUNC_MP_vie_synthese_entrees"(profil) e));
+  -- Partie 1 : récupération des données d'entrée (réutilise `financement` + `sommes` + delta commun `vie_projets` mémoïsés).
+  empreinte := outils."FUNC_empreinte"(params,
+    outils."FUNC_entrees_famille"('financement', profil,
+      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MP_financement_entrees"($1) e$e$)
+    || '|' ||
+    outils."FUNC_entrees_famille"('sommes', profil,
+      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_sommes_entrees"($1) e$e$)
+    || '|' ||
+    outils."FUNC_entrees_famille"('vie_projets', profil,
+      $e$SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.sorte, x.id), '')) FROM (
+        SELECT 'composition' AS sorte, m.id, row(m."budgetId")::text AS valeurs FROM "CL_bpm_compositions" m WHERE m.user_id = $1
+        UNION ALL
+        SELECT 'imputation', i.id, row(i."budgetId", i."effectiveFundingSource", i."effectiveAccountingDate", i."projectMoveCents")::text
+        FROM "VIEW_MP_imputations" i WHERE i.user_id = $1
+        UNION ALL
+        SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
+        FROM unnest(ARRAY['projets.sommeDesEnveloppes', 'projets.depassementsDesProjets', 'projets.depassementsFacturesDesProjets',
+                          'projets.partsDesProjets', 'projets.parts', 'projets.depassementsAccordes', 'projets.depassementsFactures',
+                          'projets.facturable', 'projets.demandesEnAttente', 'projets.depassementsDuFinancement']) AS f(cle)
+      ) x$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN
       PERFORM outils."FUNC_verrou"(nom, profil);
@@ -284,8 +302,26 @@ DECLARE
 BEGIN
   IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
 
-  -- Partie 1 : récupération des données d'entrée.
-  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e.sorte, e.id) FROM "FUNC_MP_vie_financement_entrees"(profil) e));
+  -- Partie 1 : récupération des données d'entrée (réutilise `financement` + `sommes` + delta commun `vie_projets` mémoïsés).
+  empreinte := outils."FUNC_empreinte"(params,
+    outils."FUNC_entrees_famille"('financement', profil,
+      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MP_financement_entrees"($1) e$e$)
+    || '|' ||
+    outils."FUNC_entrees_famille"('sommes', profil,
+      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_sommes_entrees"($1) e$e$)
+    || '|' ||
+    outils."FUNC_entrees_famille"('vie_projets', profil,
+      $e$SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.sorte, x.id), '')) FROM (
+        SELECT 'composition' AS sorte, m.id, row(m."budgetId")::text AS valeurs FROM "CL_bpm_compositions" m WHERE m.user_id = $1
+        UNION ALL
+        SELECT 'imputation', i.id, row(i."budgetId", i."effectiveFundingSource", i."effectiveAccountingDate", i."projectMoveCents")::text
+        FROM "VIEW_MP_imputations" i WHERE i.user_id = $1
+        UNION ALL
+        SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
+        FROM unnest(ARRAY['projets.sommeDesEnveloppes', 'projets.depassementsDesProjets', 'projets.depassementsFacturesDesProjets',
+                          'projets.partsDesProjets', 'projets.parts', 'projets.depassementsAccordes', 'projets.depassementsFactures',
+                          'projets.facturable', 'projets.demandesEnAttente', 'projets.depassementsDuFinancement']) AS f(cle)
+      ) x$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN
       PERFORM outils."FUNC_verrou"(nom, profil);

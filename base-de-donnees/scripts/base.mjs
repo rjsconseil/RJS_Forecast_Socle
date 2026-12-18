@@ -6,12 +6,15 @@
 //                  « <nom>_avant_<AAAAMMJJ_HHMM> ». Le site doit être arrêté (aucune autre connexion). --sans-bascule :
 //                  tout sauf l'échange (la base neuve reste sous le nom « <nom>_neuve ») ;
 //   sauvegarder    pg_dump de la base dans base-de-donnees/sauvegardes/ (hors Git) ;
-//   verifier       la base est-elle installée par les scripts à jour ? tables, colonnes, garanties, objets, liens.
+//   verifier       la base est-elle installée par les scripts à jour ? tables, colonnes, garanties, objets, liens, cache ;
+//   preparer       prépare les résultats des lots CL/MB/MP en mode 'enregistrer' pour un jour (défaut : aujourd'hui) ;
+//   nettoyer       purge PARAM_lancements (> --retention-jours, défaut 30) et les lignes de cache des profils disparus.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { installer, planDInstallation } from '../installation/installer.mjs';
+import { nettoyerCache, preparer } from '../installation/preparer.mjs';
 import { rechargerDepuis } from '../installation/recharger.mjs';
 import { CLE_VERSION, versionInstallation } from '../installation/version.mjs';
 
@@ -55,6 +58,14 @@ async function verifier(url) {
     const tables = new Set((await c.query('SELECT table_name FROM "PARAM_tables"')).rows.map((r) => r.table_name));
     const manquantes = plan.filter((t) => !tables.has(t.table)).map((t) => t.table);
     const compte = async (sql) => (await c.query(sql)).rows[0].n;
+    const { rows: [cacheStat] } = await c.query(`
+      SELECT
+        (SELECT count(*)::int FROM "PARAM_empreintes") AS empreintes,
+        (SELECT count(*)::int FROM "PARAM_lancements") AS lancements,
+        coalesce((SELECT sum(n_dead_tup)::bigint FROM pg_stat_user_tables
+          WHERE schemaname = current_schema() AND (relname ~ '^[A-Z]+_(ent|res)_' OR relname IN ('PARAM_empreintes', 'PARAM_lancements'))), 0) AS "tuplesMorts",
+        coalesce((SELECT sum(pg_total_relation_size(relid))::bigint FROM pg_stat_user_tables
+          WHERE schemaname = current_schema() AND (relname ~ '^[A-Z]+_(ent|res)_' OR relname IN ('PARAM_empreintes', 'PARAM_lancements'))), 0) AS "tailleOctets"`);
     return {
       installee: true,
       aJour: version ? JSON.parse(version) === attendu : false,
@@ -67,6 +78,12 @@ async function verifier(url) {
       garanties: await compte('SELECT count(*)::int AS n FROM "VIEW_PARAM_garanties"'),
       garantiesNonValidees: await compte('SELECT count(*)::int AS n FROM "VIEW_PARAM_garanties" WHERE NOT validee'),
       liensCasses: await compte('SELECT count(*)::int AS n FROM "VIEW_PARAM_orphelins"'),
+      cache: {
+        empreintes: cacheStat.empreintes,
+        lancements: cacheStat.lancements,
+        tuplesMorts: Number(cacheStat.tuplesMorts),
+        tailleOctets: Number(cacheStat.tailleOctets),
+      },
     };
   });
 }
@@ -116,8 +133,12 @@ try {
   else if (commande === 'verifier') {
     resultat = await verifier(url);
     if (!resultat.aJour || resultat.tablesManquantes?.length) process.exitCode = 1;
+  } else if (commande === 'preparer') {
+    resultat = await preparer(url, { jour: option('jour') || undefined, profil: option('profil') || null });
+  } else if (commande === 'nettoyer') {
+    resultat = await nettoyerCache(url, { retentionJours: option('retention-jours') ?? 30 });
   } else {
-    console.error('Commandes : installer | mettre-a-jour [--sans-bascule] | sauvegarder | verifier  (option --url <adresse>)');
+    console.error('Commandes : installer | mettre-a-jour [--sans-bascule] | sauvegarder | verifier | preparer [--jour AAAA-MM-JJ] [--profil id] | nettoyer [--retention-jours 30]  (option --url <adresse>)');
     process.exit(2);
   }
   console.log(`Base : ${masquer(url)}`);

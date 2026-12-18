@@ -56,16 +56,23 @@ COMMIT;
 ## Mécanisme
 
 1. **Récupération des entrées** : la fonction `FUNC_<SEC>_<traitement>_entrees(profil)` lit les tables. Les entrées et les
-   paramètres (dont la version du code SQL) donnent une empreinte (`outils."FUNC_empreinte"`). En mode `'entrees'`, elles sont
-   enregistrées dans `<SEC>_ent_<traitement>` quand la transaction peut écrire.
+   paramètres (dont la version du code SQL) donnent une empreinte (`outils."FUNC_empreinte"`). Lorsqu'une famille partage
+   les mêmes entrées entre plusieurs procédures, `outils."FUNC_entrees_famille"` mémoïse leur agrégat md5 dans un GUC
+   transactionnel (`rjs_entrees.<famille>`, isolé par schéma, profil et jeton de lot) en lecture seule ou sous
+   `outils."FUNC_figer_entrees"()`. En mode `'entrees'`, elles sont enregistrées dans `<SEC>_ent_<traitement>` quand la
+   transaction peut écrire.
 2. **Traitement** :
    - entrées identiques à celles du résultat enregistré (`outils."FUNC_resultat_a_jour"`) : l'écran reçoit directement la
      table `<SEC>_res_<traitement>` ;
-   - sinon : l'écran reçoit la sortie calculée tout de suite, puis le site relance la procédure en mode
-     `'enregistrer'`, en arrière-plan, sur sa propre connexion. Entrées, résultat et empreinte sont alors enregistrés
-     ensemble, sous un verrou (`outils."FUNC_verrou"`) qui évite un double enregistrement.
-3. **Traces** : `PARAM_empreintes` (dernières entrées et entrées du résultat enregistré, par procédure et profil) et
-   `PARAM_lancements` (chaque lancement : paramètres, mode, empreinte, issue, durée, lignes).
+   - sinon : l'écran reçoit la sortie calculée tout de suite, puis le site relance les procédures recalculées du lot en
+     mode `'enregistrer'`, regroupées dans une transaction `REPEATABLE READ` en arrière-plan (dédupliquées par profil,
+     jour, procédure et empreinte). Entrées, résultat et empreinte sont enregistrés ensemble, sous un verrou
+     (`outils."FUNC_verrou"`) qui évite un double enregistrement.
+3. **Traces et entretien** : `PARAM_empreintes` (dernières entrées et entrées du résultat enregistré, par procédure et
+   profil) et `PARAM_lancements` (chaque lancement `'total'` et `'enregistrer'` : paramètres, mode, empreinte, issue,
+   durée, lignes). Les commandes `npm run base:preparer` (`deploy/preparer-nuit.sh`) et `npm run base:nettoyer`
+   (`outils."PROC_nettoyer_cache"`) permettent respectivement de préchauffer les lots de section à chaud avant le
+   changement de jour et de purger l'historique de `PARAM_lancements` ainsi que les caches orphelins.
 
 ## Réglages et formules dans une procédure
 
