@@ -59,8 +59,6 @@ export const NOMS_D_ORIGINE: Readonly<Record<string, string>> = {
   'projets.facturable': 'Facturable',
   'projets.demandesEnAttente': 'Demandes en attente',
   'projets.complementDemande': 'Complément demandé',
-  'projets.horsParts': 'Charges hors parts',
-  'projets.engageDuBudgetDeVie': 'Engagé du budget de vie',
   'projets.depassementDeLAccord': 'Dépassement de l’accord',
   'projets.plafond': 'Plafond de la part',
   'projets.depassementDeLaVentilation': 'Dépassement',

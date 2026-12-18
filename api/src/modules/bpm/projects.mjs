@@ -15,13 +15,13 @@ import { fail } from '../../socle/errors.mjs';
 import { money, text } from '../../socle/validation.mjs';
 import { CADENCE_LABEL } from '../budget/api.mjs';
 import {
-  abandonPlan, abandonPreview, fmt, fundingFigures, inRegime, isAbandoned, isValidatedMove, openRequest, OVERRUN_STATUS, overrunsOf, overrunView, requestsOf, requestView, standardOfProject, sum, taskFunding,
+  abandonPlan, abandonPreview, fmt, fundingFigures, inRegime, isAbandoned, isValidatedMove, openRequest, OVERRUN_STATUS, overrunsOf, overrunView, requestsOf, requestView, standardOfProject, taskFunding,
 } from '../budget/api.mjs';
-import { addDays, periodByIndex, periodContaining, today } from '../budget/api.mjs';
+import { addDays, periodContaining, today } from '../budget/api.mjs';
 
 export { inRegime, isValidatedCharge, isValidatedRefund, isValidatedMove, projectMoveCents, OVERRUN_REASONS, OVERRUN_STATUS, countsInCycle, drawsOnPatrimoine, fundingSourceOf } from '../budget/api.mjs';
 import { countsInCycle, drawsOnPatrimoine } from '../budget/api.mjs';
-import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
+import { cents } from './format.mjs';
 import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
 
 const compositionOf = (state, userId) => objectsWith(state.bpmCompositions, 'userId', userId)[0] ?? null;
@@ -50,6 +50,7 @@ export const projectExtensions = {
 export const LIFE_BUDGET_KEYS = [
   'bpm.revenusPrevus', 'bpm.chargesPrevues', 'bpm.resultatPrevu', 'bpm.charges', 'bpm.chargesProjets',
   'bpm.resteAPayer', 'bpm.soldeAttendu', 'bpm.patrimoineConstitue', 'bpm.patrimoineDisponible',
+  'bpm.engageBudgetVie', 'bpm.resteBudgetVie', 'bpm.nonEngageBudgetVie', 'bpm.chargesHorsParts',
 ];
 
 /**
@@ -62,12 +63,11 @@ export const LIFE_BUDGET_KEYS = [
  * - dépassements = ceux de ses projets fils, qu'il décide et qui lui sont facturés en fin de cycle ;
  * - `life` = accès au projet de vie, au patrimoine, au cycle et à tous ses budgets fils (avec leurs propres chiffres).
  */
-export function lifeProjectBudget(state, comp, { figures, period, children, overruns, requests, funding = null, now = today() }) {
+export function lifeProjectBudget(state, comp, { figures, period, children, overruns, synthese = null, funding = null, now = today() }) {
   const lifeB = state.budgets[comp.budgetId];
-  const c = (k) => (figures[k]?.value === null || figures[k]?.value === undefined ? null : Math.round(figures[k].value * 100));
+  const c = (k) => cents(figures[k]?.value);
   const regime = !!period;
   const planned = c('bpm.revenusPrevus');
-  const plannedCharges = c('bpm.chargesPrevues');
   const projectsPaid = c('bpm.chargesProjets') ?? 0;
   const paid = c('bpm.charges') ?? 0;
   const expected = c('bpm.soldeAttendu');
@@ -75,8 +75,10 @@ export function lifeProjectBudget(state, comp, { figures, period, children, over
   const pending = overruns.find((x) => x.status === 'pending') ?? null;
   const funded = children.filter((f) => f.regime);
   const shares = Object.fromEntries(funded.map((f) => [f.budgetId, f.allocationCents]));
-  const sharesCents = agregat('projets.parts', Object.values(shares));
-  const engaged = regime ? calcul('projets.engageDuBudgetDeVie', { chargesPrevues: plannedCharges, payeProjets: projectsPaid }) : 0;
+  // Sommes des projets fils (parts, dépassements, demandes) : calculées par la base (15-projets-finances.sql) ;
+  // engagé, reste, non engagé et charges hors parts : chiffres du cycle en cours (Réglages › Calculs de base).
+  const sharesCents = synthese?.lifeSharesCents ?? 0;
+  const engaged = regime ? c('bpm.engageBudgetVie') : 0;
   const billing = approved.map((x) => x.billingDate).filter(Boolean).sort();
   const pat = state.patrimoines[comp.patrimoineId];
   return {
@@ -97,21 +99,21 @@ export function lifeProjectBudget(state, comp, { figures, period, children, over
     allocationCents: regime ? planned : null,
     allocationDate: period?.start ?? null,
     initialAllocationCents: regime ? planned : null,
-    approvedOverrunCents: agregat('projets.depassementsAccordes', approved),
-    billedOverrunCents: agregat('projets.depassementsFactures', overruns),
+    approvedOverrunCents: synthese?.lifeApprovedOverrunCents ?? 0,
+    billedOverrunCents: synthese?.lifeBilledOverrunCents ?? 0,
     pendingOverrun: pending,
     ceilingCents: regime ? planned : null,
     sharesCents,
     availableCents: regime ? c('bpm.resultatPrevu') : null,
     engagedCents: engaged,
     paidCents: paid,
-    remainingCents: regime && planned !== null ? planned - paid : null,
+    remainingCents: regime ? c('bpm.resteBudgetVie') : null,
     toPayCents: c('bpm.resteAPayer') ?? 0,
-    uncommittedCents: regime && planned !== null ? planned - engaged : null,
+    uncommittedCents: regime ? c('bpm.nonEngageBudgetVie') : null,
     periodPaidCents: regime ? paid : null,
-    pendingRequestsCents: agregat('projets.demandesEnAttente', requests),
+    pendingRequestsCents: synthese?.lifePendingRequestsCents ?? 0,
     paidBeforeAllocationCents: 0,
-    unsharedChargesCents: calcul('projets.horsParts', { paye: paid, payeProjets: projectsPaid }),
+    unsharedChargesCents: c('bpm.chargesHorsParts'),
     state: !regime ? 'unallocated' : expected !== null && expected < 0 ? 'deficit' : planned !== null && engaged > planned ? 'at-risk' : 'ok',
     deficit: expected !== null && expected < 0,
     nextBillingDate: billing.find((d) => d > now) ?? billing[0] ?? null,
@@ -152,7 +154,7 @@ export function cycleChecks(state, b, fig = projectBudget(state, b)) {
  * Contrôles de fin de cycle de la variante non standard (budget de vie) : mêmes codes de lecture que `cycleChecks`,
  * appliqués à ses projets fils (financement, dépassements à décider ou à facturer) et à son cycle.
  */
-export function lifeChecks(state, fig, { toCloseCount = 0, now = today() } = {}) {
+export function lifeChecks(state, fig, { toCloseCount = 0, billableCents = 0, now = today() } = {}) {
   const out = [];
   const life = fig.life;
   if (!fig.regime) return [{ code: 'cycle', level: 'warning', taskId: null, message: texteDuSite('message.controle.cycle.aConfigurer') }];
@@ -174,7 +176,8 @@ export function lifeChecks(state, fig, { toCloseCount = 0, now = today() } = {})
   );
   if (fig.pendingOverrun) out.push({ code: 'overrun-pending', level: 'warning', taskId: null, message: texteDuSite('message.controle.depassement.aDecider', { montant: fmt(fig.pendingOverrun.amountCents), projet: state.budgets[fig.pendingOverrun.budgetId]?.name ?? '' }) });
   const billable = tous(state.projectOverruns).filter((x) => x.status === 'approved' && life.children.some((c) => c.budgetId === x.budgetId) && (!x.billingDate || x.billingDate <= now));
-  if (billable.length) out.push({ code: 'overrun-billable', level: 'warning', taskId: null, message: texteDuSite('message.controle.depassement.aFacturer', { montant: fmt(sum(billable, (x) => x.amountCents)) }) });
+  // Montant à facturer : calculé par la base (synthèse des projets de la vie).
+  if (billable.length) out.push({ code: 'overrun-billable', level: 'warning', taskId: null, message: texteDuSite('message.controle.depassement.aFacturer', { montant: fmt(billableCents) }) });
   for (const c of life.children.filter((x) => x.regime && x.paidCents > x.ceilingCents)) {
     out.push({ code: 'task-paid', level: 'warning', taskId: null, message: texteDuSite('message.controle.enveloppe.depassee', { projet: c.name, regle: fmt(c.paidCents), enveloppe: fmt(c.ceilingCents) }) });
   }
@@ -187,23 +190,23 @@ export function lifeChecks(state, fig, { toCloseCount = 0, now = today() } = {})
  * dépassements par période de décision, charges validées remontées au budget de vie par période.
  */
 /** `lecture` : la lecture nommée du socle (socle.lecture), pour les imputations et les dépassements préparés en base. */
-export function lifeFunding(state, children, cs, { limit = 12, lecture } = {}) {
+export function lifeFunding(state, children, cs, { lecture, vie = null } = {}) {
   if (!cs) return { periods: [], rows: [], totals: { byPeriod: {}, paidCents: 0, allocatedCents: 0, approvedOverrunCents: 0, billedOverrunCents: 0, overrunCents: 0 } };
-  const from = Math.max(cs.first.index, cs.current.index - limit + 1);
-  const periods = [];
-  for (let i = from; i <= cs.current.index; i++) {
-    // La clé d'une période ne dépend que de son mois de début : `find` la relit avec le jour d'ancrage du cycle.
-    const p = cs.find(periodByIndex(i, 1).key);
-    if (p) periods.push({ key: p.key, label: p.label, start: p.start, end: p.end, status: p.status });
-  }
+  // Périodes du financement : les 12 dernières du cycle jusqu'à la courante, choisies par la base (lignes de total
+  // de `vieFinancement`), relues avec le jour d'ancrage du cycle.
+  const parPeriode = lecture(state, 'vieFinancement');
+  const periods = [...parPeriode.toutes().values()]
+    .filter((r) => r.budgetId === null)
+    .map((r) => cs.find(r.periodKey))
+    .filter(Boolean)
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .map((p) => ({ key: p.key, label: p.label, start: p.start, end: p.end, status: p.status }));
   const keyOf = (ymd) => (ymd ? periods.find((p) => ymd >= p.start && ymd <= p.end)?.key ?? null : null);
+  // Dépenses validées de chaque projet imputées au cycle, par période, et totaux : calculés par la base
+  // (15-projets-finances.sql, lectures `vieFinancement` et `vieSynthese`).
+  const synthese = lecture(state, 'vieSynthese').get(vie) ?? null;
   const rows = children.map((c) => {
-    const b = state.budgets[c.budgetId];
-    const byPeriod = Object.fromEntries(periods.map((p) => [p.key, 0]));
-    for (const row of lecture(state, 'postings').par('budgetId', b?.id)) {
-      const k = keyOf(row.effectiveAccountingDate);
-      if (k && row.effectiveFundingSource === 'cycle') byPeriod[k] += row.projectMoveCents;
-    }
+    const byPeriod = Object.fromEntries(periods.map((p) => [p.key, parPeriode.get(`${c.budgetId}|${p.key}`)?.cents ?? 0]));
     const overruns = overrunsOf(state, c.budgetId)
       .filter((x) => x.status !== 'refused')
       .map((x) => ({ id: x.id, status: x.status, statusLabel: OVERRUN_STATUS[x.status], amountCents: x.amountCents, periodKey: x.periodKey ?? keyOf(x.decidedAt ?? x.requestedAt), billingDate: x.billingDate }));
@@ -226,19 +229,17 @@ export function lifeFunding(state, children, cs, { limit = 12, lecture } = {}) {
       overruns,
     };
   });
-  const byPeriod = Object.fromEntries(periods.map((p) => [p.key, sum(rows, (r) => r.byPeriod[p.key])]));
-  const approvedOverrunCents = agregat('projets.depassementsDesProjets', rows);
-  const billedOverrunCents = agregat('projets.depassementsFacturesDesProjets', rows);
+  const byPeriod = Object.fromEntries(periods.map((p) => [p.key, parPeriode.get(`total|${p.key}`)?.cents ?? 0]));
   return {
     periods,
     rows,
     totals: {
       byPeriod,
-      paidCents: sum(rows, (r) => r.paidCents),
-      allocatedCents: agregat('projets.sommeDesEnveloppes', rows),
-      approvedOverrunCents,
-      billedOverrunCents,
-      overrunCents: calcul('projets.depassementsDuFinancement', { accordes: approvedOverrunCents, factures: billedOverrunCents }),
+      paidCents: synthese?.paidCents ?? 0,
+      allocatedCents: synthese?.allocatedCents ?? 0,
+      approvedOverrunCents: synthese?.approvedOverrunCents ?? 0,
+      billedOverrunCents: synthese?.billedOverrunCents ?? 0,
+      overrunCents: synthese?.overrunCents ?? 0,
     },
   };
 }
@@ -274,12 +275,6 @@ export function createProjects(socle, h) {
     return b;
   }
 
-  /** Période du cycle du budget de vie qui contient une date, ou null si le cycle est à configurer. */
-  function periodOf(state, userId, ymd) {
-    const comp = compositionOf(state, userId);
-    const cycle = comp ? cycleOf(state, comp.id) : null;
-    return cycle?.state === 'active' ? periodContaining(ymd, cycle.anchorDay) : null;
-  }
 
   // ---------- lectures ----------
 
@@ -309,22 +304,24 @@ export function createProjects(socle, h) {
     const figs = standards.map((b) => projectBudget(state, b, now));
     const overruns = standards.flatMap((b) => overrunsOf(state, b.id));
     const billable = overruns.filter((x) => x.status === 'approved' && (!x.billingDate || x.billingDate <= now));
+    // Sommes des projets de la vie : calculées par la base (15-projets-finances.sql, lecture `vieSynthese`).
+    const t = socle.lecture(state, 'vieSynthese').get(comp.budgetId) ?? null;
     return {
       budgetId: comp.budgetId,
       projectCount: standards.length,
       fundedCount: figs.filter((f) => f.regime).length,
-      allocatedCents: agregat('projets.sommeDesEnveloppes', figs),
-      paidCents: sum(figs, (f) => (f.regime ? f.paidCents : 0)),
-      approvedOverrunCents: agregat('projets.depassementsDesProjets', figs),
-      sharesCents: agregat('projets.partsDesProjets', figs),
-      availableCents: sum(figs, (f) => f.availableCents ?? 0),
-      remainingCents: sum(figs, (f) => f.remainingCents ?? 0),
-      periodPaidCents: periodOf(state, comp.userId, now) ? sum(figs, (f) => f.periodPaidCents ?? 0) : null,
+      allocatedCents: t?.allocatedCents ?? 0,
+      paidCents: t?.paidCents ?? 0,
+      approvedOverrunCents: t?.approvedOverrunCents ?? 0,
+      sharesCents: t?.sharesCents ?? 0,
+      availableCents: t?.availableCents ?? 0,
+      remainingCents: t?.remainingCents ?? 0,
+      periodPaidCents: t ? t.periodPaidCents : null,
       taskRequests: standards.flatMap((b) => requestsOf(state, b.id).filter(openRequest).map((x) => requestView(state, x))),
       deficitCount: figs.filter((f) => f.deficit).length,
       pendingRequests: overruns.filter((x) => x.status === 'pending').map((x) => overrunView(state, x)),
       billable: billable.map((x) => overrunView(state, x)),
-      billableCents: agregat('projets.facturable', billable),
+      billableCents: t?.billableCents ?? 0,
       nextBillingDate: overruns.filter((x) => x.status === 'approved' && x.billingDate > now).map((x) => x.billingDate).sort()[0] ?? null,
     };
   }
@@ -335,9 +332,9 @@ export function createProjects(socle, h) {
     const { figures } = h.figuresFor(state, comp.userId, LIFE_BUDGET_KEYS, {});
     const children = standards.map((b) => projectBudget(state, b, now));
     const overruns = standards.flatMap((b) => overrunsOf(state, b.id));
-    const requests = standards.flatMap((b) => requestsOf(state, b.id).filter((x) => x.status === 'awaiting-life'));
-    const fig = lifeProjectBudget(state, comp, { figures, period: cs?.current ?? null, children, overruns, requests, funding: lifeFunding(state, children, cs, { lecture: socle.lecture }), now });
-    return { fig, cs };
+    const synthese = socle.lecture(state, 'vieSynthese').get(comp.budgetId) ?? null;
+    const fig = lifeProjectBudget(state, comp, { figures, period: cs?.current ?? null, children, overruns, synthese, funding: lifeFunding(state, children, cs, { lecture: socle.lecture, vie: comp.budgetId }), now });
+    return { fig, cs, synthese };
   }
 
   const projectCard = (state, projectId, role, fig) => ({ ...core().projectSummary(state, projectId), role, budget: fig });
@@ -433,7 +430,7 @@ export function createProjects(socle, h) {
         .map((t) => taskCard(state, t, figs)),
       // Projet de vie : il porte les dépassements et les demandes de tous ses projets fils, qu'il décide.
       overruns: (b ? overrunsOf(state, b.id) : standards.flatMap((x) => overrunsOf(state, x.id))).sort((x, y) => y.createdAt.localeCompare(x.createdAt)).map((x) => overrunView(state, x)),
-      checks: b ? cycleChecks(state, b, fig) : lifeChecks(state, fig, { toCloseCount: lf.cs ? lf.cs.current.index - lf.cs.firstOpen.index : 0, now }),
+      checks: b ? cycleChecks(state, b, fig) : lifeChecks(state, fig, { toCloseCount: lf.cs ? lf.cs.current.index - lf.cs.firstOpen.index : 0, billableCents: lf.synthese?.billableCents ?? 0, now }),
       requests: (b ? requestsOf(state, b.id) : standards.flatMap((x) => requestsOf(state, x.id))).sort((x, y) => y.createdAt.localeCompare(x.createdAt)).map((x) => requestView(state, x)),
       charges: [],
       // Ce qu'un abandon changerait, présenté avant confirmation ; null pour le projet de vie ou un projet déjà abandonné.

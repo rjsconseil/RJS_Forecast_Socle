@@ -778,4 +778,6 @@ BEGIN
   CALL "PROC_MP_financement_taches"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_MP_financement_abandon"(profil, jour, mode, r, i, e); CLOSE r;
   CALL "PROC_MP_financement_reglements"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_MP_vie_synthese"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_MP_vie_financement"(profil, jour, mode, r, i, e); CLOSE r;
 END $$;

@@ -3,6 +3,21 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Grand noyau (socle) : synthèse et financement des projets de la vie calculés par la base — 18 décembre 2026
+
+- Programme « zéro calcul métier en JavaScript », famille **BPM**, partie 7c : la page des projets (`bpm/projects.mjs`)
+  ne calcule plus rien elle-même (garde-fou bpm 30 → 25).
+- `15-projets-finances.sql` : `FUNC_MP_vie_synthese` / `PROC_MP_vie_synthese` (une ligne par budget du projet de vie :
+  projets, financés, en déficit, attribué, réglé, dépassements autorisés et facturés, parts, disponible, reste, réglé
+  sur la période, facturable, demandes en attente) et `FUNC_MP_vie_financement` / `PROC_MP_vie_financement` (financement
+  de chaque projet par période sur les 12 dernières périodes, et total par période). Lectures `vieSynthese` et
+  `vieFinancement`, appelées par `PROC_MP_lot`.
+- Budget du projet de vie : engagé, reste, non engagé et charges hors parts deviennent les métriques
+  `bpm.engageBudgetVie`, `bpm.resteBudgetVie`, `bpm.nonEngageBudgetVie`, `bpm.chargesHorsParts` (retirées du catalogue
+  `projets.*`).
+- Relevés sur la copie de la base (2 dates, 0 écart) et sur un foyer d'essai avec dépassements (0 écart) :
+  `releves-projets-finances-en-base.md`.
+
 ## Grand noyau (socle) : résultats des cycles, plan d'excédent et projets financés calculés par la base — 18 décembre 2026
 
 - Programme « zéro calcul métier en JavaScript », famille **BPM**, partie 7b bis : la page projet de vie ne calcule
