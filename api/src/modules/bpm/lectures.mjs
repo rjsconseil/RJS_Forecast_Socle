@@ -1,5 +1,5 @@
 // Lectures nommées de BPM (voir socle/data/lectures.mjs) : lots SQL `cycles`, `allocations`, `payments`, `periodes`
-// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`), ceux de la clôture (`cloturePoints`, `cloture`, `clotureImpacts`), ceux du projet de vie (`vieCycle`, `vieNatures`, `vieATraiter`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
+// et ceux des bilans (`bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`), ceux de la clôture (`cloturePoints`, `cloture`, `clotureImpacts`), ceux du projet de vie (`vieCycle`, `vieNatures`, `vieATraiter`, `vieResultats`, `vieProjets`) (base-de-donnees/objets/03-lectures.sql). Les lignes sont calculées par la base, jamais en JavaScript.
 
 /** Clé d'une ligne de règlements : un budget dans une période d'un cycle. */
 export const clePaiements = (cycleLinkId, budgetId, periodStart, periodEnd) => [cycleLinkId, budgetId, periodStart, periodEnd].join('\0');
@@ -97,6 +97,18 @@ export const bpmLectures = [
   {
     // Échéances à traiter du budget de vie et des projets qu'il finance, au jour de la lecture.
     nom: 'vieATraiter',
+    cle: 'id',
+    pages: ['/api/bpm/life-management', '/api/bpm/meteo'],
+  },
+  {
+    // Résultats des cycles : épargne visée de chaque clôture (id de la clôture) et totaux par liaison (« total|liaison »).
+    nom: 'vieResultats',
+    cle: 'id',
+    pages: ['/api/bpm/life-management', '/api/bpm/meteo'],
+  },
+  {
+    // Projets financés : réglé de chaque projet par période (« période|budget ») et pris sur le patrimoine (« patrimoine|budget de vie »).
+    nom: 'vieProjets',
     cle: 'id',
     pages: ['/api/bpm/life-management', '/api/bpm/meteo'],
   },

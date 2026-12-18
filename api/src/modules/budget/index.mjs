@@ -220,7 +220,11 @@ export default {
         if (!target) return null;
         const p = socle.lecture(state, 'progressionExcedent').get(`${budgetId}|${cycleLinkId ?? ''}`);
         if (!p) fail('LOTS_ABSENTS', `La progression de l'objectif d'excédent du budget ${budgetId} n'a pas été calculée par la base.`, { lecture: 'progressionExcedent', budgetId });
-        return { ...target, perPeriodCents: p.perPeriodCents, cumulatedCents: p.cumulatedCents, closedPeriods: p.closedPeriods, progressPct: p.progressPct };
+        return {
+          ...target, perPeriodCents: p.perPeriodCents, cumulatedCents: p.cumulatedCents, closedPeriods: p.closedPeriods, progressPct: p.progressPct,
+          // Plan de l'objectif, calculé par la base avec la progression (11-budget.sql).
+          plan: { endKey: p.endKey, targetToDateCents: p.targetToDateCents, gapCents: p.gapCents, onTrack: p.onTrack, remainingPeriods: p.remainingPeriods, remainingCents: p.remainingCents, requiredPerPeriodCents: p.requiredPerPeriodCents, reached: p.reached },
+        };
       },
       objectivesOf: (state, id) => ({ savingsTargetCents: null, surplus: null, ...(state.budgets[id]?.objectives ?? {}) }),
       patchObjectives(tx, id, input) {

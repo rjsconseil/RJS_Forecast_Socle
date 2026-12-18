@@ -88,7 +88,6 @@ export const NOMS_D_ORIGINE: Readonly<Record<string, string>> = {
   'projets.regleHorsCycle': 'Pris sur le patrimoine',
   'cycle.totalDesResultats': 'Total des résultats',
   'cycle.moyenneDesResultats': 'Moyenne par cycle',
-  'cycle.ecartAuBudgetInitial': 'Écart au budget initial',
   'cycle.objectifADate': 'Objectif à date',
   'cycle.ecartALObjectif': 'Écart',
   'cycle.resteAConstituer': 'Reste à constituer',

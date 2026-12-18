@@ -11,14 +11,13 @@ import { isNearCap } from '../budget/api.mjs';
 import { jaugesOf, seuilOf } from '../../socle/seuils.mjs';
 import { centerRefOf, essentialRefsOf, ESSENTIALS_PARAMETER, NATURE_LABEL, natureOf } from './natures.mjs';
 import { addDays, today } from '../budget/api.mjs';
-import { frozenSavingsTargetOf } from './composition.mjs';
-import { cents, sum } from './format.mjs';
-import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
+import { cents } from './format.mjs';
+import { calcul } from '../../socle/calc/catalogue/index.mjs';
 import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
 import { parcoursOf } from './parcours.mjs';
 import {
-  addMonthsKey, DUE_ELEMENTS, eur, health, HEALTH_LABEL, INITIAL_GAP_MIN_CENTS, INITIAL_GAP_PCT,
-  joursDeLaPeriode, KEYS, lineOf, OPEN, pct, RESULT, signed, SURPLUS_USE_NOTE,
+  atteint, DUE_ELEMENTS, eur, health, HEALTH_LABEL, joursDeLaPeriode, KEYS, lineOf, manqueSurLeBudgetInitial, OPEN,
+  pct, RESULT, signed, SURPLUS_USE_NOTE,
 } from './life-helpers.mjs';
 export { HEALTH_LABEL, SURPLUS_USE_NOTE };
 
@@ -38,7 +37,6 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     const jauges = jaugesOf(socle, state);
     // Un cycle atteint son épargne visée à partir de la part réglée (Réglages › Seuils et règles, 100 % d'origine).
     const atteinte = seuilOf(socle.parameters, state, 'epargneAtteinte');
-    const reaches = (resultCents, targetCents) => resultCents * 100 >= targetCents * atteinte;
     const { figures } = h.figuresFor(state, userId, KEYS, { periodKey: period?.key });
     const f = (k) => cents(figures[k]?.value);
     const core = state.coreProjects[comp.coreProjectId];
@@ -51,6 +49,8 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     const cy = period ? socle.lecture(state, 'vieCycle').get(period.key) ?? null : null;
     const natures = socle.lecture(state, 'vieNatures');
     const aTraiter = socle.lecture(state, 'vieATraiter').get('a-traiter') ?? null;
+    const resultats = socle.lecture(state, 'vieResultats');
+    const vieProjets = socle.lecture(state, 'vieProjets');
 
     // ---------- lignes du budget de vie ----------
     const lifeLines = (from, to, by) => budget().budgetLines(state, [comp.budgetId], { from, to, by });
@@ -106,7 +106,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
             netCents: f(RESULT),
             expectedCents: expected,
             initialBudgetCents,
-            gapToInitialCents: calcul('cycle.ecartAuBudgetInitial', { attendu: expected, initial: initialBudgetCents }),
+            gapToInitialCents: f('bpm.ecartResultat'),
             savingsRatePct: figures['bpm.tauxEpargne']?.value ?? null,
             consumptionPct: figures['bpm.consommationCharges']?.value ?? null,
             projectsPaidCents: f('bpm.chargesProjets'),
@@ -167,8 +167,8 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
             ? health('watch', texteDuSite('message.sante.entrees.retard', { nombre: cy.lateIncomeCount }))
             : !isCurrent && period.status === 'ended'
               ? health('watch', texteDuSite('message.sante.periode.aCloturer'))
-              : expected !== null && initialBudgetCents !== null && initialBudgetCents - expected > Math.max(INITIAL_GAP_MIN_CENTS, Math.round(((f('bpm.revenusPrevus') ?? 0) * INITIAL_GAP_PCT) / 100))
-                ? health('watch', texteDuSite('message.sante.solde.sousBudget', { ecart: initialBudgetCents - expected }))
+              : manqueSurLeBudgetInitial(f('bpm.ecartResultat'), f('bpm.revenusPrevus')) !== null
+                ? health('watch', texteDuSite('message.sante.solde.sousBudget', { ecart: manqueSurLeBudgetInitial(f('bpm.ecartResultat'), f('bpm.revenusPrevus')) }))
                 : health('ok'),
     );
 
@@ -279,7 +279,6 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     const ov = projects.overview(ctx);
     // Les décisions et enveloppes sont pilotées aujourd'hui ; le réglé de chaque projet,
     // comme le total du volet, doit suivre la période consultée dans cette page.
-    const projectPaidLines = period ? reads.validatedProjectLines(b, { from: period.start, to: period.end, by: 'realized' }) : [];
     const list = ov.projects.map((p) => ({
       budgetId: p.budget.budgetId,
       coreProjectId: p.budget.coreProjectId,
@@ -291,7 +290,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       allocationCents: p.budget.allocationCents,
       paidCents: p.budget.paidCents,
       remainingCents: p.budget.remainingCents,
-      periodPaidCents: period ? sum(projectPaidLines.filter((l) => l.budgetId === p.budget.budgetId), (l) => l.realizedCents) : null,
+      periodPaidCents: period ? vieProjets.get(`${period.key}|${p.budget.budgetId}`)?.periodPaidCents ?? 0 : null,
       state: p.budget.state,
       pendingOverrun: !!p.budget.pendingOverrun,
     }));
@@ -311,7 +310,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       availableCents: life.availableCents,
       approvedOverrunCents: life.approvedOverrunCents,
       // Réglé par les projets financés par le patrimoine (hors cycle).
-      paidFromWealthCents: agregat('projets.regleHorsCycle', list),
+      paidFromWealthCents: vieProjets.get(`patrimoine|${comp.budgetId}`)?.paidFromWealthCents ?? 0,
       periodPaidCents: period ? f('bpm.chargesProjets') : null,
       pendingRequests: life.pendingRequests,
       taskRequestCount: taskRequests.length,
@@ -337,39 +336,19 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     // ---------- volet 5 : résultats des cycles et objectif d'excédent ----------
     const surplus = reads.surplusProgress(b, v);
     const targetOf = (key) => (surplus && key >= surplus.startKey ? surplus.perPeriodCents : v.savingsTargetCents ?? null);
-    // Un cycle clos se juge sur l'épargne visée figée à sa clôture (hors objectif d'excédent, qui a son propre plan).
-    const closedTargetOf = (c) => {
-      if (surplus && c.periodKey >= surplus.startKey) return surplus.perPeriodCents;
-      const frozen = frozenSavingsTargetOf(c);
-      return frozen === undefined ? v.savingsTargetCents ?? null : frozen;
-    };
+    // Un cycle clos se juge sur l'épargne visée figée à sa clôture (hors objectif d'excédent, qui a son propre plan) :
+    // la base rend l'épargne visée de chaque clôture et si elle est atteinte, puis les totaux de la liaison.
     const rows = closures
       .map((c) => {
-        const target = closedTargetOf(c);
-        return { closureId: c.id, idCycle: c.idCycle ?? null, periodKey: c.periodKey, periodLabel: c.periodLabel ?? c.periodKey, periodStart: c.periodStart, periodEnd: c.periodEnd, resultCents: c.resultCents, closedAt: c.createdAt, targetCents: target, meetsTarget: target === null ? null : reaches(c.resultCents, target) };
+        const r = resultats.get(c.id);
+        return { closureId: c.id, idCycle: c.idCycle ?? null, periodKey: c.periodKey, periodLabel: c.periodLabel ?? c.periodKey, periodStart: c.periodStart, periodEnd: c.periodEnd, resultCents: c.resultCents, closedAt: c.createdAt, targetCents: r?.targetCents ?? null, meetsTarget: r?.meetsTarget ?? null };
       })
       .reverse();
-    const results = rows.map((r) => r.resultCents);
-    const best = totals ? rows.find(r => r.resultCents === totals.bestCents) : rows.length ? rows.reduce((a, r) => (r.resultCents > a.resultCents ? r : a)) : null;
-    const worst = totals ? rows.find(r => r.resultCents === totals.worstCents) : rows.length ? rows.reduce((a, r) => (r.resultCents < a.resultCents ? r : a)) : null;
-    const plan = surplus
-      ? (() => {
-          const targetToDate = calcul('cycle.objectifADate', { parPeriode: surplus.perPeriodCents, periodesCloses: surplus.closedPeriods });
-          const remainingPeriods = Math.max(surplus.periods - surplus.closedPeriods, 0);
-          const remainingCents = calcul('cycle.resteAConstituer', { objectif: surplus.targetCents, cumul: surplus.cumulatedCents });
-          return {
-            ...surplus,
-            endKey: addMonthsKey(surplus.startKey, surplus.periods - 1),
-            targetToDateCents: targetToDate,
-            gapCents: calcul('cycle.ecartALObjectif', { cumul: surplus.cumulatedCents, objectifADate: targetToDate }),
-            onTrack: surplus.cumulatedCents >= targetToDate,
-            remainingPeriods,
-            remainingCents,
-            requiredPerPeriodCents: calcul('cycle.requisParPeriode', { reste: remainingCents, periodesRestantes: remainingPeriods }),
-            reached: surplus.cumulatedCents >= surplus.targetCents,
-          };
-        })()
-      : null;
+    const tot = resultats.get(`total|${cycle?.id}`) ?? null;
+    const best = totals ? rows.find(r => r.resultCents === totals.bestCents) ?? null : null;
+    const worst = totals ? rows.find(r => r.resultCents === totals.worstCents) ?? null : null;
+    // Plan de l'objectif d'excédent : calculé par la base avec sa progression (objectif à date, reste, requis…).
+    const plan = surplus ? (({ plan: p, ...rest }) => ({ ...rest, ...p }))(surplus) : null;
     const currentTarget = period ? targetOf(period.key) : null;
     const closing = cs && cs.firstOpen.status === 'ended' ? h.closingOf(state, userId, cs.firstOpen, cs) : null;
     const last = rows[0] ?? null;
@@ -378,18 +357,18 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       label: 'Résultats des cycles',
       rows,
       count: rows.length,
-      positiveCount: totals?.positiveCount ?? results.filter((x) => x > 0).length,
-      negativeCount: totals?.negativeCount ?? results.filter((x) => x < 0).length,
-      zeroCount: totals?.zeroCount ?? results.filter((x) => x === 0).length,
-      metCount: rows.filter((r) => r.meetsTarget).length,
-      totalCents: agregat('cycle.totalDesResultats', results),
-      averageCents: calcul('cycle.moyenneDesResultats', { total: agregat('cycle.totalDesResultats', results), cycles: rows.length }),
+      positiveCount: totals?.positiveCount ?? 0,
+      negativeCount: totals?.negativeCount ?? 0,
+      zeroCount: totals?.zeroCount ?? 0,
+      metCount: tot?.metCount ?? 0,
+      totalCents: tot?.totalCents ?? 0,
+      averageCents: tot?.averageCents ?? null,
       best,
       worst,
       last,
       savingsTargetCents: v.savingsTargetCents,
       surplus: plan,
-      current: period ? { periodKey: period.key, expectedCents: expected, targetCents: currentTarget, meetsTarget: currentTarget === null || expected === null ? null : reaches(expected, currentTarget) } : null,
+      current: period ? { periodKey: period.key, expectedCents: expected, targetCents: currentTarget, meetsTarget: currentTarget === null || expected === null ? null : atteint(expected, currentTarget, atteinte) } : null,
       toCloseCount,
       firstOpen: cs ? { key: cs.firstOpen.key, label: cs.firstOpen.label, start: cs.firstOpen.start, end: cs.firstOpen.end, status: cs.firstOpen.status } : null,
       closing,
@@ -405,7 +384,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
                   'unknown',
                   rows.length
                     // Sans objectif, les clôtures se lisent quand même : les dire avant d'inviter à fixer un repère.
-                    ? `${rows.length} cycle(s) clôturé(s), cumul ${signed(sum(results, (x) => x))}${results.some((x) => x < 0) ? `, dont ${results.filter((x) => x < 0).length} négatif(s)` : ''} : fixez un objectif d’excédent ou une épargne visée dans la vision pour les mesurer.`
+                    ? `${rows.length} cycle(s) clôturé(s), cumul ${signed(totals?.cumulativeCents ?? 0)}${totals?.negativeCount ? `, dont ${totals.negativeCount} négatif(s)` : ''} : fixez un objectif d’excédent ou une épargne visée dans la vision pour les mesurer.`
                     : 'Aucun objectif d’excédent ni épargne visée : fixez-en un dans la vision.',
                 )
               : health('ok')),
@@ -423,13 +402,15 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       stockReason: figures['bpm.patrimoineDisponible']?.unavailableReason ?? null,
       effectCents: effect,
       afterCents: after,
+      // Deux chiffres enregistrés à la clôture pour une période close (stock et solde attendu) : la somme suit ces
+      // valeurs figées, elle reste au moteur des chiffres jusqu'à ce que les chiffres enregistrés passent en base.
       expectedAfterCents: calcul('patrimoine.attenduApresCloture', { stock, attendu: expected }),
       objectiveCents: pat.objectiveCents ?? null,
       progressPct: figures['bpm.progressionObjectif']?.value ?? null,
       remainingCents: pat.objectiveCents === null || pat.objectiveCents === undefined ? null : f('bpm.resteObjectif'),
       openingStockCents: pat.openingStockCents ?? null,
       openingDate: pat.openingDate ?? null,
-      capitalizedCents: totals?.cumulativeCents ?? sum(closures, (c) => c.resultCents),
+      capitalizedCents: totals?.cumulativeCents ?? 0,
       capitalizationCount: closures.length,
       // Ce que les projets financés par le patrimoine ont prélevé (revenus de leurs tâches déduits) : l'entrée
       // `projets.prelevementsCumules` du patrimoine à date, lue telle que la formule l'a employée.

@@ -116,7 +116,9 @@ LANGUAGE sql STABLE SET jit = off AS $$
 -- cumul nul, d'où la jointure ouverte sur les clôtures.
 CREATE OR REPLACE FUNCTION "FUNC_MB_progression_excedent"(profil text, jour date)
 RETURNS TABLE (id text, "budgetId" text, "cycleLinkId" text, "targetCents" bigint, periods integer, "startKey" text,
-               "cumulatedCents" bigint, "closedPeriods" integer, "perPeriodCents" bigint, "progressPct" double precision)
+               "cumulatedCents" bigint, "closedPeriods" integer, "perPeriodCents" bigint, "progressPct" double precision,
+               "endKey" text, "targetToDateCents" bigint, "gapCents" bigint, "onTrack" boolean, "remainingPeriods" integer,
+               "remainingCents" bigint, "requiredPerPeriodCents" bigint, reached boolean)
 LANGUAGE plpgsql STABLE AS $$
 BEGIN
   RETURN QUERY EXECUTE format($q$
@@ -133,16 +135,34 @@ BEGIN
       FROM s CROSS JOIN c
       LEFT JOIN "CL_closures" k ON k.user_id = $1 AND k."cycleLinkId" = c.id AND k."periodKey" >= s.depart
       GROUP BY s.id, c.id, s.objectif, s.periodes, s.depart
+    ),
+    -- Plan de l'objectif : objectif à date (par période × cycles clos), cycles restants, reste à constituer.
+    y AS (
+      SELECT x.id, x.lien, x.objectif, x.periodes, x.depart, x.cumul, x.clos,
+             (%3$s)::bigint AS par_periode, (%4$s)::double precision AS progression,
+             greatest(x.periodes - x.clos, 0) AS restants
+      FROM x
+    ),
+    z AS (
+      SELECT y.id, y.lien, y.objectif, y.periodes, y.depart, y.cumul, y.clos, y.par_periode, y.progression, y.restants,
+             (%5$s)::bigint AS a_date, (%6$s)::bigint AS reste
+      FROM y
     )
-    SELECT x.id || '|' || x.lien, x.id, x.lien, x.objectif, x.periodes, x.depart, x.cumul, x.clos,
-           (%3$s)::bigint, (%4$s)::double precision
-    FROM x
+    SELECT z.id || '|' || z.lien, z.id, z.lien, z.objectif, z.periodes, z.depart, z.cumul, z.clos, z.par_periode,
+           z.progression,
+           to_char(to_date(z.depart || '-01', 'YYYY-MM-DD') + make_interval(months => z.periodes - 1), 'YYYY-MM'),
+           z.a_date, (%7$s)::bigint, z.cumul >= z.a_date, z.restants, z.reste, (%8$s)::bigint, z.cumul >= z.objectif
+    FROM z
     ORDER BY 1
   $q$,
     outils."FUNC_formule_appliquee"('budget.cumulResultats', ARRAY['montant'], ARRAY['k."resultCents"']),
     coalesce(outils."FUNC_formule_decimales"('budget.cumulResultats')::text, 'NULL'),
     outils."FUNC_formule_arrondie"('budget.provisionParPeriode', ARRAY['objectif', 'periodes'], ARRAY['x.objectif', 'x.periodes']),
-    outils."FUNC_formule_arrondie"('budget.progressionExcedent', ARRAY['cumul', 'objectif'], ARRAY['x.cumul', 'x.objectif']))
+    outils."FUNC_formule_arrondie"('budget.progressionExcedent', ARRAY['cumul', 'objectif'], ARRAY['x.cumul', 'x.objectif']),
+    outils."FUNC_formule_arrondie"('cycle.objectifADate', ARRAY['parPeriode', 'periodesCloses'], ARRAY['y.par_periode', 'y.clos']),
+    outils."FUNC_formule_arrondie"('cycle.resteAConstituer', ARRAY['objectif', 'cumul'], ARRAY['y.objectif', 'y.cumul']),
+    outils."FUNC_formule_arrondie"('cycle.ecartALObjectif', ARRAY['cumul', 'objectifADate'], ARRAY['z.cumul', 'z.a_date']),
+    outils."FUNC_formule_arrondie"('cycle.requisParPeriode', ARRAY['reste', 'periodesRestantes'], ARRAY['z.reste', 'z.restants']))
   USING profil, jour;
 END $$;
 
@@ -179,7 +199,8 @@ LANGUAGE sql STABLE AS $$
     SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."resultCents")::text FROM "CL_closures" k WHERE k.user_id = profil
     UNION ALL
     SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
-    FROM unnest(ARRAY['budget.cumulResultats', 'budget.provisionParPeriode', 'budget.progressionExcedent']) AS f(cle)
+    FROM unnest(ARRAY['budget.cumulResultats', 'budget.provisionParPeriode', 'budget.progressionExcedent',
+                      'cycle.objectifADate', 'cycle.resteAConstituer', 'cycle.ecartALObjectif', 'cycle.requisParPeriode']) AS f(cle)
   ) x
   ORDER BY x.sorte, x.id $$;
 
@@ -209,7 +230,8 @@ CREATE TABLE IF NOT EXISTS "MB_res_sommes_periodes" (
 CREATE TABLE IF NOT EXISTS "MB_res_progression_excedent" (
   user_id text NOT NULL, id text NOT NULL, "budgetId" text, "cycleLinkId" text, "targetCents" bigint,
   periods integer, "startKey" text, "cumulatedCents" bigint, "closedPeriods" integer, "perPeriodCents" bigint,
-  "progressPct" double precision,
+  "progressPct" double precision, "endKey" text, "targetToDateCents" bigint, "gapCents" bigint, "onTrack" boolean,
+  "remainingPeriods" integer, "remainingCents" bigint, "requiredPerPeriodCents" bigint, reached boolean,
   PRIMARY KEY (user_id, id));
 
 -- Sommes des budgets d'un profil par période de cycle, au jour donné (calcul : "FUNC_MB_sommes_periodes").
@@ -322,12 +344,12 @@ BEGIN
   IF mode = 'total' THEN
     IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
       OPEN resultat FOR SELECT r.id, r."budgetId", r."cycleLinkId", r."targetCents", r.periods, r."startKey", r."cumulatedCents",
-        r."closedPeriods", r."perPeriodCents", r."progressPct"
+        r."closedPeriods", r."perPeriodCents", r."progressPct", r."endKey", r."targetToDateCents", r."gapCents", r."onTrack", r."remainingPeriods", r."remainingCents", r."requiredPerPeriodCents", r.reached
         FROM "MB_res_progression_excedent" r WHERE r.user_id = profil;
       issue := 'reutilise';
     ELSE
       OPEN resultat FOR SELECT f.id, f."budgetId", f."cycleLinkId", f."targetCents", f.periods, f."startKey", f."cumulatedCents",
-        f."closedPeriods", f."perPeriodCents", f."progressPct"
+        f."closedPeriods", f."perPeriodCents", f."progressPct", f."endKey", f."targetToDateCents", f."gapCents", f."onTrack", f."remainingPeriods", f."remainingCents", f."requiredPerPeriodCents", f.reached
         FROM "FUNC_MB_progression_excedent"(profil, jour) f;
       issue := 'recalcule';
     END IF;
@@ -344,16 +366,17 @@ BEGIN
     SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MB_progression_excedent_entrees"(profil) e;
     DELETE FROM "MB_res_progression_excedent" WHERE user_id = profil;
     INSERT INTO "MB_res_progression_excedent" (user_id, id, "budgetId", "cycleLinkId", "targetCents", periods, "startKey", "cumulatedCents", "closedPeriods",
-      "perPeriodCents", "progressPct")
+      "perPeriodCents", "progressPct", "endKey", "targetToDateCents", "gapCents", "onTrack", "remainingPeriods", "remainingCents",
+      "requiredPerPeriodCents", reached)
     SELECT profil, f.id, f."budgetId", f."cycleLinkId", f."targetCents", f.periods, f."startKey", f."cumulatedCents",
-      f."closedPeriods", f."perPeriodCents", f."progressPct"
+      f."closedPeriods", f."perPeriodCents", f."progressPct", f."endKey", f."targetToDateCents", f."gapCents", f."onTrack", f."remainingPeriods", f."remainingCents", f."requiredPerPeriodCents", f.reached
     FROM "FUNC_MB_progression_excedent"(profil, jour) f;
     GET DIAGNOSTICS nb = ROW_COUNT;
     CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
     issue := 'enregistre';
   END IF;
   OPEN resultat FOR SELECT r.id, r."budgetId", r."cycleLinkId", r."targetCents", r.periods, r."startKey", r."cumulatedCents",
-    r."closedPeriods", r."perPeriodCents", r."progressPct"
+    r."closedPeriods", r."perPeriodCents", r."progressPct", r."endKey", r."targetToDateCents", r."gapCents", r."onTrack", r."remainingPeriods", r."remainingCents", r."requiredPerPeriodCents", r.reached
     FROM "MB_res_progression_excedent" r WHERE r.user_id = profil;
 END $$;
 

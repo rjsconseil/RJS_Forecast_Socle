@@ -14,9 +14,6 @@ declarerAgregat({ key: 'cycle.totalDesResultats', famille: F, label: 'Total des 
 declarerCalcul({ key: 'cycle.moyenneDesResultats', famille: F, label: 'Moyenne par cycle', champs: ['averageCents'],
   description: 'Total des résultats des cycles clos divisé par leur nombre, arrondi au centime. Inconnue sans cycle clos.',
   entrees: { total: e('Total des résultats', 1350), cycles: e('Cycles clos', 3, 'nombre') }, formule: 'si(cycles > 0, arrondi(total / cycles), inconnu())' });
-declarerCalcul({ key: 'cycle.ecartAuBudgetInitial', famille: F, label: 'Écart au budget initial', champs: ['gapToInitialCents'],
-  description: 'Solde attendu du cycle moins son budget initial.',
-  entrees: { attendu: e('Solde attendu', 420), initial: e('Budget initial', 500) }, formule: 'attendu - initial' });
 
 // ---------- objectif d'excédent ----------
 
