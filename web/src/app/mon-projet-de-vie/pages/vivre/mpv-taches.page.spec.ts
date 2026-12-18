@@ -6,7 +6,7 @@ import { vi } from 'vitest';
 import { Api } from '../../../core/api.service';
 import { BpmApi } from '../../bpm/data/bpm-api.service';
 import { BpmTaskCard, BpmTasksOverview } from '../../bpm/data/bpm-projects.models';
-import { BpmTasksPage } from '../../bpm/contrat-interface/ecrans';
+import { BpmTasksPage } from '../../bpm/contrat-interface/composants';
 import { MpvTachesPage } from './mpv-taches.page';
 
 const task = (

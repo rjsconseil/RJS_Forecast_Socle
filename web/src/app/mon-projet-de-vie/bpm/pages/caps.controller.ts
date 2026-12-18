@@ -15,7 +15,7 @@ const bySpending = (a: CenterCapRow, b: CenterCapRow) => b.engagedCents - a.enga
 
 /**
  * Contrôleur headless des plafonds par poste (DEC-04) : partagé par l'interface standard (BPM-Astra) et
- * les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/ecrans.ts`.
+ * les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
  */
 @Directive()
 export abstract class BpmCapsController {

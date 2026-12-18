@@ -1,18 +1,4 @@
-/**
- * Contrat d'interface, partie ÉCRANS : les lectures et commandes (`BpmApi`), les modèles et les briques d'écran de BPM
- * qu'une interface spécifique emploie pour bâtir ses pages. Chargé avec les pages (jamais au démarrage). Règles du
- * contrat : voir `declaration.ts`.
- */
-export { BpmApi } from '../data/bpm-api.service';
-export type { Bilan, BilanSource, BilanStatus } from '../data/bpm-bilans.models';
-export type { CenterCapRow } from '../data/bpm-caps.models';
-export type { ClosingAction, ClosingActions, ClosingGroup, ClosingJourney, ClosingPoint } from '../data/bpm-closing.models';
-export type { ReglementsCycle } from '../data/bpm-flow.models';
-export type { BpmLifeManagement, EtatDEtape, LifeEtape } from '../data/bpm-life.models';
-export { CHARGE_NATURE_LABEL } from '../data/bpm-models';
-export type { BpmBudgetRef, BpmRegister, ChargeNature, Direction, EntryInput, LifeGoal, LineStatus, RegisterLine, RegisterQuery, RegisterScope, SetupProfile } from '../data/bpm-models';
-export { FUNDING_SOURCE_LABEL } from '../data/bpm-projects.models';
-export type { BpmProjectCard, BpmProjectDetail, BpmProjectsOverview, BpmTaskCard, BpmTasksOverview, FundingSource, ProjectBudget, ProjectChargeLine, ProjectOverrun, ReturnCadence, TaskBudgetRequest } from '../data/bpm-projects.models';
+/** Composants, contrôleurs et aides de présentation propres à Mon projet de vie. */
 export { checkBoxes, checkColumns, closeBoxes, closeConditions, closeTone, isUrgent, nextBoxes, pathBoxes, pathColumns, pct, plural, resultBoxes, resultTone } from '../life/closing-boxes';
 export type { BlockingPoint } from '../life/closing-boxes';
 export { BpmBilansController } from '../life/bilans.controller';
@@ -51,13 +37,12 @@ export type { Write } from '../projects/project-write-flow';
 export { BpmProjectController } from '../projects/project.controller';
 export { BpmProjectsController } from '../projects/projects.controller';
 export { BpmTasksController } from '../projects/tasks.controller';
-export { BpmCapChart, BpmCapGauge, BpmEntryFlow, BpmLineDetail, BpmOperationEditor, BpmPageBanner, BpmPageContext, BpmPageFrame, BpmQuickSettle, BpmRefresh, BpmState, bpmLoader, bpmQueryState, capLevelLegend, newRequestKey, nextOpenLine, overCapsOf, shiftPeriod } from '../ui';
+export { BpmCapChart, BpmCapGauge, BpmEntryFlow, BpmLineDetail, BpmOperationEditor, BpmPageBanner, BpmPageFrame, BpmQuickSettle, BpmState, capLevelLegend, nextOpenLine, overCapsOf, shiftPeriod } from '../ui';
 export type { BpmPageFocus, BpmPageResult, CapRow } from '../ui';
 export { BpmAmount } from '../ui/amount';
 export { BpmRouterLink } from '../ui/bpm-router-link';
 export { BpmCapDialog } from '../ui/cap-dialog';
 export { BpmCompass } from '../ui/compass';
-export { BpmDrafts } from '../ui/drafts';
 export { BpmFormDraft } from '../ui/form-draft';
 export { BpmModal } from '../ui/modal';
 export { BpmOverflowDirective } from '../ui/overflow';
@@ -77,5 +62,4 @@ export { BpmReglementsPage } from '../projects/reglements.page';
 export { BpmTasksPage } from '../projects/tasks.page';
 export { BpmProfilePicker } from '../ui/profile-picker';
 export { BPM_GOAL_CREATOR } from '../ui/bpm-page-path';
-// Les adresses des écrans standard, aussi offertes par la déclaration (chargée tôt, sans les écrans).
 export { BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WORKSPACES, BPM_CORE_LINKS, BPM_PAGE_PATH, projectLink } from './declaration';

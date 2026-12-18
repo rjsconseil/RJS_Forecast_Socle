@@ -92,6 +92,23 @@ function inspect(rel, text) {
   return { errors, registrations, archive: imports.some(({ spec }) => spec && targetOf(rel, spec) === 'astra/cadre.ts') };
 }
 
+test('MPV : les pages et le cadre délèguent les lectures et les commandes aux contrôleurs sans rendu', needsTypeScript, async () => {
+  for (const rel of files.filter(f => /^mon-projet-de-vie\/(pages|cadre)\/.*\.ts$/.test(f))) {
+    const { sourceFile } = sourceDependencies(await read(rel), rel);
+    const controller = rel.endsWith('.controller.ts');
+    for (const statement of sourceFile.statements) {
+      if (ts.isClassDeclaration(statement) && controller) {
+        const decorators = ts.getDecorators(statement) ?? [];
+        assert.ok(decorators.some(d => d.expression.getText(sourceFile) === 'Directive()'), rel);
+      }
+      if (controller || !ts.isImportDeclaration(statement)) continue;
+      const bindings = statement.importClause?.namedBindings;
+      if (!bindings || !ts.isNamedImports(bindings)) continue;
+      assert.ok(!bindings.elements.some(e => (e.propertyName ?? e.name).text === 'BpmApi'), rel);
+    }
+  }
+});
+
 test('isolation : le code commun, les interfaces et les trois étages du site respectent leurs points d’entrée', needsTypeScript, async () => {
   const errors = [], registrations = [];
   const legacy = [];

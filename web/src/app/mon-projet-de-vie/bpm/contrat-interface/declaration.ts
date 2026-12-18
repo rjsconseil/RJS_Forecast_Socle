@@ -1,7 +1,7 @@
 /**
  * Contrat d'interface, partie DÉCLARATION : ce qu'une interface spécifique emploie pour se déclarer (catalogue des
  * écrans métier de BPM, traduction de leurs adresses dans l'interface). Chargé au démarrage avec la déclaration de
- * l'application : il reste léger. Les briques des écrans sont dans `ecrans.ts`, chargé avec les pages.
+ * l'application : il reste léger. Les briques des écrans sont dans `composants.ts` et `connexion.ts`, chargé avec les pages.
  *
  * Le contrat d'interface (`bpm/contrat-interface/`) est la façon standard d'utiliser le back office, telle que
  * l'interface standard (BPM-Astra) la donne. Une interface spécifique (Mon projet de vie…) n'atteint les écrans métier,
