@@ -1415,6 +1415,75 @@
       ]
     }
   },
+  "Cadre autonome (platform/cadre.ts)": {
+    "ActionInscrite": {
+      "type": [
+        "label: string",
+        "page: string",
+        "query: Record<string, string>",
+        "vers?: string | undefined"
+      ]
+    },
+    "applicationUrl": {
+      "valeur": "(slug: string) => string"
+    },
+    "bpmLoader": {
+      "valeur": "<K, T>(key: () => K, fetch: (key: K) => Promise<T>) => Loader<T>"
+    },
+    "BpmPageContext": {
+      "classe": [
+        "carry: Signal<Params>",
+        "fragment: Signal<string | null>",
+        "params: Signal<ParamMap>",
+        "period: Signal<string | undefined>",
+        "q: (name: string) => Signal<string>",
+        "query: Signal<ParamMap>",
+        "refresh: BpmRefresh",
+        "setQuery: (patch: Params, opts?: { replace?: boolean; }) => Promise<boolean>",
+        "userId: WritableSignal<string | null>"
+      ],
+      "statique": []
+    },
+    "BpmRefresh": {
+      "classe": [
+        "bump: () => void",
+        "version: WritableSignal<number>"
+      ],
+      "statique": []
+    },
+    "EspaceInscrit": {
+      "type": [
+        "chemin: string",
+        "description: string",
+        "ecran: () => Promise<Type<unknown>>",
+        "resultat: string",
+        "symbole?: string | undefined",
+        "titre: string"
+      ]
+    },
+    "InscriptionApplication": {
+      "type": [
+        "actions?: ActionInscrite[] | undefined",
+        "cle: string",
+        "espace?: EspaceInscrit | undefined",
+        "essais?: string[] | undefined",
+        "pages: PageInscrite[]",
+        "raccourciMpv?: string | undefined",
+        "section: SectionKey"
+      ]
+    },
+    "PageInscrite": {
+      "type": [
+        "ecran: () => Promise<Type<unknown>>",
+        "label: string",
+        "mobile?: boolean | undefined",
+        "slug: string"
+      ]
+    },
+    "sectionHome": {
+      "valeur": "(key: SectionKey) => string"
+    }
+  },
   "Cadre BPM-Astra (astra/cadre.ts)": {
     "ActionInscrite": {
       "type": [
@@ -1471,6 +1540,7 @@
         "espace?: EspaceInscrit | undefined",
         "essais?: string[] | undefined",
         "pages: PageInscrite[]",
+        "raccourciMpv?: string | undefined",
         "section: SectionKey"
       ]
     },

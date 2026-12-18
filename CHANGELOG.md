@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — cadre des applications autonomes (E9, 2a)
+
+- Le contexte, les lectures et les inscriptions passent dans `platform/cadre`. Les anciens imports restent compatibles.
+- Un espace autonome peut déclarer un raccourci dans la palette de Mon projet de vie.
+
 ## Grand noyau (socle) : optimisations des procédures, lots, observabilité et cache — 18 décembre 2026
 
 - **Empreinte commune mémoïsée par famille** (`08-procedures.sql`, `10-financement.sql` à `17-perspectives.sql`) :

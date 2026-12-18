@@ -23,7 +23,7 @@ export const SNAPSHOTS = {
   ecritures: join(root, 'api/test/contrat/ecritures-api.json'),
 };
 export { apiWriteContracts };
-const ENTRIES = { 'platform/grand-noyau.ts': 'Grand noyau', 'astra/cadre.ts': 'Cadre BPM-Astra', 'bpm/contrat-interface/declaration.ts': 'Contrat d’interface : déclaration (interface standard)', 'bpm/contrat-interface/ecrans.ts': 'Contrat d’interface : écrans, lectures et commandes (interface standard)' };
+const ENTRIES = { 'platform/grand-noyau.ts': 'Grand noyau', 'platform/cadre.ts': 'Cadre autonome', 'astra/cadre.ts': 'Cadre BPM-Astra', 'bpm/contrat-interface/declaration.ts': 'Contrat d’interface : déclaration (interface standard)', 'bpm/contrat-interface/ecrans.ts': 'Contrat d’interface : écrans, lectures et commandes (interface standard)' };
 
 /** Forme de l'interface côté site : { fichier: { export: description } }. Exige les dépendances du site (typescript). */
 export function siteInterface() {

@@ -28,9 +28,11 @@ côté serveur, comme un middleware ; l'emplacement prévu pour elles dans l'API
 Règles d'appel, vérifiées par les tests de garde (`api/test/application-isolation.test.mjs`) :
 
 - les **fonctionnalités d'une section** n'appellent que le grand noyau (par son interface unique) et les fonctionnalités d'autres sections ; elles ne contiennent aucun écran ;
-- une **application autonome** appelle le grand noyau, les fonctionnalités d'une ou plusieurs sections, et le cadre d'accueil BPM-Astra
-  ([`astra/cadre.ts`](../../web/src/app/astra/cadre.ts)) ; jamais une autre application ;
+- une **application autonome** appelle le grand noyau, les fonctionnalités d'une ou plusieurs sections, et le cadre commun
+  ([`platform/cadre.ts`](../../web/src/app/platform/cadre.ts)) ; jamais une autre application ;
 - tout fichier de `sections/` ou `hybrides/` appartient aux fonctionnalités d'une section ou à une application autonome.
+
+Une inscription avec un `espace` peut fournir `raccourciMpv` pour rendre cet espace accessible dans la palette de Mon projet de vie. Le raccourci réutilise le chemin déclaré, sans transmettre les paramètres de saisie.
 
 Une application hybride (un peu de Mes projets, un peu de Mon budget) appelle ainsi les fonctionnalités de deux sections sans dépendre
 des écrans de leurs sections. Les écrans existants de BPM-Astra restent où ils sont ; ils rejoignent ces étages au fil du
