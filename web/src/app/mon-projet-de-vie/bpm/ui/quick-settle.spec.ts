@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RegisterLine } from '../data/bpm-models';
+import { RegisterLine } from '../../../platform/connexion';
 import { isSettleable } from './quick-settle';
 
 const line = (patch: Partial<RegisterLine>): RegisterLine => ({ kind: 'operation', settled: false, status: 'due', ...patch }) as RegisterLine;

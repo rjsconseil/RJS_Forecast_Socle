@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { toApiError } from '../../../core/api.service';
 
-import { BpmApi } from '../data/bpm-api.service';
-import { ClosingPoint } from '../data/bpm-closing.models';
-import { ProjectOverrun, TaskBudgetRequest } from '../data/bpm-projects.models';
+import { BpmApi, ClosingPoint, ProjectOverrun, TaskBudgetRequest } from '../../../platform/connexion';
 import { BpmOverrunRequestComponent, BpmTaskRequestsComponent } from '../projects/project-parts';
 import { bpmLoader, BpmState, ProjectFunding } from '../ui';
 import { BpmCapDialog } from '../ui/cap-dialog';

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
-import { CapAlert, CapBrief, CapLevel, CapLevelThresholds, CapMeasure, RegisterCaps } from '../data/bpm-caps.models';
+import { CapAlert, CapBrief, CapLevel, CapLevelThresholds, CapMeasure, RegisterCaps } from '../../../platform/connexion';
 import { cents } from '../../../core/format';
 
 export type { CapLevel, CapLevelThresholds };

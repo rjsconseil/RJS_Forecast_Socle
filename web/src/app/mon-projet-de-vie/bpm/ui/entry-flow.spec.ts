@@ -1,9 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { convertToParamMap } from '@angular/router';
-import { BpmApi } from '../data/bpm-api.service';
+import { BpmApi, BpmPageContext } from '../../../platform/connexion';
 import { BpmEntryFlow } from './entry-flow';
-import { BpmPageContext } from './page-context';
 
 const detail = (id: string, budgetId: string) => ({ line: { id, budgetId, label: id } });
 

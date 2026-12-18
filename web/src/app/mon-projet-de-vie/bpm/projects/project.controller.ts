@@ -4,8 +4,8 @@ import { projectBudgetTiles } from './project-budget-tiles';
 import { chargeState, defaultDate, timeTone } from './project-labels';
 import { PageObjectLabels, PageTabsNote } from '../../../plan/plan-context';
 import { projectLink } from '../bpm.screens';
-import { BpmPageContext, BpmRefresh } from '../ui/page-context';
-import { bpmQueryState } from '../ui/query-state';
+import { BpmPageContext, BpmRefresh, bpmQueryState, BpmApi, type BpmProjectDetail, type BpmTaskCard, type FundingSource, FUNDING_SOURCE_LABEL, type ProjectChargeLine, type ProjectOverrun, type ReturnCadence, type TaskBudgetRequest } from '../../../platform/connexion';
+import type { BpmBudgetRef, RegisterLine } from '../../../platform/connexion';
 import { ProjectTaskWindow } from './project-task-window';
 import type { BpmFormDraft } from '../ui/form-draft';
 import type { BpmPageFocus } from '../ui';
@@ -26,18 +26,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../ui/bpm-page-path';
 import { listeDuSite } from '../../../core/listes';
 import { Api, newRequestKey, toApiError } from '../../../core/api.service';
-import { BpmApi } from '../data/bpm-api.service';
-import type { BpmBudgetRef, RegisterLine } from '../data/bpm-models';
-import {
-  type BpmProjectDetail,
-  type BpmTaskCard,
-  type FundingSource,
-  FUNDING_SOURCE_LABEL,
-  type ProjectChargeLine,
-  type ProjectOverrun,
-  type ReturnCadence,
-  type TaskBudgetRequest,
-} from '../data/bpm-projects.models';
 import { COLUMNS, TASK_STATUS_LABEL, type TaskStatus } from '../../../core/models';
 import { cents, parseAmount, percentText, enCentimes } from '../../../core/format';
 import { FUNDING, FUNDING_ACTIONS, ProjectFunding } from '../ui/project-funding';

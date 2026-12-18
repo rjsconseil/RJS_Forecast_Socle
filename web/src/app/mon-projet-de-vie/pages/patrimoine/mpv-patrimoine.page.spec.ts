@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Api } from '../../../core/api.service';
-import { BpmApi } from '../../bpm/data/bpm-api.service';
+import { BpmApi } from '../../../platform/connexion';
 import { apiFixtures } from '../../bpm/testing/api-fixtures';
 import { MpvPatrimoinePage } from './mpv-patrimoine.page';
 

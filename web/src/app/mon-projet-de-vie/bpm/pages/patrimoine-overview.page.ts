@@ -1,7 +1,7 @@
 import { FigureLabelPipe } from '../../../core/figure-labels';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { cents, CentsPipe, percentText, PercentPipe, ShortDatePipe, SignedCentsPipe } from '../../../core/format';
-import { BpmApi } from '../data/bpm-api.service';
+import { BpmApi } from '../../../platform/connexion';
 import { BpmPageContext, BpmState, bpmLoader } from '../ui';
 import { BpmAmount } from '../ui/amount';
 import { BpmRouterLink } from '../ui/bpm-router-link';

@@ -1,5 +1,5 @@
 // Bilans des cycles budgétaires (API `GET /api/bpm/bilans`, `GET /api/bpm/bilans/:periodKey`). Montants en centimes.
-import { BpmContextInfo, RegisterLine } from './bpm-models';
+import { BpmContextInfo, RegisterLine } from './models';
 
 export type BilanSource = 'enregistré' | 'recalculé' | 'provisoire';
 export type BilanStatus = 'closed' | 'ended' | 'current';

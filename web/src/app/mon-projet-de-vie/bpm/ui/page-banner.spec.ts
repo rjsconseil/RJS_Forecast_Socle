@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { BpmPageFrame } from './page-frame';
-import { BpmContextInfo } from '../data/bpm-models';
+import { BpmContextInfo } from '../../../platform/connexion';
 import { By } from '@angular/platform-browser';
 import { PageHeroDirective } from '../../../shared/page-hero.directive';
 

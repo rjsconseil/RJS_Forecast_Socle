@@ -5,8 +5,7 @@ import { injectPageWorkspace } from '../../../plan/page-workspace';
 import { Api } from '../../../core/api.service';
 import { cents, shortDate, tone } from '../../../core/format';
 import { listeDuSite } from '../../../core/listes';
-import { BpmApi } from '../data/bpm-api.service';
-import { BpmRegister, CHARGE_NATURE_LABEL, ChargeNature, Direction, EntryInput, LineStatus, RegisterLine, RegisterQuery, RegisterScope } from '../data/bpm-models';
+import { BpmApi, BpmRegister, CHARGE_NATURE_LABEL, ChargeNature, Direction, EntryInput, LineStatus, RegisterLine, RegisterQuery, RegisterScope } from '../../../platform/connexion';
 import { bpmLoader, BpmPageContext, type BpmPageFocus, nextOpenLine, overCapsOf } from '../ui';
 import { settlementOutsideWindow } from './period-presentation';
 

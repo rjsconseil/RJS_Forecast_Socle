@@ -6,13 +6,11 @@ import { BpmRouterLink } from './bpm-router-link';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { toApiError } from '../../../core/api.service';
-import { BpmApi } from '../data/bpm-api.service';
-import { LineDetail, RegisterLine } from '../data/bpm-models';
+import { BpmApi, LineDetail, RegisterLine, bpmLoader, BpmRefresh, newRequestKey } from '../../../platform/connexion';
 import { cents, shortDate, signedCents, parseAmount } from '../../../core/format';
 import { BpmPostingImpact } from './posting-impact';
 import { BpmModal } from './modal';
 import { FUNDING_ACTIONS, FUNDING_RESULTS, ProjectFunding } from './project-funding';
-import { bpmLoader, BpmRefresh, newRequestKey } from './page-context';
 import { settleDateWarnings, Settlement } from './settlement';
 
 import { BpmState } from './state';

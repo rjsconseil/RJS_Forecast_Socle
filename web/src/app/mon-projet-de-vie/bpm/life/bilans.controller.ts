@@ -3,8 +3,8 @@ import { texteDuSite, textesALaLecture } from '../../../core/rjsf-texte/textes';
 import { cents } from '../../../core/format';
 import { epargneAtteinte } from '../../../core/seuils';
 import { listeDuSite } from '../../../core/listes';
-import { BpmApi } from '../data/bpm-api.service';
-import type { Bilan, BilanSource, BilanStatus } from '../data/bpm-bilans.models';
+import { BpmApi } from '../../../platform/connexion';
+import type { Bilan, BilanSource, BilanStatus } from '../../../platform/connexion';
 import { bpmLoader, BpmPageContext } from '../ui';
 
 const STATUS_LABEL = listeDuSite<BilanStatus>('bilans.statut');

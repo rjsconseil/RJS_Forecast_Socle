@@ -1,19 +1,15 @@
 import { FigureLabelPipe } from '../../../core/figure-labels';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { BpmAmount } from './amount';
-import { BpmDrafts, DraftHandle } from './drafts';
+import { BpmDrafts, DraftHandle, BpmApi, BpmBudgetRef, Cadence, Direction, EntryInput, EntryPreview, RegisterLine, CapPreview, BpmRefresh, newRequestKey } from '../../../platform/connexion';
 import { BpmFormActions } from './form-actions';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BpmRouterLink } from './bpm-router-link';
 import { Api, ApiError, toApiError } from '../../../core/api.service';
-import { BpmApi } from '../data/bpm-api.service';
-import { BpmBudgetRef, Cadence, Direction, EntryInput, EntryPreview, RegisterLine } from '../data/bpm-models';
-import { CapPreview } from '../data/bpm-caps.models';
 import { CentsPipe, parseAmount, signedCents } from '../../../core/format';
 import { BpmModal } from './modal';
 import { capAlertText, withCapAlerts } from './caps';
-import { BpmRefresh, newRequestKey } from './page-context';
 import { BpmPostingImpact } from './posting-impact';
 import { TextePipe } from '../../../core/textes';
 

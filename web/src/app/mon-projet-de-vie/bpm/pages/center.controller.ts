@@ -2,8 +2,8 @@ import { computed, Directive, inject, signal, type Signal } from '@angular/core'
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { cents, percentText } from '../../../core/format';
 import type { MetricTile } from '../../../shared/metric-tiles.component';
-import { BpmApi } from '../data/bpm-api.service';
-import type { EntryInput, RegisterLine } from '../data/bpm-models';
+import { BpmApi } from '../../../platform/connexion';
+import type { EntryInput, RegisterLine } from '../../../platform/connexion';
 import { bpmLoader, BpmPageContext, type BpmPageFocus, type CapRow, nextOpenLine } from '../ui';
 
 /**

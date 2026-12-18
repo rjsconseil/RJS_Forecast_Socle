@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { ApiError, RecetteContext } from '../../../core/api.service';
 import { DataChanges } from '../../../core/data-changes';
-import { bpmLoader, BpmRefresh, shiftPeriod } from './page-context';
+import { bpmLoader, BpmRefresh } from '../../../platform/connexion';
+import { shiftPeriod } from '../../../shared/page-banner.component';
 
 function deferred<T>() {
   let resolve!: (v: T) => void;

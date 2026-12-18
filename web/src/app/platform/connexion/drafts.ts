@@ -1,5 +1,5 @@
 import { DestroyRef, inject, Injectable, isSignal, WritableSignal } from '@angular/core';
-import { RecetteContext } from '../../../core/api.service';
+import { RecetteContext } from '../../core/api.service';
 
 export interface DraftHandle {
   restored: boolean;

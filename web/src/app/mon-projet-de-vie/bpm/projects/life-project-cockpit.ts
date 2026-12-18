@@ -6,7 +6,7 @@ import { CentsPipe, ShortDatePipe } from '../../../core/format';
 import { BpmLifeFundingComponent } from '../life/life-funding';
 import { BpmOverrunRequestComponent } from './project-parts';
 import { MetricTile } from '../../../shared/metric-tiles.component';
-import { BpmProjectDetail, ProjectOverrun } from '../data/bpm-projects.models';
+import { BpmProjectDetail, ProjectOverrun } from '../../../platform/connexion';
 import { TextePipe } from '../../../core/textes';
 
 /** Décision du projet de vie sur un dépassement demandé par l'un de ses projets. */

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { BpmAmount } from '../ui/amount';
 import { BpmFormDraft } from '../ui/form-draft';
 import { CentsPipe, ShortDatePipe } from '../../../core/format';
-import { ProjectChargeLine } from '../data/bpm-projects.models';
+import { ProjectChargeLine } from '../../../platform/connexion';
 import { chargeState, defaultDate } from './project-labels';
 import { TextePipe } from '../../../core/textes';
 

@@ -1,7 +1,7 @@
 // Plafonds de dépenses (GET /api/bpm/spending-caps) : un plafond facultatif par poste de dépenses (centre de coût),
 // posé sur le budget de vie, jamais bloquant. Montants en centimes ; engagé = réglé dans la période + reste à payer.
 // Les catégories de dépense ne sont plus utilisées par BPM (22 nov. 2026).
-import { BpmContextInfo, RegisterLine } from './bpm-models';
+import { BpmContextInfo, RegisterLine } from './models';
 
 /**
  * Niveau de consommation d'un plafond, rendu par le middleware Budget (seule source des seuils) : none (sans plafond),

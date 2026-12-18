@@ -1,9 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { texteDuSite, textesALaLecture } from '../../../core/rjsf-texte/textes';
-import { BpmApi } from '../data/bpm-api.service';
-import { ProjectOverrun, TaskBudgetRequest } from '../data/bpm-projects.models';
+import { BpmApi, ProjectOverrun, TaskBudgetRequest, newRequestKey } from '../../../platform/connexion';
 import { cents } from '../../../core/format';
-import { newRequestKey } from './page-context';
 
 /**
  * Vocabulaire unique du financement des projets de la vie.
