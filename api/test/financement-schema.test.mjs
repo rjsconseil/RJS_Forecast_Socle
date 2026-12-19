@@ -146,7 +146,14 @@ test('FN_ F1 · rechargerDepuis peuple FN_*, MP_core_projects et MP_tasks depuis
     await Promise.allSettled([ancienne.supprimer(), neuve.supprimer(), seconde.supprimer()]);
   });
 
-  const sansFinancement = SOCLE_MODULES.filter((m) => m.id !== 'financement');
+  const FN_KINDS = new Set(['envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn']);
+  const sansFinancement = SOCLE_MODULES
+    .filter((m) => m.id !== 'financement')
+    .map((m) => ({
+      ...m,
+      dependsOn: (m.dependsOn ?? []).filter((d) => d !== 'financement'),
+      reads: (m.reads ?? []).filter((k) => !FN_KINDS.has(k)),
+    }));
   await installer(ancienne.url, { modules: sansFinancement });
 
   // Retire les nouvelles colonnes MP_* de l'ancienne base pour reproduire fidèlement une base pré-F1.

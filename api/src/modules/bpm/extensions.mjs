@@ -126,7 +126,7 @@ export const bpmCompositions = {
       money('openingStock', input.openingStock, { signed: true });
       const user = users.buildUser(tx, input);
       tx.userId = user.id;
-      const root = core.buildProject(tx, { title: 'Projet de vie', description: 'Racine noyau commune au Budget « Projet de vie » et au Patrimoine.' });
+      const root = core.buildProject(tx, { title: 'Projet de vie', description: 'Racine noyau commune au Budget « Projet de vie » et au Patrimoine.' }, { withoutEnvelope: true });
       const life = budget.buildLifeBudget(tx, { coreProjectId: root.id });
       const pat = patrimoine.buildPatrimoine(tx, {
         coreProjectId: root.id,

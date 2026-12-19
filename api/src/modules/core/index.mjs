@@ -62,8 +62,52 @@ export default {
 
     // ---------- builders (utilisés par les compositions des niveaux supérieurs) ----------
 
-    const buildProject = (tx, input = {}) => om.create(tx, 'coreProject', projectFields(input));
+    const buildProject = (tx, input = {}, options = {}) => {
+      let envelopeFields = {};
+      if (!options?.withoutEnvelope) {
+        for (const provision of registry.extensions('provisionProjectEnvelope')) {
+          const res = provision(tx, { input, options }, socle);
+          if (res) {
+            envelopeFields = {
+              envelopeId: res.envelopeId ?? null,
+              envelopeAmountCents: res.envelopeAmountCents ?? null,
+            };
+            break;
+          }
+        }
+      }
+      return om.create(tx, 'coreProject', { ...projectFields(input), ...envelopeFields });
+    };
     const buildTask = (tx, input = {}) => om.create(tx, 'task', { ...taskFields(input), projectId: input.projectId ?? null });
+
+    /** Descente de la référence et du montant d'enveloppe sur la ligne projet (P2 : seul le noyau écrit coreProject). */
+    const setProjectEnvelope = (tx, projectId, { envelopeId, envelopeAmountCents } = {}) => {
+      const p = om.owned(tx.draft, 'coreProject', projectId, tx.userId);
+      const patch = {};
+      if (envelopeId !== undefined && (p.envelopeId ?? null) !== (envelopeId ?? null)) patch.envelopeId = envelopeId ?? null;
+      if (envelopeAmountCents !== undefined && (p.envelopeAmountCents ?? null) !== (envelopeAmountCents ?? null)) {
+        patch.envelopeAmountCents = envelopeAmountCents ?? null;
+      }
+      if (!Object.keys(patch).length) return p;
+      return om.update(tx, p, patch, { keepRevision: true });
+    };
+
+    /** Descente de la ventilation et de la jauge sur la ligne tâche (P2 : seul le noyau écrit task ; jauge non bornée). */
+    const setTaskFinancials = (tx, taskId, { allocatedShareCents, budgetGaugeCents, effectiveSpentCents } = {}) => {
+      const t = om.owned(tx.draft, 'task', taskId, tx.userId);
+      const patch = {};
+      if (allocatedShareCents !== undefined && (t.allocatedShareCents ?? null) !== (allocatedShareCents ?? null)) {
+        patch.allocatedShareCents = allocatedShareCents ?? null;
+      }
+      if (budgetGaugeCents !== undefined && (t.budgetGaugeCents ?? null) !== (budgetGaugeCents ?? null)) {
+        patch.budgetGaugeCents = budgetGaugeCents ?? null;
+      }
+      if (effectiveSpentCents !== undefined && (t.effectiveSpentCents ?? null) !== (effectiveSpentCents ?? null)) {
+        patch.effectiveSpentCents = effectiveSpentCents ?? null;
+      }
+      if (!Object.keys(patch).length) return t;
+      return om.update(tx, t, patch, { keepRevision: true });
+    };
 
     // ---------- contexte fourni par les niveaux supérieurs ----------
 
@@ -174,6 +218,8 @@ export default {
       },
       buildProject,
       buildTask,
+      setProjectEnvelope,
+      setTaskFinancials,
       contextOf,
       projectSummary,
       tasksOf,

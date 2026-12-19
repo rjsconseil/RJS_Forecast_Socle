@@ -718,7 +718,7 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       }
 
       // Évolution 4 : préparation de nuit (base:preparer) — chauffe les 31 procédures (27 CL/MB/MP + 4 FN) pour une
-      // date donnée afin que la première lecture d'écran du matin réutilise 30/30 lectures actives sans recalculer.
+      // date donnée afin que la première lecture d'écran du matin réutilise 31/31 lectures actives sans recalculer.
       await Promise.allSettled([...enArrierePlan]);
       await pool.query('DELETE FROM "PARAM_empreintes"');
       await pool.query('DELETE FROM "PARAM_lancements"');
@@ -729,8 +729,8 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       await engine.readScreens(profil, Number(revPrep), '2026-12-20', null);
       await Promise.allSettled([...enArrierePlan]);
       const { rows: matinal } = await pool.query('SELECT procedure, mode, issue FROM "PARAM_lancements" ORDER BY id');
-      assert.equal(matinal.length, 30);
-      assert.ok(matinal.every((r) => r.mode === 'total' && r.issue === 'reutilise'), 'après preparer(), 30/30 lectures actives réutilisées sans recalcul');
+      assert.equal(matinal.length, 31);
+      assert.ok(matinal.every((r) => r.mode === 'total' && r.issue === 'reutilise'), 'après preparer(), 31/31 lectures actives réutilisées sans recalcul');
 
       // Évolution 7 : nettoyage périodique du cache (journal + lignes orphelines d'un profil supprimé).
       await pool.query(`INSERT INTO "PARAM_empreintes" (procedure, user_id, parametres, "empreinteEntrees", "empreinteResultat", lignes)

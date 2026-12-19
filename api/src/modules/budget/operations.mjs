@@ -6,6 +6,7 @@ import { CADENCES } from './recurrence.mjs';
 import { STD } from './lines.mjs';
 import { DIRECTIONS, toEuros } from './views.mjs';
 import { realizedDateOf } from './guards.mjs';
+import { syncTasksGauges } from './funding-fn-bridge.mjs';
 
 /** Commandes du middleware Budget ; `kit` : sa portée, ses vues et ses gardes (assemblés dans index.mjs). */
 export function operationCommands(socle, kit) {
@@ -50,7 +51,10 @@ export function operationCommands(socle, kit) {
       guard(tx.draft, { ...fields, userId: tx.userId }, status === 'realized' && budget.role === 'standard' ? settlementDates(tx.draft, budgetId, fields) : [opDate, realizedDate].filter(Boolean), status === 'planned' ? [opDate] : []);
       const created = om.create(tx, 'operation', fields);
       // Gardes du règlement après son écriture : la base relit les chiffres du projet avec ce règlement.
-      if (status === 'realized') settlementGuard(tx, { userId: tx.userId, budgetId, direction, amountCents: realizedAmountCents, realizedDate, accountingDate: fields.accountingDate, fundingSource: fields.fundingSource, taskId: fields.taskId, operationId: null, reglementId: created.id }, input.fund);
+      if (status === 'realized') {
+        settlementGuard(tx, { userId: tx.userId, budgetId, direction, amountCents: realizedAmountCents, realizedDate, accountingDate: fields.accountingDate, fundingSource: fields.fundingSource, taskId: fields.taskId, operationId: null, reglementId: created.id }, input.fund);
+        if (fields.taskId) syncTasksGauges(tx, socle, budgetId, [fields.taskId]);
+      }
       return om.get(tx.draft, 'operation', created.id);
     },
 
@@ -86,10 +90,14 @@ export function operationCommands(socle, kit) {
           ? settlementDates(tx.draft, o.budgetId, o) : [o.date, o.accountingDate ?? o.realizedDate, patch.date].filter(Boolean);
         guard(tx.draft, { ...o, independentIncome: o.independentIncome || patch.independentIncome }, dates, o.status === 'planned' && patch.date !== o.date ? [patch.date] : []);
         // Changer la tâche ou le sens d'une charge déjà réglée ne contourne pas le financement de la tâche.
+        const previousTaskId = o.taskId ?? null;
         const regarder = o.status === 'realized' && (patch.direction !== o.direction || patch.taskId !== undefined && patch.taskId !== o.taskId);
         om.update(tx, o, patch);
         if (regarder) {
           settlementGuard(tx, { userId: o.userId, budgetId: o.budgetId, direction: patch.direction, amountCents: o.realizedAmountCents, realizedDate: o.realizedDate, accountingDate: o.accountingDate, fundingSource: o.fundingSource, taskId: patch.taskId !== undefined ? patch.taskId : o.taskId, operationId: o.id, reglementId: o.id }, input.fund);
+        }
+        if (o.status === 'realized') {
+          syncTasksGauges(tx, socle, o.budgetId, [previousTaskId, patch.taskId !== undefined ? patch.taskId : previousTaskId]);
         }
         return { operationId: id };
       });
@@ -116,6 +124,7 @@ export function operationCommands(socle, kit) {
         guard(tx.draft, { ...o, ...patch }, settlementDates(tx.draft, o.budgetId, patch));
         om.update(tx, o, patch);
         settlementGuard(tx, { userId: o.userId, budgetId: o.budgetId, direction: o.direction, amountCents: patch.realizedAmountCents, realizedDate: patch.realizedDate, accountingDate: patch.accountingDate, fundingSource: patch.fundingSource, taskId: o.taskId ?? null, operationId: o.id, reglementId: o.id }, input.fund);
+        if (o.taskId) syncTasksGauges(tx, socle, o.budgetId, [o.taskId]);
         return { operationId: id };
       });
       return { operation: operationView(socle.stateOf(ctx), socle.stateOf(ctx).operations[id]) };
@@ -132,6 +141,7 @@ export function operationCommands(socle, kit) {
         if (o.status !== 'realized') fail('FORBIDDEN_BY_RULE', "Cette opération n'est pas réglée.", { operationId: id });
         guard(tx.draft, o, settlementDates(tx.draft, o.budgetId, o));
         om.update(tx, o, { status: 'planned', realizedAmountCents: null, realizedDate: null, closedAt: null, closedOn: null, accountingDate: null, fundingSource: null, ...(o.independentIncome ? { independentIncome: false } : {}) });
+        if (o.taskId) syncTasksGauges(tx, socle, o.budgetId, [o.taskId]);
         return { operationId: id };
       });
       return { operation: operationView(socle.stateOf(ctx), socle.stateOf(ctx).operations[id]) };
@@ -149,7 +159,9 @@ export function operationCommands(socle, kit) {
         if (o.status === 'cancelled') fail('FORBIDDEN_BY_RULE', 'Cette saisie est déjà annulée.', { operationId: id });
         if (o.recurrenceId) fail('FORBIDDEN_BY_RULE', "Une occurrence récurrente ne s'annule pas : annulez son règlement, ou modifiez sa définition.", { operationId: id, recurrenceId: o.recurrenceId });
         guard(tx.draft, o, (o.status === 'realized' && tx.draft.budgets[o.budgetId]?.role === 'standard' ? settlementDates(tx.draft, o.budgetId, o) : [o.date, o.realizedDate].filter(Boolean)));
+        const wasRealized = o.status === 'realized';
         om.update(tx, o, { status: 'cancelled', cancelledFrom: o.status, cancelReason: 'reason' in input ? note(input.reason) : null, closedAt: tx.now, closedOn: today() });
+        if (wasRealized && o.taskId) syncTasksGauges(tx, socle, o.budgetId, [o.taskId]);
         return { operationId: id };
       });
       return { operation: operationView(socle.stateOf(ctx), socle.stateOf(ctx).operations[id]) };

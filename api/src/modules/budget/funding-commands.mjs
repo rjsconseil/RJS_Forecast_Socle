@@ -7,6 +7,16 @@ import { fmt, RETURN_CADENCES, TASK_COST_MODES, inRegime, FUNDING_SOURCES, fundi
 import { taskFunding, pendingOf } from './funding.mjs';
 import { createProjectCommands } from './funding-project.mjs';
 import { triggerReturn } from './funding-extensions.mjs';
+import {
+  mirrorOpenRequestUpdate,
+  mirrorOverrunCreate,
+  mirrorPendingOverrunUpdate,
+  mirrorRequestCreate,
+  mirrorReturnSet,
+  syncEnvelopeFromBudget,
+  syncTaskShareAndGauge,
+  syncTasksGauges,
+} from './funding-fn-bridge.mjs';
 
 /**
  * Commandes du financement des projets. Elles écrivent par Object Management et rendent l'essentiel (identifiants,
@@ -71,9 +81,9 @@ export function createFunding(socle, { lifeBudgetOf }) {
     fail('UNIQUENESS_VIOLATION', `Une demande de dépassement de ${fmt(pending.amountCents)}${pending.taskTitle ? ` pour « ${pending.taskTitle} »` : ''} attend déjà la décision du projet de vie : décidez-la d’abord.`, { budgetId: b.id, pendingOverrun: pending, target: { kind: 'decisions' } });
   }
 
-  function newOverrun(tx, b, { taskId, reason, amountCents, note, approve }) {
+  function newOverrun(tx, b, { taskId, reason, amountCents, note, approve, linkedTaskRequest = false }) {
     noPendingOverrun(tx.draft, b);
-    return om.create(tx, 'projectOverrun', {
+    const created = om.create(tx, 'projectOverrun', {
       budgetId: b.id,
       taskId,
       reason,
@@ -87,6 +97,8 @@ export function createFunding(socle, { lifeBudgetOf }) {
       billedAt: null,
       ...(approve ? approval(tx.draft, tx.userId) : {}),
     });
+    mirrorOverrunCreate(tx, socle, b, { taskId, reason, amountCents, note, approve, linkedTaskRequest });
+    return created;
   }
 
   /**
@@ -107,7 +119,9 @@ export function createFunding(socle, { lifeBudgetOf }) {
       if (requestsOf(tx.draft, b.id).some((x) => x.taskId === taskId && openRequest(x))) fail('UNIQUENESS_VIOLATION', 'Cette tâche a déjà une demande en attente.');
       assertNoAccord(tx.draft, b, taskId);
       const amountCents = money('amount', input.amount, { positive: true });
-      const x = om.create(tx, 'taskBudgetRequest', { budgetId, taskId, amountCents, note: text('note', input.note, { max: 1000 }) || null, status: 'pending', requestedAt: today(), decidedAt: null, overrunId: null });
+      const reqNote = text('note', input.note, { max: 1000 }) || null;
+      const x = om.create(tx, 'taskBudgetRequest', { budgetId, taskId, amountCents, note: reqNote, status: 'pending', requestedAt: today(), decidedAt: null, overrunId: null });
+      mirrorRequestCreate(tx, socle, b, { taskId, amountCents, note: reqNote });
       return { requestId: x.id };
     }, { creation: true });
     return { ...r, request: requestView(socle.stateOf(ctx), socle.stateOf(ctx).taskBudgetRequests[r.requestId]) };
@@ -124,22 +138,30 @@ export function createFunding(socle, { lifeBudgetOf }) {
       const decision = oneOf('decision', input.decision, ['approve', 'refuse', 'cancel']);
       if (decision !== 'approve') {
         const overrun = tx.draft.projectOverruns[x.overrunId];
-        if (overrun?.status === 'pending') om.update(tx, overrun, { status: 'refused', decidedAt: today() });
-        om.update(tx, x, { status: decision === 'cancel' ? 'cancelled' : 'refused', decidedAt: today() });
+        const now = today();
+        if (overrun?.status === 'pending') {
+          om.update(tx, overrun, { status: 'refused', decidedAt: now });
+          mirrorPendingOverrunUpdate(tx, socle, b, { status: 'refused', decidedAt: now });
+        }
+        const nextStatus = decision === 'cancel' ? 'cancelled' : 'refused';
+        om.update(tx, x, { status: nextStatus, decidedAt: now });
+        mirrorOpenRequestUpdate(tx, socle, b, x.taskId, { status: nextStatus, decidedAt: now });
         return { requestId: id };
       }
       if (x.status !== 'pending') fail('FORBIDDEN_BY_RULE', 'Le budget du projet de vie doit d’abord décider du dépassement.');
       om.checkRevision(b, expectedRevisionOf({ expectedRevision: input.expectedBudgetRevision }));
       if (!inRegime(b)) fail('FORBIDDEN_BY_RULE', 'Attribuez d’abord une enveloppe au projet : les parts des tâches s’y répartissent.');
       const fig = fundingFigures(tx.draft, b);
-      // Parts après accord de la demande, au-delà du plafond : calculé par la base (financementTaches).
+      // Parts après accord de la demande, au-delà du plafond : calculé par la base (fnVentilations).
       const over = taskFunding(tx.draft, fig, x.taskId).requestOverCeilingCents;
       if (over <= 0) {
         grantRequest(tx, b, x);
       } else {
         if (fig.pendingOverrun) fail('UNIQUENESS_VIOLATION', `Une demande de dépassement de ${fmt(fig.pendingOverrun.amountCents)}${fig.pendingOverrun.taskTitle ? ` pour « ${fig.pendingOverrun.taskTitle} »` : ''} attend déjà la décision du projet de vie : décidez-la d’abord.`, { pendingOverrun: pendingOf(tx.draft, fig), target: { kind: 'decisions' } });
         const overrun = om.create(tx, 'projectOverrun', { budgetId: b.id, taskId: x.taskId, taskBudgetRequestId: x.id, reason: 'ventilation', amountCents: over, note: x.note, status: 'pending', requestedAt: today(), decidedAt: null, billingDate: null, periodKey: null, billedAt: null });
+        const fnOverrun = mirrorOverrunCreate(tx, socle, b, { taskId: x.taskId, reason: 'ventilation', amountCents: over, note: x.note, approve: false, linkedTaskRequest: true });
         om.update(tx, x, { status: 'awaiting-life', overrunId: overrun.id });
+        mirrorOpenRequestUpdate(tx, socle, b, x.taskId, { status: 'awaiting-life', overrunId: fnOverrun.id });
       }
       return { requestId: id };
     });
@@ -149,8 +171,11 @@ export function createFunding(socle, { lifeBudgetOf }) {
   function grantRequest(tx, b, x) {
     // Un accord donné entre la demande et sa décision (part fixée sur la tâche) n'est jamais doublé.
     assertNoAccord(tx.draft, b, x.taskId);
+    const now = today();
     om.update(tx, b, { taskSharesCents: { ...sharesOf(b), [x.taskId]: x.amountCents } });
-    om.update(tx, x, { status: 'approved', decidedAt: today() });
+    om.update(tx, x, { status: 'approved', decidedAt: now });
+    mirrorOpenRequestUpdate(tx, socle, b, x.taskId, { status: 'approved', decidedAt: now });
+    syncTaskShareAndGauge(tx, socle, b, x.taskId, x.amountCents);
   }
 
 
@@ -173,8 +198,11 @@ export function createFunding(socle, { lifeBudgetOf }) {
         const billed = fig.billedOverrunCents;
         if (cents < billed) fail('FORBIDDEN_BY_RULE', `L’enveloppe ne peut pas descendre sous les dépassements déjà facturés (${fmt(billed)}).`, { field: 'amount' });
         const inchangee = cents === b.allocationCents && source === fundingSourceOf(b);
-        if (!inchangee) om.update(tx, b, { allocationCents: cents, fundingSource: source });
-        // Chiffres avec la nouvelle enveloppe, relus par la base : son plafond doit couvrir les parts et le réglé.
+        if (!inchangee) {
+          om.update(tx, b, { allocationCents: cents, fundingSource: source });
+          syncEnvelopeFromBudget(tx, socle, om.get(tx.draft, 'budget', budgetId));
+        }
+        // Chiffres avec la nouvelle enveloppe, relus par la base (fnEnveloppes) : son plafond doit couvrir les parts et le réglé.
         const apres = inchangee ? fig : fundingFigures(tx.draft, om.get(tx.draft, 'budget', budgetId));
         if (apres.guards.sharesOverCeilingCents > 0) fail('FORBIDDEN_BY_RULE', `Les parts des tâches (${fmt(apres.sharesCents)}) dépassent ${fmt(apres.ceilingCents)} : réduisez d’abord des parts, ou gardez une enveloppe d’au moins ${fmt(apres.guards.minAllocationForSharesCents)}.`, { field: 'amount', sharesCents: apres.sharesCents });
         if (apres.guards.paidOverCeilingCents > 0) fail('FORBIDDEN_BY_RULE', `Les dépenses déjà réglées sur l’enveloppe (${fmt(apres.paidCents)}) dépassent ${fmt(apres.ceilingCents)} : gardez une enveloppe d’au moins ${fmt(apres.guards.minAllocationForPaidCents)}.`, { field: 'amount', paidCents: apres.paidCents });
@@ -185,6 +213,9 @@ export function createFunding(socle, { lifeBudgetOf }) {
       } else {
         if (cents === 0) fail('FORBIDDEN_BY_RULE', `Une enveloppe de 0 € ne permettrait de régler aucune dépense du projet « ${b.name} » : indiquez le montant prévu, ou laissez le projet sans enveloppe tant qu’il n’a rien à payer.`, { field: 'amount' });
         om.update(tx, b, { allocationCents: cents, allocationDate: today(), taskSharesCents: sharesOf(b), taskReturns: returnsOf(b), fundingSource: source });
+        syncEnvelopeFromBudget(tx, socle, om.get(tx.draft, 'budget', budgetId));
+        const taskIds = om.by(tx.draft, 'task', 'projectId', b.coreProjectId).map((t) => t.id);
+        syncTasksGauges(tx, socle, budgetId, taskIds);
       }
       return { budgetId };
     });
@@ -215,13 +246,15 @@ export function createFunding(socle, { lifeBudgetOf }) {
       const fig = fundingFigures(tx.draft, b);
       if ((cents ?? 0) < (fig.byTask[taskId]?.paidCents ?? 0)) fail('FORBIDDEN_BY_RULE', 'La part ne peut pas être inférieure aux dépenses déjà réglées de la tâche.', { field: 'amount' });
       om.update(tx, b, { taskSharesCents: shares });
-      // Parts relues par la base avec la nouvelle part : au-delà du plafond, et en hausse, il faut un dépassement.
+      socle.modules.core.setTaskFinancials(tx, taskId, { allocatedShareCents: cents });
+      // Parts relues par la base (fnEnveloppes) avec la nouvelle part sur MP_tasks : au-delà du plafond, et en hausse, il faut un dépassement.
       const apres = fundingFigures(tx.draft, om.get(tx.draft, 'budget', budgetId));
       if (cents !== null && apres.guards.sharesOverCeilingCents > 0 && apres.sharesCents > fig.sharesCents) {
         if (input.authorizeOverrun !== true) overrunRefusal(b, fig, apres, taskId);
         overrunCents = apres.guards.sharesOverCeilingCents;
         newOverrun(tx, b, { taskId, reason: 'ventilation', amountCents: overrunCents, note: text('note', input.note, { max: 1000 }) || `Part de « ${t.title} » portée à ${fmt(cents)}.`, approve: true });
       }
+      syncTaskShareAndGauge(tx, socle, om.get(tx.draft, 'budget', budgetId), taskId, cents);
       return { budgetId };
     });
     return { budgetId, overrunCents };
@@ -242,6 +275,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
       if (f.paidCents) shares[taskId] = f.paidCents;
       else delete shares[taskId];
       om.update(tx, b, { taskSharesCents: shares });
+      syncTaskShareAndGauge(tx, socle, b, taskId, f.paidCents || null);
       released = { releasedCents: f.unusedCents, shareCents: f.paidCents || null, taskTitle: t.title };
       return { budgetId };
     });
@@ -266,6 +300,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
       if ('essential' in input) patch.essential = essentielDe(input.essential);
       if (!Object.keys(patch).length) fail('VALIDATION', 'Rien à changer : donnez le mode, le taux horaire ou le choix essentiel.', { field: 'mode' });
       om.update(tx, b, patch);
+      syncEnvelopeFromBudget(tx, socle, om.get(tx.draft, 'budget', budgetId));
       return { budgetId };
     });
     return { budgetId };
@@ -290,6 +325,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
         }
         delete returns[taskId];
         om.update(tx, b, { taskReturns: returns });
+        mirrorReturnSet(tx, socle, b, taskId, null);
         return { budgetId };
       }
       const ret = {
@@ -302,6 +338,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
       };
       returns[taskId] = ret;
       om.update(tx, b, { taskReturns: returns });
+      mirrorReturnSet(tx, socle, b, taskId, ret);
       // Tâche déjà terminée : le retour est dû tout de suite.
       if (t.status === 'done') effects.push(triggerReturn(tx, socle, b, t, ret));
       return { budgetId };
@@ -325,7 +362,9 @@ export function createFunding(socle, { lifeBudgetOf }) {
     // Autoriser un achat au-delà de sa part n'augmente jamais cette part : le négatif doit rester visible.
     if (b.taskFundingRequired && !(sharesOf(b)[taskId] > 0) && taskId && tx.draft.tasks[taskId]?.projectId === b.coreProjectId) {
       // Une décision explicite groupée peut réserver une part initiale avant le règlement, sans effet comptable propre.
-      om.update(tx, b, { taskSharesCents: { ...sharesOf(b), [taskId]: reglementDe(tx.draft, reglementId).neededShareCents } });
+      const needed = reglementDe(tx.draft, reglementId).neededShareCents;
+      om.update(tx, b, { taskSharesCents: { ...sharesOf(b), [taskId]: needed } });
+      socle.modules.core.setTaskFinancials(tx, taskId, { allocatedShareCents: needed });
       b = current();
       const depasse = fundingFigures(tx.draft, b).guards.sharesOverCeilingCents;
       if (depasse > 0) newOverrun(tx, b, { taskId, reason: 'ventilation', amountCents: depasse, note: 'Part initiale réservée lors de la validation du règlement.', approve: true });
@@ -341,7 +380,8 @@ export function createFunding(socle, { lifeBudgetOf }) {
    */
   function startTaskFunding(tx, b, cents, fundingSource = 'cycle') {
     if (cents === 0) fail('FORBIDDEN_BY_RULE', 'Une enveloppe de 0 € ne permettrait de régler aucune dépense : indiquez le montant prévu, ou laissez le montant vide pour attribuer l’enveloppe plus tard.', { field: 'amount' });
-    om.update(tx, b, { taskFundingRequired: true, taskSharesCents: {}, taskReturns: {}, fundingSource: oneOf('fundingSource', fundingSource, FUNDING_SOURCES), ...(cents === null ? {} : { allocationCents: cents, allocationDate: today() }) });
+    const updated = om.update(tx, b, { taskFundingRequired: true, taskSharesCents: {}, taskReturns: {}, fundingSource: oneOf('fundingSource', fundingSource, FUNDING_SOURCES), ...(cents === null ? {} : { allocationCents: cents, allocationDate: today() }) });
+    syncEnvelopeFromBudget(tx, socle, updated);
   }
 
   const { requestOverrun, decideOverrun, billOverruns, abandonProject, resumeProject } = createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf, approval, grantRequest, newOverrun, noPendingOverrun });

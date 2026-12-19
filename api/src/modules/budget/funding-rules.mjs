@@ -91,26 +91,40 @@ export function overrunView(state, x) {
   };
 }
 
+/** Identifiant de l'enveloppe FN_ rattachée au projet noyau d'un budget standard, ou null. */
+export const envelopeIdOf = (state, b) => (b?.coreProjectId ? objectsWith(state.coreProjects, 'id', b.coreProjectId)[0]?.envelopeId ?? null : null);
+
 /**
  * Chiffres de financement d'un projet standard (centimes) : attribué, dépassements, parts, engagé, réglé validé, reste.
- * Ils sont calculés par la base (procédure PROC_MP_financement, lecture `financement`) ; le site les assemble seulement.
+ * Calculés par PostgreSQL via le moteur générique FN_ (`PROC_FN_enveloppes`, lecture `fnEnveloppes`) dès que le projet
+ * porte son enveloppe `FN_envelopes` (avec repli sur `financement` uniquement hors enveloppe) ; le site assemble seulement.
  * Le réglé de la période du cycle est ajouté par l'application, qui porte le cycle.
  */
 export function fundingFigures(state, b) {
-  const f = lectureEnVigueur(state, 'financement').get(b.id);
-  if (!f) throw new DomainError('LOTS_ABSENTS', `Le financement du projet ${b.id} n'a pas été calculé par la base pour cet état.`, { lecture: 'financement', budgetId: b.id });
+  const envId = envelopeIdOf(state, b);
+  const useFn = Boolean(envId);
+  const f = useFn ? lectureEnVigueur(state, 'fnEnveloppes').get(envId) : lectureEnVigueur(state, 'financement').get(b.id);
+  if (!f) throw new DomainError('LOTS_ABSENTS', `Le financement du projet ${b.id} n'a pas été calculé par la base pour cet état.`, { lecture: useFn ? 'fnEnveloppes' : 'financement', budgetId: b.id, envelopeId: envId });
   const pending = overrunsOf(state, b.id).find((x) => x.status === 'pending') ?? null;
   // Par tâche : engagé et réglé depuis l'attribution (tâches qui ont des charges), réglé avant l'attribution.
   const byTask = {};
   const beforeByTask = {};
-  for (const t of lectureEnVigueur(state, 'financementTaches').par('budgetId', b.id)) {
-    if (t.hasCharges) byTask[t.taskId] = { engagedCents: t.engagedCents, paidCents: t.paidCents, unbounded: t.unbounded };
-    if (t.hasPaidBefore) beforeByTask[t.taskId] = t.paidBeforeCents;
+  if (useFn) {
+    for (const t of lectureEnVigueur(state, 'fnVentilations').par('envelopeId', envId)) {
+      if (t.hasCharges) byTask[t.requesterId] = { engagedCents: t.engagedCents, paidCents: t.paidCents, unbounded: t.unbounded };
+      if (t.hasPaidBefore) beforeByTask[t.requesterId] = t.paidBeforeCents;
+    }
+  } else {
+    for (const t of lectureEnVigueur(state, 'financementTaches').par('budgetId', b.id)) {
+      if (t.hasCharges) byTask[t.taskId] = { engagedCents: t.engagedCents, paidCents: t.paidCents, unbounded: t.unbounded };
+      if (t.hasPaidBefore) beforeByTask[t.taskId] = t.paidBeforeCents;
+    }
   }
   const fig = {
     fundingSource: f.fundingSource,
     fundingSourceLocked: f.fundingSourceLocked,
     budgetId: b.id,
+    envelopeId: envId,
     /** Paramètre différenciant : `standard` (projet de la vie financé) ou `life` (projet de vie, non standard). */
     kind: 'standard',
     nonStandard: false,
@@ -168,7 +182,7 @@ export function fundingFigures(state, b) {
       gapCents: f.gapCents,
       keepCents: f.keepCents,
       giveBackCents: f.giveBackCents,
-      allTasksDone: f.allTasksDone,
+      allTasksDone: useFn ? f.allSubItemsDone : f.allTasksDone,
     }),
   });
   return fig;
@@ -176,11 +190,22 @@ export function fundingFigures(state, b) {
 
 /**
  * Un règlement validé sur l'enveloppe d'un projet, relu par la base juste après son écriture (lecture
- * `financementReglements`) : réglé de sa tâche avec et sans lui, part nécessaire, dépassements de la part et du plafond.
+ * `fnReglements`, procédure PROC_FN_reglements) : réglé de sa tâche avec et sans lui, part nécessaire,
+ * dépassements de la part et du plafond.
  */
 export function reglementDe(state, operationId) {
+  const fnRow = lectureEnVigueur(state, 'fnReglements').get(operationId);
+  if (fnRow) {
+    return {
+      ...fnRow,
+      taskPaidCents: fnRow.itemPaidCents,
+      taskPaidOthersCents: fnRow.itemPaidOthersCents,
+      projectPaidCents: fnRow.envelopePaidCents,
+      projectPaidOthersCents: fnRow.envelopePaidOthersCents,
+    };
+  }
   const r = lectureEnVigueur(state, 'financementReglements').get(operationId);
-  if (!r) throw new DomainError('LOTS_ABSENTS', `Le règlement ${operationId} n'a pas été relu par la base pour cet état.`, { lecture: 'financementReglements', operationId });
+  if (!r) throw new DomainError('LOTS_ABSENTS', `Le règlement ${operationId} n'a pas été relu par la base pour cet état.`, { lecture: 'fnReglements', operationId });
   return r;
 }
 

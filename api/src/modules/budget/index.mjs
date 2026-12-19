@@ -13,6 +13,7 @@ import { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, isNearCap, NEAR_CAP_
 export { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, isNearCap, NEAR_CAP_USED_PCT };
 import { createFunding } from './funding-commands.mjs';
 import { fundingExtensions } from './funding-extensions.mjs';
+import { financementBridgeExtensions, syncEnvelopeFromBudget } from './funding-fn-bridge.mjs';
 
 import { createBudgetViews, DIRECTIONS, toEuros } from './views.mjs';
 import { createBudgetGuards } from './guards.mjs';
@@ -48,9 +49,9 @@ export default {
   label: 'Budget Management',
   level: 2,
   role: 'metier',
-  dependsOn: ['users', 'core', 'cycle'],
+  dependsOn: ['users', 'core', 'cycle', 'financement'],
   // P4 · Lecture déclarée : les natures des dépendances que ce middleware lit.
-  reads: ['user', 'coreProject', 'task'],
+  reads: ['user', 'coreProject', 'task', 'envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn'],
   kinds: {
     // Financement des projets de la vie (funding.mjs) : demandes de part des tâches et dépassements d'enveloppe.
     projectOverrun: {
@@ -152,8 +153,10 @@ export default {
       const life = socle.om.list(state, 'budget', (b) => b.userId === userId && b.role === 'life')[0];
       return life ? { id: life.id, coreProjectId: life.coreProjectId } : null;
     },
-    // Financement des projets : garde de rattachement d'une tâche, retour à sa complétion, validation d'un règlement.
+    // Financement des projets : garde de rattachement d'une tâche, retour à sa complétion, validation d'un règlement,
+    // et spécialisation `coreProject` sur le middleware transverse Financement (`FN_`).
     ...fundingExtensions,
+    ...financementBridgeExtensions,
     /** Un projet renommé renomme le Budget dont il est la racine : listes, registre et alertes gardent le même nom. */
     onCoreProjectChange(tx, { project }, socle) {
       // Toute modification du projet réaligne le nom, ce qui rattrape aussi un renommage antérieur à cette règle.
@@ -261,7 +264,9 @@ export default {
         if (om.list(tx.draft, 'budget', (b) => b.coreProjectId === coreProjectId).length) {
           fail('UNIQUENESS_VIOLATION', 'Ce projet noyau sert déjà de racine à un Budget.', { coreProjectId });
         }
-        return om.create(tx, 'budget', { role: 'standard', name: text('name', name, { required: true, max: 200 }), coreProjectId, parentBudgetId, capsCents: {}, ...(entierPositif(hourlyRateCents) ? { hourlyRateCents } : {}), ...(mode ? { taskCostMode: mode } : {}), ...(essentielDe(essential) ? { essential: true } : {}) });
+        const created = om.create(tx, 'budget', { role: 'standard', name: text('name', name, { required: true, max: 200 }), coreProjectId, parentBudgetId, capsCents: {}, ...(entierPositif(hourlyRateCents) ? { hourlyRateCents } : {}), ...(mode ? { taskCostMode: mode } : {}), ...(essentielDe(essential) ? { essential: true } : {}) });
+        syncEnvelopeFromBudget(tx, socle, created);
+        return created;
       },
 
       // ---------- commandes (par sujet) ----------

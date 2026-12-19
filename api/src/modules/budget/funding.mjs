@@ -10,14 +10,16 @@ export * from './funding-rules.mjs';
 
 
 /**
- * Chiffres de financement d'une tâche dans son projet, calculés par la base (procédure PROC_MP_financement_taches,
- * lecture `financementTaches`) : part, engagé, réglé, reste, charges prévues non réglées et part inutilisée d'une tâche
- * terminée (à rendre à l'enveloppe). Budget restant au temps [P] : part × (temps prévu − temps consommé) / temps prévu,
- * négatif quand le temps est dépassé ; ou, au choix du projet, taux horaire × heures passées.
+ * Chiffres de financement d'une tâche dans son projet, calculés par PostgreSQL via le moteur générique FN_
+ * (`PROC_FN_ventilations`, lecture `fnVentilations`) : part, engagé, réglé, reste, jauge, charges prévues non réglées
+ * et part inutilisée d'une tâche terminée (à rendre à l'enveloppe).
  */
 export function taskFunding(state, fig, taskId) {
-  const t = lectureEnVigueur(state, 'financementTaches').get(`${fig.budgetId}|${taskId}`);
-  if (!t) throw new DomainError('LOTS_ABSENTS', `Le financement de la tâche ${taskId} n'a pas été calculé par la base pour cet état.`, { lecture: 'financementTaches', budgetId: fig.budgetId, taskId });
+  const useFn = Boolean(fig.envelopeId);
+  const t = useFn
+    ? lectureEnVigueur(state, 'fnVentilations').get(`${fig.envelopeId}|${taskId}`)
+    : lectureEnVigueur(state, 'financementTaches').get(`${fig.budgetId}|${taskId}`);
+  if (!t) throw new DomainError('LOTS_ABSENTS', `Le financement de la tâche ${taskId} n'a pas été calculé par la base pour cet état.`, { lecture: useFn ? 'fnVentilations' : 'financementTaches', budgetId: fig.budgetId, envelopeId: fig.envelopeId ?? null, taskId });
   const figures = {
     /** Mode choisi par le projet, et le montant à montrer : « Budget restant » (temps restant) ou « Budget consommé » (taux × heures). */
     restMode: t.restMode,
@@ -41,6 +43,7 @@ export function taskFunding(state, fig, taskId) {
     unbounded: t.unbounded,
     paidBeforeCents: t.paidBeforeCents,
     unusedCents: t.unusedCents,
+    ...(useFn ? { budgetGaugeCents: t.budgetGaugeCents, effectiveSpentCents: t.effectiveSpentCents } : {}),
   };
   // Gardes des commandes : demande ouverte de la tâche et ce qu'elle porterait au-delà du plafond du projet ; part pas
   // encore planifiée en charges (hors des réponses de l'API).
@@ -60,7 +63,17 @@ export function taskFunding(state, fig, taskId) {
  */
 export function abandonPlan(state, b, now = today()) {
   const fig = fundingFigures(state, b);
-  const sorts = lectureEnVigueur(state, 'financementAbandon').par('budgetId', b.id);
+  const useFn = Boolean(fig.envelopeId);
+  const fnSorts = useFn ? lectureEnVigueur(state, 'fnAbandon').par('envelopeId', fig.envelopeId) : [];
+  // Correspondance chronologique exacte (même ordre ORDER BY coalesce(decidedAt, requestedAt), createdAt que FUNC_FN_abandon)
+  // entre `FN_envelope_overruns` et le miroir `MP_project_overruns` le temps de la transition vers F5.
+  const approvedLegacy = overrunsOf(state, b.id)
+    .filter((o) => o.status === 'approved')
+    .slice()
+    .sort((a, c) => (a.decidedAt ?? a.requestedAt ?? '').localeCompare(c.decidedAt ?? c.requestedAt ?? '') || (a.createdAt ?? '').localeCompare(c.createdAt ?? ''));
+  const sorts = useFn
+    ? fnSorts.map((row, idx) => ({ ...row, legacyId: approvedLegacy[idx]?.id ?? null }))
+    : lectureEnVigueur(state, 'financementAbandon').par('budgetId', b.id).map((row) => ({ ...row, legacyId: row.id }));
   const trimmed = sorts.find((x) => x.trimmed) ?? null;
   const sharesAfter = Object.fromEntries(
     Object.keys(sharesOf(b))
@@ -79,8 +92,10 @@ export function abandonPlan(state, b, now = today()) {
     /** Ce qui revient au budget de vie : enveloppe non consommée et dépassements autorisés devenus inutiles. */
     releasedCents: fig.guards.releasedByAbandonCents,
     sharesAfter,
-    trimmedOverrun: trimmed ? { id: trimmed.id, amountCents: trimmed.keptCents } : null,
-    cancelledOverrunIds: sorts.filter((x) => x.cancelled).map((x) => x.id),
+    trimmedOverrun: trimmed?.legacyId ? { id: trimmed.legacyId, amountCents: trimmed.keptCents } : null,
+    cancelledOverrunIds: sorts.filter((x) => x.cancelled && x.legacyId).map((x) => x.legacyId),
+    fnTrimmedOverrun: useFn && trimmed ? { id: trimmed.id, amountCents: trimmed.keptCents } : null,
+    fnCancelledOverrunIds: useFn ? fnSorts.filter((x) => x.cancelled).map((x) => x.id) : [],
     pendingOverrunIds,
     requestIds,
     plannedIds,

@@ -210,3 +210,8 @@ CALL "PROC_FN_ventilations"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- Plan d'abandon générique d'une enveloppe (FN_) : sort de chaque dépassement accordé (gardé, réduit ou annulé).
 -- Procédure FN_abandon (10-financement-fn.sql).
 CALL "PROC_FN_abandon"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+
+-- lecture fnReglements
+-- Règlements validés sur enveloppes (FN_) : poids de chaque charge validée sur son sous-élément et sur son enveloppe
+-- (gardes d'un règlement, lues juste après son écriture). Procédure FN_reglements (10-financement-fn.sql).
+CALL "PROC_FN_reglements"($1::text,$2::date,$3::text,NULL,NULL,NULL);

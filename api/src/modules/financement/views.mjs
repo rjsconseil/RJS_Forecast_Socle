@@ -95,6 +95,7 @@ export function envelopeFigures(state, om, envelope) {
       notPlannedCents: v.notPlannedCents,
       budgetGaugeCents: v.budgetGaugeCents,
       effectiveSpentCents: v.effectiveSpentCents,
+      computedGaugeCents: v.computedGaugeCents,
     };
   }
   const fig = {

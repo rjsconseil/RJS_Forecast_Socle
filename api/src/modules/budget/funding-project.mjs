@@ -7,6 +7,13 @@ import { expectedRevisionOf, money, oneOf, text } from '../../socle/validation.m
 import { occurrenceDates } from './recurrence.mjs';
 import { fmt, frDate, OVERRUN_REASONS, inRegime, returnsOf, isAbandoned, overrunView, fundingFigures } from './funding-rules.mjs';
 import { abandonPlan, abandonPreview, taskFunding } from './funding.mjs';
+import {
+  mirrorAbandon,
+  mirrorBillOverruns,
+  mirrorOpenRequestUpdate,
+  mirrorPendingOverrunUpdate,
+  syncEnvelopeFromBudget,
+} from './funding-fn-bridge.mjs';
 
 /** @param helpers gardes et écritures partagées avec `createFunding` */
 export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf, approval, grantRequest, newOverrun, noPendingOverrun }) {
@@ -52,20 +59,26 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
       if (x.status !== 'pending') fail('FORBIDDEN_BY_RULE', 'Cette demande a déjà reçu une décision.', { status: x.status });
       const decision = oneOf('decision', input.decision, ['approve', 'refuse']);
       const now = today();
-      om.update(tx, x, decision === 'refuse' ? { status: 'refused', decidedAt: now } : approval(tx.draft, tx.userId));
+      const bOwner = om.get(tx.draft, 'budget', x.budgetId);
+      const ovrPatch = decision === 'refuse' ? { status: 'refused', decidedAt: now } : approval(tx.draft, tx.userId);
+      om.update(tx, x, ovrPatch);
+      if (bOwner) mirrorPendingOverrunUpdate(tx, socle, bOwner, ovrPatch);
       const request = x.taskBudgetRequestId ? tx.draft.taskBudgetRequests[x.taskBudgetRequestId] : null;
       if (request?.status === 'awaiting-life') {
         const b = standardOf(tx.draft, tx.userId, x.budgetId);
         taskOf(tx.draft, tx.userId, b, request.taskId);
-        if (decision === 'refuse') om.update(tx, request, { status: 'refused', decidedAt: now });
-        else {
-          // Chiffres relus par la base avec le dépassement autorisé : la demande tient-elle sous le nouveau plafond ?
+        if (decision === 'refuse') {
+          om.update(tx, request, { status: 'refused', decidedAt: now });
+          mirrorOpenRequestUpdate(tx, socle, b, request.taskId, { status: 'refused', decidedAt: now });
+        } else {
+          // Chiffres relus par la base (fnEnveloppes / fnVentilations) avec le dépassement autorisé : la demande tient-elle sous le nouveau plafond ?
           const fig = fundingFigures(tx.draft, b);
           const over = taskFunding(tx.draft, fig, request.taskId).requestTopUpOverCeilingCents;
           if (over <= 0) grantRequest(tx, b, request);
           // Si la ventilation a changé entre-temps, la demande reste visible et doit être réexaminée.
           else {
             om.update(tx, request, { status: 'pending', overrunId: null });
+            mirrorOpenRequestUpdate(tx, socle, b, request.taskId, { status: 'pending', overrunId: null });
             const title = tx.draft.tasks[request.taskId]?.title ?? 'la tâche';
             notice = `Dépassement de ${fmt(x.amountCents)} autorisé : l’enveloppe passe à ${fmt(fig.ceilingCents)}. Mais les parts ont changé depuis la demande : accorder ${fmt(request.amountCents)} à « ${title} » demanderait encore ${fmt(over)}. La demande revient au projet pour être réexaminée.`;
           }
@@ -100,6 +113,7 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
         touched.add(id);
       }
       for (const x of billable) om.update(tx, x, { status: 'billed', billedAt: now });
+      mirrorBillOverruns(tx, socle, [...touched], now);
       return { billed: billable.map((x) => x.id) };
     });
     return { budgetIds: [...touched] };
@@ -158,6 +172,7 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
         abandonReason: reason,
         abandonment: preview,
       });
+      mirrorAbandon(tx, socle, current, plan, now);
       return { budgetId };
     });
     return { budgetId, abandonment: preview };
@@ -170,6 +185,7 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
       om.checkRevision(b, expectedRevisionOf(input));
       if (!isAbandoned(b)) fail('FORBIDDEN_BY_RULE', `Le projet « ${b.name} » n’est pas abandonné.`, { budgetId });
       om.update(tx, b, { abandonedAt: null, abandonReason: null, abandonment: null });
+      syncEnvelopeFromBudget(tx, socle, om.get(tx.draft, 'budget', budgetId));
       return { budgetId };
     });
     return { budgetId };
