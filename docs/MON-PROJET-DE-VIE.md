@@ -32,7 +32,7 @@ Le [middleware Budget](../api/src/modules/budget/structure.mjs) applique la règ
 
 - À la création, le montant initial reprend le total « Entrées » du budget récurrent, en centimes. Le serveur utilise la formule réglée `bpm.entreesType` et, à défaut, la somme des moyennes mensuelles des revenus récurrents actifs. Les encaissements ponctuels et les règlements sont exclus.
 - Pour une entrée mensuelle de 2 350 € et une première charge de 42 €, le poste reçoit un plafond de 2 350 €. Avec 42 € engagés, il reste 2 308 €.
-- Si les entrées sont nulles, le poste attend la première entrée positive. Le serveur conserve les références en attente dans `pendingCapRefs`. Un retrait explicite est mémorisé dans `removedCapRefs`.
+- Si les entrées sont nulles, le poste attend la première entrée positive : la ligne correspondante dans `MB_budget_caps` passe en état `pending`. Un retrait explicite la passe en état `removed` (sans suppression physique, jamais réinitialisée automatiquement).
 - Une nouvelle charge conserve un plafond existant et respecte un retrait explicite. Un changement de revenus ne recalcule pas les plafonds déjà fixés. Aucun traitement rétroactif n'est lancé sur les charges existantes.
 - L'assistant calcule le total après les lignes du lot puis applique les choix explicites. L'éditeur qui envoie des lignes individuelles enregistre les nouveaux revenus en premier.
 
