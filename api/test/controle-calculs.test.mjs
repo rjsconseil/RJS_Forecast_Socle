@@ -22,8 +22,8 @@ test('contrôle des calculs : lu tel quel, tiré du registre, ou calculé par l�
       protected readonly data = signal(null);
       amountOf(l) { return l.realizedCents ?? l.amountCents; }
       gapOf(l) { return l.capCents - l.engagedCents; }
-      protected readonly part = computed(() => calcul('projets.depassementDeLaPart', { nouvelle: this.v(), actuelle: this.c() }) ?? 0);
-      protected readonly triche = computed(() => calcul('projets.enveloppeAugmentee', { enveloppe: 1, ajout: 2 }) + this.extraCents);
+      protected readonly part = computed(() => calcul('financement.depassementDeLaPart', { nouvelle: this.v(), actuelle: this.c() }) ?? 0);
+      protected readonly triche = computed(() => calcul('financement.enveloppeAugmentee', { enveloppe: 1, ajout: 2 }) + this.extraCents);
     }`;
   const kind = (o, pipe = 'cents') => classifyOperand(o, pipe, code).kind;
   assert.equal(kind('o.amountCents'), 'brut');
@@ -145,9 +145,9 @@ test('calculs du site : le site évalue les formules en vigueur du registre, ave
   }
   const { socle } = await makeSocle();
   const admin = socle.modules.administration;
-  const lu = () => admin.calculsDuSite({}).calculs.find((c) => c.key === 'projets.enveloppeAugmentee');
-  assert.deepEqual(lu(), { key: 'projets.enveloppeAugmentee', formule: 'siInconnu(enveloppe, 0) + ajout', decimales: 0, unite: 'EUR', entrees: ['enveloppe', 'ajout'] });
-  await admin.setParameter('calcul.projets.enveloppeAugmentee', { value: 'enveloppe + ajout', expectedRevision: 0 });
+  const lu = () => admin.calculsDuSite({}).calculs.find((c) => c.key === 'financement.enveloppeAugmentee');
+  assert.deepEqual(lu(), { key: 'financement.enveloppeAugmentee', formule: 'siInconnu(enveloppe, 0) + ajout', decimales: 0, unite: 'EUR', entrees: ['enveloppe', 'ajout'] });
+  await admin.setParameter('calcul.financement.enveloppeAugmentee', { value: 'enveloppe + ajout', expectedRevision: 0 });
   assert.equal(lu().formule, 'enveloppe + ajout', 'la formule réglée est servie au site');
   const { reinitialiserCalculs } = await import('../src/socle/calc/calculs-serveur.mjs');
   reinitialiserCalculs();

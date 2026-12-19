@@ -153,7 +153,7 @@ export interface LifeProjects extends LifeHealthInfo {
   remainingCents: number;
   availableCents: number;
   approvedOverrunCents: number;
-  /** Réglé par les projets financés par le patrimoine (registre : projets.regleHorsCycle). */
+  /** Réglé par les projets financés par le patrimoine (registre : financement.regleHorsCycle). */
   paidFromWealthCents?: number;
   periodPaidCents: number | null;
   pendingRequests: ProjectOverrun[];

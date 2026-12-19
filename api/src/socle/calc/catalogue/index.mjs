@@ -3,6 +3,7 @@
 // paramètres administrés.
 import './budget.mjs';
 import './patrimoine.mjs';
+import './financement.mjs';
 import './projets.mjs';
 import './cycle.mjs';
 

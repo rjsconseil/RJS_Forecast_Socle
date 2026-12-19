@@ -67,3 +67,22 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT coalesce(statut = 'billed', fa
 -- Objectif daté visible : pas retiré par l'utilisateur.
 CREATE OR REPLACE FUNCTION "FUNC_PT_objectif_visible"(retire boolean) RETURNS boolean
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT retire IS NOT TRUE $$;
+
+-- Filtres génériques de la zone Financement (FN_) : enveloppes, demandes et dépassements.
+CREATE OR REPLACE FUNCTION "FUNC_FN_enveloppe_active"(statut text) RETURNS boolean
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT coalesce(statut = 'active', false) $$;
+
+CREATE OR REPLACE FUNCTION "FUNC_FN_enveloppe_en_regime"(montant bigint, attribution date) RETURNS boolean
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT montant IS NOT NULL AND attribution IS NOT NULL $$;
+
+CREATE OR REPLACE FUNCTION "FUNC_FN_demande_ouverte"(statut text) RETURNS boolean
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT coalesce(statut IN ('pending', 'awaiting-life'), false) $$;
+
+CREATE OR REPLACE FUNCTION "FUNC_FN_depassement_en_attente"(statut text) RETURNS boolean
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT coalesce(statut = 'pending', false) $$;
+
+CREATE OR REPLACE FUNCTION "FUNC_FN_depassement_accorde"(statut text) RETURNS boolean
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT coalesce(statut = 'approved', false) $$;
+
+CREATE OR REPLACE FUNCTION "FUNC_FN_depassement_facture"(statut text) RETURNS boolean
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT coalesce(statut = 'billed', false) $$;

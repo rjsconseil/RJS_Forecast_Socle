@@ -97,7 +97,7 @@ BEGIN
       FROM "FUNC_MP_financement_lignes"($1, $2) l
       GROUP BY l."budgetId"
     ),
-    -- Dépassements : accordés (agrégat projets.depassementsAccordes), facturés (projets.depassementsFactures),
+    -- Dépassements : accordés (agrégat financement.depassementsAccordes), facturés (financement.depassementsFactures),
     -- facturables au jour, prochaine date de facturation.
     d AS (
       SELECT o."budgetId",
@@ -111,13 +111,13 @@ BEGIN
       WHERE o.user_id = $1
       GROUP BY o."budgetId"
     ),
-    -- Parts accordées aux tâches (agrégat projets.parts).
+    -- Parts accordées aux tâches (agrégat financement.parts).
     p AS (
       SELECT b.id, outils."FUNC_arrondi"(coalesce(sum(%5$s), 0), %6$s) AS parts
       FROM b CROSS JOIN LATERAL jsonb_each_text(b."taskSharesCents") k
       GROUP BY b.id
     ),
-    -- Demandes ouvertes : ce que chacune ajoute à la part déjà accordée (projets.complementDemande).
+    -- Demandes ouvertes : ce que chacune ajoute à la part déjà accordée (financement.complementDemande).
     r AS (
       SELECT x."budgetId", coalesce(sum(%7$s), 0) AS demandes
       FROM "MP_task_budget_requests" x
@@ -148,8 +148,8 @@ BEGIN
       FROM b JOIN "MP_tasks" m ON m.user_id = $1 AND m."projectId" = b."coreProjectId"
       GROUP BY b.id
     ),
-    -- Plafond = enveloppe + dépassements accordés (projets.plafond) ; enveloppe ramenée au réglé si abandon
-    -- (projets.enveloppeApresAbandon).
+    -- Plafond = enveloppe + dépassements accordés (financement.plafond) ; enveloppe ramenée au réglé si abandon
+    -- (financement.enveloppeApresAbandon).
     g AS (
       SELECT f.id, f.regime, f.source, f.enveloppe, f.enveloppe_brute, f.attribution, f.accordes, f.factures,
              f.accordes_bruts, f.facturable, f.prochaine, f.parts, f.demandes, f.paye, f.engage, f.avant, f.hors_parts, f.regle,
@@ -185,18 +185,18 @@ BEGIN
     LEFT JOIN tt ON tt.id = h.id
     ORDER BY h.id
   $q$,
-    outils."FUNC_formule_appliquee"('projets.depassementsAccordes', depassement, depassement_sql),
-    outils."FUNC_formule_appliquee"('projets.depassementsFactures', depassement, depassement_sql),
-    coalesce(outils."FUNC_formule_decimales"('projets.depassementsAccordes')::text, 'NULL'),
-    coalesce(outils."FUNC_formule_decimales"('projets.depassementsFactures')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('projets.parts', ARRAY['montant'], ARRAY['k.value::bigint']),
-    coalesce(outils."FUNC_formule_decimales"('projets.parts')::text, 'NULL'),
-    outils."FUNC_formule_arrondie"('projets.complementDemande', ARRAY['demande', 'part'],
+    outils."FUNC_formule_appliquee"('financement.depassementsAccordes', depassement, depassement_sql),
+    outils."FUNC_formule_appliquee"('financement.depassementsFactures', depassement, depassement_sql),
+    coalesce(outils."FUNC_formule_decimales"('financement.depassementsAccordes')::text, 'NULL'),
+    coalesce(outils."FUNC_formule_decimales"('financement.depassementsFactures')::text, 'NULL'),
+    outils."FUNC_formule_appliquee"('financement.parts', ARRAY['montant'], ARRAY['k.value::bigint']),
+    coalesce(outils."FUNC_formule_decimales"('financement.parts')::text, 'NULL'),
+    outils."FUNC_formule_arrondie"('financement.complementDemande', ARRAY['demande', 'part'],
                                    ARRAY['x."amountCents"', '(b."taskSharesCents" ->> x."taskId")::bigint']),
-    outils."FUNC_formule_arrondie"('projets.plafond', ARRAY['enveloppe', 'accordes'], ARRAY['f.enveloppe', 'f.accordes']),
-    outils."FUNC_formule_arrondie"('projets.enveloppeApresAbandon', ARRAY['enveloppe', 'paye', 'facture'],
+    outils."FUNC_formule_arrondie"('financement.plafond', ARRAY['enveloppe', 'accordes'], ARRAY['f.enveloppe', 'f.accordes']),
+    outils."FUNC_formule_arrondie"('financement.enveloppeApresAbandon', ARRAY['enveloppe', 'paye', 'facture'],
                                    ARRAY['f.enveloppe', 'f.paye', 'f.factures']),
-    outils."FUNC_formule_arrondie"('projets.libereParAbandon', ARRAY['plafondAvant', 'plafondApres'],
+    outils."FUNC_formule_arrondie"('financement.libereParAbandon', ARRAY['plafondAvant', 'plafondApres'],
                                    ARRAY['h.plafond_avant', 'h.plafond_apres']))
   USING profil, jour;
 END $$;
@@ -204,7 +204,7 @@ END $$;
 -- Chiffres d'une tâche dans son projet, une ligne par tâche : les tâches du projet, celles qui ont une part, une
 -- charge ou une demande ouverte sur son budget. On y relie ses charges (engagé, réglé, avant l'attribution), sa part,
 -- sa demande ouverte et ses heures ; une tâche sans charge reste listée, d'où les jointures ouvertes. Budget restant
--- selon le temps restant (projets.resteSelonLeTemps) ou selon le temps consommé (projets.coutDuTempsPasse), au choix
+-- selon le temps restant (financement.resteSelonLeTemps) ou selon le temps consommé (financement.coutDuTempsPasse), au choix
 -- du projet ; colonnes des gardes : ce qu'une demande ouverte porterait au-delà du plafond ; part pas encore planifiée.
 CREATE OR REPLACE FUNCTION "FUNC_MP_financement_taches"(profil text, jour date)
 RETURNS TABLE (id text, "budgetId" text, "taskId" text, "shareCents" bigint, "engagedCents" bigint, "paidCents" bigint,
@@ -283,15 +283,15 @@ BEGIN
     FROM y
     ORDER BY 1
   $q$,
-    outils."FUNC_formule_arrondie"('projets.resteSelonLeTemps', ARRAY['part'] || heures, ARRAY['x.part'] || heures_sql),
-    outils."FUNC_formule_arrondie"('projets.coutDuTempsPasse', ARRAY['tauxHoraire', 'heuresPassees'], ARRAY['x.taux', 'x.passees']),
-    outils."FUNC_formule_arrondie"('projets.tempsRestant', heures, heures_sql),
-    outils."FUNC_formule_arrondie"('projets.tempsConsomme', heures, heures_sql),
-    outils."FUNC_formule_arrondie"('projets.consommationAchats', ARRAY['paye', 'part'], ARRAY['x.paye', 'x.part']),
-    outils."FUNC_formule_arrondie"('projets.tresorerieRestante', ARRAY['part', 'paye'], ARRAY['x.part', 'x.paye']),
-    outils."FUNC_formule_arrondie"('projets.partInutilisee', ARRAY['terminee', 'ouvert', 'part', 'paye'],
+    outils."FUNC_formule_arrondie"('financement.resteSelonLeTemps', ARRAY['part'] || heures, ARRAY['x.part'] || heures_sql),
+    outils."FUNC_formule_arrondie"('financement.coutDuTempsPasse', ARRAY['tauxHoraire', 'heuresPassees'], ARRAY['x.taux', 'x.passees']),
+    outils."FUNC_formule_arrondie"('financement.tempsRestant', heures, heures_sql),
+    outils."FUNC_formule_arrondie"('financement.tempsConsomme', heures, heures_sql),
+    outils."FUNC_formule_arrondie"('financement.consommationAchats', ARRAY['paye', 'part'], ARRAY['x.paye', 'x.part']),
+    outils."FUNC_formule_arrondie"('financement.tresorerieRestante', ARRAY['part', 'paye'], ARRAY['x.part', 'x.paye']),
+    outils."FUNC_formule_arrondie"('financement.partInutilisee', ARRAY['terminee', 'ouvert', 'part', 'paye'],
                                    ARRAY['x.terminee::integer', 'x.engage - x.paye', 'x.part', 'x.paye']),
-    outils."FUNC_formule_arrondie"('projets.valeurDuTempsConsomme', ARRAY['part', 'reste'], ARRAY['y.part', 'y.reste']))
+    outils."FUNC_formule_arrondie"('financement.valeurDuTempsConsomme', ARRAY['part', 'reste'], ARRAY['y.part', 'y.reste']))
   USING profil, jour;
 END $$;
 
@@ -319,7 +319,7 @@ LANGUAGE sql STABLE AS $$
 -- Règlements validés d'un projet, un par mouvement : chaque charge réglée sur l'enveloppe (depuis l'attribution), avec
 -- ce qu'elle pèse sur sa tâche et sur son projet. Sert aux gardes d'un règlement, lues juste après son écriture dans le
 -- brouillon : réglé de la tâche avec et sans ce règlement, part nécessaire, dépassement de la part et de l'accord
--- (projets.depassementDeLAccord), réglé du projet avec et sans ce règlement et dépassement du plafond. Le règlement n'a
+-- (financement.depassementDeLAccord), réglé du projet avec et sans ce règlement et dépassement du plafond. Le règlement n'a
 -- de sens qu'avec les chiffres de son projet en régime et son mouvement de charge, d'où les jointures internes.
 CREATE OR REPLACE FUNCTION "FUNC_MP_financement_reglements"(profil text, jour date)
 RETURNS TABLE (id text, "budgetId" text, "taskId" text, "amountCents" bigint, "taskPaidCents" bigint,
@@ -350,7 +350,7 @@ BEGIN
     FROM x
     ORDER BY x.id
   $q$,
-    outils."FUNC_formule_arrondie"('projets.depassementDeLAccord', ARRAY['besoin', 'part', 'disponible'],
+    outils."FUNC_formule_arrondie"('financement.depassementDeLAccord', ARRAY['besoin', 'part', 'disponible'],
                                    ARRAY['x.tache', 'x.part', 'x.disponible']))
   USING profil, jour;
 END $$;
@@ -391,12 +391,12 @@ LANGUAGE sql STABLE AS $$
     FROM "MP_tasks" t WHERE t.user_id = profil
     UNION ALL
     SELECT 'formule', k.cle, outils."FUNC_formule_sql"(k.cle)
-    FROM unnest(ARRAY['projets.depassementsAccordes', 'projets.depassementsFactures', 'projets.parts',
-                      'projets.complementDemande', 'projets.plafond', 'projets.enveloppeApresAbandon',
-                      'projets.libereParAbandon', 'projets.resteSelonLeTemps', 'projets.coutDuTempsPasse',
-                      'projets.tempsRestant', 'projets.tempsConsomme', 'projets.consommationAchats',
-                      'projets.tresorerieRestante', 'projets.partInutilisee', 'projets.valeurDuTempsConsomme',
-                      'projets.depassementDeLAccord']) AS k(cle)
+    FROM unnest(ARRAY['financement.depassementsAccordes', 'financement.depassementsFactures', 'financement.parts',
+                      'financement.complementDemande', 'financement.plafond', 'financement.enveloppeApresAbandon',
+                      'financement.libereParAbandon', 'financement.resteSelonLeTemps', 'financement.coutDuTempsPasse',
+                      'financement.tempsRestant', 'financement.tempsConsomme', 'financement.consommationAchats',
+                      'financement.tresorerieRestante', 'financement.partInutilisee', 'financement.valeurDuTempsConsomme',
+                      'financement.depassementDeLAccord']) AS k(cle)
     UNION ALL
     SELECT 'reglage', 'seuil.horizon.engage', outils."FUNC_reglage_entier"('seuil.horizon.engage')::text
   ) x

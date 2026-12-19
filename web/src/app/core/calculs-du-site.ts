@@ -3,7 +3,7 @@
 // les formules en vigueur au démarrage (GET /api/reglages/bootstrap ou /api/reglages/calculs) et les évalue avec le
 // moteur partagé `shared/calc/formula.mjs` (REV-08) : une formule modifiée dans Réglages change aussi ces chiffres.
 //
-// Usage : `calcul('projets.enveloppeAugmentee', { enveloppe, ajout })` → nombre arrondi, ou null si une entrée manque.
+// Usage : `calcul('financement.enveloppeAugmentee', { enveloppe, ajout })` → nombre arrondi, ou null si une entrée manque.
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -18,8 +18,8 @@ export const CALCULS_DU_SITE: CalculDuSite[] = [
   { key: 'budget.provisionParPeriode', formule: 'arrondiSup(objectif / periodes)', decimales: 0 },
   { key: 'patrimoine.progression', formule: 'pourcentage(stock, objectif)', decimales: 1 },
   { key: 'patrimoine.ecartAuPatrimoineVise', formule: 'abs(objectif - stock)', decimales: 0 },
-  { key: 'projets.enveloppeAugmentee', formule: 'siInconnu(enveloppe, 0) + ajout', decimales: 0 },
-  { key: 'projets.depassementDeLaPart', formule: 'max(0, nouvelle - siInconnu(actuelle, 0) - max(0, siInconnu(disponible, 0)))', decimales: 0 },
+  { key: 'financement.enveloppeAugmentee', formule: 'siInconnu(enveloppe, 0) + ajout', decimales: 0 },
+  { key: 'financement.depassementDeLaPart', formule: 'max(0, nouvelle - siInconnu(actuelle, 0) - max(0, siInconnu(disponible, 0)))', decimales: 0 },
   { key: 'projets.partDesProjetsTermines', formule: 'si(projets > 0, termines / projets * 100, 0)', decimales: 0 },
 ];
 

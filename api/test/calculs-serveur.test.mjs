@@ -137,20 +137,20 @@ test('calculs du serveur, famille Patrimoine : mêmes résultats que la projecti
 
 test('calculs du serveur, famille Mes projets : mêmes résultats que les chiffres des tâches et des enveloppes d’avant', () => {
   reinitialiserCalculs();
-  assert.equal(calcul('projets.resteSelonLeTemps', { part: 45000, heuresPrevues: 10, heuresPassees: 4 }), 27000);
-  assert.equal(calcul('projets.resteSelonLeTemps', { part: 45000, heuresPrevues: 10, heuresPassees: 12 }), -9000, 'temps dépassé : reste négatif');
-  assert.equal(calcul('projets.resteSelonLeTemps', { part: 45000, heuresPrevues: null, heuresPassees: 4 }), null);
-  assert.equal(calcul('projets.tempsConsomme', { heuresPrevues: 3, heuresPassees: 1 }), 33.3);
-  assert.equal(calcul('projets.partInutilisee', { terminee: 1, ouvert: 0, part: 45000, paye: 40000 }), 5000);
-  assert.equal(calcul('projets.partInutilisee', { terminee: 1, ouvert: 0, part: null, paye: 40000 }), 0, 'sans part : rien à rendre');
-  assert.equal(calcul('projets.partInutilisee', { terminee: 0, ouvert: 0, part: 45000, paye: 0 }), 0);
+  assert.equal(calcul('financement.resteSelonLeTemps', { part: 45000, heuresPrevues: 10, heuresPassees: 4 }), 27000);
+  assert.equal(calcul('financement.resteSelonLeTemps', { part: 45000, heuresPrevues: 10, heuresPassees: 12 }), -9000, 'temps dépassé : reste négatif');
+  assert.equal(calcul('financement.resteSelonLeTemps', { part: 45000, heuresPrevues: null, heuresPassees: 4 }), null);
+  assert.equal(calcul('financement.tempsConsomme', { heuresPrevues: 3, heuresPassees: 1 }), 33.3);
+  assert.equal(calcul('financement.partInutilisee', { terminee: 1, ouvert: 0, part: 45000, paye: 40000 }), 5000);
+  assert.equal(calcul('financement.partInutilisee', { terminee: 1, ouvert: 0, part: null, paye: 40000 }), 0, 'sans part : rien à rendre');
+  assert.equal(calcul('financement.partInutilisee', { terminee: 0, ouvert: 0, part: 45000, paye: 0 }), 0);
   assert.equal(calcul('projets.avancement', { terminees: 0, taches: 0 }), 0);
   assert.equal(calcul('projets.avancement', { terminees: 1, taches: 3 }), 33);
   assert.equal(calcul('projets.tempsSurPrevu', { passees: 1800, prevues: 4000, toutesEstimees: 0 }), null);
-  assert.equal(calcul('projets.complementDemande', { demande: 30000, part: 45000 }), 0);
-  assert.equal(calcul('projets.enveloppeApresAbandon', { enveloppe: 200000, paye: 120000, facture: 0 }), 120000);
-  assert.equal(agregat('projets.sommeDesEnveloppes', [{ allocationCents: 1000 }, { allocationCents: null }]), 1000);
-  assert.equal(agregat('projets.depassementsAccordes', [{ status: 'approved', amountCents: 500 }, { status: 'billed', amountCents: 300 }]), 500);
+  assert.equal(calcul('financement.complementDemande', { demande: 30000, part: 45000 }), 0);
+  assert.equal(calcul('financement.enveloppeApresAbandon', { enveloppe: 200000, paye: 120000, facture: 0 }), 120000);
+  assert.equal(agregat('financement.sommeDesEnveloppes', [{ allocationCents: 1000 }, { allocationCents: null }]), 1000);
+  assert.equal(agregat('financement.depassementsAccordes', [{ status: 'approved', amountCents: 500 }, { status: 'billed', amountCents: 300 }]), 500);
 });
 
 test('calculs du serveur : la source des lignes d’un agrégat se choisit parmi les formes qui lisent le même objet', async () => {

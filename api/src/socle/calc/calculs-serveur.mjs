@@ -31,7 +31,7 @@ export const CALCUL_PARAM_PREFIX = 'calcul.';
 export const CALCUL_SOURCE_PREFIX = 'calcul-source.';
 
 /** Familles des calculs du serveur, dans l'ordre de la page. */
-export const FAMILLES_CALCULS = ['Budget', 'Patrimoine', 'Mes projets', 'Cycle', 'Applications autonomes'];
+export const FAMILLES_CALCULS = ['Budget', 'Patrimoine', 'Financement', 'Mes projets', 'Cycle', 'Applications autonomes'];
 
 const CALCULS = new Map();
 /** Formes de ligne déclarées, par nom (`cle`). */
