@@ -1,7 +1,7 @@
 // CODE D'INSTALLATION DE LA BASE — préparation des calculs (lot de nuit ou à la demande) et nettoyage du cache.
 //
-// `preparer(url, { jour, profil })` lance les trois lots de section (`PROC_CL_lot`, `PROC_MB_lot`, `PROC_MP_lot`) en
-// mode 'enregistrer' pour chaque profil actif (ou un seul), en REPEATABLE READ : fonctionne à chaud pendant que le site
+// `preparer(url, { jour, profil })` lance les quatre lots de section (`PROC_CL_lot`, `PROC_MB_lot`, `PROC_MP_lot`,
+// `PROC_FN_lot`) en mode 'enregistrer' pour chaque profil actif (ou un seul), en REPEATABLE READ : fonctionne à chaud
 // tourne (verrous consultatifs par procédure et profil), afin que les écrans du matin servent tout de suite des
 // résultats enregistrés sans recalculer au changement de jour.
 //
@@ -10,7 +10,7 @@
 import pg from 'pg';
 import { CLE_VERSION, versionInstallation } from './version.mjs';
 
-const LOTS = ['PROC_CL_lot', 'PROC_MB_lot', 'PROC_MP_lot'];
+const LOTS = ['PROC_CL_lot', 'PROC_MB_lot', 'PROC_MP_lot', 'PROC_FN_lot'];
 const TYPES_LUS_EN_BASE = ['integer', 'number', 'boolean', 'text', 'list'];
 
 function jourLocal(date = new Date()) {

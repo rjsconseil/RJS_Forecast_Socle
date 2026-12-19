@@ -10,6 +10,7 @@
 // ligne à ligne (nombre de lignes et empreinte md5 de toutes les valeurs reprises).
 import pg from 'pg';
 import { q } from '../../api/src/socle/data/engines/tables.mjs';
+import { CLES_FORMULES_MIGREES_DEPUIS_PROJETS } from '../../api/src/socle/calc/catalogue/financement.mjs';
 
 const NON_REPRISES = new Set(['PARAM_tables', 'PARAM_colonnes', 'PARAM_objets_sql', 'PARAM_lectures', 'PARAM_limites',
   'PARAM_empreintes', 'PARAM_lancements', 'PARAM_formules', 'PARAM_reglages']);
@@ -114,6 +115,8 @@ export async function rechargerDepuis(ancienneUrl, neuve, plan) {
     }
     const financement = await peuplerFinancement(neuve, plan, releve);
     if (financement) releve.financement = financement;
+    const formulesMigrees = await migrerFormulesFinancement(neuve, plan);
+    if (formulesMigrees) releve.formulesFinancementMigrees = formulesMigrees;
     await ancienne.query('COMMIT');
     return releve;
   } finally {
@@ -365,4 +368,69 @@ async function peuplerFinancement(neuve, plan, releve) {
     requests: reqIns.rowCount,
     returns: retIns.rowCount,
   };
+}
+
+/**
+ * Migration pérenne des réglages de formules déplacés de `projets.*` vers `financement.*` (Jalon F2 / Q5) :
+ * reprend automatiquement toute formule, source ou libellé personnalisé dans REG_parameters, REG_settings_journal
+ * et REG_settings_snapshots. Idempotent : ne modifie que les anciennes clés encore présentes.
+ */
+async function migrerFormulesFinancement(neuve, plan) {
+  const tablesDuPlan = new Set(plan.map((t) => t.table));
+  if (!tablesDuPlan.has('REG_parameters')) return null;
+  const prefixes = ['calcul.', 'calcul-source.', 'metric-label.'];
+  const paires = prefixes.flatMap((p) =>
+    CLES_FORMULES_MIGREES_DEPUIS_PROJETS.map((c) => ({ ancien: `${p}projets.${c}`, nouveau: `${p}financement.${c}` })),
+  );
+  const payload = JSON.stringify(paires);
+
+  const paramsUpd = await neuve.query(`
+    WITH m AS (SELECT ancien, nouveau FROM jsonb_to_recordset($1::jsonb) AS x(ancien text, nouveau text))
+    UPDATE "REG_parameters" p
+    SET id = CASE WHEN p.id = m.ancien THEN m.nouveau ELSE p.id END,
+        key = m.nouveau
+    FROM m
+    WHERE p.key = m.ancien
+      AND NOT EXISTS (SELECT 1 FROM "REG_parameters" ex WHERE ex.key = m.nouveau OR ex.id = m.nouveau)
+  `, [payload]);
+
+  let journal = 0;
+  if (tablesDuPlan.has('REG_settings_journal')) {
+    const jUpd = await neuve.query(`
+      WITH m AS (SELECT ancien, nouveau FROM jsonb_to_recordset($1::jsonb) AS x(ancien text, nouveau text))
+      UPDATE "REG_settings_journal" j
+      SET key = m.nouveau
+      FROM m
+      WHERE j.key = m.ancien
+    `, [payload]);
+    journal = jUpd.rowCount;
+  }
+
+  let snapshots = 0;
+  if (tablesDuPlan.has('REG_settings_snapshots')) {
+    const sUpd = await neuve.query(`
+      WITH m AS (SELECT ancien, nouveau FROM jsonb_to_recordset($1::jsonb) AS x(ancien text, nouveau text)),
+      cibles AS (
+        SELECT s.id,
+               jsonb_object_agg(
+                 CASE WHEN m.nouveau IS NOT NULL AND NOT (s.values ? m.nouveau) THEN m.nouveau ELSE kv.key END,
+                 kv.value
+               ) AS nouvelles_valeurs
+        FROM "REG_settings_snapshots" s
+        CROSS JOIN LATERAL jsonb_each(s.values) AS kv(key, value)
+        LEFT JOIN m ON m.ancien = kv.key
+        WHERE jsonb_typeof(s.values) = 'object'
+          AND EXISTS (SELECT 1 FROM m mm WHERE s.values ? mm.ancien)
+        GROUP BY s.id
+      )
+      UPDATE "REG_settings_snapshots" s
+      SET values = c.nouvelles_valeurs
+      FROM cibles c
+      WHERE s.id = c.id
+    `, [payload]);
+    snapshots = sUpd.rowCount;
+  }
+
+  if (paramsUpd.rowCount === 0 && journal === 0 && snapshots === 0) return null;
+  return { parameters: paramsUpd.rowCount, journal, snapshots };
 }

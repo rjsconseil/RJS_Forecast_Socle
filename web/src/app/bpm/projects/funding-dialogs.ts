@@ -101,7 +101,7 @@ export class BpmEnvelopeDialog implements OnInit {
   protected readonly total = computed(() => {
     const v = this.parsed();
     if (typeof v !== 'number') return null;
-    return calcul('projets.enveloppeAugmentee', { enveloppe: this.mode() === 'add' ? this.budget().allocationCents : 0, ajout: enCentimes(v) });
+    return calcul('financement.enveloppeAugmentee', { enveloppe: this.mode() === 'add' ? this.budget().allocationCents : 0, ajout: enCentimes(v) });
   });
   protected readonly belowShares = computed(() => {
     const t = this.total();
@@ -187,7 +187,7 @@ export class BpmTaskShareDialog implements OnInit {
   protected readonly overrunCents = computed(() => {
     const v = this.parsed();
     if (typeof v !== 'number') return 0;
-    return calcul('projets.depassementDeLaPart', { nouvelle: enCentimes(v), actuelle: this.currentCents(), disponible: this.budget().availableCents }) ?? 0;
+    return calcul('financement.depassementDeLaPart', { nouvelle: enCentimes(v), actuelle: this.currentCents(), disponible: this.budget().availableCents }) ?? 0;
   });
 
   protected async save() {

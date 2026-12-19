@@ -100,25 +100,25 @@ BEGIN
     LEFT JOIN d ON d.vie = v.vie
     ORDER BY 1
   $q$,
-    outils."FUNC_formule_appliquee"('projets.sommeDesEnveloppes', ARRAY['montant'], ARRAY['coalesce(f."allocationCents", 0)']),
-    coalesce(outils."FUNC_formule_decimales"('projets.sommeDesEnveloppes')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('projets.depassementsDesProjets', ARRAY['montant'], ARRAY['f."approvedOverrunCents"']),
-    coalesce(outils."FUNC_formule_decimales"('projets.depassementsDesProjets')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('projets.depassementsFacturesDesProjets', ARRAY['montant'], ARRAY['f."billedOverrunCents"']),
-    coalesce(outils."FUNC_formule_decimales"('projets.depassementsFacturesDesProjets')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('projets.partsDesProjets', ARRAY['montant'], ARRAY['f."sharesCents"']),
-    coalesce(outils."FUNC_formule_decimales"('projets.partsDesProjets')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('projets.parts', ARRAY['montant'], ARRAY['f."allocationCents"']),
-    coalesce(outils."FUNC_formule_decimales"('projets.parts')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('projets.depassementsAccordes', depassement, depassement_sql),
-    coalesce(outils."FUNC_formule_decimales"('projets.depassementsAccordes')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('projets.depassementsFactures', depassement, depassement_sql),
-    coalesce(outils."FUNC_formule_decimales"('projets.depassementsFactures')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('projets.facturable', depassement, depassement_sql),
-    coalesce(outils."FUNC_formule_decimales"('projets.facturable')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('projets.demandesEnAttente', depassement, demande_sql),
-    coalesce(outils."FUNC_formule_decimales"('projets.demandesEnAttente')::text, 'NULL'),
-    outils."FUNC_formule_arrondie"('projets.depassementsDuFinancement', ARRAY['accordes', 'factures'],
+    outils."FUNC_formule_appliquee"('financement.sommeDesEnveloppes', ARRAY['montant'], ARRAY['coalesce(f."allocationCents", 0)']),
+    coalesce(outils."FUNC_formule_decimales"('financement.sommeDesEnveloppes')::text, 'NULL'),
+    outils."FUNC_formule_appliquee"('financement.depassementsDesProjets', ARRAY['montant'], ARRAY['f."approvedOverrunCents"']),
+    coalesce(outils."FUNC_formule_decimales"('financement.depassementsDesProjets')::text, 'NULL'),
+    outils."FUNC_formule_appliquee"('financement.depassementsFacturesDesProjets', ARRAY['montant'], ARRAY['f."billedOverrunCents"']),
+    coalesce(outils."FUNC_formule_decimales"('financement.depassementsFacturesDesProjets')::text, 'NULL'),
+    outils."FUNC_formule_appliquee"('financement.partsDesProjets', ARRAY['montant'], ARRAY['f."sharesCents"']),
+    coalesce(outils."FUNC_formule_decimales"('financement.partsDesProjets')::text, 'NULL'),
+    outils."FUNC_formule_appliquee"('financement.parts', ARRAY['montant'], ARRAY['f."allocationCents"']),
+    coalesce(outils."FUNC_formule_decimales"('financement.parts')::text, 'NULL'),
+    outils."FUNC_formule_appliquee"('financement.depassementsAccordes', depassement, depassement_sql),
+    coalesce(outils."FUNC_formule_decimales"('financement.depassementsAccordes')::text, 'NULL'),
+    outils."FUNC_formule_appliquee"('financement.depassementsFactures', depassement, depassement_sql),
+    coalesce(outils."FUNC_formule_decimales"('financement.depassementsFactures')::text, 'NULL'),
+    outils."FUNC_formule_appliquee"('financement.facturable', depassement, depassement_sql),
+    coalesce(outils."FUNC_formule_decimales"('financement.facturable')::text, 'NULL'),
+    outils."FUNC_formule_appliquee"('financement.demandesEnAttente', depassement, demande_sql),
+    coalesce(outils."FUNC_formule_decimales"('financement.demandesEnAttente')::text, 'NULL'),
+    outils."FUNC_formule_arrondie"('financement.depassementsDuFinancement', ARRAY['accordes', 'factures'],
                                    ARRAY['coalesce(t.accordes, 0)', 'coalesce(t.factures, 0)']))
   USING profil, jour;
 END $$;
@@ -172,9 +172,9 @@ LANGUAGE sql STABLE AS $$
     FROM "VIEW_MP_imputations" i WHERE i.user_id = profil
     UNION ALL
     SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
-    FROM unnest(ARRAY['projets.sommeDesEnveloppes', 'projets.depassementsDesProjets', 'projets.depassementsFacturesDesProjets',
-                      'projets.partsDesProjets', 'projets.parts', 'projets.depassementsAccordes', 'projets.depassementsFactures',
-                      'projets.facturable', 'projets.demandesEnAttente', 'projets.depassementsDuFinancement']) AS f(cle)
+    FROM unnest(ARRAY['financement.sommeDesEnveloppes', 'financement.depassementsDesProjets', 'financement.depassementsFacturesDesProjets',
+                      'financement.partsDesProjets', 'financement.parts', 'financement.depassementsAccordes', 'financement.depassementsFactures',
+                      'financement.facturable', 'financement.demandesEnAttente', 'financement.depassementsDuFinancement']) AS f(cle)
   ) x
   ORDER BY x.sorte, x.id $$;
 
@@ -225,9 +225,9 @@ BEGIN
         FROM "VIEW_MP_imputations" i WHERE i.user_id = $1
         UNION ALL
         SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
-        FROM unnest(ARRAY['projets.sommeDesEnveloppes', 'projets.depassementsDesProjets', 'projets.depassementsFacturesDesProjets',
-                          'projets.partsDesProjets', 'projets.parts', 'projets.depassementsAccordes', 'projets.depassementsFactures',
-                          'projets.facturable', 'projets.demandesEnAttente', 'projets.depassementsDuFinancement']) AS f(cle)
+        FROM unnest(ARRAY['financement.sommeDesEnveloppes', 'financement.depassementsDesProjets', 'financement.depassementsFacturesDesProjets',
+                          'financement.partsDesProjets', 'financement.parts', 'financement.depassementsAccordes', 'financement.depassementsFactures',
+                          'financement.facturable', 'financement.demandesEnAttente', 'financement.depassementsDuFinancement']) AS f(cle)
       ) x$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN
@@ -318,9 +318,9 @@ BEGIN
         FROM "VIEW_MP_imputations" i WHERE i.user_id = $1
         UNION ALL
         SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
-        FROM unnest(ARRAY['projets.sommeDesEnveloppes', 'projets.depassementsDesProjets', 'projets.depassementsFacturesDesProjets',
-                          'projets.partsDesProjets', 'projets.parts', 'projets.depassementsAccordes', 'projets.depassementsFactures',
-                          'projets.facturable', 'projets.demandesEnAttente', 'projets.depassementsDuFinancement']) AS f(cle)
+        FROM unnest(ARRAY['financement.sommeDesEnveloppes', 'financement.depassementsDesProjets', 'financement.depassementsFacturesDesProjets',
+                          'financement.partsDesProjets', 'financement.parts', 'financement.depassementsAccordes', 'financement.depassementsFactures',
+                          'financement.facturable', 'financement.demandesEnAttente', 'financement.depassementsDuFinancement']) AS f(cle)
       ) x$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN

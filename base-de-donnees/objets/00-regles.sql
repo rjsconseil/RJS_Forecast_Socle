@@ -51,3 +51,10 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
 -- Référence d'un poste : la fiche personnelle, sinon le poste standard préfixé « std: ».
 CREATE OR REPLACE FUNCTION "FUNC_MB_ref_poste"(poste text, standard text) RETURNS text
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT coalesce(poste, 'std:' || standard) $$;
+
+-- Source de financement d'une imputation sur enveloppe (zone FN_) : celle figée sur le flux (réelle, sinon prévue),
+-- sinon celle de l'enveloppe ; « cycle » par défaut.
+CREATE OR REPLACE FUNCTION "FUNC_FN_source_financement"(source text, prevue text, source_enveloppe text) RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT CASE WHEN coalesce(source, prevue) IN ('cycle', 'patrimoine') THEN coalesce(source, prevue)
+              WHEN source_enveloppe = 'patrimoine' THEN 'patrimoine' ELSE 'cycle' END $$;

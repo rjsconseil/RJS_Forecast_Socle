@@ -107,7 +107,7 @@ LANGUAGE sql STABLE AS $$
   WHERE p.rank > (SELECT max(x.rank) FROM "FUNC_CL_periodes"(profil, jour) x WHERE x."cycleLinkId" = p."cycleLinkId") - 36 $$;
 
 -- Projets de la vie dans chaque bilan : pour chaque période, chaque budget de projet du profil et chaque source de
--- financement, ce que le projet a réglé dans la période (agrégat projets.depenseNette des mouvements validés imputés
+-- financement, ce que le projet a réglé dans la période (agrégat financement.depenseNette des mouvements validés imputés
 -- au cycle, ou prélevés sur le patrimoine), depuis toujours jusqu'à la fin de la période, son enveloppe et si elle
 -- a été attribuée pendant la période. Un projet est relié à son projet du noyau (titre) quand il existe. Seuls les
 -- projets qui ont réglé quelque chose ou reçu leur enveloppe dans la période restent, du plus coûteux au moins
@@ -178,9 +178,9 @@ BEGIN
                  enregistres."allocationDate", enregistres.dote, enregistres.cumul, true FROM enregistres) y
     ORDER BY 1
   $q$,
-    outils."FUNC_formule_appliquee"('projets.depenseNette', ARRAY['montantRegle', 'estEntree'],
+    outils."FUNC_formule_appliquee"('financement.depenseNette', ARRAY['montantRegle', 'estEntree'],
                                     ARRAY['i.cents', '(i.direction = ''income'')::integer']),
-    coalesce(outils."FUNC_formule_decimales"('projets.depenseNette')::text, 'NULL'))
+    coalesce(outils."FUNC_formule_decimales"('financement.depenseNette')::text, 'NULL'))
   USING profil, jour;
 END $$;
 
@@ -274,7 +274,7 @@ END $$;
 -- Faits de chaque bilan calculé (période sans bilan enregistré) : les lignes réglées du registre (entrées reçues,
 -- dépenses payées et leur nature, plus grosse dépense), ses lignes prévues (échéances jamais réglées d'un cycle clos :
 -- budget.nonRealiseSigne ; encore attendues : budget.ouvertSigne), les décisions de financement prises dans la période
--- sur les projets du profil (parts accordées, comptées une fois par tâche pour la part qu'elle garde : projets.parts ;
+-- sur les projets du profil (parts accordées, comptées une fois par tâche pour la part qu'elle garde : financement.parts ;
 -- refusées ; dépassements accordés et facturés), ses projets (retenu par le cycle : patrimoine.retenuParLeCycle,
 -- prélevé hors cycle : patrimoine.preleveHorsCycle, enveloppes attribuées), ses postes en dépassement, et les résultats
 -- des autres cycles clos du même cycle (meilleur, plus faible, nombre).
@@ -411,8 +411,8 @@ BEGIN
     coalesce(outils."FUNC_formule_decimales"('budget.nonRealiseSigne')::text, 'NULL'),
     outils."FUNC_formule_appliquee"('budget.ouvertSigne', ligne, ligne_sql),
     coalesce(outils."FUNC_formule_decimales"('budget.ouvertSigne')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('projets.parts', ARRAY['montant'], ARRAY['pa.part']),
-    coalesce(outils."FUNC_formule_decimales"('projets.parts')::text, 'NULL'),
+    outils."FUNC_formule_appliquee"('financement.parts', ARRAY['montant'], ARRAY['pa.part']),
+    coalesce(outils."FUNC_formule_decimales"('financement.parts')::text, 'NULL'),
     outils."FUNC_formule_appliquee"('patrimoine.retenuParLeCycle', financee, financee_sql),
     coalesce(outils."FUNC_formule_decimales"('patrimoine.retenuParLeCycle')::text, 'NULL'),
     outils."FUNC_formule_appliquee"('patrimoine.preleveHorsCycle', financee, financee_sql),
@@ -493,7 +493,7 @@ END $$;
 
 -- Réglé de chaque projet de la vie sur les bilans du cycle (36 dernières périodes, du plus récent au plus ancien) :
 -- chaque projet est décrit par le bilan le plus récent qui le cite ; ce qu'il a réglé sur les cycles clos
--- (projets.regleDesCyclesClos) et sur les cycles encore ouverts (projets.regleDesCyclesOuverts). Un projet sans
+-- (financement.regleDesCyclesClos) et sur les cycles encore ouverts (financement.regleDesCyclesOuverts). Un projet sans
 -- règlement ni enveloppe ne reste pas.
 CREATE OR REPLACE FUNCTION "FUNC_CL_bilans_registre"(profil text, jour date)
 RETURNS TABLE (id text, rang integer, "budgetId" text, "coreProjectId" text, name text, "fundingSource" text,
@@ -525,10 +525,10 @@ BEGIN
     WHERE d.vu = 1 AND (a.cycles > 0 OR d."allocationCents" IS NOT NULL)
     ORDER BY 1
   $q$,
-    outils."FUNC_formule_appliquee"('projets.regleDesCyclesClos', regle, regle_sql),
-    coalesce(outils."FUNC_formule_decimales"('projets.regleDesCyclesClos')::text, 'NULL'),
-    outils."FUNC_formule_appliquee"('projets.regleDesCyclesOuverts', regle, regle_sql),
-    coalesce(outils."FUNC_formule_decimales"('projets.regleDesCyclesOuverts')::text, 'NULL'))
+    outils."FUNC_formule_appliquee"('financement.regleDesCyclesClos', regle, regle_sql),
+    coalesce(outils."FUNC_formule_decimales"('financement.regleDesCyclesClos')::text, 'NULL'),
+    outils."FUNC_formule_appliquee"('financement.regleDesCyclesOuverts', regle, regle_sql),
+    coalesce(outils."FUNC_formule_decimales"('financement.regleDesCyclesOuverts')::text, 'NULL'))
   USING profil, jour;
 END $$;
 
@@ -580,10 +580,10 @@ LANGUAGE sql STABLE AS $$
     FROM unnest(ARRAY['budget.centresStandards', 'bpm.chargesIndispensables']) AS g(cle)
     UNION ALL
     SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
-    FROM unnest(ARRAY['projets.depenseNette', 'budget.paye', 'budget.depassementPaye', 'budget.nonRealiseSigne',
-                      'budget.ouvertSigne', 'projets.parts', 'patrimoine.retenuParLeCycle', 'patrimoine.preleveHorsCycle',
+    FROM unnest(ARRAY['financement.depenseNette', 'budget.paye', 'budget.depassementPaye', 'budget.nonRealiseSigne',
+                      'budget.ouvertSigne', 'financement.parts', 'patrimoine.retenuParLeCycle', 'patrimoine.preleveHorsCycle',
                       'patrimoine.verseDesCyclesClos', 'patrimoine.projetsDesCyclesClos', 'patrimoine.preleveDesBilans',
-                      'patrimoine.retenuParLesProjets', 'projets.regleDesCyclesClos', 'projets.regleDesCyclesOuverts']) AS f(cle)
+                      'patrimoine.retenuParLesProjets', 'financement.regleDesCyclesClos', 'financement.regleDesCyclesOuverts']) AS f(cle)
   ) x
   ORDER BY x.sorte, x.id $$;
 

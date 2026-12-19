@@ -170,7 +170,7 @@ export class BpmLifeFundingComponent {
   });
   protected hidden = computed(() => (this.funding()?.periods.length ?? 0) - this.shown().length);
   protected funded = computed(() => this.funding()?.rows.filter((r) => r.regime).length ?? 0);
-  // Totaux servis par le grand noyau (registre : projets.depassementsDuFinancement et ses deux agrégats).
+  // Totaux servis par le grand noyau (registre : financement.depassementsDuFinancement et ses deux agrégats).
   protected overrunCents = computed(() => this.funding()?.totals.overrunCents ?? 0);
   protected billedOverrunCents = computed(() => this.funding()?.totals.billedOverrunCents ?? 0);
   protected approvedOverrunCents = computed(() => this.funding()?.totals.approvedOverrunCents ?? 0);

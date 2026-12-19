@@ -31,7 +31,7 @@ export const regleSurLesCycles = (colonnes) => sum(colonnes, (c) => c.paidCents 
 /** Totaux d'une source de financement : somme des lignes affichées, colonne par colonne. */
 export function totalDe(rows, cycles, prochain) {
   return {
-    allocationCents: agregat('projets.sommeDesEnveloppes', rows),
+    allocationCents: agregat('financement.sommeDesEnveloppes', rows),
     paidCents: sum(rows, (r) => r.paidCents),
     remainingCents: sum(rows, (r) => r.remainingCents ?? 0),
     colonnes: [
@@ -47,7 +47,7 @@ export function totauxDesReglements(sources, enCours) {
   const regleEnCours = (s) => sources.find((x) => x.source === s).totaux.colonnes[enCours].paidCents;
   return {
     projectCount: new Set(lignes.map((r) => r.budgetId)).size,
-    allocationCents: agregat('projets.sommeDesEnveloppes', lignes),
+    allocationCents: agregat('financement.sommeDesEnveloppes', lignes),
     remainingCents: sum(lignes, (r) => r.remainingCents ?? 0),
     // Réglé au cycle en cours : sur le budget (compte dans le résultat du cycle) ou prélevé sur le patrimoine.
     periodPaidCents: regleEnCours('cycle'),

@@ -502,7 +502,7 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
     assert.deepEqual(fonctions, [...filtres.filter((f) => !outils.includes(f)), 'FUNC_MP_cout_projet', 'FUNC_CL_cycle_actif', 'FUNC_MQ_date_imputation', 'FUNC_MQ_ecart',
       'FUNC_CL_id_cycle', 'FUNC_CL_periode_cle', 'FUNC_CL_periode_debut', 'FUNC_CL_periode_fin', 'FUNC_CL_periode_rang',
       'FUNC_MB_fenetre_debut', 'FUNC_MB_fenetre_fin', 'FUNC_MQ_montant_affiche', 'FUNC_MB_moyenne_mensuelle', 'FUNC_MB_occurrences', 'FUNC_MB_ref_poste',
-      'FUNC_MP_source_financement', 'FUNC_MQ_tresorerie'].sort());
+      'FUNC_FN_source_financement', 'FUNC_MP_source_financement', 'FUNC_MQ_tresorerie'].sort());
 
     // Occurrences des récurrences : la fonction SQL rend les mêmes dates que occurrenceDates, fins de mois,
     // 29 février, fin de récurrence et fenêtres avant la première date compris.
@@ -698,20 +698,20 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
         );
       }
 
-      // Évolution 4 : préparation de nuit (base:preparer) — chauffe les 27 procédures pour une date donnée afin que
-      // la première lecture d'écran du matin réutilise 27/27 sans recalculer.
+      // Évolution 4 : préparation de nuit (base:preparer) — chauffe les 31 procédures (27 CL/MB/MP + 4 FN) pour une
+      // date donnée afin que la première lecture d'écran du matin réutilise 27/27 lectures actives sans recalculer.
       await Promise.allSettled([...enArrierePlan]);
       await pool.query('DELETE FROM "PARAM_empreintes"');
       await pool.query('DELETE FROM "PARAM_lancements"');
       const prep = await preparer(url, { jour: '2026-12-20' });
       assert.ok(prep.profils >= 2);
-      assert.equal(prep.empreintes, prep.profils * 27);
+      assert.equal(prep.empreintes, prep.profils * 31);
       const { rows: [{ revision: revPrep }] } = await pool.query('SELECT revision FROM "PARAM_partitions" WHERE user_id=$1', [profil]);
       await engine.readScreens(profil, Number(revPrep), '2026-12-20', null);
       await Promise.allSettled([...enArrierePlan]);
       const { rows: matinal } = await pool.query('SELECT procedure, mode, issue FROM "PARAM_lancements" ORDER BY id');
       assert.equal(matinal.length, 27);
-      assert.ok(matinal.every((r) => r.mode === 'total' && r.issue === 'reutilise'), 'après preparer(), 27/27 réutilisées sans recalcul');
+      assert.ok(matinal.every((r) => r.mode === 'total' && r.issue === 'reutilise'), 'après preparer(), 27/27 lectures actives réutilisées sans recalcul');
 
       // Évolution 7 : nettoyage périodique du cache (journal + lignes orphelines d'un profil supprimé).
       await pool.query(`INSERT INTO "PARAM_empreintes" (procedure, user_id, parametres, "empreinteEntrees", "empreinteResultat", lignes)
@@ -722,7 +722,7 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       assert.ok(net.lancementsSupprimes >= 27, `journal purgé : ${net.lancementsSupprimes}`);
       assert.ok(net.orphelinsSupprimes >= 2, `orphelins purgés : ${net.orphelinsSupprimes}`);
       const { rows: [restEmp] } = await pool.query('SELECT count(*)::int AS n FROM "PARAM_empreintes"');
-      assert.equal(restEmp.n, prep.profils * 27, 'les profils actifs gardent leurs empreintes');
+      assert.equal(restEmp.n, prep.profils * 31, 'les profils actifs gardent leurs empreintes');
 
       // Évolution 6 : préfixes resserrés — les écrans sans procédure ne déclenchent plus les 13 lots BPM.
       assert.deepEqual(socle.store.lotsDe('/api/bpm/cost-centers'), []);

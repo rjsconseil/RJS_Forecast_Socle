@@ -386,8 +386,8 @@ BEGIN
     GROUP BY v.vie
     ORDER BY 1
   $q$,
-    outils."FUNC_formule_appliquee"('projets.regleHorsCycle', financee, financee_sql),
-    coalesce(outils."FUNC_formule_decimales"('projets.regleHorsCycle')::text, 'NULL'))
+    outils."FUNC_formule_appliquee"('financement.regleHorsCycle', financee, financee_sql),
+    coalesce(outils."FUNC_formule_decimales"('financement.regleHorsCycle')::text, 'NULL'))
   USING profil, jour;
 END $$;
 
@@ -479,7 +479,7 @@ LANGUAGE sql STABLE AS $$
     SELECT 'imputation', i.id, row(i."budgetId", i."parentBudgetId", i."effectiveFundingSource", i."effectiveAccountingDate")::text
     FROM "VIEW_MP_imputations" i WHERE i.user_id = profil
     UNION ALL
-    SELECT 'formule', 'projets.regleHorsCycle', outils."FUNC_formule_sql"('projets.regleHorsCycle')
+    SELECT 'formule', 'financement.regleHorsCycle', outils."FUNC_formule_sql"('financement.regleHorsCycle')
   ) x
   ORDER BY x.sorte, x.id $$;
 
@@ -829,7 +829,7 @@ BEGIN
         SELECT 'imputation' AS sorte, i.id, row(i."budgetId", i."parentBudgetId", i."effectiveFundingSource", i."effectiveAccountingDate")::text AS valeurs
         FROM "VIEW_MP_imputations" i WHERE i.user_id = $1
         UNION ALL
-        SELECT 'formule', 'projets.regleHorsCycle', outils."FUNC_formule_sql"('projets.regleHorsCycle')
+        SELECT 'formule', 'financement.regleHorsCycle', outils."FUNC_formule_sql"('financement.regleHorsCycle')
       ) x$e$));
   IF mode = 'entrees' THEN
     IF outils."FUNC_peut_ecrire"() THEN

@@ -135,7 +135,7 @@ export abstract class BpmProjectController {
   protected readonly allocationBase = signal(0);
   protected readonly increasedEnvelope = computed(() => {
     const amount = parseAmount(this.allocation());
-    return typeof amount === 'number' && amount > 0 ? calcul('projets.enveloppeAugmentee', { enveloppe: this.allocationBase(), ajout: enCentimes(amount) }) : null;
+    return typeof amount === 'number' && amount > 0 ? calcul('financement.enveloppeAugmentee', { enveloppe: this.allocationBase(), ajout: enCentimes(amount) }) : null;
   });
 
   protected setAllocationMode(mode: 'total' | 'add') {
