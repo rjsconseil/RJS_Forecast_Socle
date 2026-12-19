@@ -79,11 +79,11 @@ refuse de démarrer sinon.
 4. Relance de `npm start`.
 5. Contrôles HTTP et psql en lecture seule.
 
-Les anciennes bases restent sur ton Mac (13 après la PR #208). Je ne les supprime que si tu le demandes.
+Les anciennes bases restent sur ton Mac (20 après la PR #222). Je ne les supprime que si tu le demandes.
 
 ## 5. Tous les objets en base
 
-Totaux (post-Jalon F5) : **35 procédures** (27 de traitement, 4 lots de section `PROC_CL_lot`/`PROC_FN_lot`/`PROC_MB_lot`/`PROC_MP_lot`, 4 outils), **125 fonctions déclarées** dans `base-de-donnees/objets/` (**126 en base** avec `outils."FUNC_version_code"()` créée par l'installateur), **24 vues, 56 tables** (entrées et résultats des procédures), **1 index** et **39 lectures nommées** (12 `SELECT` + 27 `CALL`, **242 objets catalogués** dans `PARAM_objets_sql`).
+Totaux (post-PR #222) : **35 procédures** (27 de traitement, 4 lots de section `PROC_CL_lot`/`PROC_FN_lot`/`PROC_MB_lot`/`PROC_MP_lot`, 4 outils), **126 fonctions déclarées** dans `base-de-donnees/objets/` (**127 en base** avec `outils."FUNC_version_code"()` créée par l'installateur), **24 vues, 56 tables** (entrées et résultats des procédures), **1 index** et **39 lectures nommées** (12 `SELECT` + 27 `CALL`, **242 objets catalogués** dans `PARAM_objets_sql`).
 
 ### `00-filtres.sql`
 
@@ -91,7 +91,7 @@ Totaux (post-Jalon F5) : **35 procédures** (27 de traitement, 4 lots de section
 
 ### `00-regles.sql`
 
-- **functions (8)** : `FUNC_MB_moyenne_mensuelle`, `FUNC_MB_ref_poste`, `FUNC_MP_cout_projet`, `FUNC_MP_source_financement`, `FUNC_MQ_date_imputation`, `FUNC_MQ_ecart`, `FUNC_MQ_montant_affiche`, `FUNC_MQ_tresorerie`
+- **functions (9)** : `FUNC_FN_source_financement`, `FUNC_MB_moyenne_mensuelle`, `FUNC_MB_ref_poste`, `FUNC_MP_cout_projet`, `FUNC_MP_source_financement`, `FUNC_MQ_date_imputation`, `FUNC_MQ_ecart`, `FUNC_MQ_montant_affiche`, `FUNC_MQ_tresorerie`
 
 ### `01-relations.sql`
 
