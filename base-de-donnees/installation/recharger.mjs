@@ -249,7 +249,7 @@ async function peuplerFinancement(neuve, plan, releve) {
     INSERT INTO "FN_envelope_overruns" (
       id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt", provenance,
       "envelopeId", "requestId", "requesterType", "requesterId", "periodKey",
-      "amountCents", status, reason, note, "requestedAt", "decidedAt", "billingDate", "billedAt"
+      "amountCents", status, reason, note, "requestedAt", "decidedAt", "billingDate", "billedAt", "cancelledAt"
     )
     SELECT
       'fno_' || regexp_replace(o.id, '^ovr_', '') AS id,
@@ -276,7 +276,8 @@ async function peuplerFinancement(neuve, plan, releve) {
       o."requestedAt",
       o."decidedAt",
       o."billingDate",
-      o."billedAt"
+      o."billedAt",
+      CASE WHEN o.status = 'cancelled' THEN coalesce(o."decidedAt", o."updatedAt"::date) ELSE NULL END
     FROM "MP_project_overruns" o
     JOIN "MB_budgets" b ON b.user_id = o.user_id AND b.id = o."budgetId"
     JOIN "MP_core_projects" p ON p.user_id = b.user_id AND p.id = b."coreProjectId"

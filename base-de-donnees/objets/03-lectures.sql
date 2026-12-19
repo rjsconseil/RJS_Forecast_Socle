@@ -195,3 +195,18 @@ CALL "PROC_MP_vie_financement"($1::text,$2::date,$3::text,NULL,NULL,NULL);
 -- Règlements des projets de la vie par source de financement et par période du cycle (« budget|source|période »).
 -- Procédure MP_reglements_cycles (18-reglements-cycles.sql).
 CALL "PROC_MP_reglements_cycles"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+
+-- lecture fnEnveloppes
+-- Enveloppes génériques de la zone Financement (FN_) : montants, plafond, parts, engagé, réglé, reste, état,
+-- gardes et plan d'abandon. Procédure FN_enveloppes (10-financement-fn.sql).
+CALL "PROC_FN_enveloppes"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+
+-- lecture fnVentilations
+-- Ventilations par sous-élément d'une enveloppe (FN_) : part, engagé, réglé, jauge, demande ouverte et écarts au plafond.
+-- Procédure FN_ventilations (10-financement-fn.sql).
+CALL "PROC_FN_ventilations"($1::text,$2::date,$3::text,NULL,NULL,NULL);
+
+-- lecture fnAbandon
+-- Plan d'abandon générique d'une enveloppe (FN_) : sort de chaque dépassement accordé (gardé, réduit ou annulé).
+-- Procédure FN_abandon (10-financement-fn.sql).
+CALL "PROC_FN_abandon"($1::text,$2::date,$3::text,NULL,NULL,NULL);

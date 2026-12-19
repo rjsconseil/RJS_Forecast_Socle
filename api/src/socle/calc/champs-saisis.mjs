@@ -27,6 +27,7 @@ const s = (nom, description) => ({ nom, description });
 /** Le nom et la description de chaque entrée demandée à l'utilisateur, par le nom du champ envoyé au serveur. */
 export const SAISIES = {
   accountingDate: s('Date comptable', 'Le jour où l’opération compte dans le budget, quand il diffère du jour du paiement.'),
+  allocationDate: s('Date d’attribution', 'Le jour où le montant d’une enveloppe de financement est attribué et entre en régime.'),
   amount: s('Montant', 'Le montant d’une opération, en euros : ce qui est payé ou reçu.'),
   anchorDay: s('Jour d’ancrage du cycle', 'Le jour du mois où commence chaque cycle budgétaire.'),
   cadence: s('Cadence', 'Le rythme d’une opération qui revient : une fois, chaque mois, chaque trimestre…'),
@@ -77,6 +78,7 @@ export const SAISIES = {
   title: s('Titre', 'Le titre de l’élément.'),
   to: s('Au', 'Le dernier jour de la période choisie pour la lecture.'),
   toDate: s('Jusqu’au', 'Le dernier jour à prendre en compte.'),
+  triggeredAt: s('Date de déclenchement', 'Le jour où un retour financé d’enveloppe est déclenché.'),
   type: s('Type d’objectif', 'Le genre d’objectif de patrimoine, choisi dans la liste du site.'),
   until: s('Jusqu’à', 'Le dernier jour où l’opération revient.'),
   userId: s('Compte', 'Le compte dont l’administration corrige un champ figé.'),

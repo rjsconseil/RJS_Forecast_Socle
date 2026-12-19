@@ -93,6 +93,23 @@
     "GET /api/navigation/settings",
     "PUT /api/navigation/settings"
   ],
+  "financement": [
+    "GET /api/financement/envelopes",
+    "GET /api/financement/envelopes/:id",
+    "GET /api/financement/targets",
+    "POST /api/financement/envelopes",
+    "POST /api/financement/envelopes/:id/abandon",
+    "POST /api/financement/envelopes/:id/close",
+    "POST /api/financement/envelopes/:id/overruns",
+    "POST /api/financement/envelopes/:id/requests",
+    "POST /api/financement/envelopes/:id/resume",
+    "POST /api/financement/overruns/:id/decide",
+    "POST /api/financement/overruns/bill",
+    "POST /api/financement/requests/:id/decide",
+    "POST /api/financement/returns/:id/trigger",
+    "PUT /api/financement/envelopes/:id",
+    "PUT /api/financement/envelopes/:id/returns"
+  ],
   "budget": [
     "GET /api/budget/budgets",
     "GET /api/budget/budgets/:id",
