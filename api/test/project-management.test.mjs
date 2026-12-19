@@ -160,7 +160,7 @@ test('dépassement refusé ou annulé : aucune part accordée, aucune autorisati
   const second = await decide(socle, ctx, p, next);
   await decide(socle, ctx, p, second.request, 'cancel');
   assert.equal(detail(socle, ctx, p).budget.pendingOverrun, null);
-  assert.equal(socle.state.projectOverruns[second.request.overrunId].status, 'refused');
+  assert.equal(socle.state.envelopeOverruns[second.request.overrunId].status, 'refused');
 });
 
 test('demandes concurrentes : jamais de surventilation silencieuse', async () => {
@@ -438,7 +438,7 @@ test('un seul accord par tâche : un deuxième accord est refusé, on supprime l
   const t = await task(socle, ctx, p);
   const r1 = await request(socle, ctx, p, t, 100);
   await decide(socle, ctx, p, r1);
-  assert.equal(socle.state.budgets[p.budgetId].taskSharesCents[t.task.id], 10000);
+  assert.equal(socle.state.tasks[t.task.id].allocatedShareCents, 10000);
   // Deuxième demande sur une tâche qui a déjà un accord : refusée avec un message clair.
   const err = await projects(socle).requestTaskBudget(ctx, p.budgetId, t.task.id, { requestKey: key(), amount: 150 }).then(() => null, (e) => e);
   assert.equal(err?.code, 'FORBIDDEN_BY_RULE');
@@ -446,10 +446,10 @@ test('un seul accord par tâche : un deuxième accord est refusé, on supprime l
   assert.match(err.message, /un seul accord/);
   // Le bon geste : supprimer l'accord (part retirée), puis faire une nouvelle demande.
   await projects(socle).setTaskShare(ctx, p.budgetId, t.task.id, { amount: null, expectedRevision: detail(socle, ctx, p).budget.revision });
-  assert.equal(socle.state.budgets[p.budgetId].taskSharesCents[t.task.id], undefined);
+  assert.equal(socle.state.tasks[t.task.id].allocatedShareCents, null);
   const r2 = await request(socle, ctx, p, t, 150);
   await decide(socle, ctx, p, r2);
-  assert.equal(socle.state.budgets[p.budgetId].taskSharesCents[t.task.id], 15000, 'la part est celle du nouvel accord');
+  assert.equal(socle.state.tasks[t.task.id].allocatedShareCents, 15000, 'la part est celle du nouvel accord');
   // Deux demandes approuvées dans le cycle, mais une seule part : Bilans compte 150 €, pas 250 €.
   const d = socle.modules.bpm.bilans.detail(ctx, 'current').bilan.decisions;
   assert.equal(d.sharesGranted, 1);
@@ -463,7 +463,7 @@ test('un seul accord par tâche : une demande en attente ne peut plus être acco
   const t = await task(socle, ctx, p);
   const r = await request(socle, ctx, p, t, 100);
   await projects(socle).setTaskShare(ctx, p.budgetId, t.task.id, { amount: 50, expectedRevision: detail(socle, ctx, p).budget.revision });
-  const fresh = Object.values(socle.state.taskBudgetRequests).find((x) => x.id === r.id);
+  const fresh = Object.values(socle.state.envelopeRequests).find((x) => x.id === r.id);
   await rejects(decide(socle, ctx, p, fresh), 'FORBIDDEN_BY_RULE');
-  assert.equal(socle.state.budgets[p.budgetId].taskSharesCents[t.task.id], 5000);
+  assert.equal(socle.state.tasks[t.task.id].allocatedShareCents, 5000);
 });

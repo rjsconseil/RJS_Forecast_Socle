@@ -121,10 +121,11 @@ BEGIN
   RETURN QUERY EXECUTE format($q$
     WITH p AS (SELECT x."periodKey", x."periodStart", x."periodEnd", x.bilan, x.vie FROM "FUNC_CL_periodes_bilans"($1, $2) x),
     s AS (
-      SELECT b.id, b.ord, b."coreProjectId", coalesce(t.title, b.name) AS nom, b."allocationCents", b."allocationDate",
-             coalesce(b."fundingSource", 'cycle') AS source_budget
+      SELECT b.id, b.ord, b."coreProjectId", coalesce(t.title, b.name) AS nom, e."amountCents" AS "allocationCents",
+             e."allocationDate", coalesce(e."fundingSource", 'cycle') AS source_budget
       FROM "MB_budgets" b
       LEFT JOIN "MP_core_projects" t ON (t.user_id, t.id) = (b.user_id, b."coreProjectId")
+      LEFT JOIN "FN_envelopes" e ON (e.user_id, e.id) = (t.user_id, t."envelopeId")
       WHERE b.user_id = $1 AND b.role = 'standard'
     ),
     f AS (SELECT 'cycle'::text AS source, 1 AS ordre UNION ALL SELECT 'patrimoine', 2),
@@ -301,7 +302,12 @@ BEGIN
       SELECT x."cycleLinkId", x."periodKey", x."periodStart", x."periodEnd", x."closureId", x.vie
       FROM "FUNC_CL_periodes_bilans"($1, $2) x WHERE x.bilan IS NULL
     ),
-    s AS (SELECT b.id, b."taskSharesCents" FROM "MB_budgets" b WHERE b.user_id = $1 AND b.role = 'standard'),
+    s AS (
+      SELECT b.id, b."coreProjectId", p."envelopeId"
+      FROM "MB_budgets" b
+      LEFT JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
+      WHERE b.user_id = $1 AND b.role = 'standard'
+    ),
     -- Lignes réglées : flux, natures et plus grosse dépense.
     r AS (
       SELECT p."periodKey", count(*) FILTER (WHERE l.direction = 'income')::integer AS recues,
@@ -332,14 +338,15 @@ BEGIN
       FROM p CROSS JOIN LATERAL "FUNC_MB_lignes_prevues"($1, p.vie, p."cycleLinkId", p."periodStart", p."periodEnd", $2) e
       GROUP BY p."periodKey"
     ),
-    -- Parts accordées pendant la période : une tâche compte une fois, pour la part qu'elle garde aujourd'hui.
+    -- Parts accordées pendant la période : une tâche compte une fois, pour la part qu'elle garde aujourd'hui (`MP_tasks.allocatedShareCents`).
     pa AS (
-      SELECT DISTINCT p."periodKey", d."budgetId", d."taskId", (s."taskSharesCents" ->> d."taskId")::bigint AS part
+      SELECT DISTINCT p."periodKey", s.id AS "budgetId", d."requesterId" AS "taskId", t."allocatedShareCents" AS part
       FROM p
-      JOIN "MP_task_budget_requests" d ON d.user_id = $1 AND d.status = 'approved'
+      JOIN "FN_envelope_requests" d ON d.user_id = $1 AND d.status = 'approved' AND d."requesterType" = 'task'
        AND outils."FUNC_dans_periode"(d."decidedAt", p."periodStart", p."periodEnd")
-      JOIN s ON s.id = d."budgetId"
-      WHERE s."taskSharesCents" ->> d."taskId" IS NOT NULL
+      JOIN s ON s."envelopeId" = d."envelopeId"
+      JOIN "MP_tasks" t ON (t.user_id, t.id) = ($1, d."requesterId")
+      WHERE t."allocatedShareCents" IS NOT NULL
     ),
     parts AS (
       SELECT pa."periodKey", count(*)::integer AS accordees,
@@ -349,9 +356,9 @@ BEGIN
     refus AS (
       SELECT p."periodKey", count(*)::integer AS refusees
       FROM p
-      JOIN "MP_task_budget_requests" d ON d.user_id = $1 AND d.status = 'refused'
+      JOIN "FN_envelope_requests" d ON d.user_id = $1 AND d.status = 'refused' AND d."requesterType" = 'task'
        AND outils."FUNC_dans_periode"(d."decidedAt", p."periodStart", p."periodEnd")
-      JOIN s ON s.id = d."budgetId"
+      JOIN s ON s."envelopeId" = d."envelopeId"
       GROUP BY p."periodKey"
     ),
     dep AS (
@@ -360,8 +367,8 @@ BEGIN
              coalesce(sum(x."amountCents") FILTER (WHERE x.status IN ('approved', 'billed') AND outils."FUNC_dans_periode"(x."decidedAt", p."periodStart", p."periodEnd")), 0)::bigint AS accordes_cents,
              coalesce(sum(x."amountCents") FILTER (WHERE x.status = 'billed' AND outils."FUNC_dans_periode"(x."billedAt", p."periodStart", p."periodEnd")), 0)::bigint AS factures_cents
       FROM p
-      JOIN "MP_project_overruns" x ON x.user_id = $1
-      JOIN s ON s.id = x."budgetId"
+      JOIN "FN_envelope_overruns" x ON x.user_id = $1
+      JOIN s ON s."envelopeId" = x."envelopeId"
       GROUP BY p."periodKey"
     ),
     -- Projets du bilan : retenu par le cycle, prélevé sur le patrimoine, enveloppes attribuées dans la période.
@@ -544,9 +551,14 @@ CREATE OR REPLACE FUNCTION "FUNC_CL_bilans_entrees_communes"(profil text)
 RETURNS TABLE (sorte text, id text, valeurs text)
 LANGUAGE sql STABLE AS $$
   SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'budget' AS sorte, b.id, row(b.ord, b.role, b.name, b."parentBudgetId", b."coreProjectId", b."allocationCents",
-                                        b."allocationDate", b."fundingSource", b."capsCents", b."taskSharesCents")::text AS valeurs
+    SELECT 'budget' AS sorte, b.id, row(b.ord, b.role, b.name, b."parentBudgetId", b."coreProjectId", b."capsCents")::text AS valeurs
     FROM "MB_budgets" b WHERE b.user_id = profil
+    UNION ALL
+    SELECT 'enveloppe', e.id, row(e."amountCents", e."allocationDate", e."fundingSource")::text
+    FROM "FN_envelopes" e WHERE e.user_id = profil
+    UNION ALL
+    SELECT 'tache', t.id, row(t."projectId", t."allocatedShareCents")::text
+    FROM "MP_tasks" t WHERE t.user_id = profil
     UNION ALL
     SELECT 'mouvement', o.id, row(o."budgetId", o."taskId", o.status, o.direction, o.label, o."amountCents", o."realizedAmountCents",
                                   o.date, o."accountingDate", o."realizedDate", o."recurrenceId", o."occurrenceDate",
@@ -565,14 +577,15 @@ LANGUAGE sql STABLE AS $$
     SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."periodStart", k."periodEnd", k."resultCents", k."capsCents", k.bilan)::text
     FROM "CL_closures" k WHERE k.user_id = profil
     UNION ALL
-    SELECT 'demande', d.id, row(d."budgetId", d."taskId", d.status, d."decidedAt")::text FROM "MP_task_budget_requests" d WHERE d.user_id = profil
+    SELECT 'demande', d.id, row(d."envelopeId", d."requesterType", d."requesterId", d.status, d."decidedAt")::text
+    FROM "FN_envelope_requests" d WHERE d.user_id = profil
     UNION ALL
-    SELECT 'depassement', x.id, row(x."budgetId", x.status, x."amountCents", x."decidedAt", x."billedAt")::text
-    FROM "MP_project_overruns" x WHERE x.user_id = profil
+    SELECT 'depassement', x.id, row(x."envelopeId", x.status, x."amountCents", x."decidedAt", x."billedAt")::text
+    FROM "FN_envelope_overruns" x WHERE x.user_id = profil
     UNION ALL
     SELECT 'poste', c.id, row(c.ord, c.label, c.direction)::text FROM "MB_cost_centers" c WHERE c.user_id = profil
     UNION ALL
-    SELECT 'projet', t.id, row(t.title)::text FROM "MP_core_projects" t WHERE t.user_id = profil
+    SELECT 'projet', t.id, row(t.title, t."envelopeId")::text FROM "MP_core_projects" t WHERE t.user_id = profil
     UNION ALL
     SELECT 'utilisateur', u.id, row(u."userType")::text FROM "SY_users" u WHERE u.id = profil
     UNION ALL

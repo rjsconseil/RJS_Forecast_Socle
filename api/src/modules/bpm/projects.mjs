@@ -15,7 +15,7 @@ import { fail } from '../../socle/errors.mjs';
 import { money, text } from '../../socle/validation.mjs';
 import { CADENCE_LABEL } from '../budget/api.mjs';
 import {
-  abandonPlan, abandonPreview, fmt, fundingFigures, inRegime, isAbandoned, isValidatedMove, openRequest, OVERRUN_STATUS, overrunsOf, overrunView, requestsOf, requestView, standardOfProject, taskFunding,
+  abandonPlan, abandonPreview, allocationDateOf, fmt, fundingFigures, inRegime, isAbandoned, isValidatedMove, openRequest, OVERRUN_STATUS, overrunsOf, overrunView, requestsOf, requestView, standardOfProject, taskFunding,
 } from '../budget/api.mjs';
 import { addDays, periodContaining, today } from '../budget/api.mjs';
 
@@ -181,7 +181,7 @@ export function lifeChecks(state, fig, { toCloseCount = 0, billableCents = 0, no
       : { code: 'shares', level: 'ok', taskId: null, message: texteDuSite('message.controle.enveloppes.attribuees', { projets: life.fundedCount > 1 ? `${life.fundedCount} projets` : `${life.fundedCount} projet`, montant: fmt(fig.sharesCents) }) },
   );
   if (fig.pendingOverrun) out.push({ code: 'overrun-pending', level: 'warning', taskId: null, message: texteDuSite('message.controle.depassement.aDecider', { montant: fmt(fig.pendingOverrun.amountCents), projet: state.budgets[fig.pendingOverrun.budgetId]?.name ?? '' }) });
-  const billable = tous(state.projectOverruns).filter((x) => x.status === 'approved' && life.children.some((c) => c.budgetId === x.budgetId) && (!x.billingDate || x.billingDate <= now));
+  const billable = life.children.flatMap((c) => overrunsOf(state, c.budgetId)).filter((x) => x.status === 'approved' && (!x.billingDate || x.billingDate <= now));
   // Montant à facturer : calculé par la base (synthèse des projets de la vie).
   if (billable.length) out.push({ code: 'overrun-billable', level: 'warning', taskId: null, message: texteDuSite('message.controle.depassement.aFacturer', { montant: fmt(billableCents) }) });
   for (const c of life.children.filter((x) => x.regime && x.paidCents > x.ceilingCents)) {
@@ -252,10 +252,10 @@ export function lifeFunding(state, children, cs, { lecture, vie = null } = {}) {
 
 /** Projets standards du budget de vie auxquels un montant est attribué (régime des charges de projet). */
 /** Projets financés par le cycle : leurs dépenses validées comptent dans le cycle où elles sont réglées. */
-export const cycleStandardsOf = (state, lifeBudgetId) => objectsWith(state.budgets, 'parentBudgetId', lifeBudgetId).filter(countsInCycle);
+export const cycleStandardsOf = (state, lifeBudgetId) => objectsWith(state.budgets, 'parentBudgetId', lifeBudgetId).filter((b) => countsInCycle(b, state));
 /** Projets financés par le patrimoine : leurs dépenses validées sont prélevées sur le patrimoine, hors cycle. */
-export const patrimoineStandardsOf = (state, lifeBudgetId) => objectsWith(state.budgets, 'parentBudgetId', lifeBudgetId).filter(drawsOnPatrimoine);
-export const fundedStandardsOf = (state, lifeBudgetId) => objectsWith(state.budgets, 'parentBudgetId', lifeBudgetId).filter(inRegime);
+export const patrimoineStandardsOf = (state, lifeBudgetId) => objectsWith(state.budgets, 'parentBudgetId', lifeBudgetId).filter((b) => drawsOnPatrimoine(b, state));
+export const fundedStandardsOf = (state, lifeBudgetId) => objectsWith(state.budgets, 'parentBudgetId', lifeBudgetId).filter((b) => inRegime(b, state));
 
 /** Compatibilité de lecture : les réservations n'apparaissent plus parmi les flux. */
 export function specialProjectLines() { return []; }
@@ -379,7 +379,7 @@ export function createProjects(socle, h) {
         ? {
             ...f,
             return: ret ? { ...ret, cadenceLabel: CADENCE_LABEL[ret.cadence] } : null,
-            request: requestsOf(state, fig.budgetId).filter((x) => x.taskId === t.id && openRequest(x)).map((x) => requestView(state, x))[0] ?? null,
+            request: requestsOf(state, fig.budgetId).filter((x) => x.requesterId === t.id && openRequest(x)).map((x) => requestView(state, x))[0] ?? null,
           }
         : null,
     };
@@ -440,18 +440,20 @@ export function createProjects(socle, h) {
       requests: (b ? requestsOf(state, b.id) : standards.flatMap((x) => requestsOf(state, x.id))).sort((x, y) => y.createdAt.localeCompare(x.createdAt)).map((x) => requestView(state, x)),
       charges: [],
       // Ce qu'un abandon changerait, présenté avant confirmation ; null pour le projet de vie ou un projet déjà abandonné.
-      abandon: b && !isAbandoned(b) ? abandonPreview(abandonPlan(state, b, now)) : null,
+      abandon: b && !isAbandoned(b, state) ? abandonPreview(abandonPlan(state, b, now)) : null,
       life: null,
     };
     if (b) {
       const lines = budgetModule().budgetLines(state, [b.id], { from: addDays(now, -365), to: addDays(now, 365), by: 'planned' });
+      const allocDate = allocationDateOf(state, b);
+      const bInRegime = inRegime(b, state);
       // Les remboursements reçus figurent avec les dépenses de leur tâche : ils s'en déduisent (`refund`).
       out.charges = lines
         .filter((l) => l.direction === 'charge' || (l.direction === 'income' && l.kind === 'operation'))
         .map((l) => {
           const v = budgetModule().lineView(state, l);
-          const validated = l.operationId ? isValidatedMove(state.operations[l.operationId], b) : false;
-          return { ...v, refund: l.direction === 'income', validated, beforeAllocation: l.settled && !validated && inRegime(b) && (l.accountingDate ?? l.realizedDate) < b.allocationDate };
+          const validated = l.operationId ? isValidatedMove(state.operations[l.operationId], b, state) : false;
+          return { ...v, refund: l.direction === 'income', validated, beforeAllocation: l.settled && !validated && bInRegime && allocDate != null && (l.accountingDate ?? l.realizedDate) < allocDate };
         });
     } else {
       // Charges propres du budget de vie sur le cycle en cours (les projets fils gardent les leurs).
@@ -477,7 +479,6 @@ export function createProjects(socle, h) {
           funderType: 'budget',
           funderId: comp.budgetId,
           fundingSource: input.fundingSource ?? 'cycle',
-          amount: input.amount,
           taskFundingRequired: true,
           taskCostMode: input.taskCostMode ?? 'time-left',
           hourlyRate: input.hourlyRate,
@@ -503,7 +504,7 @@ export function createProjects(socle, h) {
       if (projectId) {
         const b = standardOfProject(tx.draft, projectId);
         if (!b) fail('INCOMPATIBLE_REFERENCE', 'Choisissez un projet de la vie, ou préparez la tâche sans projet.', { field: 'projectId' });
-        if (isAbandoned(b)) fail('FORBIDDEN_BY_RULE', `Le projet « ${b.name} » est abandonné : reprenez-le avant d’y créer une tâche.`, { field: 'projectId', reason: 'abandoned' });
+        if (isAbandoned(b, tx.draft)) fail('FORBIDDEN_BY_RULE', `Le projet « ${b.name} » est abandonné : reprenez-le avant d’y créer une tâche.`, { field: 'projectId', reason: 'abandoned' });
         standardOf(tx.draft, tx.userId, b.id);
       }
       return { taskId: core().buildTask(tx, { ...input, projectId }).id };

@@ -86,7 +86,7 @@ export function recurrenceCommands(socle, kit) {
       const budgetId = input.budgetId ?? lifeBudgetOf(tx.draft, tx.userId)?.id;
       if (!budgetId) fail('REFERENCE_NOT_FOUND', 'Aucun Budget « Projet de vie » pour ce user.', { field: 'budgetId' });
       const budget = om.owned(tx.draft, 'budget', budgetId, tx.userId);
-      if (isAbandoned(budget)) abandonedRefusal(budget);
+      if (isAbandoned(budget, tx.draft)) abandonedRefusal(budget);
       const direction = oneOf('direction', input.direction, DIRECTIONS);
       const firstDate = date('firstDate', input.firstDate ?? input.date, { required: true });
       const endDate = date('endDate', input.endDate);

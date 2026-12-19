@@ -237,7 +237,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     const { draft: state } = await om.simulate('previewCaps', ctx, input, (tx) => { tx.draft[table][item.id] = item; });
     const before = capsRead({ ...b, period });
     const relevant = (r) => ({ center: r.centers.find((c) => c.ref === ref) ?? null });
-    if (budgetId !== b.comp.budgetId && projectFundingSource(item, b.state.budgets[budgetId]) === 'patrimoine') return { mutation: false, period, before: relevant(before), after: relevant(before), alerts: [], note: 'Ce flux sera imputé au patrimoine après validation, hors plafonds du cycle.' };
+    if (budgetId !== b.comp.budgetId && projectFundingSource(item, b.state.budgets[budgetId], b.state) === 'patrimoine') return { mutation: false, period, before: relevant(before), after: relevant(before), alerts: [], note: 'Ce flux sera imputé au patrimoine après validation, hors plafonds du cycle.' };
     let after = capsRead({ ...b, state, period });
     // Pour un projet, anticiper la charge avant sa validation dans le budget de vie.
     if (budgetId !== b.comp.budgetId) {

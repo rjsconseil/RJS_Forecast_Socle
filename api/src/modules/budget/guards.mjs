@@ -3,6 +3,7 @@
 import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { date, oneOf } from '../../socle/validation.mjs';
+import { fundingSourceOf } from './funding-rules.mjs';
 
 /** Une réalisation ne peut pas être datée dans le futur (C03) : refus explicite, aucun changement de statut. */
 export function realizedDateOf(value) {
@@ -42,7 +43,7 @@ export function createBudgetGuards(socle, funding) {
   function projectAccounting(state, budgetId, input, realizedDate, previous = {}) {
     const b = state.budgets[budgetId];
     if (b?.role !== 'standard') return {};
-    const fundingSource = oneOf('fundingSource', input.fundingSource ?? previous.fundingSource ?? previous.plannedFundingSource ?? b.fundingSource ?? 'cycle', ['cycle', 'patrimoine']);
+    const fundingSource = oneOf('fundingSource', input.fundingSource ?? previous.fundingSource ?? previous.plannedFundingSource ?? fundingSourceOf(b, state), ['cycle', 'patrimoine']);
     const accountingDate = date('accountingDate', input.accountingDate ?? realizedDate, { required: true });
     if (accountingDate < realizedDate) fail('VALIDATION', 'La validation ne peut pas précéder le paiement ou la réception.', { field: 'accountingDate' });
     if (accountingDate > today()) fail('FUTURE_REALIZATION', 'La validation ne peut pas être imputée dans le futur.', { field: 'accountingDate' });

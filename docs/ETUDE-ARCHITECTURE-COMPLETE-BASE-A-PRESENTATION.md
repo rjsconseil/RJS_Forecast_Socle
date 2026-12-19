@@ -78,7 +78,7 @@ prévues et passées).
 |---|---|---|
 | Rien n’est inventé | Un stock d’ouverture ou un objectif absent reste « à renseigner », jamais 0 €. Les suggestions de départ n’ont pas de montant. | Variables à `value: null` (`api/src/modules/bpm/variables.mjs`, `guarded()`), `setupProfile` (`api/src/modules/bpm/principal.mjs`). |
 | Date réelle | Un flux compte dans le cycle où il est réellement réglé, jamais dans le futur. Une échéance réglée d’avance ne compte pas deux fois. | `realizedDateOf` → `FUTURE_REALIZATION` (`api/src/modules/budget/guards.mjs`) ; métriques `bpm.recuAvance`, `bpm.payeAvance`, `bpm.soldeAvecAvances`. |
-| Réserver n’est pas dépenser | Une enveloppe, une part de tâche ou un dépassement accordé ne prélève rien. Seul un règlement validé touche le cycle ou le patrimoine. | Montants réservés dans `MB_budgets` (`allocationCents`, `taskSharesCents`) et `MP_project_overruns` ; seules les lignes de `VIEW_MP_imputations` imputent. |
+| Réserver n’est pas dépenser | Une enveloppe, une part de tâche ou un dépassement accordé ne prélève rien. Seul un règlement validé touche le cycle ou le patrimoine. | Montants réservés dans la zone transverse `FN_` (`FN_envelopes`, `FN_envelope_overruns`, `FN_envelope_requests`) et `MP_tasks.allocatedShareCents` ; seules les lignes de `VIEW_MP_imputations` imputent. |
 | Un seul accord par tâche | Pour changer le montant accordé à une tâche, on retire l’accord puis on en refait un. | `assertNoAccord` → `ONE_ACCORD_PER_TASK` (`api/src/modules/budget/funding-commands.mjs`). |
 | Clôture irréversible | Le résultat d’un cycle rejoint le patrimoine une seule fois, à la clôture ; le bilan, les plafonds et l’épargne visée sont figés. | `finalizeClosing` (`api/src/modules/bpm/closing.mjs`) ; bilan figé relu tel quel par `12-bilans.sql`. |
 | Calculs réglables et uniques | Chaque formule, seuil ou texte se règle dans Réglages, jamais dans un écran. | 104 formules (`PARAM_formules`), 496 réglages simples (`PARAM_reglages`), RJSF Texte Management. |
@@ -205,14 +205,15 @@ flowchart TB
 |---|---:|---|
 | `AA_` | 18 | `AA_MP_ref_*` (9 catalogues) et 9 tables d’instance PRINCE2 |
 | `CL_` | 32 | 4 collections (`CL_bpm_compositions`, `CL_cycle_links`, `CL_cycles`, `CL_closures`) + 28 tables `CL_ent_*` / `CL_res_*` (14 procédures) |
+| `FN_` | 12 | 4 collections (`FN_envelopes`, `FN_envelope_overruns`, `FN_envelope_requests`, `FN_envelope_returns`) + 8 tables d’entrées et de résultats (4 procédures, Technologie Financement F1–F5) |
 | `MB_` | 16 | 4 collections (`MB_budgets`, `MB_recurrences`, `MB_cost_centers`, `MB_charge_categories`) + 12 tables d’entrées et de résultats (6 procédures) |
-| `MP_` | 18 | 4 collections (`MP_core_projects`, `MP_tasks`, `MP_project_overruns`, `MP_task_budget_requests`) + 14 tables d’entrées et de résultats (7 procédures) |
+| `MP_` | 8 | 2 collections (`MP_core_projects`, `MP_tasks`) + 6 tables d’entrées et de résultats (3 procédures) |
 | `MQ_` | 2 | `MQ_operations`, `MQ_calendar_preferences` |
 | `PT_` | 3 | `PT_patrimoines`, `PT_capitalizations`, `PT_life_goals` |
 | `REG_` | 5 | `REG_parameters`, `REG_profile_parameters`, `REG_settings_journal`, `REG_settings_rights`, `REG_settings_snapshots` |
 | `SY_` | 3 | `SY_users`, `SY_credentials`, `SY_creation_requests` |
 | `PARAM_` | 12 | `PARAM_store`, `PARAM_tables`, `PARAM_colonnes`, `PARAM_journal`, `PARAM_limites`, `PARAM_partitions`, `PARAM_objets_sql`, `PARAM_lectures`, `PARAM_formules`, `PARAM_reglages` (déclarées par `base-de-donnees/schema/tables-de-base.mjs`), `PARAM_empreintes`, `PARAM_lancements` (créées par `08-procedures.sql`) |
-| **Total** | **109** | dont **43 collections** inscrites dans `PARAM_tables` |
+| **Total** | **111** | dont **45 collections** inscrites dans `PARAM_tables` |
 
 Chaque table de collection a les colonnes techniques `id` (clé primaire), `user_id`, `revision`, `ord` et la liste des
 nulls JSON, puis une colonne typée par champ métier (contrat de stockage : `docs/PASSATION-POSTGRESQL-COLONNES-METIER.md`).
@@ -233,7 +234,7 @@ Les collections de la section Cycles vivent dans l’espace `application.bpm`, l
 | `07-cycles.sql` | 56 | | 7 | | | Arithmétique des périodes (rang, début, fin, clé, identifiant) |
 | `08-procedures.sql` | 312 | 6 | 9 | | 4 | Mécanisme commun, boîte à outils (`FUNC_entrees_famille`, `FUNC_jeton_memoisation`, `FUNC_figer_entrees`, `PROC_nettoyer_cache`), `PROC_CL_periodes`, `PROC_CL_lot` |
 | `09-reglages.sql` | 102 | | 11 | | | Réglages typés et formules traduites en SQL |
-| `10-financement.sql` | 791 | 5 | 9 | | 8 | Financement des projets, des tâches, abandon, règlements ; `PROC_MP_lot` |
+| `10-financement-fn.sql` | 833 | 5 | 10 | | 8 | Financement transverse (`FN_`) : enveloppes, ventilations/jauges, abandon, règlements ; `PROC_FN_lot` |
 | `11-budget.sql` | 399 | 3 | 5 | | 4 | Sommes par période, progression de l’excédent ; `PROC_MB_lot` |
 | `12-bilans.sql` | 997 | 5 | 15 | | 10 | Lignes du registre et cinq facettes des bilans |
 | `13-cloture.sql` | 622 | 3 | 9 | | 6 | Cadre, points, comptes et impacts de la clôture |
@@ -241,17 +242,18 @@ Les collections de la section Cycles vivent dans l’espace `application.bpm`, l
 | `15-projets-finances.sql` | 370 | 2 | 5 | | 4 | Synthèse des projets de la vie, financement sur 12 cycles |
 | `16-postes.sql` | 372 | 2 | 5 | | 4 | Postes, plafonds courants et figés, totaux |
 | `17-perspectives.sql` | 307 | 2 | 5 | | 4 | `PROC_MB_impact`, `PROC_MB_perspectives` |
-| `18-reglements-cycles.sql` | 111 | 1 | 2 | | 2 | `PROC_MP_reglements_cycles` |
-| **Total** | **6 031** | **34** | **123** | **24** | **56** | + 1 index (`PARAM_lancements_procedure`) ; 238 objets catalogués dans `PARAM_objets_sql` |
+| `18-reglements-cycles.sql` | 124 | 2 | 2 | | 2 | `PROC_MP_reglements_cycles`, `PROC_MP_lot` |
+| **Total** | **6 151** | **35** | **125** | **24** | **56** | + 1 index (`PARAM_lancements_procedure`) ; 242 objets catalogués dans `PARAM_objets_sql` (avec `outils."FUNC_version_code"()`) |
 
-Les 34 procédures : **27 procédures de traitement** (14 `PROC_CL_*`, 6 `PROC_MB_*`, 7 `PROC_MP_*`), **3 lots de section**
-(`PROC_CL_lot`, `PROC_MB_lot`, `PROC_MP_lot`) et **4 outils** (`outils."PROC_noter_entrees"`, `outils."PROC_noter_resultat"`,
+Les 35 procédures : **27 procédures de traitement** (14 `PROC_CL_*`, 4 `PROC_FN_*`, 6 `PROC_MB_*`, 3 `PROC_MP_*`), **4 lots de section**
+(`PROC_CL_lot`, `PROC_FN_lot`, `PROC_MB_lot`, `PROC_MP_lot`) et **4 outils** (`outils."PROC_noter_entrees"`, `outils."PROC_noter_resultat"`,
 `outils."PROC_journaliser"`, `outils."PROC_nettoyer_cache"`). Liste complète en annexe A.
 
 ### Contrôles d’intégrité en base
 
-- **22 garanties CHECK**, posées `NOT VALID` puis validées par l’installateur ; une donnée rechargée qui viole une règle
-  laisse sa garantie non validée, visible dans `VIEW_PARAM_garanties`, sans rien bloquer ni perdre. Aujourd’hui : 22/22 validées.
+- **36 garanties CHECK**, posées `NOT VALID` puis validées par l’installateur ; une donnée rechargée qui viole une règle
+  laisse sa garantie non validée, visible dans `VIEW_PARAM_garanties`, sans rien bloquer ni perdre. Aujourd’hui : 36/36 validées.
+- **7 clés étrangères composites multi-tenant `DEFERRABLE`** (`FN_*` ↔ `FN_envelopes`, `MP_core_projects.envelopeId` → `FN_envelopes`).
 - **Liens cassés** : `VIEW_PARAM_orphelins`, 0 aujourd’hui.
 - **Typage strict** : une valeur qui ne tient pas dans le type de sa colonne fait refuser l’écriture (`VALIDATION`), une
   violation de garantie aussi (code `23514`), un conflit de concurrence devient `PERSISTENCE_CONFLICT`
@@ -882,12 +884,12 @@ Tables lues par la fonction d’entrées de chaque procédure (calcul automatiqu
 
 | Famille | Procédures | Tables lues (en plus des formules et réglages) |
 |---|---|---|
-| Bilans | `PROC_CL_bilans`, `_projets`, `_postes`, `_totaux`, `_registre` | `CL_bpm_compositions`, `CL_closures`, `CL_cycle_links`, `MB_budgets`, `MB_cost_centers`, `MB_recurrences`, `MP_core_projects`, `MP_project_overruns`, `MP_task_budget_requests`, `MQ_operations`, `SY_users` (16 formules) |
-| Clôture | `PROC_CL_cloture`, `_points`, `_impacts` | mêmes tables sans `MP_core_projects` ni `SY_users` (4 formules) |
+| Bilans | `PROC_CL_bilans`, `_projets`, `_postes`, `_totaux`, `_registre` | `CL_bpm_compositions`, `CL_closures`, `CL_cycle_links`, `FN_envelopes`, `FN_envelope_overruns`, `FN_envelope_requests`, `MB_budgets`, `MB_cost_centers`, `MB_recurrences`, `MP_core_projects`, `MP_tasks`, `MQ_operations`, `SY_users` (16 formules) |
+| Clôture | `PROC_CL_cloture`, `_points`, `_impacts` | mêmes tables sans `SY_users` (4 formules) |
 | Projet de vie | `PROC_CL_vie_cycle`, `_natures`, `_a_traiter` | compositions, clôtures, liaisons, budgets, postes, récurrences, opérations, utilisateurs |
 | | `PROC_CL_vie_resultats` | + `CL_cycles`, `MP_tasks` ; réglage `seuil.epargne.atteinte` |
-| | `PROC_CL_vie_projets` | + financement des projets, `VIEW_MP_imputations` ; réglage `seuil.horizon.engage` |
-| Financement | `PROC_MP_financement`, `_taches`, `_abandon`, `_reglements` | `MB_budgets`, `MB_recurrences`, `MP_project_overruns`, `MP_task_budget_requests`, `MP_tasks`, `MQ_operations` (16 formules) |
+| | `PROC_CL_vie_projets` | + financement `FN_` (`FUNC_FN_enveloppes_entrees`), `VIEW_MP_imputations` ; réglage `seuil.horizon.engage` |
+| Financement (`FN_`) | `PROC_FN_enveloppes`, `_ventilations`, `_abandon`, `_reglements` | `FN_envelopes`, `FN_envelope_overruns`, `FN_envelope_requests`, `FN_envelope_returns`, `MB_budgets`, `MB_recurrences`, `MP_core_projects`, `MP_tasks`, `MQ_operations` (16 formules) |
 | Projets financés | `PROC_MP_vie_synthese`, `_financement` | entrées du financement + entrées des sommes + compositions + imputations (30 formules) |
 | Sommes | `PROC_MB_sommes_periodes`, `_progression_excedent` | budgets, récurrences, tâches, opérations, liaisons, cycles, clôtures (7 formules) |
 | Postes | `PROC_MB_postes`, `_totaux` | + postes, utilisateurs, compositions, imputations (8 formules) |

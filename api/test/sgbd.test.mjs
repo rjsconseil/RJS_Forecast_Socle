@@ -680,13 +680,13 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       const cMemo = await pool.connect();
       try {
         await cMemo.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
-        const rFin = (await cMemo.query('CALL "PROC_MP_financement"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
+        const rFin = (await cMemo.query('CALL "PROC_FN_enveloppes"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
         await cMemo.query(`CLOSE "${rFin.resultat}"`);
-        const guc = (await cMemo.query(`SELECT current_setting('rjs_entrees.financement', true) AS v`)).rows[0].v;
+        const guc = (await cMemo.query(`SELECT current_setting('rjs_entrees.financement_fn', true) AS v`)).rows[0].v;
         assert.match(guc ?? '', /\|ro\|[0-9a-f]{32}$/, `GUC mémoïsé attendu en READ ONLY : ${guc}`);
-        const rTaches = (await cMemo.query('CALL "PROC_MP_financement_taches"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
+        const rTaches = (await cMemo.query('CALL "PROC_FN_ventilations"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
         await cMemo.query(`CLOSE "${rTaches.resultat}"`);
-        assert.equal(rTaches.empreinte, rFin.empreinte, 'même famille financement : empreinte partagée identique');
+        assert.equal(rTaches.empreinte, rFin.empreinte, 'même famille financement_fn : empreinte partagée identique');
         await cMemo.query('COMMIT');
 
         await cMemo.query('BEGIN');
@@ -717,20 +717,20 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
         );
       }
 
-      // Évolution 4 : préparation de nuit (base:preparer) — chauffe les 31 procédures (27 CL/MB/MP + 4 FN) pour une
-      // date donnée afin que la première lecture d'écran du matin réutilise 31/31 lectures actives sans recalculer.
+      // Évolution 4 : préparation de nuit (base:preparer) — chauffe les 27 procédures actives (23 CL/MB/MP + 4 FN) pour une
+      // date donnée afin que la première lecture d'écran du matin réutilise 27/27 lectures actives sans recalculer.
       await Promise.allSettled([...enArrierePlan]);
       await pool.query('DELETE FROM "PARAM_empreintes"');
       await pool.query('DELETE FROM "PARAM_lancements"');
       const prep = await preparer(url, { jour: '2026-12-20' });
       assert.ok(prep.profils >= 2);
-      assert.equal(prep.empreintes, prep.profils * 31);
+      assert.equal(prep.empreintes, prep.profils * 27);
       const { rows: [{ revision: revPrep }] } = await pool.query('SELECT revision FROM "PARAM_partitions" WHERE user_id=$1', [profil]);
       await engine.readScreens(profil, Number(revPrep), '2026-12-20', null);
       await Promise.allSettled([...enArrierePlan]);
       const { rows: matinal } = await pool.query('SELECT procedure, mode, issue FROM "PARAM_lancements" ORDER BY id');
-      assert.equal(matinal.length, 31);
-      assert.ok(matinal.every((r) => r.mode === 'total' && r.issue === 'reutilise'), 'après preparer(), 31/31 lectures actives réutilisées sans recalcul');
+      assert.equal(matinal.length, 27);
+      assert.ok(matinal.every((r) => r.mode === 'total' && r.issue === 'reutilise'), 'après preparer(), 27/27 lectures actives réutilisées sans recalcul');
 
       // Évolution 7 : nettoyage périodique du cache (journal + lignes orphelines d'un profil supprimé).
       await pool.query(`INSERT INTO "PARAM_empreintes" (procedure, user_id, parametres, "empreinteEntrees", "empreinteResultat", lignes)
@@ -741,13 +741,13 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       assert.ok(net.lancementsSupprimes >= 27, `journal purgé : ${net.lancementsSupprimes}`);
       assert.ok(net.orphelinsSupprimes >= 2, `orphelins purgés : ${net.orphelinsSupprimes}`);
       const { rows: [restEmp] } = await pool.query('SELECT count(*)::int AS n FROM "PARAM_empreintes"');
-      assert.equal(restEmp.n, prep.profils * 31, 'les profils actifs gardent leurs empreintes');
+      assert.equal(restEmp.n, prep.profils * 27, 'les profils actifs gardent leurs empreintes');
 
       // Évolution 6 : préfixes resserrés — les écrans sans procédure ne déclenchent plus les 13 lots BPM.
       assert.deepEqual(socle.store.lotsDe('/api/bpm/cost-centers'), []);
       assert.ok(socle.store.lotsDe('/api/bpm/setup').length <= 3, `setup lots : ${socle.store.lotsDe('/api/bpm/setup')}`);
-      assert.ok(!socle.store.lotsDe('/api/bpm/register').includes('financementAbandon'));
-      assert.ok(socle.store.lotsDe('/api/bpm/projects').includes('financementAbandon'));
+      assert.ok(!socle.store.lotsDe('/api/bpm/register').includes('fnAbandon'));
+      assert.ok(socle.store.lotsDe('/api/bpm/projects').includes('fnAbandon'));
     }
 
     // Les écrans lisent les échéances préparées par la base : budgetLines rend les mêmes lignes, dans le même ordre,

@@ -246,7 +246,12 @@ test('période close : opération refusée en création, modification et réalis
   // Projet financé : ses dépenses entrent dans les chiffres du budget de vie depuis l'attribution, la période close les protège aussi.
   const funded = await socle.modules.bpm.createLifeProject(ctx, { requestKey: key(), name: 'Cuisine', tasks: [{ title: 'Devis' }] });
   // État posé par la voie d'administration du stockage : l'état publié est gelé (P2 · Écriture unique).
-  await socle.store.mutate((d) => { Object.assign(d.budgets[funded.budgetId], { allocationCents: 100000, allocationDate: '2026-08-01' }); return { value: null }; });
+  await socle.store.mutate((d) => {
+    const p = d.coreProjects[funded.coreProjectId];
+    Object.assign(d.envelopes[p.envelopeId], { amountCents: 100000, allocationDate: '2026-08-01' });
+    p.envelopeAmountCents = 100000;
+    return { value: null };
+  });
   await rejects(budget.createOperation(ctx, { requestKey: key(), budgetId: funded.budgetId, taskId: firstTaskOf(socle, funded.budgetId), direction: 'charge', label: 'Acompte', amount: 300, date: '2026-08-15', status: 'realized', costCenterRef: 'std:loisirs' }), 'PERIOD_CLOSED');
   const later = await budget.createOperation(ctx, { requestKey: key(), budgetId: funded.budgetId, taskId: firstTaskOf(socle, funded.budgetId), direction: 'charge', label: 'Solde', amount: 300, date: '2026-09-15', costCenterRef: 'std:loisirs' });
   await rejects(budget.realizeOperation(ctx, later.operation.id, { expectedRevision: 1, realizedDate: '2026-08-20' }), 'PERIOD_CLOSED');

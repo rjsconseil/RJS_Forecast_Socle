@@ -1,6 +1,6 @@
-// Jalon F1 — Zone Financement (`FN_`), schéma normalisé PostgreSQL, contraintes natives (FK DEFERRABLE,
-// index uniques partiels, CHECK, absence de borne basse sur budgetGaugeCents) et rechargement depuis une base
-// antérieure à FN_.
+// Jalons F1 & F5 — Zone Financement (`FN_`), schéma normalisé PostgreSQL, contraintes natives (FK DEFERRABLE,
+// index uniques partiels, CHECK, absence de borne basse sur budgetGaugeCents), rechargement sans perte depuis une
+// base pre-F1 (sans FN_*) comme depuis une base F1–F4 (avec doublons de transition), puis idempotence F5 → F5.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
@@ -16,12 +16,55 @@ async function avecClient(url, fn) {
   try { return await fn(client); } finally { await client.end(); }
 }
 
-test('FN_ F1 · contraintes natives PostgreSQL (FK composites multi-tenant DEFERRABLE, uniques partiels, jauge non bornée)', async (t) => {
+/** Reproduit sur une base vierge les colonnes et tables legacy antérieures à F5 (pre-F1 ou transition F1–F4). */
+const DDL_LEGACY_FINANCEMENT = `
+  ALTER TABLE "MB_budgets"
+    ADD COLUMN IF NOT EXISTS "allocationCents" bigint,
+    ADD COLUMN IF NOT EXISTS "allocationDate" date,
+    ADD COLUMN IF NOT EXISTS "fundingSource" text,
+    ADD COLUMN IF NOT EXISTS "taskFundingRequired" boolean,
+    ADD COLUMN IF NOT EXISTS "taskCostMode" text,
+    ADD COLUMN IF NOT EXISTS "hourlyRateCents" bigint,
+    ADD COLUMN IF NOT EXISTS essential boolean,
+    ADD COLUMN IF NOT EXISTS "taskSharesCents" jsonb,
+    ADD COLUMN IF NOT EXISTS "taskReturns" jsonb,
+    ADD COLUMN IF NOT EXISTS "abandonedAt" date,
+    ADD COLUMN IF NOT EXISTS "abandonReason" text,
+    ADD COLUMN IF NOT EXISTS abandonment jsonb;
+
+  CREATE TABLE IF NOT EXISTS "MP_project_overruns" (
+    id text PRIMARY KEY, user_id text, revision bigint NOT NULL, ord bigserial,
+    _forecast_json_nulls text[] NOT NULL DEFAULT '{}',
+    data_id text, kind text, "userId" text, data_revision bigint,
+    "createdAt" timestamptz, "updatedAt" timestamptz, provenance jsonb, "lastChange" jsonb,
+    "budgetId" text, "taskId" text, "taskBudgetRequestId" text, "periodKey" text,
+    "amountCents" bigint, status text, reason text, note text,
+    "requestedAt" date, "decidedAt" date, "billingDate" date, "billedAt" date, "coreProjectId" text
+  );
+
+  CREATE TABLE IF NOT EXISTS "MP_task_budget_requests" (
+    id text PRIMARY KEY, user_id text, revision bigint NOT NULL, ord bigserial,
+    _forecast_json_nulls text[] NOT NULL DEFAULT '{}',
+    data_id text, kind text, "userId" text, data_revision bigint,
+    "createdAt" timestamptz, "updatedAt" timestamptz, provenance jsonb, "lastChange" jsonb,
+    "budgetId" text, "taskId" text, "overrunId" text, "amountCents" bigint,
+    status text, note text, "requestedAt" date, "decidedAt" date, "coreProjectId" text, reason text
+  );
+`;
+
+test('FN_ F1/F5 · contraintes natives PostgreSQL (FK composites multi-tenant DEFERRABLE, uniques partiels, jauge non bornée)', async (t) => {
   const essai = await ouvrirBaseEssai();
   t.after(() => essai.supprimer());
 
   await avecClient(essai.url, async (c) => {
-    // 1. Toutes les garanties CHECK et FK sont présentes et validées dans VIEW_PARAM_garanties.
+    // 1. Toutes les garanties CHECK et FK sont présentes et validées dans VIEW_PARAM_garanties ; tables legacy absentes.
+    const { rows: legacyTables } = await c.query(`
+      SELECT relname FROM pg_class
+      WHERE relnamespace = current_schema()::regnamespace
+        AND relname IN ('MP_project_overruns', 'MP_task_budget_requests')
+    `);
+    assert.deepEqual(legacyTables, [], 'tables legacy retirées en F5');
+
     const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "VIEW_PARAM_garanties"');
     assert.deepEqual(garanties.filter((g) => !g.validee), [], '0 garantie non validée sur base vierge');
     const fks = garanties.filter((g) => g.garantie.startsWith('fk_')).map((g) => g.garantie).sort();
@@ -78,7 +121,6 @@ test('FN_ F1 · contraintes natives PostgreSQL (FK composites multi-tenant DEFER
       `),
       (err) => err.code === '23505' && err.constraint === 'MP_core_projects_envelopeId_uniq',
     );
-    // Plusieurs projets sans enveloppe (NULL) restent permis.
     await c.query(`
       INSERT INTO "MP_core_projects" (id, user_id, revision, data_id, kind, "userId", data_revision, title)
       VALUES ('prj_n1', 'usr_a', 1, 'prj_n1', 'coreProject', 'usr_a', 1, 'Sans env 1'),
@@ -112,7 +154,6 @@ test('FN_ F1 · contraintes natives PostgreSQL (FK composites multi-tenant DEFER
       `),
       (err) => err.code === '23505' && err.constraint === 'FN_envelope_requests_open_uniq',
     );
-    // Plusieurs demandes clôturées (approved/refused) sur la même tâche sont autorisées.
     await c.query(`
       INSERT INTO "FN_envelope_requests" (id, user_id, revision, data_id, kind, "userId", data_revision, "envelopeId", "requesterType", "requesterId", "amountCents", status)
       VALUES ('fnr_h1', 'usr_a', 1, 'fnr_h1', 'envelopeRequest', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 5000, 'approved'),
@@ -137,8 +178,7 @@ test('FN_ F1 · contraintes natives PostgreSQL (FK composites multi-tenant DEFER
   });
 });
 
-test('FN_ F1 · rechargerDepuis peuple FN_*, MP_core_projects et MP_tasks depuis une base antérieure, puis reste idempotent', async (t) => {
-  // 1. Simule une base historique installée SANS le module financement (donc sans tables FN_* ni colonnes FN sur MP_*).
+test('FN_ F1/F5 · rechargerDepuis migre directement une sauvegarde pre-F1 vers F5 (sans doublons), puis reste idempotent F5 → F5', async (t) => {
   const ancienne = await ouvrirBaseEssai({ installer: false });
   const neuve = await ouvrirBaseEssai({ installer: false });
   const seconde = await ouvrirBaseEssai({ installer: false });
@@ -156,7 +196,7 @@ test('FN_ F1 · rechargerDepuis peuple FN_*, MP_core_projects et MP_tasks depuis
     }));
   await installer(ancienne.url, { modules: sansFinancement });
 
-  // Retire les nouvelles colonnes MP_* de l'ancienne base pour reproduire fidèlement une base pré-F1.
+  // Reproduit fidèlement une base historique pré-F1 (colonnes financement sur MB_budgets + tables MP_project_overruns / MP_task_budget_requests, sans FN_*).
   await avecClient(ancienne.url, async (c) => {
     await c.query(`
       ALTER TABLE "MP_core_projects" DROP COLUMN IF EXISTS "envelopeId", DROP COLUMN IF EXISTS "envelopeAmountCents";
@@ -164,6 +204,7 @@ test('FN_ F1 · rechargerDepuis peuple FN_*, MP_core_projects et MP_tasks depuis
       DELETE FROM "PARAM_colonnes"
       WHERE (table_name = 'MP_core_projects' AND field_key IN ('envelopeId', 'envelopeAmountCents'))
          OR (table_name = 'MP_tasks' AND field_key IN ('allocatedShareCents', 'budgetGaugeCents', 'effectiveSpentCents'));
+      ${DDL_LEGACY_FINANCEMENT}
     `);
     await c.query(`
       INSERT INTO "PARAM_partitions" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00.000Z'), ('usr_1', 5, '2026-11-10T00:00:00.000Z');
@@ -171,7 +212,6 @@ test('FN_ F1 · rechargerDepuis peuple FN_*, MP_core_projects et MP_tasks depuis
       INSERT INTO "SY_users" (id, user_id, revision, data_id, kind, "userId", data_revision, label, "userType")
       VALUES ('usr_1', 'usr_1', 1, 'usr_1', 'user', 'usr_1', 1, 'Camille', 'individuel');
 
-      -- 3 projets : 1 racine Projet de vie (ne reçoit PAS d'enveloppe), 1 projet financé, 1 projet autonome sans budget.
       INSERT INTO "MP_core_projects" (id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt", title)
       VALUES
         ('prj_life', 'usr_1', 1, 'prj_life', 'coreProject', 'usr_1', 1, '2026-11-01T00:00:00Z', '2026-11-01T00:00:00Z', 'Projet de vie'),
@@ -185,7 +225,6 @@ test('FN_ F1 · rechargerDepuis peuple FN_*, MP_core_projects et MP_tasks depuis
          '{"tsk_a": 50000, "tsk_b": 30000}'::jsonb,
          '{"tsk_a": {"label": "Prime énergie", "amountCents": 40000, "cadence": "once", "entryId": null, "entryKind": null, "triggeredAt": null}}'::jsonb);
 
-      -- 2 tâches : tsk_a dépense 750 € (jauge négative -250 € !), tsk_b dépense 100 € moins 25 € de remboursement = 75 € (jauge +225 €).
       INSERT INTO "MP_tasks" (id, user_id, revision, data_id, kind, "userId", data_revision, "projectId", title, status)
       VALUES
         ('tsk_a', 'usr_1', 2, 'tsk_a', 'task', 'usr_1', 2, 'prj_fin', 'Peinture', 'doing'),
@@ -202,12 +241,21 @@ test('FN_ F1 · rechargerDepuis peuple FN_*, MP_core_projects et MP_tasks depuis
 
       INSERT INTO "MP_task_budget_requests" (id, user_id, revision, data_id, kind, "userId", data_revision, "budgetId", "taskId", "overrunId", "amountCents", status, "requestedAt")
       VALUES ('dmt_1', 'usr_1', 4, 'dmt_1', 'taskBudgetRequest', 'usr_1', 4, 'bud_fin', 'tsk_a', 'ovr_1', 80000, 'awaiting-life', '2026-11-06');
+
+      INSERT INTO "SY_creation_requests" (id, user_id, revision, "requestKey", command, "userId", status, "createdObjects", result)
+      VALUES
+        ('req-dmt-1', 'usr_1', 1, 'req-dmt-1', 'requestTaskBudget', 'usr_1', 'completed', '[{"id":"dmt_1","kind":"taskBudgetRequest"}]'::jsonb, '{"requestId":"dmt_1"}'::jsonb),
+        ('req-ovr-1', 'usr_1', 1, 'req-ovr-1', 'requestProjectOverrun', 'usr_1', 'completed', '[{"id":"ovr_1","kind":"projectOverrun"},{"id":"fno_1","kind":"envelopeOverrun"}]'::jsonb, '{"overrunId":"ovr_1"}'::jsonb);
     `);
   });
 
-  // 2. Rechargement vers la base neuve (F1 complet) : peuplement déterministe + validation de toutes les contraintes.
+  // 2. Rechargement direct pre-F1 → F5 : peuplement FN_* depuis ancienne + validation 100 % des contraintes.
   const cr = await installer(neuve.url, { recharger: (client, plan) => rechargerDepuis(ancienne.url, client, plan) });
-  assert.equal(cr.garantiesNonValidees, 0, 'toutes les CHECK et FK validées après backfill');
+  assert.equal(cr.garantiesNonValidees, 0, 'toutes les CHECK et FK validées après backfill pre-F1 → F5');
+  assert.deepEqual(cr.recharge.laissees, [], 'aucune table non migrée laissée de côté');
+  assert.deepEqual(cr.recharge.tablesMigrees.map((x) => x.table).sort(), ['MP_project_overruns', 'MP_task_budget_requests']);
+  assert.ok(cr.recharge.colonnesMigrees.includes('MB_budgets.allocationCents'));
+  assert.deepEqual(cr.recharge.recusFinancementMigres, { recus: 2 }, 'reçus historiques dmt_/ovr_ réalignés sur fnr_/fno_');
   assert.deepEqual(cr.recharge.financement, {
     envelopes: 2,
     projectsLinked: 2,
@@ -246,6 +294,12 @@ test('FN_ F1 · rechargerDepuis peuple FN_*, MP_core_projects et MP_tasks depuis
     const { rows: [ret] } = await c.query('SELECT "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence FROM "FN_envelope_returns"');
     assert.deepEqual(ret, { envelopeId: 'env_fin', sourceType: 'task', sourceId: 'tsk_a', label: 'Prime énergie', amountCents: '40000', cadence: 'once' });
 
+    const { rows: recus } = await c.query('SELECT id, "createdObjects", result FROM "SY_creation_requests" ORDER BY id');
+    assert.deepEqual(recus, [
+      { id: 'req-dmt-1', createdObjects: [{ id: 'fnr_1', kind: 'envelopeRequest' }], result: { requestId: 'fnr_1' } },
+      { id: 'req-ovr-1', createdObjects: [{ id: 'fno_1', kind: 'envelopeOverrun' }], result: { overrunId: 'fno_1' } },
+    ]);
+
     assert.deepEqual((await c.query('SELECT * FROM "VIEW_PARAM_orphelins"')).rows, []);
   });
 
@@ -255,7 +309,7 @@ test('FN_ F1 · rechargerDepuis peuple FN_*, MP_core_projects et MP_tasks depuis
     await socle.store.within(null, () => {
       const state = socle.stateOf(null);
       const failed = socle.inspector.checks(state).filter((x) => x.result === 'failed' && x.module === 'object-management');
-      assert.deepEqual(failed, [], 'aucun contrôle OM en échec après backfill FN_');
+      assert.deepEqual(failed, [], 'aucun contrôle OM en échec après backfill pre-F1 → F5');
       assert.equal(Object.keys(state.envelopes).length, 2);
       assert.equal(state.coreProjects.prj_fin.envelopeId, 'env_fin');
       assert.equal(state.tasks.tsk_a.budgetGaugeCents, -25000);
@@ -264,9 +318,61 @@ test('FN_ F1 · rechargerDepuis peuple FN_*, MP_core_projects et MP_tasks depuis
     await socle.close();
   }
 
-  // 4. Idempotence : un second rechargement (F1 → F1) copie les tables FN_* à l'identique sans relancer le backfill.
+  // 4. Idempotence : un second rechargement (F5 → F5) copie les tables FN_* à l'identique sans relancer le backfill.
   const cr2 = await installer(seconde.url, { recharger: (client, plan) => rechargerDepuis(neuve.url, client, plan) });
   assert.equal(cr2.garantiesNonValidees, 0);
   assert.equal(cr2.recharge.financement, undefined, 'pas de second backfill quand FN_envelopes existe déjà');
+  assert.equal(cr2.recharge.tablesMigrees, undefined);
+  assert.equal(cr2.recharge.colonnesMigrees, undefined);
   assert.equal(cr2.recharge.tables.find((x) => x.table === 'FN_envelopes').lignes, 2);
+});
+
+test('FN_ F5 · rechargement F4 → F5 retire proprement les doublons tout en bloquant toute autre perte de colonne', async (t) => {
+  const f4 = await ouvrirBaseEssai({ installer: false });
+  const f5 = await ouvrirBaseEssai({ installer: false });
+  const bloquee = await ouvrirBaseEssai({ installer: false });
+  t.after(async () => {
+    await Promise.allSettled([f4.supprimer(), f5.supprimer(), bloquee.supprimer()]);
+  });
+
+  // Monte une base F5 puis ajoute les doublons de transition F4 (comme la base de production avant F5).
+  await installer(f4.url);
+  await avecClient(f4.url, async (c) => {
+    await c.query(DDL_LEGACY_FINANCEMENT);
+    await c.query(`
+      INSERT INTO "PARAM_partitions" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00Z'), ('usr_1', 3, '2026-11-10T00:00:00Z');
+      INSERT INTO "PARAM_store" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
+      INSERT INTO "SY_users" (id, user_id, revision, data_id, kind, "userId", data_revision, label, "userType")
+      VALUES ('usr_1', 'usr_1', 1, 'usr_1', 'user', 'usr_1', 1, 'Alex', 'individuel');
+      INSERT INTO "FN_envelopes" (id, user_id, revision, data_id, kind, "userId", data_revision, "targetType", "fundingSource", "amountCents", "allocationDate", status)
+      VALUES ('env_1', 'usr_1', 2, 'env_1', 'envelope', 'usr_1', 2, 'coreProject', 'cycle', 120000, '2026-11-01', 'active');
+      INSERT INTO "MP_core_projects" (id, user_id, revision, data_id, kind, "userId", data_revision, title, "envelopeId", "envelopeAmountCents")
+      VALUES ('prj_1', 'usr_1', 2, 'prj_1', 'coreProject', 'usr_1', 2, 'Terrasse', 'env_1', 120000);
+      INSERT INTO "MB_budgets" (id, user_id, revision, data_id, kind, "userId", data_revision, role, name, "coreProjectId", "allocationCents", "allocationDate", "fundingSource")
+      VALUES ('bud_1', 'usr_1', 2, 'bud_1', 'budget', 'usr_1', 2, 'standard', 'Terrasse', 'prj_1', 120000, '2026-11-01', 'cycle');
+      INSERT INTO "MP_project_overruns" (id, user_id, revision, data_id, kind, "userId", data_revision, "budgetId", "amountCents", status, reason)
+      VALUES ('ovr_old', 'usr_1', 1, 'ovr_old', 'projectOverrun', 'usr_1', 1, 'bud_1', 10000, 'billed', 'reglement');
+      INSERT INTO "FN_envelope_overruns" (id, user_id, revision, data_id, kind, "userId", data_revision, "envelopeId", "amountCents", status, reason)
+      VALUES ('fno_old', 'usr_1', 1, 'fno_old', 'envelopeOverrun', 'usr_1', 1, 'env_1', 10000, 'billed', 'reglement');
+    `);
+  });
+
+  // 1. Rechargement F4 → F5 : passe sans erreur, conserve FN_*, retire proprement les doublons legacy.
+  const cr = await installer(f5.url, { recharger: (client, plan) => rechargerDepuis(f4.url, client, plan) });
+  assert.equal(cr.garantiesNonValidees, 0);
+  assert.deepEqual(cr.recharge.laissees, []);
+  assert.deepEqual(cr.recharge.tablesMigrees.map((x) => x.table).sort(), ['MP_project_overruns', 'MP_task_budget_requests']);
+  assert.ok(cr.recharge.colonnesMigrees.includes('MB_budgets.allocationCents'));
+  assert.equal(cr.recharge.tables.find((x) => x.table === 'FN_envelopes').lignes, 1);
+  assert.equal(cr.recharge.tables.find((x) => x.table === 'FN_envelope_overruns').lignes, 1);
+
+  // 2. Garde-fou maintenu : une colonne non listée dans la migration qui porte une valeur arrête toujours le rechargement.
+  await avecClient(f4.url, async (c) => {
+    await c.query('ALTER TABLE "MB_budgets" ADD COLUMN "colonneInconnue" text');
+    await c.query(`UPDATE "MB_budgets" SET "colonneInconnue" = 'ne-pas-perdre' WHERE id = 'bud_1'`);
+  });
+  await assert.rejects(
+    installer(bloquee.url, { recharger: (client, plan) => rechargerDepuis(f4.url, client, plan) }),
+    /MB_budgets\.colonneInconnue porte 1 valeur/,
+  );
 });

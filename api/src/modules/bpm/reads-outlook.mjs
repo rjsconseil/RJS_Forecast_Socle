@@ -316,7 +316,7 @@ export function createOutlookReads(socle, h, kit) {
     const entry = { ...input, label: input.label || 'Aperçu', budgetId: input.budgetId || b.comp.budgetId };
     const { draft } = await om.simulate('previewEntry', ctx, entry, (tx) => (cadence === 'once' ? budget().buildOperation(tx, entry) : budget().buildRecurrence(tx, entry)));
     const project = b.state.budgets[entry.budgetId];
-    const source = project?.role === 'standard' ? projectFundingSource(entry, project) : 'cycle';
+    const source = project?.role === 'standard' ? projectFundingSource(entry, project, b.state) : 'cycle';
     const accountingDate = input.accountingDate || input.realizedDate || input.date || input.firstDate;
     // Une validation d'octobre doit montrer octobre, même si le formulaire est ouvert en novembre.
     if (cadence === 'once' && source === 'cycle' && b.cycle?.state === 'active' && accountingDate && accountingDate <= today()) {

@@ -11,8 +11,8 @@
     {
       "key": "projets", "prefix": "MP", "order": 2, "label": "Mes projets", "verb": "réaliser", "tone": "astra-projets",
       "promise": "Mener ses projets de bout en bout : les organiser, suivre leurs tâches et, si on le souhaite, les financer.",
-      "decides": "Les projets, leurs tâches, la répartition de l'enveloppe entre les tâches, les demandes de part et de dépassement.",
-      "collections": ["coreProjects", "tasks", "projectOverruns", "taskBudgetRequests"]
+      "decides": "Les projets, leurs tâches et la répartition de l'enveloppe sur leurs tâches (portée par la zone transverse Financement).",
+      "collections": ["coreProjects", "tasks"]
     },
     {
       "key": "budget", "prefix": "MB", "order": 3, "label": "Mon budget", "verb": "prévoir", "tone": "astra-budget",

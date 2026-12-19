@@ -73,7 +73,7 @@ export const N06 = [
       t.check("Parts rendues : 20 € du train, 180 € des activités", [t.released?.[`${VAC}/train`], t.released?.[`${VAC}/activites`]], [2000, 18000]);
       const f = fundingOf(t, VAC);
       t.check("Projet terminé : le reste de l'enveloppe est à rendre, pas à répartir", [t.doneAdvice?.level, /Ramenez l’enveloppe à 1\s300,00\s€/.test(t.doneAdvice?.message ?? "")], ["info", true]);
-      t.check("Enveloppe ramenée à 1 300 € : tout est réglé, rien ne reste", [budgetOf(t, VAC).allocationCents, f.paidCents, f.availableCents], [130000, 130000, 0]);
+      t.check("Enveloppe ramenée à 1 300 € : tout est réglé, rien ne reste", [f.allocationCents, f.paidCents, f.availableCents], [130000, 130000, 0]);
       t.check("Plus aucun contrôle à revoir sur le projet", t.P.projectDetail(t.ctx, t.projects[VAC].coreProjectId).checks.filter((c) => c.level === "warning").map((c) => c.code), []);
       const life = t.bpm.life.lifeManagement(t.ctx, { periodKey: "2026-11" });
       t.check("Volet projets : rien à décider, en règle", [life.projects.health, life.projects.pendingRequests.length], ["ok", 0]);
@@ -87,7 +87,7 @@ export const N06 = [
         t.overrunId = r.overrun.id;
       });
       t.at("2026-09-24", "Le projet de vie autorise le dépassement", async () => {
-        const x = t.socle.state.projectOverruns[t.overrunId];
+        const x = t.socle.state.envelopeOverruns[t.overrunId];
         await t.P.decideOverrun(t.ctx, x.id, { expectedRevision: x.revision, decision: "approve" });
       }, 1.2);
       share(t, VAC, "gite", 1100, "2026-09-24", {}, 1.3);
@@ -98,9 +98,9 @@ export const N06 = [
       status(t, VAC, "activites", "doing", "2026-10-05");
     },
     verify: (t) => {
-      const x = t.socle.state.projectOverruns[t.overrunId];
+      const x = t.socle.state.envelopeOverruns[t.overrunId];
       t.check("Dépassement facturé", x?.status, "billed");
-      t.check("Enveloppe portée à 1 700 €", budgetOf(t, VAC).allocationCents, 170000);
+      t.check("Enveloppe portée à 1 700 €", fundingOf(t, VAC).allocationCents, 170000);
       const life = t.bpm.life.lifeManagement(t.ctx, { periodKey: "2026-11" });
       t.check("Plus rien à facturer ni à décider", [life.projects.billable.length, life.projects.pendingRequests.length, life.projects.deficitCount], [0, 0, 0]);
       t.check("Projet à finir (une tâche terminée, une en cours)", coreOf(t, VAC).view.status, "toFinish");
@@ -181,7 +181,7 @@ export const N07 = [
         });
         t.at(date, `Décider la demande de ${amount} €`, async () => {
           const id = t.requests.at(-1);
-          const x = t.socle.state.taskBudgetRequests[id];
+          const x = t.socle.state.envelopeRequests[id];
           await t.P.decideTaskBudget(t.ctx, id, { expectedRevision: x.revision, expectedBudgetRevision: budgetOf(t, PRJ).revision, decision });
         }, 1.2);
       };
@@ -191,7 +191,7 @@ export const N07 = [
       pay(t, "Plan de travail", "b", 470, "2026-10-06", { center: "std:logement" });
     },
     verify: (t) => {
-      const st = t.requests.map((id) => t.socle.state.taskBudgetRequests[id].status);
+      const st = t.requests.map((id) => t.socle.state.envelopeRequests[id].status);
       t.check("Demandes : refusée puis accordée", st, ["refused", "approved"]);
       t.check("Part des meubles : 700 €", taskBudgetOf(t, PRJ, "a")?.shareCents, 70000);
       t.check("Enveloppe : 200 € encore à répartir", fundingOf(t, PRJ).availableCents, 20000);

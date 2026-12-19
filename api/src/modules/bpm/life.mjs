@@ -6,7 +6,7 @@
 // lignes du registre (`budgetLines`) : Σ dépensé des natures + charges des projets = « Dépensé » (`bpm.charges`),
 // Σ « à payer » des natures = « À payer » (`bpm.resteAPayer`).
 // L'usage de l'excédent capitalisé (placements, affectations) n'est pas géré ici : il relève d'un module à venir.
-import { linkedProjectBudgets } from '../budget/api.mjs';
+import { inRegime, linkedProjectBudgets } from '../budget/api.mjs';
 import { isNearCap } from '../budget/api.mjs';
 import { jaugesOf, seuilOf } from '../../socle/seuils.mjs';
 import { centerRefOf, essentialRefsOf, ESSENTIALS_PARAMETER, NATURE_LABEL, natureOf } from './natures.mjs';
@@ -77,7 +77,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       .filter((l) => OPEN.includes(l.status))
       .map((l) => {
         const pb = state.budgets[l.budgetId];
-        const funded = pb?.allocationCents != null && pb?.allocationDate != null;
+        const funded = inRegime(pb, state);
         return { ...lineOf(l, essentials), nature: null, project: { ...l.project, funded, taskTitle: l.taskTitle ?? null } };
       });
 

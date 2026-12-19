@@ -25,7 +25,7 @@ section relisibles en SQL. En JavaScript ne restent que :
 | **Installation à part** | #193 | Dossier `base-de-donnees/` : le site ne fait **aucune DDL**. Nommage *sorte puis section* (`PROC_`, `FUNC_`, `VIEW_`, `TRIG_PRE/AFT/UPD_`) |
 | Garde-fou | #194 | `controle:calculs-js` : inventaire des calculs JS sur les données, plafond qui ne peut que baisser |
 | Réglages | #195 | Formules des Réglages traduites en SQL (`FUNC_formule_appliquee`, 250× plus rapide qu'un appel par ligne), réglages typés lus en base |
-| Financement | #197 | `10-financement.sql` |
+| Financement | #197, F1–F5 | `10-financement-fn.sql` (zone transverse `FN_`, remplace l'historique `10-financement.sql` au Jalon F5) |
 | Budget | #198 | `11-budget.sql` |
 | Cycle | #199, #200 | `12-bilans.sql`, `13-cloture.sql` |
 | Patrimoine | #201 | Fonctions pures, plus aucun calcul sur les données |
@@ -34,7 +34,7 @@ section relisibles en SQL. En JavaScript ne restent que :
 **Méthode suivie pour chaque PR :**
 1. Repérer les calculs avec le garde-fou.
 2. Écrire une `FUNC_<SEC>_…` (le calcul, une seule requête) et sa `PROC_<SEC>_…` (mécanisme commun).
-3. L'ajouter au lot de la section (`PROC_MB_lot`, `PROC_MP_lot`, `PROC_CL_lot`) et déclarer la lecture nommée.
+3. L'ajouter au lot de la section (`PROC_MB_lot`, `PROC_MP_lot`, `PROC_CL_lot`, `PROC_FN_lot`) et déclarer la lecture nommée.
 4. Faire lire le résultat au JavaScript, puis abaisser le plafond du garde-fou.
 5. Faire les **relevés** : mêmes écrans, avant/après, valeur par valeur, sur la copie de ta base et sur un foyer
    d'essai, à 2 dates simulées (18/12/2026 et 05/01/2027). Résultat : **0 écart à chaque PR**. Puis EXPLAIN ANALYZE.
@@ -65,7 +65,7 @@ refuse de démarrer sinon.
 |---|---|
 | `scripts/base.mjs` | Commandes `npm run base:installer`, `base:mettre-a-jour`, `base:sauvegarder`, `base:verifier`, `base:preparer`, `base:nettoyer` |
 | `installation/installer.mjs` | Installe tout en **une transaction** (tout ou rien) : le schéma, puis les fichiers `objets/` dans l'ordre de la liste `FICHIERS`, et règle l'autovacuum des tables de cache |
-| `installation/preparer.mjs` | Prépare à chaud les 3 lots de section (`base:preparer`) et purge le journal / les caches orphelins (`base:nettoyer`) |
+| `installation/preparer.mjs` | Prépare à chaud les 4 lots de section (`base:preparer`) et purge le journal / les caches orphelins (`base:nettoyer`) |
 | `installation/recharger.mjs` | Mise à jour = **réinstaller puis recharger** : une nouvelle base est installée par les scripts à jour, les données de l'ancienne y sont recopiées, l'ancienne est gardée (`<nom>_avant_<date>`) |
 | `installation/version.mjs` | Version de l'installation, vérifiée par le site à l'ouverture |
 | `installation/base-essai.mjs` | Bases d'essai jetables (tests, e2e, seeds), installées par les mêmes scripts, jamais ta vraie base |
@@ -83,11 +83,11 @@ Les anciennes bases restent sur ton Mac (13 après la PR #208). Je ne les suppri
 
 ## 5. Tous les objets en base
 
-Totaux : **34 procédures, 123 fonctions déclarées** dans `base-de-donnees/objets/` (**124 en base** avec `outils."FUNC_version_code"()` créée par l'installateur), **24 vues, 56 tables** (entrées et résultats des procédures), **1 index** et **39 lectures nommées** (12 `SELECT` + 27 `CALL`, 238 objets catalogués dans `PARAM_objets_sql` après la PR #208).
+Totaux (post-Jalon F5) : **35 procédures** (27 de traitement, 4 lots de section `PROC_CL_lot`/`PROC_FN_lot`/`PROC_MB_lot`/`PROC_MP_lot`, 4 outils), **125 fonctions déclarées** dans `base-de-donnees/objets/` (**126 en base** avec `outils."FUNC_version_code"()` créée par l'installateur), **24 vues, 56 tables** (entrées et résultats des procédures), **1 index** et **39 lectures nommées** (12 `SELECT` + 27 `CALL`, **242 objets catalogués** dans `PARAM_objets_sql`).
 
 ### `00-filtres.sql`
 
-- **functions (15)** : `FUNC_MB_budget_de_projet`, `FUNC_MB_echeance_depassee`, `FUNC_MB_recurrence_active`, `FUNC_MB_recurrence_annulee`, `FUNC_MP_demande_ouverte`, `FUNC_MP_depassement_accorde`, `FUNC_MP_depassement_en_attente`, `FUNC_MP_depassement_facture`, `FUNC_MP_mouvement_valide`, `FUNC_MP_projet_en_regime`, `FUNC_MP_tache_terminee`, `FUNC_MQ_mouvement_compte`, `FUNC_MQ_mouvement_regle`, `FUNC_PT_objectif_visible`, `outils.FUNC_dans_periode`
+- **functions (16)** : `FUNC_FN_demande_ouverte`, `FUNC_FN_depassement_accorde`, `FUNC_FN_depassement_en_attente`, `FUNC_FN_depassement_facture`, `FUNC_FN_enveloppe_active`, `FUNC_FN_enveloppe_en_regime`, `FUNC_MB_budget_de_projet`, `FUNC_MB_echeance_depassee`, `FUNC_MB_recurrence_active`, `FUNC_MB_recurrence_annulee`, `FUNC_MP_mouvement_valide`, `FUNC_MP_tache_terminee`, `FUNC_MQ_mouvement_compte`, `FUNC_MQ_mouvement_regle`, `FUNC_PT_objectif_visible`, `outils.FUNC_dans_periode`
 
 ### `00-regles.sql`
 
@@ -103,7 +103,7 @@ Totaux : **34 procédures, 123 fonctions déclarées** dans `base-de-donnees/obj
 
 ### `03-lectures.sql`
 
-- **lectures nommées (39)** : `monthly`, `projects`, `wealth`, `running`, `cycles`, `allocations`, `operations`, `tasks`, `overruns`, `payments`, `postings`, `echeances`, `periodes`, `financement`, `financementTaches`, `financementAbandon`, `financementReglements`, `sommesPeriodes`, `progressionExcedent`, `postes`, `postesTotaux`, `impactBudgets`, `perspectives`, `bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`, `cloturePoints`, `cloture`, `clotureImpacts`, `vieCycle`, `vieNatures`, `vieATraiter`, `vieResultats`, `vieProjets`, `vieSynthese`, `vieFinancement`, `reglementsCycles`
+- **lectures nommées (39)** : `monthly`, `projects`, `wealth`, `running`, `cycles`, `allocations`, `operations`, `tasks`, `overruns`, `payments`, `postings`, `echeances`, `periodes`, `fnEnveloppes`, `fnVentilations`, `fnAbandon`, `fnReglements`, `sommesPeriodes`, `progressionExcedent`, `postes`, `postesTotaux`, `impactBudgets`, `perspectives`, `bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre`, `cloturePoints`, `cloture`, `clotureImpacts`, `vieCycle`, `vieNatures`, `vieATraiter`, `vieResultats`, `vieProjets`, `vieSynthese`, `vieFinancement`, `reglementsCycles`
 
 ### `04-application-projets.sql`
 
@@ -132,11 +132,11 @@ Totaux : **34 procédures, 123 fonctions déclarées** dans `base-de-donnees/obj
 
 - **functions (11)** : `outils.FUNC_arrondi`, `outils.FUNC_calcul`, `outils.FUNC_formule_appliquee`, `outils.FUNC_formule_arrondie`, `outils.FUNC_formule_decimales`, `outils.FUNC_formule_sql`, `outils.FUNC_reglage`, `outils.FUNC_reglage_booleen`, `outils.FUNC_reglage_entier`, `outils.FUNC_reglage_nombre`, `outils.FUNC_reglage_texte`
 
-### `10-financement.sql`
+### `10-financement-fn.sql`
 
-- **procedures (5)** : `PROC_MP_financement`, `PROC_MP_financement_abandon`, `PROC_MP_financement_reglements`, `PROC_MP_financement_taches`, `PROC_MP_lot`
-- **functions (9)** : `FUNC_MP_financement`, `FUNC_MP_financement_abandon`, `FUNC_MP_financement_abandon_entrees`, `FUNC_MP_financement_entrees`, `FUNC_MP_financement_lignes`, `FUNC_MP_financement_reglements`, `FUNC_MP_financement_reglements_entrees`, `FUNC_MP_financement_taches`, `FUNC_MP_financement_taches_entrees`
-- **tables (8)** : `MP_ent_financement`, `MP_ent_financement_abandon`, `MP_ent_financement_reglements`, `MP_ent_financement_taches`, `MP_res_financement`, `MP_res_financement_abandon`, `MP_res_financement_reglements`, `MP_res_financement_taches`
+- **procedures (5)** : `PROC_FN_enveloppes`, `PROC_FN_ventilations`, `PROC_FN_abandon`, `PROC_FN_reglements`, `PROC_FN_lot`
+- **functions (10)** : `FUNC_FN_abandon`, `FUNC_FN_abandon_entrees`, `FUNC_FN_enveloppes`, `FUNC_FN_enveloppes_entrees`, `FUNC_FN_flux_enveloppes`, `FUNC_FN_reglements`, `FUNC_FN_reglements_entrees`, `FUNC_FN_ventilations`, `FUNC_FN_ventilations_entrees`, `FUNC_FN_ventilations_enveloppes`
+- **tables (8)** : `FN_ent_abandon`, `FN_ent_enveloppes`, `FN_ent_reglements`, `FN_ent_ventilations`, `FN_res_abandon`, `FN_res_enveloppes`, `FN_res_reglements`, `FN_res_ventilations`
 
 ### `11-budget.sql`
 
@@ -182,7 +182,7 @@ Totaux : **34 procédures, 123 fonctions déclarées** dans `base-de-donnees/obj
 
 ### `18-reglements-cycles.sql`
 
-- **procedures (1)** : `PROC_MP_reglements_cycles`
+- **procedures (2)** : `PROC_MP_reglements_cycles`, `PROC_MP_lot`
 - **functions (2)** : `FUNC_MP_reglements_cycles`, `FUNC_MP_reglements_cycles_entrees`
 - **tables (2)** : `MP_ent_reglements_cycles`, `MP_res_reglements_cycles`
 
@@ -203,7 +203,7 @@ Il s'agit des fonctions JavaScript qui faisaient un calcul métier sur les donn�
 | Famille | Avant (17/12) | Après (18/12, PR #207) | Où sont passés les calculs |
 |---|---|---|---|
 | Budget | 16 | **0** | `11-budget.sql`, `16-postes.sql`, `17-perspectives.sql` (MB_) |
-| Financement | 14 | **0** | `10-financement.sql`, `15-projets-finances.sql`, `18-reglements-cycles.sql` (MP_) |
+| Financement | 14 | **0** | `10-financement-fn.sql` (`FN_`), `15-projets-finances.sql`, `18-reglements-cycles.sql` (`MP_`) |
 | Cycle | 19 | **1** | `07-cycles.sql`, `12-bilans.sql`, `13-cloture.sql`, `14-projet-de-vie.sql` (CL_). Reste : l'horizon météo, gardé en JS |
 | Patrimoine | 4 | **0** | Lectures en base et fonctions pures |
 | Noyau | 0 | **0** | |

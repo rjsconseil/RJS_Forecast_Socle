@@ -269,7 +269,7 @@ test('projets et décisions : flux à valider, décision prise à l’instant, d
   assert.equal(criterion(j, 'decisions').total, 2);
 
   // La demande est accordée dans le projet : le point se clôt à l'instant.
-  await P.decideTaskBudget(ctx, request.id, { expectedRevision: socle.state.taskBudgetRequests[request.id].revision, expectedBudgetRevision: socle.state.budgets[p.budgetId].revision, decision: 'approve' });
+  await P.decideTaskBudget(ctx, request.id, { expectedRevision: socle.state.envelopeRequests[request.id].revision, expectedBudgetRevision: socle.state.budgets[p.budgetId].revision, decision: 'approve' });
   j = bpm.closingJourney(ctx);
   assert.equal(point(j, `request:${request.id}`).state, 'closed');
   assert.match(point(j, `request:${request.id}`).outcomeLabel, /^Accordée le 3 nov\. 2026$/);

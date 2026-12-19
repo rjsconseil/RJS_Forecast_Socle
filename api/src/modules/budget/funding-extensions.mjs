@@ -3,14 +3,29 @@
 import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
+import { isActiveReturn, isTriggeredReturn } from '../financement/api.mjs';
 import { CADENCE_LABEL } from './recurrence.mjs';
 import { toEuros } from './views.mjs';
-import { fmt, inRegime, standardOfProject, sharesOf, returnsOf, requestsOf, openRequest, isAbandoned, abandonedRefusal, fundingFigures, reglementDe } from './funding-rules.mjs';
+import {
+  abandonedRefusal,
+  allocationDateOf,
+  envelopeIdOf,
+  fmt,
+  fundingFigures,
+  inRegime,
+  isAbandoned,
+  openRequest,
+  reglementDe,
+  requestsOf,
+  returnsOf,
+  sharesOf,
+  standardOfProject,
+  taskFundingRequiredOf,
+} from './funding-rules.mjs';
 import { pendingFor } from './funding.mjs';
-import { mirrorReturnTriggered } from './funding-fn-bridge.mjs';
 
 /** Crée le revenu de retour d'une tâche dans le budget de vie (ponctuel ou récurrent), dans la transaction. */
-export function triggerReturn(tx, socle, b, task, ret) {
+export function triggerReturn(tx, socle, b, task, fnRet) {
   const { budget } = socle.modules;
   const centers = budget.costCentersOf(tx.draft, tx.userId).filter((c) => c.direction === 'income');
   const center = centers.find((c) => c.ref === 'std:autresRevenus') ?? centers[0];
@@ -19,24 +34,23 @@ export function triggerReturn(tx, socle, b, task, ret) {
   const input = {
     budgetId: b.parentBudgetId,
     direction: 'income',
-    label: ret.label,
-    amount: toEuros(ret.amountCents),
+    label: fnRet.label,
+    amount: toEuros(fnRet.amountCents),
     costCenterRef: center.ref,
     note: `Retour du projet « ${b.name} » à la complétion de « ${task.title} ».`,
   };
-  const entry = ret.cadence === 'once' ? budget.buildOperation(tx, { ...input, date: now, status: 'planned' }) : budget.buildRecurrence(tx, { ...input, cadence: ret.cadence, firstDate: now });
-  socle.om.update(tx, b, { taskReturns: { ...returnsOf(b), [task.id]: { ...ret, entryId: entry.id, entryKind: entry.kind, triggeredAt: now } } });
-  mirrorReturnTriggered(tx, socle, b, task.id, { createdEntryType: entry.kind, createdEntryId: entry.id, triggeredAt: now });
-  const when = ret.cadence === 'once' ? `prévu le ${now}` : `${CADENCE_LABEL[ret.cadence].toLowerCase()}, dès le ${now}`;
-  return { module: 'budget', kind: 'projectReturn', message: `Retour au budget de vie enregistré : « ${ret.label} », ${fmt(ret.amountCents)} (${when}).`, ids: [entry.id] };
+  const entry = fnRet.cadence === 'once' ? budget.buildOperation(tx, { ...input, date: now, status: 'planned' }) : budget.buildRecurrence(tx, { ...input, cadence: fnRet.cadence, firstDate: now });
+  socle.modules.financement.markReturnTriggered(tx, fnRet, { createdEntryType: entry.kind, createdEntryId: entry.id, triggeredAt: now });
+  const when = fnRet.cadence === 'once' ? `prévu le ${now}` : `${CADENCE_LABEL[fnRet.cadence].toLowerCase()}, dès le ${now}`;
+  return { module: 'budget', kind: 'projectReturn', message: `Retour au budget de vie enregistré : « ${fnRet.label} », ${fmt(fnRet.amountCents)} (${when}).`, ids: [entry.id] };
 }
 
 /** Extensions consommées par le noyau (rattachement, état d'une tâche) et par Budget lui-même (validation d'un règlement). */
 export const fundingExtensions = {
   /** Toute écriture datée sur le budget d'un projet abandonné est refusée : il se reprend d'abord. */
   operationGuard(state, { budgetId }) {
-    const b = state.budgets[budgetId];
-    if (isAbandoned(b)) abandonedRefusal(b);
+    const b = objectsWith(state.budgets, 'id', budgetId)[0];
+    if (isAbandoned(b, state)) abandonedRefusal(b);
   },
 
   /** Une tâche qui porte des données du budget de son projet ne change pas de projet tant qu'elles existent. */
@@ -44,9 +58,9 @@ export const fundingExtensions = {
     const b = fromProjectId ? standardOfProject(state, fromProjectId) : null;
     if (!b) return;
     const links = [];
-    if (task.id in sharesOf(b)) links.push('une part de budget');
-    if (task.id in returnsOf(b)) links.push('un retour au budget de vie');
-    if (requestsOf(state, b.id).some((x) => x.taskId === task.id && openRequest(x))) links.push('une demande de montant en attente (à annuler avant le rattachement)');
+    if (task.id in sharesOf(state, b)) links.push('une part de budget');
+    if (task.id in returnsOf(state, b)) links.push('un retour au budget de vie');
+    if (requestsOf(state, b.id).some((x) => x.requesterId === task.id && openRequest(x))) links.push('une demande de montant en attente (à annuler avant le rattachement)');
     const entries = objectsWith(state.operations, 'taskId', task.id).length + objectsWith(state.recurrences ?? {}, 'taskId', task.id).length;
     if (entries) links.push(entries > 1 ? `${entries} dépenses ou entrées` : 'une dépense ou entrée');
     if (links.length) {
@@ -59,34 +73,41 @@ export const fundingExtensions = {
     }
   },
 
-  /** Une tâche terminée déclenche son retour au budget de vie, une seule fois. */
+  /** Une tâche terminée déclenche son retour au budget de vie (`FN_envelope_returns`), une seule fois. */
   onTaskStatusChange(tx, { task }, socle) {
     if (task.status !== 'done' || !task.projectId) return [];
     const b = standardOfProject(tx.draft, task.projectId);
-    const ret = b ? returnsOf(b)[task.id] : null;
-    if (!ret || ret.entryId) return [];
-    return [triggerReturn(tx, socle, b, task, ret)];
+    const envId = b ? envelopeIdOf(tx.draft, b) : null;
+    if (!envId) return [];
+    const fnRet = objectsWith(tx.draft.envelopeReturns, 'envelopeId', envId)
+      .find((r) => r.sourceType === 'task' && r.sourceId === task.id && isActiveReturn(r) && !isTriggeredReturn(r));
+    if (!fnRet) return [];
+    return [triggerReturn(tx, socle, b, task, fnRet)];
   },
 
   /**
    * Valider un règlement qui ferait dépasser la part de sa tâche ou le budget du projet exige une part suffisante, ou
    * l'autorisation du budget de vie. La garde est appelée juste après l'écriture du règlement dans le brouillon
-   * (`reglementId`) : ses chiffres avec ce règlement sont relus par la base (lecture `financementReglements`).
+   * (`reglementId`) : ses chiffres avec ce règlement sont relus par la base (lecture `fnReglements`).
    */
   settlementGuard(state, { budgetId, direction, amountCents, realizedDate, accountingDate, authorizeTaskOverrun = false, taskId, operationId, reglementId, recurrenceId, occurrenceDate }) {
-    const b = state.budgets[budgetId];
+    const b = objectsWith(state.budgets, 'id', budgetId)[0];
+    const regime = inRegime(b, state);
+    const allocDate = allocationDateOf(state, b);
     // Une validation antérieure à la première attribution reste dans l'historique, hors enveloppe.
-    if (inRegime(b) && (accountingDate ?? realizedDate) < b.allocationDate) return;
-    if (direction === 'charge' && b?.taskFundingRequired) {
-      if (!inRegime(b)) fail('FORBIDDEN_BY_RULE', `Attribuez d’abord une enveloppe au projet « ${b.name} » : ses dépenses se règlent sur les parts de ses tâches.`, { field: 'budgetId', budgetId });
-      if (!taskId || state.tasks[taskId]?.projectId !== b.coreProjectId) fail('FORBIDDEN_BY_RULE', `Reliez cette dépense à une tâche du projet « ${b.name} » avant de la régler : chaque règlement consomme la part d’une tâche.`, { field: 'taskId', budgetId });
+    if (regime && allocDate && (accountingDate ?? realizedDate) < allocDate) return;
+    const task = taskId ? objectsWith(state.tasks, 'id', taskId)[0] ?? null : null;
+    const strict = taskFundingRequiredOf(state, b);
+    if (direction === 'charge' && strict) {
+      if (!regime) fail('FORBIDDEN_BY_RULE', `Attribuez d’abord une enveloppe au projet « ${b.name} » : ses dépenses se règlent sur les parts de ses tâches.`, { field: 'budgetId', budgetId });
+      if (!task || task.projectId !== b.coreProjectId) fail('FORBIDDEN_BY_RULE', `Reliez cette dépense à une tâche du projet « ${b.name} » avant de la régler : chaque règlement consomme la part d’une tâche.`, { field: 'taskId', budgetId });
     }
-    if (direction !== 'charge' || !inRegime(b)) return;
+    if (direction !== 'charge' || !regime) return;
     const r = reglementDe(state, reglementId);
-    if (b.taskFundingRequired) {
-      const share = sharesOf(b)[taskId] ?? null;
+    if (strict) {
+      const share = task?.allocatedShareCents ?? null;
       if (!(share > 0) || (r.overShareCents > 0 && !authorizeTaskOverrun)) {
-        const title = state.tasks[taskId]?.title ?? 'la tâche';
+        const title = task?.title ?? 'la tâche';
         const needed = r.taskPaidCents;
         fail(
           'FORBIDDEN_BY_RULE',
@@ -105,4 +126,3 @@ export const fundingExtensions = {
     );
   },
 };
-

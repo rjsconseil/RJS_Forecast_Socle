@@ -47,15 +47,6 @@ UNION ALL
 SELECT c.user_id,'closures','patrimoineId',c.id,c."patrimoineId" FROM "CL_closures" c WHERE c."patrimoineId" IS NOT NULL
  AND NOT EXISTS (SELECT 1 FROM "PT_patrimoines" x WHERE (x.user_id,x.id)=(c.user_id,c."patrimoineId"))
 UNION ALL
-SELECT d.user_id,'projectOverruns','budgetId',d.id,d."budgetId" FROM "MP_project_overruns" d WHERE d."budgetId" IS NOT NULL
- AND NOT EXISTS (SELECT 1 FROM "MB_budgets" x WHERE (x.user_id,x.id)=(d.user_id,d."budgetId"))
-UNION ALL
-SELECT d.user_id,'taskBudgetRequests','budgetId',d.id,d."budgetId" FROM "MP_task_budget_requests" d WHERE d."budgetId" IS NOT NULL
- AND NOT EXISTS (SELECT 1 FROM "MB_budgets" x WHERE (x.user_id,x.id)=(d.user_id,d."budgetId"))
-UNION ALL
-SELECT d.user_id,'taskBudgetRequests','taskId',d.id,d."taskId" FROM "MP_task_budget_requests" d WHERE d."taskId" IS NOT NULL
- AND NOT EXISTS (SELECT 1 FROM "MP_tasks" x WHERE (x.user_id,x.id)=(d.user_id,d."taskId"))
-UNION ALL
 SELECT p.user_id,'coreProjects','envelopeId',p.id,p."envelopeId" FROM "MP_core_projects" p WHERE p."envelopeId" IS NOT NULL
  AND NOT EXISTS (SELECT 1 FROM "FN_envelopes" x WHERE (x.user_id,x.id)=(p.user_id,p."envelopeId"))
 UNION ALL

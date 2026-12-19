@@ -69,11 +69,13 @@ RETURNS TABLE (id text, "pointId" text, kind text, "operationId" text, "recurren
                "standardCostCenter" text, "categoryId" text, "taskId" text, point boolean, status text, herite boolean)
 LANGUAGE sql STABLE AS $$
   WITH b AS (
-    SELECT x.id, x.id <> vie AS projet, x."fundingSource"
+    SELECT x.id, x.id <> vie AS projet, e."fundingSource"
     FROM "MB_budgets" x
+    LEFT JOIN "MP_core_projects" p ON (p.user_id, p.id) = (x.user_id, x."coreProjectId")
+    LEFT JOIN "FN_envelopes" e ON (e.user_id, e.id) = (p.user_id, p."envelopeId")
     WHERE x.user_id = profil
       AND (x.id = vie OR (x."parentBudgetId" = vie AND x.role = 'standard'
-                          AND x."allocationCents" IS NOT NULL AND x."allocationDate" IS NOT NULL))
+                          AND e."amountCents" IS NOT NULL AND e."allocationDate" IS NOT NULL))
   )
   SELECT e.id, coalesce(e."recurrenceId" || '@' || to_char(e."occurrenceDate", 'YYYY-MM-DD'), e.id), e.kind, e."operationId",
          e."recurrenceId", e."occurrenceDate", e."budgetId", b.projet, e.direction, e.label, e."plannedDate", e."plannedCents",
@@ -130,26 +132,32 @@ LANGUAGE sql STABLE AS $$
     SELECT c.id AS lien, o.*, b.id <> c.vie AS projet
     FROM c
     JOIN "MB_budgets" b ON b.user_id = profil
-     AND (b.id = c.vie OR (b."parentBudgetId" = c.vie AND b.role = 'standard'
-                           AND b."allocationCents" IS NOT NULL AND b."allocationDate" IS NOT NULL))
+    LEFT JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
+    LEFT JOIN "FN_envelopes" e ON (e.user_id, e.id) = (p.user_id, p."envelopeId")
     JOIN "MQ_operations" o ON o.user_id = profil AND o."budgetId" = b.id
-    WHERE o.status = 'cancelled' AND o."cancelledFrom" = 'planned' AND o."carriedTo" IS NULL
+    WHERE (b.id = c.vie OR (b."parentBudgetId" = c.vie AND b.role = 'standard'
+                            AND e."amountCents" IS NOT NULL AND e."allocationDate" IS NOT NULL))
+      AND o.status = 'cancelled' AND o."cancelledFrom" = 'planned' AND o."carriedTo" IS NULL
       AND coalesce(o."cancelReason", '') NOT LIKE 'Reportée%'
       AND outils."FUNC_dans_periode"(o.date, c."periodStart", c."periodEnd")
-      AND (b.id = c.vie OR "FUNC_MP_source_financement"(o."fundingSource", o."plannedFundingSource", b."fundingSource") <> 'patrimoine')
+      AND (b.id = c.vie OR "FUNC_MP_source_financement"(o."fundingSource", o."plannedFundingSource", e."fundingSource") <> 'patrimoine')
   ),
   d AS (
-    SELECT c.id AS lien, c."periodStart" AS debut, c."periodEnd" AS fin, 'overrun'::text AS sorte, x.id, x."budgetId",
-           x."taskId", x."amountCents", x.status, x."requestedAt", x."decidedAt"
+    SELECT c.id AS lien, c."periodStart" AS debut, c."periodEnd" AS fin, 'overrun'::text AS sorte, x.id, b.id AS "budgetId",
+           CASE WHEN x."requesterType" = 'task' THEN x."requesterId" END AS "taskId",
+           x."amountCents", x.status, x."requestedAt", x."decidedAt"
     FROM c
     JOIN "MB_budgets" b ON b.user_id = profil AND b."parentBudgetId" = c.vie AND b.role = 'standard'
-    JOIN "MP_project_overruns" x ON x.user_id = profil AND x."budgetId" = b.id
+    JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
+    JOIN "FN_envelope_overruns" x ON x.user_id = profil AND x."envelopeId" = p."envelopeId"
     UNION ALL
-    SELECT c.id, c."periodStart", c."periodEnd", 'request', x.id, x."budgetId", x."taskId", x."amountCents", x.status,
-           x."requestedAt", x."decidedAt"
+    SELECT c.id, c."periodStart", c."periodEnd", 'request', x.id, b.id,
+           x."requesterId", x."amountCents", x.status, x."requestedAt", x."decidedAt"
     FROM c
     JOIN "MB_budgets" b ON b.user_id = profil AND b."parentBudgetId" = c.vie AND b.role = 'standard'
-    JOIN "MP_task_budget_requests" x ON x.user_id = profil AND x."budgetId" = b.id AND x."overrunId" IS NULL
+    JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
+    JOIN "FN_envelope_requests" x ON x.user_id = profil AND x."envelopeId" = p."envelopeId"
+     AND x."overrunId" IS NULL AND x."requesterType" = 'task'
   )
   SELECT l."pointId", l.lien, l.id, 'line', CASE WHEN l.projet THEN 'projects' WHEN l.direction = 'income' THEN 'income' ELSE 'charges' END,
          l.kind, l."operationId", l."recurrenceId", l."occurrenceDate", l."budgetId", l.direction, l.label, l."plannedDate",
@@ -326,8 +334,13 @@ CREATE OR REPLACE FUNCTION "FUNC_CL_cloture_entrees_communes"(profil text)
 RETURNS TABLE (sorte text, id text, valeurs text)
 LANGUAGE sql STABLE AS $$
   SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b."allocationCents", b."allocationDate", b."fundingSource")::text AS valeurs
+    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b."coreProjectId")::text AS valeurs
     FROM "MB_budgets" b WHERE b.user_id = profil
+    UNION ALL
+    SELECT 'projet', p.id, row(p."envelopeId")::text FROM "MP_core_projects" p WHERE p.user_id = profil
+    UNION ALL
+    SELECT 'enveloppe', e.id, row(e."amountCents", e."allocationDate", e."fundingSource")::text
+    FROM "FN_envelopes" e WHERE e.user_id = profil
     UNION ALL
     SELECT 'mouvement', o.id, row(o."budgetId", o."taskId", o.status, o.direction, o.label, o."amountCents", o."realizedAmountCents",
                                   o.date, o."realizedDate", o."recurrenceId", o."occurrenceDate", o."fundingSource",
@@ -349,12 +362,12 @@ LANGUAGE sql STABLE AS $$
     SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."periodStart", k."periodEnd")::text
     FROM "CL_closures" k WHERE k.user_id = profil
     UNION ALL
-    SELECT 'demande', d.id, row(d."budgetId", d."taskId", d."overrunId", d."amountCents", d.status, d."requestedAt",
+    SELECT 'demande', d.id, row(d."envelopeId", d."requesterType", d."requesterId", d."overrunId", d."amountCents", d.status, d."requestedAt",
                                 d."decidedAt")::text
-    FROM "MP_task_budget_requests" d WHERE d.user_id = profil
+    FROM "FN_envelope_requests" d WHERE d.user_id = profil
     UNION ALL
-    SELECT 'depassement', x.id, row(x."budgetId", x."taskId", x."amountCents", x.status, x."requestedAt", x."decidedAt")::text
-    FROM "MP_project_overruns" x WHERE x.user_id = profil
+    SELECT 'depassement', x.id, row(x."envelopeId", x."requesterType", x."requesterId", x."amountCents", x.status, x."requestedAt", x."decidedAt")::text
+    FROM "FN_envelope_overruns" x WHERE x.user_id = profil
     UNION ALL
     SELECT 'poste', c.id, row(c.label)::text FROM "MB_cost_centers" c WHERE c.user_id = profil
     UNION ALL

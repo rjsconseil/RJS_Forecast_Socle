@@ -1,11 +1,14 @@
 # RJS Forecast — Architecture de référence
 
-> **Périmètre et date de vérification** : 18 décembre 2026, reflétant l'état exact du dépôt `RJS_Forecast_Socle` après
+> **Périmètre et date de vérification** : 19 décembre 2026, reflétant l'état exact du dépôt `RJS_Forecast_Socle` après
 > intégration de la série `3e0d3bc`, des décisions **DEC-01 à DEC-07**, de la remédiation **REV-01 à REV-12**
 > ([`REGISTRE-DECISIONS-ARCHITECTURE.md`](REGISTRE-DECISIONS-ARCHITECTURE.md)), de la bascule des calculs métier en
 > base PostgreSQL (PR #180 à #207, [`PROCEDURES.md`](PROCEDURES.md), [`bascule-des-calculs-en-base.md`](bascule-des-calculs-en-base.md)),
-> des optimisations des procédures et du cache (PR #208), du cadre commun des applications autonomes (PR #209 et #210)
-> et de la séparation connexion/contrôleurs/présentation de Mon projet de vie (PR #211).
+> des optimisations des procédures et du cache (PR #208), du cadre commun des applications autonomes (PR #209 et #210),
+> de la séparation connexion/contrôleurs/présentation de Mon projet de vie (PR #211 à #214) et de la **Technologie
+> Financement transverse `FN_`** (Jalons F1 à F5 : schéma relationnel + FK composites, moteur SQL `PROC_FN_*`,
+> middleware transverse `financement`, cycle 1-à-1 projet ↔ enveloppe + jauge tâche non bornée et suppression complète
+> des doublons legacy sur `MB_budgets` / `MP_*`).
 > Voir l'étude complète de bout en bout dans [`ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md`](ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md).
 
 Références historiques de conception : *Socle, règles et écrans v0.4* et *J1 v0.2*. Les comportements provisoires
@@ -15,29 +18,30 @@ marqués **[P]** dans le code sont administrables ou réversibles.
 
 ## 1. Niveaux, rôles (P6) et modules (`api/src/modules/`)
 
-Le serveur assemble **11 modules** dans l'ordre déclaré par `api/src/modules/index.mjs` (`SOCLE_MODULES`) :
-`users`, `administration`, `object-management`, `core`, `cycle`, `calendar`, `navigation`, `budget`, `patrimoine`, `bpm`, `applications`.
+Le serveur assemble **12 modules** dans l'ordre déclaré par `api/src/modules/index.mjs` (`SOCLE_MODULES`) :
+`users`, `administration`, `object-management`, `core`, `cycle`, `calendar`, `navigation`, `financement`, `budget`, `patrimoine`, `bpm`, `applications`.
 
 | Module (`api/src/modules/…`) | Niveau | Rôle (P6) | Dépend de (`dependsOn`) | Lectures déclarées (`reads`) | Natures d'objets (préfixe → collection, section) |
 | --- | :---: | --- | --- | --- | --- |
 | `users` — Utilisateurs & comptes | 0 | transverse | — | — | `user` (`usr`→`users`, `SY`), `credential` (`crd`→`credentials`, `SY`) |
 | `administration` — Administration & Réglages | 0 | transverse | — | — | *(collections système `REG_*` : `parameters`, `settingsSnapshots`, `settingsJournal`, `settingsRights`, `profileParameters`)* |
 | `object-management` — Object Management (debug & recette) | 0 | transverse | — | — | — |
-| `core` — Noyau transverse | 1 | noyau | `users` | — | `coreProject` (`prj`→`coreProjects`, `MP`), `task` (`tsk`→`tasks`, `MP`) |
+| `core` — Noyau transverse | 1 | noyau | `users` | — | `coreProject` (`prj`→`coreProjects`, `MP`, porte `envelopeId` et `envelopeAmountCents`), `task` (`tsk`→`tasks`, `MP`, porte `allocatedShareCents`, `effectiveSpentCents`, `budgetGaugeCents` non bornée) |
 | `cycle` — Cycle et temps | 2 | `technique` | — | — | — *(périodes, cadences, politique de cycle)* |
 | `calendar` — Calendrier paramétrable | 2 | `transverse` | `users` | *(lit les collections par configuration)* | `calendarPreference` (`calp`→`calendarPreferences`, `MQ`) |
 | `navigation` — Navigation system | 2 | `transverse` | — | — | — *(paramètre global `navigation.presentation`)* |
-| `budget` — Budget Management | 2 | `metier` | `users`, `core`, `cycle` | `user`, `coreProject`, `task` | `budget` (`bud`→`budgets`, `MB`), `costCenter` (`cc`→`costCenters`, `MB`), `chargeCategory` (`cat`→`chargeCategories`, `MB`), `operation` (`op`→`operations`, `MQ`), `recurrence` (`rec`→`recurrences`, `MB`), `projectOverrun` (`ovr`→`projectOverruns`, `MP`), `taskBudgetRequest` (`dmt`→`taskBudgetRequests`, `MP`) |
+| `financement` — Financement transverse (`FN_`) | 2 | `transverse` | `users`, `core` | `user`, `coreProject`, `task` | `envelope` (`env`→`envelopes`, `FN`), `envelopeOverrun` (`fno`→`envelopeOverruns`, `FN`), `envelopeRequest` (`fnr`→`envelopeRequests`, `FN`), `envelopeReturn` (`fnx`→`envelopeReturns`, `FN`) |
+| `budget` — Budget Management | 2 | `metier` | `users`, `core`, `cycle`, `financement` | `user`, `coreProject`, `task`, `envelope`, `envelopeOverrun`, `envelopeRequest`, `envelopeReturn` | `budget` (`bud`→`budgets`, `MB`), `costCenter` (`cc`→`costCenters`, `MB`), `chargeCategory` (`cat`→`chargeCategories`, `MB`), `operation` (`op`→`operations`, `MQ`), `recurrence` (`rec`→`recurrences`, `MB`) |
 | `patrimoine` — Patrimoine Management | 2 | `metier` | `users`, `core`, `cycle` | `user` | `patrimoine` (`pat`→`patrimoines`, `PT`), `capitalization` (`cap`→`capitalizations`, `PT`), `lifeGoal` (`obj`→`lifeGoals`, `PT`) |
 | `applications` — Données des applications autonomes | 2 | `transverse` | `users`, `core` | dérivé de `donnees.json` (`user`, `coreProject`) | **18 natures dynamiques** issues de `sections/projets/application/donnees.json` (9 catalogues `mpRef*` + 9 instances `mpDossier`…`mpJournal`, préfixes `aamp*`, tables `AA_MP_*`) |
-| `bpm` — Budget/Patrimoine Management | 3 | application | `users`, `core`, `budget`, `patrimoine`, `calendar` | `user`, `coreProject`, `task`, `budget`, `operation`, `recurrence`, `costCenter`, `projectOverrun`, `taskBudgetRequest`, `patrimoine`, `capitalization`, `lifeGoal` | `bpmComposition` (`bpm`→`bpmCompositions`, `CL`), `cycleLink` (`cyc`→`cycleLinks`, `CL`), `cyclePeriod` (`cyp`→`cycles`, `CL`), `closure` (`clo`→`closures`, `CL`) |
+| `bpm` — Budget/Patrimoine Management | 3 | application | `users`, `core`, `financement`, `budget`, `patrimoine`, `calendar` | `user`, `coreProject`, `task`, `envelope`, `envelopeOverrun`, `envelopeRequest`, `envelopeReturn`, `budget`, `operation`, `recurrence`, `costCenter`, `patrimoine`, `capitalization`, `lifeGoal` | `bpmComposition` (`bpm`→`bpmCompositions`, `CL`), `cycleLink` (`cyc`→`cycleLinks`, `CL`), `cyclePeriod` (`cyp`→`cycles`, `CL`), `closure` (`clo`→`closures`, `CL`) |
 
 **Règles de niveaux et rôles (contrôlées par `Registry.register`) :**
 - Un module ne dépend que de modules déjà enregistrés de niveau inférieur ou égal (`d.level <= mod.level || d.level === 0`).
 - Au niveau 2 (P6), trois rôles coexistent :
   - **`metier`** (`budget`, `patrimoine`) : sert les applications ; ne dépend jamais d'un autre middleware `metier`. Deux middlewares métier communiquent par extensions (`lifeAnchor`, `rootHolders`).
   - **`technique`** (`cycle`) : sert les middlewares métier uniquement ; ne dépend que du niveau inférieur et ne peut être appelé directement par le niveau 3.
-  - **`transverse`** (`calendar`, `navigation`, `applications`) : sert les middlewares métier et les applications ; ne dépend que du niveau inférieur.
+  - **`transverse`** (`calendar`, `navigation`, `financement`, `applications`) : sert les middlewares métier et les applications ; ne dépend que du niveau inférieur.
 
 ---
 
@@ -45,7 +49,7 @@ Le serveur assemble **11 modules** dans l'ordre déclaré par `api/src/modules/i
 
 ### Contrat partagé neutre (`shared/`, DEC-02 & DEC-03)
 Pour supprimer tout import direct `web/ → api/` tout en conservant une source unique de vérité :
-- `shared/sections.json` — catalogue unique des 7 sections (`MQ`, `MP`, `MB`, `PT`, `CL`, `REG`, `SY`) et des 9 flux inter-sections, lu par l'API (`api/src/socle/sections.mjs`), la base et Angular (`web/src/app/platform/sections.ts`).
+- `shared/sections.json` — catalogue unique des 8 zones (`MQ`, `MP`, `MB`, `PT`, `CL`, et les zones techniques/transverses `FN`, `REG`, `SY`) et des flux inter-sections, lu par l'API (`api/src/socle/sections.mjs`), la base et Angular (`web/src/app/platform/sections.ts`).
 - `shared/rjsf-texte/moteur.mjs` (+ `moteur.d.mts`) et `shared/rjsf-texte/dictionnaire-du-socle.json` — moteur pur de phrases à trous et dictionnaire standard `TS_*`, partagés entre l'API et Angular.
 - `shared/targets.mjs` (+ `targets.d.mts`) — vocabulaire des cibles sémantiques neutres (`SemanticTarget` : `page`, `line`, `project`, `task`, `center`, `decisions`, `goal`, `core-project`, `core-tasks`) renvoyées de manière additive par l'API (`calendar`, `bpm/meteo`, `bpm/metrics`, détails d'erreur) et résolues par chaque interface via `TargetNavigation` (`web/src/app/platform/target.ts`).
 - `shared/calc/formula.mjs` (+ `formula.d.mts`) — parseur et évaluateur pur de formules métier (borné à 4 096 caractères et profondeur 64), partagé entre `api/src/socle/calc/` (avec cache d'AST dans `metrics.mjs`) et Angular (`web/src/app/core/calculs-du-site.ts`).
@@ -93,7 +97,7 @@ export default {
 
 ---
 
-## 4. Extensions (18 hooks) et composition (1)
+## 4. Extensions (21 hooks) et composition (1)
 
 Toutes les extensions et la composition sont invoquées via `Registry` dans la portée de leur fournisseur (`inScope`).
 
@@ -103,7 +107,11 @@ Toutes les extensions et la composition sont invoquées via `Registry` dans la p
 | `userSummary` | `bpm` | `users` | Enrichit le résumé user (`bpmCompositionId`, `cycleState`, `bpmPreparation`, `entryCount`) |
 | `initialUserBundle` *(composition)* | `bpm` | `users` (`createUser`, `register`) | Création atomique user → `coreProject` → Budget « Projet de vie » → Patrimoine → `bpmComposition` → `cycleLink` → `cyclePeriod` initial |
 | `metricContext` | `bpm` | `administration` | Construit le contexte de calcul des métriques pour un user et une période |
+| `recurringIncomeCents` | `bpm` | `patrimoine` / `administration` | Expose le revenu récurrent de référence du foyer sans dépendance ascendante |
 | `champsFiges` | `patrimoine` | `socle/champs-figes` (`administration`) | Déclare `openingStock` et `openingDate` comme champs figés après première saisie |
+| `provisionProjectEnvelope` | `budget` | `core` | Provisionne 1-à-1 une enveloppe `FN_envelopes` à la naissance de chaque `MP_core_projects` (hors racine de vie) |
+| `financementTargets` | `budget` | `financement` | Adaptateur `coreProject` : résolution de cible, descente `envelopeId`/`envelopeAmountCents`, approbation de part de tâche et déclenchement de retour |
+| `financementPeriod` | `bpm` | `financement` | Donne la période du cycle contenant une date pour dater la facturation des dépassements `FN_` |
 | `coreProjectContext` | `budget`, `patrimoine`, `bpm` | `core` | Enrichit les vues projet et calcule leurs `pathways` |
 | `taskContext` | `bpm` | `core` | Qualifie une tâche (`budgetedProjectTask`, `principalRootTask`, etc.) |
 | `taskMoveGuard` | `budget` (`funding`) | `core` | Refuse le déplacement d'une tâche liée à des parts/dépenses/retours/demandes (`FORBIDDEN_BY_RULE`) |
@@ -120,7 +128,7 @@ Toutes les extensions et la composition sont invoquées via `Registry` dans la p
 
 ---
 
-## 5. Services et routes exposés (198 routes)
+## 5. Services et routes exposés (213 routes)
 
 - `users` (`/api/users/*`, 4 routes) : comptes, authentification, annuaire paginé, types.
 - `administration` (`/api/admin/*`, 28 routes ; `/api/reglages/*`, 15 routes) : paramètres, bootstrap groupé `GET /api/reglages/bootstrap`, préférences, droits par famille (contrôlés par famille y compris sur `export`/`import`/`restore`), journal, points de restauration (élagage auto `MAX_AUTO_SNAPSHOTS = 30`), calculs, contrôle des écrans, champs saisis, sources, carte des réglages, RJSF Texte Management.
@@ -129,7 +137,8 @@ Toutes les extensions et la composition sont invoquées via `Registry` dans la p
 - `cycle` (`/api/cycle`, 1 route) : sonde du cycle ; façade pure `cycle/api.mjs`.
 - `calendar` (`/api/calendar/*`, 6 routes) : 3 calendriers paramétrés (`noyau`, `budgetPatrimoine`, `patrimoine`), préférences/formats utilisateur, cibles sémantiques `target` + `link` (DEC-03).
 - `navigation` (`/api/navigation/*`, 3 routes) : réglages de présentation (`PUT` réservé admin) et catalogue des sections.
-- `budget` (`/api/budget/*`, 17 routes) : opérations, récurrences, postes, plafonds, enveloppes, parts, dépassements, retours.
+- `financement` (`/api/financement/*`, 15 routes) : enveloppes génériques (`FN_envelopes`), dépassements (`FN_envelope_overruns`), demandes de part (`FN_envelope_requests`), retours (`FN_envelope_returns`), abandon/reprise/clôture et cibles enregistrées.
+- `budget` (`/api/budget/*`, 17 routes) : opérations, récurrences, postes, plafonds et spécialisation projets de la vie appuyée sur `financement`.
 - `patrimoine` (`/api/patrimoine*`, 2 routes) : stock, capitalisations, hypothèses de projection, objectifs datés.
 - `applications` (`/api/aa/*`, 7 routes ; `/api/reglages/applications`, 1 route) : CRUD et instanciation des applications autonomes.
 - `bpm` (`/api/bpm/*`, 81 routes) : lectures, projets de la vie, cycle, clôture atomique (bilan figé dans la même tentative), bilans, météo (avec `target`), cap combiné `BpmApi.saveCap`.
@@ -158,17 +167,17 @@ Six principes sont déclarés dans `api/src/socle/principles.mjs` et vérifiés 
 - **Schéma & journal** : `socle-store/0.6`, journal `PARAM_journal` départagé par séquence SQL (`JOURNAL_WINDOW = 2000` en mémoire).
 
 ### 7.2 Tables préfixées par section (`shared/sections.json`, `engines/tables.mjs`)
-`MQ_` (Mon quotidien), `MP_` (Mes projets), `MB_` (Mon budget), `PT_` (Patrimoine), `CL_` (Cycles), `REG_` (Réglages), `SY_` (Système + tables techniques `PARAM_store`, `PARAM_tables`, `PARAM_partitions`, `PARAM_journal`, `PARAM_limites`, `PARAM_colonnes`), `AA_<SEC>_` (Applications autonomes, ex. 18 tables `AA_MP_*` PRINCE2).
+`MQ_` (Mon quotidien), `MP_` (Mes projets), `MB_` (Mon budget), `PT_` (Patrimoine), `CL_` (Cycles), `FN_` (Financement transverse), `REG_` (Réglages), `SY_` (Système + tables techniques `PARAM_store`, `PARAM_tables`, `PARAM_partitions`, `PARAM_journal`, `PARAM_limites`, `PARAM_colonnes`), `AA_<SEC>_` (Applications autonomes, ex. 18 tables `AA_MP_*` PRINCE2).
 
 ### 7.3 Bases d'essai (`base-de-donnees/installation/base-essai.mjs`, installées par l'installateur de la base)
 PostgreSQL est le seul moteur (en local comme en ligne ; SQLite et les fichiers JSON ont été retirés le 17/12/2026). Tests, jeux d'essai, e2e, contrôles et poste de travail d'application ouvrent chacun un schéma jetable `essai_<hasard>` dans la base de test `SOCLE_PG_URL_ESSAIS` (désigné par le `search_path` de l'adresse), effacé à la fin ; la base du site (`api/data/site.env`) est toujours refusée, comme la remise à zéro de recette sur elle. Les scripts qui n'ont besoin que de l'assemblage (manifeste, contrat, carte, pilotage) appellent `createSocle({ sansBase: true })`, sans base.
 
 ### 7.4 Moteur PostgreSQL (`engines/sgbd.mjs`, `engines/pg-payload.mjs`, `engines/pg-screens.mjs`, DEC-01, DEC-05 & REV-03)
 - **Installation à part (PR #193, 17/12/2026)** : le moteur ne fait **aucune DDL**. La base est installée de bout en bout par `base-de-donnees/` (déclaration du schéma, objets SQL, installateur, rechargement, préparation nocturne `base:preparer` et nettoyage du cache `base:nettoyer`) ; à l'ouverture, le moteur vérifie la version d'installation (`@installation` dans `PARAM_store`) et lit les catalogues installés (`PARAM_tables`, `PARAM_colonnes`, `PARAM_lectures`).
-- **Schéma déclaratif complet (`base-de-donnees/schema/declarations.mjs`)** : colonnes métier typées, index et 22 garanties `CHECK` déclarés pour l'ensemble des **43 collections** inscrites dans `PARAM_tables` (noyau, middlewares, BPM, système, réglages et les 18 collections `donnees.json` des applications autonomes) — **aucun `CREATE INDEX` dans `findBy()`**.
-- **Procédures à empreinte et lectures nommées (`base-de-donnees/objets/`, `pg-screens.mjs`)** : 238 objets SQL catalogués (34 procédures, 123 fonctions déclarées + `outils."FUNC_version_code"()`, 24 vues, 56 tables d'entrées/résultats et de suivi), 39 lectures nommées (27 `CALL`, 12 `SELECT`), deux étages de cache (lots en mémoire par révision + tables `<SEC>_res_*` / `PARAM_empreintes`), mémoïsation transactionnelle des empreintes par famille (`outils."FUNC_entrees_famille"`), enregistrement en arrière-plan groupé/dédupliqué en `REPEATABLE READ` et journalisation complète (`'total'` + `'enregistrer'`) dans `PARAM_lancements`. Voir [`PROCEDURES.md`](PROCEDURES.md).
+- **Schéma déclaratif complet (`base-de-donnees/schema/declarations.mjs`)** : colonnes métier typées, index, **36 garanties `CHECK`** et **7 clés étrangères composites multi-tenant `DEFERRABLE`** (intégrité native `FN_*` et `MP_core_projects.envelopeId`) déclarés pour l'ensemble des **45 collections** inscrites dans `PARAM_tables` (noyau, middlewares, zone `FN_`, BPM, système, réglages et les 18 collections `donnees.json` des applications autonomes) — **aucun `CREATE INDEX` dans `findBy()`**.
+- **Procédures à empreinte et lectures nommées (`base-de-donnees/objets/`, `pg-screens.mjs`)** : **242 objets SQL** catalogués (**35 procédures** dont 27 de traitement, 4 lots de section `PROC_CL_lot` / `PROC_FN_lot` / `PROC_MB_lot` / `PROC_MP_lot` et 4 outils `outils.PROC_*` ; **125 fonctions déclarées** + `outils."FUNC_version_code"()` ; **24 vues** ; **56 tables** d'entrées/résultats et de suivi ; **1 index**), **39 lectures nommées** (27 `CALL` dont `fnEnveloppes`/`fnVentilations`/`fnAbandon`/`fnReglements`, 12 `SELECT`), deux étages de cache (lots en mémoire par révision + tables `<SEC>_res_*` / `PARAM_empreintes`), mémoïsation transactionnelle des empreintes par famille (`outils."FUNC_entrees_famille"`), enregistrement en arrière-plan groupé/dédupliqué en `REPEATABLE READ` et journalisation complète (`'total'` + `'enregistrer'`) dans `PARAM_lancements`. Voir [`PROCEDURES.md`](PROCEDURES.md).
 - **Résilience pool (`sgbd.mjs`)** : gestionnaire `pool.on('error')`, timeouts (`connectionTimeoutMillis`, `idleTimeoutMillis`, `statement_timeout`), diagnostic `poolStats()` (incluant `enArrierePlan`).
-- **Table de métadonnées durable (`PARAM_colonnes`)** : enregistre `(table_name, field_key, column_name, column_type)` (755 colonnes) en parallèle des `COMMENT ON COLUMN`, relu à l'ouverture sans aucun verrou DDL.
+- **Table de métadonnées durable (`PARAM_colonnes`)** : enregistre `(table_name, field_key, column_name, column_type)` (**787 colonnes**) en parallèle des `COMMENT ON COLUMN`, relu à l'ouverture sans aucun verrou DDL.
 - **Lectures optimisées** : `readPartition()` dans une transaction `REPEATABLE READ READ ONLY` excluant les tables catalogue (`AA_MP_ref_*`) et les tables purement système (`REG_*`) du `UNION ALL` des partitions utilisateur.
 - **Écritures sûres** : tri déterministe des partitions avant `UPDATE PARAM_partitions` (prévention des deadlocks) et conversion du code PostgreSQL `40P01` (deadlock) en `PERSISTENCE_CONFLICT` rejouable.
 - **Temps réel multi-serveurs (DEC-01 & REV-03)** : `publishChange()` / `subscribeChanges()` sur canal PostgreSQL `LISTEN`/`NOTIFY` par schéma (connexion `pg.Client` dédiée avec `keepAlive`, reconnexion exponentielle réinitialisée après connexion réussie, notification synthétique `resync` à la reprise et garde de taille payload 7 500 octets).
@@ -221,7 +230,7 @@ fonctions transverses partagées.
 ## 10. Gouvernance automatisée, tests et CI (`.github/workflows/ci.yml`)
 
 - **Mode de la PR (`scripts/mode-pr.mjs`)** : séparation stricte `socle` vs `application` et protection de `bpm/contrat-interface/`.
-- **Contrat figé (`npm run contrat`, `api/scripts/contrat-additif.mjs`)** : photo TypeScript de l'interface du grand noyau / cadre autonome / contrat d'interface (membres publics **et `protected`** des contrôleurs partagés : **343 exports** dans `api/test/contrat/interface-site.json` = 165 + 9 + 9 + 6 + 154), 198 routes API et **39 contrats d'écriture `POST`/`PUT` critiques** (`api/test/contrat/ecritures-api.json` : champs d'entrée acceptés et champs de réponse vérifiés en conditions réelles).
+- **Contrat figé (`npm run contrat`, `api/scripts/contrat-additif.mjs`)** : photo TypeScript de l'interface du grand noyau / cadre autonome / contrat d'interface (membres publics **et `protected`** des contrôleurs partagés : **343 exports** dans `api/test/contrat/interface-site.json` = 165 + 9 + 9 + 6 + 154), **213 routes API** (dont 15 `/api/financement/*`) et **39 contrats d'écriture `POST`/`PUT` critiques** (`api/test/contrat/ecritures-api.json` : champs d'entrée acceptés et champs de réponse vérifiés en conditions réelles).
 - **Contrôles statiques (`npm run api:check`, `npm run lint`, `controle:*`, `vocabulaire`, `styles:audit`, `styles:extract -- --check`)** : vérification JS/TS sur `api/src` + `shared/`, garde anti-import `web/src/app/ → api/`, 10 ratchets de conformité (calculs écran 0, textes en dur 0, classes mortes 0, carte des réglages suivie à travers `@Component` et `@Directive`).
 - **Tests** : suite Node `npm test` sur bases d'essai PostgreSQL (`SOCLE_PG_URL_ESSAIS`, dont boot autonome API sans `web/src/app`), suite Vitest avec plancher de couverture (`coverage-threshold.mjs` : 70/66/62/60 %), jeux d'essai (`npm run seeds:check`), E2E Chromium (`npm run e2e:ci`).
 
