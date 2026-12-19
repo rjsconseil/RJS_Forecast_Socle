@@ -78,8 +78,10 @@ export function taskReturn(t, project, task, def, date, priority = 0.6) {
 
 /** Entrée créée par le retour d'une tâche (opération ponctuelle ou définition récurrente), ou null. */
 export function returnEntry(t, project, task) {
-  const ret = budgetOf(t, project).taskReturns?.[t.projects[project].tasks[task]];
-  return ret?.entryId ? { id: ret.entryId, kind: ret.entryKind, ret } : null;
+  const envId = t.socle.state.coreProjects[t.projects[project].coreProjectId]?.envelopeId;
+  const taskId = t.projects[project].tasks[task];
+  const ret = Object.values(t.socle.state.envelopeReturns ?? {}).find((r) => r.envelopeId === envId && r.sourceType === 'task' && r.sourceId === taskId);
+  return ret?.createdEntryId ? { id: ret.createdEntryId, kind: ret.createdEntryType, ret } : null;
 }
 
 /** Statut d'une tâche à une date (todo, inProgress, done…). */

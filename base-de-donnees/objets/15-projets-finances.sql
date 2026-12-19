@@ -12,8 +12,8 @@
 -- ===================================================================================================================
 
 -- Synthèse des projets de la vie : pour chaque budget de vie (composition du profil), ses projets — les budgets de
--- projet rattachés (rôle standard) — avec leurs chiffres de financement ("FUNC_MP_financement"). Les dépassements et
--- les demandes de part sont ceux de ces projets. Le réglé de la période additionne celui de chaque projet sur la
+-- projet rattachés (rôle standard) — avec leurs chiffres de financement ("FUNC_FN_enveloppes"). Les dépassements et
+-- les demandes de part sont ceux de leurs enveloppes FN_. Le réglé de la période additionne celui de chaque projet sur la
 -- période du cycle qui contient le jour ("FUNC_MB_sommes_periodes"), quand le cycle est actif. Les sommes passent par
 -- les formules de Réglages (enveloppes, dépassements, parts, facturable, demandes en attente).
 -- Un budget de vie sans projet garde sa ligne (jointures ouvertes) ; un cycle non actif n'a pas de période.
@@ -43,11 +43,12 @@ BEGIN
       WHERE v.actif
     ),
     f AS (
-      SELECT v.vie, b.id, f.regime, f.deficit, f."allocationCents", f."paidCents", f."approvedOverrunCents",
+      SELECT v.vie, b.id, p."envelopeId", f.regime, f.deficit, f."allocationCents", f."paidCents", f."approvedOverrunCents",
              f."billedOverrunCents", f."sharesCents", f."availableCents", f."remainingCents"
       FROM v
       JOIN "MB_budgets" b ON b.user_id = $1 AND b.role = 'standard' AND b."parentBudgetId" = v.vie
-      JOIN "FUNC_MP_financement"($1, $2) f ON f.id = b.id
+      JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
+      JOIN "FUNC_FN_enveloppes"($1, $2) f ON f.id = p."envelopeId"
     ),
     s AS (SELECT x."budgetId", x."periodStart", x."projectPaidCents" FROM "FUNC_MB_sommes_periodes"($1, $2) x),
     pf AS (
@@ -76,13 +77,13 @@ BEGIN
              outils."FUNC_arrondi"(coalesce(sum(%13$s), 0), %14$s)::bigint AS factures,
              outils."FUNC_arrondi"(coalesce(sum(%15$s) FILTER (WHERE o.status = 'approved'
                                    AND (o."billingDate" IS NULL OR o."billingDate" <= $2)), 0), %16$s)::bigint AS facturable
-      FROM f JOIN "MP_project_overruns" o ON o.user_id = $1 AND o."budgetId" = f.id
+      FROM f JOIN "FN_envelope_overruns" o ON o.user_id = $1 AND o."envelopeId" = f."envelopeId"
       GROUP BY f.vie
     ),
     -- Demandes de part en attente du budget de vie.
     d AS (
       SELECT f.vie, outils."FUNC_arrondi"(coalesce(sum(%17$s), 0), %18$s)::bigint AS attente
-      FROM f JOIN "MP_task_budget_requests" d ON d.user_id = $1 AND d."budgetId" = f.id AND d.status = 'awaiting-life'
+      FROM f JOIN "FN_envelope_requests" d ON d.user_id = $1 AND d."envelopeId" = f."envelopeId" AND d.status = 'awaiting-life'
       GROUP BY f.vie
     )
     SELECT v.vie, coalesce(t.projets, 0), coalesce(t.finances, 0), coalesce(t.deficits, 0), coalesce(t.enveloppes, 0),
@@ -161,7 +162,7 @@ CREATE OR REPLACE FUNCTION "FUNC_MP_vie_entrees_communes"(profil text)
 RETURNS TABLE (sorte text, id text, valeurs text)
 LANGUAGE sql STABLE AS $$
   SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'financement:' || e.sorte AS sorte, e.id, e.valeurs FROM "FUNC_MP_financement_entrees"(profil) e
+    SELECT 'financement:' || e.sorte AS sorte, e.id, e.valeurs FROM "FUNC_FN_enveloppes_entrees"(profil) e
     UNION ALL
     SELECT 'sommes:' || e.sorte, e.id, e.valeurs FROM "FUNC_MB_sommes_entrees"(profil) e
     UNION ALL
@@ -211,8 +212,8 @@ BEGIN
 
   -- Partie 1 : récupération des données d'entrée (réutilise `financement` + `sommes` + delta commun `vie_projets` mémoïsés).
   empreinte := outils."FUNC_empreinte"(params,
-    outils."FUNC_entrees_famille"('financement', profil,
-      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MP_financement_entrees"($1) e$e$)
+    outils."FUNC_entrees_famille"('financement_fn', profil,
+      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_FN_enveloppes_entrees"($1) e$e$)
     || '|' ||
     outils."FUNC_entrees_famille"('sommes', profil,
       $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_sommes_entrees"($1) e$e$)
@@ -304,8 +305,8 @@ BEGIN
 
   -- Partie 1 : récupération des données d'entrée (réutilise `financement` + `sommes` + delta commun `vie_projets` mémoïsés).
   empreinte := outils."FUNC_empreinte"(params,
-    outils."FUNC_entrees_famille"('financement', profil,
-      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MP_financement_entrees"($1) e$e$)
+    outils."FUNC_entrees_famille"('financement_fn', profil,
+      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_FN_enveloppes_entrees"($1) e$e$)
     || '|' ||
     outils."FUNC_entrees_famille"('sommes', profil,
       $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_sommes_entrees"($1) e$e$)

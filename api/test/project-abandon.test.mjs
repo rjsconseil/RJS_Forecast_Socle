@@ -45,8 +45,8 @@ test("abandonner un projet : l'enveloppe non consommée revient au budget de vie
   assert.equal(d.abandon, null);
   assert.equal(socle.state.operations[planned.id].status, "cancelled");
   assert.ok(socle.state.recurrences[recurrence.id].cancelledAt, "la récurrence jamais réglée est supprimée");
-  assert.equal(socle.state.taskBudgetRequests[request.id].status, "cancelled");
-  assert.equal(socle.state.projectOverruns[overrun.id].status, "refused");
+  assert.equal(socle.state.envelopeRequests[request.id].status, "cancelled");
+  assert.equal(socle.state.envelopeOverruns[overrun.id].status, "refused");
   assert.equal(spent(), spentBefore, "le réglé du projet reste dans le Dépensé du budget de vie");
   assert.equal(d.budget.toPayCents, 0, "plus rien à payer sur le projet");
 
@@ -61,7 +61,9 @@ test("abandonner un projet : l'enveloppe non consommée revient au budget de vie
   await P.resumeProject(ctx, p.budgetId, { expectedRevision: budget().revision });
   assert.equal(detail().budget.abandoned, null);
   await P.allocate(ctx, p.budgetId, { expectedRevision: budget().revision, amount: 1000 });
-  assert.equal(budget().allocationCents, 100000);
+  assert.equal(detail().budget.allocationCents, 100000);
+  const envId = socle.state.coreProjects[p.coreProjectId].envelopeId;
+  assert.equal(socle.state.envelopes[envId].amountCents, 100000);
   await assert.rejects(P.resumeProject(ctx, p.budgetId, { expectedRevision: budget().revision }), { code: "FORBIDDEN_BY_RULE" });
 });
 
@@ -72,9 +74,11 @@ test("un projet qui a dépassé son enveloppe garde seulement le dépassement qu
   const { overrun } = await P.requestOverrun(ctx, p.budgetId, { requestKey: key(), reason: "ventilation", amount: 300, approve: true });
   await operation(socle, ctx, { budgetId: p.budgetId, taskId: works.id, direction: "charge", label: "Facture", amount: 700, date: "2026-11-03", fund: true });
   const r = await P.abandonProject(ctx, p.budgetId, { expectedRevision: budget().revision });
-  assert.equal(budget().allocationCents, 50000, "l'enveloppe ne descend pas sous ce qui a été réglé dans son cadre");
-  assert.equal(socle.state.projectOverruns[overrun.id].status, "approved");
-  assert.equal(socle.state.projectOverruns[overrun.id].amountCents, 20000, "le dépassement est ramené au réglé au-delà de l'enveloppe");
+  assert.equal(r.detail.budget.allocationCents, 50000, "l'enveloppe ne descend pas sous ce qui a été réglé dans son cadre");
+  const envId = socle.state.coreProjects[p.coreProjectId].envelopeId;
+  assert.equal(socle.state.envelopes[envId].amountCents, 50000, "FN_envelopes reste alignée sur le réglé");
+  assert.equal(socle.state.envelopeOverruns[overrun.id].status, "approved");
+  assert.equal(socle.state.envelopeOverruns[overrun.id].amountCents, 20000, "le dépassement est ramené au réglé au-delà de l'enveloppe");
   assert.equal(r.abandonment.releasedCents, 10000);
   assert.equal(r.detail.budget.ceilingCents, 70000);
   assert.deepEqual(r.detail.budget.shares, { [works.id]: 70000 });

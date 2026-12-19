@@ -1,6 +1,6 @@
-// Jalon F2 — Moteur SQL générique de la zone Financement (`FN_`), lot `PROC_FN_lot`, preuve 0 écart ligne à ligne
-// face à `PROC_MP_financement*` sur scénarios complets (cycle, patrimoine, dépassements, demandes, abandon, retours,
-// récurrences, remboursements, jauges négatives), et reprise automatique des réglages `projets.*` → `financement.*`.
+// Jalons F2 & F5 — Moteur SQL générique de la zone Financement (`FN_`), lot `PROC_FN_lot`, consommateurs SQL
+// migrés (`VIEW_MB_parts`, `VIEW_MP_depassements`, `VIEW_MP_demandes`, `VIEW_MP_imputations`, `PROC_MP_lot`),
+// mémoïsation `financement_fn` et reprise automatique des réglages `projets.*` → `financement.*`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
@@ -30,210 +30,156 @@ async function appelProc(client, proc, profil, jour, mode) {
   }
 }
 
-test('FN_ F2 · preuve 0 écart PROC_FN_* vs PROC_MP_financement* sur scénario multi-projets complet + mémoïsation + PROC_FN_lot', async (t) => {
-  // 1. Monte une base historique riche (tous les cas limites du financement) puis la recharge vers F2 (backfill FN_*).
-  const source = await ouvrirBaseEssai({ installer: false });
+test('FN_ F2/F5 · moteur SQL PROC_FN_* (enveloppes, ventilations, abandon, règlements), vues et lots PROC_FN_lot / PROC_MP_lot', async (t) => {
   const cible = await ouvrirBaseEssai({ installer: false });
-  t.after(async () => {
-    await Promise.allSettled([source.supprimer(), cible.supprimer()]);
-  });
+  t.after(() => cible.supprimer());
 
-  const FN_KINDS = new Set(['envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn']);
-  const sansFinancement = SOCLE_MODULES
-    .filter((m) => m.id !== 'financement')
-    .map((m) => ({
-      ...m,
-      dependsOn: (m.dependsOn ?? []).filter((d) => d !== 'financement'),
-      reads: (m.reads ?? []).filter((k) => !FN_KINDS.has(k)),
-    }));
-  await installer(source.url, { modules: sansFinancement });
+  await installer(cible.url);
 
-  await avecClient(source.url, async (c) => {
+  await avecClient(cible.url, async (c) => {
     await c.query(`
-      ALTER TABLE "MP_core_projects" DROP COLUMN IF EXISTS "envelopeId", DROP COLUMN IF EXISTS "envelopeAmountCents";
-      ALTER TABLE "MP_tasks" DROP COLUMN IF EXISTS "allocatedShareCents", DROP COLUMN IF EXISTS "budgetGaugeCents", DROP COLUMN IF EXISTS "effectiveSpentCents";
-      DELETE FROM "PARAM_colonnes"
-      WHERE (table_name = 'MP_core_projects' AND field_key IN ('envelopeId', 'envelopeAmountCents'))
-         OR (table_name = 'MP_tasks' AND field_key IN ('allocatedShareCents', 'budgetGaugeCents', 'effectiveSpentCents'));
-
       INSERT INTO "PARAM_partitions" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00Z'), ('usr_1', 10, '2026-11-20T00:00:00Z');
       INSERT INTO "PARAM_store" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
       INSERT INTO "SY_users" (id, user_id, revision, data_id, kind, "userId", data_revision, label, "userType")
       VALUES ('usr_1', 'usr_1', 1, 'usr_1', 'user', 'usr_1', 1, 'Camille', 'individuel');
 
-      -- Projets : 1 racine vie, 1 cycle en déficit avec dépassements accordés+facturés+demandes+récurrence+remboursement,
-      --           1 patrimoine en time-spent, 1 sans montant (hors régime).
-      INSERT INTO "MP_core_projects" (id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt", title)
+      INSERT INTO "FN_envelopes" (id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt",
+        "targetType", "funderType", "funderId", "fundingSource", "amountCents", "allocationDate",
+        "taskFundingRequired", "taskCostMode", "hourlyRateCents", essential, status)
       VALUES
-        ('prj_life', 'usr_1', 1, 'prj_life', 'coreProject', 'usr_1', 1, '2026-09-01T00:00:00Z', '2026-09-01T00:00:00Z', 'Projet de vie'),
-        ('prj_cyc',  'usr_1', 5, 'prj_cyc',  'coreProject', 'usr_1', 5, '2026-10-01T00:00:00Z', '2026-11-15T00:00:00Z', 'Cuisine'),
-        ('prj_pat',  'usr_1', 3, 'prj_pat',  'coreProject', 'usr_1', 3, '2026-10-05T00:00:00Z', '2026-11-10T00:00:00Z', 'Voiture'),
-        ('prj_null', 'usr_1', 1, 'prj_null', 'coreProject', 'usr_1', 1, '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z', 'Cabane');
+        ('env_cyc',  'usr_1', 5, 'env_cyc',  'envelope', 'usr_1', 5, '2026-10-01T00:00:00Z', '2026-11-15T00:00:00Z',
+         'coreProject', 'budget', 'bud_life', 'cycle',      200000, '2026-10-01', true,  'time-left',  4000, true,  'active'),
+        ('env_pat',  'usr_1', 3, 'env_pat',  'envelope', 'usr_1', 3, '2026-10-05T00:00:00Z', '2026-11-10T00:00:00Z',
+         'coreProject', 'budget', 'bud_life', 'patrimoine', 500000, '2026-10-05', true,  'time-spent', 5000, false, 'active'),
+        ('env_null', 'usr_1', 1, 'env_null', 'envelope', 'usr_1', 1, '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z',
+         'coreProject', 'budget', 'bud_life', 'cycle',      NULL,   NULL,         false, 'time-left',  NULL, false, 'active');
+
+      INSERT INTO "MP_core_projects" (id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt", title, "envelopeId", "envelopeAmountCents")
+      VALUES
+        ('prj_life', 'usr_1', 1, 'prj_life', 'coreProject', 'usr_1', 1, '2026-09-01T00:00:00Z', '2026-09-01T00:00:00Z', 'Projet de vie', NULL,       NULL),
+        ('prj_cyc',  'usr_1', 5, 'prj_cyc',  'coreProject', 'usr_1', 5, '2026-10-01T00:00:00Z', '2026-11-15T00:00:00Z', 'Cuisine',       'env_cyc',  200000),
+        ('prj_pat',  'usr_1', 3, 'prj_pat',  'coreProject', 'usr_1', 3, '2026-10-05T00:00:00Z', '2026-11-10T00:00:00Z', 'Voiture',       'env_pat',  500000),
+        ('prj_null', 'usr_1', 1, 'prj_null', 'coreProject', 'usr_1', 1, '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z', 'Cabane',        'env_null', NULL);
 
       INSERT INTO "MB_budgets" (id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt",
-        role, name, "coreProjectId", "parentBudgetId", "allocationCents", "allocationDate", "fundingSource",
-        "taskFundingRequired", "taskCostMode", "hourlyRateCents", essential, "taskSharesCents", "taskReturns")
+        role, name, "coreProjectId", "parentBudgetId")
       VALUES
-        ('bud_life', 'usr_1', 1, 'bud_life', 'budget', 'usr_1', 1, '2026-09-01T00:00:00Z', '2026-09-01T00:00:00Z', 'life', 'Projet de vie', 'prj_life', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-        ('bud_cyc',  'usr_1', 5, 'bud_cyc',  'budget', 'usr_1', 5, '2026-10-01T00:00:00Z', '2026-11-15T00:00:00Z', 'standard', 'Cuisine', 'prj_cyc', 'bud_life', 200000, '2026-10-01', 'cycle', true, 'time-left', 4000, true,
-         '{"tsk_c1": 120000, "tsk_c2": 80000}'::jsonb,
-         '{"tsk_c1": {"label": "Revente four", "amountCents": 15000, "cadence": "once", "entryId": null, "entryKind": null, "triggeredAt": null}}'::jsonb),
-        ('bud_pat',  'usr_1', 3, 'bud_pat',  'budget', 'usr_1', 3, '2026-10-05T00:00:00Z', '2026-11-10T00:00:00Z', 'standard', 'Voiture', 'prj_pat', 'bud_life', 500000, '2026-10-05', 'patrimoine', true, 'time-spent', 5000, false,
-         '{"tsk_p1": 300000}'::jsonb, '{}'::jsonb),
-        ('bud_null', 'usr_1', 1, 'bud_null', 'budget', 'usr_1', 1, '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z', 'standard', 'Cabane', 'prj_null', 'bud_life', NULL, NULL, 'cycle', false, 'time-left', NULL, false,
-         '{}'::jsonb, '{}'::jsonb);
+        ('bud_life', 'usr_1', 1, 'bud_life', 'budget', 'usr_1', 1, '2026-09-01T00:00:00Z', '2026-09-01T00:00:00Z', 'life',     'Projet de vie', 'prj_life', NULL),
+        ('bud_cyc',  'usr_1', 5, 'bud_cyc',  'budget', 'usr_1', 5, '2026-10-01T00:00:00Z', '2026-11-15T00:00:00Z', 'standard', 'Cuisine',       'prj_cyc',  'bud_life'),
+        ('bud_pat',  'usr_1', 3, 'bud_pat',  'budget', 'usr_1', 3, '2026-10-05T00:00:00Z', '2026-11-10T00:00:00Z', 'standard', 'Voiture',       'prj_pat',  'bud_life'),
+        ('bud_null', 'usr_1', 1, 'bud_null', 'budget', 'usr_1', 1, '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z', 'standard', 'Cabane',        'prj_null', 'bud_life');
 
-      INSERT INTO "MP_tasks" (id, user_id, revision, data_id, kind, "userId", data_revision, "projectId", title, status, "plannedHours", "spentHours")
+      INSERT INTO "MP_tasks" (id, user_id, revision, data_id, kind, "userId", data_revision, "projectId", title, status, "plannedHours", "spentHours", "allocatedShareCents", "effectiveSpentCents", "budgetGaugeCents")
       VALUES
-        ('tsk_c1', 'usr_1', 3, 'tsk_c1', 'task', 'usr_1', 3, 'prj_cyc', 'Meubles', 'doing', 10, 12),
-        ('tsk_c2', 'usr_1', 3, 'tsk_c2', 'task', 'usr_1', 3, 'prj_cyc', 'Pose', 'done', 8, 5),
-        ('tsk_p1', 'usr_1', 2, 'tsk_p1', 'task', 'usr_1', 2, 'prj_pat', 'Achat', 'done', 4, 3),
-        ('tsk_n1', 'usr_1', 1, 'tsk_n1', 'task', 'usr_1', 1, 'prj_null', 'Plans', 'todo', NULL, 0);
+        ('tsk_c1', 'usr_1', 3, 'tsk_c1', 'task', 'usr_1', 3, 'prj_cyc',  'Meubles', 'doing', 10,   12, 120000, 130000, -10000),
+        ('tsk_c2', 'usr_1', 3, 'tsk_c2', 'task', 'usr_1', 3, 'prj_cyc',  'Pose',    'done',   8,    5,  80000,  55000,  25000),
+        ('tsk_p1', 'usr_1', 2, 'tsk_p1', 'task', 'usr_1', 2, 'prj_pat',  'Achat',   'done',   4,    3, 300000, 280000,  20000),
+        ('tsk_n1', 'usr_1', 1, 'tsk_n1', 'task', 'usr_1', 1, 'prj_null', 'Plans',   'todo', NULL,   0,   NULL,   NULL,   NULL);
 
-      -- Mouvements : charge avant attribution, charges réglées dépassant la part, remboursement validé, charge prévue, charge sans tâche.
       INSERT INTO "MQ_operations" (id, user_id, revision, data_id, kind, "userId", data_revision, "budgetId", "taskId", direction, label, "amountCents", "realizedAmountCents", date, "realizedDate", "accountingDate", status)
       VALUES
-        ('op_before', 'usr_1', 2, 'op_before', 'operation', 'usr_1', 2, 'bud_cyc', 'tsk_c1', 'charge', 'Échantillons avant', 5000, 5000, '2026-09-20', '2026-09-20', '2026-09-20', 'realized'),
-        ('op_c1',     'usr_1', 3, 'op_c1',     'operation', 'usr_1', 3, 'bud_cyc', 'tsk_c1', 'charge', 'Acompte meubles', 140000, 140000, '2026-10-15', '2026-10-15', '2026-10-15', 'realized'),
-        ('op_c1_remb','usr_1', 3, 'op_c1_remb','operation', 'usr_1', 3, 'bud_cyc', 'tsk_c1', 'income', 'Avoir meubles', 10000, 10000, '2026-10-18', '2026-10-18', '2026-10-18', 'realized'),
-        ('op_c2',     'usr_1', 3, 'op_c2',     'operation', 'usr_1', 3, 'bud_cyc', 'tsk_c2', 'charge', 'Poseur', 55000, 55000, '2026-10-20', '2026-10-20', '2026-10-20', 'realized'),
-        ('op_c_plan', 'usr_1', 3, 'op_c_plan', 'operation', 'usr_1', 3, 'bud_cyc', 'tsk_c1', 'charge', 'Poignées prévues', 15000, NULL, '2026-11-25', NULL, NULL, 'planned'),
-        ('op_c_free', 'usr_1', 3, 'op_c_free', 'operation', 'usr_1', 3, 'bud_cyc', NULL,     'charge', 'Divers sans tâche', 8000, 8000, '2026-10-22', '2026-10-22', '2026-10-22', 'realized'),
-        ('op_p1',     'usr_1', 3, 'op_p1',     'operation', 'usr_1', 3, 'bud_pat', 'tsk_p1', 'charge', 'Règlement voiture', 280000, 280000, '2026-10-12', '2026-10-12', '2026-10-12', 'realized'),
-        ('op_n1',     'usr_1', 2, 'op_n1',     'operation', 'usr_1', 2, 'bud_null','tsk_n1', 'charge', 'Plans cabane', 12000, 12000, '2026-10-14', '2026-10-14', '2026-10-14', 'realized');
+        ('op_before', 'usr_1', 2, 'op_before', 'operation', 'usr_1', 2, 'bud_cyc',  'tsk_c1', 'charge', 'Échantillons avant', 5000,   5000,   '2026-09-20', '2026-09-20', '2026-09-20', 'realized'),
+        ('op_c1',     'usr_1', 3, 'op_c1',     'operation', 'usr_1', 3, 'bud_cyc',  'tsk_c1', 'charge', 'Acompte meubles',    140000, 140000, '2026-10-15', '2026-10-15', '2026-10-15', 'realized'),
+        ('op_c1_remb','usr_1', 3, 'op_c1_remb','operation', 'usr_1', 3, 'bud_cyc',  'tsk_c1', 'income', 'Avoir meubles',      10000,  10000,  '2026-10-18', '2026-10-18', '2026-10-18', 'realized'),
+        ('op_c2',     'usr_1', 3, 'op_c2',     'operation', 'usr_1', 3, 'bud_cyc',  'tsk_c2', 'charge', 'Poseur',             55000,  55000,  '2026-10-20', '2026-10-20', '2026-10-20', 'realized'),
+        ('op_c_plan', 'usr_1', 3, 'op_c_plan', 'operation', 'usr_1', 3, 'bud_cyc',  'tsk_c1', 'charge', 'Poignées prévues',   15000,  NULL,   '2026-11-25', NULL,         NULL,         'planned'),
+        ('op_c_free', 'usr_1', 3, 'op_c_free', 'operation', 'usr_1', 3, 'bud_cyc',  NULL,     'charge', 'Divers sans tâche',  8000,   8000,   '2026-10-22', '2026-10-22', '2026-10-22', 'realized'),
+        ('op_p1',     'usr_1', 3, 'op_p1',     'operation', 'usr_1', 3, 'bud_pat',  'tsk_p1', 'charge', 'Règlement voiture',  280000, 280000, '2026-10-12', '2026-10-12', '2026-10-12', 'realized'),
+        ('op_n1',     'usr_1', 2, 'op_n1',     'operation', 'usr_1', 2, 'bud_null', 'tsk_n1', 'charge', 'Plans cabane',       12000,  12000,  '2026-10-14', '2026-10-14', '2026-10-14', 'realized');
 
-      -- Récurrence de charge mensuelle sans fin (teste l'horizon seuil.horizon.engage).
       INSERT INTO "MB_recurrences" (id, user_id, revision, data_id, kind, "userId", data_revision, "budgetId", "taskId", direction, label, "amountCents", cadence, "firstDate", "endDate")
       VALUES ('rec_1', 'usr_1', 3, 'rec_1', 'recurrence', 'usr_1', 3, 'bud_cyc', 'tsk_c1', 'charge', 'Location benne', 5000, 'monthly', '2026-11-01', NULL);
 
-      -- Dépassements : 1 facturé, 2 accordés (teste le tri et la troncature en abandon), 1 en attente.
-      INSERT INTO "MP_project_overruns" (id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "budgetId", "taskId", "taskBudgetRequestId", "amountCents", status, reason, "requestedAt", "decidedAt", "billingDate", "billedAt")
-      VALUES
-        ('ovr_billed', 'usr_1', 3, 'ovr_billed', 'projectOverrun', 'usr_1', 3, '2026-10-05T00:00:00Z', 'bud_cyc', 'tsk_c1', NULL, 20000, 'billed',   'reglement',   '2026-10-05', '2026-10-05', '2026-11-01', '2026-11-01'),
-        ('ovr_app1',   'usr_1', 4, 'ovr_app1',   'projectOverrun', 'usr_1', 4, '2026-10-16T00:00:00Z', 'bud_cyc', 'tsk_c1', NULL, 15000, 'approved', 'reglement',   '2026-10-16', '2026-10-16', '2026-12-01', NULL),
-        ('ovr_app2',   'usr_1', 4, 'ovr_app2',   'projectOverrun', 'usr_1', 4, '2026-10-25T00:00:00Z', 'bud_cyc', 'tsk_c1', NULL, 30000, 'approved', 'ventilation', '2026-10-25', '2026-10-25', '2026-12-01', NULL),
-        ('ovr_pend',   'usr_1', 5, 'ovr_pend',   'projectOverrun', 'usr_1', 5, '2026-11-05T00:00:00Z', 'bud_cyc', 'tsk_c1', 'dmt_wait', 12000, 'pending', 'ventilation', '2026-11-05', NULL, NULL, NULL);
+      INSERT INTO "FN_envelope_returns" (id, user_id, revision, data_id, kind, "userId", data_revision, "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence)
+      VALUES ('fnx_c1', 'usr_1', 1, 'fnx_c1', 'envelopeReturn', 'usr_1', 1, 'env_cyc', 'task', 'tsk_c1', 'Revente four', 15000, 'once');
 
-      INSERT INTO "MP_task_budget_requests" (id, user_id, revision, data_id, kind, "userId", data_revision, "budgetId", "taskId", "overrunId", "amountCents", status, "requestedAt", "decidedAt")
+      BEGIN;
+      INSERT INTO "FN_envelope_overruns" (id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "envelopeId", "requestId", "requesterType", "requesterId", "amountCents", status, reason, "requestedAt", "decidedAt", "billingDate", "billedAt")
       VALUES
-        ('dmt_wait', 'usr_1', 5, 'dmt_wait', 'taskBudgetRequest', 'usr_1', 5, 'bud_cyc', 'tsk_c1', 'ovr_pend', 150000, 'awaiting-life', '2026-11-05', NULL),
-        ('dmt_done', 'usr_1', 3, 'dmt_done', 'taskBudgetRequest', 'usr_1', 3, 'bud_cyc', 'tsk_c2', NULL,        80000, 'approved',      '2026-10-02', '2026-10-02');
+        ('fno_billed', 'usr_1', 3, 'fno_billed', 'envelopeOverrun', 'usr_1', 3, '2026-10-05T00:00:00Z', 'env_cyc', NULL,       'task', 'tsk_c1', 20000, 'billed',   'reglement',   '2026-10-05', '2026-10-05', '2026-11-01', '2026-11-01'),
+        ('fno_app1',   'usr_1', 4, 'fno_app1',   'envelopeOverrun', 'usr_1', 4, '2026-10-16T00:00:00Z', 'env_cyc', NULL,       'task', 'tsk_c1', 15000, 'approved', 'reglement',   '2026-10-16', '2026-10-16', '2026-12-01', NULL),
+        ('fno_app2',   'usr_1', 4, 'fno_app2',   'envelopeOverrun', 'usr_1', 4, '2026-10-25T00:00:00Z', 'env_cyc', NULL,       'task', 'tsk_c1', 30000, 'approved', 'ventilation', '2026-10-25', '2026-10-25', '2026-12-01', NULL),
+        ('fno_pend',   'usr_1', 5, 'fno_pend',   'envelopeOverrun', 'usr_1', 5, '2026-11-05T00:00:00Z', 'env_cyc', 'fnr_wait', 'task', 'tsk_c1', 12000, 'pending',  'ventilation', '2026-11-05', NULL,         NULL,         NULL);
+
+      INSERT INTO "FN_envelope_requests" (id, user_id, revision, data_id, kind, "userId", data_revision, "envelopeId", "overrunId", "requesterType", "requesterId", "amountCents", status, "requestedAt", "decidedAt")
+      VALUES
+        ('fnr_wait', 'usr_1', 5, 'fnr_wait', 'envelopeRequest', 'usr_1', 5, 'env_cyc', 'fno_pend', 'task', 'tsk_c1', 150000, 'awaiting-life', '2026-11-05', NULL),
+        ('fnr_done', 'usr_1', 3, 'fnr_done', 'envelopeRequest', 'usr_1', 3, 'env_cyc', NULL,       'task', 'tsk_c2',  80000, 'approved',      '2026-10-02', '2026-10-02');
+      COMMIT;
     `);
   });
-
-  const cr = await installer(cible.url, { recharger: (client, plan) => rechargerDepuis(source.url, client, plan) });
-  assert.equal(cr.garantiesNonValidees, 0);
 
   // Ouvrir le socle pour remplir PARAM_formules & PARAM_reglages (comme en production).
   const socle = await createSocle({ pgUrl: cible.url, modules: SOCLE_MODULES });
   try {
     await avecClient(cible.url, async (c) => {
-      // Correspondance budgetId ↔ envelopeId.
-      const { rows: mapRows } = await c.query(`
-        SELECT b.id AS budget_id, p."envelopeId" AS envelope_id
-        FROM "MB_budgets" b
-        JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
-        WHERE b.role = 'standard'
-      `);
-      const budToEnv = new Map(mapRows.map((r) => [r.budget_id, r.envelope_id]));
-      assert.equal(budToEnv.size, 3);
+      // 1. PROC_FN_enveloppes : chiffres exacts sur cycle, patrimoine et sans montant.
+      const fnEnv = await appelProc(c, 'PROC_FN_enveloppes', 'usr_1', '2026-11-15', 'total');
+      assert.equal(fnEnv.rows.length, 3);
+      const envById = new Map(fnEnv.rows.map((r) => [r.id, r]));
+      const cyc = envById.get('env_cyc');
+      assert.equal(cyc.regime, true);
+      assert.equal(cyc.allocationCents, '200000');
+      assert.equal(cyc.initialAllocationCents, '180000');
+      assert.equal(cyc.approvedOverrunCents, '45000');
+      assert.equal(cyc.billedOverrunCents, '20000');
+      assert.equal(cyc.ceilingCents, '245000');
+      assert.equal(cyc.sharesCents, '200000');
+      assert.equal(cyc.paidCents, '193000');
+      assert.equal(cyc.paidBeforeAllocationCents, '5000');
+      assert.equal(cyc.unsharedChargesCents, '8000');
+      assert.equal(cyc.deficit, true);
+      assert.equal(cyc.returnsCount, 1);
+      assert.equal(cyc.targetType, 'coreProject');
 
-      for (const jour of ['2026-11-15', '2026-12-05']) {
-        // 1. PROC_FN_enveloppes vs PROC_MP_financement : 0 écart sur les 34 colonnes communes !
-        const mpEnv = await appelProc(c, 'PROC_MP_financement', 'usr_1', jour, 'total');
-        const fnEnv = await appelProc(c, 'PROC_FN_enveloppes', 'usr_1', jour, 'total');
-        assert.equal(fnEnv.rows.length, mpEnv.rows.length, `nb enveloppes (${jour})`);
-        const fnById = new Map(fnEnv.rows.map((r) => [r.id, r]));
-        const champsEnvCommuns = [
-          'fundingSource', 'fundingSourceLocked', 'regime', 'allocationCents', 'allocationDate',
-          'initialAllocationCents', 'approvedOverrunCents', 'billedOverrunCents', 'ceilingCents',
-          'sharesCents', 'availableCents', 'engagedCents', 'paidCents', 'remainingCents', 'toPayCents',
-          'uncommittedCents', 'pendingRequestsCents', 'paidBeforeAllocationCents', 'unsharedChargesCents',
-          'state', 'deficit', 'nextBillingDate', 'sharesOverCeilingCents', 'paidOverCeilingCents',
-          'minAllocationForSharesCents', 'minAllocationForPaidCents', 'allocationAfterBillingCents',
-          'allocationAfterAbandonCents', 'abandonNeedCents', 'releasedByAbandonCents', 'gapCents',
-          'keepCents', 'giveBackCents',
-        ];
-        for (const mp of mpEnv.rows) {
-          const envId = budToEnv.get(mp.id);
-          const fn = fnById.get(envId);
-          assert.ok(fn, `enveloppe ${envId} absente`);
-          for (const k of champsEnvCommuns) {
-            assert.deepEqual(fn[k], mp[k], `PROC_FN_enveloppes[${envId}].${k} (${jour})`);
-          }
-          assert.equal(fn.allSubItemsDone, mp.allTasksDone, `allSubItemsDone (${envId})`);
-          assert.equal(fn.targetType, 'coreProject');
-          assert.equal(fn.returnsCount, envId === 'env_cyc' ? 1 : 0);
-        }
+      const pat = envById.get('env_pat');
+      assert.equal(pat.fundingSource, 'patrimoine');
+      assert.equal(pat.paidCents, '280000');
+      assert.equal(pat.allSubItemsDone, true);
 
-        // 2. PROC_FN_ventilations vs PROC_MP_financement_taches : 0 écart sur les 26 colonnes communes !
-        const mpTsk = await appelProc(c, 'PROC_MP_financement_taches', 'usr_1', jour, 'total');
-        const fnTsk = await appelProc(c, 'PROC_FN_ventilations', 'usr_1', jour, 'total');
-        assert.equal(fnTsk.rows.length, mpTsk.rows.length, `nb ventilations (${jour})`);
-        const fnTskById = new Map(fnTsk.rows.map((r) => [r.id, r]));
-        const champsTskCommuns = [
-          'shareCents', 'engagedCents', 'paidCents', 'openCents', 'unbounded', 'paidBeforeCents',
-          'restMode', 'restCents', 'spentCostCents', 'timeRemainingPct', 'timeRemainingCents',
-          'timeConsumptionPercent', 'timeConsumedCents', 'workConsumptionPercent', 'purchaseConsumptionPercent',
-          'purchaseEquivalentHours', 'cashRemainingCents', 'remainingCents', 'over', 'unusedCents',
-          'requestCents', 'requestOverCeilingCents', 'requestTopUpOverCeilingCents',
-          'hasCharges', 'hasPaidBefore', 'notPlannedCents',
-        ];
-        for (const mp of mpTsk.rows) {
-          const envId = budToEnv.get(mp.budgetId);
-          const fn = fnTskById.get(`${envId}|${mp.taskId}`);
-          assert.ok(fn, `ventilation ${envId}|${mp.taskId} absente`);
-          for (const k of champsTskCommuns) {
-            assert.deepEqual(fn[k], mp[k], `PROC_FN_ventilations[${fn.id}].${k} (${jour})`);
-          }
-          assert.equal(fn.requesterType, 'task');
-          assert.equal(fn.requesterId, mp.taskId);
-        }
-        // Vérifie aussi que la jauge négative (-10000 = 120000 - (140000 - 10000)) est bien exposée sur tsk_c1.
-        assert.equal(fnTskById.get('env_cyc|tsk_c1').budgetGaugeCents, '-10000');
-        assert.equal(fnTskById.get('env_cyc|tsk_c1').effectiveSpentCents, '130000');
+      const vide = envById.get('env_null');
+      assert.equal(vide.regime, false);
+      assert.equal(vide.state, 'unallocated');
 
-        // 3. PROC_FN_abandon vs PROC_MP_financement_abandon : 0 écart !
-        const mpAb = await appelProc(c, 'PROC_MP_financement_abandon', 'usr_1', jour, 'total');
-        const fnAb = await appelProc(c, 'PROC_FN_abandon', 'usr_1', jour, 'total');
-        assert.equal(fnAb.rows.length, mpAb.rows.length, `nb abandon (${jour})`);
-        const fnAbById = new Map(fnAb.rows.map((r) => [r.id, r]));
-        for (const mp of mpAb.rows) {
-          const fnoId = 'fno_' + mp.id.replace(/^ovr_/, '');
-          const fn = fnAbById.get(fnoId);
-          assert.ok(fn, `abandon ${fnoId} absent`);
-          assert.equal(fn.envelopeId, budToEnv.get(mp.budgetId));
-          for (const k of ['kept', 'trimmed', 'cancelled', 'keptCents']) {
-            assert.deepEqual(fn[k], mp[k], `PROC_FN_abandon[${fnoId}].${k} (${jour})`);
-          }
-        }
+      // 2. PROC_FN_ventilations : jauge négative calculée en SQL (-10000) + part inutilisée sur tâche terminée.
+      const fnTsk = await appelProc(c, 'PROC_FN_ventilations', 'usr_1', '2026-11-15', 'total');
+      const tskById = new Map(fnTsk.rows.map((r) => [r.id, r]));
+      const c1 = tskById.get('env_cyc|tsk_c1');
+      assert.equal(c1.paidCents, '130000');
+      assert.equal(c1.computedGaugeCents, '-10000');
+      assert.equal(c1.budgetGaugeCents, '-10000');
+      assert.equal(c1.effectiveSpentCents, '130000');
+      assert.equal(c1.unbounded, true);
+      assert.equal(tskById.get('env_cyc|tsk_c2').unusedCents, '25000');
 
-        // 4. PROC_FN_reglements vs PROC_MP_financement_reglements : 0 écart !
-        const mpReg = await appelProc(c, 'PROC_MP_financement_reglements', 'usr_1', jour, 'total');
-        const fnReg = await appelProc(c, 'PROC_FN_reglements', 'usr_1', jour, 'total');
-        assert.equal(fnReg.rows.length, mpReg.rows.length, `nb reglements (${jour})`);
-        const fnRegById = new Map(fnReg.rows.map((r) => [r.id, r]));
-        for (const mp of mpReg.rows) {
-          const fn = fnRegById.get(mp.id);
-          assert.ok(fn, `reglement ${mp.id} absent`);
-          assert.equal(fn.envelopeId, budToEnv.get(mp.budgetId));
-          assert.equal(fn.requesterId, mp.taskId);
-          assert.equal(fn.amountCents, mp.amountCents);
-          assert.equal(fn.itemPaidCents, mp.taskPaidCents);
-          assert.equal(fn.itemPaidOthersCents, mp.taskPaidOthersCents);
-          assert.equal(fn.neededShareCents, mp.neededShareCents);
-          assert.equal(fn.shareCents, mp.shareCents);
-          assert.equal(fn.overShareCents, mp.overShareCents);
-          assert.equal(fn.grantOverrunCents, mp.grantOverrunCents);
-          assert.equal(fn.availableCents, mp.availableCents);
-          assert.equal(fn.envelopePaidCents, mp.projectPaidCents);
-          assert.equal(fn.envelopePaidOthersCents, mp.projectPaidOthersCents);
-          assert.equal(fn.ceilingCents, mp.ceilingCents);
-          assert.equal(fn.overCeilingCents, mp.overCeilingCents);
-        }
-      }
+      // 3. PROC_FN_abandon : les 2 dépassements accordés non nécessaires (réglé 193k <= enveloppe 200k) sont annulés.
+      const fnAb = await appelProc(c, 'PROC_FN_abandon', 'usr_1', '2026-11-15', 'total');
+      assert.equal(fnAb.rows.length, 2);
+      assert.ok(fnAb.rows.every((r) => r.cancelled && r.keptCents === '0'));
 
-      // 5. Mécanisme commun : entrees → enregistrer → reutilise + mémoïsation famille 'financement_fn' + PROC_FN_lot.
+      // 4. PROC_FN_reglements : poids exact de chaque règlement validé.
+      const fnReg = await appelProc(c, 'PROC_FN_reglements', 'usr_1', '2026-11-15', 'total');
+      const regById = new Map(fnReg.rows.map((r) => [r.id, r]));
+      assert.equal(regById.get('op_c1').itemPaidCents, '130000');
+      assert.equal(regById.get('op_c1').overShareCents, '10000');
+      assert.equal(regById.get('op_p1').envelopePaidCents, '280000');
+
+      // 5. Vues migrées sur FN_* (zéro JSONB sur VIEW_MB_parts, zéro table legacy sur VIEW_MP_depassements / VIEW_MP_demandes).
+      const { rows: parts } = await c.query('SELECT "taskId", "shareCents" FROM "VIEW_MB_parts" ORDER BY "taskId"');
+      assert.deepEqual(parts, [
+        { taskId: 'tsk_c1', shareCents: '120000' },
+        { taskId: 'tsk_c2', shareCents: '80000' },
+        { taskId: 'tsk_p1', shareCents: '300000' },
+      ]);
+      const { rows: [dep] } = await c.query(`SELECT "pendingOverrunCents", "approvedUnbilledCents", "billedOverrunCents" FROM "VIEW_MP_depassements" WHERE "budgetId" = 'bud_cyc'`);
+      assert.deepEqual(dep, { pendingOverrunCents: '12000', approvedUnbilledCents: '45000', billedOverrunCents: '20000' });
+      const { rows: dems } = await c.query('SELECT id, "budgetId", "taskId", overrun_id FROM "VIEW_MP_demandes" ORDER BY id');
+      assert.deepEqual(dems, [
+        { id: 'fnr_done', budgetId: 'bud_cyc', taskId: 'tsk_c2', overrun_id: null },
+        { id: 'fnr_wait', budgetId: 'bud_cyc', taskId: 'tsk_c1', overrun_id: 'fno_pend' },
+      ]);
+
+      // 6. Mécanisme commun : entrees → enregistrer → reutilise + mémoïsation 'financement_fn' + PROC_FN_lot + PROC_MP_lot.
       const ent = await appelProc(c, 'PROC_FN_enveloppes', 'usr_1', '2026-11-15', 'entrees');
       assert.equal(ent.issue, 'entrees');
       assert.ok(ent.rows.length > 0);
@@ -247,8 +193,11 @@ test('FN_ F2 · preuve 0 écart PROC_FN_* vs PROC_MP_financement* sur scénario 
 
       await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
       await c.query('CALL "PROC_FN_lot"($1::text, $2::date, $3::text)', ['usr_1', '2026-11-15', 'enregistrer']);
-      const guc = (await c.query(`SELECT current_setting('rjs_entrees.financement_fn', true) AS v`)).rows[0].v;
-      assert.match(guc ?? '', /\|lot:1\|[0-9a-f]{32}$/, 'mémoïsation de la famille financement_fn active');
+      const gucFn = (await c.query(`SELECT current_setting('rjs_entrees.financement_fn', true) AS v`)).rows[0].v;
+      assert.match(gucFn ?? '', /\|lot:1\|[0-9a-f]{32}$/, 'mémoïsation de la famille financement_fn active sur PROC_FN_lot');
+      await c.query('CALL "PROC_MP_lot"($1::text, $2::date, $3::text)', ['usr_1', '2026-11-15', 'enregistrer']);
+      const gucMp = (await c.query(`SELECT current_setting('rjs_entrees.financement_fn', true) AS v`)).rows[0].v;
+      assert.match(gucMp ?? '', /\|lot:2\|[0-9a-f]{32}$/, 'mémoïsation de la famille financement_fn partagée avec PROC_MP_lot');
       await c.query('COMMIT');
       for (const proc of ['PROC_FN_enveloppes', 'PROC_FN_ventilations', 'PROC_FN_abandon', 'PROC_FN_reglements']) {
         const check = await appelProc(c, proc, 'usr_1', '2026-11-15', 'total');
@@ -301,7 +250,6 @@ test('FN_ F2 · rechargerDepuis migre automatiquement les formules personnalisé
     assert.deepEqual(s.values, { 'calcul.financement.plafond': 'enveloppe + accordes * 2', 'calcul.projets.avancement': '0' });
   });
 
-  // Vérifie que le socle applique bien la formule migrée dans PARAM_formules et outils."FUNC_calcul".
   const socle = await createSocle({ pgUrl: neuve.url, modules: SOCLE_MODULES });
   try {
     await avecClient(neuve.url, async (c) => {

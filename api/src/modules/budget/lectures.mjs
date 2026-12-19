@@ -86,32 +86,6 @@ export const budgetLectures = [
     pages: PAGES_ECHEANCES,
   },
   {
-    // Financement d'un projet standard : enveloppe, dépassements, parts, engagé, réglé, reste, état (PROC_MP_financement).
-    nom: 'financement',
-    cle: 'id',
-    pages: PAGES_FINANCEMENT,
-  },
-  {
-    // Financement d'une tâche d'un projet standard : part, engagé, réglé, budget restant, temps (PROC_MP_financement_taches).
-    nom: 'financementTaches',
-    cle: 'id',
-    pages: PAGES_FINANCEMENT,
-  },
-  {
-    // Abandon d'un projet : sort de chaque dépassement accordé (PROC_MP_financement_abandon).
-    // Lu uniquement sur la fiche projet (`GET /api/bpm/projects/:id`) et lors de la commande d'abandon.
-    nom: 'financementAbandon',
-    cle: 'id',
-    pages: ['/api/bpm/projects'],
-  },
-  {
-    // Un règlement validé sur une enveloppe : son poids sur sa tâche et son projet (PROC_MP_financement_reglements).
-    // Lu par les gardes d'un règlement, juste après son écriture : aucune page ne l'affiche.
-    nom: 'financementReglements',
-    cle: 'id',
-    pages: [],
-  },
-  {
     // Sommes d'un budget sur une période de cycle (PROC_MB_sommes_periodes) : clé `<budget>|<début>|<fin>`.
     nom: 'sommesPeriodes',
     cle: 'id',

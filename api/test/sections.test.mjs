@@ -33,7 +33,7 @@ test('catalogue : cinq sections du site, les zones techniques Financement et Ré
 
 test('les tables gardent leurs noms : le préfixe vient du catalogue', () => {
   assert.equal(tableOf('operations'), 'MQ_operations');
-  assert.equal(tableOf('taskBudgetRequests'), 'MP_task_budget_requests');
+  assert.equal(tableOf('tasks'), 'MP_tasks');
   assert.equal(tableOf('recurrences'), 'MB_recurrences');
   assert.equal(tableOf('lifeGoals'), 'PT_life_goals');
   assert.equal(tableOf('cycleLinks'), 'CL_cycle_links');
@@ -47,7 +47,7 @@ test('les tables gardent leurs noms : le préfixe vient du catalogue', () => {
   assert.equal(tableName('REG', 'settingsJournal'), 'REG_settings_journal');
   assert.equal(sectionPrefixOfTable('REG_settings_journal'), 'REG');
   assert.equal(sectionPrefixOfTable('AA_REG_snapshots'), 'REG');
-  assert.equal(sectionPrefixOfTable('MP_task_budget_requests'), 'MP');
+  assert.equal(sectionPrefixOfTable('FN_envelope_requests'), 'FN');
 });
 
 test('applications autonomes : leurs tables prennent « AA_ » devant le préfixe de la section (AA_MP_, AA_SY_)', () => {
@@ -96,7 +96,9 @@ test('GET /api/navigation/sections : catalogue, natures de chaque section et flu
   const route = socle.modules.navigation && socle.registry.modules.get('navigation').routes(socle).find(([m, p]) => m === 'GET' && p === '/api/navigation/sections');
   const r = await route[2]({});
   const projets = r.sections.find((s) => s.key === 'projets');
-  assert.deepEqual(projets.kinds.map((k) => k.kind).sort(), ['coreProject', 'projectOverrun', 'task', 'taskBudgetRequest']);
+  assert.deepEqual(projets.kinds.map((k) => k.kind).sort(), ['coreProject', 'task']);
+  const financement = r.sections.find((s) => s.key === 'financement');
+  assert.deepEqual(financement.kinds.map((k) => k.kind).sort(), ['envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn']);
   assert.ok(Array.isArray(projets.applicationKinds), 'les natures des applications autonomes sont listées à part');
   assert.equal(r.flows.length, 9);
   assert.equal(r.sections.at(-1).key, 'systeme');

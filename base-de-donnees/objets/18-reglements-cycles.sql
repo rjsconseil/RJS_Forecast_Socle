@@ -109,3 +109,16 @@ BEGIN
   OPEN resultat FOR SELECT r.id, r."budgetId", r."fundingSource", r."periodKey", r."paidCents"
     FROM "MP_res_reglements_cycles" r WHERE r.user_id = profil;
 END $$;
+
+-- Lot complet de la section Projets (MP_) : chaque procédure de la section, dans le mode demandé.
+CREATE OR REPLACE PROCEDURE "PROC_MP_lot"(profil text, jour date, mode text)
+LANGUAGE plpgsql AS $$
+DECLARE
+  r refcursor; i text; e text;
+  fige_avant constant text := outils."FUNC_figer_entrees"();
+BEGIN
+  CALL "PROC_MP_vie_synthese"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_MP_vie_financement"(profil, jour, mode, r, i, e); CLOSE r;
+  CALL "PROC_MP_reglements_cycles"(profil, jour, mode, r, i, e); CLOSE r;
+  PERFORM set_config('rjs.entrees_figees', fige_avant, true);
+END $$;

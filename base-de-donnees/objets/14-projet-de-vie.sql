@@ -55,9 +55,11 @@ LANGUAGE sql STABLE AS $$
     GROUP BY x."cycleLinkId", x.vie
   ),
   b AS (
-    SELECT c.lien, c.vie, c.debut, c.ouvert, c.fin, x.id, x.id <> c.vie AS projet, x."fundingSource"
+    SELECT c.lien, c.vie, c.debut, c.ouvert, c.fin, x.id, x.id <> c.vie AS projet, e."fundingSource"
     FROM c
     JOIN "MB_budgets" x ON x.user_id = profil AND (x.id = c.vie OR (x."parentBudgetId" = c.vie AND x.role = 'standard'))
+    LEFT JOIN "MP_core_projects" p ON (p.user_id, p.id) = (x.user_id, x."coreProjectId")
+    LEFT JOIN "FN_envelopes" e ON (e.user_id, e.id) = (p.user_id, p."envelopeId")
   ),
   e AS (
     SELECT b.lien, b.projet, b."fundingSource" AS source, x.*
@@ -356,15 +358,15 @@ END $$;
 
 -- Projets financés par le budget de vie : ce que chaque projet a réglé dans chaque période lisible (dépenses validées
 -- imputées au cycle, à leur date d'imputation, "FUNC_MB_lignes_reglees"), et une ligne pour ce que les projets
--- financés par le patrimoine ont réglé en tout (réglé du financement, "FUNC_MP_financement", formule de Réglages).
+-- financés par le patrimoine ont réglé en tout (réglé du financement, "FUNC_FN_enveloppes", formule de Réglages).
 -- Les projets sont les budgets de projet rattachés au budget de vie de la composition du profil.
 CREATE OR REPLACE FUNCTION "FUNC_CL_vie_projets"(profil text, jour date)
 RETURNS TABLE (id text, "periodKey" text, "budgetId" text, "periodPaidCents" bigint, "paidFromWealthCents" bigint)
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
   financee constant text[] := ARRAY['depense', 'financeParLeCycle', 'financeParLePatrimoine'];
-  financee_sql constant text[] := ARRAY['f."paidCents"', '(b."fundingSource" = ''cycle'')::integer',
-                                        '(b."fundingSource" = ''patrimoine'')::integer'];
+  financee_sql constant text[] := ARRAY['f."paidCents"', '(e."fundingSource" = ''cycle'')::integer',
+                                        '(e."fundingSource" = ''patrimoine'')::integer'];
 BEGIN
   RETURN QUERY EXECUTE format($q$
     WITH p AS (SELECT DISTINCT x."periodKey", x."periodStart", x."periodEnd", x.vie FROM "FUNC_CL_vie_cadre"($1, $2) x),
@@ -382,7 +384,9 @@ BEGIN
            outils."FUNC_arrondi"(coalesce(sum(%1$s), 0), %2$s)::bigint
     FROM v
     LEFT JOIN "MB_budgets" b ON b.user_id = $1 AND b."parentBudgetId" = v.vie AND b.role = 'standard'
-    LEFT JOIN "FUNC_MP_financement"($1, $2) f ON f.id = b.id
+    LEFT JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
+    LEFT JOIN "FN_envelopes" e ON (e.user_id, e.id) = (p.user_id, p."envelopeId")
+    LEFT JOIN "FUNC_FN_enveloppes"($1, $2) f ON f.id = p."envelopeId"
     GROUP BY v.vie
     ORDER BY 1
   $q$,
@@ -403,8 +407,12 @@ CREATE OR REPLACE FUNCTION "FUNC_CL_vie_entrees_communes"(profil text)
 RETURNS TABLE (sorte text, id text, valeurs text)
 LANGUAGE sql STABLE AS $$
   SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b."fundingSource", b."capsCents")::text AS valeurs
+    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b."coreProjectId", b."capsCents")::text AS valeurs
     FROM "MB_budgets" b WHERE b.user_id = profil
+    UNION ALL
+    SELECT 'projet', p.id, row(p."envelopeId")::text FROM "MP_core_projects" p WHERE p.user_id = profil
+    UNION ALL
+    SELECT 'enveloppe', e.id, row(e."fundingSource")::text FROM "FN_envelopes" e WHERE e.user_id = profil
     UNION ALL
     SELECT 'mouvement', o.id, row(o."budgetId", o.status, o.direction, o."amountCents", o."realizedAmountCents", o.date,
                                   o."realizedDate", o."recurrenceId", o."occurrenceDate", o."fundingSource",
@@ -474,7 +482,7 @@ LANGUAGE sql STABLE AS $$
   SELECT x.sorte, x.id, x.valeurs FROM (
     SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_entrees_communes"(profil) e
     UNION ALL
-    SELECT 'financement:' || e.sorte, e.id, e.valeurs FROM "FUNC_MP_financement_entrees"(profil) e
+    SELECT 'financement:' || e.sorte, e.id, e.valeurs FROM "FUNC_FN_enveloppes_entrees"(profil) e
     UNION ALL
     SELECT 'imputation', i.id, row(i."budgetId", i."parentBudgetId", i."effectiveFundingSource", i."effectiveAccountingDate")::text
     FROM "VIEW_MP_imputations" i WHERE i.user_id = profil
@@ -821,8 +829,8 @@ BEGIN
     outils."FUNC_entrees_famille"('vie', profil,
       $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_vie_entrees_communes"($1) e$e$)
     || '|' ||
-    outils."FUNC_entrees_famille"('financement', profil,
-      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MP_financement_entrees"($1) e$e$)
+    outils."FUNC_entrees_famille"('financement_fn', profil,
+      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_FN_enveloppes_entrees"($1) e$e$)
     || '|' ||
     outils."FUNC_entrees_famille"('vie_projets_delta', profil,
       $e$SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.sorte, x.id), '')) FROM (

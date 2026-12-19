@@ -169,7 +169,8 @@ test('FN_ F4 · cycle 1-à-1 projet ↔ enveloppe, descente jauge négative en d
     amount: 1500,
   });
   assert.equal(socle.state.coreProjects[prjId].envelopeAmountCents, 150000);
-  assert.equal(socle.state.budgets[budId].allocationCents, 150000);
+  assert.equal(socle.state.envelopes[envId].amountCents, 150000);
+  assert.equal(socle.state.budgets[budId].allocationCents, undefined, 'F5 : zéro doublon de financement sur MB_budgets');
 
   // Dépassement autorisé directement via Financement → date de facturation fournie par l'extension BPM `financementPeriod` !
   const ovrDirect = await socle.modules.financement.createOverrun(ctx, envId, {

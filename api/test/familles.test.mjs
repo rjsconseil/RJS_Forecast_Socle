@@ -13,7 +13,11 @@ test('les cases du budget : 2 pour les revenus, 4 pour les dépenses, chacune no
   assert.equal(FAMILLES_DEPENSES.length, 4);
   for (const f of FAMILLES) assert.ok(FAMILLE_LABEL[f], f);
   const ess = new Set(['std:logement']);
-  const state = { budgets: { b1: { essential: true }, b2: {} } };
+  const state = {
+    budgets: { b1: { id: 'b1', coreProjectId: 'p1' }, b2: { id: 'b2', coreProjectId: 'p2' } },
+    coreProjects: { p1: { id: 'p1', envelopeId: 'e1' }, p2: { id: 'p2', envelopeId: 'e2' } },
+    envelopes: { e1: { id: 'e1', essential: true }, e2: { id: 'e2', essential: false } },
+  };
   const cas = [
     [{ direction: 'income', recurrenceId: 'rec_1' }, 'revenu.recurrent'],
     [{ direction: 'income' }, 'revenu.ponctuel'],
@@ -65,8 +69,11 @@ test('projet de la vie : non essentiel par défaut, essentiel s’il est choisi,
   const { ctx } = await camille(socle);
   const created = await P(socle).createProject(ctx, { requestKey: key('prj'), title: 'Réparer la toiture', essential: true, amount: 2000 });
   const autre = await P(socle).createProject(ctx, { requestKey: key('prj'), title: 'Voyage', amount: 1000 });
-  assert.equal(socle.state.budgets[created.budgetId].essential, true);
-  assert.equal(socle.state.budgets[autre.budgetId].essential, undefined, 'non essentiel par défaut');
+  const envCreated = socle.state.envelopes[socle.state.coreProjects[created.coreProjectId].envelopeId];
+  const envAutre = socle.state.envelopes[socle.state.coreProjects[autre.coreProjectId].envelopeId];
+  assert.equal(envCreated.essential, true);
+  assert.equal(envAutre.essential, false, 'non essentiel par défaut');
+  assert.equal(socle.state.budgets[autre.budgetId].essential, undefined, 'aucune colonne financement dupliquée sur MB_budgets');
   assert.equal(created.detail.budget.essential, true);
   assert.equal(autre.detail.budget.essential, false);
   await rejects(P(socle).createProject(ctx, { requestKey: key('prj'), title: 'X', essential: 'oui' }), 'VALIDATION');

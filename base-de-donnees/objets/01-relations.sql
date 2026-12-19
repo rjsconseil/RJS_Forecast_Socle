@@ -2,15 +2,16 @@
 -- Chaque vue conserve user_id et la granularité de la table de départ. Les liens se font toujours dans le même
 -- profil (user_id des deux côtés). Les filtres et règles viennent de 00-filtres.sql et 00-regles.sql.
 
--- Budgets. Un budget de projet de la vie est rattaché à son projet (pour en afficher le titre) et au budget de vie
--- qui le finance (son parent). Le budget de vie, lui, n'a ni projet ni parent : il doit rester dans la liste,
--- d'où des jointures ouvertes.
+-- Budgets. Un budget de projet de la vie est rattaché à son projet (pour en afficher le titre et son enveloppe FN_)
+-- et au budget de vie qui le finance (son parent). Le budget de vie, lui, n'a ni projet standard ni parent : il doit
+-- rester dans la liste, d'où des jointures ouvertes.
 CREATE OR REPLACE VIEW "VIEW_MB_budgets" AS
 SELECT b.user_id,b.id,b.name,b.role,b.status,b."coreProjectId",p.title AS "projectTitle",
-       b."parentBudgetId",parent.name AS parent_name,b."fundingSource",b."allocationDate",
-       b."allocationCents",b."hourlyRateCents"
+       p."envelopeId",b."parentBudgetId",parent.name AS parent_name,e."fundingSource",e."allocationDate",
+       e."amountCents" AS "allocationCents",e."hourlyRateCents"
 FROM "MB_budgets" b
 LEFT JOIN "MP_core_projects" p ON (p.user_id,p.id)=(b.user_id,b."coreProjectId")
+LEFT JOIN "FN_envelopes" e ON (e.user_id,e.id)=(p.user_id,p."envelopeId")
 LEFT JOIN "MB_budgets" parent ON (parent.user_id,parent.id)=(b.user_id,b."parentBudgetId");
 
 -- Tâches. Une tâche est rattachée à son projet pour en afficher le titre et calculer le reste à faire.
@@ -93,13 +94,15 @@ CROSS JOIN LATERAL (
         WHERE x->>'allocatedInPeriod'='true') AS given
 ) AS allocation;
 
--- Demandes de budget d'une tâche. Une demande porte sur le budget d'un projet et une tâche ; quand elle dépasse
--- l'enveloppe, elle a ouvert un dépassement (sur le même budget), dont on montre l'état et le montant. Toute
--- demande reste listée, avec ou sans dépassement.
+-- Demandes de budget sur une enveloppe (`FN_envelope_requests`). Quand l'enveloppe porte un projet, on remonte son
+-- budget et la tâche demandeuse ; quand la demande dépasse l'enveloppe, elle a ouvert un dépassement (`FN_envelope_overruns`)
+-- dont on montre l'état et le montant. Toute demande reste listée, avec ou sans dépassement.
 CREATE OR REPLACE VIEW "VIEW_MP_demandes" AS
-SELECT d.user_id,d.id,d."budgetId",b."projectTitle",d."taskId",t.title AS "taskTitle",d.status,
-       d."amountCents",d."requestedAt",d."decidedAt",o.id AS overrun_id,o.status AS overrun_status,o."amountCents" AS overrun_cents
-FROM "MP_task_budget_requests" d
-LEFT JOIN "VIEW_MB_budgets" b ON (b.user_id,b.id)=(d.user_id,d."budgetId")
-LEFT JOIN "MP_tasks" t ON (t.user_id,t.id)=(d.user_id,d."taskId")
-LEFT JOIN "MP_project_overruns" o ON (o.user_id,o.id)=(d.user_id,d."overrunId") AND o."budgetId"=d."budgetId";
+SELECT d.user_id,d.id,d."envelopeId",b.id AS "budgetId",b."projectTitle",
+       CASE WHEN d."requesterType"='task' THEN d."requesterId" END AS "taskId",
+       t.title AS "taskTitle",d.status,d."amountCents",d."requestedAt",d."decidedAt",
+       o.id AS overrun_id,o.status AS overrun_status,o."amountCents" AS overrun_cents
+FROM "FN_envelope_requests" d
+LEFT JOIN "VIEW_MB_budgets" b ON (b.user_id,b."envelopeId")=(d.user_id,d."envelopeId") AND "FUNC_MB_budget_de_projet"(b.role)
+LEFT JOIN "MP_tasks" t ON (t.user_id,t.id)=(d.user_id,d."requesterId") AND d."requesterType"='task'
+LEFT JOIN "FN_envelope_overruns" o ON (o.user_id,o.id)=(d.user_id,d."overrunId") AND o."envelopeId"=d."envelopeId";

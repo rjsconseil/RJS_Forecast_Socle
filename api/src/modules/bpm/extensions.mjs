@@ -3,7 +3,7 @@
 // Budget, résumé d'un user ; et la composition initiale d'un user (user → projet noyau → Budget → Patrimoine → BPM).
 import { ensureCyclePeriods } from './cycle-ids.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
-import { cycleFields, assertOpenDates } from '../budget/api.mjs';
+import { allocationDateOf, assertOpenDates, cycleFields, inRegime } from '../budget/api.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { money } from '../../socle/validation.mjs';
 import { cents } from './format.mjs';
@@ -75,16 +75,14 @@ export const bpmExtensions = {
       const cycle = comp ? cycleOf(state, comp.id) : null;
       const budget = state.budgets[budgetId];
       const principalBudgetId = comp?.budgetId;
-      const funded = budget?.parentBudgetId === principalBudgetId
-        && budget.allocationCents != null
-        && budget.allocationDate != null;
+      const funded = budget?.parentBudgetId === principalBudgetId && inRegime(budget, state);
       const linkedIncome = Boolean(independentIncome && budget?.parentBudgetId === principalBudgetId);
       const guarded = Boolean(principalBudgetId && (principalBudgetId === budget?.id || funded || linkedIncome));
       if (guarded) {
         assertOpenDates({
           closures: closuresOf(state, cycle?.id),
           dates,
-          sinceDate: funded && !linkedIncome ? budget.allocationDate : null,
+          sinceDate: funded && !linkedIncome ? allocationDateOf(state, budget) : null,
           subjectLabel: principalBudgetId === budget.id ? 'opération refusée' : `mouvement du projet « ${budget.name} » refusé`,
         });
       }

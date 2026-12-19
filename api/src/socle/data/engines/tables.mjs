@@ -17,7 +17,7 @@ const SECTION_OF = new Map(Object.entries(SECTIONS).flatMap(([prefix, s]) => s.c
 export const APPLICATION_PREFIX = 'AA';
 const snake = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
 /**
- * Nom de table : préfixe de la section, puis le nom de la collection (« taskBudgetRequests » → « MP_task_budget_requests ») ;
+ * Nom de table : préfixe de la section, puis le nom de la collection (« envelopeRequests » → « FN_envelope_requests ») ;
  * pour une collection d'application autonome, « AA_ » d'abord (« AA_MP_plan_items »).
  */
 export const tableName = (prefix, collection, { application = false } = {}) => `${application ? `${APPLICATION_PREFIX}_` : ''}${prefix}_${snake(collection)}`;

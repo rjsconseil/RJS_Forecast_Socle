@@ -5,6 +5,7 @@
 //   indispensable, `bpm.chargesIndispensables`, ou d'un projet de la vie marqué essentiel ; non essentielle sinon).
 // - Revenus : base récurrente (une échéance récurrente) ou ponctuels.
 // Les libellés sont réglés dans Réglages › Formats et listes (liste système `budget.famille`).
+import { essentialOf } from '../budget/api.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { natureOf } from './natures.mjs';
 
@@ -20,7 +21,7 @@ export const estRecurrente = (line) => Boolean(line.recurrenceId);
 export function estEssentielle(line, essentials, state) {
   const nature = line.nature ?? natureOf(line, essentials);
   if (nature === 'indispensable') return true;
-  if (nature === 'projet') return state?.budgets?.[line.budgetId]?.essential === true;
+  if (nature === 'projet') return essentialOf(state, state?.budgets?.[line.budgetId]);
   return false;
 }
 

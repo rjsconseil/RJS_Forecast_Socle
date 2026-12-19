@@ -72,24 +72,25 @@ FROM "MB_budgets" b
 CROSS JOIN LATERAL jsonb_each_text(b."capsCents") k
 LEFT JOIN "MB_cost_centers" c ON (c.user_id,c.id)=(b.user_id,k.key);
 
--- Parts de tâches. Le budget d'un projet accorde une part à certaines de ses tâches (carte taskSharesCents :
--- tâche → montant). On affiche le titre de la tâche quand elle appartient bien au projet du budget ; la part reste
--- listée sinon.
+-- Parts de tâches. Lecture relationnelle directe sur `MP_tasks.allocatedShareCents` (zéro JSONB), rapprochée du budget
+-- standard du projet pour garder le même format de vue.
 CREATE OR REPLACE VIEW "VIEW_MB_parts" AS
-SELECT b.user_id,b.id AS "budgetId",b."coreProjectId",k.key AS "taskId",t.title,k.value::bigint AS "shareCents"
-FROM "MB_budgets" b
-CROSS JOIN LATERAL jsonb_each_text(b."taskSharesCents") k
-LEFT JOIN "MP_tasks" t ON (t.user_id,t.id)=(b.user_id,k.key) AND t."projectId"=b."coreProjectId";
+SELECT t.user_id,b.id AS "budgetId",t."projectId" AS "coreProjectId",t.id AS "taskId",t.title,
+       t."allocatedShareCents" AS "shareCents"
+FROM "MP_tasks" t
+JOIN "MB_budgets" b ON (b.user_id,b."coreProjectId")=(t.user_id,t."projectId") AND "FUNC_MB_budget_de_projet"(b.role)
+WHERE t."allocatedShareCents" IS NOT NULL;
 
--- Dépassements. Un budget et les dépassements demandés sur lui, totalisés selon leur avancement : en attente de
--- décision, accordés pas encore facturés, facturés. Un budget sans dépassement reste listé avec des zéros.
+-- Dépassements. Un budget et les dépassements demandés sur son enveloppe (`FN_envelope_overruns`), totalisés selon
+-- leur avancement : en attente de décision, accordés pas encore facturés, facturés. Un budget sans dépassement reste
+-- listé avec des zéros.
 CREATE OR REPLACE VIEW "VIEW_MP_depassements" AS
 SELECT b.user_id,b.id AS "budgetId",b."coreProjectId",b."projectTitle",b."allocationCents",
-       coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_MP_depassement_en_attente"(o.status)),0) AS "pendingOverrunCents",
-       coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_MP_depassement_accorde"(o.status)),0) AS "approvedUnbilledCents",
-       coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_MP_depassement_facture"(o.status)),0) AS "billedOverrunCents"
+       coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_FN_depassement_en_attente"(o.status)),0) AS "pendingOverrunCents",
+       coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_FN_depassement_accorde"(o.status)),0) AS "approvedUnbilledCents",
+       coalesce(sum(o."amountCents") FILTER (WHERE "FUNC_FN_depassement_facture"(o.status)),0) AS "billedOverrunCents"
 FROM "VIEW_MB_budgets" b
-LEFT JOIN "MP_project_overruns" o ON (o.user_id,o."budgetId")=(b.user_id,b.id)
+LEFT JOIN "FN_envelope_overruns" o ON (o.user_id,o."envelopeId")=(b.user_id,b."envelopeId")
 GROUP BY b.user_id,b.id,b."coreProjectId",b."projectTitle",b."allocationCents";
 
 -- Calendrier. Tout ce qui est daté pour l'utilisateur, sur un même format : les mouvements qui comptent (à leur
@@ -135,6 +136,6 @@ SELECT o.user_id,o.id,o."budgetId",b."parentBudgetId",b."coreProjectId",o."taskI
        o.direction,o."realizedAmountCents",
        "FUNC_MP_cout_projet"(o.direction,o."realizedAmountCents") AS "projectMoveCents"
 FROM "MQ_operations" o
-JOIN "MB_budgets" b ON (b.user_id,b.id)=(o.user_id,o."budgetId")
+JOIN "VIEW_MB_budgets" b ON (b.user_id,b.id)=(o.user_id,o."budgetId")
 WHERE "FUNC_MP_mouvement_valide"(o.status,b.role,o.direction,o."accountingDate",o."realizedDate",
                                        b."allocationCents",b."allocationDate",o."independentIncome");

@@ -9,6 +9,7 @@ import { APPLICATIONS } from './applications';
 /** Natures d'objet, par préfixe d'ID (les mêmes que le registre de l'API). */
 export const KIND_OF_PREFIX: Record<string, string> = {
   prj: 'coreProject', tsk: 'task', ovr: 'projectOverrun', dmt: 'taskBudgetRequest',
+  env: 'envelope', fno: 'envelopeOverrun', fnr: 'envelopeRequest', fnx: 'envelopeReturn',
   op: 'operation', rec: 'recurrence', bud: 'budget', cc: 'costCenter',
   pat: 'patrimoine', cap: 'capitalization', obj: 'lifeGoal',
   clo: 'closure', cyc: 'cycleLink', bpm: 'bpmComposition',

@@ -7,8 +7,9 @@ export { projectChecks, periodPaidCents } from './project-analysis.mjs';
 export { CAP_LEVEL_PCT, capLevelOf, isNearCap } from './index.mjs';
 // Financement des projets de la vie : chiffres purs et vues, lus par l'application pour ses pages.
 export {
-  abandonPlan, abandonPreview, fmt, frDate, fundingFigures, inRegime, isAbandoned, isValidatedCharge, isValidatedMove,
-  projectMoveCents, openRequest, OVERRUN_STATUS, overrunsOf, overrunView, requestsOf, requestView, sharesOf,
-  standardOfProject, linkedProjectBudgets, sum, taskFunding, isValidatedRefund, OVERRUN_REASONS,
-  FUNDING_SOURCES, fundingSourceOf, countsInCycle, drawsOnPatrimoine, projectFundingSource, projectAccountingDate,
+  abandonPlan, abandonPreview, allocationDateOf, budgetOfEnvelope, envelopeIdOf, envelopeOf, essentialOf, fmt, frDate,
+  fundingFigures, inRegime, isAbandoned, isValidatedCharge, isValidatedMove, projectMoveCents, openRequest,
+  OVERRUN_STATUS, overrunsOf, overrunView, requestsOf, requestView, sharesOf, standardOfProject, linkedProjectBudgets,
+  sum, taskFunding, taskFundingRequiredOf, isValidatedRefund, OVERRUN_REASONS, FUNDING_SOURCES, fundingSourceOf,
+  countsInCycle, drawsOnPatrimoine, projectFundingSource, projectAccountingDate,
 } from './funding.mjs';

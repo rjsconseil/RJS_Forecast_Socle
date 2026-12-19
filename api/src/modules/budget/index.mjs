@@ -13,7 +13,7 @@ import { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, isNearCap, NEAR_CAP_
 export { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, isNearCap, NEAR_CAP_USED_PCT };
 import { createFunding } from './funding-commands.mjs';
 import { fundingExtensions } from './funding-extensions.mjs';
-import { financementBridgeExtensions, syncEnvelopeFromBudget } from './funding-fn-bridge.mjs';
+import { financementBridgeExtensions, linkBudgetEnvelope } from './funding-fn-bridge.mjs';
 
 import { createBudgetViews, DIRECTIONS, toEuros } from './views.mjs';
 import { createBudgetGuards } from './guards.mjs';
@@ -53,19 +53,6 @@ export default {
   // P4 · Lecture déclarée : les natures des dépendances que ce middleware lit.
   reads: ['user', 'coreProject', 'task', 'envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn'],
   kinds: {
-    // Financement des projets de la vie (funding.mjs) : demandes de part des tâches et dépassements d'enveloppe.
-    projectOverrun: {
-      collection: 'projectOverruns',
-      prefix: 'ovr',
-      label: 'Dépassement de projet',
-      references: { budgetId: { kind: 'budget', required: true }, taskId: { kind: 'task' }, taskBudgetRequestId: { kind: 'taskBudgetRequest' } },
-    },
-    taskBudgetRequest: {
-      collection: 'taskBudgetRequests',
-      prefix: 'dmt',
-      label: 'Demande de montant d’une tâche',
-      references: { budgetId: { kind: 'budget', required: true }, taskId: { kind: 'task', required: true }, overrunId: { kind: 'projectOverrun' } },
-    },
     budget: {
       collection: 'budgets',
       prefix: 'bud',
@@ -259,13 +246,18 @@ export default {
        */
       buildStandardBudget(tx, { coreProjectId, parentBudgetId, name, hourlyRateCents = null, taskCostMode = null, essential = false }) {
         const mode = taskCostMode === null || taskCostMode === undefined ? null : oneOf('taskCostMode', taskCostMode, TASK_COST_MODES);
+        const ess = essentielDe(essential);
         const parent = om.owned(tx.draft, 'budget', parentBudgetId, tx.userId);
         if (parent.role !== 'life') fail('INCOMPATIBLE_REFERENCE', 'Le père doit être le Budget « Projet de vie ».', { parentBudgetId });
         if (om.list(tx.draft, 'budget', (b) => b.coreProjectId === coreProjectId).length) {
           fail('UNIQUENESS_VIOLATION', 'Ce projet noyau sert déjà de racine à un Budget.', { coreProjectId });
         }
-        const created = om.create(tx, 'budget', { role: 'standard', name: text('name', name, { required: true, max: 200 }), coreProjectId, parentBudgetId, capsCents: {}, ...(entierPositif(hourlyRateCents) ? { hourlyRateCents } : {}), ...(mode ? { taskCostMode: mode } : {}), ...(essentielDe(essential) ? { essential: true } : {}) });
-        syncEnvelopeFromBudget(tx, socle, created);
+        const created = om.create(tx, 'budget', { role: 'standard', name: text('name', name, { required: true, max: 200 }), coreProjectId, parentBudgetId, capsCents: {} });
+        linkBudgetEnvelope(tx, socle, created, {
+          hourlyRateCents: entierPositif(hourlyRateCents) ? hourlyRateCents : undefined,
+          taskCostMode: mode ?? undefined,
+          essential: ess,
+        });
         return created;
       },
 

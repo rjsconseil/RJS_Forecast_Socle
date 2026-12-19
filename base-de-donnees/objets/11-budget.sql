@@ -177,9 +177,13 @@ CREATE OR REPLACE FUNCTION "FUNC_MB_sommes_entrees"(profil text)
 RETURNS TABLE (sorte text, id text, valeurs text)
 LANGUAGE sql STABLE AS $$
   SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b."coreProjectId", b."allocationCents",
-                                        b."allocationDate", b."fundingSource", b.objectives)::text AS valeurs
+    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b."coreProjectId", b.objectives)::text AS valeurs
     FROM "MB_budgets" b WHERE b.user_id = profil
+    UNION ALL
+    SELECT 'projet', p.id, row(p."envelopeId")::text FROM "MP_core_projects" p WHERE p.user_id = profil
+    UNION ALL
+    SELECT 'enveloppe', e.id, row(e."amountCents", e."allocationDate", e."fundingSource")::text
+    FROM "FN_envelopes" e WHERE e.user_id = profil
     UNION ALL
     SELECT 'mouvement', o.id, row(o."budgetId", o."taskId", o.status, o.direction, o."amountCents", o."realizedAmountCents",
                                   o.date, o."accountingDate", o."realizedDate", o."recurrenceId", o."occurrenceDate",

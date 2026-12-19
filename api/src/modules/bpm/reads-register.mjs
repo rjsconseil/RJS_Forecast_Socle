@@ -3,7 +3,7 @@ import { fail } from '../../socle/errors.mjs';
 import { date, entierDAdresse, oneOf } from '../../socle/validation.mjs';
 import { parseOccurrenceKey } from '../budget/api.mjs';
 import { addDays, today, periodContaining, periodByIndex } from '../budget/api.mjs';
-import { linkedProjectBudgets, isValidatedMove, projectFundingSource } from '../budget/api.mjs';
+import { allocationDateOf, inRegime, linkedProjectBudgets, isValidatedMove, projectFundingSource, taskFundingRequiredOf } from '../budget/api.mjs';
 import { essentialRefsOf, NATURES, NATURE_LABEL, natureOf } from './natures.mjs';
 import { FAMILLES, FAMILLE_LABEL, familleOf } from './familles.mjs';
 import { RESULT, NATURE_ORDER, WITH_PROJECTS } from './reads-shared.mjs';
@@ -264,11 +264,12 @@ export function createRegisterReads(socle, h, kit) {
   function projectOfLine(state, view) {
     const pb = state.budgets[view.budgetId];
     if (pb?.role !== 'standard') return null;
-    const funded = pb.allocationCents != null && pb.allocationDate != null;
+    const funded = inRegime(pb, state);
+    const allocDate = allocationDateOf(state, pb);
     const operation = view.operationId ? state.operations[view.operationId] : null;
-    const inclusion = view.direction === 'income' && (!view.settled || operation && isValidatedMove(operation, pb))
-      ? 'income' : !funded ? 'unfunded' : !view.settled ? 'pending' : operation && isValidatedMove(operation, pb) ? 'included' : 'before-allocation';
-    return { fundingSource: projectFundingSource(operation ?? view, pb), budgetId: pb.id, coreProjectId: pb.coreProjectId, name: pb.name, funded, taskFundingRequired: !!pb.taskFundingRequired, allocationDate: funded ? pb.allocationDate : null, taskTitle: view.taskId ? state.tasks[view.taskId]?.title ?? null : null, inclusion };
+    const inclusion = view.direction === 'income' && (!view.settled || operation && isValidatedMove(operation, pb, state))
+      ? 'income' : !funded ? 'unfunded' : !view.settled ? 'pending' : operation && isValidatedMove(operation, pb, state) ? 'included' : 'before-allocation';
+    return { fundingSource: projectFundingSource(operation ?? view, pb, state), budgetId: pb.id, coreProjectId: pb.coreProjectId, name: pb.name, funded, taskFundingRequired: taskFundingRequiredOf(state, pb), allocationDate: funded ? allocDate : null, taskTitle: view.taskId ? state.tasks[view.taskId]?.title ?? null : null, inclusion };
   }
 
   function lineDetail(ctx, lineId, { periodKey } = {}) {
@@ -306,8 +307,10 @@ export function createRegisterReads(socle, h, kit) {
     // Même portée que la garde d'écriture BPM : le budget de vie, ou les dates depuis
     // l'attribution d'un projet financé. Un règlement antérieur reste hors de cette enveloppe.
     const pb = state.budgets[view.budgetId];
+    const pbFunded = inRegime(pb, state);
+    const pbAllocDate = pbFunded ? allocationDateOf(state, pb) : null;
     const independentIncome = line.operationId && state.operations[line.operationId]?.independentIncome;
-    const protectedClosure = (ymd) => ymd && (view.budgetId === b.comp.budgetId || independentIncome || pb?.allocationCents != null && pb?.allocationDate && ymd >= pb.allocationDate) ? closedPeriodOf(state, b.cycle, ymd) : null;
+    const protectedClosure = (ymd) => ymd && (view.budgetId === b.comp.budgetId || independentIncome || pbAllocDate && ymd >= pbAllocDate) ? closedPeriodOf(state, b.cycle, ymd) : null;
     const editClosure = pb?.role === 'standard' ? protectedClosure(view.accountingDate ?? view.realizedDate) : protectedClosure(view.plannedDate) ?? protectedClosure(view.realizedDate);
     const canEdit = view.kind === 'occurrence' || !editClosure;
     const timingPeriod = (ymd) => {
@@ -326,7 +329,7 @@ export function createRegisterReads(socle, h, kit) {
       project: projectOfLine(state, view),
       timing: { plannedPeriod: timingPeriod(view.plannedDate), realizedPeriod: timingPeriod(view.realizedDate), accountingPeriod: timingPeriod(view.accountingDate ?? view.realizedDate) },
       actions: {
-        canSettle: !view.settled && !(view.direction === 'charge' && pb?.taskFundingRequired && pb.allocationCents == null),
+        canSettle: !view.settled && !(view.direction === 'charge' && taskFundingRequiredOf(state, pb) && !pbFunded),
         canCancelSettlement: view.settled && !protectedClosure(view.accountingDate ?? view.realizedDate),
         canEdit,
         // Doublon ou erreur de saisie : une opération ponctuelle s'annule tant que ses dates ne sont pas closes.

@@ -5,8 +5,8 @@ existant. Le garde-fou `npm run controle:procedures -- --verifier` (CI et `npm r
 
 ## Noms des objets (règle permanente du 17/12/2026)
 
-Chaque objet de la base porte **sa sorte, puis sa section** (`MQ`, `MP`, `MB`, `PT`, `CL`, et `REG`, `SY`, `PARAM`
-pour Réglages, le système et la technique du site) :
+Chaque objet de la base porte **sa sorte, puis sa section** (`MQ`, `MP`, `MB`, `PT`, `CL`, et `FN`, `REG`, `SY`, `PARAM`
+pour le Financement transverse, Réglages, le système et la technique du site) :
 
 | Sorte | Nom | Exemple |
 |---|---|---|
@@ -94,7 +94,7 @@ Une procédure ne reçoit pas les réglages du site du JavaScript : elle les lit
 ## Ajouter une procédure
 
 Dans [08-procedures.sql](../base-de-donnees/objets/08-procedures.sql), sous sa section, ou dans un fichier propre
-à une famille de calculs quand il est gros (par exemple [10-financement.sql](../base-de-donnees/objets/10-financement.sql) ou
+à une famille de calculs quand il est gros (par exemple [10-financement-fn.sql](../base-de-donnees/objets/10-financement-fn.sql) ou
 [11-budget.sql](../base-de-donnees/objets/11-budget.sql) ou [12-bilans.sql](../base-de-donnees/objets/12-bilans.sql) ou [13-cloture.sql](../base-de-donnees/objets/13-cloture.sql) ou [14-projet-de-vie.sql](../base-de-donnees/objets/14-projet-de-vie.sql) ou [15-projets-finances.sql](../base-de-donnees/objets/15-projets-finances.sql) ou [16-postes.sql](../base-de-donnees/objets/16-postes.sql) ou [17-perspectives.sql](../base-de-donnees/objets/17-perspectives.sql) ou [18-reglements-cycles.sql](../base-de-donnees/objets/18-reglements-cycles.sql), ajouté à la liste `FICHIERS` de
 l'installateur) :
 

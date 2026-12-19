@@ -23,6 +23,7 @@
 // par catégorie) et les contrôles de cohérence (`closing-checks.mjs`) : la clôture n'est possible qu'à 100 % et sans
 // contrôle bloquant en échec ; elle fige les actions et les contrôles du cycle dans sa clôture (historisation).
 import { fail } from '../../socle/errors.mjs';
+import { objectsWith } from '../../socle/indexes.mjs';
 import { text } from '../../socle/validation.mjs';
 import { addDays, linkedProjectBudgets, OVERRUN_REASONS, periodByKey, today } from '../budget/api.mjs';
 import { actionsSnapshot, cycleActions } from './cycle-actions.mjs';
@@ -196,12 +197,13 @@ export function createClosing(socle, h, reads) {
     // Décisions de financement des projets : en attente (ouvertes, même héritées), ou prises pendant le cycle.
     function decisionPoint(r) {
       const kind = r.decisionKind;
-      const x = (kind === 'overrun' ? state.projectOverruns : state.taskBudgetRequests)[r.decisionId];
+      const x = objectsWith(kind === 'overrun' ? state.envelopeOverruns : state.envelopeRequests, 'id', r.decisionId)[0];
       const pending = x.status === 'pending';
       const decidedHere = !pending;
       const id = r.id;
-      const task = x.taskId ? state.tasks[x.taskId]?.title ?? null : null;
-      const project = projectOf(state, x.budgetId);
+      const taskId = x.requesterType === 'task' ? x.requesterId : null;
+      const task = taskId ? state.tasks[taskId]?.title ?? null : null;
+      const project = projectOf(state, r.budgetId);
       return {
         id,
         lineId: null,

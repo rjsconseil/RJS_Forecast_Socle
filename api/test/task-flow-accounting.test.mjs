@@ -75,7 +75,7 @@ test('source choisie sur l’enveloppe du projet : une tâche qui règle une dé
   const { s, ctx, p, create, value } = await setup(); t.after(() => s.close());
   // Sur la fiche du projet : l'enveloppe est financée par le patrimoine.
   await s.modules.bpm.projects.allocate(ctx, p.budgetId, { amount: 1000, fundingSource: 'patrimoine', expectedRevision: s.state.budgets[p.budgetId].revision });
-  assert.equal(s.state.budgets[p.budgetId].fundingSource, 'patrimoine');
+  assert.equal(s.state.envelopes[s.state.coreProjects[p.coreProjectId].envelopeId].fundingSource, 'patrimoine');
   const stock = value('bpm.patrimoineDisponible', '2026-10');
   // Dépense de la tâche réglée sans source : elle va au patrimoine, pas au cycle.
   await create({ label: 'Plan de travail', amount: 100, fundingSource: undefined });

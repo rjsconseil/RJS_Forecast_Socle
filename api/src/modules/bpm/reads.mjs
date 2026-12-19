@@ -7,7 +7,7 @@ import { fail } from '../../socle/errors.mjs';
 import { date } from '../../socle/validation.mjs';
 import { addDays, today, periodContaining } from '../budget/api.mjs';
 import { GOAL_TYPES } from '../patrimoine/api.mjs';
-import { linkedProjectBudgets, isValidatedMove, projectAccountingDate, projectFundingSource } from '../budget/api.mjs';
+import { fundingSourceOf, linkedProjectBudgets, isValidatedMove, projectAccountingDate, projectFundingSource } from '../budget/api.mjs';
 import { createCapsReads } from './reads-caps.mjs';
 import { cents } from './format.mjs';
 import { SUMMARY_KEYS, STATUS_LABEL, WITH_PROJECTS, SCOPE_LABELS } from './reads-shared.mjs';
@@ -33,7 +33,7 @@ export function createReads(socle, h) {
     const budgets = om
       .list(state, 'budget', (b) => b.userId === userId)
       .sort((a, b) => (a.role === b.role ? a.createdAt.localeCompare(b.createdAt) : a.role === 'life' ? -1 : 1))
-      .map((b) => ({ id: b.id, name: b.role === 'life' ? 'Budget du projet de vie' : b.name, role: b.role, coreProjectId: b.coreProjectId, fundingSource: b.fundingSource ?? 'cycle', capsCents: b.capsCents ?? {}, revision: b.revision }));
+      .map((b) => ({ id: b.id, name: b.role === 'life' ? 'Budget du projet de vie' : b.name, role: b.role, coreProjectId: b.coreProjectId, fundingSource: fundingSourceOf(b, state), capsCents: b.capsCents ?? {}, revision: b.revision }));
     return { state, userId, comp, cycle, cs, mctx, period: mctx.period, budgets };
   }
 
@@ -75,8 +75,8 @@ export function createReads(socle, h) {
     const pb = b.state.budgets[line.budgetId];
     if (pb?.role !== 'standard') return view;
     const operation = b.state.operations[line.operationId];
-    const fundingSource = projectFundingSource(operation ?? line, pb);
-    const posted = operation && isValidatedMove(operation, pb);
+    const fundingSource = projectFundingSource(operation ?? line, pb, b.state);
+    const posted = operation && isValidatedMove(operation, pb, b.state);
     // Une échéance imputable au patrimoine reste ouverte même après la fin du cycle de sa date prévue.
     const status = !line.settled && fundingSource === 'patrimoine' ? statusOf(b.state, null, line) : view.status;
     return {
@@ -128,7 +128,7 @@ export function createReads(socle, h) {
       .filter(l => {
         const o = b.state.operations[l.operationId];
         const accounting = o && projectAccountingDate(o);
-        return o && isValidatedMove(o, sb) && projectFundingSource(o, sb) === 'cycle' && (accounting < from || accounting > to);
+        return o && isValidatedMove(o, sb, b.state) && projectFundingSource(o, sb, b.state) === 'cycle' && (accounting < from || accounting > to);
       }).map(l => ({ ...decorate(b, l), projectCharge: true, fundingSource: 'cycle', accountingDate: projectAccountingDate(b.state.operations[l.operationId]) })));
   }
 

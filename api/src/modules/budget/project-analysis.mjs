@@ -10,7 +10,7 @@ import {
   fmt,
   frDate,
   fundingFigures,
-  inRegime, linkedProjectBudgets, projectFundingSource, projectAccountingDate,
+  inRegime, linkedProjectBudgets, overrunsOf, projectFundingSource, projectAccountingDate,
   isValidatedMove,
   projectMoveCents,
   taskFunding,
@@ -169,11 +169,11 @@ function patrimoineMoves(ctx, from, to, champ) {
   const lines = [];
   for (const b of linkedProjectBudgets(ctx.state, ctx.budgetId))
     for (const o of Object.values(ctx.state.operations))
-      if (isValidatedMove(o, b) && projectFundingSource(o, b) === 'patrimoine' && (!from || projectAccountingDate(o) >= from) && projectAccountingDate(o) <= to) lines.push({ o, b });
+      if (isValidatedMove(o, b, ctx.state) && projectFundingSource(o, b, ctx.state) === 'patrimoine' && (!from || projectAccountingDate(o) >= from) && projectAccountingDate(o) <= to) lines.push({ o, b });
   lines.sort((x, y) => projectAccountingDate(x.o).localeCompare(projectAccountingDate(y.o)));
   return {
     value: toEuros(sommesDe(ctx.state, ctx.budgetId, ctx.period)[champ]),
-    sources: lines.map(({ o, b }) => ({ id: o.id, kind: 'operation', label: `${o.label} · ${b.name}${o.direction === 'income' ? ' (remboursement)' : ''}`, amount: toEuros(projectMoveCents(o, b)), date: projectAccountingDate(o), status: 'realized' })),
+    sources: lines.map(({ o, b }) => ({ id: o.id, kind: 'operation', label: `${o.label} · ${b.name}${o.direction === 'income' ? ' (remboursement)' : ''}`, amount: toEuros(projectMoveCents(o, b, ctx.state)), date: projectAccountingDate(o), status: 'realized' })),
     note: lines.length ? null : 'Aucune dépense de projet financé par le patrimoine',
   };
 }
@@ -186,7 +186,7 @@ function cycleMoves(ctx, direction) {
   for (const b of linkedProjectBudgets(ctx.state, ctx.budgetId)) {
     for (const o of Object.values(ctx.state.operations)) {
       const date = projectAccountingDate(o);
-      if (isValidatedMove(o, b) && o.direction === direction && projectFundingSource(o, b) === 'cycle' && date >= ctx.period.start && date <= ctx.period.end) lines.push({ o, b });
+      if (isValidatedMove(o, b, ctx.state) && o.direction === direction && projectFundingSource(o, b, ctx.state) === 'cycle' && date >= ctx.period.start && date <= ctx.period.end) lines.push({ o, b });
     }
   }
   lines.sort((x, y) => projectAccountingDate(x.o).localeCompare(projectAccountingDate(y.o)));
@@ -240,7 +240,7 @@ export function fundingChecks(state, periodOf = () => null) {
   const out = [];
   // Projets de la vie financés par le budget de vie (C05, règles du 4 novembre 2026 [P]).
   const now = today();
-  for (const b of tous(state.budgets).filter(inRegime)) {
+  for (const b of tous(state.budgets).filter((x) => inRegime(x, state))) {
     let fig;
     try {
       fig = fundingFigures(state, b, now);
@@ -263,9 +263,8 @@ export function fundingChecks(state, periodOf = () => null) {
         [b.id],
       ),
     );
-    const late = tous(state.projectOverruns).filter(
+    const late = overrunsOf(state, b.id).filter(
       (x) =>
-        x.budgetId === b.id &&
         x.status === 'approved' &&
         x.billingDate &&
         x.billingDate < now,

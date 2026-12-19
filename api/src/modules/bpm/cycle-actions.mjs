@@ -17,7 +17,7 @@
 // Une nouvelle action du site = une ligne du catalogue. Une commande absente du catalogue paraît dans « Autres
 // actions » avec son nom, pour que rien d'enregistré ne manque ; les commandes sans effet sur un cycle (préférences,
 // tâches sans argent, réglages techniques) sont écartées.
-import { CADENCE_LABEL, occurrenceDates, OVERRUN_REASONS } from '../budget/api.mjs';
+import { budgetOfEnvelope, CADENCE_LABEL, envelopeOf, occurrenceDates, OVERRUN_REASONS } from '../budget/api.mjs';
 import { frDate, sum, fmt } from './format.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 
@@ -41,7 +41,7 @@ const IGNORED = new Set([
 ]);
 
 const COLLECTIONS = {
-  operation: 'operations', recurrence: 'recurrences', budget: 'budgets', taskBudgetRequest: 'taskBudgetRequests', projectOverrun: 'projectOverruns',
+  operation: 'operations', recurrence: 'recurrences', budget: 'budgets', envelope: 'envelopes', envelopeRequest: 'envelopeRequests', envelopeOverrun: 'envelopeOverruns', envelopeReturn: 'envelopeReturns',
   lifeGoal: 'lifeGoals', patrimoine: 'patrimoines', cycleLink: 'cycleLinks', closure: 'closures', chargeCategory: 'chargeCategories',
   costCenter: 'costCenters', coreProject: 'coreProjects', bpmComposition: 'bpmCompositions',
 };
@@ -89,11 +89,11 @@ const CATALOG = {
   setTaskCost: { kind: 'budget', category: 'projects', verb: () => 'Calcul du budget restant des tâches réglé' },
   abandonProject: { kind: 'budget', category: 'projects', verb: () => 'Projet abandonné' },
   resumeProject: { kind: 'budget', category: 'projects', verb: () => 'Projet repris' },
-  requestTaskBudget: { kind: 'taskBudgetRequest', category: 'projects', verb: () => 'Part de budget demandée' },
-  decideTaskBudget: { kind: 'taskBudgetRequest', category: 'projects', verb: (x) => `Demande ${DECIDED.request[x.status] ?? 'décidée'}` },
-  requestProjectOverrun: { kind: 'projectOverrun', category: 'projects', verb: () => 'Dépassement demandé' },
-  decideProjectOverrun: { kind: 'projectOverrun', category: 'projects', verb: (x) => `Dépassement ${DECIDED.overrun[x.status] ?? 'décidé'}` },
-  billProjectOverruns: { kind: 'projectOverrun', category: 'projects', verb: () => 'Dépassements consolidés dans l’enveloppe' },
+  requestTaskBudget: { kind: 'envelopeRequest', category: 'projects', verb: () => 'Part de budget demandée' },
+  decideTaskBudget: { kind: 'envelopeRequest', category: 'projects', verb: (x) => `Demande ${DECIDED.request[x.status] ?? 'décidée'}` },
+  requestProjectOverrun: { kind: 'envelopeOverrun', category: 'projects', verb: () => 'Dépassement demandé' },
+  decideProjectOverrun: { kind: 'envelopeOverrun', category: 'projects', verb: (x) => `Dépassement ${DECIDED.overrun[x.status] ?? 'décidé'}` },
+  billProjectOverruns: { kind: 'envelopeOverrun', category: 'projects', verb: () => 'Dépassements consolidés dans l’enveloppe' },
   createGoal: { kind: 'lifeGoal', category: 'wealth', verb: () => 'Objectif daté créé' },
   updateGoal: { kind: 'lifeGoal', category: 'wealth', verb: () => 'Objectif daté modifié' },
   removeGoal: { kind: 'lifeGoal', category: 'wealth', verb: () => 'Objectif daté retiré' },
@@ -171,17 +171,20 @@ export function cycleActions(state, userId, period, x) {
           return { label: 'Plafonds des postes', detail: `${caps.length} poste${caps.length > 1 ? 's' : ''} plafonné${caps.length > 1 ? 's' : ''}${caps.length ? ` · ${fmt(totalDesPlafonds(caps))} au total` : ''}`, amountCents: null, direction: null, effect: 'setting', target: { kind: 'caps' } };
         }
         const name = projectName(o.id) ?? o.name;
-        const allocated = o.allocationCents != null ? `enveloppe ${fmt(o.allocationCents)} attribuée le ${frDate(o.allocationDate)}` : 'sans enveloppe';
-        return { label: name, detail: [allocated, o.fundingSource === 'patrimoine' ? 'financé par le patrimoine' : 'financé par le cycle', o.abandonedAt ? 'abandonné' : null].filter(Boolean).join(' · '), amountCents: o.allocationCents ?? null, direction: 'charge', effect: 'setting', target: { kind: 'project', coreProjectId: o.coreProjectId } };
+        const env = envelopeOf(state, o);
+        const allocated = env?.amountCents != null ? `enveloppe ${fmt(env.amountCents)} attribuée le ${frDate(env.allocationDate)}` : 'sans enveloppe';
+        return { label: name, detail: [allocated, env?.fundingSource === 'patrimoine' ? 'financé par le patrimoine' : 'financé par le cycle', env?.abandonedAt ? 'abandonné' : null].filter(Boolean).join(' · '), amountCents: env?.amountCents ?? null, direction: 'charge', effect: 'setting', target: { kind: 'project', coreProjectId: o.coreProjectId } };
       }
-      case 'taskBudgetRequest':
-      case 'projectOverrun': {
-        const b = state.budgets[o.budgetId];
-        const task = o.taskId ? state.tasks?.[o.taskId]?.title ?? null : null;
-        const status = DECIDED[kind === 'projectOverrun' ? 'overrun' : 'request'][o.status] ?? o.status;
+      case 'envelopeRequest':
+      case 'envelopeOverrun': {
+        const b = budgetOfEnvelope(state, o.envelopeId);
+        const taskId = o.requesterType === 'task' ? o.requesterId : null;
+        const task = taskId ? state.tasks?.[taskId]?.title ?? null : null;
+        const isOverrun = kind === 'envelopeOverrun';
+        const status = DECIDED[isOverrun ? 'overrun' : 'request'][o.status] ?? o.status;
         return {
-          label: task ?? (kind === 'projectOverrun' ? 'Dépassement du projet' : 'Part de budget'),
-          detail: [projectName(o.budgetId), kind === 'projectOverrun' ? OVERRUN_REASONS[o.reason] : null, `demandé${kind === 'taskBudgetRequest' ? 'e' : ''} le ${frDate(o.requestedAt)}`, status].filter(Boolean).join(' · '),
+          label: task ?? (isOverrun ? 'Dépassement du projet' : 'Part de budget'),
+          detail: [b ? projectName(b.id) : null, isOverrun ? OVERRUN_REASONS[o.reason] : null, `demandé${isOverrun ? '' : 'e'} le ${frDate(o.requestedAt)}`, status].filter(Boolean).join(' · '),
           amountCents: o.amountCents,
           direction: 'charge',
           effect: 'decision',
