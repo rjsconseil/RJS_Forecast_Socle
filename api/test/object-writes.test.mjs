@@ -16,7 +16,7 @@ test('P2 · une mutation directe d’un objet existant annule toute la commande,
   const { socle, ctx, id, bpm } = await fixture(t);
   const before = socle.stateOf(ctx);
   for (const bypass of [
-    (tx) => { tx.draft.budgets[id].capsCents.loisirs = 123; },
+    (tx) => { tx.draft.budgets[id].provenance.command = 'intrusion'; },
     (tx) => { tx.draft.budgets[id] = { ...tx.draft.budgets[id], name: 'Autre' }; },
     (tx) => { tx.draft.budgets = { [id]: { ...tx.draft.budgets[id], name: 'Autre' } }; },
     (tx) => { tx.draft.budgets[id].name = 'Autre'; tx.updated.push({ kind: 'budget', id }); },
@@ -35,8 +35,8 @@ test('P2 · une écriture autorisée ne couvre ni un changement direct, ni une s
   const { socle, ctx, id, budget } = await fixture(t);
   const before = socle.stateOf(ctx);
   for (const bypass of [
-    (tx, obj) => { obj.name = 'Avant'; budget.update(tx, obj, { capsCents: {} }); },
-    (tx, obj) => { budget.update(tx, obj, { name: 'Prévu' }); obj.capsCents.loisirs = 123; },
+    (tx, obj) => { obj.name = 'Avant'; budget.update(tx, obj, { savingsTargetCents: 100 }); },
+    (tx, obj) => { budget.update(tx, obj, { name: 'Prévu' }); obj.provenance.command = 'intrusion'; },
     (tx, obj) => { budget.update(tx, { ...obj }, { name: 'Copie détachée' }); },
     (tx, obj) => { budget.update(tx, obj, { id: 'bud_autre' }); },
     (tx, obj) => { budget.update(tx, obj, { revision: 0 }); },
@@ -57,13 +57,13 @@ test('P2 · une commande composée autorise plusieurs modifications du même obj
     assert.equal(tx.before, before);
     const b = tx.draft.budgets[id];
     budget.update(tx, b, { name: 'Nouveau' });
-    budget.update(tx, b, { capsCents: { loisirs: 123 } });
+    budget.update(tx, b, { savingsTargetCents: 12300 });
     return {};
   });
   const after = socle.stateOf(ctx);
   assert.equal(after.budgets[id].revision, before.budgets[id].revision + 2);
   assert.equal(after.budgets[id].name, 'Nouveau');
-  assert.deepEqual(after.budgets[id].capsCents, { loisirs: 123 });
+  assert.equal(after.budgets[id].savingsTargetCents, 12300);
   assert.deepEqual(after.journal.at(-1).updated, [id]);
 });
 

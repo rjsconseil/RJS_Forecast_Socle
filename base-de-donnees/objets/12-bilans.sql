@@ -94,12 +94,16 @@ LANGUAGE sql STABLE AS $$
 -- enregistré) quand elle en a une, d'où la jointure ouverte, et au budget de vie et au patrimoine de la composition.
 CREATE OR REPLACE FUNCTION "FUNC_CL_periodes_bilans"(profil text, jour date)
 RETURNS TABLE ("cycleLinkId" text, "periodKey" text, "periodStart" date, "periodEnd" date, rank integer,
-               status text, "closureId" text, "closureResultCents" bigint, "closureCaps" jsonb, bilan jsonb,
+               status text, "closureId" text, "closureResultCents" bigint, "capsFrozen" boolean,
+               "bilanRecorded" boolean, "capitalizedCents" bigint, "projectsCents" bigint,
+               "withdrawnCents" bigint, "receivedCents" bigint, "spentCents" bigint,
                vie text, "patrimoineId" text)
 LANGUAGE sql STABLE AS $$
   SELECT p."cycleLinkId", p."periodKey", p."periodStart", p."periodEnd", p.rank,
          CASE WHEN k.id IS NOT NULL THEN 'closed' WHEN p."periodEnd" < jour THEN 'ended' ELSE 'current' END,
-         k.id, k."resultCents", k."capsCents", k.bilan, m."budgetId", m."patrimoineId"
+         k.id, k."resultCents", coalesce(k."capsFrozen", false),
+         coalesce(k."bilanRecorded", false), k."capitalizedCents", k."projectsCents",
+         k."withdrawnCents", k."receivedCents", k."spentCents", m."budgetId", m."patrimoineId"
   FROM "FUNC_CL_periodes"(profil, jour) p
   JOIN "CL_cycle_links" l ON (l.user_id, l.id) = (profil, p."cycleLinkId")
   JOIN "CL_bpm_compositions" m ON (m.user_id, m.id) = (profil, l."bpmCompositionId")
@@ -119,7 +123,7 @@ RETURNS TABLE (id text, "periodKey" text, rang integer, "fundingSource" text, "b
 LANGUAGE plpgsql STABLE AS $$
 BEGIN
   RETURN QUERY EXECUTE format($q$
-    WITH p AS (SELECT x."periodKey", x."periodStart", x."periodEnd", x.bilan, x.vie FROM "FUNC_CL_periodes_bilans"($1, $2) x),
+    WITH p AS (SELECT x."periodKey", x."periodStart", x."periodEnd", x."closureId", x."bilanRecorded", x.vie FROM "FUNC_CL_periodes_bilans"($1, $2) x),
     s AS (
       SELECT b.id, b.ord, b."coreProjectId", coalesce(t.title, b.name) AS nom, e."amountCents" AS "allocationCents",
              e."allocationDate", coalesce(e."fundingSource", 'cycle') AS source_budget
@@ -147,7 +151,7 @@ BEGIN
       CROSS JOIN s
       CROSS JOIN f
       LEFT JOIN i ON i."budgetId" = s.id AND i."parentBudgetId" = p.vie AND i.source = f.source
-      WHERE p.bilan IS NULL
+      WHERE NOT p."bilanRecorded"
       GROUP BY p."periodKey", p."periodStart", p."periodEnd", s.id, f.source, f.ordre, s.ord, s."coreProjectId", s.nom,
                s."allocationCents", s."allocationDate", s.source_budget
     ),
@@ -158,15 +162,14 @@ BEGIN
       WHERE c.regle <> 0 OR c.dote
     ),
     enregistres AS (
-      SELECT p."periodKey", x.n::integer AS rang, coalesce(x.v ->> 'fundingSource', 'cycle') AS source, x.v ->> 'budgetId' AS id,
-             x.v ->> 'coreProjectId' AS "coreProjectId", x.v ->> 'name' AS nom, (x.v ->> 'paidCents')::bigint AS regle,
-             (x.v ->> 'paymentCount')::integer AS reglements, (x.v ->> 'allocationCents')::bigint AS "allocationCents",
-             (x.v ->> 'allocationDate')::date AS "allocationDate", coalesce((x.v ->> 'allocatedInPeriod')::boolean, false) AS dote,
-             (x.v ->> 'paidToDateCents')::bigint AS cumul
+      SELECT p."periodKey", cp.rang, coalesce(cp."fundingSource", 'cycle') AS source, cp."budgetId" AS id,
+             cp."coreProjectId", cp.name AS nom, cp."paidCents" AS regle,
+             cp."paymentCount" AS reglements, cp."allocationCents",
+             cp."allocationDate", coalesce(cp."allocatedInPeriod", false) AS dote,
+             cp."paidToDateCents" AS cumul
       FROM p
-      CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(p.bilan -> 'projects') = 'array' THEN p.bilan -> 'projects' ELSE '[]'::jsonb END)
-           WITH ORDINALITY AS x(v, n)
-      WHERE p.bilan IS NOT NULL
+      JOIN "CL_closure_projects" cp ON (cp.user_id, cp."closureId") = ($1, p."closureId")
+      WHERE p."bilanRecorded"
     )
     SELECT y."periodKey" || '|' || y.rang, y."periodKey", y.rang, y.source, y.id, y."coreProjectId", y.nom, y.regle, y.reglements,
            y."allocationCents", y."allocationDate", y.dote, y.cumul, y.enregistre
@@ -199,10 +202,9 @@ LANGUAGE plpgsql STABLE AS $$
 BEGIN
   RETURN QUERY EXECUTE format($q$
     WITH p AS (
-      SELECT x."periodKey", x."periodStart", x."periodEnd", x.vie,
-             coalesce(x."closureCaps", (SELECT b."capsCents" FROM "MB_budgets" b WHERE b.user_id = $1 AND b.id = x.vie), '{}'::jsonb) AS plafonds
+      SELECT x."periodKey", x."periodStart", x."periodEnd", x."closureId", x."capsFrozen", x.vie
       FROM "FUNC_CL_periodes_bilans"($1, $2) x
-      WHERE x.bilan IS NULL
+      WHERE NOT x."bilanRecorded"
     ),
     l AS (
       SELECT p."periodKey", r.id, r."realizedCents" AS cents, r."selectedDate", r.label, r."costCenterRef" AS ref,
@@ -247,11 +249,14 @@ BEGIN
       SELECT c.id, c.label, 1000000 + c.ord FROM "MB_cost_centers" c WHERE c.user_id = $1 AND c.direction = 'charge'
     ),
     m AS (
-      SELECT p."periodKey", k.ref, k.libelle, k.ordre, (p.plafonds ->> k.ref)::bigint AS plafond,
+      SELECT p."periodKey", k.ref, k.libelle, k.ordre,
+             CASE WHEN p."capsFrozen" THEN cc."capCents" ELSE bc."capCents" END AS plafond,
              outils."FUNC_arrondi"(coalesce(sum(%1$s), 0), %2$s)::bigint AS paye
       FROM p CROSS JOIN k
+      LEFT JOIN "CL_closure_caps" cc ON p."capsFrozen" AND (cc.user_id, cc."closureId", cc."costCenterRef") = ($1, p."closureId", k.ref)
+      LEFT JOIN "MB_budget_caps" bc ON NOT p."capsFrozen" AND (bc.user_id, bc."budgetId", bc."costCenterRef") = ($1, p.vie, k.ref) AND bc.state = 'active'
       LEFT JOIN o ON o."periodKey" = p."periodKey" AND o.ref = k.ref
-      GROUP BY p."periodKey", k.ref, k.libelle, k.ordre, p.plafonds
+      GROUP BY p."periodKey", k.ref, k.libelle, k.ordre, p."capsFrozen", cc."capCents", bc."capCents"
     ),
     d AS (SELECT m."periodKey", m.ref, m.libelle, m.ordre, m.plafond, m.paye, (%3$s)::bigint AS depasse FROM m),
     depassement ("periodKey", sorte, rang, ref, libelle, paye, plafond, depasse, projets) AS (
@@ -300,7 +305,7 @@ BEGIN
   RETURN QUERY EXECUTE format($q$
     WITH p AS (
       SELECT x."cycleLinkId", x."periodKey", x."periodStart", x."periodEnd", x."closureId", x.vie
-      FROM "FUNC_CL_periodes_bilans"($1, $2) x WHERE x.bilan IS NULL
+      FROM "FUNC_CL_periodes_bilans"($1, $2) x WHERE NOT x."bilanRecorded"
     ),
     s AS (
       SELECT b.id, b."coreProjectId", p."envelopeId"
@@ -441,7 +446,8 @@ LANGUAGE plpgsql STABLE AS $$
 BEGIN
   RETURN QUERY EXECUTE format($q$
     WITH p AS (
-      SELECT x."cycleLinkId", x."periodKey", x."periodStart", x."periodEnd", x."closureId", x."closureResultCents", x.bilan, x.vie
+      SELECT x."cycleLinkId", x."periodKey", x."periodStart", x."periodEnd", x."closureId", x."closureResultCents",
+             x."bilanRecorded", x."capitalizedCents", x."projectsCents", x."withdrawnCents", x."receivedCents", x."spentCents", x.vie
       FROM "FUNC_CL_periodes_bilans"($1, $2) x
     ),
     b AS (SELECT y."periodKey", y."projectsCents", y."withdrawnCents" FROM "FUNC_CL_bilans"($1, $2) y),
@@ -449,18 +455,18 @@ BEGIN
       SELECT p."periodKey", coalesce(sum(l."realizedCents") FILTER (WHERE l.direction = 'income'), 0) AS recu,
              coalesce(sum(l."realizedCents") FILTER (WHERE l.direction = 'charge'), 0) AS paye
       FROM p CROSS JOIN LATERAL "FUNC_MB_lignes_reglees"($1, p.vie, p."periodStart", p."periodEnd") l
-      WHERE p.bilan IS NULL AND p."closureId" IS NOT NULL
+      WHERE NOT p."bilanRecorded" AND p."closureId" IS NOT NULL
       GROUP BY p."periodKey"
     ),
     v AS (
       SELECT p."cycleLinkId", p."periodStart", p."closureId" IS NOT NULL AS clos,
-             CASE WHEN p.bilan IS NOT NULL THEN (p.bilan #>> '{patrimoine,capitalizedCents}')::bigint ELSE p."closureResultCents" END AS verse,
-             CASE WHEN p.bilan IS NOT NULL THEN coalesce((p.bilan #>> '{patrimoine,capitalizedCents}')::bigint, (p.bilan #>> '{flows,resultCents}')::bigint)
+             CASE WHEN p."bilanRecorded" THEN p."capitalizedCents" ELSE p."closureResultCents" END AS verse,
+             CASE WHEN p."bilanRecorded" THEN coalesce(p."capitalizedCents", p."closureResultCents")
                   ELSE p."closureResultCents" END AS resultat,
-             CASE WHEN p.bilan IS NOT NULL THEN (p.bilan #>> '{patrimoine,projectsCents}')::bigint ELSE b."projectsCents" END AS projets,
-             CASE WHEN p.bilan IS NOT NULL THEN (p.bilan #>> '{patrimoine,withdrawnCents}')::bigint ELSE b."withdrawnCents" END AS preleve,
-             coalesce(CASE WHEN p.bilan IS NOT NULL THEN coalesce((p.bilan #>> '{flows,receivedCents}')::bigint, 0) <> 0
-                                                        OR coalesce((p.bilan #>> '{flows,spentCents}')::bigint, 0) <> 0
+             CASE WHEN p."bilanRecorded" THEN p."projectsCents" ELSE b."projectsCents" END AS projets,
+             CASE WHEN p."bilanRecorded" THEN p."withdrawnCents" ELSE b."withdrawnCents" END AS preleve,
+             coalesce(CASE WHEN p."bilanRecorded" THEN coalesce(p."receivedCents", 0) <> 0
+                                                       OR coalesce(p."spentCents", 0) <> 0
                            ELSE f.recu <> 0 OR f.paye <> 0 END, false) AS flux
       FROM p
       LEFT JOIN b ON b."periodKey" = p."periodKey"
@@ -551,8 +557,11 @@ CREATE OR REPLACE FUNCTION "FUNC_CL_bilans_entrees_communes"(profil text)
 RETURNS TABLE (sorte text, id text, valeurs text)
 LANGUAGE sql STABLE AS $$
   SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'budget' AS sorte, b.id, row(b.ord, b.role, b.name, b."parentBudgetId", b."coreProjectId", b."capsCents")::text AS valeurs
+    SELECT 'budget' AS sorte, b.id, row(b.ord, b.role, b.name, b."parentBudgetId", b."coreProjectId")::text AS valeurs
     FROM "MB_budgets" b WHERE b.user_id = profil
+    UNION ALL
+    SELECT 'plafond', bc.id, row(bc."budgetId", bc."costCenterRef", bc."capCents", bc.state)::text
+    FROM "MB_budget_caps" bc WHERE bc.user_id = profil AND bc.state = 'active'
     UNION ALL
     SELECT 'enveloppe', e.id, row(e."amountCents", e."allocationDate", e."fundingSource")::text
     FROM "FN_envelopes" e WHERE e.user_id = profil
@@ -574,8 +583,18 @@ LANGUAGE sql STABLE AS $$
     UNION ALL
     SELECT 'composition', m.id, row(m."budgetId", m."patrimoineId")::text FROM "CL_bpm_compositions" m WHERE m.user_id = profil
     UNION ALL
-    SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."periodStart", k."periodEnd", k."resultCents", k."capsCents", k.bilan)::text
+    SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."periodStart", k."periodEnd", k."resultCents",
+                                k."capsFrozen", k."bilanRecorded", k."capitalizedCents", k."projectsCents",
+                                k."withdrawnCents", k."receivedCents", k."spentCents")::text
     FROM "CL_closures" k WHERE k.user_id = profil
+    UNION ALL
+    SELECT 'plafond_cloture', cc.id, row(cc."closureId", cc."costCenterRef", cc."capCents")::text
+    FROM "CL_closure_caps" cc WHERE cc.user_id = profil
+    UNION ALL
+    SELECT 'projet_cloture', cp.id, row(cp."closureId", cp.rang, cp."fundingSource", cp."budgetId", cp."coreProjectId",
+                                        cp.name, cp."paidCents", cp."paymentCount", cp."allocationCents", cp."allocationDate",
+                                        cp."allocatedInPeriod", cp."paidToDateCents")::text
+    FROM "CL_closure_projects" cp WHERE cp.user_id = profil
     UNION ALL
     SELECT 'demande', d.id, row(d."envelopeId", d."requesterType", d."requesterId", d.status, d."decidedAt")::text
     FROM "FN_envelope_requests" d WHERE d.user_id = profil

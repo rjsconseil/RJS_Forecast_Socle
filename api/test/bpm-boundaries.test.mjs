@@ -14,13 +14,13 @@ test('architecture : BPM écrit seulement ses objets de composition et de coordi
     const source = await readFile(new URL(file, directory), 'utf8');
     for (const match of source.matchAll(/\bom\.create\(tx,\s*'([^']+)'/g)) {
       assert.ok(
-        ['bpmComposition', 'cycleLink', 'cyclePeriod', 'closure'].includes(match[1]),
+        ['bpmComposition', 'cycleLink', 'cyclePeriod', 'closure', 'closureCap', 'closureProject', 'closingDecision'].includes(match[1]),
         `${file}: création hors domaine ${match[1]}`,
       );
     }
     for (const match of source.matchAll(/\bom\.update\(tx,\s*(\w+)/g)) {
       assert.ok(
-        ['comp', 'cycle', 'opened'].includes(match[1]),
+        ['comp', 'cycle', 'opened', 'decision'].includes(match[1]),
         `${file}: écriture directe hors composition ${match[1]}`,
       );
     }
@@ -68,12 +68,11 @@ test('objectifs : les middlewares stockent leurs réglages et les projets partag
       contribution: 80,
     });
     assert.equal(
-      socle.state.budgets[composition.budgetId].objectives.savingsTargetCents,
+      socle.state.budgets[composition.budgetId].savingsTargetCents,
       12000,
     );
     assert.equal(
-      socle.state.patrimoines[composition.patrimoineId].projectionSettings
-        .contributionCents,
+      socle.state.patrimoines[composition.patrimoineId].contributionCents,
       8000,
     );
     assert.equal(socle.state.bpmCompositions[composition.id].vision, undefined);

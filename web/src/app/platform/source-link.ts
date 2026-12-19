@@ -10,9 +10,9 @@ import { APPLICATIONS } from './applications';
 export const KIND_OF_PREFIX: Record<string, string> = {
   prj: 'coreProject', tsk: 'task', ovr: 'projectOverrun', dmt: 'taskBudgetRequest',
   env: 'envelope', fno: 'envelopeOverrun', fnr: 'envelopeRequest', fnx: 'envelopeReturn',
-  op: 'operation', rec: 'recurrence', bud: 'budget', cc: 'costCenter',
+  op: 'operation', rec: 'recurrence', bud: 'budget', bcap: 'budgetCap', cc: 'costCenter',
   pat: 'patrimoine', cap: 'capitalization', obj: 'lifeGoal',
-  clo: 'closure', cyc: 'cycleLink', bpm: 'bpmComposition',
+  clo: 'closure', clcp: 'closureCap', clpr: 'closureProject', cldc: 'closingDecision', cyc: 'cycleLink', bpm: 'bpmComposition',
 };
 
 /** Nature d'un objet d'après son ID (`prj_…` → coreProject) ; null si le préfixe est inconnu. */

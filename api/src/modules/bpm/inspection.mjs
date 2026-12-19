@@ -41,7 +41,7 @@ export const bpmInspection = {
       const cap = state.capitalizations[c.capitalizationId];
       const unique = !keys.has(`${c.cycleLinkId}/${c.periodKey}`);
       keys.add(`${c.cycleLinkId}/${c.periodKey}`);
-      const ok = unique && cap && cap.amountCents === c.resultCents && cap.source?.id === c.id;
+      const ok = unique && cap && cap.amountCents === c.resultCents && cap.sourceId === c.id;
       out.push(check('CLO-01', 'integrity', 'bpm', `Clôture ${c.periodLabel} : unique, résultat transféré une seule fois`, 'une capitalisation du même montant, une clôture par période', ok ? 'cohérent' : 'incohérent', ok ? 'passed' : 'failed', [c.id, c.capitalizationId].filter(Boolean)));
     }
     // Reste ouvert : les projets de la vie sans montant attribué ne sont pas consolidés dans le budget de vie.
@@ -89,7 +89,7 @@ export const bpmInspection = {
         if (q.budgetIdDerived) rels.push({ sourceId: t.id, sourceKind: 'task', relation: 'budgetIdDerived (via racine)', targetId: q.budgetIdDerived, userId: t.userId });
       }
       for (const c of tous(state.capitalizations)) {
-        if (c.source?.id) rels.push({ sourceId: c.id, sourceKind: 'capitalization', relation: `source (${c.source.kind})`, targetId: c.source.id, userId: c.userId });
+        if (c.sourceId) rels.push({ sourceId: c.id, sourceKind: 'capitalization', relation: `source (${c.sourceKind})`, targetId: c.sourceId, userId: c.userId });
       }
       for (const c of tous(state.closures)) {
         for (const id of c.sourceOperationIds) rels.push({ sourceId: c.id, sourceKind: 'closure', relation: 'opération source du résultat', targetId: id, userId: c.userId });

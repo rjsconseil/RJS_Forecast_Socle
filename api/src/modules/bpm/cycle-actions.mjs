@@ -17,7 +17,7 @@
 // Une nouvelle action du site = une ligne du catalogue. Une commande absente du catalogue paraît dans « Autres
 // actions » avec son nom, pour que rien d'enregistré ne manque ; les commandes sans effet sur un cycle (préférences,
 // tâches sans argent, réglages techniques) sont écartées.
-import { budgetOfEnvelope, CADENCE_LABEL, envelopeOf, occurrenceDates, OVERRUN_REASONS } from '../budget/api.mjs';
+import { budgetOfEnvelope, CADENCE_LABEL, capsMapOf, envelopeOf, occurrenceDates, OVERRUN_REASONS } from '../budget/api.mjs';
 import { frDate, sum, fmt } from './format.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 
@@ -145,7 +145,7 @@ export function cycleActions(state, userId, period, x) {
         const settled = o.status === 'realized';
         return {
           label: o.label,
-          detail: [project, view.costCenterLabel, when, o.carriedFrom ? `reportée du ${frDate(o.carriedFrom.date)}` : null].filter(Boolean).join(' · '),
+          detail: [project, view.costCenterLabel, when, o.carriedFromDate ? `reportée du ${frDate(o.carriedFromDate)}` : null].filter(Boolean).join(' · '),
           amountCents: settled ? o.realizedAmountCents : o.amountCents,
           direction: o.direction,
           effect: o.status === 'cancelled' ? 'none' : settled ? 'realized' : 'planned',
@@ -167,7 +167,7 @@ export function cycleActions(state, userId, period, x) {
       }
       case 'budget': {
         if (o.role === 'life') {
-          const caps = Object.values(o.capsCents ?? {});
+          const caps = Object.values(capsMapOf(state, o.id));
           return { label: 'Plafonds des postes', detail: `${caps.length} poste${caps.length > 1 ? 's' : ''} plafonné${caps.length > 1 ? 's' : ''}${caps.length ? ` · ${fmt(totalDesPlafonds(caps))} au total` : ''}`, amountCents: null, direction: null, effect: 'setting', target: { kind: 'caps' } };
         }
         const name = projectName(o.id) ?? o.name;
@@ -203,8 +203,10 @@ export function cycleActions(state, userId, period, x) {
         return { label: o.label ?? 'Catégorie de charges', detail: 'Catégorie d’un poste de charges', amountCents: null, direction: 'charge', effect: 'setting', target: { kind: 'caps' } };
       case 'costCenter':
         return { label: o.label ?? 'Poste personnel', detail: o.direction === 'income' ? 'Poste d’entrées' : 'Poste de charges', amountCents: null, direction: o.direction ?? null, effect: 'setting', target: { kind: 'caps' } };
-      case 'closure':
-        return { label: `Clôture ${de(o.periodLabel)}`, detail: `résultat capitalisé dans le patrimoine${o.journey?.deferred?.length ? ` · ${o.journey.deferred.length} point${o.journey.deferred.length > 1 ? 's' : ''} reporté${o.journey.deferred.length > 1 ? 's' : ''}` : ''}`, amountCents: o.resultCents ?? null, direction: (o.resultCents ?? 0) < 0 ? 'charge' : 'income', effect: 'closure', target: { kind: 'bilan', periodKey: o.periodKey } };
+      case 'closure': {
+        const deferred = o.deferredCount ?? o.journey?.deferred?.length ?? 0;
+        return { label: `Clôture ${de(o.periodLabel)}`, detail: `résultat capitalisé dans le patrimoine${deferred ? ` · ${deferred} point${deferred > 1 ? 's' : ''} reporté${deferred > 1 ? 's' : ''}` : ''}`, amountCents: o.resultCents ?? null, direction: (o.resultCents ?? 0) < 0 ? 'charge' : 'income', effect: 'closure', target: { kind: 'bilan', periodKey: o.periodKey } };
+      }
       default:
         return { label: kind, detail: null, amountCents: null, direction: null, effect: 'setting', target: null };
     }

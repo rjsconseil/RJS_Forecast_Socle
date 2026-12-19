@@ -18,15 +18,14 @@
 -- elle est terminée (phase « to_close »), sinon la période courante (phase « running ») ; la suivante ; les cycles
 -- où un point peut se reporter (à partir du plus tardif de la suivante et de la courante, autant que le réglage
 -- seuil.report.cycles, leurs clés dans l'ordre) ; le nombre de cycles terminés en attente derrière la période à clore
--- (retard) ; les reports décidés pour cette période (plan de clôture du cycle, valable seulement en
--- phase de clôture et pour cette période ; l'ancienne forme « carry » vaut un report au cycle suivant).
+-- (retard). Les reports décidés vivent dans la table normalisée `CL_closing_decisions` (zéro JSONB).
 CREATE OR REPLACE FUNCTION "FUNC_CL_cloture_cadre"(profil text, jour date)
 RETURNS TABLE (id text, vie text, ancrage integer, phase text, rang integer, "periodKey" text, "periodStart" date,
                "periodEnd" date, "nextKey" text, "nextStart" date, "nextEnd" date, "reportDebut" integer,
-               "reportNombre" integer, "reportCles" text[], retard integer, reports jsonb)
+               "reportNombre" integer, "reportCles" text[], retard integer)
 LANGUAGE sql STABLE AS $$
   WITH c AS (
-    SELECT l.id, m."budgetId" AS vie, l."anchorDay" AS ancrage, l."closingPlan" AS plan,
+    SELECT l.id, m."budgetId" AS vie, l."anchorDay" AS ancrage,
            "FUNC_CL_periode_rang"(l."startDate", l."anchorDay") AS premier,
            greatest("FUNC_CL_periode_rang"(l."startDate", l."anchorDay"), "FUNC_CL_periode_rang"(jour, l."anchorDay")) AS courant,
            (SELECT max(split_part(k."periodKey", '-', 1)::integer * 12 + split_part(k."periodKey", '-', 2)::integer - 1)
@@ -49,12 +48,7 @@ LANGUAGE sql STABLE AS $$
                FROM generate_series(greatest(p.rang + 1, p.courant),
                                     greatest(p.rang + 1, p.courant) + outils."FUNC_reglage_entier"('seuil.report.cycles') - 1) AS g(rang)
                ORDER BY g.rang),
-         greatest(0, p.courant - p.ouvert),
-         CASE WHEN p.phase = 'to_close' AND p.plan ->> 'periodKey' = "FUNC_CL_periode_cle"(p.rang)
-              THEN (SELECT coalesce(jsonb_object_agg(x.id, "FUNC_CL_periode_cle"(p.rang + 1)), '{}'::jsonb)
-                    FROM jsonb_array_elements_text(coalesce(p.plan -> 'carry', '[]'::jsonb)) AS x(id))
-                   || coalesce(p.plan -> 'defer', '{}'::jsonb)
-              ELSE '{}'::jsonb END
+         greatest(0, p.courant - p.ouvert)
   FROM p $$;
 
 -- Lignes prévues d'une fenêtre pour la clôture, par date prévue ("FUNC_MB_echeances") : celles du budget de vie et
@@ -82,7 +76,7 @@ LANGUAGE sql STABLE AS $$
          e."realizedDate", e."realizedCents", e.settled, e."costCenterId", e."standardCostCenter", e."categoryId", e."taskId",
          e.kind = 'occurrence' OR e."recurrenceId" IS NOT NULL
            OR CASE WHEN o."entryStatus" IS NOT NULL THEN o."entryStatus" = 'planned'
-                   ELSE o.status <> 'realized' OR o."carriedFrom" IS NOT NULL OR o."closedAt" IS NOT NULL
+                   ELSE o.status <> 'realized' OR o."carriedFromLineId" IS NOT NULL OR o."closedAt" IS NOT NULL
                         OR coalesce(o."lastChange" ->> 'command' = 'realizeOperation', false) END,
          CASE WHEN e.settled THEN 'settled'
               WHEN EXISTS (SELECT 1 FROM "CL_closures" k
@@ -91,7 +85,7 @@ LANGUAGE sql STABLE AS $$
               WHEN e."plannedDate" < jour THEN 'late'
               WHEN e."plannedDate" = jour THEN 'due'
               ELSE 'pending' END,
-         o."carriedFrom" IS NOT NULL
+         o."carriedFromLineId" IS NOT NULL
   FROM "FUNC_MB_echeances"(profil, debut, fin, jour) e
   JOIN b ON b.id = e."budgetId"
   LEFT JOIN "MQ_operations" o ON (o.user_id, o.id) = (profil, e."operationId")
@@ -118,10 +112,14 @@ LANGUAGE sql STABLE AS $$
   WITH c AS (SELECT x.* FROM "FUNC_CL_cloture_cadre"(profil, jour) x),
   -- Cycles où un report vaut encore : un report vers un cycle terminé depuis tombe, le point redevient ouvert.
   cible AS (
-    SELECT c.id AS lien, r.cle, r.id
-    FROM c CROSS JOIN LATERAL jsonb_each_text(c.reports) AS r(id, cle)
-    WHERE r.cle IN (SELECT "FUNC_CL_periode_cle"(g.rang)
-                    FROM generate_series(c."reportDebut", c."reportDebut" + c."reportNombre" - 1) AS g(rang))
+    SELECT c.id AS lien, d."targetPeriodKey" AS cle, d."pointId" AS id
+    FROM c
+    JOIN "CL_closing_decisions" d
+      ON (d.user_id, d."cycleLinkId", d."periodKey") = (profil, c.id, c."periodKey")
+     AND d.state = 'active'
+    WHERE c.phase = 'to_close'
+      AND d."targetPeriodKey" IN (SELECT "FUNC_CL_periode_cle"(g.rang)
+                                  FROM generate_series(c."reportDebut", c."reportDebut" + c."reportNombre" - 1) AS g(rang))
   ),
   l AS (
     SELECT c.id AS lien, c."periodEnd" AS fin, x.*
@@ -137,7 +135,7 @@ LANGUAGE sql STABLE AS $$
     JOIN "MQ_operations" o ON o.user_id = profil AND o."budgetId" = b.id
     WHERE (b.id = c.vie OR (b."parentBudgetId" = c.vie AND b.role = 'standard'
                             AND e."amountCents" IS NOT NULL AND e."allocationDate" IS NOT NULL))
-      AND o.status = 'cancelled' AND o."cancelledFrom" = 'planned' AND o."carriedTo" IS NULL
+      AND o.status = 'cancelled' AND o."cancelledFrom" = 'planned' AND o."carriedToPeriodKey" IS NULL
       AND coalesce(o."cancelReason", '') NOT LIKE 'Reportée%'
       AND outils."FUNC_dans_periode"(o.date, c."periodStart", c."periodEnd")
       AND (b.id = c.vie OR "FUNC_MP_source_financement"(o."fundingSource", o."plannedFundingSource", e."fundingSource") <> 'patrimoine')
@@ -174,7 +172,7 @@ LANGUAGE sql STABLE AS $$
          CASE WHEN e.projet THEN 'projects' WHEN e.direction = 'income' THEN 'income' ELSE 'charges' END,
          'operation', e.id, e."recurrenceId", e."occurrenceDate", e."budgetId", e.direction, e.label, e.date, e."amountCents",
          NULL, NULL, e."costCenterId", e."standardCostCenter", e."categoryId", e."taskId", 'skipped', 'closed', 'skipped',
-         NULL, NULL, NULL, e."carriedFrom" IS NOT NULL, NULL, false
+         NULL, NULL, NULL, e."carriedFromLineId" IS NOT NULL, NULL, false
   FROM ecarte e
   UNION ALL
   SELECT d.sorte || ':' || d.id, d.lien, NULL, 'decision', 'decisions', NULL, NULL, NULL, NULL, d."budgetId", 'charge', NULL,
@@ -345,7 +343,8 @@ LANGUAGE sql STABLE AS $$
     SELECT 'mouvement', o.id, row(o."budgetId", o."taskId", o.status, o.direction, o.label, o."amountCents", o."realizedAmountCents",
                                   o.date, o."realizedDate", o."recurrenceId", o."occurrenceDate", o."fundingSource",
                                   o."plannedFundingSource", o."costCenterId", o."standardCostCenter", o."categoryId",
-                                  o."entryStatus", o."carriedFrom", o."carriedTo", o."closedAt", o."lastChange" ->> 'command',
+                                  o."entryStatus", o."carriedFromLineId", o."carriedFromDate", o."carriedFromPeriodKey",
+                                  o."carriedToPeriodKey", o."carriedToDate", o."closedAt", o."lastChange" ->> 'command',
                                   o."cancelledFrom", o."cancelReason")::text
     FROM "MQ_operations" o WHERE o.user_id = profil
     UNION ALL
@@ -354,8 +353,11 @@ LANGUAGE sql STABLE AS $$
                                    r."categoryId", r."taskId")::text
     FROM "MB_recurrences" r WHERE r.user_id = profil
     UNION ALL
-    SELECT 'liaison', l.id, row(l."anchorDay", l."startDate", l.state, l."bpmCompositionId", l."closingPlan")::text
+    SELECT 'liaison', l.id, row(l."anchorDay", l."startDate", l.state, l."bpmCompositionId")::text
     FROM "CL_cycle_links" l WHERE l.user_id = profil
+    UNION ALL
+    SELECT 'decision_cloture', d.id, row(d."cycleLinkId", d."periodKey", d."pointId", d."targetPeriodKey", d.state)::text
+    FROM "CL_closing_decisions" d WHERE d.user_id = profil
     UNION ALL
     SELECT 'composition', m.id, row(m."budgetId")::text FROM "CL_bpm_compositions" m WHERE m.user_id = profil
     UNION ALL

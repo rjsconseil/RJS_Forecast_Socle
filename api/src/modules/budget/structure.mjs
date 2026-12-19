@@ -2,11 +2,43 @@
 // d'interface de test (Budgets, postes, définitions).
 import { fail } from '../../socle/errors.mjs';
 import { today } from '../../socle/clock.mjs';
+import { objectsWith } from '../../socle/indexes.mjs';
 import { expectedRevisionOf, money, oneOf, text } from '../../socle/validation.mjs';
 import { STD } from './lines.mjs';
 import { DIRECTIONS } from './views.mjs';
 
 const centerRef = (r) => r.costCenterId ?? STD + r.standardCostCenter;
+
+/** Carte `{ [costCenterRef]: capCents }` des plafonds actifs d'un budget (depuis `MB_budget_caps`, zéro JSONB). */
+export function capsMapOf(state, budgetId) {
+  if (!budgetId || !state?.budgetCaps) return {};
+  const out = {};
+  for (const row of objectsWith(state.budgetCaps, 'budgetId', budgetId)) {
+    if (row.state === 'active' && row.capCents != null) out[row.costCenterRef] = row.capCents;
+  }
+  return out;
+}
+
+/** Index des lignes `MB_budget_caps` d'un budget par référence de poste. */
+function capRowsByRef(state, budgetId) {
+  const byRef = new Map();
+  if (!budgetId || !state?.budgetCaps) return byRef;
+  for (const row of objectsWith(state.budgetCaps, 'budgetId', budgetId)) byRef.set(row.costCenterRef, row);
+  return byRef;
+}
+
+/** Crée ou met à jour une ligne `MB_budget_caps` (sans suppression OM, état `active | pending | removed`). */
+function upsertBudgetCap(tx, om, byRef, budgetId, costCenterRef, { state, capCents }) {
+  const existing = byRef.get(costCenterRef);
+  if (existing) {
+    if (existing.state === state && (existing.capCents ?? null) === (capCents ?? null)) return false;
+    om.update(tx, existing, { state, capCents });
+    return true;
+  }
+  const created = om.create(tx, 'budgetCap', { budgetId, costCenterRef, state, capCents });
+  byRef.set(costCenterRef, created);
+  return true;
+}
 
 /** Commandes du middleware Budget ; `kit` : sa portée, ses vues et ses gardes (assemblés dans index.mjs). */
 export function structureCommands(socle, kit) {
@@ -32,10 +64,12 @@ export function structureCommands(socle, kit) {
     initRecurringCaps(tx, budgetId, newCharges = []) {
       const b = om.owned(tx.draft, 'budget', budgetId, tx.userId);
       if (b.role !== 'life') return;
-      const pending = new Set(b.pendingCapRefs ?? []);
+      const byRef = capRowsByRef(tx.draft, budgetId);
+      const pending = new Set();
+      for (const [ref, row] of byRef) if (row.state === 'pending') pending.add(ref);
       for (const charge of newCharges) {
         const ref = centerRef(charge);
-        if (b.capsCents?.[ref] == null && !b.removedCapRefs?.includes(ref)) pending.add(ref);
+        if (!byRef.has(ref)) pending.add(ref);
       }
       if (!pending.size) return;
       const { recs, incomeCents } = recurringAveragesOf(tx.draft, tx.userId, budgetId);
@@ -43,44 +77,45 @@ export function structureCommands(socle, kit) {
       const refs = [...pending].filter((ref) => active.has(ref));
       // L'application peut régler la formule des entrées types du mois.
       const total = socle.registry.extensions('recurringIncomeCents')[0]?.(tx.draft, b, socle) ?? incomeCents;
+      let changed = false;
       if (total > 0 && refs.length) {
-        const capsCents = { ...b.capsCents };
-        for (const ref of refs) capsCents[ref] ??= total;
-        om.update(tx, b, { capsCents, ...(b.pendingCapRefs?.length ? { pendingCapRefs: [] } : {}) });
-      } else if (refs.length !== (b.pendingCapRefs?.length ?? 0) || refs.some((ref, i) => ref !== b.pendingCapRefs[i])) {
-        om.update(tx, b, { pendingCapRefs: refs });
+        for (const ref of refs) {
+          const existing = byRef.get(ref);
+          if (existing?.state === 'active') continue;
+          if (upsertBudgetCap(tx, om, byRef, budgetId, ref, { state: 'active', capCents: total })) changed = true;
+        }
+      } else {
+        for (const ref of refs) {
+          if (upsertBudgetCap(tx, om, byRef, budgetId, ref, { state: 'pending', capCents: null })) changed = true;
+        }
       }
+      if (changed) om.update(tx, b, {});
     },
 
     patchCaps(tx, budgetId, input = {}) {
-        const b = om.owned(tx.draft, 'budget', budgetId, tx.userId);
-        // `merge` : seuls les centres fournis changent (null retire leur plafond) ; sinon la liste remplace tout.
-        const caps = input.merge === true ? { ...(b.capsCents ?? {}) } : {};
-        for (const [ref, amount] of Object.entries(input.caps ?? {})) {
-          if (amount === null || amount === '') {
-            delete caps[ref];
-            continue;
-          }
-          if (!costCentersOf(tx.draft, tx.userId).some((c) => c.ref === ref && c.direction === 'charge')) fail('REFERENCE_NOT_FOUND', 'Plafond sur un centre de charges inconnu.', { field: `caps.${ref}` });
-          caps[ref] = money(`caps.${ref}`, amount, { positive: true });
+      const b = om.owned(tx.draft, 'budget', budgetId, tx.userId);
+      const byRef = capRowsByRef(tx.draft, budgetId);
+      const currentActive = capsMapOf(tx.draft, budgetId);
+      // `merge` : seuls les centres fournis changent (null retire leur plafond) ; sinon la liste remplace tout.
+      const caps = input.merge === true ? { ...currentActive } : {};
+      for (const [ref, amount] of Object.entries(input.caps ?? {})) {
+        if (amount === null || amount === '') {
+          delete caps[ref];
+          continue;
         }
-        const removed = new Set(b.removedCapRefs ?? []);
-        const pending = new Set(b.pendingCapRefs ?? []);
-        for (const ref of [...Object.keys(b.capsCents ?? {}), ...pending]) {
-          if (ref in caps || (input.merge && !Object.hasOwn(input.caps ?? {}, ref))) continue;
-          pending.delete(ref);
-          removed.add(ref);
-        }
-        for (const ref of Object.keys(caps)) {
-          pending.delete(ref);
-          removed.delete(ref);
-        }
-        om.update(tx, b, {
-          capsCents: caps,
-          ...(b.pendingCapRefs?.length ? { pendingCapRefs: [...pending] } : {}),
-          ...(removed.size || b.removedCapRefs?.length ? { removedCapRefs: [...removed] } : {}),
-        });
-        return b;
+        if (!costCentersOf(tx.draft, tx.userId).some((c) => c.ref === ref && c.direction === 'charge')) fail('REFERENCE_NOT_FOUND', 'Plafond sur un centre de charges inconnu.', { field: `caps.${ref}` });
+        caps[ref] = money(`caps.${ref}`, amount, { positive: true });
+      }
+      for (const [ref, row] of byRef) {
+        if (row.state !== 'active' && row.state !== 'pending') continue;
+        if (ref in caps || (input.merge && !Object.hasOwn(input.caps ?? {}, ref))) continue;
+        upsertBudgetCap(tx, om, byRef, budgetId, ref, { state: 'removed', capCents: null });
+      }
+      for (const [ref, capCents] of Object.entries(caps)) {
+        upsertBudgetCap(tx, om, byRef, budgetId, ref, { state: 'active', capCents });
+      }
+      om.update(tx, b, {});
+      return b;
     },
 
     /** Plafonds facultatifs par centre et par période (centimes), sur un Budget du user. */

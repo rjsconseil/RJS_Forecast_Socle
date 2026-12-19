@@ -238,7 +238,7 @@ export function createOutlookReads(socle, h, kit) {
       const next = startPeriod && b.cs?.find(startPeriod.key);
       const departure = next ? metrics.evaluate(h.metricContext(b.state, b.userId, { periodKey: next.key }), 'bpm.patrimoineConstitue').value : null;
       const accounting = h.metricContext(b.state, b.userId, { periodKey: last.periodKey });
-      startCents = departure !== null ? cents(departure) : last.bilan?.patrimoine?.stockAfterCents ??
+      startCents = departure !== null ? cents(departure) : last.stockAfterCents ?? last.bilan?.patrimoine?.stockAfterCents ??
         cents(metrics.evaluate({ ...accounting, asOf: startDate }, 'bpm.patrimoineDisponible').value);
     }
     const timeline = jalonsDeProjection({ startDate, anchor, horizonYears, depuisUnCycleClos: !!last, premierIndex: b.cs?.first.index });

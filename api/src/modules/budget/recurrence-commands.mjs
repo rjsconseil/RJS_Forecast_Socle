@@ -361,21 +361,26 @@ export function recurrenceCommands(socle, kit) {
       if (existing?.status === 'cancelled') fail('FORBIDDEN_BY_RULE', 'Cette échéance est écartée : elle ne se reporte plus.', { lineId });
       const source = existing ?? rec;
       const plannedDate = existing?.date ?? occurrence.date;
-      const carriedFrom = { lineId, date: plannedDate, periodKey: periodKey ?? null, ...(toPeriodKey ? { toPeriodKey } : {}) };
+      const carriedFromFields = {
+        carriedFromLineId: lineId,
+        carriedFromDate: plannedDate,
+        carriedFromPeriodKey: periodKey ?? null,
+        carriedFromToPeriodKey: toPeriodKey ?? null,
+      };
       // Saisie ponctuelle : même opération, nouvelle date prévue.
       if (existing && !existing.recurrenceId) {
         guard(tx.draft, existing, [target], [target], { carried: true });
-        om.update(tx, existing, { date: target, carriedFrom });
+        om.update(tx, existing, { date: target, ...carriedFromFields });
         return { operationId: existing.id, moved: true };
       }
       // Occurrence : écartée de son cycle, remplacée par une saisie ponctuelle prévue dans le cycle cible.
       const reason = `${toPeriodLabel ? `Reportée en ${toPeriodLabel}` : 'Reportée au cycle suivant'}${periodLabel ? ` (${periodLabel})` : ''}`;
-      const carriedTo = { periodKey: toPeriodKey, date: target };
-      if (existing) om.update(tx, existing, { status: 'cancelled', cancelledFrom: existing.status, cancelReason: reason, closedAt: tx.now, closedOn: today(), carriedTo });
+      const carriedToFields = { carriedToPeriodKey: toPeriodKey ?? null, carriedToDate: target };
+      if (existing) om.update(tx, existing, { status: 'cancelled', cancelledFrom: existing.status, cancelReason: reason, closedAt: tx.now, closedOn: today(), ...carriedToFields });
       else {
         om.create(tx, 'operation', {
           budgetId: rec.budgetId, direction: rec.direction, label: rec.label, amountCents: rec.amountCents, date: occurrence.date,
-          status: 'cancelled', cancelledFrom: 'planned', cancelReason: reason, closedAt: tx.now, closedOn: today(), carriedTo, realizedAmountCents: null, realizedDate: null,
+          status: 'cancelled', cancelledFrom: 'planned', cancelReason: reason, closedAt: tx.now, closedOn: today(), ...carriedToFields, realizedAmountCents: null, realizedDate: null,
           recurrenceId: rec.id, occurrenceDate: occurrence.date, note: rec.note ?? null, taskId: rec.taskId ?? null,
           standardCostCenter: rec.standardCostCenter, costCenterId: rec.costCenterId, categoryId: rec.categoryId ?? null,
         });
@@ -384,7 +389,7 @@ export function recurrenceCommands(socle, kit) {
         recurrenceId: null, occurrenceDate: null, budgetId: source.budgetId, direction: source.direction, label: source.label,
         amountCents: source.amountCents, date: target, status: 'planned', entryStatus: 'planned', enteredOn: today(), realizedAmountCents: null, realizedDate: null,
         note: source.note ?? null, taskId: source.taskId ?? null, standardCostCenter: source.standardCostCenter, costCenterId: source.costCenterId,
-        categoryId: source.categoryId ?? null, ...(source.plannedFundingSource !== undefined ? { plannedFundingSource: source.plannedFundingSource } : {}), carriedFrom,
+        categoryId: source.categoryId ?? null, ...(source.plannedFundingSource !== undefined ? { plannedFundingSource: source.plannedFundingSource } : {}), ...carriedFromFields,
       };
       guard(tx.draft, { ...fields, userId: tx.userId }, [target], [target], { carried: true });
       return { operationId: om.create(tx, 'operation', fields).id, moved: false };

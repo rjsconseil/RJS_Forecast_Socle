@@ -7,8 +7,8 @@ import { q } from './tables.mjs';
 export const NULL_FIELDS = '_forecast_json_nulls';
 const TYPES = { string: 'text', number: 'numeric', boolean: 'boolean' };
 const valueType = (value) => value === null ? null : (TYPES[typeof value] ?? 'jsonb');
-// Type métier → type des valeurs JSON dont il précise le sens (une date reste écrite en texte par le code).
-const PRECISE = Object.freeze({ date: 'text', timestamptz: 'text', bigint: 'numeric', integer: 'numeric' });
+// Type métier → type des valeurs JSON dont il précise le sens (une date reste écrite en texte par le code ; un tableau de textes text[] reste un tableau JSON).
+const PRECISE = Object.freeze({ date: 'text', timestamptz: 'text', bigint: 'numeric', integer: 'numeric', 'text[]': 'jsonb' });
 /** Une colonne de type `current` accepte des valeurs de type `wanted` sans conversion. */
 export const compatible = (current, wanted) => !wanted || current === wanted || current === 'jsonb'
   || PRECISE[wanted] === current || PRECISE[current] === wanted;

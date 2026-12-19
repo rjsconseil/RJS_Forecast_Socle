@@ -116,8 +116,11 @@ CREATE OR REPLACE FUNCTION "FUNC_MB_perspectives_entrees_communes"(profil text)
 RETURNS TABLE (sorte text, id text, valeurs text)
 LANGUAGE sql STABLE AS $$
   SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b."capsCents", b.name)::text AS valeurs
+    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b.name)::text AS valeurs
     FROM "MB_budgets" b WHERE b.user_id = profil
+    UNION ALL
+    SELECT 'plafond', bc.id, row(bc."budgetId", bc."costCenterRef", bc."capCents", bc.state)::text
+    FROM "MB_budget_caps" bc WHERE bc.user_id = profil AND bc.state = 'active'
     UNION ALL
     SELECT 'mouvement', o.id, row(o."budgetId", o.status, o.direction, o."amountCents", o."realizedAmountCents", o.date,
                                   o."accountingDate", o."realizedDate", o."recurrenceId", o."occurrenceDate", o.label,
@@ -139,7 +142,10 @@ LANGUAGE sql STABLE AS $$
     UNION ALL
     SELECT 'cycle', c.id, row(c."cycleLinkId", c."periodKey", c."idCycle")::text FROM "CL_cycles" c WHERE c.user_id = profil
     UNION ALL
-    SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."capsCents")::text FROM "CL_closures" k WHERE k.user_id = profil
+    SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."capsFrozen")::text FROM "CL_closures" k WHERE k.user_id = profil
+    UNION ALL
+    SELECT 'plafond_cloture', cc.id, row(cc."closureId", cc."costCenterRef", cc."capCents")::text
+    FROM "CL_closure_caps" cc WHERE cc.user_id = profil
     UNION ALL
     SELECT 'imputation', i.id, row(i."budgetId", i."parentBudgetId", i."effectiveFundingSource", i."effectiveAccountingDate")::text
     FROM "VIEW_MP_imputations" i WHERE i.user_id = profil

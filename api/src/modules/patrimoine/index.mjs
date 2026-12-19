@@ -146,19 +146,29 @@ export default {
     const { om } = socle;
     const patrimoineOf = (state, userId) => om.list(state, 'patrimoine', (p) => p.userId === userId)[0] ?? null;
 
+    const objectives = createObjectives(socle);
     const view = (state, p) => {
       const caps = capitalizationsOf(state, socle, p.id);
       const capitalizedCents = socle.lecture(state, 'wealth').get(p.id)?.capitalizedCents ?? 0;
       return {
-        patrimoine: { ...p, openingStock: toEuros(p.openingStockCents), objective: toEuros(p.objectiveCents) },
-        capitalizations: caps.map((c) => ({ ...c, amount: toEuros(c.amountCents) })),
+        patrimoine: {
+          ...p,
+          openingStock: toEuros(p.openingStockCents),
+          objective: toEuros(p.objectiveCents),
+          projectionSettings: objectives.projectionSettingsOf(state, p.id),
+        },
+        capitalizations: caps.map((c) => ({
+          ...c,
+          amount: toEuros(c.amountCents),
+          source: c.sourceKind ? { kind: c.sourceKind, id: c.sourceId ?? null } : null,
+        })),
         // Lecture brute de test ; les chiffres présentés à l'utilisateur passent par les métriques BPM.
         raw: { openingStock: toEuros(p.openingStockCents), capitalized: toEuros(capitalizedCents) },
       };
     };
 
     return {
-      ...createObjectives(socle),
+      ...objectives,
       patrimoineOf,
 
       /** Patrimoine unique du user (PAT-01) : même racine noyau que le Budget « Projet de vie ». */
@@ -183,7 +193,14 @@ export default {
       buildCapitalization(tx, { patrimoineId, amountCents, date: on, label, source }) {
         om.owned(tx.draft, 'patrimoine', patrimoineId, tx.userId);
         integer('amountCents', amountCents);
-        return om.create(tx, 'capitalization', { patrimoineId, amountCents, date: date('date', on, { required: true }), label: text('label', label, { required: true }), source });
+        return om.create(tx, 'capitalization', {
+          patrimoineId,
+          amountCents,
+          date: date('date', on, { required: true }),
+          label: text('label', label, { required: true }),
+          sourceKind: source?.kind ?? null,
+          sourceId: source?.id ?? null,
+        });
       },
 
       /** Correction d'un champ figé par l'administration (socle/champs-figes.mjs) : l'écriture reste celle de Patrimoine. */
@@ -246,7 +263,7 @@ export default {
       return {
         capitalisations: tous(state.capitalizations)
           .filter(inScope)
-          .map((c) => ({ capitalizationId: c.id, userId: c.userId, patrimoineId: c.patrimoineId, amount: toEuros(c.amountCents), date: c.date, label: c.label, sourceId: c.source?.id ?? null })),
+          .map((c) => ({ capitalizationId: c.id, userId: c.userId, patrimoineId: c.patrimoineId, amount: toEuros(c.amountCents), date: c.date, label: c.label, sourceId: c.sourceId ?? null })),
       };
     },
     csv: {

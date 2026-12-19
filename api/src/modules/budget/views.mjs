@@ -5,6 +5,7 @@ import { fail } from '../../socle/errors.mjs';
 import { text } from '../../socle/validation.mjs';
 import { CADENCE_LABEL } from './recurrence.mjs';
 import { STD } from './lines.mjs';
+import { capsMapOf } from './structure.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 
 export const DIRECTIONS = ['income', 'charge'];
@@ -90,6 +91,19 @@ export function createBudgetViews(socle) {
 
   const operationView = (state, o) => ({
     ...o,
+    ...(o.carriedFromLineId
+      ? {
+        carriedFrom: {
+          lineId: o.carriedFromLineId,
+          date: o.carriedFromDate ?? null,
+          periodKey: o.carriedFromPeriodKey ?? null,
+          ...(o.carriedFromToPeriodKey ? { toPeriodKey: o.carriedFromToPeriodKey } : {}),
+        },
+      }
+      : {}),
+    ...(o.carriedToPeriodKey || o.carriedToDate
+      ? { carriedTo: { periodKey: o.carriedToPeriodKey ?? null, date: o.carriedToDate ?? null } }
+      : {}),
     amount: toEuros(o.amountCents),
     realizedAmount: toEuros(o.realizedAmountCents),
     directionLabel: DIRECTION_LABEL[o.direction],
@@ -113,8 +127,14 @@ export function createBudgetViews(socle) {
 
   function budgetView(state, b) {
     const ops = om.by(state, 'operation', 'budgetId', b.id);
+    const hasSurplus = b.surplusTargetCents != null && b.surplusPeriods != null && b.surplusStartKey;
     return {
       ...b,
+      capsCents: capsMapOf(state, b.id),
+      objectives: {
+        savingsTargetCents: b.savingsTargetCents ?? null,
+        surplus: hasSurplus ? { targetCents: b.surplusTargetCents, periods: b.surplusPeriods, startKey: b.surplusStartKey } : null,
+      },
       projectTitle: state.coreProjects[b.coreProjectId]?.title ?? null,
       parentBudgetName: b.parentBudgetId ? state.budgets[b.parentBudgetId]?.name ?? null : null,
       operationCount: ops.length,

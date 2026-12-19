@@ -25,8 +25,7 @@ BEGIN
   RETURN QUERY EXECUTE format($q$
     WITH p AS (
       SELECT c."periodKey", c."periodStart", c."periodEnd", c.vie, k.id AS cloture,
-             (SELECT b."capsCents" FROM "MB_budgets" b WHERE b.user_id = $1 AND b.id = c.vie) AS plafonds,
-             k."capsCents" AS figes
+             coalesce(k."capsFrozen", false) AS "capsFrozen"
       FROM "FUNC_CL_vie_cadre"($1, $2) c
       JOIN "CL_cycle_links" l ON (l.user_id, l.id) = ($1, c."cycleLinkId")
       LEFT JOIN "CL_closures" k ON (k.user_id, k."cycleLinkId", k."periodKey") = ($1, c."cycleLinkId", c."periodKey")
@@ -66,11 +65,11 @@ BEGIN
       GROUP BY x."periodKey", x.ref, x.direction
     ),
     q AS (
-      SELECT p."periodKey", k.ref, k.cle, k.sens, k.libelle, k.std, true AS connu, k.ordre, p.plafonds, p.figes, p.cloture
+      SELECT p."periodKey", k.ref, k.cle, k.sens, k.libelle, k.std, true AS connu, k.ordre, p.vie, p.cloture, p."capsFrozen"
       FROM p CROSS JOIN k
       UNION ALL
       SELECT r."periodKey", r.ref, replace(r.ref, 'std:', ''), r.direction, replace(r.ref, 'std:', '') || ' (retiré)',
-             r.ref LIKE 'std:%%', false, r.ordre, p.plafonds, p.figes, p.cloture
+             r.ref LIKE 'std:%%', false, r.ordre, p.vie, p.cloture, p."capsFrozen"
       FROM r JOIN p ON p."periodKey" = r."periodKey"
     ),
     m AS (
@@ -79,11 +78,13 @@ BEGIN
              coalesce(sum(x.prevu) FILTER (WHERE x.est_ouvert = 1), 0)::bigint AS reste,
              outils."FUNC_arrondi"(coalesce(sum(%1$s), 0), %2$s)::bigint AS non_realise,
              outils."FUNC_arrondi"(coalesce(sum(%3$s), 0), %4$s)::bigint AS prevu,
-             CASE WHEN q.sens = 'charge' THEN (q.plafonds ->> q.ref)::bigint END AS plafond,
-             CASE WHEN q.sens = 'charge' THEN (coalesce(q.figes, q.plafonds) ->> q.ref)::bigint END AS plafond_periode
+             CASE WHEN q.sens = 'charge' THEN bc."capCents" END AS plafond,
+             CASE WHEN q.sens = 'charge' THEN CASE WHEN q."capsFrozen" THEN cc."capCents" ELSE bc."capCents" END END AS plafond_periode
       FROM q
+      LEFT JOIN "MB_budget_caps" bc ON q.sens = 'charge' AND (bc.user_id, bc."budgetId", bc."costCenterRef") = ($1, q.vie, q.ref) AND bc.state = 'active'
+      LEFT JOIN "CL_closure_caps" cc ON q.sens = 'charge' AND q."capsFrozen" AND (cc.user_id, cc."closureId", cc."costCenterRef") = ($1, q.cloture, q.ref)
       LEFT JOIN x ON (x."periodKey", x.ref, x.direction) = (q."periodKey", q.ref, q.sens)
-      GROUP BY q."periodKey", q.ref, q.cle, q.sens, q.libelle, q.std, q.connu, q.ordre, q.plafonds, q.figes
+      GROUP BY q."periodKey", q.ref, q.cle, q.sens, q.libelle, q.std, q.connu, q.ordre, q."capsFrozen", bc."capCents", cc."capCents"
     ),
     -- Base des parts de chaque période : les entrées reçues si elles sont positives et couvrent les dépenses.
     b AS (
@@ -167,8 +168,11 @@ CREATE OR REPLACE FUNCTION "FUNC_MB_postes_entrees_communes"(profil text)
 RETURNS TABLE (sorte text, id text, valeurs text)
 LANGUAGE sql STABLE AS $$
   SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b."capsCents", b.name)::text AS valeurs
+    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b.name)::text AS valeurs
     FROM "MB_budgets" b WHERE b.user_id = profil
+    UNION ALL
+    SELECT 'plafond', bc.id, row(bc."budgetId", bc."costCenterRef", bc."capCents", bc.state)::text
+    FROM "MB_budget_caps" bc WHERE bc.user_id = profil AND bc.state = 'active'
     UNION ALL
     SELECT 'mouvement', o.id, row(o."budgetId", o.status, o.direction, o."amountCents", o."realizedAmountCents", o.date,
                                   o."accountingDate", o."realizedDate", o."recurrenceId", o."occurrenceDate", o.label,
@@ -190,7 +194,10 @@ LANGUAGE sql STABLE AS $$
     UNION ALL
     SELECT 'cycle', c.id, row(c."cycleLinkId", c."periodKey", c."idCycle")::text FROM "CL_cycles" c WHERE c.user_id = profil
     UNION ALL
-    SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."capsCents")::text FROM "CL_closures" k WHERE k.user_id = profil
+    SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."capsFrozen")::text FROM "CL_closures" k WHERE k.user_id = profil
+    UNION ALL
+    SELECT 'plafond_cloture', cc.id, row(cc."closureId", cc."costCenterRef", cc."capCents")::text
+    FROM "CL_closure_caps" cc WHERE cc.user_id = profil
     UNION ALL
     SELECT 'imputation', i.id, row(i."budgetId", i."parentBudgetId", i."effectiveFundingSource", i."effectiveAccountingDate")::text
     FROM "VIEW_MP_imputations" i WHERE i.user_id = profil

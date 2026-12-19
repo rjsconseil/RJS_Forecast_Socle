@@ -33,7 +33,7 @@ export function createReads(socle, h) {
     const budgets = om
       .list(state, 'budget', (b) => b.userId === userId)
       .sort((a, b) => (a.role === b.role ? a.createdAt.localeCompare(b.createdAt) : a.role === 'life' ? -1 : 1))
-      .map((b) => ({ id: b.id, name: b.role === 'life' ? 'Budget du projet de vie' : b.name, role: b.role, coreProjectId: b.coreProjectId, fundingSource: fundingSourceOf(b, state), capsCents: b.capsCents ?? {}, revision: b.revision }));
+      .map((b) => ({ id: b.id, name: b.role === 'life' ? 'Budget du projet de vie' : b.name, role: b.role, coreProjectId: b.coreProjectId, fundingSource: fundingSourceOf(b, state), capsCents: budget().capsMapOf(state, b.id), revision: b.revision }));
     return { state, userId, comp, cycle, cs, mctx, period: mctx.period, budgets };
   }
 

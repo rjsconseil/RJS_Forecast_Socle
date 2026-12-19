@@ -5,6 +5,7 @@
 import { BPM_VARIABLES } from './variables.mjs';
 import { bpmLectures } from './lectures.mjs';
 import { fail } from '../../socle/errors.mjs';
+import { objectsWith } from '../../socle/indexes.mjs';
 import { today } from '../budget/api.mjs';
 import { joursRestants } from '../../socle/clock.mjs';
 import { cents, euros } from './format.mjs';
@@ -36,7 +37,7 @@ export default {
   level: 3,
   dependsOn: ['users', 'core', 'budget', 'patrimoine', 'calendar', 'financement'],
   // P4 · Lecture déclarée : l'application assemble ses pages en lisant ces natures des couches inférieures.
-  reads: ['user', 'coreProject', 'task', 'budget', 'operation', 'recurrence', 'costCenter', 'envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn', 'patrimoine', 'capitalization', 'lifeGoal'],
+  reads: ['user', 'coreProject', 'task', 'budget', 'budgetCap', 'operation', 'recurrence', 'costCenter', 'envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn', 'patrimoine', 'capitalization', 'lifeGoal'],
   kinds: {
     bpmComposition: {
       collection: 'bpmCompositions',
@@ -57,6 +58,24 @@ export default {
         patrimoineId: { kind: 'patrimoine', required: true },
         capitalizationId: { kind: 'capitalization' },
       },
+    },
+    closureCap: {
+      collection: 'closureCaps',
+      prefix: 'clcp',
+      label: 'Plafond figé de clôture',
+      references: { closureId: { kind: 'closure', required: true } },
+    },
+    closureProject: {
+      collection: 'closureProjects',
+      prefix: 'clpr',
+      label: 'Projet figé de clôture',
+      references: { closureId: { kind: 'closure', required: true } },
+    },
+    closingDecision: {
+      collection: 'closingDecisions',
+      prefix: 'cldc',
+      label: 'Décision de clôture',
+      references: { cycleLinkId: { kind: 'cycleLink', required: true } },
     },
   },
 
@@ -123,10 +142,21 @@ export default {
         });
     }
 
+    /** Carte `{ [costCenterRef]: capCents }` des plafonds figés d'une clôture (table `CL_closure_caps`). */
+    function closureCapsMapOf(state, closureId) {
+      if (!closureId || !state?.closureCaps) return {};
+      const out = {};
+      for (const row of objectsWith(state.closureCaps, 'closureId', closureId)) {
+        if (row.capCents != null) out[row.costCenterRef] = row.capCents;
+      }
+      return out;
+    }
+
     /** Vue d'une clôture ; son ID_CYCLE est celui qu'elle a gardé, sinon celui du cycle enregistré (clôture antérieure à l'ID). */
     function closureView(c, state = null) {
       const idCycle = c.idCycle ?? (state ? cyclePeriodsOf(state, c.cycleLinkId).get(c.periodKey)?.idCycle : null) ?? null;
-      return { ...c, idCycle, result: euros(c.resultCents) };
+      const capsCents = c.capsFrozen ? closureCapsMapOf(state, c.id) : (c.capsCents ?? {});
+      return { ...c, idCycle, capsCents, result: euros(c.resultCents) };
     }
 
     /**
@@ -181,6 +211,7 @@ export default {
       metricContext: (state, userId, options) => metricContext(state, userId, socle, options),
       cycleState,
       closuresOf,
+      closureCapsMapOf,
     });
 
     // Projets de la vie : budget attribué, ventilation, dépassements, retours (voir projects.mjs).
@@ -213,6 +244,7 @@ export default {
       const sourceOperationIds = [...new Set(collectSources(result.inputs).filter((s) => s.kind === 'operation').map((s) => s.id))];
       // Le cycle clos et celui que sa clôture lance sont enregistrés avec leur ID_CYCLE (CL_cycles).
       ensureCyclePeriods(tx, socle, cycle, { upToIndex: period.index + 1 });
+      const frozenCaps = socle.modules.budget.capsMapOf(tx.before, comp.budgetId);
       const closure = om.create(tx, 'closure', {
         cycleLinkId: cycle.id,
         idCycle: cyclePeriodsOf(tx.draft, cycle.id).get(period.key)?.idCycle ?? null,
@@ -230,14 +262,42 @@ export default {
         figures,
         stockBeforeCents: cents(preview.stockBefore),
         sourceOperationIds,
-        // Plafonds des postes figés à la clôture : les dépassements du cycle ne bougent plus si un plafond change ensuite.
-        capsCents: { ...(tx.before.budgets[comp.budgetId].capsCents ?? {}) },
+        // Plafonds des postes figés à la clôture dans CL_closure_caps (indicateur booléen sur la clôture).
+        capsFrozen: true,
+        // Colonnes scalaires du bilan figé (exploitées directement par le SQL sans parser le JSONB).
+        bilanRecorded: true,
+        capitalizedCents: bilan.patrimoine?.capitalizedCents ?? resultCents,
+        projectsCents: bilan.patrimoine?.projectsCents ?? 0,
+        withdrawnCents: bilan.patrimoine?.withdrawnCents ?? 0,
+        receivedCents: bilan.flows?.receivedCents ?? 0,
+        spentCents: bilan.flows?.spentCents ?? 0,
+        stockAfterCents: bilan.patrimoine?.stockAfterCents ?? null,
+        deferredCount: journey?.deferred?.length ?? 0,
         // Épargne visée figée à la clôture : le cycle se juge partout sur elle, même si elle change ensuite.
         savingsTargetCents: bilan.flows.savingsTargetCents,
         // Bilan du cycle (faits et faits marquants), figé à la clôture.
         bilan,
         ...(journey ? { journey } : {}),
       });
+      for (const [costCenterRef, capCents] of Object.entries(frozenCaps)) {
+        om.create(tx, 'closureCap', { closureId: closure.id, costCenterRef, capCents });
+      }
+      for (const [idx, p] of (bilan.projects ?? []).entries()) {
+        om.create(tx, 'closureProject', {
+          closureId: closure.id,
+          rang: idx + 1,
+          fundingSource: p.fundingSource ?? 'cycle',
+          budgetId: p.budgetId,
+          coreProjectId: p.coreProjectId ?? null,
+          name: p.name ?? '',
+          paidCents: p.paidCents ?? 0,
+          paymentCount: p.paymentCount ?? 0,
+          allocationCents: p.allocationCents ?? null,
+          allocationDate: p.allocationDate ?? null,
+          allocatedInPeriod: Boolean(p.allocatedInPeriod),
+          paidToDateCents: p.paidToDateCents ?? 0,
+        });
+      }
       const cap = socle.modules.patrimoine.buildCapitalization(tx, {
         patrimoineId: comp.patrimoineId,
         amountCents: resultCents,

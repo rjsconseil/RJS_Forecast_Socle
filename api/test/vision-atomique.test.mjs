@@ -26,8 +26,8 @@ test('cap combiné · une révision par propriétaire, une commande et un seul e
   const result = await enregistrer(cap);
   const apres = lire();
   assert.equal(apres.patrimoine.objectiveCents, 6500000);
-  assert.equal(apres.patrimoine.projectionSettings.horizonYears, 11);
-  assert.equal(apres.budget.objectives.savingsTargetCents, 25000);
+  assert.equal(apres.patrimoine.horizonYears, 11);
+  assert.equal(apres.budget.savingsTargetCents, 25000);
   assert.equal(apres.revision, avant.revision + 1);
   for (const owner of ['composition', 'budget', 'patrimoine']) {
     assert.equal(apres[owner].revision, avant[owner].revision + 1);
@@ -65,6 +65,9 @@ test('cap combiné · retirer la cible explicitement, sans modifier le point de 
   const { patrimoine, budget } = lire();
   assert.equal(patrimoine.objectiveCents, null);
   assert.equal(patrimoine.openingStockCents, avant.openingStockCents);
-  assert.deepEqual(patrimoine.projectionSettings, avant.projectionSettings);
-  assert.equal(budget.objectives.savingsTargetCents, 0);
+  assert.equal(patrimoine.horizonYears, avant.horizonYears);
+  assert.equal(patrimoine.annualReturnPct, avant.annualReturnPct);
+  assert.equal(patrimoine.inflationPct, avant.inflationPct);
+  assert.equal(patrimoine.contributionCents, avant.contributionCents);
+  assert.equal(budget.savingsTargetCents, 0);
 });
