@@ -422,6 +422,7 @@ const CORE_COLUMNS = Object.freeze({
     decidedAt: 'date',
     billingDate: 'date',
     billedAt: 'date',
+    cancelledAt: 'date',
   },
   envelopeRequests: {
     ...OM_BASE,
@@ -447,6 +448,7 @@ const CORE_COLUMNS = Object.freeze({
     createdEntryType: 'text',
     createdEntryId: 'text',
     triggeredAt: 'date',
+    cancelledAt: 'date',
   },
   calendarPreferences: {
     ...OM_BASE,
@@ -595,9 +597,9 @@ const JOURS_EN_AT = Object.freeze({
   projectOverruns: ['requestedAt', 'decidedAt', 'billedAt', 'cancelledAt'],
   taskBudgetRequests: ['requestedAt', 'decidedAt'],
   envelopes: ['abandonedAt'],
-  envelopeOverruns: ['requestedAt', 'decidedAt', 'billedAt'],
+  envelopeOverruns: ['requestedAt', 'decidedAt', 'billedAt', 'cancelledAt'],
   envelopeRequests: ['requestedAt', 'decidedAt'],
-  envelopeReturns: ['triggeredAt'],
+  envelopeReturns: ['triggeredAt', 'cancelledAt'],
   recurrences: ['cancelledAt'],
   budgets: ['abandonedAt'],
 });

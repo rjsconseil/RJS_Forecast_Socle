@@ -70,7 +70,7 @@ function readStored(): string | null {
  * Les lectures qui exigent un utilisateur côté serveur (refus CONTEXT_REQUIRED). Un test de l'API vérifie
  * que cette liste reste alignée sur le serveur (`api/test/anonymous-reads.test.mjs`).
  */
-export const USER_BOUND_READS = ['/api/bpm/', '/api/budget/', '/api/patrimoine', '/api/projects', '/api/tasks', '/api/admin/calculs-de-base'];
+export const USER_BOUND_READS = ['/api/bpm/', '/api/budget/', '/api/financement/envelopes', '/api/patrimoine', '/api/projects', '/api/tasks', '/api/admin/calculs-de-base'];
 /** Les lectures du calendrier ouvertes à tous ; une instance de calendrier (`/api/calendar/<id>`) exige un utilisateur. */
 export const OPEN_CALENDAR_READS = ['/api/calendar', '/api/calendar/catalog'];
 export function needsUser(url: string): boolean {

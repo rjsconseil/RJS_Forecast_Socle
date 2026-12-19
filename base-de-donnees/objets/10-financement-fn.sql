@@ -157,7 +157,7 @@ BEGIN
     ret AS (
       SELECT rt."envelopeId", count(*)::integer AS nb_retours
       FROM "FN_envelope_returns" rt
-      WHERE rt.user_id = $1
+      WHERE rt.user_id = $1 AND rt."cancelledAt" IS NULL
       GROUP BY rt."envelopeId"
     ),
     tt AS (
@@ -423,13 +423,13 @@ LANGUAGE sql STABLE AS $$
     SELECT 'enveloppe' AS sorte, e.id, e.valeurs FROM e
     UNION ALL
     SELECT 'depassement', o.id, row(o."envelopeId", o."requestId", o."requesterType", o."requesterId", o.status,
-                                    o."amountCents", o."billingDate", o."decidedAt", o."requestedAt", o."createdAt")::text
+                                    o."amountCents", o."billingDate", o."decidedAt", o."requestedAt", o."createdAt", o."cancelledAt")::text
     FROM "FN_envelope_overruns" o WHERE o.user_id = profil
     UNION ALL
     SELECT 'demande', r.id, row(r."envelopeId", r."overrunId", r."requesterType", r."requesterId", r.status, r."amountCents")::text
     FROM "FN_envelope_requests" r WHERE r.user_id = profil
     UNION ALL
-    SELECT 'retour', rt.id, row(rt."envelopeId", rt."sourceType", rt."sourceId", rt."amountCents", rt.cadence, rt."triggeredAt")::text
+    SELECT 'retour', rt.id, row(rt."envelopeId", rt."sourceType", rt."sourceId", rt."amountCents", rt.cadence, rt."triggeredAt", rt."cancelledAt")::text
     FROM "FN_envelope_returns" rt WHERE rt.user_id = profil
     UNION ALL
     SELECT 'cible', c.project_id, row(c."envelopeId", c.budget_id)::text FROM cibles c
