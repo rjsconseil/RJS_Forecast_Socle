@@ -249,7 +249,7 @@ RETURNS TABLE (id text, "envelopeId" text, "requesterType" text, "requesterId" t
                "cashRemainingCents" bigint, "remainingCents" bigint, over boolean, "unusedCents" bigint,
                "requestCents" bigint, "requestOverCeilingCents" bigint, "requestTopUpOverCeilingCents" bigint,
                "hasCharges" boolean, "hasPaidBefore" boolean, "notPlannedCents" bigint,
-               "budgetGaugeCents" bigint, "effectiveSpentCents" bigint)
+               "budgetGaugeCents" bigint, "effectiveSpentCents" bigint, "computedGaugeCents" bigint)
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
   heures constant text[] := ARRAY['heuresPrevues', 'heuresPassees'];
@@ -324,7 +324,7 @@ BEGIN
            y.demande, y.parts - coalesce(y.part, 0) + y.demande - y.plafond,
            CASE WHEN y.demande IS NOT NULL THEN y.parts + greatest(0, y.demande - coalesce(y.part, 0)) - y.plafond END,
            y.avec_charges, y.avec_avant, (y.part - y.engage)::bigint,
-           y.jauge, y.depense_effective
+           y.jauge, y.depense_effective, (coalesce(y.part, 0) - y.paye)::bigint
     FROM y
     ORDER BY 1
   $q$,
@@ -501,7 +501,7 @@ CREATE TABLE IF NOT EXISTS "FN_res_ventilations" (
   "purchaseEquivalentHours" double precision, "cashRemainingCents" bigint, "remainingCents" bigint, over boolean,
   "unusedCents" bigint, "requestCents" bigint, "requestOverCeilingCents" bigint, "requestTopUpOverCeilingCents" bigint,
   "hasCharges" boolean, "hasPaidBefore" boolean, "notPlannedCents" bigint,
-  "budgetGaugeCents" bigint, "effectiveSpentCents" bigint,
+  "budgetGaugeCents" bigint, "effectiveSpentCents" bigint, "computedGaugeCents" bigint,
   PRIMARY KEY (user_id, id));
 
 CREATE TABLE IF NOT EXISTS "FN_res_abandon" (
@@ -640,7 +640,7 @@ BEGIN
         r."workConsumptionPercent", r."purchaseConsumptionPercent", r."purchaseEquivalentHours", r."cashRemainingCents",
         r."remainingCents", r.over, r."unusedCents", r."requestCents", r."requestOverCeilingCents",
         r."requestTopUpOverCeilingCents", r."hasCharges", r."hasPaidBefore", r."notPlannedCents",
-        r."budgetGaugeCents", r."effectiveSpentCents"
+        r."budgetGaugeCents", r."effectiveSpentCents", r."computedGaugeCents"
         FROM "FN_res_ventilations" r WHERE r.user_id = profil;
       issue := 'reutilise';
     ELSE
@@ -650,7 +650,7 @@ BEGIN
         f."workConsumptionPercent", f."purchaseConsumptionPercent", f."purchaseEquivalentHours", f."cashRemainingCents",
         f."remainingCents", f.over, f."unusedCents", f."requestCents", f."requestOverCeilingCents",
         f."requestTopUpOverCeilingCents", f."hasCharges", f."hasPaidBefore", f."notPlannedCents",
-        f."budgetGaugeCents", f."effectiveSpentCents"
+        f."budgetGaugeCents", f."effectiveSpentCents", f."computedGaugeCents"
         FROM "FUNC_FN_ventilations"(profil, jour) f;
       issue := 'recalcule';
     END IF;
@@ -670,14 +670,14 @@ BEGIN
       "timeRemainingPct", "timeRemainingCents", "timeConsumptionPercent", "timeConsumedCents", "workConsumptionPercent",
       "purchaseConsumptionPercent", "purchaseEquivalentHours", "cashRemainingCents", "remainingCents", over, "unusedCents",
       "requestCents", "requestOverCeilingCents", "requestTopUpOverCeilingCents", "hasCharges", "hasPaidBefore",
-      "notPlannedCents", "budgetGaugeCents", "effectiveSpentCents")
+      "notPlannedCents", "budgetGaugeCents", "effectiveSpentCents", "computedGaugeCents")
     SELECT profil, f.id, f."envelopeId", f."requesterType", f."requesterId", f."shareCents", f."engagedCents",
       f."paidCents", f."openCents", f.unbounded, f."paidBeforeCents", f."restMode", f."restCents", f."spentCostCents",
       f."timeRemainingPct", f."timeRemainingCents", f."timeConsumptionPercent", f."timeConsumedCents",
       f."workConsumptionPercent", f."purchaseConsumptionPercent", f."purchaseEquivalentHours", f."cashRemainingCents",
       f."remainingCents", f.over, f."unusedCents", f."requestCents", f."requestOverCeilingCents",
       f."requestTopUpOverCeilingCents", f."hasCharges", f."hasPaidBefore", f."notPlannedCents",
-      f."budgetGaugeCents", f."effectiveSpentCents"
+      f."budgetGaugeCents", f."effectiveSpentCents", f."computedGaugeCents"
     FROM "FUNC_FN_ventilations"(profil, jour) f;
     GET DIAGNOSTICS nb = ROW_COUNT;
     CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
@@ -689,7 +689,7 @@ BEGIN
     r."workConsumptionPercent", r."purchaseConsumptionPercent", r."purchaseEquivalentHours", r."cashRemainingCents",
     r."remainingCents", r.over, r."unusedCents", r."requestCents", r."requestOverCeilingCents",
     r."requestTopUpOverCeilingCents", r."hasCharges", r."hasPaidBefore", r."notPlannedCents",
-    r."budgetGaugeCents", r."effectiveSpentCents"
+    r."budgetGaugeCents", r."effectiveSpentCents", r."computedGaugeCents"
     FROM "FN_res_ventilations" r WHERE r.user_id = profil;
 END $$;
 

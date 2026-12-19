@@ -7,6 +7,7 @@ import { CADENCE_LABEL } from './recurrence.mjs';
 import { toEuros } from './views.mjs';
 import { fmt, inRegime, standardOfProject, sharesOf, returnsOf, requestsOf, openRequest, isAbandoned, abandonedRefusal, fundingFigures, reglementDe } from './funding-rules.mjs';
 import { pendingFor } from './funding.mjs';
+import { mirrorReturnTriggered } from './funding-fn-bridge.mjs';
 
 /** Crée le revenu de retour d'une tâche dans le budget de vie (ponctuel ou récurrent), dans la transaction. */
 export function triggerReturn(tx, socle, b, task, ret) {
@@ -25,6 +26,7 @@ export function triggerReturn(tx, socle, b, task, ret) {
   };
   const entry = ret.cadence === 'once' ? budget.buildOperation(tx, { ...input, date: now, status: 'planned' }) : budget.buildRecurrence(tx, { ...input, cadence: ret.cadence, firstDate: now });
   socle.om.update(tx, b, { taskReturns: { ...returnsOf(b), [task.id]: { ...ret, entryId: entry.id, entryKind: entry.kind, triggeredAt: now } } });
+  mirrorReturnTriggered(tx, socle, b, task.id, { createdEntryType: entry.kind, createdEntryId: entry.id, triggeredAt: now });
   const when = ret.cadence === 'once' ? `prévu le ${now}` : `${CADENCE_LABEL[ret.cadence].toLowerCase()}, dès le ${now}`;
   return { module: 'budget', kind: 'projectReturn', message: `Retour au budget de vie enregistré : « ${ret.label} », ${fmt(ret.amountCents)} (${when}).`, ids: [entry.id] };
 }

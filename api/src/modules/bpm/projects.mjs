@@ -37,9 +37,14 @@ export function projectBudget(state, b, now = today()) {
   return fig;
 }
 
-/** Période du cycle de l'application qui contient une date : fournie au middleware Budget pour dater la facturation. */
+/** Période du cycle de l'application qui contient une date : fournie aux middlewares Budget et Financement pour dater la facturation. */
 export const projectExtensions = {
   fundingPeriod(state, userId, ymd) {
+    const comp = compositionOf(state, userId);
+    const cycle = comp ? cycleOf(state, comp.id) : null;
+    return cycle?.state === 'active' ? periodContaining(ymd, cycle.anchorDay) : null;
+  },
+  financementPeriod(state, userId, ymd) {
     const comp = compositionOf(state, userId);
     const cycle = comp ? cycleOf(state, comp.id) : null;
     return cycle?.state === 'active' ? periodContaining(ymd, cycle.anchorDay) : null;
@@ -83,6 +88,7 @@ export function lifeProjectBudget(state, comp, { figures, period, children, over
   const pat = state.patrimoines[comp.patrimoineId];
   return {
     budgetId: lifeB.id,
+    envelopeId: null,
     kind: 'life',
     // Le budget de vie est le cycle lui-même : ses ressources et ses dépenses sont celles des cycles.
     fundingSource: 'cycle',
@@ -466,7 +472,18 @@ export function createProjects(socle, h) {
     const r = await om.command('createBpmProject', ctx, input, (tx) => {
       const comp = compositionOf(tx.draft, tx.userId);
       if (!comp) fail('NOT_FOUND', 'Espace BPM à préparer avant de créer un projet.');
-      const p = core().buildProject(tx, input);
+      const p = core().buildProject(tx, input, {
+        envelope: {
+          funderType: 'budget',
+          funderId: comp.budgetId,
+          fundingSource: input.fundingSource ?? 'cycle',
+          amount: input.amount,
+          taskFundingRequired: true,
+          taskCostMode: input.taskCostMode ?? 'time-left',
+          hourlyRate: input.hourlyRate,
+          essential: input.essential ?? false,
+        },
+      });
       // Taux horaire et calcul du budget des tâches, facultatifs dès la création (budget consommé = taux × heures).
       const hourlyRateCents = money('hourlyRate', input.hourlyRate, { nullable: true, positive: input.hourlyRate !== null && input.hourlyRate !== undefined && input.hourlyRate !== '' });
       const b = budgetModule().buildStandardBudget(tx, { coreProjectId: p.id, parentBudgetId: comp.budgetId, name: p.title, hourlyRateCents, taskCostMode: input.taskCostMode ?? null, essential: input.essential ?? false });

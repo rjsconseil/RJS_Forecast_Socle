@@ -7,6 +7,7 @@ import { CADENCES, isOccurrence, occurrenceDates, parseOccurrenceKey } from './r
 import { abandonedRefusal, isAbandoned } from './funding.mjs';
 import { DIRECTIONS, toEuros } from './views.mjs';
 import { realizedDateOf } from './guards.mjs';
+import { syncTasksGauges } from './funding-fn-bridge.mjs';
 
 /** Commandes du middleware Budget ; `kit` : sa portée, ses vues et ses gardes (assemblés dans index.mjs). */
 export function recurrenceCommands(socle, kit) {
@@ -157,6 +158,8 @@ export function recurrenceCommands(socle, kit) {
           if ('realizedAmountCents' in p) settlementGuard(tx, { userId: o.userId, budgetId: o.budgetId, direction: o.direction, amountCents: p.realizedAmountCents, realizedDate: o.realizedDate, accountingDate: o.accountingDate, fundingSource: o.fundingSource, taskId: o.taskId ?? null, operationId: o.id, reglementId: o.id, recurrenceId: r.id, occurrenceDate: o.occurrenceDate }, input.fund);
         }
         for (const o of removed) removeSettlement(tx, o);
+        const touchedTasks = [...settledFix.map(([o]) => o.taskId), ...removed.map((o) => o.taskId)].filter(Boolean);
+        if (touchedTasks.length) syncTasksGauges(tx, socle, r.budgetId, touchedTasks);
         if (input.removeIn != null) dropOccurrencesIn(tx, tx.draft.recurrences[r.id], windowOption(input, 'removeIn'));
         return {
           recurrence: r,
@@ -217,6 +220,7 @@ export function recurrenceCommands(socle, kit) {
           if (existing) {
             om.update(tx, existing, { status: 'realized', realizedAmountCents, realizedDate, closedAt: tx.now, closedOn: today(), ...accounting });
             garder(existing.id);
+            if (taskId) syncTasksGauges(tx, socle, rec.budgetId, [taskId]);
             return { operationId: existing.id };
           }
           const op = om.create(tx, 'operation', {
@@ -239,6 +243,7 @@ export function recurrenceCommands(socle, kit) {
             categoryId: rec.categoryId ?? null,
           });
           garder(op.id);
+          if (taskId) syncTasksGauges(tx, socle, rec.budgetId, [taskId]);
           return { operationId: op.id };
         },
         { creation: true },

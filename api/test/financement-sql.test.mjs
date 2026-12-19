@@ -38,7 +38,14 @@ test('FN_ F2 · preuve 0 écart PROC_FN_* vs PROC_MP_financement* sur scénario 
     await Promise.allSettled([source.supprimer(), cible.supprimer()]);
   });
 
-  const sansFinancement = SOCLE_MODULES.filter((m) => m.id !== 'financement');
+  const FN_KINDS = new Set(['envelope', 'envelopeOverrun', 'envelopeRequest', 'envelopeReturn']);
+  const sansFinancement = SOCLE_MODULES
+    .filter((m) => m.id !== 'financement')
+    .map((m) => ({
+      ...m,
+      dependsOn: (m.dependsOn ?? []).filter((d) => d !== 'financement'),
+      reads: (m.reads ?? []).filter((k) => !FN_KINDS.has(k)),
+    }));
   await installer(source.url, { modules: sansFinancement });
 
   await avecClient(source.url, async (c) => {

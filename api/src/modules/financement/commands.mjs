@@ -311,6 +311,77 @@ export function createFinancementCommands(socle) {
     });
   }
 
+  /**
+   * Synchronisation d'enveloppe par un domaine consommateur dans sa propre transaction OM (P2 : seul `financement`
+   * écrit `FN_envelopes`). N'incrémente pas la révision si rien ne change, et notifie l'adaptateur `syncEnvelope`.
+   */
+  function patchEnvelope(tx, envelopeId, patch, { notifyTarget = true, keepRevision = false } = {}) {
+    const env = om.owned(tx.draft, 'envelope', envelopeId, tx.userId);
+    const diff = {};
+    for (const [k, v] of Object.entries(patch ?? {})) {
+      if (v !== undefined && (env[k] ?? null) !== (v ?? null)) diff[k] = v;
+    }
+    if (!Object.keys(diff).length) return env;
+    const updated = om.update(tx, env, diff, { keepRevision });
+    if (notifyTarget) {
+      const adapter = targetAdapterOf(socle, updated.targetType);
+      adapter?.syncEnvelope?.(tx, updated, socle);
+    }
+    return updated;
+  }
+
+  function updateOverrun(tx, overrunId, patch) {
+    const ovr = om.owned(tx.draft, 'envelopeOverrun', overrunId, tx.userId);
+    return om.update(tx, ovr, patch);
+  }
+
+  function buildRequest(tx, envelope, { requesterType, requesterId, amountCents, reason = null, note = null, status = 'pending', requestedAt = today(), decidedAt = null, overrunId = null }) {
+    return om.create(tx, 'envelopeRequest', {
+      envelopeId: envelope.id,
+      overrunId,
+      requesterType: requiredIdentifier('requesterType', requesterType),
+      requesterId: requiredIdentifier('requesterId', requesterId),
+      amountCents,
+      status,
+      reason,
+      note,
+      requestedAt,
+      decidedAt,
+    });
+  }
+
+  function updateRequest(tx, requestId, patch) {
+    const req = om.owned(tx.draft, 'envelopeRequest', requestId, tx.userId);
+    return om.update(tx, req, patch);
+  }
+
+  function upsertReturn(tx, envelope, { sourceType, sourceId, label, amountCents, cadence = 'once' }) {
+    const existing = returnsOfEnvelope(tx.draft, om, envelope.id).find(
+      (x) => x.sourceType === sourceType && x.sourceId === sourceId,
+    ) ?? null;
+    if (existing) {
+      return om.update(tx, existing, { label, amountCents, cadence, cancelledAt: null });
+    }
+    return om.create(tx, 'envelopeReturn', {
+      envelopeId: envelope.id,
+      sourceType,
+      sourceId,
+      label,
+      amountCents,
+      cadence,
+      createdEntryType: null,
+      createdEntryId: null,
+      triggeredAt: null,
+      cancelledAt: null,
+    });
+  }
+
+  function cancelReturn(tx, returnId, at = today()) {
+    const ret = om.owned(tx.draft, 'envelopeReturn', returnId, tx.userId);
+    if (!isActiveReturn(ret)) return ret;
+    return om.update(tx, ret, { cancelledAt: at });
+  }
+
   // ---------- Commandes OM autonomes ----------
 
   async function createEnvelope(ctx, input = {}) {
@@ -728,7 +799,13 @@ export function createFinancementCommands(socle) {
     buildEnvelope,
     applyEnvelopeUpdate,
     applyCloseEnvelope,
+    patchEnvelope,
     buildOverrun,
+    updateOverrun,
+    buildRequest,
+    updateRequest,
+    upsertReturn,
+    cancelReturn,
     markReturnTriggered,
     createEnvelope,
     updateEnvelope,

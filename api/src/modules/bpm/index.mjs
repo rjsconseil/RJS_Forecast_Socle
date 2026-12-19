@@ -34,9 +34,9 @@ export default {
   lectures: bpmLectures,
   label: 'Budget/Patrimoine Management',
   level: 3,
-  dependsOn: ['users', 'core', 'budget', 'patrimoine', 'calendar'],
+  dependsOn: ['users', 'core', 'budget', 'patrimoine', 'calendar', 'financement'],
   // P4 · Lecture déclarée : l'application assemble ses pages en lisant ces natures des couches inférieures.
-  reads: ['user', 'coreProject', 'task', 'budget', 'operation', 'recurrence', 'costCenter', 'projectOverrun', 'taskBudgetRequest', 'patrimoine', 'capitalization', 'lifeGoal'],
+  reads: ['user', 'coreProject', 'task', 'budget', 'operation', 'recurrence', 'costCenter', 'projectOverrun', 'taskBudgetRequest', 'envelope', 'patrimoine', 'capitalization', 'lifeGoal'],
   kinds: {
     bpmComposition: {
       collection: 'bpmCompositions',

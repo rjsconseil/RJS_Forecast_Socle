@@ -244,8 +244,12 @@ export class ObjectManager {
     entry.snapshot[field] = id;
   }
 
-  /** Modification : l'ID est conservé, la révision avance, la provenance garde la dernière commande. */
-  update(tx, obj, patch) {
+  /**
+   * Modification : l'ID est conservé, la révision avance (sauf `keepRevision: true` pour une synchronisation
+   * dérivée contrôlée par OM qui ne doit pas provoquer de conflit de version sur les éditions concurrentes),
+   * et la provenance garde la dernière commande.
+   */
+  update(tx, obj, patch, { keepRevision = false } = {}) {
     const def = this.registry.kind(obj.kind);
     checkFields(tx, def.collection, obj.id, patch);
     const writes = this.#writes.get(tx);
@@ -258,7 +262,7 @@ export class ObjectManager {
     }
     Object.assign(obj, patch);
     this.#checkDeclaredReferences(tx.draft, def, obj);
-    obj.revision += 1;
+    if (!keepRevision) obj.revision += 1;
     obj.updatedAt = tx.now;
     obj.lastChange = { command: tx.command, at: tx.now };
     writes?.set(obj.id, { collection: def.collection, obj, snapshot: structuredClone(obj) });
