@@ -104,11 +104,15 @@ export function scriptDesTables(plan) {
     }
     for (const idx of t.index) {
       const col = t.champs.get(idx.field);
-      lignes.push(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX ${q(`${t.table}_${idx.field}`)} ON ${q(t.table)} (${idx.parUtilisateur ? 'user_id, ' : ''}${lookupExpression(col)});`);
+      lignes.push(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX ${q(`${t.table}_${idx.field}`)} ON ${q(t.table)} (${idx.parUtilisateur ? 'user_id, ' : ''}${lookupExpression(col)})${idx.where ? ` WHERE ${idx.where}` : ''};`);
     }
     for (const bidx of t.businessIndexes ?? []) {
       const cols = bidx.columns.map((c) => q(t.champs.get(c)?.col ?? c)).join(', ');
-      lignes.push(`CREATE ${bidx.unique ? 'UNIQUE ' : ''}INDEX ${q(bidx.name)} ON ${q(t.table)} (${cols})${bidx.where ? ` WHERE ${bidx.where}` : ''};`);
+      if (bidx.deferrable) {
+        lignes.push(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(bidx.name)} UNIQUE (${cols}) DEFERRABLE INITIALLY DEFERRED;`);
+      } else {
+        lignes.push(`CREATE ${bidx.unique ? 'UNIQUE ' : ''}INDEX ${q(bidx.name)} ON ${q(t.table)} (${cols})${bidx.where ? ` WHERE ${bidx.where}` : ''};`);
+      }
     }
     lignes.push(`INSERT INTO "PARAM_tables" (collection, table_name, section, space, systeme) VALUES (${litteral(t.collection)}, ${litteral(t.table)}, ${litteral(sectionPrefixOfTable(t.table))}, ${t.espace ? litteral(t.espace) : 'NULL'}, ${t.systeme});`);
     for (const [champ, { col, type }] of t.champs) catalogue.push([t.table, champ, col, type]);

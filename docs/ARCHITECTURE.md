@@ -6,10 +6,12 @@
 > base PostgreSQL (PR #180 à #207, [`PROCEDURES.md`](PROCEDURES.md), [`bascule-des-calculs-en-base.md`](bascule-des-calculs-en-base.md)),
 > des optimisations des procédures et du cache (PR #208), du cadre commun des applications autonomes (PR #209 et #210),
 > de la séparation connexion/contrôleurs/présentation de Mon projet de vie (PR #211 à #214), de la **Technologie
-> Financement transverse `FN_`** (Jalons F1 à F5 : PR #216 à #220) et de la **normalisation des derniers JSONB
-> structurés** (4 tables relationnelles `MB_budget_caps`, `CL_closure_caps`, `CL_closure_projects`,
+> Financement transverse `FN_`** (Jalons F1 à F5 : PR #216 à #220), de la **normalisation des derniers JSONB
+> structurés** (PR #221 : 4 tables relationnelles `MB_budget_caps`, `CL_closure_caps`, `CL_closure_projects`,
 > `CL_closing_decisions`, colonnes scalaires typées, tableaux natifs `text[]`, retrait de 15 colonnes mortes et zéro
-> parsing JSONB métier dans les 20 fichiers SQL).
+> parsing JSONB métier dans les 20 fichiers SQL) et du **verrouillage intégral du cœur PostgreSQL** (38 clés
+> étrangères composites multi-tenant `DEFERRABLE`, 16 index uniques métier, 56 garanties `CHECK`, index partiels sur
+> les FK clairsemées et suppression des index redondants).
 > Voir l'étude complète de bout en bout dans [`ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md`](ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md).
 
 Références historiques de conception : *Socle, règles et écrans v0.4* et *J1 v0.2*. Les comportements provisoires
@@ -175,7 +177,7 @@ PostgreSQL est le seul moteur (en local comme en ligne ; SQLite et les fichiers 
 
 ### 7.4 Moteur PostgreSQL (`engines/sgbd.mjs`, `engines/pg-payload.mjs`, `engines/pg-screens.mjs`, DEC-01, DEC-05 & REV-03)
 - **Installation à part (PR #193, 17/12/2026)** : le moteur ne fait **aucune DDL**. La base est installée de bout en bout par `base-de-donnees/` (déclaration du schéma, objets SQL, installateur, rechargement, préparation nocturne `base:preparer` et nettoyage du cache `base:nettoyer`) ; à l'ouverture, le moteur vérifie la version d'installation (`@installation` dans `PARAM_store`) et lit les catalogues installés (`PARAM_tables`, `PARAM_colonnes`, `PARAM_lectures`).
-- **Schéma déclaratif complet (`base-de-donnees/schema/declarations.mjs`)** : colonnes métier typées (dont `text[]` natif pour `sourceOperationIds` et `tags`), index uniques composites, **41 garanties `CHECK`** et **11 clés étrangères composites multi-tenant `DEFERRABLE`** (intégrité native `FN_*`, `MP_*`, `MB_budget_caps`, `CL_closure_caps`, `CL_closure_projects`, `CL_closing_decisions`) déclarés pour l'ensemble des **49 collections** inscrites dans `PARAM_tables` (noyau, middlewares, zone `FN_`, BPM, système, réglages et les 18 collections `donnees.json` des applications autonomes) — **aucun `CREATE INDEX` dans `findBy()`** et **aucun parsing JSONB métier dans les 20 fichiers SQL**.
+- **Schéma déclaratif complet (`base-de-donnees/schema/declarations.mjs`)** : colonnes métier typées (dont `text[]` natif pour `sourceOperationIds` et `tags`), **16 index uniques métier** (zéro index redondant), index partiels `WHERE col IS NOT NULL` sur les FK nullables clairsemées, **56 garanties `CHECK`** (listes fermées, montants positifs, plages, ordre de dates) et **38 clés étrangères composites multi-tenant `DEFERRABLE`** couvrant l'ensemble du cœur (`SY_`, `MQ_`, `MB_`, `MP_`, `PT_`, `CL_`, `FN_`) pour les **49 collections** inscrites dans `PARAM_tables` — **aucun `CREATE INDEX` dans `findBy()`** et **aucun parsing JSONB métier dans les 20 fichiers SQL**.
 - **Procédures à empreinte et lectures nommées (`base-de-donnees/objets/`, `pg-screens.mjs`)** : **242 objets SQL** catalogués (**35 procédures** dont 27 de traitement, 4 lots de section `PROC_CL_lot` / `PROC_FN_lot` / `PROC_MB_lot` / `PROC_MP_lot` et 4 outils `outils.PROC_*` ; **125 fonctions déclarées** + `outils."FUNC_version_code"()` ; **24 vues** ; **56 tables** d'entrées/résultats et de suivi ; **1 index**), **39 lectures nommées** (27 `CALL` dont `fnEnveloppes`/`fnVentilations`/`fnAbandon`/`fnReglements`, 12 `SELECT`), deux étages de cache (lots en mémoire par révision + tables `<SEC>_res_*` / `PARAM_empreintes`), mémoïsation transactionnelle des empreintes par famille (`outils."FUNC_entrees_famille"`), enregistrement en arrière-plan groupé/dédupliqué en `REPEATABLE READ` et journalisation complète (`'total'` + `'enregistrer'`) dans `PARAM_lancements`. Voir [`PROCEDURES.md`](PROCEDURES.md).
 - **Résilience pool (`sgbd.mjs`)** : gestionnaire `pool.on('error')`, timeouts (`connectionTimeoutMillis`, `idleTimeoutMillis`, `statement_timeout`), diagnostic `poolStats()` (incluant `enArrierePlan`).
 - **Table de métadonnées durable (`PARAM_colonnes`)** : enregistre `(table_name, field_key, column_name, column_type)` (**844 colonnes**) en parallèle des `COMMENT ON COLUMN`, relu à l'ouverture sans aucun verrou DDL.

@@ -456,51 +456,93 @@ const CORE_COLUMNS = Object.freeze({
   },
 });
 
-/** Index de recherche déclarés (créés une seule fois à l'ouverture / réconciliation, jamais dans findBy). */
+/** Index de recherche déclarés (créés une seule fois à l'ouverture / réconciliation, jamais dans findBy).
+ * Les index déjà couverts par préfixe gauche d'un index unique métier (`MP_core_projects_envelopeId_uniq`,
+ * `MB_budgets_coreProjectId_uniq`, `CL_cycles_link_period_uniq`, `CL_closures_link_period_uniq`) sont omis pour
+ * éviter toute redondance ; les FK nullables clairsemées utilisent un index partiel (`WHERE col IS NOT NULL`) afin
+ * de ne rien écrire dans le B-tree quand le champ est NULL. */
 const CORE_INDEXES = Object.freeze({
   credentials: [
     { field: 'login', type: 'text', unique: true },
     { field: 'userId', type: 'text', unique: false },
   ],
-  ...liens({
-    operations: ['budgetId', 'taskId', 'recurrenceId', 'costCenterId', 'categoryId'],
-    recurrences: ['budgetId'],
-    coreProjects: ['envelopeId'],
-    tasks: ['projectId'],
-    budgets: ['coreProjectId', 'parentBudgetId'],
-    capitalizations: ['patrimoineId'],
-    lifeGoals: ['patrimoineId'],
-    cycles: ['cycleLinkId'],
-    closures: ['cycleLinkId'],
-    envelopes: ['targetType', 'funderId'],
-    envelopeOverruns: ['envelopeId', 'requestId'],
-    envelopeRequests: ['envelopeId', 'overrunId'],
-    envelopeReturns: ['envelopeId'],
-  }),
+  ...fusionnerLiens(
+    liens({
+      operations: ['budgetId'],
+      recurrences: ['budgetId'],
+      tasks: ['projectId'],
+      capitalizations: ['patrimoineId'],
+      lifeGoals: ['patrimoineId'],
+      envelopes: ['targetType', 'funderId'],
+      envelopeOverruns: ['envelopeId'],
+      envelopeRequests: ['envelopeId'],
+      envelopeReturns: ['envelopeId'],
+    }),
+    liensPartiels({
+      operations: ['taskId', 'recurrenceId', 'costCenterId', 'categoryId'],
+      recurrences: ['costCenterId', 'categoryId', 'taskId'],
+      budgets: ['parentBudgetId'],
+      costCenters: ['budgetId'],
+      envelopeOverruns: ['requestId'],
+      envelopeRequests: ['overrunId'],
+    }),
+  ),
 });
 
 /**
  * Tables cibles de clés étrangères composites multi-tenant `(user_id, id)` : reçoivent une contrainte
  * `UNIQUE (user_id, id)` permettant aux tables filles de poser de vraies `FOREIGN KEY (user_id, <col>)`.
+ * Volontairement limitée aux tables réellement référencées comme parents (aucune contrainte inutile sur
+ * les tables feuilles à fort volume d'écriture comme `MQ_operations`).
  */
 const CORE_TENANT_UNIQUE = new Set([
+  'users',
   'envelopes',
   'envelopeOverruns',
   'envelopeRequests',
   'coreProjects',
   'tasks',
   'budgets',
+  'recurrences',
+  'costCenters',
+  'chargeCategories',
+  'patrimoines',
+  'capitalizations',
+  'bpmCompositions',
   'cycleLinks',
   'closures',
 ]);
 
-/** Index métier composites et uniques partiels déclarés (invariants garantis nativement par PostgreSQL). */
+/** Index métier composites et uniques partiels déclarés (invariants garantis nativement par PostgreSQL).
+ * Servent également d'index de jointure/FK sur leur préfixe gauche (zéro doublon avec CORE_INDEXES). */
 const CORE_BUSINESS_INDEXES = Object.freeze({
   coreProjects: [
     { name: 'MP_core_projects_envelopeId_uniq', columns: ['user_id', 'envelopeId'], unique: true, where: '"envelopeId" IS NOT NULL' },
   ],
+  budgets: [
+    { name: 'MB_budgets_life_uniq', columns: ['user_id'], unique: true, where: `role = 'life'` },
+    { name: 'MB_budgets_coreProjectId_uniq', columns: ['user_id', 'coreProjectId'], unique: true, where: '"coreProjectId" IS NOT NULL' },
+  ],
   budgetCaps: [
     { name: 'MB_budget_caps_budget_ref_uniq', columns: ['user_id', 'budgetId', 'costCenterRef'], unique: true },
+  ],
+  patrimoines: [
+    { name: 'PT_patrimoines_user_uniq', columns: ['user_id'], unique: true, where: 'user_id IS NOT NULL' },
+  ],
+  bpmCompositions: [
+    { name: 'CL_bpm_compositions_user_uniq', columns: ['user_id'], unique: true, where: 'user_id IS NOT NULL' },
+  ],
+  cycleLinks: [
+    { name: 'CL_cycle_links_comp_uniq', columns: ['user_id', 'bpmCompositionId'], unique: true, where: '"bpmCompositionId" IS NOT NULL' },
+  ],
+  cycles: [
+    // DEFERRABLE INITIALLY DEFERRED : autorise la renumérotation en bloc (ex. 2026-11/2026-12 → 2026-12/2027-01) dans
+    // une même transaction avant toute clôture tout en garantissant l'unicité stricte au COMMIT.
+    { name: 'CL_cycles_link_period_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey'], unique: true, deferrable: true },
+  ],
+  closures: [
+    { name: 'CL_closures_link_period_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey'], unique: true },
+    { name: 'CL_closures_capitalizationId_uniq', columns: ['user_id', 'capitalizationId'], unique: true, where: '"capitalizationId" IS NOT NULL' },
   ],
   closureCaps: [
     { name: 'CL_closure_caps_closure_ref_uniq', columns: ['user_id', 'closureId', 'costCenterRef'], unique: true },
@@ -525,17 +567,69 @@ const CORE_BUSINESS_INDEXES = Object.freeze({
 /**
  * Clés étrangères composites multi-tenant `(user_id, champ) → cible (user_id, id)`, posées
  * `DEFERRABLE INITIALLY DEFERRED` : chaque transaction est contrôlée au COMMIT quel que soit l'ordre
- * d'écriture ou de suppression, y compris pour les références croisées (`envelopeRequests` ↔ `envelopeOverruns`).
+ * d'écriture ou de suppression, y compris pour les références croisées (`envelopeRequests` ↔ `envelopeOverruns`,
+ * `closures` ↔ `capitalizations`).
  */
 const CORE_FOREIGN_KEYS = Object.freeze({
+  credentials: [
+    { field: 'userId', targetCollection: 'users' },
+  ],
+  operations: [
+    { field: 'budgetId', targetCollection: 'budgets' },
+    { field: 'taskId', targetCollection: 'tasks' },
+    { field: 'recurrenceId', targetCollection: 'recurrences' },
+    { field: 'costCenterId', targetCollection: 'costCenters' },
+    { field: 'categoryId', targetCollection: 'chargeCategories' },
+  ],
   coreProjects: [
     { field: 'envelopeId', targetCollection: 'envelopes' },
   ],
   tasks: [
     { field: 'projectId', targetCollection: 'coreProjects' },
   ],
+  budgets: [
+    { field: 'coreProjectId', targetCollection: 'coreProjects' },
+    { field: 'parentBudgetId', targetCollection: 'budgets' },
+  ],
+  recurrences: [
+    { field: 'budgetId', targetCollection: 'budgets' },
+    { field: 'costCenterId', targetCollection: 'costCenters' },
+    { field: 'categoryId', targetCollection: 'chargeCategories' },
+    { field: 'taskId', targetCollection: 'tasks' },
+  ],
+  costCenters: [
+    { field: 'budgetId', targetCollection: 'budgets' },
+  ],
   budgetCaps: [
     { field: 'budgetId', targetCollection: 'budgets' },
+  ],
+  patrimoines: [
+    { field: 'coreProjectId', targetCollection: 'coreProjects' },
+    { field: 'principalBudgetId', targetCollection: 'budgets' },
+  ],
+  capitalizations: [
+    { field: 'patrimoineId', targetCollection: 'patrimoines' },
+  ],
+  lifeGoals: [
+    { field: 'patrimoineId', targetCollection: 'patrimoines' },
+    { field: 'coreProjectId', targetCollection: 'coreProjects' },
+  ],
+  bpmCompositions: [
+    { field: 'budgetId', targetCollection: 'budgets' },
+    { field: 'patrimoineId', targetCollection: 'patrimoines' },
+    { field: 'coreProjectId', targetCollection: 'coreProjects' },
+  ],
+  cycleLinks: [
+    { field: 'bpmCompositionId', targetCollection: 'bpmCompositions' },
+  ],
+  cycles: [
+    { field: 'cycleLinkId', targetCollection: 'cycleLinks' },
+  ],
+  closures: [
+    { field: 'cycleLinkId', targetCollection: 'cycleLinks' },
+    { field: 'budgetId', targetCollection: 'budgets' },
+    { field: 'patrimoineId', targetCollection: 'patrimoines' },
+    { field: 'capitalizationId', targetCollection: 'capitalizations' },
   ],
   closureCaps: [
     { field: 'closureId', targetCollection: 'closures' },
@@ -568,6 +662,22 @@ function liens(parCollection) {
     [collection, champs.map((field) => ({ field, type: 'text', unique: false, parUtilisateur: true }))]));
 }
 
+/** Index partiels (`WHERE champ IS NOT NULL`) pour les liens nullables clairsemés : zéro entrée B-tree pour les NULL. */
+function liensPartiels(parCollection) {
+  return Object.fromEntries(Object.entries(parCollection).map(([collection, champs]) =>
+    [collection, champs.map((field) => ({ field, type: 'text', unique: false, parUtilisateur: true, where: `${q(field)} IS NOT NULL` }))]));
+}
+
+function fusionnerLiens(...cartes) {
+  const out = {};
+  for (const carte of cartes) {
+    for (const [col, list] of Object.entries(carte)) {
+      out[col] = [...(out[col] ?? []), ...list];
+    }
+  }
+  return out;
+}
+
 /**
  * Garanties de la base (contrôles CHECK) sur les collections du grand noyau. Une règle = une contrainte
  * `g_<table>_<champ>_<sorte>`, posée NOT VALID puis validée quand les données existantes la respectent :
@@ -578,11 +688,13 @@ function liens(parCollection) {
 export const LISTES_GARANTIES = Object.freeze({
   sens: ['income', 'charge'],
   statutMouvement: ['planned', 'realized', 'cancelled'],
+  statutSaisie: ['planned', 'realized'],
   statutTache: ['todo', 'blocked', 'doing', 'done'],
   cadence: ['weekly', 'monthly', 'yearly'],
   cadenceRetour: ['once', 'weekly', 'monthly', 'yearly'],
   source: ['cycle', 'patrimoine'],
   roleBudget: ['life', 'standard'],
+  roleCompte: ['admin', 'member'],
   statutEnveloppe: ['active', 'abandoned', 'closed'],
   modeCoutTache: ['time-left', 'time-spent'],
   statutDepassement: ['pending', 'approved', 'refused', 'billed', 'cancelled'],
@@ -590,21 +702,31 @@ export const LISTES_GARANTIES = Object.freeze({
   statutDemande: ['pending', 'awaiting-life', 'approved', 'refused', 'cancelled'],
   statutPlafond: ['active', 'pending', 'removed'],
   statutDecisionCloture: ['active', 'cancelled', 'applied'],
+  typeObjectif: ['etudes', 'retraite', 'achat', 'securite', 'transmission', 'autre'],
+  statutCycle: ['active', 'to_configure'],
+  frequenceCycle: ['monthly'],
 });
 const L = LISTES_GARANTIES;
 const CORE_GARANTIES = Object.freeze({
-  operations: { liste: { direction: L.sens, status: L.statutMouvement, fundingSource: L.source, plannedFundingSource: L.source },
+  credentials: { liste: { role: L.roleCompte } },
+  operations: { liste: { direction: L.sens, status: L.statutMouvement, entryStatus: L.statutSaisie, cancelledFrom: L.statutSaisie, fundingSource: L.source, plannedFundingSource: L.source },
     positif: ['amountCents', 'realizedAmountCents'] },
-  recurrences: { liste: { direction: L.sens, cadence: L.cadence }, positif: ['amountCents'] },
+  recurrences: { liste: { direction: L.sens, cadence: L.cadence }, positif: ['amountCents'],
+    ordre: [['firstDate', 'endDate']] },
   costCenters: { liste: { direction: L.sens } },
-  chargeCategories: { liste: { direction: L.sens } },
+  chargeCategories: { liste: { direction: L.sens }, positif: ['capCents'] },
   coreProjects: { positif: ['envelopeAmountCents'] },
   // Note : budgetGaugeCents n'a volontairement AUCUNE borne basse en base (la jauge de tâche peut descendre sous zéro ;
   // les droits de dépassement sont gouvernés par le code métier).
   tasks: { liste: { status: L.statutTache }, positif: ['plannedHours', 'spentHours', 'allocatedShareCents'] },
   budgets: { liste: { role: L.roleBudget }, positif: ['savingsTargetCents', 'surplusTargetCents', 'surplusPeriods'] },
   budgetCaps: { liste: { state: L.statutPlafond }, positif: ['capCents'] },
-  patrimoines: { liste: { contributionCadence: L.cadence } },
+  // Note : openingStockCents et contributionCents sont volontairement signés (pas de borne basse).
+  patrimoines: { liste: { contributionCadence: L.cadence }, positif: ['objectiveCents'] },
+  lifeGoals: { liste: { type: L.typeObjectif }, positif: ['targetTodayCents'] },
+  cycleLinks: { liste: { state: L.statutCycle, frequency: L.frequenceCycle }, plage: { anchorDay: [1, 31] } },
+  cycles: { positif: ['rank'], ordre: [['periodStart', 'periodEnd']] },
+  closures: { positif: ['deferredCount'], ordre: [['periodStart', 'periodEnd']] },
   closureCaps: { positif: ['capCents'] },
   closureProjects: { liste: { fundingSource: L.source }, positif: ['allocationCents', 'paymentCount', 'rang'] },
   closingDecisions: { liste: { state: L.statutDecisionCloture } },
@@ -676,6 +798,23 @@ export function declaredChecksOf(collection, table, fields) {
     add(champ, 'positif', 'numeric', (c) => `${c} >= 0`);
     add(champ, 'positif', 'bigint', (c) => `${c} >= 0`);
     add(champ, 'positif', 'integer', (c) => `${c} >= 0`);
+  }
+  for (const [champ, [min, max]] of Object.entries(regles.plage ?? {})) {
+    add(champ, 'plage', 'integer', (c) => `${c} BETWEEN ${min} AND ${max}`);
+    add(champ, 'plage', 'bigint', (c) => `${c} BETWEEN ${min} AND ${max}`);
+    add(champ, 'plage', 'numeric', (c) => `${c} BETWEEN ${min} AND ${max}`);
+  }
+  for (const [debut, fin] of regles.ordre ?? []) {
+    const a = fields.get(debut);
+    const b = fields.get(fin);
+    if (a && b) {
+      checks.push({
+        name: `g_${table}_${debut}_${fin}_ordre`,
+        champ: `${debut},${fin}`,
+        sorte: 'ordre',
+        condition: `${q(a.col)} IS NULL OR ${q(b.col)} IS NULL OR ${q(a.col)} <= ${q(b.col)}`,
+      });
+    }
   }
   return checks;
 }

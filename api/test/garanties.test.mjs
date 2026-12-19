@@ -10,6 +10,7 @@ import {
   RETURN_CADENCES as FN_RETURN_CADENCES, TASK_COST_MODES as FN_TASK_COST_MODES,
 } from '../src/modules/financement/api.mjs';
 import { CADENCES } from '../src/modules/cycle/cadences.mjs';
+import { GOAL_TYPES } from '../src/modules/patrimoine/api.mjs';
 import { TASK_STATUSES } from '../src/modules/core/rules.mjs';
 import { LISTES_SYSTEME } from '../src/socle/listes-systeme.mjs';
 
@@ -31,4 +32,5 @@ test('garanties : les listes contrôlées par la base sont celles du code', () =
   assert.deepEqual(trie(L.raisonDepassement), trie(FN_OVERRUN_REASONS));
   assert.deepEqual(trie(L.statutDemande), trie(FN_REQUEST_STATUSES));
   assert.deepEqual(trie(L.cadenceRetour), trie(FN_RETURN_CADENCES));
+  assert.deepEqual(trie(L.typeObjectif), trie(Object.keys(GOAL_TYPES)));
 });
