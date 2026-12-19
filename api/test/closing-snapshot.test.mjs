@@ -45,7 +45,8 @@ for (const command of ['closePeriod', 'finalizeClosing']) {
     assert.deepEqual(replay.closure.bilan, closure.bilan);
     const [record] = Object.values(s.state.closures);
     assert.equal(record.revision, 1);
-    assert.equal(s.state.capitalizations[record.capitalizationId].source.id, record.id);
+    assert.equal(s.state.capitalizations[record.capitalizationId].sourceId, record.id);
+    assert.equal(s.state.capitalizations[record.capitalizationId].sourceKind, 'closure');
     assert.equal(count(s, 'closures'), 1);
     assert.equal(count(s, 'capitalizations'), 1);
   });

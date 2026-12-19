@@ -76,8 +76,8 @@ LEFT JOIN "PT_patrimoines" p ON (p.user_id,p.id)=(m.user_id,m."patrimoineId");
 
 -- Clôtures. Une clôture verse le résultat du cycle au patrimoine par une capitalisation : on la rapproche de
 -- cette capitalisation (même patrimoine) pour vérifier que le montant versé égale le résultat. Une clôture sans
--- versement (résultat nul, ancienne clôture) reste listée. Les projets dotés pendant la période sont lus dans le
--- bilan enregistré à la clôture (nombre, montant total, trois premiers noms).
+-- versement (résultat nul, ancienne clôture) reste listée. Les projets dotés pendant la période sont lus dans
+-- la table normalisée `CL_closure_projects` (zéro jsonb_array_elements).
 CREATE OR REPLACE VIEW "VIEW_CL_clotures" AS
 SELECT c.user_id,c.id,c."cycleLinkId",c."periodKey",c."periodStart",c."periodEnd",c."budgetId",
        c."patrimoineId",c."resultCents",c."capitalizationId",k."amountCents" AS transferred_cents,
@@ -88,10 +88,9 @@ LEFT JOIN "PT_capitalizations" k ON (k.user_id,k.id)=(c.user_id,c."capitalizatio
 CROSS JOIN LATERAL (
   SELECT count(*) AS "allocatedCount",string_agg(btrim(name),', ' ORDER BY pos) FILTER (WHERE pos<=3) AS "allocatedNames",
          coalesce(sum(amount),0) AS "allocatedCents"
-  FROM (SELECT x->>'name' AS name,(x->>'allocationCents')::bigint AS amount,row_number() OVER (ORDER BY n) AS pos
-        FROM jsonb_array_elements(CASE WHEN jsonb_typeof(c.bilan->'projects')='array' THEN c.bilan->'projects' END)
-             WITH ORDINALITY AS details(x,n)
-        WHERE x->>'allocatedInPeriod'='true') AS given
+  FROM (SELECT p.name,p."allocationCents" AS amount,row_number() OVER (ORDER BY p.rang) AS pos
+        FROM "CL_closure_projects" p
+        WHERE (p.user_id,p."closureId")=(c.user_id,c.id) AND p."allocatedInPeriod") AS given
 ) AS allocation;
 
 -- Demandes de budget sur une enveloppe (`FN_envelope_requests`). Quand l'enveloppe porte un projet, on remonte son

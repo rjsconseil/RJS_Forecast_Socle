@@ -304,7 +304,7 @@ test('Partir de zéro (principal) : configuration en une commande rejouable, bud
   assert.equal(st.coreProjects[bundle.coreProjectId].title, 'Notre projet de vie');
   assert.equal(st.patrimoines[bundle.patrimoineId].openingStockCents, 500000);
   const velo = Object.values(st.costCenters)[0];
-  assert.equal(st.budgets[bundle.budgetId].capsCents[velo.id], 5000);
+  assert.equal(socle.modules.budget.capsMapOf(st, bundle.budgetId)[velo.id], 5000);
   assert.equal(bpm.reads.budgetType(ctx).averageNetCents, 247000);
 
   const salaire = Object.values(st.recurrences).find((x) => x.label === 'Salaire');

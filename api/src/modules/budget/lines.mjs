@@ -33,7 +33,16 @@ export const lineOfOperation = (o) => ({
   taskId: o.taskId ?? null,
   revision: o.revision,
   // Échéance reportée d'un cycle clôturé : elle y garde sa marque et se revoit ici.
-  ...(o.carriedFrom ? { carriedFrom: o.carriedFrom } : {}),
+  ...(o.carriedFromLineId
+    ? {
+        carriedFrom: {
+          lineId: o.carriedFromLineId,
+          date: o.carriedFromDate ?? null,
+          periodKey: o.carriedFromPeriodKey ?? null,
+          ...(o.carriedFromToPeriodKey ? { toPeriodKey: o.carriedFromToPeriodKey } : {}),
+        },
+      }
+    : {}),
 });
 
 export const lineOfOccurrence = (r, date) => ({

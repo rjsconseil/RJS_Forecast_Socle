@@ -125,7 +125,7 @@ const CORE_COLUMNS = Object.freeze({
     endDate: 'date',
     dueDate: 'date',
     priority: 'text',
-    tags: 'jsonb',
+    tags: 'text[]',
     envelopeId: 'text',
     envelopeAmountCents: 'bigint',
   },
@@ -142,23 +142,29 @@ const CORE_COLUMNS = Object.freeze({
     plannedHours: 'numeric',
     startDate: 'date',
     spentHours: 'numeric',
-    tags: 'jsonb',
+    tags: 'text[]',
     allocatedShareCents: 'bigint',
     budgetGaugeCents: 'bigint',
     effectiveSpentCents: 'bigint',
   },
   budgets: {
     ...OM_BASE,
-    pendingCapRefs: 'jsonb',
-    removedCapRefs: 'jsonb',
     role: 'text',
     name: 'text',
     parentBudgetId: 'text',
     coreProjectId: 'text',
-    capsCents: 'jsonb',
     status: 'text',
-    targetSavingsCents: 'bigint',
-    objectives: 'jsonb',
+    savingsTargetCents: 'bigint',
+    surplusTargetCents: 'bigint',
+    surplusPeriods: 'integer',
+    surplusStartKey: 'text',
+  },
+  budgetCaps: {
+    ...OM_BASE,
+    budgetId: 'text',
+    costCenterRef: 'text',
+    capCents: 'bigint',
+    state: 'text',
   },
   costCenters: {
     ...OM_BASE,
@@ -196,8 +202,12 @@ const CORE_COLUMNS = Object.freeze({
     cancelReason: 'text',
     closedAt: 'timestamptz',
     closedOn: 'date',
-    carriedTo: 'jsonb',
-    carriedFrom: 'jsonb',
+    carriedFromLineId: 'text',
+    carriedFromDate: 'date',
+    carriedFromPeriodKey: 'text',
+    carriedFromToPeriodKey: 'text',
+    carriedToPeriodKey: 'text',
+    carriedToDate: 'date',
     accountingDate: 'date',
     independentIncome: 'boolean',
     plannedFundingSource: 'text',
@@ -209,12 +219,7 @@ const CORE_COLUMNS = Object.freeze({
     categoryId: 'text',
     fundingSource: 'text',
     note: 'text',
-    expectedAmountCents: 'bigint',
-    expectedDate: 'date',
-    paymentDate: 'date',
     periodKey: 'text',
-    paidPeriodKey: 'text',
-    announcedPeriodKey: 'text',
     enteredOn: 'date',
     entryStatus: 'text',
   },
@@ -236,7 +241,6 @@ const CORE_COLUMNS = Object.freeze({
     costCenterId: 'text',
     categoryId: 'text',
     note: 'text',
-    dayOfMonth: 'integer',
     startDate: 'date',
     essential: 'boolean',
   },
@@ -249,13 +253,14 @@ const CORE_COLUMNS = Object.freeze({
     openingStockCents: 'bigint',
     openingDate: 'date',
     objectiveCents: 'bigint',
-    annualYieldPercent: 'numeric',
-    annualInflationPercent: 'numeric',
     horizonYears: 'integer',
-    openingStockKnown: 'boolean',
+    annualReturnPct: 'numeric',
+    inflationPct: 'numeric',
+    inflationSource: 'text',
+    contributionCents: 'bigint',
+    contributionCadence: 'text',
     targetCents: 'bigint',
     targetDate: 'date',
-    projectionSettings: 'jsonb',
   },
   capitalizations: {
     ...OM_BASE,
@@ -263,7 +268,8 @@ const CORE_COLUMNS = Object.freeze({
     label: 'text',
     amountCents: 'bigint',
     date: 'date',
-    source: 'jsonb',
+    sourceKind: 'text',
+    sourceId: 'text',
     periodKey: 'text',
     note: 'text',
   },
@@ -296,7 +302,6 @@ const CORE_COLUMNS = Object.freeze({
     cadence: 'text',
     anchorDay: 'integer',
     startDate: 'date',
-    timezone: 'text',
   },
   cycleLinks: {
     ...OM_BASE,
@@ -305,10 +310,17 @@ const CORE_COLUMNS = Object.freeze({
     anchorDay: 'integer',
     startDate: 'date',
     state: 'text',
-    closingPlan: 'jsonb',
     cycleId: 'text',
     budgetId: 'text',
     patrimoineId: 'text',
+  },
+  closingDecisions: {
+    ...OM_BASE,
+    cycleLinkId: 'text',
+    periodKey: 'text',
+    pointId: 'text',
+    targetPeriodKey: 'text',
+    state: 'text',
   },
   closures: {
     ...OM_BASE,
@@ -325,17 +337,43 @@ const CORE_COLUMNS = Object.freeze({
     resultCents: 'bigint',
     budgetBalanceAfterCents: 'bigint',
     stockBeforeCents: 'bigint',
-    capsCents: 'jsonb',
     savingsTargetCents: 'bigint',
-    sourceOperationIds: 'jsonb',
+    capsFrozen: 'boolean',
+    bilanRecorded: 'boolean',
+    capitalizedCents: 'bigint',
+    projectsCents: 'bigint',
+    withdrawnCents: 'bigint',
+    receivedCents: 'bigint',
+    spentCents: 'bigint',
+    stockAfterCents: 'bigint',
+    deferredCount: 'integer',
+    sourceOperationIds: 'text[]',
     calculation: 'jsonb',
     figures: 'jsonb',
     bilan: 'jsonb',
     journey: 'jsonb',
-    targetSavingsCents: 'bigint',
     projectChargesCents: 'bigint',
-    summary: 'jsonb',
-    highlights: 'jsonb',
+  },
+  closureCaps: {
+    ...OM_BASE,
+    closureId: 'text',
+    costCenterRef: 'text',
+    capCents: 'bigint',
+  },
+  closureProjects: {
+    ...OM_BASE,
+    closureId: 'text',
+    rang: 'integer',
+    fundingSource: 'text',
+    budgetId: 'text',
+    coreProjectId: 'text',
+    name: 'text',
+    paidCents: 'bigint',
+    paymentCount: 'integer',
+    allocationCents: 'bigint',
+    allocationDate: 'date',
+    allocatedInPeriod: 'boolean',
+    paidToDateCents: 'bigint',
   },
   bpmCompositions: {
     ...OM_BASE,
@@ -345,7 +383,6 @@ const CORE_COLUMNS = Object.freeze({
     coreProjectId: 'text',
     principalBudgetId: 'text',
     cycleId: 'text',
-    projectLinks: 'jsonb',
   },
   envelopes: {
     ...OM_BASE,
@@ -452,12 +489,27 @@ const CORE_TENANT_UNIQUE = new Set([
   'envelopeRequests',
   'coreProjects',
   'tasks',
+  'budgets',
+  'cycleLinks',
+  'closures',
 ]);
 
 /** Index métier composites et uniques partiels déclarés (invariants garantis nativement par PostgreSQL). */
 const CORE_BUSINESS_INDEXES = Object.freeze({
   coreProjects: [
     { name: 'MP_core_projects_envelopeId_uniq', columns: ['user_id', 'envelopeId'], unique: true, where: '"envelopeId" IS NOT NULL' },
+  ],
+  budgetCaps: [
+    { name: 'MB_budget_caps_budget_ref_uniq', columns: ['user_id', 'budgetId', 'costCenterRef'], unique: true },
+  ],
+  closureCaps: [
+    { name: 'CL_closure_caps_closure_ref_uniq', columns: ['user_id', 'closureId', 'costCenterRef'], unique: true },
+  ],
+  closureProjects: [
+    { name: 'CL_closure_projects_closure_rang_uniq', columns: ['user_id', 'closureId', 'rang'], unique: true },
+  ],
+  closingDecisions: [
+    { name: 'CL_closing_decisions_link_period_point_uniq', columns: ['user_id', 'cycleLinkId', 'periodKey', 'pointId'], unique: true },
   ],
   envelopeOverruns: [
     { name: 'FN_envelope_overruns_pending_uniq', columns: ['user_id', 'envelopeId'], unique: true, where: `status = 'pending'` },
@@ -481,6 +533,18 @@ const CORE_FOREIGN_KEYS = Object.freeze({
   ],
   tasks: [
     { field: 'projectId', targetCollection: 'coreProjects' },
+  ],
+  budgetCaps: [
+    { field: 'budgetId', targetCollection: 'budgets' },
+  ],
+  closureCaps: [
+    { field: 'closureId', targetCollection: 'closures' },
+  ],
+  closureProjects: [
+    { field: 'closureId', targetCollection: 'closures' },
+  ],
+  closingDecisions: [
+    { field: 'cycleLinkId', targetCollection: 'cycleLinks' },
   ],
   envelopeOverruns: [
     { field: 'envelopeId', targetCollection: 'envelopes' },
@@ -524,6 +588,8 @@ export const LISTES_GARANTIES = Object.freeze({
   statutDepassement: ['pending', 'approved', 'refused', 'billed', 'cancelled'],
   raisonDepassement: ['ventilation', 'reglement'],
   statutDemande: ['pending', 'awaiting-life', 'approved', 'refused', 'cancelled'],
+  statutPlafond: ['active', 'pending', 'removed'],
+  statutDecisionCloture: ['active', 'cancelled', 'applied'],
 });
 const L = LISTES_GARANTIES;
 const CORE_GARANTIES = Object.freeze({
@@ -536,7 +602,12 @@ const CORE_GARANTIES = Object.freeze({
   // Note : budgetGaugeCents n'a volontairement AUCUNE borne basse en base (la jauge de tâche peut descendre sous zéro ;
   // les droits de dépassement sont gouvernés par le code métier).
   tasks: { liste: { status: L.statutTache }, positif: ['plannedHours', 'spentHours', 'allocatedShareCents'] },
-  budgets: { liste: { role: L.roleBudget } },
+  budgets: { liste: { role: L.roleBudget }, positif: ['savingsTargetCents', 'surplusTargetCents', 'surplusPeriods'] },
+  budgetCaps: { liste: { state: L.statutPlafond }, positif: ['capCents'] },
+  patrimoines: { liste: { contributionCadence: L.cadence } },
+  closureCaps: { positif: ['capCents'] },
+  closureProjects: { liste: { fundingSource: L.source }, positif: ['allocationCents', 'paymentCount', 'rang'] },
+  closingDecisions: { liste: { state: L.statutDecisionCloture } },
   envelopes: { liste: { fundingSource: L.source, taskCostMode: L.modeCoutTache, status: L.statutEnveloppe }, positif: ['amountCents', 'hourlyRateCents'] },
   envelopeOverruns: { liste: { status: L.statutDepassement, reason: L.raisonDepassement }, positif: ['amountCents'] },
   envelopeRequests: { liste: { status: L.statutDemande }, positif: ['amountCents'] },
@@ -568,8 +639,8 @@ const estChampDate = (champ, table = null) => champ === 'date' || /Date$/.test(c
  * `timestamptz` pour un horodatage (…At, at), `bigint` pour un montant en centimes ou une révision. Les autres
  * champs gardent le type de leurs valeurs (text, numeric, boolean, jsonb).
  */
-/** Champs qui comptent des unités entières (jour du mois, rang, ordre d'affichage, années) : type integer. */
-const CHAMPS_ENTIERS = new Set(['anchorDay', 'dayOfMonth', 'rank', 'order', 'horizonYears']);
+/** Champs qui comptent des unités entières (jour du mois, rang, ordre d'affichage, années, compteurs) : type integer. */
+const CHAMPS_ENTIERS = new Set(['anchorDay', 'rank', 'rang', 'order', 'horizonYears', 'surplusPeriods', 'paymentCount', 'deferredCount']);
 
 export function typeMetier(table, champ, type) {
   if (type === 'text') {
@@ -604,6 +675,7 @@ export function declaredChecksOf(collection, table, fields) {
   for (const champ of regles.positif ?? []) {
     add(champ, 'positif', 'numeric', (c) => `${c} >= 0`);
     add(champ, 'positif', 'bigint', (c) => `${c} >= 0`);
+    add(champ, 'positif', 'integer', (c) => `${c} >= 0`);
   }
   return checks;
 }

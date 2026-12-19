@@ -63,7 +63,19 @@ SELECT r.user_id,'envelopeRequests','overrunId',r.id,r."overrunId" FROM "FN_enve
  AND NOT EXISTS (SELECT 1 FROM "FN_envelope_overruns" x WHERE (x.user_id,x.id)=(r.user_id,r."overrunId"))
 UNION ALL
 SELECT t.user_id,'envelopeReturns','envelopeId',t.id,t."envelopeId" FROM "FN_envelope_returns" t WHERE t."envelopeId" IS NOT NULL
- AND NOT EXISTS (SELECT 1 FROM "FN_envelopes" x WHERE (x.user_id,x.id)=(t.user_id,t."envelopeId"));
+ AND NOT EXISTS (SELECT 1 FROM "FN_envelopes" x WHERE (x.user_id,x.id)=(t.user_id,t."envelopeId"))
+UNION ALL
+SELECT c.user_id,'budgetCaps','budgetId',c.id,c."budgetId" FROM "MB_budget_caps" c WHERE c."budgetId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "MB_budgets" x WHERE (x.user_id,x.id)=(c.user_id,c."budgetId"))
+UNION ALL
+SELECT c.user_id,'closureCaps','closureId',c.id,c."closureId" FROM "CL_closure_caps" c WHERE c."closureId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "CL_closures" x WHERE (x.user_id,x.id)=(c.user_id,c."closureId"))
+UNION ALL
+SELECT p.user_id,'closureProjects','closureId',p.id,p."closureId" FROM "CL_closure_projects" p WHERE p."closureId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "CL_closures" x WHERE (x.user_id,x.id)=(p.user_id,p."closureId"))
+UNION ALL
+SELECT d.user_id,'closingDecisions','cycleLinkId',d.id,d."cycleLinkId" FROM "CL_closing_decisions" d WHERE d."cycleLinkId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "CL_cycle_links" x WHERE (x.user_id,x.id)=(d.user_id,d."cycleLinkId"));
 
 -- Garanties posées par l'installateur : contraintes CHECK (g_<table>_<champ>_<sorte>) et clés étrangères
 -- composites multi-tenant (fk_<table>_<champ>). validee = false : des lignes anciennes ne respectent pas la règle ;

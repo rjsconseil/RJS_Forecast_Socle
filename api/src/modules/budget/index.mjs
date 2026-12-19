@@ -19,7 +19,7 @@ import { createBudgetViews, DIRECTIONS, toEuros } from './views.mjs';
 import { createBudgetGuards } from './guards.mjs';
 import { operationCommands } from './operations.mjs';
 import { recurrenceCommands } from './recurrence-commands.mjs';
-import { structureCommands } from './structure.mjs';
+import { capsMapOf, structureCommands } from './structure.mjs';
 import { limiteDeStructure } from '../../socle/seuils.mjs';
 
 /** Limite de structure (montrée dans Réglages) : nombre de périodes d'un objectif de surplus. */
@@ -59,6 +59,12 @@ export default {
       label: 'Budget',
       references: { coreProjectId: { kind: 'coreProject', required: true }, parentBudgetId: { kind: 'budget' } },
     },
+    budgetCap: {
+      collection: 'budgetCaps',
+      prefix: 'bcap',
+      label: 'Plafond de poste',
+      references: { budgetId: { kind: 'budget', required: true } },
+    },
     costCenter: { collection: 'costCenters', prefix: 'cc', label: 'Poste personnalisé' },
     /** Catégorie personnalisée d'un centre de charges : regroupe des dépenses précises, avec un plafond facultatif. */
     chargeCategory: { collection: 'chargeCategories', prefix: 'cat', label: 'Catégorie de dépense' },
@@ -88,13 +94,6 @@ export default {
             Object.assign(o, { recurrenceId: null, occurrenceDate: null, note: null, taskId: null });
             tx.updated.push({ kind: 'operation', id: o.id });
             changes.push(`${o.id} : ponctuelle (aucune récurrence)`);
-          }
-        }
-        for (const b of tous(draft.budgets)) {
-          if (!('capsCents' in b)) {
-            b.capsCents = {};
-            tx.updated.push({ kind: 'budget', id: b.id });
-            changes.push(`${b.id} : aucun plafond`);
           }
         }
         return changes;
@@ -195,14 +194,21 @@ export default {
       categoriesOf,
       categoryView,
       capReport,
+      capsMapOf,
       operationsOf,
       operationView,
 
       migrateObjectives(tx, id, legacy) {
         if (!legacy) return;
         const b = om.owned(tx.draft, 'budget', id, tx.userId);
-        const fields = Object.fromEntries(['savingsTargetCents', 'surplus'].filter(k => k in legacy).map(k => [k, legacy[k]]));
-        if (Object.keys(fields).length) om.update(tx, b, { objectives: { ...fields, ...(b.objectives ?? {}) } });
+        const patch = {};
+        if ('savingsTargetCents' in legacy && b.savingsTargetCents == null) patch.savingsTargetCents = legacy.savingsTargetCents ?? null;
+        if ('surplus' in legacy && legacy.surplus && b.surplusTargetCents == null) {
+          patch.surplusTargetCents = legacy.surplus.targetCents ?? null;
+          patch.surplusPeriods = legacy.surplus.periods ?? null;
+          patch.surplusStartKey = legacy.surplus.startKey ?? null;
+        }
+        if (Object.keys(patch).length) om.update(tx, b, patch);
       },
       /** Objectif d'excédent d'un budget de vie sur un cycle : cumul, provision et progression calculés par la base. */
       surplusProgress(state, budgetId, cycleLinkId) {
@@ -216,18 +222,32 @@ export default {
           plan: { endKey: p.endKey, targetToDateCents: p.targetToDateCents, gapCents: p.gapCents, onTrack: p.onTrack, remainingPeriods: p.remainingPeriods, remainingCents: p.remainingCents, requiredPerPeriodCents: p.requiredPerPeriodCents, reached: p.reached },
         };
       },
-      objectivesOf: (state, id) => ({ savingsTargetCents: null, surplus: null, ...(state.budgets[id]?.objectives ?? {}) }),
+      objectivesOf: (state, id) => {
+        const b = state.budgets[id];
+        const surplus = b?.surplusTargetCents != null && b?.surplusPeriods != null && b?.surplusStartKey
+          ? { targetCents: b.surplusTargetCents, periods: b.surplusPeriods, startKey: b.surplusStartKey }
+          : null;
+        return { savingsTargetCents: b?.savingsTargetCents ?? null, surplus };
+      },
       patchObjectives(tx, id, input) {
         if (!('savingsTarget' in input) && !('surplus' in input)) return;
         const b = om.owned(tx.draft, 'budget', id, tx.userId);
-        const v = this.objectivesOf(tx.draft, id);
-      if ('savingsTarget' in input) v.savingsTargetCents = money('savingsTarget', input.savingsTarget, { nullable: true });
-      if ('surplus' in input) {
-        const sp = input.surplus;
-        // limite de structure (nombre de périodes de l'objectif d'excédent) : pas un réglage métier.
-        v.surplus = sp === null ? null : { targetCents: money('surplus.target', sp?.target, { positive: true }), periods: integer('surplus.periods', sp?.periods, { min: PERIODES_SURPLUS.min, max: PERIODES_SURPLUS.max }), startKey: /^\d{4}-(0[1-9]|1[0-2])$/.test(sp?.startKey ?? '') ? sp.startKey : fail('VALIDATION', 'Période de départ AAAA-MM attendue.', { field: 'surplus.startKey' }) };
-      }
-        om.update(tx, b, { objectives: v });
+        const patch = {};
+        if ('savingsTarget' in input) patch.savingsTargetCents = money('savingsTarget', input.savingsTarget, { nullable: true });
+        if ('surplus' in input) {
+          const sp = input.surplus;
+          if (sp === null) {
+            patch.surplusTargetCents = null;
+            patch.surplusPeriods = null;
+            patch.surplusStartKey = null;
+          } else {
+            // limite de structure (nombre de périodes de l'objectif d'excédent) : pas un réglage métier.
+            patch.surplusTargetCents = money('surplus.target', sp?.target, { positive: true });
+            patch.surplusPeriods = integer('surplus.periods', sp?.periods, { min: PERIODES_SURPLUS.min, max: PERIODES_SURPLUS.max });
+            patch.surplusStartKey = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp?.startKey ?? '') ? sp.startKey : fail('VALIDATION', 'Période de départ AAAA-MM attendue.', { field: 'surplus.startKey' });
+          }
+        }
+        om.update(tx, b, patch);
       },
 
       // ---------- builders ----------
@@ -236,7 +256,7 @@ export default {
       buildLifeBudget(tx, { coreProjectId }) {
         if (lifeBudgetOf(tx.draft, tx.userId)) fail('UNIQUENESS_VIOLATION', 'Ce user possède déjà son Budget « Projet de vie ».', { userId: tx.userId });
         if (om.list(tx.draft, 'budget', b => b.coreProjectId === coreProjectId).length) fail('UNIQUENESS_VIOLATION', 'Ce projet noyau sert déjà de racine à un Budget.', { coreProjectId });
-        return om.create(tx, 'budget', { role: 'life', name: LIFE_BUDGET_NAME, coreProjectId, parentBudgetId: null, capsCents: {} });
+        return om.create(tx, 'budget', { role: 'life', name: LIFE_BUDGET_NAME, coreProjectId, parentBudgetId: null });
       },
 
       /** Budget standard d'un projet de la vie : enfant du Budget « Projet de vie », racine noyau propre. */
@@ -252,7 +272,7 @@ export default {
         if (om.list(tx.draft, 'budget', (b) => b.coreProjectId === coreProjectId).length) {
           fail('UNIQUENESS_VIOLATION', 'Ce projet noyau sert déjà de racine à un Budget.', { coreProjectId });
         }
-        const created = om.create(tx, 'budget', { role: 'standard', name: text('name', name, { required: true, max: 200 }), coreProjectId, parentBudgetId, capsCents: {} });
+        const created = om.create(tx, 'budget', { role: 'standard', name: text('name', name, { required: true, max: 200 }), coreProjectId, parentBudgetId });
         linkBudgetEnvelope(tx, socle, created, {
           hourlyRateCents: entierPositif(hourlyRateCents) ? hourlyRateCents : undefined,
           taskCostMode: mode ?? undefined,

@@ -74,7 +74,7 @@ export function closingChecks(s, t) {
   let broken = [];
   let unavailable = false;
   const objectOf = (id) => {
-    for (const col of ['operations', 'recurrences', 'budgets', 'envelopes', 'envelopeOverruns', 'envelopeRequests', 'envelopeReturns', 'lifeGoals', 'patrimoines', 'cycleLinks', 'closures', 'capitalizations', 'bpmCompositions', 'coreProjects', 'tasks']) {
+    for (const col of ['operations', 'recurrences', 'budgets', 'budgetCaps', 'envelopes', 'envelopeOverruns', 'envelopeRequests', 'envelopeReturns', 'lifeGoals', 'patrimoines', 'cycleLinks', 'closures', 'closureCaps', 'closureProjects', 'closingDecisions', 'capitalizations', 'bpmCompositions', 'coreProjects', 'tasks']) {
       const o = state[col]?.[id];
       if (o) return o.userId === userId ? o : null;
     }

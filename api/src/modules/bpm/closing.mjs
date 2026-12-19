@@ -87,12 +87,13 @@ export function createClosing(socle, h, reads) {
   const { om } = socle;
   const budget = () => socle.modules.budget;
 
-  /** Décisions de clôture du cycle : points reportés (cycle cible). */
-  const planOf = (cycle, periodKey, nextKey) => {
-    const p = cycle?.closingPlan;
-    if (p?.periodKey !== periodKey) return { defer: {} };
-    const defer = { ...(p.defer ?? {}) };
-    for (const id of p.carry ?? []) defer[id] ??= nextKey; // ancienne forme : report au cycle suivant
+  /** Décisions de clôture du cycle : points reportés (table `CL_closing_decisions`, état `active`). */
+  const planOf = (state, cycle, periodKey) => {
+    const defer = {};
+    if (!cycle?.id || !state?.closingDecisions) return { defer };
+    for (const d of objectsWith(state.closingDecisions, 'cycleLinkId', cycle.id)) {
+      if (d.periodKey === periodKey && d.state === 'active' && d.targetPeriodKey) defer[d.pointId] = d.targetPeriodKey;
+    }
     return { defer };
   };
 
@@ -112,7 +113,9 @@ export function createClosing(socle, h, reads) {
     const labelOf = (key) => (key ? periodByKey(key, cycle.anchorDay)?.label ?? key : null);
     const targetOf = (key) => targets.find((t) => t.key === key) ?? (key ? { key, label: labelOf(key), start: periodByKey(key, cycle.anchorDay)?.start ?? null } : null);
     const openedOf = (d) => (d && d > period.start ? d : period.start);
-    const inheritedOf = (o) => (o?.carriedFrom ? { periodKey: o.carriedFrom.periodKey ?? null, label: labelOf(o.carriedFrom.periodKey), date: o.carriedFrom.date ?? null } : null);
+    const inheritedOf = (o) => (o?.carriedFromLineId || o?.carriedFromDate || o?.carriedFromPeriodKey
+      ? { periodKey: o.carriedFromPeriodKey ?? null, label: labelOf(o.carriedFromPeriodKey), date: o.carriedFromDate ?? null }
+      : null);
 
     const linePoint = (l, group, r) => {
       const o = l.operationId ? state.operations[l.operationId] : null;
@@ -263,7 +266,7 @@ export function createClosing(socle, h, reads) {
     const targets = row.reportCles.map((key) => periodByKey(key, cycle.anchorDay)).map((p) => ({ key: p.key, label: p.label, start: p.start }));
     const b = { state, userId, comp, cycle, cs };
     // Les décisions de clôture (reports) ne valent qu'une fois le cycle terminé.
-    const plan = phase === 'to_close' ? planOf(cycle, period.key, next.key) : { defer: {} };
+    const plan = phase === 'to_close' ? planOf(state, cycle, period.key) : { defer: {} };
     const netCents = cents(h.figuresFor(state, userId, [RESULT], { periodKey: period.key }).figures[RESULT]?.value);
     const rows = socle.lecture(state, 'cloturePoints').par('cycleLinkId', cycle.id);
     const points = pointsOf(b, { period, targets, rows });
@@ -365,7 +368,7 @@ export function createClosing(socle, h, reads) {
       actions,
       checks,
       lastClosure: last
-        ? { periodKey: last.periodKey, periodLabel: last.periodLabel, resultCents: last.resultCents, closedAt: last.createdAt, deferredCount: last.journey?.deferred?.length ?? last.journey?.carried?.length ?? 0 }
+        ? { periodKey: last.periodKey, periodLabel: last.periodLabel, resultCents: last.resultCents, closedAt: last.createdAt, deferredCount: last.deferredCount ?? last.journey?.deferred?.length ?? last.journey?.carried?.length ?? 0 }
         : null,
     };
   }
@@ -422,8 +425,10 @@ export function createClosing(socle, h, reads) {
         openOnly(j);
         samePeriod(j, input.periodKey);
         const cycle = h.cycleOf(tx.draft, h.compositionOf(tx.draft, tx.userId).id);
-        const plan = planOf(cycle, j.period.key, j.next.key);
-        const defer = { ...plan.defer };
+        const existingByPoint = new Map();
+        for (const d of objectsWith(tx.draft.closingDecisions, 'cycleLinkId', cycle.id)) {
+          if (d.periodKey === j.period.key) existingByPoint.set(d.pointId, d);
+        }
         const request = input.defer ?? (input.carry !== undefined ? { pointId: input.carry?.lineId, toPeriodKey: input.carry?.value === false ? null : j.targets[0].key } : undefined);
         if (request !== undefined) {
           const pointId = text('defer.pointId', request?.pointId, { required: true, max: 200 });
@@ -431,15 +436,18 @@ export function createClosing(socle, h, reads) {
           if (!p) fail('NOT_FOUND', 'Point inconnu pour ce cycle.', { field: 'defer.pointId', pointId });
           if (p.blocking) fail('FORBIDDEN_BY_RULE', `« ${p.label} » bloque la clôture : il se traite avant de clôturer.`, { pointId: p.id });
           if (p.state === 'closed') fail('ALREADY_SETTLED', `« ${p.label} » est clos : rien à reporter.`, { pointId: p.id });
-          if (request?.toPeriodKey == null) delete defer[p.id];
-          else {
+          const decision = existingByPoint.get(p.id);
+          if (request?.toPeriodKey == null) {
+            if (decision) om.update(tx, decision, { state: 'cancelled', targetPeriodKey: null });
+          } else {
             const target = j.targets.find((t) => t.key === request.toPeriodKey);
             if (!target) fail('VALIDATION', 'Cycle de report inconnu : choisissez un cycle à venir, jusqu’à deux ans.', { field: 'defer.toPeriodKey' });
             if (p.kind === 'decision' && target.key !== j.targets[0].key) fail('VALIDATION', `Une décision en attente se revoit au premier cycle à venir (${j.targets[0].label}).`, { field: 'defer.toPeriodKey' });
-            defer[p.id] = target.key;
+            if (decision) om.update(tx, decision, { state: 'active', targetPeriodKey: target.key });
+            else om.create(tx, 'closingDecision', { cycleLinkId: cycle.id, periodKey: j.period.key, pointId: p.id, targetPeriodKey: target.key, state: 'active' });
           }
         }
-        om.update(tx, cycle, { closingPlan: { periodKey: j.period.key, defer } });
+        om.update(tx, cycle, {});
         return { periodKey: j.period.key };
       });
       return this.journey(ctx);
@@ -485,12 +493,15 @@ export function createClosing(socle, h, reads) {
             budget().carryOverLine(tx, p.id, { toDate: p.deferTo.start, periodKey: j.period.key, periodLabel: j.period.label, toPeriodKey: p.deferTo.key, toPeriodLabel: p.deferTo.label });
           }
           const cycle = h.cycleOf(tx.draft, h.compositionOf(tx.draft, tx.userId).id);
-          om.update(tx, cycle, { closingPlan: null });
+          for (const decision of objectsWith(tx.draft.closingDecisions, 'cycleLinkId', cycle.id)) {
+            if (decision.periodKey === j.period.key && decision.state === 'active') om.update(tx, decision, { state: 'applied' });
+          }
+          om.update(tx, cycle, {});
           return { closureId: out.closureId, capitalizationId: out.capitalizationId, carriedCount: lines.length, deferredCount: deferred.length };
         },
         { creation: true },
       );
-      return { replayed: r.replayed, closure: h.closureView(socle.stateOf(ctx).closures[r.closureId]), carriedCount: r.carriedCount ?? 0, deferredCount: r.deferredCount ?? 0, journey: this.journey(ctx) };
+      return { replayed: r.replayed, closure: h.closureView(socle.stateOf(ctx).closures[r.closureId], socle.stateOf(ctx)), carriedCount: r.carriedCount ?? 0, deferredCount: r.deferredCount ?? 0, journey: this.journey(ctx) };
     },
   };
 }

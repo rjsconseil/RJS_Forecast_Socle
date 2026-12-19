@@ -94,6 +94,17 @@ export function goalProvisions(goals, inflationPct, now) {
 
 export const objectiveCents = (value) => money('objective', value, { nullable: true });
 
+const PROJECTION_KEYS = ['horizonYears', 'annualReturnPct', 'inflationPct', 'inflationSource', 'contributionCents', 'contributionCadence'];
+
+function readProjectionFromRecord(p) {
+  const out = { ...DEFAULT_PROJECTION };
+  if (!p) return out;
+  for (const k of PROJECTION_KEYS) {
+    if (p[k] !== undefined) out[k] = p[k];
+  }
+  return out;
+}
+
 export function createObjectives(socle) {
   const { om } = socle;
   const goalsOf = (state, userId) =>
@@ -113,10 +124,7 @@ export function createObjectives(socle) {
     project,
     goalProvisions,
     goalsOf,
-    projectionSettingsOf: (state, id) => ({
-      ...DEFAULT_PROJECTION,
-      ...(state.patrimoines[id]?.projectionSettings ?? {}),
-    }),
+    projectionSettingsOf: (state, id) => readProjectionFromRecord(state.patrimoines[id]),
     patchProjectionSettings(tx, id, input) {
       const p = om.owned(tx.draft, 'patrimoine', id, tx.userId);
       // Une seule révision du patrimoine, même si le même formulaire change sa cible et ses hypothèses.
@@ -129,23 +137,20 @@ export function createObjectives(socle) {
         om.checkRevision(p, expectedRevisionOf(target));
         patch.objectiveCents = objectiveCents(target.objective);
       }
-      if (Object.keys(DEFAULT_PROJECTION).some((k) => k in input) || 'contribution' in input) {
-        patch.projectionSettings = projectionFields(p.projectionSettings, input);
+      if (PROJECTION_KEYS.some((k) => k in input) || 'contribution' in input) {
+        const next = projectionFields(readProjectionFromRecord(p), input);
+        for (const k of PROJECTION_KEYS) patch[k] = next[k];
       }
       if (Object.keys(patch).length) om.update(tx, p, patch);
     },
     migrateObjectives(tx, id, legacy) {
       const p = om.owned(tx.draft, 'patrimoine', id, tx.userId);
       if (legacy) {
-        const fields = Object.fromEntries(
-          Object.keys(DEFAULT_PROJECTION)
-            .filter((k) => k in legacy)
-            .map((k) => [k, legacy[k]]),
-        );
-        if (Object.keys(fields).length)
-          om.update(tx, p, {
-            projectionSettings: { ...fields, ...(p.projectionSettings ?? {}) },
-          });
+        const patch = {};
+        for (const k of PROJECTION_KEYS) {
+          if (k in legacy && p[k] === undefined) patch[k] = legacy[k];
+        }
+        if (Object.keys(patch).length) om.update(tx, p, patch);
       }
       for (const g of om.list(
         tx.draft,

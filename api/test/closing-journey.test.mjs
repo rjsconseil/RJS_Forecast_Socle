@@ -202,15 +202,21 @@ test('clôture à 100 % : points reportés vers le cycle choisi, marques et impa
     assert.deepEqual(r.closure.journey.checks.filter((c) => c.level === 'blocking').map((c) => c.state), ['ok', 'ok', 'ok']);
 
     const state = t.socle.state;
-    // Ponctuel : même opération, au premier jour de son cycle cible, avec sa marque d'origine.
+    // Ponctuel : même opération, au premier jour de son cycle cible, avec sa marque d'origine (colonnes scalaires).
     assert.equal(state.operations[t.plumber.id].date, '2026-12-01');
-    assert.deepEqual(state.operations[t.plumber.id].carriedFrom, { lineId: t.plumber.id, date: '2026-11-25', periodKey: '2026-11', toPeriodKey: '2026-12' });
+    assert.equal(state.operations[t.plumber.id].carriedFromLineId, t.plumber.id);
+    assert.equal(state.operations[t.plumber.id].carriedFromDate, '2026-11-25');
+    assert.equal(state.operations[t.plumber.id].carriedFromPeriodKey, '2026-11');
+    assert.equal(state.operations[t.plumber.id].carriedFromToPeriodKey, '2026-12');
+    assert.deepEqual(t.budget.operationView(state, state.operations[t.plumber.id]).carriedFrom, { lineId: t.plumber.id, date: '2026-11-25', periodKey: '2026-11', toPeriodKey: '2026-12' });
     // Récurrent : l'occurrence de novembre est écartée (marque « reportée »), une prévision la remplace en février.
     const internetNov = Object.values(state.operations).find((o) => o.recurrenceId === t.internet.id && o.occurrenceDate === '2026-11-28');
     assert.equal(internetNov.status, 'cancelled');
-    assert.deepEqual(internetNov.carriedTo, { periodKey: '2027-02', date: '2027-02-01' });
+    assert.equal(internetNov.carriedToPeriodKey, '2027-02');
+    assert.equal(internetNov.carriedToDate, '2027-02-01');
+    assert.deepEqual(t.budget.operationView(state, internetNov).carriedTo, { periodKey: '2027-02', date: '2027-02-01' });
     assert.equal(internetNov.cancelReason, 'Reportée en Février 2027 (Novembre 2026)');
-    const carriedInternet = Object.values(state.operations).find((o) => o.carriedFrom?.lineId === occ(t.internet, '2026-11-28'));
+    const carriedInternet = Object.values(state.operations).find((o) => o.carriedFromLineId === occ(t.internet, '2026-11-28'));
     assert.equal(carriedInternet.date, '2027-02-01');
     assert.equal(carriedInternet.status, 'planned');
 

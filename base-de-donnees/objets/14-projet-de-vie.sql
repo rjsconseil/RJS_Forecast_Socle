@@ -160,11 +160,10 @@ LANGUAGE sql STABLE AS $$
     SELECT cc.id FROM "MB_cost_centers" cc WHERE cc.user_id = profil AND cc.direction = 'charge'
   ),
   plafonds AS (
-    SELECT k.key AS ref, k.value::bigint AS cents
-    FROM c
-    JOIN "MB_budgets" b ON (b.user_id, b.id) = (profil, c.vie)
-    CROSS JOIN LATERAL jsonb_each_text(coalesce(b."capsCents", '{}'::jsonb)) k
-    GROUP BY k.key, k.value
+    SELECT cap."costCenterRef" AS ref, cap."capCents" AS cents
+    FROM (SELECT DISTINCT vie FROM c) v
+    JOIN "MB_budget_caps" cap ON (cap.user_id, cap."budgetId") = (profil, v.vie)
+    WHERE cap.state = 'active' AND cap."capCents" IS NOT NULL
   ),
   prevues AS (SELECT x.* FROM "FUNC_CL_vie_lignes"(profil, jour) x WHERE NOT x.projet AND x.direction = 'charge'),
   -- Charges réglées du budget de vie, à leur date réelle (date prévue gardée pour les règlements d'autres cycles).
@@ -312,8 +311,8 @@ LANGUAGE plpgsql STABLE AS $$
 BEGIN
   RETURN QUERY EXECUTE format($q$
     WITH l AS (
-      SELECT l.id AS lien, m."budgetId" AS vie, (b.objectives ->> 'savingsTargetCents')::bigint AS epargne,
-             jsonb_typeof(b.objectives -> 'surplus') = 'object' AS excedent
+      SELECT l.id AS lien, m."budgetId" AS vie, b."savingsTargetCents" AS epargne,
+             (b."surplusTargetCents" IS NOT NULL AND b."surplusPeriods" IS NOT NULL AND b."surplusStartKey" IS NOT NULL) AS excedent
       FROM "CL_cycle_links" l
       JOIN "CL_bpm_compositions" m ON (m.user_id, m.id) = ($1, l."bpmCompositionId")
       JOIN "MB_budgets" b ON (b.user_id, b.id) = ($1, m."budgetId")
@@ -324,8 +323,6 @@ BEGIN
              CASE WHEN l.excedent AND k."periodKey" >= p."startKey" THEN p."perPeriodCents"
                   WHEN k."savingsTargetCents" IS NOT NULL OR 'savingsTargetCents' = ANY (k._forecast_json_nulls)
                     THEN k."savingsTargetCents"
-                  WHEN jsonb_typeof(k.bilan -> 'flows') = 'object' AND k.bilan -> 'flows' ? 'savingsTargetCents'
-                    THEN (k.bilan #>> '{flows,savingsTargetCents}')::bigint
                   ELSE l.epargne END AS cible
       FROM l
       JOIN "CL_closures" k ON k.user_id = $1 AND k."cycleLinkId" = l.lien
@@ -407,8 +404,11 @@ CREATE OR REPLACE FUNCTION "FUNC_CL_vie_entrees_communes"(profil text)
 RETURNS TABLE (sorte text, id text, valeurs text)
 LANGUAGE sql STABLE AS $$
   SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b."coreProjectId", b."capsCents")::text AS valeurs
+    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b."coreProjectId")::text AS valeurs
     FROM "MB_budgets" b WHERE b.user_id = profil
+    UNION ALL
+    SELECT 'plafond', bc.id, row(bc."budgetId", bc."costCenterRef", bc."capCents", bc.state)::text
+    FROM "MB_budget_caps" bc WHERE bc.user_id = profil AND bc.state = 'active'
     UNION ALL
     SELECT 'projet', p.id, row(p."envelopeId")::text FROM "MP_core_projects" p WHERE p.user_id = profil
     UNION ALL
@@ -456,15 +456,14 @@ CREATE OR REPLACE FUNCTION "FUNC_CL_vie_resultats_entrees"(profil text)
 RETURNS TABLE (sorte text, id text, valeurs text)
 LANGUAGE sql STABLE AS $$
   SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'budget' AS sorte, b.id, row(b.role, b.objectives)::text AS valeurs FROM "MB_budgets" b WHERE b.user_id = profil
+    SELECT 'budget' AS sorte, b.id, row(b.role, b."savingsTargetCents", b."surplusTargetCents", b."surplusPeriods", b."surplusStartKey")::text AS valeurs FROM "MB_budgets" b WHERE b.user_id = profil
     UNION ALL
     SELECT 'liaison', l.id, row(l."bpmCompositionId")::text FROM "CL_cycle_links" l WHERE l.user_id = profil
     UNION ALL
     SELECT 'composition', m.id, row(m."budgetId")::text FROM "CL_bpm_compositions" m WHERE m.user_id = profil
     UNION ALL
     SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."resultCents", k."savingsTargetCents",
-                                'savingsTargetCents' = ANY (k._forecast_json_nulls), k.bilan -> 'flows' -> 'savingsTargetCents',
-                                k.bilan -> 'flows' ? 'savingsTargetCents')::text
+                                'savingsTargetCents' = ANY (k._forecast_json_nulls))::text
     FROM "CL_closures" k WHERE k.user_id = profil
     UNION ALL
     SELECT 'excedent:' || e.sorte, e.id, e.valeurs FROM "FUNC_MB_progression_excedent_entrees"(profil) e
@@ -745,15 +744,14 @@ BEGIN
     || '|' ||
     outils."FUNC_entrees_famille"('vie_resultats', profil,
       $e$SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.sorte, x.id), '')) FROM (
-        SELECT 'budget' AS sorte, b.id, row(b.role, b.objectives)::text AS valeurs FROM "MB_budgets" b WHERE b.user_id = $1
+        SELECT 'budget' AS sorte, b.id, row(b.role, b."savingsTargetCents", b."surplusTargetCents", b."surplusPeriods", b."surplusStartKey")::text AS valeurs FROM "MB_budgets" b WHERE b.user_id = $1
         UNION ALL
         SELECT 'liaison', l.id, row(l."bpmCompositionId")::text FROM "CL_cycle_links" l WHERE l.user_id = $1
         UNION ALL
         SELECT 'composition', m.id, row(m."budgetId")::text FROM "CL_bpm_compositions" m WHERE m.user_id = $1
         UNION ALL
         SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."resultCents", k."savingsTargetCents",
-                                    'savingsTargetCents' = ANY (k._forecast_json_nulls), k.bilan -> 'flows' -> 'savingsTargetCents',
-                                    k.bilan -> 'flows' ? 'savingsTargetCents')::text
+                                    'savingsTargetCents' = ANY (k._forecast_json_nulls))::text
         FROM "CL_closures" k WHERE k.user_id = $1
         UNION ALL
         SELECT 'reglage', 'seuil.epargne.atteinte', outils."FUNC_reglage_entier"('seuil.epargne.atteinte', $1)::text

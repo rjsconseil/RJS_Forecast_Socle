@@ -56,7 +56,7 @@ function technique(n) {
 }
 /** Accès aux données : l'état, le brouillon, une transaction, une collection ou un parcours du modèle. */
 const DONNEES_ID = /^(state|draft|tx|socle|om|store|ctx|tous|objectsWith|indexBy|byId|positions|memo|lecture|fullView)$/;
-const DONNEES_PROP = /^(state|draft|operations|recurrences|budgets|tasks|coreProjects|closures|cycles|cycleLinks|patrimoines|capitalizations|lifeGoals|bpmCompositions|envelopes|envelopeRequests|envelopeOverruns|envelopeReturns|costCenters|chargeCategories|creationRequests|journal)$/;
+const DONNEES_PROP = /^(state|draft|operations|recurrences|budgets|budgetCaps|tasks|coreProjects|closures|closureCaps|closureProjects|closingDecisions|cycles|cycleLinks|patrimoines|capitalizations|lifeGoals|bpmCompositions|envelopes|envelopeRequests|envelopeOverruns|envelopeReturns|costCenters|chargeCategories|creationRequests|journal)$/;
 function litDesDonnees(fn) {
   let trouve = false;
   const voir = (n) => {

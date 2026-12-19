@@ -171,7 +171,8 @@ test('clôture : périodes terminées, dans l’ordre, résultat nul ou négatif
   assert.equal(cap.amountCents, 175000);
   assert.equal(cap.date, '2026-08-31');
   assert.equal(cap.patrimoineId, bundle.patrimoineId);
-  assert.deepEqual(cap.source, { kind: 'closure', id: c.id });
+  assert.equal(cap.sourceKind, 'closure');
+  assert.equal(cap.sourceId, c.id);
 
   const replay = await close(socle, ctx, '2026-08', requestKey);
   assert.equal(replay.replayed, true);

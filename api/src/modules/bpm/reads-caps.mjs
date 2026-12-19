@@ -64,12 +64,12 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
   const capPlannedLines = (b, lines) => lines.filter((l) => statusOf(b.state, b.cycle, l) !== 'unrealized');
 
   /**
-   * Plafonds qui valent pour la période lue : ceux figés par sa clôture (`closure.capsCents`), sinon ceux du budget de
-   * vie. Un dépassement constaté dans un cycle clos ne change donc plus quand le plafond change ensuite.
+   * Plafonds qui valent pour la période lue : ceux figés par sa clôture (`CL_closure_caps`), sinon ceux du budget de
+   * vie (`MB_budget_caps`). Un dépassement constaté dans un cycle clos ne change donc plus quand le plafond change ensuite.
    */
   function capsOfPeriod(b) {
     const closure = b.period ? h.closuresOf(b.state, b.cycle?.id).find((c) => c.periodKey === b.period.key) : null;
-    return closure?.capsCents ?? b.state.budgets[b.comp.budgetId].capsCents ?? {};
+    return closure?.capsFrozen ? h.closureCapsMapOf(b.state, closure.id) : budget().capsMapOf(b.state, b.comp.budgetId);
   }
 
   /** Plafonds de la période lue, poste par poste : même périmètre que les centres (budget de vie + charges de projet validées). */
@@ -130,7 +130,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     const { figures } = h.figuresFor(b.state, b.userId, ['bpm.soldeAttendu', 'bpm.resultatPrevu'], { periodKey: b.period.key });
     return {
       context: contextOf(b),
-      lifeBudget: { budgetId: life.id, revision: life.revision, capsCents: life.capsCents ?? {} },
+      lifeBudget: { budgetId: life.id, revision: life.revision, capsCents: budget().capsMapOf(b.state, life.id) },
       centers,
       charges: Object.fromEntries(charges),
       totals: {
@@ -160,7 +160,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     const total = (key, field) => (figures[key]?.value == null ? t[field] : cents(figures[key].value));
     return {
       context: contextOf(b),
-      lifeBudget: { budgetId: life.id, revision: life.revision, capsCents: life.capsCents ?? {} },
+      lifeBudget: { budgetId: life.id, revision: life.revision, capsCents: budget().capsMapOf(b.state, life.id) },
       centers,
       overCount,
       alerts,
@@ -246,7 +246,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
       const keep = l => !candidate(l);
       const realized = [...budget().budgetLines(b.state, [b.comp.budgetId], { ...window, by: 'realized' }), ...validatedProjectLines(b, { ...window, by: 'realized' }).filter(keep), ...budget().budgetLines(state, [budgetId], { ...window, by: 'realized' }).filter(candidate)];
       const planned = capPlannedLines({ ...b, state }, [...budget().budgetLines(b.state, [b.comp.budgetId], { ...window, by: 'planned' }), ...budget().budgetLines(state, [budgetId], { ...window, by: 'planned' }).filter(candidate)]);
-      after = budget().capReport({ centers: budget().costCentersOf(state, b.userId), caps: state.budgets[b.comp.budgetId].capsCents ?? {}, realized, planned, levels: jaugesOf(socle, state) });
+      after = budget().capReport({ centers: budget().costCentersOf(state, b.userId), caps: budget().capsMapOf(state, b.comp.budgetId), realized, planned, levels: jaugesOf(socle, state) });
     }
     return { mutation: false, period, before: relevant(before), after: relevant(after),
       alerts: direction === 'charge' ? after.alerts.filter((a) => a.ref === ref) : [],

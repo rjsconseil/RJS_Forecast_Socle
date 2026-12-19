@@ -123,10 +123,13 @@ LANGUAGE plpgsql STABLE AS $$
 BEGIN
   RETURN QUERY EXECUTE format($q$
     WITH s AS (
-      SELECT b.id, (b.objectives #>> '{surplus,targetCents}')::bigint AS objectif,
-             (b.objectives #>> '{surplus,periods}')::integer AS periodes, b.objectives #>> '{surplus,startKey}' AS depart
+      SELECT b.id, b."surplusTargetCents" AS objectif,
+             b."surplusPeriods" AS periodes, b."surplusStartKey" AS depart
       FROM "MB_budgets" b
-      WHERE b.user_id = $1 AND jsonb_typeof(b.objectives -> 'surplus') = 'object'
+      WHERE b.user_id = $1
+        AND b."surplusTargetCents" IS NOT NULL
+        AND b."surplusPeriods" IS NOT NULL
+        AND b."surplusStartKey" IS NOT NULL
     ),
     c AS (SELECT l.id FROM "CL_cycle_links" l WHERE l.user_id = $1 UNION ALL SELECT ''),
     x AS (
@@ -177,7 +180,8 @@ CREATE OR REPLACE FUNCTION "FUNC_MB_sommes_entrees"(profil text)
 RETURNS TABLE (sorte text, id text, valeurs text)
 LANGUAGE sql STABLE AS $$
   SELECT x.sorte, x.id, x.valeurs FROM (
-    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b."coreProjectId", b.objectives)::text AS valeurs
+    SELECT 'budget' AS sorte, b.id, row(b.role, b."parentBudgetId", b."coreProjectId",
+                                       b."savingsTargetCents", b."surplusTargetCents", b."surplusPeriods", b."surplusStartKey")::text AS valeurs
     FROM "MB_budgets" b WHERE b.user_id = profil
     UNION ALL
     SELECT 'projet', p.id, row(p."envelopeId")::text FROM "MP_core_projects" p WHERE p.user_id = profil

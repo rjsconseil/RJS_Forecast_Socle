@@ -67,7 +67,7 @@ test('FN_ F1/F5 · contraintes natives PostgreSQL (FK composites multi-tenant DE
 
     const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "VIEW_PARAM_garanties"');
     assert.deepEqual(garanties.filter((g) => !g.validee), [], '0 garantie non validée sur base vierge');
-    const fks = garanties.filter((g) => g.garantie.startsWith('fk_')).map((g) => g.garantie).sort();
+    const fks = garanties.filter((g) => g.garantie.startsWith('fk_FN_') || g.garantie.startsWith('fk_MP_')).map((g) => g.garantie).sort();
     assert.deepEqual(fks, [
       'fk_FN_envelope_overruns_envelopeId',
       'fk_FN_envelope_overruns_requestId',

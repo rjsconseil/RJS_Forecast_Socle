@@ -63,14 +63,13 @@ SELECT c.user_id,c."cycleLinkId",count(*) AS periods,count(*) FILTER (WHERE c."r
 FROM "CL_closures" c
 GROUP BY 1,2;
 
--- Plafonds. Un budget fixe un plafond par poste (carte capsCents : référence du poste → montant). Le poste peut
--- être une fiche personnelle (on en affiche le nom) ou un poste standard « std:… » sans fiche : le plafond reste
--- listé dans les deux cas.
+-- Plafonds. Lecture relationnelle directe sur `MB_budget_caps` (`state = 'active'`, zéro jsonb_each_text). Le poste
+-- peut être une fiche personnelle (on en affiche le nom) ou un poste standard « std:… » sans fiche.
 CREATE OR REPLACE VIEW "VIEW_MB_plafonds" AS
-SELECT b.user_id,b.id AS "budgetId",k.key AS "costCenterRef",c.label AS "costCenterLabel",k.value::bigint AS "capCents"
-FROM "MB_budgets" b
-CROSS JOIN LATERAL jsonb_each_text(b."capsCents") k
-LEFT JOIN "MB_cost_centers" c ON (c.user_id,c.id)=(b.user_id,k.key);
+SELECT cap.user_id,cap."budgetId",cap."costCenterRef",c.label AS "costCenterLabel",cap."capCents"
+FROM "MB_budget_caps" cap
+LEFT JOIN "MB_cost_centers" c ON (c.user_id,c.id)=(cap.user_id,cap."costCenterRef")
+WHERE cap.state='active' AND cap."capCents" IS NOT NULL;
 
 -- Parts de tâches. Lecture relationnelle directe sur `MP_tasks.allocatedShareCents` (zéro JSONB), rapprochée du budget
 -- standard du projet pour garder le même format de vue.
