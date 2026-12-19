@@ -33,6 +33,12 @@
       "collections": ["cycleLinks", "cycles", "closures", "bpmCompositions"]
     },
     {
+      "key": "financement", "prefix": "FN", "order": 80, "label": "Financement", "verb": "financer", "tone": null, "technique": true,
+      "promise": "Porter les mécanismes de financement (enveloppes, demandes, dépassements, retours) au service de tous les objets éligibles, sans jamais les mêler aux domaines consommateurs.",
+      "decides": "Les enveloppes de financement, leurs demandes de part, leurs autorisations et facturations de dépassement, et leurs retours financés.",
+      "collections": ["envelopes", "envelopeRequests", "envelopeOverruns", "envelopeReturns"]
+    },
+    {
       "key": "reglages", "prefix": "REG", "order": 90, "label": "Réglages", "verb": "régler", "tone": null, "technique": true,
       "promise": "Le point de contrôle du site entier : ses calculs, leurs formats, ses listes et ses paramètres, réglés une fois pour toutes les pages.",
       "decides": "Les calculs de base (noms et formules), les formats des chiffres, les listes du site, les paramètres communs, et qui peut voir ou régler chaque famille.",

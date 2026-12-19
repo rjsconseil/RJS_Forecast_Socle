@@ -21,8 +21,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const SQL_DIR = path.join(here, '..', 'base-de-donnees', 'objets');
 const SITE_DIR = path.join(here, '..', 'api', 'src');
 export const CEILING_PATH = path.join(here, 'controle-procedures-plafond.json');
-/** Préfixes de section admis (sections du site, Réglages, système, technique du site). */
-export const SECTIONS = ['MQ', 'MP', 'MB', 'PT', 'CL', 'REG', 'SY', 'PARAM'];
+/** Préfixes de section admis (sections du site, Financement, Réglages, système, technique du site). */
+export const SECTIONS = ['MQ', 'MP', 'MB', 'PT', 'CL', 'FN', 'REG', 'SY', 'PARAM'];
 /** Préfixe de sorte de chaque objet. */
 export const SORTES = { VIEW: ['VIEW'], FUNCTION: ['FUNC'], PROCEDURE: ['PROC'], TRIGGER: ['TRIG_PRE', 'TRIG_AFT', 'TRIG_UPD'] };
 const OUTILS = ['mode_valide', 'empreinte', 'resultat_a_jour', 'verrou'].map((n) => `outils."FUNC_${n}"`).concat('outils."PROC_noter_resultat"');

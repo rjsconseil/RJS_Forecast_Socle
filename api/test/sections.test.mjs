@@ -9,9 +9,12 @@ import { applicationSectionOf, SECTION_FLOWS, SECTION_LIST, sectionOfCollection 
 import { sectionPrefixOfTable, tableName, tableOf } from '../src/socle/data/engines/tables.mjs';
 import { at, makeSocle, makeUser } from './helpers.mjs';
 
-test('catalogue : cinq sections du site, la section technique Réglages et le système, neuf flux entre sections', () => {
-  assert.deepEqual(SECTION_LIST.map((s) => s.key), ['quotidien', 'projets', 'budget', 'patrimoine', 'cycles', 'reglages', 'systeme']);
-  assert.deepEqual(SECTION_LIST.map((s) => s.prefix), ['MQ', 'MP', 'MB', 'PT', 'CL', 'REG', 'SY']);
+test('catalogue : cinq sections du site, les zones techniques Financement et Réglages, et le système, neuf flux entre sections', () => {
+  assert.deepEqual(SECTION_LIST.map((s) => s.key), ['quotidien', 'projets', 'budget', 'patrimoine', 'cycles', 'financement', 'reglages', 'systeme']);
+  assert.deepEqual(SECTION_LIST.map((s) => s.prefix), ['MQ', 'MP', 'MB', 'PT', 'CL', 'FN', 'REG', 'SY']);
+  const financement = SECTION_LIST.find((s) => s.key === 'financement');
+  assert.ok(financement.technique && financement.promise && financement.decides, 'Financement : zone transverse technique, avec promesse et responsabilité');
+  assert.ok(!SECTION_FLOWS.some((f) => f.from === 'financement' || f.to === 'financement'), 'Financement reste hors des cinq sections du menu');
   const reglages = SECTION_LIST.find((s) => s.key === 'reglages');
   assert.ok(reglages.technique && reglages.promise && reglages.decides, 'Réglages : section technique, avec promesse et responsabilité');
   assert.ok(!SECTION_FLOWS.some((f) => f.from === 'reglages' || f.to === 'reglages'), 'Réglages reste hors de la boucle du projet de vie');
@@ -34,6 +37,10 @@ test('les tables gardent leurs noms : le préfixe vient du catalogue', () => {
   assert.equal(tableOf('recurrences'), 'MB_recurrences');
   assert.equal(tableOf('lifeGoals'), 'PT_life_goals');
   assert.equal(tableOf('cycleLinks'), 'CL_cycle_links');
+  assert.equal(tableOf('envelopes'), 'FN_envelopes');
+  assert.equal(tableOf('envelopeRequests'), 'FN_envelope_requests');
+  assert.equal(tableOf('envelopeOverruns'), 'FN_envelope_overruns');
+  assert.equal(tableOf('envelopeReturns'), 'FN_envelope_returns');
   assert.equal(tableOf('credentials'), 'SY_credentials');
   assert.equal(tableOf('inconnue'), 'SY_inconnue');
   // Un préfixe de trois lettres (Réglages) se lit jusqu'au premier « _ ».
@@ -69,6 +76,10 @@ test('un fait, une section propriétaire : chaque nature du site est rangée dan
   assert.equal(socle.registry.sectionOf('recurrence'), 'budget');
   assert.equal(socle.registry.sectionOf('lifeGoal'), 'patrimoine');
   assert.equal(socle.registry.sectionOf('closure'), 'cycles');
+  assert.equal(socle.registry.sectionOf('envelope'), 'financement');
+  assert.equal(socle.registry.sectionOf('envelopeOverrun'), 'financement');
+  assert.equal(socle.registry.sectionOf('envelopeRequest'), 'financement');
+  assert.equal(socle.registry.sectionOf('envelopeReturn'), 'financement');
   assert.equal(socle.registry.sectionOf('user'), 'systeme');
 });
 

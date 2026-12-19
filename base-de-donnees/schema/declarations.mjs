@@ -126,6 +126,8 @@ const CORE_COLUMNS = Object.freeze({
     dueDate: 'date',
     priority: 'text',
     tags: 'jsonb',
+    envelopeId: 'text',
+    envelopeAmountCents: 'bigint',
   },
   tasks: {
     ...OM_BASE,
@@ -141,6 +143,9 @@ const CORE_COLUMNS = Object.freeze({
     startDate: 'date',
     spentHours: 'numeric',
     tags: 'jsonb',
+    allocatedShareCents: 'bigint',
+    budgetGaugeCents: 'bigint',
+    effectiveSpentCents: 'bigint',
   },
   budgets: {
     ...OM_BASE,
@@ -385,6 +390,64 @@ const CORE_COLUMNS = Object.freeze({
     coreProjectId: 'text',
     reason: 'text',
   },
+  envelopes: {
+    ...OM_BASE,
+    targetType: 'text',
+    funderType: 'text',
+    funderId: 'text',
+    fundingSource: 'text',
+    amountCents: 'bigint',
+    allocationDate: 'date',
+    taskFundingRequired: 'boolean',
+    taskCostMode: 'text',
+    hourlyRateCents: 'bigint',
+    essential: 'boolean',
+    status: 'text',
+    abandonedAt: 'date',
+    abandonReason: 'text',
+    abandonment: 'jsonb',
+  },
+  envelopeOverruns: {
+    ...OM_BASE,
+    envelopeId: 'text',
+    requestId: 'text',
+    requesterType: 'text',
+    requesterId: 'text',
+    periodKey: 'text',
+    amountCents: 'bigint',
+    status: 'text',
+    reason: 'text',
+    note: 'text',
+    requestedAt: 'date',
+    decidedAt: 'date',
+    billingDate: 'date',
+    billedAt: 'date',
+  },
+  envelopeRequests: {
+    ...OM_BASE,
+    envelopeId: 'text',
+    overrunId: 'text',
+    requesterType: 'text',
+    requesterId: 'text',
+    amountCents: 'bigint',
+    status: 'text',
+    reason: 'text',
+    note: 'text',
+    requestedAt: 'date',
+    decidedAt: 'date',
+  },
+  envelopeReturns: {
+    ...OM_BASE,
+    envelopeId: 'text',
+    sourceType: 'text',
+    sourceId: 'text',
+    label: 'text',
+    amountCents: 'bigint',
+    cadence: 'text',
+    createdEntryType: 'text',
+    createdEntryId: 'text',
+    triggeredAt: 'date',
+  },
   calendarPreferences: {
     ...OM_BASE,
     calendar: 'text',
@@ -406,6 +469,7 @@ const CORE_INDEXES = Object.freeze({
   ...liens({
     operations: ['budgetId', 'taskId', 'recurrenceId', 'costCenterId', 'categoryId'],
     recurrences: ['budgetId'],
+    coreProjects: ['envelopeId'],
     tasks: ['projectId'],
     budgets: ['coreProjectId', 'parentBudgetId'],
     capitalizations: ['patrimoineId'],
@@ -414,7 +478,64 @@ const CORE_INDEXES = Object.freeze({
     closures: ['cycleLinkId'],
     projectOverruns: ['budgetId'],
     taskBudgetRequests: ['budgetId', 'taskId'],
+    envelopes: ['targetType', 'funderId'],
+    envelopeOverruns: ['envelopeId', 'requestId'],
+    envelopeRequests: ['envelopeId', 'overrunId'],
+    envelopeReturns: ['envelopeId'],
   }),
+});
+
+/**
+ * Tables cibles de clés étrangères composites multi-tenant `(user_id, id)` : reçoivent une contrainte
+ * `UNIQUE (user_id, id)` permettant aux tables filles de poser de vraies `FOREIGN KEY (user_id, <col>)`.
+ */
+const CORE_TENANT_UNIQUE = new Set([
+  'envelopes',
+  'envelopeOverruns',
+  'envelopeRequests',
+  'coreProjects',
+  'tasks',
+]);
+
+/** Index métier composites et uniques partiels déclarés (invariants garantis nativement par PostgreSQL). */
+const CORE_BUSINESS_INDEXES = Object.freeze({
+  coreProjects: [
+    { name: 'MP_core_projects_envelopeId_uniq', columns: ['user_id', 'envelopeId'], unique: true, where: '"envelopeId" IS NOT NULL' },
+  ],
+  envelopeOverruns: [
+    { name: 'FN_envelope_overruns_pending_uniq', columns: ['user_id', 'envelopeId'], unique: true, where: `status = 'pending'` },
+  ],
+  envelopeRequests: [
+    { name: 'FN_envelope_requests_open_uniq', columns: ['user_id', 'envelopeId', 'requesterType', 'requesterId'], unique: true, where: `status IN ('pending', 'awaiting-life')` },
+  ],
+  envelopeReturns: [
+    { name: 'FN_envelope_returns_source_uniq', columns: ['user_id', 'envelopeId', 'sourceType', 'sourceId'], unique: true },
+  ],
+});
+
+/**
+ * Clés étrangères composites multi-tenant `(user_id, champ) → cible (user_id, id)`, posées
+ * `DEFERRABLE INITIALLY DEFERRED` : chaque transaction est contrôlée au COMMIT quel que soit l'ordre
+ * d'écriture ou de suppression, y compris pour les références croisées (`envelopeRequests` ↔ `envelopeOverruns`).
+ */
+const CORE_FOREIGN_KEYS = Object.freeze({
+  coreProjects: [
+    { field: 'envelopeId', targetCollection: 'envelopes' },
+  ],
+  tasks: [
+    { field: 'projectId', targetCollection: 'coreProjects' },
+  ],
+  envelopeOverruns: [
+    { field: 'envelopeId', targetCollection: 'envelopes' },
+    { field: 'requestId', targetCollection: 'envelopeRequests' },
+  ],
+  envelopeRequests: [
+    { field: 'envelopeId', targetCollection: 'envelopes' },
+    { field: 'overrunId', targetCollection: 'envelopeOverruns' },
+  ],
+  envelopeReturns: [
+    { field: 'envelopeId', targetCollection: 'envelopes' },
+  ],
 });
 
 /**
@@ -438,9 +559,13 @@ export const LISTES_GARANTIES = Object.freeze({
   statutMouvement: ['planned', 'realized', 'cancelled'],
   statutTache: ['todo', 'blocked', 'doing', 'done'],
   cadence: ['weekly', 'monthly', 'yearly'],
+  cadenceRetour: ['once', 'weekly', 'monthly', 'yearly'],
   source: ['cycle', 'patrimoine'],
   roleBudget: ['life', 'standard'],
+  statutEnveloppe: ['active', 'abandoned', 'closed'],
+  modeCoutTache: ['time-left', 'time-spent'],
   statutDepassement: ['pending', 'approved', 'refused', 'billed', 'cancelled'],
+  raisonDepassement: ['ventilation', 'reglement'],
   statutDemande: ['pending', 'awaiting-life', 'approved', 'refused', 'cancelled'],
 });
 const L = LISTES_GARANTIES;
@@ -450,10 +575,17 @@ const CORE_GARANTIES = Object.freeze({
   recurrences: { liste: { direction: L.sens, cadence: L.cadence }, positif: ['amountCents'] },
   costCenters: { liste: { direction: L.sens } },
   chargeCategories: { liste: { direction: L.sens } },
-  tasks: { liste: { status: L.statutTache }, positif: ['plannedHours', 'spentHours'] },
+  coreProjects: { positif: ['envelopeAmountCents'] },
+  // Note : budgetGaugeCents n'a volontairement AUCUNE borne basse en base (la jauge de tâche peut descendre sous zéro ;
+  // les droits de dépassement sont gouvernés par le code métier).
+  tasks: { liste: { status: L.statutTache }, positif: ['plannedHours', 'spentHours', 'allocatedShareCents'] },
   budgets: { liste: { role: L.roleBudget, fundingSource: L.source }, positif: ['allocationCents', 'hourlyRateCents'] },
   projectOverruns: { liste: { status: L.statutDepassement }, positif: ['amountCents'] },
   taskBudgetRequests: { liste: { status: L.statutDemande }, positif: ['amountCents'] },
+  envelopes: { liste: { fundingSource: L.source, taskCostMode: L.modeCoutTache, status: L.statutEnveloppe }, positif: ['amountCents', 'hourlyRateCents'] },
+  envelopeOverruns: { liste: { status: L.statutDepassement, reason: L.raisonDepassement }, positif: ['amountCents'] },
+  envelopeRequests: { liste: { status: L.statutDemande }, positif: ['amountCents'] },
+  envelopeReturns: { liste: { cadence: L.cadenceRetour }, positif: ['amountCents'] },
 });
 /**
  * Champs « …At » qui portent un jour (AAAA-MM-JJ, écrits avec today()) et non un horodatage : décisions,
@@ -462,6 +594,10 @@ const CORE_GARANTIES = Object.freeze({
 const JOURS_EN_AT = Object.freeze({
   projectOverruns: ['requestedAt', 'decidedAt', 'billedAt', 'cancelledAt'],
   taskBudgetRequests: ['requestedAt', 'decidedAt'],
+  envelopes: ['abandonedAt'],
+  envelopeOverruns: ['requestedAt', 'decidedAt', 'billedAt'],
+  envelopeRequests: ['requestedAt', 'decidedAt'],
+  envelopeReturns: ['triggeredAt'],
   recurrences: ['cancelledAt'],
   budgets: ['abandonedAt'],
 });
@@ -583,6 +719,28 @@ export function declaredIndexesOf(collection) {
   const appIdx = applicationCatalog().indexes.get(collection);
   if (appIdx) list.push(...appIdx);
   return list;
+}
+
+/** Cette collection porte-t-elle la contrainte `UNIQUE (user_id, id)` cible de FK composites ? */
+export const isTenantFkParent = (collection) => CORE_TENANT_UNIQUE.has(collection);
+
+/** Index métier composites / uniques partiels déclarés pour une collection. */
+export function declaredBusinessIndexesOf(collection) {
+  return Object.hasOwn(CORE_BUSINESS_INDEXES, collection) ? [...CORE_BUSINESS_INDEXES[collection]] : [];
+}
+
+/** Clés étrangères composites `(user_id, col) → targetTable (user_id, id)` déclarées pour une collection. */
+export function declaredForeignKeysOf(collection, table, fields) {
+  if (!Object.hasOwn(CORE_FOREIGN_KEYS, collection)) return [];
+  return CORE_FOREIGN_KEYS[collection]
+    .filter(({ field }) => fields.has(field))
+    .map(({ field, targetCollection }) => ({
+      name: `fk_${table}_${field}`,
+      field,
+      column: fields.get(field).col,
+      targetCollection,
+      targetTable: tableOf(targetCollection),
+    }));
 }
 
 /** Collection de catalogue système (lecture seule, user_id IS NULL) : inutile dans les lectures de partition user. */

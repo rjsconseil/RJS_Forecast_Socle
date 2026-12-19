@@ -5,6 +5,7 @@ import usersModule from './users/index.mjs';
 import administrationModule from './administration/index.mjs';
 import objectManagementModule from './object-management/index.mjs';
 import calendarModule from './calendar/index.mjs';
+import financementModule from './financement/index.mjs';
 import coreModule from './core/index.mjs';
 import cycleModule from './cycle/index.mjs';
 import budgetModule from './budget/index.mjs';
@@ -13,4 +14,4 @@ import bpmModule from './bpm/index.mjs';
 import applicationsModule from './applications/index.mjs';
 
 // Niveau 2 : middleware technique (sert les middlewares métier), transverse (sert métier et applications), métier.
-export const SOCLE_MODULES = [usersModule, administrationModule, objectManagementModule, coreModule, cycleModule, calendarModule, navigationModule, budgetModule, patrimoineModule, bpmModule, applicationsModule];
+export const SOCLE_MODULES = [usersModule, administrationModule, objectManagementModule, coreModule, cycleModule, calendarModule, navigationModule, financementModule, budgetModule, patrimoineModule, bpmModule, applicationsModule];

@@ -25,6 +25,7 @@ CREATE OR REPLACE PROCEDURE "calcul_libre"(x text)
 LANGUAGE plpgsql AS $$ BEGIN NULL; END $$;
 CREATE OR REPLACE VIEW forecast_vieille AS SELECT 1;
 CREATE OR REPLACE FUNCTION "FUNC_XX_inconnue"() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;
+CREATE OR REPLACE FUNCTION "FUNC_FN_valide"() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;
 CREATE OR REPLACE FUNCTION outils."FUNC_commune"() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;
 CREATE TRIGGER "TRIG_AFT_MB_recalcul" AFTER INSERT ON "MB_budgets" FOR EACH ROW EXECUTE FUNCTION f();
 `);
@@ -35,7 +36,7 @@ CREATE TRIGGER "TRIG_AFT_MB_recalcul" AFTER INSERT ON "MB_budgets" FOR EACH ROW 
   assert.match(texte, /calcul_libre : une procedure se nomme PROC_<SECTION>_…/);
   assert.match(texte, /forecast_vieille : une view se nomme VIEW_<SECTION>_…/);
   assert.match(texte, /FUNC_XX_inconnue : section « XX » inconnue/);
-  assert.doesNotMatch(texte, /FUNC_commune|TRIG_AFT_MB_recalcul/);
+  assert.doesNotMatch(texte, /FUNC_FN_valide|FUNC_commune|TRIG_AFT_MB_recalcul/);
   assert.match(texte, /PROC_MB_plafonds : paramètre « seuil bigint »/);
   assert.match(texte, /PROC_MB_plafonds : doit passer par outils."FUNC_empreinte"/);
   assert.match(texte, /table "MB_res_plafonds" manquante/);

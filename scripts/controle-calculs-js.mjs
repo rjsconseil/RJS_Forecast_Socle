@@ -28,7 +28,7 @@ const ts = createRequire(path.join(RACINE, 'web/package.json'))('typescript');
 export const FAMILLES = [
   ['technique', /^(http|server|socle\/(validation|format-chiffres|auth|metrics-prometheus|http|seuils|formats|journal|rjsf-texte|object-management|data|scope|applications|index)|socle\/calc\/(controle-ecrans|champs|sources))/],
   ['technique', /^modules\/(administration|users)\//],
-  ['financement', /^modules\/budget\/funding/],
+  ['financement', /^modules\/(financement\/|budget\/funding)/],
   ['budget', /^modules\/budget\//],
   ['cycle', /^modules\/(cycle\/|bpm\/(closing|bilans|meteo|cycle-state|cycle-ids|parcours|composition))/],
   // Le calendrier est un module d'affichage des flux (Roosevelt, 18/12) : hors du programme, compté à part.
@@ -56,7 +56,7 @@ function technique(n) {
 }
 /** Accès aux données : l'état, le brouillon, une transaction, une collection ou un parcours du modèle. */
 const DONNEES_ID = /^(state|draft|tx|socle|om|store|ctx|tous|objectsWith|indexBy|byId|positions|memo|lecture|fullView)$/;
-const DONNEES_PROP = /^(state|draft|operations|recurrences|budgets|tasks|coreProjects|closures|cycles|cycleLinks|patrimoines|capitalizations|lifeGoals|bpmCompositions|projectOverruns|taskBudgetRequests|costCenters|chargeCategories|creationRequests|journal)$/;
+const DONNEES_PROP = /^(state|draft|operations|recurrences|budgets|tasks|coreProjects|closures|cycles|cycleLinks|patrimoines|capitalizations|lifeGoals|bpmCompositions|projectOverruns|taskBudgetRequests|envelopes|envelopeRequests|envelopeOverruns|envelopeReturns|costCenters|chargeCategories|creationRequests|journal)$/;
 function litDesDonnees(fn) {
   let trouve = false;
   const voir = (n) => {
