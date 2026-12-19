@@ -18,8 +18,8 @@ import { Registry } from '../../api/src/socle/registry.mjs';
 import { q, sectionPrefixOfTable, tableOf } from '../../api/src/socle/data/engines/tables.mjs';
 import { lookupExpression } from '../../api/src/socle/data/engines/pg-payload.mjs';
 import {
-  COLONNES_DU_JOURNAL, OM_BASE, declaredChecksOf, declaredColumnsOf, declaredIndexesOf, isSystemOnlyCollection, typeMetier,
-  utiliserApplications,
+  COLONNES_DU_JOURNAL, OM_BASE, declaredBusinessIndexesOf, declaredChecksOf, declaredColumnsOf, declaredForeignKeysOf,
+  declaredIndexesOf, isSystemOnlyCollection, isTenantFkParent, typeMetier, utiliserApplications,
 } from '../schema/declarations.mjs';
 import { COLONNES_TECHNIQUES, COLONNES_TECHNIQUES_DU_JOURNAL, TABLES_DE_BASE } from '../schema/tables-de-base.mjs';
 import { CLE_VERSION, versionInstallation } from './version.mjs';
@@ -79,9 +79,13 @@ export async function planDInstallation({ modules, collections } = {}) {
     for (const [champ, type] of Object.entries(desModules.get(collection) ?? {})) if (!declarees.has(champ)) declarees.set(champ, type);
     const index = declaredIndexesOf(collection);
     for (const idx of index) if (!declarees.has(idx.field)) declarees.set(idx.field, idx.type ?? 'text');
+    const champs = colonnesDe(table, declarees, COLONNES_TECHNIQUES);
     return {
       collection, table, espace: espaceDe(collection), systeme: isSystemOnlyCollection(collection),
-      champs: colonnesDe(table, declarees, COLONNES_TECHNIQUES), index,
+      champs, index,
+      uniqueTenant: isTenantFkParent(collection),
+      businessIndexes: declaredBusinessIndexesOf(collection),
+      foreignKeys: declaredForeignKeysOf(collection, table, champs),
     };
   });
 }
@@ -95,9 +99,16 @@ export function scriptDesTables(plan) {
     const colonnes = [...t.champs.values()].map(({ col, type }) => `, ${q(col)} ${type}`).join('');
     lignes.push(`CREATE TABLE ${q(t.table)} (id text PRIMARY KEY, user_id text, revision bigint NOT NULL, ord bigserial, ${nulls} text[] NOT NULL DEFAULT '{}'${colonnes});`);
     lignes.push(`CREATE INDEX ${q(t.table + '_user')} ON ${q(t.table)} (user_id, ord);`);
+    if (t.uniqueTenant) {
+      lignes.push(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(`u_${t.table}_user_id`)} UNIQUE (user_id, id);`);
+    }
     for (const idx of t.index) {
       const col = t.champs.get(idx.field);
       lignes.push(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX ${q(`${t.table}_${idx.field}`)} ON ${q(t.table)} (${idx.parUtilisateur ? 'user_id, ' : ''}${lookupExpression(col)});`);
+    }
+    for (const bidx of t.businessIndexes ?? []) {
+      const cols = bidx.columns.map((c) => q(t.champs.get(c)?.col ?? c)).join(', ');
+      lignes.push(`CREATE ${bidx.unique ? 'UNIQUE ' : ''}INDEX ${q(bidx.name)} ON ${q(t.table)} (${cols})${bidx.where ? ` WHERE ${bidx.where}` : ''};`);
     }
     lignes.push(`INSERT INTO "PARAM_tables" (collection, table_name, section, space, systeme) VALUES (${litteral(t.collection)}, ${litteral(t.table)}, ${litteral(sectionPrefixOfTable(t.table))}, ${t.espace ? litteral(t.espace) : 'NULL'}, ${t.systeme});`);
     for (const [champ, { col, type }] of t.champs) catalogue.push([t.table, champ, col, type]);
@@ -123,6 +134,7 @@ export function scriptDesTables(plan) {
  */
 export async function poserGaranties(client, plan) {
   let nonValidees = 0;
+  const tablesDuPlan = new Set(plan.map((t) => t.table));
   for (const t of plan) {
     for (const g of declaredChecksOf(t.collection, t.table, t.champs)) {
       await client.query(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(g.name)} CHECK (${g.condition}) NOT VALID`);
@@ -132,6 +144,21 @@ export async function poserGaranties(client, plan) {
         await client.query('RELEASE SAVEPOINT garantie');
       } catch (err) {
         if (err.code !== '23514') throw err;
+        await client.query('ROLLBACK TO SAVEPOINT garantie');
+        nonValidees += 1;
+      }
+    }
+    for (const fk of t.foreignKeys ?? []) {
+      if (!tablesDuPlan.has(fk.targetTable)) continue;
+      await client.query(
+        `ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(fk.name)} FOREIGN KEY (user_id, ${q(fk.column)}) REFERENCES ${q(fk.targetTable)} (user_id, id) DEFERRABLE INITIALLY DEFERRED NOT VALID`,
+      );
+      await client.query('SAVEPOINT garantie');
+      try {
+        await client.query(`ALTER TABLE ${q(t.table)} VALIDATE CONSTRAINT ${q(fk.name)}`);
+        await client.query('RELEASE SAVEPOINT garantie');
+      } catch (err) {
+        if (err.code !== '23503') throw err;
         await client.query('ROLLBACK TO SAVEPOINT garantie');
         nonValidees += 1;
       }

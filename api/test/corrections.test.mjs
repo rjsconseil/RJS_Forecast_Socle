@@ -161,15 +161,21 @@ test('C05 références invalides : IDs et messages séparés, ligne de la tâche
   const before = socle.inspector.checks(socle.state).find((c) => c.rule === 'OM-REF-01');
   assert.equal(before.result, 'passed');
 
-  await socle.store.mutate((d) => {
-    d.tasks[t.task.id].projectId = 'prj_absent';
-    d.budgets[bundle.budgetId].coreProjectId = t.task.id; // nature incompatible
-    d.patrimoines[bundle.patrimoineId].principalBudgetId = other.bundle.budgetId; // autre user
-    d.cycleLinks[bundle.cycleLinkId].bpmCompositionId = null; // obligatoire absente
-    delete d.operations[op.operation.id]; // objet d'une demande de création disparu
-  });
+  // PostgreSQL refuse désormais directement un lien cassé sur MP_tasks.projectId (FK composite multi-tenant).
+  await assert.rejects(
+    socle.store.mutate((d) => { d.tasks[t.task.id].projectId = 'prj_absent'; }),
+    (err) => err.code === 'PERSISTENCE_UNAVAILABLE' && /fk_MP_tasks_projectId/.test(err.details?.cause ?? ''),
+  );
 
-  const checks = socle.inspector.checks(socle.state);
+  // L'inspecteur Object Management détecte néanmoins toute anomalie présente dans un état donné.
+  const corrupted = structuredClone(socle.state);
+  corrupted.tasks[t.task.id].projectId = 'prj_absent';
+  corrupted.budgets[bundle.budgetId].coreProjectId = t.task.id; // nature incompatible
+  corrupted.patrimoines[bundle.patrimoineId].principalBudgetId = other.bundle.budgetId; // autre user
+  corrupted.cycleLinks[bundle.cycleLinkId].bpmCompositionId = null; // obligatoire absente
+  delete corrupted.operations[op.operation.id]; // objet d'une demande de création disparu
+
+  const checks = socle.inspector.checks(corrupted);
   const ref = checks.find((c) => c.rule === 'OM-REF-01');
   assert.equal(ref.result, 'failed');
   assert.ok(ref.ids.every((id) => !/\s/.test(id)), 'ids : des identifiants seulement');
@@ -181,10 +187,10 @@ test('C05 références invalides : IDs et messages séparés, ligne de la tâche
   const req = checks.find((c) => c.rule === 'OM-REQ-01');
   assert.deepEqual([req.result, req.anomalies[0].problem, req.anomalies[0].id], ['failed', 'created-object-missing', op.operation.id]);
 
-  const row = socle.inspector.inventory(socle.state).find((r) => r.id === t.task.id);
+  const row = socle.inspector.inventory(corrupted).find((r) => r.id === t.task.id);
   assert.equal(row.control, 'failed');
   assert.match(row.anomalies[0], /OM-REF-01/);
-  assert.equal(socle.inspector.inspectObject(socle.state, t.task.id).diagnostic.control, 'failed');
+  assert.equal(socle.inspector.inspectObject(corrupted, t.task.id).diagnostic.control, 'failed');
   // Non exécuté reste distinct de réussi.
   const notRun = checks.find((c) => c.rule === 'C05');
   assert.deepEqual([notRun.result, notRun.execution], ['not-run', 'not-run']);

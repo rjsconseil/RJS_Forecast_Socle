@@ -54,11 +54,30 @@ SELECT d.user_id,'taskBudgetRequests','budgetId',d.id,d."budgetId" FROM "MP_task
  AND NOT EXISTS (SELECT 1 FROM "MB_budgets" x WHERE (x.user_id,x.id)=(d.user_id,d."budgetId"))
 UNION ALL
 SELECT d.user_id,'taskBudgetRequests','taskId',d.id,d."taskId" FROM "MP_task_budget_requests" d WHERE d."taskId" IS NOT NULL
- AND NOT EXISTS (SELECT 1 FROM "MP_tasks" x WHERE (x.user_id,x.id)=(d.user_id,d."taskId"));
+ AND NOT EXISTS (SELECT 1 FROM "MP_tasks" x WHERE (x.user_id,x.id)=(d.user_id,d."taskId"))
+UNION ALL
+SELECT p.user_id,'coreProjects','envelopeId',p.id,p."envelopeId" FROM "MP_core_projects" p WHERE p."envelopeId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "FN_envelopes" x WHERE (x.user_id,x.id)=(p.user_id,p."envelopeId"))
+UNION ALL
+SELECT o.user_id,'envelopeOverruns','envelopeId',o.id,o."envelopeId" FROM "FN_envelope_overruns" o WHERE o."envelopeId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "FN_envelopes" x WHERE (x.user_id,x.id)=(o.user_id,o."envelopeId"))
+UNION ALL
+SELECT o.user_id,'envelopeOverruns','requestId',o.id,o."requestId" FROM "FN_envelope_overruns" o WHERE o."requestId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "FN_envelope_requests" x WHERE (x.user_id,x.id)=(o.user_id,o."requestId"))
+UNION ALL
+SELECT r.user_id,'envelopeRequests','envelopeId',r.id,r."envelopeId" FROM "FN_envelope_requests" r WHERE r."envelopeId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "FN_envelopes" x WHERE (x.user_id,x.id)=(r.user_id,r."envelopeId"))
+UNION ALL
+SELECT r.user_id,'envelopeRequests','overrunId',r.id,r."overrunId" FROM "FN_envelope_requests" r WHERE r."overrunId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "FN_envelope_overruns" x WHERE (x.user_id,x.id)=(r.user_id,r."overrunId"))
+UNION ALL
+SELECT t.user_id,'envelopeReturns','envelopeId',t.id,t."envelopeId" FROM "FN_envelope_returns" t WHERE t."envelopeId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM "FN_envelopes" x WHERE (x.user_id,x.id)=(t.user_id,t."envelopeId"));
 
--- Garanties posées par le moteur (contraintes CHECK g_<table>_<champ>_<sorte>). validee = false : des lignes
--- anciennes ne respectent pas la règle ; les nouvelles écritures sont contrôlées quand même.
+-- Garanties posées par l'installateur : contraintes CHECK (g_<table>_<champ>_<sorte>) et clés étrangères
+-- composites multi-tenant (fk_<table>_<champ>). validee = false : des lignes anciennes ne respectent pas la règle ;
+-- les nouvelles écritures sont contrôlées quand même.
 CREATE OR REPLACE VIEW "VIEW_PARAM_garanties" AS
 SELECT t.relname::text AS "table",c.conname::text AS garantie,c.convalidated AS validee,pg_get_constraintdef(c.oid) AS regle
 FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace
-WHERE n.nspname=current_schema() AND c.contype='c' AND c.conname LIKE 'g\_%';
+WHERE n.nspname=current_schema() AND ((c.contype='c' AND c.conname LIKE 'g\_%') OR (c.contype='f' AND c.conname LIKE 'fk\_%'));

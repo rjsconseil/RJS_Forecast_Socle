@@ -112,9 +112,257 @@ export async function rechargerDepuis(ancienneUrl, neuve, plan) {
       }
       releve.tables.push({ table, lignes });
     }
+    const financement = await peuplerFinancement(neuve, plan, releve);
+    if (financement) releve.financement = financement;
     await ancienne.query('COMMIT');
     return releve;
   } finally {
     await ancienne.end();
   }
+}
+
+/**
+ * Peuplement initial déterministe de la zone Financement (`FN_*`) lors du rechargement d'une base antérieure à
+ * l'introduction de `FN_envelopes` :
+ *   1. Crée 1 enveloppe `FN_envelopes` (`targetType = 'coreProject'`) par projet hors projet de vie ;
+ *   2. Descend `envelopeId` et `envelopeAmountCents` sur `MP_core_projects` ;
+ *   3. Calcule et descend `allocatedShareCents`, `effectiveSpentCents` et `budgetGaugeCents` sur `MP_tasks` ;
+ *   4. Reprise 1-à-1 des dépassements (`MP_project_overruns` → `FN_envelope_overruns`), demandes
+ *      (`MP_task_budget_requests` → `FN_envelope_requests`) et retours JSONB (`MB_budgets.taskReturns` → `FN_envelope_returns`).
+ * Idempotent : ne tourne que si `FN_envelopes` était absente de l'ancienne base.
+ */
+async function peuplerFinancement(neuve, plan, releve) {
+  const tablesDuPlan = new Set(plan.map((t) => t.table));
+  const requises = [
+    'FN_envelopes', 'FN_envelope_overruns', 'FN_envelope_requests', 'FN_envelope_returns',
+    'MP_core_projects', 'MP_tasks', 'MB_budgets', 'MQ_operations', 'MP_project_overruns', 'MP_task_budget_requests',
+  ];
+  if (!requises.every((t) => tablesDuPlan.has(t))) return null;
+  const entreeEnveloppes = releve.tables.find((t) => t.table === 'FN_envelopes');
+  if (!entreeEnveloppes?.absente) return null;
+
+  // 1. Enveloppes : une seule ligne dans FN_envelopes pour chaque projet hors racine « Projet de vie » (role = 'life').
+  const envIns = await neuve.query(`
+    INSERT INTO "FN_envelopes" (
+      id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt", provenance,
+      "targetType", "funderType", "funderId", "fundingSource", "amountCents", "allocationDate",
+      "taskFundingRequired", "taskCostMode", "hourlyRateCents", essential, status,
+      "abandonedAt", "abandonReason", abandonment
+    )
+    SELECT
+      'env_' || regexp_replace(p.id, '^prj_', '') AS id,
+      p.user_id,
+      coalesce(b.revision, p.revision),
+      'env_' || regexp_replace(p.id, '^prj_', '') AS data_id,
+      'envelope',
+      p.user_id,
+      coalesce(b.revision, p.revision),
+      coalesce(b."createdAt", p."createdAt"),
+      coalesce(b."updatedAt", p."updatedAt"),
+      jsonb_build_object('source', 'migration:fn-f1', 'originId', coalesce(b.id, p.id)),
+      'coreProject',
+      CASE WHEN b."parentBudgetId" IS NOT NULL THEN 'budget' ELSE NULL END,
+      b."parentBudgetId",
+      coalesce(b."fundingSource", 'cycle'),
+      b."allocationCents",
+      b."allocationDate",
+      coalesce(b."taskFundingRequired", false),
+      coalesce(b."taskCostMode", 'time-left'),
+      b."hourlyRateCents",
+      coalesce(b.essential, false),
+      CASE WHEN b."abandonedAt" IS NOT NULL THEN 'abandoned' ELSE 'active' END,
+      b."abandonedAt",
+      b."abandonReason",
+      b.abandonment
+    FROM "MP_core_projects" p
+    LEFT JOIN LATERAL (
+      SELECT * FROM "MB_budgets" b
+      WHERE b.user_id = p.user_id AND b."coreProjectId" = p.id AND b.role = 'standard'
+      ORDER BY b.ord ASC LIMIT 1
+    ) b ON true
+    WHERE p.user_id IS NOT NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM "MB_budgets" lb
+        WHERE lb.user_id = p.user_id AND lb."coreProjectId" = p.id AND lb.role = 'life'
+      )
+    ORDER BY p.ord
+  `);
+
+  // 2. Descente de la référence `envelopeId` et du montant `envelopeAmountCents` sur `MP_core_projects`.
+  const projUpd = await neuve.query(`
+    UPDATE "MP_core_projects" p
+    SET "envelopeId" = e.id,
+        "envelopeAmountCents" = e."amountCents"
+    FROM "FN_envelopes" e
+    WHERE e.user_id = p.user_id
+      AND e.id = 'env_' || regexp_replace(p.id, '^prj_', '')
+      AND e."targetType" = 'coreProject'
+  `);
+
+  // 3. Ventilation et jauge sur `MP_tasks` (allocatedShareCents, effectiveSpentCents, budgetGaugeCents sans borne basse).
+  const tasksUpd = await neuve.query(`
+    WITH std AS (
+      SELECT b.user_id, b.id AS budget_id, b."coreProjectId", b."allocationCents", b."allocationDate", b."taskSharesCents",
+             (b."allocationCents" IS NOT NULL AND b."allocationDate" IS NOT NULL) AS regime
+      FROM "MB_budgets" b
+      WHERE b.role = 'standard'
+    ),
+    spent AS (
+      SELECT o.user_id, o."taskId",
+             coalesce(sum(CASE WHEN o.direction = 'income' THEN -o."realizedAmountCents" ELSE o."realizedAmountCents" END), 0)::bigint AS net_cents
+      FROM "MQ_operations" o
+      JOIN std b ON b.user_id = o.user_id AND b.budget_id = o."budgetId"
+      WHERE o."taskId" IS NOT NULL
+        AND o.status = 'realized'
+        AND (
+          (b.regime AND o.direction = 'charge' AND coalesce(o."accountingDate", o."realizedDate") >= b."allocationDate")
+          OR (o.direction = 'income' AND (
+            (b.regime AND coalesce(o."accountingDate", o."realizedDate") >= b."allocationDate")
+            OR coalesce(o."independentIncome", false)
+          ))
+        )
+      GROUP BY o.user_id, o."taskId"
+    ),
+    calc AS (
+      SELECT t.user_id, t.id,
+             CASE WHEN b."taskSharesCents" ? t.id THEN (b."taskSharesCents" ->> t.id)::bigint ELSE NULL END AS share_cents,
+             coalesce(s.net_cents, 0)::bigint AS spent_cents,
+             (s."taskId" IS NOT NULL) AS has_spent
+      FROM "MP_tasks" t
+      JOIN std b ON b.user_id = t.user_id AND b."coreProjectId" = t."projectId"
+      LEFT JOIN spent s ON s.user_id = t.user_id AND s."taskId" = t.id
+    )
+    UPDATE "MP_tasks" t
+    SET "allocatedShareCents" = c.share_cents,
+        "effectiveSpentCents" = c.spent_cents,
+        "budgetGaugeCents" = coalesce(c.share_cents, 0) - c.spent_cents
+    FROM calc c
+    WHERE t.user_id = c.user_id AND t.id = c.id
+      AND (c.share_cents IS NOT NULL OR c.has_spent)
+  `);
+
+  // 4. Dépassements : MP_project_overruns → FN_envelope_overruns.
+  const ovrIns = await neuve.query(`
+    INSERT INTO "FN_envelope_overruns" (
+      id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt", provenance,
+      "envelopeId", "requestId", "requesterType", "requesterId", "periodKey",
+      "amountCents", status, reason, note, "requestedAt", "decidedAt", "billingDate", "billedAt"
+    )
+    SELECT
+      'fno_' || regexp_replace(o.id, '^ovr_', '') AS id,
+      o.user_id,
+      o.revision,
+      'fno_' || regexp_replace(o.id, '^ovr_', '') AS data_id,
+      'envelopeOverrun',
+      o.user_id,
+      o.revision,
+      o."createdAt",
+      o."updatedAt",
+      coalesce(o.provenance, jsonb_build_object('source', 'migration:fn-f1', 'originId', o.id)),
+      p."envelopeId",
+      CASE WHEN o."taskBudgetRequestId" IS NOT NULL AND EXISTS (
+        SELECT 1 FROM "MP_task_budget_requests" tr WHERE tr.user_id = o.user_id AND tr.id = o."taskBudgetRequestId"
+      ) THEN 'fnr_' || regexp_replace(o."taskBudgetRequestId", '^dmt_', '') ELSE NULL END,
+      CASE WHEN o."taskId" IS NOT NULL THEN 'task' ELSE NULL END,
+      o."taskId",
+      o."periodKey",
+      o."amountCents",
+      o.status,
+      o.reason,
+      o.note,
+      o."requestedAt",
+      o."decidedAt",
+      o."billingDate",
+      o."billedAt"
+    FROM "MP_project_overruns" o
+    JOIN "MB_budgets" b ON b.user_id = o.user_id AND b.id = o."budgetId"
+    JOIN "MP_core_projects" p ON p.user_id = b.user_id AND p.id = b."coreProjectId"
+    WHERE p."envelopeId" IS NOT NULL
+    ORDER BY o.ord
+  `);
+
+  // 5. Demandes : MP_task_budget_requests → FN_envelope_requests.
+  const reqIns = await neuve.query(`
+    INSERT INTO "FN_envelope_requests" (
+      id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt", provenance,
+      "envelopeId", "overrunId", "requesterType", "requesterId",
+      "amountCents", status, reason, note, "requestedAt", "decidedAt"
+    )
+    SELECT
+      'fnr_' || regexp_replace(r.id, '^dmt_', '') AS id,
+      r.user_id,
+      r.revision,
+      'fnr_' || regexp_replace(r.id, '^dmt_', '') AS data_id,
+      'envelopeRequest',
+      r.user_id,
+      r.revision,
+      r."createdAt",
+      r."updatedAt",
+      coalesce(r.provenance, jsonb_build_object('source', 'migration:fn-f1', 'originId', r.id)),
+      p."envelopeId",
+      CASE WHEN r."overrunId" IS NOT NULL AND EXISTS (
+        SELECT 1 FROM "FN_envelope_overruns" fo
+        WHERE fo.user_id = r.user_id AND fo.id = 'fno_' || regexp_replace(r."overrunId", '^ovr_', '')
+      ) THEN 'fno_' || regexp_replace(r."overrunId", '^ovr_', '') ELSE NULL END,
+      'task',
+      r."taskId",
+      r."amountCents",
+      r.status,
+      r.reason,
+      r.note,
+      r."requestedAt",
+      r."decidedAt"
+    FROM "MP_task_budget_requests" r
+    JOIN "MB_budgets" b ON b.user_id = r.user_id AND b.id = r."budgetId"
+    JOIN "MP_core_projects" p ON p.user_id = b.user_id AND p.id = b."coreProjectId"
+    WHERE p."envelopeId" IS NOT NULL
+    ORDER BY r.ord
+  `);
+
+  // 6. Retours financés : JSONB MB_budgets.taskReturns → FN_envelope_returns.
+  const retIns = await neuve.query(`
+    INSERT INTO "FN_envelope_returns" (
+      id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt", provenance,
+      "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence,
+      "createdEntryType", "createdEntryId", "triggeredAt"
+    )
+    SELECT
+      'fnx_' || md5(b.user_id || '|' || p."envelopeId" || '|' || kv.key) AS id,
+      b.user_id,
+      b.revision,
+      'fnx_' || md5(b.user_id || '|' || p."envelopeId" || '|' || kv.key) AS data_id,
+      'envelopeReturn',
+      b.user_id,
+      b.revision,
+      b."createdAt",
+      b."updatedAt",
+      jsonb_build_object('source', 'migration:fn-f1', 'originId', b.id),
+      p."envelopeId",
+      'task',
+      kv.key,
+      coalesce(kv.value ->> 'label', 'Retour financé'),
+      (kv.value ->> 'amountCents')::bigint,
+      coalesce(kv.value ->> 'cadence', 'once'),
+      kv.value ->> 'entryKind',
+      kv.value ->> 'entryId',
+      NULLIF(kv.value ->> 'triggeredAt', '')::date
+    FROM "MB_budgets" b
+    JOIN "MP_core_projects" p ON p.user_id = b.user_id AND p.id = b."coreProjectId"
+    CROSS JOIN LATERAL jsonb_each(b."taskReturns") AS kv(key, value)
+    WHERE b.role = 'standard'
+      AND p."envelopeId" IS NOT NULL
+      AND jsonb_typeof(b."taskReturns") = 'object'
+      AND jsonb_typeof(kv.value) = 'object'
+      AND (kv.value ->> 'amountCents') IS NOT NULL
+    ORDER BY b.ord, kv.key
+  `);
+
+  return {
+    envelopes: envIns.rowCount,
+    projectsLinked: projUpd.rowCount,
+    tasksUpdated: tasksUpd.rowCount,
+    overruns: ovrIns.rowCount,
+    requests: reqIns.rowCount,
+    returns: retIns.rowCount,
+  };
 }

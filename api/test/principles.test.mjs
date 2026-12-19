@@ -161,13 +161,17 @@ test('P5 · Données gérées : un schéma par module, une base PostgreSQL rang�
   assert.equal(described.engine.id, 'sgbd');
   const schema = (name) => described.schemas.find((s) => s.name === name);
   assert.equal(schema('application.bpm').space, 'application.bpm');
-  for (const name of ['technique.socle', 'technique.users', 'noyau.core', 'middleware.budget', 'middleware.patrimoine']) assert.equal(schema(name).space, 'socle', name);
+  for (const name of ['technique.socle', 'technique.users', 'noyau.core', 'middleware.financement', 'middleware.budget', 'middleware.patrimoine']) assert.equal(schema(name).space, 'socle', name);
   // Une table par collection, préfixée par la section du site qui la porte ; l'espace de stockage reste noté.
   const tables = Object.fromEntries((await sqlEssai(pgUrl, 'SELECT collection, table_name, section, space FROM "PARAM_tables"')).map((t) => [t.collection, [t.table_name, t.section, t.space]]));
   assert.deepEqual(tables.operations, ['MQ_operations', 'MQ', 'socle']);
   assert.deepEqual(tables.tasks, ['MP_tasks', 'MP', 'socle']);
   assert.deepEqual(tables.recurrences, ['MB_recurrences', 'MB', 'socle']);
   assert.deepEqual(tables.patrimoines, ['PT_patrimoines', 'PT', 'socle']);
+  assert.deepEqual(tables.envelopes, ['FN_envelopes', 'FN', 'socle']);
+  assert.deepEqual(tables.envelopeOverruns, ['FN_envelope_overruns', 'FN', 'socle']);
+  assert.deepEqual(tables.envelopeRequests, ['FN_envelope_requests', 'FN', 'socle']);
+  assert.deepEqual(tables.envelopeReturns, ['FN_envelope_returns', 'FN', 'socle']);
   assert.deepEqual(tables.bpmCompositions, ['CL_bpm_compositions', 'CL', 'application.bpm']);
   assert.deepEqual(tables.users, ['SY_users', 'SY', 'socle']);
   const [row] = await sqlEssai(pgUrl, 'SELECT user_id, revision FROM "CL_bpm_compositions" WHERE id = $1', [bundle.bpmCompositionId]);
@@ -199,7 +203,7 @@ test('P5 · Données gérées : PostgreSQL exige son adresse (SOCLE_PG_URL)', as
 test('P6 · Middlewares typés : métier, technique et transverse, chacun à sa place', async () => {
   const { socle } = await makeSocle();
   const roles = Object.fromEntries(socle.registry.describe().filter((m) => m.level === 2).map((m) => [m.id, m.role]));
-  assert.deepEqual(roles, { cycle: 'technique', calendar: 'transverse', navigation: 'transverse', budget: 'metier', patrimoine: 'metier', applications: 'transverse' });
+  assert.deepEqual(roles, { cycle: 'technique', calendar: 'transverse', navigation: 'transverse', financement: 'transverse', budget: 'metier', patrimoine: 'metier', applications: 'transverse' });
   // Les middlewares métier sont indépendants : aucun ne dépend d'un autre, ni ne lit ses données.
   const metier = SOCLE_MODULES.filter((m) => m.level === 2 && (m.role ?? 'metier') === 'metier');
   for (const a of metier) for (const b of metier) if (a !== b) {
