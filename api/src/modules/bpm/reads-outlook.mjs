@@ -52,6 +52,13 @@ export function jalonsDeProjection({ startDate, anchor, horizonYears, depuisUnCy
 /** Période qui suit celle d'une date, dans un cycle d'ancrage donné. */
 export const periodeSuivante = (ymd, anchor) => periodByIndex(periodContaining(ymd, anchor).index + 1, anchor);
 
+/** Liste des `count` périodes futures suivant `currentIndex` (dates et clés de cycle pures). */
+export function periodesFutures(currentIndex, count, anchor) {
+  const out = [];
+  for (let i = 1; i <= count; i++) out.push(periodByIndex(currentIndex + i, anchor));
+  return out;
+}
+
 /** Apport proposé et écarts année par année entre une projection et sa projection de référence. */
 export const apportPropose = (apportCents, extraCents) => (apportCents ?? 0) + extraCents;
 export const ecartsDeProjection = (rows, reference) =>
@@ -70,9 +77,18 @@ export function createOutlookReads(socle, h, kit) {
 
   // ---------- historique et impact ----------
 
-  function history(ctx, { before, limit = 6 } = {}) {
+  function history(ctx, { before, limit = 6, future = 0 } = {}) {
     const b = base(ctx);
-    if (!b.cs) return { context: contextOf(b), rows: [], total: 0, nextBefore: null };
+    const futureCount = entierBorne(future, 0, 0, 24);
+    if (!b.cs) {
+      return {
+        context: contextOf(b),
+        rows: [],
+        total: 0,
+        nextBefore: null,
+        ...(futureCount ? { futureRows: [] } : {}),
+      };
+    }
     const page = b.cs.page({ before: nombreDAdresse(before, undefined), limit: entierBorne(limit, 6, 1, 120) });
     const rows = page.periods.map((p) => {
       const { figures } = h.figuresFor(b.state, b.userId, ['bpm.revenus', 'bpm.charges', RESULT, 'bpm.patrimoineFinPeriode', 'bpm.soldeAttendu'], { periodKey: p.key });
@@ -95,7 +111,35 @@ export function createOutlookReads(socle, h, kit) {
         closureId: c?.id ?? null,
       };
     });
-    return { context: contextOf(b), rows, total: page.total, nextBefore: page.nextBefore };
+    const futureRows = futureCount
+      ? periodesFutures(b.cs.current.index, futureCount, b.cycle.anchorDay).map((raw) => {
+          const p = b.cs.decorate(raw);
+          return {
+            periodKey: p.key,
+            index: p.index,
+            label: p.label,
+            start: p.start,
+            end: p.end,
+            status: 'future',
+            recorded: false,
+            receivedCents: null,
+            spentCents: null,
+            netCents: null,
+            expectedCents: null,
+            patrimoineCents: null,
+            patrimoineKind: 'à venir',
+            capitalizedCents: null,
+            closureId: null,
+          };
+        })
+      : null;
+    return {
+      context: contextOf(b),
+      rows,
+      total: page.total,
+      nextBefore: page.nextBefore,
+      ...(futureRows ? { futureRows } : {}),
+    };
   }
 
   function impact(ctx, { period } = {}) {
@@ -180,14 +224,14 @@ export function createOutlookReads(socle, h, kit) {
 
   const visionOf = (state, comp) => ({ ...socle.modules.patrimoine.projectionSettingsOf(state, comp.patrimoineId), ...socle.modules.budget.objectivesOf(state, comp.budgetId) });
   const goalsOf = (state, userId) => socle.modules.patrimoine.goalsOf(state, userId);
-  function events(ctx) {
-    const b = base(ctx);
+  function events(ctx, { periodKey } = {}) {
+    const b = base(ctx, { periodKey });
     const v = visionOf(b.state, b.comp);
-    const now = today();
+    const asOf = periodKey && b.period ? b.period.end : today();
     return {
       context: contextOf(b),
       assumptions: [`Inflation ${v.inflationPct} % par an (${v.inflationSource})`, 'Provision = coût futur ÷ périodes mensuelles restantes'],
-      rows: socle.modules.patrimoine.goalProvisions(goalsOf(b.state, b.userId), v.inflationPct, now),
+      rows: socle.modules.patrimoine.goalProvisions(goalsOf(b.state, b.userId), v.inflationPct, asOf),
     };
   }
 
@@ -196,17 +240,18 @@ export function createOutlookReads(socle, h, kit) {
     return socle.modules.budget.surplusProgress(b.state, b.comp.budgetId, b.cycle?.id);
   }
 
-  function directives(ctx) {
-    const s = summary(ctx);
-    const b = base(ctx);
+  function directives(ctx, { periodKey } = {}) {
+    const s = summary(ctx, { periodKey });
+    const b = base(ctx, { periodKey });
     const v = visionOf(b.state, b.comp);
-    const ev = events(ctx);
+    const ev = events(ctx, { periodKey });
     const surplus = surplusProgress(b, v);
     // Somme des plafonds du budget de vie : calculée par la base (lecture `perspectives`).
     const p = socle.lecture(b.state, 'perspectives').get(b.comp.budgetId);
     const expected = s.figures['bpm.soldeAttendu'].valueCents;
     const savings = surplus ? surplus.perPeriodCents : v.savingsTargetCents;
-    const { provisions, disponible: available, semaines: weeks, parSemaine } = reperesDeDepense({ attendu: expected, epargneVisee: savings, objectifs: ev.rows, fin: s.context.period?.end, jour: today() });
+    const refDay = periodKey && b.period && b.period.end < today() ? b.period.start : today();
+    const { provisions, disponible: available, semaines: weeks, parSemaine } = reperesDeDepense({ attendu: expected, epargneVisee: savings, objectifs: ev.rows, fin: s.context.period?.end, jour: refDay });
     const item = (key, label, value, reason, assumptions) => ({ key, label, valueCents: value, computable: value !== null, reason: value === null ? reason : null, assumptions });
     return {
       context: s.context,

@@ -102,11 +102,24 @@ export function createCenterReads(socle, h, kit) {
     // Plafond du poste (jamais bloquant).
     const report = c.direction === 'charge' ? capsRead(b) : null;
     const life = b.state.budgets[b.comp.budgetId];
+    // Branches (budget de vie et projets rattachés) présentes sur ce poste dans la période lue (zéro calcul JS).
+    const parBudget = new Map();
+    for (const l of flow.lines) {
+      let g = parBudget.get(l.budgetId);
+      if (!g) {
+        const bd = b.state.budgets[l.budgetId];
+        g = { budgetId: l.budgetId, name: l.budgetName ?? bd?.name ?? l.budgetId, role: bd?.role ?? l.budgetRole, coreProjectId: bd?.coreProjectId ?? null, ids: [] };
+        parBudget.set(l.budgetId, g);
+      }
+      g.ids.push(l.id);
+    }
+    const branches = [...parBudget.values()].map(({ ids, ...meta }) => ({ ...meta, lineCount: ids.length }));
     return {
       context: read.context,
       center: { ...c, ...row },
       basis: read.basis,
       ...flow,
+      branches,
       cap: report?.centers.find((x) => x.ref === c.ref) ?? null,
       // Seuils des niveaux de consommation (Budget, seule source) : jauge et fenêtre du plafond.
       levels: jaugesOf(socle, b.state),

@@ -161,6 +161,7 @@
     "GET /api/bpm/lines/:id",
     "GET /api/bpm/meteo",
     "GET /api/bpm/periods",
+    "GET /api/bpm/periods/by-date",
     "GET /api/bpm/preparation",
     "GET /api/bpm/project-flows",
     "GET /api/bpm/projection",

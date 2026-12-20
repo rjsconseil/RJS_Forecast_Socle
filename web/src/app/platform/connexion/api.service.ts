@@ -13,6 +13,7 @@ import {
   BpmHistory,
   BpmImpact,
   BpmIncomes,
+  BpmPeriodByDate,
   BpmProjection,
   BpmRegister,
   BpmSummary,
@@ -95,8 +96,11 @@ export class BpmApi {
   incomes(period?: string) {
     return this.get<BpmIncomes>('/api/bpm/incomes', { period });
   }
-  history(q: { before?: number | null; limit?: number } = {}) {
+  history(q: { before?: number | null; limit?: number; future?: number } = {}) {
     return this.get<BpmHistory>('/api/bpm/history', q);
+  }
+  periodByDate(date: string) {
+    return this.get<BpmPeriodByDate>('/api/bpm/periods/by-date', { date });
   }
   impact(period?: string) {
     return this.get<BpmImpact>('/api/bpm/impact', { period });
@@ -107,11 +111,11 @@ export class BpmApi {
   due() {
     return this.get<BpmDue>('/api/bpm/due');
   }
-  events() {
-    return this.get<BpmEvents>('/api/bpm/events');
+  events(period?: string) {
+    return this.get<BpmEvents>('/api/bpm/events', { period });
   }
-  directives() {
-    return this.get<BpmDirectives>('/api/bpm/directives');
+  directives(period?: string) {
+    return this.get<BpmDirectives>('/api/bpm/directives', { period });
   }
   /** Gestion du projet de vie : cycle, charges par nature, projets financés, résultats des cycles, patrimoine. */
   lifeManagement(period?: string) {
