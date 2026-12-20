@@ -4370,8 +4370,6 @@
     "libelle.mpv.quotidien.cycle-cloture": "{Terme:TS_Cycle} clôturé",
     "libelle.mpv.quotidien.jours-restants": "{nombre} {accord:nombre|jour restant|jours restants}",
     "libelle.mpv.quotidien.cycle-termine": "{Terme:TS_Cycle} terminé",
-    "libelle.mpv.quotidien.filtre-tous": "Tous ({nombre})",
-    "libelle.mpv.quotidien.filtre-en-retard": "En retard ({nombre})",
     "libelle.mpv.quotidien.ou-j-en-suis": "Où j’en suis",
     "libelle.mpv.quotidien.du-au": "Du {debut|date} au {fin|date}",
     "libelle.mpv.quotidien.cycle-a-configurer": "{Terme:TS_Cycle} à configurer : fixez {terme:TS_JourDAncrage|le} pour commencer.",
