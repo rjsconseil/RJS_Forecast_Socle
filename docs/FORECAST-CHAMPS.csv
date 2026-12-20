@@ -1,1304 +1,1993 @@
-objet,nature,position,champ,type_sql,cle_stockage
-AA_MP_dossiers,BASE TABLE,1,id,text,
-AA_MP_dossiers,BASE TABLE,2,user_id,text,
-AA_MP_dossiers,BASE TABLE,3,revision,bigint,
-AA_MP_dossiers,BASE TABLE,5,ord,bigint,
-AA_MP_dossiers,BASE TABLE,6,_forecast_json_nulls,text[],
-AA_MP_dossiers,BASE TABLE,7,data_id,text,id
-AA_MP_dossiers,BASE TABLE,8,kind,text,kind
-AA_MP_dossiers,BASE TABLE,9,userId,text,userId
-AA_MP_dossiers,BASE TABLE,10,application,text,application
-AA_MP_dossiers,BASE TABLE,11,data_revision,bigint,revision
-AA_MP_dossiers,BASE TABLE,12,createdAt,timestamptz,createdAt
-AA_MP_dossiers,BASE TABLE,13,updatedAt,timestamptz,updatedAt
-AA_MP_dossiers,BASE TABLE,14,refCode,text,refCode
-AA_MP_dossiers,BASE TABLE,15,catalogue,text,catalogue
-AA_MP_dossiers,BASE TABLE,16,processusCourant,text,processusCourant
-AA_MP_dossiers,BASE TABLE,17,etapeCouranteId,text,etapeCouranteId
-AA_MP_dossiers,BASE TABLE,18,objectif,text,objectif
-AA_MP_dossiers,BASE TABLE,19,perimetre,text,perimetre
-AA_MP_dossiers,BASE TABLE,20,tolerances,jsonb,tolerances
-AA_MP_dossiers,BASE TABLE,21,projectId,text,projectId
-AA_MP_dossiers,BASE TABLE,22,provenance,jsonb,provenance
-AA_MP_dossiers,BASE TABLE,23,lastChange,jsonb,lastChange
-AA_MP_etapes,BASE TABLE,1,id,text,
-AA_MP_etapes,BASE TABLE,2,user_id,text,
-AA_MP_etapes,BASE TABLE,3,revision,bigint,
-AA_MP_etapes,BASE TABLE,5,ord,bigint,
-AA_MP_etapes,BASE TABLE,6,_forecast_json_nulls,text[],
-AA_MP_etapes,BASE TABLE,7,data_id,text,id
-AA_MP_etapes,BASE TABLE,8,kind,text,kind
-AA_MP_etapes,BASE TABLE,9,userId,text,userId
-AA_MP_etapes,BASE TABLE,10,application,text,application
-AA_MP_etapes,BASE TABLE,11,data_revision,bigint,revision
-AA_MP_etapes,BASE TABLE,12,createdAt,timestamptz,createdAt
-AA_MP_etapes,BASE TABLE,13,updatedAt,timestamptz,updatedAt
-AA_MP_etapes,BASE TABLE,14,refCode,text,refCode
-AA_MP_etapes,BASE TABLE,15,catalogue,text,catalogue
-AA_MP_etapes,BASE TABLE,16,numero,numeric,numero
-AA_MP_etapes,BASE TABLE,17,nom,text,nom
-AA_MP_etapes,BASE TABLE,18,type,text,type
-AA_MP_etapes,BASE TABLE,19,statut,text,statut
-AA_MP_etapes,BASE TABLE,20,debutPrevu,text,debutPrevu
-AA_MP_etapes,BASE TABLE,21,finPrevue,text,finPrevue
-AA_MP_etapes,BASE TABLE,22,tolerances,jsonb,tolerances
-AA_MP_etapes,BASE TABLE,23,projectId,text,projectId
-AA_MP_etapes,BASE TABLE,24,provenance,jsonb,provenance
-AA_MP_etapes,BASE TABLE,25,lastChange,jsonb,lastChange
-AA_MP_journal_projet,BASE TABLE,1,id,text,
-AA_MP_journal_projet,BASE TABLE,2,user_id,text,
-AA_MP_journal_projet,BASE TABLE,3,revision,bigint,
-AA_MP_journal_projet,BASE TABLE,5,ord,bigint,
-AA_MP_journal_projet,BASE TABLE,6,_forecast_json_nulls,text[],
-AA_MP_journal_projet,BASE TABLE,7,data_id,text,id
-AA_MP_journal_projet,BASE TABLE,8,kind,text,kind
-AA_MP_journal_projet,BASE TABLE,9,userId,text,userId
-AA_MP_journal_projet,BASE TABLE,10,application,text,application
-AA_MP_journal_projet,BASE TABLE,11,data_revision,bigint,revision
-AA_MP_journal_projet,BASE TABLE,12,createdAt,timestamptz,createdAt
-AA_MP_journal_projet,BASE TABLE,13,updatedAt,timestamptz,updatedAt
-AA_MP_journal_projet,BASE TABLE,14,refCode,text,refCode
-AA_MP_journal_projet,BASE TABLE,15,catalogue,text,catalogue
-AA_MP_journal_projet,BASE TABLE,16,type,text,type
-AA_MP_journal_projet,BASE TABLE,17,date,date,date
-AA_MP_journal_projet,BASE TABLE,18,etapeId,text,etapeId
-AA_MP_journal_projet,BASE TABLE,19,contenu,text,contenu
-AA_MP_journal_projet,BASE TABLE,20,projectId,text,projectId
-AA_MP_journal_projet,BASE TABLE,21,provenance,jsonb,provenance
-AA_MP_journal_projet,BASE TABLE,22,lastChange,jsonb,lastChange
-AA_MP_livrables,BASE TABLE,1,id,text,
-AA_MP_livrables,BASE TABLE,2,user_id,text,
-AA_MP_livrables,BASE TABLE,3,revision,bigint,
-AA_MP_livrables,BASE TABLE,5,ord,bigint,
-AA_MP_livrables,BASE TABLE,6,_forecast_json_nulls,text[],
-AA_MP_livrables,BASE TABLE,7,data_id,text,id
-AA_MP_livrables,BASE TABLE,8,kind,text,kind
-AA_MP_livrables,BASE TABLE,9,userId,text,userId
-AA_MP_livrables,BASE TABLE,10,application,text,application
-AA_MP_livrables,BASE TABLE,11,data_revision,bigint,revision
-AA_MP_livrables,BASE TABLE,12,createdAt,timestamptz,createdAt
-AA_MP_livrables,BASE TABLE,13,updatedAt,timestamptz,updatedAt
-AA_MP_livrables,BASE TABLE,14,refCode,text,refCode
-AA_MP_livrables,BASE TABLE,15,catalogue,text,catalogue
-AA_MP_livrables,BASE TABLE,16,nom,text,nom
-AA_MP_livrables,BASE TABLE,17,processus,text,processus
-AA_MP_livrables,BASE TABLE,18,etapeId,text,etapeId
-AA_MP_livrables,BASE TABLE,19,statut,text,statut
-AA_MP_livrables,BASE TABLE,20,version,text,version
-AA_MP_livrables,BASE TABLE,21,approuvePar,text,approuvePar
-AA_MP_livrables,BASE TABLE,22,approuveLe,text,approuveLe
-AA_MP_livrables,BASE TABLE,23,lien,text,lien
-AA_MP_livrables,BASE TABLE,24,projectId,text,projectId
-AA_MP_livrables,BASE TABLE,25,provenance,jsonb,provenance
-AA_MP_livrables,BASE TABLE,26,lastChange,jsonb,lastChange
-AA_MP_problemes,BASE TABLE,1,id,text,
-AA_MP_problemes,BASE TABLE,2,user_id,text,
-AA_MP_problemes,BASE TABLE,3,revision,bigint,
-AA_MP_problemes,BASE TABLE,5,ord,bigint,
-AA_MP_problemes,BASE TABLE,6,_forecast_json_nulls,text[],
-AA_MP_problemes,BASE TABLE,7,data_id,text,id
-AA_MP_problemes,BASE TABLE,8,kind,text,kind
-AA_MP_problemes,BASE TABLE,9,userId,text,userId
-AA_MP_problemes,BASE TABLE,10,application,text,application
-AA_MP_problemes,BASE TABLE,11,data_revision,bigint,revision
-AA_MP_problemes,BASE TABLE,12,createdAt,timestamptz,createdAt
-AA_MP_problemes,BASE TABLE,13,updatedAt,timestamptz,updatedAt
-AA_MP_problemes,BASE TABLE,14,refCode,text,refCode
-AA_MP_problemes,BASE TABLE,15,catalogue,text,catalogue
-AA_MP_problemes,BASE TABLE,16,intitule,text,intitule
-AA_MP_problemes,BASE TABLE,17,type,text,type
-AA_MP_problemes,BASE TABLE,18,gravite,text,gravite
-AA_MP_problemes,BASE TABLE,19,priorite,text,priorite
-AA_MP_problemes,BASE TABLE,20,statut,text,statut
-AA_MP_problemes,BASE TABLE,21,decision,text,decision
-AA_MP_problemes,BASE TABLE,22,decideLe,text,decideLe
-AA_MP_problemes,BASE TABLE,23,projectId,text,projectId
-AA_MP_problemes,BASE TABLE,24,provenance,jsonb,provenance
-AA_MP_problemes,BASE TABLE,25,lastChange,jsonb,lastChange
-AA_MP_produits,BASE TABLE,1,id,text,
-AA_MP_produits,BASE TABLE,2,user_id,text,
-AA_MP_produits,BASE TABLE,3,revision,bigint,
-AA_MP_produits,BASE TABLE,5,ord,bigint,
-AA_MP_produits,BASE TABLE,6,_forecast_json_nulls,text[],
-AA_MP_produits,BASE TABLE,7,data_id,text,id
-AA_MP_produits,BASE TABLE,8,kind,text,kind
-AA_MP_produits,BASE TABLE,9,userId,text,userId
-AA_MP_produits,BASE TABLE,10,application,text,application
-AA_MP_produits,BASE TABLE,11,data_revision,bigint,revision
-AA_MP_produits,BASE TABLE,12,createdAt,timestamptz,createdAt
-AA_MP_produits,BASE TABLE,13,updatedAt,timestamptz,updatedAt
-AA_MP_produits,BASE TABLE,14,refCode,text,refCode
-AA_MP_produits,BASE TABLE,15,catalogue,text,catalogue
-AA_MP_produits,BASE TABLE,16,parentId,text,parentId
-AA_MP_produits,BASE TABLE,17,nom,text,nom
-AA_MP_produits,BASE TABLE,18,description,text,description
-AA_MP_produits,BASE TABLE,19,criteresQualite,text,criteresQualite
-AA_MP_produits,BASE TABLE,20,statut,text,statut
-AA_MP_produits,BASE TABLE,21,etapeId,text,etapeId
-AA_MP_produits,BASE TABLE,22,taskIds,jsonb,taskIds
-AA_MP_produits,BASE TABLE,23,projectId,text,projectId
-AA_MP_produits,BASE TABLE,24,provenance,jsonb,provenance
-AA_MP_produits,BASE TABLE,25,lastChange,jsonb,lastChange
-AA_MP_qualite,BASE TABLE,1,id,text,
-AA_MP_qualite,BASE TABLE,2,user_id,text,
-AA_MP_qualite,BASE TABLE,3,revision,bigint,
-AA_MP_qualite,BASE TABLE,5,ord,bigint,
-AA_MP_qualite,BASE TABLE,6,_forecast_json_nulls,text[],
-AA_MP_qualite,BASE TABLE,7,data_id,text,id
-AA_MP_qualite,BASE TABLE,8,kind,text,kind
-AA_MP_qualite,BASE TABLE,9,userId,text,userId
-AA_MP_qualite,BASE TABLE,10,application,text,application
-AA_MP_qualite,BASE TABLE,11,data_revision,bigint,revision
-AA_MP_qualite,BASE TABLE,12,createdAt,timestamptz,createdAt
-AA_MP_qualite,BASE TABLE,13,updatedAt,timestamptz,updatedAt
-AA_MP_qualite,BASE TABLE,14,refCode,text,refCode
-AA_MP_qualite,BASE TABLE,15,catalogue,text,catalogue
-AA_MP_qualite,BASE TABLE,16,produitId,text,produitId
-AA_MP_qualite,BASE TABLE,17,methode,text,methode
-AA_MP_qualite,BASE TABLE,18,responsable,text,responsable
-AA_MP_qualite,BASE TABLE,19,prevuLe,text,prevuLe
-AA_MP_qualite,BASE TABLE,20,faitLe,text,faitLe
-AA_MP_qualite,BASE TABLE,21,resultat,text,resultat
-AA_MP_qualite,BASE TABLE,22,projectId,text,projectId
-AA_MP_qualite,BASE TABLE,23,provenance,jsonb,provenance
-AA_MP_qualite,BASE TABLE,24,lastChange,jsonb,lastChange
-AA_MP_ref_activites,BASE TABLE,1,id,text,
-AA_MP_ref_activites,BASE TABLE,2,user_id,text,
-AA_MP_ref_activites,BASE TABLE,3,revision,bigint,
-AA_MP_ref_activites,BASE TABLE,5,ord,bigint,
-AA_MP_ref_activites,BASE TABLE,6,_forecast_json_nulls,text[],
-AA_MP_ref_activites,BASE TABLE,7,data_id,text,id
-AA_MP_ref_activites,BASE TABLE,8,kind,text,kind
-AA_MP_ref_activites,BASE TABLE,9,userId,text,userId
-AA_MP_ref_activites,BASE TABLE,10,application,text,application
-AA_MP_ref_activites,BASE TABLE,11,data_revision,bigint,revision
-AA_MP_ref_activites,BASE TABLE,12,createdAt,timestamptz,createdAt
-AA_MP_ref_activites,BASE TABLE,13,updatedAt,timestamptz,updatedAt
-AA_MP_ref_activites,BASE TABLE,14,refCode,text,refCode
-AA_MP_ref_activites,BASE TABLE,15,catalogue,text,catalogue
-AA_MP_ref_activites,BASE TABLE,16,code,text,code
-AA_MP_ref_activites,BASE TABLE,17,ordre,numeric,ordre
-AA_MP_ref_activites,BASE TABLE,18,processusCode,text,processusCode
-AA_MP_ref_activites,BASE TABLE,19,nom,text,nom
-AA_MP_ref_activites,BASE TABLE,20,provenance,jsonb,provenance
-AA_MP_ref_activites,BASE TABLE,21,lastChange,jsonb,lastChange
-AA_MP_ref_livrables,BASE TABLE,1,id,text,
-AA_MP_ref_livrables,BASE TABLE,2,user_id,text,
-AA_MP_ref_livrables,BASE TABLE,3,revision,bigint,
-AA_MP_ref_livrables,BASE TABLE,5,ord,bigint,
-AA_MP_ref_livrables,BASE TABLE,6,application,text,application
-AA_MP_ref_livrables,BASE TABLE,7,catalogue,text,catalogue
-AA_MP_ref_livrables,BASE TABLE,8,code,text,code
-AA_MP_ref_livrables,BASE TABLE,9,createdAt,timestamptz,createdAt
-AA_MP_ref_livrables,BASE TABLE,10,famille,text,famille
-AA_MP_ref_livrables,BASE TABLE,11,data_id,text,id
-AA_MP_ref_livrables,BASE TABLE,12,kind,text,kind
-AA_MP_ref_livrables,BASE TABLE,13,nom,text,nom
-AA_MP_ref_livrables,BASE TABLE,14,nomAnglais,text,nomAnglais
-AA_MP_ref_livrables,BASE TABLE,15,provenance,jsonb,provenance
-AA_MP_ref_livrables,BASE TABLE,16,data_revision,bigint,revision
-AA_MP_ref_livrables,BASE TABLE,17,updatedAt,timestamptz,updatedAt
-AA_MP_ref_livrables,BASE TABLE,18,userId,text,userId
-AA_MP_ref_livrables,BASE TABLE,19,_forecast_json_nulls,text[],
-AA_MP_ref_livrables,BASE TABLE,20,refCode,text,refCode
-AA_MP_ref_livrables,BASE TABLE,21,ordre,numeric,ordre
-AA_MP_ref_livrables,BASE TABLE,22,lastChange,jsonb,lastChange
-AA_MP_ref_principes,BASE TABLE,1,id,text,
-AA_MP_ref_principes,BASE TABLE,2,user_id,text,
-AA_MP_ref_principes,BASE TABLE,3,revision,bigint,
-AA_MP_ref_principes,BASE TABLE,5,ord,bigint,
-AA_MP_ref_principes,BASE TABLE,6,application,text,application
-AA_MP_ref_principes,BASE TABLE,7,catalogue,text,catalogue
-AA_MP_ref_principes,BASE TABLE,8,code,text,code
-AA_MP_ref_principes,BASE TABLE,9,createdAt,timestamptz,createdAt
-AA_MP_ref_principes,BASE TABLE,10,data_id,text,id
-AA_MP_ref_principes,BASE TABLE,11,kind,text,kind
-AA_MP_ref_principes,BASE TABLE,12,nom,text,nom
-AA_MP_ref_principes,BASE TABLE,13,ordre,numeric,ordre
-AA_MP_ref_principes,BASE TABLE,14,provenance,jsonb,provenance
-AA_MP_ref_principes,BASE TABLE,15,resume,text,resume
-AA_MP_ref_principes,BASE TABLE,16,data_revision,bigint,revision
-AA_MP_ref_principes,BASE TABLE,17,updatedAt,timestamptz,updatedAt
-AA_MP_ref_principes,BASE TABLE,18,userId,text,userId
-AA_MP_ref_principes,BASE TABLE,19,_forecast_json_nulls,text[],
-AA_MP_ref_principes,BASE TABLE,20,refCode,text,refCode
-AA_MP_ref_principes,BASE TABLE,21,lastChange,jsonb,lastChange
-AA_MP_ref_processus,BASE TABLE,1,id,text,
-AA_MP_ref_processus,BASE TABLE,2,user_id,text,
-AA_MP_ref_processus,BASE TABLE,3,revision,bigint,
-AA_MP_ref_processus,BASE TABLE,5,ord,bigint,
-AA_MP_ref_processus,BASE TABLE,6,application,text,application
-AA_MP_ref_processus,BASE TABLE,7,catalogue,text,catalogue
-AA_MP_ref_processus,BASE TABLE,8,code,text,code
-AA_MP_ref_processus,BASE TABLE,9,createdAt,timestamptz,createdAt
-AA_MP_ref_processus,BASE TABLE,10,data_id,text,id
-AA_MP_ref_processus,BASE TABLE,11,kind,text,kind
-AA_MP_ref_processus,BASE TABLE,12,moment,text,moment
-AA_MP_ref_processus,BASE TABLE,13,nom,text,nom
-AA_MP_ref_processus,BASE TABLE,14,nomAnglais,text,nomAnglais
-AA_MP_ref_processus,BASE TABLE,15,ordre,numeric,ordre
-AA_MP_ref_processus,BASE TABLE,16,provenance,jsonb,provenance
-AA_MP_ref_processus,BASE TABLE,17,resume,text,resume
-AA_MP_ref_processus,BASE TABLE,18,data_revision,bigint,revision
-AA_MP_ref_processus,BASE TABLE,19,updatedAt,timestamptz,updatedAt
-AA_MP_ref_processus,BASE TABLE,20,userId,text,userId
-AA_MP_ref_processus,BASE TABLE,21,_forecast_json_nulls,text[],
-AA_MP_ref_processus,BASE TABLE,22,refCode,text,refCode
-AA_MP_ref_processus,BASE TABLE,23,lastChange,jsonb,lastChange
-AA_MP_ref_processus_livrables,BASE TABLE,1,id,text,
-AA_MP_ref_processus_livrables,BASE TABLE,2,user_id,text,
-AA_MP_ref_processus_livrables,BASE TABLE,3,revision,bigint,
-AA_MP_ref_processus_livrables,BASE TABLE,5,ord,bigint,
-AA_MP_ref_processus_livrables,BASE TABLE,6,application,text,application
-AA_MP_ref_processus_livrables,BASE TABLE,7,catalogue,text,catalogue
-AA_MP_ref_processus_livrables,BASE TABLE,8,code,text,code
-AA_MP_ref_processus_livrables,BASE TABLE,9,createdAt,timestamptz,createdAt
-AA_MP_ref_processus_livrables,BASE TABLE,10,data_id,text,id
-AA_MP_ref_processus_livrables,BASE TABLE,11,kind,text,kind
-AA_MP_ref_processus_livrables,BASE TABLE,12,livrableCode,text,livrableCode
-AA_MP_ref_processus_livrables,BASE TABLE,13,processusCode,text,processusCode
-AA_MP_ref_processus_livrables,BASE TABLE,14,provenance,jsonb,provenance
-AA_MP_ref_processus_livrables,BASE TABLE,15,data_revision,bigint,revision
-AA_MP_ref_processus_livrables,BASE TABLE,16,themeCode,text,themeCode
-AA_MP_ref_processus_livrables,BASE TABLE,17,updatedAt,timestamptz,updatedAt
-AA_MP_ref_processus_livrables,BASE TABLE,18,usage,text,usage
-AA_MP_ref_processus_livrables,BASE TABLE,19,userId,text,userId
-AA_MP_ref_processus_livrables,BASE TABLE,20,_forecast_json_nulls,text[],
-AA_MP_ref_processus_livrables,BASE TABLE,21,refCode,text,refCode
-AA_MP_ref_processus_livrables,BASE TABLE,22,ordre,numeric,ordre
-AA_MP_ref_processus_livrables,BASE TABLE,23,lastChange,jsonb,lastChange
-AA_MP_ref_regles_instanciation,BASE TABLE,1,id,text,
-AA_MP_ref_regles_instanciation,BASE TABLE,2,user_id,text,
-AA_MP_ref_regles_instanciation,BASE TABLE,3,revision,bigint,
-AA_MP_ref_regles_instanciation,BASE TABLE,5,ord,bigint,
-AA_MP_ref_regles_instanciation,BASE TABLE,6,application,text,application
-AA_MP_ref_regles_instanciation,BASE TABLE,7,catalogue,text,catalogue
-AA_MP_ref_regles_instanciation,BASE TABLE,8,cible,text,cible
-AA_MP_ref_regles_instanciation,BASE TABLE,9,code,text,code
-AA_MP_ref_regles_instanciation,BASE TABLE,10,createdAt,timestamptz,createdAt
-AA_MP_ref_regles_instanciation,BASE TABLE,11,declencheur,text,declencheur
-AA_MP_ref_regles_instanciation,BASE TABLE,12,data_id,text,id
-AA_MP_ref_regles_instanciation,BASE TABLE,13,kind,text,kind
-AA_MP_ref_regles_instanciation,BASE TABLE,14,multiplicite,text,multiplicite
-AA_MP_ref_regles_instanciation,BASE TABLE,15,obligatoire,boolean,obligatoire
-AA_MP_ref_regles_instanciation,BASE TABLE,16,ordre,numeric,ordre
-AA_MP_ref_regles_instanciation,BASE TABLE,17,provenance,jsonb,provenance
-AA_MP_ref_regles_instanciation,BASE TABLE,18,refCode,text,refCode
-AA_MP_ref_regles_instanciation,BASE TABLE,19,data_revision,bigint,revision
-AA_MP_ref_regles_instanciation,BASE TABLE,20,updatedAt,timestamptz,updatedAt
-AA_MP_ref_regles_instanciation,BASE TABLE,21,userId,text,userId
-AA_MP_ref_regles_instanciation,BASE TABLE,22,valeurs,jsonb,valeurs
-AA_MP_ref_regles_instanciation,BASE TABLE,23,_forecast_json_nulls,text[],
-AA_MP_ref_regles_instanciation,BASE TABLE,24,lastChange,jsonb,lastChange
-AA_MP_ref_roles,BASE TABLE,1,id,text,
-AA_MP_ref_roles,BASE TABLE,2,user_id,text,
-AA_MP_ref_roles,BASE TABLE,3,revision,bigint,
-AA_MP_ref_roles,BASE TABLE,5,ord,bigint,
-AA_MP_ref_roles,BASE TABLE,6,application,text,application
-AA_MP_ref_roles,BASE TABLE,7,catalogue,text,catalogue
-AA_MP_ref_roles,BASE TABLE,8,code,text,code
-AA_MP_ref_roles,BASE TABLE,9,createdAt,timestamptz,createdAt
-AA_MP_ref_roles,BASE TABLE,10,cumulable,boolean,cumulable
-AA_MP_ref_roles,BASE TABLE,11,data_id,text,id
-AA_MP_ref_roles,BASE TABLE,12,kind,text,kind
-AA_MP_ref_roles,BASE TABLE,13,niveau,text,niveau
-AA_MP_ref_roles,BASE TABLE,14,nom,text,nom
-AA_MP_ref_roles,BASE TABLE,15,ordre,numeric,ordre
-AA_MP_ref_roles,BASE TABLE,16,provenance,jsonb,provenance
-AA_MP_ref_roles,BASE TABLE,17,data_revision,bigint,revision
-AA_MP_ref_roles,BASE TABLE,18,updatedAt,timestamptz,updatedAt
-AA_MP_ref_roles,BASE TABLE,19,userId,text,userId
-AA_MP_ref_roles,BASE TABLE,20,_forecast_json_nulls,text[],
-AA_MP_ref_roles,BASE TABLE,21,refCode,text,refCode
-AA_MP_ref_roles,BASE TABLE,22,lastChange,jsonb,lastChange
-AA_MP_ref_theme_processus,BASE TABLE,1,id,text,
-AA_MP_ref_theme_processus,BASE TABLE,2,user_id,text,
-AA_MP_ref_theme_processus,BASE TABLE,3,revision,bigint,
-AA_MP_ref_theme_processus,BASE TABLE,5,ord,bigint,
-AA_MP_ref_theme_processus,BASE TABLE,6,action,text,action
-AA_MP_ref_theme_processus,BASE TABLE,7,application,text,application
-AA_MP_ref_theme_processus,BASE TABLE,8,catalogue,text,catalogue
-AA_MP_ref_theme_processus,BASE TABLE,9,code,text,code
-AA_MP_ref_theme_processus,BASE TABLE,10,createdAt,timestamptz,createdAt
-AA_MP_ref_theme_processus,BASE TABLE,11,data_id,text,id
-AA_MP_ref_theme_processus,BASE TABLE,12,kind,text,kind
-AA_MP_ref_theme_processus,BASE TABLE,13,processusCode,text,processusCode
-AA_MP_ref_theme_processus,BASE TABLE,14,provenance,jsonb,provenance
-AA_MP_ref_theme_processus,BASE TABLE,15,data_revision,bigint,revision
-AA_MP_ref_theme_processus,BASE TABLE,16,themeCode,text,themeCode
-AA_MP_ref_theme_processus,BASE TABLE,17,updatedAt,timestamptz,updatedAt
-AA_MP_ref_theme_processus,BASE TABLE,18,userId,text,userId
-AA_MP_ref_theme_processus,BASE TABLE,19,_forecast_json_nulls,text[],
-AA_MP_ref_theme_processus,BASE TABLE,20,refCode,text,refCode
-AA_MP_ref_theme_processus,BASE TABLE,21,ordre,numeric,ordre
-AA_MP_ref_theme_processus,BASE TABLE,22,lastChange,jsonb,lastChange
-AA_MP_ref_themes,BASE TABLE,1,id,text,
-AA_MP_ref_themes,BASE TABLE,2,user_id,text,
-AA_MP_ref_themes,BASE TABLE,3,revision,bigint,
-AA_MP_ref_themes,BASE TABLE,5,ord,bigint,
-AA_MP_ref_themes,BASE TABLE,6,application,text,application
-AA_MP_ref_themes,BASE TABLE,7,but,text,but
-AA_MP_ref_themes,BASE TABLE,8,catalogue,text,catalogue
-AA_MP_ref_themes,BASE TABLE,9,code,text,code
-AA_MP_ref_themes,BASE TABLE,10,createdAt,timestamptz,createdAt
-AA_MP_ref_themes,BASE TABLE,11,data_id,text,id
-AA_MP_ref_themes,BASE TABLE,12,kind,text,kind
-AA_MP_ref_themes,BASE TABLE,13,nom,text,nom
-AA_MP_ref_themes,BASE TABLE,14,nomAnglais,text,nomAnglais
-AA_MP_ref_themes,BASE TABLE,15,ordre,numeric,ordre
-AA_MP_ref_themes,BASE TABLE,16,provenance,jsonb,provenance
-AA_MP_ref_themes,BASE TABLE,17,question,text,question
-AA_MP_ref_themes,BASE TABLE,18,data_revision,bigint,revision
-AA_MP_ref_themes,BASE TABLE,19,updatedAt,timestamptz,updatedAt
-AA_MP_ref_themes,BASE TABLE,20,userId,text,userId
-AA_MP_ref_themes,BASE TABLE,21,_forecast_json_nulls,text[],
-AA_MP_ref_themes,BASE TABLE,22,refCode,text,refCode
-AA_MP_ref_themes,BASE TABLE,23,lastChange,jsonb,lastChange
-AA_MP_risques,BASE TABLE,1,id,text,
-AA_MP_risques,BASE TABLE,2,user_id,text,
-AA_MP_risques,BASE TABLE,3,revision,bigint,
-AA_MP_risques,BASE TABLE,5,ord,bigint,
-AA_MP_risques,BASE TABLE,6,_forecast_json_nulls,text[],
-AA_MP_risques,BASE TABLE,7,data_id,text,id
-AA_MP_risques,BASE TABLE,8,kind,text,kind
-AA_MP_risques,BASE TABLE,9,userId,text,userId
-AA_MP_risques,BASE TABLE,10,application,text,application
-AA_MP_risques,BASE TABLE,11,data_revision,bigint,revision
-AA_MP_risques,BASE TABLE,12,createdAt,timestamptz,createdAt
-AA_MP_risques,BASE TABLE,13,updatedAt,timestamptz,updatedAt
-AA_MP_risques,BASE TABLE,14,refCode,text,refCode
-AA_MP_risques,BASE TABLE,15,catalogue,text,catalogue
-AA_MP_risques,BASE TABLE,16,intitule,text,intitule
-AA_MP_risques,BASE TABLE,17,cause,text,cause
-AA_MP_risques,BASE TABLE,18,evenement,text,evenement
-AA_MP_risques,BASE TABLE,19,effet,text,effet
-AA_MP_risques,BASE TABLE,20,probabilite,text,probabilite
-AA_MP_risques,BASE TABLE,21,impact,text,impact
-AA_MP_risques,BASE TABLE,22,proximite,text,proximite
-AA_MP_risques,BASE TABLE,23,reponse,text,reponse
-AA_MP_risques,BASE TABLE,24,proprietaire,text,proprietaire
-AA_MP_risques,BASE TABLE,25,statut,text,statut
-AA_MP_risques,BASE TABLE,26,projectId,text,projectId
-AA_MP_risques,BASE TABLE,27,provenance,jsonb,provenance
-AA_MP_risques,BASE TABLE,28,lastChange,jsonb,lastChange
-AA_MP_roles,BASE TABLE,1,id,text,
-AA_MP_roles,BASE TABLE,2,user_id,text,
-AA_MP_roles,BASE TABLE,3,revision,bigint,
-AA_MP_roles,BASE TABLE,5,ord,bigint,
-AA_MP_roles,BASE TABLE,6,_forecast_json_nulls,text[],
-AA_MP_roles,BASE TABLE,7,data_id,text,id
-AA_MP_roles,BASE TABLE,8,kind,text,kind
-AA_MP_roles,BASE TABLE,9,userId,text,userId
-AA_MP_roles,BASE TABLE,10,application,text,application
-AA_MP_roles,BASE TABLE,11,data_revision,bigint,revision
-AA_MP_roles,BASE TABLE,12,createdAt,timestamptz,createdAt
-AA_MP_roles,BASE TABLE,13,updatedAt,timestamptz,updatedAt
-AA_MP_roles,BASE TABLE,14,refCode,text,refCode
-AA_MP_roles,BASE TABLE,15,catalogue,text,catalogue
-AA_MP_roles,BASE TABLE,16,role,text,role
-AA_MP_roles,BASE TABLE,17,personne,text,personne
-AA_MP_roles,BASE TABLE,18,contact,text,contact
-AA_MP_roles,BASE TABLE,19,projectId,text,projectId
-AA_MP_roles,BASE TABLE,20,provenance,jsonb,provenance
-AA_MP_roles,BASE TABLE,21,lastChange,jsonb,lastChange
-CL_bpm_compositions,BASE TABLE,1,id,text,
-CL_bpm_compositions,BASE TABLE,2,user_id,text,
-CL_bpm_compositions,BASE TABLE,3,revision,bigint,
-CL_bpm_compositions,BASE TABLE,5,ord,bigint,
-CL_bpm_compositions,BASE TABLE,6,budgetId,text,budgetId
-CL_bpm_compositions,BASE TABLE,7,coreProjectId,text,coreProjectId
-CL_bpm_compositions,BASE TABLE,8,createdAt,timestamptz,createdAt
-CL_bpm_compositions,BASE TABLE,9,data_id,text,id
-CL_bpm_compositions,BASE TABLE,10,kind,text,kind
-CL_bpm_compositions,BASE TABLE,11,label,text,label
-CL_bpm_compositions,BASE TABLE,12,lastChange,jsonb,lastChange
-CL_bpm_compositions,BASE TABLE,13,patrimoineId,text,patrimoineId
-CL_bpm_compositions,BASE TABLE,14,provenance,jsonb,provenance
-CL_bpm_compositions,BASE TABLE,15,data_revision,bigint,revision
-CL_bpm_compositions,BASE TABLE,16,updatedAt,timestamptz,updatedAt
-CL_bpm_compositions,BASE TABLE,17,userId,text,userId
-CL_bpm_compositions,BASE TABLE,18,_forecast_json_nulls,text[],
-CL_bpm_compositions,BASE TABLE,19,principalBudgetId,text,principalBudgetId
-CL_bpm_compositions,BASE TABLE,20,cycleId,text,cycleId
-CL_bpm_compositions,BASE TABLE,21,projectLinks,jsonb,projectLinks
-CL_closures,BASE TABLE,1,id,text,
-CL_closures,BASE TABLE,2,user_id,text,
-CL_closures,BASE TABLE,3,revision,bigint,
-CL_closures,BASE TABLE,5,ord,bigint,
-CL_closures,BASE TABLE,6,bilan,jsonb,bilan
-CL_closures,BASE TABLE,7,budgetBalanceAfterCents,bigint,budgetBalanceAfterCents
-CL_closures,BASE TABLE,8,budgetId,text,budgetId
-CL_closures,BASE TABLE,9,calculation,jsonb,calculation
-CL_closures,BASE TABLE,10,capitalizationId,text,capitalizationId
-CL_closures,BASE TABLE,11,capsCents,jsonb,capsCents
-CL_closures,BASE TABLE,12,createdAt,timestamptz,createdAt
-CL_closures,BASE TABLE,13,cycleLinkId,text,cycleLinkId
-CL_closures,BASE TABLE,14,figures,jsonb,figures
-CL_closures,BASE TABLE,15,data_id,text,id
-CL_closures,BASE TABLE,16,journey,jsonb,journey
-CL_closures,BASE TABLE,17,kind,text,kind
-CL_closures,BASE TABLE,18,patrimoineId,text,patrimoineId
-CL_closures,BASE TABLE,19,periodEnd,date,periodEnd
-CL_closures,BASE TABLE,20,periodKey,text,periodKey
-CL_closures,BASE TABLE,21,periodLabel,text,periodLabel
-CL_closures,BASE TABLE,22,periodStart,date,periodStart
-CL_closures,BASE TABLE,23,provenance,jsonb,provenance
-CL_closures,BASE TABLE,24,resultCents,bigint,resultCents
-CL_closures,BASE TABLE,25,data_revision,bigint,revision
-CL_closures,BASE TABLE,26,sourceOperationIds,jsonb,sourceOperationIds
-CL_closures,BASE TABLE,27,stockBeforeCents,bigint,stockBeforeCents
-CL_closures,BASE TABLE,28,updatedAt,timestamptz,updatedAt
-CL_closures,BASE TABLE,29,userId,text,userId
-CL_closures,BASE TABLE,30,_forecast_json_nulls,text[],
-CL_closures,BASE TABLE,31,idCycle,text,idCycle
-CL_closures,BASE TABLE,32,savingsTargetCents,bigint,savingsTargetCents
-CL_closures,BASE TABLE,33,lastChange,jsonb,lastChange
-CL_closures,BASE TABLE,34,closedAt,timestamptz,closedAt
-CL_closures,BASE TABLE,35,targetSavingsCents,bigint,targetSavingsCents
-CL_closures,BASE TABLE,36,projectChargesCents,bigint,projectChargesCents
-CL_closures,BASE TABLE,37,summary,jsonb,summary
-CL_closures,BASE TABLE,38,highlights,jsonb,highlights
-CL_cycle_links,BASE TABLE,1,id,text,
-CL_cycle_links,BASE TABLE,2,user_id,text,
-CL_cycle_links,BASE TABLE,3,revision,bigint,
-CL_cycle_links,BASE TABLE,5,ord,bigint,
-CL_cycle_links,BASE TABLE,6,anchorDay,numeric,anchorDay
-CL_cycle_links,BASE TABLE,7,bpmCompositionId,text,bpmCompositionId
-CL_cycle_links,BASE TABLE,8,closingPlan,jsonb,closingPlan
-CL_cycle_links,BASE TABLE,9,createdAt,timestamptz,createdAt
-CL_cycle_links,BASE TABLE,10,frequency,text,frequency
-CL_cycle_links,BASE TABLE,11,data_id,text,id
-CL_cycle_links,BASE TABLE,12,kind,text,kind
-CL_cycle_links,BASE TABLE,13,lastChange,jsonb,lastChange
-CL_cycle_links,BASE TABLE,14,provenance,jsonb,provenance
-CL_cycle_links,BASE TABLE,15,data_revision,bigint,revision
-CL_cycle_links,BASE TABLE,16,startDate,date,startDate
-CL_cycle_links,BASE TABLE,17,state,text,state
-CL_cycle_links,BASE TABLE,18,updatedAt,timestamptz,updatedAt
-CL_cycle_links,BASE TABLE,19,userId,text,userId
-CL_cycle_links,BASE TABLE,20,_forecast_json_nulls,text[],
-CL_cycle_links,BASE TABLE,21,cycleId,text,cycleId
-CL_cycle_links,BASE TABLE,22,budgetId,text,budgetId
-CL_cycle_links,BASE TABLE,23,patrimoineId,text,patrimoineId
-CL_cycles,BASE TABLE,1,id,text,
-CL_cycles,BASE TABLE,2,user_id,text,
-CL_cycles,BASE TABLE,3,revision,bigint,
-CL_cycles,BASE TABLE,5,ord,bigint,
-CL_cycles,BASE TABLE,6,createdAt,timestamptz,createdAt
-CL_cycles,BASE TABLE,7,cycleLinkId,text,cycleLinkId
-CL_cycles,BASE TABLE,8,data_id,text,id
-CL_cycles,BASE TABLE,9,idCycle,text,idCycle
-CL_cycles,BASE TABLE,10,kind,text,kind
-CL_cycles,BASE TABLE,11,openedAt,timestamptz,openedAt
-CL_cycles,BASE TABLE,12,periodEnd,date,periodEnd
-CL_cycles,BASE TABLE,13,periodKey,text,periodKey
-CL_cycles,BASE TABLE,14,periodStart,date,periodStart
-CL_cycles,BASE TABLE,15,provenance,jsonb,provenance
-CL_cycles,BASE TABLE,16,rank,numeric,rank
-CL_cycles,BASE TABLE,17,data_revision,bigint,revision
-CL_cycles,BASE TABLE,18,updatedAt,timestamptz,updatedAt
-CL_cycles,BASE TABLE,19,userId,text,userId
-CL_cycles,BASE TABLE,20,_forecast_json_nulls,text[],
-CL_cycles,BASE TABLE,21,lastChange,jsonb,lastChange
-CL_cycles,BASE TABLE,22,cadence,text,cadence
-CL_cycles,BASE TABLE,23,anchorDay,numeric,anchorDay
-CL_cycles,BASE TABLE,24,startDate,date,startDate
-CL_cycles,BASE TABLE,25,timezone,text,timezone
-CL_cycles,BASE TABLE,26,closedAt,timestamptz,closedAt
-MB_budgets,BASE TABLE,1,id,text,
-MB_budgets,BASE TABLE,2,user_id,text,
-MB_budgets,BASE TABLE,3,revision,bigint,
-MB_budgets,BASE TABLE,5,ord,bigint,
-MB_budgets,BASE TABLE,6,allocationCents,bigint,allocationCents
-MB_budgets,BASE TABLE,7,allocationDate,date,allocationDate
-MB_budgets,BASE TABLE,8,capsCents,jsonb,capsCents
-MB_budgets,BASE TABLE,9,coreProjectId,text,coreProjectId
-MB_budgets,BASE TABLE,10,createdAt,timestamptz,createdAt
-MB_budgets,BASE TABLE,11,fundingSource,text,fundingSource
-MB_budgets,BASE TABLE,12,hourlyRateCents,bigint,hourlyRateCents
-MB_budgets,BASE TABLE,13,data_id,text,id
-MB_budgets,BASE TABLE,14,kind,text,kind
-MB_budgets,BASE TABLE,15,lastChange,jsonb,lastChange
-MB_budgets,BASE TABLE,16,name,text,name
-MB_budgets,BASE TABLE,17,objectives,jsonb,objectives
-MB_budgets,BASE TABLE,18,parentBudgetId,text,parentBudgetId
-MB_budgets,BASE TABLE,19,provenance,jsonb,provenance
-MB_budgets,BASE TABLE,20,data_revision,bigint,revision
-MB_budgets,BASE TABLE,21,role,text,role
-MB_budgets,BASE TABLE,22,taskCostMode,text,taskCostMode
-MB_budgets,BASE TABLE,23,taskFundingRequired,boolean,taskFundingRequired
-MB_budgets,BASE TABLE,24,taskReturns,jsonb,taskReturns
-MB_budgets,BASE TABLE,25,taskSharesCents,jsonb,taskSharesCents
-MB_budgets,BASE TABLE,26,updatedAt,timestamptz,updatedAt
-MB_budgets,BASE TABLE,27,userId,text,userId
-MB_budgets,BASE TABLE,28,_forecast_json_nulls,text[],
-MB_budgets,BASE TABLE,29,status,text,status
-MB_budgets,BASE TABLE,30,targetSavingsCents,bigint,targetSavingsCents
-MB_budgets,BASE TABLE,31,taskBudgetMode,text,taskBudgetMode
-MB_budgets,BASE TABLE,32,essential,boolean,essential
-MB_budgets,BASE TABLE,33,projectFunding,jsonb,projectFunding
-MB_budgets,BASE TABLE,34,abandonedAt,date,abandonedAt
-MB_budgets,BASE TABLE,35,abandonReason,text,abandonReason
-MB_charge_categories,BASE TABLE,1,id,text,
-MB_charge_categories,BASE TABLE,2,user_id,text,
-MB_charge_categories,BASE TABLE,3,revision,bigint,
-MB_charge_categories,BASE TABLE,5,ord,bigint,
-MB_charge_categories,BASE TABLE,6,_forecast_json_nulls,text[],
-MB_charge_categories,BASE TABLE,7,data_id,text,id
-MB_charge_categories,BASE TABLE,8,kind,text,kind
-MB_charge_categories,BASE TABLE,9,userId,text,userId
-MB_charge_categories,BASE TABLE,10,data_revision,bigint,revision
-MB_charge_categories,BASE TABLE,11,createdAt,timestamptz,createdAt
-MB_charge_categories,BASE TABLE,12,updatedAt,timestamptz,updatedAt
-MB_charge_categories,BASE TABLE,13,provenance,jsonb,provenance
-MB_charge_categories,BASE TABLE,14,lastChange,jsonb,lastChange
-MB_charge_categories,BASE TABLE,15,name,text,name
-MB_charge_categories,BASE TABLE,16,direction,text,direction
-MB_charge_categories,BASE TABLE,17,essential,boolean,essential
-MB_charge_categories,BASE TABLE,18,order,numeric,order
-MB_charge_categories,BASE TABLE,19,label,text,label
-MB_charge_categories,BASE TABLE,20,costCenterRef,text,costCenterRef
-MB_charge_categories,BASE TABLE,21,capCents,bigint,capCents
-MB_charge_categories,BASE TABLE,22,archived,boolean,archived
-MB_cost_centers,BASE TABLE,1,id,text,
-MB_cost_centers,BASE TABLE,2,user_id,text,
-MB_cost_centers,BASE TABLE,3,revision,bigint,
-MB_cost_centers,BASE TABLE,5,ord,bigint,
-MB_cost_centers,BASE TABLE,6,createdAt,timestamptz,createdAt
-MB_cost_centers,BASE TABLE,7,direction,text,direction
-MB_cost_centers,BASE TABLE,8,data_id,text,id
-MB_cost_centers,BASE TABLE,9,kind,text,kind
-MB_cost_centers,BASE TABLE,10,label,text,label
-MB_cost_centers,BASE TABLE,11,provenance,jsonb,provenance
-MB_cost_centers,BASE TABLE,12,data_revision,bigint,revision
-MB_cost_centers,BASE TABLE,13,updatedAt,timestamptz,updatedAt
-MB_cost_centers,BASE TABLE,14,userId,text,userId
-MB_cost_centers,BASE TABLE,15,_forecast_json_nulls,text[],
-MB_cost_centers,BASE TABLE,16,lastChange,jsonb,lastChange
-MB_cost_centers,BASE TABLE,17,budgetId,text,budgetId
-MB_cost_centers,BASE TABLE,18,name,text,name
-MB_cost_centers,BASE TABLE,19,capCents,bigint,capCents
-MB_cost_centers,BASE TABLE,20,essential,boolean,essential
-MB_cost_centers,BASE TABLE,21,archived,boolean,archived
-MB_cost_centers,BASE TABLE,22,order,numeric,order
-MB_recurrences,BASE TABLE,1,id,text,
-MB_recurrences,BASE TABLE,2,user_id,text,
-MB_recurrences,BASE TABLE,3,revision,bigint,
-MB_recurrences,BASE TABLE,5,ord,bigint,
-MB_recurrences,BASE TABLE,6,amountCents,bigint,amountCents
-MB_recurrences,BASE TABLE,7,budgetId,text,budgetId
-MB_recurrences,BASE TABLE,8,cadence,text,cadence
-MB_recurrences,BASE TABLE,9,categoryId,text,categoryId
-MB_recurrences,BASE TABLE,10,costCenterId,text,costCenterId
-MB_recurrences,BASE TABLE,11,createdAt,timestamptz,createdAt
-MB_recurrences,BASE TABLE,12,direction,text,direction
-MB_recurrences,BASE TABLE,13,endDate,date,endDate
-MB_recurrences,BASE TABLE,14,enteredOn,date,enteredOn
-MB_recurrences,BASE TABLE,15,firstDate,date,firstDate
-MB_recurrences,BASE TABLE,16,data_id,text,id
-MB_recurrences,BASE TABLE,17,kind,text,kind
-MB_recurrences,BASE TABLE,18,label,text,label
-MB_recurrences,BASE TABLE,19,lastChange,jsonb,lastChange
-MB_recurrences,BASE TABLE,20,note,text,note
-MB_recurrences,BASE TABLE,21,provenance,jsonb,provenance
-MB_recurrences,BASE TABLE,22,data_revision,bigint,revision
-MB_recurrences,BASE TABLE,23,standardCostCenter,text,standardCostCenter
-MB_recurrences,BASE TABLE,24,taskId,text,taskId
-MB_recurrences,BASE TABLE,25,updatedAt,timestamptz,updatedAt
-MB_recurrences,BASE TABLE,26,userId,text,userId
-MB_recurrences,BASE TABLE,27,_forecast_json_nulls,text[],
-MB_recurrences,BASE TABLE,28,dayOfMonth,numeric,dayOfMonth
-MB_recurrences,BASE TABLE,29,startDate,date,startDate
-MB_recurrences,BASE TABLE,31,essential,boolean,essential
-MB_recurrences,BASE TABLE,33,cancelledAt,date,cancelledAt
-MP_core_projects,BASE TABLE,1,id,text,
-MP_core_projects,BASE TABLE,2,user_id,text,
-MP_core_projects,BASE TABLE,3,revision,bigint,
-MP_core_projects,BASE TABLE,5,ord,bigint,
-MP_core_projects,BASE TABLE,6,createdAt,timestamptz,createdAt
-MP_core_projects,BASE TABLE,7,description,text,description
-MP_core_projects,BASE TABLE,8,dueDate,date,dueDate
-MP_core_projects,BASE TABLE,9,data_id,text,id
-MP_core_projects,BASE TABLE,10,kind,text,kind
-MP_core_projects,BASE TABLE,11,lastChange,jsonb,lastChange
-MP_core_projects,BASE TABLE,12,priority,text,priority
-MP_core_projects,BASE TABLE,13,provenance,jsonb,provenance
-MP_core_projects,BASE TABLE,14,data_revision,bigint,revision
-MP_core_projects,BASE TABLE,15,startDate,date,startDate
-MP_core_projects,BASE TABLE,16,title,text,title
-MP_core_projects,BASE TABLE,17,updatedAt,timestamptz,updatedAt
-MP_core_projects,BASE TABLE,18,userId,text,userId
-MP_core_projects,BASE TABLE,19,_forecast_json_nulls,text[],
-MP_core_projects,BASE TABLE,20,status,text,status
-MP_core_projects,BASE TABLE,21,endDate,date,endDate
-MP_core_projects,BASE TABLE,22,tags,jsonb,tags
-MP_project_overruns,BASE TABLE,1,id,text,
-MP_project_overruns,BASE TABLE,2,user_id,text,
-MP_project_overruns,BASE TABLE,3,revision,bigint,
-MP_project_overruns,BASE TABLE,5,ord,bigint,
-MP_project_overruns,BASE TABLE,6,_forecast_json_nulls,text[],
-MP_project_overruns,BASE TABLE,7,data_id,text,id
-MP_project_overruns,BASE TABLE,8,kind,text,kind
-MP_project_overruns,BASE TABLE,9,userId,text,userId
-MP_project_overruns,BASE TABLE,10,data_revision,bigint,revision
-MP_project_overruns,BASE TABLE,11,createdAt,timestamptz,createdAt
-MP_project_overruns,BASE TABLE,12,updatedAt,timestamptz,updatedAt
-MP_project_overruns,BASE TABLE,13,provenance,jsonb,provenance
-MP_project_overruns,BASE TABLE,14,budgetId,text,budgetId
-MP_project_overruns,BASE TABLE,15,taskId,text,taskId
-MP_project_overruns,BASE TABLE,16,reason,text,reason
-MP_project_overruns,BASE TABLE,17,amountCents,bigint,amountCents
-MP_project_overruns,BASE TABLE,18,note,text,note
-MP_project_overruns,BASE TABLE,19,status,text,status
-MP_project_overruns,BASE TABLE,20,requestedAt,date,requestedAt
-MP_project_overruns,BASE TABLE,21,decidedAt,date,decidedAt
-MP_project_overruns,BASE TABLE,22,billingDate,date,billingDate
-MP_project_overruns,BASE TABLE,23,periodKey,text,periodKey
-MP_project_overruns,BASE TABLE,24,billedAt,date,billedAt
-MP_project_overruns,BASE TABLE,25,lastChange,jsonb,lastChange
-MP_project_overruns,BASE TABLE,26,coreProjectId,text,coreProjectId
-MP_project_overruns,BASE TABLE,27,taskBudgetRequestId,text,taskBudgetRequestId
-MP_task_budget_requests,BASE TABLE,1,id,text,
-MP_task_budget_requests,BASE TABLE,2,user_id,text,
-MP_task_budget_requests,BASE TABLE,3,revision,bigint,
-MP_task_budget_requests,BASE TABLE,5,ord,bigint,
-MP_task_budget_requests,BASE TABLE,6,amountCents,bigint,amountCents
-MP_task_budget_requests,BASE TABLE,7,budgetId,text,budgetId
-MP_task_budget_requests,BASE TABLE,8,createdAt,timestamptz,createdAt
-MP_task_budget_requests,BASE TABLE,9,decidedAt,date,decidedAt
-MP_task_budget_requests,BASE TABLE,10,data_id,text,id
-MP_task_budget_requests,BASE TABLE,11,kind,text,kind
-MP_task_budget_requests,BASE TABLE,12,lastChange,jsonb,lastChange
-MP_task_budget_requests,BASE TABLE,13,note,text,note
-MP_task_budget_requests,BASE TABLE,14,overrunId,text,overrunId
-MP_task_budget_requests,BASE TABLE,15,provenance,jsonb,provenance
-MP_task_budget_requests,BASE TABLE,16,requestedAt,date,requestedAt
-MP_task_budget_requests,BASE TABLE,17,data_revision,bigint,revision
-MP_task_budget_requests,BASE TABLE,18,status,text,status
-MP_task_budget_requests,BASE TABLE,19,taskId,text,taskId
-MP_task_budget_requests,BASE TABLE,20,updatedAt,timestamptz,updatedAt
-MP_task_budget_requests,BASE TABLE,21,userId,text,userId
-MP_task_budget_requests,BASE TABLE,22,_forecast_json_nulls,text[],
-MP_task_budget_requests,BASE TABLE,23,coreProjectId,text,coreProjectId
-MP_task_budget_requests,BASE TABLE,24,reason,text,reason
-MP_tasks,BASE TABLE,1,id,text,
-MP_tasks,BASE TABLE,2,user_id,text,
-MP_tasks,BASE TABLE,3,revision,bigint,
-MP_tasks,BASE TABLE,5,ord,bigint,
-MP_tasks,BASE TABLE,6,createdAt,timestamptz,createdAt
-MP_tasks,BASE TABLE,7,description,text,description
-MP_tasks,BASE TABLE,8,dueDate,date,dueDate
-MP_tasks,BASE TABLE,9,data_id,text,id
-MP_tasks,BASE TABLE,10,kind,text,kind
-MP_tasks,BASE TABLE,11,lastChange,jsonb,lastChange
-MP_tasks,BASE TABLE,12,plannedHours,numeric,plannedHours
-MP_tasks,BASE TABLE,13,projectId,text,projectId
-MP_tasks,BASE TABLE,14,provenance,jsonb,provenance
-MP_tasks,BASE TABLE,15,data_revision,bigint,revision
-MP_tasks,BASE TABLE,16,spentHours,numeric,spentHours
-MP_tasks,BASE TABLE,17,startDate,date,startDate
-MP_tasks,BASE TABLE,18,status,text,status
-MP_tasks,BASE TABLE,19,title,text,title
-MP_tasks,BASE TABLE,20,updatedAt,timestamptz,updatedAt
-MP_tasks,BASE TABLE,21,userId,text,userId
-MP_tasks,BASE TABLE,22,_forecast_json_nulls,text[],
-MP_tasks,BASE TABLE,23,completedAt,timestamptz,completedAt
-MP_tasks,BASE TABLE,24,priority,text,priority
-MP_tasks,BASE TABLE,25,order,numeric,order
-MP_tasks,BASE TABLE,27,tags,jsonb,tags
-MQ_calendar_preferences,BASE TABLE,1,id,text,
-MQ_calendar_preferences,BASE TABLE,2,user_id,text,
-MQ_calendar_preferences,BASE TABLE,3,revision,bigint,
-MQ_calendar_preferences,BASE TABLE,5,ord,bigint,
-MQ_calendar_preferences,BASE TABLE,6,_forecast_json_nulls,text[],
-MQ_calendar_preferences,BASE TABLE,7,data_id,text,id
-MQ_calendar_preferences,BASE TABLE,8,kind,text,kind
-MQ_calendar_preferences,BASE TABLE,9,userId,text,userId
-MQ_calendar_preferences,BASE TABLE,10,data_revision,bigint,revision
-MQ_calendar_preferences,BASE TABLE,11,createdAt,timestamptz,createdAt
-MQ_calendar_preferences,BASE TABLE,12,updatedAt,timestamptz,updatedAt
-MQ_calendar_preferences,BASE TABLE,13,provenance,jsonb,provenance
-MQ_calendar_preferences,BASE TABLE,14,lastChange,jsonb,lastChange
-MQ_calendar_preferences,BASE TABLE,15,sources,jsonb,sources
-MQ_calendar_preferences,BASE TABLE,16,view,text,view
-MQ_calendar_preferences,BASE TABLE,17,filters,jsonb,filters
-MQ_calendar_preferences,BASE TABLE,18,calendar,text,calendar
-MQ_calendar_preferences,BASE TABLE,19,display,jsonb,display
-MQ_calendar_preferences,BASE TABLE,20,plugged,jsonb,plugged
-MQ_calendar_preferences,BASE TABLE,21,formats,jsonb,formats
-MQ_operations,BASE TABLE,1,id,text,
-MQ_operations,BASE TABLE,2,user_id,text,
-MQ_operations,BASE TABLE,3,revision,bigint,
-MQ_operations,BASE TABLE,5,ord,bigint,
-MQ_operations,BASE TABLE,6,accountingDate,date,accountingDate
-MQ_operations,BASE TABLE,7,amountCents,bigint,amountCents
-MQ_operations,BASE TABLE,8,budgetId,text,budgetId
-MQ_operations,BASE TABLE,9,cancelReason,text,cancelReason
-MQ_operations,BASE TABLE,10,cancelledFrom,text,cancelledFrom
-MQ_operations,BASE TABLE,11,categoryId,text,categoryId
-MQ_operations,BASE TABLE,12,closedAt,timestamptz,closedAt
-MQ_operations,BASE TABLE,13,closedOn,date,closedOn
-MQ_operations,BASE TABLE,14,costCenterId,text,costCenterId
-MQ_operations,BASE TABLE,15,createdAt,timestamptz,createdAt
-MQ_operations,BASE TABLE,16,date,date,date
-MQ_operations,BASE TABLE,17,direction,text,direction
-MQ_operations,BASE TABLE,18,enteredOn,date,enteredOn
-MQ_operations,BASE TABLE,19,entryStatus,text,entryStatus
-MQ_operations,BASE TABLE,20,fundingSource,text,fundingSource
-MQ_operations,BASE TABLE,21,data_id,text,id
-MQ_operations,BASE TABLE,22,kind,text,kind
-MQ_operations,BASE TABLE,23,label,text,label
-MQ_operations,BASE TABLE,24,lastChange,jsonb,lastChange
-MQ_operations,BASE TABLE,25,note,text,note
-MQ_operations,BASE TABLE,26,occurrenceDate,date,occurrenceDate
-MQ_operations,BASE TABLE,27,provenance,jsonb,provenance
-MQ_operations,BASE TABLE,28,realizedAmountCents,bigint,realizedAmountCents
-MQ_operations,BASE TABLE,29,realizedDate,date,realizedDate
-MQ_operations,BASE TABLE,30,recurrenceId,text,recurrenceId
-MQ_operations,BASE TABLE,31,data_revision,bigint,revision
-MQ_operations,BASE TABLE,32,standardCostCenter,text,standardCostCenter
-MQ_operations,BASE TABLE,33,status,text,status
-MQ_operations,BASE TABLE,34,taskId,text,taskId
-MQ_operations,BASE TABLE,35,updatedAt,timestamptz,updatedAt
-MQ_operations,BASE TABLE,36,userId,text,userId
-MQ_operations,BASE TABLE,37,_forecast_json_nulls,text[],
-MQ_operations,BASE TABLE,38,carriedFrom,jsonb,carriedFrom
-MQ_operations,BASE TABLE,39,carriedTo,jsonb,carriedTo
-MQ_operations,BASE TABLE,40,expectedAmountCents,bigint,expectedAmountCents
-MQ_operations,BASE TABLE,41,expectedDate,date,expectedDate
-MQ_operations,BASE TABLE,42,paymentDate,date,paymentDate
-MQ_operations,BASE TABLE,43,periodKey,text,periodKey
-MQ_operations,BASE TABLE,44,paidPeriodKey,text,paidPeriodKey
-MQ_operations,BASE TABLE,45,announcedPeriodKey,text,announcedPeriodKey
-MQ_operations,BASE TABLE,46,independentIncome,boolean,independentIncome
-MQ_operations,BASE TABLE,47,plannedFundingSource,text,plannedFundingSource
-PT_capitalizations,BASE TABLE,1,id,text,
-PT_capitalizations,BASE TABLE,2,user_id,text,
-PT_capitalizations,BASE TABLE,3,revision,bigint,
-PT_capitalizations,BASE TABLE,5,ord,bigint,
-PT_capitalizations,BASE TABLE,6,amountCents,bigint,amountCents
-PT_capitalizations,BASE TABLE,7,createdAt,timestamptz,createdAt
-PT_capitalizations,BASE TABLE,8,date,date,date
-PT_capitalizations,BASE TABLE,9,data_id,text,id
-PT_capitalizations,BASE TABLE,10,kind,text,kind
-PT_capitalizations,BASE TABLE,11,label,text,label
-PT_capitalizations,BASE TABLE,12,patrimoineId,text,patrimoineId
-PT_capitalizations,BASE TABLE,13,provenance,jsonb,provenance
-PT_capitalizations,BASE TABLE,14,data_revision,bigint,revision
-PT_capitalizations,BASE TABLE,15,source,jsonb,source
-PT_capitalizations,BASE TABLE,16,updatedAt,timestamptz,updatedAt
-PT_capitalizations,BASE TABLE,17,userId,text,userId
-PT_capitalizations,BASE TABLE,18,_forecast_json_nulls,text[],
-PT_capitalizations,BASE TABLE,19,lastChange,jsonb,lastChange
-PT_capitalizations,BASE TABLE,20,periodKey,text,periodKey
-PT_capitalizations,BASE TABLE,21,note,text,note
-PT_life_goals,BASE TABLE,1,id,text,
-PT_life_goals,BASE TABLE,2,user_id,text,
-PT_life_goals,BASE TABLE,3,revision,bigint,
-PT_life_goals,BASE TABLE,5,ord,bigint,
-PT_life_goals,BASE TABLE,6,coreProjectId,text,coreProjectId
-PT_life_goals,BASE TABLE,7,createdAt,timestamptz,createdAt
-PT_life_goals,BASE TABLE,8,date,date,date
-PT_life_goals,BASE TABLE,9,data_id,text,id
-PT_life_goals,BASE TABLE,10,kind,text,kind
-PT_life_goals,BASE TABLE,11,label,text,label
-PT_life_goals,BASE TABLE,12,lastChange,jsonb,lastChange
-PT_life_goals,BASE TABLE,13,patrimoineId,text,patrimoineId
-PT_life_goals,BASE TABLE,14,provenance,jsonb,provenance
-PT_life_goals,BASE TABLE,15,removed,boolean,removed
-PT_life_goals,BASE TABLE,16,data_revision,bigint,revision
-PT_life_goals,BASE TABLE,17,targetTodayCents,bigint,targetTodayCents
-PT_life_goals,BASE TABLE,18,type,text,type
-PT_life_goals,BASE TABLE,19,updatedAt,timestamptz,updatedAt
-PT_life_goals,BASE TABLE,20,userId,text,userId
-PT_life_goals,BASE TABLE,21,_forecast_json_nulls,text[],
-PT_life_goals,BASE TABLE,22,title,text,title
-PT_life_goals,BASE TABLE,23,targetCents,bigint,targetCents
-PT_life_goals,BASE TABLE,24,targetDate,date,targetDate
-PT_life_goals,BASE TABLE,25,priority,text,priority
-PT_life_goals,BASE TABLE,26,status,text,status
-PT_life_goals,BASE TABLE,27,note,text,note
-PT_patrimoines,BASE TABLE,1,id,text,
-PT_patrimoines,BASE TABLE,2,user_id,text,
-PT_patrimoines,BASE TABLE,3,revision,bigint,
-PT_patrimoines,BASE TABLE,5,ord,bigint,
-PT_patrimoines,BASE TABLE,6,coreProjectId,text,coreProjectId
-PT_patrimoines,BASE TABLE,7,createdAt,timestamptz,createdAt
-PT_patrimoines,BASE TABLE,8,data_id,text,id
-PT_patrimoines,BASE TABLE,9,kind,text,kind
-PT_patrimoines,BASE TABLE,10,label,text,label
-PT_patrimoines,BASE TABLE,11,lastChange,jsonb,lastChange
-PT_patrimoines,BASE TABLE,12,objectiveCents,bigint,objectiveCents
-PT_patrimoines,BASE TABLE,13,openingDate,date,openingDate
-PT_patrimoines,BASE TABLE,14,openingStockCents,bigint,openingStockCents
-PT_patrimoines,BASE TABLE,15,principalBudgetId,text,principalBudgetId
-PT_patrimoines,BASE TABLE,16,projectionSettings,jsonb,projectionSettings
-PT_patrimoines,BASE TABLE,17,provenance,jsonb,provenance
-PT_patrimoines,BASE TABLE,18,data_revision,bigint,revision
-PT_patrimoines,BASE TABLE,19,updatedAt,timestamptz,updatedAt
-PT_patrimoines,BASE TABLE,20,userId,text,userId
-PT_patrimoines,BASE TABLE,21,_forecast_json_nulls,text[],
-PT_patrimoines,BASE TABLE,22,openingStockKnown,boolean,openingStockKnown
-PT_patrimoines,BASE TABLE,23,targetCents,bigint,targetCents
-PT_patrimoines,BASE TABLE,24,targetDate,date,targetDate
-PT_patrimoines,BASE TABLE,25,annualYieldPercent,numeric,annualYieldPercent
-PT_patrimoines,BASE TABLE,26,annualInflationPercent,numeric,annualInflationPercent
-PT_patrimoines,BASE TABLE,27,horizonYears,numeric,horizonYears
-REG_parameters,BASE TABLE,1,id,text,
-REG_parameters,BASE TABLE,2,user_id,text,
-REG_parameters,BASE TABLE,3,revision,bigint,
-REG_parameters,BASE TABLE,5,ord,bigint,
-REG_parameters,BASE TABLE,6,history,jsonb,history
-REG_parameters,BASE TABLE,7,isDefault,boolean,isDefault
-REG_parameters,BASE TABLE,8,key,text,key
-REG_parameters,BASE TABLE,9,data_revision,bigint,revision
-REG_parameters,BASE TABLE,10,updatedAt,timestamptz,updatedAt
-REG_parameters,BASE TABLE,11,value,jsonb,value
-REG_parameters,BASE TABLE,12,_forecast_json_nulls,text[],
-REG_profile_parameters,BASE TABLE,1,id,text,
-REG_profile_parameters,BASE TABLE,2,user_id,text,
-REG_profile_parameters,BASE TABLE,3,revision,bigint,
-REG_profile_parameters,BASE TABLE,5,ord,bigint,
-REG_profile_parameters,BASE TABLE,6,_forecast_json_nulls,text[],
-REG_profile_parameters,BASE TABLE,7,data_id,text,id
-REG_profile_parameters,BASE TABLE,8,userId,text,userId
-REG_profile_parameters,BASE TABLE,9,key,text,key
-REG_profile_parameters,BASE TABLE,10,value,jsonb,value
-REG_profile_parameters,BASE TABLE,11,data_revision,bigint,revision
-REG_profile_parameters,BASE TABLE,12,updatedAt,timestamptz,updatedAt
-REG_profile_parameters,BASE TABLE,13,history,jsonb,history
-REG_settings_journal,BASE TABLE,1,id,text,
-REG_settings_journal,BASE TABLE,2,user_id,text,
-REG_settings_journal,BASE TABLE,3,revision,bigint,
-REG_settings_journal,BASE TABLE,5,ord,bigint,
-REG_settings_journal,BASE TABLE,6,_forecast_json_nulls,text[],
-REG_settings_journal,BASE TABLE,7,data_id,text,id
-REG_settings_journal,BASE TABLE,8,key,text,key
-REG_settings_journal,BASE TABLE,9,famille,text,famille
-REG_settings_journal,BASE TABLE,10,data_revision,bigint,revision
-REG_settings_journal,BASE TABLE,11,value,jsonb,value
-REG_settings_journal,BASE TABLE,12,previous,jsonb,previous
-REG_settings_journal,BASE TABLE,13,at,timestamptz,at
-REG_settings_journal,BASE TABLE,14,note,text,note
-REG_settings_journal,BASE TABLE,15,by,jsonb,by
-REG_settings_journal,BASE TABLE,16,restoredFrom,text,restoredFrom
-REG_settings_journal,BASE TABLE,17,isDefault,boolean,isDefault
-REG_settings_journal,BASE TABLE,18,diff,boolean,diff
-REG_settings_rights,BASE TABLE,1,id,text,
-REG_settings_rights,BASE TABLE,2,user_id,text,
-REG_settings_rights,BASE TABLE,3,revision,bigint,
-REG_settings_rights,BASE TABLE,5,ord,bigint,
-REG_settings_rights,BASE TABLE,6,_forecast_json_nulls,text[],
-REG_settings_rights,BASE TABLE,7,data_id,text,id
-REG_settings_rights,BASE TABLE,8,membre,text,membre
-REG_settings_rights,BASE TABLE,9,familles,jsonb,familles
-REG_settings_rights,BASE TABLE,10,data_revision,bigint,revision
-REG_settings_rights,BASE TABLE,11,at,timestamptz,at
-REG_settings_rights,BASE TABLE,12,by,jsonb,by
-REG_settings_snapshots,BASE TABLE,1,id,text,
-REG_settings_snapshots,BASE TABLE,2,user_id,text,
-REG_settings_snapshots,BASE TABLE,3,revision,bigint,
-REG_settings_snapshots,BASE TABLE,5,ord,bigint,
-REG_settings_snapshots,BASE TABLE,6,_forecast_json_nulls,text[],
-REG_settings_snapshots,BASE TABLE,7,data_id,text,id
-REG_settings_snapshots,BASE TABLE,8,label,text,label
-REG_settings_snapshots,BASE TABLE,9,note,text,note
-REG_settings_snapshots,BASE TABLE,10,at,timestamptz,at
-REG_settings_snapshots,BASE TABLE,11,by,jsonb,by
-REG_settings_snapshots,BASE TABLE,12,automatic,boolean,automatic
-REG_settings_snapshots,BASE TABLE,13,imported,boolean,imported
-REG_settings_snapshots,BASE TABLE,14,values,jsonb,values
-REG_settings_snapshots,BASE TABLE,15,preferences,jsonb,preferences
-SY_creation_requests,BASE TABLE,1,id,text,
-SY_creation_requests,BASE TABLE,2,user_id,text,
-SY_creation_requests,BASE TABLE,3,revision,bigint,
-SY_creation_requests,BASE TABLE,5,ord,bigint,
-SY_creation_requests,BASE TABLE,6,command,text,command
-SY_creation_requests,BASE TABLE,7,completedAt,timestamptz,completedAt
-SY_creation_requests,BASE TABLE,8,createdObjects,jsonb,createdObjects
-SY_creation_requests,BASE TABLE,9,fingerprint,text,fingerprint
-SY_creation_requests,BASE TABLE,10,requestKey,text,requestKey
-SY_creation_requests,BASE TABLE,11,result,jsonb,result
-SY_creation_requests,BASE TABLE,12,status,text,status
-SY_creation_requests,BASE TABLE,13,userId,text,userId
-SY_creation_requests,BASE TABLE,14,_forecast_json_nulls,text[],
-SY_credentials,BASE TABLE,1,id,text,
-SY_credentials,BASE TABLE,2,user_id,text,
-SY_credentials,BASE TABLE,3,revision,bigint,
-SY_credentials,BASE TABLE,5,ord,bigint,
-SY_credentials,BASE TABLE,6,auth,jsonb,auth
-SY_credentials,BASE TABLE,7,createdAt,timestamptz,createdAt
-SY_credentials,BASE TABLE,8,data_id,text,id
-SY_credentials,BASE TABLE,9,kind,text,kind
-SY_credentials,BASE TABLE,10,lastChange,jsonb,lastChange
-SY_credentials,BASE TABLE,11,login,text,login
-SY_credentials,BASE TABLE,12,provenance,jsonb,provenance
-SY_credentials,BASE TABLE,13,data_revision,bigint,revision
-SY_credentials,BASE TABLE,14,role,text,role
-SY_credentials,BASE TABLE,15,sessionsFrom,numeric,sessionsFrom
-SY_credentials,BASE TABLE,16,updatedAt,timestamptz,updatedAt
-SY_credentials,BASE TABLE,17,userId,text,userId
-SY_credentials,BASE TABLE,18,_forecast_json_nulls,text[],
-SY_credentials,BASE TABLE,19,revokedSessions,jsonb,revokedSessions
-SY_essai_dossiers,BASE TABLE,1,id,text,
-SY_essai_dossiers,BASE TABLE,2,user_id,text,
-SY_essai_dossiers,BASE TABLE,3,revision,bigint,
-SY_essai_dossiers,BASE TABLE,4,ord,bigint,
-SY_essai_dossiers,BASE TABLE,5,_forecast_json_nulls,text[],
-SY_essai_livrables,BASE TABLE,1,id,text,
-SY_essai_livrables,BASE TABLE,2,user_id,text,
-SY_essai_livrables,BASE TABLE,3,revision,bigint,
-SY_essai_livrables,BASE TABLE,4,ord,bigint,
-SY_essai_livrables,BASE TABLE,5,_forecast_json_nulls,text[],
-SY_essai_ref_livrables,BASE TABLE,1,id,text,
-SY_essai_ref_livrables,BASE TABLE,2,user_id,text,
-SY_essai_ref_livrables,BASE TABLE,3,revision,bigint,
-SY_essai_ref_livrables,BASE TABLE,4,ord,bigint,
-SY_essai_ref_livrables,BASE TABLE,5,_forecast_json_nulls,text[],
-SY_essai_ref_livrables,BASE TABLE,6,data_id,text,id
-SY_essai_ref_livrables,BASE TABLE,7,kind,text,kind
-SY_essai_ref_livrables,BASE TABLE,8,userId,jsonb,userId
-SY_essai_ref_livrables,BASE TABLE,9,data_revision,bigint,revision
-SY_essai_ref_livrables,BASE TABLE,10,createdAt,timestamptz,createdAt
-SY_essai_ref_livrables,BASE TABLE,11,updatedAt,timestamptz,updatedAt
-SY_essai_ref_livrables,BASE TABLE,12,provenance,jsonb,provenance
-SY_essai_ref_livrables,BASE TABLE,13,application,text,application
-SY_essai_ref_livrables,BASE TABLE,14,catalogue,text,catalogue
-SY_essai_ref_livrables,BASE TABLE,15,code,text,code
-SY_essai_ref_livrables,BASE TABLE,16,nom,text,nom
-SY_essai_ref_regles,BASE TABLE,1,id,text,
-SY_essai_ref_regles,BASE TABLE,2,user_id,text,
-SY_essai_ref_regles,BASE TABLE,3,revision,bigint,
-SY_essai_ref_regles,BASE TABLE,4,ord,bigint,
-SY_essai_ref_regles,BASE TABLE,5,_forecast_json_nulls,text[],
-SY_essai_ref_regles,BASE TABLE,6,data_id,text,id
-SY_essai_ref_regles,BASE TABLE,7,kind,text,kind
-SY_essai_ref_regles,BASE TABLE,8,userId,jsonb,userId
-SY_essai_ref_regles,BASE TABLE,9,data_revision,bigint,revision
-SY_essai_ref_regles,BASE TABLE,10,createdAt,timestamptz,createdAt
-SY_essai_ref_regles,BASE TABLE,11,updatedAt,timestamptz,updatedAt
-SY_essai_ref_regles,BASE TABLE,12,provenance,jsonb,provenance
-SY_essai_ref_regles,BASE TABLE,13,application,text,application
-SY_essai_ref_regles,BASE TABLE,14,catalogue,text,catalogue
-SY_essai_ref_regles,BASE TABLE,15,code,text,code
-SY_essai_ref_regles,BASE TABLE,16,declencheur,text,declencheur
-SY_essai_ref_regles,BASE TABLE,17,cible,text,cible
-SY_essai_ref_regles,BASE TABLE,18,refCode,text,refCode
-SY_essai_ref_regles,BASE TABLE,19,multiplicite,text,multiplicite
-SY_essai_ref_regles,BASE TABLE,20,valeurs,jsonb,valeurs
-PARAM_journal,BASE TABLE,1,seq,bigint,
-PARAM_journal,BASE TABLE,2,at,text,
-PARAM_journal,BASE TABLE,3,command,text,
-PARAM_journal,BASE TABLE,4,user_id,text,
-PARAM_journal,BASE TABLE,5,outcome,text,
-PARAM_journal,BASE TABLE,7,data_at,timestamptz,at
-PARAM_journal,BASE TABLE,8,data_command,text,command
-PARAM_journal,BASE TABLE,9,created,jsonb,created
-PARAM_journal,BASE TABLE,10,data_outcome,text,outcome
-PARAM_journal,BASE TABLE,11,requestKey,text,requestKey
-PARAM_journal,BASE TABLE,12,updated,jsonb,updated
-PARAM_journal,BASE TABLE,13,userId,text,userId
-PARAM_journal,BASE TABLE,14,_forecast_json_nulls,text[],
-PARAM_partitions,BASE TABLE,1,user_id,text,
-PARAM_partitions,BASE TABLE,2,revision,bigint,
-PARAM_partitions,BASE TABLE,3,updated_at,text,
-PARAM_partitions,BASE TABLE,4,journal_from,bigint,
-PARAM_partitions,BASE TABLE,5,ord,bigint,
-PARAM_colonnes,BASE TABLE,1,table_name,text,
-PARAM_colonnes,BASE TABLE,2,field_key,text,
-PARAM_colonnes,BASE TABLE,3,column_name,text,
-PARAM_colonnes,BASE TABLE,4,column_type,text,
-PARAM_store,BASE TABLE,1,key,text,
-PARAM_store,BASE TABLE,2,value,text,
-PARAM_tables,BASE TABLE,1,collection,text,
-PARAM_tables,BASE TABLE,2,table_name,text,
-PARAM_tables,BASE TABLE,3,section,text,
-PARAM_tables,BASE TABLE,4,space,text,
-PARAM_tables,BASE TABLE,5,ord,bigint,
-PARAM_limites,BASE TABLE,1,key,text,
-PARAM_limites,BASE TABLE,2,at,bigint,
-SY_users,BASE TABLE,1,id,text,
-SY_users,BASE TABLE,2,user_id,text,
-SY_users,BASE TABLE,3,revision,bigint,
-SY_users,BASE TABLE,5,ord,bigint,
-SY_users,BASE TABLE,6,createdAt,timestamptz,createdAt
-SY_users,BASE TABLE,7,fictitious,boolean,fictitious
-SY_users,BASE TABLE,8,data_id,text,id
-SY_users,BASE TABLE,9,kind,text,kind
-SY_users,BASE TABLE,10,label,text,label
-SY_users,BASE TABLE,11,provenance,jsonb,provenance
-SY_users,BASE TABLE,12,data_revision,bigint,revision
-SY_users,BASE TABLE,13,updatedAt,timestamptz,updatedAt
-SY_users,BASE TABLE,14,userId,text,userId
-SY_users,BASE TABLE,15,userType,text,userType
-SY_users,BASE TABLE,16,_forecast_json_nulls,text[],
-SY_users,BASE TABLE,17,lastChange,jsonb,lastChange
-"VIEW_CL_bilans",VIEW,1,user_id,text,
-"VIEW_CL_bilans",VIEW,2,cycleLinkId,text,
-"VIEW_CL_bilans",VIEW,3,periods,bigint,
-"VIEW_CL_bilans",VIEW,4,zeroCount,bigint,
-"VIEW_CL_bilans",VIEW,5,cumulativeCents,numeric,
-"VIEW_CL_bilans",VIEW,6,negativeCount,bigint,
-"VIEW_CL_bilans",VIEW,7,positiveCount,bigint,
-"VIEW_CL_bilans",VIEW,8,worstCents,bigint,
-"VIEW_CL_bilans",VIEW,9,bestCents,bigint,
-"VIEW_MB_budgets",VIEW,1,user_id,text,
-"VIEW_MB_budgets",VIEW,2,id,text,
-"VIEW_MB_budgets",VIEW,3,name,text,
-"VIEW_MB_budgets",VIEW,4,role,text,
-"VIEW_MB_budgets",VIEW,5,status,text,
-"VIEW_MB_budgets",VIEW,6,coreProjectId,text,
-"VIEW_MB_budgets",VIEW,7,projectTitle,text,
-"VIEW_MB_budgets",VIEW,8,parentBudgetId,text,
-"VIEW_MB_budgets",VIEW,9,parent_name,text,
-"VIEW_MB_budgets",VIEW,10,fundingSource,text,
-"VIEW_MB_budgets",VIEW,11,allocationDate,date,
-"VIEW_MB_budgets",VIEW,12,allocationCents,bigint,
-"VIEW_MB_budgets",VIEW,13,hourlyRateCents,bigint,
-"VIEW_MQ_calendrier",VIEW,1,user_id,text,
-"VIEW_MQ_calendrier",VIEW,2,id,text,
-"VIEW_MQ_calendrier",VIEW,3,kind,text,
-"VIEW_MQ_calendrier",VIEW,4,date,date,
-"VIEW_MQ_calendrier",VIEW,5,label,text,
-"VIEW_MQ_calendrier",VIEW,6,status,text,
-"VIEW_MQ_calendrier",VIEW,7,budgetId,text,
-"VIEW_MQ_calendrier",VIEW,8,taskId,text,
-"VIEW_MQ_calendrier",VIEW,9,displayAmountCents,bigint,
-"VIEW_PT_capitalisations",VIEW,1,user_id,text,
-"VIEW_PT_capitalisations",VIEW,2,id,text,
-"VIEW_PT_capitalisations",VIEW,3,patrimoineId,text,
-"VIEW_PT_capitalisations",VIEW,4,date,date,
-"VIEW_PT_capitalisations",VIEW,5,amountCents,bigint,
-"VIEW_PT_capitalisations",VIEW,6,periodKey,text,
-"VIEW_PT_capitalisations",VIEW,7,cumulativeCents,numeric,
-"VIEW_CL_clotures",VIEW,1,user_id,text,
-"VIEW_CL_clotures",VIEW,2,id,text,
-"VIEW_CL_clotures",VIEW,3,cycleLinkId,text,
-"VIEW_CL_clotures",VIEW,4,periodKey,text,
-"VIEW_CL_clotures",VIEW,5,periodStart,date,
-"VIEW_CL_clotures",VIEW,6,periodEnd,date,
-"VIEW_CL_clotures",VIEW,7,budgetId,text,
-"VIEW_CL_clotures",VIEW,8,patrimoineId,text,
-"VIEW_CL_clotures",VIEW,9,resultCents,bigint,
-"VIEW_CL_clotures",VIEW,10,capitalizationId,text,
-"VIEW_CL_clotures",VIEW,11,transferred_cents,bigint,
-"VIEW_CL_clotures",VIEW,12,transfer_gap_cents,bigint,
-"VIEW_CL_clotures",VIEW,13,allocatedNames,text,
-"VIEW_CL_clotures",VIEW,14,allocatedCount,bigint,
-"VIEW_CL_clotures",VIEW,15,allocatedCents,numeric,
-"VIEW_CL_cycles",VIEW,1,user_id,text,
-"VIEW_CL_cycles",VIEW,2,id,text,
-"VIEW_CL_cycles",VIEW,3,cycleLinkId,text,
-"VIEW_CL_cycles",VIEW,4,idCycle,text,
-"VIEW_CL_cycles",VIEW,5,periodKey,text,
-"VIEW_CL_cycles",VIEW,6,periodStart,date,
-"VIEW_CL_cycles",VIEW,7,periodEnd,date,
-"VIEW_CL_cycles",VIEW,8,openedAt,timestamptz,
-"VIEW_CL_cycles",VIEW,9,closedAt,timestamptz,
-"VIEW_CL_cycles",VIEW,10,bpmCompositionId,text,
-"VIEW_CL_cycles",VIEW,11,coreProjectId,text,
-"VIEW_CL_cycles",VIEW,12,budgetId,text,
-"VIEW_CL_cycles",VIEW,13,patrimoineId,text,
-"VIEW_CL_cycles",VIEW,14,budgetName,text,
-"VIEW_CL_cycles",VIEW,15,wealth_label,text,
-"VIEW_MP_demandes",VIEW,1,user_id,text,
-"VIEW_MP_demandes",VIEW,2,id,text,
-"VIEW_MP_demandes",VIEW,3,budgetId,text,
-"VIEW_MP_demandes",VIEW,4,projectTitle,text,
-"VIEW_MP_demandes",VIEW,5,taskId,text,
-"VIEW_MP_demandes",VIEW,6,taskTitle,text,
-"VIEW_MP_demandes",VIEW,7,status,text,
-"VIEW_MP_demandes",VIEW,8,amountCents,bigint,
-"VIEW_MP_demandes",VIEW,9,requestedAt,date,
-"VIEW_MP_demandes",VIEW,10,decidedAt,date,
-"VIEW_MP_demandes",VIEW,11,overrun_id,text,
-"VIEW_MP_demandes",VIEW,12,overrun_status,text,
-"VIEW_MP_demandes",VIEW,13,overrun_cents,bigint,
-"VIEW_MP_depassements",VIEW,1,user_id,text,
-"VIEW_MP_depassements",VIEW,2,budgetId,text,
-"VIEW_MP_depassements",VIEW,3,coreProjectId,text,
-"VIEW_MP_depassements",VIEW,4,projectTitle,text,
-"VIEW_MP_depassements",VIEW,5,allocationCents,bigint,
-"VIEW_MP_depassements",VIEW,6,pendingOverrunCents,numeric,
-"VIEW_MP_depassements",VIEW,7,approvedUnbilledCents,numeric,
-"VIEW_MP_depassements",VIEW,8,billedOverrunCents,numeric,
-"VIEW_MP_dossiers",VIEW,1,user_id,text,
-"VIEW_MP_dossiers",VIEW,2,id,text,
-"VIEW_MP_dossiers",VIEW,3,projectId,text,
-"VIEW_MP_dossiers",VIEW,4,projectTitle,text,
-"VIEW_MP_dossiers",VIEW,5,objectif,text,
-"VIEW_MP_dossiers",VIEW,6,perimetre,text,
-"VIEW_MP_dossiers",VIEW,7,processusCourant,text,
-"VIEW_MP_dossiers",VIEW,8,etapeCouranteId,text,
-"VIEW_MP_dossiers",VIEW,9,etapeNom,text,
-"VIEW_MP_dossiers",VIEW,10,etapeStatut,text,
-"VIEW_MP_dossiers",VIEW,11,debutPrevu,text,
-"VIEW_MP_dossiers",VIEW,12,finPrevue,text,
-"VIEW_CL_flux_cycle",VIEW,1,user_id,text,
-"VIEW_CL_flux_cycle",VIEW,2,cycleId,text,
-"VIEW_CL_flux_cycle",VIEW,3,cycleLinkId,text,
-"VIEW_CL_flux_cycle",VIEW,4,periodKey,text,
-"VIEW_CL_flux_cycle",VIEW,5,periodStart,date,
-"VIEW_CL_flux_cycle",VIEW,6,periodEnd,date,
-"VIEW_CL_flux_cycle",VIEW,7,budgetId,text,
-"VIEW_CL_flux_cycle",VIEW,8,receivedCents,numeric,
-"VIEW_CL_flux_cycle",VIEW,9,spentCents,numeric,
-"VIEW_CL_flux_cycle",VIEW,10,netCents,numeric,
-"VIEW_MQ_flux_jour",VIEW,1,user_id,text,
-"VIEW_MQ_flux_jour",VIEW,2,budgetId,text,
-"VIEW_MQ_flux_jour",VIEW,3,realizedDate,date,
-"VIEW_MQ_flux_jour",VIEW,4,costCenterRef,text,
-"VIEW_MQ_flux_jour",VIEW,5,payments,bigint,
-"VIEW_MQ_flux_jour",VIEW,6,expense_cents,numeric,
-"VIEW_MQ_flux_jour",VIEW,7,income_cents,numeric,
-"VIEW_MQ_flux_jour",VIEW,8,net_cents,numeric,
-"VIEW_PARAM_garanties",VIEW,1,table,text,
-"VIEW_PARAM_garanties",VIEW,2,garantie,text,
-"VIEW_PARAM_garanties",VIEW,3,validee,boolean,
-"VIEW_PARAM_garanties",VIEW,4,regle,text,
-"VIEW_MP_imputations",VIEW,1,user_id,text,
-"VIEW_MP_imputations",VIEW,2,id,text,
-"VIEW_MP_imputations",VIEW,3,budgetId,text,
-"VIEW_MP_imputations",VIEW,4,parentBudgetId,text,
-"VIEW_MP_imputations",VIEW,5,coreProjectId,text,
-"VIEW_MP_imputations",VIEW,6,taskId,text,
-"VIEW_MP_imputations",VIEW,7,realizedDate,date,
-"VIEW_MP_imputations",VIEW,8,accountingDate,date,
-"VIEW_MP_imputations",VIEW,9,effectiveAccountingDate,date,
-"VIEW_MP_imputations",VIEW,10,fundingSource,text,
-"VIEW_MP_imputations",VIEW,11,plannedFundingSource,text,
-"VIEW_MP_imputations",VIEW,12,budgetFundingSource,text,
-"VIEW_MP_imputations",VIEW,13,effectiveFundingSource,text,
-"VIEW_MP_imputations",VIEW,14,direction,text,
-"VIEW_MP_imputations",VIEW,15,realizedAmountCents,bigint,
-"VIEW_MP_imputations",VIEW,16,projectMoveCents,bigint,
-"VIEW_MP_livrables",VIEW,1,user_id,text,
-"VIEW_MP_livrables",VIEW,2,id,text,
-"VIEW_MP_livrables",VIEW,3,projectId,text,
-"VIEW_MP_livrables",VIEW,4,projectTitle,text,
-"VIEW_MP_livrables",VIEW,5,etapeId,text,
-"VIEW_MP_livrables",VIEW,6,etapeNom,text,
-"VIEW_MP_livrables",VIEW,7,nom,text,
-"VIEW_MP_livrables",VIEW,8,processus,text,
-"VIEW_MP_livrables",VIEW,9,statut,text,
-"VIEW_MP_livrables",VIEW,10,version,text,
-"VIEW_MP_livrables",VIEW,11,lien,text,
-"VIEW_MP_livrables",VIEW,12,approuvePar,text,
-"VIEW_MP_livrables",VIEW,13,approuveLe,text,
-"VIEW_MQ_mouvements",VIEW,1,user_id,text,
-"VIEW_MQ_mouvements",VIEW,2,id,text,
-"VIEW_MQ_mouvements",VIEW,3,budgetId,text,
-"VIEW_MQ_mouvements",VIEW,4,budgetName,text,
-"VIEW_MQ_mouvements",VIEW,5,role,text,
-"VIEW_MQ_mouvements",VIEW,6,coreProjectId,text,
-"VIEW_MQ_mouvements",VIEW,7,projectTitle,text,
-"VIEW_MQ_mouvements",VIEW,8,recurrenceId,text,
-"VIEW_MQ_mouvements",VIEW,9,recurring_label,text,
-"VIEW_MQ_mouvements",VIEW,10,occurrenceDate,date,
-"VIEW_MQ_mouvements",VIEW,11,label,text,
-"VIEW_MQ_mouvements",VIEW,12,direction,text,
-"VIEW_MQ_mouvements",VIEW,13,status,text,
-"VIEW_MQ_mouvements",VIEW,14,date,date,
-"VIEW_MQ_mouvements",VIEW,15,realizedDate,date,
-"VIEW_MQ_mouvements",VIEW,16,accountingDate,date,
-"VIEW_MQ_mouvements",VIEW,17,effectiveAccountingDate,date,
-"VIEW_MQ_mouvements",VIEW,18,amountCents,bigint,
-"VIEW_MQ_mouvements",VIEW,19,realizedAmountCents,bigint,
-"VIEW_MQ_mouvements",VIEW,20,differenceCents,bigint,
-"VIEW_MQ_mouvements",VIEW,21,signedPaidCents,bigint,
-"VIEW_MQ_mouvements",VIEW,22,costCenterId,text,
-"VIEW_MQ_mouvements",VIEW,23,standardCostCenter,text,
-"VIEW_MQ_mouvements",VIEW,24,costCenterLabel,text,
-"VIEW_MQ_mouvements",VIEW,25,categoryId,text,
-"VIEW_MQ_mouvements",VIEW,26,categoryLabel,text,
-"VIEW_MQ_mouvements",VIEW,27,taskId,text,
-"VIEW_MQ_mouvements",VIEW,28,taskTitle,text,
-"VIEW_MQ_mouvements",VIEW,29,costCenterRef,text,
-"VIEW_MQ_mouvements",VIEW,30,displayLabel,text,
-"VIEW_MQ_mouvements",VIEW,31,displayAmountCents,bigint,
-"VIEW_MQ_mouvements",VIEW,32,projectTaskLabel,text,
-"VIEW_PT_objectifs",VIEW,1,user_id,text,
-"VIEW_PT_objectifs",VIEW,2,id,text,
-"VIEW_PT_objectifs",VIEW,3,patrimoineId,text,
-"VIEW_PT_objectifs",VIEW,4,title,text,
-"VIEW_PT_objectifs",VIEW,5,targetDate,date,
-"VIEW_PT_objectifs",VIEW,6,targetCents,bigint,
-"VIEW_PT_objectifs",VIEW,7,removed,boolean,
-"VIEW_PT_objectifs",VIEW,8,stock_cents,numeric,
-"VIEW_PT_objectifs",VIEW,9,differenceCents,numeric,
-"VIEW_PT_objectifs",VIEW,10,projectTitle,text,
-"VIEW_PT_objectifs",VIEW,11,status,text,
-"VIEW_PARAM_orphelins",VIEW,1,user_id,text,
-"VIEW_PARAM_orphelins",VIEW,2,collection,text,
-"VIEW_PARAM_orphelins",VIEW,3,champ,text,
-"VIEW_PARAM_orphelins",VIEW,4,id,text,
-"VIEW_PARAM_orphelins",VIEW,5,cible,text,
-"VIEW_MB_parts",VIEW,1,user_id,text,
-"VIEW_MB_parts",VIEW,2,budgetId,text,
-"VIEW_MB_parts",VIEW,3,coreProjectId,text,
-"VIEW_MB_parts",VIEW,4,taskId,text,
-"VIEW_MB_parts",VIEW,5,title,text,
-"VIEW_MB_parts",VIEW,6,shareCents,bigint,
-"VIEW_PT_patrimoine",VIEW,1,user_id,text,
-"VIEW_PT_patrimoine",VIEW,2,id,text,
-"VIEW_PT_patrimoine",VIEW,3,label,text,
-"VIEW_PT_patrimoine",VIEW,4,coreProjectId,text,
-"VIEW_PT_patrimoine",VIEW,5,principalBudgetId,text,
-"VIEW_PT_patrimoine",VIEW,6,openingStockCents,bigint,
-"VIEW_PT_patrimoine",VIEW,7,capitalizedCents,numeric,
-"VIEW_PT_patrimoine",VIEW,8,stock_cents,numeric,
-"VIEW_MB_plafonds",VIEW,1,user_id,text,
-"VIEW_MB_plafonds",VIEW,2,budgetId,text,
-"VIEW_MB_plafonds",VIEW,3,costCenterRef,text,
-"VIEW_MB_plafonds",VIEW,4,costCenterLabel,text,
-"VIEW_MB_plafonds",VIEW,5,capCents,bigint,
-"VIEW_MP_projets",VIEW,1,user_id,text,
-"VIEW_MP_projets",VIEW,2,id,text,
-"VIEW_MP_projets",VIEW,3,title,text,
-"VIEW_MP_projets",VIEW,4,taskCount,bigint,
-"VIEW_MP_projets",VIEW,5,estimatedTaskCount,bigint,
-"VIEW_MP_projets",VIEW,6,done,bigint,
-"VIEW_MP_projets",VIEW,7,plannedHundredths,numeric,
-"VIEW_MP_projets",VIEW,8,spentHundredths,numeric,
-"VIEW_MP_qualite",VIEW,1,user_id,text,
-"VIEW_MP_qualite",VIEW,2,id,text,
-"VIEW_MP_qualite",VIEW,3,projectId,text,
-"VIEW_MP_qualite",VIEW,4,projectTitle,text,
-"VIEW_MP_qualite",VIEW,5,produitId,text,
-"VIEW_MP_qualite",VIEW,6,produitNom,text,
-"VIEW_MP_qualite",VIEW,7,etapeId,text,
-"VIEW_MP_qualite",VIEW,8,etapeNom,text,
-"VIEW_MP_qualite",VIEW,9,methode,text,
-"VIEW_MP_qualite",VIEW,10,responsable,text,
-"VIEW_MP_qualite",VIEW,11,prevuLe,text,
-"VIEW_MP_qualite",VIEW,12,faitLe,text,
-"VIEW_MP_qualite",VIEW,13,resultat,text,
-"VIEW_MB_recurrences",VIEW,1,user_id,text,
-"VIEW_MB_recurrences",VIEW,2,id,text,
-"VIEW_MB_recurrences",VIEW,3,budgetId,text,
-"VIEW_MB_recurrences",VIEW,4,budgetName,text,
-"VIEW_MB_recurrences",VIEW,5,label,text,
-"VIEW_MB_recurrences",VIEW,6,direction,text,
-"VIEW_MB_recurrences",VIEW,7,firstDate,date,
-"VIEW_MB_recurrences",VIEW,8,endDate,date,
-"VIEW_MB_recurrences",VIEW,9,cancelledAt,date,
-"VIEW_MB_recurrences",VIEW,10,cadence,text,
-"VIEW_MB_recurrences",VIEW,11,amountCents,bigint,
-"VIEW_MB_recurrences",VIEW,12,costCenterId,text,
-"VIEW_MB_recurrences",VIEW,13,standardCostCenter,text,
-"VIEW_MB_recurrences",VIEW,14,costCenterLabel,text,
-"VIEW_MB_recurrences",VIEW,15,categoryLabel,text,
-"VIEW_MB_recurrences",VIEW,16,taskTitle,text,
-"VIEW_MB_recurrences",VIEW,17,monthlyAverageCents,bigint,
-"VIEW_MP_taches",VIEW,1,user_id,text,
-"VIEW_MP_taches",VIEW,2,id,text,
-"VIEW_MP_taches",VIEW,3,title,text,
-"VIEW_MP_taches",VIEW,4,status,text,
-"VIEW_MP_taches",VIEW,5,projectId,text,
-"VIEW_MP_taches",VIEW,6,projectTitle,text,
-"VIEW_MP_taches",VIEW,7,startDate,date,
-"VIEW_MP_taches",VIEW,8,dueDate,date,
-"VIEW_MP_taches",VIEW,9,completedAt,timestamptz,
-"VIEW_MP_taches",VIEW,10,plannedHours,numeric,
-"VIEW_MP_taches",VIEW,11,spentHours,numeric,
-"VIEW_MP_taches",VIEW,12,remaining_hours,numeric,
+objet,categorie,nature,position,champ,type_sql,cle_stockage
+AA_MP_dossiers,collection,BASE TABLE,1,id,text,
+AA_MP_dossiers,collection,BASE TABLE,2,user_id,text,
+AA_MP_dossiers,collection,BASE TABLE,3,revision,bigint,
+AA_MP_dossiers,collection,BASE TABLE,4,ord,bigint,
+AA_MP_dossiers,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_dossiers,collection,BASE TABLE,6,data_id,text,id
+AA_MP_dossiers,collection,BASE TABLE,7,kind,text,kind
+AA_MP_dossiers,collection,BASE TABLE,8,userId,text,userId
+AA_MP_dossiers,collection,BASE TABLE,9,application,text,application
+AA_MP_dossiers,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_dossiers,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_dossiers,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_dossiers,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_dossiers,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_dossiers,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_dossiers,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_dossiers,collection,BASE TABLE,17,processusCourant,text,processusCourant
+AA_MP_dossiers,collection,BASE TABLE,18,etapeCouranteId,text,etapeCouranteId
+AA_MP_dossiers,collection,BASE TABLE,19,objectif,text,objectif
+AA_MP_dossiers,collection,BASE TABLE,20,perimetre,text,perimetre
+AA_MP_dossiers,collection,BASE TABLE,21,tolerances,jsonb,tolerances
+AA_MP_dossiers,collection,BASE TABLE,22,projectId,text,projectId
+AA_MP_etapes,collection,BASE TABLE,1,id,text,
+AA_MP_etapes,collection,BASE TABLE,2,user_id,text,
+AA_MP_etapes,collection,BASE TABLE,3,revision,bigint,
+AA_MP_etapes,collection,BASE TABLE,4,ord,bigint,
+AA_MP_etapes,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_etapes,collection,BASE TABLE,6,data_id,text,id
+AA_MP_etapes,collection,BASE TABLE,7,kind,text,kind
+AA_MP_etapes,collection,BASE TABLE,8,userId,text,userId
+AA_MP_etapes,collection,BASE TABLE,9,application,text,application
+AA_MP_etapes,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_etapes,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_etapes,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_etapes,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_etapes,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_etapes,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_etapes,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_etapes,collection,BASE TABLE,17,numero,bigint,numero
+AA_MP_etapes,collection,BASE TABLE,18,nom,text,nom
+AA_MP_etapes,collection,BASE TABLE,19,type,text,type
+AA_MP_etapes,collection,BASE TABLE,20,statut,text,statut
+AA_MP_etapes,collection,BASE TABLE,21,debutPrevu,date,debutPrevu
+AA_MP_etapes,collection,BASE TABLE,22,finPrevue,date,finPrevue
+AA_MP_etapes,collection,BASE TABLE,23,tolerances,jsonb,tolerances
+AA_MP_etapes,collection,BASE TABLE,24,projectId,text,projectId
+AA_MP_journal_projet,collection,BASE TABLE,1,id,text,
+AA_MP_journal_projet,collection,BASE TABLE,2,user_id,text,
+AA_MP_journal_projet,collection,BASE TABLE,3,revision,bigint,
+AA_MP_journal_projet,collection,BASE TABLE,4,ord,bigint,
+AA_MP_journal_projet,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_journal_projet,collection,BASE TABLE,6,data_id,text,id
+AA_MP_journal_projet,collection,BASE TABLE,7,kind,text,kind
+AA_MP_journal_projet,collection,BASE TABLE,8,userId,text,userId
+AA_MP_journal_projet,collection,BASE TABLE,9,application,text,application
+AA_MP_journal_projet,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_journal_projet,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_journal_projet,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_journal_projet,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_journal_projet,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_journal_projet,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_journal_projet,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_journal_projet,collection,BASE TABLE,17,type,text,type
+AA_MP_journal_projet,collection,BASE TABLE,18,date,date,date
+AA_MP_journal_projet,collection,BASE TABLE,19,etapeId,text,etapeId
+AA_MP_journal_projet,collection,BASE TABLE,20,contenu,text,contenu
+AA_MP_journal_projet,collection,BASE TABLE,21,projectId,text,projectId
+AA_MP_livrables,collection,BASE TABLE,1,id,text,
+AA_MP_livrables,collection,BASE TABLE,2,user_id,text,
+AA_MP_livrables,collection,BASE TABLE,3,revision,bigint,
+AA_MP_livrables,collection,BASE TABLE,4,ord,bigint,
+AA_MP_livrables,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_livrables,collection,BASE TABLE,6,data_id,text,id
+AA_MP_livrables,collection,BASE TABLE,7,kind,text,kind
+AA_MP_livrables,collection,BASE TABLE,8,userId,text,userId
+AA_MP_livrables,collection,BASE TABLE,9,application,text,application
+AA_MP_livrables,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_livrables,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_livrables,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_livrables,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_livrables,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_livrables,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_livrables,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_livrables,collection,BASE TABLE,17,nom,text,nom
+AA_MP_livrables,collection,BASE TABLE,18,processus,text,processus
+AA_MP_livrables,collection,BASE TABLE,19,etapeId,text,etapeId
+AA_MP_livrables,collection,BASE TABLE,20,statut,text,statut
+AA_MP_livrables,collection,BASE TABLE,21,version,text,version
+AA_MP_livrables,collection,BASE TABLE,22,approuvePar,text,approuvePar
+AA_MP_livrables,collection,BASE TABLE,23,approuveLe,date,approuveLe
+AA_MP_livrables,collection,BASE TABLE,24,lien,text,lien
+AA_MP_livrables,collection,BASE TABLE,25,projectId,text,projectId
+AA_MP_problemes,collection,BASE TABLE,1,id,text,
+AA_MP_problemes,collection,BASE TABLE,2,user_id,text,
+AA_MP_problemes,collection,BASE TABLE,3,revision,bigint,
+AA_MP_problemes,collection,BASE TABLE,4,ord,bigint,
+AA_MP_problemes,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_problemes,collection,BASE TABLE,6,data_id,text,id
+AA_MP_problemes,collection,BASE TABLE,7,kind,text,kind
+AA_MP_problemes,collection,BASE TABLE,8,userId,text,userId
+AA_MP_problemes,collection,BASE TABLE,9,application,text,application
+AA_MP_problemes,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_problemes,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_problemes,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_problemes,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_problemes,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_problemes,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_problemes,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_problemes,collection,BASE TABLE,17,intitule,text,intitule
+AA_MP_problemes,collection,BASE TABLE,18,type,text,type
+AA_MP_problemes,collection,BASE TABLE,19,gravite,text,gravite
+AA_MP_problemes,collection,BASE TABLE,20,priorite,text,priorite
+AA_MP_problemes,collection,BASE TABLE,21,statut,text,statut
+AA_MP_problemes,collection,BASE TABLE,22,decision,text,decision
+AA_MP_problemes,collection,BASE TABLE,23,decideLe,date,decideLe
+AA_MP_problemes,collection,BASE TABLE,24,projectId,text,projectId
+AA_MP_produits,collection,BASE TABLE,1,id,text,
+AA_MP_produits,collection,BASE TABLE,2,user_id,text,
+AA_MP_produits,collection,BASE TABLE,3,revision,bigint,
+AA_MP_produits,collection,BASE TABLE,4,ord,bigint,
+AA_MP_produits,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_produits,collection,BASE TABLE,6,data_id,text,id
+AA_MP_produits,collection,BASE TABLE,7,kind,text,kind
+AA_MP_produits,collection,BASE TABLE,8,userId,text,userId
+AA_MP_produits,collection,BASE TABLE,9,application,text,application
+AA_MP_produits,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_produits,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_produits,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_produits,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_produits,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_produits,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_produits,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_produits,collection,BASE TABLE,17,parentId,text,parentId
+AA_MP_produits,collection,BASE TABLE,18,nom,text,nom
+AA_MP_produits,collection,BASE TABLE,19,description,text,description
+AA_MP_produits,collection,BASE TABLE,20,criteresQualite,text,criteresQualite
+AA_MP_produits,collection,BASE TABLE,21,statut,text,statut
+AA_MP_produits,collection,BASE TABLE,22,etapeId,text,etapeId
+AA_MP_produits,collection,BASE TABLE,23,taskIds,jsonb,taskIds
+AA_MP_produits,collection,BASE TABLE,24,projectId,text,projectId
+AA_MP_qualite,collection,BASE TABLE,1,id,text,
+AA_MP_qualite,collection,BASE TABLE,2,user_id,text,
+AA_MP_qualite,collection,BASE TABLE,3,revision,bigint,
+AA_MP_qualite,collection,BASE TABLE,4,ord,bigint,
+AA_MP_qualite,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_qualite,collection,BASE TABLE,6,data_id,text,id
+AA_MP_qualite,collection,BASE TABLE,7,kind,text,kind
+AA_MP_qualite,collection,BASE TABLE,8,userId,text,userId
+AA_MP_qualite,collection,BASE TABLE,9,application,text,application
+AA_MP_qualite,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_qualite,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_qualite,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_qualite,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_qualite,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_qualite,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_qualite,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_qualite,collection,BASE TABLE,17,produitId,text,produitId
+AA_MP_qualite,collection,BASE TABLE,18,methode,text,methode
+AA_MP_qualite,collection,BASE TABLE,19,responsable,text,responsable
+AA_MP_qualite,collection,BASE TABLE,20,prevuLe,date,prevuLe
+AA_MP_qualite,collection,BASE TABLE,21,faitLe,date,faitLe
+AA_MP_qualite,collection,BASE TABLE,22,resultat,text,resultat
+AA_MP_qualite,collection,BASE TABLE,23,projectId,text,projectId
+AA_MP_ref_activites,collection,BASE TABLE,1,id,text,
+AA_MP_ref_activites,collection,BASE TABLE,2,user_id,text,
+AA_MP_ref_activites,collection,BASE TABLE,3,revision,bigint,
+AA_MP_ref_activites,collection,BASE TABLE,4,ord,bigint,
+AA_MP_ref_activites,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_ref_activites,collection,BASE TABLE,6,data_id,text,id
+AA_MP_ref_activites,collection,BASE TABLE,7,kind,text,kind
+AA_MP_ref_activites,collection,BASE TABLE,8,userId,text,userId
+AA_MP_ref_activites,collection,BASE TABLE,9,application,text,application
+AA_MP_ref_activites,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_ref_activites,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_ref_activites,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_ref_activites,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_ref_activites,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_ref_activites,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_ref_activites,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_ref_activites,collection,BASE TABLE,17,code,text,code
+AA_MP_ref_activites,collection,BASE TABLE,18,ordre,bigint,ordre
+AA_MP_ref_activites,collection,BASE TABLE,19,processusCode,text,processusCode
+AA_MP_ref_activites,collection,BASE TABLE,20,nom,text,nom
+AA_MP_ref_livrables,collection,BASE TABLE,1,id,text,
+AA_MP_ref_livrables,collection,BASE TABLE,2,user_id,text,
+AA_MP_ref_livrables,collection,BASE TABLE,3,revision,bigint,
+AA_MP_ref_livrables,collection,BASE TABLE,4,ord,bigint,
+AA_MP_ref_livrables,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_ref_livrables,collection,BASE TABLE,6,data_id,text,id
+AA_MP_ref_livrables,collection,BASE TABLE,7,kind,text,kind
+AA_MP_ref_livrables,collection,BASE TABLE,8,userId,text,userId
+AA_MP_ref_livrables,collection,BASE TABLE,9,application,text,application
+AA_MP_ref_livrables,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_ref_livrables,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_ref_livrables,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_ref_livrables,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_ref_livrables,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_ref_livrables,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_ref_livrables,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_ref_livrables,collection,BASE TABLE,17,code,text,code
+AA_MP_ref_livrables,collection,BASE TABLE,18,ordre,bigint,ordre
+AA_MP_ref_livrables,collection,BASE TABLE,19,nom,text,nom
+AA_MP_ref_livrables,collection,BASE TABLE,20,nomAnglais,text,nomAnglais
+AA_MP_ref_livrables,collection,BASE TABLE,21,famille,text,famille
+AA_MP_ref_principes,collection,BASE TABLE,1,id,text,
+AA_MP_ref_principes,collection,BASE TABLE,2,user_id,text,
+AA_MP_ref_principes,collection,BASE TABLE,3,revision,bigint,
+AA_MP_ref_principes,collection,BASE TABLE,4,ord,bigint,
+AA_MP_ref_principes,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_ref_principes,collection,BASE TABLE,6,data_id,text,id
+AA_MP_ref_principes,collection,BASE TABLE,7,kind,text,kind
+AA_MP_ref_principes,collection,BASE TABLE,8,userId,text,userId
+AA_MP_ref_principes,collection,BASE TABLE,9,application,text,application
+AA_MP_ref_principes,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_ref_principes,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_ref_principes,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_ref_principes,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_ref_principes,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_ref_principes,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_ref_principes,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_ref_principes,collection,BASE TABLE,17,code,text,code
+AA_MP_ref_principes,collection,BASE TABLE,18,ordre,bigint,ordre
+AA_MP_ref_principes,collection,BASE TABLE,19,nom,text,nom
+AA_MP_ref_principes,collection,BASE TABLE,20,resume,text,resume
+AA_MP_ref_processus,collection,BASE TABLE,1,id,text,
+AA_MP_ref_processus,collection,BASE TABLE,2,user_id,text,
+AA_MP_ref_processus,collection,BASE TABLE,3,revision,bigint,
+AA_MP_ref_processus,collection,BASE TABLE,4,ord,bigint,
+AA_MP_ref_processus,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_ref_processus,collection,BASE TABLE,6,data_id,text,id
+AA_MP_ref_processus,collection,BASE TABLE,7,kind,text,kind
+AA_MP_ref_processus,collection,BASE TABLE,8,userId,text,userId
+AA_MP_ref_processus,collection,BASE TABLE,9,application,text,application
+AA_MP_ref_processus,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_ref_processus,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_ref_processus,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_ref_processus,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_ref_processus,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_ref_processus,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_ref_processus,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_ref_processus,collection,BASE TABLE,17,code,text,code
+AA_MP_ref_processus,collection,BASE TABLE,18,ordre,bigint,ordre
+AA_MP_ref_processus,collection,BASE TABLE,19,nom,text,nom
+AA_MP_ref_processus,collection,BASE TABLE,20,nomAnglais,text,nomAnglais
+AA_MP_ref_processus,collection,BASE TABLE,21,moment,text,moment
+AA_MP_ref_processus,collection,BASE TABLE,22,resume,text,resume
+AA_MP_ref_processus_livrables,collection,BASE TABLE,1,id,text,
+AA_MP_ref_processus_livrables,collection,BASE TABLE,2,user_id,text,
+AA_MP_ref_processus_livrables,collection,BASE TABLE,3,revision,bigint,
+AA_MP_ref_processus_livrables,collection,BASE TABLE,4,ord,bigint,
+AA_MP_ref_processus_livrables,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_ref_processus_livrables,collection,BASE TABLE,6,data_id,text,id
+AA_MP_ref_processus_livrables,collection,BASE TABLE,7,kind,text,kind
+AA_MP_ref_processus_livrables,collection,BASE TABLE,8,userId,text,userId
+AA_MP_ref_processus_livrables,collection,BASE TABLE,9,application,text,application
+AA_MP_ref_processus_livrables,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_ref_processus_livrables,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_ref_processus_livrables,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_ref_processus_livrables,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_ref_processus_livrables,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_ref_processus_livrables,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_ref_processus_livrables,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_ref_processus_livrables,collection,BASE TABLE,17,code,text,code
+AA_MP_ref_processus_livrables,collection,BASE TABLE,18,ordre,bigint,ordre
+AA_MP_ref_processus_livrables,collection,BASE TABLE,19,processusCode,text,processusCode
+AA_MP_ref_processus_livrables,collection,BASE TABLE,20,livrableCode,text,livrableCode
+AA_MP_ref_processus_livrables,collection,BASE TABLE,21,usage,text,usage
+AA_MP_ref_processus_livrables,collection,BASE TABLE,22,themeCode,text,themeCode
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,1,id,text,
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,2,user_id,text,
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,3,revision,bigint,
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,4,ord,bigint,
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,6,data_id,text,id
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,7,kind,text,kind
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,8,userId,text,userId
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,9,application,text,application
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,17,code,text,code
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,18,ordre,bigint,ordre
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,19,declencheur,text,declencheur
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,20,cible,text,cible
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,21,multiplicite,text,multiplicite
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,22,obligatoire,boolean,obligatoire
+AA_MP_ref_regles_instanciation,collection,BASE TABLE,23,valeurs,jsonb,valeurs
+AA_MP_ref_roles,collection,BASE TABLE,1,id,text,
+AA_MP_ref_roles,collection,BASE TABLE,2,user_id,text,
+AA_MP_ref_roles,collection,BASE TABLE,3,revision,bigint,
+AA_MP_ref_roles,collection,BASE TABLE,4,ord,bigint,
+AA_MP_ref_roles,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_ref_roles,collection,BASE TABLE,6,data_id,text,id
+AA_MP_ref_roles,collection,BASE TABLE,7,kind,text,kind
+AA_MP_ref_roles,collection,BASE TABLE,8,userId,text,userId
+AA_MP_ref_roles,collection,BASE TABLE,9,application,text,application
+AA_MP_ref_roles,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_ref_roles,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_ref_roles,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_ref_roles,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_ref_roles,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_ref_roles,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_ref_roles,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_ref_roles,collection,BASE TABLE,17,code,text,code
+AA_MP_ref_roles,collection,BASE TABLE,18,ordre,bigint,ordre
+AA_MP_ref_roles,collection,BASE TABLE,19,nom,text,nom
+AA_MP_ref_roles,collection,BASE TABLE,20,niveau,text,niveau
+AA_MP_ref_roles,collection,BASE TABLE,21,cumulable,boolean,cumulable
+AA_MP_ref_theme_processus,collection,BASE TABLE,1,id,text,
+AA_MP_ref_theme_processus,collection,BASE TABLE,2,user_id,text,
+AA_MP_ref_theme_processus,collection,BASE TABLE,3,revision,bigint,
+AA_MP_ref_theme_processus,collection,BASE TABLE,4,ord,bigint,
+AA_MP_ref_theme_processus,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_ref_theme_processus,collection,BASE TABLE,6,data_id,text,id
+AA_MP_ref_theme_processus,collection,BASE TABLE,7,kind,text,kind
+AA_MP_ref_theme_processus,collection,BASE TABLE,8,userId,text,userId
+AA_MP_ref_theme_processus,collection,BASE TABLE,9,application,text,application
+AA_MP_ref_theme_processus,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_ref_theme_processus,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_ref_theme_processus,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_ref_theme_processus,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_ref_theme_processus,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_ref_theme_processus,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_ref_theme_processus,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_ref_theme_processus,collection,BASE TABLE,17,code,text,code
+AA_MP_ref_theme_processus,collection,BASE TABLE,18,ordre,bigint,ordre
+AA_MP_ref_theme_processus,collection,BASE TABLE,19,themeCode,text,themeCode
+AA_MP_ref_theme_processus,collection,BASE TABLE,20,processusCode,text,processusCode
+AA_MP_ref_theme_processus,collection,BASE TABLE,21,action,text,action
+AA_MP_ref_themes,collection,BASE TABLE,1,id,text,
+AA_MP_ref_themes,collection,BASE TABLE,2,user_id,text,
+AA_MP_ref_themes,collection,BASE TABLE,3,revision,bigint,
+AA_MP_ref_themes,collection,BASE TABLE,4,ord,bigint,
+AA_MP_ref_themes,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_ref_themes,collection,BASE TABLE,6,data_id,text,id
+AA_MP_ref_themes,collection,BASE TABLE,7,kind,text,kind
+AA_MP_ref_themes,collection,BASE TABLE,8,userId,text,userId
+AA_MP_ref_themes,collection,BASE TABLE,9,application,text,application
+AA_MP_ref_themes,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_ref_themes,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_ref_themes,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_ref_themes,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_ref_themes,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_ref_themes,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_ref_themes,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_ref_themes,collection,BASE TABLE,17,code,text,code
+AA_MP_ref_themes,collection,BASE TABLE,18,ordre,bigint,ordre
+AA_MP_ref_themes,collection,BASE TABLE,19,nom,text,nom
+AA_MP_ref_themes,collection,BASE TABLE,20,nomAnglais,text,nomAnglais
+AA_MP_ref_themes,collection,BASE TABLE,21,question,text,question
+AA_MP_ref_themes,collection,BASE TABLE,22,but,text,but
+AA_MP_risques,collection,BASE TABLE,1,id,text,
+AA_MP_risques,collection,BASE TABLE,2,user_id,text,
+AA_MP_risques,collection,BASE TABLE,3,revision,bigint,
+AA_MP_risques,collection,BASE TABLE,4,ord,bigint,
+AA_MP_risques,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_risques,collection,BASE TABLE,6,data_id,text,id
+AA_MP_risques,collection,BASE TABLE,7,kind,text,kind
+AA_MP_risques,collection,BASE TABLE,8,userId,text,userId
+AA_MP_risques,collection,BASE TABLE,9,application,text,application
+AA_MP_risques,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_risques,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_risques,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_risques,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_risques,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_risques,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_risques,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_risques,collection,BASE TABLE,17,intitule,text,intitule
+AA_MP_risques,collection,BASE TABLE,18,cause,text,cause
+AA_MP_risques,collection,BASE TABLE,19,evenement,text,evenement
+AA_MP_risques,collection,BASE TABLE,20,effet,text,effet
+AA_MP_risques,collection,BASE TABLE,21,probabilite,text,probabilite
+AA_MP_risques,collection,BASE TABLE,22,impact,text,impact
+AA_MP_risques,collection,BASE TABLE,23,proximite,text,proximite
+AA_MP_risques,collection,BASE TABLE,24,reponse,text,reponse
+AA_MP_risques,collection,BASE TABLE,25,proprietaire,text,proprietaire
+AA_MP_risques,collection,BASE TABLE,26,statut,text,statut
+AA_MP_risques,collection,BASE TABLE,27,projectId,text,projectId
+AA_MP_roles,collection,BASE TABLE,1,id,text,
+AA_MP_roles,collection,BASE TABLE,2,user_id,text,
+AA_MP_roles,collection,BASE TABLE,3,revision,bigint,
+AA_MP_roles,collection,BASE TABLE,4,ord,bigint,
+AA_MP_roles,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+AA_MP_roles,collection,BASE TABLE,6,data_id,text,id
+AA_MP_roles,collection,BASE TABLE,7,kind,text,kind
+AA_MP_roles,collection,BASE TABLE,8,userId,text,userId
+AA_MP_roles,collection,BASE TABLE,9,application,text,application
+AA_MP_roles,collection,BASE TABLE,10,data_revision,bigint,revision
+AA_MP_roles,collection,BASE TABLE,11,createdAt,timestamptz,createdAt
+AA_MP_roles,collection,BASE TABLE,12,updatedAt,timestamptz,updatedAt
+AA_MP_roles,collection,BASE TABLE,13,provenance,jsonb,provenance
+AA_MP_roles,collection,BASE TABLE,14,lastChange,jsonb,lastChange
+AA_MP_roles,collection,BASE TABLE,15,refCode,text,refCode
+AA_MP_roles,collection,BASE TABLE,16,catalogue,text,catalogue
+AA_MP_roles,collection,BASE TABLE,17,role,text,role
+AA_MP_roles,collection,BASE TABLE,18,personne,text,personne
+AA_MP_roles,collection,BASE TABLE,19,contact,text,contact
+AA_MP_roles,collection,BASE TABLE,20,projectId,text,projectId
+CL_bpm_compositions,collection,BASE TABLE,1,id,text,
+CL_bpm_compositions,collection,BASE TABLE,2,user_id,text,
+CL_bpm_compositions,collection,BASE TABLE,3,revision,bigint,
+CL_bpm_compositions,collection,BASE TABLE,4,ord,bigint,
+CL_bpm_compositions,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+CL_bpm_compositions,collection,BASE TABLE,6,data_id,text,id
+CL_bpm_compositions,collection,BASE TABLE,7,kind,text,kind
+CL_bpm_compositions,collection,BASE TABLE,8,userId,text,userId
+CL_bpm_compositions,collection,BASE TABLE,9,data_revision,bigint,revision
+CL_bpm_compositions,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+CL_bpm_compositions,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+CL_bpm_compositions,collection,BASE TABLE,12,provenance,jsonb,provenance
+CL_bpm_compositions,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+CL_bpm_compositions,collection,BASE TABLE,14,label,text,label
+CL_bpm_compositions,collection,BASE TABLE,15,budgetId,text,budgetId
+CL_bpm_compositions,collection,BASE TABLE,16,patrimoineId,text,patrimoineId
+CL_bpm_compositions,collection,BASE TABLE,17,coreProjectId,text,coreProjectId
+CL_bpm_compositions,collection,BASE TABLE,18,principalBudgetId,text,principalBudgetId
+CL_bpm_compositions,collection,BASE TABLE,19,cycleId,text,cycleId
+CL_closing_decisions,collection,BASE TABLE,1,id,text,
+CL_closing_decisions,collection,BASE TABLE,2,user_id,text,
+CL_closing_decisions,collection,BASE TABLE,3,revision,bigint,
+CL_closing_decisions,collection,BASE TABLE,4,ord,bigint,
+CL_closing_decisions,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+CL_closing_decisions,collection,BASE TABLE,6,data_id,text,id
+CL_closing_decisions,collection,BASE TABLE,7,kind,text,kind
+CL_closing_decisions,collection,BASE TABLE,8,userId,text,userId
+CL_closing_decisions,collection,BASE TABLE,9,data_revision,bigint,revision
+CL_closing_decisions,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+CL_closing_decisions,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+CL_closing_decisions,collection,BASE TABLE,12,provenance,jsonb,provenance
+CL_closing_decisions,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+CL_closing_decisions,collection,BASE TABLE,14,cycleLinkId,text,cycleLinkId
+CL_closing_decisions,collection,BASE TABLE,15,periodKey,text,periodKey
+CL_closing_decisions,collection,BASE TABLE,16,pointId,text,pointId
+CL_closing_decisions,collection,BASE TABLE,17,targetPeriodKey,text,targetPeriodKey
+CL_closing_decisions,collection,BASE TABLE,18,state,text,state
+CL_closure_caps,collection,BASE TABLE,1,id,text,
+CL_closure_caps,collection,BASE TABLE,2,user_id,text,
+CL_closure_caps,collection,BASE TABLE,3,revision,bigint,
+CL_closure_caps,collection,BASE TABLE,4,ord,bigint,
+CL_closure_caps,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+CL_closure_caps,collection,BASE TABLE,6,data_id,text,id
+CL_closure_caps,collection,BASE TABLE,7,kind,text,kind
+CL_closure_caps,collection,BASE TABLE,8,userId,text,userId
+CL_closure_caps,collection,BASE TABLE,9,data_revision,bigint,revision
+CL_closure_caps,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+CL_closure_caps,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+CL_closure_caps,collection,BASE TABLE,12,provenance,jsonb,provenance
+CL_closure_caps,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+CL_closure_caps,collection,BASE TABLE,14,closureId,text,closureId
+CL_closure_caps,collection,BASE TABLE,15,costCenterRef,text,costCenterRef
+CL_closure_caps,collection,BASE TABLE,16,capCents,bigint,capCents
+CL_closure_projects,collection,BASE TABLE,1,id,text,
+CL_closure_projects,collection,BASE TABLE,2,user_id,text,
+CL_closure_projects,collection,BASE TABLE,3,revision,bigint,
+CL_closure_projects,collection,BASE TABLE,4,ord,bigint,
+CL_closure_projects,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+CL_closure_projects,collection,BASE TABLE,6,data_id,text,id
+CL_closure_projects,collection,BASE TABLE,7,kind,text,kind
+CL_closure_projects,collection,BASE TABLE,8,userId,text,userId
+CL_closure_projects,collection,BASE TABLE,9,data_revision,bigint,revision
+CL_closure_projects,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+CL_closure_projects,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+CL_closure_projects,collection,BASE TABLE,12,provenance,jsonb,provenance
+CL_closure_projects,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+CL_closure_projects,collection,BASE TABLE,14,closureId,text,closureId
+CL_closure_projects,collection,BASE TABLE,15,rang,integer,rang
+CL_closure_projects,collection,BASE TABLE,16,fundingSource,text,fundingSource
+CL_closure_projects,collection,BASE TABLE,17,budgetId,text,budgetId
+CL_closure_projects,collection,BASE TABLE,18,coreProjectId,text,coreProjectId
+CL_closure_projects,collection,BASE TABLE,19,name,text,name
+CL_closure_projects,collection,BASE TABLE,20,paidCents,bigint,paidCents
+CL_closure_projects,collection,BASE TABLE,21,paymentCount,integer,paymentCount
+CL_closure_projects,collection,BASE TABLE,22,allocationCents,bigint,allocationCents
+CL_closure_projects,collection,BASE TABLE,23,allocationDate,date,allocationDate
+CL_closure_projects,collection,BASE TABLE,24,allocatedInPeriod,boolean,allocatedInPeriod
+CL_closure_projects,collection,BASE TABLE,25,paidToDateCents,bigint,paidToDateCents
+CL_closures,collection,BASE TABLE,1,id,text,
+CL_closures,collection,BASE TABLE,2,user_id,text,
+CL_closures,collection,BASE TABLE,3,revision,bigint,
+CL_closures,collection,BASE TABLE,4,ord,bigint,
+CL_closures,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+CL_closures,collection,BASE TABLE,6,data_id,text,id
+CL_closures,collection,BASE TABLE,7,kind,text,kind
+CL_closures,collection,BASE TABLE,8,userId,text,userId
+CL_closures,collection,BASE TABLE,9,data_revision,bigint,revision
+CL_closures,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+CL_closures,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+CL_closures,collection,BASE TABLE,12,provenance,jsonb,provenance
+CL_closures,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+CL_closures,collection,BASE TABLE,14,cycleLinkId,text,cycleLinkId
+CL_closures,collection,BASE TABLE,15,idCycle,text,idCycle
+CL_closures,collection,BASE TABLE,16,budgetId,text,budgetId
+CL_closures,collection,BASE TABLE,17,patrimoineId,text,patrimoineId
+CL_closures,collection,BASE TABLE,18,capitalizationId,text,capitalizationId
+CL_closures,collection,BASE TABLE,19,periodKey,text,periodKey
+CL_closures,collection,BASE TABLE,20,periodLabel,text,periodLabel
+CL_closures,collection,BASE TABLE,21,periodStart,date,periodStart
+CL_closures,collection,BASE TABLE,22,periodEnd,date,periodEnd
+CL_closures,collection,BASE TABLE,23,closedAt,timestamptz,closedAt
+CL_closures,collection,BASE TABLE,24,resultCents,bigint,resultCents
+CL_closures,collection,BASE TABLE,25,budgetBalanceAfterCents,bigint,budgetBalanceAfterCents
+CL_closures,collection,BASE TABLE,26,stockBeforeCents,bigint,stockBeforeCents
+CL_closures,collection,BASE TABLE,27,savingsTargetCents,bigint,savingsTargetCents
+CL_closures,collection,BASE TABLE,28,capsFrozen,boolean,capsFrozen
+CL_closures,collection,BASE TABLE,29,bilanRecorded,boolean,bilanRecorded
+CL_closures,collection,BASE TABLE,30,capitalizedCents,bigint,capitalizedCents
+CL_closures,collection,BASE TABLE,31,projectsCents,bigint,projectsCents
+CL_closures,collection,BASE TABLE,32,withdrawnCents,bigint,withdrawnCents
+CL_closures,collection,BASE TABLE,33,receivedCents,bigint,receivedCents
+CL_closures,collection,BASE TABLE,34,spentCents,bigint,spentCents
+CL_closures,collection,BASE TABLE,35,stockAfterCents,bigint,stockAfterCents
+CL_closures,collection,BASE TABLE,36,deferredCount,integer,deferredCount
+CL_closures,collection,BASE TABLE,37,sourceOperationIds,text[],sourceOperationIds
+CL_closures,collection,BASE TABLE,38,calculation,jsonb,calculation
+CL_closures,collection,BASE TABLE,39,figures,jsonb,figures
+CL_closures,collection,BASE TABLE,40,bilan,jsonb,bilan
+CL_closures,collection,BASE TABLE,41,journey,jsonb,journey
+CL_closures,collection,BASE TABLE,42,projectChargesCents,bigint,projectChargesCents
+CL_cycle_links,collection,BASE TABLE,1,id,text,
+CL_cycle_links,collection,BASE TABLE,2,user_id,text,
+CL_cycle_links,collection,BASE TABLE,3,revision,bigint,
+CL_cycle_links,collection,BASE TABLE,4,ord,bigint,
+CL_cycle_links,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+CL_cycle_links,collection,BASE TABLE,6,data_id,text,id
+CL_cycle_links,collection,BASE TABLE,7,kind,text,kind
+CL_cycle_links,collection,BASE TABLE,8,userId,text,userId
+CL_cycle_links,collection,BASE TABLE,9,data_revision,bigint,revision
+CL_cycle_links,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+CL_cycle_links,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+CL_cycle_links,collection,BASE TABLE,12,provenance,jsonb,provenance
+CL_cycle_links,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+CL_cycle_links,collection,BASE TABLE,14,bpmCompositionId,text,bpmCompositionId
+CL_cycle_links,collection,BASE TABLE,15,frequency,text,frequency
+CL_cycle_links,collection,BASE TABLE,16,anchorDay,integer,anchorDay
+CL_cycle_links,collection,BASE TABLE,17,startDate,date,startDate
+CL_cycle_links,collection,BASE TABLE,18,state,text,state
+CL_cycle_links,collection,BASE TABLE,19,cycleId,text,cycleId
+CL_cycle_links,collection,BASE TABLE,20,budgetId,text,budgetId
+CL_cycle_links,collection,BASE TABLE,21,patrimoineId,text,patrimoineId
+CL_cycles,collection,BASE TABLE,1,id,text,
+CL_cycles,collection,BASE TABLE,2,user_id,text,
+CL_cycles,collection,BASE TABLE,3,revision,bigint,
+CL_cycles,collection,BASE TABLE,4,ord,bigint,
+CL_cycles,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+CL_cycles,collection,BASE TABLE,6,data_id,text,id
+CL_cycles,collection,BASE TABLE,7,kind,text,kind
+CL_cycles,collection,BASE TABLE,8,userId,text,userId
+CL_cycles,collection,BASE TABLE,9,data_revision,bigint,revision
+CL_cycles,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+CL_cycles,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+CL_cycles,collection,BASE TABLE,12,provenance,jsonb,provenance
+CL_cycles,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+CL_cycles,collection,BASE TABLE,14,cycleLinkId,text,cycleLinkId
+CL_cycles,collection,BASE TABLE,15,idCycle,text,idCycle
+CL_cycles,collection,BASE TABLE,16,periodKey,text,periodKey
+CL_cycles,collection,BASE TABLE,17,periodStart,date,periodStart
+CL_cycles,collection,BASE TABLE,18,periodEnd,date,periodEnd
+CL_cycles,collection,BASE TABLE,19,rank,integer,rank
+CL_cycles,collection,BASE TABLE,20,openedAt,timestamptz,openedAt
+CL_cycles,collection,BASE TABLE,21,closedAt,timestamptz,closedAt
+CL_cycles,collection,BASE TABLE,22,cadence,text,cadence
+CL_cycles,collection,BASE TABLE,23,anchorDay,integer,anchorDay
+CL_cycles,collection,BASE TABLE,24,startDate,date,startDate
+FN_envelope_overruns,collection,BASE TABLE,1,id,text,
+FN_envelope_overruns,collection,BASE TABLE,2,user_id,text,
+FN_envelope_overruns,collection,BASE TABLE,3,revision,bigint,
+FN_envelope_overruns,collection,BASE TABLE,4,ord,bigint,
+FN_envelope_overruns,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+FN_envelope_overruns,collection,BASE TABLE,6,data_id,text,id
+FN_envelope_overruns,collection,BASE TABLE,7,kind,text,kind
+FN_envelope_overruns,collection,BASE TABLE,8,userId,text,userId
+FN_envelope_overruns,collection,BASE TABLE,9,data_revision,bigint,revision
+FN_envelope_overruns,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+FN_envelope_overruns,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+FN_envelope_overruns,collection,BASE TABLE,12,provenance,jsonb,provenance
+FN_envelope_overruns,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+FN_envelope_overruns,collection,BASE TABLE,14,envelopeId,text,envelopeId
+FN_envelope_overruns,collection,BASE TABLE,15,requestId,text,requestId
+FN_envelope_overruns,collection,BASE TABLE,16,requesterType,text,requesterType
+FN_envelope_overruns,collection,BASE TABLE,17,requesterId,text,requesterId
+FN_envelope_overruns,collection,BASE TABLE,18,periodKey,text,periodKey
+FN_envelope_overruns,collection,BASE TABLE,19,amountCents,bigint,amountCents
+FN_envelope_overruns,collection,BASE TABLE,20,status,text,status
+FN_envelope_overruns,collection,BASE TABLE,21,reason,text,reason
+FN_envelope_overruns,collection,BASE TABLE,22,note,text,note
+FN_envelope_overruns,collection,BASE TABLE,23,requestedAt,date,requestedAt
+FN_envelope_overruns,collection,BASE TABLE,24,decidedAt,date,decidedAt
+FN_envelope_overruns,collection,BASE TABLE,25,billingDate,date,billingDate
+FN_envelope_overruns,collection,BASE TABLE,26,billedAt,date,billedAt
+FN_envelope_overruns,collection,BASE TABLE,27,cancelledAt,date,cancelledAt
+FN_envelope_requests,collection,BASE TABLE,1,id,text,
+FN_envelope_requests,collection,BASE TABLE,2,user_id,text,
+FN_envelope_requests,collection,BASE TABLE,3,revision,bigint,
+FN_envelope_requests,collection,BASE TABLE,4,ord,bigint,
+FN_envelope_requests,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+FN_envelope_requests,collection,BASE TABLE,6,data_id,text,id
+FN_envelope_requests,collection,BASE TABLE,7,kind,text,kind
+FN_envelope_requests,collection,BASE TABLE,8,userId,text,userId
+FN_envelope_requests,collection,BASE TABLE,9,data_revision,bigint,revision
+FN_envelope_requests,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+FN_envelope_requests,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+FN_envelope_requests,collection,BASE TABLE,12,provenance,jsonb,provenance
+FN_envelope_requests,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+FN_envelope_requests,collection,BASE TABLE,14,envelopeId,text,envelopeId
+FN_envelope_requests,collection,BASE TABLE,15,overrunId,text,overrunId
+FN_envelope_requests,collection,BASE TABLE,16,requesterType,text,requesterType
+FN_envelope_requests,collection,BASE TABLE,17,requesterId,text,requesterId
+FN_envelope_requests,collection,BASE TABLE,18,amountCents,bigint,amountCents
+FN_envelope_requests,collection,BASE TABLE,19,status,text,status
+FN_envelope_requests,collection,BASE TABLE,20,reason,text,reason
+FN_envelope_requests,collection,BASE TABLE,21,note,text,note
+FN_envelope_requests,collection,BASE TABLE,22,requestedAt,date,requestedAt
+FN_envelope_requests,collection,BASE TABLE,23,decidedAt,date,decidedAt
+FN_envelope_returns,collection,BASE TABLE,1,id,text,
+FN_envelope_returns,collection,BASE TABLE,2,user_id,text,
+FN_envelope_returns,collection,BASE TABLE,3,revision,bigint,
+FN_envelope_returns,collection,BASE TABLE,4,ord,bigint,
+FN_envelope_returns,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+FN_envelope_returns,collection,BASE TABLE,6,data_id,text,id
+FN_envelope_returns,collection,BASE TABLE,7,kind,text,kind
+FN_envelope_returns,collection,BASE TABLE,8,userId,text,userId
+FN_envelope_returns,collection,BASE TABLE,9,data_revision,bigint,revision
+FN_envelope_returns,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+FN_envelope_returns,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+FN_envelope_returns,collection,BASE TABLE,12,provenance,jsonb,provenance
+FN_envelope_returns,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+FN_envelope_returns,collection,BASE TABLE,14,envelopeId,text,envelopeId
+FN_envelope_returns,collection,BASE TABLE,15,sourceType,text,sourceType
+FN_envelope_returns,collection,BASE TABLE,16,sourceId,text,sourceId
+FN_envelope_returns,collection,BASE TABLE,17,label,text,label
+FN_envelope_returns,collection,BASE TABLE,18,amountCents,bigint,amountCents
+FN_envelope_returns,collection,BASE TABLE,19,cadence,text,cadence
+FN_envelope_returns,collection,BASE TABLE,20,createdEntryType,text,createdEntryType
+FN_envelope_returns,collection,BASE TABLE,21,createdEntryId,text,createdEntryId
+FN_envelope_returns,collection,BASE TABLE,22,triggeredAt,date,triggeredAt
+FN_envelope_returns,collection,BASE TABLE,23,cancelledAt,date,cancelledAt
+FN_envelopes,collection,BASE TABLE,1,id,text,
+FN_envelopes,collection,BASE TABLE,2,user_id,text,
+FN_envelopes,collection,BASE TABLE,3,revision,bigint,
+FN_envelopes,collection,BASE TABLE,4,ord,bigint,
+FN_envelopes,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+FN_envelopes,collection,BASE TABLE,6,data_id,text,id
+FN_envelopes,collection,BASE TABLE,7,kind,text,kind
+FN_envelopes,collection,BASE TABLE,8,userId,text,userId
+FN_envelopes,collection,BASE TABLE,9,data_revision,bigint,revision
+FN_envelopes,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+FN_envelopes,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+FN_envelopes,collection,BASE TABLE,12,provenance,jsonb,provenance
+FN_envelopes,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+FN_envelopes,collection,BASE TABLE,14,targetType,text,targetType
+FN_envelopes,collection,BASE TABLE,15,funderType,text,funderType
+FN_envelopes,collection,BASE TABLE,16,funderId,text,funderId
+FN_envelopes,collection,BASE TABLE,17,fundingSource,text,fundingSource
+FN_envelopes,collection,BASE TABLE,18,amountCents,bigint,amountCents
+FN_envelopes,collection,BASE TABLE,19,allocationDate,date,allocationDate
+FN_envelopes,collection,BASE TABLE,20,taskFundingRequired,boolean,taskFundingRequired
+FN_envelopes,collection,BASE TABLE,21,taskCostMode,text,taskCostMode
+FN_envelopes,collection,BASE TABLE,22,hourlyRateCents,bigint,hourlyRateCents
+FN_envelopes,collection,BASE TABLE,23,essential,boolean,essential
+FN_envelopes,collection,BASE TABLE,24,status,text,status
+FN_envelopes,collection,BASE TABLE,25,abandonedAt,date,abandonedAt
+FN_envelopes,collection,BASE TABLE,26,abandonReason,text,abandonReason
+FN_envelopes,collection,BASE TABLE,27,abandonment,jsonb,abandonment
+MB_budget_caps,collection,BASE TABLE,1,id,text,
+MB_budget_caps,collection,BASE TABLE,2,user_id,text,
+MB_budget_caps,collection,BASE TABLE,3,revision,bigint,
+MB_budget_caps,collection,BASE TABLE,4,ord,bigint,
+MB_budget_caps,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+MB_budget_caps,collection,BASE TABLE,6,data_id,text,id
+MB_budget_caps,collection,BASE TABLE,7,kind,text,kind
+MB_budget_caps,collection,BASE TABLE,8,userId,text,userId
+MB_budget_caps,collection,BASE TABLE,9,data_revision,bigint,revision
+MB_budget_caps,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+MB_budget_caps,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+MB_budget_caps,collection,BASE TABLE,12,provenance,jsonb,provenance
+MB_budget_caps,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+MB_budget_caps,collection,BASE TABLE,14,budgetId,text,budgetId
+MB_budget_caps,collection,BASE TABLE,15,costCenterRef,text,costCenterRef
+MB_budget_caps,collection,BASE TABLE,16,capCents,bigint,capCents
+MB_budget_caps,collection,BASE TABLE,17,state,text,state
+MB_budgets,collection,BASE TABLE,1,id,text,
+MB_budgets,collection,BASE TABLE,2,user_id,text,
+MB_budgets,collection,BASE TABLE,3,revision,bigint,
+MB_budgets,collection,BASE TABLE,4,ord,bigint,
+MB_budgets,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+MB_budgets,collection,BASE TABLE,6,data_id,text,id
+MB_budgets,collection,BASE TABLE,7,kind,text,kind
+MB_budgets,collection,BASE TABLE,8,userId,text,userId
+MB_budgets,collection,BASE TABLE,9,data_revision,bigint,revision
+MB_budgets,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+MB_budgets,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+MB_budgets,collection,BASE TABLE,12,provenance,jsonb,provenance
+MB_budgets,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+MB_budgets,collection,BASE TABLE,14,role,text,role
+MB_budgets,collection,BASE TABLE,15,name,text,name
+MB_budgets,collection,BASE TABLE,16,parentBudgetId,text,parentBudgetId
+MB_budgets,collection,BASE TABLE,17,coreProjectId,text,coreProjectId
+MB_budgets,collection,BASE TABLE,18,status,text,status
+MB_budgets,collection,BASE TABLE,19,savingsTargetCents,bigint,savingsTargetCents
+MB_budgets,collection,BASE TABLE,20,surplusTargetCents,bigint,surplusTargetCents
+MB_budgets,collection,BASE TABLE,21,surplusPeriods,integer,surplusPeriods
+MB_budgets,collection,BASE TABLE,22,surplusStartKey,text,surplusStartKey
+MB_charge_categories,collection,BASE TABLE,1,id,text,
+MB_charge_categories,collection,BASE TABLE,2,user_id,text,
+MB_charge_categories,collection,BASE TABLE,3,revision,bigint,
+MB_charge_categories,collection,BASE TABLE,4,ord,bigint,
+MB_charge_categories,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+MB_charge_categories,collection,BASE TABLE,6,data_id,text,id
+MB_charge_categories,collection,BASE TABLE,7,kind,text,kind
+MB_charge_categories,collection,BASE TABLE,8,userId,text,userId
+MB_charge_categories,collection,BASE TABLE,9,data_revision,bigint,revision
+MB_charge_categories,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+MB_charge_categories,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+MB_charge_categories,collection,BASE TABLE,12,provenance,jsonb,provenance
+MB_charge_categories,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+MB_charge_categories,collection,BASE TABLE,14,label,text,label
+MB_charge_categories,collection,BASE TABLE,15,costCenterRef,text,costCenterRef
+MB_charge_categories,collection,BASE TABLE,16,capCents,bigint,capCents
+MB_charge_categories,collection,BASE TABLE,17,archived,boolean,archived
+MB_charge_categories,collection,BASE TABLE,18,name,text,name
+MB_charge_categories,collection,BASE TABLE,19,direction,text,direction
+MB_charge_categories,collection,BASE TABLE,20,essential,boolean,essential
+MB_charge_categories,collection,BASE TABLE,21,order,integer,order
+MB_cost_centers,collection,BASE TABLE,1,id,text,
+MB_cost_centers,collection,BASE TABLE,2,user_id,text,
+MB_cost_centers,collection,BASE TABLE,3,revision,bigint,
+MB_cost_centers,collection,BASE TABLE,4,ord,bigint,
+MB_cost_centers,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+MB_cost_centers,collection,BASE TABLE,6,data_id,text,id
+MB_cost_centers,collection,BASE TABLE,7,kind,text,kind
+MB_cost_centers,collection,BASE TABLE,8,userId,text,userId
+MB_cost_centers,collection,BASE TABLE,9,data_revision,bigint,revision
+MB_cost_centers,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+MB_cost_centers,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+MB_cost_centers,collection,BASE TABLE,12,provenance,jsonb,provenance
+MB_cost_centers,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+MB_cost_centers,collection,BASE TABLE,14,label,text,label
+MB_cost_centers,collection,BASE TABLE,15,direction,text,direction
+MB_cost_centers,collection,BASE TABLE,16,archived,boolean,archived
+MB_cost_centers,collection,BASE TABLE,17,budgetId,text,budgetId
+MB_cost_centers,collection,BASE TABLE,18,name,text,name
+MB_cost_centers,collection,BASE TABLE,19,capCents,bigint,capCents
+MB_cost_centers,collection,BASE TABLE,20,essential,boolean,essential
+MB_cost_centers,collection,BASE TABLE,21,order,integer,order
+MB_recurrences,collection,BASE TABLE,1,id,text,
+MB_recurrences,collection,BASE TABLE,2,user_id,text,
+MB_recurrences,collection,BASE TABLE,3,revision,bigint,
+MB_recurrences,collection,BASE TABLE,4,ord,bigint,
+MB_recurrences,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+MB_recurrences,collection,BASE TABLE,6,data_id,text,id
+MB_recurrences,collection,BASE TABLE,7,kind,text,kind
+MB_recurrences,collection,BASE TABLE,8,userId,text,userId
+MB_recurrences,collection,BASE TABLE,9,data_revision,bigint,revision
+MB_recurrences,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+MB_recurrences,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+MB_recurrences,collection,BASE TABLE,12,provenance,jsonb,provenance
+MB_recurrences,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+MB_recurrences,collection,BASE TABLE,14,plannedFundingSource,text,plannedFundingSource
+MB_recurrences,collection,BASE TABLE,15,cancelReason,text,cancelReason
+MB_recurrences,collection,BASE TABLE,16,budgetId,text,budgetId
+MB_recurrences,collection,BASE TABLE,17,direction,text,direction
+MB_recurrences,collection,BASE TABLE,18,label,text,label
+MB_recurrences,collection,BASE TABLE,19,amountCents,bigint,amountCents
+MB_recurrences,collection,BASE TABLE,20,cadence,text,cadence
+MB_recurrences,collection,BASE TABLE,21,cancelledAt,date,cancelledAt
+MB_recurrences,collection,BASE TABLE,22,firstDate,date,firstDate
+MB_recurrences,collection,BASE TABLE,23,endDate,date,endDate
+MB_recurrences,collection,BASE TABLE,24,enteredOn,date,enteredOn
+MB_recurrences,collection,BASE TABLE,25,taskId,text,taskId
+MB_recurrences,collection,BASE TABLE,26,standardCostCenter,text,standardCostCenter
+MB_recurrences,collection,BASE TABLE,27,costCenterId,text,costCenterId
+MB_recurrences,collection,BASE TABLE,28,categoryId,text,categoryId
+MB_recurrences,collection,BASE TABLE,29,note,text,note
+MB_recurrences,collection,BASE TABLE,30,startDate,date,startDate
+MB_recurrences,collection,BASE TABLE,31,essential,boolean,essential
+MP_core_projects,collection,BASE TABLE,1,id,text,
+MP_core_projects,collection,BASE TABLE,2,user_id,text,
+MP_core_projects,collection,BASE TABLE,3,revision,bigint,
+MP_core_projects,collection,BASE TABLE,4,ord,bigint,
+MP_core_projects,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+MP_core_projects,collection,BASE TABLE,6,data_id,text,id
+MP_core_projects,collection,BASE TABLE,7,kind,text,kind
+MP_core_projects,collection,BASE TABLE,8,userId,text,userId
+MP_core_projects,collection,BASE TABLE,9,data_revision,bigint,revision
+MP_core_projects,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+MP_core_projects,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+MP_core_projects,collection,BASE TABLE,12,provenance,jsonb,provenance
+MP_core_projects,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+MP_core_projects,collection,BASE TABLE,14,title,text,title
+MP_core_projects,collection,BASE TABLE,15,description,text,description
+MP_core_projects,collection,BASE TABLE,16,status,text,status
+MP_core_projects,collection,BASE TABLE,17,startDate,date,startDate
+MP_core_projects,collection,BASE TABLE,18,endDate,date,endDate
+MP_core_projects,collection,BASE TABLE,19,dueDate,date,dueDate
+MP_core_projects,collection,BASE TABLE,20,priority,text,priority
+MP_core_projects,collection,BASE TABLE,21,tags,text[],tags
+MP_core_projects,collection,BASE TABLE,22,envelopeId,text,envelopeId
+MP_core_projects,collection,BASE TABLE,23,envelopeAmountCents,bigint,envelopeAmountCents
+MP_tasks,collection,BASE TABLE,1,id,text,
+MP_tasks,collection,BASE TABLE,2,user_id,text,
+MP_tasks,collection,BASE TABLE,3,revision,bigint,
+MP_tasks,collection,BASE TABLE,4,ord,bigint,
+MP_tasks,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+MP_tasks,collection,BASE TABLE,6,data_id,text,id
+MP_tasks,collection,BASE TABLE,7,kind,text,kind
+MP_tasks,collection,BASE TABLE,8,userId,text,userId
+MP_tasks,collection,BASE TABLE,9,data_revision,bigint,revision
+MP_tasks,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+MP_tasks,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+MP_tasks,collection,BASE TABLE,12,provenance,jsonb,provenance
+MP_tasks,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+MP_tasks,collection,BASE TABLE,14,projectId,text,projectId
+MP_tasks,collection,BASE TABLE,15,title,text,title
+MP_tasks,collection,BASE TABLE,16,description,text,description
+MP_tasks,collection,BASE TABLE,17,status,text,status
+MP_tasks,collection,BASE TABLE,18,dueDate,date,dueDate
+MP_tasks,collection,BASE TABLE,19,completedAt,timestamptz,completedAt
+MP_tasks,collection,BASE TABLE,20,priority,text,priority
+MP_tasks,collection,BASE TABLE,21,order,integer,order
+MP_tasks,collection,BASE TABLE,22,plannedHours,numeric,plannedHours
+MP_tasks,collection,BASE TABLE,23,startDate,date,startDate
+MP_tasks,collection,BASE TABLE,24,spentHours,numeric,spentHours
+MP_tasks,collection,BASE TABLE,25,tags,text[],tags
+MP_tasks,collection,BASE TABLE,26,allocatedShareCents,bigint,allocatedShareCents
+MP_tasks,collection,BASE TABLE,27,budgetGaugeCents,bigint,budgetGaugeCents
+MP_tasks,collection,BASE TABLE,28,effectiveSpentCents,bigint,effectiveSpentCents
+MQ_calendar_preferences,collection,BASE TABLE,1,id,text,
+MQ_calendar_preferences,collection,BASE TABLE,2,user_id,text,
+MQ_calendar_preferences,collection,BASE TABLE,3,revision,bigint,
+MQ_calendar_preferences,collection,BASE TABLE,4,ord,bigint,
+MQ_calendar_preferences,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+MQ_calendar_preferences,collection,BASE TABLE,6,data_id,text,id
+MQ_calendar_preferences,collection,BASE TABLE,7,kind,text,kind
+MQ_calendar_preferences,collection,BASE TABLE,8,userId,text,userId
+MQ_calendar_preferences,collection,BASE TABLE,9,data_revision,bigint,revision
+MQ_calendar_preferences,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+MQ_calendar_preferences,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+MQ_calendar_preferences,collection,BASE TABLE,12,provenance,jsonb,provenance
+MQ_calendar_preferences,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+MQ_calendar_preferences,collection,BASE TABLE,14,calendar,text,calendar
+MQ_calendar_preferences,collection,BASE TABLE,15,display,jsonb,display
+MQ_calendar_preferences,collection,BASE TABLE,16,plugged,jsonb,plugged
+MQ_calendar_preferences,collection,BASE TABLE,17,formats,jsonb,formats
+MQ_calendar_preferences,collection,BASE TABLE,18,sources,jsonb,sources
+MQ_calendar_preferences,collection,BASE TABLE,19,view,text,view
+MQ_calendar_preferences,collection,BASE TABLE,20,filters,jsonb,filters
+MQ_operations,collection,BASE TABLE,1,id,text,
+MQ_operations,collection,BASE TABLE,2,user_id,text,
+MQ_operations,collection,BASE TABLE,3,revision,bigint,
+MQ_operations,collection,BASE TABLE,4,ord,bigint,
+MQ_operations,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+MQ_operations,collection,BASE TABLE,6,data_id,text,id
+MQ_operations,collection,BASE TABLE,7,kind,text,kind
+MQ_operations,collection,BASE TABLE,8,userId,text,userId
+MQ_operations,collection,BASE TABLE,9,data_revision,bigint,revision
+MQ_operations,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+MQ_operations,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+MQ_operations,collection,BASE TABLE,12,provenance,jsonb,provenance
+MQ_operations,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+MQ_operations,collection,BASE TABLE,14,budgetId,text,budgetId
+MQ_operations,collection,BASE TABLE,15,direction,text,direction
+MQ_operations,collection,BASE TABLE,16,label,text,label
+MQ_operations,collection,BASE TABLE,17,amountCents,bigint,amountCents
+MQ_operations,collection,BASE TABLE,18,date,date,date
+MQ_operations,collection,BASE TABLE,19,status,text,status
+MQ_operations,collection,BASE TABLE,20,realizedAmountCents,bigint,realizedAmountCents
+MQ_operations,collection,BASE TABLE,21,realizedDate,date,realizedDate
+MQ_operations,collection,BASE TABLE,22,cancelledFrom,text,cancelledFrom
+MQ_operations,collection,BASE TABLE,23,cancelReason,text,cancelReason
+MQ_operations,collection,BASE TABLE,24,closedAt,timestamptz,closedAt
+MQ_operations,collection,BASE TABLE,25,closedOn,date,closedOn
+MQ_operations,collection,BASE TABLE,26,carriedFromLineId,text,carriedFromLineId
+MQ_operations,collection,BASE TABLE,27,carriedFromDate,date,carriedFromDate
+MQ_operations,collection,BASE TABLE,28,carriedFromPeriodKey,text,carriedFromPeriodKey
+MQ_operations,collection,BASE TABLE,29,carriedFromToPeriodKey,text,carriedFromToPeriodKey
+MQ_operations,collection,BASE TABLE,30,carriedToPeriodKey,text,carriedToPeriodKey
+MQ_operations,collection,BASE TABLE,31,carriedToDate,date,carriedToDate
+MQ_operations,collection,BASE TABLE,32,accountingDate,date,accountingDate
+MQ_operations,collection,BASE TABLE,33,independentIncome,boolean,independentIncome
+MQ_operations,collection,BASE TABLE,34,plannedFundingSource,text,plannedFundingSource
+MQ_operations,collection,BASE TABLE,35,recurrenceId,text,recurrenceId
+MQ_operations,collection,BASE TABLE,36,occurrenceDate,date,occurrenceDate
+MQ_operations,collection,BASE TABLE,37,taskId,text,taskId
+MQ_operations,collection,BASE TABLE,38,standardCostCenter,text,standardCostCenter
+MQ_operations,collection,BASE TABLE,39,costCenterId,text,costCenterId
+MQ_operations,collection,BASE TABLE,40,categoryId,text,categoryId
+MQ_operations,collection,BASE TABLE,41,fundingSource,text,fundingSource
+MQ_operations,collection,BASE TABLE,42,note,text,note
+MQ_operations,collection,BASE TABLE,43,periodKey,text,periodKey
+MQ_operations,collection,BASE TABLE,44,enteredOn,date,enteredOn
+MQ_operations,collection,BASE TABLE,45,entryStatus,text,entryStatus
+PT_capitalizations,collection,BASE TABLE,1,id,text,
+PT_capitalizations,collection,BASE TABLE,2,user_id,text,
+PT_capitalizations,collection,BASE TABLE,3,revision,bigint,
+PT_capitalizations,collection,BASE TABLE,4,ord,bigint,
+PT_capitalizations,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+PT_capitalizations,collection,BASE TABLE,6,data_id,text,id
+PT_capitalizations,collection,BASE TABLE,7,kind,text,kind
+PT_capitalizations,collection,BASE TABLE,8,userId,text,userId
+PT_capitalizations,collection,BASE TABLE,9,data_revision,bigint,revision
+PT_capitalizations,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+PT_capitalizations,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+PT_capitalizations,collection,BASE TABLE,12,provenance,jsonb,provenance
+PT_capitalizations,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+PT_capitalizations,collection,BASE TABLE,14,patrimoineId,text,patrimoineId
+PT_capitalizations,collection,BASE TABLE,15,label,text,label
+PT_capitalizations,collection,BASE TABLE,16,amountCents,bigint,amountCents
+PT_capitalizations,collection,BASE TABLE,17,date,date,date
+PT_capitalizations,collection,BASE TABLE,18,sourceKind,text,sourceKind
+PT_capitalizations,collection,BASE TABLE,19,sourceId,text,sourceId
+PT_capitalizations,collection,BASE TABLE,20,periodKey,text,periodKey
+PT_capitalizations,collection,BASE TABLE,21,note,text,note
+PT_life_goals,collection,BASE TABLE,1,id,text,
+PT_life_goals,collection,BASE TABLE,2,user_id,text,
+PT_life_goals,collection,BASE TABLE,3,revision,bigint,
+PT_life_goals,collection,BASE TABLE,4,ord,bigint,
+PT_life_goals,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+PT_life_goals,collection,BASE TABLE,6,data_id,text,id
+PT_life_goals,collection,BASE TABLE,7,kind,text,kind
+PT_life_goals,collection,BASE TABLE,8,userId,text,userId
+PT_life_goals,collection,BASE TABLE,9,data_revision,bigint,revision
+PT_life_goals,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+PT_life_goals,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+PT_life_goals,collection,BASE TABLE,12,provenance,jsonb,provenance
+PT_life_goals,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+PT_life_goals,collection,BASE TABLE,14,patrimoineId,text,patrimoineId
+PT_life_goals,collection,BASE TABLE,15,coreProjectId,text,coreProjectId
+PT_life_goals,collection,BASE TABLE,16,title,text,title
+PT_life_goals,collection,BASE TABLE,17,targetCents,bigint,targetCents
+PT_life_goals,collection,BASE TABLE,18,targetDate,date,targetDate
+PT_life_goals,collection,BASE TABLE,19,priority,text,priority
+PT_life_goals,collection,BASE TABLE,20,status,text,status
+PT_life_goals,collection,BASE TABLE,21,removed,boolean,removed
+PT_life_goals,collection,BASE TABLE,22,note,text,note
+PT_life_goals,collection,BASE TABLE,23,label,text,label
+PT_life_goals,collection,BASE TABLE,24,targetTodayCents,bigint,targetTodayCents
+PT_life_goals,collection,BASE TABLE,25,type,text,type
+PT_life_goals,collection,BASE TABLE,26,date,date,date
+PT_patrimoines,collection,BASE TABLE,1,id,text,
+PT_patrimoines,collection,BASE TABLE,2,user_id,text,
+PT_patrimoines,collection,BASE TABLE,3,revision,bigint,
+PT_patrimoines,collection,BASE TABLE,4,ord,bigint,
+PT_patrimoines,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+PT_patrimoines,collection,BASE TABLE,6,data_id,text,id
+PT_patrimoines,collection,BASE TABLE,7,kind,text,kind
+PT_patrimoines,collection,BASE TABLE,8,userId,text,userId
+PT_patrimoines,collection,BASE TABLE,9,data_revision,bigint,revision
+PT_patrimoines,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+PT_patrimoines,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+PT_patrimoines,collection,BASE TABLE,12,provenance,jsonb,provenance
+PT_patrimoines,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+PT_patrimoines,collection,BASE TABLE,14,corrections,jsonb,corrections
+PT_patrimoines,collection,BASE TABLE,15,label,text,label
+PT_patrimoines,collection,BASE TABLE,16,principalBudgetId,text,principalBudgetId
+PT_patrimoines,collection,BASE TABLE,17,coreProjectId,text,coreProjectId
+PT_patrimoines,collection,BASE TABLE,18,openingStockCents,bigint,openingStockCents
+PT_patrimoines,collection,BASE TABLE,19,openingDate,date,openingDate
+PT_patrimoines,collection,BASE TABLE,20,objectiveCents,bigint,objectiveCents
+PT_patrimoines,collection,BASE TABLE,21,horizonYears,integer,horizonYears
+PT_patrimoines,collection,BASE TABLE,22,annualReturnPct,numeric,annualReturnPct
+PT_patrimoines,collection,BASE TABLE,23,inflationPct,numeric,inflationPct
+PT_patrimoines,collection,BASE TABLE,24,inflationSource,text,inflationSource
+PT_patrimoines,collection,BASE TABLE,25,contributionCents,bigint,contributionCents
+PT_patrimoines,collection,BASE TABLE,26,contributionCadence,text,contributionCadence
+PT_patrimoines,collection,BASE TABLE,27,targetCents,bigint,targetCents
+PT_patrimoines,collection,BASE TABLE,28,targetDate,date,targetDate
+REG_parameters,collection,BASE TABLE,1,id,text,
+REG_parameters,collection,BASE TABLE,2,user_id,text,
+REG_parameters,collection,BASE TABLE,3,revision,bigint,
+REG_parameters,collection,BASE TABLE,4,ord,bigint,
+REG_parameters,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+REG_parameters,collection,BASE TABLE,6,key,text,key
+REG_parameters,collection,BASE TABLE,7,value,jsonb,value
+REG_parameters,collection,BASE TABLE,8,isDefault,boolean,isDefault
+REG_parameters,collection,BASE TABLE,9,data_revision,bigint,revision
+REG_parameters,collection,BASE TABLE,10,updatedAt,timestamptz,updatedAt
+REG_parameters,collection,BASE TABLE,11,history,jsonb,history
+REG_profile_parameters,collection,BASE TABLE,1,id,text,
+REG_profile_parameters,collection,BASE TABLE,2,user_id,text,
+REG_profile_parameters,collection,BASE TABLE,3,revision,bigint,
+REG_profile_parameters,collection,BASE TABLE,4,ord,bigint,
+REG_profile_parameters,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+REG_profile_parameters,collection,BASE TABLE,6,data_id,text,id
+REG_profile_parameters,collection,BASE TABLE,7,userId,text,userId
+REG_profile_parameters,collection,BASE TABLE,8,key,text,key
+REG_profile_parameters,collection,BASE TABLE,9,value,jsonb,value
+REG_profile_parameters,collection,BASE TABLE,10,data_revision,bigint,revision
+REG_profile_parameters,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+REG_profile_parameters,collection,BASE TABLE,12,history,jsonb,history
+REG_settings_journal,collection,BASE TABLE,1,id,text,
+REG_settings_journal,collection,BASE TABLE,2,user_id,text,
+REG_settings_journal,collection,BASE TABLE,3,revision,bigint,
+REG_settings_journal,collection,BASE TABLE,4,ord,bigint,
+REG_settings_journal,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+REG_settings_journal,collection,BASE TABLE,6,data_id,text,id
+REG_settings_journal,collection,BASE TABLE,7,key,text,key
+REG_settings_journal,collection,BASE TABLE,8,famille,text,famille
+REG_settings_journal,collection,BASE TABLE,9,data_revision,bigint,revision
+REG_settings_journal,collection,BASE TABLE,10,value,jsonb,value
+REG_settings_journal,collection,BASE TABLE,11,previous,jsonb,previous
+REG_settings_journal,collection,BASE TABLE,12,at,timestamptz,at
+REG_settings_journal,collection,BASE TABLE,13,note,text,note
+REG_settings_journal,collection,BASE TABLE,14,by,jsonb,by
+REG_settings_journal,collection,BASE TABLE,15,restoredFrom,text,restoredFrom
+REG_settings_journal,collection,BASE TABLE,16,isDefault,boolean,isDefault
+REG_settings_journal,collection,BASE TABLE,17,diff,boolean,diff
+REG_settings_rights,collection,BASE TABLE,1,id,text,
+REG_settings_rights,collection,BASE TABLE,2,user_id,text,
+REG_settings_rights,collection,BASE TABLE,3,revision,bigint,
+REG_settings_rights,collection,BASE TABLE,4,ord,bigint,
+REG_settings_rights,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+REG_settings_rights,collection,BASE TABLE,6,data_id,text,id
+REG_settings_rights,collection,BASE TABLE,7,membre,text,membre
+REG_settings_rights,collection,BASE TABLE,8,familles,jsonb,familles
+REG_settings_rights,collection,BASE TABLE,9,data_revision,bigint,revision
+REG_settings_rights,collection,BASE TABLE,10,at,timestamptz,at
+REG_settings_rights,collection,BASE TABLE,11,by,jsonb,by
+REG_settings_snapshots,collection,BASE TABLE,1,id,text,
+REG_settings_snapshots,collection,BASE TABLE,2,user_id,text,
+REG_settings_snapshots,collection,BASE TABLE,3,revision,bigint,
+REG_settings_snapshots,collection,BASE TABLE,4,ord,bigint,
+REG_settings_snapshots,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+REG_settings_snapshots,collection,BASE TABLE,6,data_id,text,id
+REG_settings_snapshots,collection,BASE TABLE,7,label,text,label
+REG_settings_snapshots,collection,BASE TABLE,8,note,text,note
+REG_settings_snapshots,collection,BASE TABLE,9,at,timestamptz,at
+REG_settings_snapshots,collection,BASE TABLE,10,by,jsonb,by
+REG_settings_snapshots,collection,BASE TABLE,11,automatic,boolean,automatic
+REG_settings_snapshots,collection,BASE TABLE,12,imported,boolean,imported
+REG_settings_snapshots,collection,BASE TABLE,13,values,jsonb,values
+REG_settings_snapshots,collection,BASE TABLE,14,preferences,jsonb,preferences
+SY_creation_requests,collection,BASE TABLE,1,id,text,
+SY_creation_requests,collection,BASE TABLE,2,user_id,text,
+SY_creation_requests,collection,BASE TABLE,3,revision,bigint,
+SY_creation_requests,collection,BASE TABLE,4,ord,bigint,
+SY_creation_requests,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+SY_creation_requests,collection,BASE TABLE,6,requestKey,text,requestKey
+SY_creation_requests,collection,BASE TABLE,7,command,text,command
+SY_creation_requests,collection,BASE TABLE,8,userId,text,userId
+SY_creation_requests,collection,BASE TABLE,9,fingerprint,text,fingerprint
+SY_creation_requests,collection,BASE TABLE,10,status,text,status
+SY_creation_requests,collection,BASE TABLE,11,createdObjects,jsonb,createdObjects
+SY_creation_requests,collection,BASE TABLE,12,result,jsonb,result
+SY_creation_requests,collection,BASE TABLE,13,completedAt,timestamptz,completedAt
+SY_credentials,collection,BASE TABLE,1,id,text,
+SY_credentials,collection,BASE TABLE,2,user_id,text,
+SY_credentials,collection,BASE TABLE,3,revision,bigint,
+SY_credentials,collection,BASE TABLE,4,ord,bigint,
+SY_credentials,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+SY_credentials,collection,BASE TABLE,6,data_id,text,id
+SY_credentials,collection,BASE TABLE,7,kind,text,kind
+SY_credentials,collection,BASE TABLE,8,userId,text,userId
+SY_credentials,collection,BASE TABLE,9,data_revision,bigint,revision
+SY_credentials,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+SY_credentials,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+SY_credentials,collection,BASE TABLE,12,provenance,jsonb,provenance
+SY_credentials,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+SY_credentials,collection,BASE TABLE,14,login,text,login
+SY_credentials,collection,BASE TABLE,15,auth,jsonb,auth
+SY_credentials,collection,BASE TABLE,16,role,text,role
+SY_credentials,collection,BASE TABLE,17,sessionsFrom,numeric,sessionsFrom
+SY_credentials,collection,BASE TABLE,18,revokedSessions,jsonb,revokedSessions
+SY_users,collection,BASE TABLE,1,id,text,
+SY_users,collection,BASE TABLE,2,user_id,text,
+SY_users,collection,BASE TABLE,3,revision,bigint,
+SY_users,collection,BASE TABLE,4,ord,bigint,
+SY_users,collection,BASE TABLE,5,_forecast_json_nulls,text[],
+SY_users,collection,BASE TABLE,6,data_id,text,id
+SY_users,collection,BASE TABLE,7,kind,text,kind
+SY_users,collection,BASE TABLE,8,userId,text,userId
+SY_users,collection,BASE TABLE,9,data_revision,bigint,revision
+SY_users,collection,BASE TABLE,10,createdAt,timestamptz,createdAt
+SY_users,collection,BASE TABLE,11,updatedAt,timestamptz,updatedAt
+SY_users,collection,BASE TABLE,12,provenance,jsonb,provenance
+SY_users,collection,BASE TABLE,13,lastChange,jsonb,lastChange
+SY_users,collection,BASE TABLE,14,label,text,label
+SY_users,collection,BASE TABLE,15,userType,text,userType
+SY_users,collection,BASE TABLE,16,fictitious,boolean,fictitious
+PARAM_colonnes,technique,BASE TABLE,1,table_name,text,
+PARAM_colonnes,technique,BASE TABLE,2,field_key,text,
+PARAM_colonnes,technique,BASE TABLE,3,column_name,text,
+PARAM_colonnes,technique,BASE TABLE,4,column_type,text,
+PARAM_empreintes,technique,BASE TABLE,1,procedure,text,
+PARAM_empreintes,technique,BASE TABLE,2,user_id,text,
+PARAM_empreintes,technique,BASE TABLE,3,parametres,text,
+PARAM_empreintes,technique,BASE TABLE,4,empreinteEntrees,text,
+PARAM_empreintes,technique,BASE TABLE,5,entreesLe,timestamptz,
+PARAM_empreintes,technique,BASE TABLE,6,empreinteResultat,text,
+PARAM_empreintes,technique,BASE TABLE,7,resultatLe,timestamptz,
+PARAM_empreintes,technique,BASE TABLE,8,lignes,integer,
+PARAM_formules,technique,BASE TABLE,1,cle,text,
+PARAM_formules,technique,BASE TABLE,2,formule,text,
+PARAM_formules,technique,BASE TABLE,3,sql,text,
+PARAM_formules,technique,BASE TABLE,4,origine,boolean,
+PARAM_formules,technique,BASE TABLE,5,sorte,text,
+PARAM_formules,technique,BASE TABLE,6,decimales,integer,
+PARAM_formules,technique,BASE TABLE,7,entrees,text[],
+PARAM_journal,technique,BASE TABLE,1,seq,bigint,
+PARAM_journal,technique,BASE TABLE,2,at,text,
+PARAM_journal,technique,BASE TABLE,3,command,text,
+PARAM_journal,technique,BASE TABLE,4,user_id,text,
+PARAM_journal,technique,BASE TABLE,5,outcome,text,
+PARAM_journal,technique,BASE TABLE,6,_forecast_json_nulls,text[],
+PARAM_journal,technique,BASE TABLE,7,data_at,timestamptz,at
+PARAM_journal,technique,BASE TABLE,8,data_command,text,command
+PARAM_journal,technique,BASE TABLE,9,data_outcome,text,outcome
+PARAM_journal,technique,BASE TABLE,10,created,jsonb,created
+PARAM_journal,technique,BASE TABLE,11,updated,jsonb,updated
+PARAM_journal,technique,BASE TABLE,12,requestKey,text,requestKey
+PARAM_journal,technique,BASE TABLE,13,userId,text,userId
+PARAM_lancements,technique,BASE TABLE,1,id,bigint,
+PARAM_lancements,technique,BASE TABLE,2,procedure,text,
+PARAM_lancements,technique,BASE TABLE,3,user_id,text,
+PARAM_lancements,technique,BASE TABLE,4,mode,text,
+PARAM_lancements,technique,BASE TABLE,5,parametres,text,
+PARAM_lancements,technique,BASE TABLE,6,empreinte,text,
+PARAM_lancements,technique,BASE TABLE,7,issue,text,
+PARAM_lancements,technique,BASE TABLE,8,lanceLe,timestamptz,
+PARAM_lancements,technique,BASE TABLE,9,dureeMs,"numeric(12,3)",
+PARAM_lancements,technique,BASE TABLE,10,lignes,integer,
+PARAM_lectures,technique,BASE TABLE,1,nom,text,
+PARAM_lectures,technique,BASE TABLE,2,procedure,text,
+PARAM_lectures,technique,BASE TABLE,3,parametres,text,
+PARAM_lectures,technique,BASE TABLE,4,texte,text,
+PARAM_lectures,technique,BASE TABLE,5,version,text,
+PARAM_lectures,technique,BASE TABLE,6,installeLe,timestamptz,
+PARAM_limites,technique,BASE TABLE,1,id,bigint,
+PARAM_limites,technique,BASE TABLE,2,key,text,
+PARAM_limites,technique,BASE TABLE,3,at,bigint,
+PARAM_objets_sql,technique,BASE TABLE,1,nom,text,
+PARAM_objets_sql,technique,BASE TABLE,2,sorte,text,
+PARAM_objets_sql,technique,BASE TABLE,3,fichier,text,
+PARAM_objets_sql,technique,BASE TABLE,4,version,text,
+PARAM_objets_sql,technique,BASE TABLE,5,installeLe,timestamptz,
+PARAM_partitions,technique,BASE TABLE,1,user_id,text,
+PARAM_partitions,technique,BASE TABLE,2,revision,bigint,
+PARAM_partitions,technique,BASE TABLE,3,updated_at,text,
+PARAM_partitions,technique,BASE TABLE,4,journal_from,bigint,
+PARAM_partitions,technique,BASE TABLE,5,ord,bigint,
+PARAM_reglages,technique,BASE TABLE,1,cle,text,
+PARAM_reglages,technique,BASE TABLE,2,type,text,
+PARAM_reglages,technique,BASE TABLE,3,portee,text,
+PARAM_reglages,technique,BASE TABLE,4,origine,jsonb,
+PARAM_store,technique,BASE TABLE,1,key,text,
+PARAM_store,technique,BASE TABLE,2,value,text,
+PARAM_tables,technique,BASE TABLE,1,collection,text,
+PARAM_tables,technique,BASE TABLE,2,table_name,text,
+PARAM_tables,technique,BASE TABLE,3,section,text,
+PARAM_tables,technique,BASE TABLE,4,space,text,
+PARAM_tables,technique,BASE TABLE,5,systeme,boolean,
+PARAM_tables,technique,BASE TABLE,6,ord,bigint,
+CL_ent_bilans,procedure_entree,BASE TABLE,1,user_id,text,
+CL_ent_bilans,procedure_entree,BASE TABLE,2,sorte,text,
+CL_ent_bilans,procedure_entree,BASE TABLE,3,id,text,
+CL_ent_bilans,procedure_entree,BASE TABLE,4,valeurs,text,
+CL_ent_bilans_postes,procedure_entree,BASE TABLE,1,user_id,text,
+CL_ent_bilans_postes,procedure_entree,BASE TABLE,2,sorte,text,
+CL_ent_bilans_postes,procedure_entree,BASE TABLE,3,id,text,
+CL_ent_bilans_postes,procedure_entree,BASE TABLE,4,valeurs,text,
+CL_ent_bilans_projets,procedure_entree,BASE TABLE,1,user_id,text,
+CL_ent_bilans_projets,procedure_entree,BASE TABLE,2,sorte,text,
+CL_ent_bilans_projets,procedure_entree,BASE TABLE,3,id,text,
+CL_ent_bilans_projets,procedure_entree,BASE TABLE,4,valeurs,text,
+CL_ent_bilans_registre,procedure_entree,BASE TABLE,1,user_id,text,
+CL_ent_bilans_registre,procedure_entree,BASE TABLE,2,sorte,text,
+CL_ent_bilans_registre,procedure_entree,BASE TABLE,3,id,text,
+CL_ent_bilans_registre,procedure_entree,BASE TABLE,4,valeurs,text,
+CL_ent_bilans_totaux,procedure_entree,BASE TABLE,1,user_id,text,
+CL_ent_bilans_totaux,procedure_entree,BASE TABLE,2,sorte,text,
+CL_ent_bilans_totaux,procedure_entree,BASE TABLE,3,id,text,
+CL_ent_bilans_totaux,procedure_entree,BASE TABLE,4,valeurs,text,
+CL_ent_cloture,procedure_entree,BASE TABLE,1,user_id,text,
+CL_ent_cloture,procedure_entree,BASE TABLE,2,sorte,text,
+CL_ent_cloture,procedure_entree,BASE TABLE,3,id,text,
+CL_ent_cloture,procedure_entree,BASE TABLE,4,valeurs,text,
+CL_ent_cloture_impacts,procedure_entree,BASE TABLE,1,user_id,text,
+CL_ent_cloture_impacts,procedure_entree,BASE TABLE,2,sorte,text,
+CL_ent_cloture_impacts,procedure_entree,BASE TABLE,3,id,text,
+CL_ent_cloture_impacts,procedure_entree,BASE TABLE,4,valeurs,text,
+CL_ent_cloture_points,procedure_entree,BASE TABLE,1,user_id,text,
+CL_ent_cloture_points,procedure_entree,BASE TABLE,2,sorte,text,
+CL_ent_cloture_points,procedure_entree,BASE TABLE,3,id,text,
+CL_ent_cloture_points,procedure_entree,BASE TABLE,4,valeurs,text,
+CL_ent_periodes,procedure_entree,BASE TABLE,1,user_id,text,
+CL_ent_periodes,procedure_entree,BASE TABLE,2,cycleLinkId,text,
+CL_ent_periodes,procedure_entree,BASE TABLE,3,state,text,
+CL_ent_periodes,procedure_entree,BASE TABLE,4,startDate,date,
+CL_ent_periodes,procedure_entree,BASE TABLE,5,anchorDay,integer,
+CL_ent_periodes,procedure_entree,BASE TABLE,6,periodesEnregistrees,text,
+CL_ent_vie_a_traiter,procedure_entree,BASE TABLE,1,user_id,text,
+CL_ent_vie_a_traiter,procedure_entree,BASE TABLE,2,sorte,text,
+CL_ent_vie_a_traiter,procedure_entree,BASE TABLE,3,id,text,
+CL_ent_vie_a_traiter,procedure_entree,BASE TABLE,4,valeurs,text,
+CL_ent_vie_cycle,procedure_entree,BASE TABLE,1,user_id,text,
+CL_ent_vie_cycle,procedure_entree,BASE TABLE,2,sorte,text,
+CL_ent_vie_cycle,procedure_entree,BASE TABLE,3,id,text,
+CL_ent_vie_cycle,procedure_entree,BASE TABLE,4,valeurs,text,
+CL_ent_vie_natures,procedure_entree,BASE TABLE,1,user_id,text,
+CL_ent_vie_natures,procedure_entree,BASE TABLE,2,sorte,text,
+CL_ent_vie_natures,procedure_entree,BASE TABLE,3,id,text,
+CL_ent_vie_natures,procedure_entree,BASE TABLE,4,valeurs,text,
+CL_ent_vie_projets,procedure_entree,BASE TABLE,1,user_id,text,
+CL_ent_vie_projets,procedure_entree,BASE TABLE,2,sorte,text,
+CL_ent_vie_projets,procedure_entree,BASE TABLE,3,id,text,
+CL_ent_vie_projets,procedure_entree,BASE TABLE,4,valeurs,text,
+CL_ent_vie_resultats,procedure_entree,BASE TABLE,1,user_id,text,
+CL_ent_vie_resultats,procedure_entree,BASE TABLE,2,sorte,text,
+CL_ent_vie_resultats,procedure_entree,BASE TABLE,3,id,text,
+CL_ent_vie_resultats,procedure_entree,BASE TABLE,4,valeurs,text,
+FN_ent_abandon,procedure_entree,BASE TABLE,1,user_id,text,
+FN_ent_abandon,procedure_entree,BASE TABLE,2,sorte,text,
+FN_ent_abandon,procedure_entree,BASE TABLE,3,id,text,
+FN_ent_abandon,procedure_entree,BASE TABLE,4,valeurs,text,
+FN_ent_enveloppes,procedure_entree,BASE TABLE,1,user_id,text,
+FN_ent_enveloppes,procedure_entree,BASE TABLE,2,sorte,text,
+FN_ent_enveloppes,procedure_entree,BASE TABLE,3,id,text,
+FN_ent_enveloppes,procedure_entree,BASE TABLE,4,valeurs,text,
+FN_ent_reglements,procedure_entree,BASE TABLE,1,user_id,text,
+FN_ent_reglements,procedure_entree,BASE TABLE,2,sorte,text,
+FN_ent_reglements,procedure_entree,BASE TABLE,3,id,text,
+FN_ent_reglements,procedure_entree,BASE TABLE,4,valeurs,text,
+FN_ent_ventilations,procedure_entree,BASE TABLE,1,user_id,text,
+FN_ent_ventilations,procedure_entree,BASE TABLE,2,sorte,text,
+FN_ent_ventilations,procedure_entree,BASE TABLE,3,id,text,
+FN_ent_ventilations,procedure_entree,BASE TABLE,4,valeurs,text,
+MB_ent_impact,procedure_entree,BASE TABLE,1,user_id,text,
+MB_ent_impact,procedure_entree,BASE TABLE,2,sorte,text,
+MB_ent_impact,procedure_entree,BASE TABLE,3,id,text,
+MB_ent_impact,procedure_entree,BASE TABLE,4,valeurs,text,
+MB_ent_perspectives,procedure_entree,BASE TABLE,1,user_id,text,
+MB_ent_perspectives,procedure_entree,BASE TABLE,2,sorte,text,
+MB_ent_perspectives,procedure_entree,BASE TABLE,3,id,text,
+MB_ent_perspectives,procedure_entree,BASE TABLE,4,valeurs,text,
+MB_ent_postes,procedure_entree,BASE TABLE,1,user_id,text,
+MB_ent_postes,procedure_entree,BASE TABLE,2,sorte,text,
+MB_ent_postes,procedure_entree,BASE TABLE,3,id,text,
+MB_ent_postes,procedure_entree,BASE TABLE,4,valeurs,text,
+MB_ent_postes_totaux,procedure_entree,BASE TABLE,1,user_id,text,
+MB_ent_postes_totaux,procedure_entree,BASE TABLE,2,sorte,text,
+MB_ent_postes_totaux,procedure_entree,BASE TABLE,3,id,text,
+MB_ent_postes_totaux,procedure_entree,BASE TABLE,4,valeurs,text,
+MB_ent_progression_excedent,procedure_entree,BASE TABLE,1,user_id,text,
+MB_ent_progression_excedent,procedure_entree,BASE TABLE,2,sorte,text,
+MB_ent_progression_excedent,procedure_entree,BASE TABLE,3,id,text,
+MB_ent_progression_excedent,procedure_entree,BASE TABLE,4,valeurs,text,
+MB_ent_sommes_periodes,procedure_entree,BASE TABLE,1,user_id,text,
+MB_ent_sommes_periodes,procedure_entree,BASE TABLE,2,sorte,text,
+MB_ent_sommes_periodes,procedure_entree,BASE TABLE,3,id,text,
+MB_ent_sommes_periodes,procedure_entree,BASE TABLE,4,valeurs,text,
+MP_ent_reglements_cycles,procedure_entree,BASE TABLE,1,user_id,text,
+MP_ent_reglements_cycles,procedure_entree,BASE TABLE,2,sorte,text,
+MP_ent_reglements_cycles,procedure_entree,BASE TABLE,3,id,text,
+MP_ent_reglements_cycles,procedure_entree,BASE TABLE,4,valeurs,text,
+MP_ent_vie_financement,procedure_entree,BASE TABLE,1,user_id,text,
+MP_ent_vie_financement,procedure_entree,BASE TABLE,2,sorte,text,
+MP_ent_vie_financement,procedure_entree,BASE TABLE,3,id,text,
+MP_ent_vie_financement,procedure_entree,BASE TABLE,4,valeurs,text,
+MP_ent_vie_synthese,procedure_entree,BASE TABLE,1,user_id,text,
+MP_ent_vie_synthese,procedure_entree,BASE TABLE,2,sorte,text,
+MP_ent_vie_synthese,procedure_entree,BASE TABLE,3,id,text,
+MP_ent_vie_synthese,procedure_entree,BASE TABLE,4,valeurs,text,
+CL_res_bilans,procedure_resultat,BASE TABLE,1,user_id,text,
+CL_res_bilans,procedure_resultat,BASE TABLE,2,id,text,
+CL_res_bilans,procedure_resultat,BASE TABLE,3,cycleLinkId,text,
+CL_res_bilans,procedure_resultat,BASE TABLE,4,periodKey,text,
+CL_res_bilans,procedure_resultat,BASE TABLE,5,closureId,text,
+CL_res_bilans,procedure_resultat,BASE TABLE,6,receivedCount,integer,
+CL_res_bilans,procedure_resultat,BASE TABLE,7,paidCount,integer,
+CL_res_bilans,procedure_resultat,BASE TABLE,8,indispensablePaidCents,bigint,
+CL_res_bilans,procedure_resultat,BASE TABLE,9,indispensableCount,integer,
+CL_res_bilans,procedure_resultat,BASE TABLE,10,courantePaidCents,bigint,
+CL_res_bilans,procedure_resultat,BASE TABLE,11,couranteCount,integer,
+CL_res_bilans,procedure_resultat,BASE TABLE,12,projetPaidCents,bigint,
+CL_res_bilans,procedure_resultat,BASE TABLE,13,projetCount,integer,
+CL_res_bilans,procedure_resultat,BASE TABLE,14,projectsCents,bigint,
+CL_res_bilans,procedure_resultat,BASE TABLE,15,withdrawnCents,bigint,
+CL_res_bilans,procedure_resultat,BASE TABLE,16,allocatedCount,integer,
+CL_res_bilans,procedure_resultat,BASE TABLE,17,allocatedCents,bigint,
+CL_res_bilans,procedure_resultat,BASE TABLE,18,allocatedNames,text,
+CL_res_bilans,procedure_resultat,BASE TABLE,19,capsOverCount,integer,
+CL_res_bilans,procedure_resultat,BASE TABLE,20,capsOverCents,bigint,
+CL_res_bilans,procedure_resultat,BASE TABLE,21,unrealizedCount,integer,
+CL_res_bilans,procedure_resultat,BASE TABLE,22,unrealizedCents,bigint,
+CL_res_bilans,procedure_resultat,BASE TABLE,23,openCount,integer,
+CL_res_bilans,procedure_resultat,BASE TABLE,24,openCents,bigint,
+CL_res_bilans,procedure_resultat,BASE TABLE,25,biggestLabel,text,
+CL_res_bilans,procedure_resultat,BASE TABLE,26,biggestCents,bigint,
+CL_res_bilans,procedure_resultat,BASE TABLE,27,biggestDate,date,
+CL_res_bilans,procedure_resultat,BASE TABLE,28,biggestProject,text,
+CL_res_bilans,procedure_resultat,BASE TABLE,29,sharesGranted,integer,
+CL_res_bilans,procedure_resultat,BASE TABLE,30,sharesGrantedCents,bigint,
+CL_res_bilans,procedure_resultat,BASE TABLE,31,sharesRefused,integer,
+CL_res_bilans,procedure_resultat,BASE TABLE,32,overrunsApproved,integer,
+CL_res_bilans,procedure_resultat,BASE TABLE,33,overrunsApprovedCents,bigint,
+CL_res_bilans,procedure_resultat,BASE TABLE,34,overrunsBilledCents,bigint,
+CL_res_bilans,procedure_resultat,BASE TABLE,35,otherClosedCount,integer,
+CL_res_bilans,procedure_resultat,BASE TABLE,36,otherBestCents,bigint,
+CL_res_bilans,procedure_resultat,BASE TABLE,37,otherWorstCents,bigint,
+CL_res_bilans,procedure_resultat,BASE TABLE,38,closedCount,integer,
+CL_res_bilans_postes,procedure_resultat,BASE TABLE,1,user_id,text,
+CL_res_bilans_postes,procedure_resultat,BASE TABLE,2,id,text,
+CL_res_bilans_postes,procedure_resultat,BASE TABLE,3,periodKey,text,
+CL_res_bilans_postes,procedure_resultat,BASE TABLE,4,sorte,text,
+CL_res_bilans_postes,procedure_resultat,BASE TABLE,5,rang,integer,
+CL_res_bilans_postes,procedure_resultat,BASE TABLE,6,ref,text,
+CL_res_bilans_postes,procedure_resultat,BASE TABLE,7,label,text,
+CL_res_bilans_postes,procedure_resultat,BASE TABLE,8,paidCents,bigint,
+CL_res_bilans_postes,procedure_resultat,BASE TABLE,9,capCents,bigint,
+CL_res_bilans_postes,procedure_resultat,BASE TABLE,10,overCents,bigint,
+CL_res_bilans_postes,procedure_resultat,BASE TABLE,11,projects,text[],
+CL_res_bilans_projets,procedure_resultat,BASE TABLE,1,user_id,text,
+CL_res_bilans_projets,procedure_resultat,BASE TABLE,2,id,text,
+CL_res_bilans_projets,procedure_resultat,BASE TABLE,3,periodKey,text,
+CL_res_bilans_projets,procedure_resultat,BASE TABLE,4,rang,integer,
+CL_res_bilans_projets,procedure_resultat,BASE TABLE,5,fundingSource,text,
+CL_res_bilans_projets,procedure_resultat,BASE TABLE,6,budgetId,text,
+CL_res_bilans_projets,procedure_resultat,BASE TABLE,7,coreProjectId,text,
+CL_res_bilans_projets,procedure_resultat,BASE TABLE,8,name,text,
+CL_res_bilans_projets,procedure_resultat,BASE TABLE,9,paidCents,bigint,
+CL_res_bilans_projets,procedure_resultat,BASE TABLE,10,paymentCount,integer,
+CL_res_bilans_projets,procedure_resultat,BASE TABLE,11,allocationCents,bigint,
+CL_res_bilans_projets,procedure_resultat,BASE TABLE,12,allocationDate,date,
+CL_res_bilans_projets,procedure_resultat,BASE TABLE,13,allocatedInPeriod,boolean,
+CL_res_bilans_projets,procedure_resultat,BASE TABLE,14,paidToDateCents,bigint,
+CL_res_bilans_projets,procedure_resultat,BASE TABLE,15,recorded,boolean,
+CL_res_bilans_registre,procedure_resultat,BASE TABLE,1,user_id,text,
+CL_res_bilans_registre,procedure_resultat,BASE TABLE,2,id,text,
+CL_res_bilans_registre,procedure_resultat,BASE TABLE,3,rang,integer,
+CL_res_bilans_registre,procedure_resultat,BASE TABLE,4,budgetId,text,
+CL_res_bilans_registre,procedure_resultat,BASE TABLE,5,coreProjectId,text,
+CL_res_bilans_registre,procedure_resultat,BASE TABLE,6,name,text,
+CL_res_bilans_registre,procedure_resultat,BASE TABLE,7,fundingSource,text,
+CL_res_bilans_registre,procedure_resultat,BASE TABLE,8,allocationCents,bigint,
+CL_res_bilans_registre,procedure_resultat,BASE TABLE,9,closedCents,bigint,
+CL_res_bilans_registre,procedure_resultat,BASE TABLE,10,provisionalCents,bigint,
+CL_res_bilans_totaux,procedure_resultat,BASE TABLE,1,user_id,text,
+CL_res_bilans_totaux,procedure_resultat,BASE TABLE,2,id,text,
+CL_res_bilans_totaux,procedure_resultat,BASE TABLE,3,closedCount,integer,
+CL_res_bilans_totaux,procedure_resultat,BASE TABLE,4,capitalizedCents,bigint,
+CL_res_bilans_totaux,procedure_resultat,BASE TABLE,5,projectsClosedCents,bigint,
+CL_res_bilans_totaux,procedure_resultat,BASE TABLE,6,withdrawnCents,bigint,
+CL_res_bilans_totaux,procedure_resultat,BASE TABLE,7,projectsRetainedCents,bigint,
+CL_res_bilans_totaux,procedure_resultat,BASE TABLE,8,recentAverageCents,bigint,
+CL_res_bilans_totaux,procedure_resultat,BASE TABLE,9,previousAverageCents,bigint,
+CL_res_bilans_totaux,procedure_resultat,BASE TABLE,10,direction,text,
+CL_res_cloture,procedure_resultat,BASE TABLE,1,user_id,text,
+CL_res_cloture,procedure_resultat,BASE TABLE,2,id,text,
+CL_res_cloture,procedure_resultat,BASE TABLE,3,phase,text,
+CL_res_cloture,procedure_resultat,BASE TABLE,4,periodKey,text,
+CL_res_cloture,procedure_resultat,BASE TABLE,5,nextKey,text,
+CL_res_cloture,procedure_resultat,BASE TABLE,6,total,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,7,ouverts,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,8,clos,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,9,reportes,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,10,herites,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,11,traites,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,12,pourcent,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,13,incomeTotal,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,14,incomeOuverts,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,15,chargesTotal,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,16,chargesOuverts,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,17,projectsTotal,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,18,projectsOuverts,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,19,decisionsTotal,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,20,decisionsOuverts,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,21,ecarts,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,22,ecartsCents,bigint,
+CL_res_cloture,procedure_resultat,BASE TABLE,23,tardifs,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,24,mouvements,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,25,mouvementsSansPoste,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,26,mouvementsRattaches,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,27,incomeFaits,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,28,chargesFaits,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,29,projectsFaits,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,30,decisionsFaits,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,31,retard,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,32,joursTotal,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,33,joursEcoules,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,34,joursRestants,integer,
+CL_res_cloture,procedure_resultat,BASE TABLE,35,reportCles,text[],
+CL_res_cloture_impacts,procedure_resultat,BASE TABLE,1,user_id,text,
+CL_res_cloture_impacts,procedure_resultat,BASE TABLE,2,id,text,
+CL_res_cloture_impacts,procedure_resultat,BASE TABLE,3,cycleLinkId,text,
+CL_res_cloture_impacts,procedure_resultat,BASE TABLE,4,sorte,text,
+CL_res_cloture_impacts,procedure_resultat,BASE TABLE,5,cle,text,
+CL_res_cloture_impacts,procedure_resultat,BASE TABLE,6,nombre,integer,
+CL_res_cloture_impacts,procedure_resultat,BASE TABLE,7,incomeCents,bigint,
+CL_res_cloture_impacts,procedure_resultat,BASE TABLE,8,chargeCents,bigint,
+CL_res_cloture_impacts,procedure_resultat,BASE TABLE,9,balanceCents,bigint,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,1,user_id,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,2,id,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,3,cycleLinkId,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,4,lineId,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,5,kind,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,6,groupe,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,7,lineKind,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,8,operationId,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,9,recurrenceId,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,10,occurrenceDate,date,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,11,budgetId,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,12,direction,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,13,label,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,14,plannedDate,date,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,15,plannedCents,bigint,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,16,realizedDate,date,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,17,realizedCents,bigint,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,18,costCenterId,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,19,standardCostCenter,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,20,categoryId,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,21,taskId,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,22,status,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,23,state,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,24,outcome,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,25,deferTo,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,26,decisionKind,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,27,decisionId,text,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,28,herite,boolean,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,29,ecartCents,bigint,
+CL_res_cloture_points,procedure_resultat,BASE TABLE,30,apresFin,boolean,
+CL_res_periodes,procedure_resultat,BASE TABLE,1,user_id,text,
+CL_res_periodes,procedure_resultat,BASE TABLE,2,id,text,
+CL_res_periodes,procedure_resultat,BASE TABLE,3,cycleLinkId,text,
+CL_res_periodes,procedure_resultat,BASE TABLE,4,periodKey,text,
+CL_res_periodes,procedure_resultat,BASE TABLE,5,periodStart,date,
+CL_res_periodes,procedure_resultat,BASE TABLE,6,periodEnd,date,
+CL_res_periodes,procedure_resultat,BASE TABLE,7,rank,integer,
+CL_res_periodes,procedure_resultat,BASE TABLE,8,idCycle,text,
+CL_res_periodes,procedure_resultat,BASE TABLE,9,opened,boolean,
+CL_res_periodes,procedure_resultat,BASE TABLE,10,current,boolean,
+CL_res_vie_a_traiter,procedure_resultat,BASE TABLE,1,user_id,text,
+CL_res_vie_a_traiter,procedure_resultat,BASE TABLE,2,id,text,
+CL_res_vie_a_traiter,procedure_resultat,BASE TABLE,3,incomeCount,integer,
+CL_res_vie_a_traiter,procedure_resultat,BASE TABLE,4,chargeCount,integer,
+CL_res_vie_a_traiter,procedure_resultat,BASE TABLE,5,incomeCents,bigint,
+CL_res_vie_a_traiter,procedure_resultat,BASE TABLE,6,chargeCents,bigint,
+CL_res_vie_a_traiter,procedure_resultat,BASE TABLE,7,lateCount,integer,
+CL_res_vie_a_traiter,procedure_resultat,BASE TABLE,8,projectCount,integer,
+CL_res_vie_cycle,procedure_resultat,BASE TABLE,1,user_id,text,
+CL_res_vie_cycle,procedure_resultat,BASE TABLE,2,id,text,
+CL_res_vie_cycle,procedure_resultat,BASE TABLE,3,periodKey,text,
+CL_res_vie_cycle,procedure_resultat,BASE TABLE,4,incomeCount,integer,
+CL_res_vie_cycle,procedure_resultat,BASE TABLE,5,receivedCount,integer,
+CL_res_vie_cycle,procedure_resultat,BASE TABLE,6,incomeGapCents,bigint,
+CL_res_vie_cycle,procedure_resultat,BASE TABLE,7,advanceReceivedCount,integer,
+CL_res_vie_cycle,procedure_resultat,BASE TABLE,8,unrealizedIncomeCents,bigint,
+CL_res_vie_cycle,procedure_resultat,BASE TABLE,9,unrealizedIncomeCount,integer,
+CL_res_vie_cycle,procedure_resultat,BASE TABLE,10,unrealizedChargeCents,bigint,
+CL_res_vie_cycle,procedure_resultat,BASE TABLE,11,unrealizedChargeCount,integer,
+CL_res_vie_cycle,procedure_resultat,BASE TABLE,12,lateIncomeCents,bigint,
+CL_res_vie_cycle,procedure_resultat,BASE TABLE,13,lateIncomeCount,integer,
+CL_res_vie_cycle,procedure_resultat,BASE TABLE,14,toCloseCount,integer,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,1,user_id,text,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,2,id,text,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,3,periodKey,text,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,4,nature,text,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,5,ref,text,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,6,paidCents,bigint,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,7,toPayCents,bigint,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,8,plannedCents,bigint,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,9,capCents,bigint,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,10,engagedCents,bigint,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,11,marginCents,bigint,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,12,over,boolean,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,13,overCount,integer,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,14,lateCount,integer,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,15,lateCents,bigint,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,16,dueTodayCount,integer,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,17,lineCount,integer,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,18,settledCount,integer,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,19,realizationGapCents,bigint,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,20,otherCyclePaidCents,bigint,
+CL_res_vie_natures,procedure_resultat,BASE TABLE,21,monthlyAverageCents,bigint,
+CL_res_vie_projets,procedure_resultat,BASE TABLE,1,user_id,text,
+CL_res_vie_projets,procedure_resultat,BASE TABLE,2,id,text,
+CL_res_vie_projets,procedure_resultat,BASE TABLE,3,periodKey,text,
+CL_res_vie_projets,procedure_resultat,BASE TABLE,4,budgetId,text,
+CL_res_vie_projets,procedure_resultat,BASE TABLE,5,periodPaidCents,bigint,
+CL_res_vie_projets,procedure_resultat,BASE TABLE,6,paidFromWealthCents,bigint,
+CL_res_vie_resultats,procedure_resultat,BASE TABLE,1,user_id,text,
+CL_res_vie_resultats,procedure_resultat,BASE TABLE,2,id,text,
+CL_res_vie_resultats,procedure_resultat,BASE TABLE,3,cycleLinkId,text,
+CL_res_vie_resultats,procedure_resultat,BASE TABLE,4,periodKey,text,
+CL_res_vie_resultats,procedure_resultat,BASE TABLE,5,targetCents,bigint,
+CL_res_vie_resultats,procedure_resultat,BASE TABLE,6,meetsTarget,boolean,
+CL_res_vie_resultats,procedure_resultat,BASE TABLE,7,count,integer,
+CL_res_vie_resultats,procedure_resultat,BASE TABLE,8,metCount,integer,
+CL_res_vie_resultats,procedure_resultat,BASE TABLE,9,totalCents,bigint,
+CL_res_vie_resultats,procedure_resultat,BASE TABLE,10,averageCents,bigint,
+FN_res_abandon,procedure_resultat,BASE TABLE,1,user_id,text,
+FN_res_abandon,procedure_resultat,BASE TABLE,2,id,text,
+FN_res_abandon,procedure_resultat,BASE TABLE,3,envelopeId,text,
+FN_res_abandon,procedure_resultat,BASE TABLE,4,kept,boolean,
+FN_res_abandon,procedure_resultat,BASE TABLE,5,trimmed,boolean,
+FN_res_abandon,procedure_resultat,BASE TABLE,6,cancelled,boolean,
+FN_res_abandon,procedure_resultat,BASE TABLE,7,keptCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,1,user_id,text,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,2,id,text,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,3,targetType,text,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,4,funderType,text,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,5,funderId,text,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,6,fundingSource,text,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,7,fundingSourceLocked,boolean,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,8,regime,boolean,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,9,allocationCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,10,allocationDate,date,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,11,initialAllocationCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,12,approvedOverrunCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,13,billedOverrunCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,14,ceilingCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,15,sharesCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,16,availableCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,17,engagedCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,18,paidCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,19,remainingCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,20,toPayCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,21,uncommittedCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,22,pendingRequestsCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,23,paidBeforeAllocationCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,24,unsharedChargesCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,25,state,text,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,26,deficit,boolean,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,27,nextBillingDate,date,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,28,sharesOverCeilingCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,29,paidOverCeilingCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,30,minAllocationForSharesCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,31,minAllocationForPaidCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,32,allocationAfterBillingCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,33,allocationAfterAbandonCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,34,abandonNeedCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,35,releasedByAbandonCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,36,gapCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,37,keepCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,38,giveBackCents,bigint,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,39,allSubItemsDone,boolean,
+FN_res_enveloppes,procedure_resultat,BASE TABLE,40,returnsCount,integer,
+FN_res_reglements,procedure_resultat,BASE TABLE,1,user_id,text,
+FN_res_reglements,procedure_resultat,BASE TABLE,2,id,text,
+FN_res_reglements,procedure_resultat,BASE TABLE,3,envelopeId,text,
+FN_res_reglements,procedure_resultat,BASE TABLE,4,requesterType,text,
+FN_res_reglements,procedure_resultat,BASE TABLE,5,requesterId,text,
+FN_res_reglements,procedure_resultat,BASE TABLE,6,amountCents,bigint,
+FN_res_reglements,procedure_resultat,BASE TABLE,7,itemPaidCents,bigint,
+FN_res_reglements,procedure_resultat,BASE TABLE,8,itemPaidOthersCents,bigint,
+FN_res_reglements,procedure_resultat,BASE TABLE,9,neededShareCents,bigint,
+FN_res_reglements,procedure_resultat,BASE TABLE,10,shareCents,bigint,
+FN_res_reglements,procedure_resultat,BASE TABLE,11,overShareCents,bigint,
+FN_res_reglements,procedure_resultat,BASE TABLE,12,grantOverrunCents,bigint,
+FN_res_reglements,procedure_resultat,BASE TABLE,13,availableCents,bigint,
+FN_res_reglements,procedure_resultat,BASE TABLE,14,envelopePaidCents,bigint,
+FN_res_reglements,procedure_resultat,BASE TABLE,15,envelopePaidOthersCents,bigint,
+FN_res_reglements,procedure_resultat,BASE TABLE,16,ceilingCents,bigint,
+FN_res_reglements,procedure_resultat,BASE TABLE,17,overCeilingCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,1,user_id,text,
+FN_res_ventilations,procedure_resultat,BASE TABLE,2,id,text,
+FN_res_ventilations,procedure_resultat,BASE TABLE,3,envelopeId,text,
+FN_res_ventilations,procedure_resultat,BASE TABLE,4,requesterType,text,
+FN_res_ventilations,procedure_resultat,BASE TABLE,5,requesterId,text,
+FN_res_ventilations,procedure_resultat,BASE TABLE,6,shareCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,7,engagedCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,8,paidCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,9,openCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,10,unbounded,boolean,
+FN_res_ventilations,procedure_resultat,BASE TABLE,11,paidBeforeCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,12,restMode,text,
+FN_res_ventilations,procedure_resultat,BASE TABLE,13,restCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,14,spentCostCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,15,timeRemainingPct,double precision,
+FN_res_ventilations,procedure_resultat,BASE TABLE,16,timeRemainingCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,17,timeConsumptionPercent,double precision,
+FN_res_ventilations,procedure_resultat,BASE TABLE,18,timeConsumedCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,19,workConsumptionPercent,double precision,
+FN_res_ventilations,procedure_resultat,BASE TABLE,20,purchaseConsumptionPercent,double precision,
+FN_res_ventilations,procedure_resultat,BASE TABLE,21,purchaseEquivalentHours,double precision,
+FN_res_ventilations,procedure_resultat,BASE TABLE,22,cashRemainingCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,23,remainingCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,24,over,boolean,
+FN_res_ventilations,procedure_resultat,BASE TABLE,25,unusedCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,26,requestCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,27,requestOverCeilingCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,28,requestTopUpOverCeilingCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,29,hasCharges,boolean,
+FN_res_ventilations,procedure_resultat,BASE TABLE,30,hasPaidBefore,boolean,
+FN_res_ventilations,procedure_resultat,BASE TABLE,31,notPlannedCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,32,budgetGaugeCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,33,effectiveSpentCents,bigint,
+FN_res_ventilations,procedure_resultat,BASE TABLE,34,computedGaugeCents,bigint,
+MB_res_impact,procedure_resultat,BASE TABLE,1,user_id,text,
+MB_res_impact,procedure_resultat,BASE TABLE,2,id,text,
+MB_res_impact,procedure_resultat,BASE TABLE,3,periodKey,text,
+MB_res_impact,procedure_resultat,BASE TABLE,4,budgetId,text,
+MB_res_impact,procedure_resultat,BASE TABLE,5,receivedCents,bigint,
+MB_res_impact,procedure_resultat,BASE TABLE,6,spentCents,bigint,
+MB_res_impact,procedure_resultat,BASE TABLE,7,netCents,bigint,
+MB_res_impact,procedure_resultat,BASE TABLE,8,toReceiveCents,bigint,
+MB_res_impact,procedure_resultat,BASE TABLE,9,toPayCents,bigint,
+MB_res_impact,procedure_resultat,BASE TABLE,10,expectedNetCents,bigint,
+MB_res_perspectives,procedure_resultat,BASE TABLE,1,user_id,text,
+MB_res_perspectives,procedure_resultat,BASE TABLE,2,id,text,
+MB_res_perspectives,procedure_resultat,BASE TABLE,3,capsCount,integer,
+MB_res_perspectives,procedure_resultat,BASE TABLE,4,capsSumCents,bigint,
+MB_res_perspectives,procedure_resultat,BASE TABLE,5,dueTotalCents,bigint,
+MB_res_perspectives,procedure_resultat,BASE TABLE,6,dueUnrealizedCount,integer,
+MB_res_perspectives,procedure_resultat,BASE TABLE,7,dueUnrealizedNetCents,bigint,
+MB_res_perspectives,procedure_resultat,BASE TABLE,8,goalsTargetTodayCents,bigint,
+MB_res_postes,procedure_resultat,BASE TABLE,1,user_id,text,
+MB_res_postes,procedure_resultat,BASE TABLE,2,id,text,
+MB_res_postes,procedure_resultat,BASE TABLE,3,periodKey,text,
+MB_res_postes,procedure_resultat,BASE TABLE,4,ref,text,
+MB_res_postes,procedure_resultat,BASE TABLE,5,key,text,
+MB_res_postes,procedure_resultat,BASE TABLE,6,direction,text,
+MB_res_postes,procedure_resultat,BASE TABLE,7,label,text,
+MB_res_postes,procedure_resultat,BASE TABLE,8,standard,boolean,
+MB_res_postes,procedure_resultat,BASE TABLE,9,connu,boolean,
+MB_res_postes,procedure_resultat,BASE TABLE,10,ordre,integer,
+MB_res_postes,procedure_resultat,BASE TABLE,11,paidCents,bigint,
+MB_res_postes,procedure_resultat,BASE TABLE,12,remainingCents,bigint,
+MB_res_postes,procedure_resultat,BASE TABLE,13,unrealizedCents,bigint,
+MB_res_postes,procedure_resultat,BASE TABLE,14,plannedCents,bigint,
+MB_res_postes,procedure_resultat,BASE TABLE,15,engagedCents,bigint,
+MB_res_postes,procedure_resultat,BASE TABLE,16,capCents,bigint,
+MB_res_postes,procedure_resultat,BASE TABLE,17,marginCents,bigint,
+MB_res_postes,procedure_resultat,BASE TABLE,18,periodCapCents,bigint,
+MB_res_postes,procedure_resultat,BASE TABLE,19,periodMarginCents,bigint,
+MB_res_postes,procedure_resultat,BASE TABLE,20,usedPct,double precision,
+MB_res_postes,procedure_resultat,BASE TABLE,21,sharePct,double precision,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,1,user_id,text,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,2,id,text,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,3,receivedCents,bigint,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,4,spentCents,bigint,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,5,baseKind,text,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,6,baseCents,bigint,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,7,restCents,bigint,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,8,restSharePct,double precision,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,9,incomePaidCents,bigint,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,10,incomeRemainingCents,bigint,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,11,incomeUnrealizedCents,bigint,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,12,incomePlannedCents,bigint,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,13,chargePaidCents,bigint,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,14,chargeRemainingCents,bigint,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,15,chargeUnrealizedCents,bigint,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,16,chargePlannedCents,bigint,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,17,cappedCount,integer,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,18,capTotalCents,bigint,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,19,engagedTotalCents,bigint,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,20,toCompensateCents,bigint,
+MB_res_postes_totaux,procedure_resultat,BASE TABLE,21,headroomCents,bigint,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,1,user_id,text,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,2,id,text,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,3,budgetId,text,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,4,cycleLinkId,text,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,5,targetCents,bigint,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,6,periods,integer,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,7,startKey,text,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,8,cumulatedCents,bigint,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,9,closedPeriods,integer,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,10,perPeriodCents,bigint,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,11,progressPct,double precision,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,12,endKey,text,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,13,targetToDateCents,bigint,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,14,gapCents,bigint,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,15,onTrack,boolean,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,16,remainingPeriods,integer,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,17,remainingCents,bigint,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,18,requiredPerPeriodCents,bigint,
+MB_res_progression_excedent,procedure_resultat,BASE TABLE,19,reached,boolean,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,1,user_id,text,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,2,id,text,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,3,budgetId,text,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,4,periodStart,date,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,5,periodEnd,date,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,6,incomeRealizedCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,7,chargeRealizedCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,8,incomePlannedCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,9,chargePlannedCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,10,incomeRemainingCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,11,chargeRemainingCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,12,incomeAdvanceCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,13,chargeAdvanceCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,14,projectChargesCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,15,projectIncomesCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,16,patrimoineDrawnCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,17,patrimoineDrawnToEndCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,18,patrimoineDrawnBeforeCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,19,projectPaidCents,bigint,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,20,unlinkedCount,integer,
+MB_res_sommes_periodes,procedure_resultat,BASE TABLE,21,unlinkedCents,bigint,
+MP_res_reglements_cycles,procedure_resultat,BASE TABLE,1,user_id,text,
+MP_res_reglements_cycles,procedure_resultat,BASE TABLE,2,id,text,
+MP_res_reglements_cycles,procedure_resultat,BASE TABLE,3,budgetId,text,
+MP_res_reglements_cycles,procedure_resultat,BASE TABLE,4,fundingSource,text,
+MP_res_reglements_cycles,procedure_resultat,BASE TABLE,5,periodKey,text,
+MP_res_reglements_cycles,procedure_resultat,BASE TABLE,6,paidCents,bigint,
+MP_res_vie_financement,procedure_resultat,BASE TABLE,1,user_id,text,
+MP_res_vie_financement,procedure_resultat,BASE TABLE,2,id,text,
+MP_res_vie_financement,procedure_resultat,BASE TABLE,3,budgetId,text,
+MP_res_vie_financement,procedure_resultat,BASE TABLE,4,periodKey,text,
+MP_res_vie_financement,procedure_resultat,BASE TABLE,5,cents,bigint,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,1,user_id,text,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,2,id,text,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,3,projectCount,integer,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,4,fundedCount,integer,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,5,deficitCount,integer,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,6,allocatedCents,bigint,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,7,paidCents,bigint,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,8,approvedOverrunCents,bigint,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,9,billedOverrunCents,bigint,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,10,overrunCents,bigint,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,11,sharesCents,bigint,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,12,availableCents,bigint,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,13,remainingCents,bigint,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,14,periodPaidCents,bigint,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,15,billableCents,bigint,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,16,lifeSharesCents,bigint,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,17,lifeApprovedOverrunCents,bigint,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,18,lifeBilledOverrunCents,bigint,
+MP_res_vie_synthese,procedure_resultat,BASE TABLE,19,lifePendingRequestsCents,bigint,
+VIEW_CL_bilans,vue,VIEW,1,user_id,text,
+VIEW_CL_bilans,vue,VIEW,2,cycleLinkId,text,
+VIEW_CL_bilans,vue,VIEW,3,periods,bigint,
+VIEW_CL_bilans,vue,VIEW,4,zeroCount,bigint,
+VIEW_CL_bilans,vue,VIEW,5,cumulativeCents,numeric,
+VIEW_CL_bilans,vue,VIEW,6,negativeCount,bigint,
+VIEW_CL_bilans,vue,VIEW,7,positiveCount,bigint,
+VIEW_CL_bilans,vue,VIEW,8,worstCents,bigint,
+VIEW_CL_bilans,vue,VIEW,9,bestCents,bigint,
+VIEW_CL_bilans,vue,VIEW,10,averageCents,bigint,
+VIEW_CL_clotures,vue,VIEW,1,user_id,text,
+VIEW_CL_clotures,vue,VIEW,2,id,text,
+VIEW_CL_clotures,vue,VIEW,3,cycleLinkId,text,
+VIEW_CL_clotures,vue,VIEW,4,periodKey,text,
+VIEW_CL_clotures,vue,VIEW,5,periodStart,date,
+VIEW_CL_clotures,vue,VIEW,6,periodEnd,date,
+VIEW_CL_clotures,vue,VIEW,7,budgetId,text,
+VIEW_CL_clotures,vue,VIEW,8,patrimoineId,text,
+VIEW_CL_clotures,vue,VIEW,9,resultCents,bigint,
+VIEW_CL_clotures,vue,VIEW,10,capitalizationId,text,
+VIEW_CL_clotures,vue,VIEW,11,transferred_cents,bigint,
+VIEW_CL_clotures,vue,VIEW,12,transfer_gap_cents,bigint,
+VIEW_CL_clotures,vue,VIEW,13,allocatedNames,text,
+VIEW_CL_clotures,vue,VIEW,14,allocatedCount,bigint,
+VIEW_CL_clotures,vue,VIEW,15,allocatedCents,numeric,
+VIEW_CL_cycles,vue,VIEW,1,user_id,text,
+VIEW_CL_cycles,vue,VIEW,2,id,text,
+VIEW_CL_cycles,vue,VIEW,3,cycleLinkId,text,
+VIEW_CL_cycles,vue,VIEW,4,idCycle,text,
+VIEW_CL_cycles,vue,VIEW,5,periodKey,text,
+VIEW_CL_cycles,vue,VIEW,6,periodStart,date,
+VIEW_CL_cycles,vue,VIEW,7,periodEnd,date,
+VIEW_CL_cycles,vue,VIEW,8,openedAt,timestamptz,
+VIEW_CL_cycles,vue,VIEW,9,closedAt,timestamptz,
+VIEW_CL_cycles,vue,VIEW,10,bpmCompositionId,text,
+VIEW_CL_cycles,vue,VIEW,11,coreProjectId,text,
+VIEW_CL_cycles,vue,VIEW,12,budgetId,text,
+VIEW_CL_cycles,vue,VIEW,13,patrimoineId,text,
+VIEW_CL_cycles,vue,VIEW,14,budgetName,text,
+VIEW_CL_cycles,vue,VIEW,15,wealth_label,text,
+VIEW_CL_flux_cycle,vue,VIEW,1,user_id,text,
+VIEW_CL_flux_cycle,vue,VIEW,2,cycleId,text,
+VIEW_CL_flux_cycle,vue,VIEW,3,cycleLinkId,text,
+VIEW_CL_flux_cycle,vue,VIEW,4,periodKey,text,
+VIEW_CL_flux_cycle,vue,VIEW,5,periodStart,date,
+VIEW_CL_flux_cycle,vue,VIEW,6,periodEnd,date,
+VIEW_CL_flux_cycle,vue,VIEW,7,budgetId,text,
+VIEW_CL_flux_cycle,vue,VIEW,8,receivedCents,numeric,
+VIEW_CL_flux_cycle,vue,VIEW,9,spentCents,numeric,
+VIEW_CL_flux_cycle,vue,VIEW,10,netCents,numeric,
+VIEW_MB_budgets,vue,VIEW,1,user_id,text,
+VIEW_MB_budgets,vue,VIEW,2,id,text,
+VIEW_MB_budgets,vue,VIEW,3,name,text,
+VIEW_MB_budgets,vue,VIEW,4,role,text,
+VIEW_MB_budgets,vue,VIEW,5,status,text,
+VIEW_MB_budgets,vue,VIEW,6,coreProjectId,text,
+VIEW_MB_budgets,vue,VIEW,7,projectTitle,text,
+VIEW_MB_budgets,vue,VIEW,8,envelopeId,text,
+VIEW_MB_budgets,vue,VIEW,9,parentBudgetId,text,
+VIEW_MB_budgets,vue,VIEW,10,parent_name,text,
+VIEW_MB_budgets,vue,VIEW,11,fundingSource,text,
+VIEW_MB_budgets,vue,VIEW,12,allocationDate,date,
+VIEW_MB_budgets,vue,VIEW,13,allocationCents,bigint,
+VIEW_MB_budgets,vue,VIEW,14,hourlyRateCents,bigint,
+VIEW_MB_parts,vue,VIEW,1,user_id,text,
+VIEW_MB_parts,vue,VIEW,2,budgetId,text,
+VIEW_MB_parts,vue,VIEW,3,coreProjectId,text,
+VIEW_MB_parts,vue,VIEW,4,taskId,text,
+VIEW_MB_parts,vue,VIEW,5,title,text,
+VIEW_MB_parts,vue,VIEW,6,shareCents,bigint,
+VIEW_MB_plafonds,vue,VIEW,1,user_id,text,
+VIEW_MB_plafonds,vue,VIEW,2,budgetId,text,
+VIEW_MB_plafonds,vue,VIEW,3,costCenterRef,text,
+VIEW_MB_plafonds,vue,VIEW,4,costCenterLabel,text,
+VIEW_MB_plafonds,vue,VIEW,5,capCents,bigint,
+VIEW_MB_recurrences,vue,VIEW,1,user_id,text,
+VIEW_MB_recurrences,vue,VIEW,2,id,text,
+VIEW_MB_recurrences,vue,VIEW,3,budgetId,text,
+VIEW_MB_recurrences,vue,VIEW,4,budgetName,text,
+VIEW_MB_recurrences,vue,VIEW,5,label,text,
+VIEW_MB_recurrences,vue,VIEW,6,direction,text,
+VIEW_MB_recurrences,vue,VIEW,7,firstDate,date,
+VIEW_MB_recurrences,vue,VIEW,8,endDate,date,
+VIEW_MB_recurrences,vue,VIEW,9,cancelledAt,date,
+VIEW_MB_recurrences,vue,VIEW,10,cadence,text,
+VIEW_MB_recurrences,vue,VIEW,11,amountCents,bigint,
+VIEW_MB_recurrences,vue,VIEW,12,costCenterId,text,
+VIEW_MB_recurrences,vue,VIEW,13,standardCostCenter,text,
+VIEW_MB_recurrences,vue,VIEW,14,costCenterLabel,text,
+VIEW_MB_recurrences,vue,VIEW,15,categoryLabel,text,
+VIEW_MB_recurrences,vue,VIEW,16,taskTitle,text,
+VIEW_MB_recurrences,vue,VIEW,17,monthlyAverageCents,bigint,
+VIEW_MP_demandes,vue,VIEW,1,user_id,text,
+VIEW_MP_demandes,vue,VIEW,2,id,text,
+VIEW_MP_demandes,vue,VIEW,3,envelopeId,text,
+VIEW_MP_demandes,vue,VIEW,4,budgetId,text,
+VIEW_MP_demandes,vue,VIEW,5,projectTitle,text,
+VIEW_MP_demandes,vue,VIEW,6,taskId,text,
+VIEW_MP_demandes,vue,VIEW,7,taskTitle,text,
+VIEW_MP_demandes,vue,VIEW,8,status,text,
+VIEW_MP_demandes,vue,VIEW,9,amountCents,bigint,
+VIEW_MP_demandes,vue,VIEW,10,requestedAt,date,
+VIEW_MP_demandes,vue,VIEW,11,decidedAt,date,
+VIEW_MP_demandes,vue,VIEW,12,overrun_id,text,
+VIEW_MP_demandes,vue,VIEW,13,overrun_status,text,
+VIEW_MP_demandes,vue,VIEW,14,overrun_cents,bigint,
+VIEW_MP_depassements,vue,VIEW,1,user_id,text,
+VIEW_MP_depassements,vue,VIEW,2,budgetId,text,
+VIEW_MP_depassements,vue,VIEW,3,coreProjectId,text,
+VIEW_MP_depassements,vue,VIEW,4,projectTitle,text,
+VIEW_MP_depassements,vue,VIEW,5,allocationCents,bigint,
+VIEW_MP_depassements,vue,VIEW,6,pendingOverrunCents,numeric,
+VIEW_MP_depassements,vue,VIEW,7,approvedUnbilledCents,numeric,
+VIEW_MP_depassements,vue,VIEW,8,billedOverrunCents,numeric,
+VIEW_MP_dossiers,vue,VIEW,1,user_id,text,
+VIEW_MP_dossiers,vue,VIEW,2,id,text,
+VIEW_MP_dossiers,vue,VIEW,3,projectId,text,
+VIEW_MP_dossiers,vue,VIEW,4,projectTitle,text,
+VIEW_MP_dossiers,vue,VIEW,5,objectif,text,
+VIEW_MP_dossiers,vue,VIEW,6,perimetre,text,
+VIEW_MP_dossiers,vue,VIEW,7,processusCourant,text,
+VIEW_MP_dossiers,vue,VIEW,8,etapeCouranteId,text,
+VIEW_MP_dossiers,vue,VIEW,9,etapeNom,text,
+VIEW_MP_dossiers,vue,VIEW,10,etapeStatut,text,
+VIEW_MP_dossiers,vue,VIEW,11,debutPrevu,date,
+VIEW_MP_dossiers,vue,VIEW,12,finPrevue,date,
+VIEW_MP_imputations,vue,VIEW,1,user_id,text,
+VIEW_MP_imputations,vue,VIEW,2,id,text,
+VIEW_MP_imputations,vue,VIEW,3,budgetId,text,
+VIEW_MP_imputations,vue,VIEW,4,parentBudgetId,text,
+VIEW_MP_imputations,vue,VIEW,5,coreProjectId,text,
+VIEW_MP_imputations,vue,VIEW,6,taskId,text,
+VIEW_MP_imputations,vue,VIEW,7,realizedDate,date,
+VIEW_MP_imputations,vue,VIEW,8,accountingDate,date,
+VIEW_MP_imputations,vue,VIEW,9,effectiveAccountingDate,date,
+VIEW_MP_imputations,vue,VIEW,10,fundingSource,text,
+VIEW_MP_imputations,vue,VIEW,11,plannedFundingSource,text,
+VIEW_MP_imputations,vue,VIEW,12,budgetFundingSource,text,
+VIEW_MP_imputations,vue,VIEW,13,effectiveFundingSource,text,
+VIEW_MP_imputations,vue,VIEW,14,direction,text,
+VIEW_MP_imputations,vue,VIEW,15,realizedAmountCents,bigint,
+VIEW_MP_imputations,vue,VIEW,16,projectMoveCents,bigint,
+VIEW_MP_livrables,vue,VIEW,1,user_id,text,
+VIEW_MP_livrables,vue,VIEW,2,id,text,
+VIEW_MP_livrables,vue,VIEW,3,projectId,text,
+VIEW_MP_livrables,vue,VIEW,4,projectTitle,text,
+VIEW_MP_livrables,vue,VIEW,5,etapeId,text,
+VIEW_MP_livrables,vue,VIEW,6,etapeNom,text,
+VIEW_MP_livrables,vue,VIEW,7,nom,text,
+VIEW_MP_livrables,vue,VIEW,8,processus,text,
+VIEW_MP_livrables,vue,VIEW,9,statut,text,
+VIEW_MP_livrables,vue,VIEW,10,version,text,
+VIEW_MP_livrables,vue,VIEW,11,lien,text,
+VIEW_MP_livrables,vue,VIEW,12,approuvePar,text,
+VIEW_MP_livrables,vue,VIEW,13,approuveLe,date,
+VIEW_MP_projets,vue,VIEW,1,user_id,text,
+VIEW_MP_projets,vue,VIEW,2,id,text,
+VIEW_MP_projets,vue,VIEW,3,title,text,
+VIEW_MP_projets,vue,VIEW,4,taskCount,bigint,
+VIEW_MP_projets,vue,VIEW,5,estimatedTaskCount,bigint,
+VIEW_MP_projets,vue,VIEW,6,done,bigint,
+VIEW_MP_projets,vue,VIEW,7,plannedHundredths,numeric,
+VIEW_MP_projets,vue,VIEW,8,spentHundredths,numeric,
+VIEW_MP_qualite,vue,VIEW,1,user_id,text,
+VIEW_MP_qualite,vue,VIEW,2,id,text,
+VIEW_MP_qualite,vue,VIEW,3,projectId,text,
+VIEW_MP_qualite,vue,VIEW,4,projectTitle,text,
+VIEW_MP_qualite,vue,VIEW,5,produitId,text,
+VIEW_MP_qualite,vue,VIEW,6,produitNom,text,
+VIEW_MP_qualite,vue,VIEW,7,etapeId,text,
+VIEW_MP_qualite,vue,VIEW,8,etapeNom,text,
+VIEW_MP_qualite,vue,VIEW,9,methode,text,
+VIEW_MP_qualite,vue,VIEW,10,responsable,text,
+VIEW_MP_qualite,vue,VIEW,11,prevuLe,date,
+VIEW_MP_qualite,vue,VIEW,12,faitLe,date,
+VIEW_MP_qualite,vue,VIEW,13,resultat,text,
+VIEW_MP_taches,vue,VIEW,1,user_id,text,
+VIEW_MP_taches,vue,VIEW,2,id,text,
+VIEW_MP_taches,vue,VIEW,3,title,text,
+VIEW_MP_taches,vue,VIEW,4,status,text,
+VIEW_MP_taches,vue,VIEW,5,projectId,text,
+VIEW_MP_taches,vue,VIEW,6,projectTitle,text,
+VIEW_MP_taches,vue,VIEW,7,startDate,date,
+VIEW_MP_taches,vue,VIEW,8,dueDate,date,
+VIEW_MP_taches,vue,VIEW,9,completedAt,timestamptz,
+VIEW_MP_taches,vue,VIEW,10,plannedHours,numeric,
+VIEW_MP_taches,vue,VIEW,11,spentHours,numeric,
+VIEW_MP_taches,vue,VIEW,12,remaining_hours,numeric,
+VIEW_MQ_calendrier,vue,VIEW,1,user_id,text,
+VIEW_MQ_calendrier,vue,VIEW,2,id,text,
+VIEW_MQ_calendrier,vue,VIEW,3,kind,text,
+VIEW_MQ_calendrier,vue,VIEW,4,date,date,
+VIEW_MQ_calendrier,vue,VIEW,5,label,text,
+VIEW_MQ_calendrier,vue,VIEW,6,status,text,
+VIEW_MQ_calendrier,vue,VIEW,7,budgetId,text,
+VIEW_MQ_calendrier,vue,VIEW,8,taskId,text,
+VIEW_MQ_calendrier,vue,VIEW,9,displayAmountCents,bigint,
+VIEW_MQ_flux_jour,vue,VIEW,1,user_id,text,
+VIEW_MQ_flux_jour,vue,VIEW,2,budgetId,text,
+VIEW_MQ_flux_jour,vue,VIEW,3,realizedDate,date,
+VIEW_MQ_flux_jour,vue,VIEW,4,costCenterRef,text,
+VIEW_MQ_flux_jour,vue,VIEW,5,payments,bigint,
+VIEW_MQ_flux_jour,vue,VIEW,6,expense_cents,numeric,
+VIEW_MQ_flux_jour,vue,VIEW,7,income_cents,numeric,
+VIEW_MQ_flux_jour,vue,VIEW,8,net_cents,numeric,
+VIEW_MQ_mouvements,vue,VIEW,1,user_id,text,
+VIEW_MQ_mouvements,vue,VIEW,2,id,text,
+VIEW_MQ_mouvements,vue,VIEW,3,budgetId,text,
+VIEW_MQ_mouvements,vue,VIEW,4,budgetName,text,
+VIEW_MQ_mouvements,vue,VIEW,5,role,text,
+VIEW_MQ_mouvements,vue,VIEW,6,coreProjectId,text,
+VIEW_MQ_mouvements,vue,VIEW,7,projectTitle,text,
+VIEW_MQ_mouvements,vue,VIEW,8,recurrenceId,text,
+VIEW_MQ_mouvements,vue,VIEW,9,recurring_label,text,
+VIEW_MQ_mouvements,vue,VIEW,10,occurrenceDate,date,
+VIEW_MQ_mouvements,vue,VIEW,11,label,text,
+VIEW_MQ_mouvements,vue,VIEW,12,direction,text,
+VIEW_MQ_mouvements,vue,VIEW,13,status,text,
+VIEW_MQ_mouvements,vue,VIEW,14,date,date,
+VIEW_MQ_mouvements,vue,VIEW,15,realizedDate,date,
+VIEW_MQ_mouvements,vue,VIEW,16,accountingDate,date,
+VIEW_MQ_mouvements,vue,VIEW,17,effectiveAccountingDate,date,
+VIEW_MQ_mouvements,vue,VIEW,18,amountCents,bigint,
+VIEW_MQ_mouvements,vue,VIEW,19,realizedAmountCents,bigint,
+VIEW_MQ_mouvements,vue,VIEW,20,differenceCents,bigint,
+VIEW_MQ_mouvements,vue,VIEW,21,signedPaidCents,bigint,
+VIEW_MQ_mouvements,vue,VIEW,22,costCenterId,text,
+VIEW_MQ_mouvements,vue,VIEW,23,standardCostCenter,text,
+VIEW_MQ_mouvements,vue,VIEW,24,costCenterLabel,text,
+VIEW_MQ_mouvements,vue,VIEW,25,categoryId,text,
+VIEW_MQ_mouvements,vue,VIEW,26,categoryLabel,text,
+VIEW_MQ_mouvements,vue,VIEW,27,taskId,text,
+VIEW_MQ_mouvements,vue,VIEW,28,taskTitle,text,
+VIEW_MQ_mouvements,vue,VIEW,29,costCenterRef,text,
+VIEW_MQ_mouvements,vue,VIEW,30,displayLabel,text,
+VIEW_MQ_mouvements,vue,VIEW,31,displayAmountCents,bigint,
+VIEW_MQ_mouvements,vue,VIEW,32,projectTaskLabel,text,
+VIEW_PARAM_garanties,vue,VIEW,1,table,text,
+VIEW_PARAM_garanties,vue,VIEW,2,garantie,text,
+VIEW_PARAM_garanties,vue,VIEW,3,validee,boolean,
+VIEW_PARAM_garanties,vue,VIEW,4,regle,text,
+VIEW_PARAM_orphelins,vue,VIEW,1,user_id,text,
+VIEW_PARAM_orphelins,vue,VIEW,2,collection,text,
+VIEW_PARAM_orphelins,vue,VIEW,3,champ,text,
+VIEW_PARAM_orphelins,vue,VIEW,4,id,text,
+VIEW_PARAM_orphelins,vue,VIEW,5,cible,text,
+VIEW_PT_capitalisations,vue,VIEW,1,user_id,text,
+VIEW_PT_capitalisations,vue,VIEW,2,id,text,
+VIEW_PT_capitalisations,vue,VIEW,3,patrimoineId,text,
+VIEW_PT_capitalisations,vue,VIEW,4,date,date,
+VIEW_PT_capitalisations,vue,VIEW,5,amountCents,bigint,
+VIEW_PT_capitalisations,vue,VIEW,6,periodKey,text,
+VIEW_PT_capitalisations,vue,VIEW,7,cumulativeCents,numeric,
+VIEW_PT_objectifs,vue,VIEW,1,user_id,text,
+VIEW_PT_objectifs,vue,VIEW,2,id,text,
+VIEW_PT_objectifs,vue,VIEW,3,patrimoineId,text,
+VIEW_PT_objectifs,vue,VIEW,4,title,text,
+VIEW_PT_objectifs,vue,VIEW,5,targetDate,date,
+VIEW_PT_objectifs,vue,VIEW,6,targetCents,bigint,
+VIEW_PT_objectifs,vue,VIEW,7,removed,boolean,
+VIEW_PT_objectifs,vue,VIEW,8,stock_cents,numeric,
+VIEW_PT_objectifs,vue,VIEW,9,differenceCents,numeric,
+VIEW_PT_objectifs,vue,VIEW,10,projectTitle,text,
+VIEW_PT_objectifs,vue,VIEW,11,status,text,
+VIEW_PT_patrimoine,vue,VIEW,1,user_id,text,
+VIEW_PT_patrimoine,vue,VIEW,2,id,text,
+VIEW_PT_patrimoine,vue,VIEW,3,label,text,
+VIEW_PT_patrimoine,vue,VIEW,4,coreProjectId,text,
+VIEW_PT_patrimoine,vue,VIEW,5,principalBudgetId,text,
+VIEW_PT_patrimoine,vue,VIEW,6,openingStockCents,bigint,
+VIEW_PT_patrimoine,vue,VIEW,7,capitalizedCents,numeric,
+VIEW_PT_patrimoine,vue,VIEW,8,stock_cents,numeric,

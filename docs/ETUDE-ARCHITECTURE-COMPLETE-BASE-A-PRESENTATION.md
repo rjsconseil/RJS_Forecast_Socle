@@ -230,7 +230,7 @@ flowchart TB
 | Couche | Emplacement | Mesures (inventaire du 19/12/2026, commit `296a000`) |
 |---|---|---|
 | Base | `base-de-donnees/` + base `rjs_forecast` | 20 fichiers SQL (6 256 lignes) ; **115 tables** (49 collections + 12 `PARAM_` + 54 tables d’entrées et de résultats) ; 24 vues ; **127 fonctions** (126 déclarées + `outils."FUNC_version_code"()` écrite par l’installateur) ; **35 procédures** ; 0 déclencheur ; 225 index ; **94 garanties validées** (56 CHECK + 38 clés étrangères) ; 16 index uniques métier ; **844 colonnes** cataloguées ; 39 lectures nommées ; **242 objets** dans `PARAM_objets_sql` ; 24 Mo |
-| Code d’installation | `base-de-donnees/{schema,installation,scripts}/` | **2 753 lignes** : `installation/recharger.mjs` 1 061, `schema/declarations.mjs` 929, `installation/installer.mjs` 293, `scripts/base.mjs` 149, `installation/preparer.mjs` 142, `installation/base-essai.mjs` 112, `schema/tables-de-base.mjs` 34, `installation/version.mjs` 33 |
+| Code d’installation | `base-de-donnees/{schema,installation,scripts}/` | **2 951 lignes** : `installation/recharger.mjs` 1 061, `schema/declarations.mjs` 929, `installation/installer.mjs` 293, `scripts/champs.mjs` 198, `scripts/base.mjs` 149, `installation/preparer.mjs` 142, `installation/base-essai.mjs` 112, `schema/tables-de-base.mjs` 34, `installation/version.mjs` 33 |
 | Contrats partagés | `shared/` | formules (`shared/calc/`), textes (`shared/rjsf-texte/`), sections, cibles sémantiques, contrat TypeScript `shared/api/contracts.d.mts` |
 | Socle N0 | `api/src/socle/` | Object Management, gestion des données (`api/src/socle/data/`), paramètres, calculs, textes, authentification |
 | Modules | `api/src/modules/` | **12 modules**, 84 fichiers, 15 679 lignes ; **21 extensions** (26 fournisseurs) ; 1 composition ; 23 variables ; 36 métriques ; 80 commandes nommées |
@@ -593,7 +593,7 @@ demande de dépassement → `POST /api/bpm/overruns/:id/decision` (`decideProjec
 | Job | Durée observée (PR #222) | Contenu |
 |---|---:|---|
 | **Mode de la PR** | ~7 s | `scripts/mode-pr.mjs` : une PR est **socle** ou **application**, jamais les deux (étiquette `transition-socle` pour l’exception) |
-| **API** | ~19 min 43 s | PostgreSQL 16 ; **installation complète d’une base vide** (`base:installer` puis `base:verifier`) ; tests API avec couverture (96,30 % des lignes) ; `api:check` ; contrat ; contrôles `calculs`, `calculs-js`, `acces`, `procedures`, `vocabulaire`, `formats`, `couleurs`, `listes`, `noms`, `pilotage`, `seuils`, `textes`, `carte` ; audit et extraction des styles ; jeux d’essai (`seeds:check`) |
+| **API** | ~19 min 43 s | PostgreSQL 16 ; **installation complète d’une base vide** (`base:installer`, `base:verifier`, `base:champs -- --verifier`) ; tests API avec couverture (≥ 96 % des lignes) ; `api:check` ; contrat ; contrôles `calculs`, `calculs-js`, `acces`, `procedures`, `vocabulaire`, `formats`, `couleurs`, `listes`, `noms`, `pilotage`, `seuils`, `textes`, `carte` ; audit et extraction des styles ; jeux d’essai (`seeds:check`) |
 | **Site** | ~1 min 29 s | lint, tests Vitest avec plancher de couverture, build de production, artefact (site + manifeste) |
 | **Interface** | ~7 min 26 s | site construit servi comme en production (`SOCLE_USE_MANIFEST=1`), Chromium : `e2e:auth` (5 étapes) puis `e2e:ci` (31 vérifications) |
 
@@ -1204,7 +1204,7 @@ Cheminement réalisé (chaque jalon par une PR socle séparée, sans toucher à 
 | `api/src/socle/data/engines/sgbd.mjs` | exécution | tout le site : écritures, partitions, journal, limites de connexion, `LISTEN` / `pg_notify` |
 | `api/src/socle/data/engines/pg-screens.mjs` | exécution (pool de `sgbd.mjs`) | `socle.lecture` et donc toutes les lectures calculées : 39 lectures, 23 variables, 36 métriques, gardes sur brouillon |
 | `api/src/socle/index.mjs` (écritures d’ouverture via le moteur) | exécution | `PARAM_formules`, `PARAM_reglages` réécrits à l’ouverture |
-| `base-de-donnees/installation/installer.mjs`, `recharger.mjs`, `preparer.mjs`, `base-essai.mjs`, `base-de-donnees/scripts/base.mjs` | hors exécution (ligne de commande, tests, CI) | installation, mise à jour du Mac, préparation et nettoyage du cache, bases d’essai |
+| `base-de-donnees/installation/installer.mjs`, `recharger.mjs`, `preparer.mjs`, `base-essai.mjs`, `base-de-donnees/scripts/{base,champs}.mjs` | hors exécution (ligne de commande, tests, CI) | installation, mise à jour du Mac, préparation/nettoyage du cache, dictionnaire SQL (`FORECAST-CHAMPS.csv`), bases d’essai |
 | `scripts/e2e-ci.mjs`, `api/scripts/seed*.mjs`, `scripts/seeds-check.mjs` | hors exécution, **bases d’essai seulement** | parcours de bout en bout, jeux d’essai |
 
 ## 4.5 Mon projet de vie et BPM-Astra face à face
@@ -1257,7 +1257,7 @@ archivée, comparé au code `296a000` :
 | E11 | `docs/ARCHITECTURE.md` § 7.4 | « 125 fonctions déclarées » | **Corrigé** : 126 déclarées (`FUNC_FN_source_financement` ajoutée au Jalon F2), 127 en base |
 | E12 | `docs/bascule-des-calculs-en-base.md` § 4 et § 5 | « 125 / 126 fonctions », « 8 fonctions » dans `00-regles.sql`, « 13 anciennes bases » | **Corrigé** : 126 / 127, 9 fonctions, 20 bases |
 | E13 | `docs/MON-PROJET-DE-VIE.md` | `pendingCapRefs`, `removedCapRefs` | **Corrigé** : états `pending` et `removed` de `MB_budget_caps` |
-| E14 | `docs/FORECAST-CHAMPS.csv` | export antérieur au Jalon F5 (contient `MP_project_overruns`, `MP_task_budget_requests`) | Cliché historique ; la référence vivante est `PARAM_colonnes` et `base-de-donnees/schema/declarations.mjs` |
+| E14 | `docs/FORECAST-CHAMPS.csv` | export antérieur au Jalon F5 (contient `MP_project_overruns`, `MP_task_budget_requests`) | **Corrigé et automatisé** : régénéré depuis une installation vierge par `npm run base:champs` (139 objets, 1 992 champs, catégorisés) et verrouillé en CI (`npm run base:champs -- --verifier`, `api/test/champs-base.test.mjs`) ; `docs/FORECAST-SQL.md`, `docs/FORECAST-CONTROLES.sql` (exécuté en test) et `base-de-donnees/README.md` alignés |
 
 ## 5.4 Corrections par rapport à la version 2.0 (archivée)
 
@@ -1283,7 +1283,7 @@ archivée, comparé au code `296a000` :
 
 | Besoin | Où | À ne pas faire |
 |---|---|---|
-| Nouvelle donnée persistée | `base-de-donnees/schema/declarations.mjs` (colonnes, index partiels, `CORE_TENANT_UNIQUE` si la table est parente, `CORE_BUSINESS_INDEXES`, `CORE_FOREIGN_KEYS`, `CORE_GARANTIES`), `shared/sections.json`, nature du module, `05-controles.sql` (`VIEW_PARAM_orphelins`), `recharger.mjs` si une colonne change de nom ou de type, préfixe d’identifiant dans `web/src/app/platform/source-link.ts` | DDL dans `api/` ; table hors préfixe de section ; JSONB métier lu par le SQL ; index redondant |
+| Nouvelle donnée persistée | `base-de-donnees/schema/declarations.mjs` (colonnes, index partiels, `CORE_TENANT_UNIQUE` si la table est parente, `CORE_BUSINESS_INDEXES`, `CORE_FOREIGN_KEYS`, `CORE_GARANTIES`), `shared/sections.json`, nature du module, `05-controles.sql` (`VIEW_PARAM_orphelins`), `recharger.mjs` si une colonne change de nom ou de type, `npm run base:champs` (`docs/FORECAST-CHAMPS.csv`), préfixe d’identifiant dans `web/src/app/platform/source-link.ts` | DDL dans `api/` ; table hors préfixe de section ; JSONB métier lu par le SQL ; index redondant ; oublier `npm run base:champs` |
 | Nouveau mécanisme de financement | zone `FN_` (`api/src/modules/financement/`, `10-financement-fn.sql`) et spécialisation par extension (`financementTargets`) dans le module consommateur | Ajouter des colonnes de financement sur `MB_budgets` ou les tables `MP_` hors descente explicite de l’enveloppe |
 | Nouveau calcul sur les données | `FUNC_<SEC>_…` + `FUNC_<SEC>_…_entrees` (entrées communes par `FUNC_entrees_famille`) + tables `_ent_` / `_res_` + `PROC_<SEC>_…` + ligne du lot + lecture dans `03-lectures.sql` et déclaration du module (§ 3.9) | Calcul en JavaScript ; `SELECT *` ; `pages` trop larges |
 | Règle ou formule réglable | `PARAM_formules` / réglage déclaré, lecture par `outils."FUNC_reglage_*"` ; une page de Réglages (`controle:pilotage`) | Constante dans un écran |
@@ -1303,15 +1303,16 @@ archivée, comparé au code `296a000` :
 1. **Annoncer le mode** (socle ou application) et créer la branche depuis `origin/main` dans un dossier de travail
    (`git fetch origin main && git checkout -B <branche> origin/main`).
 2. **Modifier** : code, objets SQL (`base-de-donnees/objets/`), déclaration du schéma, liste `FICHIERS` si un fichier est
-   ajouté, migrations de `recharger.mjs` si une table change, textes, contrat si l’API ou l’interface change, tests (dont
-   un test de schéma pour toute nouvelle contrainte), documentation (`docs/ARCHITECTURE.md`, cette étude), ligne du
-   `CHANGELOG.md`.
+   ajouté, migrations de `recharger.mjs` si une table change, `npm run base:champs` si une table, colonne ou vue change,
+   textes, contrat si l’API ou l’interface change, tests (dont un test de schéma pour toute nouvelle contrainte),
+   documentation (`docs/ARCHITECTURE.md`, cette étude), ligne du `CHANGELOG.md`.
 3. **Contrôles statiques** : `api:check`, `contrat`, `vocabulaire -- --verifier`, `controle:acces`, `controle:procedures`,
    `controle:calculs`, `controle:calculs-js`, `controle:carte`, `controle:couleurs`, `controle:formats`,
    `controle:listes`, `controle:noms`, `controle:pilotage`, `controle:seuils`, `controle:textes`, `styles:audit`,
    `styles:extract -- --check`, `lint`, `mode -- --base origin/main`.
-4. **Installer** une base vide et la vérifier : `npm run base:installer -- --url <base vide>` puis
-   `npm run base:verifier -- --url <base vide>` (reproduit le début du job API).
+4. **Installer** une base vide et la vérifier : `npm run base:installer -- --url <base vide>`,
+   `npm run base:verifier -- --url <base vide>` puis `npm run base:champs -- --verifier --url <base vide>` (reproduit
+   le début du job API).
 5. **Si une table ou le SQL change : répétition sur copie réelle** : restaurer une copie de `rjs_forecast` dans une base
    jetable, recharger vers une seconde base jetable avec les nouveaux scripts (`installer` + `rechargerDepuis`), vérifier
    `garantiesNonValidees = 0`, `liensCasses = 0`, **0 écart** valeur par valeur sur les vues et fonctions touchées pour

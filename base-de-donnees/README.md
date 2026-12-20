@@ -35,8 +35,9 @@ npm run base:installer        # installe une base vide
 npm run base:verifier         # base installée par les scripts à jour ? tables, colonnes, garanties, objets, liens, cache
 npm run base:sauvegarder      # pg_dump dans base-de-donnees/sauvegardes/
 npm run base:mettre-a-jour    # le site arrêté : sauvegarde, base neuve installée, données rechargées, vérifiées, échange
-npm run base:preparer         # prépare à chaud les 3 lots (CL, MB, MP) pour le jour courant ou --jour AAAA-MM-JJ
+npm run base:preparer         # prépare à chaud les 4 lots (CL, FN, MB, MP) pour le jour courant ou --jour AAAA-MM-JJ
 npm run base:nettoyer         # purge PARAM_lancements (> --retention-jours 30) et lignes de cache orphelines
+npm run base:champs           # régénère docs/FORECAST-CHAMPS.csv depuis une base vierge (--verifier contrôle en CI)
 ```
 
 `base:mettre-a-jour` :

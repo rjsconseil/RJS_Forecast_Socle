@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — dictionnaire SQL auto-généré et maintenable (`base:champs`, clôture E14) — 20 décembre 2026
+
+- **Générateur déterministe `npm run base:champs`** (`base-de-donnees/scripts/champs.mjs`) : régénère `docs/FORECAST-CHAMPS.csv` directement depuis une installation vierge de `base-de-donnees/` (139 objets catégorisés : 49 collections, 12 tables techniques `PARAM_`, 27 tables d'entrées et 27 tables de résultats de procédures, 24 vues `VIEW_` ; 1 992 champs).
+- **Verrouillage anti-dérive en CI** : vérification `npm run base:champs -- --verifier` dans le job `api` de `.github/workflows/ci.yml` (sur la base `socle_installation`) et dans `api/test/champs-base.test.mjs`, qui exécute également toutes les requêtes de contrôle de `docs/FORECAST-CONTROLES.sql`.
+- **Documentation alignée (clôture E14)** : mise à jour de `docs/FORECAST-SQL.md`, `docs/FORECAST-CONTROLES.sql` (`VIEW_`), `base-de-donnees/README.md`, `docs/ARCHITECTURE.md` et `docs/ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md`.
+
 ## Socle — connecteur partagé (3c)
 
 - La connexion MPV, les modèles et les brouillons vivent dans `platform/connexion`. Les tests API vérifient les verbes et les chemins publiés. Les tests Angular vérifient le contrat d’erreur commun dans les deux sens.

@@ -71,6 +71,7 @@ jobs:
           PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -c 'CREATE DATABASE socle_installation'
           npm run base:installer -- --url postgres://rjs:rjs@localhost:5432/socle_installation
           npm run base:verifier -- --url postgres://rjs:rjs@localhost:5432/socle_installation
+          npm run base:champs -- --verifier --url postgres://rjs:rjs@localhost:5432/socle_installation
       - name: Tests de l'API (avec couverture)
         run: npm run test:api:coverage
       - name: Contrôle statique de l'API
