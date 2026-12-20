@@ -14,6 +14,7 @@ const PAGES_FINANCEMENT = [
   '/api/bpm/directives', '/api/bpm/meteo',
   '/api/budget', '/api/projects', '/api/tasks', '/api/aa', '/api/calendar',
   '/api/admin/metrics', '/api/admin/calculs-de-base',
+  '/api/om/checks', '/api/om/objects', '/api/om/debug', '/api/om/export.zip',
 ];
 
 export const financementLectures = [

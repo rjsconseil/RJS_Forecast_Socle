@@ -31,6 +31,31 @@
   ],
   "textes": [
     {
+      "cle": "meteo.regle.orageUn",
+      "famille": "Météo : règle du temps",
+      "texte": "Un signal en alerte ou plus."
+    },
+    {
+      "cle": "meteo.regle.oragePlusieurs",
+      "famille": "Météo : règle du temps",
+      "texte": "{seuil} signaux en alerte ou plus."
+    },
+    {
+      "cle": "meteo.regle.nuagesUn",
+      "famille": "Météo : règle du temps",
+      "texte": "Un signal en alerte."
+    },
+    {
+      "cle": "meteo.regle.nuagesDeux",
+      "famille": "Météo : règle du temps",
+      "texte": "Un ou deux signaux en alerte."
+    },
+    {
+      "cle": "meteo.regle.nuagesPlusieurs",
+      "famille": "Météo : règle du temps",
+      "texte": "De un à {max} signaux en alerte."
+    },
+    {
       "cle": "meteo.regle.eclaircies",
       "famille": "Météo : règle du temps",
       "texte": "Aucune alerte, mais au moins un signal à surveiller ou à renseigner."
@@ -64,6 +89,21 @@
       "cle": "meteo.resultats.aucun",
       "famille": "Météo : projet de vie",
       "texte": "Aucun {terme:TS_Cycle} clos pour l’instant."
+    },
+    {
+      "cle": "meteo.echeances.retardEtSemaine",
+      "famille": "Météo : projet de vie",
+      "texte": "{nombre} {accord:nombre|règlement|règlements} en retard, {autres} {accord:autres|autre|autres} d’ici 7 jours."
+    },
+    {
+      "cle": "meteo.echeances.retard",
+      "famille": "Météo : projet de vie",
+      "texte": "{nombre} {accord:nombre|règlement|règlements} en retard."
+    },
+    {
+      "cle": "meteo.echeances.semaine",
+      "famille": "Météo : projet de vie",
+      "texte": "{nombre} {accord:nombre|règlement attendu|règlements attendus} d’ici 7 jours."
     },
     {
       "cle": "meteo.echeances.aucune",
@@ -114,6 +154,16 @@
       "cle": "meteo.projet.sansTache",
       "famille": "Météo : projets de la vie",
       "texte": "Aucune {terme:TS_Tache} : le projet n’avance pas encore."
+    },
+    {
+      "cle": "meteo.taches.enRetard",
+      "famille": "Météo : projets de la vie",
+      "texte": "En retard : {taches}."
+    },
+    {
+      "cle": "meteo.taches.semaine",
+      "famille": "Météo : projets de la vie",
+      "texte": "{nombre} {terme:TS_Tache|#nombre} {accord:nombre|arrive|arrivent} à {terme:TS_Echeance} cette semaine."
     },
     {
       "cle": "meteo.taches.dansLesTemps",
@@ -2921,9 +2971,29 @@
       "texte": "Le solde prévu {terme:TS_Cloture|au} est négatif : les charges prévues dépassent {terme:TS_Entree|les} {terme:TS_Cycle|du}."
     },
     {
+      "cle": "message.sante.cycle.aConfigurer",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{Terme:TS_Cycle} à configurer : renseignez {terme:TS_JourDAncrage|le} pour suivre {terme:TS_Periode|le}."
+    },
+    {
       "cle": "message.sante.cycle.negatif",
       "famille": "Messages : santé du projet de vie",
       "texte": "{Terme:TS_Cycle} clôturé avec {terme:TS_Resultat|un} négatif : il a réduit {terme:TS_Patrimoine|le}."
+    },
+    {
+      "cle": "message.sante.cycle.nonRealiseesDeux",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{Terme:TS_Cycle} clôturé avec {entrees} {accord:entrees|entrée jamais reçue|entrées jamais reçues} ({montantEntrees}) et {charges} {accord:charges|charge jamais réglée|charges jamais réglées} ({montantCharges}) : hors de son {terme:TS_Resultat}. Un règlement tardif comptera à sa date réelle, depuis « {Terme:TS_Echeance|pluriel} à traiter »."
+    },
+    {
+      "cle": "message.sante.cycle.nonRealiseesEntrees",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{Terme:TS_Cycle} clôturé avec {nombre} {accord:nombre|entrée jamais reçue|entrées jamais reçues} ({montant}) : hors de son {terme:TS_Resultat}. Un règlement tardif comptera à sa date réelle, depuis « {Terme:TS_Echeance|pluriel} à traiter »."
+    },
+    {
+      "cle": "message.sante.cycle.nonRealiseesCharges",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{Terme:TS_Cycle} clôturé avec {nombre} {accord:nombre|charge jamais réglée|charges jamais réglées} ({montant}) : hors de son {terme:TS_Resultat}. Un règlement tardif comptera à sa date réelle, depuis « {Terme:TS_Echeance|pluriel} à traiter »."
     },
     {
       "cle": "message.sante.entrees.retard",
@@ -2941,9 +3011,24 @@
       "texte": "Le solde prévu est {ecart|montant} en dessous du budget initial {terme:TS_Cycle|du}."
     },
     {
+      "cle": "message.sante.indispensables.sansPeriode",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{Terme:TS_Cycle} à configurer : aucune {terme:TS_Periode} à lire."
+    },
+    {
       "cle": "message.sante.indispensables.retard",
       "famille": "Messages : santé du projet de vie",
       "texte": "{nombre} {accord:nombre|charge indispensable en retard de paiement.|charges indispensables en retard de paiement.}"
+    },
+    {
+      "cle": "message.sante.indispensables.plafondDepasse",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{nombre} {terme:TS_Poste|#nombre} {accord:nombre|indispensable au-delà de son|indispensables au-delà de leur} {terme:TS_Plafond}."
+    },
+    {
+      "cle": "message.sante.indispensables.plafondDepassePeriode",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{nombre} {terme:TS_Poste|#nombre} {accord:nombre|indispensable au-delà de son|indispensables au-delà de leur} {terme:TS_Plafond} sur cette {terme:TS_Periode}."
     },
     {
       "cle": "message.sante.indispensables.aujourdhui",
@@ -2954,6 +3039,21 @@
       "cle": "message.sante.indispensables.plafond",
       "famille": "Messages : santé du projet de vie",
       "texte": "{Terme:TS_Poste|un} ou une catégorie {terme:TS_Indispensable} approche de son {terme:TS_Plafond}."
+    },
+    {
+      "cle": "message.sante.indispensables.aucune",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Aucune charge {terme:TS_Indispensable} prévue : complétez le budget type (loyer, courses, transport…)."
+    },
+    {
+      "cle": "message.sante.courantes.plafondDepasse",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{nombre} {terme:TS_Poste|#nombre} {accord:nombre|courant au-delà de son|courants au-delà de leur} {terme:TS_Plafond}."
+    },
+    {
+      "cle": "message.sante.courantes.plafondDepassePeriode",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{nombre} {terme:TS_Poste|#nombre} {accord:nombre|courant au-delà de son|courants au-delà de leur} {terme:TS_Plafond} sur cette {terme:TS_Periode}."
     },
     {
       "cle": "message.sante.courantes.retard",
@@ -3006,9 +3106,39 @@
       "texte": "Le dernier {terme:TS_Cycle} clôturé est négatif."
     },
     {
+      "cle": "message.sante.resultats.sansObjectifClosNegatifs",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{nombre} {terme:TS_Cycle|#nombre} {accord:nombre|clôturé|clôturés}, cumul {cumul}, dont {negatifs} {accord:negatifs|négatif|négatifs} : fixez un objectif d’excédent ou {terme:TS_EpargneVisee|un} dans la vision pour les mesurer."
+    },
+    {
+      "cle": "message.sante.resultats.sansObjectifClos",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "{nombre} {terme:TS_Cycle|#nombre} {accord:nombre|clôturé|clôturés}, cumul {cumul} : fixez un objectif d’excédent ou {terme:TS_EpargneVisee|un} dans la vision pour les mesurer."
+    },
+    {
+      "cle": "message.sante.resultats.sansObjectif",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Aucun objectif d’excédent ni {terme:TS_EpargneVisee} : fixez-en un dans la vision."
+    },
+    {
+      "cle": "message.sante.patrimoine.sansStock",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Stock d’ouverture à renseigner pour suivre {terme:TS_Patrimoine|le}."
+    },
+    {
       "cle": "message.sante.patrimoine.negatif",
       "famille": "Messages : santé du projet de vie",
       "texte": "{Terme:TS_Patrimoine} à date sous zéro : simple information, il remonte avec les {terme:TS_Resultat|pluriel} positifs des prochains {terme:TS_Cycle|pluriel}."
+    },
+    {
+      "cle": "message.sante.patrimoine.baisseCloture",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Ce {terme:TS_Cycle} clôturé a fait baisser {terme:TS_Patrimoine|le}."
+    },
+    {
+      "cle": "message.sante.patrimoine.baisseEnCours",
+      "famille": "Messages : santé du projet de vie",
+      "texte": "Ce {terme:TS_Cycle} fait baisser {terme:TS_Patrimoine|le} à ce jour."
     },
     {
       "cle": "message.sante.patrimoine.sansObjectif",

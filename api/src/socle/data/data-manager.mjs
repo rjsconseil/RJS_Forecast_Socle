@@ -278,7 +278,7 @@ export class DataManager {
       const parts = [...this.keys].map((k) => this.#part(k));
       const stamp = [sys, ...parts].map((p) => `${p.key}:${p.revision}`).join('|');
       if (this.full?.stamp === stamp) {
-        if (!screenData(this.full.view)) this.#reunirLots(this.full.view);
+        this.#reunirLots(this.full.view);
         return this.full.view;
       }
       const journal = [sys, ...parts].flatMap((p) => p.journal);
@@ -293,22 +293,24 @@ export class DataManager {
   }
 
   /**
-   * Les lots de la vue complète : ceux des vues de chaque user, réunis (les clés des lots sont des identifiants,
-   * uniques sur tout le site). Rien n'est attaché tant qu'un user n'a pas les siens.
+   * Les lots de la vue complète : ceux des vues de chaque user pour le jour en cours, réunis lot par lot
+   * (les clés des lots sont des identifiants uniques sur tout le site). Un profil sans lot encore préparé n'efface
+   * plus les lots déjà calculés par PostgreSQL pour les autres profils.
    */
   #reunirLots(view) {
     if (!this.engine.readScreens) return;
-    const parUser = [...this.keys].map((k) => screenData(this.viewOf(k)));
-    if (parUser.some((lots) => !lots)) return;
-    const jour = parUser[0]?.day ?? today();
-    if (parUser.some((lots) => lots.day !== jour)) return;
+    const jour = today();
+    const parUser = [...this.keys].map((k) => screenData(this.viewOf(k))).filter((lots) => lots && lots.day === jour);
+    if (!parUser.length) return;
     const reunis = {};
     for (const nom of this.engine.screenNames) {
+      const presents = parUser.filter((lots) => lots[nom]);
+      if (!presents.length) continue;
       const lignes = new Map();
-      for (const lots of parUser) for (const [cle, ligne] of lots[nom] ?? []) lignes.set(cle, ligne);
+      for (const lots of presents) for (const [cle, ligne] of lots[nom]) lignes.set(cle, ligne);
       reunis[nom] = lignes;
     }
-    attacherLots(view, jour, reunis);
+    if (Object.keys(reunis).length) attacherLots(view, jour, reunis);
   }
 
   /**
@@ -362,6 +364,18 @@ export class DataManager {
     this.#fullDepth += 1;
     try {
       await this.#refreshAll();
+      // Vue complète (ex. GET /api/om/checks, /api/om/debug, /api/om/objects) : préparer les lots SQL demandés
+      // par la route pour chaque profil chargé, afin que PRJ-01/PRJ-02/PRJ-03 s'exécutent 100 % depuis PostgreSQL.
+      if (this.engine.readScreens && this.lotsDe && screens) {
+        const requested = this.lotsDe(screens);
+        if (requested?.length) {
+          for (const k of this.keys) {
+            if (this.parts.has(k)) {
+              await prepareScreens(this.engine, this.viewOf(k), k, this.#part(k).revision, requested);
+            }
+          }
+        }
+      }
       return await DATA_CONTEXT.run({ userId: null }, fn);
     } finally {
       this.#fullDepth -= 1;

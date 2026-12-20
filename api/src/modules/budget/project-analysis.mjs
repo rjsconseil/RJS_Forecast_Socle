@@ -245,7 +245,8 @@ export function fundingChecks(state, periodOf = () => null) {
     try {
       fig = fundingFigures(state, b, now);
     } catch (err) {
-      // Vue complète (tous les users) : les chiffres du financement sont calculés par la base user par user.
+      // Vue complète sans lots préparés : les chiffres du financement viennent exclusivement de PostgreSQL
+      // (préparés par `within(null, ..., { screens })` sur `/api/om/checks|objects|debug|export.zip`).
       if (!(err instanceof DomainError) || err.code !== 'LOTS_ABSENTS') throw err;
       out.push({ ...check('PRJ-01', 'integrity', 'budget', `Projet ${b.name} : parts des tâches dans le budget autorisé`,
         'somme des parts ≤ budget attribué + dépassements autorisés', 'contrôle fait dans la vue du user (chiffres calculés par la base)', 'not-run', [b.id]), execution: 'not-run' });

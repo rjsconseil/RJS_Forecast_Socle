@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 export const CLE_VERSION = '@installation';
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const DOSSIERS = ['objets', 'schema', 'installation'];
-const FICHIERS_PARTAGES = ['../shared/etats.mjs'];
+const FICHIERS_PARTAGES = ['../shared/etats.mjs', '../shared/diagnostics.mjs'];
 
 function fichiers(dossier) {
   return readdirSync(dossier, { withFileTypes: true }).flatMap((e) => {

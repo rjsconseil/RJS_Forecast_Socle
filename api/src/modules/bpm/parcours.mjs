@@ -1,9 +1,11 @@
 // BPM — le parcours du cycle en cinq étapes : préparer, vivre, mener ses projets, clôturer, faire grandir le patrimoine.
-// Lecture seule, tirée des volets du projet de vie (life.mjs) : pour chaque étape, son état (à faire, à surveiller, à jour),
+// Lecture seule, tirée des volets du projet de vie (life.mjs) via le cadre unique `evaluerDiagnostic`
+// (`shared/diagnostics.mjs` / table `PARAM_diagnostics`) : pour chaque étape, son état (à faire, à surveiller, à jour),
 // la phrase qui dit pourquoi (RJSF TM, famille « Messages : parcours du cycle ») et un nombre quand il y en a un ; puis
 // la prochaine étape à faire. Les écrans lisent ce bloc tel quel : aucun état ni aucune priorité ne se calcule à l'écran.
 // Générique : il sert toute interface bâtie sur BPM (BPM-Astra, Mon projet de vie…).
 import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
+import { evaluerDiagnostic } from '../../../../shared/diagnostics.mjs';
 
 /** Les étapes, dans l'ordre du parcours. */
 export const ETAPES_DU_PARCOURS = Object.freeze(['preparer', 'vivre', 'projets', 'cloturer', 'patrimoine']);
@@ -17,44 +19,65 @@ export const PRIORITE_DU_PARCOURS = Object.freeze(['cloturer', 'preparer', 'vivr
 /** Étape proposée quand rien n'est à faire : le geste du quotidien, noter ce qui est reçu et dépensé. */
 export const ETAPE_PAR_DEFAUT = 'vivre';
 
-// La phrase de chaque cas est écrite ici par sa clé (texteDuSite) : les contrôles des textes relient ainsi chaque phrase
-// du catalogue au code qui l'écrit ; l'inventaire des cas est dans RJSF TM › situations (parcours.<étape>).
-const etape = (cle, etat, texte, nombre = null) => ({ cle, ordre: ETAPES_DU_PARCOURS.indexOf(cle) + 1, etat, nombre, texte });
+const TON_VERS_ETAT = Object.freeze({ alert: 'a-faire', unknown: 'a-faire', watch: 'a-surveiller', ok: 'a-jour' });
+
+// La phrase de chaque cas est écrite ici par sa clé (texteDuSite) et évaluée par le cadre unique `evaluerDiagnostic` :
+// les contrôles des textes relient chaque phrase du catalogue au code qui l'écrit ; l'ordre et le ton viennent de PARAM_diagnostics.
+function evaluerEtape(cle, propositions) {
+  const d = evaluerDiagnostic(`parcours.${cle}`, propositions);
+  return {
+    cle,
+    ordre: ETAPES_DU_PARCOURS.indexOf(cle) + 1,
+    etat: d.etat ?? TON_VERS_ETAT[d.ton],
+    nombre: d.nombre ?? null,
+    texte: d.texte,
+  };
+}
 
 function preparer({ cycle, natures, budgetType }) {
-  if (cycle.status !== 'active' || !cycle.period) return etape('preparer', 'a-faire', texteDuSite('message.parcours.preparer.cycle'));
-  if (budgetType.empty) return etape('preparer', 'a-faire', texteDuSite('message.parcours.preparer.budget'));
   const nombre = (natures.indispensable.overCount ?? 0) + (natures.courante.overCount ?? 0);
-  if (nombre) return etape('preparer', 'a-surveiller', texteDuSite('message.parcours.preparer.plafonds', { nombre }), nombre);
-  return etape('preparer', 'a-jour', texteDuSite('message.parcours.preparer.pret'));
+  return evaluerEtape('preparer', [
+    { cle: 'parcours.preparer.cycle', si: cycle.status !== 'active' || !cycle.period, texte: () => texteDuSite('message.parcours.preparer.cycle') },
+    { cle: 'parcours.preparer.budget', si: Boolean(budgetType.empty), texte: () => texteDuSite('message.parcours.preparer.budget') },
+    { cle: 'parcours.preparer.plafonds', si: Boolean(nombre), nombre, texte: () => texteDuSite('message.parcours.preparer.plafonds', { nombre }) },
+    { cle: 'parcours.preparer.pret', si: true, texte: () => texteDuSite('message.parcours.preparer.pret') },
+  ]);
 }
 
 function vivre({ dueSoon }) {
-  if (dueSoon.lateCount) return etape('vivre', 'a-faire', texteDuSite('message.parcours.vivre.retards', { nombre: dueSoon.lateCount }), dueSoon.lateCount);
   const aujourdhui = dueSoon.lines.filter((l) => l.status === 'due').length;
-  if (aujourdhui) return etape('vivre', 'a-faire', texteDuSite('message.parcours.vivre.aujourdhui', { nombre: aujourdhui }), aujourdhui);
-  return etape('vivre', 'a-jour', texteDuSite('message.parcours.vivre.aJour'));
+  return evaluerEtape('vivre', [
+    { cle: 'parcours.vivre.retards', si: Boolean(dueSoon.lateCount), nombre: dueSoon.lateCount, texte: () => texteDuSite('message.parcours.vivre.retards', { nombre: dueSoon.lateCount }) },
+    { cle: 'parcours.vivre.aujourdhui', si: Boolean(aujourdhui), etat: 'a-faire', nombre: aujourdhui, texte: () => texteDuSite('message.parcours.vivre.aujourdhui', { nombre: aujourdhui }) },
+    { cle: 'parcours.vivre.aJour', si: true, texte: () => texteDuSite('message.parcours.vivre.aJour') },
+  ]);
 }
 
 function projets({ projects }) {
   const decisions = projects.pendingRequests.length + projects.taskRequestCount;
-  if (decisions) return etape('projets', 'a-faire', texteDuSite('message.parcours.projets.decisions', { nombre: decisions }), decisions);
-  if (projects.deficitCount) return etape('projets', 'a-surveiller', texteDuSite('message.parcours.projets.deficit', { nombre: projects.deficitCount }), projects.deficitCount);
-  return etape('projets', 'a-jour', texteDuSite('message.parcours.projets.aJour'));
+  return evaluerEtape('projets', [
+    { cle: 'parcours.projets.decisions', si: Boolean(decisions), nombre: decisions, texte: () => texteDuSite('message.parcours.projets.decisions', { nombre: decisions }) },
+    { cle: 'parcours.projets.deficit', si: Boolean(projects.deficitCount), nombre: projects.deficitCount, texte: () => texteDuSite('message.parcours.projets.deficit', { nombre: projects.deficitCount }) },
+    { cle: 'parcours.projets.aJour', si: true, texte: () => texteDuSite('message.parcours.projets.aJour') },
+  ]);
 }
 
 function cloturer({ cycle, results }, { clotureProche }) {
-  if (results.toCloseCount) return etape('cloturer', 'a-faire', texteDuSite('message.parcours.cloturer.aCloturer', { nombre: results.toCloseCount }), results.toCloseCount);
   const jours = cycle.reading === 'current' ? cycle.days?.left ?? null : null;
-  if (jours !== null && jours <= clotureProche) return etape('cloturer', 'a-surveiller', texteDuSite('message.parcours.cloturer.proche', { nombre: jours }), jours);
-  if (jours !== null) return etape('cloturer', 'a-jour', texteDuSite('message.parcours.cloturer.plusTard', { nombre: jours }), jours);
-  return etape('cloturer', 'a-jour', texteDuSite('message.parcours.cloturer.aJour'));
+  return evaluerEtape('cloturer', [
+    { cle: 'parcours.cloturer.aCloturer', si: Boolean(results.toCloseCount), nombre: results.toCloseCount, texte: () => texteDuSite('message.parcours.cloturer.aCloturer', { nombre: results.toCloseCount }) },
+    { cle: 'parcours.cloturer.proche', si: jours !== null && jours <= clotureProche, nombre: jours, texte: () => texteDuSite('message.parcours.cloturer.proche', { nombre: jours }) },
+    { cle: 'parcours.cloturer.plusTard', si: jours !== null, nombre: jours, texte: () => texteDuSite('message.parcours.cloturer.plusTard', { nombre: jours }) },
+    { cle: 'parcours.cloturer.aJour', si: true, texte: () => texteDuSite('message.parcours.cloturer.aJour') },
+  ]);
 }
 
 function patrimoine({ patrimoine: p }) {
-  if (p.stockCents === null) return etape('patrimoine', 'a-faire', texteDuSite('message.parcours.patrimoine.pointDeDepart'));
-  if (p.objectiveCents === null || p.objectiveCents === undefined) return etape('patrimoine', 'a-faire', texteDuSite('message.parcours.patrimoine.objectif'));
-  return etape('patrimoine', 'a-jour', texteDuSite('message.parcours.patrimoine.aJour'));
+  return evaluerEtape('patrimoine', [
+    { cle: 'parcours.patrimoine.pointDeDepart', si: p.stockCents === null, texte: () => texteDuSite('message.parcours.patrimoine.pointDeDepart') },
+    { cle: 'parcours.patrimoine.objectif', si: p.objectiveCents === null || p.objectiveCents === undefined, texte: () => texteDuSite('message.parcours.patrimoine.objectif') },
+    { cle: 'parcours.patrimoine.aJour', si: true, texte: () => texteDuSite('message.parcours.patrimoine.aJour') },
+  ]);
 }
 
 /**

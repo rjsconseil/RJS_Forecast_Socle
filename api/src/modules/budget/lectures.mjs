@@ -52,6 +52,7 @@ const PAGES_FINANCEMENT = [
 const PAGES_SOMMES = [
   ...PAGES_FINANCEMENT, '/api/bpm/centers', '/api/bpm/incomes', '/api/bpm/spending-caps', '/api/bpm/caps-review',
   '/api/bpm/impact', '/api/bpm/events',
+  '/api/om/checks', '/api/om/objects', '/api/om/debug', '/api/om/export.zip',
 ];
 
 export const budgetLectures = [
