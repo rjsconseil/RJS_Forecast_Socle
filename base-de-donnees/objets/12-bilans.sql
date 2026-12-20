@@ -666,364 +666,51 @@ CREATE TABLE IF NOT EXISTS "CL_res_bilans_registre" (
   user_id text NOT NULL, id text NOT NULL, rang integer, "budgetId" text, "coreProjectId" text, name text, "fundingSource" text, "allocationCents" bigint, "closedCents" bigint, "provisionalCents" bigint,
   PRIMARY KEY (user_id, id));
 
+CALL outils."PROC_declarer_famille"('bilans',
+  $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_bilans_entrees_communes"($1) e$e$,
+  '12-bilans.sql');
+
+CALL outils."PROC_declarer_procedure"('PROC_CL_bilans', 'CL', 'bilans', 20, ARRAY['bilans'], '12-bilans.sql');
 -- Faits des bilans calculés du profil, au jour donné (calcul : "FUNC_CL_bilans").
 CREATE OR REPLACE PROCEDURE "PROC_CL_bilans"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_CL_bilans';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `bilans` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('bilans', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_bilans_entrees_communes"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "CL_ent_bilans" WHERE user_id = profil;
-      INSERT INTO "CL_ent_bilans" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_bilans_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_bilans_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."cycleLinkId", r."periodKey", r."closureId", r."receivedCount", r."paidCount",
-        r."indispensablePaidCents", r."indispensableCount", r."courantePaidCents", r."couranteCount",
-        r."projetPaidCents", r."projetCount", r."projectsCents", r."withdrawnCents", r."allocatedCount",
-        r."allocatedCents", r."allocatedNames", r."capsOverCount", r."capsOverCents", r."unrealizedCount",
-        r."unrealizedCents", r."openCount", r."openCents", r."biggestLabel", r."biggestCents", r."biggestDate",
-        r."biggestProject", r."sharesGranted", r."sharesGrantedCents", r."sharesRefused", r."overrunsApproved",
-        r."overrunsApprovedCents", r."overrunsBilledCents", r."otherClosedCount", r."otherBestCents",
-        r."otherWorstCents", r."closedCount"
-        FROM "CL_res_bilans" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."cycleLinkId", f."periodKey", f."closureId", f."receivedCount", f."paidCount",
-        f."indispensablePaidCents", f."indispensableCount", f."courantePaidCents", f."couranteCount",
-        f."projetPaidCents", f."projetCount", f."projectsCents", f."withdrawnCents", f."allocatedCount",
-        f."allocatedCents", f."allocatedNames", f."capsOverCount", f."capsOverCents", f."unrealizedCount",
-        f."unrealizedCents", f."openCount", f."openCents", f."biggestLabel", f."biggestCents", f."biggestDate",
-        f."biggestProject", f."sharesGranted", f."sharesGrantedCents", f."sharesRefused", f."overrunsApproved",
-        f."overrunsApprovedCents", f."overrunsBilledCents", f."otherClosedCount", f."otherBestCents",
-        f."otherWorstCents", f."closedCount"
-        FROM "FUNC_CL_bilans"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "CL_ent_bilans" WHERE user_id = profil;
-    INSERT INTO "CL_ent_bilans" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_bilans_entrees"(profil) e;
-    DELETE FROM "CL_res_bilans" WHERE user_id = profil;
-    INSERT INTO "CL_res_bilans" (user_id, id, "cycleLinkId", "periodKey", "closureId", "receivedCount", "paidCount", "indispensablePaidCents",
-      "indispensableCount", "courantePaidCents", "couranteCount", "projetPaidCents", "projetCount",
-      "projectsCents", "withdrawnCents", "allocatedCount", "allocatedCents", "allocatedNames", "capsOverCount",
-      "capsOverCents", "unrealizedCount", "unrealizedCents", "openCount", "openCents", "biggestLabel",
-      "biggestCents", "biggestDate", "biggestProject", "sharesGranted", "sharesGrantedCents", "sharesRefused",
-      "overrunsApproved", "overrunsApprovedCents", "overrunsBilledCents", "otherClosedCount", "otherBestCents",
-      "otherWorstCents", "closedCount")
-    SELECT profil, f.id, f."cycleLinkId", f."periodKey", f."closureId", f."receivedCount", f."paidCount",
-      f."indispensablePaidCents", f."indispensableCount", f."courantePaidCents", f."couranteCount",
-      f."projetPaidCents", f."projetCount", f."projectsCents", f."withdrawnCents", f."allocatedCount",
-      f."allocatedCents", f."allocatedNames", f."capsOverCount", f."capsOverCents", f."unrealizedCount",
-      f."unrealizedCents", f."openCount", f."openCents", f."biggestLabel", f."biggestCents", f."biggestDate",
-      f."biggestProject", f."sharesGranted", f."sharesGrantedCents", f."sharesRefused", f."overrunsApproved",
-      f."overrunsApprovedCents", f."overrunsBilledCents", f."otherClosedCount", f."otherBestCents",
-      f."otherWorstCents", f."closedCount"
-    FROM "FUNC_CL_bilans"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."cycleLinkId", r."periodKey", r."closureId", r."receivedCount", r."paidCount",
-    r."indispensablePaidCents", r."indispensableCount", r."courantePaidCents", r."couranteCount",
-    r."projetPaidCents", r."projetCount", r."projectsCents", r."withdrawnCents", r."allocatedCount",
-    r."allocatedCents", r."allocatedNames", r."capsOverCount", r."capsOverCents", r."unrealizedCount",
-    r."unrealizedCents", r."openCount", r."openCents", r."biggestLabel", r."biggestCents", r."biggestDate",
-    r."biggestProject", r."sharesGranted", r."sharesGrantedCents", r."sharesRefused", r."overrunsApproved",
-    r."overrunsApprovedCents", r."overrunsBilledCents", r."otherClosedCount", r."otherBestCents",
-    r."otherWorstCents", r."closedCount"
-    FROM "CL_res_bilans" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_CL_bilans', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
--- Projets de la vie dans chaque bilan du profil, au jour donné (calcul : "FUNC_CL_bilans_projets").
+CALL outils."PROC_declarer_procedure"('PROC_CL_bilans_projets', 'CL', 'bilans_projets', 21, ARRAY['bilans'], '12-bilans.sql');
+-- Projets de chaque bilan de période (calcul : "FUNC_CL_bilans_projets").
 CREATE OR REPLACE PROCEDURE "PROC_CL_bilans_projets"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_CL_bilans_projets';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `bilans` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('bilans', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_bilans_entrees_communes"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "CL_ent_bilans_projets" WHERE user_id = profil;
-      INSERT INTO "CL_ent_bilans_projets" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_bilans_projets_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_bilans_projets_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."periodKey", r.rang, r."fundingSource", r."budgetId", r."coreProjectId", r.name, r."paidCents",
-        r."paymentCount", r."allocationCents", r."allocationDate", r."allocatedInPeriod", r."paidToDateCents",
-        r.recorded
-        FROM "CL_res_bilans_projets" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."periodKey", f.rang, f."fundingSource", f."budgetId", f."coreProjectId", f.name, f."paidCents",
-        f."paymentCount", f."allocationCents", f."allocationDate", f."allocatedInPeriod", f."paidToDateCents",
-        f.recorded
-        FROM "FUNC_CL_bilans_projets"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "CL_ent_bilans_projets" WHERE user_id = profil;
-    INSERT INTO "CL_ent_bilans_projets" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_bilans_projets_entrees"(profil) e;
-    DELETE FROM "CL_res_bilans_projets" WHERE user_id = profil;
-    INSERT INTO "CL_res_bilans_projets" (user_id, id, "periodKey", rang, "fundingSource", "budgetId", "coreProjectId", name, "paidCents", "paymentCount",
-      "allocationCents", "allocationDate", "allocatedInPeriod", "paidToDateCents", recorded)
-    SELECT profil, f.id, f."periodKey", f.rang, f."fundingSource", f."budgetId", f."coreProjectId", f.name, f."paidCents",
-      f."paymentCount", f."allocationCents", f."allocationDate", f."allocatedInPeriod", f."paidToDateCents",
-      f.recorded
-    FROM "FUNC_CL_bilans_projets"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."periodKey", r.rang, r."fundingSource", r."budgetId", r."coreProjectId", r.name, r."paidCents",
-    r."paymentCount", r."allocationCents", r."allocationDate", r."allocatedInPeriod", r."paidToDateCents",
-    r.recorded
-    FROM "CL_res_bilans_projets" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_CL_bilans_projets', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
--- Postes dans chaque bilan calculé du profil, au jour donné (calcul : "FUNC_CL_bilans_postes").
+CALL outils."PROC_declarer_procedure"('PROC_CL_bilans_postes', 'CL', 'bilans_postes', 22, ARRAY['bilans'], '12-bilans.sql');
+-- Postes et dépassements de plafonds de chaque bilan de période (calcul : "FUNC_CL_bilans_postes").
 CREATE OR REPLACE PROCEDURE "PROC_CL_bilans_postes"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_CL_bilans_postes';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `bilans` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('bilans', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_bilans_entrees_communes"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "CL_ent_bilans_postes" WHERE user_id = profil;
-      INSERT INTO "CL_ent_bilans_postes" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_bilans_postes_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_bilans_postes_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."periodKey", r.sorte, r.rang, r.ref, r.label, r."paidCents", r."capCents", r."overCents",
-        r.projects
-        FROM "CL_res_bilans_postes" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."periodKey", f.sorte, f.rang, f.ref, f.label, f."paidCents", f."capCents", f."overCents",
-        f.projects
-        FROM "FUNC_CL_bilans_postes"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "CL_ent_bilans_postes" WHERE user_id = profil;
-    INSERT INTO "CL_ent_bilans_postes" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_bilans_postes_entrees"(profil) e;
-    DELETE FROM "CL_res_bilans_postes" WHERE user_id = profil;
-    INSERT INTO "CL_res_bilans_postes" (user_id, id, "periodKey", sorte, rang, ref, label, "paidCents", "capCents", "overCents", projects)
-    SELECT profil, f.id, f."periodKey", f.sorte, f.rang, f.ref, f.label, f."paidCents", f."capCents", f."overCents",
-      f.projects
-    FROM "FUNC_CL_bilans_postes"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."periodKey", r.sorte, r.rang, r.ref, r.label, r."paidCents", r."capCents", r."overCents",
-    r.projects
-    FROM "CL_res_bilans_postes" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_CL_bilans_postes', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
--- Totaux des bilans de chaque cycle du profil, au jour donné (calcul : "FUNC_CL_bilans_totaux").
+CALL outils."PROC_declarer_procedure"('PROC_CL_bilans_totaux', 'CL', 'bilans_totaux', 23, ARRAY['bilans'], '12-bilans.sql');
+-- Totaux et tendances sur les 36 dernières périodes (calcul : "FUNC_CL_bilans_totaux").
 CREATE OR REPLACE PROCEDURE "PROC_CL_bilans_totaux"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_CL_bilans_totaux';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `bilans` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('bilans', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_bilans_entrees_communes"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "CL_ent_bilans_totaux" WHERE user_id = profil;
-      INSERT INTO "CL_ent_bilans_totaux" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_bilans_totaux_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_bilans_totaux_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."closedCount", r."capitalizedCents", r."projectsClosedCents", r."withdrawnCents",
-        r."projectsRetainedCents", r."recentAverageCents", r."previousAverageCents", r.direction
-        FROM "CL_res_bilans_totaux" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."closedCount", f."capitalizedCents", f."projectsClosedCents", f."withdrawnCents",
-        f."projectsRetainedCents", f."recentAverageCents", f."previousAverageCents", f.direction
-        FROM "FUNC_CL_bilans_totaux"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "CL_ent_bilans_totaux" WHERE user_id = profil;
-    INSERT INTO "CL_ent_bilans_totaux" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_bilans_totaux_entrees"(profil) e;
-    DELETE FROM "CL_res_bilans_totaux" WHERE user_id = profil;
-    INSERT INTO "CL_res_bilans_totaux" (user_id, id, "closedCount", "capitalizedCents", "projectsClosedCents", "withdrawnCents", "projectsRetainedCents",
-      "recentAverageCents", "previousAverageCents", direction)
-    SELECT profil, f.id, f."closedCount", f."capitalizedCents", f."projectsClosedCents", f."withdrawnCents",
-      f."projectsRetainedCents", f."recentAverageCents", f."previousAverageCents", f.direction
-    FROM "FUNC_CL_bilans_totaux"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."closedCount", r."capitalizedCents", r."projectsClosedCents", r."withdrawnCents",
-    r."projectsRetainedCents", r."recentAverageCents", r."previousAverageCents", r.direction
-    FROM "CL_res_bilans_totaux" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_CL_bilans_totaux', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
--- Réglé de chaque projet sur les bilans du profil, au jour donné (calcul : "FUNC_CL_bilans_registre").
+CALL outils."PROC_declarer_procedure"('PROC_CL_bilans_registre', 'CL', 'bilans_registre', 24, ARRAY['bilans'], '12-bilans.sql');
+-- Registre des projets sur les bilans du cycle (calcul : "FUNC_CL_bilans_registre").
 CREATE OR REPLACE PROCEDURE "PROC_CL_bilans_registre"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_CL_bilans_registre';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `bilans` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('bilans', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_bilans_entrees_communes"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "CL_ent_bilans_registre" WHERE user_id = profil;
-      INSERT INTO "CL_ent_bilans_registre" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_bilans_registre_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_bilans_registre_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r.rang, r."budgetId", r."coreProjectId", r.name, r."fundingSource", r."allocationCents",
-        r."closedCents", r."provisionalCents"
-        FROM "CL_res_bilans_registre" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f.rang, f."budgetId", f."coreProjectId", f.name, f."fundingSource", f."allocationCents",
-        f."closedCents", f."provisionalCents"
-        FROM "FUNC_CL_bilans_registre"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "CL_ent_bilans_registre" WHERE user_id = profil;
-    INSERT INTO "CL_ent_bilans_registre" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_bilans_registre_entrees"(profil) e;
-    DELETE FROM "CL_res_bilans_registre" WHERE user_id = profil;
-    INSERT INTO "CL_res_bilans_registre" (user_id, id, rang, "budgetId", "coreProjectId", name, "fundingSource", "allocationCents", "closedCents",
-      "provisionalCents")
-    SELECT profil, f.id, f.rang, f."budgetId", f."coreProjectId", f.name, f."fundingSource", f."allocationCents",
-      f."closedCents", f."provisionalCents"
-    FROM "FUNC_CL_bilans_registre"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r.rang, r."budgetId", r."coreProjectId", r.name, r."fundingSource", r."allocationCents",
-    r."closedCents", r."provisionalCents"
-    FROM "CL_res_bilans_registre" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_CL_bilans_registre', profil, jour, mode, resultat, issue, empreinte);
 END $$;

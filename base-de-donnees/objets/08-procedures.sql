@@ -1,16 +1,16 @@
 -- Procédures de calcul. Tout traitement de calcul en base est une procédure nommée par sa sorte puis sa section
--- (PROC_MQ_, PROC_MP_, PROC_MB_, PROC_PT_, PROC_CL_…), appelée toujours de la même façon :
+-- (PROC_MQ_, PROC_MP_, PROC_MB_, PROC_PT_, PROC_CL_, PROC_FN_…), appelée toujours de la même façon :
 --   CALL "PROC_<SEC>_<traitement>"(profil text, jour date, mode text, input_… typés, resultat, issue, empreinte)
 -- Ses fonctions d'appoint s'appellent FUNC_<SEC>_…, celles de la boîte à outils outils."FUNC_…" / outils."PROC_…".
--- Partie 1, récupération des données d'entrée : les entrées lues dans les tables (fonction « …_entrees ») et les
---   paramètres, dont les entrées calculées ailleurs (préfixe input_), donnent une empreinte.
--- Partie 2, traitement, selon le mode :
---   'entrees'     : rend seulement les entrées (et les enregistre si la transaction peut écrire) ;
---   'total'       : si l'empreinte est celle du résultat enregistré, rend la table de résultats ; sinon calcule et
---                   rend la sortie directement (le site lance ensuite 'enregistrer' en arrière-plan) ;
---   'enregistrer' : enregistre les entrées et le résultat avec leur empreinte, puis rend la table de résultats.
+--
+-- Cadre unique piloté par catalogue (modèle PARAM_formules étendu aux procédures, Lot S3a) :
+--   - "PARAM_familles_entrees" concentre chaque brique d'empreinte mémoïsée (1 seule déclaration par famille) ;
+--   - "PARAM_procedures" concentre la déclaration de chaque procédure (section, ordre, familles, tables, colonnes,
+--     requêtes SQL pré-compilées et dépendances tables/formules auto-extraites) ;
+--   - outils."PROC_executer_traitement" porte l'unique cadre invariant d'exécution des 3 modes ('entrees', 'total',
+--     'enregistrer') ;
+--   - outils."PROC_executer_lot" porte l'unique cadre invariant des lots de section (PROC_<SEC>_lot).
 -- La version du code SQL entre dans l'empreinte : une procédure corrigée ne sert jamais un ancien résultat.
--- Les petites conversions de présentation restent dans les SELECT.
 
 -- Boîte à outils commune (« package » outils) : ce qui sert à toutes les procédures, écrit une seule fois.
 CREATE SCHEMA IF NOT EXISTS outils;
@@ -114,6 +114,42 @@ CREATE TABLE IF NOT EXISTS "PARAM_lancements" (
 );
 CREATE INDEX IF NOT EXISTS "PARAM_lancements_procedure" ON "PARAM_lancements" (procedure, "lanceLe");
 
+-- Familles d'entrées mémoïsées : source unique de chaque requête d'empreinte et de ses dépendances tables/formules.
+CREATE TABLE IF NOT EXISTS "PARAM_familles_entrees" (
+  famille text PRIMARY KEY,
+  "sql" text NOT NULL,
+  "tablesLues" text[] NOT NULL DEFAULT '{}',
+  "formulesLues" text[] NOT NULL DEFAULT '{}',
+  fichier text NOT NULL
+);
+
+-- Registre unique des procédures de calcul (27 procédures) : métadonnées, dépendances et requêtes SQL pré-compilées.
+CREATE TABLE IF NOT EXISTS "PARAM_procedures" (
+  nom text PRIMARY KEY,
+  section text NOT NULL,
+  traitement text NOT NULL,
+  ordre integer NOT NULL,
+  familles text[] NOT NULL,
+  "fonctionEntrees" text NOT NULL,
+  "fonctionCalcul" text NOT NULL,
+  "tableEntrees" text NOT NULL,
+  "tableResultat" text NOT NULL,
+  "colonnesEntrees" text[] NOT NULL,
+  "colonnesResultat" text[] NOT NULL,
+  "idExpr" text,
+  "ordreResultat" text,
+  "tablesLues" text[] NOT NULL DEFAULT '{}',
+  "formulesLues" text[] NOT NULL DEFAULT '{}',
+  "sqlEntDelete" text NOT NULL,
+  "sqlEntInsert" text NOT NULL,
+  "sqlEntSelect" text NOT NULL,
+  "sqlResSelect" text NOT NULL,
+  "sqlCalcSelect" text NOT NULL,
+  "sqlResDelete" text NOT NULL,
+  "sqlResInsert" text NOT NULL,
+  fichier text NOT NULL
+);
+
 -- Le résultat enregistré d'une procédure pour un profil repose-t-il sur ces entrées ?
 CREATE OR REPLACE FUNCTION outils."FUNC_resultat_a_jour"(nom text, profil text, empreinte text) RETURNS boolean
 LANGUAGE sql STABLE AS $$
@@ -178,6 +214,265 @@ BEGIN
   END LOOP;
 END $$;
 
+-- Introspection automatique des dépendances (tables métier + clés PARAM_formules) d'un bloc SQL et de ses fonctions FUNC_*.
+CREATE OR REPLACE FUNCTION outils."FUNC_dependances_sql"(p_sql text, OUT tables_lues text[], OUT formules_lues text[])
+LANGUAGE plpgsql STABLE AS $$
+DECLARE
+  corps text := coalesce(p_sql, '');
+  fn text;
+  vus text[] := ARRAY[]::text[];
+  a_explorer text[];
+  niveau integer := 0;
+  def text;
+BEGIN
+  LOOP
+    EXIT WHEN niveau >= 3;
+    niveau := niveau + 1;
+    SELECT coalesce(array_agg(DISTINCT m[1]), ARRAY[]::text[]) INTO a_explorer
+    FROM regexp_matches(corps, '"(FUNC_[A-Z]+_[A-Za-z0-9_]+)"', 'g') m
+    WHERE NOT (m[1] = ANY(vus));
+    EXIT WHEN coalesce(array_length(a_explorer, 1), 0) = 0;
+    FOREACH fn IN ARRAY a_explorer LOOP
+      vus := array_append(vus, fn);
+      SELECT pg_get_functiondef(p.oid) INTO def
+      FROM pg_proc p
+      WHERE p.pronamespace = current_schema()::regnamespace AND p.proname = fn
+      LIMIT 1;
+      IF def IS NOT NULL THEN
+        corps := corps || E'\n' || def;
+      END IF;
+    END LOOP;
+  END LOOP;
+
+  SELECT coalesce(array_agg(DISTINCT t ORDER BY t), ARRAY[]::text[]) INTO tables_lues
+  FROM (
+    SELECT m[1] AS t
+    FROM regexp_matches(corps, '(?:FROM|JOIN)\s+"((?:SY|REG|MP|MB|MQ|CL|PT|FN|AA)_[A-Za-z0-9_]+)"', 'gi') m
+    WHERE m[1] !~ '^[A-Z]+_(ent|res)_'
+    UNION
+    SELECT m2[1] AS t
+    FROM regexp_matches(corps, '(?:FROM|JOIN)\s+"(VIEW_[A-Za-z0-9_]+)"', 'gi') v
+    JOIN pg_views pv ON pv.schemaname = current_schema() AND pv.viewname = v[1]
+    CROSS JOIN LATERAL regexp_matches(pv.definition, '"((?:SY|REG|MP|MB|MQ|CL|PT|FN|AA)_[A-Za-z0-9_]+)"', 'g') m2
+    WHERE m2[1] !~ '^[A-Z]+_(ent|res)_'
+  ) s;
+
+  SELECT coalesce(array_agg(DISTINCT m[1] ORDER BY m[1]), ARRAY[]::text[]) INTO formules_lues
+  FROM regexp_matches(corps, '''((?:budget|cycle|financement|patrimoine|projets)\.[A-Za-z][A-Za-z0-9_]+)''', 'g') m;
+END $$;
+
+-- Déclare (ou met à jour) une famille d'entrées mémoïsée dans PARAM_familles_entrees avec ses dépendances auto-calculées.
+CREATE OR REPLACE PROCEDURE outils."PROC_declarer_famille"(p_famille text, p_sql text, p_fichier text)
+LANGUAGE plpgsql AS $$
+DECLARE
+  dep record;
+BEGIN
+  SELECT * INTO dep FROM outils."FUNC_dependances_sql"(p_sql);
+  INSERT INTO "PARAM_familles_entrees" (famille, "sql", "tablesLues", "formulesLues", fichier)
+  VALUES (p_famille, p_sql, dep.tables_lues, dep.formules_lues, p_fichier)
+  ON CONFLICT (famille) DO UPDATE
+    SET "sql" = EXCLUDED."sql",
+        "tablesLues" = EXCLUDED."tablesLues",
+        "formulesLues" = EXCLUDED."formulesLues",
+        fichier = EXCLUDED.fichier;
+END $$;
+
+-- Déclare (ou met à jour) une procédure de calcul dans PARAM_procedures :
+-- vérifie ses objets, introspecte ses colonnes depuis pg_attribute, pré-compile les 7 requêtes SQL du cadre unique
+-- et agrège ses dépendances tables/formules.
+CREATE OR REPLACE PROCEDURE outils."PROC_declarer_procedure"(
+  p_nom text, p_section text, p_traitement text, p_ordre integer, p_familles text[], p_fichier text,
+  p_id_expr text DEFAULT NULL, p_ordre_resultat text DEFAULT NULL)
+LANGUAGE plpgsql AS $$
+DECLARE
+  fn_ent constant text := format('FUNC_%s_%s_entrees', p_section, p_traitement);
+  fn_calc constant text := format('FUNC_%s_%s', p_section, p_traitement);
+  tab_ent constant text := format('%s_ent_%s', p_section, p_traitement);
+  tab_res constant text := format('%s_res_%s', p_section, p_traitement);
+  cols_ent text[];
+  cols_res text[];
+  ent_cols_sql text;
+  ent_sel_sql text;
+  res_cols_sql text;
+  res_sel_sql text;
+  calc_sel_sql text;
+  calc_ins_sql text;
+  ordre_res_sql text;
+  ordre_calc_sql text;
+  f_manquantes text[];
+  tables_dep text[];
+  formules_dep text[];
+  calc_def text;
+  calc_dep record;
+BEGIN
+  SELECT array_agg(f) INTO f_manquantes
+  FROM unnest(p_familles) AS f
+  WHERE NOT EXISTS (SELECT 1 FROM "PARAM_familles_entrees" pf WHERE pf.famille = f);
+  IF coalesce(array_length(f_manquantes, 1), 0) > 0 THEN
+    RAISE EXCEPTION 'PARAM_procedures (%) : famille(s) d’entrées inconnue(s) : %', p_nom, array_to_string(f_manquantes, ', ');
+  END IF;
+
+  SELECT array_agg(a.attname ORDER BY a.attnum) INTO cols_ent
+  FROM pg_attribute a
+  WHERE a.attrelid = to_regclass(format('%I.%I', current_schema(), tab_ent))
+    AND a.attnum > 0 AND NOT a.attisdropped AND a.attname <> 'user_id';
+  IF coalesce(array_length(cols_ent, 1), 0) = 0 THEN
+    RAISE EXCEPTION 'PARAM_procedures (%) : table d’entrées % introuvable', p_nom, tab_ent;
+  END IF;
+
+  SELECT array_agg(a.attname ORDER BY a.attnum) INTO cols_res
+  FROM pg_attribute a
+  WHERE a.attrelid = to_regclass(format('%I.%I', current_schema(), tab_res))
+    AND a.attnum > 0 AND NOT a.attisdropped AND a.attname <> 'user_id';
+  IF coalesce(array_length(cols_res, 1), 0) = 0 THEN
+    RAISE EXCEPTION 'PARAM_procedures (%) : table de résultat % introuvable', p_nom, tab_res;
+  END IF;
+
+  SELECT string_agg(quote_ident(c), ', ' ORDER BY ord),
+         string_agg('e.' || quote_ident(c), ', ' ORDER BY ord)
+    INTO ent_cols_sql, ent_sel_sql
+  FROM unnest(cols_ent) WITH ORDINALITY AS x(c, ord);
+
+  SELECT string_agg(quote_ident(c), ', ' ORDER BY ord),
+         string_agg('r.' || quote_ident(c), ', ' ORDER BY ord),
+         string_agg(CASE WHEN c = 'id' AND p_id_expr IS NOT NULL THEN p_id_expr || ' AS id' ELSE 'f.' || quote_ident(c) END, ', ' ORDER BY ord),
+         string_agg(CASE WHEN c = 'id' AND p_id_expr IS NOT NULL THEN p_id_expr ELSE 'f.' || quote_ident(c) END, ', ' ORDER BY ord)
+    INTO res_cols_sql, res_sel_sql, calc_sel_sql, calc_ins_sql
+  FROM unnest(cols_res) WITH ORDINALITY AS x(c, ord);
+
+  ordre_res_sql := CASE WHEN p_ordre_resultat IS NOT NULL THEN ' ORDER BY r.' || quote_ident(p_ordre_resultat) ELSE '' END;
+  ordre_calc_sql := CASE WHEN p_ordre_resultat IS NOT NULL THEN ' ORDER BY 1' ELSE '' END;
+
+  SELECT pg_get_functiondef(p.oid) INTO calc_def
+  FROM pg_proc p
+  WHERE p.pronamespace = current_schema()::regnamespace AND p.proname = fn_calc
+  LIMIT 1;
+  SELECT * INTO calc_dep FROM outils."FUNC_dependances_sql"(coalesce(calc_def, ''));
+
+  SELECT coalesce(array_agg(DISTINCT t ORDER BY t), ARRAY[]::text[]) INTO tables_dep
+  FROM (
+    SELECT unnest(pf."tablesLues") AS t FROM "PARAM_familles_entrees" pf WHERE pf.famille = ANY(p_familles)
+    UNION
+    SELECT unnest(calc_dep.tables_lues) AS t
+  ) u;
+
+  SELECT coalesce(array_agg(DISTINCT f ORDER BY f), ARRAY[]::text[]) INTO formules_dep
+  FROM (
+    SELECT unnest(pf."formulesLues") AS f FROM "PARAM_familles_entrees" pf WHERE pf.famille = ANY(p_familles)
+    UNION
+    SELECT unnest(calc_dep.formules_lues) AS f
+  ) u;
+
+  INSERT INTO "PARAM_procedures" (
+    nom, section, traitement, ordre, familles, "fonctionEntrees", "fonctionCalcul", "tableEntrees", "tableResultat",
+    "colonnesEntrees", "colonnesResultat", "idExpr", "ordreResultat", "tablesLues", "formulesLues",
+    "sqlEntDelete", "sqlEntInsert", "sqlEntSelect", "sqlResSelect", "sqlCalcSelect", "sqlResDelete", "sqlResInsert", fichier
+  ) VALUES (
+    p_nom, p_section, p_traitement, p_ordre, p_familles, fn_ent, fn_calc, tab_ent, tab_res,
+    cols_ent, cols_res, p_id_expr, p_ordre_resultat, tables_dep, formules_dep,
+    format('DELETE FROM %I WHERE user_id = $1', tab_ent),
+    format('INSERT INTO %I (user_id, %s) SELECT $1, %s FROM %I($1) e', tab_ent, ent_cols_sql, ent_sel_sql, fn_ent),
+    format('SELECT %s FROM %I($1) e', ent_sel_sql, fn_ent),
+    format('SELECT %s FROM %I r WHERE r.user_id = $1%s', res_sel_sql, tab_res, ordre_res_sql),
+    format('SELECT %s FROM %I($1, $2) f%s', calc_sel_sql, fn_calc, ordre_calc_sql),
+    format('DELETE FROM %I WHERE user_id = $1', tab_res),
+    format('INSERT INTO %I (user_id, %s) SELECT $1, %s FROM %I($1, $2) f', tab_res, res_cols_sql, calc_ins_sql, fn_calc),
+    p_fichier
+  )
+  ON CONFLICT (nom) DO UPDATE SET
+    section = EXCLUDED.section, traitement = EXCLUDED.traitement, ordre = EXCLUDED.ordre, familles = EXCLUDED.familles,
+    "fonctionEntrees" = EXCLUDED."fonctionEntrees", "fonctionCalcul" = EXCLUDED."fonctionCalcul",
+    "tableEntrees" = EXCLUDED."tableEntrees", "tableResultat" = EXCLUDED."tableResultat",
+    "colonnesEntrees" = EXCLUDED."colonnesEntrees", "colonnesResultat" = EXCLUDED."colonnesResultat",
+    "idExpr" = EXCLUDED."idExpr", "ordreResultat" = EXCLUDED."ordreResultat",
+    "tablesLues" = EXCLUDED."tablesLues", "formulesLues" = EXCLUDED."formulesLues",
+    "sqlEntDelete" = EXCLUDED."sqlEntDelete", "sqlEntInsert" = EXCLUDED."sqlEntInsert",
+    "sqlEntSelect" = EXCLUDED."sqlEntSelect", "sqlResSelect" = EXCLUDED."sqlResSelect",
+    "sqlCalcSelect" = EXCLUDED."sqlCalcSelect", "sqlResDelete" = EXCLUDED."sqlResDelete",
+    "sqlResInsert" = EXCLUDED."sqlResInsert", fichier = EXCLUDED.fichier;
+END $$;
+
+-- Cadre unique invariant d'exécution des procédures de calcul (27 procédures pilotées par PARAM_procedures).
+CREATE OR REPLACE PROCEDURE outils."PROC_executer_traitement"(
+  p_nom text, profil text, jour date, mode text,
+  INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
+LANGUAGE plpgsql AS $$
+DECLARE
+  p record;
+  params constant text := format('jour=%s', jour);
+  agr_entrees text;
+  nb integer;
+BEGIN
+  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
+
+  SELECT * INTO STRICT p FROM "PARAM_procedures" WHERE nom = p_nom;
+
+  -- Partie 1 : empreinte des entrées via les familles mémoïsées de la procédure.
+  SELECT string_agg(outils."FUNC_entrees_famille"(f.famille, profil, f."sql"), '|' ORDER BY u.ord)
+    INTO agr_entrees
+  FROM unnest(p.familles) WITH ORDINALITY AS u(famille, ord)
+  JOIN "PARAM_familles_entrees" f ON f.famille = u.famille;
+  empreinte := outils."FUNC_empreinte"(params, agr_entrees);
+
+  IF mode = 'entrees' THEN
+    IF outils."FUNC_peut_ecrire"() THEN
+      PERFORM outils."FUNC_verrou"(p_nom, profil);
+      EXECUTE p."sqlEntDelete" USING profil;
+      EXECUTE p."sqlEntInsert" USING profil;
+      CALL outils."PROC_noter_entrees"(p_nom, profil, params, empreinte);
+    END IF;
+    OPEN resultat FOR EXECUTE p."sqlEntSelect" USING profil;
+    issue := 'entrees';
+    RETURN;
+  END IF;
+
+  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on sert la table de résultats.
+  IF mode = 'total' THEN
+    IF outils."FUNC_resultat_a_jour"(p_nom, profil, empreinte) THEN
+      OPEN resultat FOR EXECUTE p."sqlResSelect" USING profil;
+      issue := 'reutilise';
+    ELSE
+      OPEN resultat FOR EXECUTE p."sqlCalcSelect" USING profil, jour;
+      issue := 'recalcule';
+    END IF;
+    RETURN;
+  END IF;
+
+  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
+  PERFORM outils."FUNC_verrou"(p_nom, profil);
+  IF outils."FUNC_resultat_a_jour"(p_nom, profil, empreinte) THEN
+    issue := 'deja_enregistre';
+  ELSE
+    EXECUTE p."sqlEntDelete" USING profil;
+    EXECUTE p."sqlEntInsert" USING profil;
+    EXECUTE p."sqlResDelete" USING profil;
+    EXECUTE p."sqlResInsert" USING profil, jour;
+    GET DIAGNOSTICS nb = ROW_COUNT;
+    CALL outils."PROC_noter_resultat"(p_nom, profil, params, empreinte, nb);
+    issue := 'enregistre';
+  END IF;
+  OPEN resultat FOR EXECUTE p."sqlResSelect" USING profil;
+END $$;
+
+-- Cadre unique invariant d'exécution d'un lot de section (pilote PROC_CL_lot, PROC_FN_lot, PROC_MB_lot, PROC_MP_lot).
+CREATE OR REPLACE PROCEDURE outils."PROC_executer_lot"(p_section text, profil text, jour date, mode text)
+LANGUAGE plpgsql AS $$
+DECLARE
+  r refcursor; i text; e text;
+  proc_nom text;
+  fige_avant constant text := outils."FUNC_figer_entrees"();
+BEGIN
+  -- Ordre alphabétique canonique des verrous `FUNC_verrou(nom, profil)` (identique à `enregistrerLot` dans
+  -- `pg-screens.mjs`) : élimine tout risque d'interblocage si `base:preparer` tourne en parallèle d'écrans actifs.
+  FOR proc_nom IN
+    SELECT nom FROM "PARAM_procedures" WHERE section = p_section ORDER BY nom
+  LOOP
+    CALL outils."PROC_executer_traitement"(proc_nom, profil, jour, mode, r, i, e);
+    CLOSE r;
+  END LOOP;
+  PERFORM set_config('rjs.entrees_figees', fige_avant, true);
+END $$;
+
 -- ===================================================================================================================
 -- Section Cycles (CL_)
 -- ===================================================================================================================
@@ -221,92 +516,25 @@ LANGUAGE sql STABLE AS $$
   WHERE l.user_id = profil
   ORDER BY l.id $$;
 
+CALL outils."PROC_declarer_famille"('periodes',
+  $e$SELECT coalesce(string_agg(e::text, '|' ORDER BY e."cycleLinkId"), '') FROM "FUNC_CL_periodes_entrees"($1) e$e$,
+  '08-procedures.sql');
+
+CALL outils."PROC_declarer_procedure"(
+  'PROC_CL_periodes', 'CL', 'periodes', 10, ARRAY['periodes'], '08-procedures.sql',
+  'f."cycleLinkId" || ''@'' || f."periodKey"', 'id');
+
 -- Périodes des cycles d'un profil jusqu'au jour donné (calcul : "FUNC_CL_periodes", 07-cycles.sql).
 CREATE OR REPLACE PROCEDURE "PROC_CL_periodes"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_CL_periodes';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée.
-  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e."cycleLinkId") FROM "FUNC_CL_periodes_entrees"(profil) e));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "CL_ent_periodes" WHERE user_id = profil;
-      INSERT INTO "CL_ent_periodes" (user_id, "cycleLinkId", state, "startDate", "anchorDay", "periodesEnregistrees")
-      SELECT profil, e."cycleLinkId", e.state, e."startDate", e."anchorDay", e."periodesEnregistrees" FROM "FUNC_CL_periodes_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e."cycleLinkId", e.state, e."startDate", e."anchorDay", e."periodesEnregistrees"
-                      FROM "FUNC_CL_periodes_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."cycleLinkId", r."periodKey", r."periodStart", r."periodEnd", r.rank, r."idCycle", r.opened, r."current"
-                        FROM "CL_res_periodes" r WHERE r.user_id = profil ORDER BY r.id;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT p."cycleLinkId" || '@' || p."periodKey" AS id, p."cycleLinkId", p."periodKey", p."periodStart",
-                               p."periodEnd", p.rank, p."idCycle", p.opened, p."current"
-                        FROM "FUNC_CL_periodes"(profil, jour) p ORDER BY 1;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "CL_ent_periodes" WHERE user_id = profil;
-    INSERT INTO "CL_ent_periodes" (user_id, "cycleLinkId", state, "startDate", "anchorDay", "periodesEnregistrees")
-    SELECT profil, e."cycleLinkId", e.state, e."startDate", e."anchorDay", e."periodesEnregistrees" FROM "FUNC_CL_periodes_entrees"(profil) e;
-    DELETE FROM "CL_res_periodes" WHERE user_id = profil;
-    INSERT INTO "CL_res_periodes" (user_id, id, "cycleLinkId", "periodKey", "periodStart", "periodEnd", rank, "idCycle", opened, "current")
-    SELECT profil, p."cycleLinkId" || '@' || p."periodKey", p."cycleLinkId", p."periodKey", p."periodStart", p."periodEnd",
-           p.rank, p."idCycle", p.opened, p."current"
-    FROM "FUNC_CL_periodes"(profil, jour) p;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."cycleLinkId", r."periodKey", r."periodStart", r."periodEnd", r.rank, r."idCycle", r.opened, r."current"
-                    FROM "CL_res_periodes" r WHERE r.user_id = profil ORDER BY r.id;
+  CALL outils."PROC_executer_traitement"('PROC_CL_periodes', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
--- Lot complet de la section Cycles : chaque procédure de la section, dans le mode demandé.
+-- Lot complet de la section Cycles : exécute dans l'ordre toutes les procédures CL déclarées dans PARAM_procedures.
 CREATE OR REPLACE PROCEDURE "PROC_CL_lot"(profil text, jour date, mode text)
 LANGUAGE plpgsql AS $$
-DECLARE
-  r refcursor; i text; e text;
-  fige_avant constant text := outils."FUNC_figer_entrees"();
 BEGIN
-  CALL "PROC_CL_periodes"(profil, jour, mode, r, i, e); CLOSE r;
-  -- Bilans (12-bilans.sql).
-  CALL "PROC_CL_bilans"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_CL_bilans_projets"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_CL_bilans_postes"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_CL_bilans_totaux"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_CL_bilans_registre"(profil, jour, mode, r, i, e); CLOSE r;
-  -- Clôture du cycle (13-cloture.sql).
-  CALL "PROC_CL_cloture_points"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_CL_cloture"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_CL_cloture_impacts"(profil, jour, mode, r, i, e); CLOSE r;
-  -- Projet de vie (14-projet-de-vie.sql).
-  CALL "PROC_CL_vie_cycle"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_CL_vie_natures"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_CL_vie_a_traiter"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_CL_vie_resultats"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_CL_vie_projets"(profil, jour, mode, r, i, e); CLOSE r;
-  PERFORM set_config('rjs.entrees_figees', fige_avant, true);
+  CALL outils."PROC_executer_lot"('CL', profil, jour, mode);
 END $$;

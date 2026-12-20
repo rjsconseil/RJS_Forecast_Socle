@@ -26,6 +26,11 @@ SELECT collection,champ,id,cible FROM "VIEW_PARAM_orphelins" WHERE user_id=:prof
 -- Garanties de la base : validee = false signale des lignes anciennes hors règle (voir la règle à côté).
 SELECT "table",garantie,validee,regle FROM "VIEW_PARAM_garanties" ORDER BY validee,"table",garantie;
 
+-- Catalogue des procédures de calcul pilotées par PARAM_procedures et matrice de dépendances.
+SELECT nom,section,ordre,familles,"tablesLues","formulesLues",fichier
+FROM "PARAM_procedures"
+ORDER BY section,ordre,nom;
+
 -- Dictionnaire des vues actuellement installées.
 SELECT table_name,column_name,data_type,ordinal_position
 FROM information_schema.columns

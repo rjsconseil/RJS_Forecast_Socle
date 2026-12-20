@@ -10,7 +10,8 @@
 import pg from 'pg';
 import { CLE_VERSION, versionInstallation } from './version.mjs';
 
-const LOTS = ['PROC_CL_lot', 'PROC_MB_lot', 'PROC_MP_lot', 'PROC_FN_lot'];
+// Ordre alphabétique canonique des sections (CL, FN, MB, MP) cohérent avec `PROC_executer_lot` et `enregistrerLot`.
+const LOTS = ['PROC_CL_lot', 'PROC_FN_lot', 'PROC_MB_lot', 'PROC_MP_lot'];
 const TYPES_LUS_EN_BASE = ['integer', 'number', 'boolean', 'text', 'list'];
 
 function jourLocal(date = new Date()) {

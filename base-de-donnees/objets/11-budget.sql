@@ -242,166 +242,31 @@ CREATE TABLE IF NOT EXISTS "MB_res_progression_excedent" (
   "remainingPeriods" integer, "remainingCents" bigint, "requiredPerPeriodCents" bigint, reached boolean,
   PRIMARY KEY (user_id, id));
 
+CALL outils."PROC_declarer_famille"('sommes',
+  $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_sommes_entrees"($1) e$e$,
+  '11-budget.sql');
+
+CALL outils."PROC_declarer_procedure"('PROC_MB_sommes_periodes', 'MB', 'sommes_periodes', 10, ARRAY['sommes'], '11-budget.sql');
 -- Sommes des budgets d'un profil par période de cycle, au jour donné (calcul : "FUNC_MB_sommes_periodes").
 CREATE OR REPLACE PROCEDURE "PROC_MB_sommes_periodes"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_MB_sommes_periodes';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `sommes` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('sommes', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_sommes_entrees"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "MB_ent_sommes_periodes" WHERE user_id = profil;
-      INSERT INTO "MB_ent_sommes_periodes" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MB_sommes_periodes_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MB_sommes_periodes_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."budgetId", r."periodStart", r."periodEnd", r."incomeRealizedCents", r."chargeRealizedCents",
-        r."incomePlannedCents", r."chargePlannedCents", r."incomeRemainingCents", r."chargeRemainingCents",
-        r."incomeAdvanceCents", r."chargeAdvanceCents", r."projectChargesCents", r."projectIncomesCents",
-        r."patrimoineDrawnCents", r."patrimoineDrawnToEndCents", r."patrimoineDrawnBeforeCents",
-        r."projectPaidCents", r."unlinkedCount", r."unlinkedCents"
-        FROM "MB_res_sommes_periodes" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."budgetId", f."periodStart", f."periodEnd", f."incomeRealizedCents", f."chargeRealizedCents",
-        f."incomePlannedCents", f."chargePlannedCents", f."incomeRemainingCents", f."chargeRemainingCents",
-        f."incomeAdvanceCents", f."chargeAdvanceCents", f."projectChargesCents", f."projectIncomesCents",
-        f."patrimoineDrawnCents", f."patrimoineDrawnToEndCents", f."patrimoineDrawnBeforeCents",
-        f."projectPaidCents", f."unlinkedCount", f."unlinkedCents"
-        FROM "FUNC_MB_sommes_periodes"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "MB_ent_sommes_periodes" WHERE user_id = profil;
-    INSERT INTO "MB_ent_sommes_periodes" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MB_sommes_periodes_entrees"(profil) e;
-    DELETE FROM "MB_res_sommes_periodes" WHERE user_id = profil;
-    INSERT INTO "MB_res_sommes_periodes" (user_id, id, "budgetId", "periodStart", "periodEnd", "incomeRealizedCents", "chargeRealizedCents",
-      "incomePlannedCents", "chargePlannedCents", "incomeRemainingCents", "chargeRemainingCents",
-      "incomeAdvanceCents", "chargeAdvanceCents", "projectChargesCents", "projectIncomesCents",
-      "patrimoineDrawnCents", "patrimoineDrawnToEndCents", "patrimoineDrawnBeforeCents", "projectPaidCents",
-      "unlinkedCount", "unlinkedCents")
-    SELECT profil, f.id, f."budgetId", f."periodStart", f."periodEnd", f."incomeRealizedCents", f."chargeRealizedCents",
-      f."incomePlannedCents", f."chargePlannedCents", f."incomeRemainingCents", f."chargeRemainingCents",
-      f."incomeAdvanceCents", f."chargeAdvanceCents", f."projectChargesCents", f."projectIncomesCents",
-      f."patrimoineDrawnCents", f."patrimoineDrawnToEndCents", f."patrimoineDrawnBeforeCents",
-      f."projectPaidCents", f."unlinkedCount", f."unlinkedCents"
-    FROM "FUNC_MB_sommes_periodes"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."budgetId", r."periodStart", r."periodEnd", r."incomeRealizedCents", r."chargeRealizedCents",
-    r."incomePlannedCents", r."chargePlannedCents", r."incomeRemainingCents", r."chargeRemainingCents",
-    r."incomeAdvanceCents", r."chargeAdvanceCents", r."projectChargesCents", r."projectIncomesCents",
-    r."patrimoineDrawnCents", r."patrimoineDrawnToEndCents", r."patrimoineDrawnBeforeCents",
-    r."projectPaidCents", r."unlinkedCount", r."unlinkedCents"
-    FROM "MB_res_sommes_periodes" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_MB_sommes_periodes', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
--- Progression des objectifs d'excédent d'un profil, au jour donné (calcul : "FUNC_MB_progression_excedent").
+CALL outils."PROC_declarer_procedure"('PROC_MB_progression_excedent', 'MB', 'progression_excedent', 20, ARRAY['sommes'], '11-budget.sql');
+-- Progression de l'objectif d'excédent du profil (calcul : "FUNC_MB_progression_excedent").
 CREATE OR REPLACE PROCEDURE "PROC_MB_progression_excedent"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_MB_progression_excedent';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `sommes` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('sommes', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_sommes_entrees"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "MB_ent_progression_excedent" WHERE user_id = profil;
-      INSERT INTO "MB_ent_progression_excedent" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MB_progression_excedent_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MB_progression_excedent_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."budgetId", r."cycleLinkId", r."targetCents", r.periods, r."startKey", r."cumulatedCents",
-        r."closedPeriods", r."perPeriodCents", r."progressPct", r."endKey", r."targetToDateCents", r."gapCents", r."onTrack", r."remainingPeriods", r."remainingCents", r."requiredPerPeriodCents", r.reached
-        FROM "MB_res_progression_excedent" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."budgetId", f."cycleLinkId", f."targetCents", f.periods, f."startKey", f."cumulatedCents",
-        f."closedPeriods", f."perPeriodCents", f."progressPct", f."endKey", f."targetToDateCents", f."gapCents", f."onTrack", f."remainingPeriods", f."remainingCents", f."requiredPerPeriodCents", f.reached
-        FROM "FUNC_MB_progression_excedent"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "MB_ent_progression_excedent" WHERE user_id = profil;
-    INSERT INTO "MB_ent_progression_excedent" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MB_progression_excedent_entrees"(profil) e;
-    DELETE FROM "MB_res_progression_excedent" WHERE user_id = profil;
-    INSERT INTO "MB_res_progression_excedent" (user_id, id, "budgetId", "cycleLinkId", "targetCents", periods, "startKey", "cumulatedCents", "closedPeriods",
-      "perPeriodCents", "progressPct", "endKey", "targetToDateCents", "gapCents", "onTrack", "remainingPeriods", "remainingCents",
-      "requiredPerPeriodCents", reached)
-    SELECT profil, f.id, f."budgetId", f."cycleLinkId", f."targetCents", f.periods, f."startKey", f."cumulatedCents",
-      f."closedPeriods", f."perPeriodCents", f."progressPct", f."endKey", f."targetToDateCents", f."gapCents", f."onTrack", f."remainingPeriods", f."remainingCents", f."requiredPerPeriodCents", f.reached
-    FROM "FUNC_MB_progression_excedent"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."budgetId", r."cycleLinkId", r."targetCents", r.periods, r."startKey", r."cumulatedCents",
-    r."closedPeriods", r."perPeriodCents", r."progressPct", r."endKey", r."targetToDateCents", r."gapCents", r."onTrack", r."remainingPeriods", r."remainingCents", r."requiredPerPeriodCents", r.reached
-    FROM "MB_res_progression_excedent" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_MB_progression_excedent', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
--- Lot complet de la section Budget : chaque procédure de la section, dans le mode demandé.
+-- Lot complet de la section Budget (MB_) : exécute dans l'ordre les procédures MB de PARAM_procedures.
 CREATE OR REPLACE PROCEDURE "PROC_MB_lot"(profil text, jour date, mode text)
 LANGUAGE plpgsql AS $$
-DECLARE
-  r refcursor; i text; e text;
-  fige_avant constant text := outils."FUNC_figer_entrees"();
 BEGIN
-  CALL "PROC_MB_sommes_periodes"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_MB_progression_excedent"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_MB_postes"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_MB_postes_totaux"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_MB_impact"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_MB_perspectives"(profil, jour, mode, r, i, e); CLOSE r;
-  PERFORM set_config('rjs.entrees_figees', fige_avant, true);
+  CALL outils."PROC_executer_lot"('MB', profil, jour, mode);
 END $$;

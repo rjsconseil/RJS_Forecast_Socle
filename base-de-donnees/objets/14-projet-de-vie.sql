@@ -517,369 +517,79 @@ CREATE TABLE IF NOT EXISTS "CL_res_vie_projets" (
   user_id text NOT NULL, id text NOT NULL, "periodKey" text, "budgetId" text, "periodPaidCents" bigint, "paidFromWealthCents" bigint,
   PRIMARY KEY (user_id, id));
 
+CALL outils."PROC_declarer_famille"('vie',
+  $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_vie_entrees_communes"($1) e$e$,
+  '14-projet-de-vie.sql');
+
+CALL outils."PROC_declarer_famille"('vie_resultats',
+  $e$SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.sorte, x.id), '')) FROM (
+    SELECT 'budget' AS sorte, b.id, row(b.role, b."savingsTargetCents", b."surplusTargetCents", b."surplusPeriods", b."surplusStartKey")::text AS valeurs FROM "MB_budgets" b WHERE b.user_id = $1
+    UNION ALL
+    SELECT 'liaison', l.id, row(l."bpmCompositionId")::text FROM "CL_cycle_links" l WHERE l.user_id = $1
+    UNION ALL
+    SELECT 'composition', m.id, row(m."budgetId")::text FROM "CL_bpm_compositions" m WHERE m.user_id = $1
+    UNION ALL
+    SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."resultCents", k."savingsTargetCents",
+                                'savingsTargetCents' = ANY (k._forecast_json_nulls))::text
+    FROM "CL_closures" k WHERE k.user_id = $1
+    UNION ALL
+    SELECT 'reglage', 'seuil.epargne.atteinte', outils."FUNC_reglage_entier"('seuil.epargne.atteinte', $1)::text
+    UNION ALL
+    SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
+    FROM unnest(ARRAY['cycle.totalDesResultats', 'cycle.moyenneDesResultats']) AS f(cle)
+  ) x$e$,
+  '14-projet-de-vie.sql');
+
+CALL outils."PROC_declarer_famille"('vie_projets_delta',
+  $e$SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.sorte, x.id), '')) FROM (
+    SELECT 'imputation' AS sorte, i.id, row(i."budgetId", i."parentBudgetId", i."effectiveFundingSource", i."effectiveAccountingDate")::text AS valeurs
+    FROM "VIEW_MP_imputations" i WHERE i.user_id = $1
+    UNION ALL
+    SELECT 'formule', 'financement.regleHorsCycle', outils."FUNC_formule_sql"('financement.regleHorsCycle')
+  ) x$e$,
+  '14-projet-de-vie.sql');
+
+CALL outils."PROC_declarer_procedure"('PROC_CL_vie_cycle', 'CL', 'vie_cycle', 40, ARRAY['vie'], '14-projet-de-vie.sql');
 -- Cycle en cours de la page projet de vie, pour chaque période lisible du profil (calcul : "FUNC_CL_vie_cycle").
 CREATE OR REPLACE PROCEDURE "PROC_CL_vie_cycle"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_CL_vie_cycle';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `vie` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('vie', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_vie_entrees_communes"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "CL_ent_vie_cycle" WHERE user_id = profil;
-      INSERT INTO "CL_ent_vie_cycle" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_cycle_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_cycle_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."periodKey", r."incomeCount", r."receivedCount", r."incomeGapCents", r."advanceReceivedCount",
-        r."unrealizedIncomeCents", r."unrealizedIncomeCount", r."unrealizedChargeCents",
-        r."unrealizedChargeCount", r."lateIncomeCents", r."lateIncomeCount", r."toCloseCount"
-        FROM "CL_res_vie_cycle" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."periodKey", f."incomeCount", f."receivedCount", f."incomeGapCents", f."advanceReceivedCount",
-        f."unrealizedIncomeCents", f."unrealizedIncomeCount", f."unrealizedChargeCents",
-        f."unrealizedChargeCount", f."lateIncomeCents", f."lateIncomeCount", f."toCloseCount"
-        FROM "FUNC_CL_vie_cycle"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "CL_ent_vie_cycle" WHERE user_id = profil;
-    INSERT INTO "CL_ent_vie_cycle" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_cycle_entrees"(profil) e;
-    DELETE FROM "CL_res_vie_cycle" WHERE user_id = profil;
-    INSERT INTO "CL_res_vie_cycle" (user_id, id, "periodKey", "incomeCount", "receivedCount", "incomeGapCents", "advanceReceivedCount",
-      "unrealizedIncomeCents", "unrealizedIncomeCount", "unrealizedChargeCents", "unrealizedChargeCount",
-      "lateIncomeCents", "lateIncomeCount", "toCloseCount")
-    SELECT profil, f.id, f."periodKey", f."incomeCount", f."receivedCount", f."incomeGapCents", f."advanceReceivedCount",
-      f."unrealizedIncomeCents", f."unrealizedIncomeCount", f."unrealizedChargeCents",
-      f."unrealizedChargeCount", f."lateIncomeCents", f."lateIncomeCount", f."toCloseCount"
-    FROM "FUNC_CL_vie_cycle"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."periodKey", r."incomeCount", r."receivedCount", r."incomeGapCents", r."advanceReceivedCount",
-    r."unrealizedIncomeCents", r."unrealizedIncomeCount", r."unrealizedChargeCents", r."unrealizedChargeCount",
-    r."lateIncomeCents", r."lateIncomeCount", r."toCloseCount"
-    FROM "CL_res_vie_cycle" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_CL_vie_cycle', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
--- Charges indispensables et courantes de la page projet de vie, par période, nature et poste (calcul : "FUNC_CL_vie_natures").
+CALL outils."PROC_declarer_procedure"('PROC_CL_vie_natures', 'CL', 'vie_natures', 41, ARRAY['vie'], '14-projet-de-vie.sql');
+-- Dépenses par nature de la page projet de vie (calcul : "FUNC_CL_vie_natures").
 CREATE OR REPLACE PROCEDURE "PROC_CL_vie_natures"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_CL_vie_natures';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `vie` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('vie', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_vie_entrees_communes"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "CL_ent_vie_natures" WHERE user_id = profil;
-      INSERT INTO "CL_ent_vie_natures" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_natures_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_natures_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."periodKey", r.nature, r.ref, r."paidCents", r."toPayCents", r."plannedCents", r."capCents",
-        r."engagedCents", r."marginCents", r.over, r."overCount", r."lateCount", r."lateCents",
-        r."dueTodayCount", r."lineCount", r."settledCount", r."realizationGapCents", r."otherCyclePaidCents",
-        r."monthlyAverageCents"
-        FROM "CL_res_vie_natures" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."periodKey", f.nature, f.ref, f."paidCents", f."toPayCents", f."plannedCents", f."capCents",
-        f."engagedCents", f."marginCents", f.over, f."overCount", f."lateCount", f."lateCents",
-        f."dueTodayCount", f."lineCount", f."settledCount", f."realizationGapCents", f."otherCyclePaidCents",
-        f."monthlyAverageCents"
-        FROM "FUNC_CL_vie_natures"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "CL_ent_vie_natures" WHERE user_id = profil;
-    INSERT INTO "CL_ent_vie_natures" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_natures_entrees"(profil) e;
-    DELETE FROM "CL_res_vie_natures" WHERE user_id = profil;
-    INSERT INTO "CL_res_vie_natures" (user_id, id, "periodKey", nature, ref, "paidCents", "toPayCents", "plannedCents", "capCents", "engagedCents",
-      "marginCents", over, "overCount", "lateCount", "lateCents", "dueTodayCount", "lineCount", "settledCount",
-      "realizationGapCents", "otherCyclePaidCents", "monthlyAverageCents")
-    SELECT profil, f.id, f."periodKey", f.nature, f.ref, f."paidCents", f."toPayCents", f."plannedCents", f."capCents",
-      f."engagedCents", f."marginCents", f.over, f."overCount", f."lateCount", f."lateCents",
-      f."dueTodayCount", f."lineCount", f."settledCount", f."realizationGapCents", f."otherCyclePaidCents",
-      f."monthlyAverageCents"
-    FROM "FUNC_CL_vie_natures"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."periodKey", r.nature, r.ref, r."paidCents", r."toPayCents", r."plannedCents", r."capCents",
-    r."engagedCents", r."marginCents", r.over, r."overCount", r."lateCount", r."lateCents", r."dueTodayCount",
-    r."lineCount", r."settledCount", r."realizationGapCents", r."otherCyclePaidCents", r."monthlyAverageCents"
-    FROM "CL_res_vie_natures" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_CL_vie_natures', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
--- Échéances à traiter de la page projet de vie, au jour donné (calcul : "FUNC_CL_vie_a_traiter").
+CALL outils."PROC_declarer_procedure"('PROC_CL_vie_a_traiter', 'CL', 'vie_a_traiter', 42, ARRAY['vie'], '14-projet-de-vie.sql');
+-- Comptes « à traiter » de la page projet de vie (calcul : "FUNC_CL_vie_a_traiter").
 CREATE OR REPLACE PROCEDURE "PROC_CL_vie_a_traiter"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_CL_vie_a_traiter';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `vie` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('vie', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_vie_entrees_communes"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "CL_ent_vie_a_traiter" WHERE user_id = profil;
-      INSERT INTO "CL_ent_vie_a_traiter" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_a_traiter_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_a_traiter_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."incomeCount", r."chargeCount", r."incomeCents", r."chargeCents", r."lateCount",
-        r."projectCount"
-        FROM "CL_res_vie_a_traiter" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."incomeCount", f."chargeCount", f."incomeCents", f."chargeCents", f."lateCount",
-        f."projectCount"
-        FROM "FUNC_CL_vie_a_traiter"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "CL_ent_vie_a_traiter" WHERE user_id = profil;
-    INSERT INTO "CL_ent_vie_a_traiter" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_a_traiter_entrees"(profil) e;
-    DELETE FROM "CL_res_vie_a_traiter" WHERE user_id = profil;
-    INSERT INTO "CL_res_vie_a_traiter" (user_id, id, "incomeCount", "chargeCount", "incomeCents", "chargeCents", "lateCount", "projectCount")
-    SELECT profil, f.id, f."incomeCount", f."chargeCount", f."incomeCents", f."chargeCents", f."lateCount",
-      f."projectCount"
-    FROM "FUNC_CL_vie_a_traiter"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."incomeCount", r."chargeCount", r."incomeCents", r."chargeCents", r."lateCount", r."projectCount"
-    FROM "CL_res_vie_a_traiter" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_CL_vie_a_traiter', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
--- Résultats des cycles de la page projet de vie : épargne visée de chaque clôture, totaux par liaison (calcul : "FUNC_CL_vie_resultats").
+CALL outils."PROC_declarer_procedure"('PROC_CL_vie_resultats', 'CL', 'vie_resultats', 43, ARRAY['sommes', 'vie_resultats'], '14-projet-de-vie.sql');
+-- Résultats et objectifs des périodes du cycle (calcul : "FUNC_CL_vie_resultats").
 CREATE OR REPLACE PROCEDURE "PROC_CL_vie_resultats"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_CL_vie_resultats';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (réutilise l'agrégat mémoïsé de la famille `sommes` + complément propre).
-  empreinte := outils."FUNC_empreinte"(params,
-    outils."FUNC_entrees_famille"('sommes', profil,
-      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_sommes_entrees"($1) e$e$)
-    || '|' ||
-    outils."FUNC_entrees_famille"('vie_resultats', profil,
-      $e$SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.sorte, x.id), '')) FROM (
-        SELECT 'budget' AS sorte, b.id, row(b.role, b."savingsTargetCents", b."surplusTargetCents", b."surplusPeriods", b."surplusStartKey")::text AS valeurs FROM "MB_budgets" b WHERE b.user_id = $1
-        UNION ALL
-        SELECT 'liaison', l.id, row(l."bpmCompositionId")::text FROM "CL_cycle_links" l WHERE l.user_id = $1
-        UNION ALL
-        SELECT 'composition', m.id, row(m."budgetId")::text FROM "CL_bpm_compositions" m WHERE m.user_id = $1
-        UNION ALL
-        SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."resultCents", k."savingsTargetCents",
-                                    'savingsTargetCents' = ANY (k._forecast_json_nulls))::text
-        FROM "CL_closures" k WHERE k.user_id = $1
-        UNION ALL
-        SELECT 'reglage', 'seuil.epargne.atteinte', outils."FUNC_reglage_entier"('seuil.epargne.atteinte', $1)::text
-        UNION ALL
-        SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
-        FROM unnest(ARRAY['cycle.totalDesResultats', 'cycle.moyenneDesResultats']) AS f(cle)
-      ) x$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "CL_ent_vie_resultats" WHERE user_id = profil;
-      INSERT INTO "CL_ent_vie_resultats" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_resultats_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_resultats_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."cycleLinkId", r."periodKey", r."targetCents", r."meetsTarget", r.count, r."metCount",
-        r."totalCents", r."averageCents"
-        FROM "CL_res_vie_resultats" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."cycleLinkId", f."periodKey", f."targetCents", f."meetsTarget", f.count, f."metCount",
-        f."totalCents", f."averageCents"
-        FROM "FUNC_CL_vie_resultats"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "CL_ent_vie_resultats" WHERE user_id = profil;
-    INSERT INTO "CL_ent_vie_resultats" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_resultats_entrees"(profil) e;
-    DELETE FROM "CL_res_vie_resultats" WHERE user_id = profil;
-    INSERT INTO "CL_res_vie_resultats" (user_id, id, "cycleLinkId", "periodKey", "targetCents", "meetsTarget", count, "metCount", "totalCents",
-      "averageCents")
-    SELECT profil, f.id, f."cycleLinkId", f."periodKey", f."targetCents", f."meetsTarget", f.count, f."metCount",
-      f."totalCents", f."averageCents"
-    FROM "FUNC_CL_vie_resultats"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."cycleLinkId", r."periodKey", r."targetCents", r."meetsTarget", r.count, r."metCount",
-    r."totalCents", r."averageCents"
-    FROM "CL_res_vie_resultats" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_CL_vie_resultats', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
+CALL outils."PROC_declarer_procedure"('PROC_CL_vie_projets', 'CL', 'vie_projets', 44, ARRAY['vie', 'financement_fn', 'vie_projets_delta'], '14-projet-de-vie.sql');
 -- Projets financés de la page projet de vie : réglé par période et pris sur le patrimoine (calcul : "FUNC_CL_vie_projets").
 CREATE OR REPLACE PROCEDURE "PROC_CL_vie_projets"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_CL_vie_projets';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (réutilise `vie` + `financement` mémoïsés + complément propre).
-  empreinte := outils."FUNC_empreinte"(params,
-    outils."FUNC_entrees_famille"('vie', profil,
-      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_vie_entrees_communes"($1) e$e$)
-    || '|' ||
-    outils."FUNC_entrees_famille"('financement_fn', profil,
-      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_FN_enveloppes_entrees"($1) e$e$)
-    || '|' ||
-    outils."FUNC_entrees_famille"('vie_projets_delta', profil,
-      $e$SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.sorte, x.id), '')) FROM (
-        SELECT 'imputation' AS sorte, i.id, row(i."budgetId", i."parentBudgetId", i."effectiveFundingSource", i."effectiveAccountingDate")::text AS valeurs
-        FROM "VIEW_MP_imputations" i WHERE i.user_id = $1
-        UNION ALL
-        SELECT 'formule', 'financement.regleHorsCycle', outils."FUNC_formule_sql"('financement.regleHorsCycle')
-      ) x$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "CL_ent_vie_projets" WHERE user_id = profil;
-      INSERT INTO "CL_ent_vie_projets" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_projets_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_projets_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."periodKey", r."budgetId", r."periodPaidCents", r."paidFromWealthCents"
-        FROM "CL_res_vie_projets" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."periodKey", f."budgetId", f."periodPaidCents", f."paidFromWealthCents"
-        FROM "FUNC_CL_vie_projets"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "CL_ent_vie_projets" WHERE user_id = profil;
-    INSERT INTO "CL_ent_vie_projets" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_vie_projets_entrees"(profil) e;
-    DELETE FROM "CL_res_vie_projets" WHERE user_id = profil;
-    INSERT INTO "CL_res_vie_projets" (user_id, id, "periodKey", "budgetId", "periodPaidCents", "paidFromWealthCents")
-    SELECT profil, f.id, f."periodKey", f."budgetId", f."periodPaidCents", f."paidFromWealthCents"
-    FROM "FUNC_CL_vie_projets"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."periodKey", r."budgetId", r."periodPaidCents", r."paidFromWealthCents"
-    FROM "CL_res_vie_projets" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_CL_vie_projets', profil, jour, mode, resultat, issue, empreinte);
 END $$;

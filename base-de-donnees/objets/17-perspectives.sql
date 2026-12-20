@@ -180,134 +180,24 @@ CREATE TABLE IF NOT EXISTS "MB_res_perspectives" (
   user_id text NOT NULL, id text NOT NULL, "capsCount" integer, "capsSumCents" bigint, "dueTotalCents" bigint, "dueUnrealizedCount" integer, "dueUnrealizedNetCents" bigint, "goalsTargetTodayCents" bigint,
   PRIMARY KEY (user_id, id));
 
+CALL outils."PROC_declarer_famille"('perspectives',
+  $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_perspectives_entrees_communes"($1) e$e$,
+  '17-perspectives.sql');
+
+CALL outils."PROC_declarer_procedure"('PROC_MB_impact', 'MB', 'impact', 50, ARRAY['perspectives'], '17-perspectives.sql');
 -- Impact de chaque budget dans chaque période lisible du cycle (calcul : "FUNC_MB_impact").
 CREATE OR REPLACE PROCEDURE "PROC_MB_impact"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_MB_impact';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `perspectives` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('perspectives', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_perspectives_entrees_communes"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "MB_ent_impact" WHERE user_id = profil;
-      INSERT INTO "MB_ent_impact" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MB_impact_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MB_impact_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."periodKey", r."budgetId", r."receivedCents", r."spentCents", r."netCents", r."toReceiveCents",
-        r."toPayCents", r."expectedNetCents"
-        FROM "MB_res_impact" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."periodKey", f."budgetId", f."receivedCents", f."spentCents", f."netCents", f."toReceiveCents",
-        f."toPayCents", f."expectedNetCents"
-        FROM "FUNC_MB_impact"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "MB_ent_impact" WHERE user_id = profil;
-    INSERT INTO "MB_ent_impact" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MB_impact_entrees"(profil) e;
-    DELETE FROM "MB_res_impact" WHERE user_id = profil;
-    INSERT INTO "MB_res_impact" (user_id, id, "periodKey", "budgetId", "receivedCents", "spentCents", "netCents", "toReceiveCents", "toPayCents",
-      "expectedNetCents")
-    SELECT profil, f.id, f."periodKey", f."budgetId", f."receivedCents", f."spentCents", f."netCents", f."toReceiveCents",
-      f."toPayCents", f."expectedNetCents"
-    FROM "FUNC_MB_impact"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."periodKey", r."budgetId", r."receivedCents", r."spentCents", r."netCents", r."toReceiveCents",
-    r."toPayCents", r."expectedNetCents"
-    FROM "MB_res_impact" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_MB_impact', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
+CALL outils."PROC_declarer_procedure"('PROC_MB_perspectives', 'MB', 'perspectives', 60, ARRAY['perspectives'], '17-perspectives.sql');
 -- Perspectives du budget de vie (plafonds, échéances à régler) (calcul : "FUNC_MB_perspectives").
 CREATE OR REPLACE PROCEDURE "PROC_MB_perspectives"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_MB_perspectives';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `perspectives` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('perspectives', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_perspectives_entrees_communes"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "MB_ent_perspectives" WHERE user_id = profil;
-      INSERT INTO "MB_ent_perspectives" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MB_perspectives_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MB_perspectives_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."capsCount", r."capsSumCents", r."dueTotalCents", r."dueUnrealizedCount",
-        r."dueUnrealizedNetCents", r."goalsTargetTodayCents"
-        FROM "MB_res_perspectives" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."capsCount", f."capsSumCents", f."dueTotalCents", f."dueUnrealizedCount",
-        f."dueUnrealizedNetCents", f."goalsTargetTodayCents"
-        FROM "FUNC_MB_perspectives"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "MB_ent_perspectives" WHERE user_id = profil;
-    INSERT INTO "MB_ent_perspectives" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MB_perspectives_entrees"(profil) e;
-    DELETE FROM "MB_res_perspectives" WHERE user_id = profil;
-    INSERT INTO "MB_res_perspectives" (user_id, id, "capsCount", "capsSumCents", "dueTotalCents", "dueUnrealizedCount", "dueUnrealizedNetCents",
-      "goalsTargetTodayCents")
-    SELECT profil, f.id, f."capsCount", f."capsSumCents", f."dueTotalCents", f."dueUnrealizedCount",
-      f."dueUnrealizedNetCents", f."goalsTargetTodayCents"
-    FROM "FUNC_MB_perspectives"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."capsCount", r."capsSumCents", r."dueTotalCents", r."dueUnrealizedCount",
-    r."dueUnrealizedNetCents", r."goalsTargetTodayCents"
-    FROM "MB_res_perspectives" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_MB_perspectives', profil, jour, mode, resultat, issue, empreinte);
 END $$;

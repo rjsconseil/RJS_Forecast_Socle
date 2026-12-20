@@ -199,173 +199,34 @@ CREATE TABLE IF NOT EXISTS "MP_res_vie_financement" (
   user_id text NOT NULL, id text NOT NULL, "budgetId" text, "periodKey" text, cents bigint,
   PRIMARY KEY (user_id, id));
 
+CALL outils."PROC_declarer_famille"('vie_projets',
+  $e$SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.sorte, x.id), '')) FROM (
+    SELECT 'composition' AS sorte, m.id, row(m."budgetId")::text AS valeurs FROM "CL_bpm_compositions" m WHERE m.user_id = $1
+    UNION ALL
+    SELECT 'imputation', i.id, row(i."budgetId", i."effectiveFundingSource", i."effectiveAccountingDate", i."projectMoveCents")::text
+    FROM "VIEW_MP_imputations" i WHERE i.user_id = $1
+    UNION ALL
+    SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
+    FROM unnest(ARRAY['financement.sommeDesEnveloppes', 'financement.depassementsDesProjets', 'financement.depassementsFacturesDesProjets',
+                      'financement.partsDesProjets', 'financement.parts', 'financement.depassementsAccordes', 'financement.depassementsFactures',
+                      'financement.facturable', 'financement.demandesEnAttente', 'financement.depassementsDuFinancement']) AS f(cle)
+  ) x$e$,
+  '15-projets-finances.sql');
+
+CALL outils."PROC_declarer_procedure"('PROC_MP_vie_synthese', 'MP', 'vie_synthese', 10, ARRAY['financement_fn', 'sommes', 'vie_projets'], '15-projets-finances.sql');
 -- Synthèse des projets de la vie de chaque budget de vie, au jour donné (calcul : "FUNC_MP_vie_synthese").
 CREATE OR REPLACE PROCEDURE "PROC_MP_vie_synthese"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_MP_vie_synthese';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (réutilise `financement` + `sommes` + delta commun `vie_projets` mémoïsés).
-  empreinte := outils."FUNC_empreinte"(params,
-    outils."FUNC_entrees_famille"('financement_fn', profil,
-      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_FN_enveloppes_entrees"($1) e$e$)
-    || '|' ||
-    outils."FUNC_entrees_famille"('sommes', profil,
-      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_sommes_entrees"($1) e$e$)
-    || '|' ||
-    outils."FUNC_entrees_famille"('vie_projets', profil,
-      $e$SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.sorte, x.id), '')) FROM (
-        SELECT 'composition' AS sorte, m.id, row(m."budgetId")::text AS valeurs FROM "CL_bpm_compositions" m WHERE m.user_id = $1
-        UNION ALL
-        SELECT 'imputation', i.id, row(i."budgetId", i."effectiveFundingSource", i."effectiveAccountingDate", i."projectMoveCents")::text
-        FROM "VIEW_MP_imputations" i WHERE i.user_id = $1
-        UNION ALL
-        SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
-        FROM unnest(ARRAY['financement.sommeDesEnveloppes', 'financement.depassementsDesProjets', 'financement.depassementsFacturesDesProjets',
-                          'financement.partsDesProjets', 'financement.parts', 'financement.depassementsAccordes', 'financement.depassementsFactures',
-                          'financement.facturable', 'financement.demandesEnAttente', 'financement.depassementsDuFinancement']) AS f(cle)
-      ) x$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "MP_ent_vie_synthese" WHERE user_id = profil;
-      INSERT INTO "MP_ent_vie_synthese" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MP_vie_synthese_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MP_vie_synthese_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."projectCount", r."fundedCount", r."deficitCount", r."allocatedCents", r."paidCents",
-        r."approvedOverrunCents", r."billedOverrunCents", r."overrunCents", r."sharesCents",
-        r."availableCents", r."remainingCents", r."periodPaidCents", r."billableCents", r."lifeSharesCents",
-        r."lifeApprovedOverrunCents", r."lifeBilledOverrunCents", r."lifePendingRequestsCents"
-        FROM "MP_res_vie_synthese" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."projectCount", f."fundedCount", f."deficitCount", f."allocatedCents", f."paidCents",
-        f."approvedOverrunCents", f."billedOverrunCents", f."overrunCents", f."sharesCents",
-        f."availableCents", f."remainingCents", f."periodPaidCents", f."billableCents", f."lifeSharesCents",
-        f."lifeApprovedOverrunCents", f."lifeBilledOverrunCents", f."lifePendingRequestsCents"
-        FROM "FUNC_MP_vie_synthese"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "MP_ent_vie_synthese" WHERE user_id = profil;
-    INSERT INTO "MP_ent_vie_synthese" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MP_vie_synthese_entrees"(profil) e;
-    DELETE FROM "MP_res_vie_synthese" WHERE user_id = profil;
-    INSERT INTO "MP_res_vie_synthese" (user_id, id, "projectCount", "fundedCount", "deficitCount", "allocatedCents", "paidCents", "approvedOverrunCents",
-      "billedOverrunCents", "overrunCents", "sharesCents", "availableCents", "remainingCents",
-      "periodPaidCents", "billableCents", "lifeSharesCents", "lifeApprovedOverrunCents",
-      "lifeBilledOverrunCents", "lifePendingRequestsCents")
-    SELECT profil, f.id, f."projectCount", f."fundedCount", f."deficitCount", f."allocatedCents", f."paidCents",
-      f."approvedOverrunCents", f."billedOverrunCents", f."overrunCents", f."sharesCents", f."availableCents",
-      f."remainingCents", f."periodPaidCents", f."billableCents", f."lifeSharesCents",
-      f."lifeApprovedOverrunCents", f."lifeBilledOverrunCents", f."lifePendingRequestsCents"
-    FROM "FUNC_MP_vie_synthese"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."projectCount", r."fundedCount", r."deficitCount", r."allocatedCents", r."paidCents",
-    r."approvedOverrunCents", r."billedOverrunCents", r."overrunCents", r."sharesCents", r."availableCents",
-    r."remainingCents", r."periodPaidCents", r."billableCents", r."lifeSharesCents",
-    r."lifeApprovedOverrunCents", r."lifeBilledOverrunCents", r."lifePendingRequestsCents"
-    FROM "MP_res_vie_synthese" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_MP_vie_synthese', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
+CALL outils."PROC_declarer_procedure"('PROC_MP_vie_financement', 'MP', 'vie_financement', 20, ARRAY['financement_fn', 'sommes', 'vie_projets'], '15-projets-finances.sql');
 -- Financement des projets de la vie par période du cycle (calcul : "FUNC_MP_vie_financement").
 CREATE OR REPLACE PROCEDURE "PROC_MP_vie_financement"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_MP_vie_financement';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (réutilise `financement` + `sommes` + delta commun `vie_projets` mémoïsés).
-  empreinte := outils."FUNC_empreinte"(params,
-    outils."FUNC_entrees_famille"('financement_fn', profil,
-      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_FN_enveloppes_entrees"($1) e$e$)
-    || '|' ||
-    outils."FUNC_entrees_famille"('sommes', profil,
-      $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_sommes_entrees"($1) e$e$)
-    || '|' ||
-    outils."FUNC_entrees_famille"('vie_projets', profil,
-      $e$SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.sorte, x.id), '')) FROM (
-        SELECT 'composition' AS sorte, m.id, row(m."budgetId")::text AS valeurs FROM "CL_bpm_compositions" m WHERE m.user_id = $1
-        UNION ALL
-        SELECT 'imputation', i.id, row(i."budgetId", i."effectiveFundingSource", i."effectiveAccountingDate", i."projectMoveCents")::text
-        FROM "VIEW_MP_imputations" i WHERE i.user_id = $1
-        UNION ALL
-        SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
-        FROM unnest(ARRAY['financement.sommeDesEnveloppes', 'financement.depassementsDesProjets', 'financement.depassementsFacturesDesProjets',
-                          'financement.partsDesProjets', 'financement.parts', 'financement.depassementsAccordes', 'financement.depassementsFactures',
-                          'financement.facturable', 'financement.demandesEnAttente', 'financement.depassementsDuFinancement']) AS f(cle)
-      ) x$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "MP_ent_vie_financement" WHERE user_id = profil;
-      INSERT INTO "MP_ent_vie_financement" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MP_vie_financement_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MP_vie_financement_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."budgetId", r."periodKey", r.cents
-        FROM "MP_res_vie_financement" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."budgetId", f."periodKey", f.cents
-        FROM "FUNC_MP_vie_financement"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "MP_ent_vie_financement" WHERE user_id = profil;
-    INSERT INTO "MP_ent_vie_financement" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MP_vie_financement_entrees"(profil) e;
-    DELETE FROM "MP_res_vie_financement" WHERE user_id = profil;
-    INSERT INTO "MP_res_vie_financement" (user_id, id, "budgetId", "periodKey", cents)
-    SELECT profil, f.id, f."budgetId", f."periodKey", f.cents
-    FROM "FUNC_MP_vie_financement"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."budgetId", r."periodKey", r.cents
-    FROM "MP_res_vie_financement" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_MP_vie_financement', profil, jour, mode, resultat, issue, empreinte);
 END $$;
