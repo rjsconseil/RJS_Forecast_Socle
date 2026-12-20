@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — S5a, entités et relations — 20 décembre 2026
+
+- Générer les clés étrangères et la vue des liens cassés à partir des mêmes entités et relations. Les tables parentes sont déduites du plan.
+- Rendre obligatoires les profils des lignes porteuses de liens et neuf références métier. En cas de lacune historique, conserver la ligne et interdire les nouveaux manques.
+
 ## Socle — Revue S3 et S4, modèles de calcul et présentation — 20 décembre 2026
 
 - Graphe vérifiable des 39 lectures, y compris les réglages et formules utilisés indirectement. Les filtres SQL découlent des groupes d’états.
