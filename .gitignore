@@ -25,3 +25,6 @@ output/
 # Sauvegardes des données de la base (pg_dump) : restent sur le poste, jamais versionnées.
 base-de-donnees/sauvegardes/*
 !base-de-donnees/sauvegardes/.gitkeep
+
+# Paquets et attestations de livraison certifiés localement (hors Git).
+.livraison/

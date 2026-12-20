@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const apiPort = Number(process.env.J1_API_PORT ?? 3410);
-const webPort = 4300;
+const webPort = Number(process.env.SOCLE_SITE_PORT ?? 4300);
 const production = process.argv.includes('--production');
 const ng = join(root, 'web', 'node_modules', '@angular', 'cli', 'bin', 'ng.js');
 

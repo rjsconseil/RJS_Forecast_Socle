@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Lot S2a : certification boîte noire (*clean-room*), migrations déclaratives et pool de schémas — 20 décembre 2026
+
+- **Certification boîte noire `npm run livrer:certifier-installation`** (`scripts/livraison/certifier-installation.mjs`, `scripts/livraison/attestation.mjs`, branchée dans `livrer:certifier -- --clean-room` et sur un nouveau job CI `clean-room`) : export strict `git archive` (0 reliquat local) → `npm ci` + `npm ci --prefix web` → installation base PG vierge (`base:installer`, `base:verifier`, `base:champs -- --verifier`) → répétition de migration `rechargerDepuis` sur base témoin peuplée → `npm run build` + `deploy:check` → démarrage réel `npm run start:production` (`SOCLE_AUTH=required`, `SOCLE_USE_MANIFEST=1`) et 12 sondes HTTP (+ `e2e:auth`) → émission de `attestation-livraison.json` scellée SHA-256 (archive, commit, `@installation`, manifeste).
+- **Modularisation de `base-de-donnees/installation/recharger.mjs` (1 061 → 105 L)** : extraction en cadre invariant + registre déclaratif sous `base-de-donnees/installation/migrations/` (`introspection.mjs`, `financement-fn.mjs`, `normalisation-jsonb.mjs`, `index.mjs`), vérifié à 0 écart sur copie réelle de `rjs_forecast`.
+- **Pool de schémas pré-installés (`SOCLE_ESSAI_POOL`) dans `base-de-donnees/installation/base-essai.mjs`** : réutilisation inter-processus sécurisée avec réinitialisation sélective `TRUNCATE` des seules tables non vides, pile `beforeEach`/`afterEach` dans `api/test/helpers.mjs`, purge finale dans `test-api.mjs` / `api-coverage-threshold.mjs` et réglages PG CI non-durables dans `.github/workflows/ci.yml`.
+- **Tests dédiés** : `api/test/livraison-cleanroom.test.mjs` (scellage/altération attestation, propreté archive, registre migrations, pool + purge).
+
 ## Socle — Lot S1b : assainissement documentation, exploitation et garde-fou liens cassés — 20 décembre 2026
 
 - **Correction de `docs/DEPLOIEMENT.md` et `deploy/preparer-nuit.sh`** : suppression de la contradiction sur la création des tables au démarrage (`npm run base:installer` obligatoire), ajout des variables d'exploitation manquantes (`SOCLE_AUTH_SECRET_PREVIOUS`, `SOCLE_PG_URL_ESSAIS`, `SOCLE_PARTITION_CACHE`, `SOCLE_LOG_LEVEL`, `SOCLE_METRICS_TOKEN`), documentation de `deploy/preparer-nuit.sh` (avec `PROC_FN_lot`) et de `npm run livrer:certifier`.
