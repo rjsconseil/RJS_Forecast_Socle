@@ -29,5 +29,5 @@ SELECT "table",garantie,validee,regle FROM "VIEW_PARAM_garanties" ORDER BY valid
 -- Dictionnaire des vues actuellement installées.
 SELECT table_name,column_name,data_type,ordinal_position
 FROM information_schema.columns
-WHERE table_schema=current_schema() AND left(table_name,9)='forecast_'
+WHERE table_schema=current_schema() AND left(table_name,5)='VIEW_'
 ORDER BY table_name,ordinal_position;

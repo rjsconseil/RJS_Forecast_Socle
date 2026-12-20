@@ -12,9 +12,13 @@ Actualiser le schéma public, développer Vues et ouvrir [les contrôles](FORECA
 Saisir l'identifiant du profil dans le paramètre `:profil`. Les vues sont multi-profils.
 Une jointure métier inclut toujours user_id en plus de la clé de l'objet.
 Le rôle SQL de consultation doit être autorisé à lire les profils consultés.
-Le [dictionnaire](FORECAST-CHAMPS.csv) recense le schéma vérifié le 17 décembre 2026,
-sans valeurs utilisateur. La clé de stockage historique peut différer du nom physique
-quand le champ technique id est déjà occupé et que le métier utilise data_id.
+Le [dictionnaire](FORECAST-CHAMPS.csv) recense l'intégralité du schéma installé par
+`base-de-donnees/` (collections, tables techniques `PARAM_`, tables d'entrées/résultats des
+procédures et vues `VIEW_`), sans valeurs utilisateur. Il est régénéré automatiquement depuis
+une base vierge par `npm run base:champs` et vérifié à chaque exécution de la CI
+(`npm run base:champs -- --verifier` et `api/test/champs-base.test.mjs`). La clé de stockage
+historique peut différer du nom physique quand le champ technique `id` est déjà occupé et que
+le métier utilise `data_id`.
 
 | Question | Point de contrôle | Unité de lecture |
 |---|---|---|
@@ -41,22 +45,25 @@ Un parcours complet passe par `tous(state.<collection>)` : liste partagée et fi
 Chaque colonne a son vrai type PostgreSQL, choisi une seule fois par `typeMetier` dans
 [declarations.mjs](../base-de-donnees/schema/declarations.mjs) :
 
-- `date` pour un jour : `date`, `…Date`, `periodStart`, `periodEnd`, `…On`, et les « …At » du budget qui portent
-  un jour (`JOURS_EN_AT` : demandes et dépassements `requestedAt`, `decidedAt`, `billedAt`, `cancelledAt`,
-  récurrences `cancelledAt`, budgets `abandonedAt`) ;
+- `date` pour un jour : `date`, `…Date`, `periodStart`, `periodEnd`, `…On`, et les « …At » qui portent un jour
+  (`JOURS_EN_AT` : demandes et dépassements `FN_` `requestedAt`, `decidedAt`, `billedAt`, `cancelledAt`,
+  récurrences `cancelledAt`, budgets et enveloppes `abandonedAt`) ;
 - `timestamptz` pour un horodatage (les autres `…At`, `at`) ;
 - `bigint` pour un montant en centimes (`…Cents`) et une révision ;
 - `integer` pour un nombre entier de petite taille (`CHAMPS_ENTIERS` : jour d'ancrage `anchorDay`, jour du mois
   `dayOfMonth`, rang `rank`, ordre `order`, horizon `horizonYears`) ;
+- `text[]` pour les listes de textes natives (`sourceOperationIds`, `tags`, `_forecast_json_nulls`) ;
 - le type des valeurs pour le reste (`text`, `numeric`, `boolean`, `jsonb`).
 
 Les fonctions de date de PostgreSQL s'appliquent donc directement (`+ interval '1 month'`, `date_trunc`,
 `generate_series`, `BETWEEN`, `current_date - "dueDate"`). Une date qui n'existe pas (`2026-02-30`) ou des
 centimes non entiers sont refusés par la base (`VALIDATION`). Le moteur relit un jour sous la forme
 `AAAA-MM-JJ` et un horodatage au format ISO de JavaScript (UTC), comme le code les écrit.
-Au démarrage, une colonne encore en `text` / `numeric` est convertie après contrôle de chaque valeur
-(aucune perte possible, sinon la conversion s'arrête et nomme les colonnes à corriger) ; les vues sont
-réinstallées. Toutes les colonnes qui ont du sens pour un objet sont déclarées, même inutilisées.
+Le site ne fait aucune DDL au démarrage : toute évolution de colonne passe par
+[declarations.mjs](../base-de-donnees/schema/declarations.mjs) et une réinstallation suivie du rechargement
+(`npm run base:mettre-a-jour`, voir [base-de-donnees/README.md](../base-de-donnees/README.md)), puis
+`npm run base:champs` pour actualiser le dictionnaire. Toutes les colonnes qui ont du sens pour un objet sont
+déclarées, même inutilisées.
 
 ## Filtres standard
 
@@ -75,8 +82,11 @@ les fonctions l'appellent par ce nom : changer un filtre à cet endroit change t
 | `"FUNC_MB_echeance_depassee"(echeance, jour)` | l'échéance est passée au jour donné |
 | `"FUNC_MP_mouvement_valide"(…)` | le mouvement est validé pour son projet de la vie (réglé, après l'attribution de l'enveloppe, ou gain indépendant) |
 | `"FUNC_MP_tache_terminee"(statut)` | la tâche est terminée |
-| `"FUNC_MP_depassement_en_attente" / _accorde / _facture(statut)` | le dépassement est à cet état |
 | `"FUNC_PT_objectif_visible"(retire)` | l'objectif n'est pas retiré |
+| `"FUNC_FN_enveloppe_active"(statut)` | l'enveloppe de financement (`FN_`) est active |
+| `"FUNC_FN_enveloppe_en_regime"(montant, attribution)` | l'enveloppe est attribuée (montant et date présents) |
+| `"FUNC_FN_demande_ouverte"(statut)` | la demande de ventilation est en attente (`pending` ou `awaiting-life`) |
+| `"FUNC_FN_depassement_en_attente" / _accorde / _facture(statut)` | le dépassement d'enveloppe est à cet état |
 
 Un filtre répond toujours vrai ou faux (une valeur absente ne passe pas). PostgreSQL recopie ces
 fonctions dans la requête : les index restent utilisés. Ils n'existent qu'ici : aucun filtre jumeau
@@ -133,13 +143,15 @@ lisent l'identifiant et l'ouverture des périodes par la lecture nommée `period
 
 ## Domaine PARAM_ : le site lui-même
 
-Les tables techniques, que personne ne règle à la main, portent le préfixe `PARAM_` (SY_ ne garde que les comptes,
-REG_ les réglages) : `PARAM_tables` (tables par section), `PARAM_colonnes` (champs → colonnes), `PARAM_store`
-(versions et migrations), `PARAM_partitions`, `PARAM_journal` (journal des commandes), `PARAM_limites` (limites de
-débit), `PARAM_objets_sql` (vues, fonctions, procédures, tables et index installés par les fichiers SQL, avec leur
-fichier et la version du code), `PARAM_lectures` (lectures nommées : procédure, paramètres, texte),
-`PARAM_empreintes` et `PARAM_lancements` (procédures). Une ancienne base est renommée à l'ouverture
-([tables-techniques.mjs](../api/src/socle/data/engines/tables-techniques.mjs)).
+Les tables techniques, que personne ne règle à la main, portent le préfixe `PARAM_` (`SY_` ne garde que les comptes,
+`REG_` les réglages) : `PARAM_tables` (tables par section), `PARAM_colonnes` (champs → colonnes), `PARAM_store`
+(versions et état), `PARAM_partitions`, `PARAM_journal` (journal des commandes), `PARAM_limites` (limites de débit),
+`PARAM_objets_sql` (vues, fonctions, procédures, tables et index installés par les fichiers SQL, avec leur fichier et
+la version du code), `PARAM_lectures` (lectures nommées : procédure, paramètres, texte), `PARAM_formules` (formules
+traduites en SQL), `PARAM_reglages` (valeurs d'origine des réglages lus en base), `PARAM_empreintes` et
+`PARAM_lancements` (procédures). Elles sont déclarées dans
+[tables-de-base.mjs](../base-de-donnees/schema/tables-de-base.mjs) et
+[08-procedures.sql](../base-de-donnees/objets/08-procedures.sql).
 
 ```sql
 SELECT sorte, nom, fichier FROM "PARAM_objets_sql" ORDER BY fichier, sorte, nom;
@@ -171,19 +183,22 @@ vues (déclarés dans `CORE_INDEXES` de `base-de-donnees/schema/declarations.mjs
 
 ## Garanties en base
 
-Le moteur pose des contrôles `CHECK` sur les collections du grand noyau (`declaredChecksOf` dans
-`base-de-donnees/schema/declarations.mjs`), nommés `g_<table>_<champ>_<sorte>` :
+L'installateur pose les contrôles `CHECK` (`declaredChecksOf`), les clés étrangères composites multi-tenant
+`FOREIGN KEY (user_id, <col>) REFERENCES <parent>(user_id, id) DEFERRABLE INITIALLY DEFERRED`
+(`declaredForeignKeysOf`) et les index uniques métier (`CORE_BUSINESS_INDEXES`) déclarés dans
+[declarations.mjs](../base-de-donnees/schema/declarations.mjs) :
 
-- `entier` : tout montant en centimes (`…Cents`) est un nombre entier ;
-- `date` : `date`, `…Date`, `periodStart` et `periodEnd` sont au format `AAAA-MM-JJ` ;
-- `liste` : sens, statuts, cadence, source de financement et rôle du budget ne prennent que les valeurs du code
-  (le test `garanties` vérifie qu'elles sont identiques) ;
-- `positif` : montants des mouvements, récurrences, demandes, dépassements, budgets attribués et heures des tâches.
+- `CHECK` (`g_<table>_<champ>_<sorte>`) : montants entiers (`…Cents`), listes fermées (sens, statuts, cadence, source
+  de financement, rôle du budget, types d'objet `FN_`), bornes positives, plages (jour d'ancrage 1–31) et ordre de
+  dates (`firstDate <= endDate`, `periodStart <= periodEnd`) ;
+- `FOREIGN KEY` (`fk_<table>_<col>`) : intégrité référentielle cloisonnée par `user_id` sur tout le cœur
+  (`SY_`, `MQ_`, `MB_`, `MP_`, `PT_`, `CL_`, `FN_`) ;
+- `UNIQUE` métier (`CORE_BUSINESS_INDEXES`) : unicités fonctionnelles (ex. un seul budget de vie actif par profil,
+  un seul cycle par `(cycleLinkId, periodKey)` différable, une seule demande ouverte par `(envelopeId, taskId)`).
 
-Chaque garantie est posée `NOT VALID`, puis validée si les lignes existantes la respectent. Sinon elle reste
-`NOT VALID` : les nouvelles écritures sont contrôlées, l'ouverture n'est pas bloquée, et la vue
-`"VIEW_PARAM_garanties"` la montre avec `validee = false` jusqu'à correction (elle est retentée à chaque démarrage).
-Une écriture refusée remonte comme une erreur de validation.
+Chaque garantie (`CHECK` et `FOREIGN KEY`) est posée `NOT VALID`, puis validée sur les lignes rechargées. Si une ligne
+ancienne déroge, elle reste `NOT VALID` sans bloquer le rechargement et apparaît dans `"VIEW_PARAM_garanties"`
+(`validee = false`) jusqu'à correction. Une nouvelle écriture refusée remonte comme une erreur de validation.
 
 ## Étendre les lectures
 
@@ -232,16 +247,16 @@ L'API conserve l'état du socle et réutilise les lots par état et journée. Le
 sur brouillon restent nécessaires pour les brouillons d'une commande, les lignes
 virtuelles et les révisions incompatibles. Les règles configurables restent dans le moteur.
 
-## Migration locale
+## Installation et mise à jour de la base
 
-Au démarrage, pg-scalars.mjs contrôle le type des valeurs avant conversion des
-scalaires historiques puis met à jour le catalogue dans la même transaction.
-Les documents composites et configurations sont conservés ; l'archive data_obsolete est
-supprimée une fois vérifiée contre les colonnes métier (gardée et signalée sinon).
-Les 22 vues exposent uniquement des colonnes simples. pg-screens.mjs installe les
-vues dans une transaction distincte et vérifie leur version au démarrage.
+La base est installée de bout en bout par `base-de-donnees/` (voir
+[base-de-donnees/README.md](../base-de-donnees/README.md)) ; le site ne fait aucune DDL au démarrage et vérifie
+simplement la version d'installation (`@installation` dans `PARAM_store`). Toutes les vues (`VIEW_*`), fonctions
+(`FUNC_*`) et procédures (`PROC_*`) sont installées dans la même transaction.
 
-Avant restauration, arrêter les écritures et sauvegarder les changements intervenus
-depuis la migration. Restaurer le dump antérieur dans une base vide séparée,
-contrôler les lignes et les révisions, puis raccorder la version précédente du site
-à cette base après rapprochement des écritures récentes.
+Pour faire évoluer le schéma sur une base existante : arrêter le site, lancer `npm run base:mettre-a-jour`
+(sauvegarde `pg_dump`, installation d'une base neuve, rechargement et comparaison ligne à ligne, vérification des
+garanties, puis échange atomique en conservant l'ancienne base sous `<base>_avant_<date>`), puis `npm run base:preparer`.
+Pour maintenir la documentation synchronisée avec chaque évolution de table, colonne ou vue, exécuter
+`npm run base:champs` (contrôlé en CI par `npm run base:champs -- --verifier` et `api/test/champs-base.test.mjs`,
+qui exécute aussi les requêtes de [FORECAST-CONTROLES.sql](FORECAST-CONTROLES.sql)).

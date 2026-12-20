@@ -235,6 +235,7 @@ fonctions transverses partagées.
 - **Mode de la PR (`scripts/mode-pr.mjs`)** : séparation stricte `socle` vs `application` et protection de `bpm/contrat-interface/`.
 - **Contrat figé (`npm run contrat`, `api/scripts/contrat-additif.mjs`)** : photo TypeScript de l'interface du grand noyau / cadre autonome / contrat d'interface (membres publics **et `protected`** des contrôleurs partagés : **343 exports** dans `api/test/contrat/interface-site.json` = 165 + 9 + 9 + 6 + 154), **213 routes API** (dont 15 `/api/financement/*`) et **39 contrats d'écriture `POST`/`PUT` critiques** (`api/test/contrat/ecritures-api.json` : champs d'entrée acceptés et champs de réponse vérifiés en conditions réelles).
 - **Contrôles statiques (`npm run api:check`, `npm run lint`, `controle:*`, `vocabulaire`, `styles:audit`, `styles:extract -- --check`)** : vérification JS/TS sur `api/src` + `shared/`, garde anti-import `web/src/app/ → api/`, 10 ratchets de conformité (calculs écran 0, textes en dur 0, classes mortes 0, carte des réglages suivie à travers `@Component` et `@Directive`).
+- **Dictionnaire SQL maintenu automatiquement (`npm run base:champs`, `api/test/champs-base.test.mjs`)** : `docs/FORECAST-CHAMPS.csv` est régénéré depuis une installation vierge (`base-de-donnees/scripts/champs.mjs`) et vérifié octet pour octet en CI (`npm run base:champs -- --verifier`) ; les requêtes de contrôle de `docs/FORECAST-CONTROLES.sql` sont exécutées dans le même test.
 - **Tests** : suite Node `npm test` sur bases d'essai PostgreSQL (`SOCLE_PG_URL_ESSAIS`, dont boot autonome API sans `web/src/app`), suite Vitest avec plancher de couverture (`coverage-threshold.mjs` : 70/66/62/60 %), jeux d'essai (`npm run seeds:check`), E2E Chromium (`npm run e2e:ci`).
 
 ---
@@ -243,6 +244,7 @@ fonctions transverses partagées.
 
 - [`ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md`](ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md) — étude d'architecture complète (v4.0) de la base PostgreSQL aux présentations, mesures et protocole de livraison.
 - [`PROCEDURES.md`](PROCEDURES.md) — règles et mécanisme commun des procédures de calcul en base.
+- [`FORECAST-SQL.md`](FORECAST-SQL.md) & [`FORECAST-CHAMPS.csv`](FORECAST-CHAMPS.csv) — guide SQL, contrôles DBeaver ([`FORECAST-CONTROLES.sql`](FORECAST-CONTROLES.sql)) et dictionnaire du schéma auto-généré (`npm run base:champs`).
 - [`bascule-des-calculs-en-base.md`](bascule-des-calculs-en-base.md) — bilan de la bascule des calculs métier en base (PR #180 à #208).
 - [`REGISTRE-DECISIONS-ARCHITECTURE.md`](REGISTRE-DECISIONS-ARCHITECTURE.md) — registre complet des décisions tranchées (`DEC-01` à `DEC-07`) et pistes d'évolution P0/P1/P2.
 - [`DEPLOIEMENT.md`](DEPLOIEMENT.md) — mise en ligne, variables d'environnement, manifeste de build, SSE et exploitation.
