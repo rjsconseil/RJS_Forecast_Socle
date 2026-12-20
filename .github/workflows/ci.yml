@@ -71,7 +71,7 @@ jobs:
       # (tables, colonnes, garanties validées, objets SQL, version). Les tests réinstallent aussi chaque base d'essai.
       - name: Installation complète de la base (base-de-donnees/)
         run: |
-          PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -c "ALTER SYSTEM SET synchronous_commit = off; ALTER SYSTEM SET full_page_writes = off; SELECT pg_reload_conf();"
+          PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -c "ALTER SYSTEM SET synchronous_commit = off" -c "ALTER SYSTEM SET full_page_writes = off" -c "SELECT pg_reload_conf()"
           PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -c 'CREATE DATABASE socle_installation'
           npm run base:installer -- --url postgres://rjs:rjs@localhost:5432/socle_installation
           npm run base:verifier -- --url postgres://rjs:rjs@localhost:5432/socle_installation
@@ -219,7 +219,7 @@ jobs:
       - run: npm ci
       - name: Certification boîte noire (archive, base vierge, migration témoin, build, boot required)
         run: |
-          PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -c "ALTER SYSTEM SET synchronous_commit = off; ALTER SYSTEM SET full_page_writes = off; SELECT pg_reload_conf();"
+          PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -c "ALTER SYSTEM SET synchronous_commit = off" -c "ALTER SYSTEM SET full_page_writes = off" -c "SELECT pg_reload_conf()"
           npm run livrer:certifier-installation -- --sans-e2e --sortie .livraison
       - uses: actions/upload-artifact@v4
         with:
