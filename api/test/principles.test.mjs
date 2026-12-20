@@ -180,9 +180,10 @@ test('P5 · Données gérées : un schéma par module, une base PostgreSQL rang�
   const journal = (await sqlEssai(pgUrl, 'SELECT count(*)::int AS n FROM "PARAM_journal"'))[0].n;
   await socle.modules.budget.createOperation(ctx, { requestKey: key(), direction: 'charge', label: 'Courses', amount: 12, date: '2026-11-02', costCenterRef: 'std:alimentation' });
   assert.equal((await sqlEssai(pgUrl, 'SELECT revision FROM "CL_bpm_compositions" WHERE id = $1', [bundle.bpmCompositionId]))[0].revision, row.revision);
-  // La ligne porte la révision de sa partition (celle du user), pas celle de toute la base.
+  // La ligne porte sa propre révision d'objet (1 à la création), distincte de la révision de la partition du user.
   const [op] = await sqlEssai(pgUrl, `SELECT o.revision AS ligne, p.revision AS partition FROM "MQ_operations" o JOIN "PARAM_partitions" p ON p.user_id = o.user_id WHERE o.label = 'Courses'`);
-  assert.equal(String(op.ligne), String(op.partition));
+  assert.equal(String(op.ligne), '1');
+  assert.equal(String(op.partition), '2');
   assert.equal((await sqlEssai(pgUrl, 'SELECT count(*)::int AS n FROM "PARAM_journal"'))[0].n, journal + 1);
   // Rechargement : l'état logique est reconstitué à l'identique.
   const before = structuredClone(await vue(socle));

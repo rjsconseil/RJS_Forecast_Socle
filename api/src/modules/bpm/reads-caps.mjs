@@ -206,7 +206,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     const amountCents = money('amount', input.amount, { positive: true });
     const d = date(recurring ? 'firstDate' : 'date', recurring ? input.firstDate : input.date, { required: true });
     const item = {
-      ...recurrence, ...original, id: original?.id ?? om.newId(kind), userId: b.userId, budgetId,
+      ...recurrence, ...original, id: original?.id ?? om.newId(kind), kind, userId: b.userId, budgetId,
       direction, label: input.label || 'Aperçu', amountCents,
       costCenterId: ref.startsWith('std:') ? null : ref,
       standardCostCenter: ref.startsWith('std:') ? ref.slice(4) : null,

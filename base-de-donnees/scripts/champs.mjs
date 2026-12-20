@@ -17,11 +17,12 @@ export const ENTETE = 'objet,categorie,nature,position,champ,type_sql,cle_stocka
 
 const ORDRE_CATEGORIES = {
   collection: 0,
-  technique: 1,
-  procedure_entree: 2,
-  procedure_resultat: 3,
-  vue: 4,
-  autre: 5,
+  detail: 1,
+  technique: 2,
+  procedure_entree: 3,
+  procedure_resultat: 4,
+  vue: 5,
+  autre: 6,
 };
 
 const TYPES_COURTS = {
@@ -51,6 +52,7 @@ export async function extraireChampsDepuisClient(client) {
       CASE
         WHEN c.relkind = 'v' THEN 'vue'
         WHEN pt.table_name IS NOT NULL THEN 'collection'
+        WHEN pd.detail_table IS NOT NULL THEN 'detail'
         WHEN c.relname LIKE 'PARAM_%' THEN 'technique'
         WHEN c.relname ~ '^[A-Z]+_ent_' THEN 'procedure_entree'
         WHEN c.relname ~ '^[A-Z]+_res_' THEN 'procedure_resultat'
@@ -65,7 +67,8 @@ export async function extraireChampsDepuisClient(client) {
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
     JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
     LEFT JOIN "PARAM_tables" pt ON pt.table_name = c.relname
-    LEFT JOIN "PARAM_colonnes" pc ON pc.table_name = c.relname AND pc.column_name = a.attname
+    LEFT JOIN "PARAM_details" pd ON pd.detail_table = c.relname
+    LEFT JOIN "PARAM_colonnes" pc ON pc.table_name = c.relname AND pc.column_name = a.attname AND pc.stockage IN ('colonne', 'technique')
     WHERE n.nspname = current_schema()
       AND c.relkind IN ('r', 'v')
   `);
@@ -166,7 +169,7 @@ export async function executerCli(argv = process.argv.slice(2), { sortie = CHAMP
   const idxUrl = argv.indexOf('--url');
   const url = idxUrl >= 0 ? argv[idxUrl + 1] : null;
   const { csv, resume } = await extraireChamps({ url });
-  const detail = `${resume.objets} objets (${resume.parCategorie.collection ?? 0} collections, ${resume.parCategorie.technique ?? 0} techniques, ${resume.parCategorie.procedure_entree ?? 0} entrées, ${resume.parCategorie.procedure_resultat ?? 0} résultats, ${resume.parCategorie.vue ?? 0} vues) ; ${resume.champs} champs`;
+  const detail = `${resume.objets} objets (${resume.parCategorie.collection ?? 0} collections, ${resume.parCategorie.detail ?? 0} détails, ${resume.parCategorie.technique ?? 0} techniques, ${resume.parCategorie.procedure_entree ?? 0} entrées, ${resume.parCategorie.procedure_resultat ?? 0} résultats, ${resume.parCategorie.vue ?? 0} vues) ; ${resume.champs} champs`;
   if (verifier) {
     const enregistre = existsSync(sortie) ? readFileSync(sortie, 'utf8') : '';
     const ecarts = comparerChamps(csv, enregistre);

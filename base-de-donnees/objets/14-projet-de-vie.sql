@@ -246,11 +246,12 @@ BEGIN
     k AS (
       SELECT k.id, l.lien, k."periodKey", k."resultCents" AS resultat,
              CASE WHEN l.excedent AND k."periodKey" >= p."startKey" THEN p."perPeriodCents"
-                  WHEN k."savingsTargetCents" IS NOT NULL OR 'savingsTargetCents' = ANY (k._forecast_json_nulls)
+                  WHEN k."savingsTargetCents" IS NOT NULL OR 'savingsTargetCents' = ANY (coalesce(km.null_fields, '{}'::text[]))
                     THEN k."savingsTargetCents"
                   ELSE l.epargne END AS cible
       FROM l
       JOIN "CL_closures" k ON k.user_id = $1 AND k."cycleLinkId" = l.lien
+      LEFT JOIN "PARAM_objet_meta" km ON km.table_name = 'CL_closures' AND km.object_id = k.id
       LEFT JOIN "FUNC_MB_progression_excedent"($1, $2) p ON p.id = l.vie || '|' || l.lien
     ),
     r AS (
@@ -386,8 +387,10 @@ LANGUAGE sql STABLE AS $$
     SELECT 'composition', m.id, row(m."budgetId")::text FROM "CL_bpm_compositions" m WHERE m.user_id = profil
     UNION ALL
     SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."resultCents", k."savingsTargetCents",
-                                'savingsTargetCents' = ANY (k._forecast_json_nulls))::text
-    FROM "CL_closures" k WHERE k.user_id = profil
+                                'savingsTargetCents' = ANY (coalesce(km.null_fields, '{}'::text[])))::text
+    FROM "CL_closures" k
+    LEFT JOIN "PARAM_objet_meta" km ON km.table_name = 'CL_closures' AND km.object_id = k.id
+    WHERE k.user_id = profil
     UNION ALL
     SELECT 'excedent:' || e.sorte, e.id, e.valeurs FROM "FUNC_MB_progression_excedent_entrees"(profil) e
     UNION ALL
@@ -453,8 +456,10 @@ CALL outils."PROC_declarer_famille"('vie_resultats',
     SELECT 'composition', m.id, row(m."budgetId")::text FROM "CL_bpm_compositions" m WHERE m.user_id = $1
     UNION ALL
     SELECT 'cloture', k.id, row(k."cycleLinkId", k."periodKey", k."resultCents", k."savingsTargetCents",
-                                'savingsTargetCents' = ANY (k._forecast_json_nulls))::text
-    FROM "CL_closures" k WHERE k.user_id = $1
+                                'savingsTargetCents' = ANY (coalesce(km.null_fields, '{}'::text[])))::text
+    FROM "CL_closures" k
+    LEFT JOIN "PARAM_objet_meta" km ON km.table_name = 'CL_closures' AND km.object_id = k.id
+    WHERE k.user_id = $1
     UNION ALL
     SELECT 'reglage', 'seuil.epargne.atteinte', outils."FUNC_reglage_entier"('seuil.epargne.atteinte', $1)::text
     UNION ALL

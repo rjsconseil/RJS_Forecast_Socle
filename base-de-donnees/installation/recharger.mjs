@@ -7,10 +7,11 @@
 // colonne arrête aussi le rechargement. Après la copie, chaque table est comparée ligne à ligne (compte + md5).
 import pg from 'pg';
 import { q } from '../../api/src/socle/data/engines/tables.mjs';
+import { DETAILS } from '../schema/details.mjs';
 import { catalogue, clePrimaire, colonnes, empreinte, existe } from './migrations/introspection.mjs';
 import { collecterAutorisationsMigrations, MIGRATIONS } from './migrations/index.mjs';
 
-const NON_REPRISES = new Set(['PARAM_tables', 'PARAM_entites', 'PARAM_relations', 'PARAM_colonnes', 'PARAM_objets_sql', 'PARAM_lectures', 'PARAM_limites',
+const NON_REPRISES = new Set(['PARAM_tables', 'PARAM_entites', 'PARAM_relations', 'PARAM_colonnes', 'PARAM_details', 'PARAM_objets_sql', 'PARAM_lectures', 'PARAM_limites',
   'PARAM_empreintes', 'PARAM_lancements', 'PARAM_formules', 'PARAM_reglages', 'PARAM_familles_entrees', 'PARAM_procedures',
   'PARAM_etats', 'PARAM_transitions', 'PARAM_diagnostics']);
 const CLES_DE_L_INSTALLATEUR = ['@installation', '@payloadSchemaVersion'];
@@ -31,7 +32,8 @@ export async function rechargerDepuis(ancienneUrl, neuve, plan) {
     await ancienne.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const tablesDuPlan = new Set(plan.map((t) => t.table));
     const { tablesAutorisees, colonnesAutorisees } = collecterAutorisationsMigrations(tablesDuPlan);
-    const aReprendre = [...plan.map((t) => t.table), 'PARAM_partitions', 'PARAM_journal', 'PARAM_store'];
+    const detailsDuPlan = DETAILS.filter((d) => tablesDuPlan.has(d.parent)).map((d) => d.table);
+    const aReprendre = [...plan.map((t) => t.table), ...detailsDuPlan, 'PARAM_objet_meta', 'PARAM_partitions', 'PARAM_journal', 'PARAM_store'];
     const { rows: toutes } = await ancienne.query(`SELECT relname FROM pg_class
       WHERE relnamespace = current_schema()::regnamespace AND relkind = 'r' ORDER BY 1`);
     const prevues = new Set([...aReprendre, ...NON_REPRISES]);

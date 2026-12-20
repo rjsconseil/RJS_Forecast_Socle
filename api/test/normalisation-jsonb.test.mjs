@@ -71,22 +71,22 @@ test('normalisation JSONB · contraintes natives (uniques, CHECK, FK composites,
 
     // 4. Données valides : budget + plafond + clôture + plafonds/projets figés + décision + patrimoine à contribution négative.
     await c.query(`
-      INSERT INTO "MB_budgets" (id, user_id, revision, data_id, kind, "userId", data_revision, role, name, "savingsTargetCents", "surplusTargetCents", "surplusPeriods", "surplusStartKey")
-      VALUES ('bud_1', 'usr_a', 1, 'bud_1', 'budget', 'usr_a', 1, 'life', 'Projet de vie', 50000, 120000, 6, '2026-11');
-      INSERT INTO "MB_budget_caps" (id, user_id, revision, data_id, kind, "userId", data_revision, "budgetId", "costCenterRef", "capCents", state)
-      VALUES ('bcap_1', 'usr_a', 1, 'bcap_1', 'budgetCap', 'usr_a', 1, 'bud_1', 'std:logement', 85000, 'active');
-      INSERT INTO "CL_cycle_links" (id, user_id, revision, data_id, kind, "userId", data_revision, state)
-      VALUES ('cyc_1', 'usr_a', 1, 'cyc_1', 'cycleLink', 'usr_a', 1, 'active');
-      INSERT INTO "CL_closures" (id, user_id, revision, data_id, kind, "userId", data_revision, "cycleLinkId", "periodKey", "capsFrozen", "bilanRecorded", "sourceOperationIds")
-      VALUES ('clo_1', 'usr_a', 1, 'clo_1', 'closure', 'usr_a', 1, 'cyc_1', '2026-11', true, true, ARRAY['op_1', 'op_2']);
-      INSERT INTO "CL_closure_caps" (id, user_id, revision, data_id, kind, "userId", data_revision, "closureId", "costCenterRef", "capCents")
-      VALUES ('clcp_1', 'usr_a', 1, 'clcp_1', 'closureCap', 'usr_a', 1, 'clo_1', 'std:logement', 85000);
-      INSERT INTO "CL_closure_projects" (id, user_id, revision, data_id, kind, "userId", data_revision, "closureId", rang, "fundingSource", "budgetId", name, "paidCents", "paymentCount", "allocatedInPeriod", "paidToDateCents")
-      VALUES ('clpr_1', 'usr_a', 1, 'clpr_1', 'closureProject', 'usr_a', 1, 'clo_1', 0, 'cycle', 'bud_p1', 'Travaux', 12000, 2, false, 12000);
-      INSERT INTO "CL_closing_decisions" (id, user_id, revision, data_id, kind, "userId", data_revision, "cycleLinkId", "periodKey", "pointId", "targetPeriodKey", state)
-      VALUES ('cldc_1', 'usr_a', 1, 'cldc_1', 'closingDecision', 'usr_a', 1, 'cyc_1', '2026-11', 'op_9', '2026-12', 'active');
-      INSERT INTO "PT_patrimoines" (id, user_id, revision, data_id, kind, "userId", data_revision, "horizonYears", "contributionCents", "contributionCadence")
-      VALUES ('pat_1', 'usr_a', 1, 'pat_1', 'patrimoine', 'usr_a', 1, 15, -25000, 'monthly');
+      INSERT INTO "MB_budgets" (id, user_id, revision, role, name, "savingsTargetCents", "surplusTargetCents", "surplusPeriods", "surplusStartKey")
+      VALUES ('bud_1', 'usr_a', 1, 'life', 'Projet de vie', 50000, 120000, 6, '2026-11');
+      INSERT INTO "MB_budget_caps" (id, user_id, revision, "budgetId", "costCenterRef", "capCents", state)
+      VALUES ('bcap_1', 'usr_a', 1, 'bud_1', 'std:logement', 85000, 'active');
+      INSERT INTO "CL_cycle_links" (id, user_id, revision, state)
+      VALUES ('cyc_1', 'usr_a', 1, 'active');
+      INSERT INTO "CL_closures" (id, user_id, revision, "cycleLinkId", "periodKey", "capsFrozen", "bilanRecorded", "sourceOperationIds")
+      VALUES ('clo_1', 'usr_a', 1, 'cyc_1', '2026-11', true, true, ARRAY['op_1', 'op_2']);
+      INSERT INTO "CL_closure_caps" (id, user_id, revision, "closureId", "costCenterRef", "capCents")
+      VALUES ('clcp_1', 'usr_a', 1, 'clo_1', 'std:logement', 85000);
+      INSERT INTO "CL_closure_projects" (id, user_id, revision, "closureId", rang, "fundingSource", "budgetId", name, "paidCents", "paymentCount", "allocatedInPeriod", "paidToDateCents")
+      VALUES ('clpr_1', 'usr_a', 1, 'clo_1', 0, 'cycle', 'bud_p1', 'Travaux', 12000, 2, false, 12000);
+      INSERT INTO "CL_closing_decisions" (id, user_id, revision, "cycleLinkId", "periodKey", "pointId", "targetPeriodKey", state)
+      VALUES ('cldc_1', 'usr_a', 1, 'cyc_1', '2026-11', 'op_9', '2026-12', 'active');
+      INSERT INTO "PT_patrimoines" (id, user_id, revision, "horizonYears", "contributionCents", "contributionCadence")
+      VALUES ('pat_1', 'usr_a', 1, 15, -25000, 'monthly');
     `);
     const { rows: [pat] } = await c.query(`SELECT "contributionCents" FROM "PT_patrimoines" WHERE id = 'pat_1'`);
     assert.equal(pat.contributionCents, '-25000', 'contributionCents autorise les retraits négatifs');
@@ -176,39 +176,39 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
     await c.query(`
       INSERT INTO "PARAM_partitions" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00Z'), ('usr_1', 6, '2026-11-30T00:00:00Z');
       INSERT INTO "PARAM_store" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
-      INSERT INTO "SY_users" (id, user_id, revision, data_id, kind, "userId", data_revision, label, "userType")
-      VALUES ('usr_1', 'usr_1', 1, 'usr_1', 'user', 'usr_1', 1, 'Camille', 'individuel');
-      INSERT INTO "MP_core_projects" (id, user_id, revision, data_id, kind, "userId", data_revision, title, tags)
-      VALUES ('prj_1', 'usr_1', 1, 'prj_1', 'coreProject', 'usr_1', 1, 'Projet de vie', '["vie","prioritaire"]'::jsonb);
-      INSERT INTO "MP_tasks" (id, user_id, revision, data_id, kind, "userId", data_revision, "projectId", title, status, tags)
-      VALUES ('tsk_1', 'usr_1', 1, 'tsk_1', 'task', 'usr_1', 1, 'prj_1', 'Tâche test', 'todo', '["urgent"]'::jsonb);
-      INSERT INTO "MB_budgets" (id, user_id, revision, data_id, kind, "userId", data_revision, role, name, "coreProjectId", "capsCents", "pendingCapRefs", "removedCapRefs", objectives)
-      VALUES ('bud_1', 'usr_1', 2, 'bud_1', 'budget', 'usr_1', 2, 'life', 'Projet de vie', 'prj_1',
+      INSERT INTO "SY_users" (id, user_id, revision, label, "userType")
+      VALUES ('usr_1', 'usr_1', 1, 'Camille', 'individuel');
+      INSERT INTO "MP_core_projects" (id, user_id, revision, title, tags)
+      VALUES ('prj_1', 'usr_1', 1, 'Projet de vie', '["vie","prioritaire"]'::jsonb);
+      INSERT INTO "MP_tasks" (id, user_id, revision, "projectId", title, status, tags)
+      VALUES ('tsk_1', 'usr_1', 1, 'prj_1', 'Tâche test', 'todo', '["urgent"]'::jsonb);
+      INSERT INTO "MB_budgets" (id, user_id, revision, role, name, "coreProjectId", "capsCents", "pendingCapRefs", "removedCapRefs", objectives)
+      VALUES ('bud_1', 'usr_1', 2, 'life', 'Projet de vie', 'prj_1',
               '{"std:logement": 90000, "std:loisirs": 25000}'::jsonb,
               '["std:transport"]'::jsonb,
               '["std:sante"]'::jsonb,
               '{"savingsTargetCents": 40000, "surplus": {"targetCents": 180000, "periods": 6, "startKey": "2026-11"}}'::jsonb);
-      INSERT INTO "PT_patrimoines" (id, user_id, revision, data_id, kind, "userId", data_revision, "coreProjectId", "horizonYears", "projectionSettings")
-      VALUES ('pat_1', 'usr_1', 2, 'pat_1', 'patrimoine', 'usr_1', 2, 'prj_1', 10,
+      INSERT INTO "PT_patrimoines" (id, user_id, revision, "coreProjectId", "horizonYears", "projectionSettings")
+      VALUES ('pat_1', 'usr_1', 2, 'prj_1', 10,
               '{"horizonYears": 12, "annualReturnPct": 4.5, "inflationPct": 2, "inflationSource": "BCE", "contributionCents": -15000, "contributionCadence": "monthly"}'::jsonb);
-      INSERT INTO "CL_bpm_compositions" (id, user_id, revision, data_id, kind, "userId", data_revision, "budgetId", "patrimoineId", "coreProjectId")
-      VALUES ('bpm_1', 'usr_1', 1, 'bpm_1', 'bpmComposition', 'usr_1', 1, 'bud_1', 'pat_1', 'prj_1');
-      INSERT INTO "CL_cycle_links" (id, user_id, revision, data_id, kind, "userId", data_revision, "bpmCompositionId", state, "anchorDay", "closingPlan")
-      VALUES ('cyc_1', 'usr_1', 2, 'cyc_1', 'cycleLink', 'usr_1', 2, 'bpm_1', 'active', 1,
+      INSERT INTO "CL_bpm_compositions" (id, user_id, revision, "budgetId", "patrimoineId", "coreProjectId")
+      VALUES ('bpm_1', 'usr_1', 1, 'bud_1', 'pat_1', 'prj_1');
+      INSERT INTO "CL_cycle_links" (id, user_id, revision, "bpmCompositionId", state, "anchorDay", "closingPlan")
+      VALUES ('cyc_1', 'usr_1', 2, 'bpm_1', 'active', 1,
               '{"periodKey": "2026-12", "defer": {"op_a": "2027-02"}, "carry": ["op_b"]}'::jsonb);
-      INSERT INTO "CL_closures" (id, user_id, revision, data_id, kind, "userId", data_revision, "cycleLinkId", "budgetId", "patrimoineId", "capitalizationId", "periodKey", "periodLabel", "periodStart", "periodEnd", "resultCents", "stockBeforeCents", "sourceOperationIds", "capsCents", bilan, journey)
-      VALUES ('clo_1', 'usr_1', 1, 'clo_1', 'closure', 'usr_1', 1, 'cyc_1', 'bud_1', 'pat_1', 'cap_1', '2026-11', 'Novembre 2026', '2026-11-01', '2026-11-30', 55000, 100000,
+      INSERT INTO "CL_closures" (id, user_id, revision, "cycleLinkId", "budgetId", "patrimoineId", "capitalizationId", "periodKey", "periodLabel", "periodStart", "periodEnd", "resultCents", "stockBeforeCents", "sourceOperationIds", "capsCents", bilan, journey)
+      VALUES ('clo_1', 'usr_1', 1, 'cyc_1', 'bud_1', 'pat_1', 'cap_1', '2026-11', 'Novembre 2026', '2026-11-01', '2026-11-30', 55000, 100000,
               '["op_a", "op_b"]'::jsonb,
               '{"std:logement": 88000}'::jsonb,
               '{"flows":{"receivedCents":250000,"spentCents":195000,"savingsTargetCents":40000},"patrimoine":{"capitalizedCents":55000,"projectsCents":12000,"withdrawnCents":3000,"stockAfterCents":155000},"projects":[{"fundingSource":"cycle","budgetId":"bud_p1","coreProjectId":"prj_p1","name":"Cuisine","paidCents":12000,"paymentCount":2,"allocationCents":100000,"allocationDate":"2026-11-05","allocatedInPeriod":true,"paidToDateCents":12000}]}'::jsonb,
               '{"deferred":[{"pointId":"op_x"},{"pointId":"op_y"}]}'::jsonb);
-      INSERT INTO "PT_capitalizations" (id, user_id, revision, data_id, kind, "userId", data_revision, "patrimoineId", "amountCents", date, label, source)
-      VALUES ('cap_1', 'usr_1', 1, 'cap_1', 'capitalization', 'usr_1', 1, 'pat_1', 55000, '2026-11-30', 'Résultat Novembre 2026', '{"kind":"closure","id":"clo_1"}'::jsonb);
-      INSERT INTO "MQ_operations" (id, user_id, revision, data_id, kind, "userId", data_revision, "budgetId", direction, label, "amountCents", date, status, "carriedFrom", "carriedTo")
+      INSERT INTO "PT_capitalizations" (id, user_id, revision, "patrimoineId", "amountCents", date, label, source)
+      VALUES ('cap_1', 'usr_1', 1, 'pat_1', 55000, '2026-11-30', 'Résultat Novembre 2026', '{"kind":"closure","id":"clo_1"}'::jsonb);
+      INSERT INTO "MQ_operations" (id, user_id, revision, "budgetId", direction, label, "amountCents", date, status, "carriedFrom", "carriedTo")
       VALUES
-        ('op_a', 'usr_1', 1, 'op_a', 'operation', 'usr_1', 1, 'bud_1', 'charge', 'Reportée', 4500, '2026-12-01', 'planned',
+        ('op_a', 'usr_1', 1, 'bud_1', 'charge', 'Reportée', 4500, '2026-12-01', 'planned',
          '{"lineId":"op_a","date":"2026-11-25","periodKey":"2026-11","toPeriodKey":"2026-12"}'::jsonb, NULL),
-        ('op_b', 'usr_1', 1, 'op_b', 'operation', 'usr_1', 1, 'bud_1', 'charge', 'Écartée', 3000, '2026-11-28', 'cancelled',
+        ('op_b', 'usr_1', 1, 'bud_1', 'charge', 'Écartée', 3000, '2026-11-28', 'cancelled',
          NULL, '{"periodKey":"2027-01","date":"2027-01-01"}'::jsonb);
     `);
   });

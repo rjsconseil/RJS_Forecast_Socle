@@ -114,11 +114,11 @@ test('cœur PG · 38 FK composites multi-tenant, uniques métier, CHECKs et hygi
       VALUES ('bud_life', 'usr_a', 1, 'life', 'Projet de vie', 'prj_life');
       INSERT INTO "MP_core_projects" (id, user_id, revision, title)
       VALUES ('prj_life', 'usr_a', 1, 'Projet de vie');
-      INSERT INTO "SY_credentials" (id, user_id, revision, "userId", login, role)
-      VALUES ('crd_a', 'usr_a', 1, 'usr_a', 'a@example.com', 'member');
-      INSERT INTO "SY_users" (id, user_id, revision, "userId", label, "userType")
-      VALUES ('usr_a', 'usr_a', 1, 'usr_a', 'Alice', 'individuel'),
-             ('usr_b', 'usr_b', 1, 'usr_b', 'Bob', 'individuel');
+      INSERT INTO "SY_credentials" (id, user_id, revision, login, role)
+      VALUES ('crd_a', 'usr_a', 1, 'a@example.com', 'member');
+      INSERT INTO "SY_users" (id, user_id, revision, label, "userType")
+      VALUES ('usr_a', 'usr_a', 1, 'Alice', 'individuel'),
+             ('usr_b', 'usr_b', 1, 'Bob', 'individuel');
     `);
     await c.query('COMMIT');
 
@@ -136,7 +136,7 @@ test('cœur PG · 38 FK composites multi-tenant, uniques métier, CHECKs et hygi
       (err) => err.code === '23503' && err.constraint === 'fk_CL_cycles_cycleLinkId',
     );
     await assert.rejects(
-      c.query(`INSERT INTO "SY_credentials" (id, user_id, revision, "userId", login, role) VALUES ('crd_x', 'usr_b', 1, 'usr_a', 'x@example.com', 'member')`),
+      c.query(`INSERT INTO "SY_credentials" (id, user_id, revision, login, role) VALUES ('crd_x', 'usr_inconnu', 1, 'x@example.com', 'member')`),
       (err) => err.code === '23503' && err.constraint === 'fk_SY_credentials_userId',
     );
 

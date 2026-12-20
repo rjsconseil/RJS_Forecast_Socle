@@ -7,7 +7,7 @@ import { q } from '../../api/src/socle/data/engines/tables.mjs';
 export const TABLES_DE_BASE = `
 CREATE TABLE "PARAM_store" (key text PRIMARY KEY, value text NOT NULL);
 CREATE TABLE "PARAM_tables" (collection text PRIMARY KEY, table_name text NOT NULL UNIQUE, section text NOT NULL, space text,
-  systeme boolean NOT NULL DEFAULT false, ord bigserial);
+  systeme boolean NOT NULL DEFAULT false, kind text, ord bigserial);
 CREATE TABLE "PARAM_entites" (
   table_name text PRIMARY KEY REFERENCES "PARAM_tables"(table_name),
   obligatoires text[] NOT NULL, parent boolean NOT NULL);
@@ -25,7 +25,26 @@ CREATE INDEX "PARAM_limites_at" ON "PARAM_limites" (at);
 CREATE TABLE "PARAM_partitions" (user_id text PRIMARY KEY, revision bigint NOT NULL, updated_at text,
   journal_from bigint NOT NULL DEFAULT 0, ord bigserial);
 CREATE TABLE "PARAM_colonnes" (table_name text NOT NULL, field_key text NOT NULL, column_name text NOT NULL,
-  column_type text NOT NULL, PRIMARY KEY (table_name, field_key));
+  column_type text NOT NULL, stockage text NOT NULL DEFAULT 'colonne', PRIMARY KEY (table_name, field_key));
+CREATE TABLE "PARAM_objet_meta" (
+  table_name text NOT NULL REFERENCES "PARAM_tables"(table_name),
+  object_id text NOT NULL,
+  user_id text,
+  provenance jsonb,
+  "lastChange" jsonb,
+  null_fields text[] NOT NULL DEFAULT '{}',
+  PRIMARY KEY (table_name, object_id)
+);
+CREATE INDEX "PARAM_objet_meta_user" ON "PARAM_objet_meta" (user_id, table_name);
+CREATE TABLE "PARAM_details" (
+  table_name text NOT NULL REFERENCES "PARAM_tables"(table_name),
+  field_key text NOT NULL,
+  detail_table text NOT NULL UNIQUE,
+  read_fn text NOT NULL,
+  write_proc text NOT NULL,
+  detail_type text NOT NULL CHECK (detail_type IN ('object', 'array')),
+  PRIMARY KEY (table_name, field_key)
+);
 CREATE TABLE "PARAM_objets_sql" (nom text NOT NULL, sorte text NOT NULL, fichier text NOT NULL, version text NOT NULL,
   "installeLe" timestamptz NOT NULL, PRIMARY KEY (sorte, nom));
 CREATE TABLE "PARAM_lectures" (nom text PRIMARY KEY, procedure text, parametres text NOT NULL, texte text NOT NULL,
@@ -49,6 +68,6 @@ CREATE TABLE "PARAM_diagnostics" (cle text PRIMARY KEY, domaine text NOT NULL, f
   actif boolean NOT NULL DEFAULT true, UNIQUE (domaine, priorite));
 `;
 
-/** Colonnes techniques de chaque table de collection (les colonnes métier viennent après, une par champ déclaré). */
-export const COLONNES_TECHNIQUES = ['id', 'user_id', 'revision', 'ord', NULL_FIELDS];
+/** Colonnes techniques de chaque table de collection (zéro plomberie OM dupliquée : les colonnes métier viennent après). */
+export const COLONNES_TECHNIQUES = ['id', 'user_id', 'revision', 'ord'];
 export const COLONNES_TECHNIQUES_DU_JOURNAL = ['seq', 'at', 'command', 'user_id', 'outcome', NULL_FIELDS];
