@@ -28,8 +28,9 @@ contrôle d'origine de l'API fonctionnent sans réglage CORS.
 | Variable | Valeur en ligne | Pourquoi |
 |---|---|---|
 | `SOCLE_AUTH` | `required` | Seul un jeton signé donne un user ; l'en-tête `x-user-id` est ignoré. |
-| `SOCLE_PG_URL` | `postgres://…` | Adresse de la base, obligatoire (`SOCLE_PG_POOL` : connexions par serveur, 10 par défaut). Plusieurs serveurs partagent la même base. |
-| `SOCLE_AUTH_SECRET` | 32 caractères au moins, **le même pour tous les serveurs** (`openssl rand -base64 32`) | Signature des jetons. Exigé au démarrage en `required`. |
+| `SOCLE_PG_URL` | `postgres://…` | Adresse de la base du site, obligatoire (`SOCLE_PG_POOL` : connexions par serveur, 10 par défaut ; `SOCLE_PARTITION_CACHE` : partitions en cache LRU, 2 000 par défaut). Plusieurs serveurs partagent la même base. |
+| `SOCLE_PG_URL_ESSAIS` | (poste de travail / CI uniquement) | Base PostgreSQL de test pour les schémas jetables `essai_…` (tests, jeux d'essai, E2E). Jamais celle du site. |
+| `SOCLE_AUTH_SECRET` | 32 caractères au moins, **le même pour tous les serveurs** (`openssl rand -base64 32`) | Signature des jetons. Exigé au démarrage en `required`. Pour une rotation sans déconnexion, renseigner l'ancien secret dans `SOCLE_AUTH_SECRET_PREVIOUS`. |
 | `SOCLE_COOKIE_SECURE` | `1` | Cookie de session envoyé en HTTPS seulement (déduit aussi de `X-Forwarded-Proto: https`). |
 | `SOCLE_ALLOWED_HOSTS` | `forecast.exemple.fr` | Noms d'hôte acceptés (contre le « DNS rebinding »). |
 | `SOCLE_ALLOWED_ORIGINS` | (vide) | Autres origines autorisées à écrire, s'il en faut ; la même origine passe toujours. |
@@ -37,7 +38,8 @@ contrôle d'origine de l'API fonctionnent sans réglage CORS.
 | `SOCLE_TRUSTED_HOPS` | `1` (ou `2` derrière proxy frontal + `site-server.mjs`) | Nombre de sauts de proxy de confiance à retirer en fin de `X-Forwarded-For` (les adresses loopback terminales sont aussi ignorées). |
 | `SOCLE_INSTANCE_ID` | `api-1`, `api-2`, … (défaut : `hostname:pid`) | Identifie la réplique dans les logs structurés et `GET /api/admin/runtime`. |
 | `SOCLE_DRAIN_MS` | `2000` en multi-instances (`0` par défaut) | Délai après passage de `/api/health` en `503 draining` (`x-socle-draining: 1`) avant fermeture TCP lors d'un `SIGTERM` (rolling restart sans coupure). |
-| `SOCLE_LOG_JSON` | `1` en production | Active la journalisation structurée JSON (`ts`, `level`, `event`, `requestId`, `instanceId`, …) sur stdout/stderr. |
+| `SOCLE_LOG_JSON` / `SOCLE_LOG_LEVEL` | `1` / `info` (ou `warn`, `error`) | Active la journalisation structurée JSON (`ts`, `level`, `event`, `requestId`, `instanceId`, …) sur stdout/stderr avec filtrage de niveau et rédaction des secrets. |
+| `SOCLE_METRICS_TOKEN` | jeton secret aléatoire (optionnel) | Autorise la collecte Prometheus `GET /metrics` par en-tête `Authorization: Bearer …` en plus d'une session administrateur. |
 | `SOCLE_HOST` | `127.0.0.1` ou l'adresse privée | Jamais exposé directement : le proxy est devant. |
 | `SOCLE_USE_MANIFEST` | `1` (automatique en `NODE_ENV=production` ou si `web/src/app` est absent) | Sert les applications autonomes et les routes d'introspection depuis `api/generated/socle-manifest.json` généré par `npm run build` / `npm run socle:manifest`. |
 | `SOCLE_MAX_SSE` / `SOCLE_MAX_SSE_PER_USER` | `1000` / `10` (par défaut) | Plafonds de flux temps réel SSE (`/api/changes`) par serveur et par utilisateur. Sur PostgreSQL, les changements sont relayés entre serveurs via `LISTEN`/`NOTIFY`. |
@@ -51,15 +53,15 @@ Le site (`scripts/site-server.mjs`) :
 
 ## 3. Étapes
 
-1. Créer la base PostgreSQL (16 ou plus) et un rôle dédié. Les tables se créent au premier démarrage.
-2. Reprendre la base du poste, si besoin : `pg_dump` sur le poste, `psql` (ou `pg_restore`) sur le serveur.
-3. Construire le site : `npm ci && npm ci --prefix web && npm run build`.
+1. Créer la base PostgreSQL (16 ou plus) et un rôle dédié, puis installer le schéma et tous les objets SQL avec `npm run base:installer` et contrôler avec `npm run base:verifier` (le site ne fait **aucune DDL** au démarrage et refuse une base non installée : erreur `BASE_NON_INSTALLEE`).
+2. Reprendre la base du poste, si besoin : `pg_dump` sur le poste, `psql` (ou `pg_restore`) sur une base vide, puis `npm run base:mettre-a-jour` si la version d'installation a évolué, et `npm run base:preparer` pour préchauffer les lots de calcul.
+3. Construire le site : `npm ci && npm ci --prefix web && npm run build` (produit `web/dist/` et `api/generated/socle-manifest.json`).
 4. Lancer l'API (un ou plusieurs processus) et `node scripts/site-server.mjs` avec les variables ci-dessus, sous un
-   superviseur (systemd, conteneur) qui redémarre en cas d'arrêt.
+   superviseur (systemd, launchd, conteneur) qui redémarre en cas d'arrêt.
 5. Créer le premier administrateur : `node api/scripts/make-admin.mjs <email>` (le compte doit exister).
 6. Configurer le proxy : HTTPS, redirection HTTP → HTTPS, `X-Forwarded-For` et `X-Forwarded-Proto` transmis.
 7. Contrôler les réglages avec `npm run deploy:check` (dans l'environnement de l'API), puis le site ouvert avec
-   `npm run deploy:check -- https://forecast.exemple.fr` : variables, CSP et nonce, HSTS, santé, refus attendus.
+   `npm run deploy:check -- https://forecast.exemple.fr` : variables, CSP et nonce, HSTS, santé, refus attendus. Avant toute livraison, la certification complète sur dossier de travail passe par `npm run livrer:certifier`.
 
 ## 4. Exploitation
 
@@ -105,9 +107,10 @@ Le site (`scripts/site-server.mjs`) :
 
 - **Conteneurisation** : `Dockerfile` multi-étapes (Node 22 Alpine, utilisateur non-root `node`, `SOCLE_USE_MANIFEST=1`, `HEALTHCHECK` sur `/api/health`) et `.dockerignore`. Base PostgreSQL 16 jetable pour les tests locaux : `docker-compose.test.yml`.
 - **Déploiement systemd & proxy inverse** : modèles prêts à l’emploi dans `deploy/` (`site.env.example`, `rjs-forecast-api@.service`, `rjs-forecast-site.service`, `Caddyfile`, `nginx.conf` avec `X-Accel-Buffering: no` sur `/api/changes`).
-- **Sauvegarde & restauration PostgreSQL** :
+- **Sauvegarde, restauration & entretien nocturne PostgreSQL** :
   - Sauvegarde compressée + empreinte SHA-256 + rétention : `SOCLE_PG_URL=postgres://... BACKUP_DIR=/var/backups/rjs-forecast ./deploy/backup-pg.sh`.
   - Restauration vérifiée (transaction unique + contrôle `PARAM_tables`/`PARAM_partitions`) : `TARGET_PG_URL=postgres://... ./deploy/restore-pg.sh <fichier.dump>`.
+  - Préparation nocturne à chaud des 4 lots (`PROC_CL_lot`, `PROC_FN_lot`, `PROC_MB_lot`, `PROC_MP_lot`) + purge de `PARAM_lancements` (> 30 jours) et des caches orphelins : `SOCLE_PG_URL=postgres://... RETENTION_DAYS=30 ./deploy/preparer-nuit.sh` (à planifier en heures creuses par cron / systemd timer / launchd pour des écrans instantanés dès le changement de jour).
 - **Rotation de secret sans déconnexion** : renseigner l’ancien secret dans `SOCLE_AUTH_SECRET_PREVIOUS` et le nouveau dans `SOCLE_AUTH_SECRET` sur toutes les instances ; les jetons existants restent vérifiés pendant la transition, puis retirer `SOCLE_AUTH_SECRET_PREVIOUS` après expiration du TTL de session.
 - **Observabilité & métriques** :
   - Journaux JSON structurés (`SOCLE_LOG_JSON=1`, `SOCLE_LOG_LEVEL=info|warn|error`, rédaction automatique des champs sensibles) corrélés par `x-request-id` et W3C `traceparent`.

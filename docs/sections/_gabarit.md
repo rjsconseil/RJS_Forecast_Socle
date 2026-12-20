@@ -13,7 +13,7 @@ Les fonctionnalités du socle utilisées, chacune avec un lien vers [`../socle/R
 Une entrée par fonctionnalité : but, écran(s), règles, données propres (tables `<préfixe>_`), limites connues.
 
 ## 4. Liens avec les autres sections
-Les flux reçus et donnés (catalogue `api/src/socle/sections.json`). Ce qui se passe quand une section voisine est vide.
+Les flux reçus et donnés (catalogue `shared/sections.json`). Ce qui se passe quand une section voisine est vide.
 
 ## 5. Fondations pour le socle
 Les fonctionnalités avancées restent ici. Cette rubrique ne liste que leurs **fondations** : les briques de base génériques qui leur sont nécessaires et qui serviraient aux autres sections.

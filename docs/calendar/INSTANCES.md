@@ -4,7 +4,7 @@ Le calendrier est un module transverse : moteur `api/src/modules/calendar`, rend
 
 ## Configuration dans le site
 
-Administration → Calendriers · Sources et affichage (`/admin/calendriers`). L’instance Budget/Patrimoine, utilisée par `/calendrier-budget`, est présentée en premier avec ses six sources actuelles : revenus, revenus récurrents attendus, dépenses, dépenses récurrentes attendues, fins de période et versements au patrimoine.
+Administration → Calendriers · Sources et affichage (`/admin/calendriers`). L’instance Budget/Patrimoine, utilisée par `/calendrier-budget`, est présentée en premier avec ses dix sources (revenus, revenus récurrents attendus, dépenses, dépenses récurrentes attendues, règlements de projets, fins de période, versements au patrimoine, échéances de tâches, tâches prévues et décisions d’enveloppes).
 
 - **Disponible** : la source est exposée par cette instance. Une source indisponible est exclue des éléments et événements renvoyés par le moteur.
 - **Affichée au départ** : état initial d’une source disponible ; l’utilisateur peut la réactiver si le choix des sources est autorisé.
@@ -32,7 +32,7 @@ Pour une page avec son propre bandeau, utiliser `[externalTools]="true"`. La pag
 
 ## Ajouter une nouvelle instance nommée
 
-Définir la configuration nominale dans `api/src/modules/calendar/defaults.mjs`, puis l’enregistrer dans `CALENDARS` du module `index.mjs`. Son paramètre et son formulaire apparaissent automatiquement dans l’administration. Passer ce nouvel identifiant à `calendar` sur la page hôte. Deux pages qui utilisent le même identifiant partagent volontairement les mêmes réglages ; deux identifiants ont des configurations indépendantes.
+Déclarer la configuration nominale via l’extension `calendarDefaults` dans le module propriétaire (ex. `api/src/modules/core/calendar-default.mjs`, `patrimoine/calendar-default.mjs`, `bpm/calendar-default.mjs`). Son paramètre et son formulaire apparaissent automatiquement dans l’administration. Passer ce nouvel identifiant à `calendar` sur la page hôte. Deux pages qui utilisent le même identifiant partagent volontairement les mêmes réglages ; deux identifiants ont des configurations indépendantes.
 
 Une configuration ponctuelle peut aussi être passée par `[configuration]` à la place de `calendar`, pour un aperçu sans écriture. Les sources décrivent les objets métier, pas des requêtes arbitraires. Les lectures restent limitées à l’utilisateur du contexte. Le filtrage d’une source dans un calendrier est un réglage de présentation, pas une modification des autorisations sur les autres écrans du site.
 

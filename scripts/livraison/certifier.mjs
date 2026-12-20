@@ -8,8 +8,8 @@
 //   npm run livrer:certifier -- --sans-e2e   tout sauf les parcours Chromium E2E
 //   npm run livrer:certifier -- --json       affiche le bilan structuré JSON en fin de passe
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const RACINE = fileURLToPath(new URL('../..', import.meta.url));
@@ -31,6 +31,44 @@ export function verifierFichiersSuivis(fichiers) {
     }
   }
   return anomalies;
+}
+
+/** Collecte les fichiers Markdown vivants (hors archives et dossiers historiques) et vérifie leurs liens locaux. */
+export function verifierLiensDocs(racine = RACINE) {
+  const fichiers = [];
+  for (const fixe of ['README.md', 'CLAUDE.md', 'web/README.md', 'base-de-donnees/README.md']) {
+    const p = join(racine, fixe);
+    if (existsSync(p)) fichiers.push(p);
+  }
+  const parcourir = (dossier) => {
+    if (!existsSync(dossier)) return;
+    for (const e of readdirSync(dossier, { withFileTypes: true })) {
+      const p = join(dossier, e.name);
+      const rel = relative(racine, p).split('\\').join('/');
+      if (e.isDirectory()) {
+        if (rel === 'docs/archives' || rel === 'docs/reference/dossier-codex-v0.1') continue;
+        parcourir(p);
+      } else if (e.name.endsWith('.md')) {
+        fichiers.push(p);
+      }
+    }
+  };
+  parcourir(join(racine, 'docs'));
+
+  const casses = [];
+  for (const fichier of fichiers) {
+    const brut = readFileSync(fichier, 'utf8').replace(/```[\s\S]*?```/g, '');
+    const relFichier = relative(racine, fichier).split('\\').join('/');
+    for (const m of brut.matchAll(/!?\[[^\]]*\]\(([^)\s]+)\)/g)) {
+      const lien = m[1].replace(/^<|>$/g, '');
+      if (!lien || /^(?:https?:|mailto:|#)/i.test(lien)) continue;
+      const chemin = decodeURIComponent(lien.split('#')[0].split('?')[0]);
+      if (!chemin) continue;
+      const cible = resolve(dirname(fichier), chemin);
+      if (!existsSync(cible)) casses.push(`${relFichier} → ${lien}`);
+    }
+  }
+  return { fichiers: fichiers.length, casses };
 }
 
 /** Vérifie que l'environnement de travail est isolé du site réel (règle d'or : jamais depuis RJS_Forecast_Socle). */
@@ -139,6 +177,8 @@ async function executerPhaseSecurite({ racine, env, exigerBaseEssai }) {
   const problemes = verifierEnvironnementTravail({ racine, env, exigerBaseEssai });
   const suivis = execFileSync('git', ['ls-files'], { cwd: racine, encoding: 'utf8' }).split('\n').filter(Boolean);
   for (const anomalie of verifierFichiersSuivis(suivis)) problemes.push(`Fichier sensible suivi par Git : ${anomalie}`);
+  const { fichiers: nbDocs, casses } = verifierLiensDocs(racine);
+  for (const lien of casses) problemes.push(`Lien Markdown local cassé : ${lien}`);
   const avertissements = [];
   for (const [dossier, cwd] of [['racine', racine], ['web', join(racine, 'web')]]) {
     const a = executerAuditNpm(cwd, dossier);
@@ -146,7 +186,7 @@ async function executerPhaseSecurite({ racine, env, exigerBaseEssai }) {
     else if (a.avertissement) avertissements.push(a.avertissement);
   }
   if (problemes.length) throw new Error(problemes.join('\n'));
-  return avertissements.length ? avertissements.join(' ; ') : `${suivis.length} fichiers suivis vérifiés, 0 vulnérabilité high/critical`;
+  return avertissements.length ? avertissements.join(' ; ') : `${suivis.length} fichiers suivis, ${nbDocs} docs vérifiées (0 lien cassé), 0 vulnérabilité high/critical`;
 }
 
 async function executerPhaseBaseVierge({ racine, env }) {

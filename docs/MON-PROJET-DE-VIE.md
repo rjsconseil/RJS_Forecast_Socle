@@ -49,5 +49,5 @@ Après modification des textes ou des déclarations de page, lancer `npm run tex
 ## Vérification sur une copie de travail
 
 - `npm run build && npm run e2e:mpv` exerce le parcours autonome dans Chromium sur une base temporaire. Il couvre le cap patrimonial, le menu, les favoris, un poste personnel, une entrée, une charge, le plafond automatique, sa modification et son retrait, puis les trois volets sur écran étroit.
-- `npm run e2e:ci` inclut aussi Astra, le Navigation system et le scénario des projets sur plusieurs cycles.
+- `npm run e2e:ci` exécute le Navigation system, Mon projet de vie et le scénario des projets sur plusieurs cycles (BPM-Astra est archivé et exclu de `e2e:ci`).
 - [Tests de plafonds](../api/test/caps.test.mjs) et [tests du registre](../web/src/app/mon-projet-de-vie/pages/vivre/mpv-mouvements.page.spec.ts) couvrent notamment les charges multiples, l'absence de revenus et les filtres.

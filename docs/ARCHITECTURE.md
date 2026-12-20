@@ -65,7 +65,7 @@ Pour supprimer tout import direct `web/ → api/` tout en conservant une source 
 
 ### Noyau d'assemblage, Object Management et réglages (`api/src/socle/`)
 - `index.mjs`, `registry.mjs`, `scope.mjs`, `principles.mjs`, `errors.mjs`, `validation.mjs`, `clock.mjs` — assemblage par niveaux, isolation stricte de `scope.mjs` (objet dédié masquant `store`/`data`/`close` aux modules hors niveau 0), `inScope(registry, moduleId, fn)`.
-- `data/data-manager.mjs`, `data/schemas.mjs`, `data/engines/{tables,sgbd,pg-payload,pg-screens}.mjs` (la mise en place de la base est dans `base-de-donnees/`) — persistance P5 partitionnée par user dans PostgreSQL, seul moteur (détail au §7) ; `data/base-essai.mjs` — bases d'essai jetables des tests.
+- `data/data-manager.mjs`, `data/schemas.mjs`, `data/engines/{tables,sgbd,pg-payload,pg-screens}.mjs` (la mise en place de la base et les bases d'essai jetables sont dans `base-de-donnees/installation/`, notamment `base-essai.mjs`) — persistance P5 partitionnée par user dans PostgreSQL, seul moteur (détail au §7).
 - `object-management/object-manager.mjs` — `om.command(...)` atomique, idempotent (`requestKey` + SHA-256), `tx.before`, `om.completeReference(...)`, audit profond `isDeepStrictEqual` (`UNTRACKED_WRITE`), contrôle runtime P4 des lectures (`get`/`find`/`list`/`owned`/`by`), journalisation et `om.simulate(...)`. Voir `docs/socle/integrite-des-commandes.md`.
 - `object-management/inspect.mjs` — `Inspector` exécuté dans `scopeOf(m.id)`, contrôles `OM-ID-01`, `OM-REF-01`, `OM-REQ-01` + contrôles des modules, export debug (`socle-debug/0.3`), CSV et ZIP (`zipStore`).
 - `parameters.mjs`, `runtime-context.mjs`, `calc/{formula,metrics,calculs-serveur,champs,champs-saisis,controle-ecrans}.mjs`, `carte-des-reglages.mjs`, `rjsf-texte/*`, `droits-reglages.mjs`, `champs-figes.mjs`, `applications.mjs`, `auth.mjs` — pilotage complet des réglages (649 paramètres, 36 métriques, 23 variables, 169 champs nommés, RBAC par famille, RJSF Texte Management et tables vivantes `formats`/`seuils`/`listes-systeme`/`calculs-serveur` isolés par instance `socle` via `AsyncLocalStorage`, authentification `scrypt` + HMAC-SHA256).
@@ -233,10 +233,11 @@ fonctions transverses partagées.
 ## 10. Gouvernance automatisée, tests et CI (`.github/workflows/ci.yml`)
 
 - **Mode de la PR (`scripts/mode-pr.mjs`)** : séparation stricte `socle` vs `application` et protection de `bpm/contrat-interface/`.
-- **Contrat figé (`npm run contrat`, `api/scripts/contrat-additif.mjs`)** : photo TypeScript de l'interface du grand noyau / cadre autonome / contrat d'interface (membres publics **et `protected`** des contrôleurs partagés : **343 exports** dans `api/test/contrat/interface-site.json` = 165 + 9 + 9 + 6 + 154), **213 routes API** (dont 15 `/api/financement/*`) et **39 contrats d'écriture `POST`/`PUT` critiques** (`api/test/contrat/ecritures-api.json` : champs d'entrée acceptés et champs de réponse vérifiés en conditions réelles).
+- **Contrat figé (`npm run contrat`, `api/scripts/contrat-additif.mjs`)** : photo TypeScript de l'interface du grand noyau / cadre autonome / contrat d'interface (membres publics **et `protected`** des contrôleurs partagés : **343 exports** dans `api/test/contrat/interface-site.json` = 165 + 9 + 9 + 6 + 154), **213 routes API** (dont 15 `/api/financement/*`) et **51 contrats d'écriture `POST`/`PUT` critiques** (`api/test/contrat/ecritures-api.json`, incluant les 12 écritures `/api/financement/*`).
+- **Pipeline de certification (`npm run livrer:certifier`)** : porte sécurité (`--securite` en CI : garde `site.env`, 0 secret suivi dans Git, `npm audit --omit=dev`, intégrité `deploy-check.mjs`), garde-fous statiques, installation de base vierge, tests API/Site, build, seeds et E2E.
 - **Contrôles statiques (`npm run api:check`, `npm run lint`, `controle:*`, `vocabulaire`, `styles:audit`, `styles:extract -- --check`)** : vérification JS/TS sur `api/src` + `shared/`, garde anti-import `web/src/app/ → api/`, 10 ratchets de conformité (calculs écran 0, textes en dur 0, classes mortes 0, carte des réglages suivie à travers `@Component` et `@Directive`).
 - **Dictionnaire SQL maintenu automatiquement (`npm run base:champs`, `api/test/champs-base.test.mjs`)** : `docs/FORECAST-CHAMPS.csv` est régénéré depuis une installation vierge (`base-de-donnees/scripts/champs.mjs`) et vérifié octet pour octet en CI (`npm run base:champs -- --verifier`) ; les requêtes de contrôle de `docs/FORECAST-CONTROLES.sql` sont exécutées dans le même test.
-- **Tests** : suite Node `npm test` sur bases d'essai PostgreSQL (`SOCLE_PG_URL_ESSAIS`, dont boot autonome API sans `web/src/app`), suite Vitest avec plancher de couverture (`coverage-threshold.mjs` : 70/66/62/60 %), jeux d'essai (`npm run seeds:check`), E2E Chromium (`npm run e2e:ci`).
+- **Tests** : suite Node `npm test` sur bases d'essai PostgreSQL (`SOCLE_PG_URL_ESSAIS`, dont boot autonome API sans `web/src/app`), suite Vitest avec plancher de couverture (`coverage-threshold.mjs` : 74/71/65/64 %), jeux d'essai (`npm run seeds:check`), E2E Chromium (`npm run e2e:ci`).
 
 ---
 
@@ -248,6 +249,6 @@ fonctions transverses partagées.
 - [`bascule-des-calculs-en-base.md`](bascule-des-calculs-en-base.md) — bilan de la bascule des calculs métier en base (PR #180 à #208).
 - [`REGISTRE-DECISIONS-ARCHITECTURE.md`](REGISTRE-DECISIONS-ARCHITECTURE.md) — registre complet des décisions tranchées (`DEC-01` à `DEC-07`) et pistes d'évolution P0/P1/P2.
 - [`DEPLOIEMENT.md`](DEPLOIEMENT.md) — mise en ligne, variables d'environnement, manifeste de build, SSE et exploitation.
-- [`PASSATION-POSTGRESQL-COLONNES-METIER.md`](PASSATION-POSTGRESQL-COLONNES-METIER.md) — passation de la migration PostgreSQL.
+- [`base-de-donnees/README.md`](../base-de-donnees/README.md) — cycle d'installation, mise à jour (`base:mettre-a-jour`), préparation nocturne et dictionnaire SQL.
 - [`socle/integrite-des-commandes.md`](socle/integrite-des-commandes.md) — règles d'intégrité `ObjectManager`.
 - [`CHANGELOG.md`](../CHANGELOG.md) — journal daté des livraisons.
