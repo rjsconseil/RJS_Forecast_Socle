@@ -107,7 +107,7 @@ export function createCenterReads(socle, h, kit) {
     for (const l of flow.lines) {
       let g = parBudget.get(l.budgetId);
       if (!g) {
-        const bd = b.state.budgets[l.budgetId];
+        const bd = socle.om.get(b.state, 'budget', l.budgetId);
         g = { budgetId: l.budgetId, name: l.budgetName ?? bd?.name ?? l.budgetId, role: bd?.role ?? l.budgetRole, coreProjectId: bd?.coreProjectId ?? null, ids: [] };
         parBudget.set(l.budgetId, g);
       }
