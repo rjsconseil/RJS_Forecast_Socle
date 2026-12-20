@@ -42,8 +42,8 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
     const atteinte = seuilOf(socle.parameters, state, 'epargneAtteinte');
     const { figures } = h.figuresFor(state, userId, KEYS, { periodKey: period?.key });
     const f = (k) => cents(figures[k]?.value);
-    const core = state.coreProjects[comp.coreProjectId];
-    const pat = state.patrimoines[comp.patrimoineId];
+    const core = socle.om.get(state, 'coreProject', comp.coreProjectId);
+    const pat = socle.om.get(state, 'patrimoine', comp.patrimoineId);
     const v = reads.visionOf(state, comp);
     const closures = h.closuresOf(state, cycle?.id);
     const totals = socle.lecture(state, 'cycles').get(cycle?.id);
@@ -76,7 +76,7 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       .map((l) => reads.decorateProjectLine(b, l))
       .filter((l) => OPEN.includes(l.status))
       .map((l) => {
-        const pb = state.budgets[l.budgetId];
+        const pb = socle.om.get(state, 'budget', l.budgetId);
         const funded = inRegime(pb, state);
         return { ...lineOf(l, essentials), nature: null, project: { ...l.project, funded, taskTitle: l.taskTitle ?? null } };
       });

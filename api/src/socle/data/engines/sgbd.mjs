@@ -14,6 +14,7 @@
 // Connexion : `SOCLE_PG_URL` (ex. postgres://user@host:5432/base), ou l'adresse d'une base d'essai (base-de-donnees/installation/base-essai.mjs).
 import { CLE_VERSION, versionInstallation } from '../../../../../base-de-donnees/installation/version.mjs';
 import { apresLecture, enArrierePlan, lireLots, readScreens } from './pg-screens.mjs';
+import { UniteSql } from './unite-sql.mjs';
 import { journalEntry } from '../journal.mjs';
 import { DomainError, fail } from '../../errors.mjs';
 import { logEvent } from '../../logger.mjs';
@@ -343,10 +344,10 @@ export class SgbdEngine {
   }
 
   /**
-   * Ouvre la transaction d'écriture. Chaque champ écrit doit avoir sa colonne installée (catalogue PARAM_colonnes) :
+   * Chaque champ écrit doit avoir sa colonne installée (catalogue PARAM_colonnes) :
    * sinon l'écriture est refusée avant d'avoir rien touché (le site ne crée jamais de colonne).
    */
-  async #beginWrite(client, changes) {
+  #verifierColonnes(changes) {
     const objectsByTable = new Map();
     const add = (table, object) => {
       if (!objectsByTable.has(table)) objectsByTable.set(table, []);
@@ -362,8 +363,17 @@ export class SgbdEngine {
         throw nonInstallee(`Champs sans colonne dans la base installée (${table}) : ${manquants.map((m) => m.champ).join(', ')}. Les déclarer dans le schéma (base-de-donnees/schema) et mettre la base à jour.`, { table, champs: manquants });
       }
     }
-    await client.query('BEGIN');
-    return { schemas: this.#schemas };
+    return this.#schemas;
+  }
+
+  /** Les aperçus intermédiaires et l'écriture finale utilisent la même transaction. */
+  async avecUniteSql(fn) {
+    const travail = new UniteSql(this.pool);
+    try {
+      return await fn(travail);
+    } finally {
+      await travail.fermer();
+    }
   }
 
   /**
@@ -376,14 +386,22 @@ export class SgbdEngine {
    * un brouillon au lieu des 39). Rend `{ lots: Map<profil, lots> }`.
    * @param {any[]} changes
    * @param {any} catalog
-   * @param {{ lots?: string, apercu?: boolean, noms?: string[] | null }} [options]
+   * @param {{ lots?: string, apercu?: boolean, noms?: string[] | null, travail?: UniteSql, revisionSysteme?: number | null }} [options]
    */
-  async commit(changes, catalog, { lots, apercu = false, noms = null } = {}) {
+  async commit(changes, catalog, { lots, apercu = false, noms = null, travail, revisionSysteme } = {}) {
     // Ordre déterministe des partitions : évite les interblocages (deadlocks) lors de commits multi-partitions.
     const ordered = [...changes].sort((a, b) => a.key.localeCompare(b.key));
-    const client = await this.pool.connect();
+    const unite = travail ?? new UniteSql(this.pool);
     try {
-      const { schemas } = await this.#beginWrite(client, ordered);
+      const schemas = this.#verifierColonnes(ordered);
+      const client = await unite.ouvrir(apercu);
+      // L'écriture de la partition système contrôle déjà sa propre révision.
+      // Sinon le verrou partagé interdit le changement des réglages en cours de publication.
+      if (revisionSysteme != null && !ordered.some(c => c.key === SYSTEM_PARTITION)) {
+        const systeme = await client.query('SELECT 1 FROM "PARAM_partitions" WHERE user_id=$1 AND revision=$2 FOR SHARE',
+          [SYSTEM_PARTITION, revisionSysteme]);
+        if (!systeme.rowCount) throw conflict('Les réglages ont changé pendant la commande.', { partition: SYSTEM_PARTITION });
+      }
       for (const change of ordered) {
         const user = userParam(change.key);
         if (change.expected === null) {
@@ -501,14 +519,13 @@ export class SgbdEngine {
         }
       }
       if (apercu) {
-        await client.query('ROLLBACK');
+        await unite.annulerApercu();
         return { lots: relus };
       }
-      await client.query('COMMIT');
+      await unite.valider();
       for (const [userId, lancements] of lancementsParUser) apresLecture(this.pool, userId, lots, lancements);
       return { lots: relus };
     } catch (err) {
-      await client.query('ROLLBACK').catch(() => {});
       if (err instanceof DomainError) throw err;
       if (err.code === '23514') fail('VALIDATION', 'Écriture refusée par une garantie de la base : valeur hors des règles du modèle.', { constraint: err.constraint });
       // Valeur qui ne correspond pas au type de sa colonne : date inexistante, horodatage illisible, centimes non entiers…
@@ -516,7 +533,7 @@ export class SgbdEngine {
       if (err.code === '23505' || err.code === '40001' || err.code === '40P01') throw conflict('Écriture refusée par la base (contrainte ou concurrence) : rien n’est écrasé.', { cause: String(err.message) });
       throw err;
     } finally {
-      client.release();
+      if (!travail) await unite.fermer();
     }
   }
 

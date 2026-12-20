@@ -88,7 +88,7 @@ export function createReglementsParCycle(socle, h, reads, projects) {
     const lignes = Object.fromEntries(SOURCES_DE_FINANCEMENT.map((s) => [s, []]));
     for (const p of ov.projects) {
       const fig = p.budget;
-      const b = state.budgets[fig.budgetId];
+      const b = socle.om.get(state, 'budget', fig.budgetId);
       if (!b) continue;
       // Règlements validés du projet par source et par cycle (date d'imputation) : calculés par la base.
       const regle = (s, k) => reglements.get(`${b.id}|${s}|${k}`)?.paidCents ?? 0;

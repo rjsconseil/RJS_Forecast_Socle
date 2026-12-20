@@ -78,7 +78,7 @@ export function createBilans(socle, h, reads) {
     const receivedCents = fig('bpm.revenus');
     const resultCents = fig(RESULT);
     // À la clôture, le versement confirmé est déjà connu et la clôture n'a pas encore d'identifiant.
-    const closure = snapshot ? { id: null, resultCents: snapshot.resultCents } : period.closureId ? state.closures[period.closureId] : null;
+    const closure = snapshot ? { id: null, resultCents: snapshot.resultCents } : period.closureId ? socle.om.get(state, 'closure', period.closureId) : null;
 
     // Dépenses par nature : indispensables, courantes, projets de la vie.
     const natures = NATURES.map((n) => ({ key: n, label: NATURE_LABEL[n], paidCents: row[`${n}PaidCents`], count: row[`${n}Count`], sharePct: pct(row[`${n}PaidCents`], spentCents) }));
@@ -107,7 +107,7 @@ export function createBilans(socle, h, reads) {
     const over = postes.filter((c) => c.sorte === 'depassement').map((c) => ({ level: 'Poste', ref: c.ref, label: c.label, capCents: c.capCents, paidCents: c.paidCents, overCents: c.overCents }));
 
     // Patrimoine : stock avant la période, résultat versé (ou prévu), stock après, objectif.
-    const pat = state.patrimoines[comp.patrimoineId];
+    const pat = socle.om.get(state, 'patrimoine', comp.patrimoineId);
     const patrimoine = patrimoineDuBilan({
       stockBeforeCents: closure?.stockBeforeCents ?? fig('bpm.patrimoineConstitue'),
       capitalizedCents: closure ? closure.resultCents : null,
@@ -211,7 +211,7 @@ export function createBilans(socle, h, reads) {
 
   /** Le bilan d'une période : enregistré à la clôture, recalculé pour une clôture ancienne, provisoire sinon. */
   function bilanOf(ctx, period) {
-    const closure = period.closureId ? socle.stateOf(ctx).closures[period.closureId] : null;
+    const closure = period.closureId ? socle.om.get(socle.stateOf(ctx), 'closure', period.closureId) : null;
     if (closure?.bilan) return { ...closure.bilan, status: 'closed', source: 'enregistré', closureId: closure.id, closedAt: closure.createdAt };
     return { ...build(ctx, period), status: period.status, source: closure ? 'recalculé' : 'provisoire', closureId: closure?.id ?? null, closedAt: closure?.createdAt ?? null };
   }

@@ -125,7 +125,7 @@ export function structureCommands(socle, kit) {
         this.patchCaps(tx, budgetId, input);
         return { budgetId };
       });
-      return budgetView(socle.stateOf(ctx), socle.stateOf(ctx).budgets[budgetId]);
+      return budgetView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'budget', budgetId));
     },
 
     recurrences(ctx, { budgetId } = {}) {
@@ -176,7 +176,7 @@ export function structureCommands(socle, kit) {
         },
         { creation: true },
       );
-      return { replayed: r.replayed, category: categoryView(socle.stateOf(ctx), socle.stateOf(ctx).chargeCategories[r.categoryId]) };
+      return { replayed: r.replayed, category: categoryView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'chargeCategory', r.categoryId)) };
     },
 
     /** Libellé, plafond (vide = sans plafond) ; `archived: true` retire la catégorie des choix sans toucher aux dépenses. */
@@ -193,7 +193,7 @@ export function structureCommands(socle, kit) {
         om.update(tx, k, patch);
         return { categoryId: id };
       });
-      return { category: categoryView(socle.stateOf(ctx), socle.stateOf(ctx).chargeCategories[id]) };
+      return { category: categoryView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'chargeCategory', id)) };
     },
 
     // ---------- lectures (interfaces de test) ----------

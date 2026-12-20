@@ -17,7 +17,7 @@ import { registerVocabulaire, vocabulaireOf } from '../../socle/vocabulaire.mjs'
 import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesEnVigueur, textesOf, dictionnaireEnVigueur, reglagesEnVigueur, forksEnVigueur, contenusDesInterfaces } from '../../socle/rjsf-texte/index.mjs';
 import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../socle/listes-systeme.mjs';
 import { droitsEffectifs, TOUTES_LES_FAMILLES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../socle/droits-reglages.mjs';
-import { authorOf, createSnapshot, deleteSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList, staleAutoSnapshotIds } from './reglages.mjs';
+import { authorOf, createSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList, staleAutoSnapshotIds } from './reglages.mjs';
 import { createIntrospection } from './introspection.mjs';
 
 /** Une valeur jamais administrée est en révision 0 : 0 est donc une version attendue valide. */
@@ -275,7 +275,7 @@ export default {
           const u = userById.get(c.userId);
           if (!u) continue;
           const role = c.role ?? 'member';
-          const ligne = rightsState.settingsRights?.[u.id] ?? null;
+          const ligne = om.systeme.get(rightsState, 'settingsRights', u.id);
           comptes.push({
             userId: u.id, label: u.label ?? u.id, role,
             droits: droitsEffectifs(rightsState, { userId: u.id, role }), revision: ligne?.revision ?? 0, updatedAt: ligne?.at ?? null, by: ligne?.by ?? null,
@@ -292,20 +292,19 @@ export default {
         const familles = validerDroits(input?.familles);
         const by = authorOf(socle.stateOf, ctx);
         return om.command('setSettingsRights', null, input, (tx) => {
-          const current = tx.draft.settingsRights[userId] ?? null;
+          const current = om.systeme.get(tx.draft, 'settingsRights', userId);
           const revision = current?.revision ?? 0;
           if (input?.expectedRevision !== revision) fail('STALE_VERSION', 'Ces droits ont été modifiés entre-temps.', { userId, expectedRevision: input?.expectedRevision, currentRevision: revision });
           // Pas de champ `userId` : la ligne reste dans la partition commune du site (REG_settings_rights).
-          tx.draft.settingsRights[userId] = { id: userId, membre: userId, familles, revision: revision + 1, at: tx.now, by };
-          tx.updated.push({ kind: 'settingsRights', id: userId });
-          return { droits: tx.draft.settingsRights[userId] };
+          const droits = om.systeme.put(tx, 'settingsRights', { id: userId, membre: userId, familles, revision: revision + 1, at: tx.now, by });
+          return { droits };
         }, { anonymous: true });
       },
       exportSettings: (ctx) => exportSettings(parameters, socle.stateOf(ctx), new Date().toISOString(), { droits: droitsDe(ctx) }),
       async importSettings(ctx, input) {
         const by = authorOf(socle.stateOf, ctx);
         const droits = droitsDe(ctx);
-        return om.command('importSettings', null, input, (tx) => importSettings(parameters, tx, input, by, { droits }), { anonymous: true });
+        return om.command('importSettings', null, input, (tx) => importSettings(om.systeme, parameters, tx, input, by, { droits }), { anonymous: true });
       },
 
       /** Points de restauration des réglages, du plus récent au plus ancien, avec ce que changerait chacun. */
@@ -315,7 +314,7 @@ export default {
         const by = authorOf(socle.stateOf, ctx);
         // Avec les préférences du profil : la commande lit sa partition (ses préférences y sont rangées).
         const profil = input?.avecPreferences && ctx?.userId ? ctx : null;
-        return om.command('createSettingsSnapshot', profil, input, (tx) => ({ snapshot: { id: createSnapshot(parameters, tx, input, by).id } }), { anonymous: !profil });
+        return om.command('createSettingsSnapshot', profil, input, (tx) => ({ snapshot: { id: createSnapshot(om.systeme, parameters, tx, input, by).id } }), { anonymous: !profil });
       },
 
       async restoreSettingsSnapshot(ctx, id, input) {
@@ -323,11 +322,11 @@ export default {
         const droits = droitsDe(ctx);
         const pruneIds = staleAutoSnapshotIds(socle.stateOf(ctx));
         const profil = ctx?.userId ? ctx : null;
-        return om.command('restoreSettingsSnapshot', profil, input, (tx) => restoreSnapshot(parameters, tx, id, by, { droits, pruneIds }), { anonymous: !profil });
+        return om.command('restoreSettingsSnapshot', profil, input, (tx) => restoreSnapshot(om.systeme, parameters, tx, id, by, { droits, pruneIds }), { anonymous: !profil });
       },
 
       async deleteSettingsSnapshot(ctx, id, input) {
-        return om.command('deleteSettingsSnapshot', null, input, (tx) => { deleteSnapshot(tx, id); return { deleted: id }; }, { anonymous: true });
+        return om.command('deleteSettingsSnapshot', null, input, (tx) => { om.systeme.remove(tx, 'settingsSnapshot', id); return { deleted: id }; }, { anonymous: true });
       },
 
       /**

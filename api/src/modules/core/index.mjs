@@ -322,7 +322,7 @@ export default {
               title: t.title,
               userId: t.userId,
               projectId: t.projectId,
-              projectTitle: t.projectId ? state.coreProjects[t.projectId]?.title ?? null : null,
+              projectTitle: t.projectId ? socle.om.get(state, 'coreProject', t.projectId)?.title ?? null : null,
               status: t.status,
               statusLabel: TASK_STATUS_LABEL[t.status],
               plannedHours: t.plannedHours,

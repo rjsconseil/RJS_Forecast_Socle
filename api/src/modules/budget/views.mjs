@@ -41,10 +41,10 @@ export function createBudgetViews(socle) {
 
   const costCenterLabel = (state, o) =>
     o.costCenterId
-      ? state.costCenters[o.costCenterId]?.label ?? null
+      ? om.get(state, 'costCenter', o.costCenterId)?.label ?? null
       : parameters.value(state, 'budget.centresStandards').find((c) => c.key === o.standardCostCenter)?.label ?? `${o.standardCostCenter} (retiré)`;
 
-  const categoryLabel = (state, o) => (o.categoryId ? state.chargeCategories?.[o.categoryId]?.label ?? null : null);
+  const categoryLabel = (state, o) => (o.categoryId ? om.get(state, 'chargeCategory', o.categoryId)?.label ?? null : null);
 
   function categoriesOf(state, userId, { archived = false } = {}) {
     return om
@@ -86,7 +86,7 @@ export function createBudgetViews(socle) {
     // Catégorie inchangée : elle reste sur la dépense (même retirée) tant qu'elle reste cohérente avec son centre.
     const same = 'categoryId' in input && (input.categoryId || null) === (current.categoryId ?? null);
     if ('categoryId' in input && !same) return { categoryId: categoryFor(state, userId, input.categoryId, { direction: next.direction, costCenterRef: ref })?.id ?? null };
-    const k = current.categoryId ? state.chargeCategories?.[current.categoryId] : null;
+    const k = current.categoryId ? om.get(state, 'chargeCategory', current.categoryId) : null;
     return k && (next.direction !== 'charge' || k.costCenterRef !== ref) ? { categoryId: null } : {};
   }
 
@@ -112,7 +112,7 @@ export function createBudgetViews(socle) {
     costCenterLabel: costCenterLabel(state, o),
     categoryId: o.categoryId ?? null,
     categoryLabel: categoryLabel(state, o),
-    budgetName: state.budgets[o.budgetId]?.name ?? null,
+    budgetName: om.get(state, 'budget', o.budgetId)?.name ?? null,
   });
 
   function operationsOf(state, budgetId, { from, to } = {}) {
@@ -136,8 +136,8 @@ export function createBudgetViews(socle) {
         savingsTargetCents: b.savingsTargetCents ?? null,
         surplus: hasSurplus ? { targetCents: b.surplusTargetCents, periods: b.surplusPeriods, startKey: b.surplusStartKey } : null,
       },
-      projectTitle: state.coreProjects[b.coreProjectId]?.title ?? null,
-      parentBudgetName: b.parentBudgetId ? state.budgets[b.parentBudgetId]?.name ?? null : null,
+      projectTitle: om.get(state, 'coreProject', b.coreProjectId)?.title ?? null,
+      parentBudgetName: b.parentBudgetId ? om.get(state, 'budget', b.parentBudgetId)?.name ?? null : null,
       operationCount: ops.length,
       realizedCount: ops.filter((o) => o.status === 'realized').length,
       cancelledCount: ops.filter((o) => o.status === 'cancelled').length,
@@ -169,27 +169,27 @@ export function createBudgetViews(socle) {
     costCenterLabel: costCenterLabel(state, r),
     categoryId: r.categoryId ?? null,
     categoryLabel: categoryLabel(state, r),
-    budgetName: state.budgets[r.budgetId]?.name ?? null,
+    budgetName: om.get(state, 'budget', r.budgetId)?.name ?? null,
     settlementIds: om.by(state, 'operation', 'recurrenceId', r.id).map((o) => o.id),
   });
 
   /** Ligne de `budgetLines` enrichie pour l'affichage (centre, Budget, cadence). */
   const lineView = (state, l) => {
     const row = socle.lecture(state, 'operations').get(l.operationId);
-    const rec = l.recurrenceId ? state.recurrences[l.recurrenceId] : null;
+    const rec = l.recurrenceId ? om.get(state, 'recurrence', l.recurrenceId) : null;
     return {
       ...l,
       label: row?.displayLabel ?? l.label,
       costCenterRef: row ? row.costCenterRef : l.costCenterId ?? STD + l.standardCostCenter,
       costCenterLabel: row && l.costCenterId ? row.costCenterLabel : costCenterLabel(state, l),
       categoryLabel: row ? row.categoryLabel : categoryLabel(state, l),
-      budgetName: row ? row.budgetName : state.budgets[l.budgetId]?.name ?? null,
-      budgetRole: row ? row.role : state.budgets[l.budgetId]?.role ?? null,
+      budgetName: row ? row.budgetName : om.get(state, 'budget', l.budgetId)?.name ?? null,
+      budgetRole: row ? row.role : om.get(state, 'budget', l.budgetId)?.role ?? null,
       cadence: rec?.cadence ?? 'once',
       cadenceLabel: CADENCE_LABEL[rec?.cadence ?? 'once'],
       firstDate: rec?.firstDate ?? null,
       endDate: rec?.endDate ?? null,
-      taskTitle: row ? row.taskTitle : l.taskId ? state.tasks[l.taskId]?.title ?? null : null,
+      taskTitle: row ? row.taskTitle : l.taskId ? om.get(state, 'task', l.taskId)?.title ?? null : null,
       // Écart réel − prévu d'un mouvement réglé, calculé par la base ; une occurrence attendue n'en a pas.
       differenceCents: row ? row.differenceCents : null,
     };

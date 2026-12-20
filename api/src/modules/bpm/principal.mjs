@@ -67,7 +67,7 @@ export function principalCommands(socle, kit) {
             if (Object.keys(patch).length) core.patchProject(tx, comp.coreProjectId, patch);
             if (input.patrimoine) {
               const fields = { ...input.patrimoine };
-              const p = tx.draft.patrimoines[comp.patrimoineId];
+              const p = om.get(tx.draft, 'patrimoine', comp.patrimoineId);
               if (fields.openingStock != null && !fields.openingDate && !p.openingDate) fields.openingDate = today();
               socle.modules.patrimoine.patchPatrimoine(tx, comp.patrimoineId, fields);
             }
@@ -160,7 +160,7 @@ export function principalCommands(socle, kit) {
     setupProfile(ctx) {
       const state = socle.stateOf(ctx);
       const { userId, comp } = requireComposition(state, ctx);
-      const user = state.users[userId];
+      const user = om.get(state, 'user', userId);
       const centers = socle.modules.budget.costCentersOf(state, userId);
       const suggestions = centers.filter((c) => c.standard).map((c) => ({ direction: c.direction, label: c.label, costCenterRef: c.ref, amount: null, cadence: 'monthly' }));
       const cycle = cycleOf(state, comp.id);
@@ -170,7 +170,7 @@ export function principalCommands(socle, kit) {
         user: { id: user.id, label: user.label, userType: user.userType, userTypeLabel },
         // Des périodes closes figent le jour d'ancrage et la date de début du cycle [P].
         cycleState: { closedPeriods, frozen: closedPeriods > 0 },
-        principal: { budgetId: comp.budgetId, coreProjectId: comp.coreProjectId, project: state.coreProjects[comp.coreProjectId], patrimoine: state.patrimoines[comp.patrimoineId], cycle: cycleOf(state, comp.id), vision: reads.visionOf(state, comp), revision: comp.revision },
+        principal: { budgetId: comp.budgetId, coreProjectId: comp.coreProjectId, project: om.get(state, 'coreProject', comp.coreProjectId), patrimoine: om.get(state, 'patrimoine', comp.patrimoineId), cycle: cycleOf(state, comp.id), vision: reads.visionOf(state, comp), revision: comp.revision },
         budgetType: reads.budgetType(ctx),
         suggestions,
         goals: reads.goalsOf(state, userId),
@@ -189,11 +189,11 @@ export function principalCommands(socle, kit) {
       const sections = parameters.value(state, 'bpm.tableauDeBord');
       const keys = [...new Set(sections.flatMap((s) => s.metrics))];
       const period = mctx.period;
-      const closure = period?.closureId ? state.closures[period.closureId] : null;
+      const closure = period?.closureId ? om.get(state, 'closure', period.closureId) : null;
       const { figures, comparison } = figuresFor(state, userId, keys, { periodKey: period?.key });
       const page = cs ? cs.page({ limit: 24 }) : { periods: [], total: 0, nextBefore: null };
       if (period && !page.periods.some((p) => p.key === period.key)) page.periods.push(period);
-      const pat = state.patrimoines[comp.patrimoineId];
+      const pat = om.get(state, 'patrimoine', comp.patrimoineId);
       return {
         user: { id: user.id, label: user.label, userType: user.userType, userTypeLabel: user.userTypeLabel },
         composition: { id: comp.id, budgetId: comp.budgetId, patrimoineId: comp.patrimoineId, coreProjectId: comp.coreProjectId },
@@ -280,7 +280,7 @@ export function principalCommands(socle, kit) {
           }
           let comp = compositionOf(tx.draft, tx.userId);
           if (!comp) {
-            comp = om.create(tx, 'bpmComposition', { label: `BPM de ${tx.draft.users[tx.userId].label}`, budgetId: life.id, patrimoineId: pat.id, coreProjectId: rootId });
+            comp = om.create(tx, 'bpmComposition', { label: `BPM de ${om.get(tx.draft, 'user', tx.userId).label}`, budgetId: life.id, patrimoineId: pat.id, coreProjectId: rootId });
             created.push('bpmComposition');
           }
           if (!cycleOf(tx.draft, comp.id)) {
@@ -292,7 +292,7 @@ export function principalCommands(socle, kit) {
         },
         { creation: true },
       );
-      return { replayed: r.replayed, created: r.created, preparation: preparationOf(socle.stateOf(ctx), socle.stateOf(ctx).bpmCompositions[r.bpmCompositionId].userId) };
+      return { replayed: r.replayed, created: r.created, preparation: preparationOf(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'bpmComposition', r.bpmCompositionId).userId) };
     },
 
     async configureCycle(ctx, input = {}) {
@@ -319,7 +319,7 @@ export function principalCommands(socle, kit) {
      */
     async closePeriod(ctx, input = {}) {
       const r = await om.command('closePeriod', ctx, input, (tx) => recordClosure(tx, input), { creation: true });
-      return { replayed: r.replayed, closure: closureView(socle.stateOf(ctx).closures[r.closureId], socle.stateOf(ctx)) };
+      return { replayed: r.replayed, closure: closureView(om.get(socle.stateOf(ctx), 'closure', r.closureId), socle.stateOf(ctx)) };
     },
 
     // Parcours de clôture de la page « Clôture du cycle » (voir closing.mjs).

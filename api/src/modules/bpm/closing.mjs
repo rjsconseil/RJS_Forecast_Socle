@@ -102,8 +102,8 @@ export function createClosing(socle, h, reads) {
   };
 
   const projectOf = (state, budgetId) => {
-    const pb = state.budgets[budgetId];
-    return pb?.role === 'standard' ? { budgetId: pb.id, coreProjectId: pb.coreProjectId, name: state.coreProjects[pb.coreProjectId]?.title ?? pb.name } : null;
+    const pb = om.get(state, 'budget', budgetId);
+    return pb?.role === 'standard' ? { budgetId: pb.id, coreProjectId: pb.coreProjectId, name: om.get(state, 'coreProject', pb.coreProjectId)?.title ?? pb.name } : null;
   };
 
   /**
@@ -122,8 +122,8 @@ export function createClosing(socle, h, reads) {
       : null);
 
     const linePoint = (l, group, r) => {
-      const o = l.operationId ? state.operations[l.operationId] : null;
-      const rec = l.recurrenceId ? state.recurrences[l.recurrenceId] : null;
+      const o = l.operationId ? om.get(state, 'operation', l.operationId) : null;
+      const rec = l.recurrenceId ? om.get(state, 'recurrence', l.recurrenceId) : null;
       const id = l.occurrenceKey ?? l.id;
       const closedAt = l.settled && o ? settledAt(o) : null;
       const project = group === 'projects' ? l.project ?? null : null;
@@ -163,7 +163,7 @@ export function createClosing(socle, h, reads) {
     };
     // Échéances écartées (ou prévisions annulées) dans le cycle : des points clos, avec leur heure.
     function skippedPoint(r) {
-      const o = state.operations[r.operationId];
+      const o = om.get(state, 'operation', r.operationId);
       const project = o.budgetId === comp.budgetId ? null : projectOf(state, o.budgetId);
       const view = budget().lineView(state, { id: o.id, budgetId: o.budgetId, recurrenceId: o.recurrenceId ?? null, costCenterId: o.costCenterId, standardCostCenter: o.standardCostCenter, categoryId: o.categoryId ?? null, taskId: o.taskId ?? null, settled: false });
       const at = skippedAt(o);
@@ -191,7 +191,7 @@ export function createClosing(socle, h, reads) {
         status: 'skipped',
         statusLabel: o.recurrenceId ? 'Écartée' : 'Annulée',
         state: 'closed',
-        openedOn: openedOf(enteredOf(o.recurrenceId ? state.recurrences[o.recurrenceId] : o)),
+        openedOn: openedOf(enteredOf(o.recurrenceId ? om.get(state, 'recurrence', o.recurrenceId) : o)),
         closedAt: at,
         closedOn: o.closedOn ?? dayOf(at),
         outcome: 'skipped',
@@ -209,7 +209,7 @@ export function createClosing(socle, h, reads) {
       const decidedHere = !pending;
       const id = r.id;
       const taskId = x.requesterType === 'task' ? x.requesterId : null;
-      const task = taskId ? state.tasks[taskId]?.title ?? null : null;
+      const task = taskId ? om.get(state, 'task', taskId)?.title ?? null : null;
       const project = projectOf(state, r.budgetId);
       return {
         id,
@@ -505,7 +505,7 @@ export function createClosing(socle, h, reads) {
         },
         { creation: true },
       );
-      return { replayed: r.replayed, closure: h.closureView(socle.stateOf(ctx).closures[r.closureId], socle.stateOf(ctx)), carriedCount: r.carriedCount ?? 0, deferredCount: r.deferredCount ?? 0, journey: this.journey(ctx) };
+      return { replayed: r.replayed, closure: h.closureView(om.get(socle.stateOf(ctx), 'closure', r.closureId), socle.stateOf(ctx)), carriedCount: r.carriedCount ?? 0, deferredCount: r.deferredCount ?? 0, journey: this.journey(ctx) };
     },
   };
 }

@@ -1,3 +1,4 @@
+import { objectById } from '../../socle/indexes.mjs';
 import { frDate, plural, fmt } from './format.mjs';
 import { controlesClotureDuCatalogue, NIVEAUX_CONTROLE } from '../../../../shared/diagnostics.mjs';
 // Contrôles de cohérence d'un cycle (page « Clôture du cycle ») : avant de figer le cycle, la clôture vérifie que
@@ -94,7 +95,7 @@ export function closingChecks(s, t) {
     unavailable = true;
   }
   const repairTarget = (o) => {
-    if (o.kind === 'operation') return lineTarget(o.id, o.budgetId === comp.budgetId ? null : state.budgets[o.budgetId]?.coreProjectId);
+    if (o.kind === 'operation') return lineTarget(o.id, o.budgetId === comp.budgetId ? null : objectById(state.budgets, o.budgetId)?.coreProjectId);
     if (o.kind === 'recurrence') return { kind: 'page', path: 'budget-type' };
     if (o.kind === 'budget' || o.kind === 'coreProject') return { kind: 'project', coreProjectId: o.coreProjectId ?? o.id };
     return null;
