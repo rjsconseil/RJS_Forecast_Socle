@@ -1,25 +1,29 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FigureLabelPipe } from '../../../core/figure-labels';
 import { CentsPipe, ShortDatePipe, SignedCentsPipe } from '../../../core/format';
 import { TextePipe } from '../../../core/textes';
+import { BpmPageContext } from '../../../platform/page-context';
 import { BpmAmount } from '../ui/amount';
 import { BpmCapDialog } from '../ui/cap-dialog';
 import { BpmRouterLink } from '../ui/bpm-router-link';
-import { BpmCapGauge, BpmEntryFlow, BpmLineDetail, bpmLoader, BpmPageContext, BpmPageFrame, BpmQuickSettle, BpmState } from '../ui';
+import { BpmCapGauge } from '../ui/caps';
+import { BpmEntryFlow } from '../ui/entry-flow';
+import { BpmLineDetail } from '../ui/line-detail';
+import { BpmPageFrame } from '../ui/page-frame';
+import { BpmQuickSettle } from '../ui/quick-settle';
+import { BpmState } from '../ui/state';
 import { BpmExpensesController } from './expenses.controller';
 import { inputValue, detailsOpen } from '../../../shared/dom-events';
 
 /**
- * Dépenses de la période : registre sélectionné par date prévue, totaux qui suivent les filtres,
- * recherche visible, liste groupée et panneau Affiner. Tous les filtres et la ligne ouverte sont
- * dans l'URL (lien profond `?operation=…&occurrence=…`). Aucun filtre ni ouverture n'écrit.
+ * Dépenses / Mouvements de la période : Présentation pure composée avec `BpmExpensesController` (Zone Tampon).
  */
 @Component({
   selector: 'bpm-page-expenses',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmQuickSettle, FormsModule, BpmRouterLink, BpmPageFrame, BpmState, BpmLineDetail, BpmEntryFlow, BpmCapGauge, BpmCapDialog, SignedCentsPipe, CentsPipe, ShortDatePipe],
-  providers: [BpmPageContext],
+  providers: [BpmPageContext, BpmExpensesController],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-money.scss', '../ref-styles/bpm-expenses.page.scss', './bpm-money-page.scss', './vision-workspace.scss'],
   templateUrl: './expenses.html',
   styles: `
@@ -44,41 +48,17 @@ import { inputValue, detailsOpen } from '../../../shared/dom-events';
     .expense-caps-item { color: var(--ink); }
   `,
 })
-export class BpmExpensesPage extends BpmExpensesController {
+export class BpmExpensesPage {
   protected readonly inputValue = inputValue;
   protected readonly detailsOpen = detailsOpen;
-  /** Ouvre la fenêtre de plafond rapide au clic sur la jauge d'un poste (interfaces à volets). */
   readonly quickCap = input(false);
-  /** Paramètres de requête pour ouvrir le volet Plafonds dans la même page (sinon lien vers `/plafonds`). */
   readonly capsQuery = input<Record<string, string | null> | null>(null);
-  /** Paramètres de requête pour ouvrir le volet d'un poste dans la même page (sinon lien vers `/argent/postes/:ref`). */
   readonly centerVolet = input<((ref: string) => Record<string, string | null>) | null>(null);
+
+  protected readonly ctx = inject(BpmPageContext);
+  readonly ctrl = inject(BpmExpensesController);
 
   protected centerQuery() {
     return { ...this.ctx.carry(), from: 'depenses' };
-  }
-
-  /** Le registre expose des mesures abrégées. À l'ouverture seulement, lire les montants
-   * du cycle entier et sa révision pour éviter de sauvegarder un montant filtré ou périmé. */
-  protected readonly capRef = linkedSignal(() => {
-    this.ctx.userId();
-    this.ctx.period();
-    return null as string | null;
-  });
-  protected readonly caps = bpmLoader(
-    () => (this.capRef() ? { period: this.ctx.period() } : null),
-    (key) => (key ? this.bpm.spendingCaps(key.period) : Promise.resolve(null)),
-  );
-  protected readonly capRow = computed(() => this.caps.data()?.centers.find((row) => row.ref === this.capRef()));
-  protected openCap(event: Event, ref: string) {
-    event.preventDefault();
-    event.stopPropagation();
-    this.message.set(null);
-    this.capRef.set(ref);
-  }
-  protected capSaved(message: string) {
-    this.capRef.set(null);
-    this.message.set(message);
-    this.ctx.refresh.bump();
   }
 }

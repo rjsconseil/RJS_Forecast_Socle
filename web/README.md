@@ -20,4 +20,12 @@ npm run test:coverage   # ng test --watch=false --coverage + contrôle planchers
 npm run build           # ng build
 ```
 
+## Règle de projection Angular (`ngProjectAs`)
+
+Les cadres partagés (`<rjs-page-toolbar>`, `<rjs-page-banner>`, `<bpm-page>`) projettent leurs actions et outils dans des emplacements nommés (`[primary]`, `[actions]`, `[tools]`, `[toolbarPrimary]`, `[toolbarActions]`, `[toolbarFilters]`).
+
+- **Règle impérative** : tout élément direct projeté dans un emplacement conditionnel (`@if`) ou encapsulé dans un composant enfant doit porter explicitement l'attribut de projection attendu, ou `ngProjectAs="[primary]"` / `ngProjectAs="[actions]"` / `ngProjectAs="[toolbarActions]"` sur un `<ng-container>` ou composant wrapper.
+- **Piège à éviter** : ne jamais placer un `<ng-container>` ou un sous-composant sans `ngProjectAs` entre le cadre hôte et le sélecteur d'emplacement — Angular ne correspond alors à aucun `<ng-content select="...">` et le bloc disparaît silencieusement (sans erreur de compilation).
+- **Sous-composants transparents** : les sous-vues extraites d'une page monolithique qui doivent préserver exactement le flux de mise en page parent (grille, flex, encapsulation SCSS) déclarent `host: { style: 'display: contents' }`.
+
 Références : [`README.md`](../README.md), [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) (§ 9) et [`docs/MON-PROJET-DE-VIE.md`](../docs/MON-PROJET-DE-VIE.md).

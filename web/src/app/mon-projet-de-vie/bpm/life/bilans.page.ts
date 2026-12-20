@@ -1,242 +1,35 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { FigureLabelPipe } from '../../../core/figure-labels';
 import { CentsPipe, PercentPipe, ShortDatePipe, SignedCentsPipe } from '../../../core/format';
 import { TextePipe } from '../../../core/textes';
 import { injectPageWorkspace } from '../../../plan/page-workspace';
 import type { BilanSource } from '../../../platform/connexion';
-import { BpmPageContext, BpmPageFrame, BpmState } from '../ui';
+import { BpmPageContext } from '../../../platform/page-context';
+import { BpmPageFrame } from '../ui/page-frame';
+import { BpmState } from '../ui/state';
 import { BpmAmount } from '../ui/amount';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmBilansController } from './bilans.controller';
 
-/** Clés des textes (fork de Mon projet de vie), écrites à l’affichage. */
 const MPV_SOURCE_HINT: Record<BilanSource, string> = {
   enregistré: 'libelle.cycles.lecture.bilan-fige-a-la-cloture',
   recalculé: 'libelle.cycles.lecture.clos-avant-les-bilans-recalcule-avec',
   provisoire: 'libelle.cycles.lecture.bilan-provisoire-fige-a-la-cloture',
 };
 
-/**
- * Bilans des cycles budgétaires (docs/LORE-BPM.md). Lecture seule, en quatre temps :
- * 1. le résultat du cycle choisi et son effet sur le patrimoine ;
- * 2. ses dépenses, par nature et par poste ;
- * 3. ses projets de la vie et les décisions prises ;
- * 4. tous les cycles : cumul et coût des projets, cycle par cycle.
- * L'historique, à gauche, choisit le cycle lu.
- */
+/** Bilans des cycles budgétaires : Présentation pure composée avec `BpmBilansController` (Zone Tampon). */
 @Component({
   selector: 'bpm-bilans-page',
-  providers: [BpmPageContext],
+  providers: [BpmPageContext, BpmBilansController],
   imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmPageFrame, BpmState, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './bilans.page.scss',
-  template: `
-    <bpm-page
-      [title]="titleKey() ? (titleKey()! | texte) : (workspace()?.title ?? 'Bilans des cycles')"
-      pageClass="bpm-bilans"
-      [lead]="leadKey() | texte"
-      [context]="list.data()?.context"
-    >
-      @if (current(); as c) {
-        <a primary class="btn btn-primary" [routerLink]="[]" queryParamsHandling="merge" [queryParams]="{ cycle: c.period.key }" [attr.aria-label]="'libelle.cycles.bilans.v2.lire-en-cours' | texte: { cycle: c.period.label }">{{ 'libelle.cycles.bilans.lire-le-bilan-en-cours' | texte }}</a>
-      }
-      <a actions class="btn btn-secondary" routerLink="/projet-de-vie/cloture">{{ 'libelle.cycles.bilans.cloturer-un-cycle' | texte }}</a>
-
-      <bpm-state [loading]="list.loading() && !list.data()" [error]="list.error()" (retry)="list.reload()" />
-      @if (list.data(); as l) {
-        <div class="bl-layout">
-          <!-- L'historique : choisit le cycle lu, du plus récent au plus ancien. -->
-          <nav class="bl-history" aria-labelledby="bl-history-title">
-            <h2 id="bl-history-title">{{ 'libelle.cycles.bilans.historique-des-cycles' | texte }}</h2>
-            <p class="bl-muted">{{ 'libelle.cycles.bilans.v2.cycles-clos-verses' | texte: { nombre: l.totals.closedCount, montant: (l.totals.capitalizedCents | signedCents) } }}</p>
-            <ol>
-              @for (s of l.bilans; track s.period.key) {
-                <li>
-                  <a [routerLink]="[]" queryParamsHandling="merge" [queryParams]="{ cycle: s.period.key }" [attr.aria-current]="s.period.key === selectedKey() ? 'true' : null" [attr.data-status]="s.status">
-                    <span class="bl-history-head"><strong>{{ s.period.label }}</strong><span class="bl-chip" [attr.data-status]="s.status">{{ statusLabel[s.status] }}</span></span>
-                    <span class="bl-history-figures">
-                      <span [attr.data-sign]="(s.resultCents ?? 0) < 0 ? 'negative' : 'positive'" [bpmAmount]="s.resultCents">{{ s.resultCents | signedCents }}</span>
-                      @if (closures().get(s.period.key); as row) {
-                        @if (row.meetsTarget !== null) { <small [attr.data-ok]="row.meetsTarget">{{ (row.meetsTarget ? 'libelle.quotidien.vues.objectif-atteint' : 'libelle.patrimoine.situation.sous-lobjectif') | texte }}</small> }
-                      }
-                    </span>
-                  </a>
-                </li>
-              } @empty {
-                <li class="bl-muted">{{ 'libelle.cycles.bilans.aucun-cycle-encore-fixez-lancrage-du-cyc' | texte }}</li>
-              }
-            </ol>
-          </nav>
-
-          <article class="bl-detail" aria-live="polite">
-            <bpm-state [loading]="detail.loading() && !detail.data()" [error]="detail.error()" (retry)="detail.reload()" />
-            @if (view(); as v) {
-              @let b = v.bilan;
-
-              <!-- 1. Résultat du cycle et effet sur le patrimoine. -->
-              <section class="bl-block bl-result" aria-labelledby="bl-detail-title">
-                <header class="bl-result-head">
-                  <div>
-                    <p class="bl-kick"><span class="bl-chip" [attr.data-status]="b.status">{{ statusLabel[b.status] }}</span> {{ b.period.start | shortDate }} → {{ b.period.end | shortDate }}</p>
-                    <h2 id="bl-detail-title">{{ 'libelle.cycles.bilans.v2.titre' | texte: { cycle: b.period.label } }}</h2>
-                    <p class="bl-muted">{{ sourceHint[b.source] | texte }}@if (b.closedAt) { {{ 'libelle.cycles.bilans.v2.clos-le' | texte: { date: b.closedAt.slice(0, 10) } }} }</p>
-                  </div>
-                  <a class="btn btn-secondary small" routerLink="/tableau-de-bord" [queryParams]="{ period: b.period.key }">{{ 'libelle.cycles.bilans.ouvrir-la-periode' | texte }}</a>
-                </header>
-
-                <div class="bl-equation">
-                  <div><span>{{ 'bpm.revenus' | chiffre }}</span><strong [bpmAmount]="b.flows.receivedCents" bpmFlow="income">{{ b.flows.receivedCents | cents }}</strong><small>{{ 'libelle.cycles.bilans.entree-s' | texte: { nombre: b.flows.receivedCount } }}</small></div>
-                  <b aria-hidden="true">−</b>
-                  <div><span>{{ 'bpm.charges' | chiffre }}</span><strong [bpmAmount]="b.flows.spentCents" bpmFlow="expense">{{ b.flows.spentCents | cents }}</strong><small>{{ 'libelle.cycles.bilans.reglement-s' | texte: { nombre: b.flows.paidCount } }}</small></div>
-                  <b aria-hidden="true">=</b>
-                  <div class="is-result" [attr.data-sign]="(v.result ?? 0) < 0 ? 'negative' : 'positive'">
-                    <span>{{ b.status === 'closed' ? ('libelle.cycles.bilans.v2.resultat-verse' | texte) : ('bpm.resultatPeriode' | chiffre) }}</span>
-                    <strong [bpmAmount]="v.result">{{ v.result | signedCents }}</strong>
-                    <small>{{ 'libelle.cycles.bilans.v2.entrees-conservees' | texte: { taux: (b.flows.savingsRatePct | pct) } }}</small>
-                  </div>
-                </div>
-
-                <div class="bl-gauges">
-                  <div class="bl-gauge" [attr.data-tone]="v.savingsPct === null ? 'neutral' : v.savingsReached ? 'positive' : 'warning'">
-                    <p><span>{{ 'champ.savingsTargetCents' | chiffre }}</span><strong>{{ v.savingsPct === null ? ('libelle.patrimoine.objectifs.sans-objectif' | texte) : (v.savingsPct | pct) }}</strong></p>
-                    <div class="bl-bar" aria-hidden="true"><i [style.width.%]="v.savingsBar"></i></div>
-                    <small>@if (b.flows.savingsTargetCents) { {{ 'libelle.cycles.bilans.v2.pour-vises' | texte: { resultat: (v.result | signedCents), vise: b.flows.savingsTargetCents } }} } @else { {{ 'libelle.cycles.bilans.aucune-epargne-visee-pour-ce-cycle' | texte }} }</small>
-                  </div>
-                  <div class="bl-gauge" data-tone="patrimoine">
-                    <p><span>{{ 'champ.stockCents' | chiffre }}</span><strong>{{ b.patrimoine.stockBeforeCents | cents }} → {{ b.patrimoine.stockAfterCents | cents }}</strong></p>
-                    <div class="bl-bar" aria-hidden="true"><i class="is-before" [style.width.%]="v.wealthBefore"></i><i [style.width.%]="v.wealthGain"></i></div>
-                    <small>@if (b.patrimoine.objectiveCents) { {{ 'libelle.cycles.bilans.v2.de-l-objectif' | texte: { avant: ((b.patrimoine.progressBeforePct ?? 0) | pct), apres: (b.patrimoine.progressAfterPct | pct), objectif: b.patrimoine.objectiveCents } }} } @else { {{ 'libelle.cycles.bilans.aucun-objectif-de-patrimoine-fixe' | texte }} }</small>
-                  </div>
-                </div>
-
-                @if (v.notes.length) {
-                  <ul class="bl-notes" [attr.aria-label]="'libelle.cycles.bilans.a-retenir' | texte">
-                    @for (h of v.notes; track h.kind + h.title) { <li [attr.data-tone]="h.tone"><strong>{{ h.title }}</strong> {{ h.text }}</li> }
-                  </ul>
-                }
-              </section>
-
-              <!-- 2. Où l'argent est parti. -->
-              <section class="bl-block" aria-labelledby="bl-spending-title">
-                <header class="bl-block-head">
-                  <h3 id="bl-spending-title">{{ 'libelle.cycles.bilans.depenses-du-cycle' | texte }}</h3>
-                  @if (b.biggest; as g) { <p class="bl-muted">{{ 'libelle.cycles.bilans.v2.plus-grosse' | texte: { poste: g.label, montant: g.cents } }}</p> }
-                </header>
-                <div class="bl-duo">
-                  <div>
-                    <h4>{{ 'libelle.cycles.bilans.par-nature' | texte }}</h4>
-                    <ul class="bl-rows">
-                      @for (n of b.natures; track n.key) {
-                        <li [class.is-projects]="n.key === 'projet'">
-                          <span>{{ n.label }}</span><strong [bpmAmount]="n.paidCents" bpmFlow="expense">{{ n.paidCents | cents }}</strong>
-                          <div class="bl-bar is-thin" aria-hidden="true"><i [style.width.%]="n.sharePct ?? 0"></i></div><small>{{ n.sharePct | pct }}</small>
-                        </li>
-                      }
-                    </ul>
-                  </div>
-                  <div>
-                    <h4>{{ 'libelle.cycles.bilans.par-poste' | texte }}</h4>
-                    <ul class="bl-rows">
-                      @for (c of v.centers; track c.ref) {
-                        <li [class.is-over]="c.over">
-                          <span>{{ c.label }}</span><strong [bpmAmount]="c.paidCents" bpmFlow="expense">{{ c.paidCents | cents }}</strong>
-                          @if (c.over; as o) { <small class="bl-over">{{ 'libelle.cycles.bilans.v2.en-depassement' | texte: { depassement: o.overCents, plafond: o.capCents } }}</small> }
-                        </li>
-                      } @empty { <li class="bl-muted">{{ 'libelle.cycles.bilans.aucune-depense-reglee' | texte }}</li> }
-                    </ul>
-                    @for (o of v.otherCaps; track o.label) { <p class="bl-over">{{ 'libelle.cycles.bilans.v2.depassement' | texte: { niveau: o.level, poste: o.label, depassement: o.overCents, plafond: o.capCents } }}</p> }
-                    @if (!b.caps.overCount) { <p class="bl-muted">{{ 'libelle.cycles.bilans.aucun-poste-en-depassement-de-son-plafon' | texte }}</p> }
-                  </div>
-                </div>
-              </section>
-
-              <!-- 3. Projets de la vie et décisions. -->
-              <section class="bl-block" aria-labelledby="bl-projects-title">
-                <header class="bl-block-head">
-                  <h3 id="bl-projects-title">{{ 'libelle.cycles.bilans.projets-et-decisions' | texte }}</h3>
-                  <p class="bl-muted">{{ 'libelle.cycles.bilans.une-depense-de-projet-compte-au-cycle-qu' | texte }}</p>
-                </header>
-                <dl class="bl-stats">
-                  <div><dt>{{ 'libelle.cycles.bilans.paye-par-le-cycle' | texte }}</dt><dd [bpmAmount]="b.patrimoine.projectsCents" bpmFlow="expense">{{ b.patrimoine.projectsCents | cents }}</dd></div>
-                  <div><dt>{{ 'libelle.cycles.bilans.pris-au-patrimoine' | texte }}</dt><dd [bpmAmount]="(b.patrimoine.withdrawnCents ?? 0)" bpmFlow="expense">{{ (b.patrimoine.withdrawnCents ?? 0) | cents }}</dd></div>
-                  <div><dt>{{ 'champ.sharesGrantedCents' | chiffre }}</dt><dd>{{ b.decisions.sharesGranted }}<small>{{ b.decisions.sharesGrantedCents | cents }}@if (b.decisions.sharesRefused) { · {{ 'libelle.cycles.bilans.refusee-s' | texte: { nombre: b.decisions.sharesRefused } }} }</small></dd></div>
-                  <div><dt>{{ 'champ.overrunsApprovedCents' | chiffre }}</dt><dd>{{ b.decisions.overrunsApproved }}<small>{{ b.decisions.overrunsApprovedCents | cents }}</small></dd></div>
-                  <div><dt>{{ (b.status === 'closed' ? 'libelle.cycles.bilans.v2.echeances-non-reglees' : 'libelle.quotidien.gestion.echeances-ouvertes') | texte }}</dt><dd>{{ b.status === 'closed' ? b.deadlines.unrealizedCount : b.deadlines.openCount }}</dd></div>
-                </dl>
-                @if (v.paidProjects.length) {
-                  <div class="bl-table-wrap" role="region" [attr.aria-label]="'libelle.cycles.bilans.projets-du-cycle' | texte" tabindex="0">
-                    <table class="bl-table">
-                      <thead><tr><th scope="col">{{ 'libelle.commun.projet' | texte }}</th><th scope="col">{{ 'libelle.cycles.bilans.finance-par' | texte }}</th><th scope="col" class="num">{{ 'libelle.cycles.bilans.regle-ce-cycle' | texte }}</th><th scope="col" class="num">{{ 'libelle.commun.enveloppe' | texte }}</th><th scope="col" class="num">{{ 'libelle.cycles.bilans.regle-au-total' | texte }}</th></tr></thead>
-                      <tbody>
-                        @for (p of v.paidProjects; track p.budgetId + ':' + p.fundingSource) {
-                          <tr>
-                            <th scope="row"><a [routerLink]="['/app/gestion-projet', p.coreProjectId]">{{ p.name }}</a>@if (p.allocatedInPeriod) { <small>{{ 'libelle.cycles.bilans.enveloppe-attribuee-ce-cycle' | texte }}</small> }</th>
-                            <td>{{ (p.fundingSource === 'patrimoine' ? 'libelle.commun.patrimoine' : 'libelle.quotidien.indicateurs.cycle') | texte }}</td>
-                            <td class="num" [bpmAmount]="p.paidCents" bpmFlow="expense">{{ p.paidCents | cents }}</td>
-                            <td class="num">{{ p.allocationCents === null ? ('libelle.projets.enveloppes.a-attribuer' | texte) : (p.allocationCents | cents) }}</td>
-                            <td class="num" [bpmAmount]="p.paidToDateCents" bpmFlow="expense">{{ p.paidToDateCents | cents }}</td>
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
-                  </div>
-                } @else {
-                  <p class="bl-muted">{{ 'libelle.cycles.bilans.aucun-projet-na-regle-de-depense-pendant' | texte }}</p>
-                }
-                @if (v.traces.length) {
-                  <details class="bl-traces">
-                    <summary>{{ 'libelle.cycles.bilans.v2.autre-cycle' | texte: { nombre: v.traces.length } }}</summary>
-                    <ul>@for (t of v.traces; track t.id) { <li><span>{{ t.text }}</span><strong>{{ t.cents | cents }}</strong></li> }</ul>
-                  </details>
-                }
-              </section>
-            }
-          </article>
-        </div>
-
-        <!-- 4. Tous les cycles : le cumul et ce que les projets ont coûté, cycle par cycle. -->
-        <section class="bl-block bl-all" aria-labelledby="bl-ledger-title">
-          <header class="bl-block-head">
-            <h2 id="bl-ledger-title">{{ 'libelle.cycles.bilans.tous-les-cycles' | texte }}</h2>
-            <p class="bl-muted">{{ 'libelle.cycles.bilans.ce-que-les-cycles-ont-verse-au-patrimoin' | texte }}</p>
-          </header>
-          <dl class="bl-stats is-six">
-            <div><dt>{{ 'libelle.cycles.bilans.cycles-clos' | texte }}</dt><dd>{{ l.totals.closedCount }}</dd></div>
-            <div><dt>{{ 'champ.capitalizedCents' | chiffre }}</dt><dd [bpmAmount]="l.totals.capitalizedCents">{{ l.totals.capitalizedCents | signedCents }}</dd></div>
-            <div><dt>{{ 'cycle.moyenneDesResultats' | chiffre }}</dt><dd [bpmAmount]="all().averageCents">{{ all().averageCents | signedCents }}</dd></div>
-            <div><dt>{{ 'libelle.cycles.bilans.epargne-visee-atteinte' | texte }}</dt><dd>{{ all().met }} / {{ all().judged }}<small>{{ 'libelle.cycles.bilans.cycle-s-avec-objectif' | texte }}</small></dd></div>
-            <div><dt>{{ 'libelle.cycles.bilans.cout-des-projets' | texte }}</dt><dd [bpmAmount]="l.totals.projectsClosedCents" bpmFlow="expense">{{ l.totals.projectsClosedCents | cents }}<small>{{ 'libelle.cycles.bilans.sur-les-cycles-clos' | texte }}</small></dd></div>
-            <div><dt>{{ 'libelle.cycles.bilans.preleve-hors-cycle' | texte }}</dt><dd [bpmAmount]="l.totals.withdrawnCents" bpmFlow="expense">{{ l.totals.withdrawnCents | cents }}<small>{{ 'libelle.cycles.bilans.sur-le-patrimoine' | texte }}</small></dd></div>
-          </dl>
-          @if (all().spending.length) {
-            <div class="bl-table-wrap">
-              <table class="bl-table">
-                <thead><tr><th scope="col">{{ 'libelle.commun.projet' | texte }}</th><th scope="col">{{ 'libelle.cycles.bilans.finance-par' | texte }}</th><th scope="col">{{ 'libelle.cycles.bilans.cycles-qui-lont-paye' | texte }}</th><th scope="col" class="num">{{ 'libelle.cycles.bilans.cycles-clos' | texte }}</th><th scope="col" class="num">{{ 'libelle.cycles.bilans.cycle-en-cours' | texte }}</th></tr></thead>
-                <tbody>
-                  @for (p of all().spending; track p.budgetId + ':' + p.fundingSource) {
-                    <tr>
-                      <th scope="row"><a [routerLink]="['/app/gestion-projet', p.coreProjectId]">{{ p.name }}</a></th>
-                      <td>{{ (p.fundingSource === 'patrimoine' ? 'libelle.commun.patrimoine' : 'libelle.quotidien.indicateurs.cycle') | texte }}</td>
-                      <td>@for (c of p.cycles; track c.periodKey) { <a class="bl-cycle-tag" [attr.data-status]="c.status" [routerLink]="[]" queryParamsHandling="merge" [queryParams]="{ cycle: c.periodKey }">{{ c.label }} · {{ c.paidCents | cents }}</a> }</td>
-                      <td class="num" [bpmAmount]="p.closedCents" bpmFlow="expense">{{ p.closedCents | cents }}</td>
-                      <td class="num" [bpmAmount]="p.provisionalCents" bpmFlow="expense">{{ p.provisionalCents | cents }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-          @if (all().idle; as idle) {
-            <p class="bl-muted">{{ (all().spending.length ? 'libelle.cycles.bilans.v2.autres-projets-sans-depense' : 'libelle.cycles.bilans.v2.projets-sans-depense') | texte: { nombre: idle } }}</p>
-          }
-        </section>
-      }
-    </bpm-page>
-  `,
+  templateUrl: './bilans.page.html',
 })
-export class BpmBilansPage extends BpmBilansController {
+export class BpmBilansPage {
   readonly titleKey = input<string | null>(null);
   readonly leadKey = input('libelle.cycles.bilans.chaque-cycle-laisse-son-bilan-son-result');
   protected readonly workspace = injectPageWorkspace();
-  protected override readonly sourceHint = MPV_SOURCE_HINT;
+  protected readonly sourceHint = MPV_SOURCE_HINT;
+  protected readonly ctrl = inject(BpmBilansController);
 }

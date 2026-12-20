@@ -1,13 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
-import { toApiError } from '../../../core/api.service';
 import { cents, CentsPipe, percentText, enCentimes } from '../../../core/format';
-import { BpmApi, CenterCapRow } from '../../../platform/connexion';
+import type { CenterCapRow } from '../../../platform/connexion';
 import { capEuroText, capInput, CapLevel, capLevel, CapLevelThresholds } from './caps';
 import { BpmModal } from './modal';
 import { FigureLabelPipe } from '../../../core/figure-labels';
 import { TextePipe } from '../../../core/textes';
 import { inputValue } from '../../../shared/dom-events';
+import { BpmCapDialogRelais } from './cap-dialog.relais';
 
 /** Poste proposé dans la fenêtre : son nom et ce qu'il engage sur le cycle lu. */
 export type CapDialogCenter = Pick<CenterCapRow, 'ref' | 'label' | 'paidCents' | 'toPayCents' | 'engagedCents' | 'capCents'>;
@@ -41,6 +41,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
   selector: 'bpm-cap-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, FigureLabelPipe, BpmModal, CentsPipe],
+  providers: [BpmCapDialogRelais],
   template: `
     <bpm-modal [open]="true" [headed]="true" [title]="title()" [busy]="busy()" (closed)="closed.emit()">
       <form class="cd-form" (submit)="$event.preventDefault(); save()" novalidate>
@@ -169,7 +170,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
 })
 export class BpmCapDialog {
   protected readonly inputValue = inputValue;
-  private readonly bpm = inject(BpmApi);
+  private readonly relais = inject(BpmCapDialogRelais);
   /** Postes proposés (au moins celui à régler). */
   readonly centers = input.required<CapDialogCenter[]>();
   /** Poste ouvert ; sans lui, le premier poste proposé. */
@@ -184,8 +185,8 @@ export class BpmCapDialog {
   readonly closed = output<void>();
   readonly saved = output<string>();
 
-  protected readonly busy = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly busy = this.relais.busy;
+  protected readonly error = this.relais.error;
   protected readonly ref = linkedSignal(() => this.initialRef() ?? this.centers()[0]?.ref ?? '');
   protected readonly center = computed(() => this.centers().find((c) => c.ref === this.ref()) ?? null);
   /** Montant saisi (euros) : la seule valeur enregistrée. Le curseur l'écrit, le clavier aussi. */
@@ -297,21 +298,7 @@ export class BpmCapDialog {
   }
 
   /** Enregistre le plafond saisi (ou `null` pour le retirer) sur le seul poste choisi. */
-  async save(value: string | null = this.amount()) {
-    const c = this.center();
-    if (!c || this.busy()) return;
-    const cap = value === null ? null : capInput(value);
-    if (cap === undefined) return this.error.set(texteDuSite('libelle.budget.plafond.montant-positif-attendu-ou-vide-pour'));
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      await this.bpm.setCaps({ expectedRevision: this.revision(), caps: { [c.ref]: cap }, merge: true });
-      this.saved.emit(cap === null ? texteDuSite('libelle.budget.plafond.plafond-du-poste-libelle-retire', { libelle: c.label }) : texteDuSite('libelle.budget.plafond.plafond-du-poste-libelle-montant-par', { libelle: c.label, montant: cents(Math.round(cap * 100)) }));
-    } catch (e) {
-      const err = toApiError(e);
-      this.error.set(err.isConflict ? texteDuSite('libelle.budget.plafond.les-plafonds-ont-change-entre-temps') : err.message);
-    } finally {
-      this.busy.set(false);
-    }
+  save(value: string | null = this.amount()) {
+    return this.relais.save(this.center(), this.revision(), value, (msg) => this.saved.emit(msg));
   }
 }

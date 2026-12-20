@@ -126,9 +126,11 @@ export function classifyOperand(operand, pipe, code) {
   if (SIMPLE_PATH.test(o)) {
     const rootCall = /^([\w$]+)\(\)$/.exec(o);
     if (rootCall) return fromMember(rootCall[1], code);
+    const delegatedCall = /^(?:ctrl|relais)\.([\w$]+)\(\)$/.exec(o);
+    if (delegatedCall) return fromMember(delegatedCall[1], code);
     return { kind: 'brut', field: lastSegment(o), reason: 'Champ lu tel quel' };
   }
-  const call = /^([\w$]+)\(/.exec(o);
+  const call = /^(?:(?:ctrl|relais)\.)?([\w$]+)\(/.exec(o);
   if (call) return fromMember(call[1], code);
   return { kind: 'brut', field: lastSegment(o), reason: 'Valeur lue telle quelle' };
 }
@@ -205,35 +207,43 @@ export function routeTitles(files) {
 /** Interpolation sans format suivie d'un symbole d'unité écrit dans le gabarit. */
 const UNFORMATTED = /\{\{([^}|]+)\}\}\s*(?:&nbsp;|\u00a0|\u202f)?\s*[%€]/g;
 
-/** Résout un symbole importé (y compris à travers un barrel de ré-exportation) vers son code source. */
+/** Résout un symbole importé (héritage `extends` ou composition `inject(LocalController|Relais)`) vers son code source. */
 function resolveInheritedCode(file, text, depth = 0) {
   if (depth > 3) return '';
-  const m = /export\s+(?:abstract\s+)?class\s+\w+\s+extends\s+(\w+)/.exec(text);
-  if (!m) return '';
-  const base = m[1];
-  const findSpec = (src) => {
+  const targets = new Set();
+  const ext = /export\s+(?:abstract\s+)?class\s+\w+\s+extends\s+(\w+)/.exec(text);
+  if (ext) targets.add(ext[1]);
+  for (const inj of text.matchAll(/\binject\(\s*([A-Z]\w*(?:Controller|Relais))\s*\)/g)) targets.add(inj[1]);
+  if (!targets.size) return '';
+  const findSpec = (src, sym) => {
     for (const im of src.matchAll(/(?:import|export)\s*\{([^}]+)\}\s*from\s*'([^']+)'/g)) {
       const names = im[1].split(',').map((s) => s.trim().replace(/^type\s+/, '').split(/\s+as\s+/).pop());
-      if (names.includes(base)) return im[2];
+      if (names.includes(sym)) return im[2];
     }
     return null;
   };
-  let curFile = file;
-  let curSrc = text;
-  for (let hop = 0; hop < 3; hop += 1) {
-    const spec = findSpec(curSrc);
-    if (!spec || !spec.startsWith('.')) return '';
-    const raw = path.resolve(path.dirname(curFile), spec);
-    const nextFile = [raw + '.ts', path.join(raw, 'index.ts'), raw].find((c) => c.endsWith('.ts') && fs.existsSync(c));
-    if (!nextFile) return '';
-    const nextSrc = fs.readFileSync(nextFile, 'utf8');
-    if (new RegExp(`export\\s+(?:abstract\\s+)?class\\s+${base}\\b`).test(nextSrc)) {
-      return nextSrc + '\n' + resolveInheritedCode(nextFile, nextSrc, depth + 1);
+  const chunks = [];
+  for (const base of targets) {
+    let curFile = file;
+    let curSrc = text;
+    for (let hop = 0; hop < 3; hop += 1) {
+      const spec = findSpec(curSrc, base);
+      if (!spec || !spec.startsWith('.')) break;
+      const raw = path.resolve(path.dirname(curFile), spec);
+      const nextFile = [raw + '.ts', path.join(raw, 'index.ts'), raw].find((c) => c.endsWith('.ts') && fs.existsSync(c));
+      if (!nextFile) break;
+      const nextSrc = fs.readFileSync(nextFile, 'utf8');
+      if (new RegExp(`export\\s+(?:abstract\\s+)?class\\s+${base}\\b`).test(nextSrc)) {
+        chunks.push(nextSrc);
+        const nested = resolveInheritedCode(nextFile, nextSrc, depth + 1);
+        if (nested) chunks.push(nested);
+        break;
+      }
+      curFile = nextFile;
+      curSrc = nextSrc;
     }
-    curFile = nextFile;
-    curSrc = nextSrc;
   }
-  return '';
+  return chunks.join('\n');
 }
 
 /** Le rapport complet : par écran (composant), par champ brut, et les totaux. */

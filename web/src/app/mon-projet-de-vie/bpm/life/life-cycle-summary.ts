@@ -2,7 +2,7 @@ import { BpmAmount } from '../ui/amount';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { CentsPipe, percentText, ShortDatePipe, SignedCentsPipe } from '../../../core/format';
-import { BpmLifeManagement, LifeCycle } from '../../../platform/connexion';
+import type { BpmLifeManagement, LifeCycle } from '../../../platform/connexion';
 import { FigureLabelPipe } from '../../../core/figure-labels';
 import { TextePipe } from '../../../core/textes';
 

@@ -1,0 +1,220 @@
+<bpm-modal [open]="true" [headed]="true" [title]="d()?.line?.label ?? 'Détail de l’échéance'" [busy]="busy()" (closed)="closed.emit()">
+  <div class="bpm-guide">
+    <bpm-state [loading]="loader.loading() && !d()" [error]="loader.error()" (retry)="loader.reload()" />
+    @if (message()) {
+      <p class="bld-saved" [class.is-warning]="settleConfirmation()" [attr.role]="settleConfirmation() ? 'alert' : 'status'">{{ message() }}</p>
+    }
+    @if (actionError(); as e) {
+      <p class="bpm-error" role="alert">{{ e.message }} <small>{{ 'libelle.commun.votre-saisie-est-conservee' | texte }}</small></p>
+      @if (shareGap(); as g) {
+        @if (g.pendingOverrun; as po) {
+          <div class="bld-overrun">
+            @if (g.pendingCovers) {
+              <p>
+                {{ 'libelle.budget.operation.une-demande-de' | texte: { demande: money(po.requestCents ?? 0), tache: po.taskTitle ?? '', depassement: money(po.amountCents) } }}
+              </p>
+              <div class="bpm-actions">
+                <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="approvePendingAndSettle(po)">
+                  {{ act.approveRequest + act.andSettle }}
+                </button>
+                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
+              </div>
+            } @else {
+              <p>
+                {{ 'libelle.budget.operation.une-demande-de-depassement-de' | texte: { montant: money(po.amountCents), tache: po.taskTitle ? ' pour « ' + po.taskTitle + ' »' : '' } }}
+              </p>
+              <div class="bpm-actions">
+                <a class="btn btn-primary" routerLink="/projet-de-vie/financement" fragment="project-decisions-title" (click)="followLink()">{{ 'libelle.budget.operation.ouvrir-les-decisions-attendues' | texte }}</a>
+                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="bld-overrun">
+            @if (decisionNotice(); as n) {
+              <p class="bld-notice">{{ n }}</p>
+            }
+            <p>
+              {{ 'libelle.budget.operation.vous-pilotez-aussi-le-projet-autorisez-c' | texte: { montant: money(g.neededCents), tache: g.taskTitle } }}
+              @if (g.grantOverrunCents) {
+                {{ 'libelle.budget.operation.lenveloppe-na-que' | texte: { disponible: money(g.availableCents ?? 0), depassement: money(g.grantOverrunCents) } }}
+              }
+              {{ 'libelle.budget.operation.et-le-reglement-est-enregistre-dans-la-m' | texte }}
+            </p>
+            <div class="bpm-actions">
+              <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="grantShareAndSettle(g)">
+                {{ 'libelle.budget.operation.autoriser-et-regler' | texte }}
+              </button>
+              <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
+            </div>
+          </div>
+        }
+      }
+      @if (overrun(); as o) {
+        <div class="bld-overrun">
+          <p>
+            {{ 'libelle.budget.operation.vous-decidez-pour-le-projet-de-vie-autor' | texte: { montant: money(o.overrunCents) } }}
+          </p>
+          <div class="bpm-actions">
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="authorizeAndSettle()">
+              {{ act.authorize(o.overrunCents) + act.andSettle }}
+            </button>
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="actionError.set(null)">{{ 'libelle.budget.operation.garder-la-depense-prevue' | texte }}</button>
+          </div>
+        </div>
+      }
+    }
+    @if (d(); as v) {
+      <header>
+        <small>{{ v.line.direction === 'income' ? 'Entrée' : 'Charge' }} · {{ v.line.cadenceLabel }}</small>
+        <p class="bld-tags">
+          <span class="chip" [class]="v.line.status">{{ v.line.statusLabel }}</span>
+          @if (v.line.carriedFrom; as cf) {
+            <span class="chip warn" [title]="'libelle.budget.operation.non-validee-dans-un-cycle-cloture-elle-s' | texte">{{ 'libelle.budget.operation.reportee-prevue-le' | texte: { date: date(cf.date) } }}</span>
+          }
+          @if (!v.line.centerKnown) {
+            <span class="chip warn">{{ 'libelle.budget.operation.centre-a-preciser' | texte }}</span>
+          }
+        </p>
+      </header>
+      <section>
+        <h3>{{ 'libelle.budget.operation.prevu-et-reel' | texte }}</h3>
+        <dl>
+          <div><dt>{{ 'libelle.budget.operation.budget-projet' | texte }}</dt><dd>{{ v.line.budgetRole === 'life' ? 'Budget du projet de vie' : v.line.budgetName }}</dd></div>
+          <div><dt>{{ 'libelle.commun.centre' | texte }}</dt><dd>{{ v.line.costCenterLabel ?? 'À préciser' }}</dd></div>
+          <div><dt>{{ 'libelle.budget.operation.tache' | texte }}</dt><dd>{{ v.line.taskTitle ?? '—' }}</dd></div>
+          <div><dt>{{ 'libelle.commun.date-prevue' | texte }}</dt><dd>{{ date(v.line.plannedDate) }}</dd></div>
+          @if (v.timing?.plannedPeriod; as p) { <div><dt>{{ 'libelle.budget.operation.cycle-prevu' | texte }}</dt><dd>{{ p.label }}</dd></div> }
+          <div><dt>{{ 'libelle.budget.operation.montant-prevu' | texte }}</dt><dd class="num" [bpmAmount]="v.line.plannedCents" [bpmFlow]="v.line.direction">{{ c(v.line.plannedCents) }}</dd></div>
+          <div><dt>{{ 'libelle.budget.operation.date-du-paiement-recu' | texte }}</dt><dd>{{ v.line.realizedDate ? date(v.line.realizedDate) : '—' }}</dd></div>
+          @if (v.project && v.line.settled && v.line.projectPosting !== 'historical') { <div><dt>{{ 'libelle.budget.operation.imputation-validee' | texte }}</dt><dd>{{ date(v.line.accountingDate ?? v.line.realizedDate) }} · {{ v.line.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle budgétaire' }}</dd></div> }
+          @if (v.timing?.realizedPeriod; as p) { <div><dt>{{ 'libelle.budget.operation.cycle-du-reglement' | texte }}</dt><dd>{{ p.label }}</dd></div> }
+          <div><dt>{{ 'libelle.budget.operation.montant-reel' | texte }}</dt><dd class="num" [bpmAmount]="v.line.realizedCents" [bpmFlow]="v.line.direction">{{ v.line.realizedCents === null ? '—' : c(v.line.realizedCents) }}</dd></div>
+          <div><dt>{{ 'libelle.budget.operation.difference-reel-prevu' | texte }}</dt><dd class="num" [bpmAmount]="v.line.differenceCents" [bpmTone]="v.line.direction === 'charge' && v.line.differenceCents !== null && v.line.differenceCents !== 0 ? v.line.differenceCents > 0 ? 'danger' : 'success' : undefined">{{ v.line.differenceCents === null ? '—' : s(v.line.differenceCents) }}</dd></div>
+        </dl>
+      </section>
+      @if (v.definition; as def) {
+        <section>
+          <h3>{{ 'libelle.budget.operation.definition-recurrente' | texte }}</h3>
+          <dl>
+            <div><dt>{{ 'libelle.budget.operation.repetition' | texte }}</dt><dd>{{ def.cadenceLabel }}</dd></div>
+            <div><dt>{{ 'libelle.budget.operation.premiere-echeance' | texte }}</dt><dd>{{ date(def.firstDate) }}</dd></div>
+            <div><dt>{{ 'libelle.budget.operation.derniere-echeance' | texte }}</dt><dd>{{ def.endDate ? date(def.endDate) : 'Sans fin' }}</dd></div>
+            <div><dt>{{ 'libelle.budget.operation.montant-par-echeance' | texte }}</dt><dd class="num" [bpmAmount]="def.amountCents" [bpmFlow]="v.line.direction">{{ c(def.amountCents) }}</dd></div>
+          </dl>
+        </section>
+      }
+      @if (v.line.note) {
+        <p><strong>{{ 'libelle.budget.operation.note' | texte }}</strong> {{ v.line.note }}</p>
+      }
+
+      @if (v.project; as p) {
+        <section class="bld-project">
+          <p>{{ 'libelle.budget.operation.du-projet' | texte: { sens: v.line.direction === 'income' ? 'Entrée' : 'Dépense' } }} <a [routerLink]="['/app/gestion-projet', p.coreProjectId]" [queryParams]="{ period: v.timing?.realizedPeriod?.key ?? period() }" (click)="followLink()">{{ p.name }}</a>
+          @if (p.taskTitle) { {{ 'libelle.budget.operation.tache-2' | texte: { tache: p.taskTitle } }} }
+          · {{ p.funded ? 'enveloppe attribuée le ' + date(p.allocationDate!) : 'sans enveloppe attribuée' }}</p>
+          <p class="bpm-help">{{ inclusionText(v) }}</p>
+          @if (!p.funded && p.taskFundingRequired && v.line.direction === 'charge') {
+            <a class="btn btn-primary" [routerLink]="['/app/gestion-projet', p.coreProjectId]" fragment="enveloppe" (click)="followLink()">{{ 'libelle.budget.operation.attribuer-une-enveloppe-au-projet' | texte }}</a>
+          }
+          @if (p.inclusion === 'included') {
+            <a class="btn btn-secondary" [routerLink]="p.fundingSource === 'patrimoine' ? '/vision' : '/projet-de-vie/cloture'" [queryParams]="{ period: v.timing?.accountingPeriod?.key ?? period() }" [fragment]="p.fundingSource === 'patrimoine' ? 'wealth-project-flows' : 'cycle-project-flows'" (click)="followLink()">{{ 'libelle.budget.operation.ouvrir-la-prise-en-charge-du-projet-de-v' | texte }}</a>
+          }
+        </section>
+      }
+      @if (v.actions.canSettle) {
+        <section>
+          <h3>{{ v.line.direction === 'income' ? 'Marquer reçu' : 'Marquer payé' }}</h3>
+          <div class="bld-fields">
+            <label>{{ 'libelle.budget.operation.date-du-paiement-ou-de-la-reception' | texte }}<input type="date" [(ngModel)]="realDate" name="realDate" /></label>
+            <label>{{ 'libelle.budget.operation.montant-reel-2' | texte }}<input inputmode="decimal" [(ngModel)]="realAmount" name="realAmount" /></label>
+          </div>
+          @if (v.project) {
+            <div class="bld-fields">
+              <label>{{ 'libelle.budget.operation.imputer-ce-flux-a' | texte }}<select name="fundingSource" [(ngModel)]="fundingSource"><option value="">{{ 'libelle.budget.operation.choix-du-projet' | texte: { source: v.project.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle budgétaire' } }}</option><option value="cycle">{{ 'libelle.commun.cycle-budgetaire' | texte }}</option><option value="patrimoine">{{ 'libelle.budget.operation.patrimoine-hors-cycle' | texte }}</option></select></label>
+              <label>{{ 'libelle.budget.operation.date-de-validation-et-dimputation' | texte }}<input type="date" name="accountingDate" [(ngModel)]="accountingDate" [min]="realDate()" /></label>
+            </div>
+            <p class="bpm-help">{{ 'aide.ligne.imputation' | texte }}</p>
+            <bpm-posting-impact [source]="fundingSource() || v.project.fundingSource || 'cycle'" [direction]="v.line.direction" [amountCents]="postingAmount(v.line)" [announced]="v.line.plannedDate" [paid]="realDate()" [accounting]="accountingDate()" [anchorDay]="v.context.cycleAnchorDay" [validated]="true" [project]="v.project.name" [task]="v.project.taskTitle ?? ''" />
+          }
+          @for (w of settleWarnings(v); track w) {
+            <p class="bpm-feedback is-warning" role="status">{{ w }}</p>
+          }
+          <p class="bpm-help">{{ v.actions.settlementPolicy }}</p>
+          <div class="bpm-actions">
+            <button type="button" class="btn btn-primary" (click)="settle(v)" [disabled]="busy()">{{ settleConfirmation() ? 'Confirmer le règlement malgré l’alerte' : v.line.direction === 'income' ? 'Reçu' : 'Payé' }}</button>
+          </div>
+        </section>
+      }
+      @if (v.actions.canCancelSettlement && v.line.operationId) {
+        <div class="bpm-actions">
+          <button type="button" class="btn btn-danger" (click)="cancel(v)" [disabled]="busy()">{{ 'libelle.budget.operation.annuler-le-reglement' | texte }}</button>
+        </div>
+      } @else if (v.line.settled) {
+        <p class="bpm-help">{{ 'aide.ligne.reglementClos' | texte }}</p>
+      }
+      @if (v.actions.canSkipOccurrence && v.ids.recurrenceId) {
+        <div class="bpm-actions">
+          @if (confirm() === 'skip') {
+            <p class="bpm-feedback is-warning" role="status">{{ 'libelle.budget.operation.cette-echeance-sortira-des-sommes-et-des' | texte }}</p>
+            <button type="button" class="btn btn-danger" (click)="skipOccurrence(v)" [disabled]="busy()">{{ 'libelle.budget.operation.confirmer-ecarter-cette-echeance' | texte }}</button>
+            <button type="button" class="btn btn-secondary" (click)="confirm.set(null)" [disabled]="busy()">{{ 'libelle.budget.operation.garder-lecheance' | texte }}</button>
+          } @else {
+            <button type="button" class="btn btn-secondary" (click)="confirm.set('skip')" [disabled]="busy()">{{ 'libelle.budget.operation.ecarter-cette-echeance-elle-naura-pas-li' | texte }}</button>
+          }
+        </div>
+      }
+      @if (v.actions.canDeleteDefinition && v.definition) {
+        <div class="bpm-actions">
+          @if (confirm() === 'delete') {
+            <p class="bpm-feedback is-warning" role="status">{{ 'libelle.budget.operation.toutes-les-echeances-de' | texte: { libelle: v.definition.label } }}</p>
+            <button type="button" class="btn btn-danger" (click)="deleteDefinition(v)" [disabled]="busy()">{{ 'libelle.budget.operation.confirmer-la-suppression-de-la-definitio' | texte }}</button>
+            <button type="button" class="btn btn-secondary" (click)="confirm.set(null)" [disabled]="busy()">{{ 'libelle.budget.operation.garder-la-definition' | texte }}</button>
+          } @else {
+            <button type="button" class="btn btn-secondary" (click)="confirm.set('delete')" [disabled]="busy()">{{ 'libelle.budget.operation.supprimer-cette-definition-saisie-par-er' | texte }}</button>
+          }
+        </div>
+      }
+      @if (v.actions.canCancelEntry && v.line.operationId) {
+        <div class="bpm-actions">
+          @if (confirmCancelEntry()) {
+            <p class="bpm-feedback is-warning" role="status">{{ 'libelle.budget.operation.la-saisie-sortira-de-tous-les-calculs-do' | texte }}</p>
+            <button type="button" class="btn btn-danger" (click)="cancelEntry(v)" [disabled]="busy()">{{ 'libelle.budget.operation.confirmer-lannulation-de-la-saisie' | texte }}</button>
+            <button type="button" class="btn btn-secondary" (click)="confirmCancelEntry.set(false)" [disabled]="busy()">{{ 'libelle.budget.operation.garder-la-saisie' | texte }}</button>
+          } @else {
+            <button type="button" class="btn btn-secondary" (click)="confirmCancelEntry.set(true)" [disabled]="busy()">{{ 'libelle.budget.operation.annuler-cette-saisie-doublon-erreur' | texte }}</button>
+          }
+        </div>
+      }
+
+      <bpm-line-detail-history
+        [direction]="v.line.direction"
+        [settlements]="v.settlements"
+        [skipped]="v.skipped ?? []"
+        [busy]="busy()"
+        (restore)="restoreOccurrence(v, $event)"
+      />
+
+      <details class="bld-ids">
+        <summary>{{ 'libelle.budget.operation.details-techniques' | texte }}</summary>
+        <dl>
+          <div><dt>{{ 'libelle.budget.operation.ligne' | texte }}</dt><dd>{{ v.ids.lineId }}</dd></div>
+          <div><dt>{{ 'libelle.budget.operation.operation' | texte }}</dt><dd>{{ v.ids.operationId ?? '—' }}</dd></div>
+          <div><dt>{{ 'libelle.budget.operation.definition-recurrente' | texte }}</dt><dd>{{ v.ids.recurrenceId ?? '—' }}</dd></div>
+          <div><dt>{{ 'libelle.commun.budget' | texte }}</dt><dd>{{ v.ids.budgetId }}</dd></div>
+          <div><dt>{{ 'libelle.budget.operation.tache' | texte }}</dt><dd>{{ v.ids.taskId ?? '—' }}</dd></div>
+        </dl>
+      </details>
+    }
+    <div class="bpm-actions">
+      @if (d(); as v) {
+        @if (v.actions.canEdit) {
+          <button type="button" class="btn btn-primary" (click)="edit.emit(v.line)">{{ 'libelle.commun.modifier' | texte }}</button>
+        } @else {
+          <p class="bpm-help">{{ v.actions.editReason ?? 'Opération d’une période close : modification financière protégée.' }}</p>
+        }
+      }
+      <button type="button" class="btn btn-secondary" (click)="closed.emit()">{{ 'libelle.commun.fermer' | texte }}</button>
+    </div>
+  </div>
+</bpm-modal>

@@ -1,4 +1,4 @@
-import { computed, Directive, inject } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import { texteDuSite, textesALaLecture } from '../../../core/rjsf-texte/textes';
 import { cents } from '../../../core/format';
 import { epargneAtteinte } from '../../../core/seuils';
@@ -13,10 +13,8 @@ const DEFAULT_SOURCE_HINT: Record<BilanSource, string> = textesALaLecture({
   recalculé: 'libelle.cycles.lecture.clos-avant-les-bilans-recalcule-avec',
   provisoire: 'libelle.cycles.lecture.bilan-provisoire-fige-a-la-cloture',
 });
-/** Faits marquants qui ne se lisent pas déjà dans les chiffres du bilan (résultat, épargne, plafonds… y sont). */
 const NOTE_KINDS = new Set(['record', 'milestone']);
 
-/** Les enveloppes attribuées pendant le cycle, en une seule ligne. */
 function allocationNote(b: Bilan) {
   const { allocatedCount, allocatedNames, allocatedCents: total } = b;
   if (!allocatedCount) return [];
@@ -28,38 +26,35 @@ const pct = (part: number | null | undefined, whole: number | null | undefined) 
   part === null || part === undefined || !whole ? null : Math.round((part / whole) * 1000) / 10;
 
 /**
- * Contrôleur headless des bilans des cycles (REV-10) : partagé par l'interface standard (BPM-Astra)
- * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
+ * Contrôleur injectable Zone Tampon des bilans des cycles (composition pure).
  */
-@Directive()
-export abstract class BpmBilansController {
+@Injectable()
+export class BpmBilansController {
   private readonly bpm = inject(BpmApi);
-  protected readonly ctx = inject(BpmPageContext);
-  protected readonly results = bpmLoader(this.ctx.period, period => this.bpm.lifeManagement(period));
-  protected readonly closures = computed(() => new Map(this.results.data()?.results.rows.map(row => [row.periodKey, row])));
-  protected readonly statusLabel = STATUS_LABEL;
-  protected readonly sourceHint: Record<BilanSource, string> = DEFAULT_SOURCE_HINT;
-  protected readonly list = bpmLoader(() => 0, () => this.bpm.bilans());
+  readonly ctx = inject(BpmPageContext);
+  readonly results = bpmLoader(this.ctx.period, period => this.bpm.lifeManagement(period));
+  readonly closures = computed(() => new Map(this.results.data()?.results.rows.map(row => [row.periodKey, row])));
+  readonly statusLabel = STATUS_LABEL;
+  readonly sourceHint: Record<BilanSource, string> = DEFAULT_SOURCE_HINT;
+  readonly list = bpmLoader(() => 0, () => this.bpm.bilans());
 
-  /** Le cycle ouvert : celui de l'adresse, sinon le dernier clos, sinon le plus récent. */
-  protected readonly selectedKey = computed(() => {
+  readonly selectedKey = computed(() => {
     const asked = this.ctx.query().get('cycle') || this.ctx.period();
     const all = this.list.data()?.bilans ?? [];
     if (asked && all.some((b) => b.period.key === asked)) return asked;
     return (all.find((b) => b.status === 'closed') ?? all[0])?.period.key ?? null;
   });
-  protected readonly current = computed(() => this.list.data()?.bilans.find((b) => b.status === 'current') ?? null);
-  protected readonly detail = bpmLoader(() => this.selectedKey(), (k) => (k ? this.bpm.bilan(k) : Promise.resolve(null)));
+  readonly current = computed(() => this.list.data()?.bilans.find((b) => b.status === 'current') ?? null);
+  readonly detail = bpmLoader(() => this.selectedKey(), (k) => (k ? this.bpm.bilan(k) : Promise.resolve(null)));
 
-  protected formatAnnouncementTrace(t: { label: string; plannedDate?: string | null; accountingDate?: string | null }): string {
+  formatAnnouncementTrace(t: { label: string; plannedDate?: string | null; accountingDate?: string | null }): string {
     return texteDuSite('libelle.cycles.bilans.libelle-annonce-le-date-impute-le', { libelle: t.label, date: t.plannedDate, dateB: t.accountingDate });
   }
-  protected formatPaymentTrace(t: { label: string; realizedDate?: string | null; accountingDate?: string | null }): string {
+  formatPaymentTrace(t: { label: string; realizedDate?: string | null; accountingDate?: string | null }): string {
     return texteDuSite('libelle.cycles.bilans.libelle-paye-le-date-valide-le', { libelle: t.label, date: t.realizedDate, dateB: t.accountingDate });
   }
 
-  /** Le bilan lu, mis en forme : résultat, jauges, postes avec leur plafond, faits à retenir, traces. */
-  protected readonly view = computed(() => {
+  readonly view = computed(() => {
     const b: Bilan | undefined = this.detail.data()?.bilan;
     if (!b) return null;
     const result = b.patrimoine.capitalizedCents ?? b.flows.resultCents;
@@ -91,8 +86,7 @@ export abstract class BpmBilansController {
     };
   });
 
-  /** Tous les cycles : moyenne, cycles à l'objectif, projets qui ont réellement coûté. */
-  protected readonly all = computed(() => {
+  readonly all = computed(() => {
     const rows = this.results.data()?.results.rows ?? [];
     const judged = rows.filter((r) => r.meetsTarget !== null);
     const projects = this.list.data()?.projects ?? [];

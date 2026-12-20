@@ -1,4 +1,4 @@
-import { computed, Directive, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { cents, percentText } from '../../../core/format';
 import type { MetricTile } from '../../../shared/metric-tiles.component';
@@ -7,39 +7,32 @@ import { BpmApi } from '../../../platform/connexion';
 import type { CenterCapRow } from '../../../platform/connexion';
 import { bpmLoader, BpmPageContext, type BpmPageFocus, type BpmPageResult, capLevelLegend } from '../ui';
 
-/** Postes plafonnés : les dépassements d'abord (les plus lourds), puis les plus consommés. */
 const byPressure = (a: CenterCapRow, b: CenterCapRow) =>
   Number(b.over) - Number(a.over) || (a.marginCents ?? 0) - (b.marginCents ?? 0) || (b.usedPct ?? 0) - (a.usedPct ?? 0) || a.label.localeCompare(b.label, 'fr');
-/** Postes sans plafond : ceux où l'on dépense le plus d'abord — c'est là qu'un plafond sert. */
 const bySpending = (a: CenterCapRow, b: CenterCapRow) => b.engagedCents - a.engagedCents || a.label.localeCompare(b.label, 'fr');
 
-/**
- * Contrôleur headless des plafonds par poste (DEC-04) : partagé par l'interface standard (BPM-Astra) et
- * les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
- */
-@Directive()
-export abstract class BpmCapsController {
+/** Contrôleur injectable Zone Tampon des plafonds par poste (composition pure). */
+@Injectable()
+export class BpmCapsController {
   private readonly bpm = inject(BpmApi);
   private readonly labels = inject(FigureLabels);
-  protected readonly ctx = inject(BpmPageContext);
+  readonly ctx = inject(BpmPageContext);
 
-  protected readonly read = bpmLoader(() => this.ctx.period(), (period) => this.bpm.spendingCaps(period));
-  protected readonly d = computed(() => this.read.data());
-  protected readonly centers = computed(() => this.d()?.centers ?? []);
-  protected readonly capped = computed(() => this.centers().filter((c) => c.capCents !== null).sort(byPressure));
-  protected readonly uncapped = computed(() => this.centers().filter((c) => c.capCents === null).sort(bySpending));
-  protected readonly over = computed(() => this.capped().filter((c) => c.over));
-  /** Proches de leur plafond : la zone orange, selon le niveau rendu par Budget. */
-  protected readonly near = computed(() => this.capped().filter((c) => c.level === 'near'));
-  protected readonly periodLabel = computed(() => this.d()?.context.period?.label ?? 'ce cycle');
+  readonly read = bpmLoader(() => this.ctx.period(), (period) => this.bpm.spendingCaps(period));
+  readonly d = computed(() => this.read.data());
+  readonly centers = computed(() => this.d()?.centers ?? []);
+  readonly capped = computed(() => this.centers().filter((c) => c.capCents !== null).sort(byPressure));
+  readonly uncapped = computed(() => this.centers().filter((c) => c.capCents === null).sort(bySpending));
+  readonly over = computed(() => this.capped().filter((c) => c.over));
+  readonly near = computed(() => this.capped().filter((c) => c.level === 'near'));
+  readonly periodLabel = computed(() => this.d()?.context.period?.label ?? 'ce cycle');
 
-  /** Deux groupes : avec plafond, puis sans plafond (chacun annonce son vide). */
-  protected readonly groups = computed(() => [
+  readonly groups = computed(() => [
     { key: 'capped', title: texteDuSite('libelle.budget.plafonds.avec-plafond'), rows: this.capped(), empty: texteDuSite('libelle.budget.plafonds.aucun-plafond-fixe-pour-linstant-choisissez') },
     { key: 'free', title: texteDuSite('libelle.budget.plafond.sans-plafond-2'), rows: this.uncapped(), empty: texteDuSite('libelle.budget.plafonds.tous-vos-postes-de-depenses-ont') },
   ]);
 
-  protected readonly tiles = computed<MetricTile[]>(() => {
+  readonly tiles = computed<MetricTile[]>(() => {
     const capped = this.capped();
     const total = this.centers().length;
     const over = this.over();
@@ -58,15 +51,15 @@ export abstract class BpmCapsController {
     ];
   });
 
-  protected overFocusDetail(list: string): string {
+  overFocusDetail(list: string): string {
     return texteDuSite('libelle.budget.plafonds.nombre-ouvrez-le-poste-pour-revoir', { nombre: list });
   }
 
-  protected uncappedFocusDetail(count: number): string {
+  uncappedFocusDetail(count: number): string {
     return texteDuSite('libelle.budget.plafonds.nombre-accord-nombre-poste-postes-nont', { nombre: count });
   }
 
-  protected readonly focus = computed<BpmPageFocus | null>(() => {
+  readonly focus = computed<BpmPageFocus | null>(() => {
     if (!this.d() || !this.centers().length) return null;
     const over = this.over();
     if (over.length) {
@@ -79,46 +72,37 @@ export abstract class BpmCapsController {
     return { title: texteDuSite('libelle.budget.plafonds.tous-les-postes-plafonnes-sont-dans'), detail: this.uncapped().length ? this.uncappedFocusDetail(this.uncapped().length) : texteDuSite('libelle.budget.plafonds.chaque-poste-de-depenses-a-son'), tone: 'success' };
   });
 
-  protected readonly notice = signal<string | null>(null);
-  protected readonly result = computed<BpmPageResult | null>(() => (this.notice() ? { message: this.notice()!, tone: 'success' } : null));
+  readonly notice = signal<string | null>(null);
+  readonly result = computed<BpmPageResult | null>(() => (this.notice() ? { message: this.notice()!, tone: 'success' } : null));
+  readonly dialog = signal<{ ref: string | null; choose: boolean } | null>(null);
+  readonly chooserCenters = computed(() => [...this.uncapped(), ...this.capped()]);
+  readonly primaryLabel = computed(() => (this.uncapped().length ? texteDuSite('libelle.budget.plafond.fixer-un-plafond') : texteDuSite('libelle.budget.plafonds.modifier-un-plafond')));
 
-  /** Poste ouvert dans la fenêtre ; `choose` : ouverte depuis la barre, le poste se choisit dans la fenêtre. */
-  protected readonly dialog = signal<{ ref: string | null; choose: boolean } | null>(null);
-  /** Ordre du choix : les postes sans plafond d'abord, ceux où l'on dépense le plus en tête. */
-  protected readonly chooserCenters = computed(() => [...this.uncapped(), ...this.capped()]);
-  protected readonly primaryLabel = computed(() => (this.uncapped().length ? texteDuSite('libelle.budget.plafond.fixer-un-plafond') : texteDuSite('libelle.budget.plafonds.modifier-un-plafond')));
-
-  protected open(ref: string) {
+  open(ref: string) {
     this.notice.set(null);
     this.dialog.set({ ref, choose: false });
   }
-  protected openChooser() {
+  openChooser() {
     this.notice.set(null);
     this.dialog.set({ ref: this.chooserCenters()[0]?.ref ?? null, choose: true });
   }
-  protected saved(message: string) {
+  saved(message: string) {
     this.dialog.set(null);
     this.notice.set(message);
     this.ctx.refresh.bump();
   }
 
-  /** Légende des niveaux de consommation, avec les seuils lus (Budget) : ils colorent jauge, filet et pastille. */
-  protected readonly legend = computed(() => (this.d() ? capLevelLegend(this.d()!.levels) : []));
-  protected stateText(c: CenterCapRow): string {
+  readonly legend = computed(() => (this.d() ? capLevelLegend(this.d()!.levels) : []));
+  stateText(c: CenterCapRow): string {
     switch (c.level) {
       case 'over': return texteDuSite('libelle.budget.plafonds.depasse-de', { montant: cents(-(c.marginCents ?? 0)) });
       case 'none': return texteDuSite('libelle.budget.plafond.sans-plafond-2');
       default: return `Reste ${cents(c.marginCents ?? 0)}`;
     }
   }
-  /** Remplissage de la jauge : la part du plafond engagée (pleine au-delà). */
-  protected fill(c: CenterCapRow) {
-    return Math.min(100, Math.max(0, c.usedPct ?? 0));
-  }
-  protected usedText(c: CenterCapRow) {
-    return c.usedPct === null ? '' : percentText(c.usedPct, 0) + ' du plafond';
-  }
-  protected spendText(c: CenterCapRow) {
+  fill(c: CenterCapRow) { return Math.min(100, Math.max(0, c.usedPct ?? 0)); }
+  usedText(c: CenterCapRow) { return c.usedPct === null ? '' : percentText(c.usedPct, 0) + ' du plafond'; }
+  spendText(c: CenterCapRow) {
     if (!c.engagedCents) return texteDuSite('libelle.budget.plafonds.aucune-depense-sur-le-cycle');
     return c.toPayCents ? `Payé ${cents(c.paidCents)} · à payer ${cents(c.toPayCents)}` : `Payé ${cents(c.paidCents)}`;
   }

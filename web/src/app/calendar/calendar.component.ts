@@ -28,8 +28,6 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
 import {
   CalendarView,
   gridWindow,
@@ -53,7 +51,6 @@ import {
   CalendarFormatField,
   CalendarIndicatorKey,
   CalendarPeriod,
-  CalendarSourceOffer,
 } from './calendar.models';
 import {
   FORMAT_FIELDS,
@@ -72,17 +69,22 @@ import {
   groupByDay,
   toneColor,
 } from './calendar-model';
-import { RecetteContext } from '../core/api.service';
 import {
   CalendarDisplayPreferences,
   displayDefaults,
   resolveDisplayPreferences,
 } from './calendar-display-preferences';
+import { CalendarRelais } from './calendar.relais';
+import {
+  buildPeriodDays,
+  calendarPreferencesIdentity,
+  countEventsInPeriod,
+  extractEventGroups,
+  filterCalendarEvents,
+  groupLibraryByOrigin,
+} from './calendar-view.helpers';
 import { dateEnClair } from '../core/format';
 import { TextePipe } from '../core/textes';
-
-const VIEW_PARAM: Record<CalendarView, string> = { week: 'semaine', month: 'mois', year: 'annee' };
-const PARAM_VIEW: Record<string, CalendarView> = { semaine: 'week', mois: 'month', annee: 'year' };
 
 /**
  * Calendrier du module Calendrier, repris du Calendrier 360 de la référence (`calendar.component.ts`) et rendu
@@ -94,7 +96,7 @@ const PARAM_VIEW: Record<string, CalendarView> = { semaine: 'week', mois: 'month
 @Component({
   selector: 'rjs-calendar',
   imports: [TextePipe, FormsModule, NgTemplateOutlet, TopLayerDirective, CalendarPersonalization],
-  providers: [{ provide: CALENDAR, useExisting: forwardRef(() => CalendarComponent) }],
+  providers: [CalendarRelais, { provide: CALENDAR, useExisting: forwardRef(() => CalendarComponent) }],
   styleUrls: ['./calendar-skin.scss', './calendar-skin-views.scss', './calendar-skin-compact.scss', './calendar-skin-design.scss', './calendar-skin-effects.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './calendar.component.html',
@@ -124,24 +126,19 @@ export class CalendarComponent {
   /** Présentation resserrée, quand la page hôte porte déjà titre et commandes. */
   readonly compact = input(false);
 
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+  private readonly relais = inject(CalendarRelais);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly context = inject(RecetteContext);
-  private readonly params = toSignal(this.route.queryParamMap, {
-    initialValue: this.route.snapshot.queryParamMap,
-  });
+  private readonly params = this.relais.params;
 
   protected readonly today = localToday();
   protected readonly markerText = MARKER_LABEL;
   protected readonly weekdays = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
   protected readonly valid = validDate;
 
-  private readonly requestedView =
-    PARAM_VIEW[this.route.snapshot.queryParamMap.get('vue') ?? ''] ?? null;
-  private readonly requestedDay = this.route.snapshot.queryParamMap.get('jour');
+  private readonly requestedView = this.relais.initialView();
+  private readonly requestedDay = this.relais.initialDay();
   protected readonly view = signal<CalendarView>(this.requestedView ?? 'month');
   protected readonly selectedDay = signal(
     validDate(this.requestedDay) ? this.requestedDay : this.today,
@@ -152,7 +149,7 @@ export class CalendarComponent {
 
   readonly hidden = signal<ReadonlySet<string>>(new Set());
   readonly includeDone = signal(true);
-  protected readonly group = signal(this.route.snapshot.queryParamMap.get('calGroup') || 'all');
+  protected readonly group = signal(this.relais.initialGroup());
   readonly formatFields = FORMAT_FIELDS;
   readonly layouts = LAYOUTS;
   readonly layoutLabels = LAYOUT_LABELS;
@@ -177,15 +174,7 @@ export class CalendarComponent {
   /** Champs montrés sur chaque événement, dans l'ordre du format (le total est celui du jour, dans la case). */
   protected readonly eventFields = computed(() => this.format().fields.filter((f) => f !== 'total'));
   /** Sources proposées au branchement, rangées par provenance. */
-  readonly library = computed(() => {
-    const groups = new Map<string, { label: string; sources: CalendarSourceOffer[] }>();
-    for (const offer of this.data()?.library ?? []) {
-      const key = offer.origin?.calendar ?? '';
-      if (!groups.has(key)) groups.set(key, { label: offer.origin ? offer.origin.label : 'Ce calendrier', sources: [] });
-      groups.get(key)!.sources.push(offer);
-    }
-    return [...groups.values()];
-  });
+  readonly library = computed(() => groupLibraryByOrigin(this.data()?.library ?? []));
   private readonly preferences = signal<CalendarDisplayPreferences | null>(null);
   private preferenceProfile: string | undefined;
   protected readonly visibleSourceCount = computed(
@@ -212,7 +201,7 @@ export class CalendarComponent {
   private readonly settingsRef = viewChild<ElementRef<HTMLDetailsElement>>('settings');
   private settingsIdentity = '';
   private handledFragment: string | null | undefined = undefined;
-  private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
+  private readonly fragment = this.relais.fragment;
   /** Ouvre ou referme le volet (bouton de la page hôte), et l'amène à l'écran à l'ouverture. */
   toggleSettings(open = !this.settingsOpen()) {
     this.settingsOpen.set(open);
@@ -255,42 +244,20 @@ export class CalendarComponent {
   private readonly closeDelay = computed(() => this.data()?.display.peekCloseDelayMs ?? 260);
 
   /** Regroupements présents (projets, Budgets…), pour le filtre. */
-  protected readonly groups = computed(() => {
-    const out = new Map<string, string>();
-    for (const e of this.data()?.events ?? [])
-      out.set(e.groupId ?? `__${e.groupLabel ?? ''}`, e.groupLabel ?? 'Sans regroupement');
-    return [...out]
-      .map(([key, label]) => ({ key, label }))
-      .sort((a, b) => a.label.localeCompare(b.label, 'fr'));
-  });
+  protected readonly groups = computed(() => extractEventGroups(this.data()?.events ?? []));
   /** Repères affichés : éléments visibles, terminés selon le choix, regroupement choisi. */
-  protected readonly events = computed(() => {
-    const hidden = this.hidden();
-    const g = this.group();
-    return (this.data()?.events ?? []).filter(
-      (e) =>
-        !hidden.has(e.element) &&
-        (this.includeDone() || !e.done) &&
-        (g === 'all' || (e.groupId ?? `__${e.groupLabel ?? ''}`) === g),
-    );
-  });
+  protected readonly events = computed(() =>
+    filterCalendarEvents(this.data()?.events ?? [], this.hidden(), this.includeDone(), this.group()),
+  );
   protected readonly periodEvents = computed(() =>
     this.events().filter((e) => inPeriod(e.date, this.selectedDay(), this.view())),
   );
   protected readonly byDay = computed(() => groupByDay(this.periodEvents()));
-  protected readonly periodDays = computed(() =>
-    [...this.byDay()]
-      .map(([day, events]) => ({ day, events }))
-      .sort((a, b) => a.day.localeCompare(b.day)),
-  );
+  protected readonly periodDays = computed(() => buildPeriodDays(this.byDay()));
   /** Repères de la période par élément, tous éléments confondus (compteurs de la légende). */
-  private readonly periodCounts = computed(() => {
-    const counts = new Map<string, number>();
-    for (const e of this.data()?.events ?? [])
-      if (inPeriod(e.date, this.selectedDay(), this.view()))
-        counts.set(e.element, (counts.get(e.element) ?? 0) + 1);
-    return counts;
-  });
+  private readonly periodCounts = computed(() =>
+    countEventsInPeriod(this.data()?.events ?? [], this.selectedDay(), this.view()),
+  );
   protected readonly reschedulingAvailable = computed(() => this.elements().some((el) => el.reschedulable));
   protected readonly gridHint = computed(() =>
     this.reschedulingAvailable()
@@ -350,8 +317,8 @@ export class CalendarComponent {
 
   // ---------- replanification (saisie et glisser-déposer) : voir calendar-planner.ts ----------
   protected readonly planner = new CalendarPlanner({
-    router: this.router,
-    route: this.route,
+    router: this.relais.router,
+    route: this.relais.route,
     injector: this.injector,
     element: this.host.nativeElement,
     params: this.params,
@@ -396,11 +363,11 @@ export class CalendarComponent {
     });
     effect(() => {
       const data = this.data(),
-        profile = this.context.userId();
+        profile = this.relais.userId();
       if (!data) return;
       // Les préférences enregistrées (`data.preferences`, `formats` à soi) sont reprises quand elles changent
       // ailleurs (autre onglet, autre appareil) ; un choix fait ici est déjà à l'écran.
-      const identity = JSON.stringify([profile, data.calendar.id, data.parameter?.revision, data.interaction, data.elements, data.display, data.preferences, (data.formats ?? []).filter((x) => x.own)]);
+      const identity = calendarPreferencesIdentity(profile, data);
       if (this.preferenceProfile === identity) return;
       const previousIdentity = this.preferenceProfile;
       this.preferenceProfile = identity;
@@ -798,19 +765,10 @@ export class CalendarComponent {
     this.periodChange.emit({ day, view, from: start, to: end });
   }
   private syncFilters() {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { calGroup: this.group() === 'all' ? null : this.group() },
-      queryParamsHandling: 'merge', replaceUrl: true,
-    });
+    this.relais.syncFilters(this.group());
   }
   private syncUrl() {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { jour: this.selectedDay(), vue: VIEW_PARAM[this.view()] },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+    this.relais.syncUrl(this.selectedDay(), this.view());
   }
 
   /** La saisie quitte le parcours après la réussite, ou sur annulation explicite (appelée par l'espace Calendrier). */

@@ -1,49 +1,49 @@
     <div class="page page-wide landing-page section-home bpm-projects bpm-tasks-page">
       <rjs-page-banner
         class="life-projects-banner"
-        [title]="(projectFilterLabel() ? 'libelle.projets.commun.taches-de' : 'libelle.projets.liste.taches-par-statut') | texte: { titre: projectFilterLabel() ?? '' }"
+        [title]="(ctrl.projectFilterLabel() ? 'libelle.projets.commun.taches-de' : 'libelle.projets.liste.taches-par-statut') | texte: { titre: ctrl.projectFilterLabel() ?? '' }"
         [lead]="'libelle.calendrier.taches.vision-taches-toutes-les-taches-de-votre' | texte"
-        [focus]="pageFocus()"
-        [scope]="toolbarScope()"
-        [result]="toolbarResult()"
+        [focus]="ctrl.pageFocus()"
+        [scope]="ctrl.toolbarScope()"
+        [result]="ctrl.toolbarResult()"
         [toolsLabel]="'libelle.calendrier.taches.outils-des-taches' | texte"
       >
         <div primary>
-          @if (nextTask(); as next) {
+          @if (ctrl.nextTask(); as next) {
             @if (next.kind === 'funding') {
               <a class="btn btn-primary" [routerLink]="['/app/gestion-projet', next.task.task.projectId]" [queryParams]="{ task: next.task.task.id }">{{ 'libelle.projets.commun.ouvrir-le-financement' | texte: { titre: next.task.task.title } }}</a>
             } @else {
-              <button type="button" class="btn btn-primary" (click)="openEditor(next.task)">{{ (next.kind === 'blocked' ? 'libelle.projets.commun.revoir-tache-bloquee' : next.kind === 'late' ? 'libelle.projets.commun.revoir-tache-en-retard' : 'libelle.projets.commun.poursuivre-la-tache') | texte: { titre: next.task.task.title } }}</button>
+              <button type="button" class="btn btn-primary" (click)="ctrl.openEditor(next.task)">{{ (next.kind === 'blocked' ? 'libelle.projets.commun.revoir-tache-bloquee' : next.kind === 'late' ? 'libelle.projets.commun.revoir-tache-en-retard' : 'libelle.projets.commun.poursuivre-la-tache') | texte: { titre: next.task.task.title } }}</button>
             }
           } @else {
-            <button type="button" class="btn btn-primary" [disabled]="!data()" (click)="openEditor()">{{ 'libelle.calendrier.taches.creer-une-tache' | texte }}</button>
+            <button type="button" class="btn btn-primary" [disabled]="!ctrl.data()" (click)="ctrl.openEditor()">{{ 'libelle.calendrier.taches.creer-une-tache' | texte }}</button>
           }
         </div>
         <div actions>
-          @if (nextTask()) {
-            <button type="button" class="btn btn-secondary" [disabled]="!data()" (click)="openEditor()">{{ 'libelle.calendrier.taches.creer-une-tache' | texte }}</button>
+          @if (ctrl.nextTask()) {
+            <button type="button" class="btn btn-secondary" [disabled]="!ctrl.data()" (click)="ctrl.openEditor()">{{ 'libelle.calendrier.taches.creer-une-tache' | texte }}</button>
           }
-          @if (selectedProjectId()) {
-            <a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', selectedProjectId()]">{{ 'libelle.calendrier.taches.ouvrir-le-projet' | texte }}</a>
+          @if (ctrl.selectedProjectId()) {
+            <a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', ctrl.selectedProjectId()]">{{ 'libelle.calendrier.taches.ouvrir-le-projet' | texte }}</a>
           }
         </div>
         <div actions>
-          @if (filter() !== 'all') {
-            <button type="button" class="btn btn-secondary" (click)="setFilter({ project: null })">{{ 'libelle.calendrier.taches.toutes-les-taches' | texte }}</button>
+          @if (ctrl.filter() !== 'all') {
+            <button type="button" class="btn btn-secondary" (click)="ctrl.setFilter({ project: null })">{{ 'libelle.calendrier.taches.toutes-les-taches' | texte }}</button>
           }
           <a class="btn btn-secondary" routerLink="/projet-de-vie/projets">{{ 'libelle.calendrier.taches.projets-par-statut' | texte }}</a>
         </div>
         <div tools class="life-banner-tools" [attr.aria-label]="'libelle.calendrier.taches.rechercher-et-filtrer-les-taches' | texte">
           <label class="life-filter"
             >{{ 'libelle.commun.projet' | texte }}<select
-              [value]="filter()"
+              [value]="ctrl.filter()"
               (change)="
-                setFilter({
+                ctrl.setFilter({
                   project: inputValue($event) === 'all' ? null : inputValue($event),
                 })
               "
             >
-              @for (option of filterOptions(); track option.value) {
+              @for (option of ctrl.filterOptions(); track option.value) {
                 <option [value]="option.value">{{ option.label }}</option>
               }
             </select></label
@@ -51,9 +51,9 @@
           <label class="life-filter"
             >{{ 'libelle.calendrier.taches.priorite-de-suivi' | texte }}
             <select
-              [value]="attention()"
+              [value]="ctrl.attention()"
               (change)="
-                setFilter({
+                ctrl.setFilter({
                   attention: inputValue($event) === 'all' ? null : inputValue($event),
                 })
               "
@@ -70,80 +70,80 @@
             >{{ 'libelle.calendrier.taches.rechercher-une-tache' | texte }}<input
               type="search"
               [placeholder]="'libelle.calendrier.taches.titre-ou-description' | texte"
-              [value]="query()"
-              (input)="setFilter({ q: inputValue($event) || null })"
+              [value]="ctrl.query()"
+              (input)="ctrl.setFilter({ q: inputValue($event) || null })"
           /></label>
-          @if (query() || filter() !== 'all' || attention() !== 'all') {
+          @if (ctrl.query() || ctrl.filter() !== 'all' || ctrl.attention() !== 'all') {
             <button
               type="button"
               class="btn btn-secondary"
-              (click)="setFilter({ project: null, q: null, attention: null })"
+              (click)="ctrl.setFilter({ project: null, q: null, attention: null })"
             >
-              {{ 'libelle.projets.fiche.reinitialiser-la-vue' | texte: { nombre: visible().length } }}
+              {{ 'libelle.projets.fiche.reinitialiser-la-vue' | texte: { nombre: ctrl.visible().length } }}
             </button>
           }
         </div>
       </rjs-page-banner>
-      @if (coreLinks) { <bpm-compass /> }
+      @if (ctrl.coreLinks) { <bpm-compass /> }
       <rjs-item-summary
         kind="task"
-        [remaining]="remaining()"
-        [counts]="counts()"
-        [progress]="progress()"
+        [remaining]="ctrl.remaining()"
+        [counts]="ctrl.counts()"
+        [progress]="ctrl.progress()"
       />
 
       <div class="section-home-board">
-        @if (loading()) {
+        @if (ctrl.loading()) {
           <div class="empty-state" role="status"><h2>{{ 'libelle.calendrier.taches.chargement-des-taches' | texte }}</h2></div>
-        } @else if (loadError() && !data()) {
+        } @else if (ctrl.loadError() && !ctrl.data()) {
           <div class="empty-state" role="alert">
             <h2>{{ 'libelle.calendrier.taches.taches-indisponibles' | texte }}</h2>
-            <p>{{ loadError() }}</p>
-            <button class="btn btn-secondary" type="button" (click)="load()">{{ 'libelle.commun.reessayer' | texte }}</button>
+            <p>{{ ctrl.loadError() }}</p>
+            <button class="btn btn-secondary" type="button" (click)="ctrl.load()">{{ 'libelle.commun.reessayer' | texte }}</button>
           </div>
         } @else {
-          @if (query().trim()) {
+          @if (ctrl.query().trim()) {
             <p class="board-result-count" role="status">
-              {{ 'libelle.projets.commun.resultats-de-recherche' | texte: { nombre: visible().length, recherche: query().trim() } }}
+              {{ 'libelle.projets.commun.resultats-de-recherche' | texte: { nombre: ctrl.visible().length, recherche: ctrl.query().trim() } }}
             </p>
           }
-          <form class="task-capture" (submit)="$event.preventDefault(); capture(captureInput)" [attr.aria-label]="'libelle.calendrier.taches.noter-une-tache' | texte">
+          <form class="task-capture" (submit)="$event.preventDefault(); ctrl.capture(captureInput)" [attr.aria-label]="'libelle.calendrier.taches.noter-une-tache' | texte">
             <label for="task-capture-title" class="visually-hidden">{{ 'libelle.calendrier.taches.une-tache-a-laquelle-vous-pensez' | texte }}</label>
             <input id="task-capture-title" #captureInput name="title" maxlength="200" autocomplete="off"
-              [placeholder]="(captureProjectTitle() ? 'libelle.projets.commun.saisie-tache-projet' : 'libelle.projets.commun.saisie-tache-libre') | texte: { titre: captureProjectTitle() ?? '' }" />
-            <button type="submit" class="btn btn-primary" [disabled]="capturing()">{{ capturing() ? '…' : ('libelle.navigation.cadre.creer' | texte) }}</button>
-            <span class="task-capture-hint">{{ (captureProjectTitle() ? 'libelle.projets.commun.creee-dans-ce-projet' : 'libelle.projets.commun.creee-sans-projet') | texte }}</span>
+              [placeholder]="(ctrl.captureProjectTitle() ? 'libelle.projets.commun.saisie-tache-projet' : 'libelle.projets.commun.saisie-tache-libre') | texte: { titre: ctrl.captureProjectTitle() ?? '' }" />
+            <button type="submit" class="btn btn-primary" [disabled]="ctrl.capturing()">{{ ctrl.capturing() ? '…' : ('libelle.navigation.cadre.creer' | texte) }}</button>
+            <span class="task-capture-hint">{{ (ctrl.captureProjectTitle() ? 'libelle.projets.commun.creee-dans-ce-projet' : 'libelle.projets.commun.creee-sans-projet') | texte }}</span>
           </form>
           <p class="board-move-help" id="bpm-tasks-move-help">
             {{ 'libelle.calendrier.taches.glissez-une-tache-par-sa-poignee-ou-util' | texte }}
           </p>
           <p
             class="board-move-feedback"
-            [class.is-error]="notice()?.error"
-            [attr.role]="notice()?.error ? 'alert' : 'status'"
+            [class.is-error]="ctrl.notice()?.error"
+            [attr.role]="ctrl.notice()?.error ? 'alert' : 'status'"
             aria-live="polite"
           >
-            {{ notice()?.text }}
+            {{ ctrl.notice()?.text }}
           </p>
           <section
             class="board"
             cdkDropListGroup
             [attr.aria-label]="'libelle.calendrier.taches.tableau-des-taches-des-projets-de-la-vie' | texte"
             aria-describedby="bpm-tasks-move-help"
-            [class.has-task-move]="dragActive()"
-            [attr.aria-busy]="pending().size > 0"
+            [class.has-task-move]="ctrl.dragActive()"
+            [attr.aria-busy]="ctrl.pending().size > 0"
           >
-            @for (col of columns; track col.id) {
+            @for (col of ctrl.columns; track col.id) {
               <div
                 class="board-column"
                 [attr.data-column]="col.id"
                 [attr.data-task-drop]="col.id"
-                [class.is-drop-target]="dropTarget() === col.id"
+                [class.is-drop-target]="ctrl.dropTarget() === col.id"
                 cdkDropList
                 [cdkDropListData]="col.id"
-                (cdkDropListEntered)="dropTarget.set(col.id)"
-                (cdkDropListExited)="dropTarget.set(null)"
-                (cdkDropListDropped)="dropped($event)"
+                (cdkDropListEntered)="ctrl.dropTarget.set(col.id)"
+                (cdkDropListExited)="ctrl.dropTarget.set(null)"
+                (cdkDropListDropped)="ctrl.dropped($event)"
               >
                 <div class="board-column-head">
                   <div>
@@ -151,22 +151,22 @@
                     <h3 class="status-heading">{{ col.label }}</h3>
                   </div>
                   @if (col.id !== 'done') {
-                    <span class="count-badge">{{ byColumn()[col.id].length }}</span>
+                    <span class="count-badge">{{ ctrl.byColumn()[col.id].length }}</span>
                   }
                 </div>
                 <div class="board-column-content">
-                  @for (t of byColumn()[col.id]; track t.task.id) {
+                  @for (t of ctrl.byColumn()[col.id]; track t.task.id) {
                     @let done = t.task.status === 'done';
                     <article
                       class="card task-card"
-                      [attr.data-urgency]="urgency(t.task.dueDate, done)"
+                      [attr.data-urgency]="ctrl.urgency(t.task.dueDate, done)"
                       [attr.data-budget-state]="t.budget?.over ? 'deficit' : null"
-                      [class.is-moving]="pending().has(t.task.id)"
+                      [class.is-moving]="ctrl.pending().has(t.task.id)"
                       cdkDrag
                       [cdkDragData]="t"
                       [cdkDragStartDelay]="{ touch: 300, mouse: 0 }"
-                      [cdkDragDisabled]="pending().has(t.task.id)"
-                      (cdkDragStarted)="started()"
+                      [cdkDragDisabled]="ctrl.pending().has(t.task.id)"
+                      (cdkDragStarted)="ctrl.started()"
                     >
                       <h4>
                         <span
@@ -176,7 +176,7 @@
                           aria-hidden="true"
                           >⠿</span
                         >
-                        @if (t.task.projectId && !isAttachable(t)) {
+                        @if (t.task.projectId && !ctrl.isAttachable(t)) {
                           <a
                             class="task-title-link"
                             [routerLink]="['/app/gestion-projet', t.task.projectId, 'taches']"
@@ -185,7 +185,7 @@
                             >{{ t.task.title }}</a
                           >
                         } @else {
-                          <button type="button" class="task-title-link" (click)="openEditor(t)" [attr.title]="t.task.title">{{ t.task.title }}</button>
+                          <button type="button" class="task-title-link" (click)="ctrl.openEditor(t)" [attr.title]="t.task.title">{{ t.task.title }}</button>
                         }
                       </h4>
                       <p class="task-card-description" [attr.title]="t.task.description || null">
@@ -214,7 +214,7 @@
                         </div>
                       }
                       <div class="task-card-meta">
-                        @if (isAttachable(t)) {
+                        @if (ctrl.isAttachable(t)) {
                           <span class="task-card-badge is-loose" [title]="'libelle.calendrier.taches.pas-encore-rattachee-a-un-projet-de-la-v' | texte">{{ t.projectTitle ?? ('libelle.site.tasks-board.sans-projet' | texte) }}</span>
                         } @else {
                           <a
@@ -226,30 +226,30 @@
                         }
                         <span
                           class="due-date"
-                          [attr.data-urgency]="urgency(t.task.dueDate, done)"
-                          [attr.title]="dueTitle(t.task.dueDate, done)"
-                          >{{ t.task.dueDate ? date(t.task.dueDate) : ('libelle.projets.commun.sans-echeance' | texte) }}</span
+                          [attr.data-urgency]="ctrl.urgency(t.task.dueDate, done)"
+                          [attr.title]="ctrl.dueTitle(t.task.dueDate, done)"
+                          >{{ t.task.dueDate ? ctrl.date(t.task.dueDate) : ('libelle.projets.commun.sans-echeance' | texte) }}</span
                         >
                       </div>
                       <label class="status-change"
                         >{{ 'libelle.calendrier.taches.deplacer-vers' | texte }}
                         <select
-                          [disabled]="pending().has(t.task.id)"
-                          (change)="changeStatus(t, inputValue($event), $any($event.target))"
+                          [disabled]="ctrl.pending().has(t.task.id)"
+                          (change)="ctrl.changeStatus(t, inputValue($event), $any($event.target))"
                         >
-                          @for (c of columns; track c.id) {
+                          @for (c of ctrl.columns; track c.id) {
                             <option [value]="c.id" [selected]="c.id === t.task.status">
                               {{ c.label }}
                             </option>
                           }
                         </select>
                       </label>
-                      @if (isAttachable(t)) {
+                      @if (ctrl.isAttachable(t)) {
                         <label class="status-change task-attach"
                           >{{ 'libelle.calendrier.taches.rattacher-a' | texte }}
-                          <select [disabled]="pending().has(t.task.id) || !standardProjects().length" (change)="move(t, inputValue($event), $any($event.target))">
-                            <option value="" selected>{{ (standardProjects().length ? 'libelle.projets.commun.choisir-un-projet' : 'libelle.projets.commun.aucun-projet-de-la-vie') | texte }}</option>
-                            @for (p of standardProjects(); track p.projectId) { <option [value]="p.projectId">{{ p.title }}</option> }
+                          <select [disabled]="ctrl.pending().has(t.task.id) || !ctrl.standardProjects().length" (change)="ctrl.move(t, inputValue($event), $any($event.target))">
+                            <option value="" selected>{{ (ctrl.standardProjects().length ? 'libelle.projets.commun.choisir-un-projet' : 'libelle.projets.commun.aucun-projet-de-la-vie') | texte }}</option>
+                            @for (p of ctrl.standardProjects(); track p.projectId) { <option [value]="p.projectId">{{ p.title }}</option> }
                           </select>
                         </label>
                       } @else {
@@ -258,10 +258,10 @@
                         <label>
                           <span class="visually-hidden">{{ 'libelle.projets.commun.projet-de' | texte: { titre: t.task.title } }}</span>
                           <select
-                            [disabled]="pending().has(t.task.id)"
-                            (change)="move(t, inputValue($event), $any($event.target))"
+                            [disabled]="ctrl.pending().has(t.task.id)"
+                            (change)="ctrl.move(t, inputValue($event), $any($event.target))"
                           >
-                            @for (p of destinations(t); track p.projectId) {
+                            @for (p of ctrl.destinations(t); track p.projectId) {
                               <option
                                 [value]="p.projectId"
                                 [selected]="p.projectId === t.task.projectId"
@@ -277,12 +277,12 @@
                       <button
                         type="button"
                         class="text-link task-card-edit"
-                        [disabled]="pending().has(t.task.id)"
-                        (click)="openEditor(t)"
+                        [disabled]="ctrl.pending().has(t.task.id)"
+                        (click)="ctrl.openEditor(t)"
                       >
                         {{ 'libelle.calendrier.taches.modifier-la-tache' | texte }}
                       </button>
-                      @if (pending().has(t.task.id)) {
+                      @if (ctrl.pending().has(t.task.id)) {
                         <small class="field-hint" role="status">{{ 'libelle.calendrier.taches.enregistrement' | texte }}</small>
                       }
                     </article>
@@ -299,7 +299,7 @@
           <a routerLink="/projet-de-vie/projets" class="text-link"
             >{{ 'libelle.calendrier.taches.parcourir-les-projets-de-la-vie' | texte }} <span aria-hidden="true">↗</span></a
           >
-          @if (coreLinks) {
+          @if (ctrl.coreLinks) {
           <a routerLink="/tasks" class="text-link"
             >{{ 'libelle.calendrier.taches.toutes-les-taches-du-noyau' | texte }} <span aria-hidden="true">↗</span></a
           >
@@ -307,12 +307,12 @@
         </nav>
       </div>
     </div>
-    @if (taskEditor() && (taskEditor() === 'new' || editingTask())) {
+    @if (ctrl.taskEditor() && (ctrl.taskEditor() === 'new' || ctrl.editingTask())) {
       <bpm-task-editor
-        [task]="editingTask()"
-        [projects]="taskProjectOptions()"
-        [defaultProjectId]="taskProject()"
-        (closed)="taskEditor.set('')"
-        (saved)="taskSaved($event)"
+        [task]="ctrl.editingTask()"
+        [projects]="ctrl.taskProjectOptions()"
+        [defaultProjectId]="ctrl.taskProject()"
+        (closed)="ctrl.taskEditor.set('')"
+        (saved)="ctrl.taskSaved($event)"
       />
     }

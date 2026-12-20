@@ -60,7 +60,7 @@ function setup(query: Record<string, string> = {}, render = false) {
   });
   if (!render) TestBed.overrideComponent(BpmTasksPage, { set: { template: '' } });
   const fixture = TestBed.createComponent(BpmTasksPage);
-  const page = fixture.componentInstance as any;
+  const page = fixture.componentInstance.ctrl as any;
   page.data.set(state);
   return { fixture, page, api, bpm, params, state };
 }

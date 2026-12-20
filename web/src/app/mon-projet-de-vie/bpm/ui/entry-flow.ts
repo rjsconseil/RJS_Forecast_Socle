@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output } from '@angular/core';
-import { BpmApi, BpmBudgetRef, EntryInput, BpmPageContext, bpmLoader } from '../../../platform/connexion';
+import type { BpmBudgetRef, EntryInput } from '../../../platform/connexion';
 import { BpmModal } from './modal';
 import { BpmOperationEditor } from './operation-editor';
 import { BpmState } from './state';
 import { TextePipe } from '../../../core/textes';
+import { BpmEntryFlowRelais } from './entry-flow.relais';
 
-/** L'ouverture de l'éditeur fait partie du parcours : une adresse suffit pour le reprendre. */
+/** L'ouverture de l'éditeur fait partie du parcours : Présentation pure, lecture portée par `BpmEntryFlowRelais`. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-entry-flow',
   imports: [TextePipe, BpmOperationEditor, BpmState, BpmModal],
+  providers: [BpmEntryFlowRelais],
   template: `
     @if (id() && budgets().length) {
       @if (id() === 'new' || selectedLine()) {
@@ -34,27 +36,25 @@ import { TextePipe } from '../../../core/textes';
   `,
 })
 export class BpmEntryFlow {
-  private destroy = inject(DestroyRef);
-  private ctx = inject(BpmPageContext);
-  private api = inject(BpmApi);
+  private readonly destroy = inject(DestroyRef);
+  private readonly relais = inject(BpmEntryFlowRelais);
   readonly budgets = input.required<BpmBudgetRef[]>();
   readonly defaults = input<Partial<EntryInput>>({});
   readonly taskFundingRequired = input(false);
   /** Paramètres d'adresse qui accompagnent la saisie (tâche, sens…) : ils partent avec elle. */
   readonly clearOnClose = input<string[]>([]);
   readonly saved = output<string>();
-  protected id = computed(() => this.ctx.query().get('entry'));
-  protected line = bpmLoader(
-    () => this.id(),
-    (id) => (id && id !== 'new' ? this.api.line(id, this.ctx.period()) : Promise.resolve(null)),
-  );
-  protected selectedLine = computed(() =>
+
+  protected readonly id = this.relais.id;
+  protected readonly line = this.relais.line;
+  protected readonly selectedLine = computed(() =>
     this.id() !== 'new' && this.line.data()?.line.id === this.id() && this.budgets().some(b => b.id === this.line.data()?.line.budgetId) ? this.line.data()!.line : null,
   );
+
   protected close() {
-    const extra = Object.fromEntries(this.clearOnClose().map((name) => [name, null]));
-    return this.ctx.setQuery({ ...extra, entry: null }, { replace: true });
+    return this.relais.close(this.clearOnClose());
   }
+
   protected async complete(message: string) {
     await this.close();
     if (!this.destroy.destroyed) this.saved.emit(message);

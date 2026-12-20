@@ -1,12 +1,17 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { RouterLink } from '@angular/router';
-import { ApiError } from '../../../core/api.service';
 import { TextePipe } from '../../../core/textes';
 
+/** Erreur affichable (structurellement compatible avec ApiError sans couplage réseau). */
+export interface ErreurAffichage {
+  readonly message: string;
+  readonly body?: { readonly code?: string; readonly details?: Record<string, unknown> };
+}
+
 /** Refus de l'API « Cycle à configurer » (règle sur la période), distinct d'une panne : réessayer ne changerait rien. */
-export function isCycleRefusal(e: ApiError | null | undefined): boolean {
-  return !!e && e.body.code === 'FORBIDDEN_BY_RULE' && e.body.details?.['field'] === 'period';
+export function isCycleRefusal(e: ErreurAffichage | null | undefined): boolean {
+  return !!e && e.body?.code === 'FORBIDDEN_BY_RULE' && e.body?.details?.['field'] === 'period';
 }
 
 /**
@@ -61,8 +66,8 @@ export class BpmCycleSetup {
       } @else {
       <div class="bpm-error bpm-state-error" role="alert">
         <p>{{ e.message }}</p>
-        @if (e.body.details?.['field']) {
-          <p><small>{{ 'libelle.bpm.state.champ-concerne' | texte }} {{ e.body.details['field'] }}</small></p>
+        @if (e.body?.details?.['field']; as field) {
+          <p><small>{{ 'libelle.bpm.state.champ-concerne' | texte }} {{ field }}</small></p>
         }
         <div class="bpm-actions">
           <button type="button" class="btn btn-secondary" (click)="retry.emit()">{{ 'libelle.commun.reessayer' | texte }}</button>
@@ -86,7 +91,7 @@ export class BpmCycleSetup {
 })
 export class BpmState {
   readonly loading = input(false);
-  readonly error = input<ApiError | null>(null);
+  readonly error = input<ErreurAffichage | null>(null);
   readonly empty = input(false);
   readonly emptyText = input(texteDuSite('libelle.bpm.state.aucune-donnee-pour-ce-contexte'));
   readonly lines = input(3);

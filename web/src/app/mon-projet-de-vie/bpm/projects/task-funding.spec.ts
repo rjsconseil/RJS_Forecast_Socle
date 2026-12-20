@@ -68,7 +68,7 @@ describe('clés des demandes de montant depuis la fiche projet', () => {
       ],
     });
     TestBed.overrideComponent(BpmProjectPage, { set: { template: '' } });
-    const page = TestBed.createComponent(BpmProjectPage).componentInstance as unknown as {
+    const page = TestBed.createComponent(BpmProjectPage).componentInstance.ctrl as unknown as {
       requestBudget(
         budgetId: string,
         task: BpmTaskCard,
@@ -113,7 +113,7 @@ describe('clés des demandes de montant depuis la fiche projet', () => {
     });
     TestBed.overrideComponent(BpmProjectPage, { set: { template: '' } });
     const f = TestBed.createComponent(BpmProjectPage);
-    const page = f.componentInstance as unknown as {
+    const page = f.componentInstance.ctrl as unknown as {
       requestBudget(
         budgetId: string,
         task: BpmTaskCard,

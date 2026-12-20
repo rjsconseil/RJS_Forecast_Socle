@@ -42,7 +42,7 @@ describe('Mon projet de vie · fiche du projet · contrat de l’API', () => {
     });
     const fixture = TestBed.createComponent(MpvProjetPage);
     fixture.detectChanges();
-    const inner = fixture.debugElement.query(By.directive(BpmProjectPage)).componentInstance as unknown as { load(): Promise<void>; notice: { set(v: { text: string; error: boolean } | null): void } };
+    const inner = fixture.debugElement.query(By.directive(BpmProjectPage)).componentInstance.ctrl as unknown as { load(): Promise<void>; notice: { set(v: { text: string; error: boolean } | null): void } };
     await inner.load();
     for (let i = 0; i < 3; i++) { fixture.detectChanges(); await fixture.whenStable(); }
     return { root: fixture.nativeElement as HTMLElement, detail, bpm, id, fixture, page: inner };

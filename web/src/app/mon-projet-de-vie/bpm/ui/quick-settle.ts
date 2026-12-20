@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import { ApiError, toApiError } from '../../../core/api.service';
-import { BpmApi, RegisterLine } from '../../../platform/connexion';
-import { Settlement } from './settlement';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import type { RegisterLine } from '../../../platform/connexion';
 import { TextePipe } from '../../../core/textes';
+import { BpmQuickSettleRelais } from './quick-settle.relais';
 
 /**
  * Une échéance telle qu'une page l'affiche : la ligne complète du registre, ou sa forme allégée
@@ -15,14 +14,13 @@ export const isSettleable = (line: SettleableLine) =>
   !line.settled && (line.kind === undefined || line.kind === 'operation' || line.kind === 'occurrence') && (line.status === 'due' || line.status === 'late' || line.status === 'pending');
 
 /**
- * Cockpit : régler une échéance d'un geste, là où elle est affichée. Le règlement se fait à la date du
- * jour et au montant prévu, par le même service que la fiche détaillée (`Settlement`) : mêmes
- * vérifications de plafonds, même confirmation, mêmes refus. Pour une autre date ou un autre montant,
- * la fiche de l'échéance reste le lieu de la saisie (`detail`).
+ * Cockpit : régler une échéance d'un geste — Présentation pure. Toute la lecture/écriture transite par
+ * `BpmQuickSettleRelais` (Zone Tampon).
  */
 @Component({
   imports: [TextePipe],
   selector: 'bpm-quick-settle',
+  providers: [BpmQuickSettleRelais],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (done()) {
@@ -41,8 +39,8 @@ export const isSettleable = (line: SettleableLine) =>
       @if (confirmation() && message(); as m) {
         <p class="qs-note" role="alert">{{ m }}</p>
       }
-      @if (error(); as e) {
-        <p class="qs-note is-error" role="alert">{{ e.message }} <button type="button" class="qs-link" (click)="open($event)">{{ 'libelle.bpm.quick-settle.ouvrir-la-fiche' | texte }}</button></p>
+      @if (errorMessage(); as errMsg) {
+        <p class="qs-note is-error" role="alert">{{ errMsg }} <button type="button" class="qs-link" (click)="open($event)">{{ 'libelle.bpm.quick-settle.ouvrir-la-fiche' | texte }}</button></p>
       }
     }
   `,
@@ -58,44 +56,27 @@ export const isSettleable = (line: SettleableLine) =>
 })
 export class BpmQuickSettle {
   readonly line = input.required<SettleableLine>();
-  /** Le règlement est enregistré. */
   readonly settled = output<SettleableLine>();
-  /** La personne demande la fiche de l'échéance (autre date, autre montant, refus à résoudre). */
   readonly detail = output<SettleableLine>();
-  private readonly bpm = inject(BpmApi);
-  /** La ligne complète du registre, relue une fois pour une échéance allégée. */
-  private full: RegisterLine | null = null;
-  private readonly readError = signal<ApiError | null>(null);
+  private readonly relais = inject(BpmQuickSettleRelais);
+  private readonly etat = this.relais.attacher(() => this.line().id);
 
-  private readonly settlement = new Settlement(() => this.line().id);
-  protected readonly busy = this.settlement.busy;
-  protected readonly message = this.settlement.message;
-  protected readonly error = computed(() => this.readError() ?? this.settlement.error());
-  protected readonly confirmation = this.settlement.confirmation;
-  protected readonly done = signal(false);
+  protected readonly busy = this.etat.busy;
+  protected readonly message = this.etat.message;
+  protected readonly errorMessage = this.etat.errorMessage;
+  protected readonly confirmation = this.etat.confirmation;
+  protected readonly done = this.relais.done;
   protected readonly income = computed(() => this.line().direction === 'income');
   protected readonly settleable = computed(() => isSettleable(this.line()));
 
   protected async settle(event: Event) {
     event.stopPropagation();
-    if (this.done()) return;
     const line = this.line();
-    this.readError.set(null);
-    try {
-      this.full ??= line.kind ? (line as RegisterLine) : (await this.bpm.line(line.id)).line;
-    } catch (e) {
-      this.readError.set(toApiError(e));
-      return;
-    }
-    // Une tâche peut choisir une autre destination ou un autre cycle : montrer l'imputation avant validation.
-    if (this.full.budgetRole === 'standard' || this.full.projectCharge) {
-      this.detail.emit(line);
-      return;
-    }
-    if (!(await this.settlement.settle(this.full))) return;
-    this.done.set(true);
-    this.settled.emit(line);
+    const outcome = await this.relais.settle(line);
+    if (outcome === 'need-detail') this.detail.emit(line);
+    else if (outcome === 'settled') this.settled.emit(line);
   }
+
   protected open(event: Event) {
     event.stopPropagation();
     this.detail.emit(this.line());

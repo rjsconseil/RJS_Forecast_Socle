@@ -1,4 +1,4 @@
-import { computed, Directive, effect, HostListener, inject, type OnInit, signal } from '@angular/core';
+import { computed, Injectable, effect, inject, signal } from '@angular/core';
 import type { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -21,63 +21,63 @@ import { type BpmPageFocus, BpmRefresh, bpmQueryState } from '../ui';
  * Contrôleur headless du tableau des tâches BPM (DEC-04) : partagé par l'interface standard (BPM-Astra)
  * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
  */
-@Directive()
-export abstract class BpmTasksController implements OnInit {
-  protected readonly coreLinks = inject(BPM_CORE_LINKS);
+@Injectable()
+export class BpmTasksController {
+  readonly coreLinks = inject(BPM_CORE_LINKS);
   private api = inject(Api);
   private bpm = inject(BpmApi);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  protected columns = COLUMNS;
-  protected statusLabel = TASK_STATUS_LABEL;
-  protected readonly date = displayDate;
-  protected readonly urgency = dueUrgency;
-  protected readonly dueTitle = dueTitle;
-  protected data = signal<BpmTasksOverview | null>(null);
-  protected loading = signal(true);
-  protected loadError = signal<string | null>(null);
-  protected pending = signal(new Set<string>());
-  protected notice = signal<{ text: string; error: boolean } | null>(null);
-  protected toolbarResult = computed(() => {
+  columns = COLUMNS;
+  statusLabel = TASK_STATUS_LABEL;
+  readonly date = displayDate;
+  readonly urgency = dueUrgency;
+  readonly dueTitle = dueTitle;
+  data = signal<BpmTasksOverview | null>(null);
+  loading = signal(true);
+  loadError = signal<string | null>(null);
+  pending = signal(new Set<string>());
+  notice = signal<{ text: string; error: boolean } | null>(null);
+  toolbarResult = computed(() => {
     const notice = this.notice();
     return notice ? { message: notice.text, tone: notice.error ? 'danger' as const : 'success' as const } : null;
   });
-  protected dragActive = signal(false);
-  protected dropTarget = signal<TaskStatus | null>(null);
+  dragActive = signal(false);
+  dropTarget = signal<TaskStatus | null>(null);
   private params = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
   });
-  protected query = computed(() => this.params().get('q') ?? '');
-  protected filter = computed(() => this.params().get('project') || 'all');
+  query = computed(() => this.params().get('q') ?? '');
+  filter = computed(() => this.params().get('project') || 'all');
   /** Le projet dont on regarde les tâches, quand la page est ouverte depuis sa carte. */
-  protected projectFilterLabel = computed(() => (this.filter() === 'all' ? null : this.data()?.projects.find((p) => p.projectId === this.filter())?.title ?? null));
-  protected selectedProjectId = computed(() =>
+  projectFilterLabel = computed(() => (this.filter() === 'all' ? null : this.data()?.projects.find((p) => p.projectId === this.filter())?.title ?? null));
+  selectedProjectId = computed(() =>
     this.data()?.projects.find((p) => p.projectId === this.filter())?.projectId ?? null,
   );
-  protected attention = computed(() => this.params().get('attention') || 'all');
-  protected selectedStandardProject = computed(
+  attention = computed(() => this.params().get('attention') || 'all');
+  selectedStandardProject = computed(
     () =>
       this.standardProjects().find((p) => p.projectId === this.selectedProjectId())?.projectId ??
       '',
   );
-  protected taskEditor = bpmQueryState('editTask', '', { overlay: true });
-  protected taskProject = bpmQueryState('taskProject', '');
-  protected taskProjectOptions = computed(() =>
+  taskEditor = bpmQueryState('editTask', '', { overlay: true });
+  taskProject = bpmQueryState('taskProject', '');
+  taskProjectOptions = computed(() =>
     (this.data()?.projects ?? []).map((p) => ({ projectId: p.projectId, title: p.title })),
   );
   private availableTasks = computed(() =>
     (this.data()?.attachable ?? []).filter((t) => t.pathways.canChangeProject),
   );
-  protected attachableTasks = computed(() =>
+  attachableTasks = computed(() =>
     this.availableTasks().filter((t) => this.matchesQuery(t) && this.matchesAttention(t)),
   );
-  protected editingTask = computed(
+  editingTask = computed(
     () =>
       [...this.tasks(), ...(this.data()?.attachable ?? [])].find(
         (t) => t.task.id === this.taskEditor(),
       ) ?? null,
   );
-  protected nextTask = computed(() => {
+  nextTask = computed(() => {
     const tasks = this.visible();
     const blocked = tasks.find((t) => t.task.status === 'blocked');
     if (blocked) return { kind: 'blocked', task: blocked };
@@ -88,28 +88,28 @@ export abstract class BpmTasksController implements OnInit {
     const active = tasks.find((t) => t.task.status !== 'done');
     return active ? { kind: 'active', task: active } : null;
   });
-  protected toolbarScope = computed(() => {
+  toolbarScope = computed(() => {
     const project = this.filter() === 'none' ? texteDuSite('libelle.site.tasks-board.sans-projet') : this.projectFilterLabel() ?? texteDuSite('libelle.projets.flux.tous-les-projets');
     return `Sélection · ${project} · ${this.visible().length} / ${this.allTasks().length} tâche(s)`;
   });
 
-  protected lateFocusTitle(count: number): string {
+  lateFocusTitle(count: number): string {
     return texteDuSite('libelle.calendrier.taches.nombre-accord-nombre-tache-taches-ont', { nombre: count });
   }
-  protected fundingFocusTitle(count: number): string {
+  fundingFocusTitle(count: number): string {
     return texteDuSite('libelle.calendrier.taches.nombre-accord-nombre-tache-taches-ont-2', { nombre: count });
   }
-  protected summaryFocusTitle(visibleCount: number, remainingCount: number): string {
+  summaryFocusTitle(visibleCount: number, remainingCount: number): string {
     return texteDuSite('libelle.calendrier.taches.taches-dans-cette-vue-a-poursuivre', { nombre: visibleCount, reste: remainingCount });
   }
-  protected createdInProjectNotice(title: string, projectTitle: string | null): string {
+  createdInProjectNotice(title: string, projectTitle: string | null): string {
     return texteDuSite('libelle.calendrier.taches.titre-creee-dans-titre2', { titre: title, titreB: projectTitle });
   }
-  protected statusSavedMessage(r: TaskMutationResult): string {
+  statusSavedMessage(r: TaskMutationResult): string {
     return texteDuSite('libelle.projets.fiche.titre-enregistree-en-libelle', { titre: r.task.title, libelle: TASK_STATUS_LABEL[r.task.status] });
   }
 
-  protected pageFocus = computed<BpmPageFocus>(() => {
+  pageFocus = computed<BpmPageFocus>(() => {
     if (this.loadError())
       return {
         title: texteDuSite('libelle.calendrier.taches.les-taches-nont-pas-pu-etre'),
@@ -166,7 +166,7 @@ export abstract class BpmTasksController implements OnInit {
   private dragging = false;
 
   private tasks = computed(() => this.data()?.tasks ?? []);
-  protected standardProjects = computed(() =>
+  standardProjects = computed(() =>
     (this.data()?.projects ?? []).filter((p) => p.role === 'standard'),
   );
   /** Toutes les tâches de la vie : celles des projets de la vie, puis celles sans projet (pense-bête). */
@@ -174,7 +174,7 @@ export abstract class BpmTasksController implements OnInit {
     const seen = new Set(this.tasks().map((t) => t.task.id));
     return [...this.tasks(), ...this.availableTasks().filter((t) => !seen.has(t.task.id))];
   });
-  protected filterOptions = computed<FilterOption[]>(() => [
+  filterOptions = computed<FilterOption[]>(() => [
     { value: 'all', label: texteDuSite('libelle.calendrier.taches.toutes-les-taches-de-la-vie', { nombre: this.allTasks().length }) },
     { value: 'none', label: texteDuSite('libelle.calendrier.taches.sans-projet-pense-bete-nombre', { nombre: this.availableTasks().length }) },
     ...(this.data()?.projects ?? []).map((p) => ({
@@ -182,7 +182,7 @@ export abstract class BpmTasksController implements OnInit {
       label: `${p.title} (${this.tasks().filter((t) => t.task.projectId === p.projectId).length})`,
     })),
   ]);
-  protected visible = computed(() => {
+  visible = computed(() => {
     const f = this.filter();
     if (f === 'none') return this.attachableTasks();
     return this.allTasks().filter(
@@ -190,7 +190,7 @@ export abstract class BpmTasksController implements OnInit {
         this.matchesQuery(t) && (f === 'all' || t.task.projectId === f) && this.matchesAttention(t),
     );
   });
-  protected byColumn = computed(() => {
+  byColumn = computed(() => {
     const groups = Object.fromEntries(COLUMNS.map((c) => [c.id, [] as BpmTaskCard[]])) as Record<
       TaskStatus,
       BpmTaskCard[]
@@ -198,15 +198,15 @@ export abstract class BpmTasksController implements OnInit {
     for (const t of this.visible()) groups[t.task.status].push(t);
     return groups;
   });
-  protected remaining = computed(() => this.allTasks().filter((t) => t.task.status !== 'done').length);
-  protected progress = computed(() =>
+  remaining = computed(() => this.allTasks().filter((t) => t.task.status !== 'done').length);
+  progress = computed(() =>
     this.allTasks().length
       ? Math.round(
           (100 * this.allTasks().filter((t) => t.task.status === 'done').length) / this.allTasks().length,
         )
       : 0,
   );
-  protected counts = computed(
+  counts = computed(
     () =>
       Object.fromEntries(
         COLUMNS.map((c) => [c.id, this.allTasks().filter((t) => t.task.status === c.id).length]),
@@ -241,19 +241,19 @@ export abstract class BpmTasksController implements OnInit {
     if (mode === 'done') return t.task.status === 'done';
     return true;
   }
-  protected openEditor(task: BpmTaskCard | null = null) {
+  openEditor(task: BpmTaskCard | null = null) {
     this.taskProject.set(task ? '' : this.selectedStandardProject());
     this.taskEditor.set(task?.task.id ?? 'new');
   }
-  protected async taskSaved(message: string) {
+  async taskSaved(message: string) {
     this.taskEditor.set('');
     await this.load();
     this.notice.set({ text: message, error: false });
   }
-  protected capturing = signal(false);
+  capturing = signal(false);
   /** Le projet affiché, s'il en est un : une tâche notée ici y est créée directement. */
-  protected captureProjectTitle = computed(() => this.standardProjects().find((p) => p.projectId === this.filter())?.title ?? null);
-  protected async capture(input: HTMLInputElement) {
+  captureProjectTitle = computed(() => this.standardProjects().find((p) => p.projectId === this.filter())?.title ?? null);
+  async capture(input: HTMLInputElement) {
     const title = input.value.trim();
     if (!title || this.capturing()) return;
     this.capturing.set(true);
@@ -270,14 +270,14 @@ export abstract class BpmTasksController implements OnInit {
       input.focus();
     }
   }
-  protected quickAttach(taskId: string, projectId: string) {
+  quickAttach(taskId: string, projectId: string) {
     const task = this.attachableTasks().find((t) => t.task.id === taskId);
     if (!task || !this.standardProjects().some((p) => p.projectId === projectId)) return;
     return this.move(task, projectId);
   }
 
   /** Projets proposés pour une tâche : les projets de la vie, et son projet actuel s'il est la racine du budget de vie. */
-  protected destinations(t: BpmTaskCard) {
+  destinations(t: BpmTaskCard) {
     return (this.data()?.projects ?? []).filter(
       (p) => p.role === 'standard' || p.projectId === t.task.projectId,
     );
@@ -294,7 +294,7 @@ export abstract class BpmTasksController implements OnInit {
     });
   }
 
-  ngOnInit() {
+  init() {
     this.load();
   }
 
@@ -316,7 +316,7 @@ export abstract class BpmTasksController implements OnInit {
     }
   }
 
-  protected setFilter(patch: {
+  setFilter(patch: {
     project?: string | null;
     q?: string | null;
     attention?: string | null;
@@ -328,7 +328,6 @@ export abstract class BpmTasksController implements OnInit {
     });
   }
 
-  @HostListener('document:keydown.escape')
   cancelDrag() {
     if (!this.dragging) return;
     this.dragCancelled = true;
@@ -382,7 +381,7 @@ export abstract class BpmTasksController implements OnInit {
     );
   }
 
-  protected isAttachable(t: BpmTaskCard) {
+  isAttachable(t: BpmTaskCard) {
     return !!this.data()?.attachable.some((x) => x.task.id === t.task.id);
   }
 

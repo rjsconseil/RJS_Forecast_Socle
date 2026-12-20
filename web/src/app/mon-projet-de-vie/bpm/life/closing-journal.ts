@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { CentsPipe, dateEnClair, heure } from '../../../core/format';
-import { ClosingAction, ClosingActions } from '../../../platform/connexion';
+import type { ClosingAction, ClosingActions } from '../../../platform/connexion';
 import { BpmAmount } from '../ui/amount';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { TextePipe } from '../../../core/textes';

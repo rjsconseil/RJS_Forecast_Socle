@@ -1,4 +1,4 @@
-import { computed, DestroyRef, Directive, effect, inject, signal, untracked } from '@angular/core';
+import { computed, DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { toApiError } from '../../../core/api.service';
 import { DataChanges } from '../../../core/data-changes';
@@ -27,43 +27,43 @@ function dateText(ymd: string) {
  * Contrôleur headless de la clôture du cycle (DEC-04) : partagé par l'interface standard (BPM-Astra)
  * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
  */
-@Directive()
-export abstract class BpmClosingController {
+@Injectable()
+export class BpmClosingController {
   private readonly bpm = inject(BpmApi);
-  protected readonly ctx = inject(BpmPageContext);
+  readonly ctx = inject(BpmPageContext);
   private readonly refresh = inject(BpmRefresh);
   private readonly changes = inject(DataChanges);
 
   /** Relue à chaque écriture locale (immédiatement) et à chaque annonce SSE distante via BpmRefresh (débouncé + document.hidden). */
-  protected readonly read = bpmLoader(() => this.changes.localVersion(), () => this.bpm.closingJourney());
-  protected readonly j = computed<ClosingJourney | null>(() => this.read.data());
+  readonly read = bpmLoader(() => this.changes.localVersion(), () => this.bpm.closingJourney());
+  readonly j = computed<ClosingJourney | null>(() => this.read.data());
   /** Bilan du cycle concerné : provisoire tant qu'il n'est pas clos. */
-  protected readonly bilanRead = bpmLoader(() => this.j()?.period?.key ?? null, (key) => (key ? this.bpm.bilan(key) : Promise.resolve(null)));
-  protected readonly bilan = computed(() => this.bilanRead.data()?.bilan ?? null);
+  readonly bilanRead = bpmLoader(() => this.j()?.period?.key ?? null, (key) => (key ? this.bpm.bilan(key) : Promise.resolve(null)));
+  readonly bilan = computed(() => this.bilanRead.data()?.bilan ?? null);
 
   /** Date du jour du serveur (celle qui fixe la phase), celle du navigateur en attendant la lecture. */
-  protected readonly today = computed(() => this.j()?.context?.calculationDate ?? localToday());
-  protected readonly phase = computed(() => this.j()?.phase ?? null);
-  protected readonly closing = computed(() => this.phase() === 'to_close');
-  protected readonly budgets = computed(() => this.j()?.context?.budgets ?? []);
-  protected readonly criteria = computed(() => this.j()?.criteria ?? []);
-  protected readonly preview = computed(() => this.j()?.closing?.preview ?? null);
-  protected readonly firstTodo = computed(() => this.criteria().find((c) => c.state === 'todo')?.key ?? null);
-  protected readonly actions = computed(() => this.j()?.actions ?? null);
-  protected readonly checks = computed(() => this.j()?.checks ?? null);
+  readonly today = computed(() => this.j()?.context?.calculationDate ?? localToday());
+  readonly phase = computed(() => this.j()?.phase ?? null);
+  readonly closing = computed(() => this.phase() === 'to_close');
+  readonly budgets = computed(() => this.j()?.context?.budgets ?? []);
+  readonly criteria = computed(() => this.j()?.criteria ?? []);
+  readonly preview = computed(() => this.j()?.closing?.preview ?? null);
+  readonly firstTodo = computed(() => this.criteria().find((c) => c.state === 'todo')?.key ?? null);
+  readonly actions = computed(() => this.j()?.actions ?? null);
+  readonly checks = computed(() => this.j()?.checks ?? null);
 
   // ---------- points ----------
-  protected pending(group: ClosingGroup) {
+  pending(group: ClosingGroup) {
     return (this.j()?.points ?? []).filter((p) => p.group === group && p.state !== 'closed');
   }
-  protected readonly openPoints = computed(() => (this.j()?.points ?? []).filter((p) => p.state === 'open'));
-  protected readonly urgentCount = computed(() => this.openPoints().filter(isUrgent).length);
-  protected readonly closedPoints = computed(() =>
+  readonly openPoints = computed(() => (this.j()?.points ?? []).filter((p) => p.state === 'open'));
+  readonly urgentCount = computed(() => this.openPoints().filter(isUrgent).length);
+  readonly closedPoints = computed(() =>
     (this.j()?.points ?? [])
       .filter((p) => p.state === 'closed')
       .sort((a, b) => (b.closedAt ?? b.closedOn ?? '').localeCompare(a.closedAt ?? a.closedOn ?? '') || a.label.localeCompare(b.label, 'fr')),
   );
-  protected readonly openTone = computed<AlertTone>(() => {
+  readonly openTone = computed<AlertTone>(() => {
     const j = this.j();
     const open = this.openPoints().length;
     const urgent = this.urgentCount();
@@ -72,7 +72,7 @@ export abstract class BpmClosingController {
     if (j.phase === 'to_close') return open > 2 ? 'n4' : 'n3';
     return urgent === 0 ? 'neutral' : urgent <= 2 ? 'n2' : urgent <= 5 ? 'n3' : 'n4';
   });
-  protected readonly openVerdict = computed(() => {
+  readonly openVerdict = computed(() => {
     const t = this.openTone();
     const urgent = this.urgentCount();
     if (this.closing()) return texteDuSite('libelle.cycles.cloture.en-cloture-chacun-est-a-valider');
@@ -81,7 +81,7 @@ export abstract class BpmClosingController {
     const late = this.plural(urgent, texteDuSite('libelle.cycles.cloture.en-retard-ou-du-jour'), texteDuSite('libelle.cycles.cloture.en-retard-ou-du-jour'));
     return t === 'n2' ? `à surveiller : ${late}` : t === 'n3' ? `à traiter : ${late}` : `inquiétant : ${late}`;
   });
-  protected readonly blockingPoints = computed(() => {
+  readonly blockingPoints = computed(() => {
     const j = this.j();
     if (!j?.period) return [];
     const list: BlockingPoint[] = [];
@@ -90,41 +90,41 @@ export abstract class BpmClosingController {
     }
     return list;
   });
-  protected readonly fresh = signal<ReadonlySet<string>>(new Set());
+  readonly fresh = signal<ReadonlySet<string>>(new Set());
   private seen: { period: string; open: Set<string> } | null = null;
-  protected isFresh(p: ClosingPoint) {
+  isFresh(p: ClosingPoint) {
     return this.fresh().has(p.id) || (!!p.closedAt && Date.now() - Date.parse(p.closedAt) < FRESH_MS);
   }
-  protected timeOf(p: ClosingPoint) {
+  timeOf(p: ClosingPoint) {
     if (!p.closedAt || !p.closedOn) return null;
     const at = new Date(p.closedAt);
     const day = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
     return day === p.closedOn ? heure(at) : null;
   }
-  protected whereTo(p: ClosingPoint): { path: string; query: Record<string, string | null>; label: string } | null {
+  whereTo(p: ClosingPoint): { path: string; query: Record<string, string | null>; label: string } | null {
     if (p.kind === 'decision') return { path: '/projet-de-vie/projets-finances', query: {}, label: texteDuSite('libelle.cycles.cloture.accorder-ou-refuser-dans-les-reglements') };
     if (p.group === 'projects' && p.project) return { path: `/app/gestion-projet/${p.project.coreProjectId}`, query: { ligne: p.lineId }, label: texteDuSite('libelle.cycles.cloture.valider-dans-le-projet') };
     return { path: '/projet-de-vie/echeances', query: { ligne: p.lineId }, label: p.direction === 'income' ? texteDuSite('libelle.cycles.cloture.recevoir-dans-les-echeances') : texteDuSite('libelle.cycles.cloture.regler-dans-les-echeances') };
   }
-  protected targetsOf(p: ClosingPoint) {
+  targetsOf(p: ClosingPoint) {
     const v = this.j();
     if (!v) return [];
     return p.kind === 'decision' ? v.targets.slice(0, 1) : v.targets;
   }
 
   // ---------- dernier passage ----------
-  protected readonly baseline = signal<(ChecksBaseline & { open: string[] }) | null>(null);
+  readonly baseline = signal<(ChecksBaseline & { open: string[] }) | null>(null);
   private baselineRead = false;
   private readonly visitKey = computed(() => {
     const key = this.j()?.period?.key;
     return key ? `bpm.closing.visit.${this.ctx.userId() ?? 'anonyme'}.${key}` : null;
   });
-  protected readonly baselineTime = computed(() => {
+  readonly baselineTime = computed(() => {
     const at = this.baseline()?.at;
     if (!at) return null;
     return heure(new Date(at));
   });
-  protected readonly closedSinceVisit = computed(() => {
+  readonly closedSinceVisit = computed(() => {
     const was = new Set(this.baseline()?.open ?? []);
     return was.size ? this.closedPoints().filter((p) => was.has(p.id)).length : 0;
   });
@@ -141,47 +141,47 @@ export abstract class BpmClosingController {
   }
 
   // ---------- chiffres clés ----------
-  protected readonly pathBoxes = computed(() => pathBoxes({
+  readonly pathBoxes = computed(() => pathBoxes({
     j: this.j(), open: this.openPoints(), closed: this.closedPoints(), blocking: this.blockingPoints(), openTone: this.openTone(),
     openVerdict: this.openVerdict(), closing: this.closing(), since: this.closedSinceVisit(), baselineTime: this.baselineTime(),
   }));
-  protected readonly pathColumns = computed(() => pathColumns(this.j(), this.openPoints(), this.closing()));
-  protected readonly resultTone = computed(() => resultTone(this.bilan(), this.j()));
-  protected readonly resultBoxes = computed(() => resultBoxes(this.bilan(), this.j()));
-  protected readonly verdict = computed(() => this.bilan()?.highlights[0] ?? null);
-  protected natureSummary(natures: Bilan['natures']): string {
+  readonly pathColumns = computed(() => pathColumns(this.j(), this.openPoints(), this.closing()));
+  readonly resultTone = computed(() => resultTone(this.bilan(), this.j()));
+  readonly resultBoxes = computed(() => resultBoxes(this.bilan(), this.j()));
+  readonly verdict = computed(() => this.bilan()?.highlights[0] ?? null);
+  natureSummary(natures: Bilan['natures']): string {
     return texteDuSite('libelle.cycles.cloture.depenses-par-nature') + natures.map((n) => `${n.label} ${percentText(n.sharePct ?? 0)}`).join(', ');
   }
-  protected readonly nextBoxes = computed(() => nextBoxes(this.j()));
-  protected readonly checkBoxes = computed(() => checkBoxes(this.checks()));
-  protected readonly checkColumns = computed(() => checkColumns(this.checks()));
-  protected readonly checksTone = computed<AlertTone>(() => worst(...(this.checks()?.items ?? []).map(checkTone)));
-  protected readonly conditions = computed(() => closeConditions(this.j(), this.openPoints().length, this.closing(), this.openTone(), this.blockingPoints()));
-  protected readonly closeTone = computed(() => closeTone(this.j(), this.conditions()));
-  protected readonly closeBoxes = computed(() => closeBoxes(this.j(), this.conditions()));
+  readonly nextBoxes = computed(() => nextBoxes(this.j()));
+  readonly checkBoxes = computed(() => checkBoxes(this.checks()));
+  readonly checkColumns = computed(() => checkColumns(this.checks()));
+  readonly checksTone = computed<AlertTone>(() => worst(...(this.checks()?.items ?? []).map(checkTone)));
+  readonly conditions = computed(() => closeConditions(this.j(), this.openPoints().length, this.closing(), this.openTone(), this.blockingPoints()));
+  readonly closeTone = computed(() => closeTone(this.j(), this.conditions()));
+  readonly closeBoxes = computed(() => closeBoxes(this.j(), this.conditions()));
 
-  protected goTo(id: string) {
+  goTo(id: string) {
     if (id.startsWith('closing-step') || id === 'closing-path-title') this.unfold('path');
     setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 
   // ---------- sections repliées ----------
-  protected readonly folded = signal<Record<SectionKey, boolean>>(allSections(true));
+  readonly folded = signal<Record<SectionKey, boolean>>(allSections(true));
   private readonly foldable = computed<SectionKey[]>(() => SECTIONS.filter((k) => k !== 'close' || !!this.j()?.canClose));
-  protected readonly allOpen = computed(() => this.foldable().every((k) => !this.folded()[k]));
-  protected readonly allFolded = computed(() => this.foldable().every((k) => this.folded()[k]));
-  protected toggle(key: SectionKey) {
+  readonly allOpen = computed(() => this.foldable().every((k) => !this.folded()[k]));
+  readonly allFolded = computed(() => this.foldable().every((k) => this.folded()[k]));
+  toggle(key: SectionKey) {
     if (key === 'close' && !this.j()?.canClose) return;
     this.folded.update((f) => ({ ...f, [key]: !f[key] }));
   }
-  protected foldAll(value: boolean) { this.folded.update((f) => ({ ...f, ...Object.fromEntries(this.foldable().map((k) => [k, value])) })); }
+  foldAll(value: boolean) { this.folded.update((f) => ({ ...f, ...Object.fromEntries(this.foldable().map((k) => [k, value])) })); }
   private unfold(key: SectionKey) { if (this.folded()[key]) this.folded.update((f) => ({ ...f, [key]: false })); }
 
   // ---------- actions ----------
-  protected readonly busy = signal<string | null>(null);
+  readonly busy = signal<string | null>(null);
   private readonly notice = signal<{ text: string; tone: 'success' | 'danger' | 'info' } | null>(null);
   private closeKey = newRequestKey('closing');
-  protected readonly lineId = bpmQueryState<string | null>('ligne', null, { overlay: true });
+  readonly lineId = bpmQueryState<string | null>('ligne', null, { overlay: true });
 
   constructor() {
     effect(() => {
@@ -232,7 +232,7 @@ export abstract class BpmClosingController {
     }
   }
 
-  protected settle(p: ClosingPoint) {
+  settle(p: ClosingPoint) {
     if (!this.closing() || p.kind !== 'line' || !p.plannedDate) return;
     const done = `« ${p.label} » : ${p.direction === 'income' ? 'reçue' : 'payée'} le ${dateText(p.plannedDate)}.`;
     return this.act(p.id, () => p.lineKind === 'occurrence'
@@ -240,13 +240,13 @@ export abstract class BpmClosingController {
       : this.bpm.realizeOperation(p.operationId!, { expectedRevision: p.revision!, realizedDate: p.plannedDate! }), done);
   }
 
-  protected deferNotice(label: string, periodLabel: string, targetLabel: string | null): string {
+  deferNotice(label: string, periodLabel: string, targetLabel: string | null): string {
     return targetLabel
       ? texteDuSite('libelle.cycles.cloture.libelle-nest-pas-valide-dans-libelle2', { libelle: label, libelleB: periodLabel, libelleC: targetLabel })
       : texteDuSite('libelle.cycles.cloture.libelle-reste-a-traiter-dans-libelle2', { libelle: label, libelleB: periodLabel });
   }
 
-  protected finalizeNotice(periodLabel: string, result: number, nextLabel: string, deferredCount: number): string {
+  finalizeNotice(periodLabel: string, result: number, nextLabel: string, deferredCount: number): string {
     const deferred = deferredCount ? ' ' + texteDuSite('libelle.cycles.cloture.points-non-valides-se-reverront', { nombre: deferredCount }) : '';
     return texteDuSite('libelle.cycles.cloture.libelle-est-cloture-montant-capitalises-dans', {
       libelle: periodLabel,
@@ -256,17 +256,17 @@ export abstract class BpmClosingController {
     });
   }
 
-  protected runningFocusTitle(periodLabel: string, openCount: number): string {
+  runningFocusTitle(periodLabel: string, openCount: number): string {
     return texteDuSite('libelle.cycles.cloture.points-a-valider', { libelle: periodLabel, nombre: openCount });
   }
 
-  protected defer(p: ClosingPoint, toPeriodKey: string | null) {
+  defer(p: ClosingPoint, toPeriodKey: string | null) {
     const j = this.j()!;
     const target = j.targets.find((t) => t.key === toPeriodKey);
     return this.act(p.id, () => this.bpm.closingDecision({ periodKey: j.period!.key, defer: { pointId: p.id, toPeriodKey } }),
       this.deferNotice(p.label, j.period!.label, target?.label ?? null));
   }
-  protected finalize() {
+  finalize() {
     const j = this.j();
     const pv = this.preview();
     if (!j?.canClose || !pv || !j.period) return;
@@ -276,40 +276,40 @@ export abstract class BpmClosingController {
       this.notice.set({ text: this.finalizeNotice(r.closure.periodLabel, r.closure.result, j.next!.label, r.deferredCount), tone: 'success' });
     }, null);
   }
-  protected runPrimary() {
+  runPrimary() {
     if (this.j()?.canClose) return void this.finalize();
     this.goTo(this.firstTodo() ? `closing-step-${this.firstTodo()}` : 'closing-path-title');
   }
-  protected readonly primaryLabel = computed(() => {
+  readonly primaryLabel = computed(() => {
     const j = this.j();
     if (!j?.period) return texteDuSite('libelle.cycles.cloture.regler-le-cycle-2');
     if (j.canClose) return `Clôturer ${j.period.label}`;
     return j.phase === 'to_close' ? texteDuSite('libelle.cycles.cloture.finaliser-les-points-pourcentage', { pourcentage: percentText(j.percent) }) : texteDuSite('libelle.cycles.cloture.suivre-les-points-pourcentage', { pourcentage: percentText(j.percent) });
   });
 
-  protected openLine(id: string | null) { if (id) this.lineId.set(id); }
+  openLine(id: string | null) { if (id) this.lineId.set(id); }
 
-  protected readonly decisionPoint = signal<ClosingPoint | null>(null);
-  protected fixable(p: ClosingPoint) {
+  readonly decisionPoint = signal<ClosingPoint | null>(null);
+  fixable(p: ClosingPoint) {
     return p.kind === 'line' ? !!p.lineId : p.kind === 'decision' && !!p.project?.coreProjectId && !!p.decisionId;
   }
-  protected fix(p: ClosingPoint) {
+  fix(p: ClosingPoint) {
     if (!this.fixable(p)) return;
     if (p.kind === 'line') this.openLine(p.lineId);
     else this.decisionPoint.set(p);
   }
-  protected decided(text: string) {
+  decided(text: string) {
     this.decisionPoint.set(null);
     this.notice.set({ text, tone: 'success' });
     this.refresh.bump();
   }
-  protected readonly capRefs = signal<string[] | null>(null);
-  protected capSaved(text: string) {
+  readonly capRefs = signal<string[] | null>(null);
+  capSaved(text: string) {
     this.capRefs.set(null);
     this.saved(text);
   }
-  protected newEntry(direction: 'income' | 'charge', paid = false) { void this.ctx.setQuery({ entry: 'new', entryDirection: direction, entryPaid: paid ? '1' : null }); }
-  protected readonly entryDefaults = computed<Partial<EntryInput>>(() => {
+  newEntry(direction: 'income' | 'charge', paid = false) { void this.ctx.setQuery({ entry: 'new', entryDirection: direction, entryPaid: paid ? '1' : null }); }
+  readonly entryDefaults = computed<Partial<EntryInput>>(() => {
     const q = this.ctx.query();
     return { direction: q.get('entryDirection') === 'income' ? 'income' : 'charge', ...(q.get('entryPaid') === '1' ? { status: 'realized' as const } : {}) };
   });
@@ -328,7 +328,7 @@ export abstract class BpmClosingController {
   private capRefsOf(f: ClosingFix) {
     return f.target.kind === 'center' ? [f.target.ref] : f.check.items.flatMap((i) => (i.target?.kind === 'center' ? [i.target.ref] : []));
   }
-  protected readonly canFixCheck = (f: ClosingFix): boolean => {
+  readonly canFixCheck = (f: ClosingFix): boolean => {
     const t = f.target;
     switch (t.kind) {
       case 'line': return !!t.id;
@@ -339,7 +339,7 @@ export abstract class BpmClosingController {
       default: return false;
     }
   };
-  protected fixCheck(f: ClosingFix) {
+  fixCheck(f: ClosingFix) {
     if (!this.canFixCheck(f)) return;
     const t = f.target;
     const p = this.pointFor(f);
@@ -347,11 +347,11 @@ export abstract class BpmClosingController {
     else if (t.kind === 'line') this.openLine(t.id);
     else if (t.kind === 'center' || (t.kind === 'page' && t.path === 'plafonds')) this.capRefs.set(this.capRefsOf(f));
   }
-  protected closeLine() { this.lineId.set(null); this.refresh.bump(); }
-  protected editLine(line: RegisterLine) { this.lineId.set(null); void this.ctx.setQuery({ entry: line.id }); }
-  protected saved(text: string) { this.notice.set({ text, tone: 'success' }); this.refresh.bump(); }
+  closeLine() { this.lineId.set(null); this.refresh.bump(); }
+  editLine(line: RegisterLine) { this.lineId.set(null); void this.ctx.setQuery({ entry: line.id }); }
+  saved(text: string) { this.notice.set({ text, tone: 'success' }); this.refresh.bump(); }
 
-  protected readonly focus = computed<BpmPageFocus | null>(() => {
+  readonly focus = computed<BpmPageFocus | null>(() => {
     const j = this.j();
     if (!j?.period) return null;
     const open = this.openPoints().length;
@@ -361,16 +361,16 @@ export abstract class BpmClosingController {
     if (j.canClose) return { title: texteDuSite('libelle.cycles.cloture.libelle-est-pret-a-cloturer', { libelle: j.period.label }), detail: texteDuSite('libelle.cycles.cloture.la-cloture-lance-libelle', { libelle: j.next!.label }), tone: 'success' };
     return { title: `${j.period.label} en clôture : ${percentText(j.percent)}`, detail: `Reste : ${(j.remaining ?? []).join(', ')}.`, tone: 'warning' };
   });
-  protected readonly result = computed<BpmPageResult | null>(() => {
+  readonly result = computed<BpmPageResult | null>(() => {
     const n = this.notice();
     if (n) return { message: n.text, tone: n.tone };
     if (this.busy() === 'finalize') return { message: texteDuSite('libelle.cycles.cloture.cloture-en-cours-bilan-fige-resultat'), tone: 'info' };
     return null;
   });
 
-  protected readonly cents = cents;
-  protected readonly dateText = dateText;
-  protected readonly whenOf = whenOf;
-  protected readonly pct = pct;
-  protected readonly plural = plural;
+  readonly cents = cents;
+  readonly dateText = dateText;
+  readonly whenOf = whenOf;
+  readonly pct = pct;
+  readonly plural = plural;
 }

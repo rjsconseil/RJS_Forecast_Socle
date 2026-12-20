@@ -299,7 +299,7 @@ describe('lecture des dates des flux dans BPM', () => {
     });
     const page = await harness.navigateByUrl('/depenses/registre?period=2026-11', BpmExpensesPage);
     await settle();
-    const summaries = (page as any).groupSummaries();
+    const summaries = (page as any).ctrl.groupSummaries();
     expect(summaries.get('std:loisirs')).toMatchObject({
       income: { plannedCents: 25000, settledCents: 18000, openCents: 5000 },
       charge: { plannedCents: 18000, settledCents: 10000, openCents: 9000 },
@@ -344,22 +344,22 @@ describe('lecture des dates des flux dans BPM', () => {
     });
     const page = await harness.navigateByUrl('/depenses/registre?period=2026-11', BpmExpensesPage);
     await settle();
-    expect((page as any).groupSummaries().get('std:loisirs')).toMatchObject({
+    expect((page as any).ctrl.groupSummaries().get('std:loisirs')).toMatchObject({
       income: { plannedCents: 67000, settledCents: 30000, openCents: 10000 },
       charge: { plannedCents: 28000, settledCents: 35000, openCents: 5000 },
       balanceCents: 39000, tone: 'pos',
     });
-    expect((page as any).groupSummaries().get('std:transport')).toMatchObject({ balanceCents: 4000, tone: 'pos' });
+    expect((page as any).ctrl.groupSummaries().get('std:transport')).toMatchObject({ balanceCents: 4000, tone: 'pos' });
     const dateBasis = harness.routeNativeElement!.querySelector<HTMLSelectElement>('select[name="expense-date-basis"]')!;
     dateBasis.value = 'realized';
     dateBasis.dispatchEvent(new Event('change'));
     await settle();
-    expect((page as any).groupSummaries().get('std:loisirs')).toMatchObject({
+    expect((page as any).ctrl.groupSummaries().get('std:loisirs')).toMatchObject({
       income: { settledCents: 30000, openCents: 0 },
       charge: { settledCents: 35000, openCents: 0 },
       balanceCents: -5000, tone: 'neg',
     });
-    expect((page as any).groupSummaries().get('std:transport')).toMatchObject({
+    expect((page as any).ctrl.groupSummaries().get('std:transport')).toMatchObject({
       income: { settledCents: 10000 },
       charge: { settledCents: null },
       balanceCents: null, tone: 'unknown',

@@ -1,23 +1,23 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import { toApiError } from '../../../core/api.service';
-
-import { BpmApi, ClosingPoint, ProjectOverrun, TaskBudgetRequest } from '../../../platform/connexion';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import type { ClosingPoint, ProjectOverrun, TaskBudgetRequest } from '../../../platform/connexion';
 import { BpmOverrunRequestComponent, BpmTaskRequestsComponent } from '../projects/project-parts';
-import { bpmLoader, BpmState, ProjectFunding } from '../ui';
+import { BpmState } from '../ui/state';
 import { BpmCapDialog } from '../ui/cap-dialog';
 import { BpmModal } from '../ui/modal';
 import { TextePipe } from '../../../core/textes';
+import { BpmClosingCapRelais, BpmClosingDecisionRelais } from './closing-dialogs.relais';
 
 /** Les fenêtres « Régler le problème » prennent la présentation de la fiche d'échéance (`bpm-line-detail`). */
 const DIALOG_STYLES = ['../ref-styles/bpm-context.scss', '../ref-styles/bpm-pages.scss', '../ui/line-detail.scss'];
 
 /**
- * « Régler le problème » d'une décision de financement, en fenêtre : la carte de décision que montrent le projet et la
- * Gestion du projet de vie (`bpm-overrun-request`, `bpm-task-requests`), avec les mêmes gestes (`ProjectFunding`).
+ * « Régler le problème » d'une décision de financement, en fenêtre : Présentation pure.
+ * Lectures et décisions transitent par `BpmClosingDecisionRelais` (Zone Tampon).
  */
 @Component({
   selector: 'bpm-closing-decision',
   imports: [TextePipe, BpmModal, BpmState, BpmOverrunRequestComponent, BpmTaskRequestsComponent],
+  providers: [BpmClosingDecisionRelais],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: DIALOG_STYLES,
   template: `
@@ -41,15 +41,14 @@ const DIALOG_STYLES = ['../ref-styles/bpm-context.scss', '../ref-styles/bpm-page
   `,
 })
 export class BpmClosingDecision {
-  private readonly bpm = inject(BpmApi);
-  private readonly funding = inject(ProjectFunding);
+  private readonly relais = inject(BpmClosingDecisionRelais);
   readonly point = input.required<ClosingPoint>();
   readonly closed = output<void>();
-  /** Décision prise : son message de résultat, le même que sur les pages du projet. */
   readonly done = output<string>();
-  protected readonly read = bpmLoader(() => this.point().project?.coreProjectId ?? null, (id) => (id ? this.bpm.projectDetail(id) : Promise.resolve(null)));
-  protected readonly busy = signal(false);
-  protected readonly error = signal<string | null>(null);
+
+  protected readonly read = this.relais.creerLecture(() => this.point().project?.coreProjectId ?? null);
+  protected readonly busy = this.relais.busy;
+  protected readonly error = this.relais.error;
   protected readonly overrun = computed(() => {
     const p = this.point();
     return p.decisionKind === 'overrun' ? this.read.data()?.overruns.find((o) => o.id === p.decisionId && o.status === 'pending') ?? null : null;
@@ -60,32 +59,22 @@ export class BpmClosingDecision {
   });
 
   protected decideOverrun(o: ProjectOverrun, decision: 'approve' | 'refuse') {
-    return this.run(() => this.funding.decide(o, decision));
+    return this.relais.decideOverrun(o, decision, (msg) => this.done.emit(msg));
   }
+
   protected decideRequest(e: { request: TaskBudgetRequest; decision: 'approve' | 'refuse' | 'cancel' }) {
-    return this.run(() => this.funding.decideTaskRequest(e.request, e.decision, this.read.data()?.budget?.revision));
-  }
-  private async run(act: () => Promise<{ message: string }>) {
-    if (this.busy()) return;
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      this.done.emit((await act()).message);
-    } catch (err) {
-      this.error.set(toApiError(err).message);
-    } finally {
-      this.busy.set(false);
-    }
+    return this.relais.decideRequest(e.request, e.decision, this.read.data()?.budget?.revision, (msg) => this.done.emit(msg));
   }
 }
 
 /**
- * « Régler le problème » d'un poste au-delà de son plafond : la fenêtre du plafond de la page Plafonds (`bpm-cap-dialog`),
- * lue sur le cycle de la clôture. Plusieurs postes en cause : la fenêtre propose de choisir le poste.
+ * « Régler le problème » d'un poste au-delà de son plafond : Présentation pure.
+ * Lecture portée par `BpmClosingCapRelais` (Zone Tampon).
  */
 @Component({
   selector: 'bpm-closing-cap',
   imports: [TextePipe, BpmModal, BpmState, BpmCapDialog],
+  providers: [BpmClosingCapRelais],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: DIALOG_STYLES,
   template: `
@@ -100,13 +89,13 @@ export class BpmClosingDecision {
   `,
 })
 export class BpmClosingCap {
-  private readonly bpm = inject(BpmApi);
-  /** Postes en cause, celui à ouvrir d'abord. */
+  private readonly relais = inject(BpmClosingCapRelais);
   readonly refs = input.required<string[]>();
   readonly periodKey = input.required<string>();
   readonly closed = output<void>();
   readonly saved = output<string>();
-  protected readonly read = bpmLoader(() => this.periodKey(), (period) => this.bpm.spendingCaps(period));
+
+  protected readonly read = this.relais.creerLecture(() => this.periodKey());
   protected readonly centers = computed(() => {
     const refs = new Set(this.refs());
     return (this.read.data()?.centers ?? []).filter((c) => refs.has(c.ref));

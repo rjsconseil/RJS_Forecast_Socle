@@ -106,7 +106,7 @@ async function setup(render = false, workspaceKey?: string, initialQuery: Record
   if (!render) TestBed.overrideComponent(BpmProjectPage, { set: { template: '' } });
   const fixture = TestBed.createComponent(BpmProjectPage);
   // Exercise user commands through the component; rendering is covered separately below.
-  const page = fixture.componentInstance as any;
+  const page = fixture.componentInstance.ctrl as any;
   await page.load();
   return { fixture, page, bpm, api, state, params, query };
 }

@@ -1,10 +1,14 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { CentsPipe, SignedCentsPipe, PercentPipe } from '../../../core/format';
 import { TextePipe } from '../../../core/textes';
 import type { ClosingGroup } from '../../../platform/connexion';
+import { BpmPageContext } from '../../../platform/page-context';
 import { BpmAmount } from '../ui/amount';
 import { BpmRouterLink } from '../ui/bpm-router-link';
-import { BpmEntryFlow, BpmLineDetail, BpmPageContext, BpmPageFrame, BpmState } from '../ui';
+import { BpmEntryFlow } from '../ui/entry-flow';
+import { BpmLineDetail } from '../ui/line-detail';
+import { BpmPageFrame } from '../ui/page-frame';
+import { BpmState } from '../ui/state';
 import { BpmClosingBoxes, BpmClosingTable } from './closing-kit';
 import { BpmClosingJournal } from './closing-journal';
 import { BpmClosingResolution } from './closing-resolution';
@@ -19,13 +23,12 @@ const STEP_TEXT: Record<ClosingGroup, string> = {
 };
 
 /**
- * Clôture du cycle : délègue toute la logique au contrôleur headless `BpmClosingController`
- * et sert aussi bien l'interface standard (BPM-Astra) que les interfaces spécifiques (Mon projet de vie).
+ * Clôture du cycle : Présentation pure composée avec `BpmClosingController` (Zone Tampon).
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-bpm-closing-page',
-  providers: [BpmPageContext],
+  providers: [BpmPageContext, BpmClosingController],
   imports: [
     TextePipe, BpmPageFrame, BpmState, BpmRouterLink, BpmAmount, BpmLineDetail, BpmEntryFlow,
     BpmClosingBoxes, BpmClosingTable, BpmClosingResolution, BpmClosingJournal, BpmClosingDecision, BpmClosingCap,
@@ -34,9 +37,10 @@ const STEP_TEXT: Record<ClosingGroup, string> = {
   templateUrl: './closing.page.html',
   styleUrls: ['./closing.page.scss'],
 })
-export class BpmClosingPage extends BpmClosingController {
+export class BpmClosingPage {
   readonly titleKey = input('libelle.cycles.cloture.cloture-du-cycle');
   readonly leadKey = input('libelle.cycles.cloture.le-suivi-et-lhistorique-de-tout-ce-qui-a');
   readonly capsTarget = input<{ path: string; query: Record<string, string | null> } | null>(null);
   protected readonly stepText = STEP_TEXT;
+  protected readonly ctrl = inject(BpmClosingController);
 }

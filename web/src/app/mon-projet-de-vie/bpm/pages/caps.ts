@@ -1,35 +1,53 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { CentsPipe } from '../../../core/format';
 import { MetricTilesComponent } from '../../../shared/metric-tiles.component';
-import { BpmPageContext, BpmPageFrame, BpmState } from '../ui';
+import { BpmPageContext } from '../../../platform/page-context';
+import { BpmPageFrame } from '../ui/page-frame';
+import { BpmState } from '../ui/state';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmCapDialog } from '../ui/cap-dialog';
 import { TextePipe } from '../../../core/textes';
 import { BpmCapsController } from './caps.controller';
 
-/**
- * Plafonds : la liste de tous les postes de dépenses, avec ou sans plafond. Un poste plafonné montre ce qu'il a engagé
- * sur le cycle (payé + à payer) et ce qu'il reste, ou son dépassement ; un poste sans plafond propose d'en fixer un.
- * Le plafond se règle dans une fenêtre ouverte depuis le poste ; il ne bloque jamais une dépense.
- */
+/** Plafonds : Présentation pure composée avec `BpmCapsController` (Zone Tampon). */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-bpm-caps-page',
-  providers: [BpmPageContext],
+  providers: [BpmPageContext, BpmCapsController],
   imports: [TextePipe, BpmPageFrame, BpmState, BpmRouterLink, MetricTilesComponent, BpmCapDialog, CentsPipe],
   styleUrls: ['./caps.scss'],
   templateUrl: './caps.html',
 })
-export class BpmCapsPage extends BpmCapsController {
+export class BpmCapsPage {
   readonly leadKey = input('libelle.budget.plafonds.vos-postes-de-depenses-et-leur-plafond-p');
-  /** Paramètres de requête pour ouvrir le volet Postes dans la même page (sinon `/app/reglages/postes`). */
   readonly postesQuery = input<Record<string, string | null> | null>(null);
-  /** Paramètres de requête pour ouvrir le volet d'un poste dans la même page (sinon `/argent/postes/:ref`). */
   readonly posteVolet = input<((ref: string) => Record<string, string | null>) | null>(null);
-  /** Rend toute la jauge cliquable pour ouvrir la fenêtre de plafond (vue intégrée en volet). */
   readonly clickableGauge = input(false);
 
-  /** Adresse du détail d'un poste (`std:` retiré pour les postes standards). */
+  protected readonly ctx = inject(BpmPageContext);
+  protected readonly ctrl = inject(BpmCapsController);
+
+  protected readonly read = this.ctrl.read;
+  protected readonly d = this.ctrl.d;
+  protected readonly centers = this.ctrl.centers;
+  protected readonly periodLabel = this.ctrl.periodLabel;
+  protected readonly groups = this.ctrl.groups;
+  protected readonly tiles = this.ctrl.tiles;
+  protected readonly focus = this.ctrl.focus;
+  protected readonly result = this.ctrl.result;
+  protected readonly dialog = this.ctrl.dialog;
+  protected readonly chooserCenters = this.ctrl.chooserCenters;
+  protected readonly primaryLabel = this.ctrl.primaryLabel;
+  protected readonly legend = this.ctrl.legend;
+
+  protected open = (ref: string) => this.ctrl.open(ref);
+  protected openChooser = () => this.ctrl.openChooser();
+  protected saved = (msg: string) => this.ctrl.saved(msg);
+  protected stateText = (c: Parameters<BpmCapsController['stateText']>[0]) => this.ctrl.stateText(c);
+  protected fill = (c: Parameters<BpmCapsController['fill']>[0]) => this.ctrl.fill(c);
+  protected usedText = (c: Parameters<BpmCapsController['usedText']>[0]) => this.ctrl.usedText(c);
+  protected spendText = (c: Parameters<BpmCapsController['spendText']>[0]) => this.ctrl.spendText(c);
+
   protected detailLink(ref: string) {
     return '/argent/postes/' + ref.replace(/^std:/, '');
   }
