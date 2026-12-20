@@ -96,13 +96,14 @@ async function reinitialiserSchema(url, version) {
       if (!ver || JSON.parse(ver.value) !== version) {
         throw new Error('Version du schéma pool incohérente');
       }
-      // Ne tronque que les tables effectivement non vides (évite ~100 créations de relfilenode + fsync inutiles).
+      // Vide uniquement les tables non vides par DELETE (zéro création de nouveau relfilenode sur disque, zéro verrou
+      // ACCESS EXCLUSIVE, évite ~30 000 fichiers fsyncés au checkpoint en CI) puis réinitialise les séquences touchées.
       await client.query(`
         DO $$
         DECLARE
           sch text := current_schema();
           t record;
-          a_vider text[] := ARRAY[]::text[];
+          s record;
           non_vide boolean;
         BEGIN
           FOR t IN
@@ -113,12 +114,15 @@ async function reinitialiserSchema(url, version) {
           LOOP
             EXECUTE format('SELECT EXISTS (SELECT 1 FROM %I.%I LIMIT 1)', sch, t.tablename) INTO non_vide;
             IF non_vide THEN
-              a_vider := array_append(a_vider, format('%I.%I', sch, t.tablename));
+              EXECUTE format('DELETE FROM %I.%I', sch, t.tablename);
             END IF;
           END LOOP;
-          IF coalesce(array_length(a_vider, 1), 0) > 0 THEN
-            EXECUTE 'TRUNCATE TABLE ' || array_to_string(a_vider, ', ') || ' RESTART IDENTITY CASCADE';
-          END IF;
+          FOR s IN
+            SELECT sequencename FROM pg_sequences
+            WHERE schemaname = sch AND last_value IS NOT NULL
+          LOOP
+            EXECUTE format('ALTER SEQUENCE %I.%I RESTART WITH 1', sch, s.sequencename);
+          END LOOP;
         END $$;
       `);
       await client.query('DELETE FROM "PARAM_store" WHERE key <> $1', [CLE_VERSION]);

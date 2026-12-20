@@ -393,10 +393,11 @@ BEGIN
 END $$;
 
 -- Cadre unique invariant d'exécution des procédures de calcul (27 procédures pilotées par PARAM_procedures).
+-- `SET jit = off` évite la compilation LLVM (~100–250 ms) sur des requêtes analytiques courtes (~1–10 ms).
 CREATE OR REPLACE PROCEDURE outils."PROC_executer_traitement"(
   p_nom text, profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET jit = off AS $$
 DECLARE
   p record;
   params constant text := format('jour=%s', jour);

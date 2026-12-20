@@ -74,7 +74,7 @@ export function analyser(dir = SQL_DIR, { site = SITE_DIR } = {}) {
     if (p) problemes.push(p);
   }
   // Cadre unique d'exécution (outils."PROC_executer_traitement") : doit porter les 5 outils de la boîte à outils commune.
-  const cadreMatch = /CREATE OR REPLACE PROCEDURE outils\."PROC_executer_traitement"\([\s\S]*?\)\s*LANGUAGE \w+ AS \$\$([\s\S]*?)\$\$;/m.exec(tout);
+  const cadreMatch = /CREATE OR REPLACE PROCEDURE outils\."PROC_executer_traitement"\([\s\S]*?\)\s*LANGUAGE \w+(?:\s+SET\s+[\w.]+\s*=\s*\S+)*\s+AS \$\$([\s\S]*?)\$\$;/m.exec(tout);
   if (cadreMatch) {
     for (const outil of OUTILS) {
       if (!cadreMatch[1].includes(outil)) problemes.push(`outils."PROC_executer_traitement" : doit passer par ${outil} (boîte à outils commune).`);

@@ -27,7 +27,7 @@ LANGUAGE sql STABLE AS $$
 -- `sens` : 'charge', 'income' ou NULL (les deux sens).
 CREATE OR REPLACE FUNCTION "FUNC_MB_postes_profil"(profil text, sens text DEFAULT NULL)
 RETURNS TABLE (ref text, key text, label text, direction text, standard boolean, ordre integer)
-LANGUAGE sql STABLE AS $$
+LANGUAGE sql STABLE ROWS 30 AS $$
   SELECT 'std:' || (s.v ->> 'key'), s.v ->> 'key', s.v ->> 'label', s.v ->> 'direction', true, s.n::integer
   FROM jsonb_array_elements(coalesce(outils."FUNC_reglage"('budget.centresStandards'), '[]'::jsonb)) WITH ORDINALITY AS s(v, n)
   WHERE (sens IS NULL OR s.v ->> 'direction' = sens)
@@ -64,7 +64,7 @@ CREATE OR REPLACE FUNCTION "FUNC_MB_budgets_cycle"(
   profil text, vie text, inclure_vie boolean DEFAULT true, en_regime_seulement boolean DEFAULT false)
 RETURNS TABLE (id text, projet boolean, "coreProjectId" text, "envelopeId" text, "fundingSource" text,
                "allocationCents" bigint, "allocationDate" date, ord bigint, name text)
-LANGUAGE sql STABLE AS $$
+LANGUAGE sql STABLE ROWS 10 AS $$
   SELECT b.id, coalesce(b.id <> vie, true), b."coreProjectId", p."envelopeId", e."fundingSource",
          e."amountCents", e."allocationDate", b.ord, coalesce(p.title, b.name)
   FROM "MB_budgets" b
@@ -83,7 +83,7 @@ CREATE OR REPLACE FUNCTION "FUNC_MB_lignes_reglees"(profil text, vie text, debut
 RETURNS TABLE (id text, "budgetId" text, direction text, "realizedCents" bigint, "realizedDate" date,
                "selectedDate" date, label text, "costCenterRef" text, "costCenterLabel" text,
                "projectCharge" boolean, "budgetName" text, nature text)
-LANGUAGE sql STABLE AS $$
+LANGUAGE sql STABLE ROWS 50 AS $$
   WITH l AS (
     SELECT o.id, o."budgetId", o.direction, o."realizedAmountCents" AS cents, o."realizedDate" AS reelle,
            "FUNC_MQ_date_imputation"(o."accountingDate", o."realizedDate") AS choisie, o.label, o."costCenterId",
@@ -121,7 +121,7 @@ RETURNS TABLE (id text, "pointId" text, kind text, "operationId" text, "recurren
                "realizedDate" date, "realizedCents" bigint, settled boolean, "costCenterId" text,
                "standardCostCenter" text, "categoryId" text, "taskId" text, ref text, nature text,
                point boolean, status text, herite boolean, "ecartCents" bigint)
-LANGUAGE sql STABLE AS $$
+LANGUAGE sql STABLE ROWS 50 AS $$
   WITH b AS (
     SELECT x.id, x.projet, x."fundingSource"
     FROM "FUNC_MB_budgets_cycle"(profil, vie, true, portee = 'cloture') x

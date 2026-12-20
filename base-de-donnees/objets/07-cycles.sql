@@ -67,7 +67,7 @@ CREATE OR REPLACE FUNCTION "FUNC_CL_liaisons_cadre"(profil text, jour date)
 RETURNS TABLE ("cycleLinkId" text, vie text, "patrimoineId" text, ancrage integer, premier integer, courant integer,
                ouvert integer, phase text, "clotureRang" integer, retard integer, "aCloturer" integer,
                "ouvertDepuis" date, "ouvertJusqua" date)
-LANGUAGE sql STABLE PARALLEL SAFE AS $$
+LANGUAGE sql STABLE PARALLEL SAFE ROWS 2 AS $$
   WITH base AS (
     SELECT l.id AS lien, m."budgetId" AS vie, m."patrimoineId", l."anchorDay" AS ancrage,
            "FUNC_CL_periode_rang"(l."startDate", l."anchorDay") AS premier,
@@ -106,7 +106,7 @@ RETURNS TABLE ("cycleLinkId" text, vie text, "patrimoineId" text, "periodKey" te
                "closureId" text, "closureResultCents" bigint, "capsFrozen" boolean, "bilanRecorded" boolean,
                "capitalizedCents" bigint, "projectsCents" bigint, "withdrawnCents" bigint, "receivedCents" bigint,
                "spentCents" bigint)
-LANGUAGE sql STABLE PARALLEL SAFE AS $$
+LANGUAGE sql STABLE PARALLEL SAFE ROWS 24 AS $$
   SELECT c."cycleLinkId", c.vie, c."patrimoineId", "FUNC_CL_periode_cle"(p.rang),
          "FUNC_CL_periode_debut"(p.rang, c.ancrage), "FUNC_CL_periode_fin"(p.rang, c.ancrage),
          p.rang - c.premier + 1, p.rang = c.courant,
