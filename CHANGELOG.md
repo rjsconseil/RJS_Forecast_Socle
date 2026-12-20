@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Revue S1 et S2, installation et livraison — 20 décembre 2026
+
+- Lancement commun des essais et de la couverture, nettoyage limité au pool courant et fermeture des connexions après un échec.
+- Reprise par lots sans conversion des grands entiers en nombres JavaScript. Une table imprévue contenant des données interrompt la migration.
+- Certification du paquet installé en environnement isolé, contrôle de l’attestation et refus des audits incomplets.
+
 ## Socle — Lot S3a : `PARAM_procedures`, `PARAM_familles_entrees` et cadre unique d'exécution — 20 décembre 2026
 
 - **Généralisation du modèle `PARAM_formules` aux 27 procédures de calcul** (`base-de-donnees/objets/08-procedures.sql`, `10`–`18`) :
