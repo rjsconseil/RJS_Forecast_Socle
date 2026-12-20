@@ -220,6 +220,14 @@ export interface BpmCenters {
   rows: CenterRow[];
 }
 
+export interface BpmCenterBranch {
+  budgetId: string;
+  name: string;
+  role: 'life' | 'standard';
+  coreProjectId: string | null;
+  lineCount: number;
+}
+
 export interface BpmCenterDetail {
   context: BpmContextInfo;
   center: CenterRow & { direction: Direction; directionLabel: string };
@@ -231,6 +239,8 @@ export interface BpmCenterDetail {
   unrealizedLines: RegisterLine[];
   selection: string;
   totals: BpmRegister['totals'];
+  /** Branches (budget de vie et projets rattachés) présentes sur ce poste dans la période lue. */
+  branches?: BpmCenterBranch[];
   /** Plafond du poste sur la période (charges seulement). */
   cap: CenterCapRow | null;
   /** Seuils des niveaux de consommation (Budget). */
@@ -274,6 +284,15 @@ export interface BpmHistory {
   rows: HistoryRow[];
   total: number;
   nextBefore: number | null;
+  /** Périodes futures demandées via `?future=N` (strictement additif). */
+  futureRows?: HistoryRow[];
+}
+
+export interface BpmPeriodByDate {
+  date: string;
+  configured: boolean;
+  inCycle: boolean;
+  period: (LinePeriod & { index?: number; closureId?: string | null; idCycle?: string | null; opened?: boolean }) | null;
 }
 
 export interface BpmImpact {

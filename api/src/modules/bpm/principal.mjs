@@ -1,8 +1,8 @@
 // BPM — l'ensemble principal d'un user : vision et objectifs, préparation et profil de départ, tableau de bord, cycle
 // (périodes, configuration, clôture comptable), projets de la vie de l'ensemble.
-import { cycleFields, assertCycleChange } from '../budget/api.mjs';
+import { cycleFields, assertCycleChange, periodContaining } from '../budget/api.mjs';
 import { fail } from '../../socle/errors.mjs';
-import { entierBorne, expectedRevisionOf, nombreDAdresse, oneOf, text } from '../../socle/validation.mjs';
+import { date, entierBorne, expectedRevisionOf, nombreDAdresse, oneOf, text } from '../../socle/validation.mjs';
 import { euros } from './format.mjs';
 import { CADENCES } from '../budget/api.mjs';
 import { closuresOf, compositionOf, cycleOf } from './composition.mjs';
@@ -107,8 +107,16 @@ export function principalCommands(socle, kit) {
             const initialTask = mode === 'branch' && out.taskIds?.length ? (e.taskIndex === undefined && out.taskIds.length === 1 ? out.taskIds[0] : out.taskIds[e.taskIndex]) : undefined;
             const entry = { ...e, taskId: e.taskId ?? initialTask, budgetId, costCenterRef: refOf(e.costCenterRef) };
             if (e.recurrenceId) {
-              // Même validation que l'édition directe, sans écrire hors du budget du parcours.
-              const fields = Object.fromEntries(['label', 'amount', 'endDate'].filter(k => k in e).map(k => [k, e[k]]));
+              // Même validation et garde de révision que l'édition directe, sans écrire hors du budget du parcours.
+              if (e.expectedRevision !== undefined) {
+                om.checkRevision(om.owned(tx.draft, 'recurrence', e.recurrenceId, tx.userId), e.expectedRevision);
+              }
+              const champsEditables = ['label', 'amount', 'cadence', 'firstDate', 'endDate', 'costCenterRef', 'categoryId', 'note', 'alsoSettled', 'fundingSource', 'taskId'];
+              const fields = Object.fromEntries(
+                champsEditables
+                  .filter((k) => k in e)
+                  .map((k) => [k, k === 'costCenterRef' ? refOf(e[k]) : e[k]]),
+              );
               const { recurrence: rec } = budget.patchRecurrence(tx, e.recurrenceId, fields, { budgetId, deferCaps: true });
               out.updated.push(rec.id);
               continue;
@@ -209,6 +217,23 @@ export function principalCommands(socle, kit) {
       const cs = cycleState(state, cycle);
       if (!cs) return { periods: [], total: 0, nextBefore: null };
       return cs.page({ before: nombreDAdresse(before, undefined), limit: entierBorne(limit, 24, 1, 240) });
+    },
+
+    /** Lecture légère : la période du cycle contenant une date donnée (sans charger l'historique). */
+    periodOfDate(ctx, rawDate) {
+      const ymd = rawDate ? date('date', rawDate, { required: true }) : today();
+      const state = socle.stateOf(ctx);
+      const { cycle } = requireComposition(state, ctx);
+      const cs = cycleState(state, cycle);
+      if (!cs) return { date: ymd, configured: false, inCycle: false, period: null };
+      const raw = periodContaining(ymd, cycle.anchorDay);
+      const period = cs.decorate(raw);
+      return {
+        date: ymd,
+        configured: true,
+        inCycle: raw.index >= cs.first.index && raw.index <= cs.current.index,
+        period,
+      };
     },
 
     /** Aperçu de clôture (C02) : même contrat que la commande. */
