@@ -16,7 +16,7 @@ const check = (ok, message) => { if (!ok) problems.push(message); };
 
 check(env.SOCLE_AUTH === 'required', 'SOCLE_AUTH doit valoir « required » (connexion obligatoire).');
 check(/^postgres(ql)?:\/\//.test(env.SOCLE_PG_URL ?? ''), 'SOCLE_PG_URL doit donner l’adresse PostgreSQL (postgres://…).');
-if (env.SOCLE_PG_URL && !/@(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(env.SOCLE_PG_URL)) {
+if (env.SOCLE_PG_URL && !/(?:@|\/\/)(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(env.SOCLE_PG_URL)) {
   check(/[?&]sslmode=(require|verify-ca|verify-full)\b/.test(env.SOCLE_PG_URL),
     'SOCLE_PG_URL distant doit activer TLS (sslmode=require, verify-ca ou verify-full).');
 }

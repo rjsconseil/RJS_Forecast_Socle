@@ -10,7 +10,7 @@ peut toujours la reconstruire avec ces scripts, puis y recharger les données.
 |---|---|
 | `objets/` | Les objets stockés en base : fonctions `FUNC_`, vues `VIEW_`, procédures `PROC_`, déclencheurs `TRIG_`, boîte à outils `outils."FUNC_…"`, et les lectures nommées (`03-lectures.sql`). |
 | `schema/` | La déclaration du schéma : tables techniques `PARAM_`, et pour chaque collection du site ses colonnes typées, ses index, ses garanties (CHECK). |
-| `installation/` | L'installateur (une transaction, tout ou rien), le rechargement des données d'une ancienne base, la version de l'installation, les bases d'essai. |
+| `installation/` | L'installateur (une transaction, tout ou rien), le cadre de rechargement `recharger.mjs` + registre déclaratif `migrations/`, la version de l'installation, les bases d'essai (`base-essai.mjs`). |
 | `scripts/` | Les commandes `npm run base:…`. |
 | `sauvegardes/` | Les sauvegardes des données (`pg_dump`). **Hors Git** : elles restent sur le poste. |
 

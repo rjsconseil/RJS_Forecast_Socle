@@ -3,6 +3,7 @@
 // exécutable à l'identique en local (worktree de travail) et en CI GitHub.
 //
 //   npm run livrer:certifier                 certification complète (sécurité, garde-fous, base vierge, API, site, seeds, E2E)
+//   npm run livrer:certifier -- --clean-room ajoute la certification boîte noire (archive git, migration témoin, boot prod, attestation SHA-256)
 //   npm run livrer:certifier -- --rapide     boucle rapide (sécurité, garde-fous statiques, lint)
 //   npm run livrer:certifier -- --securite   contrôles de sécurité uniquement (garde site.env, 0 secret suivi, audit prod)
 //   npm run livrer:certifier -- --sans-e2e   tout sauf les parcours Chromium E2E
@@ -94,7 +95,7 @@ export function verifierEnvironnementTravail({ racine = RACINE, env = process.en
 }
 
 /** Construit la liste ordonnée des commandes à exécuter selon les options demandées. */
-export function construirePlanPhases({ rapide = false, securiteSeulement = false, sansE2e = false, baseRef = 'origin/main' } = {}) {
+export function construirePlanPhases({ rapide = false, securiteSeulement = false, sansE2e = false, cleanRoom = false, baseRef = 'origin/main' } = {}) {
   const phases = [
     { id: 'securite', titre: 'Sécurité (isolement site.env, 0 secret suivi, audit dépendances)', interne: 'securite' },
   ];
@@ -143,6 +144,15 @@ export function construirePlanPhases({ rapide = false, securiteSeulement = false
           ],
     },
   );
+  if (cleanRoom) {
+    phases.push({
+      id: 'clean-room',
+      titre: 'Certification boîte noire (clean-room + attestation SHA-256)',
+      commandes: [
+        ['npm', ['run', 'livrer:certifier-installation', ...(sansE2e ? ['--', '--sans-e2e'] : [])]],
+      ],
+    });
+  }
   return phases;
 }
 
@@ -226,11 +236,12 @@ export async function executerCertification(argv = process.argv.slice(2), { raci
   const rapide = argv.includes('--rapide');
   const securiteSeulement = argv.includes('--securite');
   const sansE2e = argv.includes('--sans-e2e');
+  const cleanRoom = argv.includes('--clean-room');
   const enJson = argv.includes('--json');
   const idxBase = argv.indexOf('--base');
   const baseRef = idxBase >= 0 && argv[idxBase + 1] ? argv[idxBase + 1] : 'origin/main';
 
-  const phases = construirePlanPhases({ rapide, securiteSeulement, sansE2e, baseRef });
+  const phases = construirePlanPhases({ rapide, securiteSeulement, sansE2e, cleanRoom, baseRef });
   const debutTotal = performance.now();
   const resultats = [];
   for (const phase of phases) {

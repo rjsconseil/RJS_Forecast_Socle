@@ -2,14 +2,19 @@
 // les contrôles qui ouvrent un socle. Jamais la base du site réel (incident du 28/11/2026).
 //
 // Adresse : `SOCLE_PG_URL_ESSAIS`, sinon `SOCLE_PG_URL` posée par l'appelant (la CI fournit une base de test).
-// Chaque base d'essai est un schéma neuf `essai_<hasard>` de cette base, désigné par le `search_path` de l'adresse
-// rendue, INSTALLÉ par l'installateur de la base (installer.mjs) comme une base réelle : chaque test
-// rejoue donc toute l'installation. `supprimer()` l'efface, et tous ceux de ce processus sont effacés à sa sortie.
+// Chaque base d'essai est un schéma `essai_<hasard>` (ou `essai_pool_<run>_<n>` lorsqu'un lanceur active le pool
+// inter-processus `SOCLE_ESSAI_POOL` pour éviter de recompiler 350× les 242 objets SQL). Dans tous les cas :
+//   - le schéma est installé par le vrai installateur (`installer.mjs`) sur la version exacte `@installation` ;
+//   - la réinitialisation entre deux tests (`TRUNCATE ... RESTART IDENTITY CASCADE` + nettoyage `PARAM_store`)
+//     garantit un état strictement identique à une installation de zéro ;
+//   - tout appel non standard (`modules`, `collections`, `installer: false`, `frais: true`) crée toujours un schéma neuf.
 // Refus : si l'adresse désigne la même base (hôte, port, nom) que la configuration du site (api/data/site.env).
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { CLE_VERSION, versionInstallation } from './version.mjs';
 
 const SITE_ENV = new URL('../../api/data/site.env', import.meta.url).pathname;
+const RUN_ID_RE = /^[a-z0-9_]{1,24}$/;
 
 /** Hôte, port et nom de base d'une adresse PostgreSQL (sans utilisateur, mot de passe ni options). */
 export function memeBase(a, b) {
@@ -46,15 +51,179 @@ export function adresseDesEssais() {
 
 const OUVERTS = new Set();
 
-async function executer(url, sql) {
+async function avecClient(url, fn) {
   const pg = (await import('pg')).default;
   const client = new pg.Client({ connectionString: url });
   await client.connect();
   try {
-    await client.query(sql);
+    return await fn(client);
   } finally {
     await client.end();
   }
+}
+
+async function executer(url, sql) {
+  await avecClient(url, (client) => client.query(sql));
+}
+
+function identifiantPoolActif() {
+  const brut = process.env.SOCLE_ESSAI_POOL;
+  return brut && RUN_ID_RE.test(brut) ? brut : null;
+}
+
+let tablePoolPrete = false;
+async function assurerTablePool(client) {
+  if (tablePoolPrete) return;
+  await client.query("SELECT pg_advisory_xact_lock(hashtext('base_essais_pool_ddl'))");
+  await client.query(`
+    CREATE SCHEMA IF NOT EXISTS outils;
+    CREATE TABLE IF NOT EXISTS outils."PARAM_essais_pool" (
+      run_id text NOT NULL,
+      schema_name text PRIMARY KEY,
+      version text NOT NULL,
+      libre boolean NOT NULL DEFAULT false,
+      claimed_at timestamptz NOT NULL DEFAULT now()
+    );
+  `);
+  tablePoolPrete = true;
+}
+
+async function reinitialiserSchema(url, version) {
+  await avecClient(url, async (client) => {
+    await client.query('BEGIN');
+    try {
+      const { rows: [ver] } = await client.query('SELECT value FROM "PARAM_store" WHERE key = $1', [CLE_VERSION]);
+      if (!ver || JSON.parse(ver.value) !== version) {
+        throw new Error('Version du schéma pool incohérente');
+      }
+      // Ne tronque que les tables effectivement non vides (évite ~100 créations de relfilenode + fsync inutiles).
+      await client.query(`
+        DO $$
+        DECLARE
+          sch text := current_schema();
+          t record;
+          a_vider text[] := ARRAY[]::text[];
+          non_vide boolean;
+        BEGIN
+          FOR t IN
+            SELECT tablename FROM pg_tables
+            WHERE schemaname = sch
+              AND tablename <> ALL(ARRAY['PARAM_tables', 'PARAM_colonnes', 'PARAM_objets_sql', 'PARAM_lectures', 'PARAM_store'])
+            ORDER BY tablename
+          LOOP
+            EXECUTE format('SELECT EXISTS (SELECT 1 FROM %I.%I LIMIT 1)', sch, t.tablename) INTO non_vide;
+            IF non_vide THEN
+              a_vider := array_append(a_vider, format('%I.%I', sch, t.tablename));
+            END IF;
+          END LOOP;
+          IF coalesce(array_length(a_vider, 1), 0) > 0 THEN
+            EXECUTE 'TRUNCATE TABLE ' || array_to_string(a_vider, ', ') || ' RESTART IDENTITY CASCADE';
+          END IF;
+        END $$;
+      `);
+      await client.query('DELETE FROM "PARAM_store" WHERE key <> $1', [CLE_VERSION]);
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    }
+  });
+}
+
+async function acquerirDuPool(racineHref, runId, version) {
+  return avecClient(racineHref, async (client) => {
+    await client.query('BEGIN');
+    try {
+      await assurerTablePool(client);
+      const { rows } = await client.query(`
+        WITH pris AS (
+          SELECT schema_name FROM outils."PARAM_essais_pool"
+          WHERE run_id = $1 AND version = $2 AND libre = true
+          ORDER BY claimed_at ASC
+          LIMIT 1
+          FOR UPDATE SKIP LOCKED
+        )
+        UPDATE outils."PARAM_essais_pool" p
+        SET libre = false, claimed_at = now()
+        FROM pris
+        WHERE p.schema_name = pris.schema_name
+        RETURNING p.schema_name
+      `, [runId, version]);
+      let schema = rows[0]?.schema_name ?? null;
+      if (schema) {
+        const { rowCount } = await client.query('SELECT 1 FROM pg_namespace WHERE nspname = $1', [schema]);
+        if (!rowCount) {
+          await client.query('DELETE FROM outils."PARAM_essais_pool" WHERE schema_name = $1', [schema]);
+          schema = null;
+        }
+      }
+      await client.query('COMMIT');
+      return schema;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    }
+  });
+}
+
+async function enregistrerDansPool(racineHref, runId, schema, version) {
+  await avecClient(racineHref, async (client) => {
+    await client.query('BEGIN');
+    try {
+      await assurerTablePool(client);
+      await client.query(
+        `INSERT INTO outils."PARAM_essais_pool" (run_id, schema_name, version, libre) VALUES ($1, $2, $3, false)
+         ON CONFLICT (schema_name) DO UPDATE SET libre = false, claimed_at = now()`,
+        [runId, schema, version],
+      );
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    }
+  });
+}
+
+async function libererVersPool(racineHref, urlHref, schema, version) {
+  try {
+    await reinitialiserSchema(urlHref, version);
+    await avecClient(racineHref, async (client) => {
+      await client.query(
+        'UPDATE outils."PARAM_essais_pool" SET libre = true, claimed_at = now() WHERE schema_name = $1',
+        [schema],
+      );
+    });
+  } catch {
+    // Schéma altéré ou verrouillé : on le détruit plutôt que de polluer le pool.
+    await avecClient(racineHref, async (client) => {
+      await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});
+      await client.query('DELETE FROM outils."PARAM_essais_pool" WHERE schema_name = $1', [schema]).catch(() => {});
+    }).catch(() => {});
+  }
+}
+
+/** Supprime tous les schémas créés pour un run du pool (appelé par les lanceurs de tests en `finally`). */
+export async function purgerPoolEssais(runId) {
+  if (!runId || !RUN_ID_RE.test(runId)) return 0;
+  let base;
+  try { base = adresseDesEssais(); } catch { return 0; }
+  const racine = new URL(base);
+  racine.searchParams.delete('options');
+  return avecClient(racine.href, async (client) => {
+    const { rows: [t] } = await client.query(`SELECT to_regclass('outils."PARAM_essais_pool"') AS reg`);
+    const prefixe = `essai_pool_${runId}_`;
+    const { rows: ns } = await client.query(
+      'SELECT nspname FROM pg_namespace WHERE nspname LIKE $1',
+      [`${prefixe.replace(/_/g, '\\_')}%`],
+    );
+    for (const { nspname } of ns) {
+      await client.query(`DROP SCHEMA IF EXISTS "${nspname}" CASCADE`).catch(() => {});
+    }
+    if (t.reg) {
+      await client.query('DELETE FROM outils."PARAM_essais_pool" WHERE run_id = $1', [runId]).catch(() => {});
+    }
+    return ns.length;
+  }).catch(() => 0);
 }
 
 let nettoyage = false;
@@ -69,14 +238,49 @@ function nettoyerALaSortie() {
 /**
  * Ouvre un schéma d'essai neuf et l'installe pour les modules donnés (par défaut tous ceux du site), ou pour une
  * liste explicite de collections. `installer: false` : schéma laissé vide (essais de l'installateur lui-même).
- * @param {{ modules?: object[], collections?: string[], installer?: boolean }} [options]
+ * `frais: true` : force une installation de zéro hors pool même lorsque `SOCLE_ESSAI_POOL` est actif.
+ * @param {{ modules?: object[], collections?: string[], installer?: boolean, frais?: boolean }} [options]
  * @returns {Promise<{ url: string, schema: string, supprimer: () => Promise<void> }>}
  */
-export async function ouvrirBaseEssai({ modules, collections, installer = true } = {}) {
+export async function ouvrirBaseEssai({ modules, collections, installer = true, frais = false } = {}) {
   const base = adresseDesEssais();
-  const schema = 'essai_' + randomUUID().replaceAll('-', '');
   const racine = new URL(base);
   racine.searchParams.delete('options');
+  const runId = !frais && installer && !modules && !collections ? identifiantPoolActif() : null;
+
+  if (runId) {
+    const version = versionInstallation();
+    let schema = await acquerirDuPool(racine.href, runId, version);
+    let url = new URL(racine.href);
+    if (!schema) {
+      schema = `essai_pool_${runId}_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
+      await executer(racine.href, `CREATE SCHEMA "${schema}"`);
+      url.searchParams.set('options', `-c search_path=${schema}`);
+      const { installer: installerBase } = await import('./installer.mjs');
+      try {
+        await installerBase(url.href);
+        await enregistrerDansPool(racine.href, runId, schema, version);
+      } catch (err) {
+        await executer(racine.href, `DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});
+        throw err;
+      }
+    } else {
+      url.searchParams.set('options', `-c search_path=${schema}`);
+    }
+    const essai = {
+      url: url.href,
+      schema,
+      async supprimer() {
+        if (!OUVERTS.delete(essai)) return;
+        await libererVersPool(racine.href, url.href, schema, version);
+      },
+    };
+    OUVERTS.add(essai);
+    nettoyerALaSortie();
+    return essai;
+  }
+
+  const schema = 'essai_' + randomUUID().replaceAll('-', '');
   await executer(racine.href, `CREATE SCHEMA "${schema}"`);
   const url = new URL(racine.href);
   url.searchParams.set('options', `-c search_path=${schema}`);

@@ -7,25 +7,36 @@ import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.m
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createApplicationsModule } from '../src/modules/applications/index.mjs';
 
-// Ferme proprement les socles et schémas d'essai ouverts par les tests qui n'appellent pas `socle.close()`,
-// évitant 30 s d'attente `idleTimeoutMillis` par fichier de test.
-const OUVERTURES = new Set();
-let nettoyageEnregistre = false;
-async function assurerNettoyageTest() {
-  if (nettoyageEnregistre) return;
-  if (!process.env.NODE_TEST_CONTEXT && !process.argv.some((a) => a.endsWith('.test.mjs'))) return;
-  nettoyageEnregistre = true;
-  const { after } = await import('node:test');
+// Ferme proprement les socles et schémas d'essai ouverts par chaque test (pile beforeEach/afterEach + after),
+// évitant 30 s d'attente `idleTimeoutMillis` et permettant la réutilisation immédiate des schémas du pool entre tests.
+const OUVERTURES_FICHIER = new Set();
+const PILE_OUVERTURES = [];
+async function fermerCadre(cadre) {
+  for (const entree of [...cadre]) {
+    cadre.delete(entree);
+    await entree.fermer().catch(() => {});
+    await entree.essai?.supprimer().catch(() => {});
+  }
+}
+
+const EST_CONTEXTE_TEST = Boolean(process.env.NODE_TEST_CONTEXT || process.argv.some((a) => a.endsWith('.test.mjs')));
+if (EST_CONTEXTE_TEST) {
+  const { beforeEach, afterEach, after } = await import('node:test');
+  beforeEach(() => {
+    PILE_OUVERTURES.push(new Set());
+  });
+  afterEach(async () => {
+    const cadre = PILE_OUVERTURES.pop();
+    if (cadre) await fermerCadre(cadre);
+  });
   after(async () => {
-    for (const entree of [...OUVERTURES]) {
-      OUVERTURES.delete(entree);
-      await entree.fermer().catch(() => {});
-      await entree.essai?.supprimer().catch(() => {});
-    }
+    while (PILE_OUVERTURES.length) await fermerCadre(PILE_OUVERTURES.pop());
+    await fermerCadre(OUVERTURES_FICHIER);
   });
 }
 
 function suivreSocle(socle, essai) {
+  const cadre = PILE_OUVERTURES.at(-1) ?? OUVERTURES_FICHIER;
   const origClose = socle.close.bind(socle);
   let ferme = false;
   const entree = {
@@ -37,10 +48,9 @@ function suivreSocle(socle, essai) {
     },
   };
   socle.close = async () => {
-    OUVERTURES.delete(entree);
     await entree.fermer();
   };
-  OUVERTURES.add(entree);
+  cadre.add(entree);
   return entree;
 }
 
@@ -59,8 +69,7 @@ process.env.SOCLE_TODAY = TODAY;
 export const SOCLE_SANS_APPLICATIONS = SOCLE_MODULES.map((m) => (m.id === 'applications' ? createApplicationsModule([]) : m));
 
 export async function makeSocle({ faultInjection = true, closingLock = false, modules = SOCLE_MODULES } = {}) {
-  await assurerNettoyageTest();
-  const essai = await ouvrirBaseEssai({ modules });
+  const essai = await ouvrirBaseEssai(modules === SOCLE_MODULES ? {} : { modules });
   const pgUrl = essai.url;
   let current = await createSocle({ pgUrl, modules, faultInjection });
   suivreSocle(current, essai);
@@ -93,8 +102,7 @@ export const vue = (socle) => socle.store.within(null, () => socle.stateOf(null)
 
 /** Socle neuf sur une base d'essai, sans réglage de test (modules au choix). */
 export async function socleEssai({ modules = SOCLE_MODULES, ...opts } = {}) {
-  await assurerNettoyageTest();
-  const essai = await ouvrirBaseEssai({ modules });
+  const essai = await ouvrirBaseEssai(modules === SOCLE_MODULES ? {} : { modules });
   const socle = await createSocle({ pgUrl: essai.url, modules, ...opts });
   suivreSocle(socle, essai);
   await vue(socle);
