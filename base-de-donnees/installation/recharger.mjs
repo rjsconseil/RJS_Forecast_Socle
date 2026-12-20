@@ -41,6 +41,7 @@ export async function rechargerDepuis(ancienneUrl, neuve, plan) {
       if (tablesAutorisees.has(relname)) {
         tablesMigrees.push({ table: relname, lignes: n });
       } else {
+        if (n > 0) throw new Error(`Rechargement arrêté : table non reprise ${relname} (${n} lignes). Déclarer sa migration.`);
         releve.laissees.push({ table: relname, lignes: n });
       }
     }
@@ -77,17 +78,22 @@ export async function rechargerDepuis(ancienneUrl, neuve, plan) {
       if (table === 'PARAM_store') await neuve.query('DELETE FROM "PARAM_store" WHERE key <> ALL($1::text[])', [CLES_DE_L_INSTALLATEUR]);
       let lignes = 0;
       for (let depuis = 0; ; depuis += PAQUET) {
-        const { rows } = await ancienne.query(`SELECT coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) AS lot FROM (
+        const { rows } = await ancienne.query(`SELECT count(*)::integer AS taille, jsonb_agg(to_jsonb(t))::text AS lot FROM (
           SELECT ${liste} FROM ${q(table)} ${filtre} ORDER BY ${cle.map(q).join(', ')} LIMIT ${PAQUET} OFFSET ${depuis}) t`, params);
-        const lot = rows[0].lot;
-        if (!lot.length) break;
-        await neuve.query(`INSERT INTO ${q(table)} (${liste}) SELECT ${liste} FROM jsonb_populate_recordset(NULL::${q(table)}, $1::jsonb)`, [JSON.stringify(lot)]);
-        lignes += lot.length;
+        // Le lot reste du texte PostgreSQL de bout en bout : aucun bigint ne passe par un Number.
+        const { lot, taille } = rows[0];
+        if (!taille) break;
+        await neuve.query(`INSERT INTO ${q(table)} (${liste}) SELECT ${liste} FROM jsonb_populate_recordset(NULL::${q(table)}, $1::jsonb)`, [lot]);
+        lignes += taille;
+        if (taille < PAQUET) break;
       }
       // Compteurs (ord, seq…) : repartent après la plus grande valeur reprise.
-      for (const col of communes) {
-        const { rows: [s] } = await neuve.query('SELECT pg_get_serial_sequence($1, $2) AS seq', [q(table), col]);
-        if (s.seq) await neuve.query(`SELECT setval($1, coalesce((SELECT max(${q(col)}) FROM ${q(table)}), 0) + 1, false)`, [s.seq]);
+      const { rows: compteurs } = await neuve.query(
+        'SELECT col, pg_get_serial_sequence($1::text, col) AS seq FROM unnest($2::text[]) AS c(col)',
+        [q(table), communes],
+      );
+      for (const { col, seq } of compteurs) {
+        if (seq) await neuve.query(`SELECT setval($1, coalesce((SELECT max(${q(col)}) FROM ${q(table)}), 0) + 1, false)`, [seq]);
       }
       // Vérification : mêmes lignes, mêmes valeurs (converties dans le type de la base neuve).
       if (table !== 'PARAM_store') {

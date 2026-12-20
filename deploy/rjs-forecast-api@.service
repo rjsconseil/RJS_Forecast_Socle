@@ -10,12 +10,10 @@ Wants=network-online.target
 Type=simple
 User=rjs
 Group=rjs
-WorkingDirectory=/opt/rjs-forecast
-EnvironmentFile=/opt/rjs-forecast/api/data/site.env
-Environment=J1_API_PORT=%i
-Environment=SOCLE_INSTANCE_ID=api-%i
+WorkingDirectory=/opt/rjs-forecast/current
+EnvironmentFile=/opt/rjs-forecast/shared/api/data/site.env
 Environment=SOCLE_DRAIN_MS=5000
-ExecStart=/usr/bin/node /opt/rjs-forecast/api/src/server.mjs
+ExecStart=/usr/bin/env J1_API_PORT=%i SOCLE_INSTANCE_ID=api-%i /usr/bin/node /opt/rjs-forecast/current/api/src/server.mjs
 Restart=on-failure
 RestartSec=3
 KillMode=mixed
@@ -23,7 +21,7 @@ TimeoutStopSec=30
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
-ReadWritePaths=/opt/rjs-forecast/api/data
+ReadWritePaths=/opt/rjs-forecast/shared/api/data
 
 [Install]
 WantedBy=multi-user.target

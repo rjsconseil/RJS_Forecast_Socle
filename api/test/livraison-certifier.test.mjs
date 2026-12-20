@@ -9,10 +9,21 @@ import {
   construirePlanPhases,
   executerCertification,
   formaterRapport,
+  verifierAuditNpm,
   verifierEnvironnementTravail,
   verifierFichiersSuivis,
   verifierLiensDocs,
 } from '../../scripts/livraison/certifier.mjs';
+
+test('livraison/certifier : un audit absent, non concluant ou défavorable bloque la livraison', () => {
+  const rapport = (high, critical) => JSON.stringify({ metadata: { vulnerabilities: { high, critical } } });
+  assert.equal(verifierAuditNpm({ status: 0, stdout: rapport(0, 0) }, 'web'), null);
+  assert.match(verifierAuditNpm({ status: 1, stdout: rapport(1, 2) }, 'web'), /1 high, 2 critical/);
+  for (const stdout of ['', '{}', '{"error":"hors ligne"}', rapport(0, null), rapport(0, 0)]) {
+    assert.match(verifierAuditNpm({ status: 1, stdout }, 'web'), /non concluant/);
+  }
+  assert.match(verifierAuditNpm({ status: 0, stdout: '{}' }, 'web'), /non concluant/);
+});
 
 test('livraison/certifier : détection des fichiers sensibles suivis par Git', () => {
   assert.deepEqual(verifierFichiersSuivis([
@@ -28,8 +39,9 @@ test('livraison/certifier : détection des fichiers sensibles suivis par Git', (
     'deploy/tls.key',
     'base-de-donnees/sauvegardes/rjs_forecast-20261220.sql',
     'api/data/local.sqlite',
+    'récupération/client.dump',
   ]);
-  assert.equal(anomalies.length, 5);
+  assert.equal(anomalies.length, 6);
   assert.ok(anomalies.some((a) => a.includes('site.env')));
   assert.ok(anomalies.some((a) => a.includes('tls.key')));
   assert.ok(anomalies.some((a) => a.includes('sauvegardes')));
@@ -49,6 +61,10 @@ test('livraison/certifier : garde anti-site.env et vérification deploy-check', 
     rmSync(join(dir, 'api/data/site.env'));
     writeFileSync(join(dir, 'scripts/deploy-check.mjs'), 'SOCLE_AUTH SOCLE_COOKIE_SECURE SOCLE_ALLOWED_HOSTS J1_ENABLE_RECETTE_RESET');
     assert.deepEqual(verifierEnvironnementTravail({ racine: dir, env: { SOCLE_PG_URL_ESSAIS: 'postgres://localhost/socle_test' }, exigerBaseEssai: true }), []);
+    for (const base of ['postgres', 'rjs_forecast', 'rjs_forecast_avant_20261201', 'template1', 'test?database=postgres', '%ZZ']) {
+      const problemes = verifierEnvironnementTravail({ racine: dir, env: { SOCLE_PG_URL_ESSAIS: 'postgres://localhost/' + base } });
+      assert.match(problemes.join(' '), /SOCLE_PG_URL_ESSAIS/);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

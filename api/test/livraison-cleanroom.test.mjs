@@ -6,6 +6,7 @@ import test from 'node:test';
 import pg from 'pg';
 import {
   calculerSignatureAttestation,
+  ETAPES_REQUISES,
   jsonCanonique,
   lireAttestation,
   scellerAttestation,
@@ -14,6 +15,7 @@ import {
 } from '../../scripts/livraison/attestation.mjs';
 import {
   analyserArguments,
+  environnementIsole,
   verifierPropreteArchive,
 } from '../../scripts/livraison/certifier-installation.mjs';
 import { construirePlanPhases } from '../../scripts/livraison/certifier.mjs';
@@ -35,7 +37,8 @@ test('attestation · scellage canonique et vérification SHA-256 (archive, commi
       commit: '4d7982b1234567890abcdef1234567890abcdef1',
       versionInstallation: 'a'.repeat(64),
       archive: { fichier: 'pkg.tar.gz', octets: 20, sha256: shaArchive },
-      verdicts: [{ id: 'archive', ok: true }],
+      build: { sha256IndexHtml: '1'.repeat(64), sha256Manifest: '2'.repeat(64) },
+      verdicts: ETAPES_REQUISES.map(id => ({ id, ok: true })),
     });
 
     const attPath = join(dir, 'attestation-livraison.json');
@@ -45,6 +48,17 @@ test('attestation · scellage canonique et vérification SHA-256 (archive, commi
 
     const ok = await verifierAttestation(relue, { cheminArchive: archivePath, commitAttendu: '4d7982b1' });
     assert.equal(ok.ok, true, ok.erreurs.join('; '));
+    for (const incoherence of [
+      { commit: '4d7982b1' },
+      { build: null },
+      { archive: { ...relue.archive, fichier: '../pkg.tar.gz' } },
+      { verdicts: relue.verdicts.slice(1) },
+      { verdicts: [...relue.verdicts, { id: 'archive', ok: true }] },
+      { verdicts: [...relue.verdicts, { id: 'e2e-auth', ok: false }] },
+    ]) {
+      const bilan = await verifierAttestation(scellerAttestation({ ...relue, ...incoherence }));
+      assert.equal(bilan.ok, false);
+    }
 
     // Altération de l'attestation → signature invalide
     const alteree = { ...relue, commit: 'deadbeef1234567890abcdef1234567890abcdef' };
@@ -74,6 +88,10 @@ test('attestation · scellage canonique et vérification SHA-256 (archive, commi
 });
 
 test('certifier-installation · analyse des arguments, propreté d’archive et intégration dans certifier', () => {
+  assert.deepEqual(environnementIsole({
+    PATH: '/usr/bin', J1_API_PORT: '3410', NODE_ENV: 'production', SOCLE_PG_URL: 'pg', SOCLE_MANIFEST_PATH: 'copie',
+    SOCLE_AUTH_SECRET: 'secret', npm_config_omit: 'dev',
+  }), { PATH: '/usr/bin' });
   const opts = analyserArguments(['--ref', 'v1.0.0', '--sortie', '/tmp/liv', '--sans-e2e', '--json']);
   assert.deepEqual(opts, { ref: 'v1.0.0', sortie: '/tmp/liv', sansE2e: true, enJson: true });
 

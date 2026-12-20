@@ -13,13 +13,13 @@
 //   npm run livrer:certifier-installation -- --json                 affiche l'attestation JSON complète en fin de passe
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { scellerAttestation, sha256Fichier } from './attestation.mjs';
-import { verifierEnvironnementTravail } from './certifier.mjs';
+import { verifierEnvironnementTravail, verifierFichiersSuivis } from './certifier.mjs';
 
 export const RACINE = fileURLToPath(new URL('../..', import.meta.url));
 const RELIQUATS_INTERDITS = ['api/data/site.env', 'node_modules', 'web/node_modules', 'web/dist', 'api/generated'];
@@ -47,6 +47,12 @@ export function verifierPropreteArchive(dossierApp) {
   return intrus;
 }
 
+/** Un chemin ou un réglage du poste ne doit jamais remplacer ceux du paquet en cours de validation. */
+export function environnementIsole(env) {
+  return Object.fromEntries(Object.entries(env).filter(([cle]) =>
+    !/^(?:SOCLE_|J1_|NODE_ENV$|NODE_PATH$|npm_config_(?:production|omit)$)/i.test(cle)));
+}
+
 function portLibre() {
   return new Promise((resolvePort, reject) => {
     const srv = createServer();
@@ -62,7 +68,8 @@ function executerCommande(cmd, args, { cwd, env, etape }) {
   const res = spawnSync(cmd, args, { cwd, env, encoding: 'utf8', maxBuffer: 25 * 1024 * 1024 });
   if (res.status !== 0) {
     const extrait = `${res.stderr ?? ''}\n${res.stdout ?? ''}`.trim().split('\n').slice(-20).join('\n');
-    throw new Error(`[${etape}] échec (${res.status ?? res.signal}) : ${cmd} ${args.join(' ')}\n${extrait}`);
+    const message = extrait.replace(/postgres(?:ql)?:\/\/\S+/gi, '[adresse masquée]');
+    throw new Error(`[${etape}] échec (${res.status ?? res.signal}) : ${cmd}\n${message}`);
   }
   return res.stdout ?? '';
 }
@@ -120,6 +127,7 @@ function extraireJsonSortie(sortie) {
 }
 
 async function executerSondesProduction(base) {
+  const fetch = (url, options) => globalThis.fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(10000) });
   const healthz = await fetch(`${base}/healthz`);
   if (healthz.status !== 200) throw new Error(`/healthz a répondu ${healthz.status}`);
 
@@ -146,7 +154,7 @@ async function executerSondesProduction(base) {
   }
 
   const reset = await fetch(`${base}/api/_recette/reset`, { method: 'POST', headers: { origin: base } });
-  if (reset.status === 200) throw new Error('/api/_recette/reset ne doit jamais répondre 200 en production');
+  if (![401, 403, 404].includes(reset.status)) throw new Error(`/api/_recette/reset a répondu ${reset.status}`);
 
   const csrf = await fetch(`${base}/api/auth/logout`, { method: 'POST', headers: { origin: 'https://autre.exemple' } });
   if (csrf.status !== 403) throw new Error(`Requête cross-origin a répondu ${csrf.status} au lieu de 403`);
@@ -188,13 +196,16 @@ export async function certifierInstallation(argv = process.argv.slice(2), { raci
   const problemesEnv = verifierEnvironnementTravail({ racine, env, exigerBaseEssai: true });
   if (problemesEnv.length) throw new Error(problemesEnv.join('\n'));
 
-  const baseEssaiUrl = env.SOCLE_PG_URL_ESSAIS || env.SOCLE_PG_URL;
+  const baseEssaiUrl = env.SOCLE_PG_URL_ESSAIS;
   const uBase = new URL(baseEssaiUrl);
   uBase.searchParams.delete('options');
   const adminUrl = new URL(uBase.href);
   adminUrl.pathname = '/postgres';
 
-  const commit = execFileSync('git', ['rev-parse', opts.ref], { cwd: racine, encoding: 'utf8' }).trim();
+  const commit = execFileSync('git', ['rev-parse', '--verify', '--end-of-options', `${opts.ref}^{commit}`], { cwd: racine, encoding: 'utf8' }).trim();
+  const fichiers = execFileSync('git', ['ls-tree', '-r', '-z', '--name-only', commit], { cwd: racine, encoding: 'utf8' }).split('\0').filter(Boolean);
+  const interdits = verifierFichiersSuivis(fichiers);
+  if (interdits.length) throw new Error(`Archive refusée : ${interdits.join(', ')}`);
   const commitCourt = commit.slice(0, 8);
   const branche = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: racine, encoding: 'utf8' }).trim();
   const statutGit = execFileSync('git', ['status', '--porcelain'], { cwd: racine, encoding: 'utf8' }).trim();
@@ -205,9 +216,8 @@ export async function certifierInstallation(argv = process.argv.slice(2), { raci
   const cheminArchive = resolve(opts.sortie, nomArchive);
   const cheminAttestation = resolve(opts.sortie, 'attestation-livraison.json');
 
-  const sandbox = mkdtempSync(join(tmpdir(), 'rjs-cleanroom-'));
-  const dossierApp = join(sandbox, 'app');
-  mkdirSync(dossierApp, { recursive: true });
+  let sandbox;
+  const basesCreees = [];
 
   const suffixe = `${process.pid}_${Date.now()}`;
   const dbVierge = `socle_cleanroom_${suffixe}`;
@@ -229,7 +239,6 @@ export async function certifierInstallation(argv = process.argv.slice(2), { raci
 
   const pg = (await import('pg')).default;
   const admin = new pg.Client({ connectionString: adminUrl.href });
-  await admin.connect();
 
   async function etape(id, titre, fn) {
     const t0 = performance.now();
@@ -245,6 +254,10 @@ export async function certifierInstallation(argv = process.argv.slice(2), { raci
 
   let reussite = false;
   try {
+    await admin.connect();
+    sandbox = mkdtempSync(join(tmpdir(), 'rjs-cleanroom-'));
+    const dossierApp = join(sandbox, 'app');
+    mkdirSync(dossierApp, { recursive: true });
     const { rows: [pgRow] } = await admin.query('SHOW server_version');
     pgVersion = pgRow.server_version;
 
@@ -260,17 +273,7 @@ export async function certifierInstallation(argv = process.argv.slice(2), { raci
     });
 
     // 2. Installation fraîche des dépendances depuis package-lock.json
-    const envSandbox = {
-      ...env,
-      NODE_ENV: undefined,
-      SOCLE_PG_URL: undefined,
-      SOCLE_AUTH: undefined,
-      SOCLE_AUTH_SECRET: undefined,
-      SOCLE_TODAY: undefined,
-      J1_ENABLE_RECETTE_RESET: undefined,
-      J1_ENABLE_FAULT_INJECTION: undefined,
-    };
-    for (const k of Object.keys(envSandbox)) if (envSandbox[k] === undefined) delete envSandbox[k];
+    const envSandbox = environnementIsole(env);
 
     await etape('dependances', 'Installation fraîche des dépendances (npm ci + web)', async () => {
       executerCommande('npm', ['ci', '--prefer-offline', '--no-audit', '--no-fund'], { cwd: dossierApp, env: envSandbox, etape: 'npm-ci' });
@@ -281,6 +284,7 @@ export async function certifierInstallation(argv = process.argv.slice(2), { raci
     // 3. Base PostgreSQL vierge : installer + verifier + champs
     await etape('base-vierge', 'Installation base PostgreSQL vierge + vérification + dictionnaire', async () => {
       await admin.query(`CREATE DATABASE "${dbVierge}" TEMPLATE template0`);
+      basesCreees.push(dbVierge);
       executerCommande('npm', ['run', 'base:installer', '--', '--url', urlVierge.href], { cwd: dossierApp, env: envSandbox, etape: 'base:installer' });
       const sortieVerif = executerCommande('npm', ['run', 'base:verifier', '--', '--url', urlVierge.href], { cwd: dossierApp, env: envSandbox, etape: 'base:verifier' });
       const verif = extraireJsonSortie(sortieVerif);
@@ -334,6 +338,7 @@ export async function certifierInstallation(argv = process.argv.slice(2), { raci
       }
 
       await admin.query(`CREATE DATABASE "${dbMigree}" TEMPLATE template0`);
+      basesCreees.push(dbMigree);
       const cr = await installer(urlMigree.href, {
         recharger: (client, plan) => rechargerDepuis(urlVierge.href, client, plan),
       });
@@ -447,12 +452,14 @@ export async function certifierInstallation(argv = process.argv.slice(2), { raci
     reussite = true;
   } finally {
     await arreterProcessus(serveurProd);
-    for (const db of [dbMigree, dbVierge]) {
-      await admin.query(`DROP DATABASE IF EXISTS "${db}" WITH (FORCE)`).catch(() =>
-        admin.query(`DROP DATABASE IF EXISTS "${db}"`).catch(() => {}));
+    const erreurs = [];
+    for (const db of basesCreees.reverse()) {
+      try { await admin.query(`DROP DATABASE IF EXISTS "${db}" WITH (FORCE)`); }
+      catch { erreurs.push(db); }
     }
     await admin.end().catch(() => {});
-    rmSync(sandbox, { recursive: true, force: true });
+    if (sandbox) rmSync(sandbox, { recursive: true, force: true });
+    if (erreurs.length) throw new Error(`Bases témoins encore présentes : ${erreurs.join(', ')}`);
   }
 
   const dureeTotaleMs = Math.round(performance.now() - debutTotal);
@@ -481,7 +488,9 @@ export async function certifierInstallation(argv = process.argv.slice(2), { raci
     verdicts,
   });
 
-  writeFileSync(cheminAttestation, `${JSON.stringify(attestation, null, 2)}\n`, 'utf8');
+  const temporaire = cheminAttestation + '.' + suffixe;
+  writeFileSync(temporaire, `${JSON.stringify(attestation, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
+  renameSync(temporaire, cheminAttestation);
   return { attestation, cheminAttestation, cheminArchive };
 }
 
