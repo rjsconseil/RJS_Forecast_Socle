@@ -27,7 +27,15 @@ if [ -f "${DUMP}.sha256" ]; then
   fi
 fi
 
-pg_restore --clean --if-exists --no-owner --no-privileges --single-transaction --dbname="${TARGET_PG_URL}" "${DUMP}"
+PG_NUM="$(psql "${TARGET_PG_URL}" -Atc 'SHOW server_version_num')"
+if [ "${PG_NUM}" -lt 170000 ]; then
+  # Compatibilité pg_dump 17+ → serveur PostgreSQL 16 : filtre SET transaction_timeout (introduit en PG 17).
+  pg_restore --clean --if-exists --no-owner --no-privileges "${DUMP}" \
+    | grep -v '^SET transaction_timeout = 0;$' \
+    | psql --single-transaction -v ON_ERROR_STOP=1 -q "${TARGET_PG_URL}"
+else
+  pg_restore --clean --if-exists --no-owner --no-privileges --single-transaction --dbname="${TARGET_PG_URL}" "${DUMP}"
+fi
 psql "${TARGET_PG_URL}" -v ON_ERROR_STOP=1 -c 'SELECT count(*) AS tables_catalogue FROM "PARAM_tables"; SELECT count(*) AS partitions FROM "PARAM_partitions";'
 node "${RACINE}/base-de-donnees/scripts/base.mjs" verifier --url "${TARGET_PG_URL}" >/dev/null
 echo "Restauration vérifiée sur TARGET_PG_URL."
