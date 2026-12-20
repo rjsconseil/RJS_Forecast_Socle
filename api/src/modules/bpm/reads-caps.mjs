@@ -96,7 +96,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     const b = base(ctx, { periodKey: q.period });
     if (!b.period) fail('FORBIDDEN_BY_RULE', 'Cycle à configurer : aucune période à lire.', { field: 'period' });
     const report = capsRead(b, { withLines: true });
-    const life = b.state.budgets[b.comp.budgetId];
+    const life = om.get(b.state, 'budget', b.comp.budgetId);
     const { start, end } = b.period;
     const now = today();
     const projectIds = new Set(validatedProjectLines(b, { from: start, to: end, by: 'realized' }).map((l) => l.id));
@@ -105,7 +105,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
       const l = c.line;
       if (!charges.has(l.id)) {
         const v = decorate(b, l);
-        const rec = l.recurrenceId ? b.state.recurrences[l.recurrenceId] : null;
+        const rec = l.recurrenceId ? om.get(b.state, 'recurrence', l.recurrenceId) : null;
         const origin = rec?.firstDate ?? l.plannedDate;
         const project = projectIds.has(l.id) ? b.budgets.find((x) => x.id === l.budgetId) ?? null : null;
         charges.set(l.id, {
@@ -144,7 +144,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
         initialCents: cents(figures['bpm.resultatPrevu'].value),
         // Lecture d'une période terminée ou close : un bilan, plus un budget à piloter (messages au passé, aucun nouvel achat).
         reading: b.period.status ?? 'current',
-        closedResultCents: b.period.closureId ? (b.state.closures[b.period.closureId]?.resultCents ?? null) : null,
+        closedResultCents: b.period.closureId ? (om.get(b.state, 'closure', b.period.closureId)?.resultCents ?? null) : null,
       },
     };
   }
@@ -152,7 +152,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
   /** Lecture des plafonds de la période : tous les postes de dépense, avec ou sans plafond (jamais bloquants). */
   function spendingCaps(ctx, q = {}) {
     const b = base(ctx, { periodKey: q.period });
-    const life = b.state.budgets[b.comp.budgetId];
+    const life = om.get(b.state, 'budget', b.comp.budgetId);
     const { centers, overCount, alerts } = b.period ? capsRead(b) : { centers: [], overCount: 0, alerts: [] };
     const figures = b.period ? h.figuresFor(b.state, b.userId, ['bpm.plafondsTotal', 'bpm.plafondsEngage'], { periodKey: b.period.key }).figures : {};
     // Sans chiffre du moteur : les totaux des postes plafonnés de la période (base), aucun sans période.
@@ -237,7 +237,7 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     const { draft: state } = await om.simulate('previewCaps', ctx, input, (tx) => { tx.draft[table][item.id] = item; });
     const before = capsRead({ ...b, period });
     const relevant = (r) => ({ center: r.centers.find((c) => c.ref === ref) ?? null });
-    if (budgetId !== b.comp.budgetId && projectFundingSource(item, b.state.budgets[budgetId], b.state) === 'patrimoine') return { mutation: false, period, before: relevant(before), after: relevant(before), alerts: [], note: 'Ce flux sera imputé au patrimoine après validation, hors plafonds du cycle.' };
+    if (budgetId !== b.comp.budgetId && projectFundingSource(item, om.get(b.state, 'budget', budgetId), b.state) === 'patrimoine') return { mutation: false, period, before: relevant(before), after: relevant(before), alerts: [], note: 'Ce flux sera imputé au patrimoine après validation, hors plafonds du cycle.' };
     let after = capsRead({ ...b, state, period });
     // Pour un projet, anticiper la charge avant sa validation dans le budget de vie.
     if (budgetId !== b.comp.budgetId) {

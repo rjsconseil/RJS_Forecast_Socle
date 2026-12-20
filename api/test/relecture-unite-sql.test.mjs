@@ -1,0 +1,140 @@
+// Lot S5c — Relecture sélective avant COMMIT (planRelecture), arbitrage des 12 SELECT directs (SELECT_DIRECTS),
+// et Unité de Travail SQL unique par tentative de commande (UniteSql : REPEATABLE READ, SAVEPOINT rjs_apercu,
+// verrou FOR SHARE sur SYSTEM_PARTITION).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import pg from 'pg';
+import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
+import { createSocle } from '../src/socle/index.mjs';
+import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { planRelecture, SELECT_DIRECTS } from '../src/socle/data/relecture.mjs';
+import { UniteSql } from '../src/socle/data/engines/unite-sql.mjs';
+import { screenData } from '../src/socle/data/screen-data.mjs';
+import { lireLots } from '../src/socle/data/engines/pg-screens.mjs';
+import { camille, key, operation } from './helpers.mjs';
+
+test('S5c · SELECT_DIRECTS couvre exactement les 12 lectures nommées sans procédure de PARAM_lectures', async (t) => {
+  const essai = await ouvrirBaseEssai();
+  t.after(() => essai.supprimer());
+  const c = new pg.Client({ connectionString: essai.url });
+  await c.connect();
+  try {
+    const { rows } = await c.query('SELECT nom FROM "PARAM_lectures" WHERE procedure IS NULL ORDER BY nom');
+    assert.deepEqual(
+      Object.keys(SELECT_DIRECTS).sort(),
+      rows.map((r) => r.nom).sort(),
+      'chaque lecture SELECT directe de PARAM_lectures est arbitrée dans SELECT_DIRECTS',
+    );
+    for (const [nom, motif] of Object.entries(SELECT_DIRECTS)) {
+      assert.ok(typeof motif === 'string' && motif.length >= 10, `motif explicite pour ${nom}`);
+    }
+  } finally {
+    await c.end();
+  }
+});
+
+test('S5c · relecture sélective épargne les lots indépendants et reste bit-à-bit identique à une relecture complète', async (t) => {
+  const essai = await ouvrirBaseEssai();
+  const socle = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES });
+  t.after(async () => { await socle.close(); await essai.supprimer(); });
+  await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
+
+  const { ctx } = await camille(socle);
+  const avant = { ...socle.store.stats };
+
+  // 1. Créer une opération (MQ_operations + SY_creation_requests) : ne relit que les lots dépendant de MQ_operations.
+  await socle.store.within(ctx.userId, () => operation(socle, ctx, { direction: 'charge', label: 'Courses', amount: 42, date: '2026-11-02' }));
+  assert.ok(socle.store.stats.relecturesSelectives > avant.relecturesSelectives, 'relecture sélective déclenchée sur createOperation');
+  assert.ok(socle.store.stats.lotsEpargnes > avant.lotsEpargnes, 'des lots indépendants ont été épargnés');
+  const epargnesApresOp = socle.store.stats.lotsEpargnes;
+
+  // 2. Créer un objectif de patrimoine (PT_life_goals) : épargne quasi tous les lots.
+  await socle.store.within(ctx.userId, () => socle.modules.patrimoine.createGoal(ctx, {
+    requestKey: key('goal'), label: 'Voyage', type: 'achat', date: '2028-06-01', targetToday: 3000,
+  }));
+  assert.ok(socle.store.stats.lotsEpargnes - epargnesApresOp >= 30, 'PT_life_goals épargne au moins 30 des 39 lots');
+
+  // 3. Comparer tous les 39 lots attachés en mémoire après relectures sélectives avec une relecture fraîche intégrale en base.
+  const enMemoire = await socle.store.within(ctx.userId, () => screenData(socle.stateOf(ctx)));
+  const c = await socle.store.engine.pool.connect();
+  try {
+    const { rows } = await c.query('SELECT nom, texte FROM "PARAM_lectures" ORDER BY nom');
+    const lectures = rows.map((r) => [r.nom, r.texte]);
+    await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    const frais = await lireLots(c, lectures, ctx.userId, enMemoire.day, lectures.map(([n]) => n));
+    await c.query('COMMIT');
+    const canon = (m) => JSON.stringify([...(m ?? new Map()).entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+    for (const [nom] of lectures) {
+      assert.equal(canon(enMemoire[nom]), canon(frais.lots[nom]), `lot ${nom} identique après relectures sélectives`);
+    }
+  } finally {
+    c.release();
+  }
+
+  // 4. Garde-fou : une écriture sur SYSTEM_PARTITION ou REG_profile_parameters renvoie plan = null (relecture intégrale).
+  assert.equal(planRelecture({
+    changes: [{ key: '', expected: 0, revision: 1, upserts: [], deletes: [] }],
+    key: '', revision: 0, jour: enMemoire.day, lots: enMemoire, engine: socle.store.engine,
+  }), null);
+  assert.equal(planRelecture({
+    changes: [{ key: ctx.userId, expected: 1, revision: 2, upserts: [['profileParameters', 'p1', {}, true]], deletes: [] }],
+    key: ctx.userId, revision: 1, jour: enMemoire.day, lots: enMemoire, engine: socle.store.engine,
+  }), null);
+});
+
+test('S5c · UniteSql : une seule transaction REPEATABLE READ, SAVEPOINT rjs_apercu, et détection de changement SYSTEM_PARTITION (FOR SHARE)', async (t) => {
+  const essai = await ouvrirBaseEssai();
+  let one = null;
+  let two = null;
+  t.after(async () => {
+    await Promise.allSettled([one?.close(), two?.close()]);
+    await essai.supprimer();
+  });
+
+  // 1. Test direct du cycle de vie UniteSql (ouvrir aperçu -> annulerApercu -> ouvrir définitif -> valider -> fermer).
+  const pool = new pg.Pool({ connectionString: essai.url, max: 4 });
+  try {
+    const u = new UniteSql(pool);
+    const c1 = await u.ouvrir(true);
+    const tx1 = (await c1.query('SELECT txid_current()::text AS tx, pg_backend_pid() AS pid')).rows[0];
+    await c1.query(`INSERT INTO "PARAM_store" (key, value) VALUES ('s5c_test_apercu', '"temporaire"')`);
+    await u.annulerApercu();
+    const c2 = await u.ouvrir(false);
+    const tx2 = (await c2.query('SELECT txid_current()::text AS tx, pg_backend_pid() AS pid')).rows[0];
+    assert.equal(c2, c1, 'même connexion PG réutilisée');
+    assert.deepEqual(tx2, tx1, 'même transaction REPEATABLE READ après ROLLBACK TO SAVEPOINT');
+    const { rows: checkApercu } = await c2.query(`SELECT 1 FROM "PARAM_store" WHERE key = 's5c_test_apercu'`);
+    assert.equal(checkApercu.length, 0, 'l’écriture d’aperçu a été annulée par SAVEPOINT');
+    await c2.query(`INSERT INTO "PARAM_store" (key, value) VALUES ('s5c_test_final', '"persiste"')`);
+    await u.valider();
+    await u.fermer();
+    const { rows: persisted } = await pool.query(`SELECT value FROM "PARAM_store" WHERE key = 's5c_test_final'`);
+    assert.equal(persisted.length, 1);
+  } finally {
+    await pool.end();
+  }
+
+  // 2. Deux instances sur la même base : une modification concurrente de SYSTEM_PARTITION (FOR SHARE) est détectée et rejouée.
+  one = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES });
+  two = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES });
+  await one.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
+
+  const { ctx } = await camille(one);
+  await one.store.within(ctx.userId, () => one.stateOf(ctx));
+
+  // Injecter une écriture de réglage depuis `two` juste avant le commit de `one` (après refresh de `one`).
+  let declenche = false;
+  const origCommit = one.store.engine.commit.bind(one.store.engine);
+  one.store.engine.commit = async (changes, catalog, opts) => {
+    if (!declenche && !opts?.apercu && opts?.revisionSysteme != null) {
+      declenche = true;
+      await two.modules.administration.setParameter('format.separateur.decimal', { value: '.', expectedRevision: 0, note: 'Concurrence S5c' });
+    }
+    return origCommit(changes, catalog, opts);
+  };
+
+  const retriesAvant = one.store.stats.retries;
+  await one.store.within(ctx.userId, () => operation(one, ctx, { direction: 'charge', label: 'Sous concurrence réglages', amount: 15, date: '2026-11-02' }));
+  assert.equal(declenche, true, 'le changement concurrent de SYSTEM_PARTITION a bien eu lieu');
+  assert.ok(one.store.stats.retries > retriesAvant, 'le verrou FOR SHARE a détecté le changement de réglages et déclenché un rejeu propre');
+});

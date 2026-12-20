@@ -230,7 +230,7 @@ export const CATALOGUE_DIAGNOSTICS = Object.freeze([
     famille: 'Contrôles du budget de vie',
     titre: 'Contrôles du financement des projets',
     ou: 'Projets › Financement',
-    source: 'api/src/modules/bpm/projects.mjs',
+    source: 'api/src/modules/bpm/project-figures.mjs',
     regles: [
       r('controles.budget-de-vie.cycleAConfigurer', 'watch', 'message.controle.cycle.aConfigurer', 'Le budget de vie n’a pas de ressources de cycle.', { code: 'cycle', cible: 'cloture' }),
       r('controles.budget-de-vie.cycleACloturer', 'watch', 'message.controle.cycle.aCloturer', 'Des périodes terminées restent à clôturer.', { code: 'cycle', cible: 'cloture' }),

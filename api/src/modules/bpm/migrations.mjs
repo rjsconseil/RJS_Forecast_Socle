@@ -26,8 +26,8 @@ export const BPM_MIGRATIONS = [
         const changes = [];
         for (const c of tous(draft.bpmCompositions)) {
           if (!c.coreProjectId) {
-            c.coreProjectId = draft.budgets[c.budgetId]?.coreProjectId ?? null;
-            c.label ??= `BPM de ${draft.users[c.userId]?.label ?? c.userId}`;
+            c.coreProjectId = socle.om.get(draft, 'budget', c.budgetId)?.coreProjectId ?? null;
+            c.label ??= `BPM de ${socle.om.get(draft, 'user', c.userId)?.label ?? c.userId}`;
             tx.updated.push({ kind: 'bpmComposition', id: c.id });
             changes.push(`${c.id} : coreProjectId = ${c.coreProjectId}`);
           }

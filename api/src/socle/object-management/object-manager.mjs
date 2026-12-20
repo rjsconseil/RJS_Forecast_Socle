@@ -9,7 +9,7 @@ import { identifiant } from '../data/rejeu-ids.mjs';
 import { MANAGED_FIELDS } from '../data/schemas.mjs';
 import { tableOf } from '../data/engines/tables.mjs';
 import { champsTransitionDe, transitionPermise } from '../../../../shared/etats.mjs';
-import { objectsWith } from '../indexes.mjs';
+import { objectById, objectsWith } from '../indexes.mjs';
 
 const JOURNAL_LIMIT = 2000;
 
@@ -24,6 +24,16 @@ function checkFields(tx, collection, id, fields) {
 }
 
 // Chaque tentative (y compris après conflit) dispose de sa propre vue de départ gelée.
+/** @typedef {{kind: string, id: string}} TraceObjet */
+/**
+ * @template Draft, Input
+ * @param {Draft} draft
+ * @param {string} action
+ * @param {Input} input
+ * @returns {{draft: Draft, before: ReturnType<typeof baseOf>, command: string, now: string,
+ *   created: TraceObjet[], updated: TraceObjet[], unchanged: boolean, input: Input,
+ *   userId?: string | null, requestKey?: string}}
+ */
 function transaction(draft, action, input) {
   return { draft, before: baseOf(draft), command: action, now: new Date().toISOString(), created: [], updated: [], unchanged: false, input };
 }
@@ -81,39 +91,90 @@ export class ObjectManager {
       }
     };
     // Une façade fermée évite d'exposer le stockage brut et la fabrique de portée par l'intermédiaire d'om.
-    const facade = { module: moduleId };
     // P4 inclut les natures déterminées à l'exécution (ex. un identifiant donné au formulaire).
     const mod = this.registry.modules.get(moduleId);
     const readable = new Set([...Object.keys(mod.kinds ?? {}), ...(mod.reads ?? [])]);
-    for (const name of ['get', 'owned', 'list', 'by']) {
-      facade[name] = (state, kind, ...args) => {
-        if (kind && !readable.has(kind)) {
-          fail('LAYER_VIOLATION', `Lecture interdite : ${moduleId} ne déclare pas « ${kind} ».`, { principle: 'P4', module: moduleId, kind });
-        }
-        return this[name](state, kind, ...args);
-      };
-    }
-    facade.find = (state, id) => {
-      const kind = this.registry.kindOfId(id);
-      return kind ? facade.get(state, kind, id) : null;
+    const checkRead = (kind) => {
+      if (kind && !readable.has(kind)) {
+        fail('LAYER_VIOLATION', `Lecture interdite : ${moduleId} ne déclare pas « ${kind} ».`, { principle: 'P4', module: moduleId, kind });
+      }
     };
-    for (const name of ['requireUser', 'reference', 'checkRevision', 'simulate', 'command', 'newId']) {
-      facade[name] = this[name].bind(this);
-    }
-    facade.create = (tx, kind, ...rest) => {
-      owns(kind, 'créer');
-      return this.create(tx, kind, ...rest);
+    const get = (state, kind, id) => {
+      checkRead(kind);
+      return this.get(state, kind, id);
     };
-    facade.update = (tx, obj, ...rest) => {
-      owns(obj.kind, 'modifier');
-      return this.update(tx, obj, ...rest);
+    return Object.freeze({
+      module: moduleId,
+      get,
+      find: (state, id) => {
+        const kind = this.registry.kindOfId(id);
+        return kind ? get(state, kind, id) : null;
+      },
+      owned: (state, kind, id, userId) => {
+        checkRead(kind);
+        return this.owned(state, kind, id, userId);
+      },
+      list: (state, kind, predicate) => {
+        checkRead(kind);
+        return this.list(state, kind, predicate);
+      },
+      by: (state, kind, field, value) => {
+        checkRead(kind);
+        return this.by(state, kind, field, value);
+      },
+      requireUser: this.requireUser.bind(this),
+      reference: this.reference.bind(this),
+      checkRevision: this.checkRevision.bind(this),
+      simulate: this.simulate.bind(this),
+      command: this.command.bind(this),
+      newId: this.newId.bind(this),
+      create: (tx, kind, fields, options) => {
+        owns(kind, 'créer');
+        return this.create(tx, kind, fields, options);
+      },
+      update: (tx, obj, patch, options) => {
+        owns(obj.kind, 'modifier');
+        return this.update(tx, obj, patch, options);
+      },
+      completeReference: (tx, obj, field, id) => {
+        owns(obj.kind, 'relier');
+        return this.completeReference(tx, obj, field, id);
+      },
+      ...(moduleId === 'administration' ? { recentErrors: this.recentErrors, systeme: this.#reglagesAdministration() } : {}),
+    });
+  }
+
+  // Collections de la partition commune, hors registre des objets métier.
+  // Seule l'administration peut déposer des droits et gérer ses points de restauration.
+  #reglagesAdministration() {
+    const collectionDe = (kind) => {
+      if (kind === 'settingsSnapshot') return 'settingsSnapshots';
+      if (kind === 'settingsRights') return 'settingsRights';
+      fail('WRITE_OUTSIDE_DOMAIN', 'Nature de réglage non autorisée.', { kind });
     };
-    facade.completeReference = (tx, obj, field, id) => {
-      owns(obj.kind, 'relier');
-      return this.completeReference(tx, obj, field, id);
+    const verifier = (tx, kind, id) => {
+      if (!this.#writes.has(tx) || typeof id !== 'string' || !id || Object.hasOwn(Object.prototype, id)) {
+        fail('UNTRACKED_WRITE', 'Transaction ou identifiant de réglage invalide.', { kind, id });
+      }
     };
-    if (moduleId === 'administration') facade.recentErrors = this.recentErrors;
-    return Object.freeze(facade);
+    return Object.freeze({
+      get: (state, kind, id) => objectById(state[collectionDe(kind)], id),
+      put(tx, kind, record) {
+        const id = record?.id;
+        verifier(tx, kind, id);
+        tx.draft[collectionDe(kind)][id] = record;
+        tx.updated.push({ kind, id });
+        return record;
+      },
+      remove(tx, kind, id) {
+        verifier(tx, kind, id);
+        if (kind !== 'settingsSnapshot') fail('WRITE_OUTSIDE_DOMAIN', 'Seul un point de restauration peut être supprimé.', { kind });
+        const collection = tx.draft[collectionDe(kind)];
+        if (!Object.hasOwn(collection, id)) fail('NOT_FOUND', 'Point de restauration inconnu.', { id });
+        delete collection[id];
+        tx.updated.push({ kind, id });
+      },
+    });
   }
 
   /** Contrôle des seules écritures effectives, y compris quand une collection a été remplacée en bloc. */
@@ -143,7 +204,7 @@ export class ObjectManager {
 
   get(state, kind, id) {
     if (typeof id !== 'string') return null;
-    return state[this.registry.kind(kind).collection][id] ?? null;
+    return objectById(state[this.registry.kind(kind).collection], id);
   }
 
   /** Recherche par ID seul : la nature est déduite du préfixe de la politique d'identité. */
@@ -370,7 +431,7 @@ export class ObjectManager {
                 if (Number.isFinite(ts) && ts < cutoff) delete draft.creationRequests[rk];
               }
             }
-            draft.creationRequests[tx.requestKey] = {
+            draft.creationRequests[key] = {
               requestKey: tx.requestKey,
               command: action,
               userId: result?.userId ?? tx.userId,

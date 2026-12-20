@@ -38,7 +38,7 @@ export function ensureCyclePeriods(tx, socle, cycle, { upToIndex = null } = {}) 
       const p = periodOfRank(bounds.first.index, rec.rank, cycle.anchorDay);
       const fields = { periodKey: p.key, periodStart: p.start, periodEnd: p.end, idCycle: cycleIdOf(p, bounds.first.index) };
       if (Object.entries(fields).some(([k, v]) => rec[k] !== v)) {
-        const opened = tx.draft.cycles[rec.id];
+        const opened = om.get(tx.draft, 'cyclePeriod', rec.id);
         om.update(tx, opened, fields);
         writes.push(rec.id);
       }

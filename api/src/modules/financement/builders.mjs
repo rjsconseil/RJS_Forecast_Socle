@@ -1,0 +1,388 @@
+// Constructeurs synchrones composables dans une même transaction de financement.
+import { fail } from '../../socle/errors.mjs';
+import { today } from '../../socle/clock.mjs';
+import { centsTexte } from '../../socle/format-chiffres.mjs';
+import { booleen, date, money, oneOf, text } from '../../socle/validation.mjs';
+import { FUNDING_SOURCES,
+  TASK_COST_MODES,
+  envelopeSourceOf,
+  isActiveReturn,
+  isEnvelopeAbandoned,
+  isEnvelopeClosed,
+  isOpenRequest,
+  isTriggeredReturn } from './api.mjs';
+import { periodOf, targetAdapterOf, validateTargetType } from './targets.mjs';
+import { envelopeFigures, overrunView, overrunsOfEnvelope, requestsOfEnvelope, returnsOfEnvelope } from './views.mjs';
+
+/**
+ * @typedef {object} EnvelopeInput
+ * @property {string} [targetType]
+ * @property {string|null} [funderType]
+ * @property {string|null} [funderId]
+ * @property {string} [fundingSource]
+ * @property {number|string|null} [amount]
+ * @property {string|null} [allocationDate]
+ * @property {boolean} [taskFundingRequired]
+ * @property {string} [taskCostMode]
+ * @property {number|string|null} [hourlyRate]
+ * @property {boolean} [essential]
+ */
+
+const OPTIONAL_ID_MAX = 120;
+
+export function optionalIdentifier(field, value) {
+  if (value === undefined || value === null || value === '') return null;
+  return text(field, value, { required: true, max: OPTIONAL_ID_MAX });
+}
+
+export function requiredIdentifier(field, value) {
+  return text(field, value, { required: true, max: OPTIONAL_ID_MAX });
+}
+
+function assertActiveEnvelope(envelope) {
+  if (isEnvelopeAbandoned(envelope)) {
+    fail('FORBIDDEN_BY_RULE', 'Cette enveloppe est abandonnée : reprenez-la avant de modifier son financement.', {
+      envelopeId: envelope.id,
+      reason: 'abandoned',
+    });
+  }
+  if (isEnvelopeClosed(envelope)) {
+    fail('FORBIDDEN_BY_RULE', 'Cette enveloppe est clôturée et ne reçoit plus d’écriture.', {
+      envelopeId: envelope.id,
+      reason: 'closed',
+    });
+  }
+}
+
+export function createBuilders(socle) {
+  const { om } = socle;
+
+  function ownedEnvelope(state, userId, envelopeId, { allowInactive = false } = {}) {
+    const env = om.owned(state, 'envelope', envelopeId, userId);
+    if (!allowInactive) assertActiveEnvelope(env);
+    return env;
+  }
+
+  function approvalPatch(state, userId) {
+    const now = today();
+    const period = periodOf(socle, state, userId, now);
+    return {
+      status: 'approved',
+      decidedAt: now,
+      billingDate: period?.end ?? null,
+      periodKey: period?.key ?? null,
+    };
+  }
+
+  function assertNoPendingOverrun(state, envelope) {
+    const pending = overrunsOfEnvelope(state, om, envelope.id).find((o) => o.status === 'pending');
+    if (!pending) return;
+    fail(
+      'UNIQUENESS_VIOLATION',
+      `Une demande de dépassement de ${centsTexte(pending.amountCents)} attend déjà une décision sur cette enveloppe : décidez-la d’abord.`,
+      { envelopeId: envelope.id, pendingOverrun: overrunView(pending) },
+    );
+  }
+
+  // ---------- Builders synchrones (composables dans une transaction par les couches supérieures) ----------
+
+  /**
+   * Construit une enveloppe `FN_envelopes` dans la transaction en cours et notifie l'adaptateur de cible.
+   * Si `amount` est fourni, il doit être strictement positif (une enveloppe sans montant reste hors régime).
+   * @param {EnvelopeInput} [input]
+   */
+  function buildEnvelope(tx, input = {}) {
+    const targetType = validateTargetType(input.targetType, 'targetType');
+    const amountCents = input.amount === undefined
+      ? null
+      : money('amount', input.amount, { nullable: true });
+    if (amountCents === 0) {
+      fail(
+        'FORBIDDEN_BY_RULE',
+        'Une enveloppe de 0 € ne permettrait de régler aucune dépense : indiquez le montant prévu, ou laissez le montant vide pour l’attribuer plus tard.',
+        { field: 'amount' },
+      );
+    }
+    const allocationDate = amountCents === null
+      ? null
+      : (date('allocationDate', input.allocationDate) ?? today());
+    const fundingSource = oneOf('fundingSource', input.fundingSource, FUNDING_SOURCES, 'cycle');
+    const taskCostMode = oneOf('taskCostMode', input.taskCostMode, TASK_COST_MODES, 'time-left');
+    const hourlyRateCents = input.hourlyRate === undefined
+      ? null
+      : money('hourlyRate', input.hourlyRate, {
+        nullable: true,
+        positive: input.hourlyRate !== null && input.hourlyRate !== '',
+      });
+    const envelope = om.create(tx, 'envelope', {
+      targetType,
+      funderType: optionalIdentifier('funderType', input.funderType),
+      funderId: optionalIdentifier('funderId', input.funderId),
+      fundingSource,
+      amountCents,
+      allocationDate,
+      taskFundingRequired: booleen('taskFundingRequired', input.taskFundingRequired, { fallback: false }),
+      taskCostMode,
+      hourlyRateCents,
+      essential: booleen('essential', input.essential, { fallback: false, message: 'Le choix « essentiel » est oui ou non.' }),
+      status: 'active',
+      abandonedAt: null,
+      abandonReason: null,
+      abandonment: null,
+    });
+    const adapter = targetAdapterOf(socle, envelope.targetType);
+    adapter?.syncEnvelope?.(tx, envelope, socle);
+    return envelope;
+  }
+
+  /**
+   * Applique une mise à jour sur une enveloppe active (attribution/ajustement de montant, source, réglages).
+   * Toutes les gardes de plafond et de source verrouillée sont relues depuis PostgreSQL (`PROC_FN_enveloppes`).
+   * Renvoie `{ envelope, changed }`.
+   * @param {EnvelopeInput} [input]
+   */
+  function applyEnvelopeUpdate(tx, envelope, input = {}) {
+    assertActiveEnvelope(envelope);
+    const fig = envelopeFigures(tx.draft, om, envelope);
+    const patch = {};
+
+    const nextSource = input.fundingSource === undefined
+      ? envelopeSourceOf(envelope)
+      : oneOf('fundingSource', input.fundingSource, FUNDING_SOURCES);
+    if (nextSource !== envelopeSourceOf(envelope)) {
+      if (fig.fundingSourceLocked) {
+        fail(
+          'FORBIDDEN_BY_RULE',
+          'Cette enveloppe a déjà servi à des règlements : sa source de financement est verrouillée.',
+          { field: 'fundingSource', envelopeId: envelope.id },
+        );
+      }
+      patch.fundingSource = nextSource;
+    }
+
+    if ('funderType' in input) {
+      const nextFunderType = optionalIdentifier('funderType', input.funderType);
+      if (nextFunderType !== (envelope.funderType ?? null)) patch.funderType = nextFunderType;
+    }
+    if ('funderId' in input) {
+      const nextFunderId = optionalIdentifier('funderId', input.funderId);
+      if (nextFunderId !== (envelope.funderId ?? null)) patch.funderId = nextFunderId;
+    }
+    if ('taskFundingRequired' in input) {
+      const nextReq = booleen('taskFundingRequired', input.taskFundingRequired);
+      if (nextReq !== Boolean(envelope.taskFundingRequired)) patch.taskFundingRequired = nextReq;
+    }
+    if ('taskCostMode' in input) {
+      const nextMode = oneOf('taskCostMode', input.taskCostMode, TASK_COST_MODES);
+      if (nextMode !== envelope.taskCostMode) patch.taskCostMode = nextMode;
+    }
+    if ('hourlyRate' in input) {
+      const nextRate = money('hourlyRate', input.hourlyRate, {
+        nullable: true,
+        positive: input.hourlyRate !== null && input.hourlyRate !== undefined && input.hourlyRate !== '',
+      });
+      if (nextRate !== (envelope.hourlyRateCents ?? null)) patch.hourlyRateCents = nextRate;
+    }
+    if ('essential' in input) {
+      const nextEss = booleen('essential', input.essential, { message: 'Le choix « essentiel » est oui ou non.' });
+      if (nextEss !== (envelope.essential === true)) patch.essential = nextEss;
+    }
+
+    const amountProvided = 'amount' in input;
+    if (amountProvided) {
+      const cents = money('amount', input.amount);
+      if (fig.regime) {
+        if (cents < fig.billedOverrunCents) {
+          fail(
+            'FORBIDDEN_BY_RULE',
+            `L’enveloppe ne peut pas descendre sous les dépassements déjà facturés (${centsTexte(fig.billedOverrunCents)}).`,
+            { field: 'amount', billedOverrunCents: fig.billedOverrunCents },
+          );
+        }
+        if (cents !== envelope.amountCents) patch.amountCents = cents;
+      } else {
+        if (cents === 0) {
+          fail(
+            'FORBIDDEN_BY_RULE',
+            'Une enveloppe de 0 € ne permettrait de régler aucune dépense : indiquez le montant prévu, ou laissez-la sans enveloppe tant qu’elle n’a rien à payer.',
+            { field: 'amount' },
+          );
+        }
+        patch.amountCents = cents;
+        patch.allocationDate = date('allocationDate', input.allocationDate) ?? today();
+      }
+    }
+
+    if (!Object.keys(patch).length) return { envelope, changed: false };
+
+    const updated = om.update(tx, envelope, patch);
+    if (amountProvided && fig.regime && 'amountCents' in patch) {
+      const apres = envelopeFigures(tx.draft, om, om.get(tx.draft, 'envelope', envelope.id));
+      if (apres.guards.sharesOverCeilingCents > 0) {
+        fail(
+          'FORBIDDEN_BY_RULE',
+          `Les parts ventilées (${centsTexte(apres.sharesCents)}) dépassent ${centsTexte(apres.ceilingCents)} : réduisez d’abord des parts, ou gardez une enveloppe d’au moins ${centsTexte(apres.guards.minAllocationForSharesCents)}.`,
+          { field: 'amount', sharesCents: apres.sharesCents, minAllocationCents: apres.guards.minAllocationForSharesCents },
+        );
+      }
+      if (apres.guards.paidOverCeilingCents > 0) {
+        fail(
+          'FORBIDDEN_BY_RULE',
+          `Les dépenses déjà réglées sur l’enveloppe (${centsTexte(apres.paidCents)}) dépassent ${centsTexte(apres.ceilingCents)} : gardez une enveloppe d’au moins ${centsTexte(apres.guards.minAllocationForPaidCents)}.`,
+          { field: 'amount', paidCents: apres.paidCents, minAllocationCents: apres.guards.minAllocationForPaidCents },
+        );
+      }
+    }
+
+    const adapter = targetAdapterOf(socle, updated.targetType);
+    adapter?.syncEnvelope?.(tx, updated, socle);
+    return { envelope: updated, changed: true };
+  }
+
+  /**
+   * Clôture une enveloppe dans la transaction (ex. suppression logique / fin de vie 1-à-1 de l'objet cible).
+   * Refuse si un dépassement accordé reste non facturé ; annule demandes ouvertes, dépassement pending et retours non déclenchés.
+   */
+  function applyCloseEnvelope(tx, envelope) {
+    if (isEnvelopeClosed(envelope)) {
+      fail('FORBIDDEN_BY_RULE', 'Cette enveloppe est déjà clôturée.', { envelopeId: envelope.id });
+    }
+    const overruns = overrunsOfEnvelope(tx.draft, om, envelope.id);
+    if (overruns.some((o) => o.status === 'approved')) {
+      fail(
+        'FORBIDDEN_BY_RULE',
+        'Cette enveloppe garde au moins un dépassement autorisé non facturé : facturez-le ou abandonnez d’abord l’enveloppe.',
+        { envelopeId: envelope.id },
+      );
+    }
+    const now = today();
+    for (const r of requestsOfEnvelope(tx.draft, om, envelope.id).filter(isOpenRequest)) {
+      om.update(tx, r, { status: 'cancelled', decidedAt: now });
+    }
+    for (const o of overruns.filter((x) => x.status === 'pending')) {
+      om.update(tx, o, { status: 'refused', decidedAt: now });
+    }
+    for (const ret of returnsOfEnvelope(tx.draft, om, envelope.id).filter((x) => isActiveReturn(x) && !isTriggeredReturn(x))) {
+      om.update(tx, ret, { cancelledAt: now });
+    }
+    const updated = om.update(tx, om.get(tx.draft, 'envelope', envelope.id), { status: 'closed' });
+    const adapter = targetAdapterOf(socle, updated.targetType);
+    adapter?.onEnvelopeClosed?.(tx, updated, socle);
+    return updated;
+  }
+
+  function buildOverrun(tx, envelope, { requestId = null, requesterType = null, requesterId = null, reason, amountCents, note = null, approve = false }) {
+    assertNoPendingOverrun(tx.draft, envelope);
+    return om.create(tx, 'envelopeOverrun', {
+      envelopeId: envelope.id,
+      requestId,
+      requesterType,
+      requesterId,
+      periodKey: null,
+      amountCents,
+      status: 'pending',
+      reason,
+      note,
+      requestedAt: today(),
+      decidedAt: null,
+      billingDate: null,
+      billedAt: null,
+      cancelledAt: null,
+      ...(approve ? approvalPatch(tx.draft, tx.userId) : {}),
+    });
+  }
+
+  function markReturnTriggered(tx, ret, { createdEntryType, createdEntryId, triggeredAt = today() }) {
+    if (isTriggeredReturn(ret)) {
+      fail('FORBIDDEN_BY_RULE', 'Ce retour a déjà été déclenché.', { returnId: ret.id, createdEntryId: ret.createdEntryId });
+    }
+    if (!isActiveReturn(ret)) {
+      fail('FORBIDDEN_BY_RULE', 'Ce retour est annulé et ne peut pas être déclenché.', { returnId: ret.id });
+    }
+    return om.update(tx, ret, {
+      createdEntryType: requiredIdentifier('createdEntryType', createdEntryType),
+      createdEntryId: requiredIdentifier('createdEntryId', createdEntryId),
+      triggeredAt: date('triggeredAt', triggeredAt, { required: true }),
+    });
+  }
+
+  /**
+   * Synchronisation d'enveloppe par un domaine consommateur dans sa propre transaction OM (P2 : seul `financement`
+   * écrit `FN_envelopes`). N'incrémente pas la révision si rien ne change, et notifie l'adaptateur `syncEnvelope`.
+   */
+  function patchEnvelope(tx, envelopeId, patch, { notifyTarget = true, keepRevision = false } = {}) {
+    const env = om.owned(tx.draft, 'envelope', envelopeId, tx.userId);
+    const diff = {};
+    for (const [k, v] of Object.entries(patch ?? {})) {
+      if (v !== undefined && (env[k] ?? null) !== (v ?? null)) diff[k] = v;
+    }
+    if (!Object.keys(diff).length) return env;
+    const updated = om.update(tx, env, diff, { keepRevision });
+    if (notifyTarget) {
+      const adapter = targetAdapterOf(socle, updated.targetType);
+      adapter?.syncEnvelope?.(tx, updated, socle);
+    }
+    return updated;
+  }
+
+  function updateOverrun(tx, overrunId, patch) {
+    const ovr = om.owned(tx.draft, 'envelopeOverrun', overrunId, tx.userId);
+    return om.update(tx, ovr, patch);
+  }
+
+  function buildRequest(tx, envelope, { requesterType, requesterId, amountCents, reason = null, note = null, status = 'pending', requestedAt = today(), decidedAt = null, overrunId = null }) {
+    return om.create(tx, 'envelopeRequest', {
+      envelopeId: envelope.id,
+      overrunId,
+      requesterType: requiredIdentifier('requesterType', requesterType),
+      requesterId: requiredIdentifier('requesterId', requesterId),
+      amountCents,
+      status,
+      reason,
+      note,
+      requestedAt,
+      decidedAt,
+    });
+  }
+
+  function updateRequest(tx, requestId, patch) {
+    const req = om.owned(tx.draft, 'envelopeRequest', requestId, tx.userId);
+    return om.update(tx, req, patch);
+  }
+
+  function upsertReturn(tx, envelope, { sourceType, sourceId, label, amountCents, cadence = 'once' }) {
+    const existing = returnsOfEnvelope(tx.draft, om, envelope.id).find(
+      (x) => x.sourceType === sourceType && x.sourceId === sourceId,
+    ) ?? null;
+    if (existing) {
+      return om.update(tx, existing, { label, amountCents, cadence, cancelledAt: null });
+    }
+    return om.create(tx, 'envelopeReturn', {
+      envelopeId: envelope.id,
+      sourceType,
+      sourceId,
+      label,
+      amountCents,
+      cadence,
+      createdEntryType: null,
+      createdEntryId: null,
+      triggeredAt: null,
+      cancelledAt: null,
+    });
+  }
+
+  function cancelReturn(tx, returnId, at = today()) {
+    const ret = om.owned(tx.draft, 'envelopeReturn', returnId, tx.userId);
+    if (!isActiveReturn(ret)) return ret;
+    return om.update(tx, ret, { cancelledAt: at });
+  }
+
+  return {
+    ownedEnvelope, approvalPatch,
+    builders: {
+      buildEnvelope, applyEnvelopeUpdate, applyCloseEnvelope, patchEnvelope,
+      buildOverrun, updateOverrun, buildRequest, updateRequest,
+      upsertReturn, cancelReturn, markReturnTriggered,
+    },
+  };
+}

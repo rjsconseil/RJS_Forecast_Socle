@@ -228,7 +228,7 @@ export default {
           this.patchPatrimoine(tx, id, input);
           return { patrimoineId: id };
         });
-        return view(socle.stateOf(ctx), socle.stateOf(ctx).patrimoines[id]);
+        return view(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'patrimoine', id));
       },
 
       read(ctx) {
@@ -250,7 +250,7 @@ export default {
       out.push(check('PAT-01', 'integrity', 'patrimoine', `Patrimoine unique pour ${u.label}, racine partagée avec le Budget « Projet de vie »`, '≤ 1 Patrimoine ; racine commune', `${pats.length} Patrimoine ; racine ${p ? (shared ? 'commune' : 'différente') : 'sans objet'}`, pats.length <= 1 && shared ? 'passed' : 'failed', pats.map((x) => x.id)));
     }
     for (const g of tous(state.lifeGoals)) {
-      const p = state.patrimoines[g.patrimoineId];
+      const p = socle.om.get(state, 'patrimoine', g.patrimoineId);
       const linked = p && p.userId === g.userId && p.coreProjectId === g.coreProjectId;
       out.push(check('PAT-OBJ-01', 'integrity', 'patrimoine', `Objectif ${g.label} relié au patrimoine et à sa racine noyau`, 'même user et même racine', linked ? 'relié' : 'liaison incohérente', linked ? 'passed' : 'failed', [g.id, g.patrimoineId, g.coreProjectId].filter(Boolean)));
     }

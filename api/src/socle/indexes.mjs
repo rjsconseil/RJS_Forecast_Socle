@@ -5,6 +5,15 @@
 // brouillon de transaction (non gelé), rien n'est mémorisé : le calcul est refait à chaque appel.
 const CACHE = new WeakMap();
 
+/**
+ * La collection porte déjà son index primaire. Une lecture par identifiant ne demande
+ * ni parcours ni second index, même sur un brouillon. Les propriétés héritées sont exclues.
+ */
+export function objectById(collection, id) {
+  if (typeof id !== 'string' || !collection || !Object.hasOwn(collection, id)) return null;
+  return collection[id] ?? null;
+}
+
 /** Calcul mémorisé pour une collection gelée (même collection → même résultat), refait sur un brouillon. */
 export function memo(collection, name, compute) {
   if (!collection || typeof collection !== 'object' || !Object.isFrozen(collection)) return compute(collection ?? {});

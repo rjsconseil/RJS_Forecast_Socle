@@ -166,7 +166,7 @@ export default {
      */
     function figuresFor(state, userId, keys, { periodKey } = {}) {
       const mctx = metricContext(state, userId, socle, { periodKey });
-      const closure = mctx.period?.closureId ? state.closures[mctx.period.closureId] : null;
+      const closure = mctx.period?.closureId ? om.get(state, 'closure', mctx.period.closureId) : null;
       if (!closure) return { figures: metrics.evaluateMany(mctx, keys), comparison: [], recorded: false };
       const figures = {};
       const comparison = [];

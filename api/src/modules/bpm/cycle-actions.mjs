@@ -17,6 +17,7 @@
 // Une nouvelle action du site = une ligne du catalogue. Une commande absente du catalogue paraît dans « Autres
 // actions » avec son nom, pour que rien d'enregistré ne manque ; les commandes sans effet sur un cycle (préférences,
 // tâches sans argent, réglages techniques) sont écartées.
+import { objectById } from '../../socle/indexes.mjs';
 import { budgetOfEnvelope, CADENCE_LABEL, capsMapOf, envelopeOf, occurrenceDates, OVERRUN_REASONS } from '../budget/api.mjs';
 import { frDate, sum, fmt } from './format.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
@@ -122,8 +123,8 @@ export function cycleActions(state, userId, period, x) {
     return null;
   };
   const projectName = (budgetId) => {
-    const b = state.budgets[budgetId];
-    return b?.role === 'standard' ? state.coreProjects?.[b.coreProjectId]?.title ?? b.name : null;
+    const b = objectById(state.budgets, budgetId);
+    return b?.role === 'standard' ? objectById(state.coreProjects, b.coreProjectId)?.title ?? b.name : null;
   };
   const inPeriod = (d) => !!d && d >= period.start && d <= period.end;
 
@@ -149,7 +150,7 @@ export function cycleActions(state, userId, period, x) {
           amountCents: settled ? o.realizedAmountCents : o.amountCents,
           direction: o.direction,
           effect: o.status === 'cancelled' ? 'none' : settled ? 'realized' : 'planned',
-          target: { kind: 'line', id: o.id, coreProjectId: project ? state.budgets[o.budgetId]?.coreProjectId ?? null : null },
+          target: { kind: 'line', id: o.id, coreProjectId: project ? objectById(state.budgets, o.budgetId)?.coreProjectId ?? null : null },
         };
       }
       case 'recurrence': {
@@ -162,7 +163,7 @@ export function cycleActions(state, userId, period, x) {
           amountCents: o.amountCents,
           direction: o.direction,
           effect: o.cancelledAt ? 'none' : 'planned',
-          target: { kind: 'recurring', id: o.id, coreProjectId: project ? state.budgets[o.budgetId]?.coreProjectId ?? null : null },
+          target: { kind: 'recurring', id: o.id, coreProjectId: project ? objectById(state.budgets, o.budgetId)?.coreProjectId ?? null : null },
         };
       }
       case 'budget': {
@@ -179,7 +180,7 @@ export function cycleActions(state, userId, period, x) {
       case 'envelopeOverrun': {
         const b = budgetOfEnvelope(state, o.envelopeId);
         const taskId = o.requesterType === 'task' ? o.requesterId : null;
-        const task = taskId ? state.tasks?.[taskId]?.title ?? null : null;
+        const task = taskId ? objectById(state.tasks, taskId)?.title ?? null : null;
         const isOverrun = kind === 'envelopeOverrun';
         const status = DECIDED[isOverrun ? 'overrun' : 'request'][o.status] ?? o.status;
         return {

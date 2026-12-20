@@ -41,7 +41,7 @@ export const bpmExtensions = {
         };
       }
       if (kind === 'standard') {
-        const budget = state.budgets[acc.enrichment.budgetId];
+        const budget = socle.om.get(state, 'budget', acc.enrichment.budgetId);
         const comp = objectsWith(state.bpmCompositions, 'budgetId', budget?.parentBudgetId).find((c) => c.userId === budget?.userId);
         return {
           enrichment: { bpmCompositionId: comp?.id ?? null, lifeProjectId: comp?.coreProjectId ?? null, patrimoineId: comp?.patrimoineId ?? null },
@@ -73,7 +73,7 @@ export const bpmExtensions = {
     operationGuard(state, { userId, budgetId, dates, independentIncome, opens = [], carried = false }, socle) {
       const comp = compositionOf(state, userId);
       const cycle = comp ? cycleOf(state, comp.id) : null;
-      const budget = state.budgets[budgetId];
+      const budget = socle.om.get(state, 'budget', budgetId);
       const principalBudgetId = comp?.budgetId;
       const funded = budget?.parentBudgetId === principalBudgetId && inRegime(budget, state);
       const linkedIncome = Boolean(independentIncome && budget?.parentBudgetId === principalBudgetId);

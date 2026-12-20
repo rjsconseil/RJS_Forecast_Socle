@@ -1,7 +1,7 @@
 // BPM — contrôles d'intégrité de l'application (préparation, liens de composition, clôtures) et vues de diagnostic
 // d'Object Management. Lus par l'inspecteur sur l'état qu'on lui donne (une partition ou la vue complète).
 import { check } from '../../socle/object-management/inspect.mjs';
-import { objectsWith, tous } from '../../socle/indexes.mjs';
+import { objectById, objectsWith, tous } from '../../socle/indexes.mjs';
 import { compositionOf, cycleOf } from './composition.mjs';
 import { preparationOf } from './cycle-state.mjs';
 import { euros } from './format.mjs';
@@ -25,7 +25,7 @@ export const bpmInspection = {
     }
     for (const b of tous(state.budgets).filter((x) => x.role === 'standard')) {
       const comp = compositionOf(state, b.userId);
-      const parent = state.budgets[b.parentBudgetId];
+      const parent = objectById(state.budgets, b.parentBudgetId);
       const linked = comp && parent?.id === comp.budgetId && parent.userId === b.userId && b.coreProjectId !== comp.coreProjectId;
       out.push(check('BPM-02', 'integrity', 'bpm', `Projet ${b.name} dans la composition du projet de vie`, 'racine propre, budget père de la composition, même user', linked ? 'relié' : 'liaison incohérente', linked ? 'passed' : 'failed', [b.id, b.coreProjectId, comp?.id].filter(Boolean)));
 
@@ -38,7 +38,7 @@ export const bpmInspection = {
     }
     const keys = new Set();
     for (const c of tous(state.closures)) {
-      const cap = state.capitalizations[c.capitalizationId];
+      const cap = objectById(state.capitalizations, c.capitalizationId);
       const unique = !keys.has(`${c.cycleLinkId}/${c.periodKey}`);
       keys.add(`${c.cycleLinkId}/${c.periodKey}`);
       const ok = unique && cap && cap.amountCents === c.resultCents && cap.sourceId === c.id;
@@ -56,12 +56,12 @@ export const bpmInspection = {
         assemblages: tous(state.bpmCompositions)
           .filter(inScope)
           .map((a) => {
-            const b = state.budgets[a.budgetId];
-            const p = state.patrimoines[a.patrimoineId];
+            const b = objectById(state.budgets, a.budgetId);
+            const p = objectById(state.patrimoines, a.patrimoineId);
             const cycle = cycleOf(state, a.id);
             return {
               userId: a.userId,
-              userLabel: state.users[a.userId]?.label ?? null,
+              userLabel: objectById(state.users, a.userId)?.label ?? null,
               bpmCompositionId: a.id,
               principalBudgetId: b?.id ?? null,
               principalCoreProjectId: b?.coreProjectId ?? null,

@@ -38,7 +38,7 @@ export function createReads(socle, h) {
   }
 
   function contextOf(b, scope = 'principal') {
-    const user = b.state.users[b.userId];
+    const user = om.get(b.state, 'user', b.userId);
     return {
       user: { id: user.id, label: user.label, userType: user.userType },
       scope,
@@ -72,16 +72,16 @@ export function createReads(socle, h) {
 
   function decorateProjectLine(b, line) {
     const view = decorate(b, line);
-    const pb = b.state.budgets[line.budgetId];
+    const pb = om.get(b.state, 'budget', line.budgetId);
     if (pb?.role !== 'standard') return view;
-    const operation = b.state.operations[line.operationId];
+    const operation = om.get(b.state, 'operation', line.operationId);
     const fundingSource = projectFundingSource(operation ?? line, pb, b.state);
     const posted = operation && isValidatedMove(operation, pb, b.state);
     // Une échéance imputable au patrimoine reste ouverte même après la fin du cycle de sa date prévue.
     const status = !line.settled && fundingSource === 'patrimoine' ? statusOf(b.state, null, line) : view.status;
     return {
       ...view, status, statusLabel: STATUS_LABEL[status], fundingSource,
-      project: { budgetId: pb.id, coreProjectId: pb.coreProjectId, name: b.state.coreProjects[pb.coreProjectId]?.title ?? pb.name },
+      project: { budgetId: pb.id, coreProjectId: pb.coreProjectId, name: om.get(b.state, 'coreProject', pb.coreProjectId)?.title ?? pb.name },
       projectPosting: posted ? 'validated' : line.settled ? 'historical' : 'planned',
     };
   }
@@ -106,7 +106,7 @@ export function createReads(socle, h) {
   function projectLinesOf(source) {
     return (b, { from, to, by }) => linkedProjectBudgets(b.state, b.comp.budgetId).flatMap(sb => {
       const postings = socle.lecture(b.state, 'postings');
-      const valid = postings.par('budgetId', sb.id).filter(row => row.effectiveFundingSource === source).map(row => b.state.operations[row.id]);
+      const valid = postings.par('budgetId', sb.id).filter(row => row.effectiveFundingSource === source).map(row => om.get(b.state, 'operation', row.id));
       const accounting = o => postings.get(o.id).effectiveAccountingDate;
       const operations = valid.filter(o => {
         const date = by === 'planned' ? o.date : accounting(o);
@@ -117,7 +117,7 @@ export function createReads(socle, h) {
       const dates = operations.map(o => o.date).sort();
       return budget().budgetLines(b.state, [sb.id], { from: dates[0], to: dates.at(-1), by: 'planned' })
         .filter(l => ids.has(l.operationId))
-        .map(l => ({ ...l, accountingDate: accounting(b.state.operations[l.operationId]), fundingSource: source }));
+        .map(l => ({ ...l, accountingDate: accounting(om.get(b.state, 'operation', l.operationId)), fundingSource: source }));
     });
   }
   const validatedProjectLines = projectLinesOf('cycle');
@@ -126,10 +126,10 @@ export function createReads(socle, h) {
   function paymentTrace(b, { from, to }, by = 'realized') {
     return linkedProjectBudgets(b.state, b.comp.budgetId).flatMap(sb => budget().budgetLines(b.state, [sb.id], { from, to, by })
       .filter(l => {
-        const o = b.state.operations[l.operationId];
+        const o = om.get(b.state, 'operation', l.operationId);
         const accounting = o && projectAccountingDate(o);
         return o && isValidatedMove(o, sb, b.state) && projectFundingSource(o, sb, b.state) === 'cycle' && (accounting < from || accounting > to);
-      }).map(l => ({ ...decorate(b, l), projectCharge: true, fundingSource: 'cycle', accountingDate: projectAccountingDate(b.state.operations[l.operationId]) })));
+      }).map(l => ({ ...decorate(b, l), projectCharge: true, fundingSource: 'cycle', accountingDate: projectAccountingDate(om.get(b.state, 'operation', l.operationId)) })));
   }
 
   const budgetIdsOf = (b, q) => {

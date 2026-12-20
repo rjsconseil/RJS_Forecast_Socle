@@ -1,7 +1,7 @@
 import { check } from '../../socle/object-management/inspect.mjs';
 import { today } from '../../socle/clock.mjs';
 import { DomainError } from '../../socle/errors.mjs';
-import { tous } from '../../socle/indexes.mjs';
+import { objectById, tous } from '../../socle/indexes.mjs';
 import { sommesDe } from './lectures.mjs';
 import { toEuros } from './views.mjs';
 // Contrôles financiers des projets. Le contexte de période est fourni par l'appelant ;
@@ -78,7 +78,7 @@ export function projectChecks(
           },
   );
   for (const [taskId, share] of Object.entries(fig.shares)) {
-    const title = state.tasks[taskId]?.title ?? taskId;
+    const title = objectById(state.tasks, taskId)?.title ?? taskId;
     const s = fig.byTask[taskId] ?? { engagedCents: 0, unbounded: false };
     if ((s.paidCents ?? 0) > share)
       out.push({
@@ -94,7 +94,7 @@ export function projectChecks(
         taskId,
         message: `« ${title} » : une charge récurrente n'a pas de date de fin ; son engagé est compté sur 12 mois.`,
       });
-    if (state.tasks[taskId]?.status === 'done') {
+    if (objectById(state.tasks, taskId)?.status === 'done') {
       // Tâche terminée : ce qui reste prévu est à régler ou retirer ; la part non utilisée peut revenir à l'enveloppe.
       const f = taskFunding(state, fig, taskId);
       if (f.openCents > 0)
@@ -148,7 +148,7 @@ export function projectChecks(
         code: 'unshared',
         level: 'warning',
         taskId,
-        message: `« ${state.tasks[taskId]?.title ?? taskId} » porte ${fmt(s.engagedCents)} de charges sans part de l’enveloppe : demandez sa part.`,
+        message: `« ${objectById(state.tasks, taskId)?.title ?? taskId} » porte ${fmt(s.engagedCents)} de charges sans part de l’enveloppe : demandez sa part.`,
       });
   }
   if (fig.unsharedChargesCents)
