@@ -10,6 +10,7 @@
 //   6. la version de l'installation (version.mjs), que le site vérifie à l'ouverture.
 // Le site (api/) ne fait aucune DDL : il utilise la base telle que cet installateur l'a mise en place. Les bases
 // d'essai (tests, e2e, jeux d'essai) sont installées par ce même code, à chaque fois.
+import { decrireEntites, controlesRelations, imposerPresence } from '../schema/entites.mjs';
 import pg from 'pg';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -19,7 +20,7 @@ import { q, sectionPrefixOfTable, tableOf } from '../../api/src/socle/data/engin
 import { lookupExpression } from '../../api/src/socle/data/engines/pg-payload.mjs';
 import {
   COLONNES_DU_JOURNAL, OM_BASE, declaredBusinessIndexesOf, declaredChecksOf, declaredColumnsOf, declaredForeignKeysOf,
-  declaredIndexesOf, isSystemOnlyCollection, isTenantFkParent, typeMetier, utiliserApplications,
+  declaredIndexesOf, isSystemOnlyCollection, typeMetier, utiliserApplications,
 } from '../schema/declarations.mjs';
 import { COLONNES_TECHNIQUES, COLONNES_TECHNIQUES_DU_JOURNAL, TABLES_DE_BASE } from '../schema/tables-de-base.mjs';
 import { CLE_VERSION, versionInstallation } from './version.mjs';
@@ -75,7 +76,7 @@ export async function planDInstallation({ modules, collections } = {}) {
       for (const kind of Object.values(m.kinds ?? {})) if (kind.colonnes) desModules.set(kind.collection, { ...OM_BASE, ...kind.colonnes });
     }
   }
-  return [...new Set([...SYSTEM_COLLECTIONS, ...liste])].map((collection) => {
+  const plan = [...new Set([...SYSTEM_COLLECTIONS, ...liste])].map((collection) => {
     const table = tableOf(collection);
     const declarees = declaredColumnsOf(collection);
     for (const [champ, type] of Object.entries(desModules.get(collection) ?? {})) if (!declarees.has(champ)) declarees.set(champ, type);
@@ -85,11 +86,11 @@ export async function planDInstallation({ modules, collections } = {}) {
     return {
       collection, table, espace: espaceDe(collection), systeme: isSystemOnlyCollection(collection),
       champs, index,
-      uniqueTenant: isTenantFkParent(collection),
       businessIndexes: declaredBusinessIndexesOf(collection),
       foreignKeys: declaredForeignKeysOf(collection, table, champs),
     };
   });
+  return decrireEntites(plan);
 }
 
 /** Script de création des tables du plan, de leurs index et de leur inscription dans les catalogues. */
@@ -118,6 +119,14 @@ export function scriptDesTables(plan) {
     }
     lignes.push(`INSERT INTO "PARAM_tables" (collection, table_name, section, space, systeme) VALUES (${litteral(t.collection)}, ${litteral(t.table)}, ${litteral(sectionPrefixOfTable(t.table))}, ${t.espace ? litteral(t.espace) : 'NULL'}, ${t.systeme});`);
     for (const [champ, { col, type }] of t.champs) catalogue.push([t.table, champ, col, type]);
+  }
+  for (const t of plan) {
+    const requis = t.obligatoires.map(litteral).join(', ');
+    lignes.push(`INSERT INTO "PARAM_entites" (table_name, obligatoires, parent) VALUES (${litteral(t.table)}, ARRAY[${requis}]::text[], ${t.uniqueTenant});`);
+  }
+  for (const t of plan) for (const fk of t.foreignKeys) {
+    const valeurs = [fk.name, t.table, fk.field, fk.column, fk.targetTable].map(litteral).join(', ');
+    lignes.push(`INSERT INTO "PARAM_relations" (nom, table_name, field_key, column_name, target_table) VALUES (${valeurs});`);
   }
   // Journal des commandes : ses champs ont aussi leur colonne et leur place dans le catalogue.
   const journal = colonnesDe('PARAM_journal', new Map(Object.entries(COLONNES_DU_JOURNAL)), COLONNES_TECHNIQUES_DU_JOURNAL);
@@ -163,6 +172,7 @@ export async function poserGaranties(client, plan) {
   let nonValidees = 0;
   const tablesDuPlan = new Set(plan.map((t) => t.table));
   for (const t of plan) {
+    for (const col of t.obligatoires) nonValidees += await imposerPresence(client, t, col);
     for (const g of declaredChecksOf(t.collection, t.table, t.champs)) {
       await client.query(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(g.name)} CHECK (${g.condition}) NOT VALID`);
       await client.query('SAVEPOINT garantie');
@@ -259,10 +269,12 @@ export async function installerObjets(client, tables, version) {
   const fichiers = fichiersInstallables(tables);
   if (!fichiers.length) return;
   await client.query("SELECT pg_advisory_xact_lock(hashtext('base_outils'))");
+  const { rows: relations } = await client.query(`SELECT t.collection, r.table_name, r.field_key, r.column_name, r.target_table
+    FROM "PARAM_relations" r JOIN "PARAM_tables" t USING (table_name) ORDER BY r.nom`);
   // Version du code, lue par l'empreinte des procédures : un code changé invalide tous les résultats enregistrés.
   await client.query(`CREATE SCHEMA IF NOT EXISTS outils;
 CREATE OR REPLACE FUNCTION outils."FUNC_version_code"() RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT ${litteral(version)}::text $$;
-${fichiers.map(sql).join('\n')}`);
+${fichiers.map(sql).join('\n').replace('/* liens du catalogue */', () => controlesRelations(relations, litteral))}`);
   // Tables de cache à fort renouvellement (DELETE + INSERT) : autovacuum plus fréquent pour contenir le gonflement MVCC.
   const { rows: tablesCache } = await client.query(`SELECT tablename FROM pg_tables
     WHERE schemaname = current_schema() AND (tablename ~ '^[A-Z]+_(ent|res)_' OR tablename = 'PARAM_empreintes')

@@ -8,6 +8,14 @@ export const TABLES_DE_BASE = `
 CREATE TABLE "PARAM_store" (key text PRIMARY KEY, value text NOT NULL);
 CREATE TABLE "PARAM_tables" (collection text PRIMARY KEY, table_name text NOT NULL UNIQUE, section text NOT NULL, space text,
   systeme boolean NOT NULL DEFAULT false, ord bigserial);
+CREATE TABLE "PARAM_entites" (
+  table_name text PRIMARY KEY REFERENCES "PARAM_tables"(table_name),
+  obligatoires text[] NOT NULL, parent boolean NOT NULL);
+CREATE TABLE "PARAM_relations" (
+  nom text PRIMARY KEY, table_name text NOT NULL REFERENCES "PARAM_entites",
+  field_key text NOT NULL, column_name text NOT NULL, target_table text NOT NULL REFERENCES "PARAM_entites",
+  UNIQUE (table_name, field_key));
+CREATE INDEX "PARAM_relations_cible" ON "PARAM_relations" (target_table);
 CREATE TABLE "PARAM_journal" (seq bigserial PRIMARY KEY, at text, command text, user_id text, outcome text,
   ${q(NULL_FIELDS)} text[] NOT NULL DEFAULT '{}');
 CREATE INDEX "PARAM_journal_user" ON "PARAM_journal" (user_id, seq);
