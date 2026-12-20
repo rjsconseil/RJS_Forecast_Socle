@@ -5,7 +5,7 @@ import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Api, ApiError } from '../../../core/api.service';
 import { BpmApi, BpmProjectDetail, BpmTaskCard } from '../../../platform/connexion';
-import { BpmProjectPage } from '../../bpm/contrat-interface/composants';
+import { BpmProjectPage } from '../../bpm/contrat-interface/projet';
 import { MpvProjetPage } from './mpv-projet.page';
 import { BpmTaskEditor } from '../../bpm/projects/project-editors';
 

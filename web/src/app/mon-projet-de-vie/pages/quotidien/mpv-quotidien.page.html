@@ -93,8 +93,8 @@
         </div>
         @if (dueView().lateOnly || (d.dueSoon.lateCount > 0 && d.dueSoon.lateCount < d.dueSoon.lines.length)) {
           <div class="astra-due-filters" role="group" [attr.aria-label]="'libelle.quotidien.apercu.filtrer-les-reglements' | texte">
-            <button type="button" [attr.aria-pressed]="!dueView().lateOnly" (click)="showLateOnly(false)">{{ 'libelle.mpv.quotidien.filtre-tous' | texte: { nombre: d.dueSoon.lines.length } }}</button>
-            <button type="button" [attr.aria-pressed]="dueView().lateOnly" (click)="showLateOnly(true)">{{ 'libelle.mpv.quotidien.filtre-en-retard' | texte: { nombre: d.dueSoon.lateCount } }}</button>
+            <button type="button" [attr.aria-pressed]="!dueView().lateOnly" (click)="showLateOnly(false)">{{ 'libelle.quotidien.apercu.tous' | texte: { nombre: d.dueSoon.lines.length } }}</button>
+            <button type="button" [attr.aria-pressed]="dueView().lateOnly" (click)="showLateOnly(true)">{{ 'libelle.quotidien.apercu.en-retard' | texte: { nombre: d.dueSoon.lateCount } }}</button>
           </div>
         }
         @if (dues().length) {

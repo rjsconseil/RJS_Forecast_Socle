@@ -5,7 +5,7 @@ import { euros } from '../../../core/format';
 import { texteDuSite } from '../../../core/textes';
 import { PageResult } from '../../../shared/page-toolbar.component';
 import { BpmApi, bpmLoader, BpmDrafts } from '../../bpm/contrat-interface/connexion';
-import { BpmPageFocus, BPM_CORE_LINKS } from '../../bpm/contrat-interface/composants';
+import { BpmPageFocus, BPM_CORE_LINKS } from '../../bpm/contrat-interface/cycle-reglages';
 import { inputValue } from '../../../shared/dom-events';
 
 /**

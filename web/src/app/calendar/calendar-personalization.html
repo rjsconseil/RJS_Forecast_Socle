@@ -38,7 +38,7 @@
       </button>
       @if (cal.library().length) {
         <details class="cal-library">
-          <summary>{{ 'libelle.site.calendar-personalization.brancher-une-source' | texte }} <small>{{ cal.data()?.library?.length }} {{ 'libelle.site.calendar-personalization.proposee-s' | texte }}</small></summary>
+          <summary>{{ 'libelle.site.calendar-personalization.brancher-une-source' | texte }} <small>{{ 'libelle.site.calendar-personalization.proposee-s' | texte: { nombre: cal.data()?.library?.length ?? 0 } }}</small></summary>
           @for (group of cal.library(); track group.label) {
             <section>
               <h4>{{ group.label }}</h4>
@@ -106,7 +106,7 @@
           </div>
         </form>
       } @else {
-        <button type="button" class="text-link" (click)="cal.formatEditor.edit()">{{ 'libelle.site.calendar-personalization.creer-un-format-a-partir-de' | texte }} {{ cal.format().label }} »</button>
+        <button type="button" class="text-link" (click)="cal.formatEditor.edit()">{{ 'libelle.site.calendar-personalization.creer-un-format-a-partir-de' | texte: { libelle: cal.format().label } }}</button>
       }
       <label class="cal-density"
         >{{ 'libelle.site.calendar-personalization.evenements-par-case' | texte }}<select

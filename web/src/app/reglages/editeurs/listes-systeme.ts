@@ -59,7 +59,7 @@ export function parFamille(listes: ListeLue[]): { famille: string; listes: Liste
                     <ol class="astra-liste-valeurs">
                       @for (x of brouillon(); track x.cle; let i = $index, first = $first, last = $last) {
                         <li class="astra-liste-valeur">
-                          <label class="visually-hidden" [for]="'liste-' + l.key + '-' + x.cle">{{ 'libelle.astra.listes-systeme.libelle-de-la-valeur' | texte }} {{ x.cle }}</label>
+                          <label class="visually-hidden" [for]="'liste-' + l.key + '-' + x.cle">{{ 'libelle.astra.listes-systeme.libelle-de-la-valeur' | texte: { cle: x.cle } }}</label>
                           <input [id]="'liste-' + l.key + '-' + x.cle" type="text" maxlength="80" [value]="x.libelle" (input)="renommer(i, inputValue($event))" />
                           <code class="muted" [title]="'libelle.astra.listes-systeme.valeur-fixe-lue-par-le-code' | texte">{{ x.cle }}</code>
                           <button type="button" class="btn btn-secondary" [disabled]="first" [attr.aria-label]="'Monter ' + x.libelle" (click)="monter(i, -1)">↑</button>

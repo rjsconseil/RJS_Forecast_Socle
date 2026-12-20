@@ -5,7 +5,7 @@ import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Api } from '../../../core/api.service';
 import { BpmApi, BpmTaskCard, BpmTasksOverview } from '../../../platform/connexion';
-import { BpmTasksPage } from '../../bpm/contrat-interface/composants';
+import { BpmTasksPage } from '../../bpm/contrat-interface/taches';
 import { MpvTachesPage } from './mpv-taches.page';
 
 const task = (

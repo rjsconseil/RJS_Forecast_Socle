@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { BpmProfilePicker } from '../bpm/contrat-interface/composants';
+import { BpmProfilePicker } from '../bpm/contrat-interface/profil';
 
 @Component({
   selector: 'mpv-profil',

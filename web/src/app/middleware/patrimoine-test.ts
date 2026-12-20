@@ -60,8 +60,8 @@ import { inputValue } from '../shared/dom-events';
           <div class="management-columns" [class.is-specialized]="!!workspace()">
             @if (!workspace()) {
             <section class="management-panel" aria-labelledby="patrimoine-test-object-title" data-ui-pattern="panel">
-              <h2 id="patrimoine-test-object-title">{{ 'libelle.site.patrimoine-test.objet-patrimoine' | texte }} {{ d.patrimoine.label }}</h2>
-              <p>{{ 'libelle.site.patrimoine-test.valeurs-enregistrees-par-le-middleware-r' | texte }} {{ d.patrimoine.revision }}.</p>
+              <h2 id="patrimoine-test-object-title">{{ 'libelle.site.patrimoine-test.objet-patrimoine' | texte: { libelle: d.patrimoine.label } }}</h2>
+              <p>{{ 'libelle.site.patrimoine-test.valeurs-enregistrees-par-le-middleware-r' | texte: { revision: d.patrimoine.revision } }}</p>
               <dl class="management-totals">
                 <div>
                   <dt>{{ 'libelle.site.patrimoine-test.stock-d-ouverture' | texte }}</dt>
@@ -98,14 +98,14 @@ import { inputValue } from '../shared/dom-events';
                   <a class="btn btn-secondary" [routerLink]="['/object-management']" [queryParams]="{ inspect: d.patrimoine.principalBudgetId }">{{ 'libelle.site.patrimoine-test.inspecter' | texte }}</a>
                 </li>
                 <li><div><strong>{{ 'libelle.site.patrimoine-test.date-d-ouverture' | texte }}</strong><small>{{ d.patrimoine.openingDate ?? 'null' }}</small></div></li>
-                <li><div><strong>{{ 'libelle.site.patrimoine-test.revision' | texte }} {{ d.patrimoine.revision }}</strong><small><code>{{ d.patrimoine.provenance.command }}</code> · {{ d.patrimoine.updatedAt }}</small></div></li>
+                <li><div><strong>{{ 'libelle.site.patrimoine-test.revision' | texte: { revision: d.patrimoine.revision } }}</strong><small><code>{{ d.patrimoine.provenance.command }}</code> · {{ d.patrimoine.updatedAt }}</small></div></li>
               </ul>
             </section>
             }
 
             <section class="management-panel" aria-labelledby="patrimoine-test-update-title" data-ui-pattern="panel">
-              <h2 id="patrimoine-test-update-title">{{ 'libelle.site.patrimoine-test.modifier' | texte }} {{ d.patrimoine.label }}</h2>
-              <p>{{ 'libelle.site.patrimoine-test.commande-du-middleware-test-brut-version' | texte }} {{ d.patrimoine.revision }}.</p>
+              <h2 id="patrimoine-test-update-title">{{ 'libelle.site.patrimoine-test.modifier' | texte: { libelle: d.patrimoine.label } }}</h2>
+              <p>{{ 'libelle.site.patrimoine-test.commande-du-middleware-test-brut-version' | texte: { revision: d.patrimoine.revision } }}</p>
               <form class="management-form" (submit)="$event.preventDefault(); save(d)" [attr.aria-busy]="busy()">
                 <label>
                   {{ 'libelle.commun.stock-d-ouverture' | texte }}
@@ -146,7 +146,7 @@ import { inputValue } from '../shared/dom-events';
           @if (workspace()?.key !== 'patrimoine-settings') {
           <section class="psy-panel" aria-labelledby="patrimoine-test-caps-title" data-ui-pattern="panel">
             <header>
-              <p class="psy-kicker">{{ 'libelle.site.patrimoine-test.capitalisations' | texte }} {{ d.capitalizations.length }}</p>
+              <p class="psy-kicker">{{ 'libelle.site.patrimoine-test.capitalisations' | texte: { nombre: d.capitalizations.length } }}</p>
               <h2 id="patrimoine-test-caps-title">{{ 'libelle.site.patrimoine-test.les-clotures-recues-dans-le-stock' | texte }}</h2>
               <p>{{ 'libelle.site.patrimoine-test.elles-naissent-des-clotures-de-periode-b' | texte }}</p>
             </header>
@@ -157,9 +157,9 @@ import { inputValue } from '../shared/dom-events';
                     <div>
                       <strong>{{ c.label }}</strong>
                       <small>
-                        {{ c.date }} · <code>{{ c.amountCents }}</code> {{ 'libelle.site.patrimoine-test.centimes-rev' | texte }} {{ c.revision }} ·
+                        {{ c.date }} · <code>{{ c.amountCents }}</code> {{ 'libelle.site.patrimoine-test.centimes-rev' | texte: { revision: c.revision } }}
                         @if (c.source) {
-                          {{ 'libelle.site.patrimoine-test.source' | texte }} {{ c.source.kind }}
+                          {{ 'libelle.site.patrimoine-test.source-type' | texte: { type: c.source.kind } }}
                           <a [routerLink]="['/object-management']" [queryParams]="{ inspect: c.source.id }"><code>{{ c.source.id }}</code></a>
                         } @else {
                           {{ 'libelle.site.patrimoine-test.source' | texte }} <code>null</code>

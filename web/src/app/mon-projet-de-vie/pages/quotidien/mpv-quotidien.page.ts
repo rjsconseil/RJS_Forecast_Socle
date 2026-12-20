@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CentsPipe, ShortDatePipe, SignedCentsPipe } from '../../../core/format';
 import { BpmPageContext } from '../../bpm/contrat-interface/connexion';
-import { BpmQuickSettle, BpmState, BpmAmount } from '../../bpm/contrat-interface/composants';
+import { BpmQuickSettle, BpmState, BpmAmount } from '../../bpm/contrat-interface/quotidien';
 import { PageToolbar } from '../../../shared/page-toolbar.component';
 import { FigureLabelPipe } from '../../../core/figure-labels';
 import { TextePipe } from '../../../core/textes';

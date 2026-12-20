@@ -3518,12 +3518,12 @@
     {
       "cle": "libelle.admin.metric-editor.historique",
       "famille": "Textes des écrans : administration",
-      "texte": "Historique ("
+      "texte": "Historique ({nombre})"
     },
     {
       "cle": "libelle.admin.metric-editor.revision",
       "famille": "Textes des écrans : administration",
-      "texte": "révision"
+      "texte": "révision {revision}"
     },
     {
       "cle": "libelle.admin.metric-editor.tous-les-chiffres-qui-utilisent-cette-me",
@@ -3643,7 +3643,7 @@
     {
       "cle": "libelle.admin.metrics.rev",
       "famille": "Textes des écrans : administration",
-      "texte": "· rév."
+      "texte": "{origine} · rév. {revision}"
     },
     {
       "cle": "libelle.admin.metrics.editer",
@@ -3663,12 +3663,12 @@
     {
       "cle": "libelle.admin.metrics.variables",
       "famille": "Textes des écrans : administration",
-      "texte": "Variables ("
+      "texte": "Variables ({nombre})"
     },
     {
       "cle": "libelle.admin.metrics.metriques",
       "famille": "Textes des écrans : administration",
-      "texte": "Métriques ("
+      "texte": "Métriques ({nombre})"
     },
     {
       "cle": "libelle.admin.metrics.parentheses-comparaisons",
@@ -4403,12 +4403,12 @@
     {
       "cle": "libelle.quotidien.apercu.tous",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Tous ("
+      "texte": "Tous ({nombre})"
     },
     {
       "cle": "libelle.quotidien.apercu.en-retard",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "En retard ("
+      "texte": "En retard ({nombre})"
     },
     {
       "cle": "libelle.commun.sur",
@@ -4883,7 +4883,7 @@
     {
       "cle": "libelle.astra.formats.regle-dorigine",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "· réglé (d’origine :"
+      "texte": "· réglé (d’origine : {origine})"
     },
     {
       "cle": "libelle.astra.listes-standard.les-postes-proposes-a-tous-les-profils-p",
@@ -4903,7 +4903,7 @@
     {
       "cle": "libelle.astra.listes-standard.libelle-du-poste",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Libellé {terme:TS_Poste|du}"
+      "texte": "Libellé {terme:TS_Poste|du} {libelle}"
     },
     {
       "cle": "libelle.astra.listes-standard.indispensable",
@@ -4978,7 +4978,7 @@
     {
       "cle": "libelle.astra.listes-systeme.libelle-de-la-valeur",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Libellé de la valeur"
+      "texte": "Libellé de la valeur {cle}"
     },
     {
       "cle": "libelle.astra.listes-systeme.reglee",
@@ -5171,19 +5171,9 @@
       "texte": "Calculs du site"
     },
     {
-      "cle": "libelle.commun.en",
-      "famille": "Textes des écrans : communs",
-      "texte": "en"
-    },
-    {
       "cle": "libelle.astra.calculs.familles-dont",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "familles, dont"
-    },
-    {
-      "cle": "libelle.astra.calculs.calcules-par-le-serveur",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "calculés par le serveur"
+      "texte": "en {familles} familles, dont {serveur} calculés par le serveur"
     },
     {
       "cle": "libelle.astra.calculs.repris-au-moins-deux-fois",
@@ -5193,7 +5183,7 @@
     {
       "cle": "libelle.astra.calculs.occurrences-en-tout",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "occurrences en tout"
+      "texte": "{nombre} occurrences en tout"
     },
     {
       "cle": "libelle.astra.calculs.sur-les-donnees-saisies",
@@ -5278,7 +5268,7 @@
     {
       "cle": "libelle.astra.calculs.calculs-affiches",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "calculs affichés"
+      "texte": "{compte} sur {total} calculs affichés"
     },
     {
       "cle": "libelle.astra.calculs.chiffres-des-calculs-de-base",
@@ -5658,7 +5648,7 @@
     {
       "cle": "libelle.astra.controle-ecrans.dictionnaire-des-champs",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Dictionnaire des champs ("
+      "texte": "Dictionnaire des champs ({nombre})"
     },
     {
       "cle": "libelle.astra.controle-ecrans.chaque-chiffre-que-le-site-affiche-tel-q",
@@ -5668,12 +5658,12 @@
     {
       "cle": "libelle.astra.controle-ecrans.nom-dorigine",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "· nom d’origine «"
+      "texte": "· nom d’origine « {nom} »"
     },
     {
       "cle": "libelle.astra.controle-ecrans.reprend",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Reprend"
+      "texte": "Reprend {calculs}"
     },
     {
       "cle": "libelle.astra.controle-ecrans.ligne-s-de-code",
@@ -5683,12 +5673,12 @@
     {
       "cle": "libelle.astra.controle-ecrans.fois",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "fois"
+      "texte": "{nombre} fois"
     },
     {
       "cle": "libelle.astra.controle-ecrans.ecrans-2",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "écrans"
+      "texte": "{nombre} écrans"
     },
     {
       "cle": "libelle.astra.controle-ecrans.aucun-champ-ne-correspond-a-ta-recherche",
@@ -5698,7 +5688,7 @@
     {
       "cle": "libelle.astra.controle-ecrans.controle-des-ecrans",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Contrôle des écrans ("
+      "texte": "Contrôle des écrans ({nombre})"
     },
     {
       "cle": "libelle.astra.controle-ecrans.un-ecran-est-conforme-quand-il-affiche-s",
@@ -5798,12 +5788,12 @@
     {
       "cle": "libelle.astra.droits.droits-du",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "Droits du"
+      "texte": "Droits du {date}"
     },
     {
       "cle": "libelle.astra.droits.par",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "par"
+      "texte": "par {auteur}"
     },
     {
       "cle": "libelle.astra.droits.aucun-droit-donne",
@@ -5878,12 +5868,7 @@
     {
       "cle": "libelle.astra.formats.dentree",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "{terme:TS_Entree|de},"
-    },
-    {
-      "cle": "libelle.astra.formats.de-depense",
-      "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "{terme:TS_Depense|de}"
+      "texte": "{entrees} {terme:TS_Entree|de}, {depenses} {terme:TS_Depense|de}"
     },
     {
       "cle": "libelle.astra.formats.postes-personnalises",
@@ -5913,7 +5898,7 @@
     {
       "cle": "libelle.astra.formats.valeurs",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "valeurs,"
+      "texte": "{nombre} valeurs,"
     },
     {
       "cle": "libelle.astra.formats.reglee-s",
@@ -5928,7 +5913,7 @@
     {
       "cle": "libelle.astra.formats.reprendre-les-formats-dorigine-les-remet",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": ". « Reprendre les formats d’origine » les remet tous."
+      "texte": "{liste}. « Reprendre les formats d’origine » les remet tous."
     },
     {
       "cle": "libelle.astra.formats.listes-reglees-ici",
@@ -5948,7 +5933,7 @@
     {
       "cle": "libelle.astra.formats.reprendre-lorigine-dans-chaque-liste-ouv",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": ". « Reprendre l’origine », dans chaque liste ouverte, la remet."
+      "texte": "{liste}. « Reprendre l’origine », dans chaque liste ouverte, la remet."
     },
     {
       "cle": "libelle.astra.formats.le-site-ecrit-ses-chiffres-avec-les-form",
@@ -6153,7 +6138,7 @@
     {
       "cle": "libelle.astra.parametres.familles",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "familles"
+      "texte": "en {nombre} familles"
     },
     {
       "cle": "libelle.astra.parametres.valeur-choisie-pour-le-site",
@@ -6258,7 +6243,7 @@
     {
       "cle": "libelle.astra.vocabulaire.familles",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "familles"
+      "texte": "en {nombre} familles"
     },
     {
       "cle": "libelle.astra.vocabulaire.mots-refuses",
@@ -6293,7 +6278,7 @@
     {
       "cle": "libelle.astra.vocabulaire.listes",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "listes"
+      "texte": "sur {nombre} listes"
     },
     {
       "cle": "libelle.astra.vocabulaire.chercher-un-mot",
@@ -6338,7 +6323,7 @@
     {
       "cle": "libelle.astra.vocabulaire.a-lorigine",
       "famille": "Textes des écrans : Astra et Réglages",
-      "texte": "À l’origine :"
+      "texte": "À l’origine : {origine}"
     },
     {
       "cle": "libelle.astra.vocabulaire.valeurs",
@@ -11933,12 +11918,7 @@
     {
       "cle": "libelle.commun.resultat-s-pour",
       "famille": "Textes des écrans : communs",
-      "texte": "{nombre} {accord:nombre|résultat pour «|résultats pour «}"
-    },
-    {
-      "cle": "libelle.commun.dans-le-filtre-courant",
-      "famille": "Textes des écrans : communs",
-      "texte": "» dans le filtre courant."
+      "texte": "{nombre} {accord:nombre|résultat|résultats} pour « {terme} » dans le filtre courant."
     },
     {
       "cle": "libelle.projets.liste.aucun-projet-de-la-vie-dans-cette-select",
@@ -13463,7 +13443,7 @@
     {
       "cle": "libelle.site.calendar-personalization.proposee-s",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "proposée(s)"
+      "texte": "{nombre} {accord:nombre|proposée|proposées}"
     },
     {
       "cle": "libelle.site.calendar-personalization.format-daffichage",
@@ -13508,7 +13488,7 @@
     {
       "cle": "libelle.site.calendar-personalization.creer-un-format-a-partir-de",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "+ Créer un format à partir de «"
+      "texte": "+ Créer un format à partir de « {libelle} »"
     },
     {
       "cle": "libelle.site.calendar-personalization.apparence",
@@ -14033,12 +14013,12 @@
     {
       "cle": "libelle.site.mini-calendar.creneau",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Créneau :"
+      "texte": "Créneau : {debut} – {fin}"
     },
     {
       "cle": "libelle.site.mini-calendar.filtrer-les",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Filtrer les"
+      "texte": "Filtrer les {elements}"
     },
     {
       "cle": "libelle.site.mini-calendar.seuls-les-elements-dont-la-date-de-demar",
@@ -14118,12 +14098,12 @@
     {
       "cle": "libelle.site.preferences-du-profil.valeur-du-site",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Valeur du site ·"
+      "texte": "Valeur du site · {valeur}"
     },
     {
       "cle": "libelle.site.preferences-du-profil.journal-de-mes-preferences",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Journal de mes préférences ("
+      "texte": "Journal de mes préférences ({nombre})"
     },
     {
       "cle": "libelle.site.home.rjs-forecast-votre-espace-local",
@@ -14273,12 +14253,12 @@
     {
       "cle": "libelle.site.budget-test.budget",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "(budget"
+      "texte": "(budget {role})"
     },
     {
       "cle": "libelle.site.budget-test.reference",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Référence :"
+      "texte": "Référence : {reference}"
     },
     {
       "cle": "libelle.site.budget-test.id",
@@ -14353,12 +14333,12 @@
     {
       "cle": "libelle.site.budget-test.provenance",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "· Provenance"
+      "texte": "{centre} · Provenance"
     },
     {
       "cle": "libelle.site.budget-test.rev",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "· rév."
+      "texte": "· rév. {revision} · {date} · prévu"
     },
     {
       "cle": "libelle.site.budget-test.centimes-realise",
@@ -14368,7 +14348,7 @@
     {
       "cle": "libelle.site.budget-test.centimes-date-realisee",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "centimes · date réalisée"
+      "texte": "centimes · date réalisée {date}"
     },
     {
       "cle": "libelle.site.budget-test.montant-realise",
@@ -14573,12 +14553,12 @@
     {
       "cle": "libelle.site.patrimoine-test.objet-patrimoine",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Objet {Terme:TS_Patrimoine} ·"
+      "texte": "Objet {Terme:TS_Patrimoine} · {libelle}"
     },
     {
       "cle": "libelle.site.patrimoine-test.valeurs-enregistrees-par-le-middleware-r",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Valeurs enregistrées par le middleware, révision"
+      "texte": "Valeurs enregistrées par le middleware, révision {revision}."
     },
     {
       "cle": "libelle.site.patrimoine-test.stock-d-ouverture",
@@ -14618,17 +14598,17 @@
     {
       "cle": "libelle.site.patrimoine-test.revision",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Révision"
+      "texte": "Révision {revision}"
     },
     {
       "cle": "libelle.site.patrimoine-test.modifier",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Modifier ·"
+      "texte": "Modifier · {libelle}"
     },
     {
       "cle": "libelle.site.patrimoine-test.commande-du-middleware-test-brut-version",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Commande du middleware (test brut) ; version attendue : révision"
+      "texte": "Commande du middleware (test brut) ; version attendue : révision {revision}."
     },
     {
       "cle": "libelle.site.patrimoine-test.signe-vide-envoie",
@@ -14658,7 +14638,7 @@
     {
       "cle": "libelle.site.patrimoine-test.capitalisations",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Capitalisations ·"
+      "texte": "Capitalisations · {nombre}"
     },
     {
       "cle": "libelle.site.patrimoine-test.elles-naissent-des-clotures-de-periode-b",
@@ -14668,7 +14648,7 @@
     {
       "cle": "libelle.site.patrimoine-test.centimes-rev",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "centimes · rév."
+      "texte": "centimes · rév. {revision} ·"
     },
     {
       "cle": "libelle.site.patrimoine-test.source",
@@ -15343,12 +15323,7 @@
     {
       "cle": "libelle.site.command-palette.aucune-destination-pour",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Aucune destination pour «"
-    },
-    {
-      "cle": "libelle.site.command-palette.essayez-un-autre-mot-le-nom-dune-page-du",
-      "famille": "Textes des écrans : autres écrans",
-      "texte": "». Essayez un autre mot : le nom d’une page, d’une zone ou d’une action."
+      "texte": "Aucune destination pour « {requete} ». Essayez un autre mot : le nom d’une page, d’une zone ou d’une action."
     },
     {
       "cle": "libelle.site.command-palette.parcourir",
@@ -15393,7 +15368,7 @@
     {
       "cle": "libelle.site.journey.du-debut-au-point-darret",
       "famille": "Textes des écrans : autres écrans",
-      "texte": ", du début au point d’arrêt"
+      "texte": "· {nombre} {accord:nombre|étape gardée|étapes gardées}, du début au point d’arrêt"
     },
     {
       "cle": "libelle.site.journey.revenir-au-debut",
@@ -15778,7 +15753,7 @@
     {
       "cle": "libelle.site.projects-board.taches",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "{terme:TS_Tache|pluriel} ·"
+      "texte": "{faites} / {total} {terme:TS_Tache|pluriel} · {taux}"
     },
     {
       "cle": "libelle.site.projects-board.modifier-les-dates",
@@ -15798,7 +15773,7 @@
     {
       "cle": "libelle.site.projects-board.debut-prevu-2",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Début prévu ·"
+      "texte": "Début prévu · {date}"
     },
     {
       "cle": "libelle.site.projects-board.prevu",
@@ -15843,7 +15818,7 @@
     {
       "cle": "libelle.site.workspace-parts.rechercher-dans-les",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Rechercher dans les"
+      "texte": "Rechercher dans les {elements}"
     },
     {
       "cle": "libelle.site.workspace-parts.nom-description-ou-reference",
@@ -15883,7 +15858,7 @@
     {
       "cle": "libelle.site.calc-trace.calcul-de",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Calcul de «"
+      "texte": "Calcul de « {libelle} »"
     },
     {
       "cle": "libelle.site.calc-trace.valeurs-substituees",
@@ -15898,7 +15873,7 @@
     {
       "cle": "libelle.site.calc-trace.objets-sources-de",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Objets sources de"
+      "texte": "Objets sources de {libelle}"
     },
     {
       "cle": "libelle.site.calc-trace.aucun-objet-source",
@@ -15953,7 +15928,7 @@
     {
       "cle": "libelle.site.page-banner.montants-en-euros-calcul-au",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Montants en euros · calcul au"
+      "texte": "Montants en euros · calcul au {date}"
     },
     {
       "cle": "libelle.site.task-form.tache",
@@ -16078,7 +16053,7 @@
     {
       "cle": "libelle.site.tasks-board.date-prevue",
       "famille": "Textes des écrans : autres écrans",
-      "texte": "Date prévue ·"
+      "texte": "Date prévue · {date}"
     },
     {
       "cle": "libelle.site.tasks-board.sans-projet",
@@ -21654,6 +21629,176 @@
       "cle": "libelle.cycles.cloture.v2.cloturer-le-cycle",
       "famille": "Libellés : budget, projets et clôture",
       "texte": "Clôturer le cycle"
+    },
+    {
+      "cle": "libelle.admin.metric-editor.point-revision",
+      "famille": "Libellés : administration",
+      "texte": "· révision {revision}"
+    },
+    {
+      "cle": "libelle.admin.metric-editor.apercu-periode",
+      "famille": "Libellés : administration",
+      "texte": "Aperçu{periode}"
+    },
+    {
+      "cle": "libelle.quotidien.apercu.plage-reglements",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "{debut}–{fin} sur {total} {accord:total|règlement|règlements}{filtre}"
+    },
+    {
+      "cle": "libelle.site.patrimoine-test.source-type",
+      "famille": "Libellés : autres écrans",
+      "texte": "source {type}"
+    },
+    {
+      "cle": "libelle.bpm.closing-dialogs.decision-de-financement-projet-nom",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Décision de financement · projet « {nom} »"
+    },
+    {
+      "cle": "libelle.bpm.closing-resolution.et-autres",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "et {autres}, à voir dans la page indiquée."
+    },
+    {
+      "cle": "libelle.budget.financement.enveloppes-actuelles-compteur",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Enveloppe|pluriel} actuelles · {finances} {accord:finances|projet financé|projets financés} sur {total}"
+    },
+    {
+      "cle": "libelle.budget.financement.periodes-affichees-plage",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{nombre} {terme:TS_Periode|pluriel} affichées · {debut} à {fin}."
+    },
+    {
+      "cle": "libelle.budget.financement.ouvrir-tout-le-cycle-total",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ouvrir tout {terme:TS_Cycle|le} ({total})"
+    },
+    {
+      "cle": "libelle.budget.financement.revenir-aux-periodes-consultation",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Revenir à {nombre} {terme:TS_Periode|pluriel} autour de la consultation"
+    },
+    {
+      "cle": "libelle.budget.financement.depass-montant",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "+{montant} dépass."
+    },
+    {
+      "cle": "libelle.bpm.act-budget-type.nombre-lignes",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{nombre} {accord:nombre|ligne|lignes}"
+    },
+    {
+      "cle": "libelle.bpm.act-budget-type.aucune-ligne-recurrente-sens",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Aucune {sens} récurrente. « Modifier » pour en ajouter."
+    },
+    {
+      "cle": "libelle.bpm.act-budget-type.totaux-enregistres-libelle",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{libelle}. Totaux enregistrés : ils se mettent à jour après l’enregistrement."
+    },
+    {
+      "cle": "libelle.bpm.act-budget-type.retirer-aussi-la-ligne-sens",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Retirer aussi la ligne {terme:TS_Cycle|du} en cours, y compris ce qui est déjà {statut}"
+    },
+    {
+      "cle": "libelle.bpm.act-budget-type.corriger-aussi-le-montant-sens",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Corriger aussi le montant {statut} ce {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.bpm.vision-charts.couvert-pourcentage",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "· {taux} couvert"
+    },
+    {
+      "cle": "libelle.bpm.life-project-cockpit.avec-enveloppe-compteur",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{finances} avec {terme:TS_Enveloppe} sur {total}"
+    },
+    {
+      "cle": "libelle.bpm.life-project-cockpit.controles-et-fin-de-cycle-compteur",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Contrôles et fin {terme:TS_Cycle|de} ({nombre} {terme:TS_Depassement|#nombre})"
+    },
+    {
+      "cle": "libelle.bpm.project-charge-list.regle-le-date",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{statut} le {date}"
+    },
+    {
+      "cle": "libelle.projets.enveloppes.motif-depassement-de",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{motif} : {terme:TS_Depassement} de"
+    },
+    {
+      "cle": "libelle.projets.suivi.meta-statut-dates",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{statut} · Début {debut} · {Terme:TS_Echeance} {echeance}"
+    },
+    {
+      "cle": "libelle.projets.suivi.depenses-et-gains-de-la-tache-nombre",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Depense|pluriel} et gains {terme:TS_Tache|du} · {nombre}"
+    },
+    {
+      "cle": "libelle.projets.suivi.historique-des-demandes-nombre",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Historique des demandes · {nombre}"
+    },
+    {
+      "cle": "libelle.budget.plafond.consomme-periode",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Consommé · {periode}"
+    },
+    {
+      "cle": "libelle.bpm.charts.non-representes-liste",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Non représentés (valeur négative ou inconnue) : {liste}."
+    },
+    {
+      "cle": "libelle.bpm.charts.base-valeur",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Base : {libelle} = {montant}."
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.imputation-etat",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Imputation {etat}"
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.patrimoine-effet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{effet}. Aucun {terme:TS_Cycle} ne porte ce montant dans ses charges ou revenus."
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.cycle-effet",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Seul {terme:TS_Cycle|le} d’imputation {effet}. Les autres {terme:TS_Cycle|pluriel} gardent une trace, sans double compte. {Terme:TS_Resultat|le} rejoindra {terme:TS_Patrimoine|le} {terme:TS_Cloture|au}."
+    },
+    {
+      "cle": "libelle.projets.flux.source-impute",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{source} · imputé {date}"
+    },
+    {
+      "cle": "libelle.bpm.state.champ-concerne-nom",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Champ concerné : {champ}"
+    },
+    {
+      "cle": "libelle.site.projects-board.priorite-statut",
+      "famille": "Libellés : autres écrans",
+      "texte": "Priorité {priorite} · {statut}"
+    },
+    {
+      "cle": "libelle.site.account-chip.type-et-changer",
+      "famille": "Libellés : autres écrans",
+      "texte": "{prefixe}Changer d’utilisateur"
     }
   ]
 }

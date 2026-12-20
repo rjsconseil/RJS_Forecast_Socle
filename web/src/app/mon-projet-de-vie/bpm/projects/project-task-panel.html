@@ -23,9 +23,7 @@
     }
     <ng-container *ngTemplateOutlet="views().flows" />
     <p class="task-panel-meta">
-      {{ page.statusLabel(t.task.status) }} {{ 'libelle.projets.suivi.debut' | texte }}
-      {{ t.task.startDate ? page.date(t.task.startDate) : 'à définir' }} {{ 'libelle.projets.suivi.echeance' | texte }}
-      {{ t.task.dueDate ? page.date(t.task.dueDate) : 'à définir' }}
+      {{ 'libelle.projets.suivi.meta-statut-dates' | texte: { statut: page.statusLabel(t.task.status), debut: t.task.startDate ? page.date(t.task.startDate) : 'à définir', echeance: t.task.dueDate ? page.date(t.task.dueDate) : 'à définir' } }}
     </p>
     <div class="task-panel-command-bar" [attr.aria-label]="'libelle.projets.suivi.commandes-de-la-tache' | texte">
       <ng-container *ngTemplateOutlet="views().status; context: { $implicit: t }" />
@@ -166,7 +164,7 @@
     </section>
     <section id="task-panel-charges" class="task-panel-section">
       <header class="task-panel-section-head">
-        <h3>{{ 'libelle.projets.suivi.depenses-et-gains-de-la-tache' | texte }} {{ page.taskWindow.charges(t.task.id).length }}</h3>
+        <h3>{{ 'libelle.projets.suivi.depenses-et-gains-de-la-tache-nombre' | texte: { nombre: page.taskWindow.charges(t.task.id).length } }}</h3>
         <button type="button"
           class="btn btn-secondary"
           [disabled]="page.busy()"
@@ -265,7 +263,7 @@
     </section>
     @if (page.taskWindow.history(t.task.id).length) {
       <details class="task-panel-section">
-        <summary>{{ 'libelle.projets.suivi.historique-des-demandes' | texte }} {{ page.taskWindow.history(t.task.id).length }}</summary>
+        <summary>{{ 'libelle.projets.suivi.historique-des-demandes-nombre' | texte: { nombre: page.taskWindow.history(t.task.id).length } }}</summary>
         <bpm-task-requests [requests]="page.taskWindow.history(t.task.id)" [busy]="page.busy()" />
       </details>
     }

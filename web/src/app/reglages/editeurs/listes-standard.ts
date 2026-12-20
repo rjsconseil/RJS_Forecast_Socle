@@ -76,7 +76,7 @@ const SENS: Record<PosteStandard['direction'], string> = { income: 'Entrée', ch
         <ul class="astra-postes" [attr.aria-label]="'libelle.astra.listes-standard.postes-standard' | texte">
           @for (p of postes(); track p.key; let i = $index) {
             <li class="astra-poste">
-              <label class="visually-hidden" [for]="'poste-' + p.key">{{ 'libelle.astra.listes-standard.libelle-du-poste' | texte }} {{ p.label }}</label>
+              <label class="visually-hidden" [for]="'poste-' + p.key">{{ 'libelle.astra.listes-standard.libelle-du-poste' | texte: { libelle: p.label } }}</label>
               <input [id]="'poste-' + p.key" type="text" maxlength="80" [value]="p.label" (input)="rename(i, inputValue($event))" />
               <span class="astra-poste-tag" [class.is-income]="p.direction === 'income'">{{ sens[p.direction] }}</span>
               <span class="muted">{{ p.userTypes?.length ? 'Profils ' + typesText(p.userTypes) : 'Tous les profils' }}</span>

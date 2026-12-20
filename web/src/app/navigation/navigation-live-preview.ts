@@ -1,8 +1,8 @@
-import { defaultApplicationHome } from '../platform/applications';
+import { defaultApplicationHome, defaultApplicationId } from '../platform/applications';
 import { DOCUMENT } from '@angular/common';
 import { previewFonts } from './navigation-preview-fonts';
 import { staticNavigationPreview } from './navigation-static-preview';
-import { ChangeDetectionStrategy, Component, CSP_NONCE, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CSP_NONCE, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
 import { NavigationConfiguration } from './navigation-model';
@@ -243,6 +243,7 @@ const VIEWPORT_PRESETS = [
 export class NavigationLivePreview {
   readonly configuration = input.required<NavigationConfiguration>();
   readonly pages = input.required<{ link: string; label: string }[]>();
+  readonly applicationId = input<string>(defaultApplicationId());
   readonly path = signal(defaultApplicationHome());
   readonly presets = VIEWPORT_PRESETS;
   readonly viewportWidth = signal<number | null>(null);
@@ -258,6 +259,16 @@ export class NavigationLivePreview {
   readonly document = signal<ReturnType<DomSanitizer['bypassSecurityTrustHtml']> | string>('');
   readonly error = signal('');
   readonly simulating = signal(false);
+  constructor() {
+    effect(() => {
+      const list = this.pages();
+      const current = untracked(this.path);
+      if (list.length && !list.some((p) => p.link === current)) {
+        this.path.set(list[0].link);
+        this.document.set('');
+      }
+    });
+  }
   async simulate() {
     if (this.simulating()) return;
     this.simulating.set(true);
@@ -281,6 +292,7 @@ export class NavigationLivePreview {
               .filter((href) => new URL(href).origin === this.hostDocument.location.origin),
             fontStyles,
             this.nonce ?? '',
+            this.applicationId(),
           ),
         ),
       );

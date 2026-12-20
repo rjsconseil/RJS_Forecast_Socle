@@ -356,9 +356,9 @@ export interface ShareItem {
           }
         </ul>
         @if (excluded().length) {
-          <p class="small muted">{{ 'libelle.bpm.charts.non-representes-valeur-negative-ou-incon' | texte }} {{ excluded().join(', ') }}.</p>
+          <p class="small muted">{{ 'libelle.bpm.charts.non-representes-liste' | texte: { liste: excluded().join(', ') } }}</p>
         }
-        <p class="small muted">{{ 'libelle.bpm.charts.base' | texte }} {{ baseLabel() }} = {{ fmtBase() }}.</p>
+        <p class="small muted">{{ 'libelle.bpm.charts.base-valeur' | texte: { libelle: baseLabel(), montant: fmtBase() } }}</p>
       }
     </figure>
   `,

@@ -32,8 +32,9 @@ export function staticNavigationPreview(
   fontStyles = '',
   /** Nonce de la page (CSP du site) : le cadre `srcdoc` hérite de sa CSP, qui n'accepte une balise `<style>` qu'avec lui. */
   nonce = '',
+  applicationId = defaultApplicationId(),
 ): string {
-  const source = SITE_NAVIGATION.tree.find((node) => node.key === ('zone:' + defaultApplicationId()))!;
+  const source = SITE_NAVIGATION.tree.find((node) => node.key === ('zone:' + applicationId))!;
   const graph = generateNavigation(source, config);
   if (graph.errors.length) throw new Error(graph.errors.join('\n'));
   const screens: Record<string, string> = {};
@@ -49,7 +50,7 @@ export function staticNavigationPreview(
       .reverse()
       .find((node) => node.kind === 'page' || node.kind === 'auxiliary');
     const subpage = [...ancestors].reverse().find((node) => node.kind === 'subpage') ?? current;
-    const context = { module: defaultApplicationId(), page: subpage.link?.split(/[?#]/)[0] ?? page?.link ?? '' };
+    const context = { module: applicationId, page: subpage.link?.split(/[?#]/)[0] ?? page?.link ?? '' };
     const label = (node: GeneratedNavigationNode) =>
       escape(effectiveLabel(config, context, node.key, node.label));
     const link = (node: GeneratedNavigationNode, surface: NavigationSurface) => {
@@ -203,7 +204,7 @@ export function staticNavigationPreview(
       '" data-density="' +
       appearance.density +
       '" data-module="' +
-      escape(identity.zone?.module ?? defaultApplicationId()) +
+      escape(identity.zone?.module ?? applicationId) +
       '" data-space="' +
       escape(identity.page?.space ?? sectionIdentity?.space ?? 'bpm-parcours') +
       '" data-section-tone="' +

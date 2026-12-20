@@ -6,7 +6,7 @@ import { CostCenter, Direction } from '../../../core/models';
 import { injectPageWorkspace } from '../../../plan/page-workspace';
 import { PageResult } from '../../../shared/page-toolbar.component';
 import { BpmApi, bpmLoader, BpmDrafts } from '../../bpm/contrat-interface/connexion';
-import { BpmPageFocus } from '../../bpm/contrat-interface/composants';
+import { BpmPageFocus } from '../../bpm/contrat-interface/vivre';
 import { inputValue } from '../../../shared/dom-events';
 
 /**

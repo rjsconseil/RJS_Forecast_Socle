@@ -68,14 +68,14 @@ export function verbesFiltres(verbes: VerbeDuSite[], recherche: string) {
       @let k = chiffres();
       <section class="astra-kpis" [attr.aria-label]="'libelle.astra.vocabulaire.vocabulaire-du-site' | texte" [attr.aria-busy]="!vocabulaire()">
         <div class="astra-kpi-group">
-          <div class="astra-kpi astra-kpi-main"><span>{{ 'libelle.astra.vocabulaire.mots-du-site' | texte }}</span><strong>{{ vocabulaire() ? k.mots : '—' }}</strong><small>{{ 'libelle.commun.en' | texte }} {{ k.familles }} {{ 'libelle.astra.vocabulaire.familles' | texte }}</small></div>
+          <div class="astra-kpi astra-kpi-main"><span>{{ 'libelle.astra.vocabulaire.mots-du-site' | texte }}</span><strong>{{ vocabulaire() ? k.mots : '—' }}</strong><small>{{ 'libelle.astra.vocabulaire.familles' | texte: { nombre: k.familles } }}</small></div>
         </div>
         <div class="astra-kpi-group">
           <div class="astra-kpi"><span>{{ 'libelle.astra.vocabulaire.mots-refuses' | texte }}</span><strong>{{ vocabulaire() ? k.refuses : '—' }}</strong><small>{{ 'libelle.astra.vocabulaire.controles-dans-les-sources' | texte }}</small></div>
           <div class="astra-kpi"><span>{{ 'libelle.astra.vocabulaire.verbes-des-boutons' | texte }}</span><strong>{{ vocabulaire() ? k.verbes : '—' }}</strong><small>{{ 'libelle.astra.vocabulaire.un-verbe-un-sens' | texte }}</small></div>
           <div class="astra-kpi"><span>{{ 'libelle.astra.vocabulaire.textes-de-linterface' | texte }}</span><strong>{{ vocabulaire() ? k.textes : '—' }}</strong><small>{{ 'libelle.astra.rjsf-texte.n-modifies' | texte: { nombre: k.textesModifies } }}</small></div>
           <div class="astra-kpi"><span>{{ 'libelle.astra.vocabulaire.verbes-ecartes' | texte }}</span><strong>{{ vocabulaire() ? k.ecartes : '—' }}</strong><small>{{ 'libelle.astra.vocabulaire.remplaces-par-un-verbe-du-site' | texte }}</small></div>
-          <div class="astra-kpi" [attr.data-state]="k.regles ? 'set' : null"><span>{{ 'libelle.commun.regles-ici' | texte }}</span><strong>{{ vocabulaire() ? k.regles : '—' }}</strong><small>{{ 'libelle.commun.sur' | texte }} {{ k.listes }} {{ 'libelle.astra.vocabulaire.listes' | texte }}</small></div>
+          <div class="astra-kpi" [attr.data-state]="k.regles ? 'set' : null"><span>{{ 'libelle.commun.regles-ici' | texte }}</span><strong>{{ vocabulaire() ? k.regles : '—' }}</strong><small>{{ 'libelle.astra.vocabulaire.listes' | texte: { nombre: k.listes } }}</small></div>
         </div>
       </section>
 

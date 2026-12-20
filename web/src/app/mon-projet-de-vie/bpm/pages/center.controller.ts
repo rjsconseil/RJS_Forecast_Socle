@@ -4,7 +4,10 @@ import { cents, percentText } from '../../../core/format';
 import type { MetricTile } from '../../../shared/metric-tiles.component';
 import { BpmApi } from '../../../platform/connexion';
 import type { EntryInput, Loader, RegisterLine } from '../../../platform/connexion';
-import { bpmLoader, BpmPageContext, type BpmPageFocus, type CapRow, nextOpenLine } from '../ui';
+import { bpmLoader, BpmPageContext } from '../../../platform/connexion';
+import type { BpmPageFocus } from '../ui/page-focus';
+import type { CapRow } from '../ui/charts';
+import { nextOpenLine } from '../ui/line-priority';
 
 /** Contrôleur injectable Zone Tampon du détail d'un poste (composition pure). */
 @Injectable()

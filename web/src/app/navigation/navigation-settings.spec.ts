@@ -140,3 +140,30 @@ it('édite les relations dans le brouillon, régénère l’arbre et annule le d
   expect(page.selectedRelation().parent).toBe('/bpm-astra/cloture');
   expect(page.dirty()).toBe(false);
 });
+it('permet de basculer sur une autre interface déclarée (Mon projet de vie) sans toucher aux autres portées', () => {
+  TestBed.configureTestingModule({
+    imports: [NavigationSettingsPage],
+    providers: [{
+      provide: NavigationSystem,
+      useValue: {
+        catalog: SITE_NAVIGATION,
+        configuration: signal({ version: 1, scopes: { 'module:bpm-astra': { labels: { '/bpm-astra': 'Astra' } } } }),
+        ready: signal(true),
+        error: signal(''),
+      },
+    }],
+  });
+  const fixture = TestBed.createComponent(NavigationSettingsPage);
+  fixture.detectChanges();
+  const page = fixture.componentInstance;
+  expect(page.applications().map((a) => a.id)).toContain('mon-projet-de-vie');
+  page.changeModule('mon-projet-de-vie');
+  fixture.detectChanges();
+  expect(page.moduleId()).toBe('mon-projet-de-vie');
+  expect(page.scope()).toBe('module:mon-projet-de-vie');
+  expect(page.parts().map((p) => p.key)).toEqual(['zone:mon-projet-de-vie']);
+  expect(page.pages().every((p) => p.link.startsWith('/mon-projet-de-vie'))).toBe(true);
+  page.setStyle('section', 'size', 19);
+  expect(page.draft().scopes['module:mon-projet-de-vie']?.styles?.primary?.section?.size).toBe(19);
+  expect(page.draft().scopes['module:bpm-astra']).toEqual({ labels: { '/bpm-astra': 'Astra' } });
+});

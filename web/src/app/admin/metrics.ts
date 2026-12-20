@@ -78,7 +78,7 @@ export function functionDoc(name: string) {
                           <td><code class="adm-formula">{{ m.formula }}</code></td>
                           <td>
                             <strong>{{ m.parameter.origin === 'administration' ? 'Réglé' : 'Valeur livrée' }}</strong>
-                            <small>{{ m.parameter.origin }} {{ 'libelle.admin.metrics.rev' | texte }} {{ m.parameter.revision }}</small>
+                            <small>{{ 'libelle.admin.metrics.rev' | texte: { origine: m.parameter.origin, revision: m.parameter.revision } }}</small>
                           </td>
                           <td><a class="btn btn-secondary" [routerLink]="['/admin/calculs', m.key]" [attr.aria-label]="'Éditer la formule : ' + m.label">{{ 'libelle.admin.metrics.editer' | texte }}</a></td>
                         </tr>
@@ -95,7 +95,7 @@ export function functionDoc(name: string) {
             <span class="cfg-number">{{ 'libelle.admin.metrics.references-utilisables' | texte }}</span>
             <h2 id="adm-refs-title">{{ 'libelle.admin.metrics.references-disponibles' | texte }}</h2>
             <p>{{ 'libelle.admin.metrics.variables-fournies-par-les-modules-de-ni' | texte }}</p>
-            <h3>{{ 'libelle.admin.metrics.variables' | texte }}{{ variables().length }})</h3>
+            <h3>{{ 'libelle.admin.metrics.variables' | texte: { nombre: variables().length } }}</h3>
             <ul class="adm-refs">
               @for (r of variables(); track r.name) {
                 <li>
@@ -104,7 +104,7 @@ export function functionDoc(name: string) {
                 </li>
               }
             </ul>
-            <h3>{{ 'libelle.admin.metrics.metriques' | texte }}{{ metricRefs().length }})</h3>
+            <h3>{{ 'libelle.admin.metrics.metriques' | texte: { nombre: metricRefs().length } }}</h3>
             <ul class="adm-refs">
               @for (r of metricRefs(); track r.name) {
                 <li>

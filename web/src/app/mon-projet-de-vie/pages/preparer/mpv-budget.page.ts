@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TextePipe } from '../../../core/textes';
 import { BpmPageContext } from '../../bpm/contrat-interface/connexion';
-import { BpmActBudgetType, BpmPageBanner, BpmRouterLink } from '../../bpm/contrat-interface/composants';
+import { BpmActBudgetType, BpmPageBanner, BpmRouterLink } from '../../bpm/contrat-interface/budget';
 import { MpvBudgetController } from './mpv-budget.controller';
 
 @Component({

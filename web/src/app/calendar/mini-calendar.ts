@@ -111,7 +111,7 @@ const SECTION: Record<BoardKind, { name: string; plural: string }> = {
           <div class="mini-calendar-footer">
             <button type="button" (click)="reset()">{{ 'libelle.commun.aujourdhui' | texte }}</button>
             @if (selectedRange(); as range) {
-              <span class="mini-calendar-range" role="status">{{ 'libelle.site.mini-calendar.creneau' | texte }} {{ date(range.start) }} – {{ date(range.end) }}</span>
+              <span class="mini-calendar-range" role="status">{{ 'libelle.site.mini-calendar.creneau' | texte: { debut: date(range.start), fin: date(range.end) } }}</span>
               <button type="button" (click)="rangeChange.emit(null)">{{ 'libelle.site.mini-calendar.effacer-le-creneau' | texte }}</button>
             }
           </div>
@@ -122,7 +122,7 @@ const SECTION: Record<BoardKind, { name: string; plural: string }> = {
       <form class="editor-form calendar-range-editor" (ngSubmit)="saveRange()">
         <div class="modal-head">
           <div>
-            <p class="eyebrow">{{ 'libelle.site.mini-calendar.filtrer-les' | texte }} {{ section().plural }}</p>
+            <p class="eyebrow">{{ 'libelle.site.mini-calendar.filtrer-les' | texte: { elements: section().plural } }}</p>
             <h2>{{ 'libelle.site.mini-calendar.definir-le-creneau' | texte }}</h2>
           </div>
           <button class="modal-close" type="button" [attr.aria-label]="'libelle.commun.fermer' | texte" (click)="closeRangeEditor()">{{ 'libelle.commun.x' | texte }}</button>

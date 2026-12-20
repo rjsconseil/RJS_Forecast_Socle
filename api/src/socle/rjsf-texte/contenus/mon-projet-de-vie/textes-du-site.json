@@ -62,16 +62,6 @@
       "texte": "{Terme:TS_Cycle} terminé"
     },
     {
-      "cle": "libelle.mpv.quotidien.filtre-tous",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Tous ({nombre})"
-    },
-    {
-      "cle": "libelle.mpv.quotidien.filtre-en-retard",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "En retard ({nombre})"
-    },
-    {
       "cle": "libelle.mpv.quotidien.ou-j-en-suis",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "Où j’en suis"

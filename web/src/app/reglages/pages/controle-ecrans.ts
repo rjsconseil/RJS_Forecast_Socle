@@ -71,7 +71,7 @@ export abstract class ReglagesControleBase {
   imports: [TextePipe],
   template: `
     @let f = filtre();
-    <h3 class="astra-param-famille" id="dictionnaire-des-champs">{{ 'libelle.astra.controle-ecrans.dictionnaire-des-champs' | texte }}{{ f.champs.length }})</h3>
+    <h3 class="astra-param-famille" id="dictionnaire-des-champs">{{ 'libelle.astra.controle-ecrans.dictionnaire-des-champs' | texte: { nombre: f.champs.length } }}</h3>
     <p class="astra-controle-lead">{{ 'libelle.astra.controle-ecrans.chaque-chiffre-que-le-site-affiche-tel-q' | texte }}</p>
     @if (f.champs.length) {
       <div class="astra-historique-scroll">
@@ -87,23 +87,23 @@ export abstract class ReglagesControleBase {
                       <button type="submit" class="btn btn-secondary" [disabled]="occupe()">{{ 'libelle.astra.controle-ecrans.renommer' | texte }}</button>
                     </form>
                   } @else { <strong>{{ c.nom ?? 'Sans nom' }}</strong> }
-                  <small><code>{{ c.champ }}</code>@if (c.nomDOrigine && nomDe(c) !== c.nomDOrigine) { {{ 'libelle.astra.controle-ecrans.nom-dorigine' | texte }} {{ c.nomDOrigine }} » }</small>
+                  <small><code>{{ c.champ }}</code>@if (c.nomDOrigine && nomDe(c) !== c.nomDOrigine) { {{ 'libelle.astra.controle-ecrans.nom-dorigine' | texte: { nom: c.nomDOrigine } }} }</small>
                   @if (erreur()?.champ === c.champ) { <small class="astra-calcul-error" role="alert">{{ erreur()?.texte }}</small> }
                 </td>
                 <td>
                   <span class="astra-champ-nature" [attr.data-nature]="c.nature">{{ c.natureLabel }}</span>
-                  @if (c.calculs.length) { <small>{{ 'libelle.astra.controle-ecrans.reprend' | texte }} {{ c.calculs.join(', ') }}</small> }
+                  @if (c.calculs.length) { <small>{{ 'libelle.astra.controle-ecrans.reprend' | texte: { calculs: c.calculs.join(', ') } }}</small> }
                   @if (c.definitions.length) {
                     <details class="astra-controle-details"><summary>{{ 'libelle.astra.controle-ecrans.ligne-s-de-code' | texte: { nombre: c.definitions.length } }}</summary>
                       <ul>@for (d of c.definitions; track $index) { <li><code>{{ d.expression }}</code><small>{{ d.fichier }}:{{ d.ligne }}</small></li> }</ul>
                     </details>
                   }
                 </td>
-                <td>{{ c.occurrences }} {{ 'libelle.astra.controle-ecrans.fois' | texte }}</td>
+                <td>{{ 'libelle.astra.controle-ecrans.fois' | texte: { nombre: c.occurrences } }}</td>
                 <td>
                   @if (c.ecrans.length === 1) { {{ nom(c.ecrans[0]) }} }
                   @else {
-                    <details class="astra-controle-details"><summary>{{ c.ecrans.length }} {{ 'libelle.astra.controle-ecrans.ecrans-2' | texte }}</summary>
+                    <details class="astra-controle-details"><summary>{{ 'libelle.astra.controle-ecrans.ecrans-2' | texte: { nombre: c.ecrans.length } }}</summary>
                       <ul>@for (e of c.ecrans; track e) { <li>{{ nom(e) }}</li> }</ul>
                     </details>
                   }
@@ -129,7 +129,7 @@ export class ReglagesDictionnaireDesChamps extends ReglagesControleBase {}
   imports: [TextePipe, PercentPipe],
   template: `
     @let f = filtre();
-    <h3 class="astra-param-famille" id="controle-ecrans">{{ 'libelle.astra.controle-ecrans.controle-des-ecrans' | texte }}{{ f.ecrans.length }})</h3>
+    <h3 class="astra-param-famille" id="controle-ecrans">{{ 'libelle.astra.controle-ecrans.controle-des-ecrans' | texte: { nombre: f.ecrans.length } }}</h3>
     <p class="astra-controle-lead">{{ 'libelle.astra.controle-ecrans.un-ecran-est-conforme-quand-il-affiche-s' | texte }}</p>
     @if (f.ecrans.length) {
       <div class="astra-historique-scroll">

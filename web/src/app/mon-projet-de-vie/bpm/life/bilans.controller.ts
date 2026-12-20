@@ -5,7 +5,7 @@ import { epargneAtteinte } from '../../../core/seuils';
 import { listeDuSite } from '../../../core/listes';
 import { BpmApi } from '../../../platform/connexion';
 import type { Bilan, BilanSource, BilanStatus } from '../../../platform/connexion';
-import { bpmLoader, BpmPageContext } from '../ui';
+import { bpmLoader, BpmPageContext } from '../../../platform/connexion';
 
 const STATUS_LABEL = listeDuSite<BilanStatus>('bilans.statut');
 const DEFAULT_SOURCE_HINT: Record<BilanSource, string> = textesALaLecture({

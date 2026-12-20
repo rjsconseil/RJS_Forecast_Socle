@@ -58,8 +58,8 @@
         </div>
         @if (dueView().lateOnly || (d.dueSoon.lateCount > 0 && d.dueSoon.lateCount < d.dueSoon.lines.length)) {
           <div class="astra-due-filters" role="group" [attr.aria-label]="'libelle.quotidien.apercu.filtrer-les-reglements' | texte">
-            <button type="button" [attr.aria-pressed]="!dueView().lateOnly" (click)="showLateOnly(false)">{{ 'libelle.quotidien.apercu.tous' | texte }}{{ d.dueSoon.lines.length }})</button>
-            <button type="button" [attr.aria-pressed]="dueView().lateOnly" (click)="showLateOnly(true)">{{ 'libelle.quotidien.apercu.en-retard' | texte }}{{ d.dueSoon.lateCount }})</button>
+            <button type="button" [attr.aria-pressed]="!dueView().lateOnly" (click)="showLateOnly(false)">{{ 'libelle.quotidien.apercu.tous' | texte: { nombre: d.dueSoon.lines.length } }}</button>
+            <button type="button" [attr.aria-pressed]="dueView().lateOnly" (click)="showLateOnly(true)">{{ 'libelle.quotidien.apercu.en-retard' | texte: { nombre: d.dueSoon.lateCount } }}</button>
           </div>
         }
         @if (dues().total) {
@@ -84,7 +84,7 @@
             }
           </ul>
           <div class="astra-pagination">
-            <span aria-live="polite">{{ dues().start }}–{{ dues().end }} {{ 'libelle.commun.sur' | texte }} {{ dues().total }} {{ dues().total === 1 ? 'règlement' : 'règlements' }}{{ dueView().lateOnly ? ' en retard' : '' }}</span>
+            <span aria-live="polite">{{ 'libelle.quotidien.apercu.plage-reglements' | texte: { debut: dues().start, fin: dues().end, total: dues().total, filtre: dueView().lateOnly ? ' en retard' : '' } }}</span>
             @if (dues().last > 0) {
               <div>
                 <button type="button" class="astra-icon-link" [attr.aria-label]="'libelle.quotidien.apercu.reglements-precedents' | texte" [disabled]="dues().page === 0" (click)="movePage(-1)"><span data-astra-icon="precedent" aria-hidden="true"></span></button>

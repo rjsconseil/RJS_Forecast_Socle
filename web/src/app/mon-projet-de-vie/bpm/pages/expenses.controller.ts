@@ -6,7 +6,10 @@ import { Api } from '../../../core/api.service';
 import { cents, shortDate, tone } from '../../../core/format';
 import { listeDuSite } from '../../../core/listes';
 import { BpmApi, BpmRegister, CHARGE_NATURE_LABEL, ChargeNature, Direction, EntryInput, LineStatus, RegisterLine, RegisterQuery, RegisterScope } from '../../../platform/connexion';
-import { bpmLoader, BpmPageContext, type BpmPageFocus, nextOpenLine, overCapsOf } from '../ui';
+import { bpmLoader, BpmPageContext } from '../../../platform/connexion';
+import type { BpmPageFocus } from '../ui/page-focus';
+import { overCapsOf } from '../ui/caps';
+import { nextOpenLine } from '../ui/line-priority';
 import { settlementOutsideWindow } from './period-presentation';
 
 const STATUS_LABEL = listeDuSite<LineStatus>('echeances.statut');
@@ -18,7 +21,7 @@ type GroupFlowSummary = { plannedCents: number; settledCents: number | null; ope
 
 /**
  * Contrôleur headless du registre des dépenses/mouvements (REV-10) : partagé par l'interface standard
- * (BPM-Astra) et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
+ * (BPM-Astra) et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/`.
  */
 @Injectable()
 export class BpmExpensesController {

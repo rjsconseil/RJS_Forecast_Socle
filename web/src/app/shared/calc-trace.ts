@@ -191,7 +191,7 @@ const NODE_CSS = `
     @if (n.type === 'metric') {
       <details class="ct-sub" [open]="depth() < 1 && !compact()">
         <summary>
-          <span class="ct-sub-title">{{ 'libelle.site.calc-trace.calcul-de' | texte }} {{ n.label }} »</span>
+          <span class="ct-sub-title">{{ 'libelle.site.calc-trace.calcul-de' | texte: { libelle: n.label } }}</span>
           <code class="ct-formula small">
             @for (t of tokens(); track $index) {
               <span class="tk-{{ t.kind }}" [attr.title]="t.title ?? null">{{ t.text }}</span>
@@ -219,7 +219,7 @@ const NODE_CSS = `
       @if (n.sources.length) {
         <div class="table-wrap ct-sources">
           <table>
-            <caption class="sr-only">{{ 'libelle.site.calc-trace.objets-sources-de' | texte }} {{ n.label }}</caption>
+            <caption class="sr-only">{{ 'libelle.site.calc-trace.objets-sources-de' | texte: { libelle: n.label } }}</caption>
             <thead>
               <tr><th scope="col">{{ 'libelle.site.calc-trace.objet-source' | texte }}</th><th scope="col">{{ 'libelle.site.calc-trace.date' | texte }}</th><th scope="col" class="num">{{ 'libelle.commun.montant' | texte }}</th><th scope="col">{{ 'libelle.site.calc-trace.statut' | texte }}</th><th scope="col">{{ 'libelle.site.calc-trace.identifiant' | texte }}</th></tr>
             </thead>

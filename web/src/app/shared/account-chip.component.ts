@@ -17,7 +17,7 @@ import { TextePipe } from '../core/textes';
       <span class="account-chip-text">
         @if (label()) {
           <strong>{{ label() }}</strong>
-          <small>{{ typeLabel() ? typeLabel() + ' · ' : '' }}{{ 'libelle.site.account-chip.changer-dutilisateur' | texte }}</small>
+          <small>{{ 'libelle.site.account-chip.type-et-changer' | texte: { prefixe: typeLabel() ? typeLabel() + ' · ' : '' } }}</small>
         } @else {
           <strong>{{ 'libelle.site.account-chip.choisir-un-utilisateur' | texte }}</strong>
           <small>{{ 'libelle.site.account-chip.changer-dutilisateur' | texte }}</small>

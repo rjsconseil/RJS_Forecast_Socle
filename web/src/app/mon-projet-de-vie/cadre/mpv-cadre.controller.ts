@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { DataChanges } from '../../core/data-changes';
 import { texteDuSite } from '../../core/textes';
 import { BpmApi, BpmPageContext, BpmRefresh, bpmLoader } from '../bpm/contrat-interface/connexion';
-import { shiftPeriod, type GoalTypeOption, projectLink } from '../bpm/contrat-interface/composants';
+import { shiftPeriod, type GoalTypeOption, projectLink } from '../bpm/contrat-interface/cadre';
 import type { Direction } from '../bpm/contrat-interface/connexion';
 import { PAGE_GUIDANCE } from '../../shared/page-guidance';
 import { type PageToolbarSlot } from '../../shared/page-toolbar.component';

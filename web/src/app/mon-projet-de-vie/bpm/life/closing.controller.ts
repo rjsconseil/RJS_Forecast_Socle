@@ -6,7 +6,8 @@ import { cents, signedCents, percentText, dateEnClair, heure } from '../../../co
 import { localToday } from '../../../calendar/calendar-dates';
 import { BpmApi } from '../../../platform/connexion';
 import type { ClosingGroup, ClosingJourney, ClosingPoint, Bilan, EntryInput, RegisterLine } from '../../../platform/connexion';
-import { bpmLoader, bpmQueryState, BpmPageContext, type BpmPageFocus, type BpmPageResult, BpmRefresh, newRequestKey } from '../ui';
+import { bpmLoader, bpmQueryState, BpmPageContext, BpmRefresh, newRequestKey } from '../../../platform/connexion';
+import type { BpmPageFocus, BpmPageResult } from '../ui/page-focus';
 import { type AlertTone, worst } from './closing-kit';
 import { whenOf } from './closing-journal';
 import { type ChecksBaseline, checkTone, type ClosingFix } from './closing-resolution';
@@ -25,7 +26,7 @@ function dateText(ymd: string) {
 
 /**
  * Contrôleur headless de la clôture du cycle (DEC-04) : partagé par l'interface standard (BPM-Astra)
- * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
+ * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/`.
  */
 @Injectable()
 export class BpmClosingController {

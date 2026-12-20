@@ -150,7 +150,7 @@ export class ProjectFilterComponent {
       <div toolbarFilters class="board-tools-filters">
         @if (showFilter()) { <rjs-project-filter [kind]="kind()" [options]="filterOptions()" [(value)]="filter" /> }
         <label class="board-search">
-          {{ 'libelle.site.workspace-parts.rechercher-dans-les' | texte }} {{ section().plural }}
+          {{ 'libelle.site.workspace-parts.rechercher-dans-les' | texte: { elements: section().plural } }}
           <input type="search" [placeholder]="'libelle.site.workspace-parts.nom-description-ou-reference' | texte" [value]="search()" (input)="search.set(inputValue($event))" />
         </label>
         @if (search()) {

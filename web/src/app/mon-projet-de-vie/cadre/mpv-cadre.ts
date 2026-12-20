@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { CentsPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { BpmPageContext } from '../bpm/contrat-interface/connexion';
-import { BPM_GOAL_CREATOR, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor } from '../bpm/contrat-interface/composants';
+import { BPM_GOAL_CREATOR, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor } from '../bpm/contrat-interface/cadre';
 import { PAGE_TOOLBAR_SLOT } from '../../shared/page-toolbar.component';
 import { MpvActions } from './mpv-actions';
 import { ForecastStylesHost } from '../../presentation/forecast-styles';

@@ -119,7 +119,7 @@ export class BpmBudgetMeterComponent {
         <strong>{{ 'libelle.projets.enveloppes.demande-au-budget-du-projet-de-vie' | texte }}</strong> · {{ o.budgetName }}@if (o.taskTitle) { · {{ o.taskTitle }} }
       </p>
       <p>
-        {{ o.reasonLabel }} {{ 'libelle.projets.enveloppes.depassement-de' | texte }} <strong [bpmAmount]="o.amountCents" bpmTone="warning">{{ o.amountCents | cents }}</strong>{{ 'libelle.projets.enveloppes.demande-le' | texte }} {{ o.requestedAt | shortDate }}.
+        {{ 'libelle.projets.enveloppes.motif-depassement-de' | texte: { motif: o.reasonLabel } }} <strong [bpmAmount]="o.amountCents" bpmTone="warning">{{ o.amountCents | cents }}</strong>{{ 'libelle.projets.enveloppes.demande-le' | texte }} {{ o.requestedAt | shortDate }}.
       </p>
       <p class="bpm-overrun-help">
         {{ 'libelle.projets.enveloppes.autoriser-ajuste-les-moyens-du-projet-ce' | texte }}
