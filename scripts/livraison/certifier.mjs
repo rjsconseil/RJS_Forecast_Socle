@@ -1,0 +1,228 @@
+#!/usr/bin/env node
+// Pipeline unique de certification de session (Lot S1 · Axe 1) : porté et maintenu par le code du dépôt,
+// exécutable à l'identique en local (worktree de travail) et en CI GitHub.
+//
+//   npm run livrer:certifier                 certification complète (sécurité, garde-fous, base vierge, API, site, seeds, E2E)
+//   npm run livrer:certifier -- --rapide     boucle rapide (sécurité, garde-fous statiques, lint)
+//   npm run livrer:certifier -- --securite   contrôles de sécurité uniquement (garde site.env, 0 secret suivi, audit prod)
+//   npm run livrer:certifier -- --sans-e2e   tout sauf les parcours Chromium E2E
+//   npm run livrer:certifier -- --json       affiche le bilan structuré JSON en fin de passe
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const RACINE = fileURLToPath(new URL('../..', import.meta.url));
+
+/** Motifs de fichiers sensibles ou reliquats interdits dans l'index Git (`git ls-files`). */
+const MOTIFS_INTERDITS = [
+  { nom: 'fichier d’environnement', test: (f) => /(?:^|\/)(?:\.env(?:\.[^/]+)?|site\.env)$/.test(f) && !/\.example$/i.test(f) },
+  { nom: 'clé privée ou certificat', test: (f) => /\.(?:pem|key|p12|pfx)$/i.test(f) || /(?:^|\/)id_(?:rsa|ed25519|ecdsa)(?:\.pub)?$/.test(f) },
+  { nom: 'sauvegarde SQL locale', test: (f) => /^base-de-donnees\/sauvegardes\/.+\.sql$/i.test(f) },
+  { nom: 'base locale SQLite', test: (f) => /\.(?:sqlite|sqlite3|db)$/i.test(f) },
+];
+
+/** Vérifie qu'aucun fichier sensible ou secret n'est suivi par Git. */
+export function verifierFichiersSuivis(fichiers) {
+  const anomalies = [];
+  for (const f of fichiers) {
+    for (const m of MOTIFS_INTERDITS) {
+      if (m.test(f)) anomalies.push(`${f} (${m.nom})`);
+    }
+  }
+  return anomalies;
+}
+
+/** Vérifie que l'environnement de travail est isolé du site réel (règle d'or : jamais depuis RJS_Forecast_Socle). */
+export function verifierEnvironnementTravail({ racine = RACINE, env = process.env, exigerBaseEssai = true } = {}) {
+  const problemes = [];
+  const siteEnv = join(racine, 'api/data/site.env');
+  if (existsSync(siteEnv)) {
+    problemes.push(`api/data/site.env détecté dans ${racine} : ne jamais lancer la certification depuis le dossier du site réel.`);
+  }
+  if (exigerBaseEssai && !env.SOCLE_PG_URL_ESSAIS && !env.SOCLE_PG_URL) {
+    problemes.push('SOCLE_PG_URL_ESSAIS (ou SOCLE_PG_URL de test) est requis pour les tests et la base vierge.');
+  }
+  const deployCheck = join(racine, 'scripts/deploy-check.mjs');
+  if (!existsSync(deployCheck)) {
+    problemes.push('scripts/deploy-check.mjs introuvable.');
+  } else {
+    const contenu = readFileSync(deployCheck, 'utf8');
+    for (const garde of ['SOCLE_AUTH', 'SOCLE_COOKIE_SECURE', 'SOCLE_ALLOWED_HOSTS', 'J1_ENABLE_RECETTE_RESET']) {
+      if (!contenu.includes(garde)) problemes.push(`scripts/deploy-check.mjs ne vérifie plus ${garde}.`);
+    }
+  }
+  return problemes;
+}
+
+/** Construit la liste ordonnée des commandes à exécuter selon les options demandées. */
+export function construirePlanPhases({ rapide = false, securiteSeulement = false, sansE2e = false, baseRef = 'origin/main' } = {}) {
+  const phases = [
+    { id: 'securite', titre: 'Sécurité (isolement site.env, 0 secret suivi, audit dépendances)', interne: 'securite' },
+  ];
+  if (securiteSeulement) return phases;
+
+  phases.push({
+    id: 'garde-fous',
+    titre: 'Garde-fous statiques, contrat et lint',
+    commandes: [
+      ['npm', ['run', 'mode', '--', '--base', baseRef]],
+      ['npm', ['run', 'api:check']],
+      ['npm', ['run', 'contrat']],
+      ['npm', ['run', 'vocabulaire', '--', '--verifier']],
+      ['npm', ['run', 'controle:acces', '--', '--verifier']],
+      ['npm', ['run', 'controle:procedures', '--', '--verifier']],
+      ['npm', ['run', 'controle:calculs', '--', '--verifier']],
+      ['npm', ['run', 'controle:calculs-js', '--', '--verifier']],
+      ['npm', ['run', 'controle:carte', '--', '--verifier']],
+      ['npm', ['run', 'controle:couleurs', '--', '--verifier']],
+      ['npm', ['run', 'controle:formats', '--', '--verifier']],
+      ['npm', ['run', 'controle:listes', '--', '--verifier']],
+      ['npm', ['run', 'controle:noms', '--', '--verifier']],
+      ['npm', ['run', 'controle:pilotage', '--', '--verifier']],
+      ['npm', ['run', 'controle:seuils', '--', '--verifier']],
+      ['npm', ['run', 'controle:textes', '--', '--verifier']],
+      ['npm', ['run', 'styles:audit']],
+      ['npm', ['run', 'styles:extract', '--', '--check']],
+      ['npm', ['run', 'lint']],
+    ],
+  });
+  if (rapide) return phases;
+
+  phases.push(
+    { id: 'base-vierge', titre: 'Installation base vierge (installer + verifier + champs)', interne: 'base-vierge' },
+    { id: 'api', titre: 'Tests API et plancher de couverture', commandes: [['npm', ['run', 'test:api:coverage']]] },
+    { id: 'site', titre: 'Tests Site (Vitest) et build de production', commandes: [['npm', ['run', 'test:web']], ['npm', ['run', 'build']]] },
+    {
+      id: 'recette-e2e',
+      titre: sansE2e ? 'Jeux d’essai (sans E2E)' : 'Jeux d’essai et E2E Chromium (manifeste autonome)',
+      commandes: sansE2e
+        ? [['npm', ['run', 'seeds:check']]]
+        : [
+            ['npm', ['run', 'seeds:check']],
+            ['npm', ['run', 'e2e:auth'], { SOCLE_USE_MANIFEST: '1' }],
+            ['npm', ['run', 'e2e:ci'], { SOCLE_USE_MANIFEST: '1' }],
+          ],
+    },
+  );
+  return phases;
+}
+
+/** Formate un bilan lisible des phases exécutées. */
+export function formaterRapport(resultats, { dureeTotaleMs }) {
+  const lignes = resultats.map((r) => `${r.ok ? '✓' : '✗'} [${r.id}] ${r.titre} (${(r.dureeMs / 1000).toFixed(1)} s)${r.detail ? ` — ${r.detail}` : ''}`);
+  const ok = resultats.every((r) => r.ok);
+  lignes.push(`${ok ? '✓' : '✗'} Certification ${ok ? 'réussie' : 'en échec'} en ${(dureeTotaleMs / 1000).toFixed(1)} s.`);
+  return lignes.join('\n');
+}
+
+function executerAuditNpm(cwd, dossier) {
+  const res = spawnSync('npm', ['audit', '--omit=dev', '--audit-level=high', '--json'], { cwd, encoding: 'utf8' });
+  if (res.status === 0) return { ok: true, avertissement: null };
+  const raw = `${res.stdout ?? ''}\n${res.stderr ?? ''}`;
+  // Hors ligne / registre injoignable : avertir explicitement sans faux échec réseau.
+  if (/ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ECONNREFUSED|audit endpoint returned an error/i.test(raw)) {
+    return { ok: true, avertissement: `audit npm ${dossier} ignoré (registre hors ligne)` };
+  }
+  try {
+    const parsed = JSON.parse(res.stdout || '{}');
+    const v = parsed?.metadata?.vulnerabilities ?? {};
+    const critiques = (v.high ?? 0) + (v.critical ?? 0);
+    if (critiques > 0) return { ok: false, erreur: `npm audit (${dossier}) : ${v.high ?? 0} high, ${v.critical ?? 0} critical` };
+    return { ok: true, avertissement: null };
+  } catch {
+    return { ok: false, erreur: `npm audit (${dossier}) en échec (code ${res.status})` };
+  }
+}
+
+async function executerPhaseSecurite({ racine, env, exigerBaseEssai }) {
+  const problemes = verifierEnvironnementTravail({ racine, env, exigerBaseEssai });
+  const suivis = execFileSync('git', ['ls-files'], { cwd: racine, encoding: 'utf8' }).split('\n').filter(Boolean);
+  for (const anomalie of verifierFichiersSuivis(suivis)) problemes.push(`Fichier sensible suivi par Git : ${anomalie}`);
+  const avertissements = [];
+  for (const [dossier, cwd] of [['racine', racine], ['web', join(racine, 'web')]]) {
+    const a = executerAuditNpm(cwd, dossier);
+    if (!a.ok) problemes.push(a.erreur);
+    else if (a.avertissement) avertissements.push(a.avertissement);
+  }
+  if (problemes.length) throw new Error(problemes.join('\n'));
+  return avertissements.length ? avertissements.join(' ; ') : `${suivis.length} fichiers suivis vérifiés, 0 vulnérabilité high/critical`;
+}
+
+async function executerPhaseBaseVierge({ racine, env }) {
+  const baseUrl = env.SOCLE_PG_URL_ESSAIS || env.SOCLE_PG_URL;
+  const u = new URL(baseUrl);
+  u.searchParams.delete('options');
+  const nom = `socle_certif_${process.pid}_${Date.now()}`;
+  const adminUrl = new URL(u.href);
+  adminUrl.pathname = '/postgres';
+  const cibleUrl = new URL(u.href);
+  cibleUrl.pathname = `/${nom}`;
+  const pg = (await import('pg')).default;
+  const admin = new pg.Client({ connectionString: adminUrl.href });
+  await admin.connect();
+  try {
+    await admin.query(`CREATE DATABASE "${nom}" TEMPLATE template0`);
+    try {
+      for (const args of [
+        ['run', 'base:installer', '--', '--url', cibleUrl.href],
+        ['run', 'base:verifier', '--', '--url', cibleUrl.href],
+        ['run', 'base:champs', '--', '--verifier', '--url', cibleUrl.href],
+      ]) {
+        const res = spawnSync('npm', args, { cwd: racine, env, stdio: 'inherit' });
+        if (res.status !== 0) throw new Error(`Échec : npm ${args.join(' ')}`);
+      }
+      return `base vierge ${nom} installée, vérifiée et dictionnaire aligné`;
+    } finally {
+      await admin.query(`DROP DATABASE IF EXISTS "${nom}" WITH (FORCE)`).catch(() =>
+        admin.query(`DROP DATABASE IF EXISTS "${nom}"`).catch(() => {}));
+    }
+  } finally {
+    await admin.end();
+  }
+}
+
+export async function executerCertification(argv = process.argv.slice(2), { racine = RACINE, env = process.env } = {}) {
+  const rapide = argv.includes('--rapide');
+  const securiteSeulement = argv.includes('--securite');
+  const sansE2e = argv.includes('--sans-e2e');
+  const enJson = argv.includes('--json');
+  const idxBase = argv.indexOf('--base');
+  const baseRef = idxBase >= 0 && argv[idxBase + 1] ? argv[idxBase + 1] : 'origin/main';
+
+  const phases = construirePlanPhases({ rapide, securiteSeulement, sansE2e, baseRef });
+  const debutTotal = performance.now();
+  const resultats = [];
+  for (const phase of phases) {
+    const debut = performance.now();
+    try {
+      let detail = '';
+      if (phase.interne === 'securite') {
+        detail = await executerPhaseSecurite({ racine, env, exigerBaseEssai: !rapide && !securiteSeulement });
+      } else if (phase.interne === 'base-vierge') {
+        detail = await executerPhaseBaseVierge({ racine, env });
+      } else {
+        for (const [cmd, args, extraEnv] of phase.commandes) {
+          const res = spawnSync(cmd, args, { cwd: racine, env: { ...env, ...(extraEnv ?? {}) }, stdio: 'inherit' });
+          if (res.status !== 0) throw new Error(`Commande en échec (${res.status}) : ${cmd} ${args.join(' ')}`);
+        }
+        detail = `${phase.commandes.length} contrôle(s)`;
+      }
+      resultats.push({ id: phase.id, titre: phase.titre, ok: true, dureeMs: performance.now() - debut, detail });
+    } catch (err) {
+      resultats.push({ id: phase.id, titre: phase.titre, ok: false, dureeMs: performance.now() - debut, detail: err.message });
+      break;
+    }
+  }
+  const dureeTotaleMs = performance.now() - debutTotal;
+  const ok = resultats.every((r) => r.ok);
+  const rapport = formaterRapport(resultats, { dureeTotaleMs });
+  return { ok, dureeTotaleMs, resultats, rapport, enJson };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const bilan = await executerCertification();
+  console.log(`\n${bilan.rapport}`);
+  if (bilan.enJson) console.log(JSON.stringify({ ok: bilan.ok, dureeTotaleMs: Math.round(bilan.dureeTotaleMs), phases: bilan.resultats }, null, 2));
+  if (!bilan.ok) process.exitCode = 1;
+}

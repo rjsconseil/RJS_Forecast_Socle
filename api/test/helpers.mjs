@@ -7,6 +7,43 @@ import { ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.m
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { createApplicationsModule } from '../src/modules/applications/index.mjs';
 
+// Ferme proprement les socles et schémas d'essai ouverts par les tests qui n'appellent pas `socle.close()`,
+// évitant 30 s d'attente `idleTimeoutMillis` par fichier de test.
+const OUVERTURES = new Set();
+let nettoyageEnregistre = false;
+async function assurerNettoyageTest() {
+  if (nettoyageEnregistre) return;
+  if (!process.env.NODE_TEST_CONTEXT && !process.argv.some((a) => a.endsWith('.test.mjs'))) return;
+  nettoyageEnregistre = true;
+  const { after } = await import('node:test');
+  after(async () => {
+    for (const entree of [...OUVERTURES]) {
+      OUVERTURES.delete(entree);
+      await entree.fermer().catch(() => {});
+      await entree.essai?.supprimer().catch(() => {});
+    }
+  });
+}
+
+function suivreSocle(socle, essai) {
+  const origClose = socle.close.bind(socle);
+  let ferme = false;
+  const entree = {
+    essai,
+    async fermer() {
+      if (ferme) return;
+      ferme = true;
+      await origClose();
+    },
+  };
+  socle.close = async () => {
+    OUVERTURES.delete(entree);
+    await entree.fermer();
+  };
+  OUVERTURES.add(entree);
+  return entree;
+}
+
 export const TODAY = '2026-11-03';
 // Connexion exigée (base partagée) : le secret commun des jetons est fixé pour les tests.
 process.env.SOCLE_AUTH_SECRET ??= 'secret-des-tests-'.padEnd(48, 'x');
@@ -22,13 +59,17 @@ process.env.SOCLE_TODAY = TODAY;
 export const SOCLE_SANS_APPLICATIONS = SOCLE_MODULES.map((m) => (m.id === 'applications' ? createApplicationsModule([]) : m));
 
 export async function makeSocle({ faultInjection = true, closingLock = false, modules = SOCLE_MODULES } = {}) {
-  const { url: pgUrl } = await ouvrirBaseEssai({ modules });
+  await assurerNettoyageTest();
+  const essai = await ouvrirBaseEssai({ modules });
+  const pgUrl = essai.url;
   let current = await createSocle({ pgUrl, modules, faultInjection });
+  suivreSocle(current, essai);
   await vue(current);
   if (!closingLock) await current.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests historiques' });
   const reload = async (opts = {}) => {
     await current.close();
     current = await createSocle({ pgUrl, modules, faultInjection, ...opts });
+    suivreSocle(current, essai);
     await vue(current);
     return current;
   };
@@ -52,8 +93,10 @@ export const vue = (socle) => socle.store.within(null, () => socle.stateOf(null)
 
 /** Socle neuf sur une base d'essai, sans réglage de test (modules au choix). */
 export async function socleEssai({ modules = SOCLE_MODULES, ...opts } = {}) {
-  const { url: pgUrl } = await ouvrirBaseEssai({ modules });
-  const socle = await createSocle({ pgUrl, modules, ...opts });
+  await assurerNettoyageTest();
+  const essai = await ouvrirBaseEssai({ modules });
+  const socle = await createSocle({ pgUrl: essai.url, modules, ...opts });
+  suivreSocle(socle, essai);
   await vue(socle);
   return socle;
 }

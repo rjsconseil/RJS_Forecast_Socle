@@ -225,6 +225,56 @@ export async function apiWriteContracts() {
       record('POST /api/aa/:app/instanciation', aaInstBody, await call(base, 'POST', `/api/aa/${aaApp}/instanciation`, aaInstBody, cookie));
     }
 
+    // --- 7b. Financement transverse (zone FN_ · 12 routes d'écriture) ---
+    const fnCreateBody = { requestKey: 'contrat-fn-env-1', targetType: 'generic', amount: 1000, fundingSource: 'cycle' };
+    const fnCreated = record('POST /api/financement/envelopes', fnCreateBody, await call(base, 'POST', '/api/financement/envelopes', fnCreateBody, cookie));
+    const fnEnvId = fnCreated.body.envelope.id;
+
+    const fnUpdateBody = { expectedRevision: fnCreated.body.envelope.revision, amount: 1200, fundingSource: 'cycle' };
+    const fnUpdated = record('PUT /api/financement/envelopes/:id', fnUpdateBody, await call(base, 'PUT', `/api/financement/envelopes/${fnEnvId}`, fnUpdateBody, cookie));
+
+    const fnReqBody = { requestKey: 'contrat-fn-req-1', requesterType: 'part', requesterId: 'p_contrat', amount: 1500 };
+    const fnReq = record('POST /api/financement/envelopes/:id/requests', fnReqBody, await call(base, 'POST', `/api/financement/envelopes/${fnEnvId}/requests`, fnReqBody, cookie));
+
+    const fnDecReqBody = { expectedRevision: fnReq.body.request.revision, decision: 'approve' };
+    const fnDecReq = record('POST /api/financement/requests/:id/decide', fnDecReqBody, await call(base, 'POST', `/api/financement/requests/${fnReq.body.request.id}/decide`, fnDecReqBody, cookie));
+
+    // Refuser le dépassement lié à la demande pour libérer la création d'un dépassement direct, puis l'approuver et le facturer.
+    await call(base, 'POST', `/api/financement/overruns/${fnDecReq.body.overrun.id}/decide`, { expectedRevision: fnDecReq.body.overrun.revision, decision: 'refuse' }, cookie);
+
+    const fnOvrBody = { requestKey: 'contrat-fn-ovr-1', reason: 'reglement', amount: 150, note: 'Contrat' };
+    const fnOvr = record('POST /api/financement/envelopes/:id/overruns', fnOvrBody, await call(base, 'POST', `/api/financement/envelopes/${fnEnvId}/overruns`, fnOvrBody, cookie));
+
+    const fnDecOvrBody = { expectedRevision: fnOvr.body.overrun.revision, decision: 'approve' };
+    record('POST /api/financement/overruns/:id/decide', fnDecOvrBody, await call(base, 'POST', `/api/financement/overruns/${fnOvr.body.overrun.id}/decide`, fnDecOvrBody, cookie));
+
+    const fnBillBody = { envelopeId: fnEnvId };
+    const prevToday = process.env.SOCLE_TODAY;
+    process.env.SOCLE_TODAY = '2099-01-15';
+    try {
+      record('POST /api/financement/overruns/bill', fnBillBody, await call(base, 'POST', '/api/financement/overruns/bill', fnBillBody, cookie));
+    } finally {
+      if (prevToday === undefined) delete process.env.SOCLE_TODAY;
+      else process.env.SOCLE_TODAY = prevToday;
+    }
+
+    const fnAfterBill = (await call(base, 'GET', `/api/financement/envelopes/${fnEnvId}`, undefined, cookie)).body.envelope;
+
+    const fnRetBody = { expectedRevision: fnAfterBill.revision, sourceType: 'part', sourceId: 'p_contrat', label: 'Retour contrat', amount: 80, cadence: 'once' };
+    const fnRet = record('PUT /api/financement/envelopes/:id/returns', fnRetBody, await call(base, 'PUT', `/api/financement/envelopes/${fnEnvId}/returns`, fnRetBody, cookie));
+
+    const fnTrigBody = { expectedRevision: fnRet.body.returnItem.revision, createdEntryType: 'externalIncome', createdEntryId: 'ext_contrat_1' };
+    record('POST /api/financement/returns/:id/trigger', fnTrigBody, await call(base, 'POST', `/api/financement/returns/${fnRet.body.returnItem.id}/trigger`, fnTrigBody, cookie));
+
+    const fnAbandonBody = { expectedRevision: fnAfterBill.revision, reason: 'Contrat abandon' };
+    const fnAbandoned = record('POST /api/financement/envelopes/:id/abandon', fnAbandonBody, await call(base, 'POST', `/api/financement/envelopes/${fnEnvId}/abandon`, fnAbandonBody, cookie));
+
+    const fnResumeBody = { expectedRevision: fnAbandoned.body.envelope.revision };
+    const fnResumed = record('POST /api/financement/envelopes/:id/resume', fnResumeBody, await call(base, 'POST', `/api/financement/envelopes/${fnEnvId}/resume`, fnResumeBody, cookie));
+
+    const fnCloseBody = { expectedRevision: fnResumed.body.envelope.revision };
+    record('POST /api/financement/envelopes/:id/close', fnCloseBody, await call(base, 'POST', `/api/financement/envelopes/${fnEnvId}/close`, fnCloseBody, cookie));
+
     // --- 8. Auth credentials & logout (sur session dédiée) ---
     const credsBody = { email: 'contrat@example.test', currentPassword: 'PasswordContrat123!', password: 'PasswordContrat456!' };
     const credsRes = record('POST /api/auth/credentials', credsBody, await call(base, 'POST', '/api/auth/credentials', credsBody, cookie));
