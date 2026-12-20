@@ -1,4 +1,5 @@
 import { frDate, plural, fmt } from './format.mjs';
+import { controlesClotureDuCatalogue, NIVEAUX_CONTROLE } from '../../../../shared/diagnostics.mjs';
 // Contrôles de cohérence d'un cycle (page « Clôture du cycle ») : avant de figer le cycle, la clôture vérifie que
 // tout ce qui a été fait se tient. Trois niveaux, du plus important au moins crucial :
 // - bloquant (`blocking`) : la clôture est refusée tant qu'il n'est pas bon (points traités,
@@ -15,7 +16,8 @@ const signed = (c) => `${c > 0 ? '+' : c < 0 ? '−' : ''}${fmt(Math.abs(c))}`;
 const RANK = { fail: 0, warn: 1, later: 2, ok: 3 };
 /** Montant signé selon le sens : une charge en négatif, une entrée en positif. */
 const flowOf = (direction, c) => (c === null || c === undefined ? null : direction === 'income' ? c : -c);
-const LEVEL = { blocking: 0, warning: 1, info: 2 };
+const CONTROLES = controlesClotureDuCatalogue();
+const LEVEL = NIVEAUX_CONTROLE;
 const ITEMS = 12;
 /** Éléments au-delà de ceux listés dans un contrôle. */
 const surplus = (n) => Math.max(0, n - ITEMS);
@@ -31,7 +33,11 @@ export function closingChecks(s, t) {
   const { state, userId, comp } = s.b;
   const closingNow = phase === 'to_close';
   const checks = [];
-  const add = (c) => checks.push({ items: [], target: null, ...c });
+  // Chaque contrôle tire son niveau (blocking|warning|info), son libellé et sa cible de PARAM_diagnostics (`cloture.controles`).
+  const add = (key, c) => {
+    const meta = CONTROLES[key];
+    checks.push({ items: [], target: meta.target, key: meta.key, level: meta.level, label: meta.label, ...c });
+  };
   /** Où corriger une ligne : sa fiche de projet, sinon la page des échéances (point) ou des mouvements. */
   const lineTarget = (id, coreProjectId, page = 'mouvements') => ({ kind: 'line', id, coreProjectId: coreProjectId ?? null, page });
 
@@ -39,8 +45,7 @@ export function closingChecks(s, t) {
   const open = points.filter((p) => p.state === 'open');
   const pointsTotal = counts.total;
   const pointsDone = s.done;
-  add({
-    key: 'points', level: 'blocking', label: 'Points du cycle traités',
+  add('points', {
     state: open.length ? (closingNow ? 'fail' : 'warn') : 'ok',
     value: `${pointsDone} / ${pointsTotal}`,
     text: open.length
@@ -67,7 +72,6 @@ export function closingChecks(s, t) {
       target: p.kind === 'decision' ? { kind: 'decisions' } : lineTarget(p.lineId, p.project?.coreProjectId, 'echeances'),
     })),
     more: surplus(open.length),
-    target: 'closing-path-title',
   });
 
   // 2. Données intègres : aucun contrôle du socle en échec sur un objet de ce user.
@@ -95,8 +99,7 @@ export function closingChecks(s, t) {
     if (o.kind === 'budget' || o.kind === 'coreProject') return { kind: 'project', coreProjectId: o.coreProjectId ?? o.id };
     return null;
   };
-  add({
-    key: 'integrity', level: 'blocking', label: 'Données intègres',
+  add('integrity', {
     ...(unavailable ? {
       state: 'fail',
       value: 'Contrôle indisponible',
@@ -133,8 +136,7 @@ export function closingChecks(s, t) {
   // 3. Résultat : il se recalcule à l'identique (aperçu de la clôture = solde réalisé du cycle).
   const preview = s.closing?.preview ?? null;
   const same = !preview || preview.resultCents === s.netCents;
-  add({
-    key: 'result', level: 'blocking', label: 'Résultat recalculé à l’identique',
+  add('result', {
     state: !closingNow ? (s.netCents === null ? 'later' : 'ok') : same ? 'ok' : 'fail',
     value: s.netCents === null ? '—' : signed(s.netCents),
     text: same ? 'Entrées reçues moins sorties payées : le résultat versé au patrimoine sera celui-ci.' : `Écart entre le solde réalisé (${signed(s.netCents)}) et le résultat à capitaliser (${signed(preview.resultCents)}) : relisez les règlements.`,
@@ -148,7 +150,6 @@ export function closingChecks(s, t) {
       ],
       progress: null,
     },
-    target: 'closing-bilan-title',
   });
 
   // 4. Mouvements rattachés à un poste (à voir).
@@ -158,8 +159,7 @@ export function closingChecks(s, t) {
     ...t.budget.budgetLines(state, [comp.budgetId], { ...window, by: 'planned' }).filter((l) => !l.settled),
   ].map((l) => t.reads.decorate(s.b, l));
   const unknown = lines.filter((l) => !l.centerKnown);
-  add({
-    key: 'centers', level: 'warning', label: 'Mouvements rattachés à un poste',
+  add('centers', {
     state: unknown.length ? 'warn' : 'ok',
     value: unknown.length ? `${row.mouvementsSansPoste} sans poste` : 'Tous rattachés',
     text: unknown.length ? 'Sans poste, un mouvement échappe aux plafonds et au bilan par nature : précisez-le.' : 'Chaque mouvement du cycle compte dans son poste, ses plafonds et sa nature.',
@@ -185,8 +185,7 @@ export function closingChecks(s, t) {
   const gapCents = (p) => rows.get(p.id)?.ecartCents ?? null;
   const differ = settled.filter((p) => gapCents(p) !== null);
   const gap = row.ecartsCents;
-  add({
-    key: 'variances', level: 'info', label: 'Règlements conformes au prévu',
+  add('variances', {
     state: differ.length ? 'warn' : 'ok',
     value: differ.length ? `${plural(differ.length, 'écart')} · ${signed(gap)}` : 'Aucun écart',
     text: differ.length ? 'Montants réglés différents des montants prévus (effet sur le résultat).' : 'Chaque échéance réglée l’a été au montant prévu.',
@@ -203,8 +202,7 @@ export function closingChecks(s, t) {
     more: surplus(differ.length),
   });
   const late = settled.filter((p) => rows.get(p.id)?.apresFin);
-  add({
-    key: 'late', level: 'info', label: 'Règlements dans le cycle',
+  add('late', {
     state: late.length ? 'warn' : 'ok',
     value: late.length ? `${late.length} après le ${frDate(period.end)}` : 'Tous dans le cycle',
     text: late.length ? 'Réglés après le dernier jour : ils comptent dans le cycle de leur date réelle.' : 'Les échéances du cycle ont été réglées pendant le cycle.',

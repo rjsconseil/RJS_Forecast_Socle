@@ -34,6 +34,11 @@ CREATE TABLE "PARAM_transitions" ("table" text NOT NULL, champ text NOT NULL, de
   condition text, PRIMARY KEY ("table", champ, depuis, vers),
   FOREIGN KEY ("table", champ, depuis) REFERENCES "PARAM_etats" ("table", champ, code),
   FOREIGN KEY ("table", champ, vers) REFERENCES "PARAM_etats" ("table", champ, code));
+CREATE TABLE "PARAM_diagnostics" (cle text PRIMARY KEY, domaine text NOT NULL, famille text NOT NULL, titre text NOT NULL,
+  ou text NOT NULL, priorite integer NOT NULL CHECK (priorite > 0),
+  ton text NOT NULL CHECK (ton IN ('alert', 'watch', 'unknown', 'ok', 'blocking', 'warning', 'info')),
+  "cleTexte" text, cible text, quand text NOT NULL, formule text, reglage text, source text NOT NULL,
+  actif boolean NOT NULL DEFAULT true, UNIQUE (domaine, priorite));
 `;
 
 /** Colonnes techniques de chaque table de collection (les colonnes métier viennent après, une par champ déclaré). */

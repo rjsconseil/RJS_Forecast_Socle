@@ -12,7 +12,7 @@ import { collecterAutorisationsMigrations, MIGRATIONS } from './migrations/index
 
 const NON_REPRISES = new Set(['PARAM_tables', 'PARAM_colonnes', 'PARAM_objets_sql', 'PARAM_lectures', 'PARAM_limites',
   'PARAM_empreintes', 'PARAM_lancements', 'PARAM_formules', 'PARAM_reglages', 'PARAM_familles_entrees', 'PARAM_procedures',
-  'PARAM_etats', 'PARAM_transitions']);
+  'PARAM_etats', 'PARAM_transitions', 'PARAM_diagnostics']);
 const CLES_DE_L_INSTALLATEUR = ['@installation', '@payloadSchemaVersion'];
 const PAQUET = 2000;
 

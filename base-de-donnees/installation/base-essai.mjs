@@ -109,7 +109,7 @@ async function reinitialiserSchema(url, version) {
           FOR t IN
             SELECT tablename FROM pg_tables
             WHERE schemaname = sch
-              AND tablename <> ALL(ARRAY['PARAM_tables', 'PARAM_colonnes', 'PARAM_objets_sql', 'PARAM_lectures', 'PARAM_store', 'PARAM_familles_entrees', 'PARAM_procedures', 'PARAM_etats', 'PARAM_transitions'])
+              AND tablename <> ALL(ARRAY['PARAM_tables', 'PARAM_colonnes', 'PARAM_objets_sql', 'PARAM_lectures', 'PARAM_store', 'PARAM_familles_entrees', 'PARAM_procedures', 'PARAM_etats', 'PARAM_transitions', 'PARAM_diagnostics'])
             ORDER BY tablename
           LOOP
             EXECUTE format('SELECT EXISTS (SELECT 1 FROM %I.%I LIMIT 1)', sch, t.tablename) INTO non_vide;

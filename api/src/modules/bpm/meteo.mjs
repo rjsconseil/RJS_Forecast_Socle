@@ -11,6 +11,7 @@ import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { centsInsecables } from '../../socle/format-chiffres.mjs';
 import { agregat } from '../../socle/calc/catalogue/index.mjs';
 import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
+import { evaluerDiagnostic } from '../../../../shared/diagnostics.mjs';
 
 /** Montant signé d'un flux : une entrée en positif, une dépense en négatif. */
 const fluxSigne = (entree, c) => (c === null ? null : entree ? c : -c);
@@ -31,12 +32,20 @@ export const WEATHERS = {
 /** Seuils d'origine de la météo (Réglages › Paramètres du site › Seuils et règles les remplacent). */
 export const METEO_SEUILS = Object.freeze({ meteoOrage: 2, horizonPrevisions: 30, horizonObjectifs: 365, epargneAtteinte: 100 });
 const NOMBRES = ['Zéro', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix'];
-/** La règle de la météo, d'après le nombre d'alertes qui fait l'orage. */
+/** La règle de la météo, d'après le nombre d'alertes qui fait l'orage (cadre unique PARAM_diagnostics). */
 export function weatherRule(orage = METEO_SEUILS.meteoOrage) {
-  const nuages = orage <= 1 ? null : orage === 2 ? 'Un signal en alerte.' : orage === 3 ? 'Un ou deux signaux en alerte.' : `De un à ${NOMBRES[orage - 1]?.toLowerCase() ?? orage - 1} signaux en alerte.`;
+  const regleOrage = evaluerDiagnostic('meteo.temps', [
+    { cle: 'meteo.temps.orageUn', si: orage === 1, texte: () => texteDuSite('meteo.regle.orageUn') },
+    { cle: 'meteo.temps.oragePlusieurs', si: orage !== 1, texte: () => texteDuSite('meteo.regle.oragePlusieurs', { seuil: NOMBRES[orage] ?? orage }) },
+  ]);
+  const regleNuages = orage <= 1 ? null : evaluerDiagnostic('meteo.temps', [
+    { cle: 'meteo.temps.nuagesUn', si: orage === 2, texte: () => texteDuSite('meteo.regle.nuagesUn') },
+    { cle: 'meteo.temps.nuagesDeux', si: orage === 3, texte: () => texteDuSite('meteo.regle.nuagesDeux') },
+    { cle: 'meteo.temps.nuagesPlusieurs', si: orage > 3, texte: () => texteDuSite('meteo.regle.nuagesPlusieurs', { max: NOMBRES[orage - 1]?.toLowerCase() ?? orage - 1 }) },
+  ]);
   return [
-    { weather: 'orage', when: orage === 1 ? 'Un signal en alerte ou plus.' : `${NOMBRES[orage] ?? orage} signaux en alerte ou plus.` },
-    ...(nuages ? [{ weather: 'nuages', when: nuages }] : []),
+    { weather: 'orage', when: regleOrage.texte },
+    ...(regleNuages ? [{ weather: 'nuages', when: regleNuages.texte }] : []),
     { weather: 'eclaircies', when: texteDuSite('meteo.regle.eclaircies') },
     { weather: 'soleil', when: texteDuSite('meteo.regle.soleil') },
   ];
@@ -113,9 +122,15 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
       { kind: 'page', page: r.toCloseCount ? 'cloture' : 'bilans' });
     const d = l.dueSoon;
     const soon = d.lines.length - d.lateCount;
-    out.push(signal('echeances', 'Échéances à régler', d.lateCount ? 'alert' : soon ? 'watch' : 'ok',
+    const echeancesDiag = evaluerDiagnostic('meteo.projet-de-vie', [
+      { cle: 'meteo.projet-de-vie.echeancesRetardEtSemaine', si: Boolean(d.lateCount && soon), texte: () => texteDuSite('meteo.echeances.retardEtSemaine', { nombre: d.lateCount, autres: soon }) },
+      { cle: 'meteo.projet-de-vie.echeancesRetard', si: Boolean(d.lateCount), texte: () => texteDuSite('meteo.echeances.retard', { nombre: d.lateCount }) },
+      { cle: 'meteo.projet-de-vie.echeancesSemaine', si: Boolean(soon), texte: () => texteDuSite('meteo.echeances.semaine', { nombre: soon }) },
+      { cle: 'meteo.projet-de-vie.echeancesAucune', si: true, texte: () => texteDuSite('meteo.echeances.aucune') },
+    ]);
+    out.push(signal('echeances', 'Échéances à régler', echeancesDiag.ton,
       d.lateCount ? `${plural(d.lateCount, 'retard')}` : soon ? `${soon} sous 7 jours` : 'Rien à régler',
-      d.lateCount ? `${plural(d.lateCount, 'règlement')} en retard${soon ? `, ${soon} autre(s) d’ici 7 jours` : ''}.` : soon ? `${plural(soon, 'règlement')} attendu(s) d’ici 7 jours.` : texteDuSite('meteo.echeances.aucune'),
+      echeancesDiag.texte,
       '/projet-de-vie/echeances', 'Régler les échéances', { target: { kind: 'page', page: 'echeances' } }));
     return out;
   }
@@ -184,6 +199,11 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
     const empty = list.filter((x) => !x.view.taskIds.length);
     const done = tasks.filter((t) => t.task.status === 'done').length;
 
+    const retardsDiag = evaluerDiagnostic('meteo.projets', [
+      { cle: 'meteo.projets.tachesEnRetard', si: Boolean(late.length), texte: () => texteDuSite('meteo.taches.enRetard', { taches: `${late.slice(0, 3).map((t) => t.task.title).join(', ')}${late.length > 3 ? '…' : ''}` }) },
+      { cle: 'meteo.projets.tachesSemaine', si: Boolean(week.length), texte: () => texteDuSite('meteo.taches.semaine', { nombre: week.length }) },
+      { cle: 'meteo.projets.tachesDansLesTemps', si: true, texte: () => texteDuSite('meteo.taches.dansLesTemps') },
+    ]);
     const signals = [
       signal('enveloppes', 'Enveloppes des projets', deficits.length ? 'alert' : overruns.length ? 'watch' : unfunded.length ? 'unknown' : 'ok',
         `${funded.length} sur ${list.length} financé(s)`,
@@ -194,9 +214,9 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
       signal('decisions', 'Décisions à prendre', decisions ? 'watch' : 'ok', decisions ? plural(decisions, 'demande') : 'Aucune',
         decisions ? `${plural(decisions, 'demande')} de part ou de dépassement attend(ent) votre accord.` : 'Aucune demande en attente.',
         '/app/gestion-projet/financement', 'Accorder ou refuser', { fragment: 'project-decisions-title', target: { kind: 'decisions', fragment: 'project-decisions-title' } }),
-      signal('retards', 'Tâches en retard', late.length ? 'alert' : week.length ? 'watch' : 'ok',
+      signal('retards', 'Tâches en retard', retardsDiag.ton,
         late.length ? `${plural(late.length, 'tâche')} en retard` : week.length ? `${week.length} à rendre sous 7 jours` : 'Aucun retard',
-        late.length ? `En retard : ${late.slice(0, 3).map((t) => t.task.title).join(', ')}${late.length > 3 ? '…' : ''}.` : week.length ? `${plural(week.length, 'tâche')} arrive(nt) à échéance cette semaine.` : texteDuSite('meteo.taches.dansLesTemps'),
+        retardsDiag.texte,
         '/app/taches', 'Ouvrir les tâches', { target: { kind: 'page', page: 'taches' } }),
       signal('bloquees', 'Tâches bloquées', blocked.length >= 3 ? 'alert' : blocked.length ? 'watch' : 'ok', blocked.length ? plural(blocked.length, 'tâche') : 'Aucune',
         blocked.length ? `Bloquées : ${blocked.slice(0, 3).map((t) => t.task.title).join(', ')}${blocked.length > 3 ? '…' : ''}.` : 'Rien ne bloque le travail.',

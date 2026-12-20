@@ -24,6 +24,7 @@ import {
 import { COLONNES_TECHNIQUES, COLONNES_TECHNIQUES_DU_JOURNAL, TABLES_DE_BASE } from '../schema/tables-de-base.mjs';
 import { CLE_VERSION, versionInstallation } from './version.mjs';
 import { lignesParamEtats, lignesParamTransitions } from '../../shared/etats.mjs';
+import { lignesParamDiagnostics } from '../../shared/diagnostics.mjs';
 
 const COMMENTAIRE = 'RJS Forecast payload: ';
 const RESERVES = new Set(['data', 'ctid', 'tableoid', 'xmin', 'cmin', 'xmax', 'cmax']);
@@ -141,6 +142,13 @@ export function scriptDesTables(plan) {
   if (transitions.length) {
     lignes.push(`INSERT INTO "PARAM_transitions" ("table", champ, depuis, vers, condition) VALUES\n${transitions
       .map((t) => `(${litteral(t.table)}, ${litteral(t.champ)}, ${litteral(t.depuis)}, ${litteral(t.vers)}, ${t.condition ? litteral(t.condition) : 'NULL'})`)
+      .join(',\n')};`);
+  }
+  // Source unique des diagnostics du socle (shared/diagnostics.mjs → PARAM_diagnostics).
+  const diagnostics = lignesParamDiagnostics();
+  if (diagnostics.length) {
+    lignes.push(`INSERT INTO "PARAM_diagnostics" (cle, domaine, famille, titre, ou, priorite, ton, "cleTexte", cible, quand, formule, reglage, source, actif) VALUES\n${diagnostics
+      .map((d) => `(${litteral(d.cle)}, ${litteral(d.domaine)}, ${litteral(d.famille)}, ${litteral(d.titre)}, ${litteral(d.ou)}, ${d.priorite}, ${litteral(d.ton)}, ${d.cleTexte ? litteral(d.cleTexte) : 'NULL'}, ${d.cible ? litteral(d.cible) : 'NULL'}, ${litteral(d.quand)}, ${d.formule ? litteral(d.formule) : 'NULL'}, ${d.reglage ? litteral(d.reglage) : 'NULL'}, ${litteral(d.source)}, ${d.actif})`)
       .join(',\n')};`);
   }
   return lignes.join('\n');

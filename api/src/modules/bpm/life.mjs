@@ -14,6 +14,7 @@ import { addDays, today } from '../budget/api.mjs';
 import { cents } from './format.mjs';
 import { calcul } from '../../socle/calc/catalogue/index.mjs';
 import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
+import { evaluerDiagnostic } from '../../../../shared/diagnostics.mjs';
 import { parcoursOf } from './parcours.mjs';
 import {
   atteint, DUE_ELEMENTS, eur, health, HEALTH_LABEL, joursDeLaPeriode, KEYS, lineOf, manqueSurLeBudgetInitial, OPEN,
@@ -138,41 +139,31 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
           }
         : null,
     };
+    const santeDe = (domaine, propositions) => {
+      const diag = evaluerDiagnostic(domaine, propositions);
+      return health(diag.ton, diag.texte);
+    };
     // Un solde négatif peut venir d'entrées de ce cycle reçues au cycle précédent : le dire plutôt qu'alerter à tort.
-    function advanceExplains(exp) {
-      const adv = f('bpm.recuAvance') ?? 0;
-      const balanced = f('bpm.soldeAvecAvances');
-      if (adv > 0 && balanced !== null && balanced >= 0)
-        return health('watch', texteDuSite('message.sante.solde.avance', { avance: adv, solde: signed(balanced) }));
-      if (adv > 0) return health('alert', texteDuSite('message.sante.solde.negatifAvance', { avance: adv }));
-      return health('alert', texteDuSite('message.sante.solde.negatif'));
-    }
-    function unrealizedText() {
-      const parts = [
-        cy.unrealizedIncomeCount ? `${cy.unrealizedIncomeCount} entrée(s) jamais reçue(s) (${eur(cy.unrealizedIncomeCents)})` : null,
-        cy.unrealizedChargeCount ? `${cy.unrealizedChargeCount} charge(s) jamais réglée(s) (${eur(cy.unrealizedChargeCents)})` : null,
-      ].filter(Boolean);
-      return `Cycle clôturé avec ${parts.join(' et ')} : hors de son résultat. Un règlement tardif comptera à sa date réelle, depuis « Échéances à traiter ».`;
-    }
+    const adv = f('bpm.recuAvance') ?? 0;
+    const balanced = f('bpm.soldeAvecAvances');
+    const ecartInitial = manqueSurLeBudgetInitial(f('bpm.ecartResultat'), f('bpm.revenusPrevus'));
     Object.assign(
       cycleBlock,
-      !cs
-        ? health('unknown', 'Cycle à configurer : renseignez le jour d’ancrage pour suivre la période.')
-        : closure
-          ? closure.resultCents < 0
-            ? health('watch', texteDuSite('message.sante.cycle.negatif'))
-            : unrealized.length
-              ? health('watch', unrealizedText())
-              : health('ok')
-          : expected !== null && expected < 0
-          ? advanceExplains(expected)
-          : cy?.lateIncomeCount
-            ? health('watch', texteDuSite('message.sante.entrees.retard', { nombre: cy.lateIncomeCount }))
-            : !isCurrent && period.status === 'ended'
-              ? health('watch', texteDuSite('message.sante.periode.aCloturer'))
-              : manqueSurLeBudgetInitial(f('bpm.ecartResultat'), f('bpm.revenusPrevus')) !== null
-                ? health('watch', texteDuSite('message.sante.solde.sousBudget', { ecart: manqueSurLeBudgetInitial(f('bpm.ecartResultat'), f('bpm.revenusPrevus')) }))
-                : health('ok'),
+      santeDe('sante.cycle', [
+        { cle: 'sante.cycle.aConfigurer', si: !cs, texte: () => texteDuSite('message.sante.cycle.aConfigurer') },
+        { cle: 'sante.cycle.negatif', si: Boolean(closure && closure.resultCents < 0), texte: () => texteDuSite('message.sante.cycle.negatif') },
+        { cle: 'sante.cycle.nonRealiseesDeux', si: Boolean(closure && unrealized.length && cy?.unrealizedIncomeCount && cy?.unrealizedChargeCount), texte: () => texteDuSite('message.sante.cycle.nonRealiseesDeux', { entrees: cy.unrealizedIncomeCount, montantEntrees: eur(cy.unrealizedIncomeCents), charges: cy.unrealizedChargeCount, montantCharges: eur(cy.unrealizedChargeCents) }) },
+        { cle: 'sante.cycle.nonRealiseesEntrees', si: Boolean(closure && unrealized.length && cy?.unrealizedIncomeCount), texte: () => texteDuSite('message.sante.cycle.nonRealiseesEntrees', { nombre: cy.unrealizedIncomeCount, montant: eur(cy.unrealizedIncomeCents) }) },
+        { cle: 'sante.cycle.nonRealiseesCharges', si: Boolean(closure && unrealized.length && cy?.unrealizedChargeCount), texte: () => texteDuSite('message.sante.cycle.nonRealiseesCharges', { nombre: cy.unrealizedChargeCount, montant: eur(cy.unrealizedChargeCents) }) },
+        { cle: 'sante.cycle.clotureOk', si: Boolean(closure) },
+        { cle: 'sante.cycle.soldeAvance', si: expected !== null && expected < 0 && adv > 0 && balanced !== null && balanced >= 0, texte: () => texteDuSite('message.sante.solde.avance', { avance: adv, solde: signed(balanced) }) },
+        { cle: 'sante.cycle.soldeNegatifAvance', si: expected !== null && expected < 0 && adv > 0, texte: () => texteDuSite('message.sante.solde.negatifAvance', { avance: adv }) },
+        { cle: 'sante.cycle.soldeNegatif', si: expected !== null && expected < 0, texte: () => texteDuSite('message.sante.solde.negatif') },
+        { cle: 'sante.cycle.entreesRetard', si: Boolean(cy?.lateIncomeCount), texte: () => texteDuSite('message.sante.entrees.retard', { nombre: cy.lateIncomeCount }) },
+        { cle: 'sante.cycle.periodeACloturer', si: !isCurrent && period?.status === 'ended', texte: () => texteDuSite('message.sante.periode.aCloturer') },
+        { cle: 'sante.cycle.soldeSousBudget', si: ecartInitial !== null, texte: () => texteDuSite('message.sante.solde.sousBudget', { ecart: ecartInitial }) },
+        { cle: 'sante.cycle.ok', si: true },
+      ]),
     );
 
     // ---------- volets 2 et 3 : charges indispensables et courantes ----------
@@ -211,7 +202,6 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
         });
       const overCount = t?.overCount ?? 0;
       const nearCap = rows.some((r) => r.capCents !== null && r.near);
-      const overText = (kind) => `${overCount} poste(s) ${kind} au-delà de leur plafond${isCurrent ? '' : ' sur cette période'}.`;
       const paidCents = t?.paidCents ?? 0;
       const plannedCents = t?.plannedCents ?? 0;
       const next = openLines.filter((l) => ['due', 'pending'].includes(l.status)).sort((x, y) => x.plannedDate.localeCompare(y.plannedDate))[0] ?? null;
@@ -240,19 +230,27 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
         rows,
         lines: plannedLines.map((l) => lineOf(l, essentials)),
       };
-      if (!period) return { ...block, ...health('unknown', 'Cycle à configurer : aucune période à lire.') };
       if (n === 'indispensable') {
         return {
           ...block,
-          ...(block.lateCount
-            ? health('alert', texteDuSite('message.sante.indispensables.retard', { nombre: block.lateCount }))
-            : overCount
-              ? health('alert', overText('indispensable(s)'))
-              : block.dueTodayCount || nearCap
-                ? health('watch', block.dueTodayCount ? texteDuSite('message.sante.indispensables.aujourdhui', { nombre: block.dueTodayCount }) : texteDuSite('message.sante.indispensables.plafond'))
-                : !plannedLines.length && !paidCents
-                  ? health('unknown', 'Aucune charge indispensable prévue : complétez le budget type (loyer, courses, transport…).')
-                  : health('ok')),
+          ...santeDe('sante.indispensables', [
+            { cle: 'sante.indispensables.sansPeriode', si: !period, texte: () => texteDuSite('message.sante.indispensables.sansPeriode') },
+            { cle: 'sante.indispensables.retard', si: Boolean(block.lateCount), texte: () => texteDuSite('message.sante.indispensables.retard', { nombre: block.lateCount }) },
+            { cle: 'sante.indispensables.plafondDepasse', si: Boolean(overCount && isCurrent), texte: () => texteDuSite('message.sante.indispensables.plafondDepasse', { nombre: overCount }) },
+            { cle: 'sante.indispensables.plafondDepassePeriode', si: Boolean(overCount && !isCurrent), texte: () => texteDuSite('message.sante.indispensables.plafondDepassePeriode', { nombre: overCount }) },
+            { cle: 'sante.indispensables.aujourdhui', si: Boolean(block.dueTodayCount), texte: () => texteDuSite('message.sante.indispensables.aujourdhui', { nombre: block.dueTodayCount }) },
+            { cle: 'sante.indispensables.plafond', si: nearCap, texte: () => texteDuSite('message.sante.indispensables.plafond') },
+            { cle: 'sante.indispensables.aucune', si: !plannedLines.length && !paidCents, texte: () => texteDuSite('message.sante.indispensables.aucune') },
+            { cle: 'sante.indispensables.ok', si: true },
+          ]),
+        };
+      }
+      if (!period) {
+        return {
+          ...block,
+          ...santeDe('sante.courantes', [
+            { cle: 'sante.courantes.sansPeriode', si: true, texte: () => texteDuSite('message.sante.indispensables.sansPeriode') },
+          ]),
         };
       }
       // Charges courantes : ce qui reste pour profiter de la vie de tous les jours, une fois l'essentiel assuré.
@@ -263,15 +261,14 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
         availableCents: available?.valueCents ?? null,
         availableReason: available?.reason ?? null,
         weeklyCents: isCurrent ? directives.weekly?.valueCents ?? null : null,
-        ...(overCount
-          ? health('alert', overText('courant(s)'))
-          : block.lateCount
-            ? health('watch', texteDuSite('message.sante.courantes.retard', { nombre: block.lateCount }))
-            : available?.valueCents !== null && available?.valueCents !== undefined && available.valueCents < 0
-              ? health('watch', texteDuSite('message.sante.courantes.disponible'))
-              : nearCap
-                ? health('watch', texteDuSite('message.sante.courantes.plafond'))
-                : health('ok')),
+        ...santeDe('sante.courantes', [
+          { cle: 'sante.courantes.plafondDepasse', si: Boolean(overCount && isCurrent), texte: () => texteDuSite('message.sante.courantes.plafondDepasse', { nombre: overCount }) },
+          { cle: 'sante.courantes.plafondDepassePeriode', si: Boolean(overCount && !isCurrent), texte: () => texteDuSite('message.sante.courantes.plafondDepassePeriode', { nombre: overCount }) },
+          { cle: 'sante.courantes.retard', si: Boolean(block.lateCount), texte: () => texteDuSite('message.sante.courantes.retard', { nombre: block.lateCount }) },
+          { cle: 'sante.courantes.disponible', si: available?.valueCents !== null && available?.valueCents !== undefined && available.valueCents < 0, texte: () => texteDuSite('message.sante.courantes.disponible') },
+          { cle: 'sante.courantes.plafond', si: nearCap, texte: () => texteDuSite('message.sante.courantes.plafond') },
+          { cle: 'sante.courantes.ok', si: true },
+        ]),
       };
     }
 
@@ -325,15 +322,13 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       projects: list,
       // Financement des projets fils cycle par cycle, lu dans l'interface commune (variante non standard du budget).
       funding: ov.lifeProject.budget?.life?.funding ?? null,
-      ...(life.pendingRequests.length || taskRequests.length
-        ? health('alert', texteDuSite('message.sante.projets.decisions', { nombre: life.pendingRequests.length + taskRequests.length }))
-        : life.billable.length
-          ? health('watch', texteDuSite('message.sante.projets.aFacturer', { nombre: life.billable.length }))
-          : life.deficitCount
-            ? health('watch', texteDuSite('message.sante.projets.deficit', { nombre: life.deficitCount }))
-            : unfundedCount
-              ? health('watch', texteDuSite('message.sante.projets.sansBudget', { nombre: unfundedCount }))
-              : health('ok')),
+      ...santeDe('sante.projets', [
+        { cle: 'sante.projets.decisions', si: Boolean(life.pendingRequests.length || taskRequests.length), texte: () => texteDuSite('message.sante.projets.decisions', { nombre: life.pendingRequests.length + taskRequests.length }) },
+        { cle: 'sante.projets.aFacturer', si: Boolean(life.billable.length), texte: () => texteDuSite('message.sante.projets.aFacturer', { nombre: life.billable.length }) },
+        { cle: 'sante.projets.deficit', si: Boolean(life.deficitCount), texte: () => texteDuSite('message.sante.projets.deficit', { nombre: life.deficitCount }) },
+        { cle: 'sante.projets.sansBudget', si: Boolean(unfundedCount), texte: () => texteDuSite('message.sante.projets.sansBudget', { nombre: unfundedCount }) },
+        { cle: 'sante.projets.ok', si: true },
+      ]),
     };
 
     // ---------- volet 5 : résultats des cycles et objectif d'excédent ----------
@@ -376,21 +371,15 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       firstOpen: cs ? { key: cs.firstOpen.key, label: cs.firstOpen.label, start: cs.firstOpen.start, end: cs.firstOpen.end, status: cs.firstOpen.status } : null,
       closing,
       surplusUseNote: SURPLUS_USE_NOTE,
-      ...(toCloseCount
-        ? health('alert', texteDuSite('message.sante.resultats.aCloturer', { nombre: toCloseCount }))
-        : plan && !plan.onTrack
-          ? health('watch', texteDuSite('message.sante.resultats.retard'))
-          : last && last.resultCents < 0
-            ? health('watch', texteDuSite('message.sante.resultats.dernierNegatif'))
-            : !plan && v.savingsTargetCents === null
-              ? health(
-                  'unknown',
-                  rows.length
-                    // Sans objectif, les clôtures se lisent quand même : les dire avant d'inviter à fixer un repère.
-                    ? `${rows.length} cycle(s) clôturé(s), cumul ${signed(totals?.cumulativeCents ?? 0)}${totals?.negativeCount ? `, dont ${totals.negativeCount} négatif(s)` : ''} : fixez un objectif d’excédent ou une épargne visée dans la vision pour les mesurer.`
-                    : 'Aucun objectif d’excédent ni épargne visée : fixez-en un dans la vision.',
-                )
-              : health('ok')),
+      ...santeDe('sante.resultats', [
+        { cle: 'sante.resultats.aCloturer', si: Boolean(toCloseCount), texte: () => texteDuSite('message.sante.resultats.aCloturer', { nombre: toCloseCount }) },
+        { cle: 'sante.resultats.retard', si: Boolean(plan && !plan.onTrack), texte: () => texteDuSite('message.sante.resultats.retard') },
+        { cle: 'sante.resultats.dernierNegatif', si: Boolean(last && last.resultCents < 0), texte: () => texteDuSite('message.sante.resultats.dernierNegatif') },
+        { cle: 'sante.resultats.sansObjectifClosNegatifs', si: Boolean(!plan && v.savingsTargetCents === null && rows.length && totals?.negativeCount), texte: () => texteDuSite('message.sante.resultats.sansObjectifClosNegatifs', { nombre: rows.length, cumul: signed(totals?.cumulativeCents ?? 0), negatifs: totals.negativeCount }) },
+        { cle: 'sante.resultats.sansObjectifClos', si: Boolean(!plan && v.savingsTargetCents === null && rows.length), texte: () => texteDuSite('message.sante.resultats.sansObjectifClos', { nombre: rows.length, cumul: signed(totals?.cumulativeCents ?? 0) }) },
+        { cle: 'sante.resultats.sansObjectif', si: Boolean(!plan && v.savingsTargetCents === null), texte: () => texteDuSite('message.sante.resultats.sansObjectif') },
+        { cle: 'sante.resultats.ok', si: true },
+      ]),
     };
 
     // ---------- volet 6 : patrimoine du projet de vie ----------
@@ -419,16 +408,15 @@ export function createLife(socle, h, reads, projects, calendar = () => socle.mod
       // `projets.prelevementsCumules` du patrimoine à date, lue telle que la formule l'a employée.
       wealthChargeCents: cents(figures['bpm.patrimoineDisponible']?.inputs?.find((i) => i.name === 'projets.prelevementsCumules')?.value ?? null),
       surplusUseNote: SURPLUS_USE_NOTE,
-      ...(stock === null
-        ? health('unknown', 'Stock d’ouverture à renseigner pour suivre le patrimoine.')
-        : stock < 0
-          // Patrimoine négatif : une simple information (modèle du 10/12/2026), jamais une alerte : l'appli constate.
-          ? health('watch', texteDuSite('message.sante.patrimoine.negatif'))
-          : effect !== null && effect < 0
-            ? health('watch', closure ? 'Ce cycle clôturé a fait baisser le patrimoine.' : 'Ce cycle fait baisser le patrimoine à ce jour.')
-            : pat.objectiveCents === null || pat.objectiveCents === undefined
-              ? health('watch', texteDuSite('message.sante.patrimoine.sansObjectif'))
-              : health('ok')),
+      ...santeDe('sante.patrimoine', [
+        { cle: 'sante.patrimoine.sansStock', si: stock === null, texte: () => texteDuSite('message.sante.patrimoine.sansStock') },
+        // Patrimoine négatif : une simple information (modèle du 10/12/2026), jamais une alerte : l'appli constate.
+        { cle: 'sante.patrimoine.negatif', si: stock < 0, texte: () => texteDuSite('message.sante.patrimoine.negatif') },
+        { cle: 'sante.patrimoine.baisseCloture', si: Boolean(effect !== null && effect < 0 && closure), texte: () => texteDuSite('message.sante.patrimoine.baisseCloture') },
+        { cle: 'sante.patrimoine.baisseEnCours', si: Boolean(effect !== null && effect < 0 && !closure), texte: () => texteDuSite('message.sante.patrimoine.baisseEnCours') },
+        { cle: 'sante.patrimoine.sansObjectif', si: pat.objectiveCents === null || pat.objectiveCents === undefined, texte: () => texteDuSite('message.sante.patrimoine.sansObjectif') },
+        { cle: 'sante.patrimoine.ok', si: true },
+      ]),
     };
 
     const volets = [cycleBlock, indispensable, courante, projectsBlock, resultsBlock, patrimoineBlock];
