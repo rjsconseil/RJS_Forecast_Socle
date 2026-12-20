@@ -8,6 +8,164 @@
 -- Le site lit ces lignes par les lectures `sommesPeriodes` et `progressionExcedent` : il ne recalcule rien.
 
 -- ===================================================================================================================
+-- Cadres communs de la section Budget (postes, budgets du cycle, classification et lignes)
+-- Source unique partagée par bilans, clôture, projet de vie, projets financés, postes et perspectives.
+-- ===================================================================================================================
+
+-- Libellé d'un poste standard (réglage budget.centresStandards), ou « <clé> (retiré) » quand il n'existe plus.
+CREATE OR REPLACE FUNCTION "FUNC_MB_poste_standard"(cle text) RETURNS text
+LANGUAGE sql STABLE AS $$
+  SELECT coalesce(
+    (SELECT s.valeur ->> 'label'
+     FROM jsonb_array_elements(coalesce(outils."FUNC_reglage"('budget.centresStandards'), '[]'::jsonb)) WITH ORDINALITY AS s(valeur, n)
+     WHERE s.valeur ->> 'key' = cle
+     ORDER BY s.n
+     LIMIT 1),
+    coalesce(cle, 'null') || ' (retiré)') $$;
+
+-- Postes du profil : postes standards du réglage (ouverts au type d'utilisateur du profil), puis ses propres fiches.
+-- `sens` : 'charge', 'income' ou NULL (les deux sens).
+CREATE OR REPLACE FUNCTION "FUNC_MB_postes_profil"(profil text, sens text DEFAULT NULL)
+RETURNS TABLE (ref text, key text, label text, direction text, standard boolean, ordre integer)
+LANGUAGE sql STABLE ROWS 30 AS $$
+  SELECT 'std:' || (s.v ->> 'key'), s.v ->> 'key', s.v ->> 'label', s.v ->> 'direction', true, s.n::integer
+  FROM jsonb_array_elements(coalesce(outils."FUNC_reglage"('budget.centresStandards'), '[]'::jsonb)) WITH ORDINALITY AS s(v, n)
+  WHERE (sens IS NULL OR s.v ->> 'direction' = sens)
+    AND (s.v -> 'userTypes' IS NULL OR jsonb_typeof(s.v -> 'userTypes') = 'null'
+         OR (s.v -> 'userTypes') ? (SELECT u."userType" FROM "SY_users" u WHERE u.id = profil))
+  UNION ALL
+  SELECT c.id, c.id, c.label, c.direction, false, (1000000 + c.ord)::integer
+  FROM "MB_cost_centers" c
+  WHERE c.user_id = profil AND (sens IS NULL OR c.direction = sens) $$;
+
+-- Nature d'une charge selon le réglage bpm.chargesIndispensables : 'indispensable', 'courante', ou 'projet'
+-- (ou NULL pour les entrées et pour les charges de projet lorsque `marquer_projet` vaut false).
+CREATE OR REPLACE FUNCTION "FUNC_MB_nature_charge"(
+  sens text, ref text, est_projet boolean DEFAULT false, marquer_projet boolean DEFAULT true)
+RETURNS text LANGUAGE sql STABLE AS $$
+  SELECT CASE WHEN sens <> 'charge' THEN NULL
+              WHEN est_projet THEN CASE WHEN marquer_projet THEN 'projet' ELSE NULL END
+              WHEN coalesce(outils."FUNC_reglage"('bpm.chargesIndispensables'), '[]'::jsonb) ? ref THEN 'indispensable'
+              ELSE 'courante' END $$;
+
+-- Statut d'une échéance au jour donné : réglée, non réalisée (période close), en retard, du jour ou à venir.
+CREATE OR REPLACE FUNCTION "FUNC_MB_statut_echeance"(
+  regle boolean, date_prevue date, jour date, dans_periode_close boolean)
+RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT CASE WHEN regle THEN 'settled'
+              WHEN dans_periode_close THEN 'unrealized'
+              WHEN date_prevue < jour THEN 'late'
+              WHEN date_prevue = jour THEN 'due'
+              ELSE 'pending' END $$;
+
+-- Budgets du cycle d'un profil (budget de vie et/ou budgets de projet rattachés avec leur enveloppe FN_).
+-- `vie` NULL sélectionne tous les budgets de projet du profil ; `en_regime_seulement` ne garde que les projets dotés.
+CREATE OR REPLACE FUNCTION "FUNC_MB_budgets_cycle"(
+  profil text, vie text, inclure_vie boolean DEFAULT true, en_regime_seulement boolean DEFAULT false)
+RETURNS TABLE (id text, projet boolean, "coreProjectId" text, "envelopeId" text, "fundingSource" text,
+               "allocationCents" bigint, "allocationDate" date, ord bigint, name text)
+LANGUAGE sql STABLE ROWS 10 AS $$
+  SELECT b.id, coalesce(b.id <> vie, true), b."coreProjectId", p."envelopeId", e."fundingSource",
+         e."amountCents", e."allocationDate", b.ord, coalesce(p.title, b.name)
+  FROM "MB_budgets" b
+  LEFT JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
+  LEFT JOIN "FN_envelopes" e ON (e.user_id, e.id) = (p.user_id, p."envelopeId")
+  WHERE b.user_id = profil
+    AND ((inclure_vie AND b.id = vie)
+         OR ("FUNC_MB_budget_de_projet"(b.role)
+             AND (vie IS NULL OR b."parentBudgetId" = vie)
+             AND (NOT en_regime_seulement OR "FUNC_FN_enveloppe_en_regime"(e."amountCents", e."allocationDate")))) $$;
+
+-- Lignes réglées du registre d'un budget de vie sur une fenêtre : ses mouvements réglés à leur date réelle, et les
+-- mouvements validés des projets qu'il finance par le cycle, à leur date d'imputation (comptés dans le cycle de leur
+-- validation). Chaque mouvement est relié à son budget (nom, rôle), à son poste et à sa nature de charge.
+CREATE OR REPLACE FUNCTION "FUNC_MB_lignes_reglees"(profil text, vie text, debut date, fin date)
+RETURNS TABLE (id text, "budgetId" text, direction text, "realizedCents" bigint, "realizedDate" date,
+               "selectedDate" date, label text, "costCenterRef" text, "costCenterLabel" text,
+               "projectCharge" boolean, "budgetName" text, nature text)
+LANGUAGE sql STABLE ROWS 50 AS $$
+  WITH l AS (
+    SELECT o.id, o."budgetId", o.direction, o."realizedAmountCents" AS cents, o."realizedDate" AS reelle,
+           "FUNC_MQ_date_imputation"(o."accountingDate", o."realizedDate") AS choisie, o.label, o."costCenterId",
+           o."standardCostCenter", false AS projet
+    FROM "MQ_operations" o
+    WHERE o.user_id = profil AND o."budgetId" = vie AND "FUNC_MQ_mouvement_regle"(o.status)
+      AND outils."FUNC_dans_periode"(o."realizedDate", debut, fin)
+    UNION ALL
+    SELECT o.id, o."budgetId", o.direction, o."realizedAmountCents", o."realizedDate", i."effectiveAccountingDate",
+           o.label, o."costCenterId", o."standardCostCenter", true
+    FROM "VIEW_MP_imputations" i
+    JOIN "MQ_operations" o ON (o.user_id, o.id) = (i.user_id, i.id)
+    WHERE i.user_id = profil AND i."parentBudgetId" = vie AND i."effectiveFundingSource" = 'cycle'
+      AND outils."FUNC_dans_periode"(i."effectiveAccountingDate", debut, fin)
+  )
+  SELECT l.id, l."budgetId", l.direction, l.cents, l.reelle, l.choisie, btrim(l.label),
+         "FUNC_MB_ref_poste"(l."costCenterId", l."standardCostCenter"),
+         CASE WHEN l."costCenterId" IS NOT NULL THEN c.label ELSE "FUNC_MB_poste_standard"(l."standardCostCenter") END,
+         l.projet, b.name,
+         "FUNC_MB_nature_charge"(l.direction, "FUNC_MB_ref_poste"(l."costCenterId", l."standardCostCenter"),
+                                 l.projet OR "FUNC_MB_budget_de_projet"(b.role), true)
+  FROM l
+  JOIN "MB_budgets" b ON (b.user_id, b.id) = (profil, l."budgetId")
+  LEFT JOIN "MB_cost_centers" c ON (c.user_id, c.id) = (profil, l."costCenterId") $$;
+
+-- Cadre unique des lignes prévues sur une fenêtre, par date prévue ("FUNC_MB_echeances"), paramétré par `portee` :
+--   'vie'     : budget de vie seul (bilans) ;
+--   'cloture' : budget de vie + projets en régime, hors dépenses de projet imputées au patrimoine (clôture/impacts) ;
+--   'cycle'   : budget de vie + tous ses budgets de projet ; les lignes de projet sur patrimoine restent ouvertes
+--               (non marquées 'unrealized' en période close) ; porte nature de charge et écart réglé − prévu (projet de vie).
+CREATE OR REPLACE FUNCTION "FUNC_MB_lignes_prevues_cadre"(
+  profil text, vie text, lien text, debut date, fin date, jour date, portee text DEFAULT 'vie')
+RETURNS TABLE (id text, "pointId" text, kind text, "operationId" text, "recurrenceId" text, "occurrenceDate" date,
+               "budgetId" text, projet boolean, direction text, label text, "plannedDate" date, "plannedCents" bigint,
+               "realizedDate" date, "realizedCents" bigint, settled boolean, "costCenterId" text,
+               "standardCostCenter" text, "categoryId" text, "taskId" text, ref text, nature text,
+               point boolean, status text, herite boolean, "ecartCents" bigint)
+LANGUAGE sql STABLE ROWS 50 AS $$
+  WITH b AS (
+    SELECT x.id, x.projet, x."fundingSource"
+    FROM "FUNC_MB_budgets_cycle"(profil, vie, true, portee = 'cloture') x
+    WHERE portee <> 'vie' OR NOT x.projet
+  ),
+  base AS (
+    SELECT e.*, b.projet,
+           "FUNC_MB_ref_poste"(e."costCenterId", e."standardCostCenter") AS ref,
+           CASE WHEN b.projet THEN
+             "FUNC_MP_source_financement"(o."fundingSource",
+                                          CASE WHEN o.id IS NOT NULL THEN o."plannedFundingSource" ELSE r."plannedFundingSource" END,
+                                          b."fundingSource")
+           END AS source_effective,
+           o."entryStatus", o.status AS op_status, o."carriedFromLineId", o."closedAt",
+           o."lastChange", o."realizedAmountCents" AS op_realized, o."amountCents" AS op_amount
+    FROM "FUNC_MB_echeances"(profil, debut, fin, jour) e
+    JOIN b ON b.id = e."budgetId"
+    LEFT JOIN "MQ_operations" o ON portee <> 'vie' AND (o.user_id, o.id) = (profil, e."operationId")
+    LEFT JOIN "MB_recurrences" r ON portee <> 'vie' AND (r.user_id, r.id) = (profil, e."recurrenceId")
+  )
+  SELECT x.id,
+         coalesce(x."recurrenceId" || '@' || to_char(x."occurrenceDate", 'YYYY-MM-DD'), x.id),
+         x.kind, x."operationId", x."recurrenceId", x."occurrenceDate", x."budgetId", x.projet,
+         x.direction, x.label, x."plannedDate", x."plannedCents", x."realizedDate", x."realizedCents",
+         x.settled, x."costCenterId", x."standardCostCenter", x."categoryId", x."taskId",
+         x.ref,
+         CASE WHEN portee = 'cycle' THEN "FUNC_MB_nature_charge"(x.direction, x.ref, x.projet, false) END,
+         x.kind = 'occurrence' OR x."recurrenceId" IS NOT NULL
+           OR CASE WHEN x."entryStatus" IS NOT NULL THEN x."entryStatus" = 'planned'
+                   ELSE x.op_status <> 'realized' OR x."carriedFromLineId" IS NOT NULL OR x."closedAt" IS NOT NULL
+                        OR coalesce(x."lastChange" ->> 'command' = 'realizeOperation', false) END,
+         "FUNC_MB_statut_echeance"(
+           x.settled, x."plannedDate", jour,
+           NOT (x.projet AND x.source_effective = 'patrimoine')
+             AND EXISTS (SELECT 1 FROM "CL_closures" k
+                         WHERE k.user_id = profil AND k."cycleLinkId" = lien
+                           AND outils."FUNC_dans_periode"(x."plannedDate", k."periodStart", k."periodEnd"))),
+         x."carriedFromLineId" IS NOT NULL,
+         coalesce("FUNC_MQ_ecart"(x.op_status, x.op_realized, x.op_amount),
+                  coalesce(x."realizedCents", x."plannedCents") - x."plannedCents")
+  FROM base x
+  WHERE portee <> 'cloture' OR NOT x.projet OR x.source_effective <> 'patrimoine' $$;
+
+-- ===================================================================================================================
 -- Calculs (fonctions d'appoint des procédures)
 -- ===================================================================================================================
 

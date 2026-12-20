@@ -14,86 +14,24 @@
 -- Fonctions d'appoint
 -- ===================================================================================================================
 
--- Cadre de la clôture d'un profil, au jour donné : la période à clore est la première période non close du cycle si
--- elle est terminée (phase « to_close »), sinon la période courante (phase « running ») ; la suivante ; les cycles
--- où un point peut se reporter (à partir du plus tardif de la suivante et de la courante, autant que le réglage
--- seuil.report.cycles, leurs clés dans l'ordre) ; le nombre de cycles terminés en attente derrière la période à clore
--- (retard). Les reports décidés vivent dans la table normalisée `CL_closing_decisions` (zéro JSONB).
+-- Cadre de la clôture d'un profil, au jour donné (projection spécialisée du cadre unique FUNC_CL_liaisons_cadre) :
+-- période à clore et suivante, fenêtre des cycles où un point peut se reporter (seuil.report.cycles), et retard.
 CREATE OR REPLACE FUNCTION "FUNC_CL_cloture_cadre"(profil text, jour date)
 RETURNS TABLE (id text, vie text, ancrage integer, phase text, rang integer, "periodKey" text, "periodStart" date,
                "periodEnd" date, "nextKey" text, "nextStart" date, "nextEnd" date, "reportDebut" integer,
                "reportNombre" integer, "reportCles" text[], retard integer)
 LANGUAGE sql STABLE AS $$
-  WITH c AS (
-    SELECT l.id, m."budgetId" AS vie, l."anchorDay" AS ancrage,
-           "FUNC_CL_periode_rang"(l."startDate", l."anchorDay") AS premier,
-           greatest("FUNC_CL_periode_rang"(l."startDate", l."anchorDay"), "FUNC_CL_periode_rang"(jour, l."anchorDay")) AS courant,
-           (SELECT max(split_part(k."periodKey", '-', 1)::integer * 12 + split_part(k."periodKey", '-', 2)::integer - 1)
-            FROM "CL_closures" k WHERE k.user_id = l.user_id AND k."cycleLinkId" = l.id) AS dernier_clos
-    FROM "CL_cycle_links" l
-    JOIN "CL_bpm_compositions" m ON (m.user_id, m.id) = (l.user_id, l."bpmCompositionId")
-    WHERE l.user_id = profil AND "FUNC_CL_cycle_actif"(l.state)
-  ),
-  o AS (SELECT c.*, coalesce(c.dernier_clos + 1, c.premier) AS ouvert FROM c),
-  p AS (
-    SELECT o.*, CASE WHEN "FUNC_CL_periode_fin"(o.ouvert, o.ancrage) < jour THEN 'to_close' ELSE 'running' END AS phase,
-           CASE WHEN "FUNC_CL_periode_fin"(o.ouvert, o.ancrage) < jour THEN o.ouvert ELSE o.courant END AS rang
-    FROM o
-  )
-  SELECT p.id, p.vie, p.ancrage, p.phase, p.rang, "FUNC_CL_periode_cle"(p.rang), "FUNC_CL_periode_debut"(p.rang, p.ancrage),
-         "FUNC_CL_periode_fin"(p.rang, p.ancrage), "FUNC_CL_periode_cle"(p.rang + 1),
-         "FUNC_CL_periode_debut"(p.rang + 1, p.ancrage), "FUNC_CL_periode_fin"(p.rang + 1, p.ancrage),
-         greatest(p.rang + 1, p.courant), outils."FUNC_reglage_entier"('seuil.report.cycles'),
+  SELECT p."cycleLinkId", p.vie, p.ancrage, p.phase, p."clotureRang",
+         "FUNC_CL_periode_cle"(p."clotureRang"), "FUNC_CL_periode_debut"(p."clotureRang", p.ancrage),
+         "FUNC_CL_periode_fin"(p."clotureRang", p.ancrage), "FUNC_CL_periode_cle"(p."clotureRang" + 1),
+         "FUNC_CL_periode_debut"(p."clotureRang" + 1, p.ancrage), "FUNC_CL_periode_fin"(p."clotureRang" + 1, p.ancrage),
+         greatest(p."clotureRang" + 1, p.courant), outils."FUNC_reglage_entier"('seuil.report.cycles'),
          ARRAY(SELECT "FUNC_CL_periode_cle"(g.rang)
-               FROM generate_series(greatest(p.rang + 1, p.courant),
-                                    greatest(p.rang + 1, p.courant) + outils."FUNC_reglage_entier"('seuil.report.cycles') - 1) AS g(rang)
+               FROM generate_series(greatest(p."clotureRang" + 1, p.courant),
+                                    greatest(p."clotureRang" + 1, p.courant) + outils."FUNC_reglage_entier"('seuil.report.cycles') - 1) AS g(rang)
                ORDER BY g.rang),
-         greatest(0, p.courant - p.ouvert)
-  FROM p $$;
-
--- Lignes prévues d'une fenêtre pour la clôture, par date prévue ("FUNC_MB_echeances") : celles du budget de vie et
--- celles des projets de la vie qu'il finance (projets en régime : enveloppe et date d'attribution), sauf les dépenses
--- de projet imputées au patrimoine (hors cycle). Chaque ligne dit si elle est un point du cycle : une occurrence de
--- récurrence, ou une saisie prévue (statut d'entrée « planned » ; repli sur son historique pour les données
--- anciennes), et son état au jour donné (réglée, non réalisée dans une période close, en retard, du jour, à venir).
-CREATE OR REPLACE FUNCTION "FUNC_CL_lignes_cloture"(profil text, vie text, lien text, debut date, fin date, jour date)
-RETURNS TABLE (id text, "pointId" text, kind text, "operationId" text, "recurrenceId" text, "occurrenceDate" date,
-               "budgetId" text, projet boolean, direction text, label text, "plannedDate" date, "plannedCents" bigint,
-               "realizedDate" date, "realizedCents" bigint, settled boolean, "costCenterId" text,
-               "standardCostCenter" text, "categoryId" text, "taskId" text, point boolean, status text, herite boolean)
-LANGUAGE sql STABLE AS $$
-  WITH b AS (
-    SELECT x.id, x.id <> vie AS projet, e."fundingSource"
-    FROM "MB_budgets" x
-    LEFT JOIN "MP_core_projects" p ON (p.user_id, p.id) = (x.user_id, x."coreProjectId")
-    LEFT JOIN "FN_envelopes" e ON (e.user_id, e.id) = (p.user_id, p."envelopeId")
-    WHERE x.user_id = profil
-      AND (x.id = vie OR (x."parentBudgetId" = vie AND x.role = 'standard'
-                          AND e."amountCents" IS NOT NULL AND e."allocationDate" IS NOT NULL))
-  )
-  SELECT e.id, coalesce(e."recurrenceId" || '@' || to_char(e."occurrenceDate", 'YYYY-MM-DD'), e.id), e.kind, e."operationId",
-         e."recurrenceId", e."occurrenceDate", e."budgetId", b.projet, e.direction, e.label, e."plannedDate", e."plannedCents",
-         e."realizedDate", e."realizedCents", e.settled, e."costCenterId", e."standardCostCenter", e."categoryId", e."taskId",
-         e.kind = 'occurrence' OR e."recurrenceId" IS NOT NULL
-           OR CASE WHEN o."entryStatus" IS NOT NULL THEN o."entryStatus" = 'planned'
-                   ELSE o.status <> 'realized' OR o."carriedFromLineId" IS NOT NULL OR o."closedAt" IS NOT NULL
-                        OR coalesce(o."lastChange" ->> 'command' = 'realizeOperation', false) END,
-         CASE WHEN e.settled THEN 'settled'
-              WHEN EXISTS (SELECT 1 FROM "CL_closures" k
-                           WHERE k.user_id = profil AND k."cycleLinkId" = lien
-                             AND outils."FUNC_dans_periode"(e."plannedDate", k."periodStart", k."periodEnd")) THEN 'unrealized'
-              WHEN e."plannedDate" < jour THEN 'late'
-              WHEN e."plannedDate" = jour THEN 'due'
-              ELSE 'pending' END,
-         o."carriedFromLineId" IS NOT NULL
-  FROM "FUNC_MB_echeances"(profil, debut, fin, jour) e
-  JOIN b ON b.id = e."budgetId"
-  LEFT JOIN "MQ_operations" o ON (o.user_id, o.id) = (profil, e."operationId")
-  LEFT JOIN "MB_recurrences" r ON (r.user_id, r.id) = (profil, e."recurrenceId")
-  WHERE NOT b.projet
-     OR "FUNC_MP_source_financement"(o."fundingSource",
-                                     CASE WHEN o.id IS NOT NULL THEN o."plannedFundingSource" ELSE r."plannedFundingSource" END,
-                                     b."fundingSource") <> 'patrimoine' $$;
+         p.retard
+  FROM "FUNC_CL_liaisons_cadre"(profil, jour) p $$;
 
 -- Points du cycle à clore : (1) les échéances prévues de la période (budget de vie, projets financés par le cycle)
 -- qui sont des points, closes si réglées, reportées si un report valable les vise, ouvertes sinon ; (2) les
@@ -123,38 +61,36 @@ LANGUAGE sql STABLE AS $$
   ),
   l AS (
     SELECT c.id AS lien, c."periodEnd" AS fin, x.*
-    FROM c CROSS JOIN LATERAL "FUNC_CL_lignes_cloture"(profil, c.vie, c.id, c."periodStart", c."periodEnd", jour) x
+    FROM c CROSS JOIN LATERAL "FUNC_MB_lignes_prevues_cadre"(profil, c.vie, c.id, c."periodStart", c."periodEnd", jour, 'cloture') x
     WHERE x.point
   ),
   ecarte AS (
-    SELECT c.id AS lien, o.*, b.id <> c.vie AS projet
+    SELECT c.id AS lien, o.*, b.projet
     FROM c
-    JOIN "MB_budgets" b ON b.user_id = profil
-    LEFT JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
-    LEFT JOIN "FN_envelopes" e ON (e.user_id, e.id) = (p.user_id, p."envelopeId")
+    CROSS JOIN LATERAL "FUNC_MB_budgets_cycle"(profil, c.vie, true, true) b
     JOIN "MQ_operations" o ON o.user_id = profil AND o."budgetId" = b.id
-    WHERE (b.id = c.vie OR (b."parentBudgetId" = c.vie AND b.role = 'standard'
-                            AND e."amountCents" IS NOT NULL AND e."allocationDate" IS NOT NULL))
-      AND o.status = 'cancelled' AND o."cancelledFrom" = 'planned' AND o."carriedToPeriodKey" IS NULL
+    WHERE o.status = 'cancelled' AND o."cancelledFrom" = 'planned' AND o."carriedToPeriodKey" IS NULL
       AND coalesce(o."cancelReason", '') NOT LIKE 'Reportée%'
       AND outils."FUNC_dans_periode"(o.date, c."periodStart", c."periodEnd")
-      AND (b.id = c.vie OR "FUNC_MP_source_financement"(o."fundingSource", o."plannedFundingSource", e."fundingSource") <> 'patrimoine')
+      AND (NOT b.projet OR "FUNC_MP_source_financement"(o."fundingSource", o."plannedFundingSource", b."fundingSource") <> 'patrimoine')
+  ),
+  bp AS (
+    SELECT c.id AS lien, c."periodStart" AS debut, c."periodEnd" AS fin, b.id AS "budgetId", b."envelopeId"
+    FROM c
+    CROSS JOIN LATERAL "FUNC_MB_budgets_cycle"(profil, c.vie, false, false) b
+    WHERE b."envelopeId" IS NOT NULL
   ),
   d AS (
-    SELECT c.id AS lien, c."periodStart" AS debut, c."periodEnd" AS fin, 'overrun'::text AS sorte, x.id, b.id AS "budgetId",
+    SELECT bp.lien, bp.debut, bp.fin, 'overrun'::text AS sorte, x.id, bp."budgetId",
            CASE WHEN x."requesterType" = 'task' THEN x."requesterId" END AS "taskId",
            x."amountCents", x.status, x."requestedAt", x."decidedAt"
-    FROM c
-    JOIN "MB_budgets" b ON b.user_id = profil AND b."parentBudgetId" = c.vie AND b.role = 'standard'
-    JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
-    JOIN "FN_envelope_overruns" x ON x.user_id = profil AND x."envelopeId" = p."envelopeId"
+    FROM bp
+    JOIN "FN_envelope_overruns" x ON x.user_id = profil AND x."envelopeId" = bp."envelopeId"
     UNION ALL
-    SELECT c.id, c."periodStart", c."periodEnd", 'request', x.id, b.id,
+    SELECT bp.lien, bp.debut, bp.fin, 'request', x.id, bp."budgetId",
            x."requesterId", x."amountCents", x.status, x."requestedAt", x."decidedAt"
-    FROM c
-    JOIN "MB_budgets" b ON b.user_id = profil AND b."parentBudgetId" = c.vie AND b.role = 'standard'
-    JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
-    JOIN "FN_envelope_requests" x ON x.user_id = profil AND x."envelopeId" = p."envelopeId"
+    FROM bp
+    JOIN "FN_envelope_requests" x ON x.user_id = profil AND x."envelopeId" = bp."envelopeId"
      AND x."overrunId" IS NULL AND x."requesterType" = 'task'
   )
   SELECT l."pointId", l.lien, l.id, 'line', CASE WHEN l.projet THEN 'projects' WHEN l.direction = 'income' THEN 'income' ELSE 'charges' END,
@@ -280,7 +216,7 @@ BEGIN
              CASE WHEN l.projet THEN 'projects' WHEN l.kind = 'occurrence' OR l."recurrenceId" IS NOT NULL THEN 'recurring'
                   ELSE 'planned' END AS sorte,
              ''::text AS cle, l.direction, l."plannedCents"
-      FROM c CROSS JOIN LATERAL "FUNC_CL_lignes_cloture"($1, c.vie, c.id, c."nextStart", c."nextEnd", $2) l
+      FROM c CROSS JOIN LATERAL "FUNC_MB_lignes_prevues_cadre"($1, c.vie, c.id, c."nextStart", c."nextEnd", $2, 'cloture') l
       WHERE NOT l.settled
       UNION ALL
       SELECT p."cycleLinkId", 'deferred', '', p.direction, p."plannedCents" FROM r p

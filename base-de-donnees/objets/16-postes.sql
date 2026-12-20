@@ -24,12 +24,8 @@ LANGUAGE plpgsql STABLE AS $$
 BEGIN
   RETURN QUERY EXECUTE format($q$
     WITH p AS (
-      SELECT c."periodKey", c."periodStart", c."periodEnd", c.vie, k.id AS cloture,
-             coalesce(k."capsFrozen", false) AS "capsFrozen"
-      FROM "FUNC_CL_vie_cadre"($1, $2) c
-      JOIN "CL_cycle_links" l ON (l.user_id, l.id) = ($1, c."cycleLinkId")
-      LEFT JOIN "CL_closures" k ON (k.user_id, k."cycleLinkId", k."periodKey") = ($1, c."cycleLinkId", c."periodKey")
-      WHERE l.state = 'active'
+      SELECT c."periodKey", c."periodStart", c."periodEnd", c.vie, c."closureId" AS cloture, c."capsFrozen"
+      FROM "FUNC_CL_cadre_periodes"($1, $2) c
     ),
     -- Lignes de la période, sur un même format : 0 règlement du budget de vie, 1 charge de projet validée,
     -- 2 échéance du budget de vie non réglée (attendue, ou non réalisée si la période est close).
@@ -48,13 +44,8 @@ BEGIN
     ),
     -- Postes du profil : standards du réglage (selon son type d'utilisateur), puis ses propres fiches.
     k AS (
-      SELECT 'std:' || (s.v ->> 'key') AS ref, s.v ->> 'key' AS cle, s.v ->> 'label' AS libelle, s.v ->> 'direction' AS sens,
-             true AS std, s.n::integer AS ordre
-      FROM jsonb_array_elements(coalesce(outils."FUNC_reglage"('budget.centresStandards'), '[]'::jsonb)) WITH ORDINALITY AS s(v, n)
-      WHERE s.v -> 'userTypes' IS NULL OR jsonb_typeof(s.v -> 'userTypes') = 'null'
-         OR (s.v -> 'userTypes') ? (SELECT u."userType" FROM "SY_users" u WHERE u.id = $1)
-      UNION ALL
-      SELECT c.id, c.id, c.label, c.direction, false, (1000000 + c.ord)::integer FROM "MB_cost_centers" c WHERE c.user_id = $1
+      SELECT ref, key AS cle, label AS libelle, direction AS sens, standard AS std, ordre
+      FROM "FUNC_MB_postes_profil"($1, NULL)
     ),
     -- Postes retirés encore portés par une ligne de la période, dans l'ordre où les lignes les citent.
     r AS (
