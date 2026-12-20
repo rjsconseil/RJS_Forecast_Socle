@@ -4,11 +4,11 @@
 // Aucune écriture ici ; les commandes vivent dans funding-commands.mjs / funding-project.mjs.
 import { DomainError, fail } from '../../socle/errors.mjs';
 import { booleen } from '../../socle/validation.mjs';
-import { CADENCES } from './recurrence.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
 import { lectureEnVigueur } from '../../socle/data/lectures.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { centsTexte, date } from '../../socle/format-chiffres.mjs';
+import { codesDe } from '../../../../shared/etats.mjs';
 
 /** Centimes → « 1 234,50 € » et AAAA-MM-JJ → date, selon les formats réglés pour tout le site. */
 export const fmt = (cents) => centsTexte(cents);
@@ -25,9 +25,9 @@ export const OVERRUN_STATUS = {
 };
 /** Choix « projet essentiel » (classement des dépenses du budget) : un booléen, non essentiel par défaut. */
 export const essentielDe = (value) => booleen('essential', value, { message: 'Le choix « essentiel » est oui ou non.' });
-export const RETURN_CADENCES = ['once', ...CADENCES];
-export const FUNDING_SOURCES = ['cycle', 'patrimoine'];
-export const TASK_COST_MODES = ['time-left', 'time-spent'];
+export const RETURN_CADENCES = codesDe('cadenceRetour');
+export const FUNDING_SOURCES = codesDe('source');
+export const TASK_COST_MODES = codesDe('modeCoutTache');
 export const REQUEST_STATUS = listeSysteme('demandes.statut');
 
 /** Budget standard rattaché à un projet du noyau, ou null. */

@@ -7,29 +7,30 @@
 // de code s'ajoute ici, sans autre écriture.
 import { fail } from './errors.mjs';
 import { currentRuntime } from './runtime-context.mjs';
+import { valeursListeSysteme } from '../../../shared/etats.mjs';
 
 const v = (cle, libelle) => ({ cle, libelle });
 
 /** Les listes système, dans l'ordre de la page, par famille. */
 export const LISTES_SYSTEME = [
   { key: 'taches.statut', famille: 'Projets et tâches', label: 'Statuts des tâches',
-    valeurs: [v('todo', 'À faire'), v('blocked', 'À prioriser'), v('doing', 'En cours'), v('done', 'Terminée')] },
+    valeurs: valeursListeSysteme('statutTache') },
   { key: 'projets.priorite', famille: 'Projets et tâches', label: 'Priorités des projets',
     valeurs: [v('low', 'Basse'), v('medium', 'Moyenne'), v('high', 'Élevée')] },
   { key: 'demandes.statut', famille: 'Projets et tâches', label: 'Statuts des demandes de part et de dépassement',
-    valeurs: [v('pending', 'À valider par le projet'), v('awaiting-life', 'Autorisation du budget du projet de vie attendue'), v('approved', 'Montant accordé'), v('refused', 'Demande refusée'), v('cancelled', 'Demande annulée')] },
+    valeurs: valeursListeSysteme('statutDemande') },
   { key: 'projets.etatBudget', famille: 'Projets et tâches', label: 'États du budget des projets',
     valeurs: [v('unallocated', 'Sans budget attribué'), v('ok', 'Dans son budget'), v('at-risk', 'Engagé au-delà du budget'), v('deficit', 'En dépassement')] },
   { key: 'echeances.statut', famille: 'Budget et cycles', label: 'Statuts des échéances',
     valeurs: [v('settled', 'Réglé'), v('due', 'Du jour'), v('late', 'En retard'), v('pending', 'À venir'), v('unrealized', 'Non réalisé')] },
   { key: 'recurrences.cadence', famille: 'Budget et cycles', label: 'Cadences',
-    valeurs: [v('once', 'Ponctuelle'), v('weekly', 'Hebdomadaire'), v('monthly', 'Mensuelle'), v('yearly', 'Annuelle')] },
+    valeurs: valeursListeSysteme('cadenceRetour') },
   { key: 'charges.nature', famille: 'Budget et cycles', label: 'Natures des charges',
     valeurs: [v('indispensable', 'Charges indispensables'), v('courante', 'Charges courantes'), v('projet', 'Charges des projets de la vie')] },
   { key: 'budget.famille', famille: 'Budget et cycles', label: 'Cases du budget',
     valeurs: [v('revenu.recurrent', 'Revenus : base récurrente'), v('revenu.ponctuel', 'Revenus ponctuels'), v('depense.recurrente.essentielle', 'Dépenses récurrentes essentielles'), v('depense.recurrente.non-essentielle', 'Dépenses récurrentes non essentielles'), v('depense.ponctuelle.essentielle', 'Dépenses non récurrentes essentielles'), v('depense.ponctuelle.non-essentielle', 'Dépenses non récurrentes non essentielles')] },
   { key: 'postes.sens', famille: 'Budget et cycles', label: 'Sens des postes',
-    valeurs: [v('income', 'Revenu'), v('charge', 'Charge')] },
+    valeurs: valeursListeSysteme('sens') },
   { key: 'bilans.statut', famille: 'Budget et cycles', label: 'États des cycles',
     valeurs: [v('closed', 'Clos'), v('ended', 'Terminé, à clôturer'), v('current', 'En cours')] },
   { key: 'depenses.regroupement', famille: 'Budget et cycles', label: 'Regroupements des dépenses',

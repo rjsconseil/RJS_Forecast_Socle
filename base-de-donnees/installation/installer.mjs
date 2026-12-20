@@ -23,6 +23,7 @@ import {
 } from '../schema/declarations.mjs';
 import { COLONNES_TECHNIQUES, COLONNES_TECHNIQUES_DU_JOURNAL, TABLES_DE_BASE } from '../schema/tables-de-base.mjs';
 import { CLE_VERSION, versionInstallation } from './version.mjs';
+import { lignesParamEtats, lignesParamTransitions } from '../../shared/etats.mjs';
 
 const COMMENTAIRE = 'RJS Forecast payload: ';
 const RESERVES = new Set(['data', 'ctid', 'tableoid', 'xmin', 'cmin', 'xmax', 'cmax']);
@@ -127,6 +128,20 @@ export function scriptDesTables(plan) {
   if (catalogue.length) {
     lignes.push(`INSERT INTO "PARAM_colonnes" (table_name, field_key, column_name, column_type) VALUES\n${catalogue
       .map((c) => `(${c.map(litteral).join(', ')})`).join(',\n')};`);
+  }
+  // Source unique des états et transitions (shared/etats.mjs → PARAM_etats & PARAM_transitions).
+  const etats = lignesParamEtats();
+  if (etats.length) {
+    const tableauSql = (xs) => (xs.length ? `ARRAY[${xs.map(litteral).join(', ')}]::text[]` : `'{}'::text[]`);
+    lignes.push(`INSERT INTO "PARAM_etats" (entite, "table", champ, code, "cleListe", libelle, groupes, ordre, initial, terminal) VALUES\n${etats
+      .map((e) => `(${litteral(e.entite)}, ${litteral(e.table)}, ${litteral(e.champ)}, ${litteral(e.code)}, ${litteral(e.cleListe)}, ${litteral(e.libelle)}, ${tableauSql(e.groupes)}, ${e.ordre}, ${e.initial}, ${e.terminal})`)
+      .join(',\n')};`);
+  }
+  const transitions = lignesParamTransitions();
+  if (transitions.length) {
+    lignes.push(`INSERT INTO "PARAM_transitions" ("table", champ, depuis, vers, condition) VALUES\n${transitions
+      .map((t) => `(${litteral(t.table)}, ${litteral(t.champ)}, ${litteral(t.depuis)}, ${litteral(t.vers)}, ${t.condition ? litteral(t.condition) : 'NULL'})`)
+      .join(',\n')};`);
   }
   return lignes.join('\n');
 }

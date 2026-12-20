@@ -2,34 +2,20 @@
 // Constantes canoniques, prédicats purs et noms d'extensions partagés avec la base (schema/declarations.mjs)
 // et les spécialisations consommatrices (Projets de la vie, Projet de vie, et tout futur domaine financé).
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
+import { codesDe, estDansGroupe, libellesDe } from '../../../../shared/etats.mjs';
 
-export const ENVELOPE_STATUSES = Object.freeze(['active', 'abandoned', 'closed']);
+export const ENVELOPE_STATUSES = codesDe('statutEnveloppe');
 export const ENVELOPE_TARGET_TYPES = Object.freeze(['coreProject']);
-export const FUNDING_SOURCES = Object.freeze(['cycle', 'patrimoine']);
-export const TASK_COST_MODES = Object.freeze(['time-left', 'time-spent']);
-export const OVERRUN_STATUSES = Object.freeze(['pending', 'approved', 'refused', 'billed', 'cancelled']);
-export const OVERRUN_REASONS = Object.freeze(['ventilation', 'reglement']);
-export const REQUEST_STATUSES = Object.freeze(['pending', 'awaiting-life', 'approved', 'refused', 'cancelled']);
-export const RETURN_CADENCES = Object.freeze(['once', 'weekly', 'monthly', 'yearly']);
+export const FUNDING_SOURCES = codesDe('source');
+export const TASK_COST_MODES = codesDe('modeCoutTache');
+export const OVERRUN_STATUSES = codesDe('statutDepassement');
+export const OVERRUN_REASONS = codesDe('raisonDepassement');
+export const REQUEST_STATUSES = codesDe('statutDemande');
+export const RETURN_CADENCES = codesDe('cadenceRetour');
 
-export const ENVELOPE_STATUS_LABELS = Object.freeze({
-  active: 'Active',
-  abandoned: 'Abandonnée',
-  closed: 'Clôturée',
-});
-
-export const OVERRUN_REASON_LABELS = Object.freeze({
-  ventilation: 'Part de budget d’un sous-élément',
-  reglement: 'Règlement d’une dépense',
-});
-
-export const OVERRUN_STATUS_LABELS = Object.freeze({
-  pending: 'En attente de décision',
-  approved: 'Autorisé · moyens réservés, sans dépense',
-  refused: 'Refusé',
-  billed: 'Consolidé dans l’enveloppe, sans dépense',
-  cancelled: 'Annulé · enveloppe abandonnée ou clôturée',
-});
+export const ENVELOPE_STATUS_LABELS = libellesDe('statutEnveloppe');
+export const OVERRUN_REASON_LABELS = libellesDe('raisonDepassement');
+export const OVERRUN_STATUS_LABELS = libellesDe('statutDepassement');
 
 /** Table vivante des libellés de statuts de demandes (Réglages › Listes système). */
 export const REQUEST_STATUS_LABELS = listeSysteme('demandes.statut');
@@ -50,6 +36,6 @@ export const taskCostModeOf = (envelope) => (TASK_COST_MODES.includes(envelope?.
 export const isEnvelopeActive = (envelope) => envelope?.status === 'active' && !envelope?.abandonedAt;
 export const isEnvelopeAbandoned = (envelope) => envelope?.status === 'abandoned' || Boolean(envelope?.abandonedAt);
 export const isEnvelopeClosed = (envelope) => envelope?.status === 'closed';
-export const isOpenRequest = (request) => request?.status === 'pending' || request?.status === 'awaiting-life';
+export const isOpenRequest = (request) => estDansGroupe('FN_envelope_requests', 'status', request?.status, 'ouverte');
 export const isActiveReturn = (ret) => Boolean(ret) && !ret.cancelledAt;
 export const isTriggeredReturn = (ret) => Boolean(ret?.createdEntryId);

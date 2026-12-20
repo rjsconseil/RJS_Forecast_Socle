@@ -7,8 +7,9 @@ import { CADENCE_LABEL } from './recurrence.mjs';
 import { STD } from './lines.mjs';
 import { capsMapOf } from './structure.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
+import { codesDe } from '../../../../shared/etats.mjs';
 
-export const DIRECTIONS = ['income', 'charge'];
+export const DIRECTIONS = codesDe('sens');
 export const DIRECTION_LABEL = listeSysteme('postes.sens');
 export const toEuros = (cents) => (cents === null || cents === undefined ? null : cents / 100);
 

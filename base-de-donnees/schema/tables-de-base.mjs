@@ -27,6 +27,13 @@ CREATE TABLE "PARAM_formules" (cle text NOT NULL, formule text NOT NULL, "sql" t
   PRIMARY KEY (cle, formule));
 CREATE TABLE "PARAM_reglages" (cle text PRIMARY KEY, type text NOT NULL, portee text NOT NULL, origine jsonb);
 CREATE UNIQUE INDEX "PARAM_formules_origine" ON "PARAM_formules" (cle) WHERE origine;
+CREATE TABLE "PARAM_etats" (entite text NOT NULL, "table" text NOT NULL, champ text NOT NULL, code text NOT NULL,
+  "cleListe" text NOT NULL, libelle text NOT NULL, groupes text[] NOT NULL DEFAULT '{}', ordre integer NOT NULL,
+  initial boolean NOT NULL DEFAULT false, terminal boolean NOT NULL DEFAULT false, PRIMARY KEY ("table", champ, code));
+CREATE TABLE "PARAM_transitions" ("table" text NOT NULL, champ text NOT NULL, depuis text NOT NULL, vers text NOT NULL,
+  condition text, PRIMARY KEY ("table", champ, depuis, vers),
+  FOREIGN KEY ("table", champ, depuis) REFERENCES "PARAM_etats" ("table", champ, code),
+  FOREIGN KEY ("table", champ, vers) REFERENCES "PARAM_etats" ("table", champ, code));
 `;
 
 /** Colonnes techniques de chaque table de collection (les colonnes métier viennent après, une par champ déclaré). */

@@ -7,6 +7,8 @@ import { DomainError, fail } from '../errors.mjs';
 import { baseOf, deepFreeze, filterCollection } from '../data/data-manager.mjs';
 import { identifiant } from '../data/rejeu-ids.mjs';
 import { MANAGED_FIELDS } from '../data/schemas.mjs';
+import { tableOf } from '../data/engines/tables.mjs';
+import { champsTransitionDe, transitionPermise } from '../../../../shared/etats.mjs';
 import { objectsWith } from '../indexes.mjs';
 
 const JOURNAL_LIMIT = 2000;
@@ -252,6 +254,15 @@ export class ObjectManager {
   update(tx, obj, patch, { keepRevision = false } = {}) {
     const def = this.registry.kind(obj.kind);
     checkFields(tx, def.collection, obj.id, patch);
+    // Garde générique de cycle de vie (PARAM_transitions / shared/etats.mjs) : aucune transition interdite ne passe OM.
+    const table = tableOf(def.collection);
+    for (const champ of champsTransitionDe(table)) {
+      if (Object.hasOwn(patch, champ) && obj[champ] != null && patch[champ] != null && !transitionPermise(table, champ, obj[champ], patch[champ])) {
+        fail('FORBIDDEN_BY_RULE', `Transition d’état interdite sur ${table}.${champ} : ${obj[champ]} → ${patch[champ]}.`, {
+          table, champ, from: obj[champ], to: patch[champ], id: obj.id,
+        });
+      }
+    }
     const writes = this.#writes.get(tx);
     if (writes) {
       const prior = writes.get(obj.id);
