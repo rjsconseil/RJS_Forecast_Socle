@@ -83,16 +83,33 @@ async function attendreSonde(url, timeoutMs = 30000) {
   throw new Error(`Timeout sonde ${url} après ${timeoutMs} ms (${dernierErreur})`);
 }
 
+function signalerGroupe(child, signal) {
+  if (!child?.pid) return;
+  if (process.platform !== 'win32') {
+    try { process.kill(-child.pid, signal); return; } catch {}
+  }
+  try { child.kill(signal); } catch {}
+}
+
 async function arreterProcessus(child) {
-  if (!child || child.exitCode !== null) return;
-  await new Promise((resolveStop) => {
-    const timer = setTimeout(() => {
-      try { child.kill('SIGKILL'); } catch {}
-      resolveStop();
-    }, 5000);
-    child.once('exit', () => { clearTimeout(timer); resolveStop(); });
-    try { child.kill('SIGTERM'); } catch { clearTimeout(timer); resolveStop(); }
-  });
+  if (!child) return;
+  if (child.exitCode === null) {
+    await new Promise((resolveStop) => {
+      const timer = setTimeout(() => {
+        signalerGroupe(child, 'SIGKILL');
+        resolveStop();
+      }, 5000);
+      child.once('close', () => { clearTimeout(timer); resolveStop(); });
+      signalerGroupe(child, 'SIGTERM');
+    });
+  } else {
+    // Le lanceur (npm) a déjà quitté : s'assurer qu'aucun descendant du groupe ne survit.
+    signalerGroupe(child, 'SIGTERM');
+  }
+  // Couper les pipes hérités et détacher la référence pour ne jamais retenir la boucle d'événements.
+  child.stdout?.destroy();
+  child.stderr?.destroy();
+  child.unref?.();
 }
 
 function extraireJsonSortie(sortie) {
@@ -394,6 +411,7 @@ export async function certifierInstallation(argv = process.argv.slice(2), { raci
       serveurProd = spawn('npm', ['run', 'start:production'], {
         cwd: dossierApp,
         env: envProd,
+        detached: process.platform !== 'win32',
         stdio: ['ignore', 'pipe', 'pipe'],
       });
       serveurProd.stdout.on('data', (d) => logs.push(d.toString()));
@@ -476,8 +494,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(`✓ Attestation scellée : ${cheminAttestation}`);
     console.log(`✓ Archive certifiée   : ${cheminArchive} (sha256: ${attestation.archive.sha256.slice(0, 16)}…)`);
     if (process.argv.includes('--json')) console.log(JSON.stringify(attestation, null, 2));
+    process.exit(0);
   } catch (err) {
     console.error(`✗ Certification clean-room en échec : ${err.message}`);
-    process.exitCode = 1;
+    process.exit(1);
   }
 }
