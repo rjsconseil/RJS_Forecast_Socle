@@ -190,13 +190,20 @@ test('deploy/backup-pg.sh + restore-pg.sh · cycle complet sauvegarde/empreinte/
     assert.ok(match, `Sortie backup-pg.sh inattendue : ${bkp.stdout}`);
     const dumpPath = match[1].trim();
 
-    // 2. Restauration vérifiée via deploy/restore-pg.sh dans dbDst
+    // 2. Restauration vérifiée via deploy/restore-pg.sh dans dbDst (mode direct + mode compatibilité PG 16)
     const rst = spawnSync('bash', [join(RACINE, 'deploy/restore-pg.sh'), dumpPath], {
       cwd: RACINE,
       env: { ...process.env, TARGET_PG_URL: urlDst.href },
       encoding: 'utf8',
     });
     assert.equal(rst.status, 0, `restore-pg.sh échoué : ${rst.stderr}\n${rst.stdout}`);
+
+    const rstCompat = spawnSync('bash', [join(RACINE, 'deploy/restore-pg.sh'), dumpPath], {
+      cwd: RACINE,
+      env: { ...process.env, TARGET_PG_URL: urlDst.href, FORCE_PG16_COMPAT: '1' },
+      encoding: 'utf8',
+    });
+    assert.equal(rstCompat.status, 0, `restore-pg.sh (compat PG 16) échoué : ${rstCompat.stderr}\n${rstCompat.stdout}`);
 
     const check = new pg.Client({ connectionString: urlDst.href });
     await check.connect();

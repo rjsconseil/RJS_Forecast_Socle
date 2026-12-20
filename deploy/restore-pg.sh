@@ -28,9 +28,9 @@ if [ -f "${DUMP}.sha256" ]; then
 fi
 
 PG_NUM="$(psql "${TARGET_PG_URL}" -Atc 'SHOW server_version_num')"
-if [ "${PG_NUM}" -lt 170000 ]; then
+if [ "${PG_NUM}" -lt 170000 ] || [ "${FORCE_PG16_COMPAT:-0}" = "1" ]; then
   # Compatibilité pg_dump 17+ → serveur PostgreSQL 16 : filtre SET transaction_timeout (introduit en PG 17).
-  pg_restore --clean --if-exists --no-owner --no-privileges "${DUMP}" \
+  pg_restore --clean --if-exists --no-owner --no-privileges -f - "${DUMP}" \
     | grep -v '^SET transaction_timeout = 0;$' \
     | psql --single-transaction -v ON_ERROR_STOP=1 -q "${TARGET_PG_URL}"
 else
