@@ -9,7 +9,7 @@
 // - Un point peut aussi garder les préférences du profil qui le prend (paramètres de portée « profil » : formats,
 //   style, page d'accueil). Seul ce profil les retrouve en restaurant ; pour un autre, elles sont laissées de côté.
 import { randomUUID } from 'node:crypto';
-import { tous } from '../../socle/indexes.mjs';
+import { objectById, tous } from '../../socle/indexes.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { fail } from '../../socle/errors.mjs';
 import { familleDuParametre, permet } from '../../socle/droits-reglages.mjs';
@@ -20,7 +20,7 @@ const MAX_AUTO_SNAPSHOTS = 30;
 const isLargeTextParam = (key) => key === 'vocabulaire.textes' || key.startsWith('vocabulaire.textes.');
 
 /** Libellé d'un user au moment où il agit (gardé dans l'entrée : un user renommé ne réécrit pas l'histoire). */
-export const authorOf = (stateOf, ctx) => (ctx?.userId ? { id: ctx.userId, label: stateOf(ctx).users?.[ctx.userId]?.label ?? null } : null);
+export const authorOf = (stateOf, ctx) => (ctx?.userId ? { id: ctx.userId, label: objectById(stateOf(ctx).users, ctx.userId)?.label ?? null } : null);
 
 /**
  * Journal des réglages : toutes les valeurs successives de tous les paramètres, la plus récente d'abord. Il se lit
@@ -135,29 +135,22 @@ export function staleAutoSnapshotIds(state, keep = MAX_AUTO_SNAPSHOTS - 1) {
 }
 
 /** Ajoute un point dans la transaction. Les points automatiques au-delà du plafond sont élagués via `pruneIds`. */
-function addSnapshot(parameters, tx, { label, note = null, by = null, automatic = false, values = null, imported = false, preferencesDe = null, pruneIds = [] }) {
+function addSnapshot(systeme, parameters, tx, { label, note = null, by = null, automatic = false, values = null, imported = false, preferencesDe = null, pruneIds = [] }) {
   const id = `${SNAPSHOT_PREFIX}_${randomUUID()}`;
   const preferences = preferencesDe ? { userId: preferencesDe.id, label: preferencesDe.label ?? null, values: preferencesOf(parameters, tx.draft, preferencesDe.id) } : null;
   const snapshot = { id, label, note, at: tx.now, by, automatic, ...(imported ? { imported: true } : {}), values: values ?? valuesOf(parameters, tx.draft), ...(preferences ? { preferences } : {}) };
-  tx.draft.settingsSnapshots[id] = snapshot;
-  tx.updated.push({ kind: 'settingsSnapshot', id });
+  systeme.put(tx, 'settingsSnapshot', snapshot);
   if (automatic) {
-    for (const staleId of pruneIds) if (staleId !== id) delete tx.draft.settingsSnapshots[staleId];
+    for (const staleId of pruneIds) if (staleId !== id) systeme.remove(tx, 'settingsSnapshot', staleId);
   }
   return snapshot;
 }
 
 /** `input.avecPreferences` : garder aussi les préférences du profil qui prend le point. */
-export function createSnapshot(parameters, tx, input, by) {
+export function createSnapshot(systeme, parameters, tx, input, by) {
   const note = typeof input?.note === 'string' && input.note.trim() ? input.note.trim() : null;
   if (input?.avecPreferences && !by?.id) fail('FORBIDDEN_BY_RULE', 'Choisissez d’abord votre profil : les préférences sont propres à chaque profil.');
-  return addSnapshot(parameters, tx, { label: labelOf(input), note, by, preferencesDe: input?.avecPreferences ? by : null });
-}
-
-export function deleteSnapshot(tx, id) {
-  if (!tx.draft.settingsSnapshots[id]) fail('NOT_FOUND', 'Point de restauration inconnu.', { id });
-  delete tx.draft.settingsSnapshots[id];
-  tx.updated.push({ kind: 'settingsSnapshot', id });
+  return addSnapshot(systeme, parameters, tx, { label: labelOf(input), note, by, preferencesDe: input?.avecPreferences ? by : null });
 }
 
 /**
@@ -165,8 +158,8 @@ export function deleteSnapshot(tx, id) {
  * (valeur d'origine du code quand le point l'avait d'origine). Tout ou rien : une valeur refusée par les règles
  * d'aujourd'hui arrête la restauration sans rien écrire.
  */
-export function restoreSnapshot(parameters, tx, id, by, { droits = null, pruneIds = [] } = {}) {
-  const snapshot = tx.draft.settingsSnapshots[id];
+export function restoreSnapshot(systeme, parameters, tx, id, by, { droits = null, pruneIds = [] } = {}) {
+  const snapshot = systeme.get(tx.draft, 'settingsSnapshot', id);
   if (!snapshot) fail('NOT_FOUND', 'Point de restauration inconnu.', { id });
   const { changes, ignored } = snapshotDiff(parameters, tx.draft, snapshot);
   if (droits) {
@@ -182,7 +175,7 @@ export function restoreSnapshot(parameters, tx, id, by, { droits = null, pruneId
     tx.unchanged = true;
     return { restored: [], preferences: [], preferencesAutreProfil: prefs.autreProfil, ignored, before: null };
   }
-  const before = addSnapshot(parameters, tx, { label: `Avant restauration de « ${snapshot.label} »`, by, automatic: true, preferencesDe: prefs.changes.length ? by : null, pruneIds });
+  const before = addSnapshot(systeme, parameters, tx, { label: `Avant restauration de « ${snapshot.label} »`, by, automatic: true, preferencesDe: prefs.changes.length ? by : null, pruneIds });
   const note = `Restauration de « ${snapshot.label} »`;
   for (const c of changes) {
     const current = parameters.effective(tx.draft, c.key);
@@ -209,7 +202,7 @@ export function exportSettings(parameters, state, at, { droits = null } = {}) {
  * vérifiée par les règles d'aujourd'hui de son paramètre et par les droits par famille du demandeur : une seule valeur
  * refusée ou non autorisée et rien n'est importé.
  */
-export function importSettings(parameters, tx, input, by, { droits = null } = {}) {
+export function importSettings(systeme, parameters, tx, input, by, { droits = null } = {}) {
   const file = input?.fichier;
   if (!file || typeof file !== 'object' || file.format !== EXPORT_FORMAT) fail('VALIDATION', 'Ce fichier n’est pas un export des réglages du site.', { field: 'fichier' });
   if (file.version !== EXPORT_VERSION) fail('VALIDATION', `Version de fichier non prise en charge (${file.version}).`, { field: 'fichier' });
@@ -236,6 +229,6 @@ export function importSettings(parameters, tx, input, by, { droits = null } = {}
   }
   if (!Object.keys(values).length) fail('VALIDATION', 'Aucun réglage de ce fichier n’est connu du site.', { field: 'fichier' });
   const label = input?.label ? labelOf(input) : `Import du ${String(file.exportedAt ?? '').slice(0, 10) || 'fichier'}`;
-  const snapshot = addSnapshot(parameters, tx, { label, note: `Importé d’un fichier exporté le ${file.exportedAt ?? '?'}.`, by, values, imported: true });
+  const snapshot = addSnapshot(systeme, parameters, tx, { label, note: `Importé d’un fichier exporté le ${file.exportedAt ?? '?'}.`, by, values, imported: true });
   return { snapshot: { id: snapshot.id }, parameters: Object.keys(values).length, ignored };
 }

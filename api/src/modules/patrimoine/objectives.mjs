@@ -124,7 +124,7 @@ export function createObjectives(socle) {
     project,
     goalProvisions,
     goalsOf,
-    projectionSettingsOf: (state, id) => readProjectionFromRecord(state.patrimoines[id]),
+    projectionSettingsOf: (state, id) => readProjectionFromRecord(om.get(state, 'patrimoine', id)),
     patchProjectionSettings(tx, id, input) {
       const p = om.owned(tx.draft, 'patrimoine', id, tx.userId);
       // Une seule révision du patrimoine, même si le même formulaire change sa cible et ses hypothèses.
@@ -217,7 +217,7 @@ export function createObjectives(socle) {
       );
       return {
         replayed: r.replayed,
-        goal: socle.stateOf(ctx).lifeGoals[r.goalId],
+        goal: om.get(socle.stateOf(ctx), 'lifeGoal', r.goalId),
       };
     },
 
@@ -228,7 +228,7 @@ export function createObjectives(socle) {
         this.patchGoal(tx, id, input);
         return { goalId: id };
       });
-      return { goal: socle.stateOf(ctx).lifeGoals[id] };
+      return { goal: om.get(socle.stateOf(ctx), 'lifeGoal', id) };
     },
 
     /** Retrait d'un objectif : conservé dans l'historique (traçabilité), exclu des projections. */

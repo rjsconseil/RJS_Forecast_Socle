@@ -10,7 +10,7 @@
 //   npm run livrer:deployer -- --source github --cible serveur --hote user@srv --dossier /opt/rjs-forecast [--ref main] [--url-publique https://...]
 //   Options : --a-blanc (dry-run), --attestation <fichier>, --sans-build, --json
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, openSync, readFileSync, statfsSync, writeFileSync } from 'node:fs';
+import { existsSync, openSync, readFileSync, realpathSync, statfsSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,6 +58,18 @@ export function lireSiteEnv(chemin) {
 
 /** Analyse les arguments CLI de deployer.mjs et valide les combinaisons autorisées. */
 export function analyserArgumentsDeploiement(argv = []) {
+  const options = new Set(['--source', '--cible', '--dossier', '--hote', '--url-publique', '--instances-api', '--ref', '--paquet', '--attestation', '--repo-url']);
+  const lus = new Set();
+  for (let i = 0; i < argv.length; i++) {
+    const nom = argv[i];
+    if (lus.has(nom)) throw new Error(`Option dupliquée : ${nom}`);
+    lus.add(nom);
+    if (options.has(nom)) {
+      if (!argv[++i] || argv[i].startsWith('-')) throw new Error(`Valeur manquante ou invalide : ${nom}`);
+    } else if (!['--a-blanc', '--dry-run', '--sans-build', '--json'].includes(nom)) {
+      throw new Error(`Option inconnue : ${nom}`);
+    }
+  }
   const valeur = (drapeau, defaut = null) => {
     const i = argv.indexOf(drapeau);
     return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : defaut;
@@ -76,17 +88,28 @@ export function analyserArgumentsDeploiement(argv = []) {
   if (cible === 'serveur' && !hote && !aBlanc) {
     throw new Error('--hote <utilisateur@serveur> est requis pour --cible serveur (hors --a-blanc).');
   }
+  const dossier = valeur('--dossier', dossierDefaut);
+  const instancesApi = valeur('--instances-api', '3410,3411').split(',').map(p => p.trim());
+  if (new Set(instancesApi).size !== instancesApi.length || instancesApi.some(p => !/^[1-9]\d{0,4}$/.test(p) || Number(p) > 65535)) {
+    throw new Error('--instances-api : ports distincts de 1 à 65535 requis.');
+  }
+  if (hote && !/^(?:[\w.][\w.-]*@)?[\w][\w.-]*$/.test(hote)) throw new Error('--hote invalide.');
+  if (dossier === '/' || resolve(dossier) !== dossier || (cible === 'serveur' && !/^\/[\w./-]+$/.test(dossier))) {
+    throw new Error('--dossier : chemin absolu normalisé requis.');
+  }
+  const urlPublique = valeur('--url-publique', null);
+  if (urlPublique && !/^https:\/\/[\w.-]+(?::\d+)?\/?$/.test(urlPublique)) throw new Error('--url-publique : origine HTTPS requise.');
   return {
     source,
     cible,
     ref: valeur('--ref', 'main'),
     paquet: resolve(valeur('--paquet', join(RACINE, '.livraison'))),
     attestation: valeur('--attestation', null) ? resolve(valeur('--attestation')) : null,
-    dossier: valeur('--dossier', dossierDefaut),
+    dossier,
     hote: hote || 'rjs@serveur.exemple',
     repoUrl: valeur('--repo-url', null),
-    urlPublique: valeur('--url-publique', null),
-    instancesApi: (valeur('--instances-api', '3410,3411') || '3410').split(',').map((s) => s.trim()).filter(Boolean),
+    urlPublique,
+    instancesApi,
     aBlanc,
     sansBuild: argv.includes('--sans-build'),
     enJson: argv.includes('--json'),
@@ -123,7 +146,7 @@ export function executerPreflight(opts, { env = process.env } = {}) {
   // 3. SSH/SCP requis uniquement pour un déploiement réel vers serveur distant
   if (opts.cible === 'serveur' && !opts.aBlanc) {
     for (const outil of ['ssh', 'scp']) {
-      const r = commandeDisponible(outil, ['-V']);
+      const r = commandeDisponible('/bin/sh', ['-c', 'command -v "$1"', 'controle', outil]);
       ajouter(outil, r.ok, r.ok ? r.sortie.split('\n')[0] : `${outil} introuvable`);
     }
   }
@@ -144,7 +167,7 @@ export function executerPreflight(opts, { env = process.env } = {}) {
     ajouter('dossier-cible', dossierOk, dossierOk ? opts.dossier : `Dossier cible introuvable : ${opts.dossier}`);
     const siteEnvPath = join(opts.dossier, 'api/data/site.env');
     const siteEnv = lireSiteEnv(siteEnvPath);
-    const pgUrl = siteEnv.SOCLE_PG_URL || env.SOCLE_PG_URL;
+    const pgUrl = siteEnv.SOCLE_PG_URL;
     ajouter('site-env', Boolean(pgUrl), pgUrl ? `api/data/site.env détecté (SOCLE_PG_URL configurée)` : `SOCLE_PG_URL absente dans ${siteEnvPath}`);
   }
 
@@ -182,7 +205,7 @@ export async function preparerSource(opts, { racine = RACINE } = {}) {
     || execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: racine, encoding: 'utf8' }).trim();
   let commit = null;
   if (!opts.aBlanc) {
-    execFileSync('git', ['fetch', 'origin', opts.ref], { cwd: racine, stdio: 'pipe' });
+    execFileSync('git', ['fetch', '--', repoUrl, opts.ref], { cwd: racine, stdio: 'pipe' });
     commit = execFileSync('git', ['rev-parse', 'FETCH_HEAD'], { cwd: racine, encoding: 'utf8' }).trim();
   } else {
     commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: racine, encoding: 'utf8' }).trim();
@@ -215,6 +238,9 @@ export async function preparerSource(opts, { racine = RACINE } = {}) {
  * Pure et testable sans serveur SSH.
  */
 export function genererScriptServeurLinux(opts, source) {
+  if (source.mode === 'github' && !/^(?:https:\/\/[\w.-]+\/|git@[\w.-]+:|ssh:\/\/(?:[\w.-]+@)?[\w.-]+(?::\d+)?\/)[\w./-]+$/.test(source.repoUrl)) {
+    throw new Error('Le dépôt doit être une URL HTTPS ou SSH sans secret.');
+  }
   const dossier = opts.dossier.replace(/\/+$/, '');
   const shaCourt = (source.commit || '00000000').slice(0, 8);
   const servicesApi = opts.instancesApi.map((p) => `rjs-forecast-api@${p}`).join(' ');
@@ -239,62 +265,78 @@ export function genererScriptServeurLinux(opts, source) {
 
   return [
     '#!/usr/bin/env bash',
-    'set -euo pipefail',
+    'set -Eeuo pipefail',
     `BASE_DIR="${dossier}"`,
     `STAMP="$(date -u +%Y%m%dT%H%M%SZ)"`,
-    `RELEASE_DIR="$BASE_DIR/releases/\${STAMP}_${shaCourt}"`,
-    `PREV_LINK="$(readlink -f "$BASE_DIR/current" 2>/dev/null || true)"`,
+    `RELEASE_DIR="$BASE_DIR/releases/\${STAMP}_${shaCourt}_$$"`,
     `SERVICES_API="${servicesApi}"`,
     '',
     '# 1. Preflight serveur (Node >= 22.22, PostgreSQL >= 16, systemd, site.env)',
     'node -e "const [M,m]=process.versions.node.split(\'.\').map(Number); if(M<22||(M===22&&m<22)) process.exit(1)"',
-    'command -v psql >/dev/null && command -v pg_dump >/dev/null && command -v systemctl >/dev/null',
+    'for outil in psql pg_dump systemctl flock curl npm; do command -v "$outil" >/dev/null; done',
+    'exec 9>"$BASE_DIR/.deploiement.lock"',
+    'flock -n 9 || { echo "Déploiement concurrent" >&2; exit 1; }',
+    `[ "$(df -Pk "$BASE_DIR" | awk 'NR == 2 { print $4 }')" -ge ${MIN_DISQUE_MO * 1024} ] || { echo "Espace disque insuffisant" >&2; exit 1; }`,
+    'PREV_LINK=""',
+    'if [ -L "$BASE_DIR/current" ]; then PREV_LINK="$(readlink -e "$BASE_DIR/current")"; [[ "$PREV_LINK" == "$BASE_DIR/releases/"* ]]; else [ ! -e "$BASE_DIR/current" ]; fi',
+    'for service in rjs-forecast-site $SERVICES_API; do',
+    '  [ "$(systemctl show "$service" -p WorkingDirectory --value)" = "$BASE_DIR/current" ] || { echo "Unité hors cible : $service" >&2; exit 1; }',
+    'done',
     '[ -f "$BASE_DIR/shared/api/data/site.env" ] || { echo "site.env manquant dans $BASE_DIR/shared/api/data/site.env" >&2; exit 1; }',
-    'set -a; source "$BASE_DIR/shared/api/data/site.env"; set +a',
-    'PG_NUM="$(psql "$SOCLE_PG_URL" -Atc "SHOW server_version_num")"',
+    'CONFIG="$BASE_DIR/shared/api/data/site.env"',
+    'SOCLE_PG_URL="$(env -u SOCLE_PG_URL node --env-file="$CONFIG" -p "process.env.SOCLE_PG_URL || String()")"',
+    'export SOCLE_PG_URL',
+    '[ -n "$SOCLE_PG_URL" ]',
+    'PG_NUM="$(psql -X "$SOCLE_PG_URL" -Atc "SHOW server_version_num")"',
     '[ "$PG_NUM" -ge 160000 ] || { echo "PostgreSQL >= 16 requis (trouvé $PG_NUM)" >&2; exit 1; }',
     '',
     '# 2. Préparation de la release isolée',
-    'mkdir -p "$RELEASE_DIR" "$BASE_DIR/shared/api/data" "$BASE_DIR/shared/sauvegardes"',
+    'mkdir -p "$BASE_DIR/releases" "$BASE_DIR/shared/sauvegardes"',
+    'mkdir "$RELEASE_DIR"',
     ...blocSource,
     'rm -rf "$RELEASE_DIR/api/data" "$RELEASE_DIR/base-de-donnees/sauvegardes"',
     'ln -sfn "$BASE_DIR/shared/api/data" "$RELEASE_DIR/api/data"',
     'ln -sfn "$BASE_DIR/shared/sauvegardes" "$RELEASE_DIR/base-de-donnees/sauvegardes"',
     'cd "$RELEASE_DIR"',
-    'npm ci --prefer-offline --no-audit --no-fund',
-    'npm ci --prefix web --prefer-offline --no-audit --no-fund',
+    'npm ci --include=dev --prefer-offline --no-audit --no-fund',
+    'npm ci --prefix web --include=dev --prefer-offline --no-audit --no-fund',
     opts.sansBuild ? '# Build ignoré (--sans-build)' : 'npm run build',
     'node scripts/deploy-check.mjs',
     '',
     '# 3. Sauvegarde horodatée avant bascule',
     'npm run base:sauvegarder',
     '',
-    '# 4. Fonction de rollback automatique',
-    'rollback() {',
-    '  echo "Échec détecté : rollback vers $PREV_LINK" >&2',
-    '  if [ -n "$PREV_LINK" ] && [ -d "$PREV_LINK" ]; then',
-    '    ln -sfn "$PREV_LINK" "$BASE_DIR/current"',
-    '    sudo systemctl start $SERVICES_API rjs-forecast-site || true',
-    '  fi',
+    '# 4. Retour limité à une version compatible avec la base active.',
+    'basculer() {',
+    '  ln -sfn "$1" "$BASE_DIR/.current.$$"',
+    '  mv -Tf "$BASE_DIR/.current.$$" "$BASE_DIR/current"',
     '}',
+    'rollback() {',
+    '  trap - ERR',
+    '  echo "Déploiement en échec, vérification du retour vers $PREV_LINK" >&2',
+    '  sudo systemctl stop rjs-forecast-site $SERVICES_API',
+    '  if [ -n "$PREV_LINK" ]; then',
+    '    cd "$PREV_LINK"',
+    '    npm run base:verifier || { echo "Reprise manuelle nécessaire, base conservée" >&2; exit 1; }',
+    '    basculer "$PREV_LINK"',
+    '    sudo systemctl start $SERVICES_API rjs-forecast-site',
+    '  fi',
+    '  exit 1',
+    '}',
+    'sudo systemctl stop rjs-forecast-site $SERVICES_API',
     'trap rollback ERR',
-    '',
-    '# 5. Arrêt gracieux (draining), mise à jour base si @installation a changé, bascule atomique',
-    'sudo systemctl stop rjs-forecast-site $SERVICES_API || true',
-    'if ! npm run base:verifier >/dev/null 2>&1; then',
-    '  npm run base:mettre-a-jour',
-    'fi',
-    'npm run base:verifier',
-    'npm run base:preparer',
-    'ln -sfn "$RELEASE_DIR" "$BASE_DIR/current"',
+    '# 5. base:verifier → base:mettre-a-jour si nécessaire → base:verifier → base:preparer',
+    `node base-de-donnees/scripts/retour-livraison.mjs "${source.versionInstallation ?? ''}"`,
+    'basculer "$RELEASE_DIR"',
     'sudo systemctl start $SERVICES_API rjs-forecast-site',
     '',
     '# 6. Sondes de santé après redémarrage',
-    'SITE_PORT="${SOCLE_SITE_PORT:-4300}"',
-    'for i in $(seq 1 30); do curl -fsS "http://127.0.0.1:${SITE_PORT}/healthz" >/dev/null && break; sleep 1; done',
-    'curl -fsS "http://127.0.0.1:${SITE_PORT}/healthz" >/dev/null',
-    'curl -fsS "http://127.0.0.1:${SITE_PORT}/api/health" >/dev/null',
-    'curl -fsS "http://127.0.0.1:${SITE_PORT}/" >/dev/null',
+    'SITE_PORT="$(env -u SOCLE_SITE_PORT node --env-file="$CONFIG" -p "process.env.SOCLE_SITE_PORT || 4300")"',
+    'for i in $(seq 1 30); do curl -fsS --max-time 5 "http://127.0.0.1:${SITE_PORT}/healthz" >/dev/null && break; sleep 1; done',
+    'curl -fsS --max-time 5 "http://127.0.0.1:${SITE_PORT}/healthz" >/dev/null',
+    'curl -fsS --max-time 5 "http://127.0.0.1:${SITE_PORT}/api/health" >/dev/null',
+    'curl -fsS --max-time 5 "http://127.0.0.1:${SITE_PORT}/" >/dev/null',
+    ...opts.instancesApi.map(port => `curl -fsS --max-time 5 "http://127.0.0.1:${port}/api/health" >/dev/null`),
     blocUrlPublique,
     'trap - ERR',
     'echo "✓ Déploiement serveur Linux réussi : $RELEASE_DIR"',
@@ -312,7 +354,8 @@ function executerDans(cwd, cmd, args, env) {
   const res = spawnSync(cmd, args, { cwd, env, encoding: 'utf8', maxBuffer: 25 * 1024 * 1024 });
   if (res.status !== 0) {
     const extrait = `${res.stderr ?? ''}\n${res.stdout ?? ''}`.trim().split('\n').slice(-20).join('\n');
-    throw new Error(`Commande en échec (${res.status}) : ${cmd} ${args.join(' ')}\n${extrait}`);
+    const detail = extrait.replace(/(?:postgres(?:ql)?|https?):\/\/[^\s]+/gi, '[adresse masquée]');
+    throw new Error(`Commande en échec (${res.status}) : ${cmd} ${args[0]}\n${detail}`);
   }
   return res.stdout ?? '';
 }
@@ -321,6 +364,7 @@ function pidsSurPorts(ports) {
   const pids = new Set();
   for (const port of ports) {
     const res = spawnSync('lsof', ['-t', `-iTCP:${port}`, '-sTCP:LISTEN'], { encoding: 'utf8' });
+    if (res.error || ![0, 1].includes(res.status)) throw new Error("Impossible de contrôler les ports avec lsof.");
     if (res.status === 0) {
       for (const l of (res.stdout ?? '').split(/\s+/).filter(Boolean)) {
         const n = Number.parseInt(l, 10);
@@ -331,39 +375,29 @@ function pidsSurPorts(ports) {
   return [...pids];
 }
 
-function groupesDeProcessus(pids) {
-  const pgids = new Set();
-  for (const pid of pids) {
-    const res = spawnSync('ps', ['-o', 'pgid=', '-p', String(pid)], { encoding: 'utf8' });
-    const g = Number.parseInt((res.stdout ?? '').trim(), 10);
-    if (Number.isInteger(g) && g > 1 && g !== process.pid) pgids.add(g);
-  }
-  return [...pgids];
-}
-
-async function arreterServeurMac(ports) {
+async function arreterServeurMac(ports, dossier) {
   const initiaux = pidsSurPorts(ports);
   if (!initiaux.length) return { arretes: [] };
-  const pgids = groupesDeProcessus(initiaux);
-  for (const g of pgids) {
-    try { process.kill(-g, 'SIGTERM'); } catch {}
+  const racine = realpathSync(dossier);
+  // Contrôler tous les propriétaires avant d'envoyer le premier signal. Ne jamais tuer un groupe partagé.
+  for (const pid of initiaux) {
+    const commande = execFileSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8' });
+    const cwd = execFileSync('lsof', ['-a', '-p', String(pid), '-d', 'cwd', '-Fn'], { encoding: 'utf8' });
+    const chemin = cwd.split('\n').find(l => l.startsWith('n'))?.slice(1);
+    if (chemin !== racine || !['api/src/server.mjs', 'scripts/site-server.mjs'].some(script =>
+      commande.includes(join(dossier, script)) || commande.includes(join(racine, script)))) {
+      throw new Error(`Port occupé par un processus étranger au site cible (PID ${pid}). Aucun arrêt.`);
+    }
   }
-  for (const p of initiaux) {
-    try { process.kill(p, 'SIGTERM'); } catch {}
+  for (const pid of initiaux) {
+    try { process.kill(pid, 'SIGTERM'); } catch (err) { if (err.code !== 'ESRCH') throw err; }
   }
   const limite = Date.now() + 12000;
   while (Date.now() < limite) {
     if (pidsSurPorts(ports).length === 0) return { arretes: initiaux };
-    await new Promise((r) => setTimeout(r, 250));
+    await new Promise(r => setTimeout(r, 250));
   }
-  for (const p of pidsSurPorts(ports)) {
-    try { process.kill(p, 'SIGKILL'); } catch {}
-  }
-  await new Promise((r) => setTimeout(r, 400));
-  if (pidsSurPorts(ports).length > 0) {
-    throw new Error(`Impossible de libérer les ports ${ports.join(', ')} sur le Mac.`);
-  }
-  return { arretes: initiaux };
+  throw new Error(`Impossible de libérer les ports ${ports.join(', ')} sans arrêt forcé.`);
 }
 
 async function demarrerServeurMacDetache(dossier, envProd, ports) {
@@ -410,6 +444,9 @@ async function deployerSurMac(opts, source, { env = process.env } = {}) {
   const portApi = Number(envProd.J1_API_PORT ?? 3410);
   const portSite = Number(envProd.SOCLE_SITE_PORT ?? 4300);
   const ports = [portApi, portSite];
+  if (portApi === portSite || ports.some(p => !Number.isInteger(p) || p < 1 || p > 65535)) {
+    throw new Error('Ports site et API invalides.');
+  }
   const etapes = [];
   const noter = (id, ok, detail) => etapes.push({ id, ok, detail });
 
@@ -430,12 +467,23 @@ async function deployerSurMac(opts, source, { env = process.env } = {}) {
       etapesPlanifiees: [
         'sauvegarde-base (npm run base:sauvegarder)',
         `arret-serveur (ports ${ports.join(', ')})`,
-        source.mode === 'github' ? `mise-a-jour-code (git pull --ff-only origin ${opts.ref})` : `mise-a-jour-code (archive certifiée ${source.sha256Archive.slice(0, 12)}…)`,
+        source.mode === 'github' ? `mise-a-jour-code (git merge --ff-only ${source.commit})` : `mise-a-jour-code (archive certifiée ${source.sha256Archive.slice(0, 12)}…)`,
         'dependances-et-build (npm ci si lockfile modifié + npm run build)',
         'base-mettre-a-jour-si-necessaire (base:verifier → base:mettre-a-jour → base:verifier → base:preparer)',
         `demarrage-detache-et-sondes (/healthz, /api/health, / sur ports ${ports.join(', ')})`,
       ],
     };
+  }
+
+  const pg = spawnSync('psql', ['-X', envProd.SOCLE_PG_URL, '-Atc', 'SHOW server_version_num'], { encoding: 'utf8' });
+  if (pg.status !== 0 || !(Number(pg.stdout) >= MIN_PG_MAJOR * 10000)) throw new Error('Cible PostgreSQL inaccessible ou trop ancienne.');
+  if (commitPrecedent && executerDans(dossier, 'git', ['status', '--porcelain', '--untracked-files=no'], envProd).trim()) {
+    throw new Error('Le dossier cible contient des modifications suivies. Déploiement interrompu.');
+  }
+  if (source.mode === 'github') {
+    if (!commitPrecedent) throw new Error('Dossier cible sans dépôt Git.');
+    executerDans(dossier, 'git', ['fetch', '--', source.repoUrl, source.commit], envProd);
+    executerDans(dossier, 'git', ['merge-base', '--is-ancestor', commitPrecedent, source.commit], envProd);
   }
 
   // 1. Sauvegarde horodatée avant toute écriture
@@ -444,16 +492,16 @@ async function deployerSurMac(opts, source, { env = process.env } = {}) {
   noter('sauvegarde', true, infoSauv ?? { ok: true });
 
   // 2. Arrêt propre du serveur en cours
-  const arret = await arreterServeurMac(ports);
+  const arret = await arreterServeurMac(ports, dossier);
   noter('arret-serveur', true, arret);
 
   let baseBasculee = null;
   try {
     // 3. Mise à jour du code (GitHub ou archive locale certifiée)
     if (source.mode === 'github') {
-      executerDans(dossier, 'git', ['fetch', 'origin', opts.ref], envProd);
-      executerDans(dossier, 'git', ['pull', '--ff-only', 'origin', opts.ref], envProd);
+      executerDans(dossier, 'git', ['merge', '--ff-only', source.commit], envProd);
       const nouveauCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dossier, encoding: 'utf8' }).trim();
+      if (nouveauCommit !== source.commit) throw new Error('Le commit installé diffère de la source.');
       noter('code', true, { mode: 'github', commitPrecedent, commit: nouveauCommit });
     } else {
       // Vérification SHA-256 déjà faite par preparerSource ; extraction préservant .git, api/data et sauvegardes.
@@ -466,11 +514,11 @@ async function deployerSurMac(opts, source, { env = process.env } = {}) {
     const lockWebApres = existsSync(join(dossier, 'web/package-lock.json')) ? await sha256Fichier(join(dossier, 'web/package-lock.json')) : null;
     const npmCiEffectues = [];
     if (!existsSync(join(dossier, 'node_modules')) || lockRootAvant !== lockRootApres) {
-      executerDans(dossier, 'npm', ['ci', '--prefer-offline', '--no-audit', '--no-fund'], envProd);
+      executerDans(dossier, 'npm', ['ci', '--include=dev', '--prefer-offline', '--no-audit', '--no-fund'], envProd);
       npmCiEffectues.push('racine');
     }
     if (!existsSync(join(dossier, 'web/node_modules')) || lockWebAvant !== lockWebApres) {
-      executerDans(dossier, 'npm', ['ci', '--prefix', 'web', '--prefer-offline', '--no-audit', '--no-fund'], envProd);
+      executerDans(dossier, 'npm', ['ci', '--include=dev', '--prefix', 'web', '--prefer-offline', '--no-audit', '--no-fund'], envProd);
       npmCiEffectues.push('web');
     }
     if (!opts.sansBuild) {
@@ -479,35 +527,10 @@ async function deployerSurMac(opts, source, { env = process.env } = {}) {
     noter('build', true, { npmCiEffectues, build: !opts.sansBuild });
 
     // 5. Base de données : base:verifier → base:mettre-a-jour uniquement si @installation a changé → base:preparer
-    const verifAvant = spawnSync('npm', ['run', 'base:verifier'], { cwd: dossier, env: envProd, encoding: 'utf8' });
-    const etatAvant = extraireJson(verifAvant.stdout ?? '');
-    if (verifAvant.status !== 0 || !etatAvant?.aJour) {
-      const sortieMaj = executerDans(dossier, 'npm', ['run', 'base:mettre-a-jour'], envProd);
-      baseBasculee = extraireJson(sortieMaj);
-      noter('base-mettre-a-jour', true, {
-        ancienneGardeeSous: baseBasculee?.ancienneGardeeSous ?? null,
-        tables: baseBasculee?.tables ?? null,
-        objets: baseBasculee?.objets ?? null,
-        garantiesNonValidees: baseBasculee?.garantiesNonValidees ?? null,
-      });
-    } else {
-      noter('base-mettre-a-jour', true, { ignore: true, raison: 'version @installation inchangée' });
-    }
-
-    const sortieVerifApres = executerDans(dossier, 'npm', ['run', 'base:verifier'], envProd);
-    const etatApres = extraireJson(sortieVerifApres);
-    if (!etatApres?.aJour || etatApres.tablesManquantes?.length || etatApres.garantiesNonValidees !== 0) {
-      throw new Error(`base:verifier post-déploiement non conforme : ${JSON.stringify(etatApres)}`);
-    }
-    noter('base-verifier', true, {
-      version: etatApres.version,
-      objetsSql: etatApres.objetsSql,
-      garanties: etatApres.garanties,
-      liensCasses: etatApres.liensCasses,
-    });
-
-    executerDans(dossier, 'npm', ['run', 'base:preparer'], envProd);
-    noter('base-preparer', true, { ok: true });
+    baseBasculee = extraireJson(executerDans(dossier, process.execPath, [
+      'base-de-donnees/scripts/retour-livraison.mjs', source.versionInstallation ?? '',
+    ], envProd));
+    noter('base-verifier-preparer', true, baseBasculee);
 
     // 6. Démarrage détaché + sondes HTTP
     const demarrage = await demarrerServeurMacDetache(dossier, envProd, ports);
@@ -517,25 +540,29 @@ async function deployerSurMac(opts, source, { env = process.env } = {}) {
   } catch (err) {
     // Rollback automatique en cas d'échec
     const rollback = { declenche: true, erreurOrigine: err.message, actions: [] };
-    await arreterServeurMac(ports).catch(() => {});
-    if (commitPrecedent && source.mode === 'github') {
-      try {
-        executerDans(dossier, 'git', ['reset', '--hard', commitPrecedent], envProd);
-        rollback.actions.push(`git reset --hard ${commitPrecedent}`);
-      } catch (e) {
-        rollback.actions.push(`rollback git échoué : ${e.message}`);
-      }
-    }
-    if (baseBasculee?.ancienneGardeeSous) {
-      rollback.actions.push(`base précédente conservée intacte sous « ${baseBasculee.ancienneGardeeSous} »`);
-    }
     try {
-      await demarrerServeurMacDetache(dossier, envProd, ports);
-      rollback.actions.push('serveur précédent relancé et vérifié');
+      await arreterServeurMac(ports, dossier);
+      if (baseBasculee?.ancienneGardeeSous) {
+        throw new Error(`Reprise manuelle après ouverture aux écritures. Ancienne base : ${baseBasculee.ancienneGardeeSous}`);
+      }
+      if (!commitPrecedent || source.mode !== 'github') throw new Error('Reprise manuelle du paquet local nécessaire.');
+      const courant = executerDans(dossier, 'git', ['rev-parse', 'HEAD'], envProd).trim();
+      if (![source.commit, commitPrecedent].includes(courant)) throw new Error('Le dépôt a changé durant le déploiement.');
+      executerDans(dossier, 'git', ['reset', '--keep', commitPrecedent], envProd);
+      rollback.actions.push(`Code précédent rétabli : ${commitPrecedent}`);
+      for (const prefix of [[], ['--prefix', 'web']]) {
+        executerDans(dossier, 'npm', ['ci', ...prefix, '--include=dev', '--prefer-offline', '--no-audit', '--no-fund'], envProd);
+      }
+      executerDans(dossier, 'npm', ['run', 'base:verifier'], envProd);
+      executerDans(dossier, 'npm', ['run', 'build'], envProd);
+      if (arret.arretes.length) {
+        await demarrerServeurMacDetache(dossier, envProd, ports);
+        rollback.actions.push('Serveur précédent relancé et vérifié.');
+      }
     } catch (e) {
-      rollback.actions.push(`relance serveur échouée : ${e.message}`);
+      rollback.actions.push(`Reprise interrompue : ${e.message}`);
     }
-    throw Object.assign(new Error(`Déploiement Mac en échec (rollback exécuté) : ${err.message}`), { rollback, etapes });
+    throw Object.assign(new Error(`Déploiement Mac en échec : ${err.message}\n${rollback.actions.join('\n')}`), { rollback, etapes });
   }
 }
 
@@ -556,8 +583,6 @@ async function deployerSurServeur(opts, source) {
     };
   }
   const shaCourt = (source.commit || '00000000').slice(0, 8);
-  const scriptLocal = join(tmpdir(), `rjs-deploy-${shaCourt}-${process.pid}.sh`);
-  writeFileSync(scriptLocal, `${script}\n`, { mode: 0o700 });
   if (source.mode === 'local') {
     execFileSync('ssh', [opts.hote, `mkdir -p "${opts.dossier.replace(/\/+$/, '')}/releases"`], { stdio: 'inherit' });
     execFileSync('scp', [source.cheminArchive, `${opts.hote}:${opts.dossier.replace(/\/+$/, '')}/releases/.incoming-${shaCourt}.tar.gz`], { stdio: 'inherit' });

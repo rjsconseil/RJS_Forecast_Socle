@@ -33,15 +33,15 @@ export function createBudgetGuards(socle, funding) {
     for (const ext of socle.registry.extensions('recurrenceGuard')) ext(state, { userId, budgetId, from, to, opens }, socle);
   }
 
-  const postsProjectIncome = (state, budgetId, direction) => state.budgets[budgetId]?.role === 'standard' && direction === 'income';
+  const postsProjectIncome = (state, budgetId, direction) => socle.om.get(state, 'budget', budgetId)?.role === 'standard' && direction === 'income';
   const plannedFunding = (state, budgetId, input) => {
-    if (state.budgets[budgetId]?.role !== 'standard' || !('fundingSource' in input)) return {};
+    if (socle.om.get(state, 'budget', budgetId)?.role !== 'standard' || !('fundingSource' in input)) return {};
     return { plannedFundingSource: input.fundingSource == null ? null : oneOf('fundingSource', input.fundingSource, ['cycle', 'patrimoine']) };
   };
 
   // Un règlement de tâche conserve son paiement et choisit séparément son imputation.
   function projectAccounting(state, budgetId, input, realizedDate, previous = {}) {
-    const b = state.budgets[budgetId];
+    const b = socle.om.get(state, 'budget', budgetId);
     if (b?.role !== 'standard') return {};
     const fundingSource = oneOf('fundingSource', input.fundingSource ?? previous.fundingSource ?? previous.plannedFundingSource ?? fundingSourceOf(b, state), ['cycle', 'patrimoine']);
     const accountingDate = date('accountingDate', input.accountingDate ?? realizedDate, { required: true });
@@ -50,7 +50,7 @@ export function createBudgetGuards(socle, funding) {
     return { fundingSource, accountingDate };
   }
   function settlementDates(state, budgetId, values) {
-    return state.budgets[budgetId]?.role === 'standard' ? [values.accountingDate ?? values.realizedDate].filter(Boolean) : [values.realizedDate].filter(Boolean);
+    return socle.om.get(state, 'budget', budgetId)?.role === 'standard' ? [values.accountingDate ?? values.realizedDate].filter(Boolean) : [values.realizedDate].filter(Boolean);
   }
 
 

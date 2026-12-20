@@ -1,7 +1,7 @@
 import { check } from '../../socle/object-management/inspect.mjs';
 import { today } from '../../socle/clock.mjs';
 import { DomainError } from '../../socle/errors.mjs';
-import { tous } from '../../socle/indexes.mjs';
+import { objectById, tous } from '../../socle/indexes.mjs';
 import { sommesDe } from './lectures.mjs';
 import { toEuros } from './views.mjs';
 // Contrôles financiers des projets. Le contexte de période est fourni par l'appelant ;
@@ -78,7 +78,7 @@ export function projectChecks(
           },
   );
   for (const [taskId, share] of Object.entries(fig.shares)) {
-    const title = state.tasks[taskId]?.title ?? taskId;
+    const title = objectById(state.tasks, taskId)?.title ?? taskId;
     const s = fig.byTask[taskId] ?? { engagedCents: 0, unbounded: false };
     if ((s.paidCents ?? 0) > share)
       out.push({
@@ -94,7 +94,7 @@ export function projectChecks(
         taskId,
         message: `« ${title} » : une charge récurrente n'a pas de date de fin ; son engagé est compté sur 12 mois.`,
       });
-    if (state.tasks[taskId]?.status === 'done') {
+    if (objectById(state.tasks, taskId)?.status === 'done') {
       // Tâche terminée : ce qui reste prévu est à régler ou retirer ; la part non utilisée peut revenir à l'enveloppe.
       const f = taskFunding(state, fig, taskId);
       if (f.openCents > 0)
@@ -148,7 +148,7 @@ export function projectChecks(
         code: 'unshared',
         level: 'warning',
         taskId,
-        message: `« ${state.tasks[taskId]?.title ?? taskId} » porte ${fmt(s.engagedCents)} de charges sans part de l’enveloppe : demandez sa part.`,
+        message: `« ${objectById(state.tasks, taskId)?.title ?? taskId} » porte ${fmt(s.engagedCents)} de charges sans part de l’enveloppe : demandez sa part.`,
       });
   }
   if (fig.unsharedChargesCents)
@@ -248,22 +248,17 @@ export function fundingChecks(state, periodOf = () => null) {
       // Vue complète sans lots préparés : les chiffres du financement viennent exclusivement de PostgreSQL
       // (préparés par `within(null, ..., { screens })` sur `/api/om/checks|objects|debug|export.zip`).
       if (!(err instanceof DomainError) || err.code !== 'LOTS_ABSENTS') throw err;
-      out.push({ ...check('PRJ-01', 'integrity', 'budget', `Projet ${b.name} : parts des tâches dans le budget autorisé`,
-        'somme des parts ≤ budget attribué + dépassements autorisés', 'contrôle fait dans la vue du user (chiffres calculés par la base)', 'not-run', [b.id]), execution: 'not-run' });
-      continue;
     }
-    out.push(
-      check(
-        'PRJ-01',
-        'integrity',
-        'budget',
-        `Projet ${b.name} : parts des tâches dans le budget autorisé`,
-        'somme des parts ≤ budget attribué + dépassements autorisés',
-        `${toEuros(fig.sharesCents)} € sur ${toEuros(fig.ceilingCents)} €`,
-        fig.sharesCents <= fig.ceilingCents ? 'passed' : 'failed',
-        [b.id],
-      ),
-    );
+    // L'absence des chiffres interdit de conclure sur les parts. Elle n'empêche pas PRJ-02,
+    // qui lit uniquement les autorisations de dépassement.
+    out.push(check(
+      'PRJ-01', 'integrity', 'budget',
+      `Projet ${b.name} : parts des tâches dans le budget autorisé`,
+      'somme des parts ≤ budget attribué + dépassements autorisés',
+      fig ? `${toEuros(fig.sharesCents)} € sur ${toEuros(fig.ceilingCents)} €` : 'Chiffres du financement indisponibles dans cette vue',
+      !fig ? 'not-run' : fig.sharesCents <= fig.ceilingCents ? 'passed' : 'failed',
+      [b.id],
+    ));
     const late = overrunsOf(state, b.id).filter(
       (x) =>
         x.status === 'approved' &&
@@ -284,7 +279,7 @@ export function fundingChecks(state, periodOf = () => null) {
         ),
       );
     if (
-      projectChecks(state, b, fig, periodOf(b.userId, now)).some(
+      fig && projectChecks(state, b, fig, periodOf(b.userId, now)).some(
         (c) => c.level === 'warning',
       )
     )

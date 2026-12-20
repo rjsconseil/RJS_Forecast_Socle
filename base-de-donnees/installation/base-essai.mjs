@@ -5,7 +5,7 @@
 // Chaque base d'essai est un schéma `essai_<hasard>` (ou `essai_pool_<run>_<n>` lorsqu'un lanceur active le pool
 // inter-processus `SOCLE_ESSAI_POOL` pour éviter de recompiler 350× les 242 objets SQL). Dans tous les cas :
 //   - le schéma est installé par le vrai installateur (`installer.mjs`) sur la version exacte `@installation` ;
-//   - la réinitialisation entre deux tests (`TRUNCATE ... RESTART IDENTITY CASCADE` + nettoyage `PARAM_store`)
+//   - la réinitialisation entre deux tests (`DELETE + reprise des séquences` + nettoyage `PARAM_store`)
 //     garantit un état strictement identique à une installation de zéro ;
 //   - tout appel non standard (`modules`, `collections`, `installer: false`, `frais: true`) crée toujours un schéma neuf.
 // Refus : si l'adresse désigne la même base (hôte, port, nom) que la configuration du site (api/data/site.env).
@@ -68,12 +68,13 @@ async function executer(url, sql) {
 
 function identifiantPoolActif() {
   const brut = process.env.SOCLE_ESSAI_POOL;
-  return brut && RUN_ID_RE.test(brut) ? brut : null;
+  return brut && brut !== '0' && RUN_ID_RE.test(brut) ? brut : null;
 }
 
-let tablePoolPrete = false;
+
 async function assurerTablePool(client) {
-  if (tablePoolPrete) return;
+  const { rows: [table] } = await client.query(`SELECT to_regclass('outils."PARAM_essais_pool"') AS reg`);
+  if (table.reg) return;
   await client.query("SELECT pg_advisory_xact_lock(hashtext('base_essais_pool_ddl'))");
   await client.query(`
     CREATE SCHEMA IF NOT EXISTS outils;
@@ -85,7 +86,6 @@ async function assurerTablePool(client) {
       claimed_at timestamptz NOT NULL DEFAULT now()
     );
   `);
-  tablePoolPrete = true;
 }
 
 async function reinitialiserSchema(url, version) {
@@ -109,7 +109,7 @@ async function reinitialiserSchema(url, version) {
           FOR t IN
             SELECT tablename FROM pg_tables
             WHERE schemaname = sch
-              AND tablename <> ALL(ARRAY['PARAM_tables', 'PARAM_colonnes', 'PARAM_objets_sql', 'PARAM_lectures', 'PARAM_store', 'PARAM_familles_entrees', 'PARAM_procedures', 'PARAM_etats', 'PARAM_transitions', 'PARAM_diagnostics'])
+              AND tablename <> ALL(ARRAY['PARAM_tables', 'PARAM_entites', 'PARAM_relations', 'PARAM_colonnes', 'PARAM_details', 'PARAM_objets_sql', 'PARAM_lectures', 'PARAM_store', 'PARAM_familles_entrees', 'PARAM_procedures', 'PARAM_etats', 'PARAM_transitions', 'PARAM_diagnostics'])
             ORDER BY tablename
           LOOP
             EXECUTE format('SELECT EXISTS (SELECT 1 FROM %I.%I LIMIT 1)', sch, t.tablename) INTO non_vide;
@@ -154,6 +154,9 @@ async function acquerirDuPool(racineHref, runId, version) {
         RETURNING p.schema_name
       `, [runId, version]);
       let schema = rows[0]?.schema_name ?? null;
+      if (schema && !new RegExp('^essai_pool_' + runId + '_[a-f0-9]{12}$').test(schema)) {
+        throw new Error('Schéma invalide dans le pool d’essais.');
+      }
       if (schema) {
         const { rowCount } = await client.query('SELECT 1 FROM pg_namespace WHERE nspname = $1', [schema]);
         if (!rowCount) {
@@ -215,19 +218,17 @@ export async function purgerPoolEssais(runId) {
   racine.searchParams.delete('options');
   return avecClient(racine.href, async (client) => {
     const { rows: [t] } = await client.query(`SELECT to_regclass('outils."PARAM_essais_pool"') AS reg`);
-    const prefixe = `essai_pool_${runId}_`;
+    // Un identifiant préfixe d’un autre ne doit jamais en purger les schémas.
     const { rows: ns } = await client.query(
-      'SELECT nspname FROM pg_namespace WHERE nspname LIKE $1',
-      [`${prefixe.replace(/_/g, '\\_')}%`],
+      'SELECT nspname FROM pg_namespace WHERE nspname ~ $1',
+      ['^essai_pool_' + runId + '_[a-f0-9]{12}$'],
     );
     for (const { nspname } of ns) {
-      await client.query(`DROP SCHEMA IF EXISTS "${nspname}" CASCADE`).catch(() => {});
+      await client.query(`DROP SCHEMA IF EXISTS "${nspname}" CASCADE`);
     }
-    if (t.reg) {
-      await client.query('DELETE FROM outils."PARAM_essais_pool" WHERE run_id = $1', [runId]).catch(() => {});
-    }
+    if (t.reg) await client.query('DELETE FROM outils."PARAM_essais_pool" WHERE run_id = $1', [runId]);
     return ns.length;
-  }).catch(() => 0);
+  });
 }
 
 let nettoyage = false;
@@ -300,7 +301,12 @@ export async function ouvrirBaseEssai({ modules, collections, installer = true, 
   nettoyerALaSortie();
   if (installer) {
     const { installer: installerBase } = await import('./installer.mjs');
-    await installerBase(essai.url, { modules, collections });
+    try {
+      await installerBase(essai.url, { modules, collections });
+    } catch (err) {
+      await essai.supprimer();
+      throw err;
+    }
   }
   return essai;
 }

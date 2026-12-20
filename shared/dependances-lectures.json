@@ -1,0 +1,1029 @@
+{
+  "allocations": {
+    "procedure": null,
+    "tablesLues": [
+      "CL_closure_projects",
+      "CL_closures",
+      "PT_capitalizations"
+    ],
+    "formulesLues": [],
+    "reglagesLus": []
+  },
+  "bilans": {
+    "procedure": "PROC_CL_bilans",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closure_caps",
+      "CL_closure_projects",
+      "CL_closures",
+      "CL_cycle_links",
+      "FN_envelope_overruns",
+      "FN_envelope_requests",
+      "FN_envelopes",
+      "MB_budget_caps",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters",
+      "SY_users"
+    ],
+    "formulesLues": [
+      "budget.depassementPaye",
+      "budget.nonRealiseSigne",
+      "budget.ouvertSigne",
+      "budget.paye",
+      "financement.depenseNette",
+      "financement.parts",
+      "financement.regleDesCyclesClos",
+      "financement.regleDesCyclesOuverts",
+      "patrimoine.preleveDesBilans",
+      "patrimoine.preleveHorsCycle",
+      "patrimoine.projetsDesCyclesClos",
+      "patrimoine.retenuParLeCycle",
+      "patrimoine.retenuParLesProjets",
+      "patrimoine.verseDesCyclesClos"
+    ],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards"
+    ]
+  },
+  "bilansPostes": {
+    "procedure": "PROC_CL_bilans_postes",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closure_caps",
+      "CL_closure_projects",
+      "CL_closures",
+      "CL_cycle_links",
+      "FN_envelope_overruns",
+      "FN_envelope_requests",
+      "FN_envelopes",
+      "MB_budget_caps",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters",
+      "SY_users"
+    ],
+    "formulesLues": [
+      "budget.depassementPaye",
+      "budget.nonRealiseSigne",
+      "budget.ouvertSigne",
+      "budget.paye",
+      "financement.depenseNette",
+      "financement.parts",
+      "financement.regleDesCyclesClos",
+      "financement.regleDesCyclesOuverts",
+      "patrimoine.preleveDesBilans",
+      "patrimoine.preleveHorsCycle",
+      "patrimoine.projetsDesCyclesClos",
+      "patrimoine.retenuParLeCycle",
+      "patrimoine.retenuParLesProjets",
+      "patrimoine.verseDesCyclesClos"
+    ],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards"
+    ]
+  },
+  "bilansProjets": {
+    "procedure": "PROC_CL_bilans_projets",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closure_caps",
+      "CL_closure_projects",
+      "CL_closures",
+      "CL_cycle_links",
+      "FN_envelope_overruns",
+      "FN_envelope_requests",
+      "FN_envelopes",
+      "MB_budget_caps",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters",
+      "SY_users"
+    ],
+    "formulesLues": [
+      "budget.depassementPaye",
+      "budget.nonRealiseSigne",
+      "budget.ouvertSigne",
+      "budget.paye",
+      "financement.depenseNette",
+      "financement.parts",
+      "financement.regleDesCyclesClos",
+      "financement.regleDesCyclesOuverts",
+      "patrimoine.preleveDesBilans",
+      "patrimoine.preleveHorsCycle",
+      "patrimoine.projetsDesCyclesClos",
+      "patrimoine.retenuParLeCycle",
+      "patrimoine.retenuParLesProjets",
+      "patrimoine.verseDesCyclesClos"
+    ],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards"
+    ]
+  },
+  "bilansRegistre": {
+    "procedure": "PROC_CL_bilans_registre",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closure_caps",
+      "CL_closure_projects",
+      "CL_closures",
+      "CL_cycle_links",
+      "FN_envelope_overruns",
+      "FN_envelope_requests",
+      "FN_envelopes",
+      "MB_budget_caps",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters",
+      "SY_users"
+    ],
+    "formulesLues": [
+      "budget.depassementPaye",
+      "budget.nonRealiseSigne",
+      "budget.ouvertSigne",
+      "budget.paye",
+      "financement.depenseNette",
+      "financement.parts",
+      "financement.regleDesCyclesClos",
+      "financement.regleDesCyclesOuverts",
+      "patrimoine.preleveDesBilans",
+      "patrimoine.preleveHorsCycle",
+      "patrimoine.projetsDesCyclesClos",
+      "patrimoine.retenuParLeCycle",
+      "patrimoine.retenuParLesProjets",
+      "patrimoine.verseDesCyclesClos"
+    ],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards"
+    ]
+  },
+  "bilansTotaux": {
+    "procedure": "PROC_CL_bilans_totaux",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closure_caps",
+      "CL_closure_projects",
+      "CL_closures",
+      "CL_cycle_links",
+      "FN_envelope_overruns",
+      "FN_envelope_requests",
+      "FN_envelopes",
+      "MB_budget_caps",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters",
+      "SY_users"
+    ],
+    "formulesLues": [
+      "budget.depassementPaye",
+      "budget.nonRealiseSigne",
+      "budget.ouvertSigne",
+      "budget.paye",
+      "financement.depenseNette",
+      "financement.parts",
+      "financement.regleDesCyclesClos",
+      "financement.regleDesCyclesOuverts",
+      "patrimoine.preleveDesBilans",
+      "patrimoine.preleveHorsCycle",
+      "patrimoine.projetsDesCyclesClos",
+      "patrimoine.retenuParLeCycle",
+      "patrimoine.retenuParLesProjets",
+      "patrimoine.verseDesCyclesClos"
+    ],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards"
+    ]
+  },
+  "cloture": {
+    "procedure": "PROC_CL_cloture",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closing_decisions",
+      "CL_closures",
+      "CL_cycle_links",
+      "FN_envelope_overruns",
+      "FN_envelope_requests",
+      "FN_envelopes",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters"
+    ],
+    "formulesLues": [
+      "budget.chargesDesLignes",
+      "budget.entreesDesLignes",
+      "budget.solde"
+    ],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards",
+      "seuil.report.cycles"
+    ]
+  },
+  "clotureImpacts": {
+    "procedure": "PROC_CL_cloture_impacts",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closing_decisions",
+      "CL_closures",
+      "CL_cycle_links",
+      "FN_envelope_overruns",
+      "FN_envelope_requests",
+      "FN_envelopes",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters"
+    ],
+    "formulesLues": [
+      "budget.chargesDesLignes",
+      "budget.entreesDesLignes",
+      "budget.solde"
+    ],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards",
+      "seuil.report.cycles"
+    ]
+  },
+  "cloturePoints": {
+    "procedure": "PROC_CL_cloture_points",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closing_decisions",
+      "CL_closures",
+      "CL_cycle_links",
+      "FN_envelope_overruns",
+      "FN_envelope_requests",
+      "FN_envelopes",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters"
+    ],
+    "formulesLues": [
+      "budget.chargesDesLignes",
+      "budget.entreesDesLignes",
+      "budget.solde"
+    ],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards",
+      "seuil.report.cycles"
+    ]
+  },
+  "cycles": {
+    "procedure": null,
+    "tablesLues": [
+      "CL_closures"
+    ],
+    "formulesLues": [],
+    "reglagesLus": []
+  },
+  "echeances": {
+    "procedure": null,
+    "tablesLues": [
+      "MB_recurrences",
+      "MQ_operations"
+    ],
+    "formulesLues": [],
+    "reglagesLus": []
+  },
+  "fnAbandon": {
+    "procedure": "PROC_FN_abandon",
+    "tablesLues": [
+      "FN_envelope_overruns",
+      "FN_envelope_requests",
+      "FN_envelope_returns",
+      "FN_envelopes",
+      "MB_budgets",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters"
+    ],
+    "formulesLues": [
+      "financement.complementDemande",
+      "financement.consommationAchats",
+      "financement.coutDuTempsPasse",
+      "financement.depassementDeLAccord",
+      "financement.depassementsAccordes",
+      "financement.depassementsFactures",
+      "financement.enveloppeApresAbandon",
+      "financement.libereParAbandon",
+      "financement.partInutilisee",
+      "financement.parts",
+      "financement.plafond",
+      "financement.resteSelonLeTemps",
+      "financement.tempsConsomme",
+      "financement.tempsRestant",
+      "financement.tresorerieRestante",
+      "financement.valeurDuTempsConsomme"
+    ],
+    "reglagesLus": [
+      "seuil.horizon.engage"
+    ]
+  },
+  "fnEnveloppes": {
+    "procedure": "PROC_FN_enveloppes",
+    "tablesLues": [
+      "FN_envelope_overruns",
+      "FN_envelope_requests",
+      "FN_envelope_returns",
+      "FN_envelopes",
+      "MB_budgets",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters"
+    ],
+    "formulesLues": [
+      "financement.complementDemande",
+      "financement.consommationAchats",
+      "financement.coutDuTempsPasse",
+      "financement.depassementDeLAccord",
+      "financement.depassementsAccordes",
+      "financement.depassementsFactures",
+      "financement.enveloppeApresAbandon",
+      "financement.libereParAbandon",
+      "financement.partInutilisee",
+      "financement.parts",
+      "financement.plafond",
+      "financement.resteSelonLeTemps",
+      "financement.tempsConsomme",
+      "financement.tempsRestant",
+      "financement.tresorerieRestante",
+      "financement.valeurDuTempsConsomme"
+    ],
+    "reglagesLus": [
+      "seuil.horizon.engage"
+    ]
+  },
+  "fnReglements": {
+    "procedure": "PROC_FN_reglements",
+    "tablesLues": [
+      "FN_envelope_overruns",
+      "FN_envelope_requests",
+      "FN_envelope_returns",
+      "FN_envelopes",
+      "MB_budgets",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters"
+    ],
+    "formulesLues": [
+      "financement.complementDemande",
+      "financement.consommationAchats",
+      "financement.coutDuTempsPasse",
+      "financement.depassementDeLAccord",
+      "financement.depassementsAccordes",
+      "financement.depassementsFactures",
+      "financement.enveloppeApresAbandon",
+      "financement.libereParAbandon",
+      "financement.partInutilisee",
+      "financement.parts",
+      "financement.plafond",
+      "financement.resteSelonLeTemps",
+      "financement.tempsConsomme",
+      "financement.tempsRestant",
+      "financement.tresorerieRestante",
+      "financement.valeurDuTempsConsomme"
+    ],
+    "reglagesLus": [
+      "seuil.horizon.engage"
+    ]
+  },
+  "fnVentilations": {
+    "procedure": "PROC_FN_ventilations",
+    "tablesLues": [
+      "FN_envelope_overruns",
+      "FN_envelope_requests",
+      "FN_envelope_returns",
+      "FN_envelopes",
+      "MB_budgets",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters"
+    ],
+    "formulesLues": [
+      "financement.complementDemande",
+      "financement.consommationAchats",
+      "financement.coutDuTempsPasse",
+      "financement.depassementDeLAccord",
+      "financement.depassementsAccordes",
+      "financement.depassementsFactures",
+      "financement.enveloppeApresAbandon",
+      "financement.libereParAbandon",
+      "financement.partInutilisee",
+      "financement.parts",
+      "financement.plafond",
+      "financement.resteSelonLeTemps",
+      "financement.tempsConsomme",
+      "financement.tempsRestant",
+      "financement.tresorerieRestante",
+      "financement.valeurDuTempsConsomme"
+    ],
+    "reglagesLus": [
+      "seuil.horizon.engage"
+    ]
+  },
+  "impactBudgets": {
+    "procedure": "PROC_MB_impact",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closure_caps",
+      "CL_closures",
+      "CL_cycle_links",
+      "CL_cycles",
+      "FN_envelopes",
+      "MB_budget_caps",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MQ_operations",
+      "PT_life_goals",
+      "REG_parameters",
+      "REG_profile_parameters",
+      "SY_users"
+    ],
+    "formulesLues": [
+      "budget.nonRealiseSigne",
+      "budget.soldePrevu",
+      "cycle.sommeDesPlafonds",
+      "patrimoine.ciblesDesObjectifs"
+    ],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards"
+    ]
+  },
+  "monthly": {
+    "procedure": null,
+    "tablesLues": [
+      "MB_budgets",
+      "MB_charge_categories",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_tasks"
+    ],
+    "formulesLues": [],
+    "reglagesLus": []
+  },
+  "operations": {
+    "procedure": null,
+    "tablesLues": [
+      "FN_envelopes",
+      "MB_budgets",
+      "MB_charge_categories",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations"
+    ],
+    "formulesLues": [],
+    "reglagesLus": []
+  },
+  "overruns": {
+    "procedure": null,
+    "tablesLues": [
+      "FN_envelope_overruns",
+      "FN_envelopes",
+      "MB_budgets",
+      "MP_core_projects"
+    ],
+    "formulesLues": [],
+    "reglagesLus": []
+  },
+  "payments": {
+    "procedure": null,
+    "tablesLues": [
+      "CL_cycles",
+      "MB_budgets",
+      "MQ_operations"
+    ],
+    "formulesLues": [],
+    "reglagesLus": []
+  },
+  "periodes": {
+    "procedure": "PROC_CL_periodes",
+    "tablesLues": [
+      "CL_cycle_links",
+      "CL_cycles"
+    ],
+    "formulesLues": [],
+    "reglagesLus": []
+  },
+  "perspectives": {
+    "procedure": "PROC_MB_perspectives",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closure_caps",
+      "CL_closures",
+      "CL_cycle_links",
+      "CL_cycles",
+      "FN_envelopes",
+      "MB_budget_caps",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MQ_operations",
+      "PT_life_goals",
+      "REG_parameters",
+      "REG_profile_parameters",
+      "SY_users"
+    ],
+    "formulesLues": [
+      "budget.nonRealiseSigne",
+      "budget.soldePrevu",
+      "cycle.sommeDesPlafonds",
+      "patrimoine.ciblesDesObjectifs"
+    ],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards"
+    ]
+  },
+  "postes": {
+    "procedure": "PROC_MB_postes",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closure_caps",
+      "CL_closures",
+      "CL_cycle_links",
+      "CL_cycles",
+      "FN_envelopes",
+      "MB_budget_caps",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters",
+      "SY_users"
+    ],
+    "formulesLues": [
+      "budget.consommationPlafond",
+      "budget.engage",
+      "budget.marge",
+      "budget.nonRealise",
+      "budget.partDuPoste",
+      "budget.prevu"
+    ],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards"
+    ]
+  },
+  "postesTotaux": {
+    "procedure": "PROC_MB_postes_totaux",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closure_caps",
+      "CL_closures",
+      "CL_cycle_links",
+      "CL_cycles",
+      "FN_envelopes",
+      "MB_budget_caps",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters",
+      "SY_users"
+    ],
+    "formulesLues": [
+      "budget.consommationPlafond",
+      "budget.engage",
+      "budget.marge",
+      "budget.nonRealise",
+      "budget.partDuPoste",
+      "budget.prevu"
+    ],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards"
+    ]
+  },
+  "postings": {
+    "procedure": null,
+    "tablesLues": [
+      "FN_envelopes",
+      "MB_budgets",
+      "MP_core_projects",
+      "MQ_operations"
+    ],
+    "formulesLues": [],
+    "reglagesLus": []
+  },
+  "progressionExcedent": {
+    "procedure": "PROC_MB_progression_excedent",
+    "tablesLues": [
+      "CL_closures",
+      "CL_cycle_links",
+      "CL_cycles",
+      "FN_envelopes",
+      "MB_budgets",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations",
+      "REG_parameters"
+    ],
+    "formulesLues": [
+      "budget.cumulResultats",
+      "budget.progressionExcedent",
+      "budget.provisionParPeriode",
+      "cycle.ecartALObjectif",
+      "cycle.objectifADate",
+      "cycle.requisParPeriode",
+      "cycle.resteAConstituer"
+    ],
+    "reglagesLus": []
+  },
+  "projects": {
+    "procedure": null,
+    "tablesLues": [
+      "MP_core_projects",
+      "MP_tasks"
+    ],
+    "formulesLues": [],
+    "reglagesLus": []
+  },
+  "reglementsCycles": {
+    "procedure": "PROC_MP_reglements_cycles",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closures",
+      "CL_cycle_links",
+      "CL_cycles",
+      "FN_envelopes",
+      "MB_budgets",
+      "MP_core_projects",
+      "MQ_operations"
+    ],
+    "formulesLues": [],
+    "reglagesLus": []
+  },
+  "running": {
+    "procedure": null,
+    "tablesLues": [
+      "PT_capitalizations"
+    ],
+    "formulesLues": [],
+    "reglagesLus": []
+  },
+  "sommesPeriodes": {
+    "procedure": "PROC_MB_sommes_periodes",
+    "tablesLues": [
+      "CL_closures",
+      "CL_cycle_links",
+      "CL_cycles",
+      "FN_envelopes",
+      "MB_budgets",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations",
+      "REG_parameters"
+    ],
+    "formulesLues": [
+      "budget.cumulResultats",
+      "budget.progressionExcedent",
+      "budget.provisionParPeriode",
+      "cycle.ecartALObjectif",
+      "cycle.objectifADate",
+      "cycle.requisParPeriode",
+      "cycle.resteAConstituer"
+    ],
+    "reglagesLus": []
+  },
+  "tasks": {
+    "procedure": null,
+    "tablesLues": [
+      "MP_core_projects",
+      "MP_tasks"
+    ],
+    "formulesLues": [],
+    "reglagesLus": []
+  },
+  "vieATraiter": {
+    "procedure": "PROC_CL_vie_a_traiter",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closures",
+      "CL_cycle_links",
+      "FN_envelopes",
+      "MB_budget_caps",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters",
+      "SY_users"
+    ],
+    "formulesLues": [],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards"
+    ]
+  },
+  "vieCycle": {
+    "procedure": "PROC_CL_vie_cycle",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closures",
+      "CL_cycle_links",
+      "FN_envelopes",
+      "MB_budget_caps",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters",
+      "SY_users"
+    ],
+    "formulesLues": [],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards"
+    ]
+  },
+  "vieFinancement": {
+    "procedure": "PROC_MP_vie_financement",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closures",
+      "CL_cycle_links",
+      "CL_cycles",
+      "FN_envelope_overruns",
+      "FN_envelope_requests",
+      "FN_envelope_returns",
+      "FN_envelopes",
+      "MB_budgets",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters"
+    ],
+    "formulesLues": [
+      "budget.cumulResultats",
+      "budget.progressionExcedent",
+      "budget.provisionParPeriode",
+      "cycle.ecartALObjectif",
+      "cycle.objectifADate",
+      "cycle.requisParPeriode",
+      "cycle.resteAConstituer",
+      "financement.complementDemande",
+      "financement.consommationAchats",
+      "financement.coutDuTempsPasse",
+      "financement.demandesEnAttente",
+      "financement.depassementDeLAccord",
+      "financement.depassementsAccordes",
+      "financement.depassementsDesProjets",
+      "financement.depassementsDuFinancement",
+      "financement.depassementsFactures",
+      "financement.depassementsFacturesDesProjets",
+      "financement.enveloppeApresAbandon",
+      "financement.facturable",
+      "financement.libereParAbandon",
+      "financement.partInutilisee",
+      "financement.parts",
+      "financement.partsDesProjets",
+      "financement.plafond",
+      "financement.resteSelonLeTemps",
+      "financement.sommeDesEnveloppes",
+      "financement.tempsConsomme",
+      "financement.tempsRestant",
+      "financement.tresorerieRestante",
+      "financement.valeurDuTempsConsomme"
+    ],
+    "reglagesLus": [
+      "seuil.horizon.engage"
+    ]
+  },
+  "vieNatures": {
+    "procedure": "PROC_CL_vie_natures",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closures",
+      "CL_cycle_links",
+      "FN_envelopes",
+      "MB_budget_caps",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters",
+      "SY_users"
+    ],
+    "formulesLues": [],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards"
+    ]
+  },
+  "vieProjets": {
+    "procedure": "PROC_CL_vie_projets",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closures",
+      "CL_cycle_links",
+      "FN_envelope_overruns",
+      "FN_envelope_requests",
+      "FN_envelope_returns",
+      "FN_envelopes",
+      "MB_budget_caps",
+      "MB_budgets",
+      "MB_cost_centers",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters",
+      "SY_users"
+    ],
+    "formulesLues": [
+      "financement.complementDemande",
+      "financement.consommationAchats",
+      "financement.coutDuTempsPasse",
+      "financement.depassementDeLAccord",
+      "financement.depassementsAccordes",
+      "financement.depassementsFactures",
+      "financement.enveloppeApresAbandon",
+      "financement.libereParAbandon",
+      "financement.partInutilisee",
+      "financement.parts",
+      "financement.plafond",
+      "financement.regleHorsCycle",
+      "financement.resteSelonLeTemps",
+      "financement.tempsConsomme",
+      "financement.tempsRestant",
+      "financement.tresorerieRestante",
+      "financement.valeurDuTempsConsomme"
+    ],
+    "reglagesLus": [
+      "bpm.chargesIndispensables",
+      "budget.centresStandards",
+      "seuil.horizon.engage"
+    ]
+  },
+  "vieResultats": {
+    "procedure": "PROC_CL_vie_resultats",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closures",
+      "CL_cycle_links",
+      "CL_cycles",
+      "FN_envelopes",
+      "MB_budgets",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters"
+    ],
+    "formulesLues": [
+      "budget.cumulResultats",
+      "budget.progressionExcedent",
+      "budget.provisionParPeriode",
+      "cycle.ecartALObjectif",
+      "cycle.moyenneDesResultats",
+      "cycle.objectifADate",
+      "cycle.requisParPeriode",
+      "cycle.resteAConstituer",
+      "cycle.totalDesResultats"
+    ],
+    "reglagesLus": [
+      "seuil.epargne.atteinte"
+    ]
+  },
+  "vieSynthese": {
+    "procedure": "PROC_MP_vie_synthese",
+    "tablesLues": [
+      "CL_bpm_compositions",
+      "CL_closures",
+      "CL_cycle_links",
+      "CL_cycles",
+      "FN_envelope_overruns",
+      "FN_envelope_requests",
+      "FN_envelope_returns",
+      "FN_envelopes",
+      "MB_budgets",
+      "MB_recurrences",
+      "MP_core_projects",
+      "MP_tasks",
+      "MQ_operations",
+      "REG_parameters",
+      "REG_profile_parameters"
+    ],
+    "formulesLues": [
+      "budget.cumulResultats",
+      "budget.progressionExcedent",
+      "budget.provisionParPeriode",
+      "cycle.ecartALObjectif",
+      "cycle.objectifADate",
+      "cycle.requisParPeriode",
+      "cycle.resteAConstituer",
+      "financement.complementDemande",
+      "financement.consommationAchats",
+      "financement.coutDuTempsPasse",
+      "financement.demandesEnAttente",
+      "financement.depassementDeLAccord",
+      "financement.depassementsAccordes",
+      "financement.depassementsDesProjets",
+      "financement.depassementsDuFinancement",
+      "financement.depassementsFactures",
+      "financement.depassementsFacturesDesProjets",
+      "financement.enveloppeApresAbandon",
+      "financement.facturable",
+      "financement.libereParAbandon",
+      "financement.partInutilisee",
+      "financement.parts",
+      "financement.partsDesProjets",
+      "financement.plafond",
+      "financement.resteSelonLeTemps",
+      "financement.sommeDesEnveloppes",
+      "financement.tempsConsomme",
+      "financement.tempsRestant",
+      "financement.tresorerieRestante",
+      "financement.valeurDuTempsConsomme"
+    ],
+    "reglagesLus": [
+      "seuil.horizon.engage"
+    ]
+  },
+  "wealth": {
+    "procedure": null,
+    "tablesLues": [
+      "PT_capitalizations",
+      "PT_patrimoines"
+    ],
+    "formulesLues": [],
+    "reglagesLus": []
+  }
+}

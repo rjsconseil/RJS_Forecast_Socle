@@ -59,7 +59,7 @@ LANGUAGE plpgsql STABLE AS $$
 BEGIN
   RETURN QUERY EXECUTE format($q$
     WITH v AS (SELECT DISTINCT m."budgetId" AS vie FROM "CL_bpm_compositions" m WHERE m.user_id = $1),
-    l AS (SELECT k.id FROM "CL_cycle_links" k WHERE k.user_id = $1 AND k.state = 'active' ORDER BY k.id LIMIT 1),
+    l AS (SELECT k.id FROM "CL_cycle_links" k WHERE k.user_id = $1 AND "FUNC_CL_cycle_actif"(k.state) ORDER BY k.id LIMIT 1),
     o AS (SELECT min(c."ouvertDepuis") AS ouvert FROM "FUNC_CL_liaisons_cadre"($1, $2) c JOIN l ON l.id = c."cycleLinkId"),
     f AS (
       SELECT greatest(least(coalesce(o.ouvert, $2 - 366), $2 - 366), $2 - 730) AS debut FROM o
@@ -118,7 +118,7 @@ LANGUAGE sql STABLE AS $$
     FROM "MB_budgets" b WHERE b.user_id = profil
     UNION ALL
     SELECT 'plafond', bc.id, row(bc."budgetId", bc."costCenterRef", bc."capCents", bc.state)::text
-    FROM "MB_budget_caps" bc WHERE bc.user_id = profil AND bc.state = 'active'
+    FROM "MB_budget_caps" bc WHERE bc.user_id = profil AND "FUNC_MB_plafond_actif"(bc.state)
     UNION ALL
     SELECT 'mouvement', o.id, row(o."budgetId", o.status, o.direction, o."amountCents", o."realizedAmountCents", o.date,
                                   o."accountingDate", o."realizedDate", o."recurrenceId", o."occurrenceDate", o.label,

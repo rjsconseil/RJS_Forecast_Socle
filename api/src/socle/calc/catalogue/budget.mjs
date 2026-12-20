@@ -87,3 +87,7 @@ declarerCalcul({ key: 'budget.provisionParPeriode', famille: F, label: 'Par pér
 declarerCalcul({ key: 'budget.progressionExcedent', famille: F, label: 'Progression de l’excédent', unite: '%', decimales: 1, champs: ['progressPct'],
   description: 'Cumul des résultats rapporté à l’objectif d’excédent. Inconnue sans objectif positif.',
   entrees: { cumul: e('Cumul des résultats', 450), objectif: e('Objectif', 1200) }, formule: 'si(objectif > 0, pourcentage(cumul, objectif), inconnu())' });
+
+declarerCalcul({ key: 'budget.seuilEcartInitial', famille: F, label: 'Seuil de vigilance sur le budget initial',
+  description: 'Manque toléré sur le solde attendu avant alerte. Par défaut, 2 % des revenus prévus avec un minimum de 1 000 centimes.',
+  entrees: { revenus: e('Revenus prévus', 2400) }, formule: 'max(1000, arrondi(revenus * 2 / 100))' });

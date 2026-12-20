@@ -24,6 +24,9 @@ import { blankStrings, classifyOperand, componentsOf, pipedOperands } from '../c
 import { TEXTES_DE_TOUT_LE_SITE } from './catalogue.mjs';
 import { trousDe } from './moteur.mjs';
 import { manifestSection, webAppDir } from '../manifest.mjs';
+import { lignesParamDiagnostics } from '../../../../shared/diagnostics.mjs';
+
+const CLE_TEXTE_DIAGNOSTIC = new Map(lignesParamDiagnostics().filter((d) => d.cleTexte).map((d) => [d.cle, d.cleTexte]));
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const API_DIR = path.join(root, 'api/src');
@@ -206,10 +209,36 @@ export function appelsDesTextes({ webDir, apiDir, fresh = false } = {}) {
   }
   for (const f of walk(dirApi).filter((x) => x.endsWith('.mjs') && !x.includes(`${path.sep}rjsf-texte${path.sep}`))) {
     const texte = fs.readFileSync(f, 'utf8');
+    const fichier = rel(f);
     for (const m of texte.matchAll(/\b(?:texteDuSite|phrase)\(\s*'([\w.-]+)'\s*,\s*\{/g)) {
       const objet = objetA(texte, m.index + m[0].length - 1);
       if (!objet) continue;
-      noter(m[1], { cote: 'serveur', fichier: rel(f), ligne: texte.slice(0, m.index).split('\n').length, composant: null, valeurs: valeursDe(objet, texte, 'serveur') });
+      noter(m[1], { cote: 'serveur', fichier, ligne: texte.slice(0, m.index).split('\n').length, composant: null, valeurs: valeursDe(objet, texte, 'serveur') });
+    }
+    for (const m of texte.matchAll(/\btexteDiagnostic\(\s*'([\w.-]+)'\s*,\s*\{/g)) {
+      const cleTexte = CLE_TEXTE_DIAGNOSTIC.get(m[1]);
+      if (!cleTexte) continue;
+      const objet = objetA(texte, m.index + m[0].length - 1);
+      if (!objet) continue;
+      noter(cleTexte, { cote: 'serveur', fichier, ligne: texte.slice(0, m.index).split('\n').length, composant: null, valeurs: valeursDe(objet, texte, 'serveur') });
+    }
+    for (const m of texte.matchAll(/\{\s*cle\s*:\s*'([\w.-]+)'/g)) {
+      const cleTexte = CLE_TEXTE_DIAGNOSTIC.get(m[1]);
+      if (!cleTexte) continue;
+      const prop = objetA(texte, m.index);
+      if (!prop) continue;
+      let objet = null;
+      const pm = /\bparametres\s*:\s*(?:\(\s*\)\s*=>\s*\(\s*)?\{/.exec(prop);
+      if (pm) {
+        objet = objetA(prop, pm.index + pm[0].length - 1);
+      } else if (/\bparametres\b(?=\s*[,}])/.test(prop)) {
+        const avant = texte.slice(Math.max(0, m.index - 400), m.index);
+        const defs = [...avant.matchAll(/\b(?:const|let)\s+parametres\s*=\s*\{/g)];
+        const derniere = defs.at(-1);
+        if (derniere) objet = objetA(avant, derniere.index + derniere[0].length - 1);
+      }
+      if (!objet) continue;
+      noter(cleTexte, { cote: 'serveur', fichier, ligne: texte.slice(0, m.index).split('\n').length, composant: null, valeurs: valeursDe(objet, texte, 'serveur') });
     }
   }
   return appels;

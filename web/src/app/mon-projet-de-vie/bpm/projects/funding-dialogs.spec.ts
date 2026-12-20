@@ -1,6 +1,7 @@
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../../../core/api.service';
 import { BpmApi, BpmTaskCard, ProjectBudget } from '../../../platform/connexion';
 import { BpmBudgetMeterComponent } from './project-parts';
 import { BpmEnvelopeDialog, BpmTaskShareDialog } from './funding-dialogs';
@@ -47,6 +48,27 @@ describe('financement depuis le chiffre', () => {
     c.source.set('patrimoine');
     await c.save();
     expect(allocate).toHaveBeenCalledWith('b1', 800, 3, 'patrimoine');
+  });
+
+  it('refuse une version périmée sans annoncer de succès ni envoyer deux commandes simultanées', async () => {
+    const allocate = vi.fn().mockRejectedValueOnce(new ApiError(409, {
+      code: 'STALE_VERSION', action: null, message: 'Diagnostic interne',
+    })).mockResolvedValue({});
+    const f = mount(BpmEnvelopeDialog, { budget: budget() }, { allocate });
+    const c = f.componentInstance as unknown as { save(): Promise<void> };
+    const saved = vi.fn();
+    f.componentInstance.saved.subscribe(saved);
+    await Promise.all([c.save(), c.save()]);
+    f.detectChanges();
+    expect(allocate).toHaveBeenCalledTimes(1);
+    expect(saved).not.toHaveBeenCalled();
+    expect(f.nativeElement.querySelector('[role="alert"]')?.textContent).toMatch(/projet a changé/i);
+    f.componentRef.setInput('budget', budget({ revision: 4 }));
+    await c.save();
+    f.detectChanges();
+    expect(allocate).toHaveBeenLastCalledWith('b1', 650, 4, undefined);
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(f.nativeElement.querySelector('.fd-error')).toBeNull();
   });
 
   it('une part au-delà de ce qui reste à répartir annonce le dépassement et l’autorise à l’enregistrement', async () => {

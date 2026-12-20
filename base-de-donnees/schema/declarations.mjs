@@ -49,7 +49,6 @@ const CORE_COLUMNS = Object.freeze({
     auth: 'jsonb',
     role: 'text',
     sessionsFrom: 'numeric',
-    revokedSessions: 'jsonb',
   },
   users: {
     ...OM_BASE,
@@ -247,7 +246,6 @@ const CORE_COLUMNS = Object.freeze({
   },
   patrimoines: {
     ...OM_BASE,
-    corrections: 'jsonb',
     label: 'text',
     principalBudgetId: 'text',
     coreProjectId: 'text',
@@ -400,7 +398,6 @@ const CORE_COLUMNS = Object.freeze({
     status: 'text',
     abandonedAt: 'date',
     abandonReason: 'text',
-    abandonment: 'jsonb',
   },
   envelopeOverruns: {
     ...OM_BASE,
@@ -489,30 +486,6 @@ const CORE_INDEXES = Object.freeze({
     }),
   ),
 });
-
-/**
- * Tables cibles de clés étrangères composites multi-tenant `(user_id, id)` : reçoivent une contrainte
- * `UNIQUE (user_id, id)` permettant aux tables filles de poser de vraies `FOREIGN KEY (user_id, <col>)`.
- * Volontairement limitée aux tables réellement référencées comme parents (aucune contrainte inutile sur
- * les tables feuilles à fort volume d'écriture comme `MQ_operations`).
- */
-const CORE_TENANT_UNIQUE = new Set([
-  'users',
-  'envelopes',
-  'envelopeOverruns',
-  'envelopeRequests',
-  'coreProjects',
-  'tasks',
-  'budgets',
-  'recurrences',
-  'costCenters',
-  'chargeCategories',
-  'patrimoines',
-  'capitalizations',
-  'bpmCompositions',
-  'cycleLinks',
-  'closures',
-]);
 
 /** Index métier composites et uniques partiels déclarés (invariants garantis nativement par PostgreSQL).
  * Servent également d'index de jointure/FK sur leur préfixe gauche (zéro doublon avec CORE_INDEXES). */
@@ -865,8 +838,6 @@ export function declaredIndexesOf(collection) {
   return list;
 }
 
-/** Cette collection porte-t-elle la contrainte `UNIQUE (user_id, id)` cible de FK composites ? */
-export const isTenantFkParent = (collection) => CORE_TENANT_UNIQUE.has(collection);
 
 /** Index métier composites / uniques partiels déclarés pour une collection. */
 export function declaredBusinessIndexesOf(collection) {
@@ -877,7 +848,6 @@ export function declaredBusinessIndexesOf(collection) {
 export function declaredForeignKeysOf(collection, table, fields) {
   if (!Object.hasOwn(CORE_FOREIGN_KEYS, collection)) return [];
   return CORE_FOREIGN_KEYS[collection]
-    .filter(({ field }) => fields.has(field))
     .map(({ field, targetCollection }) => ({
       name: `fk_${table}_${field}`,
       field,

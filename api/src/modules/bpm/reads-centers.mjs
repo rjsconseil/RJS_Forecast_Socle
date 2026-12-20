@@ -101,7 +101,7 @@ export function createCenterReads(socle, h, kit) {
     const flow = periodFlow(b, { center: c.ref, sens: c.direction });
     // Plafond du poste (jamais bloquant).
     const report = c.direction === 'charge' ? capsRead(b) : null;
-    const life = b.state.budgets[b.comp.budgetId];
+    const life = socle.om.get(b.state, 'budget', b.comp.budgetId);
     // Branches (budget de vie et projets rattachés) présentes sur ce poste dans la période lue (zéro calcul JS).
     const parBudget = new Map();
     for (const l of flow.lines) {

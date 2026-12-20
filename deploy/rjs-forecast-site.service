@@ -8,10 +8,10 @@ Wants=network-online.target
 Type=simple
 User=rjs
 Group=rjs
-WorkingDirectory=/opt/rjs-forecast
-EnvironmentFile=/opt/rjs-forecast/api/data/site.env
+WorkingDirectory=/opt/rjs-forecast/current
+EnvironmentFile=/opt/rjs-forecast/shared/api/data/site.env
 Environment=SOCLE_DRAIN_MS=3000
-ExecStart=/usr/bin/node /opt/rjs-forecast/scripts/site-server.mjs
+ExecStart=/usr/bin/node /opt/rjs-forecast/current/scripts/site-server.mjs
 Restart=on-failure
 RestartSec=2
 TimeoutStopSec=20

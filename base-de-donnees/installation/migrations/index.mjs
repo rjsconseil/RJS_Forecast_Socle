@@ -3,12 +3,14 @@
 //   - id               : identifiant unique de la migration ;
 //   - estActive(set)   : indique si la base neuve attend cette migration ;
 //   - tablesMigrees    : Set<string> de tables historiques reprises ailleurs (acceptées comme disparues) ;
-//   - colonnesMigrees  : Map<string, Set<string>> de colonnes historiques reprises ailleurs (acceptées si non nulles) ;
+//   - colonnesMigrees  : Map<string, Set<string>> (ou fonction(tablesDuPlan) -> Map) de colonnes historiques reprises ailleurs ;
 //   - executer(ctx)    : fonction idempotente qui peuple les nouvelles structures dans la transaction d'installation.
+import { MIGRATION_S5B_OBJETS } from './s5b-objets.mjs';
 import { MIGRATION_FINANCEMENT } from './financement-fn.mjs';
 import { MIGRATION_NORMALISATION_JSONB } from './normalisation-jsonb.mjs';
 
 export const MIGRATIONS = [
+  MIGRATION_S5B_OBJETS,
   MIGRATION_FINANCEMENT,
   MIGRATION_NORMALISATION_JSONB,
 ];
@@ -23,7 +25,10 @@ export function collecterAutorisationsMigrations(tablesDuPlan) {
   for (const migration of MIGRATIONS) {
     if (!migration.estActive(tablesDuPlan)) continue;
     for (const t of migration.tablesMigrees ?? []) tablesAutorisees.add(t);
-    for (const [table, cols] of migration.colonnesMigrees ?? []) {
+    const decls = typeof migration.colonnesMigrees === 'function'
+      ? migration.colonnesMigrees(tablesDuPlan)
+      : migration.colonnesMigrees;
+    for (const [table, cols] of decls ?? []) {
       let existantes = colonnesAutorisees.get(table);
       if (!existantes) {
         existantes = new Set();

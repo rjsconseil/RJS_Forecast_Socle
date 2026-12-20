@@ -136,10 +136,11 @@ LANGUAGE sql STABLE ROWS 50 AS $$
                                           b."fundingSource")
            END AS source_effective,
            o."entryStatus", o.status AS op_status, o."carriedFromLineId", o."closedAt",
-           o."lastChange", o."realizedAmountCents" AS op_realized, o."amountCents" AS op_amount
+           om."lastChange", o."realizedAmountCents" AS op_realized, o."amountCents" AS op_amount
     FROM "FUNC_MB_echeances"(profil, debut, fin, jour) e
     JOIN b ON b.id = e."budgetId"
     LEFT JOIN "MQ_operations" o ON portee <> 'vie' AND (o.user_id, o.id) = (profil, e."operationId")
+    LEFT JOIN "PARAM_objet_meta" om ON portee <> 'vie' AND om.table_name = 'MQ_operations' AND om.object_id = o.id
     LEFT JOIN "MB_recurrences" r ON portee <> 'vie' AND (r.user_id, r.id) = (profil, e."recurrenceId")
   )
   SELECT x.id,

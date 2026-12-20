@@ -6,12 +6,14 @@ import { TextePipe } from '../../../core/textes';
 /** Erreur affichable (structurellement compatible avec ApiError sans couplage réseau). */
 export interface ErreurAffichage {
   readonly message: string;
+  readonly cycleAConfigurer?: boolean;
+  readonly champ?: string | null;
   readonly body?: { readonly code?: string; readonly details?: Record<string, unknown> };
 }
 
 /** Refus de l'API « Cycle à configurer » (règle sur la période), distinct d'une panne : réessayer ne changerait rien. */
 export function isCycleRefusal(e: ErreurAffichage | null | undefined): boolean {
-  return !!e && e.body?.code === 'FORBIDDEN_BY_RULE' && e.body?.details?.['field'] === 'period';
+  return e?.cycleAConfigurer ?? (e?.body?.code === 'FORBIDDEN_BY_RULE' && e.body?.details?.['field'] === 'period');
 }
 
 /**
@@ -66,7 +68,7 @@ export class BpmCycleSetup {
       } @else {
       <div class="bpm-error bpm-state-error" role="alert">
         <p>{{ e.message }}</p>
-        @if (e.body?.details?.['field']; as field) {
+        @if (e.champ ?? e.body?.details?.['field']; as field) {
           <p><small>{{ 'libelle.bpm.state.champ-concerne-nom' | texte: { champ: '' + field } }}</small></p>
         }
         <div class="bpm-actions">

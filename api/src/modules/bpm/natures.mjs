@@ -37,7 +37,7 @@ export const essentialsParameter = {
     if (new Set(value).size !== value.length) fail('VALIDATION', 'Chaque centre n’apparaît qu’une fois.');
     for (const ref of value) {
       if (typeof ref !== 'string') fail('VALIDATION', 'Chaque centre est une référence texte (std:<clé> ou ID).', { ref });
-      const center = ref.startsWith('std:') ? standards.find((c) => `std:${c.key}` === ref) : state.costCenters?.[ref];
+      const center = ref.startsWith('std:') ? standards.find((c) => `std:${c.key}` === ref) : socle.om.get(state, 'costCenter', ref);
       if (!center) fail('VALIDATION', `Centre inconnu : ${ref}.`, { ref });
       if (center.direction !== 'charge') fail('VALIDATION', `Le centre ${ref} concerne les revenus : seule une charge peut être indispensable.`, { ref });
     }

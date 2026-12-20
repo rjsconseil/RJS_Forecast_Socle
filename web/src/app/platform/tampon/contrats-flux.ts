@@ -173,3 +173,17 @@ export function projeterDirectivesNeutres(options: {
     ...(options.actions ? { actions: Object.freeze({ ...options.actions }) } : {}),
   };
 }
+
+type CleSimple<T> = {
+  [K in keyof T]-?: T[K] extends string | number | boolean | undefined | null ? K : never;
+}[keyof T] & string;
+
+/** Liste positive de champs métier scalaires. Les sous-objets ont leur propre projection. */
+export function champsVisibles<T extends object, K extends CleSimple<T>>(source: T, ...champs: K[]): Pick<T, K> {
+  return Object.fromEntries(champs.map(cle => {
+    if (classerChampReponse(cle) !== '1' || (source[cle] !== null && typeof source[cle] === 'object')) {
+      throw new Error(`Champ non affichable : ${cle}`);
+    }
+    return [cle, source[cle]];
+  })) as Pick<T, K>;
+}

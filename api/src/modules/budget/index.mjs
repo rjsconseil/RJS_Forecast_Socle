@@ -158,11 +158,11 @@ export default {
       if (life) {
         const branches = socle.om
           .list(state, 'budget', (b) => b.role === 'standard' && b.parentBudgetId === life.id)
-          .map((b) => ({ budgetId: b.id, budgetName: b.name, coreProjectId: b.coreProjectId, projectTitle: state.coreProjects[b.coreProjectId]?.title ?? null }));
+          .map((b) => ({ budgetId: b.id, budgetName: b.name, coreProjectId: b.coreProjectId, projectTitle: socle.om.get(state, 'coreProject', b.coreProjectId)?.title ?? null }));
         return { enrichment: { kind: 'life', label: 'Racine principale (projet de vie)', budgetId: life.id, budgetName: life.name, parentBudgetId: null, branches, financial } };
       }
       if (standard) {
-        const parent = state.budgets[standard.parentBudgetId] ?? null;
+        const parent = socle.om.get(state, 'budget', standard.parentBudgetId) ?? null;
         return {
           enrichment: { kind: 'standard', label: 'Racine de branche (projet de la vie)', budgetId: standard.id, budgetName: standard.name, parentBudgetId: standard.parentBudgetId, parentBudgetName: parent?.name ?? null, financial },
         };
@@ -223,7 +223,7 @@ export default {
         };
       },
       objectivesOf: (state, id) => {
-        const b = state.budgets[id];
+        const b = om.get(state, 'budget', id);
         const surplus = b?.surplusTargetCents != null && b?.surplusPeriods != null && b?.surplusStartKey
           ? { targetCents: b.surplusTargetCents, periods: b.surplusPeriods, startKey: b.surplusStartKey }
           : null;
@@ -296,7 +296,7 @@ export default {
       out.push(check('VIE-01', 'integrity', 'budget', `Budget « Projet de vie » unique pour ${u.label}`, '≤ 1', `${lives.length}`, lives.length <= 1 ? 'passed' : 'failed', lives.map((b) => b.id)));
     }
     for (const b of budgets.filter((x) => x.role === 'standard')) {
-      const parent = state.budgets[b.parentBudgetId];
+      const parent = socle.om.get(state, 'budget', b.parentBudgetId);
       const shared = budgets.some((o) => o.id !== b.id && o.coreProjectId === b.coreProjectId) || socle.registry.extensions('rootHolders').some((holders) => holders(state, b.coreProjectId, socle).length > 0); // P1 : Budget ignore qui d'autre tient une racine
       const ok = parent?.role === 'life' && parent.userId === b.userId && !shared;
       out.push(check('BUD-BR-01', 'integrity', 'budget', `Budget standard ${b.name} : père « Projet de vie », racine propre`, 'père = Budget « Projet de vie » du même user ; racine non partagée', `père ${parent ? parent.role : 'absent'} ; racine ${shared ? 'partagée' : 'propre'}`, ok ? 'passed' : 'failed', [b.id, b.coreProjectId, b.parentBudgetId]));
@@ -313,7 +313,7 @@ export default {
     const refOf = (o) => o.costCenterId ?? STD + o.standardCostCenter;
     const entries = [...tous(state.operations), ...tous(state.recurrences)].filter((o) => o.categoryId);
     const badEntries = entries.filter((o) => {
-      const k = state.chargeCategories?.[o.categoryId];
+      const k = socle.om.get(state, 'chargeCategory', o.categoryId);
       return !k || k.userId !== o.userId || o.direction !== 'charge' || k.costCenterRef !== refOf(o);
     });
     out.push(check('BUD-CAT-02', 'integrity', 'budget', 'Une dépense catégorisée est une charge du même user, dans le centre de sa catégorie', '0 dépense incohérente', `${badEntries.length} sur ${entries.length}`, badEntries.length ? 'failed' : 'passed', badEntries.map((o) => o.id)));

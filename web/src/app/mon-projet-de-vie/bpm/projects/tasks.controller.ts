@@ -3,7 +3,7 @@ import type { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
-import { Api, newRequestKey, toApiError } from '../../../core/api.service';
+import { Api, toApiError } from '../../../core/api.service';
 import { COLUMNS, TASK_STATUS_LABEL, type TaskMutationResult, type TaskStatus } from '../../../core/models';
 import {
   displayDate,
@@ -12,6 +12,7 @@ import {
   type FilterOption,
   normalizeSearch,
 } from '../../../projects/workspace-parts';
+import { creerRelaisAction } from '../../../platform/tampon';
 import { BpmApi } from '../../../platform/connexion';
 import type { BpmTaskCard, BpmTasksOverview } from '../../../platform/connexion';
 import { BPM_CORE_LINKS } from '../ui/bpm-page-path';
@@ -251,23 +252,32 @@ export class BpmTasksController {
     await this.load();
     this.notice.set({ text: message, error: false });
   }
-  capturing = signal(false);
+  private readonly noterTache = creerRelaisAction({
+    prefixeCle: 'task',
+    rafraichirApresSucces: false, // load() actualise explicitement cette liste après la création.
+    executer: async (saisie: { title: string; projectId: string | null }, { requestKey }) => {
+      await this.bpm.createTask({ requestKey, ...saisie, status: 'todo' });
+      return true;
+    },
+  });
+  readonly capturing = this.noterTache.enCours;
   /** Le projet affiché, s'il en est un : une tâche notée ici y est créée directement. */
   captureProjectTitle = computed(() => this.standardProjects().find((p) => p.projectId === this.filter())?.title ?? null);
   async capture(input: HTMLInputElement) {
     const title = input.value.trim();
     if (!title || this.capturing()) return;
-    this.capturing.set(true);
     const projectId = this.standardProjects().some((p) => p.projectId === this.filter()) ? this.filter() : null;
     try {
-      await this.bpm.createTask({ requestKey: newRequestKey(), title, projectId, status: 'todo' });
-      input.value = '';
+      const enregistree = await this.noterTache.soumettre({ title, projectId });
+      if (!enregistree) {
+        const message = this.noterTache.messageErreur();
+        if (message) this.notice.set({ text: texteDuSite('libelle.calendrier.taches.non-enregistre-message', { message }), error: true });
+        return;
+      }
+      if (input.value.trim() === title) input.value = '';
       await this.load();
       this.notice.set({ text: projectId ? this.createdInProjectNotice(title, this.captureProjectTitle()) : texteDuSite('libelle.calendrier.taches.titre-notee-sans-projet-rattachez-la', { titre: title }), error: false });
-    } catch (err) {
-      this.notice.set({ text: texteDuSite('libelle.calendrier.taches.non-enregistre-message', { message: toApiError(err).message }), error: true });
     } finally {
-      this.capturing.set(false);
       input.focus();
     }
   }

@@ -1,6 +1,7 @@
 // Utilitaires purs de la vue « Gestion du projet de vie » (extraits de bpm/life.mjs).
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { centsInsecables } from '../../socle/format-chiffres.mjs';
+import { calculDiagnostic } from './diagnostic.mjs';
 import { centerRefOf, natureOf } from './natures.mjs';
 
 export const RESULT = 'bpm.resultatPeriode';
@@ -15,8 +16,6 @@ export const eur = (c) => centsInsecables(c);
 export const signed = (c) => (c > 0 ? '+' : '') + eur(c);
 /** Libellés des états d'un signal : liste système réglable, la même pour le projet de vie et la météo. */
 export const HEALTH_LABEL = listeSysteme('signaux.sante');
-export const INITIAL_GAP_PCT = 2;
-export const INITIAL_GAP_MIN_CENTS = 1000;
 export const SURPLUS_USE_NOTE = 'L’usage de l’excédent capitalisé (placements, affectations) relève d’un module à venir : cette page constate ce qui s’accumule et pilote ce qui l’alimente.';
 export const DUE_ELEMENTS = new Set(['revenu', 'revenu-recurrent', 'depense', 'depense-recurrente', 'reglement-projet']);
 
@@ -36,14 +35,11 @@ export const addMonthsKey = (key, n) => {
 };
 /** Un résultat atteint l'épargne visée à partir de la part réglée (`atteinte`, en %, Réglages › Seuils et règles). */
 export const atteint = (resultatCents, cibleCents, atteinte) => resultatCents * 100 >= cibleCents * atteinte;
-/**
- * Manque du solde attendu sur le budget initial quand il dépasse le seuil de vigilance (au moins INITIAL_GAP_MIN_CENTS,
- * ou INITIAL_GAP_PCT % des revenus prévus) ; null sinon. `ecartCents` = solde attendu − budget initial.
- */
+/** Écart défavorable au budget initial au-delà du seuil réglé, en centimes. */
 export function manqueSurLeBudgetInitial(ecartCents, revenusPrevusCents) {
   if (ecartCents === null) return null;
-  const seuil = Math.max(INITIAL_GAP_MIN_CENTS, Math.round(((revenusPrevusCents ?? 0) * INITIAL_GAP_PCT) / 100));
-  return -ecartCents > seuil ? -ecartCents : null;
+  const seuil = calculDiagnostic('sante.cycle.soldeSousBudget', { revenus: revenusPrevusCents ?? 0 });
+  return seuil !== null && -ecartCents > seuil ? -ecartCents : null;
 }
 export const health = (state, alert = null) => ({ health: state, healthLabel: HEALTH_LABEL[state], alert });
 

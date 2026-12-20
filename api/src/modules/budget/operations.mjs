@@ -24,7 +24,7 @@ export function operationCommands(socle, kit) {
       const opDate = date('date', input.date, { required: true });
       const realizedAmountCents = status === 'realized' ? money('realizedAmount', input.realizedAmount ?? input.amount, { positive: true }) : null;
       const realizedDate = status === 'realized' ? realizedDateOf(input.realizedDate ?? input.date) : null;
-      const budget = tx.draft.budgets[budgetId];
+      const budget = om.get(tx.draft, 'budget', budgetId);
       const cat = categoryFor(tx.draft, tx.userId, input.categoryId, { direction, costCenterRef: input.costCenterRef });
       const fields = {
         recurrenceId: null,
@@ -60,7 +60,7 @@ export function operationCommands(socle, kit) {
 
     async createOperation(ctx, input = {}) {
       const r = await om.command('createOperation', ctx, input, (tx) => ({ operationId: this.buildOperation(tx, input).id }), { creation: true });
-      return { replayed: r.replayed, operation: operationView(socle.stateOf(ctx), socle.stateOf(ctx).operations[r.operationId]) };
+      return { replayed: r.replayed, operation: operationView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'operation', r.operationId)) };
     },
 
     async updateOperation(ctx, id, input = {}) {
@@ -81,7 +81,7 @@ export function operationCommands(socle, kit) {
         Object.assign(patch, categoryPatch(tx.draft, tx.userId, o, input, { direction, ...patch }));
         if ('note' in input) patch.note = note(input.note);
         if (o.status !== 'realized') Object.assign(patch, plannedFunding(tx.draft, o.budgetId, input));
-        if ('taskId' in input) patch.taskId = taskFor(tx.draft, tx.userId, tx.draft.budgets[o.budgetId], input.taskId);
+        if ('taskId' in input) patch.taskId = taskFor(tx.draft, tx.userId, om.get(tx.draft, 'budget', o.budgetId), input.taskId);
         // Une occurrence garde son identité : sa date prévue reste celle de la définition.
         if (o.recurrenceId && patch.date !== o.date) fail('FORBIDDEN_BY_RULE', "La date prévue d'une occurrence est fixée par sa définition récurrente.", { field: 'date' });
         const changesSense = o.status === 'realized' && patch.direction !== o.direction;
@@ -101,7 +101,7 @@ export function operationCommands(socle, kit) {
         }
         return { operationId: id };
       });
-      return { operation: operationView(socle.stateOf(ctx), socle.stateOf(ctx).operations[id]) };
+      return { operation: operationView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'operation', id)) };
     },
 
     /** Réalisation manuelle [P] (C06 : la réalisation automatique reste ouverte). */
@@ -120,14 +120,14 @@ export function operationCommands(socle, kit) {
         };
         Object.assign(patch, projectAccounting(tx.draft, o.budgetId, input, patch.realizedDate, o));
         if (postsProjectIncome(tx.draft, o.budgetId, o.direction)) patch.independentIncome = true;
-        taskFor(tx.draft, tx.userId, tx.draft.budgets[o.budgetId], o.taskId);
+        taskFor(tx.draft, tx.userId, om.get(tx.draft, 'budget', o.budgetId), o.taskId);
         guard(tx.draft, { ...o, ...patch }, settlementDates(tx.draft, o.budgetId, patch));
         om.update(tx, o, patch);
         settlementGuard(tx, { userId: o.userId, budgetId: o.budgetId, direction: o.direction, amountCents: patch.realizedAmountCents, realizedDate: patch.realizedDate, accountingDate: patch.accountingDate, fundingSource: patch.fundingSource, taskId: o.taskId ?? null, operationId: o.id, reglementId: o.id }, input.fund);
         if (o.taskId) syncTasksGauges(tx, socle, o.budgetId, [o.taskId]);
         return { operationId: id };
       });
-      return { operation: operationView(socle.stateOf(ctx), socle.stateOf(ctx).operations[id]) };
+      return { operation: operationView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'operation', id)) };
     },
 
     /**
@@ -144,7 +144,7 @@ export function operationCommands(socle, kit) {
         if (o.taskId) syncTasksGauges(tx, socle, o.budgetId, [o.taskId]);
         return { operationId: id };
       });
-      return { operation: operationView(socle.stateOf(ctx), socle.stateOf(ctx).operations[id]) };
+      return { operation: operationView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'operation', id)) };
     },
 
     /**
@@ -158,13 +158,13 @@ export function operationCommands(socle, kit) {
         om.checkRevision(o, expectedRevisionOf(input));
         if (o.status === 'cancelled') fail('FORBIDDEN_BY_RULE', 'Cette saisie est déjà annulée.', { operationId: id });
         if (o.recurrenceId) fail('FORBIDDEN_BY_RULE', "Une occurrence récurrente ne s'annule pas : annulez son règlement, ou modifiez sa définition.", { operationId: id, recurrenceId: o.recurrenceId });
-        guard(tx.draft, o, (o.status === 'realized' && tx.draft.budgets[o.budgetId]?.role === 'standard' ? settlementDates(tx.draft, o.budgetId, o) : [o.date, o.realizedDate].filter(Boolean)));
+        guard(tx.draft, o, (o.status === 'realized' && om.get(tx.draft, 'budget', o.budgetId)?.role === 'standard' ? settlementDates(tx.draft, o.budgetId, o) : [o.date, o.realizedDate].filter(Boolean)));
         const wasRealized = o.status === 'realized';
         om.update(tx, o, { status: 'cancelled', cancelledFrom: o.status, cancelReason: 'reason' in input ? note(input.reason) : null, closedAt: tx.now, closedOn: today() });
         if (wasRealized && o.taskId) syncTasksGauges(tx, socle, o.budgetId, [o.taskId]);
         return { operationId: id };
       });
-      return { operation: operationView(socle.stateOf(ctx), socle.stateOf(ctx).operations[id]) };
+      return { operation: operationView(socle.stateOf(ctx), om.get(socle.stateOf(ctx), 'operation', id)) };
     },
 
     /** Saisie unique (éditeur partagé) : ponctuelle → opération ; cadence → définition récurrente, jamais ignorée. */

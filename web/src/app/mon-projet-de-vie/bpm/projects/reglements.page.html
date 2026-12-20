@@ -30,7 +30,7 @@
         <div class="astra-reglements-kpi">
           <span>{{ 'libelle.projets.reglements.kpi-regle-budget' | texte }}</span>
           <strong>{{ t.periodPaidCents | cents:'carte' }}</strong>
-          <small>{{ 'libelle.projets.reglements.kpi-regle-budget-detail' | texte: { id: enCours()?.idCycle ?? '' } }}</small>
+          <small>{{ 'libelle.projets.reglements.kpi-regle-budget-detail' | texte: { id: enCours()?.repere ?? '' } }}</small>
         </div>
         <div class="astra-reglements-kpi">
           <span>{{ 'libelle.projets.reglements.kpi-regle-patrimoine' | texte }}</span>
@@ -70,17 +70,17 @@
                     <th scope="col">{{ 'libelle.projets.reglements.col-projet' | texte }}</th>
                     <th scope="col" class="num">{{ 'libelle.projets.reglements.col-attribue' | texte }}</th>
                     @for (c of colonnes(); track c.key) {
-                      <th scope="col" class="num" [attr.data-etat]="c.etat"><span>{{ c.idCycle }}</span><small>@switch (c.etat) { @case ('clos') { {{ 'libelle.projets.reglements.etat-clos' | texte }} } @case ('a-cloturer') { {{ 'libelle.projets.reglements.etat-a-cloturer' | texte }} } @case ('en-cours') { {{ 'libelle.projets.reglements.etat-en-cours' | texte }} } @case ('prevu') { {{ 'libelle.projets.reglements.etat-prevu' | texte }} } }</small></th>
+                      <th scope="col" class="num" [attr.data-etat]="c.etat"><span>{{ c.repere }}</span><small>@switch (c.etat) { @case ('clos') { {{ 'libelle.projets.reglements.etat-clos' | texte }} } @case ('a-cloturer') { {{ 'libelle.projets.reglements.etat-a-cloturer' | texte }} } @case ('en-cours') { {{ 'libelle.projets.reglements.etat-en-cours' | texte }} } @case ('prevu') { {{ 'libelle.projets.reglements.etat-prevu' | texte }} } }</small></th>
                     }
                     <th scope="col" class="num">{{ 'libelle.projets.reglements.col-regle' | texte }}</th>
                     <th scope="col" class="num">{{ 'libelle.projets.reglements.col-reste' | texte }}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (p of s.projets; track p.budgetId) {
+                  @for (p of s.projets; track p.destination.join('/')) {
                     <tr [attr.data-depassement]="p.depassement ? '' : null">
                       <th scope="row">
-                        <a [routerLink]="['/app/gestion-projet', p.coreProjectId]" [queryParams]="ctx.carry()">{{ p.name }}</a>
+                        <a [routerLink]="p.destination" [queryParams]="ctx.carry()">{{ p.name }}</a>
                         @if (p.depassement) { <span class="astra-reglements-alerte">{{ 'libelle.projets.reglements.badge-depassement' | texte }}</span> }
                       </th>
                       <td class="num">@if (p.allocationCents !== null) { {{ p.allocationCents | cents }} } @else { — }</td>

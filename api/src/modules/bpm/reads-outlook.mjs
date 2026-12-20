@@ -92,7 +92,7 @@ export function createOutlookReads(socle, h, kit) {
     const page = b.cs.page({ before: nombreDAdresse(before, undefined), limit: entierBorne(limit, 6, 1, 120) });
     const rows = page.periods.map((p) => {
       const { figures } = h.figuresFor(b.state, b.userId, ['bpm.revenus', 'bpm.charges', RESULT, 'bpm.patrimoineFinPeriode', 'bpm.soldeAttendu'], { periodKey: p.key });
-      const c = p.closureId ? b.state.closures[p.closureId] : null;
+      const c = p.closureId ? om.get(b.state, 'closure', p.closureId) : null;
       return {
         periodKey: p.key,
         index: p.index,
@@ -165,7 +165,7 @@ export function createOutlookReads(socle, h, kit) {
     if (!b.period) return [];
     const { start, end } = b.period;
     return (r.settlementIds ?? [])
-      .map((id) => b.state.operations[id])
+      .map((id) => om.get(b.state, 'operation', id))
       .filter((o) => o?.status === 'realized' && (o.accountingDate ?? o.realizedDate) >= start && (o.accountingDate ?? o.realizedDate) <= end)
       .map((o) => ({ operationId: o.id, label: o.label, occurrenceDate: o.occurrenceDate, realizedDate: o.realizedDate, realizedCents: o.realizedAmountCents }))
       .sort((x, y) => x.occurrenceDate.localeCompare(y.occurrenceDate));
@@ -271,7 +271,7 @@ export function createOutlookReads(socle, h, kit) {
 
   function savingsProjection(b, v, { horizonYears, ratePct, inflationPct }) {
     const last = h.closuresOf(b.state, b.cycle?.id).at(-1);
-    const patrimoine = b.state.patrimoines[b.comp.patrimoineId];
+    const patrimoine = om.get(b.state, 'patrimoine', b.comp.patrimoineId);
     const startDate = last?.periodEnd ?? patrimoine.openingDate ?? today();
     let startCents = patrimoine.openingStockCents ?? null;
     const anchor = b.cycle?.anchorDay ?? 1;
@@ -360,7 +360,7 @@ export function createOutlookReads(socle, h, kit) {
     const cadence = oneOf('cadence', input.cadence, ['once', ...CADENCES], 'once');
     const entry = { ...input, label: input.label || 'Aperçu', budgetId: input.budgetId || b.comp.budgetId };
     const { draft } = await om.simulate('previewEntry', ctx, entry, (tx) => (cadence === 'once' ? budget().buildOperation(tx, entry) : budget().buildRecurrence(tx, entry)));
-    const project = b.state.budgets[entry.budgetId];
+    const project = om.get(b.state, 'budget', entry.budgetId);
     const source = project?.role === 'standard' ? projectFundingSource(entry, project, b.state) : 'cycle';
     const accountingDate = input.accountingDate || input.realizedDate || input.date || input.firstDate;
     // Une validation d'octobre doit montrer octobre, même si le formulaire est ouvert en novembre.

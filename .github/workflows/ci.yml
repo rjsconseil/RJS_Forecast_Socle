@@ -240,5 +240,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: attestation-livraison
-          path: .livraison/attestation-livraison.json
+          path: |
+            .livraison/attestation-livraison.json
+            .livraison/rjs-forecast-*.tar.gz
+          if-no-files-found: error
+          include-hidden-files: true
           retention-days: 14

@@ -1,9 +1,12 @@
 // Attestation cryptographique de livraison (Lot S2 · Axe 1) : produite par `certifier-installation.mjs`
 // et vérifiée par `deployer.mjs` avant toute écriture sur le Mac ou sur un serveur distant.
 import { createHash } from 'node:crypto';
-import { createReadStream, existsSync, readFileSync } from 'node:fs';
+import { createReadStream, existsSync, lstatSync, readFileSync } from 'node:fs';
+import { basename } from 'node:path';
 
 export const VERSION_FORMAT_ATTESTATION = 'rjs-livraison/1';
+export const ETAPES_REQUISES = ['archive', 'dependances', 'base-vierge', 'migration-temoin', 'build', 'boot-production'];
+const SHA256 = /^[0-9a-f]{64}$/;
 
 /** Sérialisation JSON canonique (clés triées récursivement) pour empreinte déterministe. */
 export function jsonCanonique(valeur) {
@@ -43,7 +46,7 @@ export function scellerAttestation(corps) {
 
 /**
  * Vérifie l'intégrité d'une attestation de livraison et, si fourni, la correspondance exacte avec l'archive
- * `.tar.gz`, le commit attendu ou le manifeste compilé.
+ * `.tar.gz` ou le commit attendu. L'empreinte n'authentifie pas l'auteur du paquet.
  * @returns {Promise<{ ok: boolean, erreurs: string[] }>}
  */
 export async function verifierAttestation(attestation, { cheminArchive = null, commitAttendu = null, exigerCertifie = true } = {}) {
@@ -65,24 +68,40 @@ export async function verifierAttestation(attestation, { cheminArchive = null, c
   if (exigerCertifie && attestation.certifie !== true) {
     erreurs.push('L’attestation indique une certification en échec (certifie !== true).');
   }
-  if (!attestation.commit || !/^[0-9a-f]{7,40}$/.test(attestation.commit)) {
+  if (exigerCertifie) {
+    const etapes = Array.isArray(attestation.verdicts) ? attestation.verdicts : [];
+    const ids = new Set(etapes.map(v => v?.id));
+    if (ETAPES_REQUISES.some(id => !ids.has(id)) || ids.size !== etapes.length
+      || etapes.some(v => !v?.id || v.ok !== true)) {
+      erreurs.push('Étapes de certification incomplètes, dupliquées ou en échec.');
+    }
+    if (!SHA256.test(attestation.build?.sha256Manifest) || !SHA256.test(attestation.build?.sha256IndexHtml)) {
+      erreurs.push('Empreintes de compilation absentes ou invalides.');
+    }
+  }
+  if (!/^[0-9a-f]{40}$/.test(attestation.commit)) {
     erreurs.push('Commit Git manquant ou invalide dans l’attestation.');
-  } else if (commitAttendu && !attestation.commit.startsWith(commitAttendu) && !commitAttendu.startsWith(attestation.commit)) {
+  } else if (commitAttendu && (!/^[0-9a-f]{7,40}$/.test(commitAttendu) || !attestation.commit.startsWith(commitAttendu))) {
     erreurs.push(`Commit divergent : attestation=${attestation.commit}, attendu=${commitAttendu}.`);
   }
   if (!attestation.versionInstallation || !/^[0-9a-f]{64}$/.test(attestation.versionInstallation)) {
     erreurs.push('Version @installation manquante ou invalide dans l’attestation.');
   }
-  if (cheminArchive) {
+  if (!/^[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.tar\.gz$/.test(attestation.archive?.fichier)
+    || !SHA256.test(attestation.archive?.sha256) || !Number.isSafeInteger(attestation.archive?.octets)
+    || attestation.archive.octets < 1) {
+    erreurs.push('Nom, taille ou empreinte SHA-256 de l’archive invalide.');
+  } else if (cheminArchive) {
     if (!existsSync(cheminArchive)) {
       erreurs.push(`Archive certifiée introuvable : ${cheminArchive}.`);
-    } else if (!attestation.archive?.sha256) {
-      erreurs.push('Empreinte SHA-256 de l’archive absente de l’attestation.');
+    } else if (!lstatSync(cheminArchive).isFile() || basename(cheminArchive) !== attestation.archive.fichier) {
+      erreurs.push('Archive attendue dans le paquet, sous son nom d’origine et sans lien symbolique.');
     } else {
       const reel = await sha256Fichier(cheminArchive);
       if (reel !== attestation.archive.sha256) {
         erreurs.push(`SHA-256 de l’archive divergent : disque=${reel}, attestation=${attestation.archive.sha256}.`);
       }
+      if (lstatSync(cheminArchive).size !== attestation.archive.octets) erreurs.push('Taille de l’archive divergente.');
     }
   }
   return { ok: erreurs.length === 0, erreurs };

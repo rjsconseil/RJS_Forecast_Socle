@@ -44,7 +44,7 @@ LANGUAGE sql STABLE AS $$
          o.direction = 'charge'
   FROM "MQ_operations" o
   JOIN cibles c ON (c.user_id, c.budget_id) = (o.user_id, o."budgetId")
-  WHERE o.status <> 'cancelled'
+  WHERE "FUNC_MQ_mouvement_compte"(o.status)
     AND (o.direction = 'charge'
          OR (o.direction = 'income'
              AND "FUNC_MQ_mouvement_regle"(o.status)

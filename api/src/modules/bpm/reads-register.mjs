@@ -109,7 +109,7 @@ export function createRegisterReads(socle, h, kit) {
     const rows = [], pending = [], paymentTraces = [], announcementTrace = [];
     for (const pb of linkedProjectBudgets(b.state, b.comp.budgetId).filter(x => !q.projectId || x.coreProjectId === q.projectId)) {
       const postings = socle.lecture(b.state, 'postings');
-      const operations = postings.par('budgetId', pb.id).filter(row => matches(row.effectiveFundingSource)).map(row => b.state.operations[row.id]);
+      const operations = postings.par('budgetId', pb.id).filter(row => matches(row.effectiveFundingSource)).map(row => om.get(b.state, 'operation', row.id));
       const dates = operations.map(o => o.date).sort();
       const selected = new Map(operations.map(o => [o.id, o]));
       const decorateProject = (line) => ({ ...decorateProjectLine(b, line), projectCharge: true });
@@ -262,14 +262,14 @@ export function createRegisterReads(socle, h, kit) {
   /** Détail d'une ligne (opération ou occurrence attendue) : définition, règlements et identifiants. */
   /** Projet de la vie qui porte une échéance (null pour le budget de vie) : de quoi prévenir avant un règlement hors enveloppe. */
   function projectOfLine(state, view) {
-    const pb = state.budgets[view.budgetId];
+    const pb = om.get(state, 'budget', view.budgetId);
     if (pb?.role !== 'standard') return null;
     const funded = inRegime(pb, state);
     const allocDate = allocationDateOf(state, pb);
-    const operation = view.operationId ? state.operations[view.operationId] : null;
+    const operation = view.operationId ? om.get(state, 'operation', view.operationId) : null;
     const inclusion = view.direction === 'income' && (!view.settled || operation && isValidatedMove(operation, pb, state))
       ? 'income' : !funded ? 'unfunded' : !view.settled ? 'pending' : operation && isValidatedMove(operation, pb, state) ? 'included' : 'before-allocation';
-    return { fundingSource: projectFundingSource(operation ?? view, pb, state), budgetId: pb.id, coreProjectId: pb.coreProjectId, name: pb.name, funded, taskFundingRequired: taskFundingRequiredOf(state, pb), allocationDate: funded ? allocDate : null, taskTitle: view.taskId ? state.tasks[view.taskId]?.title ?? null : null, inclusion };
+    return { fundingSource: projectFundingSource(operation ?? view, pb, state), budgetId: pb.id, coreProjectId: pb.coreProjectId, name: pb.name, funded, taskFundingRequired: taskFundingRequiredOf(state, pb), allocationDate: funded ? allocDate : null, taskTitle: view.taskId ? om.get(state, 'task', view.taskId)?.title ?? null : null, inclusion };
   }
 
   function lineDetail(ctx, lineId, { periodKey } = {}) {
@@ -284,7 +284,7 @@ export function createRegisterReads(socle, h, kit) {
       line = budget().budgetLines(state, [rec.budgetId], { from: occ.date, to: occ.date, by: 'planned' }).find((l) => l.occurrenceKey === lineId || l.operationId === settled?.id);
     } else {
       const o = om.owned(state, 'operation', lineId, b.userId);
-      rec = o.recurrenceId ? state.recurrences[o.recurrenceId] : null;
+      rec = o.recurrenceId ? om.get(state, 'recurrence', o.recurrenceId) : null;
       line = budget().budgetLines(state, [o.budgetId], { from: o.date, to: o.date, by: 'planned' }).find((l) => l.operationId === o.id);
     }
     if (!line) fail('NOT_FOUND', "Cette échéance n'existe pas (hors des dates de sa définition).", { lineId });
@@ -306,10 +306,10 @@ export function createRegisterReads(socle, h, kit) {
         : [];
     // Même portée que la garde d'écriture BPM : le budget de vie, ou les dates depuis
     // l'attribution d'un projet financé. Un règlement antérieur reste hors de cette enveloppe.
-    const pb = state.budgets[view.budgetId];
+    const pb = om.get(state, 'budget', view.budgetId);
     const pbFunded = inRegime(pb, state);
     const pbAllocDate = pbFunded ? allocationDateOf(state, pb) : null;
-    const independentIncome = line.operationId && state.operations[line.operationId]?.independentIncome;
+    const independentIncome = line.operationId && om.get(state, 'operation', line.operationId)?.independentIncome;
     const protectedClosure = (ymd) => ymd && (view.budgetId === b.comp.budgetId || independentIncome || pbAllocDate && ymd >= pbAllocDate) ? closedPeriodOf(state, b.cycle, ymd) : null;
     const editClosure = pb?.role === 'standard' ? protectedClosure(view.accountingDate ?? view.realizedDate) : protectedClosure(view.plannedDate) ?? protectedClosure(view.realizedDate);
     const canEdit = view.kind === 'occurrence' || !editClosure;

@@ -22,6 +22,7 @@
 // La page suit aussi toutes les actions enregistrées sur Astra qui touchent le cycle (`cycle-actions.mjs`, classées
 // par catégorie) et les contrôles de cohérence (`closing-checks.mjs`) : la clôture n'est possible qu'à 100 % et sans
 // contrôle bloquant en échec ; elle fige les actions et les contrôles du cycle dans sa clôture (historisation).
+import { evaluerDiagnostic, texteDiagnostic } from './diagnostic.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
 import { text } from '../../socle/validation.mjs';
@@ -29,7 +30,6 @@ import { addDays, linkedProjectBudgets, OVERRUN_REASONS, periodByKey, today } fr
 import { actionsSnapshot, cycleActions } from './cycle-actions.mjs';
 import { closingChecks } from './closing-checks.mjs';
 import { frDate, cents, plural } from './format.mjs';
-import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
 
 export const LOCK_PARAMETER = 'bpm.verrouCycleSuivant';
 const RESULT = 'bpm.resultatPeriode';
@@ -47,8 +47,12 @@ export function awaitingClosure(cs) {
 }
 
 export function lockMessage(lock) {
-  const waiting = lock.backlog > 1 ? texteDuSite('message.cloture.attente.plusieurs', { suivant: lock.nextLabel }) : texteDuSite('message.cloture.attente.un', { suivant: lock.nextLabel });
-  return texteDuSite('message.cloture.verrou', { cycle: lock.periodLabel, attente: waiting, date: frDate(lock.from) });
+  const parametres = { suivant: lock.nextLabel };
+  const waiting = evaluerDiagnostic('cloture.verrou', [
+    { cle: 'cloture.verrou.attentePlusieurs', si: lock.backlog > 1, parametres },
+    { cle: 'cloture.verrou.attenteUn', si: true, parametres },
+  ]).texte;
+  return texteDiagnostic('cloture.verrou.message', { cycle: lock.periodLabel, attente: waiting, date: frDate(lock.from) });
 }
 
 /** Mode clôture : la liste des points du cycle terminé est figée ; ce qui a eu lieu se saisit toujours. */
@@ -98,8 +102,8 @@ export function createClosing(socle, h, reads) {
   };
 
   const projectOf = (state, budgetId) => {
-    const pb = state.budgets[budgetId];
-    return pb?.role === 'standard' ? { budgetId: pb.id, coreProjectId: pb.coreProjectId, name: state.coreProjects[pb.coreProjectId]?.title ?? pb.name } : null;
+    const pb = om.get(state, 'budget', budgetId);
+    return pb?.role === 'standard' ? { budgetId: pb.id, coreProjectId: pb.coreProjectId, name: om.get(state, 'coreProject', pb.coreProjectId)?.title ?? pb.name } : null;
   };
 
   /**
@@ -118,8 +122,8 @@ export function createClosing(socle, h, reads) {
       : null);
 
     const linePoint = (l, group, r) => {
-      const o = l.operationId ? state.operations[l.operationId] : null;
-      const rec = l.recurrenceId ? state.recurrences[l.recurrenceId] : null;
+      const o = l.operationId ? om.get(state, 'operation', l.operationId) : null;
+      const rec = l.recurrenceId ? om.get(state, 'recurrence', l.recurrenceId) : null;
       const id = l.occurrenceKey ?? l.id;
       const closedAt = l.settled && o ? settledAt(o) : null;
       const project = group === 'projects' ? l.project ?? null : null;
@@ -159,7 +163,7 @@ export function createClosing(socle, h, reads) {
     };
     // Échéances écartées (ou prévisions annulées) dans le cycle : des points clos, avec leur heure.
     function skippedPoint(r) {
-      const o = state.operations[r.operationId];
+      const o = om.get(state, 'operation', r.operationId);
       const project = o.budgetId === comp.budgetId ? null : projectOf(state, o.budgetId);
       const view = budget().lineView(state, { id: o.id, budgetId: o.budgetId, recurrenceId: o.recurrenceId ?? null, costCenterId: o.costCenterId, standardCostCenter: o.standardCostCenter, categoryId: o.categoryId ?? null, taskId: o.taskId ?? null, settled: false });
       const at = skippedAt(o);
@@ -187,7 +191,7 @@ export function createClosing(socle, h, reads) {
         status: 'skipped',
         statusLabel: o.recurrenceId ? 'Écartée' : 'Annulée',
         state: 'closed',
-        openedOn: openedOf(enteredOf(o.recurrenceId ? state.recurrences[o.recurrenceId] : o)),
+        openedOn: openedOf(enteredOf(o.recurrenceId ? om.get(state, 'recurrence', o.recurrenceId) : o)),
         closedAt: at,
         closedOn: o.closedOn ?? dayOf(at),
         outcome: 'skipped',
@@ -205,7 +209,7 @@ export function createClosing(socle, h, reads) {
       const decidedHere = !pending;
       const id = r.id;
       const taskId = x.requesterType === 'task' ? x.requesterId : null;
-      const task = taskId ? state.tasks[taskId]?.title ?? null : null;
+      const task = taskId ? om.get(state, 'task', taskId)?.title ?? null : null;
       const project = projectOf(state, r.budgetId);
       return {
         id,
@@ -501,7 +505,7 @@ export function createClosing(socle, h, reads) {
         },
         { creation: true },
       );
-      return { replayed: r.replayed, closure: h.closureView(socle.stateOf(ctx).closures[r.closureId], socle.stateOf(ctx)), carriedCount: r.carriedCount ?? 0, deferredCount: r.deferredCount ?? 0, journey: this.journey(ctx) };
+      return { replayed: r.replayed, closure: h.closureView(om.get(socle.stateOf(ctx), 'closure', r.closureId), socle.stateOf(ctx)), carriedCount: r.carriedCount ?? 0, deferredCount: r.deferredCount ?? 0, journey: this.journey(ctx) };
     },
   };
 }

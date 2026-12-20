@@ -19,7 +19,7 @@ export const RACINE = fileURLToPath(new URL('../..', import.meta.url));
 const MOTIFS_INTERDITS = [
   { nom: 'fichier d’environnement', test: (f) => /(?:^|\/)(?:\.env(?:\.[^/]+)?|site\.env)$/.test(f) && !/\.example$/i.test(f) },
   { nom: 'clé privée ou certificat', test: (f) => /\.(?:pem|key|p12|pfx)$/i.test(f) || /(?:^|\/)id_(?:rsa|ed25519|ecdsa)(?:\.pub)?$/.test(f) },
-  { nom: 'sauvegarde SQL locale', test: (f) => /^base-de-donnees\/sauvegardes\/.+\.sql$/i.test(f) },
+  { nom: 'sauvegarde SQL locale', test: (f) => /(?:(?:^|\/)(?:sauvegardes|backups)\/.+\.sql(?:\.gz)?|\.dump)(?:\.sha256)?$/i.test(f) },
   { nom: 'base locale SQLite', test: (f) => /\.(?:sqlite|sqlite3|db)$/i.test(f) },
 ];
 
@@ -79,8 +79,13 @@ export function verifierEnvironnementTravail({ racine = RACINE, env = process.en
   if (existsSync(siteEnv)) {
     problemes.push(`api/data/site.env détecté dans ${racine} : ne jamais lancer la certification depuis le dossier du site réel.`);
   }
-  if (exigerBaseEssai && !env.SOCLE_PG_URL_ESSAIS && !env.SOCLE_PG_URL) {
-    problemes.push('SOCLE_PG_URL_ESSAIS (ou SOCLE_PG_URL de test) est requis pour les tests et la base vierge.');
+  if (exigerBaseEssai) {
+    const url = URL.parse(env.SOCLE_PG_URL_ESSAIS ?? '');
+    if (!url || !['postgres:', 'postgresql:'].includes(url.protocol) || !/^\/[a-zA-Z0-9_-]+$/.test(url.pathname)
+      || ['database', 'dbname'].some(k => url.searchParams.has(k))
+      || /^\/(?:postgres|template[01]|rjs_forecast(?:_avant_.*)?)$/i.test(url.pathname)) {
+      problemes.push('Renseigner SOCLE_PG_URL_ESSAIS avec une base PostgreSQL dédiée aux essais.');
+    }
   }
   const deployCheck = join(racine, 'scripts/deploy-check.mjs');
   if (!existsSync(deployCheck)) {
@@ -164,43 +169,35 @@ export function formaterRapport(resultats, { dureeTotaleMs }) {
   return lignes.join('\n');
 }
 
-function executerAuditNpm(cwd, dossier) {
-  const res = spawnSync('npm', ['audit', '--omit=dev', '--audit-level=high', '--json'], { cwd, encoding: 'utf8' });
-  if (res.status === 0) return { ok: true, avertissement: null };
-  const raw = `${res.stdout ?? ''}\n${res.stderr ?? ''}`;
-  // Hors ligne / registre injoignable : avertir explicitement sans faux échec réseau.
-  if (/ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ECONNREFUSED|audit endpoint returned an error/i.test(raw)) {
-    return { ok: true, avertissement: `audit npm ${dossier} ignoré (registre hors ligne)` };
-  }
+/** Une panne du registre ou une erreur npm ne constitue jamais une preuve d'audit. */
+export function verifierAuditNpm(res, dossier) {
   try {
-    const parsed = JSON.parse(res.stdout || '{}');
-    const v = parsed?.metadata?.vulnerabilities ?? {};
-    const critiques = (v.high ?? 0) + (v.critical ?? 0);
-    if (critiques > 0) return { ok: false, erreur: `npm audit (${dossier}) : ${v.high ?? 0} high, ${v.critical ?? 0} critical` };
-    return { ok: true, avertissement: null };
-  } catch {
-    return { ok: false, erreur: `npm audit (${dossier}) en échec (code ${res.status})` };
-  }
+    const { high, critical } = JSON.parse(res.stdout).metadata.vulnerabilities;
+    if ([high, critical].every(n => Number.isInteger(n) && n >= 0)) {
+      if (high + critical > 0) return `npm audit (${dossier}) : ${high} high, ${critical} critical`;
+      if (res.status === 0) return null;
+    }
+  } catch { /* sortie vide ou non JSON */ }
+  return `npm audit (${dossier}) non concluant (code ${res.status ?? res.error?.code ?? 'inconnu'}). Vérifier le registre npm.`;
 }
 
 async function executerPhaseSecurite({ racine, env, exigerBaseEssai }) {
   const problemes = verifierEnvironnementTravail({ racine, env, exigerBaseEssai });
-  const suivis = execFileSync('git', ['ls-files'], { cwd: racine, encoding: 'utf8' }).split('\n').filter(Boolean);
+  const suivis = execFileSync('git', ['ls-files', '-z'], { cwd: racine, encoding: 'utf8' }).split('\0').filter(Boolean);
   for (const anomalie of verifierFichiersSuivis(suivis)) problemes.push(`Fichier sensible suivi par Git : ${anomalie}`);
   const { fichiers: nbDocs, casses } = verifierLiensDocs(racine);
   for (const lien of casses) problemes.push(`Lien Markdown local cassé : ${lien}`);
-  const avertissements = [];
   for (const [dossier, cwd] of [['racine', racine], ['web', join(racine, 'web')]]) {
-    const a = executerAuditNpm(cwd, dossier);
-    if (!a.ok) problemes.push(a.erreur);
-    else if (a.avertissement) avertissements.push(a.avertissement);
+    const audit = spawnSync('npm', ['audit', '--omit=dev', '--audit-level=high', '--json'], { cwd, env, encoding: 'utf8' });
+    const probleme = verifierAuditNpm(audit, dossier);
+    if (probleme) problemes.push(probleme);
   }
   if (problemes.length) throw new Error(problemes.join('\n'));
-  return avertissements.length ? avertissements.join(' ; ') : `${suivis.length} fichiers suivis, ${nbDocs} docs vérifiées (0 lien cassé), 0 vulnérabilité high/critical`;
+  return `${suivis.length} fichiers suivis, ${nbDocs} docs vérifiées (0 lien cassé), 0 vulnérabilité high/critical`;
 }
 
 async function executerPhaseBaseVierge({ racine, env }) {
-  const baseUrl = env.SOCLE_PG_URL_ESSAIS || env.SOCLE_PG_URL;
+  const baseUrl = env.SOCLE_PG_URL_ESSAIS;
   const u = new URL(baseUrl);
   u.searchParams.delete('options');
   const nom = `socle_certif_${process.pid}_${Date.now()}`;
@@ -219,13 +216,12 @@ async function executerPhaseBaseVierge({ racine, env }) {
         ['run', 'base:verifier', '--', '--url', cibleUrl.href],
         ['run', 'base:champs', '--', '--verifier', '--url', cibleUrl.href],
       ]) {
-        const res = spawnSync('npm', args, { cwd: racine, env, stdio: 'inherit' });
-        if (res.status !== 0) throw new Error(`Échec : npm ${args.join(' ')}`);
+        const res = spawnSync('npm', ['--silent', ...args], { cwd: racine, env, encoding: 'utf8' });
+        if (res.status !== 0) throw new Error(`Échec : npm run ${args[1]}`);
       }
       return `base vierge ${nom} installée, vérifiée et dictionnaire aligné`;
     } finally {
-      await admin.query(`DROP DATABASE IF EXISTS "${nom}" WITH (FORCE)`).catch(() =>
-        admin.query(`DROP DATABASE IF EXISTS "${nom}"`).catch(() => {}));
+      await admin.query(`DROP DATABASE IF EXISTS "${nom}" WITH (FORCE)`);
     }
   } finally {
     await admin.end();
@@ -249,7 +245,8 @@ export async function executerCertification(argv = process.argv.slice(2), { raci
     try {
       let detail = '';
       if (phase.interne === 'securite') {
-        detail = await executerPhaseSecurite({ racine, env, exigerBaseEssai: !rapide && !securiteSeulement });
+        // Le mode rapide exécute aussi le contrat des écritures sur une base jetable.
+        detail = await executerPhaseSecurite({ racine, env, exigerBaseEssai: !securiteSeulement });
       } else if (phase.interne === 'base-vierge') {
         detail = await executerPhaseBaseVierge({ racine, env });
       } else {

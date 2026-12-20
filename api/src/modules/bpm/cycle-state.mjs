@@ -106,7 +106,7 @@ export function nextCycleLock(state, socle, userId, budgetId) {
   if (socle.parameters.value(state, LOCK_PARAMETER) === false) return null;
   const comp = compositionOf(state, userId);
   const cycle = comp ? cycleOf(state, comp.id) : null;
-  const b = state.budgets[budgetId];
+  const b = socle.om.get(state, 'budget', budgetId);
   if (!cycle || !b || (b.id !== comp.budgetId && b.parentBudgetId !== comp.budgetId)) return null;
   return awaitingClosure(cycleState(state, cycle));
 }

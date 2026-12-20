@@ -10,7 +10,7 @@ export function bpmRoutes(socle) {
     const x = r?.operation ?? r?.recurrence;
     if (!x) return r;
     const st = socle.stateOf(ctx);
-    const project = st.budgets[x.budgetId];
+    const project = socle.om.get(st, 'budget', x.budgetId);
     if (project?.role === 'standard' && projectFundingSource(x, project, st) === 'patrimoine') return { ...r, capAlerts: [] };
     try {
       const alerts = s.reads.capAlertsFor(ctx, { date: x.accountingDate ?? x.realizedDate ?? x.date ?? x.firstDate, costCenterRef: x.costCenterRef, direction: x.direction });

@@ -26,7 +26,7 @@ export default {
      */
     compteDuUser(userId, socle) {
       const c = socle.om.list(socle.store.viewOf(userId), 'credential', (x) => x.userId === userId)[0];
-      return c ? { role: c.role ?? 'member', label: socle.store.viewOf(userId).users?.[userId]?.label ?? null } : null;
+      return c ? { role: c.role ?? 'member', label: socle.om.get(socle.store.viewOf(userId), 'user', userId)?.label ?? null } : null;
     },
   },
   parameters: [
@@ -227,7 +227,7 @@ export default {
       /** Le résumé d'un user (type, extensions), lu dans la vue de sa partition. */
       userSummary(userId) {
         const state = socle.store.viewOf(userId);
-        const user = state.users[userId];
+        const user = om.get(state, 'user', userId);
         return user ? summary(state, user) : null;
       },
 

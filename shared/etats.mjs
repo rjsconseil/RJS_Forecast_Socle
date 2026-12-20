@@ -246,7 +246,10 @@ export const CATALOGUE_ETATS = Object.freeze([
 ]);
 
 /** Génère toutes les paires dirigées (a → b, a ≠ b) pour un graphe d'états librement commutables. */
-function transitionsLibres(table, champ, codes, condition) {
+function transitionsLibres(table, champ, condition) {
+  const def = CATALOGUE_ETATS.find((e) => e.tables.some((t) => t.table === table && t.champ === champ));
+  if (!def) throw new Error('PARAM_etats : champ inconnu ' + table + '.' + champ);
+  const codes = def.valeurs.map((v) => v.code);
   const out = [];
   for (const depuis of codes) {
     for (const vers of codes) {
@@ -266,7 +269,7 @@ export const CATALOGUE_TRANSITIONS = Object.freeze([
   Object.freeze({ table: 'MQ_operations', champ: 'status', depuis: 'cancelled', vers: 'planned', condition: 'rétablissement d’une occurrence écartée' }),
 
   // Tâches (MP_tasks.status — transitions libres entre les 4 colonnes d'avancement)
-  ...transitionsLibres('MP_tasks', 'status', ['todo', 'blocked', 'doing', 'done'], 'changement d’avancement de la tâche'),
+  ...transitionsLibres('MP_tasks', 'status', 'changement d’avancement de la tâche'),
 
   // Enveloppes Financement (FN_envelopes.status — `closed` est terminal)
   Object.freeze({ table: 'FN_envelopes', champ: 'status', depuis: 'active', vers: 'abandoned', condition: 'abandon de l’enveloppe' }),
@@ -296,7 +299,7 @@ export const CATALOGUE_TRANSITIONS = Object.freeze([
   Object.freeze({ table: 'CL_cycle_links', champ: 'state', depuis: 'active', vers: 'to_configure', condition: 'remise en configuration du cycle' }),
 
   // Plafonds de postes (MB_budget_caps.state)
-  ...transitionsLibres('MB_budget_caps', 'state', ['active', 'pending', 'removed'], 'gestion du plafond de poste'),
+  ...transitionsLibres('MB_budget_caps', 'state', 'gestion du plafond de poste'),
 
   // Décisions de clôture (CL_closing_decisions.state — `applied` est terminal)
   Object.freeze({ table: 'CL_closing_decisions', champ: 'state', depuis: 'active', vers: 'cancelled', condition: 'retrait d’un report' }),
@@ -305,6 +308,8 @@ export const CATALOGUE_TRANSITIONS = Object.freeze([
 ]);
 
 const PAR_CLE = new Map(CATALOGUE_ETATS.map((e) => [e.cleListe, e]));
+if (PAR_CLE.size !== CATALOGUE_ETATS.length) throw new Error('PARAM_etats : clé de liste dupliquée');
+for (const def of CATALOGUE_ETATS) for (const t of def.tables) Object.freeze(t);
 
 /** Carte `{ cleListe: [...codes] }` alimentant `LISTES_GARANTIES` (`declarations.mjs`). */
 export const LISTES_ETATS = Object.freeze(
@@ -358,14 +363,55 @@ export function estDansGroupe(table, champ, code, groupe) {
   return Boolean(code && GROUPES_PAR_CHAMP.get(`${table}.${champ}`)?.get(groupe)?.has(code));
 }
 
-const TRANSITIONS_PAR_CHAMP = new Map();
-for (const t of CATALOGUE_TRANSITIONS) {
-  const cle = `${t.table}.${t.champ}`;
-  if (!TRANSITIONS_PAR_CHAMP.has(cle)) TRANSITIONS_PAR_CHAMP.set(cle, new Map());
-  const parDepuis = TRANSITIONS_PAR_CHAMP.get(cle);
-  if (!parDepuis.has(t.depuis)) parDepuis.set(t.depuis, new Set());
-  parDepuis.get(t.depuis).add(t.vers);
+// Même contrat que PROC_synchroniser_filtre_etat pour les prédicats JavaScript. Une faute dans la clé
+// d'un groupe déclaré doit être visible dès le chargement du module, jamais assimilée à une liste vide.
+export function predicatDeGroupe(table, champ, groupe) {
+  const codes = GROUPES_PAR_CHAMP.get(table + '.' + champ)?.get(groupe);
+  if (!codes) throw new Error('PARAM_etats : groupe inconnu ' + [table, champ, groupe].join('.'));
+  return (code) => codes.has(code);
 }
+
+// Validation à la compilation du catalogue. Une machine incomplète ne doit jamais protéger les écritures
+// d'un côté de l'interface seulement, ni autoriser un retour depuis un état terminal.
+export function indexerTransitions(etats, transitions) {
+  const champs = new Map();
+  for (const def of etats) {
+    const codes = new Map(def.valeurs.map((v) => [v.code, v]));
+    if (!codes.size || codes.size !== def.valeurs.length) throw new Error('PARAM_etats : codes absents ou dupliqués dans ' + def.cleListe);
+    for (const { table, champ } of def.tables) {
+      const cle = table + '.' + champ;
+      if (champs.has(cle)) throw new Error('PARAM_etats : champ dupliqué ' + cle);
+      champs.set(cle, codes);
+    }
+  }
+  const index = new Map();
+  for (const { table, champ, depuis, vers } of transitions) {
+    const cle = table + '.' + champ;
+    const codes = champs.get(cle);
+    const trajet = cle + ' ' + depuis + ' → ' + vers;
+    if (!codes?.has(depuis) || !codes.has(vers)) throw new Error('PARAM_transitions : état inconnu ' + trajet);
+    if (codes.get(depuis).terminal) throw new Error('PARAM_transitions : départ terminal ' + trajet);
+    if (!index.has(cle)) index.set(cle, new Map());
+    const sorties = index.get(cle);
+    if (!sorties.has(depuis)) sorties.set(depuis, new Set());
+    if (depuis === vers || sorties.get(depuis).has(vers)) throw new Error('PARAM_transitions : transition redondante ' + trajet);
+    sorties.get(depuis).add(vers);
+  }
+  for (const [cle, sorties] of index) {
+    const codes = champs.get(cle);
+    const visites = new Set([...codes.values()].filter((v) => v.initial).map((v) => v.code));
+    for (const depuis of visites) {
+      for (const vers of sorties.get(depuis) ?? []) visites.add(vers);
+    }
+    for (const code of codes.keys()) {
+      if (!visites.has(code)) throw new Error('PARAM_transitions : état inaccessible ' + cle + ' ' + code);
+      if (!sorties.has(code) && !codes.get(code).terminal) throw new Error('PARAM_transitions : état sans issue ' + cle + ' ' + code);
+    }
+  }
+  return index;
+}
+
+const TRANSITIONS_PAR_CHAMP = indexerTransitions(CATALOGUE_ETATS, CATALOGUE_TRANSITIONS);
 
 /** Liste des champs d'une table gouvernés par une machine à états dans `CATALOGUE_TRANSITIONS`. */
 export function champsTransitionDe(table) {

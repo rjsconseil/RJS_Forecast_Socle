@@ -109,6 +109,14 @@ export const IMPORTS_INTERDITS_PRESENTATION_PURE = Object.freeze([
   'core/data-changes',
 ]);
 
+// Les contrats réservés au tampon restent interdits même dans un import de types.
+export const TYPES_INVISIBLES = Object.freeze([
+  ...Object.values(CLASSES_DE_FLUX).filter((c) => !c.autoriseEnPresentationPure).map((c) => c.nom),
+  ...Object.values(SOUS_TYPES_PILOTAGE).map((s) => s.nom),
+  'ErreurTraduite', 'RelaisEcran', 'RelaisAction', 'RelaisNavigation', 'ProjectionEcran',
+  'OptionsRelaisEcran', 'OptionsRelaisAction',
+]);
+
 export const SYMBOLES_INTERDITS_PRESENTATION_PURE = Object.freeze([
   'HttpClient',
   'BpmApi',
@@ -118,19 +126,26 @@ export const SYMBOLES_INTERDITS_PRESENTATION_PURE = Object.freeze([
   'BpmRefresh',
   'bpmLoader',
   'newRequestKey',
-  'ContexteTechniqueEntrant',
-  'PilotageInterface',
+  ...TYPES_INVISIBLES,
+  'BpmDrafts', 'toApiError', 'UserDirectory', 'Settlement', 'ProjectFunding', 'ProjectTaskFunding', 'ProjectWriteFlow',
+  'creerRelaisEcran', 'creerRelaisAction', 'creerRelaisNavigation', 'traduireErreurTampon', 'separerFluxReponse', 'champsVisibles',
 ]);
 
 const SET_CLASSE_3 = new Set(CHAMPS_CLASSE_3);
 const CHAMP_VERS_SOUS_TYPE = new Map();
 for (const [code, def] of Object.entries(SOUS_TYPES_PILOTAGE)) {
-  for (const champ of def.champs) CHAMP_VERS_SOUS_TYPE.set(champ, code);
+  for (const champ of def.champs) {
+    if (CHAMP_VERS_SOUS_TYPE.has(champ) || SET_CLASSE_3.has(champ)) {
+      throw new Error(`Champ de flux déclaré plusieurs fois : ${champ}`);
+    }
+    CHAMP_VERS_SOUS_TYPE.set(champ, code);
+  }
 }
 
 /** Vrai si `nomChamp` appartient à la Classe 3 (donnée technique entrante invisible). */
 export function estChampTechniqueEntrant(nomChamp) {
-  return SET_CLASSE_3.has(nomChamp);
+  return SET_CLASSE_3.has(nomChamp) ||
+    (typeof nomChamp === 'string' && /^x-/i.test(nomChamp) && SET_CLASSE_3.has(nomChamp.toLowerCase()));
 }
 
 /** Vrai si `code` est l'un des 6 sous-types normés de la Classe 4 (`4a` à `4f`). */
@@ -140,10 +155,11 @@ export function estSousTypePilotage(code) {
 
 /**
  * Classe un champ d'une réponse API : `'4a'`..`'4f'` pour un champ de Classe 4 (`PilotageInterface`),
- * ou `'1'` pour un champ métier visible de Classe 1 (`VueUtilisateur`).
+ * `'3'` pour un contexte entrant renvoyé par erreur, `'1'` pour une donnée visible.
  */
 export function classerChampReponse(nomChamp) {
   if (typeof nomChamp !== 'string' || !nomChamp) return '1';
+  if (estChampTechniqueEntrant(nomChamp)) return '3';
   const direct = CHAMP_VERS_SOUS_TYPE.get(nomChamp);
   if (direct) return direct;
   if (/^[a-z][A-Za-z0-9]*Id$/.test(nomChamp) || /^[a-z][A-Za-z0-9]*Ids$/.test(nomChamp)) return '4a';
@@ -151,22 +167,36 @@ export function classerChampReponse(nomChamp) {
   return '1';
 }
 
-/**
- * Sépare mécaniquement un objet brut issu du back-office en :
- *   - `vueUtilisateur` (Classe 1 : champs visibles)
- *   - `pilotage` (Classe 4 rangée par sous-type `4a`..`4f`)
- * Utile pour l'audit des réponses API et les projections génériques de la Zone Tampon.
- */
-export function separerFluxReponse(objet) {
-  const vueUtilisateur = {};
-  const pilotage = { '4a': {}, '4b': {}, '4c': {}, '4d': {}, '4e': {}, '4f': {} };
-  if (!objet || typeof objet !== 'object' || Array.isArray(objet)) {
-    return { vueUtilisateur, pilotage };
+// Parcours des valeurs JSON. Chaque branche technique conserve son chemin et les
+// indices de la réponse. Une collection sans donnée de ce type ne crée aucune branche.
+function repartir(valeur) {
+  if (valeur === null || typeof valeur !== 'object') return { '1': valeur };
+  const liste = Array.isArray(valeur);
+  const branches = new Map([['1', []]]);
+  function ajouter(code, cle, contenu) {
+    if (!branches.has(code)) branches.set(code, []);
+    branches.get(code).push([cle, contenu]);
   }
-  for (const [cle, valeur] of Object.entries(objet)) {
+  for (const [cle, enfant] of Object.entries(valeur)) {
     const classe = classerChampReponse(cle);
-    if (classe === '1') vueUtilisateur[cle] = valeur;
-    else pilotage[classe][cle] = valeur;
+    if (classe === '3') continue;
+    if (classe !== '1') {
+      ajouter(classe, cle, enfant);
+      continue;
+    }
+    for (const [code, contenu] of Object.entries(repartir(enfant))) ajouter(code, cle, contenu);
   }
-  return { vueUtilisateur, pilotage };
+  return Object.fromEntries([...branches].map(([code, entrees]) => [
+    code, liste ? Object.assign(Array(valeur.length).fill(null), Object.fromEntries(entrees)) : Object.fromEntries(entrees),
+  ]));
+}
+
+/** Sépare une réponse JSON en vue métier et sous-types de pilotage, sans modifier la réponse. */
+export function separerFluxReponse(objet) {
+  const flux = repartir(objet && typeof objet === 'object' ? objet : {});
+  const vide = () => Array.isArray(objet) ? [] : {};
+  return {
+    vueUtilisateur: flux['1'],
+    pilotage: Object.fromEntries(Object.keys(SOUS_TYPES_PILOTAGE).map((code) => [code, flux[code] ?? vide()])),
+  };
 }
