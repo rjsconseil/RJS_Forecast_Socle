@@ -73,6 +73,13 @@ export function analyser(dir = SQL_DIR, { site = SITE_DIR } = {}) {
     const p = problemeDeNom(sorte, nom);
     if (p) problemes.push(p);
   }
+  // Cadre unique d'exécution (outils."PROC_executer_traitement") : doit porter les 5 outils de la boîte à outils commune.
+  const cadreMatch = /CREATE OR REPLACE PROCEDURE outils\."PROC_executer_traitement"\([\s\S]*?\)\s*LANGUAGE \w+ AS \$\$([\s\S]*?)\$\$;/m.exec(tout);
+  if (cadreMatch) {
+    for (const outil of OUTILS) {
+      if (!cadreMatch[1].includes(outil)) problemes.push(`outils."PROC_executer_traitement" : doit passer par ${outil} (boîte à outils commune).`);
+    }
+  }
   // Mécanisme commun des procédures de section.
   const re = /CREATE OR REPLACE PROCEDURE "(\w+)"\(([\s\S]*?)\)\s*LANGUAGE \w+ AS \$\$([\s\S]*?)\$\$;/g;
   for (const [, nom, signature, corps] of tout.matchAll(re)) {
@@ -87,7 +94,14 @@ export function analyser(dir = SQL_DIR, { site = SITE_DIR } = {}) {
     const sorties = ['INOUT resultat refcursor', 'INOUT issue text', 'INOUT empreinte text'];
     if (params.slice(-3).join(', ') !== sorties.join(', ')) problemes.push(`${nom} : doit finir par (${sorties.join(', ')}).`);
     for (const p of params.slice(3, -3)) if (!/^input_\w+ \w+/.test(p)) problemes.push(`${nom} : paramètre « ${p} » : une entrée calculée ailleurs se nomme input_… et a son type.`);
-    for (const outil of OUTILS) if (!corps.includes(outil)) problemes.push(`${nom} : doit passer par ${outil} (boîte à outils commune).`);
+    const viaCadre = cadreMatch && corps.includes(`outils."PROC_executer_traitement"('${nom}'`);
+    if (viaCadre) {
+      if (!new RegExp(`outils\\."PROC_declarer_procedure"\\(\\s*'${nom}'`).test(tout)) {
+        problemes.push(`${nom} : déclaration PARAM_procedures manquante (outils."PROC_declarer_procedure").`);
+      }
+    } else {
+      for (const outil of OUTILS) if (!corps.includes(outil)) problemes.push(`${nom} : doit passer par ${outil} (boîte à outils commune).`);
+    }
     for (const objet of [`FUNCTION "FUNC_${section}_${traitement}_entrees"`, `TABLE IF NOT EXISTS "${section}_ent_${traitement}"`, `TABLE IF NOT EXISTS "${section}_res_${traitement}"`]) {
       if (!tout.includes(objet)) problemes.push(`${nom} : ${objet.replace('TABLE IF NOT EXISTS', 'table').replace('FUNCTION', 'fonction')} manquante.`);
     }
@@ -96,7 +110,16 @@ export function analyser(dir = SQL_DIR, { site = SITE_DIR } = {}) {
   for (const s of sections) {
     const lot = procedures.find((p) => p.lot && p.section === s);
     if (!lot) { problemes.push(`Section ${s} : lot complet « PROC_${s}_lot » manquant.`); continue; }
-    for (const p of procedures.filter((x) => !x.lot && x.section === s)) if (!lot.corps.includes(`"${p.nom}"`)) problemes.push(`PROC_${s}_lot n'appelle pas ${p.nom}.`);
+    const lotViaCadre = lot.corps.includes(`outils."PROC_executer_lot"('${s}'`);
+    for (const p of procedures.filter((x) => !x.lot && x.section === s)) {
+      if (lotViaCadre) {
+        if (!new RegExp(`outils\\."PROC_declarer_procedure"\\(\\s*'${p.nom}',\\s*'${s}'`).test(tout)) {
+          problemes.push(`PROC_${s}_lot (via PARAM_procedures) ne couvre pas ${p.nom}.`);
+        }
+      } else if (!lot.corps.includes(`"${p.nom}"`)) {
+        problemes.push(`PROC_${s}_lot n'appelle pas ${p.nom}.`);
+      }
+    }
   }
   // L'installation de la base est à part : aucune DDL dans le code du site.
   const ddl = site ? ddlDuSite(site) : [];

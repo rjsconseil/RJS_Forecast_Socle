@@ -74,10 +74,12 @@ const enAttenteParPool = new WeakMap();
 async function enregistrerLot(pool, userId, day, aEnregistrer) {
   const client = await pool.connect();
   const traces = [];
+  // Ordre alphabétique canonique des verrous `FUNC_verrou(procedure, userId)` (identique à `PROC_executer_lot`).
+  const ordonnes = [...aEnregistrer].sort((a, b) => a.procedure.localeCompare(b.procedure));
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
     await client.query('SELECT outils."FUNC_figer_entrees"()');
-    for (const l of aEnregistrer) {
+    for (const l of ordonnes) {
       const debut = performance.now();
       const { rows: [sortie] } = await client.query(l.statement, [userId, day, 'enregistrer']);
       if (sortie?.resultat) await client.query(`CLOSE "${String(sortie.resultat).replace(/"/g, '""')}"`);

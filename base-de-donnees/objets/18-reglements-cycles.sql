@@ -50,75 +50,22 @@ CREATE TABLE IF NOT EXISTS "MP_res_reglements_cycles" (
   user_id text NOT NULL, id text NOT NULL, "budgetId" text, "fundingSource" text, "periodKey" text, "paidCents" bigint,
   PRIMARY KEY (user_id, id));
 
+CALL outils."PROC_declarer_famille"('reglements_cycles',
+  $e$SELECT coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '') FROM "FUNC_MP_reglements_cycles_entrees"($1) e$e$,
+  '18-reglements-cycles.sql');
+
+CALL outils."PROC_declarer_procedure"('PROC_MP_reglements_cycles', 'MP', 'reglements_cycles', 30, ARRAY['reglements_cycles'], '18-reglements-cycles.sql');
 -- Règlements des projets par source et par période du cycle (calcul : "FUNC_MP_reglements_cycles").
 CREATE OR REPLACE PROCEDURE "PROC_MP_reglements_cycles"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_MP_reglements_cycles';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée.
-  empreinte := outils."FUNC_empreinte"(params, (SELECT string_agg(e::text, '|' ORDER BY e.sorte, e.id) FROM "FUNC_MP_reglements_cycles_entrees"(profil) e));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "MP_ent_reglements_cycles" WHERE user_id = profil;
-      INSERT INTO "MP_ent_reglements_cycles" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MP_reglements_cycles_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MP_reglements_cycles_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."budgetId", r."fundingSource", r."periodKey", r."paidCents"
-        FROM "MP_res_reglements_cycles" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."budgetId", f."fundingSource", f."periodKey", f."paidCents"
-        FROM "FUNC_MP_reglements_cycles"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "MP_ent_reglements_cycles" WHERE user_id = profil;
-    INSERT INTO "MP_ent_reglements_cycles" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MP_reglements_cycles_entrees"(profil) e;
-    DELETE FROM "MP_res_reglements_cycles" WHERE user_id = profil;
-    INSERT INTO "MP_res_reglements_cycles" (user_id, id, "budgetId", "fundingSource", "periodKey", "paidCents")
-    SELECT profil, f.id, f."budgetId", f."fundingSource", f."periodKey", f."paidCents"
-    FROM "FUNC_MP_reglements_cycles"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."budgetId", r."fundingSource", r."periodKey", r."paidCents"
-    FROM "MP_res_reglements_cycles" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_MP_reglements_cycles', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
--- Lot complet de la section Projets (MP_) : chaque procédure de la section, dans le mode demandé.
+-- Lot complet de la section Projets (MP_) : exécute dans l'ordre les procédures MP de PARAM_procedures.
 CREATE OR REPLACE PROCEDURE "PROC_MP_lot"(profil text, jour date, mode text)
 LANGUAGE plpgsql AS $$
-DECLARE
-  r refcursor; i text; e text;
-  fige_avant constant text := outils."FUNC_figer_entrees"();
 BEGIN
-  CALL "PROC_MP_vie_synthese"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_MP_vie_financement"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_MP_reglements_cycles"(profil, jour, mode, r, i, e); CLOSE r;
-  PERFORM set_config('rjs.entrees_figees', fige_avant, true);
+  CALL outils."PROC_executer_lot"('MP', profil, jour, mode);
 END $$;

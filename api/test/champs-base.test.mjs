@@ -111,7 +111,7 @@ test('champs-base : docs/FORECAST-CHAMPS.csv et docs/FORECAST-CONTROLES.sql sont
       const garanties = resultats.find((r) => r.fields.some((f) => f.name === 'garantie'));
       assert.ok(garanties && garanties.rowCount > 0, 'La requête VIEW_PARAM_garanties doit remonter les garanties installées');
       assert.equal(garanties.rows.filter((r) => !r.validee).length, 0);
-      const vuesDict = resultats.at(-1);
+      const vuesDict = resultats.find((r) => r.fields.some((f) => f.name === 'table_name'));
       const vuesTrouvees = new Set(vuesDict.rows.map((r) => r.table_name));
       assert.equal(vuesTrouvees.size, resume.parCategorie.vue, 'Le dictionnaire des vues de FORECAST-CONTROLES.sql doit couvrir toutes les VIEW_* installées');
     } finally {

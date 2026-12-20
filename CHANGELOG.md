@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Lot S3a : `PARAM_procedures`, `PARAM_familles_entrees` et cadre unique d'exécution — 20 décembre 2026
+
+- **Généralisation du modèle `PARAM_formules` aux 27 procédures de calcul** (`base-de-donnees/objets/08-procedures.sql`, `10`–`18`) :
+  - Ajout des catalogues `PARAM_familles_entrees` (12 familles mémoïsées, 1 déclaration chacune) et `PARAM_procedures` (27 procédures, colonnes introspectées depuis `pg_attribute`, 7 requêtes SQL pré-compilées à l'installation, matrice de dépendances `tablesLues` / `formulesLues` auto-calculée par `outils."FUNC_dependances_sql"`).
+  - Un seul cadre invariant d'exécution `outils."PROC_executer_traitement"` (modes `'entrees'`, `'total'`, `'enregistrer'`) et un seul cadre de lot `outils."PROC_executer_lot"` (pour `PROC_CL_lot`, `PROC_FN_lot`, `PROC_MB_lot`, `PROC_MP_lot`).
+  - **−1 403 lignes nettes de plomberie PL/pgSQL supprimées** (`+457 / −1 860`) sur les 10 fichiers SQL.
+  - **0 écart bit-à-bit** prouvé sur les 18 profils réels (`972/972` comparaisons SHA-256 chaud + froid) à latence quasi identique (`12,01 ms/profil`).
+- **Garde-fous, dictionnaire & tests** : adaptation de `scripts/controle-procedures.mjs` (contrôle du cadre unique + déclaration `PARAM_procedures`), `base-essai.mjs` / `recharger.mjs`, régénération `docs/FORECAST-CHAMPS.csv`, requête de contrôle ajoutée à `docs/FORECAST-CONTROLES.sql` et nouvelle suite `api/test/param-procedures.test.mjs`.
+
 ## Socle — Lot S2b : déploiement unifié (`livrer:deployer`), supervision cache SQL et exploitation — 20 décembre 2026
 
 - **Déploiement unifié, sécurisé et réversible `npm run livrer:deployer`** (`scripts/livraison/deployer.mjs`) : déploie indifféremment depuis le paquet local certifié (`--source local`, vérification cryptographique SHA-256 de `attestation-livraison.json` + `.tar.gz`) ou depuis GitHub (`--source github`), vers le Mac (`--cible mac`) ou tout serveur Linux `systemd` + PostgreSQL 16+ (`--cible serveur`, avec `--a-blanc`). Inclut `preflight` (Node ≥ 22.22, PostgreSQL ≥ 16, `pg_dump`, `psql`, espace disque, `site.env`), sauvegarde horodatée, `base:mettre-a-jour` conditionnel (en conservant `<base>_avant_<date>`), `base:verifier`, `base:preparer`, sondes `/healthz` + `/api/health` + `/`, et rollback automatique en cas d'échec.

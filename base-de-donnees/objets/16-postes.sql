@@ -231,149 +231,24 @@ CREATE TABLE IF NOT EXISTS "MB_res_postes_totaux" (
   user_id text NOT NULL, id text NOT NULL, "receivedCents" bigint, "spentCents" bigint, "baseKind" text, "baseCents" bigint, "restCents" bigint, "restSharePct" double precision, "incomePaidCents" bigint, "incomeRemainingCents" bigint, "incomeUnrealizedCents" bigint, "incomePlannedCents" bigint, "chargePaidCents" bigint, "chargeRemainingCents" bigint, "chargeUnrealizedCents" bigint, "chargePlannedCents" bigint, "cappedCount" integer, "capTotalCents" bigint, "engagedTotalCents" bigint, "toCompensateCents" bigint, "headroomCents" bigint,
   PRIMARY KEY (user_id, id));
 
+CALL outils."PROC_declarer_famille"('postes',
+  $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_postes_entrees_communes"($1) e$e$,
+  '16-postes.sql');
+
+CALL outils."PROC_declarer_procedure"('PROC_MB_postes', 'MB', 'postes', 30, ARRAY['postes'], '16-postes.sql');
 -- Postes du budget de vie de chaque période lisible du cycle (calcul : "FUNC_MB_postes").
 CREATE OR REPLACE PROCEDURE "PROC_MB_postes"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_MB_postes';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `postes` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('postes', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_postes_entrees_communes"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "MB_ent_postes" WHERE user_id = profil;
-      INSERT INTO "MB_ent_postes" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MB_postes_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MB_postes_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."periodKey", r.ref, r.key, r.direction, r.label, r.standard, r.connu, r.ordre, r."paidCents",
-        r."remainingCents", r."unrealizedCents", r."plannedCents", r."engagedCents", r."capCents",
-        r."marginCents", r."periodCapCents", r."periodMarginCents", r."usedPct", r."sharePct"
-        FROM "MB_res_postes" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."periodKey", f.ref, f.key, f.direction, f.label, f.standard, f.connu, f.ordre, f."paidCents",
-        f."remainingCents", f."unrealizedCents", f."plannedCents", f."engagedCents", f."capCents",
-        f."marginCents", f."periodCapCents", f."periodMarginCents", f."usedPct", f."sharePct"
-        FROM "FUNC_MB_postes"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "MB_ent_postes" WHERE user_id = profil;
-    INSERT INTO "MB_ent_postes" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MB_postes_entrees"(profil) e;
-    DELETE FROM "MB_res_postes" WHERE user_id = profil;
-    INSERT INTO "MB_res_postes" (user_id, id, "periodKey", ref, key, direction, label, standard, connu, ordre, "paidCents", "remainingCents",
-      "unrealizedCents", "plannedCents", "engagedCents", "capCents", "marginCents", "periodCapCents",
-      "periodMarginCents", "usedPct", "sharePct")
-    SELECT profil, f.id, f."periodKey", f.ref, f.key, f.direction, f.label, f.standard, f.connu, f.ordre, f."paidCents",
-      f."remainingCents", f."unrealizedCents", f."plannedCents", f."engagedCents", f."capCents",
-      f."marginCents", f."periodCapCents", f."periodMarginCents", f."usedPct", f."sharePct"
-    FROM "FUNC_MB_postes"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."periodKey", r.ref, r.key, r.direction, r.label, r.standard, r.connu, r.ordre, r."paidCents",
-    r."remainingCents", r."unrealizedCents", r."plannedCents", r."engagedCents", r."capCents", r."marginCents",
-    r."periodCapCents", r."periodMarginCents", r."usedPct", r."sharePct"
-    FROM "MB_res_postes" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_MB_postes', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
+CALL outils."PROC_declarer_procedure"('PROC_MB_postes_totaux', 'MB', 'postes_totaux', 40, ARRAY['postes'], '16-postes.sql');
 -- Totaux des postes de chaque période lisible du cycle (calcul : "FUNC_MB_postes_totaux").
 CREATE OR REPLACE PROCEDURE "PROC_MB_postes_totaux"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_MB_postes_totaux';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `postes` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('postes', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_MB_postes_entrees_communes"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "MB_ent_postes_totaux" WHERE user_id = profil;
-      INSERT INTO "MB_ent_postes_totaux" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MB_postes_totaux_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_MB_postes_totaux_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."receivedCents", r."spentCents", r."baseKind", r."baseCents", r."restCents", r."restSharePct",
-        r."incomePaidCents", r."incomeRemainingCents", r."incomeUnrealizedCents", r."incomePlannedCents",
-        r."chargePaidCents", r."chargeRemainingCents", r."chargeUnrealizedCents", r."chargePlannedCents",
-        r."cappedCount", r."capTotalCents", r."engagedTotalCents", r."toCompensateCents", r."headroomCents"
-        FROM "MB_res_postes_totaux" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."receivedCents", f."spentCents", f."baseKind", f."baseCents", f."restCents", f."restSharePct",
-        f."incomePaidCents", f."incomeRemainingCents", f."incomeUnrealizedCents", f."incomePlannedCents",
-        f."chargePaidCents", f."chargeRemainingCents", f."chargeUnrealizedCents", f."chargePlannedCents",
-        f."cappedCount", f."capTotalCents", f."engagedTotalCents", f."toCompensateCents", f."headroomCents"
-        FROM "FUNC_MB_postes_totaux"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "MB_ent_postes_totaux" WHERE user_id = profil;
-    INSERT INTO "MB_ent_postes_totaux" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_MB_postes_totaux_entrees"(profil) e;
-    DELETE FROM "MB_res_postes_totaux" WHERE user_id = profil;
-    INSERT INTO "MB_res_postes_totaux" (user_id, id, "receivedCents", "spentCents", "baseKind", "baseCents", "restCents", "restSharePct",
-      "incomePaidCents", "incomeRemainingCents", "incomeUnrealizedCents", "incomePlannedCents",
-      "chargePaidCents", "chargeRemainingCents", "chargeUnrealizedCents", "chargePlannedCents", "cappedCount",
-      "capTotalCents", "engagedTotalCents", "toCompensateCents", "headroomCents")
-    SELECT profil, f.id, f."receivedCents", f."spentCents", f."baseKind", f."baseCents", f."restCents", f."restSharePct",
-      f."incomePaidCents", f."incomeRemainingCents", f."incomeUnrealizedCents", f."incomePlannedCents",
-      f."chargePaidCents", f."chargeRemainingCents", f."chargeUnrealizedCents", f."chargePlannedCents",
-      f."cappedCount", f."capTotalCents", f."engagedTotalCents", f."toCompensateCents", f."headroomCents"
-    FROM "FUNC_MB_postes_totaux"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."receivedCents", r."spentCents", r."baseKind", r."baseCents", r."restCents", r."restSharePct",
-    r."incomePaidCents", r."incomeRemainingCents", r."incomeUnrealizedCents", r."incomePlannedCents",
-    r."chargePaidCents", r."chargeRemainingCents", r."chargeUnrealizedCents", r."chargePlannedCents",
-    r."cappedCount", r."capTotalCents", r."engagedTotalCents", r."toCompensateCents", r."headroomCents"
-    FROM "MB_res_postes_totaux" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_MB_postes_totaux', profil, jour, mode, resultat, issue, empreinte);
 END $$;

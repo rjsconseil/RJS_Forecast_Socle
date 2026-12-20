@@ -516,318 +516,49 @@ CREATE TABLE IF NOT EXISTS "FN_res_reglements" (
   "envelopePaidCents" bigint, "envelopePaidOthersCents" bigint, "ceilingCents" bigint, "overCeilingCents" bigint,
   PRIMARY KEY (user_id, id));
 
+CALL outils."PROC_declarer_famille"('financement_fn',
+  $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_FN_enveloppes_entrees"($1) e$e$,
+  '10-financement-fn.sql');
+
+CALL outils."PROC_declarer_procedure"('PROC_FN_enveloppes', 'FN', 'enveloppes', 10, ARRAY['financement_fn'], '10-financement-fn.sql');
+-- État calculé de chaque enveloppe FN_envelopes (calcul : "FUNC_FN_enveloppes").
 CREATE OR REPLACE PROCEDURE "PROC_FN_enveloppes"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_FN_enveloppes';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('financement_fn', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_FN_enveloppes_entrees"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "FN_ent_enveloppes" WHERE user_id = profil;
-      INSERT INTO "FN_ent_enveloppes" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_FN_enveloppes_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_FN_enveloppes_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."targetType", r."funderType", r."funderId", r."fundingSource", r."fundingSourceLocked",
-        r.regime, r."allocationCents", r."allocationDate", r."initialAllocationCents", r."approvedOverrunCents",
-        r."billedOverrunCents", r."ceilingCents", r."sharesCents", r."availableCents", r."engagedCents", r."paidCents",
-        r."remainingCents", r."toPayCents", r."uncommittedCents", r."pendingRequestsCents", r."paidBeforeAllocationCents",
-        r."unsharedChargesCents", r.state, r.deficit, r."nextBillingDate", r."sharesOverCeilingCents",
-        r."paidOverCeilingCents", r."minAllocationForSharesCents", r."minAllocationForPaidCents",
-        r."allocationAfterBillingCents", r."allocationAfterAbandonCents", r."abandonNeedCents",
-        r."releasedByAbandonCents", r."gapCents", r."keepCents", r."giveBackCents", r."allSubItemsDone", r."returnsCount"
-        FROM "FN_res_enveloppes" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."targetType", f."funderType", f."funderId", f."fundingSource", f."fundingSourceLocked",
-        f.regime, f."allocationCents", f."allocationDate", f."initialAllocationCents", f."approvedOverrunCents",
-        f."billedOverrunCents", f."ceilingCents", f."sharesCents", f."availableCents", f."engagedCents", f."paidCents",
-        f."remainingCents", f."toPayCents", f."uncommittedCents", f."pendingRequestsCents", f."paidBeforeAllocationCents",
-        f."unsharedChargesCents", f.state, f.deficit, f."nextBillingDate", f."sharesOverCeilingCents",
-        f."paidOverCeilingCents", f."minAllocationForSharesCents", f."minAllocationForPaidCents",
-        f."allocationAfterBillingCents", f."allocationAfterAbandonCents", f."abandonNeedCents",
-        f."releasedByAbandonCents", f."gapCents", f."keepCents", f."giveBackCents", f."allSubItemsDone", f."returnsCount"
-        FROM "FUNC_FN_enveloppes"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "FN_ent_enveloppes" WHERE user_id = profil;
-    INSERT INTO "FN_ent_enveloppes" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_FN_enveloppes_entrees"(profil) e;
-    DELETE FROM "FN_res_enveloppes" WHERE user_id = profil;
-    INSERT INTO "FN_res_enveloppes" (user_id, id, "targetType", "funderType", "funderId", "fundingSource", "fundingSourceLocked",
-      regime, "allocationCents", "allocationDate", "initialAllocationCents", "approvedOverrunCents", "billedOverrunCents",
-      "ceilingCents", "sharesCents", "availableCents", "engagedCents", "paidCents", "remainingCents", "toPayCents",
-      "uncommittedCents", "pendingRequestsCents", "paidBeforeAllocationCents", "unsharedChargesCents", state, deficit,
-      "nextBillingDate", "sharesOverCeilingCents", "paidOverCeilingCents", "minAllocationForSharesCents",
-      "minAllocationForPaidCents", "allocationAfterBillingCents", "allocationAfterAbandonCents", "abandonNeedCents",
-      "releasedByAbandonCents", "gapCents", "keepCents", "giveBackCents", "allSubItemsDone", "returnsCount")
-    SELECT profil, f.id, f."targetType", f."funderType", f."funderId", f."fundingSource", f."fundingSourceLocked",
-      f.regime, f."allocationCents", f."allocationDate", f."initialAllocationCents", f."approvedOverrunCents",
-      f."billedOverrunCents", f."ceilingCents", f."sharesCents", f."availableCents", f."engagedCents", f."paidCents",
-      f."remainingCents", f."toPayCents", f."uncommittedCents", f."pendingRequestsCents", f."paidBeforeAllocationCents",
-      f."unsharedChargesCents", f.state, f.deficit, f."nextBillingDate", f."sharesOverCeilingCents",
-      f."paidOverCeilingCents", f."minAllocationForSharesCents", f."minAllocationForPaidCents",
-      f."allocationAfterBillingCents", f."allocationAfterAbandonCents", f."abandonNeedCents",
-      f."releasedByAbandonCents", f."gapCents", f."keepCents", f."giveBackCents", f."allSubItemsDone", f."returnsCount"
-    FROM "FUNC_FN_enveloppes"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."targetType", r."funderType", r."funderId", r."fundingSource", r."fundingSourceLocked",
-    r.regime, r."allocationCents", r."allocationDate", r."initialAllocationCents", r."approvedOverrunCents",
-    r."billedOverrunCents", r."ceilingCents", r."sharesCents", r."availableCents", r."engagedCents", r."paidCents",
-    r."remainingCents", r."toPayCents", r."uncommittedCents", r."pendingRequestsCents", r."paidBeforeAllocationCents",
-    r."unsharedChargesCents", r.state, r.deficit, r."nextBillingDate", r."sharesOverCeilingCents",
-    r."paidOverCeilingCents", r."minAllocationForSharesCents", r."minAllocationForPaidCents",
-    r."allocationAfterBillingCents", r."allocationAfterAbandonCents", r."abandonNeedCents",
-    r."releasedByAbandonCents", r."gapCents", r."keepCents", r."giveBackCents", r."allSubItemsDone", r."returnsCount"
-    FROM "FN_res_enveloppes" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_FN_enveloppes', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
+CALL outils."PROC_declarer_procedure"('PROC_FN_ventilations', 'FN', 'ventilations', 20, ARRAY['financement_fn'], '10-financement-fn.sql');
+-- Ventilation et jauge de chaque tâche/poste rattaché à une enveloppe (calcul : "FUNC_FN_ventilations").
 CREATE OR REPLACE PROCEDURE "PROC_FN_ventilations"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_FN_ventilations';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('financement_fn', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_FN_enveloppes_entrees"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "FN_ent_ventilations" WHERE user_id = profil;
-      INSERT INTO "FN_ent_ventilations" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_FN_ventilations_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_FN_ventilations_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."envelopeId", r."requesterType", r."requesterId", r."shareCents", r."engagedCents",
-        r."paidCents", r."openCents", r.unbounded, r."paidBeforeCents", r."restMode", r."restCents", r."spentCostCents",
-        r."timeRemainingPct", r."timeRemainingCents", r."timeConsumptionPercent", r."timeConsumedCents",
-        r."workConsumptionPercent", r."purchaseConsumptionPercent", r."purchaseEquivalentHours", r."cashRemainingCents",
-        r."remainingCents", r.over, r."unusedCents", r."requestCents", r."requestOverCeilingCents",
-        r."requestTopUpOverCeilingCents", r."hasCharges", r."hasPaidBefore", r."notPlannedCents",
-        r."budgetGaugeCents", r."effectiveSpentCents", r."computedGaugeCents"
-        FROM "FN_res_ventilations" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."envelopeId", f."requesterType", f."requesterId", f."shareCents", f."engagedCents",
-        f."paidCents", f."openCents", f.unbounded, f."paidBeforeCents", f."restMode", f."restCents", f."spentCostCents",
-        f."timeRemainingPct", f."timeRemainingCents", f."timeConsumptionPercent", f."timeConsumedCents",
-        f."workConsumptionPercent", f."purchaseConsumptionPercent", f."purchaseEquivalentHours", f."cashRemainingCents",
-        f."remainingCents", f.over, f."unusedCents", f."requestCents", f."requestOverCeilingCents",
-        f."requestTopUpOverCeilingCents", f."hasCharges", f."hasPaidBefore", f."notPlannedCents",
-        f."budgetGaugeCents", f."effectiveSpentCents", f."computedGaugeCents"
-        FROM "FUNC_FN_ventilations"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "FN_ent_ventilations" WHERE user_id = profil;
-    INSERT INTO "FN_ent_ventilations" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_FN_ventilations_entrees"(profil) e;
-    DELETE FROM "FN_res_ventilations" WHERE user_id = profil;
-    INSERT INTO "FN_res_ventilations" (user_id, id, "envelopeId", "requesterType", "requesterId", "shareCents", "engagedCents",
-      "paidCents", "openCents", unbounded, "paidBeforeCents", "restMode", "restCents", "spentCostCents",
-      "timeRemainingPct", "timeRemainingCents", "timeConsumptionPercent", "timeConsumedCents", "workConsumptionPercent",
-      "purchaseConsumptionPercent", "purchaseEquivalentHours", "cashRemainingCents", "remainingCents", over, "unusedCents",
-      "requestCents", "requestOverCeilingCents", "requestTopUpOverCeilingCents", "hasCharges", "hasPaidBefore",
-      "notPlannedCents", "budgetGaugeCents", "effectiveSpentCents", "computedGaugeCents")
-    SELECT profil, f.id, f."envelopeId", f."requesterType", f."requesterId", f."shareCents", f."engagedCents",
-      f."paidCents", f."openCents", f.unbounded, f."paidBeforeCents", f."restMode", f."restCents", f."spentCostCents",
-      f."timeRemainingPct", f."timeRemainingCents", f."timeConsumptionPercent", f."timeConsumedCents",
-      f."workConsumptionPercent", f."purchaseConsumptionPercent", f."purchaseEquivalentHours", f."cashRemainingCents",
-      f."remainingCents", f.over, f."unusedCents", f."requestCents", f."requestOverCeilingCents",
-      f."requestTopUpOverCeilingCents", f."hasCharges", f."hasPaidBefore", f."notPlannedCents",
-      f."budgetGaugeCents", f."effectiveSpentCents", f."computedGaugeCents"
-    FROM "FUNC_FN_ventilations"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."envelopeId", r."requesterType", r."requesterId", r."shareCents", r."engagedCents",
-    r."paidCents", r."openCents", r.unbounded, r."paidBeforeCents", r."restMode", r."restCents", r."spentCostCents",
-    r."timeRemainingPct", r."timeRemainingCents", r."timeConsumptionPercent", r."timeConsumedCents",
-    r."workConsumptionPercent", r."purchaseConsumptionPercent", r."purchaseEquivalentHours", r."cashRemainingCents",
-    r."remainingCents", r.over, r."unusedCents", r."requestCents", r."requestOverCeilingCents",
-    r."requestTopUpOverCeilingCents", r."hasCharges", r."hasPaidBefore", r."notPlannedCents",
-    r."budgetGaugeCents", r."effectiveSpentCents", r."computedGaugeCents"
-    FROM "FN_res_ventilations" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_FN_ventilations', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
+CALL outils."PROC_declarer_procedure"('PROC_FN_abandon', 'FN', 'abandon', 30, ARRAY['financement_fn'], '10-financement-fn.sql');
+-- Simulation d'abandon des enveloppes actives (calcul : "FUNC_FN_abandon").
 CREATE OR REPLACE PROCEDURE "PROC_FN_abandon"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_FN_abandon';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('financement_fn', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_FN_enveloppes_entrees"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "FN_ent_abandon" WHERE user_id = profil;
-      INSERT INTO "FN_ent_abandon" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_FN_abandon_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_FN_abandon_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."envelopeId", r.kept, r.trimmed, r.cancelled, r."keptCents"
-        FROM "FN_res_abandon" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."envelopeId", f.kept, f.trimmed, f.cancelled, f."keptCents"
-        FROM "FUNC_FN_abandon"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "FN_ent_abandon" WHERE user_id = profil;
-    INSERT INTO "FN_ent_abandon" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_FN_abandon_entrees"(profil) e;
-    DELETE FROM "FN_res_abandon" WHERE user_id = profil;
-    INSERT INTO "FN_res_abandon" (user_id, id, "envelopeId", kept, trimmed, cancelled, "keptCents")
-    SELECT profil, f.id, f."envelopeId", f.kept, f.trimmed, f.cancelled, f."keptCents"
-    FROM "FUNC_FN_abandon"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."envelopeId", r.kept, r.trimmed, r.cancelled, r."keptCents"
-    FROM "FN_res_abandon" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_FN_abandon', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
+CALL outils."PROC_declarer_procedure"('PROC_FN_reglements', 'FN', 'reglements', 40, ARRAY['financement_fn'], '10-financement-fn.sql');
+-- Contrôle de règlement de chaque dépense sur une enveloppe (calcul : "FUNC_FN_reglements").
 CREATE OR REPLACE PROCEDURE "PROC_FN_reglements"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_FN_reglements';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('financement_fn', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_FN_enveloppes_entrees"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "FN_ent_reglements" WHERE user_id = profil;
-      INSERT INTO "FN_ent_reglements" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_FN_reglements_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_FN_reglements_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."envelopeId", r."requesterType", r."requesterId", r."amountCents", r."itemPaidCents",
-        r."itemPaidOthersCents", r."neededShareCents", r."shareCents", r."overShareCents", r."grantOverrunCents",
-        r."availableCents", r."envelopePaidCents", r."envelopePaidOthersCents", r."ceilingCents", r."overCeilingCents"
-        FROM "FN_res_reglements" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."envelopeId", f."requesterType", f."requesterId", f."amountCents", f."itemPaidCents",
-        f."itemPaidOthersCents", f."neededShareCents", f."shareCents", f."overShareCents", f."grantOverrunCents",
-        f."availableCents", f."envelopePaidCents", f."envelopePaidOthersCents", f."ceilingCents", f."overCeilingCents"
-        FROM "FUNC_FN_reglements"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "FN_ent_reglements" WHERE user_id = profil;
-    INSERT INTO "FN_ent_reglements" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_FN_reglements_entrees"(profil) e;
-    DELETE FROM "FN_res_reglements" WHERE user_id = profil;
-    INSERT INTO "FN_res_reglements" (user_id, id, "envelopeId", "requesterType", "requesterId", "amountCents",
-      "itemPaidCents", "itemPaidOthersCents", "neededShareCents", "shareCents", "overShareCents", "grantOverrunCents",
-      "availableCents", "envelopePaidCents", "envelopePaidOthersCents", "ceilingCents", "overCeilingCents")
-    SELECT profil, f.id, f."envelopeId", f."requesterType", f."requesterId", f."amountCents",
-      f."itemPaidCents", f."itemPaidOthersCents", f."neededShareCents", f."shareCents", f."overShareCents",
-      f."grantOverrunCents", f."availableCents", f."envelopePaidCents", f."envelopePaidOthersCents",
-      f."ceilingCents", f."overCeilingCents"
-    FROM "FUNC_FN_reglements"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."envelopeId", r."requesterType", r."requesterId", r."amountCents", r."itemPaidCents",
-    r."itemPaidOthersCents", r."neededShareCents", r."shareCents", r."overShareCents", r."grantOverrunCents",
-    r."availableCents", r."envelopePaidCents", r."envelopePaidOthersCents", r."ceilingCents", r."overCeilingCents"
-    FROM "FN_res_reglements" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_FN_reglements', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
--- Lot complet de la zone Financement (FN_) : les quatre procédures dans le mode demandé.
+-- Lot complet de la section Financement (FN_) : exécute dans l'ordre les procédures FN de PARAM_procedures.
 CREATE OR REPLACE PROCEDURE "PROC_FN_lot"(profil text, jour date, mode text)
 LANGUAGE plpgsql AS $$
-DECLARE
-  r refcursor; i text; e text;
-  fige_avant constant text := outils."FUNC_figer_entrees"();
 BEGIN
-  CALL "PROC_FN_enveloppes"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_FN_ventilations"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_FN_abandon"(profil, jour, mode, r, i, e); CLOSE r;
-  CALL "PROC_FN_reglements"(profil, jour, mode, r, i, e); CLOSE r;
-  PERFORM set_config('rjs.entrees_figees', fige_avant, true);
+  CALL outils."PROC_executer_lot"('FN', profil, jour, mode);
 END $$;

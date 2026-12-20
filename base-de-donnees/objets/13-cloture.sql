@@ -410,228 +410,33 @@ CREATE TABLE IF NOT EXISTS "CL_res_cloture_impacts" (
   user_id text NOT NULL, id text NOT NULL, "cycleLinkId" text, sorte text, cle text, nombre integer, "incomeCents" bigint, "chargeCents" bigint, "balanceCents" bigint,
   PRIMARY KEY (user_id, id));
 
+CALL outils."PROC_declarer_famille"('cloture',
+  $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_cloture_entrees_communes"($1) e$e$,
+  '13-cloture.sql');
+
+CALL outils."PROC_declarer_procedure"('PROC_CL_cloture_points', 'CL', 'cloture_points', 30, ARRAY['cloture'], '13-cloture.sql');
 -- Points du cycle à clore du profil, au jour donné (calcul : "FUNC_CL_cloture_points").
 CREATE OR REPLACE PROCEDURE "PROC_CL_cloture_points"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_CL_cloture_points';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `cloture` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('cloture', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_cloture_entrees_communes"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "CL_ent_cloture_points" WHERE user_id = profil;
-      INSERT INTO "CL_ent_cloture_points" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_cloture_points_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_cloture_points_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."cycleLinkId", r."lineId", r.kind, r.groupe, r."lineKind", r."operationId", r."recurrenceId",
-        r."occurrenceDate", r."budgetId", r.direction, r.label, r."plannedDate", r."plannedCents",
-        r."realizedDate", r."realizedCents", r."costCenterId", r."standardCostCenter", r."categoryId",
-        r."taskId", r.status, r.state, r.outcome, r."deferTo", r."decisionKind", r."decisionId", r.herite,
-        r."ecartCents", r."apresFin"
-        FROM "CL_res_cloture_points" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."cycleLinkId", f."lineId", f.kind, f.groupe, f."lineKind", f."operationId", f."recurrenceId",
-        f."occurrenceDate", f."budgetId", f.direction, f.label, f."plannedDate", f."plannedCents",
-        f."realizedDate", f."realizedCents", f."costCenterId", f."standardCostCenter", f."categoryId",
-        f."taskId", f.status, f.state, f.outcome, f."deferTo", f."decisionKind", f."decisionId", f.herite,
-        f."ecartCents", f."apresFin"
-        FROM "FUNC_CL_cloture_points"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "CL_ent_cloture_points" WHERE user_id = profil;
-    INSERT INTO "CL_ent_cloture_points" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_cloture_points_entrees"(profil) e;
-    DELETE FROM "CL_res_cloture_points" WHERE user_id = profil;
-    INSERT INTO "CL_res_cloture_points" (user_id, id, "cycleLinkId", "lineId", kind, groupe, "lineKind", "operationId", "recurrenceId", "occurrenceDate",
-      "budgetId", direction, label, "plannedDate", "plannedCents", "realizedDate", "realizedCents",
-      "costCenterId", "standardCostCenter", "categoryId", "taskId", status, state, outcome, "deferTo",
-      "decisionKind", "decisionId", herite, "ecartCents", "apresFin")
-    SELECT profil, f.id, f."cycleLinkId", f."lineId", f.kind, f.groupe, f."lineKind", f."operationId", f."recurrenceId",
-      f."occurrenceDate", f."budgetId", f.direction, f.label, f."plannedDate", f."plannedCents",
-      f."realizedDate", f."realizedCents", f."costCenterId", f."standardCostCenter", f."categoryId",
-      f."taskId", f.status, f.state, f.outcome, f."deferTo", f."decisionKind", f."decisionId", f.herite,
-      f."ecartCents", f."apresFin"
-    FROM "FUNC_CL_cloture_points"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."cycleLinkId", r."lineId", r.kind, r.groupe, r."lineKind", r."operationId", r."recurrenceId",
-    r."occurrenceDate", r."budgetId", r.direction, r.label, r."plannedDate", r."plannedCents",
-    r."realizedDate", r."realizedCents", r."costCenterId", r."standardCostCenter", r."categoryId", r."taskId",
-    r.status, r.state, r.outcome, r."deferTo", r."decisionKind", r."decisionId", r.herite, r."ecartCents",
-    r."apresFin"
-    FROM "CL_res_cloture_points" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_CL_cloture_points', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
+CALL outils."PROC_declarer_procedure"('PROC_CL_cloture', 'CL', 'cloture', 31, ARRAY['cloture'], '13-cloture.sql');
 -- Comptes de la clôture du profil, au jour donné (calcul : "FUNC_CL_cloture").
 CREATE OR REPLACE PROCEDURE "PROC_CL_cloture"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_CL_cloture';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `cloture` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('cloture', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_cloture_entrees_communes"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "CL_ent_cloture" WHERE user_id = profil;
-      INSERT INTO "CL_ent_cloture" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_cloture_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_cloture_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r.phase, r."periodKey", r."nextKey", r.total, r.ouverts, r.clos, r.reportes, r.herites,
-        r.traites, r.pourcent, r."incomeTotal", r."incomeOuverts", r."chargesTotal", r."chargesOuverts",
-        r."projectsTotal", r."projectsOuverts", r."decisionsTotal", r."decisionsOuverts", r.ecarts,
-        r."ecartsCents", r.tardifs, r.mouvements, r."mouvementsSansPoste", r."mouvementsRattaches",
-        r."incomeFaits", r."chargesFaits", r."projectsFaits", r."decisionsFaits", r.retard, r."joursTotal",
-        r."joursEcoules", r."joursRestants", r."reportCles"
-        FROM "CL_res_cloture" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f.phase, f."periodKey", f."nextKey", f.total, f.ouverts, f.clos, f.reportes, f.herites,
-        f.traites, f.pourcent, f."incomeTotal", f."incomeOuverts", f."chargesTotal", f."chargesOuverts",
-        f."projectsTotal", f."projectsOuverts", f."decisionsTotal", f."decisionsOuverts", f.ecarts,
-        f."ecartsCents", f.tardifs, f.mouvements, f."mouvementsSansPoste", f."mouvementsRattaches",
-        f."incomeFaits", f."chargesFaits", f."projectsFaits", f."decisionsFaits", f.retard, f."joursTotal",
-        f."joursEcoules", f."joursRestants", f."reportCles"
-        FROM "FUNC_CL_cloture"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "CL_ent_cloture" WHERE user_id = profil;
-    INSERT INTO "CL_ent_cloture" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_cloture_entrees"(profil) e;
-    DELETE FROM "CL_res_cloture" WHERE user_id = profil;
-    INSERT INTO "CL_res_cloture" (user_id, id, phase, "periodKey", "nextKey", total, ouverts, clos, reportes, herites, traites, pourcent,
-      "incomeTotal", "incomeOuverts", "chargesTotal", "chargesOuverts", "projectsTotal", "projectsOuverts",
-      "decisionsTotal", "decisionsOuverts", ecarts, "ecartsCents", tardifs, mouvements, "mouvementsSansPoste",
-      "mouvementsRattaches", "incomeFaits", "chargesFaits", "projectsFaits", "decisionsFaits", retard,
-      "joursTotal", "joursEcoules", "joursRestants", "reportCles")
-    SELECT profil, f.id, f.phase, f."periodKey", f."nextKey", f.total, f.ouverts, f.clos, f.reportes, f.herites, f.traites,
-      f.pourcent, f."incomeTotal", f."incomeOuverts", f."chargesTotal", f."chargesOuverts", f."projectsTotal",
-      f."projectsOuverts", f."decisionsTotal", f."decisionsOuverts", f.ecarts, f."ecartsCents", f.tardifs,
-      f.mouvements, f."mouvementsSansPoste", f."mouvementsRattaches", f."incomeFaits", f."chargesFaits",
-      f."projectsFaits", f."decisionsFaits", f.retard, f."joursTotal", f."joursEcoules", f."joursRestants",
-      f."reportCles"
-    FROM "FUNC_CL_cloture"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r.phase, r."periodKey", r."nextKey", r.total, r.ouverts, r.clos, r.reportes, r.herites, r.traites,
-    r.pourcent, r."incomeTotal", r."incomeOuverts", r."chargesTotal", r."chargesOuverts", r."projectsTotal",
-    r."projectsOuverts", r."decisionsTotal", r."decisionsOuverts", r.ecarts, r."ecartsCents", r.tardifs,
-    r.mouvements, r."mouvementsSansPoste", r."mouvementsRattaches", r."incomeFaits", r."chargesFaits",
-    r."projectsFaits", r."decisionsFaits", r.retard, r."joursTotal", r."joursEcoules", r."joursRestants",
-    r."reportCles"
-    FROM "CL_res_cloture" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_CL_cloture', profil, jour, mode, resultat, issue, empreinte);
 END $$;
 
+CALL outils."PROC_declarer_procedure"('PROC_CL_cloture_impacts', 'CL', 'cloture_impacts', 32, ARRAY['cloture'], '13-cloture.sql');
 -- Ce que la clôture laisse au cycle suivant, pour le profil, au jour donné (calcul : "FUNC_CL_cloture_impacts").
 CREATE OR REPLACE PROCEDURE "PROC_CL_cloture_impacts"(profil text, jour date, mode text,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
-DECLARE
-  nom constant text := 'PROC_CL_cloture_impacts';
-  params constant text := format('jour=%s', jour);
-  nb integer;
 BEGIN
-  IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
-
-  -- Partie 1 : récupération des données d'entrée (agrégat commun de la famille `cloture` mémoïsé en transaction).
-  empreinte := outils."FUNC_empreinte"(params, outils."FUNC_entrees_famille"('cloture', profil,
-    $e$SELECT md5(coalesce(string_agg(e::text, '|' ORDER BY e.sorte, e.id), '')) FROM "FUNC_CL_cloture_entrees_communes"($1) e$e$));
-  IF mode = 'entrees' THEN
-    IF outils."FUNC_peut_ecrire"() THEN
-      PERFORM outils."FUNC_verrou"(nom, profil);
-      DELETE FROM "CL_ent_cloture_impacts" WHERE user_id = profil;
-      INSERT INTO "CL_ent_cloture_impacts" (user_id, sorte, id, valeurs)
-      SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_cloture_impacts_entrees"(profil) e;
-      CALL outils."PROC_noter_entrees"(nom, profil, params, empreinte);
-    END IF;
-    OPEN resultat FOR SELECT e.sorte, e.id, e.valeurs FROM "FUNC_CL_cloture_impacts_entrees"(profil) e;
-    issue := 'entrees';
-    RETURN;
-  END IF;
-
-  -- Partie 2 : traitement. Entrées identiques à celles du résultat enregistré : on rend la table de résultats.
-  IF mode = 'total' THEN
-    IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-      OPEN resultat FOR SELECT r.id, r."cycleLinkId", r.sorte, r.cle, r.nombre, r."incomeCents", r."chargeCents", r."balanceCents"
-        FROM "CL_res_cloture_impacts" r WHERE r.user_id = profil;
-      issue := 'reutilise';
-    ELSE
-      OPEN resultat FOR SELECT f.id, f."cycleLinkId", f.sorte, f.cle, f.nombre, f."incomeCents", f."chargeCents", f."balanceCents"
-        FROM "FUNC_CL_cloture_impacts"(profil, jour) f;
-      issue := 'recalcule';
-    END IF;
-    RETURN;
-  END IF;
-
-  -- Mode 'enregistrer' : entrées et résultat enregistrés ensemble, avec l'empreinte des entrées qui l'ont produit.
-  PERFORM outils."FUNC_verrou"(nom, profil);
-  IF outils."FUNC_resultat_a_jour"(nom, profil, empreinte) THEN
-    issue := 'deja_enregistre';
-  ELSE
-    DELETE FROM "CL_ent_cloture_impacts" WHERE user_id = profil;
-    INSERT INTO "CL_ent_cloture_impacts" (user_id, sorte, id, valeurs)
-    SELECT profil, e.sorte, e.id, e.valeurs FROM "FUNC_CL_cloture_impacts_entrees"(profil) e;
-    DELETE FROM "CL_res_cloture_impacts" WHERE user_id = profil;
-    INSERT INTO "CL_res_cloture_impacts" (user_id, id, "cycleLinkId", sorte, cle, nombre, "incomeCents", "chargeCents", "balanceCents")
-    SELECT profil, f.id, f."cycleLinkId", f.sorte, f.cle, f.nombre, f."incomeCents", f."chargeCents", f."balanceCents"
-    FROM "FUNC_CL_cloture_impacts"(profil, jour) f;
-    GET DIAGNOSTICS nb = ROW_COUNT;
-    CALL outils."PROC_noter_resultat"(nom, profil, params, empreinte, nb);
-    issue := 'enregistre';
-  END IF;
-  OPEN resultat FOR SELECT r.id, r."cycleLinkId", r.sorte, r.cle, r.nombre, r."incomeCents", r."chargeCents", r."balanceCents"
-    FROM "CL_res_cloture_impacts" r WHERE r.user_id = profil;
+  CALL outils."PROC_executer_traitement"('PROC_CL_cloture_impacts', profil, jour, mode, resultat, issue, empreinte);
 END $$;
