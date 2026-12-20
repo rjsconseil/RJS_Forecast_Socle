@@ -1,0 +1,11 @@
+# Timer systemd quotidien (03h30 + étalement 10 min) pour rjs-forecast-preparer-nuit.service.
+[Unit]
+Description=Planification nocturne RJS Forecast (préparation cache SQL + nettoyage)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
