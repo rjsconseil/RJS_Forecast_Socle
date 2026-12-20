@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { plafond, plafondCoupures, releveCoupures, releveTextes, textesDuGabarit, verifier } from '../../scripts/controle-textes.mjs';
 import { TEXTES_DE_TOUT_LE_SITE as TEXTES_ORIGINE } from '../src/socle/rjsf-texte/index.mjs';
 import fs from 'node:fs';
+import { CATALOGUE_DIAGNOSTICS } from '../../shared/diagnostics.mjs';
 
 test('contrôle des textes : aucun texte visible écrit dans un écran du grand noyau, quelle que soit sa balise', () => {
   const releve = releveTextes();
@@ -51,6 +52,16 @@ test('phrases du serveur : chaque message déclaré est écrit par le serveur, e
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
   const src = walk(new URL('../src', import.meta.url).pathname).filter((f) => f.endsWith('.mjs')).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
   const employees = new Set([...src.matchAll(/texteDuSite\('([a-z]+(?:\.[A-Za-z0-9-]+)+)'/g)].map((m) => m[1]));
+  // Une règle n'est comptée que si son module déclaré l'utilise effectivement pour une proposition
+  // ou pour un message unique. Une clé déclarée dans le catalogue seule ne suffit jamais.
+  for (const domaine of CATALOGUE_DIAGNOSTICS.filter((d) => d.dansSituations)) {
+    const module = fs.readFileSync(new URL('../../' + domaine.source, import.meta.url), 'utf8');
+    const utilisees = new Set([...module.matchAll(/(?:\bcle:\s*|texteDiagnostic\()'([^']+)'/g)].map((m) => m[1]));
+    for (const regle of domaine.regles) {
+      assert.ok(utilisees.has(regle.cle), 'diagnostic non utilisé dans ' + domaine.source + ' : ' + regle.cle);
+      if (regle.cleTexte) employees.add(regle.cleTexte);
+    }
+  }
   const declarees = new Set(TEXTES_ORIGINE.map((t) => t.cle));
   for (const cle of employees) assert.ok(declarees.has(cle), `clé employée par le serveur mais non déclarée : ${cle}`);
   for (const t of TEXTES_ORIGINE.filter((x) => /^(meteo|message)\./.test(x.cle))) assert.ok(employees.has(t.cle), `phrase déclarée mais jamais écrite par le serveur : ${t.cle}`);

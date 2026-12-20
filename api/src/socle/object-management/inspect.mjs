@@ -243,7 +243,7 @@ export class Inspector {
 }
 
 export function check(rule, category, module, description, expected, observed, result, ids = []) {
-  return { rule, category, module, description, expected, observed, result, execution: 'executed', ids };
+  return { rule, category, module, description, expected, observed, result, execution: result === 'not-run' ? 'not-run' : 'executed', ids };
 }
 
 function labelOf(o) {

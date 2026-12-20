@@ -90,7 +90,7 @@ LANGUAGE sql STABLE AS $$
     SELECT cap."costCenterRef" AS ref, cap."capCents" AS cents
     FROM (SELECT DISTINCT vie FROM c) v
     JOIN "MB_budget_caps" cap ON (cap.user_id, cap."budgetId") = (profil, v.vie)
-    WHERE cap.state = 'active' AND cap."capCents" IS NOT NULL
+    WHERE "FUNC_MB_plafond_actif"(cap.state) AND cap."capCents" IS NOT NULL
   ),
   prevues AS (SELECT x.* FROM "FUNC_CL_vie_lignes"(profil, jour) x WHERE NOT x.projet AND x.direction = 'charge'),
   -- Charges réglées du budget de vie, à leur date réelle (date prévue gardée pour les règlements d'autres cycles).
@@ -168,9 +168,9 @@ LANGUAGE sql STABLE AS $$
   -- Moyenne mensuelle des charges récurrentes actives du budget de vie de la composition, par nature (même sans
   -- cycle configuré).
   moyennes AS (
-    SELECT n.nature, coalesce(sum(r."monthlyAverageCents"), 0)::bigint AS cents
+    SELECT n.nature, coalesce(sum("FUNC_MB_moyenne_mensuelle"(r."amountCents", r.cadence)), 0)::bigint AS cents
     FROM natureDe n
-    LEFT JOIN "VIEW_MB_recurrences" r
+    LEFT JOIN "MB_recurrences" r
       ON r.user_id = profil
      AND r."budgetId" IN (SELECT m."budgetId" FROM "CL_bpm_compositions" m WHERE m.user_id = profil)
      AND r.direction = 'charge'
@@ -331,7 +331,7 @@ LANGUAGE sql STABLE AS $$
     FROM "MB_budgets" b WHERE b.user_id = profil
     UNION ALL
     SELECT 'plafond', bc.id, row(bc."budgetId", bc."costCenterRef", bc."capCents", bc.state)::text
-    FROM "MB_budget_caps" bc WHERE bc.user_id = profil AND bc.state = 'active'
+    FROM "MB_budget_caps" bc WHERE bc.user_id = profil AND "FUNC_MB_plafond_actif"(bc.state)
     UNION ALL
     SELECT 'projet', p.id, row(p."envelopeId")::text FROM "MP_core_projects" p WHERE p.user_id = profil
     UNION ALL

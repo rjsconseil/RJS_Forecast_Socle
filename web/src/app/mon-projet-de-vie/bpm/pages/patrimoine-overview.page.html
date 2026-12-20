@@ -61,10 +61,10 @@
         </div>
         @if (closures().length) {
           <ul class="astra-closure-list">
-            @for (r of closures(); track r.closureId) {
+            @for (r of closures(); track r.periodKey) {
               <li>
                 <a routerLink="/projet-de-vie/bilans" [queryParams]="{ cycle: r.periodKey }">
-                  <span class="astra-closure-name"><strong>@if (r.idCycle) { <span class="astra-closure-id">{{ r.idCycle }}</span> }{{ r.periodLabel }}</strong>
+                  <span class="astra-closure-name"><strong>@if (r.repere) { <span class="astra-closure-id">{{ r.repere }}</span> }{{ r.periodLabel }}</strong>
                     <small>@if (r.targetCents !== null) { {{ (r.meetsTarget ? 'libelle.patrimoine.situation.objectif-depargne-tenu' : 'libelle.patrimoine.situation.sous-lobjectif') | texte }} ({{ r.targetCents | cents }}) } @else { {{ 'libelle.patrimoine.situation.cloture-le' | texte }} {{ r.closedAt | shortDate }} }</small>
                   </span>
                   <span class="astra-closure-bar" aria-hidden="true"><i [class.loss]="r.resultCents < 0" [style.width.%]="(r.resultCents < 0 ? -r.resultCents : r.resultCents) / maxResult() * 100"></i></span>
@@ -85,8 +85,8 @@
         </div>
         @if (offCycle().length) {
           <ul class="astra-project-list">
-            @for (pj of offCycle(); track pj.budgetId) {
-              <li><a [routerLink]="['/app/gestion-projet', pj.coreProjectId]" [queryParams]="ctx.carry()">
+            @for (pj of offCycle(); track pj.destination.join('/')) {
+              <li><a [routerLink]="pj.destination" [queryParams]="ctx.carry()">
                 <span><strong>{{ pj.name }}</strong><small>{{ 'libelle.patrimoine.situation.regle' | texte }} {{ pj.paidCents | cents }} {{ 'libelle.patrimoine.situation.reste' | texte }} {{ pj.remainingCents | cents }}</small></span>
                 <span data-astra-icon="ouvrir" aria-hidden="true"></span>
               </a></li>

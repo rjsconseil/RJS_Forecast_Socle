@@ -219,11 +219,19 @@ export function lecturesSql() {
   return lectures;
 }
 
+// Les filtres d'état sont créés par le compilateur SQL à partir des codes de PARAM_etats.
+// Conserver le même inventaire que pour une fonction écrite à la main, sans dupliquer sa condition.
+export function filtresEtat(fichier) {
+  const appels = /CALL outils\."PROC_synchroniser_filtre_etat"\(\s*'(\w+)',\s*'\w+',\s*'(\w+)',\s*'(\w+)',\s*'(\w+)'\s*\)/g;
+  return [...sql(fichier).matchAll(appels)].map(([, nom, table, champ, groupe]) => ({ nom, table, champ, groupe }));
+}
+
 /** Objets créés par des fichiers SQL : une ligne par vue, fonction, procédure, table et index, avec son fichier. */
 export function objetsSql(fichiers = [...FICHIERS, EXTENSION]) {
   const sortes = { VIEW: 'vue', FUNCTION: 'fonction', PROCEDURE: 'procedure', TRIGGER: 'trigger', TABLE: 'table', INDEX: 'index' };
   const objets = [];
   for (const fichier of fichiers) {
+    for (const { nom } of filtresEtat(fichier)) objets.push({ nom, sorte: 'fonction', fichier: fichier + '.sql' });
     const re = /CREATE (?:OR REPLACE |)(VIEW|FUNCTION|PROCEDURE|TRIGGER|TABLE IF NOT EXISTS|INDEX IF NOT EXISTS) ((?:outils\.)?"?\w+"?)/g;
     for (const [, sorte, nom] of sql(fichier).matchAll(re)) {
       objets.push({ nom: nom.replace(/"/g, ''), sorte: sortes[sorte.split(' ')[0]], fichier: `${fichier}.sql` });

@@ -3,11 +3,18 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Revue S3 et S4, modèles de calcul et présentation — 20 décembre 2026
+
+- Graphe vérifiable des 39 lectures, y compris les réglages et formules utilisés indirectement. Les filtres SQL découlent des groupes d’états.
+- Diagnostics et transitions contrôlés à partir des catalogues. Trois calculs de budget et patrimoine rejoignent le registre des formules.
+- Projection des réponses imbriquées et relais commun pour les lectures, écritures, erreurs, conflits et changements de profil de plusieurs écrans MPV.
+
 ## Socle — Revue S1 et S2, installation et livraison — 20 décembre 2026
 
 - Lancement commun des essais et de la couverture, nettoyage limité au pool courant et fermeture des connexions après un échec.
 - Reprise par lots sans conversion des grands entiers en nombres JavaScript. Une table imprévue contenant des données interrompt la migration.
 - Certification du paquet installé en environnement isolé, contrôle de l’attestation et refus des audits incomplets.
+
 
 ## Socle — Lot S3a : `PARAM_procedures`, `PARAM_familles_entrees` et cadre unique d'exécution — 20 décembre 2026
 

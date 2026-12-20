@@ -149,3 +149,34 @@ test('OM PRJ-01 · exécuté 100 % depuis PostgreSQL en vue globale multi-profil
   }, { screens: '/api/om/checks' });
   assert.ok(TODAY);
 });
+
+test('Le moteur de diagnostic choisit seul la clé, le ton et les variables à interpoler', () => {
+  const appels = [];
+  const jamais = () => { throw new Error('Évaluation prématurée'); };
+  const d = evaluerDiagnostic('controles.budget-de-vie', [
+    { cle: 'controles.budget-de-vie.cycleEnCours', si: jamais, parametres: jamais },
+    { cle: 'controles.budget-de-vie.cycleACloturer', si: true, parametres: () => ({ periodes: '2 périodes' }),
+      ton: 'ok', cleTexte: 'faux', cible: 'faux', code: 'faux' },
+  ], (cle, valeurs) => {
+    appels.push([cle, valeurs]);
+    return 'texte rendu';
+  });
+  assert.deepEqual(appels, [['message.controle.cycle.aCloturer', { periodes: '2 périodes' }]]);
+  assert.equal(d.texte, 'texte rendu');
+  assert.equal(d.code, 'cycle');
+  assert.equal(d.ton, 'watch');
+  assert.equal(d.cible, 'cloture');
+  assert.equal(d.cleTexte, 'message.controle.cycle.aCloturer');
+  const doublon = { cle: 'sante.projets.ok', si: true };
+  assert.throws(() => evaluerDiagnostic('sante.projets', [doublon, doublon]), /dupliquée/);
+});
+
+test('Contrôles du budget de vie · les codes et niveaux historiques suivent la priorité de chaque groupe', async () => {
+  const { lifeChecks } = await import('../src/modules/bpm/projects.mjs');
+  const controles = (fig, options) => lifeChecks({}, fig, options).map((x) => [x.code, x.level]);
+  assert.deepEqual(controles({ regime: false }), [['cycle', 'warning']]);
+  const fig = { regime: true, life: { children: [], fundedCount: 0, period: { label: 'Novembre' } }, sharesCents: 0 };
+  assert.deepEqual(controles(fig), [['cycle', 'ok'], ['expected', 'ok'], ['shares', 'ok']]);
+  assert.deepEqual(controles({ ...fig, deficit: true, life: { ...fig.life, expectedCents: -600 }, pendingRequestsCents: 500 },
+    { toCloseCount: 2 }), [['cycle', 'warning'], ['expected', 'warning'], ['shares', 'ok'], ['requests', 'info']]);
+});

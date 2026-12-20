@@ -69,7 +69,7 @@ CREATE OR REPLACE VIEW "VIEW_MB_plafonds" AS
 SELECT cap.user_id,cap."budgetId",cap."costCenterRef",c.label AS "costCenterLabel",cap."capCents"
 FROM "MB_budget_caps" cap
 LEFT JOIN "MB_cost_centers" c ON (c.user_id,c.id)=(cap.user_id,cap."costCenterRef")
-WHERE cap.state='active' AND cap."capCents" IS NOT NULL;
+WHERE "FUNC_MB_plafond_actif"(cap.state) AND cap."capCents" IS NOT NULL;
 
 -- Parts de tâches. Lecture relationnelle directe sur `MP_tasks.allocatedShareCents` (zéro JSONB), rapprochée du budget
 -- standard du projet pour garder le même format de vue.

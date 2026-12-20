@@ -6,7 +6,7 @@
 -- Cadre unique piloté par catalogue (modèle PARAM_formules étendu aux procédures, Lot S3a) :
 --   - "PARAM_familles_entrees" concentre chaque brique d'empreinte mémoïsée (1 seule déclaration par famille) ;
 --   - "PARAM_procedures" concentre la déclaration de chaque procédure (section, ordre, familles, tables, colonnes,
---     requêtes SQL pré-compilées et dépendances tables/formules auto-extraites) ;
+--     requêtes SQL pré-compilées et dépendances tables/formules/réglages auto-extraites) ;
 --   - outils."PROC_executer_traitement" porte l'unique cadre invariant d'exécution des 3 modes ('entrees', 'total',
 --     'enregistrer') ;
 --   - outils."PROC_executer_lot" porte l'unique cadre invariant des lots de section (PROC_<SEC>_lot).
@@ -114,12 +114,13 @@ CREATE TABLE IF NOT EXISTS "PARAM_lancements" (
 );
 CREATE INDEX IF NOT EXISTS "PARAM_lancements_procedure" ON "PARAM_lancements" (procedure, "lanceLe");
 
--- Familles d'entrées mémoïsées : source unique de chaque requête d'empreinte et de ses dépendances tables/formules.
+-- Familles d'entrées mémoïsées : source unique de chaque requête d'empreinte et de ses dépendances tables/formules/réglages.
 CREATE TABLE IF NOT EXISTS "PARAM_familles_entrees" (
   famille text PRIMARY KEY,
   "sql" text NOT NULL,
   "tablesLues" text[] NOT NULL DEFAULT '{}',
   "formulesLues" text[] NOT NULL DEFAULT '{}',
+  "reglagesLus" text[] NOT NULL DEFAULT '{}',
   fichier text NOT NULL
 );
 
@@ -140,6 +141,7 @@ CREATE TABLE IF NOT EXISTS "PARAM_procedures" (
   "ordreResultat" text,
   "tablesLues" text[] NOT NULL DEFAULT '{}',
   "formulesLues" text[] NOT NULL DEFAULT '{}',
+  "reglagesLus" text[] NOT NULL DEFAULT '{}',
   "sqlEntDelete" text NOT NULL,
   "sqlEntInsert" text NOT NULL,
   "sqlEntSelect" text NOT NULL,
@@ -214,52 +216,60 @@ BEGIN
   END LOOP;
 END $$;
 
--- Introspection automatique des dépendances (tables métier + clés PARAM_formules) d'un bloc SQL et de ses fonctions FUNC_*.
-CREATE OR REPLACE FUNCTION outils."FUNC_dependances_sql"(p_sql text, OUT tables_lues text[], OUT formules_lues text[])
+-- Graphe transitif des objets SQL de ce schéma et de la boîte à outils. UNION parcourt chaque définition
+-- une seule fois, même en présence d'une récursion ou de plusieurs surcharges. Les références SQL dans les
+-- modèles formatés restent visibles dans prosrc. L'analyse s'effectue à l'installation, jamais sur l'écran.
+CREATE OR REPLACE FUNCTION outils."FUNC_graphe_sql"(p_sql text,
+  OUT tables_lues text[], OUT formules_lues text[], OUT reglages_lus text[])
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
-  corps text := coalesce(p_sql, '');
-  fn text;
-  vus text[] := ARRAY[]::text[];
-  a_explorer text[];
-  niveau integer := 0;
-  def text;
+  corps text;
 BEGIN
-  LOOP
-    EXIT WHEN niveau >= 3;
-    niveau := niveau + 1;
-    SELECT coalesce(array_agg(DISTINCT m[1]), ARRAY[]::text[]) INTO a_explorer
-    FROM regexp_matches(corps, '"(FUNC_[A-Z]+_[A-Za-z0-9_]+)"', 'g') m
-    WHERE NOT (m[1] = ANY(vus));
-    EXIT WHEN coalesce(array_length(a_explorer, 1), 0) = 0;
-    FOREACH fn IN ARRAY a_explorer LOOP
-      vus := array_append(vus, fn);
-      SELECT pg_get_functiondef(p.oid) INTO def
-      FROM pg_proc p
-      WHERE p.pronamespace = current_schema()::regnamespace AND p.proname = fn
-      LIMIT 1;
-      IF def IS NOT NULL THEN
-        corps := corps || E'\n' || def;
-      END IF;
-    END LOOP;
-  END LOOP;
-
-  SELECT coalesce(array_agg(DISTINCT t ORDER BY t), ARRAY[]::text[]) INTO tables_lues
-  FROM (
-    SELECT m[1] AS t
-    FROM regexp_matches(corps, '(?:FROM|JOIN)\s+"((?:SY|REG|MP|MB|MQ|CL|PT|FN|AA)_[A-Za-z0-9_]+)"', 'gi') m
-    WHERE m[1] !~ '^[A-Z]+_(ent|res)_'
+  WITH RECURSIVE objets(source) AS (
+    SELECT coalesce(p_sql, '') COLLATE "C"
     UNION
-    SELECT m2[1] AS t
-    FROM regexp_matches(corps, '(?:FROM|JOIN)\s+"(VIEW_[A-Za-z0-9_]+)"', 'gi') v
-    JOIN pg_views pv ON pv.schemaname = current_schema() AND pv.viewname = v[1]
-    CROSS JOIN LATERAL regexp_matches(pv.definition, '"((?:SY|REG|MP|MB|MQ|CL|PT|FN|AA)_[A-Za-z0-9_]+)"', 'g') m2
-    WHERE m2[1] !~ '^[A-Z]+_(ent|res)_'
-  ) s;
+    SELECT d.source
+    FROM objets o
+    CROSS JOIN LATERAL regexp_matches(o.source, '"((?:FUNC|VIEW)_\w+)"', 'g') m
+    CROSS JOIN LATERAL (
+      SELECT p.prosrc AS source FROM pg_proc p
+      WHERE p.proname = m[1]::name AND p.pronamespace IN (current_schema()::regnamespace, 'outils'::regnamespace)
+        AND p.prokind = 'f'
+      UNION ALL
+      SELECT pg_get_viewdef(v.oid) FROM pg_class v
+      WHERE v.relname = m[1]::name AND v.relnamespace = current_schema()::regnamespace AND v.relkind IN ('v','m')
+    ) d
+  )
+  SELECT string_agg(source, E'\n') INTO corps FROM objets;
 
-  SELECT coalesce(array_agg(DISTINCT m[1] ORDER BY m[1]), ARRAY[]::text[]) INTO formules_lues
-  FROM regexp_matches(corps, '''((?:budget|cycle|financement|patrimoine|projets)\.[A-Za-z][A-Za-z0-9_]+)''', 'g') m;
+  -- Seules les vraies tables métier comptent, y compris celles des nouvelles sections. Ni les alias, ni les
+  -- tables de cache, ni les catalogues techniques ne sont des sources d'événements de l'utilisateur.
+  SELECT ARRAY(
+    SELECT DISTINCT m[1]
+    FROM regexp_matches(corps, '"([A-Z]+_\w+)"', 'g') m
+    JOIN pg_class t ON t.relname = m[1]::name AND t.relnamespace = current_schema()::regnamespace
+    WHERE t.relkind IN ('r','p') AND m[1] !~ '^(PARAM_|[A-Z]+_(ent|res)_)' ORDER BY 1
+  ) INTO tables_lues;
+
+  -- Distinguer les appels littéraux des listes d'entrées parcourues avec unnest. Le préfixe d'une clé ne
+  -- suffit pas à la classer (budget.centresStandards est un réglage, budget.solde est une formule).
+  WITH cles(sorte, cle) AS (
+    SELECT m[1], m[2] FROM regexp_matches(corps,
+      '"FUNC_(formule|calcul|reglage)\w*"\s*\(\s*''([A-Za-z0-9_.-]+)''', 'g') m
+    UNION
+    SELECT m[1], k[1] FROM regexp_matches(corps,
+      '"FUNC_(formule|reglage)\w*"\(\w+\.cle\)(?:::text)?\s+FROM\s+unnest\(ARRAY\[([^\]]+)\]', 'gi') m
+    CROSS JOIN LATERAL regexp_matches(m[2], '''([A-Za-z0-9_.-]+)''', 'g') k
+  )
+  SELECT ARRAY(SELECT DISTINCT cle FROM cles WHERE sorte IN ('formule','calcul') ORDER BY cle),
+         ARRAY(SELECT DISTINCT cle FROM cles WHERE sorte = 'reglage' ORDER BY cle)
+  INTO formules_lues, reglages_lus;
 END $$;
+
+-- Compatibilité de signature pour les schémas déjà installés qui partagent la boîte à outils.
+CREATE OR REPLACE FUNCTION outils."FUNC_dependances_sql"(p_sql text, OUT tables_lues text[], OUT formules_lues text[])
+LANGUAGE sql STABLE AS $$
+  SELECT g.tables_lues, g.formules_lues FROM outils."FUNC_graphe_sql"(p_sql) g $$;
 
 -- Déclare (ou met à jour) une famille d'entrées mémoïsée dans PARAM_familles_entrees avec ses dépendances auto-calculées.
 CREATE OR REPLACE PROCEDURE outils."PROC_declarer_famille"(p_famille text, p_sql text, p_fichier text)
@@ -267,19 +277,20 @@ LANGUAGE plpgsql AS $$
 DECLARE
   dep record;
 BEGIN
-  SELECT * INTO dep FROM outils."FUNC_dependances_sql"(p_sql);
-  INSERT INTO "PARAM_familles_entrees" (famille, "sql", "tablesLues", "formulesLues", fichier)
-  VALUES (p_famille, p_sql, dep.tables_lues, dep.formules_lues, p_fichier)
+  SELECT tables_lues, formules_lues, reglages_lus INTO dep FROM outils."FUNC_graphe_sql"(p_sql);
+  INSERT INTO "PARAM_familles_entrees" (famille, "sql", "tablesLues", "formulesLues", "reglagesLus", fichier)
+  VALUES (p_famille, p_sql, dep.tables_lues, dep.formules_lues, dep.reglages_lus, p_fichier)
   ON CONFLICT (famille) DO UPDATE
     SET "sql" = EXCLUDED."sql",
         "tablesLues" = EXCLUDED."tablesLues",
         "formulesLues" = EXCLUDED."formulesLues",
+        "reglagesLus" = EXCLUDED."reglagesLus",
         fichier = EXCLUDED.fichier;
 END $$;
 
 -- Déclare (ou met à jour) une procédure de calcul dans PARAM_procedures :
 -- vérifie ses objets, introspecte ses colonnes depuis pg_attribute, pré-compile les 7 requêtes SQL du cadre unique
--- et agrège ses dépendances tables/formules.
+-- et agrège ses dépendances tables/formules/réglages.
 CREATE OR REPLACE PROCEDURE outils."PROC_declarer_procedure"(
   p_nom text, p_section text, p_traitement text, p_ordre integer, p_familles text[], p_fichier text,
   p_id_expr text DEFAULT NULL, p_ordre_resultat text DEFAULT NULL)
@@ -302,9 +313,15 @@ DECLARE
   f_manquantes text[];
   tables_dep text[];
   formules_dep text[];
-  calc_def text;
+  reglages_dep text[];
   calc_dep record;
 BEGIN
+  IF p_nom IS DISTINCT FROM format('PROC_%s_%s', p_section, p_traitement) THEN
+    RAISE EXCEPTION 'PARAM_procedures (%) : section ou traitement incohérent', p_nom;
+  END IF;
+  IF coalesce(cardinality(p_familles), 0) = 0 OR cardinality(p_familles) <> (SELECT count(DISTINCT f) FROM unnest(p_familles) f) THEN
+    RAISE EXCEPTION 'PARAM_procedures (%) : liste des familles vide ou dupliquée', p_nom;
+  END IF;
   SELECT array_agg(f) INTO f_manquantes
   FROM unnest(p_familles) AS f
   WHERE NOT EXISTS (SELECT 1 FROM "PARAM_familles_entrees" pf WHERE pf.famille = f);
@@ -340,36 +357,43 @@ BEGIN
     INTO res_cols_sql, res_sel_sql, calc_sel_sql, calc_ins_sql
   FROM unnest(cols_res) WITH ORDINALITY AS x(c, ord);
 
+  IF p_ordre_resultat IS NOT NULL AND NOT p_ordre_resultat = ANY(cols_res) THEN
+    RAISE EXCEPTION 'PARAM_procedures (%) : colonne de tri inconnue %', p_nom, p_ordre_resultat;
+  END IF;
   ordre_res_sql := CASE WHEN p_ordre_resultat IS NOT NULL THEN ' ORDER BY r.' || quote_ident(p_ordre_resultat) ELSE '' END;
-  ordre_calc_sql := CASE WHEN p_ordre_resultat IS NOT NULL THEN ' ORDER BY 1' ELSE '' END;
+  ordre_calc_sql := CASE WHEN p_ordre_resultat IS NOT NULL THEN ' ORDER BY ' || quote_ident(p_ordre_resultat) ELSE '' END;
 
-  SELECT pg_get_functiondef(p.oid) INTO calc_def
-  FROM pg_proc p
-  WHERE p.pronamespace = current_schema()::regnamespace AND p.proname = fn_calc
-  LIMIT 1;
-  SELECT * INTO calc_dep FROM outils."FUNC_dependances_sql"(coalesce(calc_def, ''));
+  IF to_regprocedure(format('%I.%I(text)', current_schema(), fn_ent)) IS NULL
+     OR to_regprocedure(format('%I.%I(text,date)', current_schema(), fn_calc)) IS NULL THEN
+    RAISE EXCEPTION 'PARAM_procedures (%) : signature des entrées ou du calcul introuvable', p_nom;
+  END IF;
+  SELECT tables_lues, formules_lues, reglages_lus INTO calc_dep
+  FROM outils."FUNC_graphe_sql"(format('%I($1), %I($1,$2)', fn_ent, fn_calc));
 
-  SELECT coalesce(array_agg(DISTINCT t ORDER BY t), ARRAY[]::text[]) INTO tables_dep
-  FROM (
-    SELECT unnest(pf."tablesLues") AS t FROM "PARAM_familles_entrees" pf WHERE pf.famille = ANY(p_familles)
-    UNION
-    SELECT unnest(calc_dep.tables_lues) AS t
-  ) u;
+  WITH deps(t, f, r) AS (
+    SELECT "tablesLues", "formulesLues", "reglagesLus" FROM "PARAM_familles_entrees" WHERE famille = ANY(p_familles)
+  )
+  SELECT ARRAY(SELECT DISTINCT unnest(t) FROM deps ORDER BY 1),
+         ARRAY(SELECT DISTINCT unnest(f) FROM deps ORDER BY 1),
+         ARRAY(SELECT DISTINCT unnest(r) FROM deps ORDER BY 1)
+  INTO tables_dep, formules_dep, reglages_dep;
 
-  SELECT coalesce(array_agg(DISTINCT f ORDER BY f), ARRAY[]::text[]) INTO formules_dep
-  FROM (
-    SELECT unnest(pf."formulesLues") AS f FROM "PARAM_familles_entrees" pf WHERE pf.famille = ANY(p_familles)
-    UNION
-    SELECT unnest(calc_dep.formules_lues) AS f
-  ) u;
+  -- Un calcul doit être invalidé par tout ce qu'il lit. Une union silencieuse masquerait les oublis
+  -- dans l'empreinte et laisserait servir des résultats périmés en mode total.
+  IF NOT (calc_dep.tables_lues <@ tables_dep AND calc_dep.formules_lues <@ formules_dep AND calc_dep.reglages_lus <@ reglages_dep) THEN
+    RAISE EXCEPTION 'PARAM_procedures (%) : empreinte incomplète, tables %, formules %, réglages %', p_nom,
+      ARRAY(SELECT unnest(calc_dep.tables_lues) EXCEPT SELECT unnest(tables_dep)),
+      ARRAY(SELECT unnest(calc_dep.formules_lues) EXCEPT SELECT unnest(formules_dep)),
+      ARRAY(SELECT unnest(calc_dep.reglages_lus) EXCEPT SELECT unnest(reglages_dep));
+  END IF;
 
   INSERT INTO "PARAM_procedures" (
     nom, section, traitement, ordre, familles, "fonctionEntrees", "fonctionCalcul", "tableEntrees", "tableResultat",
-    "colonnesEntrees", "colonnesResultat", "idExpr", "ordreResultat", "tablesLues", "formulesLues",
+    "colonnesEntrees", "colonnesResultat", "idExpr", "ordreResultat", "tablesLues", "formulesLues", "reglagesLus",
     "sqlEntDelete", "sqlEntInsert", "sqlEntSelect", "sqlResSelect", "sqlCalcSelect", "sqlResDelete", "sqlResInsert", fichier
   ) VALUES (
     p_nom, p_section, p_traitement, p_ordre, p_familles, fn_ent, fn_calc, tab_ent, tab_res,
-    cols_ent, cols_res, p_id_expr, p_ordre_resultat, tables_dep, formules_dep,
+    cols_ent, cols_res, p_id_expr, p_ordre_resultat, tables_dep, formules_dep, reglages_dep,
     format('DELETE FROM %I WHERE user_id = $1', tab_ent),
     format('INSERT INTO %I (user_id, %s) SELECT $1, %s FROM %I($1) e', tab_ent, ent_cols_sql, ent_sel_sql, fn_ent),
     format('SELECT %s FROM %I($1) e', ent_sel_sql, fn_ent),
@@ -385,7 +409,7 @@ BEGIN
     "tableEntrees" = EXCLUDED."tableEntrees", "tableResultat" = EXCLUDED."tableResultat",
     "colonnesEntrees" = EXCLUDED."colonnesEntrees", "colonnesResultat" = EXCLUDED."colonnesResultat",
     "idExpr" = EXCLUDED."idExpr", "ordreResultat" = EXCLUDED."ordreResultat",
-    "tablesLues" = EXCLUDED."tablesLues", "formulesLues" = EXCLUDED."formulesLues",
+    "tablesLues" = EXCLUDED."tablesLues", "formulesLues" = EXCLUDED."formulesLues", "reglagesLus" = EXCLUDED."reglagesLus",
     "sqlEntDelete" = EXCLUDED."sqlEntDelete", "sqlEntInsert" = EXCLUDED."sqlEntInsert",
     "sqlEntSelect" = EXCLUDED."sqlEntSelect", "sqlResSelect" = EXCLUDED."sqlResSelect",
     "sqlCalcSelect" = EXCLUDED."sqlCalcSelect", "sqlResDelete" = EXCLUDED."sqlResDelete",
@@ -406,13 +430,17 @@ DECLARE
 BEGIN
   IF NOT outils."FUNC_mode_valide"(mode) THEN RAISE EXCEPTION 'Mode de lancement inconnu : %', mode; END IF;
 
-  SELECT * INTO STRICT p FROM "PARAM_procedures" WHERE nom = p_nom;
+  SELECT familles, "sqlEntDelete", "sqlEntInsert", "sqlEntSelect", "sqlResSelect", "sqlCalcSelect", "sqlResDelete", "sqlResInsert"
+    INTO STRICT p FROM "PARAM_procedures" WHERE nom = p_nom;
 
   -- Partie 1 : empreinte des entrées via les familles mémoïsées de la procédure.
-  SELECT string_agg(outils."FUNC_entrees_famille"(f.famille, profil, f."sql"), '|' ORDER BY u.ord)
-    INTO agr_entrees
+  SELECT string_agg(outils."FUNC_entrees_famille"(f.famille, profil, f."sql"), '|' ORDER BY u.ord), count(*)
+    INTO agr_entrees, nb
   FROM unnest(p.familles) WITH ORDINALITY AS u(famille, ord)
   JOIN "PARAM_familles_entrees" f ON f.famille = u.famille;
+  IF nb = 0 OR nb <> cardinality(p.familles) THEN
+    RAISE EXCEPTION 'PARAM_procedures (%) : famille(s) d’entrées manquante(s)', p_nom;
+  END IF;
   empreinte := outils."FUNC_empreinte"(params, agr_entrees);
 
   IF mode = 'entrees' THEN

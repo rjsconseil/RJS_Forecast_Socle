@@ -36,6 +36,13 @@ export interface OptionsRelaisEcran<TCle, TBrut, TVue> {
 export interface RelaisEcran<TBrut, TVue> {
   /** Seul signal exposé à la Présentation pure (Classe 1 + directives neutres). */
   readonly vue: Signal<VueUtilisateur<TVue>>;
+  /** Façade de lecture des écrans MPV. Ni réponse brute ni erreur HTTP. */
+  readonly lecture: {
+    readonly data: Signal<Readonly<TVue> | null>;
+    readonly loading: Signal<boolean>;
+    readonly error: Signal<{ message: string; cycleAConfigurer: boolean; champ?: string | null } | null>;
+    reload(): void;
+  };
   /** Pilotage interne conservé dans la Zone Tampon (Classe 4a–4f) pour alimenter les actions et la concurrence. */
   readonly pilotage: Signal<PilotageInterface>;
   /** Réponse brute réservée aux actions/projections internes du tampon (jamais transmise à la Présentation pure). */
@@ -85,11 +92,23 @@ export function creerRelaisEcran<TCle, TBrut, TVue>(
     };
   });
 
+  const rafraichir = () => loader.reload();
   return {
     vue,
+    lecture: {
+      data: computed(() => vue().donnees),
+      loading: computed(() => vue().chargement),
+      error: computed(() => {
+        const erreur = erreurTraduite();
+        if (!erreur) return null;
+        const { code, champ } = erreur.diagnostic;
+        return { message: erreur.messageUtilisateur, champ, cycleAConfigurer: code === 'FORBIDDEN_BY_RULE' && champ === 'period' };
+      }),
+      reload: rafraichir,
+    },
     pilotage,
     brut: computed(() => loader.data()),
     erreurTraduite,
-    rafraichir: () => loader.reload(),
+    rafraichir,
   };
 }

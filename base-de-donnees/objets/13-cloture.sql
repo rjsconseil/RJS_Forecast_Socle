@@ -54,7 +54,7 @@ LANGUAGE sql STABLE AS $$
     FROM c
     JOIN "CL_closing_decisions" d
       ON (d.user_id, d."cycleLinkId", d."periodKey") = (profil, c.id, c."periodKey")
-     AND d.state = 'active'
+     AND "FUNC_CL_decision_active"(d.state)
     WHERE c.phase = 'to_close'
       AND d."targetPeriodKey" IN (SELECT "FUNC_CL_periode_cle"(g.rang)
                                   FROM generate_series(c."reportDebut", c."reportDebut" + c."reportNombre" - 1) AS g(rang))
@@ -69,7 +69,7 @@ LANGUAGE sql STABLE AS $$
     FROM c
     CROSS JOIN LATERAL "FUNC_MB_budgets_cycle"(profil, c.vie, true, true) b
     JOIN "MQ_operations" o ON o.user_id = profil AND o."budgetId" = b.id
-    WHERE o.status = 'cancelled' AND o."cancelledFrom" = 'planned' AND o."carriedToPeriodKey" IS NULL
+    WHERE "FUNC_MQ_mouvement_annule"(o.status) AND o."cancelledFrom" = 'planned' AND o."carriedToPeriodKey" IS NULL
       AND coalesce(o."cancelReason", '') NOT LIKE 'Reportée%'
       AND outils."FUNC_dans_periode"(o.date, c."periodStart", c."periodEnd")
       AND (NOT b.projet OR "FUNC_MP_source_financement"(o."fundingSource", o."plannedFundingSource", b."fundingSource") <> 'patrimoine')
@@ -310,7 +310,7 @@ LANGUAGE sql STABLE AS $$
     SELECT 'poste', c.id, row(c.label)::text FROM "MB_cost_centers" c WHERE c.user_id = profil
     UNION ALL
     SELECT 'reglage', g.cle, outils."FUNC_reglage"(g.cle)::text
-    FROM unnest(ARRAY['budget.centresStandards', 'seuil.report.cycles']) AS g(cle)
+    FROM unnest(ARRAY['budget.centresStandards', 'bpm.chargesIndispensables', 'seuil.report.cycles']) AS g(cle)
     UNION ALL
     SELECT 'formule', f.cle, outils."FUNC_formule_sql"(f.cle)
     FROM unnest(ARRAY['budget.entreesDesLignes', 'budget.chargesDesLignes', 'budget.solde']) AS f(cle)

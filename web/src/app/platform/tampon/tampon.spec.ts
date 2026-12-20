@@ -8,6 +8,7 @@ import { TargetNavigation } from '../target';
 import {
   CLASSES_DE_FLUX,
   SOUS_TYPES_PILOTAGE,
+  champsVisibles,
   classerChampReponse,
   creerCollecte,
   creerRelaisAction,
@@ -174,5 +175,118 @@ describe('Zone Tampon · platform/tampon/ (contrats 4 flux et cadre relais uniqu
     await action.soumettre(collecte);
     expect(clesRecues[2]).not.toBe(clesRecues[1]);
     expect(revisionsRecues[2]).toBe(5);
+  });
+
+  it('sépare le pilotage à toute profondeur et conserve les indices sans exposer les clés entrantes', () => {
+    const reponse = {
+      requestKey: 'invisible', 'X-User-ID': 'u', expectedRevision: 4,
+      groupes: [{ titre: 'A' }, { titre: 'B', lignes: [
+        { budgetId: 'b1', montant: 0, expectedRevisions: { b1: 1 }, canClose: false },
+        { montant: 50, requestKey: 'k', details: { field: 'montant' } },
+      ] }],
+    };
+    const original = structuredClone(reponse);
+    const { vueUtilisateur, pilotage } = separerFluxReponse(reponse);
+    expect(vueUtilisateur).toEqual({
+      groupes: [{ titre: 'A' }, { titre: 'B', lignes: [{ montant: 0 }, { montant: 50 }] }],
+    });
+    expect(pilotage['4a']).toEqual({ groupes: [null, { lignes: [{ budgetId: 'b1' }, null] }] });
+    expect(pilotage['4c']).toEqual({ groupes: [null, { lignes: [{ canClose: false }, null] }] });
+    expect(pilotage['4f']).toEqual({ groupes: [null, { lignes: [null, { details: { field: 'montant' } }] }] });
+    expect(pilotage['4b']).toEqual({});
+    expect(reponse).toEqual(original);
+    const liste = separerFluxReponse([{ label: 'A' }, { label: 'B', id: 't2' }]);
+    expect(liste.vueUtilisateur).toEqual([{ label: 'A' }, { label: 'B' }]);
+    expect(liste.pilotage['4a']).toEqual([null, { id: 't2' }]);
+    expect(liste.pilotage['4d']).toEqual([]);
+    const ligne = { titre: 'A', revision: 3, nouveaute: 'privé' };
+    expect(champsVisibles(ligne, 'titre')).toEqual({ titre: 'A' });
+    expect(() => champsVisibles(ligne, 'revision')).toThrow(/revision/);
+    expect(() => champsVisibles({ titre: { id: 'secret' } } as unknown as { titre: string }, 'titre')).toThrow();
+  });
+
+  it('ne révèle à la page que la consigne de configuration du cycle et le message utile', async () => {
+    const { injector } = setupEnv();
+    const relais = runInInjectionContext(injector, () => creerRelaisEcran({
+      cle: () => '2026-12',
+      charger: async () => {
+        throw new ApiError(403, { code: 'FORBIDDEN_BY_RULE', message: 'Fixez votre cycle', action: null,
+          details: { field: 'period', requestId: 'privé' } });
+      },
+      projeter: () => ({ donnees: {} }),
+    }));
+    TestBed.tick();
+    await vi.waitFor(() => expect(relais.lecture.loading()).toBe(false));
+    expect(relais.lecture.data()).toBeNull();
+    expect(relais.lecture.error()).toEqual({ message: 'Fixez votre cycle', champ: 'period', cycleAConfigurer: true });
+    expect(relais.pilotage().erreur?.requestId).toBe('privé');
+  });
+
+  it('renouvelle la clé par utilisateur, intention, révision et conflit, jamais sur simple réordonnancement', async () => {
+    const { injector } = setupEnv();
+    const cles: string[] = [];
+    let version = 1;
+    let conflit = false;
+    const action = runInInjectionContext(injector, () => creerRelaisAction<{ a: number; b: number }>({
+      prefixeCle: 'test',
+      revisions: () => ({ poste: version }),
+      executer: async (_, technique) => {
+        cles.push(technique.requestKey);
+        throw new ApiError(conflit ? 409 : 503,
+          { code: conflit ? 'STALE_VERSION' : 'TEMPORARY', message: 'Reprise', action: null });
+      },
+    }));
+    const modifier = creerCollecte('modifier', { a: 2, b: 3 });
+    const creer = creerCollecte('creer', { a: 2, b: 3 });
+    await action.soumettre(modifier);
+    await action.soumettre(creerCollecte('modifier', { b: 3, a: 2 }));
+    expect(cles[1]).toBe(cles[0]);
+    await action.soumettre(creer);
+    version++;
+    await action.soumettre(creer);
+    TestBed.inject(RecetteContext).userId.set('usr_2');
+    conflit = true;
+    await action.soumettre(creer);
+    await action.soumettre(creer);
+    expect(new Set(cles.slice(1)).size).toBe(5);
+  });
+
+  it('ignore le double clic, les réponses annulées et celles du compte précédent', async () => {
+    const { injector, refresh } = setupEnv();
+    const succes = vi.fn();
+    const fin: Array<(valeur: string) => void> = [];
+    const action = runInInjectionContext(injector, () => creerRelaisAction({
+      prefixeCle: 'test',
+      executer: () => new Promise<string>(resolve => fin.push(resolve)),
+      apresSucces: succes,
+    }));
+    const premier = action.soumettre({});
+    expect(await action.soumettre({})).toBeNull();
+    expect(fin).toHaveLength(1);
+    action.reinitialiser();
+    const second = action.soumettre({});
+    fin[0]('ancienne réponse');
+    expect(await premier).toBeNull();
+    expect(action.enCours()).toBe(true);
+    TestBed.inject(RecetteContext).userId.set('usr_2');
+    fin[1]('compte précédent');
+    expect(await second).toBeNull();
+    expect(action.enCours()).toBe(false);
+    expect(succes).not.toHaveBeenCalled();
+    expect(refresh.version()).toBe(0);
+  });
+
+  it('distingue une erreur locale après succès du refus de la commande', async () => {
+    const { injector, refresh } = setupEnv();
+    const action = runInInjectionContext(injector, () => creerRelaisAction({
+      prefixeCle: 'test',
+      executer: async () => true,
+      apresSucces: async () => { throw new Error('Restitution interrompue'); },
+    }));
+    await expect(action.soumettre({})).rejects.toThrow('Restitution interrompue');
+    expect(action.messageErreur()).toBeNull();
+    expect(action.diagnostic()).toBeNull();
+    expect(action.enCours()).toBe(false);
+    expect(refresh.version()).toBe(1);
   });
 });

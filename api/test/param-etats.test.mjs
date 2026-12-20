@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { FICHIERS, filtresEtat } from '../../base-de-donnees/installation/installer.mjs';
 import {
-  CATALOGUE_ETATS, CATALOGUE_TRANSITIONS, estDansGroupe, lignesParamEtats, lignesParamTransitions,
+  CATALOGUE_ETATS, CATALOGUE_TRANSITIONS, estDansGroupe, indexerTransitions, lignesParamEtats, lignesParamTransitions,
   transitionPermise, valeursDeGroupe,
 } from '../../shared/etats.mjs';
 import { LISTES_SYSTEME } from '../src/socle/listes-systeme.mjs';
@@ -36,20 +37,10 @@ test('PARAM_etats & PARAM_transitions · source unique alignée sur CHECK, filtr
     }
   }
 
-  // 3. Synchronisation exacte des 10 filtres SQL IMMUTABLE avec `outils.FUNC_etat_dans_groupe` (table de vérité complète)
-  const filtres = [
-    ['FUNC_MQ_mouvement_compte', 'MQ_operations', 'status', 'compte'],
-    ['FUNC_MQ_mouvement_regle', 'MQ_operations', 'status', 'regle'],
-    ['FUNC_MB_budget_de_projet', 'MB_budgets', 'role', 'projet'],
-    ['FUNC_MP_tache_terminee', 'MP_tasks', 'status', 'terminee'],
-    ['FUNC_FN_enveloppe_active', 'FN_envelopes', 'status', 'active'],
-    ['FUNC_FN_demande_ouverte', 'FN_envelope_requests', 'status', 'ouverte'],
-    ['FUNC_FN_depassement_en_attente', 'FN_envelope_overruns', 'status', 'en_attente'],
-    ['FUNC_FN_depassement_accorde', 'FN_envelope_overruns', 'status', 'accorde'],
-    ['FUNC_FN_depassement_facture', 'FN_envelope_overruns', 'status', 'facture'],
-    ['FUNC_CL_cycle_actif', 'CL_cycle_links', 'state', 'actif'],
-  ];
-  for (const [fn, table, champ, groupe] of filtres) {
+  // 3. Table de vérité de chaque filtre compilé, y compris les codes absents et inconnus.
+  const filtres = FICHIERS.flatMap(filtresEtat);
+  assert.ok(filtres.length >= 14);
+  for (const { nom: fn, table, champ, groupe } of filtres) {
     const codes = [...(parTableChamp.get(`${table}.${champ}`) ?? []), 'inconnu_s3c', null];
     for (const code of codes) {
       const [{ imm, dyn }] = await sqlEssai(
@@ -64,8 +55,7 @@ test('PARAM_etats & PARAM_transitions · source unique alignée sur CHECK, filtr
   }
 
   // 4. Concordance exacte `outils.FUNC_transition_permise` ↔ JS `transitionPermise` sur tous les couples d'états
-  const couples = new Set(CATALOGUE_TRANSITIONS.map((t) => `${t.table}.${t.champ}`));
-  for (const tc of couples) {
+  for (const tc of parTableChamp.keys()) {
     const [table, champ] = tc.split('.');
     const codes = parTableChamp.get(tc);
     for (const depuis of codes) {
@@ -115,4 +105,14 @@ test('PARAM_transitions · Object Management refuse mécaniquement toute transit
     }),
     'FORBIDDEN_BY_RULE',
   );
+});
+
+test('Une machine à états incohérente est rejetée avant toute installation', () => {
+  const verifier = (transitions) => indexerTransitions(CATALOGUE_ETATS, transitions);
+  const origine = CATALOGUE_TRANSITIONS[0];
+  assert.throws(() => verifier([...CATALOGUE_TRANSITIONS, origine]), /redondante/);
+  assert.throws(() => verifier([{ ...origine, vers: 'hors-catalogue' }]), /état inconnu/);
+  assert.throws(() => verifier([{ table: 'FN_envelopes', champ: 'status', depuis: 'closed', vers: 'active' }]), /terminal/);
+  assert.throws(() => verifier(CATALOGUE_TRANSITIONS.filter((t) => t.table !== 'MP_tasks' || t.vers !== 'doing')), /inaccessible/);
+  assert.throws(() => verifier(CATALOGUE_TRANSITIONS.filter((t) => t.table !== 'MP_tasks' || t.depuis !== 'doing')), /sans issue/);
 });
