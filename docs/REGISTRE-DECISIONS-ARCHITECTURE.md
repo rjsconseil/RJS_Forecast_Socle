@@ -7,7 +7,8 @@
 > **Références liées** :
 > - [ARCHITECTURE.md](ARCHITECTURE.md) — architecture de référence réconciliée (`DEC-01` à `DEC-07`) ;
 > - [DEPLOIEMENT.md](DEPLOIEMENT.md) — guide de mise en ligne ;
-> - [PASSATION-POSTGRESQL-COLONNES-METIER.md](PASSATION-POSTGRESQL-COLONNES-METIER.md) — migration PG.
+> - [ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md](ETUDE-ARCHITECTURE-COMPLETE-BASE-A-PRESENTATION.md) — étude d'architecture complète (v4.0) ;
+> - [FORECAST-SQL.md](FORECAST-SQL.md) — schéma PostgreSQL, filtres, garanties et dictionnaire auto-généré.
 
 ---
 

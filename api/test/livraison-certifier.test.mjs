@@ -11,6 +11,7 @@ import {
   formaterRapport,
   verifierEnvironnementTravail,
   verifierFichiersSuivis,
+  verifierLiensDocs,
 } from '../../scripts/livraison/certifier.mjs';
 
 test('livraison/certifier : détection des fichiers sensibles suivis par Git', () => {
@@ -67,6 +68,24 @@ test('livraison/certifier : construction des plans et formatage du rapport', () 
   const koTxt = formaterRapport([{ id: 'securite', titre: 'Sécurité', ok: false, dureeMs: 500, detail: 'KO' }], { dureeTotaleMs: 500 });
   assert.match(koTxt, /✗ \[securite\]/);
   assert.match(koTxt, /Certification en échec/);
+});
+
+test('livraison/certifier : vérification des liens locaux dans la documentation vivante', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'certif-docs-'));
+  try {
+    mkdirSync(join(dir, 'docs/archives'), { recursive: true });
+    writeFileSync(join(dir, 'README.md'), '[ok](docs/ok.md) et [mort](docs/absent.md)\n```\n[ignore](docs/code.md)\n```\n');
+    writeFileSync(join(dir, 'docs/ok.md'), '[ext](https://example.test) [ancre](#top)\n');
+    writeFileSync(join(dir, 'docs/archives/vieux.md'), '[ignoreArchive](absent-archive.md)\n');
+    const res = verifierLiensDocs(dir);
+    assert.equal(res.fichiers, 2);
+    assert.deepEqual(res.casses, ['README.md → docs/absent.md']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const reel = verifierLiensDocs(RACINE);
+  assert.ok(reel.fichiers >= 15);
+  assert.deepEqual(reel.casses, [], `Liens cassés dans la doc vivante :\n${reel.casses.join('\n')}`);
 });
 
 test('livraison/certifier : exécution réelle du mode --securite sur le dépôt courant', async () => {

@@ -70,9 +70,9 @@ Le journal général départage les dates identiques par la séquence existante 
 
 Les contrôles de dépendances préviennent les erreurs d’intégration dans du code de confiance. Les tests analysent les imports, réexports et chargements différés. Les lectures directes par des alias calculés nécessitent aussi une revue humaine.
 
-### Mesure locale du coût des contrôles
+### Mesure historique du coût des contrôles
 
-Comparaison indicative avec le commit `b2904de` sur le même poste, Node 26.13.1, SQLite temporaire, trois passages par version en alternant les versions. La mesure utilise `node api/scripts/bench-noyau.mjs 50 50`.
+Comparaison indicative historique (commit `b2904de`, avant le passage exclusif à PostgreSQL) sur Node 26.13.1, trois passages par version en alternant les versions, avec `node api/scripts/bench-noyau.mjs 50 50`.
 
 | Mesure | Avant | Après |
 |---|---:|---:|
@@ -84,16 +84,10 @@ Les plages de débit se recouvrent. Sur les deux essais plus courts de 400 écri
 
 ## Vérifier une évolution
 
-Installer les dépendances du dépôt et du site avant les tests, pour activer l’analyse TypeScript. Utiliser le dossier de développement et une base de test distincte. Pour exécuter également les tests PostgreSQL, affecter à `SOCLE_PG_URL` une base de recette autorisant la création de schémas. La suite crée puis supprime son propre schéma de test.
+Installer les dépendances du dépôt et du site avant les tests, pour activer l’analyse TypeScript. Utiliser un dossier de travail (jamais le site réel avec `api/data/site.env`) et une base de test PostgreSQL dans `SOCLE_PG_URL_ESSAIS` autorisant la création de schémas : chaque test crée puis supprime son propre schéma `essai_…`. La commande unique `npm run livrer:certifier` orchestre l’ensemble de la chaîne :
 
 ```sh
-npm run api:check
-npm run contrat
-npm test
-npm --prefix web run lint
-npm --prefix web run test:coverage
-npm run seeds:check
-npm run build && npm run e2e:ci
+npm run livrer:certifier
 ```
 
 | Garantie | Tests à consulter |
@@ -102,5 +96,5 @@ npm run build && npm run e2e:ci
 | Écritures, révisions et provenance | [Écritures métier](../../api/test/object-writes.test.mjs) |
 | Concurrence, rejeu et échec de calcul à la clôture | [Instantané de clôture](../../api/test/closing-snapshot.test.mjs) |
 | Épargne et objectif de patrimoine | [Commande combinée](../../api/test/vision-atomique.test.mjs), [PostgreSQL](../../api/test/sgbd.test.mjs) |
-| Ordre du journal à la même milliseconde | [Scénario commun aux deux moteurs](../../api/test/helpers/journal-order.mjs) |
+| Ordre du journal à la même milliseconde | [Scénario d’ordre du journal](../../api/test/helpers/journal-order.mjs) |
 | Saisie du cap, envoi unique et relecture du formulaire | [Tests de la page](../../web/src/app/mon-projet-de-vie/pages/patrimoine/mpv-objectif.page.spec.ts), [Parcours Chromium](../../e2e/mon-projet-de-vie.e2e.mjs) |

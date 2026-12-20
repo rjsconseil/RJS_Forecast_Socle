@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Lot S1b : assainissement documentation, exploitation et garde-fou liens cassés — 20 décembre 2026
+
+- **Correction de `docs/DEPLOIEMENT.md` et `deploy/preparer-nuit.sh`** : suppression de la contradiction sur la création des tables au démarrage (`npm run base:installer` obligatoire), ajout des variables d'exploitation manquantes (`SOCLE_AUTH_SECRET_PREVIOUS`, `SOCLE_PG_URL_ESSAIS`, `SOCLE_PARTITION_CACHE`, `SOCLE_LOG_LEVEL`, `SOCLE_METRICS_TOKEN`), documentation de `deploy/preparer-nuit.sh` (avec `PROC_FN_lot`) et de `npm run livrer:certifier`.
+- **Zéro lien local cassé + garde-fou CI** : correction de `docs/ARCHITECTURE.md`, `docs/REGISTRE-DECISIONS-ARCHITECTURE.md`, `docs/MON-PROJET-DE-VIE.md`, `docs/calendar/INSTANCES.md`, `docs/sections/_gabarit.md`, `docs/socle/integrite-des-commandes.md` ; ajout de `verifierLiensDocs()` dans `scripts/livraison/certifier.mjs` (`--securite` en CI) et `api/test/livraison-certifier.test.mjs`.
+- **Refonte `README.md` et `web/README.md` + archivage** : alignement complet sur l'état PostgreSQL / 12 modules / `livrer:certifier` et archivage sans perte des 18 notes historiques de novembre 2026 dans `docs/archives/historique-2026-11/`.
+
 ## Socle — Lot S1a : vélocité tests/CI, contrats Financement (`FN_`), cliquets & `livrer:certifier` — 20 décembre 2026
 
 - **Accélération massive des tests API & de la persistance** : fermeture automatique des socles et schémas d'essai (`after()` dans `api/test/helpers.mjs` + `SOCLE_PG_IDLE_TIMEOUT_MS=500` dans les lanceurs, éliminant les 30 s d'attente fantôme en fin de fichier), écriture groupée `jsonb_to_recordset` pour `PARAM_lancements` (`pg-screens.mjs`) et `PARAM_formules` (`calculs-serveur.mjs`), et mémoïsation intra-processus de `champs-saisis.mjs`.
