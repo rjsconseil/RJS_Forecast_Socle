@@ -16,7 +16,7 @@ import {
   preparerSource,
   RACINE,
 } from '../../scripts/livraison/deployer.mjs';
-import { scellerAttestation, sha256Fichier } from '../../scripts/livraison/attestation.mjs';
+import { ETAPES_REQUISES, scellerAttestation, sha256Fichier } from '../../scripts/livraison/attestation.mjs';
 import { createHttpHandler } from '../src/http.mjs';
 import { adresseDesEssais, ouvrirBaseEssai } from '../../base-de-donnees/installation/base-essai.mjs';
 import { createSocle } from '../src/socle/index.mjs';
@@ -63,7 +63,8 @@ test('deployer · vérification SHA-256 paquet local, preflight et script serveu
       commit: '1234567890abcdef1234567890abcdef12345678',
       versionInstallation: 'b'.repeat(64),
       archive: { fichier: 'rjs-forecast-12345678.tar.gz', octets: 21, sha256: sha },
-      verdicts: [{ id: 'archive', ok: true }],
+      build: { sha256IndexHtml: '1'.repeat(64), sha256Manifest: '2'.repeat(64) },
+      verdicts: ETAPES_REQUISES.map(id => ({ id, ok: true })),
     });
     writeFileSync(join(dir, 'attestation-livraison.json'), JSON.stringify(att, null, 2));
 
