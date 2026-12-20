@@ -71,6 +71,29 @@ export class SgbdEngine {
     };
   }
 
+  /** Compteurs d'exploitation du cache des procédures SQL (PARAM_empreintes, PARAM_lancements, MVCC et taille). */
+  async cacheStats() {
+    if (!this.pool) return null;
+    try {
+      const { rows: [r] } = await this.pool.query(`
+        SELECT
+          (SELECT count(*)::int FROM "PARAM_empreintes") AS empreintes,
+          (SELECT count(*)::int FROM "PARAM_lancements") AS lancements,
+          coalesce((SELECT sum(n_dead_tup)::bigint FROM pg_stat_user_tables
+            WHERE schemaname = current_schema() AND (relname ~ '^[A-Z]+_(ent|res)_' OR relname IN ('PARAM_empreintes', 'PARAM_lancements'))), 0) AS "tuplesMorts",
+          coalesce((SELECT sum(pg_total_relation_size(relid))::bigint FROM pg_stat_user_tables
+            WHERE schemaname = current_schema() AND (relname ~ '^[A-Z]+_(ent|res)_' OR relname IN ('PARAM_empreintes', 'PARAM_lancements'))), 0) AS "tailleOctets"`);
+      return {
+        empreintes: r.empreintes,
+        lancements: r.lancements,
+        tuplesMorts: Number(r.tuplesMorts),
+        tailleOctets: Number(r.tailleOctets),
+      };
+    } catch {
+      return null;
+    }
+  }
+
   constructor({ url = process.env.SOCLE_PG_URL } = {}) {
     this.url = url;
     this.pool = null;

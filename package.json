@@ -63,6 +63,7 @@
     "deploy:check": "node scripts/deploy-check.mjs",
     "livrer:certifier": "node scripts/livraison/certifier.mjs",
     "livrer:certifier-installation": "node scripts/livraison/certifier-installation.mjs",
+    "livrer:deployer": "node scripts/livraison/deployer.mjs",
     "rjsf:renommer-cle": "node scripts/rjsf-renommer-cle.mjs",
     "rjsf:termes": "node scripts/rjsf-termes.mjs",
     "controle:calculs-js": "node scripts/controle-calculs-js.mjs"

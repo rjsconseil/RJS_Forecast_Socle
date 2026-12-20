@@ -402,6 +402,7 @@ export function createHttpHandler(socle, {
           sse: { active: listeners.size, max: maxSse, maxPerUser: maxSsePerUser },
           store: socle.store.metrics(),
           pg: typeof engine.poolStats === 'function' ? engine.poolStats() : null,
+          cacheSql: typeof engine.cacheStats === 'function' ? await engine.cacheStats() : null,
         });
       }
       // Exposition Prometheus (`GET /metrics`) : autorisée par jeton Bearer SOCLE_METRICS_TOKEN, ou par session admin.

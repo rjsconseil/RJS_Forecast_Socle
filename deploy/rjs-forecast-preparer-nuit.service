@@ -1,0 +1,21 @@
+# Unité systemd (one-shot) pour la préparation nocturne du cache SQL et le nettoyage périodique.
+# Installation :
+#   sudo cp deploy/rjs-forecast-preparer-nuit.service deploy/rjs-forecast-preparer-nuit.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now rjs-forecast-preparer-nuit.timer
+[Unit]
+Description=RJS Forecast — Préparation nocturne du cache SQL (CL/FN/MB/MP) et purge
+After=network-online.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=oneshot
+User=rjs
+Group=rjs
+WorkingDirectory=/opt/rjs-forecast/current
+EnvironmentFile=/opt/rjs-forecast/shared/api/data/site.env
+Environment=RETENTION_DAYS=30
+ExecStart=/opt/rjs-forecast/current/deploy/preparer-nuit.sh
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
