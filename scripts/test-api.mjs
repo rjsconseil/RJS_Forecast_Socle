@@ -6,6 +6,7 @@ import { availableParallelism } from 'node:os';
 const concurrency = Math.max(1, Number(process.env.SOCLE_TEST_CONCURRENCY) || Math.min(availableParallelism(), 6));
 const env = { ...process.env };
 if (!env.SOCLE_PG_POOL) env.SOCLE_PG_POOL = '4';
+if (!env.SOCLE_PG_IDLE_TIMEOUT_MS) env.SOCLE_PG_IDLE_TIMEOUT_MS = '500';
 
 const extra = process.argv.slice(2);
 const targets = extra.length ? extra : ['api/test/*.test.mjs'];

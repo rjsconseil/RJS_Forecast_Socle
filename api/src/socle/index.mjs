@@ -26,6 +26,7 @@ export async function createSocle({ pgUrl, modules, faultInjection = false, part
   const registry = new Registry();
   for (const m of modules) registry.register(m);
 
+  /** @type {any} */
   const socle = { registry, modules: {}, runtime: createRuntimeContext() };
   socle.withRuntime = (fn) => runWithRuntime(socle.runtime, fn);
   socle.parameters = new Parameters(socle);

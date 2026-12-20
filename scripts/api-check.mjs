@@ -18,7 +18,7 @@ const RULES = {
 };
 const NODE_GLOBALS = /Cannot find name '(process|Buffer)'/;
 const SOCLE_TYPE_RULES = ['TS2339', 'TS2345'];
-const SOCLE_TYPE_CEILING = 123;
+const SOCLE_TYPE_CEILING = 75;
 const allFiles = [...files(join(root, 'api/src')), ...files(join(root, 'shared'))];
 let output = '';
 try {

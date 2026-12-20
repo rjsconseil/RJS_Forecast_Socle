@@ -319,9 +319,22 @@ const INSERER_FORMULE = `INSERT INTO "PARAM_formules" (cle, formule, "sql", orig
   ON CONFLICT (cle, formule) DO UPDATE SET "sql" = excluded."sql", origine = excluded.origine OR "PARAM_formules".origine,
     sorte = excluded.sorte, decimales = excluded.decimales, entrees = excluded.entrees`;
 
-function ligneDeFormule(d, formule, origine) {
+function objetDeFormule(d, formule, origine) {
   const entrees = Object.keys(d.sorte === 'agregat' ? sourceEnVigueur(d.key).entrees : d.entrees);
-  return { text: INSERER_FORMULE, values: [d.key, formule, versSql(parseFormula(formule)), origine, d.sorte, d.decimales ?? null, entrees] };
+  return {
+    cle: d.key,
+    formule,
+    sql: versSql(parseFormula(formule)),
+    origine,
+    sorte: d.sorte,
+    decimales: d.decimales ?? null,
+    entrees,
+  };
+}
+
+function ligneDeFormule(d, formule, origine) {
+  const f = objetDeFormule(d, formule, origine);
+  return { text: INSERER_FORMULE, values: [f.cle, f.formule, f.sql, f.origine, f.sorte, f.decimales, f.entrees] };
 }
 
 /**
@@ -329,14 +342,32 @@ function ligneDeFormule(d, formule, origine) {
  * des formules réglées `reglees` [[clé, formule]] (après une réinstallation, le catalogue repart des réglages).
  */
 export function requetesDesFormulesDOrigine(reglees = []) {
-  const requetes = [
-    { text: 'UPDATE "PARAM_formules" SET origine = false WHERE origine', values: [] },
-    ...calculsDeclares().map((d) => ligneDeFormule(d, d.formule, true)),
-  ];
+  const parCle = new Map();
+  for (const d of calculsDeclares()) {
+    const f = objetDeFormule(d, d.formule, true);
+    parCle.set(`${f.cle}\0${f.formule}`, f);
+  }
   for (const [cle, formule] of reglees) {
     const d = CALCULS.get(cle);
     if (!d || typeof formule !== 'string') continue;
-    try { requetes.push(ligneDeFormule(d, formule, false)); } catch { /* formule devenue invalide : l'origine s'applique */ }
+    try {
+      const f = objetDeFormule(d, formule, false);
+      const id = `${f.cle}\0${f.formule}`;
+      if (!parCle.has(id)) parCle.set(id, f);
+    } catch { /* formule devenue invalide : l'origine s'applique */ }
+  }
+  const lignes = [...parCle.values()];
+  const requetes = [{ text: 'UPDATE "PARAM_formules" SET origine = false WHERE origine', values: [] }];
+  if (lignes.length) {
+    requetes.push({
+      text: `INSERT INTO "PARAM_formules" (cle, formule, "sql", origine, sorte, decimales, entrees)
+        SELECT f.cle, f.formule, f."sql", f.origine, f.sorte, f.decimales, f.entrees
+        FROM jsonb_to_recordset($1::jsonb)
+          AS f(cle text, formule text, "sql" text, origine boolean, sorte text, decimales integer, entrees text[])
+        ON CONFLICT (cle, formule) DO UPDATE SET "sql" = excluded."sql", origine = excluded.origine OR "PARAM_formules".origine,
+          sorte = excluded.sorte, decimales = excluded.decimales, entrees = excluded.entrees`,
+      values: [JSON.stringify(lignes)],
+    });
   }
   return requetes;
 }

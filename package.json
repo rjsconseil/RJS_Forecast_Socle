@@ -61,6 +61,7 @@
     "fixtures:web": "node api/scripts/web-fixtures.mjs",
     "seeds:check": "node scripts/seeds-check.mjs",
     "deploy:check": "node scripts/deploy-check.mjs",
+    "livrer:certifier": "node scripts/livraison/certifier.mjs",
     "rjsf:renommer-cle": "node scripts/rjsf-renommer-cle.mjs",
     "rjsf:termes": "node scripts/rjsf-termes.mjs",
     "controle:calculs-js": "node scripts/controle-calculs-js.mjs"

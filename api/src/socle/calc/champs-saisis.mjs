@@ -175,12 +175,16 @@ function constantesDuServeur(fichiers) {
   return out;
 }
 
+const CACHE_RELEVES = new Map();
+const CACHE_ECRANS = new Map();
+
 /** Chaque appel d'un contrôle d'entrée par un module du serveur (lu depuis le manifeste en production). */
 export function relevesDesSaisies(apiDir = API_DIR, { fresh = false } = {}) {
   if (!fresh && apiDir === API_DIR) {
     const precomputed = manifestSection('relevesSaisies');
     if (Array.isArray(precomputed)) return precomputed;
   }
+  if (!fresh && CACHE_RELEVES.has(apiDir)) return CACHE_RELEVES.get(apiDir);
   const fichiers = walk(apiDir).filter((f) => f.endsWith('.mjs'));
   const constantes = constantesDuServeur(fichiers);
   const releves = [];
@@ -206,6 +210,7 @@ export function relevesDesSaisies(apiDir = API_DIR, { fresh = false } = {}) {
       });
     }
   }
+  if (!fresh) CACHE_RELEVES.set(apiDir, releves);
   return releves;
 }
 
@@ -229,6 +234,8 @@ export function ecransDeSaisie(champs, webDir, { fresh = false } = {}) {
     if (fromManifest) return new Map(champs.map((c) => [c, fromManifest[c] ?? []]));
   }
   const dir = webDir ?? webAppDir();
+  const cleCache = `${dir}\0${champs.join(',')}`;
+  if (!fresh && CACHE_ECRANS.has(cleCache)) return CACHE_ECRANS.get(cleCache);
   const out = new Map(champs.map((c) => [c, []]));
   if (!fs.existsSync(dir)) return out;
   const fichiers = walk(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'));
@@ -246,6 +253,7 @@ export function ecransDeSaisie(champs, webDir, { fresh = false } = {}) {
       if (forme || cle) out.get(c).push({ fichier: path.relative(dir, f).split(path.sep).join('/'), composant: classe, titreCle: forme ? titreAvant(src, place) : null });
     }
   }
+  if (!fresh) CACHE_ECRANS.set(cleCache, out);
   return out;
 }
 

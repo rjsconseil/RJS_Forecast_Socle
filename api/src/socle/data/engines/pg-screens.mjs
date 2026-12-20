@@ -134,20 +134,27 @@ export function apresLecture(pool, userId, day, lancements) {
         for (const cle of clesRetenues) enAttente.delete(cle);
       }
     }
-    for (const l of lancements) {
+    const journal = [
+      ...lancements.map((l) => ({
+        procedure: l.procedure, user_id: userId, mode: 'total', parametres: `jour=${day}`,
+        empreinte: l.empreinte ?? null, issue: l.issue, dureeMs: Number(l.dureeMs.toFixed(3)), lignes: l.lignes,
+      })),
+      ...tracesEnregistrement.map((t) => ({
+        procedure: t.procedure, user_id: userId, mode: 'enregistrer', parametres: `jour=${day}`,
+        empreinte: t.empreinte ?? null, issue: t.issue, dureeMs: Number(t.dureeMs.toFixed(3)), lignes: t.lignes,
+      })),
+    ];
+    if (journal.length) {
       try {
-        await pool.query('CALL outils."PROC_journaliser"($1,$2,$3,$4,$5,$6,$7,$8)',
-          [l.procedure, userId, 'total', `jour=${day}`, l.empreinte, l.issue, l.dureeMs.toFixed(3), l.lignes]);
+        await pool.query(
+          `INSERT INTO "PARAM_lancements" (procedure, user_id, mode, parametres, empreinte, issue, "dureeMs", lignes)
+           SELECT j.procedure, j.user_id, j.mode, j.parametres, j.empreinte, j.issue, j."dureeMs", j.lignes
+           FROM jsonb_to_recordset($1::jsonb)
+             AS j(procedure text, user_id text, mode text, parametres text, empreinte text, issue text, "dureeMs" numeric, lignes integer)`,
+          [JSON.stringify(journal)],
+        );
       } catch (error) {
-        logEvent('warn', 'procedure.journal', { procedure: l.procedure, message: error.message });
-      }
-    }
-    for (const t of tracesEnregistrement) {
-      try {
-        await pool.query('CALL outils."PROC_journaliser"($1,$2,$3,$4,$5,$6,$7,$8)',
-          [t.procedure, userId, 'enregistrer', `jour=${day}`, t.empreinte, t.issue, t.dureeMs.toFixed(3), t.lignes]);
-      } catch (error) {
-        logEvent('warn', 'procedure.journal', { procedure: t.procedure, message: error.message });
+        logEvent('warn', 'procedure.journal', { count: journal.length, message: error.message });
       }
     }
   });

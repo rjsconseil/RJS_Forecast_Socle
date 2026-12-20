@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est dans
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Socle — Lot S1a : vélocité tests/CI, contrats Financement (`FN_`), cliquets & `livrer:certifier` — 20 décembre 2026
+
+- **Accélération massive des tests API & de la persistance** : fermeture automatique des socles et schémas d'essai (`after()` dans `api/test/helpers.mjs` + `SOCLE_PG_IDLE_TIMEOUT_MS=500` dans les lanceurs, éliminant les 30 s d'attente fantôme en fin de fichier), écriture groupée `jsonb_to_recordset` pour `PARAM_lancements` (`pg-screens.mjs`) et `PARAM_formules` (`calculs-serveur.mjs`), et mémoïsation intra-processus de `champs-saisis.mjs`.
+- **Contrat exécutable `POST`/`PUT` étendu aux 12 écritures `/api/financement/*`** (`api/scripts/ecritures-contrat.mjs`, `api/test/contrat/ecritures-api.json` : 39 → **51** routes critiques ; plancher `contrat-additif.test.mjs` porté à ≥ 50 + 12/12 `FN_`).
+- **Serrage des cliquets** : `controle:textes` `phrasesCoupees` 145 → **110**, `controle:acces` `indexDirect` 112 → **110**, `api:check` `SOCLE_TYPE_CEILING` 123 → **75** (réel **72**), couverture Web `70/66/62/60 %` → **74/71/65/64 %**.
+- **Socle du pipeline de certification `npm run livrer:certifier`** (`scripts/livraison/certifier.mjs`, `api/test/livraison-certifier.test.mjs`, branché sur le job CI `api` en mode `--securite`) : porte sécurité (garde `site.env`, 0 secret suivi dans Git, `npm audit --omit=dev`, intégrité `deploy-check.mjs`), garde-fous statiques, base vierge, tests API/Web, build, seeds et E2E.
+
 ## Socle — dictionnaire SQL auto-généré et maintenable (`base:champs`, clôture E14) — 20 décembre 2026
 
 - **Générateur déterministe `npm run base:champs`** (`base-de-donnees/scripts/champs.mjs`) : régénère `docs/FORECAST-CHAMPS.csv` directement depuis une installation vierge de `base-de-donnees/` (139 objets catégorisés : 49 collections, 12 tables techniques `PARAM_`, 27 tables d'entrées et 27 tables de résultats de procédures, 24 vues `VIEW_` ; 1 992 champs).
