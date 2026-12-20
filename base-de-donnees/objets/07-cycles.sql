@@ -37,8 +37,6 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
     || lpad((floor(rang / 12.0)::integer % 100)::text, 2, '0') || '_' || lpad((rang - premier_rang + 1)::text, 5, '0') END $$;
 
 -- Cycle actif : seul un lien de cycle à l'état « active » a des périodes (synchronisé depuis PARAM_etats).
-CREATE OR REPLACE FUNCTION "FUNC_CL_cycle_actif"(etat text) RETURNS boolean
-LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT coalesce(etat = 'active', false) $$;
 CALL outils."PROC_synchroniser_filtre_etat"('FUNC_CL_cycle_actif', 'etat', 'CL_cycle_links', 'state', 'actif');
 
 -- Périodes d'un cycle jusqu'au jour donné : de la première (celle de la date de début) à la courante (celle du jour,

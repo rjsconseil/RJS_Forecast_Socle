@@ -22,6 +22,7 @@
 // La page suit aussi toutes les actions enregistrées sur Astra qui touchent le cycle (`cycle-actions.mjs`, classées
 // par catégorie) et les contrôles de cohérence (`closing-checks.mjs`) : la clôture n'est possible qu'à 100 % et sans
 // contrôle bloquant en échec ; elle fige les actions et les contrôles du cycle dans sa clôture (historisation).
+import { evaluerDiagnostic, texteDiagnostic } from './diagnostic.mjs';
 import { fail } from '../../socle/errors.mjs';
 import { objectsWith } from '../../socle/indexes.mjs';
 import { text } from '../../socle/validation.mjs';
@@ -29,7 +30,6 @@ import { addDays, linkedProjectBudgets, OVERRUN_REASONS, periodByKey, today } fr
 import { actionsSnapshot, cycleActions } from './cycle-actions.mjs';
 import { closingChecks } from './closing-checks.mjs';
 import { frDate, cents, plural } from './format.mjs';
-import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
 
 export const LOCK_PARAMETER = 'bpm.verrouCycleSuivant';
 const RESULT = 'bpm.resultatPeriode';
@@ -47,8 +47,12 @@ export function awaitingClosure(cs) {
 }
 
 export function lockMessage(lock) {
-  const waiting = lock.backlog > 1 ? texteDuSite('message.cloture.attente.plusieurs', { suivant: lock.nextLabel }) : texteDuSite('message.cloture.attente.un', { suivant: lock.nextLabel });
-  return texteDuSite('message.cloture.verrou', { cycle: lock.periodLabel, attente: waiting, date: frDate(lock.from) });
+  const parametres = { suivant: lock.nextLabel };
+  const waiting = evaluerDiagnostic('cloture.verrou', [
+    { cle: 'cloture.verrou.attentePlusieurs', si: lock.backlog > 1, parametres },
+    { cle: 'cloture.verrou.attenteUn', si: true, parametres },
+  ]).texte;
+  return texteDiagnostic('cloture.verrou.message', { cycle: lock.periodLabel, attente: waiting, date: frDate(lock.from) });
 }
 
 /** Mode clôture : la liste des points du cycle terminé est figée ; ce qui a eu lieu se saisit toujours. */

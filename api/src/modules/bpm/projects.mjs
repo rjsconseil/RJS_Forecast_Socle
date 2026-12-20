@@ -9,6 +9,8 @@
 //
 // L'attribution des enveloppes et des parts réserve des moyens sans opération financière.
 // Seuls les flux des tâches validés sont imputés au cycle ou au patrimoine, selon chaque opération.
+import { predicatDeGroupe } from '../../../../shared/etats.mjs';
+import { evaluerDiagnostic } from './diagnostic.mjs';
 import { projectChecks, periodPaidCents } from '../budget/api.mjs';
 import { objectsWith, tous } from '../../socle/indexes.mjs';
 import { fail } from '../../socle/errors.mjs';
@@ -22,7 +24,11 @@ import { addDays, periodContaining, today } from '../budget/api.mjs';
 export { inRegime, isValidatedCharge, isValidatedRefund, isValidatedMove, projectMoveCents, OVERRUN_REASONS, OVERRUN_STATUS, countsInCycle, drawsOnPatrimoine, fundingSourceOf } from '../budget/api.mjs';
 import { countsInCycle, drawsOnPatrimoine } from '../budget/api.mjs';
 import { cents } from './format.mjs';
-import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
+
+const accorde = predicatDeGroupe('FN_envelope_overruns', 'status', 'accorde');
+const enAttente = predicatDeGroupe('FN_envelope_overruns', 'status', 'en_attente');
+const facturable = (x, jour) => accorde(x.status) && (!x.billingDate || x.billingDate <= jour);
+const niveauxControle = Object.freeze({ watch: 'warning', alert: 'warning', unknown: 'info', ok: 'ok' });
 
 const compositionOf = (state, userId) => objectsWith(state.bpmCompositions, 'userId', userId)[0] ?? null;
 const cycleOf = (state, compositionId) => objectsWith(state.cycleLinks, 'bpmCompositionId', compositionId)[0] ?? null;
@@ -76,8 +82,8 @@ export function lifeProjectBudget(state, comp, { figures, period, children, over
   const projectsPaid = c('bpm.chargesProjets') ?? 0;
   const paid = c('bpm.charges') ?? 0;
   const expected = c('bpm.soldeAttendu');
-  const approved = overruns.filter((x) => x.status === 'approved');
-  const pending = overruns.find((x) => x.status === 'pending') ?? null;
+  const approved = overruns.filter((x) => accorde(x.status));
+  const pending = overruns.find((x) => enAttente(x.status)) ?? null;
   const funded = children.filter((f) => f.regime);
   const shares = Object.fromEntries(funded.map((f) => [f.budgetId, f.allocationCents]));
   // Sommes des projets fils (parts, dépassements, demandes) : calculées par la base (15-projets-finances.sql) ;
@@ -163,31 +169,49 @@ export function cycleChecks(state, b, fig = projectBudget(state, b)) {
 export function lifeChecks(state, fig, { toCloseCount = 0, billableCents = 0, now = today() } = {}) {
   const out = [];
   const life = fig.life;
-  if (!fig.regime) return [{ code: 'cycle', level: 'warning', taskId: null, message: texteDuSite('message.controle.cycle.aConfigurer') }];
-  out.push(
-    toCloseCount
-      ? { code: 'cycle', level: 'warning', taskId: null, message: texteDuSite('message.controle.cycle.aCloturer', { periodes: toCloseCount > 1 ? `${toCloseCount} périodes terminées` : `${toCloseCount} période terminée` }) }
-      : { code: 'cycle', level: 'ok', taskId: null, message: texteDuSite('message.controle.cycle.enCours', { cycle: life.period.label }) },
+  // Une règle gagnante par point de contrôle. Code, priorité, niveau et texte ont la même source
+  // pour le bilan, le diagnostic de financement et l'inventaire des textes de l'interface.
+  function controler(...propositions) {
+    const d = evaluerDiagnostic('controles.budget-de-vie', propositions);
+    if (d) out.push({ code: d.code, level: niveauxControle[d.ton], taskId: null, message: d.texte });
+  }
+  controler(
+    { cle: 'controles.budget-de-vie.cycleAConfigurer', si: !fig.regime },
+    { cle: 'controles.budget-de-vie.cycleACloturer', si: toCloseCount, parametres: () => ({
+      periodes: toCloseCount + (toCloseCount > 1 ? ' périodes terminées' : ' période terminée'),
+    }) },
+    { cle: 'controles.budget-de-vie.cycleEnCours', si: true, parametres: () => ({ cycle: life.period.label }) },
   );
-  out.push(
-    fig.deficit
-      ? { code: 'expected', level: 'warning', taskId: null, message: texteDuSite('message.controle.solde.negatif', { solde: fmt(life.expectedCents) }) }
-      : { code: 'expected', level: 'ok', taskId: null, message: texteDuSite('message.controle.solde.attendu', { solde: fmt(life.expectedCents ?? 0) }) },
+  if (!fig.regime) return out;
+  controler(
+    { cle: 'controles.budget-de-vie.soldeNegatif', si: fig.deficit, parametres: () => ({ solde: fmt(life.expectedCents) }) },
+    { cle: 'controles.budget-de-vie.soldeAttendu', si: true, parametres: () => ({ solde: fmt(life.expectedCents ?? 0) }) },
   );
   const unfunded = life.children.filter((c) => !c.regime);
-  out.push(
-    unfunded.length
-      ? { code: 'shares', level: 'info', taskId: null, message: texteDuSite('message.controle.enveloppes.sans', { projets: unfunded.length > 1 ? `${unfunded.length} projets rattachés` : '1 projet rattaché', noms: unfunded.map((c) => `« ${c.name} »`).join(', ') }) }
-      : { code: 'shares', level: 'ok', taskId: null, message: texteDuSite('message.controle.enveloppes.attribuees', { projets: life.fundedCount > 1 ? `${life.fundedCount} projets` : `${life.fundedCount} projet`, montant: fmt(fig.sharesCents) }) },
+  controler(
+    { cle: 'controles.budget-de-vie.enveloppesSans', si: unfunded.length, parametres: () => ({
+      projets: unfunded.length > 1 ? unfunded.length + ' projets rattachés' : '1 projet rattaché',
+      noms: unfunded.map((c) => '« ' + c.name + ' »').join(', '),
+    }) },
+    { cle: 'controles.budget-de-vie.enveloppesAttribuees', si: true, parametres: () => ({
+      projets: life.fundedCount + (life.fundedCount > 1 ? ' projets' : ' projet'), montant: fmt(fig.sharesCents),
+    }) },
   );
-  if (fig.pendingOverrun) out.push({ code: 'overrun-pending', level: 'warning', taskId: null, message: texteDuSite('message.controle.depassement.aDecider', { montant: fmt(fig.pendingOverrun.amountCents), projet: state.budgets[fig.pendingOverrun.budgetId]?.name ?? '' }) });
-  const billable = life.children.flatMap((c) => overrunsOf(state, c.budgetId)).filter((x) => x.status === 'approved' && (!x.billingDate || x.billingDate <= now));
-  // Montant à facturer : calculé par la base (synthèse des projets de la vie).
-  if (billable.length) out.push({ code: 'overrun-billable', level: 'warning', taskId: null, message: texteDuSite('message.controle.depassement.aFacturer', { montant: fmt(billableCents) }) });
-  for (const c of life.children.filter((x) => x.regime && x.paidCents > x.ceilingCents)) {
-    out.push({ code: 'task-paid', level: 'warning', taskId: null, message: texteDuSite('message.controle.enveloppe.depassee', { projet: c.name, regle: fmt(c.paidCents), enveloppe: fmt(c.ceilingCents) }) });
+  controler({ cle: 'controles.budget-de-vie.depassementADecider', si: fig.pendingOverrun, parametres: () => ({
+    montant: fmt(fig.pendingOverrun.amountCents), projet: state.budgets[fig.pendingOverrun.budgetId]?.name ?? '',
+  }) });
+  controler({ cle: 'controles.budget-de-vie.depassementAFacturer',
+    si: () => life.children.some((c) => overrunsOf(state, c.budgetId).some((x) => facturable(x, now))),
+    parametres: () => ({ montant: fmt(billableCents) }),
+  });
+  for (const c of life.children) {
+    controler({ cle: 'controles.budget-de-vie.enveloppeDepassee', si: c.regime && c.paidCents > c.ceilingCents,
+      parametres: () => ({ projet: c.name, regle: fmt(c.paidCents), enveloppe: fmt(c.ceilingCents) }),
+    });
   }
-  if (fig.pendingRequestsCents) out.push({ code: 'requests', level: 'info', taskId: null, message: texteDuSite('message.controle.demandes.attente', { montant: fmt(fig.pendingRequestsCents) }) });
+  controler({ cle: 'controles.budget-de-vie.demandesAttente', si: fig.pendingRequestsCents,
+    parametres: () => ({ montant: fmt(fig.pendingRequestsCents) }),
+  });
   return out;
 }
 
@@ -309,7 +333,7 @@ export function createProjects(socle, h) {
   function lifeSummary(state, comp, standards, now) {
     const figs = standards.map((b) => projectBudget(state, b, now));
     const overruns = standards.flatMap((b) => overrunsOf(state, b.id));
-    const billable = overruns.filter((x) => x.status === 'approved' && (!x.billingDate || x.billingDate <= now));
+    const billable = overruns.filter((x) => facturable(x, now));
     // Sommes des projets de la vie : calculées par la base (15-projets-finances.sql, lecture `vieSynthese`).
     const t = socle.lecture(state, 'vieSynthese').get(comp.budgetId) ?? null;
     return {
@@ -325,10 +349,10 @@ export function createProjects(socle, h) {
       periodPaidCents: t ? t.periodPaidCents : null,
       taskRequests: standards.flatMap((b) => requestsOf(state, b.id).filter(openRequest).map((x) => requestView(state, x))),
       deficitCount: figs.filter((f) => f.deficit).length,
-      pendingRequests: overruns.filter((x) => x.status === 'pending').map((x) => overrunView(state, x)),
+      pendingRequests: overruns.filter((x) => enAttente(x.status)).map((x) => overrunView(state, x)),
       billable: billable.map((x) => overrunView(state, x)),
       billableCents: t?.billableCents ?? 0,
-      nextBillingDate: overruns.filter((x) => x.status === 'approved' && x.billingDate > now).map((x) => x.billingDate).sort()[0] ?? null,
+      nextBillingDate: overruns.filter((x) => accorde(x.status) && x.billingDate > now).map((x) => x.billingDate).sort()[0] ?? null,
     };
   }
 

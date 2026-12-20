@@ -86,3 +86,13 @@ declarerCalcul({ key: 'patrimoine.ecartAuPatrimoineVise', famille: F, label: 'Ma
 declarerAgregat({ key: 'patrimoine.ciblesDesObjectifs', famille: F, label: 'Cibles en euros actuels', champs: ['goalsTargetTodayCents'],
   description: 'Somme des montants visés par les objectifs datés, en euros d’aujourd’hui (non réservés).',
   regle: 'Somme des montants visés de tous les objectifs datés.', ligne: montantSeul('Montant visé de l’objectif', (g) => g.targetTodayCents ?? 0), formule: 'montant' });
+
+// Prévisions de la météo. Les montants annoncés ne changent jamais le stock réel.
+declarerCalcul({ key: 'patrimoine.apresAnnonces', famille: F, label: 'Patrimoine après les mouvements annoncés',
+  description: 'Stock à date augmenté des gains annoncés sur le patrimoine et diminué des achats restant à régler.',
+  entrees: { stock: e('Patrimoine à date', 12000), aRecevoir: e('Gains annoncés', 200), aRegler: e('Achats annoncés', 400) },
+  formule: 'stock + aRecevoir - aRegler' });
+declarerCalcul({ key: 'patrimoine.resteVersLeCap', famille: F, label: 'Reste à constituer vers le cap patrimonial',
+  description: 'Montant manquant pour atteindre le patrimoine visé. Au-delà du cap, il ne reste rien à constituer.',
+  entrees: { objectif: e('Patrimoine visé', 50000), stock: e('Patrimoine à date', 12250) },
+  formule: 'max(0, objectif - stock)' });

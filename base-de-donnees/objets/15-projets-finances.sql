@@ -26,12 +26,12 @@ RETURNS TABLE (id text, "projectCount" integer, "fundedCount" integer, "deficitC
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
   depassement constant text[] := ARRAY['montant', 'estAccorde', 'estFacture'];
-  depassement_sql constant text[] := ARRAY['o."amountCents"', '(o.status = ''approved'')::integer', '(o.status = ''billed'')::integer'];
+  depassement_sql constant text[] := ARRAY['o."amountCents"', '("FUNC_FN_depassement_accorde"(o.status))::integer', '("FUNC_FN_depassement_facture"(o.status))::integer'];
   demande_sql constant text[] := ARRAY['d."amountCents"', '(d.status = ''approved'')::integer', '(d.status = ''billed'')::integer'];
 BEGIN
   RETURN QUERY EXECUTE format($q$
     WITH v AS (
-      SELECT DISTINCT m."budgetId" AS vie, l.id AS lien, l.state = 'active' AS actif
+      SELECT DISTINCT m."budgetId" AS vie, l.id AS lien, "FUNC_CL_cycle_actif"(l.state) AS actif
       FROM "CL_bpm_compositions" m
       LEFT JOIN "CL_cycle_links" l ON l.user_id = $1 AND l."bpmCompositionId" = m.id
       WHERE m.user_id = $1
@@ -74,7 +74,7 @@ BEGIN
       SELECT f.vie,
              outils."FUNC_arrondi"(coalesce(sum(%11$s), 0), %12$s)::bigint AS accordes,
              outils."FUNC_arrondi"(coalesce(sum(%13$s), 0), %14$s)::bigint AS factures,
-             outils."FUNC_arrondi"(coalesce(sum(%15$s) FILTER (WHERE o.status = 'approved'
+             outils."FUNC_arrondi"(coalesce(sum(%15$s) FILTER (WHERE "FUNC_FN_depassement_accorde"(o.status)
                                    AND (o."billingDate" IS NULL OR o."billingDate" <= $2)), 0), %16$s)::bigint AS facturable
       FROM f JOIN "FN_envelope_overruns" o ON o.user_id = $1 AND o."envelopeId" = f."envelopeId"
       GROUP BY f.vie

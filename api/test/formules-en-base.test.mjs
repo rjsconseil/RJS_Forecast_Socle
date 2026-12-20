@@ -75,3 +75,25 @@ test('réglages lus en base : origine, valeur du site, valeur du profil, types f
     await socle.close();
   }
 });
+
+test('Diagnostics de budget et patrimoine · les formules en vigueur pilotent la décision et les montants', async () => {
+  const { calculDiagnostic } = await import('../src/modules/bpm/diagnostic.mjs');
+  const { manqueSurLeBudgetInitial } = await import('../src/modules/bpm/life-helpers.mjs');
+  const { socle, pgUrl } = await makeSocle();
+  try {
+    assert.equal(manqueSurLeBudgetInitial(-1000, null), null);
+    assert.equal(manqueSurLeBudgetInitial(-1001, null), 1001);
+    assert.equal(manqueSurLeBudgetInitial(-4000, 200000), null);
+    assert.equal(manqueSurLeBudgetInitial(-4001, 200000), 4001);
+    assert.equal(calculDiagnostic('meteo.patrimoine.capReste', { stock: 60000, objectif: 55000 }), 0);
+    const valeurs = { stock: 10000, aRecevoir: 800, aRegler: 300 };
+    assert.equal(calculDiagnostic('meteo.patrimoine.mouvements', valeurs), 10500);
+    assert.equal(calculDiagnostic('meteo.patrimoine.mouvements', { ...valeurs, stock: null }), null);
+    await socle.modules.administration.setParameter('calcul.patrimoine.apresAnnonces', { value: 'stock - aRegler', expectedRevision: 0 });
+    await vue(socle);
+    assert.equal(socle.withRuntime(() => calculDiagnostic('meteo.patrimoine.mouvements', valeurs)), 9700);
+    assert.equal(await enBase(pgUrl, 'patrimoine.apresAnnonces', valeurs), 9700);
+  } finally {
+    await socle.close();
+  }
+});

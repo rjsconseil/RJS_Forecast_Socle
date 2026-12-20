@@ -8,23 +8,24 @@
 //   3. Empêche le double-clic concurrent (`enCours`) ;
 //   4. Traduit la Classe 4f (`traduireErreurTampon`) en `messageErreur` + `erreursChamps` neutres ;
 //   5. Notifie `BpmRefresh.bump()` (Classe 4d) en cas de succès.
-import { inject, signal, type Signal } from '@angular/core';
+import { computed, inject, signal, type Signal } from '@angular/core';
+import { RecetteContext } from '../../core/api.service';
 import { BpmRefresh } from '../page-context';
 import { newRequestKey } from '../connexion';
 import type { CollecteUtilisateur, ContexteTechniqueEntrant, DiagnosticErreur } from './contrats-flux';
-import { traduireErreurTampon } from './relais-erreur';
+import { traduireErreurTampon, type ErreurTraduite } from './relais-erreur';
 
 export interface OptionsRelaisAction<TCollecte, TResultat> {
   /** Préfixe stable utilisé pour forger la `requestKey` idempotente (Classe 3). */
   readonly prefixeCle: string;
   /** Révision optimiste courante (Classe 4a → injectée en Classe 3 `expectedRevision`). */
-  readonly revision?: () => number | undefined;
+  readonly revision?: (saisie: TCollecte) => number | undefined;
   /** Carte de révisions optimistes multiples (ex. `setupProject` `expectedRevisions`). */
-  readonly revisions?: () => Readonly<Record<string, number>> | undefined;
+  readonly revisions?: (saisie: TCollecte) => Readonly<Record<string, number>> | undefined;
   /** Appel de commande back-office (via `platform/connexion/`). */
   readonly executer: (saisie: TCollecte, technique: ContexteTechniqueEntrant) => Promise<TResultat>;
   /** Callback exécuté après succès, avant/avec le rafraîchissement des vues. */
-  readonly apresSucces?: (resultat: TResultat, saisie: TCollecte) => void;
+  readonly apresSucces?: (resultat: TResultat, saisie: TCollecte) => void | Promise<void>;
   /** Déclenche `BpmRefresh.bump()` après succès (vrai par défaut). */
   readonly rafraichirApresSucces?: boolean;
 }
@@ -36,6 +37,7 @@ export interface RelaisAction<TCollecte, TResultat> {
   readonly messageErreur: Signal<string | null>;
   /** Erreurs par champ prêtes à afficher en Présentation pure. */
   readonly erreursChamps: Signal<Readonly<Record<string, string>>>;
+  readonly conflitVersion: Signal<boolean>;
   /** Diagnostic structuré (Classe 4f) réservé au tampon (ex. déclencher un dialogue de dépassement). */
   readonly diagnostic: Signal<DiagnosticErreur | null>;
   /** Soumet une saisie ou une `CollecteUtilisateur<TCollecte>` (Classe 2). Rend le résultat ou `null` en cas d'échec. */
@@ -53,77 +55,95 @@ function estCollecte<T>(entree: unknown): entree is CollecteUtilisateur<T> {
   );
 }
 
+// Les clés d'un objet JSON ne changent pas le sens d'une saisie. L'ordre des
+// tableaux, l'utilisateur, l'intention et les révisions en font partie.
+function empreinteCommande(commande: unknown): string {
+  return JSON.stringify(commande, (_cle, valeur: unknown) =>
+    valeur && typeof valeur === 'object' && !Array.isArray(valeur)
+      ? Object.fromEntries(Object.entries(valeur).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
+      : valeur,
+  );
+}
+
 /** Crée un Relais d'action standardisé (à appeler dans un contexte d'injection Angular de la Zone Tampon). */
 export function creerRelaisAction<TCollecte, TResultat = unknown>(
   options: OptionsRelaisAction<TCollecte, TResultat>,
 ): RelaisAction<TCollecte, TResultat> {
   const refresh = inject(BpmRefresh);
-  const enCours = signal(false);
-  const messageErreur = signal<string | null>(null);
-  const erreursChamps = signal<Readonly<Record<string, string>>>(Object.freeze({}));
-  const diagnostic = signal<DiagnosticErreur | null>(null);
-
-  // Clé d'idempotence (Classe 3) stable tant que la même intention n'a pas abouti ou été réinitialisée.
-  let cleEnCours: string | null = null;
-  let empreintePrecedente: string | null = null;
+  const utilisateur = inject(RecetteContext).userId;
+  const compte = signal(utilisateur());
+  const attente = signal(false);
+  const erreur = signal<ErreurTraduite | null>(null);
+  const erreurCourante = computed(() => compte() === utilisateur() ? erreur() : null);
+  const enCours = computed(() => compte() === utilisateur() && attente());
+  let tentative: { empreinte: string; requestKey: string } | null = null;
+  let generation = 0;
 
   const reinitialiser = () => {
-    cleEnCours = null;
-    empreintePrecedente = null;
-    messageErreur.set(null);
-    erreursChamps.set(Object.freeze({}));
-    diagnostic.set(null);
+    generation++;
+    tentative = null;
+    compte.set(utilisateur());
+    attente.set(false);
+    erreur.set(null);
   };
 
   const soumettre = async (entree: TCollecte | CollecteUtilisateur<TCollecte>): Promise<TResultat | null> => {
+    if (compte() !== utilisateur()) reinitialiser();
     if (enCours()) return null;
-    const saisie = estCollecte<TCollecte>(entree) ? (entree.saisie as TCollecte) : entree;
-    const empreinte = JSON.stringify(saisie ?? null);
-    if (!cleEnCours || empreinte !== empreintePrecedente) {
-      cleEnCours = newRequestKey(options.prefixeCle);
-      empreintePrecedente = empreinte;
+    const enveloppe = estCollecte<TCollecte>(entree);
+    const saisie = enveloppe ? entree.saisie as TCollecte : entree;
+    const intention = enveloppe ? entree.intention : options.prefixeCle;
+    const attendu = {
+      expectedRevision: options.revision?.(saisie),
+      expectedRevisions: options.revisions?.(saisie),
+    };
+    const user = utilisateur();
+    const empreinte = empreinteCommande({ user, intention, saisie, ...attendu });
+    if (tentative?.empreinte !== empreinte) {
+      tentative = { empreinte, requestKey: newRequestKey(options.prefixeCle) };
     }
-
-    const expectedRevision = options.revision?.();
-    const expectedRevisions = options.revisions?.();
     const technique: ContexteTechniqueEntrant = {
-      requestKey: cleEnCours,
-      ...(expectedRevision !== undefined ? { expectedRevision } : {}),
-      ...(expectedRevisions !== undefined ? { expectedRevisions } : {}),
+      requestKey: tentative.requestKey,
+      ...(attendu.expectedRevision !== undefined ? { expectedRevision: attendu.expectedRevision } : {}),
+      ...(attendu.expectedRevisions !== undefined ? { expectedRevisions: attendu.expectedRevisions } : {}),
     };
 
-    enCours.set(true);
-    messageErreur.set(null);
-    erreursChamps.set(Object.freeze({}));
-    diagnostic.set(null);
+    const instance = generation;
+    const active = () => instance === generation && user === utilisateur();
+    attente.set(true);
+    erreur.set(null);
     try {
-      const resultat = await options.executer(saisie, technique);
-      cleEnCours = null;
-      empreintePrecedente = null;
-      options.apresSucces?.(resultat, saisie);
-      if (options.rafraichirApresSucces !== false) refresh.bump();
-      return resultat;
-    } catch (err) {
-      const traduite = traduireErreurTampon(err);
-      messageErreur.set(traduite.messageUtilisateur);
-      erreursChamps.set(traduite.erreursChamps);
-      diagnostic.set(traduite.diagnostic);
-      // Conflit d'idempotence ou de révision : forcer une nouvelle clé au prochain essai.
-      if (traduite.conflitVersion || traduite.diagnostic.code === 'IDEMPOTENCY_CONFLICT') {
-        cleEnCours = null;
-        empreintePrecedente = null;
+      let resultat: TResultat;
+      try {
+        resultat = await options.executer(saisie, technique);
+      } catch (err) {
+        if (!active()) return null;
+        const traduite = traduireErreurTampon(err);
+        erreur.set(traduite);
+        if (traduite.conflitVersion || traduite.diagnostic.code === 'IDEMPOTENCY_CONFLICT') tentative = null;
+        return null;
       }
-      return null;
+      if (!active()) return null;
+      // La commande est acquise. Une erreur locale de restitution n'est jamais
+      // présentée comme un refus du serveur invitant à renvoyer la commande.
+      tentative = null;
+      try {
+        await options.apresSucces?.(resultat, saisie);
+      } finally {
+        if (active() && options.rafraichirApresSucces !== false) refresh.bump();
+      }
+      return active() ? resultat : null;
     } finally {
-      enCours.set(false);
+      if (instance === generation) attente.set(false);
     }
   };
 
   return {
-    enCours: enCours.asReadonly(),
-    messageErreur: messageErreur.asReadonly(),
-    erreursChamps: erreursChamps.asReadonly(),
-    diagnostic: diagnostic.asReadonly(),
+    enCours,
+    messageErreur: computed(() => erreurCourante()?.messageUtilisateur ?? null),
+    erreursChamps: computed(() => erreurCourante()?.erreursChamps ?? Object.freeze({})),
+    conflitVersion: computed(() => erreurCourante()?.conflitVersion ?? false),
+    diagnostic: computed(() => erreurCourante()?.diagnostic ?? null),
     soumettre,
     reinitialiser,
   };

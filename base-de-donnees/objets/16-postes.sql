@@ -72,7 +72,7 @@ BEGIN
              CASE WHEN q.sens = 'charge' THEN bc."capCents" END AS plafond,
              CASE WHEN q.sens = 'charge' THEN CASE WHEN q."capsFrozen" THEN cc."capCents" ELSE bc."capCents" END END AS plafond_periode
       FROM q
-      LEFT JOIN "MB_budget_caps" bc ON q.sens = 'charge' AND (bc.user_id, bc."budgetId", bc."costCenterRef") = ($1, q.vie, q.ref) AND bc.state = 'active'
+      LEFT JOIN "MB_budget_caps" bc ON q.sens = 'charge' AND (bc.user_id, bc."budgetId", bc."costCenterRef") = ($1, q.vie, q.ref) AND "FUNC_MB_plafond_actif"(bc.state)
       LEFT JOIN "CL_closure_caps" cc ON q.sens = 'charge' AND q."capsFrozen" AND (cc.user_id, cc."closureId", cc."costCenterRef") = ($1, q.cloture, q.ref)
       LEFT JOIN x ON (x."periodKey", x.ref, x.direction) = (q."periodKey", q.ref, q.sens)
       GROUP BY q."periodKey", q.ref, q.cle, q.sens, q.libelle, q.std, q.connu, q.ordre, q."capsFrozen", bc."capCents", cc."capCents"
@@ -163,7 +163,7 @@ LANGUAGE sql STABLE AS $$
     FROM "MB_budgets" b WHERE b.user_id = profil
     UNION ALL
     SELECT 'plafond', bc.id, row(bc."budgetId", bc."costCenterRef", bc."capCents", bc.state)::text
-    FROM "MB_budget_caps" bc WHERE bc.user_id = profil AND bc.state = 'active'
+    FROM "MB_budget_caps" bc WHERE bc.user_id = profil AND "FUNC_MB_plafond_actif"(bc.state)
     UNION ALL
     SELECT 'mouvement', o.id, row(o."budgetId", o.status, o.direction, o."amountCents", o."realizedAmountCents", o.date,
                                   o."accountingDate", o."realizedDate", o."recurrenceId", o."occurrenceDate", o.label,

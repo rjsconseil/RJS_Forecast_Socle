@@ -5,20 +5,16 @@
 // Chaque signal a un état (ok, watch, alert, unknown) ; la météo d'un ensemble de signaux suit une seule règle
 // (WEATHER_RULE). S'y ajoutent les prévisions (ce qui arrive dans les prochains jours, selon l'horizon réglé) et les tendances (la
 // météo de chaque cycle passé, d'après son bilan). Aucune lecture n'écrit ; aucun montant n'est recalculé.
+import { predicatDeGroupe } from '../../../../shared/etats.mjs';
+import { calculDiagnostic, evaluerDiagnostic, texteDiagnostic } from './diagnostic.mjs';
 import { addDays } from '../budget/api.mjs';
 import { plural } from './format.mjs';
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { centsInsecables } from '../../socle/format-chiffres.mjs';
 import { agregat } from '../../socle/calc/catalogue/index.mjs';
-import { texteDuSite } from '../../socle/rjsf-texte/index.mjs';
-import { evaluerDiagnostic } from '../../../../shared/diagnostics.mjs';
 
 /** Montant signé d'un flux : une entrée en positif, une dépense en négatif. */
 const fluxSigne = (entree, c) => (c === null ? null : entree ? c : -c);
-/** Patrimoine après les achats et gains annoncés (null si le patrimoine est inconnu). */
-const patrimoineApres = (stock, aRecevoir, aRegler) => (stock === null ? null : stock + aRecevoir - aRegler);
-/** Ce qui reste à constituer vers le cap patrimonial (jamais négatif). */
-const resteVersLeCap = (cap, stock) => Math.max(0, cap - stock);
 
 /** Noms des temps : liste système « Temps de la météo » (Réglages › Formats et listes), lus à chaque emploi. */
 const TEMPS = listeSysteme('meteo.temps');
@@ -35,22 +31,25 @@ const NOMBRES = ['Zéro', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept'
 /** La règle de la météo, d'après le nombre d'alertes qui fait l'orage (cadre unique PARAM_diagnostics). */
 export function weatherRule(orage = METEO_SEUILS.meteoOrage) {
   const regleOrage = evaluerDiagnostic('meteo.temps', [
-    { cle: 'meteo.temps.orageUn', si: orage === 1, texte: () => texteDuSite('meteo.regle.orageUn') },
-    { cle: 'meteo.temps.oragePlusieurs', si: orage !== 1, texte: () => texteDuSite('meteo.regle.oragePlusieurs', { seuil: NOMBRES[orage] ?? orage }) },
+    { cle: 'meteo.temps.orageUn', si: orage === 1 },
+    { cle: 'meteo.temps.oragePlusieurs', si: orage !== 1, parametres: () => ({ seuil: NOMBRES[orage] ?? orage }) },
   ]);
   const regleNuages = orage <= 1 ? null : evaluerDiagnostic('meteo.temps', [
-    { cle: 'meteo.temps.nuagesUn', si: orage === 2, texte: () => texteDuSite('meteo.regle.nuagesUn') },
-    { cle: 'meteo.temps.nuagesDeux', si: orage === 3, texte: () => texteDuSite('meteo.regle.nuagesDeux') },
-    { cle: 'meteo.temps.nuagesPlusieurs', si: orage > 3, texte: () => texteDuSite('meteo.regle.nuagesPlusieurs', { max: NOMBRES[orage - 1]?.toLowerCase() ?? orage - 1 }) },
+    { cle: 'meteo.temps.nuagesUn', si: orage === 2 },
+    { cle: 'meteo.temps.nuagesDeux', si: orage === 3 },
+    { cle: 'meteo.temps.nuagesPlusieurs', si: orage > 3, parametres: () => ({ max: NOMBRES[orage - 1]?.toLowerCase() ?? orage - 1 }) },
   ]);
   return [
     { weather: 'orage', when: regleOrage.texte },
     ...(regleNuages ? [{ weather: 'nuages', when: regleNuages.texte }] : []),
-    { weather: 'eclaircies', when: texteDuSite('meteo.regle.eclaircies') },
-    { weather: 'soleil', when: texteDuSite('meteo.regle.soleil') },
+    { weather: 'eclaircies', when: texteDiagnostic('meteo.temps.eclaircies') },
+    { weather: 'soleil', when: texteDiagnostic('meteo.temps.soleil') },
   ];
 }
 export const WEATHER_RULE = weatherRule();
+const tacheOuverte = predicatDeGroupe('MP_tasks', 'status', 'ouverte');
+const tacheBloquee = predicatDeGroupe('MP_tasks', 'status', 'bloquee');
+const tacheTerminee = predicatDeGroupe('MP_tasks', 'status', 'terminee');
 const HEALTH_LABEL = listeSysteme('signaux.sante');
 
 const eur = (c) => (c === null || c === undefined ? '—' : centsInsecables(c));
@@ -102,13 +101,13 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
       if (x) out.push(signal(key, x.label, x.health, figure, x.alert ?? okText, link, action, { target }));
     };
     volet('cycle', l.cycle.days ? `Reste ${eur(f.netCents)} · jour ${l.cycle.days.elapsed} sur ${l.cycle.days.total}` : 'Cycle à configurer', '/projet-de-vie/cloture', 'Ouvrir le cycle',
-      texteDuSite('meteo.cycle.etat', { cycle: l.cycle.period?.label ?? 'Cycle à configurer', recu: eur(f.receivedCents), depense: eur(f.paidCents) }),
+      texteDiagnostic('meteo.projet-de-vie.cycleEtat', { cycle: l.cycle.period?.label ?? 'Cycle à configurer', recu: eur(f.receivedCents), depense: eur(f.paidCents) }),
       { kind: 'page', page: 'cloture' });
     for (const key of ['indispensable', 'courante']) {
       const n = l.natures[key];
       volet(key, `${eur(n.paidCents)} réglés${n.toPayCents ? ` · ${eur(n.toPayCents)} à régler` : ''}`, key === 'indispensable' ? '/projet-de-vie/budget-type' : '/plafonds',
         key === 'indispensable' ? 'Ouvrir le budget type' : 'Ouvrir les plafonds',
-        n.capCents ? texteDuSite('meteo.plafond.marge', { plafond: eur(n.capCents), marge: eur(n.marginCents) }) : texteDuSite('meteo.plafond.sans'),
+        n.capCents ? texteDiagnostic('meteo.projet-de-vie.plafondMarge', { plafond: eur(n.capCents), marge: eur(n.marginCents) }) : texteDiagnostic('meteo.projet-de-vie.plafondSans'),
         { kind: 'page', page: key === 'indispensable' ? 'budget' : 'plafonds' });
     }
     const p = l.projects;
@@ -118,15 +117,15 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
     const r = l.results;
     volet('resultats', r.toCloseCount ? `${plural(r.toCloseCount, 'cycle')} à clôturer` : `${plural(r.count, 'cycle clos', 'cycles clos')}`,
       r.toCloseCount ? '/projet-de-vie/cloture' : '/projet-de-vie/bilans', r.toCloseCount ? 'Clôturer un cycle' : 'Ouvrir les bilans',
-      r.count ? texteDuSite('meteo.resultats.moyen', { montant: eur(r.averageCents) }) : texteDuSite('meteo.resultats.aucun'),
+      r.count ? texteDiagnostic('meteo.projet-de-vie.resultatsMoyen', { montant: eur(r.averageCents) }) : texteDiagnostic('meteo.projet-de-vie.resultatsAucun'),
       { kind: 'page', page: r.toCloseCount ? 'cloture' : 'bilans' });
     const d = l.dueSoon;
     const soon = d.lines.length - d.lateCount;
     const echeancesDiag = evaluerDiagnostic('meteo.projet-de-vie', [
-      { cle: 'meteo.projet-de-vie.echeancesRetardEtSemaine', si: Boolean(d.lateCount && soon), texte: () => texteDuSite('meteo.echeances.retardEtSemaine', { nombre: d.lateCount, autres: soon }) },
-      { cle: 'meteo.projet-de-vie.echeancesRetard', si: Boolean(d.lateCount), texte: () => texteDuSite('meteo.echeances.retard', { nombre: d.lateCount }) },
-      { cle: 'meteo.projet-de-vie.echeancesSemaine', si: Boolean(soon), texte: () => texteDuSite('meteo.echeances.semaine', { nombre: soon }) },
-      { cle: 'meteo.projet-de-vie.echeancesAucune', si: true, texte: () => texteDuSite('meteo.echeances.aucune') },
+      { cle: 'meteo.projet-de-vie.echeancesRetardEtSemaine', si: Boolean(d.lateCount && soon), parametres: () => ({ nombre: d.lateCount, autres: soon }) },
+      { cle: 'meteo.projet-de-vie.echeancesRetard', si: Boolean(d.lateCount), parametres: () => ({ nombre: d.lateCount }) },
+      { cle: 'meteo.projet-de-vie.echeancesSemaine', si: Boolean(soon), parametres: () => ({ nombre: soon }) },
+      { cle: 'meteo.projet-de-vie.echeancesAucune', si: true },
     ]);
     out.push(signal('echeances', 'Échéances à régler', echeancesDiag.ton,
       d.lateCount ? `${plural(d.lateCount, 'retard')}` : soon ? `${soon} sous 7 jours` : 'Rien à régler',
@@ -138,11 +137,18 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
   function wealthSignals(ctx, l) {
     const w = l.patrimoine;
     const movements = reads.projectFlows(ctx, { source: 'patrimoine' });
-    const after = patrimoineApres(w.stockCents, movements.totals.pendingReceivedCents, movements.totals.pendingPaidCents);
+    const cap = evaluerDiagnostic('meteo.patrimoine', [
+      { cle: 'meteo.patrimoine.capAFixer', si: w.objectiveCents == null },
+      { cle: 'meteo.patrimoine.capStockInconnu', si: w.stockCents === null },
+      { cle: 'meteo.patrimoine.capReste', si: true, parametres: () => ({ reste: eur(calculDiagnostic('meteo.patrimoine.capReste', { objectif: w.objectiveCents, stock: w.stockCents })) }) },
+    ]);
+    const after = calculDiagnostic('meteo.patrimoine.mouvements', {
+      stock: w.stockCents, aRecevoir: movements.totals.pendingReceivedCents, aRegler: movements.totals.pendingPaidCents,
+    });
     return [
-      signal('stock', 'Patrimoine à date', w.stockCents === null ? 'unknown' : w.stockCents < 0 ? 'watch' : 'ok', eur(w.stockCents), texteDuSite('meteo.patrimoine.stock'), '/vision', 'Ouvrir le patrimoine', { target: { kind: 'page', page: 'patrimoine' } }),
-      signal('mouvements', 'Achats et gains annoncés', after === null ? 'unknown' : after < 0 ? 'alert' : movements.pending.length ? 'watch' : 'ok', `${eur(movements.totals.pendingPaidCents)} à régler`, texteDuSite('meteo.patrimoine.mouvements', { aRecevoir: eur(movements.totals.pendingReceivedCents), apres: eur(after) }), '/vision', 'Ouvrir les projets sur le patrimoine', { fragment: 'wealth-project-flows', target: { kind: 'page', page: 'patrimoine', fragment: 'wealth-project-flows' } }),
-      signal('cap', 'Cap patrimonial', w.objectiveCents == null ? 'unknown' : 'ok', w.objectiveCents == null ? 'À fixer' : eur(w.objectiveCents), w.objectiveCents == null ? texteDuSite('meteo.cap.aFixer') : w.stockCents === null ? texteDuSite('meteo.cap.stockInconnu') : texteDuSite('meteo.cap.reste', { reste: eur(resteVersLeCap(w.objectiveCents, w.stockCents)) }), '/vision/reperes', 'Fixer le cap patrimonial', { target: { kind: 'page', page: 'objectif' } }),
+      signal('stock', 'Patrimoine à date', w.stockCents === null ? 'unknown' : w.stockCents < 0 ? 'watch' : 'ok', eur(w.stockCents), texteDiagnostic('meteo.patrimoine.stock'), '/vision', 'Ouvrir le patrimoine', { target: { kind: 'page', page: 'patrimoine' } }),
+      signal('mouvements', 'Achats et gains annoncés', after === null ? 'unknown' : after < 0 ? 'alert' : movements.pending.length ? 'watch' : 'ok', `${eur(movements.totals.pendingPaidCents)} à régler`, texteDiagnostic('meteo.patrimoine.mouvements', { aRecevoir: eur(movements.totals.pendingReceivedCents), apres: eur(after) }), '/vision', 'Ouvrir les projets sur le patrimoine', { fragment: 'wealth-project-flows', target: { kind: 'page', page: 'patrimoine', fragment: 'wealth-project-flows' } }),
+      signal('cap', 'Cap patrimonial', cap.ton, w.objectiveCents == null ? 'À fixer' : eur(w.objectiveCents), cap.texte, '/vision/reperes', 'Fixer le cap patrimonial', { target: { kind: 'page', page: 'objectif' } }),
     ];
   }
 
@@ -150,20 +156,24 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
   function projectWeather(entry, tasks, now, orage) {
     const b = entry.budget ?? {};
     const mine = tasks.filter((t) => t.task.projectId === entry.project.id);
-    const open = mine.filter((t) => t.task.status !== 'done');
+    const open = mine.filter((t) => tacheOuverte(t.task.status));
     const late = open.filter((t) => t.task.dueDate && t.task.dueDate < now);
-    const blocked = open.filter((t) => t.task.status === 'blocked');
+    const blocked = open.filter((t) => tacheBloquee(t.task.status));
     const over = mine.filter((t) => t.budget?.over);
     const noEstimate = open.filter((t) => t.budget?.shareCents !== null && t.budget?.shareCents !== undefined && !t.task.plannedHours);
+    const enveloppe = evaluerDiagnostic('meteo.projets', [
+      { cle: 'meteo.projets.enveloppeDepassee', si: b.deficit },
+      { cle: 'meteo.projets.depassementEnAttente', si: b.pendingOverrun },
+    ]);
     const signals = [
-      signal('enveloppe', 'Enveloppe', b.deficit ? 'alert' : b.pendingOverrun ? 'watch' : b.allocationCents === null || b.allocationCents === undefined ? 'unknown' : 'ok',
+      signal('enveloppe', 'Enveloppe', enveloppe?.ton ?? (b.allocationCents == null ? 'unknown' : 'ok'),
         b.allocationCents === null || b.allocationCents === undefined ? 'À attribuer' : `Reste ${eur(b.remainingCents)}`,
-        b.deficit ? texteDuSite('meteo.projet.enveloppeDepassee') : b.pendingOverrun ? texteDuSite('meteo.projet.depassementEnAttente') : '', null, null),
+        enveloppe?.texte ?? '', null, null),
       signal('retard', 'Tâches en retard', late.length ? 'alert' : 'ok', String(late.length), '', null, null),
       signal('parts', 'Parts dépassées', over.length ? 'alert' : 'ok', String(over.length), '', null, null),
       signal('bloquees', 'Tâches bloquées', blocked.length ? 'watch' : 'ok', String(blocked.length), '', null, null),
       signal('estimation', 'Temps à estimer', noEstimate.length ? 'unknown' : 'ok', String(noEstimate.length), '', null, null),
-      signal('vide', 'Tâches', mine.length ? 'ok' : 'watch', String(mine.length), mine.length ? '' : texteDuSite('meteo.projet.sansTache'), null, null),
+      signal('vide', 'Tâches', mine.length ? 'ok' : 'watch', String(mine.length), mine.length ? '' : texteDiagnostic('meteo.projets.sansTache'), null, null),
     ];
     const reasons = signals.filter((s) => s.health !== 'ok').map((s) => (s.text || `${s.label} : ${s.figure}`));
     return {
@@ -185,7 +195,7 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
   function projectSignals(ov, tv, now, orage) {
     const list = ov.projects.filter((x) => x.role !== 'life' && !x.budget?.abandoned);
     const tasks = tv.tasks.filter((t) => t.projectRole !== 'life');
-    const open = tasks.filter((t) => t.task.status !== 'done');
+    const open = tasks.filter((t) => tacheOuverte(t.task.status));
     const deficits = list.filter((x) => x.budget?.deficit);
     const overruns = list.filter((x) => x.budget?.pendingOverrun);
     const unfunded = list.filter((x) => x.budget?.allocationCents === null || x.budget?.allocationCents === undefined);
@@ -193,16 +203,16 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
     const decisions = [...(ov.life?.pendingRequests ?? []), ...(ov.life?.taskRequests ?? [])].length;
     const late = open.filter((t) => t.task.dueDate && t.task.dueDate < now);
     const week = open.filter((t) => t.task.dueDate && t.task.dueDate >= now && t.task.dueDate <= addDays(now, 7));
-    const blocked = open.filter((t) => t.task.status === 'blocked');
+    const blocked = open.filter((t) => tacheBloquee(t.task.status));
     const over = tasks.filter((t) => t.budget?.over);
     const noEstimate = open.filter((t) => t.budget?.shareCents !== null && t.budget?.shareCents !== undefined && !t.task.plannedHours);
     const empty = list.filter((x) => !x.view.taskIds.length);
-    const done = tasks.filter((t) => t.task.status === 'done').length;
+    const done = tasks.filter((t) => tacheTerminee(t.task.status)).length;
 
     const retardsDiag = evaluerDiagnostic('meteo.projets', [
-      { cle: 'meteo.projets.tachesEnRetard', si: Boolean(late.length), texte: () => texteDuSite('meteo.taches.enRetard', { taches: `${late.slice(0, 3).map((t) => t.task.title).join(', ')}${late.length > 3 ? '…' : ''}` }) },
-      { cle: 'meteo.projets.tachesSemaine', si: Boolean(week.length), texte: () => texteDuSite('meteo.taches.semaine', { nombre: week.length }) },
-      { cle: 'meteo.projets.tachesDansLesTemps', si: true, texte: () => texteDuSite('meteo.taches.dansLesTemps') },
+      { cle: 'meteo.projets.tachesEnRetard', si: Boolean(late.length), parametres: () => ({ taches: `${late.slice(0, 3).map((t) => t.task.title).join(', ')}${late.length > 3 ? '…' : ''}` }) },
+      { cle: 'meteo.projets.tachesSemaine', si: Boolean(week.length), parametres: () => ({ nombre: week.length }) },
+      { cle: 'meteo.projets.tachesDansLesTemps', si: true },
     ]);
     const signals = [
       signal('enveloppes', 'Enveloppes des projets', deficits.length ? 'alert' : overruns.length ? 'watch' : unfunded.length ? 'unknown' : 'ok',
@@ -266,7 +276,7 @@ export function createMeteo({ life, projects, bilans, reads, calendar, seuils = 
         // Seule la fin du cycle en cours est annoncée ; une période terminée non close relève de la Clôture.
         if (e.date < now) continue;
         const current = e.date === l.cycle.period?.end;
-        items.push({ date: e.date, kind: 'cycle', label: current ? `Fin du cycle ${l.cycle.period.label}` : e.title, detail: texteDuSite('meteo.cycle.cloture'),
+        items.push({ date: e.date, kind: 'cycle', label: current ? `Fin du cycle ${l.cycle.period.label}` : e.title, detail: texteDiagnostic('meteo.projet-de-vie.cycleCloture'),
           amountCents: current ? l.cycle.flows.expectedCents ?? null : null, late: false, link, query, target });
       } else {
         items.push({ date: e.date, kind: 'decision', label: e.title, detail: detailOf(e, 'Décision'), amountCents: null, late, link, query, target });

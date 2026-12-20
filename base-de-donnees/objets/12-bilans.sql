@@ -156,7 +156,7 @@ BEGIN
              outils."FUNC_arrondi"(coalesce(sum(%1$s), 0), %2$s)::bigint AS paye
       FROM p CROSS JOIN k
       LEFT JOIN "CL_closure_caps" cc ON p."capsFrozen" AND (cc.user_id, cc."closureId", cc."costCenterRef") = ($1, p."closureId", k.ref)
-      LEFT JOIN "MB_budget_caps" bc ON NOT p."capsFrozen" AND (bc.user_id, bc."budgetId", bc."costCenterRef") = ($1, p.vie, k.ref) AND bc.state = 'active'
+      LEFT JOIN "MB_budget_caps" bc ON NOT p."capsFrozen" AND (bc.user_id, bc."budgetId", bc."costCenterRef") = ($1, p.vie, k.ref) AND "FUNC_MB_plafond_actif"(bc.state)
       LEFT JOIN o ON o."periodKey" = p."periodKey" AND o.ref = k.ref
       GROUP BY p."periodKey", k.ref, k.libelle, k.ordre, p."capsFrozen", cc."capCents", bc."capCents"
     ),
@@ -273,9 +273,9 @@ BEGIN
     ),
     dep AS (
       SELECT p."periodKey",
-             count(*) FILTER (WHERE x.status IN ('approved', 'billed') AND outils."FUNC_dans_periode"(x."decidedAt", p."periodStart", p."periodEnd"))::integer AS accordes,
-             coalesce(sum(x."amountCents") FILTER (WHERE x.status IN ('approved', 'billed') AND outils."FUNC_dans_periode"(x."decidedAt", p."periodStart", p."periodEnd")), 0)::bigint AS accordes_cents,
-             coalesce(sum(x."amountCents") FILTER (WHERE x.status = 'billed' AND outils."FUNC_dans_periode"(x."billedAt", p."periodStart", p."periodEnd")), 0)::bigint AS factures_cents
+             count(*) FILTER (WHERE "FUNC_FN_depassement_engage"(x.status) AND outils."FUNC_dans_periode"(x."decidedAt", p."periodStart", p."periodEnd"))::integer AS accordes,
+             coalesce(sum(x."amountCents") FILTER (WHERE "FUNC_FN_depassement_engage"(x.status) AND outils."FUNC_dans_periode"(x."decidedAt", p."periodStart", p."periodEnd")), 0)::bigint AS accordes_cents,
+             coalesce(sum(x."amountCents") FILTER (WHERE "FUNC_FN_depassement_facture"(x.status) AND outils."FUNC_dans_periode"(x."billedAt", p."periodStart", p."periodEnd")), 0)::bigint AS factures_cents
       FROM p
       JOIN "FN_envelope_overruns" x ON x.user_id = $1
       JOIN s ON s."envelopeId" = x."envelopeId"
@@ -466,7 +466,7 @@ LANGUAGE sql STABLE AS $$
     FROM "MB_budgets" b WHERE b.user_id = profil
     UNION ALL
     SELECT 'plafond', bc.id, row(bc."budgetId", bc."costCenterRef", bc."capCents", bc.state)::text
-    FROM "MB_budget_caps" bc WHERE bc.user_id = profil AND bc.state = 'active'
+    FROM "MB_budget_caps" bc WHERE bc.user_id = profil AND "FUNC_MB_plafond_actif"(bc.state)
     UNION ALL
     SELECT 'enveloppe', e.id, row(e."amountCents", e."allocationDate", e."fundingSource")::text
     FROM "FN_envelopes" e WHERE e.user_id = profil

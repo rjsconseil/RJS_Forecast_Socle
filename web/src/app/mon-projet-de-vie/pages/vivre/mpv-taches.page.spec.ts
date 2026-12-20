@@ -3,7 +3,7 @@ import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { vi } from 'vitest';
-import { Api } from '../../../core/api.service';
+import { Api, ApiError } from '../../../core/api.service';
 import { BpmApi, BpmTaskCard, BpmTasksOverview } from '../../../platform/connexion';
 import { BpmTasksPage } from '../../bpm/contrat-interface/taches';
 import { MpvTachesPage } from './mpv-taches.page';
@@ -20,7 +20,7 @@ const task = (
     budget: null,
   }) as unknown as BpmTaskCard;
 
-function setup(query: Record<string, string> = {}, render = false) {
+function setup(query: Record<string, string> = {}) {
   const params = new BehaviorSubject(convertToParamMap(query));
   const state = {
     context: { calculationDate: '2026-11-07' },
@@ -42,7 +42,10 @@ function setup(query: Record<string, string> = {}, render = false) {
     state.tasks.push(attached);
     return { task: attached.task };
   }) };
-  const bpm = { tasksOverview: vi.fn(async () => state) };
+  const bpm = {
+    tasksOverview: vi.fn(async () => state),
+    createTask: vi.fn(async (_commande: { requestKey: string }) => ({ taskId: 't1' })),
+  };
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -60,7 +63,6 @@ function setup(query: Record<string, string> = {}, render = false) {
       },
     ],
   });
-  if (!render) TestBed.overrideComponent(BpmTasksPage, { set: { template: '' } });
   const fixture = TestBed.createComponent(MpvTachesPage);
   fixture.detectChanges();
   bpm.tasksOverview.mockClear();
@@ -70,8 +72,28 @@ function setup(query: Record<string, string> = {}, render = false) {
 }
 
 describe('Mon projet de vie · outils contextuels du tableau de tâches BPM', () => {
+  it('la saisie rapide garde la tâche et la même clé après un échec réseau', async () => {
+    const { page, bpm, fixture } = setup({ project: 'p1' });
+    page.loading.set(false);
+    fixture.detectChanges();
+    const champ = fixture.nativeElement.querySelector('form.task-capture input') as HTMLInputElement;
+    champ.value = ' Mesurer le plan de travail ';
+    bpm.createTask.mockRejectedValueOnce(new ApiError(503, { code: 'TEMPORARY', action: null, message: 'Indisponible' }));
+    await page.capture(champ);
+    expect(champ.value.trim()).toBe('Mesurer le plan de travail');
+    expect(page.notice().error).toBe(true);
+    expect(bpm.tasksOverview).not.toHaveBeenCalled();
+    await page.capture(champ);
+    expect(champ.value).toBe('');
+    expect(page.notice().error).toBe(false);
+    expect(bpm.tasksOverview).toHaveBeenCalledTimes(1);
+    const [premiere, reprise] = bpm.createTask.mock.calls;
+    expect(premiere[0]).toEqual({ title: 'Mesurer le plan de travail', projectId: 'p1', status: 'todo', requestKey: expect.stringMatching(/^task-/) });
+    expect(reprise[0]).toEqual(premiere[0]);
+  });
+
   it('présente les commandes dans le bandeau et la capture rapide au-dessus du tableau', () => {
-    const { fixture, page } = setup({ project: 'p1' }, true);
+    const { fixture, page } = setup({ project: 'p1' });
     page.loading.set(false);
     fixture.detectChanges();
     const banner = fixture.nativeElement.querySelector('rjs-page-banner') as HTMLElement;
@@ -100,7 +122,7 @@ describe('Mon projet de vie · outils contextuels du tableau de tâches BPM', ()
   });
 
   it('ouvre la tâche visible après recherche et ne propose pas une tâche bloquée masquée', () => {
-    const { fixture, page, params, state } = setup({ project: 'p1', q: 'Comparer' }, true);
+    const { fixture, page, params, state } = setup({ project: 'p1', q: 'Comparer' });
     state.tasks = [task('mesures', 'blocked'), task('devis', 'doing', '2026-11-01')];
     state.tasks[0].task.title = 'Préparer les mesures';
     state.tasks[1].task.title = 'Comparer les devis';
@@ -165,7 +187,7 @@ describe('Mon projet de vie · outils contextuels du tableau de tâches BPM', ()
   });
 
   it('conserve les tâches sans projet dans les indicateurs globaux et leur attribution depuis une carte', async () => {
-    const { fixture, page, params, api } = setup({ project: 'none' }, true);
+    const { fixture, page, params, api } = setup({ project: 'none' });
     page.loading.set(false);
     fixture.detectChanges();
     expect(page.selectedProjectId()).toBeNull();
@@ -191,7 +213,7 @@ describe('Mon projet de vie · outils contextuels du tableau de tâches BPM', ()
   });
 
   it('garde les compteurs globaux stables pendant une recherche et ouvre la tâche ciblée dans son projet', () => {
-    const { fixture, page, params } = setup({}, true);
+    const { fixture, page, params } = setup({});
     page.loading.set(false);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('a.task-title-link[href*="task=retard"]')?.getAttribute('href')).toBe('/mon-projet-de-vie/projets/p1/taches?task=retard');

@@ -9,7 +9,7 @@
 //   1. La table PostgreSQL `PARAM_diagnostics` (installée par `base-de-donnees/installation/installer.mjs`) ;
 //   2. L'inventaire `SITUATIONS` de RJSF Texte Management (`api/src/socle/rjsf-texte/situations.mjs`, 0 phrase `enDur`) ;
 //   3. Le cadre unique invariant `evaluerDiagnostic(domaine, propositions)` utilisé par `life.mjs`, `meteo.mjs`
-//      et `parcours.mjs`, ainsi que `controlesClotureDuCatalogue()` utilisé par `closing-checks.mjs`.
+//      `parcours.mjs`, les contrôles du budget et le verrou de clôture, ainsi que `controlesClotureDuCatalogue()` utilisé par `closing-checks.mjs`.
 
 /** Tons d'une situation de diagnostic, dans l'ordre de gravité (santé des volets, météo, parcours). */
 export const TONS = Object.freeze({
@@ -79,7 +79,7 @@ export const CATALOGUE_DIAGNOSTICS = Object.freeze([
       r('sante.cycle.soldeNegatif', 'alert', 'message.sante.solde.negatif', 'Solde prévu négatif, sans entrée reçue d’avance.', { cible: 'cloture' }),
       r('sante.cycle.entreesRetard', 'watch', 'message.sante.entrees.retard', 'Des entrées attendues sont en retard.', { cible: 'echeances' }),
       r('sante.cycle.periodeACloturer', 'watch', 'message.sante.periode.aCloturer', 'La période est terminée mais pas clôturée.', { cible: 'cloture' }),
-      r('sante.cycle.soldeSousBudget', 'watch', 'message.sante.solde.sousBudget', 'Le solde prévu est nettement sous le budget initial du cycle (seuil réglé).', { cible: 'cloture' }),
+      r('sante.cycle.soldeSousBudget', 'watch', 'message.sante.solde.sousBudget', 'Le solde prévu est nettement sous le budget initial du cycle (seuil réglé).', { formule: 'budget.seuilEcartInitial', cible: 'cloture' }),
       r('sante.cycle.ok', 'ok', null, 'Rien de tout cela.', { cible: 'cloture' }),
     ],
   }),
@@ -204,10 +204,10 @@ export const CATALOGUE_DIAGNOSTICS = Object.freeze([
     source: 'api/src/modules/bpm/meteo.mjs',
     regles: [
       r('meteo.patrimoine.stock', 'ok', 'meteo.patrimoine.stock', 'Toujours : comment se lit le stock.', { cible: 'patrimoine' }),
-      r('meteo.patrimoine.mouvements', 'watch', 'meteo.patrimoine.mouvements', 'Toujours : les achats et gains annoncés.', { cible: 'patrimoine' }),
+      r('meteo.patrimoine.mouvements', 'watch', 'meteo.patrimoine.mouvements', 'Toujours : les achats et gains annoncés.', { formule: 'patrimoine.apresAnnonces', cible: 'patrimoine' }),
       r('meteo.patrimoine.capAFixer', 'unknown', 'meteo.cap.aFixer', 'Le cap n’est pas fixé.', { cible: 'objectif' }),
       r('meteo.patrimoine.capStockInconnu', 'ok', 'meteo.cap.stockInconnu', 'Le cap est fixé mais le stock est inconnu.', { cible: 'objectif' }),
-      r('meteo.patrimoine.capReste', 'ok', 'meteo.cap.reste', 'Le cap est fixé et le stock connu.', { cible: 'objectif' }),
+      r('meteo.patrimoine.capReste', 'ok', 'meteo.cap.reste', 'Le cap est fixé et le stock connu.', { formule: 'patrimoine.resteVersLeCap', cible: 'objectif' }),
     ],
   }),
 
@@ -232,17 +232,17 @@ export const CATALOGUE_DIAGNOSTICS = Object.freeze([
     ou: 'Projets › Financement',
     source: 'api/src/modules/bpm/projects.mjs',
     regles: [
-      r('controles.budget-de-vie.cycleAConfigurer', 'watch', 'message.controle.cycle.aConfigurer', 'Le budget de vie n’a pas de ressources de cycle.', { cible: 'cloture' }),
-      r('controles.budget-de-vie.cycleACloturer', 'watch', 'message.controle.cycle.aCloturer', 'Des périodes terminées restent à clôturer.', { cible: 'cloture' }),
-      r('controles.budget-de-vie.cycleEnCours', 'ok', 'message.controle.cycle.enCours', 'Toutes les périodes terminées sont clôturées.', { cible: 'cloture' }),
-      r('controles.budget-de-vie.soldeNegatif', 'watch', 'message.controle.solde.negatif', 'Le solde attendu du cycle est négatif.', { cible: 'cloture' }),
-      r('controles.budget-de-vie.soldeAttendu', 'ok', 'message.controle.solde.attendu', 'Le solde attendu du cycle est positif ou nul.', { cible: 'cloture' }),
-      r('controles.budget-de-vie.enveloppesSans', 'unknown', 'message.controle.enveloppes.sans', 'Des projets rattachés n’ont pas d’enveloppe.', { cible: 'financement' }),
-      r('controles.budget-de-vie.enveloppesAttribuees', 'ok', 'message.controle.enveloppes.attribuees', 'Tous les projets rattachés ont une enveloppe.', { cible: 'financement' }),
-      r('controles.budget-de-vie.depassementADecider', 'watch', 'message.controle.depassement.aDecider', 'Un dépassement attend une décision.', { cible: 'financement' }),
-      r('controles.budget-de-vie.depassementAFacturer', 'watch', 'message.controle.depassement.aFacturer', 'Des dépassements autorisés sont à facturer.', { cible: 'financement' }),
-      r('controles.budget-de-vie.enveloppeDepassee', 'watch', 'message.controle.enveloppe.depassee', 'Un projet a réglé plus que son enveloppe.', { cible: 'financement' }),
-      r('controles.budget-de-vie.demandesAttente', 'unknown', 'message.controle.demandes.attente', 'Des demandes de montant de tâches attendent.', { cible: 'financement' }),
+      r('controles.budget-de-vie.cycleAConfigurer', 'watch', 'message.controle.cycle.aConfigurer', 'Le budget de vie n’a pas de ressources de cycle.', { code: 'cycle', cible: 'cloture' }),
+      r('controles.budget-de-vie.cycleACloturer', 'watch', 'message.controle.cycle.aCloturer', 'Des périodes terminées restent à clôturer.', { code: 'cycle', cible: 'cloture' }),
+      r('controles.budget-de-vie.cycleEnCours', 'ok', 'message.controle.cycle.enCours', 'Toutes les périodes terminées sont clôturées.', { code: 'cycle', cible: 'cloture' }),
+      r('controles.budget-de-vie.soldeNegatif', 'watch', 'message.controle.solde.negatif', 'Le solde attendu du cycle est négatif.', { code: 'expected', cible: 'cloture' }),
+      r('controles.budget-de-vie.soldeAttendu', 'ok', 'message.controle.solde.attendu', 'Le solde attendu du cycle est positif ou nul.', { code: 'expected', cible: 'cloture' }),
+      r('controles.budget-de-vie.enveloppesSans', 'unknown', 'message.controle.enveloppes.sans', 'Des projets rattachés n’ont pas d’enveloppe.', { code: 'shares', cible: 'financement' }),
+      r('controles.budget-de-vie.enveloppesAttribuees', 'ok', 'message.controle.enveloppes.attribuees', 'Tous les projets rattachés ont une enveloppe.', { code: 'shares', cible: 'financement' }),
+      r('controles.budget-de-vie.depassementADecider', 'watch', 'message.controle.depassement.aDecider', 'Un dépassement attend une décision.', { code: 'overrun-pending', cible: 'financement' }),
+      r('controles.budget-de-vie.depassementAFacturer', 'watch', 'message.controle.depassement.aFacturer', 'Des dépassements autorisés sont à facturer.', { code: 'overrun-billable', cible: 'financement' }),
+      r('controles.budget-de-vie.enveloppeDepassee', 'watch', 'message.controle.enveloppe.depassee', 'Un projet a réglé plus que son enveloppe.', { code: 'task-paid', cible: 'financement' }),
+      r('controles.budget-de-vie.demandesAttente', 'unknown', 'message.controle.demandes.attente', 'Des demandes de montant de tâches attendent.', { code: 'requests', cible: 'financement' }),
     ],
   }),
 
@@ -339,9 +339,13 @@ export const CATALOGUE_DIAGNOSTICS = Object.freeze([
 
 // Index en mémoire dérivés une fois pour toutes (coût O(1) à l'évaluation).
 const PAR_DOMAINE = new Map(CATALOGUE_DIAGNOSTICS.map((d) => [d.domaine, d]));
+if (PAR_DOMAINE.size !== CATALOGUE_DIAGNOSTICS.length) throw new Error('PARAM_diagnostics : domaine dupliqué');
 const PAR_CLE = new Map();
 for (const d of CATALOGUE_DIAGNOSTICS) {
   for (const regle of d.regles) {
+    if (!Object.hasOwn(TONS, regle.ton) && !Object.hasOwn(NIVEAUX_CONTROLE, regle.ton)) {
+      throw new Error('PARAM_diagnostics : ton inconnu pour ' + regle.cle);
+    }
     if (PAR_CLE.has(regle.cle)) throw new Error(`PARAM_diagnostics : clé en double « ${regle.cle} ».`);
     PAR_CLE.set(regle.cle, regle);
   }
@@ -364,39 +368,39 @@ export function regleDeDiagnostic(cle) {
 /**
  * Cadre unique invariant d'évaluation d'un diagnostic par priorité.
  *
- * Prend le domaine déclaré et un tableau de propositions `{ cle, si, texte?, ...extra }` :
+ * Prend le domaine déclaré et un tableau de propositions `{ cle, si, parametres?, texte?, ...extra }` :
  *   - vérifie que chaque `cle` appartient au domaine déclaré dans `CATALOGUE_DIAGNOSTICS` ;
  *   - ordonne les propositions selon la `priorite` officielle du catalogue (jamais dupliquée) ;
  *   - retient la première règle active dont la condition `si` (booléen ou fonction paresseuse) est vraie ;
  *   - n'évalue `texte` (fonction paresseuse ou chaîne) que pour la règle gagnante ;
  *   - rend `{ cle, domaine, priorite, ton, cleTexte, cible, texte, ...extra }` ou `null`.
  */
-export function evaluerDiagnostic(idDomaine, propositions) {
-  const d = PAR_DOMAINE.get(idDomaine);
-  if (!d) throw new Error(`PARAM_diagnostics : domaine inconnu « ${idDomaine} ».`);
-  const enrichies = propositions.map((p) => {
-    const meta = PAR_CLE.get(p.cle);
-    if (!meta || meta.domaine !== idDomaine) {
-      throw new Error(`PARAM_diagnostics : règle « ${p.cle} » absente du domaine « ${idDomaine} ».`);
+export function evaluerDiagnostic(idDomaine, propositions, traduire) {
+  const regles = reglesDuDomaine(idDomaine);
+  const parCle = new Map();
+  for (const p of propositions) {
+    if (PAR_CLE.get(p.cle)?.domaine !== idDomaine) {
+      throw new Error('PARAM_diagnostics : règle « ' + p.cle + ' » absente du domaine « ' + idDomaine + ' ».');
     }
-    return { meta, prop: p };
-  });
-  enrichies.sort((a, b) => a.meta.priorite - b.meta.priorite);
-  for (const { meta, prop } of enrichies) {
-    if (!meta.actif) continue;
-    const vrai = typeof prop.si === 'function' ? Boolean(prop.si()) : Boolean(prop.si);
-    if (!vrai) continue;
-    const { cle: _c, si: _s, texte: brutTexte, ...extra } = prop;
-    const texte = typeof brutTexte === 'function' ? brutTexte() : (brutTexte ?? null);
+    if (parCle.has(p.cle)) throw new Error('PARAM_diagnostics : proposition dupliquée ' + p.cle);
+    parCle.set(p.cle, p);
+  }
+  // Le catalogue est déjà dans l'ordre de priorité. Aucun tri, aucune interpolation avant la décision.
+  for (const meta of regles) {
+    const prop = parCle.get(meta.cle);
+    if (!meta.actif || !prop || !(typeof prop.si === 'function' ? prop.si() : prop.si)) continue;
+    const { cle, si, texte, parametres, ...extra } = prop;
+    const valeur = (v) => typeof v === 'function' ? v() : v;
     return {
-      cle: meta.cle,
+      ...extra,
+      cle,
       domaine: meta.domaine,
       priorite: meta.priorite,
       ton: meta.ton,
       cleTexte: meta.cleTexte,
       cible: meta.cible,
-      texte,
-      ...extra,
+      ...(meta.code ? { code: meta.code } : {}),
+      texte: traduire && meta.cleTexte ? traduire(meta.cleTexte, valeur(parametres)) : (valeur(texte) ?? null),
     };
   }
   return null;
