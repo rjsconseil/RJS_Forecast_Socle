@@ -2,8 +2,9 @@
 // Aucune donnée financière ici : ni montant, ni type de Budget.
 import { listeSysteme } from '../../socle/listes-systeme.mjs';
 import { agregat, calcul } from '../../socle/calc/catalogue/index.mjs';
+import { codesDe } from '../../../../shared/etats.mjs';
 
-export const TASK_STATUSES = ['todo', 'blocked', 'doing', 'done'];
+export const TASK_STATUSES = codesDe('statutTache');
 
 export const COLUMNS = [
   { id: 'todo', label: 'À faire' },

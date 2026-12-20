@@ -5,6 +5,7 @@
 // Les collections des applications autonomes (tables AA_) viennent de leurs fichiers donnees.json.
 import { COMMON_FIELDS, readApplicationData } from '../../api/src/socle/applications.mjs';
 import { q, tableOf } from '../../api/src/socle/data/engines/tables.mjs';
+import { LISTES_ETATS } from '../../shared/etats.mjs';
 
 const APP_TYPE_TO_PG = Object.freeze({
   texte: 'text',
@@ -682,30 +683,10 @@ function fusionnerLiens(...cartes) {
  * Garanties de la base (contrôles CHECK) sur les collections du grand noyau. Une règle = une contrainte
  * `g_<table>_<champ>_<sorte>`, posée NOT VALID puis validée quand les données existantes la respectent :
  * les nouvelles écritures sont contrôlées tout de suite, les anciennes lignes fautives restent visibles
- * dans `VIEW_PARAM_garanties` sans bloquer le rechargement. Les listes reprennent celles du code (test
- * « garanties » : même contenu que DIRECTIONS, TASK_STATUSES, CADENCES, FUNDING_SOURCES…).
+ * dans `VIEW_PARAM_garanties` sans bloquer le rechargement. Les listes fermées viennent directement de la
+ * source unique `shared/etats.mjs` (qui peuple aussi `PARAM_etats`, `00-filtres.sql`, les modules et les listes système).
  */
-export const LISTES_GARANTIES = Object.freeze({
-  sens: ['income', 'charge'],
-  statutMouvement: ['planned', 'realized', 'cancelled'],
-  statutSaisie: ['planned', 'realized'],
-  statutTache: ['todo', 'blocked', 'doing', 'done'],
-  cadence: ['weekly', 'monthly', 'yearly'],
-  cadenceRetour: ['once', 'weekly', 'monthly', 'yearly'],
-  source: ['cycle', 'patrimoine'],
-  roleBudget: ['life', 'standard'],
-  roleCompte: ['admin', 'member'],
-  statutEnveloppe: ['active', 'abandoned', 'closed'],
-  modeCoutTache: ['time-left', 'time-spent'],
-  statutDepassement: ['pending', 'approved', 'refused', 'billed', 'cancelled'],
-  raisonDepassement: ['ventilation', 'reglement'],
-  statutDemande: ['pending', 'awaiting-life', 'approved', 'refused', 'cancelled'],
-  statutPlafond: ['active', 'pending', 'removed'],
-  statutDecisionCloture: ['active', 'cancelled', 'applied'],
-  typeObjectif: ['etudes', 'retraite', 'achat', 'securite', 'transmission', 'autre'],
-  statutCycle: ['active', 'to_configure'],
-  frequenceCycle: ['monthly'],
-});
+export const LISTES_GARANTIES = LISTES_ETATS;
 const L = LISTES_GARANTIES;
 const CORE_GARANTIES = Object.freeze({
   credentials: { liste: { role: L.roleCompte } },

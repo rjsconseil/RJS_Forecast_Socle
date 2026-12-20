@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 export const CLE_VERSION = '@installation';
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const DOSSIERS = ['objets', 'schema', 'installation'];
+const FICHIERS_PARTAGES = ['../shared/etats.mjs'];
 
 function fichiers(dossier) {
   return readdirSync(dossier, { withFileTypes: true }).flatMap((e) => {
@@ -26,7 +27,10 @@ let memo = null;
 export function versionInstallation() {
   if (memo) return memo;
   const hash = createHash('sha256');
-  const liste = DOSSIERS.flatMap((d) => fichiers(join(RACINE, d))).map((f) => relative(RACINE, f).split('\\').join('/')).sort();
+  const liste = [
+    ...DOSSIERS.flatMap((d) => fichiers(join(RACINE, d))).map((f) => relative(RACINE, f).split('\\').join('/')),
+    ...FICHIERS_PARTAGES,
+  ].sort();
   for (const f of liste) hash.update(f).update('\0').update(readFileSync(join(RACINE, f))).update('\0');
   memo = hash.digest('hex');
   return memo;

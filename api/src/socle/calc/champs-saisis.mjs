@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LISTES_ETATS } from '../../../../shared/etats.mjs';
 import { CHAMPS } from './champs.mjs';
 import { manifestSection, webAppDir } from '../manifest.mjs';
 
@@ -163,13 +164,18 @@ export function valeursPossibles(type, o, choix) {
   return parts.join(', ');
 }
 
-/** Les tableaux de chaînes déclarés en constante dans le serveur (`const CADENCES = ['monthly', …]`). */
+/** Les tableaux de chaînes déclarés en constante dans le serveur (`const CADENCES = ['monthly', …]` ou `codesDe('…')`). */
 function constantesDuServeur(fichiers) {
   const out = new Map();
   for (const f of fichiers) {
-    for (const m of fs.readFileSync(f, 'utf8').matchAll(/\bconst ([A-Z_][A-Z0-9_]*)\s*=\s*(?:Object\.freeze\()?\[([^\]]*)\]/g)) {
+    const src = fs.readFileSync(f, 'utf8');
+    for (const m of src.matchAll(/\bconst ([A-Z_][A-Z0-9_]*)\s*=\s*(?:Object\.freeze\()?\[([^\]]*)\]/g)) {
       const valeurs = [...m[2].matchAll(/'([^']*)'/g)].map((x) => x[1]);
       if (valeurs.length && !out.has(m[1])) out.set(m[1], valeurs);
+    }
+    for (const m of src.matchAll(/\bconst ([A-Z_][A-Z0-9_]*)\s*=\s*codesDe\('([^']+)'\)/g)) {
+      const valeurs = LISTES_ETATS[m[2]];
+      if (valeurs?.length && !out.has(m[1])) out.set(m[1], [...valeurs]);
     }
   }
   return out;

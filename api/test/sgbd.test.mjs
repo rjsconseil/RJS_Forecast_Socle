@@ -517,7 +517,7 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
     const filtres = [...filtresSql.matchAll(/CREATE OR REPLACE FUNCTION (?:outils\.)?"(FUNC_\w+)"\(/g)].map((m) => m[1]);
     assert.ok(filtres.length >= 13, `filtres standard introuvables : ${filtres.length}`);
     // Les fonctions de la boîte à outils (outils."FUNC_…") vivent dans le schéma commun « outils ».
-    const outils = ['FUNC_dans_periode', 'FUNC_mois_ecoules'];
+    const outils = ['FUNC_dans_periode', 'FUNC_mois_ecoules', 'FUNC_etat_dans_groupe', 'FUNC_transition_permise'];
     assert.deepEqual(fonctions, [...filtres.filter((f) => !outils.includes(f)), 'FUNC_CL_cle_rang', 'FUNC_MP_cout_projet', 'FUNC_CL_cycle_actif', 'FUNC_MQ_date_imputation', 'FUNC_MQ_ecart',
       'FUNC_CL_id_cycle', 'FUNC_CL_periode_cle', 'FUNC_CL_periode_debut', 'FUNC_CL_periode_fin', 'FUNC_CL_periode_rang',
       'FUNC_MB_fenetre_debut', 'FUNC_MB_fenetre_fin', 'FUNC_MQ_montant_affiche', 'FUNC_MB_moyenne_mensuelle', 'FUNC_MB_occurrences', 'FUNC_MB_ref_poste',
