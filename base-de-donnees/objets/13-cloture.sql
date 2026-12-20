@@ -280,9 +280,11 @@ LANGUAGE sql STABLE AS $$
                                   o.date, o."realizedDate", o."recurrenceId", o."occurrenceDate", o."fundingSource",
                                   o."plannedFundingSource", o."costCenterId", o."standardCostCenter", o."categoryId",
                                   o."entryStatus", o."carriedFromLineId", o."carriedFromDate", o."carriedFromPeriodKey",
-                                  o."carriedToPeriodKey", o."carriedToDate", o."closedAt", o."lastChange" ->> 'command',
+                                  o."carriedToPeriodKey", o."carriedToDate", o."closedAt", om."lastChange" ->> 'command',
                                   o."cancelledFrom", o."cancelReason")::text
-    FROM "MQ_operations" o WHERE o.user_id = profil
+    FROM "MQ_operations" o
+    LEFT JOIN "PARAM_objet_meta" om ON om.table_name = 'MQ_operations' AND om.object_id = o.id
+    WHERE o.user_id = profil
     UNION ALL
     SELECT 'recurrence', r.id, row(r."budgetId", r.direction, r.label, r."amountCents", r.cadence, r."firstDate", r."endDate",
                                    r."cancelledAt", r."plannedFundingSource", r."costCenterId", r."standardCostCenter",

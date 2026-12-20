@@ -37,6 +37,16 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
 
   const colsBudget = new Set((await colonnes(ancienne, 'MB_budgets')).map((c) => c.col));
   const colB = (nom, exprSiAbsente) => (colsBudget.has(nom) ? `b.${q(nom)}` : exprSiAbsente);
+  const insererMeta = async (tableName, lot) => {
+    const rows = lot.filter((r) => r.provenance != null).map((r) => ({ id: r.id, user_id: r.user_id, provenance: r.provenance }));
+    if (!rows.length) return;
+    await neuve.query(`
+      INSERT INTO "PARAM_objet_meta" (table_name, object_id, user_id, provenance)
+      SELECT $1, x.id, x.user_id, x.provenance
+      FROM jsonb_to_recordset($2::jsonb) AS x(id text, user_id text, provenance jsonb)
+      ON CONFLICT (table_name, object_id) DO UPDATE SET user_id = excluded.user_id, provenance = excluded.provenance
+    `, [tableName, JSON.stringify(rows)]);
+  };
 
   // 1. Enveloppes : une seule ligne dans FN_envelopes pour chaque projet hors racine « Projet de vie » (role = 'life').
   const { rows: [{ lot: envLot }] } = await ancienne.query(`
@@ -45,10 +55,6 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
         'env_' || regexp_replace(p.id, '^prj_', '') AS id,
         p.user_id,
         coalesce(b.revision, p.revision) AS revision,
-        'env_' || regexp_replace(p.id, '^prj_', '') AS data_id,
-        'envelope'::text AS kind,
-        p.user_id AS "userId",
-        coalesce(b.revision, p.revision) AS data_revision,
         coalesce(b."createdAt", p."createdAt") AS "createdAt",
         coalesce(b."updatedAt", p."updatedAt") AS "updatedAt",
         jsonb_build_object('source', 'migration:fn-f1', 'originId', coalesce(b.id, p.id)) AS provenance,
@@ -80,13 +86,20 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
       ORDER BY p.ord
     ) t
   `);
-  const envCols = `id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt", provenance,
+  const envCols = `id, user_id, revision, "createdAt", "updatedAt",
     "targetType", "funderType", "funderId", "fundingSource", "amountCents", "allocationDate",
     "taskFundingRequired", "taskCostMode", "hourlyRateCents", essential, status,
-    "abandonedAt", "abandonReason", abandonment`;
+    "abandonedAt", "abandonReason"`;
   const envIns = envLot.length
     ? await neuve.query(`INSERT INTO "FN_envelopes" (${envCols}) SELECT ${envCols} FROM jsonb_populate_recordset(NULL::"FN_envelopes", $1::jsonb)`, [JSON.stringify(envLot)])
     : { rowCount: 0 };
+  if (envLot.length) {
+    await insererMeta('FN_envelopes', envLot);
+    const avecAbandon = envLot.filter((e) => e.abandonment != null);
+    if (avecAbandon.length) {
+      await neuve.query('CALL "PROC_FN_abandons"($1::text[], $2::jsonb)', [avecAbandon.map((e) => e.id), JSON.stringify(avecAbandon.map((e) => e.abandonment))]);
+    }
+  }
 
   // 2. Descente de la référence `envelopeId` et du montant `envelopeAmountCents` sur `MP_core_projects`.
   const projUpd = await neuve.query(`
@@ -171,10 +184,6 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
           'fno_' || regexp_replace(o.id, '^ovr_', '') AS id,
           o.user_id,
           o.revision,
-          'fno_' || regexp_replace(o.id, '^ovr_', '') AS data_id,
-          'envelopeOverrun'::text AS kind,
-          o.user_id AS "userId",
-          o.revision AS data_revision,
           o."createdAt",
           o."updatedAt",
           coalesce(o.provenance, jsonb_build_object('source', 'migration:fn-f1', 'originId', o.id)) AS provenance,
@@ -201,7 +210,7 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
         ORDER BY o.ord
       ) t
     `);
-    const ovrCols = `id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt", provenance,
+    const ovrCols = `id, user_id, revision, "createdAt", "updatedAt",
       "envelopeId", "requestId", "requesterType", "requesterId", "periodKey",
       "amountCents", status, reason, note, "requestedAt", "decidedAt", "billingDate", "billedAt", "cancelledAt"`;
     if (ovrLot.length) {
@@ -209,6 +218,7 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
         `INSERT INTO "FN_envelope_overruns" (${ovrCols}) SELECT ${ovrCols} FROM jsonb_populate_recordset(NULL::"FN_envelope_overruns", $1::jsonb)`,
         [JSON.stringify(ovrLot)],
       );
+      await insererMeta('FN_envelope_overruns', ovrLot);
       overrunsCount = ovrIns.rowCount;
     }
   }
@@ -227,10 +237,6 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
           'fnr_' || regexp_replace(r.id, '^dmt_', '') AS id,
           r.user_id,
           r.revision,
-          'fnr_' || regexp_replace(r.id, '^dmt_', '') AS data_id,
-          'envelopeRequest'::text AS kind,
-          r.user_id AS "userId",
-          r.revision AS data_revision,
           r."createdAt",
           r."updatedAt",
           coalesce(r.provenance, jsonb_build_object('source', 'migration:fn-f1', 'originId', r.id)) AS provenance,
@@ -253,7 +259,7 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
         ORDER BY r.ord
       ) t
     `);
-    const reqCols = `id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt", provenance,
+    const reqCols = `id, user_id, revision, "createdAt", "updatedAt",
       "envelopeId", "overrunId", "requesterType", "requesterId",
       "amountCents", status, reason, note, "requestedAt", "decidedAt"`;
     if (reqLot.length) {
@@ -261,6 +267,7 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
         `INSERT INTO "FN_envelope_requests" (${reqCols}) SELECT ${reqCols} FROM jsonb_populate_recordset(NULL::"FN_envelope_requests", $1::jsonb)`,
         [JSON.stringify(reqLot)],
       );
+      await insererMeta('FN_envelope_requests', reqLot);
       requestsCount = reqIns.rowCount;
     }
   }
@@ -274,10 +281,6 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
           'fnx_' || md5(b.user_id || '|' || ('env_' || regexp_replace(p.id, '^prj_', '')) || '|' || kv.key) AS id,
           b.user_id,
           b.revision,
-          'fnx_' || md5(b.user_id || '|' || ('env_' || regexp_replace(p.id, '^prj_', '')) || '|' || kv.key) AS data_id,
-          'envelopeReturn'::text AS kind,
-          b.user_id AS "userId",
-          b.revision AS data_revision,
           b."createdAt",
           b."updatedAt",
           jsonb_build_object('source', 'migration:fn-f1', 'originId', b.id) AS provenance,
@@ -300,7 +303,7 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
         ORDER BY b.ord, kv.key
       ) t
     `);
-    const retCols = `id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt", provenance,
+    const retCols = `id, user_id, revision, "createdAt", "updatedAt",
       "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence,
       "createdEntryType", "createdEntryId", "triggeredAt"`;
     if (retLot.length) {
@@ -308,6 +311,7 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
         `INSERT INTO "FN_envelope_returns" (${retCols}) SELECT ${retCols} FROM jsonb_populate_recordset(NULL::"FN_envelope_returns", $1::jsonb)`,
         [JSON.stringify(retLot)],
       );
+      await insererMeta('FN_envelope_returns', retLot);
       returnsCount = retIns.rowCount;
     }
   }

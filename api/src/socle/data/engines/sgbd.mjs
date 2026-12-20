@@ -240,7 +240,7 @@ export class SgbdEngine {
    */
   async readPartition(key) {
     const user = userParam(key);
-    const where = user === null ? 'user_id IS NULL' : 'user_id = $1';
+    const where = user === null ? 't.user_id IS NULL' : 't.user_id = $1';
     const params = user === null ? [] : [user];
     const client = await this.pool.connect();
     const schemas = this.#schemas;
@@ -254,7 +254,7 @@ export class SgbdEngine {
       // Les tables catalogue (catalogue: true) et purement système (REG_*) ne portent jamais de lignes user.
       tables = new Map([...this.tables].filter(([c]) => user === null || !this.#systeme.has(c)));
       const union = [...tables].map(([c, t]) =>
-        `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(schemas.get(t))} FROM ${q(t)} t WHERE ${where}`).join(' UNION ALL ');
+        `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(schemas.get(t))} FROM ${q(t)} t LEFT JOIN "PARAM_objet_meta" m ON m.table_name = ${pgText(t)} AND m.object_id = t.id WHERE ${where}`).join(' UNION ALL ');
       objects = union ? await client.query(`SELECT c, id, fields, null_fields FROM (${union}) x ORDER BY c, ord`, params) : { rows: [] };
       journal = await client.query(`SELECT seq, fields, null_fields FROM (
         SELECT t.seq, ${payloadProjection(schemas.get('PARAM_journal'))} FROM "PARAM_journal" t WHERE ${where}
@@ -287,7 +287,10 @@ export class SgbdEngine {
   async findObject(collection, id) {
     const table = this.#tableDe(collection);
     return this.#withPayload(table, async (client, schema) => {
-      const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${q(table)} t WHERE id = $1`, [id]);
+      const { rows } = await client.query(
+        `SELECT ${payloadProjection(schema)} FROM ${q(table)} t LEFT JOIN "PARAM_objet_meta" m ON m.table_name = ${pgText(table)} AND m.object_id = t.id WHERE t.id = $1`,
+        [id],
+      );
       return rows[0] ? decodePayload(rows[0], schema) : null;
     });
   }
@@ -298,8 +301,18 @@ export class SgbdEngine {
     return this.#withPayload(table, async (client, schema) => {
       const column = schema.fields.get(field);
       if (!column) return [];
-      const expression = lookupExpression(column);
-      const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${q(table)} t WHERE ${expression} = $1 ORDER BY ord`, [value]);
+      const from = `${q(table)} t LEFT JOIN "PARAM_objet_meta" m ON m.table_name = ${pgText(table)} AND m.object_id = t.id`;
+      if (column.stockage === 'constante') {
+        if (value !== schema.kind) return [];
+        const { rows } = await client.query(
+          `SELECT ${payloadProjection(schema)} FROM ${from} WHERE NOT ('kind' = ANY(coalesce(m.null_fields, '{}'::text[]))) AND NOT ('!kind' = ANY(coalesce(m.null_fields, '{}'::text[]))) ORDER BY t.ord`,
+        );
+        return rows.map((r) => decodePayload(r, schema));
+      }
+      const expression = column.stockage === 'meta'
+        ? lookupExpression(column, 'm')
+        : (column.stockage === 'detail' && column.detail ? `(${q(column.detail.readFn)}(t.id) #>> '{}')` : lookupExpression(column, 't'));
+      const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${from} WHERE ${expression} = $1 ORDER BY t.ord`, [value]);
       return rows.map((r) => decodePayload(r, schema));
     });
   }
@@ -308,7 +321,9 @@ export class SgbdEngine {
   async findAll(collection) {
     const table = this.#tableDe(collection);
     return this.#withPayload(table, async (client, schema) => {
-      const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${q(table)} t ORDER BY ord`);
+      const { rows } = await client.query(
+        `SELECT ${payloadProjection(schema)} FROM ${q(table)} t LEFT JOIN "PARAM_objet_meta" m ON m.table_name = ${pgText(table)} AND m.object_id = t.id ORDER BY t.ord`,
+      );
       return rows.map((r) => decodePayload(r, schema));
     });
   }
@@ -393,33 +408,68 @@ export class SgbdEngine {
         for (const [collection, id, object, isNew] of change.upserts ?? []) group(collection)[isNew ? 'inserts' : 'updates'].push([id, object]);
         for (const [collection, id] of change.deletes ?? []) if (this.tables.get(collection)) group(collection).deletes.push(id);
         for (const [table, g] of byTable) {
+          const schema = schemas.get(table);
           if (g.inserts.length) {
-            const fields = payloadWrite(schemas.get(table), g.inserts.map((x) => x[1]));
-            const done = await client.query(`INSERT INTO ${q(table)} (id, user_id, revision, ${fields.names.join(', ')})
-              SELECT v.id, $1, $2, ${fields.select.join(', ')}
-              FROM unnest($3::text[], ARRAY(SELECT jsonb_array_elements($4::jsonb))) WITH ORDINALITY AS v(id, payload, n)
-              CROSS JOIN LATERAL ${fields.record} ORDER BY v.n
-              ON CONFLICT (id) DO NOTHING RETURNING id`, [user, change.revision, g.inserts.map((x) => x[0]), fields.values]);
+            const ids = g.inserts.map((x) => x[0]);
+            const fields = payloadWrite(schema, g.inserts.map((x) => x[1]), ids, change.revision);
+            const cols = fields.names.length ? `, ${fields.names.join(', ')}` : '';
+            const sels = fields.select.length ? `, ${fields.select.join(', ')}` : '';
+            const lateral = fields.record ? `CROSS JOIN LATERAL ${fields.record}` : '';
+            const done = await client.query(`INSERT INTO ${q(table)} (id, user_id, revision${cols})
+              SELECT v.id, $1, v.rev${sels}
+              FROM unnest($2::text[], $3::bigint[], ARRAY(SELECT jsonb_array_elements($4::jsonb))) WITH ORDINALITY AS v(id, rev, payload, n)
+              ${lateral} ORDER BY v.n
+              ON CONFLICT (id) DO NOTHING RETURNING id`, [user, ids, fields.revisions, fields.values]);
             if (done.rowCount !== g.inserts.length) {
               const written = new Set(done.rows.map((r) => r.id));
               const id = g.inserts.find((x) => !written.has(x[0]))?.[0];
               throw conflict(`L'identifiant ${id} existe déjà dans « ${g.collection} » : écriture refusée.`, { partition: change.key, collection: g.collection, id });
             }
+            if (fields.metaUpserts.length) {
+              await client.query(`INSERT INTO "PARAM_objet_meta" (table_name, object_id, user_id, provenance, "lastChange", null_fields)
+                SELECT $1, m.id, $2, m.provenance, m."lastChange", m.null_fields
+                FROM jsonb_to_recordset($3::jsonb) AS m(id text, provenance jsonb, "lastChange" jsonb, null_fields text[])
+                ON CONFLICT (table_name, object_id) DO UPDATE
+                  SET user_id = excluded.user_id, provenance = excluded.provenance, "lastChange" = excluded."lastChange", null_fields = excluded.null_fields`,
+              [table, user, JSON.stringify(fields.metaUpserts)]);
+            }
+            for (const batch of fields.detailBatches) {
+              await client.query(`CALL ${q(batch.writeProc)}($1::text[], $2::jsonb)`, [batch.ids, JSON.stringify(batch.values)]);
+            }
           }
           if (g.updates.length) {
-            const fields = payloadWrite(schemas.get(table), g.updates.map((x) => x[1]));
-            const assignments = fields.names.map((name, i) => `${name} = ${fields.select[i]}`);
-            const done = await client.query(`UPDATE ${q(table)} AS t SET revision = $1, ${assignments.join(', ')}
-              FROM unnest($2::text[], ARRAY(SELECT jsonb_array_elements($3::jsonb))) AS v(id, payload)
-              CROSS JOIN LATERAL ${fields.record} WHERE t.id = v.id AND t.user_id IS NOT DISTINCT FROM $4 RETURNING t.id`,
-            [change.revision, g.updates.map((x) => x[0]), fields.values, user]);
+            const ids = g.updates.map((x) => x[0]);
+            const fields = payloadWrite(schema, g.updates.map((x) => x[1]), ids, change.revision, { isUpdate: true });
+            const assignments = ['revision = v.rev', ...fields.names.map((name, i) => `${name} = ${fields.select[i]}`)];
+            const lateral = fields.record ? `CROSS JOIN LATERAL ${fields.record}` : '';
+            const done = await client.query(`UPDATE ${q(table)} AS t SET ${assignments.join(', ')}
+              FROM unnest($1::text[], $2::bigint[], ARRAY(SELECT jsonb_array_elements($3::jsonb))) AS v(id, rev, payload)
+              ${lateral} WHERE t.id = v.id AND t.user_id IS NOT DISTINCT FROM $4 RETURNING t.id`,
+            [ids, fields.revisions, fields.values, user]);
             if (done.rowCount !== g.updates.length) {
               const written = new Set(done.rows.map((r) => r.id));
               const id = g.updates.find((x) => !written.has(x[0]))?.[0];
               throw conflict(`L'objet ${id} a disparu ou changé de partition : écriture refusée.`, { partition: change.key, collection: g.collection, id });
             }
+            if (fields.metaUpserts.length) {
+              await client.query(`INSERT INTO "PARAM_objet_meta" (table_name, object_id, user_id, provenance, "lastChange", null_fields)
+                SELECT $1, m.id, $2, m.provenance, m."lastChange", m.null_fields
+                FROM jsonb_to_recordset($3::jsonb) AS m(id text, provenance jsonb, "lastChange" jsonb, null_fields text[])
+                ON CONFLICT (table_name, object_id) DO UPDATE
+                  SET user_id = excluded.user_id, provenance = excluded.provenance, "lastChange" = excluded."lastChange", null_fields = excluded.null_fields`,
+              [table, user, JSON.stringify(fields.metaUpserts)]);
+            }
+            if (fields.metaDeleteIds.length) {
+              await client.query('DELETE FROM "PARAM_objet_meta" WHERE table_name = $1 AND object_id = ANY($2::text[])', [table, fields.metaDeleteIds]);
+            }
+            for (const batch of fields.detailBatches) {
+              await client.query(`CALL ${q(batch.writeProc)}($1::text[], $2::jsonb)`, [batch.ids, JSON.stringify(batch.values)]);
+            }
           }
-          if (g.deletes.length) await client.query(`DELETE FROM ${q(table)} WHERE id = ANY($1::text[]) AND user_id IS NOT DISTINCT FROM $2`, [g.deletes, user]);
+          if (g.deletes.length) {
+            await client.query(`DELETE FROM ${q(table)} WHERE id = ANY($1::text[]) AND user_id IS NOT DISTINCT FROM $2`, [g.deletes, user]);
+            await client.query('DELETE FROM "PARAM_objet_meta" WHERE table_name = $1 AND object_id = ANY($2::text[])', [table, g.deletes]);
+          }
         }
         for (const derivee of this.ecrituresDerivees) {
           for (const { text, values } of derivee(change)) await client.query(text, values);
@@ -582,8 +632,8 @@ export class SgbdEngine {
   }
 }
 
-/** Littéral SQL d'un nom de collection (lettres seulement : les collections sont déclarées par les modules). */
+/** Littéral SQL d'un nom de collection ou de table (identifiants alphanumériques et tirets bas seulement). */
 function pgText(value) {
-  if (!/^[a-zA-Z]+$/.test(value)) throw new Error(`Nom de collection inattendu : ${value}`);
+  if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(value)) throw new Error(`Identifiant SQL inattendu : ${value}`);
   return `'${value}'`;
 }

@@ -49,7 +49,6 @@ const CORE_COLUMNS = Object.freeze({
     auth: 'jsonb',
     role: 'text',
     sessionsFrom: 'numeric',
-    revokedSessions: 'jsonb',
   },
   users: {
     ...OM_BASE,
@@ -247,7 +246,6 @@ const CORE_COLUMNS = Object.freeze({
   },
   patrimoines: {
     ...OM_BASE,
-    corrections: 'jsonb',
     label: 'text',
     principalBudgetId: 'text',
     coreProjectId: 'text',
@@ -400,7 +398,6 @@ const CORE_COLUMNS = Object.freeze({
     status: 'text',
     abandonedAt: 'date',
     abandonReason: 'text',
-    abandonment: 'jsonb',
   },
   envelopeOverruns: {
     ...OM_BASE,

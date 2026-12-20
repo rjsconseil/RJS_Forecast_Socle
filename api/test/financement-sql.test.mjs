@@ -40,71 +40,71 @@ test('FN_ F2/F5 · moteur SQL PROC_FN_* (enveloppes, ventilations, abandon, règ
     await c.query(`
       INSERT INTO "PARAM_partitions" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00Z'), ('usr_1', 10, '2026-11-20T00:00:00Z');
       INSERT INTO "PARAM_store" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
-      INSERT INTO "SY_users" (id, user_id, revision, data_id, kind, "userId", data_revision, label, "userType")
-      VALUES ('usr_1', 'usr_1', 1, 'usr_1', 'user', 'usr_1', 1, 'Camille', 'individuel');
+      INSERT INTO "SY_users" (id, user_id, revision, label, "userType")
+      VALUES ('usr_1', 'usr_1', 1, 'Camille', 'individuel');
 
-      INSERT INTO "FN_envelopes" (id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt",
+      INSERT INTO "FN_envelopes" (id, user_id, revision, "createdAt", "updatedAt",
         "targetType", "funderType", "funderId", "fundingSource", "amountCents", "allocationDate",
         "taskFundingRequired", "taskCostMode", "hourlyRateCents", essential, status)
       VALUES
-        ('env_cyc',  'usr_1', 5, 'env_cyc',  'envelope', 'usr_1', 5, '2026-10-01T00:00:00Z', '2026-11-15T00:00:00Z',
+        ('env_cyc',  'usr_1', 5, '2026-10-01T00:00:00Z', '2026-11-15T00:00:00Z',
          'coreProject', 'budget', 'bud_life', 'cycle',      200000, '2026-10-01', true,  'time-left',  4000, true,  'active'),
-        ('env_pat',  'usr_1', 3, 'env_pat',  'envelope', 'usr_1', 3, '2026-10-05T00:00:00Z', '2026-11-10T00:00:00Z',
+        ('env_pat',  'usr_1', 3, '2026-10-05T00:00:00Z', '2026-11-10T00:00:00Z',
          'coreProject', 'budget', 'bud_life', 'patrimoine', 500000, '2026-10-05', true,  'time-spent', 5000, false, 'active'),
-        ('env_null', 'usr_1', 1, 'env_null', 'envelope', 'usr_1', 1, '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z',
+        ('env_null', 'usr_1', 1, '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z',
          'coreProject', 'budget', 'bud_life', 'cycle',      NULL,   NULL,         false, 'time-left',  NULL, false, 'active');
 
-      INSERT INTO "MP_core_projects" (id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt", title, "envelopeId", "envelopeAmountCents")
+      INSERT INTO "MP_core_projects" (id, user_id, revision, "createdAt", "updatedAt", title, "envelopeId", "envelopeAmountCents")
       VALUES
-        ('prj_life', 'usr_1', 1, 'prj_life', 'coreProject', 'usr_1', 1, '2026-09-01T00:00:00Z', '2026-09-01T00:00:00Z', 'Projet de vie', NULL,       NULL),
-        ('prj_cyc',  'usr_1', 5, 'prj_cyc',  'coreProject', 'usr_1', 5, '2026-10-01T00:00:00Z', '2026-11-15T00:00:00Z', 'Cuisine',       'env_cyc',  200000),
-        ('prj_pat',  'usr_1', 3, 'prj_pat',  'coreProject', 'usr_1', 3, '2026-10-05T00:00:00Z', '2026-11-10T00:00:00Z', 'Voiture',       'env_pat',  500000),
-        ('prj_null', 'usr_1', 1, 'prj_null', 'coreProject', 'usr_1', 1, '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z', 'Cabane',        'env_null', NULL);
+        ('prj_life', 'usr_1', 1, '2026-09-01T00:00:00Z', '2026-09-01T00:00:00Z', 'Projet de vie', NULL,       NULL),
+        ('prj_cyc',  'usr_1', 5, '2026-10-01T00:00:00Z', '2026-11-15T00:00:00Z', 'Cuisine',       'env_cyc',  200000),
+        ('prj_pat',  'usr_1', 3, '2026-10-05T00:00:00Z', '2026-11-10T00:00:00Z', 'Voiture',       'env_pat',  500000),
+        ('prj_null', 'usr_1', 1, '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z', 'Cabane',        'env_null', NULL);
 
-      INSERT INTO "MB_budgets" (id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt",
+      INSERT INTO "MB_budgets" (id, user_id, revision, "createdAt", "updatedAt",
         role, name, "coreProjectId", "parentBudgetId")
       VALUES
-        ('bud_life', 'usr_1', 1, 'bud_life', 'budget', 'usr_1', 1, '2026-09-01T00:00:00Z', '2026-09-01T00:00:00Z', 'life',     'Projet de vie', 'prj_life', NULL),
-        ('bud_cyc',  'usr_1', 5, 'bud_cyc',  'budget', 'usr_1', 5, '2026-10-01T00:00:00Z', '2026-11-15T00:00:00Z', 'standard', 'Cuisine',       'prj_cyc',  'bud_life'),
-        ('bud_pat',  'usr_1', 3, 'bud_pat',  'budget', 'usr_1', 3, '2026-10-05T00:00:00Z', '2026-11-10T00:00:00Z', 'standard', 'Voiture',       'prj_pat',  'bud_life'),
-        ('bud_null', 'usr_1', 1, 'bud_null', 'budget', 'usr_1', 1, '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z', 'standard', 'Cabane',        'prj_null', 'bud_life');
+        ('bud_life', 'usr_1', 1, '2026-09-01T00:00:00Z', '2026-09-01T00:00:00Z', 'life',     'Projet de vie', 'prj_life', NULL),
+        ('bud_cyc',  'usr_1', 5, '2026-10-01T00:00:00Z', '2026-11-15T00:00:00Z', 'standard', 'Cuisine',       'prj_cyc',  'bud_life'),
+        ('bud_pat',  'usr_1', 3, '2026-10-05T00:00:00Z', '2026-11-10T00:00:00Z', 'standard', 'Voiture',       'prj_pat',  'bud_life'),
+        ('bud_null', 'usr_1', 1, '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z', 'standard', 'Cabane',        'prj_null', 'bud_life');
 
-      INSERT INTO "MP_tasks" (id, user_id, revision, data_id, kind, "userId", data_revision, "projectId", title, status, "plannedHours", "spentHours", "allocatedShareCents", "effectiveSpentCents", "budgetGaugeCents")
+      INSERT INTO "MP_tasks" (id, user_id, revision, "projectId", title, status, "plannedHours", "spentHours", "allocatedShareCents", "effectiveSpentCents", "budgetGaugeCents")
       VALUES
-        ('tsk_c1', 'usr_1', 3, 'tsk_c1', 'task', 'usr_1', 3, 'prj_cyc',  'Meubles', 'doing', 10,   12, 120000, 130000, -10000),
-        ('tsk_c2', 'usr_1', 3, 'tsk_c2', 'task', 'usr_1', 3, 'prj_cyc',  'Pose',    'done',   8,    5,  80000,  55000,  25000),
-        ('tsk_p1', 'usr_1', 2, 'tsk_p1', 'task', 'usr_1', 2, 'prj_pat',  'Achat',   'done',   4,    3, 300000, 280000,  20000),
-        ('tsk_n1', 'usr_1', 1, 'tsk_n1', 'task', 'usr_1', 1, 'prj_null', 'Plans',   'todo', NULL,   0,   NULL,   NULL,   NULL);
+        ('tsk_c1', 'usr_1', 3, 'prj_cyc',  'Meubles', 'doing', 10,   12, 120000, 130000, -10000),
+        ('tsk_c2', 'usr_1', 3, 'prj_cyc',  'Pose',    'done',   8,    5,  80000,  55000,  25000),
+        ('tsk_p1', 'usr_1', 2, 'prj_pat',  'Achat',   'done',   4,    3, 300000, 280000,  20000),
+        ('tsk_n1', 'usr_1', 1, 'prj_null', 'Plans',   'todo', NULL,   0,   NULL,   NULL,   NULL);
 
-      INSERT INTO "MQ_operations" (id, user_id, revision, data_id, kind, "userId", data_revision, "budgetId", "taskId", direction, label, "amountCents", "realizedAmountCents", date, "realizedDate", "accountingDate", status)
+      INSERT INTO "MQ_operations" (id, user_id, revision, "budgetId", "taskId", direction, label, "amountCents", "realizedAmountCents", date, "realizedDate", "accountingDate", status)
       VALUES
-        ('op_before', 'usr_1', 2, 'op_before', 'operation', 'usr_1', 2, 'bud_cyc',  'tsk_c1', 'charge', 'Échantillons avant', 5000,   5000,   '2026-09-20', '2026-09-20', '2026-09-20', 'realized'),
-        ('op_c1',     'usr_1', 3, 'op_c1',     'operation', 'usr_1', 3, 'bud_cyc',  'tsk_c1', 'charge', 'Acompte meubles',    140000, 140000, '2026-10-15', '2026-10-15', '2026-10-15', 'realized'),
-        ('op_c1_remb','usr_1', 3, 'op_c1_remb','operation', 'usr_1', 3, 'bud_cyc',  'tsk_c1', 'income', 'Avoir meubles',      10000,  10000,  '2026-10-18', '2026-10-18', '2026-10-18', 'realized'),
-        ('op_c2',     'usr_1', 3, 'op_c2',     'operation', 'usr_1', 3, 'bud_cyc',  'tsk_c2', 'charge', 'Poseur',             55000,  55000,  '2026-10-20', '2026-10-20', '2026-10-20', 'realized'),
-        ('op_c_plan', 'usr_1', 3, 'op_c_plan', 'operation', 'usr_1', 3, 'bud_cyc',  'tsk_c1', 'charge', 'Poignées prévues',   15000,  NULL,   '2026-11-25', NULL,         NULL,         'planned'),
-        ('op_c_free', 'usr_1', 3, 'op_c_free', 'operation', 'usr_1', 3, 'bud_cyc',  NULL,     'charge', 'Divers sans tâche',  8000,   8000,   '2026-10-22', '2026-10-22', '2026-10-22', 'realized'),
-        ('op_p1',     'usr_1', 3, 'op_p1',     'operation', 'usr_1', 3, 'bud_pat',  'tsk_p1', 'charge', 'Règlement voiture',  280000, 280000, '2026-10-12', '2026-10-12', '2026-10-12', 'realized'),
-        ('op_n1',     'usr_1', 2, 'op_n1',     'operation', 'usr_1', 2, 'bud_null', 'tsk_n1', 'charge', 'Plans cabane',       12000,  12000,  '2026-10-14', '2026-10-14', '2026-10-14', 'realized');
+        ('op_before', 'usr_1', 2, 'bud_cyc',  'tsk_c1', 'charge', 'Échantillons avant', 5000,   5000,   '2026-09-20', '2026-09-20', '2026-09-20', 'realized'),
+        ('op_c1',     'usr_1', 3, 'bud_cyc',  'tsk_c1', 'charge', 'Acompte meubles',    140000, 140000, '2026-10-15', '2026-10-15', '2026-10-15', 'realized'),
+        ('op_c1_remb','usr_1', 3, 'bud_cyc',  'tsk_c1', 'income', 'Avoir meubles',      10000,  10000,  '2026-10-18', '2026-10-18', '2026-10-18', 'realized'),
+        ('op_c2',     'usr_1', 3, 'bud_cyc',  'tsk_c2', 'charge', 'Poseur',             55000,  55000,  '2026-10-20', '2026-10-20', '2026-10-20', 'realized'),
+        ('op_c_plan', 'usr_1', 3, 'bud_cyc',  'tsk_c1', 'charge', 'Poignées prévues',   15000,  NULL,   '2026-11-25', NULL,         NULL,         'planned'),
+        ('op_c_free', 'usr_1', 3, 'bud_cyc',  NULL,     'charge', 'Divers sans tâche',  8000,   8000,   '2026-10-22', '2026-10-22', '2026-10-22', 'realized'),
+        ('op_p1',     'usr_1', 3, 'bud_pat',  'tsk_p1', 'charge', 'Règlement voiture',  280000, 280000, '2026-10-12', '2026-10-12', '2026-10-12', 'realized'),
+        ('op_n1',     'usr_1', 2, 'bud_null', 'tsk_n1', 'charge', 'Plans cabane',       12000,  12000,  '2026-10-14', '2026-10-14', '2026-10-14', 'realized');
 
-      INSERT INTO "MB_recurrences" (id, user_id, revision, data_id, kind, "userId", data_revision, "budgetId", "taskId", direction, label, "amountCents", cadence, "firstDate", "endDate")
-      VALUES ('rec_1', 'usr_1', 3, 'rec_1', 'recurrence', 'usr_1', 3, 'bud_cyc', 'tsk_c1', 'charge', 'Location benne', 5000, 'monthly', '2026-11-01', NULL);
+      INSERT INTO "MB_recurrences" (id, user_id, revision, "budgetId", "taskId", direction, label, "amountCents", cadence, "firstDate", "endDate")
+      VALUES ('rec_1', 'usr_1', 3, 'bud_cyc', 'tsk_c1', 'charge', 'Location benne', 5000, 'monthly', '2026-11-01', NULL);
 
-      INSERT INTO "FN_envelope_returns" (id, user_id, revision, data_id, kind, "userId", data_revision, "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence)
-      VALUES ('fnx_c1', 'usr_1', 1, 'fnx_c1', 'envelopeReturn', 'usr_1', 1, 'env_cyc', 'task', 'tsk_c1', 'Revente four', 15000, 'once');
+      INSERT INTO "FN_envelope_returns" (id, user_id, revision, "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence)
+      VALUES ('fnx_c1', 'usr_1', 1, 'env_cyc', 'task', 'tsk_c1', 'Revente four', 15000, 'once');
 
       BEGIN;
-      INSERT INTO "FN_envelope_overruns" (id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "envelopeId", "requestId", "requesterType", "requesterId", "amountCents", status, reason, "requestedAt", "decidedAt", "billingDate", "billedAt")
+      INSERT INTO "FN_envelope_overruns" (id, user_id, revision, "createdAt", "envelopeId", "requestId", "requesterType", "requesterId", "amountCents", status, reason, "requestedAt", "decidedAt", "billingDate", "billedAt")
       VALUES
-        ('fno_billed', 'usr_1', 3, 'fno_billed', 'envelopeOverrun', 'usr_1', 3, '2026-10-05T00:00:00Z', 'env_cyc', NULL,       'task', 'tsk_c1', 20000, 'billed',   'reglement',   '2026-10-05', '2026-10-05', '2026-11-01', '2026-11-01'),
-        ('fno_app1',   'usr_1', 4, 'fno_app1',   'envelopeOverrun', 'usr_1', 4, '2026-10-16T00:00:00Z', 'env_cyc', NULL,       'task', 'tsk_c1', 15000, 'approved', 'reglement',   '2026-10-16', '2026-10-16', '2026-12-01', NULL),
-        ('fno_app2',   'usr_1', 4, 'fno_app2',   'envelopeOverrun', 'usr_1', 4, '2026-10-25T00:00:00Z', 'env_cyc', NULL,       'task', 'tsk_c1', 30000, 'approved', 'ventilation', '2026-10-25', '2026-10-25', '2026-12-01', NULL),
-        ('fno_pend',   'usr_1', 5, 'fno_pend',   'envelopeOverrun', 'usr_1', 5, '2026-11-05T00:00:00Z', 'env_cyc', 'fnr_wait', 'task', 'tsk_c1', 12000, 'pending',  'ventilation', '2026-11-05', NULL,         NULL,         NULL);
+        ('fno_billed', 'usr_1', 3, '2026-10-05T00:00:00Z', 'env_cyc', NULL,       'task', 'tsk_c1', 20000, 'billed',   'reglement',   '2026-10-05', '2026-10-05', '2026-11-01', '2026-11-01'),
+        ('fno_app1',   'usr_1', 4, '2026-10-16T00:00:00Z', 'env_cyc', NULL,       'task', 'tsk_c1', 15000, 'approved', 'reglement',   '2026-10-16', '2026-10-16', '2026-12-01', NULL),
+        ('fno_app2',   'usr_1', 4, '2026-10-25T00:00:00Z', 'env_cyc', NULL,       'task', 'tsk_c1', 30000, 'approved', 'ventilation', '2026-10-25', '2026-10-25', '2026-12-01', NULL),
+        ('fno_pend',   'usr_1', 5, '2026-11-05T00:00:00Z', 'env_cyc', 'fnr_wait', 'task', 'tsk_c1', 12000, 'pending',  'ventilation', '2026-11-05', NULL,         NULL,         NULL);
 
-      INSERT INTO "FN_envelope_requests" (id, user_id, revision, data_id, kind, "userId", data_revision, "envelopeId", "overrunId", "requesterType", "requesterId", "amountCents", status, "requestedAt", "decidedAt")
+      INSERT INTO "FN_envelope_requests" (id, user_id, revision, "envelopeId", "overrunId", "requesterType", "requesterId", "amountCents", status, "requestedAt", "decidedAt")
       VALUES
-        ('fnr_wait', 'usr_1', 5, 'fnr_wait', 'envelopeRequest', 'usr_1', 5, 'env_cyc', 'fno_pend', 'task', 'tsk_c1', 150000, 'awaiting-life', '2026-11-05', NULL),
-        ('fnr_done', 'usr_1', 3, 'fnr_done', 'envelopeRequest', 'usr_1', 3, 'env_cyc', NULL,       'task', 'tsk_c2',  80000, 'approved',      '2026-10-02', '2026-10-02');
+        ('fnr_wait', 'usr_1', 5, 'env_cyc', 'fno_pend', 'task', 'tsk_c1', 150000, 'awaiting-life', '2026-11-05', NULL),
+        ('fnr_done', 'usr_1', 3, 'env_cyc', NULL,       'task', 'tsk_c2',  80000, 'approved',      '2026-10-02', '2026-10-02');
       COMMIT;
     `);
   });

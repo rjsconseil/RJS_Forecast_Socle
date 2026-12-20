@@ -50,7 +50,7 @@ export async function releverCible(adresse, archive = false) {
   return avecBase(adresse, async client => {
     const { rows: [r] } = await client.query(`
       SELECT current_database() AS base, oid, current_user AS role,
-        (SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()) AS sessions,
+        (SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND backend_type = 'client backend') AS sessions,
         (SELECT value FROM "PARAM_store" WHERE key = '@installation') AS version,
         (SELECT max(seq) FROM "PARAM_journal") AS seq,
         (SELECT count(*) FROM "PARAM_journal") AS lignes,

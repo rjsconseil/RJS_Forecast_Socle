@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { socleEssai } from './helpers.mjs';
 import { createHttpHandler } from '../src/http.mjs';
-import { declaredColumnsOf } from '../../base-de-donnees/schema/declarations.mjs';
+import { planDInstallation } from '../../base-de-donnees/installation/installer.mjs';
 import { missingColumns, requiredFields } from '../src/socle/data/engines/pg-payload.mjs';
 
 test('pg-schema : zéro colonne manquante ou type incompatible sur les collections créées par les flux critiques', async () => {
@@ -71,24 +71,22 @@ test('pg-schema : zéro colonne manquante ou type incompatible sur les collectio
       await call('POST', `/api/patrimoine/${patId}/goals`, { requestKey: 'sync-goal-1', title: 'Objectif Sync', targetCents: 200000, targetDate: '2027-12-31' }, cookie);
     }
 
-    // 3. Vérifier chaque collection populée contre la déclaration du schéma
+    // 3. Vérifier chaque collection populée contre le plan installé (colonnes métier + métadonnées + détails normalisés)
+    const planParCollection = new Map((await planDInstallation()).map((t) => [t.collection, t]));
     const state = await socle.store.within(null, () => socle.stateOf(null));
     const drifts = [];
     for (const collection of socle.store.collections) {
       const objects = Object.values(state[collection] ?? {});
       if (!objects.length) continue;
-      const declared = declaredColumnsOf(collection);
+      const champs = planParCollection.get(collection)?.champs ?? new Map();
       const schema = {
-        names: new Set(declared.keys()),
-        fields: new Map([...declared].map(([k, type]) => [k, { col: k, type }])),
+        names: new Set([...champs.values()].map((c) => c.col)),
+        fields: champs,
       };
       const req = requiredFields(objects);
-      if (missingColumns(schema, req).length) {
-        const missing = [...req.entries()].filter(([k, t]) => {
-          const cur = declared.get(k);
-          return !cur || (t && cur !== 'jsonb' && cur !== t);
-        });
-        drifts.push(`${collection}: ${missing.map(([k, t]) => `${k}(obs=${t ?? 'jsonb'}, decl=${declared.get(k) ?? 'ABSENT'})`).join(', ')}`);
+      const manq = missingColumns(schema, req);
+      if (manq.length) {
+        drifts.push(`${collection}: ${manq.map((m) => `${m.champ}(obs=${m.type}, decl=${m.colonne ?? 'ABSENT'})`).join(', ')}`);
       }
     }
     assert.deepEqual(drifts, [], `Dérive de la déclaration du schéma (écriture refusée en production) :\n${drifts.join('\n')}`);

@@ -11,6 +11,7 @@
 // Le site (api/) ne fait aucune DDL : il utilise la base telle que cet installateur l'a mise en place. Les bases
 // d'essai (tests, e2e, jeux d'essai) sont installées par ce même code, à chaque fois.
 import { decrireEntites, controlesRelations, imposerPresence } from '../schema/entites.mjs';
+import { DETAILS_PAR_PARENT, installerDetails } from '../schema/details.mjs';
 import pg from 'pg';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -42,14 +43,38 @@ function nomDeColonne(champ, pris) {
   }
 }
 
-/** Colonnes métier d'une table : champ → { col, type }, dans l'ordre de la déclaration, au type métier. */
-function colonnesDe(table, declarees, techniques) {
+const CHAMPS_TECHNIQUES = Object.freeze({
+  id: { col: 'id', type: 'text' },
+  userId: { col: 'user_id', type: 'text' },
+  revision: { col: 'revision', type: 'bigint' },
+});
+const CHAMPS_META = new Set(['provenance', 'lastChange']);
+
+/** Colonnes d'une table : champ → { col, type, stockage }, sans dupliquer la plomberie OM. */
+function colonnesDe(table, declarees, techniques, { kind = null, entite = true } = {}) {
   const pris = new Set(techniques);
   const champs = new Map();
   for (const [champ, type] of declarees) {
+    if (entite && Object.hasOwn(CHAMPS_TECHNIQUES, champ)) {
+      champs.set(champ, { ...CHAMPS_TECHNIQUES[champ], stockage: 'technique' });
+      continue;
+    }
+    if (entite && champ === 'kind' && kind) {
+      champs.set(champ, { col: 'kind', type: 'text', stockage: 'constante' });
+      continue;
+    }
+    if (entite && CHAMPS_META.has(champ)) {
+      champs.set(champ, { col: champ, type: 'jsonb', stockage: 'meta' });
+      continue;
+    }
     const col = nomDeColonne(champ, pris);
     pris.add(col);
-    champs.set(champ, { col, type: typeMetier(table, champ, type) });
+    champs.set(champ, { col, type: typeMetier(table, champ, type), stockage: 'colonne' });
+  }
+  if (entite) {
+    for (const detail of DETAILS_PAR_PARENT.get(table) ?? []) {
+      champs.set(detail.champ, { col: detail.table, type: 'jsonb', stockage: 'detail' });
+    }
   }
   return champs;
 }
@@ -62,12 +87,16 @@ export async function planDInstallation({ modules, collections } = {}) {
   let liste = collections;
   let espaceDe = () => null;
   const desModules = new Map();
+  const kindDe = new Map();
   utiliserApplications(null);
+  const installes = modules ?? (await import('../../api/src/modules/index.mjs')).SOCLE_MODULES;
+  const registre = new Registry();
+  for (const m of installes) registre.register(m);
+  for (const [k, def] of registre.kinds) {
+    if (!kindDe.has(def.collection)) kindDe.set(def.collection, k);
+  }
   if (!liste) {
-    const installes = modules ?? (await import('../../api/src/modules/index.mjs')).SOCLE_MODULES;
     utiliserApplications(installes.find((m) => m.id === 'applications')?.applications ?? []);
-    const registre = new Registry();
-    for (const m of installes) registre.register(m);
     const catalogue = buildCatalog(registre);
     liste = catalogue.collections;
     espaceDe = catalogue.spaceOf;
@@ -78,13 +107,14 @@ export async function planDInstallation({ modules, collections } = {}) {
   }
   const plan = [...new Set([...SYSTEM_COLLECTIONS, ...liste])].map((collection) => {
     const table = tableOf(collection);
+    const kind = kindDe.get(collection) ?? null;
     const declarees = declaredColumnsOf(collection);
     for (const [champ, type] of Object.entries(desModules.get(collection) ?? {})) if (!declarees.has(champ)) declarees.set(champ, type);
     const index = declaredIndexesOf(collection);
     for (const idx of index) if (!declarees.has(idx.field)) declarees.set(idx.field, idx.type ?? 'text');
-    const champs = colonnesDe(table, declarees, COLONNES_TECHNIQUES);
+    const champs = colonnesDe(table, declarees, COLONNES_TECHNIQUES, { kind, entite: true });
     return {
-      collection, table, espace: espaceDe(collection), systeme: isSystemOnlyCollection(collection),
+      collection, table, kind, espace: espaceDe(collection), systeme: isSystemOnlyCollection(collection),
       champs, index,
       businessIndexes: declaredBusinessIndexesOf(collection),
       foreignKeys: declaredForeignKeysOf(collection, table, champs),
@@ -95,12 +125,12 @@ export async function planDInstallation({ modules, collections } = {}) {
 
 /** Script de création des tables du plan, de leurs index et de leur inscription dans les catalogues. */
 export function scriptDesTables(plan) {
-  const nulls = q(COLONNES_TECHNIQUES[4]);
   const lignes = [];
   const catalogue = [];
   for (const t of plan) {
-    const colonnes = [...t.champs.values()].map(({ col, type }) => `, ${q(col)} ${type}`).join('');
-    lignes.push(`CREATE TABLE ${q(t.table)} (id text PRIMARY KEY, user_id text, revision bigint NOT NULL, ord bigserial, ${nulls} text[] NOT NULL DEFAULT '{}'${colonnes});`);
+    const physiques = [...t.champs.values()].filter((c) => c.stockage === 'colonne');
+    const colonnes = physiques.map(({ col, type }) => `, ${q(col)} ${type}`).join('');
+    lignes.push(`CREATE TABLE ${q(t.table)} (id text PRIMARY KEY, user_id text, revision bigint, ord bigserial${colonnes});`);
     lignes.push(`CREATE INDEX ${q(t.table + '_user')} ON ${q(t.table)} (user_id, ord);`);
     if (t.uniqueTenant) {
       lignes.push(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(`u_${t.table}_user_id`)} UNIQUE (user_id, id);`);
@@ -117,8 +147,8 @@ export function scriptDesTables(plan) {
         lignes.push(`CREATE ${bidx.unique ? 'UNIQUE ' : ''}INDEX ${q(bidx.name)} ON ${q(t.table)} (${cols})${bidx.where ? ` WHERE ${bidx.where}` : ''};`);
       }
     }
-    lignes.push(`INSERT INTO "PARAM_tables" (collection, table_name, section, space, systeme) VALUES (${litteral(t.collection)}, ${litteral(t.table)}, ${litteral(sectionPrefixOfTable(t.table))}, ${t.espace ? litteral(t.espace) : 'NULL'}, ${t.systeme});`);
-    for (const [champ, { col, type }] of t.champs) catalogue.push([t.table, champ, col, type]);
+    lignes.push(`INSERT INTO "PARAM_tables" (collection, table_name, section, space, systeme, kind) VALUES (${litteral(t.collection)}, ${litteral(t.table)}, ${litteral(sectionPrefixOfTable(t.table))}, ${t.espace ? litteral(t.espace) : 'NULL'}, ${t.systeme}, ${t.kind ? litteral(t.kind) : 'NULL'});`);
+    for (const [champ, { col, type, stockage }] of t.champs) catalogue.push([t.table, champ, col, type, stockage]);
   }
   for (const t of plan) {
     const requis = t.obligatoires.map(litteral).join(', ');
@@ -129,14 +159,16 @@ export function scriptDesTables(plan) {
     lignes.push(`INSERT INTO "PARAM_relations" (nom, table_name, field_key, column_name, target_table) VALUES (${valeurs});`);
   }
   // Journal des commandes : ses champs ont aussi leur colonne et leur place dans le catalogue.
-  const journal = colonnesDe('PARAM_journal', new Map(Object.entries(COLONNES_DU_JOURNAL)), COLONNES_TECHNIQUES_DU_JOURNAL);
+  const journal = colonnesDe('PARAM_journal', new Map(Object.entries(COLONNES_DU_JOURNAL)), COLONNES_TECHNIQUES_DU_JOURNAL, { entite: false });
   for (const [champ, { col, type }] of journal) {
     lignes.push(`ALTER TABLE "PARAM_journal" ADD COLUMN ${q(col)} ${type};`);
-    catalogue.push(['PARAM_journal', champ, col, type]);
+    catalogue.push(['PARAM_journal', champ, col, type, 'colonne']);
   }
-  for (const [table, champ, col] of catalogue) lignes.push(`COMMENT ON COLUMN ${q(table)}.${q(col)} IS ${litteral(COMMENTAIRE + champ)};`);
+  for (const [table, champ, col, , stockage] of catalogue) {
+    if (stockage === 'colonne') lignes.push(`COMMENT ON COLUMN ${q(table)}.${q(col)} IS ${litteral(COMMENTAIRE + champ)};`);
+  }
   if (catalogue.length) {
-    lignes.push(`INSERT INTO "PARAM_colonnes" (table_name, field_key, column_name, column_type) VALUES\n${catalogue
+    lignes.push(`INSERT INTO "PARAM_colonnes" (table_name, field_key, column_name, column_type, stockage) VALUES\n${catalogue
       .map((c) => `(${c.map(litteral).join(', ')})`).join(',\n')};`);
   }
   // Source unique des états et transitions (shared/etats.mjs → PARAM_etats & PARAM_transitions).
@@ -317,6 +349,7 @@ export async function installer(url, { modules, collections, recharger } = {}) {
     }
     await client.query(TABLES_DE_BASE);
     await client.query(scriptDesTables(plan));
+    await installerDetails(client, plan);
     const recharge = recharger ? await recharger(client, plan) : null;
     const garantiesNonValidees = await poserGaranties(client, plan);
     await installerObjets(client, plan.map((t) => t.table), version);

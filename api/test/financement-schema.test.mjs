@@ -80,16 +80,16 @@ test('FN_ F1/F5 · contraintes natives PostgreSQL (FK composites multi-tenant DE
 
     // 2. Insertion valide : 2 utilisateurs, 1 enveloppe, 1 projet lié, 1 tâche avec jauge NÉGATIVE sans limite.
     await c.query(`
-      INSERT INTO "FN_envelopes" (id, user_id, revision, data_id, kind, "userId", data_revision, "targetType", "fundingSource", "amountCents", "allocationDate", status)
-      VALUES ('env_p1', 'usr_a', 1, 'env_p1', 'envelope', 'usr_a', 1, 'coreProject', 'cycle', 100000, '2026-11-01', 'active')
+      INSERT INTO "FN_envelopes" (id, user_id, revision, "targetType", "fundingSource", "amountCents", "allocationDate", status)
+      VALUES ('env_p1', 'usr_a', 1, 'coreProject', 'cycle', 100000, '2026-11-01', 'active')
     `);
     await c.query(`
-      INSERT INTO "MP_core_projects" (id, user_id, revision, data_id, kind, "userId", data_revision, title, "envelopeId", "envelopeAmountCents")
-      VALUES ('prj_p1', 'usr_a', 1, 'prj_p1', 'coreProject', 'usr_a', 1, 'Projet 1', 'env_p1', 100000)
+      INSERT INTO "MP_core_projects" (id, user_id, revision, title, "envelopeId", "envelopeAmountCents")
+      VALUES ('prj_p1', 'usr_a', 1, 'Projet 1', 'env_p1', 100000)
     `);
     await c.query(`
-      INSERT INTO "MP_tasks" (id, user_id, revision, data_id, kind, "userId", data_revision, "projectId", title, status, "allocatedShareCents", "budgetGaugeCents", "effectiveSpentCents")
-      VALUES ('tsk_1', 'usr_a', 1, 'tsk_1', 'task', 'usr_a', 1, 'prj_p1', 'Tâche 1', 'doing', 20000, -450000, 470000)
+      INSERT INTO "MP_tasks" (id, user_id, revision, "projectId", title, status, "allocatedShareCents", "budgetGaugeCents", "effectiveSpentCents")
+      VALUES ('tsk_1', 'usr_a', 1, 'prj_p1', 'Tâche 1', 'doing', 20000, -450000, 470000)
     `);
     const { rows: [t1] } = await c.query(`SELECT "allocatedShareCents", "budgetGaugeCents", "effectiveSpentCents" FROM "MP_tasks" WHERE id = 'tsk_1'`);
     assert.deepEqual(t1, { allocatedShareCents: '20000', budgetGaugeCents: '-450000', effectiveSpentCents: '470000' });
@@ -107,8 +107,8 @@ test('FN_ F1/F5 · contraintes natives PostgreSQL (FK composites multi-tenant DE
     // 4. FK composite multi-tenant : interdit d'attacher l'enveloppe de usr_a à un projet de usr_b (23503 au COMMIT).
     await assert.rejects(
       c.query(`
-        INSERT INTO "MP_core_projects" (id, user_id, revision, data_id, kind, "userId", data_revision, title, "envelopeId")
-        VALUES ('prj_b', 'usr_b', 1, 'prj_b', 'coreProject', 'usr_b', 1, 'Cross-tenant', 'env_p1')
+        INSERT INTO "MP_core_projects" (id, user_id, revision, title, "envelopeId")
+        VALUES ('prj_b', 'usr_b', 1, 'Cross-tenant', 'env_p1')
       `),
       (err) => err.code === '23503' && err.constraint === 'fk_MP_core_projects_envelopeId',
     );
@@ -116,59 +116,59 @@ test('FN_ F1/F5 · contraintes natives PostgreSQL (FK composites multi-tenant DE
     // 5. Index unique partiel MP_core_projects_envelopeId_uniq : une enveloppe = au plus 1 projet.
     await assert.rejects(
       c.query(`
-        INSERT INTO "MP_core_projects" (id, user_id, revision, data_id, kind, "userId", data_revision, title, "envelopeId")
-        VALUES ('prj_p2', 'usr_a', 1, 'prj_p2', 'coreProject', 'usr_a', 1, 'Doublon', 'env_p1')
+        INSERT INTO "MP_core_projects" (id, user_id, revision, title, "envelopeId")
+        VALUES ('prj_p2', 'usr_a', 1, 'Doublon', 'env_p1')
       `),
       (err) => err.code === '23505' && err.constraint === 'MP_core_projects_envelopeId_uniq',
     );
     await c.query(`
-      INSERT INTO "MP_core_projects" (id, user_id, revision, data_id, kind, "userId", data_revision, title)
-      VALUES ('prj_n1', 'usr_a', 1, 'prj_n1', 'coreProject', 'usr_a', 1, 'Sans env 1'),
-             ('prj_n2', 'usr_a', 1, 'prj_n2', 'coreProject', 'usr_a', 1, 'Sans env 2')
+      INSERT INTO "MP_core_projects" (id, user_id, revision, title)
+      VALUES ('prj_n1', 'usr_a', 1, 'Sans env 1'),
+             ('prj_n2', 'usr_a', 1, 'Sans env 2')
     `);
 
     // 6. FK croisée DEFERRABLE INITIALLY DEFERRED : demande ↔ dépassement créés dans la même transaction.
     await c.query('BEGIN');
     await c.query(`
-      INSERT INTO "FN_envelope_requests" (id, user_id, revision, data_id, kind, "userId", data_revision, "envelopeId", "overrunId", "requesterType", "requesterId", "amountCents", status)
-      VALUES ('fnr_1', 'usr_a', 1, 'fnr_1', 'envelopeRequest', 'usr_a', 1, 'env_p1', 'fno_1', 'task', 'tsk_1', 30000, 'awaiting-life')
+      INSERT INTO "FN_envelope_requests" (id, user_id, revision, "envelopeId", "overrunId", "requesterType", "requesterId", "amountCents", status)
+      VALUES ('fnr_1', 'usr_a', 1, 'env_p1', 'fno_1', 'task', 'tsk_1', 30000, 'awaiting-life')
     `);
     await c.query(`
-      INSERT INTO "FN_envelope_overruns" (id, user_id, revision, data_id, kind, "userId", data_revision, "envelopeId", "requestId", "requesterType", "requesterId", "amountCents", status, reason)
-      VALUES ('fno_1', 'usr_a', 1, 'fno_1', 'envelopeOverrun', 'usr_a', 1, 'env_p1', 'fnr_1', 'task', 'tsk_1', 10000, 'pending', 'ventilation')
+      INSERT INTO "FN_envelope_overruns" (id, user_id, revision, "envelopeId", "requestId", "requesterType", "requesterId", "amountCents", status, reason)
+      VALUES ('fno_1', 'usr_a', 1, 'env_p1', 'fnr_1', 'task', 'tsk_1', 10000, 'pending', 'ventilation')
     `);
     await c.query('COMMIT');
 
     // 7. Index uniques partiels métier : au plus 1 dépassement pending par enveloppe et 1 demande ouverte par demandeur.
     await assert.rejects(
       c.query(`
-        INSERT INTO "FN_envelope_overruns" (id, user_id, revision, data_id, kind, "userId", data_revision, "envelopeId", "amountCents", status, reason)
-        VALUES ('fno_2', 'usr_a', 1, 'fno_2', 'envelopeOverrun', 'usr_a', 1, 'env_p1', 5000, 'pending', 'reglement')
+        INSERT INTO "FN_envelope_overruns" (id, user_id, revision, "envelopeId", "amountCents", status, reason)
+        VALUES ('fno_2', 'usr_a', 1, 'env_p1', 5000, 'pending', 'reglement')
       `),
       (err) => err.code === '23505' && err.constraint === 'FN_envelope_overruns_pending_uniq',
     );
     await assert.rejects(
       c.query(`
-        INSERT INTO "FN_envelope_requests" (id, user_id, revision, data_id, kind, "userId", data_revision, "envelopeId", "requesterType", "requesterId", "amountCents", status)
-        VALUES ('fnr_2', 'usr_a', 1, 'fnr_2', 'envelopeRequest', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 10000, 'pending')
+        INSERT INTO "FN_envelope_requests" (id, user_id, revision, "envelopeId", "requesterType", "requesterId", "amountCents", status)
+        VALUES ('fnr_2', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 10000, 'pending')
       `),
       (err) => err.code === '23505' && err.constraint === 'FN_envelope_requests_open_uniq',
     );
     await c.query(`
-      INSERT INTO "FN_envelope_requests" (id, user_id, revision, data_id, kind, "userId", data_revision, "envelopeId", "requesterType", "requesterId", "amountCents", status)
-      VALUES ('fnr_h1', 'usr_a', 1, 'fnr_h1', 'envelopeRequest', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 5000, 'approved'),
-             ('fnr_h2', 'usr_a', 1, 'fnr_h2', 'envelopeRequest', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 8000, 'approved')
+      INSERT INTO "FN_envelope_requests" (id, user_id, revision, "envelopeId", "requesterType", "requesterId", "amountCents", status)
+      VALUES ('fnr_h1', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 5000, 'approved'),
+             ('fnr_h2', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 8000, 'approved')
     `);
 
     // 8. Retour unique par (envelopeId, sourceType, sourceId).
     await c.query(`
-      INSERT INTO "FN_envelope_returns" (id, user_id, revision, data_id, kind, "userId", data_revision, "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence)
-      VALUES ('fnx_1', 'usr_a', 1, 'fnx_1', 'envelopeReturn', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 'Revente', 15000, 'once')
+      INSERT INTO "FN_envelope_returns" (id, user_id, revision, "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence)
+      VALUES ('fnx_1', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 'Revente', 15000, 'once')
     `);
     await assert.rejects(
       c.query(`
-        INSERT INTO "FN_envelope_returns" (id, user_id, revision, data_id, kind, "userId", data_revision, "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence)
-        VALUES ('fnx_2', 'usr_a', 1, 'fnx_2', 'envelopeReturn', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 'Doublon', 5000, 'once')
+        INSERT INTO "FN_envelope_returns" (id, user_id, revision, "envelopeId", "sourceType", "sourceId", label, "amountCents", cadence)
+        VALUES ('fnx_2', 'usr_a', 1, 'env_p1', 'task', 'tsk_1', 'Doublon', 5000, 'once')
       `),
       (err) => err.code === '23505' && err.constraint === 'FN_envelope_returns_source_uniq',
     );
@@ -209,32 +209,32 @@ test('FN_ F1/F5 · rechargerDepuis migre directement une sauvegarde pre-F1 vers 
     await c.query(`
       INSERT INTO "PARAM_partitions" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00.000Z'), ('usr_1', 5, '2026-11-10T00:00:00.000Z');
       INSERT INTO "PARAM_store" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
-      INSERT INTO "SY_users" (id, user_id, revision, data_id, kind, "userId", data_revision, label, "userType")
-      VALUES ('usr_1', 'usr_1', 1, 'usr_1', 'user', 'usr_1', 1, 'Camille', 'individuel');
+      INSERT INTO "SY_users" (id, user_id, revision, label, "userType")
+      VALUES ('usr_1', 'usr_1', 1, 'Camille', 'individuel');
 
-      INSERT INTO "MP_core_projects" (id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt", title)
+      INSERT INTO "MP_core_projects" (id, user_id, revision, "createdAt", "updatedAt", title)
       VALUES
-        ('prj_life', 'usr_1', 1, 'prj_life', 'coreProject', 'usr_1', 1, '2026-11-01T00:00:00Z', '2026-11-01T00:00:00Z', 'Projet de vie'),
-        ('prj_fin',  'usr_1', 2, 'prj_fin',  'coreProject', 'usr_1', 2, '2026-11-02T00:00:00Z', '2026-11-05T00:00:00Z', 'Rénovation'),
-        ('prj_solo', 'usr_1', 1, 'prj_solo', 'coreProject', 'usr_1', 1, '2026-11-03T00:00:00Z', '2026-11-03T00:00:00Z', 'Projet libre');
+        ('prj_life', 'usr_1', 1, '2026-11-01T00:00:00Z', '2026-11-01T00:00:00Z', 'Projet de vie'),
+        ('prj_fin',  'usr_1', 2, '2026-11-02T00:00:00Z', '2026-11-05T00:00:00Z', 'Rénovation'),
+        ('prj_solo', 'usr_1', 1, '2026-11-03T00:00:00Z', '2026-11-03T00:00:00Z', 'Projet libre');
 
-      INSERT INTO "MB_budgets" (id, user_id, revision, data_id, kind, "userId", data_revision, "createdAt", "updatedAt", role, name, "coreProjectId", "parentBudgetId", "allocationCents", "allocationDate", "fundingSource", "taskFundingRequired", "taskCostMode", "hourlyRateCents", essential, "taskSharesCents", "taskReturns")
+      INSERT INTO "MB_budgets" (id, user_id, revision, "createdAt", "updatedAt", role, name, "coreProjectId", "parentBudgetId", "allocationCents", "allocationDate", "fundingSource", "taskFundingRequired", "taskCostMode", "hourlyRateCents", essential, "taskSharesCents", "taskReturns")
       VALUES
-        ('bud_life', 'usr_1', 1, 'bud_life', 'budget', 'usr_1', 1, '2026-11-01T00:00:00Z', '2026-11-01T00:00:00Z', 'life', 'Projet de vie', 'prj_life', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-        ('bud_fin',  'usr_1', 4, 'bud_fin',  'budget', 'usr_1', 4, '2026-11-02T00:00:00Z', '2026-11-08T00:00:00Z', 'standard', 'Rénovation', 'prj_fin', 'bud_life', 200000, '2026-11-02', 'cycle', true, 'time-spent', 3500, true,
+        ('bud_life', 'usr_1', 1, '2026-11-01T00:00:00Z', '2026-11-01T00:00:00Z', 'life', 'Projet de vie', 'prj_life', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+        ('bud_fin',  'usr_1', 4, '2026-11-02T00:00:00Z', '2026-11-08T00:00:00Z', 'standard', 'Rénovation', 'prj_fin', 'bud_life', 200000, '2026-11-02', 'cycle', true, 'time-spent', 3500, true,
          '{"tsk_a": 50000, "tsk_b": 30000}'::jsonb,
          '{"tsk_a": {"label": "Prime énergie", "amountCents": 40000, "cadence": "once", "entryId": null, "entryKind": null, "triggeredAt": null}}'::jsonb);
 
-      INSERT INTO "MP_tasks" (id, user_id, revision, data_id, kind, "userId", data_revision, "projectId", title, status)
+      INSERT INTO "MP_tasks" (id, user_id, revision, "projectId", title, status)
       VALUES
-        ('tsk_a', 'usr_1', 2, 'tsk_a', 'task', 'usr_1', 2, 'prj_fin', 'Peinture', 'doing'),
-        ('tsk_b', 'usr_1', 2, 'tsk_b', 'task', 'usr_1', 2, 'prj_fin', 'Outillage', 'doing');
+        ('tsk_a', 'usr_1', 2, 'prj_fin', 'Peinture', 'doing'),
+        ('tsk_b', 'usr_1', 2, 'prj_fin', 'Outillage', 'doing');
 
-      INSERT INTO "MQ_operations" (id, user_id, revision, data_id, kind, "userId", data_revision, "budgetId", "taskId", direction, label, "amountCents", "realizedAmountCents", date, "realizedDate", "accountingDate", status)
+      INSERT INTO "MQ_operations" (id, user_id, revision, "budgetId", "taskId", direction, label, "amountCents", "realizedAmountCents", date, "realizedDate", "accountingDate", status)
       VALUES
-        ('op_1', 'usr_1', 3, 'op_1', 'operation', 'usr_1', 3, 'bud_fin', 'tsk_a', 'charge', 'Pots', 75000, 75000, '2026-11-04', '2026-11-04', '2026-11-04', 'realized'),
-        ('op_2', 'usr_1', 3, 'op_2', 'operation', 'usr_1', 3, 'bud_fin', 'tsk_b', 'charge', 'Pinceaux', 10000, 10000, '2026-11-04', '2026-11-04', '2026-11-04', 'realized'),
-        ('op_3', 'usr_1', 3, 'op_3', 'operation', 'usr_1', 3, 'bud_fin', 'tsk_b', 'income', 'Avoir', 2500, 2500, '2026-11-05', '2026-11-05', '2026-11-05', 'realized');
+        ('op_1', 'usr_1', 3, 'bud_fin', 'tsk_a', 'charge', 'Pots', 75000, 75000, '2026-11-04', '2026-11-04', '2026-11-04', 'realized'),
+        ('op_2', 'usr_1', 3, 'bud_fin', 'tsk_b', 'charge', 'Pinceaux', 10000, 10000, '2026-11-04', '2026-11-04', '2026-11-04', 'realized'),
+        ('op_3', 'usr_1', 3, 'bud_fin', 'tsk_b', 'income', 'Avoir', 2500, 2500, '2026-11-05', '2026-11-05', '2026-11-05', 'realized');
 
       INSERT INTO "MP_project_overruns" (id, user_id, revision, data_id, kind, "userId", data_revision, "budgetId", "taskId", "taskBudgetRequestId", "amountCents", status, reason, "requestedAt")
       VALUES ('ovr_1', 'usr_1', 4, 'ovr_1', 'projectOverrun', 'usr_1', 4, 'bud_fin', 'tsk_a', 'dmt_1', 25000, 'pending', 'ventilation', '2026-11-06');
@@ -242,10 +242,10 @@ test('FN_ F1/F5 · rechargerDepuis migre directement une sauvegarde pre-F1 vers 
       INSERT INTO "MP_task_budget_requests" (id, user_id, revision, data_id, kind, "userId", data_revision, "budgetId", "taskId", "overrunId", "amountCents", status, "requestedAt")
       VALUES ('dmt_1', 'usr_1', 4, 'dmt_1', 'taskBudgetRequest', 'usr_1', 4, 'bud_fin', 'tsk_a', 'ovr_1', 80000, 'awaiting-life', '2026-11-06');
 
-      INSERT INTO "SY_creation_requests" (id, user_id, revision, "requestKey", command, "userId", status, "createdObjects", result)
+      INSERT INTO "SY_creation_requests" (id, user_id, revision, "requestKey", command, status, "createdObjects", result)
       VALUES
-        ('req-dmt-1', 'usr_1', 1, 'req-dmt-1', 'requestTaskBudget', 'usr_1', 'completed', '[{"id":"dmt_1","kind":"taskBudgetRequest"}]'::jsonb, '{"requestId":"dmt_1"}'::jsonb),
-        ('req-ovr-1', 'usr_1', 1, 'req-ovr-1', 'requestProjectOverrun', 'usr_1', 'completed', '[{"id":"ovr_1","kind":"projectOverrun"},{"id":"fno_1","kind":"envelopeOverrun"}]'::jsonb, '{"overrunId":"ovr_1"}'::jsonb);
+        ('req-dmt-1', 'usr_1', 1, 'req-dmt-1', 'requestTaskBudget', 'completed', '[{"id":"dmt_1","kind":"taskBudgetRequest"}]'::jsonb, '{"requestId":"dmt_1"}'::jsonb),
+        ('req-ovr-1', 'usr_1', 1, 'req-ovr-1', 'requestProjectOverrun', 'completed', '[{"id":"ovr_1","kind":"projectOverrun"},{"id":"fno_1","kind":"envelopeOverrun"}]'::jsonb, '{"overrunId":"ovr_1"}'::jsonb);
     `);
   });
 
@@ -342,18 +342,18 @@ test('FN_ F5 · rechargement F4 → F5 retire proprement les doublons tout en bl
     await c.query(`
       INSERT INTO "PARAM_partitions" (user_id, revision, updated_at) VALUES ('', 1, '2026-11-01T00:00:00Z'), ('usr_1', 3, '2026-11-10T00:00:00Z');
       INSERT INTO "PARAM_store" (key, value) VALUES ('schemaVersion', '"socle-store/0.6"'), ('migrations', '[]');
-      INSERT INTO "SY_users" (id, user_id, revision, data_id, kind, "userId", data_revision, label, "userType")
-      VALUES ('usr_1', 'usr_1', 1, 'usr_1', 'user', 'usr_1', 1, 'Alex', 'individuel');
-      INSERT INTO "FN_envelopes" (id, user_id, revision, data_id, kind, "userId", data_revision, "targetType", "fundingSource", "amountCents", "allocationDate", status)
-      VALUES ('env_1', 'usr_1', 2, 'env_1', 'envelope', 'usr_1', 2, 'coreProject', 'cycle', 120000, '2026-11-01', 'active');
-      INSERT INTO "MP_core_projects" (id, user_id, revision, data_id, kind, "userId", data_revision, title, "envelopeId", "envelopeAmountCents")
-      VALUES ('prj_1', 'usr_1', 2, 'prj_1', 'coreProject', 'usr_1', 2, 'Terrasse', 'env_1', 120000);
-      INSERT INTO "MB_budgets" (id, user_id, revision, data_id, kind, "userId", data_revision, role, name, "coreProjectId", "allocationCents", "allocationDate", "fundingSource")
-      VALUES ('bud_1', 'usr_1', 2, 'bud_1', 'budget', 'usr_1', 2, 'standard', 'Terrasse', 'prj_1', 120000, '2026-11-01', 'cycle');
+      INSERT INTO "SY_users" (id, user_id, revision, label, "userType")
+      VALUES ('usr_1', 'usr_1', 1, 'Alex', 'individuel');
+      INSERT INTO "FN_envelopes" (id, user_id, revision, "targetType", "fundingSource", "amountCents", "allocationDate", status)
+      VALUES ('env_1', 'usr_1', 2, 'coreProject', 'cycle', 120000, '2026-11-01', 'active');
+      INSERT INTO "MP_core_projects" (id, user_id, revision, title, "envelopeId", "envelopeAmountCents")
+      VALUES ('prj_1', 'usr_1', 2, 'Terrasse', 'env_1', 120000);
+      INSERT INTO "MB_budgets" (id, user_id, revision, role, name, "coreProjectId", "allocationCents", "allocationDate", "fundingSource")
+      VALUES ('bud_1', 'usr_1', 2, 'standard', 'Terrasse', 'prj_1', 120000, '2026-11-01', 'cycle');
       INSERT INTO "MP_project_overruns" (id, user_id, revision, data_id, kind, "userId", data_revision, "budgetId", "amountCents", status, reason)
       VALUES ('ovr_old', 'usr_1', 1, 'ovr_old', 'projectOverrun', 'usr_1', 1, 'bud_1', 10000, 'billed', 'reglement');
-      INSERT INTO "FN_envelope_overruns" (id, user_id, revision, data_id, kind, "userId", data_revision, "envelopeId", "amountCents", status, reason)
-      VALUES ('fno_old', 'usr_1', 1, 'fno_old', 'envelopeOverrun', 'usr_1', 1, 'env_1', 10000, 'billed', 'reglement');
+      INSERT INTO "FN_envelope_overruns" (id, user_id, revision, "envelopeId", "amountCents", status, reason)
+      VALUES ('fno_old', 'usr_1', 1, 'env_1', 10000, 'billed', 'reglement');
     `);
   });
 
