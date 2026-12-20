@@ -518,10 +518,10 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
     assert.ok(filtres.length >= 13, `filtres standard introuvables : ${filtres.length}`);
     // Les fonctions de la boîte à outils (outils."FUNC_…") vivent dans le schéma commun « outils ».
     const outils = ['FUNC_dans_periode', 'FUNC_mois_ecoules'];
-    assert.deepEqual(fonctions, [...filtres.filter((f) => !outils.includes(f)), 'FUNC_MP_cout_projet', 'FUNC_CL_cycle_actif', 'FUNC_MQ_date_imputation', 'FUNC_MQ_ecart',
+    assert.deepEqual(fonctions, [...filtres.filter((f) => !outils.includes(f)), 'FUNC_CL_cle_rang', 'FUNC_MP_cout_projet', 'FUNC_CL_cycle_actif', 'FUNC_MQ_date_imputation', 'FUNC_MQ_ecart',
       'FUNC_CL_id_cycle', 'FUNC_CL_periode_cle', 'FUNC_CL_periode_debut', 'FUNC_CL_periode_fin', 'FUNC_CL_periode_rang',
       'FUNC_MB_fenetre_debut', 'FUNC_MB_fenetre_fin', 'FUNC_MQ_montant_affiche', 'FUNC_MB_moyenne_mensuelle', 'FUNC_MB_occurrences', 'FUNC_MB_ref_poste',
-      'FUNC_FN_source_financement', 'FUNC_MP_source_financement', 'FUNC_MQ_tresorerie'].sort());
+      'FUNC_FN_source_financement', 'FUNC_MP_source_financement', 'FUNC_MB_statut_echeance', 'FUNC_MQ_tresorerie'].sort());
 
     // Occurrences des récurrences : la fonction SQL rend les mêmes dates que occurrenceDates, fins de mois,
     // 29 février, fin de récurrence et fenêtres avant la première date compris.

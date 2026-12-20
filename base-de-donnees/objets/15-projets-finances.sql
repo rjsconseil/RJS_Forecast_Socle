@@ -43,12 +43,11 @@ BEGIN
       WHERE v.actif
     ),
     f AS (
-      SELECT v.vie, b.id, p."envelopeId", f.regime, f.deficit, f."allocationCents", f."paidCents", f."approvedOverrunCents",
+      SELECT v.vie, b.id, b."envelopeId", f.regime, f.deficit, f."allocationCents", f."paidCents", f."approvedOverrunCents",
              f."billedOverrunCents", f."sharesCents", f."availableCents", f."remainingCents"
       FROM v
-      JOIN "MB_budgets" b ON b.user_id = $1 AND b.role = 'standard' AND b."parentBudgetId" = v.vie
-      JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
-      JOIN "FUNC_FN_enveloppes"($1, $2) f ON f.id = p."envelopeId"
+      CROSS JOIN LATERAL "FUNC_MB_budgets_cycle"($1, v.vie, false, false) b
+      JOIN "FUNC_FN_enveloppes"($1, $2) f ON f.id = b."envelopeId"
     ),
     s AS (SELECT x."budgetId", x."periodStart", x."projectPaidCents" FROM "FUNC_MB_sommes_periodes"($1, $2) x),
     pf AS (
@@ -125,15 +124,13 @@ BEGIN
 END $$;
 
 -- Financement des projets cycle par cycle : pour chaque projet du budget de vie et chacune des 12 dernières périodes du
--- cycle jusqu'à la courante ("FUNC_CL_vie_cadre"), les dépenses validées du projet imputées au cycle dont la date
+-- cycle jusqu'à la courante ("FUNC_CL_cadre_periodes"), les dépenses validées du projet imputées au cycle dont la date
 -- d'imputation tombe dans la période ("VIEW_MP_imputations", coût signé), puis le total de chaque période. Un projet
 -- sans dépense dans une période garde sa ligne à zéro (jointure ouverte).
 CREATE OR REPLACE FUNCTION "FUNC_MP_vie_financement"(profil text, jour date)
 RETURNS TABLE (id text, "budgetId" text, "periodKey" text, cents bigint)
 LANGUAGE sql STABLE AS $$
-  WITH c AS (SELECT x.vie, x."periodKey", x."periodStart", x."periodEnd", x.rank FROM "FUNC_CL_vie_cadre"(profil, jour) x),
-  p AS (SELECT c.vie, c."periodKey", c."periodStart", c."periodEnd" FROM c
-        WHERE c.rank > (SELECT max(q.rank) FROM c q WHERE q.vie = c.vie) - 12),
+  WITH p AS (SELECT x.vie, x."periodKey", x."periodStart", x."periodEnd" FROM "FUNC_CL_cadre_periodes"(profil, jour, 12) x),
   b AS (SELECT p.vie, p."periodKey", p."periodStart", p."periodEnd", x.id
         FROM p JOIN "MB_budgets" x ON x.user_id = profil AND x.role = 'standard' AND x."parentBudgetId" = p.vie),
   r AS (

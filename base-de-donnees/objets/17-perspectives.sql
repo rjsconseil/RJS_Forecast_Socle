@@ -13,9 +13,7 @@ RETURNS TABLE (id text, "periodKey" text, "budgetId" text, "receivedCents" bigin
 LANGUAGE sql STABLE AS $$
   WITH p AS (
     SELECT c."periodKey", c."periodStart", c."periodEnd"
-    FROM "FUNC_CL_vie_cadre"(profil, jour) c
-    JOIN "CL_cycle_links" l ON (l.user_id, l.id) = (profil, c."cycleLinkId")
-    WHERE l.state = 'active'
+    FROM "FUNC_CL_cadre_periodes"(profil, jour) c
   ),
   r AS (
     SELECT p."periodKey", d."budgetId", sum(d.income_cents)::bigint AS recu, sum(d.expense_cents)::bigint AS depense,
@@ -62,7 +60,7 @@ BEGIN
   RETURN QUERY EXECUTE format($q$
     WITH v AS (SELECT DISTINCT m."budgetId" AS vie FROM "CL_bpm_compositions" m WHERE m.user_id = $1),
     l AS (SELECT k.id FROM "CL_cycle_links" k WHERE k.user_id = $1 AND k.state = 'active' ORDER BY k.id LIMIT 1),
-    o AS (SELECT min(c."ouvertDepuis") AS ouvert FROM "FUNC_CL_vie_cadre"($1, $2) c JOIN l ON l.id = c."cycleLinkId"),
+    o AS (SELECT min(c."ouvertDepuis") AS ouvert FROM "FUNC_CL_liaisons_cadre"($1, $2) c JOIN l ON l.id = c."cycleLinkId"),
     f AS (
       SELECT greatest(least(coalesce(o.ouvert, $2 - 366), $2 - 366), $2 - 730) AS debut FROM o
     ),

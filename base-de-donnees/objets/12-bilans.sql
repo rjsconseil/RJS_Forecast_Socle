@@ -12,110 +12,21 @@
 -- Un bilan enregistré à la clôture ne change plus : ses chiffres sont relus tels quels dans la clôture (colonne bilan).
 -- Le site lit ces lignes par les lectures `bilans`, `bilansProjets`, `bilansPostes`, `bilansTotaux`, `bilansRegistre` et
 -- n'additionne plus rien : il compose les textes (faits marquants) à partir de ces chiffres et des métriques du cycle.
--- Les lignes du registre (budget de vie et projets imputés au cycle, avec leur poste et leur nature) sont lues par
--- deux fonctions communes de la section Budget, FUNC_MB_lignes_reglees et FUNC_MB_lignes_prevues.
-
--- ===================================================================================================================
--- Lignes du registre (section Budget, fonctions communes)
--- ===================================================================================================================
-
--- Libellé d'un poste standard (réglage budget.centresStandards), ou « <clé> (retiré) » quand il n'existe plus.
-CREATE OR REPLACE FUNCTION "FUNC_MB_poste_standard"(cle text) RETURNS text
-LANGUAGE sql STABLE AS $$
-  SELECT coalesce(
-    (SELECT s.valeur ->> 'label'
-     FROM jsonb_array_elements(coalesce(outils."FUNC_reglage"('budget.centresStandards'), '[]'::jsonb)) WITH ORDINALITY AS s(valeur, n)
-     WHERE s.valeur ->> 'key' = cle
-     ORDER BY s.n
-     LIMIT 1),
-    coalesce(cle, 'null') || ' (retiré)') $$;
-
--- Lignes réglées du registre d'un budget de vie sur une fenêtre : ses mouvements réglés à leur date réelle, et les
--- mouvements validés des projets qu'il finance par le cycle, à leur date d'imputation (comptés dans le cycle de leur
--- validation). Chaque mouvement est relié à son budget (nom, rôle) et à son poste (fiche personnelle ou poste
--- standard du réglage) ; un poste disparu garde la ligne, sans libellé. La nature d'une charge suit le réglage
--- bpm.chargesIndispensables : indispensable, courante, ou projet pour les charges des projets de la vie.
-CREATE OR REPLACE FUNCTION "FUNC_MB_lignes_reglees"(profil text, vie text, debut date, fin date)
-RETURNS TABLE (id text, "budgetId" text, direction text, "realizedCents" bigint, "realizedDate" date,
-               "selectedDate" date, label text, "costCenterRef" text, "costCenterLabel" text,
-               "projectCharge" boolean, "budgetName" text, nature text)
-LANGUAGE sql STABLE AS $$
-  WITH l AS (
-    SELECT o.id, o."budgetId", o.direction, o."realizedAmountCents" AS cents, o."realizedDate" AS reelle,
-           "FUNC_MQ_date_imputation"(o."accountingDate", o."realizedDate") AS choisie, o.label, o."costCenterId",
-           o."standardCostCenter", false AS projet
-    FROM "MQ_operations" o
-    WHERE o.user_id = profil AND o."budgetId" = vie AND "FUNC_MQ_mouvement_regle"(o.status)
-      AND outils."FUNC_dans_periode"(o."realizedDate", debut, fin)
-    UNION ALL
-    SELECT o.id, o."budgetId", o.direction, o."realizedAmountCents", o."realizedDate", i."effectiveAccountingDate",
-           o.label, o."costCenterId", o."standardCostCenter", true
-    FROM "VIEW_MP_imputations" i
-    JOIN "MQ_operations" o ON (o.user_id, o.id) = (i.user_id, i.id)
-    WHERE i.user_id = profil AND i."parentBudgetId" = vie AND i."effectiveFundingSource" = 'cycle'
-      AND outils."FUNC_dans_periode"(i."effectiveAccountingDate", debut, fin)
-  )
-  SELECT l.id, l."budgetId", l.direction, l.cents, l.reelle, l.choisie, btrim(l.label),
-         "FUNC_MB_ref_poste"(l."costCenterId", l."standardCostCenter"),
-         CASE WHEN l."costCenterId" IS NOT NULL THEN c.label ELSE "FUNC_MB_poste_standard"(l."standardCostCenter") END,
-         l.projet, b.name,
-         CASE WHEN l.direction <> 'charge' THEN NULL
-              WHEN l.projet OR b.role = 'standard' THEN 'projet'
-              WHEN coalesce(outils."FUNC_reglage"('bpm.chargesIndispensables'), '[]'::jsonb)
-                   ? "FUNC_MB_ref_poste"(l."costCenterId", l."standardCostCenter") THEN 'indispensable'
-              ELSE 'courante' END
-  FROM l
-  JOIN "MB_budgets" b ON (b.user_id, b.id) = (profil, l."budgetId")
-  LEFT JOIN "MB_cost_centers" c ON (c.user_id, c.id) = (profil, l."costCenterId") $$;
-
--- Lignes prévues d'un budget sur une fenêtre, par date prévue (mouvements et occurrences attendues de ses
--- récurrences, "FUNC_MB_echeances"), avec leur état au jour donné : réglée, non réalisée (sa date tombe dans une
--- période close du cycle), en retard, du jour ou à venir.
-CREATE OR REPLACE FUNCTION "FUNC_MB_lignes_prevues"(profil text, budget text, lien text, debut date, fin date, jour date)
-RETURNS TABLE (id text, direction text, "plannedDate" date, "plannedCents" bigint, settled boolean, status text)
-LANGUAGE sql STABLE AS $$
-  SELECT e.id, e.direction, e."plannedDate", e."plannedCents", e.settled,
-         CASE WHEN e.settled THEN 'settled'
-              WHEN EXISTS (SELECT 1 FROM "CL_closures" k
-                           WHERE k.user_id = profil AND k."cycleLinkId" = lien
-                             AND outils."FUNC_dans_periode"(e."plannedDate", k."periodStart", k."periodEnd")) THEN 'unrealized'
-              WHEN e."plannedDate" < jour THEN 'late'
-              WHEN e."plannedDate" = jour THEN 'due'
-              ELSE 'pending' END
-  FROM "FUNC_MB_echeances"(profil, debut, fin, jour) e
-  WHERE e."budgetId" = budget $$;
+-- Les lignes du registre (budget de vie et projets imputés au cycle, avec leur poste et leur nature) et les cadres de
+-- périodes/lignes sont partagés par 07-cycles.sql (FUNC_CL_cadre_periodes) et 11-budget.sql (FUNC_MB_lignes_reglees,
+-- FUNC_MB_lignes_prevues_cadre, FUNC_MB_budgets_cycle, FUNC_MB_postes_profil).
 
 -- ===================================================================================================================
 -- Bilans (fonctions d'appoint des procédures)
 -- ===================================================================================================================
 
--- Périodes lues par les bilans : les 36 dernières périodes du cycle de la composition du profil, jusqu'à la courante
--- ("FUNC_CL_periodes"). Chacune est reliée à sa clôture (résultat versé, plafonds et épargne visée figés, bilan
--- enregistré) quand elle en a une, d'où la jointure ouverte, et au budget de vie et au patrimoine de la composition.
-CREATE OR REPLACE FUNCTION "FUNC_CL_periodes_bilans"(profil text, jour date)
-RETURNS TABLE ("cycleLinkId" text, "periodKey" text, "periodStart" date, "periodEnd" date, rank integer,
-               status text, "closureId" text, "closureResultCents" bigint, "capsFrozen" boolean,
-               "bilanRecorded" boolean, "capitalizedCents" bigint, "projectsCents" bigint,
-               "withdrawnCents" bigint, "receivedCents" bigint, "spentCents" bigint,
-               vie text, "patrimoineId" text)
-LANGUAGE sql STABLE AS $$
-  SELECT p."cycleLinkId", p."periodKey", p."periodStart", p."periodEnd", p.rank,
-         CASE WHEN k.id IS NOT NULL THEN 'closed' WHEN p."periodEnd" < jour THEN 'ended' ELSE 'current' END,
-         k.id, k."resultCents", coalesce(k."capsFrozen", false),
-         coalesce(k."bilanRecorded", false), k."capitalizedCents", k."projectsCents",
-         k."withdrawnCents", k."receivedCents", k."spentCents", m."budgetId", m."patrimoineId"
-  FROM "FUNC_CL_periodes"(profil, jour) p
-  JOIN "CL_cycle_links" l ON (l.user_id, l.id) = (profil, p."cycleLinkId")
-  JOIN "CL_bpm_compositions" m ON (m.user_id, m.id) = (profil, l."bpmCompositionId")
-  LEFT JOIN "CL_closures" k ON (k.user_id, k."cycleLinkId", k."periodKey") = (profil, p."cycleLinkId", p."periodKey")
-  WHERE p.rank > (SELECT max(x.rank) FROM "FUNC_CL_periodes"(profil, jour) x WHERE x."cycleLinkId" = p."cycleLinkId") - 36 $$;
-
--- Projets de la vie dans chaque bilan : pour chaque période, chaque budget de projet du profil et chaque source de
--- financement, ce que le projet a réglé dans la période (agrégat financement.depenseNette des mouvements validés imputés
--- au cycle, ou prélevés sur le patrimoine), depuis toujours jusqu'à la fin de la période, son enveloppe et si elle
--- a été attribuée pendant la période. Un projet est relié à son projet du noyau (titre) quand il existe. Seuls les
--- projets qui ont réglé quelque chose ou reçu leur enveloppe dans la période restent, du plus coûteux au moins
--- coûteux. Un bilan enregistré à la clôture rend ses projets tels qu'enregistrés.
+-- Projets de la vie dans chaque bilan : pour chaque période (36 dernières périodes, FUNC_CL_cadre_periodes), chaque
+-- budget de projet du profil et chaque source de financement, ce que le projet a réglé dans la période (agrégat
+-- financement.depenseNette des mouvements validés imputés au cycle, ou prélevés sur le patrimoine), depuis toujours
+-- jusqu'à la fin de la période, son enveloppe et si elle a été attribuée pendant la période. Un projet est relié à son
+-- projet du noyau (titre) quand il existe. Seuls les projets qui ont réglé quelque chose ou reçu leur enveloppe dans
+-- la période restent, du plus coûteux au moins coûteux. Un bilan enregistré à la clôture rend ses projets tels
+-- qu'enregistrés.
 CREATE OR REPLACE FUNCTION "FUNC_CL_bilans_projets"(profil text, jour date)
 RETURNS TABLE (id text, "periodKey" text, rang integer, "fundingSource" text, "budgetId" text, "coreProjectId" text,
                name text, "paidCents" bigint, "paymentCount" integer, "allocationCents" bigint, "allocationDate" date,
@@ -123,14 +34,11 @@ RETURNS TABLE (id text, "periodKey" text, rang integer, "fundingSource" text, "b
 LANGUAGE plpgsql STABLE AS $$
 BEGIN
   RETURN QUERY EXECUTE format($q$
-    WITH p AS (SELECT x."periodKey", x."periodStart", x."periodEnd", x."closureId", x."bilanRecorded", x.vie FROM "FUNC_CL_periodes_bilans"($1, $2) x),
+    WITH p AS (SELECT x."periodKey", x."periodStart", x."periodEnd", x."closureId", x."bilanRecorded", x.vie FROM "FUNC_CL_cadre_periodes"($1, $2, 36) x),
     s AS (
-      SELECT b.id, b.ord, b."coreProjectId", coalesce(t.title, b.name) AS nom, e."amountCents" AS "allocationCents",
-             e."allocationDate", coalesce(e."fundingSource", 'cycle') AS source_budget
-      FROM "MB_budgets" b
-      LEFT JOIN "MP_core_projects" t ON (t.user_id, t.id) = (b.user_id, b."coreProjectId")
-      LEFT JOIN "FN_envelopes" e ON (e.user_id, e.id) = (t.user_id, t."envelopeId")
-      WHERE b.user_id = $1 AND b.role = 'standard'
+      SELECT b.id, b.ord, b."coreProjectId", b.name AS nom, b."allocationCents",
+             b."allocationDate", coalesce(b."fundingSource", 'cycle') AS source_budget
+      FROM "FUNC_MB_budgets_cycle"($1, NULL, false, false) b
     ),
     f AS (SELECT 'cycle'::text AS source, 1 AS ordre UNION ALL SELECT 'patrimoine', 2),
     -- Mouvements validés des projets financés par le budget de vie, avec leur date d'imputation et leur source.
@@ -203,7 +111,7 @@ BEGIN
   RETURN QUERY EXECUTE format($q$
     WITH p AS (
       SELECT x."periodKey", x."periodStart", x."periodEnd", x."closureId", x."capsFrozen", x.vie
-      FROM "FUNC_CL_periodes_bilans"($1, $2) x
+      FROM "FUNC_CL_cadre_periodes"($1, $2, 36) x
       WHERE NOT x."bilanRecorded"
     ),
     l AS (
@@ -240,13 +148,7 @@ BEGIN
     ),
     -- Postes de dépense du profil : standards du réglage (selon son type d'utilisateur), puis ses propres fiches.
     k AS (
-      SELECT 'std:' || (s.v ->> 'key') AS ref, s.v ->> 'label' AS libelle, s.n AS ordre
-      FROM jsonb_array_elements(coalesce(outils."FUNC_reglage"('budget.centresStandards'), '[]'::jsonb)) WITH ORDINALITY AS s(v, n)
-      WHERE s.v ->> 'direction' = 'charge'
-        AND (s.v -> 'userTypes' IS NULL OR jsonb_typeof(s.v -> 'userTypes') = 'null'
-             OR (s.v -> 'userTypes') ? (SELECT u."userType" FROM "SY_users" u WHERE u.id = $1))
-      UNION ALL
-      SELECT c.id, c.label, 1000000 + c.ord FROM "MB_cost_centers" c WHERE c.user_id = $1 AND c.direction = 'charge'
+      SELECT ref, label AS libelle, ordre FROM "FUNC_MB_postes_profil"($1, 'charge')
     ),
     m AS (
       SELECT p."periodKey", k.ref, k.libelle, k.ordre,
@@ -305,17 +207,20 @@ BEGIN
   RETURN QUERY EXECUTE format($q$
     WITH p AS (
       SELECT x."cycleLinkId", x."periodKey", x."periodStart", x."periodEnd", x."closureId", x.vie
-      FROM "FUNC_CL_periodes_bilans"($1, $2) x WHERE NOT x."bilanRecorded"
+      FROM "FUNC_CL_cadre_periodes"($1, $2, 36) x WHERE NOT x."bilanRecorded"
     ),
     s AS (
-      SELECT b.id, b."coreProjectId", p."envelopeId"
-      FROM "MB_budgets" b
-      LEFT JOIN "MP_core_projects" p ON (p.user_id, p.id) = (b.user_id, b."coreProjectId")
-      WHERE b.user_id = $1 AND b.role = 'standard'
+      SELECT b.id, b."coreProjectId", b."envelopeId"
+      FROM "FUNC_MB_budgets_cycle"($1, NULL, false, false) b
     ),
-    -- Lignes réglées : flux, natures et plus grosse dépense.
+    -- Lignes réglées (lues une seule fois pour les flux/natures et la plus grosse dépense).
+    lr AS (
+      SELECT p."periodKey", l.id, l.direction, l.nature, l.label, l."realizedCents", l."realizedDate",
+             l."selectedDate", l."projectCharge", l."budgetName"
+      FROM p CROSS JOIN LATERAL "FUNC_MB_lignes_reglees"($1, p.vie, p."periodStart", p."periodEnd") l
+    ),
     r AS (
-      SELECT p."periodKey", count(*) FILTER (WHERE l.direction = 'income')::integer AS recues,
+      SELECT l."periodKey", count(*) FILTER (WHERE l.direction = 'income')::integer AS recues,
              count(*) FILTER (WHERE l.direction = 'charge')::integer AS payees,
              coalesce(sum(l."realizedCents") FILTER (WHERE l.nature = 'indispensable'), 0)::bigint AS indispensable,
              count(*) FILTER (WHERE l.nature = 'indispensable')::integer AS n_indispensable,
@@ -323,15 +228,15 @@ BEGIN
              count(*) FILTER (WHERE l.nature = 'courante')::integer AS n_courante,
              coalesce(sum(l."realizedCents") FILTER (WHERE l.nature = 'projet'), 0)::bigint AS projet,
              count(*) FILTER (WHERE l.nature = 'projet')::integer AS n_projet
-      FROM p CROSS JOIN LATERAL "FUNC_MB_lignes_reglees"($1, p.vie, p."periodStart", p."periodEnd") l
-      GROUP BY p."periodKey"
+      FROM lr l
+      GROUP BY l."periodKey"
     ),
     gros AS (
-      SELECT DISTINCT ON (p."periodKey") p."periodKey", l.label, l."realizedCents", l."realizedDate",
+      SELECT DISTINCT ON (l."periodKey") l."periodKey", l.label, l."realizedCents", l."realizedDate",
              CASE WHEN l."projectCharge" THEN l."budgetName" END AS projet
-      FROM p CROSS JOIN LATERAL "FUNC_MB_lignes_reglees"($1, p.vie, p."periodStart", p."periodEnd") l
+      FROM lr l
       WHERE l.direction = 'charge' AND l."realizedCents" > 0
-      ORDER BY p."periodKey", l."realizedCents" DESC, l."selectedDate", l.label, l.id
+      ORDER BY l."periodKey", l."realizedCents" DESC, l."selectedDate", l.label, l.id
     ),
     -- Lignes prévues du budget de vie : échéances non réalisées (cycle clos) et encore ouvertes.
     e AS (
@@ -340,7 +245,7 @@ BEGIN
              outils."FUNC_arrondi"(coalesce(sum(%1$s) FILTER (WHERE e.status = 'unrealized'), 0), %2$s)::bigint AS non_realise,
              count(*) FILTER (WHERE e.status IN ('late', 'due', 'pending'))::integer AS n_ouvert,
              outils."FUNC_arrondi"(coalesce(sum(%3$s) FILTER (WHERE e.status IN ('late', 'due', 'pending')), 0), %4$s)::bigint AS ouvert
-      FROM p CROSS JOIN LATERAL "FUNC_MB_lignes_prevues"($1, p.vie, p."cycleLinkId", p."periodStart", p."periodEnd", $2) e
+      FROM p CROSS JOIN LATERAL "FUNC_MB_lignes_prevues_cadre"($1, p.vie, p."cycleLinkId", p."periodStart", p."periodEnd", $2, 'vie') e
       GROUP BY p."periodKey"
     ),
     -- Parts accordées pendant la période : une tâche compte une fois, pour la part qu'elle garde aujourd'hui (`MP_tasks.allocatedShareCents`).
@@ -448,7 +353,7 @@ BEGIN
     WITH p AS (
       SELECT x."cycleLinkId", x."periodKey", x."periodStart", x."periodEnd", x."closureId", x."closureResultCents",
              x."bilanRecorded", x."capitalizedCents", x."projectsCents", x."withdrawnCents", x."receivedCents", x."spentCents", x.vie
-      FROM "FUNC_CL_periodes_bilans"($1, $2) x
+      FROM "FUNC_CL_cadre_periodes"($1, $2, 36) x
     ),
     b AS (SELECT y."periodKey", y."projectsCents", y."withdrawnCents" FROM "FUNC_CL_bilans"($1, $2) y),
     f AS (
@@ -517,7 +422,7 @@ DECLARE
   regle_sql constant text[] := ARRAY['j."paidCents"', '(p."closureId" IS NOT NULL)::integer'];
 BEGIN
   RETURN QUERY EXECUTE format($q$
-    WITH p AS (SELECT x."periodKey", x."periodStart", x."closureId" FROM "FUNC_CL_periodes_bilans"($1, $2) x),
+    WITH p AS (SELECT x."periodKey", x."periodStart", x."closureId" FROM "FUNC_CL_cadre_periodes"($1, $2, 36) x),
     j AS (
       SELECT j."periodKey", j.rang, j."budgetId", j."coreProjectId", j.name, j."fundingSource", j."allocationCents", j."paidCents",
              row_number() OVER (PARTITION BY j."budgetId" ORDER BY p."periodStart" DESC, j.rang) AS vu,
