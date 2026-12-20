@@ -12,7 +12,10 @@ if [ ! -f "${DUMP}" ]; then
   exit 1
 fi
 
-if [ -f "${DUMP}.sha256" ]; then
+if [ ! -f "${DUMP}.sha256" ]; then
+  echo "Empreinte SHA-256 absente pour $DUMP" >&2
+  exit 1
+else
   DUMP_DIR="$(cd "$(dirname "${DUMP}")" && pwd)"
   DUMP_BASENAME="$(basename "${DUMP}")"
   ATTENDU="$(awk '{print $1}' "${DUMP}.sha256")"
@@ -27,15 +30,19 @@ if [ -f "${DUMP}.sha256" ]; then
   fi
 fi
 
-PG_NUM="$(psql "${TARGET_PG_URL}" -Atc 'SHOW server_version_num')"
+PG_NUM="$(psql -X "${TARGET_PG_URL}" -Atc 'SHOW server_version_num')"
 if [ "${PG_NUM}" -lt 170000 ] || [ "${FORCE_PG16_COMPAT:-0}" = "1" ]; then
   # Compatibilité pg_dump 17+ → serveur PostgreSQL 16 : filtre SET transaction_timeout (introduit en PG 17).
-  pg_restore --clean --if-exists --no-owner --no-privileges -f - "${DUMP}" \
-    | grep -v '^SET transaction_timeout = 0;$' \
-    | psql --single-transaction -v ON_ERROR_STOP=1 -q "${TARGET_PG_URL}"
+  umask 077
+  TMP="$(mktemp -d)"
+  trap 'rm -rf "$TMP"' EXIT
+  # Ne jamais livrer à psql un flux tronqué si pg_restore échoue à mi-parcours.
+  pg_restore --clean --if-exists --no-owner --no-privileges -f - "$DUMP" |
+    awk '!filtre && /^SET transaction_timeout = 0;$/ {filtre=1; next} {print}' > "$TMP/restauration.sql"
+  psql -X --single-transaction -v ON_ERROR_STOP=1 -q "$TARGET_PG_URL" -f "$TMP/restauration.sql"
 else
   pg_restore --clean --if-exists --no-owner --no-privileges --single-transaction --dbname="${TARGET_PG_URL}" "${DUMP}"
 fi
-psql "${TARGET_PG_URL}" -v ON_ERROR_STOP=1 -c 'SELECT count(*) AS tables_catalogue FROM "PARAM_tables"; SELECT count(*) AS partitions FROM "PARAM_partitions";'
+psql -X "${TARGET_PG_URL}" -v ON_ERROR_STOP=1 -c 'SELECT count(*) AS tables_catalogue FROM "PARAM_tables"; SELECT count(*) AS partitions FROM "PARAM_partitions";'
 node "${RACINE}/base-de-donnees/scripts/base.mjs" verifier --url "${TARGET_PG_URL}" >/dev/null
 echo "Restauration vérifiée sur TARGET_PG_URL."

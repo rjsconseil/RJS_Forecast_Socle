@@ -23,6 +23,66 @@ import { createSocle } from '../src/socle/index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { installer } from '../../base-de-donnees/installation/installer.mjs';
 import { createServer } from 'node:http';
+import { releverCible, revenirAvantOuverture, verifierEtat } from '../../base-de-donnees/scripts/retour-livraison.mjs';
+
+test('livraison · seule une divergence de versions connue autorise la migration', () => {
+  const etat = { installee: true, aJour: false, version: '1'.repeat(64), versionDesScripts: '2'.repeat(64),
+    garantiesNonValidees: 0, liensCasses: 0, tablesManquantes: [] };
+  assert.equal(verifierEtat(etat, 1, etat.versionDesScripts, true), 'migrer');
+  for (const anomalie of [{ installee: false }, { version: null }, { liensCasses: 1 }, { garantiesNonValidees: 1 }]) {
+    assert.throws(() => verifierEtat({ ...etat, ...anomalie }, 1, '', true));
+  }
+  assert.throws(() => verifierEtat(etat, 1, etat.version, true));
+  assert.throws(() => verifierEtat(etat, null, '', true));
+  assert.throws(() => verifierEtat(etat, 1));
+  assert.equal(verifierEtat({ ...etat, version: etat.versionDesScripts, aJour: true }, 0), 'conforme');
+});
+
+test('livraison · retour transactionnel sur deux bases jetables, refus de cible ambiguë et d’écriture tardive', async () => {
+  const url = new URL(adresseDesEssais());
+  url.searchParams.delete('options');
+  url.pathname = '/postgres';
+  const admin = new pg.Client({ connectionString: url.href });
+  const nom = `retour_${process.pid}_${Date.now()}`;
+  const ancienne = nom + '_avant_20261220_1030';
+  url.pathname = '/' + nom;
+  const bases = new Set();
+  await admin.connect();
+  try {
+    await admin.query(`CREATE DATABASE "${nom}" TEMPLATE template0`);
+    bases.add(nom);
+    await installer(url.href);
+    const avant = await releverCible(url.href);
+    const preparation = spawnSync(process.execPath, ['base-de-donnees/scripts/retour-livraison.mjs', avant.version], {
+      cwd: RACINE, encoding: 'utf8', env: { ...process.env, SOCLE_PG_URL: url.href },
+    });
+    assert.equal(preparation.status, 0, preparation.stderr);
+    assert.deepEqual(JSON.parse(preparation.stdout), { version: avant.version, ancienneGardeeSous: null });
+    const originale = await releverCible(url.href);
+    await admin.query(`ALTER DATABASE "${nom}" RENAME TO "${ancienne}"`);
+    bases.add(ancienne);
+    await admin.query(`CREATE DATABASE "${nom}" TEMPLATE "${ancienne}"`);
+    const apres = await releverCible(url.href);
+    await assert.rejects(revenirAvantOuverture(url.href, avant, apres, nom), /cible/);
+    await assert.rejects(revenirAvantOuverture(url.href + '#autre', avant, apres, ancienne), /cible/);
+    const echec = await revenirAvantOuverture(url.href, originale, apres, ancienne);
+    bases.add(echec);
+    assert.equal((await releverCible(url.href)).oid, avant.oid);
+    await admin.query(`ALTER DATABASE "${nom}" RENAME TO "${ancienne}"`);
+    await admin.query(`ALTER DATABASE "${echec}" RENAME TO "${nom}"`);
+    const active = new pg.Client({ connectionString: url.href });
+    await active.connect();
+    try {
+      await assert.rejects(revenirAvantOuverture(url.href, avant, apres, ancienne), /connexions/);
+      await active.query(`INSERT INTO "PARAM_partitions"(user_id,revision) VALUES ('test-retour',1)`);
+    } finally { await active.end(); }
+    await assert.rejects(revenirAvantOuverture(url.href, avant, apres, ancienne), /modifiée/);
+    assert.equal((await releverCible(url.href)).oid, apres.oid);
+  } finally {
+    for (const base of bases) await admin.query(`DROP DATABASE IF EXISTS "${base}"`);
+    await admin.end();
+  }
+});
 
 test('deployer · semver, extraction PG, lecture site.env et validation des arguments', () => {
   assert.equal(comparerSemver('22.22.0', '22.22.0'), 0);
@@ -43,6 +103,11 @@ test('deployer · semver, extraction PG, lecture site.env et validation des argu
   assert.throws(() => analyserArgumentsDeploiement(['--source', 'ftp']), /--source invalide/);
   assert.throws(() => analyserArgumentsDeploiement(['--cible', 'windows']), /--cible invalide/);
   assert.throws(() => analyserArgumentsDeploiement(['--cible', 'serveur']), /--hote/);
+  for (const erreur of [
+    ['--instances-api', '3410,3410'], ['--instances-api', '0'], ['--instances-api', '3410;foo'],
+    ['--hote', '-option'], ['--dossier', '/tmp/../etc'], ['--dossier', '/tmp/$(faux)'],
+    ['--url-publique', 'https://example.test/;faux'], ['--a-blan'], ['--ref'],
+  ]) assert.throws(() => analyserArgumentsDeploiement(['--cible', 'serveur', '--a-blanc', ...erreur]));
 
   const opts = analyserArgumentsDeploiement(['--source', 'local', '--cible', 'serveur', '--a-blanc', '--url-publique', 'https://demo.exemple']);
   assert.equal(opts.source, 'local');
@@ -84,6 +149,8 @@ test('deployer · vérification SHA-256 paquet local, preflight et script serveu
     assert.equal(bilan.resultat.cible, 'serveur');
 
     const script = bilan.resultat.script;
+    assert.doesNotMatch(script, /source "\$BASE_DIR|systemctl stop.*\|\| true/);
+    for (const etape of ['flock -n', 'WorkingDirectory', 'mv -Tf', 'retour-livraison.mjs', '--include=dev']) assert.ok(script.includes(etape));
     for (const attendu of ['sha256sum', 'PG_NUM', 'base:sauvegarder', 'base:mettre-a-jour', 'base:verifier', 'base:preparer', 'trap rollback ERR', 'ln -sfn', '/healthz', '/api/health', 'deploy-check.mjs']) {
       assert.ok(script.includes(attendu), `Script serveur Linux incomplet : manque « ${attendu} »`);
     }
@@ -224,6 +291,12 @@ test('deploy/backup-pg.sh + restore-pg.sh · cycle complet sauvegarde/empreinte/
     });
     assert.notEqual(rstKo.status, 0);
     assert.match(rstKo.stderr, /Empreinte SHA-256 invalide/);
+    rmSync(`${dumpPath}.sha256`);
+    const sansEmpreinte = spawnSync('bash', [join(RACINE, 'deploy/restore-pg.sh'), dumpPath], {
+      env: { ...process.env, TARGET_PG_URL: urlDst.href }, encoding: 'utf8',
+    });
+    assert.notEqual(sansEmpreinte.status, 0);
+    assert.match(sansEmpreinte.stderr, /Empreinte SHA-256 absente/);
   } finally {
     for (const db of [dbDst, dbSrc]) {
       await admin.query(`DROP DATABASE IF EXISTS "${db}" WITH (FORCE)`).catch(() =>

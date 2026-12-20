@@ -7,19 +7,26 @@ set -euo pipefail
 BACKUP_DIR="${BACKUP_DIR:-./backups}"
 RETENTION_DAYS="${RETENTION_DAYS:-30}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-OUT="${BACKUP_DIR}/rjs-forecast-${STAMP}.dump"
-
-mkdir -p "${BACKUP_DIR}"
+[[ "$RETENTION_DAYS" =~ ^[0-9]+$ ]] || { echo "Rétention invalide" >&2; exit 1; }
 umask 077
-
-pg_dump --format=custom --no-owner --no-privileges --file="${OUT}" "${SOCLE_PG_URL}"
-if command -v sha256sum >/dev/null 2>&1; then
-  sha256sum "${OUT}" > "${OUT}.sha256"
-else
-  shasum -a 256 "${OUT}" > "${OUT}.sha256"
-fi
+mkdir -p "${BACKUP_DIR}"
+TMP="$(mktemp -d "${BACKUP_DIR}/.sauvegarde.XXXXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
+NOM="rjs-forecast-${STAMP}-${TMP##*.}.dump"
+OUT="${BACKUP_DIR}/${NOM}"
+pg_dump --format=custom --no-owner --no-privileges --file="$TMP/$NOM" "${SOCLE_PG_URL}"
+(
+  cd "$TMP"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$NOM" > "$NOM.sha256"
+  else
+    shasum -a 256 "$NOM" > "$NOM.sha256"
+  fi
+)
+mv "$TMP/$NOM.sha256" "$OUT.sha256"
+mv "$TMP/$NOM" "$OUT"
 
 # Purge des sauvegardes au-delà de la rétention
-find "${BACKUP_DIR}" -type f \( -name 'rjs-forecast-*.dump' -o -name 'rjs-forecast-*.dump.sha256' \) -mtime "+${RETENTION_DAYS}" -delete
+find "${BACKUP_DIR}" -maxdepth 1 -type f \( -name 'rjs-forecast-*.dump' -o -name 'rjs-forecast-*.dump.sha256' \) -mtime "+${RETENTION_DAYS}" -delete
 
 echo "Sauvegarde créée : ${OUT}"
