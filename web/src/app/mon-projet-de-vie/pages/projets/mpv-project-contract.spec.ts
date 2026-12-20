@@ -5,7 +5,7 @@ import { BehaviorSubject, of } from 'rxjs';
 import { Api } from '../../../core/api.service';
 import { BpmApi, BpmProjectDetail } from '../../../platform/connexion';
 import { apiFixtures } from '../../bpm/testing/api-fixtures';
-import { BpmProjectPage } from '../../bpm/contrat-interface/composants';
+import { BpmProjectPage } from '../../bpm/contrat-interface/projet';
 import { MpvProjetPage } from './mpv-projet.page';
 import { PageTabsNote } from '../../../plan/plan-context';
 import { percentText } from '../../../core/format';

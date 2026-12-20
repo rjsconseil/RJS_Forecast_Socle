@@ -15,11 +15,12 @@ import {
 import { BpmApi } from '../../../platform/connexion';
 import type { BpmTaskCard, BpmTasksOverview } from '../../../platform/connexion';
 import { BPM_CORE_LINKS } from '../ui/bpm-page-path';
-import { type BpmPageFocus, BpmRefresh, bpmQueryState } from '../ui';
+import { BpmRefresh, bpmQueryState } from '../../../platform/connexion';
+import type { BpmPageFocus } from '../ui/page-focus';
 
 /**
  * Contrôleur headless du tableau des tâches BPM (DEC-04) : partagé par l'interface standard (BPM-Astra)
- * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
+ * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/`.
  */
 @Injectable()
 export class BpmTasksController {

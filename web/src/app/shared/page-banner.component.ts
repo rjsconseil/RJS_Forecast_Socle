@@ -106,7 +106,7 @@ const PERIOD_NAV = {
     }
     @if (context(); as c) {
       <div class="bpm-banner-context">
-        <span>{{ 'libelle.site.page-banner.montants-en-euros-calcul-au' | texte }} {{ date(c.calculationDate) }}</span>
+        <span>{{ 'libelle.site.page-banner.montants-en-euros-calcul-au' | texte: { date: date(c.calculationDate) } }}</span>
       </div>
     }
     <rjs-page-toolbar

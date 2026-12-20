@@ -5,7 +5,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { RecetteContext, toApiError } from '../../../core/api.service';
 import { BpmApi, BpmLifeManagement, BpmPageContext, BpmRefresh } from '../../bpm/contrat-interface/connexion';
-import { cycleReadingText, BpmActBudgetType, BpmPageFocus, BpmPageResult } from '../../bpm/contrat-interface/composants';
+import { cycleReadingText, BpmActBudgetType, BpmPageFocus, BpmPageResult } from '../../bpm/contrat-interface/budget';
 
 /**
  * Mon projet de vie › Préparer le cycle › Budget récurrent : copie de la vue « Budget type » (`life-budget`) de la gestion

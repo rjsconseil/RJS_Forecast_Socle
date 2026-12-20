@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import type { ParamMap } from '@angular/router';
 import { texteDuSite } from '../../../core/textes';
-import { BPM_CORE_LINKS, BPM_PAGE_PATH, BpmCenterPage, type CenterBackLink } from '../../bpm/contrat-interface/composants';
+import { BPM_CORE_LINKS, BPM_PAGE_PATH, BpmCenterPage, type CenterBackLink } from '../../bpm/contrat-interface/vivre';
 import { mpvPagePath, mpvUrl } from '../../mpv-parcours';
 import { VOLETS, vueMouvements } from './mpv-volets';
 

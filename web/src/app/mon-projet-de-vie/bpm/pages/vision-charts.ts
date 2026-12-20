@@ -52,7 +52,7 @@ export interface GoalRow {
           <div class="bv-goal-result">
             <span class="bv-status" [attr.data-tone]="r.status === 'funded' ? 'success' : r.status === 'partial' ? 'warning' : r.status === 'unfunded' ? 'danger' : 'info'">
               {{ label(r.status) }}
-              @if (r.status === 'partial' && r.cov) { · {{ p(r.cov.coveragePct) }} {{ 'libelle.bpm.vision-charts.couvert-2' | texte }} }
+              @if (r.status === 'partial' && r.cov) { {{ 'libelle.bpm.vision-charts.couvert-pourcentage' | texte: { taux: p(r.cov.coveragePct) } }} }
               @if (r.cov?.revised) { {{ 'libelle.bpm.vision-charts.reevalue' | texte }} }
             </span>
             @if (editable()) {

@@ -56,10 +56,10 @@ export function chiffresDesListesSysteme(r: ListesSystemeResponse | null) {
           <div class="astra-kpi"><span>{{ 'libelle.astra.formats.pourcentages' | texte }}</span><strong>{{ k.pourcentage }}</strong><small>{{ 'libelle.astra.formats.un-taux-de-20-53' | texte }}</small></div>
         </div>
         <div class="astra-kpi-group">
-          <div class="astra-kpi"><span>{{ 'libelle.astra.formats.postes-standard' | texte }}</span><strong>{{ etat() ? l.standard : '—' }}</strong><small>{{ l.entrees }} {{ 'libelle.astra.formats.dentree' | texte }} {{ l.depenses }} {{ 'libelle.astra.formats.de-depense' | texte }}</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.formats.postes-standard' | texte }}</span><strong>{{ etat() ? l.standard : '—' }}</strong><small>{{ 'libelle.astra.formats.dentree' | texte: { entrees: l.entrees, depenses: l.depenses } }}</small></div>
           <div class="astra-kpi"><span>{{ 'libelle.astra.formats.postes-personnalises' | texte }}</span><strong>{{ etat() ? l.personnels : '—' }}</strong><small>{{ 'libelle.astra.formats.ajoutes-par-le-profil' | texte }}</small></div>
           <div class="astra-kpi"><span>{{ 'libelle.astra.formats.indispensables' | texte }}</span><strong>{{ etat() ? l.indispensables : '—' }}</strong><small>{{ 'libelle.astra.formats.se-loger-se-nourrir' | texte }}</small></div>
-          <div class="astra-kpi"><span>{{ 'libelle.astra.formats.listes-systeme' | texte }}</span><strong>{{ systeme() ? s.total : '—' }}</strong><small>{{ s.valeurs }} {{ 'libelle.astra.formats.valeurs' | texte }} {{ 'libelle.astra.formats.reglee-s' | texte: { nombre: s.regles } }}</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.formats.listes-systeme' | texte }}</span><strong>{{ systeme() ? s.total : '—' }}</strong><small>{{ 'libelle.astra.formats.valeurs' | texte: { nombre: s.valeurs } }} {{ 'libelle.astra.formats.reglee-s' | texte: { nombre: s.regles } }}</small></div>
         </div>
       </section>
       <div class="astra-reglages-colonnes">
@@ -82,13 +82,13 @@ export function chiffresDesListesSysteme(r: ListesSystemeResponse | null) {
       <section class="astra-mod" data-mod="focus" [attr.data-empty]="k.regles || l.regles || s.regles ? null : ''">
         <h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2>
         @if (k.regles) {
-          <p><b>{{ 'libelle.astra.formats.format-s-regle-s-ici' | texte: { nombre: k.regles } }}</b> {{ k.reglesLabels.join(', ') }}{{ 'libelle.astra.formats.reprendre-les-formats-dorigine-les-remet' | texte }}</p>
+          <p><b>{{ 'libelle.astra.formats.format-s-regle-s-ici' | texte: { nombre: k.regles } }}</b> {{ 'libelle.astra.formats.reprendre-les-formats-dorigine-les-remet' | texte: { liste: k.reglesLabels.join(', ') } }}</p>
         }
         @if (l.regles) {
           <p><b>{{ 'libelle.astra.formats.listes-reglees-ici' | texte }}</b> {{ 'libelle.astra.formats.reprendre-les-listes-dorigine-sous-les-l' | texte }}</p>
         }
         @if (s.regles) {
-          <p><b>{{ 'libelle.astra.formats.liste-s-systeme-reglee-s' | texte: { nombre: s.regles } }}</b> {{ s.reglesLabels.join(', ') }}{{ 'libelle.astra.formats.reprendre-lorigine-dans-chaque-liste-ouv' | texte }}</p>
+          <p><b>{{ 'libelle.astra.formats.liste-s-systeme-reglee-s' | texte: { nombre: s.regles } }}</b> {{ 'libelle.astra.formats.reprendre-lorigine-dans-chaque-liste-ouv' | texte: { liste: s.reglesLabels.join(', ') } }}</p>
         }
         @if (!k.regles && !l.regles && !s.regles) {
           <p>{{ 'libelle.astra.formats.le-site-ecrit-ses-chiffres-avec-les-form' | texte }}</p>

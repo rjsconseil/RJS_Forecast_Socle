@@ -8,7 +8,7 @@ import { BpmPageContext, BpmRefresh, bpmQueryState, BpmApi, type BpmProjectDetai
 import type { BpmBudgetRef, RegisterLine } from '../../../platform/connexion';
 import { ProjectTaskWindow } from './project-task-window';
 import type { BpmFormDraft } from '../ui/form-draft';
-import type { BpmPageFocus } from '../ui';
+import type { BpmPageFocus } from '../ui/page-focus';
 import {
   afterNextRender,
   computed,
@@ -47,7 +47,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 /**
  * Contrôleur headless de la fiche projet BPM (DEC-04) : partagé par l'interface standard (BPM-Astra)
- * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
+ * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/`.
  */
 @Injectable()
 export class BpmProjectController {

@@ -77,7 +77,7 @@ export function chiffresDesDroits(d: DroitsDesComptes | null) {
                 <tr [attr.data-compte]="c.userId">
                   <th scope="row">
                     {{ c.label }}
-                    <small class="muted">@if (c.role === 'admin') { {{ 'libelle.astra.droits.administrateur-regle-tout' | texte }} } @else if (c.updatedAt) { {{ 'libelle.astra.droits.droits-du' | texte }} {{ date(c.updatedAt) }}@if (c.by?.label) { {{ 'libelle.astra.droits.par' | texte }} {{ c.by.label }} } } @else { {{ 'libelle.astra.droits.aucun-droit-donne' | texte }} }</small>
+                    <small class="muted">@if (c.role === 'admin') { {{ 'libelle.astra.droits.administrateur-regle-tout' | texte }} } @else if (c.updatedAt) { {{ 'libelle.astra.droits.droits-du' | texte: { date: date(c.updatedAt) } }}@if (c.by?.label) { {{ 'libelle.astra.droits.par' | texte: { auteur: c.by.label } }} } } @else { {{ 'libelle.astra.droits.aucun-droit-donne' | texte }} }</small>
                   </th>
                   @for (f of d.familles; track f.key) {
                     <td>

@@ -6,7 +6,7 @@ import { RecetteContext, toApiError } from '../../../core/api.service';
 import { shortDate } from '../../../core/format';
 import { BpmApi, BpmPageContext, BpmRefresh, bpmLoader, bpmQueryState } from '../../bpm/contrat-interface/connexion';
 import type { LifeGoal } from '../../bpm/contrat-interface/connexion';
-import { BpmPageFocus, BpmPageResult, normalizedSearch, objectiveRows } from '../../bpm/contrat-interface/composants';
+import { BpmPageFocus, BpmPageResult, normalizedSearch, objectiveRows } from '../../bpm/contrat-interface/objectifs-dates';
 
 /**
  * Objectifs datés (étape 5 du parcours) : copie de l'écran BPM « Patrimoine et objectifs » (`bpm/objectives`),

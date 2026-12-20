@@ -341,7 +341,7 @@ export class Journey {
           </summary>
           @if (opened()) {
             <div class="nav-trail-panel">
-              <p class="nav-trail-title">{{ 'libelle.site.journey.mon-parcours' | texte }} <small>· {{ navigation.visits().length }} {{ navigation.visits().length > 1 ? 'étapes gardées' : 'étape gardée' }}{{ 'libelle.site.journey.du-debut-au-point-darret' | texte }}</small></p>
+              <p class="nav-trail-title">{{ 'libelle.site.journey.mon-parcours' | texte }} <small>{{ 'libelle.site.journey.du-debut-au-point-darret' | texte: { nombre: navigation.visits().length } }}</small></p>
               <div class="nav-trail-edges">
                 <button type="button" (click)="go(0)" [disabled]="navigation.atStart() || navigation.pendingNavigation()"><span aria-hidden="true">⇤</span> {{ 'libelle.site.journey.revenir-au-debut' | texte }}</button>
                 <button type="button" (click)="go(navigation.visits().length - 1)" [disabled]="navigation.atEnd() || navigation.pendingNavigation()">{{ 'libelle.site.journey.reprendre-au-point-darret' | texte }} <span aria-hidden="true">⇥</span></button>

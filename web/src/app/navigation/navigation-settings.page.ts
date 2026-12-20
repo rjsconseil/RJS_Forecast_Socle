@@ -1,4 +1,4 @@
-import { defaultApplicationHome, defaultApplicationId } from '../platform/applications';
+import { APPLICATIONS, defaultApplicationHome, defaultApplicationId } from '../platform/applications';
 import { generateNavigation, acceptsNavigationChild } from './navigation-generator';
 import { NavigationLivePreview } from './navigation-live-preview';
 import {
@@ -170,14 +170,14 @@ export class NavigationSettingsPage {
     })),
   );
   readonly validationErrors = computed(() =>
-    navigationValidationErrors(this.draft(), 'module:' + defaultApplicationId(), this.pages().map((p) => p.link), this.generated().errors),
+    navigationValidationErrors(this.draft(), 'module:' + this.moduleId(), this.pages().map((p) => p.link), this.generated().errors),
   );
   readonly history = signal<NavigationConfiguration[]>([]);
   readonly selectedLevel = signal<NavigationLevel>('section');
   readonly availableLevels = computed(() => this.levels.filter((level) => levelAllowedOnSurface(this.surface(), level.id)));
   readonly activeLevels = computed(() => this.levels.filter((l) => l.id === this.selectedLevel()));
   readonly numericFields = NAVIGATION_NUMERIC_FIELDS;
-  readonly changes = computed(() => navigationChanges(this.nav.configuration(), this.draft(), 'module:' + defaultApplicationId()));
+  readonly changes = computed(() => navigationChanges(this.nav.configuration(), this.draft(), 'module:' + this.moduleId()));
   readonly changeCount = computed(() => this.changes().length);
   revisionValue(key: string, draft: boolean) {
     const c = draft ? this.draft() : this.nav.configuration();
@@ -193,7 +193,7 @@ export class NavigationSettingsPage {
   private bpmKeys() {
     const walk = (nodes: NavigationNode[]): string[] =>
       nodes.flatMap((n) => [n.key, ...walk(n.children ?? [])]);
-    return new Set(walk(this.nav.catalog.tree.filter((n) => n.key === ('zone:' + defaultApplicationId()))));
+    return new Set(walk(this.nav.catalog.tree.filter((n) => n.key === ('zone:' + this.moduleId()))));
   }
   undo() {
     if (this.busy()) return;
@@ -219,12 +219,13 @@ export class NavigationSettingsPage {
   }
   exportBpm() {
     const c = this.draft();
+    const id = this.moduleId();
     const pages = new Set(this.pages().map((p) => 'page:' + p.link));
     const value = {
       version: 1,
-      relations: { ['zone:' + defaultApplicationId()]: c.relations?.[('zone:' + defaultApplicationId())] ?? {} },
+      relations: { ['zone:' + id]: c.relations?.[('zone:' + id)] ?? {} },
       scopes: Object.fromEntries(
-        Object.entries(c.scopes).filter(([k]) => k === ('module:' + defaultApplicationId()) || pages.has(k)),
+        Object.entries(c.scopes).filter(([k]) => k === ('module:' + id) || pages.has(k)),
       ),
       order: Object.fromEntries(
         Object.entries(c.order ?? {}).filter(([k]) => this.bpmKeys().has(k)),
@@ -235,15 +236,19 @@ export class NavigationSettingsPage {
     );
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'rjs-navigation-bpm.json';
+    a.download = 'rjs-navigation-' + id + '.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   readonly nav = inject(NavigationSystem);
+  /** Toutes les interfaces applicatives présentes dans le catalogue de navigation (neutre vis-à-vis d'une interface particulière). */
+  readonly applications = computed(() =>
+    APPLICATIONS.filter((app) => this.nav.catalog.tree.some((node) => node.key === 'zone:' + app.id)),
+  );
   readonly draft = signal<NavigationConfiguration>({ version: 1, scopes: {} });
   readonly generated = computed(() =>
     generateNavigation(
-      this.nav.catalog.tree.find((node) => node.key === ('zone:' + defaultApplicationId()))!,
+      this.nav.catalog.tree.find((node) => node.key === ('zone:' + this.moduleId()))!,
       this.draft(),
     ),
   );
@@ -265,7 +270,7 @@ export class NavigationSettingsPage {
     const selected = this.selectedRelation();
     if (!this.parentChoices().some((node) => node.key === parent)) return;
     this.change((config) => {
-      const relations = ((config.relations ??= {})[('zone:' + defaultApplicationId())] ??= {});
+      const relations = ((config.relations ??= {})[('zone:' + this.moduleId())] ??= {});
       (relations[selected.key] ??= {}).parent = parent;
       if (selected.parent && relations[selected.parent]?.home === selected.key) {
         delete relations[selected.parent].home;
@@ -274,7 +279,7 @@ export class NavigationSettingsPage {
   }
   setHome(home: string) {
     this.change((config) => {
-      const relation = (((config.relations ??= {})[('zone:' + defaultApplicationId())] ??= {})[this.selected().key] ??= {});
+      const relation = (((config.relations ??= {})[('zone:' + this.moduleId())] ??= {})[this.selected().key] ??= {});
       if (home) relation.home = home;
       else delete relation.home;
     });
@@ -282,7 +287,7 @@ export class NavigationSettingsPage {
   setSurface(surface: NavigationSurface, enabled: boolean) {
     const surfaces = this.selected().surfaces;
     this.change((config) => {
-      const relation = (((config.relations ??= {})[('zone:' + defaultApplicationId())] ??= {})[this.selected().key] ??= {});
+      const relation = (((config.relations ??= {})[('zone:' + this.moduleId())] ??= {})[this.selected().key] ??= {});
       relation.surfaces = enabled
         ? [...new Set([...surfaces, surface])]
         : surfaces.filter((s) => s !== surface);
@@ -290,7 +295,7 @@ export class NavigationSettingsPage {
   }
   resetRelations() {
     this.change((config) => {
-      if (config.relations) delete config.relations[('zone:' + defaultApplicationId())];
+      if (config.relations) delete config.relations[('zone:' + this.moduleId())];
     });
   }
   readonly dirty = signal(false);
@@ -325,7 +330,7 @@ export class NavigationSettingsPage {
   readonly pages = computed(() => [
     ...new Map(
       this.nav.catalog.entries
-        .filter((e) => e.module === defaultApplicationId() && !/[?#]/.test(e.link))
+        .filter((e) => e.module === this.moduleId() && !/[?#]/.test(e.link))
         .map((e) => [e.link, e]),
     ).values(),
   ]);
@@ -345,7 +350,7 @@ export class NavigationSettingsPage {
   readonly parts = computed(() => {
     const needle = this.search().trim().toLocaleLowerCase();
     const scoped = [this.generated().root]
-      .filter((part) => part.key === ('zone:' + defaultApplicationId()))
+      .filter((part) => part.key === ('zone:' + this.moduleId()))
       .map((part) =>
         this.sectionFilter()
           ? { ...part, children: part.children?.filter((n) => n.key === this.sectionFilter()) }
@@ -450,14 +455,22 @@ export class NavigationSettingsPage {
     });
   }
   changeModule(id: string) {
+    if (!this.applications().some((app) => app.id === id)) return;
     this.moduleId.set(id);
-    this.pageId.set(this.pages()[0]?.link ?? '/');
+    this.sectionFilter.set('');
+    this.search.set('');
+    const app = this.applications().find((a) => a.id === id);
+    const firstPage = this.pages()[0]?.link ?? app?.zone.home ?? '/';
+    this.pageId.set(firstPage);
+    this.selectedKey.set(app?.zone.home ?? firstPage);
+    this.foldedNodes.set({});
+    for (const section of this.bpmSections()) this.fold(section, true);
   }
   style(level: NavigationLevel): NavigationStyle {
     return this.settings().styles?.[this.surface()]?.[level] ?? {};
   }
   private context() {
-    return { module: defaultApplicationId(), page: this.scopeType() === 'page' ? this.pageId() : '' };
+    return { module: this.moduleId(), page: this.scopeType() === 'page' ? this.pageId() : '' };
   }
   preview(level: NavigationLevel) {
     return effectiveStyle(this.draft(), this.context(), this.surface(), level);

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { BPM_CORE_LINKS, BPM_PAGE_PATH, BpmBilansPage } from '../../bpm/contrat-interface/composants';
+import { BPM_CORE_LINKS, BPM_PAGE_PATH, BpmBilansPage } from '../../bpm/contrat-interface/bilans';
 import { mpvPagePath } from '../../mpv-parcours';
 
 @Component({

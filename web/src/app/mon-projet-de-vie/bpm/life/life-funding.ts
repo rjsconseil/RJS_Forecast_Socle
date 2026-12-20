@@ -53,7 +53,7 @@ export function fundingMarks(row: LifeFundingRow, key: string): FundingMarks {
         <div>
           <dt>{{ 'champ.allocatedCents' | chiffre }}</dt>
           <dd [bpmAmount]="f.totals.allocatedCents" bpmTone="info">{{ f.totals.allocatedCents | cents }}</dd>
-          <span>{{ 'libelle.budget.financement.enveloppes-actuelles' | texte }} {{ funded() }} {{ 'libelle.budget.financement.projet' | texte }}{{ funded() > 1 ? 's' : '' }} {{ 'libelle.budget.financement.finance' | texte }}{{ funded() > 1 ? 's' : '' }} {{ 'libelle.commun.sur' | texte }} {{ f.rows.length }}</span>
+          <span>{{ 'libelle.budget.financement.enveloppes-actuelles-compteur' | texte: { finances: funded(), total: f.rows.length } }}</span>
         </div>
         <div>
           <dt>{{ 'libelle.budget.financement.cumul-remonte-au-projet-de-vie' | texte }}</dt>
@@ -68,13 +68,13 @@ export function fundingMarks(row: LifeFundingRow, key: string): FundingMarks {
       </dl>
       @if (hidden() > 0) {
         <p class="life-funding-scope">
-          {{ shown().length }} {{ 'libelle.budget.financement.periodes-affichees' | texte }} {{ shown()[0].label }} {{ 'libelle.commun.a' | texte }} {{ shown()[shown().length - 1].label }}.
-          <button type="button" class="text-link" (click)="all.set(true)">{{ 'libelle.budget.financement.ouvrir-tout-le-cycle' | texte }}{{ f.periods.length }})</button>
+          {{ 'libelle.budget.financement.periodes-affichees-plage' | texte: { nombre: shown().length, debut: shown()[0].label, fin: shown()[shown().length - 1].label } }}
+          <button type="button" class="text-link" (click)="all.set(true)">{{ 'libelle.budget.financement.ouvrir-tout-le-cycle-total' | texte: { total: f.periods.length } }}</button>
         </p>
       } @else if (all() && f.periods.length > recent) {
         <p class="life-funding-scope">
           {{ 'libelle.budget.financement.tout-le-cycle' | texte }}
-          <button type="button" class="text-link" (click)="all.set(false)">{{ 'libelle.budget.financement.revenir-a' | texte }} {{ recent }} {{ 'libelle.budget.financement.periodes-autour-de-la-consultation' | texte }}</button>
+          <button type="button" class="text-link" (click)="all.set(false)">{{ 'libelle.budget.financement.revenir-aux-periodes-consultation' | texte: { nombre: recent } }}</button>
         </p>
       }
       <div class="life-funding-table-head"><strong>{{ 'libelle.budget.financement.les-projets-cycle-apres-cycle' | texte }}</strong><small>{{ 'libelle.budget.financement.faites-defiler-horizontalement-pour-parc' | texte }}</small></div>
@@ -119,7 +119,7 @@ export function fundingMarks(row: LifeFundingRow, key: string): FundingMarks {
                       <small class="life-funding-mark" data-kind="allocation" [title]="'libelle.budget.financement.enveloppe-attribuee-dans-cette-periode' | texte">{{ 'libelle.budget.financement.enveloppe' | texte }}</small>
                     }
                     @for (o of m.overruns; track $index) {
-                      <small class="life-funding-mark" data-kind="overrun" [attr.data-status]="o.status" [title]="'Dépassement · ' + o.label">+{{ o.amount }} {{ 'libelle.budget.financement.depass' | texte }}</small>
+                      <small class="life-funding-mark" data-kind="overrun" [attr.data-status]="o.status" [title]="'Dépassement · ' + o.label">{{ 'libelle.budget.financement.depass-montant' | texte: { montant: o.amount } }}</small>
                     }
                   </td>
                 }

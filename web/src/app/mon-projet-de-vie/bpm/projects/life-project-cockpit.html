@@ -25,7 +25,7 @@
             <div>
               <dt>{{ 'libelle.bpm.life-project-cockpit.projets-de-la-vie' | texte }}</dt>
               <dd>
-                {{ b.life?.fundedCount ?? 0 }} {{ 'libelle.bpm.life-project-cockpit.avec-enveloppe-sur' | texte }} {{ b.life?.childCount ?? 0 }}
+                {{ 'libelle.bpm.life-project-cockpit.avec-enveloppe-compteur' | texte: { finances: b.life?.fundedCount ?? 0, total: b.life?.childCount ?? 0 } }}
               </dd>
             </div>
           </dl>
@@ -84,9 +84,7 @@
         }
         <details [open]="workspaceKey() === 'project-budget'" class="cockpit-disclosure">
           <summary>
-            {{ 'libelle.bpm.life-project-cockpit.controles-et-fin-de-cycle' | texte }}{{ d.overruns.length }} {{ 'libelle.bpm.life-project-cockpit.depassement' | texte }}{{
-              d.overruns.length > 1 ? 's' : ''
-            }})
+            {{ 'libelle.bpm.life-project-cockpit.controles-et-fin-de-cycle-compteur' | texte: { nombre: d.overruns.length } }}
           </summary>
           <div class="cockpit-disclosure-body">
             @if (d.overruns.length) {

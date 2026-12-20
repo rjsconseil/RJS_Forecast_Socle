@@ -105,7 +105,7 @@ import { inputValue } from '../shared/dom-events';
         } @else {
           @if (query().trim()) {
             <p class="board-result-count" role="status">
-              {{ 'libelle.commun.resultat-s-pour' | texte: { nombre: visible().length } }} {{ query().trim() }} {{ 'libelle.commun.dans-le-filtre-courant' | texte }}
+              {{ 'libelle.commun.resultat-s-pour' | texte: { nombre: visible().length, terme: query().trim() } }}
             </p>
           }
           <p class="board-move-help" id="tasks-board-move-help">
@@ -168,7 +168,7 @@ import { inputValue } from '../shared/dom-events';
                       <p class="task-card-description" [attr.title]="t.task.description || null">{{ t.task.description }}</p>
                       <div class="task-card-follow-up">
                         @if (t.task.startDate) {
-                          <span [attr.title]="'Date prévue · ' + date(t.task.startDate)">{{ 'libelle.site.tasks-board.date-prevue' | texte }} {{ date(t.task.startDate) }}</span>
+                          <span [attr.title]="'Date prévue · ' + date(t.task.startDate)">{{ 'libelle.site.tasks-board.date-prevue' | texte: { date: date(t.task.startDate) } }}</span>
                         }
                         <p><strong>{{ 'libelle.commun.prevu-2' | texte }}</strong> {{ t.task.plannedHours | hours }}</p>
                         <p><strong>{{ 'libelle.commun.consomme' | texte }}</strong> {{ t.task.spentHours | hours }}</p>

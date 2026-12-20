@@ -7,7 +7,7 @@ import type { ResolvedTarget, SemanticPage, SemanticTarget } from '../platform/t
 import type { TabLink } from '../plan/tab-links';
 import type { QuickLink } from '../plan/quick-nav';
 import type { PlanSection } from '../plan/site-plan';
-import { BPM_LEGACY_PATHS, BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WORKSPACES, BPM_START_ROUTES, loadBpmOnboarding } from '../bpm/bpm.screens';
+import { BPM_LEGACY_PATHS, BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WORKSPACES, BPM_START_ROUTES } from '../bpm/bpm.screens';
 import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../bpm/ui/bpm-page-path';
 import { ASTRA_DETAILS, ASTRA_PARTS, ASTRA_SECONDARY, astraUrl, type AstraPage } from './astra-parts';
 import { APPLICATIONS_INSCRITES } from '../sections/inscriptions';
@@ -265,8 +265,6 @@ export const ASTRA_APPLICATION: ApplicationDeclaration = {
   libelleNavigation: 'libelle.site.app.navigation-bpm-astra',
   marque: { cle: 'libelle.site.app.bpm-astra', aide: 'libelle.site.app.bpm-astra-mon-projet-de-vie' },
   profilePicker: () => import('./astra-profile').then((m) => m.AstraProfilePicker),
-  // Le visiteur démarre ici son profil et son projet de vie (écran métier BPM servi par Astra).
-  userCreation: loadBpmOnboarding,
   quickActions,
   actions,
   contentSections,

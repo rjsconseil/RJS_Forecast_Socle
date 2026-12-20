@@ -56,7 +56,7 @@ export interface ChangementDePreference {
         <label class="prefs-row">
           <span>{{ p.label }}</span>
           <select [attr.aria-label]="p.label" [disabled]="busy()" (change)="choisir(p, inputValue($event))">
-            <option value="" [selected]="!p.propre">{{ 'libelle.site.preferences-du-profil.valeur-du-site' | texte }} {{ libelle(p, p.valeurDuSite) }}</option>
+            <option value="" [selected]="!p.propre">{{ 'libelle.site.preferences-du-profil.valeur-du-site' | texte: { valeur: libelle(p, p.valeurDuSite) } }}</option>
             @for (c of p.choix ?? []; track c.label) {
               <option [value]="cle(c.value)" [selected]="p.propre && c.value === p.value">{{ c.label }}</option>
             }
@@ -65,7 +65,7 @@ export interface ChangementDePreference {
       }
       @if (journal().length) {
         <details class="prefs-journal">
-          <summary>{{ 'libelle.site.preferences-du-profil.journal-de-mes-preferences' | texte }}{{ journal().length }})</summary>
+          <summary>{{ 'libelle.site.preferences-du-profil.journal-de-mes-preferences' | texte: { nombre: journal().length } }}</summary>
           <ol>
             @for (j of journal(); track j.key + j.revision) {
               <li>

@@ -82,16 +82,16 @@ import { TextePipe } from '../core/textes';
         } @else {
           @if (search().trim()) {
             <p class="board-result-count" role="status">
-              {{ 'libelle.commun.resultat-s-pour' | texte: { nombre: visible().length } }} {{ search().trim() }} {{ 'libelle.commun.dans-le-filtre-courant' | texte }}
+              {{ 'libelle.commun.resultat-s-pour' | texte: { nombre: visible().length, terme: search().trim() } }}
             </p>
           }
           @if (workspace()?.key === 'project-planning') {
             <section [attr.aria-label]="'libelle.site.projects-board.planification-des-projets' | texte">
               <div class="bpm-table-wrap"><table class="bpm-table"><thead><tr><th scope="col">{{ 'libelle.commun.projet' | texte }}</th><th scope="col">{{ 'libelle.site.projects-board.debut-prevu' | texte }}</th><th scope="col">{{ 'libelle.commun.echeance' | texte }}</th><th scope="col">{{ 'libelle.commun.avancement' | texte }}</th><th scope="col">{{ 'libelle.site.projects-board.suite' | texte }}</th></tr></thead><tbody>
                 @for (p of planningRows(); track p.project.id) {
-                  <tr><td><a [routerLink]="['/projects', p.project.id]">{{ p.project.title }}</a><br /><small>{{ 'libelle.commun.priorite' | texte }} {{ priority[p.project.priority].toLowerCase() }} · {{ p.view.statusLabel }}</small></td>
+                  <tr><td><a [routerLink]="['/projects', p.project.id]">{{ p.project.title }}</a><br /><small>{{ 'libelle.site.projects-board.priorite-statut' | texte: { priorite: priority[p.project.priority].toLowerCase(), statut: p.view.statusLabel } }}</small></td>
                   <td>{{ p.project.startDate ? date(p.project.startDate) : 'À planifier' }}</td><td [attr.data-urgency]="urgency(p.project.dueDate, p.view.column === 'done')">{{ p.project.dueDate ? date(p.project.dueDate) : 'À définir' }}</td>
-                  <td>{{ p.view.doneCount }} / {{ p.view.time.taskCount }} {{ 'libelle.site.projects-board.taches' | texte }} {{ p.view.completionPercent | pct }}</td>
+                  <td>{{ 'libelle.site.projects-board.taches' | texte: { faites: p.view.doneCount, total: p.view.time.taskCount, taux: (p.view.completionPercent | pct) } }}</td>
                   <td><a class="btn btn-secondary" [routerLink]="['/projects', p.project.id, 'edit']">{{ 'libelle.site.projects-board.modifier-les-dates' | texte }}</a> <a class="text-link" routerLink="/tasks/new" [queryParams]="{ projectId: p.project.id }">{{ 'libelle.site.projects-board.preparer-une-tache' | texte }}</a></td></tr>
                 } @empty { <tr><td colspan="5">{{ 'libelle.site.projects-board.aucun-projet-dans-ce-perimetre-adaptez-l' | texte }}</td></tr> }
               </tbody></table></div>
@@ -128,7 +128,7 @@ import { TextePipe } from '../core/textes';
                       <div class="task-card-follow-up">
                         @if (p.project.startDate) {
                           <span [attr.title]="'Début prévu · ' + date(p.project.startDate)"
-                            >{{ 'libelle.site.projects-board.debut-prevu-2' | texte }} {{ date(p.project.startDate) }}</span
+                            >{{ 'libelle.site.projects-board.debut-prevu-2' | texte: { date: date(p.project.startDate) } }}</span
                           >
                         }
                         <p>

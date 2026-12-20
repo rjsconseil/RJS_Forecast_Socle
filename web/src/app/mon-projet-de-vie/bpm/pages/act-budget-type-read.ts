@@ -16,7 +16,7 @@ import { CADENCE_LABEL, type BudgetTypeRowDraft } from './act-budget-type.relais
     <div class="bt-read">
       @for (dir of directions(); track dir) {
         <section class="bt-group" [class.bm-income]="dir === 'income'" [attr.aria-labelledby]="'bt-' + dir">
-          <h3 [id]="'bt-' + dir">{{ dir === 'income' ? 'Entrées' : 'Charges' }}<span>{{ rowsOf(dir).length }} {{ 'libelle.bpm.act-budget-type.ligne' | texte }}{{ rowsOf(dir).length > 1 ? 's' : '' }}</span></h3>
+          <h3 [id]="'bt-' + dir">{{ dir === 'income' ? 'Entrées' : 'Charges' }}<span>{{ 'libelle.bpm.act-budget-type.nombre-lignes' | texte: { nombre: rowsOf(dir).length } }}</span></h3>
           @if (rowsOf(dir).length) {
             <table class="bt-table">
               <colgroup>
@@ -39,7 +39,7 @@ import { CADENCE_LABEL, type BudgetTypeRowDraft } from './act-budget-type.relais
               </tbody>
             </table>
           } @else {
-            <p class="bt-empty">{{ 'libelle.bpm.act-budget-type.aucune' | texte }} {{ dir === 'income' ? 'entrée' : 'charge' }} {{ 'libelle.bpm.act-budget-type.recurrente-modifier-pour-en-ajouter' | texte }}</p>
+            <p class="bt-empty">{{ 'libelle.bpm.act-budget-type.aucune-ligne-recurrente-sens' | texte: { sens: dir === 'income' ? 'entrée' : 'charge' } }}</p>
           }
         </section>
       }

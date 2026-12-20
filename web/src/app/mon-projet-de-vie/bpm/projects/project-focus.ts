@@ -2,7 +2,7 @@
 // Fonctions pures : la page leur passe ce qu'elle a déjà calculé (sélection, décisions, prochain règlement, tâche).
 import { cents, shortDate } from '../../../core/format';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
-import { BpmPageFocus } from '../ui';
+import type { BpmPageFocus } from '../ui/page-focus';
 import { BpmProjectDetail, BpmTaskCard, ProjectChargeLine } from '../../../platform/connexion';
 import { displayDate } from '../../../projects/workspace-parts';
 

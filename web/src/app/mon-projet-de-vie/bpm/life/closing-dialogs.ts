@@ -26,7 +26,7 @@ const DIALOG_STYLES = ['../ref-styles/bpm-context.scss', '../ref-styles/bpm-page
         <bpm-state [loading]="read.loading() && !read.data()" [error]="read.error()" (retry)="read.reload()" />
         @if (error(); as e) { <p class="bpm-error" role="alert">{{ e }}</p> }
         @if (read.data(); as d) {
-          <header><small>{{ 'libelle.bpm.closing-dialogs.decision-de-financement-projet' | texte }} {{ point().project?.name }} »</small></header>
+          <header><small>{{ 'libelle.bpm.closing-dialogs.decision-de-financement-projet-nom' | texte: { nom: point().project?.name ?? '' } }}</small></header>
           @if (overrun(); as o) {
             <bpm-overrun-request [overrun]="o" [busy]="busy()" (decide)="decideOverrun(o, $event)" />
           } @else if (request(); as r) {

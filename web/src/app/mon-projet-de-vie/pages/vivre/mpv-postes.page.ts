@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TextePipe } from '../../../core/textes';
-import { BpmPageFrame, BpmRouterLink } from '../../bpm/contrat-interface/composants';
+import { BpmPageFrame, BpmRouterLink } from '../../bpm/contrat-interface/vivre';
 import { MpvPostesController } from './mpv-postes.controller';
 
 @Component({

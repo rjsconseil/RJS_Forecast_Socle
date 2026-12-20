@@ -70,8 +70,7 @@ test('deuxième application · site : les fichiers centraux ne nomment plus aucu
     'plan/navigation-adapter.ts', 'plan/quick-nav.ts', 'home/zone-home.ts', 'app.routes.ts', 'platform/application.ts', 'platform/install-application.ts',
     'navigation/navigation-settings.page.ts', 'navigation/navigation-static-preview.ts'];
   for (const file of central) {
-    // Exception connue et nommée : l'écran « Utilisateurs » de l'administration est encore celui de BPM (bpm/onboarding).
-    const source = (await readFile(new URL(file, web), 'utf8')).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '').replaceAll("/bpm/onboarding'", "/onboarding'");
+    const source = (await readFile(new URL(file, web), 'utf8')).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
     assert.doesNotMatch(source, /['"`/]bpm['"`/]|from '[^']*\/bpm\//, `${file} nomme BPM en dur`);
   }
   // Le seul point d'inscription : une entrée par application dans le registre (BPM-Astra, l'application BPM).

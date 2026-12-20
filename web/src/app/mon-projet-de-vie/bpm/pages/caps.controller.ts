@@ -5,7 +5,9 @@ import type { MetricTile } from '../../../shared/metric-tiles.component';
 import { FigureLabels } from '../../../core/figure-labels';
 import { BpmApi } from '../../../platform/connexion';
 import type { CenterCapRow } from '../../../platform/connexion';
-import { bpmLoader, BpmPageContext, type BpmPageFocus, type BpmPageResult, capLevelLegend } from '../ui';
+import { bpmLoader, BpmPageContext } from '../../../platform/connexion';
+import type { BpmPageFocus, BpmPageResult } from '../ui/page-focus';
+import { capLevelLegend } from '../ui/caps';
 
 const byPressure = (a: CenterCapRow, b: CenterCapRow) =>
   Number(b.over) - Number(a.over) || (a.marginCents ?? 0) - (b.marginCents ?? 0) || (b.usedPct ?? 0) - (a.usedPct ?? 0) || a.label.localeCompare(b.label, 'fr');

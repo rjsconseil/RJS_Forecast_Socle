@@ -136,7 +136,7 @@ export function fichierDesContenus(t: TextesDeLInterface, textes: TexteDeLInterf
                     <dt>{{ x.cle }}</dt>
                     <dd>
                       <textarea rows="2" maxlength="800" [attr.aria-label]="'Texte ' + x.cle" [value]="x.texte" (input)="setTexte(x.cle, inputValue($event))"></textarea>
-                      @if (x.texte !== x.origine) { <small class="astra-vocabulaire-refus">{{ 'libelle.astra.vocabulaire.a-lorigine' | texte }} {{ x.origine }}</small> }
+                      @if (x.texte !== x.origine) { <small class="astra-vocabulaire-refus">{{ 'libelle.astra.vocabulaire.a-lorigine' | texte: { origine: x.origine } }}</small> }
                       @if (x.valeurs.length) { <small class="muted">{{ 'libelle.astra.vocabulaire.valeurs' | texte }} @for (n of x.valeurs; track n) { <code>{{ '{' + n + '}' }}</code> }</small> }
                       @if (x.termes?.length) { <small class="muted">{{ 'libelle.astra.rjsf-texte.termes' | texte }} @for (n of x.termes; track n) { <code>{{ '{terme:' + n + '}' }}</code> }</small> }
                       @if (sourcesDe(x.cle); as src) {

@@ -123,9 +123,9 @@ interface OperationForm {
             <section class="bw-section bw-manager-detail-panel" aria-labelledby="budget-test-detail-title">
               @if (selected(); as s) {
                 <header class="bw-manager-detail-head">
-                  <h2 id="budget-test-detail-title">{{ 'libelle.site.budget-test.element-enregistre' | texte }} <span>{{ 'libelle.site.budget-test.budget' | texte }} {{ s.budget.role }})</span></h2>
+                  <h2 id="budget-test-detail-title">{{ 'libelle.site.budget-test.element-enregistre' | texte }} <span>{{ 'libelle.site.budget-test.budget' | texte: { role: s.budget.role } }}</span></h2>
                   <h3>{{ s.budget.name }}</h3>
-                  <small>{{ 'libelle.site.budget-test.reference' | texte }} {{ s.budget.id }}</small>
+                  <small>{{ 'libelle.site.budget-test.reference' | texte: { reference: s.budget.id } }}</small>
                   <p class="bw-manager-link-path">
                     <a [routerLink]="['/object-management']" [queryParams]="{ inspect: s.budget.coreProjectId }">{{ s.budget.projectTitle ?? 'Projet du noyau' }}</a>
                     <span aria-hidden="true">→</span>
@@ -191,14 +191,13 @@ interface OperationForm {
                       <a [routerLink]="['/object-management']" [queryParams]="{ inspect: o.id }">{{ o.label }}</a>
                     </h4>
                     <p>
-                      {{ 'libelle.commun.centre' | texte }} <code>{{ o.costCenterRef }}</code>{{ o.costCenterLabel ? ' · ' + o.costCenterLabel : '' }}
-                      {{ 'libelle.site.budget-test.provenance' | texte }} <code>{{ o.provenance.command }}</code>
+                      {{ 'libelle.commun.centre' | texte }} <code>{{ o.costCenterRef }}</code>{{ 'libelle.site.budget-test.provenance' | texte: { centre: o.costCenterLabel ? ' · ' + o.costCenterLabel : '' } }} <code>{{ o.provenance.command }}</code>
                       @if (o.provenance.requestKey) {
                         · <code>{{ o.provenance.requestKey }}</code>
                       }
                     </p>
                     <small>
-                      <code>{{ o.id }}</code> {{ 'libelle.site.budget-test.rev' | texte }} {{ o.revision }} · {{ o.date }} {{ 'libelle.commun.prevu' | texte }} <code>{{ o.amountCents }}</code> {{ 'libelle.site.budget-test.centimes-realise' | texte }} <code>{{ o.realizedAmountCents ?? 'null' }}</code> {{ 'libelle.site.budget-test.centimes-date-realisee' | texte }} {{ o.realizedDate ?? '—' }}
+                      <code>{{ o.id }}</code> {{ 'libelle.site.budget-test.rev' | texte: { revision: o.revision, date: o.date } }} <code>{{ o.amountCents }}</code> {{ 'libelle.site.budget-test.centimes-realise' | texte }} <code>{{ o.realizedAmountCents ?? 'null' }}</code> {{ 'libelle.site.budget-test.centimes-date-realisee' | texte: { date: o.realizedDate ?? '—' } }}
                     </small>
                     @if (o.status === 'planned' && realizingId() === o.id) {
                       <form class="budget-form-inline budget-test-realize" (submit)="$event.preventDefault(); realize(o)" [attr.aria-busy]="busy()">

@@ -44,6 +44,18 @@
         <span class="studio-kicker">{{ 'libelle.navigation.navigation-settings.01-explorer' | texte }}</span>
         <h2>{{ 'libelle.navigation.navigation-settings.larchitecture-bpm' | texte }}</h2>
       </header>
+      @if (applications().length > 1) {
+        <select
+          class="studio-interface-select"
+          [attr.aria-label]="'libelle.astra.rjsf-interfaces.interface' | texte"
+          [ngModel]="moduleId()"
+          (ngModelChange)="changeModule($event)"
+        >
+          @for (app of applications(); track app.id) {
+            <option [value]="app.id">{{ app.zone.label }}</option>
+          }
+        </select>
+      }
       <input
         type="search"
         [attr.aria-label]="'libelle.navigation.navigation-settings.rechercher-dans-la-navigation' | texte"
@@ -411,7 +423,7 @@
       </fieldset>
     </aside>
   </div>
-  <rjs-navigation-live-preview [configuration]="draft()" [pages]="previewPages()" />
+  <rjs-navigation-live-preview [configuration]="draft()" [pages]="previewPages()" [applicationId]="moduleId()" />
   <ng-template #scopeEditor
     ><label
       >{{ 'libelle.navigation.navigation-settings.appliquer-a' | texte }}<select [ngModel]="scopeType()" (ngModelChange)="scopeType.set($event)">

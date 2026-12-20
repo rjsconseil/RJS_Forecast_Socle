@@ -8,7 +8,7 @@ import { PatrimoineTest } from '../middleware/patrimoine-test';
 import { AdminPage } from '../admin/admin';
 import { AdminMetrics } from '../admin/metrics';
 import { ObjectManagement } from '../object-management/object-management';
-import { BpmOnboarding } from '../bpm/onboarding';
+import { UsersOnboarding } from '../users/onboarding';
 
 const budget = (id: string) => ({ id, name: id, role: 'life', coreProjectId: 'project', operationCount: 0, realizedCount: 0, revision: 1 });
 const patrimoine = {
@@ -119,7 +119,7 @@ describe('vues techniques spécialisées', () => {
   });
 
   it('présente seulement le formulaire de nouvel utilisateur et valide la commande accessible dans le bandeau', async () => {
-    setup(BpmOnboarding, 'users-new', '/utilisateurs', { userTypes: async () => [{ key: 'person', label: 'Particulier' }] });
+    setup(UsersOnboarding, 'users-new', '/utilisateurs', { userTypes: async () => [{ key: 'person', label: 'Particulier' }] });
     const harness = await RouterTestingHarness.create('/workspace');
     const dom = await ready(harness);
     expect(dom.querySelector('.us-form')).not.toBeNull();

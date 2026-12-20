@@ -87,7 +87,7 @@ export function checkTone(c: Pick<ClosingCheck, 'level' | 'state'>): AlertTone {
                     </li>
                   }
                 </ul>
-                @if (c.more) { <p class="rs-more">{{ 'libelle.bpm.closing-resolution.et' | texte }} {{ plural(c.more, 'autre', 'autres') }}{{ 'libelle.bpm.closing-resolution.a-voir-dans-la-page-indiquee' | texte }}</p> }
+                @if (c.more) { <p class="rs-more">{{ 'libelle.bpm.closing-resolution.et-autres' | texte: { autres: plural(c.more, 'autre', 'autres') } }}</p> }
               </details>
             }
           </li>

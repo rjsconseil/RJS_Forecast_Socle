@@ -4,7 +4,7 @@ import { CentsPipe, PercentPipe, ShortDatePipe } from '../../../core/format';
 import { FigureLabelPipe } from '../../../core/figure-labels';
 import { TextePipe } from '../../../core/textes';
 import { BpmPageContext } from '../../bpm/contrat-interface/connexion';
-import { BpmPageFrame, BpmState, BpmAmount, BpmRouterLink, BpmModal, BpmGoalEditor } from '../../bpm/contrat-interface/composants';
+import { BpmPageFrame, BpmState, BpmAmount, BpmRouterLink, BpmModal, BpmGoalEditor } from '../../bpm/contrat-interface/objectifs-dates';
 import { MpvObjectifsDatesController } from './mpv-objectifs-dates.controller';
 
 @Component({

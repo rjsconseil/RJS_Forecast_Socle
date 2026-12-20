@@ -126,7 +126,7 @@ export const SHELL_SHORTCUTS: { keys: string[]; label: string; single?: boolean 
                   }
                 </section>
               } @empty {
-                <p class="quick-empty">{{ 'libelle.site.command-palette.aucune-destination-pour' | texte }} {{ text() }} {{ 'libelle.site.command-palette.essayez-un-autre-mot-le-nom-dune-page-du' | texte }}</p>
+                <p class="quick-empty">{{ 'libelle.site.command-palette.aucune-destination-pour' | texte: { requete: text() } }}</p>
               }
             </div>
           }

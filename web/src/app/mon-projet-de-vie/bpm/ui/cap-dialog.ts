@@ -56,7 +56,7 @@ function scaleOf(capCents: number | null, engagedCents: number): number {
           <dl class="cd-figures" [attr.aria-label]="'Dépenses du poste · ' + periodLabel()">
             <div><dt>{{ 'champ.paidCents' | chiffre }}</dt><dd>{{ c.paidCents | cents }}</dd></div>
             <div><dt>{{ 'champ.toPayCents' | chiffre }}</dt><dd>{{ c.toPayCents | cents }}</dd></div>
-            <div><dt>{{ 'libelle.budget.plafond.consomme' | texte }} {{ periodLabel() }}</dt><dd>{{ c.engagedCents | cents }}</dd></div>
+            <div><dt>{{ 'libelle.budget.plafond.consomme-periode' | texte: { periode: periodLabel() } }}</dt><dd>{{ c.engagedCents | cents }}</dd></div>
           </dl>
 
           <div class="cd-gauge" [attr.data-state]="gaugeState()" [attr.data-level]="level()">

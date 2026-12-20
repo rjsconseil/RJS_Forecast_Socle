@@ -177,7 +177,7 @@
             <ng-container [ngTemplateOutlet]="periodStats" />
             <div class="calendar-360-heading">
               <p class="eyebrow">{{ 'libelle.site.calendar.periode-affichee' | texte }}</p>
-              <h2 id="calendar-agenda-title">{{ 'libelle.site.calendar.du' | texte }} {{ date(bounds().start) }} {{ 'libelle.commun.au' | texte }} {{ date(bounds().end) }}</h2>
+              <h2 id="calendar-agenda-title">{{ 'libelle.site.calendar.du' | texte: { debut: date(bounds().start), fin: date(bounds().end) } }}</h2>
               <small>{{ summary().markers }} {{ summary().markers === 1 ? 'repère daté' : 'repères datés' }}</small>
             </div>
           </div>

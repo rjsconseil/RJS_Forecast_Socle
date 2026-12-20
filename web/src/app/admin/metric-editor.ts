@@ -47,7 +47,7 @@ import { inputValue } from '../shared/dom-events';
                   <div><dt>{{ 'libelle.admin.metric-editor.unite' | texte }}</dt><dd>{{ d.unit }} <small>· {{ 'libelle.admin.metric-editor.decimale-s' | texte: { nombre: d.decimals } }}</small></dd></div>
                   <div><dt>{{ 'libelle.admin.metric-editor.groupe' | texte }}</dt><dd>{{ d.group ?? '—' }}</dd></div>
                   <div><dt>{{ 'libelle.admin.metric-editor.module' | texte }}</dt><dd>{{ d.module }}</dd></div>
-                  <div><dt>{{ 'libelle.commun.origine' | texte }}</dt><dd>{{ d.parameter.origin }} <small>{{ 'libelle.commun.revision' | texte }} {{ d.parameter.revision }}</small></dd></div>
+                  <div><dt>{{ 'libelle.commun.origine' | texte }}</dt><dd>{{ d.parameter.origin }} <small>{{ 'libelle.admin.metric-editor.point-revision' | texte: { revision: d.parameter.revision } }}</small></dd></div>
                   @if (d.parameter.updatedAt) {
                     <div><dt>{{ 'libelle.admin.metric-editor.modifiee-le' | texte }}</dt><dd>{{ d.parameter.updatedAt }}</dd></div>
                   }
@@ -62,11 +62,11 @@ import { inputValue } from '../shared/dom-events';
               }
               @if (d.parameter.history.length) {
                 <details class="adm-history">
-                  <summary>{{ 'libelle.admin.metric-editor.historique' | texte }}{{ d.parameter.history.length }})</summary>
+                  <summary>{{ 'libelle.admin.metric-editor.historique' | texte: { nombre: d.parameter.history.length } }}</summary>
                   <ol reversed>
                     @for (h of d.parameter.history.slice().reverse(); track h.revision) {
                       <li>
-                        <strong>{{ 'libelle.admin.metric-editor.revision' | texte }} {{ h.revision }}</strong> · {{ h.at }}{{ h.note ? ' · ' + h.note : '' }}<br />
+                        <strong>{{ 'libelle.admin.metric-editor.revision' | texte: { revision: h.revision } }}</strong> · {{ h.at }}{{ h.note ? ' · ' + h.note : '' }}<br />
                         <code>{{ h.previous | json }}</code> → <code>{{ h.value | json }}</code>
                       </li>
                     }
@@ -141,7 +141,7 @@ import { inputValue } from '../shared/dom-events';
             @if (comparison(); as cmp) {
               <section class="cfg-panel" data-ui-pattern="panel" aria-live="polite" aria-labelledby="adm-preview-title">
                 <span class="cfg-number">{{ 'libelle.admin.metric-editor.apercu-non-enregistre' | texte }}</span>
-                <h2 id="adm-preview-title">{{ 'libelle.commun.apercu' | texte }}{{ cmp.current.period ? ' — ' + cmp.current.period.label : '' }}</h2>
+                <h2 id="adm-preview-title">{{ 'libelle.admin.metric-editor.apercu-periode' | texte: { periode: cmp.current.period ? ' — ' + cmp.current.period.label : '' } }}</h2>
                 <div class="cfg-impact">
                   <div>
                     <h3>{{ 'libelle.admin.metric-editor.formule-actuelle' | texte }}</h3>

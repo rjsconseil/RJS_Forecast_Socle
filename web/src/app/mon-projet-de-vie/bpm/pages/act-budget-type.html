@@ -4,7 +4,7 @@
       <h2 id="bm-month-title">{{ 'libelle.bpm.act-budget-type.budget-type' | texte }}</h2>
       <p>{{ 'libelle.bpm.act-budget-type.revenus-et-charges-recurrents-du-budget' | texte }}</p>
       @if (bt.data(); as d) {
-        <p class="bpm-help">{{ d.label }}{{ 'libelle.bpm.act-budget-type.totaux-enregistres-ils-se-mettent-a-jour' | texte }}</p>
+        <p class="bpm-help">{{ 'libelle.bpm.act-budget-type.totaux-enregistres-libelle' | texte: { libelle: d.label } }}</p>
       }
     </div>
     @if (bt.data()) {
@@ -76,7 +76,7 @@
                         <span class="bm-confirm" role="status">{{ removalNotice(r) }}</span>
                         @if (countsInCycle(r) && !(notStartedRow(r) && !r.settled.length)) {
                           <label class="bt-remove-cycle"><input type="checkbox" [checked]="r.removeFromCycle" (change)="patch(r.id, { removeFromCycle: inputChecked($event) })" />
-                            {{ 'libelle.bpm.act-budget-type.retirer-aussi-la-ligne-du-cycle-en-cours' | texte }} {{ r.direction === 'income' ? 'reçu' : 'payé' }}</label>
+                            {{ 'libelle.bpm.act-budget-type.retirer-aussi-la-ligne-sens' | texte: { statut: r.direction === 'income' ? 'reçu' : 'payé' } }}</label>
                         }
                         <button type="button" class="btn btn-danger small" (click)="removeLine(r)" [disabled]="removing() === r.id">{{ removing() === r.id ? 'Suppression…' : 'Confirmer la suppression' }}</button>
                         <button type="button" class="btn btn-secondary small" (click)="confirmRemove.set(null)" [disabled]="removing() === r.id">{{ 'libelle.bpm.act-budget-type.garder-la-ligne' | texte }}</button>
@@ -91,7 +91,7 @@
                         <span class="bt-settled" role="group" [attr.aria-label]="'Échéance déjà réglée de ' + r.orig.label">
                           <span>{{ settledNotice(r) }}</span>
                           <label><input type="checkbox" [checked]="r.alsoSettled" (change)="patch(r.id, { alsoSettled: inputChecked($event) })" />
-                            {{ 'libelle.bpm.act-budget-type.corriger-aussi-le-montant' | texte }} {{ r.direction === 'income' ? 'reçu' : 'payé' }} {{ 'libelle.bpm.act-budget-type.ce-cycle' | texte }}</label>
+                            {{ 'libelle.bpm.act-budget-type.corriger-aussi-le-montant-sens' | texte: { statut: r.direction === 'income' ? 'reçu' : 'payé' } }}</label>
                         </span>
                       }
                       @if (isDirty(r)) {

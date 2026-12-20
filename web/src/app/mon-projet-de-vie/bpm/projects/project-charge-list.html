@@ -24,7 +24,7 @@
         </div>
         @if (c.settled) {
           <div>
-            <dt>{{ c.refund ? 'Reçu' : 'Réglé' }} {{ 'libelle.commun.le' | texte }} {{ c.realizedDate | shortDate }}</dt>
+            <dt>{{ 'libelle.bpm.project-charge-list.regle-le-date' | texte: { statut: c.refund ? 'Reçu' : 'Réglé', date: (c.realizedDate | shortDate) } }}</dt>
             <dd [bpmAmount]="c.realizedCents" [bpmFlow]="c.direction">{{ c.realizedCents | cents }}</dd>
           </div>
         }

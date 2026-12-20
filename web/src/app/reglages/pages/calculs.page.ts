@@ -40,8 +40,8 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
       @let k = chiffres();
       <section class="astra-kpis" [attr.aria-label]="'libelle.astra.calculs.chiffres-des-calculs-de-base' | texte" [attr.aria-busy]="!data()">
         <div class="astra-kpi-group">
-          <div class="astra-kpi astra-kpi-main"><span>{{ 'libelle.astra.calculs.calculs-du-site' | texte }}</span><strong>{{ data() ? k.total : '—' }}</strong><small>{{ 'libelle.commun.en' | texte }} {{ k.familles }} {{ 'libelle.astra.calculs.familles-dont' | texte }} {{ k.serveur }} {{ 'libelle.astra.calculs.calcules-par-le-serveur' | texte }}</small></div>
-          <div class="astra-kpi"><span>{{ 'libelle.astra.calculs.repris-au-moins-deux-fois' | texte }}</span><strong>{{ data() ? k.repris : '—' }}</strong><small>{{ k.occurrences }} {{ 'libelle.astra.calculs.occurrences-en-tout' | texte }}</small></div>
+          <div class="astra-kpi astra-kpi-main"><span>{{ 'libelle.astra.calculs.calculs-du-site' | texte }}</span><strong>{{ data() ? k.total : '—' }}</strong><small>{{ 'libelle.astra.calculs.familles-dont' | texte: { familles: k.familles, serveur: k.serveur } }}</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.calculs.repris-au-moins-deux-fois' | texte }}</span><strong>{{ data() ? k.repris : '—' }}</strong><small>{{ 'libelle.astra.calculs.occurrences-en-tout' | texte: { nombre: k.occurrences } }}</small></div>
         </div>
         <div class="astra-kpi-group">
           <div class="astra-kpi"><span>{{ 'libelle.astra.calculs.sur-les-donnees-saisies' | texte }}</span><strong>{{ data() ? k.donnees : '—' }}</strong><small>{{ 'libelle.astra.calculs.la-formule-lit-les-donnees' | texte }}</small></div>
@@ -132,7 +132,7 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
         </select>
         <label for="calculs-recherche">{{ 'libelle.commun.chercher' | texte }}</label>
         <input id="calculs-recherche" type="search" [placeholder]="'libelle.astra.calculs.nom-famille-champ-ou-ecran' | texte" [value]="recherche()" (input)="recherche.set(inputValue($event))" />
-        @if (data(); as d) { <p role="status">{{ compte() }} {{ 'libelle.commun.sur' | texte }} {{ d.calculs.length }} {{ 'libelle.astra.calculs.calculs-affiches' | texte }}</p> }
+        @if (data(); as d) { <p role="status">{{ 'libelle.astra.calculs.calculs-affiches' | texte: { compte: compte(), total: d.calculs.length } }}</p> }
       </section>
     </ng-template>
   `,

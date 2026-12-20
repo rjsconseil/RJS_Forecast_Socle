@@ -40,9 +40,10 @@ export function settingsMenuApplication(id?: string | null): ApplicationDeclarat
   const app = applicationOf(id);
   return app?.presentation === 'forecast' ? app : MPV_AVEC_ESPACES_APPLICATION;
 }
-/** L'écran de création d'utilisateur fourni par une application ; sans lui, la page Utilisateurs mène à l'accueil. */
+/** L'écran de création d'utilisateur : point d'extension des applications, ou écran neutre du socle (`users/onboarding`). */
 export const loadUserCreation = (): Promise<Type<unknown>> =>
-  APPLICATIONS.find((application) => application.userCreation)?.userCreation?.() ?? import('../home/home').then((m) => m.HomePage);
+  APPLICATIONS.find((application) => application.userCreation)?.userCreation?.()
+  ?? import('../users/onboarding').then((m) => m.UsersOnboarding);
 /** L'application ouverte par défaut dans les ateliers (Navigation system). */
 export const defaultApplicationId = (): string => APPLICATIONS[0]?.id ?? '';
 /** L'accueil de l'application par défaut : la racine du site l'ouvre (sinon le portail des modules). */

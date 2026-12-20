@@ -77,7 +77,7 @@ export const CHOICES: Record<keyof NumberFormats, readonly Choice[]> = {
                 <option [value]="$index" [selected]="c.value === draft()[r.field]">{{ c.label }}</option>
               }
             </select>
-            <small class="muted">{{ r.description }}@if (r.origin === 'administration') { {{ 'libelle.astra.formats.regle-dorigine' | texte }} {{ origine(r) }}) }</small>
+            <small class="muted">{{ r.description }}@if (r.origin === 'administration') { {{ 'libelle.astra.formats.regle-dorigine' | texte: { origine: origine(r) } }} }</small>
             <astra-utilise-sur [cle]="r.key" />
           </div>
         }

@@ -9,7 +9,7 @@ import { ProjectFunding } from '../../bpm/ui/project-funding';
 import { BpmProjectEditor, BpmTaskEditor } from '../../bpm/projects/project-editors';
 import { BPM_PAGE_PATH } from '../../bpm/ui/bpm-page-path';
 import { mpvPagePath } from '../../mpv-parcours';
-import { BpmProjectsPage } from '../../bpm/contrat-interface/composants';
+import { BpmProjectsPage } from '../../bpm/contrat-interface/projets';
 import { MpvProjetsPage } from './mpv-projets.page';
 
 function setup(query: Record<string, string> = {}, parcours = false) {

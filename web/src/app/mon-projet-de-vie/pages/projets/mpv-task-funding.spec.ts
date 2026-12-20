@@ -4,7 +4,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { Api, ApiError } from '../../../core/api.service';
 import { BpmApi, BpmProjectDetail, BpmTaskCard, TaskBudgetRequest } from '../../../platform/connexion';
-import { BpmProjectPage } from '../../bpm/contrat-interface/composants';
+import { BpmProjectPage } from '../../bpm/contrat-interface/projet';
 import { MpvProjetPage } from './mpv-projet.page';
 
 const task = {
