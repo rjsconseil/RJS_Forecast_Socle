@@ -72,7 +72,7 @@ describe('Mon projet de vie · clés des demandes de montant depuis la fiche pro
     TestBed.overrideComponent(BpmProjectPage, { set: { template: '' } });
     const f1 = TestBed.createComponent(MpvProjetPage);
     f1.detectChanges();
-    const page = f1.debugElement.query(By.directive(BpmProjectPage)).componentInstance as unknown as {
+    const page = f1.debugElement.query(By.directive(BpmProjectPage)).componentInstance.ctrl as unknown as {
       requestBudget(
         budgetId: string,
         task: BpmTaskCard,
@@ -118,7 +118,7 @@ describe('Mon projet de vie · clés des demandes de montant depuis la fiche pro
     TestBed.overrideComponent(BpmProjectPage, { set: { template: '' } });
     const f = TestBed.createComponent(MpvProjetPage);
     f.detectChanges();
-    const page = f.debugElement.query(By.directive(BpmProjectPage)).componentInstance as unknown as {
+    const page = f.debugElement.query(By.directive(BpmProjectPage)).componentInstance.ctrl as unknown as {
       requestBudget(
         budgetId: string,
         task: BpmTaskCard,

@@ -45,7 +45,7 @@ function setup(query: Record<string, string> = {}) {
     } },
   ] });
   const fixture = TestBed.createComponent(BpmProjectsPage);
-  const page = fixture.componentInstance as any;
+  const page = fixture.componentInstance.ctrl as any;
   page.data.set(structuredClone(state));
   page.loading.set(false);
   return { fixture, page, bpm, params };

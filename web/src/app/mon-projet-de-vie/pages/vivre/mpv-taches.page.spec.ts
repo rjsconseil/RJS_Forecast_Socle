@@ -64,7 +64,7 @@ function setup(query: Record<string, string> = {}, render = false) {
   const fixture = TestBed.createComponent(MpvTachesPage);
   fixture.detectChanges();
   bpm.tasksOverview.mockClear();
-  const page = fixture.debugElement.query(By.directive(BpmTasksPage)).componentInstance as any;
+  const page = fixture.debugElement.query(By.directive(BpmTasksPage)).componentInstance.ctrl as any;
   page.data.set(state);
   return { fixture, page, api, bpm, params, state };
 }

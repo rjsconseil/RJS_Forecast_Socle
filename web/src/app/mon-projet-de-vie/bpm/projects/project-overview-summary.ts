@@ -1,9 +1,9 @@
 import { BpmAmount } from '../ui/amount';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { BpmProjectsOverview } from '../../../platform/connexion';
+import type { BpmProjectsOverview } from '../../../platform/connexion';
 import { COLUMNS, TaskStatus } from '../../../core/models';
 import { CentsPipe, PercentPipe } from '../../../core/format';
-import { FUNDING } from '../ui/project-funding';
+import { FUNDING } from '../ui/project-funding.labels';
 import { calcul } from '../../../core/calculs-du-site';
 import { FigureLabelPipe } from '../../../core/figure-labels';
 import { TextePipe } from '../../../core/textes';

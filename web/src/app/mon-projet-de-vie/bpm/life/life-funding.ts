@@ -1,7 +1,7 @@
 import { BpmAmount } from '../ui/amount';
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { BpmRouterLink } from '../ui/bpm-router-link';
-import { LifeFunding, LifeFundingRow } from '../../../platform/connexion';
+import type { LifeFunding, LifeFundingRow } from '../../../platform/connexion';
 import { cents, CentsPipe } from '../../../core/format';
 import { BpmBudgetStateComponent } from '../projects/project-parts';
 import { FigureLabelPipe } from '../../../core/figure-labels';

@@ -1,14 +1,12 @@
-import { BpmDrafts, DraftHandle, BpmApi, GoalType, LifeGoal } from '../../../platform/connexion';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import type { GoalType, LifeGoal } from '../../../platform/connexion';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { BpmFormActions } from '../ui/form-actions';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { ApiError, toApiError } from '../../../core/api.service';
-import { parseAmount } from '../../../core/format';
 import { BpmModal } from '../ui/modal';
-import { BpmRefresh, newRequestKey } from '../ui';
 import { GOAL_SYMBOL } from './vision-charts';
 import { TextePipe } from '../../../core/textes';
+import { BpmGoalEditorRelais } from './vision-goal-editor.relais';
 
 export interface GoalTypeOption {
   key: GoalType;
@@ -17,19 +15,19 @@ export interface GoalTypeOption {
 }
 
 /**
- * Éditeur d'objectif de projection (fenêtre `rjs-modal` d'Patrimoine et objectifs, formulaire source `.bv-form`) : création rejouable (clé de
- * commande unique par brouillon) ou modification avec révision attendue. Un objectif ne crée ni
- * Budget, ni tâche, ni paiement. En cas d'erreur, la saisie est conservée.
+ * Éditeur d'objectif de projection : Présentation pure. Brouillons, clé d'idempotence et écritures
+ * transitent par `BpmGoalEditorRelais` (Zone Tampon).
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-goal-editor',
   imports: [TextePipe, BpmFormActions, FormsModule, BpmModal],
+  providers: [BpmGoalEditorRelais],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-vision.page.scss'],
   template: `
     <bpm-modal [headed]="true" [open]="true" [title]="heading()" [busy]="busy()" (closed)="closed.emit()">
-      <form class="bv-form" (ngSubmit)="save()" (input)="draft?.save()" (change)="draft?.save()" novalidate>
-        @if (draft?.restored) { <p class="bpm-help" role="status">{{ 'aide.brouillonRepris' | texte }}</p> }
+      <form class="bv-form" (ngSubmit)="save()" (input)="relais.draft?.save()" (change)="relais.draft?.save()" novalidate>
+        @if (relais.draft?.restored) { <p class="bpm-help" role="status">{{ 'aide.brouillonRepris' | texte }}</p> }
         <div class="bv-kinds" role="radiogroup" [attr.aria-label]="'libelle.bpm.vision-goal-editor.type-dobjectif' | texte">
           @for (t of types(); track t.key) {
             <label class="bv-kind" [class.is-selected]="type() === t.key">
@@ -75,26 +73,18 @@ export interface GoalTypeOption {
   `,
 })
 export class BpmGoalEditor implements OnInit {
-  private drafts = inject(BpmDrafts);
-  private destroy = inject(DestroyRef);
-  protected draft?: DraftHandle;
-  protected cancel() { this.draft?.clear(); this.closed.emit(); }
-  private bpm = inject(BpmApi);
-  private refresh = inject(BpmRefresh);
-  /** Objectif à modifier ; absent = création. */
+  protected readonly relais = inject(BpmGoalEditorRelais);
   readonly goal = input<LifeGoal | null>(null);
   readonly types = input.required<GoalTypeOption[]>();
   readonly closed = output<void>();
   readonly saved = output<string>();
 
-  protected label = signal('');
-  protected type = signal<GoalType>('achat');
-  protected date = signal('');
-  protected target = signal('');
-  protected busy = signal(false);
-  protected error = signal<ApiError | null>(null);
-  private localErr = signal<{ field: string; message: string } | null>(null);
-  private requestKey = newRequestKey('goal');
+  protected readonly label = this.relais.label;
+  protected readonly type = this.relais.type;
+  protected readonly date = this.relais.date;
+  protected readonly target = this.relais.target;
+  protected readonly busy = this.relais.busy;
+  protected readonly error = this.relais.error;
 
   protected symbol = (t: GoalType) => GOAL_SYMBOL[t] ?? '✦';
   protected heading = computed(() => (this.goal() ? 'Modifier l’objectif' : texteDuSite('libelle.bpm.vision-goal-editor.ajouter-un-objectif')));
@@ -104,49 +94,20 @@ export class BpmGoalEditor implements OnInit {
   });
 
   ngOnInit() {
-    const g = this.goal();
-    if (g) {
-      this.label.set(g.label);
-      this.type.set(g.type);
-      this.date.set(g.date);
-      this.target.set(String(g.targetTodayCents / 100).replace('.', ','));
-    }
-    this.draft = this.drafts.fields(`goal:${g?.id ?? 'new'}:${g?.revision ?? 0}`, this, ['label', 'type', 'date', 'target', 'requestKey'], this.destroy);
+    this.relais.init(this.goal());
+  }
+
+  protected cancel() {
+    this.relais.clearDraft();
+    this.closed.emit();
   }
 
   protected err(field: string) {
-    const l = this.localErr();
-    if (l && l.field === field) return l.message;
-    const e = this.error();
-    return e && e.body.details?.['field'] === field ? e.message : null;
+    return this.relais.err(field);
   }
 
   async save() {
-    this.localErr.set(null);
-    const amount = parseAmount(this.target());
-    if (!this.label().trim()) return this.localErr.set({ field: 'label', message: texteDuSite('libelle.bpm.vision-goal-editor.libelle-obligatoire') });
-    if (!this.date()) return this.localErr.set({ field: 'date', message: texteDuSite('libelle.bpm.vision-goal-editor.date-obligatoire') });
-    if (typeof amount !== 'number' || amount <= 0) return this.localErr.set({ field: 'targetToday', message: texteDuSite('libelle.bpm.vision-goal-editor.montant-positif-attendu-en-euros') });
-    this.busy.set(true);
-    this.error.set(null);
-    const body = { label: this.label().trim(), type: this.type(), date: this.date(), targetToday: amount };
-    try {
-      const g = this.goal();
-      if (g) {
-        await this.bpm.updateGoal(g.id, { ...body, expectedRevision: g.revision });
-        this.refresh.bump();
-        this.draft?.clear();
-        this.saved.emit(`Objectif « ${body.label} » modifié.`);
-      } else {
-        const r = await this.bpm.createGoal({ ...body, requestKey: this.requestKey });
-        this.refresh.bump();
-        this.draft?.clear();
-        this.saved.emit(r.replayed ? texteDuSite('libelle.bpm.vision-goal-editor.objectif-libelle-deja-enregistre-demande-rejouee', { libelle: r.goal.label }) : `Objectif « ${r.goal.label} » ajouté.`);
-      }
-    } catch (e) {
-      this.error.set(toApiError(e));
-    } finally {
-      this.busy.set(false);
-    }
+    const msg = await this.relais.save(this.goal());
+    if (msg !== null) this.saved.emit(msg);
   }
 }

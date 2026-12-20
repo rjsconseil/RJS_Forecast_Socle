@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, type OnInit } from '@angular/core';
 import { CentsPipe } from '../../../core/format';
 import { TextePipe } from '../../../core/textes';
+import { BpmPageContext } from '../../../platform/page-context';
 import { BpmAmount } from '../ui/amount';
 import { BpmCompass } from '../ui/compass';
 import { BpmModal } from '../ui/modal';
-import { BpmPageBanner, BpmPageContext } from '../ui';
+import { BpmPageBanner } from '../ui/page-banner';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmEnvelopeDialog } from './funding-dialogs';
 import { BpmProjectEditor, BpmTaskEditor } from './project-editors';
@@ -13,13 +14,11 @@ import { BpmBudgetMeterComponent, BpmOverrunRequestComponent } from './project-p
 import { BpmProjectsController } from './projects.controller';
 import { inputValue } from '../../../shared/dom-events';
 
-/**
- * Projets de la vie (BPM-Astra) : délègue toute la logique au contrôleur headless `BpmProjectsController`.
- */
+/** Projets de la vie : Présentation pure composée avec `BpmProjectsController` (Zone Tampon). */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-bpm-projects',
-  providers: [BpmPageContext],
+  providers: [BpmPageContext, BpmProjectsController],
   imports: [
     TextePipe, BpmAmount, BpmCompass,
     BpmProjectEditor, BpmTaskEditor, BpmPageBanner,
@@ -29,5 +28,11 @@ import { inputValue } from '../../../shared/dom-events';
   styleUrls: ['./projects.page.scss', './projects-cockpit.scss'],
   templateUrl: './projects.page.html',
 })
-export class BpmProjectsPage extends BpmProjectsController {
-  protected readonly inputValue = inputValue;}
+export class BpmProjectsPage implements OnInit {
+  protected readonly inputValue = inputValue;
+  readonly ctrl = inject(BpmProjectsController);
+
+  ngOnInit() {
+    this.ctrl.init();
+  }
+}

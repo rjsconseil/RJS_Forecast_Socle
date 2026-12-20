@@ -50,7 +50,7 @@ function setup(query: Record<string, string> = {}, parcours = false) {
   ] });
   const fixture = TestBed.createComponent(MpvProjetsPage);
   fixture.detectChanges();
-  const page = fixture.debugElement.query(By.directive(BpmProjectsPage)).componentInstance as any;
+  const page = fixture.debugElement.query(By.directive(BpmProjectsPage)).componentInstance.ctrl as any;
   page.data.set(structuredClone(state));
   page.loading.set(false);
   return { fixture, page, bpm, params };

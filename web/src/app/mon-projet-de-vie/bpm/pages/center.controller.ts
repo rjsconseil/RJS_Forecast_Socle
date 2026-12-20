@@ -1,78 +1,78 @@
-import { computed, Directive, inject, signal, type Signal } from '@angular/core';
+import { Injectable, Injector, computed, inject, runInInjectionContext, signal, type Signal } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { cents, percentText } from '../../../core/format';
 import type { MetricTile } from '../../../shared/metric-tiles.component';
 import { BpmApi } from '../../../platform/connexion';
-import type { EntryInput, RegisterLine } from '../../../platform/connexion';
+import type { EntryInput, Loader, RegisterLine } from '../../../platform/connexion';
 import { bpmLoader, BpmPageContext, type BpmPageFocus, type CapRow, nextOpenLine } from '../ui';
 
-/**
- * Contrôleur headless du détail d'un poste / source d'entrées (REV-10) : partagé par l'interface standard
- * (BPM-Astra) et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
- */
-@Directive()
-export abstract class BpmCenterController {
+/** Contrôleur injectable Zone Tampon du détail d'un poste (composition pure). */
+@Injectable()
+export class BpmCenterController {
   private readonly bpm = inject(BpmApi);
-  protected readonly ctx = inject(BpmPageContext);
+  private readonly injector = inject(Injector);
+  readonly ctx = inject(BpmPageContext);
 
-  /** Référence du poste (paramètre de route dans BPM-Astra, query param `?poste=` dans Mon projet de vie). */
-  protected abstract readonly ref: Signal<string>;
-  /** Clés de texte par défaut tant que le poste est en cours de lecture. */
-  protected defaultTitleKey(): string { return 'libelle.navigation.ecrans.detail-du-poste'; }
-  protected defaultLeadKey(): string { return 'libelle.budget.poste.lecture-du-releve'; }
+  private refSource: Signal<string> = signal('');
+  private titleKeyFn: () => string = () => 'libelle.navigation.ecrans.detail-du-poste';
+  private leadKeyFn: () => string = () => 'libelle.budget.poste.lecture-du-releve';
 
-  protected read = bpmLoader(
-    () => ({ ref: this.ref(), period: this.ctx.period() }),
-    (k) => this.bpm.center(k.ref, k.period),
-  );
+  read!: Loader<Awaited<ReturnType<BpmApi['center']>>>;
 
-  protected isIncome = computed(() => this.read.data()?.center.direction === 'income');
-  /** Titre source « Le poste {name} » ; une source d'entrées garde son nom de source. */
-  protected title = computed(() => {
+  attacher(opts: { ref: Signal<string>; defaultTitleKey?: () => string; defaultLeadKey?: () => string }): void {
+    this.refSource = opts.ref;
+    if (opts.defaultTitleKey) this.titleKeyFn = opts.defaultTitleKey;
+    if (opts.defaultLeadKey) this.leadKeyFn = opts.defaultLeadKey;
+    this.read = runInInjectionContext(this.injector, () =>
+      bpmLoader(
+        () => ({ ref: this.refSource(), period: this.ctx.period() }),
+        (k) => this.bpm.center(k.ref, k.period),
+      ),
+    );
+  }
+
+  readonly isIncome = computed(() => this.read.data()?.center.direction === 'income');
+  readonly title = computed(() => {
     const c = this.read.data()?.center;
-    if (!c) return texteDuSite(this.defaultTitleKey());
+    if (!c) return texteDuSite(this.titleKeyFn());
     return c.direction === 'income' ? `La source ${c.label}` : `Le poste ${c.label}`;
   });
-  protected settled = computed(() => [...(this.read.data()?.settledLines ?? [])].sort((a, b) => (a.realizedDate ?? '').localeCompare(b.realizedDate ?? '') || a.label.localeCompare(b.label)));
-  protected open = computed(() => this.read.data()?.pendingLines ?? []);
-  protected unrealized = computed(() => this.read.data()?.unrealizedLines ?? []);
-  /** Phrase du bandeau (source `lead-poste`) : le réglé et le nombre de montants réels. */
-  protected lead = computed(() => {
+  readonly settled = computed(() => [...(this.read.data()?.settledLines ?? [])].sort((a, b) => (a.realizedDate ?? '').localeCompare(b.realizedDate ?? '') || a.label.localeCompare(b.label)));
+  readonly open = computed(() => this.read.data()?.pendingLines ?? []);
+  readonly unrealized = computed(() => this.read.data()?.unrealizedLines ?? []);
+  readonly lead = computed(() => {
     const c = this.read.data()?.center;
-    if (!c) return texteDuSite(this.defaultLeadKey());
+    if (!c) return texteDuSite(this.leadKeyFn());
     return texteDuSite(this.isIncome() ? 'libelle.budget.poste.recus-sur-la-periode' : 'libelle.budget.poste.payes-sur-la-periode', { montant: cents(c.paidCents), nombre: this.settled().length });
   });
-  protected nextLine = computed(() => nextOpenLine(this.open()));
-  protected pageFocus = computed<BpmPageFocus | null>(() => {
+  readonly nextLine = computed(() => nextOpenLine(this.open()));
+  readonly pageFocus = computed<BpmPageFocus | null>(() => {
     const d = this.read.data();
     if (!d) return null;
     if (d.cap?.over) return { title: texteDuSite('libelle.budget.poste.plafond-depasse-de', { montant: cents(-(d.cap.marginCents ?? 0)) }), detail: texteDuSite('libelle.budget.poste.relisez-les-echeances-de-ce-poste'), tone: 'danger' };
     const line = this.nextLine();
     return { title: line ? texteDuSite('libelle.budget.poste.nombre-accord-nombre-echeance-echeances-a', { nombre: this.open().length }) : texteDuSite('libelle.budget.poste.aucune-echeance-ouverte-sur-ce-poste'), detail: line ? `${line.label} · ${cents(line.plannedCents)} · ${line.statusLabel}.` : texteDuSite('libelle.budget.poste.ajoutez-un-flux-dans-ce-poste'), tone: line?.status === 'late' ? 'danger' : line?.status === 'due' ? 'warning' : 'info' };
   });
-  protected reviewNext() {
+  reviewNext() {
     const line = this.nextLine();
     if (line) void this.ctx.setQuery(this.lineQuery(line));
   }
 
-  protected shareTitle = computed(() => (this.read.data()?.basis.kind === 'received' ? texteDuSite('libelle.budget.poste.part-des-entrees') : texteDuSite('libelle.budget.poste.part-des-depenses')));
-  protected capRows = computed<CapRow[]>(() => {
+  readonly shareTitle = computed(() => (this.read.data()?.basis.kind === 'received' ? texteDuSite('libelle.budget.poste.part-des-entrees') : texteDuSite('libelle.budget.poste.part-des-depenses')));
+  readonly capRows = computed<CapRow[]>(() => {
     const c = this.read.data()?.center;
     return c ? [{ key: c.ref, label: c.label, paidCents: c.paidCents, remainingCents: c.remainingCents, capCents: c.capCents }] : [];
   });
 
-  // ---------- plafond du poste (jamais bloquant), réglé dans sa fenêtre ----------
-
-  protected capOpen = signal(false);
-  protected capNotice = signal<{ text: string; error: boolean } | null>(null);
-  protected onCapSaved(text: string) {
+  readonly capOpen = signal(false);
+  readonly capNotice = signal<{ text: string; error: boolean } | null>(null);
+  onCapSaved(text: string) {
     this.capOpen.set(false);
     this.capNotice.set({ text, error: false });
     this.ctx.refresh.bump();
   }
 
-  /** Tuiles source : payé, encore prévu, montants, part, plafond du poste (marge en note). Inconnu n'est jamais zéro. */
-  protected tiles = computed<MetricTile[]>(() => {
+  readonly tiles = computed<MetricTile[]>(() => {
     const d = this.read.data();
     if (!d) return [];
     const c = d.center;
@@ -113,40 +113,30 @@ export abstract class BpmCenterController {
     return tiles;
   });
 
-  protected registerQuery = computed(() => ({ ...this.ctx.carry(), center: this.read.data()?.center.ref ?? this.ref(), ...(this.isIncome() ? { direction: 'income' } : {}) }));
-  protected noneQuery = computed(() => ({ ...this.ctx.carry(), center: '__none__', direction: 'all' }));
+  readonly registerQuery = computed(() => ({ ...this.ctx.carry(), center: this.read.data()?.center.ref ?? this.refSource(), ...(this.isIncome() ? { direction: 'income' } : {}) }));
+  readonly noneQuery = computed(() => ({ ...this.ctx.carry(), center: '__none__', direction: 'all' }));
 
-  // ---------- détail d'une ligne (même convention d'URL que le registre) ----------
-
-  protected selectedId = computed(() => this.ctx.q('occurrence')() || this.ctx.q('operation')() || null);
-  protected isSelected = (l: RegisterLine) => {
+  readonly selectedId = computed(() => this.ctx.q('occurrence')() || this.ctx.q('operation')() || null);
+  isSelected = (l: RegisterLine) => {
     const id = this.selectedId();
     return !!id && (l.id === id || l.occurrenceKey === id || l.operationId === id);
   };
-  protected lineQuery(l: RegisterLine) {
+  lineQuery(l: RegisterLine) {
     return { operation: l.operationId ?? (l.occurrenceKey ? null : l.id), occurrence: l.occurrenceKey ?? null };
   }
-  protected closeDetail() {
+  closeDetail() {
     this.ctx.setQuery({ operation: null, occurrence: null }, { replace: true });
   }
 
-  // ---------- éditeur partagé ----------
-
-  protected message = signal<string | null>(null);
-  protected defaults = computed<Partial<EntryInput>>(() => {
+  readonly message = signal<string | null>(null);
+  readonly defaults = computed<Partial<EntryInput>>(() => {
     const c = this.read.data()?.center;
     return c ? { costCenterRef: c.ref, direction: c.direction } : {};
   });
-  protected openCreate() {
-    void this.ctx.setQuery({ entry: 'new' });
-  }
-  protected openEdit(l: RegisterLine) {
-    void this.ctx.setQuery({ entry: l.id });
-  }
-  protected closeEditor() {
-    void this.ctx.setQuery({ entry: null }, { replace: true });
-  }
-  protected onSaved(msg: string) {
+  openCreate() { void this.ctx.setQuery({ entry: 'new' }); }
+  openEdit(l: RegisterLine) { void this.ctx.setQuery({ entry: l.id }); }
+  closeEditor() { void this.ctx.setQuery({ entry: null }, { replace: true }); }
+  onSaved(msg: string) {
     this.message.set(msg);
     this.closeEditor();
   }

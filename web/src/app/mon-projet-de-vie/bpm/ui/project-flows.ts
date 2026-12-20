@@ -1,19 +1,20 @@
 import { BpmAmount } from './amount';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
 import { BpmRouterLink } from './bpm-router-link';
 import { CentsPipe, shortDate, SignedCentsPipe, ShortDatePipe } from '../../../core/format';
-import { BpmApi, RegisterLine, bpmLoader } from '../../../platform/connexion';
+import type { RegisterLine } from '../../../platform/connexion';
 import { BpmState } from './state';
 import { BpmLineDetail } from './line-detail';
 import { TextePipe } from '../../../core/textes';
 import { inputValue } from '../../../shared/dom-events';
+import { BpmProjectFlowsRelais } from './project-flows.relais';
 
-/** Même lecture des origines sur le cycle, le patrimoine et la fiche d'un projet. */
+/** Même lecture des origines sur le cycle, le patrimoine et la fiche d'un projet : Présentation pure. */
 @Component({
   selector: 'bpm-project-flows',
   imports: [TextePipe, BpmAmount, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe, BpmState, BpmLineDetail],
+  providers: [BpmProjectFlowsRelais],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './project-flows.scss',
   template: `
@@ -59,9 +60,8 @@ export class BpmProjectFlowsPanel {
   readonly period = input<string | undefined>(undefined);
   readonly projectId = input<string | undefined>(undefined);
   readonly anchor = input('cycle-project-flows');
-  private readonly api = inject(BpmApi);
-  private readonly router = inject(Router);
-  protected readonly report = bpmLoader(() => ({ source: this.source(), period: this.period(), projectId: this.projectId() }), q => this.api.projectFlows(q));
+  private readonly relais = inject(BpmProjectFlowsRelais);
+  protected readonly report = this.relais.creerLecture(() => ({ source: this.source(), period: this.period(), projectId: this.projectId() }));
   protected readonly title = computed(() => this.source() === 'cycle' ? texteDuSite('libelle.projets.flux.ce-que-les-projets-imputent-a') : this.source() === 'patrimoine' ? texteDuSite('libelle.projets.flux.ce-que-les-projets-prelevent-et') : texteDuSite('libelle.projets.flux.ou-passent-les-depenses-et-les'));
   protected readonly selectedProject = signal('');
   protected readonly lineId = signal<string | null>(null);
@@ -72,6 +72,6 @@ export class BpmProjectFlowsPanel {
   protected dateText(value: string) { return shortDate(value); }
   protected edit(line: RegisterLine) {
     const project = this.report.data()?.projects.find(p => p.id === line.budgetId);
-    if (project) { this.lineId.set(null); void this.router.navigate(['/app/gestion-projet', project.coreProjectId, 'budget'], { queryParams: { entry: line.id } }); }
+    if (project) { this.lineId.set(null); this.relais.ouvrirEdition(project.coreProjectId, line); }
   }
 }

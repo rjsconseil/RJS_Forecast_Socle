@@ -1,19 +1,23 @@
-import { BpmDrafts, DraftHandle, BpmApi, BpmTaskCard, FundingSource } from '../../../platform/connexion';
-import { texteDuSite } from '../../../core/rjsf-texte/textes';
+import type { BpmTaskCard, DraftHandle, FundingSource } from '../../../platform/connexion';
 import { BpmFormActions } from '../ui/form-actions';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, OnInit, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, OnInit, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
-import { Api, newRequestKey, toApiError } from '../../../core/api.service';
 import { CoreProject, COLUMNS, Priority, TaskStatus } from '../../../core/models';
-import { parseAmount } from '../../../core/format';
 import { BpmModal } from '../ui/modal';
 import { TextePipe } from '../../../core/textes';
+import {
+  BpmProjectEditorRelais,
+  BpmTaskEditorRelais,
+  type ProjectEditorBudgetRef,
+  type TaskCostMode,
+} from './project-editors.relais';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-project-editor',
   imports: [TextePipe, BpmFormActions, FormsModule, BpmModal, NgTemplateOutlet],
+  providers: [BpmProjectEditorRelais],
   template: `
     <ng-template #editorForm>
       <form
@@ -122,23 +126,19 @@ import { TextePipe } from '../../../core/textes';
 })
 export class BpmProjectEditor implements OnInit {
   readonly inline = input(false);
-  private drafts = inject(BpmDrafts);
-  private destroy = inject(DestroyRef);
+  private readonly relais = inject(BpmProjectEditorRelais);
   protected draft?: DraftHandle;
   protected cancel() {
-    this.draft?.clear();
+    this.relais.clearDraft();
     this.closed.emit();
   }
   readonly project = input<CoreProject | null>(null);
   /** Budget du projet modifié (projet de la vie financé) : son taux horaire se règle ici aussi. */
-  readonly budget = input<{ budgetId: string; revision: number; hourlyRateCents: number | null; mode: TaskCostMode; essential?: boolean } | null>(null);
+  readonly budget = input<ProjectEditorBudgetRef | null>(null);
   readonly closed = output<void>();
   readonly saved = output<{ projectId: string; title: string }>();
-  private bpm = inject(BpmApi);
-  private api = inject(Api);
-  private requestKey = newRequestKey();
-  protected busy = signal(false);
-  protected error = signal('');
+  protected readonly busy = this.relais.busy;
+  protected readonly error = this.relais.error;
   protected title = '';
   protected description = '';
   protected priority: Priority = 'medium';
@@ -164,65 +164,29 @@ export class BpmProjectEditor implements OnInit {
     if (b) this.taskCostMode = b.mode;
     if (b) this.essential = b.essential === true;
     if (b?.hourlyRateCents != null) this.hourlyRate = (b.hourlyRateCents / 100).toFixed(2).replace('.', ',');
-    this.draft = this.drafts.fields(
-      `project:${p?.id ?? 'new'}:${p?.revision ?? 0}`,
-      this,
-      ['title', 'description', 'priority', 'startDate', 'dueDate', 'amount', 'fundingSource', 'hourlyRate', 'taskCostMode', 'essential', 'requestKey'],
-      this.destroy,
-    );
+    this.draft = this.relais.connectDraft(this, p);
   }
 
   protected async save() {
-    if (this.busy()) return;
-    const amount = parseAmount(this.amount);
-    if (amount === 'invalid' || (amount !== null && amount < 0)) {
-      this.error.set(texteDuSite('libelle.bpm.project-editors.indiquez-un-budget-positif-ou-nul'));
-      return;
-    }
-    const rate = parseAmount(this.hourlyRate);
-    if (rate === 'invalid' || (rate !== null && rate <= 0)) {
-      this.error.set(texteDuSite('libelle.bpm.project-editors.indiquez-un-taux-horaire-positif-en'));
-      return;
-    }
-    this.busy.set(true);
-    this.error.set('');
-    try {
-      const input = {
-        title: this.title.trim(),
+    const res = await this.relais.save(
+      {
+        title: this.title,
         description: this.description,
         priority: this.priority,
-        startDate: this.startDate || null,
-        dueDate: this.dueDate || null,
-      };
-      const p = this.project();
-      const b = this.budget();
-      const projectId = p
-        ? (await this.api.updateProject(p.id, { ...input, expectedRevision: p.revision })).project
-            .id
-        : (await this.bpm.createProject({ ...input, amount, fundingSource: this.fundingSource, hourlyRate: rate, taskCostMode: this.taskCostMode, essential: this.essential, requestKey: this.requestKey }))
-            .coreProjectId;
-      // Modification : le calcul et le taux horaire sont des réglages du budget du projet, enregistrés seulement s'ils ont changé.
-      const rateCents = rate === null ? null : Math.round(rate * 100);
-      const essentialChanged = this.essential !== (b?.essential === true);
-      if (p && b && (rateCents !== b.hourlyRateCents || this.taskCostMode !== b.mode || essentialChanged)) {
-        await this.bpm.setTaskCost(b.budgetId, {
-          expectedRevision: b.revision,
-          ...(rateCents !== b.hourlyRateCents ? { hourlyRate: rate } : {}),
-          ...(this.taskCostMode !== b.mode ? { mode: this.taskCostMode } : {}),
-          ...(essentialChanged ? { essential: this.essential } : {}),
-        });
-      }
-      this.draft?.clear();
-      this.saved.emit({ projectId, title: input.title });
-    } catch (err) {
-      this.error.set(toApiError(err).message);
-    } finally {
-      this.busy.set(false);
-    }
+        startDate: this.startDate,
+        dueDate: this.dueDate,
+        amount: this.amount,
+        fundingSource: this.fundingSource,
+        hourlyRate: this.hourlyRate,
+        taskCostMode: this.taskCostMode,
+        essential: this.essential,
+      },
+      this.project(),
+      this.budget(),
+    );
+    if (res) this.saved.emit(res);
   }
 }
-
-type TaskCostMode = 'time-left' | 'time-spent';
 
 export interface TaskProjectOption {
   projectId: string;
@@ -233,6 +197,7 @@ export interface TaskProjectOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'bpm-task-editor',
   imports: [TextePipe, BpmFormActions, FormsModule, BpmModal, NgTemplateOutlet],
+  providers: [BpmTaskEditorRelais],
   template: `
     <ng-template #editorForm>
       <form
@@ -343,11 +308,10 @@ export interface TaskProjectOption {
 })
 export class BpmTaskEditor implements OnInit {
   readonly inline = input(false);
-  private drafts = inject(BpmDrafts);
-  private destroy = inject(DestroyRef);
+  private readonly relais = inject(BpmTaskEditorRelais);
   protected draft?: DraftHandle;
   protected cancel() {
-    this.draft?.clear();
+    this.relais.clearDraft();
     this.closed.emit();
   }
   readonly task = input<BpmTaskCard | null>(null);
@@ -355,12 +319,9 @@ export class BpmTaskEditor implements OnInit {
   readonly defaultProjectId = input('');
   readonly closed = output<void>();
   readonly saved = output<string>();
-  private bpm = inject(BpmApi);
-  private api = inject(Api);
-  private requestKey = newRequestKey();
   protected columns = COLUMNS;
-  protected busy = signal(false);
-  protected error = signal('');
+  protected readonly busy = this.relais.busy;
+  protected readonly error = this.relais.error;
   protected title = '';
   protected description = '';
   protected projectId = '';
@@ -383,54 +344,24 @@ export class BpmTaskEditor implements OnInit {
       this.startDate = t.startDate ?? '';
       this.dueDate = t.dueDate ?? '';
     }
-    this.draft = this.drafts.fields(
-      `task:${t?.id ?? 'new'}:${t?.revision ?? 0}:${this.defaultProjectId()}`,
-      this,
-      [
-        'title',
-        'description',
-        'projectId',
-        'status',
-        'plannedHours',
-        'spentHours',
-        'startDate',
-        'dueDate',
-        'requestKey',
-      ],
-      this.destroy,
-    );
+    this.draft = this.relais.connectDraft(this, this.task(), this.defaultProjectId());
   }
 
   protected async save() {
-    if (this.busy()) return;
-    this.busy.set(true);
-    this.error.set('');
-    try {
-      const input = {
-        title: this.title.trim(),
+    const msg = await this.relais.save(
+      {
+        title: this.title,
         description: this.description,
+        projectId: this.projectId,
         status: this.status,
         plannedHours: this.plannedHours,
         spentHours: this.spentHours,
-        startDate: this.startDate || null,
-        dueDate: this.dueDate || null,
-      };
-      const t = this.task()?.task;
-      if (t) await this.api.updateTask(t.id, { ...input, expectedRevision: t.revision });
-      else
-        await this.bpm.createTask({
-          ...input,
-          projectId: this.defaultProjectId() || this.projectId || null,
-          requestKey: this.requestKey,
-        });
-      this.draft?.clear();
-      this.saved.emit(
-        `Tâche « ${input.title} » enregistrée${!t && !this.projectId ? ' ; vous pourrez la rattacher à un projet plus tard' : ''}.`,
-      );
-    } catch (err) {
-      this.error.set(toApiError(err).message);
-    } finally {
-      this.busy.set(false);
-    }
+        startDate: this.startDate,
+        dueDate: this.dueDate,
+      },
+      this.task(),
+      this.defaultProjectId(),
+    );
+    if (msg !== null) this.saved.emit(msg);
   }
 }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
-import { BpmContextInfo } from '../../../platform/connexion';
+import type { BpmContextInfo } from '../../../platform/connexion';
 import { HeroTone } from '../../../shared/app-hero.component';
 import { BpmBackTarget } from './heading';
 import { BpmPageBanner } from './page-banner';

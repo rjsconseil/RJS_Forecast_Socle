@@ -1,4 +1,4 @@
-import { computed, Directive, effect, inject, type OnInit, signal } from '@angular/core';
+import { computed, Injectable, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
@@ -23,30 +23,30 @@ import { ProjectFunding } from '../ui/project-funding';
  * Contrôleur headless du tableau des projets de la vie (DEC-04) : partagé par l'interface standard (BPM-Astra)
  * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
  */
-@Directive()
-export abstract class BpmProjectsController implements OnInit {
+@Injectable()
+export class BpmProjectsController {
   /** Enveloppe ouverte en fenêtre depuis la carte d'un projet (montant ou « À attribuer »). */
-  protected readonly envelopeFor = signal<ProjectBudget | null>(null);
-  protected async envelopeSaved(message: string) {
+  readonly envelopeFor = signal<ProjectBudget | null>(null);
+  async envelopeSaved(message: string) {
     this.envelopeFor.set(null);
     await this.load();
     this.notice.set({ text: message, error: false });
   }
-  protected readonly workspace = injectPageWorkspace();
-  protected readonly steeringProject = signal('');
-  protected readonly steeredProject = computed(() => this.data()?.projects.find(p => p.project.id === this.steeringProject()) ?? this.data()?.projects[0] ?? null);
-  protected readonly envelopeScale = signal(0);
-  protected readonly envelopeDraft = signal<{ projectId: string; budgetId: string; revision: number; amount: number } | null>(null);
-  protected readonly envelopeValue = computed(() => this.envelopeDraft()?.projectId === this.steeredProject()?.project.id ? this.envelopeDraft()!.amount : (this.steeredProject()?.budget?.allocationCents ?? 0) / 100);
-  protected readonly envelopeMaximum = computed(() => Math.max(1000, this.envelopeScale(), (this.steeredProject()?.budget?.allocationCents ?? 0) / 50, this.envelopeValue()));
-  protected selectSteeringProject(id: string) { this.steeringProject.set(id); this.envelopeDraft.set(null); this.envelopeScale.set(0); }
-  protected prepareEnvelope(amount: number) {
+  readonly workspace = injectPageWorkspace();
+  readonly steeringProject = signal('');
+  readonly steeredProject = computed(() => this.data()?.projects.find(p => p.project.id === this.steeringProject()) ?? this.data()?.projects[0] ?? null);
+  readonly envelopeScale = signal(0);
+  readonly envelopeDraft = signal<{ projectId: string; budgetId: string; revision: number; amount: number } | null>(null);
+  readonly envelopeValue = computed(() => this.envelopeDraft()?.projectId === this.steeredProject()?.project.id ? this.envelopeDraft()!.amount : (this.steeredProject()?.budget?.allocationCents ?? 0) / 100);
+  readonly envelopeMaximum = computed(() => Math.max(1000, this.envelopeScale(), (this.steeredProject()?.budget?.allocationCents ?? 0) / 50, this.envelopeValue()));
+  selectSteeringProject(id: string) { this.steeringProject.set(id); this.envelopeDraft.set(null); this.envelopeScale.set(0); }
+  prepareEnvelope(amount: number) {
     const project = this.steeredProject();
     if (!project?.budget || project.budget.abandoned || this.busy() || this.loading() || this.error()) return;
     const draft = this.envelopeDraft();
     this.envelopeDraft.set(draft?.projectId === project.project.id ? { ...draft, amount } : { projectId: project.project.id, budgetId: project.budget.budgetId, revision: project.budget.revision, amount });
   }
-  protected async applyEnvelope() {
+  async applyEnvelope() {
     const draft = this.envelopeDraft();
     if (!draft || draft.projectId !== this.steeredProject()?.project.id || this.steeredProject()?.budget?.abandoned || this.busy() || this.loading() || this.error() || !Number.isFinite(draft.amount) || draft.amount <= 0) return;
     await this.run(async () => {
@@ -54,13 +54,13 @@ export abstract class BpmProjectsController implements OnInit {
       this.envelopeDraft.set(null);
     }, texteDuSite('libelle.projets.liste.enveloppe-enregistree-aucun-debit-du-cycle'));
   }
-  protected readonly reviewProjects = computed(() => this.visible().filter((p) => p.role === 'standard').sort((a, b) => this.reviewPriority(b) - this.reviewPriority(a)));
+  readonly reviewProjects = computed(() => this.visible().filter((p) => p.role === 'standard').sort((a, b) => this.reviewPriority(b) - this.reviewPriority(a)));
   private reviewPriority(p: BpmProjectCard) {
     return (p.budget?.pendingOverrun ? 100 : 0) + (!p.budget?.regime ? 80 : 0) +
       (p.budget?.deficit ? 60 : 0) + (p.project.dueDate && p.project.dueDate < (this.data()?.context.calculationDate ?? '') && p.view.column !== 'done' ? 40 : 0) +
       (p.view.time.taskCount === 0 ? 20 : 0);
   }
-  protected reviewStep(p: BpmProjectCard): { page: string; label: string } {
+  reviewStep(p: BpmProjectCard): { page: string; label: string } {
     if (p.budget?.abandoned) return { page: 'budget', label: texteDuSite('libelle.projets.liste.ouvrir-le-bilan-du-projet') };
     if (!p.budget?.regime) return { page: 'budget', label: 'Attribuer l’enveloppe' };
     if (p.budget.pendingOverrun || (this.data()?.life.taskRequests.some((r) => r.coreProjectId === p.project.id))) return { page: 'budget', label: texteDuSite('libelle.projets.liste.accorder-ou-refuser-le-financement') };
@@ -68,45 +68,45 @@ export abstract class BpmProjectsController implements OnInit {
     if (p.view.column === 'done') return { page: 'budget', label: texteDuSite('libelle.projets.liste.controler-la-fin-du-projet') };
     return { page: 'taches', label: p.view.time.taskCount ? texteDuSite('libelle.projets.liste.poursuivre-les-taches') : texteDuSite('libelle.projets.liste.preparer-la-premiere-tache') };
   }
-  protected readonly coreLinks = inject(BPM_CORE_LINKS);
+  readonly coreLinks = inject(BPM_CORE_LINKS);
   private bpm = inject(BpmApi);
   /** Décisions de financement communes à toutes les pages (mêmes gestes, mêmes messages). */
   private funding = inject(ProjectFunding);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  protected columns = COLUMNS;
-  protected priority = PRIORITY_LABEL;
-  protected readonly date = displayDate;
-  protected readonly urgency = dueUrgency;
-  protected readonly dueTitle = dueTitle;
-  protected data = signal<BpmProjectsOverview | null>(null);
-  protected loading = signal(true);
-  protected error = signal<string | null>(null);
-  protected busy = signal(false);
-  protected notice = signal<{ text: string; error: boolean } | null>(null);
-  protected toolbarResult = computed(() => {
+  columns = COLUMNS;
+  priority = PRIORITY_LABEL;
+  readonly date = displayDate;
+  readonly urgency = dueUrgency;
+  readonly dueTitle = dueTitle;
+  data = signal<BpmProjectsOverview | null>(null);
+  loading = signal(true);
+  error = signal<string | null>(null);
+  busy = signal(false);
+  notice = signal<{ text: string; error: boolean } | null>(null);
+  toolbarResult = computed(() => {
     const notice = this.notice();
     return notice ? { message: notice.text, tone: notice.error ? 'danger' as const : 'success' as const } : null;
   });
-  protected candidate = signal('');
+  candidate = signal('');
   /** « Autorisations et fin de cycle » : s'ouvre aussi depuis un lien (`?cycle=open`). */
-  protected cycleOpen = signal(this.route.snapshot.queryParamMap.get('cycle') === 'open');
+  cycleOpen = signal(this.route.snapshot.queryParamMap.get('cycle') === 'open');
   /** Éditeur de projet par-dessus le tableau : `editProject=new` ou l'identifiant du projet. */
-  protected projectEditor = bpmQueryState('editProject', '', { overlay: true });
-  protected readonly taskEditor = bpmQueryState('editTask', '', { overlay: true });
+  projectEditor = bpmQueryState('editProject', '', { overlay: true });
+  readonly taskEditor = bpmQueryState('editTask', '', { overlay: true });
   private readonly taskProject = bpmQueryState('taskProject', '');
-  protected readonly taskProjectOptions = computed(() => (this.data()?.projects ?? []).filter(p => !p.budget?.abandoned).map(p => ({ projectId: p.project.id, title: p.project.title })));
-  protected readonly taskProjectId = computed(() => this.taskProjectOptions().some(p => p.projectId === this.taskProject()) ? this.taskProject() : '');
-  protected openTask(projectId = '') {
+  readonly taskProjectOptions = computed(() => (this.data()?.projects ?? []).filter(p => !p.budget?.abandoned).map(p => ({ projectId: p.project.id, title: p.project.title })));
+  readonly taskProjectId = computed(() => this.taskProjectOptions().some(p => p.projectId === this.taskProject()) ? this.taskProject() : '');
+  openTask(projectId = '') {
     this.taskProject.set(projectId);
     this.taskEditor.set('new');
   }
-  protected async taskSaved(message: string) {
+  async taskSaved(message: string) {
     this.taskEditor.set('');
     await this.load();
     this.notice.set({ text: message, error: false });
   }
-  protected readonly cockpitPriorities = computed(() => {
+  readonly cockpitPriorities = computed(() => {
     const projects = this.data()?.projects ?? [];
     const today = this.data()?.context.calculationDate ?? '';
     return [
@@ -117,14 +117,14 @@ export abstract class BpmProjectsController implements OnInit {
     ];
   });
   private hasRequest(projectId: string) { return !!this.data()?.life.taskRequests.some(r => r.coreProjectId === projectId) || !!this.data()?.life.pendingRequests.some(r => r.coreProjectId === projectId); }
-  protected focusProjects(attention: string) { this.setParams({ attention, project: null, q: null }); }
-  protected editingProject = computed(() => this.data()?.projects.find((p) => p.project.id === this.projectEditor())?.project ?? null);
+  focusProjects(attention: string) { this.setParams({ attention, project: null, q: null }); }
+  editingProject = computed(() => this.data()?.projects.find((p) => p.project.id === this.projectEditor())?.project ?? null);
   /** Budget du projet modifié (projet de la vie financé) : son taux horaire se règle dans la même fenêtre. */
-  protected editingBudget = computed(() => {
+  editingBudget = computed(() => {
     const b = this.data()?.projects.find((p) => p.project.id === this.projectEditor())?.budget;
     return b && b.kind === 'standard' ? { budgetId: b.budgetId, revision: b.revision, hourlyRateCents: b.taskCost?.hourlyRateCents ?? null, mode: b.taskCost?.mode ?? 'time-left', essential: b.essential === true } : null;
   });
-  protected projectSaved(project: { projectId: string; title: string }) {
+  projectSaved(project: { projectId: string; title: string }) {
     const created = !this.editingProject();
     this.projectEditor.set('');
     void this.load();
@@ -133,32 +133,32 @@ export abstract class BpmProjectsController implements OnInit {
   private params = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
   });
-  protected search = computed(() => this.params().get('q') ?? '');
-  protected filter = computed(() => this.params().get('project') || 'all');
-  protected attention = computed(() => this.params().get('attention') || 'all');
-  protected unfundedCount = computed(
+  search = computed(() => this.params().get('q') ?? '');
+  filter = computed(() => this.params().get('project') || 'all');
+  attention = computed(() => this.params().get('attention') || 'all');
+  unfundedCount = computed(
     () => (this.data()?.projects ?? []).filter((p) => !p.budget?.abandoned && !p.budget?.regime).length,
   );
-  protected hasPriorityAction = computed(() => {
+  hasPriorityAction = computed(() => {
     const data = this.data();
     return !!data && !!(data.life.pendingRequests.length || data.life.billable.length || data.life.taskRequests.length || this.unfundedCount());
   });
 
-  protected scopeText(visibleCount: number, totalCount: number): string {
+  scopeText(visibleCount: number, totalCount: number): string {
     return texteDuSite('libelle.projets.liste.section-tous-les-projets-de-la', { nombre: visibleCount, nombreB: totalCount });
   }
-  protected pendingRequestsTitle(count: number): string {
+  pendingRequestsTitle(count: number): string {
     return texteDuSite('libelle.projets.liste.nombre-accord-nombre-autorisation-autorisations-de', { nombre: count });
   }
-  protected unfundedTitle(count: number): string {
+  unfundedTitle(count: number): string {
     return texteDuSite('libelle.projets.liste.nombre-accord-nombre-projet-projets-attendent', { nombre: count });
   }
-  protected summaryTitle(visibleCount: number, fundedCount: number): string {
+  summaryTitle(visibleCount: number, fundedCount: number): string {
     return texteDuSite('libelle.projets.liste.nombre-accord-nombre-projet-projets-dans', { nombre: visibleCount, nombreB: fundedCount });
   }
 
-  protected toolbarScope = computed(() => this.scopeText(this.visible().length, this.cards().length));
-  protected pageFocus = computed<BpmPageFocus>(() => {
+  toolbarScope = computed(() => this.scopeText(this.visible().length, this.cards().length));
+  pageFocus = computed<BpmPageFocus>(() => {
     const d = this.data();
     if (this.error())
       return {
@@ -203,11 +203,11 @@ export abstract class BpmProjectsController implements OnInit {
     const d = this.data();
     return d?.projects ?? [];
   });
-  protected filterOptions = computed<FilterOption[]>(() => [
+  filterOptions = computed<FilterOption[]>(() => [
     { value: 'all', label: texteDuSite('libelle.projets.liste.tous-les-projets-de-la-vie') },
     ...this.cards().map((p) => ({ value: p.project.id, label: p.project.title })),
   ]);
-  protected visible = computed(() => {
+  visible = computed(() => {
     const q = normalizeSearch(this.search().trim());
     const f = this.filter();
     return this.cards().filter(
@@ -220,7 +220,7 @@ export abstract class BpmProjectsController implements OnInit {
           )),
     );
   });
-  protected byColumn = computed(() => {
+  byColumn = computed(() => {
     const groups = Object.fromEntries(COLUMNS.map((c) => [c.id, [] as BpmProjectCard[]])) as Record<
       TaskStatus,
       BpmProjectCard[]
@@ -239,7 +239,7 @@ export abstract class BpmProjectsController implements OnInit {
     });
   }
 
-  ngOnInit() {
+  init() {
     this.load();
   }
 
@@ -257,7 +257,7 @@ export abstract class BpmProjectsController implements OnInit {
     }
   }
 
-  protected setParams(patch: {
+  setParams(patch: {
     project?: string | null;
     q?: string | null;
     attention?: string | null;
@@ -285,11 +285,11 @@ export abstract class BpmProjectsController implements OnInit {
     return true;
   }
 
-  protected progressLabel(p: BpmProjectCard): string {
+  progressLabel(p: BpmProjectCard): string {
     const open = p.view.time.taskCount - p.view.doneCount;
     return `${open} ${open === 1 ? 'tâche' : 'tâches'} à suivre`;
   }
-  protected progressTitle(p: BpmProjectCard): string {
+  progressTitle(p: BpmProjectCard): string {
     return texteDuSite('libelle.projets.liste.nombre-nombre2-taches-terminees-pourcentage', { nombre: p.view.doneCount, nombreB: p.view.time.taskCount, pourcentage: percentText(p.view.completionPercent) });
   }
 
@@ -318,21 +318,21 @@ export abstract class BpmProjectsController implements OnInit {
     }
   }
 
-  protected decide(o: ProjectOverrun, decision: 'approve' | 'refuse') {
+  decide(o: ProjectOverrun, decision: 'approve' | 'refuse') {
     return this.run(
       () => this.funding.decide(o, decision),
       (r) => `« ${o.budgetName} » · ${r.message}`,
     );
   }
 
-  protected bill() {
+  bill() {
     return this.run(
       () => this.bpm.billOverruns(),
       texteDuSite('libelle.projets.liste.moyens-supplementaires-integres-aux-enveloppes-sans'),
     );
   }
 
-  protected adopt() {
+  adopt() {
     const id = this.candidate();
     if (!id || !this.data()?.candidates.some((c) => c.projectId === id)) return;
     const title = this.data()?.candidates.find((c) => c.projectId === id)?.title ?? '';

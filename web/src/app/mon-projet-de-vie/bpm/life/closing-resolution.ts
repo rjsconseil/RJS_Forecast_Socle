@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { heure, SignedCentsPipe } from '../../../core/format';
 import { TargetNavigation, type SemanticPage, type SemanticTarget } from '../../../platform/target';
-import { ClosingCheck, ClosingCheckTarget } from '../../../platform/connexion';
+import type { ClosingCheck, ClosingCheckTarget } from '../../../platform/connexion';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { AlertTone } from './closing-kit';
 import { TextePipe } from '../../../core/textes';

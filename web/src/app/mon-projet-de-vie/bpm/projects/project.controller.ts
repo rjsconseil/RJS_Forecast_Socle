@@ -13,9 +13,8 @@ import {
   afterNextRender,
   computed,
   DestroyRef,
-  Directive,
+  Injectable,
   effect,
-  HostListener,
   inject,
   Injector,
   signal,
@@ -24,61 +23,62 @@ import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../ui/bpm-page-path';
-import { listeDuSite } from '../../../core/listes';
 import { Api, newRequestKey, toApiError } from '../../../core/api.service';
 import { COLUMNS, TASK_STATUS_LABEL, type TaskStatus } from '../../../core/models';
 import { cents, parseAmount, percentText, enCentimes } from '../../../core/format';
 import { FUNDING, FUNDING_ACTIONS, ProjectFunding } from '../ui/project-funding';
 import type { CdkDragDrop } from '@angular/cdk/drag-drop';
 import type { MetricTile } from '../../../shared/metric-tiles.component';
-import { displayDate, dueUrgency, dueTitle, normalizeSearch } from '../../../projects/workspace-parts';
+import { displayDate, dueUrgency, dueTitle } from '../../../projects/workspace-parts';
 import { ProjectWriteFlow, type Write } from './project-write-flow';
 import { ProjectTaskFunding } from './project-task-funding';
 import { type ProjectFocusInput, projectNextActionLabel, projectPageFocus } from './project-focus';
+import {
+  RETURN_CADENCES,
+  filterProjectTasks,
+  groupProjectTasksByColumn,
+  isProjectTaskLate,
+  projectTaskProgressPct,
+  projectTaskTimeWidth,
+} from './project-view.helpers';
 import { calcul } from '../../../core/calculs-du-site';
 
 const today = () => new Date().toISOString().slice(0, 10);
-/** Cadences d'un retour au budget de vie : libellés de la liste système des cadences (Réglages › Formats et listes). */
-const CADENCES = listeDuSite<ReturnCadence>('recurrences.cadence');
-const RETURN_CADENCES: { readonly id: ReturnCadence; readonly label: string }[] = (['once', 'weekly', 'monthly', 'yearly'] as const).map((id) => ({
-  id,
-  get label() { return CADENCES[id] ?? id; },
-}));
 
 /**
  * Contrôleur headless de la fiche projet BPM (DEC-04) : partagé par l'interface standard (BPM-Astra)
  * et les interfaces spécifiques (Mon projet de vie), via `bpm/contrat-interface/composants.ts`.
  */
-@Directive()
-export abstract class BpmProjectController {
-  protected readonly modulePath = inject(BPM_PAGE_PATH);
-  protected projectsBasePath(): string {
+@Injectable()
+export class BpmProjectController {
+  readonly modulePath = inject(BPM_PAGE_PATH);
+  projectsBasePath(): string {
     return this.modulePath('/app/gestion-projet');
   }
-  protected projectScopeText(title: string, visibleCount: number, totalCount: number): string {
+  projectScopeText(title: string, visibleCount: number, totalCount: number): string {
     return texteDuSite('libelle.projets.fiche.projet-titre-selection-nombre-nombre2-accord', { titre: title, nombre: visibleCount, nombreB: totalCount });
   }
-  protected settledValidatedText(saved: string, realizedDate: string): string {
+  settledValidatedText(saved: string, realizedDate: string): string {
     return texteDuSite('libelle.projets.fiche.nombre-il-est-remonte-au-budget', { nombre: saved, date: displayDate(realizedDate) });
   }
-  protected settledBeforeAllocationText(saved: string): string {
+  settledBeforeAllocationText(saved: string): string {
     return texteDuSite('libelle.projets.fiche.nombre-sa-date-reelle-precede-lattribution', { nombre: saved });
   }
-  protected settledUnfundedText(saved: string): string {
+  settledUnfundedText(saved: string): string {
     return texteDuSite('libelle.projets.fiche.nombre-ce-projet-na-pas-denveloppe', { nombre: saved });
   }
-  protected taskStatusSavedText(title: string, status: TaskStatus): string {
+  taskStatusSavedText(title: string, status: TaskStatus): string {
     return texteDuSite('libelle.projets.fiche.titre-enregistree-en-libelle', { titre: title, libelle: TASK_STATUS_LABEL[status] });
   }
-  protected readonly coreLinks = inject(BPM_CORE_LINKS);
-  protected readonly workspace = injectPageWorkspace();
-  protected readonly workspaceKey = computed(() => this.workspace()?.key);
-  protected ctx = inject(BpmPageContext);
+  readonly coreLinks = inject(BPM_CORE_LINKS);
+  readonly workspace = injectPageWorkspace();
+  readonly workspaceKey = computed(() => this.workspace()?.key);
+  ctx = inject(BpmPageContext);
   private api = inject(Api);
   private bpm = inject(BpmApi);
   /** Gestes de financement partagés avec la fiche d'échéance et la page projet de vie. */
   private funding = inject(ProjectFunding);
-  protected readonly L = FUNDING;
+  readonly L = FUNDING;
   readonly act = FUNDING_ACTIONS;
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -88,14 +88,14 @@ export abstract class BpmProjectController {
   private tabsNote = inject(PageTabsNote);
   private pendingSection: string | null = null;
   private loadSequence = 0;
-  protected columns = COLUMNS;
+  columns = COLUMNS;
   cadences = RETURN_CADENCES;
   readonly today = today();
   data = signal<BpmProjectDetail | null>(null);
-  protected availableTasks = computed(() =>
+  availableTasks = computed(() =>
     (this.data()?.attachable ?? []).filter((t) => !t.task.projectId && t.pathways.canChangeProject),
   );
-  protected error = signal<string | null>(null);
+  error = signal<string | null>(null);
   private writes = new ProjectWriteFlow({ load: () => this.load(), reveal: (id) => this.revealControl(id), funding: this.funding });
   private taskFunding = new ProjectTaskFunding({
     run: (action, success, label) => this.writes.run(action, success, label),
@@ -108,57 +108,57 @@ export abstract class BpmProjectController {
   });
   busy = this.writes.busy;
   notice = this.writes.notice;
-  protected toolbarResult = computed(() => {
+  toolbarResult = computed(() => {
     const notice = this.notice();
     return notice ? { message: notice.text, tone: notice.error ? 'danger' as const : 'success' as const } : null;
   });
-  protected toolbarScope = computed(() => {
+  toolbarScope = computed(() => {
     const d = this.data();
     return d?.role === 'standard'
       ? this.projectScopeText(d.project.project.title, this.visibleTasks().length, d.tasks.length)
       : texteDuSite('libelle.projets.fiche.section-projet-de-vie-et-financement');
   });
   private hasTaskSelection = computed(() => !!this.query().trim() || this.taskAttention() !== 'all');
-  protected flow = this.writes.flow;
-  protected shareFlow = this.writes.shareFlow;
+  flow = this.writes.flow;
+  shareFlow = this.writes.shareFlow;
   /** Part d'une tâche ouverte en fenêtre depuis son chiffre (« À demander » ou le montant). */
-  protected readonly shareFor = signal<BpmTaskCard | null>(null);
-  protected async shareSaved(message: string) {
+  readonly shareFor = signal<BpmTaskCard | null>(null);
+  async shareSaved(message: string) {
     this.shareFor.set(null);
     await this.load();
     this.notice.set({ text: message, error: false });
   }
-  protected allocation = signal('');
-  protected readonly allocationSource = signal<FundingSource>('cycle');
-  protected readonly fundingSourceLabel = FUNDING_SOURCE_LABEL;
-  protected readonly allocationMode = signal<'total' | 'add'>('total');
-  protected readonly allocationBase = signal(0);
-  protected readonly increasedEnvelope = computed(() => {
+  allocation = signal('');
+  readonly allocationSource = signal<FundingSource>('cycle');
+  readonly fundingSourceLabel = FUNDING_SOURCE_LABEL;
+  readonly allocationMode = signal<'total' | 'add'>('total');
+  readonly allocationBase = signal(0);
+  readonly increasedEnvelope = computed(() => {
     const amount = parseAmount(this.allocation());
     return typeof amount === 'number' && amount > 0 ? calcul('financement.enveloppeAugmentee', { enveloppe: this.allocationBase(), ajout: enCentimes(amount) }) : null;
   });
 
-  protected setAllocationMode(mode: 'total' | 'add') {
+  setAllocationMode(mode: 'total' | 'add') {
     this.allocationMode.set(mode);
     this.allocation.set(mode === 'add' ? '' : String(this.allocationBase() / 100).replace('.', ','));
     this.allocationError.set(null);
   }
-  protected entryId = bpmQueryState('entry', '', { overlay: true });
-  protected editorOpen = computed(() => !!this.entryId());
-  protected lineId = bpmQueryState<string | null>('ligne', null, { overlay: true });
-  protected projectEditor = bpmQueryState('editProject', false, {
+  entryId = bpmQueryState('entry', '', { overlay: true });
+  editorOpen = computed(() => !!this.entryId());
+  lineId = bpmQueryState<string | null>('ligne', null, { overlay: true });
+  projectEditor = bpmQueryState('editProject', false, {
     parse: value => value !== 'false', format: () => this.projectId || 'current', overlay: true,
   });
-  protected taskEditorId = bpmQueryState('editTask', '', { overlay: true });
-  protected taskEditor = computed(() => !!this.taskEditorId());
-  protected editingTask = computed(() => this.data()?.tasks.find(t => t.task.id === this.taskEditorId()) ?? null);
-  protected taskProjectOptions = computed(() => {
+  taskEditorId = bpmQueryState('editTask', '', { overlay: true });
+  taskEditor = computed(() => !!this.taskEditorId());
+  editingTask = computed(() => this.data()?.tasks.find(t => t.task.id === this.taskEditorId()) ?? null);
+  taskProjectOptions = computed(() => {
     const d = this.data();
     return d?.role === 'standard'
       ? [{ projectId: d.project.project.id, title: d.project.project.title }]
       : [];
   });
-  protected requestHistory = computed(() =>
+  requestHistory = computed(() =>
     (this.data()?.requests ?? []).filter(
       (x) => x.status !== 'pending' && x.status !== 'awaiting-life',
     ),
@@ -166,27 +166,27 @@ export abstract class BpmProjectController {
   /** Fenêtre de la tâche ouverte : son état d'adresse et ses lectures (project-task-window.ts). */
   readonly taskWindow = new ProjectTaskWindow({ data: this.data, history: this.requestHistory, handledRequestId: () => this.flow()?.request?.id });
   private projectId = '';
-  protected decisionsOpen = bpmQueryState('decisions', false, { parse: value => value !== 'false', format: () => 'open', overlay: true });
-  protected taskAttention = bpmQueryState('attention', 'all');
-  protected projectLead = computed(() => {
+  decisionsOpen = bpmQueryState('decisions', false, { parse: value => value !== 'false', format: () => 'open', overlay: true });
+  taskAttention = bpmQueryState('attention', 'all');
+  projectLead = computed(() => {
     const d = this.data();
     const description = d?.project.project.description?.trim();
     if (!description)
       return texteDuSite('libelle.projets.fiche.precisez-le-but-de-ce-projet');
     return description.length > 240 ? `${description.slice(0, 237).trimEnd()}…` : description;
   });
-  protected pendingTaskRequests = computed(() =>
+  pendingTaskRequests = computed(() =>
     (this.data()?.role === 'life' ? [] : (this.data()?.requests ?? [])).filter(
       (r) => (r.status === 'pending' || r.status === 'awaiting-life') && this.matchesTaskSelection(r.taskId),
     ),
   );
-  protected pendingDecisions = computed(() =>
+  pendingDecisions = computed(() =>
     (this.data()?.role === 'life'
       ? (this.data()?.life?.pendingRequests ?? [])
       : (this.data()?.overruns ?? [])
     ).filter((o) => o.status === 'pending' && this.matchesTaskSelection(o.taskId)),
   );
-  protected nextCharge = computed(
+  nextCharge = computed(
     () =>
       (this.data()?.charges ?? [])
         .filter(
@@ -194,7 +194,7 @@ export abstract class BpmProjectController {
         )
         .sort((a, b) => a.plannedDate.localeCompare(b.plannedDate))[0] ?? null,
   );
-  protected nextTask = computed(() => {
+  nextTask = computed(() => {
     const tasks = this.visibleTasks();
     return (
       tasks.find((t) => t.task.status === 'blocked') ??
@@ -217,83 +217,56 @@ export abstract class BpmProjectController {
       doneCount: this.doneCount(),
     };
   }
-  protected nextActionLabel = computed(() => projectNextActionLabel(this.focusInput()));
-  protected pageFocus = computed<BpmPageFocus>(() => projectPageFocus(this.focusInput()));
+  nextActionLabel = computed(() => projectNextActionLabel(this.focusInput()));
+  pageFocus = computed<BpmPageFocus>(() => projectPageFocus(this.focusInput()));
   /** Contexte de retour uniquement : la fiche du projet reste lue sur toute sa durée. */
-  protected lifePeriod = signal<string | null>(null);
-  protected allocationEditing = signal(false);
-  protected allocationRevision = signal(0);
-  protected allocationError = signal<string | null>(null);
-  protected query = bpmQueryState('q', '', { replace: true });
+  lifePeriod = signal<string | null>(null);
+  allocationEditing = signal(false);
+  allocationRevision = signal(0);
+  allocationError = signal<string | null>(null);
+  query = bpmQueryState('q', '', { replace: true });
   /** Tâche ouverte dans sa fenêtre : la carte du tableau garde une taille fixe. */
   readonly openTask = this.taskWindow.task;
-  protected expenseTaskId = bpmQueryState<string | null>('expenseTask', null, { overlay: true });
+  expenseTaskId = bpmQueryState<string | null>('expenseTask', null, { overlay: true });
   /** Sens de la saisie ouverte : dépense, ou remboursement reçu (déduit du réglé de la tâche et du projet). */
-  protected expenseDirection = bpmQueryState<'charge' | 'income'>('expenseDirection', 'charge', { overlay: true });
-  protected dragActive = signal(false);
-  protected dropTarget = signal<TaskStatus | null>(null);
+  expenseDirection = bpmQueryState<'charge' | 'income'>('expenseDirection', 'charge', { overlay: true });
+  dragActive = signal(false);
+  dropTarget = signal<TaskStatus | null>(null);
   private dragCancelled = false;
   readonly date = displayDate;
-  protected readonly urgency = dueUrgency;
-  protected readonly dueTitle = dueTitle;
-  protected doneCount = computed(
+  readonly urgency = dueUrgency;
+  readonly dueTitle = dueTitle;
+  doneCount = computed(
     () => (this.data()?.tasks ?? []).filter((t) => t.task.status === 'done').length,
   );
-  protected progress = computed(() =>
-    this.data()?.tasks.length
-      ? Math.round((100 * this.doneCount()) / this.data()!.tasks.length)
-      : 0,
+  progress = computed(() => projectTaskProgressPct(this.doneCount(), this.data()?.tasks.length ?? 0));
+  visibleTasks = computed(() =>
+    filterProjectTasks(
+      this.data()?.tasks ?? [],
+      this.query(),
+      this.taskAttention(),
+      this.data()?.context.calculationDate ?? today(),
+    ),
   );
-  protected visibleTasks = computed(() => {
-    const q = normalizeSearch(this.query().trim());
-    return (this.data()?.tasks ?? []).filter(
-      (t) =>
-        (!q || normalizeSearch(`${t.task.title} ${t.task.description} ${t.task.id}`).includes(q)) &&
-        this.matchesAttention(t),
-    );
-  });
-  protected byColumn = computed(
-    () =>
-      Object.fromEntries(
-        COLUMNS.map((c) => [c.id, this.visibleTasks().filter((t) => t.task.status === c.id)]),
-      ) as Record<TaskStatus, BpmTaskCard[]>,
-  );
-  protected unassignedCharges = computed(() =>
+  byColumn = computed(() => groupProjectTasksByColumn(this.visibleTasks()));
+  unassignedCharges = computed(() =>
     (this.data()?.charges ?? []).filter((c) => !c.taskId),
   );
-  protected readonly timeTone = timeTone;
-  protected readonly chargeState = chargeState;
-  protected readonly defaultDate = defaultDate;
-  protected budgetTiles = computed<MetricTile[]>(() => {
+  readonly timeTone = timeTone;
+  readonly chargeState = chargeState;
+  readonly defaultDate = defaultDate;
+  budgetTiles = computed<MetricTile[]>(() => {
     const b = this.data()?.budget;
     return b ? projectBudgetTiles(b) : [];
   });
-
 
   private matchesTaskSelection(taskId: string | null): boolean {
     return !this.hasTaskSelection() || (!!taskId && this.visibleTasks().some((t) => t.task.id === taskId));
   }
   private isLate(t: BpmTaskCard): boolean {
-    return (
-      t.task.status !== 'done' &&
-      !!t.task.dueDate &&
-      t.task.dueDate < (this.data()?.context.calculationDate ?? today())
-    );
+    return isProjectTaskLate(t, this.data()?.context.calculationDate ?? today());
   }
-  private matchesAttention(t: BpmTaskCard): boolean {
-    const mode = this.taskAttention();
-    if (mode === 'active') return t.task.status !== 'done';
-    if (mode === 'blocked') return t.task.status === 'blocked';
-    if (mode === 'late') return this.isLate(t);
-    if (mode === 'funding')
-      return (
-        !!t.budget?.over || ['pending', 'awaiting-life'].includes(t.budget?.request?.status ?? '')
-      );
-    if (mode === 'release') return t.task.status === 'done' && (t.budget?.unusedCents ?? 0) > 0;
-    if (mode === 'done') return t.task.status === 'done';
-    return true;
-  }
-  protected runNextAction() {
+  runNextAction() {
     if (this.data()?.budget?.abandoned) {
       void this.resumeProject();
       return;
@@ -356,7 +329,7 @@ export abstract class BpmProjectController {
     return TASK_STATUS_LABEL[s];
   }
   /** Ouvre la fenêtre de la tâche, au besoin sur sa part (demande) ou ses dépenses. */
-  protected showTask(t: BpmTaskCard, section: 'funding' | 'charges' | null = null) {
+  showTask(t: BpmTaskCard, section: 'funding' | 'charges' | null = null) {
     // La vue Budget ne monte pas la fenêtre de tâche : la tâche s'ouvre dans la sous-page Tâches (audit A05).
     if (this.workspaceKey() === 'project-budget') {
       void this.router.navigate([this.projectsBasePath(), this.projectId, 'taches'], { queryParams: { task: t.task.id }, queryParamsHandling: 'merge' });
@@ -370,11 +343,10 @@ export abstract class BpmProjectController {
         { injector: this.injector },
       );
   }
-  protected timeWidth(t: BpmTaskCard) {
-    const p = t.budget?.timeConsumptionPercent;
-    return p === null || p === undefined ? null : Math.min(100, Math.max(0, p));
+  timeWidth(t: BpmTaskCard) {
+    return projectTaskTimeWidth(t);
   }
-  protected createTask() {
+  createTask() {
     this.taskEditorId.set('new');
   }
   editTask(t: BpmTaskCard) {
@@ -394,16 +366,16 @@ export abstract class BpmProjectController {
   openCharge(c: ProjectChargeLine) {
     this.lineId.set(c.id);
   }
-  protected async closeCharge() {
+  async closeCharge() {
     this.lineId.set(null);
     await this.load();
   }
-  protected editCharge(line: RegisterLine) {
+  editCharge(line: RegisterLine) {
     this.lineId.set(null);
     this.entryId.set(line.id);
   }
   /** Refermer la saisie rend la fenêtre de la tâche telle qu'elle était : son contexte de saisie quitte l'adresse. */
-  protected closeExpense() {
+  closeExpense() {
     this.expenseTaskId.set(null);
     this.expenseDirection.set('charge');
     this.entryId.set('');
@@ -440,17 +412,16 @@ export abstract class BpmProjectController {
     );
   }
 
-  @HostListener('document:keydown.escape')
   cancelDrag() {
     if (!this.dragActive()) return;
     this.dragCancelled = true;
     this.notice.set({ text: texteDuSite('libelle.projets.fiche.deplacement-annule-la-tache-ne-sera'), error: false });
   }
-  protected started() {
+  started() {
     this.dragCancelled = false;
     this.dragActive.set(true);
   }
-  protected dropped(e: CdkDragDrop<TaskStatus, TaskStatus, BpmTaskCard>) {
+  dropped(e: CdkDragDrop<TaskStatus, TaskStatus, BpmTaskCard>) {
     this.dragActive.set(false);
     this.dropTarget.set(null);
     const cancelled = this.dragCancelled;
@@ -465,7 +436,7 @@ export abstract class BpmProjectController {
     return this.changeStatus(e.item.data, e.container.data);
   }
 
-  protected budgetRef = computed<BpmBudgetRef | null>(() => {
+  budgetRef = computed<BpmBudgetRef | null>(() => {
     const b = this.data()?.budget;
     return b
       ? {
@@ -479,7 +450,7 @@ export abstract class BpmProjectController {
         }
       : null;
   });
-  protected billable = computed(() =>
+  billable = computed(() =>
     (this.data()?.overruns ?? []).some(
       (o) => o.status === 'approved' && (!o.billingDate || o.billingDate <= today()),
     ),
@@ -591,7 +562,7 @@ export abstract class BpmProjectController {
 
 
   /** La lecture du middleware fait foi, y compris pour un règlement antidaté. */
-  protected settlementResult(c: ProjectChargeLine) {
+  settlementResult(c: ProjectChargeLine) {
     const read = this.data()?.charges.find((line) => line.id === c.id);
     const saved = texteDuSite('libelle.projets.fiche.reglement-de-libelle-enregistre', { libelle: c.label });
     if (read?.validated)
@@ -606,14 +577,14 @@ export abstract class BpmProjectController {
 
   /** Écritures de la page : voir `ProjectWriteFlow`. */
   // ---------- calcul du budget restant des tâches (réglage du projet) ----------
-  protected readonly taskCostMode = computed(() => this.data()?.budget?.taskCost?.mode ?? 'time-left');
+  readonly taskCostMode = computed(() => this.data()?.budget?.taskCost?.mode ?? 'time-left');
   private run<T>(action: Write<T>, success: string | ((result: T) => string), label = '') {
     return this.writes.run(action, success, label);
   }
-  protected grantShareFlow() { return this.writes.grantShareFlow(); }
-  protected authorizeFlow() { return this.writes.authorizeFlow(); }
-  protected requestAuthorization() { return this.writes.requestAuthorization(); }
-  protected decideFlow(decision: 'approve' | 'refuse') { return this.writes.decideFlow(decision); }
+  grantShareFlow() { return this.writes.grantShareFlow(); }
+  authorizeFlow() { return this.writes.authorizeFlow(); }
+  requestAuthorization() { return this.writes.requestAuthorization(); }
+  decideFlow(decision: 'approve' | 'refuse') { return this.writes.decideFlow(decision); }
 
   decide(o: ProjectOverrun, decision: 'approve' | 'refuse') {
     return this.run(
@@ -623,9 +594,9 @@ export abstract class BpmProjectController {
   }
 
   /** Abandon en deux temps : l'aperçu dit ce qui revient au budget de vie et ce qui s'arrête, puis confirmation. */
-  protected abandonOpen = signal(false);
-  protected abandonReason = signal('');
-  protected abandonProject() {
+  abandonOpen = signal(false);
+  abandonReason = signal('');
+  abandonProject() {
     const d = this.data();
     if (!d?.budget) return;
     const { budgetId, revision } = d.budget;
@@ -640,14 +611,14 @@ export abstract class BpmProjectController {
       },
     );
   }
-  protected resumeProject() {
+  resumeProject() {
     const d = this.data();
     if (!d?.budget) return;
     return this.run(() => this.bpm.resumeProject(d.budget!.budgetId, d.budget!.revision), 'Projet repris : il reçoit de nouveau des dépenses ; réattribuez son enveloppe au besoin.');
   }
 
   /** Exécute le geste proposé par un contrôle : l'enveloppe ramenée à ce qui a servi (règle et refus côté API). */
-  protected async applyCheck(budgetId: string, amountCents: number, label: string) {
+  async applyCheck(budgetId: string, amountCents: number, label: string) {
     if (this.busy()) return;
     this.busy.set(true);
     this.notice.set(null);
@@ -666,7 +637,7 @@ export abstract class BpmProjectController {
     }
   }
 
-  protected async allocate(budgetId: string, revision: number) {
+  async allocate(budgetId: string, revision: number) {
     if (this.busy()) return;
     const adding = this.allocationMode() === 'add';
     const increased = this.increasedEnvelope();
@@ -714,15 +685,15 @@ export abstract class BpmProjectController {
     return this.taskFunding.decideRequest(e);
   }
 
-  protected closeTask() {
+  closeTask() {
     this.taskEditorId.set('');
   }
-  protected async taskSaved(text: string) {
+  async taskSaved(text: string) {
     this.closeTask();
     await this.load();
     this.notice.set({ text, error: false });
   }
-  protected async projectSaved() {
+  async projectSaved() {
     this.projectEditor.set(false);
     await this.load();
     this.notice.set({ text: texteDuSite('libelle.projets.fiche.projet-enregistre'), error: false });
@@ -735,7 +706,7 @@ export abstract class BpmProjectController {
     return this.taskFunding.removeReturn(budgetId, t, revision);
   }
 
-  protected async changeStatus(t: BpmTaskCard, status: TaskStatus, select?: HTMLSelectElement) {
+  async changeStatus(t: BpmTaskCard, status: TaskStatus, select?: HTMLSelectElement) {
     if (status === t.task.status || this.busy() || t.task.projectId !== this.projectId) return;
     this.busy.set(true);
     try {
@@ -767,7 +738,7 @@ export abstract class BpmProjectController {
     }
   }
 
-  protected attach(taskId: string) {
+  attach(taskId: string) {
     const t = this.availableTasks().find((x) => x.task.id === taskId);
     if (!t) return;
     return this.run(
@@ -818,14 +789,14 @@ export abstract class BpmProjectController {
     );
   }
 
-  protected bill(budgetId?: string) {
+  bill(budgetId?: string) {
     return this.run(
       () => this.bpm.billOverruns(budgetId),
       texteDuSite('libelle.projets.fiche.moyens-supplementaires-integres-a-lenveloppe-sans'),
     );
   }
 
-  protected async onSaved(message: string) {
+  async onSaved(message: string) {
     this.closeExpense();
     await this.load();
     this.notice.set({ text: message, error: false });

@@ -2,16 +2,12 @@ import { computed, inject, signal } from '@angular/core';
 import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { ApiError, toApiError } from '../../../core/api.service';
 import { BpmApi, RegisterLine, BpmRefresh, newRequestKey } from '../../../platform/connexion';
-import { parseAmount, shortDate } from '../../../core/format';
+import { parseAmount } from '../../../core/format';
 import { localToday } from '../../../calendar/calendar-dates';
 import { capAlertText, withCapAlerts } from './caps';
+import { settleDateWarnings } from './settlement.helpers';
 
-/** Avertissement propre à la ligne : une date réelle très antérieure à la date prévue est rarement voulue. */
-export function settleDateWarnings(line: RegisterLine, realDate: string): string[] {
-  if (!realDate || line.direction !== 'charge') return [];
-  const gap = (Date.parse(line.plannedDate) - Date.parse(realDate)) / 86400000;
-  return gap > 90 ? [texteDuSite('libelle.bpm.settlement.la-date-reelle-precede-de-plus', { date: shortDate(line.plannedDate) })] : [];
-}
+export { settleDateWarnings };
 
 /**
  * Règlement d'une échéance, commun à la ligne rapide et à la fiche détaillée (audit ARCH-02) :

@@ -109,7 +109,7 @@ async function setup(render = false, workspaceKey?: string, initialQuery: Record
   const fixture = TestBed.createComponent(MpvProjetPage);
   fixture.detectChanges();
   // Exercise user commands through the component; rendering is covered separately below.
-  const page = fixture.debugElement.query(By.directive(BpmProjectPage)).componentInstance as any;
+  const page = fixture.debugElement.query(By.directive(BpmProjectPage)).componentInstance.ctrl as any;
   await page.load();
   return { fixture, page, bpm, api, state, params, query };
 }

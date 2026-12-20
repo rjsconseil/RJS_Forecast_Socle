@@ -1,0 +1,155 @@
+<section class="bm-month" data-bpm-frame="form" id="budget-type" aria-labelledby="bm-month-title">
+  <header class="bm-head">
+    <div>
+      <h2 id="bm-month-title">{{ 'libelle.bpm.act-budget-type.budget-type' | texte }}</h2>
+      <p>{{ 'libelle.bpm.act-budget-type.revenus-et-charges-recurrents-du-budget' | texte }}</p>
+      @if (bt.data(); as d) {
+        <p class="bpm-help">{{ d.label }}{{ 'libelle.bpm.act-budget-type.totaux-enregistres-ils-se-mettent-a-jour' | texte }}</p>
+      }
+    </div>
+    @if (bt.data()) {
+      <div class="bt-mode">
+        @if (!editing()) {
+          <button type="button" class="btn btn-secondary bt-edit" (click)="startEditing()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>{{ 'libelle.commun.modifier' | texte }}
+          </button>
+        } @else {
+          <span class="bt-mode-chip" role="status">{{ 'libelle.bpm.act-budget-type.mode-modification' | texte }}</span>
+          <button type="button" class="btn btn-secondary" (click)="stopEditing()" [disabled]="busy()">{{ pendingCount() ? 'Annuler les modifications' : 'Terminer' }}</button>
+        }
+      </div>
+    }
+  </header>
+
+  <bpm-state [loading]="bt.loading() && !bt.data()" [error]="bt.error()" (retry)="bt.reload()" />
+  @if (bt.data(); as d) {
+    <rjs-metric-tiles [label]="'libelle.bpm.act-budget-type.totaux-moyens-du-budget-type' | texte" [tiles]="tiles()" />
+
+    @if (message()) { <p class="bm-saved" role="status">{{ message() }}</p> }
+
+    @if (editing() && !rows().length && !news().length) {
+      <p class="bpm-missing">{{ 'libelle.bpm.act-budget-type.aucune-ligne-recurrente-active-dans-le-b' | texte }}</p>
+    }
+
+    @if (!editing()) {
+      <bpm-act-budget-type-read [directions]="directions" [rows]="rows()" />
+    } @else {
+      <div class="bm-form">
+        @for (dir of directions; track dir) {
+          @if (rowsOf(dir).length || newsOf(dir).length) {
+            <fieldset>
+              <legend>{{ dir === 'income' ? 'Entrées' : 'Charges' }}</legend>
+              <div class="bm-table" role="table" [attr.aria-label]="dir === 'income' ? 'Entrées récurrentes' : 'Charges récurrentes'">
+                <div class="bm-row bm-row-head" role="row" [class.bm-income]="dir === 'income'">
+                  <span role="columnheader">{{ 'libelle.commun.libelle' | texte }}</span>
+                  <span role="columnheader">{{ 'libelle.bpm.act-budget-type.premiere-date' | texte }}</span>
+                  <span role="columnheader">{{ 'libelle.bpm.act-budget-type.montant-par-occurrence' | texte }}</span>
+                  <span role="columnheader">{{ 'libelle.bpm.act-budget-type.rythme' | texte }}</span>
+                  <span role="columnheader">{{ 'libelle.commun.centre' | texte }}</span>
+                  <span role="columnheader" class="bm-sr">{{ 'libelle.bpm.act-budget-type.supprimer' | texte }}</span>
+                </div>
+                @for (r of rowsOf(dir); track r.id) {
+                  <div class="bm-row" role="row" [class.bm-income]="dir === 'income'" [class.is-dirty]="isDirty(r)">
+                    <div role="cell" data-field="Libellé"><input [value]="r.label" (input)="patch(r.id, { label: inputValue($event) })" [attr.aria-label]="'Libellé de ' + r.orig.label" maxlength="200" /></div>
+                    <div role="cell" class="bm-fixed" data-field="Première date">{{ r.firstDate | shortDate }}</div>
+                    <div role="cell" data-field="Montant par occurrence (€)"><input class="num" inputmode="decimal" [value]="r.amount" (input)="patch(r.id, { amount: inputValue($event) })" [attr.aria-label]="'Montant de ' + r.orig.label" /></div>
+                    <div role="cell" data-field="Rythme">
+                      <select [value]="r.cadence" (change)="patch(r.id, { cadence: inputValue($event) })" [attr.aria-label]="'Rythme de ' + r.orig.label">
+                        @for (c of cadences; track c) { <option [value]="c" [selected]="c === r.cadence">{{ cadenceLabel[c] }}</option> }
+                      </select>
+                    </div>
+                    <div role="cell" class="bm-fixed" data-field="Centre">{{ r.centerLabel ?? 'À préciser' }}</div>
+                    <div role="cell" class="bm-row-del">
+                      @if (!isLeaving(r)) {
+                        <button type="button" class="bm-del" (click)="askRemove(r.id)" [disabled]="busy() || removing() === r.id" [attr.aria-pressed]="confirmRemove() === r.id" [attr.aria-label]="'Supprimer la ligne ' + r.orig.label" [title]="'libelle.bpm.act-budget-type.supprimer-la-ligne' | texte">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" /></svg>
+                        </button>
+                      }
+                    </div>
+                    <div role="cell" class="bm-row-note">
+                      <span>{{ 'libelle.bpm.act-budget-type.moyenne-mois-2' | texte }} <strong class="num" [bpmAmount]="r.averageCents" [bpmFlow]="r.direction">{{ r.averageCents | cents }}</strong></span>
+                      @if (isLeaving(r)) {
+                        <span class="chip warn">{{ 'libelle.bpm.act-budget-type.retiree-derniere-echeance-le' | texte }} {{ r.endDate! | shortDate }}</span>
+                        <button type="button" class="btn btn-secondary small" (click)="keepLine(r)" [disabled]="busy() || removing() === r.id">{{ 'libelle.bpm.act-budget-type.annuler-la-suppression' | texte }}</button>
+                      }
+                      @if (confirmRemove() === r.id) {
+                        <span class="bm-confirm" role="status">{{ removalNotice(r) }}</span>
+                        @if (countsInCycle(r) && !(notStartedRow(r) && !r.settled.length)) {
+                          <label class="bt-remove-cycle"><input type="checkbox" [checked]="r.removeFromCycle" (change)="patch(r.id, { removeFromCycle: inputChecked($event) })" />
+                            {{ 'libelle.bpm.act-budget-type.retirer-aussi-la-ligne-du-cycle-en-cours' | texte }} {{ r.direction === 'income' ? 'reçu' : 'payé' }}</label>
+                        }
+                        <button type="button" class="btn btn-danger small" (click)="removeLine(r)" [disabled]="removing() === r.id">{{ removing() === r.id ? 'Suppression…' : 'Confirmer la suppression' }}</button>
+                        <button type="button" class="btn btn-secondary small" (click)="confirmRemove.set(null)" [disabled]="removing() === r.id">{{ 'libelle.bpm.act-budget-type.garder-la-ligne' | texte }}</button>
+                      }
+                      @if (r.error) {
+                        <span class="bpm-error" role="alert">{{ r.error }}</span>
+                        <button type="button" class="btn btn-secondary small" (click)="resetRow(r.id)">{{ 'libelle.bpm.act-budget-type.reprendre-la-version-enregistree' | texte }}</button>
+                      } @else if (isDirty(r)) {
+                        <span class="chip warn">{{ 'libelle.bpm.act-budget-type.modifiee' | texte }}</span>
+                      }
+                      @if (isDirty(r) && settledToFix(r).length) {
+                        <span class="bt-settled" role="group" [attr.aria-label]="'Échéance déjà réglée de ' + r.orig.label">
+                          <span>{{ settledNotice(r) }}</span>
+                          <label><input type="checkbox" [checked]="r.alsoSettled" (change)="patch(r.id, { alsoSettled: inputChecked($event) })" />
+                            {{ 'libelle.bpm.act-budget-type.corriger-aussi-le-montant' | texte }} {{ r.direction === 'income' ? 'reçu' : 'payé' }} {{ 'libelle.bpm.act-budget-type.ce-cycle' | texte }}</label>
+                        </span>
+                      }
+                      @if (isDirty(r)) {
+                        <span class="bt-row-actions">
+                          <button type="button" class="btn btn-secondary small" (click)="resetRow(r.id)" [disabled]="busy() || savingRow() === r.id">{{ 'libelle.commun.annuler' | texte }}</button>
+                          <button type="button" class="btn btn-primary small" (click)="saveRow(r)" [disabled]="busy() || savingRow() === r.id" [attr.aria-label]="'Enregistrer la ligne ' + r.orig.label">{{ savingRow() === r.id ? 'Enregistrement…' : 'Enregistrer' }}</button>
+                        </span>
+                      }
+                    </div>
+                  </div>
+                }
+                @for (n of newsOf(dir); track n.key) {
+                  <div class="bm-row is-new" role="row" [class.bm-income]="dir === 'income'">
+                    <div role="cell" data-field="Libellé"><input [value]="n.label" (input)="patchNew(n.key, { label: inputValue($event) })" [placeholder]="'libelle.bpm.act-budget-type.nouvelle-ligne' | texte" [attr.aria-label]="'libelle.bpm.act-budget-type.libelle-de-la-nouvelle-ligne' | texte" maxlength="200" /></div>
+                    <div role="cell" data-field="Première date"><input type="date" [value]="n.firstDate" (change)="patchNew(n.key, { firstDate: inputValue($event) })" [attr.aria-label]="'libelle.bpm.act-budget-type.premiere-date-de-la-nouvelle-ligne' | texte" /></div>
+                    <div role="cell" data-field="Montant par occurrence (€)"><input class="num" inputmode="decimal" [value]="n.amount" (input)="patchNew(n.key, { amount: inputValue($event) })" [attr.aria-label]="'libelle.bpm.act-budget-type.montant-de-la-nouvelle-ligne' | texte" /></div>
+                    <div role="cell" data-field="Rythme">
+                      <select [value]="n.cadence" (change)="patchNew(n.key, { cadence: inputValue($event) })" [attr.aria-label]="'libelle.bpm.act-budget-type.rythme-de-la-nouvelle-ligne' | texte">
+                        @for (c of cadences; track c) { <option [value]="c" [selected]="c === n.cadence">{{ cadenceLabel[c] }}</option> }
+                      </select>
+                    </div>
+                    <div role="cell" data-field="Centre">
+                      <select [value]="n.center" (change)="patchNew(n.key, { center: inputValue($event) })" [attr.aria-label]="'libelle.bpm.act-budget-type.centre-de-la-nouvelle-ligne' | texte">
+                        @for (c of centersOf(dir); track c.ref) { <option [value]="c.ref" [selected]="c.ref === n.center">{{ c.label }}</option> }
+                      </select>
+                    </div>
+                    <div role="cell" class="bm-row-del">
+                      <button type="button" class="bm-del" (click)="dropNew(n.key)" [attr.aria-label]="'libelle.bpm.act-budget-type.retirer-cette-nouvelle-ligne-du-brouillo' | texte" [title]="'libelle.bpm.act-budget-type.retirer-la-ligne-du-brouillon' | texte">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" /></svg>
+                      </button>
+                    </div>
+                    <div role="cell" class="bm-row-note">
+                      <span>{{ 'libelle.bpm.act-budget-type.moyenne-mois-apres-enregistrement' | texte }}</span>
+                      @if (n.error) { <span class="bpm-error" role="alert">{{ n.error }}</span> }
+                      <span class="bt-row-actions">
+                        <button type="button" class="btn btn-primary small" (click)="saveNewLine(n)" [disabled]="busy() || savingRow() === n.key" [attr.aria-label]="'libelle.bpm.act-budget-type.enregistrer-la-nouvelle-ligne' | texte">{{ savingRow() === n.key ? 'Enregistrement…' : 'Enregistrer' }}</button>
+                      </span>
+                    </div>
+                  </div>
+                }
+              </div>
+              <button type="button" class="bm-add" (click)="addLine(dir)">＋ {{ dir === 'income' ? 'Entrée récurrente' : 'Dépense récurrente' }}</button>
+            </fieldset>
+          }
+        }
+
+        <div class="bpm-actions">
+          @for (dir of directions; track dir) {
+            @if (!rowsOf(dir).length && !newsOf(dir).length) {
+              <button type="button" class="bm-add" (click)="addLine(dir)">＋ {{ dir === 'income' ? 'Entrée récurrente' : 'Dépense récurrente' }}</button>
+            }
+          }
+          <span class="spacer"></span>
+          @if (pendingCount()) { <span class="bpm-help">{{ 'libelle.bpm.act-budget-type.changement-s-non-enregistre-s' | texte: { nombre: pendingCount() } }}</span> }
+          <button type="button" class="btn btn-primary" (click)="saveAll()" [disabled]="busy() || !pendingCount()">{{ busy() ? 'Enregistrement…' : 'Enregistrer tout' }}</button>
+        </div>
+        <p class="bpm-help">{{ 'aide.budgetType.enregistrer' | texte }}</p>
+      </div>
+    }
+  }
+</section>

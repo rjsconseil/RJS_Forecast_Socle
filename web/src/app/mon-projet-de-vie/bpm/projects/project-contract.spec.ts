@@ -39,9 +39,9 @@ describe('fiche du projet · contrat de l’API', () => {
       ],
     });
     const fixture = TestBed.createComponent(BpmProjectPage);
-    await (fixture.componentInstance as unknown as { load(): Promise<void> }).load();
+    await fixture.componentInstance.ctrl.load();
     for (let i = 0; i < 3; i++) { fixture.detectChanges(); await fixture.whenStable(); }
-    return { root: fixture.nativeElement as HTMLElement, detail, bpm, id, fixture, page: fixture.componentInstance as unknown as { notice: { set(v: { text: string; error: boolean } | null): void } } };
+    return { root: fixture.nativeElement as HTMLElement, detail, bpm, id, fixture, page: fixture.componentInstance.ctrl };
   }
 
   it('lit la fiche par l’identifiant du projet noyau et en affiche le titre, l’enveloppe et chaque tâche', async () => {
