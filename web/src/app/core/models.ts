@@ -424,8 +424,8 @@ export interface EffectiveParameter {
   /** Bornes d'un entier ou d'un nombre (null : sans borne). */
   min?: number | null;
   max?: number | null;
-  /** Valeurs admises d'un choix (paramètre d'une application autonome, apparence). */
-  choices?: string[];
+  /** Valeurs admises d'un choix (paramètre d'une application autonome, apparence, CHUB). */
+  choices?: (string | number)[];
   /** Libellé de chaque valeur admise, quand le grand noyau le donne (apparence). */
   choiceLabels?: Record<string, string>;
   value: unknown;

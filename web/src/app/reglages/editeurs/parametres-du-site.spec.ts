@@ -17,6 +17,13 @@ async function setup() {
     'calendrier.patrimoine': param('calendrier.patrimoine', { description: 'Le `patrimoine` dans le temps.', vue: 'annee', elements: [{ id: 'a', libelle: 'Ouverture', affiche: true }, { id: 'b', libelle: 'Objectif' }] }),
     'format.pourcentage.decimales': param('format.pourcentage.decimales', 1),
     'couleur.palette': param('couleur.palette', {}, { type: 'object' }),
+    'chub.interfaceActive': param('chub.interfaceActive', 1, {
+      type: 'integer',
+      choices: [1, 2],
+      choiceLabels: { '1': '1 · BPM-Astra', '2': '2 · Mon projet de vie' },
+    }),
+    'chub.verrouillerInterfacesInactives': param('chub.verrouillerInterfacesInactives', false, { type: 'boolean' }),
+    'chub.exposerVuesMiddleware': param('chub.exposerVuesMiddleware', true, { type: 'boolean' }),
   };
   const api = {
     adminParameters: vi.fn(async () => Object.values(store).map((p) => structuredClone(p))),
@@ -42,7 +49,11 @@ describe('onglet Paramètres du site', () => {
     expect(ROUTES_REGLAGES.find((r) => r.path === 'reglages/parametres')?.data?.['reglage']).toBe('parametres');
     expect(PARAMETRES_DU_SITE.flatMap((f) => f.keys)).toContain('bpm.verrouCycleSuivant');
     expect(PARAMETRES_DU_SITE.flatMap((f) => f.keys)).toContain('chub.interfaceActive');
+    expect(PARAMETRES_DU_SITE.flatMap((f) => f.keys)).toContain('chub.verrouillerInterfacesInactives');
+    expect(PARAMETRES_DU_SITE.flatMap((f) => f.keys)).toContain('chub.exposerVuesMiddleware');
     expect(genreDuReglage('chub.interfaceActive')).toBe('choix-site');
+    expect(genreDuReglage('chub.verrouillerInterfacesInactives')).toBe('booleen-site');
+    expect(genreDuReglage('chub.exposerVuesMiddleware')).toBe('booleen-site');
   });
 
   it('rend une description lisible, avec le mot « poste »', () => {
@@ -123,5 +134,17 @@ describe('onglet Paramètres du site', () => {
     expect(api.setParameter.mock.calls[0]).toEqual([PALETTE_PARAMETER, { value: { [premiere.nom]: '#123456' }, expectedRevision: 0 }]);
     c.sansCouleur(PALETTE_PARAMETER, premiere.nom);
     expect(c.draft()[PALETTE_PARAMETER]).toEqual({});
+  });
+
+  it('enregistre un identifiant numérique entier (1 ou 2) pour chub.interfaceActive', async () => {
+    const { c, api, root } = await setup();
+    const select = root.querySelector<HTMLSelectElement>('#choix-chub\\.interfaceActive')!;
+    expect(select).toBeTruthy();
+    expect(select.value).toBe('1');
+    c.setChoice('chub.interfaceActive', c.params()['chub.interfaceActive'], '2');
+    expect(c.draft()['chub.interfaceActive']).toBe(2);
+    c.save('chub.interfaceActive');
+    await flush();
+    expect(api.setParameter).toHaveBeenCalledWith('chub.interfaceActive', { value: 2, expectedRevision: 0 });
   });
 });

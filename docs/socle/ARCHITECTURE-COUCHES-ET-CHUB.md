@@ -3,7 +3,7 @@
 > **Objet** : poser une terminologie **univoque** entre le **Cœur SQL**, l'**Enveloppe JS Moteur (`N-1`)**, les
 > **Modules Back-Office (`N0` → `N3`, dont BPM N3)**, le goulet d'étranglement **`CHUB`** et les **Interfaces actives**
 > (habitacle et design extérieur). Ce document fixe également la convention des tables de cache N2 (`FN_res_*` / `FN_envelope_rules`)
-> et le cadrage cible du chantier `CHUB` — complété par le [Contrat d'Interface `CHUB` V1](./CONTRAT-INTERFACE-CHUB.md).
+> et le cadrage cible du chantier `CHUB` — complété par la [Documentation complète `CHUB`](./DOCUMENTATION-CHUB.md) et le [Contrat d'Interface `CHUB` V1](./CONTRAT-INTERFACE-CHUB.md).
 
 ---
 

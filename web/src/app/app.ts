@@ -43,6 +43,7 @@ import { CATEGORIES_REGLAGES, ongletsDe, pageAReglerDepuis, REGLAGES_LABEL, REGL
 import { DroitsReglagesService } from './core/droits-reglages';
 import { ReperesDesTextes } from './core/reperes-des-textes';
 import { ApparenceService, appareilEnModeSombre, styleApplique, StyleDInterface, STYLES_D_INTERFACE } from './core/apparence';
+import { ChubInterfaceService } from './core/chub-interface';
 import { dateEnClair } from './core/format';
 import { TextePipe } from './core/textes';
 import { inputValue } from './shared/dom-events';
@@ -75,9 +76,13 @@ export class App implements OnInit {
   /** La page de connexion s'affiche seule, sans annuaire ni choix de profil. */
   protected readonly onLoginPage = computed(() => this.url().startsWith(LOGIN_PATH));
   protected error = signal<string | null>(null);
+  private readonly chub = inject(ChubInterfaceService);
   protected readonly zones = computed(() => orderedZones());
-  /** Zones hors bande phare : les interfaces Forecast s'ouvrent uniquement via la porte d'entrée neutre `/forecast`. */
-  protected readonly nonFlagshipZones = computed(() => this.zones().filter((z) => z.band !== 'flagship'));
+  /** Zones hors bande phare : les interfaces Forecast s'ouvrent via `/forecast`, et les vues middleware se masquent si CHUB les débranche. */
+  protected readonly nonFlagshipZones = computed(() => {
+    const exposer = this.chub.exposerVuesMiddleware();
+    return this.zones().filter((z) => z.band !== 'flagship' && (exposer || z.band !== 'assembled'));
+  });
   protected readonly forecastMark = 'RF';
   protected readonly todayIso = new Date().toISOString().slice(0, 10);
   protected readonly todayLabel = dateEnClair(new Date(), 'dateLongue', { local: true });

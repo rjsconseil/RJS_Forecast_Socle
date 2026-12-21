@@ -78,7 +78,7 @@ async function assurerTablePool(client) {
   `);
 }
 
-const CATALOGUES_SQL_ARRAY = M_TABLES_CATALOGUES.map((t) => `'${t}'`).join(', ');
+const CATALOGUES_SQL_ARRAY = [...M_TABLES_CATALOGUES, 'M_interfaces'].map((t) => `'${t}'`).join(', ');
 
 async function reinitialiserSchema(url, version) {
   await avecClient(url, async (client) => {
@@ -108,6 +108,7 @@ async function reinitialiserSchema(url, version) {
             END IF;
           END LOOP;
           DELETE FROM "M_formules" WHERE NOT origine;
+          UPDATE "M_interfaces" SET actif = false, parametres = '{}'::jsonb WHERE actif OR parametres <> '{}'::jsonb;
           DELETE FROM "M_versions";
           FOR s IN
             SELECT sequencename FROM pg_sequences

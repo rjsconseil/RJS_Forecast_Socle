@@ -167,6 +167,20 @@ CREATE TABLE "M_snapshot_items" (
   PRIMARY KEY (snapshot_id, kind, item_key)
 );
 CREATE INDEX "M_snapshot_items_user" ON "M_snapshot_items" (user_id, snapshot_id, kind, rang);
+
+-- Table de paramétrage statique des interfaces CHUB (id entier positif >= 1, au plus une ligne actif = true).
+CREATE TABLE "M_interfaces" (
+  id integer PRIMARY KEY CHECK (id >= 1),
+  code text NOT NULL UNIQUE CHECK (code ~ '^[a-z][a-z0-9-]*$'),
+  libelle text NOT NULL,
+  role text NOT NULL CHECK (role IN ('standard', 'specifique')),
+  "basePath" text NOT NULL UNIQUE CHECK ("basePath" ~ '^/[a-z][a-z0-9/-]*$'),
+  description text NOT NULL DEFAULT '',
+  actif boolean NOT NULL DEFAULT false,
+  parametres jsonb NOT NULL DEFAULT '{}'::jsonb,
+  "updatedAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX "M_interfaces_un_seul_actif_uniq" ON "M_interfaces" ((1)) WHERE actif;
 `;
 
 /** Tables catalogue installées par le moteur (conservées lors d'une réinitialisation du pool d'essais). */

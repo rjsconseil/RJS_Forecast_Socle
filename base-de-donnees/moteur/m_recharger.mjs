@@ -43,6 +43,7 @@ export async function rechargerDepuis(ancienneUrl, neuve, plan, { renommages = M
       'M_store',
       'M_snapshots',
       'M_snapshot_items',
+      'M_interfaces',
     ];
     const { rows: toutes } = await ancienne.query(`SELECT relname FROM pg_class
       WHERE relnamespace = current_schema()::regnamespace AND relkind = 'r' ORDER BY 1`);

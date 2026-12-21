@@ -564,7 +564,7 @@ BEGIN
       UNION
       SELECT detail_table AS nom FROM "M_details"
       UNION
-      SELECT unnest(ARRAY['M_objet_meta', 'M_snapshots', 'M_snapshot_items', 'M_formules', 'M_reglages', 'M_etats', 'M_transitions', 'M_listes'])
+      SELECT unnest(ARRAY['M_objet_meta', 'M_snapshots', 'M_snapshot_items', 'M_formules', 'M_reglages', 'M_etats', 'M_transitions', 'M_listes', 'M_interfaces'])
     ) x
     WHERE to_regclass(format('%I.%I', sch, x.nom)) IS NOT NULL
     ORDER BY 1
@@ -762,7 +762,7 @@ BEGIN
       AND m[1] <> ALL(ARRAY[
         'M_store', 'M_tables', 'M_entites', 'M_relations', 'M_journal', 'M_limites', 'M_partitions',
         'M_colonnes', 'M_objet_meta', 'M_details', 'M_objets_sql', 'M_lectures', 'M_formules',
-        'M_reglages', 'M_etats', 'M_transitions', 'M_diagnostics', 'M_listes', 'M_versions',
+        'M_reglages', 'M_etats', 'M_transitions', 'M_diagnostics', 'M_listes', 'M_versions', 'M_interfaces',
         'M_traitements', 'M_procedures', 'M_empreintes', 'M_lancements'
       ])
     ORDER BY 1
@@ -1193,6 +1193,36 @@ BEGIN
     SELECT p_id, p_profil, x.kind, x.item_key, coalesce(x.rang, 0), coalesce(x.payload, '{}'::jsonb)
     FROM jsonb_to_recordset(p_items) AS x(kind text, item_key text, rang integer, payload jsonb);
   END IF;
+END $$;
+
+-- ===================================================================================================================
+-- E bis. Pilotage SQL de l'interface active CHUB (M_interfaces : au plus une ligne actif = true)
+-- ===================================================================================================================
+
+-- Renvoie l'interface active (actif = true), sinon l'interface standard (role = 'standard', plus petit id).
+CREATE OR REPLACE FUNCTION "M_FUNC_interface_active"()
+RETURNS TABLE (
+  id integer, code text, libelle text, role text, "basePath" text,
+  description text, actif boolean, parametres jsonb
+) LANGUAGE sql STABLE AS $$
+  SELECT i.id, i.code, i.libelle, i.role, i."basePath", i.description, i.actif, i.parametres
+  FROM "M_interfaces" i
+  ORDER BY i.actif DESC, (i.role = 'standard') DESC, i.id ASC
+  LIMIT 1 $$;
+
+-- Active atomiquement l'interface désignée par son id entier positif (NULL : remet toutes les lignes à actif = false).
+CREATE OR REPLACE PROCEDURE "M_PROC_activer_interface"(p_id integer)
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF p_id IS NULL THEN
+    UPDATE "M_interfaces" SET actif = false, "updatedAt" = now() WHERE actif;
+    RETURN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM "M_interfaces" WHERE id = p_id) THEN
+    RAISE EXCEPTION 'M_interfaces : identifiant d''interface inconnu (%).', p_id;
+  END IF;
+  UPDATE "M_interfaces" SET actif = false, "updatedAt" = now() WHERE actif AND id <> p_id;
+  UPDATE "M_interfaces" SET actif = true, "updatedAt" = now() WHERE id = p_id;
 END $$;
 
 -- ===================================================================================================================

@@ -1,42 +1,87 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { SEMANTIC_PAGES } from '../../../../shared/moteur/m_cibles.mjs';
 import { adresseDAccueil } from './apparence';
 import { APPLICATIONS, applicationOf, defaultApplicationHome } from '../platform/applications';
+import type { ResolvedTarget, SemanticPage, SemanticTarget } from '../platform/target';
 
 export interface ChubInterfaceInfo {
-  id: string;
+  id: number;
+  code: string;
   label: string;
+  libelle?: string;
   role: 'standard' | 'specifique';
   basePath: string;
   description: string;
+  actif?: boolean;
+  parametres?: Record<string, unknown>;
 }
 
 export interface ChubInterfaceState {
+  activeId?: number | null;
   active: string | null;
+  defaultId?: number | null;
   default: string | null;
   origin: string;
+  verrouillerInterfacesInactives?: boolean;
+  exposerVuesMiddleware?: boolean;
   interfaces: ChubInterfaceInfo[];
+}
+
+const VALID_PAGES = new Set<string>(SEMANTIC_PAGES);
+
+/** Traduit un sous-chemin neutre sous `/forecast/<sous-chemin>` en cible sémantique sans nommer d'interface. */
+export function semanticTargetFromSubPath(subPath: string): SemanticTarget | null {
+  const clean = subPath.replace(/^\/+|\/+$/g, '');
+  if (!clean) return null;
+  const parts = clean.split('/').map((s) => decodeURIComponent(s));
+  if (parts.length === 1 && VALID_PAGES.has(parts[0])) {
+    return { kind: 'page', page: parts[0] as SemanticPage };
+  }
+  if (parts.length >= 2) {
+    const [head, id] = parts;
+    if (head === 'projets' && id) return { kind: 'project', coreProjectId: id };
+    if ((head === 'plafonds' || head === 'postes') && id) return { kind: 'center', id };
+    if (head === 'mouvements' && id) return { kind: 'line', id };
+    if (head === 'taches' && id) return { kind: 'task', id };
+  }
+  return null;
 }
 
 /**
  * Service front CHUB : interroge le back-office (`GET /api/chub/interface`, également servi dans `/api/reglages/bootstrap`)
- * pour connaître l'interface active configurée en administration (repli garanti côté back-office sur l'interface standard).
- * Aucun identifiant d'interface n'est codé en dur ici : la résolution s'appuie uniquement sur le registre `APPLICATIONS`.
+ * pour connaître l'interface active configurée en base (`M_interfaces`) ou en administration, ainsi que les réglages
+ * de verrouillage/débranchement (`chub.verrouillerInterfacesInactives`, `chub.exposerVuesMiddleware`).
+ * Aucun nom d'interface n'est codé en dur ici : la résolution s'appuie uniquement sur le registre `APPLICATIONS`.
  */
 @Injectable({ providedIn: 'root' })
 export class ChubInterfaceService {
   private readonly http = inject(HttpClient, { optional: true });
+  /** Code d'interface actif (ex. identifiant dans `APPLICATIONS`). */
   readonly activeId = signal<string | null>(null);
+  /** Identifiant entier positif (`M_interfaces.id`, >= 1) de l'interface active. */
+  readonly activeNumericId = signal<number | null>(null);
   readonly defaultId = signal<string | null>(null);
+  readonly defaultNumericId = signal<number | null>(null);
   readonly origin = signal<string | null>(null);
+  readonly verrouillerInterfacesInactives = signal(false);
+  readonly exposerVuesMiddleware = signal(true);
   readonly interfaces = signal<readonly ChubInterfaceInfo[]>([]);
   readonly loaded = signal(false);
 
   apply(data: Partial<ChubInterfaceState> | null | undefined): void {
     this.activeId.set(typeof data?.active === 'string' && data.active ? data.active : null);
+    this.activeNumericId.set(typeof data?.activeId === 'number' && Number.isInteger(data.activeId) ? data.activeId : null);
     this.defaultId.set(typeof data?.default === 'string' && data.default ? data.default : null);
+    this.defaultNumericId.set(typeof data?.defaultId === 'number' && Number.isInteger(data.defaultId) ? data.defaultId : null);
     this.origin.set(typeof data?.origin === 'string' ? data.origin : null);
+    if (typeof data?.verrouillerInterfacesInactives === 'boolean') {
+      this.verrouillerInterfacesInactives.set(data.verrouillerInterfacesInactives);
+    }
+    if (typeof data?.exposerVuesMiddleware === 'boolean') {
+      this.exposerVuesMiddleware.set(data.exposerVuesMiddleware);
+    }
     this.interfaces.set(Array.isArray(data?.interfaces) ? data.interfaces : []);
     this.loaded.set(Boolean(data?.active || data?.default));
   }
@@ -52,13 +97,18 @@ export class ChubInterfaceService {
     }
   }
 
+  /** Déclaration d'application de l'interface active (repli sur le rôle `'standard'` si non chargée). */
+  activeApplication() {
+    const code = this.activeId() ?? this.defaultId();
+    return applicationOf(code) ?? APPLICATIONS.find((a) => a.role === 'standard') ?? APPLICATIONS[0] ?? null;
+  }
+
   /**
    * Calcule l'adresse d'entrée de l'interface active sélectionnée par le back-office.
    * Si l'interface active est l'interface standard et qu'une page d'accueil est réglée, elle est honorée.
    */
   resolveTargetUrl(accueil?: string | null): string {
-    const id = this.activeId() ?? this.defaultId();
-    const app = applicationOf(id) ?? APPLICATIONS.find((a) => a.role === 'standard') ?? APPLICATIONS[0] ?? null;
+    const app = this.activeApplication();
     if (!app) return defaultApplicationHome();
     if (app.role === 'standard') {
       const custom = adresseDAccueil(accueil);
@@ -67,9 +117,24 @@ export class ChubInterfaceService {
     return app.zone.home ?? defaultApplicationHome();
   }
 
+  /** Résout un sous-chemin neutre (`/forecast/<subPath>`) vers la route propre de l'interface active. */
+  resolveSubPath(subPath: string, accueil?: string | null): ResolvedTarget {
+    const target = semanticTargetFromSubPath(subPath);
+    if (!target) return { link: this.resolveTargetUrl(accueil) };
+    const app = this.activeApplication();
+    const resolved = app?.resolveTarget?.(target);
+    return resolved ?? { link: this.resolveTargetUrl(accueil) };
+  }
+
   /** Relit en direct le paramètre back-office (`GET /api/chub/interface`) puis résout l'interface à charger. */
   async loadAndResolveUrl(accueil?: string | null): Promise<string> {
     await this.load();
     return this.resolveTargetUrl(accueil);
+  }
+
+  /** Relit en direct le back-office puis résout un sous-chemin neutre sous `/forecast/**`. */
+  async loadAndResolveSubPath(subPath: string, accueil?: string | null): Promise<ResolvedTarget> {
+    await this.load();
+    return this.resolveSubPath(subPath, accueil);
   }
 }

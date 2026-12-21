@@ -373,12 +373,13 @@ export function fichiersInstallables(tables) {
 
 async function installerCataloguesSocle(client, plan, { modules } = {}) {
   const installes = modules ?? (await import('../../api/src/modules/index.mjs')).SOCLE_MODULES;
-  const [{ Parameters }, { MetricEngine }, { calculsDeclares }, { requetesDesFormulesDOrigine }, { createRuntimeContext, runIsolated }] = await Promise.all([
+  const [{ Parameters }, { MetricEngine }, { calculsDeclares }, { requetesDesFormulesDOrigine }, { createRuntimeContext, runIsolated }, { CHUB_INTERFACES }] = await Promise.all([
     import('../../api/src/moteur/m_reglages/m_parametres.mjs'),
     import('../../api/src/moteur/m_reglages/m_metriques.mjs'),
     import('../../api/src/produit/calculs/index.mjs'),
     import('../../api/src/moteur/m_reglages/m_calculs.mjs'),
     import('../../api/src/moteur/m_contexte.mjs'),
+    import('../../api/src/produit/chub-interfaces.mjs'),
   ]);
   const registre = new Registry();
   for (const m of installes) registre.register(m);
@@ -449,6 +450,37 @@ async function installerCataloguesSocle(client, plan, { modules } = {}) {
   }
   for (const { text, values } of requetesDesFormulesDOrigine(reglees, { calculs: calculsActifs, metriques: metriquesActives })) {
     await client.query(text, values);
+  }
+
+  // Table de paramétrage statique des interfaces CHUB (M_interfaces) : peuple/met à jour les descriptions
+  // sans jamais écraser le drapeau `actif` ni les `parametres` déjà réglés en base.
+  if (CHUB_INTERFACES.length) {
+    await client.query(`INSERT INTO "M_interfaces" (id, code, libelle, role, "basePath", description)
+      SELECT x.id, x.code, x.libelle, x.role, x."basePath", x.description
+      FROM jsonb_to_recordset($1::jsonb) AS x(id integer, code text, libelle text, role text, "basePath" text, description text)
+      ON CONFLICT (id) DO UPDATE SET
+        code = EXCLUDED.code,
+        libelle = EXCLUDED.libelle,
+        role = EXCLUDED.role,
+        "basePath" = EXCLUDED."basePath",
+        description = EXCLUDED.description`,
+    [JSON.stringify(CHUB_INTERFACES.map(({ id, code, libelle, role, basePath, description }) => ({ id, code, libelle, role, basePath, description })))]);
+  }
+  // Normalisation éventuelle d'un ancien paramètre texte (`chub.interfaceActive = "mon-projet-de-vie"`) vers son id entier.
+  if (hasRegParams) {
+    const { rows: [oldChub] } = await client.query(`SELECT value, "isDefault" FROM "REG_parameters" WHERE key = 'chub.interfaceActive' LIMIT 1`);
+    if (oldChub && !oldChub.isDefault) {
+      const match = CHUB_INTERFACES.find((i) => i.id === oldChub.value || i.code === oldChub.value);
+      if (match) {
+        if (typeof oldChub.value === 'string') {
+          await client.query(`UPDATE "REG_parameters" SET value = to_jsonb($1::integer) WHERE key = 'chub.interfaceActive'`, [match.id]);
+        }
+        const { rows: [dejaActif] } = await client.query(`SELECT 1 AS ok FROM "M_interfaces" WHERE actif LIMIT 1`);
+        if (!dejaActif) {
+          await client.query(`UPDATE "M_interfaces" SET actif = (id = $1::integer), "updatedAt" = now()`, [match.id]);
+        }
+      }
+    }
   }
 }
 

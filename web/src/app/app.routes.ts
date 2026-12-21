@@ -1,5 +1,6 @@
 import { ApparenceService, adresseDAccueil } from './core/apparence';
 import { ChubInterfaceService } from './core/chub-interface';
+import { chubInterfaceGuard, chubMiddlewareGuard, forecastMatcher } from './chub/chub-route.guard';
 import { navigationSettingsGuard } from './navigation/navigation-settings.guard';
 import { inject } from '@angular/core';
 import { ResolveFn, Router, Routes } from '@angular/router';
@@ -19,9 +20,9 @@ const mainRoutes: Routes = [
   // Mon compte : adresse e-mail et mot de passe du profil actif (et déconnexion de toutes les sessions).
   { path: 'compte', title: 'Mon compte · RJS Forecast', loadComponent: () => import('./core/account.page').then(m => m.AccountPage) },
   { path: 'navigation', canDeactivate: [navigationSettingsGuard], title: 'Navigation system — RJS Forecast', loadComponent: () => import('./navigation/navigation-settings.page').then(m => m.NavigationSettingsPage) },
-  // Porte d'entrée neutre (coquille vide CHUB) : consulte le back-office pour charger l'interface active configurée
-  // en administration (repli back-office automatique sur l'interface standard bpm-astra si non configuré).
-  { path: 'forecast', pathMatch: 'full', title: 'RJS Forecast', loadComponent: () => import('./chub/forecast-host.page').then((m) => m.ForecastHostPage) },
+  // Porte d'entrée neutre (coquille vide CHUB — `/forecast` et `/forecast/**`) : consulte le back-office pour charger
+  // l'interface active configurée en base (`M_interfaces`) ou en administration (repli automatique sur l'interface standard).
+  { matcher: forecastMatcher, title: 'RJS Forecast', loadComponent: () => import('./chub/forecast-host.page').then((m) => m.ForecastHostPage) },
   // Racine du site : ouvre l'interface active résolue via CHUB (défaut back-office : interface standard) en gardant la lecture.
   {
     path: '',
@@ -83,10 +84,10 @@ const mainRoutes: Routes = [
     loadComponent: loadCalendarPage,
   },
 
-  // ---------- Socle : niveau 2 (middlewares, interfaces de test) ----------
-  { path: 'socle/budget', title: 'Budget (test) — Middleware', loadComponent: () => import('./middleware/budget-test').then((m) => m.BudgetTest) },
-  { path: 'socle/cycle', title: 'Cycle et temps (test) — Middleware technique', loadComponent: () => import('./middleware/cycle-test').then((m) => m.CycleTest) },
-  { path: 'socle/patrimoine', title: 'Patrimoine (test) — Middleware', loadComponent: () => import('./middleware/patrimoine-test').then((m) => m.PatrimoineTest) },
+  // ---------- Socle : niveau 2 (middlewares, interfaces de test — débranchables via chub.exposerVuesMiddleware) ----------
+  { path: 'socle/budget', canActivate: [chubMiddlewareGuard], title: 'Budget (test) — Middleware', loadComponent: () => import('./middleware/budget-test').then((m) => m.BudgetTest) },
+  { path: 'socle/cycle', canActivate: [chubMiddlewareGuard], title: 'Cycle et temps (test) — Middleware technique', loadComponent: () => import('./middleware/cycle-test').then((m) => m.CycleTest) },
+  { path: 'socle/patrimoine', canActivate: [chubMiddlewareGuard], title: 'Patrimoine (test) — Middleware', loadComponent: () => import('./middleware/patrimoine-test').then((m) => m.PatrimoineTest) },
 
   // ---------- Socle : transverse ----------
   ...ROUTES_REGLAGES,
@@ -95,7 +96,15 @@ const mainRoutes: Routes = [
   { path: 'admin/calculs', title: 'Calculs — Administration', loadComponent: () => import('./admin/metrics').then((m) => m.AdminMetrics) },
   { path: 'admin/calculs/:key', title: 'Formule — Administration', loadComponent: () => import('./admin/metric-editor').then((m) => m.MetricEditor) },
   // ---------- Applications : chaque déclaration apporte ses adresses (`platform/applications.ts`) ----------
-  ...APPLICATIONS.flatMap((application) => application.routes),
+  ...APPLICATIONS.flatMap((application) => {
+    if (!application.role) return application.routes;
+    const guard = chubInterfaceGuard(application.id);
+    return application.routes.map((r) => (
+      !r.redirectTo && typeof r.path === 'string' && (r.path === application.id || r.path.startsWith(application.id + '/'))
+        ? { ...r, canActivate: [...(r.canActivate ?? []), guard] }
+        : r
+    ));
+  }),
   // Accueils génériques du plan du site (`plan/site-plan.ts`) : accueil de zone, accueil de section.
   { path: 'zones/:zone', title: planRouteTitle, loadComponent: () => import('./home/zone-home').then((m) => m.ZoneHomePage) },
   { path: 'zones/:zone/:section', title: planRouteTitle, loadComponent: () => import('./home/section-landing').then((m) => m.SectionLandingPage) },
