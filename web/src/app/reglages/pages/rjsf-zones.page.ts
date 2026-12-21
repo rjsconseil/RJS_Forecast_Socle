@@ -75,43 +75,45 @@ export function parNature(zones: readonly ZoneDeTexte[]) {
           </ul>
         </section>
 
-        <table class="astra-table astra-calculs-table astra-rjsf-zones" [attr.aria-label]="'libelle.astra.rjsf-tm.zones-du-site' | texte">
-          <thead><tr>
-            <th scope="col">{{ 'libelle.astra.rjsf-tm.zone' | texte }}</th>
-            <th scope="col">{{ 'libelle.astra.rjsf-tm.nature' | texte }}</th>
-            <th scope="col" class="num">{{ 'libelle.astra.rjsf-tm.textes' | texte }}</th>
-            <th scope="col" class="num">{{ 'libelle.astra.rjsf-tm.a-trous' | texte }}</th>
-            <th scope="col" class="num">{{ 'libelle.astra.rjsf-tm.regles' | texte }}</th>
-            <th scope="col" class="num">{{ 'libelle.astra.rjsf-tm.pages' | texte }}</th>
-          </tr></thead>
-          <tbody>
-            @for (z of visibles(); track z.famille) {
-              <tr [attr.data-zone]="z.famille" [class.is-open]="ouverte() === z.famille">
-                <th scope="row"><button type="button" class="astra-ensemble-toggle" [attr.aria-expanded]="ouverte() === z.famille" (click)="basculer(z.famille)">{{ z.famille }}</button></th>
-                <td><ng-container [ngTemplateOutlet]="nomDeNatureTpl" [ngTemplateOutletContext]="{ $implicit: z.nature }" /></td>
-                <td class="num">{{ z.textes }}</td>
-                <td class="num">{{ z.aTrous || '—' }}</td>
-                <td class="num">{{ z.modifies || '—' }}</td>
-                <td class="num">{{ z.pages.length || '—' }}</td>
-              </tr>
-              @if (ouverte() === z.famille) {
-                <tr class="astra-calculs-fiche"><td colspan="6">
-                  @if (z.pages.length) {
-                    <p><b>{{ 'libelle.astra.rjsf-tm.affichee-sur' | texte: { nombre: z.pages.length } }}</b></p>
-                    <ul class="astra-rjsf-pages">
-                      @for (p of z.pages; track p.url) {
-                        <li>@if (ouvrable(p.url); as u) { <a [routerLink]="u">{{ p.label }}</a> } @else { <span [title]="p.url">{{ p.label }}</span> } <small class="muted">{{ 'libelle.astra.rjsf-tm.n-textes' | texte: { nombre: p.textes } }}</small></li>
-                      }
-                    </ul>
-                  } @else {
-                    <p class="muted">{{ 'libelle.astra.rjsf-tm.zone-sans-page' | texte }}</p>
-                  }
-                  <p><a [routerLink]="contenusUrl">{{ 'libelle.astra.rjsf-tm.modifier-dans-textes-des-pages' | texte }}</a></p>
-                </td></tr>
+        <div class="astra-calculs-scroll" tabindex="0" role="region" [attr.aria-label]="'libelle.astra.rjsf-tm.zones-du-site' | texte">
+          <table class="astra-table astra-calculs-table astra-rjsf-zones" [attr.aria-label]="'libelle.astra.rjsf-tm.zones-du-site' | texte">
+            <thead><tr>
+              <th scope="col">{{ 'libelle.astra.rjsf-tm.zone' | texte }}</th>
+              <th scope="col">{{ 'libelle.astra.rjsf-tm.nature' | texte }}</th>
+              <th scope="col" class="num">{{ 'libelle.astra.rjsf-tm.textes' | texte }}</th>
+              <th scope="col" class="num">{{ 'libelle.astra.rjsf-tm.a-trous' | texte }}</th>
+              <th scope="col" class="num">{{ 'libelle.astra.rjsf-tm.regles' | texte }}</th>
+              <th scope="col" class="num">{{ 'libelle.astra.rjsf-tm.pages' | texte }}</th>
+            </tr></thead>
+            <tbody>
+              @for (z of visibles(); track z.famille) {
+                <tr [attr.data-zone]="z.famille" [class.is-open]="ouverte() === z.famille">
+                  <th scope="row"><button type="button" class="astra-ensemble-toggle" [attr.aria-expanded]="ouverte() === z.famille" (click)="basculer(z.famille)">{{ z.famille }}</button></th>
+                  <td><ng-container [ngTemplateOutlet]="nomDeNatureTpl" [ngTemplateOutletContext]="{ $implicit: z.nature }" /></td>
+                  <td class="num">{{ z.textes }}</td>
+                  <td class="num">{{ z.aTrous || '—' }}</td>
+                  <td class="num">{{ z.modifies || '—' }}</td>
+                  <td class="num">{{ z.pages.length || '—' }}</td>
+                </tr>
+                @if (ouverte() === z.famille) {
+                  <tr class="astra-calculs-fiche"><td colspan="6">
+                    @if (z.pages.length) {
+                      <p><b>{{ 'libelle.astra.rjsf-tm.affichee-sur' | texte: { nombre: z.pages.length } }}</b></p>
+                      <ul class="astra-rjsf-pages">
+                        @for (p of z.pages; track p.url) {
+                          <li>@if (ouvrable(p.url); as u) { <a [routerLink]="u">{{ p.label }}</a> } @else { <span [title]="p.url">{{ p.label }}</span> } <small class="muted">{{ 'libelle.astra.rjsf-tm.n-textes' | texte: { nombre: p.textes } }}</small></li>
+                        }
+                      </ul>
+                    } @else {
+                      <p class="muted">{{ 'libelle.astra.rjsf-tm.zone-sans-page' | texte }}</p>
+                    }
+                    <p><a [routerLink]="contenusUrl">{{ 'libelle.astra.rjsf-tm.modifier-dans-textes-des-pages' | texte }}</a></p>
+                  </td></tr>
+                }
               }
-            }
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
       }
     </div>
 

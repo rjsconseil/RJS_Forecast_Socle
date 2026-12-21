@@ -467,6 +467,7 @@ describe('cadre des pages Réglages', () => {
     const { root } = await ouvrir('calculs-ecrans', { controleEcrans: vi.fn(async () => { throw new Error('absent'); }) });
     expect(root.textContent).toContain('Le contrôle des écrans n’a pas pu être lu');
     expect(root.querySelector('#controle-ecrans')).toBeNull();
+    expect(nomDeLEcran({ titre: 'Bloc de « libelle.navigation.ecrans.projets-finances »', composant: 'Bloc' })).toBe('Bloc de « Projets financés »');
     expect(nomDeLEcran({ titre: null, composant: 'BpmMeteoPage' })).toBe('BpmMeteoPage');
     expect(controleFiltre(null, 'x')).toEqual({ ecrans: [], champs: [] });
     expect(controleFiltre(CONTROLE, 'amount').champs.map((c) => c.champ)).toEqual(['amountCents']);

@@ -64,39 +64,41 @@ export function chiffresDesCalculs(d: CalculsDeBase | null) {
           </nav>
           @for (g of groupes(); track g.famille) {
             <h3 class="astra-param-famille" [id]="'famille-' + $index">{{ g.famille }}</h3>
-            <table class="astra-table astra-calculs-table" [attr.aria-labelledby]="'famille-' + $index">
-              <thead><tr>
-                <th scope="col">{{ 'libelle.astra.calculs.colonne-calcul' | texte }}</th>
-                <th scope="col" class="num">{{ 'libelle.astra.calculs.colonne-valeur' | texte }}</th>
-                <th scope="col">{{ 'libelle.astra.calculs.colonne-source' | texte }}</th>
-                <th scope="col" class="num">{{ 'libelle.astra.calculs.colonne-pages' | texte }}</th>
-                <th scope="col" class="num">{{ 'libelle.astra.calculs.colonne-repris' | texte }}</th>
-                <th scope="col">{{ 'libelle.astra.calculs.colonne-etat' | texte }}</th>
-              </tr></thead>
-              <tbody>
-                @for (c of g.calculs; track c.key) {
-                  <tr [attr.data-reglage]="c.key" [class.is-open]="ouvert() === c.key">
-                    <th scope="row">
-                      <button type="button" class="astra-ensemble-toggle" [attr.aria-expanded]="ouvert() === c.key" (click)="basculer(c.key)">{{ c.label }}</button>
-                      <small><code>{{ c.key }}</code></small>
-                    </th>
-                    <td class="num" [class.is-unknown]="c.evaluation.value === null">{{ c.evaluation.value | figureValue: c.unit : c.decimals }}</td>
-                    <td>@if (c.source === 'donnees') { {{ 'libelle.astra.calculs.source-donnees' | texte }} } @else { {{ 'libelle.astra.calculs.source-calculs' | texte }} }</td>
-                    <td class="num">{{ c.usages.length || '—' }}</td>
-                    <td class="num">{{ c.reusedBy.length || '—' }}</td>
-                    <td>
-                      @if (c.sorte !== 'agregat' && c.evaluation.value === null) { <span class="astra-reglage-soon" data-state="warning">{{ 'libelle.astra.calculs.etat-inconnu' | texte }}</span> }
-                      @if (regle(c)) { <span class="astra-reglage-soon">{{ 'libelle.astra.calculs.etat-regle' | texte }}</span> }
-                    </td>
-                  </tr>
-                  @if (ouvert() === c.key) {
-                    <tr class="astra-calculs-fiche"><td colspan="6">
-                      <astra-calcul-de-base [calcul]="c" [periodKey]="periodKey()" [changed]="reload" />
-                    </td></tr>
+            <div class="astra-calculs-scroll" tabindex="0" role="region" [attr.aria-labelledby]="'famille-' + $index">
+              <table class="astra-table astra-calculs-table" [attr.aria-labelledby]="'famille-' + $index">
+                <thead><tr>
+                  <th scope="col">{{ 'libelle.astra.calculs.colonne-calcul' | texte }}</th>
+                  <th scope="col" class="num">{{ 'libelle.astra.calculs.colonne-valeur' | texte }}</th>
+                  <th scope="col">{{ 'libelle.astra.calculs.colonne-source' | texte }}</th>
+                  <th scope="col" class="num">{{ 'libelle.astra.calculs.colonne-pages' | texte }}</th>
+                  <th scope="col" class="num">{{ 'libelle.astra.calculs.colonne-repris' | texte }}</th>
+                  <th scope="col">{{ 'libelle.astra.calculs.colonne-etat' | texte }}</th>
+                </tr></thead>
+                <tbody>
+                  @for (c of g.calculs; track c.key) {
+                    <tr [attr.data-reglage]="c.key" [class.is-open]="ouvert() === c.key">
+                      <th scope="row">
+                        <button type="button" class="astra-ensemble-toggle" [attr.aria-expanded]="ouvert() === c.key" (click)="basculer(c.key)">{{ c.label }}</button>
+                        <small><code>{{ c.key }}</code></small>
+                      </th>
+                      <td class="num" [class.is-unknown]="c.evaluation.value === null">{{ c.evaluation.value | figureValue: c.unit : c.decimals }}</td>
+                      <td>@if (c.source === 'donnees') { {{ 'libelle.astra.calculs.source-donnees' | texte }} } @else { {{ 'libelle.astra.calculs.source-calculs' | texte }} }</td>
+                      <td class="num">{{ c.usages.length || '—' }}</td>
+                      <td class="num">{{ c.reusedBy.length || '—' }}</td>
+                      <td>
+                        @if (c.sorte !== 'agregat' && c.evaluation.value === null) { <span class="astra-reglage-soon" data-state="warning">{{ 'libelle.astra.calculs.etat-inconnu' | texte }}</span> }
+                        @if (regle(c)) { <span class="astra-reglage-soon">{{ 'libelle.astra.calculs.etat-regle' | texte }}</span> }
+                      </td>
+                    </tr>
+                    @if (ouvert() === c.key) {
+                      <tr class="astra-calculs-fiche"><td colspan="6">
+                        <astra-calcul-de-base [calcul]="c" [periodKey]="periodKey()" [changed]="reload" />
+                      </td></tr>
+                    }
                   }
-                }
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            </div>
           }
         </div>
       }
