@@ -55,6 +55,19 @@ type PortalRow = ReturnType<typeof portalBands>[number];
                 </header>
               }
               <div class="plan-portal-grid">
+                @if (row.band?.id === 'flagship') {
+                  <!-- Porte d'entrée neutre unique (coquille vide CHUB /forecast) : porte le nom du site, jamais le nom d'une interface. -->
+                  <article class="plan-zone-card" data-ui-pattern="panel" data-size="feature" data-band="flagship" [attr.data-tone]="overviewTone" aria-labelledby="zone-forecast">
+                    <header class="plan-zone-head">
+                      <span class="plan-mark" aria-hidden="true">{{ forecastMark }}</span>
+                      <div>
+                        <p class="plan-zone-eyebrow">{{ 'libelle.site.home.rjs-forecast-votre-espace-local' | texte }}</p>
+                        <h3 id="zone-forecast"><a data-navigation-level="section" class="plan-zone-title-link" routerLink="/forecast">{{ 'libelle.site.app.rjs-forecast' | texte }}</a></h3>
+                        <p class="plan-mission">{{ 'libelle.site.home.votre-budget-au-quotidien-votre-patrimoi' | texte }}</p>
+                      </div>
+                    </header>
+                  </article>
+                } @else {
                 @for (zone of row.zones; track zone.id) {
                   <article class="plan-zone-card" data-ui-pattern="panel" [attr.data-size]="zone.size" [attr.data-band]="zone.band" [attr.data-tone]="overviewTone" [attr.aria-labelledby]="'zone-' + zone.id">
                     <header class="plan-zone-head">
@@ -88,6 +101,7 @@ type PortalRow = ReturnType<typeof portalBands>[number];
                     </nav>
                   </article>
                 }
+                }
               </div>
             </section>
           }
@@ -97,6 +111,7 @@ type PortalRow = ReturnType<typeof portalBands>[number];
   `,
 })
 export class HomePage {
+  protected readonly forecastMark = 'RF';
   protected readonly overviewTone = PLAN_OVERVIEW_TONE;
   /** Une rangée par bande déclarée, dans l'ordre du plan. */
   protected readonly rows = computed<PortalRow[]>(() => portalBands(orderedZones()));

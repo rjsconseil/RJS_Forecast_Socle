@@ -76,6 +76,9 @@ export class App implements OnInit {
   protected readonly onLoginPage = computed(() => this.url().startsWith(LOGIN_PATH));
   protected error = signal<string | null>(null);
   protected readonly zones = computed(() => orderedZones());
+  /** Zones hors bande phare : les interfaces Forecast s'ouvrent uniquement via la porte d'entrée neutre `/forecast`. */
+  protected readonly nonFlagshipZones = computed(() => this.zones().filter((z) => z.band !== 'flagship'));
+  protected readonly forecastMark = 'RF';
   protected readonly todayIso = new Date().toISOString().slice(0, 10);
   protected readonly todayLabel = dateEnClair(new Date(), 'dateLongue', { local: true });
   protected readonly showBackToTop = signal(false);

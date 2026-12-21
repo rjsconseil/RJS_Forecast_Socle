@@ -147,13 +147,20 @@
             <div class="nav-label">{{ 'libelle.site.app.zones-principales' | texte }}</div>
             @if (location().kind === 'portal') {
               <ul class="portal-zone-labels" [attr.aria-label]="'libelle.site.app.zones-principales' | texte">
-                @for (zone of zones(); track zone.id) {
+                <li><a data-navigation-level="section" routerLink="/forecast">{{ 'libelle.site.app.rjs-forecast' | texte }}</a></li>
+                @for (zone of nonFlagshipZones(); track zone.id) {
                   <li><a data-navigation-level="section" [routerLink]="zoneHome(zone)">{{ zone.label | navigationLabel:("zone:" + zone.id) }}</a></li>
                 }
               </ul>
             } @else {
               <nav class="section-switch zone-switch" [attr.aria-label]="'libelle.site.app.zones-principales' | texte">
-                @for (zone of zones(); track zone.id) {
+                <a data-navigation-level="section" class="section-switch-entry" data-tone="budget" routerLink="/forecast"
+                  ><span class="section-mark" aria-hidden="true">{{ forecastMark }}</span
+                  ><span class="section-switch-text"
+                    ><strong>{{ 'libelle.site.app.rjs-forecast' | texte }}</strong></span
+                  ></a
+                >
+                @for (zone of nonFlagshipZones(); track zone.id) {
                   <a data-navigation-level="section" class="section-switch-entry" [attr.data-tone]="zone.tone" [routerLink]="zoneHome(zone)"
                     ><span class="section-mark" aria-hidden="true">{{ zone.acronym }}</span
                     ><span class="section-switch-text"
@@ -180,12 +187,13 @@
             </nav>
           }
 
-          <!-- Dans une zone, un accès direct aux autres modules ; sur le portail, la liste des zones suffit. -->
+          <!-- Dans une zone, un accès direct aux autres modules ; l'application Forecast s'ouvre via la coquille neutre /forecast. -->
           @if (location().zone) {
           <details class="navigation-module-switcher">
             <summary>{{ 'libelle.site.app.tous-les-modules' | texte }}</summary>
             <nav [attr.aria-label]="'libelle.site.app.acces-a-tous-les-modules' | texte">
-              @for (zone of zones(); track zone.id) {
+              <a data-navigation-level="section" routerLink="/forecast" [attr.aria-current]="location().zone?.band === 'flagship' ? 'true' : null">{{ 'libelle.site.app.rjs-forecast' | texte }}</a>
+              @for (zone of nonFlagshipZones(); track zone.id) {
                 <a data-navigation-level="section" [routerLink]="zoneHome(zone)" [attr.aria-current]="location().zone?.id === zone.id ? 'true' : null">{{ zone.label | navigationLabel:("zone:" + zone.id) }}</a>
               }
             </nav>

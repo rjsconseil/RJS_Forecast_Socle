@@ -41,6 +41,8 @@ describe('onglet Paramètres du site', () => {
   it('a son onglet prêt et sa route', () => {
     expect(ROUTES_REGLAGES.find((r) => r.path === 'reglages/parametres')?.data?.['reglage']).toBe('parametres');
     expect(PARAMETRES_DU_SITE.flatMap((f) => f.keys)).toContain('bpm.verrouCycleSuivant');
+    expect(PARAMETRES_DU_SITE.flatMap((f) => f.keys)).toContain('chub.interfaceActive');
+    expect(genreDuReglage('chub.interfaceActive')).toBe('choix-site');
   });
 
   it('rend une description lisible, avec le mot « poste »', () => {

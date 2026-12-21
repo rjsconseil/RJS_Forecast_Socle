@@ -9,6 +9,7 @@ import { LimiteDeStructure, paletteDe, SeuilsService } from '../../core/seuils';
 import { CouleurDePalette, PALETTE_DU_SITE } from '../../core/palette';
 import { TextePipe } from '../../core/textes';
 import { DroitsReglagesService, familleDuReglage } from '../../core/droits-reglages';
+import { ChubInterfaceService } from '../../core/chub-interface';
 import { UtiliseSur } from '../pages/utilise-sur';
 
 export const NAVIGATION_PARAMETER = 'navigation.presentation';
@@ -43,6 +44,7 @@ export const PARAMETRES_DU_SITE: { famille: string; keys: string[]; colonne: 1 |
   { famille: 'Couleurs des signaux et des jauges', keys: ['couleur.signaux', 'couleur.jauges'], colonne: 1 },
   { famille: 'Couleurs des sections et du calendrier', keys: ['couleur.sections', 'couleur.calendrier'], colonne: 2 },
   { famille: 'Palette du site', keys: [PALETTE_PARAMETER], colonne: 1 },
+  { famille: 'Interface active (CHUB)', keys: ['chub.interfaceActive'], colonne: 2 },
   { famille: 'Apparence (chaque profil peut choisir la sienne)', keys: ['apparence.style', 'apparence.accueil'], colonne: 2 },
 ];
 
@@ -71,6 +73,7 @@ export const NIVEAUX_DES_JAUGES: { champ: 'mid' | 'high' | 'near'; libelle: stri
 /** Genre d'éditeur d'un réglage : chaque calendrier se règle de la même façon, chaque seuil entier aussi. */
 export function genreDuReglage(key: string): string {
   if (key.startsWith('aa.')) return 'application';
+  if (key.startsWith('chub.')) return 'choix-site';
   if (key.startsWith('apparence.')) return 'choix';
   if (key.startsWith('calendrier.')) return 'calendrier';
   if (key === PALETTE_PARAMETER) return 'palette';
@@ -240,6 +243,15 @@ interface DashboardSection { id: string; title: string; metrics: string[] }
                     </details>
                   }
                 }
+                @case ('choix-site') {
+                  <div class="astra-param-line">
+                    <label [for]="'choix-' + key">{{ 'libelle.astra.parametres-du-site.valeur-du-site' | texte }}</label>
+                    <select [id]="'choix-' + key" (change)="setValue(key, inputValue($event))">
+                      @for (c of p.choices ?? []; track c) { <option [value]="c" [selected]="draft()[key] === c">{{ p.choiceLabels?.[c] ?? c }}</option> }
+                    </select>
+                  </div>
+                  <small class="muted">{{ 'libelle.astra.parametres-du-site.valeur-dorigine' | texte: { valeur: $any(p.choiceLabels?.[$any(p.defaultValue)] ?? p.defaultValue ?? ''), unite: '' } }}</small>
+                }
                 @case ('choix') {
                   <div class="astra-param-line">
                     <label [for]="'choix-' + key">{{ 'libelle.astra.parametres-du-site.valeur-du-site' | texte }}</label>
@@ -380,6 +392,7 @@ export class ParametresDuSiteSettings implements OnInit {
     });
   }
   private readonly seuils = inject(SeuilsService);
+  private readonly chub = inject(ChubInterfaceService);
   protected readonly vues = VUES;
   protected readonly loaded = signal(false);
   protected readonly busy = signal(false);
@@ -461,6 +474,8 @@ export class ParametresDuSiteSettings implements OnInit {
       await work();
       // Les seuils servent à tout le site : on les relit aussitôt (couleur des jauges, épargne atteinte…).
       if (key.startsWith('seuil.') || key.startsWith('couleur.') || key.startsWith('borne.') || key.startsWith('defaut.')) await this.seuils.load();
+      // L'interface active CHUB s'applique immédiatement à la porte d'entrée neutre `/forecast`.
+      if (key.startsWith('chub.')) await this.chub.load();
       this.saved.emit();
     } catch (e) {
       this.info.set(null);

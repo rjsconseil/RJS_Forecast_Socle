@@ -25,6 +25,7 @@
     "GET /api/admin/reglages/points",
     "GET /api/admin/reglages/saisies",
     "GET /api/admin/reglages/sources",
+    "GET /api/chub/interface",
     "GET /api/reglages/apparence",
     "GET /api/reglages/bootstrap",
     "GET /api/reglages/calculs",

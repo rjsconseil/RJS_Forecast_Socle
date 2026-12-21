@@ -15,6 +15,8 @@ import { champFigeDe, champsFigesDe, patchDeCorrection, vueDuChampFige } from '.
 import { expectedRevisionOf, text } from '../../moteur/m_validation.mjs';
 import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, sourceEnVigueur, sourcesPossibles, synchroniserCalculs } from '../../moteur/m_reglages/m_calculs.mjs';
 import { apparenceOf, choixDApparence, registerApparence } from '../../moteur/m_reglages/m_apparence.mjs';
+import { chubInterfaceOf, registerChubInterface } from '../../moteur/m_reglages/m_chub.mjs';
+import { CHUB_INTERFACES, CHUB_STANDARD_INTERFACE } from '../../produit/chub-interfaces.mjs';
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../moteur/m_reglages/m_formats.mjs';
 import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../moteur/m_reglages/m_seuils.mjs';
 import { registerVocabulaire, vocabulaireOf } from '../../moteur/m_reglages/m_vocabulaire.mjs';
@@ -61,6 +63,7 @@ export default {
     };
     attacherTableVivante(reinitialiserFormats, registerFormats, synchroniserFormats);
     attacherTableVivante(null, registerApparence, null);
+    attacherTableVivante(null, (p) => registerChubInterface(p, { interfaces: CHUB_INTERFACES, defaut: CHUB_STANDARD_INTERFACE }), null);
     attacherTableVivante(null, registerSeuils, synchroniserSeuils);
     attacherTableVivante(null, registerVocabulaire, null);
     // RJSF Texte Management, listes système et calculs du serveur : tables vivantes alignées à chaque lecture.
@@ -403,6 +406,7 @@ export default {
         return {
           formats: formatsOf(parameters, state, ctx?.userId ?? null),
           apparence: apparenceOf(parameters, state, ctx?.userId ?? null),
+          chub: this.chubInterface(ctx),
           seuils: seuilsOf(parameters, state),
           listes: listesSystemeOf(parameters, state),
           nomsDesChiffres: this.metricLabels(ctx),
@@ -429,6 +433,8 @@ export default {
       formatsDuProfil: (ctx) => formatsOf(parameters, socle.stateOf(ctx), ctx?.userId ?? null),
       /** Apparence lue par le site (style de l'interface, page d'accueil) : celle du profil connecté, sinon celle du site. */
       apparence: (ctx) => apparenceOf(parameters, socle.stateOf(ctx), ctx?.userId ?? null),
+      /** Interface active CHUB résolue par le back-office (défaut garanti : interface standard bpm-astra). */
+      chubInterface: (ctx) => chubInterfaceOf(parameters, socle.stateOf(ctx), { interfaces: CHUB_INTERFACES, defaut: CHUB_STANDARD_INTERFACE }),
 
       /** Préférences du profil : les paramètres de portée `profil`, avec la valeur du site et la sienne. */
       preferences(ctx) {
@@ -550,6 +556,8 @@ export default {
       // Formats et noms des chiffres : lus au démarrage du site par tout profil connecté (pas seulement l'administration).
       ['GET', '/api/reglages/formats', ({ ctx }) => s.formatsDuProfil(ctx)],
       ['GET', '/api/reglages/apparence', ({ ctx }) => s.apparence(ctx)],
+      // Interface active CHUB : résolue côté back-office pour la page d'accueil neutre (défaut : bpm-astra).
+      ['GET', '/api/chub/interface', ({ ctx }) => s.chubInterface(ctx)],
       // Préférences du profil connecté (Mon compte) : ouvertes à tout profil, chacun ne règle que les siennes.
       ['GET', '/api/reglages/preferences', ({ ctx }) => s.preferences(ctx)],
       ['GET', '/api/reglages/preferences/journal', ({ ctx }) => s.journalDesPreferences(ctx)],
