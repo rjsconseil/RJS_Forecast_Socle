@@ -37,7 +37,7 @@ export const bpmLectures = [
     // Une liaison de cycle : le bilan statistique de ses clôtures (cumul, compte des résultats, extrêmes).
     nom: 'cycles',
     cle: 'cycleLinkId',
-    pages: ['/api/bpm/life-management', '/api/bpm/projection'],
+    pages: ['/api/bpm/life-management', '/api/bpm/projection', '/api/bpm/meteo'],
   },
   {
     // Une clôture : les projets dotés dans la période, d'après son bilan enregistré (nombre, montant, trois premiers noms).
@@ -205,7 +205,8 @@ const PAGES_BPM_BILANS = ['/api/bpm/bilans'];
 const PAGES_BPM_PILOTAGE = ['/api/bpm/life-management'];
 const PAGES_BPM_ECHEANCES = [
   ...PAGES_BPM_MOUVEMENTS, ...PAGES_BPM_PROJETS, ...PAGES_BPM_BILANS, ...PAGES_BPM_CYCLE, ...PAGES_BPM_PILOTAGE,
-  '/api/bpm/impact', '/api/bpm/budget-type', '/api/bpm/recurrences',
+  '/api/bpm/impact', '/api/bpm/budget-type', '/api/bpm/recurrences', '/api/bpm/reglements-par-cycle',
+  '/api/bpm/meteo', '/api/calendar',
 ];
 const PAGES_BPM_FINANCEMENT = [
   ...PAGES_BPM_PROJETS, ...PAGES_BPM_PILOTAGE, ...PAGES_BPM_BILANS, ...PAGES_BPM_CYCLE,
@@ -220,20 +221,20 @@ const PAGES_BPM_SOMMES = [
 
 export const bpmConsommationsLectures = [
   // core (N1)
-  { nom: 'projects', pages: [...PAGES_BPM_PROJETS, ...PAGES_BPM_PILOTAGE] },
-  { nom: 'tasks', pages: PAGES_BPM_PROJETS },
+  { nom: 'projects', pages: [...PAGES_BPM_PROJETS, ...PAGES_BPM_PILOTAGE, '/api/bpm/dashboard', '/api/bpm/reglements-par-cycle', '/api/bpm/meteo', '/api/calendar'] },
+  { nom: 'tasks', pages: [...PAGES_BPM_PROJETS, ...PAGES_BPM_PILOTAGE, '/api/bpm/meteo', '/api/calendar'] },
   // financement (N2 transverse)
   { nom: 'fnEnveloppes', pages: PAGES_BPM_FINANCEMENT },
   { nom: 'fnVentilations', pages: PAGES_BPM_FINANCEMENT },
   { nom: 'fnAbandon', pages: ['/api/bpm/projects'] },
   // budget (N2 métier)
-  { nom: 'operations', pages: [...PAGES_BPM_MOUVEMENTS, ...PAGES_BPM_PROJETS, ...PAGES_BPM_BILANS, ...PAGES_BPM_CYCLE, ...PAGES_BPM_PILOTAGE] },
-  { nom: 'postings', pages: [...PAGES_BPM_MOUVEMENTS, ...PAGES_BPM_PROJETS, ...PAGES_BPM_BILANS, ...PAGES_BPM_CYCLE, ...PAGES_BPM_PILOTAGE] },
-  { nom: 'monthly', pages: ['/api/bpm/budget-type', '/api/bpm/recurrences', ...PAGES_BPM_CYCLE, ...PAGES_BPM_PILOTAGE] },
-  { nom: 'overruns', pages: [...PAGES_BPM_PROJETS, ...PAGES_BPM_PILOTAGE] },
+  { nom: 'operations', pages: [...PAGES_BPM_MOUVEMENTS, ...PAGES_BPM_PROJETS, ...PAGES_BPM_BILANS, ...PAGES_BPM_CYCLE, ...PAGES_BPM_PILOTAGE, '/api/bpm/reglements-par-cycle', '/api/bpm/meteo', '/api/calendar'] },
+  { nom: 'postings', pages: [...PAGES_BPM_MOUVEMENTS, ...PAGES_BPM_PROJETS, ...PAGES_BPM_BILANS, ...PAGES_BPM_CYCLE, ...PAGES_BPM_PILOTAGE, '/api/bpm/reglements-par-cycle', '/api/bpm/meteo', '/api/calendar'] },
+  { nom: 'monthly', pages: ['/api/bpm/budget-type', '/api/bpm/recurrences', '/api/bpm/setup', '/api/bpm/meteo', ...PAGES_BPM_CYCLE, ...PAGES_BPM_PILOTAGE] },
+  { nom: 'overruns', pages: [...PAGES_BPM_PROJETS, ...PAGES_BPM_PILOTAGE, '/api/bpm/reglements-par-cycle', '/api/bpm/meteo', '/api/calendar'] },
   { nom: 'echeances', pages: PAGES_BPM_ECHEANCES },
   { nom: 'sommesPeriodes', pages: PAGES_BPM_SOMMES },
   { nom: 'progressionExcedent', pages: ['/api/bpm/directives', '/api/bpm/life-management', '/api/bpm/meteo'] },
   // patrimoine (N2 métier)
-  { nom: 'running', pages: [...PAGES_BPM_BILANS, ...PAGES_BPM_CYCLE, ...PAGES_BPM_PILOTAGE] },
+  { nom: 'running', pages: [...PAGES_BPM_BILANS, ...PAGES_BPM_CYCLE, ...PAGES_BPM_PILOTAGE, ...PAGES_BPM_PROJETS, '/api/bpm/reglements-par-cycle', '/api/bpm/directives', '/api/bpm/meteo', '/api/calendar'] },
 ];

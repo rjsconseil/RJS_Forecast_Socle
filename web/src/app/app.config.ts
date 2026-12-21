@@ -2,7 +2,7 @@ import { NAVIGATION_CATALOG } from './navigation/navigation.service';
 import { SITE_NAVIGATION } from './plan/navigation-adapter';
 import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
 import { routes } from './app.routes';
 import { userContextInterceptor } from './core/api.service';
 import { dataChangesInterceptor } from './core/data-changes';
@@ -11,12 +11,17 @@ import { ReglagesApplicationsService } from './core/reglages-applications';
 import { SiteBootstrapService } from './core/site-bootstrap';
 import { interfaceInterceptor } from './core/rjsf-texte';
 import { suivreLInterfaceDuContenu } from './plan/interface-du-contenu';
+import { recoverFromChunkError } from './core/chunk-recovery';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     { provide: NAVIGATION_CATALOG, useValue: SITE_NAVIGATION },
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes, withComponentInputBinding()),
+    provideRouter(
+      routes,
+      withComponentInputBinding(),
+      withNavigationErrorHandler((e) => { recoverFromChunkError(e.error, e.url); }),
+    ),
     provideHttpClient(withInterceptors([userContextInterceptor, dataChangesInterceptor, authRequiredInterceptor, interfaceInterceptor])),
     // Contenu de l'interface ouverte (standard ou fork d'une interface spécifique), choisi avant chaque page.
     provideAppInitializer(() => suivreLInterfaceDuContenu()),
